@@ -13,6 +13,7 @@ De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.m
 | `plano:` y los mapas de tocar, los inventados | Hechos para TriviGalaxia, con dibujos de Fluent Emoji. Los símbolos de `simbolo:` y del mapa de senderos son de Game-icons.net, en blanco sobre una placa de color | Los del proyecto; MIT; CC BY 3.0 |
 | Números y letras dentro de los dibujos | Tipografía [Fredoka](https://fonts.google.com/specimen/Fredoka), pasada a contornos | SIL OFL 1.1 |
 | Clave de sol, notas, silencios y alteraciones de `nota:` y `musica:` | Tipografía musical [Bravura](https://github.com/steinbergmedia/bravura), de Steinberg, pasada a contornos | SIL OFL 1.1 |
+| `public/img/crucigramas/`: los fondos, las estampas y los gigantes de los ocho últimos mapas de crucigramas | Ilustraciones hechas para TriviGalaxia con una herramienta de crear imágenes, recortadas y retocadas | Los del proyecto |
 | Lo demás: relojes, figuras, esquemas, contenedores de reciclaje, señales, notas musicales, algunos animales, comidas y siluetas, la ikurriña | Hechos para TriviGalaxia (`tools/images/families/`) | Los del proyecto |
 
 ## Autores de Game-icons.net

@@ -13,7 +13,8 @@ import { boardArt, speakerEl, tileEl } from '/js/art/crucigramas/tablero.js';
 import { postmarkEl } from '/js/art/crucigramas/atlas.js';
 import { helpIconEl } from '/js/art/crucigramas/iconos.js';
 import { guideMapEl } from '/js/art/guias/gorros.js';
-import { applyMapPalette, mapInfo, mapStampEl } from '/js/art/crucigramas/mapas.js';
+import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
+import { putStamp } from '/js/art/crucigramas/estampa.js';
 import { cruCss, fallo, pantalla } from './cruci-partida/comun.js';
 import { contar, dentroDe } from './cruci-mensaje/cuentas.js';
 
@@ -118,7 +119,7 @@ export default async function view(ctx) {
     const elegir = (id) => { fondo = id; applyMapPalette(caja, id); for (const b of fondos.children) { b.setAttribute('aria-checked', String(b.dataset.mapa === id)); b.tabIndex = b.dataset.mapa === id ? 0 : -1; } nombre.textContent = mapInfo(id)?.name ?? ''; };
     const nombre = h('span');
     fondos.append(...datos.maps.map((id) => {
-      const foto = h('span', { aria: { hidden: 'true' } }); mapStampEl(id).then((s) => foto.append(s)).catch(() => {});
+      const foto = h('span', { aria: { hidden: 'true' } }); putStamp(foto, id);
       return h('button.cruc-mensaje__fondo', { type: 'button', role: 'radio', dataset: { mapa: id }, aria: { label: mapInfo(id)?.name ?? id }, 'on:click': () => { ctx.sfx.play('click'); elegir(id); } }, foto);
     }));
     fondos.addEventListener('keydown', (e) => {

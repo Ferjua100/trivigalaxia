@@ -104,6 +104,14 @@ export const FRAMES = [
   { id: 'gigante-jardin',      name: 'Enredadera secreta',   style: 'vine',      colors: ['#52B788', '#2D6A4F', '#FF9ECD', '#FFE66D'], rarity: 'epico', obtain: giant('jardin') },
   { id: 'gigante-jugueteria',  name: 'Bloques de colores',   style: 'blocks',    colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4'], rarity: 'epico', obtain: giant('jugueteria') },
   { id: 'gigante-robots',      name: 'Circuito de robot',    style: 'circuit',   colors: ['#7BDFF2', '#5C677D', '#80ED99'], rarity: 'epico', obtain: giant('robots') },
+  { id: 'gigante-castillo',    name: 'Almenas del castillo', style: 'castle',    colors: ['#9AA5B8', '#5A6478', '#C1121F', '#FFD166'], rarity: 'epico', obtain: giant('castillo') },
+  { id: 'gigante-pasteleria',  name: 'Tarta de fiesta',      style: 'cake',      colors: ['#FFC2D9', '#FFF6E8', '#8B4A2B', '#E63946'], rarity: 'epico', obtain: giant('pasteleria') },
+  { id: 'gigante-nieve',       name: 'Copos y bufanda',      style: 'snow',      colors: ['#E8F7FF', '#8FD3F4', '#D64550'], rarity: 'epico', obtain: giant('nieve') },
+  { id: 'gigante-oeste',       name: 'Rueda de carreta',     style: 'wagon',     colors: ['#B5773A', '#6B3F1D', '#E9C46A'], rarity: 'epico', obtain: giant('oeste') },
+  { id: 'gigante-tren',        name: 'Vía de estrellas',     style: 'rails',     colors: ['#2B3A67', '#8D99AE', '#FFD166'], rarity: 'epico', obtain: giant('tren') },
+  { id: 'gigante-aeropuerto',  name: 'Vuelta al cielo',      style: 'plane',     colors: ['#BDE7FF', '#FFFFFF', '#2F6FB7', '#FF7F51'], rarity: 'epico', obtain: giant('aeropuerto') },
+  { id: 'gigante-magia',       name: 'Chispas mágicas',      style: 'sparks',    colors: ['#7B4FD0', '#C9A7FF', '#FFE37A'], rarity: 'epico', obtain: giant('magia') },
+  { id: 'gigante-granja',      name: 'Espigas y girasoles',  style: 'wheat',     colors: ['#F2B632', '#8C5A1E', '#6A994E'], rarity: 'epico', obtain: giant('granja') },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.

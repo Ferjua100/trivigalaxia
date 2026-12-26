@@ -6,20 +6,24 @@
 //   node tools/crosswords/build.mjs --bancos <carpeta> --salida <archivo>     lo mismo con otros sitios
 //   node tools/crosswords/build.mjs --comprobar          no escribe: dice si lo que hay está bien y es lo que sale de los bancos
 //   node tools/crosswords/build.mjs --ver pirata-07      pinta uno (o varios) con su solución; «g-pirata», el gigante
+//   node tools/crosswords/build.mjs --mapa castillo [--salida <carpeta>]      monta SOLO ese mapa nuevo y pinta sus veinte; no toca content/. Con
+//                                                        --salida deja allí castillo.json: { "puzzles": […], "giant": {…} }, lo mismo que saldrá al montarlo todo
 //
 // Lo montado solo nombra palabras («esta, por esta letra»). Las pistas, las curiosidades y las frases se leen del banco al
 // arrancar, así que corregir un texto NO cambia ningún tablero ni obliga a montar de nuevo; poner, quitar o cambiar de `z`
 // una palabra, sí. El archivo lleva las soluciones: vive en content/, que nunca se sirve.
 // Los gigantes (§13) van aparte, en crosswords.giants.json junto al otro: montarlos no toca nada de lo demás.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// Los mapas nuevos (§14), cada uno por su lado: sin compartir azar ni palabras con nadie. Los que no tienen banco se saltan, y los doce
+// primeros, los diarios de antes de BUILD.dailyAgain y la reserva en línea salen igual estén o no.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createRng } from '../../server/lib/rng.js';
 import { addDays, dayDiff, weekdayOf } from '../../server/lib/dates.js';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardLayout, boardText, mapPuzzleId, dailyPuzzleId } from '../../shared/crosswords.js';
-import { buildGiants, drawGiant, stringifyGiants } from './especiales.mjs';
-import { readBanks, checkBank, isOfTheme, sameFamily, saidIn, says } from './bank.mjs';
+import { buildGiant, buildGiants, checkGiant, drawGiant, stringifyGiants } from './especiales.mjs';
+import { FIRST_MAPS, NEW_MAPS, readBanks, checkBank, isOfTheme, sameFamily, saidIn, says } from './bank.mjs';
 
 export const PUZZLES_VERSION = 1;
 const SEED = 'crucigramas:1';
@@ -30,7 +34,15 @@ export const BUILD = Object.freeze({
   dailyDays: 400,
   onlinePerLevel: 60,
   dailyGap: 60,                       // días que tarda como mínimo en volver una palabra al diario
+  dailyAgain: '2027-02-01',           // desde ese día, con TODOS los mapas nuevos montados, el diario se hace con los veinte bancos; antes no cambia nada
 });
+/**
+ * El diario desde BUILD.dailyAgain. `gaps`: días sin que vuelva una palabra que se intentan, de más a menos (se coge el primero que sale) ·
+ * `maps`: entre cuántos mundos se elige cada día · `rest`: días que descansa un mundo, si se puede · `tries`: secretas que se prueban de cada uno ·
+ * `z`, `use` e `inMap`: lo que cuesta de más una palabra por su edad, por cada vez que ya ha salido y por estar en algún mapa. Con más días de espera
+ * habría que tirar de las difíciles (z 3), y el diario lo juegan todos: así salen menos que cuando eran doce mundos.
+ */
+const WIDE = Object.freeze({ gaps: [170, 160, 150, 140, 135, 130, 125, 121, 85], maps: 13, rest: 6, tries: 30, z: [0, 2, 30], use: 3, inMap: 2 });
 
 /**
  * Las cuatro zonas de un mapa. `secret`: letras de la secreta de sus cinco crucigramas (es decir, filas) · `words` y `max`: letras
@@ -186,10 +198,10 @@ function freeWords(banks, maps) {
 }
 
 /** Uno suelto: secreta sin usar del mapa del día (mejor de las suyas) y filas de ese mapa, con alguna de otro si hace falta. */
-function buildOne({ map, length, rule, words, secrets, taken, cost, rng }) {
+function buildOne({ map, length, rule, words, secrets, taken, cost, rng, tries = 12 }) {
   const pool = rng.shuffle([...secrets, ...words].filter((s) => s.map === map && !taken.has(s.key) && s.key.length >= CROSSWORDS.secretMin && s.key.length <= CROSSWORDS.secretMax && s.z < 3 && cost(s) < NEVER))
     .sort((a, b) => Math.abs(a.key.length - length) - Math.abs(b.key.length - length) || Number(Boolean(b.own)) - Number(Boolean(a.own)));
-  for (const secret of pool.slice(0, 12)) {
+  for (const secret of pool.slice(0, tries)) {
     const rows = fill([{ secret: secret.key, rule, extra: (word) => cost(word) + (word.map === map ? 0 : 7) }], words.filter((w) => w.key !== secret.key), rng);
     if (rows) return { secret, rows: rows[0] };
   }
@@ -203,8 +215,7 @@ function buildDaily(free, ids, opts) {
   for (let i = 0; i < opts.dailyDays; i += 1) {
     if (!turn.length) { do turn = rng.shuffle(ids); while (ids.length > 2 && turn[0] === out.at(-1)?.m); }
     const cost = (word) => (i - (last.get(word.key) ?? -Infinity) < opts.dailyGap ? NEVER : 5 * (uses.get(word.key) ?? 0));
-    const length = DAILY_ROWS[(weekdayOf(addDays(opts.dailyStart, i)) + 6) % 7];
-    const wanted = turn.shift();
+    const wanted = turn.shift(), length = dailyLength(opts, i);
     let one = null;
     for (const map of [wanted, ...ids.filter((id) => id !== wanted && id !== out.at(-1)?.m)]) {
       one = buildOne({ map, length, rule: DAILY, ...free, taken, cost, rng });
@@ -214,6 +225,37 @@ function buildDaily(free, ids, opts) {
     taken.add(one.secret.key);
     for (const w of [one.secret, ...one.rows]) { last.set(w.key, i); uses.set(w.key, (uses.get(w.key) ?? 0) + 1); }
     out.push(pack(one.secret, one.rows));
+  }
+  return out;
+}
+const dailyLength = (opts, i) => DAILY_ROWS[(weekdayOf(addDays(opts.dailyStart, i)) + 6) % 7];
+
+/**
+ * El diario con los veinte mundos: los días de `list` de antes de `from`, tal cual, y detrás otros nuevos. Cada palabra tarda en volver
+ * lo más que se puede (WIDE.gaps), contando también las veces de antes, y cada día le toca a uno de los mundos que menos han salido.
+ * @param {Set<string>} inMaps palabras que están en algún mapa: con la pista de otro banco valen, pero mejor las que no
+ */
+function buildWideDaily({ list, from, free, ids, inMaps }, opts) {
+  const rng = createRng(`${SEED}:diario:${opts.dailyAgain}`);
+  const last = new Map(), uses = new Map(), taken = new Set(), turns = new Map(ids.map((id) => [id, 0])), out = [];
+  const put = (p) => {
+    const i = out.push(p) - 1;
+    taken.add(boardText(p.s));
+    for (const key of [p.s, ...p.r.map(([w]) => w)].map(boardText)) { last.set(key, i); uses.set(key, (uses.get(key) ?? 0) + 1); }
+  };
+  list.slice(0, from).forEach(put);
+  for (let i = from; i < opts.dailyDays; i += 1) {
+    const recent = new Set(out.slice(-WIDE.rest).map((p) => p.m)), length = dailyLength(opts, i);
+    const order = rng.shuffle(ids).sort((a, b) => Number(recent.has(a)) - Number(recent.has(b)) || turns.get(a) - turns.get(b)).filter((id) => id !== out.at(-1)?.m);
+    let one = null;
+    for (const [gap, maps] of [...WIDE.gaps.map((gap) => [gap, order.slice(0, WIDE.maps)]), [opts.dailyGap, order]]) {
+      const cost = (word) => (i - (last.get(word.key) ?? -Infinity) < gap ? NEVER : WIDE.use * (uses.get(word.key) ?? 0) + (inMaps.has(word.key) ? WIDE.inMap : 0));
+      for (const map of maps) { one = buildOne({ map, length, rule: { ...DAILY, z: WIDE.z }, ...free, taken, cost, rng, tries: WIDE.tries }); if (one) break; }
+      if (one) break;
+    }
+    if (!one) throw new Error(`diario ${addDays(opts.dailyStart, i)}: no quedan palabras libres`);
+    turns.set(one.secret.map, turns.get(one.secret.map) + 1);
+    put(pack(one.secret, one.rows));
   }
   return out;
 }
@@ -243,18 +285,28 @@ function buildOnline(free, ids, opts) {
  */
 export function buildPuzzles(banks, options = {}) {
   const opts = { ...BUILD, ...options };
-  const ids = CROSSWORD_MAP_IDS.filter((id) => banks[id]);
+  const ids = FIRST_MAPS.filter((id) => banks[id]), added = NEW_MAPS.filter((id) => banks[id]);
   const seen = new Map();
   const maps = Object.fromEntries(ids.map((id) => [id, buildMap(id, banks[id], seen)]));
-  const free = freeWords(banks, maps);
-  return { version: PUZZLES_VERSION, daily: { start: opts.dailyStart, list: buildDaily(free, ids, opts) }, maps, online: buildOnline(free, ids, opts) };
+  const old = Object.fromEntries(ids.map((id) => [id, banks[id]])), free = freeWords(old, maps);      // lo de siempre, solo con los doce primeros
+  let list = buildDaily(free, ids, opts);
+  const online = buildOnline(free, ids, opts);
+  for (const id of added) maps[id] = buildNewMap(id, banks[id]);
+  const from = dayDiff(opts.dailyStart, opts.dailyAgain);
+  if (added.length === NEW_MAPS.length && ids.length === FIRST_MAPS.length && from > 0 && from < list.length) {
+    const inMaps = new Set(Object.values(maps).flat().flatMap((p) => p.r.map(([w]) => boardText(w))));
+    list = buildWideDaily({ list, from, free: freeWords(banks, maps), ids: [...ids, ...added], inMaps }, opts);
+  }
+  return { version: PUZZLES_VERSION, daily: { start: opts.dailyStart, list }, maps, online };
 }
+/** Los veinte de un mapa nuevo. Solo dependen de su banco: montarlo suelto o con los demás da lo mismo. */
+export const buildNewMap = (id, bank) => buildMap(id, bank, new Map());
 
 /**
- * Comprueba lo montado contra los bancos, sin fiarse de quien lo montó.
+ * Comprueba lo montado contra los bancos, sin fiarse de quien lo montó. `onlyMaps`: solo se le pasan mapas (build.mjs --mapa).
  * @returns {{ errors: string[], info: object }}
  */
-export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full = true } = {}) {
+export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full = true, onlyMaps = false } = {}) {
   const errors = [], E = (id, m) => errors.push(`${id}: ${m}`);
   const known = new Map(Object.entries(banks).map(([id, bank]) => [id, { words: new Map(bank.words.map((q) => [q.w, q])), secrets: new Map(bank.secrets.map((s) => [s.w, s])) }]));
   const hasTheme = (map) => banks[map]?.words.some((q) => isOfTheme(map, q.w)) ?? false;
@@ -317,7 +369,7 @@ export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full =
       last.set(key, i);
     }
   });
-  if (full && puzzles.daily.list.length < 366) E('diario', `solo hay ${puzzles.daily.list.length} días`);
+  if (full && !onlyMaps && puzzles.daily.list.length < 366) E('diario', `solo hay ${puzzles.daily.list.length} días`);
   const online = {};
   for (const level of [1, 2, 3]) {
     online[level] = (puzzles.online[level] ?? []).flatMap((p, i) => {
@@ -325,8 +377,9 @@ export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full =
       for (const [w, , map = p.m] of [[p.s], ...p.r]) if (used(map, w)) E(id, `«${w}» sale en un mapa`);
       return board(id, p, ONLINE[level]);
     });
-    if (!online[level].length) E(`en línea, nivel ${level}`, 'no hay ninguno');
+    if (!online[level].length && !onlyMaps) E(`en línea, nivel ${level}`, 'no hay ninguno');
   }
+  if (full && !onlyMaps) for (const id of FIRST_MAPS) if (!puzzles.maps[id]) E(id, 'falta: es uno de los doce primeros');
   const inMaps = Object.values(puzzles.maps).flat().flatMap((p) => p.r.map(([w]) => boardText(w)));
   const other = puzzles.daily.list.reduce((n, p) => n + p.r.filter((row) => row[2]).length, 0);
   return { errors, info: {
@@ -335,6 +388,9 @@ export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full =
     enLinea: Object.fromEntries(Object.entries(online).map(([level, rows]) => [level, { crucigramas: puzzles.online[level].length, ...summary(rows) }])),
   } };
 }
+
+/** De esos bancos, los de los doce primeros y los de los mapas nuevos que ya están montados: los demás son un trabajo a medias. */
+export const mountedBanks = (banks, puzzles) => Object.fromEntries(Object.entries(banks).filter(([id]) => FIRST_MAPS.includes(id) || puzzles.maps[id]));
 
 /** El archivo: un crucigrama por línea, para que se vea qué cambia. */
 export function stringify(puzzles) {
@@ -358,12 +414,36 @@ function findPuzzle(puzzles, id) {
   return online ? puzzles.online[online[1]]?.[online[2] - 1] : puzzles.maps[map?.[1]]?.[map?.[2] - 1];
 }
 
+/** `--mapa castillo`: solo ese, sin leer ni escribir nada de los demás. */
+function buildOneMap(id, dir, out) {
+  if (!NEW_MAPS.includes(id)) { console.error(`--mapa es para los mapas nuevos: ${NEW_MAPS.join(', ')}`); return 2; }
+  const bank = readBanks(dir, [id]).banks[id];
+  if (!bank) { console.error(`${join(dir, `${id}.json`)} no existe o no se puede leer.`); return 1; }
+  const { errors } = checkBank(bank, id);
+  if (errors.length) { errors.forEach((e) => console.error(`ERROR ${e}`)); return 1; }
+  const list = buildNewMap(id, bank), { errors: wrong } = checkPuzzles({ [id]: bank }, { maps: { [id]: list }, daily: { start: BUILD.dailyStart, list: [] }, online: { 1: [], 2: [], 3: [] } }, { onlyMaps: true });
+  list.forEach((p, i) => console.log(`${mapPuzzleId(id, i + 1)}  ${draw(p)}\n`));
+  const checked = checkGiant(id, bank, list), giant = checked && !checked.errors.length ? buildGiant(id, bank.giant) : null;
+  wrong.push(...(checked?.errors ?? []));
+  console.log(giant ? `g-${id}  ${drawGiant(giant)}` : 'Sin gigante todavía.');
+  wrong.forEach((e) => console.error(`ERROR ${e}`));
+  if (out) {
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, `${id}.json`), `{ "puzzles": [\n${list.map((p) => JSON.stringify(p)).join(',\n')}\n],\n"giant": ${JSON.stringify(giant)} }\n`);
+    console.log(`Escrito ${join(out, `${id}.json`)}. No se une a mano: node tools/crosswords/build.mjs, con todos los bancos, da lo mismo.`);
+  }
+  return wrong.length ? 1 : 0;
+}
+
 function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { bancos: { type: 'string' }, salida: { type: 'string' }, comprobar: { type: 'boolean' }, ver: { type: 'boolean' }, 'de-prueba': { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { bancos: { type: 'string' }, salida: { type: 'string' }, comprobar: { type: 'boolean' }, ver: { type: 'boolean' }, mapa: { type: 'string' }, 'de-prueba': { type: 'boolean' } } });
   const dir = resolve(values.bancos ?? join(root, 'content/crosswords')), file = resolve(values.salida ?? join(root, 'content/crosswords.puzzles.json'));
   const giantsFile = join(dirname(file), 'crosswords.giants.json'), readGiants = () => (existsSync(giantsFile) ? readFileSync(giantsFile, 'utf8') : null);
-  const { banks, missing } = readBanks(dir);
+  if (values.mapa) return buildOneMap(values.mapa, dir, values.salida);
+  const { banks: all, missing, pending } = readBanks(dir);
+  // al comprobar, un mapa nuevo que se está escribiendo no cuenta: hasta que se monte, no existe para el juego
+  const banks = values.comprobar && existsSync(file) ? mountedBanks(all, JSON.parse(readFileSync(file, 'utf8'))) : all;
   const full = !values['de-prueba'];     // con un banco de prueba no se exigen los doce mapas ni las 220 palabras
   if (values.ver) {
     const puzzles = JSON.parse(readFileSync(file, 'utf8'));
@@ -374,7 +454,7 @@ function main() {
     }
     return 0;
   }
-  if (missing.length && (full || missing.length === CROSSWORD_MAP_IDS.length)) { console.error(`Faltan bancos en ${dir}: ${missing.join(', ')}`); return 1; }
+  if (missing.length && (full || !Object.keys(banks).length)) { console.error(`Faltan bancos en ${dir}: ${missing.join(', ')}`); return 1; }
   let bad = 0;
   for (const [id, bank] of Object.entries(banks)) {
     const { errors } = checkBank(bank, id, undefined, { full });
@@ -382,6 +462,8 @@ function main() {
     bad += errors.length;
   }
   if (bad) return 1;
+  const notYet = NEW_MAPS.filter((id) => !banks[id]);
+  if (full && notYet.length) console.log(`Mapas nuevos sin montar, y que por eso no salen en el juego: ${notYet.join(', ')}${pending.length ? ` (sin banco: ${pending.join(', ')})` : ''}`);
   const puzzles = buildPuzzles(banks), text = stringify(puzzles);
   const { errors, info } = checkPuzzles(banks, puzzles, { full });
   errors.forEach((e) => console.error(`ERROR ${e}`));

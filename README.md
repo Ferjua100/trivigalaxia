@@ -19,7 +19,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
   seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
 - **Crucigramas, un segundo juego con la misma cuenta**: al entrar se elige a qué jugar. Se escriben las palabras de cada pista y una columna
-  dorada descubre la palabra secreta. Hay **12 mapas con 20 crucigramas cada uno** (240), **uno nuevo cada día** con su racha y su calendario,
+  dorada descubre la palabra secreta. Hay **20 mapas con 20 crucigramas cada uno** (400), **uno nuevo cada día** con su racha y su calendario,
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Al completar un mapa se abren su **crucigrama gigante**
   (dos hojas, una frase en la columna y un marco de premio) y su **nivel experto** (las mismas palabras con pistas más difíciles, sin ayudas y

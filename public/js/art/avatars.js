@@ -1101,9 +1101,20 @@ function frameNodes(fr, d, anim) {
       ];
     }
     default:
-      // Los doce de los crucigramas gigantes van en su archivo; un estilo que no se conozca sale como un anillo.
+      // Los de los crucigramas gigantes van en su archivo; un estilo que no se conozca sale como un anillo.
+      if (LAZY_FRAMES.includes(fr.style)) return lazyFrame(fr.style, { cs, d, anim, tw }, () => ring(49.5, 7));
       return GIANT_FRAMES[fr.style]?.({ cs, d, anim, tw }) ?? ring(49.5, 7);
   }
+}
+
+/** Los marcos de los ocho últimos mapas se piden al pintar el primero: hasta que llegan (o si no llegan), un anillo de sus colores. */
+const LAZY_FRAMES = ['castle', 'cake', 'snow', 'wagon', 'rails', 'plane', 'sparks', 'wheat'];
+let lazyFrames = null;
+function lazyFrame(style, o, ring) {
+  if (lazyFrames) return lazyFrames[style](o);
+  const hueco = g(null, ring());
+  import('./marcos-ilustrados.js').then((mod) => { lazyFrames = mod.GIANT_FRAMES_2; hueco.replaceChildren(g(null, lazyFrames[style](o))); }).catch(() => {});
+  return hueco;
 }
 
 const VB_FRAME = '-15 -15 130 130';
@@ -1156,4 +1167,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', ...GIANT_FRAME_STYLES];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', ...GIANT_FRAME_STYLES, ...LAZY_FRAMES];

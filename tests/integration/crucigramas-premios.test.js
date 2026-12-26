@@ -287,7 +287,7 @@ test('con finales de verdad se mueven las ocho misiones de crucigramas y los sie
   await solo.finish(ana, day(12));
   assert.deepEqual(MISSIONS.filter(isCrossword).filter((m) => !events.some((data) => m.events.crossword_done(data, { day: '2026-01-12' }))).map((m) => m.id), []);
   const { achievements } = await solo.ok(ana.client.get('/api/achievements'));
-  assert.deepEqual(achievements.filter((a) => a.category === 'crucigramas' && !a.progress).map((a) => a.id), ['cruci-online', 'cruci-duo', 'cruci-enviar', 'cruci-gigantes', 'cruci-coronas'], 'los tres de jugar con otros y los dos de después del mapa');
+  assert.deepEqual(achievements.filter((a) => a.category === 'crucigramas' && !a.progress).map((a) => a.id), ['cruci-online', 'cruci-duo', 'cruci-enviar', 'cruci-gigantes', 'cruci-coronas', 'cruci-veinte-gigantes', 'cruci-todas-coronas'], 'los tres de jugar con otros y los de después del mapa');
 });
 
 test('logros de crucigramas: avanzan al terminar, dan sus monedas y un Susurro en el último nivel', async (t) => {
@@ -302,7 +302,7 @@ test('logros de crucigramas: avanzan al terminar, dan sus monedas y un Susurro e
   const tenth = await solo.finish(ana, 'barrio-02');
   assert.ok(tenth.finished.rewards.achievements.some((a) => a.id === 'cruci-hechos' && a.tier === 1 && !a.reward.helps));
   const { achievements, categories } = await solo.ok(ana.client.get('/api/achievements'));
-  assert.equal(achievements.filter((a) => a.category === 'crucigramas').length, 12);
+  assert.equal(achievements.filter((a) => a.category === 'crucigramas').length, 15);
   assert.ok(categories.some((c) => c.id === 'crucigramas'));
 });
 

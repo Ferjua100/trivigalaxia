@@ -3,11 +3,16 @@
 
 /* ───────── mapas, zonas e identificadores ───────── */
 
-/** Los doce mapas, en su orden. El nombre es el que se enseña. */
+/**
+ * Los mapas, en su orden: manda sobre cuándo se abre cada uno, así que uno nuevo va SIEMPRE al final. El nombre es el que se enseña. Estar aquí
+ * no basta para que salga: hacen falta su banco y sus veinte montados (server/lib/crosswordContent.js). Los que hay de verdad los dice la API.
+ */
 export const CROSSWORD_MAPS = Object.freeze([
   ['barrio', 'El barrio'], ['campamento', 'El campamento'], ['atracciones', 'El parque de atracciones'], ['pirata', 'La isla pirata'],
   ['abuela', 'La casa de la abuela'], ['hotel', 'El Gran Hotel'], ['teatro', 'El teatro'], ['detectives', 'La agencia de detectives'],
   ['puerto', 'El puerto'], ['jardin', 'El jardín secreto'], ['jugueteria', 'La juguetería'], ['robots', 'La ciudad de los robots'],
+  ['castillo', 'El castillo encantado'], ['pasteleria', 'La pastelería'], ['nieve', 'La aldea de la nieve'], ['oeste', 'El pueblo del oeste'],
+  ['tren', 'El tren nocturno'], ['aeropuerto', 'El aeropuerto'], ['magia', 'La escuela de magia'], ['granja', 'La granja'],
 ].map(([id, name], i) => Object.freeze({ id, name, order: i + 1 })));
 export const CROSSWORD_MAP_IDS = Object.freeze(CROSSWORD_MAPS.map((m) => m.id));
 
@@ -251,7 +256,7 @@ export function crosswordPrize({ kind, tier, rows, own, stars, paidStars = 0, pa
 
 /* ───────── desbloqueos ───────── */
 
-/** Crucigramas terminados que hacen falta (en los mapas que sean) para abrir el mapa número `order` (1-12). */
+/** Crucigramas terminados que hacen falta (en los mapas que sean) para abrir el mapa número `order` (el 12, con 72; el 20, con 136). */
 export const doneToOpenMap = (order) => Math.max(0, order - CROSSWORDS.mapsOpen) * CROSSWORDS.donePerMap;
 export const mapOpen = (order, doneTotal) => doneTotal >= doneToOpenMap(order);
 /** ¿Está abierta la zona (1-4)? @param {number[]} doneByZone terminados en cada zona de ese mapa */

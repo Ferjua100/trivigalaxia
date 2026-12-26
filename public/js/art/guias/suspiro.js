@@ -15,7 +15,10 @@ export default {
   // La correa del hotel le cruzaría la cara; las gafas de la abuela sí le quedan bien.
   gorro: {
     x: 120, y: 80, escala: [1.16, 1.06],
-    mapas: { campamento: { dy: -8 }, jardin: { dy: -8 }, teatro: { dy: -4 }, pirata: { dy: -3 }, detectives: { dy: -4 } },
+    mapas: {
+      campamento: { dy: -8 }, jardin: { dy: -8 }, teatro: { dy: -4 }, pirata: { dy: -3 }, detectives: { dy: -4 },
+      castillo: { dy: -2, escala: [0.96, 0.92] }, pasteleria: { escala: [0.94, 0.92] }, nieve: { dy: -2 }, oeste: { dy: -5, escala: [0.92, 1] }, tren: { dy: -8, giro: 6 }, aeropuerto: { dy: -7 }, magia: { dy: -5, escala: [0.92, 0.92] }, granja: { dy: -3 },
+    },
     piezas: { gafas: { x: 120, y: 105, escala: 0.92 }, panuelo: { x: 120, y: 157, escala: [1.26, 1.1] }, correa: null },
   },
 

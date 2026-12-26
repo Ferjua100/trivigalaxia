@@ -38,6 +38,7 @@ const POR_LOGRO = {
   'cruci-primero': 'crucigrama', 'cruci-hechos': 'editar', 'cruci-estrellas': 'estrella', 'cruci-mapas': 'aventura', 'cruci-secretas': 'candado-abierto',
   'cruci-sin-ayuda': 'corona', 'cruci-diario': 'calendario', 'cruci-online': 'online', 'cruci-duo': 'amigos', 'cruci-enviar': 'compartir',
   'cruci-gigantes': 'escudo', 'cruci-coronas': 'corona',
+  'cruci-album': 'aventura', 'cruci-veinte-gigantes': 'escudo', 'cruci-todas-coronas': 'corona',
 };
 
 const POR_CATEGORIA = {

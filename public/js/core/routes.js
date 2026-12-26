@@ -71,6 +71,10 @@ export const ROUTES = [
   ['/online/viaje/:code', 'viaje-sala',     { title: 'El Gran Viaje', music: false, game: 'trivia' }],
   ['/clase',            'clase',            { title: 'Modo clase', game: 'trivia' }],
   ['/clase/:code',      'clase',            { auth: 'any', known: true, title: 'Modo clase', music: false, game: 'trivia' }],
+  // modo torneo (docs/TORNEO.md §12): crear con amigos, la sala y la pizarra de clase. Se entra por #/unirse
+  ['/torneo',             'torneo',      { title: 'Torneo', game: 'trivia' }],
+  ['/torneo/:code',       'torneo-sala', { auth: 'any', known: true, title: 'Torneo', music: false, game: 'trivia' }],
+  ['/clase/torneo/:code', 'torneo-pizarra', { title: 'Torneo de clase', music: false, game: 'trivia' }],
   ['/tutorial',         'tutorial',         { title: 'Tutorial', game: 'trivia' }],
   ['/codigo-secreto',   'registro-codigo',  { title: 'Tu código secreto' }],   // código de recuperación recién creado (tras registro / recuperar)
   ['/adultos',          'adultos',          { title: 'Zona de adultos' }],

@@ -413,7 +413,7 @@ test('perfil público: datos visibles, relación conmigo y nada sensible', async
   assert.equal(res.status, 200);
   const { profile } = res.body;
   assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'crosswords', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
-    'packsOwned', 'packsTotal', 'relation', 'stars', 'stats', 'streak', 'trophies', 'username']);
+    'packsOwned', 'packsTotal', 'relation', 'stars', 'stats', 'streak', 'tournamentCups', 'trophies', 'username']);
   assert.deepEqual([profile.id, profile.username, profile.relation, profile.online, profile.friends], [luis.id, 'LuisCometa', 'none', null, null]);
   assert.deepEqual([profile.trophies, profile.league, profile.bestTrophies, profile.bestLeague], [160, 'bronce', 260, 'plata']);
   assert.deepEqual([profile.stars, profile.packsOwned, profile.packsTotal], [0, 2, 8]);

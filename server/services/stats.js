@@ -2,11 +2,12 @@
 // mejores rachas y evolución de los últimos 14 días. Solo lee lo que registra services/activity.js.
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '../../shared/constants.js';
 import { BOARD_MODE } from '../../shared/tablero/online.js';
+import { TOURNAMENT_MODE } from '../../shared/torneo/online.js';
 import { addDays, gameDay } from '../lib/dates.js';
 import { CHOSEN_MODE_IDS } from './solo/rules.js';
 
 export const HISTORY_DAYS = 14;
-const MODES = [...CHOSEN_MODE_IDS.map((id) => SOLO_MODES[id]), ...Object.values(ONLINE_MODES), BOARD_MODE];
+const MODES = [...CHOSEN_MODE_IDS.map((id) => SOLO_MODES[id]), ...Object.values(ONLINE_MODES), BOARD_MODE, TOURNAMENT_MODE];
 
 const percent = (correct, answers) => (answers > 0 ? Math.round((correct / answers) * 100) : 0);
 const average = (totalMs, answers) => (answers > 0 ? Math.round(totalMs / answers) : 0);

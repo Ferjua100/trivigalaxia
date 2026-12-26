@@ -13,7 +13,7 @@ function fmtUptime(s) {
   const d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60);
   return d ? `${d} d ${hh} h` : hh ? `${hh} h ${mm} min` : `${mm} min`;
 }
-const MODE_NAMES = { classic: 'Partida rápida', timeattack: 'Contrarreloj', survival: 'Supervivencia', ladder: 'Escalera estelar', adventure: 'Campaña', daily: 'Reto diario', review: 'Repaso', quick: 'Batalla rápida', private: 'Sala privada', class: 'Modo clase' };
+const MODE_NAMES = { classic: 'Partida rápida', timeattack: 'Contrarreloj', survival: 'Supervivencia', ladder: 'Escalera estelar', adventure: 'Campaña', daily: 'Reto diario', review: 'Repaso', quick: 'Batalla rápida', private: 'Sala privada', class: 'Modo clase', tournament: 'Torneo' };
 
 export function Servidor(ctx) {
   const body = h('div.adultos-sec__body');

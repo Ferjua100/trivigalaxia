@@ -5,6 +5,7 @@
 // Requiere public/js/art/art.css enlazado para las animaciones (sin él se ve estático y correcto).
 import { AVATARS, FRAMES } from '/shared/catalog.js';
 import { GIANT_FRAMES, GIANT_FRAME_STYLES } from './marcos-gigantes.js';
+import { TOURNAMENT_FRAMES, TOURNAMENT_FRAME_STYLES } from './marcos-torneo.js';
 import { el, g, P, C, E, R, f, stroke, root, defs, use, tint, shade, ink, mix, lum, hsl, fromHsl, withL, starD, spark, sparkD, polar, eye, resolve } from './core.js';
 
 const SKIN = '#FFD2A8';
@@ -1101,8 +1102,8 @@ function frameNodes(fr, d, anim) {
       ];
     }
     default:
-      // Los doce de los crucigramas gigantes van en su archivo; un estilo que no se conozca sale como un anillo.
-      return GIANT_FRAMES[fr.style]?.({ cs, d, anim, tw }) ?? ring(49.5, 7);
+      // Los doce de los crucigramas gigantes y los tres del modo torneo van en sus archivos; un estilo que no se conozca sale como un anillo.
+      return (GIANT_FRAMES[fr.style] ?? TOURNAMENT_FRAMES[fr.style])?.({ cs, d, anim, tw }) ?? ring(49.5, 7);
   }
 }
 
@@ -1156,4 +1157,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', ...GIANT_FRAME_STYLES];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', ...GIANT_FRAME_STYLES, ...TOURNAMENT_FRAME_STYLES];

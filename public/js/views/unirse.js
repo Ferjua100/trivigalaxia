@@ -4,6 +4,7 @@
 //   · con sesión: `room_join` y directo a #/sala/:code.
 //   · sin sesión: solo el MODO CLASE admite invitados → pide un apodo (2-16 letras, números y espacios; el filtro
 //     de palabras y los repetidos los decide el servidor: bad_name / name_taken) y entra con /ws?guest=1.
+//     Un torneo de clase (docs/TORNEO.md) va igual, pero entra por su propio cliente y en su pantalla, #/torneo/:code.
 //     Si la sala no es de clase explica que hace falta cuenta (→ /entrar?volver=/unirse/CODIGO).
 // Mensajes claros para código inexistente, sala llena, cerrada por el anfitrión, ya empezada o terminada, y sin conexión.
 //
@@ -30,6 +31,7 @@ const MODE = {
   race: { name: 'Carrera de crucigramas', icon: 'sala' },
   duo: { name: 'Crucigrama a dúo', icon: 'sala' },
   board: { name: 'El Gran Viaje', icon: 'ruleta' },
+  tournament: { name: 'Torneo', icon: 'bandera' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -141,8 +143,8 @@ export default async function unirse(ctx) {
   }
 
   function paintRoom(r) {
-    const m = MODE[r.mode] ?? MODE.private;
-    const title = r.title?.trim() || (r.mode === 'class' ? `Clase de ${r.hostName}` : `Sala de ${r.hostName}`);
+    const m = MODE[r.game === 'tournament' ? 'tournament' : r.mode] ?? MODE.private;
+    const title = r.title?.trim() || (r.game === 'tournament' ? `Torneo de ${r.hostName}` : r.mode === 'class' ? `Clase de ${r.hostName}` : `Sala de ${r.hostName}`);
     info.replaceChildren(
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
@@ -160,15 +162,15 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&torneo=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
-      if (room.game === 'crosswords' || room.game === 'board') return otherGame(room);
+      if (room.game === 'crosswords' || room.game === 'board' || (room.game === 'tournament' && (authed() || !room.guestsAllowed))) return otherGame(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
-      if (await seatedAlready(room.code)) return go(room.code);
+      if (await seatedAlready(room)) return go(room);
       // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
       // escribiendo su mismo nombre, así que se le deja intentarlo (si no estaba dentro, el servidor dirá room_locked).
       if (room.reason === 'locked' && room.guestsAllowed && !authed()) {
@@ -199,20 +201,24 @@ export default async function unirse(ctx) {
     }
   }
 
-  /** Una sala de Crucigramas o de «El Gran Viaje»: siempre con cuenta, y entra su propia pantalla (que vale también para volver al sitio). */
+  /** Una sala de Crucigramas o de «El Gran Viaje», o un torneo: siempre con cuenta (en el torneo de clase, también sin ella: `enter`), y entra su propia pantalla (que vale también para volver al sitio). */
   function otherGame(r) {
     if (!authed()) { setStep('account'); return undefined; }
     entering = true;
-    scene.say(r.game === 'board' ? '¡Buen viaje!' : '¡A por ese crucigrama!', 'celebrate', 0);
+    scene.say(r.game === 'board' ? '¡Buen viaje!' : r.game === 'tournament' ? '¡A por el torneo!' : '¡A por ese crucigrama!', 'celebrate', 0);
     const [path, to] = roomTarget(r);
     return ctx.navigate(path, { ...to, replace: true });
   }
 
-  async function seatedAlready(roomCode) {
+  /** El cliente del torneo solo se trae si hace falta. */
+  const tournaments = async () => (await import('/js/online/tournament-client.js')).tournaments;
+  const isTour = (r) => r.game === 'tournament';
+  const isClass = (r) => r.mode === 'class' || r.kind === 'class';
+  async function seatedAlready(r) {
     if (!authed() && !rc.hasGuestToken()) return false;
     try {
-      const s = await rc.connect({ guest: true, timeout: 5000 });
-      return s?.room?.code === roomCode;
+      const s = isTour(r) ? await (await tournaments()).connect({ guest: true, timeout: 5000 }) : await rc.connect({ guest: true, timeout: 5000 });
+      return s?.room?.code === r.code;
     } catch { return false; }
   }
 
@@ -220,7 +226,7 @@ export default async function unirse(ctx) {
     setStep('blocked');
     const text = r.reason === 'full' ? 'La sala está llena. Pídele a quien la ha creado que haga otra.'
       : r.reason === 'in_progress' ? 'La partida ya ha empezado. Espera a la siguiente o pide otro código.'
-        : r.reason === 'locked' ? (r.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+        : r.reason === 'locked' ? (isClass(r) ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
           : 'Esa partida ya ha terminado. Pide un código nuevo.';
     code.setError(r.reason === 'full' ? 'Sala llena.' : r.reason === 'in_progress' ? 'Partida ya empezada.' : r.reason === 'locked' ? 'Sala cerrada.' : 'Partida terminada.');
     showAlert(text);
@@ -229,10 +235,11 @@ export default async function unirse(ctx) {
   }
 
   /* ---------- entrar ---------- */
-  async function go(roomCode) {
+  async function go(r) {
     entering = true;
-    scene.say('¡Despegamos hacia la sala!', 'celebrate', 0);
-    await ctx.navigate('/sala/:code', { params: { code: roomCode }, replace: true });
+    scene.say(isTour(r) ? '¡Despegamos hacia el torneo!' : '¡Despegamos hacia la sala!', 'celebrate', 0);
+    const [path, to] = roomTarget(r);
+    await ctx.navigate(path, { ...to, replace: true });
   }
 
   async function enter(name) {
@@ -240,11 +247,17 @@ export default async function unirse(ctx) {
     entering = true;
     setStep('entering');
     try {
-      await rc.connect({ guest: true });
-      await rc.joinRoom(room.code, name);
+      if (isTour(room)) {
+        const tour = await tournaments();
+        await tour.connect({ guest: true });
+        await tour.join(room.code, name);
+      } else {
+        await rc.connect({ guest: true });
+        await rc.joinRoom(room.code, name);
+      }
       if (name) remember(name);
       ctx.sfx.play('join');
-      await go(room.code);
+      await go(room);
     } catch (e) {
       entering = false;
       const field = e.details?.field === 'name' || e.code === 'bad_name' || e.code === 'name_taken';
@@ -265,10 +278,10 @@ export default async function unirse(ctx) {
       }
       if (isOutdated(e)) { setStep('blocked'); showAlert(e.message); askReload(); return; }              // pestaña de antes de los formatos nuevos
       if (e.code === 'guests_not_allowed') { setStep('account'); return; }
-      if (['room_full', 'game_in_progress', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
+      if (['room_full', 'game_in_progress', 'mode_off', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
         setStep('blocked');
         showAlert(e.code === 'online_off' ? 'El juego online está apagado. Pide a un adulto que lo active en la Zona de adultos.'
-          : e.code === 'room_locked' ? (room.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+          : e.code === 'room_locked' ? (isClass(room) ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
             : e.message);
         scene.say('¡Vaya! En esta sala no podemos entrar.', 'sad-soft', 0);
         return;

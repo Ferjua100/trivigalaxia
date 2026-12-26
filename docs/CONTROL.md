@@ -27,7 +27,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero) y `crosswords-online` (solo sus partidas online). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online), `board` (El Gran Viaje) y `tournament` (Torneo con amigos). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
@@ -43,6 +43,8 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   privada en espera se cierra con aviso; la que ya juega termina, sin revancha. Por WebSocket el motivo es `mode_off` (en `queue` y en `room_closed`).
 - A una **sala en espera** (privada o de clase) se le quitan los planetas que se apagan (si no queda ninguno, entran los gratuitos encendidos) y
   su dificultad baja a la encendida. Lo mismo al pedir la revancha.
+- **El torneo** (`docs/TORNEO.md` §16): el interruptor solo apaga los torneos **con amigos**; el de clase sigue igual, como el modo clase. Apagado, no se crean ni se repiten, los que esperan se cierran con aviso
+  (`mode_off`), los empezados terminan y su tarjeta no sale en «Online». A los que esperan, también a los de clase, se les quitan los planetas y las dificultades que se apagan.
 - Los mensajes de §1.1 y §1.2 cambian la palabra: «…este modo…», «…este planeta…», «…esta dificultad…»; al preparar deberes o configurar una clase
   se le habla al profe («Ese planeta está apagado. Enciéndelo en el Panel del profe.»).
 - **Las misiones diarias** no piden cosas imposibles: no se reparten las que necesitan un modo, planeta o dificultad apagados, y si una sin

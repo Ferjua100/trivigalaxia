@@ -233,6 +233,11 @@ export function createResults(hub) {
     if (!match || room.phase === 'finished' || room.closed) return;
     hub.engine.clearPhaseTimer(room);
     hub.engine.unpause(room);
+    if (room.duel) { // ni paga, ni va al historial ni tiene informe: lo que cuenta es el torneo
+      hub.engine.setPhase(room, 'finished');
+      hub.duelFinished(room, ended);
+      return;
+    }
     const played = playedQuestions(room);
     const ranking = rankPlayers(room);
     const teams = teamStandings(room);

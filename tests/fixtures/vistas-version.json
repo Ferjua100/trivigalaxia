@@ -1,5 +1,5 @@
 {
-  "version": "10",
+  "version": "11",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -62,6 +62,7 @@
     "/js/art/index.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","BOSS_MOODS","EMPTY_KINDS","FRAME_STYLES","LUMI_MOODS","PLANET_STYLES","RANK_EMBLEMS","appIconEl","avatarEl","avatarWithFrame","badgeEl","bossEl","chestEl","coinEl","createGuide","createMascot","currentGuide","emptyStateEl","frameEl","gemEl","guideEl","guideInfo","hasIcon","icon","listIcons","logoEl","lumiEl","medalEl","planetEl","podiumEl","prizeEl","rankEl","rocketEl","trophyEl","ufoEl","wheelEl"],
     "/js/art/logo.js": ["appIconEl","logoEl"],
     "/js/art/marcos-gigantes.js": ["GIANT_FRAMES","GIANT_FRAME_STYLES"],
+    "/js/art/marcos-torneo.js": ["TOURNAMENT_FRAMES","TOURNAMENT_FRAME_STYLES"],
     "/js/art/mascot.js": ["LUMI_MOODS","createMascot","lumiEl"],
     "/js/art/planets.js": ["BOSS_MOODS","PLANET_STYLES","bossEl","planetEl"],
     "/js/art/ranks.js": ["RANK_EMBLEMS","prizeEl","rankEl"],
@@ -89,6 +90,9 @@
     "/js/art/tablero/sorpresas/orbita.js": ["css","mount"],
     "/js/art/tablero/sorpresas/tren-dibujos.js": ["SEATS","TILT","lever","leverEl","leverWords","mark","messy","ticket","wagon"],
     "/js/art/tablero/sorpresas/tren.js": ["css","leverEl","mount"],
+    "/js/art/torneo/cielo.js": ["CAN_DRAW","cieloEl","faceSpots"],
+    "/js/art/torneo/copas.js": ["CUP_ART","copaEl","emblemaEl"],
+    "/js/art/torneo/rondas.js": ["planetaTapadoEl","puenteEl","rondaEl","silencioEl"],
     "/js/art/viaje/caza.js": ["cometEl","netEl"],
     "/js/art/viaje/cielo.js": ["skyEl"],
     "/js/art/viaje/escenas.js": ["faceNodes","nightcap","sceneEl","toneOf"],
@@ -137,6 +141,8 @@
     "/js/online/guide-news.js": ["chooseGuide","guideNews","initGuideNews"],
     "/js/online/room-client.js": ["RoomError","default","roomClient"],
     "/js/online/room-path.js": ["roomRoute","roomTarget"],
+    "/js/online/tournament-client.js": ["tournaments"],
+    "/js/online/tournament-global.js": ["initTournamentGlobal"],
     "/js/ui/button.js": ["BUTTON_SIZES","BUTTON_VARIANTS","BackButton","Button","IconButton","LinkButton","PlayButton"],
     "/js/ui/chrome.js": ["chrome"],
     "/js/ui/clock-face.js": ["HALF","LONG_AT","SHORT_AT","clockArt","colon","dialArt","dialSvg","digit","hubArt","longHand","pair","polar","screen","shortHand"],
@@ -177,6 +183,8 @@
     "/js/ui/tabs.js": ["Tabs","moveThumb","tooltip"],
     "/js/ui/timers.js": ["TimeBar","TimerRing","countdown321"],
     "/js/ui/toast.js": ["toast"],
+    "/js/ui/torneo/escenas.js": ["SCENES_CSS","cielo","copa","momento","regla","soloHoja","sorteo","telon","useScenes"],
+    "/js/ui/torneo/piezas.js": ["Camino","Cara","Estampa","Guia","Marcador","PIECES_CSS","RONDAS","caraSvg","chapaCopa","colorDeCopa","confeti","copaEl","cuerda","emblemaEl","encogeNombre","luces","lucesDe","nombreEl","rayos","tituloDe","tresSombras"],
     "/js/ui/trivia.js": ["ANSWER_STATES","AnswerButton","AnswerGrid","DifficultyChip","DifficultyIcon","QuestionCard","TrueFalse","listenKeys"],
     "/js/ui/update.js": ["NewVersion","askReload","isOutdated","reloadGame"],
     "/js/ui/viewer.js": ["closePicture","openViewer"],
@@ -200,6 +208,10 @@
     "/shared/tablero/online.js": ["ANIM","BOARD_CLIENT","BOARD_CONFIG","BOARD_ERRORS","BOARD_MODE","BOARD_POINTS","BOARD_PRIZES","BOARD_RATES","BOARD_TIMES","C2S","CROWD","END_REASONS","EVENT_TYPES","GAME_PHASES","MAP_STAGES","MENTIONS","MINI","MINIS","MINI_IDS","ROOM_PHASES","S2C","UNPAID","animMs","answerMs","boardDifficulty","defaultConfig","eventMs","extrasOf","mergeConfig","minutesOf","proposedEmblems"],
     "/shared/tablero/reglas.js": ["CELL_KINDS","MAX_EXACT","MAX_OPTIONS","PACK_COLORS","PLAYER_STYLES","SEAL_NAMES","SEAL_ORDER","STYLE_SEAL","WORM_COLORS","WORM_NAMES","bodyR","boxAt","boxHit","cellName","checkSpec","circleHit","cloneCells","dealPlanets","exits","hasAllEmblems","heading","labelSpot","landing","luckyNumbers","optionStats","outside","placeOn","reachable","ribbonSize","sampleCurve","sampleSpots","shortName","tagName","textW","tokenBox","tripPacks","turnStart","twinHints"],
     "/shared/tablero/version.js": ["BOARD_CLIENT"],
+    "/shared/torneo/figuras.js": ["DRAWN_SHAPES","FIGURES","SKY_BOX"],
+    "/shared/torneo/online.js": ["BATCHES","BRIDGE","BUSY_MESSAGE","C2S","CALM","CHEERS","CONFIG_KEYS","CROWD","CUPS","CUP_NAMES","DUEL_MODE","HELLOS","HOST_DOES","HUNT","IDLE","KINDS","LEAGUE","LIMITS","MENTIONS","MIXED","PACES","PAIRING","PHASES","S2C","SCENES","SECONDS","SHAPES","SKY","SPECIALS","TIE","TIMINGS","TITLES_FALLBACK","TOURNAMENT_CLIENT","TOURNAMENT_CONFIG","TOURNAMENT_ERRORS","TOURNAMENT_MODE","TOURNAMENT_PRIZES","defaultConfig","mergeConfig","minutesOf","pacesOf"],
+    "/shared/torneo/reglas.js": ["addToHistory","advance","bracket","bridgeGoal","cupRound","cupsPlan","cutToFinal","drawSpecial","duelRank","haveMet","lightsOf","linesOf","makeCups","maxLights","mentionsFor","newHistory","orderOf","pairUp","passesOf","plan","roundLight","scoreOf","scoresOf","skyOf","specialsFor","summaryOf","tallyOf"],
+    "/shared/torneo/version.js": ["TOURNAMENT_CLIENT"],
     "/shared/version.js": ["VIEWS_VERSION"]
   }
 }

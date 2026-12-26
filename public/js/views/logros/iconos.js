@@ -26,6 +26,7 @@ const POR_LOGRO = {
   // online
   'primera-batalla': 'online', 'batallas-10': 'escudo', 'victorias-online-1': 'trofeo',
   'liga-plata': 'ranking', 'liga-oro': 'ranking', 'liga-platino': 'ranking', 'liga-diamante': 'gema', 'liga-leyenda': 'corona',
+  'torneo-1': 'bandera', 'torneo-dias': 'corazon', 'torneo-duelos': 'online', 'torneo-cielos': 'planeta', 'torneo-remontada': 'aventura', 'torneo-no-me-rindo': 'estrella', 'torneo-grada': 'amigos', 'torneo-copa': 'corona',
   // colección
   'primer-planeta': 'planeta', 'planetas-10': 'planeta', 'coleccion-15': 'mochila', 'cofres-1': 'cofre-madera',
   'primera-compra': 'tienda', 'ruleta-1': 'ruleta',

@@ -16,6 +16,7 @@ import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 import { gameAvailable } from '/js/core/games.js';
 import { HelpArt } from '/js/ui/help-prize.js';
+import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { CROSSWORDS, CROSSWORD_MAPS, HELPS, HELP_RULES, HELP_SOURCES } from '/shared/crosswords.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -58,7 +59,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
@@ -120,6 +121,7 @@ export default async function ayuda(ctx) {
         ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
         ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
         ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! Cuando no te toca, también contestas. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Si sois cinco o seis, hay un reloj de 30 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
+        ['tournament', 'bandera', TOURNAMENT_MODE.name, `Para ${TOURNAMENT_MODE.minPlayers} a ${TOURNAMENT_MODE.maxPlayers} amigos, con código. Duelos a la vez, copas y una gran final. Se juega hasta el final: cada acierto enciende una luz en el cielo de todos.`],
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
 
@@ -215,6 +217,7 @@ export default async function ayuda(ctx) {
       pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
         p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
       pregunta('¿Por qué hay un planeta o un modo «descansando»?', p('Porque tu profe lo ha apagado por ahora para todo el mundo, por ejemplo para trabajar otros temas. ', b('No has perdido nada'), ': tus planetas, tus estrellas y tus preguntas de Repaso están guardados y volverán igual cuando lo encienda.')),
+      pregunta('¿Qué copa es mejor?', p('Ninguna: el nombre se sortea y las tres valen lo mismo. Os juntamos por cómo han ido los duelos, para que estén igualados.')),
       !on('quick') ? null : pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! ', ...(on('private') ? ['Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.'] : []))),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),

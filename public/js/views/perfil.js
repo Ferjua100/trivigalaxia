@@ -26,6 +26,7 @@ import {
 const lower = (s) => String(s ?? '').toLocaleLowerCase('es');
 // Piezas del Camino de niveles, con red de seguridad: una pestaña abierta con la versión anterior sigue sin ellas.
 const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
+const vitrinaReady = import('/js/views/perfil/vitrina.js').catch((e) => { console.warn('[perfil] vitrina', e); return null; });   // sin ella, el perfil sale igual
 
 /** Planeta decorativo «natal» de cada jugador: colores de su avatar y textura fija según su apodo. */
 function homePlanet(p) {
@@ -76,7 +77,7 @@ const ACCESOS = [
 
 export default async function view(ctx) {
   await useCss('/css/views/perfil.css');
-  const Camino = await caminoReady;
+  const [Camino, Vitrina] = await Promise.all([caminoReady, vitrinaReady]);
   const me = ctx.session.me;
   const username = ctx.params.username || me.username;
   let own = lower(username) === lower(me.username);
@@ -312,7 +313,8 @@ export default async function view(ctx) {
     const links = own ? shortcuts() : null;
     const grid = h('div.perfil__grid',
       h('div.perfil__main', card, links),
-      h('aside.perfil__side', { aria: { label: 'Marcas y logros' } }, m, a));
+      h('aside.perfil__side', { aria: { label: 'Marcas y logros' } }, m, a),
+      Vitrina?.Showcase(ctx, own ? {} : { cups: p.tournamentCups ?? [] }) ?? null);
     body.replaceChildren(grid);
     // entrada escalonada + cifras que cuentan
     fx.stagger([card, ...(links?._cards ?? []), m, a], { step: 55 });
@@ -323,9 +325,19 @@ export default async function view(ctx) {
     const focusTarget = body.querySelector('[data-autofocus]');
     const idle = !document.activeElement || document.activeElement === document.body || document.activeElement.id === 'view';
     if (focusTarget && shown && idle) focusTarget.focus({ preventScroll: true });
+    if (own && ctx.query.ver === 'vitrina') toShowcase(grid.querySelector('#vitrina'));
   }
 
-  let shown = false;
+  /** #/perfil?ver=vitrina: se baja hasta ella cuando ya mide lo suyo y la pantalla ha entrado (al entrar, el router sube arriba), una sola vez. */
+  async function toShowcase(box) {
+    if (!box || arrived) return;
+    arrived = true;
+    await Promise.all([box.loaded, entered]);
+    if (box.isConnected) requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
+  }
+
+  let shown = false, arrived = false, enter;
+  const entered = new Promise((resolve) => { enter = resolve; });
   load();
-  return { el, onShow() { shown = true; } };
+  return { el, onShow() { shown = true; enter(); } };
 }

@@ -22,6 +22,7 @@
 
 import { FORMATS_VERSION } from '/shared/formats.js';
 import { BOARD_CLIENT } from '/shared/tablero/version.js';
+import { TOURNAMENT_CLIENT } from '/shared/torneo/version.js';
 import { store } from './store.js';
 import { soundsWanted } from './settings.js';
 
@@ -288,9 +289,9 @@ export function createSocket(options = {}) {
 const GUEST_KEY = 'tg:ws:guest';
 const guestToken = () => { try { return sessionStorage.getItem(GUEST_KEY); } catch { return null; } };
 
-// Este cliente sabe enseñar unir, ordenar y escribir, poner sonidos y jugar a «El Gran Viaje» (`board`): se dice en cada conexión (API.md §20.1). Es una función
+// Este cliente sabe enseñar unir, ordenar y escribir, poner sonidos y jugar a «El Gran Viaje» (`board`) y al torneo (`torneo`): se dice en cada conexión (API.md §20.1). Es una función
 // porque el jugador puede encender o apagar las preguntas con sonido: lo último que se dijo queda en ws.saidSounds.
-const userQuery = () => ({ formats: FORMATS_VERSION, sounds: (ws.saidSounds = soundsWanted()), board: BOARD_CLIENT });
+const userQuery = () => ({ formats: FORMATS_VERSION, sounds: (ws.saidSounds = soundsWanted()), board: BOARD_CLIENT, torneo: TOURNAMENT_CLIENT });
 /** Socket compartido de la app contra /ws. Refleja su estado en store.ws. No conecta solo. */
 export const ws = createSocket({ storeKey: 'ws', query: userQuery, restartType: 'server_restarting' });
 

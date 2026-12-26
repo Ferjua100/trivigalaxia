@@ -222,9 +222,10 @@ export async function createServer(options = {}) {
    * un fallo anterior las deje donde estaban. Si falla el puerto, hay que llamar a close(): las vuelve a guardar.
    */
   function listen(port = ctx.config.PORT, host = ctx.config.HOST) {
-    ctx.services.online?.recover();
+    const tournaments = ctx.services.online?.recover() ?? []; // las filas de los torneos: van después, con sus duelos ya en memoria
     ctx.services.crosswordRooms?.recover();
     ctx.services.boardRooms?.recover();
+    ctx.services.tournaments?.recover(tournaments);
     return new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host, () => {
@@ -232,6 +233,7 @@ export async function createServer(options = {}) {
         ctx.services.online?.serving();
         ctx.services.crosswordRooms?.serving();
         ctx.services.boardRooms?.serving();
+        ctx.services.tournaments?.serving();
         ctx.services.games?.serving();
         const actualPort = server.address().port;
         resolve({ port: actualPort, url: `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${actualPort}` });

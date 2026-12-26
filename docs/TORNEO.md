@@ -1,9 +1,9 @@
 # Modo torneo (Trivial en línea)
 
-**Contrato para construirlo.** Manda sobre cualquier plan anterior. Nada de lo que hay aquí está programado todavía. Si al construir algo no encaja, se cambia **aquí primero**.
+**Contrato para construirlo.** Manda sobre cualquier plan anterior. Está construido entero (rama «torneo», sin publicar) y lo que cambió al construirlo está recogido aquí, resumido en §22. Si algo no encaja, se cambia **aquí primero**.
 **[medido]** = ejecutado; **[leído]** = visto en el código de hoy; **[simulado]** = torneos de mentira con personas inventadas; lo demás es decisión. Ningún dato sale de niños de verdad.
 
-Índice: 1 qué es · 2 qué entra · 3 palabras · 4 reglas · 5 piezas y ganchos · 6 fases · 7 constantes · 8 mensajes · 9 caídas y reinicios · 10 datos · 11 premios, logros y vitrina · 12 pantallas · 13 textos · 14 accesibilidad · 15 aula · 16 seguridad y límites · 17 pruebas · 18 reparto · 19 decisiones entre planes · 20 dudas y riesgos · 21 qué cambió tras la crítica
+Índice: 1 qué es · 2 qué entra · 3 palabras · 4 reglas · 5 piezas y ganchos · 6 fases · 7 constantes · 8 mensajes · 9 caídas y reinicios · 10 datos · 11 premios, logros y vitrina · 12 pantallas · 13 textos · 14 accesibilidad · 15 aula · 16 seguridad y límites · 17 pruebas · 18 reparto · 19 decisiones entre planes · 20 dudas y riesgos · 21 qué cambió tras la crítica · 22 qué cambió al construirlo
 
 ## 1. Qué es
 
@@ -193,6 +193,8 @@ Reparto con 25 de 4.º: cada persona contesta 6,5 min, espera 1,3 a que conteste
 
 40 personas, 2,5 ms **[medido]**. En copa, los tamaños los da el cuadro y el resultado que se compara se dobla por la mitad (primera con última) para que quien mejor llega juegue con quien peor llega.
 
+**El orden no cuenta nada.** Al acabar, `pairUp` y `cupRound` barajan los duelos y, dentro de cada uno, a su gente: si no, la pizarra y los identificadores (`r2d1`, `r2d2`…) irían de quien mejor va a quien peor va. Qué copa tiene una persona más, también al azar.
+
 ### 4.5 Las copas
 
 - Se corta el orden interno en trozos iguales, los grandes primero. **Al trozo se le sortea el nombre**: Cometa, Estrella o Luna. Dentro, la lista viaja barajada.
@@ -213,7 +215,7 @@ Reparto con 25 de 4.º: cada persona contesta 6,5 min, espera 1,3 a que conteste
 
 Una sola sala con **todos**: finalistas y grada contestan las mismas `q` preguntas cortas, con el mismo reloj y la misma corrección.
 - Cada copa tiene su final (2 o 3 personas; pasa una) con las reglas del duelo. Las luces de la grada valen doble en el cielo.
-- **Meta de la grada**: el 60 % de sus respuestas acertadas. Si llega (9 de cada 10 veces; 7 de cada 10 en 1.º **[simulado]**), la ceremonia abre con fuegos artificiales. Si no, no se dice nada. La pantalla cuenta lo que se enciende («La grada enciende 36 luces»), nunca cuántos han acertado ni de cuántos; con menos de 6 en la grada, solo la barra.
+- **Meta de la grada**: el 60 % de sus respuestas acertadas; lo que se deja en blanco no resta. Si llega (9 de cada 10 veces; 7 de cada 10 en 1.º **[simulado]**), la ceremonia abre con fuegos artificiales. Si no, no se dice nada. La pantalla cuenta lo que se enciende («La grada enciende 36 luces»), nunca cuántos han acertado ni de cuántos; con menos de 6 en la grada, solo la barra.
 - **Se presenta**: 3 s por copa en el «VS», con cómo ha llegado cada cual, siempre en bueno.
 - **Para que no se sople**: cada pantalla tiene sus respuestas en otro orden, color y forma, y la pizarra las enseña sin color, forma ni letra hasta corregir.
 - **En la pizarra no hay números** en las finales: cuerda y bolitas de luz. El resultado, al acabar.
@@ -237,6 +239,7 @@ La regla de cada ronda la lee la pizarra en voz alta, sale con un dibujo que se 
 
 ### 4.8 El cielo
 
+Quien entra a mitad de la Gran Final lleva ceros en las preguntas que no vio: ni se le pagan ni salen en sus respuestas.
 `posibles` = suma, para cada persona emparejada, de `(q + 1) × peso` (peso 2 en duelos de luces y en la grada). `encendidas` = lo mismo con lo acertado, más 1 por cada desquite acertado. Cazaluces suma 1 a posibles por pregunta contestada y 1 a encendidas si se acierta: cuenta como una pregunta cualquiera, ni regala el dibujo ni lo hunde.
 
 | Encendidas / posibles | `stage` | Sale |
@@ -297,21 +300,23 @@ persona ──ws──▶ gateway ──▶ torneo (tournament.js + tournament-l
 shared/torneo/version.js            TOURNAMENT_CLIENT = 1 (lo único que carga la portada)
 shared/torneo/online.js             §7: constantes, mensajes, mergeConfig(), minutesOf()
 shared/torneo/reglas.js             §4
+shared/torneo/figuras.js            los puntos y el nombre de cada figura del cielo: FIGURES, SKY_BOX y DRAWN_SHAPES (§12.4)
 server/realtime/lib/shared-seats.js GAMES, newCode, codeTaken, releaseElsewhere
 server/realtime/tournament.js       mensajes → funciones (modelo: board.js); se carga detrás de online.js
 server/realtime/tournament-lib/     hub · flow · views · moments · invites · restart · duels · duel-view · questions · extras · prizes · report
-server/services/tournaments.js      vitrina, topes del día, borrado
+server/services/tournaments.js      vitrina, topes del día, borrado. En ctx.services se llama `tournamentRecords`: `tournaments` es el hub
 server/routes/tournaments.js
 server/db/migrations/560_tournaments.js
 public/js/online/tournament-client.js · tournament-global.js
 public/js/views/torneo.js · torneo-sala.js · torneo-sala/*
-public/js/views/clase/torneo-pizarra.js · clase/torneo/*
-public/js/views/perfil/vitrina.js   (o donde viva el perfil)
+public/js/views/torneo-pizarra.js   solo la puerta de #/clase/torneo/:code: el servidor avisa de versión nueva en el primer nivel de views/, y ahí apuntan las rutas
+public/js/views/clase/torneo-pizarra.js · clase/torneo/*      la pantalla
+public/js/views/perfil/vitrina.js · public/css/views/perfil-vitrina.css · public/js/art/marcos-torneo.js
 public/js/art/torneo/copas.js · cielo.js · rondas.js
 public/js/ui/torneo/piezas.js       Marcador, luces, cuerda, Camino, chapaCopa, encogeNombre
 public/js/ui/torneo/escenas.js      telon, cielo, sorteo, copa, momento, regla: lo que se pinta igual en móvil y en pizarra
-public/css/views/torneo.css · torneo-pizarra.css · torneo-piezas.css
-public/dev/torneo-ejemplos.js · torneo.html · torneo-pizarra.html
+public/css/views/torneo.css · torneo-pizarra.css · torneo-piezas.css · torneo-escenas.css (la de escenas.js)
+public/dev/torneo-ejemplos.js · torneo-muestra.js · torneo.html (con torneo-movil.js y torneo-sala.js) · torneo-pizarra.html (con torneo-pizarra.js y torneo-guion.js)
 ```
 
 ### 5.2 Ganchos en el motor
@@ -324,7 +329,7 @@ public/dev/torneo-ejemplos.js · torneo.html · torneo-pizarra.html
 | `lib/config.js` | `DUEL = 'duel'`, `modeOf(mode)`. **`ONLINE_MODES` no se toca**: sale en pantallas y estadísticas |
 | `lib/engine.js` | `begin(room, preguntas, dificultad)` sale de `start()`; tiempos propios en `room.duel.timings`; `scored()` al corregir; `extra()` tras la última; `waits()` en `everyoneAnswered`; `endReveal(room)`, que acaba la corrección antes de tiempo; el cierre a los 8 s; `questionOf(round, player)` (§5.5) |
 | `lib/results.js` | un duelo no paga, no apunta historial ni informe: llama a `finished()`. En `recordAnswers`, el modo es `'tournament'` |
-| `lib/hub.js` | `openDuel()`. El duelo no se encuentra por código, no lo barre `sweep`, no se cierra al quedar uno, no echa a quien se cae ni se deja con `room_leave`. `closeRoom` sobre un duelo llama a `finished`. `stats()` cuenta los duelos aparte (hoy da `NaN`). La presencia no la toca: la pone el torneo de principio a fin (hoy volvería a «online» entre duelos y avisaría a los amigos en cada ronda) |
+| `lib/hub.js` | `openDuel()`. El duelo no se encuentra por código, no lo barre `sweep`, no se cierra al quedar uno, no echa a quien se cae ni se deja con `room_leave`. `closeRoom` sobre un duelo llama a `finished`. `stats()` cuenta los duelos aparte (antes daba `NaN`). La presencia no la toca: la pone el torneo de principio a fin (hoy volvería a «online» entre duelos y avisaría a los amigos en cada ronda) |
 | `lib/restart.js` | el duelo se guarda y vuelve en pausa; solo lo reanuda el torneo |
 | `lib/views.js` | un duelo **no usa** `playerView` ni la corrección de siempre: sale de `view` (§8.4) |
 | `lib/matchmaking.js` | `formRoom` comprueba el sitio justo antes de sentar y descarta a quien ya juega en otro lado |
@@ -342,16 +347,22 @@ hub.duels = {                                        // lo pone tournament-lib/d
 };
 engine.endReveal(room);                              // lo llama el torneo cuando todos han dado a «¡Listo!» y han pasado 3 s
 hub.openDuel({ duel, config, questions, difficulty, people: [{ key, user, guestName, conn }] }) → room
+hub.joinDuel(room, person)                           // entrar en la Gran Final a mitad: juega desde la pregunta siguiente
+hub.rekeyDuel(from, to, conn)                        // la misma persona con otra identidad. Con `conn` la enlaza; sin ella, cuenta como caída hasta bind()
+hub.bind(room, member, conn); hub.sendSnapshot(room, member)      // volver al duelo desde otra conexión
+engine.afterRosterChange(room);                      // tras cada `to_here`: vuelve a mirar a quién se espera
 ```
 
 `room.duel` es JSON puro (se guarda): `{ t: 'ABCDE', id: 'r2d3', timings: {…}, view: {…} }`. Lo que hay que respetar:
 - `pickMatchQuestions` baraja: el torneo elige **una vez** y entrega con `begin`. **A cada sala, su copia** (`slice()`), porque el desempate alarga la lista.
 - Los puntos y premios por respuesta que lleva el motor (`score`, `coins`, `xp`) **no se usan ni se enseñan**. `player.eventRewards` (misiones, logros) sí: el torneo los recoge antes de cerrar la sala.
 - **Al acabar un duelo**, en este orden: `to_state` con el resultado y después `room_closed` con motivo `duel_over`, que el cliente no enseña.
-- **`session.room` en un duelo**: a una conexión con `?torneo=1`, `{ code, mode: 'duel', phase, role, here }`; a las demás, `null`. Hoy el cliente pide `session_get` al reconectar y, sin sala, borra lo que pinta: pantalla en blanco **[leído y reproducido]**.
+- **`session.room` en un duelo**: a una conexión con `?torneo=1`, `{ code, mode: 'duel', phase, tournament, role, here }`; a las demás, `null`. `tournament` es el código del torneo, y va también en la instantánea (`room.tournament`, §8.2). Hoy el cliente pide `session_get` al reconectar y, sin sala, borra lo que pinta: pantalla en blanco **[leído y reproducido]**.
+- **Un duelo solo lo pinta la sala del torneo.** Cualquier otra pantalla que se lo encuentre (la cola de Batalla rápida, `#/sala/:code`) lleva a ella con `roomTarget(room)` de `online/room-path.js`, que mira `room.tournament`.
 - **`finished` se puede llamar dos veces** sin efecto la segunda.
+- **Una conexión que ya estaba muda** (`conn.muted`: la tableta se apagó entre dos duelos) se sienta como ausente, sin guardarle la pregunta. Al dar señales vuelve sola.
 - **El cierre a los 8 s** vive en `room.idleTimer`, con `room.idleEndsAt` guardado; se quita en cuanto alguien vuelve a contar y se reprograma en `resume` y en `restorePhase`.
-- **Un mensaje de sala sobre un duelo** (`room_leave`, `room_join`, `room_resume`, `room_ready`, `room_config`, `room_start`, `room_kick`, `host_*`, `powerup`, `room_again`) da `wrong_phase` y no toca nada. Test en tabla, uno a uno: hoy `room_leave` expulsa y quita el sitio **[medido]**.
+- **Un mensaje de sala sobre un duelo** (`room_leave`, `room_join`, `room_resume`, `room_ready`, `room_config`, `room_start`, `room_kick`, `host_*`, `powerup`, `room_again`) da `wrong_phase`, con `details: { code, game: 'tournament' }` del torneo, y no toca nada. Test en tabla, uno a uno: hoy `room_leave` expulsa y quita el sitio **[medido]**.
 
 ### 5.3 Códigos y sitios
 
@@ -361,7 +372,8 @@ export const GAMES = ['online', 'crosswordRooms', 'boardRooms', 'tournaments']; 
 export const codeTaken = (ctx, code) => GAMES.some((g) => ctx.services[g]?.rooms.has(code));
 export function newCode(ctx) {}                      // 50 intentos: ROOM.codeAlphabet, codeTaken, containsProfanity
 export function releaseElsewhere(ctx, key, me) {}    // suelta lo que esté en espera; si está jugando, already_in_room { code, game }.
-                                                     // Llama SIEMPRE a online.matchmaking.leave(key): la cola no es una sala. Hoy quien está en cola pierde su duelo [medido]
+                                                     // Llama SIEMPRE a online.matchmaking.leave(key): la cola no es una sala. Hoy quien está en cola pierde su duelo [medido].
+                                                     // Menos cuando llama el propio online: su cola la lleva él, que al volver a buscar rival conserva el turno
 ```
 Los hubs de hoy pasan a usarlo. **Si la rama de juegos clásicos ya lo ha creado, se usa el suyo** y solo se añade `'tournaments'`.
 Una persona, un juego: quien está en un torneo empezado no puede entrar en otra sala (lo dice el torneo, no el duelo).
@@ -386,6 +398,7 @@ Sin `running: true`, un planeta hecho por un profe da `not_found` a mitad de tor
 
 - **Tandas**, para que no se soplen entre mesas: en clase, hasta **3** juegos de preguntas por ronda; el duelo `i` usa la tanda `i mod tandas`. Con amigos, 1. Las largas de las tandas son del mismo tipo.
 - Cada ronda: `tandas × cortas` + `tandas × largas` + 2 de reserva para desempates, comunes a todas. Gran Final: `q` + 2.
+- Si no hay una larga distinta para cada tanda, dos tandas comparten la misma. Si el torneo crece y no llegan las preguntas, se usan menos tandas y, en último caso, se repiten las más antiguas.
 - Dos rumbos: por tanda, 4 de cada planeta ofrecido y 2 comunes, más las 2 de reserva.
 - **Ninguna se repite en el torneo.** Al empezar se calcula cuántas tandas caben en **todo** el torneo (3, 2 o 1), **contando sin relleno**, y se guarda. La espera del profe lo dice antes: «Con estos planetas, todas las mesas tendrán las mismas preguntas. Añade otro si quieres» o «Faltan preguntas de este nivel: completaremos con las de {otro}». Si no cabe ni una: `not_enough_questions`, «Con estos planetas no hay bastantes. Añade otro».
 - En la 2.ª parte de una Sesión se evitan las de la primera; si no llega, se repiten las más antiguas.
@@ -407,7 +420,7 @@ Con «Automática» y cursos de **más de un ciclo** (1.º-2.º, 3.º-4.º, 5.º
 
 Bajar todas las preguntas al curso más bajo **no arregla nada** (1.º sigue en el 17 %: quien es mayor también acierta más y antes).
 
-**Cómo**: `room.match.questions[i]` puede ser `{ by: { p1: q, p2: q } }`. En el motor, todo lo que hoy lee `round.q`, `round.key` o `round.question` pasa por `questionOf(round, player)`: enseñar, corregir, apuntar la respuesta, repasar y guardar. Nivel de cada curso: `boardDifficulty(grade)` (Fácil a Difícil; sin curso, Media). Si a alguien le faltan preguntas de su nivel en ese planeta, a todos se les da la misma.
+**Cómo**: `room.match.questions[i]` puede ser `{ by: { p1: q, p2: q } }`. En el motor, todo lo que hoy lee `round.q`, `round.key` o `round.question` pasa por `questionOf(round, player)`: enseñar, corregir, apuntar la respuesta, repasar y guardar. Nivel de cada curso: `boardDifficulty(grade)` (Fácil a Difícil; sin curso, Media). Si a alguien le faltan preguntas de su nivel en ese planeta, a todos se les da la misma. El reloj es el del nivel más bajo de ese duelo.
 **No se usa nunca en clase**: allí la pizarra enseña una pregunta para todos. Si el dueño dice que no, `MIXED.on = false` y vuelve «las mismas para los dos».
 
 ## 6. Fases y relojes
@@ -505,7 +518,7 @@ export const TIMINGS = {
   pulseMs: 500, momentMs: 10000,
 };
 export const LIMITS = { tournaments: 12, createPerMin: 5, joinPerMin: 20, otherPer10s: 30, cheersPer10s: 4, invitesPending: 8,
-                        maxBytes: { people: 8192, state: 5120, ceremony: 7168, pulse: 1228 } };
+                        maxBytes: { people: 8192, state: 6144, ceremony: 7168, pulse: 1228 } };
 export const TOURNAMENT_PRIZES = { classCoins: 1, classXp: 10, finishCoins: 40, finishXp: 60, cupCoins: 40, minAnswered: 0.5, minAnswers: 6, minRounds: 2,
                                    minPeople: 4, minAccounts: 2, rivalAnswered: 0.5, finishPerDay: 3, cupPerDay: { friends: 1, class: 2 } };
 export const TITLES_FALLBACK = { class: 'En clase', friends: 'Con amigos' };
@@ -575,7 +588,8 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
     past: [{ shape, stage, colors, day }],              // clase, solo en lobby: los tres últimos cielos con este título
     ownLevel: false,                                    // true: cada cual a su nivel (§5.5)
     hostId: null | 't1',                               // con amigos
-    config: { packs: [{ id, name, emoji }], difficulty: 2, pace: 'normal', rounds: null, questions: 5, calm, surprises, cheers, fans, crowd },
+    config: { packs: [{ id, name, emoji }], difficulty: 2, pace: 'normal', rounds: null, questions: 5, calm, surprises, cheers, fans, crowd, slowMentions },
+    plan: { duels: 3, cups: 2 },                       // rondas de clasificación y copas que va a haber, para «Cómo va»
     step: { kind: 'league' | 'cup' | 'final', n: 2, of: 3, name: null | 'cuartos' | 'semis' | 'final',
             special: null | 'dos-rumbos' | 'eclipse' | 'manos' | 'puente', draw: null | { cards: ['eclipse', 'manos', 'dos-rumbos'], pick: 1 } },
     sky: { lights: 98, points: [[12, 40], …] },          // points: los que ya se ven de «¿Qué será?», sin orden ni líneas
@@ -590,7 +604,8 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
     duel: null | { id: 'r2d3', code: 'QF7KM', seats: { p1: 't4', p2: 't9' }, met: false },
     done: [{ id: 'r1d5', rivals: ['t9'], lights: 4, theirs: [3], won: true | false | null, tie: false, comeback: false, special: null, bridge: null | { planks: 7, goal: 6 } }],
     sky: 9, cup: null | 'luna', alive: true,
-    pickFrom: null | [{ id, name, emoji }], picked: null, fan: null | { cup, who, right: null | true | false },
+    pickFrom: null | [{ id, name, emoji, colors, style }], picked: null, rivalsPicked: null | ['t9'],       // en `pick`. rivalsPicked: quién ha elegido ya, nunca qué
+    fan: null | { cup, who, right: null | true | false },
     extra: null | { id, kind: 'retry' | 'hunt', question, left: 2 },      // desquite o Cazaluces; sin solución
     guess: null | { options: ['ballena', 'seta', 'velero', 'gato'], picked: null | 'seta' },
     host: null | { needsHelp: ['t7'], endsAt, until: null | ms, suggest: null | 'shorter' | 'final', shorterEndsAt: null | ms, batches: 3, fill: null | 3, reportId: null },   // solo al profe
@@ -602,7 +617,7 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
 
 **`room`** de un duelo: mismo nombre y mismas fases que la instantánea de siempre, pero **hecha por lista blanca** (`duel-view.js`, §8.4):
 ```js
-{ t: 'room', room: { code, mode: 'duel', phase, phaseStartedAt, phaseEndsAt, phaseDurationMs, paused, pausedReason, pauseRemainingMs, restart, config: { seconds, emotes }, preload,
+{ t: 'room', room: { code, mode: 'duel', tournament: 'KM7RT', phase, phaseStartedAt, phaseEndsAt, phaseDurationMs, paused, pausedReason, pauseRemainingMs, restart, config: { seconds, emotes }, preload,
     round: { index, total, question, answeredIds, correctAnswer, texts, explanation, say },       // lo de la solución, solo al corregir
     players: [{ id, name, equipped, connected, answered }], results: [/* solo el tuyo */ { id, correct, answer }], duel },
   you: { id, answered, answer, near, deadline, ready: false } }
@@ -612,7 +627,7 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
 duel: { id: 'r2d3', rule: 'league' | 'cup' | 'light' | 'final', special: null | …, passes: 1, questions: 5,     // questions: sin contar desempates
         lights: { p1: 2, p2: 3 }, marks: { p1: [1, 0, 1], p2: [1, 1, 1] },                                     // 1 = encendida
         ready: ['p2'],                                                                                          // quién ha dado a «¡Listo!»
-        tie: null | { n: 1, who: ['p1', 'p2'] }, waiting: [], away: ['p2'],
+        tie: null | { n: 1, who: ['p1', 'p2'] }, waiting: [], away: ['p2'],      // waiting: conectada, pero ya no se la espera («¿Sigues ahí?»); away: se ha caído o se ha ido
         owners: null | ['p1', 'p2', 'p1', 'p2', null],                                                          // Dos rumbos: de quién es cada pregunta
         bridge: null | { planks: 4, goal: 6 },
         finals: null | [{ cup: 'luna', who: ['p3', 'p8'] }], crowd: null | { lights: 36, bar: 0.8 },              // Gran Final; crowd, solo al corregir. bar: 0 a 1 respecto a la meta, tope 1; lights null con menos de 6
@@ -624,9 +639,12 @@ En la Gran Final, `lights`, `marks` y `players` solo llevan a finalistas y a ti;
 **`to_moment`**, cartel para la pizarra y la grada, uno cada 10 s como mucho: `{ t, kind: 'last' | 'tie' | 'comeback' | 'all-lights' | 'bridge' | 'round-light', who: ['t4', 't9'], n: null | 100 }`. `last`, solo si va abierto. En Eclipse, ninguno hasta que acaba el duelo.
 **`to_cheers`**, a los del duelo y solo al corregir: `{ t, items: [0, 0, 5], n: 3 }`. Sin nombres.
 **`to_watch`**, la Gran Final para quien no contesta (la pizarra, la grada con el interruptor apagado y quien llegó durante la final): `{ t, room }`, la misma vista con `member: null`, sin `you`, y de las opciones solo el texto; la solución, solo al corregir.
+**`answered`** en un duelo: `{ t, index, playerId }`, sin cuentas; en la Gran Final, solo cuando contesta un finalista. **`room_closed`** de un duelo lleva siempre motivo `duel_over`, también si le sustituye otra pestaña: nunca `room_left`.
+**Al acabar**, `to_state` lleva además los premios de cada cual y, con 40 personas, pasa de los 6 KB (unos 9): se manda una vez.
+**`ending`** se rellena por escenas: lo que aún no se ha enseñado va a `null` o `[]`. En la Gran Final, todos los de `tour.duels` llevan el id `gf`.
 **`to_ok { rid }`** · **`to_left { code, reason: 'left' | 'replaced' | 'not_allowed' | 'mode_off' }`** · **`to_kicked { code }`** · **`to_closed { code, reason: 'idle' | 'host_left' | 'empty' | 'mode_off' | 'server_closing' | 'private' }`** · **`to_invite`, `to_invite_sent`, `to_invite_result`, `to_invite_closed`**, como los `bd_`.
 
-Tamaños con 25 personas: `to_people` 4,1 KB, `to_state` 1,6, `to_pulse` 0,5 **[calculado sobre ejemplos]**. Un test vigila los topes de `LIMITS.maxBytes` con 40.
+Tamaños con 25 personas: `to_people` 4,1 KB, `to_state` 1,6, `to_pulse` 0,5 **[calculado sobre ejemplos]**. Con 40 en semifinales, `to_state` ocupa 5,6 KB **[medido sobre ejemplos]**. Un test vigila los topes de `LIMITS.maxBytes` con 40.
 
 ### 8.3 Qué recibe cada cual
 
@@ -648,14 +666,14 @@ Tamaños con 25 personas: `to_people` 4,1 KB, `to_state` 1,6, `to_pulse` 0,5 **[
 
 ### 8.5 Errores
 
-De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already_in_room`, `wrong_phase`, `not_host`, `teacher_required`, `not_enough_players`, `rate_limited`, `client_outdated`, `mode_off`, `not_friends`, `friend_offline`, `friend_unavailable`. Nuevos: `not_enough_questions` y `tournaments_busy` («Ahora hay muchos torneos. Prueba en un rato»).
+De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already_in_room`, `wrong_phase`, `not_host`, `teacher_required`, `not_enough_players`, `rate_limited`, `client_outdated`, `mode_off`, `not_friends`, `friend_offline`, `friend_unavailable`. Con el modo apagado, crear da `locked` con `details.reason: 'mode_off'`, como en las demás salas. Nuevos: `bad_name` (un invitado con el nombre del profe o que empieza por «profe»: «Ese nombre es para el profe. Pon el tuyo.»), `not_enough_questions` y `tournaments_busy` («Ahora hay muchos torneos. Prueba en un rato»).
 
 ### 8.6 REST
 
 | Ruta | Respuesta |
 |---|---|
 | `GET /api/tournaments/options?kind=` | `{ packs: [{ id, name, emoji, enough: { 1: true, … } }], difficulties, paces: [{ id, minutes }], limits }` |
-| `GET /api/tournaments/mine?before=` | `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, cup, title, day }], next }`, 24 por página |
+| `GET /api/tournaments/mine?before=` | `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`: las copas, todas con la primera página; las estampas, de 24 en 24. `mention`, ya en palabras y sin nombres |
 | `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` | `{ room: { game: 'tournament', code, kind, title, hostName, players, maxPlayers, guestsAllowed, joinable, reason } }`. Sin `torneo=1`, `client_outdated` |
 | `GET /api/profile/:username` | añade `tournamentCups: [{ cup, month }]`, 12 como mucho. **Sin clase ni día**: no salen del servidor |
 
@@ -693,7 +711,7 @@ Todas las vueltas acaban en una función, `seat(conn, persona)`: enlaza el sitio
 - El cliente nuevo se conecta con `?torneo=1` → `conn.tournament = 1`. Sin él, `client_outdated` y el aviso de recargar de siempre, al escribir el código, al invitar y al volver.
 - `room` de un duelo no se manda nunca a una conexión sin `tournament`.
 - Formatos: el nivel más bajo **de todo el torneo** al empezar cada ronda.
-- Volver a la versión anterior del servidor: arranca, tira los duelos guardados **[probado]**, **y también el torneo**: descarta las salas de un modo que no conoce y vacía la tabla entera al arrancar **[leído]**, así que no queda ningún nombre guardado. Ignora las tablas nuevas y el interruptor que no conoce. `game_history.mode = 'tournament'` no lo enseña **(supuesto: comprobarlo)**.
+- Volver a la versión anterior del servidor: arranca, descarta el torneo a medias y sus duelos al arrancar (lo apunta en el registro como «sala no válida»), y vacía la tabla **[probado]**: no queda ningún nombre guardado. Ignora las tablas nuevas, el interruptor y el modo que no conoce: perfil, estadísticas, logros, tienda, colección y Panel se abren igual, también con un marco y un título de torneo puestos (sale el de siempre). El informe de un torneo se abre como el de una clase, con «undefined s por pregunta» y «0 puntos de media». Al volver a la versión nueva está todo **[probado]**.
 
 ## 10. Datos
 
@@ -740,7 +758,7 @@ El torneo en marcha **no tiene tabla propia**: va en `saved_rooms` (§9.1), que 
   players: [{ name, guest, userId, place: null, correct: 21, answered: 25, lights: 27, blank: 0, duels: 6 }],      // por orden alfabético
   entries: [{ key, q, options, order, votes: [n, n, n, n], blank, correct, answered }] }                           // una por pregunta, sumadas todas las salas
 ```
-  Los votos se devuelven a su orden con `questions.originalAnswer(key.order, answer, q)` (tres argumentos) antes de sumar. En el CSV, un torneo cambia «Puesto» y «Puntos» por «Aciertos» y «Luces», y deja vacío «Tiempo medio». El detalle admite `place: null`. **Ni puestos ni puntos**: los del motor llevan rapidez, que aquí no cuenta. Solo lo ve el profe.
+  Los votos se devuelven a su orden con `questions.originalAnswer(key.order, answer, q)` (tres argumentos) antes de sumar. En el CSV, un torneo cambia «Puesto» y «Puntos» por «Aciertos» y «Luces», y deja vacío «Tiempo medio». El detalle admite `place: null`. `summary.lights` son las del cielo, las mismas que dice la ceremonia (duelos, grada y Cazaluces). **Ni puestos ni puntos**: los del motor llevan rapidez, que aquí no cuenta. Solo lo ve el profe.
 
 ### 10.3 Privacidad y borrado
 
@@ -783,13 +801,13 @@ Categoría `online`, en `server/data/achievements.js`. Contadores `torneo:*`; su
 | `torneo-1` | De torneo | terminar un torneo | 1 | |
 | `torneo-dias` | Alma de torneo | terminar un torneo en N días distintos, seguidos o no | 5 · 15 · 40 | título «Alma de torneo» |
 | `torneo-duelos` | A duelo limpio | jugar N duelos, se ganen o no | 30 · 100 · 300 | marco `cuerda`, «Cuerda de luz» (raro) |
-| `torneo-cielos` | Pintacielos | N cielos a todo color, entre todos | 10 · 30 | marco `cielo-luces`, «Cielo de luces» (épico) |
+| `torneo-cielos` | Pintacielos | N cielos a todo color, entre todos | 10 · 30 · 60 | marco `cielo-luces`, «Cielo de luces» (épico) |
 | `torneo-remontada` | ¡Remontada! | N remontadas | 1 · 5 · 20 | |
 | `torneo-no-me-rindo` | Nunca me rindo | ganar un duelo después de dos seguidos sin ganar | 1 | título «Nunca me rindo» |
 | `torneo-grada` | La voz de la grada | acertar N preguntas de la Gran Final desde la grada | 25 · 75 · 200 | título «La voz de la grada» |
 | `torneo-copa` | Con la copa en alto | ganar N copas que valen | 1 · 3 · 10 | marco `copa-luz`, «Copa de luz» (legendario) |
 
-Monedas de cada nivel, como los logros de su altura. **Solo uno de ocho pide ganar el torneo.** Los marcos piden tres `style` nuevos en `FRAMES` y su dibujo en `art/avatars.js` (`rope`, `sky`, `cup`). Los premios de catálogo se dan con el primer nivel, como hoy.
+Monedas de cada nivel, como los logros de su altura. **Solo uno de ocho pide ganar el torneo.** Los marcos piden tres `style` nuevos en `FRAMES` y su dibujo en `art/avatars.js` (`cord`, `sky`, `cup`; dibujados en `art/marcos-torneo.js`). Los premios de catálogo se dan con el primer nivel, como hoy.
 **Misiones**: ninguna nueva. Terminar un torneo cuenta como partida para las que ya hay y para Suspiro en su temporada.
 
 ### 11.3 La estampa y la vitrina
@@ -808,7 +826,7 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 ### 12.1 Reglas de todas
 
 1. **Tú eres siempre el lado azul**, a la izquierda; el rival, naranja; el tercero, lima. Con nombre y avatar: nunca depende solo del color.
-2. **Un fallo es una luz sin encender**: ni cruz, ni rojo, ni sonido de error. La última luz es más grande y lleva «×2».
+2. **Un fallo es una luz sin encender**: ni cruz, ni rojo, ni sonido de error. La última luz es más grande y lleva «×2». La de la pregunta en curso es un aro que late, **sin relleno**: llena parecería ganada.
 3. **La cuerda de luz** tiene tope: la estrella nunca llega al borde.
 4. Las tres copas, mismo tamaño, pie y altura: Cometa turquesa, Estrella coral, Luna violeta. Nunca oro, plata y bronce.
 5. Los nombres se encogen hasta que caben (`encogeNombre`); mínimo en pizarra, 24 px.
@@ -822,12 +840,12 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 | **Crear** | Planetas, dificultad y rato en minutos. En clase, «Tenemos hasta las…». **En Fácil, «Con calma» a la vista**, fuera de «Más opciones», que va cerrado. Botón «¡Crear torneo!» |
 | **Espera** | Tu avatar grande y 6 saludos. Con amigos, código, invitar y quiénes están; «Con 2 más ya se puede empezar». Si al minuto siguen siendo 2 o 3, además: «¿Sois 3? Jugad ya en una sala privada». Nunca nivel ni liga |
 | **Cómo va** | Tres dibujos con una frase. En clase manda la pizarra, que lo lee en voz alta |
-| **«VS»** | Dos mitades iguales (o tres) con avatar, marco, título, guía y saludo. Nunca nivel, liga ni copas. Si es de tres, cuántos pasan |
+| **«VS»** | Dos mitades iguales (o tres) con avatar, marco, título, guía y saludo. Nunca nivel, liga ni copas. Si es de tres, cuántos ganan, también con ronda sorpresa (segunda línea de su tarjeta); en Puente no, que no gana nadie |
 | **El duelo** | `views/sala/juego.js` con `env.duel`: arriba el marcador (110 px: nombres, luces, cuerda y reloj); debajo, la pregunta de siempre. Quita su cuenta atrás, su clasificación y su final. **Sin `env.duel`, ni un píxel distinto** |
 | Última | Baja la luz del fondo, franja dorada «Vale doble», y 2 s de suspense antes de enseñar la corrección |
 | **Corrección** | Tu acierto o la explicación, y «¡Listo!». Al tocarlo, «Esperando a {Rival}». Lo que contestó el rival no se enseña: solo si se le ha encendido la luz |
 | **Desempate** | Cartel de 3 s «¡Empate!» con los dos avatares; luego la pregunta con el fondo dorado y, en vez de cuerda, «Quien acierte». Quien no está en el empate: «Contesta por el cielo» |
-| **Dos rumbos, elegir** | Tres planetas grandes y un reloj de 8 s; al tocar uno se marca y se puede cambiar. Debajo, el rival «eligiendo…» o «ya está», sin decir cuál. En el duelo, cada pregunta lleva la chapa de su planeta y de quién es |
+| **Dos rumbos, elegir** | Tres planetas grandes y un reloj de 8 s; al tocar uno se marca y se puede cambiar. Debajo, el rival «eligiendo…» o «ya está» (`you.rivalsPicked`), sin decir cuál. En el duelo, cada pregunta lleva la chapa de su planeta y de quién es |
 | **Eclipse** | La luna tapa el lado del rival y la cuerda. Al final, luces de una en una, primero las suyas y luego las tuyas |
 | **Puente** | En vez de cuerda, un puente entre dos planetas con `goal` huecos que se rellenan de tablas. Los avatares, en la misma orilla. Pasan juntos al llegar; las tablas de más, estrellas |
 | **Resultado** | 5 s: título, tus luces y tu guía. Después, la grada |
@@ -856,21 +874,22 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 | **Espera** | Código (88 px), dirección y QR a un lado; cada persona que entra enciende una luz. 25 en 5×5; de 26 a 36, 6×6; hasta 40, 8×5. Abajo, «Vuestros cielos»: los tres últimos |
 | **Cómo va** | Los tres pasos; se leen en voz alta uno a uno. «Otra vez» y «¡Allá vamos!» |
 | **Sorteo** | Tantas cartas como sorpresas posibles; se mezclan y una se gira. Puente fijo: sale sin cartas. **La regla se lee en voz alta** y sale con su dibujo en movimiento |
-| **Ronda** | Un planeta por duelo que se llena con **las preguntas jugadas**, sin número: no dice cuántas luces ni cuántos fallos. Las luces vuelan sin dueño al contador de la clase. Hasta 12, 4×3; hasta 20, 5×4. Carteles de momentos. **Con 2 duelos o menos en marcha pasa sola al cielo**, sin decir quién falta. En Eclipse, planetas tapados |
+| **Ronda** | Un planeta por duelo que se llena con **las preguntas jugadas**, sin número: no dice cuántas luces ni cuántos fallos. Las luces vuelan sin dueño al contador de la clase. Hasta 12, 4×3; hasta 20, 5×4. Carteles de momentos. **Con 2 duelos o menos en marcha pasa sola al cielo**, también en las copas y con 4 o 5 personas, sin decir quién falta. En Eclipse, planetas tapados |
 | **Entre rondas** | Las luces suben al cielo. «Ya sois 98 luces. ¿Qué será?» |
 | **Reparto** | Bajan las copas a la vez y los avatares vuelan a la suya, de seis en seis y al azar |
-| **Cuadro** | Una banda por copa. Quien pasa lleva una estrella y el color de su copa; quien no, conserva letra y brillo. **Con más de 27 personas, una copa cada vez, 12 s**, con las otras en chapas arriba |
+| **Cuadro** | Una banda por copa. Quien pasa lleva una estrella y el color de su copa; quien no, conserva letra y brillo. Se ve cuando han acabado todos los cruces de la ronda: hasta entonces, todos salen iguales. **Con más de 27 personas, una copa cada vez, 12 s**, con las otras en chapas arriba |
 | **Gran Final** | Pregunta en grande (64 px), respuestas (48) y **sin color, forma ni letra**, y una tira por copa con su cuerda y sus bolitas, sin números. Al corregir, la buena se enciende, manda la explicación y sale «La grada enciende 36 luces». Con una sola copa, «final sola»: los avatares a los lados |
 | **Ceremonia** | §6.2. Copas: quien gana sube con su guía, con su rival al lado. Momentos: de tres en tres en el centro, en orden al azar, y cada avatar vuelve a su estrella; con «Deprisa», 4×3 tarjetas por página |
 | **Foto final** | El cielo con todos los avatares debajo y el título de la clase, 10 s sin botones encima. No se guarda ninguna imagen |
-| **Final** | Lo mismo con «Otro torneo», «Terminar», «Ver el informe» |
+| **Final** | Lo mismo con «Otro torneo» y «Terminar», y la frase «El informe está en «Mis informes»». **Sin botón que lo abra**: el informe dice quién puede necesitar ayuda, y esta pantalla la ve toda la clase |
 | **Pausa, silencio, vuelta** | A pantalla completa. «Han vuelto 18 de 25» |
 
-**La barra del profe** va abajo, se esconde a los 4 s sin mover el ratón y se maneja con teclado: Pausa · Silencio · Siguiente · Una ronda menos · Ir ya a la Gran Final · Entrada abierta o cerrada · Sonido · Leer otra vez · Quiénes están (sacar a alguien) · Acabar. Arriba, «Acaba sobre las 11:52 · Tenéis hasta las 12:00». Si preguntan qué copa es mejor, hay una respuesta corta preparada. «Puede que Lucía necesite ayuda» sale ahí, como un punto con número, **nunca en grande**: la pizarra la ve toda la clase, así que el nombre solo aparece al abrirlo.
+**La barra del profe** va abajo y se esconde a los 4 s sin mover el ratón, aunque el ratón se haya quedado encima; con el teclado, a los 8. Solo se queda si tiene un cuadro abierto. **Nunca tapa un botón grande**: «Cómo va», la pausa y el silencio le guardan su sitio debajo (`--barra`, su alto). Se maneja con teclado: Pausa · Silencio · Siguiente · Una ronda menos · Ir ya a la Gran Final · Entrada abierta o cerrada · Sonido · Leer otra vez · Quiénes están (sacar a alguien) · Acabar. Arriba, «Acaba sobre las 11:52 · Tenéis hasta las 12:00». Si preguntan qué copa es mejor, hay una respuesta corta preparada. «Puede que Lucía necesite ayuda» sale ahí, como un punto con número, **nunca en grande**: la pizarra la ve toda la clase, así que el nombre solo aparece al abrirlo.
 
 ### 12.4 Dibujos
 
-Pasan de las maquetas: tres copas y emblemas, las cuatro rondas, seis figuras (ballena, cohete, velero, gato, seta, corona) y la estampa con tu estrella. **Se dibujan**: dragón, tortuga, búho, pulpo, jirafa, tetera, los tres marcos y el planeta tapado. Una figura son de 14 a 26 puntos y su línea en una caja de 100×70; tiene que reconocerse sin leer el nombre, y sin líneas no se tiene que adivinar hasta la mitad de los puntos.
+Pasan de las maquetas: tres copas y emblemas, las cuatro rondas, seis figuras (ballena, cohete, velero, gato, seta, corona) y la estampa con tu estrella. **Se han dibujado**: dragón, tortuga, búho, pulpo, jirafa, tetera, los tres marcos, el planeta tapado (`planetaTapadoEl`) y Lumi pidiendo silencio (`silencioEl`), estos dos en `art/torneo/rondas.js`. Una figura son de 14 a 26 puntos y su línea en una caja de 100×70; tiene que reconocerse sin leer el nombre, y sin líneas no se tiene que adivinar hasta la mitad de los puntos.
+Los puntos van en `shared/torneo/figuras.js` y el dibujo en `art/torneo/cielo.js`. **Se sortea y se ofrece en «¿Qué será?» solo entre `DRAWN_SHAPES`**, las que ya están en los dos sitios; `SHAPES` es la lista completa.
 
 ## 13. Textos
 
@@ -954,7 +973,7 @@ Nunca salen «perdido», «derrota», «eliminado», «último» ni un 0 en gran
 | Dos rumbos | ¡Dos rumbos! | Cada cual elige un planeta. La última, sorpresa. | {Tu planeta}: {n} de 2. {El suyo}: {n} de 2. |
 | Eclipse | ¡Eclipse! | No se ve cómo va hasta el final. | Vuelve la luz… |
 | Manos a la obra | ¡Manos a la obra! | Hoy se une, se ordena, se paga… Sin prisa. | ¡Qué buenas manos! |
-| Puente | ¡Puente! | Jugáis juntos. Con {meta} luces entre todos, cruzáis. | ¡Habéis cruzado! / (falta 1) Os ha faltado una tabla. ¡Casi! / (faltan más) Buen trozo de puente. ¡Buen equipo! |
+| Puente | ¡Puente! | Jugáis juntos. Con {meta} luces entre todos, cruzáis. | ¡Habéis cruzado! / (falta 1) Os ha faltado una tabla. ¡Casi! / (faltan más) Buen trozo de puente. ¡Buen equipo! / (ni una tabla) ¡Qué puente más difícil! Otro día lo cruzáis. |
 
 «Se paga» solo se dice si en el torneo hay preguntas de monedas.
 
@@ -973,7 +992,7 @@ Nunca salen «perdido», «derrota», «eliminado», «último» ni un 0 en gran
 | La vuelves a fallar (sale la explicación) | Ya la conoces un poco más. |
 | Frases de ánimo | ¡Vamos! · ¡Qué duelo! · ¡Ánimo a los dos! · ¡Bien jugado! |
 | Lo que llega al duelo | La grada os anima 🎉 |
-| Entre rondas, pizarra | Ya sois {n} luces. ¿Qué será? |
+| Entre rondas, pizarra | Ya sois {n} luces. ¿Qué será? Con una sola: Ya hay 1 luz. |
 | Entre rondas, tú | Has encendido {n} en esta ronda. |
 | Carteles de la pizarra | ¡{A} y {B}, todo a la última! · ¡Desempate entre {A} y {B}! · ¡Menuda remontada, {A}! · ¡{A}, todas las luces! · ¡{A} y {B} han cruzado el puente! · ¡{A} ha encendido la luz {100}! |
 | Dibujos de ánimo | 👍 🎉 💪 ❤️ |
@@ -1017,7 +1036,7 @@ Nunca salen «perdido», «derrota», «eliminado», «último» ni un 0 en gran
 | Vitrina vacía | Aquí irán tus copas y tus estampas. Termina un torneo y tendrás la primera. |
 | Premios | {n} monedas y {n} de experiencia por terminar el torneo. |
 | Tope de hoy | Hoy ya has cobrado tus torneos. ¡Seguid jugando por gusto! |
-| Segunda copa del día | Esta copa va a tu vitrina. Las monedas de copa son una vez al día. |
+| Segunda copa del día | Esta copa va a tu vitrina. Las monedas de copa de hoy ya las tienes. |
 | Invitado | Con una cuenta, tu estampa se queda guardada. |
 | Has jugado poco | Los premios de terminar son para quien contesta la mitad o más. ¡En el próximo! |
 | Se cortó muy pronto | Hoy ha sido cortito: cobras lo que has acertado. |
@@ -1049,7 +1068,7 @@ Cuatro momentos nuevos en `public/js/art/guias/frases/`: `duel` (en el «VS»), 
 
 ## 14. Accesibilidad
 
-- **Teclado**: todo se puede hacer sin ratón. En el duelo, las teclas de siempre (1 a 4, A a D; unir, ordenar, mapa, reloj y monedas con las suyas). Dos rumbos: 1 a 3. Grada: tabulador por duelos, luego por ánimos. Pizarra: `Espacio` pausa, `→` siguiente, `S` silencio, `Escape` cierra la barra. Nada pide pulsar deprisa.
+- **Teclado**: todo se puede hacer sin ratón. En el duelo, las teclas de siempre (1 a 4, A a D; unir, ordenar, mapa, reloj y monedas con las suyas). Dos rumbos: 1 a 3. Grada: tabulador por duelos, luego por ánimos. Pizarra: `Espacio` pausa, `→` siguiente, `S` silencio, `L` leer otra vez, `Escape` cierra la barra. Nada pide pulsar deprisa.
 - **Foco**: al cambiar de fase va al título de la pantalla; al llegar una pregunta, al enunciado; nunca se pierde en un botón que ya no está. Mientras se escribe, ningún aviso roba el foco.
 - **Lector**: una sola zona viva y educada por pantalla. Dice, por este orden: con quién juegas y cuántos ganan; la pregunta; «Has acertado. Llevas 3 luces, Marta lleva 2»; el resultado. No lee pulsos, ánimos, momentos ni el reloj, salvo «Quedan 5 segundos». En Eclipse: «Lo de Marta está tapado». El Puente: «Lleváis 4 tablas de 6». Cuerda, planetas y cielo son imágenes con su frase; las cartas, texto.
 - **Letra grande**: a 360×640 el duelo, «VS» y unir caben; el resto se desplaza en vertical, nunca en horizontal, y el botón principal queda a la vista. En el duelo se quita antes la guía que encoger el texto.
@@ -1062,7 +1081,7 @@ Cuatro momentos nuevos en `public/js/art/guias/frases/`: `duel` (en el «VS»), 
 ## 15. En el aula
 
 - **La pizarra es la conexión de quien lo lanza**; si se abre en otro ordenador, la anterior dice «Está abierto en otro sitio».
-- **Invitados**: nombre con el filtro de siempre, sin repetir. Juegan todo, salen en la pizarra y en el informe; no guardan estampa ni copa. Si alguien que juega como invitado entra con su cuenta a mitad, es otra plaza: se le avisa antes de cambiar.
+- **Invitados**: nombre con el filtro de siempre, sin repetir. Dos nombres que se leen igual cuentan como el mismo (sin mirar mayúsculas, tildes, espacios, signos ni 0 por O), y no valen el del profe ni los que empiezan por «profe». Quien vuelve con su nombre exacto recupera su sitio; si otra persona lo ha cogido mientras tanto, se lo dice: «Alguien ha entrado con tu nombre y tiene tu sitio. Avisa a tu profe o entra con otro nombre.» Juegan todo, salen en la pizarra y en el informe; no guardan estampa ni copa. Si alguien que juega como invitado entra con su cuenta a mitad, es otra plaza: se le avisa antes de cambiar.
 - **Una tableta que se apaga**: §9. Con cuenta, basta entrar en otra. Sin cuenta, código y el mismo nombre. El duelo deja de esperar a los 16 s como mucho (10 en notarlo y 6 de margen) y el rival no pierde nada.
 - **Dos niños en una tableta**: como hoy; un nombre para los dos.
 - **Silencio en la nave**: pausa para todos, luz baja y un guía con el dedo en la boca. Sin contador ni reproche.
@@ -1108,6 +1127,7 @@ Ninguna parte se entrega sin las suyas en verde, y **toda la batería de siempre
 **Premios**: «Acabar ya» en la presentación y tras una pregunta; copa con alguien que se fue; cobrar una sola vez, topes del día, copa que no vale, invitado, borrar cuenta de alumno y de profe, exportar, copia de seguridad sin nombres, CSV del informe.
 
 **Pantallas**, en navegador, con ojo humano en las capturas: 360×640, 390×844, 768×1024, 1366×768 y 1920×1080; letra grande, alto contraste y menos movimiento; nombres de 16 letras con «_» y sin él; solo teclado; sin errores en consola ni textos cortados; `views/sala/juego.js` sin `env.duel`, igual píxel a píxel.
+**Reloj y monedas** (`tests/integration/torneo-hacer.test.js`): dentro de un duelo, a 360×640 y con los dedos; en la Gran Final no salen.
 **Al unir**: un torneo de 25 en navegadores con pizarra y otro de 5 con amigos, a tiempo real; actualización a mitad; red lenta; `carga.mjs` con torneos; y arrancar la versión publicada con una base que tenga un torneo guardado.
 
 ## 18. Reparto
@@ -1117,6 +1137,7 @@ Ninguna parte se entrega sin las suyas en verde, y **toda la batería de siempre
 `shared/torneo/online.js` y `version.js` · `public/dev/torneo-ejemplos.js` (`EXAMPLES`: una instantánea de cada fase para quien juega, grada y pizarra, cada ronda sorpresa, pausa, vuelta y un `result` para los premios; `C2S_EXAMPLES`) · migración 560 · ganchos (§5.2) · `shared-seats.js` · archivos vacíos con sus `export` · dibujos y `piezas.js` de las maquetas en su sitio, funcionando · **`ui/torneo/escenas.js` funcionando con esos dibujos**, en tamaño móvil y pizarra · `tests/torneo-kit.js` y `tests/torneo-robot.js` · test de contrato · **todos los toques en archivos comunes**:
 
 `gateway.js` (capacidad y pregunta cada 5 s) · `lib/matchmaking.js` · `lib/restart.js` · `server/index.js` (`recover` y `serving`, detrás de los demás) · `lib/hub.js`, `board-lib/hub.js`, `crosswords-lib/hub.js` · `services/{images,sounds,accountData,stats}.js` · `services/classReports.js` (admite el objeto de §10.2) · `routes/online.js` · `shared/constants.js` y `shared/version.js` · `core/{routes,ws}.js` · `online/{room-client,room-path,global}.js` (`busyPlaying`) · `views/{unirse,online,panel-profe,ayuda}.js` · `views/adultos/{info,admin,control}.js`.
+También hicieron falta: `lib/{config,engine,results,timings,views}.js` y `realtime/online.js` (§5.2) · `board-lib/restart.js` (un código de torneo también está cogido) · `views/clase/informe.js` y `clase.css` (informe del torneo) · `online.css` (la tarjeta) · `views/{cola,sala}.js` (llevan a la sala del torneo).
 
 Desde ahí **nadie más toca un archivo compartido**; si hace falta, lo pide a quien coordina. Se revisa aparte: el motor es el del Modo clase de todos los días.
 
@@ -1129,8 +1150,8 @@ Los planes, las maquetas, las capturas y el simulador (`plan/`, `maquetas/`, `ca
 | **A. Reglas y duelos** | `shared/torneo/reglas.js` · `tournament-lib/{duels,duel-view,questions,extras}.js` · sus tests | Funciones puras. Parte de `pruebas/contrato/reglas-ref.mjs`, `pruebas/cierre/menciones.mjs`, `pruebas/reglas/{copas,emparejar}.mjs` y `tecnica/copia/tests/unit/zz-duelo*.test.js` del plan. `duels.js` se prueba con `openDuel` y un torneo de mentira |
 | **B. El torneo** | `tournament.js` · `tournament-lib/{hub,flow,views,moments,invites,restart}.js` · sus tests | Hasta que esté A, parejas por orden de llegada. Compara cada mensaje con los ejemplos |
 | **C. Quien juega** | `views/torneo.js` · `torneo-sala.js` · `torneo-sala/*` · `tournament-client.js` · `tournament-global.js` · `ui/torneo/piezas.js` · `env.duel` y respuestas en orden propio en `views/sala/juego.js` · `torneo.css` y `torneo-piezas.css` · `dev/torneo.html` | Con los ejemplos, un cliente de mentira y las escenas del paso 0 |
-| **D. Pizarra y profe** | `clase/torneo-pizarra.js` · `clase/torneo/*` · pestaña en `clase/panel.js` · **`ui/torneo/escenas.js`** (C la usa, no la toca) · `art/torneo/*` (figuras y dibujos que faltan) · `torneo-pizarra.css` · `dev/torneo-pizarra.html` | Un guion de torneo entero, acelerado, con ejemplos |
-| **E. Premios y recuerdo** | `tournament-lib/{prizes,report}.js` · `services/tournaments.js` · `routes/tournaments.js` · `server/data/achievements.js` · `shared/catalog.js` y marcos en `art/avatars.js` · vitrina en el perfil · frases de los guías · sus tests | `createTestContext()` con `EXAMPLES.result` |
+| **D. Pizarra y profe** | `clase/torneo-pizarra.js` (no `views/torneo-pizarra.js`, que es solo la puerta) · `clase/torneo/*` · pestaña en `clase/panel.js` · **`ui/torneo/escenas.js`** (C la usa, no la toca) · `art/torneo/*` y `shared/torneo/figuras.js` (figuras y dibujos que faltan, siempre en los dos a la vez) · `torneo-pizarra.css` · `dev/torneo-pizarra.html` | Un guion de torneo entero, acelerado, con ejemplos |
+| **E. Premios y recuerdo** | `tournament-lib/{prizes,report}.js` · `services/tournaments.js` (`ctx.services.tournamentRecords`) · `routes/tournaments.js` · `server/data/achievements.js` · `shared/catalog.js` y marcos en `art/avatars.js` · vitrina en el perfil · frases de los guías · sus tests | `createTestContext()` con `EXAMPLES.result` |
 
 ### 18.3 Lo que se pasan
 
@@ -1148,14 +1169,14 @@ bridgeGoal(people, questions)   skyOf({ lights, possible }) → stage   mentions
 
 // A → B · duels.js
 openRound(tour, { duels, special, questions }) → void                 openFinal(tour, { finals, crowd, questions }) → void
-closeDuel(tour, duelId)  closeAll(tour)  pauseAll(tour)  resumeAll(tour)  rebind(tour, person, conn)  rekey(tour, person, key)
+closeDuel(tour, duelId)  closeAll(tour)  pauseAll(tour)  resumeAll(tour)  rebind(tour, person, conn)  rekey(tour, person, key, conn)
 readyIn(tour, person, index)  touch(tour, person)  joinFinal(tour, person)  viewOf(room, member) → snapshot   // duel-view.js
 nextExtra(tour, person) → null | { id, kind, question, left }   answerExtra(tour, person, id, answer) → { correct, reveal }
 onScored(tour, duelId, { n, lit: [id] })   onOver(tour, duelId, { marks, won, tie, comeback, bridge, answers, eventRewards })  // los pone B
 
 // D → C · escenas.js (cada una devuelve { el, stop }; size: 'movil' | 'pizarra')
-telon({ size, fireworks })   cielo({ size, shape, stage, colors, stars, people, mine, points })   sorteo({ size, cards, pick })
-regla({ size, special, goal })   copa({ size, cup, who, rivals })   momento({ size, items })   // items: 1, 3, 6 o 12
+telon({ size, fireworks })   cielo({ size, shape, stage, colors, stars, people, mine, points, lights, still })   sorteo({ size, cards, pick, pay })   // still: ya dibujado y sin texto
+regla({ size, special, goal, pay })   copa({ size, cup, who, rivals })   momento({ size, items })   // items: 1, 3, 6 o 12
 
 // B → E · una vez, al entrar en la ceremonia
 settle({ tournament: { kind, title, hostId, packs, difficulty, pace, lights, shape, stage, colors, startedAt, finishedAt },
@@ -1223,3 +1244,56 @@ Dos revisiones, 31 hallazgos. **Comprobados todos**: ejecutando, simulando o ley
 | Quien no contesta: esperar siempre que esté conectado | se le espera si toca la pantalla | una tableta abandonada y encendida pararía a su rival 25 s por pregunta |
 
 Cambios de reglas que han hecho repetir los simuladores (`pruebas/cierre/`): segundos por dificultad, «¡Listo!», Cazaluces, Puente siempre al final, seguir con tres, media en lo no jugado, segunda parte corta, ceremonia de tres en tres, menciones y niveles. Sin crítica por medio: la estrella fugaz pasa del 75 al 78 %, porque con Cazaluces salía en 6 de cada 10 torneos.
+
+## 22. Qué cambió al construirlo
+
+Lo que afecta a un mensaje, a un dato o a una pantalla ya está corregido en su sitio. Aquí, el resto.
+
+| Dónde | Cómo quedó | Por qué |
+|---|---|---|
+| `you.rivalsPicked` y los colores en `pickFrom` | dos campos nuevos, solo en `pick` | §12.2 pedía «eligiendo…» o «ya está» y no había forma de saberlo; y quien juega sin cuenta no puede pedir los dibujos de los planetas |
+| `tour.config.slowMentions` | campo nuevo | «Cambiar el torneo», en la espera, también enseña «Momentos despacio» |
+| La lista de empatados y todas las de un duelo | por orden de asiento | en el orden en que iban, decían quién llevaba ventaja |
+| Crear: icono de la pestaña y de las tarjetas | una bandera | «trofeo» es palabra de las ligas, también como dibujo |
+| Un fallo al unir, ordenar, reloj o monedas | un hueco apagado en lugar de la cruz de siempre, solo en el duelo | §12.1, punto 2 |
+| Con 0 luces | no se escribe el número en ningún sitio; el lector de pantalla sí lo dice | un 0 en grande no se enseña |
+| Nombre de 16 letras muy anchas (todo emes) | en la pizarra baja hasta unos 16 px; en el móvil puede acabar en «…» | cortarlo o salirse era peor |
+| Quien juega una sola ronda | cobra sus aciertos, no lo de terminar | es lo de §11.1: 2 rondas y 6 respuestas |
+| Un torneo en el que nadie contesta | no se guarda; quien no contesta nada no tiene estampa | nada que recordar |
+| `settle` | recibe además `tournament.code`, y el mapa que devuelve lleva `reportId` | el informe guarda el código de la sala |
+| Un duelo que no se puede abrir | se cierra sin jugarse y los demás siguen | el torneo no se cae por un duelo |
+| Quien se queda sin pareja entre el «VS» y el duelo | pasa a otro duelo de tres; en una copa, pasa de ronda | nadie juega con una silla vacía |
+| Una corrección que no cabe en un móvil bajo | se recoge sola: sin guía ni fichas y con las respuestas bajas; si ni así, se quedan la buena y la tuya | jugando de verdad salían explicaciones largas que obligaban a desplazar |
+| Unir y ordenar con cinco tarjetas | si no caben, sin pista y con «Salir» en la fila de «Comprobar» | la quinta quedaba debajo del botón |
+| «¡Listo!» en la última y en los desempates | no se enseña | el servidor no lo tenía en cuenta (§4.1, punto 8) y parecía roto |
+| Emoticonos en el duelo con amigos | en la fila de «Salir», y su ventana se abre hacia arriba | ocupaban una fila más y, a lo ancho, pisaban «Comprobar» |
+| El orden de los duelos y quién sale a la izquierda | al azar (§4.4) | salían de mejor a peor: quien iba última estaba en el último recuadro 8 de cada 10 veces |
+| `tour.plan` | campo nuevo: rondas y copas que va a haber | el móvil dibujaba siempre tres copas, y al quitar una ronda «Cómo va» no cambiaba |
+| La barra del profe | con sitio propio, y se esconde aunque el ratón siga encima | tapaba «¡Allá vamos!» y «Seguir», y los nombres de la pizarra |
+| El informe, al acabar | sin botón en la pantalla final | abría «Quién puede necesitar ayuda» delante de toda la clase |
+| Quien se va en el «VS» y vuelve antes de que acabe | recupera su duelo | el rival jugaba contra una silla vacía |
+| Puente sin ninguna tabla | frase propia, sin confeti ni sonido de victoria | «¡Lo has clavado!» sonaba a burla |
+| En el Puente, unir y ordenar en un móvil bajo | la cabecera se recoge, con el puente pequeño | la quinta tarjeta quedaba debajo del botón |
+| La grada en una tableta de pie o en un portátil bajo, si la pregunta de Cazaluces lleva dibujo | «Tu camino» espera a la siguiente | los botones de animar quedaban fuera de la pantalla |
+| Las hojas de estilo | siempre piezas y escenas y, detrás, la de la pantalla (`torneo.css` o `torneo-pizarra.css`); de esas dos solo vale la de donde se está (`soloHoja`) | al revés, los avatares que vuelan en «Vuestros momentos» empujaban la pizarra entera; y las dos comparten nombres de clase |
+| `#/perfil?ver=vitrina` | espera a que la pantalla haya entrado para bajar | con la red rápida se quedaba arriba |
+| Dos rumbos, si los dos eligen el mismo planeta | «Letralia: 3 de 4.», una sola vez | salía la misma frase repetida |
+
+**Sin hacer a propósito**: las listas de la segunda versión (§2.2).
+
+## 23. Lo medido
+
+Con el torneo entero, a tiempo real y en el ordenador de trabajo (4 núcleos, compartidos con otras pruebas), no en la máquina de producción. Los robots tardan y aciertan como supone el simulador de las reglas; **no son niños de verdad**.
+
+| Qué | Resultado |
+|---|---|
+| Clase de 25, Normal, anunciada en 20 minutos | **20,8 minutos**, y **20,7** repetida al cerrar: cuatro navegadores (uno con la red mala: medio segundo de retraso y 40 kB/s), la pizarra y 21 conexiones, con una pausa, un silencio, un corte de 15 s, una tableta apagada 40 s y una actualización del servidor en la ronda 2. Vuelven 25 de 25 |
+| La misma clase, si todos contestan muy deprisa | 10,9 minutos |
+| Amigos, 5 (dos de 1.º, uno de 3.º y dos de 6.º, cada cual a su nivel), anunciado en 13 minutos | **13,9 minutos**, también con actualización a mitad |
+| Memoria del servidor (tope, 512 MB) | un torneo de 25 y una clase normal de 25: **167 MB** como mucho. Tres torneos y la clase: **159 MB**. En reposo, 141 MB |
+| Procesador | 1 % de un núcleo de media con tres torneos y la clase; 4 % en el peor medio minuto |
+| De contestar a que el servidor lo apunta | la mitad, en menos de 1 ms; 99 de cada 100, en menos de 33 ms con tres torneos. La clase de al lado: 1 y 19 ms |
+| Lo que recibe cada persona | clase, unos 700 kB y 540 mensajes; amigos, unos 260 kB y 310 mensajes. El mensaje más grande, 7,7 kB (el final, con los premios) |
+| Actualización del servidor con 25 dentro | cierra en 0,5 s y arranca en 0,8 s; con la máquina muy cargada, hasta 6 s |
+| Robot | 1000 semillas de 1000, la mitad de ellas con lo del cierre: 600 de clase y 400 de amigos, de 4 a 40 personas, en Normal, Corto y Sesión, con ninguno, uno o dos reinicios |
+| Versión publicada con una base que tenía torneos acabados y uno a medias | arranca, descarta el de a medias, y todas las pantallas y rutas de siempre responden. Al volver a la nueva, los acabados siguen ahí |

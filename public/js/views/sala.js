@@ -121,11 +121,18 @@ export default async function sala(ctx) {
   /* ================================================================ */
   /* instantáneas                                                      */
   /* ================================================================ */
+  /** Un duelo del torneo no se pinta aquí, que saldrían puestos y puntos: lo hace la sala del torneo. */
+  function toTournament(room) {
+    leaving = true;
+    const [path, to] = roomTarget(room);
+    return ctx.navigate(path, { ...to, replace: true });
+  }
   const pick = (snap) => (snap.room.phase === 'lobby' ? 'lobby' : snap.room.phase === 'finished' ? 'final' : 'game');
 
   function onRoom(snap, prev) {
     if (leaving) return;
     if (!snap) { onSeatLost(prev); return; }
+    if (snap.room.tournament) { toTournament(snap.room); return; }
     if (snap.room.code !== code) { leaving = true; ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true }); return; }
     if (snap.you.role === 'host' && snap.room.mode === 'class') { leaving = true; ctx.navigate('/clase/:code', { params: { code }, replace: true }); return; }
     lostReason = null;
@@ -199,6 +206,7 @@ export default async function sala(ctx) {
     try {
       const session = await rc.connect({ guest: true });
       if (leaving) return;
+      if (session.room?.tournament) { toTournament(session.room); return; }
       if (rc.snapshot?.room.code === code && session.room?.here !== false) { onRoom(rc.snapshot, null); return; }
       if (session.room?.code === code) { await rc.resumeRoom(); return; }                 // recarga, otra pestaña…
       if (session.room && PLAYING.includes(session.room.phase)) {
@@ -249,7 +257,7 @@ export default async function sala(ctx) {
       return;
     }
     const toJoin = Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } });
-    switch (e.code) {
+    switch (e.code === 'wrong_phase' && e.details?.game ? 'already_in_room' : e.code) {       // justo ahora le han sentado en un duelo del torneo
       case 'client_outdated': dropScreen(); kind = 'notice'; mount(host, NewVersion({ text: 'Recarga la página para seguir jugando. Tu sitio está guardado.' })); break;
       case 'room_not_found':
         clearMemo(code);

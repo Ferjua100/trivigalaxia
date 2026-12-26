@@ -14,6 +14,7 @@
 //   - ?formats=N en la dirección: qué formatos nuevos sabe enseñar el cliente (shared/formats.js). 1 = unir, ordenar y escribir
 //     (docs/FORMATOS.md §4); 2 = además, tocar el mapa (docs/MAPAS.md §9); 3 = además, poner el reloj y pagar (docs/HACER.md §11).
 //   - ?sounds=1: sabe reproducir las preguntas con sonido y el jugador las quiere; ?sounds=0: sabe, pero no las quiere (docs/SONIDO.md §3).
+//   - ?torneo=N: sabe enseñar el modo torneo. A estas se les pregunta cada 5 s, y a los 10 sin señales se avisa con onMute (docs/TORNEO.md §9).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).
 //   - Errores: { t: 'error', code, message, re: '<tipo del mensaje que falló>', rid? }.
@@ -23,6 +24,7 @@ import proxyaddr from 'proxy-addr'; // viene con express 4 (es lo que usa req.ip
 import { AppError, errors, toErrorResponse } from '../lib/errors.js';
 import { isOriginAllowed, requestHost } from '../auth/middleware.js';
 import { formatsLevel } from '../../shared/formats.js';
+import { TIMINGS as TOURNAMENT_TIMINGS } from '../../shared/torneo/online.js';
 import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 
 export const WS_PATH = '/ws';
@@ -68,6 +70,8 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {boolean} sounds            quiere preguntas con sonido (?sounds=1)
  * @property {boolean} knowsSounds       sabe reproducirlas, las quiera o no (?sounds=1 o ?sounds=0)
  * @property {number} board              qué versión de «El Gran Viaje» sabe enseñar (?board=1); 0 = ninguna (docs/TABLERO-ONLINE.md §4.1)
+ * @property {number} tournament         qué versión del modo torneo sabe enseñar (?torneo=1); 0 = ninguna (docs/TORNEO.md §9.2)
+ * @property {boolean} muted              lleva un rato sin dar señales (solo se mira con ?torneo=N); la conexión sigue abierta
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
  * @property {(msg: object) => boolean} send   envía un mensaje JSON; false si la conexión ya no está abierta
  * @property {(code?: number, reason?: string) => void} close
@@ -89,6 +93,12 @@ export function createGateway(ctx) {
   const perIp = new Map();
   const connectHooks = [];
   const disconnectHooks = [];
+  const muteHooks = [];
+  const unmuteHooks = [];
+  /** Cada cuánto se pregunta a las conexiones con ?torneo=N y cuánto silencio aguantan. */
+  let pulse = { pingMs: TOURNAMENT_TIMINGS.pingMs, muteMs: TOURNAMENT_TIMINGS.muteMs };
+  let pulseTimer = null;
+  let pulsedAt = 0;
   let wss = null;
   let heartbeatTimer = null;
   let nextId = 1;
@@ -114,6 +124,10 @@ export function createGateway(ctx) {
   const onConnect = (fn) => { connectHooks.push(fn); };
   /** `fn(conn, { code, reason })` se llama cuando una conexión se cierra por cualquier motivo. */
   const onDisconnect = (fn) => { disconnectHooks.push(fn); };
+
+  /** `fn(conn)`: lleva 10 s sin contestar (tableta apagada, wifi perdido). Sigue abierta: si vuelve a dar señales se llama a los de onUnmute. */
+  const onMute = (fn) => { muteHooks.push(fn); };
+  const onUnmute = (fn) => { unmuteHooks.push(fn); };
 
   // ───────── envío ─────────
 
@@ -221,9 +235,12 @@ export function createGateway(ctx) {
       sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
-      ...capabilities, // formats, sounds, knowsSounds, board
+      ...capabilities, // formats, sounds, knowsSounds, board, tournament
       data: {},
       alive: true,
+      muted: false,
+      heardAt: performance.now(),
+      askedAt: 0,
       overLimit: 0,
       connectedAt: ctx.now(),
       send: (msg) => send(conn, msg),
@@ -237,8 +254,8 @@ export function createGateway(ctx) {
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
     if (siblings.size > MAX_CONNECTIONS_PER_IDENTITY) [...siblings][0].close(CLOSE_CODES.REPLACED, 'replaced');
 
-    ws.on('pong', () => { conn.alive = true; });
-    ws.on('message', (data, isBinary) => handleMessage(conn, data, isBinary));
+    ws.on('pong', () => { conn.alive = true; heard(conn); });
+    ws.on('message', (data, isBinary) => { heard(conn); handleMessage(conn, data, isBinary); });
     ws.on('error', (err) => log.debug('ws: error de socket:', err.message));
     ws.on('close', (code, reason) => {
       connections.delete(conn.id);
@@ -253,6 +270,41 @@ export function createGateway(ctx) {
     conn.send({ t: 'hello', user: conn.user, guest: conn.guest, connId: conn.id, serverTime: ctx.now() });
     runHooks(connectHooks, conn);
     return conn;
+  }
+
+  /** Ha dado señales: si se la daba por ausente, ha vuelto. */
+  function heard(conn) {
+    conn.heardAt = performance.now();
+    if (!conn.muted) return;
+    conn.muted = false;
+    runHooks(unmuteHooks, conn);
+  }
+
+  /** Pregunta a las conexiones del modo torneo y da por ausentes a las que no contestan. Las demás siguen con el latido de siempre. */
+  function takePulse() {
+    const now = performance.now();
+    // Si el que se ha quedado parado es el servidor, no han tenido ocasión de contestar: se vuelve a empezar a contar.
+    const stalled = now - pulsedAt > pulse.pingMs;
+    pulsedAt = now;
+    for (const conn of connections.values()) {
+      if (!conn.tournament || !conn.open) continue;
+      if (stalled) conn.heardAt = Math.max(conn.heardAt, now - pulse.pingMs);
+      if (!conn.muted && now - conn.heardAt >= pulse.muteMs) {
+        conn.muted = true;
+        runHooks(muteHooks, conn);
+      }
+      if (now - conn.askedAt < pulse.pingMs) continue;
+      conn.askedAt = now;
+      try { conn.ws.ping(); } catch { conn.ws.terminate(); }
+    }
+  }
+  /** Mira cinco veces por cada pregunta, para que el silencio se note a su hora. Los tests lo aceleran. */
+  function setPulse(patch) {
+    pulse = { ...pulse, ...patch };
+    clearInterval(pulseTimer);
+    pulsedAt = performance.now();
+    pulseTimer = setInterval(takePulse, Math.max(5, Math.round(pulse.pingMs / 5)));
+    pulseTimer.unref();
   }
 
   /** Decide quién es el que conecta: usuario por cookie, invitado por ?guest=, o nadie (null). */
@@ -292,9 +344,9 @@ export function createGateway(ctx) {
     socket.destroy();
   }
 
-  const boardVersion = (value) => (/^[1-9]\d{0,3}$/.test(value ?? '') ? Number(value) : 0);
+  const versionOf = (value) => (/^[1-9]\d{0,3}$/.test(value ?? '') ? Number(value) : 0);
   /** Lo que el cliente dice que sabe enseñar. */
-  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: boardVersion(query.get('board')) });
+  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: versionOf(query.get('board')), tournament: versionOf(query.get('torneo')) });
 
   function handleUpgrade(req, socket, head) {
     let url;
@@ -364,6 +416,7 @@ export function createGateway(ctx) {
     server.on('upgrade', handleUpgrade);
     heartbeatTimer = setInterval(heartbeat, config.WS_HEARTBEAT_MS);
     heartbeatTimer.unref();
+    setPulse({});
     return wss;
   }
 
@@ -374,6 +427,7 @@ export function createGateway(ctx) {
   async function close() {
     stopAccepting();
     clearInterval(heartbeatTimer);
+    clearInterval(pulseTimer);
     if (!wss) return;
     for (const conn of connections.values()) conn.close(CLOSE_CODES.GOING_AWAY, 'server_closing');
     // Margen breve para el cierre limpio; lo que quede se corta.
@@ -388,7 +442,7 @@ export function createGateway(ctx) {
   on('ping', (conn, msg) => conn.send({ t: 'pong', c: typeof msg.c === 'number' ? msg.c : null, now: ctx.now() }), { guests: true });
 
   return {
-    on, onConnect, onDisconnect, send, broadcast, sendToUser, connectionsOfUser, connectionsOfKey, isUserOnline, onlineUserIds,
+    on, onConnect, onDisconnect, onMute, onUnmute, setPulse, send, broadcast, sendToUser, connectionsOfUser, connectionsOfKey, isUserOnline, onlineUserIds,
     attach, stopAccepting, close,
     /** Conexión por id (o null). */
     getConnection: (id) => connections.get(id) ?? null,

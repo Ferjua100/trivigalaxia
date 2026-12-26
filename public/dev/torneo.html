@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TriviGalaxia · Muestra del torneo en el móvil</title>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/game.css">
+  <link rel="stylesheet" href="/css/hub.css">
+  <link rel="stylesheet" href="/css/picture.css">
+  <link rel="stylesheet" href="/css/listen.css">
+  <link rel="stylesheet" href="/css/soundbox.css">
+  <link rel="stylesheet" href="/css/formats.css">
+  <link rel="stylesheet" href="/css/maps.css">
+  <link rel="stylesheet" href="/css/hands.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/js/art/art.css">
+  <link rel="stylesheet" href="/css/views/torneo-piezas.css">
+  <link rel="stylesheet" href="/css/views/torneo-escenas.css">
+  <style>html, body { height: 100%; margin: 0; } #tor-dev { height: 100dvh; overflow: hidden auto; } .tor-dev__piezas { display: grid; gap: 1.2rem; padding: 1rem; max-width: 60rem; margin-inline: auto; } .tor-dev__piezas > div { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; } .tor-dev__piezas .tor-marcador { width: 100%; } .tor-dev__indice { display: grid; gap: .5rem; padding: 1rem; }</style>
+</head>
+<body>
+  <main id="tor-dev" data-size="movil"></main>
+  <script type="module" src="/dev/torneo-movil.js"></script>
+</body>
+</html>

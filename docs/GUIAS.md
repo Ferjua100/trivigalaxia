@@ -342,6 +342,7 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 | `end` | final normal, también si ha ido regular | 8 |
 | `reward` | un premio que espera: cofre sin abrir, premio del día por recoger | 3 |
 | `rest` | descansos y pantallas dormidas | 6 |
+| `duel` `lost` `rally` `crowd` | en un torneo: la presentación, un duelo sin ganar, varios seguidos, en la grada | 3 cada uno |
 | `hello` `unlocked` `chosen` | pantalla de guías: se presenta, se consigue, se elige | 6 · 2 · 3 |
 
 - **Presentación**: cada archivo exporta además `about`, dos líneas cortas para la tarjeta del guía (es el `about` de §4.1).

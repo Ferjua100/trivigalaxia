@@ -193,6 +193,7 @@ export default function createSoundsService(ctx) {
     const keep = (text) => { for (const [, id] of text.matchAll(AUDIO_IN_TEXT)) unused.delete(id); };
     if (unused.size) keep(JSON.stringify(ctx.services.online?.questionsInPlay?.() ?? []));
     if (unused.size) keep(JSON.stringify(ctx.services.boardRooms?.questionsInPlay?.() ?? []));
+    if (unused.size) keep(JSON.stringify(ctx.services.tournaments?.questionsInPlay?.() ?? []));
     for (const query of sql.uses) {
       if (!unused.size) return 0;
       for (const text of query.iterate()) keep(text);

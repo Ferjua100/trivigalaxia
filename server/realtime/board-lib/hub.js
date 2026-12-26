@@ -11,13 +11,12 @@
 //   recover() · serving() · close() · setTimings(patch)
 //
 // Todo vive en memoria. Lo que se añada a una sala o a un jugador tiene que caber en un JSON o tratarse en restart.js.
-import { randomInt } from 'node:crypto';
-import { ROOM, levelFromXp } from '../../../shared/constants.js';
+import { levelFromXp } from '../../../shared/constants.js';
 import { BOARD_MODE, CROWD, S2C, boardDifficulty, defaultConfig, mergeConfig } from '../../../shared/tablero/online.js';
 import { errors } from '../../lib/errors.js';
-import { containsProfanity } from '../../lib/profanity.js';
 import { createRng } from '../../lib/rng.js';
 import { rtError } from '../lib/config.js';
+import { newCode, releaseElsewhere, sitsElsewhere } from '../lib/shared-seats.js';
 import { createGame, newStats } from './game.js';
 import { createInvites } from './invites.js';
 import { gameOf, miniOrder, preloadOf } from './minis/index.js';
@@ -28,7 +27,6 @@ import { createRestart } from './restart.js';
 import { BOARD_TIMINGS, mergeTimings } from './timings.js';
 import { activePlayers, createViews, isPlaying } from './views.js';
 
-const CODE_ATTEMPTS = 50;
 const DELETED_PLAYER_NAME = 'Jugador eliminado';     // el mismo texto que en las otras salas
 
 /** @param {object} ctx contexto del servidor */
@@ -99,14 +97,6 @@ export function createHub(ctx) {
 
   // ───────── salas y asientos ─────────
 
-  function newCode() {
-    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
-      const code = Array.from({ length: ROOM.codeLength }, () => ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)]).join('');
-      if (!hub.rooms.has(code) && !online()?.rooms.has(code) && !ctx.services.crosswordRooms?.rooms.has(code) && !containsProfanity(code)) return code;
-    }
-    throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
-  }
-
   /** Una sala vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, config, hostKey = null }) => ({
     code, config, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), packsInfo: [], map: null, game: null, games: 0, pending: [],
@@ -134,7 +124,7 @@ export function createHub(ctx) {
 
   hub.seatOfKey = (key) => hub.seats.get(key) ?? null;
   /** ¿Tiene sitio en una sala de otro juego? Aquí solo puede pasar al recuperar salas (restart.js). */
-  hub.sitsElsewhere = (key) => Boolean(online()?.seatOfKey(key) || ctx.services.crosswordRooms?.seatOfKey(key));
+  hub.sitsElsewhere = (key) => sitsElsewhere(ctx, key, 'boardRooms');
   /** Asiento que controla ESTA conexión. Lanza si no tiene. */
   hub.seatOf = (conn) => {
     const seat = hub.seats.get(conn.key);
@@ -181,19 +171,17 @@ export function createHub(ctx) {
     return hub.game.memberBack(room, member) || hub.restart.returned(room);
   };
 
-  /** Suelta lo que tenga AQUÍ esa identidad. Lanza si está jugando. Lo llaman también los otros dos hubs. */
+  /** Suelta lo que tenga AQUÍ esa identidad. Lanza si está jugando. Lo llaman también los demás juegos (lib/shared-seats.js). */
   hub.releaseOwn = (key, { except = null } = {}) => {
     const seat = hub.seats.get(key);
     if (!seat || seat.room === except) return;
     if (isPlaying(seat.room)) throw rtError('already_in_room', 'Ya estás en una partida. Termínala o sal de ella antes de entrar en otra.', 409, { code: seat.room.code, game: BOARD_MODE.id });
     hub.leave(seat.room, seat.member, 'left');
   };
-  /** Antes de sentarse: suelta lo que tenga en cualquiera de los tres hubs. */
+  /** Antes de sentarse: suelta lo que tenga aquí y en los demás juegos. */
   hub.releaseSeat = (key, opts) => {
     hub.releaseOwn(key, opts);
-    online()?.matchmaking.leave(key, 'left');
-    online()?.releaseOwn(key);
-    ctx.services.crosswordRooms?.releaseOwn(key);
+    releaseElsewhere(ctx, key, 'boardRooms');
   };
 
   /** Sin decir planetas, se sortean entre los que puede usar: tantos como emblemas. Si no tiene bastantes, se dirá que faltan. */
@@ -211,7 +199,7 @@ export function createHub(ctx) {
     if (problem) throw errors.validation(problem.message, { field: problem.field });
     hub.questions.assertPacks(user.id, config.packs);
     hub.releaseSeat(conn.key);
-    const room = Object.assign(hub.blankRoom({ code: newCode(), config, hostKey: conn.key }), { paceChosen: config.clock > 0 });
+    const room = Object.assign(hub.blankRoom({ code: newCode(ctx), config, hostKey: conn.key }), { paceChosen: config.clock > 0 });
     hub.rooms.set(room.code, room);
     const member = addPlayer(room, user, conn.key);
     hub.refreshPacks(room);

@@ -104,6 +104,10 @@ export const FRAMES = [
   { id: 'gigante-jardin',      name: 'Enredadera secreta',   style: 'vine',      colors: ['#52B788', '#2D6A4F', '#FF9ECD', '#FFE66D'], rarity: 'epico', obtain: giant('jardin') },
   { id: 'gigante-jugueteria',  name: 'Bloques de colores',   style: 'blocks',    colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4'], rarity: 'epico', obtain: giant('jugueteria') },
   { id: 'gigante-robots',      name: 'Circuito de robot',    style: 'circuit',   colors: ['#7BDFF2', '#5C677D', '#80ED99'], rarity: 'epico', obtain: giant('robots') },
+  // Modo torneo (docs/TORNEO.md §11.2): con el primer nivel de su logro. Ni se venden ni salen en cofres.
+  { id: 'cuerda',       name: 'Cuerda de luz',   style: 'cord',     colors: ['#4CC9F0', '#FF9F43', '#FFD34D'], rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-duelos' } },
+  { id: 'cielo-luces',  name: 'Cielo de luces',  style: 'sky',      colors: ['#2B2A7C', '#7C4DFF', '#FFD34D', '#7CF5C4'], rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-cielos' } },
+  { id: 'copa-luz',     name: 'Copa de luz',     style: 'cup',      colors: ['#FFD34D', '#E8920C', '#17CFC0', '#FF6B8B', '#9A7BFF'], rarity: 'legendario', obtain: { type: 'achievement', value: 'torneo-copa' } },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -160,6 +164,10 @@ export const TITLES = [
   { id: 'constante',   name: 'Constante como el Sol', rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
   { id: 'campeon',     name: 'Campeón de la galaxia', rarity: 'legendario', obtain: { type: 'league', value: 'leyenda' } },
   { id: 'sabio',       name: 'Gran Sabio',            rarity: 'legendario', obtain: { type: 'achievement', value: 'aventura-completa' } },
+  // Modo torneo (docs/TORNEO.md §11.2).
+  { id: 'vozgrada',    name: 'La voz de la grada',    rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-grada' } },
+  { id: 'nomerindo',   name: 'Nunca me rindo',        rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-no-me-rindo' } },
+  { id: 'almatorneo',  name: 'Alma de torneo',        rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-dias' } },
 ];
 
 export const RARITIES = {

@@ -1,8 +1,8 @@
-// TriviGalaxia — LOS DOCE MAPAS · #/crucigramas/mapas : el álbum de sellos de Lumi. Datos: GET /api/crosswords.
+// TriviGalaxia — LOS MAPAS · #/crucigramas/mapas : el álbum de sellos de Lumi. Datos: GET /api/crosswords.
 import { h, mount, fx, fmtNumber } from '/js/core/dom.js';
 import { Skeleton, iconNode, toast } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
-import { atlasArt } from '/js/art/crucigramas/atlas.js';
+import { albumArt } from '/js/art/crucigramas/atlas.js';
 import { mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS } from '/shared/crosswords.js';
@@ -31,8 +31,8 @@ export default async function view(ctx) {
     mount(el,
       h('header.cruc-cabeza', h('div', h('h1', 'Mapas'), h('p', 'Completa los sellos del álbum de Lumi')),
         h('div.cruc-cabeza__cifras', h('span.cru-chapa', { role: 'img', aria: { label: `${datos.done} de ${total} crucigramas hechos` } }, iconNode('check'), `${fmtNumber(datos.done)}/${total}`), h('span.cru-chapa', { role: 'img', aria: { label: `${datos.stars} estrellas` } }, iconNode('star'), `${fmtNumber(datos.stars)}/${fmtNumber(total * 3)}`))),
-      h('div.cru-album', atlasArt(datos.maps, { current: mapaActual(datos), onOpen: abrir, extra })));
-    if (!pintado) fx.stagger([...el.querySelectorAll('.cru-atlas__hueco')], { step: 35 });
+      albumArt(datos.maps, { current: mapaActual(datos), onOpen: abrir, extra }));
+    if (!pintado) fx.stagger([...el.querySelectorAll('.cru-atlas__hueco, .cru-porabrir > li')], { step: 35 });
     pintado = JSON.stringify(datos.maps);
   }
   async function cargar() {

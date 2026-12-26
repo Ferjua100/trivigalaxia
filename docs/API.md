@@ -38,6 +38,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`; `GET /api/groups/:id/calc`; mensajes `tb_…` |
 | 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
 
@@ -743,6 +744,7 @@ claves**:
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "streak": 4, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`) | jugar el del día y mirar los envíos (§23) |
+| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
@@ -1195,8 +1197,8 @@ Todas requieren sesión. La **racha de días** la cuenta la base en la primera p
 |---|---|
 | `available`, `spinsLeft`, `spinsPerDay` | queda tirada hoy (1 gratis al día; aviso `wheel` de `/api/me`) |
 | `off` | el profe ha apagado la ruleta (§22): `available` es `false` aunque quede tirada. La racha y la recompensa diaria siguen igual |
-| `sectors[]` | los 8 sectores **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id) o `chest` (campo `chest` con el tipo). `label` e `icon` listos para pintar |
-| `lastResult` | `null` o la tirada de hoy: `{"index":4,"kind":"coins","label":"150 monedas"}` |
+| `sectors[]` | los 8 sectores **de hoy** (cambian cada día y son los mismos para todos: `wheelSectors` en `server/data/loot.js`) **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id), `chest` (campo `chest` con el tipo) o `help` (ayuda de crucigramas; campo `help`: `letter`, `column`, `sweep` o `word`; llega en `rewards.helps`). `star: true` solo en el premio estrella. `label` e `icon` listos para pintar |
+| `lastResult` | `null` o el sector que ha tocado hoy, entero: `{"index":4,"kind":"coins","amount":150,"label":"150 monedas","icon":"🪙"}`. `sectors[index]` es siempre ese mismo |
 
 ### `POST /api/daily/claim`
 
@@ -2142,8 +2144,8 @@ estaciones en el 5 y el 10, monedas y puntos de cada peldaño), `LADDER_LIFELINE
   10; nada si no se había pasado ninguna). **Plantarse** (`finish`) termina con el premio del último peldaño superado. El peldaño
   15 es la cima y termina sola.
 - **La «tabla»** de premios de la partida es su dificultad de salida, 1-4 (la elegida o, con `auto`, la del curso):
-  `LADDER.coins[table]`. Las preguntas 1-5 son de esa dificultad, las 6-10 de una más y las 11-15 de dos más, sin pasar de Experto
-  (con `auto`, sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
+  `LADDER.coins[table]`. Elegida a mano, las 15 preguntas son de esa dificultad. Con `auto` sube: 1-5 de la de salida, 6-10 de una
+  más y 11-15 de dos más (sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
   encendidas. El plan entero viaja en `game.ladder.plan`.
 - **Fases**: las de siempre. Tras un acierto la partida queda en `feedback` (se elige entre `next` y `finish`): `advance` no cuenta.
 - **Confirmar es contestar**: marcar una respuesta es cosa del cliente; `POST /current/answer` la confirma y no se puede deshacer.
@@ -2160,7 +2162,7 @@ propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores p
   pequeño de solo imágenes cuando el profe ha apagado dificultades.
 - Con **solo paquetes de profe**, la tabla baja a la más alta que sus preguntas sostienen (la mayor dificultad `d` ≤ la de salida
   con al menos 15 preguntas servibles de dificultad ≥ `d`). Si baja, la respuesta `200` lleva
-  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera sale de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
+  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera es de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
   («Con estos paquetes… no tienen…» si son varios) y `game.ladder.table` y `plan` ya son los nuevos (`game.difficulty` sigue
   siendo la elegida).
 
@@ -5186,6 +5188,7 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 | `PATCH` · `DELETE /api/groups/:id/members/:userId` | profe | `{ alias }` («nombre en clase») · quitar de la clase |
 | `POST /api/groups/:id/approvals` · `GET /api/groups/waiting` | profe | `{ userIds }`: el visto bueno para escribir mensajes con sus palabras · quién lo espera en sus clases (docs/CRUCIGRAMAS.md §12.4) |
 | `GET /api/groups/:id/members/:userId?days=` | profe | ficha de un alumno |
+| `GET /api/groups/:id/calc` · `/calc/:userId` `?days=7\|30\|all` | profe | «Cálculo mental», lo que se contesta en los Clásicos con cálculo (§27) |
 | `GET /api/groups/:id/progress?days=7\|30\|all` (y `/progress/csv`) | profe | seguimiento (por defecto, 30 días) |
 | `POST /api/groups/homework/preview` | profe | proponer preguntas (no guarda nada) |
 | `POST /api/groups/homework` | profe | mandar deberes a una o varias clases |
@@ -5580,3 +5583,29 @@ Mensajes `bd_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión 
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1` encuentra también estas salas (`game: "board"`); sin `tablero=1`, una de ellas responde `409 client_outdated`. `already_in_room` lleva `details.game`. En `GET /api/stats`, el modo `board`;
 en los logros, `gran-viaje`, `buscaemblemas` y `tres-mapas`; en el Panel del profe, el interruptor `modes.board`.
+
+## 27. Clásicos (`/api/classics` y WebSocket)
+
+El contrato entero, con cada mensaje y cada campo, está en docs/CLASICOS.md §6 (las mesas), §8.3 (REST), §9 (premios) y §13 (el profe); ejemplos de todos los estados de
+una mesa, en `public/dev/clasicos-ejemplos.js`. Aquí, lo mínimo. Todas requieren sesión; en un servidor sin Clásicos no existen (`404`). Con el juego apagado siguen valiendo: son sus datos.
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /api/classics/me` | | `{ games: { cards: { played, won, bestCalcStreak } }, last, calc: { right, total, resisted }, backs, back }`: sus 20 últimas partidas, sus cálculos, los que se le resisten (con su truco) y los reversos |
+| `POST /api/classics/review` | `{ key, value }` | `{ right, result, trick, gone }`. Repasar una de las que se le resisten; a los dos aciertos se va (`gone`). `404` si ya no está en su lista. 60 por minuto |
+| `POST /api/classics/back` | `{ id }` | `{ back }`: el dibujo del reverso de sus cartas. `409 not_owned` si no lo tiene |
+| `GET /api/groups/:id/calc?days=7\|30\|all` | | «Cálculo mental» de la clase, para su profe: por tipo de operación y nivel, la tabla de multiplicar y las más difíciles (docs/CLASICOS.md §13) |
+| `GET /api/groups/:id/calc/:userId?days=` | | lo mismo de un alumno |
+
+Cada reverso: `{ id, owned, howTo, progress: { value, goal } | null }`, y `byTeacher: true` si solo lo tiene por ser cuenta de profe.
+
+### Por WebSocket
+
+Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=1`; sin eso, `client_outdated`. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
+mismo `rid` no lo hace dos veces. Las jugadas (`tb_act`) llevan además `turnSeq`: una de un turno que ya ha pasado se contesta con el error `stale` y no cambia nada. «¡Última!» y «¡Te pillé!» van sueltas, sin turno: si llegan tarde, `tb_did { ok: false, why: "late" }`.
+El estado llega siempre entero en `tb_room`, **hecho para cada persona**: las cartas de los demás son un número, las operaciones solo llegan a quien tiene la carta, y el nivel de cálculo de cada cual no sale nunca a los demás.
+Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado (`modes.classics`), `403 locked` `{ reason: "mode_off", mode: "classics" }`.
+
+**En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` encuentra también estas mesas (`{ game: "cards", hub: "tables", phase, seats, max, watch, name }`); sin `mesas=1`, una de ellas responde
+`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
+`classics`. Marcas de `POST /api/me/flags`: `classicsCardsSeen` y `classicsCalcSeen`. En los ajustes, `classicsBack`.

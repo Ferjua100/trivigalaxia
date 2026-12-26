@@ -28,6 +28,7 @@ const FORMAS = {
   sent: (w) => ({ icon: 'amigos', text: w.done ? 'Esta semana ya la has ganado con tus amigos' : 'Envía uno a un amigo. Cuando lo termine, ganáis los dos', href: '#/crucigramas/envios' }),
   achievement: () => ({ icon: 'logros', text: 'Llega al final de un logro de crucigramas', href: '#/logros' }),
   chest: (w) => ({ icon: 'cofre-plata', text: w.done ? 'Esta semana ya te ha salido en un cofre' : 'Abre un cofre de plata o de oro' }),
+  wheel: (w) => ({ icon: 'ruleta', text: w.done ? 'Hoy ya has girado la ruleta' : 'Con suerte, en la ruleta de hoy', href: '#/ruleta' }),
   teacher: () => ({ icon: 'corazon', text: 'Tu profe también puede darte alguna' }),
 };
 const A_LA_VISTA = 5;

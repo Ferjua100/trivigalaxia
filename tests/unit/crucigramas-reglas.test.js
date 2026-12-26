@@ -89,14 +89,16 @@ test('premios del diario y de lo que envía un amigo', () => {
 });
 
 test('se abre jugando: mapas por el total, zonas con 4 de 5', () => {
-  assert.deepEqual([1, 3, 4, 12].map(doneToOpenMap), [0, 0, 8, 72]);
+  assert.deepEqual([1, 3, 4, 12, 13, 20].map(doneToOpenMap), [0, 0, 8, 72, 80, 136]);
   assert.equal(mapOpen(4, 7), false);
   assert.equal(mapOpen(4, 8), true);
   assert.equal(zoneOpen(1, [0, 0, 0, 0]), true);
   assert.equal(zoneOpen(2, [3, 0, 0, 0]), false);
   assert.equal(zoneOpen(2, [4, 0, 0, 0]), true);
   assert.equal(zoneOpen(4, [5, 5, 3, 0]), false);
-  assert.ok(doneToOpenMap(CROSSWORD_MAPS.length) <= CROSSWORDS.mapsOpen * CROSSWORDS.perMap * 2, 'nadie necesita acabar todo lo anterior');
+  for (const { order } of CROSSWORD_MAPS.slice(CROSSWORDS.mapsOpen)) assert.ok(doneToOpenMap(order) <= (order - 1) * CROSSWORDS.donePerZone * 3, `${order}: nadie necesita acabar todo lo anterior`);
+  assert.deepEqual(CROSSWORD_MAPS.slice(0, 12).map((map) => map.id), ['barrio', 'campamento', 'atracciones', 'pirata', 'abuela', 'hotel', 'teatro', 'detectives', 'puerto', 'jardin', 'jugueteria', 'robots'], 'los de siempre no cambian de sitio: hay partidas a medias');
+  assert.deepEqual([CROSSWORD_MAPS.length, new Set(CROSSWORD_MAPS.map((map) => map.id)).size], [20, 20]);
 });
 
 test('tablero: acertar filas destapa la secreta, y nada de la solución sale antes', () => {

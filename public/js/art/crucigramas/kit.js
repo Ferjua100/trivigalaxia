@@ -1,4 +1,4 @@
-// TriviGalaxia · Arte — CRUCIGRAMAS. Caja de dibujo de los doce mapas (docs/CRUCIGRAMAS.md, apartado «Arte»).
+// TriviGalaxia · Arte — CRUCIGRAMAS. Caja de dibujo de los mapas (docs/CRUCIGRAMAS.md, apartado «Arte»).
 //
 // Cada mapa es un lienzo de 2400 × 1240 unidades con cuatro zonas de 600. Un mapa se compone de:
 //   · una lámina fija (un solo <svg> que se pinta una vez), y
@@ -8,11 +8,13 @@
 //   const k = kit(defs());
 //   k.pinta(nodos)                                    → añade a la lámina
 //   k.figura([x, y, ancho, alto], nodos, 'cru-mece')  → figura con movimiento, dibujada en las MISMAS coordenadas del mapa
+//   k.foto('#A9A0DC', '#EFC3A8', '#9CC45A')           → el fondo es la ilustración del mapa (/img/crucigramas/<id>.webp); de arriba abajo, sus colores
+//                                                       mientras llega. k.sello('castillo', …) hace lo mismo con la estampa
 //
 // Reglas del dibujo: luz arriba a la izquierda, contorno del mismo tono (nunca negro), lejos = sin contorno y con el color del
 // cielo, cerca = contorno y más contraste. Nada de filtros. Ningún atributo style (CSP).
 import { el, g, P, C, E, R, f, stroke, tint, shade, ink, mix, rng, starD, spark, eye, root, sparkD } from '../core.js';
-
+import { imagen } from './imagen.js';
 export { el, g, P, C, E, R, f, stroke, tint, shade, ink, mix, rng, starD, spark, eye, root, sparkD };
 export const W = 2400, H = 1240, ZONE_W = W / 4;
 
@@ -76,6 +78,9 @@ export function kit(d) {
   const k = {
     d, lamina, figuras, smooth, along, blob, spot, tiles, side,
     pinta(...nodes) { lamina.push(...nodes); return k; },
+    fondo: null,
+    foto(...tonos) { k.fondo = tonos; return k; },
+    sello(id, ...tonos) { lamina.push(R(0, 0, 300, 380, 0, d.lin(tonos.map((c, i) => [i / (tonos.length - 1), c]))), imagen(`s-${id}`, { width: 300, height: 380, preserveAspectRatio: 'xMidYMid slice' })); return k; },
     /** Figura con movimiento propio. caja = [x, y, ancho, alto] en unidades del mapa. o: { origen: 'x% y%', dl: retraso s, dur: s, ...variables } */
     figura(caja, nodes, cls = '', o = {}) { figuras.push({ caja, nodes, cls, o }); return k; },
 

@@ -30,6 +30,7 @@ const MODE = {
   race: { name: 'Carrera de crucigramas', icon: 'sala' },
   duo: { name: 'Crucigrama a dúo', icon: 'sala' },
   board: { name: 'El Gran Viaje', icon: 'ruleta' },
+  cards: { name: 'La Última Carta', icon: 'amigos' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -93,8 +94,8 @@ export default async function unirse(ctx) {
   };
 
   /* ---------- pasos ---------- */
-  let step = 'code';            // code | checking | name | account | blocked | entering
-  let nameField = null;
+  let step = 'code';            // code | checking | name | account | table | blocked | entering
+  let nameField = null, onTable = null;
 
   function setStep(next) {
     step = next;
@@ -141,13 +142,14 @@ export default async function unirse(ctx) {
   }
 
   function paintRoom(r) {
-    const m = MODE[r.mode] ?? MODE.private;
-    const title = r.title?.trim() || (r.mode === 'class' ? `Clase de ${r.hostName}` : `Sala de ${r.hostName}`);
+    // ojo con `seats`: en una mesa de Clásicos es la gente sentada; en Crucigramas y El Gran Viaje, los sitios libres
+    const m = MODE[r.mode] ?? MODE[r.game] ?? MODE.private, host = r.hostName ?? r.name, players = r.players ?? (r.hub === 'tables' ? r.seats : r.max !== undefined ? r.max - r.seats : 0);
+    const title = r.title?.trim() || (r.mode === 'class' ? `Clase de ${host}` : `Sala de ${host}`);
     info.replaceChildren(
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
         h('strong', title),
-        h('span', `${m.name} · ${r.players ? `${plural(r.players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
+        h('span', `${m.name} · ${players ? `${plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
       h('span.unirse-room__code', { aria: { label: `Código ${r.code}` } }, r.code));
     info.hidden = false;
     fx.popIn(info, { duration: 320 });
@@ -160,12 +162,13 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&mesas=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
+      if (room.hub === 'tables') return classicTable(room);
       if (room.game === 'crosswords' || room.game === 'board') return otherGame(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
       if (await seatedAlready(room.code)) return go(room.code);
@@ -206,6 +209,36 @@ export default async function unirse(ctx) {
     scene.say(r.game === 'board' ? '¡Buen viaje!' : '¡A por ese crucigrama!', 'celebrate', 0);
     const [path, to] = roomTarget(r);
     return ctx.navigate(path, { ...to, replace: true });
+  }
+
+  /** Una mesa de Clásicos (docs/CLASICOS.md §7): sentarse o mirar, según por dónde vaya. Entra su propia pantalla, que vale también para volver. */
+  function classicTable(r) {
+    if (!authed()) { setStep('account'); return undefined; }
+    const started = r.phase === 'playing' || r.phase === 'paused', sit = !started && r.seats < r.max;
+    // de quien ya está dentro no se sabe nada aquí: con su mesa llena o empezada, el botón de volver es el mismo
+    if (!sit && !r.watch) {
+      setStep('blocked');
+      const text = started ? 'La partida ya ha empezado y no se puede mirar.' : 'Esa sala está llena y no se puede mirar.';
+      code.setError(started ? 'Partida ya empezada.' : 'Sala llena.');
+      showAlert(text);
+      links.append(Button({ label: 'Soy de esa mesa: volver a mi sitio', variant: 'ghost', dataset: { act: 'volver' }, onClick: () => enterTable(r) }));
+      scene.say('Pide otro código, o espera a que acaben.', 'sad-soft', 0);
+      return undefined;
+    }
+    setStep('table');
+    main.setLabel(sit ? 'Sentarme' : 'Mirar');
+    onTable = () => enterTable(r, !sit);
+    if (sit && r.watch) links.append(h('div', { style: { paddingTop: '.7rem' } }, Button({ label: 'Mirar', icon: 'ojo', variant: 'secondary', dataset: { act: 'mirar' }, onClick: () => enterTable(r, true) })));
+    if (!sit) showAlert(started ? 'Ya están jugando. Puedes mirar cómo juegan.' : 'Esa sala está llena. ¿Miras cómo juegan?');
+    else if (r.phase === 'finished') showAlert('Acaban de terminar. Te sientas en la siguiente.');
+    scene.say(sit ? '¡Hay sitio! ¿Te sientas?' : '¿Miramos un rato?', 'happy', 0);
+    main.focus();
+    return undefined;
+  }
+  function enterTable(r, watch = false) {
+    entering = true;
+    const [path, to] = roomTarget({ code: r.code, game: 'classics' });
+    return ctx.navigate(path, { ...to, query: watch ? { mirar: 1 } : undefined, replace: true });
   }
 
   async function seatedAlready(roomCode) {
@@ -288,6 +321,7 @@ export default async function unirse(ctx) {
       if (name.length < 2) { nameField.setError('Escribe tu nombre: al menos 2 letras.'); nameField.focus(); return undefined; }
       return enter(name);
     }
+    if (step === 'table') return onTable?.();
     if (step === 'account') return ctx.navigate('/entrar', { query: { volver: backPath() } });
     if (step === 'blocked') {
       if (retryEnter && room) { retryEnter = false; return authed() ? enter() : check(code.value); }

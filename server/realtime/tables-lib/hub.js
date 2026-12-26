@@ -1,0 +1,681 @@
+// Clásicos · EL HUB DE LAS MESAS (docs/CLASICOS.md §5 y §7): mesas, asientos, códigos, conexiones y permisos. No sabe a qué se juega: las reglas
+// son del adaptador (games.js) y los turnos y relojes, del motor (engine.js). Modelo: board-lib/hub.js, con las mismas palabras para lo mismo.
+//
+// Lo que otros módulos usan de él, en ctx.services.tableRooms (con estos nombres; no cambiarlos):
+//   rooms · seats                  Map código → mesa · Map identidad ('u7') → { room, member }. Los miran los demás juegos (lib/shared-seats.js)
+//   releaseOwn(key)                suelta lo que tenga aquí; si está jugando lanza `already_in_room`
+//   releaseUser(userId)            se va a borrar la cuenta: fuera de su mesa, y sin nombre en lo que se esté jugando
+//   tableOf(userId)                { code, game } de su partida en marcha, o null (aviso de GET /api/me)
+//   closeWaiting()                 se apaga el juego: fuera la cola y las mesas en espera; lo empezado, termina
+//   roomInfo(code)                 lo que ve quien escribe el código, o null
+//   permissionChanged(userId)      un adulto le ha cambiado el permiso en línea
+//   createTable({ game, config, hostKey, batch, reserved })     una mesa en espera, sin nadie. `batch` y `reserved`: hueco para que el profe reparta la clase
+//   recover() · serving() · close() · setTimings(patch) · stats()
+//
+// Una mesa: { code, game, config, hostKey, phase: 'lobby'|'playing'|'finished', members, banned, seq, turnSeq, engine, gameId, … }. `phase` no dice nunca
+// 'paused': eso lo sabe el motor y sale en la vista. Una persona de la mesa está sentada (`seat`) o mirando (`seat: null`). Todo vive en memoria: lo
+// que se añada a una mesa o a una persona tiene que caber en un JSON o tratarse en restart.js.
+import { randomBytes, randomInt } from 'node:crypto';
+import { levelFromXp } from '../../../shared/constants.js';
+import { ALREADY_ELSEWHERE, CLASSICS_MODE, CLASSIC_GAMES, LEVEL_TOO_LOW, LIMITS, RID, S2C } from '../../../shared/clasicos/online.js';
+import { AppError, errors } from '../../lib/errors.js';
+import { newCode, releaseElsewhere, sitsElsewhere } from '../lib/shared-seats.js';
+import { BrokenTable, createEngine } from './engine.js';
+import { tableError } from './errors.js';
+import { EXTRAS, GAMES } from './games.js';
+import { createInvites } from './invites.js';
+import { createQueue } from './queue.js';
+import { createRestart } from './restart.js';
+import { TABLE_TIMINGS, mergeTimings } from './timings.js';
+import { createViews, seated, watching } from './views.js';
+
+const DELETED_PLAYER_NAME = 'Jugador eliminado';     // el mismo texto que en las otras salas
+const RANDOM_STEPS = 2 ** 40;
+
+/** @param {object} ctx contexto del servidor */
+export function createHub(ctx) {
+  const envScale = ctx.config?.isProduction ? NaN : Number(process.env.ONLINE_TIME_SCALE);      // acelerar es para los tests: el juego publicado no lo admite
+  const hub = {
+    ctx, closed: false,
+    rnd: () => randomInt(RANDOM_STEPS) / RANDOM_STEPS,       // el azar de una partida de verdad no se puede adivinar
+    timings: mergeTimings(TABLE_TIMINGS, envScale > 0 && Number.isFinite(envScale) ? { scale: envScale } : {}),
+    /** Los tests añaden aquí el juego de prueba. */
+    games: { ...GAMES }, extras: { ...EXTRAS },
+    /** @type {Map<string, object>} código → mesa */
+    rooms: new Map(),
+    /** @type {Map<string, { room: object, member: object }>} identidad ('u7') → sitio */
+    seats: new Map(),
+    timers: new Set(),
+  };
+  const online = () => ctx.services.online;            // se carga después que este módulo: hay que mirarlo al usarlo
+  const money = () => ctx.services.classics;           // premios, cálculo y reversos (services/classics.js)
+
+  // ───────── temporizadores y envío ─────────
+
+  /** Programa `fn`. Un fallo dentro se registra y no tumba el servidor; con `room`, se cancela solo al cerrarla. */
+  hub.later = (ms, fn, room = null) => {
+    let timer = null;
+    const handle = { dueAt: ctx.now() + ms, cancel() { clearTimeout(timer); hub.timers.delete(handle); room?.timers.delete(handle); } };
+    if (hub.closed || room?.closed) return handle;
+    timer = setTimeout(() => {
+      hub.timers.delete(handle);
+      room?.timers.delete(handle);
+      if (hub.closed || room?.closed) return;
+      try { fn(); } catch (err) { ctx.log.error('Clásicos: fallo en un temporizador:', err); }
+    }, Math.max(0, ms));
+    timer.unref();
+    hub.timers.add(handle);
+    room?.timers.add(handle);
+    return handle;
+  };
+  hub.setTimings = (patch) => { hub.timings = mergeTimings(hub.timings, patch); return hub.timings; };
+
+  /** Lo que se está atendiendo ahora: { conn, rid, reply }. El primer mensaje de tipo `reply` a esa conexión lleva su `rid` de vuelta. */
+  let asking = null;
+  /**
+   * Atiende un mensaje del cliente. Con `once`, una petición repetida (el mismo `rid`, tras reconectar) no se vuelve a hacer: se contesta lo que
+   * salió entonces —bien, con la mesa de ahora, o mal, con aquel error— (§5.5).
+   */
+  hub.attend = (conn, msg, { reply, once = false }, fn) => {
+    if (hub.closed) throw tableError('server_restarting');
+    if (!conn.tables) throw errors.clientOutdated();
+    const known = typeof msg.rid === 'string' || typeof msg.rid === 'number', rid = once && RID.test(msg.rid) ? msg.rid : null;
+    asking = known ? { conn, rid: msg.rid, reply } : null;
+    try {
+      const past = rid && hub.seats.get(conn.key)?.member.rids.find((r) => r.rid === rid);
+      if (past) return again(conn, past);
+      try {
+        const did = fn(conn, msg), seat = hub.seats.get(conn.key);
+        if (rid) remember(conn, { rid, ...(did && { did }) });
+        if (!did && asking?.reply === S2C.room && seat) hub.send(conn, hub.views.roomFor(seat.room, seat.member));      // no ha cambiado nada: se contesta igual
+        return undefined;
+      } catch (err) {
+        const { code, message, details } = err instanceof AppError ? err : { code: 'internal' };
+        if (rid && code !== 'rate_limited') remember(conn, { rid, error: { code, message, details } });
+        throw err;
+      }
+    } finally { asking = null; }
+  };
+  function remember(conn, entry) {
+    const rids = hub.seats.get(conn.key)?.member.rids;
+    if (!rids) return;
+    rids.push(entry);
+    if (rids.length > LIMITS.rids) rids.shift();
+  }
+  function again(conn, { did, error }) {
+    const { room, member } = hub.seats.get(conn.key);
+    if (member.conn !== conn) { if (member.conn?.open) throw tableError('not_in_room'); hub.bind(room, member, conn); }
+    if (error) throw error.code === 'internal' ? errors.internal() : tableError(error.code, error);
+    if (did) { asking.reply = S2C.did; hub.send(conn, { t: S2C.did, ...did }); } else { asking.reply = S2C.room; hub.send(conn, hub.views.roomFor(room, member)); }
+  }
+  /** Esta petición se contesta con otro tipo de mensaje (una jugada suelta, con `tb_did`). */
+  hub.replyWith = (type) => { if (asking) asking.reply = type; };
+  hub.send = (conn, msg) => {
+    if (!conn) return;
+    if (asking?.conn !== conn || asking.reply !== msg.t) { conn.send(msg); return; }
+    const { rid } = asking;
+    asking = null;
+    conn.send({ ...msg, rid });
+  };
+
+  /** Manda a cada cual la mesa tal como la ve. `news`: lo que acaba de pasar, solo en el mensaje del cambio (repetirlo repetiría la animación). */
+  hub.broadcastRoom = (room, news) => {
+    if (room.closed) return;
+    const shared = hub.views.sharedOf(room, news);
+    for (const member of [...room.members.values()]) if (member.conn) hub.send(member.conn, hub.views.roomFor(room, member, shared));
+  };
+  /** Ha cambiado algo que no es la partida: quién está, las opciones… */
+  hub.changed = (room) => { room.seq += 1; room.activityAt = ctx.now(); };
+
+  /**
+   * TODO lo que toca una mesa pasa por aquí: se hace, y si algo ha cambiado se cuenta a todos, se mira si ha acabado y se pone el temporizador.
+   * Un juego que falla estropea solo su mesa.
+   */
+  hub.run = (room, fn) => {
+    const seq = room.seq;
+    try { return fn(); } catch (err) {
+      if (!(err instanceof BrokenTable)) throw err;
+      breakRoom(room, err);
+      return undefined;
+    } finally { after(room, seq); }
+  };
+  function after(room, seq) {
+    if (room.closed) return;
+    try {
+      const news = room.engine?.takeNews(), { calm } = hub.extras[room.game] ?? {};
+      if (calm && news?.events.some(calm.after)) room.calmUntil = ctx.now() + hub.timings.calmMs;
+      if (room.phase === 'playing' && room.engine.over()) finish(room);
+      if (!hub.occupied(room)) { hub.closeRoom(room, 'closed'); return; }
+      if (room.seq !== seq) hub.broadcastRoom(room, news);
+    } catch (err) { breakRoom(room, err); return; }
+    schedule(room);
+  }
+  /** Un solo temporizador por mesa: el de lo primero que venza en la partida. */
+  function schedule(room) {
+    room.tick?.cancel();
+    const at = room.phase === 'playing' ? room.engine.nextAt() : null;
+    room.tick = at === null ? null : hub.later(at - ctx.now(), () => hub.run(room, () => { if (room.engine.tick() === 'empty') abandon(room); }), room);
+  }
+  hub.schedule = schedule;
+  /** Lo que alguien hace en la partida: si no vale, la mesa sigue como estaba y se le dice por qué. */
+  hub.play = (room, fn) => {
+    if (room.phase !== 'playing') throw tableError('not_now');
+    try { return hub.run(room, fn); } catch (err) { throw err.table ? tableError(err.code) : err; }
+  };
+
+  // ───────── permisos ─────────
+
+  hub.freshUser = (conn) => online().freshUser(conn);
+  hub.assertAllowed = (user, kind) => online().assertAllowed(user, kind);
+  /** Hoy hay un interruptor para todos; con el segundo juego se mirará aquí también el suyo. */
+  hub.gameOn = () => ctx.services.control.isModeOn(CLASSICS_MODE);
+  hub.assertOn = () => ctx.services.control.assertMode(CLASSICS_MODE);
+  /** El adaptador de un juego que esta conexión sepa enseñar. */
+  hub.gameFor = (id, conn) => {
+    const game = typeof id === 'string' && Object.hasOwn(hub.games, id) ? hub.games[id] : null;
+    if (!game?.create) throw tableError('validation', { message: 'Ese juego no existe.', details: { field: 'game' } });
+    if (conn.tables < game.client) throw errors.clientOutdated();
+    return game;
+  };
+  hub.gameOf = (room) => hub.games[room.game];
+  hub.variantsOf = (id) => CLASSIC_GAMES[id]?.variants ?? ['classic'];
+  hub.levelsFor = (room, grade) => hub.extras[room.game]?.levels?.(room.config, grade) ?? null;
+
+  // ───────── mesas ─────────
+
+  /** Una mesa vacía en espera, sin meterla en el hub. */
+  hub.blankRoom = ({ code, game, config, hostKey = null, quick = false, batch = null, reserved = [] }) => ({
+    code, game, config, hostKey, quick, batch, reserved, phase: 'lobby', members: new Map(), nextNumber: 1, banned: new Set(), seq: 0, turnSeq: 0,
+    engine: null, gameId: null, variant: null, again: null, calmUntil: 0, activityAt: ctx.now(), closesAt: null, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
+    savedAt: null,                   // solo en las recuperadas tras una actualización, hasta que vuelva alguien (restart.js)
+  });
+  /** ¿Cabe otra mesa? Con todas ocupadas se cierran antes las acabadas sin nadie. `leaving`: quien va a dejar la suya; si se queda vacía, deja hueco. */
+  function assertSpace(leaving = null) {
+    if (hub.rooms.size >= LIMITS.tables) for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle');
+    const own = leaving && hub.seats.get(leaving);
+    if (hub.rooms.size - (own && !hub.occupied(own.room, own.member) ? 1 : 0) >= LIMITS.tables) throw tableError('tables_full');
+  }
+  hub.createTable = ({ game, config, hostKey = null, quick = false, batch = null, reserved = [] }) => {
+    assertSpace();
+    const room = hub.blankRoom({ code: newCode(ctx), game, config, hostKey, quick, batch, reserved });
+    hub.rooms.set(room.code, room);
+    return room;
+  };
+  /** Las opciones de una mesa con un parche encima. Lanza `validation` si algo no vale. */
+  hub.configWith = (game, base, patch = {}) => {
+    const { config, problem } = game.config.merge(base, patch ?? {});
+    if (problem) throw errors.validation(problem.message, { field: problem.field });
+    return config;
+  };
+
+  const people = (room) => [...room.members.values()].filter((m) => !m.left);
+  /** ¿Queda alguien por quien tenerla abierta, sin contar a `except`? Solo con gente mirando, no. */
+  hub.occupied = (room, except = null) => seated(room).some((m) => !m.left && m !== except) || (room.phase === 'finished' && people(room).some((m) => m.wants && m !== except));
+  /** Lo de su cuenta que se enseña en la mesa. Los reversos y los marcos se ganan: se mira otra vez al empezar cada partida. */
+  function profileOf(user) {
+    return { name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, back: money()?.backOf(user.id) ?? 'galaxia', level: levelFromXp(user.xp).level, grade: user.grade };
+  }
+  /** Su nivel: el que eligió la última vez en este curso o, si no, su curso. */
+  const levelOf = (user) => { const base = money()?.trackOf(user.id, user.grade)?.base; return Number.isInteger(base) ? base : user.grade; };
+
+  function addMember(room, user, key, { sits }) {
+    const number = room.nextNumber++, member = {
+      id: `p${number}`, number, key, userId: user.id, ...profileOf(user), base: levelOf(user), seat: sits ? seated(room).length : null, wants: false,
+      conn: null, connected: false, graceTimer: null, left: false, again: null, wins: 0, rids: [], muted: [], prize: null,
+    };
+    room.members.set(member.id, member);
+    hub.seats.set(key, { room, member });
+    hub.changed(room);
+    return member;
+  }
+
+  hub.seatOfKey = (key) => hub.seats.get(key) ?? null;
+  hub.sitsElsewhere = (key) => sitsElsewhere(ctx, key, 'tableRooms');
+  /** Sitio que controla ESTA conexión, sentada o mirando. Lanza si no tiene. */
+  hub.memberOf = (conn) => {
+    const seat = hub.seats.get(conn.key);
+    if (!seat || seat.member.conn !== conn) throw tableError('not_in_room');
+    return seat;
+  };
+  /** Lo mismo, y sentada. */
+  hub.seatOf = (conn) => {
+    const seat = hub.memberOf(conn);
+    if (seat.member.seat === null) throw tableError('not_now', { message: 'Estás mirando: en la próxima partida te puedes sentar.' });
+    return seat;
+  };
+  hub.hostSeatOf = (conn) => {
+    const seat = hub.memberOf(conn);
+    if (seat.room.hostKey !== conn.key) throw tableError('not_host');
+    return seat;
+  };
+
+  const inGame = (room, member) => room.phase === 'playing' && member.seat !== null && !member.left;
+  const hostOf = (room) => seated(room).find((m) => m.key === room.hostKey && !m.left) ?? null;
+  /** El mando es de quien esté: si quien lo tiene se ha ido o se le ha caído internet, pasa a quien lleve más tiempo sentado y esté conectado. */
+  function fixHost(room) {
+    const host = hostOf(room);
+    if (host?.connected) return;
+    const next = seated(room).filter((m) => !m.left && m.connected).sort((a, b) => a.number - b.number)[0] ?? (host ? null : seated(room).find((m) => !m.left));
+    if (next) room.hostKey = next.key;
+  }
+
+  /** Enlaza una conexión a su sitio. Si lo tenía otra pestaña u otro ordenador, allí se deja de jugar. */
+  hub.bind = (room, member, conn) => hub.run(room, () => {
+    const previous = member.conn;
+    if (previous && previous !== conn) previous.send({ t: S2C.left, code: room.code, reason: 'elsewhere' });
+    member.graceTimer?.cancel();
+    Object.assign(member, { graceTimer: null, conn, connected: true, there: false });
+    room.savedAt = null;
+    fixHost(room);
+    hub.changed(room);
+    if (inGame(room, member)) room.engine.back(member.seat);
+    if (room.phase === 'finished') voted(room);
+  });
+
+  /** Suelta lo que tenga AQUÍ esa identidad (cola y mesa). Lanza si está jugando; mirar no es jugar. Lo llaman también los demás juegos. */
+  hub.releaseOwn = (key, { except = null, keepQueue = false } = {}) => {
+    const seat = hub.seats.get(key);
+    if (seat && seat.room !== except) {
+      if (inGame(seat.room, seat.member)) {
+        // Una pestaña de una versión anterior no sabría adónde ir: solo se le dice dónde está si todas las suyas conocen las mesas (§15)
+        const knows = ctx.gateway.connectionsOfKey(key).every((conn) => conn.tables);
+        throw tableError('already_in_room', knows ? { details: { code: seat.room.code, game: CLASSICS_MODE } } : { message: ALREADY_ELSEWHERE });
+      }
+      hub.leave(seat.room, seat.member, 'left');
+    }
+    if (!keepQueue) hub.queue.leave(key);
+  };
+  /** Antes de sentarse: suelta lo que tenga aquí y en los demás juegos. */
+  hub.releaseSeat = (key, opts) => {
+    hub.releaseOwn(key, opts);
+    releaseElsewhere(ctx, key, 'tableRooms');
+  };
+
+  // ───────── entrar y salir ─────────
+
+  hub.createRoom = (conn, gameId, patch) => {
+    const game = hub.gameFor(gameId, conn), user = hub.freshUser(conn);
+    hub.assertAllowed(user, 'room');
+    hub.assertOn();
+    const config = hub.configWith(game, game.config.defaults(), patch);
+    assertSpace(conn.key);                     // antes de soltar nada: si no cabe otra, se queda donde estaba
+    hub.releaseSeat(conn.key);
+    const room = hub.createTable({ game: gameId, config, hostKey: conn.key });
+    hub.bind(room, addMember(room, user, conn.key, { sits: true }), conn);
+    return room;
+  };
+
+  const spaceIn = (room) => hub.gameOf(room).seats.max(room.config) - seated(room).filter((m) => !m.left).length;
+  const spaceToWatch = (room) => LIMITS.watchers - watching(room).length;
+  /**
+   * Entra por el código. Quien ya tenía sitio lo recupera. Con la partida en marcha se queda mirando, y con ganas de jugar la siguiente (`wants`).
+   * @param {{ watch?: boolean }} [how]  watch: solo quiere mirar
+   */
+  hub.joinRoom = (conn, code, { watch = false } = {}) => {
+    const room = hub.rooms.get(code), mine = room && people(room).find((m) => m.key === conn.key);
+    if (!room || (room.quick && !mine)) throw tableError('room_not_found');
+    const game = hub.gameFor(room.game, conn), user = hub.freshUser(conn);
+    hub.assertAllowed(user, 'room');
+    let sits = !watch && room.phase === 'lobby';
+    if (!mine || (mine.seat === null && sits)) {
+      if (room.banned.has(conn.key)) throw tableError('banned');
+      hub.assertOn();
+      if (room.phase === 'playing' && !room.config.watch) throw tableError('game_in_progress');
+      if (watch && !room.config.watch) throw tableError('game_in_progress', { message: 'En esta sala no se puede mirar.' });
+      if (sits && spaceIn(room) <= 0) throw tableError('room_full');
+      if (!sits && !mine && spaceToWatch(room) <= 0) throw tableError('room_full', { message: 'Ya no cabe nadie más mirando.' });
+    }
+    hub.releaseSeat(conn.key, { except: room });
+    let member = mine;
+    if (!mine) {
+      const back = [...room.members.values()].find((m) => m.key === conn.key);        // se fue a mitad: su ficha se queda en la partida y ahora mira
+      if (back) back.key = null;
+      member = addMember(room, user, conn.key, { sits });
+    } else if (mine.seat === null && sits) { mine.seat = seated(room).length; hub.changed(room); }
+    if (member.seat === null) member.wants = !watch;
+    hub.bind(room, member, conn);
+    return { room, game };
+  };
+
+  /** Vuelve a enlazar la conexión con el sitio que ya tenía (reconexión, u otra pestaña). */
+  hub.resume = (conn, code = null) => {
+    const seat = hub.seats.get(conn.key);
+    if (!seat || (code && seat.room.code !== code)) throw tableError('not_in_room');
+    if (seat.member.conn === conn) hub.send(conn, hub.views.roomFor(seat.room, seat.member)); else hub.bind(seat.room, seat.member, conn);
+  };
+
+  /** En la espera los sitios van seguidos; empezada la partida, ya no se mueven. */
+  const closeRanks = (room) => { if (room.phase === 'lobby') seated(room).forEach((m, i) => { m.seat = i; }); };
+
+  /**
+   * Deja la mesa. A mitad cobra en el acto lo que lleva hecho, y su ficha se queda marcada (`left`) para tener su nombre hasta el final.
+   * @param {'left'|'kicked'|'timeout'|'not_allowed'|'mode_off'|'no_watch'} reason
+   */
+  hub.leave = (room, member, reason = 'left') => {
+    if (room.closed || member.left) return;
+    hub.run(room, () => {
+      const { conn } = member, playing = inGame(room, member);
+      member.graceTimer?.cancel();
+      if (playing) pay(room, [member], { reason: 'left', winners: [], leaving: true });
+      Object.assign(member, { graceTimer: null, conn: null, connected: false, left: true, again: null, wants: false });
+      hub.send(conn, { t: S2C.left, code: room.code, reason });
+      if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
+      if (playing) quiet(member);
+      if (room.phase === 'lobby' || member.seat === null) room.members.delete(member.id);
+      closeRanks(room);
+      fixHost(room);
+      hub.changed(room);
+      if (playing) room.engine.leave(member.seat);
+      if (room.phase === 'finished') voted(room);
+    });
+  };
+  /** Ya no está jugando a esto. Si mientras tanto se ha sentado en otro juego, allí lo dirán. */
+  const quiet = (member) => { if (!hub.sitsElsewhere(member.key)) ctx.services.presence?.setPlaying(member.userId, null); };
+
+  const notPlaying = (room) => { if (room.phase === 'playing') throw tableError('wrong_phase'); };
+  hub.kick = (room, id) => {
+    notPlaying(room);
+    const target = room.members.get(id);
+    if (!target || target.left) throw errors.notFound('Esa persona ya no está en la sala.');
+    if (target.key === room.hostKey) throw errors.validation('No puedes sacarte a ti.', { field: 'id' });
+    room.banned.add(target.key);
+    hub.leave(room, target, 'kicked');
+  };
+  hub.configure = (room, patch) => {
+    notPlaying(room);
+    const game = hub.gameOf(room), config = hub.configWith(game, room.config, patch), max = game.seats.max(config);
+    if (room.phase === 'lobby' && seated(room).length > max) throw errors.validation(`Así se juega hasta ${max} personas, y sois ${seated(room).length}.`, { field: Object.keys(patch ?? {})[0] ?? 'config' });
+    hub.run(room, () => {
+      room.config = config;
+      hub.changed(room);
+      // ya no se puede mirar: fuera quien solo miraba. Quien espera sitio para la siguiente, se queda
+      if (config.watch === false) for (const member of watching(room)) if (!member.wants) hub.leave(room, member, 'no_watch');
+    });
+  };
+  /** «Mi nivel»: de un curso menos que el suyo hasta 6.º. A los demás no se les dice nada. */
+  hub.setLevel = (room, member, level) => {
+    notPlaying(room);
+    const levels = hub.levelsFor(room, ctx.services.users.getById(member.userId)?.grade);
+    if (!levels || member.seat === null) throw tableError('not_now');
+    if (!levels.includes(level)) throw errors.validation(LEVEL_TOO_LOW, { field: 'level' });
+    member.base = level;
+    room.activityAt = ctx.now();
+    hub.send(member.conn, hub.views.roomFor(room, member));
+  };
+  hub.mute = (member, room, id, on) => {
+    const target = room.members.get(id);
+    if (!target?.key || target === member) throw errors.validation('Esa persona no está en la sala.', { field: 'id' });
+    // por su cuenta, no por su id de la mesa: al salir y volver a entrar estrena id. A la pantalla solo llegan ids (`you.muted`)
+    member.muted = [...member.muted.filter((key) => key !== target.key), ...(on ? [target.key] : [])];
+  };
+  /** Un gesto o una frase. Mientras alguien calcula, y un poco después de un fallo, solo ánimos: que nadie se burle. */
+  hub.emote = (room, member, { kind, id, calmOnes }) => {
+    const { calm } = hub.extras[room.game] ?? {}, clock = room.phase === 'playing' ? room.engine.t.clock : null;
+    if (calm && (calm.during(clock) || ctx.now() < room.calmUntil) && !(kind === 'emote' && calmOnes.includes(id))) throw tableError('emote_wait');
+    for (const other of people(room)) if (other.conn && !other.muted.includes(member.key)) hub.send(other.conn, { t: S2C.emote, from: member.id, kind, id });
+  };
+
+  /** Cierra una mesa: avisa a quien quede, suelta los sitios y cancela sus temporizadores. */
+  hub.closeRoom = (room, reason) => {
+    if (room.closed) return;
+    room.closed = true;
+    for (const handle of [...room.timers]) handle.cancel();
+    for (const member of people(room)) {
+      hub.send(member.conn, { t: S2C.left, code: room.code, reason });
+      member.conn = null;
+      if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
+      if (inGame(room, member)) quiet(member);
+    }
+    hub.rooms.delete(room.code);
+  };
+
+  // ───────── una partida ─────────
+
+  const hooks = (room) => ({ count: room, rnd: hub.rnd, now: () => ctx.now(), times: () => hub.timings, notes: (list) => writeNotes(room, list) });
+  /** Un motor recién repartido o, con `saved`, el que se guardó al apagar. */
+  hub.engineFor = (room, opts) => createEngine(hub.gameOf(room), { ...hooks(room), ...opts });
+
+  /** Empieza a jugar esta gente, en este orden. `starter`: el asiento que empieza, o null al azar. */
+  hub.startWith = (room, players, starter = null) => {
+    const { step } = hub.extras[room.game] ?? {}, users = new Map(players.map((m) => [m, ctx.services.users.getById(m.userId)])), month = new Date(ctx.now()).getMonth() + 1;
+    const seats = players.map((m) => {
+      const user = users.get(m), track = money()?.trackOf(user.id, user.grade) ?? null;
+      return { base: m.base, track: track?.base === m.base ? track : null, step: step?.(month), again: money()?.againOf(user.id) ?? [] };
+    });
+    const before = { seq: room.seq, turnSeq: room.turnSeq };
+    let engine;
+    try { engine = hub.engineFor(room, { config: room.config, seats, starter }); } catch (err) { Object.assign(room, before); throw err instanceof BrokenTable ? err.cause : err; }
+    hub.run(room, () => {
+      room.againTimer?.cancel();
+      room.closeTimer?.cancel();
+      for (const member of [...room.members.values()]) {
+        if (member.left) { room.members.delete(member.id); continue; }
+        const seat = players.indexOf(member);
+        Object.assign(member, { seat: seat < 0 ? null : seat, again: null, wants: false, prize: null }, seat >= 0 && profileOf(users.get(member)));
+        if (seat < 0) continue;
+        member.graceTimer?.cancel();
+        member.graceTimer = null;
+        ctx.services.presence?.setPlaying(member.userId, { mode: CLASSICS_MODE, code: room.code });
+      }
+      Object.assign(room, { engine, phase: 'playing', gameId: randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, calmUntil: 0 });
+      fixHost(room);
+      hub.changed(room);
+      for (const member of seated(room)) if (!member.connected) engine.drop(member.seat);
+    });
+  };
+  hub.start = (room) => {
+    hub.assertOn();
+    if (room.phase === 'playing') throw tableError('wrong_phase');
+    if (room.phase === 'finished') { rematch(room); return; }
+    const players = seated(room);
+    if (players.filter((m) => m.connected).length < hub.gameOf(room).seats.min) throw tableError('not_enough_players');
+    hub.startWith(room, players);
+  };
+
+  // ───────── la revancha ─────────
+
+  const wantsAgain = (m) => Boolean(m.seat === null ? m.wants : m.again);
+  /**
+   * Quienes quieren otra y están: primero quien ya estaba sentado, en su orden; luego, si cabe, quien miraba. Mientras quede alguien de la partida,
+   * hace falta el sí de una de esas personas: que quienes miraban no les quiten la mesa mientras ven el final.
+   */
+  function willing(room) {
+    const here = people(room).filter((m) => m.connected), yes = here.filter(wantsAgain), played = here.filter((m) => m.seat !== null);
+    if (played.length && !played.some(wantsAgain)) return [];
+    return [...yes.filter((m) => m.seat !== null).sort((a, b) => a.seat - b.seat), ...yes.filter((m) => m.seat === null)].slice(0, hub.gameOf(room).seats.max(room.config));
+  }
+  /** Ha cambiado quién quiere otra: con dos, corren los segundos; si dejan de serlo, se paran. Si ya han dicho que sí todos los que están, corren menos. */
+  function voted(room) {
+    const enough = willing(room).length >= hub.gameOf(room).seats.min, all = enough && people(room).every((m) => !m.connected || wantsAgain(m)), ms = all ? Math.min(hub.timings.againAllMs, hub.timings.againMs) : hub.timings.againMs;
+    if (enough === Boolean(room.again) && !(all && room.again.endsAt > ctx.now() + ms)) return;
+    room.againTimer?.cancel();
+    Object.assign(room, enough ? { again: { endsAt: ctx.now() + ms, ms }, againTimer: hub.later(ms, () => { room.again = null; if (hub.gameOn()) rematch(room); else hub.closeRoom(room, 'mode_off'); }, room) } : { again: null, againTimer: null });
+  }
+  hub.wantAgain = (room, member, yes) => {
+    if (room.phase !== 'finished') throw tableError('wrong_phase', { message: 'Eso se elige al acabar la partida.' });
+    if (yes) hub.assertOn();
+    hub.run(room, () => {
+      if (member.seat === null) member.wants = yes; else member.again = yes;
+      voted(room);
+      hub.changed(room);
+    });
+  };
+  function rematch(room) {
+    const players = willing(room), { state, n } = room.engine.t, game = hub.gameOf(room);
+    if (players.length < game.seats.min) throw tableError('not_enough_players');
+    // a quien le tocaría empezar; si no juega esta, a quien le siga
+    const first = game.nextStarter?.(state) ?? null, order = first === null ? [] : Array.from({ length: n }, (_, i) => players.findIndex((m) => m.seat === (first + i) % n));
+    hub.startWith(room, players, order.find((i) => i >= 0) ?? null);
+  }
+
+  // ───────── el final y lo que se apunta ─────────
+
+  /** Lo que devuelve el adaptador para apuntar en la base. Si falla la base, la partida sigue. @returns {object|undefined} lo que hay que contar a quien ha contestado */
+  function writeNotes(room, list) {
+    let extra;
+    for (const { t, seat, ...data } of list) {
+      const member = seated(room).find((m) => m.seat === seat);
+      if (!member?.userId || !money()) continue;
+      try {
+        if (t === 'calc') money().noteCalc(member.userId, data);
+        else if (t === 'track') money().saveTrack(member.userId, data.track);
+        else if (t === 'side') extra = { xp: money().noteSide(member.userId, data.ok)?.xp ?? 0 };
+      } catch (err) { ctx.log.error(`Clásicos: no se ha podido apuntar «${t}»:`, err); }
+    }
+    return extra;
+  }
+  /**
+   * Paga la partida a `members`. Se mandan todos los que han jugado —hace falta para saber quién ha jugado de verdad—, menos al irse alguien a
+   * mitad, que va solo: services/classics.js no paga dos veces a la misma persona la misma partida. `table`: con quién jugaba, siempre entera.
+   */
+  function pay(room, members, { reason, winners, leaving = false }) {
+    const all = (leaving ? members : seated(room)).filter((m) => m.userId !== null);
+    if (!money() || !all.length) return;
+    try {
+      const paid = money().settle({
+        gameId: room.gameId, game: room.game, variant: room.variant, endedAt: ctx.now(), durationMs: room.engine.playedMs(), reason, winners,
+        people: all.map((m) => ({ userId: m.userId, seat: m.seat, left: leaving || m.left, ...hub.views.summaryOf(room, m.seat) })),
+        table: seated(room).filter((m) => m.userId !== null).map((m) => ({ userId: m.userId, acts: hub.views.summaryOf(room, m.seat).acts ?? 0 })),
+      });
+      for (const member of members) if (paid?.has(member.userId)) member.prize = paid.get(member.userId);
+    } catch (err) { ctx.log.error(`Clásicos: no se ha podido pagar la partida de la mesa ${room.code}:`, err); }
+  }
+  function finish(room) {
+    const end = room.engine.over(), here = seated(room).filter((m) => !m.left), { finishedMs, quickFinishedMs } = hub.timings;
+    pay(room, here, end);
+    for (const member of here) { if (end.winners.includes(member.seat)) member.wins += 1; quiet(member); }
+    room.phase = 'finished';
+    linger(room, room.quick ? quickFinishedMs : finishedMs);
+    for (const member of people(room)) if (!member.connected && !member.graceTimer) hub.waitBack(room, member);
+  }
+  function linger(room, ms) {
+    room.closeTimer?.cancel();
+    room.closesAt = ctx.now() + ms;
+    room.closeTimer = hub.later(ms, () => hub.closeRoom(room, 'idle'), room);
+  }
+  hub.linger = linger;
+  /** Hace rato que no hay nadie: se paga lo hecho y se cierra, para que no ocupe sitio ni les impida jugar a otra cosa. */
+  function abandon(room) {
+    pay(room, seated(room).filter((m) => !m.left), { reason: 'alone', winners: [] });
+    hub.closeRoom(room, 'timeout');
+  }
+  hub.abandon = abandon;
+  function breakRoom(room, err) {
+    ctx.log.error(`Clásicos: se cierra la mesa ${room.code} (${room.game}), estropeada. Sus últimos cambios: ${JSON.stringify(room.engine?.t.trace ?? [])}`, err.cause ?? err);
+    if (room.phase === 'playing') pay(room, seated(room).filter((m) => !m.left), { reason: 'broken', winners: [] });
+    hub.closeRoom(room, 'broken');
+  }
+
+  // ───────── conexiones ─────────
+
+  /** Sin partida (o mirando) se le guarda el sitio un rato. En plena partida no hace falta: lo lleva el motor. */
+  hub.waitBack = (room, member, ms = hub.timings.lobbySeatMs) => {
+    member.graceTimer?.cancel();
+    member.graceTimer = hub.later(ms, () => { member.graceTimer = null; hub.leave(room, member, 'timeout'); }, room);
+  };
+  hub.disconnected = (conn) => {
+    if (hub.closed) return;
+    hub.queue.dropConnection(conn);
+    const seat = hub.seats.get(conn.key);
+    if (!seat || seat.member.conn !== conn) return;
+    const { room, member } = seat;
+    hub.run(room, () => {
+      const host = room.hostKey;
+      Object.assign(member, { conn: null, connected: false });
+      fixHost(room);
+      if (inGame(room, member)) { room.engine.drop(member.seat); if (room.hostKey !== host) hub.changed(room); return; }      // los demás lo ven a los 6 s
+      hub.waitBack(room, member);
+      if (room.phase === 'finished') voted(room);
+      hub.changed(room);
+    });
+  };
+  /** Conexión nueva: si tenía un sitio sin nadie, lo recupera sola. Sin nada que contar, no se manda nada. */
+  hub.connected = (conn) => {
+    if (hub.closed || conn.userId === null || !conn.tables) return;
+    hub.restart.tellLost(conn);
+    hub.queue.rejoin(conn);
+    const seat = hub.seats.get(conn.key);
+    if (seat && !seat.member.conn?.open) {
+      conn.send(hub.views.sessionFor(conn));
+      hub.bind(seat.room, seat.member, conn);
+      return;
+    }
+    const session = hub.views.sessionFor(conn);
+    if (session.table || session.queue || session.invites.length) conn.send(session);
+  };
+
+  // ───────── cambios desde fuera ─────────
+
+  hub.permissionChanged = (userId) => {
+    const user = ctx.services.users.getById(userId), key = `u${userId}`, seat = hub.seats.get(key);
+    if (!user) return;
+    if (user.onlinePermission !== 'all') hub.queue.leave(key, 'not_allowed');
+    if (seat && user.onlinePermission === 'off') hub.leave(seat.room, seat.member, 'not_allowed');
+    for (const conn of ctx.gateway.connectionsOfUser(userId)) if (conn.tables) conn.send(hub.views.sessionFor(conn));
+  };
+  hub.closeWaiting = () => {
+    hub.queue.leaveAll('mode_off');
+    for (const room of [...hub.rooms.values()]) if (room.phase === 'lobby') hub.closeRoom(room, 'mode_off');
+  };
+  /** El profe ha tocado los interruptores. */
+  hub.controlChanged = () => { if (!hub.closed && !hub.gameOn()) hub.closeWaiting(); };
+  hub.anonymize = (member) => { member.userId = null; member.name = DELETED_PLAYER_NAME; };
+  hub.releaseUser = (userId) => {
+    const key = `u${userId}`, seat = hub.seats.get(key);
+    hub.queue.leave(key);
+    hub.invites.forgetUser(userId);
+    if (seat) hub.leave(seat.room, seat.member, 'left');
+    for (const room of [...hub.rooms.values()]) {
+      const gone = [...room.members.values()].filter((m) => m.userId === userId);
+      if (gone.length) hub.run(room, () => { gone.forEach(hub.anonymize); hub.changed(room); });
+    }
+  };
+
+  // ───────── consultas y cierre ─────────
+
+  hub.tableOf = (userId) => {
+    const seat = hub.seats.get(`u${userId}`);
+    return seat && inGame(seat.room, seat.member) ? { code: seat.room.code, game: seat.room.game } : null;
+  };
+  hub.roomInfo = (code) => {
+    const room = hub.rooms.get(code);
+    return room && !room.quick ? hub.views.infoOf(room, { space: spaceIn(room), spaceToWatch: spaceToWatch(room) }) : null;
+  };
+  hub.stats = () => ({ rooms: hub.rooms.size, seats: hub.seats.size, queue: hub.queue.size(), invites: hub.invites.size(), timers: hub.timers.size });
+
+  /** Mesas en espera que nadie toca. Las demás se cierran solas: a los 10 min de acabar, o a los 3 sin nadie. */
+  hub.sweep = () => {
+    for (const room of [...hub.rooms.values()]) if (room.phase === 'lobby' && ctx.now() - room.activityAt > hub.timings.lobbyIdleMs) hub.closeRoom(room, 'idle');
+  };
+  /** Apagado: guarda las mesas y la cola. El aviso (`server_restarting`) ya lo ha mandado el hub del Trivial, que se cierra antes. */
+  hub.close = () => {
+    if (hub.closed) return;
+    const kept = hub.restart.save([...hub.rooms.values()]);
+    for (const room of [...hub.rooms.values()]) {
+      if (kept.has(room)) continue;
+      if (room.phase === 'playing') pay(room, seated(room).filter((m) => !m.left), { reason: 'alone', winners: [] });      // no se ha podido guardar: que al menos cobren lo hecho
+      hub.closeRoom(room, 'closed');
+    }
+    hub.closed = true;
+    clearInterval(sweepTimer);
+    for (const handle of [...hub.timers]) handle.cancel();
+    hub.queue.clear();
+    hub.invites.clear();
+    hub.rooms.clear();
+    hub.seats.clear();
+  };
+  hub.recover = () => hub.restart.recover();
+  hub.serving = () => hub.restart.serving();
+
+  hub.addMember = addMember;
+  hub.views = createViews(hub);
+  hub.queue = createQueue(hub);
+  hub.invites = createInvites(hub);
+  hub.restart = createRestart(hub);
+
+  const sweepTimer = setInterval(() => {
+    try { hub.sweep(); } catch (err) { ctx.log.error('Clásicos: fallo en el barrido de mesas:', err); }
+  }, TABLE_TIMINGS.sweepMs);
+  sweepTimer.unref();
+  return hub;
+}

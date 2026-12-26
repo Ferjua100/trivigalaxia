@@ -104,6 +104,7 @@ export default function createStatsService(ctx) {
       byMode: modeStats(user.id),
       days: recentDays(user.id),
       crosswords: ctx.services.crosswords?.records(user.id) ?? null, // null si este servidor no tiene crucigramas
+      classics: ctx.services.classics?.records(user.id) ?? null,
     };
   }
 

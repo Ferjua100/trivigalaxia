@@ -13,7 +13,7 @@
 //             nav    id del elemento de navegación que se marca como activo
 //             music  'menu' (def.) | 'juego' | 'jefe' | false (no tocar la música: la vista decide)
 //             transition  'pop' (def.) | 'fade' | 'slide' | 'hyperspace' | 'none'
-//             game   de qué juego es ('trivia' | 'crosswords', core/games.js): manda en el menú. Sin él, la pantalla es de todos
+//             game   de qué juego es ('trivia' | 'crosswords' | 'classics', core/games.js): manda en el menú. Sin él, la pantalla es de todos
 //                    (tienda, perfil, logros, amigos…) y se queda el menú del juego en el que se estaba
 //             dev    true → solo existe en desarrollo (tools/dev-static.mjs o jugador simulado); en el servidor real es un 404
 //
@@ -86,6 +86,12 @@ export const ROUTES = [
   ['/crucigramas/online',      'cruci-online', { title: 'Crucigramas online', chrome: 'hub', nav: 'online', game: 'crosswords' }],
   ['/crucigramas/online/cola', 'cruci-cola',   { title: 'Buscando rival', music: 'juego', game: 'crosswords' }],
   ['/crucigramas/sala/:code',  'cruci-sala',   { title: 'Sala de crucigramas', music: false, game: 'crosswords' }],
+  // --- Clásicos (docs/CLASICOS.md §2.2). `:juego` es el `slug` de CLASSIC_GAMES: «cartas» ---
+  ['/clasicos',                 'clasicos',       { title: 'Clásicos', chrome: 'hub', nav: 'inicio', game: 'classics' }],
+  ['/clasicos/mias',            'clasicos-mias',  { title: 'Mis partidas', chrome: 'hub', nav: 'mias', game: 'classics' }],
+  ['/clasicos/mesa/:code',      'clasicos-sala',  { title: 'Sala de clásicos', music: false, game: 'classics' }],
+  ['/clasicos/:juego/crear',    'clasicos-crear', { title: 'Crear partida', game: 'classics' }],
+  ['/clasicos/:juego/rapida',   'clasicos-cola',  { title: 'Buscando gente', music: 'juego', game: 'classics' }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

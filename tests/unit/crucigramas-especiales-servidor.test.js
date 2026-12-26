@@ -12,14 +12,15 @@ test('cada marco dice con su mapa cómo se consigue', () => {
   assert.deepEqual(frames.map((item) => howToGet(item.obtain)), CROSSWORD_MAPS.map(({ name }) => `Completa el gigante ${name.replace(/^El /, 'del ').replace(/^La /, 'de la ')}.`));
 });
 
-test('logros: los dos nuevos caben en lo que hay, y ninguno de los de antes mira sus contadores', () => {
+test('logros: los de gigantes y coronas caben en lo que hay, y ninguno de los de antes mira sus contadores', () => {
   const targets = (id) => ACHIEVEMENTS_BY_ID.get(id).tiers.map((tier) => tier.target);
-  assert.deepEqual(targets('cruci-gigantes'), [1, 4, CROSSWORD_MAPS.length]);
-  assert.deepEqual(targets('cruci-coronas'), [10, 60, CROSSWORD_MAPS.length * CROSSWORDS.perMap]);
+  assert.deepEqual([targets('cruci-mapas'), targets('cruci-gigantes'), targets('cruci-coronas')], [[1, 4, 12], [1, 4, 12], [10, 60, 240]], 'con más mapas, las metas de siempre no se alejan (§14)');
+  const all = CROSSWORD_MAPS.length;
+  assert.deepEqual([targets('cruci-album'), targets('cruci-veinte-gigantes'), targets('cruci-todas-coronas')], [[all], [all], [all * CROSSWORDS.perMap]], 'y las de tenerlo todo van aparte');
   assert.deepEqual([1, 4].map(ACHIEVEMENTS_BY_ID.get('cruci-gigantes').desc), ['Termina 1 crucigrama gigante.', 'Termina 4 crucigramas gigantes.']);
   const read = [];
   const m = new Proxy({}, { get: (_, key) => (key === 'counter' ? (name) => { read.push(name); return 0; } : { xp: 0, best: 0 }) });
-  for (const def of ACHIEVEMENTS.filter(({ id }) => id !== 'cruci-gigantes' && id !== 'cruci-coronas')) def.metric(m);
+  for (const def of ACHIEVEMENTS.filter(({ id }) => !['cruci-gigantes', 'cruci-coronas', 'cruci-veinte-gigantes', 'cruci-todas-coronas'].includes(id))) def.metric(m);
   assert.deepEqual(read.filter((name) => /giants|crown/.test(name)), []);
 });
 

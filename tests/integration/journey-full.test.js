@@ -43,8 +43,8 @@ test('viaje: el recorrido completo termina y todos los módulos están cargados'
 });
 
 test('viaje: cada evento del vocabulario lo emite alguien durante el viaje', () => {
-  // los de crucigramas salen en tests/integration/crucigramas-*.test.js: el viaje es por el Trivial
-  const seen = new Set([...emitted.map((event) => event.type), 'crossword_done', 'crossword_online', 'crossword_sent']);
+  // los de crucigramas salen en tests/integration/crucigramas-*.test.js, y los de clásicos en tests/**/clasicos-*.test.js: el viaje es por el Trivial
+  const seen = new Set([...emitted.map((event) => event.type), 'crossword_done', 'crossword_online', 'crossword_sent', 'classic_end', 'calc_answer']);
   assert.deepEqual(GAME_EVENTS.filter((type) => !seen.has(type)), [], 'eventos que nadie ha emitido');
 });
 
@@ -77,10 +77,10 @@ test('viaje: los logros se mueven con lo que el jugador ha hecho', async () => {
   assert.deepEqual(earned.filter((id) => !(byId.get(id)?.tier >= 1)), [], 'logros que el viaje debería haber dado');
   // Y el progreso de casi todos los demás ya se ha movido. Los que faltan piden cosas que el viaje
   // no hace seguro (jefes, planeta perfecto, reto diario perfecto, las 3 misiones del día, subir de
-  // liga) y los cubre journey-unlocks.test.js; los de El Gran Viaje, tablero-motor-salas.test.js.
+  // liga) y los cubre journey-unlocks.test.js; los de El Gran Viaje, tablero-motor-salas.test.js; los de clásicos, clasicos-datos.test.js.
   const untouched = body.achievements.filter((achievement) => !(achievement.progress > 0)).map((achievement) => achievement.id).sort();
   const allowed = ['primer-jefe', 'aventura-5-jefes', 'aventura-completa', 'dificiles-25', 'niveles-perfectos-5', 'reto-perfecto', 'dia-completo-1',
-    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-') || achievement.category === 'crucigramas' || ['gran-viaje', 'buscaemblemas', 'tres-mapas'].includes(achievement.id)).map((achievement) => achievement.id)];
+    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-') || ['crucigramas', 'clasicos'].includes(achievement.category) || ['gran-viaje', 'buscaemblemas', 'tres-mapas'].includes(achievement.id)).map((achievement) => achievement.id)];
   assert.deepEqual(untouched.filter((id) => !allowed.includes(id)), [], 'logros sin ningún progreso tras el viaje');
 });
 

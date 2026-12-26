@@ -236,7 +236,7 @@ test('ruleta: 8 sectores públicos, una tirada al día y el premio lo decide el 
   assert.equal(wheel.sectors.length, 8);
   assert.deepEqual(wheel.sectors.map((s) => s.index), [0, 1, 2, 3, 4, 5, 6, 7]);
   for (const sector of wheel.sectors) {
-    assert.ok(['coins', 'gems', 'powerup', 'chest'].includes(sector.kind) && sector.label && sector.icon && sector.amount > 0);
+    assert.ok(['coins', 'gems', 'powerup', 'chest', 'help'].includes(sector.kind) && sector.label && sector.icon && sector.amount > 0);
     assert.equal(sector.weight, undefined, 'las probabilidades no se envían al cliente');
   }
   assert.equal((await meOf(client)).notices.wheel, true);
@@ -250,7 +250,8 @@ test('ruleta: 8 sectores públicos, una tirada al día y el premio lo decide el 
   const prize = { coins: 0, gems: 0 };
   if (sector.kind === 'coins') prize.coins = sector.amount;
   if (sector.kind === 'gems') prize.gems = sector.amount;
-  if (sector.kind === 'powerup') assert.equal(rewards.powerups[sector.powerup], 1);
+  if (sector.kind === 'powerup') assert.equal(rewards.powerups[sector.powerup], sector.amount);
+  assert.deepEqual(rewards.helps, sector.kind === 'help' ? { [sector.help]: 1 } : undefined);
   if (sector.kind === 'chest') assert.deepEqual(rewards.chests, [sector.chest]);
   assert.deepEqual(rewards.achievements.map((a) => a.id), ['ruleta-1']);
   assert.equal(rewards.coins, prize.coins + rewards.achievements[0].reward.coins);

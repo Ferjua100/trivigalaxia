@@ -10,7 +10,7 @@ import { emptyRewards } from './rewards.js';
 /** Contador (user_counters) de crucigramas terminados por primera vez, sean de mapa, diarios o de un amigo: mueve la barra. */
 export const BAR_COUNTER = 'cw:bar';
 /** Fuentes que no están en HELP_SOURCES porque su lote no es fijo. */
-const OTHER_SOURCES = ['mission', 'achievement', 'teacher', 'shop'];
+const OTHER_SOURCES = ['mission', 'achievement', 'teacher', 'wheel', 'shop'];
 const CHEST_KINDS = HELP_IDS.filter((kind) => kind !== 'word'); // un cofre nunca trae un Susurro
 const NAMES = Object.freeze({ letter: 'Linternas', column: 'Llaves', sweep: 'Escobas', word: 'Susurros de Lumi' });
 
@@ -164,9 +164,10 @@ export default function createCrosswordHelpsService(ctx) {
    *   done: por hoy o por esta semana ya no da más
    */
   function ways(user) {
-    const { crosswords, missions, control, groups } = ctx.services;
+    const { crosswords, missions, control, groups, daily } = ctx.services;
     const near = crosswords.nearest(user.id);
     const progress = bar(user.id);
+    const wheel = daily?.wheelHelps(user.id);
     const spent = (source) => isSpent(user.id, source);
     const fixed = (source, extra) => ({ source, lot: HELP_SOURCES[source].lot, left: null, done: false, ...extra });
     const canOnline = user.onlinePermission !== 'off';
@@ -182,6 +183,7 @@ export default function createCrosswordHelpsService(ctx) {
       canOnline && fixed('sent', { done: spent('sent') }),
       { source: 'achievement', lot: { word: 1 }, left: null, done: false },
       { source: 'chest', lot: null, left: null, done: spent('chest') },
+      wheel && { source: 'wheel', ...wheel, left: null },
       groups?.ofStudent(user.id).length > 0 && { source: 'teacher', lot: null, left: null, done: false },
     ].filter(Boolean);
     const far = (way) => (way.done ? 10_000 : 0) + (way.left ?? 1000);

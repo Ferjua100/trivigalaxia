@@ -68,6 +68,9 @@
 .rul-prize__icon { flex: none; width: 1.9rem; height: 1.9rem; }
 .rul-prize__icon > svg { width: 100%; height: 100%; }
 .rul-prize__text { min-width: 0; font: 700 var(--fs-sm)/1.2 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rul-prize__text small { display: block; font: 800 var(--fs-2xs)/1.2 var(--font-body); color: var(--text-dim); white-space: normal; }
+.rul-prize[data-star] { box-shadow: inset 0 0 0 2px var(--accent); }
+.rul-prize[data-star] small { color: var(--accent); }
 .rul-prize.is-won { background: linear-gradient(90deg, rgba(255, 201, 60, .34), rgba(255, 201, 60, .12)); box-shadow: inset 0 0 0 2px var(--accent), 0 0 1rem -.2rem var(--accent-glow); transform: scale(1.03); }
 .rul-prize.is-won .rul-prize__text { color: var(--accent); }
 .high-contrast .rul-prize, .high-contrast .rul-used { background: var(--surface-solid); }

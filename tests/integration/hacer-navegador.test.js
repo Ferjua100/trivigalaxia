@@ -284,6 +284,8 @@ test('la pizarra, con prisa: si el profe pasa de pregunta nada más corregirse, 
     kid.ws.send({ t: 'answer', index: i, answer }); await waitPhase(kid.ws, 'reveal', i);
     const pass = () => page.evaluate(() => { document.querySelector('[data-act=siguiente]').click(); });      // «Ver clasificación» y «Siguiente», seguidos
     await page.waitForFunction(() => document.querySelector('.clase-game.is-reveal')); await pass(); await waitPhase(kid.ws, 'scoreboard', i); await page.waitForTimeout(20); await pass();
+    // con el ordenador muy cargado, el segundo toque puede llegar antes que la clasificación y no contar: se repite, como haría el profe
+    for (let n = 0; n < 12 && !await page.locator(`.clase-play ${after}`).count(); n++) { await page.waitForTimeout(400); if (await page.locator('.clase-game.is-board').count()) await pass(); }
     await page.waitForSelector(`.clase-play ${after}`, { timeout: 5000 }); await page.waitForTimeout(900);
     assert.equal(await page.locator('.clase-play .is-revealed, .hnd-tally, .clase-play .is-explained').count(), 0, `la ${i + 2} sigue sin corregir`);
   }

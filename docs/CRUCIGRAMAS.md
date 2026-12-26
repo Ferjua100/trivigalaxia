@@ -17,7 +17,7 @@ Contrato. §1-§5 es el encargo; el diseño rellena §6 en adelante y lo mantien
 - No se copia de ningún juego existente: ni nombre, ni personaje, ni nombres o dibujos de sus mundos, ni pistas, ni pantallas, colores,
   música o iconos. El guía es **Lumi**, el estilo es el de TriviGalaxia y los mapas son los de §3.
 
-## 3. Los doce mapas
+## 3. Los mapas
 
 | # | id | Mapa | De qué van las palabras |
 |---|---|---|---|
@@ -33,8 +33,19 @@ Contrato. §1-§5 es el encargo; el diseño rellena §6 en adelante y lo mantien
 | 10 | `jardin` | El jardín secreto | verja, semillas, estanque, herramientas, bichos, laberinto |
 | 11 | `jugueteria` | La juguetería | peonzas, trenes, peluches, juegos de mesa, cuerda, muñecas, construcciones |
 | 12 | `robots` | La ciudad de los robots | tornillos, engranajes, antenas, pilas, trabajos de robots, inventos imaginados |
+| 13 | `castillo` | El castillo encantado | foso, armaduras, banquetes, juglares, nobles, dragones de cuento |
+| 14 | `pasteleria` | La pastelería | hornear, dulces, ingredientes, utensilios, escaparate, encargos |
+| 15 | `nieve` | La aldea de la nieve | frío, montaña, deportes de invierno, animales del hielo, refugio |
+| 16 | `oeste` | El pueblo del oeste | diligencia, caballos, desierto, tiendas antiguas, mina |
+| 17 | `tren` | El tren nocturno | andén, coche cama, vagón comedor, locomotora, la noche |
+| 18 | `aeropuerto` | El aeropuerto | volar, embarque, torre de control, países, viento y nubes |
+| 19 | `magia` | La escuela de magia | pociones, libros, clases, plantas raras, astros |
+| 20 | `granja` | La granja | animales, cosechas, establo, tractor, tareas del campo |
 
-- **20 crucigramas por mapa (240)**, en cuatro zonas de 5, de menos a más. Más **un crucigrama diario durante al menos un año**, igual
+Los ocho últimos son de §14.
+
+
+- **20 crucigramas por mapa (400)**, en cuatro zonas de 5, de menos a más. Más **un crucigrama diario durante al menos un año**, igual
   para todos, y una reserva para jugar online.
 - Las pistas son nuevas. No se reutiliza ni se parafrasea ninguna pregunta de `content/`.
 
@@ -143,7 +154,7 @@ node tools/crosswords/build.mjs --bancos <carpeta> --salida <archivo> [--de-prue
   El banco no dice cuáles lo son, porque necesita también palabras corrientes (GATO, LUZ, QUESO) para todas las letras: están en `tools/crosswords/temas.json`, una lista por mapa
   escogida a mano (las que se ven a la primera que son de allí). Al quitar, añadir o cambiar una palabra del banco se revisa esa lista: `checkBank` avisa si nombra una que ya no está. En las zonas 3 y 4 no hace falta.
 - **Diario**: 400 días desde el 2026-12-01 (hasta el 2028-01-04); al acabarse, la lista vuelve a empezar sola. De lunes a domingo, 5·5·6·6·6·7·8 filas (si
-  no hay secreta de esa medida, la más parecida). Cada día es de un mapa, por turnos. Ninguna palabra vuelve antes de 60 días ni se repite ninguna secreta.
+  no hay secreta de esa medida, la más parecida). Cada día es de un mapa, por turnos. Ninguna palabra vuelve antes de 60 días ni se repite ninguna secreta. Desde el 1-feb-2027, con los veinte mundos, tarda 130 días o más (§14.1).
 - **En línea**: 60 por nivel (1.º-2.º, 3.º-4.º, 5.º-6.º), sin repetir secreta en toda la reserva.
 - **No destripan los mapas**: diario y en línea no usan ninguna secreta de los mapas ni ninguna entrada (mapa + palabra) que salga en ellos. Los doce bancos
   comparten 584 palabras, cada uno con su pista: la misma palabra con **la pista de otro banco** sí puede salir. Con «otra palabra» a secas no
@@ -545,6 +556,7 @@ Reglas y números en `shared/crosswords.js`: `HELPS`, `HELP_RULES`, `HELP_SOURCE
 | `mission` | 1 Llave en `w-cruci-hechos-10`, además de su premio | al cobrarla | A |
 | `achievement` | 1 Susurro en el último nivel de cada logro de crucigramas | al cobrarlo | A |
 | `chest` | además de lo de siempre: plata 1, oro 2, al azar entre Linterna, Llave y Escoba | solo a quien haya terminado algún crucigrama, en el primer cofre de plata u oro de la semana; ni cambia ni quita lo que ya dan | A |
+| `wheel` | 1 del premio que toque: cada día una distinta (Linterna, Escoba o Llave; el Susurro, solo como premio estrella) | ruleta diaria: 9 % (y 6 % el día del Susurro). Con la bolsa llena, su precio en monedas | `services/daily.js` |
 | `teacher` | de 1 a 5 de una clase, a uno o a toda la clase | «Mis clases», junto a las monedas, con los mismos motivos, aviso y tope diario propio (5 por alumno) | D |
 | `shop` | 1, por `HELPS[k].price` monedas | 5 al día en total | A (ruta), C (ventana) |
 
@@ -702,7 +714,7 @@ Un crucigrama a medias que cambie de palabras se empieza de nuevo. Antes de ener
 ## Arte
 
 Todo está en `public/js/art/crucigramas/` y se ve en `/dev/crucigramas.html` (con datos inventados). Son piezas **sin estado del juego**: reciben los datos de §6.4 y §6.7 tal cual, avisan de los toques
-y no llaman a ningún servidor. Solo SVG y CSS propios: ni fuentes ni imágenes de fuera, ningún filtro, ningún atributo `style` en el texto de un SVG (CSP).
+y no llaman a ningún servidor. SVG y CSS propios y, en los ocho últimos mapas, las ilustraciones de `public/img/crucigramas/`: ni fuentes ni imágenes de fuera, ningún filtro, ningún atributo `style` en el texto de un SVG (CSP).
 
 **La idea**: el juego es el **álbum de viajes de Lumi**. Cada mapa es un sello; hacerlo entero le pone el matasellos; un crucigrama se envía como una postal; la palabra secreta llega con la postal del mapa.
 Papel crema, verde petróleo y dorado para la palabra secreta, y siempre el dorado solo para ella y para «lo siguiente».
@@ -719,16 +731,33 @@ Se cargan con `useCss()`; además hace falta `/js/art/art.css`, como para cualqu
 | `CRU_PORTAL_CSS` | `portal.js` | el portal (no usa las otras) |
 
 ### Mapas (`mapas.js`)
-- `MAPS` (los doce, en orden) y `mapInfo(id)` → `{ id, name, zones: [4 nombres], c: { fondo, fondo2, bandeja, tono, toque }, points: [[x %, y %] × 20] }`. `points[n - 1]` es el centro del nivel `n`. `MAP_SIZE` → `{ w: 2400, h: 1240, levels: 20, zones: 4 }`.
+- `MAPS` (los veinte, en orden) y `mapInfo(id)` → `{ id, name, zones: [4 nombres], c: { fondo, fondo2, bandeja, tono, toque }, points: [[x %, y %] × 20] }`. `points[n - 1]` es el centro del nivel `n`. `MAP_SIZE` → `{ w: 2400, h: 1240, levels: 20, zones: 4 }`.
 - `applyMapPalette(el, map)`: pone en `el` `--cru-fondo`, `--cru-fondo2` (fondos oscuros), `--cru-bandeja` (madera del tablero), `--cru-tono` (fichas acertadas, con letra blanca) y `--cru-toque` (títulos y fila elegida). **En la partida se llama sobre `.cru-partida`**: sin eso sale la paleta común.
 - `await mapSceneEl(id, { animated })`: la escena grande, decorativa. Los dibujos de cada mapa (`mapas/<id>.js`, 14-22 KB) se piden solo al usarlos. `await mapStampEl(id, { size, title })`: la ilustración pequeña (30 × 38) para sellos y tarjetas.
+- `putStamp(hueco, id)` (`estampa.js`): la estampa, cuando ese hueco está a punto de verse. Es la que usan el álbum, la portada y los fondos de un mensaje: en una lista larga no se bajan las veinte de golpe.
 - Para tocar un dibujo: `kit.js` explica la caja de pintar y `puntos.js` por dónde va el camino.
+
+### Los ocho mapas ilustrados (`castillo` … `granja`)
+Su fondo es una imagen, no un dibujo SVG. Todo lo demás (senda, paradas, letreros, lo que se mueve) va encima y es igual que en los doce primeros.
+
+| Archivo en `public/img/crucigramas/` | Medida | Tope | Cuándo se baja |
+|---|---|---|---|
+| `<id>.webp` y `<id>-1600.webp` | 2400 × 1240 y 1600 × 827 | 200 y 170 KB | al entrar en ese mapa (o si es el de la portada, o el fondo de la partida); el navegador elige una de las dos |
+| `s-<id>.webp`, la estampa | 360 × 456 | 30 KB | al ir a verse en una lista |
+| `g-<id>.webp`, el gigante, con transparencia | unos 560 px de ancho | 65 KB | al pintar un gigante abierto; cerrado, solo hace falta la silueta |
+
+- **En `mapas/<id>.js`**: `k.foto('#…', '#…', '#…')` pone el fondo, con sus colores de arriba abajo, que es lo que se ve mientras llega. En la estampa, `k.sello(id, …colores)`. Luego, la senda con el material del sitio y la vida, con las piezas de `vida.js` (`nubes`, `luz`, `humo`, `destellos`, `mariposa`, `caen`). Todas son `k.figura`: quietas con «menos movimiento».
+- **Si una imagen no llega**, se quita sola (`imagen.js`, `fondoEl`): quedan el degradado con el camino y las paradas, o la silueta dorada del gigante con sus casillas. Se juega igual.
+- **El suelo libre** va de y = 900 a y = 1130. Las veinte paradas, cinco por zona y a 130 o más de la siguiente. En el móvil el botón de jugar tapa el centro de abajo: una parada muy baja se deja a la izquierda (`center()` en `atlas.js`).
+- Los fondos se han avivado un poco al convertirlos (más saturación en lo apagado) para que peguen con los doce primeros, y no llevan ni letras ni nada que cuente una respuesta.
+- `tests/unit/crucigramas-ilustraciones.test.js` mira que estén las imágenes, su peso, las paradas y el contraste.
 
 ### Dibujos pequeños (`iconos.js`)
 `mapIconEl(id, { size, title })` · `helpIconEl(kind, …)` con `letter` (linterna), `column` (llave), `sweep` (escoba), `word` (susurro de Lumi), `secret`, `send` y `clue` (otra pista) · `lumiMapEl(id, opciones de lumiEl)`: Lumi con el gorro de ese mapa.
 
 ### Atlas y mapa (`atlas.js`)
-- `atlasArt(maps, { current, onOpen(id) })`: `maps` de `GET /`. Va dentro de `div.cru-album`. Hecho = matasellos «COMPLETO»; por el que va = `current`, con Lumi y «Sigue aquí»; cerrado = hueco del sello con `missing`.
+- `atlasArt(maps, { current, onOpen(id) })`: `maps` de `GET /`. Va dentro de `div.cru-album`: es una hoja de sellos, la lista tal cual. Hecho = matasellos «COMPLETO»; por el que va = `current`, con Lumi y «Sigue aquí»; cerrado = hueco del sello con `missing`.
+- `albumArt(maps, igual)`: el álbum entero, para no perderse con veinte. Arriba, «Vas por aquí» con «Seguir» (cuando hay más de seis abiertos); luego «Tus sellos», pequeños (tres por fila en el móvil), y aparte «Por abrir», en tarjetas bajas con su emblema: la primera, destacada, dice cuántos crucigramas faltan.
 - `mapArt({ map, levels, zones, onOpen(n), animated })` → `{ el, current, center(n?, suave?), pop(n) }`: `levels` y `zones` de `GET /maps/:map`. Donde no cabe entero se desliza; se llama a `center()` al montarlo. `pop(n)` da un bote al nivel. Botones de 44 px o más.
 - `mapTitleArt({ map, done, stars })` para la cabecera · `postmarkEl(texto, { size, color })`.
 
@@ -759,8 +788,8 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sale el paquete de «Muy pronto». `gameArtEl(id)` da solo el dibujo.
 
 ### Arte de los gigantes y del nivel experto (25-dic, §13)
-- **Marcos** (`art/marcos-gigantes.js`): los doce `style` de `shared/catalog.js`; `avatars.js` los pide con `GIANT_FRAMES[style]`. Lo que sobresale va por fuera del círculo de la cara: ninguno tapa a ningún avatar.
-- **El gigante de cada mapa** (`gigantes.js`, `CRU_GIANT_CSS`): un hito con las casillas en blanco, nunca con letras: quiosco de música, casa del árbol, carpa, tortuga, casa de muñecas, tarta, piano, caja fuerte, submarino, invernadero, jirafa y robot. El dibujo está en `gigantes/<mapa>.js` (`silueta` y `hito(k)`) y se pide al pintarlo.
+- **Marcos** (`art/marcos-gigantes.js` y `art/marcos-ilustrados.js`): los veinte `style` de `shared/catalog.js`; los doce primeros van con `avatars.js` (`GIANT_FRAMES[style]`) y los ocho últimos están en `art/marcos-ilustrados.js`, que se baja al pintar el primero (mientras, un anillo de sus colores): la primera carga no crece. Lo que sobresale va por fuera del círculo de la cara: ninguno tapa a ningún avatar.
+- **El gigante de cada mapa** (`gigantes.js`, `CRU_GIANT_CSS`): un hito con las casillas en blanco, nunca con letras: quiosco de música, casa del árbol, carpa, tortuga, casa de muñecas, tarta, piano, caja fuerte, submarino, invernadero, jirafa y robot; en los ilustrados, trono, casa de jengibre, muñeco de nieve, depósito de agua, baúl, globo, caldero y espantapájaros. El dibujo está en `gigantes/<mapa>.js` (`silueta` y `hito(k)`) y se pide al pintarlo. En los ilustrados, `hito` es `foto(id, caja)` (`gigantes/piezas.js`) y la silueta se sacó de la transparencia de la imagen. `enElAire = true` (el globo) quita la sombra del suelo.
   - `giantEl(map, 'cerrado'|'nuevo'|'a-medias'|'hecho', { size, title, animated })`: solo el `<svg>`, que se devuelve al momento y se llena al llegar (`.listo`).
   - `putGiant(mapaEl, { map, open, started, stars, missing, onOpen })`: el botón en su sitio (`GIANT_SPOTS`), con su chapa → `{ el, state, ready, pop(), center(suave) }`. Las paradas quedan siempre por encima. Con poco sitio, la chapa se queda en un renglón y, cerrado, en el candado y el número.
 - **Corona** (`experto.js`, `CRU_EXPERT_CSS`): `crownEl(true|false)`, ganada o su hueco a trazos; `grandCrownEl(map)`, la de las veinte, con el terciopelo del color del mapa y laurel; `crownWonArt({ map, count, isNew })` → `{ el, play() }`, la que cae sobre el sello con las veinte en fila debajo.
@@ -771,10 +800,10 @@ Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sal
 - Cada escena es **una** lámina fija más unas pocas figuras sueltas; solo se animan `transform` y `opacity` de figuras enteras. Con «menos movimiento» no se mueve nada y los momentos (`rightRow`, `earn`, `play`) saltan al final.
 - Lumi animado por dentro es lo más caro de estas pantallas: **como mucho uno a la vez**. Junto a la pista va quieto y se mece entero.
 - Medido el 24-dic en Chromium sin tarjeta gráfica, 1366 × 768, CPU frenada ×4: portal 58 fps; atlas, mapas, tablero y diario 60; descubrir la palabra secreta 47 de media. Primer dibujo, de 0,7 a 1,4 s. Un equipo real del colegio está por probar.
-- Contraste calculado: letra blanca sobre `--cru-tono`, 5,0 o más en los doce; `--cru-toque` sobre los fondos, 5,0 o más; `--cru-tono` sobre papel, 4,6 o más.
+- Contraste calculado: letra blanca sobre `--cru-tono`, 5,0 o más en los veinte; `--cru-toque` sobre los fondos, 5,0 o más; `--cru-tono` sobre papel, 4,6 o más.
 
 ### La muestra
-`/dev/crucigramas.html?ver=` `portal` (`&n=3`) · `atlas` · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
+`/dev/crucigramas.html?ver=` `portal` (`&n=3`) · `atlas` (`&hechos=0…400`) · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
 En el tablero, desde la consola: `muestra.bien()`, `muestra.mal()`, `muestra.ayuda()` y `muestra.secreta()`.
 
 ## 12. Mensajes secretos (24-dic, decisión del dueño)
@@ -1028,13 +1057,13 @@ Los 240, los diarios y la reserva en línea **no cambian**: ni palabras, ni posi
 
 ### 13.2 Contenido
 
-- **Experto**: campo `n` (≤ 90) en cada entrada de `content/crosswords/<mapa>.json` que sale en uno de los 20 de ese mapa, y en ninguna otra. Son 1.575.
+- **Experto**: campo `n` (≤ 90) en cada entrada de `content/crosswords/<mapa>.json` que sale en uno de los 20 de ese mapa, y en ninguna otra. En los doce primeros mapas son 1.575.
 - **Gigante**: clave `giant` del mismo archivo, a mano: `{ s, t, words: [{ w, z, e, h, x? }] }`, una palabra por letra de la frase y en su orden. `t` es lo que dice tu guía al descubrirla.
 - **Montado aparte**: `build.mjs` escribe `content/crosswords.giants.json` (`{ version, maps: { pirata: { m, s, h: [{ g, r: [[palabra, letra que cae en la columna]] }] } } }`, la forma de los mensajes) y no toca `crosswords.puzzles.json`. El montador (`tools/crosswords/especiales.mjs`) elige la letra: el tablero más estrecho, con la columna lo más centrada que se pueda y sin que en otra columna se lea algo feo. No hay azar.
 - Una vez publicado un gigante, cambiar una palabra, su orden o la frase cambia su `rev`: quien lo tenga a medias empieza de nuevo. Corregir pistas, curiosidades o `t` no cambia nada.
 - **Mapa sin acabar**: el juego arranca igual y ese mapa no ofrece lo que falte. `crosswordContent.hasGiant(map)` y `hasExpert(map)` (este, solo con las 20 completas).
 
-Herramientas: `node tools/crosswords/revisar.mjs pirata` (errores, lo que mirar, lo que falta y el gigante pintado), `--todo` (los doce), `build.mjs --ver g-pirata`. `validate-packs.mjs` y `tests/unit/crucigramas-especiales.test.js` comprueban lo que haya escrito.
+Herramientas: `node tools/crosswords/revisar.mjs pirata` (errores, lo que mirar, lo que falta y el gigante pintado), `--todo` (todos los que tengan banco), `build.mjs --ver g-pirata`. `validate-packs.mjs` y `tests/unit/crucigramas-especiales.test.js` comprueban lo que haya escrito.
 
 ### 13.3 Medidas del tablero (medido en pantalla)
 
@@ -1211,3 +1240,64 @@ Lo que se ha concretado al programar el servidor:
 **Pestañas de la versión anterior**: lo que piden las piezas que se reparten con `import()` (el saludo del inicio llega hasta `comun.js`) va con `import * as textos`, como manda docs/CLIENT.md §4.10 quater.
 
 **Pruebas**: `tests/integration/crucigramas-especiales-navegador.test.js` (con Playwright): cerrados y su explicación, seguir por la segunda hoja hasta ponerse el marco (también tras recargar) y volver al mapa, el primer gigante con letra grande en un móvil pequeño, y el experto sin ayudas, con el que está a medias y de vuelta a su mapa.
+
+## 14. Ocho mapas más (25-dic, decisión del dueño)
+
+De 12 a 20 (la lista, en §3). Cada uno lleva lo mismo que los de siempre: banco de 220 palabras y 30 secretas, 20 crucigramas, gigante, pista de experto, marco, gorro y dibujos.
+**Norma del dueño: que no se repitan palabras** (§14.2).
+
+### 14.1 Lo publicado no se mueve
+- Los 240, los 12 gigantes, los diarios hasta el 31-ene-2027 y la reserva en línea salen igual, letra a letra. Lo vigila `tests/unit/crucigramas-nuevos.test.js` con sus huellas: si falla, no se cambian las huellas, se arregla lo montado.
+- `CROSSWORD_MAPS` crece **solo por detrás**: el orden decide cuándo se abre cada mapa. En `tools/crosswords/bank.mjs`, `FIRST_MAPS` son los doce y `NEW_MAPS`, los demás.
+- **Un mapa existe para el juego cuando tiene su banco y sus 20 montados** en `crosswords.puzzles.json`. Hasta entonces no sale en la lista, ni su marco en la tienda, ni como fondo de un mensaje, y un banco a medio escribir no estorba. No hay que encender nada.
+- **Diario**: con los veinte montados, desde el 1-feb-2027 (`BUILD.dailyAgain`) se hace con todos los bancos, y una palabra tarda en volver el máximo que se pueda (`WIDE` en `build.mjs`: de 170 días para abajo). Montado: 130 días como poco y 164 de media (con los doce eran 60 y 89), 1.470 palabras distintas en vez de 809, cada mundo sale entre 14 y 19 veces y nunca dos días seguidos. Con más espera habría que tirar de palabras de 5.º y 6.º, y el diario lo juegan todos: ahora son el 24 %, y con los doce el 26 %. Quien vuelva a la versión anterior con un diario de esos a medias lo empieza de nuevo; los terminados siguen terminados. Hay que publicarlo **antes de ese día**; si se retrasa, se pasa la fecha a una que nadie haya visto.
+- **Reserva en línea**: la de los doce, igual. **Mensajes**: con el fondo de uno de los doce, igual; con uno nuevo, además, las palabras de ese mapa.
+
+### 14.2 Palabras sin repetir
+- Ninguna palabra de un banco nuevo (filas, secretas y gigante) está en otro banco nuevo ni sale en los 240 o en los 12 gigantes. Tampoco una variante: plural, femenino, diminutivo o derivada evidente. Las de un banco publicado que no salen en sus mapas sí valen, con pista nueva.
+- Lo comprueban `tools/crosswords/repetidas.mjs`, `revisar.mjs`, `validate-packs.mjs` y los tests. Al escribir, `reservas.mjs` reparte las palabras (`libre`, `reservar`, `soltar`, `banco`, `ver`, `buscar`); vale con varios a la vez.
+- `excepciones.json` guarda lo que se deja pasar y su motivo: `parecida` (CASO no es de la familia de CASA) y `repetida` (la misma de verdad: **3 por mapa como mucho**, con pista muy distinta).
+- Una secreta nueva no puede salir en la reserva en línea ni en un diario de antes del 1-feb-2027: la destriparía.
+- **Cifras** (filas, secretas y gigantes de los mapas): los ocho nuevos sacan 1.270 palabras, todas distintas y ninguna de las 1.651 que ya salían en los doce. En los veinte hay 2.921 distintas; las 325 que salen en más de un mundo son todas de los doce primeros, que no se tocan.
+- De Ñ, Q, X e Y bastan 2 palabras de cada (en los doce, 3): casi no quedan libres.
+
+### 14.3 Cuándo se abren
+Jugando, como los otros: uno cada 8 terminados. El 13, con 80; el 20, con 136. Quien ya lleve muchos encuentra varios abiertos. A la cuenta de profe le salen todos. Gigante y experto, como en §13.4.
+
+### 14.4 Logros
+Los de siempre **se quedan donde estaban**: `cruci-mapas` en 12 mapas, `cruci-gigantes` en 12 y `cruci-coronas` en 240. Nadie pierde uno ni se le aleja la meta. Tenerlo todo son tres nuevos, de un solo escalón:
+
+| Logro | Pide | Premio |
+|---|---|---|
+| `cruci-album`, «Álbum completo» | los 20 mapas | 1.000 monedas y 12 gemas |
+| `cruci-veinte-gigantes`, «Amistad de gigantes» | los 20 gigantes | 700 y 8 |
+| `cruci-todas-coronas`, «Todas las coronas» | las 400 coronas | 800 y 10 |
+
+Se publican con los veinte mapas a la vez: con menos, estos tres no se podrían conseguir.
+
+### 14.5 Montar
+```
+node tools/crosswords/build.mjs --mapa castillo [--salida <carpeta>]   # solo ese; no toca content/
+node tools/crosswords/revisar.mjs castillo                             # errores, repetidas, «n» que faltan y gigante
+node tools/crosswords/build.mjs                                        # quien une, con todos: escribe crosswords.puzzles.json y crosswords.giants.json
+```
+Cada mapa nuevo tiene su propio azar: montado suelto o con los demás, sale lo mismo. No hay nada que juntar a mano.
+
+### 14.6 Si se vuelve a la versión anterior
+Probado con una copia de la 723ba9f y una base con mapas, gigante, corona, marco, envío, mensajes y logros de los nuevos: arranca, y se abren el inicio, los mapas, los envíos, el perfil, los logros, la tienda y los amigos. No borra nada de los mapas nuevos: deja de enseñarlos.
+Lo único que falla es abrir un **mensaje secreto con fondo de un mapa nuevo**: la partida sale en blanco hasta que se actualice otra vez.
+
+### 14.7 Pestañas abiertas
+`VIEWS_VERSION = '11'`: una pestaña de antes no tiene los dibujos de los mapas nuevos y, al pedir otra pantalla, se recarga. Quien una rehace la foto al final:
+`node --experimental-vm-modules --no-warnings tests/enlaces-kit.js --foto > tests/fixtures/vistas-version.json`.
+
+### 14.8 Qué archivos toca cada parte
+
+| Parte | Archivos |
+|---|---|
+| **Contrato** (hecho) | `shared/{crosswords,catalog,version}.js`, `server/{data/achievements,lib/crosswordContent,lib/messagePuzzle,services/crosswordMessages}.js`, `tools/crosswords/*`, `tools/validate-packs.mjs`, los textos de `views/`, los tests y este § |
+| **Escribir** (cuatro, dos mapas cada uno) | `content/crosswords/<mapa>.json` y `tools/crosswords/temas/<mapa>.json` de los suyos. `excepciones.json`, solo con `reservas.mjs` |
+| **Dibujos** | `public/js/art/crucigramas/{mapas,puntos,gigantes,experto,iconos,atlas,portal}.js`, `{estampa,imagen,vida}.js`, `mapas/<mapa>.js`, `gigantes/<mapa>.js`, `public/img/crucigramas/`, `art/marcos-{gigantes,ilustrados}.js`, `art/guias/{gorros,<guía>}.js`, `public/dev/*` y el apartado «Arte» |
+| **Quien une** | `content/crosswords.{puzzles,giants}.json` (con `build.mjs`), la foto de vistas y todos los tests |
+
+Un mapa montado sin sus dibujos rompe la pantalla de mapas: `tests/unit/crucigramas-pantallas.test.js` lo dice.

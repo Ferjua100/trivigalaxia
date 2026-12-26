@@ -64,6 +64,8 @@ Hoy, al publicar una mejora, el servidor se apaga (SIGTERM) y se cierran todas l
 - **La cola** de Batalla rápida: quien estaba buscando vuelve a la cola solo al reconectar.
 - **Si algo falla:** una sala que no se puede recuperar, o guardada hace más de 15 minutos, termina como hoy (una clase con algo jugado guarda su
   informe y sus premios) y se borra; nunca impide arrancar. Un corte brusco (sin apagado ordenado) sigue perdiendo las salas: no es objetivo.
+- **Las mesas de Clásicos** (docs/CLASICOS.md §15) siguen esta misma regla, con su tabla (`classic_saved_tables`, migración 565): vuelven con las mismas cartas, el mismo turno y la misma operación, en pausa
+  hasta que están todos o pasan 30 segundos.
 - **Privacidad:** lo guardado (nombres de invitados incluidos) solo existe mientras el servidor está apagado. No va en la copia de seguridad que se
   descarga, y al restaurar una copia no se recupera ninguna sala.
 - **Versiones:** lo guardado lleva número de versión. Una pestaña abierta con el juego anterior tiene que poder seguir en su sala mientras el

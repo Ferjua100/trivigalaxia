@@ -12,8 +12,9 @@
 //       .prep__main    reglas · Panel «Elige tus planetas» (tuyos + «De tu profe» + por conseguir). ?paquete=custom:7 lo trae elegido
 //       .prep__side    Panel «Dificultad» · Panel «Tus comodines» · .prep__launch (¡Despegar!)
 //
-// Escalera estelar (`ladder`, docs/ESCALERA.md §4.12): tres líneas de cómo se juega, la dificultad es la de salida («empieza en… y
-// sube cada 5 preguntas», sin reloj, premio de la cima), y en vez del inventario salen sus tres comodines, que son gratis.
+// Escalera estelar (`ladder`, docs/ESCALERA.md §4.12): tres líneas de cómo se juega, la dificultad elegida es la de las 15 (con
+// la Automática, «empieza en… y sube cada 5 preguntas»), sin reloj, premio de la cima, y en vez del
+// inventario salen sus tres comodines, que son gratis.
 // Un paquete de profe solo vale con 15 preguntas de cuatro respuestas (`ladderCount`): se avisa antes de despegar.
 
 import { h, mount, useCss, fx, animate } from '/js/core/dom.js';

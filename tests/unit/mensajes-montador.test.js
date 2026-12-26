@@ -3,19 +3,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkBank, readBanks } from '../../tools/crosswords/bank.mjs';
+import { FIRST_MAPS, checkBank, readBanks } from '../../tools/crosswords/bank.mjs';
 import { findBadWord } from '../../server/lib/profanity.js';
 import { createRng } from '../../server/lib/rng.js';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, LETTERS, boardText } from '../../shared/crosswords.js';
 import { boardDone, boardFits, boardView, newBoard, trySecret, tryWord, useHelp } from '../../server/lib/crosswordBoard.js';
 import { MESSAGE_LIMITS } from '../../server/lib/messageFilter.js';
-import { EXTRA_BANK, MESSAGE, UNKIND, buildMessage, messagePhrase, messageProblem, messageRows, messageSheets, messageWords, openMessage, prepareMessageBanks, withTexts } from '../../server/lib/messagePuzzle.js';
+import { EXTRA_BANK, MESSAGE, UNKIND, buildMessage, messagePhrase, messageProblem, messageRows, messageSheets, messageShelf, messageWords, openMessage, prepareMessageBanks, withTexts } from '../../server/lib/messagePuzzle.js';
 
 const lee = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
 const { banks } = readBanks(process.env.BANCOS ?? new URL('../../content/crosswords/', import.meta.url).pathname);
 banks[EXTRA_BANK] = lee('../../content/crosswords/extra.json');
 const proposals = lee('../../content/crosswords/mensajes.json');
-const prepared = prepareMessageBanks(banks);
+const shelf = messageShelf(banks), prepared = shelf();
+/** Mapas con banco: los que se pueden elegir de fondo. */
+const MAPS = CROSSWORD_MAP_IDS.filter((id) => banks[id]);
 const LEVELS = ['easy', 'hard'];
 const COMMON3 = 'QUE POR LOS LAS UNA UNO CON SIN DEL MUY MAS MIS TUS SUS NOS HAY SON SER ESE ESA ESO FUE VAS VAN DOS TAN ERES PARA PERO COMO ESTA ESTE ESTO CADA TODO TODA BIEN NADA ALGO HACE DONDE QUIEN SOBRE ENTRE HASTA DESDE TIENE TIENES HACES TODOS TODAS CUANDO UNOS UNAS ESTAS ESTAN TRES'.split(' ');
 
@@ -24,7 +26,7 @@ const UGLY = /PUTA|PUTO|CULO|CACA|PEDO|TETA|TONTO|TONTA|IDIOTA|FEO|FEA|GORDO|GOR
 /** Todo lo que tiene que cumplir un tablero, mirado desde fuera. Devuelve las palabras. */
 function check(message, clues, map, seed) {
   const id = `«${message}» ${clues} ${map} ${seed}`;
-  const got = buildMessage(prepared, { message, clues, map, seed });
+  const got = buildMessage(shelf(map), { message, clues, map, seed });
   assert.ok(got.ok, `${id}: no sale (${got.reason} ${got.letter ?? ''})`);
   const { board } = got, words = messageWords(message), text = words.join('');
   assert.equal(board.m, map);
@@ -47,7 +49,7 @@ function check(message, clues, map, seed) {
   assert.equal(new Set(keys).size, keys.length, `${id}: palabra repetida`);
   const secretWords = words.filter((w) => w.length >= 3 && !COMMON3.includes(w));
   rows.forEach(([w, at, from = map, ...rest], i) => {
-    const q = prepared.entries.get(`${from}:${w}`), key = keys[i];
+    const q = shelf(map).entries.get(`${from}:${w}`), key = keys[i];
     assert.ok(q && !rest.length, `${id}: ${w} no está en ${from}`);
     assert.ok(key.length >= 3 && key.length <= 8 && at <= CROSSWORDS.maxSide && key.length - 1 - at <= CROSSWORDS.maxSide, `${id}: ${w} no cabe`);
     assert.ok(clues === 'hard' || q.z < 3, `${id}: ${w} es de mayores`);
@@ -70,7 +72,7 @@ test('frases corrientes y nombres: siempre sale, en los dos niveles y en todos l
   const list = [...PHRASES, ...NAMES, ...NAMES.map((n, i) => `${n} y ${NAMES[(i * 7 + 3) % NAMES.length]}`), ...NAMES.map((n) => `Te quiero ${n}`)].filter((m) => !messageProblem(m));
   assert.ok(list.length > 200);
   let n = 0;
-  for (const message of list) for (const clues of LEVELS) CROSSWORD_MAP_IDS.forEach((map, s) => { check(message, clues, map, s); n += 1; });
+  for (const message of list) for (const clues of LEVELS) MAPS.forEach((map, s) => { check(message, clues, map, s); n += 1; });
   console.log(`      ${n} tableros de ${list.length} mensajes`);
 });
 
@@ -85,7 +87,7 @@ test('letras al azar, hasta el tope: 0 fallos', () => {
     while (left > 0 && words.length < MESSAGE.words) { const len = words.length === MESSAGE.words - 1 ? left : rng.int(1, left); words.push(Array.from({ length: len }, () => rng.pick(abc)).join('')); left -= len; }
     const message = words.join(' ');
     if (messageProblem(message)) { assert.equal(messageProblem(message).reason, 'rare', message); continue; }
-    check(message, LEVELS[n % 4 < 2 ? 0 : 1], CROSSWORD_MAP_IDS[n % 12], n);
+    check(message, LEVELS[n % 4 < 2 ? 0 : 1], MAPS[n % MAPS.length], n);
     n += 1;
   }
 });
@@ -93,7 +95,7 @@ test('letras al azar, hasta el tope: 0 fallos', () => {
 test('lo peor que deja pasar el tope: cada letra 24 veces, y K, W y X al máximo a la vez con otras flojas', () => {
   for (const clues of LEVELS) {
     for (const letter of LETTERS) for (let s = 0; s < 10; s += 1) check(letter.repeat(MESSAGE.rare[letter] ?? MESSAGE.letters), clues, 'puerto', s);
-    for (const more of ['ÑÑÑÑÑQQQQQ', 'YYYYYHHHHH', 'ÑYQÑYQÑYQÑ', 'ZZZZZJJJJJ', 'EEEEEEEEEE']) for (let s = 0; s < 40; s += 1) check(`KKKKKK WWWW XXXX ${more}`, clues, CROSSWORD_MAP_IDS[s % 12], s);
+    for (const more of ['ÑÑÑÑÑQQQQQ', 'YYYYYHHHHH', 'ÑYQÑYQÑYQÑ', 'ZZZZZJJJJJ', 'EEEEEEEEEE']) for (let s = 0; s < 40; s += 1) check(`KKKKKK WWWW XXXX ${more}`, clues, MAPS[s % 12], s);
   }
 });
 
@@ -127,7 +129,7 @@ test('hojas: junta las cortas, no deja letras sueltas y corta por sílabas las q
 
 test('misma semilla, mismo tablero; con otra semilla cambian casi todas las palabras', () => {
   let same = 0, total = 0;
-  const other = prepareMessageBanks(banks);
+  const other = messageShelf(banks)('jardin');
   for (const message of PHRASES.filter((m) => !messageProblem(m) && messageWords(m).join('').length >= 6)) for (const clues of LEVELS) {
     const one = check(message, clues, 'jardin', 'a'), two = check(message, clues, 'jardin', 'b');
     assert.deepEqual(buildMessage(other, { message, clues, map: 'jardin', seed: 'a' }).board, one.board);
@@ -140,10 +142,10 @@ test('misma semilla, mismo tablero; con otra semilla cambian casi todas las pala
 test('con memoria de los últimos cinco mensajes, ninguna palabra sale en más de cinco de veinte', () => {
   const list = PHRASES.filter((m) => !messageProblem(m) && messageWords(m).join('').length >= 6);
   let worst = 0;
-  for (const clues of LEVELS) for (const map of CROSSWORD_MAP_IDS) {
+  for (const clues of LEVELS) for (const map of MAPS) {
     const last = [], times = new Map();
     for (let i = 0; i < 20; i += 1) {
-      const got = buildMessage(prepared, { message: list[(i * 7) % list.length], clues, map, seed: i, seen: last.slice(-5).flat() });
+      const got = buildMessage(shelf(map), { message: list[(i * 7) % list.length], clues, map, seed: i, seen: last.slice(-5).flat() });
       assert.ok(got.ok);
       const words = messageRows(got.board); last.push(words);
       for (const w of words) times.set(w, (times.get(w) ?? 0) + 1);
@@ -169,7 +171,7 @@ test('FAMA y FAMOSO, o NIÑO y NIÑERA, no van juntas', () => {
 
 test('casi todas las palabras son del mapa elegido', () => {
   let own = 0, total = 0;
-  for (const map of CROSSWORD_MAP_IDS) for (const { mensajes } of proposals.grupos) for (const m of mensajes) for (const clues of LEVELS) { const r = check(m, clues, map, 1); own += r.fromMap; total += r.keys.length; }
+  for (const map of MAPS) for (const { mensajes } of proposals.grupos) for (const m of mensajes) for (const clues of LEVELS) { const r = check(m, clues, map, 1); own += r.fromMap; total += r.keys.length; }
   console.log(`      del mapa elegido, el ${(100 * own / total).toFixed(0)} %`);
   assert.ok(own / total > 0.7);
 });
@@ -218,7 +220,7 @@ test('el filtro y el montador tienen los mismos topes', () => {
 test('banco extra: solo palabras nuevas y limpias, y ninguna pista repetida', () => {
   const images = lee('../../content/images.json'), catalog = readFileSync(new URL('../../tools/images/CATALOGO.md', import.meta.url), 'utf8');
   assert.deepEqual(checkBank(banks[EXTRA_BANK], EXTRA_BANK, (ref) => ref in images || catalog.includes(`\`${ref}\``), { full: false }).errors, []);
-  const others = Object.entries(banks).filter(([id]) => id !== EXTRA_BANK).flatMap(([, b]) => b.words);
+  const others = FIRST_MAPS.map((id) => [id, banks[id]]).flatMap(([, b]) => b.words);
   const keys = new Set(others.map((q) => boardText(q.w))), clues = new Set(others.flatMap((q) => [boardText(q.e), boardText(q.h)]));
   for (const q of banks[EXTRA_BANK].words) {
     assert.ok(!keys.has(boardText(q.w)), q.w); assert.ok(!UNKIND.has(boardText(q.w)), q.w);

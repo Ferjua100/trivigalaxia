@@ -36,7 +36,7 @@ test('ladderCount solo cuenta las dificultades encendidas: avisa de lo mismo que
   assert.equal(await count(), 15);
 });
 
-test('Automática con su nivel de salida apagado: juega el plan de la tabla a la que baja, el mismo que eligiéndola a mano', async (t) => {
+test('Automática con su nivel de salida apagado: sube desde la tabla a la que baja; elegida a mano, las 15 son de ese nivel', async (t) => {
   for (const [grade, off, table, plan] of [[5, 3, 2, [2, 2, 4]], [3, 2, 1, [1, 1, 3]], [6, 3, 2, [2, 2, 4]]]) {
     const { pupil, set } = await classroom(t, grade);
     await set({ difficulties: { [off]: false } });
@@ -46,7 +46,7 @@ test('Automática con su nivel de salida apagado: juega el plan de la tabla a la
       return [started.game.ladder.table, tiers(started.game.ladder.plan)];
     };
     assert.deepEqual(await planOf('auto'), [table, plan], `curso ${grade}, sin la dificultad ${off}`);
-    assert.deepEqual(await planOf(table), [table, plan], 'a mano, lo mismo: nadie juega más difícil por el mismo premio');
+    assert.deepEqual(await planOf(table), [table, [table, table, table]], 'a mano no sube');
   }
   // sin nada apagado, la Automática no cambia (5.º: Difícil, Experto, Experto)
   const { pupil } = await classroom(t, 5);

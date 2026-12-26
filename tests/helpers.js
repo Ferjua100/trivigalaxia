@@ -44,13 +44,13 @@ function uniqueSuffix() {
   do {
     name = out;
     for (let i = 0; i < 4; i++) name += CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
-  } while (nameHasProfanity(`Tester${name}`));
+  } while (nameHasProfanity(`Tester${name}`) || nameHasProfanity(`Unit${name}`));
   return name;
 }
 
 /** Opciones de configuración comunes a todos los tests (rápidas y silenciosas). */
 function testConfig(root, { packs, config, rateLimits, crosswords, specials = [] }) {
-  if (crosswords) writeCrosswords(writeContentDir(join(root, 'content'), packs));
+  if (crosswords) writeCrosswords(writeContentDir(join(root, 'content'), packs), { all: crosswords === 'todos' });
   if (specials.length) writeSpecials(join(root, 'content'), specials);
   return {
     PORT: 0,

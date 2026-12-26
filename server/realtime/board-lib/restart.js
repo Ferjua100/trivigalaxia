@@ -9,6 +9,7 @@
 import { ROOM } from '../../../shared/constants.js';
 import { BOARD_MODE, S2C, mergeConfig } from '../../../shared/tablero/online.js';
 import { isMap } from '../../../shared/tablero/mapas/datos.js';
+import { codeTaken } from '../lib/shared-seats.js';
 import { activePlayers, isPlaying } from './views.js';
 
 /** Se sube si cambia la forma de lo guardado: lo de otra versión se tira y a quien vuelve se le dice. */
@@ -72,7 +73,7 @@ export function createRestart(hub) {
 
   /** Lanza si lo guardado no se puede seguir jugando. */
   function unpack({ players, banned, lingerMs, ...plain }, savedAt) {
-    if (String(plain.code).length !== ROOM.codeLength || hub.rooms.has(plain.code) || ctx.services.online?.rooms.has(plain.code) || ctx.services.crosswordRooms?.rooms.has(plain.code)) throw new Error('sala no válida');
+    if (String(plain.code).length !== ROOM.codeLength || codeTaken(ctx, plain.code)) throw new Error('sala no válida');
     if (!['lobby', 'paused', 'finished'].includes(plain.phase) || mergeConfig(plain.config, {}).problem) throw new Error('fase o configuración no válida');
     if (plain.phase === 'paused' && !(plain.pausedFrom === 'map' ? plain.map : plain.game && isMap(plain.game.mapa))) throw new Error('falta la partida');
     const now = ctx.now();

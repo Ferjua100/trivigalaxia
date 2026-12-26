@@ -4,13 +4,12 @@
 // los dos se cuidan de que nadie esté sentado en dos salas a la vez ni haya dos con el mismo código.
 //
 // Todo vive en memoria. Lo que se añada a una sala o a un jugador tiene que caber en un JSON o tratarse en restart.js.
-import { randomInt } from 'node:crypto';
-import { ROOM, levelFromXp } from '../../../shared/constants.js';
+import { levelFromXp } from '../../../shared/constants.js';
 import { CROSSWORD_ONLINE } from '../../../shared/crosswords.js';
 import { errors } from '../../lib/errors.js';
-import { containsProfanity } from '../../lib/profanity.js';
 import { createRng } from '../../lib/rng.js';
 import { rtError } from '../lib/config.js';
+import { newCode, releaseElsewhere } from '../lib/shared-seats.js';
 import { createEngine } from './engine.js';
 import { createInvites } from './invites.js';
 import { createQueue } from './queue.js';
@@ -18,7 +17,6 @@ import { createRestart } from './restart.js';
 import { CROSSWORD_TIMINGS, mergeTimings } from './timings.js';
 import { activePlayers, isPlaying, roomView, snapshotFor } from './views.js';
 
-const CODE_ATTEMPTS = 50;
 const DELETED_PLAYER_NAME = 'Jugador eliminado';     // el mismo texto que en el Trivial
 const SWITCHES = Object.freeze(['crosswords', 'crosswords-online']);
 
@@ -90,14 +88,6 @@ export function createHub(ctx) {
 
   // ───────── salas y asientos ─────────
 
-  function newCode() {
-    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
-      const code = Array.from({ length: ROOM.codeLength }, () => ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)]).join('');
-      if (!hub.rooms.has(code) && !online()?.rooms.has(code) && !ctx.services.boardRooms?.rooms.has(code) && !containsProfanity(code)) return code;
-    }
-    throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
-  }
-
   /** Una sala vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, mode, level, quick = false, hostKey = null }) => ({
     code, mode, level, quick, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), used: [], match: null,
@@ -106,7 +96,7 @@ export function createHub(ctx) {
     restart: null, seatsUntil: 0, savedAt: null, leftMs: null,
   });
   function openRoom(opts) {
-    const room = hub.blankRoom({ code: newCode(), ...opts });
+    const room = hub.blankRoom({ code: newCode(ctx), ...opts });
     hub.rooms.set(room.code, room);
     return room;
   }
@@ -171,12 +161,10 @@ export function createHub(ctx) {
     }
     if (!keepQueue) hub.queue.leave(key);
   };
-  /** Antes de sentarse: suelta lo que tenga en cualquiera de los tres hubs. */
+  /** Antes de sentarse: suelta lo que tenga aquí y en los demás juegos. */
   hub.releaseSeat = (key, opts) => {
     hub.releaseOwn(key, opts);
-    online()?.matchmaking.leave(key, 'left');
-    online()?.releaseOwn(key);
-    ctx.services.boardRooms?.releaseOwn(key);
+    releaseElsewhere(ctx, key, 'crosswordRooms');
   };
 
   hub.createRoom = (conn, { mode, level }) => {

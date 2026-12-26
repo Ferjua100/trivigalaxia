@@ -74,11 +74,11 @@ test('escalera: premio, puntos, estación y tramo de cada peldaño', () => {
   assert.deepEqual(steps.map(ladderTier), [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
 });
 
-test('escalera: la dificultad sube un nivel cada cinco preguntas; a mano hasta Experto y con la Automática hasta el tope del curso', () => {
+test('escalera: elegida a mano, las 15 son de ese nivel; con la Automática sube uno cada cinco preguntas hasta el tope del curso', () => {
   const plan = (difficulty, grade) => ladderDifficulties(difficulty, grade).join('');
-  assert.equal(plan(1, 1), '111112222233333');
-  assert.equal(plan(2, 1), '222223333344444', 'elegida a mano no depende del curso');
-  assert.equal(plan(3, 6), '333334444444444');
+  assert.equal(plan(1, 1), '111111111111111');
+  assert.equal(plan(2, 1), '222222222222222', 'elegida a mano no depende del curso');
+  assert.equal(plan(3, 6), '333333333333333');
   assert.equal(plan(4, 3), '444444444444444');
   assert.equal(plan('auto', 1), '111112222233333');
   assert.equal(plan('auto', 2), '111112222233333');
@@ -92,8 +92,7 @@ test('escalera: la dificultad sube un nivel cada cinco preguntas; a mano hasta E
     assert.equal(auto[0], gradeToDifficulty(grade));
     assert.ok(Math.max(...auto) <= autoMaxDifficulty(grade));
     for (const d of DIFFICULTY_IDS) {
-      const chosen = ladderDifficulties(d, grade);
-      assert.ok(chosen.every((q, i) => q >= d && q <= MAX_DIFFICULTY && q >= (chosen[i - 1] ?? 0)));
+      assert.deepEqual(ladderDifficulties(d, grade), Array(LADDER.steps).fill(d));
     }
   }
 });

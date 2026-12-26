@@ -47,8 +47,9 @@ concurso (lo de abajo), y lo de §1 sigue en pie: mecánica sí; nombre, aspecto
   verdadero o falso, unir, ordenar, escribir ni las de sonido. De los planetas que el jugador elija (los suyos, los de prueba no,
   y los paquetes de su profe si tienen bastantes preguntas de cuatro opciones). Sin repetir dentro de la partida y evitando las
   vistas hace poco, como en los demás modos.
-- **Dificultad**: el jugador elige como siempre (Fácil, Media, Difícil, Experto o Automática). Es la dificultad de **salida**:
-  preguntas 1-5 a ese nivel, 6-10 un nivel más y 11-15 dos más, sin pasar de Experto. En Automática se sale del nivel del curso
+- **Dificultad**: el jugador elige como siempre (Fácil, Media, Difícil, Experto o Automática). **Elegida a mano, las 15 preguntas son
+  de ese nivel y no sube** (25-dic, decisión del dueño: «que la escalera estelar sea solo del nivel que elijas y no suba a no ser que
+  sea auto»; antes subía siempre). En Automática se sale del nivel del curso: preguntas 1-5 a ese nivel, 6-10 un nivel más y 11-15 dos más,
   y **solo 5.º y 6.º llegan a Experto** (la misma regla que ya tiene Automática). Se respetan las dificultades y planetas que el
   profe tenga apagados.
 - **Premios**: cada peldaño tiene su premio en monedas, que crece deprisa hacia arriba, como en el concurso. La escalera entera
@@ -95,7 +96,7 @@ cumple las reglas del dueño):
   suspenseMs: [1800, 2400, 3200], coins: { 1…4: [15] }, points: [15] }`.
 - `LADDER_LIFELINES` = nombre y frase de cada comodín: «Mitad», «El público», «Llamada a Lumi».
 - Funciones puras: `ladderTier(pregunta)` (0-2), `ladderCoins(tabla, peldaño)`, `ladderPoints(tabla, peldaño)`,
-  `ladderSafeStep(peldaño)` (0, 5 o 10) y `ladderDifficulties(dificultad, curso)` (las 15 dificultades).
+  `ladderSafeStep(peldaño)` (0, 5 o 10) y `ladderDifficulties(dificultad, curso, salida?)` (las 15 dificultades).
 
 **La «tabla»** de una partida es su dificultad de salida, 1-4 (Fácil, Media, Difícil, Experto): la elegida, o la del curso con la
 Automática (§4.3). Cada tabla tiene sus 15 premios, escritos en la escalera:
@@ -153,22 +154,21 @@ tope por partida. A la clasificación semanal va `min(puntos, tope)`, como en lo
 
   | Se elige | Preguntas 1-5 | 6-10 | 11-15 | Tabla |
   |---|---|---|---|---|
-  | Fácil | Fácil | Media | Difícil | Fácil |
-  | Media | Media | Difícil | Experto | Media |
-  | Difícil | Difícil | Experto | Experto | Difícil |
+  | Fácil | Fácil | Fácil | Fácil | Fácil |
+  | Media | Media | Media | Media | Media |
+  | Difícil | Difícil | Difícil | Difícil | Difícil |
   | Experto | Experto | Experto | Experto | Experto |
   | Automática, 1.º-2.º | Fácil | Media | Difícil | Fácil |
   | Automática, 3.º-4.º | Media | Difícil | Difícil | Media |
   | Automática, 5.º-6.º | Difícil | Experto | Experto | Difícil |
 
-  Elegida a mano sube hasta Experto sea cual sea el curso; con la Automática no pasa de `autoMaxDifficulty(curso)`. No hay dificultad
+  Elegida a mano vale para cualquier curso y no sube; si las del nivel ya se han visto, se repiten antes que cambiar de nivel. La Automática no pasa de `autoMaxDifficulty(curso)`. No hay dificultad
   adaptativa dentro de la partida (`state.adaptive = null`).
 - **Dificultades apagadas por el profe**: elegir una apagada da el 403 `difficulty_off` de siempre. La tabla es
-  `highestAllowed(salida, encendidas)` (lo que ya hace `newState`). Ejemplos: con Experto apagada, Media juega 2-3-3; con Difícil
-  apagada y Experto encendida, Media juega 2-2-4 (igual que la Automática no se salta un escalón gratis, aquí el tramo intermedio se
-  queda abajo). Si solo queda Fácil, las 15 son fáciles y la tabla es la de Fácil.
-  **Con la Automática, si el nivel de salida del curso está apagado**, la tabla baja a la encendida más alta y el plan es **el de
-  esa tabla** (el mismo que eligiéndola a mano, sin pasar del tope del curso): 5.º-6.º sin Difícil juega 2-2-4 con la tabla de
+  `highestAllowed(salida, encendidas)` (lo que ya hace `newState`). Ejemplos con la
+  Automática: sin Experto, 5.º juega 3-3-3; sin Difícil, 3.º juega 2-2-2. Si solo queda Fácil, las 15 son fáciles y la tabla es la de Fácil.
+  **Con la Automática, si el nivel de salida del curso está apagado**, la tabla baja a la encendida más alta y el plan **sube
+  desde esa tabla** (sin pasar del tope del curso): 5.º-6.º sin Difícil juega 2-2-4 con la tabla de
   Media, y 3.º-4.º sin Media, 1-1-3 con la de Fácil. Antes jugaba el plan del curso con cada tramo recortado (2-4-4 y 1-3-3): más
   difícil que la misma tabla elegida a mano, por el mismo premio (§9).
 - **Cómo se sirven**: una a una, al pedir la siguiente (`POST …/next`), con la dificultad del plan, sin repetir dentro de la partida
@@ -188,7 +188,7 @@ tope por partida. A la clasificación semanal va `min(puntos, tope)`, como en lo
   - Si lo elegido son **solo paquetes del profe**, la tabla **baja** a la más alta que el paquete puede sostener: la mayor `d ≤ salida`
     con al menos 15 preguntas servibles de dificultad `≥ d`. Así nadie elige «Experto» con un paquete de preguntas fáciles para cobrar
     la tabla de Experto. Si baja, la respuesta de crear lleva `notice: { code: 'ladder_lowered', message: 'Con estos paquetes la escalera
-    sale de nivel Fácil: no tienen bastantes preguntas más difíciles.' }` y el plan se rehace desde esa tabla (lo que falte de cada
+    es de nivel Fácil: no tienen bastantes preguntas más difíciles.' }` y el plan se rehace desde esa tabla (lo que falte de cada
     tramo se completa con lo que haya). Con algún planeta en la mezcla no hace falta: siempre hay preguntas de la dificultad pedida.
   - Si el profe edita o borra el paquete con la partida en marcha, vale lo de siempre (`keepPackQuestions`: la partida acaba con las
     preguntas que tenía). Si aun así no quedara pregunta que servir, la partida termina como plantada (`outOfQuestions: true`).
@@ -596,7 +596,7 @@ ahora 40 · estación 25») que abre la escalera entera. Tiene que caber sin tap
   pequeño miden al menos 12 px. Las respuestas solo parten con guion las palabras largas (10 letras o más).
 
 **Otras pantallas**: tarjeta del modo en «Jugar» con el récord («Récord: peldaño 9»); `#/jugar/ladder` reutiliza la de preparar
-(reglas, planetas, dificultad con «empieza en… y sube cada 5 preguntas», «Sin reloj», los tres comodines del modo en vez del inventario,
+(reglas, planetas, dificultad con «Las 15 preguntas son de nivel…» o, en Automática, «empieza en… y sube cada 5 preguntas», «Sin reloj», los tres comodines del modo en vez del inventario,
 «Premio de la cima: N monedas», aviso si un paquete del profe no llega a 15 con `ladderCount`); bloque propio en resultados (peldaño
 final, qué pasó y la escalera en pequeño) con los mínimos enganches (`describe`, la línea «Premio de la escalera» de `earnings.ladderCoins`
 y el hueco del bloque); Ayuda; fila del Panel del profe.

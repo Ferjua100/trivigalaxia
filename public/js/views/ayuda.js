@@ -1,6 +1,6 @@
 // TriviGalaxia — AYUDA · #/ayuda (con o sin sesión)
 //
-// Navegable por secciones (`?seccion=como|modos|crucigramas|premios|comodines|online|faq|familias`):
+// Navegable por secciones (`?seccion=como|modos|crucigramas|clasicos|premios|comodines|online|faq|familias`):
 // cómo se juega, los modos (con «Campaña»), los crucigramas (si se pueden jugar), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
 // y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes de los profes, instalar como
 // aplicación).
@@ -23,6 +23,7 @@ const TODAS = [
   { id: 'como', label: 'Cómo se juega', icon: 'jugar' },
   { id: 'modos', label: 'Modos de juego', icon: 'aventura' },
   { id: 'crucigramas', label: 'Crucigramas', icon: 'crucigrama' },
+  { id: 'clasicos', label: 'Clásicos', icon: 'juegos' },
   { id: 'premios', label: 'Monedas y gemas', icon: 'moneda' },
   { id: 'comodines', label: 'Comodines', icon: '50-50' },
   { id: 'online', label: 'Online seguro', icon: 'online' },
@@ -47,7 +48,8 @@ export default async function ayuda(ctx) {
   const conSesion = ctx.session.authed;
   // Sin sesión no se sabe si este servidor tiene crucigramas: se cuentan igual, que es lo normal.
   const crucigramas = conSesion ? gameAvailable('crosswords') : control.modeOn('crosswords');
-  const SECCIONES = TODAS.filter((s) => s.id !== 'crucigramas' || crucigramas);
+  const clasicos = conSesion ? gameAvailable('classics') : control.modeOn('classics');
+  const SECCIONES = TODAS.filter((s) => (s.id !== 'crucigramas' || crucigramas) && (s.id !== 'clasicos' || clasicos));
   // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
   // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
   const RANGOS = (await import('/shared/levels.js').catch(() => null))?.RANKS ?? null;
@@ -58,14 +60,15 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [] : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
   /* ================================================================ */
   const CONTENIDO = {
     como: () => [
-      !crucigramas ? null : aviso('juegos', 'Aquí hay ', b('dos juegos'), ': el Trivial y los ', b('Crucigramas'), '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), '. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en los dos.'),
+      !crucigramas && !clasicos ? null : aviso('juegos', 'Aquí hay ', b(crucigramas && clasicos ? 'tres juegos' : 'dos juegos'), ': el Trivial', crucigramas && clasicos ? ', ' : ' y ',
+        crucigramas ? ['los ', b('Crucigramas')] : null, crucigramas && clasicos ? ' y ' : null, clasicos ? ['los ', b('Clásicos')] : null, '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), `. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en los ${crucigramas && clasicos ? 'tres' : 'dos'}.`),
       p('Jugar al Trivial es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
       pasos(
         [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz. Si lleva un dibujo, tócalo para verlo más grande.'],
@@ -154,6 +157,16 @@ export default async function ayuda(ctx) {
         [`Con ${HELP_RULES.stars3} ayudas o menos, y sin Susurro, consigues las 3 estrellas.`]),
       h('div.ayuda-actions', conSesion ? enlace('Ir a Crucigramas', '/crucigramas', 'crucigrama', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary')),
     ],
+
+    // en su archivo: solo se trae al abrirlo
+    clasicos: () => {
+      const box = h('div.ayuda-section');
+      import('./ayuda/clasicos.js').then((m) => box.append(...m.classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
+        link: conSesion ? enlace('Ir a Clásicos', '/clasicos', 'juegos', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary'),
+        tutorial: conSesion ? () => import('./clasicos-sala/tutorial.js').then((t) => t.openTutorial('all', { specials: true })) : null,
+      }).filter(Boolean))).catch(() => box.append(p('No se ha podido cargar. Comprueba la conexión y vuelve a abrir este apartado.')));
+      return [box];
+    },
 
     premios: () => [
       tarjetas(
@@ -299,6 +312,13 @@ export default async function ayuda(ctx) {
             ['Los crucigramas ya hechos que se envían los amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
+        !clasicos ? null : h('article.ayuda-adult__card', h('h3', icon('juegos', { size: 30 }), 'Clásicos'),
+          p('Juegos de mesa para jugar con amigos, con la misma cuenta. El primero es de cartas: ', b('La Última Carta'), '. Se elige al entrar.'),
+          puntos(
+            [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
+            ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
+            ['Se juega siempre con personas, nunca con jugadores de mentira. Vale el mismo permiso de juego online que en lo demás.']),
+          h('div.ayuda-actions', conSesion ? enlace('Ver los clásicos', '/clasicos', 'juegos') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(

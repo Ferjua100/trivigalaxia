@@ -15,13 +15,13 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { clueLevel } from '../../shared/crosswords.js';
-import { readBanks } from '../../tools/crosswords/bank.mjs';
+import { FIRST_MAPS, readBanks } from '../../tools/crosswords/bank.mjs';
 import { parseJson } from '../db/index.js';
 import { boardView, newBoard } from '../lib/crosswordBoard.js';
 import { toIso } from '../lib/dates.js';
 import { AppError, errors } from '../lib/errors.js';
 import { MESSAGE_LIMITS, MESSAGE_REASONS, checkMessage, helpMessage } from '../lib/messageFilter.js';
-import { EXTRA_BANK, buildMessage, messagePhrase, messageRows, messageWords, openMessage, prepareMessageBanks, withTexts } from '../lib/messagePuzzle.js';
+import { EXTRA_BANK, buildMessage, messagePhrase, messageRows, messageWords, messageShelf, openMessage, withTexts } from '../lib/messagePuzzle.js';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY_MS = 24 * HOUR;
 /** Los números de los mensajes. `keepDays`: lo enviado y lo parado; si cambia, cambia también la página de privacidad. */
@@ -106,10 +106,10 @@ export default function createCrosswordMessagesService(ctx) {
     }
   }
   function loadBanks() {
-    const dir = join(ctx.config.CONTENT_DIR, 'crosswords'), { banks } = readBanks(dir), extra = join(dir, `${EXTRA_BANK}.json`);
+    const dir = join(ctx.config.CONTENT_DIR, 'crosswords'), { banks } = readBanks(dir, [...new Set([...FIRST_MAPS, ...content.maps])]), extra = join(dir, `${EXTRA_BANK}.json`);
     if (existsSync(extra)) banks[EXTRA_BANK] = JSON.parse(readFileSync(extra, 'utf8'));
     else ctx.log.warn('mensajes secretos: falta el banco extra; los que llevan K, W o X pueden no salir.');
-    return prepareMessageBanks(banks);
+    return messageShelf(banks);
   }
 
   const users = () => ctx.services.users;
@@ -309,14 +309,14 @@ export default function createCrosswordMessagesService(ctx) {
     // se evitan las palabras de los últimos que ha recibido y las de la vista previa anterior
     const seen = [...sql.boardsOf.all(friend.id).map((board) => parseJson(board)), before?.board].filter(Boolean).flatMap(messageRows);
     const seed = randomUUID();
-    const built = buildMessage(prepared, { message, clues: clueLevel(friend.grade, friend.settings.crosswordClues), map: background, seed, seen });
+    const built = buildMessage(prepared(background), { message, clues: clueLevel(friend.grade, friend.settings.crosswordClues), map: background, seed, seen });
     if (!built.ok) {
       throw built.reason === 'rare' ? formatError('rare', `Hay demasiadas ${built.letter} en tu mensaje. ¿Lo dices de otra forma?`)
         : formatError('build', 'Con ese mensaje no sale un crucigrama. ¿Lo dices de otra forma?');
     }
     const draft = {
       token: randomUUID(), expiresAt: ctx.now() + MESSAGE_RULES.draftMs, to: friend.id, own: !proposal, classmates: proposal?.classmates ?? true, typed: text, text: message, map: background,
-      board: withTexts(prepared, built.board), phrase: messagePhrase(proposals, message, seed), sendId: null,
+      board: withTexts(prepared(background), built.board), phrase: messagePhrase(proposals, message, seed), sendId: null,
     };
     drafts.set(user.id, draft);
     return {
@@ -324,7 +324,7 @@ export default function createCrosswordMessagesService(ctx) {
       board: solvedView(openDraft(draft), friend),
     };
   }
-  const openDraft = ({ board, phrase, map }) => ({ ...openMessage(prepared, board, { id: 'vista-previa', phrase }), map });
+  const openDraft = ({ board, phrase, map }) => ({ ...openMessage(prepared(map), board, { id: 'vista-previa', phrase }), map });
 
   /** POST /api/crosswords/messages: envía ese tablero, el que ha visto. Con la misma ficha no se envía dos veces. */
   function send(user, { token, map }) {
@@ -362,7 +362,7 @@ export default function createCrosswordMessagesService(ctx) {
   /** El Puzzle de un mensaje enviado (crosswordContent.get('m-<id>')); null si ya no está. Lleva la solución. */
   function puzzle(id) {
     const row = prepared && sql.board.get(id);
-    const opened = row && openMessage(prepared, parseJson(row.board), { id: `m-${id}`, phrase: row.phrase });
+    const opened = row && openMessage(prepared(), parseJson(row.board), { id: `m-${id}`, phrase: row.phrase });
     return opened ? { ...opened, map: row.map } : null;
   }
 

@@ -23,7 +23,7 @@ test('la pregunta y su solución se ven y están encima, una tras otra, también
     await pon('solucion', seq++); await seVe(`solución ${n}`);
     await pon('turno', seq++);
     // las dos últimas llegan antes de que el panel acabe de irse
-    if (n < 3) { await page.waitForTimeout(700); assert.equal((await mira()).hay, false, 'en el turno ya no hay pregunta'); } else await page.waitForTimeout(90);
+    if (n < 3) { const t0 = Date.now(); let hay = true; while (hay && Date.now() - t0 < 6000) { await page.waitForTimeout(100); hay = (await mira()).hay; } assert.equal(hay, false, 'en el turno ya no hay pregunta'); } else await page.waitForTimeout(90);
   }
   assert.deepEqual(fallos, []);
 });

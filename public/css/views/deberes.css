@@ -94,10 +94,11 @@
 .dbr-camino__cab > div:nth-child(2) { min-width: 0; padding-top: .15rem; }
 .dbr-camino__cab h1 { font: 600 clamp(1.3rem, 5.4vw, 2rem)/1.05 var(--font-display); text-shadow: 0 2px 0 rgba(10, 8, 50, .6), 0 0 14px rgba(10, 8, 50, .6); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .dbr-camino__cab p { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .2rem 0 0; font: 800 var(--fs-sm)/1.1 var(--font-body); text-shadow: 0 1px 4px rgba(10, 8, 50, .9); }
+.dbr-camino__dia { display: flex; align-items: center; gap: .3rem; min-width: 0; } .dbr-camino__dia > svg { flex: none; }
 .dbr-camino__cab p em { flex-basis: 100%; font: 700 .85em/1.15 var(--font-body); font-style: normal; color: #EFEBFF; }
 .dbr-camino__bot { display: flex; gap: 8px; }
 .dbr-camino__casa.btn { --btn-h: 44px; width: 44px; align-self: center; }
-.dbr-camino__cab h1.es-largo { font-size: clamp(1.12rem, 4.4vw, 1.7rem); }
+.dbr-camino__cab h1.es-largo { font-size: clamp(1.12rem, 4.4vw, 1.7rem); } .dbr-camino__cab h1.es-muy-largo { font-size: clamp(1rem, 3.9vw, 1.5rem); -webkit-line-clamp: 3; }
 .dbr-camino__plegada, .dbr-camino.es-justo .dbr-camino__nota, .dbr-camino.es-justo .dbr-camino__dice small { display: none; }
 .dbr-camino.es-justo .dbr-camino__plegada { display: block; }
 .dbr-camino.es-minimo .dbr-camino__dice { display: none; }
@@ -301,6 +302,11 @@
 .dbr-msj footer .btn { --btn-h: 60px; flex: 1 1 max-content; }
 /* con una partida a medias (ajedrez, cartas o torneo), «Tu partida sigue en marcha» se queda abajo (online/vuelta.js): estas pantallas acaban encima de ella, y no tapa ningún botón */
 html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(--sobre-vuelta, 0px); box-shadow: 0 14rem 0 #2A2870; }
+/* en un móvil bajo, la banda dejaba debajo el botón amarillo de los deberes: el dibujo de las islas le hace sitio */
+@media (max-height: 43rem) and (max-width: 30rem) {
+  html[data-vuelta] .dbr-hoy__cielo.dbr-hoy__cielo { height: 4.6rem; }
+  html[data-vuelta].large-text :is(.dbr-hoy__cielo, .dbr-ag__dice) { display: none; }      /* lo que dice el guía ya lo dice la tarjeta */
+}
 @media (max-height: 30rem) { .dbr-msj__guia, .dbr-msj__sello { display: none; } }
 
 /* ───────── letra grande, contraste y menos movimiento ───────── */
@@ -392,3 +398,7 @@ html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(-
 @media (max-height: 43rem) and (max-width: 30rem) { .large-text .dbr-hoy__cielo.dbr-hoy__cielo { height: 3.9rem; } .large-text .dbr-ag__cab { margin-bottom: -.3rem; } }
 body:has(.partida-play--assignment .partida-net:not([hidden])) .net-banner { display: none; }      /* lo dice ya el recuadro de la parada, y este lo taparía */
 .es-cuenta.es-cuenta.es-cuenta.es-cuenta .qcard:not(.is-explained) .qcard__text { font-size: clamp(2.1rem, 9vw, 3rem); line-height: 1.15; }
+/* aquí la tarjeta de la pregunta no lleva la fila de etiquetas de arriba: el guía habla por encima de ella, no sobre el enunciado */
+.partida-play--assignment .qcard > .gu-posado .tg-lumi-say { top: auto; bottom: 2.25rem; }
+@media (min-width: 40.01rem) and (min-height: 45rem) { .partida-play--assignment .qcard > .gu-posado .tg-lumi-say { bottom: 2.65rem; } }
+@media (min-width: 40.01rem) { .partida-play--assignment:is(.has-qimg, .has-format) > .gplay__stage .qcard > .gu-posado .tg-lumi-say { bottom: 3.65rem; } }

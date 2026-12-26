@@ -13,7 +13,7 @@ import { DIFFICULTIES, gradeToDifficulty } from '/shared/constants.js';
 import { ASSIGNMENTS, conceptCounts } from '/shared/assignments.js';
 import { wordsText } from '/shared/ownWords.js';
 import { Field, Pill, Planet, Sheet, TaskArt, TaskName, TextButton, keepFocus } from './comun.js';
-import { again, availableIn, calcTask, calcText, conceptOf, countsFor, dateText, difficultiesOf, difficultyText, gradeName, isPicked, minutesText, mistakesTask, moveTask, questionsTask, removeTask, replaceTask, setCount, taskName, tileName, unfinished } from './estado.js';
+import { again, availableIn, calcTask, calcText, conceptOf, countWords, countsFor, dateText, difficultiesOf, difficultyText, gradeName, isPicked, fitOwn, levelsOn, minutesText, mistakesTask, moveTask, ownLevels, packOf, questionsTask, removeTask, replaceTask, setCount, taskName, tileName, unfinished } from './estado.js';
 import { openCalc } from './cuentas.js';
 import { openChoose } from './elegir.js';
 import { openCrossword } from './crucigrama.js';
@@ -57,10 +57,17 @@ export function WhatPanel(M) {
     if (task.kind === 'mistakes') return task.packIds.length ? `De ${taskName({ ...task, kind: 'questions', fixed: [] }, S.start)}` : 'Los de todos los temas';
     const fixed = task.fixed.length;
     if (isPicked(task)) return fixed === 1 ? '1 elegida por ti' : `${fixed} elegidas por ti`;
-    const text = difficultyText({ ...task, count: task.count - fixed }, { grade, tailored });
+    const real = tailored ? null : ownLevels(task, S.start, task.count - fixed), text = difficultyText({ ...task, count: task.count - fixed }, { grade, tailored, real });
     if (fixed) return `${fixed === 1 ? '1 elegida' : `${fixed} elegidas`} por ti y ${task.count - fixed} ${tailored ? 'a medida' : 'más'}`;
-    return [tailored ? icon('cerebro', { size: 18 }) : DifficultyIcon(difficultiesOf(task, grade)[0]), text];
+    return [tailored ? icon('cerebro', { size: 18 }) : DifficultyIcon(real ? real.indexOf(Math.max(...real)) + 1 : difficultiesOf(task, grade)[0]), text];
   }
+  /** Algo apagado en el Panel: se dice en su parada, con lo que se puede hacer. */
+  function trouble(task, i) {
+    const what = M.trouble(task);
+    return what ? h('div.mnd-tarea__mal', { role: 'alert', dataset: { aviso: 'apagado' } }, h('p', what.text), h('span', Button({ label: 'Quitar', icon: 'close', size: 'sm', variant: 'secondary', ariaLabel: `Quitar ${taskName(task, S.start)}`, dataset: { act: 'quitar-apagado', k: `mal-${i}` }, onClick: () => remove(i) }),
+      what.panel ? Button({ label: 'Ir al Panel', icon: 'ajustes', size: 'sm', variant: 'secondary', dataset: { act: 'ir-al-panel', k: `panel-${i}` }, onClick: () => { S.touched = true; ctx.navigate('/panel'); } }) : null)) : null;
+  }
+  const remove = (i) => { moving = null; ctx.sfx.play('back'); M.set(removeTask(S.recipe, i)); (el.querySelector('.mnd-tarea__det') ?? el.querySelector('.mnd-ficha'))?.focus({ preventScroll: true }); };
   const open = (i) => { const task = S.recipe.tasks[i]; if (task.kind === 'crossword') openCrossword(M, i); else if (task.kind === 'calc') openCalc(M, i); else if (isPicked(task)) openChoose(M, i); else openTopics(M, i); };
   /** «Sus fallos»: a cuántas personas les salen los suyos y a cuántas, otras. */
   function mistakesLine(task) {
@@ -104,9 +111,9 @@ export function WhatPanel(M) {
       h('span.mnd-tarea__art', TaskArt(task, S.start)),
       h('div.mnd-tarea__txt', h('b', TaskName(task, S.start)), h('div.mnd-tarea__dets', topicButton(task, i), h('button.mnd-tarea__det', { type: 'button', aria: { label: `Cambiar ${name}` }, dataset: { k: `det-${i}`, act: 'detalle' }, 'on:click': () => open(i) }, h('span', detail(task)), glyph('down')))),
       counts.length ? Stepper({ value: task.count, values: counts, label: 'Cuántas', onChange: (v) => M.set(replaceTask(S.recipe, i, setCount(task, v))) }) : null,
-      IconButton({ icon: 'close', label: `Quitar ${name}`, size: 'sm', round: true, variant: 'ghost', onClick: () => { moving = null; ctx.sfx.play('back'); M.set(removeTask(S.recipe, i)); (el.querySelector('.mnd-tarea__det') ?? el.querySelector('.mnd-ficha'))?.focus({ preventScroll: true }); } }),
+      IconButton({ icon: 'close', label: `Quitar ${name}`, size: 'sm', round: true, variant: 'ghost', onClick: () => remove(i) }),
       many && moving === i ? h('div.mnd-mover', Button({ label: 'Subir', icon: 'up', size: 'sm', variant: 'secondary', disabled: i === 0, onClick: () => move(i, i - 1) }), Button({ label: 'Bajar', icon: 'down', size: 'sm', variant: 'secondary', disabled: i === S.recipe.tasks.length - 1, onClick: () => move(i, i + 1) })) : null,
-      samples(task, i));
+      M.trouble(task) ? trouble(task, i) : samples(task, i));
     li.querySelector('.stepper')?.querySelectorAll('button').forEach((b, at) => { b.dataset.k = `n-${i}-${at}`; });
     return li;
   }
@@ -167,7 +174,7 @@ export function WhatPanel(M) {
     el,
     refresh(minutes) {
       // Se repinta solo si cambia algo de aquí: elegir la fecha o la nota no hace parpadear las paradas.
-      const { recipe } = S, next = `${recipe.tasks.length ? 'llena' : 'vacia'}|${JSON.stringify([recipe.tasks, recipe.tailored, minutes, S.again, recipe.tasks.map((t) => !!M.seenOf(t)), !!S.failed, S.planId && !recipe.tasks.length])}`;
+      const { recipe } = S, next = `${recipe.tasks.length ? 'llena' : 'vacia'}|${JSON.stringify([recipe.tasks, recipe.tailored, minutes, S.again, recipe.tasks.map((t) => !!M.seenOf(t)), recipe.tasks.map((t) => M.trouble(t)?.text ?? null), !!S.failed, S.planId && !recipe.tasks.length])}`;
       if (next === key) return;
       if (!recipe.tasks.length) moving = null;
       paint(minutes); key = next;
@@ -179,6 +186,8 @@ export function WhatPanel(M) {
 export function openTopics(M, i, { topic = false } = {}) {
   const { S, ctx } = M, { start } = S, isNew = i === null, before = isNew ? null : S.recipe.tasks[i], mistakes = before?.kind === 'mistakes';
   let task = before ?? questionsTask([], start.count);
+  // Los apagados y los de otros docentes solo salen si ya venían puestos: así se pueden quitar
+  const extra = (before?.packIds ?? []).filter((id) => ![...start.packs, ...start.ownPacks].some((p) => p.id === id)).map((id) => packOf(start, id)).filter(Boolean);
   const host = h('div.mnd-temas'), usual = gradeToDifficulty(M.grade);
   const change = (patch) => {
     task = again(task, patch);
@@ -186,6 +195,7 @@ export function openTopics(M, i, { topic = false } = {}) {
       const counts = conceptCounts(availableIn(conceptOf(task, start), difficultiesOf(task, M.grade)));
       if (!counts.length) task = { ...task, concept: null }; else if (!counts.includes(task.count)) task = { ...task, count: counts.at(-1) < task.count ? counts.at(-1) : counts[0] };
     }
+    task = fitOwn(task, start);                                  // y un paquete propio, hasta donde llegue
     ctx.sfx.play('select'); keepFocus(host, paint);
   };
   const toggle = (id) => { const on = task.packIds.includes(id); change({ packIds: on ? task.packIds.filter((one) => one !== id) : [...task.packIds, id], concept: null }); };
@@ -193,12 +203,12 @@ export function openTopics(M, i, { topic = false } = {}) {
   function difficulty() {
     if (mistakes) return null;
     if (S.recipe.tailored) return Field('trofeo', 'Dificultad', h('p.mnd-pista', 'A medida: a cada cual, la suya. Si apagas «A medida», aquí eliges una para toda la clase.'));
-    const chosen = difficultiesOf(task, M.grade);
-    return Field('trofeo', 'Dificultad', h('div.mnd-chapas', [1, 2, 3, 4].filter((d) => d < 4 || start.can.experto).map((d) => Pill({ label: d === usual ? `${DIFFICULTIES[d].name} · la de ${gradeName(M.grade)}` : DIFFICULTIES[d].name, on: chosen.includes(d), k: `d-${d}`, art: DifficultyIcon(d), onClick: () => {
+    const chosen = difficultiesOf(task, M.grade), real = ownLevels(task, start);
+    return Field('trofeo', 'Dificultad', h('div.mnd-chapas', [1, 2, 3, 4].filter((d) => levelsOn(start).includes(d) || chosen.includes(d)).map((d) => Pill({ label: d === usual ? `${DIFFICULTIES[d].name} · la de ${gradeName(M.grade)}` : DIFFICULTIES[d].name, on: chosen.includes(d), k: `d-${d}`, art: DifficultyIcon(d), onClick: () => {
       const next = chosen.includes(d) ? chosen.filter((one) => one !== d) : [...chosen, d].sort();
       if (!next.length || next.length > 3) { ctx.sfx.play('error'); return; }
       change({ difficulty: next.length === 1 && next[0] === usual ? null : next });
-    } }))), h('p.mnd-pista', chosen.length > 1 ? `Saldrán ${difficultyText(task, { grade: M.grade, tailored: false })}.` : 'Puedes poner varias: salen por igual.'));
+    } }))), h('p.mnd-pista', real ? `De la dificultad de ${gradeName(M.grade)} no hay bastantes: saldrán ${countWords(real)}.` : chosen.length > 1 ? `Saldrán ${difficultyText(task, { grade: M.grade, tailored: false })}.` : 'Puedes poner varias: salen por igual.'));
   }
   function concepts() {
     const pack = task.packIds.length === 1 ? start.packs.find((p) => p.id === task.packIds[0]) : null, all = (pack?.concepts ?? []).map((c) => ({ ...c, counts: conceptCounts(availableIn(c, difficultiesOf(task, M.grade))) })).filter((c) => c.counts.length);
@@ -208,7 +218,7 @@ export function openTopics(M, i, { topic = false } = {}) {
       all.some((c) => c.counts.length === 1) ? h('p.mnd-pista', 'De los que llevan un 5 solo salen 5 preguntas.') : null);
   }
   function paint() {
-    const topics = Field('planeta', mistakes ? 'Fallos de…' : 'Temas', mistakes ? h('div.mnd-chapas', Pill({ label: 'Todos los temas', on: !task.packIds.length, k: 'tema-todos', onClick: () => change({ packIds: [] }) })) : null, h('div.mnd-chapas.son-temas', start.packs.map(Topic)),
+    const topics = Field('planeta', mistakes ? 'Fallos de…' : 'Temas', mistakes ? h('div.mnd-chapas', Pill({ label: 'Todos los temas', on: !task.packIds.length, k: 'tema-todos', onClick: () => change({ packIds: [] }) })) : null, h('div.mnd-chapas.son-temas', [...start.packs, ...extra].map(Topic)),
       start.ownPacks.length ? [h('h4.mnd-h4', 'Tus paquetes'), h('div.mnd-chapas.son-temas', start.ownPacks.map(Topic))] : null);
     mount(host, isNew || mistakes ? [topics, concepts(), task.packIds.length ? difficulty() : null] : topic ? [concepts(), difficulty(), topics] : [difficulty(), concepts(), topics],
       !mistakes && start.can.sounds ? Switch({ checked: task.sounds, label: 'Con sonido', sub: 'También preguntas de escuchar.', onChange: (on) => { task = again(task, { sounds: on }); } }) : null);

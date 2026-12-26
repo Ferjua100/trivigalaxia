@@ -2,7 +2,7 @@
 //
 // `sendTo()` es la única que escribe unos deberes: la usan el botón «Mandar» y el reloj de los programados. Lo que lleva cada uno lo elige
 // build.js. Hasta `visible_at` (10 segundos) no existen para nadie más que quien los manda: ni agenda, ni globo rojo, ni aviso.
-import { ASSIGNMENTS, goalOf, minutesOf, placeOf, publicAssignment, shortSubject, titleOf } from '../../../shared/assignments.js';
+import { ASSIGNMENTS, goalOf, minutesOf, placeOf, publicAssignment, titleOf } from '../../../shared/assignments.js';
 import { parseJson } from '../../db/index.js';
 import { gameDay, toIso, weekdayOf } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
@@ -111,11 +111,13 @@ export function createManage(ctx, parts) {
 
   /** Uno de los de antes con la misma forma. */
   function classicItem(row) {
-    const packs = row.packs.map(({ id, name, subject, emoji, colors, style }) => ({ id, name: shortSubject(subject ?? name), emoji, colors, style }));
+    // Lo mandado guardó el nombre del planeta («Planeta Letralia»); aquí se dice la asignatura, como en los nuevos. Un paquete de profe se queda con el suyo.
+    const packs = row.packs.map(({ id, name, emoji, colors, style }) => ({ id, name: ctx.services.packs.get(id) ? parts.build.subjectOf(id) : name, emoji, colors, style }));
+    const { questionCount: total, memberCount: people, doneCount: done, openCount } = row;
     return {
       id: row.id, kind: 'classic', title: row.title, note: '', dueDay: row.dueDay, when: placeOf(row.closed, row.dueDay, today()), closed: row.closed, createdAt: row.createdAt, audience: 'class', tailored: false,
-      minutes: minutesOf([{ kind: 'questions', total: row.count }]), repeatable: row.repeatable, fixes: false, people: row.assigned, started: row.started, done: row.done, canWithdraw: false, kept: false, keptId: null,
-      stops: [{ id: null, kind: 'questions', label: packs.map(({ name }) => name).join(', '), packs, concept: null, total: row.count, gone: packs.length > 0 && isGone(packs) }], subgroupIds: [],
+      minutes: minutesOf([{ kind: 'questions', total }]), repeatable: row.repeatable, fixes: false, people, started: done + openCount, done, canWithdraw: false, kept: false, keptId: null,
+      stops: [{ id: null, kind: 'questions', label: packs.map(({ name }) => name).join(', '), packs, concept: null, total, gone: packs.length > 0 && isGone(packs) }], subgroupIds: [],
     };
   }
 
@@ -181,7 +183,9 @@ export function createManage(ctx, parts) {
 
   /** Lo de la última vez en cada clase, para que mañana salga puesto (§2.1). */
   function remember(user, recipe) {
-    const { users } = ctx.services, all = users.getData(user.id, LAST, {}), stop = recipe.tasks.find((task) => task.kind === 'questions'), last = recipe.tasks.findLast((task) => task.count);
+    const { users } = ctx.services, all = users.getData(user.id, LAST, {}), stop = recipe.tasks.find((task) => task.kind === 'questions');
+    // Las 8 que se eligen una a una no son la cantidad de costumbre: con ese número no se puede mandar «8 de Matemáticas»
+    const last = recipe.tasks.findLast((task) => ASSIGNMENTS.counts.includes(task.count) && !(task.fixed?.length >= task.count));
     const groups = { ...all.groups };
     for (const groupId of recipe.groupIds) {
       groups[groupId] = {

@@ -13,7 +13,7 @@ import { ASSIGNMENTS, minutesOf, questionSeconds } from '/shared/assignments.js'
 import { withPicture } from '/js/views/clase/dibujo.js';
 import * as play from '/js/views/paquetes/jugable.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin lo nuevo (docs/CLIENT.md §4.10 quater)
 import { Pill, Planet, Sheet, SubScreen, keepFocus } from './comun.js';
-import { countWords, itemsOf, minutesText, packOf, pickedTask, questionsTask, replaceTask } from './estado.js';
+import { countWords, itemsOf, levelsOn, minutesText, packOf, pickedTask, questionsTask, replaceTask } from './estado.js';
 import { openOwn } from './propia.js';
 import { QuestionText, openTry } from './ver.js';
 
@@ -56,7 +56,7 @@ export function openChoose(M, i = null) {
     mount(filters,
       Pill({ label: F.packs.length ? 'Más temas' : 'Todos los temas', art: icon('planeta', { size: 22 }), on: false, k: 'temas', dataset: { act: 'filtro-temas' }, onClick: topics }),
       F.packs.map((id) => packOf(start, id)).filter(Boolean).map((p) => h('button.mnd-chapa', { type: 'button', aria: { pressed: 'true', label: `Quitar ${p.name}` }, dataset: { k: `p-${p.id}` }, 'on:click': () => flip('packs', p.id) }, h('i', Planet(p)), h('span', p.name), glyph('close'))),
-      [1, 2, 3, 4].filter((d) => d < 4 || start.can.experto).map((d) => Pill({ label: DIFFICULTIES[d].name, art: DifficultyIcon(d), on: F.levels.includes(d), k: `d-${d}`, onClick: () => flip('levels', d) })),
+      [1, 2, 3, 4].filter((d) => levelsOn(start).includes(d)).map((d) => Pill({ label: DIFFICULTIES[d].name, art: DifficultyIcon(d), on: F.levels.includes(d), k: `d-${d}`, onClick: () => flip('levels', d) })),
       narrow && !allFilters && !F.types.length ? Pill({ label: 'Más filtros', art: icon('buscar', { size: 20 }), on: false, k: 'mas-filtros', onClick: () => { allFilters = true; paintFilters(); filters.querySelector('[data-k^="t-"]')?.focus({ preventScroll: true }); } }) : TYPES.filter(([id]) => id !== 'snd' || start.can.sounds).map(([id, label, art]) => Pill({ label, art: icon(art, { size: 20 }), on: F.types.includes(id), k: `t-${id}`, onClick: () => flip('types', id) })),
       Pill({ label: 'No ha salido en esta clase', art: icon('recargar', { size: 20 }), on: F.fresh, k: 'nuevas', onClick: () => { F.fresh = !F.fresh; ctx.sfx.play('select'); keepFocus(filters, paintFilters); ask(); } }));
   }

@@ -9,6 +9,7 @@ import { ASSIGNMENTS, charsOf, CONCEPTS, isBlind, isBlindStop, isFast, isPlural,
 import { parseJson } from '../../db/index.js';
 import { addDays, gameDay } from '../../lib/dates.js';
 import { byName } from '../groups/common.js';
+import { firstTrySql } from './common.js';
 import { startOf } from './goal.js';
 
 const DAY_MS = 86_400_000;
@@ -28,7 +29,7 @@ export function createFacts(ctx, parts) {
         p.feedback, p.feedback_at AS feedbackAt, p.seen_at AS seenAt, p.picks, p.fixes, p.excused_at AS excusedAt
       FROM assignment_people p JOIN assignments a ON a.id = p.assignment_id JOIN class_group_members m ON m.group_id = a.group_id AND m.user_id = p.user_id
       JOIN users u ON u.id = p.user_id WHERE p.assignment_id = @id AND (@userId IS NULL OR p.user_id = @userId)`),
-    works: db.prepare(`SELECT w.task_id AS taskId, w.user_id AS userId, w.number, w.correct, w.total, w.blind, w.updated_at AS updatedAt, w.finished_at AS finishedAt, w.answers, w.result
+    works: db.prepare(`SELECT w.task_id AS taskId, w.user_id AS userId, w.number, ${firstTrySql('w')} AS correct, w.total, w.blind, w.updated_at AS updatedAt, w.finished_at AS finishedAt, w.answers, w.result
       FROM assignment_work w JOIN assignment_tasks k ON k.id = w.task_id JOIN assignments a ON a.id = k.assignment_id
       JOIN class_group_members m ON m.group_id = a.group_id AND m.user_id = w.user_id WHERE k.assignment_id = @id AND w.void = 0 AND (@userId IS NULL OR w.user_id = @userId) ORDER BY w.number`),
     // Lo contestado a la primera en una clase desde un momento: una fila por parada y persona

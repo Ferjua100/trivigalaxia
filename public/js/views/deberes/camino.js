@@ -30,7 +30,7 @@ const MIN = 0.38;            // por debajo, las islas no se distinguen
 export function Camino(ctx, card, { today, now, cards = [], practice = false, onStop, onChest, onFix, onMessage, onBack }) {
   const stops = card.stops, done = card.status === 'done', closed = card.closed && !done;
   const back = !done && longGone(cards.length ? cards : [card], now), first = !isSeen(ctx, FIRST);
-  const chestReady = done && (card.chest === 'look' || (card.chest === 'given' && chestWaits(ctx, card.id)));
+  const chestReady = done && (card.chest === 'look' || (card.chest === 'given' && (card.chestSaved === true || chestWaits(ctx, card.id))));
   const stop = done || closed ? null : back && card.status === 'todo' ? shortestStop(card) : nextStop(card);
   const at = stop ? stops.indexOf(stop) : done ? stops.length : -1;
   const says = practice ? PRACTICE.text : guidePath(card, { today, first, back });
@@ -65,7 +65,7 @@ export function Camino(ctx, card, { today, now, cards = [], practice = false, on
   const fixes = !stop && done && card.canFix > 0, label = pathButton(card, { stop, chest: chestReady });
   const go = Button({ label, icon: stop ? 'jugar' : chestReady ? 'regalo' : fixes ? 'cerebro' : 'back', size: 'lg', shine: true, ariaLabel: stop ? `${label} ${stop.label}` : label, attrs: { 'data-autofocus': '', 'data-focus-key': 'vamos' }, onClick: () => (stop ? onStop(stop) : chestReady ? onChest() : fixes ? onFix() : onBack()) });
   const pie = h('footer.dbr-pie', { class: { 'es-solo': !stop } }, h('span.dbr-pie__art', { aria: { hidden: 'true' } }, paradaEl(stop ? tipoDe(stop) : { tipo: 'cofre' })),
-    h('div.dbr-pie__txt', { aria: { hidden: 'true' } }, stop ? [h('span', `Parada ${at + 1}`), h('b', stop.label)] : done ? h('b', chestReady ? '¡Todo hecho!' : '¡Hechos!') : h('b', 'Cerrados')), go);
+    h('div.dbr-pie__txt', { aria: { hidden: 'true' } }, stop ? [h('span', `Parada ${at + 1}`), h('b', stop.label)] : done ? h('b', chestReady ? (card.chest === 'look' ? '¡Todo hecho!' : 'Tu cofre te espera') : '¡Hechos!') : h('b', 'Cerrados')), go);
 
   /* ───────── arriba ───────── */
   const message = card.messageText ? Button({ label: 'Mensaje de tu profe', icon: sobre(), size: 'sm', variant: card.message?.isNew ? 'primary' : 'secondary', attrs: { 'data-focus-key': 'mensaje' }, onClick: onMessage }) : null;
@@ -88,7 +88,7 @@ export function Camino(ctx, card, { today, now, cards = [], practice = false, on
   const sky = h('div.dbr-camino__cielo', { aria: { hidden: 'true' } });
   const arriba = h('div.dbr-camino__arriba', top), cab = h('header.dbr-camino__cab',
     IconButton({ icon: 'back', label: 'Volver a tus deberes', round: true, variant: 'secondary', attrs: { 'data-focus-key': 'volver' }, onClick: onBack }),
-    h('div', h('h1', { class: { 'es-largo': card.title.length > 22 } }, card.title), h('p', card.dueDay && !done ? [icon('calendario', { size: 18 }), h('span', dueText(card, today))] : null, h('em', EACH))), h('div.dbr-camino__bot', voz, help));
+    h('div', h('h1', { class: { 'es-largo': card.title.length > 22, 'es-muy-largo': card.title.length > 34 } }, card.title), h('p', card.dueDay && !done ? h('span.dbr-camino__dia', icon('calendario', { size: 18 }), h('span', dueText(card, today, { short: true }))) : null, h('em', EACH))), h('div.dbr-camino__bot', voz, help));
   const el = h('section.dbr-camino', { class: { 'es-inicio': top.length > 0 } }, sky, cab, arriba, list, pie);
 
   /* ───────── colocar ───────── */

@@ -35,6 +35,7 @@ export function openTry(ctx, question) {
       const { ok, near } = q.judge(chosen);
       answers.lock?.(); answers.reveal({ correct: q.correct, chosen, ok, near, texts: q.texts }); ctx.sfx.play(ok ? 'correct' : 'wrong');
       if (q.explanation) card.showExplanation(q.explanation, { correct: ok, say: q.say });
+      again.focus({ preventScroll: true });                       // lo tocado se apaga: sin esto, el teclado se queda fuera y Escape no cierra
     };
     if (q.t === 'truefalse') answers = TrueFalse({ onSelect: done });
     else if (isNewFormat(q.t)) { answers = FormatBoard({ onSelect: done }); answers.setQuestion(q); } else { answers = AnswerGrid({ onSelect: done }); answers.setOptions(q.options, { images: q.optionImages }); }

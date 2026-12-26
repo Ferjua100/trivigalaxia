@@ -130,9 +130,9 @@ function mar(k, w, h, U) {
 
 /** Dónde va cada parada (y el cofre, la última) según el hueco. Alto: en zigzag de abajo arriba. Ancho: de izquierda a derecha. */
 function sitios(n, w, h, { arriba = 110, abajo = 150, ancho = n > 0 && w > h * 1.15 } = {}) {
-  const N = n + 1;
-  if (ancho) { const x0 = w * (N < 3 ? 0.3 : 0.13), dx = (w * (N < 3 ? 0.4 : 0.725)) / (N - 1), alto = h - arriba - abajo, s = Math.min(1.35, dx / 238, alto / 270); return { ancho, s, p: Array.from({ length: N }, (_, i) => [x0 + dx * i, arriba + alto * (i === N - 1 ? 0.6 : i % 2 ? 0.56 : 0.84)]) }; }
-  const alto = h - arriba - abajo, paso = Math.min(alto / (N - 0.25), 220), s = Math.min(1.25, paso / 192, w / 345), y0 = h - abajo - paso * 0.42;
+  const N = n + 1, alto = Math.max(1, h - arriba - abajo);        // sin hueco (pantalla muy baja, banda puesta), nada de tamaños negativos: camino.js lo ve pequeño y pasa a la lista
+  if (ancho) { const x0 = w * (N < 3 ? 0.3 : 0.13), dx = (w * (N < 3 ? 0.4 : 0.725)) / (N - 1), s = Math.min(1.35, dx / 238, alto / 270); return { ancho, s, p: Array.from({ length: N }, (_, i) => [x0 + dx * i, arriba + alto * (i === N - 1 ? 0.6 : i % 2 ? 0.56 : 0.84)]) }; }
+  const paso = Math.min(alto / (N - 0.25), 220), s = Math.min(1.25, paso / 192, w / 345), y0 = h - abajo - paso * 0.42;
   return { ancho, s, p: Array.from({ length: N }, (_, i) => [i === N - 1 ? w * 0.5 : w * (i % 2 ? 0.715 : 0.285), y0 - paso * i - (i === N - 1 ? paso * 0.06 : 0)]) };
 }
 

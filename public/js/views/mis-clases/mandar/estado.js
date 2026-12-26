@@ -64,14 +64,59 @@ export const conceptOf = (task, start) => (task.concept ? start.packs.find((p) =
 /** Cuántas quedan de un contenido con esas dificultades. */
 export const availableIn = (concept, difficulties) => difficulties.reduce((n, d) => n + (concept.available[d] ?? 0), 0);
 
+/** Las dificultades encendidas en el Panel. */
+export const levelsOn = (start) => start.can.levels ?? [1, 2, 3, 4].filter((d) => d < 4 || start.can.experto);
+
+/* Un paquete propio puede tener pocas o ninguna de la dificultad del curso: salen las más cercanas (lo mismo que hace el servidor). */
+const ownOnly = (task, start) => (task.kind === 'questions' && !isPicked(task) && task.packIds.length ? task.packIds.map((id) => start.ownPacks.find((p) => p.id === id)?.[task.sounds && start.can.sounds ? 'withSounds' : 'available']) : [null]);
+/** Cuántas hay de cada dificultad en sus paquetes propios: [fáciles, medias, difíciles, experto]. null si la parada lleva algo más. */
+function ownCounts(task, start) {
+  const all = ownOnly(task, start);
+  return all.every(Boolean) ? [1, 2, 3, 4].map((d) => all.reduce((n, one) => n + one[d], 0)) : null;
+}
+/** Las que caben de sus paquetes propios con lo elegido. Infinity si la parada lleva algo más. */
+export function ownMax(task, start) {
+  const counts = ownCounts(task, start);
+  return counts ? counts.reduce((n, k, i) => n + (!task.difficulty?.length || task.difficulty.includes(i + 1) ? k : 0), 0) : Infinity;
+}
+/** La parada con una cantidad a la que llegue su paquete: 8 preguntas dan para 5. Con menos de 5 se queda como está, y el servidor dice por qué no. */
+export function fitOwn(task, start) {
+  const most = ownMax(task, start);
+  return task.count <= most ? task : { ...task, count: [...ASSIGNMENTS.counts].reverse().find((n) => n <= most && n >= (task.fixed?.length ?? 0)) ?? task.count };
+}
+/** De qué dificultad saldrán de verdad las de un paquete propio sin dificultad elegida: [8, 0, 0, 0]. null si son todas de la del curso, o si no es un paquete propio. */
+export function ownLevels(task, start, count = task.count) {
+  const counts = task.difficulty?.length ? null : ownCounts(task, start), usual = gradeToDifficulty(start.group.grade), out = [0, 0, 0, 0];
+  if (!counts || counts[usual - 1] >= count) return null;
+  let left = count;
+  for (const d of [1, 2, 3, 4].sort((a, b) => Math.abs(a - usual) - Math.abs(b - usual) || a - b)) { out[d - 1] = Math.min(left, counts[d - 1]); left -= out[d - 1]; }
+  return left ? null : out;
+}
+
+/* ───────── lo que está apagado en el Panel ───────── */
+/**
+ * Unos deberes de otro día pueden llevar algo que hoy está apagado: así no se pueden mandar, y se dice en su parada qué es (§19.1).
+ * @returns {{ text: string, panel: boolean }|null} panel: se arregla en el Panel del profe
+ */
+export function troubleOf(task, start) {
+  if (task.kind === 'crossword') return start.can.crossword ? null : { text: 'Los crucigramas están apagados en el Panel.', panel: true };
+  if (task.kind !== 'questions' && task.kind !== 'mistakes') return null;
+  const known = new Set([...start.packs, ...start.ownPacks].map((p) => p.id)), others = new Map((start.others ?? []).map((p) => [p.id, p]));
+  const off = task.packIds.map((id) => others.get(id)).filter((p) => p?.off);
+  if (off.length) return { text: `${list(off.map((p) => p.name))} ${off.length > 1 ? 'están apagados' : 'está apagado'} en el Panel.`, panel: true };
+  if (start.others && !isPicked(task) && task.packIds.some((id) => !known.has(id) && !others.has(id))) return { text: 'Uno de sus temas ya no está, o no llega a 5 preguntas.', panel: false };
+  const levels = (task.difficulty ?? []).filter((d) => !levelsOn(start).includes(d));
+  return levels.length ? { text: `${list(levels.map((d) => `«${DIFFICULTIES[d].name}»`))} ${levels.length > 1 ? 'están apagadas' : 'está apagada'} en el Panel.`, panel: true } : null;
+}
+
 /** Cantidades que se pueden poner en esa parada sin pasar de 40 en total. Un contenido corto solo deja 5 (§23.1). */
 export function countsFor(recipe, i, start) {
   const task = recipe.tasks[i];
   if (!task?.count || isPicked(task)) return [];
   const room = ASSIGNMENTS.items - itemsOf(recipe) + task.count, concept = conceptOf(task, start);
   const all = task.kind === 'mistakes' ? ASSIGNMENTS.mistakeCounts : concept ? conceptCounts(availableIn(concept, difficultiesOf(task, start.group.grade))) : ASSIGNMENTS.counts;
-  const least = task.fixed?.length ?? 0;
-  const fits = all.filter((n) => n <= room && n >= least);
+  const least = task.fixed?.length ?? 0, most = Math.min(room, ownMax(task, start));
+  const fits = all.filter((n) => n <= most && n >= least);
   return fits.includes(task.count) ? fits : [...fits, task.count].sort((a, b) => a - b);
 }
 /** Al bajar la cantidad se quedan las primeras que ya se veían; al subir, se quedan todas y el servidor completa. */
@@ -104,8 +149,10 @@ export function boardOf(rows, secret = '') {
 /* ───────── nombres y cuentas ───────── */
 /** El nombre corto de los dos temas largos, solo para las fichas: en 90 px no cabe «Ciencias de la naturaleza». */
 export const tileName = (name) => ({ 'Lengua castellana': 'Lengua', 'Ciencias de la naturaleza': 'Ciencias' })[name] ?? name;
-export const packNames = (start) => new Map([...start.packs, ...start.ownPacks].map((p) => [p.id, p.name]));
-export const packOf = (start, id) => start.packs.find((p) => p.id === id) ?? start.ownPacks.find((p) => p.id === id) ?? null;
+/** Todos los que se saben nombrar: los que se ofrecen y los que solo pueden venir en unos deberes de otro día. */
+const allPacks = (start) => [...start.packs, ...start.ownPacks, ...(start.others ?? [])];
+export const packNames = (start) => new Map(allPacks(start).map((p) => [p.id, p.name]));
+export const packOf = (start, id) => allPacks(start).find((p) => p.id === id) ?? null;
 /** El planeta de una parada, para ponerlo pequeño junto a su asignatura: «Númerix», «Númerix y Letralia». '' si no lleva planetas, si se han elegido una a una o si son más de dos. */
 export function planetsOf(task, start) {
   if (task.kind !== 'questions' || isPicked(task) || task.packIds.length > 2) return '';
@@ -129,9 +176,10 @@ export const countWords = (counts) => list(counts.map((n, i) => (n ? many(n, ...
 /** Reparte por igual: 10 entre 2 → [5, 5]. Lo que sobra, a las primeras. */
 export const evenly = (count, parts) => Array.from({ length: parts }, (_, i) => Math.floor(count / parts) + (i < count % parts ? 1 : 0));
 export const gradeName = (grade) => `${grade}.º`;
-/** «Media · la de 3.º», «5 medias y 5 difíciles» o «A medida». */
-export function difficultyText(task, { grade, tailored }) {
+/** «Media · la de 3.º», «5 medias y 5 difíciles» o «A medida». `real`: las que saldrán de verdad de un paquete propio (ownLevels). */
+export function difficultyText(task, { grade, tailored, real = null }) {
   if (tailored) return 'A medida';
+  if (real) return countWords(real);
   const usual = gradeToDifficulty(grade), chosen = task.difficulty;
   if (!chosen?.length || (chosen.length === 1 && chosen[0] === usual)) return `${DIFFICULTIES[usual].name} · la de ${gradeName(grade)}`;
   if (chosen.length === 1) return DIFFICULTIES[chosen[0]].name;
@@ -279,10 +327,10 @@ export const planBody = (recipe, schedule) => ({
 
 /* ───────── lo que dice el botón ───────── */
 /**
- * @param {{ recipe: object, start: object, schedule?: object|null, sentTo?: number[], editing?: boolean, pick?: string }} o pick: «group» si se está eligiendo un grupo · schedule: { repeat: 'once'|'week', days, at, weekday, untilDay }
+ * @param {{ recipe: object, start: object, schedule?: object|null, sentTo?: number[], editing?: boolean, pick?: string, blocked?: boolean }} o blocked: alguna parada lleva algo apagado (troubleOf) · pick: «group» si se está eligiendo un grupo · schedule: { repeat: 'once'|'week', days, at, weekday, untilDay }
  * @returns {{ label: string, sub: string, disabled: boolean }}
  */
-export function sendButton({ recipe, start, schedule = null, sentTo = [], editing = false, pick = null }) {
+export function sendButton({ recipe, start, schedule = null, sentTo = [], editing = false, pick = null, blocked = false }) {
   const n = peopleCount(recipe, start, sentTo), nobody = recipe.audience.kind === 'some' && !n;
   const label = editing ? 'Guardar los cambios'
     : !schedule ? `Mandar ${audienceText(recipe, start)}`
@@ -290,6 +338,7 @@ export function sendButton({ recipe, start, schedule = null, sentTo = [], editin
         : schedule.days.length === 1 ? `Programar todos los ${WEEKDAYS[schedule.days[0] - 1]}` : schedule.days.length ? `Programar ${daysText(schedule.days)}` : 'Programar';
   const due = schedule ? `el ${WEEKDAYS[schedule.weekday - 1]}` : recipe.due?.day ? dueText(recipe.due.day, start.today) : '';
   if (!recipe.tasks.length) return { label, sub: 'Pon algo primero', disabled: true };
+  if (blocked) return { label, sub: 'Hay algo que ahora no se puede mandar', disabled: true };
   if (recipe.tasks.some(unfinished)) return { label, sub: 'Al crucigrama le falta algo', disabled: true };
   if (nobody) return { label: 'Mandar', sub: pick === 'group' ? 'Elige un grupo' : 'Elige a quién', disabled: true };
   if (schedule && !schedule.days.length) return { label, sub: 'Elige cuándo salen', disabled: true };

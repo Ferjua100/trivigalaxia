@@ -59,7 +59,7 @@ test('se abre aunque no tenga ese mapa, Lumi ayuda gratis y se acaba sin tocar s
   await crosswords(true);
   const own = rows.length - 1, { finished } = view;
   // 3.º: 3 monedas y 17 XP por palabra no enseñada, y 20 XP por la parada
-  assert.deepEqual([finished.own, finished.told, finished.assignment.right, finished.assignment.coins, finished.assignment.xp, finished.assignment.chest], [own, 1, own, own * 3, own * 17 + 20, 'wood']);
+  assert.deepEqual([finished.own, finished.told, finished.assignment.right, finished.assignment.coins, finished.assignment.xp, finished.assignment.chest], [own, 1, own - 1, own * 3, own * 17 + 20, 'wood'], 'a la primera, una menos: la 2.ª se falló; pagar, se paga');
   for (const key of ['stars', 'newStars', 'helpsWon', 'bar', 'parts']) assert.ok(!Object.hasOwn(finished, key), key);
   assert.deepEqual(chestsOf(srv, ana), ['wood']);
   const [row] = workRows(srv, task, ana), result = JSON.parse(row.result);

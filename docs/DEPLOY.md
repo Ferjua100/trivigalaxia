@@ -657,8 +657,8 @@ Si vuelves a una versión anterior a la que los trae, se puede jugar a todo lo d
 
 - **Vuelve atrás sin nadie jugando a los Clásicos.** Las mesas que estén en marcha se guardan al apagar, y la versión anterior no las conoce: se cierran, y además lo guardado, con los nombres de quien jugaba, iría en
   las copias de seguridad que hagas con ella. **Hazlo siempre, por si acaso, nada más volver atrás y
-  antes de descargar copias o de borrar cuentas** (si allí se borra la cuenta de un niño, su nombre sigue en esa tabla). Vacíala desde la consola del servidor:
-  `node -e "new (require('better-sqlite3'))(process.env.DATA_DIR + '/trivigalaxia.db').exec('DELETE FROM classic_saved_tables')"`.
+  antes de descargar copias o de borrar cuentas** (si allí se borra la cuenta de un niño, su nombre sigue en esa tabla). Vacíala desde la consola del servidor, en la carpeta del juego:
+  `node -e "new (require('better-sqlite3'))((process.env.DATA_DIR || './data') + '/trivigalaxia.db').exec('DELETE FROM classic_saved_tables')"`.
 - Las partidas, los cálculos y los reversos no se ven, pero esperan guardados: al actualizar de nuevo siguen ahí. Los logros de Clásicos tampoco salen y no se pierden.
 - Los marcos «Cuatro colores» y «Cuentas claras» y los tres títulos no existen: quien lleve uno puesto se ve sin él hasta que actualices otra vez.
 - **El interruptor del Panel del profe**: si allí cambias cualquier cosa, al actualizar de nuevo Clásicos vuelve encendido. Mira si sigue como lo tenías.
@@ -680,6 +680,8 @@ Si vuelves a una versión anterior a la que los trae, no se pierde nada, pero al
 
 - **Los deberes nuevos no se ven**, ni en la clase ni para los alumnos. Al actualizar de nuevo están como estaban, con lo que cada cual llevara hecho. Avisa a la clase si tenían alguno para esos días.
 - **Apaga la versión nueva con normalidad y espera a que acabe.** Así las paradas a medias se guardan aparte. Si se cayó de golpe, arráncala otra vez y vuelve a pararla bien antes de poner la anterior.
+  En Render: reinicia el servicio, espera a que esté en marcha y entonces vuelve a la versión de antes. Si te lo saltas, a quien tuviera una parada a medias no le dejará empezar otra partida
+  (ni dejar esa) durante un cuarto de hora. Después se arregla solo y no pierde nada.
 - **Los que salen solos no salen** mientras tanto.
 - **Si allí cambias algún interruptor**, al actualizar de nuevo «Deberes que salen solos» y «El globo de la clase» vuelven apagados: míralo.
 - Si allí se borra una cuenta, se borran también sus deberes nuevos y su ajedrez.

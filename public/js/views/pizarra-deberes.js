@@ -48,6 +48,12 @@ export default async function boardView(ctx) {
     let e = 1;
     do { stage.style.setProperty('--e', e.toFixed(2)); e -= 0.06; } while (e >= 0.7 && stage.scrollHeight > stage.clientHeight + 1);
     if (size && stage.scrollHeight > stage.clientHeight + 1) stage.style.setProperty('--e', '1');
+    // Una cuenta va en un renglón: si no cabe a lo ancho (la lupa, un móvil), encoge solo ella
+    for (const line of stage.querySelectorAll('.es-cuenta p, .dbz__op')) {
+      line.style.removeProperty('--w');
+      const paper = getComputedStyle(line.parentElement), room = line.parentElement.clientWidth - parseFloat(paper.paddingLeft) - parseFloat(paper.paddingRight), need = line.scrollWidth;
+      if (need > room) line.style.setProperty('--w', (Math.floor((room / need) * 100) / 100).toFixed(2));
+    }
   }
   function bigger() {
     size = (size + 1) % SIZES.length;
@@ -80,10 +86,11 @@ export default async function boardView(ctx) {
     return [paper, answer, open && trick ? h('p.dbz__porque', { class: `es-${sizeOf(trick)}` }, trick) : null];
   }
   function Sum({ op, steps, trick }) {
-    if (!open) return h('div.dbz__papel.es-cuenta', h('p', op.text));
+    const spoken = /\p{L}/u.test(op.text) && 'con-letras';            // «La mitad de 62» se parte en dos renglones; «245 + 387», no
+    if (!open) return h('div.dbz__papel.es-cuenta', { class: spoken }, h('p', op.text));
     const lines = steps?.lines ?? (trick ? [trick] : []);
     return h('div.dbz__truco', { class: { 'sin-pasos': !lines.length } },
-      h('div.dbz__papel.es-pasos', h('p.dbz__op', op.text, ' = ', h('b', String(op.result))), steps ? bloquesEl(steps) : null),
+      h('div.dbz__papel.es-pasos', { class: spoken }, h('p.dbz__op', op.text, ' = ', h('b', String(op.result))), steps ? bloquesEl(steps) : null),
       lines.length ? h('ol.dbz__lineas', lines.map((line, i) => { const [lead, strong] = stepParts(line); return h('li', lines.length > 1 ? h('i', { aria: { hidden: 'true' } }, String(i + 1)) : null, h('span', lead, strong ? h('b', { class: { 'es-junta': strong.includes('=') } }, strong) : null)); })) : null);
   }
   function Word({ word }) {

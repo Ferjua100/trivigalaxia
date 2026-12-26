@@ -8,6 +8,7 @@ import { NOT_FOUND_MESSAGE, REACHABLE_SQL } from './common.js';
 import { errors } from '../../lib/errors.js';
 
 const ALOUD_KEY = 'assignments:aloud';
+const SAME_MS = 5000;        // el cofre se da en la misma jugada que termina los deberes
 const LIMITS = { past: 40, done: 20 };           // los hechos, como en los de antes
 const GIVEN = new Set(['wood', 'coins', 'none']);
 const CLASSIC_STATUS = { pending: 'todo', started: 'half', done: 'done' };
@@ -33,9 +34,12 @@ export function createStudent(ctx, parts) {
     one: db.prepare(`SELECT ${COLUMNS} ${REACHABLE_SQL} AND a.id = @id`),
     pending: db.prepare(`SELECT COUNT(*) ${REACHABLE_SQL} AND p.finished_at IS NULL AND a.closed_at IS NULL AND COALESCE(p.due_day, a.due_day) >= @oldest`).pluck(),
     messages: db.prepare(`SELECT COUNT(*) ${REACHABLE_SQL} AND p.feedback IS NOT NULL AND p.feedback != '' AND p.feedback_at <= @now AND p.seen_at IS NULL`).pluck(),
+    saved: db.prepare("SELECT 1 FROM chests WHERE user_id = @userId AND chest_type = @type AND source = 'game:homework' AND created_at BETWEEN @from AND @to LIMIT 1").pluck(),
     read: db.prepare('UPDATE assignment_people SET seen_at = @now WHERE assignment_id = @id AND user_id = @userId AND feedback IS NOT NULL AND feedback_at <= @now AND seen_at IS NULL'),
   };
 
+  /** ¿Sigue en «Cofres», sin abrir, el que le dieron al terminar estos deberes? Así se le ofrece también en otra pantalla. */
+  const chestSaved = (row, userId) => row.chest === 'wood' && row.finishedAt !== null && sql.saved.get({ userId, type: ASSIGNMENTS.chest, from: row.finishedAt, to: row.finishedAt + SAME_MS }) === 1;
   const hasMessage = (row) => Boolean(row.feedback) && row.feedbackAt <= ctx.now();
   /** La voz: la que haya elegido o, si no ha tocado nada, encendida en 1.º y 2.º. */
   const aloudFor = (chosen, grade) => chosen ?? (grade ?? 3) <= ASSIGNMENTS.aloudToGrade;
@@ -102,6 +106,7 @@ export function createStudent(ctx, parts) {
       card: {
         ...toCard(row, stops, { today, aloud: ctx.services.users.getData(userId, ALOUD_KEY, null) }),
         noteText: row.note || null, messageText: hasMessage(row) ? row.feedback : null, fixed: parseJson(row.fixes, []).filter((fix) => fix.ok).length,
+        chestSaved: chestSaved(row, userId),
       },
     };
   }

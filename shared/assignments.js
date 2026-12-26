@@ -232,7 +232,7 @@ const STOP = { ...only('id kind label map total answered status right gone'), pa
 /** Los de antes, con los campos de hoy (services/homework.js, toStudent): su tarjeta sigue enseñando la dificultad. */
 const CLASSIC = { ...only('id groupId groupName title difficulty questionCount dueDay overdue closed repeatable withSounds status answered attempts bestCorrect bestPct total canPlay firstRewardPending'), packs: PACK };
 const CARD = {
-  ...only('id kind title groupName aloud lastAt again dueDay when extended minutes status closed next note withSounds chest canFix canRepeat noteText messageText fixed'),
+  ...only('id kind title groupName aloud lastAt again dueDay when extended minutes status closed next note withSounds chest canFix canRepeat noteText messageText fixed chestSaved'),
   stops: STOP, message: only('isNew'), homework: CLASSIC,
 };
 

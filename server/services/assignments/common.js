@@ -23,6 +23,13 @@ export const REACHABLE_SQL = `FROM assignment_people p
   JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1
   WHERE p.user_id = @userId AND p.excused_at IS NULL`;
 
+/**
+ * Cuántas ha sacado a la primera en un trabajo. En las preguntas y las cuentas es `correct`. En un crucigrama, `correct` son las palabras que
+ * ha puesto (las que pagan), y a la primera solo las que ni ha fallado ni se las ha enseñado Lumi. @param {string} w el alias de assignment_work
+ */
+export const firstTrySql = (w) => `CASE WHEN json_type(${w}.result, '$.rows') = 'array'
+  THEN (SELECT COUNT(*) FROM json_each(${w}.result, '$.rows') AS line WHERE NOT json_extract(line.value, '$.told') AND json_extract(line.value, '$.tries') = 0) ELSE ${w}.correct END`;
+
 export function createAccess(ctx) {
   const sql = {
     owned: ctx.db.prepare('SELECT a.id, a.group_id AS groupId, a.batch_id AS batchId FROM assignments a JOIN class_groups g ON g.id = a.group_id WHERE a.id = ? AND g.teacher_id = ?'),

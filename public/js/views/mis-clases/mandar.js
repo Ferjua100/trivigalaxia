@@ -20,7 +20,7 @@ import { escenaEl } from '/js/art/deberes.js';
 import { ASSIGNMENTS } from '/shared/assignments.js';
 import { actionFailed, failBox } from './profe-comun.js';
 import { CheckRow, Sheet, artOf, hideSent, keepFocus, sendArt, sent } from './mandar/comun.js';
-import { addTask, keepsDraft, minutesFor, minutesText, newRequestId, oneWarning, peopleText, planBody, questionsTask, sendButton, sentText, setCount, unfinished, untilJune, dueText, freshRecipe } from './mandar/estado.js';
+import { addTask, keepsDraft, minutesFor, minutesText, newRequestId, oneWarning, peopleText, planBody, questionsTask, sendButton, sentText, setCount, troubleOf, unfinished, untilJune, dueText, freshRecipe } from './mandar/estado.js';
 import { WhatPanel } from './mandar/paradas.js';
 import { WhoField } from './mandar/quien.js';
 import { WhenField } from './mandar/cuando.js';
@@ -60,6 +60,7 @@ export async function SendView(ctx) {
         if (recipe.tasks.length === S.recipe.tasks.length) recipe.tasks.forEach((task, i) => { const old = S.recipe.tasks[i]; if (task !== old && task.kind === old.kind && task.pool && old.pool && S.seen.has(old)) S.seen.set(task, S.seen.get(old)); });
       }
       S.recipe = recipe; if (touch) S.touched = true;
+      if (parts) parts.errorBox.hidden = true;                  // lo que no se pudo mandar ya no es esto
       if (preview) askPreview();
       refresh(); draftSoon();
     },
@@ -76,6 +77,8 @@ export async function SendView(ctx) {
     /** Pide la vista previa ya y espera a que llegue. `exclude`: ids que no pueden volver a salir. */
     preview: (o) => runPreview(o),
     refresh: () => refresh(),
+    /** Algo de esa parada está apagado en el Panel: { text, panel } o null. Lo ya mandado no se mira: sigue su curso. */
+    trouble: (task) => (S.editing ? null : troubleOf(task, S.start)),
     open: openSub, back: closeSub,
     failed: (e) => actionFailed(ctx, e),
   };
@@ -116,8 +119,8 @@ export async function SendView(ctx) {
   }
   async function runPreview({ exclude } = {}) {
     clearTimeout(previewTimer); previewCtl?.abort();
-    // Un crucigrama a medio escribir no se pregunta: el servidor lo devolvería.
-    const ctl = previewCtl = new AbortController(), asked = { ...S.recipe, tasks: S.recipe.tasks.filter((task) => !unfinished(task)) }, skipped = S.recipe.tasks.length - asked.tasks.length;
+    // Un crucigrama a medio escribir, o algo apagado en el Panel, no se pregunta: el servidor lo devolvería, y las demás paradas sí se pueden ver.
+    const ctl = previewCtl = new AbortController(), asked = { ...S.recipe, tasks: S.recipe.tasks.filter((task) => !unfinished(task) && !M.trouble(task)) }, skipped = S.recipe.tasks.length - asked.tasks.length;
     if (S.gone) return null;
     if (!asked.tasks.length) { S.stale = false; S.serverMinutes = null; S.warnings = []; refresh(); return null; }
     S.stale = true;
@@ -146,6 +149,7 @@ export async function SendView(ctx) {
       if (e?.name === 'AbortError' || ctl.signal.aborted) return null;
       S.stale = false; S.failed = e;
       const { reason, ids, available } = e.details ?? {};
+      if (isOff(e) && await lookAgain()) { S.failed = null; if (!exclude) return runPreview(); }
       if (reason === 'stale_question' && ids?.length) {     // alguna ya no vale: se quita y se piden otras, una sola vez
         const gone = new Set(ids), tasks = S.recipe.tasks.map((task) => (task.kind === 'questions' ? { ...task, pool: task.pool?.filter((one) => !gone.has(one)) ?? null, fixed: task.fixed.filter((one) => !gone.has(one)) } : task));
         S.recipe = { ...S.recipe, tasks }; S.failed = null;
@@ -157,6 +161,18 @@ export async function SendView(ctx) {
       refresh();
       throw e;
     }
+  }
+  /** Han apagado algo en el Panel con esta pantalla abierta. */
+  const isOff = (e) => ['pack_off', 'mode_off', 'difficulty_off'].includes(e?.details?.reason);
+  /** Mira otra vez qué se puede mandar. @returns {Promise<boolean>} true si ya se sabe qué parada es: lo dice ella */
+  async function lookAgain() {
+    try {
+      const start = await getStart(S.start.group.id);
+      if (S.gone) return false;
+      S.start = start;
+    } catch { return false; }
+    refresh();
+    return S.recipe.tasks.some((task) => M.trouble(task));
   }
   const recipeDay = (recipe) => recipe.due?.day;
   const minutes = () => (!S.stale && S.serverMinutes) || minutesFor(S.recipe, S.start, { letters: S.letters });
@@ -207,6 +223,7 @@ export async function SendView(ctx) {
     } catch (e) {
       S.sending = false;
       if (e?.name === 'AbortError') return;
+      if (isOff(e) && await lookAgain()) { ctx.sfx.play('error'); askPreview(); document.querySelector('[data-aviso="apagado"] button')?.focus(); return; }
       showError(e);
     }
   }
@@ -231,7 +248,8 @@ export async function SendView(ctx) {
     ctx.sfx.play('error');
     refresh();
     if (reason === 'secret_in_text') { openOptions(M, { field: field === 'note' ? 'note' : 'title', error: ctx.api.messageOf(e) }); return; }
-    const known = ['not_enough_questions', 'max_assignments', 'calc_unavailable', 'max_plans', 'too_much', 'closed', 'started', 'batch_gone', 'not_member', 'secret_not_possible', 'rest_not_reusable'].includes(reason);
+    // Lo que el servidor sabe explicar, con sus palabras. Un corte, o una pregunta que ya no valía (se cambia sola), se arreglan probando otra vez.
+    const known = e.status >= 400 && e.status < 500 && reason !== 'stale_question';
     if (reason === 'stale_question') { S.recipe = { ...S.recipe, tasks: S.recipe.tasks.map((task) => (task.pool ? { ...task, pool: null } : task)) }; askPreview(); }
     mount(parts.errorBox, h('p', known ? ctx.api.messageOf(e) : S.editing ? 'No se han podido guardar. Sigue todo aquí.' : 'No se han podido mandar. Sigue todo aquí.'),
       known ? null : Button({ label: 'Probar otra vez', size: 'sm', variant: 'secondary', dataset: { act: 'otra-vez' }, onClick: send }));
@@ -291,7 +309,7 @@ export async function SendView(ctx) {
     parts.home.classList.toggle('es-medida', recipe.tailored);
     parts.moreText.textContent = optionsText(M);
     paintSky();
-    const say = sendButton({ recipe, start, schedule: S.onlyNext ? null : schedule, sentTo: S.rest?.userIds, editing: !!S.editing || S.onlyNext, pick: parts.who.pick() });
+    const say = sendButton({ recipe, start, schedule: S.onlyNext ? null : schedule, sentTo: S.rest?.userIds, editing: !!S.editing || S.onlyNext, pick: parts.who.pick(), blocked: recipe.tasks.some((task) => M.trouble(task)) });
     parts.button.setLabel(say.label.replace(/(\d\.º) (?=\S{1,2}(\s|$))/g, '$1\u00a0'), say.sub);      // «4.º A» no se parte en dos renglones
     parts.button.setDisabled(say.disabled); parts.button.classList.toggle('btn--shine', !say.disabled);
     parts.under.textContent = !n || S.editing || S.programId ? '\u00a0' : drafts() ? 'Aún sin mandar. Si sales, te espera aquí.' : 'Aún sin mandar';
@@ -343,7 +361,7 @@ export async function SendView(ctx) {
     if (groupIds.join() === S.recipe.groupIds.join() || S.gone) return;
     const main = groupIds.includes(S.start.group.id) ? S.start.group.id : groupIds[0];
     try {
-      if (main !== S.start.group.id) { S.start = await ctx.api.get(`/assignments/start?groupId=${main}`, { signal: ctx.signal }); S.planId = null; S.planOwn = false; }
+      if (main !== S.start.group.id) { S.start = await getStart(main); S.planId = null; S.planOwn = false; }
       parts.who.reset();
       M.set({ ...S.recipe, groupIds: [main, ...groupIds.filter((one) => one !== main)], audience: { kind: 'class' }, people: {} });
     } catch (e) { M.failed(e); }
@@ -398,12 +416,16 @@ export async function SendView(ctx) {
     } catch (e) { M.failed(e); }
   };
 
+  /** Lo que hace falta para una clase, con la cantidad de costumbre: la última usada; la primera vez, 10 (5 en 1.º y 2.º). */
+  async function getStart(groupId) {
+    const start = await ctx.api.get(`/assignments/start?groupId=${groupId}`, { signal: ctx.signal });
+    start.count = start.usual?.count ?? (start.group.grade <= 2 ? 5 : 10);
+    return start;
+  }
   async function load() {
     mount(el, ScreenHeader({ title: 'Deberes', back: leave }), h('div.mnd-cols', Skeleton({ variant: 'card', height: '26rem' }), Skeleton({ variant: 'card', height: '26rem' })));
     try {
-      const start = await ctx.api.get(`/assignments/start?groupId=${id}`, { signal: ctx.signal });
-      // La cantidad de costumbre: la última usada; la primera vez, 10 (5 en 1.º y 2.º).
-      start.count = start.usual?.count ?? (start.group.grade <= 2 ? 5 : 10);
+      const start = await getStart(id);
       S.start = start; S.recipe = start.recipe;
       if (!start.group.people && !q.programado) { mount(el, ScreenHeader({ title: `Deberes para ${start.group.name}`, back: leave }), EmptyState({ guide: 'lumi', kind: 'amigos', size: 170, title: 'En esta clase aún no hay nadie.', text: 'Dales el código y podrás mandar deberes.', action: Button({ label: 'Ver el código', icon: 'sala', dataset: { act: 'codigo' }, onClick: () => ctx.navigate(classUrl) }) })); return; }
       await openWith();

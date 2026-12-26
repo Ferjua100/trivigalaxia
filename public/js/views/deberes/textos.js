@@ -15,6 +15,7 @@ const utc = (day) => new Date(`${day}T00:00:00Z`);
 const daysTo = (day, today) => Math.round((utc(day) - utc(today)) / DAY);
 const WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: 'UTC' });
 const LONG = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const SHORT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const upFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const faltan = (n, one, more) => (n === 1 ? `Te falta 1 ${one}` : `Te faltan ${n} ${more}`);
@@ -22,15 +23,16 @@ export const faltan = (n, one, more) => (n === 1 ? `Te falta 1 ${one}` : `Te fal
 /* ───────── fechas y duración ───────── */
 
 /** «lunes», y con el día y el mes si no es de los seis siguientes. */
-const dayName = (day, today) => (daysTo(day, today) < 7 ? WEEKDAY.format(utc(day)) : LONG.format(utc(day)).replace(',', ''));
+const dayName = (day, today, long = LONG) => (daysTo(day, today) < 7 ? WEEKDAY.format(utc(day)) : long.format(utc(day)).replace(',', ''));
 export const whenIs = (card, today) => card.when ?? whenOf(card.dueDay, today);
-export function dueText(card, today) {
+/** @param {{ short?: boolean }} o  short: «Para el 19 de enero», sin el día de la semana, donde hay poco sitio */
+export function dueText(card, today, { short = false } = {}) {
   if (!card.dueDay) return '';
   const when = whenIs(card, today);
   if (when === 'past') return '¡Aún puedes hacerlos!';
   if (when === 'today') return 'Para hoy';
   if (when === 'tomorrow') return 'Para mañana';
-  return `Para el ${dayName(card.dueDay, today)}`;
+  return `Para el ${dayName(card.dueDay, today, short ? SHORT : LONG)}`;
 }
 /** Dentro de una frase: «para mañana». */
 const dueSmall = (card, today) => (whenIs(card, today) === 'past' ? '¡aún puedes hacerlo!' : dueText(card, today).replace(/^P/, 'p'));
@@ -229,7 +231,7 @@ export function finOf(finish, { kind, words = [] } = {}) {
   const share = finish.total ? finish.right / finish.total : 1;
   if (kind === 'crossword') {
     const [word] = words;
-    return { title: '¡Crucigrama completo!', guide: words.length > 1 ? `${upFirst(word.toLowerCase())} y otras se te resistieron. ¡Ya las sabes!` : word ? `${upFirst(word.toLowerCase())} se te resistió. ¡Ya la sabes!` : '¡Todas! Da gusto verte.', mood: 'celebrate' };
+    return { title: '¡Crucigrama completo!', guide: words.length > 1 ? `${upFirst(word.toLowerCase())} y otras se te resistieron. ¡Ya las sabes!` : word ? `${upFirst(word.toLowerCase())} se te resistió. ¡Ya la sabes!` : share < 1 ? '¡Al final las has sacado todas tú!' : '¡Todas! Da gusto verte.', mood: 'celebrate' };
   }
   if (share >= 1) return { title: '¡Parada perfecta!', guide: '¡Todas! Da gusto verte.', mood: 'celebrate' };
   if (share >= 0.7) return { title: '¡Parada hecha!', guide: '¡Muy bien!', mood: 'cheer' };

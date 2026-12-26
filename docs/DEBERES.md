@@ -533,9 +533,12 @@ Start = { today: '2027-01-10', group: { id: 4, name: '3.º B', color, grade: 3, 
   dueChoices: [{ day: '2027-01-11', label: 'Mañana' }, { day: '2027-01-13', label: 'Miércoles' }, { day: '2027-01-15', label: 'Viernes' }], usualDay: '2027-01-15',
   packs: [{ id: 'mates', name: 'Matemáticas', emoji, colors, style, seconds: [null, 34, 31, 36, 40], hard: true,   // los suyos primero; hard = «Les está costando»; seconds = por pregunta y dificultad
     concepts?: [{ id: 'fracciones', label: 'Fracciones', short: 'las fracciones', plural: true, available: [null, 12, 30, 9, 4] }] }],   // solo Mates y Lengua (§23.1), sin «otras»; las que quedan por dificultad: conceptCounts() dice si se ofrece y con cuántas
-  ownPacks: [..], subgroups: [Subgroup], people: [{ userId, alias, avatar }],
+  usual: { count: 10, difficulty: null },              // count: siempre una de ASSIGNMENTS.counts, aunque lo último fueran 8 elegidas una a una
+  ownPacks: [{ …como packs, total, available: [null, 8, 0, 0, 0], withSounds: [null, 8, 0, 0, 0] }],   // cuántas hay de cada dificultad: el «+» no pasa de ahí y se dice la que saldrá de verdad
+  others: [{ id, name, emoji, colors, style, off: true }],   // no se ofrecen, pero pueden venir en unos deberes de otro día: planetas apagados y paquetes de otros docentes
+  subgroups: [Subgroup], people: [{ userId, alias, avatar }],
   draft: null | { id, title }, again: [{ id, kind: 'path'|'classic', title, count, day }], kept: [{ id, title }],   // again: los 3 últimos DISTINTOS (recetas iguales, una vez)
-  can: { calc: true, crossword: true, sounds: true, experto: true }, noSchool: [{ day: '2027-01-15', name: 'Fiesta' }] }
+  can: { calc: true, crossword: true, sounds: true, experto: true, levels: [1, 2, 3, 4] }, noSchool: [{ day: '2027-01-15', name: 'Fiesta' }] }
 
 Preview = { recipe, minutes: 6, warnings: [{ code: 'repeated'|'long'|'few'|'sent_before'|'no_school', text }],
   tasks: [{ kind: 'questions', questions: [TeacherQuestion], bag: [TeacherQuestion], available: 143 }        // questions = iguales para todos; bag = de donde salen las demás
@@ -612,7 +615,7 @@ Steps = { kind: 'resta'|'suma', lines: ['A 2 no le puedes quitar 7. Abre una dec
 | Petición | Respuesta |
 |---|---|
 | `GET /assignments/mine` | `{ today, cards: [Card], messages: 1, globes: [{ groupId, groupName, stage: 0-4, flown: 3 }], notice: null \| Notice }` |
-| `GET /assignments/mine/:id` | `{ today, card: Card + { noteText, messageText, fixed } }` |
+| `GET /assignments/mine/:id` | `{ today, card: Card + { noteText, messageText, fixed, chestSaved? } }` |
 | `POST /assignments/mine/:id/message` | `{ ok: true }`: lo ha leído |
 | `POST /assignments/mine/notice` `{ id }` | `{ ok: true }`: ya lo ha visto |
 | `POST /assignments/mine/voice` `{ on }` | `{ ok: true }`: la voz, solo dentro de los deberes (§18) |
@@ -622,7 +625,7 @@ Steps = { kind: 'resta'|'suma', lines: ['A 2 no le puedes quitar 7. Abre una dec
 
 ```js
 Card = { id, kind: 'path'|'classic', title, groupName, aloud /* 1.º y 2.º: true de salida */, lastAt, again: true? /* se los han vuelto a poner */, dueDay, when: 'today'|'tomorrow'|'soon'|'later'|'past', extended: true?, minutes: 10,
-  status: 'todo'|'half'|'done', closed, stops: [Stop], next: 71 | null, note: true, message: null | { isNew: true }, withSounds, chest: 'locked'|'look'|'given'|null, canFix: 2, canRepeat,
+  status: 'todo'|'half'|'done', closed, stops: [Stop], next: 71 | null, note: true, message: null | { isNew: true }, withSounds, chest: 'locked'|'look'|'given'|null, canFix: 2, canRepeat, chestSaved?: true /* solo en `/mine/:id`: el cofre está guardado y sin abrir */,
   homework?: {…}  /* solo 'classic': el objeto de hoy, para su tarjeta y su partida de siempre */ }
 Stop = { id, kind: 'questions'|'mistakes'|'calc'|'crossword', label, packs?, map?, total: 10, answered: 4, status, right?: 8 /* solo terminada */, gone? }
 Playing = { id, taskId, title, label, kind, pos: 1, stops: 3, answered, total, review?: { index: 1, total: 3, same: false, about: null | { q, yours, right, x, steps } } }
@@ -663,6 +666,7 @@ El primer intento sin anular (el `number` más bajo con `void = 0`) se cierra al
 - No pasa por `assertOn()` del Panel (§19.1). No gasta el cupo de envíos entre amigos ni la bolsa de ayudas.
 - Ayudas de Lumi: `POST /crosswords/plays/h-71/help { kind: 'clue'|'letter'|'word', row, seen }`; si aún no toca, `409 not_yet`. Cada fila del tablero lleva `gift: { letter: false, word: false }`. `clue` devuelve la otra pista y no cuenta como fallo. Con tus palabras, `gift.clue: false`: no hay otra.
 - Sin palabra secreta, `board.secret` y `board.col` son `null`: el tablero (`ui/cruci-board.js`) no pinta la columna, no deja adivinar nada y acaba con la última palabra.
+- **`right` y «a la primera»**, como en las demás paradas: las palabras sin ningún fallo y sin que Lumi las enseñara (`firstTrySql` en `common.js`), en el final, en el camino y en la lista del docente. Lo que se **paga** (`correct`) y lo que se **repasa** (`canFix`) no cambia: todas las que no enseñó Lumi, aunque se fallaran antes.
 - Premio nuevo `kind: 'task'` en `finish`: por palabra no enseñada entera, `ROW_COINS[tier]` y `ROW_XP[tier]` con el tier del curso de la clase (1.º-2.º → 0, 3.º-4.º → 1, 5.º-6.º → 2). Sin estrellas ni mapa. Después, en la misma transacción, `finishTask`.
 
 ### 8.4 Acabar
@@ -839,7 +843,7 @@ Van esas personas, la parada, la fecha de costumbre y un título neutro: «Resta
 
 ### 13.5 La pizarra: «Repasamos juntos»
 Pantalla propia, **sin sala y sin alumnos conectados**; no guarda nada. **Se abre desde la clase con un toque**: botón «Repasar en la pizarra» en cada tarjeta de «Ahora» y «Anteriores» que hayan acabado 5 personas (o todas, si son menos), sin pasar por los resultados. **Escape y Salir llevan a la clase**, nunca a los resultados. Hasta 8, de más a menos falladas, solo las que tienen 5 respuestas o más y 3 fallos o más; si se llega desde una frase, las suyas primero. Preguntas, cuentas y palabras (con su pista).
-La pregunta en grande → **Ver la respuesta** → la explicación o los pasos con bloques → **Otra parecida** (si no hay, el botón no sale; en cuentas siempre hay) → **La siguiente**. **Sin nombres, sin cuántos la fallaron, sin porcentajes, sin el título de los deberes.** Flechas y Espacio avanzan; Escape sale; botón de lupa para el tamaño. Si no hay ninguna que cumpla: «Todavía no hay preguntas que repasar juntos.»
+La pregunta en grande (las cuentas con palabras, «La mitad de 62», parten de línea; las de números encogen hasta caber, también con la lupa) → **Ver la respuesta** → la explicación o los pasos con bloques → **Otra parecida** (si no hay, el botón no sale; en cuentas siempre hay) → **La siguiente**. **Sin nombres, sin cuántos la fallaron, sin porcentajes, sin el título de los deberes.** Flechas y Espacio avanzan; Escape sale; botón de lupa para el tamaño. Si no hay ninguna que cumpla: «Todavía no hay preguntas que repasar juntos.»
 
 ### 13.6 Evolución e informe para tutoría
 - Títulos: «Cómo va cambiando» · «De cada 100 preguntas parecidas, cuántas acierta.» · «¿Va a mejor en cada tema?» (sin datos, una sola línea: «Aún no hay bastantes para comparar.»). La gráfica va **siempre de 0 a 100**. En el informe, «Cómo ha cambiado» sale sin marcar si baja más de 10.
@@ -911,7 +915,9 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Sus fallos | «22 tienen fallos que repasar. A 3 les saldrán preguntas nuevas.» Ahí no sale «A medida» |
 | Nombre del título | a grupo o persona: «El título lo ve quien los recibe. Mejor «Restas» que «Refuerzo de restas».» |
 | Sin alumnos | «En esta clase aún no hay nadie. Dales el código y podrás mandar deberes.» · **Ver el código** |
-| Error | «No se han podido mandar. Sigue todo aquí.» · **Probar otra vez** |
+| Algo apagado en el Panel | en su parada: «Matemáticas está apagado en el Panel.» (o los crucigramas, o «Experto») · **Quitar** · **Ir al Panel** · el botón de mandar, apagado: «Hay algo que ahora no se puede mandar» |
+| Un paquete propio corto | con 8 preguntas, se queda en 5 y el «+» no sube; la dificultad que se lee es la que saldrá: «5 fáciles» |
+| Error | si el servidor sabe qué pasa, con sus palabras; si no: «No se han podido mandar. Sigue todo aquí.» · **Probar otra vez**. Se quita al cambiar las paradas |
 
 Los avisos (largo, fiesta, repetidos, pocas preguntas) son **una línea en ámbar** encima del botón, uno cada vez. Nunca una ventana.
 
@@ -988,6 +994,7 @@ Islas flotantes con piedras de luz y un cofre arriba (`escenaEl` de `maquetas/ar
 | La primera vez | Lumi, con voz: «Cada isla es una parada. ¡Toca el botón grande!» · debajo: «Hazlas en el orden que quieras. Todo se guarda.» |
 | Tras 14 días o más sin deberes | «¡Qué bien verte! Empezamos por una cortita.» Brilla la más corta |
 | Se los han vuelto a poner | «Tu profe te los ha vuelto a poner.» |
+| Cofre sin abrir | «Tu cofre te espera» · **Abrir el cofre**, también desde otra pantalla |
 | Más días | la fecha suya y «Tu profe te ha dado hasta el lunes.» Nada más |
 | Cerrados a medias | «Tu profe ya ha cerrado estos deberes. Lo que hiciste está guardado.» |
 | Borrados | «Estos deberes ya no están. Lo que has ganado es tuyo.» |
@@ -998,7 +1005,7 @@ Las pantallas de hoy, con «Parada 1 de 3 · Matemáticas» arriba y **sin punto
 Pausa: «Deberes en pausa» · «Tus respuestas están guardadas. Sigue cuando quieras, hoy u otro día.» · **Seguir** · **Dejarlo para luego**. Al salir: «¡Guardado! Te esperan en «Deberes».» Al volver: «¡Seguimos! Te faltan 4 preguntas.» En otro sitio: «Has seguido estos deberes en otra pantalla. Aquí ya no hace falta.» · **Ver mis deberes**. Sin conexión: «No hay conexión. Lo que has contestado está guardado; en cuanto vuelva, seguimos.» · **Probar otra vez**.
 Crucigrama: «Otra pista» · «Enséñame una letra» · «¿Vemos esta palabra? Luego la repasamos.» · al acabar con palabra secreta: «¡Has descubierto la palabra secreta: **INVIERNO**!»
 
-**Sin cuenta atrás** («3, 2, 1») y sin etiqueta de planeta: arriba ya pone la asignatura. La palabra de ánimo sale **encima** de la tarjeta, nunca sobre el texto, y al fallar varía («¡Casi!», «Mira cómo es»…). Con pasos, no sale además «La respuesta es». En las sumas, el teclado no lleva «−» ni «,».
+**Sin cuenta atrás** («3, 2, 1») y sin etiqueta de planeta: arriba ya pone la asignatura. La palabra de ánimo sale **encima** de la tarjeta, nunca sobre el texto (como aquí no hay fila de etiquetas, el globo del guía sube más que en una partida), y al fallar varía («¡Casi!», «Mira cómo es»…). Con pasos, no sale además «La respuesta es». En las sumas, el teclado no lleva «−» ni «,».
 
 ### 15.5 Fin de parada
 «8 de 10 a la primera», en luces con forma además de color. **Nunca porcentajes.** Botones: **Siguiente parada** (grande) · Ver las que se me resistieron · Seguir otro día.
@@ -1009,7 +1016,7 @@ Crucigrama: «Otra pista» · «Enséñame una letra» · «¿Vemos esta palabra
 | 70 % o más | «¡Parada hecha!» | «¡Muy bien!» |
 | 40-69 % | «¡Parada hecha!» | «¡Bien hecho! Las que se te resistieron están explicadas.» |
 | menos | «¡Parada hecha!» | «Has llegado hasta el final. Eso cuenta.» Y en grande «Has hecho las 10», no «1 de 10» |
-| Crucigrama | «¡Crucigrama completo!» | «{Palabra} se te resistió. ¡Ya la sabes!» |
+| Crucigrama | «¡Crucigrama completo!» | «{Palabra} se te resistió. ¡Ya la sabes!» · con fallos y sin palabras enseñadas: «¡Al final las has sacado todas tú!» |
 
 Y después: «Queda una parada.» · «Quedan 2 paradas.» · «¡Solo falta el cofre!»
 
@@ -1037,7 +1044,7 @@ Todos dentro del juego. **Uno por visita, dos al día**, de 8:00 a 21:00 y nunca
 | Nuevos | al entrar o al salir de la partida | «Tienes deberes nuevos: «{título}». Para el viernes.» · **Verlos** · varios: «Tienes 3 deberes nuevos.» |
 | Mañana | la tarde anterior, una vez, si no ha empezado | «Mañana es el día de «{título}». Son unos 10 minutos.» · **Empezar** · **Luego** |
 
-El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay ningún aviso.** Nada de cuentas atrás, «última oportunidad» ni «todos menos tú». Con una partida de Clásicos o un torneo a medias, el camino, el final, el repaso, el mensaje y los pies de «Mandar» acaban encima de la banda «¡Tu partida sigue en marcha!» (`--sobre-vuelta`): no tapa ningún botón.
+El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay ningún aviso.** Nada de cuentas atrás, «última oportunidad» ni «todos menos tú». Con una partida de Clásicos o un torneo a medias, el camino, el final, el repaso, el mensaje y los pies de «Mandar» acaban encima de la banda «¡Tu partida sigue en marcha!» (`--sobre-vuelta`): no tapa ningún botón. En un móvil bajo la banda va en una sola línea y la agenda encoge su dibujo, para que «Seguir» se vea al llegar.
 
 El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasados de 7 días como mucho; más de 9, «9+».
 
@@ -1086,14 +1093,14 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 ## 19. Panel del profe, pestañas antiguas, vuelta atrás y los ya mandados
 
 ### 19.1 Panel del profe
-Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado) sí se comprueba y, si falta algo, se para y lo dice. Con Crucigramas apagado, la ficha no se dibuja.
+Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado, «Otra vez») sí se comprueba y, si falta algo, se para y lo dice: al abrirlo, en la parada que sea (`troubleOf`, con `others` y `can` de `Start`); si se apaga con la pantalla abierta, al mandar (`403 locked`, `details.reason` `pack_off`, `mode_off` o `difficulty_off`). Un planeta de otro docente que deja la tienda queda apagado, y quien lo use puede encenderlo en su Panel. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
 - `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
 - Una pestaña vieja ve los de antes, puede seguir mandando de los de antes y, al abrir otra pantalla, le sale «Hay una versión nueva del juego». Con una partida nueva a medias, `client_outdated`. El aviso de versión nueva sale al volver al camino, nunca a mitad de una parada.
 
 ### 19.3 Vuelta atrás a la versión anterior
-Los deberes nuevos **no se ven** y al volver a actualizar están donde estaban. No se pierde nada: las fotos y audios los guarda un disparador de la base [probado]. Los programados no salen mientras tanto. Una partida a medias espera apartada y no estorba [probado]. **Límite**: si el servidor se cae sin apagarse *y además* se pone la versión anterior, esa partida da error, como hoy la Escalera: volver atrás siempre con un apagado ordenado.
+Los deberes nuevos **no se ven** y al volver a actualizar están donde estaban. No se pierde nada: las fotos y audios los guarda un disparador de la base [probado]. Los programados no salen mientras tanto. Una partida a medias espera apartada y no estorba [probado]. **Límite**: si el servidor se cae sin apagarse *y además* se pone la versión anterior, quien tuviera una parada a medias no puede empezar otra partida suelta durante un cuarto de hora, ni dejar esa. Después se arregla solo y no pierde nada [probado]. Volver atrás, siempre con un apagado ordenado.
 
 **Pasos para volver atrás**: 1) parar la versión nueva con normalidad y esperar a que acabe. 2) Si se cayó de golpe, **arrancarla otra vez y volver a pararla bien** antes de nada: eso aparta las partidas a medias. 3) Poner la versión anterior. 4) Al volver a la nueva, todo sigue donde estaba. La copia de seguridad de antes de publicar, siempre.
 
@@ -1158,6 +1165,7 @@ Se hacen, puntúan, pagan y se corrigen **igual que hoy**: mismas preguntas, dif
 14. **Los de antes**: `clases-*.test.js` pasan **sin tocar ni una línea**.
 20. **Interruptores** (`deberes-interruptores.test.js`): apagados de salida, nada se ve ni corre; apagar no pierde nada, encender no manda lo atrasado; el globo cobrado se queda.
 21. **El cierre** (`deberes-cierre.test.js` y, con navegador, `deberes-cierre-navegador.test.js`): una por fallo de §22.7.
+22. **Lo que salió al usarlo con todo lo demás** (`deberes-arreglos.test.js` y, con navegador, `deberes-arreglos-navegador.test.js`).
 
 **Con navegador** (una vez, al final de cada parte de pantalla): los 3 toques contados; capturas de las cinco medidas; teclado de principio a fin; dos cuentas comparadas (solo cambia el texto de las preguntas); informe en una hoja; 0 errores de consola.
 
@@ -1232,9 +1240,10 @@ Tras usarlos como un cole durante un curso simulado y buscarles las vueltas. Cad
 - **Nombres.** Docente: siempre la asignatura, corta («Matemáticas», «Lengua», «Ciencias»); el planeta, en pequeño debajo, solo al elegir tema. Alumno, en los deberes: solo la asignatura. El resto del juego, como estaba. Las cuentas son «Cálculo» o lo que sean («Restas»).
 - **El buscador** entiende contenidos y asignaturas («fracciones», «restas llevando», «tildes») y empieza por lo del curso de la clase.
 - **En 1.º** no entran en Matemáticas preguntas con números de más de 99, salvo que se elijan una a una.
-- **Mandar a varias clases** lee el historial una sola vez: a 8 clases con 24 deberes cada una, 16 ms; a medida, 33 ms [medido, máquina tranquila]. Antes, 345 y 639.
+- **Mandar a varias clases** lee el historial una sola vez y no repite lo que sale igual en todas (`D.memo` en `build.js`). A medida, a 8 clases de 23, con cinco paradas distintas (Mates, Lengua, sus fallos, cálculo y crucigrama): unos 150 ms de procesador; sin `D.memo`, 256. A una clase, 32 ms; con una sola parada, 17 [medido con contenido real y la máquina ocupada; en un servidor con medio procesador será el doble o más, supuesto]. Los 33 ms que ponía aquí antes eran de una sola parada.
 - **Retirar** dos envíos distintos a la vez se rechaza: juntarlos perdía uno.
 - **Textos**: se quitan los caracteres que no se ven y los que giran el texto; si no queda nada, cuenta como vacío.
+- **Al usarlo junto a todo lo demás** (`deberes-arreglos*.test.js`): tras mandar 8 «Una a una», lo siguiente no se podía mandar; los de antes decían «undefined»; la respuesta buena de Reloj y Dinero salía mal al docente; con algo apagado en el Panel no se decía qué; «La mitad de 62» se cortaba en la pizarra; el crucigrama contaba como «a la primera» lo fallado; y el camino, sin hueco, se dibujaba con tamaños negativos.
 - **La página de la clase** deja el código en una línea que se abre al tocarla, si ya hay gente.
 
 ---

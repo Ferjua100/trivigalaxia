@@ -8,6 +8,7 @@ import { parseJson } from '../../db/index.js';
 import { gameDay } from '../../lib/dates.js';
 import { emptyRewards } from '../rewards.js';
 import { createAttempts } from '../groups/attempts.js';
+import { firstTrySql } from './common.js';
 
 const GONE_KEEP = { ms: 5 * 60_000, max: 4000 };
 const GIVEN = new Set(['wood', 'coins', 'none']);
@@ -18,7 +19,7 @@ export function createFinish(ctx, parts) {
   const sql = {
     // Una fila por parada: su primer intento que vale (`number` más bajo con void = 0) y el que tenga abierto. No lee content, answers ni picks,
     // salvo contar las contestadas del abierto.
-    stops: db.prepare(`SELECT k.assignment_id AS assignmentId, k.id, k.pos, k.kind, k.total, k.config, f.id AS workId, f.correct AS right, f.total AS worked, f.blind, f.finished_at AS finishedAt,
+    stops: db.prepare(`SELECT k.assignment_id AS assignmentId, k.id, k.pos, k.kind, k.total, k.config, f.id AS workId, ${firstTrySql('f')} AS right, f.total - f.correct AS missed, f.total AS worked, f.blind, f.finished_at AS finishedAt,
         o.id AS openId, o.number AS openNumber, o.updated_at AS openAt, CASE WHEN k.kind = 'crossword' THEN o.score ELSE json_array_length(o.answers) END AS answered,
         (SELECT MAX(updated_at) FROM assignment_work w WHERE w.task_id = k.id AND w.user_id = @userId AND w.void = 0) AS lastAt,
         EXISTS (SELECT 1 FROM assignment_work w WHERE w.task_id = k.id AND w.user_id = @userId AND w.void = 1) AS voided
@@ -62,14 +63,14 @@ export function createFinish(ctx, parts) {
   /**
    * Las paradas de unos deberes para esa persona, en orden.
    * @param {number[]} ids
-   * @returns {Map<number, Array<{ id, pos, kind, total, config, status: 'todo'|'half'|'done', answered, right: number|null, blind, lastAt, voided, gone, openId }>>} pos, desde 1
+   * @returns {Map<number, Array<{ id, pos, kind, total, config, status: 'todo'|'half'|'done', answered, right: number|null, missed, blind, lastAt, voided, gone, openId }>>} pos, desde 1. `right`: a la primera. `missed`: las que se repasan (de un crucigrama, solo las que enseñó Lumi)
    */
   function stopsOf(userId, ids) {
     const out = new Map(ids.map((id) => [id, []]));
     for (const row of sql.stops.all({ userId, ids: JSON.stringify(ids) })) {
       const config = parseJson(row.config, {}), done = row.finishedAt !== null, stops = out.get(row.assignmentId);
       const stop = {
-        id: row.id, pos: stops.length + 1, kind: row.kind, total: done ? row.worked : row.total, config, status: done ? 'done' : row.openId === null ? 'todo' : 'half',
+        id: row.id, pos: stops.length + 1, kind: row.kind, total: done ? row.worked : row.total, config, status: done ? 'done' : row.openId === null ? 'todo' : 'half', missed: done ? row.missed : 0,
         answered: done ? row.worked : row.answered ?? 0, right: done ? row.right : null, blind: done ? row.blind : 0, lastAt: row.lastAt, voided: row.voided === 1, openId: row.openId,
       };
       stop.gone = !done && isGone(stop, userId);
@@ -86,7 +87,7 @@ export function createFinish(ctx, parts) {
   /** Cuántas puede repasar ahora. Con el cofre en espera, las que le faltan por mirar aunque el docente haya quitado el repaso o los haya cerrado. */
   function canFix(person, stops) {
     if (!stops.length || (person.finishedAt === null && todoOf(stops).length)) return 0;
-    const tried = parseJson(person.fixes, []).length, left = stops.reduce((n, stop) => n + (stop.status === 'done' ? stop.total - stop.right : 0), 0) - tried;
+    const tried = parseJson(person.fixes, []).length, left = stops.reduce((n, stop) => n + stop.missed, 0) - tried;
     if (person.chest === 'look') return Math.max(0, Math.min(ASSIGNMENTS.lookCount - tried, left));
     return person.fixable && person.closedAt === null ? Math.max(0, Math.min(fixMaxOf(person.grade) - tried, left)) : 0;
   }
@@ -143,7 +144,7 @@ export function createFinish(ctx, parts) {
    */
   function settle(userId, taskId, { correct, total, result = null, blind = 0, secret }) {
     return ctx.tx(() => {
-      const assignmentId = sql.taskOf.get(taskId) ?? null, row = assignmentId === null ? null : sql.open.get(taskId, userId), shown = { right: correct, total, secret };
+      const assignmentId = sql.taskOf.get(taskId) ?? null, row = assignmentId === null ? null : sql.open.get(taskId, userId), shown = { right: result?.rows ? result.rows.filter((one) => !one.told && !one.tries).length : correct, total, secret };
       if (!row) return { finish: finishView(assignmentId, assignmentId === null ? { person: null, stops: [] } : stateOf(userId, assignmentId), shown), rewards: emptyRewards(), first: false };
       const now = ctx.now(), first = sql.first.get(taskId, userId) === row.number, before = sql.person.get(assignmentId, userId);
       sql.close.run({ now, correct, total, blind, late: before && gameDay(now) > before.dueDay ? 1 : 0, result: result && JSON.stringify(result), id: row.id });

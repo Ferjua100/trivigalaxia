@@ -8,7 +8,7 @@
 //   rightText(q)       pregunta guardada → la respuesta buena en palabras
 
 import { WRITE_MAX_LENGTH, answerText, isWrittenNear, isWrittenRight, rightAnswer } from '/shared/formats.js';
-import { isHands, isHandsRight, publicHands, rightHands, solutionOf } from '/shared/hands.js';
+import { handsVerdict, isHands, isHandsRight, publicHands, rightHands, solutionOf } from '/shared/hands.js';
 import { tidyDraft } from './propuestas.js';
 import { cleanText, shuffled } from './comun.js';
 
@@ -28,7 +28,9 @@ function served(q, order) {
 }
 
 export const shown = (q) => (q.t === 'tap' ? { ...q, map: q.mapView, correctAnswer: q.correct } : q);
-export const rightText = (q) => answerText(q, q.t === 'tap' ? q.correct : rightAnswer(q));
+/** Reloj y dinero: las que da el servidor al docente traen `a` ya resuelta (posiciones o piezas) y su `solution`; en las del editor, `a` es lo escrito («9:30», 340). */
+const solved = (q) => isHands(q) && q.solution ? q.solution.right ?? q.solution.way : null;
+export const rightText = (q) => answerText(q, q.t === 'tap' ? q.correct : solved(q) ?? rightAnswer(q));
 
 export function playable(q) {
   const common = { id: q.id, d: q.d, t: q.t, q: q.q, image: q.image ?? null, options: null, optionImages: null, explanation: q.x, sound: q.sound ?? null, say: q.say ?? '' };
@@ -36,7 +38,7 @@ export function playable(q) {
   switch (q.t) {
     case 'truefalse': return { ...common, correct: q.a === true, judge: whole((answer) => answer === (q.a === true)) };
     case 'tap': return { ...common, map: q.mapView, correct: q.correct, texts: q.names, judge: whole((answer) => q.correct.includes(answer)) };
-    case 'clock': case 'pay': return { ...common, hands: q.hands ?? publicHands(q), correct: rightHands(q), texts: q.solution ?? solutionOf(q), judge: whole((answer) => isHandsRight(q, answer)) };
+    case 'clock': case 'pay': return { ...common, hands: q.hands ?? publicHands(q), correct: solved(q) ?? rightHands(q), texts: q.solution ?? solutionOf(q), judge: whole((answer) => (q.solution ? handsVerdict(q.solution, answer).right : isHandsRight(q, answer))) };
     case 'write': return { ...common, ...served(q), judge: (answer) => ({ ...whole((text) => isWrittenRight(q, text))(answer), near: answer !== null && isWrittenNear(q, answer) }) };
     case 'match': case 'order': {
       const own = served(q, q.t === 'match' ? { left: shuffled(positions(q.left)), right: shuffled(positions(q.right)) } : mixed(q.items));

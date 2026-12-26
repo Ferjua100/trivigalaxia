@@ -19,7 +19,7 @@ import { LOOK_BUTTON, LOOK_DONE, OTHER_PERSON, PRACTICE, chestOf, fixedText, res
  *   finish: si se acaba de terminar · looked: viene de mirar las tres
  */
 export function Cofre(ctx, card, { today, finish = null, looked = false, onFix, onBack, onPath }) {
-  const kind = card.chest === 'look' ? 'look' : finish?.chest ?? (chestWaits(ctx, card.id) ? 'wood' : null);
+  const kind = card.chest === 'look' ? 'look' : finish?.chest ?? (card.chestSaved === true || chestWaits(ctx, card.id) ? 'wood' : null);
   if (kind === 'wood' && finish) keepChest(ctx, card.id);
   const text = chestOf(kind, card, { today, bonus: finish?.bonus || undefined });
   let state = kind === 'look' ? 'look' : kind === 'wood' ? 'closed' : 'open', gains = null;

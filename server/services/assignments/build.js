@@ -209,7 +209,10 @@ export function createBuild(ctx, parts) {
     };
     const desk = {
       user, recipe, groupId, grade, only, strict, fresh, stats, wrong, real, author, keys, exclude: new Set(exclude), ignore, allowed: allowedNow(), usual: usualOf(grade), seed: recipe.seed, texts, keyOf, questionOf, isMine, from,
-      members: members ?? audienceNow(recipe, groupId, only), notYet: notYetOf(user, groupIds), used: same.used ??= once(() => usedIn(groupIds, ignore)), rowsOf: (userId) => stats().get(userId) ?? [], wrongOf: (userId) => wrong().get(userId) ?? [], warnings: [],
+      members: members ?? audienceNow(recipe, groupId, only), notYet: notYetOf(user, groupIds), used: same.used ??= once(() => usedIn(groupIds, ignore)), 
+      /** Lo que sale igual para otra clase del mismo envío se hace una vez: con ocho clases, la espera de los demás se nota. */
+      memo: (name, make) => { if (!shared) return make(); const made = shared.made ??= new Map(); if (!made.has(name)) made.set(name, make()); return made.get(name); },
+      rowsOf: (userId) => stats().get(userId) ?? [], wrongOf: (userId) => wrong().get(userId) ?? [], warnings: [],
     };
     return desk;
   }
@@ -221,7 +224,8 @@ export function createBuild(ctx, parts) {
   }
 
   /** Lo que se puede elegir para esa parada, sin las que no han dado, las quitadas ni las que ya están puestas. */
-  function candidates(D, task, packIds) {
+  const candidates = (D, task, packIds) => D.memo(`hay:${D.grade}:${packIds}:${task.concept ?? ''}:${Boolean(task.sounds)}`, () => findCandidates(D, task, packIds));
+  function findCandidates(D, task, packIds) {
     const book = task.concept ? parts.recipe.concepts(packIds[0]) : null, soundsOn = ctx.services.control.isSoundsOn();
     const all = packIds.flatMap((id) => questionsOf(D.user, id)).filter((q) => D.allowed.includes(q.d) && fitsGrade(q, D.grade) && (!book || book.of.get(q.id) === task.concept));
     const withSound = Boolean(task.sounds) && soundsOn, since = D.fresh === null ? null : ctx.now() - D.fresh, used = D.used().ids;
@@ -294,8 +298,8 @@ export function createBuild(ctx, parts) {
 
   /** La bolsa: de lo que ya venía elegido y, hasta llegar, de lo que queda de cada dificultad que alguien necesite. */
   function bagFor(D, task, i, { packIds, common, pool, people }) {
-    const rng = createRng(`${D.seed}:${i}:bolsa`), { open } = candidates(D, task, packIds), taken = new Set([...common, ...pool].map((q) => q.id));
-    const free = rank(D, open.filter((q) => !taken.has(q.id)), rng), bag = { 1: [], 2: [], 3: [], 4: [] };
+    const { open } = candidates(D, task, packIds), taken = new Set([...common, ...pool].map((q) => q.id)), bagSeed = `${D.seed}:${i}:bolsa`;
+    const free = D.memo(`${bagSeed}:${D.grade}:${packIds}:${[...taken]}`, () => rank(D, open.filter((q) => !taken.has(q.id)), createRng(bagSeed))), bag = { 1: [], 2: [], 3: [], 4: [] };
     for (const q of pool) bag[q.d].push(q);
     const most = [0, 0, 0, 0];
     // Sin nadie todavía (un grupo vacío, la próxima tanda de un programado), la bolsa es la de alguien con la receta del curso.
@@ -410,7 +414,7 @@ export function createBuild(ctx, parts) {
       return { total: task.count, pay: payOf(D, task), config: { label: stopLabel(task) }, content, picks, sides, view: { ops: ops.map(({ key, text, result }) => ({ key, text, result })) } };
     },
 
-    crossword(D, task) {
+    crossword(D, task, i) {
       const clues = task.clues ?? 'auto', pay = payOf(D, task), shown = clues === 'auto' ? clueLevel(D.grade, 'auto') : clues;
       if (task.puzzle) {
         const puzzle = ctx.services.crosswordContent.get(task.puzzle);
@@ -418,11 +422,11 @@ export function createBuild(ctx, parts) {
         return { total: puzzle.rows.length, pay, config: { label: stopLabel(task), map: puzzle.map, secret: false, words: puzzle.rows.length }, content: { puzzle: task.puzzle, clues }, view: boardOf(puzzle, shown) };
       }
       if (task.words) {
-        const { board, warnings } = parts.words.build(task), puzzle = openMessage(null, board, { id: 'h-0' });
+        const { board, warnings } = D.memo(`palabras:${i}`, () => parts.words.build(task)), puzzle = openMessage(null, board, { id: 'h-0' });
         D.warnings.push(...warnings);
         return { total: puzzle.rows.length, pay, config: { label: stopLabel(task), map: task.map, secret: Boolean(task.secret), words: puzzle.rows.length }, content: { boards: { easy: board }, clues }, view: boardOf(puzzle, shown) };
       }
-      const boards = secretBoards(task), puzzle = openMessage(null, boards[shown], { id: 'h-0' });
+      const boards = D.memo(`secreta:${i}`, () => secretBoards(task)), puzzle = openMessage(null, boards[shown], { id: 'h-0' });
       if (findBadWord(task.secret)) D.warnings.push({ code: 'secret', text: 'Esa palabra puede sonar mal. Míralo antes de mandarla.' });
       return { total: puzzle.rows.length, pay, config: { label: stopLabel(task), map: task.map, secret: true, words: puzzle.rows.length }, content: { boards, clues }, view: boardOf(puzzle, shown) };
     },

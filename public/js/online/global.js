@@ -143,12 +143,19 @@ function pump() {
 /** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. La que ya se ha aceptado, no: lo que empieza es la suya. */
 function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard('busy'); } }
 
+/** Volver a invitar a la misma sala anula la invitación de antes: se quita, esté esperando o a la vista, para que «Unirme» no falle. */
+function dropOld({ code, from }) {
+  const same = (old) => old.code === code && old.from?.id === from?.id;
+  for (const [id, old] of waiting) if (same(old)) waiting.delete(id);
+  if (card && !card.accepted && same(card.inv)) closeCard('gone');
+}
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
   seen.add(inv.id);
   if (seen.size > 200) seen.delete(seen.values().next().value);
   // ya estoy en esa sala (acepté desde otra pestaña): nada que enseñar
   if (rc.room?.code === inv.code) return;
+  dropOld(inv);
   waiting.set(inv.id, inv);
   pump();
 }

@@ -132,7 +132,7 @@ export function createRecipe(ctx, parts) {
       const clues = v.oneOf(task.clues, 'pistas', CLUES, { field: 'clues', default: 'auto' });
       if (!loose) {
         if (!content?.available) throw reasonError('crossword_off', 'Ahora mismo no hay crucigramas.');
-        control.assertMode('crosswords');
+        control.assertMode('crosswords', { teacher: true });
       }
       if (task.words !== undefined && task.words !== null) return parts.words.clean(task, { loose, avoid: texts });
       if (task.puzzle !== undefined && task.puzzle !== null) {

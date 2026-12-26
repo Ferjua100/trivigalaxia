@@ -67,7 +67,11 @@ export function openCard(ctx, card, { from } = {}) {
 /* ───────── el final de una parada ───────── */
 const FINISH = 'tg:deberes:final:v1';
 /** final: { uid, finish, kind, label, review, answers, words, rewards, wallet } · se enseña una vez y aguanta una recarga. */
-export function putFinish(final) { forget(); try { sessionStorage.setItem(FINISH, JSON.stringify(final)); } catch { /* sin almacenamiento: se ve el camino, ya con la luz encendida */ } }
+export function putFinish(final) {
+  forget();
+  if (final.finish.chest === 'wood' && final.uid !== null) keepChest({ session: { me: { id: final.uid } } }, final.finish.id);      // si se va sin tocar «¡Vamos!», le espera en el camino
+  try { sessionStorage.setItem(FINISH, JSON.stringify(final)); } catch { /* sin almacenamiento: se ve el camino, ya con la luz encendida */ }
+}
 export function readFinish(ctx, id) {
   try { const x = JSON.parse(sessionStorage.getItem(FINISH) ?? 'null'); return x?.finish?.id === id && x.uid === uidOf(ctx) ? x : null; } catch { return null; }
 }
@@ -80,7 +84,7 @@ const seenList = () => { try { return JSON.parse(localStorage.getItem(ONCE) ?? '
 export const isSeen = (ctx, what) => seenList().includes(`${uidOf(ctx)}:${what}`);
 export function markSeen(ctx, what) { try { localStorage.setItem(ONCE, JSON.stringify([...seenList().filter((x) => x !== `${uidOf(ctx)}:${what}`), `${uidOf(ctx)}:${what}`].slice(-120))); } catch { /* modo privado */ } }
 
-/** El cofre que ya es suyo pero aún no ha abierto («Guardarlo para luego», o se fue la luz): el servidor solo sabe que se lo ha dado. */
+/** El cofre que ya es suyo pero aún no ha abierto («Guardarlo para luego», o se fue la luz): en otra pantalla lo dice `card.chestSaved`. */
 const box = (id) => `cofre-${id}`;
 export const chestWaits = (ctx, id) => isSeen(ctx, box(id));
 export const keepChest = (ctx, id) => markSeen(ctx, box(id));

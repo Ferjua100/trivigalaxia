@@ -438,6 +438,8 @@
       "concepts": []
      }
     ],
+    "usual": { "count": 10, "difficulty": null },
+    "others": [{ "id": "custom:15", "name": "El teatro", "emoji": "🎭", "colors": ["#7C9DFF", "#2B4FC0", "#FFCB4D"], "style": "rings", "off": true }],
     "ownPacks": [
      {
       "id": "custom:12",
@@ -456,7 +458,9 @@
        null,
        null
       ],
-      "total": 14
+      "total": 14,
+      "available": [null, 6, 8, 0, 0],
+      "withSounds": [null, 6, 8, 0, 0]
      }
     ],
     "subgroups": [
@@ -543,7 +547,8 @@
      "calc": true,
      "crossword": true,
      "sounds": true,
-     "experto": true
+     "experto": true,
+     "levels": [1, 2, 3, 4]
     },
     "noSchool": [
      {

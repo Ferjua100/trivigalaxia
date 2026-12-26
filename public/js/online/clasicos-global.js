@@ -64,9 +64,15 @@ function pump() {
 }
 /** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. */
 function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard(); } }
+/** Volver a invitar a la misma sala anula la invitación de antes: se quita, esté esperando o a la vista, para que «Unirme» no falle. */
+function dropOld({ code, from }) {
+  const same = (old) => old.code === code && old.from?.id === from?.id;
+  for (const [id, old] of waiting) if (same(old)) waiting.delete(id);
+  if (card && !card.accepted && same(card.inv)) closeCard();
+}
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
-  seen.add(inv.id); waiting.set(inv.id, inv); pump();
+  seen.add(inv.id); dropOld(inv); waiting.set(inv.id, inv); pump();
 }
 
 /* ---------- «¡Tu partida sigue en marcha!» ---------- */

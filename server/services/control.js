@@ -112,8 +112,8 @@ export default function createControlService(ctx) {
     if (!isPackOn(packId)) throw offError('pack_off', { packId }, teacher);
   }
 
-  function assertMode(mode) {
-    if (!isModeOn(mode)) throw offError('mode_off', { mode });
+  function assertMode(mode, { teacher = false } = {}) {
+    if (!isModeOn(mode)) throw offError('mode_off', { mode }, teacher);
   }
 
   /** Para una dificultad ELEGIDA por alguien ('auto' siempre vale: la pone el juego). */

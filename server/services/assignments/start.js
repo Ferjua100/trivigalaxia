@@ -9,6 +9,8 @@ import { dueOf, isSchool } from './calendar.js';
 import { signatureOf } from './recipe.js';
 
 const LAST = 'assignments:last', AGAIN = 3, AGAIN_LOOK = 40;
+/** La cantidad de costumbre, siempre una de las que se pueden mandar: la última vez pudieron ser 8 elegidas una a una. */
+const usualCount = (last, grade) => (Number.isInteger(last) ? ASSIGNMENTS.counts.reduce((best, n) => (Math.abs(n - last) < Math.abs(best - last) ? n : best)) : grade <= 2 ? 5 : 10);
 const capital = (text) => text.replace(/^./, (c) => c.toUpperCase());
 
 /** @param {object} ctx  @param {object} parts las demás piezas (services/assignments.js). Se usan al llamar, no al crear. */
@@ -68,13 +70,23 @@ export function createStart(ctx, parts) {
     // Los que cuestan y los que más usa, delante; los demás, en el orden del juego.
     return list.map((pack, i) => ({ pack, i })).sort((a, b) => b.pack.hard - a.pack.hard || b.pack.answers - a.pack.answers || a.i - b.i).map(({ pack: { answers, ...pack } }) => { void answers; return pack; });
   }
-  function ownPacksOf(user, grade) {
-    const { customPacks, homework } = ctx.services, out = [];
+  function ownPacksOf(user, group) {
+    const { customPacks, homework } = ctx.services, { build } = parts, out = [], { grade } = group, notYet = build.notYetOf(user, [group.id]), allowed = new Set(build.allowedNow());
     for (const { packId } of customPacks.list(user.id)) {
       try { homework.tools.describePack(user.id, packId); } catch { continue; }          // aún no llega a 5 preguntas
-      out.push({ ...parts.build.lookOf(packId), seconds: parts.build.secondsOf(user, packId, grade), total: parts.build.questionsOf(user, packId).length });
+      const all = build.questionsOf(user, packId), usable = all.filter((q) => allowed.has(q.d) && !notYet.has(q.id) && fitsGrade(q, grade)), count = (list) => [null, ...[1, 2, 3, 4].map((d) => list.filter((q) => q.d === d).length)];
+      // Cuántas hay de cada dificultad, sin y con las de sonido: el «+» no pasa de ahí y se dice la dificultad que saldrá de verdad
+      out.push({ ...build.lookOf(packId), seconds: build.secondsOf(user, packId, grade), total: all.length, available: count(usable.filter((q) => !q.snd)), withSounds: count(usable) });
     }
     return out;
+  }
+  /** Los que no se ofrecen pero pueden venir en unos deberes de otro día: planetas apagados y paquetes de otros docentes. Para decir su nombre y qué les pasa. */
+  function othersOf(user) {
+    const { packs, control, customPacks } = ctx.services;
+    return [
+      ...packs.list().filter(({ id }) => !control.isPackOn(id)).map(({ id }) => ({ ...parts.build.lookOf(id), off: true })),
+      ...customPacks.teacherPacks(ctx.services.users.getById(user.id)).filter(({ mine }) => !mine).map(({ packId, off }) => ({ ...parts.build.lookOf(packId), off })),
+    ];
   }
 
   // ───────── «Otra vez» (§12.4) ─────────
@@ -99,10 +111,10 @@ export function createStart(ctx, parts) {
     return {
       today, group: { id: group.id, name: group.name, color: group.color, grade, people: people.length }, groups: all.map(({ id, name, memberCount }) => ({ id, name, people: memberCount })), recipe, dueChoices, usualDay,
       // Lo de la última vez: cuántas preguntas y, si eligió dificultad en esta clase, cuál
-      usual: { count: last.count ?? (grade <= 2 ? 5 : 10), difficulty: before.difficulty ?? null },
-      packs: packsOf(user, info, today), ownPacks: ownPacksOf(user, grade), subgroups: parts.subgroups.ofGroup(group.id), people, draft: draft ? { id: draft.id, title: draft.title } : null, again: againOf(group.id),
+      usual: { count: usualCount(last.count, grade), difficulty: before.difficulty ?? null },
+      packs: packsOf(user, info, today), ownPacks: ownPacksOf(user, info), others: othersOf(user), subgroups: parts.subgroups.ofGroup(group.id), people, draft: draft ? { id: draft.id, title: draft.title } : null, again: againOf(group.id),
       kept: plans.filter(({ kind }) => kind === 'kept').map(({ id, title }) => ({ id, title })), noSchool: noSchoolFrom(today, holidays),
-      can: { calc: parts.calc.available(), crossword: Boolean(crosswordContent?.available) && control.isModeOn('crosswords'), sounds: control.isSoundsOn(), experto: control.isDifficultyOn(4) },
+      can: { calc: parts.calc.available(), crossword: Boolean(crosswordContent?.available) && control.isModeOn('crosswords'), sounds: control.isSoundsOn(), experto: control.isDifficultyOn(4), levels: [1, 2, 3, 4].filter((d) => control.isDifficultyOn(d)) },
     };
   }
 

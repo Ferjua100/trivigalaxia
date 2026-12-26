@@ -289,21 +289,21 @@ Al menos cuatro con un gesto que solo pueda ser suyo. `efectos()` pone chispas, 
 
 1. Pon `sitioGorro()` como **última pieza de la cabeza**, dentro de su articulación, para que se incline con ella; `sitioCuello()`, entre el cuerpo y la cabeza.
 2. `x`, `y`: donde cae en tu personaje el centro del ala o la visera (en Lumi, 120, 96). `escala`: `[ancho, alto]` si la cabeza es más ancha.
-3. Mira los doce y corrige los que haga falta en `mapas: { pirata: { dx, dy, giro, escala } }`: se suman, y la escala multiplica.
+3. Mira los veinte y corrige los que haga falta en `mapas: { pirata: { dx, dy, giro, escala } }`: se suman, y la escala multiplica.
 4. `piezas`: lo que no va en la cabeza. `gafas` (casa de la abuela), `panuelo` (campamento) y `correa` (Gran Hotel). Cada una con su sitio, o `null` si estorba. El pañuelo de los guías es otro dibujo (`gorros.js`): el de Lumi, bajo una boca, parecía una lengua; admite `colores: [luz, tono, borde]` si el rojo se pierde (Brasa lo lleva turquesa).
 5. Si una oreja, antena o cuerno choca con el ala, se dobla en CSS con `.gu-con-gorro` o `.gu-gorro-<mapa>`.
 6. Mira la lámina también con `&estado=think` y `&estado=celebrate`: el gorro debe seguir pegado. Sin tapar ojos ni gafas; con gorro, `think` ya no levanta la mirada (`comun.css`).
 
 ### 8.6 Mirarlo
 
-`/dev/guias.html?guia=<id>` (con `node tools/dev-static.mjs <puerto>`): vivo, diez estados, doce gorros, silueta y frases, a 200, 96 y 48 px sobre oscuro y claro. Sin `guia`, la familia junta.
+`/dev/guias.html?guia=<id>` (con `node tools/dev-static.mjs <puerto>`): vivo, diez estados, los gorros de los veinte mapas, silueta y frases, a 200, 96 y 48 px sobre oscuro y claro. Sin `guia`, la familia junta.
 `&ver=estados,gorros` · `&fondo=claro` · `&px=48` · `&estado=think` (el de los gorros) · `&animado=1`. **Un borde rojo de rayas quiere decir que ha salido Lumi porque tu dibujo falla**; el motivo está en la consola.
 
 Antes de darlo por bueno:
 
 - [ ] A 48 px se sabe quién es, en claro y en oscuro, y también en silueta.
 - [ ] Las diez expresiones se distinguen quietas, tapando el nombre.
-- [ ] Los doce gorros, a 200 y a 48, en `happy` y en `think`.
+- [ ] Los veinte gorros, a 200 y a 48, en `happy` y en `think`.
 - [ ] Animado: mirar varios fotogramas de cada estado; nada se despega ni asoma por detrás.
 - [ ] Junto a los demás parece de la misma casa, y ninguno se parece a otro.
 - [ ] No recuerda a ningún personaje conocido.

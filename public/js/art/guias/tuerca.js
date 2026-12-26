@@ -20,7 +20,10 @@ const llave = () => [P(LLAVE, null, stroke(METAL_B, 15)), P(LLAVE, null, stroke(
 export default {
   gorro: {
     x: 120, y: 73, escala: [1.3, 1.12],
-    mapas: { campamento: { dy: -8 }, jardin: { dy: -7 }, teatro: { dy: -3 }, pirata: { dy: -4 }, detectives: { dy: -4 } },
+    mapas: {
+      campamento: { dy: -8 }, jardin: { dy: -7 }, teatro: { dy: -3 }, pirata: { dy: -4 }, detectives: { dy: -4 },
+      castillo: { dy: 1, escala: [0.92, 0.82] }, pasteleria: { dy: 1, escala: [0.9, 0.82] }, nieve: { dy: -1, escala: [0.98, 0.94] }, oeste: { dy: -5, escala: [0.9, 0.94] }, tren: { dy: -5, giro: 5, escala: [0.96, 0.96] }, aeropuerto: { dy: -5, escala: [0.94, 0.94] }, magia: { dy: -2, escala: [0.88, 0.82] }, granja: { dy: -1, escala: [0.98, 0.9] },
+    },
     piezas: { gafas: { x: 120, y: 103, escala: 0.96 }, panuelo: { x: 120, y: 160, escala: [0.98, 0.62] }, correa: null },
   },
 

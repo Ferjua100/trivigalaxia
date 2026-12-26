@@ -42,7 +42,7 @@ export function loadCrosswords(contentDir, log = console) {
     built = read(file);
     for (const id of CROSSWORD_MAP_IDS) {
       const path = join(contentDir, 'crosswords', `${id}.json`);
-      if (!existsSync(path)) continue;
+      if (!built.maps[id] || !existsSync(path)) continue;      // un mapa sin montar no se enseña: su banco puede estar a medio escribir
       const bank = read(path);
       banks.set(id, { words: new Map(bank.words.map((q) => [q.w, q])), secrets: new Map(bank.secrets.map((s) => [s.w, s])), giant: bank.giant });
     }

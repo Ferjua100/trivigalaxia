@@ -75,6 +75,10 @@ const crosswordAchievements = [
   // Los voluntarios de cada mapa completo (docs/CRUCIGRAMAS.md §13): no suman en ninguno de los de arriba que hablan de los mapas
   cruci('gigantes', '🗿', 'Cazagigantes', 'giants', [tier(1, 60), tier(4, 200, 2), tier(12, 500, 6)], (n) => `Termina ${n === 1 ? '1 crucigrama gigante' : `${n} crucigramas gigantes`}.`),
   cruci('coronas', '👑', 'Cabeza coronada', 'crowns', [tier(10, 60), tier(60, 200, 2), tier(240, 600, 8)], (n) => `Gana ${n} coronas en el nivel experto.`),
+  // Los veinte mapas (§14). Van aparte, y no como un cuarto nivel de los de arriba: quien ya los tiene en oro los conserva acabados, y a quien le falta poco no se le aleja la meta.
+  cruci('album', '📖', 'Álbum completo', 'maps', [tier(20, 1000, 12)], (n) => `Completa los ${n} mapas de crucigramas.`),
+  cruci('veinte-gigantes', '🏔️', 'Amistad de gigantes', 'giants', [tier(20, 700, 8)], (n) => `Termina los ${n} crucigramas gigantes.`),
+  cruci('todas-coronas', '💎', 'Todas las coronas', 'crowns', [tier(400, 800, 10)], (n) => `Gana las ${n} coronas del nivel experto.`),
 ];
 
 // Clásicos (docs/CLASICOS.md §9.3). Los contadores 'cl:…' los lleva services/classics.js: los de cálculo cuentan cada operación al responderla; los

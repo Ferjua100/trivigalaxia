@@ -1000,7 +1000,7 @@ Para otro contenido: `startTestServer({ packs: [{ id: 'uno', unlock: { type: 'fr
 Cada definición admite además `questions` (array propio), `missing: true` (en el manifiesto pero
 sin archivo), `raw: '...'` (contenido literal, para JSON roto) y `manifest: {...}`.
 
-**Crucigramas** (`tests/fixtures/crosswords.js`): `startTestServer({ crosswords: true })` monta doce mapas con palabras inventadas; sin esa opción el
+**Crucigramas** (`tests/fixtures/crosswords.js`): `startTestServer({ crosswords: true })` monta los doce primeros mapas con palabras inventadas (con `'todos'`, los veinte); sin esa opción el
 servidor arranca sin crucigramas. `solutionOf(...)` da las respuestas. Hay utilidades en `tests/cruci-solo-kit.js` (en solitario) y `tests/cruci-kit.js` (salas y envíos).
 
 **Preguntas con imagen** (`tests/imagenes-kit.js`): `startImageServer(t)` arranca con el planeta `dibujos` (`imageOnly: true`: 400 preguntas, todas con

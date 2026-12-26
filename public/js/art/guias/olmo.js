@@ -24,6 +24,7 @@ export default {
     mapas: {
       barrio: { giro: 7, dy: -2 }, detectives: { dy: -6 }, campamento: { dy: -8, escala: [0.88, 0.95] }, jardin: { dy: -7, escala: [0.86, 0.95] }, pirata: { dy: 0, escala: [0.92, 1] }, teatro: { dy: -4, escala: [0.92, 0.86] },
       abuela: { dy: 3, escala: [1.2, 1.06] }, atracciones: { dy: -2, escala: [0.8, 0.9] },
+      tren: { dy: -8, giro: 6, escala: [0.94, 0.92] }, aeropuerto: { dy: -8, escala: [0.92, 0.9] }, castillo: { dy: -1, escala: [0.96, 0.9] }, pasteleria: { escala: [0.92, 0.9] }, nieve: { dy: -2 }, oeste: { dy: -5, escala: [0.92, 0.96] }, magia: { dy: -4, escala: [0.9, 0.92] }, granja: { dy: -4 },
     },
     piezas: { gafas: null, panuelo: { x: 120, y: 166, escala: [1.36, 1.1] }, correa: null },
   },

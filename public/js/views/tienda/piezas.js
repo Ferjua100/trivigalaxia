@@ -23,7 +23,8 @@ export const RUTA_CAMINO = ROUTES.some(([ruta]) => ruta === '/niveles') ? '/nive
 export const CSS_PIEZAS = '/css/views/tienda-piezas.css';
 
 /** El mapa de cada crucigrama gigante, en corto: tiene que caber en la chapa de una tarjeta. */
-const DE_MAPA = { barrio: 'del barrio', campamento: 'del campamento', atracciones: 'del parque', pirata: 'de la isla', abuela: 'de la abuela', hotel: 'del hotel', teatro: 'del teatro', detectives: 'de detectives', puerto: 'del puerto', jardin: 'del jardín', jugueteria: 'de los juguetes', robots: 'de los robots' };
+const DE_MAPA = { barrio: 'del barrio', campamento: 'del campamento', atracciones: 'del parque', pirata: 'de la isla', abuela: 'de la abuela', hotel: 'del hotel', teatro: 'del teatro', detectives: 'de detectives', puerto: 'del puerto', jardin: 'del jardín', jugueteria: 'de los juguetes', robots: 'de los robots',
+  castillo: 'del castillo', pasteleria: 'de los pasteles', nieve: 'de la nieve', oeste: 'del oeste', tren: 'del tren', aeropuerto: 'del aeropuerto', magia: 'de la magia', granja: 'de la granja' };
 
 /** Secciones de la tienda (en orden) y tipo de artículo de cada una. */
 export const SECCIONES = [

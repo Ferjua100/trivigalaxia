@@ -15,7 +15,8 @@
 import { h, mount, fx } from '/js/core/dom.js';
 import { Button, Skeleton, iconNode } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
-import { applyMapPalette, mapInfo, mapSceneEl, mapStampEl } from '/js/art/crucigramas/mapas.js';
+import { applyMapPalette, mapInfo, mapSceneEl } from '/js/art/crucigramas/mapas.js';
+import { putStamp } from '/js/art/crucigramas/estampa.js';
 import { helpBarArt } from '/js/art/crucigramas/tablero.js';
 import { helpIconEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
 import { guideMapEl } from '/js/art/guias/gorros.js';
@@ -121,21 +122,23 @@ export default async function view(ctx) {
       puerta({ icon: 'online', title: 'Online', text: online.on ? (online.canRooms ? 'Carreras y crucigramas a dúo' : 'Pide permiso a tu familia para jugar') : 'Tu profe lo ha apagado por ahora', to: '/crucigramas/online', off: !online.on }));
   }
   function tira() {
-    const abiertos = datos.maps.filter((m) => m.open), cerrado = datos.maps.find((m) => !m.open);
+    const abiertos = datos.maps.filter((m) => m.open), cerrado = datos.maps.find((m) => !m.open), actual = mapaActual(datos);
     const uno = (m) => {
       const info = mapInfo(m.id), foto = h('span.cruc-tira__foto', { aria: { hidden: 'true' } });
-      mapStampEl(m.id).then((s) => foto.prepend(s)).catch(() => {});
+      putStamp(foto, m.id);
       if (!m.open) foto.append(iconNode('candado'));
-      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open }, 'on:click': () => { ctx.sfx.play('click'); ctx.navigate(m.open ? `/crucigramas/mapas/${m.id}` : '/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? [`${m.done}/${CROSSWORDS.perMap}`, m.expert?.crowns ? h('span.cruc-tira__coronas', { role: 'img', aria: { label: `, ${m.expert.crowns} ${m.expert.crowns === 1 ? 'corona' : 'coronas'}` } }, crownPic(true), String(m.expert.crowns)) : null] : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
+      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open, 'es-actual': m.id === actual }, 'on:click': () => { ctx.sfx.play('click'); ctx.navigate(m.open ? `/crucigramas/mapas/${m.id}` : '/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? [`${m.done}/${CROSSWORDS.perMap}`, m.expert?.crowns ? h('span.cruc-tira__coronas', { role: 'img', aria: { label: `, ${m.expert.crowns} ${m.expert.crowns === 1 ? 'corona' : 'coronas'}` } }, crownPic(true), String(m.expert.crowns)) : null] : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
       applyMapPalette(n, m.id);
       return h('li', n);
     };
-    return h('section.cruc-tira', { aria: { label: 'Mapas' } }, h('div.cruc-cabeza', h('h2', 'Tus mapas'), Button({ label: 'Ver los doce', size: 'sm', variant: 'ghost', attrs: { 'data-focus-key': 'mapas' }, onClick: () => ctx.navigate('/crucigramas/mapas') })), h('ol.cruc-tira__lista', [...abiertos, cerrado].filter(Boolean).map(uno)));
+    return h('section.cruc-tira', { aria: { label: 'Mapas' } }, h('div.cruc-cabeza', h('h2', 'Tus mapas'), Button({ label: 'Ver todos', size: 'sm', variant: 'ghost', attrs: { 'data-focus-key': 'mapas' }, onClick: () => ctx.navigate('/crucigramas/mapas') })), h('ol.cruc-tira__lista', [...abiertos, cerrado].filter(Boolean).map(uno)));
   }
 
   function pintar() {
     const lado = h('div.cruc-inicio__lado', diario(), bolsa(), premios.el);
     mount(el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), gigante(), puertas(), tira()), lado));
+    const lista = el.querySelector('.cruc-tira__lista'), aqui = lista?.querySelector('.es-actual');
+    requestAnimationFrame(() => { if (aqui?.isConnected) lista.scrollLeft = aqui.offsetLeft - (lista.clientWidth - aqui.offsetWidth) / 2; });      // con muchos mapas, la tira empieza por el suyo
     if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-aviso-gig, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); }
   }
 

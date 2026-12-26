@@ -1,6 +1,7 @@
 # TriviGalaxia
 
-**Trivial educativo online para niños de primaria (6 a 12 años).** Cada asignatura es un planeta:
+**Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **tres juegos**: el **Trivial**
+(26 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -21,7 +22,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
   seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
 - **Crucigramas, un segundo juego con la misma cuenta**: al entrar se elige a qué jugar. Se escriben las palabras de cada pista y una columna
-  dorada descubre la palabra secreta. Hay **20 mapas con 20 crucigramas cada uno** (400), **uno nuevo cada día** con su racha y su calendario,
+  dorada descubre la palabra secreta. Hay **20 mundos con 20 crucigramas cada uno** (400), **uno nuevo cada día** con su racha y su calendario,
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Al completar un mapa se abren su **crucigrama gigante**
   (dos hojas, una frase en la columna y un marco de premio) y su **nivel experto** (las mismas palabras con pistas más difíciles, sin ayudas y
@@ -44,7 +45,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   una explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
-  Pueden ser de cuatro respuestas, verdadero o falso, unir, ordenar o escribir, llevar imagen (un dibujo del juego o una foto del profe)
+  Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (39 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
   y llevar sonido (uno del juego, la voz del profe o un archivo suyo).
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre (los
   mensajes escritos por los alumnos dentro de un crucigrama vienen apagados: docs/CRUCIGRAMAS.md §12), sin
@@ -57,7 +58,22 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Funciona en cualquier navegador moderno** (ordenador, tableta o móvil) sin instalar nada. Un
   solo programa y un solo archivo de datos: se puede usar en la red de un colegio sin internet.
 
+## Qué hay de nuevo
+
+- **Clásicos**, el tercer juego, con **«La Última Carta»**: normal o con cálculo mental de su curso. Sale encendido para todos; se apaga en el Panel del profe.
+- **Torneos del Trivial**, para toda la clase desde la pizarra o entre amigos con un código.
+- **El editor del profe, con los ocho tipos de pregunta**: ahora también tocar el mapa, poner el reloj y pagar con monedas.
+
 ## Capturas
+
+![Portal con los tres juegos: Trivial, Crucigramas y Clásicos](docs/capturas/portal.png)
+_El portal: con la misma cuenta se elige a qué jugar._
+
+![Una mesa de La Última Carta con cuatro jugadores](docs/capturas/ultima-carta.png)
+_Clásicos: una partida de «La Última Carta» entre cuatro._
+
+![La pizarra de un torneo de clase en las semifinales de las tres copas](docs/capturas/torneo.png)
+_Un torneo de clase en la pizarra: tres copas a la vez y nadie se queda sin jugar._
 
 ![Inicio de un jugador: botón ¡JUGAR!, recompensa diaria y misiones de hoy](docs/capturas/inicio.png)
 _Inicio: el botón ¡JUGAR!, la recompensa diaria, las misiones del día y los accesos a Campaña, reto diario y online._

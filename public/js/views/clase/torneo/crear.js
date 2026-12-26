@@ -8,6 +8,7 @@ import { soloHoja, useScenes } from '/js/ui/torneo/escenas.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { tournaments } from '/js/online/tournament-client.js';
 import { CUPS, PACES, TOURNAMENT_CONFIG } from '/shared/torneo/online.js';
+import { shortsWarning } from '/shared/torneo/reglas.js';
 import { DIFF_GRADES, diffChoices, shortPack } from '../comun.js';
 import { cuenta, hora, minutosDe, planDe } from './comun.js';
 
@@ -52,7 +53,7 @@ export function Hasta({ value = null, onChange }) {
 /* ------------------------------------------------------------------ */
 /**
  * @param {object} o  options: lo de GET /tournaments/options · value: la configuración de la que se parte · people: con cuánta gente se echan las cuentas · onChange()
- * @returns {{ el, value(): object, valid(): boolean, titleField }}
+ * @returns {{ el, value(): object, problem(): string|null, titleField }}
  */
 function Formulario(ctx, { options, value, people, leg = null, onChange }) {
   const cfg = { ...value }, known = new Set(options.packs.map((pack) => pack.id)), picked = new Set(cfg.packIds.filter((id) => known.has(id)));
@@ -97,6 +98,7 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
     flag('slowMentions', 'Momentos despacio', 'De tres en tres. Si no, doce a la vez')));
 
   const preview = h('div.tor-asi');
+  let problem = null;
   function paint() {
     cfg.packIds = options.packs.map((pack) => pack.id).filter((id) => picked.has(id));
     const now = Date.now(), one = planned(cfg.pace, null), total = minutes(cfg.pace, one), fit = cfg.until ? planned(cfg.pace, cfg.until) : null, final = fit ?? one, level = cfg.difficulty === 'auto' ? 2 : cfg.difficulty;
@@ -108,8 +110,10 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
     const changed = fit?.fits && ['roundsLeague', 'roundsCup', 'questions'].some((key) => fit[key] !== one[key]);
     untilHint.textContent = !fit ? '' : !fit.fits ? `En ese rato no cabe un torneo. Hacen falta unos ${minutes(cfg.pace, fit)} minutos.` : changed ? `Para acabar a las ${hora(cfg.until)}: ${cuenta(fit.roundsLeague, 'ronda', 'rondas')} y copas${fit.questions !== one.questions ? `, a ${cuenta(fit.questions, 'pregunta', 'preguntas')}` : ''}.` : `Acabaréis a tiempo para las ${hora(cfg.until)}.`;
     packCount.textContent = `${picked.size} de ${options.limits.maxPacks}`; packCount.classList.toggle('is-empty', !picked.size);
-    const alone = picked.size === 1 && options.packs.find((pack) => picked.has(pack.id)).enough?.[level] === false;
-    packHint.textContent = !picked.size ? 'Elige al menos un planeta.' : alone ? 'Con estos planetas no hay bastantes preguntas. Añade otro.' : '';
+    const chosen = options.packs.filter((pack) => picked.has(pack.id)), few = (plan) => shortsWarning({ packs: chosen, level, plan });
+    // el aviso sale con la gente que se espera; que no se pueda crear, solo si ni con el grupo más pequeño llegaría
+    problem = !picked.size ? 'Elige al menos un planeta.' : few(planDe({ config: cfg, leg: legsOf() }, { people: options.limits.minPlayers, until: cfg.until }));
+    packHint.textContent = problem ?? few(final) ?? '';
     const line = (iconName, title, text) => h('li', icon(iconName, { size: 34 }), h('span', h('b', title), h('span', text)));
     preview.replaceChildren(h('div.tor-asi__copas', { aria: { hidden: 'true' } }, CUPS.ids.slice(0, final.cups).map((id) => copaEl(id, { size: null }))),
       h('ol', line('rayo', plural(final.roundsLeague, 'duelo por persona', 'duelos por persona'), `De ${cuenta(final.questions, 'pregunta', 'preguntas')}. Todo el mundo juega a la vez.`),
@@ -123,7 +127,7 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
     h('div.clase-field', h('span.clase-field__label', icon('planeta', { size: 20 }), 'Planetas', packCount), packs, packHint),
     h('div.tor-crear-clase__dos', field('Dificultad', 'cerebro', difficulty, diffHint), titleField), calmEasy, more), h('aside.tor-crear-clase__lado', h('h3', 'Así será'), preview));
   paint();
-  return { el, titleField, value: () => ({ ...cfg, title: (cfg.title ?? '').trim().replace(/\s+/g, ' ') }), valid: () => picked.size > 0 };
+  return { el, titleField, value: () => ({ ...cfg, title: (cfg.title ?? '').trim().replace(/\s+/g, ' ') }), problem: () => problem };
 }
 const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', rounds: null, questions: null, calm: false, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, title: '', ...o, until: null });
 
@@ -141,7 +145,7 @@ export function Ajustes(ctx, { tour, until, people }) {
   return {
     el, destroy() { dead = true; },
     changes() {
-      if (!form?.valid()) return null;
+      if (!form || form.problem()) return null;
       const now = form.value();
       return Object.fromEntries(Object.entries(now).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key])));
     },
@@ -179,7 +183,8 @@ export function CrearTorneo(ctx, { onGate }) {
     summary.replaceChildren(h('b', `${PACE_NAMES[pace]} · ${plural(packIds.length, 'planeta', 'planetas')}`), h('span', 'Se abrirá la pizarra, con el código para tu clase.'));
   }
   async function create() {
-    if (!form?.valid()) { ctx.sfx.play('error'); toast.info('Elige al menos un planeta.', { id: 'torneo-crear', icon: 'planeta' }); return; }
+    if (!form) return;
+    if (form.problem()) { ctx.sfx.play('error'); toast.info(form.problem(), { id: 'torneo-crear', icon: 'planeta' }); return; }
     const config = form.value(), { until, ...keep } = config;
     keepConfig(keep);
     try {

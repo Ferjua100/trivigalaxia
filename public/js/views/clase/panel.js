@@ -202,7 +202,7 @@ export function PanelView(ctx) {
   async function loadOnline({ quiet = false } = {}) {
     if (!quiet) mount(packHost, h('div.clase-packs__grid', [0, 1, 2, 3, 4, 5].map(() => Skeleton({ variant: 'card', height: '4.6rem' }))));
     try {
-      online = await ctx.api.get('/online', { signal: ctx.signal });
+      online = await ctx.api.get('/online', { query: { torneo: 1 }, signal: ctx.signal });
       if (destroyed) return;
       if (online.isTeacher === false) { showGate(); return; }      // se desactivó en otra pestaña
       if (!allPacks().some((p) => selected.has(p.id))) for (const p of officialPacks()) if (p.owned !== false) selected.add(p.id);
@@ -311,7 +311,7 @@ export function PanelView(ctx) {
   onControl(ctx, () => { paintDiff(); loadOnline({ quiet: !!online }); });
   onPacksChanged(ctx, async () => {              // otro profe pone o quita un paquete de la tienda
     if (destroyed || !online) return;
-    const now = await ctx.api.get('/online', { signal: ctx.signal }).catch(() => null);
+    const now = await ctx.api.get('/online', { query: { torneo: 1 }, signal: ctx.signal }).catch(() => null);
     if (destroyed || !now || JSON.stringify(now.customPacks) === JSON.stringify(online.customPacks)) return;
     online = now; paintPacks();
   });

@@ -80,7 +80,7 @@ export default async function view(ctx) {
     if (kind === 'final') { screen.update(null); return; }          // la sala se ha cerrado: se siguen viendo los resultados
     if (why === 'mode_off') { notice({ mood: 'sleep', title: 'Los crucigramas online están descansando', text: 'Tu profe los ha apagado por ahora y esta sala se ha cerrado.' }); return; }
     if (why === 'idle' || why === 'server_closing') { notice({ title: 'La sala se ha cerrado', text: why === 'idle' ? 'Llevaba mucho rato sin que nadie jugara.' : 'El juego se ha actualizado y no hemos podido recuperarla. ¡Empezad otra!' }); return; }
-    if (why === 'left') { ctx.timeout(() => { if (!leaving && !cr.snapshot) go(HOME, { replace: true }); }, 700); return; }     // salí desde otra pestaña
+    if (why === 'left') { ctx.timeout(() => { if (!leaving && !ctx.leaving && !cr.snapshot) go(HOME, { replace: true }); }, 700); return; }     // salí desde otra pestaña
     if (why === 'timeout' || prev?.room.quick) { notice({ title: 'La partida ha seguido sin ti', text: 'Has estado demasiado rato sin conexión. ¡No pasa nada!', actions: [home('Salir'), prev?.room.quick ? search() : again()] }); return; }
     acquire();
   }

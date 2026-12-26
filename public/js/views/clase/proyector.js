@@ -170,7 +170,7 @@ export function ProjectorView(ctx) {
       notice({ iconName: 'adultos', title: 'El juego online se ha desactivado', text: 'Se ha cambiado en la Zona de adultos de esta cuenta. La clase se ha cerrado.', actions: [toPanel()] });
       return;
     }
-    if (reason?.type === 'left') { leaving = true; ctx.navigate('/clase', { replace: true }); return; }
+    if (reason?.type === 'left') { leaving = true; if (!ctx.leaving) ctx.navigate('/clase', { replace: true }); return; }
     if (reason?.type === 'closed') {
       const why = {
         idle: ['La clase se ha cerrado', 'Llevaba mucho rato sin actividad. Puedes crear otra cuando quieras.'],

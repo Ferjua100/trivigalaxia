@@ -52,6 +52,18 @@ test('una partida con cálculo, entera: cobra cada cual una vez, y lo que se gua
   assert.deepEqual(srv.warnings, []);
 });
 
+test('una partida cortita también cuenta en «Mis partidas»: jugada y, para quien gana, ganada', async (t) => {
+  const srv = await startTableServer({ classics: 'real' });
+  t.after(() => srv.close());
+  const people = await srv.players(2), code = await srv.play(people[0], [people[1]], { game: 'cards', config: { calc: false } });      // sin estirar el reloj: no llega a los dos minutos
+  await playOut(srv, code, people);
+  await Promise.all(people.map((p) => until(p, (m) => m.phase === 'finished')));
+  const seen = people.map((who) => srv.services.classics.mine(srv.services.users.getById(who.id)));
+  for (const { games, last } of seen) assert.deepEqual([games.cards.played, games.cards.won], [last.length, last.filter((g) => g.won).length]);
+  assert.deepEqual(seen.map(({ games }) => games.cards.played), [1, 1]);
+  assert.equal(seen[0].games.cards.won + seen[1].games.cards.won, 1);
+});
+
 test('irse a mitad, y borrar la cuenta a mitad: cobra lo suyo, los demás siguen y nada se rompe', async (t) => {
   const srv = await startTableServer({ classics: 'real' });
   t.after(() => srv.close());

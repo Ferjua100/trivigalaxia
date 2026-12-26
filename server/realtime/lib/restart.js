@@ -228,7 +228,7 @@ export function createRestart(hub) {
     for (const [key, { room: owner, member }] of hub.seats) {
       if (owner !== room) continue;
       hub.seats.delete(key);
-      if (!room.duel) ctx.services.presence?.setPlaying(member.userId, null);
+      if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code);
     }
   }
 

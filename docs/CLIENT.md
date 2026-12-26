@@ -187,6 +187,7 @@ export default async function view(ctx) {
 | `route` | `{ name, pattern, auth, title, chrome, nav, music, transition, ... }` (lo registrado) |
 | `direction` | `'forward'` \| `'back'` \| `'replace'` |
 | `navigate(to, opts)` | `navigate('/tienda')`, `navigate('/planeta/:id', { params: { id } })`. `opts: { replace, transition: 'pop'\|'fade'\|'slide'\|'hyperspace'\|'none', params, query, force }`. Devuelve `Promise<boolean>` (false si una guarda de salida lo impidió) |
+| `leaving` | `true` si ya se está abriendo otra pantalla. Antes de que una pantalla se vaya **sola** a otra parte (le han cerrado la sala, por ejemplo) hay que mirarlo: si no, puede adelantarse a lo que el jugador acaba de pedir. Desde fuera, `router.coming` |
 | `back(fallback = '/')` | vuelve atrás; si la app se abrió directamente aquí, va a `fallback` |
 | `signal` | `AbortSignal` que se aborta al salir. Pásalo a `api.get(..., { signal })`, `wait(ms, signal)`, `animate(el, kf, { signal })` |
 | `onCleanup(fn)` | registra limpieza |
@@ -586,7 +587,7 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 
 `import { tournaments } from '/js/online/tournament-client.js'`: `tour`, `you` y `people` son lo último de `to_state` y `to_people`; se anuncia con `'state'`, `'people'`, `'pulse'`, `'moment'`… (la lista, en su cabecera). El duelo sigue en
 `room-client.js`: la pantalla mira los dos. Lo que se pinta igual en el móvil y en la pizarra sale de `ui/torneo/escenas.js` (`telon`, `cielo`, `sorteo`, `regla`, `copa` y `momento`; cada una devuelve `{ el, stop }`) y las piezas pequeñas, de
-`ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y el aviso para volver.
+`ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 

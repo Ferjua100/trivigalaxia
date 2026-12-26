@@ -235,7 +235,7 @@ export function createGame(hub) {
     room.timer?.cancel();
     if (!hub.isOn()) { hub.closeRoom(room, 'mode_off'); return; }
     Object.assign(room, { phase: 'lobby', map: null, game: null, halted: null, pausedFrom: null, restart: null, activityAt: ctx.now() });
-    for (const member of activePlayers(room)) ctx.services.presence?.setPlaying(member.userId, null);
+    for (const member of activePlayers(room)) ctx.services.presence?.donePlaying(member.userId, room.code);
   }
 
   /** Empieza la partida de verdad: planetas y turnos barajados, y la primera ronda. */
@@ -557,7 +557,7 @@ export function createGame(hub) {
     Object.assign(room, { phase: 'finished', halted: null, held: null, restart: null, activityAt: ctx.now() });
     hub.prizes.settle(room);
     linger(room, hub.timings.finishedLingerMs);
-    for (const member of activePlayers(room)) ctx.services.presence?.setPlaying(member.userId, null);
+    for (const member of activePlayers(room)) ctx.services.presence?.donePlaying(member.userId, room.code);
     hub.broadcastRoom(room);
   }
   function linger(room, ms) {

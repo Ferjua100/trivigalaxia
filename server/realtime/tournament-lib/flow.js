@@ -583,7 +583,7 @@ export function createFlow(hub) {
     });
     const { questions } = ctx.services;
     const entries = [...tour.entries].map(([key, { q, given, blank, correct }]) => {
-      const order = Array.isArray(q.o) && q.t === 'multiple' ? q.o.map((_, i) => i) : null, votes = distributionOf(q, given, ctx.services.maps);
+      const order = Array.isArray(q.o) && q.t === 'multiple' ? q.o.map((_, i) => i) : null, votes = distributionOf(q, given);      // las de tocar, con las claves de sus zonas: los nombres los pone classReports.js
       return { key, q, options: order ? questions.face(q, order, { solved: true }).options : null, order, votes: q.t === 'truefalse' ? [votes.true, votes.false] : votes, blank, correct, answered: given.length };
     });
     const forgotten = tour.host?.forgotten;

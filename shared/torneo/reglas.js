@@ -6,7 +6,7 @@
 //   resultado lo que da un duelo acabado (duels.js, onOver): { id, rule, special, passes, questions, who, marks, won, tie, comeback, bridge, answers }
 //             marks    { t4: [1, 0, 1] }     won, comeback  ['t4']     tie  ¿hubo desempate?     bridge  null | { planks, goal }
 //             answers  { t4: [{ index, pack, type, long, correct, ms, blank }] }, sin las de desempate
-import { BRIDGE, CUPS, LEAGUE, PACES, PAIRING, SKY, TIE, minutesOf } from './online.js';
+import { BATCHES, BRIDGE, CUPS, LEAGUE, PACES, PAIRING, SKY, TIE, minutesOf } from './online.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const shuffle = (r, list) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
@@ -44,6 +44,18 @@ export function plan({ people, pace = 'normal', difficulty = 2, rounds = null, q
   const spare = part.n < part.of ? BETWEEN_LEGS_MIN + minutes(list.at(-1)) : 0;
   const found = list.find((one) => (minutes(one) + spare) * MIN <= msLeft);
   return { ...(found ?? list.reduce((a, b) => (minutes(b) < minutes(a) ? b : a))), fits: Boolean(found) };
+}
+
+/**
+ * Las preguntas cortas (de elegir y de verdadero o falso) que pide como poco un torneo así, con una tanda por ronda: las largas van aparte y no cuentan.
+ * @param {{ roundsLeague: number, roundsCup: number, questions: number }} plan
+ */
+export const shortsNeeded = ({ roundsLeague, roundsCup, questions }) => (roundsLeague + roundsCup) * (questions + BATCHES.spare);
+/** El aviso de quien lo crea, si con lo elegido no llega. `packs`, los de GET /api/tournaments/options. @returns {string|null} */
+export function shortsWarning({ packs, level, plan: one }) {
+  const need = shortsNeeded(one), have = sum(packs.map(({ shorts }) => shorts?.[level] ?? need));
+  if (have >= need) return null;
+  return `Para un torneo hacen falta unas ${need} preguntas de elegir o de verdadero y falso, y aquí hay ${have === 0 ? 'ninguna' : have}. Añade otro planeta.`.replace('hay ninguna', 'no hay ninguna');
 }
 
 /**

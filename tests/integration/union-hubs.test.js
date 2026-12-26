@@ -175,6 +175,34 @@ test('el profe apaga cada juego con su interruptor: se cierra lo que esperaba en
   srv.services.control.update(teacher.id, { modes: Object.fromEntries(MODES.map(([, mode]) => [mode, true])) });
 });
 
+test('una sala vieja que se cierra no quita el «jugando» a quien ya juega a otra cosa', async () => {
+  const status = (who) => srv.services.presence.statusOf(who.id);
+  for (const from of names.filter((name) => name !== 'clase')) for (const to of ['mesa', 'crucigrama', 'viaje', 'sala']) {
+    if (from === to) continue;
+    const { others: [who], code } = await playAt(from);
+    const host = await person(), next = await openAt(to, host), hub = srv.services[PLACES[from].hub], old = roomAt(from, code), seat = hub.seats.get(who.key);
+    hub.leave(old, seat.member, 'left');
+    await joinAt(to, who, next);
+    await PLACES[to].begin(host, [who]);
+    await until(() => roomAt(to, next)?.phase !== 'lobby' && status(who) === 'playing', `${from} → ${to}: jugando`);
+    if (!old.closed) (hub.closeRoom ?? hub.closeTour)(old, 'idle');
+    assert.equal(status(who), 'playing', `${from} → ${to}`);
+    const now = srv.services[PLACES[to].hub];
+    now.leave(roomAt(to, next), now.seats.get(who.key).member, 'left');
+    assert.equal(status(who), 'online', `${to}, al salir`);
+  }
+});
+
+test('un mensaje mal hecho se rechaza y no se apunta como un error del servidor', async () => {
+  const who = await person(), odd = { toString: 1 };
+  for (const data of [{ t: 'tb_kick', rid: odd, playerId: 'x' }, { t: 'tb_kick', rid: 7, id: odd }, { t: 'tb_queue', game: odd }, { t: 'tb_create', game: odd }, { t: 'tb_queue', game: 'cards', variants: odd }, { t: 'tb_join', code: odd }]) {
+    const from = who.ws.messages.length;
+    who.ws.send(data);
+    const error = await until(() => who.ws.messages.slice(from).find((msg) => msg.t === 'error'), JSON.stringify(data));
+    assert.notEqual(error.code, 'internal', JSON.stringify(data));
+  }
+});
+
 test('se apaga y se vuelve a encender con los seis a la vez: todos siguen, cada uno en su sitio y con su código', async () => {
   const games = {};
   for (const place of names) games[place] = await playAt(place);

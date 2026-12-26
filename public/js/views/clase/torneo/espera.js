@@ -82,9 +82,9 @@ export function Espera(env) {
     const { packs, difficulty } = tour.config, duels = Math.floor(n / 2);
     mount(facts, dato('reloj', until ? `Hasta las ${hora(until)}` : `Unos ${tour.minutes} minutos`), dato('planeta', packs.length === 1 ? packs[0].name : `${packs.length} planetas`), dato('cerebro', tour.ownLevel ? 'Cada cual a su nivel' : DIFF_NAME[difficulty]),
       missing ? null : dato('amigos', esPar(n) ? `${duels} duelos a la vez` : `${duels} ${duels === 1 ? 'duelo' : 'duelos'}, y uno de tres`));
-    warn.textContent = batches === 0 ? 'Con estos planetas no hay bastantes preguntas. Añade otro.' : fill ? `Faltan preguntas de este nivel: completaremos con las de ${DIFF_NAME[fill]}.` : batches === 1 && n >= min ? 'Con estos planetas, todas las mesas tendrán las mismas preguntas. Añade otro si quieres.' : '';
+    warn.textContent = batches === 0 ? 'Con estos planetas no hay bastantes preguntas de elegir o de verdadero y falso. Añade otro.' : fill ? `Faltan preguntas de este nivel: completaremos con las de ${DIFF_NAME[fill]}.` : batches === 1 && n >= min ? 'Con estos planetas, todas las mesas tendrán las mismas preguntas. Añade otro si quieres.' : '';
     warn.hidden = !warn.textContent;
-    start.setDisabled(missing > 0);
+    start.setDisabled(missing > 0 || batches === 0);
     first = false;
     requestAnimationFrame(() => { if (el.isConnected) ajustaNombres(room); });
   }

@@ -62,7 +62,8 @@ test('una persona, un sitio: entrar en un torneo suelta lo que esperaba en otro 
   bea.ws.send({ t: 'room_create', rid: 'x', mode: 'private', config: { packIds: ['alfa'] } });
   const no = await until(() => bea.ws.messages.find((msg) => msg.rid === 'x'));
   assert.deepEqual([no.code, no.details], ['already_in_room', { code, game: 'tournament' }]);
-  const mine = (await bea.client.get('/api/online')).body;
+  const mine = (await bea.client.get('/api/online?torneo=1')).body;
+  assert.equal((await bea.client.get('/api/online')).body.room, null, 'una pestaña de antes no sabe ir a un torneo');
   assert.equal(mine.room?.code ?? mine.current?.code, code, JSON.stringify(mine).slice(0, 400));
 });
 

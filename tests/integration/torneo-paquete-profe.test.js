@@ -16,6 +16,10 @@ test('las preguntas del editor se juegan en un torneo; un paquete que solo tenga
   saved = await questionsOf(host, pack);
   await ask(host, C2S.config, { config: { packIds: [id], difficulty: 1 } });
   await fails(host, C2S.start, {}, 'not_enough_questions');
+  // y al crearlo ya se sabe: cuántas hay de las que cuentan
+  const { packs } = (await host.client.get('/api/tournaments/options?kind=class')).body, few = packs.find((one) => one.id === id);
+  assert.equal(few.enough[1], false);
+  assert.deepEqual(few.shorts, { 1: 0, 2: 0, 3: 0, 4: 0 });
   await ask(host, C2S.config, { config: { packIds: ['gamma', id], difficulty: 1, surprises: true } });
   assert.deepEqual(room.tour().config.packIds, ['gamma', id]);
   for (const kid of kids) {
@@ -41,4 +45,10 @@ test('las preguntas del editor se juegan en un torneo; un paquete que solo tenga
   assert.ok(seen.size >= 2 && [...seen.keys()].every((type) => TYPES.includes(type)), `han salido: ${[...seen.keys()]}`);
   assert.ok([...seen.values()].every((correct) => correct === true), JSON.stringify([...seen]).slice(0, 400));
   assert.equal(last(host).tour.phase, 'finished');
+  // y el informe se abre, con las zonas del mapa por su nombre
+  const { reports: [{ id: reportId }] } = (await host.client.get('/api/class-reports')).body, report = await host.client.get(`/api/class-reports/${reportId}`), csv = await host.client.get(`/api/class-reports/${reportId}/csv`);
+  assert.deepEqual([report.status, csv.status], [200, 200], `${report.text.slice(0, 200)} ${csv.text.slice(0, 200)}`);
+  const taps = report.body.report.questions.filter(({ t: type }) => type === 'tap');
+  assert.ok(taps.length > 0, 'ha salido alguna de tocar el mapa');
+  for (const q of taps) assert.ok(Object.values(q.names).every((name) => typeof name === 'string' && name.length > 1) && q.correctAnswer.every((n) => q.names[n]), JSON.stringify(q).slice(0, 400));
 });

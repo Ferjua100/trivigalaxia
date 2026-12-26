@@ -12,10 +12,12 @@ import { copaEl, rayos } from '/js/ui/torneo/piezas.js';
 import { tournaments } from '/js/online/tournament-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { CUPS, PACES, TOURNAMENT_CONFIG, TOURNAMENT_MODE } from '/shared/torneo/online.js';
+import { DIFFICULTIES } from '/shared/constants.js';
+import { plan, shortsWarning } from '/shared/torneo/reglas.js';
 import { corto } from './torneo-sala/comun.js';
 
 const HOME = '/online', KEY = 'tg:torneo:amigos:v1', FIRST = 3, REST = 'Los torneos con amigos están descansando.', ADULT = 'Pide a un adulto que lo active en la Zona de adultos.';
-const PACE_NAMES = { corto: 'Corto', normal: 'Normal' }, LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Extrema' };
+const PACE_NAMES = { corto: 'Corto', normal: 'Normal' };
 const KEEP = ['pace', 'packIds', 'difficulty', 'rounds', 'questions', 'calm', 'surprises', 'cheers', 'fans', 'crowd'];
 const last = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {}; } catch { return {}; } };
 const keep = (config) => { try { localStorage.setItem(KEY, JSON.stringify(config)); } catch { /* modo privado */ } };
@@ -41,7 +43,7 @@ export default async function view(ctx) {
     const field = (iconName, title, ...content) => h('div.tor-campo', h('h2.tor-campo__t', icon(iconName, { size: 22 }), title), content);
 
     const pace = Segmented({ fill: true, label: 'Duración', value: cfg.pace, options: options.paces.map(({ id, minutes }) => ({ value: id, label: PACE_NAMES[id], sub: `unos ${minutes} minutos` })), onChange: (id) => { cfg.pace = id; if (cfg.questions === PACES[id].questions) cfg.questions = null; paint(); } });
-    const level = Segmented({ fill: true, size: 'sm', label: 'Dificultad', value: cfg.difficulty, options: ['auto', ...options.difficulties].map((id) => ({ value: id, label: id === 'auto' ? 'Auto' : LEVELS[id], icon: DifficultyIcon(id) })), onChange: (id) => { cfg.difficulty = id; paint(); } });
+    const level = Segmented({ fill: true, size: 'sm', label: 'Dificultad', value: cfg.difficulty, options: ['auto', ...options.difficulties].map((id) => ({ value: id, label: id === 'auto' ? 'Auto' : DIFFICULTIES[id].name, icon: DifficultyIcon(id) })), onChange: (id) => { cfg.difficulty = id; paint(); } });
     const calm = Switch({ checked: cfg.calm, label: 'Con calma', sub: 'Más tiempo en cada pregunta', class: 'tor-ami__calma', onChange: (on) => { cfg.calm = on; } });
     const chosen = h('div.tor-planetas'), why = h('p.tor-ami__aviso', { role: 'status', hidden: true });
     const more = h('button.tor-ami__mas', { type: 'button', dataset: { act: 'mas-opciones' }, 'on:click': openMore }, h('b', 'Más opciones'), h('span', 'Rondas, preguntas, sorpresas…'), glyph('next'));
@@ -49,7 +51,8 @@ export default async function view(ctx) {
 
     function problem() {
       if (!cfg.packIds.length) return 'Elige al menos un planeta.';
-      return cfg.packIds.length === 1 && packOf(cfg.packIds[0]).enough[cfg.difficulty === 'auto' ? 2 : cfg.difficulty] === false ? 'Con estos planetas no hay bastantes preguntas. Añade otro.' : null;
+      const level = cfg.difficulty === 'auto' ? 2 : cfg.difficulty, { pace, rounds, questions, calm: slow } = cfg;
+      return shortsWarning({ packs: cfg.packIds.map(packOf), level, plan: plan({ people: options.limits.minPlayers, pace, difficulty: level, rounds, questions, calm: slow, kind: 'friends' }) });
     }
     function paint() {
       calm.hidden = cfg.difficulty !== 1;
@@ -70,8 +73,8 @@ export default async function view(ctx) {
     }
     function openMore() {
       const flag = (key, label, sub) => Switch({ checked: cfg[key], label, sub, onChange: (on) => { cfg[key] = on; calm.setChecked(cfg.calm); } });
-      const rounds = Segmented({ size: 'sm', fill: true, label: 'Rondas de clasificación', value: cfg.rounds, options: [{ value: null, label: 'Las que quepan' }, ...options.limits.roundsOptions.map((n) => ({ value: n, label: String(n) }))], onChange: (n) => { cfg.rounds = n; } });
-      const questions = Segmented({ size: 'sm', fill: true, label: 'Preguntas por duelo', value: cfg.questions ?? PACES[cfg.pace].questions, options: options.limits.questionsOptions.map((n) => ({ value: n, label: String(n) })), onChange: (n) => { cfg.questions = n === PACES[cfg.pace].questions ? null : n; } });
+      const rounds = Segmented({ size: 'sm', fill: true, label: 'Rondas de clasificación', value: cfg.rounds, options: [{ value: null, label: 'Las que quepan' }, ...options.limits.roundsOptions.map((n) => ({ value: n, label: String(n) }))], onChange: (n) => { cfg.rounds = n; paint(); } });
+      const questions = Segmented({ size: 'sm', fill: true, label: 'Preguntas por duelo', value: cfg.questions ?? PACES[cfg.pace].questions, options: options.limits.questionsOptions.map((n) => ({ value: n, label: String(n) })), onChange: (n) => { cfg.questions = n === PACES[cfg.pace].questions ? null : n; paint(); } });
       const m = openModal({ title: 'Más opciones', size: 'sm', content: h('div.tor-opciones', field('recargar', 'Rondas de clasificación', rounds), field('misiones', 'Preguntas por duelo', questions), cfg.difficulty === 1 ? null : flag('calm', 'Con calma', 'Más tiempo en cada pregunta'),
         flag('surprises', 'Rondas sorpresa'), flag('cheers', 'Ánimos de la grada'), flag('fans', '«¿Con quién vas?»'), flag('crowd', 'La grada contesta en la final')), actions: [Button({ label: '¡Listo!', icon: 'check', block: true, onClick: () => m.close() })] });
     }

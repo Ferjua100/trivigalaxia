@@ -222,7 +222,7 @@ export function Pizarra(ctx, client = tournaments) {
     if (why?.type === 'left' && why.reason === 'replaced') {
       notice({ mood: 'surprised', title: 'El torneo está abierto en otro sitio', text: 'Lo estás dirigiendo desde otra pestaña o desde otro ordenador.', actions: [toPanel('Salir'), Button({ label: 'Seguir aquí', icon: 'pantalla-completa', size: 'lg', dataset: { act: 'aqui' }, onClick: () => client.resume().catch(() => acquire()) })] });
     } else if (why?.type === 'left' && why.reason === 'not_allowed') notice({ title: 'El juego online se ha desactivado', text: 'Se ha cambiado en la Zona de adultos de esta cuenta. El torneo se ha cerrado.', actions: [toPanel()] });
-    else if (why?.type === 'left' && why.reason === 'left') { leaving = true; ctx.navigate('/clase', { query: { tab: 'torneo' }, replace: true }); }
+    else if (why?.type === 'left' && why.reason === 'left') { leaving = true; if (!ctx.leaving) ctx.navigate('/clase', { query: { tab: 'torneo' }, replace: true }); }      // si ya va a otra parte (sus informes, un enlace), no se le adelanta
     else if (why) { const [title, text] = CLOSED[why.reason] ?? CLOSED.idle; notice({ title, text, actions: [toPanel('Otro torneo'), toReports()] }); }
     else acquire();
   }

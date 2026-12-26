@@ -182,7 +182,7 @@ export default async function view(ctx) {
     if (why === 'not_allowed') { notice({ iconName: 'adultos', title: 'El juego online está apagado', text: 'Un adulto lo ha cambiado en la Zona de adultos.' }); return; }
     if (kind === 'finished') return;                                          // se cierra, pero lo que te llevas se sigue viendo
     if (why === 'mode_off') { notice({ mood: 'sleep', title: RESTING, text: 'Este se ha cerrado. ¡Hay más juegos!' }); return; }
-    if (why === 'left') { loading('Un momento…'); ctx.timeout(() => { if (!leaving && !to.tour) go(HOME, { replace: true }); }, 700); return; }      // salió desde otra pestaña
+    if (why === 'left') { loading('Un momento…'); ctx.timeout(() => { if (!leaving && !ctx.leaving && !to.tour) go(HOME, { replace: true }); }, 700); return; }      // salió desde otra pestaña
     if (why) { notice({ title: 'El torneo se ha cerrado', text: why === 'host_left' ? 'Quien lo llevaba se ha ido.' : 'Llevaba mucho rato sin que nadie jugara.' }); return; }
     acquire();
   }
@@ -241,7 +241,7 @@ export default async function view(ctx) {
   }
   function onUpdating(info) {
     if (leaving) return;
-    if (!info) { if (kind === 'notice' || kind === 'loading') return; quiet(); back = true; welcome(); return; }
+    if (!info) { quiet(); if (kind === 'notice' || kind === 'loading') return; back = true; welcome(); return; }
     screen?.hold?.();
     say('is-warn is-long', h('b', `${UPDATING.title}. `), UPDATING.text);
     hideTimer = setTimeout(() => { say('is-warn is-long', h('b', `${UPDATING.title}. `), UPDATING.slow); }, UPDATING.slowMs);

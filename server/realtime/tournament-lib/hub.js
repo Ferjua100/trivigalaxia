@@ -407,7 +407,7 @@ export function createHub(ctx) {
     hub.tell(tour);
   };
 
-  const presence = (tour, member, playing) => { if (member.userId) ctx.services.presence?.setPlaying(member.userId, playing ? { mode: TOURNAMENT_MODE.id, code: tour.code } : null); };
+  const presence = (tour, member, playing) => { if (playing) ctx.services.presence?.setPlaying(member.userId, { mode: TOURNAMENT_MODE.id, code: tour.code }); else ctx.services.presence?.donePlaying(member.userId, tour.code); };
   /** Toda la gente, «jugando» de principio a fin del torneo: entre duelo y duelo también. */
   hub.setPresence = (tour, playing) => { for (const member of hub.membersOf(tour)) presence(tour, member, playing); };
 

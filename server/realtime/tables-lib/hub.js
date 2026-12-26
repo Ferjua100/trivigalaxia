@@ -79,7 +79,7 @@ export function createHub(ctx) {
   hub.attend = (conn, msg, { reply, once = false }, fn) => {
     if (hub.closed) throw tableError('server_restarting');
     if (!conn.tables) throw errors.clientOutdated();
-    const known = typeof msg.rid === 'string' || typeof msg.rid === 'number', rid = once && RID.test(msg.rid) ? msg.rid : null;
+    const known = typeof msg.rid === 'string' || typeof msg.rid === 'number', rid = once && typeof msg.rid === 'string' && RID.test(msg.rid) ? msg.rid : null;
     asking = known ? { conn, rid: msg.rid, reply } : null;
     try {
       const past = rid && hub.seats.get(conn.key)?.member.rids.find((r) => r.rid === rid);
@@ -178,7 +178,7 @@ export function createHub(ctx) {
     return game;
   };
   hub.gameOf = (room) => hub.games[room.game];
-  hub.variantsOf = (id) => CLASSIC_GAMES[id]?.variants ?? ['classic'];
+  hub.variantsOf = (id) => (typeof id === 'string' && Object.hasOwn(CLASSIC_GAMES, id) ? CLASSIC_GAMES[id].variants : null) ?? ['classic'];
   hub.levelsFor = (room, grade) => hub.extras[room.game]?.levels?.(room.config, grade) ?? null;
 
   // ───────── mesas ─────────
@@ -360,7 +360,7 @@ export function createHub(ctx) {
       Object.assign(member, { graceTimer: null, conn: null, connected: false, left: true, again: null, wants: false });
       hub.send(conn, { t: S2C.left, code: room.code, reason });
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      if (playing) quiet(member);
+      if (playing) quiet(room, member);
       if (room.phase === 'lobby' || member.seat === null) room.members.delete(member.id);
       closeRanks(room);
       fixHost(room);
@@ -369,8 +369,8 @@ export function createHub(ctx) {
       if (room.phase === 'finished') voted(room);
     });
   };
-  /** Ya no está jugando a esto. Si mientras tanto se ha sentado en otro juego, allí lo dirán. */
-  const quiet = (member) => { if (!hub.sitsElsewhere(member.key)) ctx.services.presence?.setPlaying(member.userId, null); };
+  /** Ya no está jugando a esto. */
+  const quiet = (room, member) => ctx.services.presence?.donePlaying(member.userId, room.code);
 
   const notPlaying = (room) => { if (room.phase === 'playing') throw tableError('wrong_phase'); };
   hub.kick = (room, id) => {
@@ -424,7 +424,7 @@ export function createHub(ctx) {
       hub.send(member.conn, { t: S2C.left, code: room.code, reason });
       member.conn = null;
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      if (inGame(room, member)) quiet(member);
+      if (inGame(room, member)) quiet(room, member);
     }
     hub.rooms.delete(room.code);
   };
@@ -543,7 +543,7 @@ export function createHub(ctx) {
   function finish(room) {
     const end = room.engine.over(), here = seated(room).filter((m) => !m.left), { finishedMs, quickFinishedMs } = hub.timings;
     pay(room, here, end);
-    for (const member of here) { if (end.winners.includes(member.seat)) member.wins += 1; quiet(member); }
+    for (const member of here) { if (end.winners.includes(member.seat)) member.wins += 1; quiet(room, member); }
     room.phase = 'finished';
     linger(room, room.quick ? quickFinishedMs : finishedMs);
     for (const member of people(room)) if (!member.connected && !member.graceTimer) hub.waitBack(room, member);

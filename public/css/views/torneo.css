@@ -161,6 +161,8 @@
 .is-justo .tor-duelo .answer--img .answer__pic { min-height: 0; height: 3.8rem; padding: .25rem; } .is-justo .tor-duelo .answer--img .answer__face { min-height: 0; }
 .is-minimo .tor-duelo .answers .answer:not(.is-correct, .is-wrong, .answer--tf) { display: none; }
 .is-reveal .tor-duelo__pie { width: auto; max-width: 100%; margin-inline: auto; padding: .35rem .5rem; border-radius: 2rem; background: rgba(11, 16, 48, .92); }
+/* en el ordenador, con la pregunta en su columna, la nota va encima de «¡Listo!»: al lado se quedaba en una tira y partía las palabras */
+@media (min-width: 48rem) { .is-reveal .tor-duelo__pie { flex-wrap: wrap; } .is-reveal .tor-duelo__pie .tor-duelo__dice { max-width: 100%; overflow-wrap: normal; } }
 
 /* un fallo es una luz sin encender: ni cruz ni rojo (§12.1.2) */
 .tor-duelo { --bad: #8D89B5; --bad-lo: #454269; --map-bad: #8D89B5; --map-bad-lo: #454269; --hand-bad: #8D89B5; --hand-bad-lo: #454269; }

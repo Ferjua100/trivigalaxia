@@ -1,5 +1,5 @@
 // REST auxiliar del juego online (el juego en sí va por WebSocket, docs/API.md §20.2):
-//   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso)
+//   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso; con ?torneo=1, también el torneo)
 //   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados). Con ?juegos=1, también las de crucigramas;
 //                                    con ?tablero=1, las de «El Gran Viaje»; con ?mesas=1, las mesas de «Clásicos», y con ?torneo=1, los torneos
 //   GET /api/online/history          historial de partidas online del jugador
@@ -44,6 +44,8 @@ export default function register(ctx) {
   }
 
   router.get('/', ctx.auth.requireAuth, (req, res) => {
+    // `?torneo=1`: el cliente sabe lo que es un torneo. Una pestaña de antes lo tomaría por una sala del Trivial, que no existe
+    const knows = req.query.torneo === '1';
     const user = ctx.services.users.getById(req.user.id);
     const seat = hub()?.seatOfKey(`u${user.id}`) ?? null;
     const room = seat && !seat.room.duel ? { code: seat.room.code, mode: seat.room.mode, phase: seat.room.phase, role: seat.member.role } : null;
@@ -57,7 +59,7 @@ export default function register(ctx) {
       canClass: user.isTeacher && user.onlinePermission !== 'off',
       trophies: ctx.services.trophies.summary(user.id),
       // Quien está en un torneo vuelve al torneo ({ code, mode: 'tournament', kind, phase, role }), no a su duelo.
-      room: room ?? ctx.services.tournaments?.roomOf(`u${user.id}`) ?? null,
+      room: room ?? (knows ? ctx.services.tournaments?.roomOf(`u${user.id}`) : null) ?? null,
       inQueue: Boolean(hub()?.matchmaking.statusOf(`u${user.id}`)),
       options: {
         modes: modesView(),

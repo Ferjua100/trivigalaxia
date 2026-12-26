@@ -80,7 +80,7 @@ export function createRestart(hub) {
     for (const [key, { room: owner, member }] of hub.seats) {
       if (owner !== room) continue;
       hub.seats.delete(key);
-      ctx.services.presence?.setPlaying(member.userId, null);
+      ctx.services.presence?.donePlaying(member.userId, room.code);
     }
   }
   const stay = (room) => [...room.members.values()].filter((member) => !member.left);

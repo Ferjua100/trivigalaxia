@@ -120,6 +120,7 @@ export default function createClassicsService(ctx) {
     if (paid.play && rival !== null) sql.addTogether.run(userId, rival, day, 1, 0);
     if (mate !== null && ops.paid) sql.addTogether.run(userId, mate, day, 0, ops.paid);
     sql.trimGames.run(userId, userId, KEEP_GAMES);
+    if (!left) for (const [key, yes] of [['ended', true], ['endedwins', won]]) if (yes) counters().incrCounter(userId, `cl:${game}:${key}`, 1);      // todas, también las cortitas: las de «Mis partidas»
     if (real) {
       const add = (key, n = 1) => { if (n > 0) counters().incrCounter(userId, key, n); };
       add('cl:games'); add(`cl:${game}:games`);
@@ -240,7 +241,7 @@ export default function createClassicsService(ctx) {
   function mine(user) {
     const n = counters().getCounters(user.id), { total } = db.prepare('SELECT COALESCE(SUM(answers), 0) AS total FROM calc_stats WHERE user_id = ?').get(user.id);
     return {
-      games: { cards: { played: n['cl:cards:games'] ?? 0, won: n['cl:cards:wins'] ?? 0, bestCalcStreak: n['cl:calc:streak'] ?? 0 } },
+      games: { cards: { played: n['cl:cards:ended'] ?? 0, won: n['cl:cards:endedwins'] ?? 0, bestCalcStreak: n['cl:calc:streak'] ?? 0 } },
       last: sql.lastGames.all(user.id, LAST_GAMES).map((row) => ({ ...row, endedAt: toIso(row.endedAt), won: row.won === 1 })),
       calc: { right: n['cl:calc:right'] ?? 0, total, resisted: resistedOf(user.id) },
       backs: backsOf(user), back: backOf(user.id),

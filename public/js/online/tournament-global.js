@@ -11,13 +11,13 @@ import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from './room-client.js';
-import { busyPlaying } from './global.js';
+import { busyPlaying, onBusy } from './global.js';
+import { volver } from './vuelta.js';
 
 const client = () => import('./tournament-client.js').then((m) => m.tournaments);
 /** Donde ya se está con el torneo, o ya se ve cómo volver. */
-const THERE = /^#?\/(torneo|clase|online|unirse|sala)(\/|$|\?)/;
-let started = false, card = null, poll = 0;      // card: { id, el, timer }
-let offered = null, closeOffer = null;           // código del torneo al que ya se ha ofrecido volver, y cómo quitar el aviso
+const THERE = /^\/(torneo\/|clase|online|sala)/;
+let started = false, card = null, poll = 0;      // card: { id, inv, el, timer }
 const seen = new Set();                          // invitaciones ya enseñadas o descartadas
 const waiting = new Map();                       // id → invitación por enseñar
 
@@ -66,7 +66,7 @@ async function show(inv) {
     bar.style.transform = `scaleX(${Math.min(1, ms / total).toFixed(3)})`;
     if (ms <= 0 && card?.id === inv.id) closeCard('expired');
   };
-  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  card = { id: inv.id, inv, el, timer: setInterval(tick, 250) };
   tick();
 }
 
@@ -77,6 +77,9 @@ function pump() {
   if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value);
 }
 
+/** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. */
+function putBack() { if (card) { waiting.set(card.id, card.inv); closeCard('busy'); } }
+
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
   seen.add(inv.id);
@@ -84,13 +87,11 @@ function onInvite(inv) {
   pump();
 }
 
-/** Quien ha abierto el juego en otra página, con su torneo en marcha: un aviso, una vez, con el botón de volver. */
+/** Con su torneo en marcha y en otra pantalla: la banda de vuelta (online/vuelta.js). */
 function offerBack(room) {
-  if (!room) { offered = null; closeOffer?.(); closeOffer = null; return; }
-  if (offered === room.code || room.phase === 'finished' || THERE.test(location.hash) || busyPlaying()) return;
-  offered = room.code;
-  const path = room.role === 'host' ? '/clase/torneo/:code' : '/torneo/:code';
-  closeOffer = toast('¡Tu torneo sigue en marcha!', { type: 'info', id: 'torneo-volver', icon: 'online', duration: 12_000, action: { label: 'Volver', onClick: () => router.navigate(path, { params: { code: room.code } }) } });
+  if (!room || room.phase === 'finished') { volver('tournament', null); return; }
+  const { code } = room, waitingRoom = room.phase === 'lobby', path = room.role === 'host' && room.kind === 'class' ? '/clase/torneo/:code' : '/torneo/:code';
+  volver('tournament', { code, title: waitingRoom ? `Sigues en el torneo ${code}` : '¡Tu torneo sigue en marcha!', text: waitingRoom ? 'Te están esperando.' : 'Tu sitio está guardado.', path: [path, { params: { code } }], there: THERE });
 }
 
 export function initTournamentGlobal() {
@@ -103,7 +104,10 @@ export function initTournamentGlobal() {
     if (!m.canCreate || !m.on) { waiting.clear(); closeCard('off'); } else for (const inv of m.invites ?? []) onInvite(inv);
     offerBack(m.room);
   });
-  store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard('logout'); offered = null; } });
+  rc.on('to_state', (m) => offerBack({ ...m.tour, role: m.you.role }));
+  for (const gone of ['to_left', 'to_kicked', 'to_closed']) rc.on(gone, () => offerBack(null));
+  store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard('logout'); offerBack(null); } });
+  onBusy(putBack);
   router.onChange(() => wait(700).then(pump));
   if (rc.connected) ws.send('to_session', {}, { queue: false });      // lo que se dijera antes de cargar esto no se oyó
 }

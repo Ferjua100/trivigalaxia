@@ -246,7 +246,7 @@ export function createHub(ctx) {
     const { conn } = member;
     Object.assign(member, { graceTimer: null, conn: null, connected: false, ready: false });
     hub.send(conn, { t: 'cw_room_left', code: room.code, reason });
-    ctx.services.presence?.setPlaying(member.userId, null);
+    ctx.services.presence?.donePlaying(member.userId, room.code);
     if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
     if (room.phase === 'lobby') room.players.delete(member.id); else member.left = true;
     if (!room.quick && hostMissing(room)) transferHost(room);
@@ -275,7 +275,7 @@ export function createHub(ctx) {
       hub.send(member.conn, { t: 'cw_room_left', code: room.code, reason });
       member.conn = null;
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      ctx.services.presence?.setPlaying(member.userId, null);
+      ctx.services.presence?.donePlaying(member.userId, room.code);
     }
     hub.rooms.delete(room.code);
   };

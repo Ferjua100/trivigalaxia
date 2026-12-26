@@ -589,7 +589,8 @@ si sigue apagado: esa versión no lo conoce y no lo guarda. Mejor volver atrás 
 
 **El modo torneo** (docs/TORNEO.md). Al actualizar no hay que hacer nada: crea dos tablas (migración 560), sale en «Online» y en el «Modo clase», y el de amigos tiene su interruptor en el Panel del profe. Si vuelves a una versión
 anterior a la que lo trae, ese modo no está y lo demás sigue igual: las copas y las estampas esperan guardadas. Un torneo que estuviera a medias **se pierde** (esa versión lo descarta al arrancar), así que mejor volver atrás en un rato sin nadie
-jugando. Las monedas y la XP ganadas se quedan, y los informes de torneo se abren, aunque esa versión los enseña como los de una clase de preguntas (con algún dato vacío). Si lo tenías apagado y allí
+jugando. Las monedas y la XP ganadas se quedan, y los informes de torneo se abren, aunque esa versión los enseña como los de una clase de preguntas (con algún dato vacío). A los niños no se les dice que su torneo se ha perdido. En el
+registro salen entonces líneas `ERROR … sala no válida` (dos por torneo y dos por duelo): son normales, no es que la vuelta atrás haya fallado. Si lo tenías apagado y allí
 cambias algún interruptor del Panel del profe, al actualizar de nuevo vuelve encendido: míralo.
 
 **Escalera estelar** (docs/ESCALERA.md). Al actualizar a la versión que la trae no hay que hacer nada: aparece como un modo más
@@ -655,7 +656,8 @@ Si vuelves a una versión anterior a la que los trae, se puede jugar a todo lo d
 Si vuelves a una versión anterior a la que los trae, se puede jugar a todo lo demás y no se pierde nada, pero allí:
 
 - **Vuelve atrás sin nadie jugando a los Clásicos.** Las mesas que estén en marcha se guardan al apagar, y la versión anterior no las conoce: se cierran, y además lo guardado, con los nombres de quien jugaba, iría en
-  las copias de seguridad que hagas con ella. Si había alguien jugando, bórralo desde la consola del servidor:
+  las copias de seguridad que hagas con ella. **Hazlo siempre, por si acaso, nada más volver atrás y
+  antes de descargar copias o de borrar cuentas** (si allí se borra la cuenta de un niño, su nombre sigue en esa tabla). Vacíala desde la consola del servidor:
   `node -e "new (require('better-sqlite3'))(process.env.DATA_DIR + '/trivigalaxia.db').exec('DELETE FROM classic_saved_tables')"`.
 - Las partidas, los cálculos y los reversos no se ven, pero esperan guardados: al actualizar de nuevo siguen ahí. Los logros de Clásicos tampoco salen y no se pierden.
 - Los marcos «Cuatro colores» y «Cuentas claras» y los tres títulos no existen: quien lleve uno puesto se ve sin él hasta que actualices otra vez.

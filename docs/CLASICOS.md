@@ -64,9 +64,9 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 
 ### 2.3 Lo demás que hay que enganchar
 - `views/juegos.js` (`LINES.classics`: «Los juegos de siempre, con tus amigos»), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
-- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala`; tarjeta de invitación y banda «¡Tu partida sigue en marcha!».
+- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo).
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
-- Presencia: `presence.setPlaying(id, { mode: 'classics', code })`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
+- Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
 - `views/unirse.js` (`MODE.cards`, `otherGame`): si el código es de una mesa, dos botones, **«Sentarme»** y **«Mirar»**. Con la partida empezada, solo «Mirar» (si se deja); llena, igual. Lo que contesta el servidor, en §7.
 - Perfil: una tarjeta «Clásicos» (jugadas, ganadas, operaciones bien, mejor racha) si hay alguna. Logros: categoría nueva. Ayuda: capítulo «Clásicos» con las reglas de §3 en corto. Privacidad: §14.
 
@@ -558,7 +558,7 @@ Por minuto queda por debajo del Trivial (4-5 monedas frente a 11-22, calculado a
 
 ### 9.2 Eventos y contadores
 Eventos `classic_end { game, variant, won, players, reason, … }` y `calc_answer { ok, skill, level }`, añadidos a `GAME_EVENTS`. **No** se emiten `game_end` ni `answer`. `classic_end` entra en `FINISHED` de `services/guides.js`.
-Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
+Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:ended` y `cl:cards:endedwins` (todas las acabadas, también las cortitas: lo que enseña «Mis partidas»; no dan nada), `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
 
 ### 9.3 Logros: categoría `clasicos`, «Clásicos» 🃏, entre Crucigramas y Batallas online
 Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cuentan cada operación al responderla; los demás, solo partidas de verdad.

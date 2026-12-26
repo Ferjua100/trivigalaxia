@@ -97,6 +97,9 @@ test('del Modo clase a la ceremonia, solo con el teclado', OPTS, async (t) => {
   assert.equal(await page.locator('[data-act=informe]').count(), 0); assert.match(await page.locator('.tor-fin').innerText(), /El informe está en «Mis informes»/);
   const { reports } = await (await fetch(`${srv.url}/api/class-reports`, { headers: { cookie: [...profe.client.cookies].map((c) => c.join('=')).join('; ') } })).json();
   assert.equal(reports.length, 1); assert.equal(reports[0].kind, 'tournament');
+  // al irse por un enlace a otra parte, el «ya te has salido» que llega del servidor no se adelanta y le cambia el destino
+  await page.evaluate(() => { location.hash = '#/clase?tab=informes'; });
+  await page.locator('[data-act=ver-informe]').first().click({ timeout: 10_000 }); await page.waitForFunction(() => location.hash.includes('informe='));
   assert.deepEqual(page.fallos, []);
 });
 

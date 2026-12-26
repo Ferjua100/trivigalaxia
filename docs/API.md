@@ -3946,7 +3946,7 @@ con ejemplos, está junto al protocolo:
 
 | Ruta | Sesión | Para qué | Detalle |
 |---|---|---|---|
-| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes de profe que se pueden usar (`customPacks` y `packs`; en clase, `classPacks`) | §20.2.14 |
+| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias (con `?torneo=1`, también el torneo: sin eso no se dice, porque una pestaña de una versión anterior no sabría ir a él), opciones de configuración, planetas y paquetes de profe que se pueden usar (`customPacks` y `packs`; en clase, `classPacks`) | §20.2.14 |
 | `GET /api/online/rooms/:code` | **no** (limitado por IP) | comprobar un código de sala antes de entrar (lo usan los invitados del modo clase) | §20.2.14 |
 | `GET /api/online/history` | sí | últimas partidas online del jugador | §20.2.14 |
 | `GET /api/online/presence` | sí | estado (`offline` / `online` / `playing`) de los amigos, sin WebSocket | §20.2.14 |
@@ -5649,8 +5649,8 @@ El contrato entero, con cada mensaje y cada campo, está en docs/TORNEO.md §8; 
 
 ### `GET /api/tournaments/options?kind=class|friends`
 
-Lo que hace falta para la pantalla de crear. Con cuenta. Responde `{ packs, difficulties, paces, limits }`: los planetas que puede elegir (con `enough`: por dificultad, si bastan ellos solos para un
-torneo Normal), las dificultades encendidas, los ratos con sus minutos (`{ id: "normal", minutes: 19 }`, contados con 25 personas en clase y con 6 entre amigos) y los topes.
+Lo que hace falta para la pantalla de crear. Con cuenta. Responde `{ packs, difficulties, paces, limits }`: los planetas que puede elegir (con `shorts`: por dificultad, cuántas
+preguntas de elegir y de verdadero o falso tienen, que son las que cuentan, y `enough`: si bastan ellos solos para un torneo Normal), las dificultades encendidas, los ratos con sus minutos (`{ id: "normal", minutes: 19 }`, contados con 25 personas en clase y con 6 entre amigos) y los topes.
 
 | Error | Cuándo |
 |---|---|

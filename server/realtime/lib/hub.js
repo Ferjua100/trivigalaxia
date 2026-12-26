@@ -590,7 +590,7 @@ export function createHub(ctx) {
       conn.data.room = null;
       conn.send(goneFrom(room, reason));
     }
-    if (!room.duel) ctx.services.presence?.setPlaying(member.userId, null); // en un torneo, la presencia la pone él
+    if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code); // en un torneo, la presencia la pone él
   }
 
   /** ¿Queda alguien (conectado o con tiempo para volver) en la sala? */
@@ -754,7 +754,7 @@ export function createHub(ctx) {
       }
       member.conn = null;
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      if (!room.duel) ctx.services.presence?.setPlaying(member.userId, null);
+      if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code);
     }
     hub.rooms.delete(room.code);
     room.phase = 'closed';

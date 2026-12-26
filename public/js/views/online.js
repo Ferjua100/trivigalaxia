@@ -283,7 +283,7 @@ export default async function online(ctx) {
   /* ---------- carga ---------- */
   async function load() {
     try {
-      data = await ctx.api.get('/online', { signal: ctx.signal });
+      data = await ctx.api.get('/online', { query: { torneo: 1 }, signal: ctx.signal });
       paintHero();
       paintModes();
       tour = data.room?.mode === 'tournament' ? data.room : null;

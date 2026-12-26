@@ -265,7 +265,7 @@ export function createHub(ctx) {
     const { conn } = member;
     Object.assign(member, { graceTimer: null, conn: null, connected: false, left: true });
     hub.send(conn, { t: S2C.left, code: room.code, reason });
-    if (!hub.sitsElsewhere(member.key)) ctx.services.presence?.setPlaying(member.userId, null);
+    ctx.services.presence?.donePlaying(member.userId, room.code);
     if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
     if (hostMissing(room)) transferHost(room);
     const told = hub.game.memberLeft(room, member);
@@ -294,7 +294,7 @@ export function createHub(ctx) {
       hub.send(member.conn, { t: S2C.left, code: room.code, reason });
       member.conn = null;
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      ctx.services.presence?.setPlaying(member.userId, null);
+      ctx.services.presence?.donePlaying(member.userId, room.code);
     }
     hub.rooms.delete(room.code);
   };

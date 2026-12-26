@@ -333,7 +333,7 @@ public/dev/torneo-ejemplos.js · torneo-muestra.js · torneo.html (con torneo-mo
 | `lib/restart.js` | el duelo se guarda y vuelve en pausa; solo lo reanuda el torneo |
 | `lib/views.js` | un duelo **no usa** `playerView` ni la corrección de siempre: sale de `view` (§8.4) |
 | `lib/matchmaking.js` | `formRoom` comprueba el sitio justo antes de sentar y descarta a quien ya juega en otro lado |
-| `routes/online.js` | `GET /` no devuelve un duelo como «Tu partida sigue en marcha»: devuelve el torneo, con su enlace |
+| `routes/online.js` | `GET /` no devuelve un duelo como «Tu partida sigue en marcha»: con `?torneo=1` devuelve el torneo, y sin eso, nada (una pestaña anterior lo tomaría por una sala del Trivial) |
 | `public/js/online/room-client.js` | una `session` sin sala **no borra** una instantánea con `mode === 'duel'`: solo la borran `room_closed` o `to_state` |
 
 ```js
@@ -672,7 +672,7 @@ De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /api/tournaments/options?kind=` | `{ packs: [{ id, name, emoji, enough: { 1: true, … } }], difficulties, paces: [{ id, minutes }], limits }` |
+| `GET /api/tournaments/options?kind=` | `{ packs: [{ id, name, emoji, shorts: { 1: 200, … }, enough: { 1: true, … } }], difficulties, paces: [{ id, minutes }], limits }` |
 | `GET /api/tournaments/mine?before=` | `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`: las copas, todas con la primera página; las estampas, de 24 en 24. `mention`, ya en palabras y sin nombres |
 | `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` | `{ room: { game: 'tournament', code, kind, title, hostName, players, maxPlayers, guestsAllowed, joinable, reason } }`. Sin `torneo=1`, `client_outdated` |
 | `GET /api/profile/:username` | añade `tournamentCups: [{ cup, month }]`, 12 como mucho. **Sin clase ni día**: no salen del servidor |
@@ -922,7 +922,9 @@ Español de España, corto, sin dar por hecho niño o niña. `{…}` lo rellena 
 | Llega tarde, en las copas | Las copas ya han empezado. Juegas por el cielo: cada acierto enciende dos luces. |
 | Descansa en el Panel | Los torneos con amigos están descansando. |
 | Panel del profe | **Torneo con amigos** — Encendido: duelos y copas entre 4 y 16 amigos, con código. Apagado: nadie puede crear torneos. El torneo de clase sigue igual. |
-| Faltan preguntas | Con estos planetas no hay bastantes preguntas. Añade otro. |
+| Faltan preguntas, al crearlo | Para un torneo hacen falta unas 35 preguntas de elegir o de verdadero y falso, y aquí hay 20. Añade otro planeta. (`shortsWarning`, en `shared/torneo/reglas.js`; con menos de las que pide el grupo más pequeño no deja crearlo) |
+| Faltan preguntas, en la espera | Con estos planetas no hay bastantes preguntas de elegir o de verdadero y falso. Añade otro. («¡Que empiece!», apagado) |
+| Torneo a medias, en otra pantalla | ¡Tu torneo sigue en marcha! Tu sitio está guardado. — **Volver** · Ahora no |
 | Botón de empezar | ¡Que empiece! |
 
 ### 13.2 Cómo va (tres dibujos)

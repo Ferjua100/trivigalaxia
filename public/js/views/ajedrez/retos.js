@@ -10,6 +10,7 @@ import { openStep } from '/shared/clasicos/ajedrez/aprender.js';
 import { Exercise, keepSending, saveLearned } from './escuela.js';
 import { failed, showPrize } from './leccion.js';
 import { chessContent, chessCss, chessMe, chessOn, resting } from './portal.js';
+import { volver } from '../clasicos/volver.js';
 
 const HOME = '/ajedrez/aprender', BATCH = ['Primera tanda', 'Segunda tanda', 'Tercera tanda'];
 export const PUZZLES = Object.freeze({ mate: { name: 'Mate en una', step: 'mate', say: (w) => `Juegan ${w ? 'blancas' : 'negras'}. Mate en una.` }, cometela: { name: 'Cómetela sin peligro', step: 'take', say: () => 'Come algo sin que te coman.' } });
@@ -19,7 +20,7 @@ export function puzzleStep(kind, puzzle) {
 }
 
 export default async function view(ctx) {
-  const kind = ctx.params.kind, what = PUZZLES[kind], root = h('section.view--full.le-sitio'), back = () => ctx.navigate(HOME);
+  const kind = ctx.params.kind, what = PUZZLES[kind], root = h('section.view--full.le-sitio'), back = () => { volver(ctx, HOME); };
   if (!what) { ctx.navigate(HOME, { replace: true }); return root; }
   await chessCss();
   if (!chessOn()) return resting(ctx);

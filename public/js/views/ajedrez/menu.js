@@ -9,11 +9,13 @@ import { ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
 import { enterError } from '../clasicos/comun.js';
 import * as hw from '../inicio/deberes.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin `homeworkCss`
+import { BackTo, volver } from '../clasicos/volver.js';
 import { FriendsPanel, HalfBand } from './amigos.js';
 import { SLUG, bodegon, chessCss, chessMe, chessOn, openChess, resting } from './portal.js';
 
 export default async function view(ctx) {
   await Promise.all([chessCss(), hw.homeworkCss?.()]);
+  ctx.keys({ Escape: () => { ctx.sfx.play('back'); volver(ctx, '/clasicos'); } });
   if (!chessOn()) return resting(ctx);
   let busy = false;
   const { session, store } = ctx, online = () => session.me?.permissions?.online ?? 'all';
@@ -53,7 +55,7 @@ export default async function view(ctx) {
     why.textContent = mode === 'off' ? `${ERRORS.online_off} Aprender y los retos sí puedes.` : 'Buscar rival está apagado para ti. Con código y con tus amigos sí puedes.';
     friends.paint();
   }
-  const el = h('section.view.view--wide.cla-menu.ma', band.el, deberes.el, h('div.cla-menu__arriba', h('div.ma-izq', hero, saved), h('aside.cla-lado', learn, friends.el)));
+  const el = h('section.view.view--wide.cla-menu.ma', BackTo(ctx, '/clasicos', 'Juegos clásicos', { ariaLabel: 'Volver a los juegos clásicos' }), band.el, deberes.el, h('div.cla-menu__arriba', h('div.ma-izq', hero, saved), h('aside.cla-lado', learn, friends.el)));
 
   tables.connect().then(band.paint).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar al ajedrez.' })); });
   ctx.onCleanup(store.subscribe('me', (me) => { if (me) paintOnline(); }));

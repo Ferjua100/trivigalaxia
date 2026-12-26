@@ -1,10 +1,10 @@
 // Clásicos · AJEDREZ · lo que comparten sus pantallas de fuera de la mesa: menú, crear, espera, cola, aprender y Partidas (docs/AJEDREZ.md §12 y §14).
 //
 //   chessCss() · chessOn() · resting(ctx, título)      sus estilos · ¿está encendido? · lo que se ve cuando no
-//   ChessBack(ctx, a, { label })                       el botón redondo de volver
+//   ChessBack(ctx, a, { label, text })                 el botón redondo de volver
 //   trozo(cols, rows, { 'x,y': pieza }) · bodegon()    un trocito de tablero con sus marcas · el montón de piezas de las portadas
 //   savedChess() · saveChess(config)                   lo último que se eligió en este aparato
-//   openChess(ctx, config, { invite, rival, replace }) crea la sala, invita si hace falta y va a ella
+//   openChess(ctx, config, { invite, ask, rival, replace })   crea la sala y va a ella. invite: a quién se invita ya · ask: que se abra la ventana de invitar
 //   rivalOf(code)                                      con quién era la guardada que se sigue en esa sala: { id, name } | null
 //   askKnows(ctx)                                      «¿Sabes mover las piezas?», una sola vez → 'play' | 'learn' | null (la ha cerrado)
 //   chessMe(ctx) · chessContent(ctx)                   lo mío · lecciones y retos, tal como los da el servidor
@@ -17,6 +17,7 @@ import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, CLASSIC_GAMES } from '/shared/clasicos/online.js';
 import { TIMES, defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
 import { Back, claCss, sendInvite } from '../clasicos/comun.js';
+import { volver } from '../clasicos/volver.js';
 
 export const GAME = 'chess', SLUG = CLASSIC_GAMES.chess.slug;
 export const chessCss = () => Promise.all([claCss(), useCss('/js/art/clasicos/ajedrez.css'), useCss('/css/views/ajedrez.css')]);
@@ -27,7 +28,7 @@ export const resting = (ctx, title = 'El ajedrez está descansando') => h('secti
   title, text: 'Tu profe lo ha apagado por ahora. ¡Hay más juegos!',
   actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: control.modeOn(CLASSICS_MODE) ? '#/clasicos' : '#/juegos', attrs: { 'data-autofocus': '' } })],
 }));
-export const ChessBack = (ctx, to, { label = 'Volver' } = {}) => Back({ label, onClick: () => { ctx.sfx.play('back'); ctx.navigate(to); } });
+export const ChessBack = (ctx, to, { label = 'Volver', text = '' } = {}) => Back({ label, text, onClick: () => { ctx.sfx.play('back'); volver(ctx, to); } });
 
 /* ---------- dibujos ---------- */
 /** Encima de cada casilla: 'wN' la pieza · '!wN' elegida · 'xbP' se puede comer · '.' puede ir. */
@@ -57,12 +58,12 @@ export function saveChess({ time, help, white, watch, from }) {
 /* ---------- entrar ---------- */
 const RIVAL = 'tg:ajedrez:seguir';
 export function rivalOf(code) { try { const x = JSON.parse(sessionStorage.getItem(RIVAL)); return x?.code === code ? x.rival : null; } catch { return null; } }
-export async function openChess(ctx, config, { invite = null, rival = null, replace = false } = {}) {
+export async function openChess(ctx, config, { invite = null, ask = false, rival = null, replace = false } = {}) {
   await tables.connect();
   const room = await tables.create(GAME, config);
   if (rival) { try { sessionStorage.setItem(RIVAL, JSON.stringify({ code: room.code, rival })); } catch { /* modo privado */ } }
   if (invite) await sendInvite(ctx, invite);
-  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, replace });
+  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, query: ask ? { invitar: 1 } : undefined, replace });
 }
 
 /* ---------- la primera vez ---------- */

@@ -8,7 +8,7 @@ import { h, mount } from '/js/core/dom.js';
 import { Button, NewVersion, isOutdated, openModal } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
-import { gameAvailable, blockedText } from '/js/core/games.js';
+import { availableGames, gameAvailable, blockedText } from '/js/core/games.js';
 import { RestingState } from '/js/ui/resting.js';
 import * as hw from './inicio/deberes.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin `homeworkCss`
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
@@ -18,6 +18,7 @@ import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
 import { SLUG, enterError, openRoom, seeTutorial } from './clasicos/comun.js';
+import { BackTo } from './clasicos/volver.js';
 import { FriendsPanel, HalfBand } from './ajedrez/amigos.js';
 import { bodegon, chessCss, gameOn, openChess } from './ajedrez/portal.js';
 import { defaultConfig as chessConfig } from '/shared/clasicos/ajedrez/opciones.js';
@@ -87,16 +88,19 @@ export default async function view(ctx) {
 
   const soon = (name, ...art) => h('li', h('span.cla-pronto__dibujo', { aria: { hidden: 'true' } }, art), h('span', h('b', name), h('small', 'Muy pronto')));
   const games = h('div.me-dos'), numbers = h('section.cla-panel.cla-tus', h('h2', 'Tus partidas'), mine);
+  /** Arriba, en el móvil y la tableta: el mismo «Cambiar de juego» que en el ordenador está en el menú de al lado. */
+  const other = BackTo(ctx, '/juegos', 'Cambiar de juego', { ariaLabel: 'Cambiar de juego' });
+  other.classList.add('es-solo-movil');
   /** Un juego apagado no sale; si queda uno, a lo ancho. Lo que ya se ha ganado sigue ahí. */
   function paintGames() {
     const on = [gameOn('cards') ? hero : null, gameOn('chess') ? chess : null].filter(Boolean);
     games.classList.toggle('es-una', on.length === 1);
     mount(games, on.length ? on : RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') }));
     if (gameOn('cards')) hero.querySelector('.me-juego__b').after(why); else codeRow.append(why);
-    codeRow.hidden = !on.length; friends.el.hidden = !on.length;
+    other.hidden = availableGames().length < 2; codeRow.hidden = !on.length; friends.el.hidden = !on.length;
   }
   const codeRow = h('div.me-codigo.cla-hero__b', code);
-  const el = h('section.view.view--wide.cla-menu.me', h('h1.sr-only', 'Clásicos'), band.el, deberes.el, games,
+  const el = h('section.view.view--wide.cla-menu.me', h('h1.sr-only', 'Clásicos'), other, band.el, deberes.el, games,
     h('div.me-tres', h('div.me-izq', codeRow, numbers, h('section.cla-pronto', h('h2', 'Más juegos de siempre'), h('ul', soon('Parchís', dieEl(5), pawnEl('#1FA24D')), soon('Dominó', dominoEl(), dominoEl([[-1, -1], [1, 1]], [[0, 0]]))))), friends.el));
 
   /* ---------- lo que llega ---------- */

@@ -29,6 +29,9 @@
 .cla-silla b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.12rem/1.25 var(--font-display); } .cla-silla small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); }
 .cla-tu { position: absolute; left: .55rem; top: .5rem; padding: .18rem .65rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 600 .95rem/1.2 var(--font-display); }
 .cla-silla__x.btn { position: absolute; top: .1rem; right: .1rem; box-shadow: none; background: none; } .cla-silla__x .btn__face { color: #FF9DAE; background: #141853; transform: scale(.78); } .cla-silla.es-ausente .cla-silla__cara, .cla-silla.es-ausente .cla-silla__guia { opacity: .45; } .cla-silla.es-ausente small { color: var(--accent); }
+.cla-invita.btn { margin-bottom: .9rem; }
+.cla-silla.es-libre > button { display: grid; justify-items: center; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .cla-silla.es-libre > button::after { content: ''; position: absolute; inset: -2px; border-radius: var(--r-xl); }
+.cla-silla.es-libre:hover { border-color: #fff; color: #fff; } .cla-silla.es-libre > button:focus-visible { outline: none; } .cla-silla.es-libre > button:focus-visible::after { box-shadow: var(--focus-ring); }
 .cla-silla.es-libre { border: 2px dashed var(--line-strong); background: rgba(20, 24, 84, .35); color: var(--text-dim); } .cla-silla.es-libre .cla-silla__cara { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed currentColor; background: none; font-size: 2rem; } .cla-silla.es-libre .cla-silla__cara > * { width: 1em; height: 1em; }
 .cla-miran { margin-top: .8rem; } .cla-miran[hidden] { display: none; }
 .cla-pie__fino { margin: 0; font: 600 1.08rem/1.3 var(--font-display); text-align: right; } .cla-pie [hidden] { display: none; }

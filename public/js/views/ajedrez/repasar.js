@@ -22,6 +22,7 @@ import { boardPrefs, mountBoard } from './tablero.js';
 import { chessSfx, soundOf } from './sonido.js';
 import { SEAT_COLORS, moveList, round } from './piezas.js';
 import { aloud, createVoice, endText, follow } from './voz.js';
+import { volver } from '../clasicos/volver.js';
 
 const STEP_MS = 1400;
 const css = () => Promise.all([useCss('/css/views/ajedrez-mesa.css'), useCss('/css/views/ajedrez-tablero.css'), useCss('/js/art/clasicos/ajedrez.css'), useCss('/css/views/clasicos.css')]);
@@ -100,7 +101,8 @@ export function openReplay(o = {}) {
 const HOME = '/clasicos/mias';
 export default async function view(ctx) {
   await css();
-  const root = h('section.view--full.re-vista'), out = () => ctx.navigate(HOME);
+  const root = h('section.view--full.re-vista'), out = () => { volver(ctx, HOME); };
+  ctx.keys({ Escape: () => { if (anyModalOpen()) return false; ctx.sfx.play('back'); out(); return undefined; } });
   let game;
   try { game = await api.get(`/classics/chess/games/${encodeURIComponent(ctx.params.id)}`); } catch (e) {
     if (e?.name === 'AbortError') throw e;

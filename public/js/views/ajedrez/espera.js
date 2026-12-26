@@ -43,7 +43,7 @@ export function LobbyScreen(env) {
     const order = config.white === 1 ? [1, 0] : [0, 1];
     order.forEach((seat, i) => {
       const p = people.find((x) => x.seat === seat) ?? null, color = config.white === null ? 'suerte' : config.white === seat ? 'w' : 'b', mine = p?.id === you.id, chair = chairs[i];
-      const key = [seat, color, p?.id, p?.connected, p?.level, p?.avatar, p?.frame, mine, you.host, friend && !p ? stateOf(friend) : ''].join();
+      const key = [seat, color, p?.id, p?.connected, p?.level, p?.avatar, p?.frame, mine, you.host, you.seat === null, friend && !p ? stateOf(friend) : ''].join();
       if (keys[i] === key) return;
       const fresh = p && now && keys[i] !== undefined && chair.dataset.id !== p.id;
       keys[i] = key; chair.className = `es-silla es-${color}${p ? '' : ' es-libre'}${p && !p.connected ? ' es-ausente' : ''}`; chair.dataset.id = p?.id ?? '';
@@ -52,7 +52,8 @@ export function LobbyScreen(env) {
       if (p) {
         mount(chair, h('span.es-silla__cara', avatarOf(p), RankBadge(p.level, { pin: true })), kings, h('b', { class: { 'es-largo': p.name.length > 9 } }, p.name), h('small', p.connected ? which : 'Volviendo…'), mine ? h('i.es-silla__tu', 'Tú') : null,
           you.host && !mine ? IconButton({ icon: 'cross', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'es-silla__x', dataset: { act: 'sacar' }, onClick: () => { kick(p); } }) : null);
-      } else mount(chair, h('span.es-silla__cara', iconNode('plus')), kings, h('b', 'Falta alguien'), h('small', which));
+      } else if (you.seat === null) mount(chair, h('span.es-silla__cara', iconNode('plus')), kings, h('b', 'Falta alguien'), h('small', which));
+      else mount(chair, h('button.es-silla__mas', { type: 'button', aria: { label: 'Falta alguien: invitar a un amigo' }, dataset: { act: 'sitio' }, 'on:click': () => { ctx.sfx.play('click'); ask(); } }, h('span.es-silla__cara', { aria: { hidden: 'true' } }, iconNode('plus'))), kings, h('b', 'Falta alguien'), h('small', which));
       if (fresh && !reducedMotion()) animate(chair, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 300 });
     });
     paintInvite(room);
@@ -66,6 +67,9 @@ export function LobbyScreen(env) {
   /* ---------- invitar: en una guardada, primero a quien jugaba ---------- */
   const invites = h('div.es-invitar'), rival = rivalOf(code);
   let inviteKey = '', asked = false, inviting = null;            // ya se sabe quiénes son sus amistades · la ventana de invitar
+  const ask = () => { if (!inviting?.isOpen) inviting = openInvite(env); };
+  /** Se ha entrado con «Invitar a un amigo»: la ventana, una vez. */
+  const offer = (room) => { if (!ctx.query.invitar || env.asked || !env.shown || dead || invites.hidden || !room) return; env.asked = true; ask(); };
   /** Solo se dice que no está de quien se sabe: de quien no es amistad no llega si está conectada. */
   const missing = () => (!asked ? null : !friend ? `Pásale el código a ${rival.name}, o que toque «Seguir» en Partidas.` : stateOf(friend) === 'offline' ? `${rival.name} no está en línea ahora. Puede jugar otra persona.` : `${rival.name} está jugando ahora. Puede jugar otra persona.`);
   function paintInvite(room) {
@@ -74,7 +78,7 @@ export function LobbyScreen(env) {
     if (key === inviteKey) return;
     inviteKey = key; invites.hidden = !free;
     mount(invites, !free ? null : [known ? Button({ label: `Invitar a ${friend.username}`, icon: 'amigos', dataset: { act: 'invitar-rival' }, onClick: () => sendInvite(ctx, friend) }) : null,
-      Button({ label: known ? 'Invitar a otra persona' : 'Invitar', icon: known ? undefined : 'amigos', variant: 'info', dataset: { act: 'invitar' }, onClick: () => { inviting = openInvite(env); } }),
+      Button({ label: known ? 'Invitar a otra persona' : 'Invitar a un amigo', icon: known ? undefined : 'amigos', size: known ? undefined : 'lg', variant: known ? 'info' : undefined, dataset: { act: 'invitar' }, onClick: ask }),
       text ? h('p.cla-fino', text) : null]);
   }
   if (rival) friendsOf(ctx).then((list) => { friend = list.find((f) => f.id === rival.id) ?? null; asked = true; if (!dead && tables.room) paintPeople(tables.room); }).catch(() => {});
@@ -164,6 +168,6 @@ export function LobbyScreen(env) {
   }
   const offs = [tables.on('invite_result', (m) => toast(m.accepted ? `¡${m.username} viene a jugar!` : `${m.username} ahora no puede. ¡Otra vez será!`, { type: m.accepted ? 'success' : 'info', id: `inv-${m.userId}` })),
     rc.on('presence', () => { if (friend && tables.room) paintPeople(tables.room); })];
-  update(tables.room);
-  return { el, update, onEmote: (m) => emotes.show(m), destroy() { dead = true; offs.forEach((off) => off()); board?.destroy(); emotes.destroy(); closeAllModals(); } };
+  update(tables.room); offer(tables.room);
+  return { el, update, onEmote: (m) => emotes.show(m), onShow() { offer(tables.room); }, destroy() { dead = true; offs.forEach((off) => off()); board?.destroy(); emotes.destroy(); closeAllModals(); } };
 }

@@ -7,6 +7,7 @@ import { Button, RewardChips, showRewards } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
 import { Exercise, keepSending, saveLearned } from './escuela.js';
 import { chessContent, chessCss, chessMe, chessOn, resting } from './portal.js';
+import { volver } from '../clasicos/volver.js';
 
 const HOME = '/ajedrez/aprender';
 const lower = (t) => t[0].toLowerCase() + t.slice(1);
@@ -26,7 +27,7 @@ export const failed = (home, retry, title = 'No se ha podido cargar') => h('div.
 
 export default async function view(ctx) {
   await chessCss();
-  const root = h('section.view--full.le-sitio'), back = () => ctx.navigate(HOME);
+  const root = h('section.view--full.le-sitio'), back = () => { volver(ctx, HOME); };
   if (!chessOn()) return resting(ctx);
   let ex = null, book, mine;
   const KEY = `tg:ajedrez:leccion:${ctx.session.me?.id}:${ctx.params.id}`;

@@ -89,8 +89,7 @@ export function createRouter() {
   let current = null;      // { el, destroy, onShow, ctx, ctrl, cleanups, guard, info }
   let navToken = 0;
   let coming = null;       // la pantalla que se está abriendo: { token, path, name }
-  let seq = 0;             // índice de la entrada de historial actual
-  let curKey = 0;
+  let curKey = 0;          // lugar de la entrada actual en el historial: al abrir otra después de un «atrás», ocupa el de la que se pierde
   let firstKey = 0;
   let suppressPop = false;
   let suppressTimer = 0;
@@ -423,9 +422,10 @@ export function createRouter() {
       return;
     }
     saveScroll();
-    if (isNew) { key = ++seq; history.replaceState({ k: key }, ''); }
+    if (isNew) { key = curKey + 1; history.replaceState({ k: key }, ''); }
     const direction = key < prevKey ? 'back' : 'forward';
     curKey = key;
+    if (key < firstKey) firstKey = key;          // tras recargar, por aquí hay más pantallas de la app
     const t = pendingTransition; pendingTransition = null;
     render(direction, t);
   }
@@ -458,7 +458,7 @@ export function createRouter() {
       outlet = outletEl;
       if (!outlet.hasAttribute('tabindex')) outlet.setAttribute('tabindex', '-1');
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      seq = curKey = firstKey = (history.state && typeof history.state.k === 'number') ? history.state.k : 0;
+      curKey = firstKey = (history.state && typeof history.state.k === 'number') ? history.state.k : 0;
       history.replaceState({ k: curKey }, '');
       window.addEventListener('popstate', onPop);
       render('forward', null);
@@ -477,7 +477,7 @@ export function createRouter() {
       if (!started) { location.hash = path; return true; }
       saveScroll();
       if (opts.replace || same) history.replaceState({ k: curKey }, '', '#' + path);
-      else { curKey = ++seq; history.pushState({ k: curKey }, '', '#' + path); }
+      else { curKey += 1; history.pushState({ k: curKey }, '', '#' + path); }
       await render(opts.replace ? 'replace' : 'forward', opts.transition ?? null);
       return true;
     },

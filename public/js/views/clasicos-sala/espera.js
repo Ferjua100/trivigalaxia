@@ -29,16 +29,19 @@ export function LobbyScreen(env) {
   let dead = false, starting = false, box = null, options = null, learning = false, now = null;
   const fail = (e) => { if (!dead) enterError(ctx, e, env.go); };
 
-  /* ---------- el código ---------- */
+  /* ---------- invitar y el código: lo primero que se ve ---------- */
+  const ask = () => { openInvite(env); };
+  const invite = Button({ label: 'Invitar a un amigo', icon: 'amigos', size: 'lg', block: true, class: 'cla-invita', dataset: { act: 'invitar' }, onClick: ask });
   const copied = (ok, text) => toast(ok ? text : `No se ha podido copiar. El código es ${code}.`, { type: ok ? 'success' : 'info', id: 'sala-copia', icon: ok ? 'copiar' : undefined });
-  const codeBox = h('section.cla-panel.cla-codigo', h('h2', 'Código de la sala'), h('div.cla-letras', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c) => h('span', c))),
+  const codeBox = h('section.cla-panel.cla-codigo', invite, h('h2', 'Código de la sala'), h('div.cla-letras', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c) => h('span', c))),
     h('div.cla-codigo__b', CopyButton({ label: 'Copiar código', text: code, variant: 'info', size: 'sm', dataset: { act: 'copiar' }, onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a tus amigos.') }),
       CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', size: 'sm', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })),
     h('p.cla-fino', 'En otro aparato: «Tengo un código» y estas letras.'));
 
   /* ---------- quién juega ---------- */
   const list = h('ul.cla-sillas'), count = h('span.cla-chapa'), news = h('p.sr-only', { role: 'status' }), looking = h('p.cla-fino.cla-miran', { hidden: true });
-  const invite = Button({ label: 'Invitar', icon: 'amigos', size: 'sm', variant: 'info', dataset: { act: 'invitar' }, onClick: () => { openInvite(env); } });
+  /** Un sitio libre invita también. Con el teclado y el lector basta con el primero: los demás dirían lo mismo. */
+  const hole = (_, i) => h('li.cla-silla.es-libre', { aria: { hidden: i ? 'true' : undefined } }, h('button', { type: 'button', tabindex: i ? '-1' : undefined, aria: { label: 'Libre: invitar a un amigo' }, dataset: { act: 'sitio' }, 'on:click': () => { ctx.sfx.play('click'); ask(); } }, h('span.cla-silla__cara', { aria: { hidden: 'true' } }, iconNode('plus')), h('b', 'Libre')));
   const bump = (el) => { if (!reducedMotion()) animate(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'none' }], { duration: 300 }); };
   function paintPeople(room) {
     const { people, you } = room, max = maxSeats(rulesOf(room.config)), ids = new Set(people.map((p) => p.id));
@@ -57,7 +60,7 @@ export function LobbyScreen(env) {
       if (list.children[i] !== card.el) list.insertBefore(card.el, list.children[i] ?? null);
     });
     const free = max - people.length, holes = list.querySelectorAll('.es-libre');
-    if (holes.length !== free) { holes.forEach((n) => n.remove()); list.append(...Array.from({ length: Math.max(0, free) }, () => h('li.cla-silla.es-libre', { aria: { hidden: 'true' } }, h('span.cla-silla__cara', iconNode('plus')), h('b', 'Libre')))); }
+    if (holes.length !== free) { holes.forEach((n) => n.remove()); list.append(...Array.from({ length: Math.max(0, free) }, hole)); }
     list.dataset.max = max; list.setAttribute('aria-label', `Quién juega: ${listText(people.map((p) => p.name))}`);
     count.textContent = `${people.length} de ${max}`;
     invite.hidden = free <= 0;
@@ -143,10 +146,15 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- la primera vez, los dibujos ---------- */
+  /** Se ha entrado con «Invitar a un amigo»: la ventana, una vez, y después de «Cómo se juega» si toca. */
+  function offer(room) {
+    if (!ctx.query.invitar || env.asked || !env.shown || dead || invite.hidden || room.you.seat === null) return;
+    env.asked = true; ask();
+  }
   async function teach(room) {
     // al entrar en una pantalla se cierran los avisos que hubiera: hasta que está puesta (env.shown) no se abre, o se cerraría solo y ya contaría como visto
     const kind = learning || !env.shown || room.you.seat === null ? null : tutorialFor(ctx.session.me, room.config.calc);
-    if (!kind || !ctx.session.me) return;
+    if (!kind || !ctx.session.me) { if (!learning) offer(room); return; }
     learning = true;
     try { await seeTutorial(ctx, kind); } catch { /* sin él también se juega */ } finally { learning = false; }
     if (!dead && tables.room) teach(tables.room);          // mientras miraba, quien manda ha puesto cálculo
@@ -157,7 +165,7 @@ export function LobbyScreen(env) {
       h('button.cla-ayuda', { type: 'button', aria: { label: 'Cómo se juega' }, dataset: { act: 'como' }, 'on:click': () => { ctx.sfx.play('click'); seeTutorial(ctx, tables.room?.config.calc ? 'all' : 'cards', { specials: true }); } }, '?')),
     h('div.cla-espera__rejilla', codeBox,
       h('section.cla-panel.cla-trato', h('div.cla-h', h('h2', 'La partida'), edit), h('div.cla-trato__in', fan, lines), levelBox),
-      h('section.cla-panel.cla-gente', h('div.cla-h', h('h2', 'Quién juega'), count, invite), list, looking, news)),
+      h('section.cla-panel.cla-gente', h('div.cla-h', h('h2', 'Quién juega'), count), list, looking, news)),
     foot);
 
   function update(room) {

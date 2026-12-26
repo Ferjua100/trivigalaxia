@@ -447,6 +447,8 @@ Otras reglas del router:
 - **Gana siempre la última navegación**: si se pide A → B → A deprisa, se pinta A aunque B tarde más en cargar.
 - Con una guarda de salida (`ctx.setLeaveGuard`), la dirección **no cambia** mientras se pregunta; si la guarda dice que no, se
   queda la de la pantalla actual.
+- `history.state.k` es el **lugar** de cada entrada en el historial: tras un «atrás», la siguiente pantalla ocupa el de la que se pierde.
+  Si no, al deshacer un «atrás» (la guarda ha dicho que no) se contarían pasos de más y la dirección se quedaría en otra pantalla.
 - **Direcciones sin «#»**: el servidor sirve `index.html` en cualquier ruta sin extensión, y `app.js` convierte al arrancar
   una dirección sin «#» en la misma con «#» (`/unirse/CÓDIGO` → `#/unirse/CÓDIGO`, `/unirse` → `#/unirse`). Así en el aula
   la pizarra del modo clase proyecta `dominio/unirse` y el QR lleva a `dominio/unirse/CÓDIGO`.
@@ -693,6 +695,7 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 - `online/tables-client.js` (`tables`) es lo único que habla con el servidor: `room` es siempre el último `tb_room`, y las pantallas se pintan con él entero. Tira los que traen un `seq` menor y repite lo que
   estuviera a medias tras un corte, con el mismo `rid`. No se adelanta nada en la pantalla: la jugada se ve cuando la mesa la da por buena.
 - `views/clasicos-sala.js` es el armazón y cambia entre `espera.js`, `mesa.js` y `final.js`. Lo que se abre solo (los dibujos de la primera vez) espera a `onShow`: al cambiar de pantalla se cierran los avisos.
+- **Volver** (docs/CLASICOS.md §2.6): `volver(ctx, ruta)` y `BackTo(ctx, ruta, texto)`, en `views/clasicos/volver.js`. No uses `ctx.navigate` para volver: deja en el historial la pantalla que se cierra, y el «atrás» la abre otra vez.
 - **Nada de `shared/clasicos/calculo.js` en `public/`**: ahí están los resultados, los trucos y los peldaños. Lo vigila `tests/unit/clasicos-contrato.test.js`.
 - **Ajedrez** (docs/AJEDREZ.md §14): sus pantallas están en `views/ajedrez/`; los `views/ajedrez*.js` son de una línea y solo abren la suya. `clasicos-crear`, `-cola` y `-sala` eligen por el nombre del juego (`room.game`).
   `mountBoard` (`views/ajedrez/tablero.js`) es el único tablero: mesa, final, repasar, lecciones y retos. El cliente usa las reglas de `shared/clasicos/ajedrez/` para enseñar a dónde se puede ir; quien da por buena una jugada es el servidor.

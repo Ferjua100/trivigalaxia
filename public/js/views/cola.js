@@ -119,6 +119,13 @@ export default async function cola(ctx) {
   const goOnline = (label = 'Volver') => Button({ label, icon: 'flecha-atras', variant: 'secondary', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/online'); } });
   const retryBtn = (label = 'Reintentar') => Button({ label, icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: () => { mount(actions, cancel); return join(); } });
 
+  /** Me han sentado en un duelo del torneo, o ya estaba en él: esta pantalla no lo pinta, lo hace la suya. */
+  async function toTournament(room) {
+    if (leaving) return;
+    leaving = true;
+    const [path, to] = roomTarget(room);
+    await ctx.navigate(path, { ...to, replace: true });
+  }
   async function go(code) {
     if (matched) return;
     matched = true; leaving = true; state = 'matched';
@@ -143,6 +150,7 @@ export default async function cola(ctx) {
     try {
       const s = await rc.connect();
       if (leaving) return;
+      if (s.room?.tournament) { await toTournament(s.room); return; }
       if (s.room && s.room.role !== 'host' && PLAYING.includes(s.room.phase)) { leaving = true; await ctx.navigate('/sala/:code', { params: { code: s.room.code }, replace: true }); return; }
       if (s.canQuick === false) { locked(s.onlinePermission); return; }
       const q = await rc.queueJoin();
@@ -205,7 +213,7 @@ export default async function cola(ctx) {
       else if (m.reason === 'not_allowed') locked(rc.session?.onlinePermission === 'off' ? 'off' : 'private-only');
     }
   }));
-  ctx.onCleanup(rc.on('room', (snap) => { if (snap && !matched && snap.you.role !== 'host' && PLAYING.includes(snap.room.phase)) go(snap.room.code); }));
+  ctx.onCleanup(rc.on('room', (snap) => { if (snap?.room.tournament) toTournament(snap.room); else if (snap && !matched && snap.you.role !== 'host' && PLAYING.includes(snap.room.phase)) go(snap.room.code); }));
   ctx.onCleanup(rc.on('status', (status, prev) => {
     if (leaving || state === 'notice') return;
     if (status === 'reconnecting') { state = 'connecting'; sub.textContent = rc.updating ? `${UPDATING.title}. En un momento seguimos buscando.` : 'Reconectando…'; }

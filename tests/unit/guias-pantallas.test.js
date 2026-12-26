@@ -46,7 +46,7 @@ test('El Gran Viaje: avisos de sala, casilla y objetos de Lumi; lo demás, del g
 
 test('la llegada de un guía no tapa una partida en marcha', () => {
   const sinTapar = (f) => new Set(lee(f).match(/NOT_HERE = new Set\(\[([^\]]*)\]/)[1].match(/'[^']+'/g));
-  for (const sala of ["'sala'", "'cruci-sala'", "'viaje-sala'"]) assert.ok(sinTapar('online/guide-news.js').has(sala), sala);
+  for (const f of ['online/guide-news.js', 'online/gifts.js']) for (const sala of ["'sala'", "'cruci-sala'", "'viaje-sala'", "'clasicos-sala'", "'torneo-sala'", "'torneo-pizarra'"]) assert.ok(sinTapar(f).has(sala), `${f} ${sala}`);
   for (const sala of ['sala', 'cruci-sala', 'viaje-sala']) assert.match(lee(`views/${sala}/final.js`), /guideNews\([^;]*\{ signal: /, `${sala}: si empieza otra con la ventana abierta, se quita`);
 });
 

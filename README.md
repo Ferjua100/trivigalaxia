@@ -15,6 +15,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 26 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
+- **Torneos**: duelos de uno contra uno a la vez, tres copas y una gran final en la que contestan todos, con la clase entera (de 4 a 40, dirigido desde la pizarra)
+  o entre 4 y 16 amigos con un código. Nadie queda eliminado y en ningún sitio sale quién va último. Contrato: `docs/TORNEO.md`.
 - **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
   seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
@@ -308,6 +310,7 @@ Documentación:
 | [docs/CLIENT.md](docs/CLIENT.md) | cómo está organizado el cliente web |
 | [docs/CRUCIGRAMAS.md](docs/CRUCIGRAMAS.md) | los crucigramas: reglas, bancos de palabras, montaje, premios, online y envíos |
 | [docs/CLASICOS.md](docs/CLASICOS.md) | los clásicos: reglas de La Última Carta, cálculo mental, mesas en línea, premios y datos |
+| [docs/TORNEO.md](docs/TORNEO.md) | el modo torneo del Trivial: rondas, copas, Gran Final, la pizarra, mensajes, premios y datos |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | puesta en marcha, copias de seguridad y mantenimiento |
 
 ## Tests

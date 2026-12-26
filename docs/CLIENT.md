@@ -115,7 +115,7 @@ public/
         views/             UNA PANTALLA POR ARCHIVO · dev-kit.js, dev-maqueta-inicio.js, dev-maqueta-partida.js (referencias)
                            y sus piezas en subcarpetas (partida/, resultados/, escalera/ = la Escalera estelar, §10.2…)
         art/               arte SVG por código (§9) + art.css
-  dev/                     galería de arte (art.html, art.js, art.css) y muestras sin servidor: guías, tablero, crucigramas y poner el reloj y pagar (hacer.html)
+  dev/                     galería de arte (art.html, art.js, art.css) y muestras sin servidor: guías, tablero, crucigramas, poner el reloj y pagar (hacer.html) y torneo (torneo.html, lo de quien juega; torneo-pizarra.html, la pizarra: con ?n=25, un torneo entero)
 tools/dev-static.mjs       servidor estático de desarrollo (el único)
 tools/gen-art-icons.mjs    regenera public/icons/* desde el arte (con dev-static en marcha)
 ```
@@ -476,6 +476,8 @@ Otras reglas del router:
 | `/resultados` | `resultados.js` | `music: false` |
 | `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala. Si el juego se actualiza, lo dice y sigue buscando sin perder el turno (§4.10 ter) |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false`. Si el juego se actualiza, nadie sale de la pantalla (§4.10 ter) |
+| `/torneo`, `/torneo/:code` | `torneo.js`, `torneo-sala.js` | crear un torneo con amigos · la sala de quien juega, de clase o con amigos, `music: false`; sus piezas, en `torneo-sala/` (docs/TORNEO.md §12.2) |
+| `/clase/torneo/:code` | `torneo-pizarra.js` | la pizarra de un torneo de clase. Es solo la puerta: la pantalla es `clase/torneo-pizarra.js` y sus piezas, `clase/torneo/` (docs/TORNEO.md §12.3) |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
 | `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5. Monedas de premio (`profe-premios.js`): `openGiftDialog` («Dar monedas», en la clase y en la ficha) y `GiftHistory` («Últimos premios», en la pestaña Alumnos). La ficha enlaza con la contraseña nueva: `/adultos?seccion=cuentas&alumno=<apodo>` |
 | `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos, dificultades y preguntas con sonido (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
@@ -577,6 +579,14 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
   juego se abre otra vez la sala, con el mismo sitio.
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
 - **Si la sala no se ha podido recuperar** llega `room_closed` con `server_closing`: aviso claro y salida.
+- **Un duelo de torneo** (`rc.room.mode === 'duel'`) solo lo pinta la sala del torneo. Si otra pantalla se lo encuentra, `roomTarget(room)` de `online/room-path.js` dice adónde llevar. Una `session` sin sala no lo borra: solo
+  `room_closed` o un `to_state`.
+
+### 4.10 ter bis `online/tournament-client.js` — el torneo
+
+`import { tournaments } from '/js/online/tournament-client.js'`: `tour`, `you` y `people` son lo último de `to_state` y `to_people`; se anuncia con `'state'`, `'people'`, `'pulse'`, `'moment'`… (la lista, en su cabecera). El duelo sigue en
+`room-client.js`: la pantalla mira los dos. Lo que se pinta igual en el móvil y en la pizarra sale de `ui/torneo/escenas.js` (`telon`, `cielo`, `sorteo`, `regla`, `copa` y `momento`; cada una devuelve `{ el, stop }`) y las piezas pequeñas, de
+`ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y el aviso para volver.
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 
@@ -587,7 +597,7 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y los Clásicos y crear en el editor las de mapa, reloj y pagar, `'12'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=12`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):

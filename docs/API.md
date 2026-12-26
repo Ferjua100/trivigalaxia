@@ -38,9 +38,11 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
-| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`; `GET /api/groups/:id/calc`; mensajes `tb_…` |
 | 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
+| 25 | [«El Gran Viaje»](#25-el-gran-viaje-apiboard-y-websocket) | `GET /api/board/options`; mensajes `bd_…` |
+| 26 | [Modo torneo](#26-modo-torneo-apitournaments-y-websocket) | `GET /api/tournaments/options`, `mine`; mensajes `to_…` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`; `GET /api/groups/:id/calc`; mensajes `tb_…` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -2857,6 +2859,7 @@ Visto por un amigo:
 | `streak` | racha de días actual y la mejor; `null` si no es amigo |
 | `achievements` | `unlocked`/`total` y `featured`: hasta 6 logros destacados (los de mayor nivel y más recientes) con `id`, `name`, `icon`, `tier`, `tierName`, `maxTier` |
 | `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas; `null` si no es amigo |
+| `tournamentCups` | sus copas de torneo, 12 como mucho y lo último primero: `{ cup: "cometa"\|"estrella"\|"luna", month: "2027-01" }`. Sin la clase ni el día: no salen del servidor (§26) |
 | `relation` | `"self"`, `"friend"`, `"incoming"` (me ha enviado solicitud), `"outgoing"` (se la he enviado yo) o `"none"` |
 | `friends` | cuántos amigos tiene; `null` si no es amigo |
 | `online` | `true`/`false` solo si es amigo mío o soy yo; `null` para los demás (no se enseña) |
@@ -5083,6 +5086,9 @@ N.º;Pregunta;Respuesta correcta;% de acierto;Aciertos;Respuestas;Sin responder;
 4;¿De qué país fue reina Cleopatra?;Egipto;0;0;2;1;0,0;India;2;México;0;Egipto;0;China;0
 ```
 
+**El informe de un torneo de clase** (§26) lleva `kind: "tournament"`: `players[]` va por orden alfabético, con `place: null` y con `lights` y `duels` en lugar de puntos. En su CSV,
+«Puesto» y «Puntos» se cambian por «Aciertos» y «Luces», y «Tiempo medio» va vacío. Los de una clase de preguntas no cambian.
+
 Con preguntas de ordenar o escribir puede haber hasta seis pares de columnas (`Opción F;Votos F`): cada pareja (`Gallina → Huevos`) o puesto (`1.º 12`)
 con sus aciertos, o cada respuesta equivocada (`Fallo: perro`) con las veces que salió.
 
@@ -5636,6 +5642,38 @@ Mensajes `bd_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión 
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1` encuentra también estas salas (`game: "board"`); sin `tablero=1`, una de ellas responde `409 client_outdated`. `already_in_room` lleva `details.game`. En `GET /api/stats`, el modo `board`;
 en los logros, `gran-viaje`, `buscaemblemas` y `tres-mapas`; en el Panel del profe, el interruptor `modes.board`.
+
+## 26. Modo torneo (`/api/tournaments` y WebSocket)
+
+El contrato entero, con cada mensaje y cada campo, está en docs/TORNEO.md §8; ejemplos de todos, en `public/dev/torneo-ejemplos.js`. Aquí, lo mínimo.
+
+### `GET /api/tournaments/options?kind=class|friends`
+
+Lo que hace falta para la pantalla de crear. Con cuenta. Responde `{ packs, difficulties, paces, limits }`: los planetas que puede elegir (con `enough`: por dificultad, si bastan ellos solos para un
+torneo Normal), las dificultades encendidas, los ratos con sus minutos (`{ id: "normal", minutes: 19 }`, contados con 25 personas en clase y con 6 entre amigos) y los topes.
+
+| Error | Cuándo |
+|---|---|
+| `403 online_off` | un adulto ha apagado el juego online de esta cuenta |
+| `403 teacher_required` | `kind=class` sin cuenta de profe |
+| `403 locked` `{ reason: "mode_off", mode: "tournament" }` | `kind=friends` y el profe ha apagado los torneos con amigos. Los de clase no se apagan |
+
+### `GET /api/tournaments/mine?before=`
+
+«Mi vitrina», solo la propia: `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`. Las copas llegan todas con la primera
+página; las estampas, de 24 en 24 (`before` = el `next` anterior). `mention` llega ya en palabras y sin el nombre de nadie. De otra persona, sus copas van en su perfil (§15).
+
+### Por WebSocket
+
+Mensajes `to_…` por el mismo `/ws` (§20), con la conexión abierta con `torneo=1`; sin eso, `client_outdated`. Los invitados entran solo en los de clase, con código y nombre. Lo que manda el servidor es `to_state` (el torneo y lo de
+cada cual), `to_people`, `to_pulse` y `to_moment`. El duelo es una sala del Trivial con `room.mode: "duel"`: llega como `room`, por lista blanca (sin puntos, puestos, nivel ni lo que ha contestado el rival), y se contesta con el `answer`
+de siempre. Cualquier otro mensaje de sala sobre un duelo (`room_leave`, `powerup`, `host_…`) da `wrong_phase`. Errores propios: `bad_name` (un invitado no puede llamarse como el profe ni empezar por «profe»), `not_enough_questions` y `tournaments_busy`. `tour.plan` (`{ duels, cups }`) dice cuántas
+rondas de clasificación y copas va a haber; `tour.duels` va en un orden al azar, que no dice nada.
+A estas conexiones se les pregunta cada 5 s, y a los 10 sin contestar se las da por ausentes, sin cerrarlas.
+
+**En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` encuentra también los torneos (`game: "tournament"`, con `kind` y `title`); sin `torneo=1`, `409 client_outdated`. `already_in_room` lleva
+`details.game`. `GET /api/online` devuelve el torneo, nunca un duelo suelto, como partida en marcha. `session.room` de un duelo es `{ code, mode: "duel", tournament, … }`, y solo para conexiones con `torneo=1`. En `GET /api/stats`, el modo
+`tournament`, donde `bestScore` son luces; en los logros, los ocho `torneo-…`; en el Panel del profe, el interruptor `modes.tournament`; en `/api/class-reports`, los informes con `kind: "tournament"` (§20.2.15).
 
 ## 27. Clásicos (`/api/classics` y WebSocket)
 

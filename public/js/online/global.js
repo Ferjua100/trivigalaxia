@@ -18,7 +18,7 @@
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
 // 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
 //    Los guías nuevos (notices.guides), en online/guide-news.js.
-// 8. CRUCIGRAMAS, «EL GRAN VIAJE» y CLÁSICOS: sus avisos los llevan online/cruci-global.js, board-global.js y clasicos-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
+// 8. CRUCIGRAMAS, «EL GRAN VIAJE», CLÁSICOS y el TORNEO: sus avisos los llevan online/cruci-global.js, board-global.js, clasicos-global.js y tournament-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
@@ -38,6 +38,8 @@ import { giftArrived, initGifts } from './gifts.js';
 import { initGuideNews } from './guide-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
+/** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
+const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra']);
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
 
 let started = false;
@@ -49,7 +51,7 @@ let pollTimer = 0;
 /** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
 export function busyPlaying() {
   const name = router.current?.name;
-  if (name === 'partida' || name === 'tutorial' || name === 'cruci-partida' || name === 'cruci-sala' || name === 'viaje-sala' || name === 'clasicos-sala') return true;
+  if (IN_GAME.has(name)) return true;
   const phase = rc.room?.phase;
   return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
 }
@@ -212,4 +214,5 @@ export function initOnlineGlobal() {
   import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
   import('./board-global.js').then((m) => m.initBoardGlobal()).catch(() => {});
   import('./clasicos-global.js').then((m) => m.initClassicsGlobal()).catch(() => {});
+  import('./tournament-global.js').then((m) => m.initTournamentGlobal()).catch(() => {});
 }

@@ -894,6 +894,8 @@ fuera de la tienda.
 | `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |
 | `board_saved_rooms` | `id` | salas de «El Gran Viaje» entre un apagado ordenado y el arranque siguiente (migración 540): `version`, `saved_at`, `state` JSON con las claves de las preguntas en juego. Vacía con el juego encendido; no va en las copias | tiempo real |
+| `tournaments` | `id` | torneos terminados (migración 560): quién lo lanzó, título, planetas, luces y figura del cielo. El título se vacía al borrar la cuenta del profe. El que está en marcha va en `saved_rooms`, con `mode: 'tournament'` | `tournamentRecords` |
+| `tournament_players` | `(tournament_id, user_id)` | la vitrina: copa, mención, estrella, luces y si cobró. Solo cuentas, nunca invitados | `tournamentRecords` |
 
 ### Clásicos (migración `565_classics`, `docs/CLASICOS.md` §8)
 

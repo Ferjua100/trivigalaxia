@@ -8,6 +8,7 @@
 import { ROOM } from '../../../shared/constants.js';
 import { CROSSWORD_ONLINE } from '../../../shared/crosswords.js';
 import { boardFits } from '../../lib/crosswordBoard.js';
+import { codeTaken } from '../lib/shared-seats.js';
 import { activePlayers, isPlaying } from './views.js';
 
 /** Formato de lo guardado: si cambia, súbelo. Lo de otra versión se da por perdido. */
@@ -78,7 +79,7 @@ export function createRestart(hub) {
 
   /** Lanza si lo guardado no se puede seguir jugando (o ya no existe ese crucigrama, o ha cambiado). */
   function unpack({ players, banned, ...plain }, savedAt) {
-    if (!CROSSWORD_ONLINE.modes[plain.mode] || String(plain.code).length !== ROOM.codeLength || hub.rooms.has(plain.code)) throw new Error('sala no válida');
+    if (!CROSSWORD_ONLINE.modes[plain.mode] || String(plain.code).length !== ROOM.codeLength || codeTaken(ctx, plain.code)) throw new Error('sala no válida');
     if (!['lobby', 'paused', 'finished'].includes(plain.phase)) throw new Error('fase no válida');
     const now = ctx.now();
     const room = {

@@ -8,6 +8,7 @@
 //   srv.services.online.setTimings({ scale: 0.01 })   // acelerar los temporizadores
 //   srv.services.online.stats()                       // { rooms, players, queue, timers... }
 import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
+import { TOURNAMENT_MODE } from '../../shared/torneo/online.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { createHub } from './lib/hub.js';
@@ -27,6 +28,10 @@ const RATES = Object.freeze({
 // (room_not_found), para no frenar a 40 alumnos que entran a la vez desde la IP del colegio.
 const JOIN_MISSES_PER_IP = Object.freeze({ windowMs: 60_000, max: 60 });
 const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poquito.';
+
+/** Lo que no se le puede hacer a un duelo del modo torneo: manda el torneo, con sus mensajes `to_` (docs/TORNEO.md §5.2). */
+const NOT_IN_A_DUEL = new Set(['room_join', 'room_resume', 'room_leave', 'room_ready', 'room_config', 'room_start', 'room_kick', 'room_host', 'room_again',
+  'host_next', 'host_pause', 'host_resume', 'host_skip', 'host_end', 'host_lock', 'powerup']);
 
 const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
 
@@ -51,11 +56,15 @@ export default function register(ctx) {
   /** Con el servidor apagándose no se atiende nada: contestar «no tienes sala» sacaría de la suya a quien la va a recuperar. */
   const on = (type, handler, opts) => gateway.on(type, (conn, msg) => {
     hub.assertOpen();
+    const duel = NOT_IN_A_DUEL.has(type) && hub.seatOfKey(conn.key)?.room.duel;
+    if (duel) throw rtError('wrong_phase', 'Ahora estás en un duelo del torneo.', 409, { code: duel.t, game: TOURNAMENT_MODE.id }); // para llevarle a él
     return handler(conn, msg);
   }, opts);
 
   gateway.onConnect((conn) => hub.connected(conn));
   gateway.onDisconnect((conn) => hub.disconnected(conn));
+  gateway.onMute((conn) => hub.muted(conn));
+  gateway.onUnmute((conn) => hub.unmuted(conn));
 
   // ───────── sesión y presencia ─────────
 

@@ -206,6 +206,23 @@ export const ACHIEVEMENTS = Object.freeze([
     events: GAME, metric: counter('board:emblems'), tiers: [tier(10, 80), tier(50, 250, 3), tier(200, 600, 6)] },
   { id: 'tres-mapas', icon: '🗺️', category: 'online', name: 'Los tres mapas', desc: () => 'Termina un Gran Viaje en cada uno de los tres mapas.',
     events: GAME, metric: counter('board:maps'), tiers: [tier(3, 150, 2)] },
+  // Modo torneo (docs/TORNEO.md §11.2): los contadores 'torneo:…' los suma realtime/tournament-lib/prizes.js al pagar un torneo.
+  { id: 'torneo-1', icon: '🎪', category: 'online', name: 'De torneo', desc: () => 'Termina un torneo.',
+    events: GAME, metric: counter('torneo:terminados'), tiers: [tier(1, 60)] },
+  { id: 'torneo-dias', icon: '💜', category: 'online', name: 'Alma de torneo', desc: (n) => `Termina un torneo en ${dias(n)} distintos.`,
+    events: GAME, metric: counter('torneo:dias'), tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(40, 600, 6)] },
+  { id: 'torneo-duelos', icon: '🪢', category: 'online', name: 'A duelo limpio', desc: (n) => `Juega ${n} duelos de torneo. Se gane o no, cuentan todos.`,
+    events: GAME, metric: counter('torneo:duelos'), tiers: [tier(30, 120, 1), tier(100, 250, 3), tier(300, 600, 6)] },
+  { id: 'torneo-cielos', icon: '🎆', category: 'online', name: 'Pintacielos', desc: (n) => `Pinta ${n} cielos a todo color, entre todos.`,
+    events: GAME, metric: counter('torneo:cielos'), tiers: [tier(10, 200, 2), tier(30, 400, 4), tier(60, 700, 8)] },
+  { id: 'torneo-remontada', icon: '🧗', category: 'online', name: '¡Remontada!', desc: (n) => `Consigue ${n === 1 ? 'una remontada' : `${n} remontadas`} en un duelo de torneo.`,
+    events: GAME, metric: counter('torneo:remontadas'), tiers: [tier(1, 60), tier(5, 200, 2), tier(20, 500, 5)] },
+  { id: 'torneo-no-me-rindo', icon: '🌈', category: 'online', name: 'Nunca me rindo', desc: () => 'Gana un duelo después de dos seguidos sin ganar.',
+    events: GAME, metric: counter('torneo:no-me-rindo'), tiers: [tier(1, 80)] },
+  { id: 'torneo-grada', icon: '📣', category: 'online', name: 'La voz de la grada', desc: (n) => `Acierta ${n} preguntas de la Gran Final desde la grada.`,
+    events: GAME, metric: counter('torneo:grada'), tiers: [tier(25, 100, 1), tier(75, 250, 3), tier(200, 600, 6)] },
+  { id: 'torneo-copa', icon: '🏆', category: 'online', name: 'Con la copa en alto', desc: (n) => `Gana ${n === 1 ? 'una copa' : `${n} copas`} de torneo.`,
+    events: GAME, metric: counter('torneo:copas'), tiers: [tier(1, 100, 1), tier(3, 250, 3), tier(10, 700, 8)] },
   ...leagueAchievements,
 
   // ── Colección ──

@@ -587,6 +587,11 @@ se pierden si pasan más de 15 minutos hasta actualizar de nuevo. Si lo tenías 
 si sigue apagado: esa versión no lo conoce y no lo guarda. Mejor volver atrás en un rato sin nadie jugando: quien estuviera en una partida ve
 «Estamos actualizando el juego» hasta que salga o actualices de nuevo.
 
+**El modo torneo** (docs/TORNEO.md). Al actualizar no hay que hacer nada: crea dos tablas (migración 560), sale en «Online» y en el «Modo clase», y el de amigos tiene su interruptor en el Panel del profe. Si vuelves a una versión
+anterior a la que lo trae, ese modo no está y lo demás sigue igual: las copas y las estampas esperan guardadas. Un torneo que estuviera a medias **se pierde** (esa versión lo descarta al arrancar), así que mejor volver atrás en un rato sin nadie
+jugando. Las monedas y la XP ganadas se quedan, y los informes de torneo se abren, aunque esa versión los enseña como los de una clase de preguntas (con algún dato vacío). Si lo tenías apagado y allí
+cambias algún interruptor del Panel del profe, al actualizar de nuevo vuelve encendido: míralo.
+
 **Escalera estelar** (docs/ESCALERA.md). Al actualizar a la versión que la trae no hay que hacer nada: aparece como un modo más
 en «Jugar», con su interruptor en el Panel del profe, y no cambia nada de lo que ya había.
 

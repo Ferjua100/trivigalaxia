@@ -1,0 +1,51 @@
+/* TriviGalaxia — «Mi vitrina» en el perfil (views/perfil/vitrina.js, docs/TORNEO.md §11.3). Las estampas, en torneo-piezas.css. Prefijo .perfil-vit */
+.perfil-vit.panel { grid-column: 1 / -1; display: block; min-width: 0; scroll-margin-top: calc(var(--topbar-h, 4rem) + 1rem); }
+.perfil-vit__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; margin-bottom: .8rem; }
+.perfil-vit__top h2 { font: 700 var(--fs-xl)/1.15 var(--font-display); }
+.perfil-vit__top p { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.perfil-vit__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
+
+/* el mueble: fondo oscuro con su luz, y una balda por fila. La tabla es de cada copa y se alarga a los lados: así las filas llegan de lado a lado */
+.perfil-vit__mueble { padding: .7rem; border-radius: var(--r-xl); background: linear-gradient(180deg, #5B4BC9, #2E2A80); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 .4rem 0 #1D1A5C, var(--sh-2); }
+.perfil-vit__balda { list-style: none; margin: 0; padding: 0 .3rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; overflow: hidden; border-radius: var(--r-lg);
+  background: radial-gradient(70% 9rem at 50% 0, rgba(255, 246, 201, .34), transparent), linear-gradient(180deg, #1A1C5C, #10123F); box-shadow: inset 0 .4rem 1.4rem rgba(3, 5, 25, .7); }
+.perfil-vit__copa { position: relative; flex: 0 0 33.333%; max-width: 33.333%; display: grid; justify-items: center; padding: 1rem .15rem 1rem; text-align: center; outline: none; }
+.perfil-vit__copa::after { content: ''; position: absolute; left: -100vw; right: -100vw; bottom: 0; height: 1rem; background: linear-gradient(180deg, #9C8BFF, #5B45D6 45%, #3B2AA6); box-shadow: 0 .4rem .6rem rgba(3, 5, 25, .5); }
+.perfil-vit__copa b, .perfil-vit__copa small { position: relative; z-index: 1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perfil-vit__copa b { font: 600 1rem/1.25rem var(--font-display); color: #fff; }        /* el renglón, fijo: si una letra se encoge, las copas siguen a la misma altura */
+.perfil-vit__copa small { font: 700 .86rem/1.15rem var(--font-body); color: #C9CCF5; }
+.perfil-vit__art { position: relative; display: block; width: min(100%, 8.6rem); margin: .4rem 0 -.3rem; z-index: 1; }
+.perfil-vit__art > svg { display: block; width: 100%; height: auto; }
+.perfil-vit__copa:focus-visible .perfil-vit__art { box-shadow: var(--focus-ring); border-radius: var(--r-lg); }
+.perfil-vit__mas.btn { display: flex; width: max-content; max-width: 100%; margin: .9rem auto .1rem; }
+
+.perfil-vit__h3 { margin-bottom: .7rem; font: 700 var(--fs-lg)/1.2 var(--font-display); }
+.perfil-vit__estampas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem .6rem; }
+.perfil-vit__estampas > li { min-width: 0; outline: none; }
+.perfil-vit__estampas .tor-estampa { height: 100%; }
+.perfil-vit__estampas > li:focus-visible .tor-estampa { box-shadow: var(--focus-ring); }
+
+.perfil-vit__vacia { display: flex; align-items: center; justify-content: center; gap: 1.2rem; padding: .4rem 0 .6rem; }
+.perfil-vit__guia { position: relative; flex: none; width: clamp(5.4rem, 24vw, 8rem); }
+.perfil-vit__guia > svg { display: block; width: 100%; height: auto; }
+.perfil-vit__vacia > div { position: relative; min-width: 0; display: grid; justify-items: start; gap: .35rem; }
+.perfil-vit__vacia h3 { font: 700 var(--fs-lg)/1.2 var(--font-display); }
+.perfil-vit__vacia p { color: var(--text-dim); font: 700 var(--fs-md)/1.35 var(--font-body); }
+.perfil-vit__vacia .btn { margin-top: .5rem; }
+
+@media (min-width: 44rem) {
+  .perfil-vit__copa { flex-basis: 16.666%; max-width: 16.666%; min-width: 9rem; padding-top: 1.3rem; }
+  .perfil-vit__estampas { grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: 1rem .9rem; }
+}
+@media (max-width: 30rem) {
+  .perfil-vit__mueble { padding: .5rem; margin-inline: -.3rem; }
+  .perfil-vit__balda { padding: 0; }
+  .perfil-vit__copa { padding-inline: .05rem; }
+  .perfil-vit__copa small { font-size: .8rem; }
+  .perfil-vit__copa small:last-of-type { white-space: normal; }      /* «21 de diciembre de 2025» */
+  html.large-text .perfil-vit__copa, html.dyslexia .perfil-vit__copa { flex-basis: 50%; max-width: 50%; }
+  html.large-text .perfil-vit__copa :is(b, small), html.dyslexia .perfil-vit__copa :is(b, small) { white-space: normal; overflow-wrap: anywhere; }
+  html.large-text .perfil-vit__estampas, html.dyslexia .perfil-vit__estampas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.high-contrast .perfil-vit__balda { background: #05071F; box-shadow: inset 0 0 0 2px #fff; }
+.high-contrast .perfil-vit__copa small { color: #fff; }

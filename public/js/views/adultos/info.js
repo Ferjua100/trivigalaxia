@@ -10,6 +10,7 @@ import { h, fx, fmtNumber, fmtSigned, plural } from '/js/core/dom.js';
 import { Panel, Button, Currency, ProgressBar, EmptyState, LinkButton } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
 import { CONTROL, ECONOMY, SOLO_MODES, ONLINE_MODES, CHESTS, POWERUPS } from '/shared/constants.js';
+import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { findItem } from '/shared/catalog.js';
 import { asPacks } from '/js/views/modos/comun.js';
 import { SecHead, failBox, loadingBox, Facts, gameDayOf, fmtDate } from './comun.js';
@@ -24,7 +25,7 @@ export function walletReason(reason = '', packs = new Map()) {
   if (a === 'shop' && c === 'custom') { const name = packs.get(`custom:${d}`); return `Tienda · Paquete de un profe${name ? ` «${name}»` : ''}`; }
   if (a === 'welcome') return 'Regalo de bienvenida';
   if (a === 'game') return `Partida · ${SOLO_MODES[b]?.name ?? 'individual'}`;
-  if (a.startsWith('online_')) return `Online · ${ONLINE_MODES[a.slice(7)]?.name ?? 'partida'}`;
+  if (a.startsWith('online_')) return `Online · ${ONLINE_MODES[a.slice(7)]?.name ?? (a === `online_${TOURNAMENT_MODE.id}` ? TOURNAMENT_MODE.name : 'partida')}`;
   if (a === 'adventure') return 'Campaña · estrellas y jefes';
   if (a === 'daily_challenge') return 'Reto diario';
   if (a === 'daily_reward') return 'Recompensa diaria';

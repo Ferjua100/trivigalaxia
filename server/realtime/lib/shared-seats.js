@@ -25,6 +25,12 @@ export function newCode(ctx) {
   throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
 }
 
+/**
+ * Los `details` de `already_in_room` de un torneo. Una pestaña de una versión anterior no sabría adónde ir: solo se le dice dónde está si todas
+ * las suyas conocen el torneo (`?torneo=1`), igual que hacen las mesas de Clásicos con lo suyo.
+ */
+export const tournamentPlace = (ctx, key, code) => (ctx.gateway.connectionsOfKey(key).every((conn) => conn.tournament) ? { code, game: 'tournament' } : undefined);
+
 /** ¿Tiene sitio en otro juego que no sea `me`? */
 export const sitsElsewhere = (ctx, key, me) => GAMES.some((game) => game !== me && ctx.services[game]?.seats.has(key));
 

@@ -63,6 +63,11 @@ export const CHEERS = {
   timeout: ['¡Se nos fue el tiempo!', 'El reloj corre mucho, ¡ánimo!'],
   shield: ['¡El escudo te ha salvado!', '¡Otra oportunidad!'],
   lastLife: ['¡Última vida! Con calma.', 'Respira hondo. ¡Tú puedes!'],
+  // en un torneo (docs/TORNEO.md §13.8)
+  duel: ['¡Duelo de los buenos!', '¡Vais a brillar!', '¿Preparo las luces?'],
+  lost: ['¡Qué bien has jugado!', 'Ha sido un duelo precioso.', '¡Choca esa antena!'],
+  rally: ['Sigo contigo. Vamos paso a paso.', 'Cada duelo es una hoja en blanco.', 'Me encanta que sigas.'],
+  crowd: ['¡Qué nervios! ¡Y no juego yo!', 'Aplaudo con las dos antenas.', '¡Vamos, vamos!'],
 };
 export const cheer = (kind) => line(kind, CHEERS[kind] ?? CHEERS.start);
 

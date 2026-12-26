@@ -5,11 +5,15 @@
 //                                     │  (todos han contestado o se acaba el tiempo)        ▲
 //                                     └──────────── última pregunta: reveal ───────────────┘
 //
+// Un duelo del modo torneo (docs/TORNEO.md §5.2) es una sala de estas con `room.duel`: las preguntas, el reloj y la corrección son los de
+// siempre, y lo suyo lo pone el torneo por los ganchos de hub.duels (hub.js).
+//
 // En el modo clase el profesor puede pausar, saltar una pregunta, terminar y (con ritmo manual)
 // decidir cuándo se pasa de la revelación a la clasificación y de ahí a la siguiente pregunta.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, partialPoints, pointsForAnswer } from '../../../shared/constants.js';
 import { FORMATS_VERSION, savedFormats, timeFactor } from '../../../shared/formats.js';
 import { handsTally, isHands } from '../../../shared/hands.js';
+import { TOURNAMENT_MODE } from '../../../shared/torneo/online.js';
 import { countZones, distributionOf } from '../../lib/answerStats.js';
 import { errors } from '../../lib/errors.js';
 import { fiftyRefusal } from '../../services/questions.js';
@@ -20,6 +24,15 @@ import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;
 const PRELOAD_PHASES = ['countdown', 'reveal', 'scoreboard']; // mientras tanto se descargan las imágenes y el sonido de la siguiente pregunta
+
+/**
+ * En un duelo con amigos de cursos distintos cada cual puede tener su pregunta (docs/TORNEO.md §5.5): en la lista va `{ by: { p1: q, p2: q } }` y
+ * en la ronda, `round.by[id]` con la suya. Las dos son del mismo tipo y del mismo planeta.
+ */
+/** Las preguntas de un puesto de la lista: una, o la de cada cual. */
+export const questionsIn = (entry) => (entry?.by ? Object.values(entry.by) : [entry]);
+/** Lo de ESE jugador en la ronda: { q, question, key, reveal }. Con la misma pregunta para todos (lo normal) es la propia ronda. */
+export const questionOf = (round, player) => round.by?.[player?.id] ?? (round.by ? Object.values(round.by)[0] : round);
 
 export function createEngine(hub) {
   const { ctx } = hub;
@@ -35,9 +48,14 @@ export function createEngine(hub) {
 
   // ───────── fases y temporizadores ─────────
 
+  /** Lo que dura algo: un duelo trae sus propios tiempos (y el torneo se los puede cambiar en cada corrección). */
+  const lasts = (room, key) => room.duel?.timings?.[key] ?? hub.timings[key];
+
   function clearPhaseTimer(room) {
     room.timer?.cancel();
     room.timer = null;
+    room.idleTimer?.cancel();
+    room.idleTimer = null;
   }
 
   /** Qué pasa al acabar cada fase. Por su nombre, y no con una función guardada en la sala: así sabe seguir una recuperada (restart.js). */
@@ -46,8 +64,8 @@ export function createEngine(hub) {
   /** Lo que se descarga por adelantado. Los sonidos van aparte: una pestaña antigua los pediría como imágenes. */
   function preloadNext(room) {
     const upcoming = PRELOAD_PHASES.includes(room.phase) ? room.match.questions[room.match.index + 1] : null;
-    room.preload = images.preload(upcoming);
-    room.preloadSounds = sounds.preload(upcoming);
+    room.preload = upcoming?.by ? questionsIn(upcoming).flatMap((q) => images.preload(q)) : images.preload(upcoming);
+    room.preloadSounds = upcoming?.by ? questionsIn(upcoming).flatMap((q) => sounds.preload(q)) : sounds.preload(upcoming);
   }
 
   /**
@@ -61,6 +79,7 @@ export function createEngine(hub) {
     room.phaseStartedAt = now;
     room.phaseDurationMs = durationMs;
     room.phaseEndsAt = durationMs === null ? null : now + durationMs;
+    room.idleEndsAt = null;
     room.activityAt = now;
     preloadNext(room);
     if (durationMs !== null) room.timer = hub.later(durationMs + graceMs, () => endPhase(room), room);
@@ -228,8 +247,13 @@ export function createEngine(hub) {
     dropSwitchedOff(room);
     const difficulty = resolveDifficulty(room);
     const seedUserId = hostUserIdOf(room) ?? activePlayers(room)[0]?.userId ?? null;
-    const picked = pickMatchQuestions(room, difficulty, seedUserId);
-    for (const q of picked) room.usedQuestionIds.add(q.id);
+    begin(room, pickMatchQuestions(room, difficulty, seedUserId), difficulty);
+  }
+
+  /** Con las preguntas ya elegidas: marcadores a cero, equipos y cuenta atrás. Lo llama también el torneo, que las elige él (hub.openDuel). */
+  function begin(room, picked, difficulty) {
+    const players = activePlayers(room);
+    for (const q of picked.flatMap(questionsIn)) room.usedQuestionIds.add(q.id);
     for (const player of players) Object.assign(player, freshStats());
     assignTeams(room);
     room.match = {
@@ -240,8 +264,8 @@ export function createEngine(hub) {
     room.reportId = null;
     room.restart = null;
     room.lingerTimer?.cancel();
-    for (const player of players) ctx.services.presence?.setPlaying(player.userId, { mode: room.mode, code: room.code });
-    setPhase(room, 'countdown', room.mode === 'quick' ? hub.timings.quickCountdownMs : hub.timings.countdownMs);
+    if (!room.duel) for (const player of players) ctx.services.presence?.setPlaying(player.userId, { mode: room.mode, code: room.code });
+    setPhase(room, 'countdown', lasts(room, room.mode === 'quick' ? 'quickCountdownMs' : 'countdownMs'));
     hub.broadcastRoom(room);
   }
 
@@ -282,17 +306,19 @@ export function createEngine(hub) {
   function beginQuestion(room) {
     const { match } = room;
     match.index += 1;
-    const q = match.questions[match.index];
-    const { question, key } = questions.toPublicQuestion(q, hub.rng);
+    const asked = match.questions[match.index];
+    const by = asked.by && Object.fromEntries(Object.entries(asked.by).map(([id, q]) => [id, { q, ...questions.toPublicQuestion(q, hub.rng), reveal: null }]));
+    const { q, question, key } = by ? Object.values(by)[0] : { q: asked, ...questions.toPublicQuestion(asked, hub.rng) };
     // Primero se oye el sonido entero: hasta `startedAt` no corre el reloj.
     const leadMs = Math.round((sounds.leadMs(q) * hub.timings.secondMs) / 1000);
     const startedAt = ctx.now() + leadMs;
     const durationMs = Math.round(room.config.seconds * hub.timings.secondMs * timeFactor(q.t));
-    const round = { index: match.index, q, question, key, startedAt, endsAt: startedAt + durationMs, durationMs, leadMs, reveal: null };
+    const round = { index: match.index, q, question, key, startedAt, endsAt: startedAt + durationMs, durationMs, leadMs, reveal: null, ...(by && { by }) };
     match.round = round;
     for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
     setPhase(room, 'question', leadMs + durationMs, hub.timings.answerGraceMs);
     hub.broadcastRoom(room);
+    if (room.duel) afterRosterChange(room); // quizá no hay nadie a quien esperar
   }
 
   /** A quien se acaba de caer (un parpadeo de la red, recargar la página) se le espera un momento. */
@@ -301,10 +327,26 @@ export function createEngine(hub) {
   /** Tras una actualización, a quien aún no ha vuelto se le guardan sus 10 segundos en la pregunta que estaba abierta. */
   const stillAway = (room, player) => player.restart === 'away' && ctx.now() < (room.match.round.heldUntil ?? 0);
 
-  /** ¿Han contestado ya todos los que pueden hacerlo (los conectados y los recién caídos)? */
+  /** En un duelo, además, el torneo dice a quién se espera, y quien ha entrado a mitad juega desde la pregunta siguiente. */
+  const awaited = (room, player) => !room.duel || (player.round?.index === room.match.round.index && (hasAnswered(player) || hub.duel('waits', true, room, player)));
+  /** A quién se espera: a los que pueden contestar (los conectados y los recién caídos). */
+  const expectedIn = (room) => activePlayers(room).filter((player) => (player.connected || justDropped(player) || stillAway(room, player)) && awaited(room, player));
+
+  /** ¿Han contestado ya todos los que pueden hacerlo? */
   function everyoneAnswered(room) {
-    const expected = activePlayers(room).filter((player) => player.connected || justDropped(player) || stillAway(room, player));
+    const expected = expectedIn(room);
     return expected.length > 0 && expected.every(hasAnswered);
+  }
+
+  /** Un duelo sin nadie a quien esperar no agota el reloj: la pregunta se cierra a los 8 s, salvo que antes alguien vuelva a contar. */
+  function watchIdle(room) {
+    if (expectedIn(room).length) {
+      room.idleTimer?.cancel();
+      Object.assign(room, { idleTimer: null, idleEndsAt: null });
+    } else if (!room.idleTimer) {
+      room.idleEndsAt ??= ctx.now() + lasts(room, 'nobodyMs');
+      room.idleTimer = hub.later(room.idleEndsAt - ctx.now(), () => { room.idleTimer = null; endQuestion(room); }, room);
+    }
   }
 
   /** Tiempo que cuenta para la puntuación: el reloj no corre mientras se oye el sonido ni mientras dura «Congelar». */
@@ -315,7 +357,7 @@ export function createEngine(hub) {
 
   /** Puntos de una respuesta: enteros si acierta, la parte que esté bien al unir u ordenar a medias, o nada. */
   function pointsOf(player, round, { correct, share }, ms) {
-    const common = { difficulty: round.q.d, doublePoints: Boolean(player.round.double) };
+    const common = { difficulty: questionOf(round, player).q.d, doublePoints: Boolean(player.round.double) };
     if (!correct) return share > 0 ? partialPoints({ ...common, share }) : 0;
     return pointsForAnswer({ ...common, remainingRatio: 1 - ms / round.durationMs, streak: player.streak + 1 });
   }
@@ -324,6 +366,7 @@ export function createEngine(hub) {
     const { round } = room.match;
     const ms = effectiveElapsed(round, player.round, ctx.now());
     Object.assign(player.round, { answer, ms, correct, share, near, points: pointsOf(player, round, { correct, share }, ms) });
+    if (room.duel) { hub.tellAnswered(room, player, round.index); return ms; }
     const answered = activePlayers(room).filter(hasAnswered).length;
     hub.broadcast(room, { t: 'answered', index: round.index, playerId: player.id, answeredCount: answered, playerCount: activePlayers(room).length });
     return ms;
@@ -350,8 +393,8 @@ export function createEngine(hub) {
   function submitAnswer(room, player, index, answer) {
     assertOpenQuestion(room, player, index);
     if (answer === undefined) throw errors.validation('Falta la respuesta.', { field: 'answer' });
-    const { round } = room.match;
-    const check = questions.checkAnswer(round.q, round.key, answer);
+    const { q, key } = questionOf(room.match.round, player);
+    const check = questions.checkAnswer(q, key, answer);
     return { index, ms: check.answered ? acceptAnswer(room, player, check) : null, answer: check.answer };
   }
 
@@ -420,6 +463,7 @@ export function createEngine(hub) {
   /** Aplica el resultado de la pregunta al marcador de un jugador y devuelve su línea de la revelación. */
   function scorePlayer(player, round) {
     const mine = player.round;
+    const { q, key } = questionOf(round, player);
     const answered = hasAnswered(player);
     const correct = answered && mine.correct;
     const points = answered ? mine.points : 0;
@@ -432,13 +476,13 @@ export function createEngine(hub) {
       player.totalMs += mine.ms;
     }
     if (correct) {
-      const { mult } = DIFFICULTIES[round.q.d];
+      const { mult } = DIFFICULTIES[q.d];
       player.correctCount += 1;
       player.coins += Math.round(ECONOMY.coinsPerCorrect * mult);
       player.xp += Math.round(ECONOMY.xpPerCorrect * mult);
     }
     // Lo que ha escrito, tocado en el mapa, puesto en el reloj o pagado solo lo ve él, en su `you` (docs/FORMATOS.md §4, MAPAS.md §6 y HACER.md §10).
-    const shown = answered && !['write', 'tap', 'clock', 'pay'].includes(round.key.t) ? mine.answer : null;
+    const shown = answered && !['write', 'tap', 'clock', 'pay'].includes(key.t) ? mine.answer : null;
     return { playerId: player.id, answered, answer: shown, correct, share: answered ? mine.share : 0, points, ms: answered ? mine.ms : null, streak: player.streak, double: Boolean(mine.double) };
   }
 
@@ -450,9 +494,10 @@ export function createEngine(hub) {
           if (player.userId === null) continue;
           // Quien está desconectado y no contestó no ha «fallado»: simplemente no estaba.
           if (!hasAnswered(player) && !player.connected) continue;
+          const { q } = questionOf(round, player);
           const result = ctx.services.activity.recordAnswer({
-            userId: player.userId, questionId: round.q.id, packId: round.q.packId, difficulty: round.q.d,
-            correct: Boolean(player.round.correct), ms: player.round.ms ?? round.durationMs, streak: player.streak, mode: room.mode, online: true,
+            userId: player.userId, questionId: q.id, packId: q.packId, difficulty: q.d,
+            correct: Boolean(player.round.correct), ms: player.round.ms ?? round.durationMs, streak: player.streak, mode: room.duel ? TOURNAMENT_MODE.id : room.mode, online: true,
           });
           player.eventRewards = mergeRewards(player.eventRewards, result.rewards);
         }
@@ -469,6 +514,11 @@ export function createEngine(hub) {
       ? { answer: player.round.answer, correct: player.round.correct, ms: player.round.ms }
       : null])),
   });
+
+  /** Lo que queda apuntado de una ronda. Con una pregunta para cada cual, una línea por persona (`who`), que son preguntas distintas. */
+  const historyOf = (round, players, opts) => (round.by
+    ? players.map((player) => ({ ...historyEntry({ index: round.index, ...questionOf(round, player) }, [player], opts), who: player.id }))
+    : [historyEntry(round, players, opts)]);
 
   /**
    * Un jugador expulsado en plena partida desaparece de la clasificación y del informe, también de las
@@ -488,21 +538,39 @@ export function createEngine(hub) {
     const players = activePlayers(room).filter((player) => player.round?.index === round.index);
     const results = players.map((player) => scorePlayer(player, round));
     recordAnswers(room, round, players);
-    match.history.push(historyEntry(round, players, { skipped: false }));
-    round.reveal = { ...questions.reveal(round.q, round.key, { answers: players.filter(hasAnswered).map((player) => player.round.answer) }), distribution: tally(round, players), results };
-    setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs);
+    match.history.push(...historyOf(round, players, { skipped: false }));
+    const revealOf = (part, those) => ({ ...questions.reveal(part.q, part.key, { answers: those.filter(hasAnswered).map((player) => player.round.answer) }), distribution: tally(part, those), results });
+    if (round.by) for (const [id, part] of Object.entries(round.by)) part.reveal = revealOf(part, players.filter((player) => player.id === id));
+    round.reveal = round.by ? questionOf(round, null).reveal : revealOf(round, players);
+    if (room.duel) hub.duel('scored', null, room, round, results);
+    setPhase(room, 'reveal', manualPace(room) ? null : lasts(room, 'revealMs'));
     hub.broadcastRoom(room);
   }
 
   function afterReveal(room) {
-    if (room.match.index >= room.match.total - 1) return hub.results.finish(room, 'completed');
-    setPhase(room, 'scoreboard', manualPace(room) ? null : hub.timings.scoreboardMs);
+    if (room.match.index >= room.match.total - 1) {
+      const extra = room.duel ? hub.duel('extra', null, room) : null; // otra pregunta, para desempatar
+      if (!extra) return hub.results.finish(room, 'completed');
+      room.match.total = room.match.questions.push(extra);
+      for (const q of questionsIn(extra)) room.usedQuestionIds.add(q.id);
+    }
+    setPhase(room, 'scoreboard', manualPace(room) ? null : lasts(room, 'scoreboardMs'));
     return hub.broadcastRoom(room);
   }
 
-  /** Alguien se ha ido o desconectado: quizá ya han contestado todos los que quedan. */
+  /** Acaba la corrección de un duelo antes de tiempo. Cuándo se puede (todos listos y 3 s como mínimo) lo decide el torneo. */
+  function endReveal(room) {
+    if (!room.duel || room.phase !== 'reveal' || room.paused || room.closed) return false;
+    clearPhaseTimer(room);
+    endPhase(room);
+    return true;
+  }
+
+  /** Alguien se ha ido o desconectado (o, en un duelo, ha vuelto a tocar la pantalla): quizá ya han contestado todos los que quedan. */
   function afterRosterChange(room) {
-    if (room.phase === 'question' && !room.paused && everyoneAnswered(room)) endQuestion(room);
+    if (room.phase !== 'question' || room.paused) return;
+    if (everyoneAnswered(room)) endQuestion(room);
+    else if (room.duel) watchIdle(room);
   }
 
   // ───────── controles del profesor (modo clase) ─────────
@@ -555,10 +623,11 @@ export function createEngine(hub) {
         if (mine.frozenAt !== undefined) mine.frozenAt += shift;
       }
       rescheduleQuestionEnd(room);
+      if (room.idleEndsAt) room.idleEndsAt += shift;
       if (restarted) {
         round.heldUntil = ctx.now() + hub.timings.restartAnswerMs;
         for (const ms of [0, hub.timings.restartAnswerMs]) hub.later(ms, () => afterRosterChange(room), room); // quizá ya no falta nadie
-      }
+      } else if (room.duel) hub.later(0, () => afterRosterChange(room), room);
     } else if (remainingMs !== null) room.timer = hub.later(remainingMs, () => endPhase(room), room);
     room.activityAt = ctx.now();
     return true;
@@ -583,6 +652,7 @@ export function createEngine(hub) {
     room.phaseEndsAt = round.endsAt;
     for (const player of pendingPlayers(room)) player.round.deadline = Math.max(player.round.deadline, least);
     room.paused.remainingMs = questionClosesAt(room) - room.paused.at;
+    if (room.idleEndsAt) room.idleEndsAt = Math.max(room.idleEndsAt, least);
   }
 
   function hostPause(room) {
@@ -601,7 +671,7 @@ export function createEngine(hub) {
   function discardOpenQuestion(room) {
     const { round } = room.match;
     const players = activePlayers(room).filter((player) => player.round?.index === round.index);
-    room.match.history.push(historyEntry(round, players, { skipped: true }));
+    room.match.history.push(...historyOf(round, players, { skipped: true }));
     for (const player of players) player.round = null;
   }
 
@@ -667,8 +737,8 @@ export function createEngine(hub) {
   }
 
   return {
-    freshStats, configure, dropSwitchedOff, setReady, start, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
+    freshStats, configure, dropSwitchedOff, setReady, start, begin, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
     next, hostPause, hostResume, skip, end, hostLeft, hostDisconnected, hostReturned, clearPhaseTimer, setPhase, forgetPlayer,
-    pauseAt, resume, unpause, restorePhase,
+    pauseAt, pause, resume, unpause, restorePhase, endReveal,
   };
 }

@@ -486,7 +486,7 @@ Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_l
 
 ## 7. Juntarse a jugar
 
-- **Con código**: el de siempre, cinco signos, único entre los **cuatro** hubs. `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
+- **Con código**: el de siempre, cinco signos, único entre los **cinco** hubs (Trivial, Crucigramas, El Gran Viaje, el torneo y las mesas: `realtime/lib/shared-seats.js`). `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
 - **Invitar amigos**: amistad, permiso, conectado y pestaña nueva (`conn.tables >= 1`); dura 60 s y hasta 8 a la vez. Pestaña vieja: «Dile que recargue la página».
 - **Partida rápida**: una cola por juego. Se pide normal, con cálculo o **«me da igual»** (la que sale puesta: con poca gente, partir la cola hace que nadie se encuentre). Con cuatro, al momento; con dos o tres, a los 6 s. Opciones clásicas, sin mirar (`watch: false`). Si todos dicen «me da igual», normal.
   A los 20 s, si solo hay gente en la otra: «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?». Al minuto: «Ahora mismo no hay nadie más», con «Crear sala e invitar». Sin bots y sin fingir que se busca.
@@ -769,7 +769,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` es `'12'` (la 10, la próxima versión; la 11, el torneo). La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` es `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor). La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.

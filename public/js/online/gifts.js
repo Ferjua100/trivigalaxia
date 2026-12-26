@@ -21,7 +21,7 @@ import { CONTROL } from '/shared/constants.js';
 // Los nombres y dibujos de las ayudas llegan aparte: quien solo juega al Trivial no los descarga.
 const helpKit = () => Promise.all([import('/shared/crosswords.js'), import('/js/art/crucigramas/iconos.js')]);
 
-const NOT_HERE = new Set(['partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola']);
+const NOT_HERE = new Set(['partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra']);
 const REASONS = new Map(CONTROL.giftReasons.map((r) => [r.id, r.label]));
 const POLL_MS = 1500;
 const LOOK_MS = 700;             // si algo la cierra antes (un cambio de pantalla), no cuenta como vista

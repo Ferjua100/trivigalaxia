@@ -283,6 +283,10 @@ function fillEveryTable(srv, user, friend) {
   run("INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, 'letter', 2)", user.id);
   run("INSERT INTO crossword_help_log (user_id, source, ref, day, lot, created_at) VALUES (?, 'daily', 'd-1', ?, '{\"letter\":1}', ?)", user.id, day, now);
   run("INSERT INTO teacher_help_gifts (user_id, help, amount, reason, request_id, day, created_at) VALUES (?, 'letter', 1, 'trabajo', 'r1', ?, ?)", user.id, day, now);
+  // Torneos: uno que creó él, con su apodo en el título, y en el que también jugó el amigo (que no pierde su sitio en la vitrina).
+  const tournament = Number(run(`INSERT INTO tournaments (kind, host_user_id, title, pack_ids, difficulty, pace, players, lights, shape, colors, started_at, finished_at)
+    VALUES ('friends', ?, ?, '["alfa"]', '1', 'corto', 4, 30, 'gato', '[]', ?, ?)`, user.id, `Torneo de ${user.username}`, now, now).lastInsertRowid);
+  for (const id of [user.id, friend.id]) run("INSERT INTO tournament_players (tournament_id, user_id, cup, mention, duels, lights, finished_at) VALUES (?, ?, 'luna', 'racha', 4, 9, ?)", tournament, id, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 

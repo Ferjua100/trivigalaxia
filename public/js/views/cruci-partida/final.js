@@ -72,7 +72,7 @@ function detalles(f, view, nuevo) {
   if (f.stars === 3) out.push(solas ? '¡Sin ninguna ayuda!' : '¡Tres estrellas!');
   else out.push(f.told ? 'Sin Susurros, consigues las 3 estrellas' : `Con ${gigante ? GIANT.stars3 : 2} ayudas o menos, consigues las 3 estrellas`);
   if (f.guessed) out.push(view.message ? 'Adivinaste el mensaje' : gigante ? 'Adivinaste la frase' : 'Adivinaste la secreta');
-  if (nuevo && f.daily?.onTime) out.push(cofreDiario(f.daily.nextChestIn, true));      // al volver otro día ya no faltarían esos
+  if (nuevo && f.daily?.onTime && f.daily.nextChestIn) out.push(cofreDiario(f.daily.nextChestIn, true));      // al volver otro día ya no faltarían esos
   return out;
 }
 

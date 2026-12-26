@@ -42,7 +42,7 @@ export async function showNewDay(ctx, nd, o = {}) {
     : [Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', onClick: () => m.close('play'), attrs: { 'data-autofocus': '' } })];
 
   m = openModal({
-    title: first ? '¡Hoy es tu primer día!' : '¡Qué bien que has venido!', class: 'inicio-nd', size: 'sm', sound: false,
+    title: first ? '¡Hoy es tu primer día!' : '¡Qué alegría verte!', class: 'inicio-nd', size: 'sm', sound: false,
     hero: guideEl({ size: 128, mood: first ? 'wave' : 'celebrate', animated: true }),
     content: [counter, trail, prize, after],
     actions,

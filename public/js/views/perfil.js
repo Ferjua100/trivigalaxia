@@ -239,7 +239,7 @@ export default async function view(ctx) {
       // quien no es amigo no ve las marcas (el servidor no las manda): solo el récord de trofeos, que es público
       const panel = Panel({ title: 'Mejores marcas', icon: 'ranking', pad: 'sm', class: 'perfil-marks' },
         h('div.perfil-marks__grid', StatTile({ icon: 'trofeo', value: p.bestTrophies ?? 0, label: 'Récord de trofeos', tone: 'accent' })),
-        h('p.perfil-note', icon('escudo', { size: 18 }), ` Sus partidas, sus días y sus amigos solo los ven sus amigos.`));
+        h('p.perfil-note', icon('escudo', { size: 18 }), ` Sus partidas, los días que ha venido y sus amigos solo los ven sus amigos.`));
       panel._tiles = [];
       return panel;
     }

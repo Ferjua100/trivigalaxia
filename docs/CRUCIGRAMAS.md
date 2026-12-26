@@ -802,6 +802,12 @@ Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sal
 - Medido el 24-dic en Chromium sin tarjeta gráfica, 1366 × 768, CPU frenada ×4: portal 58 fps; atlas, mapas, tablero y diario 60; descubrir la palabra secreta 47 de media. Primer dibujo, de 0,7 a 1,4 s. Un equipo real del colegio está por probar.
 - Contraste calculado: letra blanca sobre `--cru-tono`, 5,0 o más en los veinte; `--cru-toque` sobre los fondos, 5,0 o más; `--cru-tono` sobre papel, 4,6 o más.
 
+- **Ir por delante** (26-dic: «los crucigramas gigantes tardan unos segundos en salir»). Cada archivo se pregunta al servidor aunque esté guardado (`no-cache`), y en la web cada paso cuesta de 0,15 a 0,5 s: lo lento no era el dibujo, era la fila (pantalla → estilos → datos → mapa → gigante → piezas → imagen, siete; y cuatro al abrir). Ahora:
+  - `cruci-mapa` y `cruci-partida` piden **los datos al entrar**, a la vez que sus hojas de estilo y los dibujos (`askMap`, `askGiant`, de `art/crucigramas/adelantar.js`; en los ilustrados, también la imagen). Quien añada algo que se vea en estas pantallas, que lo pida ahí, no al pintar.
+  - Con una pantalla ya puesta y quieta, `adelantar(ctx, ['jugar', 'mapa'])` (`cruci-partida/comun.js`) baja las que casi seguro vienen detrás (`router.preload`). Si no llega, no se nota: al tocar se pide otra vez.
+  - Los datos pueden llegar **antes** de que el router ponga la pantalla: el tablero se monta con ella ya puesta (`puesta()`), o el router le quitaría el foco y no se podría escribir.
+  - Medido con 300 ms por paso: el gigante, de 3,0 a 1,4 s; el tablero, de nueve peticiones a una. Lo vigila `tests/integration/crucigramas-adelantar-navegador.test.js`.
+
 ### La muestra
 `/dev/crucigramas.html?ver=` `portal` (`&n=3`) · `atlas` (`&hechos=0…400`) · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
 En el tablero, desde la consola: `muestra.bien()`, `muestra.mal()`, `muestra.ayuda()` y `muestra.secreta()`.

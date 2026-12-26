@@ -14,6 +14,7 @@ import { Button, confirmDialog, iconNode, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { helpsArt, stageEl } from '/js/art/crucigramas/tablero.js';
 import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
+import { askMap } from '/js/art/crucigramas/adelantar.js';
 import { CRU_ATLAS_CSS } from '/js/art/crucigramas/atlas.js';
 import { helpIconEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
 import { CrosswordBoard, keyRow, useBoardCss } from '/js/ui/cruci-board.js';
@@ -37,8 +38,12 @@ let detras = null;
 
 export default async function view(ctx) {
   if (router.current?.name !== 'cruci-partida') detras = router.current?.path ?? null;
-  await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css'), useExtraCss()]);
   const { play } = ctx.params, donde = parsePuzzleId(play), gigante = donde?.kind === 'giant', experto = donde?.kind === 'expert';
+  // el tablero se pide ya, a la vez que las hojas de estilo; su dibujo de fondo, también
+  const pedir = (again) => ctx.api.post('/crosswords/plays', { play, ...(again ? { again: true } : {}) }, { signal: ctx.signal });
+  let primera = pedir(false); primera.catch(() => { /* lo cuenta abrir() */ });
+  if (mapInfo(donde?.map)) askMap(donde.map);
+  await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css'), useExtraCss()]);
   const root = h('section.view--full.cruc-juego');
   const clave = `tg:cruci:b:${ctx.session.me?.id}:${play}`;
   const salida = rutaMapa(donde) ?? (donde?.kind === 'daily' ? '/crucigramas/diario' : '/crucigramas/envios');
@@ -254,6 +259,8 @@ export default async function view(ctx) {
   }
 
   /* ───────── abrir ───────── */
+  /** Con la pantalla ya puesta: el router acaba dándole el foco a su manera, y un tablero montado antes se quedaría sin teclado. Los datos pueden llegar antes. */
+  const puesta = () => new Promise((ok) => { const mira = () => requestAnimationFrame(root.isConnected || ctx.signal.aborted ? () => ok() : mira); mira(); });
   async function abrir({ again = false } = {}) {
     // mientras llega, el escenario de su mapa y Lumi buscando fichas: nunca una pantalla en blanco
     const espera = h('div.cru-partida.cruc-espera', donde?.map ? stageEl(donde.map, { zone: donde.zone ?? 1 }) : null, h('p.cruc-espera__texto', { role: 'status' }, 'Colocando las fichas…'));
@@ -263,14 +270,17 @@ export default async function view(ctx) {
     mount(root, espera);
     let r;
     try {
-      r = await ctx.api.post('/crosswords/plays', { play, ...(again ? { again: true } : {}) }, { signal: ctx.signal });
+      const pedido = again ? pedir(true) : primera ?? pedir(false); primera = null;
+      r = await pedido;
     } catch (e) {
       if (e?.name === 'AbortError') return;
+      await puesta();
       // apagado por el profe con uno a medias: lo empezado se termina
       if (offReason(e)) { try { r = await ctx.api.get(base, { signal: ctx.signal }); } catch { /* no lo tenía empezado */ } }
       if (ctx.signal.aborted) return;
       if (!r) { cerrado(e); return; }
     }
+    await puesta();
     if (ctx.signal.aborted) return;
     montar(r, again);
   }

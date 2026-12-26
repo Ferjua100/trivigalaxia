@@ -24,7 +24,7 @@ import { GuideSwitch } from '/js/ui/guides.js';
 import { line } from '/js/art/guias/frases/index.js';
 import { monthArtEl } from '/js/art/crucigramas/diario.js';
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
-import { cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
+import { adelantar, adelantarMapa, cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
 import { openHelps } from './cruci-partida/ayudas.js';
 import { crownPic, expertLook, framePic, giantPic, goToGiant, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
@@ -42,6 +42,7 @@ export default async function view(ctx) {
   }
 
   const jugar = (play) => ctx.navigate(`/crucigramas/jugar/${play}`);
+  const verMapa = (map, nivel = '') => { adelantarMapa(map); ctx.navigate(`/crucigramas/mapas/${map}${nivel}`); };
 
   /* ───────── seguir jugando ───────── */
   function hero() {
@@ -59,8 +60,8 @@ export default async function view(ctx) {
     } else if (extra?.gigante) {
       titulo = `El gigante ${deMapa(info.name)}`; texto = extra.gigante.started ? 'Es enorme: va en dos hojas' : 'Es enorme, y ganas un marco para tu avatar'; boton = extra.gigante.started ? '¡Seguir!' : '¡Jugar!'; sigue = () => goToGiant(ctx, { map, giant: extra.gigante, go: () => jugar(extra.gigante.play) });
     } else if (extra) {
-      titulo = info.name; texto = `Nivel experto · ${suyo.expert.crowns} de ${CROSSWORDS.perMap} coronas`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}?nivel=experto`);
-    } else { titulo = info.name; texto = `${suyo?.done ?? 0} de ${CROSSWORDS.perMap} hechos`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}`); }
+      titulo = info.name; texto = `Nivel experto · ${suyo.expert.crowns} de ${CROSSWORDS.perMap} coronas`; boton = 'Ver el mapa'; sigue = () => verMapa(map, '?nivel=experto');
+    } else { titulo = info.name; texto = `${suyo?.done ?? 0} de ${CROSSWORDS.perMap} hechos`; boton = 'Ver el mapa'; sigue = () => verMapa(map); }
     const escena = h('div.cruc-hero__escena', { aria: { hidden: 'true' } });
     mapSceneEl(map, { animated: false }).then((s) => escena.append(s)).catch(() => {});
     const node = h('section.cruc-hero', { aria: { label: 'Seguir jugando' } }, escena,
@@ -70,7 +71,7 @@ export default async function view(ctx) {
         h('h1.cruc-hero__titulo', mapIconEl(map, { size: null }), titulo), h('p.cruc-hero__texto', texto),
         !nuevo && suyo && !extra && (!aMedias || aMedias.kind === 'map') ? h('div.cruc-hero__avance', { role: 'img', aria: { label: `${suyo.done} de ${CROSSWORDS.perMap} de este mapa` } }, h('i', { style: { '--v': suyo.done / CROSSWORDS.perMap } }), h('b', `${suyo.done}/${CROSSWORDS.perMap}`)) : null,
         h('div.cruc-hero__botones', Button({ label: boton, size: 'lg', class: 'cruc-hero__jugar', attrs: { 'data-autofocus': '', 'data-focus-key': 'seguir' }, onClick: sigue }),
-          aMedias || !toca || nuevo ? null : Button({ label: 'Ver el mapa', size: 'sm', variant: 'ghost', onClick: () => ctx.navigate(`/crucigramas/mapas/${map}`) }))));
+          aMedias || !toca || nuevo ? null : Button({ label: 'Ver el mapa', size: 'sm', variant: 'ghost', onClick: () => verMapa(map) }))));
     if (aMedias?.kind === 'expert' || (extra && !extra.gigante)) expertLook(node, map); else applyMapPalette(node, map);
     return node;
   }
@@ -127,7 +128,7 @@ export default async function view(ctx) {
       const info = mapInfo(m.id), foto = h('span.cruc-tira__foto', { aria: { hidden: 'true' } });
       putStamp(foto, m.id);
       if (!m.open) foto.append(iconNode('candado'));
-      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open, 'es-actual': m.id === actual }, 'on:click': () => { ctx.sfx.play('click'); ctx.navigate(m.open ? `/crucigramas/mapas/${m.id}` : '/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? [`${m.done}/${CROSSWORDS.perMap}`, m.expert?.crowns ? h('span.cruc-tira__coronas', { role: 'img', aria: { label: `, ${m.expert.crowns} ${m.expert.crowns === 1 ? 'corona' : 'coronas'}` } }, crownPic(true), String(m.expert.crowns)) : null] : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
+      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open, 'es-actual': m.id === actual }, 'on:click': () => { ctx.sfx.play('click'); if (m.open) verMapa(m.id); else ctx.navigate('/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? [`${m.done}/${CROSSWORDS.perMap}`, m.expert?.crowns ? h('span.cruc-tira__coronas', { role: 'img', aria: { label: `, ${m.expert.crowns} ${m.expert.crowns === 1 ? 'corona' : 'coronas'}` } }, crownPic(true), String(m.expert.crowns)) : null] : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
       applyMapPalette(n, m.id);
       return h('li', n);
     };
@@ -139,7 +140,7 @@ export default async function view(ctx) {
     mount(el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), gigante(), puertas(), tira()), lado));
     const lista = el.querySelector('.cruc-tira__lista'), aqui = lista?.querySelector('.es-actual');
     requestAnimationFrame(() => { if (aqui?.isConnected) lista.scrollLeft = aqui.offsetLeft - (lista.clientWidth - aqui.offsetWidth) / 2; });      // con muchos mapas, la tira empieza por el suyo
-    if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-aviso-gig, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); }
+    if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-aviso-gig, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); adelantar(ctx, ['jugar', 'mapa'], 2500); }
   }
 
   /** El nivel que toca en el mapa por el que va. Si no se sabe, el botón lleva al mapa. */

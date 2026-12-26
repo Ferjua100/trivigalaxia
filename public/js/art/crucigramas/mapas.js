@@ -13,6 +13,7 @@
 import { defs, root, f } from '../core.js';
 import { kit, W, H } from './kit.js';
 import { POINTS } from './puntos.js';
+import { sceneSizes } from './adelantar.js';
 
 export const CRU_MAPS_CSS = '/js/art/crucigramas/mapas.css';
 /** Medidas del lienzo de un mapa y número de niveles. */
@@ -96,13 +97,12 @@ export async function mapSceneEl(id, { animated = true } = {}) {
 
 /**
  * La ilustración de un mapa que la tiene. Mientras llega, o si no llega, quedan sus colores de arriba abajo y encima la senda: se puede jugar igual.
- * `sizes`: en el móvil el mapa mide a lo ancho casi el doble que la pantalla de alto.
  */
 function fondoEl(id, box, tonos) {
   box.style.background = `linear-gradient(180deg, ${tonos.join(', ')})`;
   const img = document.createElement('img');
   img.className = 'cru-fondo'; img.alt = ''; img.decoding = 'async'; img.draggable = false; img.width = W; img.height = H;
-  img.sizes = 'max(100vw, 150vh)'; img.srcset = `/img/crucigramas/${id}-1600.webp 1600w, /img/crucigramas/${id}.webp 2400w`;
+  sceneSizes(img, id);
   img.addEventListener('error', () => img.remove(), { once: true });
   img.src = `/img/crucigramas/${id}-1600.webp`;
   return img;

@@ -49,6 +49,7 @@ test('un gigante se sigue otro día por su hoja, y al terminarlo se ve la frase 
   const { sheets, rows } = (await solo.open(ana, 'g-barrio')).board, corte = sheets[1].from, frase = solo.solution('g-barrio').secret;
   for (let i = 0; i <= corte; i++) await solo.word(ana, 'g-barrio', i);      // la primera hoja y una fila de la otra
   const page = await abrir(t, web, ana, '#/crucigramas', { width: 390, height: 844 }); if (!page) return;
+  await page.locator('.rewards, .modal').first().waitFor();      // el saludo del día sale siempre; con el equipo cargado, más tarde de lo que espera sinPremios()
   await sinPremios(page);
   await page.getByRole('heading', { name: 'El gigante del barrio' }).waitFor();
   await page.getByRole('button', { name: '¡Seguir!' }).click();

@@ -1,0 +1,235 @@
+/* TriviGalaxia · EMOTES: los movimientos (docs/EMOTES.md §7, §10 y §11). Los dibujos, en /js/art/emotes/. La pide emoteEl(), con el primero que se usa.
+   --t: lo que dura una vuelta. Sin animación, cada pieza queda en su postura clave: es el dibujo de la rueda y el de «menos movimiento».
+   Solo se animan transform, opacity y el trazo del agua; todo giro lleva su centro en píxeles. Lo vigila tests/unit/emotes-dibujos.test.js. */
+.em { display: block; overflow: hidden; --t: 3s; }
+.em .p .lm-armL-pose, .em .p .lm-armL { transform-origin: 72px 162px; } .em .p .lm-armR-pose, .em .p .lm-armR { transform-origin: 168px 162px; }
+.em .p .lm-ant-pose, .em .p .lm-ant { transform-origin: 119px 66px; } .em .p .lm-look { transform-origin: 120px 142px; }
+.em .p-cometa .gu-cabeza { transform-origin: 120px 156px; } .em .p-tuerca .gu-cabeza { transform-origin: 120px 156px; } .em .p-tuerca .tu-muelle { transform-origin: 120px 166px; } .em .p-tuerca .tu-rueda { transform-origin: 120px 218px; } .em .p-tuerca .tu-ant { transform-origin: 78px 62px; }
+.em .p-olmo .gu-cabeza { transform-origin: 120px 150px; } .em .p-olmo .lm-armL { transform-origin: 73px 142px; } .em .p-olmo .lm-armR { transform-origin: 167px 142px; }
+.em .p-brasa .gu-cabeza { transform-origin: 120px 156px; } .em .p-brasa .br-altoL { transform-origin: 75px 172px; } .em .p-brasa .br-altoR { transform-origin: 165px 172px; } .em .p-brasa .br-alaL { transform-origin: 86px 172px; } .em .p-brasa .br-alaR { transform-origin: 154px 172px; } .em .p-brasa .br-cola { transform-origin: 152px 208px; }
+.em .p-suspiro .su-sabana, .em .p-suspiro .gu-cabeza { transform-origin: 120px 150px; } .em .p-suspiro .su-mechon { transform-origin: 120px 62px; }
+.em .p-tinta .gu-cabeza { transform-origin: 120px 160px; } .em .p-tinta .lm-armL { transform-origin: 84px 162px; } .em .p-tinta .lm-armR { transform-origin: 156px 162px; } .em .p-tinta .ti-bajoL { transform-origin: 90px 186px; } .em .p-tinta .ti-bajoR { transform-origin: 150px 186px; }
+
+/* ── comunes ── */
+@keyframes e-mece { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes e-brillo { 0%, 100% { transform: scale(.35) rotate(-30deg); opacity: .2; } 50% { transform: scale(1.1) rotate(10deg); opacity: 1; } }
+.e-puf { opacity: .9; animation: e-puf .5s ease-out var(--r, 0s) infinite; }
+@keyframes e-puf { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: .95; } 100% { transform: translateY(-12px) scale(1.1); opacity: 0; } }
+
+/* ── risa ── */
+.em--risa { --t: 3.8s; }
+.em--risa .p-lumi .lm-armL-pose { transform: rotate(-52deg) scale(1.05); } .em--risa .p-lumi .lm-armR-pose { transform: rotate(58deg) scale(1.05); }
+.em--risa .lm-ant { animation: ri-ant .3s ease-in-out infinite alternate; } @keyframes ri-ant { from { transform: rotate(-16deg); } to { transform: rotate(18deg); } }
+.em--risa .lm-feet { transform-origin: 120px 206px; animation: ri-pies .24s ease-in-out infinite alternate; } @keyframes ri-pies { from { transform: rotate(-13deg) translateY(1px); } to { transform: rotate(13deg) translateY(5px); } }
+.ri-gira { transform-origin: 120px 165px; transform: translate(42px, 12px) rotate(-74deg); animation: ri-gira var(--t) infinite; }
+@keyframes ri-gira {
+  0%, 9% { transform: translate(0, 16px) rotate(0); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  15% { transform: translate(38px, 14px) rotate(-82deg); animation-timing-function: ease-out; } 18% { transform: translate(40px, 5px) rotate(-68deg); animation-timing-function: ease-in; }
+  21%, 27%, 33%, 39%, 45% { transform: translate(44px, 13px) rotate(-80deg); } 24%, 30%, 36%, 42% { transform: translate(38px, 13px) rotate(-60deg); }
+  50%, 59% { transform: translate(0, 16px) rotate(0); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  65% { transform: translate(-38px, 14px) rotate(82deg); animation-timing-function: ease-out; } 68% { transform: translate(-40px, 5px) rotate(68deg); animation-timing-function: ease-in; }
+  71%, 77%, 83%, 89%, 95% { transform: translate(-44px, 13px) rotate(80deg); } 74%, 80%, 86%, 92% { transform: translate(-38px, 13px) rotate(60deg); }
+  100% { transform: translate(0, 16px) rotate(0); }
+}
+.ri-tiembla { transform-origin: 120px 212px; animation: ri-tiembla .19s ease-in-out infinite; } @keyframes ri-tiembla { 0%, 100% { transform: scale(1.02, .975); } 50% { transform: scale(.98, 1.03); } }
+.em--risa .lm-look { animation: ri-cara .38s ease-in-out infinite; } @keyframes ri-cara { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+.ri-gota { transform: translate(calc(var(--l) * 16px), -6px) rotate(calc(var(--l) * 50deg)); animation: ri-gota .6s ease-out var(--r) infinite; }
+@keyframes ri-gota { 0% { transform: translate(0, 0) scale(.2); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(calc(var(--l) * 34px), -22px) rotate(calc(var(--l) * 80deg)) scale(1); opacity: 0; } }
+.ri-ja { animation: ri-ja .5s cubic-bezier(.3, 1.6, .6, 1) infinite alternate; } .ri-ja2, .ri-ja4 { animation-delay: -.25s; } @keyframes ri-ja { from { transform: scale(.82) rotate(-7deg); } to { transform: scale(1.1) rotate(5deg); } }
+.ri-izq { opacity: 0; animation: ri-izq var(--t) step-end infinite; } .ri-der { animation: ri-der var(--t) step-end infinite; }
+@keyframes ri-izq { 0% { opacity: 0; } 65% { opacity: 1; } 97% { opacity: 0; } } @keyframes ri-der { 0% { opacity: 0; } 15% { opacity: 1; } 47% { opacity: 0; } }
+
+/* ── llanto ── */
+@keyframes ll-mechon { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.em--llanto { --t: 3.2s; }
+.ll-cuerpo { transform-origin: 120px 214px; animation: ll-solloza .8s ease-in-out infinite; } @keyframes ll-solloza { 0%, 100% { transform: translateY(-8px) scale(1.03, .95); } 40% { transform: translateY(-12px) scale(.98, 1.03); } 55% { transform: translateY(-10px) scale(1, 1); } 70% { transform: translateY(-12px) scale(.98, 1.03); } }
+.ll-cuerpo { transform: translateY(-10px); }
+.em--llanto .su-mechon { animation: ll-mechon .8s ease-in-out infinite; }
+.em--llanto .gu-cabeza { animation: ll-cabeza 1.6s ease-in-out infinite; } @keyframes ll-cabeza { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.ll-boca { transform-origin: 120px 124px; animation: ll-boca .8s ease-in-out infinite; } @keyframes ll-boca { 0%, 100% { transform: scale(.9, .75); } 40% { transform: scale(1.08, 1.12); } }
+.ll-chorro { opacity: 1; } .ll-corre { animation: ll-corre .42s linear infinite; } @keyframes ll-corre { from { stroke-dashoffset: 42; } to { stroke-dashoffset: 0; } }
+.ll-salpica { animation: ll-salpica .66s ease-out var(--r) infinite; } @keyframes ll-salpica { 0% { transform: scale(.4); opacity: 0; } 25% { transform: translate(calc(var(--x) * .6), -18px); opacity: 1; } 100% { transform: translate(var(--x), 12px) scale(.5); opacity: 0; } }
+.ll-charco { animation: ll-charco var(--t) ease-in-out infinite; } @keyframes ll-charco { 0%, 100% { transform: scale(.94, .9); } 50% { transform: scale(1.02, 1.06); } }
+.ll-ondas { animation: ll-ondas 1.1s ease-out infinite; } @keyframes ll-ondas { 0% { transform: scale(.5); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(1.7, 1.25); opacity: 0; } }
+.ll-viaje { animation: ll-viaje var(--t) ease-in-out infinite; } @keyframes ll-viaje { 0%, 100% { transform: translateX(14px); } 50% { transform: translateX(-104px); } }
+.ll-barco { animation: ll-barco .9s ease-in-out infinite; } @keyframes ll-barco { 0%, 100% { transform: rotate(-9deg) translateY(1px); } 50% { transform: rotate(9deg) translateY(-4px); } }
+
+/* ── baile ── (ocho tiempos) */
+.em--baile { --t: 2.4s; }
+.ba-cuerpo { transform-origin: 120px 232px; transform: rotate(-5deg); animation: ba-cuerpo calc(var(--t) / 2) ease-in-out infinite; }
+@keyframes ba-cuerpo { 0%, 100% { transform: translate(-16px, 0) rotate(-8deg); } 25% { transform: translate(-6px, -13px) rotate(-3deg); } 50% { transform: translate(16px, 0) rotate(8deg); } 75% { transform: translate(6px, -13px) rotate(3deg); } }
+.em--baile .gu-cabeza { transform: translate(9px, 0) rotate(8deg); animation: ba-cabeza calc(var(--t) / 2) cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes ba-cabeza { 0%, 100% { transform: translate(15px, 2px) rotate(9deg); } 25% { transform: translate(0, -9px); } 50% { transform: translate(-15px, 2px) rotate(-9deg); } 75% { transform: translate(0, -9px); } }
+.em--baile .tu-muelle { animation: ba-muelle calc(var(--t) / 4) ease-in-out infinite; } @keyframes ba-muelle { 0%, 100% { transform: scale(1.05, .9); } 50% { transform: scale(.95, 1.4); } }
+.em--baile .tu-rueda { animation: ba-rueda calc(var(--t) / 2) ease-in-out infinite; } @keyframes ba-rueda { 0%, 100% { transform: rotate(-70deg); } 50% { transform: rotate(70deg); } }
+.em--baile .tu-ant { animation: e-mece .4s ease-in-out infinite; }
+.ba-bajoL, .ba-altoR { opacity: 0; }
+.ba-altoL, .ba-bajoR { animation: ba-si var(--t) step-end infinite; } .ba-bajoL, .ba-altoR { animation: ba-no var(--t) step-end infinite; }
+@keyframes ba-si { 0% { opacity: 1; } 25% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } } @keyframes ba-no { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } 75% { opacity: 1; } }
+.em--baile .lm-armL, .em--baile .lm-armR { animation: ba-brazo .3s ease-in-out infinite alternate; } @keyframes ba-brazo { from { transform: translateY(3px) rotate(-6deg); } to { transform: translateY(-4px) rotate(6deg); } }
+.ba-barra { transform: scaleY(.7); animation: ba-barra .3s ease-in-out infinite alternate; } .ba-barra1 { transform: scaleY(1); animation-duration: .24s; } .ba-barra2 { animation-duration: .36s; } .ba-barra3 { transform: scaleY(1); animation-duration: .2s; } @keyframes ba-barra { from { transform: scaleY(.25); } to { transform: scaleY(1.05); } }
+.ba-losa1 { opacity: .45; } .ba-losa0 { animation: ba-luz .6s step-end infinite; } .ba-losa1 { animation: ba-luz .6s step-end -.3s infinite; } @keyframes ba-luz { 0% { opacity: 1; } 50% { opacity: .4; } }
+.ba-foco1 { transform: rotate(-9deg); animation: ba-foco 1.2s ease-in-out infinite alternate; } .ba-foco2 { transform: rotate(9deg); animation: ba-foco 1.2s ease-in-out infinite alternate-reverse; } @keyframes ba-foco { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.ba-nota { animation: ba-nota 1.6s ease-in-out var(--r, 0s) infinite; } @keyframes ba-nota { 0% { transform: translateY(22px) rotate(-14deg) scale(.4); opacity: 0; } 25% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-26px) rotate(16deg) scale(1.1); opacity: 0; } }
+
+/* ── aplauso ── */
+.em--aplauso { --t: 2.8s; }
+.em--aplauso .lm-armL { transform: rotate(-58deg) scale(1.12); animation: ap-alaL .35s cubic-bezier(.5, 0, .4, 1) infinite; } .em--aplauso .lm-armR { transform: rotate(58deg) scale(1.12); animation: ap-alaR .35s cubic-bezier(.5, 0, .4, 1) infinite; }
+@keyframes ap-alaL { 0%, 100% { transform: rotate(18deg) scale(1.12); } 45%, 58% { transform: rotate(-62deg) scale(1.16); } } @keyframes ap-alaR { 0%, 100% { transform: rotate(-18deg) scale(1.12); } 45%, 58% { transform: rotate(62deg) scale(1.16); } }
+.ap-plas { animation: ap-plas .35s ease-out infinite; } @keyframes ap-plas { 0%, 40% { transform: scale(.5); opacity: 0; } 52% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+.ap-plas2 { animation-duration: .7s; }
+.ap-cuerpo { transform-origin: 120px 230px; animation: ap-cuerpo .7s ease-in-out infinite; } @keyframes ap-cuerpo { 0%, 100% { transform: translateY(2px) scale(1.02, .97); } 50% { transform: translateY(-9px) scale(.99, 1.02); } }
+.em--aplauso .gu-cabeza { animation: ap-cabeza 1.4s ease-in-out infinite; } @keyframes ap-cabeza { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.ap-hoja { animation: ap-hoja 2.4s linear var(--r) infinite; } @keyframes ap-hoja { 0% { transform: translate(0, -110px) rotate(0); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(18px, -40px) rotate(70deg); } 65% { transform: translate(-12px, 40px) rotate(-30deg); } 90% { opacity: 1; } 100% { transform: translate(8px, 118px) rotate(60deg); opacity: 0; } }
+
+/* ── piedra ── */
+.em--piedra { --t: 4.6s; }
+.pi-viva { opacity: 0; animation: pi-viva var(--t) step-end infinite; } .em--piedra .pi-roca { animation: pi-roca var(--t) step-end infinite; } @keyframes pi-viva { 0% { opacity: 1; } 17% { opacity: 0; } 87% { opacity: 1; } } @keyframes pi-roca { 0% { opacity: 0; } 17% { opacity: 1; } 87% { opacity: 0; } }
+.pi-sube { transform: translateY(0); transform-origin: 120px 212px; animation: pi-sube var(--t) infinite; } @keyframes pi-sube { 0%, 4% { transform: translateY(30px); } 9% { transform: translateY(2px) scale(.94, 1.09); } 13% { transform: translateY(30px) scale(1.05, .94); } 17% { transform: translateY(28px); } 24% { transform: translateY(-5px); } 28%, 86% { transform: translateY(0); } 92% { transform: translateY(-22px) scale(.95, 1.06); } 97%, 100% { transform: translateY(30px); } }
+.pi-pedestal { animation: pi-pedestal var(--t) ease-out infinite; } @keyframes pi-pedestal { 0%, 17% { transform: translateY(46px); opacity: 0; } 18% { opacity: 1; } 24% { transform: translateY(-5px); } 28%, 86% { transform: translateY(0); opacity: 1; } 93%, 100% { transform: translateY(46px); opacity: 0; } }
+.pi-tiembla { animation: pi-tiembla var(--t) linear infinite; } @keyframes pi-tiembla { 0%, 72%, 100% { transform: translateX(0); } 74%, 78%, 82%, 86% { transform: translateX(-3px); } 76%, 80%, 84% { transform: translateX(3px); } }
+.pi-trozo { transform: translate(var(--dx), var(--dy)); opacity: 0; animation: pi-trozo var(--t) ease-out infinite; } @keyframes pi-trozo { 0%, 86% { transform: translate(0, 0); opacity: 0; } 87% { opacity: 1; } 95% { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 70px)) rotate(320deg); opacity: 0; } }
+.pi-pajaro { animation: pi-pajaro var(--t) ease-in-out infinite; } @keyframes pi-pajaro { 0%, 30% { transform: translate(120px, -80px) rotate(12deg); } 40% { transform: translate(20px, -26px) rotate(-8deg); } 44% { transform: translate(0, 0); } 47% { transform: translate(-7px, -9px); } 50%, 58% { transform: translate(-13px, 0); } 61% { transform: translate(-6px, -9px); } 64%, 73% { transform: translate(0, 0); } 90%, 100% { transform: translate(-150px, -90px) rotate(-14deg); } }
+.pi-ala { transform-origin: -2px 1px; animation: pi-ala .18s ease-in-out infinite alternate; } @keyframes pi-ala { from { transform: rotate(-20deg); } to { transform: rotate(28deg); } }
+.pi-nota { animation: pi-nota var(--t) ease-out infinite; } @keyframes pi-nota { 0%, 50% { transform: translateY(12px) scale(.3); opacity: 0; } 54%, 62% { transform: translateY(0) rotate(8deg); opacity: 1; } 70%, 100% { transform: translateY(-14px) rotate(-8deg); opacity: 0; } }
+
+/* ── choca esos cinco ── */
+.em--choca { --t: 1.6s; }
+.ch-ladea { transform-origin: 120px 212px; transform: translate(-16px, 14px) rotate(-6deg); animation: ch-ladea var(--t) ease-in-out infinite; } @keyframes ch-ladea { 0%, 100% { transform: translate(-16px, 14px) rotate(-8deg); } 50% { transform: translate(-13px, 14px) rotate(-2deg); } }
+.ch-salta { transform-origin: 120px 226px; animation: ch-salta calc(var(--t) / 2) cubic-bezier(.3, 0, .4, 1) infinite; } @keyframes ch-salta { 0%, 100% { transform: scale(1.05, .94); } 50% { transform: translateY(-15px) scale(.97, 1.04); } }
+.ch-brazo { transform-origin: 168px 162px; } .em--choca .ch-brazo { animation: ch-brazo .4s ease-in-out infinite alternate; } @keyframes ch-brazo { from { transform: rotate(-9deg); } to { transform: rotate(8deg); } }
+.em--choca .ch-mano { animation: ch-mano .4s ease-in-out infinite alternate; } @keyframes ch-mano { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(10deg) scale(1.06); } }
+.em--choca .p-lumi .lm-armL-pose { transform: rotate(-10deg); }
+.ch-aro { opacity: .5; transform: scale(1.15); animation: ch-aro var(--t) ease-out infinite; } .ch-aro2 { opacity: .25; transform: scale(1.5); animation-delay: calc(var(--t) / -2); } @keyframes ch-aro { 0% { transform: scale(.7); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+.ch-rayas { animation: ch-rayas .4s ease-in-out infinite alternate; } @keyframes ch-rayas { from { transform: scale(.75); opacity: .3; } to { transform: scale(1.05); opacity: 1; } }
+
+/* ── los dos chocan ── */
+.em--chocados { --t: 2.4s; }
+.cd-uno { transform-origin: 65px 230px; transform: translate(10px, -26px) rotate(7deg); animation: cd-uno var(--t) infinite; } .cd-dos { transform-origin: 175px 230px; transform: translate(-10px, -26px) rotate(-7deg); animation: cd-dos var(--t) infinite; }
+@keyframes cd-uno { 0% { transform: translate(-90px, 0) rotate(8deg); animation-timing-function: ease-out; } 12% { transform: translate(-46px, -10px) rotate(4deg); } 22% { transform: translate(-14px, 4px) scale(1.06, .9); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 36%, 40% { transform: translate(10px, -30px) rotate(8deg); animation-timing-function: ease-in; } 50% { transform: translate(-6px, 3px) scale(1.06, .92) rotate(-3deg); } 58%, 74% { transform: translate(-6px, -13px) rotate(-4deg); } 66%, 82% { transform: translate(-6px, 1px) scale(1.03, .96) rotate(3deg); } 100% { transform: translate(-90px, 0) rotate(-6deg); } }
+@keyframes cd-dos { 0% { transform: translate(90px, 0) rotate(-8deg); animation-timing-function: ease-out; } 12% { transform: translate(46px, -10px) rotate(-4deg); } 22% { transform: translate(14px, 4px) scale(1.06, .9); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 36%, 40% { transform: translate(-10px, -30px) rotate(-8deg); animation-timing-function: ease-in; } 50% { transform: translate(6px, 3px) scale(1.06, .92) rotate(3deg); } 58%, 74% { transform: translate(6px, -13px) rotate(4deg); } 66%, 82% { transform: translate(6px, 1px) scale(1.03, .96) rotate(-3deg); } 100% { transform: translate(90px, 0) rotate(6deg); } }
+.em--chocados .p-lumi .lm-armL-pose { transform: rotate(64deg); }
+.cd-estallido { animation: cd-estallido var(--t) ease-out infinite; } @keyframes cd-estallido { 0%, 34% { transform: scale(.1) rotate(-20deg); opacity: 0; } 38% { transform: scale(1.18) rotate(4deg); opacity: 1; } 46% { transform: scale(1) rotate(0); opacity: 1; } 53%, 100% { transform: scale(1.4) rotate(12deg); opacity: 0; } }
+.cd-chispa { transform: translate(var(--dx), var(--dy)); animation: cd-chispa var(--t) ease-out infinite; } @keyframes cd-chispa { 0%, 35% { transform: translate(0, 0) scale(.2); opacity: 0; } 38% { opacity: 1; } 52% { transform: translate(var(--dx), var(--dy)) scale(1.15); opacity: 1; } 78%, 100% { transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 46px)) scale(.4); opacity: 0; } }
+
+/* ── sueño ── */
+.em--sueno { --t: 4s; }
+.su-cuerpo { transform-origin: 120px 240px; animation: su-respira 2s ease-in-out infinite; } @keyframes su-respira { 0%, 100% { transform: scale(1, .985); } 50% { transform: scale(1.02, 1.03); } }
+.em--sueno .gu-cabeza-pose { transform: translate(-16px, 30px); }
+.em--sueno .gu-cabeza { transform: rotate(-3deg); animation: su-cabecea var(--t) ease-in-out infinite; } @keyframes su-cabecea { 0%, 100% { transform: rotate(-4deg); } 40% { transform: rotate(-1deg) translateY(3px); } 68% { transform: rotate(-4deg); } 71% { transform: rotate(3deg) translateY(-6px); } 80% { transform: rotate(-3deg); } }
+.su-borla { transform-origin: 200px 76px; animation: e-mece 2s ease-in-out infinite; }
+.su-pompa { transform: scale(1); animation: su-pompa var(--t) ease-in-out infinite; } @keyframes su-pompa { 0% { transform: scale(.15); } 14% { transform: scale(.6); } 24% { transform: scale(.42); } 40% { transform: scale(1); } 50% { transform: scale(.78); } 68% { transform: scale(1.5); opacity: 1; } 69.5% { transform: scale(1.8); opacity: 0; } 95% { transform: scale(.05); opacity: 0; } 100% { transform: scale(.15); opacity: 1; } }
+.su-plop { opacity: 0; animation: su-plop var(--t) ease-out infinite; } @keyframes su-plop { 0%, 68% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1); opacity: 1; } 82%, 100% { transform: scale(1.6); opacity: 0; } }
+.su-zeta { animation: su-zeta 3.6s ease-in-out var(--r) infinite; } @keyframes su-zeta { 0% { transform: translate(-16px, 26px) rotate(-14deg) scale(.4); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translate(12px, -26px) rotate(14deg) scale(1.15); opacity: 0; } }
+.su-luna { animation: su-luna var(--t) ease-in-out infinite; } @keyframes su-luna { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(6deg) translateY(4px); } }
+.su-lucero { animation: e-brillo 2s ease-in-out var(--r) infinite; }
+
+/* ── fiesta ── */
+.em--fiesta { --t: 4s; }
+.fi-antes, .fi-chis { opacity: 0; } .fi-antes { animation: fi-antes var(--t) step-end infinite; } .fi-abre { animation: fi-abre var(--t) step-end infinite; } .fi-chis { animation: fi-chis var(--t) step-end infinite; } .fi-luego { animation: fi-luego var(--t) step-end infinite; } @keyframes fi-antes { 0% { opacity: 1; } 45% { opacity: 0; } } @keyframes fi-abre { 0% { opacity: 1; } 30% { opacity: 0; } } @keyframes fi-chis { 0% { opacity: 0; } 30% { opacity: 1; } } @keyframes fi-luego { 0% { opacity: 0; } 45% { opacity: 1; } }
+.fi-mano0 { animation: fi-mano0 var(--t) ease-out infinite; } .fi-mano1 { animation: fi-mano1 var(--t) ease-out infinite; } @keyframes fi-mano0 { 0%, 31% { transform: translate(0, 0); } 35%, 100% { transform: translate(-30px, 24px); } } @keyframes fi-mano1 { 0%, 31% { transform: translate(0, 0); } 35%, 100% { transform: translate(30px, 24px); } }
+.fi-soplo { opacity: 0; animation: fi-soplo var(--t) ease-out infinite; } @keyframes fi-soplo { 0%, 34% { transform: scale(.4); opacity: 0; } 36% { transform: scale(.9); opacity: 1; } 43% { transform: scale(1.25); opacity: 1; } 47%, 100% { transform: scale(1.4); opacity: 0; } }
+.fi-salta { transform-origin: 120px 228px; animation: fi-salta var(--t) infinite; } @keyframes fi-salta { 0% { transform: scale(1); } 7% { transform: scale(1.02, .97) rotate(-3deg); } 12% { transform: scale(.98, 1.03) rotate(-6deg); } 17% { transform: scale(1.03, .96) rotate(-3deg); } 24% { transform: scale(.95, 1.07) rotate(-9deg); } 30%, 33% { transform: scale(.92, 1.12) rotate(-13deg); animation-timing-function: cubic-bezier(.8, 0, 1, .6); } 36% { transform: translateY(6px) scale(1.18, .78) rotate(8deg); } 39%, 42% { transform: translateY(4px) scale(1.13, .85) rotate(6deg); } 46% { transform: translateY(-20px) scale(.96, 1.06); } 52%, 63%, 74%, 85%, 96% { transform: scale(1.04, .95); } 57.5%, 68.5%, 79.5%, 90.5% { transform: translateY(-11px) scale(.98, 1.03); } 100% { transform: scale(1); } }
+.em--fiesta .br-altoL { animation: fi-brazo .26s ease-in-out infinite alternate; } .em--fiesta .br-altoR { animation: fi-brazo .26s ease-in-out infinite alternate-reverse; } @keyframes fi-brazo { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.em--fiesta .br-alaL { animation: fi-ala .22s ease-in-out infinite alternate; } .em--fiesta .br-alaR { animation: fi-ala .22s ease-in-out infinite alternate-reverse; } @keyframes fi-ala { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.fi-fogonazo { opacity: 0; animation: fi-fogonazo var(--t) ease-out infinite; } @keyframes fi-fogonazo { 0%, 34% { transform: scale(.1); opacity: 0; } 37% { transform: scale(1.1) rotate(10deg); opacity: 1; } 46%, 100% { transform: scale(1.4) rotate(25deg); opacity: 0; } }
+.e-papel { transform: translate(var(--dx), var(--dy)) rotate(var(--g)); animation: e-papel var(--t) infinite; } @keyframes e-papel { 0%, 35% { transform: translate(0, 0) scale(.1); opacity: 0; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 36% { opacity: 1; } 58% { transform: translate(var(--dx), var(--dy)) rotate(var(--g)); opacity: 1; animation-timing-function: ease-in; } 92% { opacity: 1; } 99%, 100% { transform: translate(calc(var(--dx) * 1.06), var(--fy)) rotate(calc(var(--g) * 2.4)); opacity: 0; } }
+
+/* ── ánimo ── */
+.em--animo { --t: 1.8s; }
+.an-rayos { animation: an-rayos 12s linear infinite; } @keyframes an-rayos { to { transform: rotate(360deg); } }
+.an-salta { transform-origin: 120px 212px; transform: translateY(14px); animation: an-salta .45s cubic-bezier(.3, 0, .4, 1) infinite; } @keyframes an-salta { 0%, 100% { transform: translateY(24px) scale(1.06, .93); } 50% { transform: translateY(4px) scale(.96, 1.05); } }
+.an-sombra { animation: an-sombra .45s ease-in-out infinite; } @keyframes an-sombra { 0%, 100% { transform: scaleX(1.05); } 50% { transform: scaleX(.7); } }
+.em--animo .p-lumi .lm-armL-pose { transform: rotate(88deg); animation: an-brazoL .9s cubic-bezier(.5, 0, .3, 1) infinite; } .em--animo .p-lumi .lm-armR-pose { transform: rotate(-88deg); animation: an-brazoR .9s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes an-brazoL { 0%, 100% { transform: rotate(98deg); } 50% { transform: rotate(18deg); } } @keyframes an-brazoR { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-98deg); } }
+.an-pom { animation: an-pom .15s linear infinite alternate; } @keyframes an-pom { from { transform: rotate(-14deg); } to { transform: rotate(14deg) scale(1.08); } }
+.em--animo .lm-ant { animation: ri-ant .45s ease-in-out infinite alternate; }
+.an-brillo, .hu-astro, .gl-brillo, .de-astro { animation: e-brillo 1.5s ease-in-out var(--r, 0s) infinite; }
+
+/* ── ¡ay, mi rey! ── */
+.em--jaque { --t: 3.6s; }
+.ja-rey { transform: rotate(7deg); animation: ja-rey var(--t) ease-in-out infinite; }
+@keyframes ja-rey { 0% { transform: rotate(-4deg); } 12% { transform: rotate(-15deg); } 16% { transform: rotate(-12deg); } 30% { transform: rotate(6deg); } 40% { transform: rotate(15deg); } 44% { transform: rotate(12deg); } 58% { transform: rotate(-6deg); } 68% { transform: rotate(-14deg); } 71% { transform: rotate(-11deg); } 79% { transform: rotate(2deg) scale(1.05, .92); } 84% { transform: rotate(0) scale(.97, 1.05); } 92% { transform: rotate(1deg); } 100% { transform: rotate(-4deg); } }
+.ja-peon { transform-origin: 0 0; animation: ja-peonL var(--t) ease-in-out infinite; } .ja-peonR { animation-name: ja-peonR; }
+@keyframes ja-peonL { 0% { transform: translateX(-4px); } 12%, 16% { transform: translateX(-13px) rotate(-7deg) scale(1.06, .9); } 30% { transform: translateX(6px) rotate(11deg) scale(.97, 1.05); } 42% { transform: translateX(-2px); } 58% { transform: translateX(-4px); } 68%, 71% { transform: translateX(-13px) rotate(-7deg) scale(1.06, .9); } 82% { transform: translateX(4px) rotate(8deg); } 100% { transform: translateX(-4px); } }
+@keyframes ja-peonR { 0%, 24% { transform: translateX(-3px); } 40%, 44% { transform: translateX(-13px) rotate(-7deg) scale(1.06, .9); } 58% { transform: translateX(6px) rotate(11deg) scale(.97, 1.05); } 70% { transform: translateX(-2px); } 82% { transform: translateX(3px) rotate(6deg); } 100% { transform: translateX(-3px); } }
+.ja-corona { transform: translate(5px, 2px) rotate(15deg); animation: ja-corona var(--t) ease-in-out infinite; }
+@keyframes ja-corona { 0%, 6% { transform: translate(4px, 1px) rotate(12deg); } 14% { transform: translate(-6px, 3px) rotate(-18deg); } 28% { transform: translate(0, 0) rotate(-6deg); } 42% { transform: translate(7px, 3px) rotate(20deg); } 58% { transform: translate(0, 0) rotate(4deg); } 70% { transform: translate(-6px, 3px) rotate(-18deg); } 78% { transform: translate(-2px, 2px) rotate(-8deg) scale(1.05, .9); animation-timing-function: ease-out; } 86% { transform: translate(2px, -15px) rotate(24deg); animation-timing-function: ease-in; } 93% { transform: translate(5px, 3px) rotate(13deg) scale(1.08, .9); } 100% { transform: translate(4px, 1px) rotate(12deg); } }
+.ja-ojo { animation: ja-ojo 1.2s linear infinite; } @keyframes ja-ojo { to { transform: rotate(-360deg); } }
+.ja-manoL { transform-origin: 34px 62px; animation: ja-mano .45s ease-in-out infinite alternate; } .ja-manoR { transform-origin: 66px 62px; animation: ja-mano .45s ease-in-out infinite alternate-reverse; } @keyframes ja-mano { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.ja-boca { transform-origin: 50px 44px; animation: ja-boca .6s ease-in-out infinite alternate; } @keyframes ja-boca { from { transform: scaleX(.85); } to { transform: scaleX(1.12); } }
+.ja-sudor { transform: translate(var(--x), -8px); animation: ja-sudor 1.8s ease-out var(--r) infinite; } @keyframes ja-sudor { 0%, 20% { transform: translate(0, 0) scale(.2); opacity: 0; } 35% { opacity: 1; } 80%, 100% { transform: translate(var(--x), -22px) scale(1); opacity: 0; } }
+.ja-mareo { animation: ja-mece var(--t) ease-in-out infinite; } @keyframes ja-mece { 0%, 58% { transform: translate(-6px, 0) rotate(-4deg); } 14%, 70% { transform: translate(-34px, 8px) rotate(-10deg); } 42% { transform: translate(34px, 8px) rotate(10deg); } 86% { transform: translate(0, -4px); } 100% { transform: translate(-6px, 0) rotate(-4deg); } }
+.ja-astro { transform: translate(72px, 2px); animation: ja-astro 1.5s linear infinite; } .ja-astro1 { transform: translate(-66px, -4px) scale(1.1); animation-delay: -.5s; } .ja-astro2 { transform: translate(46px, -22px) scale(.75); animation-delay: -1s; }
+@keyframes ja-astro { 0%, 100% { transform: translate(76px, 0) scale(.95); } 12.5% { transform: translate(54px, 15px) scale(1.05); } 25% { transform: translate(0, 22px) scale(1.15); } 37.5% { transform: translate(-54px, 15px) scale(1.05); } 50% { transform: translate(-76px, 0) scale(.95); } 62.5% { transform: translate(-54px, -15px) scale(.8); } 75% { transform: translate(0, -20px) scale(.7); } 87.5% { transform: translate(54px, -15px) scale(.8); } }
+
+/* ── más cuatro ── */
+.em--mascuatro { --t: 4s; }
+.ma-carta { transform: rotate(-5deg); animation: ma-carta var(--t) infinite; }
+@keyframes ma-carta { 0%, 13% { transform: translateY(-260px) rotate(10deg); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 20% { transform: translateY(14px) rotate(-6deg); animation-timing-function: ease-out; } 24% { transform: translateY(-9px) rotate(-3deg); } 28% { transform: translateY(2px) rotate(-6deg); } 38%, 54%, 70% { transform: rotate(-3deg); } 46%, 62%, 78% { transform: translateY(1px) rotate(-6deg); } 82% { transform: translateY(5px) rotate(-5deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 93%, 100% { transform: translateY(-260px) rotate(24deg); } }
+.ma-aplasta { transform-origin: 120px 238px; transform: translateY(2px) scale(1.24, .36); animation: ma-aplasta var(--t) infinite; }
+@keyframes ma-aplasta { 0% { transform: translateY(2px) scale(.8); } 9% { transform: translateY(2px) scale(.8, .82); } 19.2% { transform: translateY(2px) scale(.82, .76); } 20.4% { transform: translateY(2px) scale(1.34, .26); } 24% { transform: translateY(2px) scale(1.18, .42); } 28% { transform: translateY(2px) scale(1.26, .34); } 38%, 54%, 70% { transform: translateY(2px) scale(1.22, .38); } 46%, 62%, 78% { transform: translateY(2px) scale(1.25, .35); } 82% { transform: translateY(2px) scale(1.3, .3); } 88% { transform: translateY(-14px) scale(.7, .96); } 94% { transform: translateY(2px) scale(.88, .74); } 100% { transform: translateY(2px) scale(.8); } }
+.ma-ay { animation: ma-ay var(--t) step-end infinite; } @keyframes ma-ay { 0% { opacity: 0; } 20% { opacity: 1; } 84% { opacity: 0; } }
+.em--mascuatro .lm-armL { animation: ma-tentaculo .5s ease-in-out infinite alternate; } .em--mascuatro .lm-armR { animation: ma-tentaculo .5s ease-in-out infinite alternate-reverse; } .em--mascuatro .ti-bajoL { animation: ma-tentaculo .42s ease-in-out infinite alternate; } .em--mascuatro .ti-bajoR { animation: ma-tentaculo .42s ease-in-out infinite alternate-reverse; } @keyframes ma-tentaculo { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.ma-sombra { animation: ma-sombra var(--t) ease-in infinite; } @keyframes ma-sombra { 0% { transform: scale(.4); } 20%, 84% { transform: scale(1); } 100% { transform: scale(.4); } }
+.ma-bandera { animation: ma-bandera var(--t) ease-out infinite; } @keyframes ma-bandera { 0%, 36% { transform: translateY(80px) scale(.3); opacity: 0; } 37% { opacity: 1; } 44% { transform: translateY(-8px); } 47%, 80% { transform: translateY(0); opacity: 1; } 86%, 100% { transform: translateY(80px) scale(.3); opacity: 0; } }
+.ma-tela { transform-origin: 2px -50px; animation: ma-tela .5s ease-in-out infinite alternate; } @keyframes ma-tela { from { transform: rotate(-12deg) scaleX(.9); } to { transform: rotate(10deg) scaleX(1.05); } }
+.ma-golpe { opacity: 0; animation: ma-golpe var(--t) ease-out infinite; } @keyframes ma-golpe { 0%, 19% { transform: scale(.4); opacity: 0; } 21% { transform: scale(1); opacity: 1; } 29% { transform: scale(1.2); opacity: 1; } 36%, 100% { transform: scale(1.35); opacity: 0; } }
+.ma-polvo { opacity: .85; animation: ma-polvo var(--t) ease-out infinite; } @keyframes ma-polvo { 0%, 19% { transform: scale(.2); opacity: 0; } 22% { opacity: 1; } 40%, 100% { transform: translate(var(--x), -16px) scale(1.4); opacity: 0; } }
+
+/* ── el lápiz echa humo ── */
+.em--lapiz { --t: 3.6s; }
+.la-mano { animation: la-mano .22s linear infinite; } @keyframes la-mano { 0%, 100% { transform: translate(-7px, 0); } 25% { transform: translate(1px, -5px); } 50% { transform: translate(8px, 1px); } 75% { transform: translate(1px, 5px); } }
+.la-lapiz { animation: la-lapiz var(--t) infinite; } @keyframes la-lapiz { 0% { transform: translateX(-52px) rotate(-6deg); } 24% { transform: translateX(-34px) rotate(3deg); } 48% { transform: translateX(-4px) rotate(-4deg); } 78% { transform: translateX(10px) rotate(4deg); } 86% { transform: translate(14px, -22px) rotate(12deg) scale(1.05); } 94% { transform: translate(-20px, -14px) rotate(-10deg); } 100% { transform: translateX(-52px) rotate(-6deg); } }
+.la-rojo { opacity: .85; animation: la-rojo var(--t) ease-in infinite; } @keyframes la-rojo { 0% { opacity: 0; } 80% { opacity: 1; } 88% { opacity: 1; } 98%, 100% { opacity: 0; } }
+.la-ascua { transform-origin: 0 86px; animation: la-ascua .3s ease-in-out infinite alternate; } @keyframes la-ascua { from { transform: scale(.7); opacity: .6; } to { transform: scale(1.25); opacity: 1; } }
+.la-humo { animation: la-humo 1.5s ease-out var(--r) infinite; } @keyframes la-humo { 0% { transform: scale(.25); opacity: 0; } 25% { opacity: .95; } 100% { transform: translate(var(--x), -74px) scale(1.5); opacity: 0; } }
+.la-pitido { animation-name: la-pitido; animation-duration: .9s; } @keyframes la-pitido { 0% { transform: translate(-14px, 22px) scale(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--x), -14px) scale(1.3); opacity: 0; } }
+.la-letra { animation: la-letra0 var(--t) step-end infinite; } .la-letra1 { animation-name: la-letra1; } .la-letra2 { animation-name: la-letra2; } @keyframes la-letra0 { 0% { opacity: 0; } 16% { opacity: 1; } } @keyframes la-letra1 { 0% { opacity: 0; } 40% { opacity: 1; } } @keyframes la-letra2 { 0% { opacity: 0; } 68% { opacity: 1; } }
+.la-sudor { animation: la-sudor .8s ease-in var(--r, 0s) infinite; } @keyframes la-sudor { 0% { transform: translateY(-8px) scale(.3); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(34px) scale(1); opacity: 0; } }
+.la-chispa { transform: translate(var(--dx), -12px); animation: la-chispa .4s ease-out var(--r) infinite; } @keyframes la-chispa { 0% { transform: scale(.3); opacity: 1; } 100% { transform: translate(var(--dx), -26px) scale(1) rotate(80deg); opacity: 0; } }
+
+/* ── despegue ── */
+.em--despegue { --t: 4.4s; }
+.de-vuela { transform: translateY(-24px); animation: de-vuela var(--t) infinite; } @keyframes de-vuela { 0%, 22% { transform: translateY(0); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 46%, 52% { transform: translateY(-300px); animation-timing-function: linear; } 53% { transform: translate(-14px, -250px) rotate(0); animation-timing-function: ease-in-out; } 64% { transform: translate(12px, -168px) rotate(5deg); animation-timing-function: ease-in-out; } 75% { transform: translate(-10px, -86px) rotate(-5deg); animation-timing-function: ease-in-out; } 88% { transform: translate(0, 0) rotate(1deg); } 91% { transform: translate(0, -5px); } 94%, 100% { transform: translateY(0); } }
+.de-tiembla { animation: de-tiembla .1s linear infinite; } @keyframes de-tiembla { 0%, 100% { transform: translateX(-1.500px); } 50% { transform: translateX(1.500px); } }
+.de-llama { transform: scale(1); animation: de-arde var(--t) step-end infinite; } .de-llama > * { transform-origin: 0 0; animation: de-llama .14s linear infinite alternate; } @keyframes de-llama { from { transform: scale(.88, .8); } to { transform: scale(1.06, 1.18); } } @keyframes de-arde { 0% { opacity: 0; } 8% { opacity: 1; } 52% { opacity: 0; } }
+.de-paracaidas { opacity: 0; animation: de-paracaidas var(--t) ease-out infinite; } @keyframes de-paracaidas { 0%, 51% { transform: scale(.2); opacity: 0; } 52% { opacity: 1; } 58% { transform: scale(1.08); } 62%, 88% { transform: scale(1); opacity: 1; } 95%, 100% { transform: translateY(40px) scale(1.1, .2); opacity: 0; } }
+.de-humo { animation: de-nube 1.1s ease-out var(--r) infinite, de-humo var(--t) linear infinite; } @keyframes de-nube { 0% { transform: scale(.4); } 100% { transform: translate(var(--x), -8px) scale(1.35); } } @keyframes de-humo { 0% { opacity: 0; } 9%, 40% { opacity: 1; } 56%, 84% { opacity: 0; } 89% { opacity: .9; } 97%, 100% { opacity: 0; } }
+
+/* ── hula-planeta ── */
+.em--hula { --t: 1.4s; }
+.hu-cuerpo { transform: rotate(-3deg); animation: hu-cuerpo var(--t) linear infinite; } @keyframes hu-cuerpo { 0%, 100% { transform: translate(-13px, 0) rotate(5deg); } 25% { transform: translate(0, 5px) scale(1.02, .98); } 50% { transform: translate(13px, 0) rotate(-5deg); } 75% { transform: translate(0, -5px); } }
+.hu-pies { animation: hu-pies var(--t) linear infinite; } @keyframes hu-pies { 0%, 100% { transform: translateX(11px); } 50% { transform: translateX(-11px); } }
+.hu-aro { transform: rotate(-9deg); animation: hu-aro var(--t) linear infinite; } @keyframes hu-aro { 0%, 100% { transform: translate(15px, 2px) rotate(-13deg); } 25% { transform: translate(0, -6px) rotate(0) scaleY(.85); } 50% { transform: translate(-15px, 2px) rotate(13deg); } 75% { transform: translate(0, 7px) rotate(0) scaleY(1.2); } }
+.hu-luna { transform: translate(-58px, 23px); animation: hu-luna calc(var(--t) * 1.5) ease-in-out infinite; } @keyframes hu-luna { 0% { transform: translate(-104px, 0) scale(.7); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(0, 27px) scale(1.2); } 88% { opacity: 1; } 100% { transform: translate(104px, 0) scale(.7); opacity: 0; } }
+.hu-manoL { transform-origin: -54px -28px; animation: hu-mano .35s ease-in-out infinite alternate; } .hu-manoR { transform-origin: 54px -28px; animation: hu-mano .35s ease-in-out infinite alternate-reverse; } @keyframes hu-mano { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+/* ── escalera ── (tres saltos de un peldaño y uno de dos, con voltereta; a los cinco peldaños todo es igual que al empezar) */
+.em--escalera { --t: 3.6s; }
+.es-escalera { transform: translate(-116px, 60px); animation: es-escalera var(--t) infinite; }
+@keyframes es-escalera { 0%, 5% { transform: translate(0, 0); animation-timing-function: ease-in-out; } 15%, 23% { transform: translate(-58px, 30px); animation-timing-function: ease-in-out; } 33%, 41% { transform: translate(-116px, 60px); animation-timing-function: ease-in-out; } 51%, 64% { transform: translate(-174px, 90px); animation-timing-function: ease-in-out; } 84%, 100% { transform: translate(-290px, 150px); } }
+.es-bota { animation: es-bota var(--t) infinite; }
+@keyframes es-bota { 0%, 5%, 23%, 41%, 64% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 10%, 28%, 46% { transform: translateY(-32px); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 74% { transform: translateY(-64px); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 15%, 33%, 51%, 84%, 100% { transform: translateY(0); } }
+.es-estira { transform-origin: 0 62px; animation: es-estira var(--t) ease-in-out infinite; }
+@keyframes es-estira { 0%, 100% { transform: scale(1); } 4%, 22%, 40% { transform: scale(1.1, .88); } 9%, 27%, 45% { transform: scale(.94, 1.08); } 16%, 34%, 52% { transform: scale(1.12, .86); } 20%, 38% { transform: scale(1); } 57% { transform: scale(1.02, .98); } 63% { transform: scale(1.2, .76); } 70% { transform: scale(.92, 1.1); } 80% { transform: scale(1); } 86% { transform: scale(1.2, .78); } 92% { transform: scale(.97, 1.05); } }
+.es-vuelta { transform-origin: 0 0; animation: es-vuelta var(--t) infinite; } @keyframes es-vuelta { 0%, 65% { transform: rotate(0); animation-timing-function: ease-in-out; } 82%, 100% { transform: rotate(360deg); } }
+.es-luce3, .es-luce4, .es-luce5 { opacity: 0; } .es-luce1 { animation: es-luce1 var(--t) step-end infinite; } .es-luce2 { animation: es-luce2 var(--t) step-end infinite; } .es-luce3 { animation: es-luce3 var(--t) step-end infinite; } .es-luce4, .es-luce5 { animation: es-luce5 var(--t) step-end infinite; }
+@keyframes es-luce1 { 0% { opacity: 0; } 14% { opacity: 1; } } @keyframes es-luce2 { 0% { opacity: 0; } 32% { opacity: 1; } } @keyframes es-luce3 { 0% { opacity: 0; } 50% { opacity: 1; } } @keyframes es-luce5 { 0% { opacity: 0; } 83% { opacity: 1; } }
+.es-golpe { opacity: 0; animation: es-golpe var(--t) ease-out infinite; } @keyframes es-golpe { 0%, 14%, 24%, 32%, 42%, 50%, 60%, 83% { transform: scale(.5); opacity: 0; } 16%, 34%, 52%, 85% { transform: scale(1); opacity: 1; } 22%, 40%, 58%, 95%, 100% { transform: scale(1.25); opacity: 0; } }
+.es-chispa { opacity: 0; transform: translate(var(--dx), var(--dy)); animation: es-chispa var(--t) ease-out infinite; } @keyframes es-chispa { 0%, 83% { transform: scale(.2); opacity: 0; } 85% { opacity: 1; } 95% { transform: translate(var(--dx), var(--dy)) scale(1.15); opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 6px)) scale(.6); opacity: 0; } }
+.es-astro { animation: e-brillo 1.8s ease-in-out var(--r, 0s) infinite; }
+.em--escalera .p-cometa .lm-armL-pose { animation: an-pom .3s ease-in-out infinite alternate; } .em--escalera .p-cometa .lm-armR-pose { animation: an-pom .3s ease-in-out infinite alternate-reverse; }
+
+/* ── deberes hechos ── */
+.em--globo { --t: 4s; }
+.gl-sube { transform-origin: 120px 60px; animation: gl-sube var(--t) ease-in-out infinite; } @keyframes gl-sube { 0%, 100% { transform: translateY(9px) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+.gl-nube { animation: gl-nube var(--t) linear var(--r) infinite; } @keyframes gl-nube { 0% { transform: translateY(-60px); opacity: 0; } 20%, 80% { opacity: .95; } 100% { transform: translateY(70px); opacity: 0; } }
+.gl-libreta { animation: gl-libreta 1s ease-in-out infinite alternate; } @keyframes gl-libreta { from { transform: rotate(-8deg) translateY(2px); } to { transform: rotate(8deg) translateY(-3px); } }
+.gl-ok { animation: gl-ok0 var(--t) cubic-bezier(.3, 1.7, .5, 1) infinite; } .gl-ok1 { animation-name: gl-ok1; } .gl-ok2 { animation-name: gl-ok2; }
+@keyframes gl-ok0 { 0%, 10% { transform: scale(0); } 17%, 94% { transform: scale(1); } 100% { transform: scale(0); } } @keyframes gl-ok1 { 0%, 24% { transform: scale(0); } 31%, 94% { transform: scale(1); } 100% { transform: scale(0); } } @keyframes gl-ok2 { 0%, 38% { transform: scale(0); } 45%, 94% { transform: scale(1); } 100% { transform: scale(0); } }
+.em--globo .lm-armL { animation: gl-ala .3s ease-in-out infinite alternate; transform: rotate(70deg); } @keyframes gl-ala { from { transform: rotate(60deg); } to { transform: rotate(98deg); } }
+.em--globo .gu-cabeza { animation: ap-cabeza 1.4s ease-in-out infinite; }
+
+/* versión quieta: menos movimiento, la rueda y la bandeja */
+.em--quieto, .em--quieto * { animation: none !important; }

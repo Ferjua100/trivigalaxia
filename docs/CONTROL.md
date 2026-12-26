@@ -16,7 +16,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Apagado, para todos (también para el profe): no sale en Partida rápida, Contrarreloj, Supervivencia, Escalera estelar, Campaña, prueba del día,
   salas privadas, batalla rápida, modo clase ni al preparar deberes; no se vende, no es oferta del día, no sale en cofres ni
   otros premios; sus preguntas no salen en Repaso (siguen guardadas y vuelven al encenderlo).
-- Desbloqueos automáticos (nivel, estrellas, racha, logro): no se conceden mientras está apagado; al encenderlo, quien cumpla el
+- Desbloqueos automáticos (nivel, estrellas, días que ha venido, logro): no se conceden mientras está apagado; al encenderlo, quien cumpla el
   requisito lo recibe en su siguiente entrada o progreso (la entrada diaria, o al acabar una partida el mismo día en que se enciende).
 - El alumno que lo tiene lo ve en gris: «Descansando: tu profe lo ha apagado por ahora». El que no lo tiene no lo ve. Los totales de la
   colección, las estadísticas, los logros y los informes cuentan siempre todos los planetas.
@@ -50,7 +50,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Los mensajes de §1.1 y §1.2 cambian la palabra: «…este modo…», «…este planeta…», «…esta dificultad…»; al preparar deberes o configurar una clase
   se le habla al profe («Ese planeta está apagado. Enciéndelo en el Panel del profe.»).
 - **Las misiones diarias** no piden cosas imposibles: no se reparten las que necesitan un modo, planeta o dificultad apagados, y si una sin
-  terminar pasa a ser imposible se cambia por otra (sin perder premios ya ganados). La racha diaria no depende de la ruleta.
+  terminar pasa a ser imposible se cambia por otra (sin perder premios ya ganados). El premio diario no depende de la ruleta.
   Vale también para las semanales. La que está cumpliendo en la partida que tiene abierta no se le quita, y volver a encender no devuelve la cambiada.
 - **Los guías** (`docs/GUIAS.md` §5.4): apagar algo no le quita a nadie el que ya tiene, y se puede seguir eligiendo. Con los crucigramas apagados no se
   avanza hacia Olmo ni Tinta; con la Campaña apagada (o con tan pocos planetas encendidos que no salen tres jefes), hacia Brasa. La tarjeta lo

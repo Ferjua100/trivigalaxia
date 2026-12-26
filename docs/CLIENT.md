@@ -1195,7 +1195,7 @@ RankBadge(level, { size: 'sm' | 'md' | 'lg' | 'xl' | px | medida CSS | null, num
 ctx.chrome.topbar.coins                      // contador de monedas (destino de las monedas voladoras)
 await ctx.chrome.topbar.coins.collect(botonEl, 120);
 ctx.chrome.nav.setBadge('tienda', 2);        // globo de avisos en la navegación (ids de NAV_ITEMS)
-ctx.chrome.setExtra([nodo, ...]);            // hueco de la barra superior (racha, misiones, avisos...)
+ctx.chrome.setExtra([nodo, ...]);            // hueco de la barra superior (días que ha venido, misiones, avisos...)
 ctx.chrome.visible
 ```
 
@@ -1696,7 +1696,7 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 ### 10.1 Pantallas del centro del juego (con cromo) — modelo `#/dev/maqueta-inicio`
 
 ```
-[raíl]  [ barra superior: jugador · racha · avisos · monedas · gemas ]        ← lo pone la app (chrome: 'hub')
+[raíl]  [ barra superior: jugador · días · avisos · monedas · gemas ]         ← lo pone la app (chrome: 'hub')
         ┌────────────── Stage (héroe) ─────────────┐  ┌─ Panel ─────────┐
         │ Lumi | título + bocadillo                 │  │ Recompensa diaria│
         │ [ ¡JUGAR! ]            [próximo destino]  │  │ DailyStrip       │
@@ -1712,7 +1712,7 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 - A 1366×768 quedan ~1264×704 px útiles: lo importante (acción principal, 4 modos, premio del día) **cabe sin desplazarse**.
 - Tarjetas de modo: 4 por fila desde 44rem, 2 por fila en móvil. Deja 1,4–1,9rem de separación vertical por el arte que sobresale.
 - Paneles laterales con `pad: 'sm'`, título con icono y, como mucho, una acción terciaria (`LinkButton`).
-- El hueco de la barra superior (`ctx.chrome.setExtra([...])`) es para 1–2 píldoras de la pantalla (racha, avisos); límpialo al salir.
+- El hueco de la barra superior (`ctx.chrome.setExtra([...])`) es para 1–2 píldoras de la pantalla (días que ha venido, avisos); límpialo al salir.
 - Las pantallas interiores (tienda, colección, misiones…) empiezan con `ScreenHeader({ title, icon, back })` y siguen con
   `Tabs` / rejilla `.grid.grid--auto` de `Card` / lista de filas. Ancho: `.view` (72rem) o `.view--wide` (92rem) para rejillas.
 

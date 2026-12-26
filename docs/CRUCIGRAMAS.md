@@ -83,7 +83,7 @@ Un archivo por mapa, `content/crosswords/<id>.json`:
    una fila), **Escoba** (apaga letras del teclado que no están) y **Susurro de Lumi** (dice la palabra entera; la más rara). Ningún
    crucigrama trae ayudas gratis y no se pagan con monedas dentro de la partida.
    - **Formas de conseguirlas**, todas a la vista en una pantalla «Cómo conseguir más»: terminar crucigramas (una barra que se llena),
-     el diario y su racha, acabar una zona o un mapa, adivinar la secreta antes de tiempo, misiones, logros, cofres, jugar online,
+     el diario y su cofre, acabar una zona o un mapa, adivinar la secreta antes de tiempo, misiones, logros, cofres, jugar online,
      que un amigo termine el que le has enviado (los dos ganan), regalo del profe desde «Mis clases», y la tienda con monedas
      (cantidad limitada al día). Lumi da un pequeño lote de bienvenida al acabar el tutorial.
    - **Que nadie se quede atascado:** siempre hay otros crucigramas abiertos (una zona se pasa con 4 de 5), se puede dejar uno a
@@ -94,11 +94,11 @@ Un archivo por mapa, `content/crosswords/<id>.json`:
 3. **Estrellas** (1 a 3) por usar pocas ayudas, no por ir rápido. Las zonas y los mapas se abren jugando, sin comprar nada.
 4. **Edad.** Un niño de 1.º y otro de 6.º tienen los dos su sitio en el mismo mapa: el curso decide la pista (fácil o de reto) y se puede
    cambiar en Ajustes. Lectura en voz alta de la pista como en el Trivial.
-5. **Compartido con el Trivial:** cuenta, monedas, gemas, experiencia, nivel y rango, racha diaria, logros (con algunos nuevos de
+5. **Compartido con el Trivial:** cuenta, monedas, gemas, experiencia, nivel y rango, premio diario, logros (con algunos nuevos de
    crucigramas), misiones, cofres, avatares, tienda, amigos. Las recompensas las paga el servidor una sola vez y a un ritmo parecido
    al del Trivial por minuto jugado.
-6. **Diario.** El mismo para todos, cambia con el día de juego (Europe/Madrid), con su racha y un calendario del mes para ver los hechos.
-   Los atrasados se pueden jugar sin racha.
+6. **Diario.** El mismo para todos, cambia con el día de juego (Europe/Madrid), con un cofre cada 7 y un calendario del mes para ver los hechos.
+   Los atrasados se pueden jugar, pero no cuentan para el cofre.
 7. **Online.** «Carrera» (2 a 6 jugadores, el mismo crucigrama) y «A dúo» (dos amigos rellenan el mismo tablero a la vez), en salas con
    código; y buscar rival para una carrera de dos. Sin bots ni chat libre. Se respetan los permisos de juego online de cada
    alumno, los cortes por actualización (docs/AULA.md) y los interruptores del profe.
@@ -201,7 +201,7 @@ Migración `510_crosswords` (solo añade tablas; comentadas columna a columna en
   **continuar en otro ordenador** es abrir la misma jugada: no hay sesión de partida, ni caducidad, ni «ya tienes una partida en marcha»; caben varias a medias.
 - El `state` es el `Board` de `lib/crosswordBoard.js`: solo lo destapado, sin solución. Antes de usarlo, `boardFits(puzzle, board)`.
 - **Contadores** (`user_counters`, con `activity.incrCounter/maxCounter`), siempre con prefijo `cw:`: `cw:done` (de mapa, por primera vez), `cw:stars`, `cw:maps`, `cw:secrets`, `cw:clean`
-  (terminados sin ninguna ayuda), `cw:daily_best` (mejor racha), `cw:online`, `cw:wins`, `cw:duo`, `cw:sent_done` (enviados que el amigo ha terminado).
+  (terminados sin ninguna ayuda), `cw:daily_best` (los más seguidos que ha hecho en su día; solo lo mira Tinta), `cw:online`, `cw:wins`, `cw:duo`, `cw:sent_done` (enviados que el amigo ha terminado).
   **Un mismo crucigrama cuenta una sola vez**, se termine por donde se termine (en su mapa, de un amigo o como diario), para la barra de ayudas, `cw:secrets`, `cw:clean` y el `cw:sent_done` de quien lo envió.
   `cw:done` son los del mapa: enviado no suma, y hecho antes de un amigo sí suma al hacerlo en su mapa.
 - **No se usa** `activity.recordAnswer`, `recordGame`, `game_history`, `answer_stats` ni la clasificación semanal: son del Trivial y del informe del profe.
@@ -220,7 +220,7 @@ Con sesión. Errores con el formato de siempre. Sin contenido en el servidor, to
 |---|---|
 | `GET /` | resumen: inicio de Crucigramas y mapas |
 | `GET /maps/:map` | los 20 niveles de un mapa |
-| `GET /daily?month=2027-01` | calendario del mes (sin `month`, el de hoy) y racha |
+| `GET /daily?month=2027-01` | calendario del mes (sin `month`, el de hoy) y lo que falta para el cofre |
 | `POST /plays` | abre una jugada: `{ "play": "pirata-07", "again"?: true }` |
 | `GET /plays/:play` | la misma vista, sin crearla (404 si no existe) |
 | `POST /plays/:play/word` | `{ "row": 1, "word": "cebra" }` |
@@ -230,7 +230,7 @@ Con sesión. Errores con el formato de siempre. Sin contenido en el servidor, to
 `GET /` →
 ```json
 { "clues": "easy", "done": 23, "stars": 61,
-  "daily": { "play": "d-2027-01-15", "day": "2027-01-15", "map": "puerto", "status": "todo", "stars": 0, "streak": { "current": 4, "best": 9 }, "nextChestIn": 3 },
+  "daily": { "play": "d-2027-01-15", "day": "2027-01-15", "map": "puerto", "status": "todo", "stars": 0, "total": 11, "nextChestIn": 3, "streak": { "current": 1, "best": 2 } },
   "resume": { "play": "pirata-07", "kind": "map", "map": "pirata", "n": 7, "rowsDone": 3, "rows": 6 },
   "maps": [ { "id": "barrio", "order": 1, "open": true, "missing": 0, "done": 12, "stars": 31, "zones": [ { "zone": 1, "open": true, "done": 5 }, "…4" ] },
             { "id": "hotel", "order": 6, "open": false, "missing": 1, "done": 0, "stars": 0, "zones": [] } ],
@@ -240,8 +240,9 @@ Con sesión. Errores con el formato de siempre. Sin contenido en el servidor, to
 
 `GET /maps/pirata` → `{ "map": { …como arriba… }, "levels": [ { "play": "pirata-01", "n": 1, "zone": 1, "rows": 5, "open": true, "stars": 3, "started": false }, …20 ] }`. **Sin** la secreta, ni terminada: los niveles no la llevan.
 
-`GET /daily` → `{ "today": "2027-01-15", "month": "2027-01", "prev": "2026-12", "next": null, "streak": { "current": 4, "best": 9 }, "days": [ { "day": "2027-01-01", "play": "d-2027-01-01", "map": "hotel", "stars": 2, "onTime": true, "started": false }, … ] }`.
-Solo días desde el primero hasta hoy; uno futuro da 403 `locked` `{ reason: 'not_yet' }`. Los atrasados se juegan y pagan como uno normal, sin racha ni las 60 monedas.
+`GET /daily` → `{ "today": "2027-01-15", "month": "2027-01", "prev": "2026-12", "next": null, "total": 11, "nextChestIn": 3, "streak": { "current": 1, "best": 2 }, "days": [ { "day": "2027-01-01", "play": "d-2027-01-01", "map": "hotel", "stars": 2, "onTime": true, "started": false }, … ] }`.
+Solo días desde el primero hasta hoy; uno futuro da 403 `locked` `{ reason: 'not_yet' }`. Los atrasados se juegan y pagan como uno normal, sin contar para el cofre ni las 60 monedas.
+`total`: los hechos en su día, seguidos o no. `nextChestIn`: los que faltan para el cofre, contando el de hoy si está por hacer. `streak`: los seguidos; en lo nuevo no se enseña (se queda para las pestañas de la versión 13).
 
 **Vista de una jugada** (`PlayView`; la devuelven las cinco últimas rutas):
 ```json
@@ -281,7 +282,7 @@ la vista trae `last`, con los premios que se dieron.
   "zoneDone": false, "mapDone": false, "openedZone": null, "openedMaps": ["pirata"], "daily": null, "sent": null, "next": "barrio-02",
   "rewards": { …Rewards… }, "wallet": { …Wallet… } }
 ```
-`daily`: `{ "onTime": true, "streak": 7, "chest": "silver" }`. `sent`: `[{ "id": 123, "from": {…}, "result": { "stars": 2, "helps": 3, "told": 0, "guessed": false } }]` (un diario puede contestar a varios). `next`: el siguiente abierto y sin
+`daily`: `{ "onTime": true, "nextChestIn": 7, "streak": 1, "chest": "silver" }` (`nextChestIn`: los que faltan ya para el siguiente cofre; no está en los finales guardados por la versión 13). `sent`: `[{ "id": 123, "from": {…}, "result": { "stars": 2, "helps": 3, "told": 0, "guessed": false } }]` (un diario puede contestar a varios). `next`: el siguiente abierto y sin
 terminar del mapa. `Rewards` y `Wallet`, los de docs/API.md: con ellos funciona `showRewards`.
 
 **`POST /plays`**: crea la jugada o devuelve la que hay. Terminada, devuelve el final; con `again: true`, tablero nuevo conservando la marca. `again` con una a medias se ignora: no hay
@@ -301,10 +302,10 @@ terminar del mapa. `Rewards` y `Wallet`, los de docs/API.md: con ellos funciona 
 archivo no lleva el nombre. El registro del servidor tampoco escribe soluciones. Un test recorre los 240 + diarios y busca cada palabra en su vista sin empezar.
 
 **Terminar, paso a paso** (una `ctx.tx`): 1) `crosswordPrize(...)` con lo que diga la fila; 2) `rewards.grant({ coins: gameCoins, xp }, { reason: 'crossword', gameCoins: true })` y, si hay, `grant({ coins: bonusCoins }, { reason: 'crossword_daily' })`;
-3) zona y mapa terminados por primera vez, y el cofre de la racha, con `grant`; 4) guardar marca, `paid`, `paid_stars`, `result`, `state = NULL`; 5) contadores y ayudas ganadas (§6.12); 6) `events.emit('crossword_done', …)`; 7) avisar a los envíos (§6.7);
+3) zona y mapa terminados por primera vez, y el cofre del diario, con `grant`; 4) guardar marca, `paid`, `paid_stars`, `result`, `state = NULL`; 5) contadores y ayudas ganadas (§6.12); 6) `events.emit('crossword_done', …)`; 7) avisar a los envíos (§6.7);
 8) `mergeRewards` de todo. «Terminado» para abrir zonas y mapas es `stars ≥ 1`, aunque se usara el Susurro.
 
-**`GET /api/me` → `notices.crosswords`** (`registry.addMeNotice`): `null` si no hay contenido; si lo hay, `{ "daily": "todo", "streak": 4, "sends": 2 }`. El cliente sabe por él que el juego existe.
+**`GET /api/me` → `notices.crosswords`** (`registry.addMeNotice`): `null` si no hay contenido; si lo hay, `{ "daily": "todo", "nextChestIn": 3, "streak": 1, "sends": 2 }`. El cliente sabe por él que el juego existe.
 
 ### 6.5 Economía
 
@@ -323,10 +324,13 @@ Medido con las constantes del código y tiempos **supuestos** (leer, pensar, tec
 - **Cada crucigrama paga una vez.** Filas propias 2/3/4/5 monedas y 14/17/21/25 XP por zona; terminar, 20 XP; cada estrella nueva, 10 monedas; adivinar la secreta, 2 por letra tapada (12 máx.).
   Repetir solo paga estrellas nuevas. Con menos de la mitad de filas propias no paga nada, y queda por cobrar para cuando se repita.
 - Zona terminada, 25 monedas; mapa terminado, 100 monedas, 3 gemas y cofre de plata (como el jefe de un planeta). Un mapa entero con todo: 1257 monedas y 2866 XP.
-- Diario en su día: 60 monedas fijas (como el Reto diario) más su XP. Cada 7 días seguidos, cofre de plata.
+- Diario en su día: 60 monedas fijas (como el Reto diario) más su XP. Cada 7 hechos en su día, **sean o no días seguidos**, cofre de plata y la ayuda `streak`. Cuántos lleva
+  para el siguiente no se guarda: son los `on_time` que tiene menos 7 por cada cofre ya dado (los apunta esa ayuda en `crossword_help_log`).
+  Así, quien los cobró cuando pedían días seguidos no los cobra otra vez, y quien iba por el quinto sigue a dos. Si le quedara más de uno por
+  cobrar, llegan de uno en uno, con cada diario hecho en su día.
 - **Topes**: todo menos las 60 del diario y los premios de zona, mapa y cofre entra en el tope común de 1500 monedas al día por jugar (`gameCoins: true`).
 - **Envíos**: quien recibe cobra 10 monedas y 40 XP, solo por los 3 primeros del día y solo si no lo había terminado ya en su mapa; quien envía, nada. **En línea**: §6.6.
-- **Racha diaria común**: la del juego cuenta **entrar** (`users.registerLoginDay`), no jugar a algo. Vale para los dos juegos sin tocar nada. La del diario es aparte.
+- **Días que ha venido**: los del juego cuentan **entrar** (`users.registerLoginDay`), no jugar a algo. Valen para todos los juegos sin tocar nada. Lo del diario es aparte.
 
 **Misiones** (`server/data/missions.js`; premios como las que hay). `requires: { crosswords: true }`:
 
@@ -355,7 +359,7 @@ Si se apagan, `replaceImpossible` las cambia como a las demás.
 | `cruci-mapas` | Trotamapas | 1 / 4 / 12 (`cw:maps`) | 100 (1) / 250 (3) / 800 (10) |
 | `cruci-secretas` | Adivina, adivinanza | 5 / 25 / 100 (`cw:secrets`) | 50 / 150 (1) / 400 (4) |
 | `cruci-sin-ayuda` | Yo solo | 5 / 30 / 100 (`cw:clean`) | 50 / 150 (1) / 400 (4) |
-| `cruci-diario` | Cita diaria | 3 / 7 / 30 (`cw:daily_best`) | 50 / 150 (1) / 500 (6) |
+| `cruci-diario` | Cita diaria | 3 / 7 / 30 crucigramas del día hechos en su día, seguidos o no | 50 / 150 (1) / 500 (6) |
 | `cruci-online` | Letras en compañía | 1 / 10 / 50 (`cw:online`) | 30 / 120 (1) / 300 (3) |
 | `cruci-duo` | Mano a mano | 5 (`cw:duo`) | 80 |
 | `cruci-enviar` | Cartero de palabras | 1 / 10 / 40 (`cw:sent_done`) | 30 / 120 (1) / 300 (3) |
@@ -477,7 +481,7 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
 ### 6.8 Elegir juego
 
 - **Registro**: `public/js/core/games.js` (hecho). Otro juego = una entrada, sus rutas con `game`, su interruptor y su `notices.<id>`. La pantalla, el menú y «Cambiar de juego» salen solos de ahí.
-- **Ruta** `#/juegos`, a pantalla completa: «¿A qué jugamos hoy?», una tarjeta grande por juego con su dibujo, **lo pendiente** de cada uno (Trivial: recompensa y Reto diarios, deberes; Crucigramas: el del día, la racha, los envíos por ver) y el último marcado. Con teclado, flechas e Intro.
+- **Ruta** `#/juegos`, a pantalla completa: «¿A qué jugamos hoy?», una tarjeta grande por juego con su dibujo, **lo pendiente** de cada uno (Trivial: recompensa y Reto diarios, deberes; Crucigramas: el del día, si toca cofre, los envíos por ver) y el último marcado. Con teclado, flechas e Intro.
 - **Cuándo sale** (`entryPath()`): al entrar con la contraseña, al registrarse (tras el código secreto) o recuperarla, y al abrir la aplicación con la sesión puesta y sin dirección (`#/`). `userHome` del router pasa a ser una función.
 - **Cuándo no**: con `volver`, un código pendiente, una invitación o cualquier dirección concreta (también `#/inicio`: **sigue siendo el Inicio del Trivial**), al recargar, y si solo hay un juego (apagado por el profe, sin contenido): directo a su inicio. Los invitados con código no la ven nunca.
 - **Tutorial**: el de ahora es del Trivial. Tras registrarse se va a `#/juegos`; la tarjeta del Trivial lleva a `#/tutorial` si no lo ha hecho, y de ahí a `#/inicio`. La primera vez en Crucigramas, tres pasos de Lumi sobre `barrio-01` (los pone la partida).
@@ -533,7 +537,7 @@ Barra de ayudas, secreta y final son de cada pantalla.
 ### 6.11 Decisiones que no eran literales en el encargo
 
 1. **«Otra palabra o la otra pista»** en los diarios se cumple con la entrada de otro banco, no dando a un niño la pista de la otra edad (a uno de 1.º le tocaría la difícil).
-2. **La racha común** ya era por entrar al juego: no se ha tocado (§6.5).
+2. **Los días que ha venido** ya se contaban por entrar al juego: no se ha tocado (§6.5).
 3. **Susurro de Lumi** da la palabra entera; se gana como las demás (el dueño no quiere ayudas gratis). Esa fila no paga y quita una estrella.
 4. **Fallar deja las letras buenas**, así que probando se puede sacar una palabra sin ayudas. Se acepta, y es la salida para quien no tiene ayudas: hay un límite por minuto y cada crucigrama paga una vez.
 5. **Los envíos siguen con el online de crucigramas apagado por el profe** (no hay partida en directo ni texto); se apagan con «Crucigramas». Sí obedecen al permiso del alumno.
@@ -549,7 +553,7 @@ Reglas y números en `shared/crosswords.js`: `HELPS`, `HELP_RULES`, `HELP_SOURCE
 | `welcome` | 2 Linternas, 1 Llave, 2 Escobas, 1 Susurro | al terminar el primer crucigrama, sea cual sea, una vez por cuenta | A |
 | `bar` | la siguiente de la rueda | cada 3 crucigramas terminados por primera vez (mapa, diario o recibido); la barra se ve en el final y en el Inicio | A, C |
 | `secret` | 1 Escoba | adivinarla con 2 letras o más sin destapar; 1 a la semana | A |
-| `daily` / `streak` | 1 Linterna / 1 Susurro | el de hoy hecho hoy, el primero de la semana / cada 7 días seguidos | A |
+| `daily` / `streak` | 1 Linterna / 1 Susurro | el de hoy hecho hoy, el primero de la semana / cada 7 hechos en su día, con el cofre | A |
 | `map` | 1 Susurro | mapa entero, la primera vez (la zona da sus 25 monedas, sin ayuda) | A |
 | `online` | 1 Escoba | partida que da premio; 1 a la semana | B |
 | `sent` | 1 Linterna **a cada uno** | cuando el amigo termina el enviado; 1 a la semana por persona | B |
@@ -651,7 +655,7 @@ en una tarjeta; subir de nivel y los logros se enseñan después, o al pulsar un
 - **Foco**: pulsar un botón con el ratón o el dedo no le deja el foco, así Intro y espacio no lo repiten; con el tabulador sí se llega y se pulsa. Escribir una letra devuelve el foco a la casilla.
 - **Tildes**: `writtenLetters(word, cells)` (`shared/crosswords.js`). La tilde que es solo de una de las dos palabras que se cruzan sale en otro color.
 - **Tutorial**: cada frase tiene altavoz; con la lectura automática se lee antes que la pista (`leadIn` del tablero).
-- **Racha**: su ventana espera a que el primer crucigrama esté hecho (`primeraVez`), y su botón cobra allí mismo, sin salir de Crucigramas.
+- **Día nuevo**: su ventana espera a que el primer crucigrama esté hecho (`primeraVez`), y su botón cobra allí mismo, sin salir de Crucigramas.
 
 **Apagado por el profe.** El que estaba empezado se puede terminar; uno hecho se puede ver. Al acabar solo quedan «Volver» (al Trivial) y «Ver el tablero».
 
@@ -727,7 +731,7 @@ Se cargan con `useCss()`; además hace falta `/js/art/art.css`, como para cualqu
 | `CRU_MAPS_CSS` | `mapas.js` | cualquier escena o sello, y por tanto todas las demás |
 | `CRU_ATLAS_CSS` | `atlas.js` | atlas, mapa y el matasellos de las postales |
 | `CRU_BOARD_CSS` | `tablero.js` | tablero, pista, ayudas, teclado, palabra secreta, `.cru-chapa` |
-| `CRU_DAILY_CSS` | `diario.js` | calendario, racha, postal de envío (pide también las tres anteriores) |
+| `CRU_DAILY_CSS` | `diario.js` | calendario, pasos hasta el cofre, postal de envío (pide también las tres anteriores) |
 | `CRU_PORTAL_CSS` | `portal.js` | el portal (no usa las otras) |
 
 ### Mapas (`mapas.js`)
@@ -780,7 +784,7 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 
 ### Diario y postales (`diario.js`)
 - `calendarArt(data, { onOpen(day), onMonth(month) })`: la respuesta de `GET /daily`. Un dibujo por estación y mes (`monthArtEl`). Dorado = hecho en su día; verde = hecho más tarde; punto naranja = a medias.
-- `streakArt({ current, best, nextChestIn, every })`.
+- `dailyChestArt({ total, left, every, text })`: los pasos hasta el cofre. `left`: los que faltan (0: lo ha ganado hoy); `text`: lo mismo, dicho (`cofreDiario()` de `cruci-partida/textos.js`).
 - `sendCardArt({ map, title, friend: { name, avatar }, side, state, mine, theirs, gesture, note, rows, at, actions })`: `side` `from` (de parte de) o `to` (para); `state` como `status` de §6.7; `rows` y `at` son los de cada envío, para el crucigrama en miniatura (sin ellos sale uno de adorno). `miniCrosswordEl(rows, at)` da solo la miniatura; la usa la ventana de enviar.
 
 ### Portal (`portal.js`)

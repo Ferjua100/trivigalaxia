@@ -73,7 +73,7 @@ colores, estilo visual, `unlock`). Tipos de desbloqueo:
 | `gems`        | Se compra con gemas (`price`)                                 |
 | `level`       | Se desbloquea solo al llegar al nivel `value`                 |
 | `stars`       | Al reunir `value` estrellas de Campaña                       |
-| `streak`      | Al alcanzar una racha de `value` días seguidos entrando       |
+| `streak`      | Al haber venido `value` días, seguidos o no                   |
 | `achievement` | Al conseguir el logro `value`                                 |
 
 Además, un planeta puede salir como premio en cofres de oro (raro) y se puede **probar gratis** una
@@ -230,8 +230,11 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   botón «Recargar» al abrir una pantalla que aún no había visitado; al pulsarlo sigue en esa pantalla con el juego nuevo (sin
   perder la partida, la sala ni los premios sin ver). Las pantallas que ya tenía abiertas, una partida o una clase en marcha,
   siguen como estaban (`docs/CLIENT.md` §4.10 quater).
-- **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
-  Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
+- **Días que ha venido**: cada día de juego en que alguien entra suma 1, a cualquier juego que venga. No baja nunca ni vuelve a
+  empezar: en el cole se juega uno o dos días por semana, y contar días seguidos dejaba a casi todos en el primero. Se ve con un
+  calendario; la llama es de los aciertos seguidos. De los días que ha venido salen el Planeta Sabor (7) y los logros de constancia.
+- **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): un calendario de 7 premios que avanza una casilla cada vez que se **recoge** uno, y
+  después del 7 empieza otra vez. Uno por día como mucho. Si no se recoge, la próxima vez espera el mismo: sin cuentas atrás ni prisa.
 - **Ruleta diaria**: 1 tirada gratis al día. Los 8 premios **cambian cada día** y son los mismos para todos: tres de monedas, dos comodines, una ayuda
   de crucigramas (si están encendidos; si no, otro comodín), gemas o cofre de madera, y el **premio estrella** (6 %, sector dorado), que va rotando: 300 o 400 monedas,
   Susurro, cofre de plata, 5 gemas o 3 comodines.
@@ -241,7 +244,7 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   diarias da un cofre de madera. Si el profe apaga lo que una misión necesita, se cambia por otra que sí se pueda hacer.
 - **Logros** (≥ 40, con icono y niveles bronce/plata/oro donde tenga sentido): aciertos totales, combos,
   respuestas rápidas, partidas perfectas, estrellas de campaña, jefes vencidos, planetas conseguidos,
-  rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
+  días que ha venido, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
   existir, como mínimo, los ids referenciados en `shared/catalog.js` y en el manifiesto:
   `aciertos-500`, `rapido-50`, `combo-15`, `aventura-5-jefes`, `aventura-completa`, `planetas-10`, `racha-30-dias`.
 - **Torneos** (`TOURNAMENT_PRIZES`, `docs/TORNEO.md` §11): lo de cada acierto, 40 monedas y 60 XP por terminar (tres veces al día) y 40 monedas más por ganar una copa (una al día con amigos, dos en clase).
@@ -271,7 +274,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 Áreas (cada una en su router):
 - `auth`: registro (de alumno, o de profe con la contraseña de adultos), opciones del registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
 - `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
-  racha, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
+  días que ha venido, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
 - `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de campaña).
 - `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre.
 - `inventory`: cosméticos, comodines, cofres; equipar; abrir cofre.

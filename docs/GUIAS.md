@@ -144,7 +144,7 @@ y se pueden volver a ver al recargar; si se celebrara con ellos, saldría dos ve
 |---|---|---|
 | Cometa | `levelFromXp(users.xp)` | sí |
 | Olmo | crucigramas con estrellas de cada mapa en `crossword_plays`: dos mapas con los 20 | sí |
-| Tinta | contador `cw:daily_best` (mejor racha, no la de ahora) o filas `on_time` de los diarios. Los atrasados no cuentan, como en el cofre de la racha | sí |
+| Tinta | contador `cw:daily_best` (los más seguidos que ha hecho, no los de ahora) o filas `on_time` de los diarios. Los atrasados no cuentan, como en el cofre del diario. Es el único que sigue mirando los seguidos: el cofre ya no (docs/CRUCIGRAMAS.md §6.5) | sí |
 | Brasa | niveles 10 con al menos una estrella en `adventure_progress` (la métrica `bosses` del logro) | sí |
 | Tuerca | compra | — |
 | Suspiro | terminar una partida de cualquiera de los dos juegos (sola, en línea, en clase o de deberes) en la temporada | no: el juego empezó en diciembre de 2026, no hay ninguna anterior |

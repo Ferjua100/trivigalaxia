@@ -566,7 +566,7 @@ JSON; `rid` opcional que vuelve en la respuesta; errores `{ t: 'error', code, me
 | `to_invite` · `to_invite_reply` | cuenta, solo con amigos y en `lobby` | `{ userId }` · `{ inviteId, accept }` | como `bd_invite` (TABLERO-ONLINE §4.4) |
 
 - Con amigos, `to_host` solo admite `lock` y `kick` en la espera, y `end`.
-- La respuesta del duelo y de la Gran Final va por el **`answer` de siempre**. `emote` vale solo con amigos (`room.config.emotes`), como en una sala privada, y `room_mute`, siempre; al corregir, si alguien ha fallado, quien acierta solo manda ánimos (docs/EMOTES.md §8). Los demás mensajes de sala sobre un duelo: `wrong_phase` (§5.2).
+- La respuesta del duelo y de la Gran Final va por el **`answer` de siempre**. `emote` vale solo con amigos (`room.config.emotes`), como en una sala privada, y `room_mute`, siempre; al corregir, si alguien ha fallado, quien acierta no puede reírse (docs/EMOTES.md §8). Los demás mensajes de sala sobre un duelo: `wrong_phase` (§5.2).
 
 ### 8.2 Del servidor
 
@@ -620,7 +620,7 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
 { t: 'room', room: { code, mode: 'duel', tournament: 'KM7RT', phase, phaseStartedAt, phaseEndsAt, phaseDurationMs, paused, pausedReason, pauseRemainingMs, restart, config: { seconds, emotes }, preload,
     round: { index, total, question, answeredIds, correctAnswer, texts, explanation, say },       // lo de la solución, solo al corregir
     players: [{ id, name, equipped, connected, answered }], results: [/* solo el tuyo */ { id, correct, answer }], duel },
-  you: { id, answered, answer, near, deadline, ready: false, moment: { fase: 'partida', pregunta: true } } }
+  you: { id, answered, answer, near, deadline, ready: false, moment: {} } }
 ```
 `room.duel`:
 ```js

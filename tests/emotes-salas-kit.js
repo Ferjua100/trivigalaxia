@@ -9,9 +9,10 @@
 //   back(family, srv, quien)    vuelve sola a su sala, como una pestaña cuando el juego se actualiza
 //   say(family, quien, msg)     lo manda y devuelve lo que le llega a quien lo manda: su emote, su instantánea o el error
 //   heard(family, quien)        los emotes que le han llegado desde la última vez que se miró
-//   judge(family)               can, cannot, quiet y moment: qué puede mandar ahora cada cual. MINE y EXTRA: los que se prueban, y los que hay que dar antes (give)
+//   judge(family)               can, cannot, free, calm, ahead y moment: qué puede mandar ahora cada cual. EXTRA: los que hay que dar antes (give)
 import assert from 'node:assert/strict';
 import { TABLES_CLIENT } from '../shared/clasicos/version.js';
+import { DRAWN_EMOTES } from '../shared/emotes.js';
 import { openWs } from './helpers.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -60,8 +61,8 @@ export async function familiesOf(root = HERE) {
       live: (srv, code) => srv.room(code),
       open: (srv, [host, ...others]) => srv.open(host, others, CARDS),
       async play(srv, [host, ...others]) {
-        const code = await srv.play(host, others, CARDS), room = srv.room(code);
-        if (room.calm) room.calm.hurt = {};              // la primera carta puede saltarse a alguien: que no empiece en calma
+        const code = await srv.play(host, others, CARDS);
+        srv.room(code).hurt = {};                        // la primera carta puede saltarse a alguien: que no empiece en calma
         return code;
       },
     },
@@ -101,21 +102,22 @@ export async function heard(family, who) {
 
 // ───────── qué se puede mandar ahora ─────────
 
-/** Los que hablan de quien los manda, y todos los que se prueban y no son de entrada. */
-export const MINE = Object.freeze(['risa', 'llanto', 'mascuatro']), EXTRA = Object.freeze([...MINE, 'fiesta', 'sueno', 'despegue', 'baile', 'hula']);
+/** Los que pican, una muestra de los que valen siempre (celebrar, dos veces) y los que hay que tener para mandarlos. */
+export const STING = Object.freeze(DRAWN_EMOTES.filter(({ pica }) => pica).map(({ id }) => id)), EXTRA = Object.freeze([...STING, 'fiesta', 'baile']);
+const ALWAYS = ['hola', 'encanta', 'uf', 'aplauso', 'baile', 'fiesta', 'fiesta'];
 /**
- * can(quien, …): salen · cannot(quien, …): ahora no tocan · quiet(…quienes): solo ánimos · moment(quien): su momento, el último que le ha llegado
- * Cada cosa: el id de un emote, o un mensaje entero.
+ * can(quien, …) y cannot(quien, …): salen, o ahora no tocan. Cada cosa, el id de un emote o un mensaje entero · moment(quien): su momento, el último que le ha llegado
+ * free(…quienes): todo · calm(…quienes): a otra persona le acaba de ir mal, todo menos los que pican y el 😄 de antes · ahead(…quienes): van por delante, todo menos los que pican
  */
 export function judge(family) {
-  const send = (who, one) => say(family, who, typeof one === 'string' ? { em: one } : one);
+  const send = (who, one) => say(family, who, typeof one === 'string' ? { em: one } : one), laugh = family.old('emote', 1), always = [...ALWAYS, family.old('emote', 5), family.old('phrase', 7)];
   const can = async (who, ...list) => { for (const one of list) { const reply = await send(who, one); assert.notEqual(reply.t, 'error', `${JSON.stringify(one)}: ${JSON.stringify(reply)}`); } };
-  const refuse = async (who, list, message) => { for (const one of list) { const reply = await send(who, one); assert.deepEqual([reply.t, reply.code, reply.message], ['error', 'emote_wait', message ?? reply.message], `${JSON.stringify(one)}: ${JSON.stringify(reply)}`); } };
+  const cannot = async (who, ...list) => { for (const one of list) { const reply = await send(who, one); assert.deepEqual([reply.t, reply.code, reply.message], ['error', 'emote_wait', 'Ese emote ahora no toca.'], `${JSON.stringify(one)}: ${JSON.stringify(reply)}`); } };
   return {
-    can, cannot: (who, ...list) => refuse(who, list), moment: (who) => who.ws.messages.findLast((msg) => msg.you?.moment || msg.moment)?.moment ?? you(family, who).moment,
-    async quiet(...people) {
-      for (const who of people) { await refuse(who, ['risa', 'aplauso', 'hola', 'encanta', 'fiesta', 'sueno', family.old('emote', 1), family.old('phrase', 7)], 'Ahora, solo ánimos.'); await can(who, 'animo', 'calma', family.old('emote', 6)); }
-    },
+    can, cannot, moment: (who) => who.ws.messages.findLast((msg) => msg.you?.moment || msg.moment)?.moment ?? you(family, who).moment,
+    async free(...people) { for (const who of people) await can(who, ...STING, laugh, ...always); },
+    async calm(...people) { for (const who of people) { await cannot(who, ...STING, laugh); await can(who, ...always); } },
+    async ahead(...people) { for (const who of people) { await cannot(who, ...STING); await can(who, laugh, ...always); } },
   };
 }
 

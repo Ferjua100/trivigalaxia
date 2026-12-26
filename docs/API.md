@@ -4736,31 +4736,26 @@ Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 
 - `em` es el emote. `i`, el emoji de siempre (índice de `EMOTES` de `shared/constants.js`): es lo único que entiende una pestaña o un servidor anterior. **Manda siempre los dos**; al repartirlo,
   la `i` la pone el servidor a partir de `em` (`viejo` en el catálogo). Un mensaje sin `em` vale como siempre: píntalo con ese emoji, pequeño, y no con un emote. A esos
-  solo se les aplica el tope de siempre y, en calma, que sean 👍, 💪 o ❤️: pintados en grande se colaría «¡Uf, por los pelos!» con una pregunta abierta.
+  solo se les aplica el tope de siempre y, en la calma, que no sean el 😄: pintados en grande se saltarían los demás frenos.
 - Lo reciben todos los de la sala, incluido quien lo envía, menos quien no quiere ver los suyos.
 - **Cuáles**: los suyos (§28); un invitado, los de entrada; una cuenta de profe, todos. Si no es suyo, `emote_locked`.
-- **Cuándo**: lo dice `valeAhora(emote, you.moment, horaDelServidor)`, de `shared/emotes.js`. Enseña solo los que valgan; el servidor lo comprueba con la misma función: `emote_wait`.
+- **Cuándo**: siempre, menos los seis que llevan `pica` en el catálogo, que no valen en la calma ni yendo por delante. Lo dice `valeAhora(emote, you.moment, horaDelServidor)`, de `shared/emotes.js`: apaga los que
+  no valgan; el servidor lo comprueba con la misma función (`emote_wait`). Las frases, siempre.
 
 | `you.moment` | |
 |---|---|
-| `fase` | `espera` (`lobby`), `final` (`finished`) o `partida` (las demás) |
-| `pregunta` | `true` si hay una abierta (fase `question`): ni reír ni llorar |
-| `calma` | `true` si ahora solo valen los ánimos: en `reveal` y `scoreboard`, si ha fallado o no ha contestado alguien que sigue en la sala, y no eres tú. Con `hasta` (hora del servidor), se acaba a esa hora sin que llegue otra instantánea; aquí nunca lo lleva |
-| `delante` | `true` si la partida ha acabado (o se está viendo la solución de la última) y alguien que sigue en la sala ha quedado por detrás; con equipos, cuenta el equipo: ni reír, ni llorar, ni «Qué sueñito» |
-| `culpa` | solo en las mesas de Clásicos |
-| `fiestas` | `1` o `0`: cuántas veces puedes celebrar todavía. Si no viene, sin límite |
+| `calma` | `true` si a otra persona le acaba de ir mal: en `reveal` y `scoreboard`, si ha fallado o no ha contestado alguien que sigue en la sala, y no eres tú. Con `hasta` (hora del servidor), se acaba a esa hora sin que llegue otra instantánea; aquí nunca lo lleva |
+| `delante` | `true` si la partida ha acabado (o se está viendo la solución de la última) y alguien que sigue en la sala ha quedado por detrás; con equipos, cuenta el equipo. Sigue puesto en la sala de espera, hasta que empieza otra partida |
 
-  Lo que no pasa no viene. `delante` y `fiestas` siguen puestos en la sala de espera hasta que empieza otra partida. Reales: mientras contestan, para quien ha acertado cuando otra persona falla, para
-  quien queda por delante de alguien al terminar y para esa misma persona después de «Otra partida», con su fiesta gastada:
+  Lo que no pasa no viene. Reales: mientras contestan, para quien ha acertado cuando otra persona falla y para quien queda por delante de alguien al terminar:
 
 ```json
-"moment": {"fase":"partida","pregunta":true}
-"moment": {"fase":"partida","calma":true}
-"moment": {"fase":"final","delante":true,"fiestas":1}
-"moment": {"fase":"espera","delante":true,"fiestas":0}
+"moment": {}
+"moment": {"calma":true}
+"moment": {"delante":true}
 ```
 
-- **Frenos**: uno cada 4 s, el mismo cada 10 s (`EMOTE_TIMES`; el servidor perdona medio segundo, por la red) y, como siempre, 5 en 10 s contando las frases. `rate_limited`, con
+- **Frenos**: uno cada 3 s, el mismo cada 6 s (`EMOTE_TIMES`; el servidor perdona medio segundo, por la red) y, como siempre, 5 en 10 s contando las frases. `rate_limited`, con
   `details.retryAfterMs` si el mensaje llevaba `em`. Los que no lo llevan solo tienen el último. Uno que no sale no gasta.
 - **Chocar**: `choca` se contesta con el mismo mensaje y `to`, y se reparte como `chocados`, con los dos:
 
@@ -4769,7 +4764,7 @@ Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 {"t":"emote","playerId":"p2","kind":"emote","i":0,"em":"chocados","with":"p1"}
 ```
 
-  Hay 12 s desde que `p1` levantó la mano (su 👍 sin `em` no la levanta). Puede contestar cualquiera, una vez, aunque no tenga ese emote y sin esperar sus 4 s. Si no, `emote_late`. Pueden llegar muchos
+  Hay 12 s desde que `p1` levantó la mano (su 👍 sin `em` no la levanta). Puede contestar cualquiera, una vez, aunque no tenga ese emote y sin esperar sus 3 s. Si no, `emote_late`. Pueden llegar muchos
   seguidos, uno por persona: enseña un choque y junta los demás.
 - **«No ver sus emotes»**: `{"t":"room_mute","playerId":"p2","on":true}` → tu instantánea `room`, con `you.muted: ["p2"]`. Desde entonces no te llegan los suyos, ni sus frases, ni sus choques. Sigue puesto
   si cualquiera de los dos sale y vuelve a entrar, en las demás salas durante un día (también en crucigramas, El Gran Viaje y Clásicos), y en esta si el juego se actualiza. Va por la cuenta o, en los invitados de una
@@ -4777,13 +4772,8 @@ Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 
 **En las otras salas**, igual, con sus nombres: crucigramas (`cw_emote`, `cw_mute`) y El Gran Viaje (`bd_emote`, `bd_mute`) llevan `i`; las mesas de Clásicos (`tb_emote`), el emoji en `id` y quién lo manda en `from`.
 Allí ya estaba `tb_mute { id, on }`. Todas llevan `you.moment` en su instantánea, y `cw_board` lo lleva también, en `moment`: en la carrera cambia a mitad de partida. Quien mira una mesa no lo tiene. Cuándo hay calma y qué
-es ir por delante en cada una, en docs/EMOTES.md §8. En El Gran Viaje hay pregunta abierta en `pregunta`, `ballena-pregunta`, `ballena-segunda` y `mini-juega`; en los crucigramas, nunca. En las mesas, `calma` va con `hasta` cuando
-es un rato después de que a alguien le pase algo, y sin él mientras alguien calcula o decide. Los duelos del torneo son salas de estas; la grada sigue con sus ánimos (`to_cheer`). Reales, de un crucigrama a dúo y de la mesa de cartas:
-
-```json
-"moment": {"fase":"partida","calma":true,"hasta":1798309862679}
-"moment": {"fase":"partida","calma":true,"hasta":1798309862679,"culpa":true}
-```
+es ir por delante en cada una, en docs/EMOTES.md §8. En los crucigramas a dúo y en las mesas, `calma` va con `hasta` cuando es un rato después de que a alguien le pase algo, y sin él mientras alguien calcula o decide:
+`{"calma":true,"hasta":1798309862679}`. Los duelos del torneo son salas de estas; la grada sigue con sus ánimos (`to_cheer`).
 
 #### 20.2.10 Presencia
 
@@ -4938,7 +4928,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `conflict` | no te quedan unidades de ese comodín |
 | `emotes_off` | la sala no admite emotes, o el profe los ha apagado en todas las partidas (§22) |
 | `emote_locked` | ese emote no es suyo, no existe o aún no está dibujado. No lo enseñes: es que la rueda se ha quedado vieja |
-| `emote_wait` | ese emote no toca en este momento («Ese emote ahora no toca.»; en calma, «Ahora, solo ánimos.») |
+| `emote_wait` | es de los que pican, y en este momento no toca («Ese emote ahora no toca.») |
 | `emote_late` | ya no se puede chocar: han pasado los 12 s, esa persona no ha levantado la mano o ya has chocado con ella |
 | `online_off` | control parental: juego online desactivado |
 | `online_private_only` | control parental: solo salas con código, no la cola |
@@ -5790,7 +5780,7 @@ Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a l
 
 ## 28. Emotes (`/api/emotes`)
 
-Los dibujos animados que se mandan en las partidas ([`docs/EMOTES.md`](EMOTES.md)). Qué es cada uno (nombre, rareza, cómo se consigue, tono) está en `shared/emotes.js`, que lee también el cliente; aquí, solo lo de cada
+Los dibujos animados que se mandan en las partidas ([`docs/EMOTES.md`](EMOTES.md)). Qué es cada uno (nombre, rareza, cómo se consigue, si pica) está en `shared/emotes.js`, que lee también el cliente; aquí, solo lo de cada
 persona. Todas requieren sesión. Mandarlos en una sala, §20.2.9.
 
 **Los que aún no están dibujados no existen** para nadie: no salen aquí, ni en la tienda, ni en los cofres, y no se dan. Al dibujar uno (`dibujo` en su fila del catálogo) lo recibe al entrar quien ya cumpla. Los
@@ -5831,7 +5821,7 @@ Lo que hace falta para «Mis emotes». De paso le da los que ya tuviera ganados.
 ### `PUT /api/emotes/wheel`
 
 `{ "ids": [8] }`, en orden y sin repetir → `{ "wheel": [8] }`.
-Errores: 400 `validation` si no son ocho, se repite alguno o lleva `calma` (no ocupa hueco: sale sola) · 403 `locked` si alguno no es suyo (con cómo se consigue) · 404 `not_found` si no existe.
+Errores: 400 `validation` si no son ocho o se repite alguno · 403 `locked` si alguno no es suyo (con cómo se consigue) · 404 `not_found` si no existe.
 
 ### `POST /api/emotes/seen`
 

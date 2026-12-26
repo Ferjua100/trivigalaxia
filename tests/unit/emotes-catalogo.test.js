@@ -7,7 +7,7 @@ import { CATALOG, RARITIES } from '../../shared/catalog.js';
 import { CONTROL, EMOTES as EMOJIS } from '../../shared/constants.js';
 import { LEVEL_TRACK } from '../../shared/levels.js';
 import { calmUntil, momentOf, rankEnded } from '../../server/realtime/lib/emotes.js';
-import { CHEST_EMOTE_CHANCE, DEFAULT_WHEEL, DRAWN_EMOTES, EMOTES, EMOTE_TIMES, GRUPO, WHEEL_SIZE, comoSeConsigue, esCelebrar, findEmote, hayCalma, levelEmote, valeAhora, valeEnChat } from '../../shared/emotes.js';
+import { CHEST_EMOTE_CHANCE, DEFAULT_WHEEL, DRAWN_EMOTES, EMOTES, EMOTE_TIMES, GRUPO, WHEEL_SIZE, comoSeConsigue, findEmote, levelEmote, valeAhora } from '../../shared/emotes.js';
 
 const ids = (list) => list.map(({ id }) => id);
 const count = (key) => Object.fromEntries([...Map.groupBy(EMOTES, key)].map(([k, list]) => [k, list.length]));
@@ -29,13 +29,10 @@ test('50 emotes, sin repetir id ni nombre, y con todo lo que hace falta', () => 
   assert.ok(EMOTES.every(({ name }) => !items.has(name)), 'no van en CATALOG: ni cofres de siempre, ni oferta del día');
 });
 
-test('el recuento del contrato: rarezas, tonos y formas de conseguirlos', () => {
+test('el recuento del contrato: rarezas y formas de conseguirlos', () => {
   assert.deepEqual(count(({ rarity }) => rarity), { comun: 13, raro: 18, epico: 15, legendario: 4 });
-  assert.deepEqual(count(({ tono }) => tono), { todos: 23, mio: 18, animo: 3, fiesta: 4, pausa: 2 });
   assert.deepEqual(count(({ obtain }) => obtain[0]), { entrada: 9, logro: 25, cuenta: 2, deberes: 1, repaso: 1, globo: 1, ayudar: 1, clan: 1, planeta: 1, nivel: 3, tienda: 4, cofre: 1 });
   assert.deepEqual(ids(EMOTES.filter(({ clase }) => clase)), ['globo', 'libro', 'todos', 'mano', 'pina', 'bandera']);
-  assert.deepEqual(ids(EMOTES.filter(({ tono }) => tono === 'animo')), ['animo', 'calma', 'mano'], 'los que valen en calma: «¡Me encanta!» no, que se leería como «me encanta lo que te ha pasado»');
-  assert.deepEqual(ids(EMOTES.filter(({ festeja }) => festeja)), ['aplauso', 'despegue', 'hula', 'bandera', 'baile']);
   assert.equal(EMOTES.filter(({ clase }) => !clase).length, 44, '«Tienes 12 de 44»');
   for (const { id, obtain, clase } of EMOTES) if (!['logro', 'cuenta'].includes(obtain[0])) assert.ok(GRUPO[obtain[0]] && Boolean(clase) === /^Mi /.test(GRUPO[obtain[0]]), id);
 });
@@ -61,58 +58,34 @@ test('los logros existen con ese nivel, y el motivo de «Te echo una mano» tamb
 
 test('los de entrada cubren los ocho emojis de antes, cada uno en su hueco', () => {
   assert.equal(EMOJIS.length, WHEEL_SIZE);
-  assert.deepEqual(DEFAULT_WHEEL.map((id) => findEmote(id).viejo), [0, 1, 2, 3, 4, 5, 6, 7], 'una pestaña anterior manda solo el número: la nueva pinta DEFAULT_WHEEL[i]');
-  assert.ok(DEFAULT_WHEEL.every((id) => findEmote(id).obtain[0] === 'entrada'));
-  assert.deepEqual(ids(EMOTES.filter(({ fijo }) => fijo)), ['calma']);
-  assert.ok(!DEFAULT_WHEEL.includes('calma'), '«Con calma» no ocupa hueco');
+  assert.deepEqual(DEFAULT_WHEEL.map((id) => findEmote(id).viejo), [0, 1, 2, 3, 4, 5, 6, 7], 'la rueda de entrada va en el orden de los emojis de antes');
+  assert.deepEqual(ids(EMOTES.filter(({ obtain }) => obtain[0] === 'entrada')), [...DEFAULT_WHEEL, 'calma']);
 });
 
-test('cuándo vale cada tono', () => {
-  const KINDS = { animo: findEmote('animo'), todos: findEmote('hola'), aplauso: findEmote('aplauso'), mio: findEmote('risa'), fiesta: findEmote('fiesta'), pausa: findEmote('sueno') }, ALL = Object.keys(KINDS);
-  const at = (moment, now) => ALL.filter((kind) => valeAhora(KINDS[kind], moment, now)).join(' ');
-  assert.equal(at({ fase: 'espera' }), 'animo todos aplauso mio fiesta pausa', 'en la sala de espera, todos');
-  assert.equal(at({ fase: 'partida' }), 'animo todos aplauso mio fiesta', 'jugando, los de pausa dirían «date prisa»');
-  assert.equal(at({ fase: 'partida', pregunta: true }), 'animo todos aplauso fiesta', 'con una pregunta abierta, ninguno que hable de quien lo manda');
-  for (const fase of ['espera', 'partida', 'final']) for (const more of [{}, { delante: true }, { culpa: true }]) assert.equal(at({ fase, calma: true, ...more }), 'animo', `en calma, solo ánimos (${fase})`);
-  assert.deepEqual([at({ fase: 'partida', calma: true, hasta: 5000 }, 4999), at({ fase: 'partida', calma: true, hasta: 5000 }, 5000)], ['animo', 'animo todos aplauso mio fiesta'], 'con hora, se acaba sola');
-  assert.equal(at({ fase: 'final', fiestas: 1 }), 'animo todos aplauso mio fiesta pausa', 'quien va detrás de todos los tiene todos');
-  assert.equal(at({ fase: 'final', fiestas: 0 }), 'animo todos aplauso mio pausa', 'el confeti, una vez por persona');
-  for (const fase of ['partida', 'final', 'espera']) {
-    assert.equal(at({ fase, delante: true, fiestas: 1 }), 'animo todos aplauso fiesta', `quien va por delante ni ríe, ni llora, ni bosteza (${fase})`);
-    assert.equal(at({ fase, delante: true, fiestas: 0 }), 'animo todos', `y lo celebra una vez, con confeti, un aplauso o un baile (${fase})`);
-  }
-  assert.equal(at({ fase: 'partida', culpa: true }), 'animo todos', 'quien le acaba de hacer algo a alguien ni ríe ni lo celebra');
-  assert.equal(valeAhora({ tono: 'del-futuro' }, { fase: 'espera' }), false);
-  assert.ok(valeAhora(findEmote('calma'), { fase: 'partida', calma: true }));
-  assert.deepEqual([hayCalma({ fase: 'partida' }), hayCalma({ calma: true }), hayCalma({ calma: true, hasta: 10 }, 9), hayCalma({ calma: true, hasta: 10 }, 10)], [false, true, true, false]);
-  assert.deepEqual([{ fase: 'partida' }, { fase: 'final', delante: true }, { fase: 'partida', culpa: true }].map((moment) => ALL.filter((kind) => esCelebrar(KINDS[kind], moment)).join(' ')), ['fiesta', 'aplauso fiesta', 'aplauso fiesta']);
+test('pican seis: ni en la calma ni yendo por delante. Los otros 44, siempre', () => {
+  const sting = EMOTES.filter(({ pica }) => pica), free = EMOTES.filter(({ pica }) => !pica), at = (moment, now) => sting.filter((emote) => valeAhora(emote, moment, now)).length;
+  assert.deepEqual(ids(sting), ['risa', 'prisas', 'llanto', 'mascuatro', 'jaque', 'sueno']);
+  for (const moment of [undefined, {}, { calma: true }, { calma: true, hasta: 10 }, { delante: true }]) assert.ok(free.every((emote) => valeAhora(emote, moment, 5)), JSON.stringify(moment));
+  assert.deepEqual([at(), at({}), at({ calma: true }), at({ delante: true }), at({ calma: true, delante: true })], [6, 6, 0, 0, 0]);
+  assert.deepEqual([at({ calma: true, hasta: 10 }, 9), at({ calma: true, hasta: 10 }, 10), at({ calma: true, hasta: 10, delante: true }, 10)], [0, 6, 0], 'con hora, la calma se acaba sola');
 });
 
-test('el momento de cada cual: de dónde sale que vaya por delante, que ya lo haya celebrado y que haya calma', () => {
-  const [ana, leo, eva] = ['u1', 'u2', 'u3'].map((key) => ({ key })), people = [ana, leo, eva], room = { phase: 'finished', ended: null }, all = (who = people) => who.map((one) => momentOf(room, one, who));
-  assert.deepEqual(momentOf({ phase: 'lobby' }, ana, people, { pregunta: false, calma: false, hasta: 0, culpa: false }), { fase: 'espera' }, 'sin lo que sea falso: viaja en cada instantánea');
-  assert.deepEqual(momentOf({ phase: 'playing' }, ana, people, { pregunta: true, calma: true, hasta: 7, culpa: true }), { fase: 'partida', pregunta: true, calma: true, hasta: 7, culpa: true });
-  rankEnded(room, [[ana, 1], [leo, 2], [eva, 2]]);
-  assert.deepEqual(all(), [{ fase: 'final', delante: true, fiestas: 1 }, { fase: 'final', fiestas: 1 }, { fase: 'final', fiestas: 1 }], 'quienes empatan los últimos no van por delante de nadie');
-  assert.deepEqual(all([ana]), [{ fase: 'final', fiestas: 1 }], 'si los demás se han ido, no queda de quien reírse');
-  room.ended.partied.push('u1');
+test('el momento de cada cual: de dónde sale que vaya por delante y que haya calma', () => {
+  const [ana, leo, eva] = ['u1', 'u2', 'u3'].map((key) => ({ key })), room = { ended: null }, no = { calma: false, hasta: 0 }, all = (people = [ana, leo, eva]) => people.map((one) => momentOf(room, one, people, no));
+  assert.deepEqual(all(), [{}, {}, {}], 'sin lo que sea falso: viaja en cada instantánea');
+  assert.deepEqual([momentOf(room, ana, [ana, leo], { calma: true, hasta: 7 }), momentOf(room, ana, [ana, leo], { calma: true })], [{ calma: true, hasta: 7 }, { calma: true }]);
   rankEnded(room, [[ana, 1], [leo, 3], [eva, 2]]);
-  assert.deepEqual(all().map(({ delante = false, fiestas }) => [delante, fiestas]), [[true, 0], [false, 1], [true, 1]], 'apuntarlo otra vez no devuelve la fiesta');
-  assert.deepEqual(momentOf({ ...room, phase: 'playing' }, leo, people), { fase: 'partida' }, 'quien sigue jugando, sin contar fiestas');
-  assert.deepEqual(momentOf(room, { key: 'u9' }, people), { fase: 'final', fiestas: 1 }, 'y quien entra después no ha quedado en ningún puesto');
+  assert.deepEqual(all(), [{ delante: true }, {}, { delante: true }], 'todos menos la última persona');
+  assert.deepEqual([all([ana]), all([leo, eva])], [[{}], [{}, { delante: true }]], 'si quien iba por detrás se ha ido, no queda de quien reírse');
+  assert.deepEqual(momentOf(room, { key: 'u9' }, [ana, leo], no), {}, 'quien entra después no ha quedado en ningún puesto');
+  rankEnded(room, [[ana, 1], [leo, 2], [eva, 2]]);
+  assert.deepEqual(all(), [{ delante: true }, {}, {}], 'quienes empatan no van por delante de nadie');
   assert.deepEqual(JSON.parse(JSON.stringify(room)), room, 'se guarda con la sala');
-  assert.deepEqual([calmUntil({}, 'a', 5), calmUntil({ b: 9 }, 'a', 5), calmUntil({ b: 9 }, 'a', 9), calmUntil({ a: 9, b: 9 }, 'a', 5), calmUntil({ a: 9, b: 9 }, 'c', 5)], [0, 9, 0, 0, 9], 'a quien le ha pasado algo, no');
-});
-
-test('en el chat del clan, 27: ninguno que ría, llore, celebre o aplauda', () => {
-  const chat = EMOTES.filter(valeEnChat);
-  assert.equal(chat.length, 27);
-  assert.ok(chat.every(({ tono }) => ['animo', 'todos', 'pausa'].includes(tono)));
-  assert.ok(!chat.some(({ id }) => id === 'aplauso'));
+  assert.deepEqual([calmUntil({}, 'a', 5), calmUntil({ b: 9 }, 'a', 5), calmUntil({ b: 9 }, 'a', 9), calmUntil({ a: 9, b: 9 }, 'a', 5), calmUntil({ a: 9, b: 9 }, 'c', 5)], [0, 9, 0, 0, 9], 'para quien lo ha sufrido, no');
 });
 
 test('frenos, cofres y niveles', () => {
-  assert.deepEqual(EMOTE_TIMES, { everyMs: 4000, sameMs: 10_000, highFiveMs: 12_000, calmMs: 4000 });
+  assert.deepEqual(EMOTE_TIMES, { everyMs: 3000, sameMs: 6000, highFiveMs: 12_000, calmMs: 4000 });
   assert.deepEqual(CHEST_EMOTE_CHANCE, { wood: 0.04, silver: 0.1, gold: 0.25 });
   assert.deepEqual(EMOTES.filter(({ obtain }) => obtain[0] === 'tienda').map(({ id, obtain }) => [id, obtain[1]]), [['pompas', 150], ['sueno', 350], ['pinguino', 350], ['cactus', 700]]);
   assert.equal(levelEmote(20).id, 'baile');

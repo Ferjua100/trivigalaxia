@@ -283,7 +283,7 @@ export function inspect(msg) {
     if (open) assert.deepEqual([you.question.solution, you.question.correct], [null, null], `${at}: ni solución ni acierto antes de tiempo`);
     if (you.whale?.step === 'pregunta') assert.equal(you.question.solution, null, at);
   }
-  // Quién falla no se dice (§4.5): que en su rueda solo haya ánimos no puede depender de los demás.
+  // Quién falla no se dice (§4.5): que para alguien haya calma no puede depender de los demás.
   const mine = { solucion: you.question?.correct, 'mini-solucion': you.mini?.well };
   if (room.phase === 'playing' && game.phase in mine) assert.equal(Boolean(you.moment.calma), mine[game.phase] !== false, `${at}: la calma no se chiva`);
   if (!SOLVED.has(game.phase)) assert.doesNotMatch(text, /Explicación|correctAnswer|SOLUCIÓN|Suena el/, `${at}: sin soluciones`);

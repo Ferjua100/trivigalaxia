@@ -11,7 +11,7 @@
 //   ERRORS · LEFT                                    códigos de error y por qué se sale de una mesa, con su frase
 //   LIMITS · RATES · TABLE_TIMES                     límites y tiempos de la mesa
 //   ANIM · eventMs                                   lo que tarda en verse cada suceso
-//   CALM_EMOTES                                      calma: los emojis que valen en ella
+//   CALM_EMOTES                                      los emojis que deja la mesa de cartas mientras alguien calcula. Solo la pantalla de hoy: el servidor ya no lo mira
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 const SECOND = 1000, MINUTE = 60_000;
@@ -108,7 +108,7 @@ export const ERRORS = freezeAll({
   game_in_progress: 'La partida ya ha empezado y no se puede mirar.', wrong_phase: 'Eso solo se puede hacer antes de empezar.',
   not_now: 'Eso ahora no toca.', not_your_turn: 'Todavía no te toca.', not_playable: 'Esa carta ahora no vale.', color: 'Elige un color.',
   illegal: 'Esa jugada no vale.', promo: 'Elige en qué se convierte tu peón.',
-  stale: 'La mesa ya ha cambiado.', emote_wait: 'Ahora, solo ánimos.',
+  stale: 'La mesa ya ha cambiado.', emote_wait: 'Ese emote ahora no toca.',
 });
 /** Dos frases que no salen solas de su código. */
 export const ALREADY_ELSEWHERE = 'Ya estás en otra mesa. Recarga la página para volver.';          // already_in_room sin `details`: alguna de sus pestañas es de una versión anterior (§15)
@@ -158,7 +158,7 @@ export const TABLE_TIMES = freezeAll({
   inviteMs: MINUTE,
   queueFull: 4, queueMs: 6 * SECOND, queueOtherMs: 20 * SECOND, queueNobodyMs: MINUTE,  // cola: con cuatro, ya; con menos, a los 6 s; hay gente en la otra; no hay nadie
   restartMaxMs: 15 * MINUTE, restartWaitMs: 30 * SECOND, resumeTurnMs: 10 * SECOND,     // al volver el servidor: más tarde se pierde; se espera a todos; lo que recupera quien jugaba
-  calmMs: 4 * SECOND,                // desde que se ha visto algo que le da rabia a alguien, los demás solo pueden mandar ánimos durante este rato (docs/EMOTES.md §8)
+  calmMs: 4 * SECOND,                // la calma de los emotes: cuánto dura desde que se ha visto algo que le da rabia a alguien (docs/EMOTES.md §8)
 });
 export const CALM_EMOTES = Object.freeze(['👍', '💪', '❤️']);
 

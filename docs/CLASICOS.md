@@ -262,9 +262,9 @@ El panel es solo de quien ha fallado y **no para la mesa**: los demás siguen. *
 
 ### 4.8 Que nadie se burle
 - A los demás les sale solo «Leo roba 2», sin operación, sin solución, sin aspa y sin sonido de fallo. **Nunca** lo que ha escrito ni si se le ha acabado el tiempo.
-- **Solo ánimos** mientras alguien calcula, mientras decide si se cree un +4 o le toca robar los que se han ido sumando, y 4 s después de que se vea algo que le da rabia a alguien (fallar, robar por un +2 o un +4, perder el
-  turno, que te pillen, salir perdiendo de una duda o acabar con más cartas por un 7 o un 0). Quien lo ha sufrido puede mandar lo que quiera; quien se lo ha hecho ni se ríe ni lo celebra hasta que esa persona vuelva a jugar. Al
-  acabar la partida, y entre ronda y ronda, quien va por delante de alguien tampoco. Lo aplica el servidor (`emote_wait`, `tables-lib/calm.js`); las reglas, para todos los juegos, en docs/EMOTES.md §8. Sin `em`, en la calma valen 👍, 💪 y ❤️.
+- **Nadie se ríe** de quien está calculando, decidiendo si se cree un +4 o robando los que se han ido sumando, ni en los 4 s siguientes a que se vea algo que le da rabia (fallar, robar por un +2 o un +4, perder el turno, que te
+  pillen, salir perdiendo de una duda o acabar con más cartas por un 7 o un 0): los seis emotes que pican solo los puede mandar esa persona. Al acabar la partida, y entre ronda y ronda, quien va por delante de alguien tampoco los
+  tiene. Los demás emotes y las frases, siempre. Lo aplica el servidor (`emote_wait`, `tables-lib/calm.js`); las reglas, para todos los juegos, en docs/EMOTES.md §8. Sin `em`, en la calma solo se para el 😄.
 - Ni aciertos de los demás al acabar, ni «quien más ha fallado», ni el nivel de nadie.
 
 ### 4.9 Repasar
@@ -368,7 +368,7 @@ A los 6 s la mesa lo ve («Volviendo…»). En su turno se le esperan 45 s como 
 | Mesas a la vez, entre todos los clásicos | 120 (`tables_full`) |
 | Mirando, por mesa | 10 |
 | Un `tb_room` | 4 KB jugando (8 personas, 20 cartas) · 12 KB en `finished` |
-| Mensajes por persona | crear 10/min · entrar 20/min · opciones 20 cada 10 s · invitar 12/min · gestos 5 cada 10 s, y los emotes, además, uno cada 4 s · jugar 40 cada 10 s |
+| Mensajes por persona | crear 10/min · entrar 20/min · opciones 20 cada 10 s · invitar 12/min · gestos 5 cada 10 s, y los emotes, además, uno cada 3 s · jugar 40 cada 10 s |
 | Códigos equivocados | los 60/min por conexión de las otras salas, en el mismo contador |
 
 Medido con el prototipo (máquina compartida: vale como orden de magnitud): 32 KB por mesa de 6 con cálculo; 75 mesas de 4 a ritmo de niño, 2 % de un núcleo y 105 MB en total.
@@ -409,7 +409,7 @@ A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
   "clock": { "seat": 2, "kind": "solve", "endsAt": 1766677021000, "ms": 20000, "bank": null },
   "windows": [ { "key": "late:0:17", "seat": 0, "from": 1766677000900, "until": 1766677005700 } ], "alarmAt": 1766678200000, "alone": null,
   "events": [ { "t": "play", "seat": 2, "card": "r7.1", "color": "red" } ], "animMs": 450,
-  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3, "muted": [], "moment": { "fase": "partida", "calma": true } },
+  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3, "muted": [], "moment": { "calma": true } },
   "state": { "phase": "solve", "turn": 2, "dir": 1, "top": "r7.1", "topOp": "7 × 8", "color": "red", "deck": 61, "debt": null,
     "counts": [1, 3, 2, 7], "called": [false, false, false, false], "resting": [false, false, false, false], "gone": [false, false, false, false],
     "lap": null, "round": { "n": 1, "of": 1, "scores": [0, 0, 0, 0], "winners": null },
@@ -738,7 +738,7 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 | Mesa | Repartiendo… · «Se acaba el mazo: a barajar» · Volviendo… · Descansando · «Toca para volver a jugar» · «¡Última vuelta! Gana quien tenga menos cartas» |
 | Final | «¡Has ganado! ¡Te has quedado sin cartas!» · «Ha ganado Leo» · «Habéis ganado Leo y Nora» · «Te quedaban 4 cartas» · «Os habéis quedado a medias. No pasa nada» · Te llevas · Tus cálculos · 6 de 8 · Repasar las 2 difíciles · 2 se te han resistido · Tu mejor racha: 5 seguidas · Has domado 7 × 8 · Lo mejor de la partida · «Vais 2 a 2. ¿La del desempate?» · ¡Otra! · Salir |
 | Cola | «Buscando gente…» · Me da igual · «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?» · «Ahora mismo no hay nadie más» — Crear sala e invitar |
-| Errores | «Ahora mismo no cabe ni una mesa más. Prueba en un ratito.» · «Esa sala está llena. ¿Miras cómo juegan?» · «Hace falta otra persona para empezar.» · «Ahora, solo ánimos.» · «No puedes volver a entrar en esta sala.» · «La partida ya ha empezado y no se puede mirar.» · «Ya estás en otra mesa. Recarga la página para volver.» · «Elige desde un curso menos que el tuyo.» |
+| Errores | «Ahora mismo no cabe ni una mesa más. Prueba en un ratito.» · «Esa sala está llena. ¿Miras cómo juegan?» · «Hace falta otra persona para empezar.» · «Ese emote ahora no toca.» · «No puedes volver a entrar en esta sala.» · «La partida ya ha empezado y no se puede mirar.» · «Ya estás en otra mesa. Recarga la página para volver.» · «Elige desde un curso menos que el tuyo.» |
 
 ## 13. El profe
 

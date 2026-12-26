@@ -239,7 +239,7 @@ hand  = { open: true | false, until: ms | null } | null            // lo que ha 
 
 ### 8.2 Los emotes
 
-- **En el chat solo valen los que no se pueden usar para reírse de alguien**: los de tono `animo`, `todos` y `pausa` de EMOTES §8, menos «¡Plas, plas!». Son 27 de los 50 (`valeEnChat`). Los de reír, llorar y celebrar son para las partidas: puestos debajo del mensaje de quien ha perdido hacen daño. En la mochila lo dicen: «Este es para las partidas». El servidor lo comprueba: `emote_not_here`.
+- **En el chat valen todos menos los seis que pican** (EMOTES §8): puestos debajo del mensaje de quien ha perdido hacen daño. Allí no salen, y el servidor lo comprueba: `emote_not_here`.
 - El mensaje guarda solo el id. El servidor comprueba que es suyo. Se ve a 96 px, se mueve una vez al llegar y se queda quieto; tocarlo lo repite. Con «menos movimiento», quieto.
 - Los emotes de los que se consiguen en el clan: `pina` y `bandera` (EMOTES §2).
 

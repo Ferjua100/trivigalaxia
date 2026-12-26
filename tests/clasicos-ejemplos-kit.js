@@ -17,7 +17,7 @@ import * as C from '../shared/clasicos/calculo.js';
 import { LIMITS, MOMENTS, S2C, TABLE_TIMES, eventMs } from '../shared/clasicos/online.js';
 import { defaultConfig, mergeConfig, rulesOf, variantOf } from '../shared/clasicos/opciones.js';
 import { PRIZES, calcPrize } from '../shared/clasicos/premios.js';
-import { cardsCalm, newCalm, noteCalm, tableMoment } from '../server/realtime/tables-lib/calm.js';
+import { cardsCalm, noteCalm, tableMoment } from '../server/realtime/tables-lib/calm.js';
 import cards from '../server/realtime/tables-lib/games/cards.js';
 import { createRng } from '../server/lib/rng.js';
 import { emptyRewards } from '../server/services/rewards.js';
@@ -171,14 +171,11 @@ export function mesaDeMentira({ seed, n = 4, config = {}, host = 'p1', watching 
   };
   const over = () => juego.over(t.state), sitting = people.map(({ id, seat }) => ({ key: id, seat })), gone = (seat) => Boolean(t.state?.r.gone[seat]);
   /** Lo que mira la calma de los emotes (tables-lib/calm.js), con los nombres de una mesa de verdad. */
-  const calmRoom = {
-    calm: newCalm(), ended: null, get phase() { return t.phase; }, get turnSeq() { return t.turnSeq; },
-    engine: { t: { n, get state() { return t.state; } }, over, isGone: gone, isResting: (seat) => t.resting[seat] },
-  };
+  const calmRoom = { hurt: {}, ended: null, get phase() { return t.phase; }, engine: { t: { n, get state() { return t.state; } }, over } };
   /** El único sitio donde cambia: como en §5.5, `seq` sube siempre y `turnSeq`, con las jugadas de turno o si cambia a quién se espera. */
   function settle(out, turn) { change(out, turn); onChange(table); }
   function change({ state, events }, turn) {
-    const before = t.clock, was = { state: t.state, seat: before?.seat ?? null, turnSeq: t.turnSeq }, end = juego.over(state), w = end ? null : juego.waiting(state);
+    const before = t.clock, was = t.state, end = juego.over(state), w = end ? null : juego.waiting(state);
     if (before && w && (w.seat !== before.seat || w.kind !== before.kind)) turn = true;
     Object.assign(t, { state, events, seq: t.seq + 1, turnSeq: t.turnSeq + (turn ? 1 : 0), animMs: events.reduce((ms, e) => ms + juego.animMs(e), 0) });
     t.lock = Math.max(t.lock, t.now) + t.animMs;

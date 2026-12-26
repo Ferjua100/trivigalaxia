@@ -122,7 +122,7 @@ export default function register(ctx) {
   });
   on(C2S.emote, S2C.emote, (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    const what = takeEmote(conn, msg, member, { room, moment: hub.views.emoteMoment(room, member), fellow: fellowIn(room.players) });
+    const what = takeEmote(conn, msg, member, { moment: hub.views.emoteMoment(room, member), fellow: fellowIn(room.players) });
     hub.broadcastFrom(room, member, { t: S2C.emote, playerId: member.id, ...what });
   });
   on(MUTE_MESSAGES.board, S2C.room, (conn, msg) => {

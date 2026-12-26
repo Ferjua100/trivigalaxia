@@ -333,7 +333,7 @@ Un apartado «Ajedrez», solo si hay datos. Por alumno, **por orden alfabético*
 | Premios de lecciones sin hacerlas | el servidor rehace las respuestas; una vez cada uno |
 | Ver la partida de otra persona | 404 |
 | Un programa que juegue por ti | no se puede impedir ni probar; ganar está topado, no hay clasificación y no se acusa a nadie |
-| Molestar | sin chat; gestos de la base con su freno, solo ánimos 4 s después de una captura o un jaque (docs/EMOTES.md §8), silenciar, y las rápidas sin mirones |
+| Molestar | sin chat; gestos de la base con su freno, nadie se ríe en los 4 s siguientes a una captura o un jaque (docs/EMOTES.md §8), silenciar, y las rápidas sin mirones |
 
 Privacidad: se guardan las jugadas, con quién y cuándo, 50 por persona; se borran con la cuenta. Nada sale fuera. Un párrafo en su página.
 

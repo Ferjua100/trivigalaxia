@@ -174,7 +174,7 @@ export default function register(ctx) {
   on('emote', (conn, msg) => {
     const { room, member } = playerSeat(conn);
     if (!room.config.emotes) throw rtError('emotes_off', 'En esta sala no se pueden enviar emotes.', 403);
-    const what = takeEmote(conn, msg, member, { room, moment: emoteMoment(room, member), fellow: fellowIn(room.players) });
+    const what = takeEmote(conn, msg, member, { moment: emoteMoment(room, member), fellow: fellowIn(room.players) });
     hub.broadcastFrom(room, member, { t: 'emote', playerId: member.id, ...what });
   }, { guests: true });
 

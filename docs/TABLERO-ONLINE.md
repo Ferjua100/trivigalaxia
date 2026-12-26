@@ -228,7 +228,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
     "now": { "roll": 3, "n": 3, "comet": false, "item": null, "options": [{ "id": 0, "path": [29,30,0] }, { "id": 29, "path": [29] }] },
     "question": null, "whale": null, "mini": null, "final": null,
     "events": [{ "t": "dado", "player": 0, "n": 3 }] },
-  "you": { "id": "p1", "index": 0, "isHost": true, "difficulty": 2, "difficulties": [1,2,3], "invited": [], "moment": { "fase": "partida" }, "question": null, "whale": null, "mini": null } }
+  "you": { "id": "p1", "index": 0, "isHost": true, "difficulty": 2, "difficulties": [1,2,3], "invited": [], "moment": {}, "question": null, "whale": null, "mini": null } }
 ```
 
 - **`room.players`** va en orden de llegada, solo con quien sigue; **`game.players`**, en orden de turno y con todos. Se casan por `id`. Color y forma de cada ficha: `PLAYER_STYLES[índice en game.players]`; en la espera, por orden de llegada.
@@ -237,7 +237,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
 - **`hits`**: las estrellitas encendidas, de 0 a 3. Con «Solo el tablero» se queda en 0 y no se dibujan.
 - **`room.map`** solo en la fase `map`: `{ stage, endsAt, votes: { p2: 'solar' }, among, winner, how, hops }`. Hasta que acaba `vote`, `winner`, `how` y `hops` son `null`. `how`: 'sorteo' · 'voto' · 'empate' · 'nadie' · 'fijo' (los de `mapReveal()`).
 - **`room.restart`**: `{ back, expected, resumesAt }` en `paused`.
-- **`you.moment`**: qué emotes puede mandar ahora (docs/EMOTES.md §8). En la solución, quien no ha fallado solo manda ánimos, haya fallado alguien o no: si dependiera de los demás, su rueda diría que alguien ha fallado.
+- **`you.moment`**: qué emotes puede mandar ahora (docs/EMOTES.md §8). En la solución, para quien no ha fallado hay calma, haya fallado alguien o no: si dependiera de los demás, su rueda diría que alguien ha fallado.
 - **`you.invited`**: `userId` de a quién ha invitado y aún no ha contestado. En `finished`, `you` lleva además `rewards`, `wallet` y `paid: { game, win, why }`, y `game.final`, `{ reason, winners: [id], mentions: { id: mención } }`.
 
 **`game.now`**, según la fase (si no, `null`):

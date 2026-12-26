@@ -1541,7 +1541,7 @@ await wait(emoteMs('hola')); e.destroy();
 - **La burbuja**: ponle la clase `em-burbuja` (está en `emotes.css`) al nodo que lo lleva dentro, con tu fondo, tu borde y unos 8 px de aire. Recorta ella, con sus esquinas redondas, y no el
   dibujo: lo que se asoma un instante no se corta antes de llegar al borde. El botón redondo de la rueda también tiene que recortar (`overflow: hidden`): el dibujo es cuadrado.
 - **Se mueven cuatro a la vez como mucho**, tres en pantallas de menos de 600 px de ancho o 500 de alto. El que no cabe sale quieto y ahí se queda, aunque luego haya sitio, hasta otro `play()`.
-- **«Menos movimiento»**, el del juego o el del aparato: siempre quietos. En calma (EMOTES §8), pásales `moving: false`.
+- **«Menos movimiento»**, el del juego o el del aparato: siempre quietos. Con el ajuste «Quietos», pásales `moving: false`.
 - **La rueda**: ocho `emoteStill()`, y al pasar el ratón o el foco se cambia esa por un `emoteEl(id, { size: 48 })`. La primera vez cuestan (las ocho, de 0,7 a 1 s en el ordenador de
   pruebas, muy cargado) y después salen al momento: pídelas al entrar en la sala, no al abrir la rueda.
 - **Si un archivo no llega** sale el emoji y la próxima vez se vuelve a pedir. En Safari, no hasta que se recarga la página (§4.10 ter).

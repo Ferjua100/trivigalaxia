@@ -219,18 +219,18 @@ describe('cosas que pasan', () => {
       assert.equal((await ok(ana, C2S.create, { game: 'cards' })).phase, 'lobby');
     } finally { await other.close(); }
   });
-  it('los gestos, mientras alguien calcula: solo ánimos', async () => {
+  it('los gestos de una pestaña anterior: mientras alguien calcula, y si falla, la otra persona no se ríe', async () => {
     const [ana, leo] = await srv.players(2), people = [ana, leo], code = await srv.play(ana, [leo], { game: 'cards', config: { calc: true } }), rnd = createRng('gestos');
     for (let i = 0; i < 80 && last(ana).clock?.kind !== 'solve'; i++) { const who = onTurn(people), m = last(who); await ok(who, C2S.act, { turnSeq: m.turnSeq, move: nextMove(srv.room(code).engine.t.state, m.you.seat, rnd) }); await until(who === ana ? leo : ana, (x) => x.seq === last(who).seq); }
     assert.equal(last(ana).clock.kind, 'solve');
-    await fails(ana, C2S.emote, { kind: 'emote', id: '🎉' }, 'emote_wait');
-    await fails(leo, C2S.emote, { kind: 'phrase', id: '¡Suerte!' }, 'emote_wait');
-    await ok(ana, C2S.emote, { kind: 'emote', id: '💪' });
-    const solver = onTurn(people), { ask: { n } } = last(solver).state;
-    const other = solver === ana ? leo : ana;
+    const solver = onTurn(people), other = solver === ana ? leo : ana, { ask: { n } } = last(solver).state, laugh = { kind: 'emote', id: '😄' };
+    srv.room(code).hurt = {};                                                                // quien calcula puede venir de saltarle el turno a la otra persona
+    await ok(solver, C2S.emote, laugh);
+    await fails(other, C2S.emote, laugh, 'emote_wait');
+    await ok(other, C2S.emote, { kind: 'phrase', id: '¡Suerte!' });
     await ok(solver, C2S.act, { turnSeq: last(solver).turnSeq, move: { type: 'answer', n, value: 99_999 } });
-    await fails(other, C2S.emote, { kind: 'emote', id: '🎉' }, 'emote_wait');
-    await ok(other, C2S.emote, { kind: 'emote', id: '👍' });
+    await fails(other, C2S.emote, laugh, 'emote_wait');
+    await ok(other, C2S.emote, { kind: 'emote', id: '🎉' });
   });
 });
 

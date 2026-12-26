@@ -222,17 +222,16 @@ test('la rueda: ocho suyos; lo retirado deja su hueco a uno de entrada', async (
   const ana = await srv.registerUser(), put = (ids) => ana.client.put('/api/emotes/wheel', { ids }), saved = () => srv.db.prepare('SELECT emote_wheel FROM users WHERE id = ?').pluck().get(ana.id);
   const others = DEFAULT_WHEEL.slice(1);
   assert.match((await fails(put(['risa', ...others]), 403, 'locked')).message, /«¡Me parto!» todavía no es tuyo\. Juega 10 partidas del Trivial\./);
-  await fails(put(['calma', ...others]), 400, 'validation');
   await fails(put(['del-futuro', ...others]), 404, 'not_found');
-  for (const ids of [[], others, [...DEFAULT_WHEEL, 'calma'], ['hola', ...others], 'choca', [1, ...others], undefined]) await fails(put(ids), 400, 'validation');
+  for (const ids of [[], others, INITIAL, ['hola', ...others], 'choca', [1, ...others], undefined]) await fails(put(ids), 400, 'validation');
   assert.equal(saved(), null);
   give(srv, ana, 'risa', 'jaque', 'hula');
-  const mine = ['jaque', 'hola', 'risa', 'uf', 'pienso', 'hula', 'animo', 'choca'];
+  const mine = ['jaque', 'hola', 'risa', 'uf', 'calma', 'hula', 'animo', 'choca'];
   assert.deepEqual((await ok(put(mine))).wheel, mine, 'en el orden que quiera');
   assert.deepEqual([(await emotesOf(ana)).wheel, JSON.parse(saved())], [mine, mine]);
   // Uno que se ha retirado (o que llega de una versión posterior), y uno repetido: sus huecos los llenan los de entrada que no estén.
-  srv.db.prepare('UPDATE users SET emote_wheel = ? WHERE id = ?').run(JSON.stringify(['jaque', 'retirado', 'risa', 'risa', 'pienso', 'hula', 'animo', 'choca']), ana.id);
-  assert.deepEqual((await emotesOf(ana)).wheel, ['jaque', 'hola', 'risa', 'ostras', 'pienso', 'hula', 'animo', 'choca']);
+  srv.db.prepare('UPDATE users SET emote_wheel = ? WHERE id = ?').run(JSON.stringify(['jaque', 'retirado', 'risa', 'risa', 'calma', 'hula', 'animo', 'choca']), ana.id);
+  assert.deepEqual((await emotesOf(ana)).wheel, ['jaque', 'hola', 'risa', 'ostras', 'calma', 'hula', 'animo', 'choca']);
   for (const broken of ['nada', '{}', '[]', '[1,2]', '"risa"']) {
     srv.db.prepare('UPDATE users SET emote_wheel = ? WHERE id = ?').run(broken, ana.id);
     assert.deepEqual((await emotesOf(ana)).wheel, [...DEFAULT_WHEEL], broken);

@@ -61,8 +61,8 @@ const FINAL = {
   })),
 };
 const personId = is('un id de la mesa', (v) => /^p[1-9]\d{0,2}$/.test(v)), yes = is('sí, o nada', (v) => v === true);
-/** `you.moment`: qué emotes puede mandar ahora (docs/EMOTES.md §8). Lo lleva quien está sentado; quien mira, no. La fase, siempre; de lo demás, lo que no pasa no viaja. */
-const emotes = object({ fase: oneOf(['espera', 'partida', 'final']) }, { calma: yes, hasta: time, culpa: yes, delante: yes, fiestas: is('0 o 1', (v) => v === 0 || v === 1) });
+/** `you.moment`: si ahora puede mandar los emotes que pican (docs/EMOTES.md §8). Lo lleva quien está sentado; quien mira, no. Lo que no pasa no viaja. */
+const emotes = object({}, { calma: yes, hasta: time, delante: yes });
 const you = (v, at, bad) => object({
   id: personId, seat: orNull(seat), host: flag, calcLevel: orNull(is('un curso', (n) => n >= 1 && n <= 6)), muted: listOf(personId), ...(v?.seat !== null && { moment: emotes }),
 })(v, at, bad);

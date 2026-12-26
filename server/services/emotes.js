@@ -143,12 +143,11 @@ export default function createEmotesService(ctx) {
 
   // ───────────────────────── la rueda ─────────────────────────
 
-  const fits = (userId, id) => find(id) !== null && !find(id).fijo && has(userId, id);
   /** Sus ocho. Lo que ya no valga (se ha retirado, o solo lo tenía abierto por ser profe) deja su hueco a uno de entrada que no esté. */
   function wheel(userId) {
     const saved = parseJson(sql.wheel.get(userId), null);
     if (!Array.isArray(saved)) return [...DEFAULT_WHEEL];
-    const kept = saved.slice(0, WHEEL_SIZE).map((id, i) => (typeof id === 'string' && saved.indexOf(id) === i && fits(userId, id) ? id : null));
+    const kept = saved.slice(0, WHEEL_SIZE).map((id, i) => (typeof id === 'string' && saved.indexOf(id) === i && has(userId, id) ? id : null));
     const spare = DEFAULT_WHEEL.filter((id) => !kept.includes(id));
     return Array.from({ length: WHEEL_SIZE }, (_, i) => kept[i] ?? spare.shift());
   }
@@ -156,7 +155,6 @@ export default function createEmotesService(ctx) {
   function setWheel(userId, ids) {
     for (const id of ids) {
       const emote = requireEmote(id);
-      if (emote.fijo) throw errors.validation(`«${emote.name}» no ocupa hueco: sale solo cuando hace falta.`, { field: 'ids' });
       if (!has(userId, id)) throw errors.locked(`«${emote.name}» todavía no es tuyo. ${comoSeConsigue(emote)}.`);
     }
     sql.setWheel.run(ids.every((id, i) => id === DEFAULT_WHEEL[i]) ? null : JSON.stringify(ids), ctx.now(), userId);

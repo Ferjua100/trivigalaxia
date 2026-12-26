@@ -171,14 +171,14 @@ export function snapshotFor(ctx, room, member, shared = roomView(room)) {
 
 /**
  * El momento de esa persona, para los emotes (lib/emotes.js). Mientras se ven la solución y la clasificación, si ha fallado alguien que sigue en la sala (o que está
- * volviendo tras una actualización), quien no ha fallado solo manda ánimos. En un duelo del torneo a veces no se dice quién falla (a oscuras, o a quien mira la Gran
- * Final): allí, quien acierta, siempre, que si no la rueda se lo chivaría. Y en la última de un duelo, que lo decide, también.
+ * volviendo tras una actualización), hay calma para quien no ha fallado. En un duelo del torneo a veces no se dice quién falla (a oscuras, o a quien mira la Gran
+ * Final): allí, para quien acierta, siempre, que si no la rueda se lo chivaría. Y en la última de un duelo, que lo decide, también.
  */
 export function emoteMoment(room, member) {
   const people = activePlayers(room), solved = room.phase === 'reveal' || room.phase === 'scoreboard', { view } = room.duel ?? {};
   const failed = new Set((solved ? room.match?.round?.reveal?.results ?? [] : []).filter(({ correct }) => !correct).map(({ playerId }) => playerId));
   const always = view && (view.special === 'eclipse' || view.finals || view.n >= view.questions), sad = always ? solved : people.some(({ id, connected, restart }) => (connected || restart === 'away') && failed.has(id));
-  return momentOf(room, member, people, { pregunta: room.phase === 'question', calma: sad && !failed.has(member.id) });
+  return momentOf(room, member, people, { calma: sad && !failed.has(member.id) });
 }
 
 /** Resumen corto de una sala (mensaje `session` y comprobación por REST). */

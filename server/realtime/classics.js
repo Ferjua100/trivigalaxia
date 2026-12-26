@@ -107,7 +107,7 @@ export default function register(ctx) {
   on(C2S.queueLeave, S2C.queue, (conn) => { if (!hub.queue.leave(conn.key)) hub.queue.out(conn); }, false);
   on(C2S.emote, S2C.emote, (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    hub.emote(room, member, takeEmote(conn, msg, member, { room, moment: hub.emoteMoment(room, member), fellow: fellowIn(room.members) }));
+    hub.emote(room, member, takeEmote(conn, msg, member, { moment: hub.emoteMoment(room, member), fellow: fellowIn(room.members) }));
   }, false);
   on(C2S.mute, S2C.did, (conn, msg) => {
     const { room, member } = hub.memberOf(conn);

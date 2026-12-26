@@ -10,7 +10,7 @@ const config = { map: { modo: 'voto', mapa: null }, emblems: 3, packs: ['espacio
 const seat = (id, userId, name, avatar, more = {}) => ({ id, userId, name, avatar, frame: null, guide: 'lumi', level: 7, connected: true, ...more });
 const players = [seat('p1', 11, 'Nora', 'michi'), seat('p2', 12, 'Leo', 'rayo', { guide: 'olmo' }), seat('p3', 13, 'Hugo', 'kira')];
 const room = (phase, more = {}) => ({ code: 'KM7RT', game: 'board', phase, hostId: 'p1', maxPlayers: 6, config, packs: PACKS, players, map: null, restart: null, closesAt: null, clockAuto: false, ...more });
-const lobbyYou = { id: 'p1', isHost: true, difficulty: 2, difficulties: [1, 2, 3], invited: [], moment: { fase: 'espera' } };
+const lobbyYou = { id: 'p1', isHost: true, difficulty: 2, difficulties: [1, 2, 3], invited: [], moment: {} };
 
 const stats = [['p1', 28, ['espacio'], 'empujon', 50, 2], ['p2', 9, [], null, 20, 1], ['p3', 22, ['historia'], 'carta', 40, 3]];
 const pawns = (patch = {}) => stats.map(([id, cell, emblems, item, points, hits]) => ({ id, cell, emblems, item, hits, points, away: false, gone: false, brought: false, ...patch[id] }));
@@ -20,12 +20,9 @@ const game = (phase, more = {}) => ({
   phase, ms: 15_000, endsAt: NOW + 15_000, turn: 0, players: pawns(), now: null, question: null, whale: null, mini: null, final: null, events: [], ...more,
 });
 const you = (more = {}) => ({ ...lobbyYou, index: 0, guess: null, question: null, whale: null, mini: null, ...more });
-/** Su momento, para los emotes (shared/emotes.js): con una pregunta abierta, nada que hable de uno mismo; mientras se ve la solución, quien no ha fallado, solo ánimos. */
-const momentAt = (phase, { question, mini }) => ({
-  fase: 'partida', ...(['pregunta', 'ballena-pregunta', 'ballena-segunda', 'mini-juega'].includes(phase) && { pregunta: true }),
-  ...(((['solucion', 'ballena-segunda'].includes(phase) && question.correct) || (phase === 'mini-solucion' && mini.well)) && { calma: true }),
-});
-const msg = (r, g = null, y = { ...lobbyYou, moment: { fase: 'partida' } }, rid) => ({ t: 'bd_room', ...(rid && { rid }), now: NOW, room: r, game: g, you: y });
+/** Su momento, para los emotes (shared/emotes.js): mientras se ve la solución, calma para quien no ha fallado. */
+const momentAt = (phase, { question, mini }) => ((['solucion', 'ballena-segunda'].includes(phase) && question.correct) || (phase === 'mini-solucion' && mini.well) ? { calma: true } : {});
+const msg = (r, g = null, y = lobbyYou, rid) => ({ t: 'bd_room', ...(rid && { rid }), now: NOW, room: r, game: g, you: y });
 const play = (g, y = {}) => msg(room('playing'), g, you({ moment: momentAt(g.phase, y), ...y }));
 
 const animal = { id: 'animales-2-121', packId: 'animales', d: 2, t: 'multiple', q: '¿Qué ave es esta?', options: ['Un cuervo', 'Una lechuza', 'Un águila', 'Una paloma'], image: { src: '/dev/viaje-ave.svg', alt: 'La silueta de un ave de pie, con la cara redonda y grandes ojos al frente', w: 320, h: 320 }, optionImages: null, sound: null };
@@ -75,7 +72,7 @@ export const EXAMPLES = {
   'mini-solucion': play(game('mini-solucion', { turn: null, ms: 8_000, mini: mini('luces', { stage: 'solucion', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: [{ question: animal, reveal: lechuza, mine: [0, 3] }], well: true, cards: null, card: null } }),
   'mini-objeto': play(game('mini-objeto', { turn: null, ms: 5_000, mini: mini('luces', { stage: 'objeto', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: null, well: true, cards: ['empujon', 'dados', 'carta'], card: null } }),
 
-  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'vecinos', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ moment: { fase: 'final', delante: true, fiestas: 1 }, rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true, why: null } })),
+  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'vecinos', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ moment: { delante: true }, rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true, why: null } })),
 
   contestado: { t: 'bd_answered', seq: 41, answered: ['p1', 'p2'], closing: true, endsAt: NOW + 5_000 },
   'numero-pensado': { t: 'bd_guess', rid: 'v33', n: 4 },

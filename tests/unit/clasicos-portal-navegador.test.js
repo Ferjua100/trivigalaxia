@@ -110,5 +110,21 @@ test('sin permiso, con el modo apagado y sin Clásicos en el servidor', OPTS, as
   await p.go('ver=menu&permiso=private-only', '.cla-hero'); assert.equal(await p.locator('.cla-hero__b .btn:disabled, .cla-hero__b .btn[aria-disabled=true]').count(), 1, 'solo la rápida');
   await p.go('ver=menu&apagado=1', '#view > *'); await p.waitForFunction(() => location.hash === '#/inicio', null, { timeout: 15_000 });
   await p.go('ver=portal&sin=1', '#view > *'); await p.waitForTimeout(800); assert.equal(await p.getByText('Clásicos').count(), 0);
-  await p.go('ver=menu', '.cla-pronto'); assert.equal(await p.locator('.cla-pronto :is(button, a, [tabindex])').count(), 0, '«Muy pronto» no se puede tocar ni enfocar');
+  await p.go('ver=menu', '.cla-pronto'); assert.equal(await p.locator('.cla-pronto :is(button, a, [tabindex])').count(), 0, '«Próximamente» no se puede tocar ni enfocar');
+});
+
+test('los juegos que vendrán: en filas parejas, con el texto dentro de su tarjeta y sin nada que tocar', OPTS, async (t) => {
+  for (const [size, letra, perRow] of [[[360, 640], 'grande', 2], [[390, 844], '', 2], [[430, 932], '', 2], [[844, 390], '', 4], [[820, 1180], '', 4], [[1366, 768], '', 4]]) {
+    const p = await page(t, size); if (!p) return;
+    await p.go(`ver=menu${letra ? `&letra=${letra}` : ''}`, '.cla-pronto');
+    const cards = await p.locator('.cla-pronto li').evaluateAll((list) => list.map((li) => {
+      const c = li.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(li); const t = range.getBoundingClientRect();
+      return { name: li.querySelector('b').textContent, soon: li.querySelector('small').textContent, top: Math.round(c.top), inside: t.left >= c.left && t.right <= c.right && t.top >= c.top && t.bottom <= c.bottom };
+    }));
+    assert.deepEqual(cards.map((c) => c.name), ['Dibuja y adivina', 'Letras cruzadas', 'Parchís', 'Dominó']);
+    for (const c of cards) { assert.equal(c.soon, 'Próximamente'); assert.ok(c.inside, `${c.name} se sale de su tarjeta a ${size.join('×')}`); }
+    assert.equal(cards.filter((c) => c.top === cards[0].top).length, perRow, `${size.join('×')}: ${perRow} por fila`);
+    assert.equal(await p.locator('.cla-pronto :is(button, a, [tabindex])').count(), 0);
+    assert.deepEqual(p.fallos, []);
+  }
 });

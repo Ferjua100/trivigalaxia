@@ -644,7 +644,7 @@ La forma va en la esquina, grande y suave detrás del número, en la chapa del c
 Con 12 cartas a 360 px una operación larga baja de 13 px: por eso **mantener pulsada una carta (o el foco del teclado) la enseña entera y grande** encima de la mano, y al echarla se ve a 37 px o más.
 
 ### 10.2 El menú, `/clasicos` (`11-`, `12-`)
-Arriba, en el móvil, «Cambiar de juego» (§2.6). La Última Carta en grande con «Jugar» y «Partida rápida», y el Ajedrez, que lleva a su menú; debajo, «Tengo un código». Al lado, amigos conectados con «Invitar» (pregunta a cuál, crea la sala normal y le invita) y mis números. Abajo, **«Más juegos de siempre»**: Parchís y Dominó, con «Muy pronto»: son dibujos, no botones. Con partida a medias, su banda va lo primero.
+Arriba, en el móvil, «Cambiar de juego» (§2.6). La Última Carta en grande con «Jugar» y «Partida rápida», y el Ajedrez, que lleva a su menú; debajo, «Tengo un código». Al lado, amigos conectados con «Invitar» (pregunta a cuál, crea la sala normal y le invita) y mis números. Abajo, **«Más juegos de siempre»** («Dibuja y adivina», «Letras cruzadas», Parchís y Dominó), con «Próximamente»: son dibujos, no botones, cuatro en fila o dos y dos. Los dos primeros son juegos propios: ni el nombre, ni el tablero, ni las fichas de los que hay en las tiendas. Con partida a medias, su banda va lo primero.
 
 ### 10.3 Crear y espera (`13-`, `14-`, `15-`)
 Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» y, debajo o al lado, «Invitar a un amigo» (§7), pegados abajo. Se recuerda lo último elegido en ese aparato.
@@ -729,7 +729,7 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 | Momento | Texto |
 |---|---|
 | Portal · menú | «La Última Carta y ajedrez, con tus amigos» · «Echa una del mismo color o del mismo número. ¡Quien se quede sin cartas, gana!» |
-| Menú | Cambiar de juego · Jugar · Partida rápida · Tengo un código · 2 a 8 personas · Unos 5 min · Cómo se juega · Amigos conectados · Invitar · Tus partidas · ganadas · cálculos bien · seguidos · Más juegos de siempre · Muy pronto |
+| Menú | Cambiar de juego · Jugar · Partida rápida · Tengo un código · 2 a 8 personas · Unos 5 min · Cómo se juega · Amigos conectados · Invitar · Tus partidas · ganadas · cálculos bien · seguidos · Más juegos de siempre · Dibuja y adivina · Letras cruzadas · Parchís · Dominó · Próximamente |
 | Volver | «Juegos clásicos» · «¡Tu partida sigue en marcha! Te guardamos el sitio y las cartas.» — Volver |
 | Crear | Normal — El juego de siempre · Con cálculo — Cada número trae una operación. Si fallas, robas 2. · ¿Qué operaciones? · Lo de mi curso — A cada cual, lo de su nivel · Sumas · Restas · Tablas · Divisiones · Mitades y dobles · Retos · ¿Qué tablas? |
 | Crear | Cuánto dura: Una ronda · Tres, a puntos · Hasta 500, la larga · Cartas 7 · 5 · Ritmo: Normal · Con calma · Se puede mirar · De 2 a 8 · Lo mejor, de 3 a 5 (con cálculo: De 2 a 6 · Lo mejor, de 2 a 4) · Con 5 cartas, unos 8 min. · ¡Crear sala! · Invitar a un amigo |

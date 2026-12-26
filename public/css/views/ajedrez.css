@@ -23,7 +23,6 @@
 .es-una .me-juego { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .es-una .me-juego__d { width: min(100%, 20rem); justify-self: center; } .es-una .me-juego__r svg { max-width: 21rem; }
 .me-tres { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; } .me-izq { display: grid; gap: 1.2rem; min-width: 0; } .me-codigo.cla-hero__b { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; } .me-codigo.cla-hero__b > .btn { min-width: 0; font-size: 1.25rem; } .me-codigo.cla-hero__b { grid-area: auto; } .me-codigo[hidden], .me-tres [hidden] { display: none; }
 .me-codigo .cla-hero__porque { margin: 0; flex: 1 1 14rem; font: 700 1rem/1.35 var(--font-body); }
-.me .cla-pronto ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .me-cuales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .8rem; } .me-cual { display: grid; justify-items: center; align-content: space-between; gap: .7rem; min-width: 0; padding: .9rem .7rem; border: 3px solid var(--line-strong); border-radius: 1.4rem; background: #262C7A; box-shadow: 0 .3rem 0 #10133F; color: #fff; cursor: pointer; } .me-cual[data-juego=chess] { background: #0F5B4C; } .me-cual[data-juego=cards] { background: #7B1B40; } .me-cual > span { width: min(100%, 8rem); } .me-cual .cla-abanico { width: 100%; } .me-cual b { font: 600 1.15rem/1.2 var(--font-display); } .me-cual:hover { filter: brightness(1.12); }
 
 /* ───── el menú del ajedrez ───── */

@@ -4,6 +4,7 @@
 //   sceneClassics()                   lo que va dentro de su tarjeta en «¿A qué jugamos hoy?» (art/crucigramas/portal.js), 640 × 460
 //   fanEl(cartas, { turn })           un abanico: [{ color, sign, op }]. Lo coloca .cla-abanico (css/views/clasicos.css y, en el portal, portal.css) · FAN
 //   dieEl(cara, color) · pawnEl(color) · dominoEl(arriba, abajo) · chessEl('horse' | 'rook', color, borde)
+//   drawingEl() · lettersEl()         los que vendrán: una lámina con un dibujo a medias y su lápiz, y tres fichas de colores con letras que se cruzan
 //   podiumEl(caras)                   el pedestal con corona para quien gana, o para quienes empatan. Sin número: los demás no quedan «segundos»
 import { h } from '../../core/dom.js';
 import { root, P, C, E, R, g, el, defs, starD, stroke, rng } from '../core.js';
@@ -31,6 +32,22 @@ export function chessEl(piece = 'horse', color = '#FFF3DA', edge = '#B98E55') {
   const body = piece === 'horse' ? [P('M30 98Q34 78 46 66Q34 68 27 74Q17 74 14 64Q22 42 38 28L36 12L52 22Q82 28 82 62Q82 82 74 98Z', fill, o), C(42, 40, 4.5, edge), P('M62 30Q74 46 70 72', null, stroke(edge, 4, { opacity: 0.55 }))]
     : [P('M24 16H38V26H44V16H58V26H64V16H78V44L70 52L74 98H28L32 52L24 44Z', fill, o), P('M32 52H70', null, stroke(edge, 4))];
   return put(root('0 0 100 130'), d.el, E(50, 122, 40, 7, SHADOW, { opacity: 0.35 }), body, R(18, 96, 66, 22, 9, fill, o), P('M26 103H74', null, stroke('#fff', 3.5, { opacity: 0.5 })));
+}
+
+/** «Dibuja y adivina»: una lámina con un gato, un sol y el lápiz acabando el suelo. */
+export function drawingEl() {
+  const d = defs(), k = kit(d), line = (path, w = 4.6) => P(path, null, stroke('#5B3FC4', w));
+  return put(root('0 0 128 112'), d.el, E(50, 105, 44, 6, SHADOW, { opacity: 0.35 }), g({ transform: 'rotate(-4 50 54)' }, [
+    R(6, 10, 88, 90, 12, k.v('#FFFDF4', 0, 0.08), k.o('#C9B79A', 4.5)), C(76, 27, 7.5, '#FFC93C', stroke('#F09A1A', 2.6)),
+    line('M22 56L20 33L34 42Q42 39 50 42L64 33L62 56Q63 74 42 76Q21 74 22 56Z'), C(34, 56, 3.6, '#5B3FC4'), C(50, 56, 3.6, '#5B3FC4'), line('M36 65Q39 69 42 65Q45 69 48 65', 3.6)]),
+    line('M17 90Q40 83 68 88'), g({ transform: 'translate(81.5 71.9) rotate(40)' }, [P('M-10-2L0 21L10-2Z', '#FFE3B8', k.o('#C98A3A', 4)), P('M-4.2 11.4L0 21L4.2 11.4Q0 9 -4.2 11.4Z', '#5B3FC4'), R(-10, -46, 20, 45, 3, k.v('#FF7A59', 0.12, 0.12), k.o('#B8412A', 4)), P('M-3.2-42V-5', null, stroke('#FFFFFF', 3.2, { opacity: 0.45 })), R(-10, -58, 20, 14, 5, '#FFB3C7', k.o('#C75A7C', 4))]));
+}
+/** «Letras cruzadas»: tres fichas en esquina, cada una de un color. Se leen SÍ a lo ancho y SO a lo largo. */
+export function lettersEl() {
+  const d = defs(), k = kit(d);
+  const tile = (x, y, color, edge, letter, turn) => g({ transform: `translate(${x} ${y}) rotate(${turn})` }, [R(-24, -21, 48, 48, 12, edge), R(-24, -25, 48, 47, 12, k.v(color, 0.16, 0.12), k.o(edge, 4)), R(-17, -20, 34, 8, 4, '#FFFFFF', { opacity: 0.35 }),
+    el('text', { x: 0, y: 12, 'text-anchor': 'middle', 'font-family': 'Fredoka, Nunito, sans-serif', 'font-weight': 700, 'font-size': 36, fill: '#FFFFFF', stroke: edge, 'stroke-width': 5, 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, letter)]);
+  return put(root('0 0 112 112'), d.el, E(31, 106, 27, 5.5, SHADOW, { opacity: 0.35 }), tile(30, 80, '#22B07D', '#0E6B4A', 'O', 3), tile(83, 32, '#FF8A3D', '#B0501A', 'Í', 4), tile(30, 29, '#4C7DFF', '#2445B0', 'S', -4));
 }
 
 /** Las cinco de la portada: un número de cada color, los signos y el comodín. */

@@ -8,6 +8,7 @@ import { icon } from '/js/art/index.js';
 import { reversoEl } from '/js/art/clasicos/cartas.js';
 import { BACKS, DEFAULT_BACK } from '/shared/clasicos/premios.js';
 import { SLUG } from './clasicos/comun.js';
+import { BackTo, volver } from './clasicos/volver.js';
 import { ChessGames } from './ajedrez/partidas.js';
 import { chessCss, chessMe } from './ajedrez/portal.js';
 
@@ -20,8 +21,9 @@ export function whenText(iso, now = new Date()) {
 export default async function view(ctx) {
   await chessCss();
   const body = h('div.cla-mias__cuerpo', SkeletonRows({ rows: 5 }));
-  const el = h('section.view.view--wide.cla-mias', h('header', h('h1', 'Mis partidas')), body);
+  const el = h('section.view.view--wide.cla-mias', BackTo(ctx, '/clasicos', 'Juegos clásicos', { ariaLabel: 'Volver a los juegos clásicos' }), h('header', h('h1', 'Mis partidas')), body);
   let data = null, chess = null;
+  ctx.keys({ Escape: () => { ctx.sfx.play('back'); volver(ctx, '/clasicos'); } });
 
   /* ---------- las que se me resisten ---------- */
   const hard = h('section.cla-panel');

@@ -13,6 +13,7 @@ import { tables } from '/js/online/tables-client.js';
 import { UPDATING, cleanCode } from '/js/views/sala/comun.js';
 import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, LEFT } from '/shared/clasicos/online.js';
 import { NO_WIFI, claCss, enterError } from './clasicos/comun.js';
+import { volver } from './clasicos/volver.js';
 
 const KIND = { lobby: 'lobby', playing: 'table', paused: 'table', finished: 'final' };
 /** Lo de cada juego: su menú, sus pantallas y lo que se dice mientras. */
@@ -55,7 +56,7 @@ export default async function view(ctx) {
   let skew = 0;                                        // la hora del servidor menos la de aquí
   let game = GAMES[tables.room?.game] ? tables.room.game : 'cards';      // el de la mesa, o el de la última que se vio
   const go = (path, opts) => { leaving = true; return ctx.navigate(path, opts); };
-  const env = { ctx, code, go, shown: false, exit: () => ctx.navigate(GAMES[game].home) };
+  const env = { ctx, code, go, shown: false, exit: () => volver(ctx, GAMES[game].home) };
 
   function drop() { turn++; ending = false; screen?.destroy(); screen = null; guide?.destroy(); guide = null; }
   /** `live`: se llega desde la mesa, con la partida recién acabada. */
@@ -81,7 +82,7 @@ export default async function view(ctx) {
     host.querySelector('.btn')?.focus();
     ctx.setTitle(title);
   }
-  const home = (label = 'Volver') => Button({ label, variant: 'ghost', size: 'lg', sound: 'back', dataset: { act: 'inicio' }, onClick: () => go(GAMES[game].home) });
+  const home = (label = 'Volver') => Button({ label, variant: 'ghost', size: 'lg', sound: 'back', dataset: { act: 'inicio' }, onClick: () => { leaving = true; volver(ctx, GAMES[game].home); } });
   const other = () => Button({ label: 'Probar otro código', size: 'lg', onClick: () => go('/unirse') });
   const again = (label = 'Volver a entrar') => Button({ label, icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: () => { acquire(); } });
 

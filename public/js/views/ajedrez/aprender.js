@@ -8,6 +8,7 @@ import { keepSending, pendingIds } from './escuela.js';
 import { failed } from './leccion.js';
 import { ChessBack, chessContent, chessCss, chessMe, chessOn, resting, trozo } from './portal.js';
 import { PUZZLES } from './retos.js';
+import { volver } from '../clasicos/volver.js';
 
 /** Las que no son de una pieza llevan su trocito de tablero. */
 const DRAWN = { comer: { '0,1': 'wR', '1,1': 'xbP' }, jaque: { '0,1': 'wR', '1,1': 'bK' }, mate: { '0,0': 'wR', '1,0': 'bK', '1,1': 'bP' }, enroque: { '0,1': 'wR', '1,1': 'wK' }, 'al-paso': { '0,1': 'wP', '1,1': 'xbP' }, coronar: { '0,0': 'wQ', '0,1': 'wP' } };
@@ -25,8 +26,8 @@ export function cheer(lessons, known) {
 export default async function view(ctx) {
   await chessCss();
   if (!chessOn()) return resting(ctx);
-  const body = h('div.ap__cuerpo'), back = () => ctx.navigate('/ajedrez');
-  const el = h('section.view--full.ap', h('header.cla-cab', ChessBack(ctx, '/ajedrez'), h('h1.cr-rotulo', { aria: { label: 'Aprender ajedrez' } }, rotuloAjedrezEl({ title: false })), h('b.ap-t', { aria: { hidden: 'true' } }, 'Aprender')), body);
+  const body = h('div.ap__cuerpo'), back = () => { volver(ctx, '/ajedrez'); };
+  const el = h('section.view--full.ap', h('header.cla-cab', ChessBack(ctx, '/ajedrez', { label: 'Volver al ajedrez', text: 'Ajedrez' }), h('h1.cr-rotulo', { aria: { label: 'Aprender ajedrez' } }, rotuloAjedrezEl({ title: false })), h('b.ap-t', { aria: { hidden: 'true' } }, 'Aprender')), body);
 
   function paint({ groups, lessons, mate, cometela }, learned, broken) {
     const known = new Set([...learned, ...pendingIds(ctx)]), next = lessons.find((x) => !known.has(x.id)), n = lessons.filter((x) => known.has(x.id)).length;

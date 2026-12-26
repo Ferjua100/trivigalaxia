@@ -33,7 +33,7 @@ async function accept(inv) {
     await router.navigate(TABLE, { params: { code: room.code } });
   } catch (e) {
     closeCard();
-    toast.error(['invite_expired', 'room_not_found'].includes(e?.code) ? 'Esa invitación ya no vale. ¡Pide otra!' : (e?.message ?? 'No se ha podido entrar en la sala.'), { id: 'invitacion' });
+    toast.error(['invite_expired', 'room_not_found'].includes(e?.code) ? 'Esa invitación ya no vale. ¡Pide otra!' : e?.code === 'room_full' ? 'La sala ya está llena. ¡Otra vez será!' : (e?.message ?? 'No se ha podido entrar en la sala.'), { id: 'invitacion' });
   }
 }
 async function show(inv) {

@@ -23,6 +23,9 @@
 .cla-cab h1, .cla-cab__rotulo { flex: 0 1 19rem; min-width: 0; margin: 0; line-height: 0; } .cla-cab svg { width: 100%; height: auto; }
 .cla-volver, .cla-ayuda { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 2px solid var(--line-strong); border-radius: 50%; background: #262C7A; color: #fff; cursor: pointer; }
 .cla-volver svg { width: 1.6rem; height: 1.6rem; } .cla-ayuda { margin-left: auto; font: 700 1.35rem/1 var(--font-display); }
+.cla-volver.con-texto { display: flex; align-items: center; justify-content: center; gap: .45rem; width: auto; min-width: 3rem; padding: 0 1.1rem 0 .7rem; border-radius: var(--r-pill); font: 600 1.05rem/1.1 var(--font-display); } .cla-volver.con-texto svg { flex: none; width: 1.6rem; } .cla-volver.con-texto > span { white-space: nowrap; }
+.cla-atras.btn { justify-self: start; }
+@media (min-width: 64rem), (max-height: 30rem) { .cla-atras.es-solo-movil { display: none; } }
 .cla-volver:hover, .cla-ayuda:hover { background: #343BA0; }
 .cla-volver:focus-visible, .cla-ayuda:focus-visible, .cla-version:focus-visible, .cla-op:focus-visible, .cla-tablas button:focus-visible, .cla-nivel button:focus-visible, .cla-chips button:focus-visible, .cla-resisten:focus-visible, .cla-casa summary:focus-visible, .cla-todas summary:focus-visible, .cla-reverso:focus-visible, .cla-puntos:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .cla-pie { position: sticky; z-index: var(--z-sticky); bottom: var(--sobre-vuelta, 0px); display: flex; align-items: center; justify-content: flex-end; gap: .7rem 1rem; padding: .8rem 0 calc(1rem + var(--safe-b)); }
@@ -56,6 +59,10 @@
 .cla-amigos__quien { flex: 1 1 0; min-width: 0; } .cla-amigos__quien b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.08rem/1.25 var(--font-display); }
 .cla-amigos__quien small, .cla-invitar li > small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); } .es-online .cla-amigos__quien small { color: var(--ok-hi); }
 .cla-amigos__lista .es-online .cla-cara { --pc: #3BD98A; } .cla-amigos__lista .es-offline .cla-cara { opacity: .6; } .cla-invitar .cla-fino { margin-top: 1rem; }
+/* la ventana de invitar */
+.cla-invitar { display: grid; gap: .9rem; } .cla-invitar h3 { margin: 0 0 -.4rem; color: var(--text-dim); font: 600 1.02rem/1.25 var(--font-display); } .cla-invitar p { margin: 0; } .cla-invitar__nadie, .cla-invitar__buscar p { font: 700 1.05rem/1.35 var(--font-body); }
+.cla-invitar__codigo { display: grid; justify-items: center; gap: .5rem; padding: .8rem; border: 2px solid var(--line); border-radius: var(--r-lg); background: rgba(12, 15, 58, .55); text-align: center; } .cla-invitar__codigo p { font: 700 1rem/1.3 var(--font-body); } .cla-invitar__codigo > b { font: 700 2.1rem/1.05 var(--font-display); letter-spacing: .14em; margin-right: -.14em; }
+.cla-invitar__codigo > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: 100%; } .cla-invitar__codigo .btn { flex: 1 1 7rem; min-width: 0; } .cla-invitar__codigo .btn__face { padding-inline: .4rem; } .cla-invitar__codigo .btn__icon { display: none; } .cla-invitar__buscar { display: grid; gap: .6rem; }
 .cla-tus__n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; text-align: center; } .cla-tus__n > .cla-fino { grid-column: 1 / -1; text-align: left; }
 .cla-tus__n > span { display: grid; justify-items: center; gap: .1rem; } .cla-tus__n b { font: 600 1.7rem/1.1 var(--font-display); } .cla-tus__n small { color: var(--text-dim); font: 700 .9rem/1.2 var(--font-body); }
 .cla-pronto h2 { margin: .2rem 0 .7rem; font: 600 1.25rem/1.2 var(--font-display); }
@@ -67,6 +74,7 @@
 .cla-crear, .cla-cola, .cla-mias__in { box-sizing: border-box; width: 100%; max-width: 79rem; margin: 0 auto; padding: calc(.7rem + var(--safe-t)) max(var(--gutter), var(--safe-r)) 0 max(var(--gutter), var(--safe-l)); }
 .cla-crear { display: flex; flex-direction: column; min-height: 100%; gap: .8rem; } .cla-crear__cuerpo { flex: 1; }
 .cla-crear .cla-pie p { display: flex; align-items: center; gap: .5rem; margin: 0; font: 600 1.05rem/1.25 var(--font-display); }
+.cla-crear .cla-pie .btn--lg { font-size: 1.1rem; } .cla-crear .cla-pie .btn--lg .btn__face { min-height: 46px; }
 .cla-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .cla-versiones { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .cla-version { position: relative; display: flex; align-items: center; gap: 1.2rem; min-width: 0; padding: .6rem 1.3rem .7rem; border: 3px solid var(--line-strong); border-radius: 2rem; background: #262C7A; box-shadow: 0 .4rem 0 #10133F; color: #fff; text-align: left; cursor: pointer; }
@@ -135,6 +143,7 @@ button.cla-reverso { cursor: pointer; } button.cla-reverso:hover { border-color:
   .cla-panel { padding: 1rem .9rem 1.1rem; }
   .cla-pronto ul { gap: .7rem; } .cla-pronto li { min-height: 4.4rem; }
   .cla-version { flex-direction: column; gap: .3rem; padding: .5rem .6rem .8rem; border-radius: 1.6rem; text-align: center; } .cla-version b { font-size: 1.3rem; } .cla-version small { font-size: .98rem; } .cla-version__d { width: 7.6rem; } .cla-versiones { gap: .7rem; }
+  .cla-cab .cla-volver.con-texto { width: 3rem; padding: 0; border-radius: 50%; } .cla-cab .cla-volver.con-texto > span { display: none; }
   .cla-crear .cla-pie { flex-direction: column; align-items: stretch; gap: .45rem; } .cla-crear .cla-pie p { justify-content: center; }
 }
 /* móvil de pie: el dibujo arriba y el texto debajo */

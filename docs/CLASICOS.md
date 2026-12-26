@@ -80,6 +80,20 @@ El permiso en línea de cada cuenta vale igual que en lo demás: «solo con cód
 Cuatro dibujos con una frase, una sola vez, **en la sala de espera** y nunca con la partida en marcha: «Echa una del mismo color o número» · «¿No tienes? Roba una» · «¿Te queda una? ¡Dilo!» · «Gana quien se queda sin cartas». La primera vez que se entra en una sala con cálculo, uno más: «Resuelve la operación. Si fallas, robas 2». «¡A jugar!» lo cierra.
 Se recuerda en la cuenta con dos marcas nuevas de `CLIENT_FLAGS`: `classicsCardsSeen` y `classicsCalcSeen` (`POST /api/me/flags`, como `onlineIntroSeen`). «Cómo se juega» y el «?» de la mesa lo abren siempre, con algo más debajo: **las cinco cartas especiales**, cada una con lo que hace («Salta al siguiente» · «Cambia el sentido» · «El siguiente roba 2» · «Eliges color» · «Eliges color y el siguiente roba 4»), y una línea para «¡Te pillé!».
 
+### 2.6 Volver
+Cada pantalla vuelve **siempre al mismo sitio**, se haya entrado por el menú, por un enlace, con un código o por una invitación. El botón está arriba a la izquierda, se ve sin bajar y dice a dónde lleva (en una cabecera estrecha, solo la flecha: el nombre lo lee el lector). `Escape` hace lo mismo.
+
+| Desde | Vuelve a |
+|---|---|
+| Menú de Clásicos | «Cambiar de juego» → `/juegos` (en el móvil y la tableta de pie; en el ordenador, y con el móvil tumbado, lo tiene la barra de siempre) |
+| Partidas · crear y buscar en La Última Carta · **menú del ajedrez** | «Juegos clásicos» → `/clasicos` |
+| Crear y buscar en el ajedrez · Aprender | `/ajedrez` |
+| Lección · retos · diploma | `/ajedrez/aprender` |
+| Repasar una guardada · seguirla | `/clasicos/mias` |
+| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles |
+
+`volver(ctx, ruta)` (`views/clasicos/volver.js`): si es de donde se venía, es el «atrás» del navegador; si no, ocupa el sitio de la pantalla que se deja. Así el «atrás» del navegador no abre otra vez la sala o la búsqueda que se acaba de dejar.
+
 ## 3. Reglas de La Última Carta
 
 ### 3.1 La baraja
@@ -493,6 +507,8 @@ Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_l
 
 - **Con código**: el de siempre, cinco signos, único entre los **cinco** hubs (Trivial, Crucigramas, El Gran Viaje, el torneo y las mesas: `realtime/lib/shared-seats.js`). `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
 - **Invitar amigos**: amistad, permiso, conectado y pestaña nueva (`conn.tables >= 1`); dura 60 s y hasta 8 a la vez. Pestaña vieja: «Dile que recargue la página».
+  En la pantalla no hay que buscarlo: «Invitar a un amigo» está en crear partida (hace la sala y abre la ventana: `?invitar=1`), en lo alto de la espera junto al código, sin bajar ni en 360×640, y en cada sitio libre. La ventana (`openInvite`, `views/clasicos/comun.js`) enseña primero a quien está conectado, con su botón; luego el código, para quien no está; y debajo, quién no está. Sin amigos: el código y «Buscar amigos», que **no deja la sala**: una banda («Tu sala sigue abierta») trae de vuelta (`salaAparte`, `views/clasicos/volver.js`).
+  La tarjeta le sale en cualquier pantalla que no sea una partida, un reto o una lección; si está en una, al salir, si aún vale. Qué se ve: dice que no → «Leo ahora no puede. ¡Otra vez será!» y se puede repetir · no contesta en 60 s → se le quita, y a quien invitó «Leo no ha contestado. Puedes invitarle otra vez.» · sala llena → «La sala ya está llena. ¡Otra vez será!» · ya han empezado → entra a mirar, o se le dice que no se puede.
 - **Partida rápida**: una cola por juego. Se pide normal, con cálculo o **«me da igual»** (la que sale puesta: con poca gente, partir la cola hace que nadie se encuentre). Con cuatro, al momento; con dos o tres, a los 6 s. Opciones clásicas, sin mirar (`watch: false`). Si todos dicen «me da igual», normal.
   A los 20 s, si solo hay gente en la otra: «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?». Al minuto: «Ahora mismo no hay nadie más», con «Crear sala e invitar». Sin bots y sin fingir que se busca.
 - **En el aula, hueco hecho y sin construir**: `room.batch: string|null` y `room.reserved: [userId]` existen en el modelo y en lo guardado desde el primer día (`null` y `[]`), y `hub.createTable({ game, config, hostKey, batch, reserved })` está separado de `tb_create`. El reparto de la clase en mesas es de la segunda versión (§18).
@@ -628,11 +644,11 @@ La forma va en la esquina, grande y suave detrás del número, en la chapa del c
 Con 12 cartas a 360 px una operación larga baja de 13 px: por eso **mantener pulsada una carta (o el foco del teclado) la enseña entera y grande** encima de la mano, y al echarla se ve a 37 px o más.
 
 ### 10.2 El menú, `/clasicos` (`11-`, `12-`)
-La Última Carta en grande con «Crear partida»; debajo, «Partida rápida» y «Tengo un código»; «Cómo se juega». Al lado, amigos conectados con «Invitar» (crea la sala normal y le invita) y mis números. Abajo, **«Más juegos de siempre»**: Ajedrez, Parchís y Dominó, con «Muy pronto»: son dibujos, no botones. Con partida a medias, su banda va lo primero.
+Arriba, en el móvil, «Cambiar de juego» (§2.6). La Última Carta en grande con «Jugar» y «Partida rápida», y el Ajedrez, que lleva a su menú; debajo, «Tengo un código». Al lado, amigos conectados con «Invitar» (pregunta a cuál, crea la sala normal y le invita) y mis números. Abajo, **«Más juegos de siempre»**: Parchís y Dominó, con «Muy pronto»: son dibujos, no botones. Con partida a medias, su banda va lo primero.
 
 ### 10.3 Crear y espera (`13-`, `14-`, `15-`)
-Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» pegado abajo. Se recuerda lo último elegido en ese aparato.
-Espera: código enorme, copiar código y enlace, quién juega con su guía, resumen de las opciones, gestos y «¡Repartir!» (encendido con dos). Con cálculo, «Mi nivel: 3.º» con dos flechas, solo mío. Junto a «¡Repartir!», para quien manda, el consejo de las 5 cartas (§3.8). «Cambiar» y «Sacar», solo para quien manda.
+Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» y, debajo o al lado, «Invitar a un amigo» (§7), pegados abajo. Se recuerda lo último elegido en ese aparato.
+Espera: «Invitar a un amigo» en grande y el código enorme, a la vista sin bajar también al cerrar «Cómo se juega» la primera vez; copiar código y enlace, quién juega con su guía (un sitio libre es un botón que invita; con teclado y lector, solo el primero), resumen de las opciones, gestos y «¡Repartir!» (encendido con dos). Con cálculo, «Mi nivel: 3.º» con dos flechas, solo mío. Junto a «¡Repartir!», para quien manda, el consejo de las 5 cartas (§3.8). «Cambiar» y «Sacar», solo para quien manda.
 
 ### 10.4 La mesa (`20-` a `44-`)
 `mountTable(el, { act, emote, sfx, settings }) → { update(room), destroy() }`. La colocación se **calcula** con el ancho, el alto, cuánta gente hay y cuántas cartas se tienen. Tres formas: tumbada (alto < 520 y más ancha que alta), ancha (≥ 1000) y vertical (lo demás). La mesa no se desplaza en ningún tamaño.
@@ -713,12 +729,13 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 | Momento | Texto |
 |---|---|
 | Portal · menú | «La Última Carta y ajedrez, con tus amigos» · «Echa una del mismo color o del mismo número. ¡Quien se quede sin cartas, gana!» |
-| Menú | Crear partida · Partida rápida · Tengo un código · 2 a 8 personas · Unos 5 min · Cómo se juega · Amigos conectados · Invitar · Tus partidas · ganadas · cálculos bien · seguidos · Más juegos de siempre · Muy pronto |
-| Volver | «¡Tu partida sigue en marcha! Te guardamos el sitio y las cartas.» — Volver |
+| Menú | Cambiar de juego · Jugar · Partida rápida · Tengo un código · 2 a 8 personas · Unos 5 min · Cómo se juega · Amigos conectados · Invitar · Tus partidas · ganadas · cálculos bien · seguidos · Más juegos de siempre · Muy pronto |
+| Volver | «Juegos clásicos» · «¡Tu partida sigue en marcha! Te guardamos el sitio y las cartas.» — Volver |
 | Crear | Normal — El juego de siempre · Con cálculo — Cada número trae una operación. Si fallas, robas 2. · ¿Qué operaciones? · Lo de mi curso — A cada cual, lo de su nivel · Sumas · Restas · Tablas · Divisiones · Mitades y dobles · Retos · ¿Qué tablas? |
-| Crear | Cuánto dura: Una ronda · Tres, a puntos · Hasta 500, la larga · Cartas 7 · 5 · Ritmo: Normal · Con calma · Se puede mirar · De 2 a 8 · Lo mejor, de 3 a 5 (con cálculo: De 2 a 6 · Lo mejor, de 2 a 4) · Con 5 cartas, unos 8 min. · ¡Crear sala! |
+| Crear | Cuánto dura: Una ronda · Tres, a puntos · Hasta 500, la larga · Cartas 7 · 5 · Ritmo: Normal · Con calma · Se puede mirar · De 2 a 8 · Lo mejor, de 3 a 5 (con cálculo: De 2 a 6 · Lo mejor, de 2 a 4) · Con 5 cartas, unos 8 min. · ¡Crear sala! · Invitar a un amigo |
 | Como en mi casa | Cuatro reglas, todas apagadas · Acumular los +2 — Contestas con otro +2 y roba el siguiente · Robar hasta que puedas — Cinco como mucho · El 7 y el 0 cambian manos — Con un 7, con quien quieras. Con un 0, giran todas · El +4, cuando quieras — Vale siempre y no se duda |
-| Espera | Código de la sala · Copiar código · Copiar enlace · «En otro aparato: «Tengo un código» y estas letras.» · Quién juega · Manda en la sala · ¡Ya está aquí! · Libre · Cambiar · Reglas de siempre · Mi nivel: 3.º — Solo lo ves tú · «Sois 4: con 5 cartas, unos 8 min.» — Cambiar a 5 · ¡Cuando queráis! · ¡Repartir! |
+| Invitar | Invitar a un amigo · Conectado · Jugando · No está · Invitar → Enviada · ¡Está aquí! · «¿No está? Dile el código:» · Ahora no están · «Ahora no hay ningún amigo conectado. Diles el código y entran.» · «Aún no tienes amigos aquí. Diles el código y entran.» · «O búscalos para tenerlos en tu lista. Tu sala te espera abierta.» — Buscar amigos · «Tu sala sigue abierta. El código es KM7RT» — Volver · «¡Ya hay alguien en tu sala!» |
+| Espera | Invitar a un amigo · Código de la sala · Copiar código · Copiar enlace · «En otro aparato: «Tengo un código» y estas letras.» · Quién juega · Manda en la sala · ¡Ya está aquí! · Libre · Cambiar · Reglas de siempre · Mi nivel: 3.º — Solo lo ves tú · «Sois 4: con 5 cartas, unos 8 min.» — Cambiar a 5 · ¡Cuando queráis! · ¡Repartir! |
 | Mi turno | «¡Te toca!» · «Echa rojo o un 5» · «No tienes ninguna: toca el mazo y roba una» |
 | Turno ajeno | «Le toca a Leo» · «Leo elige color…» · «Leo hace el cálculo…» · «Leo se lo piensa…» · «Elegida» |
 | Robada que vale | «¡Esta vale!» — Echarla · Me la quedo |

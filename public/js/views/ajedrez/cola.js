@@ -11,6 +11,7 @@ import { UPDATING } from '/js/views/sala/comun.js';
 import { ERRORS, TABLE_TIMES } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
 import { NO_WIFI, enterError, toMine } from '../clasicos/comun.js';
+import { volver } from '../clasicos/volver.js';
 import { Exercise, keepSending, saveLearned } from './escuela.js';
 import { showPrize } from './leccion.js';
 import { GAME, askKnows, chessContent, chessCss, chessMe, chessOn, openChess, resting } from './portal.js';
@@ -123,7 +124,7 @@ export default async function view(ctx) {
       if (tables.queue) searching();
     } catch (e) { if (!leaving) failed(e); } finally { joining = false; }
   }
-  async function quit() { if (leaving) return; leaving = true; await ctx.navigate(HOME, { replace: true }); }
+  async function quit() { if (leaving) return; leaving = true; await volver(ctx, HOME); }
   async function room() {
     if (leaving) return;
     leaving = true;

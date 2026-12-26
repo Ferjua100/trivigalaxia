@@ -1,17 +1,17 @@
 // Clásicos · piezas comunes de sus pantallas: menú, crear, cola, partidas y sala (contrato: docs/CLASICOS.md §10).
 //
 //   claCss()                              las hojas de estilo de estas pantallas
-//   Back({ label, onClick })              el botón redondo de volver · faceEl(persona, { i }) su cara, con el aro del color de su sitio
+//   Back({ label, text, onClick })        el botón redondo de volver (con `text`, se ve a dónde lleva; `label` lo dice entero) · faceEl(persona, { i }) su cara, con el aro del color de su sitio
 //   Bubble(texto)                         un bocadillo suelto
 //   savedConfig() · saveConfig(config)    lo último que se eligió en este aparato
 //   enterError(ctx, error, go)            el aviso que toca, o le lleva a la partida que ya tiene en marcha
 //   toMine(ctx, table)                    lo mismo, si se ha visto antes de pedir nada
-//   openRoom(ctx, config, { invite, replace })   crea la sala, invita si hace falta y va a ella
+//   openRoom(ctx, config, { invite, ask, replace })   crea la sala y va a ella. invite: a quién se invita ya · ask: que se abra la ventana de invitar
 //   friendsOf(ctx) · stateOf(f) · STATE   los amigos, de más a menos disponibles · openInvite(env)   la ventana de invitar de la sala
 //   emoteBar(ctx, { variant, anchor })    gestos y frases → { el, show(msg), destroy() }
 //   seeTutorial(ctx, kind, { specials })  abre «Cómo se juega» y apunta que ya lo ha visto. specials: también las cartas especiales
 import { h, mount, useCss } from '/js/core/dom.js';
-import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';
+import { Button, SkeletonRows, openModal, toast } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { offReason } from '/js/core/control.js';
@@ -20,13 +20,13 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { tables } from '/js/online/tables-client.js';
 import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
-import { EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
 import { ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig, mergeConfig } from '/shared/clasicos/opciones.js';
 
 export const claCss = () => Promise.all(['/js/art/art.css', '/css/views/clasicos.css', '/css/views/clasicos-sala.css', '/css/views/sala.css'].map((c) => useCss(c)));
 export const GAME = 'cards', SLUG = 'cartas';
-export const Back = ({ label = 'Volver', onClick }) => h('button.cla-volver', { type: 'button', aria: { label }, dataset: { act: 'volver' }, 'on:click': onClick }, icon('flecha-atras', { size: null }));
+export const Back = ({ label = 'Volver', text = '', onClick }) => h('button.cla-volver', { type: 'button', class: { 'con-texto': !!text }, aria: { label }, dataset: { act: 'volver' }, 'on:click': onClick }, icon('flecha-atras', { size: null }), text ? h('span', text) : null);
 export const Bubble = (text) => h('p.cla-dice', text);
 
 /** @param {object} person  de `people`, o { avatar, frame }   @param {{ i?: number }} o  su asiento */
@@ -51,11 +51,11 @@ export function enterError(ctx, e, go = ctx.navigate) {
 }
 /** Al ponerse a buscar resulta que ya tenía una partida empezada: se dice, para que no parezca que ha encontrado a alguien, y a ella. */
 export const toMine = (ctx, table) => enterError(ctx, { code: 'already_in_room', details: { game: 'classics', code: table.code } }, (path, o) => ctx.navigate(path, { ...o, replace: true }));
-export async function openRoom(ctx, config, { invite = null, replace = false } = {}) {
+export async function openRoom(ctx, config, { invite = null, ask = false, replace = false } = {}) {
   await tables.connect();
   const room = await tables.create(GAME, config);
   if (invite) await sendInvite(ctx, invite);
-  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, replace });
+  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, query: ask ? { invitar: 1 } : undefined, replace });
 }
 
 /* ---------- amigos ---------- */
@@ -73,44 +73,66 @@ const inviteError = (e, name) => ({
   friend_unavailable: e?.message ?? `${name} ahora no puede jugar en línea.`,
   already_in_room: `${name} ya está jugando. ¡Prueba luego!`,
 }[e?.code] ?? (e?.isNetwork ? NO_WIFI : e?.message ?? 'No se ha podido enviar la invitación.'));
-/** A quién se ha invitado hace poco, para no ofrecerlo otra vez: id → cuándo caduca. */
-const invited = new Map();
-tables.on('invite_result', (m) => invited.delete(m.userId));
+/** A quién se ha invitado y aún no ha contestado: id → { code, timer }. Es de esa sala: en otra se puede invitar otra vez. */
+const invited = new Map(), windows = new Set();      // windows: las ventanas de invitar abiertas, que se repintan
+const waitingFor = (f) => { const one = invited.get(f.id); return !!one && one.code === tables.room?.code; };
+function answered(id) { clearTimeout(invited.get(id)?.timer); invited.delete(id); for (const paint of windows) paint(); }
+tables.on('invite_result', (m) => answered(m.userId));
 export async function sendInvite(ctx, f) {
   try {
-    const r = await tables.invite(f.id);
-    invited.set(f.id, Date.now() + Math.max(1000, tables.left(r.expiresAt)));
+    const r = await tables.invite(f.id), code = tables.room?.code;
+    clearTimeout(invited.get(f.id)?.timer);
+    // se le acaba el minuto sin contestar (estará jugando a otra cosa): se dice, y se puede probar otra vez
+    invited.set(f.id, { code, timer: setTimeout(() => {
+      answered(f.id);
+      const { room } = tables;
+      if (room?.code === code && room.phase === 'lobby' && !room.people.some((p) => p.name === f.username)) toast(`${f.username} no ha contestado. Puedes invitarle otra vez.`, { type: 'info', id: `inv-${f.id}`, icon: 'amigos' });
+    }, Math.max(1000, tables.left(r.expiresAt))) });
     ctx.sfx.play('whoosh');
     toast(`Le hemos avisado a ${f.username}. En cuanto diga que sí, entra solo.`, { type: 'success', id: `inv-${f.id}`, icon: 'amigos' });
     return true;
   } catch (e) { toast(inviteError(e, f.username), { type: 'info', id: 'clasicos-invitar' }); return false; }
 }
-const waitingFor = (f) => (invited.get(f.id) ?? 0) > Date.now();
 
-/** La ventana de invitar. Se cierra sola si se reparte o se acaba el sitio. */
-export function openInvite({ ctx }) {
-  const body = h('div.cla-invitar', SkeletonRows({ rows: 3 }));
-  const m = openModal({ title: 'Invitar a la sala', size: 'sm', content: body, actions: [Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })] });
+/** El código, con sus dos botones de copiar: a quien no está conectado o no es de tus amigos se le dice. `hint`: a quién. */
+function codeCard(code, hint) {
+  const copied = (ok, text) => toast(ok ? text : `No se ha podido copiar. El código es ${code}.`, { type: ok ? 'success' : 'info', id: 'sala-copia', icon: ok ? 'copiar' : undefined });
+  return h('section.cla-invitar__codigo', h('p', hint), h('b', { aria: { label: `Código ${[...code].join(' ')}` }, role: 'img' }, code),
+    h('div', CopyButton({ label: 'Copiar código', text: code, variant: 'info', onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a quien quieras.') }),
+      CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })));
+}
+/** La ventana de invitar: primero quien puede venir ahora, con su botón; luego el código, y debajo quien no está. Se cierra sola si se reparte. */
+export function openInvite({ ctx, go = ctx.navigate }) {
+  const body = h('div.cla-invitar', SkeletonRows({ rows: 3 })), { code } = tables.room ?? {};
+  const m = openModal({ title: 'Invitar a un amigo', size: 'sm', class: 'es-invitar-a', content: body, actions: [Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })] });
   let friends = null;
+  const row = (f, more) => { const st = stateOf(f); return h('li', { class: `es-${st}`, dataset: { user: f.username } }, friendFace(f), h('span.cla-amigos__quien', h('b', f.username), h('small', STATE[st])), more); };
+  const inviteTo = (f) => { const wait = waitingFor(f); return Button({ label: wait ? 'Enviada' : 'Invitar', size: 'sm', disabled: wait, ariaLabel: wait ? `Invitación enviada a ${f.username}` : `Invitar a ${f.username}`, dataset: { act: 'invitar' }, onClick: async () => { await sendInvite(ctx, f); paint(); } }); };
+  /** A buscar amigos sin dejar la sala: una banda trae de vuelta. */
+  const find = () => Button({ label: 'Buscar amigos', icon: 'buscar', variant: 'info', block: true, dataset: { act: 'buscar-amigos' }, onClick: async () => { const { salaAparte } = await import('./volver.js'); salaAparte(code); m.close(); await go('/amigos'); } });
   function paint() {
     if (!friends || !m.isOpen) return;
     if (tables.room?.phase !== 'lobby') { m.close(); return; }
-    if (!friends.length) { mount(body, EmptyState({ art: 'amigos', title: 'Aún no tienes amigos aquí', text: 'Mientras, puedes pasarles el código de la sala.' })); return; }
-    const inside = new Set(tables.room.people.map((p) => p.name)), keep = document.activeElement?.closest?.('li')?.dataset.user;
-    mount(body, h('ul.cla-amigos__lista', byState(friends).map((f) => {
-      const st = stateOf(f), wait = waitingFor(f);
-      return h('li', { class: `es-${st}`, dataset: { user: f.username } }, friendFace(f), h('span.cla-amigos__quien', h('b', f.username), h('small', STATE[st])),
-        inside.has(f.username) ? h('small', '¡Está aquí!') : st === 'online' ? Button({ label: wait ? 'Enviada' : 'Invitar', size: 'sm', disabled: wait, ariaLabel: `Invitar a ${f.username}`, dataset: { act: 'invitar' }, onClick: async () => { await sendInvite(ctx, f); paint(); } }) : null);
-    })), h('p.cla-fino', 'A quien no esté conectado, pásale el código.'));
-    if (keep) (body.querySelector(`li[data-user="${CSS.escape(keep)}"] .btn:not(:disabled)`) ?? m.el?.querySelector('.modal__actions .btn'))?.focus?.({ preventScroll: true });
+    const inside = new Set(tables.room.people.map((p) => p.name)), keep = body.contains(document.activeElement) ? document.activeElement.closest('li')?.dataset.user ?? null : null;
+    const list = byState(friends), here = list.filter((f) => stateOf(f) !== 'offline' || inside.has(f.username)), away = list.filter((f) => !here.includes(f));
+    mount(body, !friends.length ? h('p.cla-invitar__nadie', 'Aún no tienes amigos aquí. Diles el código y entran.')
+      : here.length ? h('ul.cla-amigos__lista', { aria: { label: 'Amigos conectados' } }, here.map((f) => row(f, inside.has(f.username) ? h('small', '¡Está aquí!') : stateOf(f) === 'online' ? inviteTo(f) : null)))
+        : h('p.cla-invitar__nadie', 'Ahora no hay ningún amigo conectado. Diles el código y entran.'),
+    codeCard(code, here.length ? '¿No está? Dile el código:' : 'El código de tu sala:'),
+    !friends.length ? h('div.cla-invitar__buscar', h('p', 'O búscalos para tenerlos en tu lista. Tu sala te espera abierta.'), find()) : null,
+    away.length ? [h('h3', 'Ahora no están'), h('ul.cla-amigos__lista', { aria: { label: 'Amigos que no están conectados' } }, away.map((f) => row(f, null)))] : null);
+    if (keep !== null) (body.querySelector(`li[data-user="${CSS.escape(keep)}"] .btn:not(:disabled)`) ?? m.el?.querySelector('.modal__actions .btn'))?.focus?.({ preventScroll: true });
   }
-  const offs = [rc.on('presence', paint), tables.on('room', () => (tables.room ? paint() : m.close())), tables.on('invite_result', paint)];
+  const load = () => friendsOf(ctx).then((list) => { friends = list; paint(); }).catch((e) => {
+    if (e?.name === 'AbortError' || !m.isOpen || friends) return;
+    mount(body, h('p.cla-invitar__nadie', 'No se han podido cargar tus amigos.'), Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'secondary', onClick: load }), code ? codeCard(code, 'Mientras, diles el código:') : null);
+  });
+  windows.add(paint);
+  const offs = [() => windows.delete(paint), rc.on('presence', paint), tables.on('room', () => (tables.room ? paint() : m.close())), ctx.ws.on('friends_update', load)];
   const drop = () => m.close();
   ctx.signal.addEventListener('abort', drop, { once: true });
   m.closed.then(() => { offs.forEach((off) => off()); ctx.signal.removeEventListener('abort', drop); });
-  friendsOf(ctx).then((list) => { friends = list; paint(); }).catch((e) => {
-    if (e?.name !== 'AbortError' && m.isOpen) mount(body, EmptyState({ kind: 'conexion', size: 130, title: 'No se han podido cargar tus amigos', text: 'Comprueba la conexión y prueba otra vez.' }));
-  });
+  load();
   return m;
 }
 

@@ -7,13 +7,14 @@ import { printerIcon } from '/js/views/registro/codigo.js';
 import { coronaEl, piezaEl, rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
 import { failed } from './leccion.js';
 import { ChessBack, chessContent, chessCss, chessMe, chessOn, resting } from './portal.js';
+import { volver } from '../clasicos/volver.js';
 
 const HOME = '/ajedrez/aprender';
 export default async function view(ctx) {
   await chessCss();
   if (!chessOn()) return resting(ctx);
-  const body = h('div.di__cuerpo'), foot = h('footer.cla-pie', { hidden: true }), back = () => ctx.navigate(HOME);
-  const el = h('section.view--full.di', h('header.cla-cab', ChessBack(ctx, HOME), h('b.ap-t', 'Diploma')), body, foot);
+  const body = h('div.di__cuerpo'), foot = h('footer.cla-pie', { hidden: true }), back = () => { volver(ctx, HOME); };
+  const el = h('section.view--full.di', h('header.cla-cab', ChessBack(ctx, HOME, { label: 'Volver a aprender', text: 'Aprender' }), h('b.ap-t', 'Diploma')), body, foot);
   const king = (p) => h('span', { aria: { hidden: 'true' } }, piezaEl(p, { title: false }));
   function paint(lessons, learned) {
     const left = lessons.filter((x) => !learned.includes(x.id));

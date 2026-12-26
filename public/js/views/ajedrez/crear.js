@@ -13,6 +13,7 @@ import { ERRORS } from '/shared/clasicos/online.js';
 import { LIMITS, TIMES } from '/shared/clasicos/ajedrez/opciones.js';
 import { enterError } from '../clasicos/comun.js';
 import { ChessBack, askKnows, chessCss, chessOn, openChess, resting, saveChess, savedChess, trozo } from './portal.js';
+import { volver } from '../clasicos/volver.js';
 
 const HELPS = [[true, 'Con ayudas', 'Ves a dónde puede ir cada pieza y te avisa del jaque'], [false, 'Como en un torneo', 'El mismo juego, sin marcas ni avisos']];
 const COLORS = [['suerte', 'A suertes', ['wK', 'bK']], ['w', 'Blancas', ['wK']], ['b', 'Negras', ['bK']]];
@@ -60,16 +61,18 @@ export default async function view(ctx) {
   ctx.setTitle('Crear partida');
   const saved = ctx.query.seguir ? String(ctx.query.seguir) : null, home = saved ? '/clasicos/mias' : '/ajedrez';
   const body = h('div.cla-crear__cuerpo'), foot = h('footer.cla-pie');
-  const el = h('section.view--full.cla-crear.cr', h('header.cla-cab', ChessBack(ctx, home), h('h1.cr-rotulo', { aria: { label: saved ? 'Seguir una partida de ajedrez' : 'Crear partida de ajedrez' } }, rotuloAjedrezEl({ title: false }))), body, foot);
+  const el = h('section.view--full.cla-crear.cr', h('header.cla-cab', ChessBack(ctx, home, saved ? { label: 'Volver a mis partidas', text: 'Mis partidas' } : { label: 'Volver al ajedrez', text: 'Ajedrez' }), h('h1.cr-rotulo', { aria: { label: saved ? 'Seguir una partida de ajedrez' : 'Crear partida de ajedrez' } }, rotuloAjedrezEl({ title: false }))), body, foot);
   let busy = false, options = null, game = null;
-  const go = Button({ label: '¡Crear sala!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, onClick: create });
-  async function create() {
+  const go = Button({ label: '¡Crear sala!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, onClick: () => create(go) });
+  const ask = Button({ label: 'Invitar a un amigo', icon: 'amigos', size: 'lg', variant: 'info', sound: 'clickBig', dataset: { act: 'crear-invitar' }, onClick: () => create(ask, true) });
+  /** `inviting`: la misma sala, con la ventana de invitar ya abierta. */
+  async function create(btn, inviting = false) {
     if (busy || !options) return;
-    busy = true; go.setLoading(true);
-    try { saveChess(options.value); await openChess(ctx, options.value, { rival: game?.rival ?? null }); } catch (e) { enterError(ctx, e); } finally { busy = false; if (go.isConnected) go.setLoading(false); }
+    busy = true; btn.setLoading(true);
+    try { saveChess(options.value); await openChess(ctx, options.value, { rival: game?.rival ?? null, ask: inviting }); } catch (e) { enterError(ctx, e); } finally { busy = false; if (btn.isConnected) btn.setLoading(false); }
   }
   const stop = (o) => { foot.hidden = true; mount(body, RestingState(ctx, o)); };
-  const leave = () => [Button({ label: 'Volver', variant: 'ghost', size: 'lg', sound: 'back', onClick: () => ctx.navigate(home) })];
+  const leave = () => [Button({ label: 'Volver', variant: 'ghost', size: 'lg', sound: 'back', onClick: () => { volver(ctx, home); } })];
   /** La guardada: sus jugadas, y qué color llevaba cada cual. Quien crea la sala se sienta en el 0. */
   async function load() {
     mount(body, SkeletonRows({ rows: 4 }));
@@ -89,11 +92,11 @@ export default async function view(ctx) {
     if (saved && !game) { foot.hidden = true; load(); return; }
     options ??= ChessOptions({ config: { ...savedChess(), ...(game && { from: game.moves, white: game.color === 'w' ? 0 : 1 }) }, onChange: () => saveChess(options.value) });
     mount(body, game ? h('p.cr-guardada', icon('recargar', { size: 26 }), h('span', h('b', 'Seguís una partida guardada'), ` ${game.rival ? `Con ${game.rival.name}. ` : ''}El tiempo se elige otra vez, entero.`)) : null, options.el);
-    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), go); foot.hidden = false;
+    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), go, game ? null : ask); foot.hidden = false;
   }
   render();
   let was = chessOn();
   onControl(ctx, () => { const on = chessOn(); if (on !== was) { was = on; render(); } });
-  ctx.keys({ Escape: () => { ctx.sfx.play('back'); ctx.navigate(home); } });
+  ctx.keys({ Escape: () => { ctx.sfx.play('back'); volver(ctx, home); } });
   return { el, onShow() { if (!saved && options) askKnows(ctx).then((x) => { if (x === 'learn') ctx.navigate('/ajedrez/aprender'); }); } };
 }

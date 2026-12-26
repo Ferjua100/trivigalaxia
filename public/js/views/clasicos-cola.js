@@ -14,6 +14,7 @@ import { UPDATING } from '/js/views/sala/comun.js';
 import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, TABLE_TIMES, gameBySlug } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
 import { Back, GAME, NO_WIFI, avatarOf, claCss, enterError, openRoom, toMine } from './clasicos/comun.js';
+import { volver } from './clasicos/volver.js';
 
 const WANT = [{ value: 'any', label: 'Me da igual', variants: ['classic', 'calc'] }, { value: 'classic', label: 'Normal', variants: ['classic'] }, { value: 'calc', label: 'Con cálculo', variants: ['calc'] }];
 const OTHER = { classic: { variant: 'calc', text: 'Hay alguien esperando en la de cálculo. ¿Juegas con ellos?' }, calc: { variant: 'classic', text: 'Hay alguien esperando en la normal. ¿Juegas con ellos?' } };
@@ -115,7 +116,7 @@ export default async function view(ctx) {
   async function quit() {
     if (leaving) return;
     leaving = true;
-    await ctx.navigate('/clasicos', { replace: true });
+    await volver(ctx, '/clasicos');
   }
   async function room() {
     if (leaving) return;

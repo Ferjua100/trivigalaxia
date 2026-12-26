@@ -13,6 +13,8 @@
 //   EXAMPLES.specials[ronda]    `room` de cada ronda sorpresa, a mitad de duelo    EXAMPLES.finals  la Gran Final: finalist | crowd | reveal | tie
 //   EXAMPLES.messages[tipo]     uno de cada mensaje `to_…` suelto              EXAMPLES.people, EXAMPLES.peopleFriends   `to_people`
 //   EXAMPLES.result             lo que recibe settle() para pagar, con el informe
+//   EXAMPLES.galaxy             la Copa Galaxia (§24): `bar[why]` la barra del profe · `states` la espera, quien lleva un equipo por otra persona, la ceremonia y lo que
+//                               se lleva cada cual · `rooms[momento]` la sala · `watch` la pizarra · `result` settle(). Los equipos y las preguntas, en player, crowd y host
 //   tournamentOf(n)             el mismo torneo de clase con n personas (12 a 40): { people, phases, ending, pulse, final }
 import { CUPS, CUP_NAMES, SKY } from '../../shared/torneo/online.js';
 import { FIGURES } from '../../shared/torneo/figuras.js';
@@ -104,7 +106,14 @@ export function tournamentOf(count = 25) {
   phases.semis = at('duels', null, { step: semis, sky: { lights: 341, points: seen(3) }, duels: live(rounds[1].duels, 2), cups: cupsAt(1) });
   phases['cup-recap'] = at('recap', 10_000, { step: semis, sky: { lights: 402, points: seen(3) }, duels: live(rounds[1].duels, count), cups: cupsAt(2, false) });
   phases['final-vs'] = { ...phases.final, phase: 'vs', phaseEndsAt: NOW + 10_000 };
-  return { people, phases, ending, finals, league, rounds, pulse: { t: 'to_pulse', seq: 52, sky: 62, left: league[0].length - 4, live: league[0].map(({ id }, i) => ({ d: id, n: 1 + (i % 5), over: i < 4 })) } };
+  /** Con la Copa Galaxia: quien gana cada copa lleva un equipo, y ganan Trasto y el suyo. `galaxy` solo está en sus dos fases, y en `ending` desde su escena. */
+  const champs = finals.map(({ cup, who }) => ({ cup, lead: best(who) })), others = ids.filter((id) => !champs.some(({ lead }) => lead === id));
+  const teams = champs.map((one, n) => ({ ...one, instead: null, who: others.filter((_, i) => i % champs.length === n) })), withGalaxy = { minutes: 22, config: { ...base.config, galaxy: true } };
+  phases.teams = at('teams', 15_000, { ...withGalaxy, step: phases.final.step, sky: { lights: 452, points: seen(3) }, galaxy: { teams } });
+  phases.galaxy = { ...phases.teams, phase: 'galaxy', phaseEndsAt: null };
+  phases['ceremony-galaxy'] = { ...phases.ceremony, ...withGalaxy, sky: { lights: 519, points: [] }, scene: { id: 'aplauso', i: 15, of: 16, page: 0 }, ending: { ...ending, lights: 519, galaxy: teams[0] } };
+  phases['finished-galaxy'] = { ...phases['ceremony-galaxy'], phase: 'finished', phaseEndsAt: NOW + 10 * MIN, scene: null };
+  return { people, phases, ending, finals, teams, withGalaxy, league, rounds, pulse: { t: 'to_pulse', seq: 52, sky: 62, left: league[0].length - 4, live: league[0].map(({ id }, i) => ({ d: id, n: 1 + (i % 5), over: i < 4 })) } };
 }
 
 /** Una por persona y ninguna repetida. */
@@ -117,7 +126,7 @@ function mentionsOf(ids) {
 /* ------------------------------------------------------------------ */
 /* lo de cada cual: `you`                                               */
 /* ------------------------------------------------------------------ */
-const CLASS = tournamentOf(25), { phases, ending, finals } = CLASS;
+const CLASS = tournamentOf(25), { phases, ending, finals, teams: TEAMS, withGalaxy } = CLASS;
 const options = PLANETS.map(([id, name, emoji, color]) => ({ id, name, emoji, colors: [color, '#1B2050'], style: 'rings' })), duelOf = (tour, id) => tour.duels.find(({ who }) => who.includes(id));
 const seatsOf = (who) => Object.fromEntries(who.map((id, i) => [`p${i + 1}`, id]));
 const ownDuel = (tour, id, met = false) => { const duel = duelOf(tour, id); return duel ? { id: duel.id, code: 'QF7KM', seats: seatsOf(duel.who), met } : null; };
@@ -174,6 +183,8 @@ const player = {
   cups: state(phases.cups, you({ done: MINE.slice(0, 3), sky: 11, cup: 'luna', alive: true })),
   fans: state(phases.fans, you({ done: MINE.slice(0, 5), sky: 20, cup: 'luna', alive: true })),
   final: state(phases.final, you({ status: 'duel', done: MINE.slice(0, 5), sky: 20, cup: 'luna', alive: true, duel: ownDuel({ duels: [{ id: 'gf', who: finals.flatMap(({ who }) => who) }] }, 't1') })),
+  teams: state(phases.teams, you({ done: MINE, sky: 25, cup: 'luna', alive: true })),
+  galaxy: state(phases.galaxy, you({ status: 'duel', done: MINE, sky: 25, cup: 'luna', alive: true, duel: { id: 'cg', code: 'QF7KM', seats: seatsOf(TEAMS.map(({ lead }) => lead)), met: false } })),
   ceremony: state(phases.ceremony, you({ done: MINE, sky: 25, cup: 'luna', alive: true })),
   finished: state(phases.finished, you({ done: MINE, sky: 25, cup: 'luna', alive: true, prizes: prizes('t1', { coins: 101, xp: 270, cup: 'luna', cupPaid: true, events: EVENTS, wallet: WALLET }) })),
 };
@@ -185,11 +196,13 @@ const crowd = {
   fans: state(phases.fans, other({ done: HERS, sky: 17, fan: null })),
   vs: state(phases['final-vs'], other({ done: HERS, sky: 17, fan: FAN })),
   final: state(phases.final, other({ status: 'crowd', done: HERS, sky: 17, fan: FAN, duel: { id: 'gf', code: 'QF7KM', seats: seatsOf([...finals.flatMap(({ who }) => who), 't4']), met: false } })),
+  teams: state(phases.teams, other({ done: HERS, sky: 21, fan: FAN })),
+  galaxy: state(phases.galaxy, other({ status: 'duel', done: HERS, sky: 21, fan: FAN, duel: { id: 'cg', code: 'QF7KM', seats: seatsOf([...TEAMS.map(({ lead }) => lead), 't4']), met: false } })),
   ceremony: state(phases.ceremony, other({ done: HERS, sky: 21, fan: { ...FAN, right: true } })),
   finished: state(phases.finished, other({ done: HERS, sky: 21, fan: { ...FAN, right: true }, prizes: prizes('t4', { finish: false, reason: 'guest', home: { duels: 5, lights: 21, shape: 'ballena', learned: SOLUTIONS.marte.explanation, ask: QUESTIONS.pulpo.q } }) })),
 };
 const teacher = (more) => you({ id: null, userId: 90, role: 'host', status: 'idle', host: { needsHelp: [], endsAt: NOW + 17 * MIN, until: null, suggest: null, shorterEndsAt: null, batches: 3, fill: null, reportId: null, ...more } });
-const host = Object.fromEntries(['lobby', 'intro', 'draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final', 'ceremony', 'finished'].map((phase) => [phase, state(phases[phase], teacher({
+const host = Object.fromEntries(['lobby', 'intro', 'draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final', 'teams', 'galaxy', 'ceremony', 'finished'].map((phase) => [phase, state(phases[phase], teacher({
   lobby: { fill: 3 }, duels: { needsHelp: ['t7', 't19'] }, recap: { until: NOW + 15 * MIN, suggest: 'shorter', shorterEndsAt: NOW + 14 * MIN }, finished: { reportId: 12, endsAt: null },
 }[phase]))]));
 
@@ -200,6 +213,7 @@ const scenes = {
   telon: scene('telon', 0, 8_000, endingAt),
   cielo: scene('cielo', 1, 22_000, drawn),
   copa: scene('copa', 2, 15_000, { ...drawn, cups: ending.cups.slice(0, 1) }),
+  galaxia: state({ ...phases['ceremony-galaxy'], phaseEndsAt: NOW + 15_000, scene: { id: 'galaxia', i: 5, of: 16, page: 0 }, ending: { ...phases['ceremony-galaxy'].ending, mentions: [] } }, teacher({ endsAt: NOW + 2 * MIN })),
   momentos: scene('momentos', 5, 6_000, { ...drawn, cups: ending.cups, mentions: ending.mentions.slice(0, 3) }),
   aplauso: host.ceremony,
 };
@@ -283,7 +297,56 @@ const finalRooms = {
   tie: finalOf({ n: 5, q: 'ballena', marks: finalSeats.map(() => [1, 0, 1, 1, 0]), duel: { tie: { n: 1, who: ['p1', 'p2'] } } }),
 };
 /** La vista de quien no contesta: sin `you`, y de las opciones, solo el texto. */
-const watched = (msg) => { const { room } = structuredClone(msg); room.results = []; room.players = room.players.slice(0, finalSeats.length); for (const key of ['lights', 'marks']) room.duel[key] = Object.fromEntries(room.players.map(({ id }) => [id, room.duel[key][id]])); return { t: 'to_watch', room }; };
+const watched = (msg, seats = finalSeats.length) => { const { room } = structuredClone(msg); room.results = []; room.players = room.players.slice(0, seats); for (const key of ['lights', 'marks']) room.duel[key] = Object.fromEntries(room.players.map(({ id }) => [id, room.duel[key][id]])); return { t: 'to_watch', room }; };
+
+/* ------------------------------------------------------------------ */
+/* la Copa Galaxia (§24)                                                */
+/* ------------------------------------------------------------------ */
+/* Contesta toda la clase, y cada mensaje lleva solo a quienes llevan los equipos y a quien mira. De cada equipo, sus dos filas de luces. */
+const LEADS = TEAMS.map(({ lead }) => lead), teamOf = (id) => TEAMS.find(({ lead, who }) => lead === id || who.includes(id));
+const LIT = { cometa: [[1, 1, 0, 1, 1], [1, 0, 1, 1, 1]], estrella: [[1, 0, 1, 1, 0], [1, 1, 1, 1, 1]], luna: [[0, 1, 1, 1, 1], [1, 1, 0, 0, 1]] }, LEVEL = { ...LIT, cometa: [LIT.cometa[0], [1, 1, 1, 1, 0]], luna: [LIT.luna[0], [1, 1, 0, 0, 0]] };      // 10, 9 y 9 luces; con LEVEL, 9, 9 y 7
+/** La sala vista por `as`, con `closed` preguntas cerradas. */
+function galaxyRoom({ as = 't4', closed = 3, lit = LIT, duel = {}, ...more } = {}) {
+  const who = LEADS.includes(as) ? LEADS : [...LEADS, as], rows = Object.entries(lit).map(([cup, [lead, crew]], i) => ({ cup, lead: `p${i + 1}`, marks: { lead: lead.slice(0, closed), crew: crew.slice(0, closed) } }));
+  return duelRoom({ who, marks: who.map((id, i) => rows[i]?.marks.lead ?? [1, 0, 1, as === 't4' ? 1 : 0, 1].slice(0, closed)), n: Math.min(closed, 4), q: 'marte', member: `p${who.indexOf(as) + 1}`, ...more, duel: { id: 'cg', rule: 'galaxy', passes: 1, teams: rows, team: teamOf(as).cup, ...duel } });
+}
+const EVERY = LEADS.map((_, i) => `p${i + 1}`), DRAW = { n: 1, who: ['p1', 'p2'] };
+const galaxyRooms = {
+  countdown: galaxyRoom({ phase: 'countdown', closed: 0 }),
+  lead: galaxyRoom({ as: 't1' }),
+  crew: galaxyRoom(),
+  answered: galaxyRoom({ answered: ['p1', 'p4'], mine: 0 }),
+  away: galaxyRoom({ away: ['p2'] }),
+  reveal: galaxyRoom({ phase: 'reveal', closed: 4, n: 3, answered: [...EVERY, 'p4'], mine: 0 }),
+  missed: galaxyRoom({ as: 't6', phase: 'reveal', closed: 4, n: 3, answered: [...EVERY, 'p4'], mine: 1, right: false }),
+  last: galaxyRoom({ closed: 4, q: 'pulpo' }),
+  tie: galaxyRoom({ as: 't2', closed: 5, lit: LEVEL, n: 5, q: 'ballena', duel: { tie: DRAW } }),
+  'tie-watch': galaxyRoom({ closed: 5, lit: LEVEL, n: 5, q: 'ballena', duel: { tie: DRAW } }),
+  over: galaxyRoom({ phase: 'finished', closed: 5, n: 4, duel: { won: ['p1'] } }),
+};
+galaxyRooms['tie-watch'].you.deadline = null;      // esa pregunta no es suya: mira (§24.5)
+const galaxyWatch = watched(galaxyRooms.reveal, LEADS.length);
+galaxyWatch.room.duel.team = null;
+
+/** Lo que se lleva alguien de 4.º B con la Copa Galaxia jugada. `galaxy`, solo en el equipo que la gana. */
+const endOf = (id, more, extra = {}) => { const { prizes: won, ...rest } = more; return state(phases['finished-galaxy'], you({ id, userId: 100 + Number(id.slice(1)), done: { t1: MINE, t4: HERS }[id] ?? [], sky: 29, cup: 'luna', ...rest, prizes: { ...prizes(id, { coins: 74, xp: 300, events: EVENTS, wallet: WALLET, ...won }), ...extra } })); };
+const rival = finals.find(({ cup }) => cup === 'luna').who.find((id) => id !== 't1'), swapped = { ...phases.teams, galaxy: { teams: TEAMS.map((team) => (team.lead === 't1' ? { ...team, lead: rival, instead: 't1', who: team.who.filter((id) => id !== rival) } : { ...team, who: team.who.filter((id) => id !== rival) })) } };
+const bar = Object.fromEntries(['on', 'part', 'skip', 'people', 'cups', 'time'].map((why) => [why, state({ ...phases.recap, ...withGalaxy, ...(why === 'part' && { leg: { n: 1, of: 2 } }) }, teacher({ galaxy: why, until: why === 'time' ? NOW + 15 * MIN : null }))]));
+bar.after = state({ ...phases.ceremony, config: withGalaxy.config }, teacher({ galaxy: 'time', endsAt: NOW + MIN, until: NOW + 2 * MIN }));      // no se ha jugado: la razón sigue en la barra durante la ceremonia
+const galaxy = {
+  bar, rooms: galaxyRooms, watch: galaxyWatch,
+  states: {
+    lobby: state({ ...phases.lobby, ...withGalaxy }, teacher({ galaxy: 'on' })),
+    instead: state(swapped, teacher()), 'instead-lead': state(swapped, you({ id: rival, userId: null, cup: 'luna', alive: false })),
+    ceremony: state(phases['ceremony-galaxy'], other({ done: HERS, sky: 25 })),
+    lead: endOf('t2', { cup: 'cometa', alive: true, prizes: { coins: 134, cup: 'cometa', cupPaid: true } }, { galaxy: { lead: true, coins: 20, reason: null } }),
+    crew: endOf('t7', { prizes: { coins: 94 } }, { galaxy: { lead: false, coins: 20, reason: null } }),
+    capped: endOf('t7', {}, { galaxy: { lead: false, coins: 0, reason: 'day-cap' } }),
+    few: endOf('t7', {}, { galaxy: { lead: false, coins: 0, reason: 'few-answers' } }),
+    guest: endOf('t4', { userId: null, prizes: { coins: 0, xp: 0, finish: false, reason: 'guest', events: null, wallet: null } }, { galaxy: { lead: false, coins: 0, reason: 'guest' } }),
+    others: endOf('t1', { alive: true, prizes: { coins: 114, cup: 'luna', cupPaid: true } }),
+  },
+};
 
 /* ------------------------------------------------------------------ */
 /* lo demás                                                             */
@@ -316,6 +379,9 @@ const result = {
   ],
 };
 
+// Con la Copa Galaxia: `galaxy`, solo en quienes son del equipo que gana, con la parte de sus preguntas que ha contestado cada cual (§24.8).
+galaxy.result = { ...result, people: result.people.map((person) => (teamOf(person.id).cup === TEAMS[0].cup ? { ...person, galaxy: { lead: person.id === TEAMS[0].lead, share: person.here ? 0.8 : 0 } } : person)) };
+
 export const EXAMPLES = {
   people: CLASS.people, peopleFriends: pals, player, crowd, host, scenes, friends,
   paused: {
@@ -323,15 +389,15 @@ export const EXAMPLES = {
     restart: state({ ...phases.duels, paused: { by: 'restart', at: NOW }, restart: { back: 18, expected: 25, resumesAt: null } }, teacher()),
   },
   back: { ...player.duels, rid: 't2' },
-  rooms, specials, finals: finalRooms, messages, result,
+  rooms, specials, finals: finalRooms, galaxy, messages, result,
 };
 /** Lo que se lee de una copa o una figura, para los rótulos de las muestras. */
 export const labels = { day: DAY, cups: CUP_NAMES };
 
 export const C2S_EXAMPLES = {
   to_session: [{}], to_create: [{ kind: 'class', config: { packIds: ['espacio', 'animales'], title: '4.º B', pace: 'normal' } }, { kind: 'friends', config: { packIds: ['espacio'], pace: 'corto' } }],
-  to_join: [{ code: 'KM7RT', name: 'Galleta' }, { code: 'KM7RT' }], to_resume: [{}], to_leave: [{}], to_config: [{ config: { questions: 3, surprises: false } }], to_hello: [{ i: 2 }], to_start: [{}],
+  to_join: [{ code: 'KM7RT', name: 'Galleta' }, { code: 'KM7RT' }], to_resume: [{}], to_leave: [{}], to_config: [{ config: { questions: 3, surprises: false } }, { config: { galaxy: true } }], to_hello: [{ i: 2 }], to_start: [{}],
   to_pick: [{ pack: 'animales' }], to_ready: [{ index: 2 }], to_extra: [{ id: 'x3', answer: 0 }], to_guess: [{ shape: 'ballena' }], to_cheer: [{ duel: 'r2d3', i: 4 }], to_fan: [{ cup: 'luna', who: 't1' }], to_here: [{}],
-  to_host: [{ do: 'pause' }, { do: 'hush' }, { do: 'resume' }, { do: 'next' }, { do: 'shorter' }, { do: 'final' }, { do: 'end' }, { do: 'leg' }, { do: 'lock', on: true }, { do: 'kick', who: 't7' }, { do: 'until', at: NOW + 20 * MIN }, { do: 'until', at: null }, { do: 'fast', on: true }],
+  to_host: [{ do: 'pause' }, { do: 'hush' }, { do: 'resume' }, { do: 'next' }, { do: 'shorter' }, { do: 'final' }, { do: 'end' }, { do: 'leg' }, { do: 'lock', on: true }, { do: 'kick', who: 't7' }, { do: 'until', at: NOW + 20 * MIN }, { do: 'until', at: null }, { do: 'fast', on: true }, { do: 'galaxy', on: false }],
   to_private: [{}], to_again: [{}, { pace: 'corto' }], to_invite: [{ userId: 102 }], to_invite_reply: [{ inviteId: INVITE, accept: true }],
 };

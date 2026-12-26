@@ -144,13 +144,25 @@ const ROOM_FIELDS = Object.freeze({
 const only = (value, fields, where) => assert.deepEqual(Object.keys(value ?? {}).filter((key) => !fields.includes(key)), [], `sobran campos en ${where}`);
 const keysOf = (value, out = new Set()) => { if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) { if (!Array.isArray(value)) out.add(key); keysOf(inner, out); } return out; };
 
+/** En la Copa Galaxia (§24.6), de cada equipo van sus dos filas de luces, y de la gente, quienes los llevan y quien mira: ni cuántos aciertan ni quién. */
+function assertGalaxyTeams({ room, you }) {
+  const { teams, team } = room.duel, leads = teams.map(({ lead }) => lead);
+  for (const one of teams) {
+    only(one, ['cup', 'lead', 'marks'], 'teams'); only(one.marks, ['lead', 'crew'], 'teams.marks');
+    assert.ok([...one.marks.lead, ...one.marks.crew].every((on) => on === 0 || on === 1), 'una luz está encendida o apagada: no dice cuántos han acertado');
+  }
+  assert.equal(team === null, !you, 'la pizarra no es de ningún equipo'); assert.ok(team === null || teams.some(({ cup }) => cup === team));
+  for (const id of [...room.players.map((player) => player.id), ...Object.keys(room.duel.marks), ...Object.keys(room.duel.lights)]) assert.ok(leads.includes(id) || id === you?.id, `«${id}» no lleva ningún equipo: no viaja`);
+}
+
 /** Un `room` de duelo (o un `to_watch`) solo lleva los campos de §8.2, y la solución, solo al corregir. */
 export function assertDuelMessage(msg) {
   const { room, you } = msg;
   only(room, ROOM_FIELDS.room, 'room');
   assert.equal(typeof room.tournament, 'string', 'el duelo dice de qué torneo es: con eso las demás pantallas llevan a él');
   if (you) only(you, ROOM_FIELDS.you, 'you');
-  only(room.duel, ROOM_FIELDS.duel, 'room.duel');
+  only(room.duel, room.duel.rule === 'galaxy' ? [...ROOM_FIELDS.duel, 'teams', 'team'] : ROOM_FIELDS.duel, 'room.duel');
+  if (room.duel.rule === 'galaxy') assertGalaxyTeams(msg);
   if (room.round) only(room.round, ROOM_FIELDS.round, 'room.round');
   for (const player of room.players) only(player, ROOM_FIELDS.player, 'players');
   for (const line of room.results) { only(line, ['id', 'correct', 'answer'], 'results'); assert.equal(line.id, you?.id, 'el resultado es solo el de quien mira'); }

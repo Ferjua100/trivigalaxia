@@ -7,6 +7,7 @@
 //             marks    { t4: [1, 0, 1] }     won, comeback  ['t4']     tie  ¿hubo desempate?     bridge  null | { planks, goal }
 //             answers  { t4: [{ index, pack, type, long, correct, ms, blank }] }, sin las de desempate
 import { BATCHES, BRIDGE, CUPS, LEAGUE, PACES, PAIRING, SKY, TIE, minutesOf } from './online.js';
+import { GALAXY } from './galaxia.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const shuffle = (r, list) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
@@ -48,9 +49,9 @@ export function plan({ people, pace = 'normal', difficulty = 2, rounds = null, q
 
 /**
  * Las preguntas cortas (de elegir y de verdadero o falso) que pide como poco un torneo así, con una tanda por ronda: las largas van aparte y no cuentan.
- * @param {{ roundsLeague: number, roundsCup: number, questions: number }} plan
+ * @param {{ roundsLeague: number, roundsCup: number, questions: number, galaxy?: boolean }} plan galaxy: con la Copa Galaxia, que es una ronda más
  */
-export const shortsNeeded = ({ roundsLeague, roundsCup, questions }) => (roundsLeague + roundsCup) * (questions + BATCHES.spare);
+export const shortsNeeded = ({ roundsLeague, roundsCup, questions, galaxy = false }) => (roundsLeague + roundsCup + (galaxy ? 1 : 0)) * (questions + BATCHES.spare);
 /** El aviso de quien lo crea, si con lo elegido no llega. `packs`, los de GET /api/tournaments/options. @returns {string|null} */
 export function shortsWarning({ packs, level, plan: one }) {
   const need = shortsNeeded(one), have = sum(packs.map(({ shorts }) => shorts?.[level] ?? need));
@@ -280,14 +281,14 @@ export const bridgeGoal = (people, questions) => Math.ceil(people * maxLights(qu
 /**
  * Quién pasa. Se puede llamar en cualquier momento del duelo; al acabar las preguntas, `needsTie` dice si hace falta otra y para quiénes.
  * @param {object} o
- * @param {Array<{ id: string, marks: number[], ms: number, out?: boolean }>} o.people ms: tiempo sumado (en blanco, el tiempo entero); out: no está
+ * @param {Array<{ id: string, marks: number[], ms: number, out?: boolean, plus?: number }>} o.people ms: tiempo sumado (en blanco, el tiempo entero); out: no está; plus: luces aparte (las de su equipo, §24)
  * @param {number} o.passes cuántas pasan @param {Array<Record<string, { ok: boolean, ms: number }>>} [o.ties] los desempates ya jugados
  * @param {Function} [o.r] azar para «Decide la moneda»: con la misma semilla, el mismo resultado @param {boolean} [o.over] ya no se pregunta más
  * @returns {{ order: string[], won: string[], needsTie: string[]|null, comeback: string[], tied: string[], coin: boolean }}
  *          tied: quienes han empatado, aunque ya esté resuelto · coin: lo ha decidido la moneda
  */
 export function duelRank({ people, questions, passes, ties = [], r = () => 0.5, over = false }) {
-  const by = new Map(people.map((one) => [one.id, one])), lights = new Map(people.map(({ id, marks }) => [id, lightsOf(marks, questions)])), hits = (id) => sum(by.get(id).marks.slice(0, questions).map(Number));
+  const by = new Map(people.map((one) => [one.id, one])), lights = new Map(people.map(({ id, marks, plus = 0 }) => [id, lightsOf(marks, questions) + plus])), hits = (id) => sum(by.get(id).marks.slice(0, questions).map(Number));
   const coins = new Map(shuffle(r, people.map(({ id }) => id)).map((id, i) => [id, i]));
   const order = people.map(({ id }) => id).sort((a, b) => lights.get(b) - lights.get(a) || hits(b) - hits(a) || by.get(a).ms - by.get(b).ms || coins.get(a) - coins.get(b));
   const edge = lights.get(order[passes - 1]), level = order.length > passes && lights.get(order[passes]) === edge;
@@ -322,6 +323,114 @@ export function linesOf({ who, marks, won, questions, special = null }) {
   return Object.fromEntries(who.map((id) => [id, line(id)]));
 }
 
+// ═════════════════════════ La Copa Galaxia (§24) ═════════════════════════
+/**
+ * ¿Se juega? null: sí. Si no, la primera razón, que es la que ve el profe en su barra.
+ * @param {{ skip?: boolean, leg?: { n: number, of: number }|null, people: number, teams: number, msLeft?: number|null, needMs?: number }} o
+ *        skip: la ha quitado el profe · people: con cuántos se cuenta · teams: copas con alguien que las lleve · needMs: lo que falta hasta que acabe el torneo, contándola a ella
+ * @returns {null|'part'|'skip'|'people'|'cups'|'time'} part: falta la segunda parte de la Sesión
+ */
+export function galaxyWhy({ skip = false, leg = null, people, teams, msLeft = null, needMs = 0 }) {
+  const part = legOf(leg);
+  if (part.n < part.of) return 'part';
+  if (skip) return 'skip';
+  if (people < GALAXY.minPeople) return 'people';
+  if (teams < GALAXY.minTeams) return 'cups';
+  return msLeft !== null && needMs > msLeft ? 'time' : null;
+}
+
+/**
+ * Quién lleva cada equipo: quien ha ganado esa copa o, si ya no está, otra persona de su final, la que mejor iba. De una copa que no ha ganado nadie, o
+ * sin nadie de su final, no hay equipo.
+ * @param {Array<{ cup: string, who: string[], won: string[]|null }>} finals @param {{ here: Iterable<string>, order: string[] }} o order: el de orderOf() al repartir las copas
+ * @returns {Array<{ cup: string, lead: string, instead: string|null }>} instead: quien ganó la copa, si no está y la lleva otra persona
+ */
+export function teamLeads(finals, { here, order }) {
+  const on = new Set(here), at = (id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  return finals.filter(({ won }) => won?.length).flatMap(({ cup, who, won }) => {
+    const lead = [...won, ...[...who].sort((a, b) => at(a) - at(b))].find((id) => on.has(id));
+    return lead === undefined ? [] : [{ cup, lead, instead: won.includes(lead) ? null : won[0] }];
+  });
+}
+
+/** Cuántos hacen falta para que se encienda la luz de un equipo, sin contar a quien lo lleva. */
+export const halfOf = (people) => Math.ceil(people * GALAXY.half);
+/** Lo probable que es que acierte al menos la mitad, con lo probable que es que acierte cada cual. */
+function chanceOfHalf(chances) {
+  const some = [1]; // some[i]: que acierten justo i
+  for (const p of chances) { some.push(0); for (let i = some.length - 1; i > 0; i--) some[i] = some[i] * (1 - p) + some[i - 1] * p; some[0] *= 1 - p; }
+  return sum(some.slice(halfOf(chances.length)));
+}
+/**
+ * Los equipos: uno por copa, iguales en tamaño (una persona más como mucho, y a cuál le toca se sortea). Se reparten para que de todos se esperen las
+ * mismas luces, contando la de quien lo lleva y la del equipo, según el sitio de cada cual en el orden interno. Varias salidas al azar, cada una mejorada
+ * cambiando personas de equipo, y a suertes entre las que quedan igual de bien. El orden interno no sale de aquí: cada lista va barajada.
+ * @param {Array<{ cup: string, lead: string }>} leads lo de teamLeads() @param {{ here: Iterable<string>, order: string[] }} o here: todas las personas que juegan
+ * @returns {Array<{ cup: string, lead: string, crew: string[] }>} lo que trae cada uno y `crew`, el resto del equipo
+ */
+export function makeTeams(r, leads, { here, order }) {
+  const { best, worst } = GALAXY.likely, end = Math.max(1, order.length - 1), place = new Map(order.map((id, i) => [id, i]));
+  const chance = (id) => best - ((best - worst) * (place.get(id) ?? end / 2)) / end; // quien ha llegado tarde, en el medio
+  const leading = new Set(leads.map(({ lead }) => lead)), rest = [...here].filter((id) => !leading.has(id)), p = rest.map(chance), own = leads.map(({ lead }) => chance(lead));
+  const sizes = shuffle(r, split(rest.length + leads.length, leads.length)).map((size) => size - 1), found = [];
+  const lightsFor = (crew, i) => own[i] + chanceOfHalf(crew.map((one) => p[one])), apart = (list) => { const mean = sum(list) / list.length; return sum(list.map((one) => (one - mean) ** 2)); };
+  for (let t = 0; t < GALAXY.tries; t++) {
+    const line = shuffle(r, rest.map((_, i) => i));
+    let at = 0;
+    const crews = sizes.map((size) => line.slice(at, (at += size))), lights = crews.map(lightsFor);
+    let cost = apart(lights);
+    for (let better = true; better;) {
+      better = false;
+      for (let a = 0; a < crews.length; a++) for (let b = a + 1; b < crews.length; b++) for (let i = 0; i < crews[a].length; i++) for (let j = 0; j < crews[b].length; j++) {
+        const [x, y] = [crews[a][i], crews[b][j]], before = [lights[a], lights[b]];
+        crews[a][i] = y; crews[b][j] = x;
+        lights[a] = lightsFor(crews[a], a); lights[b] = lightsFor(crews[b], b);
+        const now = apart(lights);
+        if (now < cost - 1e-9) { cost = now; better = true; } else { crews[a][i] = x; crews[b][j] = y; [lights[a], lights[b]] = before; }
+      }
+    }
+    found.push({ crews, spread: Math.max(...lights) - Math.min(...lights) });
+  }
+  const least = Math.min(...found.map(({ spread }) => spread)), good = found.filter(({ spread }) => spread <= least + GALAXY.near), { crews } = good[Math.floor(r() * good.length)];
+  return leads.map((one, i) => ({ ...one, crew: shuffle(r, crews[i].map((at) => rest[at])) }));
+}
+/** A qué equipo va quien llega con los equipos ya hechos: al que tenga menos gente; si hay varios, a suertes. @param {Array<{ cup: string, crew: string[] }>} teams con quienes están @returns {string} su copa */
+export function teamFor(r, teams) {
+  const least = Math.min(...teams.map(({ crew }) => crew.length)), open = teams.filter(({ crew }) => crew.length === least);
+  return open[Math.floor(r() * open.length)].cup;
+}
+
+/**
+ * Las dos luces de cada equipo en una pregunta ya cerrada. La de quien lo lleva se enciende si acierta; si no cuenta (no está), va con la de su equipo hasta
+ * que vuelva. La del equipo, si acierta al menos la mitad de los demás. Con uno o dos contando se sabría quién ha fallado: si en algún equipo cuentan menos
+ * de GALAXY.minCrew, esa luz es la misma para todos, la de todos los equipos juntos; y si ni juntos llegan, se enciende, que no cambia quién gana.
+ * @param {Array<{ cup: string, lead: string, crew: string[] }>} teams
+ * @param {Record<string, boolean>} did quién cuenta en esa pregunta: true, ha acertado; false, ha fallado o, estando, la ha dejado en blanco. Quien no está, no toca
+ *        la pantalla o ha entrado después no sale
+ * @returns {Record<string, { lead: boolean, crew: boolean }>} por copa
+ */
+export function teamLights(teams, did) {
+  const half = (ids) => ids.filter((id) => did[id]).length >= halfOf(ids.length);
+  const crews = teams.map(({ crew }) => crew.filter((id) => did[id] !== undefined)), all = crews.flat(), together = crews.some(({ length }) => length < GALAXY.minCrew);
+  return Object.fromEntries(teams.map(({ cup, lead }, i) => {
+    const crew = together ? all.length < GALAXY.minCrew || half(all) : half(crews[i]);
+    return [cup, { lead: did[lead] ?? crew, crew }];
+  }));
+}
+/** Las luces que lleva un equipo: las de quien lo lleva y las del resto. @param {{ lead: number[], crew: number[] }} marks */
+export const teamTotal = (marks, questions) => lightsOf(marks.lead, questions) + lightsOf(marks.crew, questions);
+/**
+ * Quién gana la Copa Galaxia: el equipo con más luces. Si empatan, como en un duelo entre quienes los llevan (duelRank): hasta dos preguntas más y, si siguen
+ * igual, quien lleva más luces suyas, menos tiempo, y la moneda.
+ * @param {{ teams: Array<{ lead: string, marks: { lead: number[], crew: number[] }, ms: number, out?: boolean }>, questions: number, ties?: Array<Record<string, { ok: boolean, ms: number }>>, r?: Function, over?: boolean }} o
+ *        ms, out: de quien lo lleva · ties: los desempates ya jugados, como en duelRank
+ * @returns {{ won: string|null, needsTie: string[]|null, tied: string[], coin: boolean }} por quien lleva cada equipo
+ */
+export function teamRank({ teams, questions, ties = [], r, over = false }) {
+  const { won, needsTie, tied, coin } = duelRank({ people: teams.map(({ lead, marks, ms, out }) => ({ id: lead, marks: marks.lead, plus: lightsOf(marks.crew, questions), ms, out })), questions, passes: 1, ties, r, over });
+  return { won: won[0] ?? null, needsTie, tied, coin };
+}
+
 // ═════════════════════════ El cielo (§4.8) ═════════════════════════
 /** @returns {1|2|3} el `stage`: el dibujo, a todo color, o con estrella fugaz */
 export function skyOf({ lights, possible }) {
@@ -336,10 +445,10 @@ const inFinalCrowd = (duel, id) => duel.rule === 'final' && !(duel.finals ?? [])
 /**
  * El resumen que pide mentionsFor, con los resultados de los duelos tal como los da duels.js.
  * @param {{ people: Array<{ id: string, late?: boolean, cup?: string|null, retried?: boolean }>, duels: object[], lights: Array<{ id: string|null, n: number }> }} o
- *        `duels` van en orden, con su id (r2d3) · cup: la copa ganada · retried: ha acertado un desquite · lights: quién ha encendido cada luz del cielo, en orden, con las que suma
+ *        `duels` van en orden, con su id (r2d3); el de la Copa Galaxia no da menciones, que es de equipos · cup: la copa ganada · retried: ha acertado un desquite · lights: quién ha encendido cada luz del cielo, en orden, con las que suma
  */
-export function summaryOf({ people, duels, lights = [] }) {
-  const roundOf = ({ id }) => id.split('d')[0], rounds = new Set(duels.filter(({ rule }) => rule !== 'final').map(roundOf)).size;
+export function summaryOf({ people, duels: all, lights = [] }) {
+  const duels = all.filter(({ rule }) => rule !== 'galaxy'), roundOf = ({ id }) => id.split('d')[0], rounds = new Set(duels.filter(({ rule }) => rule !== 'final').map(roundOf)).size;
   return {
     lights,
     people: people.map(({ id, late = false, cup = null, retried = false }) => {
@@ -406,10 +515,10 @@ export function tallyOf(id, duels) {
   let dry = 0; // duelos seguidos sin ganar
   for (const duel of duels) {
     if (!duel.who.includes(id)) continue;
-    const crowd = inFinalCrowd(duel, id), lines = duel.answers?.[id] ?? [];
-    out.rounds += 1; out.asked += lines.length; out.lights += lightsOf(duel.marks[id] ?? [], duel.questions);
+    const crowd = inFinalCrowd(duel, id), team = duel.rule === 'galaxy', lines = duel.answers?.[id] ?? [];
+    out.rounds += team ? 0 : 1; out.asked += lines.length; out.lights += lightsOf(duel.marks[id] ?? [], duel.questions);
     for (const { blank, correct, difficulty } of lines) { if (blank) out.blank += 1; else { out.answered += 1; out.answers.push({ correct: Boolean(correct), difficulty, crowd }); } }
-    if (crowd) continue;
+    if (crowd || team) continue; // la Copa Galaxia: cuentan sus respuestas y sus luces, y no es ni una ronda ni un duelo (§24.8)
     out.duels += 1;
     if (duel.comeback.includes(id)) out.comebacks += 1;
     if (duel.won.includes(id)) { if (dry >= 2) out.notGivingUp = true; dry = 0; } else if (duel.special !== 'puente') dry += 1; // no cruzar no es ni ganar ni no ganar

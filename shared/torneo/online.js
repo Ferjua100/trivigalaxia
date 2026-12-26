@@ -3,7 +3,10 @@
 // Ni DOM, ni azar. Las reglas (parejas, copas, desempates, menciones) están en ./reglas.js. Aquí va lo demás: nombres de los mensajes,
 // opciones, lo que dura cada cosa, límites y premios. Si hay que cambiar un número, se cambia aquí: ni el servidor ni las pantallas
 // llevan ninguno escrito.
+import { GALAXY, galaxyMinutes } from './galaxia.js';
+
 export { TOURNAMENT_CLIENT } from './version.js';
+export { GALAXY, galaxyMinutes }; // la Copa Galaxia (§24): el porqué de su archivo, en él
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 
@@ -18,9 +21,12 @@ export const TOURNAMENT_CONFIG = freezeAll({
   pace: 'normal', packIds: [], maxPacks: 6, difficulty: 'auto', // 'auto' | 1 | 2 | 3 | 4
   rounds: null, roundsOptions: [1, 2, 3, 4], questions: null, questionsOptions: [3, 5],
   calm: false, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, until: null, untilMaxMs: 10_800_000, title: '', titleMax: 24, // until: hora del reloj en ms; la calcula el navegador del profe
+  galaxy: false, // la Copa Galaxia (§24): apagada de salida, y solo en clase
 });
 /** Lo que se elige (y se guarda) de TOURNAMENT_CONFIG; lo demás son topes y listas. */
 export const CONFIG_KEYS = Object.freeze(['pace', 'packIds', 'difficulty', 'rounds', 'questions', 'calm', 'surprises', 'cheers', 'fans', 'crowd', 'slowMentions', 'until', 'title']);
+/** Las que solo están en la configuración cuando se ponen: sin ellas es, letra por letra, la de siempre, y la sabe leer la versión anterior del juego (§24.9). */
+export const EXTRA_KEYS = Object.freeze(['galaxy']);
 export const SECONDS = freezeAll({ 1: 25, 2: 20, 3: 20, 4: 20 });   // por dificultad, a room.config.seconds; cada formato multiplica con su timeFactor
 export const CALM = 1.5;                                             // «Con calma»: por cuánto se multiplican
 export const MIXED = freezeAll({ on: true, kinds: ['friends'], cycle: 2, maxDifficulty: 3 }); // cada cual a su nivel (§5.5)
@@ -70,14 +76,15 @@ export const MENTIONS = freezeAll([
 ]);
 
 // ═════════════════════════ Fases y tiempos ═════════════════════════
-export const PHASES = Object.freeze(['lobby', 'intro', 'draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final', 'ceremony', 'finished']);
-export const SCENES = Object.freeze(['telon', 'cielo', 'copa', 'momentos', 'aplauso']);
+/** `teams` y `galaxy`, solo si se juega la Copa Galaxia (§24): los equipos, y las preguntas. */
+export const PHASES = Object.freeze(['lobby', 'intro', 'draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final', 'teams', 'galaxy', 'ceremony', 'finished']);
+export const SCENES = Object.freeze(['telon', 'cielo', 'copa', 'galaxia', 'momentos', 'aplauso']);
 export const TIMINGS = freezeAll({
   introHostGoneMs: 60_000, introShortMs: 8_000, vsPerCupMs: 3_000, drawMs: 8_000, drawFixedMs: 5_000, vsMs: 6_000, pickMs: 8_000, afterDuelsMs: 1_500,
-  recapMs: 10_000, cupsMs: 20_000, cupsShortMs: 12_000, fansMs: 12_000,
+  recapMs: 10_000, cupsMs: 20_000, cupsShortMs: 12_000, fansMs: 12_000, teamsMs: 15_000, teamsShortMs: 12_000,
   duel: { countdownMs: 3_000, revealMinMs: 3_000, revealMs: { 1: 10_000, 2: 7_000, 3: 7_000, 4: 7_000 }, finalRevealMs: { 1: 8_000, 2: 6_000, 3: 6_000, 4: 6_000 }, lastRevealMs: 8_000, eclipseRevealMs: 13_000, scoreboardMs: 500, tiePosterMs: 3_000 },
-  ceremony: { class: { telon: 8_000, cielo: 22_000, copa: 15_000, trio: 6_000, pagina: 10_000, aplauso: 10_000 },
-              short: { telon: 5_000, cielo: 12_000, copa: 8_000, seis: 4_000 },
+  ceremony: { class: { telon: 8_000, cielo: 22_000, copa: 15_000, galaxia: 15_000, trio: 6_000, pagina: 10_000, aplauso: 10_000 },
+              short: { telon: 5_000, cielo: 12_000, copa: 8_000, galaxia: 8_000, seis: 4_000 },
               friends: { telon: 6_000, cielo: 15_000, copa: 12_000, trio: 4_000 } },
   pingMs: 5_000, muteMs: 10_000, privateOfferMs: 60_000, hurryMs: 240_000,
   awayMs: 45_000, holdMs: 6_000, resumeFriendsMs: 30_000, emptyMs: 180_000, hostGoneMs: 180_000,
@@ -85,9 +92,10 @@ export const TIMINGS = freezeAll({
   pulseMs: 500, momentMs: 10_000,
 });
 export const LIMITS = freezeAll({ tournaments: 12, createPerMin: 5, joinPerMin: 20, otherPer10s: 30, cheersPer10s: 4, invitesPending: 8,
-  maxBytes: { people: 8192, state: 6144, ceremony: 7168, pulse: 1228 } });
+  maxBytes: { people: 8192, state: 6144, ceremony: 7168, galaxy: 7424, pulse: 1228 } }); // galaxy: la ceremonia y el final, con la Copa Galaxia
 export const TOURNAMENT_PRIZES = freezeAll({ classCoins: 1, classXp: 10, finishCoins: 40, finishXp: 60, cupCoins: 40, minAnswered: 0.5, minAnswers: 6, minRounds: 2,
-  minPeople: 4, minAccounts: 2, rivalAnswered: 0.5, finishPerDay: 3, cupPerDay: { friends: 1, class: 2 } });
+  minPeople: 4, minAccounts: 2, rivalAnswered: 0.5, finishPerDay: 3, cupPerDay: { friends: 1, class: 2 },
+  galaxyCoins: 20, galaxyPerDay: 1 }); // a cada persona del equipo que gana la Copa Galaxia (§24.8)
 export const TITLES_FALLBACK = freezeAll({ class: 'En clase', friends: 'Con amigos' });
 
 // ═════════════════════════ Mensajes (§8) ═════════════════════════
@@ -105,7 +113,7 @@ export const S2C = freezeAll({
 /** Modo interno de la sala de un duelo: nadie la crea ni la busca, y no está en ONLINE_MODES. */
 export const DUEL_MODE = 'duel';
 /** Lo que puede hacer quien manda (`to_host { do }`). Con amigos, solo lo de `friends`. */
-export const HOST_DOES = freezeAll({ class: ['pause', 'hush', 'resume', 'next', 'shorter', 'final', 'end', 'leg', 'lock', 'kick', 'until', 'fast'], friends: ['lock', 'kick', 'end'] });
+export const HOST_DOES = freezeAll({ class: ['pause', 'hush', 'resume', 'next', 'shorter', 'final', 'end', 'leg', 'lock', 'kick', 'until', 'fast', 'galaxy'], friends: ['lock', 'kick', 'end'] });
 /** Códigos de error propios. Los demás son los de las otras salas. */
 export const TOURNAMENT_ERRORS = freezeAll({ notEnoughQuestions: 'not_enough_questions', busy: 'tournaments_busy' });
 export const BUSY_MESSAGE = 'Ahora hay muchos torneos. Prueba en un rato.';
@@ -113,10 +121,10 @@ export const BUSY_MESSAGE = 'Ahora hay muchos torneos. Prueba en un rato.';
 // ═════════════════════════ Cuentas ═════════════════════════
 /** Lo que enseña la pantalla: «unos N minutos». roundsLeague y roundsCup salen de plan(). */
 const PER_ROUND = freezeAll({ 5: [2.5, 2.9, 3.05], 3: [1.75, 2.05, 2.2] });     // menos de 12 personas · menos de 24 · 24 o más
-export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false }) {
+export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false, galaxy = false }) {
   const size = people < 12 ? 0 : people < 24 ? 1 : 2;
   const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.03 : 1);
-  return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4));
+  return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4) + (galaxy ? galaxyMinutes({ questions, difficulty, calm, short }) : 0));
 }
 
 /** La configuración de salida. */
@@ -134,7 +142,7 @@ export function mergeConfig(kind, base, patch = {}, now = Date.now()) {
   const next = { ...defaultConfig(), ...base };
   next.packIds = [...next.packIds];
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) bad('config', 'La configuración no es válida.');
-  const unknown = Object.keys(patch).find((key) => !CONFIG_KEYS.includes(key));
+  const unknown = Object.keys(patch).find((key) => !CONFIG_KEYS.includes(key) && !EXTRA_KEYS.includes(key));
   if (unknown !== undefined) bad(unknown.slice(0, 30), 'Esa opción del torneo no existe.');
   if (patch.pace !== undefined) { if (!pacesOf(kind).includes(patch.pace)) bad('pace', 'Elige cuánto dura el torneo.'); next.pace = patch.pace; }
   if (patch.packIds !== undefined) {
@@ -148,6 +156,11 @@ export function mergeConfig(kind, base, patch = {}, now = Date.now()) {
     if (patch[key] !== undefined) { if (patch[key] !== null && !options.includes(patch[key])) bad(key, message); next[key] = patch[key]; }
   }
   for (const key of FLAGS) if (patch[key] !== undefined) { if (typeof patch[key] !== 'boolean') bad(key, 'Elige sí o no.'); next[key] = patch[key]; }
+  if (patch.galaxy !== undefined) {
+    if (typeof patch.galaxy !== 'boolean') bad('galaxy', 'Elige sí o no.');
+    if (patch.galaxy && !GALAXY.kinds.includes(kind)) bad('galaxy', 'La Copa Galaxia es para los torneos de clase.');
+    if (patch.galaxy) next.galaxy = true; else delete next.galaxy; // apagada, no está
+  }
   if (patch.until !== undefined) {
     const { until } = patch;
     if (until !== null && (kind !== 'class' || !Number.isSafeInteger(until) || until <= now || until > now + TOURNAMENT_CONFIG.untilMaxMs)) bad('until', 'Esa hora no vale.');

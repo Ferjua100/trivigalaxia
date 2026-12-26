@@ -1,9 +1,9 @@
 # Modo torneo (Trivial en línea)
 
-**Contrato para construirlo.** Manda sobre cualquier plan anterior. Está construido entero (rama «torneo», sin publicar) y lo que cambió al construirlo está recogido aquí, resumido en §22. Si algo no encaja, se cambia **aquí primero**.
+**Contrato para construirlo.** Manda sobre cualquier plan anterior. Está construido entero y publicado, menos **la Copa Galaxia (§24), aprobada y sin construir**; lo que cambió al construirlo está recogido aquí, resumido en §22. Si algo no encaja, se cambia **aquí primero**.
 **[medido]** = ejecutado; **[leído]** = visto en el código de hoy; **[simulado]** = torneos de mentira con personas inventadas; lo demás es decisión. Ningún dato sale de niños de verdad.
 
-Índice: 1 qué es · 2 qué entra · 3 palabras · 4 reglas · 5 piezas y ganchos · 6 fases · 7 constantes · 8 mensajes · 9 caídas y reinicios · 10 datos · 11 premios, logros y vitrina · 12 pantallas · 13 textos · 14 accesibilidad · 15 aula · 16 seguridad y límites · 17 pruebas · 18 reparto · 19 decisiones entre planes · 20 dudas y riesgos · 21 qué cambió tras la crítica · 22 qué cambió al construirlo
+Índice: 1 qué es · 2 qué entra · 3 palabras · 4 reglas · 5 piezas y ganchos · 6 fases · 7 constantes · 8 mensajes · 9 caídas y reinicios · 10 datos · 11 premios, logros y vitrina · 12 pantallas · 13 textos · 14 accesibilidad · 15 aula · 16 seguridad y límites · 17 pruebas · 18 reparto · 19 decisiones entre planes · 20 dudas y riesgos · 21 qué cambió tras la crítica · 22 qué cambió al construirlo · 23 lo medido · 24 la Copa Galaxia
 
 ## 1. Qué es
 
@@ -40,13 +40,14 @@ Cuatro ideas lo sostienen, y ningún cambio puede romperlas:
 - Estampa para todos, copa para quien gana, vitrina en el perfil, ocho logros, tres marcos, tres títulos y frases de los siete guías.
 - Caerse y volver, cambiar de ordenador, llegar tarde, y seguir tras una actualización del servidor.
 - «Ir ya a la Gran Final», «Una ronda menos», pausa y «Silencio en la nave». «Otro torneo» o «Uno corto» con la misma gente.
+- Añadida después, solo en clase y apagada de salida: **la Copa Galaxia** (§24), una final por equipos en la que juega toda la clase, justo después de la Gran Final.
 
 ### 2.2 Segunda versión (no se deja nada a medias en el código)
 
 | Idea | Por qué espera |
 |---|---|
 | Torneo programado («el viernes a las 10») | Tarjeta en Mis clases; no arranca solo |
-| Por equipos; después, clase contra clase | Suman luces, no victorias |
+| Clase contra clase | Suman luces, no victorias. Por equipos dentro de la clase ya está: es la Copa Galaxia (§24) |
 | Serie de los viernes: álbum de cielos | `tournaments` ya guarda lo que hace falta |
 | Finales una a una | 6 minutos con casi toda la clase mirando, frente a 2 y medio jugando todos |
 | Diploma para imprimir, revancha de dos, repetición de la última jugada, ronda Cohete (con rapidez), avatar propio, seguir otro día | Suman, pero nada depende de ellas |
@@ -66,6 +67,7 @@ Apostar o cobrar entrada · comodines · trofeos de liga · clasificación seman
 | **duelo de luces** | «consolación» |
 | «¡Buen duelo!» | «perdido», «derrota», «eliminado», «último», un 0 en grande |
 | «Las copas ya tienen nombre» | «campeones» (da por hecho niño o niña) |
+| «el equipo de {Nombre}», «quien lleva el equipo» | «capitán», «capitana», «líder» |
 
 En código, inglés y prefijo `to_`; clases CSS, `tor-`.
 ## 4. Reglas
@@ -222,6 +224,7 @@ Una sola sala con **todos**: finalistas y grada contestan las mismas `q` pregunt
 - Quien llega durante la final entra con la grada en la pregunta siguiente.
 - Un desempate lo ve toda la sala; solo cuenta para las copas empatadas.
 - Con «La grada contesta» apagado, solo entran finalistas y el resto mira.
+- Si el torneo lleva la Copa Galaxia (§24), viene justo detrás: otra sala igual, con toda la clase dentro y las luces contadas por equipos.
 
 ### 4.7 Las rondas sorpresa
 
@@ -240,7 +243,7 @@ La regla de cada ronda la lee la pizarra en voz alta, sale con un dibujo que se 
 ### 4.8 El cielo
 
 Quien entra a mitad de la Gran Final lleva ceros en las preguntas que no vio: ni se le pagan ni salen en sus respuestas.
-`posibles` = suma, para cada persona emparejada, de `(q + 1) × peso` (peso 2 en duelos de luces y en la grada). `encendidas` = lo mismo con lo acertado, más 1 por cada desquite acertado. Cazaluces suma 1 a posibles por pregunta contestada y 1 a encendidas si se acierta: cuenta como una pregunta cualquiera, ni regala el dibujo ni lo hunde.
+`posibles` = suma, para cada persona emparejada, de `(q + 1) × peso` (peso 2 en duelos de luces y en la grada; en la Copa Galaxia, 1 para todo el mundo: las dos luces de cada equipo son otra cuenta, §24.4). `encendidas` = lo mismo con lo acertado, más 1 por cada desquite acertado. Cazaluces suma 1 a posibles por pregunta contestada y 1 a encendidas si se acierta: cuenta como una pregunta cualquiera, ni regala el dibujo ni lo hunde.
 
 | Encendidas / posibles | `stage` | Sale |
 |---|---|---|
@@ -288,7 +291,7 @@ El dibujo sale **siempre**. Nunca se dice qué ha faltado ni quién puso menos. 
 
 ```
 persona ──ws──▶ gateway ──▶ torneo (tournament.js + tournament-lib/)   sitios, fases, parejas, copas, cielo, premios, guardado
-                   │              │ openDuel(…)        ▲ scored · extra · finished · sent · view · waits
+                   │              │ openDuel(…)        ▲ scored · extra · finished · sent · view · waits · plays
                    └──ws──▶ online (lib/hub.js, engine.js) ┘            sala 'duel': preguntas, reloj, respuestas, corrección
 ```
 
@@ -297,8 +300,9 @@ persona ──ws──▶ gateway ──▶ torneo (tournament.js + tournament-l
 ### 5.1 Archivos
 
 ```
-shared/torneo/version.js            TOURNAMENT_CLIENT = 1 (lo único que carga la portada)
+shared/torneo/version.js            TOURNAMENT_CLIENT = 2 (lo único que carga la portada)
 shared/torneo/online.js             §7: constantes, mensajes, mergeConfig(), minutesOf()
+shared/torneo/galaxia.js            GALAXY y galaxyMinutes(), sin importar nada (§24.9). online.js los repite
 shared/torneo/reglas.js             §4
 shared/torneo/figuras.js            los puntos y el nombre de cada figura del cielo: FIGURES, SKY_BOX y DRAWN_SHAPES (§12.4)
 server/realtime/lib/shared-seats.js GAMES, newCode, codeTaken, releaseElsewhere
@@ -306,7 +310,7 @@ server/realtime/tournament.js       mensajes → funciones (modelo: board.js); s
 server/realtime/tournament-lib/     hub · flow · views · moments · invites · restart · duels · duel-view · questions · extras · prizes · report
 server/services/tournaments.js      vitrina, topes del día, borrado. En ctx.services se llama `tournamentRecords`: `tournaments` es el hub
 server/routes/tournaments.js
-server/db/migrations/560_tournaments.js
+server/db/migrations/560_tournaments.js · 587_tournament_galaxy.js (§24.8)
 public/js/online/tournament-client.js · tournament-global.js
 public/js/views/torneo.js · torneo-sala.js · torneo-sala/*
 public/js/views/torneo-pizarra.js   solo la puerta de #/clase/torneo/:code: el servidor avisa de versión nueva en el primer nivel de views/, y ahí apuntan las rutas
@@ -327,9 +331,9 @@ public/dev/torneo-ejemplos.js · torneo-muestra.js · torneo.html (con torneo-mo
 | Archivo | Cambio |
 |---|---|
 | `lib/config.js` | `DUEL = 'duel'`, `modeOf(mode)`. **`ONLINE_MODES` no se toca**: sale en pantallas y estadísticas |
-| `lib/engine.js` | `begin(room, preguntas, dificultad)` sale de `start()`; tiempos propios en `room.duel.timings`; `scored()` al corregir; `extra()` tras la última; `waits()` en `everyoneAnswered`; `endReveal(room)`, que acaba la corrección antes de tiempo; el cierre a los 8 s; `questionOf(round, player)` (§5.5) |
+| `lib/engine.js` | `begin(room, preguntas, dificultad)` sale de `start()`; tiempos propios en `room.duel.timings`; `scored()` al corregir; `extra()` tras la última; `waits()` en `everyoneAnswered`; `endReveal(room)`, que acaba la corrección antes de tiempo; el cierre a los 8 s; `questionOf(round, player)` (§5.5); `plays()` al abrir cada pregunta (§24.5) |
 | `lib/results.js` | un duelo no paga, no apunta historial ni informe: llama a `finished()`. En `recordAnswers`, el modo es `'tournament'` |
-| `lib/hub.js` | `openDuel()`. El duelo no se encuentra por código, no lo barre `sweep`, no se cierra al quedar uno, no echa a quien se cae ni se deja con `room_leave`. `closeRoom` sobre un duelo llama a `finished`. `stats()` cuenta los duelos aparte (antes daba `NaN`). La presencia no la toca: la pone el torneo de principio a fin (hoy volvería a «online» entre duelos y avisaría a los amigos en cada ronda) |
+| `lib/hub.js` | `openDuel()`. El duelo no se encuentra por código, no lo barre `sweep`, no se cierra al quedar uno, no echa a quien se cae ni se deja con `room_leave`. `closeRoom` sobre un duelo llama a `finished`. `stats()` cuenta los duelos aparte (antes daba `NaN`). La presencia no la toca: la pone el torneo de principio a fin (hoy volvería a «online» entre duelos y avisaría a los amigos en cada ronda). En la Copa Galaxia, `tellAnswered` solo habla de quien lleva un equipo (§24.6) |
 | `lib/restart.js` | el duelo se guarda y vuelve en pausa; solo lo reanuda el torneo |
 | `lib/views.js` | un duelo **no usa** `playerView` ni la corrección de siempre: sale de `view` (§8.4) |
 | `lib/matchmaking.js` | `formRoom` comprueba el sitio justo antes de sentar y descarta a quien ya juega en otro lado |
@@ -344,6 +348,7 @@ hub.duels = {                                        // lo pone tournament-lib/d
   sent(room, view) {},                               // lo que se manda a la sala: para la pizarra en la Gran Final
   view: (room, member) => snapshot,                  // TODO lo que ve cada persona de un duelo, por lista blanca (§8.4). También para la pizarra (member: null)
   waits: (room, player) => true,                     // false: no se la espera. Si es false para todos, la pregunta acaba en 8 s
+  plays: (room, player) => true,                     // false: esa pregunta no es suya: ni la contesta, ni se la espera, ni se le apunta (§24.5)
 };
 engine.endReveal(room);                              // lo llama el torneo cuando todos han dado a «¡Listo!» y han pasado 3 s
 hub.openDuel({ duel, config, questions, difficulty, people: [{ key, user, guestName, conn }] }) → room
@@ -382,7 +387,7 @@ Una persona, un juego: quien está en un torneo empezado no puede entrar en otra
 |---|---|
 | Torneo | 5 letras, como todas las salas |
 | Persona | `t1`, `t2`… por orden de llegada; no cambia |
-| Duelo | `r2d3` (ronda y número, contando también las de copa); Gran Final, `gf` |
+| Duelo | `r2d3` (ronda y número, contando también las de copa); Gran Final, `gf`; Copa Galaxia, `cg` |
 | Sala del duelo | código interno: viaja en `room.code`, no se enseña y no sirve para entrar |
 | En el duelo | `p1`, `p2`… como siempre; `you.duel.seats` los traduce |
 
@@ -397,7 +402,7 @@ pickQuestions({ ...base, count, type, mix: false, formats: lowestFormats });    
 Sin `running: true`, un planeta hecho por un profe da `not_found` a mitad de torneo; sin `fillOnly`, se cuelan dificultades apagadas en el Panel; una larga con `formats: 0` no devuelve nada **[medido]**. **El permiso sobre los planetas propios se mira una sola vez**, con la cuenta de quien crea, al configurar y al empezar, como hace `lib/config.js`.
 
 - **Tandas**, para que no se soplen entre mesas: en clase, hasta **3** juegos de preguntas por ronda; el duelo `i` usa la tanda `i mod tandas`. Con amigos, 1. Las largas de las tandas son del mismo tipo.
-- Cada ronda: `tandas × cortas` + `tandas × largas` + 2 de reserva para desempates, comunes a todas. Gran Final: `q` + 2.
+- Cada ronda: `tandas × cortas` + `tandas × largas` + 2 de reserva para desempates, comunes a todas. Gran Final: `q` + 2; la Copa Galaxia, otras tantas.
 - Si no hay una larga distinta para cada tanda, dos tandas comparten la misma. Si el torneo crece y no llegan las preguntas, se usan menos tandas y, en último caso, se repiten las más antiguas.
 - Dos rumbos: por tanda, 4 de cada planeta ofrecido y 2 comunes, más las 2 de reserva. Solo se ofrecen planetas con 4 cortas o más (`offerable`): un paquete de profe puede ser todo de tocar, de reloj o de pagar, y esas van en medio de los duelos. Uno solo así no da para un torneo (`not_enough_questions`).
 - **Ninguna se repite en el torneo.** Al empezar se calcula cuántas tandas caben en **todo** el torneo (3, 2 o 1), **contando sin relleno**, y se guarda. La espera del profe lo dice antes: «Con estos planetas, todas las mesas tendrán las mismas preguntas. Añade otro si quieres» o «Faltan preguntas de este nivel: completaremos con las de {otro}». Si no cabe ni una: `not_enough_questions`, «Con estos planetas no hay bastantes. Añade otro».
@@ -426,7 +431,7 @@ Bajar todas las preguntas al curso más bajo **no arregla nada** (1.º sigue en 
 ## 6. Fases y relojes
 
 ```
-lobby → intro → ⟨ draw? → vs → pick? → duels → recap ⟩ × clasificación → cups → ⟨ vs → duels → recap ⟩ × cuartos, semis → fans? → vs → final → ceremony → finished
+lobby → intro → ⟨ draw? → vs → pick? → duels → recap ⟩ × clasificación → cups → ⟨ vs → duels → recap ⟩ × cuartos, semis → fans? → vs → final → ⟨ teams → galaxy ⟩? → ceremony → finished
 ```
 
 | Fase | Dura | La acaba |
@@ -441,6 +446,8 @@ lobby → intro → ⟨ draw? → vs → pick? → duels → recap ⟩ × clasif
 | `cups` | 20 s · en Corto, 12 | reloj o «Siguiente» |
 | `fans` | 12 s | todos han elegido, o reloj. No sale en Corto ni con «¿Con quién vas?» apagado |
 | `final` | como un duelo, unos 2 min y medio | la sala |
+| `teams` | 15 s · en Corto, 12 | reloj o «Siguiente». Solo con la Copa Galaxia (§24) |
+| `galaxy` | como la final, unos 2 min | la sala. Solo con la Copa Galaxia |
 | `ceremony` | §6.2 | reloj, o el profe escena a escena |
 | `finished` | 10 min | «Terminar», «Otro torneo» o, en Sesión, «Empezar el segundo» |
 
@@ -454,13 +461,14 @@ lobby → intro → ⟨ draw? → vs → pick? → duels → recap ⟩ × clasif
 ### 6.1 Mandos
 
 - **Pausa** (`pause`, `hush`): encima de cualquier fase. Una sola función para el reloj del torneo y todos los duelos, y otra los reanuda. Nadie pierde tiempo. `hush` es la misma pausa con la pantalla de silencio.
-- **«Siguiente»** con duelos en marcha pide confirmación y los cierra con las luces que lleven (y las reglas de desempate que no necesitan pregunta).
+- **«Siguiente»** con duelos en marcha pide confirmación y los cierra con las luces que lleven (y las reglas de desempate que no necesitan pregunta). Con la Copa Galaxia, de la Gran Final pasa a los equipos (§24.2).
 - **«Una ronda menos»** (`shorter`): quita una ronda de clasificación que no haya empezado; si no queda ninguna, los cuartos, si no han empezado y ninguna copa pasa de 9 personas (con más, dos rondas no cierran). El botón solo sale si se puede y dice a qué hora se acabaría. Si se quita la ronda de Puente, la que queda la última pasa a serlo.
-- **«Ir ya a la Gran Final»** (`final`): cierra los duelos en marcha; en la clasificación hace las copas con lo jugado; de cada copa pasan los dos mejores (o tres si solo hay tres). Cobra todo el mundo y la ceremonia es la corta.
-- **«Acabar ya»** (`end`): sin final ni copas; ceremonia corta con cielo y menciones, y se cobra lo jugado.
+- **«Ir ya a la Gran Final»** (`final`): cierra los duelos en marcha; en la clasificación hace las copas con lo jugado; de cada copa pasan los dos mejores (o tres si solo hay tres). Cobra todo el mundo y la ceremonia es la corta. Quita la Copa Galaxia, que se puede volver a poner.
+- **«Acabar ya»** (`end`): sin final ni copas; ceremonia corta con cielo y menciones, y se cobra lo jugado. Durante la Copa Galaxia, las copas ya ganadas se quedan.
 - El profe ve en su barra **a qué hora acabaría** (`you.host.endsAt`), con los minutos de `minutesOf` corregidos por lo que ha tardado **esa clase** en las rondas ya jugadas.
 - **«Tenemos hasta las {hora}»**, opcional, al crear, en la espera y en la barra. Al empezar se elige el plan que cabe (§4.3). Al final de cada ronda, si no se llega, la barra propone «Una ronda menos» con un toque. Cuando quedan 4 min más de lo que dura final y ceremonia, aviso fijo: «Para acabar a tiempo, ve ya a la Gran Final». **Nunca lo hace sola** y en la pizarra no se ve.
 - «Una ronda menos» y «Ir ya» no se ven en grande hasta que se pulsan.
+- **«Quitar la Copa Galaxia»** y **«Poner la Copa Galaxia»** (`galaxy`): §24.2. Solo si el torneo la lleva, y hasta que acaba la Gran Final.
 
 ### 6.2 La ceremonia
 
@@ -469,6 +477,7 @@ lobby → intro → ⟨ draw? → vs → pick? → duels → recap ⟩ × clasif
 | `telon` oscuro, solo las luces (fuegos si la grada llegó a su meta) | 8 s | 5 s | 6 s |
 | `cielo` se dibuja | 22 s | 12 s | 15 s |
 | `copa` una por copa, en orden al azar | 15 s | 8 s | 12 s |
+| `galaxia` el equipo que ha ganado la Copa Galaxia, detrás de las copas. Solo si se ha jugado (§24.7) | 15 s | 8 s | – |
 | `momentos` menciones | **de tres en tres, 6 s**, y cada avatar vuelve a su estrella. «Deprisa»: 12 por página, 10 s | de seis en seis, 4 s | de tres en tres, 4 s |
 | `aplauso` foto final: el cielo con todos los avatares debajo y el título de la clase, sin botones encima | 10 s | – | se queda en la pantalla final |
 
@@ -476,7 +485,7 @@ Con 25 personas en clase, 2 min 20 s; con «Deprisa», menos de 2. Cada escena l
 
 ### 6.3 Sesión
 
-`leg: { n, of: 2 }`. Un Normal y un segundo más corto: **2 rondas de clasificación (la segunda, Puente) y copas**, con cuartos solo desde 28 personas. Misma gente y mismo código. Cada uno guarda lo suyo: estampa, copa, cobro e informe. Al acabar el primero, `finished` con «Empezar el segundo»; lo pulsa el profe. Entre los dos se puede descansar (30 min como mucho). Con 25 personas, la pantalla dice **unos 37 minutos** (simulado, 36), y son unos 41 con la entrada: cabe en una clase de 45. Si hay hora de acabar y no llega, el segundo se juega a 3 preguntas (unos 10 min).
+`leg: { n, of: 2 }`. Un Normal y un segundo más corto: **2 rondas de clasificación (la segunda, Puente) y copas**, con cuartos solo desde 28 personas. Misma gente y mismo código. Cada uno guarda lo suyo: estampa, copa, cobro e informe. Al acabar el primero, `finished` con «Empezar el segundo»; lo pulsa el profe. Entre los dos se puede descansar (30 min como mucho). Con 25 personas, la pantalla dice **unos 37 minutos** (simulado, 36), y son unos 41 con la entrada: cabe en una clase de 45. Si hay hora de acabar y no llega, el segundo se juega a 3 preguntas (unos 10 min). La Copa Galaxia, si se ha puesto, solo al acabar la segunda parte.
 
 ## 7. Constantes (`shared/torneo/online.js`)
 
@@ -487,6 +496,7 @@ export const TOURNAMENT_CONFIG = {
   pace: 'normal', packIds: [], maxPacks: 6, difficulty: 'auto',      // 'auto' | 1 | 2 | 3 | 4
   rounds: null, roundsOptions: [1, 2, 3, 4], questions: null, questionsOptions: [3, 5],
   calm: false, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, until: null, untilMaxMs: 10800000, title: '', titleMax: 24,   // until: hora del reloj en ms; la calcula el navegador del profe
+  galaxy: false,   // la Copa Galaxia (§24). Apagada, la clave no está ni en la configuración guardada ni en los mensajes
 };
 export const SECONDS = { 1: 25, 2: 20, 3: 20, 4: 20 }, CALM = 1.5;   // por dificultad, a room.config.seconds; cada formato multiplica con su timeFactor
 export const MIXED = { on: true, kinds: ['friends'], cycle: 2, maxDifficulty: 3 };   // cada cual a su nivel (§5.5)
@@ -496,6 +506,8 @@ export const TIE = { max: 2 };
 export const SPECIALS = ['dos-rumbos', 'eclipse', 'manos', 'puente'];
 export const BRIDGE = { fixedFromRounds: 2, goal: 0.5 };
 export const PAIRING = { met: 40, trio: 15, tries: 6 };
+export const EXTRA_KEYS = ['galaxy'];   // claves de la configuración que solo están cuando se ponen (§24.9); las de siempre, en CONFIG_KEYS
+export const GALAXY = { id: 'galaxia', name: 'Copa Galaxia', kinds: ['class'], client: 2, minPeople: 8, minTeams: 2, half: 0.5, minCrew: 3, likely: { best: 0.9, worst: 0.55 }, tries: 6, near: 0.03 };   // §24. En ./galaxia.js, y aquí repetida
 export const SKY = { color: 0.60, star: 0.78, lightWeight: 2, crowdWeight: 2, retry: 1, hunt: 1, hintMax: 0.6, guessOptions: 4, roundFrom: 12, roundBig: 100, roundSmall: 25 };
 export const SHAPES = ['ballena', 'cohete', 'velero', 'gato', 'seta', 'corona', 'dragon', 'tortuga', 'buho', 'pulpo', 'jirafa', 'tetera'];
 export const CROWD = { goal: 0.60 };
@@ -507,10 +519,10 @@ export const CHEERS = ['👍', '🎉', '💪', '❤️', '¡Vamos!', '¡Qué due
 export const MENTIONS = [/* { id, text }: las 20 de §4.9, en ese orden */];
 export const TIMINGS = {
   introHostGoneMs: 60000, introShortMs: 8000, vsPerCupMs: 3000, drawMs: 8000, drawFixedMs: 5000, vsMs: 6000, pickMs: 8000, afterDuelsMs: 1500,
-  recapMs: 10000, cupsMs: 20000, cupsShortMs: 12000, fansMs: 12000,
+  recapMs: 10000, cupsMs: 20000, cupsShortMs: 12000, fansMs: 12000, teamsMs: 15000, teamsShortMs: 12000,
   duel: { countdownMs: 3000, revealMinMs: 3000, revealMs: { 1: 10000, 2: 7000, 3: 7000, 4: 7000 }, finalRevealMs: { 1: 8000, 2: 6000, 3: 6000, 4: 6000 }, lastRevealMs: 8000, eclipseRevealMs: 13000, scoreboardMs: 500, tiePosterMs: 3000 },
-  ceremony: { class: { telon: 8000, cielo: 22000, copa: 15000, trio: 6000, pagina: 10000, aplauso: 10000 },
-              short: { telon: 5000, cielo: 12000, copa: 8000, seis: 4000 },
+  ceremony: { class: { telon: 8000, cielo: 22000, copa: 15000, galaxia: 15000, trio: 6000, pagina: 10000, aplauso: 10000 },
+              short: { telon: 5000, cielo: 12000, copa: 8000, galaxia: 8000, seis: 4000 },
               friends: { telon: 6000, cielo: 15000, copa: 12000, trio: 4000 } },
   pingMs: 5000, muteMs: 10000, privateOfferMs: 60000, hurryMs: 240000,
   awayMs: 45000, holdMs: 6000, resumeFriendsMs: 30000, emptyMs: 180000, hostGoneMs: 180000,
@@ -518,28 +530,30 @@ export const TIMINGS = {
   pulseMs: 500, momentMs: 10000,
 };
 export const LIMITS = { tournaments: 12, createPerMin: 5, joinPerMin: 20, otherPer10s: 30, cheersPer10s: 4, invitesPending: 8,
-                        maxBytes: { people: 8192, state: 6144, ceremony: 7168, pulse: 1228 } };
+                        maxBytes: { people: 8192, state: 6144, ceremony: 7168, galaxy: 7424, pulse: 1228 } };
 export const TOURNAMENT_PRIZES = { classCoins: 1, classXp: 10, finishCoins: 40, finishXp: 60, cupCoins: 40, minAnswered: 0.5, minAnswers: 6, minRounds: 2,
-                                   minPeople: 4, minAccounts: 2, rivalAnswered: 0.5, finishPerDay: 3, cupPerDay: { friends: 1, class: 2 } };
+                                   minPeople: 4, minAccounts: 2, rivalAnswered: 0.5, finishPerDay: 3, cupPerDay: { friends: 1, class: 2 },
+                                   galaxyCoins: 20, galaxyPerDay: 1 };
 export const TITLES_FALLBACK = { class: 'En clase', friends: 'Con amigos' };
 
 /** Lo que enseña la pantalla: «unos N minutos». roundsLeague y roundsCup salen de plan(). */
 const PER_ROUND = { 5: [2.5, 2.9, 3.05], 3: [1.75, 2.05, 2.2] };     // menos de 12 personas · menos de 24 · 24 o más
-export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false }) {
+export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false, galaxy = false }) {
   const size = people < 12 ? 0 : people < 24 ? 1 : 2;
   const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.03 : 1);
-  return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4));
+  return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4) + (galaxy ? galaxyMinutes({ questions, difficulty, calm, short }) : 0));
 }
+export const galaxyMinutes = ({ questions, difficulty = 2, calm = false, short = false }) => { /* también en ./galaxia.js. 2,6 con cinco preguntas y 1,9 con tres; las mismas correcciones que una ronda; en la ceremonia corta, 0,2 menos */ };
 export function mergeConfig(kind, base, patch) {}                     // limpia y valida; lanza { field, message }
 ```
 
 `PACES.sesion` enseña `minutesOf(primero) + 3 + minutesOf(segundo)`. En «Crear» aún no se sabe cuántos serán: se calcula con 25 en clase (o los alumnos de la clase elegida) y con 6 entre amigos, y se rehace en la espera con quienes hay.
 
-`VIEWS_VERSION`: `'12'`, la misma que los Clásicos, con los que se publica. `TOURNAMENT_CLIENT` sube si cambia la forma de un mensaje.
+`VIEWS_VERSION` es de toda la web (docs/CLIENT.md §4.10 quater). `TOURNAMENT_CLIENT` sube si cambia la forma de un mensaje: 1, el torneo; 2, además la Copa Galaxia (§24.9).
 
 ## 8. Mensajes
 
-JSON; `rid` opcional que vuelve en la respuesta; errores `{ t: 'error', code, message, re, rid, details }`. Conexión sin `?torneo=1`: `client_outdated`. `seq` crece con cada cambio: quien recibe uno menor lo tira. Los nombres viven en `C2S` y `S2C` de `online.js`.
+JSON; `rid` opcional que vuelve en la respuesta; errores `{ t: 'error', code, message, re, rid, details }`. Conexión sin `?torneo=`: `client_outdated`; en un torneo con la Copa Galaxia, también las de `?torneo=1` (§24.9). `seq` crece con cada cambio: quien recibe uno menor lo tira. Los nombres viven en `C2S` y `S2C` de `online.js`.
 
 ### 8.1 Del cliente
 
@@ -560,7 +574,7 @@ JSON; `rid` opcional que vuelve en la respuesta; errores `{ t: 'error', code, me
 | `to_cheer` | en la grada, en `duels` | `{ duel: 'r2d3', i: 0..7 }` | `to_ok` |
 | `to_fan` | quien no es finalista, en `fans` | `{ cup, who: 't7' }` | `to_ok` |
 | `to_here` | jugador, con el primer toque en cada pregunta y con «¡Estoy aquí!» | `{}` | nada, o `to_state` si estaba en pausa |
-| `to_host` | quien manda | `{ do: 'pause'\|'hush'\|'resume'\|'next'\|'shorter'\|'final'\|'end'\|'leg'\|'lock'\|'kick'\|'until'\|'fast', on?, who?, at? }` | `to_state` |
+| `to_host` | quien manda | `{ do: 'pause'\|'hush'\|'resume'\|'next'\|'shorter'\|'final'\|'end'\|'leg'\|'lock'\|'kick'\|'until'\|'fast'\|'galaxy', on?, who?, at? }` | `to_state` |
 | `to_private` | quien manda, con amigos, en `lobby` con 2 o 3 | `{}` | `to_closed { reason: 'private', next: { code } }` a todos: una sala privada con los mismos planetas |
 | `to_again` | quien manda, en `finished` | `{ pace?: 'corto'\|'normal' }` | `to_state` en `lobby`, mismo código y gente |
 | `to_invite` · `to_invite_reply` | cuenta, solo con amigos y en `lobby` | `{ userId }` · `{ inviteId, accept }` | como `bd_invite` (TABLERO-ONLINE §4.4) |
@@ -588,15 +602,16 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
     past: [{ shape, stage, colors, day }],              // clase, solo en lobby: los tres últimos cielos con este título
     ownLevel: false,                                    // true: cada cual a su nivel (§5.5)
     hostId: null | 't1',                               // con amigos
-    config: { packs: [{ id, name, emoji }], difficulty: 2, pace: 'normal', rounds: null, questions: 5, calm, surprises, cheers, fans, crowd, slowMentions },
+    config: { packs: [{ id, name, emoji }], difficulty: 2, pace: 'normal', rounds: null, questions: 5, calm, surprises, cheers, fans, crowd, slowMentions },   // y galaxy: true, solo si el torneo lleva la Copa Galaxia
     plan: { duels: 3, cups: 2 },                       // rondas de clasificación y copas que va a haber, para «Cómo va»
     step: { kind: 'league' | 'cup' | 'final', n: 2, of: 3, name: null | 'cuartos' | 'semis' | 'final',
             special: null | 'dos-rumbos' | 'eclipse' | 'manos' | 'puente', draw: null | { cards: ['eclipse', 'manos', 'dos-rumbos'], pick: 1 } },
     sky: { lights: 98, points: [[12, 40], …] },          // points: los que ya se ven de «¿Qué será?», sin orden ni líneas
     duels: [{ id: 'r2d3', who: ['t4', 't9'], cup: null | 'luna', passes: 1, over: false, won: null, how: null }],   // won: ['t9'], solo en copas y acabado. how (final): { t4: 'comeback' | 'tie' | 'all-lights' | 'steady' }
     cups: null | [{ id: 'luna', who: ['t1', …], rounds: [{ name: 'semis', duels: [{ id, who, won: null | 't1' }] }], winner: null }],
+    galaxy: { teams: [{ cup: 'cometa', lead: 't2', instead: null, who: ['t9', …] }] },   // solo en teams y galaxy; en el resto, la clave no está (§24.6)
     scene: null | { id: 'copa', i: 2, of: 6, page: 0 },
-    ending: null | { crowdGoal: true, shape: 'ballena', stage: 2, lights: 402, colors: ['#…'], stars: [['t4'], ['t9', 't2'], []], cups: [{ cup, who, rivals: ['t9'] }], mentions: [{ who, id, arg: null | 100 | 'naturaleza' | 't9' }] },
+    ending: null | { crowdGoal: true, shape: 'ballena', stage: 2, lights: 402, colors: ['#…'], stars: [['t4'], ['t9', 't2'], []], cups: [{ cup, who, rivals: ['t9'] }], mentions: [{ who, id, arg: null | 100 | 'naturaleza' | 't9' }] },   // y galaxy: { cup, lead, instead, who }, si se ha jugado y desde su escena
   },
   you: {
     id: 't4', userId, role: 'player' | 'host',
@@ -608,9 +623,9 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
     fan: null | { cup, who, right: null | true | false },
     extra: null | { id, kind: 'retry' | 'hunt', question, left: 2 },      // desquite o Cazaluces; sin solución
     guess: null | { options: ['ballena', 'seta', 'velero', 'gato'], picked: null | 'seta' },
-    host: null | { needsHelp: ['t7'], endsAt, until: null | ms, suggest: null | 'shorter' | 'final', shorterEndsAt: null | ms, batches: 3, fill: null | 3, reportId: null },   // solo al profe
+    host: null | { needsHelp: ['t7'], endsAt, until: null | ms, suggest: null | 'shorter' | 'final', shorterEndsAt: null | ms, batches: 3, fill: null | 3, reportId: null },   // solo al profe. Y galaxy, si el torneo la lleva (§24.2)
     prizes: null | { coins, xp, finish: true, reason: null | 'few-answers' | 'day-cap' | 'guest' | 'cut-short', cup: null | 'luna', cupPaid: true, cupReason: null | 'few-people' | 'day-cap',
-                     stamp: { shape, stage, colors, lights, mention, seal, star: 4 }, home: { duels, lights, shape, learned, ask }, events, wallet },
+                     stamp: { shape, stage, colors, lights, mention, seal, star: 4 }, home: { duels, lights, shape, learned, ask }, events, wallet },   // y galaxy: { lead, coins, reason }, solo en el equipo que la gana
   } }
 ```
 `home` («Para contar en casa»): `learned` es la explicación de una que falló y acertó en el desquite, o de una acertada; `ask`, el enunciado de una que acertó.
@@ -624,7 +639,7 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
 ```
 `room.duel`:
 ```js
-duel: { id: 'r2d3', rule: 'league' | 'cup' | 'light' | 'final', special: null | …, passes: 1, questions: 5,     // questions: sin contar desempates
+duel: { id: 'r2d3', rule: 'league' | 'cup' | 'light' | 'final' | 'galaxy', special: null | …, passes: 1, questions: 5,     // questions: sin contar desempates
         lights: { p1: 2, p2: 3 }, marks: { p1: [1, 0, 1], p2: [1, 1, 1] },                                     // 1 = encendida
         ready: ['p2'],                                                                                          // quién ha dado a «¡Listo!»
         tie: null | { n: 1, who: ['p1', 'p2'] }, waiting: [], away: ['p2'],      // waiting: conectada, pero ya no se la espera («¿Sigues ahí?»); away: se ha caído o se ha ido
@@ -633,13 +648,13 @@ duel: { id: 'r2d3', rule: 'league' | 'cup' | 'light' | 'final', special: null | 
         finals: null | [{ cup: 'luna', who: ['p3', 'p8'] }], crowd: null | { lights: 36, bar: 0.8 },              // Gran Final; crowd, solo al corregir. bar: 0 a 1 respecto a la meta, tope 1; lights null con menos de 6
         won: null | ['p1'] }
 ```
-En la Gran Final, `lights`, `marks` y `players` solo llevan a finalistas y a ti; `answeredIds`, también.
+En la Gran Final, `lights`, `marks` y `players` solo llevan a finalistas y a ti; `answeredIds`, también. En la Copa Galaxia, a quienes llevan los equipos y a ti, y `duel` tiene dos campos más, `teams` y `team` (§24.6).
 
 **`to_pulse`**, cada 500 ms como mucho y solo si algo cambia, a quien no está en un duelo: `{ t: 'to_pulse', seq, sky: 98, left: 7, live: [{ d: 'r2d3', n: 3, over: false }] }`. `n`, preguntas jugadas: **no viaja cuántas luces lleva un duelo**. Durante Eclipse, `sky` no se mueve hasta el final de cada duelo. Con 2 duelos o menos en marcha, `live` va vacío y la pizarra enseña el cielo.
 **`to_moment`**, cartel para la pizarra y la grada, uno cada 10 s como mucho: `{ t, kind: 'last' | 'tie' | 'comeback' | 'all-lights' | 'bridge' | 'round-light', who: ['t4', 't9'], n: null | 100 }`. `last`, solo si va abierto. En Eclipse, ninguno hasta que acaba el duelo.
 **`to_cheers`**, a los del duelo y solo al corregir: `{ t, items: [0, 0, 5], n: 3 }`. Sin nombres.
-**`to_watch`**, la Gran Final para quien no contesta (la pizarra, la grada con el interruptor apagado y quien llegó durante la final): `{ t, room }`, la misma vista con `member: null`, sin `you`, y de las opciones solo el texto; la solución, solo al corregir.
-**`answered`** en un duelo: `{ t, index, playerId }`, sin cuentas; en la Gran Final, solo cuando contesta un finalista. **`room_closed`** de un duelo lleva siempre motivo `duel_over`, también si le sustituye otra pestaña: nunca `room_left`.
+**`to_watch`**, la Gran Final y la Copa Galaxia para quien no contesta (la pizarra, la grada con el interruptor apagado y quien llegó durante la final): `{ t, room }`, la misma vista con `member: null`, sin `you`, y de las opciones solo el texto; la solución, solo al corregir.
+**`answered`** en un duelo: `{ t, index, playerId }`, sin cuentas; en la Gran Final, solo cuando contesta un finalista; en la Copa Galaxia, solo quien lleva un equipo. **`room_closed`** de un duelo lleva siempre motivo `duel_over`, también si le sustituye otra pestaña: nunca `room_left`.
 **Al acabar**, `to_state` lleva además los premios de cada cual y, con 40 personas, pasa de los 6 KB (unos 9): se manda una vez.
 **`ending`** se rellena por escenas: lo que aún no se ha enseñado va a `null` o `[]`. En la Gran Final, todos los de `tour.duels` llevan el id `gf`.
 **`to_ok { rid }`** · **`to_left { code, reason: 'left' | 'replaced' | 'not_allowed' | 'mode_off' }`** · **`to_kicked { code }`** · **`to_closed { code, reason: 'idle' | 'host_left' | 'empty' | 'mode_off' | 'server_closing' | 'private' }`** · **`to_invite`, `to_invite_sent`, `to_invite_result`, `to_invite_closed`**, como los `bd_`.
@@ -651,9 +666,9 @@ Tamaños con 25 personas: `to_people` 4,1 KB, `to_state` 1,6, `to_pulse` 0,5 **[
 | | En su duelo | Grada | Pizarra |
 |---|---|---|---|
 | `to_state`, `to_people` | sí | sí | sí, con `role: 'host'` |
-| `room` | el suyo | la Gran Final | no |
+| `room` | el suyo | la Gran Final y la Copa Galaxia | no |
 | `to_pulse`, `to_moment` | no | sí | sí |
-| `to_watch` | no | solo si no contesta | sí, en la Gran Final |
+| `to_watch` | no | solo si no contesta | sí, en la Gran Final y en la Copa Galaxia |
 | Marcador de un duelo normal | el suyo | no | no: solo cuántas preguntas van |
 
 ### 8.4 Lo que no viaja, o no antes de tiempo
@@ -663,6 +678,7 @@ Tamaños con 25 personas: `to_people` 4,1 KB, `to_state` 1,6, `to_pulse` 0,5 **[
 - En Eclipse no viajan ni luces ni marcas de nadie más, ni momentos, ni el cielo se mueve hasta el final.
 - Las parejas, hasta `vs`; la carta, hasta `draw`; la copa, hasta `cups`; la figura, las copas ganadas y las menciones, hasta su escena.
 - **Nunca, a nadie, ni al profe en directo**: puntos internos, luces de un duelo que no es el tuyo (salvo las finales), quién ha fallado, puestos, totales por persona, qué copa junta a quienes van mejor, a quién ha elegido cada cual ni cuántas veces, quién anima.
+- De la Copa Galaxia: los equipos, hasta `teams`; quién la gana, en `ending`, hasta su escena; y nunca, quién ni cuántos de un equipo han acertado, ni cuántos cuentan en una pregunta (§24.6).
 
 ### 8.5 Errores
 
@@ -673,9 +689,9 @@ De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already
 | Ruta | Respuesta |
 |---|---|
 | `GET /api/tournaments/options?kind=` | `{ packs: [{ id, name, emoji, shorts: { 1: 200, … }, enough: { 1: true, … } }], difficulties, paces: [{ id, minutes }], limits }` |
-| `GET /api/tournaments/mine?before=` | `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`: las copas, todas con la primera página; las estampas, de 24 en 24. `mention`, ya en palabras y sin nombres |
+| `GET /api/tournaments/mine?before=` | `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`: las copas, todas con la primera página; las estampas, de 24 en 24. `cup` puede ser también `galaxia`, solo en `cups`. `mention`, ya en palabras y sin nombres |
 | `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` | `{ room: { game: 'tournament', code, kind, title, hostName, players, maxPlayers, guestsAllowed, joinable, reason } }`. Sin `torneo=1`, `client_outdated` |
-| `GET /api/profile/:username` | añade `tournamentCups: [{ cup, month }]`, 12 como mucho. **Sin clase ni día**: no salen del servidor |
+| `GET /api/profile/:username` | añade `tournamentCups: [{ cup, month }]`, 12 como mucho; también con `cup: 'galaxia'`. **Sin clase ni día**: no salen del servidor |
 
 ## 9. Caídas, tardanzas y reinicios
 
@@ -688,7 +704,7 @@ De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already
 | **Se apaga la tableta o se va el wifi, sin avisar** | A las conexiones con `?torneo=1` se les pregunta cada 5 s; a los 10 sin contestar se la da por ausente, sin cerrar el socket. Con el latido de hoy (30 s) se tardaría de 30 a 60 s en notarlo **[leído]** |
 | **45 s fuera al hacer parejas** | No se la empareja. En cuanto esté, entra en la ronda siguiente. Si le tocaba copa, vale la repesca (§4.5). Con menos de 45 s, se la empareja |
 | **Llega tarde, en clasificación** | Entra en la ronda siguiente. Lo no jugado vale la media (§4.4). Mientras, Cazaluces |
-| **Llega tarde, con las copas en marcha** | Duelos de luces desde la ronda siguiente, y la grada en la final. No opta a copa. Durante la final, contesta con la grada desde la pregunta siguiente |
+| **Llega tarde, con las copas en marcha** | Duelos de luces desde la ronda siguiente, y la grada en la final. No opta a copa. Durante la final, contesta con la grada desde la pregunta siguiente. Durante la Copa Galaxia, entra en el equipo que tenga menos gente (§24.9) |
 | **Con amigos** | Solo se entra en la espera; volver, siempre |
 | **Se va o la sacan** | No se la vuelve a emparejar; su duelo acaba con las luces que tenía. Si la saca el profe, no vuelve con ese nombre ni esa cuenta |
 | **Se cae el profe** | **El torneo sigue solo**; se para únicamente en la espera y en la ceremonia. Si en 3 min no ha vuelto, la ceremonia también sigue, se paga y se guarda el informe |
@@ -701,14 +717,14 @@ Todas las vueltas acaban en una función, `seat(conn, persona)`: enlaza el sitio
 
 1. **Al apagar**: el torneo guarda primero y el hub del Trivial después, **todo en `saved_rooms`**: una fila `kind = 'room'` con `mode: 'tournament'` en su estado, y una por duelo. Nadie cobra ni sale. Cuesta 27 ms con 12 duelos **[medido]**.
 2. **Al arrancar** (`index.js`): `online.recover()` aparta las filas de torneo y, **después**, `tournaments.recover(filas)` busca cada duelo por su código **y mira su estado**: si falta, está cerrado o ya está en `finished`, lo cierra. Este último caso es real: si con el servidor parado se quita el juego en línea a los dos, el duelo vuelve acabado antes de que exista el torneo **[medido]**. Al revés los daría por perdidos. La fila se borra en la misma transacción, con `secure_delete`: hay nombres de niños.
-3. **Un duelo que no se pudo recuperar** se cierra con las luces de la última corrección y las reglas de desempate que no necesitan pregunta. El torneo no se cae por un duelo. Un duelo sin torneo se cierra sin pagar y se anota.
+3. **Un duelo que no se pudo recuperar** se cierra con las luces de la última corrección y las reglas de desempate que no necesitan pregunta. El torneo no se cae por un duelo. Un duelo sin torneo se cierra sin pagar y se anota. La sala de la Copa Galaxia, igual; si no se había corregido ninguna pregunta, no la gana nadie (§24.9).
 4. **Seguir**: en clase, en pausa hasta que el profe dé a «Seguir»; la pizarra dice «Han vuelto 18 de 25». Con amigos, al volver todos o a los 30 s. Una sola orden reanuda todo.
 5. Más de 15 min apagado, u otra versión de lo guardado (`SAVE_VERSION`): el torneo termina, paga lo jugado y guarda el informe.
 6. Las pestañas reciben `server_restarting`, esperan y vuelven solas. **La sala del torneo carga todas sus piezas al entrar**, no a mitad, para no mezclar versiones.
 
 ### 9.2 Pestañas de la versión anterior
 
-- El cliente nuevo se conecta con `?torneo=1` → `conn.tournament = 1`. Sin él, `client_outdated` y el aviso de recargar de siempre, al escribir el código, al invitar y al volver.
+- El WebSocket del cliente lleva `?torneo=2` (`TOURNAMENT_CLIENT`) → `conn.tournament = 2`. Sin él, `client_outdated` y el aviso de recargar de siempre, al escribir el código, al invitar y al volver. Con `1`, de la versión anterior, se juega a todo menos a un torneo con la Copa Galaxia (§24.9). El `torneo=1` de las direcciones REST es otra cosa, un sí o no, y no cambia.
 - `room` de un duelo no se manda nunca a una conexión sin `tournament`.
 - Formatos: el nivel más bajo **de todo el torneo** al empezar cada ronda.
 - Volver a la versión anterior del servidor: arranca, descarta el torneo a medias y sus duelos al arrancar (lo apunta en el registro como «sala no válida»), y vacía la tabla **[probado]**: no queda ningún nombre guardado. Ignora las tablas nuevas, el interruptor y el modo que no conoce: perfil, estadísticas, logros, tienda, colección y Panel se abren igual, también con un marco y un título de torneo puestos (sale el de siempre). El informe de un torneo se abre como el de una clase, con «undefined s por pregunta» y «0 puntos de media». Al volver a la versión nueva está todo **[probado]**.
@@ -745,12 +761,14 @@ CREATE TABLE IF NOT EXISTS tournament_players (          -- la vitrina: solo cue
 CREATE INDEX IF NOT EXISTS idx_tournament_players_user ON tournament_players (user_id, finished_at DESC);
 
 ```
+La `587_tournament_galaxy.js` añade dos columnas a `tournament_players`, para la Copa Galaxia (§24.8).
 El torneo en marcha **no tiene tabla propia**: va en `saved_rooms` (§9.1), que ya se vacía al arrancar y ya está fuera de las copias de seguridad.
 
 ### 10.2 Historial, estadísticas e informe
 
 - Un torneo es **una** partida: `activity.recordGame({ mode: 'tournament', online: true, weeklyPoints: 0, won: ganó copa que vale, place: null, players, … })`. Cada respuesta, por `recordAnswer` con ese mismo modo: repaso, misiones y planetas siguen contando.
 - Nada va a `online_matches` (serían 60 filas por torneo).
+- La Copa Galaxia no cuenta como ganar la partida. Sus preguntas van al informe como las demás; ni los equipos ni quién la gana salen en él.
 - `TOURNAMENT_MODE` entra en `services/stats.js`, `adultos/info.js`, `adultos/admin.js` (`MODE_NAMES`) y los textos de `mode` del historial.
 - **Informe del profe**: uno por torneo (dos en Sesión). `buildReport` pasa a aceptar este objeto; el de una clase normal no cambia:
 ```js
@@ -783,6 +801,7 @@ Se pagan **una vez, al entrar en `ceremony`**, cada persona en su propia transac
 | Cada acierto, también en la grada | `coinsPerCorrect` y `xpPerCorrect` × dificultad | 1 moneda y 10 XP |
 | **Terminar** | 40 monedas y 60 XP, 3 veces al día | igual, 3 veces al día |
 | **Ganar una copa**, la que sea | 40 monedas más, 1 vez al día | 40 más, 2 veces al día |
+| **Que tu equipo gane la Copa Galaxia** | no la hay | 20 más, 1 vez al día (§24.8) |
 | Desquites, ánimos, sello, llegar a la final, meta de la grada | nada | nada |
 
 - Sin trofeos de liga, sin puntos semanales, sin bonus de partida perfecta. Lo calcula `prizes.js` con los aciertos; lo que lleve sumado el motor se ignora.
@@ -808,6 +827,7 @@ Categoría `online`, en `server/data/achievements.js`. Contadores `torneo:*`; su
 | `torneo-copa` | Con la copa en alto | ganar N copas que valen | 1 · 3 · 10 | marco `copa-luz`, «Copa de luz» (legendario) |
 
 Monedas de cada nivel, como los logros de su altura. **Solo uno de ocho pide ganar el torneo.** Los marcos piden tres `style` nuevos en `FRAMES` y su dibujo en `art/avatars.js` (`cord`, `sky`, `cup`; dibujados en `art/marcos-torneo.js`). Los premios de catálogo se dan con el primer nivel, como hoy.
+La Copa Galaxia no tiene logro propio, y no suma ni en `torneo-copa` ni en `torneo-grada` (§24.8).
 **Misiones**: ninguna nueva. Terminar un torneo cuenta como partida para las que ya hay y para Suspiro en su temporada.
 
 ### 11.3 La estampa y la vitrina
@@ -815,7 +835,7 @@ Monedas de cada nivel, como los logros de su altura. **Solo uno de ocho pide gan
 - **Estampa**: la figura, los colores de los planetas jugados (hasta 3), el `stage`, las luces entre todos, la mención propia, **tu estrella brillando en el dibujo**, la fecha y, si acertó el pronóstico, el sello «Buen ojo». Se dibuja con código.
 - **«Mi vitrina»**, en el perfil: copas arriba, estampas debajo, lo último primero. **Sin huecos, sin «12 de 50», sin nada que falte.** Vacía, una frase.
 - **La de otra persona**: solo sus copas, con el mes.
-- Las tres copas valen lo mismo y no hay premio por juntar las tres.
+- Las tres copas valen lo mismo y no hay premio por juntar las tres. La Copa Galaxia sale en la vitrina de quien llevaba el equipo, como una copa más.
 
 ## 12. Pantallas
 
@@ -828,7 +848,7 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 1. **Tú eres siempre el lado azul**, a la izquierda; el rival, naranja; el tercero, lima. Con nombre y avatar: nunca depende solo del color.
 2. **Un fallo es una luz sin encender**: ni cruz, ni rojo, ni sonido de error. La última luz es más grande y lleva «×2». La de la pregunta en curso es un aro que late, **sin relleno**: llena parecería ganada.
 3. **La cuerda de luz** tiene tope: la estrella nunca llega al borde.
-4. Las tres copas, mismo tamaño, pie y altura: Cometa turquesa, Estrella coral, Luna violeta. Nunca oro, plata y bronce.
+4. Las tres copas, mismo tamaño, pie y altura: Cometa turquesa, Estrella coral, Luna violeta. Nunca oro, plata y bronce. La Copa Galaxia es dorada y con un planeta: es otra, de toda la clase, no la primera de una lista.
 5. Los nombres se encogen hasta que caben (`encogeNombre`); mínimo en pizarra, 24 px.
 6. **Respuestas propias**: en las de cuatro opciones, cada pantalla las pinta en un orden suyo (semilla: persona y pregunta). El color, la forma, la letra y la tecla van con **el sitio**; lo que se manda es el índice de siempre. Verdadero y falso no se mueven. Solo cambia el cliente, y vale en todos los duelos y en la Gran Final.
 7. Móvil desde 360×640 **sin desplazar**, menos «crear en clase», la vitrina y lo que se ponga con letra grande. Botones de 44 px o más.
@@ -855,6 +875,7 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 | **«¿Con quién vas?»** | Por cada copa, sus finalistas. Se elige una persona en total |
 | **Gran Final, finalista** | Como el duelo, con su copa en el marcador |
 | **Gran Final, grada** | En lugar del marcador, tira «La grada» con la barra de luces de todos y el dibujo de la cuerda de cada copa, sin nombres pequeños. Debajo, la pregunta, igual que en un duelo |
+| **Copa Galaxia** | Primero, tu equipo; después, las preguntas, con las dos filas de luces de tu equipo arriba (§24.7) |
 | **Ceremonia** | Mira a la pizarra, con tu copa o tu mención. Con amigos, la ceremonia entera aquí |
 | **Lo que te llevas** | Tu estampa con tu estrella, premios, «Para contar en casa» y, quien manda, «Otro torneo» y «Uno corto» |
 | **Se corta la conexión** | Sobre la pantalla: «Volviendo a tu duelo…» |
@@ -879,16 +900,18 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 | **Reparto** | Bajan las copas a la vez y los avatares vuelan a la suya, de seis en seis y al azar |
 | **Cuadro** | Una banda por copa. Quien pasa lleva una estrella y el color de su copa; quien no, conserva letra y brillo. Se ve cuando han acabado todos los cruces de la ronda: hasta entonces, todos salen iguales. **Con más de 27 personas, una copa cada vez, 12 s**, con las otras en chapas arriba |
 | **Gran Final** | Pregunta en grande (64 px), respuestas (48) y **sin color, forma ni letra**, y una tira por copa con su cuerda y sus bolitas, sin números. Al corregir, la buena se enciende, manda la explicación y sale «La grada enciende 36 luces». Con una sola copa, «final sola»: los avatares a los lados |
+| **Copa Galaxia** | Los equipos; después, la pregunta en grande y una tira por equipo con sus dos filas de luces (§24.7) |
 | **Ceremonia** | §6.2. Copas: quien gana sube con su guía, con su rival al lado. Momentos: de tres en tres en el centro, en orden al azar, y cada avatar vuelve a su estrella; con «Deprisa», 4×3 tarjetas por página |
 | **Foto final** | El cielo con todos los avatares debajo y el título de la clase, 10 s sin botones encima. No se guarda ninguna imagen |
 | **Final** | Lo mismo con «Otro torneo» y «Terminar», y la frase «El informe está en «Mis informes»». **Sin botón que lo abra**: el informe dice quién puede necesitar ayuda, y esta pantalla la ve toda la clase |
 | **Pausa, silencio, vuelta** | A pantalla completa. «Han vuelto 18 de 25» |
 
-**La barra del profe** va abajo y se esconde a los 4 s sin mover el ratón, aunque el ratón se haya quedado encima; con el teclado, a los 8. Solo se queda si tiene un cuadro abierto. **Nunca tapa un botón grande**: «Cómo va», la pausa y el silencio le guardan su sitio debajo (`--barra`, su alto). Se maneja con teclado: Pausa · Silencio · Siguiente · Una ronda menos · Ir ya a la Gran Final · Entrada abierta o cerrada · Sonido · Leer otra vez · Quiénes están (sacar a alguien) · Acabar. Arriba, «Acaba sobre las 11:52 · Tenéis hasta las 12:00». Si preguntan qué copa es mejor, hay una respuesta corta preparada. «Puede que Lucía necesite ayuda» sale ahí, como un punto con número, **nunca en grande**: la pizarra la ve toda la clase, así que el nombre solo aparece al abrirlo.
+**La barra del profe** va abajo y se esconde a los 4 s sin mover el ratón, aunque el ratón se haya quedado encima; con el teclado, a los 8. Solo se queda si tiene un cuadro abierto. **Nunca tapa un botón grande**: «Cómo va», la pausa y el silencio le guardan su sitio debajo (`--barra`, su alto). Se maneja con teclado: Pausa · Silencio · Siguiente · Una ronda menos · Ir ya a la Gran Final · Quitar o poner la Copa Galaxia · Entrada abierta o cerrada · Sonido · Leer otra vez · Quiénes están (sacar a alguien) · Acabar. Arriba, «Acaba sobre las 11:52 · Tenéis hasta las 12:00». Si preguntan qué copa es mejor, hay una respuesta corta preparada. «Puede que Lucía necesite ayuda» sale ahí, como un punto con número, **nunca en grande**: la pizarra la ve toda la clase, así que el nombre solo aparece al abrirlo.
 
 ### 12.4 Dibujos
 
 Pasan de las maquetas: tres copas y emblemas, las cuatro rondas, seis figuras (ballena, cohete, velero, gato, seta, corona) y la estampa con tu estrella. **Se han dibujado**: dragón, tortuga, búho, pulpo, jirafa, tetera, los tres marcos, el planeta tapado (`planetaTapadoEl`) y Lumi pidiendo silencio (`silencioEl`), estos dos en `art/torneo/rondas.js`. Una figura son de 14 a 26 puntos y su línea en una caja de 100×70; tiene que reconocerse sin leer el nombre, y sin líneas no se tiene que adivinar hasta la mitad de los puntos.
+Falta dibujar la Copa Galaxia y su emblema (§24.12).
 Los puntos van en `shared/torneo/figuras.js` y el dibujo en `art/torneo/cielo.js`. **Se sortea y se ofrece en «¿Qué será?» solo entre `DRAWN_SHAPES`**, las que ya están en los dos sitios; `SHAPES` es la lista completa.
 
 ## 13. Textos
@@ -908,6 +931,7 @@ Español de España, corto, sin dar por hecho niño o niña. `{…}` lo rellena 
 | Se ajusta | Para acabar a las {hora}: {2} rondas y copas. |
 | Crear, nota | El tiempo cuenta desde que empezáis, sin lo que se tarda en entrar. |
 | Interruptores | Rondas sorpresa · Ánimos de la grada · «¿Con quién vas?» · La grada contesta en la final |
+| Copa Galaxia | Todos sus textos, en §24.11 |
 | Botón | ¡Crear torneo! |
 | Sala, alumno | **¡Has encendido tu luz!** Elige tu saludo. |
 | Saludos | ¡Hola! · ¡A por ello! · ¡Suerte! · ¡Que gane el mejor duelo! · ¡Vengo con ganas! · ¡Nos divertimos! |
@@ -1072,7 +1096,7 @@ Cuatro momentos nuevos en `public/js/art/guias/frases/`: `duel` (en el «VS»), 
 
 - **Teclado**: todo se puede hacer sin ratón. En el duelo, las teclas de siempre (1 a 4, A a D; unir, ordenar, mapa, reloj y monedas con las suyas). Dos rumbos: 1 a 3. Grada: tabulador por duelos, luego por ánimos. Pizarra: `Espacio` pausa, `→` siguiente, `S` silencio, `L` leer otra vez, `Escape` cierra la barra. Nada pide pulsar deprisa.
 - **Foco**: al cambiar de fase va al título de la pantalla; al llegar una pregunta, al enunciado; nunca se pierde en un botón que ya no está. Mientras se escribe, ningún aviso roba el foco.
-- **Lector**: una sola zona viva y educada por pantalla. Dice, por este orden: con quién juegas y cuántos ganan; la pregunta; «Has acertado. Llevas 3 luces, Marta lleva 2»; el resultado. No lee pulsos, ánimos, momentos ni el reloj, salvo «Quedan 5 segundos». En Eclipse: «Lo de Marta está tapado». El Puente: «Lleváis 4 tablas de 6». Cuerda, planetas y cielo son imágenes con su frase; las cartas, texto.
+- **Lector**: una sola zona viva y educada por pantalla. Dice, por este orden: con quién juegas y cuántos ganan; la pregunta; «Has acertado. Llevas 3 luces, Marta lleva 2»; el resultado. No lee pulsos, ánimos, momentos ni el reloj, salvo «Quedan 5 segundos». En Eclipse: «Lo de Marta está tapado». El Puente: «Lleváis 4 tablas de 6». La Copa Galaxia: «Has acertado. Tu equipo lleva 5 luces» (§24.11). Cuerda, planetas y cielo son imágenes con su frase; las cartas, texto.
 - **Letra grande**: a 360×640 el duelo, «VS» y unir caben; el resto se desplaza en vertical, nunca en horizontal, y el botón principal queda a la vista. En el duelo se quita antes la guía que encoger el texto.
 - **Menos movimiento** (`reducedMotion()`): todo aparece ya puesto; ni cartas que se mezclan, ni avatares que vuelan, ni confeti, ni luz que late. **Los tiempos no cambian**, para no descuadrar la sala.
 - **Contraste**: luz encendida y apagada se distinguen por forma (llena con brillo, o solo borde). Alto contraste quita degradados de fondo tras los textos.
@@ -1090,7 +1114,7 @@ Cuatro momentos nuevos en `public/js/art/guias/frases/`: `duel` (en el «VS»), 
 - **Soplar**: cada pantalla tiene las respuestas en otro sitio y de otro color, hay hasta tres tandas de preguntas por ronda, cambia el orden de un duelo a otro y la pizarra no da pistas de color. «¡La azul!» no le sirve a nadie. Decir la respuesta en voz alta sigue sirviendo: eso es del profe.
 - **Ayuda**: quien no contesta nada en un duelo sale en la barra del profe, no en grande.
 - **La hora**: «Tenemos hasta las…» (§6.1). El profe no tiene que echar cuentas con 25 niños delante.
-- **Suena el timbre**: «Ir ya a la Gran Final» (unos 4 min, ceremonia corta) o «Acabar ya» (1 min). Siempre hay cielo y se cobra.
+- **Suena el timbre**: «Ir ya a la Gran Final» (unos 4 min, ceremonia corta) o «Acabar ya» (1 min). Siempre hay cielo y se cobra. La Copa Galaxia se cae sola si no da tiempo.
 - **Proyector malo o sin sonido**: nada depende del sonido ni de distinguir dos colores.
 
 ## 16. Seguridad y límites
@@ -1131,6 +1155,7 @@ Ninguna parte se entrega sin las suyas en verde, y **toda la batería de siempre
 **Pantallas**, en navegador, con ojo humano en las capturas: 360×640, 390×844, 768×1024, 1366×768 y 1920×1080; letra grande, alto contraste y menos movimiento; nombres de 16 letras con «_» y sin él; solo teclado; sin errores en consola ni textos cortados; `views/sala/juego.js` sin `env.duel`, igual píxel a píxel.
 **Reloj y monedas** (`tests/integration/torneo-hacer.test.js`): dentro de un duelo, a 360×640 y con los dedos; en la Gran Final no salen.
 **Al unir**: un torneo de 25 en navegadores con pizarra y otro de 5 con amigos, a tiempo real; actualización a mitad; red lenta; `carga.mjs` con torneos; y arrancar la versión publicada con una base que tenga un torneo guardado.
+**Copa Galaxia**: las suyas, en §24.13.
 
 ## 18. Reparto
 
@@ -1183,7 +1208,7 @@ regla({ size, special, goal, pay })   copa({ size, cup, who, rivals })   momento
 // B → E · una vez, al entrar en la ceremonia
 settle({ tournament: { kind, title, hostId, packs, difficulty, pace, lights, shape, stage, colors, startedAt, finishedAt },
          people: [{ id, userId, name, isGuest, here, lights, duels, answers: [{ correct, difficulty, crowd }], asked, answered, cup, rivalAnswered,
-                    comebacks, notGivingUp, mention, seal, star, rounds, blank, home, eventRewards }],
+                    comebacks, notGivingUp, mention, seal, star, rounds, blank, home, eventRewards }],   // y galaxy: { lead, share }, solo en el equipo que gana la Copa Galaxia
          entries: [{ key, q, options, order, votes, blank, correct, answered }] }) → Map(id → prizes)       // la forma de you.prizes
 ```
 
@@ -1299,3 +1324,373 @@ Con el torneo entero, a tiempo real y en el ordenador de trabajo (4 núcleos, co
 | Actualización del servidor con 25 dentro | cierra en 0,5 s y arranca en 0,8 s; con la máquina muy cargada, hasta 6 s |
 | Robot | 1000 semillas de 1000, la mitad de ellas con lo del cierre: 600 de clase y 400 de amigos, de 4 a 40 personas, en Normal, Corto y Sesión, con ninguno, uno o dos reinicios |
 | Versión publicada con una base que tenía torneos acabados y uno a medias | arranca, descarta el de a medias, y todas las pantallas y rutas de siempre responden. Al volver a la nueva, los acabados siguen ahí |
+
+## 24. La Copa Galaxia
+
+**Aprobada por el dueño; sin construir.** Este punto es su contrato. Ya están en el código, con sus pruebas (`tests/unit/torneo-galaxia.test.js` y `torneo-contrato.test.js`): constantes, configuración, tiempos y minutos (`shared/torneo/online.js` y `galaxia.js`), reglas (`reglas.js`), la versión del cliente (`version.js`) y los mensajes de ejemplo de cada momento (`EXAMPLES.galaxy`, y las fases `teams` y `galaxy` de `player`, `crowd` y `host`, en `public/dev/torneo-ejemplos.js`). Faltan el servidor, los datos y las pantallas.
+**Con la opción apagada, todo es como en los 23 puntos de arriba, también cada mensaje.**
+
+### 24.1 Qué es
+
+Lo que aprobó el dueño, y no se cambia sin decírselo:
+
+1. Una final por equipos, **para que juegue toda la clase**, justo después de la Gran Final.
+2. Cada persona que ha ganado una copa lleva un equipo. El juego reparte al resto: con 19 quedan 7, 6 y 6.
+3. Cinco preguntas, las mismas para todos y a la vez, cada cual en su pantalla.
+4. Dos luces por pregunta: una si acierta quien ganó la copa y otra si acierta al menos la mitad de su equipo. La última vale doble.
+5. Gana el equipo con más luces. Si empatan, una pregunta más, solo para quienes llevan esos equipos.
+6. Quien lleva el equipo que gana guarda la Copa Galaxia en su vitrina y todo su equipo se lleva unas monedas. Nadie pierde la copa que ya tenía.
+7. Los equipos salen igualados según cómo haya ido cada cual en los duelos, sin decirlo en la pizarra. Tampoco se dice quién ha fallado.
+
+| | |
+|---|---|
+| Dónde | Solo en los torneos de clase |
+| De salida | **Apagada, cada vez que se crea un torneo**: no se recuerda de un día para otro. «Otro torneo», con la misma gente, la conserva |
+| Cuántas personas | 8 o más. De 8 a 11, dos copas y dos equipos; desde 12, tres |
+| Cuánto alarga | Unos 3 minutos. En Corto, con 3 preguntas, unos 2 (§24.2) |
+
+### 24.2 Cuándo se juega
+
+**Se decide una sola vez, al acabar la Gran Final** (`galaxyWhy`, en `reglas.js`). Se juega si no hay nada en contra; si hay varias cosas, la que se dice es la primera de esta tabla. Hasta entonces, la barra del profe dice lo que pasaría si se decidiera ahora:
+
+| `you.host.galaxy` | Cuándo | La barra dice | Botón |
+|---|---|---|---|
+| `part` | primera parte de una Sesión | La Copa Galaxia, al acabar la segunda parte. | – |
+| `skip` | la ha quitado el profe, o ha dado a «Ir ya a la Gran Final» | Sin Copa Galaxia. | Poner la Copa Galaxia |
+| `people` | menos de 8 personas | Sin Copa Galaxia: hacen falta ocho personas. | – |
+| `cups` | menos de dos copas con quien lleve su equipo | Sin Copa Galaxia: hacen falta dos copas con quien las ha ganado. | – |
+| `time` | hay hora de acabar y no da tiempo | Sin Copa Galaxia: no da tiempo antes de las {10:45}. | – |
+| `on` | nada en contra | Al final, la Copa Galaxia. | Quitar la Copa Galaxia |
+
+- **Personas**: las que se emparejarían en una ronda (están, o se han caído hace menos de 45 s, y contestan). En la espera, las que se prevén (`forecast.size`).
+- **Copas**: antes de la Gran Final, las que va a haber (`plan.cups`); al acabarla, las que tienen quien lleve su equipo (§24.3). No se espera a nadie.
+- **Hora**: lo que falta hasta el final, contando la Copa, no cabe. Al acabar la Gran Final eso es `galaxyMinutes()` más la ceremonia por sus relojes (telón, cielo, copas, momentos y aplauso), sin redondear. **Es lo primero que se cae**: `plan()` no la cuenta, no quita ninguna ronda por ella, y la barra no propone por ella ni «Una ronda menos» ni «Ir ya».
+- «La grada contesta en la final», apagado, no la quita: aquí contesta todo el mundo.
+- **No se anuncia a la clase antes de tiempo**, ni en la espera ni en «Cómo va»: a lo mejor no da tiempo. Se ve al salir los equipos. En la espera, el profe la ve y la cambia en «Cambiar el torneo».
+- **Si no se juega**, de la Gran Final a la ceremonia, como siempre. A la clase no se le dice nada; al profe, la razón se le queda en la barra durante la ceremonia (si se empezó y no la ha ganado nadie, `skip`).
+- **Corto**: 3 preguntas; también si el plan ha bajado a 3 para llegar a la hora. **Sesión**: solo al acabar la segunda parte.
+- Pide `q` + 2 preguntas nuevas, como otra Gran Final. Cuentan en el aviso de «faltan preguntas» al crear (`shortsNeeded({ galaxy })`) y en `capacity`; si no llegan, se apaga la opción y el aviso se va. Si se vuelve a poner con el torneo en marcha y faltan, se repiten las más antiguas, como siempre.
+
+**Lo que alarga** **[simulado]**, contando los equipos, las preguntas, el desempate si lo hay y su escena. En cada celda, la mitad de las veces · lo que no se pasa 9 de cada 10:
+
+| | 4.º y 6.º | 1.º | «Con calma», 19 personas | Lo que se anuncia |
+|---|---|---|---|---|
+| 5 preguntas | de 2,4 a 2,7 min · 3,1 | de 3,0 a 3,2 · 3,7 | 4.º, 2,6 · 1.º, 3,3 | Unos 3 minutos más |
+| 3 preguntas | de 1,6 a 1,9 · 2,1 | de 1,9 a 2,0 · 2,4 | 4.º, 1,8 | Unos 2 minutos más |
+
+«Acaba sobre las…» y «Unos N minutos» la cuentan solo si se va a jugar (`on`): 25 personas en Normal, 22 en vez de 19. En una Sesión, solo en la segunda parte.
+
+**Mandos**, además de Pausa, Silencio, Entrada y «Quiénes están», que son los de siempre:
+
+| Mando | Hasta que acaba la Gran Final | En los equipos (`teams`) | En las preguntas (`galaxy`) |
+|---|---|---|---|
+| **Quitar** o **Poner la Copa Galaxia** | desde la presentación, sin confirmar y las veces que se quiera | no sale | no sale |
+| **Siguiente** | en `final`, con confirmación: la cierra con sus luces y pasa a los equipos | a las preguntas, sin confirmar | con confirmación: la cierra con las luces que haya, y el empate se decide sin más preguntas (§24.5). Sin ninguna pregunta cerrada, no la gana nadie |
+| **Ir ya a la Gran Final** | la quita; se puede volver a poner | no sale | no sale |
+| **Acabar ya** | como siempre: sin final ni copas, ni Copa Galaxia | ceremonia corta **con las copas ya ganadas**; la Copa Galaxia no la gana nadie | igual, y lo contestado cuenta |
+
+`to_host { do: 'galaxy', on }` contesta `wrong_phase` si el torneo no la lleva («Este torneo no lleva Copa Galaxia.»), en la espera («Eso se cambia en «Cambiar el torneo».»), en la primera parte de una Sesión («Eso, en la segunda parte.») y desde los equipos («Eso ya no se puede cambiar.»). Sin el profe, `teams` y `galaxy` siguen solas; la ceremonia le espera, como siempre (§9).
+
+### 24.3 Los equipos
+
+**Quién lleva cada uno** (`teamLeads`). Quien ha ganado la copa. **Si ya no está**, otra persona de su final, la que mejor iba por dentro; `instead` dice a quién sustituye y la pizarra pone «en lugar de {Pixelina}». Quien ganó la copa la conserva; quien sustituye guarda la Copa Galaxia si la gana. Una copa sin nadie de su final no tiene equipo.
+
+**El reparto** (`makeTeams`, función pura):
+
+1. **Tamaños iguales**, contando a quien lo lleva: una persona más como mucho, y a qué equipo le toca se sortea. 11 → 6 y 5 · 12 → 4, 4 y 4 · 19 → 7, 6 y 6 · 25 → 9, 8 y 8 · 40 → 14, 13 y 13.
+2. A cada persona se le supone lo que acierta por su sitio en el orden interno (`tour.order`, el que hizo las copas): de 0,9 quien mejor va a 0,55 quien peor va. Quien ha llegado tarde, en el medio.
+3. De cada equipo salen las luces que se esperan por pregunta: la de quien lo lleva y la del equipo, que es lo probable que es que acierte la mitad.
+4. Seis repartos al azar; cada uno se mejora cambiando personas de equipo hasta que las luces esperadas no se pueden parecer más. Entre los que quedan casi igual que el mejor (0,03 luces), **a suertes**: la misma clase no sale siempre igual.
+
+Entran todas las personas que se emparejarían en una ronda. Tarda 7 ms con 19 personas y 30 con 40 (79 la peor vez) **[medido]**.
+
+**El orden interno no sale de aquí**: los equipos van por orden alfabético de su copa; la gente de cada uno, barajada; y ningún texto dice que estén igualados ni cómo. En Ayuda, solo que «el juego hace los equipos para que estén igualados».
+
+**Una vez hechos no se rehacen.** Quién entra después, quién se va y quién vuelve, en §24.9.
+
+### 24.4 Las dos luces
+
+`teamLights(teams, did)`, al corregir cada pregunta. `did`: `true`, ha acertado; `false`, ha fallado o la ha dejado en blanco; quien no cuenta, no sale.
+
+| Luz | Se enciende si |
+|---|---|
+| La de quien lo lleva | acierta. Si no cuenta en esa pregunta, va con la del equipo hasta que vuelva |
+| La del equipo | acierta **al menos la mitad del resto del equipo**, sin quien lo lleva y solo entre quienes cuentan. Hacia arriba: de 2, 1 · de 3, 2 · de 5, 3 · de 6, 3 · de 13, 7 |
+
+- **Quién cuenta**: quien tenía la pregunta desde el principio y está (conectada, y contesta o toca: el `isHere` de los duelos, §4.1, 6). **En blanco es no acertar**; a la segunda seguida sin tocar la pantalla deja de contar, y vuelve a contar en cuanto la toca. Quien se cae deja de contar en la pregunta que no llegó a contestar.
+- **Con menos de tres contando en algún equipo** (`GALAXY.minCrew`), esa luz es la misma para todos: la mitad de todos los equipos juntos y, si ni juntos llegan a tres, encendida. Así no señala a nadie y no cambia quién gana. Solo pasa si falta gente: al hacerse los equipos, el más pequeño tiene tres además de quien lo lleva.
+- La última vale doble en las dos filas: 12 luces como mucho por equipo; con 3 preguntas, 8.
+- **El cielo** (§4.8): cada acierto enciende una luz, dos en la última, también el de quien lleva equipo; suma lo mismo a posibles. Las luces de los equipos no van al cielo.
+
+**Qué se puede deducir.** En la pizarra, una luz de equipo apagada dice «menos de la mitad» y nada más. La de quien lo lleva se ve encendida o apagada, como la de quien juega la Gran Final: es la regla 4. En su propia pantalla, quien acierta y ve apagada la de su equipo sabe algo más: con 5 o más contando, no quién; **con 3 o 4, que el resto no ha acertado**. Pasa con clases de 8 a 17; desde 18, solo si falta gente. Se deja así: para evitarlo, con esas clases la luz tendría que ser la misma para todos los equipos, y la clase no contaría.
+
+### 24.5 Quién gana
+
+`teamRank`. El equipo con más luces, las suyas y las de quien lo lleva. **Si hay empate arriba**, las reglas del duelo (§4.1, 7) entre quienes llevan esos equipos:
+
+1. **Una pregunta más, solo para quienes los llevan.** Si acierta una persona sola, gana su equipo; si aciertan varias, el de quien haya contestado antes. Si no acierta nadie, otra; dos como mucho (`TIE.max`). Quien no está, no acierta; si no está ninguno, no se pregunta.
+2. Si sigue el empate, o si el profe ha dado a «Siguiente»: quien haya acertado más preguntas de quienes llevan esos equipos, después quien haya tardado menos y, al final, la moneda.
+
+La de desempate no da luces, ni al equipo ni al cielo, y no se paga, como en los duelos. En las estadísticas y en el informe sale solo lo de quienes la juegan.
+
+**`plays(room, player)`**, un gancho nuevo del motor. Hoy, al abrir una pregunta, el motor se la da a todas las personas de la sala, y al cerrarla apunta como fallo la de quien no contesta. En el desempate, eso apuntaría un fallo a media clase en sus estadísticas y en el informe. Con `plays() === false` esa pregunta no es suya: `you.deadline` va a `null`, no se la espera, no hay resultado, no se apunta nada, y contestar devuelve `wrong_phase`. De salida, `true`: en las demás salas no cambia nada. Probado en una copia del motor **[medido]**: el desempate se cierra al contestar quienes lo juegan, y en las estadísticas y en el historial de la sala solo están ellos.
+
+### 24.6 Mensajes y lista blanca
+
+Todos los ejemplos están en `EXAMPLES`. Sin la opción, ninguna de estas claves existe: no van a `null`, no están.
+
+```js
+// to_state
+tour.config.galaxy: true
+tour.galaxy: { teams: [{ cup: 'cometa', lead: 't2', instead: null | 't1', who: ['t9', …] }] }   // solo en teams y galaxy
+tour.ending.galaxy: { cup, lead, instead, who }                                                 // el equipo que la gana; desde su escena y en finished
+you.host.galaxy: 'on' | 'part' | 'skip' | 'people' | 'cups' | 'time'                            // solo al profe (§24.2)
+you.prizes.galaxy: { lead: false, coins: 20, reason: null | 'day-cap' | 'few-answers' | 'guest' }   // solo en el equipo que la gana; sus monedas ya van en `coins`
+// room, en la sala `cg`: lo de siempre, y
+room.duel: { id: 'cg', rule: 'galaxy', special: null, passes: 1, ready: [], owners: null, bridge: null, finals: null, crowd: null, …,
+             teams: [{ cup: 'cometa', lead: 'p1', marks: { lead: [1, 1, 0], crew: [1, 0, 1] } }], team: 'cometa' }
+```
+
+- **`tour.galaxy.teams`**: por orden alfabético de copa. `who`, el resto del equipo, sin quien lo lleva; barajado una sola vez, y sin quien se ha ido. En esas dos fases `duels` es `[]`, `cups` es `null` y `step` sigue siendo el de la Gran Final. `phaseEndsAt`, solo en `teams`.
+- **`you`**: en `teams`, `duel: null` y `status: 'ready'`. En `galaxy`, `duel: { id: 'cg', code, seats, met: false }` y `'duel'`; quien no tiene sitio en la sala, `null` y `'crowd'`. Con equipo hecho, nadie está `late`. **`you.done` no gana ninguna línea**: no es un duelo.
+- **`you.host.galaxy`**: desde la espera hasta que acaba la Gran Final; en la ceremonia, solo si no se ha jugado, con la razón.
+- **`room.duel.teams`**: de cada equipo, una luz de cada fila (0 o 1) por pregunta cerrada. Las de desempate no suman. Sin totales: los hace la pantalla con `teamTotal`. `lead` es el **sitio** de quien lo lleva: de salida `p1`, `p2` y `p3`, pero si se va y vuelve es otro; la pantalla no lo da por hecho. Siempre es un sitio de la sala: si se fue antes de la primera pregunta, lo tiene igual, sin conexión (probado en la misma copia: ni se la espera ni se le apunta nada).
+- **`room.duel.team`**: la copa de mi equipo; en la pizarra, `null`.
+- **`players`, `lights`, `marks`, `answeredIds`, `waiting`, `away` y `you.duel.seats`**: solo quienes llevan un equipo y quien mira. `marks` y `lights` son lo acertado por cada persona, no las luces de su equipo: no se pintan.
+- **`tie`**: `{ n, who }`, con los sitios de quienes desempatan. A los demás, `you.deadline: null`.
+- **`won`**: el sitio de quien lleva el equipo que gana, con la sala ya acabada, como en la Gran Final. **Ninguna pantalla lo dice antes de su escena.**
+- **`answered`**, solo de quien lleva un equipo. **`to_watch`**, a la pizarra y a quien no tiene sitio en la sala; quien no desempata mira con su propio `room`. `to_pulse`, como en la Gran Final; `to_moment`, ninguno.
+
+**No viaja nunca**: quién de un equipo ha acertado, ha fallado o no ha contestado, ni cuántos; cuántos cuentan en una pregunta, ni si esa luz ha sido la común; el sitio de nadie más, tampoco del propio equipo; el orden interno ni lo que se esperaba de cada equipo; y por qué no se juega, salvo al profe.
+
+Con 40 personas **[medido]** en los ejemplos: `to_state`, 2,4 kB en las dos fases; `room`, 2 kB; `to_watch`, 1,7. El final con premios llega a 7,3 kB, y tiene su propio tope: `LIMITS.maxBytes.galaxy`, 7424.
+
+### 24.7 Qué ve y qué hace cada cual
+
+Los relojes son los de la Gran Final: 3-2-1, el tiempo de la pregunta de siempre, y 6 s de corrección (8 en Fácil y en la última). Tampoco hay «¡Listo!», ni ánimos, ni Cazaluces, ni momentos.
+
+| Momento | La pizarra | Quien lleva un equipo | El resto del equipo |
+|---|---|---|---|
+| **`teams`**: los equipos | La copa dorada, el título y la regla en una línea. Una columna por equipo, del color de su copa: quien lo lleva, en grande y con el emblema, y su gente debajo. Las columnas entran de una en una | «¡Llevas un equipo!», su cara, la regla y los nombres | «Vas en el equipo de {Trasto}», la cara de quien lo lleva, la regla y los nombres, el suyo marcado |
+| **3-2-1** | Como en la Gran Final | La misma pantalla, con la cuenta | Igual |
+| **Pregunta** | La pregunta y las opciones en grande, como en la Gran Final. Abajo, **una tira por equipo con sus dos filas de luces**: arriba la de quien lo lleva, con su cara; abajo la del equipo, con tres caras pequeñas | La pregunta y sus botones, como en un duelo. Arriba, solo las dos filas de luces de **su** equipo y el reloj | Igual |
+| **Corrección** | La buena, la explicación, y se encienden las luces que tocan. Ninguna frase sobre las que no | Su respuesta, la explicación y, si ha acertado, su luz | Su respuesta, la explicación y, si ha acertado, su luz en el cielo. Su fila del equipo se enciende o no, sin más |
+| **Desempate** | «¡Desempate entre {Trasto} y {Quasar}!» y la pregunta | Si desempata, contesta. Si no, mira | Mira la pregunta y las opciones, sin botones |
+| **Al acabar** (1,5 s) | La última corrección; no se dice quién ha ganado | «¡Y ya está! Mira a la pizarra.» | Igual |
+
+- Las tiras y las columnas van siempre en el mismo orden (el alfabético de las copas), **nunca por luces**, y sin números en la pizarra.
+- En la pantalla de cada cual no se nombra a los otros equipos ni se dice quién ha contestado ya. Si quien lleva el tuyo se queda sin conexión, se dice.
+- La cara y el nombre de quien lleva el equipo siguen ahí aunque se haya ido.
+
+**La ceremonia**: telón, cielo, **las tres copas, Copa Galaxia**, momentos y aplauso. Va detrás para que cada copa tenga primero su momento, y dura lo mismo que una de ellas (15 s; 8 en la corta). Usa la misma pieza, con la copa dorada, quien lleva el equipo y todo su equipo con sus nombres; **sin más fuegos ni más música que las otras**. Las tres copas no cambian en nada: ni la escena, ni el orden, ni el título.
+En su pantalla, desde la escena `galaxia`: quien lleva el equipo que gana, la Copa Galaxia; los demás, lo de siempre por este orden: su copa, su momento, que su equipo la ha ganado, que ha jugado una final, el cielo. A los otros equipos no se les dice nada.
+
+### 24.8 Premios, cuentas y datos
+
+**20 monedas a cada persona del equipo que gana**, también a quien lo lleva (`galaxyCoins`), **una vez al día** (`galaxyPerDay`), si en ese torneo cobra lo de terminar y ha contestado al menos la mitad de las preguntas de la Copa que le tocaron. Se suman a `coins` y van en el mismo pago. Cada acierto, además, como siempre: 1 moneda y 10 XP. No hay experiencia extra.
+Salen a unas 10 monedas por persona en unos 3 minutos (3 o 4 de aciertos, y 20 una de cada tres veces), el mismo paso que el resto del torneo **[calculado]**. Repetir torneos cortos no da más: la segunda vez del día, solo los aciertos.
+
+**La vitrina.** Quien llevaba el equipo que gana guarda la Copa Galaxia, haya cobrado o no, con la figura, los colores, la clase y el día de ese torneo, como una copa. Del mismo torneo, va delante de la suya. Los demás del equipo no guardan copa. Los invitados, nada, como siempre.
+**Sin logro ni misión nuevos**, y no suma en `torneo-copa` («gana tu copa») ni en `torneo-grada`.
+
+| Lo de la Copa Galaxia | ¿Cuenta? |
+|---|---|
+| El cielo de la clase, las luces redondas y «La última luz del cielo» | sí |
+| Preguntas contestadas: para terminar, para «la mitad o más», repaso, estadísticas y misiones | sí |
+| El informe del profe | sí, sus preguntas, como las demás. Los equipos y quién la gana, no |
+| Luces y aciertos de «Para contar en casa» | sí |
+| Duelos, rondas, remontadas, «Nunca me rindo» y las demás menciones | no |
+| Ganar la partida, en el historial | no; eso es la copa |
+| El desempate | como en un duelo: ni luces ni monedas; en las estadísticas y en el informe, solo quienes lo juegan |
+
+En el código ya está: `tallyOf` y `summaryOf` saben qué hacer con un resultado de `rule: 'galaxy'`. `settle()` recibe un dato más, **solo en las personas del equipo que gana**: `galaxy: { lead: true, share: 0.8 }` (`share`, la parte de sus preguntas de la Copa que ha contestado). Quien se va a mitad cobra si cumple, como con las copas.
+
+**Migración `587_tournament_galaxy.js`**. Dos columnas en `tournament_players`; idempotente y sin tocar ninguna fila:
+
+```js
+export function up(db) {
+  const has = new Set(db.pragma('table_info(tournament_players)').map(({ name }) => name));
+  if (!has.has('galaxy')) db.exec('ALTER TABLE tournament_players ADD COLUMN galaxy INTEGER NOT NULL DEFAULT 0');            // 0 no · 1 era del equipo que la ganó · 2 lo llevaba
+  if (!has.has('galaxy_paid')) db.exec('ALTER TABLE tournament_players ADD COLUMN galaxy_paid INTEGER NOT NULL DEFAULT 0');  // 1: ha cobrado lo del equipo
+}
+```
+
+585 es del premio diario y de 590 a 629 están reservados. Las migraciones se aplican por su nombre, falte la que falte. **La versión anterior sigue funcionando con estos datos**: escribe nombrando sus columnas y no lee las nuevas; la vitrina enseña lo de siempre. Probado en una base en memoria **[medido]**: aplicada dos veces, las filas de antes a 0 y el `INSERT` de la versión anterior, bien.
+La vitrina une las dos cosas; en una consulta con `UNION`, el orden va por fuera:
+
+```sql
+SELECT cup, at FROM (
+  SELECT cup, finished_at AS at, tournament_id AS id, 0 AS g FROM tournament_players WHERE user_id = @userId AND cup IS NOT NULL
+  UNION ALL SELECT 'galaxia', finished_at, tournament_id, 1 FROM tournament_players WHERE user_id = @userId AND galaxy = 2
+) ORDER BY at DESC, id DESC, g DESC LIMIT @limit
+```
+
+El tope del día sale de `paidToday`, que además devuelve `galaxy`: cuántas filas de hoy tienen `galaxy_paid`. Borrar la cuenta borra la fila; la exportación incluye las dos columnas.
+
+### 24.9 Versiones, tardanzas, caídas y reinicio
+
+| Qué pasa | En los equipos (`teams`) | En las preguntas (`galaxy`) |
+|---|---|---|
+| Alguien llega tarde, o vuelve y no tenía equipo, o toca tras «¿Sigues ahí?» sin tenerlo | Entra en el que tenga menos gente (`teamFor`); se dice a todo el mundo | Igual, y contesta desde la pregunta siguiente. Con la última ya en marcha, o en el desempate, mira |
+| Alguien del equipo se cae | Sigue en la lista | No cuenta hasta que vuelva; si llega a tiempo, contesta esa misma |
+| Alguien se va con «Salir», o el profe saca a alguien | Sale de la lista. **No se rehace nada** | Igual |
+| **Quien se fue, vuelve** | **A su equipo** | A su equipo, desde la pregunta siguiente y con otro sitio en la sala |
+| Se cae o se va quien lleva un equipo | El equipo sigue, con su nombre y su cara | Su luz va con la del equipo hasta que vuelva; en el desempate, no acierta |
+| Vuelve quien llevaba un equipo | **Lo vuelve a llevar**, con sus luces | Igual. Si se fue, `teams[].lead` pasa a su sitio nuevo |
+| Vuelve quien ganó una copa que ya lleva otra persona | Al equipo con menos gente | Igual |
+| Se va el profe | Sigue sola, y la ceremonia le espera | Igual |
+| Se va todo el mundo 3 min | Se cierra y se paga, con las copas ya ganadas | Igual, y la Copa Galaxia, con las luces que tenga |
+
+**Guardado y reinicio** (§9.1, sin nada nuevo que guardar aparte: va en el `tour`). En `teams`, el reloj sigue donde estaba. En `galaxy`, la sala vuelve como la de la Gran Final, en la misma pregunta. **Si la sala no se puede recuperar, se cierra con las luces de la última corrección**, como un duelo (§9.1, 3); si no se había corregido ninguna, no la gana nadie. En los dos casos se pasa a la ceremonia, con las copas intactas.
+
+**Pestañas de la versión anterior.** `TOURNAMENT_CLIENT` pasa a 2 y viaja solo en la dirección del WebSocket. Con `1` se juega a todo **menos a un torneo que lleve la Copa Galaxia**: al crearlo, al escribir el código, al volver o al sentarse sola, `client_outdated` y el aviso de recargar de siempre, también en la pizarra. Si se pone la Copa en la espera con alguna pestaña así dentro, no se deja (`validation`, campo `galaxy`): «Alguna pantalla está abierta desde antes de la actualización. Que recarguen la página y podrás ponerla.» El `torneo=1` de las direcciones REST no se toca (§9.2).
+**La pestaña «Torneo» del Modo clase** es el caso con cuidado: a quien tenía el juego abierto desde antes le llega nueva, con lo que arrastra (`clase/panel.js`, docs/CLIENT.md §4.10 quater), y se junta en su memoria con módulos de antes. Pedir a uno de ellos un nombre que no tenía dejaría **el Modo clase entero** sin abrir. Por eso `reglas.js`, `clase/torneo/crear.js`, `clase/torneo/comun.js` y lo que arrastran piden lo de la Copa por su nombre solo a `/shared/torneo/galaxia.js`, que es un archivo nuevo; y el interruptor sale solo si `TOURNAMENT_CLIENT >= GALAXY.client`, que en esa pestaña vale 1. Lo vigila `tests/unit/aula-version-vistas.test.js`.
+`VIEWS_VERSION` pasa a 15: hay pantallas que piden nombres nuevos.
+
+**Volver a la versión anterior del servidor.** Los datos, bien (§24.8), y sus torneos en marcha sin la Copa se recuperan: su configuración es la de siempre, letra por letra (`EXTRA_KEYS`). **Un torneo en marcha con la Copa no lo sabe leer y lo descarta**, como hace con cualquiera que no entienda; `SAVE_VERSION` sigue en 1. Una pestaña nueva con el servidor anterior funciona.
+
+### 24.10 Lo simulado
+
+Con las funciones de verdad (`makeTeams`, `teamLights`, `teamRank`) sobre torneos enteros inventados, con el modelo de las reglas: **no son niños de verdad**. 200 torneos por caso; de cada uno, de 1 a 4 repartos distintos: 800 copas con 8, 11 y 12 personas; 600 con 15 y 19; 400 con 25 y 28; 200 con 40 (ahí, un 3 % arriba o abajo es ruido). Quien lleva cada equipo ganó una copa, y las copas se hacen por cómo va cada cual: si no se repartiera bien, ganaría siempre la misma.
+
+En cada celda: **de qué grupo venía el equipo que gana** (del que mejor iba al que peor; lo justo es 50 / 50 o 33 / 33 / 33) · % de empates · % en que gana quien iba por detrás antes de la última · % en que algún equipo se queda con 3 luces o menos.
+
+**Cinco preguntas** (12 luces por equipo):
+
+| Personas (equipos) | 1.º | 4.º | 6.º |
+|---|---|---|---|
+| 8 (4, 4) | 50 / 50 · 20 · 13 · 3 | 55 / 45 · 20 · 10 · 1 | 52 / 48 · 20 · 10 · 1 |
+| 11 (6, 5) | 54 / 46 · 18 · 11 · 1 | 54 / 46 · 23 · 8 · 0 | 56 / 44 · 22 · 9 · 0 |
+| 12 (4, 4, 4) | 34 / 33 / 33 · 27 · 15 · 4 | 36 / 32 / 32 · 29 · 10 · 0 | 34 / 33 / 33 · 28 · 17 · 0 |
+| 15 (5, 5, 5) | 35 / 37 / 28 · 29 · 13 · 1 | 34 / 39 / 27 · 35 · 11 · 0 | 37 / 37 / 27 · 34 · 12 · 0 |
+| **19 (7, 6, 6)** | 35 / 30 / 35 · 26 · 17 · 2 | **38 / 33 / 29 · 35 · 12 · 0** | 38 / 33 / 30 · 39 · 12 · 0 |
+| 25 (9, 8, 8) | 35 / 33 / 32 · 29 · 17 · 1 | 36 / 29 / 35 · 39 · 9 · 0 | 37 / 33 / 30 · 36 · 10 · 0 |
+| 28 (10, 9, 9) | 32 / 34 / 34 · 30 · 12 · 1 | 39 / 32 / 30 · 41 · 10 · 0 | 35 / 32 / 33 · 35 · 10 · 1 |
+| 40 (14, 13, 13) | 33 / 36 / 31 · 37 · 13 · 0 | 35 / 32 / 34 · 34 · 6 · 0 | 33 / 32 / 36 · 39 · 12 · 1 |
+
+**Tres preguntas** (8 luces por equipo):
+
+| Personas (equipos) | 1.º | 4.º | 6.º |
+|---|---|---|---|
+| 8 (4, 4) | 57 / 43 · 19 · 13 · 24 | 54 / 46 · 28 · 10 · 9 | 52 / 48 · 26 · 8 · 10 |
+| 11 (6, 5) | 53 / 47 · 24 · 14 · 14 | 57 / 43 · 30 · 8 · 5 | 51 / 49 · 32 · 9 · 5 |
+| 12 (4, 4, 4) | 37 / 33 / 30 · 31 · 17 · 29 | 37 / 31 / 32 · 40 · 12 · 13 | 37 / 34 / 29 · 42 · 14 · 13 |
+| 15 (5, 5, 5) | 39 / 33 / 29 · 37 · 11 · 13 | 41 / 35 / 24 · 52 · 9 · 7 | 39 / 35 / 27 · 52 · 7 · 5 |
+| 19 (7, 6, 6) | 34 / 36 / 31 · 37 · 18 · 22 | 36 / 36 / 28 · 49 · 9 · 9 | 40 / 30 / 30 · 46 · 9 · 7 |
+| 25 (9, 8, 8) | 39 / 28 / 33 · 40 · 13 · 17 | 39 / 37 / 25 · 52 · 7 · 4 | 39 / 32 / 29 · 51 · 6 · 7 |
+| 28 (10, 9, 9) | 35 / 33 / 33 · 37 · 14 · 16 | 44 / 33 / 23 · 57 · 5 · 5 | 34 / 35 / 32 · 51 · 7 · 6 |
+| 40 (14, 13, 13) | 28 / 40 / 33 · 38 · 8 · 17 | 41 / 28 / 31 · 57 · 6 · 6 | 33 / 45 / 23 · 61 · 7 · 4 |
+
+- **De dónde viene quien lleva el equipo casi no se nota.** Con cinco preguntas y tres equipos, cada grupo gana entre 27 y 39 de cada 100; con tres preguntas, entre 23 y 45.
+- **Empates**: con cinco preguntas, de 1 de cada 5 a 2 de cada 5; **con tres, la mitad de las veces en clases grandes**. Hace falta una segunda pregunta de desempate en menos de 4 de cada 100, y la moneda en menos de 1.
+- **Está abierta hasta el final**: antes de la última, ningún equipo se ha quedado sin poder ganar en 96 a 100 de cada 100.
+- **Ningún equipo se queda a oscuras**: el que menos luces enciende acaba con 8 o 9 de 12 (7 u 8 en 1.º); con tres preguntas, 5 o 6 de 8 (4 o 5 en 1.º). Con una luz o ninguna: con cinco preguntas, 3 de cada 1.000 en el peor caso; con tres, 3 de cada 100.
+- La luz del equipo se queda apagada en 1 de cada 10 preguntas con equipos grandes y en 2 o 3 de cada 10 con equipos de 4 o en 1.º.
+- El equipo que tiene una persona más no lleva ventaja: con cinco preguntas y tres equipos gana entre 27 y 39 de cada 100, como los demás.
+- «Con calma», 19 personas: igual de repartido (4.º, 34 / 40 / 27; 1.º, 37 / 30 / 34).
+
+**Lo que se probó y no mejora**: contar más lo que acierta quien lleva el equipo; suponer que quien peor va acierta aún menos; repartir por la suma de puestos (con 28 personas, 51 / 32 / 18) o por los aciertos de todo el torneo (42 / 33 / 25).
+**El caso difícil**: si cada cual acertara justo lo que dice el orden interno, y quien lleva cada equipo viniera de un tercio distinto de la clase, 40 / 33 / 27 con 19 personas y 41 / 39 / 20 con 40. La luz del equipo no puede valer más de una, así que no compensa del todo a quien va muy por detrás. Para comparar, con 19 personas de 4.º: si cada equipo fuera la gente de su propia copa, 75 / 19 / 6.
+
+### 24.11 Textos
+
+**Al crear** y en «Cambiar el torneo»: un interruptor, encima de «Más opciones», solo en clase.
+
+| Dónde | Texto |
+|---|---|
+| Interruptor | **Copa Galaxia** · Al acabar, una final por equipos para toda la clase. Unos {3} minutos más. Hacen falta ocho personas. |
+| Si con la hora elegida no cabe | Con esa hora no da tiempo a jugarla. |
+| En el resumen, encendida | **La Copa Galaxia** · Por equipos: juega toda la clase. Con hora de acabar, se añade: Solo si da tiempo. |
+| Pestañas de antes, en la espera | Alguna pantalla está abierta desde antes de la actualización. Que recarguen la página y podrás ponerla. |
+| Con amigos (no se ofrece; si llega) | La Copa Galaxia es para los torneos de clase. |
+
+**La barra del profe**: el estado y los botones, en §24.2. Confirmaciones (los botones, los de siempre):
+
+| Mando | Título | Texto |
+|---|---|---|
+| Siguiente, en la Gran Final con la Copa puesta | ¿Pasamos a la Copa Galaxia? | La Gran Final se cierra con las luces que haya ahora. |
+| Siguiente, en las preguntas | ¿Pasamos a la ceremonia? | La Copa Galaxia se cierra con las luces que haya ahora. Las copas ya ganadas no cambian. |
+| Ir ya a la Gran Final, con la Copa puesta | ¡Directos a la Gran Final! | El de siempre, y: La Copa Galaxia no se juega; puedes volver a ponerla en la barra. |
+| Acabar ya, en los equipos o las preguntas | ¿Acabar el torneo ya? | Sin Copa Galaxia: iréis directos a la ceremonia, con las copas que ya se han ganado. Lo jugado cuenta. |
+
+**La pizarra**:
+
+| Momento | Texto | Leído en voz alta |
+|---|---|---|
+| Los equipos | **La Copa Galaxia** · Quien ganó cada copa lleva un equipo. ¡Juega toda la clase! · Dos luces por pregunta: una si acierta quien lleva el equipo y otra si acierta al menos la mitad del equipo. | La Copa Galaxia. Dos luces por pregunta: una, si acierta quien lleva el equipo. Otra, si acierta al menos la mitad del equipo. |
+| Cada columna | **Equipo de {Trasto}** · si sustituye: en lugar de {Pixelina} | – |
+| 3-2-1 | En silencio: ¡que no se oiga! | – |
+| Preguntas | **La Copa Galaxia** · Pregunta {4} de {5} · Última pregunta. Vale doble. | la pregunta y las opciones; después, la explicación |
+| Tiras | Equipo de {Trasto} · {Trasto} · equipo | – |
+| Desempate | ¡Desempate entre {Trasto} y {Quasar}! | la pregunta y las opciones |
+| Ceremonia | **¡La Copa Galaxia es para el equipo de {Trasto}!** | Copa Galaxia: el equipo de {Trasto}. |
+
+**Quien juega**:
+
+| Momento | Quien lleva un equipo | El resto |
+|---|---|---|
+| Los equipos | **¡Llevas un equipo!** Una luz si aciertas tú. Otra si acierta al menos la mitad del equipo. | **Vas en el equipo de {Trasto}.** Una luz si acierta {Trasto}. Otra si acierta al menos la mitad del equipo. |
+| Si sustituye | Llevas el equipo de la Copa {Luna}: {Pixelina} no está. | – |
+| Quien entra con la pregunta empezada | El de siempre: Has llegado con la pregunta empezada. ¡Juegas desde la siguiente! | Igual |
+| Arriba, en las preguntas | Equipo de {Trasto} · Tú · Equipo | Equipo de {Trasto} · {Trasto} · Equipo |
+| Primera pregunta | Respira. Es una pregunta como las demás. | Tu respuesta cuenta para el equipo. En silencio: ¡que no se oiga! |
+| Las demás · la última | Los de un duelo · Última pregunta. Vale doble. | Igual |
+| Al contestar | ¡Enviada! Ahora lo vemos. | Igual |
+| Quien lleva el equipo se ha caído | – | {Trasto} se ha quedado sin conexión: su luz va con la del equipo. |
+| Corrección, si acierta | **+1 luz** para tu equipo. · en la última, **¡+2 luces** para tu equipo! | ¡Eso es! Una luz para vuestro cielo. · en la última, ¡Eso es! Dos luces para vuestro cielo. |
+| Corrección, si no | Solo la buena y la explicación, como siempre | Igual |
+| Desempate | **¡Empate!** Una más. Si acertáis los dos, gana quien haya contestado antes. (Con tres: Si acertáis varios…) | **¡Empate!** Una pregunta más, solo para {Trasto} y {Quasar}. |
+| Al acabar | ¡Y ya está! Mira a la pizarra. | Igual |
+| Ceremonia, si gana su equipo | **¡La Copa Galaxia es tuya!** Y la Copa {Cometa} también. (Sin copa propia: ¡Qué torneo has hecho!) | **¡Tu equipo gana la Copa Galaxia!** El equipo de {Trasto}. |
+| Lo que te llevas | **¡La Copa {Cometa} y la Copa Galaxia son tuyas!** (Sin copa propia: ¡La Copa Galaxia es tuya!) La Copa Galaxia va a tu vitrina. Y 20 monedas para ti. | Tu equipo ha ganado la Copa Galaxia: 20 monedas para ti. |
+| … ya las había cobrado hoy | La Copa Galaxia va a tu vitrina. Sus monedas de hoy ya las tienes. | Tu equipo ha ganado la Copa Galaxia. Sus monedas de hoy ya las tienes. |
+| … ha contestado poco | La Copa Galaxia va a tu vitrina. Sus monedas son para quien contesta la mitad o más. | Tu equipo ha ganado la Copa Galaxia. Sus monedas son para quien contesta la mitad o más. |
+| … sin cuenta, o sin monedas por otra razón | La frase de siempre de los invitados. Nada de vitrina | Tu equipo ha ganado la Copa Galaxia. |
+| Si no gana su equipo | Nada de la Copa Galaxia: ni aquí ni en la ceremonia | Igual |
+
+La vitrina: «Copa Galaxia · 4.º B · 9 de enero»; lo que ven los demás, «Copa Galaxia · enero».
+**Lector de pantalla**, en la zona viva de siempre: «Llevas un equipo: {nombres}» o «Vas en el equipo de {Trasto}»; la pregunta; «Has acertado. Tu equipo lleva {5} luces.» o «Esta vez no. Tu equipo lleva {5} luces.»; «Empate. Una pregunta más para {Trasto} y {Quasar}.»; y el resultado, en su escena. Cada tira de la pizarra y la cabecera de quien juega son una imagen con su frase: «Equipo de {Trasto}: 5 luces.»
+**En Ayuda**: **¿Qué es la Copa Galaxia?** Una final por equipos, después de la Gran Final, si tu profe la pone. Quien ha ganado cada copa lleva un equipo, y el resto de la clase se reparte. En cada pregunta hay dos luces: una si acierta quien lleva el equipo y otra si acierta al menos la mitad del equipo. La última vale doble. El juego hace los equipos para que estén igualados.
+**En AULA.md**, para quien la pone: lo mismo, que alarga unos 3 minutos, que se quita y se pone en la barra, y que con hora de acabar es lo primero que se cae.
+
+### 24.12 Tamaños y dibujos
+
+Nada se baja ni se arrastra en 1366×657, 1366×600 y 1280×585 (los portátiles de clase), ni en 1920×1080, 390×844 y 360×640. **[calculado]**: hay que comprobarlo con nombres de 16 letras.
+
+Gente por equipo, sin quien lo lleva: 3 a 5 con clases de 8 a 17 · 5 o 6 con 19 · 7 u 8 con 25 · 8 o 9 con 28 · 12 o 13 con 40.
+
+| Pantalla | Medidas |
+|---|---|
+| **Pizarra, los equipos** (54 rem de alto; 1 rem son 20 px a 1920×1080, 12,2 a 1366×657, 11,1 a 1366×600 y 10,8 a 1280×585) | Cabecera de unos 10: copa de 7,2, título de 4, frase de 1,9 y regla de 1,2 en una línea. Columnas: avatar de quien lo lleva, 13,5, y emblema de 5; «Equipo de…», 2,7, hasta dos líneas. Su gente: **hasta 6**, tres por fila, avatar de 5,6 y nombre de 1,35 · **7 a 9**, tres por fila, avatar de 4,2, y quien lo lleva baja a 12 · **10 a 13**, en dos columnas, avatar de 2,4 al lado del nombre, y quien lo lleva baja a 9 |
+| **Pizarra, las preguntas** | La Gran Final tal cual: cabecera de 7, pregunta de 3,2 y opciones de 2,4. Tiras de unos 14: título de 2,1 y dos filas de 4,6. Con dos equipos, dos tiras de 40 como mucho |
+| **Quien juega, los equipos** | Todo dentro de unos 500 px: cara de 5 a 8 rem, título en dos líneas como mucho, regla, y los nombres como fichas: 4 por fila en portátil y 2 en móvil. Con 13 nombres en 360×640, 7 filas |
+| **Quien juega, las preguntas** | La cabecera, 110 px como mucho: nombre del equipo, dos filas de luces y reloj. En 360×640, al corregir, sin la línea del nombre. Botones de 44 px o más. Lo demás, el duelo tal cual, con lo que ya hace para caber |
+| **Barra del profe** | 11 botones en una fila, el nuevo en dos líneas: unos 112 px cada uno a 1366 y 106 a 1280 |
+| **Crear** | Es un formulario largo que ya se baja hoy: el interruptor es una línea más, a la vista, sin abrir «Más opciones» |
+
+**Dibujos nuevos**, dos: la copa dorada con el planeta sonriente y su emblema. Están en el boceto que vio el dueño (`cup()`, `viewBox` 240×288, los mismos que las otras tres): van a `art/torneo/copas.js` como `galaxia`, con sus colores en `piezas.js`. No entran en las listas de las tres copas (`CUPS.ids`, `CUP_NAMES`). Todo lo demás son piezas que ya existen.
+Se puede manejar con el teclado, como el duelo; con «Menos movimiento», las columnas y las luces aparecen sin moverse; y se ve bien en alto contraste: una luz encendida se distingue de una apagada por la forma, no solo por el color.
+
+### 24.13 Pruebas exigidas
+
+**Ya están**: `torneo-galaxia.test.js` (reglas) y lo suyo en `torneo-contrato.test.js` (constantes, minutos, ejemplos, lista blanca, tamaños).
+
+**Servidor**
+- Con la opción apagada, el mismo torneo con la misma semilla da los mismos mensajes que antes, byte a byte.
+- Puesta, con 8, 11, 12, 19, 25 y 40 personas: fases y escenas en su orden, tamaños de equipo, nadie en dos y nadie sin equipo.
+- Cada razón de §24.2; una hora en la que cabe y otra en la que no; y que por la Copa nunca se pierda una ronda ni se proponga quitarla.
+- Cada mando en cada fase, también «Siguiente» sin ninguna pregunta cerrada, «Ir ya» y volver a ponerla, y «Acabar ya»: las copas ganadas siguen ahí.
+- Quien ganó una copa se va antes de los equipos, durante, en las preguntas y en el desempate; quien se va con «Salir» y vuelve, a su equipo; quien llega en `teams`, a mitad de una pregunta, en la última y en el desempate.
+- En el desempate solo contestan quienes llevan esos equipos; a los demás ni se les espera ni se les apunta nada, ni en las estadísticas ni en el informe.
+- Fugas: `assertDuelMessage` en cada mensaje; `answered`, solo de quien lleva equipo; nada de los equipos antes de `teams` ni de quién gana en `ending` antes de su escena.
+- Reinicio en `teams`, en cada fase de la sala y en el desempate; sala perdida; la versión anterior la descarta.
+- Premios: una vez al día, la mitad contestada, invitado, `again`, abandono, a quien sacan y cuenta borrada. Migración, dos veces, y el `INSERT` de antes.
+- Pestaña con `1`: entrar, volver, sentarse sola y ponerla en la espera.
+- **Toda la suite del modo clase de siempre**: `lib/engine.js` y `lib/hub.js` son los suyos.
+
+**Cliente**
+- Los seis tamaños, con equipos de 3 a 14 personas y nombres de 16 letras: nada se corta, nada se baja, botones de 44 px.
+- Solo teclado, lector de pantalla, «Menos movimiento», alto contraste y consola limpia.
+- Palabras prohibidas de §3 en todos los textos. `views/sala/juego.js` sigue igual sin `env.duel`.
+
+**Juntos**: un torneo de 19 a tiempo real con la pizarra y varias pantallas, la Copa Galaxia entera, un desempate y una actualización a mitad; el robot, con y sin la opción; y lo que tarda de verdad, contra lo que se anuncia.

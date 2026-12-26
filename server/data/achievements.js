@@ -83,9 +83,10 @@ const crosswordAchievements = [
 ];
 
 // Clásicos (docs/CLASICOS.md §9.3). Los contadores 'cl:…' los lleva services/classics.js: los de cálculo cuentan cada operación al responderla; los
-// demás, solo partidas de verdad. Mientras el profe los tenga apagados, no se enseñan (services/achievements.js).
+// demás, solo partidas de verdad. `modes`: los interruptores que hacen falta; con alguno apagado, no se enseñan (services/achievements.js).
 const TABLE = ['classic_end'], SUMS = ['calc_answer'];
-const clasico = (id, icon, name, metric, tiers, desc, events = TABLE) => ({ id: `clasicos-${id}`, icon, category: 'clasicos', name, desc, events, metric: typeof metric === 'string' ? counter(`cl:${metric}`) : metric, tiers });
+const EVERY_GAME = ['primera', 'partidas', 'ganar'];      // suman todos los juegos; los demás solo se consiguen con las cartas
+const clasico = (id, icon, name, metric, tiers, desc, events = TABLE) => ({ id: `clasicos-${id}`, icon, category: 'clasicos', modes: EVERY_GAME.includes(id) ? ['classics'] : ['classics', 'cards'], name, desc, events, metric: typeof metric === 'string' ? counter(`cl:${metric}`) : metric, tiers });
 const partidas = (n) => (n === 1 ? '1 partida' : `${n} partidas`);
 const classicAchievements = [
   clasico('primera', '🃏', 'A la mesa', 'games', [tier(1, 20)], () => 'Termina una partida de Clásicos.'),
@@ -108,7 +109,7 @@ const classicAchievements = [
 // Ajedrez (docs/AJEDREZ.md §9.3). Van en su propia categoría: los de «Clásicos» son los de las cartas y los que suman todos los juegos. Los contadores
 // 'cl:chess:…' los llevan services/classics.js y services/chess.js: solo partidas de verdad y acabadas, y un mate pactado no cuenta. Ninguno va de ganar
 // seguido ni de ganar a alguien concreto. Los de aprender y repasar los comprueba services/chess.js.
-const chessGame = (id, icon, name, key, tiers, desc) => ({ id: `ajedrez-${id}`, icon, category: 'ajedrez', name, desc, events: TABLE, metric: counter(`cl:chess:${key}`), tiers });
+const chessGame = (id, icon, name, key, tiers, desc) => ({ id: `ajedrez-${id}`, icon, category: 'ajedrez', modes: ['classics', 'chess'], name, desc, events: TABLE, metric: counter(`cl:chess:${key}`), tiers });
 const chessAchievements = [
   chessGame('primera', '♟️', 'Peón e4', 'games', [tier(1, 20)], () => 'Termina una partida de ajedrez.'),
   chessGame('partidas', '🧊', 'Cabeza fría', 'games', [tier(10, 60), tier(50, 200, 2), tier(200, 500, 6)], (n) => `Termina ${n} partidas de ajedrez.`),

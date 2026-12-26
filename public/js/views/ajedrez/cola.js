@@ -10,7 +10,7 @@ import { tables } from '/js/online/tables-client.js';
 import { UPDATING } from '/js/views/sala/comun.js';
 import { ERRORS, TABLE_TIMES } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
-import { NO_WIFI, enterError } from '../clasicos/comun.js';
+import { NO_WIFI, enterError, toMine } from '../clasicos/comun.js';
 import { Exercise, keepSending, saveLearned } from './escuela.js';
 import { showPrize } from './leccion.js';
 import { GAME, askKnows, chessContent, chessCss, chessMe, chessOn, openChess, resting } from './portal.js';
@@ -22,7 +22,7 @@ export default async function view(ctx) {
   await chessCss();
   ctx.setTitle('Buscar rival');
   const root = h('section.view--full.le-sitio'), me = ctx.session.me ?? {};
-  let state = 'connecting', leaving = false, joining = false, offer = '', since = 0, guide = null, ex = null, list = [], done = new Set(), at = 0;
+  let state = 'connecting', leaving = false, joining = false, queued = false, offer = '', since = 0, guide = null, ex = null, list = [], done = new Set(), at = 0;
 
   /* ---------- la búsqueda, arriba ---------- */
   const title = h('b'), text = h('span'), clock = h('i', { aria: { hidden: 'true' } }, '0:00'), offers = h('div.co-oferta', { role: 'status' });
@@ -106,6 +106,8 @@ export default async function view(ctx) {
     else if (e.code === 'tables_full') notice('No cabe ni una mesa más', ERRORS.tables_full); else if (e.code === 'rate_limited') notice('¡Vas muy deprisa!', 'Espera unos segundos y vuelve a buscar.');
     else notice('No hay conexión con el juego', NO_WIFI, [back(), again('Reintentar')]);
   }
+  /** Hay mesa. Si ha pedido buscar, es la que se le ha encontrado, quizá durante un corte; si no, una que ya tenía a medias. */
+  function found(table) { if (queued) go(table.code); else { leaving = true; toMine(ctx, table); } }
   async function join() {
     if (joining || leaving) return;
     joining = true;
@@ -114,7 +116,8 @@ export default async function view(ctx) {
     try {
       const s = await tables.connect();
       if (leaving) return;
-      if (s.table && ['playing', 'paused'].includes(s.table.phase)) { go(s.table.code); return; }
+      if (s.table && ['playing', 'paused'].includes(s.table.phase)) { found(s.table); return; }
+      queued = true;
       await tables.queueJoin(GAME, ['classic']);
       if (leaving) { if (!tables.room) tables.queueLeave().catch(() => {}); return; }
       if (tables.queue) searching();
@@ -136,7 +139,7 @@ export default async function view(ctx) {
       else if (m.reason === 'tables_full') notice('No cabe ni una mesa más', ERRORS.tables_full);
       else if (state === 'searching') notice('Ya no estás buscando', '¿Buscamos otra vez?');
     }),
-    tables.onRoom((r) => { if (r && !leaving) go(r.code); }),
+    tables.onRoom((r) => { if (r && !leaving) found(r); }),
     tables.on('status', (status) => {
       if (leaving || state === 'notice') return;
       if (status === 'reconnecting') paint('connecting', tables.updating ? UPDATING.title : 'Volviendo a conectar…', 'En un momento seguimos buscando.'); else if (status === 'open') join();

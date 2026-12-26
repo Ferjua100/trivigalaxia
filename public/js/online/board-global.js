@@ -41,7 +41,7 @@ async function accept(inv) {
 
 async function show(inv) {
   await useCss('/css/views/online-global.css');
-  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  if (card || avisos.busyPlaying() || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // de una en una
   waiting.delete(inv.id);
   const { from = {} } = inv, name = from.username ?? 'Un amigo', total = Math.max(1000, rc.remaining(inv.expiresAt));
   const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000))), bar = h('i');

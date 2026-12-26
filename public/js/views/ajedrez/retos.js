@@ -35,7 +35,7 @@ export default async function view(ctx) {
       const [book, mine] = await Promise.all([chessContent(ctx), chessMe(ctx).catch((e) => { if (e?.name === 'AbortError') throw e; return { learned: [] }; })]);
       list = book[kind]; size = book.batch; done = new Set(mine.learned);
     } catch (e) { if (e?.name !== 'AbortError') mount(root, failed(back, load, 'No se han podido cargar los retos')); return; }
-    ex = Exercise(ctx, { title: what.name, sub: '', back, backLabel: 'Volver a aprender', onSolved: solved });
+    ex = Exercise(ctx, { title: what.name, sub: '', back, backLabel: 'Volver a aprender', quiet: true, onSolved: solved });
     ex.top.append(bar, Button({ label: 'Elegir', size: 'sm', variant: 'ghost', class: 'le-elegir', ariaLabel: 'Elegir otro reto', dataset: { act: 'elegir' }, onClick: choose }));
     mount(root, ex.el);
     const first = list.findIndex((x) => !done.has(x.id)), was = kept();
@@ -56,7 +56,7 @@ export default async function view(ctx) {
   }
   function solved(answers) {
     const one = list[at];
-    done.add(one.id); paintBar();
+    done.add(one.id); paintBar(); ex.free();
     const save = () => saveLearned(ctx, one.id, [answers]).then((r) => { if (!ctx.signal.aborted && list[at] === one && ex?.status === 'done') showPrize(ctx, r, ex.extra, { again: save }); });
     save();
     const next = [...list.keys()].map((k) => (at + 1 + k) % list.length).find((k) => !done.has(list[k].id)), all = next === undefined, batch = all || Math.floor(next / size) !== Math.floor(at / size);

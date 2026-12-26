@@ -6,6 +6,7 @@ import Database from 'better-sqlite3';
 import { abrir, OPTS } from '../navegador-kit.js';
 import { TEST_PACKS, configOf } from '../tablero-kit.js';
 import { TABLES_CLIENT } from '../../shared/clasicos/version.js';
+import { answersOf } from '../ajedrez-datos-kit.js';
 import { openWs, startTestServer } from '../helpers.js';
 import { restartable } from '../restart-kit.js';
 
@@ -140,6 +141,54 @@ test('con una partida de ajedrez a medias, la banda no tapa el botón de ninguna
   await page.evaluate(() => { window.__mal = 0; new MutationObserver(() => { if (document.querySelector('.onglobal-mesa')) window.__mal++; }).observe(document.body, { childList: true }); });
   await page.context().setOffline(false); await until(() => !seats().length, 'el servidor se entera', 40_000); await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.__mal), 0, 'ni al volver la red');
+});
+
+// una invitación que ya estaba puesta no se queda encima del tablero: de los cinco archivos de avisos, cada uno guarda la suya, y al acabar vuelve
+for (const [game, table] of [['ajedrez', '.aj-mesa'], ['mesa', '.cla-mesa, .mes, [data-act=mazo]'], ['sala', null]]) test(`una invitación a la vista se guarda al empezar otra partida (${game}), y al acabar vuelve si aún vale`, OPTS, async (t) => {
+  const { srv, page, host, until, seats, cards, press, at } = await setup(t, '#/tienda', { width: 390, height: 844, hasTouch: true, isMobile: true }); if (!page) return;
+  const others = ['sala', 'crucigrama', 'viaje', 'torneo', 'mesa'].filter((x) => x !== game), place = await host(game), [first, ...rest] = game === 'ajedrez' ? others : others.slice(0, 1);
+  for (const from of [first, ...rest]) {
+    const other = await host(from, `otra-${from}`);
+    await page.evaluate(() => { location.hash = '#/tienda'; }); await page.locator('.tienda-card').first().waitFor({ timeout: 20_000 });
+    other.invite(); await cards().first().waitFor({ timeout: 10_000 });
+    await page.evaluate((hash) => { location.hash = hash; }, `${PLACES[game].hash}${place.code}`);
+    await until(() => seats().join() === game, 'sentada');
+    if (game === 'sala') { await page.locator('.sala-lobby, [data-screen]').first().waitFor(); assert.equal(await cards().count(), 1, 'en la espera del Trivial aún se puede cambiar de idea'); place.send('room_start', { force: true }); }
+    await cards().first().waitFor({ state: 'detached', timeout: 8000 });
+    if (from !== others.at(-1) && game === 'ajedrez') {      // sale antes de empezar: vuelve, y dice que no
+      await page.evaluate(() => { location.hash = '#/tienda'; }); await page.locator('.modal').getByRole('button', { name: 'Salir' }).click();
+      await cards().first().waitFor({ timeout: 10_000 }); await press('ahora-no'); await cards().first().waitFor({ state: 'detached' }); await until(() => !seats().length, 'ha salido');
+      continue;
+    }
+    if (game === 'sala') { await page.waitForTimeout(3000); assert.equal(await cards().count(), 0); continue; }
+    place.send('tb_start'); await until(() => place.room.phase === 'playing', 'empieza'); if (game === 'ajedrez') await page.locator(table).waitFor({ timeout: 10_000 });
+    await page.waitForTimeout(2500); assert.equal(await cards().count(), 0, 'nada encima de la mesa');
+    const { tableRooms } = srv.services; tableRooms.leave(place.room, tableRooms.seats.get(place.key).member, 'left');
+    await cards().first().waitFor({ timeout: 15_000 }); await press('unirme'); await at(from); await until(() => seats().join() === from, 'y aún vale');
+  }
+  assert.deepEqual(page.fallos, []);
+});
+
+test('en una lección y en un reto de ajedrez las invitaciones esperan a que se termine; la que ya estaba, se guarda', OPTS, async (t) => {
+  const { srv, page, host, cards, press } = await setup(t, '#/ajedrez/aprender', { width: 390, height: 844, hasTouch: true, isMobile: true }); if (!page) return;
+  const book = JSON.parse(srv.services.chess.content()), lesson = book.lessons.find((x) => x.id === 'torre'), [puzzle] = book.mate, mesa = await host('mesa'), sala = await host('sala');
+  const solve = async (step) => {
+    await page.locator('.le-foot').waitFor(); await page.waitForTimeout(1100);      // si el rival mueve antes, se ve su jugada
+    for (const one of answersOf([step])[0]) if (step.kind === 'quiz') await page.locator(`[data-opcion="${one}"]`).click(); else { for (const sq of [one.from, one.to]) await page.locator(`.aj-casillas [data-c="${sq}"]`).click(); if (one.promo) await page.locator(`[data-promo=${one.promo}]`).click(); }
+    await page.locator('.le-dice.es-bien').waitFor();
+  };
+  await page.locator('.ap-l').first().waitFor(); mesa.invite(); await cards().first().waitFor({ timeout: 10_000 });
+  await page.evaluate(() => { location.hash = '#/ajedrez/leccion/torre'; }); await page.locator('.le .aj-tablero').waitFor();
+  await cards().first().waitFor({ state: 'detached', timeout: 5000 });
+  for (const [n, step] of lesson.steps.entries()) { await solve(step); if (n < lesson.steps.length - 1) { await page.waitForTimeout(1700); assert.equal(await cards().count(), 0, `paso ${n + 1}`); await page.locator('.le-foot [data-act=seguir]').click(); } }
+  await cards().first().waitFor({ timeout: 5000 }); await press('ahora-no'); await cards().first().waitFor({ state: 'detached' });
+  // los retos: entre uno y otro sí se puede avisar
+  await page.goto('about:blank'); await page.goto(`${srv.url}/#/ajedrez/retos/mate`); await page.locator('.le .aj-tablero').waitFor();
+  sala.invite(); await page.waitForTimeout(2500); assert.equal(await cards().count(), 0, 'pensando un reto, no');
+  await solve({ ...puzzle, kind: 'mate' }); await cards().first().waitFor({ timeout: 5000 });
+  await page.locator('.le-foot [data-act=siguiente]').click(); await cards().first().waitFor({ state: 'detached', timeout: 5000 });
+  await page.evaluate(() => { location.hash = '#/ajedrez'; }); await cards().first().waitFor({ timeout: 5000 });      // y al salir a medias, también
+  assert.deepEqual(page.fallos, []);
 });
 
 // así la guardaba una pestaña de la versión anterior: «Volver a tu sala» con el código del torneo

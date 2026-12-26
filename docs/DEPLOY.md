@@ -670,6 +670,7 @@ Las lecciones y los retos los puede hacer cualquiera; para jugar con otra person
 
 Si vuelves a una versión anterior a la que lo trae, el ajedrez no está y lo demás sigue igual: lo aprendido y las partidas guardadas esperan. Una partida a medias en ese momento se pierde, así que hazlo sin nadie jugando y, después, vacía las
 mesas guardadas como se explica en «Clásicos». El marco «Escaques» y el título «Buen ojo» no se ven hasta que actualices otra vez. Si allí cambias algún interruptor, al actualizar de nuevo el ajedrez y La Última Carta vuelven encendidos: míralo.
+Quien tenga la página abierta desde antes de volver atrás **debe recargarla**: si no, al tocar el ajedrez lee «Pantalla en construcción. ¡Vuelve muy pronto!». No se pierde nada.
 
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.

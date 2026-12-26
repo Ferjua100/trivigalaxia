@@ -148,7 +148,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
 
 - **Clásicos** (docs/CLASICOS.md §2.4): un interruptor para todos, `classics`, y uno por juego, `cards` y `chess`, también en su apartado. Un juego vale si están encendidos el suyo y el de todos. Al apagarlo, las mesas que esperan y las colas se cierran con un aviso, la que ya juega termina sin «¡Otra!», desaparece del portal y se
-  esconden sus logros (nadie pierde los que tiene). Es un juego en línea: quien tenga apagado jugar en línea no puede entrar en ninguna mesa.
+  esconden los logros que ya no se pueden conseguir (nadie pierde los que tiene; con solo uno de los dos apagado se quedan los de jugar o ganar a cualquier juego). La Ayuda y el portal nombran solo los encendidos. Es un juego en línea: quien tenga apagado jugar en línea no puede entrar en ninguna mesa.
   Al apagar el **ajedrez** se apagan también sus lecciones y sus retos; las partidas guardadas se quedan en la cuenta. Las lecciones y los retos no necesitan permiso para jugar en línea (docs/AJEDREZ.md §10).
 
 ### 1.6 La cuenta de profe lo tiene todo abierto

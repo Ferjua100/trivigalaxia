@@ -61,7 +61,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [] : 'Clásicos');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
@@ -165,11 +165,12 @@ export default async function ayuda(ctx) {
       const box = h('div.ayuda-section');
       import('./ayuda/clasicos.js').then((m) => box.append(...m.classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir a Clásicos', '/clasicos', 'juegos', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary'),
+        cards: on('cards'), chess: on('chess'),
         tutorial: conSesion ? () => import('./clasicos-sala/tutorial.js').then((t) => t.openTutorial('all', { specials: true })) : null,
       }).filter(Boolean))).catch(() => box.append(p('No se ha podido cargar. Comprueba la conexión y vuelve a abrir este apartado.')));
       // el ajedrez, debajo y solo si está encendido
       const chess = h('div.ayuda-section');
-      if (control.modeOn('chess')) import('./ayuda/ajedrez.js').then((m) => chess.append(...m.chessChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
+      if (on('chess')) import('./ayuda/ajedrez.js').then((m) => chess.append(...m.chessChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir al ajedrez', '/ajedrez', 'juegos', 'primary') : null, learn: conSesion ? enlace('Aprender ajedrez', '/ajedrez/aprender', 'cerebro', 'secondary') : null,
       }).filter(Boolean))).catch(() => {});
       return [box, chess];
@@ -321,10 +322,10 @@ export default async function ayuda(ctx) {
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
         !clasicos ? null : h('article.ayuda-adult__card', h('h3', icon('juegos', { size: 30 }), 'Clásicos'),
-          p('Juegos de mesa para jugar con amigos, con la misma cuenta: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. Se elige al entrar.'),
+          p('Juegos de mesa para jugar con amigos, con la misma cuenta', !on('cards') && !on('chess') ? null : ': ', on('cards') ? [b('La Última Carta'), ', de cartas'] : null, on('cards') && on('chess') ? ', y ' : null, on('chess') ? ['el ', b('Ajedrez')] : null, '. Se elige al entrar.'),
           puntos(
-            [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
-            [b('Ajedrez'), ': el de siempre, de dos en dos, con reloj o sin él. Para quien no sabe hay 12 lecciones de un minuto y 60 retos, que se hacen sin nadie más y sin permiso de juego online. Una partida se puede guardar y seguir otro día.'],
+            !on('cards') ? null : [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
+            !on('chess') ? null : [b('Ajedrez'), ': el de siempre, de dos en dos, con reloj o sin él. Para quien no sabe hay 12 lecciones de un minuto y 60 retos, que se hacen sin nadie más y sin permiso de juego online. Una partida se puede guardar y seguir otro día.'],
             ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
             ['Se juega siempre con personas, nunca con jugadores de mentira. Vale el mismo permiso de juego online que en lo demás.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los clásicos', '/clasicos', 'juegos') : null)),

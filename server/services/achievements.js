@@ -47,11 +47,8 @@ export default function createAchievementsService(ctx) {
     friendCount: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'accepted' AND (user_a = ? OR user_b = ?)"),
   };
 
-  /** Los de Clásicos se guardan, pero no se enseñan mientras el juego esté apagado (docs/CLASICOS.md §2.4). Los de ajedrez, también con su interruptor. */
-  const isHidden = ({ category }) => {
-    const { isModeOn } = ctx.services.control;
-    return (category === 'clasicos' && !isModeOn('classics')) || (category === 'ajedrez' && !(isModeOn('classics') && isModeOn('chess')));
-  };
+  /** Los de Clásicos se guardan, pero no se enseñan mientras no se puedan conseguir: con todos apagados o, los de un solo juego, con el suyo (docs/CLASICOS.md §2.4). */
+  const isHidden = ({ modes = [] }) => !modes.every((mode) => ctx.services.control.isModeOn(mode));
   /** Las filas de los que se pueden enseñar. */
   const shownRows = (userId) => sql.rows.all(userId).filter((row) => ACHIEVEMENTS_BY_ID.has(row.id) && !isHidden(ACHIEVEMENTS_BY_ID.get(row.id)));
 

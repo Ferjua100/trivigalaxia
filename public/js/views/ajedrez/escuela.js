@@ -1,10 +1,11 @@
 // Clásicos · AJEDREZ · LA ESCUELA: un paso de lección o un reto, jugable, y cómo se guarda (docs/AJEDREZ.md §13). La usan leccion.js, retos.js y cola.js.
 //
-//   Exercise(ctx, { title, sub, back, onSolved(answers) })  → { el, top, extra, open(step, o), toBoard(), inSight(), say(…), destroy() }
+//   Exercise(ctx, { title, sub, back, quiet, onSolved(answers) })  → { el, top, extra, open(step, o), toBoard(), inSight(), say(…), free(), destroy() }
 //        el        la pantalla entera: arriba lo que se está haciendo, el tablero, quien te guía y los botones
 //        open      pone un paso. o: { head, text, chip }: qué se dice y lo que va sobre los botones
 //        onSolved  se llama al resolverlo, con sus respuestas → los botones que salen, o { buttons, text }
 //        inSight   ya resuelto, los botones a la vista (al poner algo encima)
+//        quiet     mientras se hace, las invitaciones y los avisos esperan, como en una partida · free: ha terminado y ya pueden salir
 //        top · extra   dos huecos: la barra de arriba y lo que se quiera poner sobre los botones
 //   saveLearned(ctx, id, answers) → { saved, first, rewards }    el premio lo dice el servidor. Sin red se guarda aquí y se manda luego; `refused`: el servidor
 //                                                                ha dicho que no vale, y mandarlo otra vez no serviría de nada
@@ -15,6 +16,7 @@ import { h, mount, reducedMotion, wait } from '/js/core/dom.js';
 import { Button } from '/js/ui/index.js';
 import { createGuide, icon } from '/js/art/index.js';
 import { tts } from '/js/core/tts.js';
+import * as avisos from '/js/online/global.js';      // una pestaña de la versión anterior no tiene `studying`
 import { piezaEl } from '/js/art/clasicos/ajedrez.js';
 import { legalFrom, legalMoves, parseFen } from '/shared/clasicos/ajedrez/reglas.js';
 import { hintsOf, openStep, tryStep } from '/shared/clasicos/ajedrez/aprender.js';
@@ -24,7 +26,7 @@ import { boardPrefs, mountBoard } from './tablero.js';
 const NOT_YET = { mate: 'Todavía no es mate', check: 'Todavía no es jaque', take: 'Mira otra vez', safe: 'Ahí no está a salvo', stars: '¡Casi!', move: '¡Casi!', quiz: 'Míralo otra vez' };
 const BRAVO = { mate: '¡Jaque mate!', check: '¡Jaque!', take: '¡Bien visto!', safe: '¡A salvo!', quiz: '¡Eso es!' }, CHEERS = ['¡Muy bien!', '¡Eso es!', '¡Lo tienes!', '¡Hecho!'];
 
-export function Exercise(ctx, { title, sub, back, backLabel = 'Volver', onSolved }) {
+export function Exercise(ctx, { title, sub, back, backLabel = 'Volver', quiet = false, onSolved }) {
   let step = null, st = null, answers = [], fails = 0, hint = 0, status = 'off', spoken = '', turn = 0, cheer = 0, last = null, dead = false;
   let board = null, flip = null;
   const guide = createGuide({ size: null, mood: 'happy' });
@@ -77,6 +79,7 @@ export function Exercise(ctx, { title, sub, back, backLabel = 'Volver', onSolved
   let intro = {};
   function open(next, o = {}) {
     step = next; intro = o; fails = hint = 0; turn++;
+    if (quiet && !ctx.signal.aborted) avisos.studying?.(el, true);      // si ya se ha ido, nadie lo quitaría
     const now = openStep(step), side = step.kind !== 'quiz' && now.pos.turn === 'b';
     st = now;
     if (!board) { flip = side; newBoard(); } else if (side !== flip) { flip = side; board.option({ flip }); }
@@ -175,16 +178,17 @@ export function Exercise(ctx, { title, sub, back, backLabel = 'Volver', onSolved
     if (right) { choices.classList.add('es-hecha'); for (const b of choices.children) b.setAttribute('aria-disabled', 'true'); }
   }
 
+  const free = () => avisos.studying?.(el, false);
   const setTitle = (a, b) => { h1.textContent = a; small.textContent = b; };
   setTitle(title, sub);
   return {
-    el, top, extra, open, say, setTitle, toBoard, inSight, get status() { return status; },
+    el, top, extra, open, say, setTitle, toBoard, inSight, free, get status() { return status; },
     /** ¿Está el foco en el tablero? Ahí, Escape suelta la pieza: no sale de la pantalla. */
     onBoard: () => tab.contains(document.activeElement),
     /** Se queda lo que hay a la vista, sin dejar mover: ha llegado un rival, o se ha acabado. */
     stop() { turn++; status = 'off'; },
     foot: (...kids) => { mount(foot, kids); toFoot(); },
-    destroy() { dead = true; turn++; board?.destroy(); guide.destroy(); tts.cancel(); },
+    destroy() { free(); dead = true; turn++; board?.destroy(); guide.destroy(); tts.cancel(); },
   };
 }
 

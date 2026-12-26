@@ -63,15 +63,16 @@ La ruta lleva el juego como `:juego` (`cartas` para las personas, `cards` en el 
 Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva allí.
 
 ### 2.3 Lo demás que hay que enganchar
-- `views/juegos.js` (`LINES.classics`: «La Última Carta y ajedrez, con tus amigos»), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
-- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
+- `views/juegos.js` (`lineOf`: «La Última Carta y ajedrez, con tus amigos», o solo el que esté encendido), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
+- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones). Una tarjeta que ya estuviera puesta al entrar en la mesa se quita y, si al acabar aún vale, vuelve (`onBusy`, igual en los cinco archivos de avisos); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
 - Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
 - `views/unirse.js` (`MODE.cards`, `otherGame`): si el código es de una mesa, dos botones, **«Sentarme»** y **«Mirar»**. Con la partida empezada, solo «Mirar» (si se deja); llena, igual. Lo que contesta el servidor, en §7.
 - Perfil: una tarjeta «Clásicos» (jugadas, ganadas, operaciones bien, mejor racha) si hay alguna. Logros: categoría nueva. Ayuda: capítulo «Clásicos» con las reglas de §3 en corto. Privacidad: §14.
 
 ### 2.4 Interruptor
-`classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado.
+`classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado; con solo `cards` apagado, los que únicamente se consiguen con las cartas (`modes` en `data/achievements.js`): quedan «A la mesa», «Barajar y repartir» y «¡Victoria!», que suman todos los juegos.
+La Ayuda, el portal y los avisos nombran solo los juegos encendidos.
 El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 

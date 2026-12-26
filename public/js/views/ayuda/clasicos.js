@@ -3,11 +3,14 @@ import { h } from '/js/core/dom.js';
 import { Button } from '/js/ui/index.js';
 import { cartaEl } from '/js/art/clasicos/cartas.js';
 
-/** @param {object} k  las piezas de la Ayuda: { p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso } */
-export function classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, { link, tutorial }) {
+/** @param {object} k  las piezas de la Ayuda: { p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }   @param {{ cards?: boolean, chess?: boolean }} o  los juegos encendidos: de los otros no se habla */
+export function classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, { link, tutorial, cards = true, chess = true }) {
+  const intro = 'Los juegos de mesa de siempre, para jugar con tus amigos. ';
+  if (!cards) return [chess ? p(intro, 'Ahora está el ', b('Ajedrez'), '.') : p(intro, 'Ahora mismo están descansando: volverán cuando tu profe quiera.')];
   const card = (color, sign) => h('span', { style: { display: 'block', width: '2.6rem' } }, cartaEl({ color, sign }, { title: false }));
   return [
-    p('Los juegos de mesa de siempre, para jugar con tus amigos. Hay dos: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. En el primero, ¡quien se quede sin cartas, gana!'),
+    chess ? p(intro, 'Hay dos: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. En el primero, ¡quien se quede sin cartas, gana!')
+      : p(intro, 'Ahora está ', b('La Última Carta'), ', de cartas: ¡quien se quede sin cartas, gana!'),
     pasos(
       [b('Echa una carta'), ' del mismo color, del mismo número o con el mismo dibujo que la de la mesa.'],
       [b('¿No tienes?'), ' Toca el mazo y roba una. Si vale, puedes echarla.'],

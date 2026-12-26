@@ -165,7 +165,7 @@
     "/js/online/cruci-message.js": ["openCare","openGone","openReport","unfriend"],
     "/js/online/cruci-send.js": ["openSendDialog"],
     "/js/online/gifts.js": ["giftArrived","initGifts"],
-    "/js/online/global.js": ["busyPlaying","initOnlineGlobal","onBusy"],
+    "/js/online/global.js": ["busyPlaying","initOnlineGlobal","onBusy","studying"],
     "/js/online/guide-news.js": ["chooseGuide","guideNews","initGuideNews"],
     "/js/online/room-client.js": ["RoomError","default","roomClient"],
     "/js/online/room-path.js": ["roomRoute","roomTarget"],

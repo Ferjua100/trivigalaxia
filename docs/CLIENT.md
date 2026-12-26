@@ -588,6 +588,8 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 `import { tournaments } from '/js/online/tournament-client.js'`: `tour`, `you` y `people` son lo último de `to_state` y `to_people`; se anuncia con `'state'`, `'people'`, `'pulse'`, `'moment'`… (la lista, en su cabecera). El duelo sigue en
 `room-client.js`: la pantalla mira los dos. Lo que se pinta igual en el móvil y en la pizarra sale de `ui/torneo/escenas.js` (`telon`, `cielo`, `sorteo`, `regla`, `copa` y `momento`; cada una devuelve `{ el, stop }`) y las piezas pequeñas, de
 `ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
+Los cinco archivos de avisos preguntan a `online/global.js`: `busyPlaying()` (¿está en algo que no se interrumpe?), `onBusy(fn)` (acaba de empezar: la invitación que hubiera puesta se guarda) y `studying(clave, sí)`, con lo que una pantalla
+que no es una partida, como una lección, pide lo mismo; quien lo pone tiene que quitarlo al salir.
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 

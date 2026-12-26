@@ -38,7 +38,7 @@ async function accept(inv) {
 }
 async function show(inv) {
   const [{ CLASSIC_GAMES }] = await Promise.all([import('/shared/clasicos/online.js'), useCss('/css/views/online-global.css')]);      // el nombre del juego, solo cuando hay una
-  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  if (card || busyPlaying() || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
   waiting.delete(inv.id);
   const from = inv.from ?? {}, name = from.username ?? 'Alguien', left = h('b.onglobal-invite__left'), bar = h('i'), total = Math.max(1000, rc.remaining(inv.expiresAt));
   const el = h('aside.onglobal-invite', { role: 'alertdialog', aria: { label: `Invitación de ${name}` } },

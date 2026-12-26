@@ -116,7 +116,7 @@ export const LEVEL_TOO_LOW = 'Elige desde un curso menos que el tuyo.';         
 /** Por qué deja de estar en una mesa (`tb_left.reason`). null: no hace falta decir nada. */
 export const LEFT = freezeAll({
   left: null, kicked: 'Quien manda te ha sacado de esta sala.', closed: 'La sala se ha cerrado.', idle: 'La sala se ha cerrado porque nadie la usaba.',
-  mode_off: 'Tu profe ha apagado los clásicos.', elsewhere: 'Has seguido la partida en otro sitio.', not_allowed: 'Ahora no puedes jugar en línea.',
+  mode_off: 'Así lo ha puesto tu profe por ahora. ¡Hay más juegos!', elsewhere: 'Has seguido la partida en otro sitio.', not_allowed: 'Ahora no puedes jugar en línea.',
   no_watch: 'Quien manda ha elegido que esta partida no se pueda mirar.',
   lost: 'El juego se ha actualizado y esta mesa no se ha podido guardar. ¡Lo sentimos! Podéis empezar otra.',
   broken: 'Esta mesa se ha estropeado. ¡Lo sentimos! Lo que habíais hecho cuenta.', timeout: 'No quedaba nadie en la mesa y se ha cerrado. Lo que habíais hecho cuenta.',

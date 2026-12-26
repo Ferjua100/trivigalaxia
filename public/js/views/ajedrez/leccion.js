@@ -46,7 +46,7 @@ export default async function view(ctx) {
     const bar = h('div.le-pasos', { role: 'img' });
     const paintBar = (n) => { bar.setAttribute('aria-label', n >= total ? 'Lección terminada' : `Paso ${n + 1} de ${total}`); mount(bar, lesson.steps.map((_, k) => h('i', { class: { 'es-hecho': k < n, 'es-este': k === n } }))); };
     ex?.destroy();
-    ex = Exercise(ctx, { title: lesson.title, sub: `Lección ${i + 1}`, back, backLabel: 'Volver a las lecciones', onSolved: (given) => {
+    ex = Exercise(ctx, { title: lesson.title, sub: `Lección ${i + 1}`, back, backLabel: 'Volver a las lecciones', quiet: true, onSolved: (given) => {
       answers.push(given); paintBar(answers.length);
       if (answers.length < total) { keep(answers); return [Button({ label: 'Seguir', icon: 'jugar', size: 'lg', shine: true, dataset: { act: 'seguir' }, onClick: () => { ctx.sfx.play('click'); step(true); } })]; }
       keep(null);
@@ -56,6 +56,7 @@ export default async function view(ctx) {
     const step = (focus = false) => { const n = answers.length; paintBar(n); ex.open(lesson.steps[n]); if (focus) ex.toBoard(); };
     /** La última: se manda, y lo que conteste el servidor sale al momento de llegar. */
     function finish() {
+      ex.free();
       const save = () => saveLearned(ctx, lesson.id, [...answers]).then((r) => { if (r.refused) mine.learned = mine.learned.filter((x) => x !== lesson.id); if (ctx.signal.aborted) return; showPrize(ctx, r, ex.extra, { again: save }); ex.inSight(); });
       const known = new Set([...mine.learned, lesson.id]), next = [...book.lessons.slice(i + 1), ...book.lessons.slice(0, i)].find((x) => !known.has(x.id));
       mine.learned = [...known]; save();

@@ -228,7 +228,11 @@ test('con el ajedrez apagado, o con todos los Clásicos, sus 10 logros ni salen 
     assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 10 - (on.classics - classicsLeft), now.total], JSON.stringify(modes));
     assert.ok(achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('ajedrez-')));
   }
-  control.update(ana.id, { modes: { classics: true, chess: true } }); assert.deepEqual(seen(), on, 'y al encender vuelven');
+  // con solo las cartas apagadas, los que únicamente se consiguen con ellas; los que suman todos los juegos se quedan
+  control.update(ana.id, { modes: { classics: true, chess: true, cards: false } });
+  assert.deepEqual(achievements.list(ana.id).achievements.map(({ id }) => id).filter((id) => id.startsWith('clasicos-')), ['clasicos-primera', 'clasicos-partidas', 'clasicos-ganar']);
+  assert.deepEqual([seen().chess, seen().total], [10, on.total - 12]);
+  control.update(ana.id, { modes: { classics: true, chess: true, cards: true } }); assert.deepEqual(seen(), on, 'y al encender vuelven');
 });
 
 test('las cartas no se mezclan: ni en «Mis partidas» ni en los números del perfil; y de ajedrez no se dice cuántas se han ganado', async (t) => {

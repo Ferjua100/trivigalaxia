@@ -22,7 +22,13 @@ import { installNavBadges } from './inicio/comun.js';
 import { keepNewDay } from './inicio/dia-pendiente.js';
 import { halfDone, openPath, pendingOf } from './juegos/pendiente.js';
 
-const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas', classics: 'La Última Carta y ajedrez, con tus amigos' };
+const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas' };
+/** La de Clásicos, según los juegos que tenga encendidos. */
+function lineOf(id) {
+  if (id !== 'classics') return LINES[id] ?? '';
+  const [cards, chess] = ['cards', 'chess'].map((mode) => control.modeOn(mode));
+  return `${cards && chess ? 'La Última Carta y ajedrez' : cards ? 'La Última Carta' : chess ? 'Ajedrez' : 'Juegos de mesa'}, con tus amigos`;
+}
 
 export default async function juegos(ctx) {
   const { session, store } = ctx;
@@ -74,7 +80,7 @@ export default async function juegos(ctx) {
   function games() {
     const last = lastGame();
     return availableGames().map((game) => ({
-      id: game.id, name: game.name, line: LINES[game.id] ?? '', last: game.id === last,
+      id: game.id, name: game.name, line: lineOf(game.id), last: game.id === last,
       pending: pendingOf(game.id, notices(), { modeOn: control.modeOn, isTeacher: me.isTeacher, strips: true }),
     }));
   }
@@ -91,7 +97,7 @@ export default async function juegos(ctx) {
     fresh.querySelectorAll('.cru-juego').forEach((card, i) => {
       const { id, name, pending, last } = list[i];
       card.dataset.focusKey = `juego-${id}`;
-      card.setAttribute('aria-label', [name, LINES[id], ...pending.map((p) => p.text), last ? 'El último que jugaste' : null].filter(Boolean).join('. '));
+      card.setAttribute('aria-label', [name, lineOf(id), ...pending.map((p) => p.text), last ? 'El último que jugaste' : null].filter(Boolean).join('. '));
     });
     if (portal) portal.replaceWith(fresh);
     portal = fresh;

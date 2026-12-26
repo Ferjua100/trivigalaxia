@@ -13,7 +13,7 @@ import { busyPlaying } from './global.js';
 const places = new Map();                                    // juego → lo que ha dicho
 let band = null, shown = null, hushed = null, watching = false, size = null;      // hushed: el código cuya banda ya se ha cerrado
 
-const pick = () => (!session.authed || busyPlaying() ? null : [...places.values()].find(({ code, there }) => code !== hushed && !there?.test(router.current?.path ?? '')) ?? null);
+const pick = () => (!session.authed || busyPlaying(false) ? null : [...places.values()].find(({ code, there }) => code !== hushed && !there?.test(router.current?.path ?? '')) ?? null);
 function hide() { size?.disconnect(); band?.remove(); band = shown = null; document.documentElement.style.removeProperty('--vuelta'); delete document.documentElement.dataset.vuelta; }
 async function paint() {
   if (!pick()) { hide(); return; }

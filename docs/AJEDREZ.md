@@ -191,6 +191,7 @@ Como CL §7. Con dos sentados, quien manda ve «¡Empezar!». Una tercera person
 ### 7.2 Buscar rival, sin dejar esperando
 **Una sola cola**, sin elegir nada. Con dos personas, ya. No se empareja por nivel: hay poca gente, y se diría quién sabe menos.
 Mientras se espera sale un reto de «Mate en una», jugable; al encontrar rival, «¡Tienes rival!» y a la mesa. A los 20 s: «Puedes seguir con los retos: te avisamos». Al minuto: «Ahora mismo no hay nadie más» → «Crear sala e invitar» · «Seguir con los retos». Sin bots y sin fingir que se busca. Las rápidas no se pueden mirar.
+Si al entrar ya tenía una partida empezada, de ajedrez o de cartas, no se busca ni se dice «¡Tienes rival!»: «Ya tienes una partida en marcha. ¡Te llevo a ella!». La cola de las cartas hace lo mismo.
 
 ### 7.3 Tablas y «otro día»
 
@@ -308,6 +309,7 @@ No hay puntuación tipo Elo, clasificación, porcentaje de victorias ni «has pe
 ### 10.1 Interruptores (panel)
 Hoy hay uno, `classics`. Se añaden dos, encendidos de salida: `cards` «La Última Carta» y `chess` «Ajedrez». Un juego vale si están encendidos **el suyo y el de todos**.
 Al apagar `chess`: fuera de la cola y de las salas en espera (`mode_off`); **lo empezado termina**, sin revancha; el menú no enseña su tarjeta; las lecciones y los retos también se apagan; las partidas guardadas y lo ganado siguen en la cuenta.
+Quien espera en una sala lee «El ajedrez está descansando», nunca que se han apagado los clásicos si las cartas siguen. La Ayuda y el portal no hablan de él, y al revés con `cards`.
 Quien no tiene permiso para jugar en línea sí puede hacer lecciones y retos: no hay nadie al otro lado.
 Texto del panel: «Ajedrez — encendido: partidas de dos con código, lecciones y retos. Apagado: no se pueden crear partidas; las empezadas terminan.»
 
@@ -383,6 +385,7 @@ Se dice «dama», «casilla», «comer», «blancas» y «negras». Nunca «erro
 `before: 'd7d5'`: lo que juega antes el rival, a la vista. `oops: { g2g6: texto }` y `else`: qué decir en una jugada concreta o en otra cualquiera. En las lecciones pueden faltar los reyes (`parseFen(fen, { kings: false })`); en una partida, nunca.
 
 ### 13.2 Cómo se llevan (`aprender.js`)
+**No se interrumpen**: a mitad de una lección o de un reto, las invitaciones y los avisos de deberes esperan, como en una partida (`quiet` de `Exercise`, `studying` de `online/global.js`). Salen al terminar la lección, entre un reto y otro o al dejarlo, si aún valen. La banda «Tu partida sigue en marcha» sí se ve.
 `openStep(paso)` → `tryStep(paso, estado, jugada)` → `{ status, state, why, end }`:
 `done` resuelto · `go` va bien, sigue · `no` no se puede jugar: la pieza vuelve · `again` se puede, pero no es: se ve en el tablero, se dice por qué (`why.text`, señalando `why.squares`) y se vuelve a empezar.
 `hintsOf` da `{ from, to }`: la primera pista enciende la pieza; la segunda, la casilla. Gratis; a los dos fallos, la primera sale sola. Con estrellas cuenta las jugadas que quedan: si ya no se llega, no señala nada, el paso vuelve al principio y se dice «Mejor empezamos otra vez». En una pregunta solo se manda la respuesta que acierta. En «mate en una» falla con su razón: no es jaque, se escapa por aquí, se la comen, se tapa.

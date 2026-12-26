@@ -47,7 +47,9 @@ const PHASES = {
   'cruci-sala': ['cw_room', (m) => m.room.phase], 'viaje-sala': ['bd_room', (m) => m.room.phase], 'clasicos-sala': ['tb_room', (m) => m.phase], 'torneo-sala': ['to_state', (m) => m.tour.phase],
 };
 const over = new Set();          // pantallas de IN_GAME con su partida acabada: ahí ya se puede avisar
+const studies = new Set();       // lecciones y retos de ajedrez a medias
 const busyFns = [];
+let busy = false;                // lo que se vio la última vez que se miró
 
 let started = false;
 const seen = new Set();          // invitaciones ya mostradas o descartadas
@@ -55,14 +57,25 @@ const waiting = new Map();       // id → invitación pendiente de enseñar
 let card = null;                 // { id, inv, el, timer }
 let pollTimer = 0;
 
-/** fn() al empezar otra vez una partida en la que ya se podía avisar («Otra partida»). */
+/** fn() al empezar algo que no se interrumpe: al entrar en una partida, al empezar la de la sala en la que se espera y con «Otra partida». */
 export const onBusy = (fn) => busyFns.push(fn);
-/** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
-export function busyPlaying() {
+/** Una lección o un reto (`key`) que empieza o que se deja: mientras, no se interrumpe (views/ajedrez/escuela.js). */
+export function studying(key, on) { if (on) studies.add(key); else studies.delete(key); lookBusy(); }
+/** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) `study: false`, sin contar lecciones ni retos: la banda «Tu partida sigue en marcha» sí sale ahí. */
+export function busyPlaying(study = true) {
+  if (study && studies.size) return true;
   const name = router.coming?.name ?? router.current?.name;      // yendo a una partida, ya cuenta
   if (IN_GAME.has(name)) return !over.has(name);
   const phase = rc.room?.phase;
   return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
+}
+
+/** Se mira en cada cambio de pantalla y de fase. Lo que hubiera puesto encima, con la partida ya empezada estorba: cada archivo de avisos guarda lo suyo. */
+function lookBusy() {
+  const now = busyPlaying();
+  if (now === busy) return;
+  busy = now;
+  if (now) for (const fn of busyFns) fn();
 }
 
 function closeCard(result) {
@@ -90,7 +103,7 @@ async function accept(inv) {
 
 async function show(inv) {
   await useCss('/css/views/online-global.css');
-  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  if (card || busyPlaying() || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
   waiting.delete(inv.id);
   const total = Math.max(1000, rc.remaining(inv.expiresAt));
   const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000)));
@@ -209,9 +222,11 @@ export function initOnlineGlobal() {
     if (!me) { waiting.clear(); newHomework = []; closeCard('logout'); }
   }, { immediate: true });
   for (const [name, [type, phaseOf]] of Object.entries(PHASES)) rc.on(type, (m) => {
-    if (phaseOf(m) === 'finished') over.add(name); else if (over.delete(name) && router.current?.name === name) for (const fn of busyFns) fn();
+    if (phaseOf(m) === 'finished') over.add(name); else over.delete(name);
+    lookBusy();
   });
   onBusy(putBack);
+  router.onChange(lookBusy);
   rc.on('invite', onInvite);
   rc.on('homework_new', onHomework);
   rc.on('gift_new', giftArrived);
@@ -223,7 +238,7 @@ export function initOnlineGlobal() {
   rc.on('teacher', onTeacher);
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
-  rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) putBack(); });
+  rc.on('room', lookBusy);
   router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
   settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
   // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.

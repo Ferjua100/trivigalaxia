@@ -11,9 +11,9 @@ import { rotuloEl } from '/js/art/clasicos/rotulo.js';
 import { fanEl } from '/js/art/clasicos/portada.js';
 import { tables } from '/js/online/tables-client.js';
 import { UPDATING } from '/js/views/sala/comun.js';
-import { CLASSICS_MODE, ERRORS, TABLE_TIMES, gameBySlug } from '/shared/clasicos/online.js';
+import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, TABLE_TIMES, gameBySlug } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
-import { Back, GAME, NO_WIFI, avatarOf, claCss, enterError, openRoom } from './clasicos/comun.js';
+import { Back, GAME, NO_WIFI, avatarOf, claCss, enterError, openRoom, toMine } from './clasicos/comun.js';
 
 const WANT = [{ value: 'any', label: 'Me da igual', variants: ['classic', 'calc'] }, { value: 'classic', label: 'Normal', variants: ['classic'] }, { value: 'calc', label: 'Con cálculo', variants: ['calc'] }];
 const OTHER = { classic: { variant: 'calc', text: 'Hay alguien esperando en la de cálculo. ¿Juegas con ellos?' }, calc: { variant: 'classic', text: 'Hay alguien esperando en la normal. ¿Juegas con ellos?' } };
@@ -27,7 +27,7 @@ export default async function view(ctx) {
   if (game === 'chess') return (await import('./ajedrez/cola.js')).default(ctx);
   await claCss();
   const me = ctx.session.me ?? {};
-  let want = remembered(), state = 'connecting', leaving = false, joining = false, offer = '', since = 0, tip = Math.floor(Math.random() * TIPS.length), lumi = null;
+  let want = remembered(), state = 'connecting', leaving = false, joining = false, queued = false, offer = '', since = 0, tip = Math.floor(Math.random() * TIPS.length), lumi = null;
   const variants = () => WANT.find((w) => w.value === want).variants;
 
   const title = h('h1', { tabindex: '-1', 'data-autofocus': '' }, 'Buscando gente…'), sub = h('p.cla-cola__sub', { role: 'status' }), clock = h('b', '0:00');
@@ -84,7 +84,7 @@ export default async function view(ctx) {
     ctx.sfx.play('join');
     await ctx.navigate('/clasicos/mesa/:code', { params: { code }, replace: true });
   }
-  const resting = () => notice('Los clásicos están descansando', 'Tu profe los ha apagado por ahora. ¡Hay más juegos!', [button('Ver a qué jugar', () => { leaving = true; return ctx.navigate('/juegos'); }, { icon: 'jugar' })], 'sleep');
+  const resting = () => { const all = !control.modeOn(CLASSICS_MODE); return notice(`${all ? 'Los clásicos están' : 'La Última Carta está'} descansando`, `Tu profe ${all ? 'los' : 'la'} ha apagado por ahora. ¡Hay más juegos!`, [button('Ver a qué jugar', () => { leaving = true; return ctx.navigate(all ? '/juegos' : '/clasicos'); }, { icon: 'jugar' })], 'sleep'); };
   const locked = (permission) => (permission === 'off' ? notice('Ahora no puedes jugar en línea', ERRORS.online_off, [back()], 'sad-soft')
     : notice('La partida rápida está apagada para ti', 'Con código y con tus amigos sí puedes jugar.', [back(), makeRoom()], 'think'));
   function failed(e) {
@@ -94,6 +94,8 @@ export default async function view(ctx) {
     else if (e.code === 'tables_full') notice('No cabe ni una mesa más', ERRORS.tables_full); else if (e.code === 'rate_limited') notice('¡Vas muy deprisa!', 'Espera unos segundos y vuelve a buscar.');
     else notice('No hay conexión con el juego', NO_WIFI, [back(), again('Reintentar')]);
   }
+  /** Hay mesa. Si ha pedido buscar, es la que se le ha encontrado, quizá durante un corte; si no, una que ya tenía a medias. */
+  function found(table) { if (queued) go(table.code); else { leaving = true; toMine(ctx, table); } }
   async function join() {
     if (joining || leaving) return;
     joining = true;
@@ -101,8 +103,9 @@ export default async function view(ctx) {
     try {
       const s = await tables.connect();
       if (leaving) return;
-      if (s.table && ['playing', 'paused'].includes(s.table.phase)) { go(s.table.code); return; }
+      if (s.table && ['playing', 'paused'].includes(s.table.phase)) { found(s.table); return; }
       const asked = want;
+      queued = true;
       await tables.queueJoin(GAME, variants());
       if (leaving) { tables.queueLeave().catch(() => {}); return; }
       if (asked !== want) { joining = false; join(); return; }          // ha cambiado de idea mientras contestaba
@@ -129,14 +132,14 @@ export default async function view(ctx) {
       else if (m.reason === 'tables_full') notice('No cabe ni una mesa más', ERRORS.tables_full);
       else if (state === 'searching') notice('Ya no estás buscando', '¿Buscamos otra vez?');
     }),
-    tables.onRoom((r) => { if (r && !leaving) go(r.code); }),
+    tables.onRoom((r) => { if (r && !leaving) found(r); }),
     tables.on('status', (status) => {
       if (leaving || state === 'notice') return;
       if (status === 'reconnecting') paint('connecting', tables.updating ? UPDATING.title : 'Volviendo a conectar…', 'En un momento seguimos buscando.'); else if (status === 'open') join();
       else if (status === 'closed') notice('Se ha cortado la conexión', 'Prueba otra vez en un momento.', [back(), again('Reintentar')]);
     }),
   ];
-  onControl(ctx, () => { if (state === 'notice' && control.modeOn(CLASSICS_MODE) && title.textContent.includes('descansando')) notice('¡Los clásicos han vuelto!', '¿Buscamos gente?', [back(), again('Buscar gente')], 'cheer'); });
+  onControl(ctx, () => { if (state === 'notice' && control.modeOn(CLASSICS_MODE) && control.modeOn(CLASSIC_GAMES[GAME].mode) && title.textContent.includes('descansando')) notice('¡Ya se puede jugar!', '¿Buscamos gente?', [back(), again('Buscar gente')], 'cheer'); });
   ctx.interval(look, 500);
   ctx.interval(() => { if (state === 'searching') { tip = (tip + 1) % TIPS.length; tipEl.textContent = TIPS[tip]; } }, 7000);
   ctx.keys({ Escape: () => { quit(); } });

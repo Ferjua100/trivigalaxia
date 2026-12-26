@@ -1,12 +1,13 @@
 // Clásicos · LO QUE DICE LA MESA: la línea de estado, los carteles y lo que oye quien usa un lector de pantalla o tiene la voz puesta
 // (contrato: docs/CLASICOS.md §11 y §12). Todo sale del `tb_room`; aquí no se decide nada de la partida.
 //
-//   status(room, { chosen }) → { title, line, mood }       lo que pone junto a mi cara. `line`: trozos de texto, { color } (chapa del color) y { sign } (chapa blanca)
+//   turnOf(room)             → asiento o null              a quién le toca ahora. En pausa y entre rondas, a nadie
+//   status(room, { chosen }) → { title, line, mood }       lo que pone junto a la cara de quien juega. `line`: trozos de texto, { color } (chapa del color), { sign } (chapa blanca) y { soon, then } (después voy yo)
 //   poster(evento, room)     → null | { text, kind }       el cartel de un suceso
 //   spoken(room, { chosen }) → { text, mine }              el aviso de cada cambio: uno solo. `mine`: va con prisa
 //   sayCard · sayOp · sayWhy                               una carta, una operación («7 por 8») y por qué no vale
 //   createVoice(el) → { say(text, mine), read(text), stop() }     los dos avisos del lector y la lectura en voz alta del ajuste
-import { COLOR_NAMES, card, whyNot } from '/shared/clasicos/cartas.js';
+import { COLOR_NAMES, card, nextSeat, whyNot } from '/shared/clasicos/cartas.js';
 import { roundFromView } from '/shared/clasicos/opciones.js';
 import { tts } from '/js/core/tts.js';
 
@@ -40,6 +41,13 @@ export function sayWhy(room, id) {
 
 /* ───────── la línea de estado ───────── */
 const mine = (room) => room.you.seat !== null && room.clock?.seat === room.you.seat;
+export const turnOf = (room) => (room.phase === 'playing' && room.state.phase !== 'end' ? room.clock?.seat ?? room.state.turn : null);
+/** ¿Voy justo después de quien juega? Con dos personas no hace falta decirlo, y en una duda o al elegir color aún puede cambiar. */
+function soonMine(room) {
+  const { state: s, you } = room, at = turnOf(room);
+  if (you.seat === null || at === null || at === you.seat || !['play', 'drawn', 'solve'].includes(s.phase) || (s.lap && !s.lap.includes(you.seat))) return false;
+  return s.counts.filter((_, i) => !s.gone[i] && !s.resting[i]).length > 2 && nextSeat(roundFromView(room), at) === you.seat;
+}
 const missing = (room) => room.people.filter((p) => p.id !== room.you.id && !room.state?.gone[p.seat] && (!p.connected || p.resting)).map((p) => p.name);
 const DOING = { play: 'elige carta…', drawn: 'se lo piensa…', color: 'elige color…', solve: 'hace el cálculo…', doubt: 'se lo piensa…' };
 
@@ -55,19 +63,19 @@ export function status(room, { chosen = null } = {}) {
   if (s.phase === 'end') return { title: s.round.winners?.includes(me) ? '¡Ronda para ti!' : `Fin de la ronda${s.round.of === 1 ? '' : ` ${s.round.n}`}`, line: ['Repartimos en un momento'], mood: s.round.winners?.includes(me) ? 'celebrate' : 'happy' };
   if (!mine(room)) {
     const who = nameOf(room, clock?.seat ?? s.turn), late = own?.canCall && s.counts[me] === 1;
-    return { title: `Le toca a ${who}`, line: [late ? 'Te queda una: ¡dilo!' : chosen ? 'Ya tienes la tuya elegida' : s.next?.cards.length ? 'Después vas tú: elige ya la tuya' : `${who} ${DOING[s.phase] ?? 'está jugando…'}`], mood: late ? 'point' : s.phase === 'solve' ? 'think' : 'happy' };
+    return { title: `Le toca a ${who}`, line: late ? ['Te queda una: ¡dilo!'] : chosen ? ['Ya tienes la tuya elegida'] : s.next?.cards.length ? [{ soon: 'Después vas tú', then: 'elige ya la tuya' }] : soonMine(room) ? [{ soon: 'Después vas tú' }] : [`${who} ${DOING[s.phase] ?? 'está jugando…'}`], mood: late ? 'point' : s.phase === 'solve' ? 'think' : 'happy' };
   }
   if (s.phase === 'solve') return { title: '¡A calcular!', line: ['Escribe el resultado'], mood: 'think' };
   if (s.phase === 'doubt') return { title: '¡Un +4 para ti!', line: ['¿Te lo crees?'], mood: 'surprised' };
   if (s.phase === 'color') return { title: '¡Te toca!', line: ['Elige el color para empezar'], mood: 'cheer' };
   if (s.phase === 'drawn') return { title: '¡Esta vale!', line: ['¿La echas ahora?'], mood: 'cheer' };
   if (s.debt) return { title: '¡Te toca!', line: [own.can.length ? `Echa otro ${s.debt.sign} o roba ${s.debt.n}` : `Toca el mazo: robas ${s.debt.n}`], mood: 'surprised' };
-  if (!own.can.length) return { title: 'No tienes ninguna', line: ['Toca el mazo y roba una'], mood: 'point' };
+  if (!own.can.length) return { title: '¡Te toca!', line: ['No tienes ninguna: toca el mazo'], mood: 'point' };
   if (own.canCall) return { title: '¡Te toca!', line: ['Te quedan 2: echa una y dilo'], mood: 'point' };
   return { title: '¡Te toca!', line: ['Echa ', { color: s.color }, ...(top.wild ? [] : [' o ', { sign: SAME[top.sign] ?? `un ${top.sign}` }])], mood: 'cheer' };
 }
 /** La misma línea, leída. */
-export const lineText = (line) => line.map((x) => (typeof x === 'string' ? x : x.color ? COLOR_NAMES[x.color] : x.sign)).join('');
+export const lineText = (line) => line.map((x) => (typeof x === 'string' ? x : x.color ? COLOR_NAMES[x.color] : x.sign ?? `${x.soon}${x.then ? `: ${x.then}` : ''}`)).join('');
 
 /* ───────── carteles ───────── */
 /** `kind`: de qué color va y qué dibujo lleva · 'color', 'turn', 'plus', 'good', 'last', 'info'. null: ese suceso no lleva cartel (o se ve de otra forma). */
@@ -135,6 +143,7 @@ export function readAloud(room) {
   if (s.phase === 'drawn') return '¡Esta vale! ¿La echas, o te la quedas?';
   if (s.phase === 'color') return '¿Qué color pones?';
   if (s.phase !== 'play') return wrong || null;
+  if (!s.debt && !s.you.can.length) return `${wrong}Te toca. No tienes ninguna: toca el mazo y roba una`;
   const { title, line } = status(room);
   return `${wrong}${title === '¡Te toca!' ? `Te toca: ${lineText(line).replace(/^Echa /, '')}` : `${title}. ${lineText(line)}`}`.replace(/\+(\d)/g, 'más $1');
 }

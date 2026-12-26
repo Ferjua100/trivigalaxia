@@ -77,6 +77,7 @@ export function createHand({ onTap, onWhy }) {
         else if ((it.op?.text ?? null) !== (c.op?.text ?? null)) { const next = make(c); it.li.replaceWith(next.li); items.set(c.id, next); }     // las manos han cambiado de dueño: operaciones nuevas
       }
       state = { can, mode, chosen };
+      if (el.dataset.mode !== mode) el.dataset.mode = mode;                                   // si no es mi turno, un velo sobre toda la mano
       this.sort(slide);
       const mineNow = mode === 'mine';
       for (const id of order) {

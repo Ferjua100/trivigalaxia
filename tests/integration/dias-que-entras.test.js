@@ -10,8 +10,8 @@ import { persistentServer, sameSession } from '../niveles-kit.js';
 const THURSDAY = '2027-01-14T10:30:00Z';
 const ok = async (request) => { const res = await request; assert.equal(res.status, 200, res.text); return res.body; };
 
-async function start(t, now = THURSDAY) {
-  const srv = await startTestServer();
+async function start(t, now = THURSDAY, opts = {}) {
+  const srv = await startTestServer(opts);
   t.after(() => srv.close());
   assert.deepEqual(srv.ctx.loader.errors, [], 'todos los módulos deben cargar');
   srv.setNow(now);
@@ -84,6 +84,14 @@ test('si un día entra y no lo recoge, no lo pierde: la próxima vez le espera e
   const again = await ana.client.post('/api/daily/claim');
   assert.deepEqual([again.status, again.body.error.code], [409, 'conflict'], 'uno por día, como mucho');
   assert.ok(!/mañana/i.test(again.body.error.message), again.body.error.message);
+});
+
+test('el día cuenta venga al juego que venga, y el premio le espera hasta que lo recoja', async (t) => {
+  const srv = await start(t, THURSDAY, { crosswords: true });
+  const { client } = await srv.registerUser();
+  for (const game of ['/api/classics/chess/me', '/api/classics/me', '/api/crosswords']) { srv.advanceDays(7); await ok(client.get(game)); }
+  const { user, newDay } = await ok(client.get('/api/me')), { loginReward } = await ok(client.get('/api/daily'));
+  assert.deepEqual([user.streak.current, newDay, loginReward.cycleDay, loginReward.available], [4, null, 1, true]);
 });
 
 test('dos pestañas a la vez: el día cuenta una vez y el premio se cobra una vez', async (t) => {

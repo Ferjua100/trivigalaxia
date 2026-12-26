@@ -166,6 +166,19 @@ test('emoteEl(): sale al momento, se mueve, se queda quieto y se va', O, async (
   assert.deepEqual(page.fallos, []);
 });
 
+test('si un archivo no llega, avisa para poner el emoji, y la próxima vez se vuelve a pedir', O, async (t) => {
+  const page = await abrir(t); if (!page) return;
+  const sale = () => page.evaluate(async () => { const e = window.M.emoteEl('hola'), i = window.M.emoteStill('hola'); document.body.append(e, i); const r = [await e.ready, await i.ready, e.childNodes.length > 0, i.src !== '']; e.destroy(); i.remove(); return r; });
+  for (const falta of ['**/js/art/emotes/primeros.js', '**/css/emotes.css', '**/js/art/guias/cometa.js']) {      // el dibujo, los movimientos o quien sale en él
+    await page.reload(); await page.waitForSelector('html[data-listo]', { state: 'attached' }); await page.evaluate(async () => { window.M = await import('/js/art/emotes/index.js'); });
+    await page.route(falta, (r) => r.abort());
+    assert.deepEqual(await sale(), [false, false, false, false], falta);
+    await page.unroute(falta);
+    assert.deepEqual(await sale(), [true, true, true, true], `${falta}, a la segunda`);
+  }
+  assert.deepEqual(page.fallos, []);
+});
+
 for (const [donde, tamano, tope] of [['una pantalla normal', { width: 1280, height: 800 }, 4], ['un móvil', { width: 390, height: 844 }, 3], ['un móvil tumbado', { width: 844, height: 390 }, 3]]) test(`en ${donde} se mueven ${tope} a la vez como mucho, y el sitio que deja uno lo coge otro`, O, async (t) => {
   const page = await abrir(t, tamano); if (!page) return;
   const r = await page.evaluate(async () => {

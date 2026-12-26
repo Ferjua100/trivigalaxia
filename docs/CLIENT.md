@@ -1515,6 +1515,41 @@ onCorrect = () => lumi.setMood('cheer', 1600);
 onWrong = () => { lumi.setMood('sad-soft', 1800); lumi.say('¡Casi! La próxima seguro.'); };
 ```
 
+### 9.4 bis Emotes — `emotes/` + `/css/emotes.css`
+
+Los dibujos animados que se mandan en las partidas (docs/EMOTES.md; cuáles hay y cuándo valen, `shared/emotes.js`). No salen por `art/index.js`: se importan
+directamente. Cargar `emotes/index.js` no baja ningún dibujo: los suyos, los de los guías que salen en ellos y la hoja de estilos se piden al usar el primero.
+
+```js
+import { emoteEl, emoteStill, emoteMs, loadEmote } from '/js/art/emotes/index.js';
+
+const e = emoteEl('hola', { title: 'Nora manda: ¡Hola, hola!' });      // 130 px. El nodo, al momento; se rellena y arranca al llegar
+bubble.append(e);
+if (!await Promise.race([e.ready, wait(400)])) { e.destroy(); bubble.append(EMOTES[old]); }      // no ha llegado, o tarda: el emoji de siempre
+await wait(emoteMs('hola')); e.destroy();
+```
+
+| | |
+|---|---|
+| `emoteEl(id, { size = 130, moving = true, title })` | `<svg>` con `.play()` (desde el principio; `false` si se queda quieto), `.still()` (su postura), `.destroy()` (se quita de la página y deja el sitio a otro: **llámalo siempre al acabar**) y `.ready` (promesa: `false` si no existe o no ha llegado; nunca falla). `size: null` lo dimensiona tu CSS. Sin `title` es un adorno |
+| `emoteStill(id, { size = 48, title })` | `<img>` en su postura, también con `.ready`: para la rueda, la mochila y el chat. Se dibuja una vez y se guarda |
+| `emoteMs(id, { moving })` | lo que hay que dejarlo: vueltas enteras, de 2,8 a 5 s. Quieto, 2,5 s |
+| `loadEmote(id)` | lo va pidiendo sin pintar nada; `true` cuando se puede usar |
+| `hasEmote(id)` · `EMOTE_IDS` | los que tienen dibujo. `chocados` es el choque entre dos: no se manda, sale al contestar a `choca` |
+| `drawEmote(id)` | uno nuevo, en marcha y sin tope. Solo para galerías y láminas |
+
+- **Se mueven cuatro a la vez como mucho**, tres en pantallas de menos de 600 px de ancho o 500 de alto. El que no cabe sale quieto y ahí se queda, aunque luego haya sitio, hasta otro `play()`.
+- **«Menos movimiento»**, el del juego o el del aparato: siempre quietos. En calma (EMOTES §8), pásales `moving: false`.
+- **La rueda**: ocho `emoteStill()`, y al pasar el ratón o el foco se cambia esa por un `emoteEl(id, { size: 48 })`. La primera vez cuestan (las ocho, de 0,7 a 1 s en el ordenador de
+  pruebas, muy cargado) y después salen al momento: pídelas al entrar en la sala, no al abrir la rueda.
+- **Si un archivo no llega** sale el emoji y la próxima vez se vuelve a pedir. En Safari, no hasta que se recarga la página (§4.10 ter).
+- Pesan 41 KB comprimidos los 23, en tres archivos (`primeros.js`, `gente.js`, `juegos.js`), la caja de dibujo (`kit.js`) y la hoja.
+
+**Dibujar otro**: una función con su id en uno de los tres archivos (o en uno nuevo) que devuelva `lienzo(id, d, piezas, nombre)`, 260 × 260; su línea en la tabla de `index.js`; su bloque en
+`emotes.css`, con prefijo propio y `--t`, lo que dura una vuelta; y `dibujo: 1` en `shared/emotes.js`. **Lo que el CSS deja sin animar es la postura quieta**: la de la rueda, que se tiene que
+entender a 48 px. Las reglas para que en Safari se vea igual están en la cabecera de `kit.js`; con las 320 piezas y los 40 movimientos como mucho, las vigila
+`tests/unit/emotes-dibujos.test.js`. Para verlo: `/dev/emotes.html?emote=hola&px=260`, y despacio con `&t=0,0.1,0.2,0.3`.
+
 ### 9.5 Logotipo e icono de la app — `logo.js`
 
 ```js

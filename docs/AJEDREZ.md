@@ -348,7 +348,7 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 | «Invitar» a un amigo | En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
 | Primera vez, al crear o buscar | «¿Sabes mover las piezas?» → Sí, a jugar · Enséñame |
 | Crear | «Cómo jugáis»: Con ayudas / Como en un torneo · «Cuánto tiempo»: los nombres de `TIMES` · «Con qué juegas»: A suertes / Blancas / Negras · «Se puede mirar» |
-| Turno | «Te toca» · «Piensa Leo…». Si toco una pieza mía cuando no me toca: «Ahora le toca a Leo. En cuanto mueva, vas tú» |
+| Turno | En las fichas: «Tú» y «Leo», «blancas» o «negras», y el letrero «Te toca» o «Le toca». Un momento, en grande: «¡Te toca!» (al entrar, con «Juegas con blancas»; con jaque, «¡Jaque! Te toca»). La guía: «¡Te toca!» · «Le toca a Leo» · al empezar sin ser mi turno, «Juegas con negras: empiezan las blancas» · si mi jugada tarda, «Enviando tu jugada…». Si toco una pieza mía cuando no me toca: «Ahora le toca a Leo. En cuanto mueva, vas tú» |
 | Jaque | «¡Jaque! Protege a tu rey.» En torneo: nada |
 | Repetición | «Si se repite otra vez, tablas» |
 | Poco tiempo | «Hay tiempo: mira si tu rey está bien y mueve» |
@@ -437,7 +437,13 @@ No sabe de mesas, relojes ni lecciones. Lo usan la mesa, repasar, lecciones, ret
 - Se dibuja sin librerías; una jugada, 250 ms.
 
 ### 14.3 La mesa
-Rival arriba y yo abajo, cada cual con cara, reloj, comidas y «+3». Lista de jugadas con el dibujo de la pieza y la casilla (♞ f3); en Ajustes, «Con letras». `history()` se calcula una vez por jugada, no en cada pintado. Botones: gestos, ajustes, «Acabar antes». Desde 360×640 cabe todo sin desplazarse; la lista, en móvil, es una línea.
+Rival arriba y yo abajo, cada cual con cara, color («blancas» o «negras»), reloj, comidas y «+3». Yo me llamo «Tú»; quien mira ve los dos nombres. Lista de jugadas con el dibujo de la pieza y la casilla (♞ f3); en Ajustes, «Con letras». `history()` se calcula una vez por jugada, no en cada pintado. Botones: gestos, ajustes, «Acabar antes». Desde 360×640 cabe todo sin desplazarse; la lista, en móvil, es una línea.
+
+**A quién le toca** (`pointed()` en `mesa.js`), siempre con letras, tamaño y sitio, no solo con el color:
+- La ficha de quien juega lleva el letrero «Te toca» o «Le toca» y la cara más grande; si soy yo, se enciende entera. La otra, más apagada. El letrero guarda su sitio aunque no se vea: al cambiar el turno no se mueve nada, y menos el tablero.
+- Mi jugada ya se ve puesta, así que en cuanto la mando le toca a la otra persona. Si tarda más de 1,5 s no se señala a nadie, y en mi reloj pone «Enviando…». Si no vale, me vuelve a tocar. En pausa y al final, a nadie.
+- Al empezar mi turno sale «¡Te toca!» (`.aj-letrero`) en el borde de mi lado del tablero, 1,4 s. No recibe toques, se quita en cuanto toco algo y sale un poco después de la jugada, para que antes se vea qué ha movido la otra persona. Si me han contestado en menos de 3 s dura la mitad; en partidas de 5 minutos, o si me queda menos de uno, dura 0,85 s y, si me contestan enseguida, no sale. Con jaque sale siempre, junto: «¡Jaque! Te toca» (sin ayudas, solo «¡Te toca!»). Con la pestaña tapada, sale al volver.
+- El lector de pantalla no lee el cartel: ya lo dice el aviso de cada jugada.
 
 ### 14.4 El final y repasar
 El tablero final se ve siempre. «Haz tú el mate»: la posición de antes, como un reto que acepta cualquier mate y no paga. Las cosas ciertas salen de las jugadas («Has comido 6 piezas», «Has enrocado en la jugada 12», «Has coronado un peón», «Has hecho 16 jugadas»), nunca de una nota ni de una opinión sobre una jugada.

@@ -31,7 +31,7 @@ import { chessSfx, soundOf } from './sonido.js';
 import { clockWords, moveList, openPanel, personEl, round } from './piezas.js';
 import { PIECES, advice, askMove, colorAt, createVoice, ending, follow, isSlow, moved, nameAt, seatOf } from './voz.js';
 
-const GESTURE_MS = 2600, SLOW_MS = 1500, HERE_MS = 60_000, LOW_MS = 60_000, NOTE_MS = 6000, GUARD_MS = 600, END_MS = 2300, WAIT_MS = 45_000, PATIENCE_MS = 5 * 60_000;
+const GESTURE_MS = 2600, SLOW_MS = 1500, HERE_MS = 60_000, LOW_MS = 60_000, NOTE_MS = 6000, GUARD_MS = 600, END_MS = 2300, SIGN_MS = 1400, SOON_MS = 3000, WAIT_MS = 45_000, PATIENCE_MS = 5 * 60_000;
 const QUIET = ['stale', 'not_your_turn', 'not_now'];
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 
@@ -53,7 +53,8 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   const up = h('div.aj-arriba'), down = h('div.aj-abajo'), site = h('div.aj-sitio'), advise = h('div.aj-aviso'), list = moveList();
   const endBtn = Button({ label: 'Acabar antes', icon: 'bandera', variant: 'secondary', size: 'sm', dataset: { act: 'acabar' }, ariaLabel: 'Acabar antes', title: 'Acabar antes', onClick: () => { openEnd(); } }), setBtn = Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', dataset: { act: 'ajustes' }, ariaLabel: 'Ajustes', title: 'Ajustes', onClick: () => { openSettings(); } });
   const side = h('div.aj-lado', list.el, h('div.aj-acciones', endBtn, setBtn));
-  const root = h('section.aj-mesa.es-vacia', { aria: { label: 'Ajedrez' } }, head, up, site, down, advise, side);
+  const sign = h('div.aj-letrero', { aria: { hidden: 'true' }, hidden: true });
+  const root = h('section.aj-mesa.es-vacia', { aria: { label: 'Ajedrez' }, 'on:pointerdown': () => dropSign() }, head, up, site, down, advise, side, sign);
   host.replaceChildren(root);
   const voice = createVoice(root);
   let persons = new Map(), guide = null, guideId;
@@ -66,6 +67,8 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   const person = (seat) => room.people.find((p) => p.seat === seat);
   const myTurn = () => me() !== null && room.phase === 'playing' && !ended && juego.pos.turn === mine();
   const flip = () => flipped ?? mine() === 'b';
+  /** A quién se señala. Mi jugada ya se ve puesta, así que le toca a la otra persona; si tarda en llegar, a nadie: en mi sitio pone «Enviando…». */
+  const pointed = () => (room.phase !== 'playing' || ended ? null : sending ? (slow ? null : foe()) : seatOf(room, juego.pos.turn));
 
   /* ═════════ el tablero ═════════ */
   const board = mountBoard(site, {
@@ -86,7 +89,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     },
     onPick(square) {
       picked = square;
-      if (square) { tellHere(); if (!asking) { note = null; clearTimeout(noteTimer); } }
+      if (square) { dropSign(); tellHere(); if (!asking) { note = null; clearTimeout(noteTimer); } }
       paintMarks(); paintAdvice();
     },
   });
@@ -98,7 +101,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     if (tried.error || !myTurn()) return false;
     note = null; sentLeft = mineLeft(); slow = false; const mineNow = ++sending; clearTimeout(slowTimer); slowTimer = setTimeout(() => { if (mineNow === sending) { slow = true; tick(); } }, SLOW_MS);
     voice.say(words(juego.pos, move) + '.');
-    paintAdvice();
+    dropSign(); lastMove = Date.now(); tick();
     const ask = () => act({ type: 'move', ...wanted });
     let ok = false;
     try {
@@ -230,7 +233,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     let a = asking ? { key: `pone:${asking.move.from}${asking.move.to}`, title: askMove(juego.pos, asking.move), text: '', mood: 'happy' } : advice(room, juego, { picked, note, low, alone: isAlone(), waited: now() < patience, now: now() });
     if (a.key === 'empieza' && !hurried && !ended) { hurried = true; sound('poco'); voice.say(`${a.title} ${a.text}`); if (settings?.voice !== false) voice.read(`${a.title} ${a.text}`); }
     if (ended) { const f = ending(room, juego); a = { key: 'fin', title: f.mate ? '¡Jaque mate!' : f.draw ? 'Tablas: es un empate' : f.saved ? 'Guardada' : f.title, text: f.mate ? `${f.sub}.` : `${f.sub}${/[.!?]$/.test(f.sub) ? '' : '.'}`, mood: f.won ? 'celebrate' : 'happy' }; }
-    else if (sending && !asking) a = { key: 'mandada', title: `Piensa ${me() === null ? '' : nameAt(room, foe())}…`, text: '', mood: 'idle' };
+    else if (sending && !asking) a = { key: 'mandada', title: slow ? 'Enviando tu jugada…' : `Le toca a ${nameAt(room, foe())}`, text: '', mood: 'idle' };
     const key = `${a.key}|${a.title}|${a.text}`;
     if (key !== shownAdvice) {
       shownAdvice = key; tTitle.textContent = a.title; tText.textContent = a.text ?? ''; tText.hidden = !a.text; spokenNow = `${a.title}. ${a.text ?? ''}`;
@@ -256,7 +259,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const low = flip() ? 'b' : 'w', at = { [low]: down, [low === 'w' ? 'b' : 'w']: up };
     for (const c of ['w', 'b']) {
       const seat = seatOf(room, c), p = person(seat) ?? { id: `?${seat}`, name: 'Tu rival', avatar: null, seat }, isMe = seat === me();
-      const node = personEl({ person: p, color: c, onFace: !isMe && me() !== null ? () => openPerson(p.id) : null, onClock: isMe || (me() === null && at[c] === down) ? tellTime : null });
+      const node = personEl({ person: p, color: c, me: isMe, onFace: !isMe && me() !== null ? () => openPerson(p.id) : null, onClock: isMe || (me() === null && at[c] === down) ? tellTime : null });
       persons.set(seat, node); mount(at[c], node.el);
     }
   }
@@ -264,24 +267,44 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     for (const [seat, node] of persons) {
       const c = colorAt(room, seat), lead = c === 'w' ? juego.taken.lead : -juego.taken.lead, p = person(seat);
       const state = !p ? 'Se ha ido' : !p.connected ? 'Volviendo…' : '';
-      node.set({ turn: !ended && room.phase === 'playing' && juego.pos.turn === c, captured: juego.taken[c], lead: Math.max(0, lead), state: seat === me() ? '' : state });
+      node.set({ captured: juego.taken[c], lead: Math.max(0, lead), state: seat === me() ? '' : state });
     }
     tick();
   }
   /** Los relojes: lo único que cambia cada segundo. */
   function tick() {
     if (!room || dead) return;
-    const c = room.clock, turnSeat = seatOf(room, juego.pos.turn), running = room.phase === 'playing' && !ended;
+    const c = room.clock, turnSeat = pointed(), running = room.phase === 'playing' && !ended;
     for (const [seat, node] of persons) {
-      const on2 = running && seat === turnSeat, mineSlow = slow && seat === me(), bank = c?.bank ?? room.final?.bank ?? null;
+      const on2 = seat === turnSeat, mineSlow = slow && seat === me(), bank = c?.bank ?? room.final?.bank ?? null;
       let ms = bank ? bank[seat] : null;
       if (c?.bank && c.seat === seat && c.kind !== 'first' && c.endsAt && running) ms = c.endsAt - now();
       if (sending && seat === me() && sentLeft !== null) ms = sentLeft;          // ya he movido: el mío se para; el de verdad llega con la respuesta
-      const chip = mineSlow ? 'Enviando…' : bank ? null : on2 ? (seat === me() ? 'Te toca' : 'Piensa…') : null;
-      node.clock.set(ms === null ? null : Math.max(0, ms), { on: on2, chip });
+      node.turn(turnSeat === null ? null : on2); node.el.classList.toggle('sin-reloj', !bank);
+      node.clock.set(ms === null ? null : Math.max(0, ms), { on: on2, chip: mineSlow ? 'Enviando…' : null });
     }
     if (myTurn() && !lowSaid && isLow()) { lowSaid = true; sound('poco'); }
     if (running) paintAdvice();
+  }
+  /* ───── «¡Te toca!», un momento ───── */
+  let signTimer = 0, signed = '', signDue = null, lastMove = 0;
+  function dropSign() { clearTimeout(signTimer); signDue = null; if (!sign.hidden) { sign.hidden = true; sign.replaceChildren(); } }
+  /**
+   * Empieza mi turno. Sale en el borde de mi lado del tablero, no para nada, no se puede tocar y se quita en cuanto toco. Dura menos si me han contestado enseguida (estoy
+   * mirando), y con prisa (5 minutos, o me queda poco) entonces ni sale: ya lo dice mi ficha. Con la pestaña tapada, sale al volver.
+   */
+  function callTurn(first) {
+    const soon = !first && Date.now() - lastMove < SOON_MS, hurry = room.config.time === '5+0' || isLow(), check = room.config.help && juego.checkers.length > 0;
+    const ms = first ? SIGN_MS * 1.2 : check ? SIGN_MS : soon ? (hurry ? 0 : SIGN_MS / 2) : hurry ? SIGN_MS * 0.6 : SIGN_MS;
+    dropSign();
+    if (!ms) return;
+    if (document.hidden) { signDue = first; return; }
+    signTimer = setTimeout(() => {                      // primero se ve qué ha movido la otra persona
+      if (dead || panel) return;
+      sign.replaceChildren(h('b', { class: { 'es-jaque': check } }, check ? '¡Jaque! Te toca' : '¡Te toca!', first && !check ? h('small', `Juegas con ${mine() === 'w' ? 'blancas' : 'negras'}`) : null)); sign.hidden = false;
+      if (!reducedMotion()) animate(sign.firstChild, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 260, fill: 'none' });
+      signTimer = setTimeout(() => { const off = sign.firstChild; if (reducedMotion() || !off) { dropSign(); return; } animate(off, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => { if (off.isConnected) dropSign(); }); }, ms);
+    }, 260);
   }
   function tellTime() {
     const c = room.clock, bank = c?.bank ?? null;
@@ -318,6 +341,9 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     if (next.you.muted) muted = new Set(next.you.muted);
     if (fresh || was.you.seat !== next.you.seat || was.state.white !== next.state.white || was.people.map((p) => p.id + p.avatar).join() !== next.people.map((p) => p.id + p.avatar).join()) { layoutPeople(); lowSaid = hurried = false; answered = null; }
     const more = juego.hist.length - (wasJuego?.hist.length ?? 0), one = !fresh && more === 1 && juego.moves.startsWith(wasJuego.moves), ownSeen = one && me() !== null && juego.hist.at(-1).color === mine();
+    const turnKey = myTurn() ? `${room.code}:${room.state.white}:${juego.hist.length}` : '', back = !fresh && was.phase !== 'playing';
+    if (!turnKey) dropSign(); else if (turnKey !== signed || back) callTurn(fresh || back || wasJuego.hist.length > juego.hist.length);
+    signed = turnKey;
     if (!fresh && more !== 0) { note = null; picked = null; clearTimeout(noteTimer); if (panel && ['acabar'].includes(panel.key)) shut(); }
     if (room.phase !== 'playing') sending = 0;
     if (!room.alone && room.state.late === null) snooze = 0;
@@ -361,7 +387,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   function fastClock() { const c = room.clock; return c?.bank && c.endsAt && c.kind !== 'first' && c.endsAt - now() < 21_000; }
   function focusBoard() { if (anyModalOpen() || panel) return; board.focus(juego?.last?.to ?? (flip() ? 'e7' : 'e2')); }
   const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } });
-  const offSeen = on(document, 'visibilitychange', () => { if (!document.hidden && room) tick(); });
+  const offSeen = on(document, 'visibilitychange', () => { if (document.hidden || !room) return; tick(); if (signDue !== null && myTurn()) callTurn(signDue); });
 
   return {
     update,
@@ -384,7 +410,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     destroy() {
       if (dead) return;
       shut(); dead = true;
-      for (const t of [beat, slowTimer, noteTimer]) clearTimeout(t);
+      for (const t of [beat, slowTimer, noteTimer, signTimer]) clearTimeout(t);
       for (const p of persons.values()) p.destroy();
       board.destroy(); list.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen();
       host.replaceChildren();

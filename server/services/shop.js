@@ -29,7 +29,7 @@ export function howToGet(obtain) {
     case 'gems': return `Se compra en la tienda por ${obtain.price} gemas.`;
     case 'level': return `Se consigue al llegar al nivel ${obtain.value}.`;
     case 'stars': return `Se consigue al reunir ${obtain.value} estrellas en la Campaña.`;
-    case 'streak': return `Se consigue al entrar ${obtain.value} días seguidos.`;
+    case 'streak': return `Se abre cuando hayas venido ${obtain.value} días.`;
     case 'achievement': return `Se consigue con el logro «${ACHIEVEMENTS_BY_ID.get(obtain.value)?.name ?? obtain.value}».`;
     case 'league': return `Se consigue al llegar a la liga ${LEAGUES.find((l) => l.id === obtain.value)?.name ?? obtain.value}.`;
     case 'chest': return 'Solo sale en los cofres. ¡Suerte!';

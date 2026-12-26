@@ -243,10 +243,10 @@ export default function createProgressionService(ctx) {
 
   /**
    * Revisa TODOS los desbloqueos automáticos y concede lo que falte: cosméticos por nivel/liga/logro
-   * y planetas por nivel/estrellas/racha/logro. Es idempotente y barata.
+   * y planetas por nivel/estrellas/días/logro. Es idempotente y barata.
    * Antes pone al día la cuenta con el Camino de niveles (settleLevels): si no, daría por su cuenta los cosméticos
    * de nivel nuevos y el resumen de la novedad saldría sin ellos.
-   * Llamadla tras conseguir un logro; el resto de casos (nivel, estrellas, racha, trofeos) ya se
+   * Llamadla tras conseguir un logro; el resto de casos (nivel, estrellas, días, trofeos) ya se
    * cubren solos mediante oyentes de eventos.
    * @returns {import('./rewards.js').Rewards} lo recién concedido (items, packs y recompensas de oyentes)
    */

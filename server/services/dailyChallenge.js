@@ -2,7 +2,7 @@
 // con puntuación para la clasificación diaria (tabla daily_challenge_scores).
 //
 // «Día» del reto = día de juego del servidor (Europe/Madrid, lib/dates.js gameDay), el mismo que usan
-// la racha, las misiones y daily_state: así el reto, su marca de «jugado» y su clasificación cambian
+// los días que ha venido, las misiones y daily_state: así el reto, su marca de «jugado» y su clasificación cambian
 // todos a la vez, a medianoche de Madrid.
 //
 // Las preguntas de cada día se FIJAN la primera vez que alguien las pide y se guardan en app_kv: así son las mismas

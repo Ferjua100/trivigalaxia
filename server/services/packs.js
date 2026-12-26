@@ -283,7 +283,7 @@ export default function createPacksService(ctx) {
       user,
       level: levelFromXp(user.xp).level,
       stars: progression.totalStars(user.id),
-      streak: Math.max(user.loginStreak, user.bestLoginStreak),
+      streak: user.loginDays,
       achievements: progression.achievementIds(user.id),
       owned: new Set(ownedIds(user.id)),
     };
@@ -296,7 +296,7 @@ export default function createPacksService(ctx) {
    * - coins/gems:  current = saldo del jugador, target = price, done = le llega para comprarlo
    * - level:       current = nivel, target = value
    * - stars:       current = estrellas de Aventura, target = value
-   * - streak:      current = mejor racha de días, target = value
+   * - streak:      current = días que ha venido (seguidos o no), target = value
    * - achievement: current = 0|1, target = 1, value = id del logro
    * `done` significa «cumple el requisito» (en coins/gems todavía hay que comprarlo).
    * @param {object} user  User interno

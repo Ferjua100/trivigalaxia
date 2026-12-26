@@ -12,7 +12,8 @@
 //           un logro añadido más tarde reconozca lo que el jugador ya había hecho.
 //
 // `m` (services/achievements.js → metricsFor): counter(clave), user, level, adventure
-// { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends, calcFacts, calcSkills.
+// { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends, calcFacts, calcSkills,
+// dailies (crucigramas del día hechos en su día).
 //
 // Un logro cuenta como CONSEGUIDO al alcanzar su primer nivel; de eso dependen los planetas y
 // cosméticos con desbloqueo 'achievement' (shared/catalog.js y el manifiesto), cuyos ids obligatorios
@@ -31,7 +32,7 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'ajedrez', name: 'Ajedrez', icon: '♟️' },
   { id: 'online', name: 'Batallas online', icon: '⚔️' },
   { id: 'coleccion', name: 'Colección', icon: '🎒' },
-  { id: 'constancia', name: 'Constancia', icon: '🔥' },
+  { id: 'constancia', name: 'Constancia', icon: '📆' },
   { id: 'social', name: 'Amigos', icon: '🤝' },
 ]);
 
@@ -55,10 +56,11 @@ const ONLINE = ['game_end', 'crossword_online', 'classic_end'];
 const onlinePlayed = (m) => m.counter('online_games') + m.counter('cw:online') + m.counter('cl:games');
 const onlineWon = (m) => m.counter('online_wins') + m.counter('cw:wins') + m.counter('cl:wins');
 
-// Crucigramas (docs/CRUCIGRAMAS.md §6.5): se miden con los contadores 'cw:…'. El último nivel de cada uno da un Susurro de Lumi.
+// Crucigramas (docs/CRUCIGRAMAS.md §6.5): se miden con los contadores 'cw:…' (`key`: la clave, o una métrica propia). El último nivel de cada
+// uno da un Susurro de Lumi.
 const CROSSWORD_EVENTS = ['crossword_done'];
 const cruci = (id, icon, name, key, tiers, desc, events = CROSSWORD_EVENTS) => ({
-  id: `cruci-${id}`, icon, category: 'crucigramas', name, desc, events, metric: counter(`cw:${key}`),
+  id: `cruci-${id}`, icon, category: 'crucigramas', name, desc, events, metric: typeof key === 'function' ? key : counter(`cw:${key}`),
   tiers: tiers.map((t, i) => (i === tiers.length - 1 ? { ...t, reward: { ...t.reward, helps: { word: 1 } } } : t)),
 });
 const crucigramas = (n) => (n === 1 ? '1 crucigrama' : `${n} crucigramas`);
@@ -69,7 +71,7 @@ const crosswordAchievements = [
   cruci('mapas', '🗺️', 'Trotamapas', 'maps', [tier(1, 100, 1), tier(4, 250, 3), tier(12, 800, 10)], (n) => `Completa ${n === 1 ? '1 mapa entero' : `${n} mapas enteros`} de crucigramas.`),
   cruci('secretas', '🔮', 'Adivina, adivinanza', 'secrets', [tier(5, 50), tier(25, 150, 1), tier(100, 400, 4)], (n) => `Adivina ${n} palabras secretas antes de tiempo.`),
   cruci('sin-ayuda', '💪', 'Yo solo', 'clean', [tier(5, 50), tier(30, 150, 1), tier(100, 400, 4)], (n) => `Termina ${crucigramas(n)} sin usar ninguna ayuda.`),
-  cruci('diario', '📅', 'Cita diaria', 'daily_best', [tier(3, 50), tier(7, 150, 1), tier(30, 500, 6)], (n) => `Haz el crucigrama del día ${dias(n)} seguidos.`),
+  cruci('diario', '📅', 'Cita diaria', (m) => m.dailies, [tier(3, 50), tier(7, 150, 1), tier(30, 500, 6)], (n) => `Haz ${n} crucigramas del día, cada uno en su día.`),
   cruci('online', '⚔️', 'Letras en compañía', 'online', [tier(1, 30), tier(10, 120, 1), tier(50, 300, 3)], (n) => `Juega ${n === 1 ? '1 partida' : `${n} partidas`} de crucigramas online.`, ['crossword_online']),
   cruci('duo', '🤝', 'Mano a mano', 'duo', [tier(5, 80)], (n) => `Completa ${crucigramas(n)} a dúo con un amigo.`, ['crossword_online']),
   cruci('enviar', '✉️', 'Cartero de palabras', 'sent_done', [tier(1, 30), tier(10, 120, 1), tier(40, 300, 3)], (n) => `Consigue que tus amigos terminen ${crucigramas(n)} de los que les envías.`, ['crossword_sent', 'crossword_done']),
@@ -260,12 +262,13 @@ export const ACHIEVEMENTS = Object.freeze([
     events: ['wheel'], metric: counter('ach:wheel'), tiers: [tier(1, 20), tier(7, 100, 1), tier(30, 300, 3)] },
 
   // ── Constancia ──
-  { id: 'racha-3-dias', icon: '🔥', category: 'constancia', name: 'Tres de tres', desc: (n) => `Entra ${dias(n)} seguidos.`,
-    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(3, 60)] },
-  { id: 'racha-7-dias', icon: '📆', category: 'constancia', name: 'Semana completa', desc: (n) => `Entra ${dias(n)} seguidos.`,
-    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(7, 150, 2)] },
-  { id: 'racha-30-dias', icon: '☀️', category: 'constancia', name: 'Constante como el Sol', desc: (n) => `Entra ${dias(n)} seguidos.`,
-    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(30, 500, 5), tier(60, 800, 10), tier(100, 1500, 20)] },
+  // Días que ha venido, seguidos o no (los ids son de cuando tenían que ser seguidos)
+  { id: 'racha-3-dias', icon: '📅', category: 'constancia', name: 'Tres de tres', desc: (n) => `Ven a jugar ${dias(n)}.`,
+    events: ['login_day'], metric: (m) => m.user.loginDays, tiers: [tier(3, 60)] },
+  { id: 'racha-7-dias', icon: '📆', category: 'constancia', name: 'Siete de siete', desc: (n) => `Ven a jugar ${dias(n)}.`,
+    events: ['login_day'], metric: (m) => m.user.loginDays, tiers: [tier(7, 150, 2)] },
+  { id: 'racha-30-dias', icon: '☀️', category: 'constancia', name: 'Constante como el Sol', desc: (n) => `Ven a jugar ${dias(n)}.`,
+    events: ['login_day'], metric: (m) => m.user.loginDays, tiers: [tier(30, 500, 5), tier(60, 800, 10), tier(100, 1500, 20)] },
   { id: 'nivel-5', icon: '🆙', category: 'constancia', name: 'Subiendo como un cohete', desc: (n) => `Llega al nivel ${n}.`,
     events: ['level_up'], metric: (m) => m.level, tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(30, 600, 6)] },
   { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Medio Camino', desc: (n) => `Llega al nivel ${n}.`,

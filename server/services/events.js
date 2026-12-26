@@ -12,7 +12,7 @@
 //   'timeattack_end'  { correct }
 //   'ladder_end'      { step, finalStep, outcome, top, cleanStep, lifelines }   Escalera estelar (docs/ESCALERA.md §4.8)
 //   'review_done'     { correct, cleared }
-//   'login_day'       { streak }
+//   'login_day'       { days }
 //   'purchase'        { kind, id, currency, price }
 //   'pack_owned'      { packId, totalOwned }
 //   'level_up'        { level }

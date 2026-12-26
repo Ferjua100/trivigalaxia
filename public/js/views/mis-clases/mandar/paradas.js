@@ -12,7 +12,7 @@ import { paradaEl } from '/js/art/deberes.js';
 import { DIFFICULTIES, gradeToDifficulty } from '/shared/constants.js';
 import { ASSIGNMENTS, conceptCounts } from '/shared/assignments.js';
 import { wordsText } from '/shared/ownWords.js';
-import { Field, Pill, Planet, Sheet, TaskArt, TextButton, keepFocus } from './comun.js';
+import { Field, Pill, Planet, Sheet, TaskArt, TaskName, TextButton, keepFocus } from './comun.js';
 import { again, availableIn, calcTask, calcText, conceptOf, countsFor, dateText, difficultiesOf, difficultyText, gradeName, isPicked, minutesText, mistakesTask, moveTask, questionsTask, removeTask, replaceTask, setCount, taskName, tileName, unfinished } from './estado.js';
 import { openCalc } from './cuentas.js';
 import { openChoose } from './elegir.js';
@@ -102,7 +102,7 @@ export function WhatPanel(M) {
         'on:keydown': (e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); move(i, i + by); } },
         'on:click': () => { if (dragged) return; moving = moving === i ? null : i; paint(); } }, h('i'), h('i'), h('i')) : null,
       h('span.mnd-tarea__art', TaskArt(task, S.start)),
-      h('div.mnd-tarea__txt', h('b', name), h('div.mnd-tarea__dets', topicButton(task, i), h('button.mnd-tarea__det', { type: 'button', aria: { label: `Cambiar ${name}` }, dataset: { k: `det-${i}`, act: 'detalle' }, 'on:click': () => open(i) }, h('span', detail(task)), glyph('down')))),
+      h('div.mnd-tarea__txt', h('b', TaskName(task, S.start)), h('div.mnd-tarea__dets', topicButton(task, i), h('button.mnd-tarea__det', { type: 'button', aria: { label: `Cambiar ${name}` }, dataset: { k: `det-${i}`, act: 'detalle' }, 'on:click': () => open(i) }, h('span', detail(task)), glyph('down')))),
       counts.length ? Stepper({ value: task.count, values: counts, label: 'Cuántas', onChange: (v) => M.set(replaceTask(S.recipe, i, setCount(task, v))) }) : null,
       IconButton({ icon: 'close', label: `Quitar ${name}`, size: 'sm', round: true, variant: 'ghost', onClick: () => { moving = null; ctx.sfx.play('back'); M.set(removeTask(S.recipe, i)); (el.querySelector('.mnd-tarea__det') ?? el.querySelector('.mnd-ficha'))?.focus({ preventScroll: true }); } }),
       many && moving === i ? h('div.mnd-mover', Button({ label: 'Subir', icon: 'up', size: 'sm', variant: 'secondary', disabled: i === 0, onClick: () => move(i, i - 1) }), Button({ label: 'Bajar', icon: 'down', size: 'sm', variant: 'secondary', disabled: i === S.recipe.tasks.length - 1, onClick: () => move(i, i + 1) })) : null,
@@ -203,7 +203,7 @@ export function openTopics(M, i, { topic = false } = {}) {
   function concepts() {
     const pack = task.packIds.length === 1 ? start.packs.find((p) => p.id === task.packIds[0]) : null, all = (pack?.concepts ?? []).map((c) => ({ ...c, counts: conceptCounts(availableIn(c, difficultiesOf(task, M.grade))) })).filter((c) => c.counts.length);
     if (mistakes || !all.length) return null;
-    return Field('buscar', `De qué, en ${pack.name}`, h('div.mnd-chapas', Pill({ label: 'De todo', on: !task.concept, k: 'c-todo', onClick: () => change({ concept: null }) }),
+    return Field('buscar', [`De qué, en ${pack.name}`, pack.planet && (isNew || before.packIds.join() !== pack.id) ? [' ', h('small.mnd-planeta', pack.planet)] : null], h('div.mnd-chapas', Pill({ label: 'De todo', on: !task.concept, k: 'c-todo', onClick: () => change({ concept: null }) }),
       all.map((c) => Pill({ label: c.counts.length === 1 ? `${c.label} · ${c.counts[0]}` : c.label, on: task.concept === c.id, k: `c-${c.id}`, dataset: { act: `contenido-${c.id}` }, onClick: () => change({ concept: c.id }) }))),
       all.some((c) => c.counts.length === 1) ? h('p.mnd-pista', 'De los que llevan un 5 solo salen 5 preguntas.') : null);
   }
@@ -216,7 +216,7 @@ export function openTopics(M, i, { topic = false } = {}) {
   }
   const button = isNew ? Button({ label: 'Poner', sub: 'Elige un tema', icon: 'check', block: true, disabled: true, dataset: { act: 'poner' }, onClick: () => { const put = task; sheet.close(); M.add(put); } }) : null;
   paint();
-  const sheet = Sheet({ title: isNew ? 'Preguntas de…' : mistakes ? 'Sus fallos' : taskName(before, start), content: [mistakes ? h('p.mnd-pista', 'Cada cual repasa las suyas. A quien le falten, se le completan con otras de su nivel. El alumno lee «Repaso».') : null, host], doneButton: button,
+  const sheet = Sheet({ title: isNew ? 'Preguntas de…' : mistakes ? 'Sus fallos' : TaskName(before, start), content: [mistakes ? h('p.mnd-pista', 'Cada cual repasa las suyas. A quien le falten, se le completan con otras de su nivel. El alumno lee «Repaso».') : null, host], doneButton: button,
     onClose: () => {
       if (isNew || task === before) return;
       if (!mistakes && !task.packIds.length) task = { ...task, packIds: before.packIds, concept: before.concept };

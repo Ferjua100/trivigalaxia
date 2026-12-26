@@ -10,7 +10,7 @@ import { icon } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { gameAvailable, blockedText } from '/js/core/games.js';
 import { RestingState } from '/js/ui/resting.js';
-import { HomeworkStrip } from './inicio/deberes.js';
+import * as hw from './inicio/deberes.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin `homeworkCss`
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
 import { rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
 import { dieEl, dominoEl, fanEl, pawnEl } from '/js/art/clasicos/portada.js';
@@ -34,11 +34,11 @@ async function askGame(ctx, f) {
 }
 
 export default async function view(ctx) {
-  await chessCss();
+  await Promise.all([chessCss(), hw.homeworkCss?.()]);
   const { session, store } = ctx;
   if (!gameAvailable('classics') && !control.modeOn(CLASSICS_MODE)) return RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') });
   let busy = false;
-  const deberes = HomeworkStrip(ctx);       // sus deberes, si está en una clase: el mismo recuadro que en los otros dos juegos
+  const deberes = hw.HomeworkStrip(ctx);       // sus deberes, si está en una clase: el mismo recuadro que en los otros dos juegos
   const online = () => session.me?.permissions?.online ?? 'all';
 
   const band = HalfBand(ctx);

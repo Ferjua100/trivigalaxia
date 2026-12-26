@@ -3,7 +3,7 @@
 // Los premios sin ver viven en `store.meta.notices.gifts` = [{ id, coins, reason }] (monedas) y en `helpGifts` = [{ id, help, amount,
 // reason }] (ayudas de crucigramas), de GET /api/me. Los avisos `gift_new` y `help_gift_new` del
 // WebSocket solo sirve para volver a pedir /api/me: así el saldo ya está al día y, si se ha visto en otro dispositivo, no
-// se repite. Se enseñan juntos, una sola vez, y nunca encima de otra cosa: ni de una partida, ni de los resultados, ni de
+// se repite. Se enseñan juntos, una sola vez, y nunca encima de otra cosa: ni de una partida o una lección, ni de los resultados, ni de
 // una ventana abierta, ni de la celebración del día nuevo (`store.greeting`, views/inicio.js).
 
 import { h, plural, useCss } from '/js/core/dom.js';
@@ -16,12 +16,13 @@ import { particles } from '/js/fx/particles.js';
 import { anyModalOpen, openModal } from '/js/ui/modal.js';
 import { Button } from '/js/ui/button.js';
 import { coinEl, guideEl } from '/js/art/index.js';
+import { busyPlaying } from './global.js';
 import { CONTROL } from '/shared/constants.js';
 
 // Los nombres y dibujos de las ayudas llegan aparte: quien solo juega al Trivial no los descarga.
 const helpKit = () => Promise.all([import('/shared/crosswords.js'), import('/js/art/crucigramas/iconos.js')]);
 
-const NOT_HERE = new Set(['partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra']);
+const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra']);
 const REASONS = new Map(CONTROL.giftReasons.map((r) => [r.id, r.label]));
 const POLL_MS = 1500;
 const LOOK_MS = 700;             // si algo la cierra antes (un cambio de pantalla), no cuenta como vista
@@ -37,7 +38,7 @@ function pending() {
   return [...(gifts ?? []).map((g) => ({ ...g, key: g.id })), ...(helpGifts ?? []).map((g) => ({ ...g, key: `h${g.id}` }))].filter((g) => !seen.has(g.key));
 }
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
-const free = () => !document.hidden && !NOT_HERE.has(router.current?.name) && !store.get('greeting') && !anyModalOpen() && !document.querySelector('.rewards') && !typing();
+const free = () => !document.hidden && !NOT_HERE.has(router.current?.name) && !busyPlaying() && !store.get('greeting') && !anyModalOpen() && !document.querySelector('.rewards') && !typing();
 
 async function pump() {
   if (showing) return;

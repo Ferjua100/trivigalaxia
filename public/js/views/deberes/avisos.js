@@ -3,7 +3,7 @@
 // por su cuenta al entrar: aprovecha lo que piden el recuadro y la agenda. Pasada la fecha no hay ningún aviso, y el mensaje del profe no salta:
 // espera en el recuadro.
 //
-//   initAssignmentNotices({ busyPlaying })      una vez, desde online/global.js
+//   initAssignmentNotices({ busyPlaying, onBusy })      una vez, desde online/global.js
 
 import { h } from '/js/core/dom.js';
 import { api } from '/js/core/api.js';
@@ -49,11 +49,12 @@ function ask() {
   }, Math.random() * 5000);
 }
 
-export function initAssignmentNotices({ busyPlaying }) {
+export function initAssignmentNotices({ busyPlaying, onBusy }) {
   if (started) return;
   started = true; busy = busyPlaying;
   onLoaded((data) => { waiting = data.notice ?? null; if (waiting) setTimeout(tell, 900); });
   rc.on('assignment_new', () => { told = null; ask(); });
   rc.on('assignment_feedback', ask);
+  onBusy?.(() => close?.());       // una lección de ajedrez empieza con la pantalla ya puesta
   router.onChange(() => { if (busy() || place() !== 'other') close?.(); setTimeout(() => { if (news && !busy()) ask(); tell(); }, 700); });
 }

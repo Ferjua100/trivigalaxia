@@ -344,6 +344,7 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 | Dónde | Texto |
 |---|---|
 | Menú de Clásicos, su tarjeta | «El de siempre. Y si no sabes, te enseña» · Jugar |
+| Menú del ajedrez, arriba | El recuadro de deberes de los otros menús, si está en una clase (docs/DEBERES.md §15.1) |
 | Menú del ajedrez | «Atrapa al rey y ganas. ¡Piensa antes de mover!» · **Crear partida** · Buscar rival · Tengo un código · «¿No sabes? ¡Te enseño!»: Aprender · Retos |
 | «Invitar» a un amigo | En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
 | Primera vez, al crear o buscar | «¿Sabes mover las piezas?» → Sí, a jugar · Enséñame |

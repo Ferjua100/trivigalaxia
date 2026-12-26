@@ -109,7 +109,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   Un alumno que ya no está en la clase: 400 `validation`, `reason: 'not_in_group'`; clase vacía: 409 `reason: 'no_students'`.
 - Fuera del tope diario de monedas por jugar; no da XP, ni puntos, ni mueve misiones o logros.
 - El alumno recibe un aviso con celebración: «¡Tu profe te ha dado 50 monedas! Buen trabajo». Si está conectado al momento (WS
-  `gift_new`, en partida espera al final); si no, al entrar (`notices.gifts`). Se ve una sola vez, en cualquier dispositivo.
+  `gift_new`, en partida, en unos deberes o en una lección de ajedrez espera al final); si no, al entrar (`notices.gifts`). Se ve una sola vez, en cualquier dispositivo.
 - El profe ve los últimos premios de la clase (quién, cuánto, motivo, día). De quien se ha ido de la clase solo queda el número (`count`).
 
 ### 1.4 bis Ayudas de crucigramas como premio

@@ -595,6 +595,7 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 `ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
 Los cinco archivos de avisos preguntan a `online/global.js`: `busyPlaying()` (¿está en algo que no se interrumpe?), `onBusy(fn)` (acaba de empezar: la invitación que hubiera puesta se guarda) y `studying(clave, sí)`, con lo que una pantalla
 que no es una partida, como una lección, pide lo mismo; quien lo pone tiene que quitarlo al salir.
+También lo miran los que esperan a una pantalla tranquila: los deberes nuevos (`views/deberes/avisos.js`, y su aviso ya puesto se quita con `onBusy`), los premios del profe (`gifts.js`) y los guías nuevos (`guide-news.js`).
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 

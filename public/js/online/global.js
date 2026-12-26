@@ -39,7 +39,7 @@ import { initGuideNews } from './guide-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 /** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
-const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra']);
+const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama']);
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
 
 /** Las que siguen enseñando el resultado cuando la partida ha acabado: el mensaje que dice cómo va cada una. */
@@ -226,6 +226,7 @@ export function initOnlineGlobal() {
     lookBusy();
   });
   onBusy(putBack);
+  onBusy(() => closeHomework?.());
   router.onChange(lookBusy);
   rc.on('invite', onInvite);
   rc.on('homework_new', onHomework);
@@ -243,7 +244,7 @@ export function initOnlineGlobal() {
   settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
   // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.
   router.onChange(() => { if (router.current?.name === 'cruci-inicio') wait(700).then(() => import('/js/views/inicio/saludo.js')).then((m) => m.greetDay('cruci-inicio')).catch(() => {}); });
-  import('/js/views/deberes/avisos.js').then((m) => m.initAssignmentNotices({ busyPlaying })).catch(() => {});
+  import('/js/views/deberes/avisos.js').then((m) => m.initAssignmentNotices({ busyPlaying, onBusy })).catch(() => {});
   import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
   import('./board-global.js').then((m) => m.initBoardGlobal()).catch(() => {});
   import('./clasicos-global.js').then((m) => m.initClassicsGlobal()).catch(() => {});

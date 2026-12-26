@@ -672,6 +672,19 @@ Si vuelves a una versión anterior a la que lo trae, el ajedrez no está y lo de
 mesas guardadas como se explica en «Clásicos». El marco «Escaques» y el título «Buen ojo» no se ven hasta que actualices otra vez. Si allí cambias algún interruptor, al actualizar de nuevo el ajedrez y La Última Carta vuelven encendidos: míralo.
 Quien tenga la página abierta desde antes de volver atrás **debe recargarla**: si no, al tocar el ajedrez lee «Pantalla en construcción. ¡Vuelve muy pronto!». No se pierde nada.
 
+**Deberes nuevos** (docs/DEBERES.md). Al actualizar no hay que hacer nada: crea sus tablas (migración 580) y no cambia ninguna de las que había. Da igual si vienes de la versión del ajedrez o de una anterior: se ponen solas todas las que falten, en su orden.
+Los deberes que ya estaban mandados se hacen y se corrigen como siempre, y salen en la misma lista que los nuevos. En el Panel del profe hay dos interruptores más, **apagados**: «Deberes que salen solos» y «El globo de la clase».
+Quien tuviera el juego abierto ve «Hay una versión nueva del juego» y solo tiene que recargar.
+
+Si vuelves a una versión anterior a la que los trae, no se pierde nada, pero allí:
+
+- **Los deberes nuevos no se ven**, ni en la clase ni para los alumnos. Al actualizar de nuevo están como estaban, con lo que cada cual llevara hecho. Avisa a la clase si tenían alguno para esos días.
+- **Apaga la versión nueva con normalidad y espera a que acabe.** Así las paradas a medias se guardan aparte. Si se cayó de golpe, arráncala otra vez y vuelve a pararla bien antes de poner la anterior.
+- **Los que salen solos no salen** mientras tanto.
+- **Si allí cambias algún interruptor**, al actualizar de nuevo «Deberes que salen solos» y «El globo de la clase» vuelven apagados: míralo.
+- Si allí se borra una cuenta, se borran también sus deberes nuevos y su ajedrez.
+- Una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior. Haz una antes de actualizar.
+
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

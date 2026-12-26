@@ -166,6 +166,7 @@ export function initCrosswordGlobal() {
   cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; approved = false; closeCard('logout'); } });
   avisos.onBusy?.(putBack);
+  avisos.onBusy?.(() => closeNews?.());
   router.onChange(() => { if (busyPlaying() || router.current?.name === 'cruci-envios') closeNews?.(); wait(700).then(() => { pump(); tellNews(); tellApproved(); }); });
   // si la conexión ya estaba abierta cuando se cargó este archivo, lo que se dijera antes no se oyó
   if (rc.connected) cr.connect().catch(() => {});

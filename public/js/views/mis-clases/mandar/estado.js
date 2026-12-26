@@ -106,6 +106,11 @@ export function boardOf(rows, secret = '') {
 export const tileName = (name) => ({ 'Lengua castellana': 'Lengua', 'Ciencias de la naturaleza': 'Ciencias' })[name] ?? name;
 export const packNames = (start) => new Map([...start.packs, ...start.ownPacks].map((p) => [p.id, p.name]));
 export const packOf = (start, id) => start.packs.find((p) => p.id === id) ?? start.ownPacks.find((p) => p.id === id) ?? null;
+/** El planeta de una parada, para ponerlo pequeño junto a su asignatura: «Númerix», «Númerix y Letralia». '' si no lleva planetas, si se han elegido una a una o si son más de dos. */
+export function planetsOf(task, start) {
+  if (task.kind !== 'questions' || isPicked(task) || task.packIds.length > 2) return '';
+  return list(task.packIds.map((id) => packOf(start, id)?.planet).filter(Boolean));
+}
 /** Cómo se llama la parada para el docente (el alumno lee stopLabel). */
 export function taskName(task, start) {
   if (task.kind === 'mistakes') return 'Sus fallos';

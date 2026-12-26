@@ -12,7 +12,7 @@ import { Button, ScreenHeader, glyph, openModal, toast } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
 import { paradaEl, tipoDe } from '/js/art/deberes.js';
 import { ASSIGNMENTS, stopLabel } from '/shared/assignments.js';
-import { packNames, packOf } from './estado.js';
+import { packNames, packOf, planetsOf, taskName } from './estado.js';
 
 /* ───────── caras ───────── */
 export const Face = (person, cls) => h('span.mnd-cara', { class: cls, aria: { hidden: 'true' } }, avatarEl(person?.avatar, { size: null }));
@@ -22,6 +22,8 @@ export const Faces = (people, n = 3) => h('span.mnd-caras', { aria: { hidden: 't
 /** Una parada de la receta, como la entienden los dibujos de los deberes. */
 export const artOf = (task, start) => tipoDe({ kind: task.kind, label: stopLabel(task, packNames(start)), packs: (task.packIds ?? []).slice(0, 1).map((id) => packOf(start, id)).filter(Boolean) });
 export const TaskArt = (task, start) => paradaEl(artOf(task, start));
+/** Su nombre y, pequeño, el del planeta, como en «Temas»: hay quien busca «Matemáticas» y quien busca «Númerix». */
+export const TaskName = (task, start) => { const planets = planetsOf(task, start); return [taskName(task, start), planets ? [' ', h('small.mnd-planeta', planets)] : null]; };
 export const Planet = (pack) => planetEl(pack, { size: null, animated: false });
 
 /* ───────── hojas y pantallas de dentro ───────── */

@@ -76,7 +76,7 @@
 .mnd-tarea__art { width: 3.8rem; height: 3.8rem; }
 .mnd-tarea__txt { min-width: 0; } .mnd-tarea__txt > b { display: block; font: 600 var(--fs-xl)/1.1 var(--font-display); overflow-wrap: anywhere; }
 .mnd-tarea__dets { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
-.mnd-otravez em { font-style: normal; font-weight: 500; color: var(--text-dim); } .mnd-chapa small { font: 700 .8em/1 var(--font-body); opacity: .82; }
+.mnd-otravez em { font-style: normal; font-weight: 500; color: var(--text-dim); } .mnd-chapa small { font: 700 .8em/1 var(--font-body); opacity: .82; } .mnd-planeta { font: 700 max(13px, .68em)/1.1 var(--font-body); color: #DDE0FF; } .modal__title > .mnd-planeta { margin-left: .45em; }
 .mnd-tarea__det { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: -.3rem 0 -.55rem; padding: 0; border: 0; background: none; color: #DDE0FF; font: 700 var(--fs-md)/1.2 var(--font-body); text-align: left; cursor: pointer; } .mnd-tarea__det > span { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .35rem; } .mnd-tarea__det strong { letter-spacing: .05em; color: var(--accent-hi); overflow-wrap: anywhere; } .mnd-tarea__det > svg:last-child { flex: none; font-size: .85em; }
 .mnd-tarea .stepper .btn { --btn-h: 44px; min-width: 44px; }
 .mnd-mover { grid-column: 1 / -1; display: flex; gap: .6rem; } .mnd-mover .btn { --btn-h: 44px; flex: 1; }
@@ -132,7 +132,7 @@
 
 /* ───────── pantallas de dentro ───────── */
 .mnd-sub { display: flex; flex-direction: column; gap: .8rem; flex: 1; padding-bottom: 6rem; }
-.mnd-abajo { position: fixed; right: 0; left: var(--nav-w, 0px); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px)); z-index: 10; padding: 1.2rem max(1rem, calc(50% - 16rem)) .8rem; background: linear-gradient(180deg, transparent, #171A55 1.2rem); pointer-events: none; } .mnd-abajo > * { pointer-events: auto; }
+.mnd-abajo { position: fixed; right: 0; left: var(--nav-w, 0px); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + var(--sobre-vuelta, 0px)); z-index: 10; padding: 1.2rem max(1rem, calc(50% - 16rem)) .8rem; background: linear-gradient(180deg, transparent, #171A55 1.2rem); pointer-events: none; } .mnd-abajo > * { pointer-events: auto; }
 .mnd-diez { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .mnd-diez + .mnd-h3 { margin: 1.2rem 0 .7rem; } .mnd-ver .mnd-pista { margin-bottom: .7rem; }
 .mnd-diez li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem .8rem; align-content: space-between; padding: .8rem .9rem; border-radius: 1.2rem; background: linear-gradient(180deg, #FFFFFF, #EEF0FF); color: var(--ink); box-shadow: 0 .25rem 0 #A9AEDD; } .mnd-diez li.es-pronto, .mnd-lleva__l li.es-pronto { display: block; background: var(--surface); box-shadow: none; }
 .mnd-diez li > i { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 50%; background: #DDE1FF; font: 600 1rem/1 var(--font-display); color: #3A2FB5; }
@@ -202,7 +202,7 @@
 .mnd-cruci__nada { flex: 1; display: grid; place-content: center; justify-items: center; gap: .8rem; min-height: 10rem; text-align: center; font: 700 var(--fs-md)/1.4 var(--font-body); color: var(--text-dim); }
 
 /* ───────── «Mandados» ───────── */
-.mnd-aviso { position: fixed; left: calc(50% + var(--nav-w, 0px) / 2); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + 1.1rem); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: .8rem; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem .6rem .6rem .8rem; border-radius: 1.3rem; background: #fff; color: var(--ink); box-shadow: 0 .3rem 0 #A9AEDD, 0 1rem 2.4rem rgba(0, 0, 25, .55); }
+.mnd-aviso { position: fixed; left: calc(50% + var(--nav-w, 0px) / 2); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + var(--sobre-vuelta, 0px) + 1.1rem); z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: .8rem; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem .6rem .6rem .8rem; border-radius: 1.3rem; background: #fff; color: var(--ink); box-shadow: 0 .3rem 0 #A9AEDD, 0 1rem 2.4rem rgba(0, 0, 25, .55); }
 body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + 7.4rem); }      /* «los demás»: el botón de mandar no se tapa nunca */
 .mnd-aviso > i { width: 2.2rem; height: 2.2rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: var(--ok-ink); font-size: 1.1rem; } .mnd-aviso p { font: 700 var(--fs-md)/1.25 var(--font-body); } .mnd-aviso b { font: 600 1.05em/1 var(--font-display); }
 .mnd-aviso button { display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 1rem; background: var(--brand); color: #fff; font: 600 var(--fs-md)/1 var(--font-display); box-shadow: 0 .2rem 0 var(--brand-lo); cursor: pointer; } .mnd-aviso button:focus-visible { outline: 4px solid #1D1747; outline-offset: 2px; } .mnd-aviso small { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, .25); font: 600 .9rem/1 var(--font-display); } .mnd-aviso small[hidden] { display: none; }
@@ -270,12 +270,12 @@ body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b,
   .mnd:not(.es-dentro) { padding-bottom: calc(var(--mnd-manda, 8rem) + .8rem); }
   .mnd-lado { overflow: visible; padding-top: 1rem; } .mnd-lado .mnd-cuando { order: -2; } .mnd-lado .mnd-quien { order: -1; }
   .mnd-lado .mnd-asi { order: 9; margin: .2rem -1.1rem -.55rem; border-radius: 0 0 1.6rem 1.6rem; }
-  .mnd-manda { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px)); z-index: 20; margin: 0; padding: 1.1rem max(.9rem, calc(50vw - 24rem)) .45rem; border-radius: 0; background: linear-gradient(180deg, transparent, #171A55 1rem); }
+  .mnd-manda { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + var(--sobre-vuelta, 0px)); z-index: 20; margin: 0; padding: 1.1rem max(.9rem, calc(50vw - 24rem)) .45rem; border-radius: 0; background: linear-gradient(180deg, transparent, #171A55 1rem); }
   .mnd-elegir__cols { grid-template-columns: minmax(0, 1fr); } .mnd-elegir { padding-bottom: 11rem; }
-  .mnd-cesta { position: fixed; top: auto; left: max(.6rem, calc(50vw - 25rem)); right: max(.6rem, calc(50vw - 25rem)); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + .5rem); z-index: 20; max-height: 70dvh; padding: .7rem .8rem .8rem; gap: .5rem; box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 0 2rem rgba(0, 0, 25, .6); }
+  .mnd-cesta { position: fixed; top: auto; left: max(.6rem, calc(50vw - 25rem)); right: max(.6rem, calc(50vw - 25rem)); bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + var(--sobre-vuelta, 0px) + .5rem); z-index: 20; max-height: 70dvh; padding: .7rem .8rem .8rem; gap: .5rem; box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 0 2rem rgba(0, 0, 25, .6); }
   .mnd-cesta__fijo, .mnd-cesta .mnd-mezcla { display: none; } .mnd-cesta__abre { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: 0 .3rem; border: 0; background: none; color: inherit; font: 600 var(--fs-lg)/1 var(--font-display); cursor: pointer; } .mnd-cesta__abre > svg { margin-left: auto; } .mnd-cesta ol:not(.es-abierta) { display: none; }
   .mnd-cesta__acc { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .mnd-cruci__cols { display: flex; flex-direction: column; padding-bottom: 6rem; } .mnd-cruci__fin { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px)); z-index: 20; padding: 1.1rem max(.9rem, calc(50vw - 24rem)) .7rem; background: linear-gradient(180deg, transparent, #171A55 1rem); }
+  .mnd-cruci__cols { display: flex; flex-direction: column; padding-bottom: 6rem; } .mnd-cruci__fin { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px) + var(--sobre-vuelta, 0px)); z-index: 20; padding: 1.1rem max(.9rem, calc(50vw - 24rem)) .7rem; background: linear-gradient(180deg, transparent, #171A55 1rem); }
   .mnd-lista__cols { grid-template-columns: minmax(0, 1fr); } .mnd-grs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 47.9rem) {

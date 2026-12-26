@@ -180,5 +180,5 @@ test('por fuera: la banda no tapa «¡Crear sala!» ni sale al encontrar rival; 
   await profe.ir(`/mis-clases/${g.id}?ver=seguimiento`, '#view'); await profe.toca('[role=tab], .seg button, button', 'Seguimiento'); await profe.waitForSelector('.mcj:not([hidden])'); await profe.dice(/Nadie ha contestado preguntas en este periodo\./);
   if (process.env.FOTOS) await profe.screenshot({ path: `${process.env.FOTOS}/seguimiento.png` });
   assert.equal(await shows(profe, '.mcj-board'), true, 'el ajedrez, a la vista');
-  await profe.goto(`${s.srv.url}/#/mis-clases/${g.id}?alumno=${s.who[2].id}`); await profe.dice(/No ha contestado preguntas en los últimos 30 días/); s.bien();
+  await profe.goto(`${s.srv.url}/#/mis-clases/${g.id}/alumno/${s.who[2].id}?ver=juego&alumno=${s.who[2].id}`); await profe.dice(/No ha contestado preguntas en los últimos 30 días/); s.bien();
 });

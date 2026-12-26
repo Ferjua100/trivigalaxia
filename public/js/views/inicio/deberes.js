@@ -19,6 +19,9 @@ import { cardOfHomework, todayHere } from '../deberes/agenda.js';
 import { cached, go, load as loadDeberes, now, openCard, pathOf } from '../deberes/datos.js';
 import { nextStop, stripOf } from '../deberes/textos.js';
 
+/** El recuadro nace en la hoja de Inicio y se viste en la de los deberes: en Clásicos o en Crucigramas puede no estar ninguna. La vista espera a esto. */
+export const homeworkCss = () => Promise.all([useCss('/css/views/inicio.css'), useCss('/css/views/deberes.css')]);
+
 const KEY = 'tg:inicio:clase';      // ids de jugadores de este dispositivo que están en una clase
 const members = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
 function remember(uid, inClass) {
@@ -28,7 +31,7 @@ function remember(uid, inClass) {
 export function HomeworkStrip(ctx, { onChange } = {}) {
   const me0 = ctx.session.me, uid = me0?.id;
   let data = cached(ctx), inClass = data?.cards.length ? true : cachedMine(ctx) ? cachedMine(ctx).groups.length > 0 : null, strip = null, busy = false;
-  useCss('/css/views/deberes.css');
+  homeworkCss();
   const title = h('strong'), sub = h('span'), button = h('span.dbr-recuadro__ir', { aria: { hidden: 'true' } }), face = h('span.dbr-recuadro__cara', { aria: { hidden: 'true' } }), art = h('span.dbr-recuadro__isla', { aria: { hidden: 'true' }, hidden: true });
   const el = h('a.inicio-hw.dbr-recuadro', { href: '#/deberes', hidden: true, 'data-focus-key': 'inicio-deberes', 'on:click': open },
     art, h('span.dbr-recuadro__yo', face, h('small', me0?.username ?? '')), h('span.inicio-hw__text', title, sub), button);

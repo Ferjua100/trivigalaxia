@@ -299,6 +299,8 @@
 .dbr-msj__sello { display: block; width: 4.6rem; height: 4.6rem; margin: 0 auto .4rem; }
 .dbr-msj footer { display: flex; flex-wrap: wrap; gap: .9rem .8rem; width: min(100%, 32rem); margin-top: .6rem; }
 .dbr-msj footer .btn { --btn-h: 60px; flex: 1 1 max-content; }
+/* con una partida a medias (ajedrez, cartas o torneo), «Tu partida sigue en marcha» se queda abajo (online/vuelta.js): estas pantallas acaban encima de ella, y no tapa ningún botón */
+html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(--sobre-vuelta, 0px); box-shadow: 0 14rem 0 #2A2870; }
 @media (max-height: 30rem) { .dbr-msj__guia, .dbr-msj__sello { display: none; } }
 
 /* ───────── letra grande, contraste y menos movimiento ───────── */
@@ -340,6 +342,14 @@
 .es-grande > .dbr-recuadro__ir { flex: 1 1 12rem; min-height: 56px; font-size: var(--fs-xl); }
 .dbr-ademas__lista { display: grid; gap: .5rem; margin: 0 0 .8rem; padding: 0; list-style: none; text-align: left; } .dbr-ademas__lista li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: .7rem; font: 600 var(--fs-lg)/1.2 var(--font-display); }
 .cruc-inicio > .dbr-recuadro { margin-bottom: .9rem; }
+/* en los menús de Clásicos y del ajedrez, el hueco lo pone la rejilla. En un móvil bajo, con él y con «Tu partida sigue en marcha», «Jugar» se sigue viendo al llegar */
+.cla-menu > .dbr-recuadro { margin-bottom: 0; }
+@media (max-width: 39.99rem) and (max-height: 45rem) {
+  .cla-menu:has(> .dbr-recuadro:not([hidden])) { gap: .75rem; } .cla-menu.view:has(> .dbr-recuadro:not([hidden])) { padding-top: .5rem; }
+  .cla-menu > .es-grande > .dbr-recuadro__isla { display: none; } html:not(.large-text, .dyslexia) .cla-menu > .inicio-hw.dbr-recuadro.es-grande { flex-wrap: nowrap; padding: .5rem .8rem .6rem .7rem; } html:not(.large-text, .dyslexia) .cla-menu > .es-grande .inicio-hw__text strong { font-size: var(--fs-lg); } html:not(.large-text, .dyslexia) .cla-menu > .es-grande > .dbr-recuadro__ir { flex: none; font-size: var(--fs-md); }
+  .ma:has(> .dbr-recuadro:not([hidden])) .cla-hero__dibujo { height: 6.5rem; }
+  .ma:has(> .dbr-recuadro:not([hidden])) .cla-hero__dibujo .me-bodegon { left: 34%; width: 32%; }
+}
 .high-contrast .dbr-recuadro__ir { background: #FFD23F; color: #000; box-shadow: 0 0 0 2px #fff; }
 .dbr-aviso__luego { margin-left: .4rem; background: transparent; box-shadow: inset 0 0 0 2px currentColor; color: inherit; }
 /* en «Mis clases» la agenda va en una columna */

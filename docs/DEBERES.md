@@ -890,6 +890,7 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Sitio | Texto |
 |---|---|
 | Móvil | una columna: qué mandas · para cuándo · para quién · «Así lo verán», al final. Por debajo de 480 px, cada parada en dos filas |
+| El planeta | siempre junto a su asignatura, en pequeño: «Matemáticas» Númerix. En la parada, en la cabecera de «Elegir contenido» y en «De qué, en …» de los que se añaden (`planetsOf`, `TaskName`). Con más de dos temas, o elegidas una a una, no sale |
 | Vacía | «Toca algo y queda puesto. Puedes poner varias cosas.» |
 | Planetas | los 5 que más usa o más le cuestan a la clase · «Todos los temas» · «Y tus paquetes». El que cuesta: «Les está costando» |
 | Fichas | **Crucigrama** «Con tus palabras o de un mapa» · **Cálculo** «Lo de 3.º o lo que elijas» · **Sus fallos** «Cada cual, los suyos» · **Una a una** «Busca, mezcla o escribe» |
@@ -943,7 +944,7 @@ Mirar `capturas/07` a `10` y `11-mensaje`. Direcciones: `#/deberes` (la agenda) 
 **Palabras.** Se dice: deberes, parada, cofre, tu profe, «Te faltan 4», «¡Aún puedes hacerlos!», «Se te resistieron 2», «A la primera». **Nunca**: misión, tarea, tarde, retraso, mal, nota, porcentaje, nivel, dificultad, a medida, refuerzo, grupo.
 
 ### 15.1 El recuadro de deberes
-El que ya hay (`HomeworkStrip`), en el portal, el inicio del Trivial, el de **Crucigramas** y el de **Clásicos** (hoy en estos dos no sale). Por este orden: a medias para hoy o mañana → hoy → mañana → mensaje → el resto.
+El que ya hay (`HomeworkStrip`), en el portal, el inicio del Trivial, el de **Crucigramas** el de **Clásicos** y el del **ajedrez** (hoy en estos no sale). Sus dos hojas de estilo las pide la vista con `homeworkCss()`. En un móvil bajo (360×640), aunque esté también «¡Tu partida sigue en marcha!», «Jugar» o «Crear partida» asoman al llegar. Por este orden: a medias para hoy o mañana → hoy → mañana → mensaje → el resto.
 
 | Cuándo | Línea 1 · línea 2 | Botón → va a |
 |---|---|---|
@@ -1028,7 +1029,7 @@ Entrada: «Vamos a por las que se te resistieron. Son 3.» · mirar la suya: «P
 
 ## 16. Avisos
 
-Todos dentro del juego. **Uno por visita, dos al día**, de 8:00 a 21:00 y nunca en mitad de una partida, sala o deberes. Los decide el servidor (`notice`), en este orden:
+Todos dentro del juego. **Uno por visita, dos al día**, de 8:00 a 21:00 y nunca en mitad de una partida, una sala, unos deberes o una lección o un reto de ajedrez (`busyPlaying`): el que ya estuviera puesto se quita (`onBusy`). Los premios del profe y los guías nuevos esperan igual. Los decide el servidor (`notice`), en este orden:
 
 | Aviso | Cuándo | Texto |
 |---|---|---|
@@ -1036,7 +1037,9 @@ Todos dentro del juego. **Uno por visita, dos al día**, de 8:00 a 21:00 y nunca
 | Nuevos | al entrar o al salir de la partida | «Tienes deberes nuevos: «{título}». Para el viernes.» · **Verlos** · varios: «Tienes 3 deberes nuevos.» |
 | Mañana | la tarde anterior, una vez, si no ha empezado | «Mañana es el día de «{título}». Son unos 10 minutos.» · **Empezar** · **Luego** |
 
-El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay ningún aviso.** Nada de cuentas atrás, «última oportunidad» ni «todos menos tú». El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasados de 7 días como mucho; más de 9, «9+».
+El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay ningún aviso.** Nada de cuentas atrás, «última oportunidad» ni «todos menos tú». Con una partida de Clásicos o un torneo a medias, el camino, el final, el repaso, el mensaje y los pies de «Mandar» acaban encima de la banda «¡Tu partida sigue en marcha!» (`--sobre-vuelta`): no tapa ningún botón.
+
+El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasados de 7 días como mucho; más de 9, «9+».
 
 ---
 

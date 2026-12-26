@@ -1,7 +1,7 @@
 // TriviGalaxia — CELEBRAR UN GUÍA NUEVO (docs/GUIAS.md §6). La arranca online/global.js.
 //
 // Los que faltan por celebrar viven en el servidor (`notices.guides` de GET /api/me = `pending` de GET /api/guides) hasta que se cierra
-// esta pantalla. Salen todos juntos, una sola vez, y nunca en mitad de una partida ni encima de otra cosa:
+// esta pantalla. Salen todos juntos, una sola vez, y nunca en mitad de una partida o una lección ni encima de otra cosa:
 //   · al terminar una partida, la pantalla final llama a guideNews(rewards) cuando ya ha enseñado los premios. En una sala, con su `signal`: si
 //     se pasa a otra cosa (la revancha), se quita sola y queda pendiente;
 //   · lo demás (lo ya ganado antes, otro dispositivo, una misión que sube de nivel) espera a una pantalla tranquila, como online/gifts.js.
@@ -21,6 +21,7 @@ import { la } from '/js/ui/guides.js';
 import { currentGuide, guideEl, guideInfo, loadGuide } from '/js/art/guias/index.js';
 import { line, loadLines } from '/js/art/guias/frases/index.js';
 import { findGuide } from '/shared/guides.js';
+import { busyPlaying } from './global.js';
 
 const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra']);
 const POLL_MS = 1500;
@@ -34,7 +35,7 @@ const list = ({ ids, before } = {}) => ({ ids: (ids ?? []).filter((id) => findGu
 const pending = () => (session.authed ? list(store.get('meta')?.notices?.guides ?? undefined) : { ids: [] });
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
 const quiet = () => !anyModalOpen() && !document.querySelector('.rewards');
-const free = () => !document.hidden && !NOT_HERE.has(router.current?.name) && !store.get('greeting') && quiet() && !typing();
+const free = () => !document.hidden && !NOT_HERE.has(router.current?.name) && !busyPlaying() && !store.get('greeting') && quiet() && !typing();
 
 /** Tras los premios de una partida o una compra: si traen un guía, lo celebra ahora. Resuelve al cerrarse, también si se corta con `signal`. Nunca falla. */
 export async function guideNews(rewards, { signal } = {}) {

@@ -28,13 +28,13 @@ import { cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpN
 import { openHelps } from './cruci-partida/ayudas.js';
 import { crownPic, expertLook, framePic, giantPic, goToGiant, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
-import { HomeworkStrip } from './inicio/deberes.js';
+import * as hw from './inicio/deberes.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin `homeworkCss`
 
 export default async function view(ctx) {
-  await Promise.all([cruCss('inicio'), useExtraCss()]);
+  await Promise.all([cruCss('inicio'), useExtraCss(), hw.homeworkCss?.()]);
   const el = pantalla('cruc-inicio');
   const premios = CommonPrizes(ctx);       // premio diario, misiones, cofres y logros: son de la cuenta, no de un juego
-  const deberes = HomeworkStrip(ctx);       // sus deberes, si está en una clase
+  const deberes = hw.HomeworkStrip(ctx);       // sus deberes, si está en una clase
   let datos = inicioGuardado(ctx), toca = null, pintado = false;
 
   /** Con todo lo normal hecho: el primer gigante que falte y, si no, un mapa en el que queden coronas. */

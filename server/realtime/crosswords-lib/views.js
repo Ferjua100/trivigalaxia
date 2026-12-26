@@ -54,10 +54,7 @@ export function boardFor(ctx, room, player) {
 }
 
 /** El momento de esa persona, para los emotes (lib/emotes.js). A dúo, tras una palabra que no era, hay un ratito de calma para quien no la ha puesto. */
-export function emoteMoment(ctx, room, player) {
-  const hasta = room.phase === 'playing' ? calmUntil(room.hurt, player.id, ctx.now()) : 0;
-  return momentOf(room, player, activePlayers(room), { calma: hasta > 0, hasta });
-}
+export const emoteMoment = (ctx, room, player) => momentOf(room, player, activePlayers(room), room.phase === 'playing' && calmUntil(room.hurt, player.id, ctx.now()));
 
 export function snapshotFor(ctx, room, player, shared = roomView(ctx, room)) {
   const { prize } = player;

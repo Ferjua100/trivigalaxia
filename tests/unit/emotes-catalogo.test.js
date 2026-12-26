@@ -71,13 +71,13 @@ test('pican seis: ni en la calma ni yendo por delante. Los otros 44, siempre', (
 });
 
 test('el momento de cada cual: de dónde sale que vaya por delante y que haya calma', () => {
-  const [ana, leo, eva] = ['u1', 'u2', 'u3'].map((key) => ({ key })), room = { ended: null }, no = { calma: false, hasta: 0 }, all = (people = [ana, leo, eva]) => people.map((one) => momentOf(room, one, people, no));
+  const [ana, leo, eva] = ['u1', 'u2', 'u3'].map((key) => ({ key })), room = { ended: null }, all = (people = [ana, leo, eva]) => people.map((one) => momentOf(room, one, people, false));
   assert.deepEqual(all(), [{}, {}, {}], 'sin lo que sea falso: viaja en cada instantánea');
-  assert.deepEqual([momentOf(room, ana, [ana, leo], { calma: true, hasta: 7 }), momentOf(room, ana, [ana, leo], { calma: true })], [{ calma: true, hasta: 7 }, { calma: true }]);
+  assert.deepEqual([0, 7, true].map((calma) => momentOf(room, ana, [ana, leo], calma)), [{}, { calma: true, hasta: 7 }, { calma: true }]);
   rankEnded(room, [[ana, 1], [leo, 3], [eva, 2]]);
   assert.deepEqual(all(), [{ delante: true }, {}, { delante: true }], 'todos menos la última persona');
   assert.deepEqual([all([ana]), all([leo, eva])], [[{}], [{}, { delante: true }]], 'si quien iba por detrás se ha ido, no queda de quien reírse');
-  assert.deepEqual(momentOf(room, { key: 'u9' }, [ana, leo], no), {}, 'quien entra después no ha quedado en ningún puesto');
+  assert.deepEqual(momentOf(room, { key: 'u9' }, [ana, leo], false), {}, 'quien entra después no ha quedado en ningún puesto');
   rankEnded(room, [[ana, 1], [leo, 2], [eva, 2]]);
   assert.deepEqual(all(), [{ delante: true }, {}, {}], 'quienes empatan no van por delante de nadie');
   assert.deepEqual(JSON.parse(JSON.stringify(room)), room, 'se guarda con la sala');

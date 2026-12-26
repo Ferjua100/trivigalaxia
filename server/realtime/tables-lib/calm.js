@@ -20,8 +20,7 @@ export function noteCalm(room, rules = {}, people, events, was, until) {
 /** El momento de quien está sentado en la mesa, para los emotes (lib/emotes.js). Entre ronda y ronda es como al acabar. */
 export function tableMoment(room, rules = {}, people, member, now) {
   const { engine, hurt, ended } = room, { seat } = member, sore = room.phase === 'playing' && !ended ? rules.during?.(engine.t.state) ?? null : null;
-  const quiet = sore !== null && sore !== seat, hasta = quiet ? 0 : calmUntil(hurt, seat, now);
-  return momentOf(room, member, people, { calma: quiet || hasta > 0, hasta });
+  return momentOf(room, member, people, (sore !== null && sore !== seat) || calmUntil(hurt, seat, now));
 }
 
 /**

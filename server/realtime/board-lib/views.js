@@ -15,12 +15,12 @@ import { liveSpec, specFor } from './round.js';
 
 export const activePlayers = (room) => [...room.players.values()].filter((player) => !player.left);
 export const isPlaying = (room) => ['map', 'playing', 'paused'].includes(room.phase);
-/** Mientras se ve la solución: ¿esa persona ha fallado? En las demás fases no hay nada que contar. */
-const FAILED = Object.freeze({
-  solucion: ({ question }, id) => Object.hasOwn(question.served, id) && !question.served[id].correct,
-  'ballena-segunda': ({ whale }, id) => !whale.right.includes(id),
-  'ballena-elige': ({ whale }, id) => !whale.right.includes(id),
-  'mini-solucion': ({ mini }, id) => mini.well?.[id] === false,
+/** Mientras se ve la solución: ¿esa persona no ha fallado? En las demás fases no hay nada que contar. */
+const FINE = Object.freeze({
+  solucion: ({ question }, id) => question.served[id]?.correct !== false,
+  'ballena-segunda': ({ whale }, id) => whale.right.includes(id),
+  'ballena-elige': ({ whale }, id) => whale.right.includes(id),
+  'mini-solucion': ({ mini }, id) => mini.well?.[id] !== false,
 });
 
 export function createViews(hub) {
@@ -161,10 +161,7 @@ export function createViews(hub) {
    * El momento de esa persona, para los emotes (lib/emotes.js). Mientras se ve la solución hay calma para quien no ha fallado, haya fallado alguien o no: quién falla no se
    * dice (§4.5), y si la hubiera solo entonces, la rueda se lo chivaría.
    */
-  function emoteMoment(room, member) {
-    const { game } = room, now = room.phase === 'playing' ? game.phase : null;
-    return momentOf(room, member, activePlayers(room), { calma: Object.hasOwn(FAILED, now) && !FAILED[now](game, member.id) });
-  }
+  const emoteMoment = (room, member) => momentOf(room, member, activePlayers(room), room.phase === 'playing' && FINE[room.game.phase]?.(room.game, member.id));
 
   return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt, emoteMoment };
 }

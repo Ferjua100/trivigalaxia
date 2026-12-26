@@ -5,7 +5,7 @@
 //   createEmotes(ctx, { bucket, rule, by, word })   uno por familia → take(conn, msg, member, now): lo que hay que repartir, { kind, i | id, em?, with? }, o lanza
 //   rankEnded(room, places)                          ha acabado una partida, una ronda o la parte de alguien: cómo va quedando cada cual
 //   calmUntil(hurt, me, now)                         hasta cuándo hay calma para esa persona, porque a otra le ha pasado algo
-//   momentOf(room, me, people, what)                 en qué momento está la sala para esa persona: el de valeAhora(), y el que viaja en su `you.moment`
+//   momentOf(room, me, people, calma)                en qué momento está la sala para esa persona: el de valeAhora(), y el que viaja en su `you.moment`
 //   fellowIn(people)                                 busca a quien siga en la sala, por su id
 //   reaches(ctx, member, from, partner)              ¿le llega a `member` lo que manda `from` (chocando con `partner`)?
 //   mute(ctx, member, msg, fellow) · setMuted(ctx, member, other, on) · mutedView(member, people)      «No ver sus emotes»: { playerId, on }, y a quién no ve ya,
@@ -105,11 +105,11 @@ export const calmUntil = (hurt, me, now) => (hurt[me] > now ? 0 : Math.max(0, ..
 
 /**
  * El Momento (shared/emotes.js) de esa persona, sin lo que sea falso. Que vaya por delante sale de `room.ended`; de la calma sabe cada sala.
- * @param {{ ended?: object|null }} room @param {{ key: string }} me @param {{ key: string }[]} people quienes siguen en la sala @param {{ calma: boolean, hasta?: number }} what
+ * @param {{ ended?: object|null }} room @param {{ key: string }} me @param {{ key: string }[]} people quienes siguen en la sala @param {boolean|number} calma ¿la hay? Una hora: hasta entonces
  */
-export function momentOf({ ended }, me, people, { calma, hasta }) {
+export function momentOf({ ended }, me, people, calma) {
   const mine = ended?.[me.key], delante = mine !== undefined && people.some(({ key }) => ended[key] > mine);
-  return { ...(calma && { calma, ...(hasta && { hasta }) }), ...(delante && { delante }) };
+  return { ...(calma && { calma: true, ...(calma !== true && { hasta: calma }) }), ...(delante && { delante }) };
 }
 
 /** @param {Map<string, object>} people */

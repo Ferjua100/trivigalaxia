@@ -178,7 +178,7 @@ export function emoteMoment(room, member) {
   const people = activePlayers(room), solved = room.phase === 'reveal' || room.phase === 'scoreboard', { view } = room.duel ?? {};
   const failed = new Set((solved ? room.match?.round?.reveal?.results ?? [] : []).filter(({ correct }) => !correct).map(({ playerId }) => playerId));
   const always = view && (view.special === 'eclipse' || view.finals || view.n >= view.questions), sad = always ? solved : people.some(({ id, connected, restart }) => (connected || restart === 'away') && failed.has(id));
-  return momentOf(room, member, people, { calma: sad && !failed.has(member.id) });
+  return momentOf(room, member, people, sad && !failed.has(member.id));
 }
 
 /** Resumen corto de una sala (mensaje `session` y comprobación por REST). */

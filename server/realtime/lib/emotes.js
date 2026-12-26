@@ -104,7 +104,7 @@ export function rankEnded(room, places) {
   room.ended = { places: Object.fromEntries(Array.from(places, ([{ key }, place]) => [key, place])), partied: room.ended?.partied ?? [] };
 }
 
-/** @param {Record<string, number>} hurt  a quién le ha pasado algo y hasta cuándo. Esa persona puede decir lo que quiera; las demás, 0 si no hay nada que esperar */
+/** @param {Record<string, number>} hurt  a quién le acaba de pasar algo (solo lo último) y hasta cuándo. Esa persona puede decir lo que quiera; las demás, 0 si no hay nada que esperar */
 export const calmUntil = (hurt, me, now) => (hurt[me] > now ? 0 : Math.max(0, ...Object.values(hurt).filter((until) => until > now)));
 
 const PHASES = Object.freeze({ lobby: 'espera', finished: 'final' });

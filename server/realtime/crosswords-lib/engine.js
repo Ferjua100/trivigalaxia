@@ -160,7 +160,7 @@ export function createEngine(hub) {
     const changed = ['right', 'used', 'wrong'].includes(outcome.status);
     if (changed) room.activityAt = now;
     if (doneRows(board) > before) player.rowAt = now;
-    if (outcome.status === 'wrong' && room.mode === 'duo') room.hurt = { ...room.hurt, [player.id]: now + EMOTE_TIMES.calmMs };
+    if (outcome.status === 'wrong' && room.mode === 'duo') room.hurt = { [player.id]: now + EMOTE_TIMES.calmMs };      // solo lo último: si fallan los dos seguidos, quien falló antes también anima
     const done = boardDone(board) && player.finishedAt === null;
     if (done && room.mode === 'race') {
       player.finishedAt = now;

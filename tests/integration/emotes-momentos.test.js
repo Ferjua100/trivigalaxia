@@ -212,7 +212,7 @@ describe('Crucigramas', () => {
     assert.deepEqual((await startGame(ana, [leo])).map((snapshot) => snapshot.you.moment), [{ fase: 'partida' }, { fase: 'partida' }]);
     await can(ana, 'risa', 'fiesta', 'fiesta');
   });
-  it('a dúo, cuando alguien falla una palabra, a la otra persona le quedan 4 segundos de ánimos; y no se pierde contra nadie', async () => {
+  it('a dúo, cuando alguien falla una palabra, a la otra persona le quedan 4 segundos de ánimos, aunque ella acabe de fallar; y no se pierde contra nadie', async () => {
     const people = await crucigramas.people(srv, 2), [ana, leo] = people, code = await crosswordRoom(ana, [leo], { mode: 'duo' });
     for (const who of people) give(srv, who, ...EXTRA);
     await startGame(ana, [leo]);
@@ -225,12 +225,13 @@ describe('Crucigramas', () => {
     try {
       srv.advanceTime(EMOTE_TIMES.calmMs);
       await can(leo, 'risa', 'hola');
-      await wrong(leo); await wrong(ana);                                                    // fallan los dos: los dos pueden quejarse
-      await can(ana, 'llanto'); await can(leo, 'llanto');
+      await wrong(leo); await wrong(ana);                                                    // fallan los dos, uno detrás de otro: manda lo último
+      await leo.ws.waitFor('cw_board', (board) => board.moment.calma);
+      await quiet(leo); await can(ana, 'llanto');
     } finally { srv.resetClock(); }
     await solve(ana, solution);
     await crosswordPhase(leo.ws, 'finished');
-    for (const who of people) { await can(who, ...MINE, 'sueno', 'aplauso', 'fiesta'); await cannot(who, 'fiesta'); }
+    for (const who of people) { await can(who, ...MINE, 'sueno', 'aplauso', 'fiesta'); await cannot(who, 'fiesta'); }     // completado justo después de un fallo: ya no hay calma
   });
 });
 

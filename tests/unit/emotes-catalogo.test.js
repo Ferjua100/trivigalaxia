@@ -101,7 +101,7 @@ test('el momento de cada cual: de dónde sale que vaya por delante, que ya lo ha
   assert.deepEqual(momentOf({ ...room, phase: 'playing' }, leo, people), { fase: 'partida' }, 'quien sigue jugando, sin contar fiestas');
   assert.deepEqual(momentOf(room, { key: 'u9' }, people), { fase: 'final', fiestas: 1 }, 'y quien entra después no ha quedado en ningún puesto');
   assert.deepEqual(JSON.parse(JSON.stringify(room)), room, 'se guarda con la sala');
-  assert.deepEqual([calmUntil({}, 'a', 5), calmUntil({ b: 9, c: 7 }, 'a', 5), calmUntil({ b: 9 }, 'a', 9), calmUntil({ a: 9, b: 12 }, 'a', 5), calmUntil({ a: 4, b: 12 }, 'a', 5)], [0, 9, 0, 0, 12], 'a quien le ha pasado algo, no');
+  assert.deepEqual([calmUntil({}, 'a', 5), calmUntil({ b: 9 }, 'a', 5), calmUntil({ b: 9 }, 'a', 9), calmUntil({ a: 9, b: 9 }, 'a', 5), calmUntil({ a: 9, b: 9 }, 'c', 5)], [0, 9, 0, 0, 9], 'a quien le ha pasado algo, no');
 });
 
 test('en el chat del clan, 27: ninguno que ría, llore, celebre o aplauda', () => {

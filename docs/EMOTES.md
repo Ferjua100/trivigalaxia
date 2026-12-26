@@ -201,10 +201,11 @@ Vale para todos menos para quien lo ha sufrido. En calma la rueda se cambia sola
 | Trivial | mientras se ven la solución y la clasificación, si ha fallado o no ha contestado alguien que sigue en la sala |
 | Duelos del torneo | igual. A oscuras, en la Gran Final y en la última pregunta, quien acierta **siempre**: si dependiera de los demás, su rueda le chivaría lo que no se dice |
 | El Gran Viaje | en la solución de la pregunta, de la ballena y de los minijuegos, quien no ha fallado, haya fallado alguien o no: allí nunca se dice quién falla |
-| Crucigrama a dúo | 4 s después de que la otra persona falle una palabra o la secreta |
+| Crucigrama a dúo | 4 s después de que la otra persona falle una palabra o la secreta, o hasta completarlo |
 | La Última Carta | mientras alguien calcula (también quien calcula) · mientras alguien decide si se cree un +4 o le toca robar los que se han sumado · y 4 s después de fallar la operación, robar por un +2 o un +4, perder el turno, que te pillen sin avisar, salir perdiendo de una duda o acabar con más cartas por un 7 o un 0 |
 | Ajedrez | 4 s después de que te coman una pieza o te den jaque |
 
+- **Manda lo último que ha pasado.** Si a Ana le saltan el turno y enseguida Leo falla su operación, Ana también anima: lo suyo ya no la deja reírse de lo de Leo. Y que te echen un +4 cuenta desde que cae: mientras decides, ya puedes quejarte.
 - Los 4 s cuentan **desde que acaba de verse en la mesa**, no desde la jugada: la animación de un +4 dudado dura casi eso.
 - **Quien lo ha hecho** (`culpa`, en las mesas) no se ríe, ni llora, ni lo celebra **hasta que la otra persona vuelve a jugar**.
 - «¡Me encanta!» y «¡Plas, plas!» no están en la calma: después de un +4 se leen «me encanta lo que te ha pasado» y «¡bravo, has fallado!».

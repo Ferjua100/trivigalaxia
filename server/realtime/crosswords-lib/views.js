@@ -53,9 +53,9 @@ export function boardFor(ctx, room, player) {
   return boardView(puzzle, board, { clues: player.clues, image: (ref) => ctx.services.images.fields({ img: ref, alt: 'Dibujo de la pista' }).image });
 }
 
-/** El momento de esa persona, para los emotes (lib/emotes.js). A dúo, tras una palabra que no era, quien no la ha puesto solo manda ánimos un ratito. */
+/** El momento de esa persona, para los emotes (lib/emotes.js). A dúo, tras una palabra que no era, quien no la ha puesto solo manda ánimos un ratito; al completarlo, lo celebran los dos. */
 export function emoteMoment(ctx, room, player) {
-  const hasta = calmUntil(room.hurt, player.id, ctx.now());
+  const hasta = room.phase === 'playing' ? calmUntil(room.hurt, player.id, ctx.now()) : 0;
   return momentOf(room, player, activePlayers(room), { calma: hasta > 0, hasta });
 }
 

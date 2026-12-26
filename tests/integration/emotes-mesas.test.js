@@ -41,7 +41,7 @@ describe('Clásicos, las cartas: que nadie se burle', () => {
     const mesa = await table(srv), { people: [ana, leo, eva], set, move } = mesa;
     set(0, ['w+4.1', 'g5.1', 'g6.1']);
     await move(0, { type: 'play', card: 'w+4.1', color: 'blue' });
-    assert.deepEqual([moment(ana), moment(leo), moment(eva)], [{ fase: 'partida', calma: true }, { fase: 'partida' }, { fase: 'partida', calma: true }]);
+    assert.deepEqual([moment(ana), moment(leo), moment(eva)], [{ fase: 'partida', calma: true, culpa: true }, { fase: 'partida' }, { fase: 'partida', calma: true }]);
     await later(15_000, () => quiet(ana, eva));                                              // tarde lo que tarde en decidirse
     await can(leo, ...MINE, 'hola');
 
@@ -62,6 +62,15 @@ describe('Clásicos, las cartas: que nadie se burle', () => {
       assert.deepEqual(moment(ana), { fase: 'partida' });
       await can(ana, 'risa', 'fiesta');
     });
+  });
+  it('y puede quejarse mientras decide, aunque acabe de saltarle el turno a quien se lo echa', async () => {
+    const { people: [ana, leo], set, move } = await table(srv, { calc: false }, 2);
+    set(1, ['rskip.1', 'r1.1', 'g1.1', 'g2.1'], { others: { 0: ['w+4.1', 'g5.1', 'g6.1'] } });
+    await move(1, { type: 'play', card: 'rskip.1' });                                        // entre dos, vuelve a jugar Leo
+    await quiet(leo); await can(ana, 'llanto');
+    await move(1, { type: 'play', card: 'r1.1' });
+    await move(0, { type: 'play', card: 'w+4.1', color: 'blue' });
+    await can(leo, ...MINE, 'hola'); await quiet(ana);
   });
 
   it('si duda y falla, la calma empieza a contar cuando se acaba de ver', async () => {
@@ -90,6 +99,12 @@ describe('Clásicos, las cartas: que nadie se burle', () => {
     set(0, ['rskip.1', 'g5.1', 'g6.1']);
     await move(0, { type: 'play', card: 'rskip.1' });
     await hurt(1, 0);
+    set(0, ['rskip.1', 'g5.1', 'g6.1'], { others: { 2: ['r+2.1', 'b1.1', 'b2.1'] } });         // dos seguidas: salta a Leo y a Ana le cae un +2. Manda lo último, y Leo no se ríe de ella
+    await move(0, { type: 'play', card: 'rskip.1' });
+    await move(2, { type: 'play', card: 'r+2.1' });
+    assert.deepEqual([Object.keys(room.calm.hurt), room.calm.blame], [['0'], { 1: [0], 0: [2] }]);
+    await quiet(people[1], people[2]);
+    await can(people[0], 'hola', 'encanta');                                                 // y sin reírse, que le acaba de saltar el turno a Leo
     set(1, ['r1.1', 'y5.1']);                                                                // se queda con una y no avisa
     await move(1, { type: 'play', card: 'r1.1' });
     const [{ key }] = (await until(people[2], (msg) => msg.windows.length > 0)).windows;
@@ -178,8 +193,9 @@ describe('Clásicos, las cartas: que nadie se burle', () => {
     await later(60_000, async () => {
       srv.hub.run(room, () => room.engine.tick());
       await see();
-      assert.deepEqual([room.engine.t.state.r.phase === 'end', moment(eva)], [false, { fase: 'partida' }]);
-      room.calm = newCalm();                                                                 // la primera carta puede saltarse a alguien
+      const { calma, hasta, ...rest } = moment(eva);                                         // la primera carta puede saltarse a alguien, y entonces hay calma
+      assert.deepEqual([room.engine.t.state.r.phase === 'end', rest], [false, { fase: 'partida' }]);
+      room.calm = newCalm();
       await can(ana, 'risa', 'fiesta', 'fiesta');
     });
   });
@@ -208,6 +224,9 @@ describe('Clásicos, las cartas: que nadie se burle', () => {
     const state = { r: { hands: [[], [], []] } }, hurt = (events, was = null) => cardsCalm.hurt(events.map(([t, more]) => ({ t, ...more })), state, state, was);
     assert.deepEqual(hurt([['deal', {}], ['draw', { seat: 0, why: '+2' }], ['skipped', { seat: 0 }]], 2), { found: [[0, null], [0, null]], last: null });
     assert.deepEqual(hurt([['draw', { seat: 1, why: '+4' }], ['skipped', { seat: 1 }]], 0), { found: [[1, 0], [1, 0]], last: 0 });
+    assert.deepEqual(hurt([['play', { seat: 0 }], ['doubt', { seat: 1, by: 0 }]]), { found: [[1, 0]], last: 0 });
+    const debt = (turn, n) => ({ r: { hands: [[], [], []], turn, debt: { sign: '+2', n } } }), owed = (was, now) => cardsCalm.hurt([], was, now, 0).found;
+    assert.deepEqual([owed(state, debt(1, 2)), owed(debt(1, 2), debt(2, 4)), owed(debt(1, 2), debt(2, 2)), owed(debt(1, 2), debt(1, 2)), owed(debt(1, 2), state)], [[[1, 0]], [[2, 0]], [[2, 0]], [], []]);
     assert.deepEqual(hurt([['play', { seat: 2 }], ['draw', { seat: 0, why: 'turn' }], ['turn', { seat: 1 }], ['solved', { seat: 1, ok: true }]], 0), { found: [], last: 2 });
     assert.deepEqual([chessCalm.hurt([{ t: 'move', seat: 0, take: 'p' }]).found, chessCalm.hurt([{ t: 'move', seat: 1, check: true }]).found, chessCalm.hurt([{ t: 'move', seat: 1 }]).found], [[[1, 0]], [[0, 1]], []]);
   });

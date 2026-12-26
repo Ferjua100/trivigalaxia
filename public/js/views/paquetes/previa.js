@@ -12,6 +12,7 @@ import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { isNewFormat, timeFactor } from '/shared/formats.js';
 import { drawable } from './jugable.js';
+import { TypeArt } from './tipos.js';
 import { packArt, ScaledGame, cleanText } from './comun.js';
 import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
@@ -40,16 +41,17 @@ export function Preview(ctx, { pack }) {
     const tf = draft.t === 'truefalse', own = isNewFormat(draft.t);
     let missing = '';
     const q = cleanText(draft.q);
-    card.setQuestion({ image: draft.img ? { ...draft.img, alt: cleanText(draft.alt) } : null, text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d, sound: draft.snd }, { animate: false });
+    card.setQuestion({ image: draft.img && draft.t !== 'tap' ? { ...draft.img, alt: cleanText(draft.alt) } : null, text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d, sound: draft.snd }, { animate: false });
     card.classList.toggle('is-placeholder', !q);
     let answers;
     if (own) {
-      const { q: question, correct } = drawable(draft);
-      answers = FormatBoard({ keys: false, sound: false, animateIn: false, autofocus: false, hint: false });
+      const { q: question, correct, chosen, texts, missing: empty } = drawable(draft);
+      answers = empty ? h('p.pqe-prev__empty', TypeArt(draft.t), h('span', empty)) : FormatBoard({ keys: false, sound: false, animateIn: false, autofocus: false, hint: false });
       answersHost.replaceChildren(answers);              // las líneas de unir se miden ya en su sitio
-      answers.setQuestion(question);
+      if (!empty) answers.setQuestion(question);
       if (face === 'correccion' && draft.t === 'write' && !correct) missing = 'Aún no has escrito la respuesta correcta.';
-      else if (face === 'correccion') answers.reveal({ correct, chosen: correct, ok: true, animate: false });
+      else if (face === 'correccion' && draft.t === 'tap' && !empty && !correct.length) missing = 'Aún no has marcado qué hay que tocar.';
+      else if (face === 'correccion' && !empty) answers.reveal({ correct, chosen, ok: true, animate: false, texts });
     } else if (tf) {
       answers = TrueFalse({ keys: false, sound: false, keyHint: false });
       if (face === 'correccion' && typeof draft.tf === 'boolean') answers.reveal({ correct: draft.tf, chosen: null });
@@ -66,7 +68,7 @@ export function Preview(ctx, { pack }) {
     for (const a of mini.screen.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* infinita */ } }
     time.textContent = `Tiempo para responder: ${String((DIFFICULTIES[draft.d]?.seconds ?? 20) * timeFactor(draft.t)).replace('.', ',')} segundos (${(DIFFICULTIES[draft.d]?.name ?? '').toLowerCase()}).`;
     paintSound();
-    mix.hidden = tf || draft.t === 'write';
+    mix.hidden = tf || !['multiple', 'match', 'order'].includes(draft.t);
     mix.lastChild.textContent = own ? 'En la partida, las tarjetas salen cada vez en un orden distinto.' : 'En la partida, las respuestas salen cada vez en un orden distinto.';
     if (face === 'correccion' && tf && typeof draft.tf !== 'boolean') missing = 'Aún no has dicho si es verdadera o falsa.';
     if (face === 'correccion' && draft.t === 'multiple' && !Number.isInteger(draft.a)) missing = 'Aún no has marcado la respuesta correcta.';

@@ -1,5 +1,5 @@
 {
-  "version": "10",
+  "version": "11",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -200,6 +200,7 @@
     "/shared/tablero/online.js": ["ANIM","BOARD_CLIENT","BOARD_CONFIG","BOARD_ERRORS","BOARD_MODE","BOARD_POINTS","BOARD_PRIZES","BOARD_RATES","BOARD_TIMES","C2S","CROWD","END_REASONS","EVENT_TYPES","GAME_PHASES","MAP_STAGES","MENTIONS","MINI","MINIS","MINI_IDS","ROOM_PHASES","S2C","UNPAID","animMs","answerMs","boardDifficulty","defaultConfig","eventMs","extrasOf","mergeConfig","minutesOf","proposedEmblems"],
     "/shared/tablero/reglas.js": ["CELL_KINDS","MAX_EXACT","MAX_OPTIONS","PACK_COLORS","PLAYER_STYLES","SEAL_NAMES","SEAL_ORDER","STYLE_SEAL","WORM_COLORS","WORM_NAMES","bodyR","boxAt","boxHit","cellName","checkSpec","circleHit","cloneCells","dealPlanets","exits","hasAllEmblems","heading","labelSpot","landing","luckyNumbers","optionStats","outside","placeOn","reachable","ribbonSize","sampleCurve","sampleSpots","shortName","tagName","textW","tokenBox","tripPacks","turnStart","twinHints"],
     "/shared/tablero/version.js": ["BOARD_CLIENT"],
+    "/shared/teacher-formats.js": ["autoPurse","handsAdvice","purseText","readHour","readMoney","readPurse","tidyHands"],
     "/shared/version.js": ["VIEWS_VERSION"]
   }
 }

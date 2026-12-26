@@ -8,7 +8,8 @@
 //
 // El formulario NO valida por su cuenta: avisa de lo que sobra con los contadores (límites reales del servidor) y
 // pinta, campo a campo, los mensajes que devuelve el servidor al guardar (incluido el filtro de palabras).
-// Lo propio de «Unir» y «Ordenar» está en paquetes/tarjetas.js, y lo de «Escribir», en paquetes/escribir.js.
+// Lo propio de «Unir» y «Ordenar» está en paquetes/tarjetas.js; lo de «Escribir», en paquetes/escribir.js; lo de tocar el mapa, poner el reloj y pagar, en
+// tocar.js, reloj.js y pagar.js. En estas tres el enunciado y la explicación se proponen solos (propuestas.js) mientras no se toquen.
 
 import { h, fx, listText } from '/js/core/dom.js';
 import { Button, Segmented, DifficultyIcon, IconButton, PictureThumb, Switch } from '/js/ui/index.js';
@@ -16,7 +17,7 @@ import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/i
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
-import { FORMAT_NAMES, FORMAT_LIMITS } from '/shared/formats.js';
+import { FORMAT_LIMITS } from '/shared/formats.js';
 import { SOUND_LIMITS } from '/shared/sounds.js';
 import { control, onControl } from '/js/core/control.js';
 import { listen } from '/js/core/listen.js';
@@ -30,18 +31,21 @@ import { libraryName, loadSounds } from './biblioteca.js';
 import { blank, restore, samePrint, toDraft, toPayload } from './borrador.js';
 import { PairsBox, ItemsBox } from './tarjetas.js';
 import { WriteBox } from './escribir.js';
+import { TYPES, TypePicker } from './tipos.js';
+import { TapBox } from './tocar.js';
+import { ClockBox } from './reloj.js';
+import { PayBox } from './pagar.js';
+import { propose } from './propuestas.js';
 
 const LETTERS = ['a', 'b', 'c', 'd'];
+/** En estas se hace la respuesta con la pieza del juego y el enunciado se propone solo. */
+const DOING = ['tap', 'clock', 'pay'];
+/** Los campos que tienen todos los tipos. */
+const SHARED = new Set(['q', 'x', 'd', 't', 'img', 'alt', 'snd', 'say', null]);
 const SAY_HINT = 'Los alumnos lo leen al corregir. Antes no lo ven.';
-/** Los cinco tipos, con el nombre corto que cabe en el selector. */
-const TYPES = [['multiple', 'Elegir'], ['truefalse', 'V o F'], ['match', 'Unir'], ['order', 'Ordenar'], ['write', 'Escribir']];
-const EXAMPLES = {
-  multiple: '¿Cuál es el río más largo de España?', truefalse: 'El Tajo es el río más largo de España.', match: 'Une cada animal con lo que nos da.',
-  order: 'Ordena estos números de menor a mayor.', write: '¿Cuánto es 7 × 8?',
-};
 
 export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack }) {
-  let draft = blank(), baseline = samePrint(draft), number = null, busy = false, isCopy = false;
+  let draft = blank(), baseline = samePrint(draft), number = null, busy = false, isCopy = false, kept = null;
 
   /* ---------- cabecera ---------- */
   const title = h('h2.pqe-form__title', 'Nueva pregunta');
@@ -50,12 +54,14 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const head = h('header.pqe-form__head', backBtn, title, badge);
 
   /* ---------- tipo y dificultad ---------- */
-  const typeSel = Segmented({
-    label: 'Tipo de pregunta', value: draft.t, fill: true, class: 'pqe-form__type',
-    options: TYPES.map(([value, label]) => ({ value, label })),
-    onChange: (v) => { draft.t = v; paintKind(); clearErrors(); changed(); },
-  });
-  typeSel.querySelectorAll('[role="radio"]').forEach((btn, i) => { btn.title = FORMAT_NAMES[TYPES[i][0]]; btn.setAttribute('aria-label', btn.title); });
+  const typeSel = TypePicker({ value: draft.t, onChange: (t) => {
+    clearErrors(); draft.t = t;
+    // lo que propuso el editor para el tipo de antes no vale para este; lo que se ha escrito, sí
+    for (const [field, auto] of [['q', 'autoQ'], ['x', 'autoX']]) if (draft[field] && draft[field] === draft[auto]) draft[field] = '';
+    draft.autoQ = draft.autoX = '';
+    qField.value = draft.q; xField.value = draft.x;
+    suggest(); paintKind(); changed();
+  } });
   const diffSel = Segmented({
     label: 'Dificultad', value: draft.d, fill: true, class: 'pqe-form__diff',
     options: [1, 2, 3].map((d) => ({ value: d, label: DIFFICULTIES[d].name, sub: DIFFICULTIES[d].grades, icon: DifficultyIcon(d) })),
@@ -68,7 +74,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const qField = CountedArea({
     label: 'Pregunta', max: limits.questionMax, rows: 2, placeholder: '¿Cuál es el río más largo de España?',
     hint: '', focusKey: 'pqe-q', class: 'pqe-form__q',
-    onInput: (v) => { draft.q = v; changed(); }, onEnter: () => focusAnswer(),
+    onInput: (v) => { draft.q = v; changed(); }, onEnter: () => afterQuestion(),
   });
 
   /* ---------- imagen de la pregunta ---------- */
@@ -76,7 +82,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const imgErr = h('p.pqe-form__err', { role: 'alert' }); imgErr.hidden = true;
   const altField = CountedField({
     label: '¿Qué se ve?', optional: true, max: limits.altMax ?? 120, placeholder: 'Un gato encima de un tejado', hint: 'Se lee en voz alta a quien no puede ver la imagen. No des la respuesta.', class: 'pqe-img__alt',
-    onInput: (v) => { draft.alt = v; changed(); }, onEnter: () => focusAnswer(),
+    onInput: (v) => { draft.alt = v; changed(); }, onEnter: () => afterQuestion(),
   });
   const imgBox = h('div.pqe-form__group.pqe-form__img', { role: 'group', aria: { label: 'Imagen de la pregunta' } }, imgHost, imgErr);
   const pickQuestionImage = (file = null) => openImagePicker(ctx, { file, onPick: (img) => { draft.img = img; clearError('img'); paintImage(); changed(); } })
@@ -99,7 +105,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const sndOff = h('p.pqe-snd__off', { role: 'status' }, icon('sonido-off', { size: 22 }), h('span', 'Las preguntas con sonido están apagadas en el Panel del profe: esta no saldrá hasta que se enciendan.'));
   const sayField = CountedField({
     label: '¿Qué se oye?', max: limits.sayMax ?? SOUND_LIMITS.say.max, placeholder: 'Canta un gallo', hint: SAY_HINT, class: 'pqe-img__alt',
-    onInput: (v) => { draft.say = v; sayField.setHint(SAY_HINT); changed(); }, onEnter: () => focusAnswer(),
+    onInput: (v) => { draft.say = v; sayField.setHint(SAY_HINT); changed(); }, onEnter: () => afterQuestion(),
   });
   const sndBox = h('div.pqe-form__group.pqe-form__img', { role: 'group', aria: { label: 'Sonido de la pregunta' } }, sndOff, sndHost, sndErr);
   const pickSound = (file = null) => { let stale = false; if (draft.snd) loadSounds().catch(() => {}); openSoundPicker(ctx, { file, onPick: (sound) => {
@@ -185,9 +191,26 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const tfBox = h('fieldset.pqe-form__tf', h('legend.pqe-form__legend', 'La frase es…', h('span.pqe-form__legend-tip', 'Escribe una afirmación y di si es cierta')),
     h('div.pqe-tf', tfOption(true, 'Verdadera', 'pqe-tf__face--v'), tfOption(false, 'Falsa', 'pqe-tf__face--f')), tfErr);
 
-  /* ---------- unir, ordenar y escribir ---------- */
+  /* ---------- lo que se propone solo ---------- */
+  /** Al cambiar la respuesta, el enunciado y la explicación la siguen mientras sean los propuestos. Una explicación borrada a mano no vuelve. */
+  function suggest() {
+    const next = propose(draft);
+    if (!cleanText(draft.q) || draft.q === draft.autoQ) { if (draft.q !== next.q) { draft.q = next.q; qField.value = next.q; qField.clearState(); } draft.autoQ = next.q; }
+    if (draft.x === draft.autoX) { if (draft.x !== next.x) { draft.x = next.x; xField.value = next.x; xField.clearState(); } draft.autoX = next.x; }
+  }
+  /** Al abrir una pregunta guardada: si su enunciado y su explicación son los que se propondrían, seguirán a la respuesta; si no, se dejan como están. */
+  function adopt() {
+    if (!draft.id && !isCopy) return;
+    const own = propose(draft);
+    draft.autoQ = own.q && draft.q === own.q ? own.q : '';
+    draft.autoX = own.x && draft.x === own.x ? own.x : null;
+  }
+
+  /* ---------- lo de cada tipo ---------- */
   const own = { draft: () => draft, onChange: () => changed(), onNext: () => xField.focus() };
-  const boxes = { match: PairsBox(ctx, own), order: ItemsBox(ctx, own), write: WriteBox(ctx, own) };
+  const done = { ...own, onNext: () => qField.focus(), onChange: () => { suggest(); changed(); }, onKnown: () => { adopt(); suggest(); changed(); } };
+  const boxes = { match: PairsBox(ctx, own), order: ItemsBox(ctx, own), write: WriteBox(ctx, own), tap: TapBox(ctx, done), clock: ClockBox(ctx, done), pay: PayBox(ctx, done) };
+  const afterQuestion = () => (DOING.includes(draft.t) ? xField : { focus: focusAnswer }).focus();
   const focusAnswer = () => (draft.t === 'multiple' ? optFields[0] : draft.t === 'truefalse' ? tfInputs[0] : { focus: boxes[draft.t].focusFirst }).focus();
 
   /* ---------- explicación ---------- */
@@ -205,15 +228,17 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   const foot = h('footer.pqe-form__foot', discardBtn, h('span.pqe-form__foot-gap'), saveBtn, saveNewBtn);
 
   const fields = h('div.pqe-form__fields',
-    h('div.pqe-form__row', h('div.pqe-form__group', h('span.pqe-form__label', { id: 'pqe-l-tipo' }, 'Tipo'), typeSel, typeErr), h('div.pqe-form__group', h('span.pqe-form__label', { title: 'El curso es orientativo' }, 'Dificultad'), diffSel, diffErr)),
-    qField, h('div.pqe-form__media', imgBox, sndBox), optBox, tfBox, ...Object.values(boxes), xField, alertBox);
+    typeSel, typeErr,
+    h('div.pqe-form__row', h('div.pqe-form__group', h('span.pqe-form__label', { title: 'El curso es orientativo' }, 'Dificultad'), diffSel, diffErr)),
+    ...DOING.map((t) => boxes[t]),                           // en las que se hacen, primero la respuesta: de ella sale el enunciado
+    qField, h('div.pqe-form__media', imgBox, sndBox), optBox, tfBox, boxes.match, boxes.order, boxes.write, xField, alertBox);
   const el = h('form.pqe-form', { novalidate: true, aria: { label: 'Editar pregunta' }, 'on:submit': (e) => e.preventDefault() }, head, fields, foot);
 
   /* ---------- pegar o soltar encima una imagen o un sonido ---------- */
   function takeImage(e, data) {
     const file = imageFrom(data), sound = file ? null : soundFrom(data);
     if (sound) { e.preventDefault(); pickSound(sound); }
-    if (!file) return;
+    if (!file || draft.t === 'tap') return;                  // al tocar el mapa, lo que se ve es el mapa
     e.preventDefault();
     const row = e.target.closest?.('.pqe-opt');
     if (boxes[draft.t]?.takeImage?.(e.target, file)) return;
@@ -228,8 +253,9 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     optBox.hidden = draft.t !== 'multiple'; tfBox.hidden = draft.t !== 'truefalse';
     for (const [t, box] of Object.entries(boxes)) box.hidden = draft.t !== t;
     boxes[draft.t]?.paint();
+    imgBox.hidden = draft.t === 'tap';
     qField.setMax(Math.min(limits.questionMax, FORMAT_LIMITS.q[draft.t]));
-    qField.input.placeholder = EXAMPLES[draft.t];
+    qField.input.placeholder = TYPES[draft.t].example;
   }
   function paintCorrect() {
     optRows.forEach((row, i) => row.classList.toggle('is-correct', draft.a === i));
@@ -274,7 +300,11 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   /** Pinta los errores de una respuesta de la API. Devuelve true si ha podido colocar alguno en su campo. */
   function setErrors(e) {
     clearErrors();
-    const list = e?.details?.errors?.length ? e.details.errors : [{ field: e?.details?.field ?? null, message: e?.message ?? 'No se ha podido guardar.' }];
+    let list = e?.details?.errors?.length ? e.details.errors : [{ field: e?.details?.field ?? null, message: e?.message ?? 'No se ha podido guardar.' }];
+    if (DOING.includes(draft.t)) {      // aquí la respuesta va antes que el enunciado, que sale de ella: con la hora mal, «falta la pregunta» no es lo que hay que arreglar
+      const answer = list.filter(({ field }) => !SHARED.has(field)), others = list.filter(({ field }) => SHARED.has(field));
+      list = [...answer, ...others.filter(({ field }) => !(field === 'q' && answer.length && !cleanText(draft.q)))];
+    }
     let first = null, toldMissing = false; const loose = [];
     const missing = draft.oi.flatMap((img, i) => (img ? [] : [i + 1]));
     const sayOption = (msg) => say(optErr, optErr.hidden ? msg : `${optErr.textContent} ${msg}`);
@@ -317,26 +347,27 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     draft: { get: () => structuredClone(draft) },
     dirty: { get: () => samePrint(draft) !== baseline },
     isNew: { get: () => !draft.id },
-    blank: { get: () => !draft.id && samePrint(draft) === samePrint(blank({ t: draft.t, d: draft.d })) },
+    blank: { get: () => !draft.id && [null, kept].some((keep) => samePrint(draft) === samePrint(blank({ t: draft.t, d: draft.d, keep }))) },
   });
   el.payload = () => toPayload(draft);
   /** Carga una pregunta (o null = nueva). opts.draft: borrador recuperado que se pinta encima de la pregunta guardada. */
   el.load = (question, opts = {}) => {
-    number = opts.number ?? null; isCopy = !!opts.copy;
+    number = opts.number ?? null; isCopy = !!opts.copy; kept = opts.defaults?.keep ?? null;
     const base = question ? toDraft(question) : blank(opts.defaults);
     baseline = opts.copy ? samePrint(blank(opts.defaults)) : samePrint(base);
     draft = opts.draft ? restore(opts.draft) : (opts.copy ? { ...toDraft(opts.copy), id: null } : base);
+    if (!opts.draft) adopt();
     clearErrors(); fill();
     qField.setHint(isCopy ? 'Es una copia: cambia el enunciado, la imagen o el sonido para poder guardarla (no puede haber dos preguntas iguales).' : '');
     return el;
   };
   /** Tras guardar: lo escrito pasa a ser la versión guardada. */
-  el.commit = (question, n) => { number = n ?? number; isCopy = false; draft = toDraft(question); baseline = samePrint(draft); clearErrors(); fill(); qField.setHint(''); return el; };
+  el.commit = (question, n) => { number = n ?? number; isCopy = false; draft = toDraft(question); baseline = samePrint(draft); adopt(); clearErrors(); fill(); qField.setHint(''); return el; };
   el.setNumber = (n) => { number = n; paintHead(); };
   el.setErrors = setErrors;
   el.clearErrors = clearErrors;
   el.setBusy = (v, andNew = false) => { busy = !!v; saveBtn.setLoading(busy && !andNew); saveNewBtn.setLoading(busy && andNew); saveBtn.setDisabled(busy && andNew); saveNewBtn.setDisabled(busy && !andNew); };
-  el.focusFirst = ({ select = false } = {}) => { qField.focus({ preventScroll: true }); if (select) qField.input.select(); };
+  el.focusFirst = ({ select = false } = {}) => { if (DOING.includes(draft.t) && !select) { focusAnswer(); return; } qField.focus({ preventScroll: true }); if (select) qField.input.select(); };
   el.saveButton = saveBtn; el.saveNewButton = saveNewBtn;
   /** «Guardar y añadir otra» no cabe si el paquete está lleno. */
   el.setFull = (full) => { saveNewBtn.hidden = !!full; };

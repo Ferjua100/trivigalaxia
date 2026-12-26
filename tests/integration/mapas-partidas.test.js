@@ -255,23 +255,3 @@ test('un mapa que se vuelve a dibujar con la partida a medias: otro archivo, los
   assert.ok(readdirSync(dir).length > 0);
 });
 
-test('paquete de profe: ni la API ni el importador dejan crear una de tocar, y lo dicen claro', async (t) => {
-  const srv = await start(t);
-  const profe = await newTeacher(srv);
-  const { pack } = await ok(profe.client.post('/api/custom-packs', { name: 'Ríos' }));
-  const tap = { d: 1, t: 'tap', q: 'Toca Aragón.', map: 'cuadro', a: ['roca'], x: '' };
-  const refused = await profe.client.post(`/api/custom-packs/${pack.id}/questions`, tap);
-  assert.equal(refused.status, 400);
-  assert.match(refused.text, /tocar el mapa todavía no se pueden poner en un paquete propio/);
-
-  // Al importar, el mismo mensaje en la fila que toca; las demás se leen.
-  const NOT_YET = 'Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.';
-  const url = `/api/custom-packs/${pack.id}/import`;
-  const csv = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion\n1;vf;El Ebro es un río.;;;;;verdadero;\n1;Tocar el mapa;Toca Aragón.;;;;;aragon;\n';
-  const json = [{ d: 1, t: 'truefalse', q: 'El Tajo es un río.', a: true, x: '' }, tap];
-  for (const [body, row] of [[{ format: 'csv', data: csv }, 3], [{ format: 'json', data: json }, 2]]) {
-    const { details } = await fails(profe.client.post(url, body), 400, 'validation');
-    assert.deepEqual([details.valid, details.invalid, details.errors.map((e) => [e.row, e.message])], [1, 1, [[row, NOT_YET]]], body.format);
-    assert.equal((await ok(profe.client.post(url, { ...body, onlyValid: true }))).imported, 1);
-  }
-});

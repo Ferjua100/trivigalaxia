@@ -442,8 +442,7 @@ Contrato: [`docs/MAPAS.md`](MAPAS.md); reglas, en `shared/formats.js` y `shared/
 - En una partida solo de planetas de mapas, la mitad son de tocar; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
 
 **Solo se sirven con `formats: 2`** (en los mismos sitios que `formats: 1`, §0.5). Con `1` salen unir, ordenar y escribir, pero no estas; si la partida ya
-lleva alguna, `409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
-«Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.»
+lleva alguna, `409 client_outdated`. En los paquetes de profe se pueden poner (§16); en una partida solo con paquetes de profe no hay tope: sale lo que haya.
 
 Ejemplo real (`question` → cuerpo de `answer` → `result`):
 
@@ -478,8 +477,7 @@ cambio con monedas y billetes). Llevan `options`, `optionImages` y `map` a `null
   10 son de estas; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
 
 **Solo se sirven con `formats: 3`** (en los mismos sitios que `formats: 1`, §0.5). Con `2` salen todas las demás, pero no estas; si la partida ya lleva alguna,
-`409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
-«Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.»
+`409 client_outdated`. En los paquetes de profe se pueden poner (§16), escritas de forma más cómoda («16:35», «3,40»).
 
 Ejemplos reales (`question` → cuerpo de `answer` → `result`), con las preguntas de muestra de Planeta Tictac y Planeta Hucha:
 
@@ -2912,7 +2910,7 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | Campo | Significado |
 |---|---|
 | `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes de profe no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
-| `t` | `"multiple"` (4 opciones), `"truefalse"`, `"match"`, `"order"` o `"write"` (los tres últimos, abajo) |
+| `t` | `"multiple"` (4 opciones), `"truefalse"`, `"match"`, `"order"`, `"write"`, `"tap"`, `"clock"` o `"pay"` (los seis últimos, abajo) |
 | `q` | enunciado, 3–150 caracteres (110 en `match` y `order`) |
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
 | `a` | en `multiple`: índice 0–3 de la opción correcta; en `truefalse`: `true` o `false` |
@@ -2943,6 +2941,28 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 {"d":1,"t":"order","q":"Ordena de menor a mayor","o":["12","21","35"],"ends":["Menor","Mayor"],"x":""}
 {"d":2,"t":"write","q":"¿Cuánto es 7 × 8?","kind":"number","a":"56","unit":"cm","x":""}
 {"d":2,"t":"write","q":"Escribe en inglés «perro»","kind":"text","a":"dog","ok":["a dog"],"x":""}
+```
+
+**Tocar el mapa, poner el reloj y pagar** (`docs/MAPAS.md` §9, `docs/HACER.md` §11). Con lo de la primera columna basta: lo demás sale solo.
+
+| `t` | Hace falta | Si se quiere |
+|---|---|---|
+| `tap` | `map`: el mapa. `a`: la zona o las zonas que valen (texto o lista). Los dos, por su clave (`"aragon"`) o por su nombre (`"Aragón"`), como en `GET /api/custom-maps` | `pin`: dónde va la chincheta «Estás aquí» (un punto o una zona). `look` (solo con `pin`): hacia dónde mira, `n`, `ne`, `e`, `se`, `s`, `so`, `o` o `no`. No lleva `img`: se ignora |
+| `clock` | `a`: la hora, `"16:35"`, o una lista de hasta 4 si valen varias. O, en vez de `a`, `base` (`"3:40"`) y `shift` (minutos que pasan, de -720 a 720 y sin el 0): la respuesta se calcula | `face`: `numeros` (por defecto), `romanos`, `rayas`, `digital` o `digital24`. `step`: 1, 5, 15 o 30 (por defecto 5, o 1 si la hora lo pide). `from`: dónde empieza (por defecto la hora de `base` o las 12:00, y otra si esa es la respuesta) |
+| `pay` | `a`: la cantidad. Un número son **céntimos** (`340`); un texto, **euros** (`"3,40"`). O, en vez de `a`, `cost` y `paid` (lo que cuesta y lo que se entrega): la respuesta es el cambio | `purse`: el monedero, `"2x2e+1e+3x20c"`, `"2 de 2 €, 1 de 1 €"` o `[[200,2],[100,1]]`; hasta 8 clases y 24 piezas. Vacío: se pone uno con el que se puede pagar. `pieces` (número justo de piezas), `same` (`true`: todas iguales), `fewest` (`true`: con las menos; no va con los otros dos) |
+
+- Se guarda y se devuelve ya ordenado: `a` es una lista de claves (`tap`), una lista de horas sin cero delante y, si no es `digital24`, de 12 horas (`clock`: `"16:35"` → `["4:35"]`), o
+  céntimos (`pay`). Lo que vale lo de siempre (`numeros`, 5, las 12:00) no aparece. Lo que se devuelve se puede volver a mandar tal cual.
+- Las reglas de reloj y pagar son `tidyHands(pregunta)` de `/shared/teacher-formats.js`, la misma función para el editor; `handsAdvice()` da los consejos que no impiden guardar.
+- Los fallos llevan el campo tal como se escribió: `map`, `a` (o `a[1]`), `pin`, `look`, `face`, `step`, `from`, `base`, `shift`, `purse`, `pieces`, `same`, `fewest`, `cost`, `paid`.
+- **Solo en las respuestas**, para enseñarlas a su autor. En `tap`: `mapView` (`{ src, w, h, pin: { x, y, look }|null }`, como `map` en una partida), `correct` (números de zona) y `names`
+  (`{ "<n>": "Aragón" }`); ahí `map` es la clave, y en los demás tipos, `null`. En `clock` y `pay`: `hands` y `solution`, como en §0.8.
+- Repetida es la que tiene el mismo enunciado y el mismo mapa con la misma chincheta, la misma hora o la misma cantidad (aunque cambie el monedero).
+
+```json
+{"d":1,"t":"tap","q":"Toca Aragón.","map":"espana-comunidades","a":"aragon","x":""}
+{"d":1,"t":"clock","q":"Pon el reloj a las cinco menos veinticinco.","a":"16:35","x":""}
+{"d":2,"t":"pay","q":"Un helado cuesta 2,60 € y pagan con 5 €. Da el cambio.","cost":"2,60","paid":"5","x":""}
 ```
 
 Una pregunta con sonido grabado, tal como la devuelve el servidor al crearla o editarla:
@@ -3156,7 +3176,25 @@ dobles (`""` = una comilla) y así contener el separador o saltos de línea. Má
   `escribir número` o `escribir palabra`.
 
 Columnas que se pueden añadir (`csvExtraColumns` en `GET /api/custom-packs`): `opcion5` (quinta tarjeta de ordenar), `opcion6`–`opcion8` (más
-alternativas al escribir), `unidad`, y `principio` y `final` (los rótulos de ordenar).
+alternativas al escribir), `unidad`, `principio` y `final` (los rótulos de ordenar), y las de tocar, poner el reloj y pagar:
+
+| `tipo` | Hace falta | Si se quiere |
+|---|---|---|
+| `mapa` (también `tocar`, `tocar el mapa`) | `mapa` y `zona` (varias, con `\|`: `aragon \| navarra`). La clave o el nombre | `chincheta`, `mira` (`n`, `ne`… o `norte`) |
+| `reloj` (también `poner el reloj`, `agujas`) | `hora`: `16:35` (varias, con `\|`) | `reloj` (`números`, `romanos`, `sin números`, `digital`, `digital 24 horas`), `salto` (1, 5, 15 o 30), `empieza` (`6:00`), `pasan` (`50`, `-20`: entonces `hora` es la de salida y la respuesta se calcula) |
+| `pagar` (también `monedas`, `cambio`) | `precio`: `3,40` | `entrega` (`5`: entonces hay que dar el cambio), `monedero` (`2 de 2 €, 3 de 20 c`), `forma` (`5 monedas`, `iguales`, `5 monedas iguales`, `menos monedas`) |
+
+Sin añadir columnas también se puede: se escribe en las de las opciones con su nombre delante (`mapa: cole`, `zona: patio`, `hora: 16:35`, `precio: 3,40`), en cualquier orden. La zona, la
+hora o el precio valen además en `correcta`. Con `tipo` vacío se deduce. Si la hoja lleva la columna `mapa`, `hora` o `precio`, solo hacen falta además `dificultad` y `pregunta`.
+Al descargar, las zonas y los mapas van por su clave.
+
+```
+dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
+1;mapa;Toca Aragón.;mapa: espana-comunidades;zona: aragon;;;;
+1;reloj;Pon las cinco menos veinticinco.;hora: 16:35;;;;;
+1;pagar;Paga la merienda.;precio: 3,40;;;;;
+2;pagar;¿Cuánto te devuelven?;precio: 2,60;entrega: 5;;;;
+```
 
 ```
 dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
@@ -3284,6 +3322,21 @@ Con `"dryRun": true` (mismo informe, nada guardado):
 
 Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
 importar. Si algo falla no se crea nada.
+
+### `GET /api/custom-maps`
+
+Los mapas y planos que se pueden poner en una pregunta de tocar, en el orden en que se enseñan. **Solo cuentas de profe**: dice qué es cada zona, y eso daría las respuestas. Los
+dibujos no van dentro (son unos 58 kB, 14 comprimidos): `src` es el de cada uno, un fichero público que se pide al elegirlo, como en una partida (§0.7).
+
+```json
+{"families":[{"id":"espana","name":"España"}, …],
+ "maps":[{"id":"espana-comunidades","name":"Comunidades y ciudades autónomas","what":"comunidad autónoma","family":"espana","src":"/maps/bbe29388efd1.json","w":640,"h":520,"compass":true,"told":false,
+   "zones":[{"key":"andalucia","n":15,"name":"Andalucía","x":229.2,"y":372.5}, …],"points":[]}, …]}
+```
+
+`key` es lo que se guarda en `a` y en `pin`; `n`, el número de la zona dentro de su dibujo; `x`, `y`, un punto dentro de ella (para la chincheta). `points`: `[{ key, name, x, y }]`, los sitios
+de la chincheta que no son zonas (la puerta, un cruce…). `what`: qué es cada zona, en singular. `compass`: si el dibujo lleva la rosa de los vientos. `told`: si el propio dibujo lleva escrito lo que es cada zona.
+Lleva `ETag` y `Cache-Control: private, no-cache`. Errores: `401 unauthorized` y `403 teacher_required`.
 
 ### `GET /api/custom-images/library`
 

@@ -268,6 +268,18 @@ function fillEveryTable(srv, user, friend) {
   const friendGroup = group(friend.id);
   run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
   run("INSERT INTO homework_attempts (homework_id, user_id, number, total, started_at, updated_at, question_order) VALUES (?, ?, 1, 5, ?, ?, '[]')", homework(friendGroup), user.id, now, now);
+  // Los deberes nuevos (migración 580)
+  const sub = Number(run("INSERT INTO class_subgroups (group_id, name, created_at) VALUES (?, 'Cometa', ?)", friendGroup, now).lastInsertRowid);
+  run('INSERT INTO class_subgroup_members (subgroup_id, user_id) VALUES (?, ?)', sub, user.id);
+  run('INSERT INTO class_member_prefs (group_id, user_id, shift) VALUES (?, ?, 1)', friendGroup, user.id);
+  run("INSERT INTO assignment_plans (teacher_id, kind, recipe, created_at, updated_at) VALUES (?, 'draft', '{}', ?, ?)", user.id, now, now);
+  run("INSERT INTO assignment_texts (key, owner_id, body) VALUES (?, ?, '{}')", `texto-${user.id}`, user.id);
+  const batch = Number(run('INSERT INTO assignment_batches (group_id, created_at) VALUES (?, ?)', friendGroup, now).lastInsertRowid);
+  const sent = Number(run("INSERT INTO assignments (batch_id, group_id, title, audience, due_day, visible_at, created_at, recipe) VALUES (?, ?, 'Deberes', 'class', ?, ?, ?, '{}')", batch, friendGroup, day, now, now).lastInsertRowid);
+  const stop = Number(run("INSERT INTO assignment_tasks (assignment_id, pos, kind, total, config, content) VALUES (?, 0, 'questions', 5, '{}', '{}')", sent).lastInsertRowid);
+  run('INSERT INTO assignment_people (assignment_id, user_id) VALUES (?, ?)', sent, user.id);
+  run('INSERT INTO assignment_work (task_id, user_id, number, total, started_at, updated_at) VALUES (?, ?, 1, 5, ?, ?)', stop, user.id, now, now);
+  run('INSERT INTO assignment_levels (user_id, difficulty, answers, correct) VALUES (?, 1, 5, 4)', user.id);
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
   run("INSERT INTO teacher_gifts (user_id, coins, reason, request_id, day, created_at) VALUES (?, 50, 'trabajo', 'r1', ?, ?)", user.id, day, now);
@@ -319,7 +331,9 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   assert.deepEqual([body.user.id, body.user.username], [user.id, user.username]);
 
   // Todas las tablas con datos suyos están en el archivo...
-  const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && table !== 'users').map(([table]) => table);
+  // (salvo las tres que dirían si va a medida o en qué grupo está: docs/DEBERES.md §17)
+  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels'];
+  const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
   assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);
   assert.deepEqual(body.tables.custom_packs.map((p) => p.id), [pack.id]);

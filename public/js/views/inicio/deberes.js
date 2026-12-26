@@ -1,17 +1,22 @@
-// TriviGalaxia — INICIO · tarjeta «Deberes» del alumno (docs/CLASES.md §5).
+// TriviGalaxia — INICIO · el recuadro de los deberes (docs/DEBERES.md §15.1 y docs/CLASES.md §5): en el portal, el inicio del Trivial, el de
+// Crucigramas y el de Clásicos.
 //
 //   const deberes = HomeworkStrip(ctx, { onChange: (visible) => … });
-//   main.append(deberes.el);  deberes.load();  deberes.paint();      // load: GET /groups/mine · paint: con los avisos de /api/me
+//   main.append(deberes.el);  deberes.load();  deberes.paint();      // load: GET /assignments/mine · paint: con los avisos de /api/me
+//   deberes.tells()                                                  // ¿ya dice lo de los deberes a medias? (entonces sobra «a medias» en otro sitio)
 //
-// Solo sale si el jugador está en alguna clase. Se recuerda en el dispositivo (por jugador) para pintarla desde el
-// primer momento y que la pantalla no dé un salto cuando llega la respuesta.
+// Solo sale si el jugador está en alguna clase. Se recuerda en el dispositivo (por jugador) para pintarlo desde el primer momento y que la
+// pantalla no dé un salto cuando llega la respuesta. Lleva siempre su cara y su nombre: en casa la tableta es de varios.
+// Lo que dice y adónde lleva lo decide stripOf() (deberes/textos.js).
 
-import { h, plural } from '/js/core/dom.js';
-import { icon } from '/js/art/index.js';
+import { h, useCss } from '/js/core/dom.js';
+import { avatarEl } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
-import { glyph } from '/js/ui/glyphs.js';
 import { roomClient as rc } from '/js/online/room-client.js';
-import { cachedMine, dueInfo, halfDone, leftText, loadMine } from '../mis-clases/alumno-comun.js';
+import { cachedMine, loadMine } from '../mis-clases/alumno-comun.js';
+import { cardOfHomework, todayHere } from '../deberes/agenda.js';
+import { cached, go, load as loadDeberes, now, openCard, pathOf } from '../deberes/datos.js';
+import { stripOf } from '../deberes/textos.js';
 
 const KEY = 'tg:inicio:clase';      // ids de jugadores de este dispositivo que están en una clase
 const members = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
@@ -20,33 +25,56 @@ function remember(uid, inClass) {
 }
 
 export function HomeworkStrip(ctx, { onChange } = {}) {
-  const uid = ctx.session.me?.id;
-  let data = cachedMine(ctx);
-  const title = h('strong'), sub = h('span');
-  const el = h('a.inicio-hw', { href: '#/mis-clases', hidden: true, 'data-focus-key': 'inicio-deberes', 'on:click': () => sfx.play('click') },
-    h('span.inicio-hw__icon', { aria: { hidden: 'true' } }, icon('mochila', { size: null })),
-    h('span.inicio-hw__text', title, sub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
+  const me0 = ctx.session.me, uid = me0?.id;
+  let data = cached(ctx), inClass = data?.cards.length ? true : cachedMine(ctx) ? cachedMine(ctx).groups.length > 0 : null, strip = null, busy = false;
+  useCss('/css/views/deberes.css');
+  const title = h('strong'), sub = h('span'), button = h('span.dbr-recuadro__ir', { aria: { hidden: 'true' } }), face = h('span.dbr-recuadro__cara', { aria: { hidden: 'true' } });
+  const el = h('a.inicio-hw.dbr-recuadro', { href: '#/deberes', hidden: true, 'data-focus-key': 'inicio-deberes', 'on:click': open },
+    h('span.dbr-recuadro__yo', face, h('small', me0?.username ?? '')), h('span.inicio-hw__text', title, sub), button);
+
+  /** «Seguir», justo donde se quedó; lo demás, al camino, al mensaje o a la agenda. */
+  async function open(ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    if (busy) return;
+    busy = true; sfx.play('click');
+    try {
+      if (strip?.to === 'play') { if (!(await openCard(ctx, strip.card))) load().catch(() => {}); }
+      else if (strip?.to === 'path' || strip?.to === 'message') await go(ctx, pathOf(strip.card.id), strip.to === 'message' ? { query: { ver: 'mensaje' } } : undefined);
+      else await go(ctx, '/deberes');
+    } finally { busy = false; }
+  }
 
   function paint() {
-    const me = ctx.session.me, notices = ctx.store.get('meta')?.notices ?? {};
-    const pending = Number(notices.homeworkPending) || 0;
-    // si la partida a medias son unos deberes, ya lo dice la banda de «Continuar»
-    const visible = !!me && !me.isTeacher && notices.soloGame?.mode !== 'homework' && (data ? data.groups.length > 0 : pending > 0 || members().includes(uid));
+    const me = ctx.session.me, notices = ctx.store.get('meta')?.notices ?? {}, pending = Number(notices.homeworkPending) || 0;
+    const visible = !!me && !me.isTeacher && (inClass ?? (pending > 0 || members().includes(uid)));
     if (visible === el.hidden) { el.hidden = !visible; onChange?.(visible); }
     if (!visible) return;
-    const next = data?.homework.find((hw) => hw.status !== 'done');
-    el.classList.toggle('has-work', pending > 0);
-    title.textContent = pending > 1 ? `Tienes ${pending} deberes por hacer` : pending === 1 ? (next ? `Deberes: ${next.title}` : 'Tienes unos deberes por hacer') : 'Mis clases';
-    if (pending && next) sub.textContent = `${pending > 1 ? `${next.title} · ` : ''}${halfDone(next) ? leftText(next) : dueInfo(next).short}${pending === 1 ? ` · ${plural(next.questionCount, 'pregunta', 'preguntas')}` : ''}`;
-    else sub.textContent = pending ? 'Entra a verlos' : 'No tienes deberes por hacer';
+    strip = data ? stripOf(data.cards, { name: me.username, today: data.today, now: now() }) : null;
+    // mientras llegan, solo se sabe cuántos hay
+    title.textContent = strip?.title ?? (pending > 1 ? `Tienes ${pending} deberes` : pending ? 'Tienes deberes' : 'Tus deberes');
+    sub.textContent = strip?.sub ?? '';
+    button.textContent = strip ? strip.button ?? '' : 'Ver'; button.hidden = !button.textContent;
+    el.classList.toggle('has-work', strip ? strip.kind !== 'none' : pending > 0);
+    el.setAttribute('aria-label', [me.username, title.textContent, sub.textContent, strip?.button].filter(Boolean).join('. '));
+    el.href = strip?.to === 'path' || strip?.to === 'play' ? `#${pathOf(strip.card.kind === 'path' ? strip.card.id : '')}`.replace(/\/$/, '') : '#/deberes';
+    if (!face.firstChild) face.append(avatarEl(me.equipped?.avatar, { size: null }));
   }
 
   async function load() {
     if (ctx.session.me?.isTeacher) return;
-    data = await loadMine(ctx);
-    remember(uid, data.groups.length > 0);
+    let fresh = null;
+    try { fresh = await loadDeberes(ctx); } catch (e) { if (e?.name === 'AbortError') throw e; }
+    if (fresh?.cards.length) { data = fresh; inClass = true; }
+    else {
+      // sin deberes no se sabe si está en una clase; y si lo nuevo no contesta, los de antes no pueden dejar de verse
+      const mine = await loadMine(ctx);
+      inClass = mine.groups.length > 0;
+      data = fresh ?? { today: todayHere(), cards: mine.homework.map(cardOfHomework), globes: [], notice: null };
+    }
+    remember(uid, inClass);
     paint();
   }
-  ctx.onCleanup(rc.on('homework_new', () => load().catch(() => {})));      // con los nuevos, título y fecha al momento
-  return { el, paint, load };
+  for (const type of ['homework_new', 'assignment_new', 'assignment_feedback']) ctx.onCleanup(rc.on(type, () => ctx.timeout(() => load().catch(() => {}), type === 'homework_new' ? 0 : Math.random() * 5000)));     // les llega a la vez a toda la clase
+  return { el, paint, load, tells: () => !el.hidden && !!data };
 }

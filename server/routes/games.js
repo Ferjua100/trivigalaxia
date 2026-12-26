@@ -9,7 +9,7 @@ import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { POWERUP_IDS } from '../services/powerups.js';
-import { SOLO_MODE_IDS, SOLO_RULES } from '../services/solo/rules.js';
+import { GAME_MODE_IDS, SOLO_RULES } from '../services/solo/rules.js';
 
 const DIFFICULTY_CHOICES = [...Object.values(DIFFICULTIES).map((d) => d.id), DIFFICULTY_AUTO];
 const packId = (value, name, opts = {}) => v.string(value, name, { min: 1, max: 40, ...opts });
@@ -25,13 +25,17 @@ const viewsOf = (value) => (/^\d{1,6}$/.test(String(value ?? '')) ? Number(value
 function parseCreate(raw) {
   const body = v.object(raw);
   return {
-    mode: v.oneOf(body.mode, 'modo', SOLO_MODE_IDS, { field: 'mode' }),
+    mode: v.oneOf(body.mode, 'modo', GAME_MODE_IDS, { field: 'mode' }),
     packIds: v.array(body.packIds, 'planetas', { optional: true, max: SOLO_RULES.maxPacksPerGame, unique: true, field: 'packIds', of: (id, name) => packId(id, name, { field: 'packIds' }) }),
     difficulty: v.oneOf(body.difficulty, 'dificultad', DIFFICULTY_CHOICES, { optional: true, field: 'difficulty' }),
     trial: v.boolean(body.trial, 'prueba del día', { default: false, field: 'trial' }),
     packId: packId(body.packId, 'planeta', { optional: true, field: 'packId' }),
     level: v.int(body.level, 'nivel', { optional: true, min: 1, max: ADVENTURE.levelsPerPlanet, field: 'level' }),
     homeworkId: v.id(body.homeworkId, 'deberes', { optional: true, field: 'homeworkId' }),
+    // Los deberes nuevos (docs/DEBERES.md §7.3): una parada, o el repaso de unos deberes
+    taskId: v.id(body.taskId, 'parada', { optional: true, field: 'taskId' }),
+    assignmentId: v.id(body.assignmentId, 'deberes', { optional: true, field: 'assignmentId' }),
+    review: v.boolean(body.review, 'repaso', { default: false, field: 'review' }),
     hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
     formats: formatsLevel(body.formats),
     sounds: supportsSounds(body.sounds),

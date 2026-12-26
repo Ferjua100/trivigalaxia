@@ -1,4 +1,5 @@
-// TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id?alumno=<id>: ficha de un alumno
+// TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id/alumno/:uid?ver=juego&alumno=<id>: lo que juega un alumno, con y sin deberes. Se llega desde su
+// ficha (./nuevos-ficha.js), que es la que cuenta cómo le van los deberes. Antes esta era la ficha entera, en #/mis-clases/:id?alumno=<id>
 // (GET /api/groups/:id/members/:userId): temas, dificultad, evolución semanal, deberes y preguntas que más falla.
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
@@ -20,9 +21,9 @@ export const statusChip = (status) => Chip(STATUS[status]);
 
 export function StudentView(ctx) {
   const { id } = ctx.params, userId = ctx.query.alumno;
-  const list = `/mis-clases/${id}?ver=alumnos`;
+  const list = ctx.params.uid ? `/mis-clases/${id}/alumno/${userId}` : `/mis-clases/${id}?ver=alumnos`;
   let days = 30, request = 0;
-  const header = ScreenHeader({ title: 'Ficha del alumno', back: list, backLabel: 'Volver a la clase', icon: 'perfil' });
+  const header = ScreenHeader({ title: 'Ficha del alumno', back: list, backLabel: ctx.params.uid ? 'Volver a su ficha' : 'Volver a la clase', icon: 'perfil' });
   const body = h('div.mcp-file', h('div.mcp-tiles', [0, 1, 2, 3].map(() => Skeleton({ variant: 'card', height: '5rem' }))), h('div.mcp-file__cols', Skeleton({ variant: 'card', height: '18rem' }), Skeleton({ variant: 'card', height: '18rem' })));
   const topicsHost = h('div.mcp-file__topics'), diffHost = h('div'), calc = CalcSection(ctx, { groupId: id, userId });
   const el = h('section.view--wide.mcp', header, body);
@@ -56,10 +57,10 @@ export function StudentView(ctx) {
       StatTile({ icon: 'calendario', value: lastSeen(member.lastPlayedDay), label: 'última vez que jugó', tone: 'info' }),
       StatTile({ icon: 'jugar', value: member.week.answers, label: 'respuestas en 7 días', tone: 'accent' }),
       StatTile({ icon: 'check', value: pct(member.week.accuracy), label: 'de aciertos en 7 días', tone: 'ok' }),
-      StatTile({ icon: 'misiones', value: `${member.homework.done} de ${member.homework.total}`, label: 'deberes hechos', tone: 'xp' }));
+      StatTile({ icon: 'misiones', value: `${member.homework.done + (member.assignments?.done ?? 0)} de ${member.homework.total + (member.assignments?.total ?? 0)}`, label: 'deberes hechos', tone: 'xp' }));
     const topics = Panel({ pad: 'sm', title: 'Temas, de peor a mejor', icon: 'cerebro', class: 'mcp-panel', actions: PeriodPicker(days, (v) => { days = v; load(); }) }, topicsHost, h('h4.mcp-sub', 'Por dificultad'), diffHost);
     const weeks = Panel({ pad: 'sm', title: 'Aciertos semana a semana', icon: 'ranking', class: 'mcp-panel' }, weekColumns(data.weeks));
-    const homework = Panel({ pad: 'sm', title: 'Deberes', icon: 'misiones', class: 'mcp-panel' }, homeworkList(data.homework));
+    const homework = Panel({ pad: 'sm', title: 'Deberes', icon: 'misiones', class: 'mcp-panel' }, member.assignments?.total ? h('p.mcp-none', h('a', { href: `#/mis-clases/${id}/alumno/${userId}`, style: { display: 'inline-block', paddingBlock: '.75rem' } }, 'Sus deberes, en su ficha')) : null, data.homework.length || !member.assignments?.total ? homeworkList(data.homework) : null);
     const hardest = Panel({ pad: 'sm', title: 'Preguntas que más falla', icon: 'ayuda', class: 'mcp-panel' }, hardestList(data.hardest, planets));
     mount(body, tiles, h('div.mcp-file__cols', h('div.mcp-file__col', topics), h('div.mcp-file__col', weeks, homework, hardest)), calc.el);
     fx.stagger([tiles, topics, weeks, homework, hardest], { step: 60 });

@@ -115,7 +115,7 @@ export default async function inicio(ctx) {
   function buildMessages() {
     const n = notices(), u = me(), out = [];
     const push = (text, mood, to, extra) => out.push({ text, mood, to, ...extra });
-    if (n.soloGame) push(`Tienes ${HALF_DONE[n.soloGame.mode] ?? 'una partida'} a medias. ¿Seguimos?`, 'point', null, { act: continuar, go: 'Continuar' });
+    if (n.soloGame && !['homework', 'assignment'].includes(n.soloGame.mode)) push(`Tienes ${HALF_DONE[n.soloGame.mode] ?? 'una partida'} a medias. ¿Seguimos?`, 'point', null, { act: continuar, go: 'Continuar' });
     // quien cerró el juego a mitad del tutorial (o se lo saltó sin querer) puede verlo cuando quiera
     if (!u.flags?.tutorialDone) push('¿Te enseño cómo se juega? Son solo unos pasos.', 'wave', '/tutorial', { go: 'Ver tutorial' });
     if (n.dailyReward) push('¡Tu premio de hoy te espera! Toca el día dorado del calendario.', 'point', null, { act: () => focusToday(), go: 'Recoger' });
@@ -270,12 +270,13 @@ export default async function inicio(ctx) {
     bandText,
     Button({ label: 'Continuar', iconRight: 'next', variant: 'success', size: 'md', shine: true, sound: 'clickBig', onClick: continuar, attrs: { 'data-focus-key': 'inicio-continuar' } }));
   function paintBand() {
-    const g = notices().soloGame;
+    const half = notices().soloGame, hw = ['homework', 'assignment'].includes(half?.mode);
+    const g = hw && deberes?.tells?.() ? null : half;           // los deberes a medias los dice su recuadro
     const was = band.hidden;
     band.hidden = !g;
     el?.classList.toggle('inicio--band', !!g);
     if (!g) return;
-    bandText.replaceChildren(h('strong', g.mode === 'homework' ? 'Tienes unos deberes a medias' : 'Tienes una partida a medias'), h('span', g.mode === 'homework' ? 'Tus respuestas están guardadas' : `${SOLO_MODES[g.mode]?.name ?? 'Partida'} · continúa donde lo dejaste`));
+    bandText.replaceChildren(h('strong', hw ? 'Tienes unos deberes a medias' : 'Tienes una partida a medias'), h('span', hw ? 'Tus respuestas están guardadas' : `${SOLO_MODES[g.mode]?.name ?? 'Partida'} · continúa donde lo dejaste`));
     if (was && shown) fx.slideUp(band);
   }
 
@@ -515,7 +516,7 @@ export default async function inicio(ctx) {
       session.refresh(),
       dailyReady,
       loadMissions(),
-      quiet(deberes.load(), () => {}),
+      quiet(deberes.load(), paintBand),
       quiet(profe.load(), () => {}),
       quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); paintPlay(); buildModes(); }),
       quiet(api.get('/packs', opt), (p) => { S.packs = p; paintPlay(); nextPrize?.set(me(), levelPacks()); refreshMessages(); }),
@@ -554,6 +555,8 @@ export default async function inicio(ctx) {
   async function greet() {
     if (!newDay) return undefined;
     const nd = newDay.nd;
+    // a quien da clase no le tapa la pantalla: viene a mandar deberes y serían 4 toques, no 3 (docs/DEBERES.md §1). Su premio sigue en «Hoy»
+    if (me0.isTeacher && !newDay.celebrated && !(nd.rewards && !rewardsEmpty(nd.rewards))) { markNewDay(me0, newDay); return undefined; }
     const prizes = nd.rewards && !rewardsEmpty(nd.rewards) ? nd.rewards : null;
     await Promise.race([dailyReady, wait(2500)]).catch(() => {});
     // si el niño ya se ha ido (o hay otra ventana encima), la celebración queda pendiente para la próxima visita

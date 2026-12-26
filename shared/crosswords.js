@@ -211,12 +211,18 @@ export function secretPrize(hidden, kind = 'map') {
   const { secretPerLetter, secretMax } = kind === 'giant' ? GIANT_PRIZES : CROSSWORD_PRIZES;
   return Math.min(secretMax, Math.max(0, hidden) * secretPerLetter);
 }
+/**
+ * El crucigrama de unos deberes (docs/DEBERES.md §4.4): lo que regala Lumi en cada fila, sin tocar las ayudas de la cuenta. Otra pista, siempre;
+ * una letra, tras `letterTries` fallos o tras pedir la otra pista; la palabra entera, tras `wordTries` fallos o `letters` letras regaladas.
+ */
+export const TASK_HELPS = Object.freeze({ kinds: Object.freeze(['clue', 'letter', 'word']), letterTries: 2, letters: 2, wordTries: 4 });
+
 /** Con menos de la mitad de las filas acertadas por uno mismo, el crucigrama cuenta como hecho pero no paga: ni filas, ni estrellas. */
 export const earnsPrize = ({ rows, own }) => own * 2 >= rows;
 
 /**
  * Lo que paga terminar un crucigrama en solitario. Pura: el servidor le pasa lo que ya se había cobrado.
- * @param {{ kind: 'map'|'daily'|'sent'|'giant'|'expert', tier: number, rows: number, own: number, stars: number, paidStars?: number, paid?: boolean,
+ * @param {{ kind: 'map'|'daily'|'sent'|'giant'|'expert'|'task', tier: number, rows: number, own: number, stars: number, paidStars?: number, paid?: boolean,
  *           secretHidden?: number, onTime?: boolean, sentPaid?: boolean }} p
  *   own = filas acertadas por uno mismo · paidStars = estrellas ya cobradas · paid = ya se cobró lo demás · secretHidden = letras de
  *   la secreta que faltaban al adivinarla (0 = no se adivinó antes) · onTime = diario del día, hecho en su día · sentPaid = queda pago por envíos hoy
@@ -230,6 +236,7 @@ export function crosswordPrize({ kind, tier, rows, own, stars, paidStars = 0, pa
     const gameCoins = parts.rows + parts.stars + parts.secret + parts.sent;
     return { coins: gameCoins + parts.daily, xp, gameCoins, bonusCoins: parts.daily, paidStars: nextStars, parts };
   };
+  if (kind === 'task') { parts.rows = own * ROW_COINS[tier]; return out(own * ROW_XP[tier], 0); }      // unos deberes: por palabra, sin estrellas ni mínimo
   if (!earnsPrize({ rows, own })) return out(0, paidStars);
   if (kind === 'sent') {
     if (!paid && sentPaid) parts.sent = CROSSWORD_PRIZES.sentCoins;

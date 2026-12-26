@@ -13,6 +13,7 @@
 // la copia sustituye a la partida en memoria. Así un fallo a medias no deja la partida y la base de
 // datos contando cosas distintas.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS, LADDER, ladderCoins } from '../../shared/constants.js';
+import { publicAssignment } from '../../shared/assignments.js';
 import { FORMATS_VERSION, savedFormats } from '../../shared/formats.js';
 import { AppError, errors } from '../lib/errors.js';
 import { parseJson } from '../db/index.js';
@@ -55,6 +56,9 @@ export default function createGamesService(ctx) {
     knownGame: ctx.db.prepare(`SELECT 1 FROM solo_games WHERE user_id = @userId AND game_id = @id
       UNION ALL SELECT 1 FROM game_history WHERE user_id = @userId AND mode = @mode AND json_extract(meta, '$.gameId') = @id LIMIT 1`),
   };
+  /** ¿Es de los deberes nuevos (docs/DEBERES.md §8.1)? Lo suyo lo hace services/assignments/play.js, y lo que sale pasa por publicAssignment(). */
+  const isAssignment = (state) => state.homework?.kind === 'assignment';
+  const assignments = () => ctx.services.assignments.play;
   let sweepTimer = null;
   let open = false; // el servidor ya atiende (serving())
   let parkedLeft = 0; // partidas apartadas que aún no se han podido devolver (su jugador tiene otra en marcha)
@@ -65,7 +69,8 @@ export default function createGamesService(ctx) {
   function active(userId) {
     const state = store.get(userId);
     if (!state) return null;
-    if (state.expiresAt > ctx.now()) return state;
+    const undone = isAssignment(state) && assignments().isVoid(state); // le han puesto «Que los haga otra vez»: esta partida se cierra sin contar
+    if (state.expiresAt > ctx.now() && !undone) return state;
     expire(state);
     return null;
   }
@@ -145,13 +150,22 @@ export default function createGamesService(ctx) {
   function payload(state, extra = {}) {
     const now = ctx.now();
     const q = state.current ? engine.questionOf(state, state.current.id) : null;
-    return {
+    const body = {
       game: gameView(state, now, inventory.getPowerups(state.userId), state.ladder ? { coinsLeftToday: ctx.services.wallet.gameCoinsRemaining(state.userId) } : undefined),
       question: q ? questionView(state, q, now, questions) : null,
       finished: state.phase === PHASES.finished,
       ...extra,
       serverTime: toIso(now),
     };
+    if (!isAssignment(state)) return body;
+    body.game.assignment = assignments().positionOf(state);
+    return forStudent(body);
+  }
+  /** Lo que puede ver quien hace unos deberes nuevos: ni dificultad ni puntos. */
+  function forStudent(body) {
+    const out = publicAssignment(body);
+    for (const part of [out.game, out.summary]) if (part) part.teacherPacks ??= [];
+    return out;
   }
 
   function answerResult(outcome, state, seq) {
@@ -169,6 +183,7 @@ export default function createGamesService(ctx) {
       retry: false,
       correctAnswer: entry.correctAnswer,
       explanation: outcome.explanation,
+      ...(isAssignment(state) && assignments().stepsFor(outcome.question, entry.correct)),
       ...(texts && { texts }),
       ...(sounds.has(outcome.question) && { say: outcome.question.say ?? '' }), // lo que se oía
       points: entry.points,
@@ -364,7 +379,7 @@ export default function createGamesService(ctx) {
     const known = { formats: input.formats, sounds: input.knowsSounds ? input.sounds : true };
     if (!picked.length && !(input.formats >= FORMATS_VERSION && input.knowsSounds) && review.pick(user.id, { ...wanted, ...known, formats: FORMATS_VERSION }).length) throw errors.clientOutdated();
     if (!picked.length) throw errors.conflict('No tienes preguntas para repasar. ¡Muy bien!', { reason: 'nothing_to_review' });
-    return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id) } };
+    return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id), frozen: assignments().hushed(user.id, picked) } };
   }
 
   /** Deberes que manda el profe (docs/CLASES.md): las preguntas que faltan en el intento, con su propia copia. */
@@ -373,7 +388,17 @@ export default function createGamesService(ctx) {
     return ctx.services.homework.gameSetup(user.id, input.homeworkId);
   }
 
-  const SETUPS = { classic: ownPacksSetup, timeattack: ownPacksSetup, survival: ownPacksSetup, ladder: ladderSetup, adventure: adventureSetup, daily: dailySetup, review: reviewSetup, homework: homeworkSetup };
+  /** Los deberes nuevos (docs/DEBERES.md): una parada, o el repaso de sus fallos. */
+  function assignmentSetup(user, input) {
+    if (input.review) {
+      if (!input.assignmentId) throw errors.validation('Elige unos deberes.', { field: 'assignmentId' });
+      return assignments().reviewSetup(user.id, input.assignmentId);
+    }
+    if (!input.taskId) throw errors.validation('Elige una parada.', { field: 'taskId' });
+    return assignments().gameSetup(user.id, input.taskId);
+  }
+
+  const SETUPS = { classic: ownPacksSetup, timeattack: ownPacksSetup, survival: ownPacksSetup, ladder: ladderSetup, adventure: adventureSetup, daily: dailySetup, review: reviewSetup, homework: homeworkSetup, assignment: assignmentSetup };
 
   /** «Se elige antes de cada partida y se recuerda»: guarda el modo, la dificultad y los planetas. */
   function rememberChoices(user, input, state) {
@@ -406,7 +431,7 @@ export default function createGamesService(ctx) {
 
   /**
    * Crea una partida. `input` llega ya validado en tipos por la ruta:
-   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold?, formats?, sounds?, knowsSounds? }
+   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, taskId?, assignmentId?, review?, hold?, formats?, sounds?, knowsSounds? }
    * `formats` es el nivel de formatos nuevos que sabe enseñar (0 = una pestaña muy antigua): los demás no salen, y si las preguntas
    * están fijadas y alguna es de esos (deberes, reto diario), 'client_outdated' (409) sin gastar nada.
    * Con sonido solo salen si el cliente lo pide (`sounds`) y no las han apagado ni el jugador ni el profe; unos deberes que las
@@ -466,8 +491,8 @@ export default function createGamesService(ctx) {
     });
   }
 
-  /** { homeworkId } solo si la partida es de deberes (los demás modos no llevan esa clave). */
-  const homeworkIdOf = (state) => (state.homework ? { homeworkId: state.homework.id } : {});
+  /** { homeworkId } o { assignmentId, taskId } solo si la partida es de deberes (los demás modos no llevan esas claves). */
+  const homeworkIdOf = ({ homework }) => (!homework ? {} : homework.kind === 'assignment' ? { assignmentId: homework.assignmentId, taskId: homework.taskId } : { homeworkId: homework.id });
 
   /** Datos mínimos de la partida en curso para otros servicios (sin vistas ni inventario). */
   function peek(userId) {
@@ -515,12 +540,12 @@ export default function createGamesService(ctx) {
       // Escalera estelar: no hay reloj y se puede pensar lo que haga falta. Para que un rato largo no dispare el «tiempo medio»
       // de las estadísticas, cada respuesta entra, como mucho, con el tiempo que tendría esa pregunta en una partida con reloj.
       const statMs = draft.ladder ? Math.min(entry.ms, engine.normalMs(q)) : entry.ms;
-      const recorded = activity.recordAnswer({
-        userId, questionId: q.id, packId: q.packId, difficulty: q.d, correct: entry.correct, ms: statMs,
-        streak: entry.correct ? draft.streak : 0, mode: draft.mode, online: false,
+      const recorded = (isAssignment(draft) ? (answered) => assignments().record(draft, q, entry, answered) : activity.recordAnswer)({
+        userId, questionId: q.id, packId: q.packId, difficulty: q.d, correct: entry.correct, ms: statMs, ...(q.hushed && { difficulty: q.real, shownDifficulty: q.d }),
+        streak: entry.correct ? draft.streak : 0, mode: draft.homework ? 'homework' : draft.mode, online: false,
         practice: Boolean(draft.homework) && !draft.homework.rewarded, // repetir deberes: sin misiones ni logros
       });
-      if (draft.homework) ctx.services.homework.saveAnswer(draft, entry);
+      if (draft.homework) (isAssignment(draft) ? assignments() : ctx.services.homework).saveAnswer(draft, entry);
       if (recorded.cleared) draft.cleared += 1;
       if (!isEmptyRewards(recorded.rewards)) draft.earned = mergeRewards(draft.earned, recorded.rewards);
       const answered = { ...answerResult(outcome, draft, seq), clearedFromReview: recorded.cleared };
@@ -547,7 +572,7 @@ export default function createGamesService(ctx) {
       const replacement = powerup === 'skip' && draft.plan
         ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: savedFormats(draft.formats), sounds: Boolean(draft.sounds) })[0] ?? null
         : null;
-      if (replacement) addLooks(draft, [replacement]);
+      if (replacement) { addLooks(draft, [replacement]); hush(draft, [replacement]); }
       return applyPowerup(draft, powerup, { questions, engine, replacement });
     });
     return payload(draft, { powerup, effect });
@@ -570,6 +595,9 @@ export default function createGamesService(ctx) {
     const { draft, result: effect } = play(state, (draft) => applyLifeline(draft, lifeline, q));
     return payload(draft, { lifeline, effect: structuredClone(effect) });
   }
+
+  /** Las que entran en un Repaso empezado y vienen de los deberes nuevos tampoco dicen su dificultad. */
+  function hush(draft, incoming) { draft.frozen = { ...draft.frozen, ...assignments().hushed(draft.userId, incoming) }; }
 
   /** Nombre y aspecto de los paquetes de profe de unas preguntas que entran con la partida empezada. */
   function addLooks(draft, incoming) {
@@ -599,6 +627,7 @@ export default function createGamesService(ctx) {
       const count = engine.plannedSounds(draft).length;
       const replacements = count ? ctx.services.review.pick(userId, { count, excludeIds: [...draft.plan, ...draft.usedIds], formats: savedFormats(draft.formats) }) : [];
       addLooks(draft, replacements);
+      hush(draft, replacements);
       const refund = engine.withoutSounds(draft, replacements);
       if (refund) inventory.addPowerup(userId, refund, 1);
       return draft.phase === PHASES.finished ? finalize(draft) : null;
@@ -814,7 +843,12 @@ export default function createGamesService(ctx) {
     // Peldaño con el que cobra (0 si no cobra nada) y premio de la tabla para ese peldaño.
     const ladderEnd = ladder && { finalStep: ladder.finalStep ?? 0, coins: ladderCoins(ladder.table, ladder.finalStep ?? 0) };
 
-    if (state.homework) {
+    let ended = null; // cómo ha quedado la parada, en los deberes nuevos
+    if (isAssignment(state)) {
+      ended = assignments().settle(state, stats, earnings);
+      total = mergeRewards(total, ended.rewards);
+      parts.assignment = ended.finish;
+    } else if (state.homework) {
       const settled = settleHomework(state, stats, earnings);
       total = mergeRewards(total, settled.rewards);
       parts.homework = settled.summary;
@@ -875,7 +909,7 @@ export default function createGamesService(ctx) {
       maxStreak: stats.maxStreak,
       avgMs: stats.avgMs,
       durationMs: stats.durationMs,
-      perfect: parts.homework ? perfectHomework(parts.homework) : counted && stats.perfect,
+      perfect: ended ? ended.perfect : parts.homework ? perfectHomework(parts.homework) : counted && stats.perfect,
       lives: state.lives,
       maxLives: state.maxLives,
       outOfQuestions: Boolean(state.outOfQuestions),
@@ -886,7 +920,13 @@ export default function createGamesService(ctx) {
       answers: answersView(state, (id) => engine.questionOf(state, id), questions),
       finishedAt: toIso(now),
     };
-    if (counted) users.setData(userId, LAST_RESULT_KEY, { summary: { ...summary, answers: savedAnswers(state, summary.answers) }, rewards: total });
+    if (isAssignment(state)) {
+      summary.answers = summary.answers.map((answer) => ({ ...answer, ...assignments().stepsFor(engine.questionOf(state, answer.id), answer.correct) }));
+      if (counted) {
+        const shown = forStudent({ summary, rewards: total });
+        users.setData(userId, LAST_RESULT_KEY, { ...shown, summary: { ...shown.summary, answers: savedAnswers(state, shown.summary.answers) } });
+      }
+    } else if (counted) users.setData(userId, LAST_RESULT_KEY, { summary: { ...summary, answers: savedAnswers(state, summary.answers) }, rewards: total });
     return { summary, rewards: total, wallet: users.getWallet(userId) };
   }
 
@@ -969,7 +1009,7 @@ export default function createGamesService(ctx) {
    * Una apartada que ya no vale: esa misma partida está en marcha o ya se cobró. Solo pasa si dos servidores han estado
    * encendidos a la vez sobre los mismos datos (el nuevo la cargó y el viejo la apartó al apagarse): devolverla la cobraría dos veces.
    */
-  const isStale = ({ userId, id, mode }) => Boolean(sql.knownGame.get({ userId, id, mode }));
+  const isStale = ({ userId, id, mode, homework }) => Boolean(sql.knownGame.get({ userId, id, mode: homework ? 'homework' : mode }));
 
   /**
    * Devuelve a solo_games las partidas apartadas. Si su jugador tiene otra partida en marcha (la empezó con la versión
@@ -1035,7 +1075,8 @@ export default function createGamesService(ctx) {
     // Avisos para la pantalla principal: partida a medias, reto diario disponible y fallos por repasar.
     addNotice('soloGame', (user) => {
       const current = peek(user.id);
-      return current && { id: current.id, mode: current.mode, ...(current.homeworkId && { homeworkId: current.homeworkId }) };
+      const { homeworkId, assignmentId, taskId } = current ?? {};
+      return current && { id: current.id, mode: current.mode, ...(homeworkId && { homeworkId }), ...(assignmentId && { assignmentId, taskId }) };
     });
     addNotice('dailyChallenge', (user) => ctx.services.dailyChallenge.status(user.id).canPlay);
     addNotice('review', (user) => (control.isModeOn('review') ? ctx.services.review.pending(user.id).length : 0));

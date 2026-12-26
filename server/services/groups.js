@@ -27,7 +27,8 @@ export default function createGroupsService(ctx) {
   const { db } = ctx;
   const GROUP_VIEW = `SELECT g.id, g.name, g.grade, g.color, g.code, g.join_open AS joinOpen, g.created_at AS createdAt,
     (SELECT COUNT(*) FROM class_group_members m WHERE m.group_id = g.id) AS memberCount,
-    (SELECT COUNT(*) FROM homework h WHERE h.group_id = g.id AND h.closed_at IS NULL AND h.due_day >= @today) AS homeworkOpen
+    (SELECT COUNT(*) FROM homework h WHERE h.group_id = g.id AND h.closed_at IS NULL AND h.due_day >= @today) AS homeworkOpen,
+    (SELECT COUNT(*) FROM assignments a WHERE a.group_id = g.id AND a.closed_at IS NULL AND a.due_day >= @today) AS assignmentsOpen
     FROM class_groups g`;
   const sql = {
     list: db.prepare(`${GROUP_VIEW} WHERE g.teacher_id = @teacherId ORDER BY g.id`),
@@ -111,7 +112,9 @@ export default function createGroupsService(ctx) {
       if (n >= GROUPS.maxPerTeacher) throw conflict('max_groups', `Ya tienes ${GROUPS.maxPerTeacher} clases, que es el máximo. Borra alguna para crear otra.`, { max: GROUPS.maxPerTeacher });
       const color = data.color ?? GROUPS.colors[n % GROUPS.colors.length];
       const id = Number(sql.insert.run({ teacherId, name: data.name, grade: data.grade ?? null, color, code: newCode(), now: ctx.now() }).lastInsertRowid);
-      return requireOwned(teacherId, id);
+      const { assignmentsOpen, ...group } = requireOwned(teacherId, id);      // recién creada no tiene deberes: contesta con los campos de siempre
+      void assignmentsOpen;
+      return group;
     });
   }
 
@@ -185,7 +188,10 @@ export default function createGroupsService(ctx) {
 
   function removeMember(teacherId, groupId, userId) {
     requireOwned(teacherId, groupId);
-    if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
+    ctx.tx(() => {
+      if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
+      ctx.services.assignments?.leave(groupId, userId);
+    });
     classmatesGone();
   }
 
@@ -268,6 +274,7 @@ export default function createGroupsService(ctx) {
       if (row.isMember) throw conflict('already_member', '¡Ya estás en esta clase!');
       const now = ctx.now();
       sql.addMember.run(row.id, user.id, now, gameDay(now));
+      ctx.services.assignments?.enroll(row.id, user.id);      // los deberes nuevos que sigan en plazo (docs/DEBERES.md §5)
       return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: messagesOn() };
     });
     if (messagesOn()) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
@@ -276,7 +283,10 @@ export default function createGroupsService(ctx) {
 
   /** Salirse. Sus intentos de deberes se conservan por si vuelve, pero el profe deja de verlos. */
   function leave(userId, groupId) {
-    if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('No estás en esa clase.');
+    ctx.tx(() => {
+      if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('No estás en esa clase.');
+      ctx.services.assignments?.leave(groupId, userId);
+    });
     classmatesGone();
   }
 

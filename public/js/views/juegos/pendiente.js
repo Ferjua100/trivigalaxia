@@ -10,7 +10,7 @@ import { gameById } from '../../core/games.js';
 
 export const HALF_DONE = {
   classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', ladder: 'una Escalera estelar',
-  adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes',
+  adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes', assignment: 'unos deberes',
 };
 const count = (n) => Math.max(0, Math.floor(Number(n) || 0));
 const upFirst = (s) => s[0].toUpperCase() + s.slice(1);
@@ -22,7 +22,7 @@ const PENDING = {
     const homework = isTeacher ? 0 : count(n.homeworkPending), half = n.soloGame?.mode;
     return [
       half && !strips && { icon: 'jugar', text: halfDone(half) },
-      homework > 0 && !strips && half !== 'homework' && { icon: 'mochila', text: homework === 1 ? 'Deberes por hacer' : `${homework} deberes por hacer` },
+      homework > 0 && !strips && !['homework', 'assignment'].includes(half) && { icon: 'mochila', text: homework === 1 ? 'Deberes por hacer' : `${homework} deberes por hacer` },
       n.dailyReward && { icon: 'regalo', text: 'Tu premio de hoy' },
       n.dailyChallenge && modeOn('daily') && { icon: 'calendario', text: 'Reto diario' },
     ];

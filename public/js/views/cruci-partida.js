@@ -2,6 +2,7 @@
 //
 // `play` es la jugada: 'pirata-07' (nivel de un mapa), 'd-2027-01-15' (el de un día), 's-123' (uno que ha enviado un amigo), 'g-pirata' (el
 // gigante de ese mapa: va en dos hojas) o 'x-pirata-07' (ese nivel en experto: otra pista, sin ayudas y con una corona en vez de estrellas).
+// Los de unos deberes ('h-73') son de cruci-partida/deberes.js.
 // El tablero, la pista y los teclados son de /js/ui/cruci-board.js; aquí van la cabecera, las ayudas, la palabra secreta y el final.
 // Todo se guarda en el servidor en cada comprobación: salir no pierde nada, y lo que esté a medio teclear se recuerda en la pestaña.
 //
@@ -36,6 +37,7 @@ const FALLOS = 3;            // fallos en una fila, sin ayudas, para que Lumi pr
 let detras = null;
 
 export default async function view(ctx) {
+  if (ctx.params.play.startsWith('h-')) return (await import('./cruci-partida/deberes.js')).default(ctx);      // la parada de unos deberes
   if (router.current?.name !== 'cruci-partida') detras = router.current?.path ?? null;
   await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css'), useExtraCss()]);
   const { play } = ctx.params, donde = parsePuzzleId(play), gigante = donde?.kind === 'giant', experto = donde?.kind === 'expert';

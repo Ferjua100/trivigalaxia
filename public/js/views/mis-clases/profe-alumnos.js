@@ -1,6 +1,6 @@
 // TriviGalaxia — MIS CLASES · PROFE · pestaña «Alumnos»: tabla (tarjetas en el móvil) con el «nombre en clase» editable en el
 // sitio, última vez, semana y deberes; ficha y quitar. Datos: S.members (GET /api/groups/:id). Arriba, quién espera el visto bueno para
-// escribir mensajes; debajo, los últimos premios.
+// escribir mensajes, quién lleva 3 deberes sin hacer y los grupos (./grupos.js); debajo, los últimos premios.
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
@@ -8,12 +8,15 @@ import { Button, EmptyState, IconButton, Segmented, glyph, toast } from '/js/ui/
 import { icon } from '/js/art/index.js';
 import { printerIcon } from '/js/views/registro/codigo.js';
 import { GiftHistory } from './profe-premios.js';
+import { GroupsBox, IdleLine } from './grupos.js';
 import { removeStudent } from './profe-visto-bueno.js';
 import { Note, PctPill, StudentAvatar, actionFailed, lastSeen, nameOf } from './profe-comun.js';
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const byName = (a, b) => collator.compare(nameOf(a), nameOf(b));
-const missing = (m) => m.homework.total - m.homework.done;
+/** Deberes de una persona: los de antes más los nuevos. */
+const tasksOf = (m) => ({ total: m.homework.total + (m.assignments?.total ?? 0), done: m.homework.done + (m.assignments?.done ?? 0) });
+const missing = (m) => { const { total, done } = tasksOf(m); return total - done; };
 const SORTS = {
   name: { label: 'Por nombre', compare: byName },
   quiet: { label: 'Menos activos', compare: (a, b) => (a.lastPlayedDay ?? '').localeCompare(b.lastPlayedDay ?? '') || a.week.answers - b.week.answers || byName(a, b) },
@@ -23,7 +26,8 @@ const SORTS = {
 export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   const el = h('div.mcp-tab'), gifts = GiftHistory(ctx, id);
   const waiting = WaitingList();
-  gifts.load();
+  const groups = GroupsBox({ ctx, id, S }), idle = IdleLine({ ctx, id });
+  gifts.load(); idle.load();
   let sort = 'name';
   const body = h('tbody', { role: 'rowgroup' });
   const cell = (className, label, ...content) => h('td', { class: className, role: 'cell', dataset: { label } }, content);
@@ -70,8 +74,8 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   }
 
   function row(member) {
-    const { week, homework } = member;
-    const link = `#/mis-clases/${id}?alumno=${member.userId}`;
+    const { week } = member, homework = tasksOf(member);
+    const link = `#/mis-clases/${id}/alumno/${member.userId}`;
     const tr = h('tr.mcp-st', { role: 'row', dataset: { id: member.userId } },
       h('th.mcp-st__who', { scope: 'row', role: 'rowheader' }, h('a', { href: link, dataset: { focusKey: `alumno-${member.userId}` } }, StudentAvatar(member), h('span.mcp-who', h('b.mcp-who__name', member.username), h('span.mcp-who__user', `Nivel ${member.level}`)))),
       cell('mcp-st__alias', 'Nombre en clase', aliasInput(member)),
@@ -103,7 +107,8 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
       return;
     }
     const head = ['Alumno', 'Nombre en clase', 'Última vez', 'Esta semana', 'Deberes', ''].map((text) => h('th', { scope: 'col', role: 'columnheader' }, text || h('span.sr-only', 'Acciones')));
-    mount(el, waiting.el,
+    groups.refresh();
+    mount(el, waiting.el, idle.el, groups.el, h('h2.mcp-block__title', 'Todos'),
       h('div.mcp-tools',
         Note('escudo', h('b', '«Nombre en clase»: '), 'solo lo ves tú. Pon el nombre de pila o el número de lista, sin apellidos.'),
         Button({ label: 'Usuarios y contraseñas', icon: printerIcon(), variant: 'secondary', size: 'sm', href: `#/adultos?seccion=cuentas&clase=${id}`, title: 'Verlos o imprimir tarjetas, en la Zona de adultos', dataset: { act: 'claves' } }),
@@ -114,5 +119,5 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   }
   /** ¿Está escribiendo un nombre? Repintar la tabla se lo quitaría de las manos. */
   const typing = () => body.contains(document.activeElement) && document.activeElement.matches('input');
-  return { el, gifts, refresh, refreshWaiting: () => waiting.refresh(), refreshSoft: () => (typing() ? waiting.refresh() : refresh()) };
+  return { el, gifts, refresh, setGroups: groups.set, refreshWaiting: () => waiting.refresh(), refreshSoft: () => (typing() ? waiting.refresh() : refresh()) };
 }

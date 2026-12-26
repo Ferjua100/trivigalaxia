@@ -4,6 +4,11 @@ Contrato entre servidor y cliente. «Modo clase» = partida en directo con proye
 grupos permanentes del profe, con deberes y seguimiento. En código: `groups` (servidor, `/api/groups`) y
 `mis-clases` (cliente, `#/mis-clases`). Al niño y al profe se les dice siempre «clase» y «deberes».
 
+> **Los deberes que se mandan ahora son otros**: varias paradas, a medida y con cofre. Su contrato es
+> [`docs/DEBERES.md`](DEBERES.md) (`assignments`, `/api/assignments`). Lo de aquí sobre deberes (`homework`) sigue valiendo para los
+> **ya mandados**: se hacen, se corrigen y se puntúan igual que siempre. Las clases, el código, los alumnos y el seguimiento son los
+> mismos para los dos.
+
 ## 1. Reglas
 
 - **Grupos.** Solo una cuenta de profe crea grupos (`teacher_required` 403 si no lo es, en TODAS las rutas de profe,

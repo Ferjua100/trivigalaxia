@@ -8,10 +8,13 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { porRevisar } from './avisos.js';
 import { ClassEmblem, actionFailed, classForm, failBox, gradeText } from './profe-comun.js';
 
+/** Deberes abiertos: los de antes más los nuevos. */
+const openOf = (g) => (g.homeworkOpen ?? 0) + (g.assignmentsOpen ?? 0);
+
 const STEPS = [
   { icon: 'clase', title: 'Crea la clase', text: 'Un nombre, el curso y un color. Es un momento.' },
   { icon: 'amigos', title: 'Comparte el código', text: 'Tus alumnos entran con su cuenta y el código (o el QR).' },
-  { icon: 'misiones', title: 'Manda deberes', text: 'Eliges los temas, ves las preguntas y pones la fecha.' },
+  { icon: 'misiones', title: 'Manda deberes', text: 'Tocas un tema y ya está todo puesto: son tres toques.' },
   { icon: 'ranking', title: 'Mira cómo van', text: 'Qué temas llevan bien, cuáles flojean y quién necesita ayuda.' },
 ];
 
@@ -53,11 +56,11 @@ export function GroupsView(ctx) {
   }
 
   function groupCard(g) {
-    const card = Card({ href: `#/mis-clases/${g.id}`, pad: 'none', class: 'mcp-group', style: { '--clase': g.color }, ariaLabel: `${g.name}, ${gradeText(g.grade)}. ${plural(g.memberCount, 'alumno', 'alumnos')}, ${g.homeworkOpen} deberes abiertos${alerts[g.id] ? `. ${porRevisar(alerts[g.id])}` : ''}` },
+    const card = Card({ href: `#/mis-clases/${g.id}`, pad: 'none', class: 'mcp-group', style: { '--clase': g.color }, ariaLabel: `${g.name}, ${gradeText(g.grade)}. ${plural(g.memberCount, 'alumno', 'alumnos')}, ${openOf(g)} deberes abiertos${alerts[g.id] ? `. ${porRevisar(alerts[g.id])}` : ''}` },
       h('span.mcp-group__top', ClassEmblem(g, { size: 'lg' }), h('span.mcp-group__titles', h('b.mcp-group__name', g.name), h('span.mcp-group__grade', gradeText(g.grade)))),
       h('span.mcp-group__facts',
         fact('amigos', g.memberCount, g.memberCount === 1 ? 'alumno' : 'alumnos'),
-        fact('misiones', g.homeworkOpen, 'deberes abiertos')),
+        fact('misiones', openOf(g), 'deberes abiertos')),
       alerts[g.id] ? h('span.mcp-group__alert', icon('info', { size: 22 }), porRevisar(alerts[g.id])) : null,
       h('span.mcp-group__code', icon(g.joinOpen ? 'sala' : 'candado', { size: 18 }), g.joinOpen ? h('span', 'Código ', h('b', g.code)) : 'Entrada cerrada'));
     card.setAttribute('data-focus-key', `clase-${g.id}`);

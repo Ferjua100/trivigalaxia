@@ -5259,6 +5259,10 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 
 Hacer los deberes es una partida individual del modo `homework` (§21.3).
 
+**Deberes nuevos** (`/api/assignments`, modo de partida `assignment`): las 43 rutas, con sus formas, están en [`docs/DEBERES.md`](DEBERES.md) §7, y un
+ejemplo de cada una en `tests/fixtures/deberes-api.json`. Estas de aquí siguen para los deberes ya mandados y para las pestañas que se
+quedaron abiertas con la versión anterior. Los dos salen juntos en `GET /api/assignments/mine` y en la insignia `homeworkPending`.
+
 ### 21.1 Clases y alumnos
 
 ```json

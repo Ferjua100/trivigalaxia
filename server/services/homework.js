@@ -187,11 +187,13 @@ export default function createHomeworkService(ctx) {
     // Las ha podido apagar otro profe mientras se preparaban.
     const muted = !ctx.services.control.isSoundsOn() && stale.some((id) => ctx.services.questions.getQuestion(id)?.snd);
     if (stale.length) throw errors.validation(muted ? 'Las preguntas con sonido se han apagado en el Panel del profe. Cambia las que hay por otras.' : 'Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
-    return questionIds.map((id) => {
-      const question = byId.get(id);
-      const { packId, d, t, q, a, x } = question;
-      return { id, packId, d, t, q, ...contentOf(question), ...ctx.services.images.copyOf(question), ...ctx.services.sounds.copyOf(question), ...(a !== undefined && { a }), x: x ?? '' };
-    });
+    return questionIds.map((id) => copyOf(byId.get(id)));
+  }
+
+  /** Lo que se guarda de una pregunta mandada: la copia lleva la solución. La usan también los deberes nuevos (docs/DEBERES.md §5). */
+  function copyOf(question) {
+    const { id, packId, d, t, q, a, x } = question;
+    return { id, packId, d, t, q, ...contentOf(question), ...ctx.services.images.copyOf(question), ...ctx.services.sounds.copyOf(question), ...(a !== undefined && { a }), x: x ?? '' };
   }
 
   /** Manda los deberes a uno o varios grupos (cada uno con su copia) y avisa a los alumnos conectados. */
@@ -422,9 +424,18 @@ export default function createHomeworkService(ctx) {
   }
 
   const pendingCount = (userId) => sql.pending.get({ userId }).n;
-  ctx.registry.addMeNotice('homeworkPending', (user) => pendingCount(user.id));
+  /** Los de los deberes nuevos (docs/DEBERES.md §7.4). Si algo falla ahí, el globo rojo enseña los de siempre: /me no puede caerse por esto. */
+  function newPending(userId) {
+    try { return ctx.services.assignments?.pendingCount(userId) ?? 0; } catch (err) {
+      if (err?.code !== 'not_implemented') ctx.log.error('fallo contando los deberes nuevos pendientes:', err);
+      return 0;
+    }
+  }
+  ctx.registry.addMeNotice('homeworkPending', (user) => pendingCount(user.id) + newPending(user.id));
 
   return {
+    /** Piezas que usan los deberes nuevos (services/assignments/): describir paquetes, elegir, copiar y enseñar una pregunta a su docente. */
+    tools: { describePack, describePacks, poolOf, copyOf, teacherQuestion, parseDueDay, rowsOfGroup },
     preview, create, update, remove, detail, csv, rowsOfGroup, ofMember,
     forStudent, pendingCount,
     // Para services/games.js (modo 'homework')

@@ -122,6 +122,14 @@ function inProgressText(pending) {
 }
 
 async function handleInProgress(ctx, payload, opts, details) {
+  // Deberes nuevos (docs/DEBERES.md §8 y §15): si es esa misma parada, a seguir; si es otra cosa, se dejan sin preguntar, porque están guardados
+  if (details?.mode === 'assignment') {
+    const same = payload.taskId ? payload.taskId === details.taskId : payload.review && payload.assignmentId === details.assignmentId && !details.taskId;
+    if (same) return resumeGame(ctx, opts);
+    try { await api.post('/games/current/abandon', { gameId: details.gameId, views: VIEWS_VERSION }); }
+    catch (e) { if (!api.is(e, 'not_found') && e.details?.reason !== 'not_current') { toast.error(api.messageOf(e)); return false; } }
+    return startGame(ctx, payload, opts);
+  }
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
   if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
@@ -195,7 +203,7 @@ export function wasResultSeen(gameId) {
  * reto diario y prueba del día solo se juegan una vez, y el profe puede haber apagado el modo o los planetas).
  */
 export function replayBody(summary) {
-  if (!summary || summary.trial || summary.mode === 'daily' || !control.modeOn(summary.mode)) return null;
+  if (!summary || summary.trial || summary.mode === 'daily' || summary.mode === 'assignment' || !control.modeOn(summary.mode)) return null;
   if (summary.mode === 'adventure') {
     const a = summary.adventure;
     return a && control.packOn(a.packId) ? { mode: 'adventure', packId: a.packId, level: a.level, difficulty: control.effective(summary.difficulty) } : null;

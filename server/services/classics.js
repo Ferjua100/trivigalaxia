@@ -4,7 +4,8 @@
 //   settle({ gameId, game, variant, endedAt, durationMs, reason, winners, people, table })  → Map(userId → { paid: { play, win, why }, rewards })
 //       people: [{ userId, seat, left?, ...summary() del juego }]. TODOS los que han jugado —hace falta para saber quién ha jugado de verdad—, o solo
 //       quien se va a mitad; `table`: [{ userId, acts }] de toda la mesa, para saber con quién jugaba. Se puede llamar las veces que haga falta: a quien ya tenga apuntada esa partida ni se le paga ni sale en el Map.
-//   noteCalc(userId, { skill, key, fact, level, op, ok, late, ms })     una operación contestada en su turno. ÚNICO sitio donde se cuenta el cálculo
+//   noteCalc(userId, { skill, key, fact, level, op, ok, late, ms, quiet })     una operación contestada en su turno. ÚNICO sitio donde se cuenta el cálculo
+//     quiet: la de unos deberes (docs/DEBERES.md §4.3). Se apunta igual, pero ni cuenta para los logros de Clásicos ni avisa a nadie
 //   noteSide(userId, ok) → { xp }        un «¿Y tú?»: lo que se le va a pagar por él (se cobra en settle)
 //   trackOf(userId, grade) → { base, level, step } | null · saveTrack(userId, track)     por dónde va; si ha cambiado de curso, null
 //   againOf(userId) → claves de las que se le resisten, la más reciente al final · backOf(userId) → id del dorso que enseña
@@ -162,19 +163,22 @@ export default function createClassicsService(ctx) {
     if (gone) sql.tame.run(userId, key); else sql.streak.run(row.streak + 1, userId, key);
     return gone;
   }
-  function noteCalc(userId, { skill, key, fact = null, level, op, ok, late = false, ms = 0 }) {
+  function noteCalc(userId, { skill, key, fact = null, level, op, ok, late = false, ms = 0, quiet = false }) {
     ctx.tx(() => {
       const now = ctx.now(), good = Number(ok === true);
       sql.stat.run({ userId, day: gameDay(now), skill, level, ok: good, late: Number(late && !good), ms: Math.max(0, Math.round(ms) || 0) });
       if (fact) sql.fact.run({ userId, fact, ok: good, mark: String(good), now });      // como texto: un número se guardaría como '1.0'
       if (good) {
-        const row = sql.resistedOne.get(userId, key), run = counters().incrCounter(userId, 'cl:calc:run');
+        const row = sql.resistedOne.get(userId, key), tamed = row && rightAgain(userId, key, row);
+        if (quiet) return;
+        const run = counters().incrCounter(userId, 'cl:calc:run');
         counters().incrCounter(userId, 'cl:calc:right');
         counters().maxCounter(userId, 'cl:calc:streak', run);
-        if (row && rightAgain(userId, key, row)) counters().incrCounter(userId, 'cl:calc:tamed');
+        if (tamed) counters().incrCounter(userId, 'cl:calc:tamed');
       } else {
         sql.resist.run(userId, key, JSON.stringify(op), now);
         sql.trimResisted.run(userId, userId, KEEP_RESISTED);
+        if (quiet) return;
         counters().incrCounter(userId, 'cl:calc:run', -counters().getCounter(userId, 'cl:calc:run'));
       }
       keepFor(userId, ctx.services.events.emit('calc_answer', userId, { ok: good === 1, skill, level }));

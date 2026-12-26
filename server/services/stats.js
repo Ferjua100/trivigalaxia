@@ -22,7 +22,9 @@ export default function createStatsService(ctx) {
   const sql = {
     totals: db.prepare(`SELECT ${SUMS}, COUNT(DISTINCT day) AS days FROM answer_stats WHERE user_id = ?`),
     byPack: db.prepare(`SELECT pack_id AS packId, ${SUMS} FROM answer_stats WHERE user_id = ? GROUP BY pack_id`),
-    byDifficulty: db.prepare(`SELECT difficulty, ${SUMS} FROM answer_stats WHERE user_id = ? GROUP BY difficulty`),
+    // Sin lo contestado en los deberes nuevos: diría si a alguien le van más fáciles o más difíciles (docs/DEBERES.md §3.3).
+    byDifficulty: db.prepare(`SELECT s.difficulty, MAX(0, s.answers - COALESCE(l.answers, 0)) AS answers, MAX(0, s.correct - COALESCE(l.correct, 0)) AS correct, MAX(0, s.totalMs - COALESCE(l.total_ms, 0)) AS totalMs
+      FROM (SELECT user_id, difficulty, ${SUMS} FROM answer_stats WHERE user_id = ? GROUP BY difficulty) s LEFT JOIN assignment_levels l ON l.user_id = s.user_id AND l.difficulty = s.difficulty`),
     byDay: db.prepare(`SELECT day, ${SUMS} FROM answer_stats WHERE user_id = ? AND day >= ? GROUP BY day`),
     gamesByDay: db.prepare('SELECT day, COUNT(*) AS games, COALESCE(SUM(score), 0) AS score FROM game_history WHERE user_id = ? AND day >= ? GROUP BY day'),
     gamesByMode: db.prepare(`SELECT mode, COUNT(*) AS games, COALESCE(MAX(score), 0) AS bestScore, COALESCE(MAX(correct), 0) AS bestCorrect,

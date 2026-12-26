@@ -1,7 +1,7 @@
 // El tablero de un crucigrama en juego (docs/CRUCIGRAMAS.md §6.4): lo usan el servicio en solitario y las salas en línea.
 // El estado es JSON puro y guarda solo lo ya destapado; las soluciones están en el Puzzle (crosswordContent.js) y nunca en el
 // estado. Aquí no hay base de datos, monedas ni permisos: quien llama decide si se puede y cobra.
-import { CROSSWORDS, HELP_RULES, LETTERS, checkWord, crosswordStars, onlyLetters } from '../../shared/crosswords.js';
+import { CROSSWORDS, HELP_RULES, LETTERS, TASK_HELPS, checkWord, crosswordStars, onlyLetters } from '../../shared/crosswords.js';
 
 export const BOARD_VERSION = 1;
 const HIDDEN = '.';
@@ -94,6 +94,15 @@ export function useHelp(puzzle, board, kind, r, { cell, rng }) {
 }
 
 /**
+ * Lo que Lumi puede regalar ahora en una fila de unos deberes (docs/DEBERES.md §4.4). La otra pista se puede siempre.
+ * @returns {{ letter: boolean, word: boolean }}
+ */
+export function giftsOf({ by, tries, other = false, letters = 0 }) {
+  if (by !== null) return { letter: false, word: false };
+  return { letter: letters < TASK_HELPS.letters && (tries >= TASK_HELPS.letterTries || other), word: tries >= TASK_HELPS.wordTries || letters >= TASK_HELPS.letters };
+}
+
+/**
  * Adivinar la palabra secreta. Fallar no enseña qué letras estaban bien. Cambia `board`.
  * @returns {{ status: 'right'|'wrong'|'known'|'spent'|'length', hidden?: number }} hidden = letras que faltaban (para el premio)
  */
@@ -112,17 +121,18 @@ export function trySecret(puzzle, board, given, who = 'me') {
 /**
  * Lo que puede ver el jugador. La palabra (con sus tildes) y la curiosidad salen solo en las filas hechas; la secreta y su frase,
  * cuando se sabe; con todo hecho, sale entero. NUNCA pongas aquí `key`, `w` ni la referencia del dibujo de una fila sin hacer.
- * @param {{ clues: 'easy'|'hard', image: (ref: string) => object|null }} opts image: images.fields({ img }).image
+ * @param {{ clues: 'easy'|'hard', image: (ref: string) => object|null, task?: boolean }} opts image: images.fields({ img }).image ·
+ *   task: el de unos deberes: con lo que puede regalar Lumi (`gift`), la otra pista donde la haya pedido y sin estrellas
  */
-export function boardView(puzzle, board, { clues, image }) {
+export function boardView(puzzle, board, { clues, image, task = false }) {
   return {
     cols: puzzle.cols, col: puzzle.col,
     rows: puzzle.rows.map((row, r) => {
-      const state = board.rows[r], done = state.by !== null;
+      const state = board.rows[r], done = state.by !== null, other = Boolean(state.other), easy = (clues === 'easy') !== other;
       return {
-        i: r, start: row.start, len: row.key.length, clue: clues === 'easy' ? row.e : row.h, image: row.img && clues === 'easy' ? image(row.img) : null,
+        i: r, start: row.start, len: row.key.length, clue: easy ? row.e : row.h, image: row.img && (easy || other) ? image(row.img) : null,
         cells: [...state.cells].map((c) => (c === HIDDEN ? null : c)), done, by: state.by, tries: state.tries, removed: state.removed ? [...state.removed] : [],
-        word: done ? row.w : null, fact: done ? row.x : null,
+        word: done ? row.w : null, fact: done ? row.x : null, ...(task && { gift: giftsOf(state) }),
       };
     }),
     secret: {
@@ -130,7 +140,7 @@ export function boardView(puzzle, board, { clues, image }) {
       known: board.secret.known, guessed: board.secret.by !== null, by: board.secret.by, triesLeft: CROSSWORDS.secretTries - board.secret.tries,
       hidden: board.secret.known ? 0 : hiddenSecret(puzzle, board), word: board.secret.known ? puzzle.secret.w : null, phrase: board.secret.known ? puzzle.secret.t : null,
     },
-    helps: board.helps, told: board.told, stars: boardStars(board, puzzle.kind), done: boardDone(board),
+    helps: board.helps, told: board.told, ...(!task && { stars: boardStars(board, puzzle.kind) }), done: boardDone(board),
     ...(puzzle.sheets ? { sheets: puzzle.sheets } : {}),      // mensajes secretos (§12.3): qué filas se enseñan a la vez
   };
 }

@@ -78,8 +78,8 @@ export default async function view(ctx) {
   function paintResume(current, coinsLeftToday) {
     const was = resume.hidden;
     if (!current) { resume.hidden = true; resume.replaceChildren(); return; }
-    const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida', deberes = current.mode === 'homework';
-    const seguir = Button({ label: 'Continuar', icon: 'jugar', variant: 'success', shine: true, sound: 'clickBig', onClick: () => resumeGame(ctx, { from: '/jugar' }) });
+    const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida', deberes = ['homework', 'assignment'].includes(current.mode);
+    const seguir = Button({ label: 'Continuar', icon: 'jugar', variant: 'success', shine: true, sound: 'clickBig', onClick: () => (current.assignment ? ctx.navigate(`/deberes/${current.assignment.id}`) : resumeGame(ctx, { from: '/jugar' })) });
     const dejar = LinkButton({
       label: deberes ? 'Dejarlos para luego' : 'Dejarla',
       onClick: async () => {
@@ -102,7 +102,7 @@ export default async function view(ctx) {
           ctx.navigate('/resultados');
           return;
         }
-        toast(deberes ? 'Deberes guardados. Sigue cuando quieras en «Mis clases».' : 'Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
+        toast(current.assignment ? '¡Guardado! Te esperan en «Deberes».' : deberes ? 'Deberes guardados. Sigue cuando quieras en «Mis clases».' : 'Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
         ctx.session.refresh();
         load();
       },

@@ -1,5 +1,5 @@
 {
-  "version": "12",
+  "version": "14",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -65,6 +65,7 @@
     "/js/art/crucigramas/puntos.js": ["POINTS"],
     "/js/art/crucigramas/tablero.js": ["CRU_BOARD_CSS","boardArt","clueArt","helpBarArt","helpsArt","keyboardArt","secretRevealArt","speakerEl","stageEl","tileEl"],
     "/js/art/crucigramas/vida.js": ["caen","destellos","enElGato","humo","luz","mariposa","nube","nubes"],
+    "/js/art/deberes.js": ["bloquesEl","escenaEl","globoEl","paradaEl","tipoDe"],
     "/js/art/escalera.js": ["CITIZENS","CITIZEN_MOODS","LADDER_ART_CSS","LADDER_LUMI","LADDER_SFX","LIFELINE_ICONS","citizenEl","climberEl","crowdEl","ladderCardEl","ladderIcon","lifelineIcon","recordMedalEl","recordTier","rungEl","stationEl","summitEl"],
     "/js/art/guias/base.js": ["C","E","NOCHE","ORO","ORO_BORDE","P","R","ROSA","alt","aura","efectos","el","en","estela","f","g","ink","junta","mix","ojo","salvo","shade","sitioCuello","sitioGorro","sombra","spark","starD","stroke","tint","tinta","tubo"],
     "/js/art/guias/brasa.js": ["default"],
@@ -198,6 +199,7 @@
     "/js/ui/map.js": ["MapBoard","MapThumb","withMap"],
     "/js/ui/match.js": ["MatchBoard"],
     "/js/ui/modal.js": ["Modal","alertDialog","anyModalOpen","closeAllModals","confirmDialog","openModal"],
+    "/js/ui/nota.js": ["Escuchar","Nota"],
     "/js/ui/order.js": ["OrderBoard"],
     "/js/ui/panel.js": ["Card","PANEL_VARIANTS","Panel"],
     "/js/ui/pay-fit.js": ["TOUCH","fitPurse","fitTray","flowHeight","groupBox","leastUnit","pileBox"],
@@ -218,6 +220,7 @@
     "/js/ui/update.js": ["NewVersion","askReload","isOutdated","reloadGame"],
     "/js/ui/viewer.js": ["closePicture","openViewer"],
     "/js/ui/write.js": ["WriteBox"],
+    "/shared/assignments.js": ["ASSIGNMENTS","CALC_OPS","CONCEPTS","PUBLIC_FIELDS","STOP_KINDS","SUBGROUP_NAMES","charsOf","conceptCounts","goalOf","isBlind","isBlindStop","isFast","isLoadedName","isPlural","minutesOf","publicAssignment","questionSeconds","shownMinutes","stageOf","stopBlind","stopLabel","titleOf","whenOf"],
     "/shared/catalog.js": ["AVATARS","CATALOG","DEFAULT_EQUIPPED","FRAMES","RARITIES","THEMES","TITLES","findItem"],
     "/shared/clasicos/calculo.js": ["AGAIN","KINDS","KIND_IDS","LEVELS","MIX","SECONDS","SKILLS","STEPS","TABLES","bank","check","firstStep","floorOf","kindFor","kindsAt","makeOp","markOf","nextStep","publicOp","resisted","resumeTrack","secondsOf","sensible","sideOp","startTrack","trick"],
     "/shared/clasicos/cartas.js": ["ACTIONS","COLORS","COLOR_NAMES","HANDS","MATCHES","PENALTY","SEATS","TIMES","UNTIL_MAX","WILDS","accept","addRound","bestColor","bluffing","call","canCall","card","catchLate","closeLate","deck","defaultRules","doubt","draw","fewest","handPoints","isLate","keep","leave","matchResult","maxSeats","mergeRules","minutesOf","newMatch","newRound","nextSeat","pickColor","play","playable","points","preview","rest","ringBell","roundPoints","shuffle","solve","timeout","unrest","whyNot"],

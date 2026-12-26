@@ -60,6 +60,12 @@ export const ROUTES = [
   ['/mis-clases/:id',          'mis-clases', { title: 'Clase', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/nuevo', 'mis-clases', { title: 'Nuevos deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/:hid',  'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
+  // los deberes nuevos (docs/DEBERES.md §14 y §15): resultados y ficha para el profe; la agenda y el camino, de quien los hace (sirven a los tres juegos)
+  ['/mis-clases/:id/deberes/n/:aid', 'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
+  ['/mis-clases/:id/alumno/:uid',    'mis-clases', { title: 'Ficha', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
+  ['/deberes',          'deberes',          { title: 'Tus deberes', chrome: 'hub', nav: 'inicio' }],
+  ['/deberes/:id',      'deberes',          { title: 'Tus deberes' }],
+  ['/pizarra/deberes/:aid', 'pizarra-deberes', { title: 'Repasamos juntos', game: 'trivia' }],
   ['/repaso',           'repaso',           { title: 'Repaso', chrome: 'hub', nav: 'jugar', game: 'trivia' }],
   ['/reto-diario',      'reto-diario',      { title: 'Reto diario', chrome: 'hub', nav: 'jugar', game: 'trivia' }],
   // --- pantalla completa (partidas y asistentes) ---

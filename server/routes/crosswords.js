@@ -1,7 +1,8 @@
 // Crucigramas en solitario (docs/CRUCIGRAMAS.md §6.4 y §6.12). Lógica en services/crosswords.js y crosswordHelps.js.
 // Los envíos entre amigos van aparte (routes/crosswordSends.js, que se monta antes).
 import { Router } from 'express';
-import { HELP_IDS } from '../../shared/crosswords.js';
+import { publicAssignment } from '../../shared/assignments.js';
+import { HELP_IDS, TASK_HELPS } from '../../shared/crosswords.js';
 import { v } from '../lib/validate.js';
 
 const MINUTE = 60_000;
@@ -14,6 +15,10 @@ const cluesOf = (req) => (['easy', 'hard'].includes(req.query.pistas) ? req.quer
 const playOf = (value) => v.string(value, 'crucigrama', { min: 1, max: 40, field: 'play' });
 /** Una palabra, o el mensaje secreto entero, con sus espacios. */
 const textOf = (body, max = 24) => v.string(body.word, 'palabra', { min: 1, max, field: 'word' });
+
+/** El de unos deberes (docs/DEBERES.md §8.3) sale por su lista cerrada: ni estrellas, ni bolsa, ni nada que diga la dificultad. */
+const send = (res, view) => res.json(view.kind === 'task' ? publicAssignment(view) : view);
+const isTask = (play) => play.startsWith('h-');
 
 export default function register(ctx) {
   const router = Router();
@@ -40,25 +45,25 @@ export default function register(ctx) {
   router.post('/plays', limit('open'), (req, res) => {
     const body = v.object(req.body);
     const again = v.boolean(body.again, 'otra vez', { default: false, field: 'again' });
-    res.json(crosswords.open(req.user, playOf(body.play), { again, clues: cluesOf(req) }));
+    send(res, crosswords.open(req.user, playOf(body.play), { again, clues: cluesOf(req) }));
   });
-  router.get('/plays/:play', (req, res) => res.json(crosswords.get(req.user, playOf(req.params.play), { clues: cluesOf(req) })));
+  router.get('/plays/:play', (req, res) => send(res, crosswords.get(req.user, playOf(req.params.play), { clues: cluesOf(req) })));
 
   router.post('/plays/:play/word', limit('word'), (req, res) => {
     const body = v.object(req.body);
     const row = v.int(body.row, 'fila', { min: 0, field: 'row' });
-    res.json(crosswords.word(req.user, playOf(req.params.play), { row, word: textOf(body) }, cluesOf(req)));
+    send(res, crosswords.word(req.user, playOf(req.params.play), { row, word: textOf(body) }, cluesOf(req)));
   });
   router.post('/plays/:play/help', limit('help'), (req, res) => {
     const body = v.object(req.body);
-    const kind = v.oneOf(body.kind, 'ayuda', HELP_IDS, { field: 'kind' });
+    const kind = v.oneOf(body.kind, 'ayuda', isTask(req.params.play) ? TASK_HELPS.kinds : HELP_IDS, { field: 'kind' });
     const row = v.int(body.row, 'fila', { min: 0, field: 'row' });
     const cell = v.int(body.cell, 'casilla', { min: 0, optional: true, field: 'cell' });
     const seen = v.int(body.seen, 'ayudas usadas', { min: 0, field: 'seen' });
-    res.json(crosswords.help(req.user, playOf(req.params.play), { kind, row, cell, seen }, cluesOf(req)));
+    send(res, crosswords.help(req.user, playOf(req.params.play), { kind, row, cell, seen }, cluesOf(req)));
   });
   router.post('/plays/:play/secret', limit('secret'), (req, res) => {
-    res.json(crosswords.secret(req.user, playOf(req.params.play), { word: textOf(v.object(req.body), 40) }, cluesOf(req)));
+    send(res, crosswords.secret(req.user, playOf(req.params.play), { word: textOf(v.object(req.body), 40) }, cluesOf(req)));
   });
 
   return { path: '/crosswords', router };

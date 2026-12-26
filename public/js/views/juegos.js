@@ -60,10 +60,11 @@ export default async function juegos(ctx) {
   h('span.inicio-hw__text', halfTitle, halfSub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
   function paintHalf() {
     const g = notices().soloGame;
-    half.hidden = !g;
-    if (!g) return;
+    const hw = ['homework', 'assignment'].includes(g?.mode);
+    half.hidden = !g || (hw && homework.tells?.());        // los deberes a medias ya los dice su recuadro
+    if (half.hidden) return;
     halfTitle.textContent = halfDone(g.mode);
-    halfSub.textContent = g.mode === 'homework' ? 'Tus respuestas están guardadas. ¡Sigue!' : 'Trivial · continúa donde lo dejaste';
+    halfSub.textContent = hw ? 'Tus respuestas están guardadas. ¡Sigue!' : 'Trivial · continúa donde lo dejaste';
   }
   const homework = HomeworkStrip(ctx);
   const teacher = TeacherStrip(ctx);
@@ -80,7 +81,7 @@ export default async function juegos(ctx) {
   }
   const cards = () => [...portal.querySelectorAll('.cru-juego')];
   function paint() {
-    paintHalf(); homework.paint(); teacher.paint();
+    homework.paint(); paintHalf(); teacher.paint();
     strips.hidden = [...strips.children].every((n) => n.hidden);
     const list = games(), next = JSON.stringify(list);
     if (next === signature) return;

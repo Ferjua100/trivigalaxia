@@ -11,7 +11,7 @@
 //    un `session` no pedido (y `room_left` / `queue` con reason `not_allowed`): aviso amable, se refresca la sesión
 //    y, si estaba en la cola o en una sala, las propias pantallas vuelven al centro online.
 // 4. DEBERES NUEVOS (`homework_new`): aviso con botón a «Mis clases» y el globo del menú al día. En mitad de una partida
-//    se guarda y sale al terminar. De paso se instalan aquí los globos del menú, para que estén en cualquier pantalla.
+//    se guarda y sale al terminar. Los de los deberes nuevos (paradas), en views/deberes/avisos.js. De paso se instalan aquí los globos del menú, para que estén en cualquier pantalla.
 // 5. PANEL DEL PROFE (`control_changed`): lo que se apaga o se enciende llega aquí a core/control.js y cada pantalla se
 //    repinta sola (onControl). «Campaña» desaparece del menú mientras está apagada (ui/chrome.js). El mismo aviso sirve para
 //    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
@@ -176,7 +176,7 @@ function tellHomework() {
   const list = newHomework, last = list.at(-1); newHomework = [];
   closeHomework = toast(list.length === 1 ? `Tienes deberes nuevos de ${last.groupName}: «${last.title}».` : `Tienes ${list.length} deberes nuevos.`, {
     type: 'info', icon: 'mochila', id: 'deberes', sound: 'notify', duration: 9000,
-    action: router.current?.path === '/mis-clases' ? undefined : { label: 'Verlos', onClick: () => router.navigate('/mis-clases') },
+    action: ['/mis-clases', '/deberes'].includes(router.current?.path) ? undefined : { label: 'Verlos', onClick: () => router.navigate('/mis-clases') },
   });
 }
 
@@ -223,10 +223,11 @@ export function initOnlineGlobal() {
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) putBack(); });
-  router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
+  router.onChange(() => { if (['/mis-clases', '/deberes'].includes(router.current?.path) || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
   settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
   // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.
   router.onChange(() => { if (router.current?.name === 'cruci-inicio') wait(700).then(() => import('/js/views/inicio/saludo.js')).then((m) => m.greetDay('cruci-inicio')).catch(() => {}); });
+  import('/js/views/deberes/avisos.js').then((m) => m.initAssignmentNotices({ busyPlaying })).catch(() => {});
   import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
   import('./board-global.js').then((m) => m.initBoardGlobal()).catch(() => {});
   import('./clasicos-global.js').then((m) => m.initClassicsGlobal()).catch(() => {});

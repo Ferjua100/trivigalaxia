@@ -23,6 +23,8 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Una cuenta nueva recibe todos los planetas gratis, también los apagados (los verá en gris hasta que se enciendan).
 - **Lo que ya está en marcha se termina**: partidas individuales, salas y clases empezadas acaban con las preguntas que tenían. Los
   deberes ya mandados se pueden hacer enteros (el profe eligió esas preguntas), también si apaga la dificultad.
+  Los deberes nuevos (docs/DEBERES.md §19.1), igual: también su crucigrama y sus cuentas con ese juego apagado. Unos programados con un
+  planeta apagado no salen: se paran y se lo dicen a quien los programó.
 - **Reto diario**: las preguntas de cada día se fijan (persistidas) la primera vez que se piden, para que todos tengan las mismas;
   un cambio del panel se nota en el reto al día siguiente.
 

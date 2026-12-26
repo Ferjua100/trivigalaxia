@@ -67,7 +67,9 @@ export function learningFromAnswerStats(ctx, user) {
   const summarize = (row) => ({ answers: row?.answers ?? 0, correct: row?.correct ?? 0, accuracy: percent(row?.correct ?? 0, row?.answers ?? 0), avgMs: average(row?.totalMs ?? 0, row?.answers ?? 0) });
   const totals = ctx.db.prepare(`SELECT ${sums}, COUNT(DISTINCT day) AS days FROM answer_stats WHERE user_id = ?`).get(user.id);
   const packRows = new Map(ctx.db.prepare(`SELECT pack_id AS packId, ${sums} FROM answer_stats WHERE user_id = ? GROUP BY pack_id`).all(user.id).map((row) => [row.packId, row]));
-  const difficultyRows = new Map(ctx.db.prepare(`SELECT difficulty, ${sums} FROM answer_stats WHERE user_id = ? GROUP BY difficulty`).all(user.id).map((row) => [row.difficulty, row]));
+  // Sin los deberes nuevos, como en stats.js (docs/DEBERES.md §3.3)
+  const difficultyRows = new Map(ctx.db.prepare(`SELECT s.difficulty, MAX(0, s.answers - COALESCE(l.answers, 0)) AS answers, MAX(0, s.correct - COALESCE(l.correct, 0)) AS correct, MAX(0, s.totalMs - COALESCE(l.total_ms, 0)) AS totalMs
+    FROM (SELECT user_id, difficulty, ${sums} FROM answer_stats WHERE user_id = ? GROUP BY difficulty) s LEFT JOIN assignment_levels l ON l.user_id = s.user_id AND l.difficulty = s.difficulty`).all(user.id).map((row) => [row.difficulty, row]));
   const from = addDays(gameDay(ctx.now()), -(HISTORY_DAYS - 1));
   const dayRows = new Map(ctx.db.prepare(`SELECT day, ${sums} FROM answer_stats WHERE user_id = ? AND day >= ? GROUP BY day`).all(user.id, from).map((row) => [row.day, row]));
 

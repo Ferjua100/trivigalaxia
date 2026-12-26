@@ -2,9 +2,12 @@
 // Mismo sitio y aspecto que la tarjeta «Deberes» del alumno (./deberes.js), que con una cuenta de profe no sale.
 //
 //   const profe = TeacherStrip(ctx);
-//   main.append(profe.el);  profe.load();  profe.paint();       // load: GET /groups · paint: con lo apagado de /api/me
+//   main.append(profe.el);  profe.load();  profe.paint();       // load: GET /groups y /assignments/start · paint: con lo apagado de /api/me
+//
+// Con clase y alumnos, delante va el botón amarillo «Mandar deberes» (docs/DEBERES.md §14.1): a la última clase usada. Con él van «Sigue donde lo
+// dejaste: Lengua», si quedó algo sin mandar, y una línea en ámbar si unos que se mandan solos están parados.
 
-import { h, plural } from '/js/core/dom.js';
+import { h, mount, plural, useCss } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
@@ -16,7 +19,7 @@ function summary(groups, alerts) {
   if (alerts.n || alerts.waiting) return porRevisar(alerts);             // una queja, alguien que pide ayuda o que espera el visto bueno: va por delante
   if (!groups.length) return 'Crea tu clase, manda deberes y mira cómo van';
   const sum = (key) => groups.reduce((n, g) => n + g[key], 0);
-  const open = sum('homeworkOpen');
+  const open = sum('homeworkOpen') + groups.reduce((n, g) => n + (g.assignmentsOpen ?? 0), 0);
   return [plural(groups.length, 'clase', 'clases'), plural(sum('memberCount'), 'alumno', 'alumnos'), open ? `${open} deberes abiertos` : null].filter(Boolean).join(' · ');
 }
 
@@ -38,17 +41,34 @@ function tile(id, iconName, title, href, sub) {
     h('span.inicio-hw__text', h('strong', title), sub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
 }
 
+/** El botón de mandar, con la clase puesta; debajo, lo que quedó a medias y lo que está parado. */
+function sendBox({ group, draft }, stuck) {
+  const url = `#/mis-clases/${group.id}/deberes/nuevo`, go = () => sfx.play('click');
+  return [
+    h('a.inicio-manda', { href: url, dataset: { act: 'mandar-deberes', focusKey: 'inicio-mandar' }, 'on:click': go }, h('span.inicio-manda__icon', { aria: { hidden: 'true' } }, icon('misiones', { size: null })), h('span', h('strong', 'Mandar deberes'), h('small', `A ${group.name}`))),
+    draft ? h('a.inicio-sigue', { href: `${url}?borrador=${draft.id}`, dataset: { act: 'seguir' }, 'on:click': go }, 'Sigue donde lo dejaste: ', h('b', draft.title || 'sin título')) : null,
+    stuck ? h('p.inicio-parado', { role: 'status' }, h('span', stuck.problem?.text), h('a', { href: `#/mis-clases/${stuck.recipe.groupIds[0] ?? group.id}/deberes/nuevo?programado=${stuck.id}`, dataset: { act: 'arreglar' }, 'on:click': go }, 'Arreglar')) : null,
+  ];
+}
+
 export function TeacherStrip(ctx) {
   const visible = !!ctx.session.me?.isTeacher;
   const classes = h('span', 'Tus grupos, sus deberes y cómo van');
   const panel = h('span', offSummary());
-  const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } },
+  const send = h('div.inicio-profe__manda', { hidden: true });
+  const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } }, send,
     tile('mis-clases', 'clase', 'Mis clases', '#/mis-clases', classes),
     tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel));
   async function load() {
     if (!visible) return;
     const { groups, messageAlerts = {} } = await ctx.api.get('/groups', { signal: ctx.signal });
     classes.textContent = summary(groups, sumarAvisos(Object.values(messageAlerts)));
+    if (!groups.some((g) => g.memberCount)) { send.hidden = true; return; }
+    const [start, plans] = await Promise.allSettled([ctx.api.get('/assignments/start', { signal: ctx.signal }), ctx.api.get('/assignments/plans', { signal: ctx.signal })]);
+    if (start.status !== 'fulfilled') return;                              // sin saber la clase no hay botón: queda «Mis clases»
+    await useCss('/css/views/mandar.css');
+    mount(send, sendBox(start.value, (plans.value?.plans ?? []).find((p) => p.kind === 'schedule' && p.state === 'stuck')));
+    send.hidden = false;
   }
   return { el, load, visible, paint() { panel.textContent = offSummary(); } };
 }

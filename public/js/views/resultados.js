@@ -99,6 +99,7 @@ export default async function resultados(ctx) {
     }
     if (signal.aborted) return;
     if (!R?.summary) return showEmpty();
+    if (R.summary.mode === 'assignment') return void ctx.navigate(R.summary.assignment?.id ? `/deberes/${R.summary.assignment.id}` : '/deberes', { replace: true });      // los deberes nuevos tienen su propio final
     render(R);
   }
 

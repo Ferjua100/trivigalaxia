@@ -31,6 +31,9 @@ export default function createActivityService(ctx) {
   const sql = {
     answerStat: db.prepare(`INSERT INTO answer_stats (user_id, pack_id, difficulty, day, answers, correct, total_ms) VALUES (?, ?, ?, ?, 1, ?, ?)
       ON CONFLICT (user_id, pack_id, difficulty, day) DO UPDATE SET answers = answers + 1, correct = correct + excluded.correct, total_ms = total_ms + excluded.total_ms`),
+    // Lo mismo, solo de los deberes nuevos y con la dificultad de verdad: stats.js y adults.js lo restan de «por dificultad» (docs/DEBERES.md §3.3).
+    assignmentLevel: db.prepare(`INSERT INTO assignment_levels (user_id, difficulty, answers, correct, total_ms) VALUES (?, ?, 1, ?, ?)
+      ON CONFLICT (user_id, difficulty) DO UPDATE SET answers = answers + 1, correct = correct + excluded.correct, total_ms = total_ms + excluded.total_ms`),
     wrongUpsert: db.prepare(`INSERT INTO wrong_answers (user_id, question_id, pack_id, difficulty, wrong_count, correct_streak, last_wrong_at, updated_at)
       VALUES (@userId, @questionId, @packId, @difficulty, 1, 0, @now, @now)
       ON CONFLICT (user_id, question_id) DO UPDATE SET wrong_count = wrong_count + 1, correct_streak = 0, last_wrong_at = @now, updated_at = @now`),
@@ -98,10 +101,13 @@ export default function createActivityService(ctx) {
    * @param {boolean} [a.online=false]
    * @param {boolean} [a.practice=false] práctica sin premio (repetir unos deberes): entra en las estadísticas y en el
    *                                  repaso, pero no en los contadores ni en 'answer' (ni misiones ni logros)
+   * @param {1|2|3|4} [a.shownDifficulty] deberes nuevos: la que se paga, igual para toda la clase. Es la que va en 'answer' (misiones, logros,
+   *                                  temporada); `difficulty`, la de verdad, se queda en las estadísticas y no se le enseña a quien juega
+   * @param {boolean} [a.stats=true]  false: solo contadores y evento (una cuenta de los deberes: lo suyo lo guarda Clásicos)
    * @returns {{ cleared: boolean, rewards: import('./rewards.js').Rewards }}
    *          cleared = la pregunta ha salido de la lista de repaso con este acierto
    */
-  function recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak = 0, mode, online = false, practice = false }) {
+  function recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak = 0, mode, online = false, practice = false, shownDifficulty, stats = true }) {
     if (userId === null || userId === undefined) return { cleared: false, rewards: emptyRewards() };
     if (typeof questionId !== 'string' || typeof packId !== 'string' || !DIFFICULTY_IDS.includes(difficulty)) throw new TypeError('recordAnswer: pregunta no válida');
     const isCorrect = Boolean(correct);
@@ -110,8 +116,9 @@ export default function createActivityService(ctx) {
       let cleared = false;
       const { questions, customPacks } = ctx.services;
       const official = !questions.isProviderPack(packId);
-      if (official || customPacks?.isTracked(packId)) {
+      if (stats && (official || customPacks?.isTracked(packId))) {
         sql.answerStat.run(userId, packId, difficulty, gameDay(ctx.now()), isCorrect ? 1 : 0, elapsed);
+        if (shownDifficulty) sql.assignmentLevel.run(userId, difficulty, isCorrect ? 1 : 0, elapsed);
         // Una pregunta que el profe ya ha quitado del paquete (deberes, partida en marcha) no se puede volver a ver ni repasar.
         if (official || questions.getQuestion(questionId)) {
           questions.markSeen(userId, [questionId]);
@@ -122,7 +129,7 @@ export default function createActivityService(ctx) {
       incrCounter(userId, COUNTERS.answers);
       if (isCorrect) incrCounter(userId, COUNTERS.correct);
       if (streak > 0) maxCounter(userId, COUNTERS.bestStreak, streak);
-      const rewards = ctx.services.events.emit('answer', userId, { packId, difficulty, correct: isCorrect, ms: elapsed, streak, mode, online: Boolean(online) });
+      const rewards = ctx.services.events.emit('answer', userId, { packId, difficulty: shownDifficulty ?? difficulty, correct: isCorrect, ms: elapsed, streak, mode, online: Boolean(online) });
       return { cleared, rewards };
     });
   }

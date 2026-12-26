@@ -10,14 +10,18 @@ import {
   expertPuzzleId, giantFrame, giantPuzzleId, mapOpen, mapPuzzleId, missingForExtras, parsePuzzleId, secretPrize, zoneOf, zoneOpen,
 } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
-import { boardDone, boardFits, boardStars, boardView, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
+import { boardDone, boardFits, boardStars, boardView, giftsOf, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
 import { addDays, gameDay, monthOf } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { v } from '../lib/validate.js';
-import { emptyRewards, mergeRewards } from './rewards.js';
+import { ASSIGNMENTS } from '../../shared/assignments.js';
+import { playingView } from './assignments/play.js';
+import { reasonError } from './groups/common.js';
+import { mergeRewards } from './rewards.js';
 
 const SENT_PLAY = /^s-([1-9]\d{0,14})$/;
+const TASK_PLAY = /^h-([1-9]\d{0,14})$/;       // el de unos deberes nuevos (docs/DEBERES.md §8.3): el número es el de la parada
 const ME = 'me';
 const SENT_PAID_KEY = 'cw:sent_paid';      // user_kv: { day, n } envíos de amigos que han pagado hoy
 const RESUME_LOOK = 12;                    // jugadas a medias que se miran para ofrecer «Seguir»
@@ -42,6 +46,7 @@ export default function createCrosswordsService(ctx) {
     state: db.prepare('UPDATE crossword_plays SET state = ?, updated_at = ? WHERE user_id = ? AND play = ?'),
     finish: db.prepare(`UPDATE crossword_plays SET state = NULL, stars = @stars, paid = @paid, paid_stars = @paidStars, on_time = @onTime, times_done = times_done + 1,
       done_day = COALESCE(done_day, @day), updated_at = @now WHERE user_id = @userId AND play = @play`),
+    finishTask: db.prepare('UPDATE crossword_plays SET state = NULL, times_done = times_done + 1, done_day = COALESCE(done_day, @day), result = @result, updated_at = @now WHERE user_id = @userId AND play = @play'),
     result: db.prepare('UPDATE crossword_plays SET result = ? WHERE user_id = ? AND play = ?'),
     levels: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play GLOB '[a-z][a-z]*-[0-9][0-9]'`),
     extras: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND (play GLOB 'g-*' OR play GLOB 'x-*')`),
@@ -246,6 +251,7 @@ export default function createCrosswordsService(ctx) {
    */
   function locate(userId, play) {
     assertReady();
+    if (TASK_PLAY.test(play)) return locateTask(userId, play);
     const sent = SENT_PLAY.exec(play);
     let send = null, id = play;
     if (sent) {
@@ -279,10 +285,15 @@ export default function createCrosswordsService(ctx) {
     return { board: fits ? board : newBoard(puzzle), over: false, last: null, renewed: !fits };
   }
 
-  const save = (userId, play, board) => sql.state.run(JSON.stringify(board), ctx.now(), userId, play);
+  function save(userId, play, board) {
+    sql.state.run(JSON.stringify(board), ctx.now(), userId, play);
+    const task = TASK_PLAY.exec(play);
+    if (task) ctx.services.assignments.play.crosswordProgress(userId, Number(task[1]), board.rows.filter((r) => r.by !== null).length);
+  }
 
   /** PlayView (§6.4). `clues`: 'easy' | 'hard' para cambiar la pista solo en esta respuesta; en experto no hay más que una, y da igual. */
   function view(userId, at, row, { board, last, renewed }, clues) {
+    if (at.task) return taskView(userId, at, { board, last, renewed });
     const { users, crosswordHelps } = ctx.services;
     const user = users.getById(userId);
     const { puzzle, kind } = at;
@@ -299,6 +310,7 @@ export default function createCrosswordsService(ctx) {
 
   /** POST /api/crosswords/plays: crea la jugada o devuelve la que hay; con `again`, una terminada empieza de nuevo y conserva la marca. */
   function open(user, play, { again = false, clues } = {}) {
+    if (TASK_PLAY.test(play)) return openTask(user, play, again);
     assertOn();
     return ctx.tx(() => {
       // Un día que aún no ha llegado (o un nivel cerrado) dice por qué, antes de mirar si existe.
@@ -328,6 +340,7 @@ export default function createCrosswordsService(ctx) {
     const at = locate(user.id, play);
     const row = sql.get.get(user.id, at.play);
     if (!row) throw gone();
+    assertStillOpen(at, row);
     return view(user.id, at, row, load(row, at.puzzle), clues);
   }
 
@@ -340,6 +353,7 @@ export default function createCrosswordsService(ctx) {
       const at = locate(user.id, play);
       let row = sql.get.get(user.id, at.play);
       if (!row) throw gone();
+      assertStillOpen(at, row);
       if (type !== 'word' && !allowsHelps(at.puzzle.kind)) throw errors.conflict('En experto se juega sin ayudas.', { reason: 'expert' });
       if (r !== null) v.int(r, 'fila', { min: 0, max: at.puzzle.rows.length - 1, field: 'row' });
       let saved = load(row, at.puzzle);
@@ -350,7 +364,7 @@ export default function createCrosswordsService(ctx) {
         done = { status: skipped };        // lo que mandaba era para el tablero de antes
       } else if (!saved.over) {
         done = run(at.puzzle, saved.board);
-        if (done.changed && boardDone(saved.board)) finished = finish(user.id, at, row, saved.board);
+        if (done.changed && boardDone(saved.board)) finished = (at.task ? finishTask : finish)(user.id, at, row, saved.board);
         else if (done.changed) save(user.id, at.play, saved.board);
         row = sql.get.get(user.id, at.play);
         if (finished) saved = load(row, at.puzzle);
@@ -366,20 +380,92 @@ export default function createCrosswordsService(ctx) {
   });
 
   /** Una ayuda de las guardadas. `seen` = ayudas gastadas que veía el cliente en este tablero: si ya no es eso, no se gasta otra. */
-  const help = (user, play, { kind, row, cell, seen }, clues) => act(user, play, { type: 'help', row, over: 'done', renewed: 'stale' }, clues, (puzzle, board) => {
+  const help = (user, play, { kind, row, cell, seen }, clues) => (TASK_PLAY.test(play) ? gift(user, play, { kind, row, seen }) : act(user, play, { type: 'help', row, over: 'done', renewed: 'stale' }, clues, (puzzle, board) => {
     if (cell !== undefined) v.int(cell, 'casilla', { min: 0, max: puzzle.rows[row].key.length - 1, field: 'cell' });
     if (seen !== board.helps + board.told) return { status: 'stale' };
     const blocked = helpBlocked(puzzle, board, kind, row);
     if (blocked) return { status: blocked };
     ctx.services.crosswordHelps.spend(user.id, kind);
     return { status: 'used', changed: true, ...useHelp(puzzle, board, kind, row, { cell, rng: createRng() }) };
-  });
+  }));
 
   /** Un intento de adivinar la palabra secreta. */
   const secret = (user, play, { word: text }, clues) => act(user, play, { type: 'secret', over: 'known', renewed: 'length' }, clues, (puzzle, board) => {
     const { status } = trySecret(puzzle, board, text, ME);
     return { status, changed: status === 'right' || status === 'wrong' };
   });
+
+  // ───────────────────────── el de unos deberes (docs/DEBERES.md §4.4 y §8.3) ─────────────────────────
+  // Su propio camino, de principio a fin: no pasa por el interruptor de Crucigramas, no toca su mapa, su bolsa, sus marcas ni sus contadores.
+
+  function locateTask(userId, play) {
+    const taskId = Number(TASK_PLAY.exec(play)[1]), task = ctx.services.assignments?.play.crosswordOf(userId, taskId);
+    if (!task?.puzzle) throw gone();
+    return { play, puzzle: task.puzzle, kind: 'task', where: {}, send: null, message: null, task };
+  }
+  /** Si le han puesto «Que los haga otra vez», lo que había ya no se puede tocar ni mirar: al abrirlo empieza de cero. */
+  function assertStillOpen({ task }, row) {
+    if (task && (row.state === null ? !task.started : !task.work)) throw reasonError('assignment_again', 'Tu profe te los ha vuelto a poner.');
+  }
+
+  function taskView(userId, { play, puzzle, task }, { board, last, renewed }) {
+    const { users } = ctx.services;
+    return {
+      play, puzzle: puzzle.id, kind: 'task', map: puzzle.map, renewed, board: boardView(puzzle, board, { clues: task.clues, image: imageOf, task: true }), coins: users.getById(userId).coins,
+      last: last && { ...last, wallet: users.getWallet(userId) },
+      assignment: playingView(task.assignment, { answered: board.rows.filter((r) => r.by !== null).length, total: puzzle.rows.length }),
+    };
+  }
+
+  /** Abrirlo, seguirlo o, si se deja, hacerlo otra vez. La fila del trabajo nace aquí. */
+  const openTask = (user, play, again) => ctx.tx(() => {
+    const at = locate(user.id, play), { task } = at, row = sql.get.get(user.id, play), fresh = { userId: user.id, play, puzzle: at.puzzle.id, now: ctx.now() };
+    let renewed = false;
+    if (!task.work && (!task.started || again)) {
+      if (task.closed) throw reasonError('assignment_closed', 'Tu profe ya ha cerrado estos deberes. Lo que hiciste está guardado.');
+      if (task.started && !task.repeatable) throw reasonError('assignment_done', '¡Esta parada ya está hecha!');
+      ctx.services.assignments.play.openCrossword(user.id, task.assignment.taskId, { assignmentId: task.assignment.assignmentId, total: at.puzzle.rows.length, board: task.clues });
+      if (!row) sql.insert.run({ ...fresh, state: JSON.stringify(newBoard(at.puzzle)) }); else save(user.id, play, newBoard(at.puzzle));
+    } else if (!row) {
+      sql.insert.run({ ...fresh, state: JSON.stringify(newBoard(at.puzzle)) });       // el trabajo está y el tablero no: se sigue con uno limpio
+    } else if (task.work) {
+      const saved = row.state === null ? null : load(row, at.puzzle);
+      renewed = !saved || saved.renewed;
+      if (renewed) save(user.id, play, newBoard(at.puzzle));
+    }
+    const now = sql.get.get(user.id, play);
+    return taskView(user.id, at, { ...load(now, at.puzzle), renewed });
+  });
+
+  /** Lo que regala Lumi en una fila. `seen`, como en help(): el mismo toque dos veces no da dos letras. Pedir la otra pista no cuenta como fallo. */
+  const gift = (user, play, { kind, row, seen }) => act(user, play, { type: 'help', row, over: 'done', renewed: 'stale' }, undefined, (puzzle, board) => {
+    const state = board.rows[row];
+    if (state.by !== null) return { status: 'done' };
+    if (kind === 'clue') { const isNew = !state.other; state.other = true; return { status: 'used', changed: isNew }; }
+    if (seen !== board.helps + board.told) return { status: 'stale' };
+    if (!giftsOf(state)[kind]) throw reasonError('not_yet', 'Prueba un poco más: enseguida te ayudo.');
+    if (kind === 'letter') state.letters = (state.letters ?? 0) + 1;
+    return { status: 'used', changed: true, ...useHelp(puzzle, board, kind, row, { rng: createRng() }) };
+  });
+
+  /** Lo que guarda el trabajo (§5, assignment_work.result): solo lo ve su docente. */
+  const resultOf = (puzzle, board) => ({
+    stars: boardStars(board), rows: puzzle.rows.map(({ w }, i) => { const { tries, by, letters = 0, other = false } = board.rows[i]; return { row: i, word: w, tries, letters, told: by === 'lumi', other }; }),
+  });
+
+  /** Su final: por cada palabra no enseñada entera, la primera vez; y cierra la parada, todo en la transacción de act(). */
+  function finishTask(userId, { play, puzzle, task }, row, board) {
+    const rows = puzzle.rows.length, own = board.rows.filter(({ by }) => by !== 'lumi').length, { taskId } = task.assignment;
+    const { finish, rewards: chest, first } = ctx.services.assignments.parts.finish.settle(userId, taskId, { correct: own, total: rows, result: resultOf(puzzle, board), secret: task.secret ? puzzle.secret.w : undefined });
+    const prize = crosswordPrize({ kind: 'task', tier: task.tier, rows, own });
+    const got = ctx.services.assignments.play.pay(userId, first ? { coins: prize.gameCoins, xp: prize.xp + ASSIGNMENTS.stopXp } : {}, 'crossword');
+    const rewards = mergeRewards(got.rewards, chest), finished = {
+      rows, own, helps: board.helps, told: board.told, guessed: board.secret.by !== null, first, coinsCapped: Boolean(rewards.coinsCapped), rewards,
+      assignment: { ...finish, coins: got.coins, xp: got.xp, secret: finish.secret ?? null },
+    };
+    sql.finishTask.run({ userId, play, day: today(), now: ctx.now(), result: JSON.stringify({ board, finished }) });
+    return finished;
+  }
 
   // ───────────────────────── terminar ─────────────────────────
 

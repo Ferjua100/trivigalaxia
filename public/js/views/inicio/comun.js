@@ -115,20 +115,22 @@ export function installNavBadges() {
     try {
       const profe = store.get('me').isTeacher ? (Number(n.messageAlerts?.n) || 0) + (Number(n.messageAlerts?.waiting) || 0) : 0;       // mensajes de sus clases por revisar, y alumnos que esperan su visto bueno
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
+      // globo rojo de los deberes: en los tres juegos, que en los tres está su recuadro. Con más de 9, «9+»
+      const deberes = store.get('me').isTeacher ? 0 : Number(n.homeworkPending) || 0, start = (sum) => chrome.nav.setBadge('inicio', deberes && sum + deberes > 9 ? '9+' : sum + deberes);
       if (currentGame().id === 'crosswords') {
         // en su inicio están los envíos y «Tus premios»; a los amigos se va desde el perfil; el del día tiene su pestaña
-        chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (Number(n.crosswords?.sends) || 0) + profe);
+        start((Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (Number(n.crosswords?.sends) || 0) + profe);
         chrome.nav.setBadge('diario', n.crosswords?.daily && n.crosswords.daily !== 'done' ? 1 : 0);
         chrome.nav.setBadge('perfil', (Number(n.achievements) || 0) + (Number(n.friendRequests) || 0));
         return;
       }
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
       if (currentGame().id === 'classics') {
-        // la ruleta y los deberes están en el inicio del Trivial: aquí un punto rojo no llevaría a ninguna parte
-        chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + profe);
+        // la ruleta está en el inicio del Trivial: aquí un punto rojo no llevaría a ninguna parte
+        start((Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + profe);
         return;
       }
-      chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0) + (store.get('me').isTeacher ? profe : Number(n.homeworkPending) || 0));
+      start((Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0) + profe);
     } catch { /* el cromo aún no está */ }
   };
   store.subscribe('meta', paint, { immediate: true });

@@ -19,6 +19,9 @@
 //     lee en voz alta, si está puesto. «Ahora no puedo oír» la cambia por otra sin sonido, una vez por partida.
 //   · deberes: sin reloj ni comodines; el título va donde iría el anillo y la cuenta es la del intento entero (lo
 //     contestado otro día sale en gris). Salir a medias los guarda: nunca se avisa de perder nada.
+//   · deberes nuevos (modo `assignment`, docs/DEBERES.md §15.4 y §15.7): igual, sin puntos y con «Parada 1 de 3» arriba; la voz es la de
+//     dentro de los deberes (deberes/datos.js); en el repaso, antes de probar con otra se mira la suya (deberes/repaso.js). El final
+//     no va a #/resultados: va al camino, con ?fin=1.
 //
 // Piezas propias en views/partida/: textos.js (frases), jefe.js (panel y escenas del jefe), pausa.js (menú de
 // pausa), memoria.js (lo que hace falta recordar para repintar tras una recarga).
@@ -46,6 +49,11 @@ import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
 import { loadMemo, saveMemo, clearMemo, pendingMemo } from './partida/memoria.js';
 import { trackPlay } from './inicio/descanso.js';
+import { putFinish, voice, load as loadDeberes } from './deberes/datos.js';
+import { Truco, lookAt, spoken } from './deberes/repaso.js';
+import { VoiceButton } from './deberes/comun.js';
+import { paradaEl, tipoDe } from '/js/art/deberes.js';
+import * as DT from './deberes/textos.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
@@ -84,9 +92,12 @@ export default async function partida(ctx) {
   const whenShown = new Promise((r) => { resolveShown = r; });
 
   const isTA = () => G?.mode === 'timeattack';
-  const isHw = () => G?.mode === 'homework';
-  const before = () => G?.homework?.answeredBefore ?? 0;                 // deberes: contestadas en otros ratos
-  const fullTotal = () => G.homework?.totalQuestions ?? G.total;         // preguntas del intento entero
+  const isDbr = () => G?.mode === 'assignment';                          // una parada de los deberes nuevos (o su repaso)
+  const isHw = () => G?.mode === 'homework' || isDbr();
+  const before = () => (isDbr() ? Math.max(0, G.assignment.answered - G.answered) : G?.homework?.answeredBefore ?? 0);     // deberes: contestadas en otros ratos
+  const fullTotal = () => (isDbr() ? G.assignment.total : G.homework?.totalQuestions ?? G.total);         // preguntas del intento entero
+  const inDbr = () => isDbr() || /^\/deberes\//.test(ctx.query.desde ?? pendingMemo()?.from ?? '');       // aún sin partida: ¿se venía de ahí?
+  const reads = () => (isDbr() ? voice.on(ctx, G.assignment.id) : ctx.tts.enabled);
   const isBoss = () => !!G?.adventure?.boss;
   const endless = () => G?.total == null;
   const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
@@ -115,7 +126,7 @@ export default async function partida(ctx) {
   let netRetry = null;   // resolve del «Reintentar» manual
   function showNet(mode) {
     if (!ui) return;
-    ui.netText.textContent = mode === 'manual' ? 'Seguimos sin conexión. Tu partida está a salvo.' : 'Sin conexión. Reintentando…';
+    ui.netText.textContent = isDbr() ? DT.OFFLINE.text : mode === 'manual' ? 'Seguimos sin conexión. Tu partida está a salvo.' : 'Sin conexión. Reintentando…';
     ui.netBtn.hidden = mode !== 'manual';
     ui.net.hidden = false; ui.pwZone.hidden = true; ui.nextBtn.hidden = true; ui.fmt.actions.hidden = true;
     if (mode === 'manual') ui.netBtn.focus({ preventScroll: true });
@@ -176,7 +187,7 @@ export default async function partida(ctx) {
       leaving = true;
       if (ended === 'saved') return ctx.navigate('/resultados', { replace: true });
       if (ended) return goResults();
-      toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
+      if (!inDbr()) toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
       ctx.navigate(ctx.query.desde || '/jugar', { replace: true });
       return;
     }
@@ -242,8 +253,8 @@ export default async function partida(ctx) {
   function showLoadError() {
     root.replaceChildren(h('div.partida-fallo',
       EmptyState({
-        kind: 'conexion', title: 'No hemos podido cargar la partida',
-        text: 'Parece que falla la conexión. Tu partida sigue guardada: inténtalo otra vez.',
+        kind: 'conexion', title: inDbr() ? DT.FAILED.title : 'No hemos podido cargar la partida',
+        text: inDbr() ? DT.OFFLINE.text : 'Parece que falla la conexión. Tu partida sigue guardada: inténtalo otra vez.',
         action: h('div.partida-fallo__actions',
           Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: () => { root.replaceChildren(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: loadingTips() })); return load(); } }),
           Button({ label: 'Volver', variant: 'ghost', sound: 'back', onClick: () => { leaving = true; ctx.navigate('/jugar', { replace: true }); } })),
@@ -272,6 +283,11 @@ export default async function partida(ctx) {
 
     const p = mainPack();
     ctx.setTitle(isBoss() ? bossName(p) : modeName(G.mode));
+    if (isDbr()) {
+      from = `/deberes/${G.assignment.id}`; memo.from = from;
+      useCss('/css/views/deberes.css');
+      if (!voice.knows(G.assignment.id)) loadDeberes(ctx).then(() => ui?.voz?.paint(), () => {});      // recargó aquí: si la voz viene puesta lo dice la agenda
+    }
 
     /* ---------- cabecera ---------- */
     const pauseBtn = IconButton({ icon: 'pausa', label: 'Pausa (Esc)', size: 'sm', round: true, onClick: () => openPauseMenu() });
@@ -287,12 +303,14 @@ export default async function partida(ctx) {
     });
     const combo = ComboMeter({ value: G.streak });
     const hearts = G.maxLives ? Hearts({ max: G.maxLives, value: G.lives ?? G.maxLives }) : null;
-    const score = ScoreCounter({ value: G.score });
-    const hud = GameHud({ left: [pauseBtn, tally, progress], center: isHw() ? h('p.partida-hwtitle', h('span', 'Deberes'), h('strong', G.homework.title)) : ring, right: [combo, hearts, score], class: isHw() ? 'partida-hud--calm' : hearts ? 'partida-hud--lives' : null });
+    const score = isDbr() ? null : ScoreCounter({ value: G.score });          // en los deberes nuevos no hay puntos
+    const voz = isDbr() ? VoiceButton(ctx, G.assignment.id, { read: () => { speak(true); return null; } }) : null;
+    const head = isDbr() ? DT.headText(G.assignment) : null;
+    const hud = GameHud({ left: [pauseBtn, tally, progress], center: isHw() ? h('p.partida-hwtitle', h('span', head?.top ?? 'Deberes'), h('strong', head?.name ?? G.homework.title)) : ring, right: isDbr() ? [voz] : [combo, hearts, score], class: isHw() ? 'partida-hud--calm' : hearts ? 'partida-hud--lives' : null });
     if (!isHw()) hud.center.append(h('span.partida-ice', { aria: { hidden: 'true' } }, artIcon('copo')));
 
     /* ---------- pregunta y respuestas ---------- */
-    const intro = introFor(G, p);
+    const intro = isDbr() ? DT.introOf(G.assignment) : introFor(G, p);
     const card = QuestionCard({ text: intro.title, chips: isHw() ? [] : modeChips(), onSpeak: () => speak(true), onCannotHear: () => cannotHear() });
     const grid = AnswerGrid({ options: ['', '', '', ''], animateIn: false, onSelect: (i) => submit(i) });
     grid.lock();
@@ -313,14 +331,14 @@ export default async function partida(ctx) {
     const bar = PowerupBar({ items: slots });
     const pips = h('span.partida-pw__pips', { aria: { hidden: 'true' } }, Array.from({ length: POWERUP_LIMITS.perGame }, () => h('i')));
     bar.querySelector('.pwbar__label')?.append(pips);
-    const noPw = isHw()
+    const noPw = isDbr() ? h('p.partida-nopw', artIcon(MODE_ICONS.homework), 'Aquí no hay reloj: piensa con calma.') : isHw()
       ? h('p.partida-nopw', artIcon(MODE_ICONS.homework), 'Sin reloj y sin comodines: piensa con calma.')
       : h('p.partida-nopw', artIcon(MODE_ICONS.daily), 'Reto diario: hoy se juega sin comodines.');
     const pwZone = h('div.partida-pw', G.powerups.allowed ? bar : noPw);
     const nextBtn = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
     nextBtn.hidden = true;
     const netText = h('span');
-    const netBtn = Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', onClick: () => netRetry?.() });
+    const netBtn = Button({ label: isDbr() ? DT.OFFLINE.button : 'Reintentar', icon: 'recargar', size: 'sm', onClick: () => netRetry?.() });
     const net = h('div.partida-net', { role: 'status', aria: { live: 'polite' } }, artIcon('sin-conexion'), netText, netBtn);
     net.hidden = true;
 
@@ -334,7 +352,7 @@ export default async function partida(ctx) {
     perchGuide(ctx, lumi, card, layout.side);
     root.replaceChildren(layout);
 
-    ui = { layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, fmt, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
+    ui = { voz, layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, fmt, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
     paintWindow();
     card.showExplanation(intro.text, { correct: null, title: 'Así se juega' });
     paintClockIdle(state);
@@ -354,6 +372,7 @@ export default async function partida(ctx) {
     const a = G.adventure;
     if (a) out.push(Chip({ icon: a.boss ? 'corona' : 'aventura', label: a.boss ? 'Jefe' : `Nivel ${a.level}`, class: a.boss ? 'partida-chip-boss' : null }));
     else if (G.mode === 'daily') out.push(Chip({ icon: 'calendario', label: 'Reto diario' }));
+    else if (isDbr()) { if (G.assignment.review && q) out.push(Chip({ icon: 'cerebro', label: DT.fixSays(G.assignment), class: 'partida-chip-hw' })); }
     else if (isHw()) out.push(Chip({ icon: MODE_ICONS.homework, label: G.homework.title, class: 'partida-chip-hw' }));
     else if (G.mode === 'review') out.push(Chip({ icon: 'cerebro', label: 'Repaso' }));
     else if (G.trial) out.push(Chip({ icon: 'regalo', label: 'Prueba del día' }));
@@ -364,7 +383,8 @@ export default async function partida(ctx) {
   }
   const cardData = (q) => {
     const p = pack(q.packId);
-    return { text: q.q, image: q.image, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q),
+    const known = !isDbr() || packs[q.packId];                     // una cuenta no es de ningún planeta: el nombre de la parada y su dibujo
+    return { text: q.q, image: q.image, category: known ? p.name : G.assignment.label, categoryIcon: known ? planetEl(p, { size: 30, animated: false }) : paradaEl(tipoDe(G.assignment), { size: 30 }), difficulty: isDbr() ? null : q.d, chips: modeChips(q),
       sound: q.sound, canSkipSound: q.canSkipSound, soundTimed: isHw() ? null : () => ui.ring.waitMs, soundTyping: q.t === 'write', soundId: q.seq ?? q.id };
   };
 
@@ -438,7 +458,7 @@ export default async function partida(ctx) {
         if (isBoss()) await bossIntro(ctx, { host: root, pack: mainPack(), game: G });
         if (signal.aborted) return;
         ui.lumi.setMood('cheer', 2400);
-        await countdown321({ signal });
+        if (!G.assignment?.review) await countdown321({ signal });
         if (phase !== 'intro') return;          // se abandonó durante la cuenta atrás
         busy = true;
         const res = await send(() => call('post', '/games/current/next'));
@@ -447,7 +467,7 @@ export default async function partida(ctx) {
         ui.lumi.say(cheer('start'), 1800);
         showQuestion(res);
       } else if (gphase === 'question') {
-        if (state.game.answered > 0 || state.question?.number > 1 || !takeFresh(state)) toast('¡Seguimos donde lo dejaste!', { type: 'info', id: 'partida', icon: 'jugar' });
+        if (state.game.answered > 0 || state.question?.number > 1 || !takeFresh(state)) toast(isDbr() && !G.assignment.review ? DT.resumeText(G.assignment) : '¡Seguimos donde lo dejaste!', { type: 'info', id: 'partida', icon: 'jugar' });
         showQuestion(state, { first: true });
       } else if (gphase === 'feedback') {
         showFeedbackStatic(state);
@@ -470,6 +490,13 @@ export default async function partida(ctx) {
     Q = res.question;
     if (!Q) return resync();
     if (!knowsQuestion(Q)) return showNewVersion();
+    if (G.assignment?.review?.about && memo.looked !== Q.seq) {           // repaso: primero la suya, con calma; luego, otra
+      const q = Q;
+      phase = 'look'; memo.looked = Q.seq;
+      ui.nextBtn.hidden = true;
+      lookAt(ctx, { playing: G.assignment, root, onLeave: () => askAbandon() }).then(() => { saveMemo(memo); if (!signal.aborted && phase === 'look' && Q === q) showQuestion(res, { first, same, keep }); });
+      return undefined;
+    }
     if (!keep && memo.draft && (same || memo.draft.seq !== Q.seq || memo.draft.id !== Q.id)) memo.draft = null;
     const draft = memo.draft?.value ?? null;
     preloadPictures([Q.image, ...(Q.optionImages ?? []), ...[...(Q.left ?? []), ...(Q.right ?? []), ...(Q.items ?? [])].map((c) => c.image), Q.map].map((im) => im?.src));
@@ -480,6 +507,7 @@ export default async function partida(ctx) {
     if (window.scrollY > 4 && !same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     root.classList.toggle('is-double', !!Q.double);
     root.classList.toggle('is-shield', !!Q.shield);
+    root.classList.toggle('es-cuenta', isDbr() && !packs[Q.packId]);              // «93 − 6» se lee en grande
     paintWindow();
     ui.layout.setMedia(Q);
     ui.card.setQuestion(cardData(Q), { animate: !first && !same });
@@ -522,13 +550,16 @@ export default async function partida(ctx) {
   }
   function hushAll() { listen.stop(); ctx.tts.cancel(); }
 
-  function speak(force) {
+  function speak(asked) {
     if (!Q || phase === 'loading') return;
+    const force = asked || (isDbr() && reads());
+    if (isDbr() && !force) return;                                  // aquí manda su botón de la voz
     if (force) listen.stop();
-    if (isNewFormat(Q.t)) { ctx.tts.speakFormat(Q, { force: !!force }); return; }
+    const says = isDbr() ? spoken : (text) => text;                // «42 − 17», dicho como se dice
+    if (isNewFormat(Q.t)) { ctx.tts.speakFormat(isDbr() ? { ...Q, q: says(Q.q) } : Q, { force: !!force }); return; }
     // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
-    if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
-    ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: !!force, pictures: !!Q.optionImages });
+    if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${says(Q.q)} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
+    ctx.tts.speakQuestion(says(Q.q), (Q.options ?? []).map((x) => (typeof x === 'string' ? says(x) : x)), { force: !!force, pictures: !!Q.optionImages });
   }
 
   /** «Ahora no puedo oír»: otra pregunta sin sonido, gratis y una vez por partida. De paso se pueden quitar para siempre. */
@@ -610,6 +641,7 @@ export default async function partida(ctx) {
     catch (e) { if (!aborted(e) && isOutdated(e)) showNewVersion(); return; }
     busy = false;
     if (!res.game) return gameGone();
+    if (res.game.id !== G.id && isDbr()) return elsewhere();
     if (res.game.id !== G.id) { leaving = true; return ctx.navigate('/partida', { replace: true, force: true }); }
     adopt(res.game);
     syncHud();
@@ -618,13 +650,20 @@ export default async function partida(ctx) {
       showQuestion(res, { same, first: !same, keep: true });
     } else if (res.game.phase === 'feedback') {
       if (res.result && pending && res.result.seq === pending.q.seq) {
-        ui.score.set(Math.max(0, G.score - (res.result.points ?? 0)), { animate: false });   // los puntos de esta respuesta los suma applyAnswer
+        ui.score?.set(Math.max(0, G.score - (res.result.points ?? 0)), { animate: false });   // los puntos de esta respuesta los suma applyAnswer
         await applyAnswer(res, pending.q, pending.chosen);
       }
       else showFeedbackStatic(res);
     } else if (res.game.phase === 'ready') {
       startFrom(res);
     }
+  }
+
+  /** Ha seguido estos deberes en otra pantalla: todo está guardado allí. */
+  async function elsewhere() {
+    phase = 'ended'; leaving = true; hushAll(); clearMemo();
+    await alertDialog({ title: 'Tus deberes están guardados', message: DT.ELSEWHERE.text, hero: guideEl({ size: 110, mood: 'happy', animated: true }), okLabel: DT.ELSEWHERE.button });
+    if (!signal.aborted) ctx.navigate(from, { replace: true, force: true });
   }
 
   /** La partida ya no existe en el servidor: o terminó (y la respuesta se perdió) o caducó por inactividad. */
@@ -636,6 +675,7 @@ export default async function partida(ctx) {
       const last = await api.get('/games/last', { signal });
       if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
     } catch (e) { if (aborted(e)) return; }
+    if (isDbr()) return elsewhere();
     clearMemo();
     await alertDialog({
       ...(isHw() ? { title: 'Tus deberes están guardados', message: 'Llevabas un buen rato sin contestar y los hemos guardado. Sigue por donde ibas cuando quieras.' }
@@ -648,7 +688,7 @@ export default async function partida(ctx) {
 
   function syncHud() {
     if (!ui) return;
-    ui.score.set(G.score, { animate: false });
+    ui.score?.set(G.score, { animate: false });
     ui.combo.set(G.streak, { sound: false });
     ui.hearts?.set(G.lives ?? 0, { sound: false });
     ui.boss?.setEnergy(bossEnergy());
@@ -680,11 +720,11 @@ export default async function partida(ctx) {
       sfx.play('correct', { combo: r.streak });
       ui.combo.set(r.streak);
       const bonus = q.double ? '¡Doble!' : r.secondChance ? '¡A la segunda!' : r.streak >= SCORING.comboStart ? `Racha ×${r.streak}` : null;
-      showVerdict(true, { points: r.points, bonus, at: ui.card, duration: isTA() ? 600 : 1150 });
+      showVerdict(true, { ...(G.assignment?.review ? { text: DT.FIX_RIGHT } : {}), points: r.points, bonus: isDbr() ? null : bonus, at: ui.card, duration: isTA() ? 600 : 1150 });
       ui.lumi.setMood(r.streak >= 5 ? 'celebrate' : 'cheer', 2200);
       if (r.streak === 5 || (r.streak > 5 && r.streak % 5 === 0)) ui.lumi.say(cheer('streak'), 1800);
       else if (currentGuide() !== 'lumi') ui.lumi.say(cheer('correct'), 1800);      // Lumi solo salta; los demás guías también lo dicen, cada cual a su manera
-      ui.score.add(r.points, { from: fromEl ?? ui.card }).then(() => ui?.score.set(G.score));
+      ui.score?.add(r.points, { from: fromEl ?? ui.card }).then(() => ui?.score?.set(G.score));
       if (ui.boss) { ui.boss.hit(bossEnergy()); ctx.particles.sparks(ui.boss.artEl, { count: 14, color: '#FFD23F' }); }
     } else {
       if (r.timedOut && !isHw()) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
@@ -699,8 +739,8 @@ export default async function partida(ctx) {
         if (G.lives === 1) ui.lumi.say(cheer('lastLife'), 2200); else ui.lumi.say(cheer(r.timedOut && !isHw() ? 'timeout' : 'wrong'), 2000);
       } else ui.lumi.say(cheer(r.timedOut && !isHw() ? 'timeout' : 'wrong'), 2000);
       ui.boss?.taunt();
-      if (r.points > 0) ui.score.add(r.points, { from: ui.fmt }).then(() => ui?.score.set(G.score));     // parte bien al unir u ordenar
-      else ui.score.set(G.score, { animate: false });
+      if (r.points > 0) ui.score?.add(r.points, { from: ui.fmt }).then(() => ui?.score?.set(G.score));     // parte bien al unir u ordenar
+      else ui.score?.set(G.score, { animate: false });
     }
     ringEnded = false;
 
@@ -709,13 +749,24 @@ export default async function partida(ctx) {
     if (res.finished) endGame(res);                                        // el final ya está a salvo antes de enseñar nada más
     await wait(r.correct ? 650 : 500, signal);
     phase = res.finished ? 'ended' : 'feedback';
-    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q, { calm: isHw() }), say: r.say });
-    if (ctx.tts.enabled && r.explanation) ctx.tts.speak(r.explanation);
+    explain(r, q);
+    if (reads() && (r.steps?.lines?.length || r.explanation)) ctx.tts.speak(isDbr() ? spoken(!r.correct && r.steps?.lines?.length ? r.steps.lines.join('. ') : r.explanation) : r.explanation, { force: true });
     notices(r);
     showNext(res.finished);
   }
 
+  /** La explicación; tras fallar una cuenta de los deberes, además, los bloques y los pasos (§15.4). */
+  function explain(r, q) {
+    const again = G.assignment?.review && !r.correct, steps = isDbr() && !r.correct ? Truco(r.steps) : null;
+    ui.card.showExplanation(steps ? null : r.explanation, { correct: r.correct, title: again ? DT.FIX_WRONG : G.assignment?.review ? DT.FIX_RIGHT : explainTitle(r, q, { calm: isHw() }), say: r.say });
+    if (steps) ui.card.querySelector('.qcard__explain')?.append(h('div.partida-truco', h('p.partida-truco__op', q.q, ' = ', h('b', String(r.correctAnswer ?? ''))), steps));
+  }
+
   function notices(r) {
+    if (isDbr()) {
+      if (DT.isHalfway(G.assignment) && !memo.half) { memo.half = true; saveMemo(memo); toast(DT.HALFWAY, { type: 'success', icon: MODE_ICONS.homework, id: 'partida', duration: 7000 }); }
+      return;
+    }
     if (r.difficultyChange) {
       const up = r.difficultyChange > 0;
       toast(difficultyNotice(r.difficultyChange, G.currentDifficulty, G.mode), { type: up ? 'success' : 'info', icon: up ? 'flecha-arriba' : 'cerebro', id: 'dificultad', duration: 3200, sound: up ? 'pop' : false });
@@ -725,7 +776,7 @@ export default async function partida(ctx) {
 
   function showNext(finished) {
     ui.pwZone.hidden = true; ui.net.hidden = true;
-    ui.nextBtn.setLabel(finished ? (isBoss() ? 'Continuar' : 'Ver resultados') : 'Siguiente');
+    ui.nextBtn.setLabel(finished ? (isBoss() ? 'Continuar' : isDbr() ? 'Terminar' : 'Ver resultados') : 'Siguiente');
     ui.nextBtn.hidden = false;
     root.classList.add('is-next');
     fx.popIn(ui.nextBtn, { duration: 380 });
@@ -811,11 +862,11 @@ export default async function partida(ctx) {
       if (isNewFormat(q.t)) { ui.fmt.setQuestion(q, { animate: false }); ui.fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts, animate: false }); ui.fmt.actions.hidden = true; }
       else if (q.t === 'truefalse') { ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       else { ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer, texts: r.texts }); }
-      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q, { calm: isHw() }), say: r.say });
+      explain(r, q);
     } else {
       // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
       ui.layout.setMedia(null);
-      ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
+      ui.card.setQuestion({ text: isDbr() ? DT.resumeText(G.assignment) : '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
       ui.answers.hidden = true; ui.fmt.actions.hidden = true; ui.grid.lock();
       if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say });
     }
@@ -956,7 +1007,9 @@ export default async function partida(ctx) {
   };
 
   /** Aviso al salir. Los deberes no se pierden: se dejan para luego. */
-  const leaveDialog = (o) => confirmDialog(isHw()
+  const leaveDialog = (o) => confirmDialog(isDbr()
+    ? { title: '¿Lo dejamos para luego?', message: DT.PAUSE.text, confirmLabel: DT.PAUSE.leave, cancelLabel: 'Seguir ahora', hero: guideEl({ size: 100, mood: 'happy', animated: true }) }
+    : isHw()
     ? {
       title: '¿Lo dejamos para luego?', message: `Tus respuestas ya están guardadas. Cuando vuelvas, seguirás por la pregunta ${Math.min(fullTotal(), before() + G.answered + 1)} de ${fullTotal()}.`,
       confirmLabel: 'Dejarlo para luego', cancelLabel: 'Seguir ahora', hero: guideEl({ size: 100, mood: 'happy', animated: true }),
@@ -965,13 +1018,13 @@ export default async function partida(ctx) {
       title: o.title, message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
       confirmLabel: o.confirmLabel, cancelLabel: 'Seguir jugando', danger: true, hero: guideEl({ size: 100, mood: 'sad-soft', animated: true }),
     });
-  const savedToast = () => toast('Deberes guardados. Sigue cuando quieras en «Mis clases».', { type: 'success', icon: MODE_ICONS.homework, id: 'partida' });
+  const savedToast = () => toast(isDbr() ? DT.SAVED : 'Deberes guardados. Sigue cuando quieras en «Mis clases».', { type: 'success', icon: MODE_ICONS.homework, id: 'partida' });
 
   async function openPauseMenu() {
     if (!ui || pause || guardOpen || phase === 'loading' || phase === 'intro') return;
     if (phase === 'ended') { if (finalData) goResults(); return; }
     pause = openPause(ctx, {
-      running: clockRunning, remaining: () => ui.ring.remaining, timeattack: isTA(), homework: isHw(),
+      running: clockRunning, remaining: () => ui.ring.remaining, timeattack: isTA(), homework: isHw(), calm: isDbr() ? DT.PAUSE : null,
       canFinish: !!G.canFinish && G.answered > 0,
     });
     const choice = await pause.closed;
@@ -1041,6 +1094,12 @@ export default async function partida(ctx) {
     phase = 'ended'; leaving = true;
     ui?.ring.stop();
     clearMemo();
+    if (isDbr() || finalData.summary?.assignment) {
+      const { assignment: finish, answers } = finalData.summary ?? {}, a = G?.assignment;
+      const uid = ctx.session.me?.id ?? null;
+      if (finish && !finalData.summary.abandoned) putFinish({ uid, finish, kind: a?.kind ?? 'questions', label: a?.label ?? '', review: !!(a?.review ?? body?.review), answers: answers ?? [], words: [], rewards: finalData.rewards, wallet: finalData.wallet });
+      return;
+    }
     setLastResult({ ...finalData, from, body, uid: ctx.session.me?.id ?? null });
   }
 
@@ -1050,6 +1109,12 @@ export default async function partida(ctx) {
     going = true;
     pause?.close('resume');
     const s = finalData.summary;
+    if (isDbr() || s?.assignment) {                                          // al camino: con el fin de la parada, o tal cual si se deja para luego
+      const id = s?.assignment?.id ?? G.assignment.id, over = s?.assignment && !s.abandoned;
+      if (!over) savedToast();
+      ctx.session.refresh();
+      return ctx.navigate(`/deberes/${id}`, { replace: true, force: true, query: over ? { fin: 1 } : undefined });
+    }
     if (s?.homework && !s.homework.finished && !s.answers?.length) {        // salió sin contestar nada: no hay resultados que enseñar
       setLastResult(null); savedToast(); ctx.session.refresh();
       return ctx.navigate('/mis-clases', { replace: true });
@@ -1086,6 +1151,10 @@ export default async function partida(ctx) {
     if (document.hidden || !ui || busy || pwBusy || isHw()) return;
     if (phase === 'question' && !ui.ring.classList.contains('is-frozen')) resync();
   });
+
+  // deberes nuevos: «en cuanto vuelva, seguimos», sin que haya que tocar nada
+  ctx.on(window, 'online', () => { if (isDbr()) netRetry?.(); });
+  ctx.interval(() => { if (isDbr() && navigator.onLine !== false) netRetry?.(); }, 7000);
 
   load();
   return {

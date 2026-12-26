@@ -8,6 +8,7 @@ import { icon, guideEl } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { gameAvailable, blockedText } from '/js/core/games.js';
 import { RestingState } from '/js/ui/resting.js';
+import { HomeworkStrip } from './inicio/deberes.js';
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
 import { chessEl, dieEl, dominoEl, fanEl, pawnEl } from '/js/art/clasicos/portada.js';
 import { roomClient as rc } from '/js/online/room-client.js';
@@ -23,6 +24,7 @@ export default async function view(ctx) {
   const { session, store } = ctx;
   if (!gameAvailable('classics') && !control.modeOn(CLASSICS_MODE)) return RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') });
   let busy = false, friends = null;
+  const deberes = HomeworkStrip(ctx);       // sus deberes, si está en una clase: el mismo recuadro que en los otros dos juegos
   const online = () => session.me?.permissions?.online ?? 'all';
 
   /* ---------- la partida a medias ---------- */
@@ -86,7 +88,7 @@ export default async function view(ctx) {
   }
 
   const soon = (name, ...art) => h('li', h('span.cla-pronto__dibujo', { aria: { hidden: 'true' } }, art), h('span', h('b', name), h('small', 'Muy pronto')));
-  const el = h('section.view.view--wide.cla-menu', band,
+  const el = h('section.view.view--wide.cla-menu', band, deberes.el,
     h('div.cla-menu__arriba', hero, h('aside.cla-lado',
       h('section.cla-panel.cla-amigos', h('h2', 'Amigos conectados'), friendsBox),
       h('section.cla-panel.cla-tus', h('h2', 'Tus partidas'), mine))),
@@ -103,5 +105,7 @@ export default async function view(ctx) {
   onControl(ctx, () => { if (!control.modeOn(CLASSICS_MODE)) mount(el, RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') })); });
   ctx.onCleanup(() => { friends = null; });
   paintBand(); paintOnline();
+  deberes.paint();
+  deberes.load().catch(() => {});       // sin conexión se queda con lo que se sabía
   return el;
 }

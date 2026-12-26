@@ -18,7 +18,7 @@ export function fmtDelta(ms) {
 }
 
 /** Icono del arte para cada modo. */
-export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', ladder: 'flecha-arriba', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila' };
+export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', ladder: 'flecha-arriba', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila', assignment: 'mochila' };
 
 /**
  * Icono de un modo como nodo, para un Chip o una cabecera: el dibujo propio del modo si lo tiene (la Escalera estelar), o el

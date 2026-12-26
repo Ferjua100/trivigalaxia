@@ -69,6 +69,7 @@ export const SOLO_MODES = {
   daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },
   review:   { id: 'review',   name: 'Repaso', icon: '🧠', questions: 10, desc: 'Vuelve a intentar las preguntas que fallaste.' },
   homework: { id: 'homework', name: 'Deberes', icon: '📚', desc: 'Los deberes que manda tu profe, sin prisas.' },
+  assignment: { id: 'assignment', name: 'Deberes', icon: '📚', desc: 'Los deberes que manda tu profe, parada a parada.' },
 };
 export const ONLINE_MODES = {
   quick:   { id: 'quick',   name: 'Batalla rápida', icon: '⚔️', minPlayers: 2, maxPlayers: 4, questions: 7, ranked: true },

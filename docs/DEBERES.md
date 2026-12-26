@@ -29,7 +29,7 @@ Rutas que se citan: `plan/`, `maquetas/`, `capturas/` y `pruebas/` son de la car
 | A un grupo ya hecho | no se puede | 5 |
 | Refuerzo, desde los resultados | no se puede | 2 |
 | Repasar en la pizarra, desde la clase | no se puede | 1 |
-| Más días a una persona, desde los resultados | no se puede | 2 |
+| Más días a una persona, desde la lista de resultados | no se puede | 2 (3 con el de abrir la lista: la primera pantalla no enseña nombres) |
 | Alumno: del portal a la primera pregunta | 2 | 2 |
 | Alumno: seguir algo a medias | 1 o 2 | 1 |
 
@@ -211,9 +211,9 @@ Siempre personales, esté o no encendido «a medida»: sus `wrong_answers` de es
 
 ---
 
-## 5. Base de datos: migración `570_assignments.js`
+## 5. Base de datos: migración `580_assignments.js`
 
-Se copia **tal cual** (también está en `pruebas/cierre/570_assignments.js`; la de `pruebas/contrato/` es anterior y ya no vale). Ejecutada sobre la base de hoy: aplicarla dos veces no hace nada; con datos dentro, las pantallas de hoy salen idénticas; borrar la cuenta docente lo limpia todo [probado].
+Se copia **tal cual** (también está en `pruebas/cierre/580_assignments.js`; la de `pruebas/contrato/` es anterior y ya no vale). Ejecutada sobre la base de hoy: aplicarla dos veces no hace nada; con datos dentro, las pantallas de hoy salen idénticas; borrar la cuenta docente lo limpia todo [probado].
 
 ```js
 // Deberes nuevos (docs/DEBERES.md §5). Solo añade: `homework` y `homework_attempts` no se tocan, y repetirla no hace nada.
@@ -439,11 +439,12 @@ Recipe = {
   tailored: false, repeatable: true, fixes: true, goal: true,
   turns: false,                              // solo en programados: un tema cada vez
   tasks: [                                   // de 1 a 5
-    { kind: 'questions', packIds: ['mates'], difficulty: null, count: 10, shift: 0, sounds: false, fixed: [], pool: null },
+    { kind: 'questions', packIds: ['mates'], concept: null, difficulty: null, count: 10, shift: 0, sounds: false, fixed: [], pool: null },   // concept: 'fracciones' (§23.1), solo con un planeta de CONCEPTS.packs
     { kind: 'mistakes', packIds: [], count: 5, pool: null },
     { kind: 'calc', ops: ['resta'], tables: [], carry: true, count: 10, shift: 0, pool: null },
     { kind: 'crossword', secret: 'INVIERNO', map: 'pirata', clues: 'auto', seed: 3 },
     // o { kind: 'crossword', puzzle: 'pirata-07', clues: 'auto' }
+    // hueco previsto, SIN construir en esta entrega: «crucigramas con tus palabras» sería { kind: 'crossword', words: [{ word, clue }], secret: '' }. Hoy, una receta con `words` es 400
   ],
   people: { '12': { shift: -1 } },           // ajuste solo de esta vez
   seed: 81234
@@ -473,7 +474,7 @@ export const ASSIGNMENTS = Object.freeze({
   goalShare: 0.75, goalFloor: 0.5, goalStep: 0.1, goalMin: 8, goalActiveDays: 21, goalCoins: 40, idleRun: 3, goalCoinsPerWeek: 2, goalLookDays: 14,
   badgeLateDays: 7, noticesPerDay: 2, noticeHours: [8, 21],
   scheduleHour: '14:00', scheduleHours: ['07:00', '21:00'],
-  weakCalcMin: 5, weakCalcBelow: 1 / 3, weakPackMin: 12, weakPackShare: 0.4, weakPeople: 3, weakClassShare: 0.15, weakDays: 30, soonPeople: 5,
+  weakCalcMin: 5, weakCalcBelow: 1 / 3, weakPackMin: 12, weakPackShare: 0.4, weakPeople: 3, weakClassShare: 0.2, weakDays: 30, soonPeople: 5,
   goodMin: 12, goodShare: 0.8, changeMin: 30, changePoints: 20, trendMin: 20, trendPoints: 3,
   boardItems: 8, boardAnswers: 5, boardMisses: 3,
   longMinutes: { 1: 15, 2: 15, 3: 20, 4: 20, 5: 30, 6: 30 },
@@ -508,7 +509,8 @@ Todo bajo `/api`, con los errores de hoy (`{ error: { code, message, details } }
 | `PATCH /assignments/:id` | `{ title?, note?, dueDay?, repeatable?, fixes?, closed? }` | `{ assignment: Item }` |
 | `PUT /assignments/:id/tasks` | `{ recipe }` | `{ assignment }`. `409 started` si alguien ha empezado |
 | `DELETE /assignments/:id` | | `{ ok: true }`. Lo ganado se conserva |
-| `PUT /assignments/not-yet` · `GET …?groupId=4` | `{ groupId, ids, on }` | `{ ids, total }`: «No lo hemos dado». Vale para mandar, bolsas y programados de esa clase |
+| `DELETE /assignments?groupId=4` | | `{ removed: 12 }`: todos los de esa clase, también los de antes, de una vez o ninguno («Borrar los deberes de este curso»). Programados y guardados se quedan |
+| `PUT /assignments/not-yet` · `GET …?groupId=4` | `{ groupId, ids, on }` | `{ ids, total }`; el `GET`, además, `questions: [TeacherQuestion]`: «No lo hemos dado». Vale para mandar, bolsas y programados de esa clase |
 | `GET /assignments/:id/recipe` · `?classic=1` | | `{ recipe, sentTo: { groupId, day } }`: para «Otra vez» (sin fecha, sin `people`, `rest` → `class`, `pool: null` a la misma clase y con las mismas a otra) |
 | `GET·POST·PATCH·DELETE /assignments/plans[/:id]` | `{ kind, recipe, title?, repeat?, days?, at?, untilDay? }` · `PATCH` además `{ paused }`, `{ skipNext: true }`, `{ prepared: Recipe }` | `{ plan }` |
 | `GET·PUT /assignments/holidays` | `{ days: [{ from, to, name }], off: ['Navidad'] }`, hasta 40 añadidas | `{ days: [{ from, to, name, own }], off }`: las de costumbre vienen **puestas** |
@@ -519,7 +521,8 @@ Todo bajo `/api`, con los errores de hoy (`{ error: { code, message, details } }
 Start = { today: '2027-01-10', group: { id: 4, name: '3.º B', color, grade: 3, people: 24 }, groups: [{ id, name, people }],
   recipe: Recipe,                                      // vacía de paradas y con todo lo demás puesto
   dueChoices: [{ day: '2027-01-11', label: 'Mañana' }, { day: '2027-01-13', label: 'Miércoles' }, { day: '2027-01-15', label: 'Viernes' }], usualDay: '2027-01-15',
-  packs: [{ id: 'mates', name: 'Matemáticas', emoji, colors, style, seconds: [null, 34, 31, 36, 40], hard: true }],   // los suyos primero; hard = «Les está costando»; seconds = por pregunta y dificultad
+  packs: [{ id: 'mates', name: 'Matemáticas', emoji, colors, style, seconds: [null, 34, 31, 36, 40], hard: true,   // los suyos primero; hard = «Les está costando»; seconds = por pregunta y dificultad
+    concepts?: [{ id: 'fracciones', label: 'Fracciones', short: 'las fracciones', plural: true, available: [null, 12, 30, 9, 4] }] }],   // solo Mates y Lengua (§23.1), sin «otras»; las que quedan por dificultad: conceptCounts() dice si se ofrece y con cuántas
   ownPacks: [..], subgroups: [Subgroup], people: [{ userId, alias, avatar }],
   draft: null | { id, title }, again: [{ id, kind: 'path'|'classic', title, count, day }], kept: [{ id, title }],   // again: los 3 últimos DISTINTOS (recetas iguales, una vez)
   can: { calc: true, crossword: true, sounds: true, experto: true }, noSchool: [{ day: '2027-01-15', name: 'Fiesta' }] }
@@ -531,8 +534,8 @@ Preview = { recipe, minutes: 6, warnings: [{ code: 'repeated'|'long'|'few'|'sent
   people: null | [{ userId, alias, avatar, side: 'easier'|'same'|'harder', counts: [7,3,0,0], right: 31, total: 52, shift: 0, noEasier: false, questionIds: [..] }] }   // solo a medida
 
 Item = { id, kind: 'path'|'classic', title, note, dueDay, when: 'now'|'late'|'past', closed, createdAt, audience: 'class'|'some'|'rest', tailored, minutes, repeatable, fixes,
-  people: 24, started: 16, done: 14, canWithdraw: false, kept: false,             // people: sin los que no hace falta que los hagan
-  stops: [{ id, kind, label, packs, total, gone }] }
+  people: 24, started: 16, done: 14, canWithdraw: false, kept: false, keptId: null,   // keptId: el número de lo guardado, para quitar la estrella · people: sin los que no hace falta que los hagan
+  stops: [{ id, kind, label, packs, concept: null | 'Fracciones', total, gone }] }   // concept: solo para el docente; al alumno nunca (publicAssignment lo quita)
 Subgroup = { id, name, icon, userIds: [..] }
 Plan = { id, kind, title, recipe, groupNames, repeat, days: [1], at: '14:00', nextAt: '2027-01-11 14:00', nextDue: '2027-01-15', untilDay, state, problem: null | { code, text }, prepared: null | Preview, updatedAt }
 ```
@@ -585,7 +588,7 @@ Report = { person: { alias, avatar }, group, since, from, to, done: [18, 20], fi
         tell: ['En Ciencias casi todo han sido preguntas fáciles. La hoja no lo dice: cuéntalo tú si hace falta.'],   // solo pantalla
         easy: { shift: 0, byPack: [{ name, text: 'Fácil y media' }] },                 // solo ficha; nunca en el informe
         assignments: [Item + su Person] }
-Steps = { lines: ['A 2 no le puedes quitar 7. Abre una decena.', 'Ahora sí: 12 − 7 = 5', 'Te quedaban 3 decenas: 3 − 1 = 2'], tens: [4, 1], ones: [2, 7], opened: true }
+Steps = { kind: 'resta'|'suma', lines: ['A 2 no le puedes quitar 7. Abre una decena.', 'Ahora sí: 12 − 7 = 5', 'Te quedaban 3 decenas: 3 − 1 = 2'], tens: [4, 1], ones: [2, 7], opened: true }
 ```
 
 ### 7.3 Alumno (`routes/assignments-student.js`)
@@ -607,6 +610,7 @@ Card = { id, kind: 'path'|'classic', title, groupName, aloud /* 1.º y 2.º: tru
   homework?: {…}  /* solo 'classic': el objeto de hoy, para su tarjeta y su partida de siempre */ }
 Stop = { id, kind: 'questions'|'mistakes'|'calc'|'crossword', label, packs?, map?, total: 10, answered: 4, status, right?: 8 /* solo terminada */, gone? }
 Playing = { id, taskId, title, label, kind, pos: 1, stops: 3, answered, total, review?: { index: 1, total: 3, same: false, about: null | { q, yours, right, x, steps } } }
+// Playing viaja en `game.assignment` (preguntas y cálculo) o en `assignment` (crucigrama); Finish, en `summary.assignment` o en `finished.assignment`.
 Finish = { id, right: 8, total: 10, xp, coins, left: 1, next: { taskId, kind, label } | null, done: false, chest: null|'wood'|'coins'|'look'|'none', bonus: 0|30, canFix: 3, secret?: 'INVIERNO' }   // en el final de la partida y del crucigrama, como `assignment`
 Notice = { id: 'new:31'|'tomorrow:31'|'globe:88', kind, title?, count?, dueDay?, minutes?, assignmentId?, coins? }
 ```
@@ -755,7 +759,7 @@ A **una persona**, con lo contestado a la primera, en los últimos 30 días y en
 - **de una clase de cuentas**: 5 respuestas o más y acierta **menos de 1 de cada 3**;
 - **de un planeta entero**: 12 respuestas o más y acierta **el 40 % o menos**.
 
-De **la clase**: 3 personas o más que además sean el 15 % de quienes tienen datos. No cuentan las rápidas ni las paradas a ciegas (§9), los intentos anulados, quien «no hace falta que los haga» ni las preguntas marcadas «No lo hemos dado».
+De **la clase**: 3 personas o más que además sean el 20 % de quienes tienen datos (con el 15 % de la primera versión, en clases de 16 a 20 la frase salía por azar entre el 5 y el 9,7 % de las veces; con el 20 %, 4,7 % como mucho en cualquier tamaño de clase [calculado exacto]). No cuentan las rápidas ni las paradas a ciegas (§9), los intentos anulados, quien «no hace falta que los haga» ni las preguntas marcadas «No lo hemos dado».
 
 [ejecutado, `pruebas/cierre/umbral.mjs`] Con cuentas: a quien acierta 65 de cada 100 se le señala por azar el 5,6 % de las veces como mucho; la frase de la clase (3 de 24 iguales) sale por azar el 4,2 %, y el 0,6 % si aciertan 70. Encuentra al 74-88 % de quienes de verdad no saben. Con un planeta entero, la frase sale por azar menos del 2 %. La regla anterior (4 respuestas y 40 %) señalaba al 12,6 % y sacaba la frase el 60 % de las veces.
 
@@ -779,9 +783,9 @@ De **la clase**: 3 personas o más que además sean el 15 % de quienes tienen da
 - A medida no se enseña cuántas acierta la clase de media en ningún sitio.
 
 ### 13.3 Refuerzo y reto
-Abren un panel al lado con todo puesto: **Mandar** (dos toques en total) o **Cambiar algo antes**, que va a la pantalla de mandar **rellena**. En el refuerzo se elige con un toque, y la primera viene puesta:
+Abren un panel al lado con todo puesto: **Mandar** (dos toques en total) o **Cambiar algo antes**, que va a la pantalla de mandar **rellena**. En el refuerzo se elige con un toque, y la primera viene puesta (aprobado por el dueño, §26.1):
+- **A toda la clase, a medida.** «A estas 9, más sencillas; al resto, las suyas.» Es una receta `class`, a medida, con `shift: -1` para esas 9. No señala a nadie.
 - **Solo a estas 9.** Al lado: «No pone «refuerzo», pero si se preguntan entre ellos verán que no los tienen todos.»
-- **A toda la clase, a medida.** «A estas 9, más sencillas; al resto, las suyas.» Es una receta `class`, a medida, con `shift: -1` para esas 9. No señala a nadie. (Cuál viene puesta, §26.1.)
 
 Van esas personas, la parada, la fecha de costumbre y un título neutro: «Restas» o «Más restas» si ya hubo unos «Restas». Nada se manda hasta tocar **Mandar**. Refuerzo: 10 del mismo concepto, `shift: -1`, o 10 del tema, a medida, `shift: -1`. Reto: `shift: +2`. La palabra «refuerzo» no pasa de ese botón. Si ya tienen abiertos unos iguales, se dice.
 
@@ -1032,7 +1036,7 @@ El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay n
 **Sin interruptor nuevo.** Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado) sí se comprueba y, si falta algo, se para y lo dice. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
-- `VIEWS_VERSION` sube a **la siguiente libre al unir** (publicada 10; torneo 11; Clásicos, la que sea) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
+- `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
 - Una pestaña vieja ve los de antes, puede seguir mandando de los de antes y, al abrir otra pantalla, le sale «Hay una versión nueva del juego». Con una partida nueva a medias, `client_outdated`. El aviso de versión nueva sale al volver al camino, nunca a mitad de una parada.
 
 ### 19.3 Vuelta atrás a la versión anterior
@@ -1078,7 +1082,7 @@ Se hacen, puntúan, pagan y se corrigen **igual que hoy**: mismas preguntas, dif
 7. Migración: dos veces; sobre base con datos.
 
 **De integración** (`tests/integration/deberes-*.test.js`)
-1. **No se nota**: dos personas de la misma tanda, una con receta 0 y otra con la 6. **Todas** sus respuestas del servidor (lista, camino, partida, corrección, final, reanudar, `409 active_game`, crucigrama, exportación) son iguales campo a campo salvo las preguntas y sus textos; con los mismos aciertos, mismas monedas, XP y puntos. Y a medida frente a sin medida, y de grupo frente a de toda la clase: mismos nombres de campo y los mismos con `null`. **Entran también `/api/stats`, los logros y las misiones.** De la exportación de la cuenta se comparan todas las tablas menos `answer_stats` y `wrong_answers`, que sí llevan la dificultad de verdad (§17).
+1. **No se nota**: dos personas de la misma tanda, una con receta 0 y otra con la 6. **Todas** sus respuestas del servidor (lista, camino, partida, corrección, final, reanudar, `409 game_in_progress`, crucigrama, exportación) son iguales campo a campo salvo las preguntas y sus textos; con los mismos aciertos, mismas monedas, XP y puntos. Y a medida frente a sin medida, y de grupo frente a de toda la clase: mismos nombres de campo y los mismos con `null`. **Entran también `/api/stats`, los logros y las misiones.** De la exportación de la cuenta se comparan todas las tablas menos `answer_stats` y `wrong_answers`, que sí llevan la dificultad de verdad (§17).
 2. La tercera, sin fila: `404` en todo, igual que un número inventado; sin aviso ni globo rojo.
 3. Ninguna solución en ninguna respuesta de alumno antes de contestar (recorrido en profundidad).
 4. Los 10 segundos: no sale en `/mine` ni en `/me`; Deshacer no deja nada; el mismo `requestId` no manda dos.
@@ -1107,7 +1111,7 @@ Los encargos, listos para copiar, en `plan/PARTES.md`.
 
 ### 22.1 Paso 0 (una persona, antes que nadie)
 **Se empieza desde la rama que ya tenga unidos el torneo y Clásicos.** Si Clásicos se retrasa, desde el torneo, y Cálculo se queda en `available() = false` hasta que llegue. No desde la publicada: los tres tocan los mismos archivos (§22.4).
-`server/db/migrations/570_assignments.js` · `shared/assignments.js` (constantes y puras, con sus pruebas) · `public/js/art/deberes.js` (de `maquetas/arte-mision.js`: `escenaEl`, `paradaEl`, `globoEl`, y `bloquesEl(steps)`) · `public/js/ui/nota.js` (`Nota`, `Escuchar`) · `tests/deberes-kit.js` (mete deberes nuevos **directamente en las tablas**: clase, tanda, paradas de cada tipo, personas, trabajos) · `tests/fixtures/deberes-api.json` (**una respuesta de ejemplo por ruta**, con las formas de §7) · `server/services/assignments.js` (junta las piezas de `services/assignments/` y las expone en `ctx.services.assignments`) y los tres archivos de rutas, que contestan `501` · **todos** los archivos de `services/assignments/`, creados ya con sus funciones y la firma de abajo, lanzando `501` (si `assignments.js` importa uno que falta, el cargador se salta el servicio entero) · la línea `assignment` de `SOLO_MODES` en `shared/constants.js` · la prueba «no se nota» (§21, 1) y la de la lista cerrada (17) escritas contra el ejemplo de la API, para que las partes 2, 3 y 5 las tengan desde el primer día · `tools/comprobar-deberes.mjs`, que lee una base y dice si algo no cuadra (todo hecho y sin cofre, programados con la hora pasada, trabajos abiertos de deberes cerrados).
+`server/db/migrations/580_assignments.js` · `shared/assignments.js` (constantes y puras, con sus pruebas) · `public/js/art/deberes.js` (de `maquetas/arte-mision.js`: `escenaEl`, `paradaEl`, `globoEl`, y `bloquesEl(steps)`) · `public/js/ui/nota.js` (`Nota`, `Escuchar`) · `tests/deberes-kit.js` (mete deberes nuevos **directamente en las tablas**: clase, tanda, paradas de cada tipo, personas, trabajos) · `tests/fixtures/deberes-api.json` (**una respuesta de ejemplo por ruta**, con las formas de §7) · `server/services/assignments.js` (junta las piezas de `services/assignments/` y las expone en `ctx.services.assignments`) y los tres archivos de rutas, que contestan `501` · **todos** los archivos de `services/assignments/`, creados ya con sus funciones y la firma de abajo, lanzando `501` (si `assignments.js` importa uno que falta, el cargador se salta el servicio entero) · la línea `assignment` de `SOLO_MODES` en `shared/constants.js` · la prueba «no se nota» (§21, 1) y la de la lista cerrada (17) escritas contra el ejemplo de la API, para que las partes 2, 3 y 5 las tengan desde el primer día · `tools/comprobar-deberes.mjs`, que lee una base y dice si algo no cuadra (todo hecho y sin cofre, programados con la hora pasada, trabajos abiertos de deberes cerrados).
 **Listo cuando** la migración pasa la ida y vuelta y las pantallas pueden arrancar con el ejemplo.
 
 ### 22.2 Cinco partes a la vez
@@ -1119,7 +1123,7 @@ En la tabla, `services/`, `routes/` y `lib/` están en `server/`; `views/`, `cor
 | **1 · Mandar (servidor)** | `services/assignments/{recipe,build,tailor,texts,manage,plans,calendar,search,start,subgroups}.js`, `routes/assignments-teacher.js` | `services/homework.js` (exponer `tools`; sumar al globo rojo), `services/groups.js` (entrar y salir; `assignmentsOpen`), `services/customPacks.js` («Mis preguntas»), `services/{images,sounds,accountData}.js` |
 | **2 · Hacer (servidor)** | `services/assignments/{play,finish,student,review,goal,notices,calc}.js`, `routes/assignments-student.js`, `tools/similar-questions.mjs`, `content/parecidas.json` | `services/groups/attempts.js`, `services/games.js`, `services/solo/{rules,views}.js`, `services/soloEngine.js`, `services/{activity,stats,achievements,adults,powerups}.js`, `services/crosswords.js`, `shared/crosswords.js`, `lib/crosswordBoard.js`, `routes/{games,crosswords}.js` |
 | **3 · Seguir y pizarra (los dos lados)** | `services/assignments/{report,insight,people,board,csv}.js`, `routes/assignments-report.js`; `views/mis-clases/nuevos-{resultados,ficha,informe}.js`, `views/pizarra-deberes.js`, `shared/home-ideas.js`; `css/views/{deberes-profe,pizarra-deberes}.css` | `services/{groupProgress,classReports}.js`, `views/mis-clases/profe-ficha.js` |
-| **4 · Pantallas de mandar** | `views/mis-clases/mandar.js`, `views/mis-clases/mandar/{estado,paradas,quien,cuando,opciones,ver,elegir,propia,crucigrama,calculo,medida}.js`, `views/mis-clases/{nuevos-lista,grupos,vacaciones}.js`; `css/views/mandar.css` | `views/mis-clases.js`, `views/mis-clases/{profe-clase,profe-lista,profe-alumnos,profe-ajustes,profe-deberes}.js`, `views/inicio/clases-profe.js` |
+| **4 · Pantallas de mandar** | `views/mis-clases/mandar.js`, `views/mis-clases/mandar/{estado,paradas,quien,cuando,opciones,ver,elegir,propia,crucigrama,cuentas,medida}.js`, `views/mis-clases/{nuevos-lista,grupos,vacaciones}.js`; `css/views/mandar.css` | `views/mis-clases.js`, `views/mis-clases/{profe-clase,profe-lista,profe-alumnos,profe-ajustes,profe-deberes}.js`, `views/inicio/clases-profe.js` |
 | **5 · Pantallas del alumno** | `views/deberes.js`, `views/deberes/{agenda,camino,fin,cofre,repaso,mensaje,globo,textos}.js`; `css/views/deberes.css` | `views/mis-clases/{alumno,alumno-comun,avisos}.js`, `views/inicio/{deberes,comun}.js`, `views/{inicio,modos,juegos,cruci-inicio}.js`, `views/juegos/pendiente.js`, `online/global.js`, `core/{launch,routes}.js`, `views/partida.js` y `partida/`, `views/resultados.js` y `resultados/`, `views/cruci-partida.js` y `cruci-partida/` |
 
 - **Una mano por archivo compartido.** Quien necesite un cambio en uno que no es suyo lo pide a su dueño. Las rutas de todas las partes (también `#/pizarra/…`) las da de alta la 5 en `core/routes.js`, en su primer rato.
@@ -1143,7 +1147,7 @@ assignments.calc = { available(), pick({ ops, tables, carry, grade, step, count,
 `services/assignments/calc.js` (parte 2). `conceptOf`, `carries`, `mistakeOf` y `stepsOf` no dependen de nadie y se hacen ya. `pick`, `again`, `note` y `levelOf` esperan a que Clásicos esté en la rama: su copia ya tiene la migración 565, `shared/clasicos/calculo.js` y `services/classics.js` con `noteCalc(userId, …)` y `trackOf(userId, grade)` [visto]; le falta `quiet`. Mientras, `available()` es `false`. **Todo lo demás se puede publicar sin ella**, pero la frase de «restar llevando» y su refuerzo salen con ella: conviene esperarla.
 
 ### 22.4 Lo que se pide a otros equipos
-- **Clásicos**: `noteCalc(…, { quiet: true })` (§4.3); que el recuadro de deberes salga en su Inicio y cuente en su globo rojo (`CLASICOS.md` línea 45 los quita).
+- **Clásicos** (hecho al juntar): `noteCalc(…, { quiet: true })` guarda las cuentas pero no sube sus contadores ni sus logros (§4.3); el recuadro de deberes sale en su Inicio y cuenta en su globo rojo.
 - **Temporadas**: su meta se llama «Meta de la temporada» y no se pinta en el mismo recuadro que el globo. Los aciertos de preguntas y de Cálculo les llegan por el evento de siempre; los del crucigrama no, como hoy.
 - **Torneo**: no se le pide nada, pero toca los mismos archivos. Por eso el orden es torneo, Clásicos y después esto. [comparado con los cambios de las dos copias]
   - Torneo ya cambia: `services/{images,sounds,accountData,stats,classReports,profile,achievements}`, `shared/{constants,catalog,version}.js`, `core/{routes,ws}.js`, `online/global.js`, `views/{ayuda,estadisticas,perfil,unirse,panel-profe}.js`, `views/partida/textos.js`, `tests/fixtures/vistas-version.json`.
@@ -1151,6 +1155,19 @@ assignments.calc = { available(), pick({ ops, tables, carry, grade, step, count,
 
 ### 22.5 Orden al juntar
 0 → 1 → 2 → 3 → 4 → 5 → cálculo. **Quien junta** toca `shared/version.js`, `tests/fixtures/vistas-version.json`, `views/ayuda.js` (cómo se manda, a medida, hasta dónde llega que no se note), `views/privacidad.js`, `docs/{CLASES,API,CLIENT,CONTROL}.md` (un enlace a este) y pasa la revisión de textos: *a medida, refuerzo, nivel, tarde, dificultad* no salen en ningún archivo de la parte 5. Antes de publicar: el dueño ve las pantallas y da permiso. **Consejo**: publicar en dos veces. Primero mandar, hacer, resultados y cofre; una semana después, los programados y el globo, que son lo que corre solo de noche.
+
+### 22.6 Lo que cambió al juntar
+- **El «Repaso» de siempre** enseñaba la etiqueta de dificultad de verdad de lo fallado en unos deberes: quien iba a medida la veía. Ahora esas preguntas (las contestadas en deberes de §5 o arregladas en su repaso) salen **sin etiqueta** y pagan y puntúan como las de su curso (`play.hushed`); por dentro se apunta la de verdad. Lo fallado jugando sigue igual. Lo prueba `tests/integration/deberes-peticiones.test.js`.
+- **La frase**: hacen falta 3 personas y el **20 %** (era el 15 %) (§13.1). Los contenidos de Mates y Lengua piden **8 respuestas** por persona, no 5: con 5 salía por azar hasta el 11,5 % de las veces [simulado].
+- **El error de «ya tienes una partida»** es `game_in_progress`, el de hoy, no `active_game`.
+- **Palabra secreta de varias palabras**: `sheets` va en la lista cerrada (solo longitudes), para saber por dónde se parte.
+- **Inicio de quien da clase**: la ventana de la racha no sale sola (sumaba un toque a los 3 de §1). Los premios de racha y el del día siguen donde estaban.
+- **Archivos que no estaban en §22.2**: `services/assignments/facts.js`; `views/deberes/{datos,comun,avisos,premios}.js`, `views/mis-clases/de-antes.js`, `views/cruci-partida/deberes.js`; `views/mis-clases/mandar/{comun,curso}.js`, `views/mis-clases/nuevos-piezas.js`; `css/nota.css`; en `tests/`, `deberes-jugar.js`, `integration/deberes-resultados-kit.js` e `integration/deberes-peticiones.test.js`. `mandar/cuentas.js` se llama así, y no `calculo.js`, porque una prueba vigila que `shared/clasicos/calculo.js` no llegue al navegador.
+- **Cambiar las paradas de unos ya mandados** cambia también el título, si lo había puesto el juego. El escrito a mano se queda.
+- **La Ayuda** cuenta lo de «a medida» y hasta dónde llega que no se note (§3.3) **solo a las cuentas docentes**: esa pantalla también la abren los alumnos.
+- **Las cuentas se leen en grande** («93 − 6») y, en el pie del camino, el nombre de la parada no se parte: si no cabe, el botón va en dos líneas.
+- **Publicar en dos veces**: hoy va todo encendido. No hay un interruptor para dejar fuera los programados y el globo.
+- **Sin construir**: «Crucigramas con tus palabras» (`words`, §6): la receta que lo pida contesta `400`.
 
 ---
 
@@ -1169,7 +1186,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 9. **Los lunes, en Inicio**, una línea sin nombres: «Restar llevando se resiste. Repasar en la pizarra · 5 minutos».
 10. **Curso propio por grupo**, para aulas con varios cursos.
 
-### 23.1 Contenidos de Mates y Lengua: hecho, sin enchufar
+### 23.1 Contenidos de Mates y Lengua: hecho y enchufado
 
 **Archivos**: `content/conceptos/mates.json` (610) y `lengua.json` (648). Son 1.258 de las 4.134; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
 
@@ -1218,7 +1235,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 **Falta por enchufar**
 1. **Elegir el contenido al mandar**: «Mates › Fracciones» en la parada de preguntas, con un campo nuevo en la receta (§6), solo lo que se ofrece en el curso y contando de verdad las que quedan (Panel, «No lo hemos dado», dificultad elegida a mano). La tabla es la foto de hoy: se cuenta en el momento, no se copia.
-2. **Usarlo en la frase** (§13.2): «A 9 les cuestan **las fracciones**.», con `short` y el umbral de §13.1 para una clase de cuentas (5 respuestas o más y menos de 1 de cada 3; 3 personas y el 15 %). Solo cuenta el contenido principal y nunca «otras». Ese umbral está medido con cuentas: antes de usarlo hay que medirlo con preguntas, porque con cuatro respuestas se acierta 1 de cada 4 por azar, y en Verdadero o falso, la mitad.
+2. **Usarlo en la frase** (§13.2): «A 9 les cuestan **las fracciones**.», con `short` y el umbral de §13.1 para una clase de cuentas (5 respuestas o más y menos de 1 de cada 3; 3 personas y el 20 %). Solo cuenta el contenido principal y nunca «otras». Ese umbral está medido con cuentas: antes de usarlo hay que medirlo con preguntas, porque con cuatro respuestas se acierta 1 de cada 4 por azar, y en Verdadero o falso, la mitad.
 3. «Les cuesta» o «les cuestan»: `short` no lo dice («la ortografía», «las tildes», «leer y escribir números»). Hace falta un dato más o una regla.
 4. «Restar llevando» sigue siendo solo de Cálculo: aquí el contenido es «las sumas y las restas».
 
@@ -1260,7 +1277,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 ## 26. Para el dueño (se construye con lo propuesto si no dice otra cosa)
 
-1. **El refuerzo, ¿solo a quienes han fallado o a toda la clase a medida?** Se construyen las dos, a un toque. Viene puesta «Solo a estas 9», que es lo aprobado. **Se recomienda poner de salida la otra**: quien falla no tiene más deberes que el resto y nadie nota nada.
+1. **El refuerzo, ¿solo a quienes han fallado o a toda la clase a medida?** Se construyen las dos, a un toque. **Aprobado: viene puesta «A toda la clase, a medida»**: quien falla no tiene más deberes que el resto y nadie nota nada.
 2. **¿Etiquetar ya Mates y Lengua por contenidos** (Fracciones, Restar llevando, Adjetivos…)? Se recomienda que sí, a la vez y aparte: sin eso, 10 de Mates pueden traer cosas no dadas. Mientras, se ven 3 de las 10 antes de mandar y existe «No lo hemos dado».
 3. «A medida» sale **apagado** y cada docente lo enciende la primera vez.
 4. En los nuevos cuenta **lo que sacan a la primera**; ya no se puede ordenar por «Nota más baja».

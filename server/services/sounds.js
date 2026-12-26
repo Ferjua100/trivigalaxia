@@ -79,6 +79,7 @@ export default function createSoundsService(ctx) {
       "SELECT value FROM app_kv WHERE key = 'solo:parked' AND instr(value, 'audio:') > 0", // apartadas al apagar: aquí aún no han vuelto (services/games.js)
       "SELECT state FROM saved_rooms WHERE instr(state, 'audio:') > 0", // al arrancar se limpia antes de recuperar las salas (AULA §4)
       "SELECT state FROM board_saved_rooms WHERE instr(state, 'audio:') > 0",
+      "SELECT body FROM assignment_texts WHERE media = 1 AND instr(body, 'audio:') > 0", // las de los deberes nuevos (docs/DEBERES.md §5)
     ].map((query) => db.prepare(query).pluck()),
   };
 

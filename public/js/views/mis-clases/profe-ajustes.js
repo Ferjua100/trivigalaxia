@@ -5,9 +5,12 @@ import { Button, Panel, Switch, confirmDialog, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { porRevisar } from './avisos.js';
 import { actionFailed, classForm } from './profe-comun.js';
+import { HomeworkSettings } from './mandar/curso.js';
 
-export function SettingsTab({ ctx, id, S, patchGroup, groupChanged }) {
+export function SettingsTab({ ctx, id, S, patchGroup, groupChanged, homeworkChanged }) {
   let dirty = false, form = null;
+  const homework = HomeworkSettings({ ctx, id, S, onDeleted: homeworkChanged });       // fiestas, lo que no habéis dado y borrar los del curso
+  homework.load();
 
   const saveBtn = Button({ label: 'Guardar cambios', icon: 'check', disabled: true, dataset: { act: 'guardar' }, onClick: save });
   function setDirty(value) { dirty = value; saveBtn.setDisabled(!value); }
@@ -61,6 +64,7 @@ export function SettingsTab({ ctx, id, S, patchGroup, groupChanged }) {
         h('ul.mcp-privacy',
           h('li', icon('ojo', { size: 22 }), h('span', h('b', 'Tú: '), 'su apodo, cuándo juega, sus aciertos por tema y sus deberes, desde que entra en la clase.')),
           h('li', icon('ojo-off', { size: 22 }), h('span', h('b', 'Los alumnos: '), 'solo lo suyo. No ven a sus compañeros ni el «nombre en clase».')))),
+      homework.nodes,
       Panel({ pad: 'sm', title: 'Borrar la clase', icon: 'borrar', class: 'mcp-panel' },
         h('p.mcp-settings__text', 'Se borran la clase, sus deberes y sus resultados.'),
         h('div.mcp-settings__row', Button({ label: 'Borrar la clase', icon: 'borrar', variant: 'danger', size: 'sm', dataset: { act: 'borrar' }, onClick: remove })))));

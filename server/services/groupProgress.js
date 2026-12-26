@@ -67,6 +67,7 @@ export default function createGroupProgressService(ctx) {
       if (!byStudent.has(row.userId)) byStudent.set(row.userId, []);
       byStudent.get(row.userId).push(row);
     }
+    const newOnes = ctx.services.assignments.parts.report.countsOf(groupId);   // los deberes nuevos (docs/DEBERES.md §7), aparte de los de siempre
     const students = groups.members(groupId).map((member) => {
       const mine = byStudent.get(member.userId) ?? [];
       return {
@@ -74,6 +75,7 @@ export default function createGroupProgressService(ctx) {
         ...line(mine.reduce((n, r) => n + r.answers, 0), mine.reduce((n, r) => n + r.correct, 0)),
         homeworkDone: member.homework.done,
         homeworkTotal: member.homework.total,
+        assignments: newOnes.get(member.userId) ?? { done: 0, total: 0 },
         topics: Object.fromEntries(mine.map((r) => [r.packId, line(r.answers, r.correct)])),
       };
     });
@@ -94,7 +96,7 @@ export default function createGroupProgressService(ctx) {
     const { topics, students } = progress(teacherId, groupId, days);
     const byStudent = [
       ['Alumno', 'Nombre en clase', 'Respuestas', 'Aciertos', '% de acierto', 'Deberes hechos', 'Deberes mandados', ...topics.map((t) => `${t.name} (%)`)],
-      ...students.map((s) => [s.username, s.alias, s.answers, s.correct, s.accuracy, s.homeworkDone, s.homeworkTotal, ...topics.map((t) => s.topics[t.packId]?.accuracy)]),
+      ...students.map((s) => [s.username, s.alias, s.answers, s.correct, s.accuracy, s.homeworkDone + s.assignments.done, s.homeworkTotal + s.assignments.total, ...topics.map((t) => s.topics[t.packId]?.accuracy)]),
     ];
     const byTopic = [
       ['Tema', 'Asignatura', '% de acierto', 'Aciertos', 'Respuestas', 'Alumnos'],
@@ -146,7 +148,7 @@ export default function createGroupProgressService(ctx) {
     const member = groups.requireMember(groupId, userId);
     const rows = sql.ofMember.all({ groupId, userId, from: fromOf(days) ?? ALWAYS });
     return {
-      member,
+      member: { ...member, assignments: ctx.services.assignments.parts.report.countsOf(groupId).get(userId) ?? { done: 0, total: 0 } },
       days,
       topics: topicsOf(rows.map((row) => ({ ...row, userId }))),
       byDifficulty: DIFFICULTY_IDS.map((d) => {

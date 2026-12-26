@@ -11,7 +11,12 @@ const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 'key_id'],
   // de un mensaje secreto, lo escrito; no el tablero ni si alguien se ha quejado o no le ha llegado: quien lo mandó no tiene que enterarse por aquí
   crossword_messages: ['board', 'reported_at', 'reviewed_at', 'held'], crossword_message_groups: ['reviewed_at'], crossword_sends: ['to_hidden', 'gesture_held'],
-  classic_pairs: ['rival_id'] };      // con quién ha jugado a los clásicos no es solo cosa suya
+  classic_pairs: ['rival_id'],      // con quién ha jugado a los clásicos no es solo cosa suya
+  // de unos deberes, lo que solo sabe su docente: qué le ha tocado y por qué, que no hacía falta que los hiciera o que se anuló un intento (docs/DEBERES.md §17)
+  assignment_people: ['picks', 'excused_at'], assignment_work: ['void'] };
+// Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
+// No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.
+const NOT_EXPORTED = new Set(['class_subgroup_members', 'class_member_prefs', 'assignment_levels']);
 // Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
@@ -107,7 +112,7 @@ export default function createAccountDataService(ctx) {
     const user = ctx.services.users.requireById(userId);
     const tables = {};
     for (const rule of userTables(db)) {
-      if (rule.table === 'users') continue;
+      if (rule.table === 'users' || NOT_EXPORTED.has(rule.table)) continue;
       const owner = OWNER_COLUMN[rule.table];
       const rows = rowsOf(rule, userId).filter((row) => !owner || row[owner] === userId).map((row) => readable(rule.table, row));
       if (rows.length) tables[rule.table] = rows;

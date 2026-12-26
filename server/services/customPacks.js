@@ -33,6 +33,7 @@ const STAND_IN = 'write';
 const EXTRA_KEYS = [...new Set(Object.values(FORMAT_KEYS).flat())].filter((key) => !['o', 'a', 'oi'].includes(key));
 /** Listas con una imagen por respuesta o por tarjeta. */
 const CARD_PICTURES = ['oi', 'li', 'ri'];
+const OWN_PACK_KEY = 'assignments:ownPack', OWN_PACK_NAME = 'Mis preguntas';   // docs/DEBERES.md §4.1
 const pictureKeys = (question) => ['img', ...CARD_PICTURES].filter((key) => question[key]);
 const TEACHER_ONLY = 'Crear y cambiar paquetes es cosa de profes. La cuenta de profe se activa en la Zona de adultos.';
 const PACK_OFF = 'Tu profe ha apagado este paquete por ahora.';
@@ -533,6 +534,27 @@ export default function createCustomPacksService(ctx) {
     });
   }
 
+  /**
+   * Guarda una pregunta escrita al mandar deberes en «Mis preguntas», un paquete normal que se crea la primera vez (docs/DEBERES.md §4.1). Lleno, sigue en
+   * «Mis preguntas 2». Si lo borra, se hace otro. @returns {{ question: object, pack: object }} como addQuestion
+   */
+  function addOwnQuestion(userId, input) {
+    const { users } = ctx.services;
+    return ctx.tx(() => {
+      assertAuthor(userId);
+      let row = sql.getPack.get(users.getData(userId, OWN_PACK_KEY, 0));
+      if (row?.user_id !== userId || sql.countQuestions.get(row.id).n >= CUSTOM_LIMITS.maxQuestions) {
+        const taken = new Set(list(userId).map(({ name }) => name));
+        let name = OWN_PACK_NAME;
+        for (let n = 2; taken.has(name); n += 1) name = `${OWN_PACK_NAME} ${n}`;
+        const { id } = create(userId, { name });
+        users.setData(userId, OWN_PACK_KEY, id);
+        row = { id };
+      }
+      return addQuestion(userId, row.id, input);
+    });
+  }
+
   /** Sustituye una pregunta entera. Devuelve { question, pack }. */
   function updateQuestion(userId, packId, questionId, input) {
     assertAuthor(userId);
@@ -852,7 +874,7 @@ export default function createCustomPacksService(ctx) {
 
   return {
     list, get, create, update, remove, duplicate,
-    addQuestion, updateQuestion, removeQuestion, reorder,
+    addQuestion, addOwnQuestion, updateQuestion, removeQuestion, reorder,
     importQuestions, createFromExport, exportPack,
     describe, listPlayable, requirePlayable, isRoomPack, isTracked, isReviewable, lookOf,
     setStore, switchStore, storePacks, teacherPacks, requireBuyable, addOwner, removeAllOf,

@@ -7,6 +7,9 @@ import { toIso } from '../../lib/dates.js';
 import { canWalk } from './ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
 
+/** null en el Repaso de siempre, si la pregunta es de unos deberes nuevos (assignments/play.js, hushed): ahí no se dice la dificultad. */
+const shownD = (q) => (q.hushed ? null : q.d);
+
 /**
  * Última pregunta ya corregida (fase 'feedback'), tal como se mostró: para repintar la corrección al
  * reanudar desde otro dispositivo. Sin tiempos ni comodines; la solución va en `result`. En la Escalera estelar lleva además
@@ -18,7 +21,7 @@ export function lastQuestionView(state, getQuestion, questions) {
   const q = entry ? getQuestion(entry.id) : null;
   if (!q) return null;
   return {
-    number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questions.face(q, entry.order, { solved: true }),
+    number: entry.index + 1, id: q.id, packId: q.packId, d: shownD(q), t: q.t, q: q.q, ...questions.face(q, entry.order, { solved: true }),
     // Escalera estelar: las respuestas que tacharon sus comodines, para repintarla igual en otro dispositivo
     ...(state.ladder && { eliminated: [...(entry.eliminated ?? [])] }),
   };
@@ -46,7 +49,7 @@ export function questionView(state, q, now, questions) {
     number: state.index + 1,
     id: q.id,
     packId: q.packId,
-    d: q.d,
+    d: shownD(q),
     t: q.t,
     q: q.q,
     ...face,
@@ -96,7 +99,7 @@ export function ladderView(state, coinsLeftToday = null) {
 
 /** Datos públicos del intento de deberes (lista blanca), o null en los demás modos. */
 function homeworkView({ homework }) {
-  if (!homework) return null;
+  if (!homework || homework.kind === 'assignment') return null; // los nuevos van en `assignment` (services/assignments/play.js, positionOf)
   const { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs } = homework;
   return { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs };
 }
@@ -175,7 +178,7 @@ export function answersView(state, getQuestion, questions) {
       number: entry.index + 1,
       id: entry.id,
       packId: entry.packId,
-      d: entry.d,
+      d: q?.hushed ? null : entry.d,
       t: typeOf(entry, q),
       q: q?.q ?? '',
       ...questions.face(q ?? { t: typeOf(entry, q) }, q ? entry.order : null, { solved: true }),

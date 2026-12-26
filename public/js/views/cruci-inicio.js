@@ -28,11 +28,13 @@ import { cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpN
 import { openHelps } from './cruci-partida/ayudas.js';
 import { crownPic, expertLook, framePic, giantPic, goToGiant, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
+import { HomeworkStrip } from './inicio/deberes.js';
 
 export default async function view(ctx) {
   await Promise.all([cruCss('inicio'), useExtraCss()]);
   const el = pantalla('cruc-inicio');
   const premios = CommonPrizes(ctx);       // premio diario, misiones, cofres y logros: son de la cuenta, no de un juego
+  const deberes = HomeworkStrip(ctx);       // sus deberes, si está en una clase
   let datos = inicioGuardado(ctx), toca = null, pintado = false;
 
   /** Con todo lo normal hecho: el primer gigante que falte y, si no, un mapa en el que queden coronas. */
@@ -136,7 +138,7 @@ export default async function view(ctx) {
 
   function pintar() {
     const lado = h('div.cruc-inicio__lado', diario(), bolsa(), premios.el);
-    mount(el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), gigante(), puertas(), tira()), lado));
+    mount(el, deberes.el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), gigante(), puertas(), tira()), lado));
     const lista = el.querySelector('.cruc-tira__lista'), aqui = lista?.querySelector('.es-actual');
     requestAnimationFrame(() => { if (aqui?.isConnected) lista.scrollLeft = aqui.offsetLeft - (lista.clientWidth - aqui.offsetWidth) / 2; });      // con muchos mapas, la tira empieza por el suyo
     if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-aviso-gig, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); }
@@ -163,5 +165,7 @@ export default async function view(ctx) {
   if (datos?.resume) pintar(); else mount(el, hueso());
   cargar(true);
   onControl(ctx, () => cargar(true));
+  deberes.paint();
+  deberes.load().catch(() => {});       // sin conexión se queda con lo que se sabía
   return el;
 }

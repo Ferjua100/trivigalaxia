@@ -28,6 +28,8 @@ export const SOLO_RULES = Object.freeze({
   maxPacksPerGame: 60,
 });
 
+// Deberes: ver `homework` y `assignment`, al final.
+const HOMEWORK_RULES = { total: null, timer: false, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: false };
 /**
  * Qué cambia de un modo a otro. `total` = nº de preguntas (null = sin fin), `timer` = hay tiempo
  * por pregunta, `clockMs` = reloj global (`clockMaxMs` = lo más que puede durar la partida), `lives` = vidas, `choosePacks` = el jugador elige planetas,
@@ -47,7 +49,9 @@ export const MODE_RULES = Object.freeze({
   daily: { total: SOLO_MODES.daily.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: true },
   review: { total: SOLO_MODES.review.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: true, earlyFinish: false, perfectBonus: false },
   // Deberes (docs/CLASES.md): sin prisas ni comodines. El número de preguntas es el de las que faltan en el intento.
-  homework: { total: null, timer: false, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: false },
+  homework: HOMEWORK_RULES,
+  // Los deberes nuevos (docs/DEBERES.md §8.1): lo mismo. Una pestaña anterior no los conoce.
+  assignment: { ...HOMEWORK_RULES, views: 14 },
 });
 
 /** Lo que una partida de ese modo aguanta sin actividad antes de cerrarse sola. */
@@ -77,7 +81,9 @@ export const LADDER_RULES = Object.freeze({
   lumiLines: 4,
 });
 
-export const SOLO_MODE_IDS = Object.freeze(Object.keys(MODE_RULES));
+export const SOLO_MODE_IDS = Object.freeze(Object.keys(MODE_RULES).filter((mode) => mode !== 'assignment'));
+/** Todos los que se pueden crear: los de arriba y los deberes nuevos. */
+export const GAME_MODE_IDS = Object.freeze(Object.keys(MODE_RULES));
 /** Los modos que elige el jugador: los deberes los manda el profe y no salen en récords ni en estadísticas por modo. */
 export const CHOSEN_MODE_IDS = Object.freeze(SOLO_MODE_IDS.filter((mode) => mode !== 'homework'));
 

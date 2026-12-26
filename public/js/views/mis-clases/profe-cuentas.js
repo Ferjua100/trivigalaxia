@@ -76,7 +76,7 @@ const resistedList = (list) => h('ul.mcc-hard.mcc-hard--one', list.slice(0, 10).
 export const trackText = ({ grade, base, level }) => [`Curso ${course(grade)}`, base ? `ha elegido ${course(base)}` : null, level ? `le salen de ${course(level)}` : null].filter(Boolean).join(' · ');
 function memberList(members, groupId) {
   const played = members.filter((m) => m.answers || m.base), rest = members.length - played.length;
-  return [h('ul.mcc-people', played.map((m) => h('li', h('a', { href: `#/mis-clases/${groupId}?alumno=${m.id}` }, m.name), h('span', trackText(m)),
+  return [h('ul.mcc-people', played.map((m) => h('li', h('a', { href: `#/mis-clases/${groupId}/alumno/${m.id}?ver=juego&alumno=${m.id}` }, m.name), h('span', trackText(m)),
     h('span.mcc-people__n', m.answers ? `${m.correct} bien de ${m.answers}` : 'Nada en este periodo')))),
   rest ? h('p.mcp-none', `${plural(rest, 'persona', 'personas')} aún no ${rest === 1 ? 'ha' : 'han'} jugado con cálculo.`) : null];
 }

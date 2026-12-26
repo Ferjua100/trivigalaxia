@@ -42,7 +42,7 @@ En las maquetas los colores se llaman en español; en el proyecto, `red yellow g
   { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' }]) }
 ```
 Los `id` son los de siempre a propósito: cada pantalla común marca en el menú el sitio que dice su ruta (`/amigos` → `online`), y `tests/unit/crucigramas-portal.test.js` exige que `inicio`, `online`, `tienda` y `perfil` estén en el menú de **todos** los juegos. Así pasa sin cambiarlo (comprobado en una copia).
-Los puntos rojos salen solos por la rama general de `installNavBadges` (`views/inicio/comun.js`): amigos en `online`, premios y misiones en `inicio`, logros en `perfil`. Una línea más, de D: con `classics`, en `inicio` **no** se suman la ruleta ni los deberes, que son del Trivial.
+Los puntos rojos salen solos por la rama general de `installNavBadges` (`views/inicio/comun.js`): amigos en `online`, premios y misiones en `inicio`, logros en `perfil`. Con `classics`, en `inicio` **no** se suma la ruleta, que es del Trivial; los deberes sí, porque su recuadro sale en los tres juegos (docs/DEBERES.md §22.4).
 
 **Aviso** `notices.classics` de `GET /api/me`: `{ games: ['cards'], table: { code, game } | null }`. Se registra **siempre** con `ctx.registry.addMeNotice('classics', fn)`:
 `noticesReady()` espera a que estén todas las claves y, si faltara esta, el portal no podría pintarse.

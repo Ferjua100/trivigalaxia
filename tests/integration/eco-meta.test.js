@@ -163,7 +163,7 @@ test('cofres: un cosmético repetido se convierte en monedas', async (t) => {
 
 // ───────────────────────── recompensa diaria y ruleta ─────────────────────────
 
-test('recompensa diaria: estado, reclamar una vez al día y ciclo de 7 días con la racha', async (t) => {
+test('recompensa diaria: estado, reclamar una vez al día y los siete premios, uno por día que se recoge', async (t) => {
   const srv = await start(t);
   srv.setNow('2031-05-05T09:00:00Z');
   const { client } = await srv.registerUser();
@@ -190,7 +190,7 @@ test('recompensa diaria: estado, reclamar una vez al día y ciclo de 7 días con
   assert.ok(burst.every((r) => r.status === 409));
   assert.equal((await meOf(client)).user.coins, 150 + DAILY_LOGIN_REWARDS[0].coins);
 
-  // Días 2 a 7 seguidos y vuelta al día 1 en el octavo.
+  // Los premios 2 a 7 y, en el octavo día, otra vez el 1.
   for (let day = 2; day <= 8; day++) {
     srv.advanceDays(1);
     const cycleDay = ((day - 1) % 7) + 1;
@@ -198,7 +198,7 @@ test('recompensa diaria: estado, reclamar una vez al día y ciclo de 7 días con
     const status = (await client.get('/api/daily')).body.loginReward;
     assert.deepEqual([status.available, status.cycleDay, status.streak], [true, cycleDay, day]);
     assert.equal(status.calendar.filter((d) => d.state === 'past' || d.state === 'claimed').length, cycleDay - 1);
-    // La primera petición del día puede traer premios de racha (planetas, logros): el saldo se lee después.
+    // La primera petición del día puede traer premios por los días que ha venido (planetas, logros): el saldo se lee después.
     const coins = (await meOf(client)).user.coins;
     const res = await client.post('/api/daily/claim');
     assert.equal(res.status, 200, `día ${day}`);

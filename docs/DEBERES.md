@@ -1227,7 +1227,7 @@ assignments.calc = { available(), pick({ ops, tables, carry, grade, step, count,
 - **La frase**: hacen falta 3 personas y el **20 %** (era el 15 %) (§13.1). Los contenidos de Mates y Lengua piden **8 respuestas** por persona, no 5: con 5 salía por azar hasta el 11,5 % de las veces [simulado].
 - **El error de «ya tienes una partida»** es `game_in_progress`, el de hoy, no `active_game`.
 - **Palabra secreta de varias palabras**: `sheets` va en la lista cerrada (solo longitudes), para saber por dónde se parte.
-- **Inicio de quien da clase**: la ventana de la racha no sale sola (sumaba un toque a los 3 de §1). Los premios de racha y el del día siguen donde estaban.
+- **Inicio de quien da clase**: la ventana del día nuevo no sale sola (sumaba un toque a los 3 de §1). Los premios por los días que ha venido y el del día siguen donde estaban.
 - **Archivos que no estaban en §22.2**: `services/assignments/facts.js`; `views/deberes/{datos,comun,avisos,premios}.js`, `views/mis-clases/de-antes.js`, `views/cruci-partida/deberes.js`; `views/mis-clases/mandar/{comun,curso}.js`, `views/mis-clases/nuevos-piezas.js`; `css/nota.css`; en `tests/`, `deberes-jugar.js`, `integration/deberes-resultados-kit.js` e `integration/deberes-peticiones.test.js`. `mandar/cuentas.js` se llama así, y no `calculo.js`, porque una prueba vigila que `shared/clasicos/calculo.js` no llegue al navegador.
 - **Cambiar las paradas de unos ya mandados** cambia también el título, si lo había puesto el juego. El escrito a mano se queda.
 - **La Ayuda** cuenta lo de «a medida» y hasta dónde llega que no se note (§3.3) **solo a las cuentas docentes**: esa pantalla también la abren los alumnos.

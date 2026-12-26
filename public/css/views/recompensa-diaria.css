@@ -1,5 +1,5 @@
 /* TriviGalaxia — RECOMPENSA DIARIA (#/recompensa-diaria). Prefijo .rd
-   .rd > ScreenHeader · .rd__body > .rd__grid > Stage.rd-top | .rd__main > Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
+   .rd > ScreenHeader · .rd__body > .rd__grid > Stage.rd-top | Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
 
 .rd { gap: var(--sp-4); }
 .rd__grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'week' 'info'; gap: var(--sp-4); align-items: start; }
@@ -9,50 +9,44 @@
   .rd-top { display: flex; flex-direction: column; }
   .rd-top > .stage__body { flex: 1 1 auto; }
   .rd-week.panel { display: flex; flex-direction: column; }
-  .rd-info__icon { display: none; }
   .rd-week .rd-action { flex: 1 1 auto; }
 }
 
-/* ---------- héroe: Lumi, racha, protector ---------- */
-.rd-top .stage__body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'streak streak' 'stats stats'; gap: var(--sp-3); align-items: center; align-content: space-between; }
+/* ---------- héroe: Lumi, los días que ha venido y el premio gordo ---------- */
+.rd-top .stage__body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'days days' 'big big'; gap: var(--sp-3); align-items: center; align-content: space-between; }
 .rd-top__lumi { grid-area: lumi; width: 6.2rem; }
 .rd-top__bubble { grid-area: bubble; min-width: 0; }
 .rd-top__bubble .bubble { font-size: var(--fs-sm); }
-.rd-streak { grid-area: streak; display: flex; align-items: center; justify-content: center; gap: .7rem; padding: .4rem 0; }
-.rd-streak__flame { width: 5.2rem; height: 5.2rem; flex: none; filter: drop-shadow(0 0 1.2rem rgba(255, 138, 31, .55)) drop-shadow(0 .25rem 0 rgba(3, 5, 25, .35)); animation: rd-flame 2.4s var(--e-in-out) infinite; transform-origin: 50% 90%; }
-.rd-streak__flame > svg { width: 100%; height: 100%; }
-.rd-streak__count { display: flex; flex-direction: column; align-items: flex-start; }
-.rd-streak__num { font: 700 var(--fs-hero)/.92 var(--font-display); color: var(--accent); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); font-variant-numeric: tabular-nums; }
-.rd-streak__unit { font: 600 var(--fs-lg)/1.1 var(--font-display); }
-.rd-top__stats { grid-area: stats; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
-.rd-top__stats .stat { padding: .55rem .6rem; gap: .45rem; }
-.rd-top__stats .stat__icon { width: 2rem; height: 2rem; }
-.rd-top__stats .stat__value { font-size: var(--fs-lg); }
-.rd-stat--off .stat__icon { filter: grayscale(.8) opacity(.7); }
+.rd-days { grid-area: days; display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.rd-days__icon { width: 5rem; height: 5rem; flex: none; filter: drop-shadow(0 .25rem 0 rgba(3, 5, 25, .35)); }
+.rd-days__icon > svg { width: 100%; height: 100%; }
+.rd-days__text { display: flex; flex-direction: column; font: 600 var(--fs-lg)/1.1 var(--font-display); }
+.rd-days__count { font-size: var(--fs-xl); white-space: nowrap; }
+.rd-days__num { font: 700 var(--fs-hero)/.92 var(--font-display); color: var(--accent); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); font-variant-numeric: tabular-nums; }
+.rd-big { grid-area: big; display: flex; align-items: center; gap: .7rem; margin: 0; padding: .55rem .8rem; border-radius: var(--r-lg); background: linear-gradient(120deg, rgba(139, 92, 246, .38), rgba(236, 72, 153, .22)); box-shadow: inset 0 0 0 1.5px var(--brand-hi, var(--brand)); }
+.rd-big__art { flex: none; width: 3rem; height: 2.7rem; }
+.rd-big__art > svg { width: 100%; height: 100%; }
+.rd-big__text { min-width: 0; display: flex; flex-direction: column; gap: .1rem; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.rd-big__text strong { font: 600 var(--fs-md)/1.15 var(--font-display); }
 @media (min-width: 40rem) and (max-width: 59.99rem) {
-  .rd-top .stage__body { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lumi bubble streak' 'stats stats stats'; gap: var(--sp-3) var(--sp-4); }
+  .rd-top .stage__body { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lumi bubble days' 'big big big'; gap: var(--sp-3) var(--sp-4); }
   .rd-top__lumi { width: 7.4rem; }
   .rd-top__bubble .bubble { font-size: var(--fs-md); }
-  .rd-streak { padding-right: var(--sp-3); }
+  .rd-days { padding-right: var(--sp-3); }
 }
-@keyframes rd-flame { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.07) rotate(2deg); } }
 @media (min-width: 60rem) {
   .rd-top .stage__body { align-content: space-around; padding-block: 1.1rem; }
   .rd-top__lumi { width: 7.2rem; }
-  .rd-top__stats .stat__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rd-streak { flex-direction: column; gap: .2rem; text-align: center; }
-  .rd-streak__count { align-items: center; }
-  .rd-streak__flame { width: 6.4rem; height: 6.4rem; }
+  .rd-days__icon { width: 6rem; height: 6rem; }
 }
 @media (min-width: 60rem) and (max-height: 50rem) {
-  .rd-streak { flex-direction: row; gap: .7rem; } .rd-streak__count { align-items: flex-start; }
-  .rd-streak__flame { width: 4.6rem; height: 4.6rem; }
-  .rd-streak__num { font-size: var(--fs-3xl); }
+  .rd-top__lumi { width: 6rem; }
+  .rd-days__icon { width: 4.4rem; height: 4.4rem; }
+  .rd-days__num { font-size: var(--fs-3xl); }
 }
 @media (min-width: 100rem) and (min-height: 56rem) {
   .rd-top__lumi { width: 7.6rem; }
   .rd-top__bubble .bubble { font-size: var(--fs-md); }
-  .rd-streak__flame { width: 6.6rem; height: 6.6rem; }
 }
 
 /* ---------- calendario ---------- */
@@ -85,9 +79,6 @@
 .rd-day--today.rd-day--done .rd-day__amount { color: var(--text); }
 .rd-day--today.rd-day--done { background: linear-gradient(180deg, rgba(47, 203, 122, .24), rgba(47, 203, 122, .08)); box-shadow: inset 0 0 0 2.5px var(--ok), 0 .35rem 0 rgba(3, 5, 25, .35); }
 .rd-day--today.rd-day--done .rd-day__label { color: var(--ok-hi, var(--ok)); }
-/* la ✓ de «recogido» va en la esquina: la etiqueta de hoy le deja sitio y, si no cabe, baja de línea (nunca queda tapada) */
-.rd-day--today.rd-day--done .rd-day__label { max-width: 100%; padding-inline: 1.1rem; white-space: normal; text-wrap: balance; }
-.rd-day__dayn { white-space: nowrap; }
 .rd-day--today.rd-day--done .rd-day__art { filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .35)); }
 .rd-day--big { grid-column: span 2; background: linear-gradient(120deg, rgba(139, 92, 246, .38), rgba(236, 72, 153, .22)); box-shadow: inset 0 0 0 2px var(--brand-hi, var(--brand)); }
 .rd-day--big .rd-day__label { color: #fff; }
@@ -100,15 +91,11 @@
   .rd-day__amount { font-size: var(--fs-md); }
   .rd-day__extra { padding: .05rem .35rem .05rem .2rem; gap: .12rem; letter-spacing: -.01em; }
   .rd-day__extra > svg { width: 14px; height: 14px; }
-  .rd-day__dayn { display: none; }      /* móvil: la casilla de hoy dice solo «HOY» */
   .rd-top .stage__body { padding: .8rem; gap: .5rem .6rem; }
   .rd-top__lumi { width: 4.6rem; }
   .rd-top .stage__body { align-content: start; }
-  .rd-streak { padding: 0; gap: .5rem; }
-  .rd-streak__flame { width: 2.8rem; height: 2.8rem; }
-  .rd-streak__count { flex-direction: row; align-items: baseline; gap: .4rem; }
-  .rd-streak__num { font-size: var(--fs-2xl); }
-  .rd-top__stats .stat { padding: .4rem .55rem; }
+  .rd-days__icon { width: 3rem; height: 3rem; }
+  .rd-days__num { font-size: var(--fs-3xl); }
 }
 .rd-day--big.rd-day--today:not(.rd-day--done) { background: linear-gradient(120deg, var(--accent-hi), var(--accent) 60%, #FF9F5A); }
 .rd-day--big.rd-day--today:not(.rd-day--done) .rd-day__label, .rd-day--big.rd-day--today:not(.rd-day--done) .rd-day__amount { color: var(--accent-ink); }
@@ -131,7 +118,6 @@
   .rd-day__art { width: 3.1rem; height: 3.1rem; }
   .rd-day--big .rd-day__art { width: 4.6rem; height: 4.1rem; }
   .rd-action { margin-top: var(--sp-3); }
-
 }
 @media (min-width: 100rem) and (min-height: 56rem) {
   .rd__grid { grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); gap: var(--sp-5); }
@@ -151,32 +137,53 @@
 .rd-action { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: var(--sp-4); min-height: 5.2rem; justify-content: center; }
 .rd-action__btn { width: min(100%, 27rem); }
 .rd-action__btn .btn__sub { font-size: .42em; }
-.rd-action__hint { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .2rem; margin: 0; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
+.rd-action__hint { margin: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); text-align: center; text-wrap: balance; }
+.rd-action__hint b { color: var(--text); }
 .rd-next { width: 100%; display: flex; align-items: center; gap: var(--sp-3); padding: .7rem 1rem; border-radius: var(--r-lg); background: linear-gradient(90deg, rgba(47, 203, 122, .22), rgba(47, 203, 122, .06)); box-shadow: inset 0 0 0 2px rgba(47, 203, 122, .6); }
 .rd-next__check { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(180deg, var(--ok-hi), var(--ok)); color: var(--ok-ink); box-shadow: 0 3px 0 var(--ok-lo); }
 .rd-next__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
 .rd-next__text strong { font: 600 var(--fs-lg)/1.15 var(--font-display); }
 .rd-next__text span { font: 700 var(--fs-sm)/1.3 var(--font-body); color: var(--text-dim); }
 .rd-next__text b { color: var(--text); }
-.rd-next__timer { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .05rem; }
-.rd-next__label { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-.rd-next__clock { font: 700 var(--fs-xl)/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
-@media (max-width: 34rem) {
-  .rd-next { flex-wrap: wrap; }
-  .rd-next__timer { flex: 1 1 100%; flex-direction: row; align-items: baseline; justify-content: center; gap: .5rem; padding-top: .4rem; border-top: 1.5px dashed var(--line); }
-}
 
 /* ---------- qué pasa si faltas ---------- */
-.rd-info { display: flex; align-items: flex-start; gap: var(--sp-3); padding: .8rem 1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
-.rd-info__icon { flex: none; width: 2.6rem; height: 2.6rem; filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .35)); }
-.rd-info__icon > svg { width: 100%; height: 100%; }
-.rd-info__text { min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.rd-info { display: flex; flex-direction: column; gap: .2rem; padding: .8rem 1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .rd-info__title { font: 600 var(--fs-md)/1.2 var(--font-display); margin: 0; }
-.rd-info__text p { margin: 0; font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text-dim); }
-.rd-info__text p strong { color: var(--text); }
-.rd-info__state { display: inline-flex; align-items: center; gap: .25rem; }
-.rd-info__state.is-ok { color: var(--ok-hi, var(--ok)) !important; font-weight: 800 !important; }
-.rd-info__state > svg { width: 1em; height: 1em; flex: none; }
+.rd-info p { margin: 0; font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text-dim); }
+
+/* la ventana del navegador en el portátil del colegio (unos 600 px de alto): todo a la vista, sin bajar */
+@media (min-width: 60rem) and (max-height: 46rem) {
+  .rd, .rd__grid { gap: .7rem; }
+  .rd.view { padding-block: 1rem .7rem; }
+  .rd .screen-head { min-height: 0; }
+  .rd .screen-head__title { font-size: var(--fs-xl); }
+  .rd-week.panel { --panel-pad: .9rem; gap: .6rem; }
+  .rd-cal { gap: .55rem; }
+  .rd-day { min-height: 6.4rem; padding-block: .45rem; }
+  .rd-day__art { width: 2.5rem; height: 2.5rem; }
+  .rd-day--big .rd-day__art { width: 4.1rem; height: 3.7rem; }
+  .rd-action { margin-top: .3rem; min-height: 0; }
+  .rd-action__btn { min-height: 3.4rem; }
+  .rd-top .stage__body { padding: .7rem .9rem; gap: .5rem; }
+  .rd-top__lumi { width: 5rem; }
+  .rd-info { padding: .55rem .9rem; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 2rem; height: 2rem; }      /* con letra grande cede el dibujo, no el botón */
+}
+@media (min-width: 60rem) and (max-height: 38rem) {
+  .rd, .rd__grid { gap: .55rem; }
+  .rd.view { padding-block: .6rem .5rem; }
+  .rd-week.panel { --panel-pad: .7rem; gap: .45rem; }
+  .rd-day { min-height: 5.8rem; padding-block: .35rem; gap: .1rem; }
+  .rd-day__art { width: 2.1rem; height: 2.1rem; }
+  .rd-day--big .rd-day__art { width: 3.6rem; height: 3.2rem; }
+  .rd-action { margin-top: .2rem; }
+  .rd-action__btn { min-height: 3.1rem; }
+  .rd-top .stage__body { padding-block: .5rem; gap: .35rem; }
+  .rd-top__lumi { width: 4.4rem; }
+  .rd-days__icon { width: 3.8rem; height: 3.8rem; }
+  .large-text .rd-day { padding-block: .25rem; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 1.6rem; height: 1.6rem; }
+}
 
 /* Accesibilidad: en alto contraste el día de hoy conserva su fondo dorado (su texto es oscuro); con letra grande o de dislexia los rótulos pueden partir renglón */
 .high-contrast .rd-day--today:not(.rd-day--done) { background: var(--accent); }

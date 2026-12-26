@@ -102,41 +102,46 @@ test('curso, marcas, permisos y datos sueltos', async (t) => {
   assert.equal(users.getData(user.id, 'clave'), null);
 });
 
-test('racha de días: primer día, días seguidos, protector y vuelta a empezar', async (t) => {
+test('días que ha venido: cada día que entra suma uno, pasen los que pasen, y nunca baja', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const { users, events } = tc.services;
   tc.setNow('2026-03-10T10:00:00Z');
   const user = tc.createUser();
   const emitted = [];
-  events.on('login_day', (userId, data) => { emitted.push(data.streak); });
+  events.on('login_day', (userId, data) => { emitted.push(data.days); });
 
-  assert.deepEqual(users.registerLoginDay(user.id), { changed: true, streak: 1, previousStreak: 0, shieldUsed: false, reset: false, rewards: tc.services.rewards.emptyRewards() });
-  assert.deepEqual(users.registerLoginDay(user.id), { changed: false, streak: 1 }, 'el mismo día no cambia nada');
-  tc.advanceDays(1);
-  assert.equal(users.registerLoginDay(user.id).streak, 2);
-  tc.advanceDays(2); // se salta un día: el protector mensual lo salva
-  const shielded = users.registerLoginDay(user.id);
-  assert.deepEqual([shielded.streak, shielded.shieldUsed], [3, true]);
-  assert.equal(users.toMe(users.getById(user.id)).streak.shieldAvailable, false);
-  tc.advanceDays(2); // otro salto en el mismo mes: ya no hay protector
-  const lost = users.registerLoginDay(user.id);
-  assert.deepEqual([lost.streak, lost.reset, lost.shieldUsed], [1, true, false]);
+  const first = users.registerLoginDay(user.id);
+  assert.deepEqual(first, { changed: true, days: 1, rewards: tc.services.rewards.emptyRewards() });
+  assert.deepEqual(users.registerLoginDay(user.id), { changed: false }, 'el mismo día no cambia nada');
+  assert.equal(users.toNewDay(users.registerLoginDay(user.id)), null);
+  for (const [gap, days] of [[1, 2], [2, 3], [7, 4], [45, 5]]) {
+    tc.advanceDays(gap);
+    const entered = users.registerLoginDay(user.id);
+    assert.deepEqual([entered.changed, entered.days], [true, days], `${gap} días después`);
+    // Lo que lee una pestaña de la versión 13: nunca se ha perdido nada ni se ha gastado ningún protector
+    assert.deepEqual({ ...users.toNewDay(entered), rewards: null }, { streak: days, previousStreak: days - 1, shieldUsed: false, streakLost: false, rewards: null });
+  }
+  const today = gameDay(tc.ctx.now());
   const after = users.getById(user.id);
-  assert.deepEqual([after.loginStreak, after.bestLoginStreak, after.lastLoginDay], [1, 3, gameDay(tc.ctx.now())]);
-  assert.deepEqual(emitted, [1, 2, 3, 1]);
-  assert.deepEqual(users.registerLoginDay(999), { changed: false, streak: 0 });
+  assert.deepEqual([after.loginDays, after.lastLoginDay], [5, today]);
+  assert.deepEqual(users.toMe(after).streak, { current: 5, best: 5, lastDay: today, shieldAvailable: true });
+  tc.advanceDays(-3);
+  assert.deepEqual(users.registerLoginDay(user.id), { changed: false }, 'un reloj hacia atrás no toca nada');
+  assert.deepEqual([users.getById(user.id).loginDays, users.getById(user.id).lastLoginDay], [5, today]);
+  assert.deepEqual(emitted, [1, 2, 3, 4, 5]);
+  assert.deepEqual(users.registerLoginDay(999), { changed: false });
 });
 
-test('la racha desbloquea el planeta de racha (oyente de login_day)', async (t) => {
+test('venir dos días abre el planeta de los días, aunque pasen semanas entre uno y otro (oyente de login_day)', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const { users, packs } = tc.services;
   const user = tc.createUser();
   assert.deepEqual(users.registerLoginDay(user.id).rewards.packs, []);
-  tc.advanceDays(1);
+  tc.advanceDays(21);
   const second = users.registerLoginDay(user.id);
-  assert.equal(second.streak, 2);
+  assert.equal(second.days, 2);
   assert.deepEqual(second.rewards.packs, ['racha']);
   assert.ok(packs.owns(user.id, 'racha'));
 });

@@ -102,7 +102,7 @@ export default async function view(ctx) {
   /* ---------------------------------------------------------------- */
   function lockShort(p) {
     const info = unlockInfo(packs?.find((x) => x.id === p.packId), achievements);
-    const corto = info.type === 'achievement' ? 'Un logro' : info.type === 'coins' || info.type === 'gems' || info.type === 'stars' ? info.short.split(' ')[0] : info.type === 'streak' ? info.short.replace(' seguidos', '') : info.short;
+    const corto = info.type === 'achievement' ? 'Un logro' : info.type === 'coins' || info.type === 'gems' || info.type === 'stars' ? info.short.split(' ')[0] : info.short;
     return { info, corto };
   }
 

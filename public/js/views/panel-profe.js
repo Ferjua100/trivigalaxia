@@ -45,7 +45,7 @@ const MODES = {
   classics: { name: 'Clásicos', icon: 'juegos', on: 'Los juegos de siempre, en salas con código: La Última Carta y el Ajedrez. Debajo se apagan por separado.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   cards: { name: 'La Última Carta', icon: 'juegos', on: 'Un juego de cartas para jugar entre 2 y 8, en salas con código.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   chess: { name: 'Ajedrez', icon: 'juegos', on: 'Partidas de dos con código, lecciones y retos.', off: 'No se pueden crear partidas; las empezadas terminan.' },
-  wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
+  wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. El premio de cada día sigue igual.' },
 };
 /** Los que tienen su propio recuadro. */
 const CROSSWORDS = ['crosswords', 'crosswords-online'];

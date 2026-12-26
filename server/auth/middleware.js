@@ -72,7 +72,7 @@ export function createAuthMiddleware(ctx) {
       // Como contar el día: nunca debe impedir jugar. No se ha pagado nada (es una sola transacción) y se reintenta en la siguiente petición.
       ctx.log.error('no se ha podido poner al día la cuenta con el Camino de niveles:', err);
     }
-    // Primera petición del día: actualiza la racha y emite 'login_day'. El resultado queda en
+    // Primera petición del día: suma un día a los que ha venido y emite 'login_day'. El resultado queda en
     // req.loginDay para que GET /api/me pueda enseñarlo.
     req.loginDay = null;
     try {

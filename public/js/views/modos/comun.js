@@ -155,9 +155,9 @@ export function unlockInfo(pack, achievements = null) {
       };
     case 'streak':
       return {
-        type: u.type, icon: 'fuego', short: `${u.value} días seguidos`,
-        long: `Se abre solo al entrar ${u.value} días seguidos.`,
-        hint: `Tu mejor racha es de ${cur} ${pl(cur, 'día', 'días')}. ¡Vuelve mañana para seguir sumando!`,
+        type: u.type, icon: 'calendario', short: `Ven ${u.value} días`,
+        long: `Se abre solo cuando hayas venido ${u.value} días.`,
+        hint: `Has venido ${cur} ${pl(cur, 'día', 'días')}. ¡Cada día que entras cuenta!`,
         progress: { current: cur, target: tgt, label: `${cur} / ${tgt} días` }, price: null, action: null, color: 'warn',
       };
     case 'achievement': {

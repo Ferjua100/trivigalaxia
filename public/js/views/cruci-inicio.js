@@ -1,13 +1,13 @@
 // TriviGalaxia — INICIO DE CRUCIGRAMAS · #/crucigramas
 //
-// Lo primero, seguir jugando: lo que quedó a medias o el nivel que toca, con un solo botón. Después, el de cada día con su racha,
+// Lo primero, seguir jugando: lo que quedó a medias o el nivel que toca, con un solo botón. Después, el de cada día con lo que falta para su cofre,
 // las ayudas que se van ganando y, a un toque, mapas, amigos y online.
 // Datos: GET /api/crosswords (recordado: al volver se pinta al instante y se pone al día por detrás) y los niveles del mapa que toca.
 //
 //   .cruc-inicio
 //     .cruc-hero       escena del mapa · nivel que toca · «¡Seguir!»
 //     .cruc-aviso-gig  el gigante que se acaba de abrir (o a medias), mientras no sea lo que ya propone el hero (docs/CRUCIGRAMAS.md §13.9)
-//     .cruc-dia        el de hoy, con la racha
+//     .cruc-dia        el de hoy, con lo que falta para el cofre
 //     .cruc-bolsa      ayudas guardadas y barra de «cada 3»
 //     .cruc-puertas    amigos · online
 //     .cruc-tira       los mapas, deslizando
@@ -24,7 +24,7 @@ import { GuideSwitch } from '/js/ui/guides.js';
 import { line } from '/js/art/guias/frases/index.js';
 import { monthArtEl } from '/js/art/crucigramas/diario.js';
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
-import { adelantar, adelantarMapa, cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
+import { adelantar, adelantarMapa, cofreDiario, cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
 import { openHelps } from './cruci-partida/ayudas.js';
 import { crownPic, expertLook, framePic, giantPic, goToGiant, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
@@ -95,13 +95,12 @@ export default async function view(ctx) {
   function diario() {
     const { daily } = datos;
     if (!daily) return null;
-    const { status, streak, nextChestIn, day, play, stars } = daily, hecho = status === 'done', mes = Number(day.split('-')[1]);
-    const racha = streak.current;
+    const { status, nextChestIn, day, play, stars } = daily, hecho = status === 'done', mes = Number(day.split('-')[1]);
     return h('section.cruc-dia.cruc-papel', { class: { 'es-hecho': hecho }, aria: { label: 'El crucigrama de cada día' } },
       h('div.cruc-dia__dibujo', { aria: { hidden: 'true' } }, monthArtEl(mes), h('span.cruc-dia__num', String(Number(day.split('-')[2])))),
       h('div.cruc-dia__cuerpo', h('h2', hecho ? '¡El de hoy, hecho!' : 'El de hoy'),
         h('p', hecho ? `${stars} de 3 estrellas. Mañana sale otro.` : status === 'started' ? 'Lo tienes a medias' : `${diaTexto(day)} · en «${mapInfo(daily.map).name}»`),
-        h('p.cruc-dia__racha', iconNode('racha'), racha ? `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}. ` : '', nextChestIn === 1 && !hecho ? '¡Hoy toca cofre!' : `Cofre en ${nextChestIn} ${nextChestIn === 1 ? 'día' : 'días'}`)),
+        h('p.cruc-dia__cofre', iconNode('cofre-plata'), cofreDiario(nextChestIn, hecho))),
       h('div.cruc-dia__botones', hecho ? null : Button({ label: status === 'started' ? 'Seguir' : 'Jugar', size: 'md', attrs: { 'data-focus-key': 'hoy' }, onClick: () => jugar(play) }),
         Button({ label: 'Calendario', size: 'sm', variant: hecho ? 'primary' : 'paper', icon: 'calendario', onClick: () => ctx.navigate('/crucigramas/diario') })));
   }

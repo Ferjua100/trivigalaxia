@@ -76,7 +76,7 @@ export const FRAMES = [
   { id: 'estrellas', name: 'Estrellado',    style: 'stars',    colors: ['#FFD166', '#FFFFFF'],      rarity: 'raro',  obtain: level(7) },
   { id: 'arcoiris',  name: 'Arcoíris',      style: 'rainbow',  colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93'], rarity: 'epico', obtain: gems(25) },
   { id: 'neon',      name: 'Neón',          style: 'neon',     colors: ['#F72585', '#4CC9F0'],      rarity: 'epico', obtain: gems(25) },
-  { id: 'racha',     name: 'Racha de fuego', style: 'flames',  colors: ['#FFEA00', '#FF7B00'],      rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
+  { id: 'racha',     name: 'Fuego del Sol', style: 'flames',   colors: ['#FFEA00', '#FF7B00'],      rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
   { id: 'oro',       name: 'Oro puro',      style: 'laurel',   colors: ['#FFD700', '#B8860B'],      rarity: 'legendario', obtain: { type: 'league', value: 'oro' } },
   { id: 'diamante',  name: 'Diamante',      style: 'crystals', colors: ['#A29BFE', '#E0FBFC'],      rarity: 'legendario', obtain: { type: 'league', value: 'diamante' } },
   { id: 'cosmico',   name: 'Cósmico',       style: 'orbit',    colors: ['#7209B7', '#4CC9F0', '#FFD166'], rarity: 'legendario', obtain: chest },

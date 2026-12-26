@@ -28,11 +28,11 @@ const PENDING = {
     ];
   },
   crosswords(n) {
-    const c = n.crosswords ?? {}, sends = count(c.sends), streak = count(c.streak);
+    const c = n.crosswords ?? {}, sends = count(c.sends);
     return [
       sends > 0 && { icon: 'amigos', text: sends === 1 ? '1 de un amigo' : `${sends} de tus amigos` },
       c.daily && c.daily !== 'done' && { icon: 'calendario', text: c.daily === 'todo' ? 'El de hoy' : 'El de hoy, a medias' },
-      streak > 1 && { icon: 'fuego', text: `${streak} días seguidos` },
+      c.daily && c.daily !== 'done' && c.nextChestIn === 1 && { icon: 'cofre-plata', text: '¡Hoy toca cofre!' },
     ];
   },
   classics: (n) => [n.classics?.table && { icon: 'jugar', text: 'Vuelve a tu mesa' }],

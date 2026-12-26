@@ -294,44 +294,38 @@ test('recompensa diaria: no se puede recoger dos veces el mismo día', async (t)
   assert.throws(() => env.services.daily.claim(999999), appError('not_found'));
 });
 
-test('recompensa diaria: faltar rompe el ciclo, salvo que el protector mensual salve la racha', async (t) => {
+test('recompensa diaria: avanza una casilla cada vez que se recoge, pasen los días que pasen', async (t) => {
   const env = await setup(t);
-  env.setNow('2031-03-03T10:00:00Z');
+  env.setNow('2031-03-06T10:00:00Z'); // jueves
   let user = enter(env, env.createUser().id);
-  env.services.daily.claim(user.id);
-  env.advanceDays(1);
-  user = enter(env, user.id);
-  assert.equal(env.services.daily.claim(user.id).cycleDay, 2);
-
-  // Falta UN día: el protector de este mes mantiene la racha → toca el día 3.
-  env.advanceDays(2);
-  user = enter(env, user.id);
-  let state = env.services.daily.state(user).loginReward;
-  assert.equal(state.streak, 3);
-  assert.equal(state.shieldAvailable, false, 'el protector ya está gastado este mes');
-  assert.equal(env.services.daily.claim(user.id).cycleDay, 3);
-
-  // Vuelve a faltar un día el mismo mes: ya no hay protector → vuelve al día 1.
-  env.advanceDays(2);
-  user = enter(env, user.id);
-  state = env.services.daily.state(user).loginReward;
-  assert.equal(state.streak, 1);
-  const result = env.services.daily.claim(user.id);
-  assert.equal(result.cycleDay, 1);
-  assert.equal(result.reward.coins, DAILY_LOGIN_REWARDS[0].coins);
+  const got = [env.services.daily.claim(user.id).cycleDay];
+  for (const gap of [7, 7, 1, 45, 2, 7, 7, 7]) {
+    env.advanceDays(gap);
+    user = enter(env, user.id);
+    const state = env.services.daily.state(user).loginReward;
+    const result = env.services.daily.claim(user.id);
+    assert.deepEqual([state.available, state.cycleDay], [true, result.cycleDay]);
+    assert.deepEqual(result.reward, { powerup: null, chest: null, gems: 0, ...DAILY_LOGIN_REWARDS[result.cycleDay - 1] });
+    got.push(result.cycleDay);
+  }
+  assert.deepEqual(got, [1, 2, 3, 4, 5, 6, 7, 1, 2]);
+  assert.equal(env.services.daily.state(user).loginReward.streak, 9, 'los días que ha venido');
 });
 
-test('recompensa diaria: entrar sin recoger no rompe el ciclo', async (t) => {
+test('recompensa diaria: el día que no se recoge no se pierde: la próxima vez espera el mismo premio', async (t) => {
   const env = await setup(t);
   env.setNow('2031-03-03T10:00:00Z');
   let user = enter(env, env.createUser().id);
-  env.advanceDays(1);
-  user = enter(env, user.id); // día 2 sin haber recogido el 1
-  env.advanceDays(1);
-  user = enter(env, user.id);
-  const result = env.services.daily.claim(user.id);
-  assert.equal(result.cycleDay, 3);
-  assert.deepEqual(result.rewards.powerups, { fifty: 1 });
+  assert.equal(env.services.daily.claim(user.id).cycleDay, 1);
+  for (const gap of [1, 1, 7]) { // entra tres días y no recoge ninguno
+    env.advanceDays(gap);
+    user = enter(env, user.id);
+    const { cycleDay, available, calendar } = env.services.daily.state(user).loginReward;
+    assert.deepEqual([cycleDay, available], [2, true]);
+    assert.deepEqual(calendar.map((c) => c.state), ['past', 'available', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming']);
+  }
+  assert.equal(env.services.daily.claim(user.id).cycleDay, 2);
+  assert.deepEqual([env.services.daily.state(user).loginReward.cycleDay, env.services.daily.state(user).loginReward.claimedToday], [2, true]);
 });
 
 // ───────────────────────── misiones ─────────────────────────
@@ -652,16 +646,16 @@ test('logros: planetas-10 al reunir diez planetas', async (t) => {
   assert.equal(tenth.gems, 3);
 });
 
-test('logros de constancia: rachas de 3, 7 y 30 días', async (t) => {
+test('logros de constancia: haber venido 3, 7 y 30 días, sean o no seguidos', async (t) => {
   const env = await setup(t);
   env.setNow('2031-03-01T10:00:00Z');
   const user = env.createUser();
   const unlockedOn = {};
   for (let day = 1; day <= 30; day++) {
-    if (day > 1) env.advanceDays(1);
+    if (day > 1) env.advanceDays(day % 2 ? 7 : 1); // dos días por semana, más o menos
     const result = env.services.users.registerLoginDay(user.id);
-    assert.equal(result.streak, day);
-    // (El planeta de prueba «racha» se desbloquea el día 2 y trae su propio logro: aquí solo miramos las rachas.)
+    assert.equal(result.days, day);
+    // (El planeta de prueba «racha» se desbloquea el día 2 y trae su propio logro: aquí solo miramos los de los días.)
     for (const a of result.rewards.achievements.filter((x) => x.id.startsWith('racha-'))) unlockedOn[a.id] = day;
     if (day === 30) assert.deepEqual(result.rewards.items.map((i) => `${i.kind}/${i.id}`).sort(), ['frame/racha', 'title/constante']);
   }

@@ -113,7 +113,7 @@ export default async function view(ctx) {
   }
   function lockedTile(p) {
     const info = unlockInfo(p, achievements);
-    const corto = info.type === 'achievement' ? 'Un logro' : info.short.replace(' monedas', '').replace(' gemas', '').replace(' estrellas', '').replace(' días seguidos', ' días');
+    const corto = info.type === 'achievement' ? 'Un logro' : info.short.replace(' monedas', '').replace(' gemas', '').replace(' estrellas', '');
     return h('button.prep-planet.prep-planet--locked', { type: 'button', aria: { label: `${p.name}, ${p.subject}. Aún no es tuyo: ${info.short}. Toca para ver cómo conseguirlo.` }, dataset: { id: p.id },
       'on:click': () => { ctx.sfx.play('click'); openLocked(p); } },
     h('span.prep-planet__art', planetEl(p, { size: null, animated: false, locked: true })),

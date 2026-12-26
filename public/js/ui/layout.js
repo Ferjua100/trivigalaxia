@@ -45,7 +45,7 @@ export function ScreenHeader(o = {}) {
 
 /**
  * Barra superior del juego: avatar + nivel + nombre + XP · monedas · gemas.
- * o: { name, level, xpRatio (0..1), avatar: nodo (avatarEl del arte), coins, gems, onProfile, onCoins, onGems, extra: [nodos] (racha, avisos...) }
+ * o: { name, level, xpRatio (0..1), avatar: nodo (avatarEl del arte), coins, gems, onProfile, onCoins, onGems, extra: [nodos] (días que ha venido, avisos...) }
  * Propiedades: coins, gems (contadores Currency: .setValue/.collect/.target) · Métodos: setPlayer({ name, level, xpRatio, avatar })
  */
 export function TopBar(o = {}) {

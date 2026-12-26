@@ -126,7 +126,7 @@ export function MissionRow(o = {}) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Tira de la recompensa diaria: una casilla por día; las pasadas salen marcadas, la de hoy late y se puede pulsar.
+ * Tira de la recompensa diaria: una casilla por premio; las recogidas salen marcadas, la de hoy late y se puede pulsar.
  * o: { days: [{ coins, gems, chest ('wood'|'silver'|'gold'), art (nodo propio), label }], today (índice 0..n-1),
  *      claimed (hoy ya recogida), onClaim(indice, casilla) (puede ser async), class }
  * Métodos: setClaimed(), todayEl. La última casilla sale destacada (premio gordo).
@@ -141,9 +141,9 @@ export function DailyStrip(o = {}) {
     const isToday = i === today;
     const cell = h(isToday ? 'button' : 'div', {
       class: ['daily__day', { 'is-big': i === days.length - 1 }], type: isToday ? 'button' : undefined, role: isToday ? undefined : 'listitem',
-      aria: { label: `Día ${i + 1}: ${d.chest ? 'cofre' : d.gems ? `${d.gems} gemas` : `${d.coins ?? 0} monedas`}` },
+      aria: { label: `Premio ${i + 1}: ${d.chest ? 'cofre' : d.gems ? `${d.gems} gemas` : `${d.coins ?? 0} monedas`}` },
     },
-    h('span.daily__label', isToday ? 'Hoy' : `Día ${i + 1}`), h('span.daily__art', { aria: { hidden: 'true' } }, art), h('span.daily__amount', amount),
+    h('span.daily__label', isToday ? 'Hoy' : String(i + 1)), h('span.daily__art', { aria: { hidden: 'true' } }, art), h('span.daily__amount', amount),
     h('span.daily__check', { aria: { hidden: 'true' } }, glyph('check')));
     return cell;
   });

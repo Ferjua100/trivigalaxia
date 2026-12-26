@@ -72,25 +72,3 @@ export function msUntilNextGameDay(at = Date.now()) {
 
 /** ISO 8601 UTC a partir de milisegundos epoch (null si no hay valor). */
 export const toIso = (ms) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
-
-/**
- * Calcula la racha de días al entrar hoy.
- * - Mismo día → no cambia. Día siguiente → +1. Si se saltó exactamente UN día y el protector mensual
- *   está libre → +1 y se gasta el protector. En cualquier otro caso la racha vuelve a 1.
- * @param {{ streak: number, lastDay: string|null, today: string, shieldMonth: string|null }} state
- *        shieldMonth = mes ('YYYY-MM') en el que se usó por última vez el protector
- * @returns {{ streak: number, changed: boolean, shieldUsed: boolean, shieldMonth: string|null, reset: boolean }}
- */
-export function computeStreak({ streak, lastDay, today, shieldMonth = null }) {
-  if (!lastDay) return { streak: 1, changed: true, shieldUsed: false, shieldMonth, reset: false };
-  const gap = dayDiff(lastDay, today);
-  if (gap <= 0) return { streak, changed: false, shieldUsed: false, shieldMonth, reset: false };
-  if (gap === 1) return { streak: streak + 1, changed: true, shieldUsed: false, shieldMonth, reset: false };
-  if (gap === 2 && shieldMonth !== monthOf(today)) {
-    return { streak: streak + 1, changed: true, shieldUsed: true, shieldMonth: monthOf(today), reset: false };
-  }
-  return { streak: 1, changed: true, shieldUsed: false, shieldMonth, reset: streak > 1 };
-}
-
-/** ¿Queda protector de racha este mes? */
-export const shieldAvailable = (shieldMonth, today) => shieldMonth !== monthOf(today);

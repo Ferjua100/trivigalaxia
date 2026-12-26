@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, computeStreak, dayDiff, gameDay, gameWeek, isDay, isoWeek, monthOf, msUntilNextGameDay, shieldAvailable, toIso, utcDay, weekStart, weekdayOf } from '../../server/lib/dates.js';
+import { addDays, dayDiff, gameDay, gameWeek, isDay, isoWeek, monthOf, msUntilNextGameDay, toIso, utcDay, weekStart, weekdayOf } from '../../server/lib/dates.js';
 
 test('gameDay usa Europe/Madrid (invierno UTC+1, verano UTC+2)', () => {
   assert.equal(gameDay(Date.parse('2026-12-20T22:59:59Z')), '2026-12-20');
@@ -55,30 +55,4 @@ test('toIso', () => {
   assert.equal(toIso(0), '1970-01-01T00:00:00.000Z');
   assert.equal(toIso(null), null);
   assert.equal(toIso(undefined), null);
-});
-
-test('racha: primer día, día siguiente, mismo día', () => {
-  assert.deepEqual(computeStreak({ streak: 0, lastDay: null, today: '2026-12-20' }), { streak: 1, changed: true, shieldUsed: false, shieldMonth: null, reset: false });
-  assert.equal(computeStreak({ streak: 4, lastDay: '2026-12-19', today: '2026-12-20' }).streak, 5);
-  const same = computeStreak({ streak: 4, lastDay: '2026-12-20', today: '2026-12-20' });
-  assert.equal(same.streak, 4);
-  assert.equal(same.changed, false);
-  assert.equal(computeStreak({ streak: 4, lastDay: '2026-12-21', today: '2026-12-20' }).changed, false, 'un reloj hacia atrás no toca la racha');
-});
-
-test('racha: el protector mensual salva UN día saltado, una vez al mes', () => {
-  const saved = computeStreak({ streak: 6, lastDay: '2026-12-18', today: '2026-12-20', shieldMonth: null });
-  assert.deepEqual(saved, { streak: 7, changed: true, shieldUsed: true, shieldMonth: '2026-12', reset: false });
-  const again = computeStreak({ streak: 7, lastDay: '2026-12-22', today: '2026-12-24', shieldMonth: '2026-12' });
-  assert.deepEqual(again, { streak: 1, changed: true, shieldUsed: false, shieldMonth: '2026-12', reset: true });
-  const nextMonth = computeStreak({ streak: 9, lastDay: '2026-12-31', today: '2027-01-02', shieldMonth: '2026-12' });
-  assert.equal(nextMonth.streak, 10);
-  assert.equal(nextMonth.shieldMonth, '2027-01');
-  const twoMissed = computeStreak({ streak: 6, lastDay: '2026-12-17', today: '2026-12-20', shieldMonth: null });
-  assert.equal(twoMissed.streak, 1);
-  assert.equal(twoMissed.reset, true);
-  assert.equal(twoMissed.shieldUsed, false);
-  assert.equal(shieldAvailable(null, '2026-12-20'), true);
-  assert.equal(shieldAvailable('2026-12', '2026-12-20'), false);
-  assert.equal(shieldAvailable('2026-11', '2026-12-20'), true);
 });

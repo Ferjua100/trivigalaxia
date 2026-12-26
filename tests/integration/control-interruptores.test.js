@@ -203,7 +203,7 @@ test('modos apagados: no se pueden empezar, tampoco el profe; Partida rápida si
   await get('/api/me');
   await set({ modes: { wheel: false } });
   srv.advanceDays(1);
-  assert.equal((await get('/api/me')).user.streak.current, 3, 'la racha no depende de la ruleta');
+  assert.equal((await get('/api/me')).user.streak.current, 3, 'los días que ha venido no dependen de la ruleta');
 });
 
 test('dificultades apagadas: no se eligen, y donde la pone el juego se usa la encendida más alta que no la supere', async (t) => {

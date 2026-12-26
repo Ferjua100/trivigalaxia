@@ -317,7 +317,7 @@ const result = ctx.tx(() => {
 | `calc_answer` | `{ ok, skill, level }` | `classics.noteCalc`, cada operación de tu turno. No emite `answer`: el cálculo no entra en las estadísticas del Trivial |
 | `answer` | `{ packId, difficulty, correct, ms, streak, mode, online }` | **base**: `activity.recordAnswer` |
 | `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won, expired? }` (`expired`: la ha cerrado el servidor por caducada) | **base**: `activity.recordGame` |
-| `login_day` | `{ streak }` | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
+| `login_day` | `{ days }` (los días que ha venido, contando hoy) | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
 | `pack_owned` | `{ packId, totalOwned }` | **base**: `rewards.grant` al conceder un planeta nuevo |
 | `level_up` | `{ level }` | **base**: `progression.addXp`, una vez por nivel |
 | `trophies` | `{ trophies, leagueId }` | **base**: `progression.addTrophies` |
@@ -354,8 +354,7 @@ Todos documentados con JSDoc en su archivo. Resumen de la API estable:
 
 `User` interno (lo que hay en `req.user`; nunca lleva hashes): `{ id, username, usernameNorm, grade,
 coins, gems, xp, trophies, bestTrophies, equipped: { avatar, frame, theme, title }, settings, flags,
-onlinePermission, isTeacher, breakMinutes, loginStreak, bestLoginStreak, lastLoginDay,
-streakShieldMonth, createdAt, lastSeenAt }`.
+onlinePermission, isTeacher, breakMinutes, loginDays, lastLoginDay, createdAt, lastSeenAt }`.
 
 | Función | Devuelve / hace |
 |---|---|
@@ -366,7 +365,7 @@ streakShieldMonth, createdAt, lastSeenAt }`.
 | `updateSettings(id, patch)` | mezcla parcial validada con `SETTINGS_SCHEMA`; devuelve los ajustes completos |
 | `setGrade(id, 1..6)`, `setFlag(id, key, value)` | `value` nulo borra la marca |
 | `setOnlinePermission(id, 'all'\|'private-only'\|'off')`, `setBreakMinutes(id, 0..240)`, `setTeacher(id, bool)` | para la zona de adultos |
-| `registerLoginDay(id)` | cuenta el día (racha + protector mensual), emite `login_day`. Lo llama el middleware; no hace falta llamarla |
+| `registerLoginDay(id)` | suma el día a los que ha venido y emite `login_day`. Lo llama el middleware; no hace falta llamarla |
 | `getWallet(id)` | `{ coins, gems, xp, level, xpInLevel, xpToNext, trophies }` |
 | `toPublic(user)` | perfil visible por otros: `{ id, username, level, equipped, trophies, league }` |
 | `toMe(user)` | vista completa de `GET /api/me → user` |
@@ -689,7 +688,7 @@ repaso, clasificación semanal, misiones y logros.
   Misma semilla (cadena o número) → misma secuencia. Sin semilla, aleatorio.
 - `dates.js`: `gameDay(ms)`, `addDays(day, n)`, `dayDiff(a, b)`, `isoWeek(day)`, `gameWeek(ms)`,
   `weekStart(day)`, `weekdayOf(day)` (1 = lunes … 7 = domingo), `monthOf(day)`,
-  `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`, `computeStreak(...)`, `shieldAvailable(...)`.
+  `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`.
 - `profanity.js`: `containsProfanity(texto)`, `findProfanity(texto)`, `findSplitProfanity(palabras)`,
   `normalizeUsername(apodo)`. `findProfanity` también lee letras tapadas con `*` («p*ta»);
   `findSplitProfanity` busca palabrotas partidas entre dos palabras seguidas («mi erda») y es la
@@ -757,7 +756,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak` y `best_login_streak` (los días que ha venido, las dos lo mismo desde la migración `585_login_days`; el nombre se queda por si hay que volver a la versión anterior), `last_login_day`, `streak_shield_month` (sin uso desde esa migración), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |

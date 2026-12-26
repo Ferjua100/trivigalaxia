@@ -11,7 +11,7 @@ import { HELPS } from '../../shared/crosswords.js';
 import { CHEST_LOOT, DUPLICATE_COINS, WHEEL, describeLoot, droppableItems, publicSector, rollChest, spinWheel, wheelSectors } from '../../server/data/loot.js';
 import { MISSIONS, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, isEligible, missionsOf, pickMissions } from '../../server/data/missions.js';
 import { ACHIEVEMENTS, ACHIEVEMENTS_BY_ID, ACHIEVEMENT_CATEGORIES, REQUIRED_ACHIEVEMENT_IDS, tierName } from '../../server/data/achievements.js';
-import { cycleDayFor, loginRewardBundle } from '../../server/services/daily.js';
+import { loginRewardBundle } from '../../server/services/daily.js';
 
 const ROLLS = 3000;
 const rollMany = (type, owner) => Array.from({ length: ROLLS }, (_, seed) => rollChest(type, createRng(`${type}:${seed}`), owner));
@@ -155,8 +155,7 @@ test('ruleta: el sector sale según su peso', () => {
 
 // ───────────────────────── recompensa diaria ─────────────────────────
 
-test('recompensa diaria: el día del ciclo sigue a la racha y vuelve a empezar tras el 7', () => {
-  assert.deepEqual([0, 1, 2, 6, 7, 8, 14, 15].map(cycleDayFor), [1, 1, 2, 6, 7, 1, 7, 1]);
+test('recompensa diaria: cada casilla, con su premio', () => {
   assert.deepEqual(loginRewardBundle(DAILY_LOGIN_REWARDS[2]), { coins: 100, gems: 0, powerups: { fifty: 1 }, chests: [] });
   assert.deepEqual(loginRewardBundle(DAILY_LOGIN_REWARDS[6]), { coins: 300, gems: 5, powerups: {}, chests: ['gold'] });
 });

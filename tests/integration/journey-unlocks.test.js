@@ -118,13 +118,13 @@ test('desbloqueos: las tres misiones del día se completan jugando y dan el cofr
   assert.equal(me.notices.missions, 0);
 });
 
-test('desbloqueos: al volver al día siguiente sube la racha, llega su planeta y se renueva lo diario', async () => {
+test('desbloqueos: al volver otro día suma uno a los que ha venido, llega su planeta y se renueva lo diario', async () => {
   await dani.ws.close();
   srv.advanceDays(1);
   const me = await journey.me(dani);
   assert.equal(me.newDay.streak, 2);
   expectRewards(me.newDay.rewards);
-  assert.ok(me.newDay.rewards.packs.includes('racha'), 'el planeta de racha viene en newDay.rewards');
+  assert.ok(me.newDay.rewards.packs.includes('racha'), 'el planeta de los días viene en newDay.rewards');
   assert.ok(me.user.ownedPacks.includes('racha'));
   assert.deepEqual([me.notices.dailyReward, me.notices.wheel, me.notices.dailyChallenge], [true, true, true]);
   const again = await journey.me(dani);

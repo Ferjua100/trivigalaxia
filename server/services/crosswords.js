@@ -52,6 +52,7 @@ export default function createCrosswordsService(ctx) {
     extras: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND (play GLOB 'g-*' OR play GLOB 'x-*')`),
     dailies: db.prepare(`SELECT play, stars, on_time AS onTime, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play BETWEEN ? AND ?`),
     onTime: db.prepare("SELECT substr(play, 3) FROM crossword_plays WHERE user_id = ? AND play BETWEEN 'd-0' AND 'd-9~' AND on_time = 1 ORDER BY play DESC").pluck(),
+    dailyChests: db.prepare("SELECT COUNT(*) FROM crossword_help_log WHERE user_id = ? AND source = 'streak'").pluck(),
     doneElsewhere: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND play <> ? AND stars > 0'),
     donePuzzle: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND stars > 0'),
     started: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND state IS NOT NULL AND ${WRITTEN} ORDER BY updated_at DESC LIMIT ${RESUME_LOOK}`),
@@ -144,26 +145,39 @@ export default function createCrosswordsService(ctx) {
     return next ? expertPuzzleId(map, next) : null;
   }
 
-  /** Racha del diario: días seguidos hechos en su día, hasta hoy (o hasta ayer, si el de hoy está por hacer). */
-  function streakOf(userId) {
+  /**
+   * Lo que lleva con el crucigrama del día. Solo cuentan los hechos en su día.
+   *   total: cuántos, sean o no días seguidos: de ahí salen el cofre y el logro «Cita diaria»
+   *   sinceChest: los que lleva para el próximo cofre. A los hechos se les quitan los que pagaron cada cofre que ya ha tenido (lo apunta
+   *     la ayuda que lo acompaña), así que quien los cobró por días seguidos no los cobra otra vez, y lo que llevaba le vale.
+   *   streak: { current, best } los seguidos, hasta hoy (o hasta ayer, si el de hoy está por hacer). Solo los pide Tinta (services/guides.js).
+   */
+  function dailyRun(userId) {
     const days = sql.onTime.all(userId);
     let day = today();
     if (days[0] !== day) day = addDays(day, -1);
     let current = 0;
     while (days[current] === day) { current += 1; day = addDays(day, -1); }
-    return { current, best: Math.max(current, ctx.services.activity.getCounter(userId, 'cw:daily_best')) };
+    return {
+      total: days.length, sinceChest: days.length - sql.dailyChests.get(userId) * CROSSWORDS.dailyStreakEvery,
+      streak: { current, best: Math.max(current, ctx.services.activity.getCounter(userId, 'cw:daily_best')) },
+    };
+  }
+  /** Lo mismo, para la pantalla. `nextChestIn`: los que faltan para el cofre, contando el de hoy si está por hacer. */
+  function dailyProgress(userId) {
+    const { total, sinceChest, streak } = dailyRun(userId);
+    return { total, nextChestIn: Math.max(1, CROSSWORDS.dailyStreakEvery - sinceChest), streak };
   }
 
   const statusOf = (row) => (row?.stars ? 'done' : row?.started ? 'started' : 'todo');
 
-  /** El de hoy: { play, day, map, status, stars, streak, nextChestIn }; null si ese día no hay ninguno. */
+  /** El de hoy: { play, day, map, status, stars, total, nextChestIn, streak }; null si ese día no hay ninguno. */
   function dailyView(userId) {
     const day = today();
     const puzzle = content.get(dailyPuzzleId(day));
     if (!puzzle) return null;
     const row = sql.get.get(userId, puzzle.id);
-    const streak = streakOf(userId);
-    return { play: puzzle.id, day, map: puzzle.map, status: statusOf(row), stars: row?.stars ?? 0, streak, nextChestIn: CROSSWORDS.dailyStreakEvery - (streak.current % CROSSWORDS.dailyStreakEvery) };
+    return { play: puzzle.id, day, map: puzzle.map, status: statusOf(row), stars: row?.stars ?? 0, ...dailyProgress(userId) };
   }
 
   /** Lo último que dejó a medias y todavía puede seguir; null si nada. */
@@ -240,7 +254,7 @@ export default function createCrosswordsService(ctx) {
       days.push({ day: d, play: puzzle.id, map: puzzle.map, stars: row?.stars ?? 0, onTime: Boolean(row?.onTime), started: Boolean(row?.started) });
     }
     const prev = monthOf(addDays(`${shown}-01`, -1)), next = monthOf(addDays(`${shown}-28`, 7));
-    return { today: day, month: shown, prev: prev >= monthOf(start) ? prev : null, next: next <= thisMonth ? next : null, streak: streakOf(user.id), days };
+    return { today: day, month: shown, prev: prev >= monthOf(start) ? prev : null, next: next <= thisMonth ? next : null, ...dailyProgress(user.id), days };
   }
 
   // ───────────────────────── jugadas ─────────────────────────
@@ -542,13 +556,13 @@ export default function createCrosswordsService(ctx) {
           got = mergeRewards(got, rewards.grant(userId, { coins: parts.map, gems: EXPERT_PRIZES.mapGems, chests: [EXPERT_PRIZES.mapChest] }, { reason: 'crossword_crowns' }));
         }
       }
-      const streak = kind === 'daily' ? streakOf(userId).current : 0;
-      if (kind === 'daily') {
-        const chest = onTime && streak % CROSSWORDS.dailyStreakEvery === 0 ? CROSSWORD_PRIZES.dailyChest : null;
+      const daily = kind === 'daily' ? dailyRun(userId) : null, streak = daily?.streak.current ?? 0;
+      if (daily) {
+        const chest = onTime && daily.sinceChest >= CROSSWORDS.dailyStreakEvery ? CROSSWORD_PRIZES.dailyChest : null;
         if (chest) got = mergeRewards(got, rewards.grant(userId, { chests: [chest] }, { reason: 'crossword_streak' }));
         if (chest) crosswordHelps.grant(userId, 'streak', play);
         if (onTime) crosswordHelps.grant(userId, 'daily', play);
-        extra.daily = { onTime, streak, chest };
+        extra.daily = { onTime, nextChestIn: dailyProgress(userId).nextChestIn, streak, chest };
       }
 
       // Contadores (logros) y ayudas de este final. Van antes del evento, que es quien los mira. El mismo crucigrama cuenta una vez,
@@ -631,9 +645,9 @@ export default function createCrosswordsService(ctx) {
   function records(userId) {
     if (!content.available) return null;
     const counters = ctx.services.activity.getCounters(userId);
-    const { done, stars } = progressOf(userId);
+    const { done, stars } = progressOf(userId), { total, streak } = dailyRun(userId);
     return {
-      done, stars, maps: counters['cw:maps'] ?? 0, secrets: counters['cw:secrets'] ?? 0, clean: counters['cw:clean'] ?? 0, dailyStreak: streakOf(userId).current,
+      done, stars, maps: counters['cw:maps'] ?? 0, secrets: counters['cw:secrets'] ?? 0, clean: counters['cw:clean'] ?? 0, dailyTotal: total, dailyStreak: streak.current,
       bestDailyStreak: counters['cw:daily_best'] ?? 0, online: counters['cw:online'] ?? 0, wins: counters['cw:wins'] ?? 0,
       giants: counters['cw:giants'] ?? 0, crowns: counters['cw:crowns'] ?? 0,
     };
@@ -649,7 +663,8 @@ export default function createCrosswordsService(ctx) {
 
   ctx.registry.addMeNotice('crosswords', (user) => {
     if (!content.available) return null;
-    return { daily: dailyStatus(user.id), streak: streakOf(user.id).current, sends: ctx.services.crosswordSends?.countNews(user.id) ?? 0 };
+    const { nextChestIn, streak } = dailyProgress(user.id);
+    return { daily: dailyStatus(user.id), nextChestIn, streak: streak.current, sends: ctx.services.crosswordSends?.countNews(user.id) ?? 0 };
   });
 
   return { summary, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, openMaps, assertReady, assertOn };

@@ -13,7 +13,7 @@
     "/js/art/core.js": ["C","E","P","R","add","cheeks","defs","el","eye","f","fromHsl","g","hash","hex","hsl","ink","lum","mix","polar","resolve","rgb","rng","root","shade","spark","sparkD","starD","stroke","tint","uid","use","withL"],
     "/js/art/crucigramas/adelantar.js": ["ILLUSTRATED","askGiant","askMap","sceneSizes"],
     "/js/art/crucigramas/atlas.js": ["CRU_ATLAS_CSS","albumArt","atlasArt","mapArt","mapTitleArt","postmarkEl"],
-    "/js/art/crucigramas/diario.js": ["CRU_DAILY_CSS","calendarArt","miniCrosswordEl","monthArtEl","sendCardArt","streakArt"],
+    "/js/art/crucigramas/diario.js": ["CRU_DAILY_CSS","calendarArt","dailyChestArt","miniCrosswordEl","monthArtEl","sendCardArt"],
     "/js/art/crucigramas/estampa.js": ["putStamp"],
     "/js/art/crucigramas/experto.js": ["CRU_EXPERT_CSS","crownEl","crownWonArt","grandCrownEl","nightEl","putNight"],
     "/js/art/crucigramas/gigantes.js": ["CRU_GIANT_CSS","GIANT_NAMES","GIANT_SPOTS","giantEl","giantSpotArt","giantState","putGiant"],

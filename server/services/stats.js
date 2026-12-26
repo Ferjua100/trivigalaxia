@@ -94,8 +94,8 @@ export default function createStatsService(ctx) {
       totals: { ...summary(user.id), avgMs: average(totals.totalMs, totals.answers), daysPlayed: totals.days },
       records: {
         bestStreak: ctx.services.activity.getCounter(user.id, 'best_streak'),
-        loginStreak: user.loginStreak,
-        bestLoginStreak: user.bestLoginStreak,
+        loginStreak: user.loginDays,           // los días que ha venido
+        bestLoginStreak: user.loginDays,       // para las pestañas de la versión 13
         bestTrophies: user.bestTrophies,
         stars: ctx.services.progression.totalStars(user.id),
       },

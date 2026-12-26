@@ -1,4 +1,4 @@
-/* TriviGalaxia — #/crucigramas/diario. El calendario y la racha están en /js/art/crucigramas/diario.css. */
+/* TriviGalaxia — #/crucigramas/diario. El calendario y los pasos hasta el cofre están en /js/art/crucigramas/diario.css. */
 .cruc-diario__rejilla { display: grid; gap: var(--sp-5); min-width: 0; } .cruc-diario__mes { min-width: 0; transition: opacity .15s; } .cruc-diario__mes.es-cargando { opacity: .6; }
 .cruc-diario__lado { display: grid; gap: var(--sp-4); align-content: start; }
 .cruc-hoy { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .7rem .9rem; align-items: center; padding: .9rem 1rem 1.1rem; } .cruc-hoy .btn { grid-column: 1 / -1; }

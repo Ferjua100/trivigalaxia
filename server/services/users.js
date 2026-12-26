@@ -1,4 +1,4 @@
-// Usuarios: lectura del perfil, alta, ajustes, curso, marcas, racha de días y vistas para la API.
+// Usuarios: lectura del perfil, alta, ajustes, curso, marcas, días que ha venido y vistas para la API.
 import { ACCOUNT, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, ONLINE_PERMISSIONS, POWERUP_LIMITS, leagueFor, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, DEFAULT_EQUIPPED, findItem } from '../../shared/catalog.js';
 import { BACKS, DEFAULT_BACK } from '../../shared/clasicos/premios.js';
@@ -7,7 +7,7 @@ import { guideOrDefault } from '../../shared/guides.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
-import { computeStreak, gameDay, shieldAvailable, toIso } from '../lib/dates.js';
+import { gameDay, toIso } from '../lib/dates.js';
 import { isBadName } from '../lib/names.js';
 import { normalizeUsername } from '../lib/profanity.js';
 import { CHOSEN_MODE_IDS } from './solo/rules.js';
@@ -69,18 +69,15 @@ export function checkUsername(input) {
  * @property {'all'|'private-only'|'off'} onlinePermission
  * @property {number} breakMinutes
  * @property {boolean} isTeacher      cuenta de profe: puede crear clases (se cambia solo en la zona de adultos)
- * @property {number} loginStreak
- * @property {number} bestLoginStreak
+ * @property {number} loginDays        días que ha venido, seguidos o no: nunca baja (registerLoginDay)
  * @property {string|null} lastLoginDay
- * @property {string|null} streakShieldMonth
  * @property {number} createdAt        ms epoch
  * @property {number} lastSeenAt       ms epoch
  */
 
 const USER_COLUMNS = `id, username, username_norm, grade, coins, gems, xp, trophies, best_trophies,
   equipped_avatar, equipped_frame, equipped_theme, equipped_title, equipped_guide, settings, flags, online_permission,
-  break_minutes, login_streak, best_login_streak, last_login_day,
-  streak_shield_month, is_teacher, created_at, last_seen_at`;
+  break_minutes, login_streak, best_login_streak, last_login_day, is_teacher, created_at, last_seen_at`;
 
 function sanitizeSettings(stored) {
   const settings = defaultSettings();
@@ -94,6 +91,12 @@ function sanitizeSettings(stored) {
   }
   return settings;
 }
+
+/**
+ * Los días que ha venido. Las dos columnas guardan lo mismo; se mira la mayor porque la versión anterior del juego, si se
+ * vuelve a ella un tiempo, pone `login_streak` a 1 cuando alguien falta un día (migración 585).
+ */
+const loginDaysOf = (row) => Math.max(row.login_streak, row.best_login_streak);
 
 /** @returns {User|null} */
 function toUser(row) {
@@ -114,10 +117,8 @@ function toUser(row) {
     onlinePermission: row.online_permission,
     breakMinutes: row.break_minutes,
     isTeacher: Boolean(row.is_teacher),
-    loginStreak: row.login_streak,
-    bestLoginStreak: row.best_login_streak,
+    loginDays: loginDaysOf(row),
     lastLoginDay: row.last_login_day,
-    streakShieldMonth: row.streak_shield_month,
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
   };
@@ -149,8 +150,7 @@ export default function createUsersService(ctx) {
     setOnlinePermission: db.prepare('UPDATE users SET online_permission = ?, updated_at = ? WHERE id = ?'),
     setBreakMinutes: db.prepare('UPDATE users SET break_minutes = ?, updated_at = ? WHERE id = ?'),
     setTeacher: db.prepare('UPDATE users SET is_teacher = ?, updated_at = ? WHERE id = ?'),
-    setLoginDay: db.prepare(`UPDATE users SET login_streak = ?, best_login_streak = MAX(best_login_streak, ?), last_login_day = ?,
-      streak_shield_month = ?, last_seen_at = ? WHERE id = ?`),
+    setLoginDay: db.prepare('UPDATE users SET login_streak = ?, best_login_streak = ?, last_login_day = ?, last_seen_at = ? WHERE id = ?'),
     remove: db.prepare('DELETE FROM users WHERE id = ?'),
     count: db.prepare('SELECT COUNT(*) AS n FROM users'),
     kvGet: db.prepare('SELECT value FROM user_kv WHERE user_id = ? AND key = ?'),
@@ -305,33 +305,31 @@ export default function createUsersService(ctx) {
   }
 
   /**
-   * Registra que el usuario ha entrado hoy. La primera vez de cada día de juego recalcula la racha
-   * (con el protector mensual), repone cosméticos gratuitos y emite 'login_day' { streak }.
+   * Registra que el usuario ha entrado hoy. La primera vez de cada día de juego suma uno a los días que ha venido (da igual
+   * los que pasen entre uno y otro), repone cosméticos gratuitos y emite 'login_day' { days }.
    * Lo llama el middleware de autenticación en cada petición; es barata si el día no ha cambiado.
-   * @returns {{ changed: boolean, streak: number, previousStreak?: number, shieldUsed?: boolean, reset?: boolean, rewards?: import('./rewards.js').Rewards }}
+   * @returns {{ changed: boolean, days?: number, rewards?: import('./rewards.js').Rewards }}
    */
   function registerLoginDay(userId) {
     const today = gameDay(ctx.now());
     const row = sql.byId.get(userId);
-    if (!row) return { changed: false, streak: 0 };
-    if (row.last_login_day === today) return { changed: false, streak: row.login_streak };
+    if (!row || row.last_login_day >= today) return { changed: false }; // hoy ya está contado, o el reloj va hacia atrás: no se toca
     return ctx.tx(() => {
-      const result = computeStreak({ streak: row.login_streak, lastDay: row.last_login_day, today, shieldMonth: row.streak_shield_month });
-      if (!result.changed) return { changed: false, streak: row.login_streak }; // reloj hacia atrás: no se toca
-      sql.setLoginDay.run(result.streak, result.streak, today, result.shieldMonth, ctx.now(), userId);
+      const days = loginDaysOf(row) + 1;
+      sql.setLoginDay.run(days, days, today, ctx.now(), userId);
       grantFreeStuff(userId);
-      const rewards = ctx.services.events.emit('login_day', userId, { streak: result.streak });
-      return { changed: true, streak: result.streak, previousStreak: row.login_streak, shieldUsed: result.shieldUsed, reset: result.reset, rewards };
+      return { changed: true, days, rewards: ctx.services.events.emit('login_day', userId, { days }) };
     });
   }
 
   /**
-   * Convierte el resultado de registerLoginDay en el objeto `newDay` de la API (o null si el día ya estaba contado):
-   * { streak, previousStreak, shieldUsed, streakLost, rewards }.
+   * Convierte el resultado de registerLoginDay en el objeto `newDay` de la API, o null si el día ya estaba contado.
+   * `streak` son los días que ha venido. `shieldUsed` y `streakLost` ya no pasan nunca: los leen las pestañas que se
+   * quedaron abiertas con la versión 13.
    */
   function toNewDay(loginDay) {
     if (!loginDay?.changed) return null;
-    return { streak: loginDay.streak, previousStreak: loginDay.previousStreak, shieldUsed: loginDay.shieldUsed, streakLost: loginDay.reset, rewards: loginDay.rewards };
+    return { streak: loginDay.days, previousStreak: loginDay.days - 1, shieldUsed: false, streakLost: false, rewards: loginDay.rewards };
   }
 
   /** Saldos y nivel para acompañar a un objeto rewards: { coins, gems, xp, level, xpInLevel, xpToNext, trophies }. */
@@ -361,7 +359,6 @@ export default function createUsersService(ctx) {
 
   /** Vista completa del propio jugador para GET /api/me (ver docs/API.md). */
   function toMe(user) {
-    const today = gameDay(ctx.now());
     const { access, inventory, packs, progression } = ctx.services;
     return {
       id: user.id,
@@ -375,12 +372,8 @@ export default function createUsersService(ctx) {
       bestTrophies: user.bestTrophies,
       league: leagueFor(user.trophies).id,
       equipped: user.equipped,
-      streak: {
-        current: user.loginStreak,
-        best: user.bestLoginStreak,
-        lastDay: user.lastLoginDay,
-        shieldAvailable: shieldAvailable(user.streakShieldMonth, today),
-      },
+      // `current`: los días que ha venido. `best` y `shieldAvailable` son para las pestañas de la versión 13.
+      streak: { current: user.loginDays, best: user.loginDays, lastDay: user.lastLoginDay, shieldAvailable: true },
       stars: progression.totalStars(user.id),
       ownedPacks: packs.ownedIds(user.id),
       ...(access.opensAll(user) && { openPacks: access.playableIds(user.id) }),      // los que puede jugar; ownedPacks sigue siendo los suyos

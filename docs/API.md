@@ -78,8 +78,8 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 
 1. `GET /api/me` (o `GET /api/me?optional=1`). Si responde `401` (o `200` con `user: null`) →
    pantalla de entrada. Si responde `200` con `user` → pantalla principal.
-2. Si `newDay` no es `null` (solo la primera petición de cada día), anima la racha
-   (`newDay.streak`, `shieldUsed`, `streakLost`) y lo que traiga `newDay.rewards`.
+2. Si `newDay` no es `null` (solo la primera petición de cada día), saluda con los días que ha venido
+   (`newDay.streak`) y enseña lo que traiga `newDay.rewards`.
 3. Con sesión, abre **un** WebSocket a `/ws` y déjalo abierto toda la visita: por él llegan las
    solicitudes de amistad (`friends_update`), las invitaciones a salas (`invite`) y la presencia.
    Tras `hello`, envía `session_get` por si hay una partida online a medias (§20.2.2).
@@ -99,7 +99,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 
 ### C. Pantalla principal
 
-`GET /api/me` da todo: `user` (saldos, nivel, racha, lo equipado, planetas, comodines, ajustes) y
+`GET /api/me` da todo: `user` (saldos, nivel, días que ha venido, lo equipado, planetas, comodines, ajustes) y
 `notices`, los globos de aviso (§3):
 
 | `notices.` | Globo en… | Pantalla |
@@ -595,7 +595,7 @@ Respuesta `200`:
 ```
 
 - `user`: igual que en `GET /api/me` (§3).
-- `newDay`: ver §3 (en el registro siempre viene, con racha 1).
+- `newDay`: ver §3 (en el registro siempre viene, con `streak: 1`).
 - `recoveryCode`: **solo se enseña esta vez**. Hay que pedir al niño que lo apunte en papel; es la
   única forma de recuperar la cuenta. Formato `PALABRA-PALABRA-1234`.
 
@@ -713,7 +713,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0). La curva es la del Camino de niveles: `xpToNext(n) = min(1500, 60 + 40·(n − 1))` (`shared/constants.js`); lo que falta para el siguiente premio es `xpToNext − xpInLevel`. El **rango** no se envía en ninguna respuesta: es `rankFor(level)` de `shared/levels.js` |
 | `trophies`, `bestTrophies`, `league` | trofeos online, máximo histórico e id de liga (`LEAGUES` en `shared/constants.js`) |
 | `equipped` | `{ avatar, frame, theme, title, guide }` (ids de `shared/catalog.js`; `guide`, de `shared/guides.js`, §24). Una pestaña de antes de los guías ignora `guide` |
-| `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
+| `streak` | los días que ha venido: `current` (cuántos; no baja ni vuelve a empezar) y `lastDay` (el último). `best` (siempre igual que `current`) y `shieldAvailable` (siempre `true`) solo siguen aquí para las pestañas abiertas con la versión 13: en lo nuevo no se usan |
 | `stars` | estrellas de Campaña totales |
 | `ownedPacks` | ids de los planetas que tiene (incluye los gratuitos). En una cuenta de profe, también solo los suyos de verdad |
 | `openPacks` | **solo con cuenta de profe**: ids de los planetas que puede jugar, que son todos (docs/CONTROL.md §1.6). Un alumno no recibe este campo: los que puede jugar son `ownedPacks` |
@@ -743,24 +743,24 @@ claves**:
 | `gifts` | lista | monedas de premio de su profe que aún no ha visto, de la más antigua a la más nueva (hasta 50): `[{ "id": 1, "coins": 50, "reason": "trabajo" }]`; `reason` es un id de `CONTROL.giftReasons` | `POST /api/me/gifts/seen` |
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
-| `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "streak": 4, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`) | jugar el del día y mirar los envíos (§23) |
+| `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "nextChestIn": 3, "streak": 1, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`; `nextChestIn`: los del día que faltan para su cofre, §23; `streak`: los seguidos, para las pestañas de la versión 13) | jugar el del día y mirar los envíos (§23) |
 | `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
 `newDay`: no es `null` **solo en la primera petición autenticada de cada día de juego** (puede
-llegar aquí o en la respuesta de login/registro/recuperación). Sirve para animar la racha:
+llegar aquí o en la respuesta de login/registro/recuperación). Sirve para saludar:
 
 ```json
-{"streak":2,"previousStreak":1,"shieldUsed":false,"streakLost":false,
+{"streak":7,"previousStreak":6,"shieldUsed":false,"streakLost":false,
  "rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":["racha"],"achievements":[],"missions":[]}}
 ```
 
-- `streak` / `previousStreak`: racha de días después y antes de hoy.
-- `shieldUsed`: se saltó un día y el protector mensual ha salvado la racha.
-- `streakLost`: la racha se ha roto y vuelve a 1.
-- `rewards`: lo desbloqueado al contar el día (planetas por racha, logros...). No incluye la
+- `streak` / `previousStreak`: los días que ha venido, contando hoy y sin contarlo. Cada día de juego suma 1, venga
+  cuando venga y a cualquier juego.
+- `shieldUsed` y `streakLost`: siempre `false`. Los lee la versión 13, que aún puede estar abierta en una pestaña.
+- `rewards`: lo desbloqueado al contar el día (planetas por los días que ha venido, logros...). No incluye la
   recompensa diaria, que se reclama aparte (§7).
 
 `control`: planetas, modos y dificultades que el profe tiene apagados para todos (§22); listas vacías si no hay
@@ -920,7 +920,7 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
 | `byTeacher` | **solo si** `owned` es `true` porque es cuenta de profe y no porque lo haya conseguido (docs/CONTROL.md §1.6); entonces `true`. En los demás casos no viene. Lo suyo de verdad es `owned && !byTeacher` |
 | `off` | el profe lo ha apagado (§22): enséñalo en gris; no se puede jugar ni comprar |
-| `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
+| `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` son los días que ha venido. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
 | `adventure` | campaña en ese planeta: `stars` (0–30), `maxStars`, `levelsCleared`, `levels` (10) y `bossBeaten` |
 
 Un planeta apagado que el jugador **no tiene** no sale en la lista (a los profes sí); sin sesión no sale ninguno apagado.
@@ -1048,7 +1048,7 @@ Errores (reales):
 |---|---|---|
 | 400 | `validation` | `kind`/`id`/`qty` ausentes o no válidos (`details.field`); `qty` distinto de 1 en planetas y cosméticos; más de 5 cofres |
 | 400 | `not_enough_coins` / `not_enough_gems` | no llega el saldo (no se cobra nada) |
-| 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, racha, logro, liga o cofre; el cofre de madera); o planeta o paquete de profe apagado (`reason: "pack_off"`, §22) |
+| 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, días que ha venido, logro, liga o cofre; el cofre de madera); o planeta o paquete de profe apagado (`reason: "pack_off"`, §22) |
 | 404 | `not_found` | ese planeta, objeto, comodín o cofre no existe; o ese paquete de profe nunca se ha puesto en la tienda |
 | 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta (planetas, cosméticos y guías: `reason: "by_teacher"`, «Ya lo tienes abierto por ser profe: no te hace falta comprarlo.»). No se cobra |
 | 409 | `conflict` | no caben más comodines de ese tipo (tope 99) |
@@ -1153,7 +1153,7 @@ existe, es de otro jugador o ya se abrió:
 
 <!-- área: economía/meta -->
 
-Todas requieren sesión. La **racha de días** la cuenta la base en la primera petición del día
+Todas requieren sesión. Los **días que ha venido** los cuenta la base en la primera petición del día
 (`newDay` en §3); aquí se **reclama** el premio de hoy y se gira la ruleta.
 
 ### `GET /api/daily`
@@ -1186,17 +1186,17 @@ Todas requieren sesión. La **racha de días** la cuenta la base en la primera p
 |---|---|
 | `available` | hoy todavía no la ha reclamado (lo mismo que el aviso `dailyReward` de `/api/me`) |
 | `claimedToday` | ya reclamada hoy |
-| `cycleDay` | día 1–7 del ciclo que toca hoy. Sale de la racha: racha 1 → día 1, racha 7 → día 7, racha 8 → día 1 otra vez. Si la racha se rompe, vuelve al día 1 |
-| `streak`, `bestStreak` | racha de días actual y la mejor |
-| `shieldAvailable` | queda el protector de racha de este mes (salva la racha si se salta **un** día; lo aplica el servidor solo) |
-| `calendar[]` | los 7 días (`DAILY_LOGIN_REWARDS`): `coins`, `gems`, `powerup` (id o `null`), `chest` (tipo o `null`) y `state`: `"past"` (días anteriores del ciclo), `"available"` (hoy, sin reclamar), `"claimed"` (hoy, reclamado) o `"upcoming"` |
+| `cycleDay` | casilla 1–7 que toca hoy: la siguiente a la última **recogida**, y después de la 7, la 1. Da igual cuántos días pasen entre una y otra. Si un día entra y no la recoge, le espera la misma. Con la de hoy ya recogida, es esa |
+| `streak` | los días que ha venido |
+| `bestStreak`, `shieldAvailable` | lo mismo que `streak`, y siempre `true`: los lee la versión 13, que aún puede estar abierta en una pestaña |
+| `calendar[]` | los 7 premios (`DAILY_LOGIN_REWARDS`): `coins`, `gems`, `powerup` (id o `null`), `chest` (tipo o `null`) y `state`: `"past"` (los anteriores de esta vuelta), `"available"` (hoy, sin reclamar), `"claimed"` (hoy, reclamado) o `"upcoming"` |
 
 `wheel`:
 
 | Campo | Significado |
 |---|---|
 | `available`, `spinsLeft`, `spinsPerDay` | queda tirada hoy (1 gratis al día; aviso `wheel` de `/api/me`) |
-| `off` | el profe ha apagado la ruleta (§22): `available` es `false` aunque quede tirada. La racha y la recompensa diaria siguen igual |
+| `off` | el profe ha apagado la ruleta (§22): `available` es `false` aunque quede tirada. La recompensa diaria sigue igual |
 | `sectors[]` | los 8 sectores **de hoy** (cambian cada día y son los mismos para todos: `wheelSectors` en `server/data/loot.js`) **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id), `chest` (campo `chest` con el tipo) o `help` (ayuda de crucigramas; campo `help`: `letter`, `column`, `sweep` o `word`; llega en `rewards.helps`). `star: true` solo en el premio estrella. `label` e `icon` listos para pintar |
 | `lastResult` | `null` o el sector que ha tocado hoy, entero: `{"index":4,"kind":"coins","amount":150,"label":"150 monedas","icon":"🪙"}`. `sectors[index]` es siempre ese mismo |
 
@@ -1217,7 +1217,7 @@ además logros). Un cofre (día 7) queda en el inventario para abrirlo (§6).
 Error si ya se reclamó hoy:
 
 ```json
-{"error":{"code":"conflict","message":"Ya has recogido la recompensa de hoy. ¡Vuelve mañana a por la siguiente!"}}
+{"error":{"code":"conflict","message":"Ya has recogido la recompensa de hoy. ¡El próximo día que entres te espera otra!"}}
 ```
 
 ### `POST /api/daily/wheel/spin`
@@ -2582,7 +2582,7 @@ de una prueba automática.)
 | Campo | Significado |
 |---|---|
 | `totals` | partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, online jugadas/ganadas, `avgMs` (tiempo medio por respuesta) y `daysPlayed` (días distintos con alguna respuesta) |
-| `records` | mejor combo, racha de días actual y mejor, máximo de trofeos, estrellas de Campaña |
+| `records` | mejor combo, `loginStreak` (los días que ha venido; `bestLoginStreak`, lo mismo, es para la versión 13), máximo de trofeos, estrellas de Campaña |
 | `byPack[]` | por planeta jugado (orden del catálogo): respuestas, aciertos, `accuracy`, `avgMs` |
 | `bestPack` / `weakestPack` | id del planeta que mejor / peor se le da, contando solo los que tienen 10 respuestas o más (`weakestPack` necesita al menos dos planetas así); `null` si no hay datos |
 | `byDifficulty[]` | siempre las cuatro dificultades (1-4, con Experto), aunque no se hayan jugado |
@@ -2856,7 +2856,7 @@ Visto por un amigo:
 | `memberSince` | mes de alta (`"YYYY-MM"`); `null` si no es amigo |
 | `stars` | estrellas de Campaña |
 | `packsOwned` / `packsTotal` | planetas que tiene / que existen |
-| `streak` | racha de días actual y la mejor; `null` si no es amigo |
+| `streak` | `current`: los días que ha venido (`best`, lo mismo, es para la versión 13); `null` si no es amigo |
 | `achievements` | `unlocked`/`total` y `featured`: hasta 6 logros destacados (los de mayor nivel y más recientes) con `id`, `name`, `icon`, `tier`, `tierName`, `maxTier` |
 | `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas; `null` si no es amigo |
 | `tournamentCups` | sus copas de torneo, 12 como mucho y lo último primero: `{ cup: "cometa"\|"estrella"\|"luna", month: "2027-01" }`. Sin la clase ni el día: no salen del servidor (§26) |
@@ -5507,7 +5507,7 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 |---|---|---|
 | `GET /` | | `{ clues, done, stars, daily, resume, maps, bag, bar, sends, online }`; cada mapa lleva `giant` y `expert` (§23.0) |
 | `GET /maps/:map` | | `{ map, levels }` (20 niveles, cada uno con su `expert`) |
-| `GET /daily?month=2027-01` | | `{ today, month, prev, next, streak, days }` |
+| `GET /daily?month=2027-01` | | `{ today, month, prev, next, total, nextChestIn, streak, days }` |
 | `POST /plays` | `{ play, again? }` | la jugada (se crea si no la hay) |
 | `GET /plays/:play` | | la jugada; `404` si no la ha empezado |
 | `POST /plays/:play/word` | `{ row, word }` | la jugada, `outcome` y `finished` |
@@ -5537,7 +5537,7 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 | `429 rate_limited` | por minuto y jugador: 60 al abrir, 90 palabras, 40 ayudas o compras, 10 secretas |
 
 **En otras respuestas**: `Rewards.helps` (`{ "column": 1 }`) solo aparece si una misión, un logro o un cofre da ayudas; `reward.helps` en la tarjeta de esas misiones y logros; `contents` de un cofre puede traer
-`{ "type": "help", "id": "letter", "qty": 1, "name": "Linterna" }`. `GET /api/stats` lleva `crosswords`: `{ done, stars, maps, secrets, clean, dailyStreak, bestDailyStreak, online, wins, giants, crowns }`, o `null` (`giants`: gigantes terminados; `crowns`: coronas de experto); `GET /api/profile/:username`, lo mismo si es amigo o uno mismo, y si no, `null`.
+`{ "type": "help", "id": "letter", "qty": 1, "name": "Linterna" }`. `GET /api/stats` lleva `crosswords`: `{ done, stars, maps, secrets, clean, dailyTotal, dailyStreak, bestDailyStreak, online, wins, giants, crowns }`, o `null` (`dailyTotal`: crucigramas del día hechos en su día; `giants`: gigantes terminados; `crowns`: coronas de experto); `GET /api/profile/:username`, lo mismo si es amigo o uno mismo, y si no, `null`.
 
 ### 23.0 Gigantes y nivel experto
 

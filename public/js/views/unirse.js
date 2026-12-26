@@ -32,6 +32,7 @@ const MODE = {
   duo: { name: 'Crucigrama a dúo', icon: 'sala' },
   board: { name: 'El Gran Viaje', icon: 'ruleta' },
   cards: { name: 'La Última Carta', icon: 'amigos' },
+  chess: { name: 'Ajedrez', icon: 'amigos' },
   tournament: { name: 'Torneo', icon: 'bandera' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
@@ -151,7 +152,7 @@ export default async function unirse(ctx) {
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
         h('strong', title),
-        h('span', `${m.name} · ${players ? `${plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
+        h('span', `${m.name} · ${players ? `${r.game === 'chess' ? plural(players, 'persona', 'personas') : plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
       h('span.unirse-room__code', { aria: { label: `Código ${r.code}` } }, r.code));
     info.hidden = false;
     fx.popIn(info, { duration: 320 });

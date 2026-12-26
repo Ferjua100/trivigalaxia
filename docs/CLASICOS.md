@@ -63,16 +63,17 @@ La ruta lleva el juego como `:juego` (`cartas` para las personas, `cards` en el 
 Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva allí.
 
 ### 2.3 Lo demás que hay que enganchar
-- `views/juegos.js` (`LINES.classics`: «Los juegos de siempre, con tus amigos»), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
-- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo).
+- `views/juegos.js` (`lineOf`: «La Última Carta y ajedrez, con tus amigos», o solo el que esté encendido), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
+- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones). Una tarjeta que ya estuviera puesta al entrar en la mesa se quita y, si al acabar aún vale, vuelve (`onBusy`, igual en los cinco archivos de avisos); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
 - Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
 - `views/unirse.js` (`MODE.cards`, `otherGame`): si el código es de una mesa, dos botones, **«Sentarme»** y **«Mirar»**. Con la partida empezada, solo «Mirar» (si se deja); llena, igual. Lo que contesta el servidor, en §7.
 - Perfil: una tarjeta «Clásicos» (jugadas, ganadas, operaciones bien, mejor racha) si hay alguna. Logros: categoría nueva. Ayuda: capítulo «Clásicos» con las reglas de §3 en corto. Privacidad: §14.
 
 ### 2.4 Interruptor
-`classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado.
-El código pregunta por `hub.gameOn(gameId)`, que hoy solo mira `classics`; con el segundo juego se añadirá uno por juego.
+`classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado; con solo `cards` apagado, los que únicamente se consiguen con las cartas (`modes` en `data/achievements.js`): quedan «A la mesa», «Barajar y repartir» y «¡Victoria!», que suman todos los juegos.
+La Ayuda, el portal y los avisos nombran solo los juegos encendidos.
+El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 
 ### 2.5 La primera vez
@@ -309,6 +310,10 @@ export default {
                                                           // para el final y los premios. `moments`, completos (también 'tamed'); points: null si es a una ronda; calcBy: aciertos por curso
                                                           //   de la operación. Con seat null, solo acts, table y los momentos de la mesa
   nextStarter(state)                                      // quién empieza la revancha (ajedrez: se cambian los colores)
+  here(state, seat) → { state, events } | null            // opcional: quien tiene el turno ha tocado la pantalla o ha dicho «Sigo aquí» (ajedrez sin reloj). Las cartas no la tienen
+  slow(state, seat) → { state, events } | null            // opcional: sin reloj, `seat` lleva `slowMs` (15 min) con la misma jugada aunque dé señales. Una vez por jugada
+  anytime: ['resign']                                     // opcional: jugadas que valen también con la mesa en pausa
+  rematch(config) → config                                // opcional: con qué opciones empieza la revancha
   save(state) → JSON · load(JSON) → state                 // por defecto, tal cual
 }
 ```
@@ -340,7 +345,7 @@ Contrato, con un test por punto:
 - **Se le quita el permiso en línea**, o se apaga el juego: `hub.permissionChanged` avisa también a `tableRooms`, y sale con `tb_left { reason: 'not_allowed' }`.
 
 ### 5.3 Relojes
-Lo dice `clock(config)`. `turn` (tanto por jugada: cartas, parchís, oca, dominó) · `bank` (un tiempo por persona para toda la partida, con suma opcional por jugada y hasta 500 ms de cortesía por la red: ajedrez, damas) · `none` (sin reloj; a los 5 min pregunta «¿Sigues ahí?» y a los 6 da el turno por perdido).
+Lo dice `clock(config)`. `turn` (tanto por jugada: cartas, parchís, oca, dominó) · `bank` (un tiempo por persona para toda la partida, con suma opcional por jugada y hasta 500 ms de cortesía por la red, 1,5 s en toda la partida: ajedrez, damas) · `none` (sin reloj; a los 5 min pregunta «¿Sigues ahí?» y a los 6 da el turno por perdido).
 `endsAt` es hora del servidor y viaja con `now`. El turno de cartas empieza a contar tras las animaciones (`animMs`).
 
 ### 5.4 Si se cae internet
@@ -350,7 +355,7 @@ A los 6 s la mesa lo ve («Volviendo…»). En su turno se le esperan 45 s como 
 - **`seq`** ordena los mensajes: sube con cada cambio. La pantalla tira cualquier `tb_room` con un `seq` menor que el suyo.
 - **`turnSeq`** es lo que protege una jugada: sube con cada jugada **de turno**, con cada tiempo agotado del turno y siempre que cambie a quién se espera o para qué. «¡Última!», «¡Te pillé!», una ventana que se cierra o alguien que se cae **no** lo mueven. Una jugada de turno lleva el `turnSeq` que se estaba viendo; si no es el de ahora → `stale`, y la carta vuelve a la mano con un gesto suave. Así un doble toque no echa dos cartas, y el aviso de otra persona no te tira la tuya.
 - Toda petición lleva `rid` = **`t<6 letras al azar por carga de página>-<contador>`** (`newRid()` en `online.js`). Nunca `v…`, que es de El Gran Viaje, ni un contador solo: al recargar, v1 volvería a ser v1 y el servidor lo daría por hecho.
-- El servidor guarda por asiento los 8 últimos `rid` y **si fueron bien o con qué error**, no la respuesta. A un `rid` repetido contesta con la mesa de ahora, sin volver a jugar. Al reconectar se reenvía sin miedo.
+- El servidor guarda por asiento los 8 últimos `rid` y **si fueron bien o con qué error**, no la respuesta. A un `rid` repetido contesta con la mesa de ahora, sin volver a jugar. Un `not_now` de la pausa no se guarda: al seguir, lo mismo puede valer. Al reconectar se reenvía sin miedo.
 - Una acción **suelta** no mira `turnSeq`: otro puede haber jugado mientras se pulsaba. Si es de una ventana lleva su `window`. Llegar tarde no es un error: `tb_did { ok: false, why: 'late' }`. No reinicia el reloj de quien juega.
 - Un adaptador que lanza deja la mesa como estaba. Cada mesa recuerda en memoria sus **30 últimos cambios** (tipo, asiento y hora, sin nombres ni cartas): solo van al registro si acaba en `broken`.
 
@@ -558,7 +563,7 @@ Por minuto queda por debajo del Trivial (4-5 monedas frente a 11-22, calculado a
 
 ### 9.2 Eventos y contadores
 Eventos `classic_end { game, variant, won, players, reason, … }` y `calc_answer { ok, skill, level }`, añadidos a `GAME_EVENTS`. **No** se emiten `game_end` ni `answer`. `classic_end` entra en `FINISHED` de `services/guides.js`.
-Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:ended` y `cl:cards:endedwins` (todas las acabadas, también las cortitas: lo que enseña «Mis partidas»; no dan nada), `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
+Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:ended` y `cl:cards:endedwins` (todas las acabadas, también las cortitas: lo que enseña «Mis partidas»; no dan nada. De ajedrez, solo `cl:chess:ended`), `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
 
 ### 9.3 Logros: categoría `clasicos`, «Clásicos» 🃏, entre Crucigramas y Batallas online
 Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cuentan cada operación al responderla; los demás, solo partidas de verdad.
@@ -567,7 +572,7 @@ Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cu
 |---|---|---|---|
 | `clasicos-primera` | A la mesa | terminar una partida | 1 |
 | `clasicos-partidas` | Barajar y repartir | partidas | 10 · 50 · 200 |
-| `clasicos-ganar` | ¡Sin cartas! | ganadas | 3 · 20 · 75 |
+| `clasicos-ganar` | ¡Victoria! | ganadas | 3 · 20 · 75 |
 | `clasicos-avisar` | Bien dicho | avisar a tiempo | 10 · 50 · 200 |
 | `clasicos-pillar` | Vista de lince | pilladas | 5 · 25 · 80 |
 | `clasicos-farol` | A mí no me la cuelas | faroles cazados | 3 · 15 · 50 |
@@ -707,7 +712,7 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 
 | Momento | Texto |
 |---|---|
-| Portal · menú | «Los juegos de siempre, con tus amigos» · «Echa una del mismo color o del mismo número. ¡Quien se quede sin cartas, gana!» |
+| Portal · menú | «La Última Carta y ajedrez, con tus amigos» · «Echa una del mismo color o del mismo número. ¡Quien se quede sin cartas, gana!» |
 | Menú | Crear partida · Partida rápida · Tengo un código · 2 a 8 personas · Unos 5 min · Cómo se juega · Amigos conectados · Invitar · Tus partidas · ganadas · cálculos bien · seguidos · Más juegos de siempre · Muy pronto |
 | Volver | «¡Tu partida sigue en marcha! Te guardamos el sitio y las cartas.» — Volver |
 | Crear | Normal — El juego de siempre · Con cálculo — Cada número trae una operación. Si fallas, robas 2. · ¿Qué operaciones? · Lo de mi curso — A cada cual, lo de su nivel · Sumas · Restas · Tablas · Divisiones · Mitades y dobles · Retos · ¿Qué tablas? |
@@ -769,7 +774,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` es `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor). La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.

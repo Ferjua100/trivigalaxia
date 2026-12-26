@@ -1,7 +1,8 @@
-// Clásicos · LA FORMA EXACTA de un `tb_room` de La Última Carta y lo que no puede llevar (docs/CLASICOS.md §6.2 a §6.4 y §14).
+// Clásicos · LA FORMA EXACTA de un `tb_room` y lo que no puede llevar: La Última Carta (docs/CLASICOS.md §6.2 a §6.4 y §14) y el ajedrez
+// (docs/AJEDREZ.md §4.2 a §4.4). La raíz es la misma; cada juego pone sus opciones, su `state`, sus sucesos y su final, y se mira por `msg.game`.
 //
 //   roomProblems(msg)                 [] si el mensaje está bien; si no, qué campo falta, sobra o no es lo que tiene que ser, con su sitio
-//   leakProblems(msg, state, seat)    lo que ese asiento no debería ver: se busca en el TEXTO del mensaje, no en view(). `seat` null: quien mira
+//   leakProblems(msg, state, seat)    solo cartas: lo que ese asiento no debería ver. Se busca en el TEXTO del mensaje, no en view(). `seat` null: quien mira
 //   sizeProblem(msg)                  null, o cuánto se pasa
 //
 // Lo usan la prueba de contrato (con los ejemplos y con partidas nuevas) y quien haga las mesas, con lo que sale de verdad por el cable.
@@ -9,6 +10,10 @@ import { COLORS, deck } from '../shared/clasicos/cartas.js';
 import { S2C, CARD_PHASES, DRAW_WHY, END_REASONS, EVENTS, LIMITS, MOMENTS, PAUSE_KINDS, RID, ROOM_PHASES } from '../shared/clasicos/online.js';
 import { mergeConfig } from '../shared/clasicos/opciones.js';
 import { BACKS, UNPAID } from '../shared/clasicos/premios.js';
+import { ASKS, ENDS, EVENTS as CHESS_EVENTS, TIMES, UNPAID as CHESS_UNPAID } from '../shared/clasicos/ajedrez/opciones.js';
+import { movesOf, replay } from '../shared/clasicos/ajedrez/partida.js';
+import { PROMOTIONS, SQUARES, canMate, inCheck } from '../shared/clasicos/ajedrez/reglas.js';
+import chess from '../server/realtime/tables-lib/games/chess.js';
 
 const CARDS = new Set(deck());
 // Cada pieza: (valor, sitio, apuntar) → nada. `apuntar` recibe lo que está mal.
@@ -67,9 +72,62 @@ const ROOM = {
   events: listOf(event), animMs: count, you: object({ id: personId, seat: orNull(seat), host: flag, calcLevel: orNull(is('un curso', (v) => v >= 1 && v <= 6)), muted: listOf(personId) }), state: orNull(object(STATE)), final: orNull(object(FINAL)),
 };
 
+// ───────── el ajedrez ─────────
+
+const side = is('un asiento de los dos', (v) => v === 0 || v === 1), kind = oneOf(Object.keys(ASKS)), square = is('una casilla', (v) => SQUARES.includes(v)), piece = is('una pieza', (v) => /^[KQRBNPkqrbnp]$/.test(v));
+const CHESS_EVENT = {
+  deal: { white: side }, move: { seat: side, from: square, to: square, piece, take: orNull(piece), promo: orNull(oneOf(PROMOTIONS)), castle: orNull(oneOf(['K', 'Q'])), ep: flag, check: flag },
+  ask: { seat: side, kind }, yes: { seat: side, kind }, no: { seat: side, kind }, resign: { seat: side }, flag: { seat: side }, late: { seat: side }, still: { seat: side }, left: { seat: side },
+  end: { winners: listOf(side), reason: oneOf(Object.keys(ENDS)) },
+};
+const chessEvent = (v, at, bad) => {
+  if (!CHESS_EVENTS.includes(v?.t) || !CHESS_EVENT[v.t]) return void bad(`${at}.t: no hay ningún suceso «${v?.t}»`);
+  object({ t: text, ...CHESS_EVENT[v.t] })(v, at, bad);
+};
+const CHESS_STATE = { white: side, moves: is('una lista de jugadas', (v) => typeof v === 'string'), ask: orNull(object({ n: count, kind, seat: side })), late: orNull(side), can: orNull(object({ draw: flag, later: flag })), left: orNull(object({ draw: count, later: count })) };
+const CHESS_FINAL = {
+  winners: listOf(side), reason: oneOf(Object.keys(ENDS)), moments: is('una lista vacía', (v) => Array.isArray(v) && !v.length),
+  you: orNull(object({ paid: object({ play: flag, win: flag, why: orNull(oneOf(Object.keys(CHESS_UNPAID))) }), rewards: object(REWARDS, { coinsCapped: flag, guides: () => {}, helps: () => {} }), calc: is('null', (v) => v === null) })),
+};
+const CHESS_ROOM = {
+  ...ROOM, game: oneOf(['chess']),
+  config: (v, at, bad) => { const { problem } = chess.config.merge(chess.config.defaults(), v ?? 0); if (problem) bad(`${at}: ${problem.message}`); object({ time: oneOf(Object.keys(TIMES)), help: flag, white: orNull(side), watch: flag, from: orNull(text) })(v, at, bad); },
+  clock: orNull(object({ seat: orNull(side), kind: oneOf(['move', 'first', 'again']), endsAt: orNull(time), ms: count, bank: orNull(listOf(count)) })),
+  events: listOf(chessEvent), state: orNull(object(CHESS_STATE)), final: orNull(object(CHESS_FINAL, { bank: listOf(count) })),
+};
+/** Lo que tiene que cuadrar entre unos campos y otros. */
+function chessProblems({ phase, state, final, clock, people, you, config, alone, windows, alarmAt, events }, must) {
+  const sits = you.seat !== null, timed = TIMES[config.time].min > 0, playing = phase === 'playing' || phase === 'paused';
+  must(people.length <= 2, 'people: es de dos'); must(!windows.length && alarmAt === null, 'windows, alarmAt: en ajedrez no hay');
+  must(people.every((p) => !p.resting), 'people.resting: en ajedrez no se descansa'); must(you.calcLevel === null, 'you.calcLevel: es de las cartas');
+  must(alone === null || playing, 'alone: solo con la partida en marcha');
+  if (clock && playing) {
+    must((clock.bank !== null) === timed && (clock.bank?.length ?? 2) === 2, 'clock.bank: uno por persona, si hay reloj');
+    must(clock.kind !== 'first' || timed, 'clock.kind: la primera jugada va aparte solo con reloj');
+    must(clock.endsAt !== null || phase === 'paused' || !timed, 'clock.endsAt: con reloj, corre');
+  }
+  if (!state) return;
+  let game = null;
+  try { game = replay(state.moves); } catch { must(false, 'state.moves: no se puede rehacer'); return; }
+  must((state.left !== null) === sits, 'state.left: solo quien está sentado'); must((state.can !== null) === (sits && playing), 'state.can: solo quien está sentado, y mientras se juega');
+  for (const [id, { max }] of Object.entries(ASKS)) must(!state.left || state.left[id] <= max, `state.left.${id}: como mucho, ${max}`);
+  must(!state.ask || (playing && (!state.can || !(state.can.draw || state.can.later))), 'state.ask: de una en una, y mientras se juega');
+  must(state.late === null || (!timed && playing && state.late === clock?.seat), 'state.late: sin reloj, y a quien le toca');
+  if (playing) must(clock.seat === (game.pos.turn === 'w' ? state.white : 1 - state.white), 'clock.seat: no es de quien le toca');
+  const moved = events.findLast((e) => e.t === 'move'), last = movesOf(state.moves).at(-1);
+  if (moved) { must(moved.from === last?.from && moved.to === last.to && moved.promo === last.promo, 'events: su última jugada es la última de moves'); must(moved.check === inCheck(game.pos), 'events: check'); }
+  if (!final) return;
+  must((final.you !== null) === sits, 'final.you: solo quien está sentado'); must(final.winners.length === (ENDS[final.reason].won ? 1 : 0), 'final.winners: uno si gana alguien; si no, ninguno');
+  must(('bank' in final) === timed && (final.bank?.length ?? 2) === 2, 'final.bank: uno por persona, si había reloj');
+  if (game.end) { must(game.end.reason === final.reason, `final.reason: en el tablero es «${game.end.reason}»`); must(!game.end.winner || final.winners[0] === (game.end.winner === 'w' ? state.white : 1 - state.white), 'final.winners: no cuadra con el tablero'); }
+  if (/Material$/.test(final.reason)) must(!canMate(game.pos, 'w') || !canMate(game.pos, 'b'), 'final.reason: las dos personas podían dar mate');
+  const end = events.find((e) => e.t === 'end');
+  must(!end || (end.reason === final.reason && end.winners.join() === final.winners.join()), 'events: el final no es el de final');
+}
+
 export function roomProblems(msg) {
-  const out = [], bad = (line) => out.push(line);
-  object(ROOM, { rid: is('un rid', (v) => RID.test(v)) })(msg, 'tb_room', bad);
+  const out = [], bad = (line) => out.push(line), isChess = msg?.game === 'chess';
+  object(isChess ? CHESS_ROOM : ROOM, { rid: is('un rid', (v) => RID.test(v)) })(msg, 'tb_room', bad);
   if (out.length) return out;
   const { phase, state, final, clock, people, you, config, alone, windows } = msg, sits = you.seat !== null;
   const must = (ok, line) => { if (!ok) bad(line); };
@@ -78,10 +136,11 @@ export function roomProblems(msg) {
   must(phase === 'finished' ? clock === null || clock.kind === 'again' : (clock !== null) === (phase !== 'lobby'), 'clock: con la partida en marcha o, al acabar, el de la revancha');
   must(!clock || (clock.seat === null) === PAUSE_KINDS.includes(clock.kind), 'clock.seat: null solo si no se espera a nadie');
   must(phase !== 'paused' || clock.endsAt === null, 'clock.endsAt: en pausa está parado');
-  must(clock?.kind !== 'solve' || clock.seat === you.seat || (clock.endsAt === null && clock.ms === 0), 'clock: los segundos de una operación dicen el curso de quien la hace; a los demás, sin hora');
-  must(alone === null || phase === 'paused', 'alone: solo en pausa');
   must(people.some((p) => p.id === msg.host), 'host: no está en la mesa');
   must(!sits || people.find((p) => p.id === you.id)?.seat === you.seat, 'you: no cuadra con people');
+  if (isChess) { chessProblems(msg, must); return out; }
+  must(clock?.kind !== 'solve' || clock.seat === you.seat || (clock.endsAt === null && clock.ms === 0), 'clock: los segundos de una operación dicen el curso de quien la hace; a los demás, sin hora');
+  must(alone === null || phase === 'paused', 'alone: solo en pausa');
   must((you.calcLevel !== null) === (config.calc && sits), 'you.calcLevel: con cálculo y sentado');
   for (const w of windows) must(!w.key.startsWith('side:') || w.seat === you.seat, `windows ${w.key}: es de otra persona`);
   if (!state) return out;
@@ -95,8 +154,10 @@ export function roomProblems(msg) {
   return out;
 }
 
+/** Lo que cabe en un `tb_room` de ajedrez, jugando; al acabar, 1 KB más, que son los premios y los logros (docs/AJEDREZ.md §4.2). */
+export const CHESS_BYTES = 6144;
 export function sizeProblem(msg) {
-  const bytes = Buffer.byteLength(JSON.stringify(msg)), max = msg.phase === 'finished' ? LIMITS.finalBytes : LIMITS.roomBytes;
+  const bytes = Buffer.byteLength(JSON.stringify(msg)), max = msg.game === 'chess' ? CHESS_BYTES + (msg.phase === 'finished' ? 1024 : 0) : msg.phase === 'finished' ? LIMITS.finalBytes : LIMITS.roomBytes;
   return bytes > max ? `ocupa ${bytes} y el tope son ${max}` : null;
 }
 

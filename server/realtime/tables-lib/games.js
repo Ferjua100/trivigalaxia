@@ -5,17 +5,24 @@
 //   levels(config, curso)   los niveles que puede elegir cada cual en la espera, o null si en esa sala no se elige
 //   step(mes)               en qué peldaño se empieza en ese mes
 //   quick(variante)         las opciones de una partida rápida, sobre las de siempre
+//   meet(ctx, { user, other, config, theirs })   ¿la sala en espera de `other` (con las opciones `theirs`) es para lo mismo que quiere abrir `user`?
 //   calm                    { during(clock), after(event) }: cuándo solo se pueden mandar ánimos (§4.8)
 import { firstStep } from '../../../shared/clasicos/calculo.js';
 import { levelsFor } from '../../../shared/clasicos/opciones.js';
 import cards from './games/cards.js';
+import chess, { QUICK } from './games/chess.js';
 
-export const GAMES = Object.freeze({ cards });
+export const GAMES = Object.freeze({ cards, chess });
 export const EXTRAS = Object.freeze({
   cards: Object.freeze({
     levels: (config, grade) => (config.calc ? levelsFor(grade) : null),
     step: firstStep,
     quick: (variant) => ({ calc: variant === 'calc', watch: false }),
     calm: Object.freeze({ during: (clock) => clock?.kind === 'solve', after: (event) => event.t === 'solved' && !event.ok }),
+  }),
+  chess: Object.freeze({
+    quick: () => QUICK,
+    /** Las dos personas han dado a «Seguir» en la misma partida guardada (§6.4). */
+    meet: (ctx, { user, other, config, theirs }) => Boolean(config.from) && config.from === theirs.from && ctx.services.chess.shared(user, other, config.from),
   }),
 });

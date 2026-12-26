@@ -1,5 +1,5 @@
-// TriviGalaxia — avisos GLOBALES de «El Gran Viaje»: invitaciones de amigos y permiso apagado. Lo carga una vez online/global.js, como
-// a cruci-global.js, y con sus reglas: nunca en mitad de una partida. Pequeño: el cliente de la sala no se trae hasta que hace falta.
+// TriviGalaxia — avisos GLOBALES de «El Gran Viaje»: invitaciones de amigos y permiso apagado. Lo carga una vez online/global.js, como a
+// cruci-global.js: nunca en mitad de una partida. El cliente de la sala no se trae hasta que hace falta.
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
@@ -14,8 +14,8 @@ import * as avisos from './global.js';      // las pestañas de antes no tienen 
 
 const client = () => import('./board-client.js').then((m) => m.boardRooms);
 let started = false, card = null, poll = 0;
-const seen = new Set();                          // invitaciones ya enseñadas o descartadas
-const waiting = new Map();                       // id → invitación por enseñar
+const seen = new Set();          // invitaciones ya enseñadas
+const waiting = new Map();       // id → invitación por enseñar
 
 function closeCard(answer) {
   if (!card) return;
@@ -27,6 +27,7 @@ function closeCard(answer) {
 }
 
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     const snap = await (await client()).replyInvite(inv.id, true);
     closeCard('yes');
@@ -40,7 +41,7 @@ async function accept(inv) {
 
 async function show(inv) {
   await useCss('/css/views/online-global.css');
-  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  if (card || avisos.busyPlaying() || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // de una en una
   waiting.delete(inv.id);
   const { from = {} } = inv, name = from.username ?? 'Un amigo', total = Math.max(1000, rc.remaining(inv.expiresAt));
   const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000))), bar = h('i');
@@ -72,7 +73,7 @@ function pump() {
 }
 
 /** Empieza una partida: se guarda para después. */
-function putBack() { if (card) { waiting.set(card.id, card.inv); closeCard('busy'); } }
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard('busy'); } }
 
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;

@@ -1,5 +1,6 @@
 // Clásicos · CREAR PARTIDA · #/clasicos/cartas/crear (contrato: docs/CLASICOS.md §3.8 y §10.3)
 //
+// La de La Última Carta; la del ajedrez (#/clasicos/ajedrez/crear) es ajedrez/crear.js, y se abre desde aquí.
 // Las opciones están en clasicos-sala/opciones.js, que también las enseña en «Cambiar». Se recuerda lo último que se eligió en este aparato.
 import { h, mount } from '/js/core/dom.js';
 import { Button } from '/js/ui/index.js';
@@ -7,12 +8,15 @@ import { icon } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { RestingState } from '/js/ui/resting.js';
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
-import { CLASSICS_MODE, ERRORS, gameBySlug } from '/shared/clasicos/online.js';
-import { Back, claCss, enterError, openRoom, saveConfig, savedConfig } from './clasicos/comun.js';
+import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, gameBySlug } from '/shared/clasicos/online.js';
+import { Back, GAME, claCss, enterError, openRoom, saveConfig, savedConfig } from './clasicos/comun.js';
 import { Options, peopleText } from './clasicos/opciones.js';
 
 export default async function view(ctx) {
-  if (!gameBySlug(ctx.params.juego)) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
+  const game = gameBySlug(ctx.params.juego)?.id;
+  if (!game) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
+  if (game === 'chess') return (await import('./ajedrez/crear.js')).default(ctx);
+  const isOn = () => control.modeOn(CLASSICS_MODE) && control.modeOn(CLASSIC_GAMES[GAME].mode);
   await claCss();
   ctx.setTitle('Crear partida');
   const back = () => { ctx.sfx.play('back'); ctx.navigate('/clasicos'); };
@@ -28,16 +32,17 @@ export default async function view(ctx) {
     try { saveConfig(options.value); await openRoom(ctx, options.value); } catch (e) { enterError(ctx, e); } finally { busy = false; if (go.isConnected) go.setLoading(false); }
   }
   function render() {
-    const off = !control.modeOn(CLASSICS_MODE), online = ctx.session.me?.permissions?.online;
+    const off = !isOn(), online = ctx.session.me?.permissions?.online;
     const leave = () => [Button({ label: 'Volver', variant: 'ghost', size: 'lg', sound: 'back', onClick: () => ctx.navigate('/clasicos') })];
     foot.hidden = off || online === 'off';
-    if (off) mount(body, RestingState(ctx, { title: 'Los clásicos están descansando', text: 'Tu profe los ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/juegos' })] }));
+    if (off) mount(body, RestingState(ctx, control.modeOn(CLASSICS_MODE) ? { title: 'La Última Carta está descansando', text: 'Tu profe la ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/clasicos' })] }
+      : { title: 'Los clásicos están descansando', text: 'Tu profe los ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/juegos' })] }));
     else if (online === 'off') mount(body, RestingState(ctx, { title: 'Ahora no puedes jugar en línea', text: ERRORS.online_off, actions: leave() }));
     else { mount(body, options.el); mount(foot, people, go); paint(); }
   }
   render();
-  let was = control.modeOn(CLASSICS_MODE);
-  onControl(ctx, () => { const on = control.modeOn(CLASSICS_MODE); if (on !== was) { was = on; render(); } });
+  let was = isOn();
+  onControl(ctx, () => { const on = isOn(); if (on !== was) { was = on; render(); } });
   ctx.keys({ Escape: back });
   return el;
 }

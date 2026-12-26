@@ -26,6 +26,7 @@ function closeCard(no) {
   card = null; setTimeout(pump, 250);
 }
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     const room = await (await client()).replyInvite(inv.id, true);
     closeCard(); sfx.play('join');
@@ -36,13 +37,13 @@ async function accept(inv) {
   }
 }
 async function show(inv) {
-  await useCss('/css/views/online-global.css');
-  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  const [{ CLASSIC_GAMES }] = await Promise.all([import('/shared/clasicos/online.js'), useCss('/css/views/online-global.css')]);      // el nombre del juego, solo cuando hay una
+  if (card || busyPlaying() || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
   waiting.delete(inv.id);
   const from = inv.from ?? {}, name = from.username ?? 'Alguien', left = h('b.onglobal-invite__left'), bar = h('i'), total = Math.max(1000, rc.remaining(inv.expiresAt));
   const el = h('aside.onglobal-invite', { role: 'alertdialog', aria: { label: `Invitación de ${name}` } },
     h('span.onglobal-invite__avatar', avatarEl(from.equipped?.avatar ?? from.avatar ?? 'lumi', { size: 56 })),
-    h('div.onglobal-invite__text', h('strong', `¡${name} te invita a jugar!`), h('span', 'La Última Carta · caduca en ', left, ' s')),
+    h('div.onglobal-invite__text', h('strong', `¡${name} te invita a jugar!`), h('span', `${CLASSIC_GAMES[inv.game]?.name ?? CLASSIC_GAMES.cards.name} · caduca en `, left, ' s')),
     h('div.onglobal-invite__actions',
       Button({ label: 'Unirme', icon: 'jugar', size: 'sm', sound: 'clickBig', dataset: { act: 'unirme' }, onClick: () => accept(inv) }),
       Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', dataset: { act: 'ahora-no' }, onClick: () => closeCard(inv.id) })),
@@ -59,10 +60,10 @@ function pump() {
   for (const [id, inv] of waiting) if (rc.remaining(inv.expiresAt) <= 1500) waiting.delete(id);
   if (!waiting.size) { clearInterval(poll); poll = 0; return; }
   poll ||= setInterval(pump, 1500);
-  if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value);
+  if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value).catch(() => {});      // sin red: se prueba otra vez al poco
 }
 /** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. */
-function putBack() { if (card) { waiting.set(card.id, card.inv); closeCard(); } }
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard(); } }
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
   seen.add(inv.id); waiting.set(inv.id, inv); pump();
@@ -70,11 +71,11 @@ function onInvite(inv) {
 
 /* ---------- «¡Tu partida sigue en marcha!» ---------- */
 let table = null;
-/** En el menú de Clásicos la banda la lleva él mismo. */
-const THERE = /^\/clasicos(\/mesa\/.*)?$/;
+/** Donde ya se cuenta o sobra: los menús de Clásicos y del ajedrez, la mesa y mientras se busca gente (al encontrarla se va a la mesa). */
+const THERE = /^\/(clasicos(\/mesa\/.*|\/[^/]+\/rapida)?|ajedrez)$/;
 function setTable(t) {
   table = t && ['playing', 'paused'].includes(t.phase ?? 'playing') && t.you?.seat !== null ? t.code : null;
-  volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: 'Te guardamos el sitio y las cartas.', path: [TABLE, { params: { code: table } }], there: THERE });
+  volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: t.game === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.', path: [TABLE, { params: { code: table } }], there: THERE });
 }
 
 export function initClassicsGlobal() {

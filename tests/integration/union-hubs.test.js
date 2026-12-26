@@ -1,16 +1,17 @@
 // Todos los juegos con salas, a la vez y en el mismo servidor: el Trivial (sala y clase), los crucigramas en línea, El Gran Viaje, el torneo y las
-// mesas de Clásicos. Cada uno tiene sus pruebas; aquí se mira lo que solo se ve con todos juntos: un solo sitio por persona, de cualquiera a
-// cualquiera, códigos que no se repiten, unirse con código, permisos, interruptores, cuentas borradas y un reinicio con las seis cosas abiertas.
+// mesas de Clásicos, de cartas y de ajedrez. Cada uno tiene sus pruebas; aquí se mira lo que solo se ve con todos juntos: un solo sitio por persona, de cualquiera a
+// cualquiera, códigos que no se repiten, unirse con código, permisos, interruptores, cuentas borradas y un reinicio con las siete cosas abiertas.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { GAMES, codeTaken } from '../../server/realtime/lib/shared-seats.js';
+import { TABLES_CLIENT } from '../../shared/clasicos/version.js';
 import { openWs, startTestServer } from '../helpers.js';
 import { TEST_PACKS, configOf } from '../tablero-kit.js';
 
-const NOW = { board: '1', mesas: '1', torneo: '1', formats: '3', sounds: '1' };      // lo que dice al conectarse una pestaña de ahora
+const NOW = { board: '1', mesas: String(TABLES_CLIENT), torneo: '1', formats: '3', sounds: '1' };      // lo que dice al conectarse una pestaña de ahora
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let srv, dir;
 const start = async () => { srv = await startTestServer({ packs: TEST_PACKS, crosswords: true, rateLimits: false, config: { DATA_DIR: dir } }); assert.deepEqual(srv.ctx.loader.errors, []); };
@@ -38,7 +39,7 @@ async function good(who, t, data, reply) { const got = await ask(who, t, data, r
 const refused = (who, t, data) => ask(who, t, data, null);
 
 const PACKS = ['uno', 'dos', 'tres'];
-/** Los seis sitios: cómo se abre, cómo se entra y cómo se empieza en cada uno. `hub`: el servicio. `game`: lo que dice `already_in_room`. */
+/** Los siete sitios: cómo se abre, cómo se entra y cómo se empieza en cada uno. `hub`: el servicio. `game`: lo que dice `already_in_room`. */
 const PLACES = {
   sala: { hub: 'online', open: ['room_create', { mode: 'private', config: { packIds: PACKS } }, 'room'], join: ['room_join', 'room'], async begin(host, [other]) {
     other.ws.send({ t: 'room_ready', ready: true });
@@ -53,6 +54,7 @@ const PLACES = {
   viaje: { hub: 'boardRooms', game: 'board', open: ['bd_room_create', { config: configOf() }, 'bd_room'], join: ['bd_room_join', 'bd_room'], begin: (host) => host.ws.send({ t: 'bd_start' }), code: (msg) => msg.room.code },
   torneo: { hub: 'tournaments', game: 'tournament', people: 4, open: ['to_create', { kind: 'friends', config: { packIds: PACKS } }, 'to_state'], join: ['to_join', 'to_state'], begin: (host) => host.ws.send({ t: 'to_start' }), code: (msg) => msg.tour.code },
   mesa: { hub: 'tableRooms', game: 'classics', open: ['tb_create', { game: 'cards', config: { calc: false } }, 'tb_room'], join: ['tb_join', 'tb_room'], begin: (host) => host.ws.send({ t: 'tb_start' }), code: (msg) => msg.code },
+  ajedrez: { hub: 'tableRooms', game: 'classics', open: ['tb_create', { game: 'chess', config: { time: '10+0' } }, 'tb_room'], join: ['tb_join', 'tb_room'], begin: (host) => host.ws.send({ t: 'tb_start' }), code: (msg) => msg.code },
 };
 const names = Object.keys(PLACES);
 const openAt = async (place, who) => PLACES[place].code(await good(who, ...PLACES[place].open));
@@ -111,7 +113,7 @@ test('jugando en un sitio, no se abre ni se entra en ninguno de los otros, y se 
 });
 
 test('con una pestaña de la versión anterior abierta, no se la manda a una sala que no conoce', async () => {
-  for (const place of ['torneo', 'mesa']) {
+  for (const place of ['torneo', 'mesa', 'ajedrez']) {
     const { others: [who] } = await playAt(place), old = await connect({ ...who }, { board: '1', formats: '3', sounds: '1' });
     for (const one of [old, who]) {
       const got = await refused(one, 'room_create', { mode: 'private' });
@@ -129,8 +131,8 @@ test('la cola de Batalla rápida se deja al sentarse en cualquier sitio', async 
   }
 });
 
-test('unirse con código encuentra los seis; a una pestaña que no conoce uno, le pide recargar solo para ese', async () => {
-  const needs = { crucigrama: 'juegos', viaje: 'tablero', torneo: 'torneo', mesa: 'mesas' }, all = ['juegos', 'tablero', 'torneo', 'mesas'], client = srv.client();
+test('unirse con código encuentra los siete; a una pestaña que no conoce uno, le pide recargar solo para ese', async () => {
+  const needs = { crucigrama: 'juegos', viaje: 'tablero', torneo: 'torneo', mesa: 'mesas', ajedrez: 'mesas' }, all = ['juegos', 'tablero', 'torneo', 'mesas'], client = srv.client();
   for (const place of names) {
     const code = await openAt(place, await person({ teacher: true })), get = (keys) => client.get(`/api/online/rooms/${code}?${keys.map((key) => `${key}=1`).join('&')}`);
     const full = await get(all);
@@ -162,7 +164,7 @@ test('sin permiso para jugar en línea, o con la cuenta borrada, no queda sitio 
 
 test('el profe apaga cada juego con su interruptor: se cierra lo que esperaba en ese, y solo en ese', async () => {
   const teacher = await person({ teacher: true }), codes = {};
-  const MODES = [['sala', 'private'], ['crucigrama', 'crosswords-online'], ['viaje', 'board'], ['torneo', 'tournament'], ['mesa', 'classics']];
+  const MODES = [['sala', 'private'], ['crucigrama', 'crosswords-online'], ['viaje', 'board'], ['torneo', 'tournament'], ['ajedrez', 'chess'], ['mesa', 'cards']];
   for (const place of names) codes[place] = await openAt(place, await person({ teacher: true }));
   const open = new Set(names), modes = {};
   for (const [place, mode] of MODES) {
@@ -173,11 +175,17 @@ test('el profe apaga cada juego con su interruptor: se cierra lo que esperaba en
     assert.deepEqual(names.filter((name) => roomAt(name, codes[name])), [...open], `${mode} apagado: lo demás sigue`);
   }
   srv.services.control.update(teacher.id, { modes: Object.fromEntries(MODES.map(([, mode]) => [mode, true])) });
+  // el de Clásicos apaga los dos juegos de mesa, y nada más
+  for (const place of names) codes[place] = await openAt(place, await person({ teacher: true }));
+  srv.services.control.update(teacher.id, { modes: { classics: false } });
+  await until(() => !roomAt('mesa', codes.mesa) && !roomAt('ajedrez', codes.ajedrez), 'se cierran las dos mesas');
+  assert.deepEqual(names.filter((name) => roomAt(name, codes[name])), names.filter((name) => !['mesa', 'ajedrez'].includes(name)));
+  srv.services.control.update(teacher.id, { modes: { classics: true } });
 });
 
 test('una sala vieja que se cierra no quita el «jugando» a quien ya juega a otra cosa', async () => {
   const status = (who) => srv.services.presence.statusOf(who.id);
-  for (const from of names.filter((name) => name !== 'clase')) for (const to of ['mesa', 'crucigrama', 'viaje', 'sala']) {
+  for (const from of names.filter((name) => name !== 'clase')) for (const to of ['mesa', 'ajedrez', 'crucigrama', 'viaje', 'sala']) {
     if (from === to) continue;
     const { others: [who], code } = await playAt(from);
     const host = await person(), next = await openAt(to, host), hub = srv.services[PLACES[from].hub], old = roomAt(from, code), seat = hub.seats.get(who.key);
@@ -203,7 +211,7 @@ test('un mensaje mal hecho se rechaza y no se apunta como un error del servidor'
   }
 });
 
-test('se apaga y se vuelve a encender con los seis a la vez: todos siguen, cada uno en su sitio y con su código', async () => {
+test('se apaga y se vuelve a encender con los siete a la vez: todos siguen, cada uno en su sitio y con su código', async () => {
   const games = {};
   for (const place of names) games[place] = await playAt(place);
   await srv.stop();

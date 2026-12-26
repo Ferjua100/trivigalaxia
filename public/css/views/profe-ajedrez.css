@@ -1,0 +1,16 @@
+/* TriviGalaxia — MIS CLASES · PROFE · «Ajedrez» (views/mis-clases/profe-ajedrez.js). Prefijo .mcj-; paneles y notas son de mis-clases-profe.css. */
+.mcj { min-width: 0; }
+.mcj-board, .mcj-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem .8rem; }
+.mcj-board { padding: .7rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); font: 700 var(--fs-md)/1.35 var(--font-body); }
+.mcj-board > p { grid-column: 1 / -1; margin: 0; }
+.mcj-board b { font: 600 var(--fs-md)/1.25 var(--font-display); }
+.mcj-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.mcj-person { display: flex; flex-direction: column; gap: .3rem; min-width: 0; padding: .3rem .9rem .8rem; border-radius: var(--r-lg); background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.mcj-person__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.mcj-person__head a { display: flex; align-items: center; min-width: 0; min-height: 2.75rem; overflow-wrap: anywhere; color: var(--text); font: 600 var(--fs-md)/1.2 var(--font-display); text-decoration: none; }
+.mcj-person__head a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.mcj-part { grid-template-columns: 6.6rem minmax(3rem, 1fr) 4.4rem; }
+.mcj-part__n { color: var(--text); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+/* letra grande o para dislexia: la barra baja a su renglón */
+:is(.large-text, .dyslexia) .mcj-part { grid-template-columns: minmax(0, 1fr) auto; }
+:is(.large-text, .dyslexia) .mcj-part > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }

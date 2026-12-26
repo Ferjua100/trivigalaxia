@@ -5,6 +5,7 @@
 //   Bubble(texto)                         un bocadillo suelto
 //   savedConfig() · saveConfig(config)    lo último que se eligió en este aparato
 //   enterError(ctx, error, go)            el aviso que toca, o le lleva a la partida que ya tiene en marcha
+//   toMine(ctx, table)                    lo mismo, si se ha visto antes de pedir nada
 //   openRoom(ctx, config, { invite, replace })   crea la sala, invita si hace falta y va a ella
 //   friendsOf(ctx) · stateOf(f) · STATE   los amigos, de más a menos disponibles · openInvite(env)   la ventana de invitar de la sala
 //   emoteBar(ctx, { variant, anchor })    gestos y frases → { el, show(msg), destroy() }
@@ -48,6 +49,8 @@ export function enterError(ctx, e, go = ctx.navigate) {
   } else if (offReason(e)) { toast(e.message, { type: 'info', id: 'apagado', icon: 'pausa' }); ctx.session.refresh(); } else if (e?.code === 'online_off' || e?.code === 'online_private_only') toast(ERRORS[e.code], { type: 'info', id: 'online-bloqueo', icon: 'adultos' });
   else toast(e?.isNetwork ? NO_WIFI : e?.message ?? ERRORS[e?.code] ?? 'Ahora no se puede. Prueba otra vez.', { type: ['tables_full', 'emote_wait', 'not_enough_players', 'wrong_phase', 'rate_limited'].includes(e?.code) ? 'info' : 'error', id: 'clasicos' });
 }
+/** Al ponerse a buscar resulta que ya tenía una partida empezada: se dice, para que no parezca que ha encontrado a alguien, y a ella. */
+export const toMine = (ctx, table) => enterError(ctx, { code: 'already_in_room', details: { game: 'classics', code: table.code } }, (path, o) => ctx.navigate(path, { ...o, replace: true }));
 export async function openRoom(ctx, config, { invite = null, replace = false } = {}) {
   await tables.connect();
   const room = await tables.create(GAME, config);

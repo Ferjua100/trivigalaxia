@@ -25,8 +25,8 @@
 .cla-volver svg { width: 1.6rem; height: 1.6rem; } .cla-ayuda { margin-left: auto; font: 700 1.35rem/1 var(--font-display); }
 .cla-volver:hover, .cla-ayuda:hover { background: #343BA0; }
 .cla-volver:focus-visible, .cla-ayuda:focus-visible, .cla-version:focus-visible, .cla-op:focus-visible, .cla-tablas button:focus-visible, .cla-nivel button:focus-visible, .cla-chips button:focus-visible, .cla-resisten:focus-visible, .cla-casa summary:focus-visible, .cla-todas summary:focus-visible, .cla-reverso:focus-visible, .cla-puntos:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.cla-pie { position: sticky; z-index: var(--z-sticky); bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: .7rem 1rem; padding: .8rem 0 calc(1rem + var(--safe-b)); }
-.cla-pie::before { content: ''; position: absolute; z-index: -1; inset: -1.2rem calc(50% - 50vw) 0; background: linear-gradient(transparent, #0E1245 1.4rem); pointer-events: none; }
+.cla-pie { position: sticky; z-index: var(--z-sticky); bottom: var(--sobre-vuelta, 0px); display: flex; align-items: center; justify-content: flex-end; gap: .7rem 1rem; padding: .8rem 0 calc(1rem + var(--safe-b)); }
+.cla-pie::before { content: ''; position: absolute; z-index: -1; inset: -1.2rem calc(50% - 50vw) calc(-1 * var(--sobre-vuelta, 0px)); background: linear-gradient(transparent, #0E1245 1.4rem); pointer-events: none; }
 .cla-pie[hidden] { display: none; }
 
 /* ---------- el menú ---------- */

@@ -4,6 +4,7 @@
 import { h, mount, fx, fmtNumber } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, Skeleton, SkeletonRows, StatTile } from '/js/ui/index.js';
+import { ChessSection } from './profe-ajedrez.js';
 import { CalcSection } from './profe-cuentas.js';
 import { LEVELS, Note, PctPill, StudentName, WEAK, barColor, csvButton, failBox, loadPlanets, pct, planetArt, topicName } from './profe-comun.js';
 
@@ -29,14 +30,15 @@ export function TopicBars(topics, planets, { sendUrl } = {}) {
 }
 
 export function ProgressTab({ ctx, id, S, newUrl }) {
-  let days = 30, request = 0;
+  let days = 30, request = 0, nobody = false;
   const csvHref = () => `/api/groups/${id}/progress/csv?days=${days}`, csv = csvButton(csvHref());
-  const body = h('div.mcp-progress'), calc = CalcSection(ctx, { groupId: id });      // el cálculo va aparte: puede haberlo sin una sola respuesta del Trivial
-  const el = h('div.mcp-tab', h('div.mcp-tools', PeriodPicker(days, (v) => { days = v; csv.href = csvHref(); load(); }), csv), body, calc.el);
+  const body = h('div.mcp-progress'), calc = CalcSection(ctx, { groupId: id }), chess = ChessSection(ctx, { groupId: id });      // van aparte: puede haberlos sin una sola respuesta del Trivial
+  const el = h('div.mcp-tab', h('div.mcp-tools', PeriodPicker(days, (v) => { days = v; csv.href = csvHref(); load(); }), csv), body, calc.el, chess.el);
 
   async function load() {
     const mine = ++request;
-    calc.load(days);
+    nobody = false;
+    Promise.allSettled([calc.load(days), chess.load(days)]).then(() => { if (nobody && mine === request) paintNobody(); });
     if (!body.childNodes.length) mount(body, Skeleton({ variant: 'card', height: '6rem' }), SkeletonRows({ rows: 5 }));
     body.setAttribute('aria-busy', 'true');
     try {
@@ -49,12 +51,15 @@ export function ProgressTab({ ctx, id, S, newUrl }) {
     } finally { if (mine === request) body.removeAttribute('aria-busy'); }
   }
 
+  /** Sin una sola respuesta. Si hay cuentas o ajedrez que enseñar, en una línea: lo que importa es lo de debajo. */
+  function paintNobody() {
+    nobody = true;
+    const more = !calc.el.hidden || !chess.el.hidden, title = S.members.length ? 'Nadie ha contestado preguntas en este periodo' : 'Aquí verás cómo van';
+    mount(body, more ? h('p.mcp-none', `${title}.`) : EmptyState({ guide: 'lumi', kind: 'resultados', size: 170, title, text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
+  }
   function paint({ totals, topics, students }, planets) {
     csv.hidden = !students.length;
-    if (!totals.answers) {
-      mount(body, EmptyState({ guide: 'lumi', kind: 'resultados', size: 170, title: S.members.length ? 'Nadie ha contestado preguntas en este periodo' : 'Aquí verás cómo van', text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
-      return;
-    }
+    if (!totals.answers) { paintNobody(); return; }
     const tiles = h('div.mcp-tiles',
       StatTile({ icon: 'amigos', value: `${totals.activeStudents} de ${totals.memberCount}`, label: 'han jugado', tone: 'info' }),
       StatTile({ icon: 'misiones', value: totals.answers, label: 'respuestas', tone: 'accent' }),

@@ -1,0 +1,49 @@
+/* Clásicos · AJEDREZ · el tablero (views/ajedrez/tablero.js). La enlaza mountBoard. Sin medidas en vmin: todo va con el ancho del tablero (--c es una casilla; el contenedor es .aj-campo y no el tablero, porque dentro de un contenedor «fixed» deja de ir con la ventana),
+   para que valga igual en grande, en una lección o en una miniatura. Solo se animan transform y opacity. */
+.aj-tablero { --oro: #FFD23F; --verde: #0F8F6A; --rojo: #C4183C; --c: 12.5cqw; position: relative; width: 100%; aspect-ratio: 1; line-height: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.aj-tablero > .aj-fondo { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 .5rem .8rem rgba(3, 5, 25, .45)); }
+.aj-campo { container-type: inline-size; position: absolute; isolation: isolate; touch-action: none; } .es-lectura > .aj-campo { touch-action: auto; }
+.aj-marcas, .aj-piezas, .aj-casillas, .aj-flechas, .aj-avisos { position: absolute; inset: 0; width: 100%; height: 100%; }
+.aj-marcas { z-index: 0; } .aj-piezas { z-index: 1; isolation: isolate; } .aj-flechas { z-index: 2; overflow: visible; } .aj-avisos { z-index: 3; } .aj-casillas { z-index: 4; }
+.aj-marcas, .aj-piezas, .aj-flechas, .aj-avisos { pointer-events: none; }
+
+/* ───── marcas: ninguna se entiende solo por el color ───── */
+.aj-marca { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; box-sizing: border-box; }
+.aj-marca.es-ultima { background: rgba(255, 214, 40, .5); box-shadow: inset 0 0 0 max(2px, calc(var(--c) * .028)) rgba(150, 92, 0, .5); } .aj-marca.es-ultima.es-a { background: rgba(255, 214, 40, .7); }
+.aj-marca.es-elegida { background: rgba(255, 209, 63, .85); box-shadow: inset 0 0 0 max(3px, calc(var(--c) * .05)) #fff; }
+.aj-marca.es-encima { background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 max(3px, calc(var(--c) * .05)) #fff; }
+.aj-marca.es-jaque { background: radial-gradient(circle, #FF3B4E 25%, rgba(255, 59, 78, .75) 60%, rgba(196, 24, 60, .55)); box-shadow: inset 0 0 0 max(3px, calc(var(--c) * .05)) #fff, inset 0 0 0 max(5px, calc(var(--c) * .095)) var(--rojo); }
+.aj-marca.es-punto::before { content: ''; position: absolute; inset: 33%; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 max(2px, calc(var(--c) * .035)) #fff, 0 2px 5px rgba(3, 5, 25, .4); }
+.aj-marca.es-aro::before { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: max(4px, calc(var(--c) * .075)) solid var(--verde); box-shadow: 0 0 0 max(1.5px, calc(var(--c) * .025)) #fff, inset 0 0 0 max(1.5px, calc(var(--c) * .025)) #fff; }
+.aj-marca.es-come::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: max(4px, calc(var(--c) * .08)) solid #D61F45; box-shadow: 0 0 0 max(1.5px, calc(var(--c) * .025)) #fff, inset 0 0 0 max(1.5px, calc(var(--c) * .025)) #fff; }
+.aj-marca.es-pista { box-shadow: inset 0 0 0 max(1.5px, calc(var(--c) * .025)) #fff, inset 0 0 0 max(4px, calc(var(--c) * .09)) var(--verde); }
+.aj-marca.es-estrella { display: grid; place-items: center; } .aj-marca.es-estrella svg { width: 72%; height: auto; filter: drop-shadow(0 3px 3px rgba(3, 5, 25, .35)); } .aj-marca.es-estrella path { fill: #FFD23F; stroke: #9A5C00; stroke-width: 1.6; stroke-linejoin: round; }
+.aj-marca.es-esquina { place-items: start end; } .aj-marca.es-estrella.es-esquina svg { width: 46%; margin: -4% -4% 0 0; }
+.aj-marca.es-aviso-rey i { position: absolute; right: -6%; top: -8%; display: grid; place-items: center; width: 42%; aspect-ratio: 1; border-radius: 50%; background: var(--rojo); color: #fff; font: 700 max(14px, calc(var(--c) * .24))/1 var(--font-display); font-style: normal; box-shadow: 0 0 0 2.5px #fff, 0 2px 5px rgba(3, 5, 25, .5); }
+.aj-flecha.es-normal path { fill: #18B482; stroke: #fff; stroke-width: 5; stroke-linejoin: round; opacity: .9; }
+.aj-flecha.es-jaque path { fill: none; stroke: var(--rojo); stroke-width: 11; stroke-dasharray: 2 20; stroke-linecap: round; } .aj-flecha.es-jaque .aj-punta { fill: var(--rojo); stroke: #fff; stroke-width: 4; stroke-dasharray: none; }
+
+/* ───── las piezas ───── */
+.aj-p { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; padding: .5%; box-sizing: border-box; } .aj-p__i { display: block; width: 100%; height: 100%; transform-origin: 50% 80%; }
+.aj-p.es-anda { z-index: 20 !important; transition: transform .25s cubic-bezier(.3, .1, .25, 1); } .aj-p.es-suelta { z-index: 20 !important; transition: transform .08s ease-out; }
+.aj-p.es-alta .aj-p__i { transform: translateY(-5%) scale(1.08); } .aj-p.es-enviando { opacity: .72; }
+.aj-p.es-comida { opacity: 0; transition: opacity .16s .09s; }
+.aj-p.es-mano { z-index: 30 !important; will-change: transform; } .aj-p.es-mano .aj-p__i { transform: scale(1.22); transform-origin: 50% 50%; } .aj-p.es-mano.es-dedo .aj-p__i { transform: scale(1.5); }
+
+/* ───── las casillas que se tocan ───── */
+.aj-casillas { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / minmax(0, 1fr); } .aj-fila { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.aj-casillas button { min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: default; touch-action: inherit; } .es-mia .aj-casillas button { cursor: pointer; }
+.aj-casillas button:focus-visible { outline: max(3px, calc(var(--c) * .05)) solid #fff; outline-offset: calc(max(3px, var(--c) * .05) * -1); border-radius: 0; box-shadow: inset 0 0 0 max(6px, calc(var(--c) * .09)) #1D1747; }
+
+/* ───── confirmar y coronar ───── */
+.aj-confirma { position: absolute; z-index: 6; left: 50%; display: flex; gap: .5rem; padding: .5rem; border-radius: 1.4rem; background: rgba(18, 20, 74, .94); box-shadow: 0 .4rem 1.2rem rgba(3, 5, 25, .55); transform: translateX(-50%); line-height: normal; } .aj-confirma.es-abajo { bottom: 6%; } .aj-confirma.es-arriba { top: 6%; }
+.aj-velo { position: fixed; z-index: 60; inset: 0; box-sizing: border-box; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(6, 7, 32, .5); line-height: normal; }
+.aj-coronar { width: min(100%, 27rem); box-sizing: border-box; padding: 1.1rem 1.2rem 1.3rem; border: 3px solid var(--accent); border-radius: 2rem; background: #232A7C; color: #fff; box-shadow: 0 1rem 3rem rgba(3, 5, 25, .7); text-align: center; }
+.aj-coronar h2 { margin: 0; font: 600 1.6rem/1.15 var(--font-display); } .aj-coronar p { margin: .2rem 0 .9rem; color: var(--text-dim); font: 700 1.1rem/1.3 var(--font-body); }
+.aj-coronar__f { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.aj-coronar__f button { display: grid; justify-items: center; align-content: start; gap: .1rem; min-width: 0; padding: .6rem .2rem .7rem; border: 3px solid transparent; border-radius: 1.2rem; background: linear-gradient(#C98D54, #A86A35); box-shadow: 0 .3rem 0 #6B3D17; color: #fff; cursor: pointer; } .aj-coronar__f svg { width: 88%; height: auto; }
+.aj-coronar__f b { font: 600 1.1rem/1.1 var(--font-display); } .aj-coronar__f small { font: 800 .84rem/1.15 var(--font-body); } .aj-coronar__f .es-mejor { border-color: #fff; background: linear-gradient(#FFE39C, #FFC445); box-shadow: 0 .3rem 0 #B47A0E; color: #3B2500; }
+.aj-coronar__f button:hover { filter: brightness(1.06); } .aj-coronar__f button:active { translate: 0 .15rem; }
+@media (max-width: 39.99rem) { .aj-velo { place-items: end center; padding: .6rem .6rem calc(1rem + var(--safe-b)); background: linear-gradient(rgba(6, 7, 32, .1) 45%, rgba(6, 7, 32, .85) 70%); } :is(.large-text, .dyslexia) .aj-coronar__f { grid-template-columns: repeat(2, minmax(0, 1fr)); } :is(.large-text, .dyslexia) .aj-coronar__f svg { width: 3.4rem; } }
+
+.high-contrast .aj-coronar { border-color: #fff; background: #03041A; } .high-contrast .aj-marca.es-ultima { box-shadow: inset 0 0 0 max(3px, calc(var(--c) * .05)) #000; } .high-contrast .aj-coronar__f button:not(.es-mejor) { background: #6B3D17; border-color: #fff; }

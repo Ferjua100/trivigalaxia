@@ -665,6 +665,13 @@ Si vuelves a una versión anterior a la que los trae, se puede jugar a todo lo d
 - Si allí se cambia un ajuste de un alumno, el dibujo de sus cartas vuelve al de fábrica.
 - Una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+**Ajedrez** (docs/AJEDREZ.md), dentro de Clásicos. Al actualizar no hay que hacer nada: crea dos tablas (migración 570) y sale encendido, con su interruptor en el Panel del profe, debajo del de Clásicos. La Última Carta tiene ahora también el suyo.
+Las lecciones y los retos los puede hacer cualquiera; para jugar con otra persona hace falta el permiso de siempre. Quien tuviera el juego abierto ve «Hay una versión nueva del juego» y solo tiene que recargar.
+
+Si vuelves a una versión anterior a la que lo trae, el ajedrez no está y lo demás sigue igual: lo aprendido y las partidas guardadas esperan. Una partida a medias en ese momento se pierde, así que hazlo sin nadie jugando y, después, vacía las
+mesas guardadas como se explica en «Clásicos». El marco «Escaques» y el título «Buen ojo» no se ven hasta que actualices otra vez. Si allí cambias algún interruptor, al actualizar de nuevo el ajedrez y La Última Carta vuelven encendidos: míralo.
+Quien tenga la página abierta desde antes de volver atrás **debe recargarla**: si no, al tocar el ajedrez lee «Pantalla en construcción. ¡Vuelve muy pronto!». No se pierde nada.
+
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

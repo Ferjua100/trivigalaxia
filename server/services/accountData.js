@@ -11,7 +11,7 @@ const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 'key_id'],
   // de un mensaje secreto, lo escrito; no el tablero ni si alguien se ha quejado o no le ha llegado: quien lo mandó no tiene que enterarse por aquí
   crossword_messages: ['board', 'reported_at', 'reviewed_at', 'held'], crossword_message_groups: ['reviewed_at'], crossword_sends: ['to_hidden', 'gesture_held'],
-  classic_pairs: ['rival_id'],      // con quién ha jugado a los clásicos no es solo cosa suya
+  classic_pairs: ['rival_id'], chess_games: ['rival_id'],      // con quién ha jugado a los clásicos no es solo cosa suya
   // de unos deberes, lo que solo sabe su docente: qué le ha tocado y por qué, que no hacía falta que los hiciera o que se anuló un intento (docs/DEBERES.md §17)
   assignment_people: ['picks', 'excused_at'], assignment_work: ['void'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
@@ -23,7 +23,7 @@ const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
 // En crossword_messages, los mensajes que ha escrito, no los que le han escrito a él. En crossword_message_quiet, de quién se ha quejado él, no quién de él.
 // En teacher_gifts y teacher_help_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
-const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user', crossword_message_quiet: 'user_id', classic_pairs: 'user_id' };
+const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user', crossword_message_quiet: 'user_id', classic_pairs: 'user_id', chess_games: 'user_id' };
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
 // `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
 // hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).

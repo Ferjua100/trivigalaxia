@@ -15,6 +15,8 @@ export const PRIZES = freezeAll({
   side: { coins: 0, xp: 5, perGame: 20 },                        // «¿Y tú?»
   real: { minutes: 2, acts: 4 },                                 // «de verdad»: lo que dura, y las jugadas propias (robar por falta de tiempo no cuenta)
   pair: { playPerDay: 5, winPerDay: 3, calcPerDay: 60 },         // si solo dos han jugado de verdad: cuántas al día con la misma persona (las cortitas también cuentan), y cuántas operaciones
+  // ajedrez (docs/AJEDREZ.md §9.1): sobre `play`, tantas monedas y tanta experiencia por cada jugada propia de hoy, hasta `maxActs` · la primera vez que se hace cada lección y cada reto
+  chess: { perAct: 1, maxActs: 25, lesson: { coins: 15, xp: 15 }, puzzle: { coins: 3, xp: 5 } },
 });
 /** Una operación bien, de ese curso. Las monedas llevan decimales: se redondea el total, al final. */
 export const calcPrize = (level) => ({ coins: PRIZES.calc.coins[level - 1], xp: PRIZES.calc.xp[level - 1] });

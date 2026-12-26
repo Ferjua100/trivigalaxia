@@ -91,7 +91,8 @@ export function createHub(ctx) {
         return undefined;
       } catch (err) {
         const { code, message, details } = err instanceof AppError ? err : { code: 'internal' };
-        if (rid && code !== 'rate_limited') remember(conn, { rid, error: { code, message, details } });
+        const parked = code === 'not_now' && hub.seats.get(conn.key)?.room.engine?.phase() === 'paused';      // al seguir ya valdrá: que se pueda repetir
+        if (rid && code !== 'rate_limited' && !parked) remember(conn, { rid, error: { code, message, details } });
         throw err;
       }
     } finally { asking = null; }
@@ -167,9 +168,10 @@ export function createHub(ctx) {
 
   hub.freshUser = (conn) => online().freshUser(conn);
   hub.assertAllowed = (user, kind) => online().assertAllowed(user, kind);
-  /** Hoy hay un interruptor para todos; con el segundo juego se mirará aquí también el suyo. */
-  hub.gameOn = () => ctx.services.control.isModeOn(CLASSICS_MODE);
-  hub.assertOn = () => ctx.services.control.assertMode(CLASSICS_MODE);
+  /** El interruptor de todos y el suyo. Un juego sin dar de alta (el de los tests) solo tiene el de todos. */
+  const modesOf = (id) => [CLASSICS_MODE, CLASSIC_GAMES[id]?.mode ?? CLASSICS_MODE];
+  hub.gameOn = (id) => modesOf(id).every((mode) => ctx.services.control.isModeOn(mode));
+  hub.assertOn = (id) => { for (const mode of modesOf(id)) ctx.services.control.assertMode(mode); };
   /** El adaptador de un juego que esta conexión sepa enseñar. */
   hub.gameFor = (id, conn) => {
     const game = typeof id === 'string' && Object.hasOwn(hub.games, id) ? hub.games[id] : null;
@@ -296,8 +298,11 @@ export function createHub(ctx) {
   hub.createRoom = (conn, gameId, patch) => {
     const game = hub.gameFor(gameId, conn), user = hub.freshUser(conn);
     hub.assertAllowed(user, 'room');
-    hub.assertOn();
+    hub.assertOn(gameId);
     const config = hub.configWith(game, game.config.defaults(), patch);
+    const there = hub.extras[gameId]?.meet && [...hub.rooms.values()].find((room) => room.phase === 'lobby' && room.game === gameId && !room.quick && !room.banned.has(conn.key) && spaceIn(room) > 0
+      && seated(room).some((m) => m.connected && m.userId !== user.id && hub.extras[gameId].meet(ctx, { user: user.id, other: m.userId, config, theirs: room.config })));
+    if (there) return hub.joinRoom(conn, there.code).room;      // la otra persona ya la ha abierto para lo mismo: a su sala, no a otra
     assertSpace(conn.key);                     // antes de soltar nada: si no cabe otra, se queda donde estaba
     hub.releaseSeat(conn.key);
     const room = hub.createTable({ game: gameId, config, hostKey: conn.key });
@@ -319,7 +324,7 @@ export function createHub(ctx) {
     let sits = !watch && room.phase === 'lobby';
     if (!mine || (mine.seat === null && sits)) {
       if (room.banned.has(conn.key)) throw tableError('banned');
-      hub.assertOn();
+      hub.assertOn(room.game);
       if (room.phase === 'playing' && !room.config.watch) throw tableError('game_in_progress');
       if (watch && !room.config.watch) throw tableError('game_in_progress', { message: 'En esta sala no se puede mirar.' });
       if (sits && spaceIn(room) <= 0) throw tableError('room_full');
@@ -341,6 +346,7 @@ export function createHub(ctx) {
   hub.resume = (conn, code = null) => {
     const seat = hub.seats.get(conn.key);
     if (!seat || (code && seat.room.code !== code)) throw tableError('not_in_room');
+    hub.gameFor(seat.room.game, conn);            // una pestaña anterior no sabría pintarla
     if (seat.member.conn === conn) hub.send(conn, hub.views.roomFor(seat.room, seat.member)); else hub.bind(seat.room, seat.member, conn);
   };
 
@@ -386,7 +392,10 @@ export function createHub(ctx) {
     const game = hub.gameOf(room), config = hub.configWith(game, room.config, patch), max = game.seats.max(config);
     if (room.phase === 'lobby' && seated(room).length > max) throw errors.validation(`Así se juega hasta ${max} personas, y sois ${seated(room).length}.`, { field: Object.keys(patch ?? {})[0] ?? 'config' });
     hub.run(room, () => {
+      // con el final a la vista: quien ya había dicho «¡Otra!» lo dijo de lo que había. Que lo vuelva a decir
+      if (room.phase === 'finished' && JSON.stringify(config) !== JSON.stringify(room.config)) for (const m of seated(room)) if (m.key !== room.hostKey) m.again = null;
       room.config = config;
+      if (room.phase === 'finished') voted(room);
       hub.changed(room);
       // ya no se puede mirar: fuera quien solo miraba. Quien espera sitio para la siguiente, se queda
       if (config.watch === false) for (const member of watching(room)) if (!member.wants) hub.leave(room, member, 'no_watch');
@@ -464,7 +473,7 @@ export function createHub(ctx) {
     });
   };
   hub.start = (room) => {
-    hub.assertOn();
+    hub.assertOn(room.game);
     if (room.phase === 'playing') throw tableError('wrong_phase');
     if (room.phase === 'finished') { rematch(room); return; }
     const players = seated(room);
@@ -486,14 +495,14 @@ export function createHub(ctx) {
   }
   /** Ha cambiado quién quiere otra: con dos, corren los segundos; si dejan de serlo, se paran. Si ya han dicho que sí todos los que están, corren menos. */
   function voted(room) {
-    const enough = willing(room).length >= hub.gameOf(room).seats.min, all = enough && people(room).every((m) => !m.connected || wantsAgain(m)), ms = all ? Math.min(hub.timings.againAllMs, hub.timings.againMs) : hub.timings.againMs;
+    const enough = willing(room).length >= hub.gameOf(room).seats.min, all = enough && seated(room).every((m) => m.left || !m.connected || m.again), ms = all ? Math.min(hub.timings.againAllMs, hub.timings.againMs) : hub.timings.againMs;
     if (enough === Boolean(room.again) && !(all && room.again.endsAt > ctx.now() + ms)) return;
     room.againTimer?.cancel();
-    Object.assign(room, enough ? { again: { endsAt: ctx.now() + ms, ms }, againTimer: hub.later(ms, () => { room.again = null; if (hub.gameOn()) rematch(room); else hub.closeRoom(room, 'mode_off'); }, room) } : { again: null, againTimer: null });
+    Object.assign(room, enough ? { again: { endsAt: ctx.now() + ms, ms }, againTimer: hub.later(ms, () => { room.again = null; if (hub.gameOn(room.game)) rematch(room); else hub.closeRoom(room, 'mode_off'); }, room) } : { again: null, againTimer: null });
   }
   hub.wantAgain = (room, member, yes) => {
     if (room.phase !== 'finished') throw tableError('wrong_phase', { message: 'Eso se elige al acabar la partida.' });
-    if (yes) hub.assertOn();
+    if (yes) hub.assertOn(room.game);
     hub.run(room, () => {
       if (member.seat === null) member.wants = yes; else member.again = yes;
       voted(room);
@@ -505,7 +514,10 @@ export function createHub(ctx) {
     if (players.length < game.seats.min) throw tableError('not_enough_players');
     // a quien le tocaría empezar; si no juega esta, a quien le siga
     const first = game.nextStarter?.(state) ?? null, order = first === null ? [] : Array.from({ length: n }, (_, i) => players.findIndex((m) => m.seat === (first + i) % n));
-    hub.startWith(room, players, order.find((i) => i >= 0) ?? null);
+    // en los de dos, quien llega nuevo ocupa el hueco de quien falta: así quien se queda también cambia de color
+    const fresh = game.seats.max(room.config) === 2 && !(order[0] >= 0) ? players.findIndex((m) => m.seat === null) : -1;
+    room.config = game.rematch?.(room.config) ?? room.config;
+    hub.startWith(room, players, fresh >= 0 ? fresh : order.find((i) => i >= 0) ?? null);
   }
 
   // ───────── el final y lo que se apunta ─────────
@@ -595,7 +607,7 @@ export function createHub(ctx) {
     hub.restart.tellLost(conn);
     hub.queue.rejoin(conn);
     const seat = hub.seats.get(conn.key);
-    if (seat && !seat.member.conn?.open) {
+    if (seat && !seat.member.conn?.open && conn.tables >= (hub.gameOf(seat.room).client ?? 1)) {
       conn.send(hub.views.sessionFor(conn));
       hub.bind(seat.room, seat.member, conn);
       return;
@@ -613,12 +625,12 @@ export function createHub(ctx) {
     if (seat && user.onlinePermission === 'off') hub.leave(seat.room, seat.member, 'not_allowed');
     for (const conn of ctx.gateway.connectionsOfUser(userId)) if (conn.tables) conn.send(hub.views.sessionFor(conn));
   };
-  hub.closeWaiting = () => {
-    hub.queue.leaveAll('mode_off');
-    for (const room of [...hub.rooms.values()]) if (room.phase === 'lobby') hub.closeRoom(room, 'mode_off');
+  hub.closeWaiting = (off = () => true) => {
+    hub.queue.leaveAll('mode_off', off);
+    for (const room of [...hub.rooms.values()]) if (room.phase === 'lobby' && off(room.game)) hub.closeRoom(room, 'mode_off');
   };
   /** El profe ha tocado los interruptores. */
-  hub.controlChanged = () => { if (!hub.closed && !hub.gameOn()) hub.closeWaiting(); };
+  hub.controlChanged = () => { if (!hub.closed && Object.keys(hub.games).some((id) => !hub.gameOn(id))) hub.closeWaiting((id) => !hub.gameOn(id)); };
   hub.anonymize = (member) => { member.userId = null; member.name = DELETED_PLAYER_NAME; };
   hub.releaseUser = (userId) => {
     const key = `u${userId}`, seat = hub.seats.get(key);

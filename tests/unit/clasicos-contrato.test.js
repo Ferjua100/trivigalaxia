@@ -18,7 +18,7 @@ import { SCENES, boceto, juego, jugar, mesaDeMentira } from '../clasicos-ejemplo
 import { leakProblems, roomProblems, sizeProblem } from '../clasicos-forma.js';
 
 const { C2S, CARD_MOVES, CLASSICS_MODE, CLASSIC_GAMES, ERRORS, EVENTS, LEFT, LIMITS, LOOSE, RID, S2C, eventMs, gameBySlug, newRid } = online;
-const ROOT = new URL('../../', import.meta.url), read = (path) => readFileSync(new URL(path, ROOT), 'utf8'), doc = read('docs/CLASICOS.md');
+const ROOT = new URL('../../', import.meta.url), read = (path) => readFileSync(new URL(path, ROOT), 'utf8'), doc = read('docs/CLASICOS.md') + read('docs/AJEDREZ.md');
 const rooms = Object.entries(EXAMPLES);
 /** Las funciones que tiene que tener un juego (§5.1). `config` y `seats` son objetos; `loose`, una lista. */
 const ADAPTER = ['variantOf', 'clock', 'animMs', 'create', 'waiting', 'windows', 'roundKey', 'act', 'timeout', 'alarm', 'alarmAt', 'leave', 'rest', 'unrest', 'over', 'view', 'showEvent', 'summary', 'nextStarter', 'save', 'load'];
@@ -31,7 +31,7 @@ function paths(value, at = '', out = new Set()) {
 }
 
 test('las constantes: el juego, su interruptor, sus rutas y los nombres de los mensajes', () => {
-  assert.deepEqual([TABLES_CLIENT, Object.keys(version)], [1, ['TABLES_CLIENT']]);
+  assert.deepEqual([TABLES_CLIENT, Object.keys(version)], [2, ['TABLES_CLIENT']]);
   assert.ok(CONTROL.switchableModes.includes(CLASSICS_MODE));
   assert.deepEqual([gameBySlug('cartas'), gameBySlug('cards'), gameBySlug('toString')], [CLASSIC_GAMES.cards, null, null]);
   for (const [id, game] of Object.entries(CLASSIC_GAMES)) { assert.equal(game.id, id); assert.ok(game.client <= TABLES_CLIENT); }

@@ -30,6 +30,8 @@ export async function monta(t, { people = ['Nora', 'Leo', 'Sara'], timings = {},
     const page = await context.newPage(); page.setDefaultTimeout(20_000); s.pages.push(page);
     Object.assign(page, { quien: username, fallos: [] });
     page.on('pageerror', (e) => page.fallos.push(e.message)); page.on('console', (m) => { if (/Content Security Policy|\[ajedrez\]|\[Clásicos\]/i.test(m.text())) page.fallos.push(m.text()); });
+    // «¡Y además…!» sale a los 2,6 s del final y, con la máquina cargada, tapaba «¡Otra!» antes de que la prueba la tocara: si está en medio, se pasa a toques, como haría cualquiera
+    await page.addLocatorHandler(page.locator('.rewards'), async () => { for (let n = 0; n < 60 && await page.evaluate(() => { const el = document.querySelector('.rewards'); el?.click(); return !!el; }); n++) await page.waitForTimeout(150); });
     page.ir = async (r, sel) => { await page.goto(`${s.srv.url}/#${r}`); if (sel) await page.waitForSelector(sel); };
     page.toca = (sel, text) => page.locator(sel, text ? { hasText: text } : {}).first().click();
     page.dice = (re) => page.waitForFunction(([src, flags]) => new RegExp(src, flags).test(document.querySelector('#view')?.innerText ?? ''), [re.source, re.flags]).catch(async () => { await s.foto('atasco'); assert.fail(`${username} no ve ${re}. Ve: ${(await page.locator('#view').innerText()).slice(0, 600)}`); });

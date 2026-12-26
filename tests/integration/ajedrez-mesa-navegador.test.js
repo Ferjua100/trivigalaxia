@@ -65,6 +65,7 @@ describe('la mesa de ajedrez, en el navegador', OPTS, () => {
       if (i < GAME.length - 1) await s.arrives(i + 1);
       if (i === 9) { assert.equal(await s.board(nora), await s.board(leo)); await s.foto('teclado'); }
     }
+    for (const p of s.pages) await p.waitForFunction(() => /jaque mate/i.test(window.dicho.at(-1) ?? ''), null, { timeout: 15_000 }).catch(() => {});      // con la máquina cargada, el último aviso tarda
     await nora.waitForTimeout(500);
     const said = await Promise.all(s.pages.map((p) => p.evaluate(() => window.dicho)));
     for (const list of said) {      // aquí se juega más deprisa que nadie: dos jugadas seguidas pueden decirse juntas, pero no se pierde ninguna ni se dice dos veces

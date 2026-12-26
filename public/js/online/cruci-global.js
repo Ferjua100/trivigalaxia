@@ -137,7 +137,7 @@ function onAlert({ groupId, kind, urgent }) {
   if (!session.authed || !session.me?.isTeacher) return;
   session.refresh();               // notices.messageAlerts
   if (router.current?.name === 'mis-clases' && String(router.current.params?.id) === String(groupId)) return;      // la propia pestaña lo enseña
-  toast(kind === 'help' ? 'Puede que un alumno de una de tus clases pida ayuda.' : 'Hay un mensaje de una de tus clases por revisar.', { type: 'info', icon: 'clase', id: 'cruci-profe', sound: urgent ? 'notify' : false, duration: 12_000, action: { label: 'Verlo', onClick: () => router.navigate(`/mis-clases/${groupId}`, { query: { ver: 'mensajes' } }) } });
+  toast(kind === 'help' ? `Puede que un alumno de una de tus clases pida ayuda.${urgent ? ' Míralo hoy.' : ''}` : 'Hay un mensaje de una de tus clases por revisar.', { type: 'info', icon: 'clase', id: 'cruci-profe', sound: urgent ? 'notify' : false, duration: 12_000, action: { label: 'Verlo', onClick: () => router.navigate(`/mis-clases/${groupId}`, { query: { ver: 'mensajes' } }) } });
 }
 
 function onWaiting() { if (session.authed && session.me?.isTeacher) session.refresh(); }      // un alumno nuevo espera: el número del menú, sin interrumpir

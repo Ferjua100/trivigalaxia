@@ -816,7 +816,7 @@ En el tablero, desde la consola: `muestra.bien()`, `muestra.mal()`, `muestra.ayu
 
 Un niño elige a un amigo, escribe un mensaje (o toca uno preparado) y el servidor monta un crucigrama con ese mensaje en la columna dorada. El amigo recibe «Un mensaje de Nora», lo resuelve y
 lo descubre. Es **un envío más** (§6.7): misma bandeja, mismos topes, misma caducidad, mismos gestos y misma forma de jugarlo (`s-<id>`). Enviar un crucigrama ya hecho sigue igual.
-Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `services/messageReviews.js` (lo del profe), `routes/crosswordMessages.js`, `lib/messageFilter.js` (qué para y qué no: su cabecera), `lib/messagePuzzle.js`, migración 530.
+Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `services/messageReviews.js` (lo del profe), `routes/crosswordMessages.js`, `lib/messageFilter.js` (qué para y qué no: su cabecera), `lib/helpIdeas.js` y `lib/helpWeights.js` (peticiones de ayuda, §12.2), `lib/messagePuzzle.js`, migración 530.
 
 ### 12.1 Quién puede mandar qué
 
@@ -846,7 +846,7 @@ Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `service
   aunque vuelvan a ser compañeros. Se mira otra vez al arrancar, por si alguien salió mientras corría la versión publicada.
 - **La parada vale aunque el alumno se salga de la clase**, y retiene lo que tuviera sin abrir en las bandejas, preparados incluidos (`held: 'stop'`). Solo la quita el profe de esa clase (o el borrado de la clase).
 - Un **apodo** tampoco sirve de mensaje: al registrarse y al entrar como invitado, `lib/names.js` lo parte por mayúsculas y cifras y lo pasa por `checkMessage` («MandameFotosYa», «TeOdioVera»), y no admite seis cifras seguidas que puedan ser un teléfono: las fechas («Leo241214»), dos años juntos («Eva20142016») y los números redondos («Max100000») sí. Una sola palabra que también es un nombre («Socorro», «Cabezon») vale. Las cuentas que ya existían no se tocan.
-  Todo en minúsculas y pegado («vensolaalparque») se le escapa.
+  Que suene a pedir ayuda solo cuenta si lo dice una regla (`ideas: false`, §12.2): «NuncaLloro» vale. Todo en minúsculas y pegado («vensolaalparque») se le escapa.
 
 - **Todo se comprueba al montar y otra vez al enviar.** El cliente no decide nada: manda un texto. Si es (sin mirar tildes, signos ni mayúsculas, y con N o Ñ) uno de los preparados, es preparado; si no, son sus palabras.
 - 6 palabras y 24 letras como mucho. Hojas de hasta 10 filas. Pistas del nivel de quien lo recibe.
@@ -875,10 +875,18 @@ Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `service
 - `stopped: true` = su profe ha parado sus mensajes: «Tu profe ha parado tus mensajes por ahora. Habla con tu profe.» Los crucigramas ya hechos sí los puede enviar.
 - **`note` se enseña siempre junto a donde se escribe, antes de escribir.** Regla general, para poner debajo: «Con tus palabras solo puedes escribir a quien está en tu clase.»
 - La pantalla **no corta** el texto a 24 letras, y **lo que no cabe también se manda a `/preview`** (el botón solo se apaga con menos de dos letras): «mi padre me pega todos los días» no cabe, y tiene que llegar. Contesta `message_help` o `message_format`. (El servidor admite hasta 400 caracteres: busca en todos una petición de ayuda, y lo demás, en los 120 primeros. Una petición de ayuda se guarda entera.)
-- **Qué cuenta como petición de ayuda** (`HELP`, en `lib/messageFilter.js`; casos en `tests/unit/mensajes-ayuda.test.js`): le pegan o le hacen daño; le obligan, le amenazan o le piden secretos o fotos; alguien de casa en peligro
-  («mi madre no se despierta»); está solo o perdido, tiene miedo de volver o no ha comido; se quiere hacer daño o desaparecer; le dejan solo; y **contarlo de otro** («a mi amiga le pegan»). También con faltas y a trozos en el mismo mensaje.
-  **No lo ve todo**: de 387 frases nuevas, inventadas por quien hizo las reglas (no por niños) y probadas una sola vez, avisó en 234 (60 %; antes, 32 %), y saltó sin motivo en 18 de 602 corrientes (3 %). No junta varios mensajes seguidos («a mi amiga» + «le pegan»).
-  **Siguen pasando a propósito**: «me siento solo», «estoy triste» y «tengo mucho miedo» a secas, que se ha muerto un abuelo o una mascota, y hacerse daño jugando.
+- **Qué cuenta como petición de ayuda** (casos en `tests/unit/mensajes-ayuda.test.js`): le pegan o le hacen daño; le obligan, le amenazan o le piden secretos o fotos; alguien está en peligro («mamá no se despierta», un fuego, «no puedo respirar»);
+  está solo o perdido, tiene miedo de volver o no ha comido; se quiere hacer daño o desaparecer; le dejan solo o se ríen de él; pide ayuda sin decir de qué («necesito ayuda de verdad»); y **contarlo de otro** («a mi amiga le pegan»). Se mira en tres pasos, y cada uno solo si el anterior no ha saltado:
+  1. **Reglas** (`HELP`, en `lib/messageFilter.js`): una persona y lo que pasa. Dicen el nivel: `alta` (se quiere hacer daño, se lo hacen o hay un peligro) o `media`. Lo que se parece y no lo es («me han pegado una paliza a cartas») se quita antes, solo ese trozo (`INNOCENT_HELP`).
+  2. **Ideas** (`lib/helpIdeas.js`): dos que no suelen ir juntas en un mensaje de juego, en cualquier orden: alguien de casa y miedo, un desconocido y una foto. Se calla si habla de un juego, de una peli o en broma. Avisa con `media`, salvo que haya un peligro ahora mismo.
+  3. **Pesos** (`lib/helpWeights.js`): cada palabra y cada idea suma o resta. Se aprenden de los ejemplos de `tests/fixtures/mensajes-ayuda.txt` y `mensajes-corrientes.txt` con `node tools/learn-help.mjs`. Avisa siempre con `media`.
+- **Si se escapa algo o salta sin motivo**: se añade una regla en `HELP` (o en `INNOCENT_HELP`), se apunta el mensaje en los ejemplos y se vuelve a lanzar la herramienta (unos segundos). `helpWeights.js` no se toca a mano.
+- **Con faltas y con prisa**: «me pegsn», «la yaya sea caido», «mequieromorir». Y **repartida en varios mensajes** («me quiero» + «morir»): `previous` trae los 3 últimos suyos, se juntan si no pasan de 120 letras, y `pieces` dice cuántos hacen falta. Al profe se le guarda entera: «ME QUIERO / morir».
+- **No lo ve todo.** Con 60 peticiones y 60 mensajes corrientes nuevos, escritos cuando las reglas ya estaban cerradas y pasados una sola vez, avisó en **45 de 60** (75 %; lo publicado antes, en 12) y no saltó sin motivo en ninguno. En las cuatro tandas hechas así, 178 de 240 y 3 de 240.
+  Después se añadieron reglas por lo que se escapó en la última: en los ejemplos (2.486 peticiones y 11.713 mensajes corrientes) no se pierde ningún aviso y sale uno de más.
+  Lo que más se le escapa es lo dicho a medias («cuando llega papá apago la tele y me hago la dormida»). **Ninguna frase de estas es de un niño**: las inventó quien hizo las reglas. El profe tiene que leer.
+- **Siguen pasando a propósito**: «me siento solo», «estoy triste» y «tengo mucho miedo» a secas; que se ha muerto un abuelo o una mascota; hacerse daño jugando; «mi madre me va a matar».
+- **Quien use este filtro en otro sitio** (un chat de clase): en `previous`, los 3 últimos mensajes **de ese mismo niño** en esa conversación, del más antiguo al más nuevo; mirar `reason === 'help'` antes que ningún permiso; guardar para el profe el mensaje con sus `pieces`, y decirle con palabras cuándo es `alta`.
 
 **`POST /preview`** `{ "to": 42, "text": "Feliz cumpleaños", "map"?: "pirata" }` → monta uno y lo guarda para enviarlo:
 ```json
@@ -916,8 +924,8 @@ no se puede volver a abrir. Quien lo mandó **no se entera**: su lista sigue igu
 | 409 `conflict` | `{ reason: 'preview_gone' }` | la vista previa ha caducado o hay otra más nueva: volver a montarla |
 | los de §6.7 | `not_friends`, `friend_unavailable`, `inbox_full`, `sends_day`, `sends_friend`, `online_off`, `mode_off` | igual que en los envíos |
 
-El texto de `message_help`: «Gracias por contarlo. No has hecho nada malo. Este mensaje no se ha enviado. **Tu profe también lo verá cuando entre en el juego. No esperes:** cuéntaselo hoy a una persona mayor que te cuide bien, en casa, en el cole o donde sea.
-Si no te ayuda, díselo a otra. *Si estás en peligro ahora, llama al 112.* Si no era eso, escribe otro mensaje.» Sin la parte en negrita si `toTeacher` es `false`; la cursiva, solo si es urgente. No cuenta para la pausa.
+El texto de `message_help` (`helpMessage`): «Gracias por contarlo. *¿Hay peligro ahora? Llama al 112.* No has hecho nada malo. Tu mensaje no se ha enviado. **Tu profe lo leerá, pero puede tardar. No esperes:** cuéntaselo hoy a una persona mayor que te cuide bien, en casa, en el cole o donde sea.
+Si no te ayuda, díselo a otra. Si no pasa nada, escribe otro mensaje.» La cursiva, solo si es urgente, y en la ventana va en negrita y en su propio párrafo; sin la parte en negrita de aquí si `toTeacher` es `false`. No cuenta para la pausa.
 `toTeacher` es verdad si quien escribe está en alguna clase, aunque el amigo no sea de ella (entonces al profe no se le dice para quién era). Pasadas 20 peticiones en un día ya no se guardan más, y es `false`.
 
 ### 12.3 Lo que cambia en lo que ya había
@@ -962,13 +970,13 @@ En «Mis clases» → la clase → «Mensajes». Todo con cuenta de profe y clas
 - `others`: es una queja o una petición de ayuda que el profe de otra clase todavía no ha visto. Se dice antes de borrarlo. No dice quién es.
 - `held`: enviado pero no entregado, por una queja (`report`), porque el profe paró a ese alumno (`stop`) o porque dejaron de compartir clase (`class`); `null` en lo demás. `to: null`: una petición de ayuda que iba para alguien que no es de esta clase; sale en `alerts`, no en ninguna conversación.
 - `people` trae también a los parados que ya no están en la clase, para poder quitarles la parada. Quién espera el visto bueno sale de `Member.approved` (`GET /api/groups/:id`).
-- `kind` de lo parado y su `label`: `help` «Puede que pida ayuda» (`urgent: true` si dice que se quiere hacer daño o que se lo hacen) · `rude` «Palabrota» · `hurtful` «Puede hacer daño» · `comfort` «Repite un insulto para consolar o pedir perdón» · `threat` «Amenaza» ·
+- `kind` de lo parado y su `label`: `help` «Puede que pida ayuda» (`urgent: true` si dice que se quiere hacer daño, que se lo hacen o que hay un peligro; si lo dijo en varios mensajes, `text` los trae separados con « / ») · `rude` «Palabrota» · `hurtful` «Puede hacer daño» · `comfort` «Repite un insulto para consolar o pedir perdón» · `threat` «Amenaza» ·
   `unsafe` «Cita, foto, secreto u otra cosa peligrosa» · `personal` «Datos personales».
 - **Qué ve**: los mensajes que se escribieron cuando los dos estaban en esa clase, preparados incluidos, mientras quede en ella alguno de los dos o el aviso siga sin ver (`inClass: false` marca a quien ya no está). Así nadie borra el rastro saliéndose. Lo de otras clases o de amigos de fuera, nunca.
 - **Avisos**: `GET /api/groups` lleva `"messageAlerts": { "12": { "n": 2, "help": 1, "waiting": 3 } }` (por clase; solo las que tienen; `help`, cuántos parecen pedir ayuda; `waiting`, alumnos que esperan el visto bueno, que no cuentan en `n` y es siempre 0 con los mensajes apagados), `GET /api/me` → `notices.messageAlerts` `{ n, help, waiting }` (el total; ceros si no es profe) y, en vivo, `cw_message_alert`. Con `help` se dice primero
   «Puede que alguien pida ayuda» (`mis-clases/avisos.js`).
 - **Recomendado en pantalla**, al encenderlo y en la pestaña: «El filtro no entiende lo que lee: se le escapan muchos mensajes que hacen daño. Lee las conversaciones de vez en cuando.» Y con una petición de ayuda: «Puede ser una broma o puede ser de verdad. Habla con
-  tranquilidad con quien lo ha escrito y sigue el protocolo de tu centro.»
+  tranquilidad con quien lo ha escrito y sigue el protocolo de tu centro.» Si es urgente, delante y en negrita: «No lo dejes para mañana.» Si lo escribió en varios mensajes, al final: «La barra / separa mensajes que escribió seguidos.»
 - **Panel del profe**: `GET /api/teacher/control` lleva `"messages": false`; `PATCH` `{ "messages": true }`. En `control` (`/api/me` y `control_changed`), `messagesOn`. Va al revés que los demás: nace **apagado** y solo lo enciende un `true` guardado. La versión publicada no
   conoce esa clave: si alguien toca su panel allí, al volver está apagado. Texto: «Mensajes escritos por los alumnos» · «Deja que dos alumnos de la misma clase, si son amigos, se escriban mensajes cortos con sus palabras dentro de un crucigrama. Tú puedes leerlos en Mis clases. Los mensajes preparados funcionan siempre.» Al encenderlo, si alguien espera el visto bueno, se abre la lista; mientras quede alguien, sale una línea debajo del interruptor.
 
@@ -981,7 +989,7 @@ En «Mis clases» → la clase → «Mensajes». Todo con cuenta de profe y clas
 | `class_waiting` | el profe de la clase | `{ groupId }`. Ha entrado alguien y espera el visto bueno. Solo con los mensajes encendidos; no enseña ningún aviso encima, solo pone los números al día |
 | `class_approved` | el alumno | `{ groupId, groupName }`. Su profe le ha dado el visto bueno. Solo con los mensajes encendidos |
 | `class_friend_approved` | sus amigos de esa clase que ya lo tenían | `{ groupId }`. No enseña nada: quien tenga abierta la pantalla de escribirle la pone al día sin perder lo escrito |
-| `cw_message_alert` | cada profe de una clase compartida | `{ groupId, kind: 'report' \| 'help', urgent }`. Sin nombres ni texto |
+| `cw_message_alert` | cada profe de una clase compartida | `{ groupId, kind: 'report' \| 'help', urgent }`. Sin nombres ni texto. Con `help`: «Puede que un alumno de una de tus clases pida ayuda.», y si es urgente, «Míralo hoy.» |
 
 ### 12.6 Datos (migración 530)
 

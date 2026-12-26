@@ -16,6 +16,8 @@ import { Note, StudentAvatar, StudentName, actionFailed, dayOf, dayText, failBox
 
 const FILTRO = 'El filtro no entiende lo que lee: se le escapan muchos mensajes que hacen daño. Lee las conversaciones de vez en cuando.';
 const AYUDA = 'Puede ser una broma o puede ser de verdad. Habla con tranquilidad con quien lo ha escrito y sigue el protocolo de tu centro.';
+/** Qué hacer con una posible petición de ayuda. Lo urgente se dice con palabras, no solo con el color del borde. */
+const guia = (m) => [m.urgent ? h('b', 'No lo dejes para mañana. ') : null, AYUDA, / \/ /.test(m.text) ? ' La barra / separa mensajes que escribió seguidos.' : null];
 /** Por qué un mensaje enviado no le ha llegado. Quien lo mandó no lo sabe: por eso se dice solo aquí. */
 const RETENIDO = { report: 'No lo ha leído: hay una queja', stop: 'No lo ha leído: paraste los mensajes', class: 'No lo ha leído: dejaron de compartir la clase' };
 const HORA = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' });
@@ -66,7 +68,7 @@ export function MessagesTab({ ctx, id, S, WaitingList }, { onPending }) {
     return h('li.mcp-msg__aviso', { class: { 'es-urgente': m.urgent, 'es-ayuda': ayuda }, dataset: { mensaje: m.id } },
       h('div.mcp-msg__quien', StudentAvatar(persona(ayuda ? m.from : m.to)), h('div', h('b', ayuda ? `${m.label}: ${nombre(m.from)}` : queja(m)), h('span', `${ayuda ? `Se lo escribía a ${m.to ? nombre(m.to) : 'alguien de fuera de esta clase'}. No se envió` : `Se lo mandó ${nombre(m.from)}`} · ${cuando(m.createdAt)}`))),
       h('p.mcp-msg__texto', `«${m.text}»`),
-      h('p.mcp-msg__guia', ayuda ? AYUDA : `Hasta que pulses «Ya lo he visto», a ${nombre(m.to)} no le llegará nada de ${nombre(m.from)}: ni mensajes, ni crucigramas, ni invitaciones. ${nombre(m.from)} no lo sabe, y lo que escriba lo lees tú aquí.`,
+      h('p.mcp-msg__guia', ayuda ? guia(m) : `Hasta que pulses «Ya lo he visto», a ${nombre(m.to)} no le llegará nada de ${nombre(m.from)}: ni mensajes, ni crucigramas, ni invitaciones. ${nombre(m.from)} no lo sabe, y lo que escriba lo lees tú aquí.`,
         m.to ? null : ' Cuando pulses «Ya lo he visto», este aviso dejará de salir: apúntalo antes si te hace falta.'),
       h('div.mcp-msg__botones', !m.to ? null : Button({ label: 'Ver la conversación', size: 'sm', variant: 'secondary', dataset: { act: 'conversacion' }, onClick: () => abrir(m.from, m.to) }),
         persona(m.from).stopped || ayuda ? null : Button({ label: `Parar los mensajes de ${nombre(m.from)}`, size: 'sm', variant: 'ghost', dataset: { act: 'parar' }, onClick: () => parar(m.from, true) }), botones(m)));
@@ -104,7 +106,7 @@ export function MessagesTab({ ctx, id, S, WaitingList }, { onPending }) {
       h('ol.mcp-msg__hilo', { aria: { label: `Mensajes entre ${nombre(a)} y ${nombre(b)}` } }, messages.map((m) => h('li.mcp-msg__uno', { class: { 'es-del-otro': m.from === b, 'es-parado': m.status === 'stopped', 'es-pendiente': m.pending }, dataset: { mensaje: m.id } },
         h('div.mcp-msg__globo', h('span.mcp-msg__de', nombre(m.from)), h('p.mcp-msg__texto', m.text),
           h('p.mcp-msg__estado', m.status === 'stopped' ? h('b', `No se envió: ${m.label ? m.label.toLowerCase() : 'lo paró el filtro'}`) : m.solved ? 'Lo ha descubierto' : RETENIDO[m.held] ?? 'Sin descubrir', m.own ? null : ' · Preparado', ` · ${cuando(m.createdAt)}`),
-          m.reported ? h('p.mcp-msg__queja', icon('info', { size: 18 }), queja(m)) : null, m.kind === 'help' && m.pending ? h('p.mcp-msg__guia', AYUDA) : null),
+          m.reported ? h('p.mcp-msg__queja', icon('info', { size: 18 }), queja(m)) : null, m.kind === 'help' && m.pending ? h('p.mcp-msg__guia', guia(m)) : null),
         h('div.mcp-msg__acciones', botones(m)))))];
   }
   async function pedirCharla(a, b, before) { return ctx.api.get(`${url}/${a}/${b}`, { query: before ? { before } : {}, signal: ctx.signal }); }

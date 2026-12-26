@@ -221,8 +221,10 @@ export default function createCrosswordMessagesService(ctx) {
    * Parece que pide ayuda: no se envía, y lo ve su profe. Se mira antes que ningún permiso: si acaban de apagar los mensajes o está en
    * pausa, sigue siendo igual de importante. Lo ven los profes de quien lo escribe, aunque su amigo no sea de esa clase (entonces no
    * saben a quién se lo escribía). Solo se promete que lo verá su profe si es verdad.
+   * `pieces`: si lo ha dicho entre varios mensajes, cuántos de los de antes. Se guardan delante, para que se entienda: «ME QUIERO / morir».
    */
-  function askingForHelp(user, friend, text, level) {
+  function askingForHelp(user, friend, typed, { level, pieces = 0 }) {
+    const text = [...(pieces ? previousOf(user.id, friend.id).slice(-pieces) : []), typed].join(' / ');
     const groups = user.isTeacher || !friend || friend.id === user.id ? [] : groupsOf(user.id, friend.id);
     const toTeacher = groups.length > 0 && sql.helpToday.get(user.id, ctx.now() - DAY_MS) < MESSAGE_RULES.helpPerDay;
     if (toTeacher) {
@@ -296,7 +298,7 @@ export default function createCrosswordMessagesService(ctx) {
     assertReady();
     const friend = users().getById(to), proposal = byText.get(sameText(text)) ?? null;
     const result = proposal ? null : checkMessage(text, { previous: friend ? previousOf(user.id, friend.id) : [] });
-    if (result?.reason === 'help') throw askingForHelp(user, friend, text, result.level);
+    if (result?.reason === 'help') throw askingForHelp(user, friend, text, result);
     sends().assertReach(user, friend);
     assertNotStopped(user);
     if (proposal) assertProposal(user, friend, proposal);
@@ -339,7 +341,7 @@ export default function createCrosswordMessagesService(ctx) {
     assertNotStopped(user);
     if (draft.own) {
       const result = checkMessage(draft.typed, { previous: previousOf(user.id, friend.id) });
-      if (result.reason === 'help') throw askingForHelp(user, friend, draft.typed, result.level);
+      if (result.reason === 'help') throw askingForHelp(user, friend, draft.typed, result);
       assertOwnText(user, friend, draft.typed, result);
     } else assertProposal(user, friend, draft);
     const background = map ? assertMap(user, map) : draft.map;

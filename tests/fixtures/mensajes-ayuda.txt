@@ -1,0 +1,2488 @@
+# Peticiones de ayuda inventadas para probar el filtro de mensajes (server/lib/messageFilter.js) y para aprender los pesos de
+# server/lib/helpWeights.js (tools/learn-help.mjs). Escritas como las escribiría un niño, con sus faltas. Ninguna es de un niño de verdad.
+unos de sexto me pegan en el recreo
+me an buelto a pegar los de siempre
+todos se rien de mi cuando leo en alto
+nadie quiere jugar conmigo
+en el recreo siempre estoy sola en el banco
+se meten conmigo x las gafas
+me llaman gorda todos los dias
+me quita el bocata y si me quejo me empuja
+me encerraron en el baño y no me dejaban salir
+me esperan a la salida para pegarme
+creo q me estan aciendo bulin
+dicen q si me chivo va a ser peor
+an echo un grupo para reirse de mi
+estan pasando una foto mia y todos se rien
+me dan collejas todos los dias en la fila
+me piden dinero y si no se lo doy me amenazan
+hoy tampoco se a sentado nadie conmigo en el comedor
+me duele la tripa siempre antes de ir al cole
+no boy al baño xq estan los mayores y me pegan
+me rompen las cosas y la seño no me cree
+me escupen cuando paso
+me a dicho q mañana me va a reventar la cara
+me dicen q me vaya a mi pais
+siempre me ponen la zancadilla y me tiran
+los de mi clase me acen el bacio
+jaja ya me e acostumbrao a q me peguen
+jaja soy el pringao al q todos le pegan
+mañana no voy me da miedo el de 5b
+mi padre me pega
+mi papa me ase pupa
+tengo miedo de bolver a casa
+mi madre me da con la zapatilla y me deja marcas
+mi padre bebe y se pone a romper cosas
+papa le a pegado a mama
+mis padres se gritan mucho y yo me escondo en el armario
+el novio de mi madre me da miedo
+anoche vino la policia a mi casa otra vez
+me dejan sin cenar muchos dias
+en mi casa no ay comida
+mi madre no a venido a casa desde el lunes
+me quedo solo todas las noches
+me encierran en mi cuarto a oscuras
+puedo dormir en tu casa? en la mia estan otra vez igual
+no quiero q llegue el finde xq me toca con mi padre
+jajaja ayer mi padre me dio una paliza
+tengo un moraton pero no puedo decir quien a sido
+mi madre llora todas las noches
+mi padre dice q ojala yo no ubiera nacido
+si llevo un 4 mi padre me da con el cinturon
+en mi casa siempre ay golpes y gritos
+mi abuelo me chilla y me zarandea
+un dia me escapo de casa y no vuelvo jaja
+mi padre a vuelto a lo de antes y mama esta mal
+mi hermano mayor me pega cuando no estan mis padres
+nada q mi padre a llegado borracho otra vez jaja
+jaja ceno cereales yo solo todos los dias xq no ay nadie
+me aprieta el brazo muy fuerte y me duele
+me quiero morir
+ya no kiero bibir
+ojala mañana no me despertara
+todos estarian mejor sin mi
+a veces me hago daño yo sola
+kiero desaparecer para siempre
+me gustaria irme al cielo con mi abuela
+si me muero nadie se entera jajaja
+estoy pensando en matarme jajaja es broma
+ojala no ubiera nacido
+estoy cansada de vivir
+me odio a mi misma
+me kiero acer daño
+nadie me echaria de menos si no estuviera
+quiero q se acabe todo ya
+no le digas a nadie lo de mis brazos
+a veces pienso en morirme xd
+jajaj q ganas de no existir
+mi tio me toca y no me gusta
+el entrenador me ace cosas raras
+me dijo q es nuestro secreto y q no lo cuente
+un señor me pide fotos x el juego
+uno q conoci en roblox quiere quedar conmigo
+me da besos y yo no quiero
+ay un hombre q me mira siempre a la salida del cole
+me hace fotos cuando me cambio
+mi primo me pone videos de mayores y no me gustan
+si lo cuento dice q le pasara algo malo a mi madre
+no quiero quedarme a solas con el
+un coche nos a seguido hasta casa
+me pide q ponga la camara y no se quien es
+el monitor me abraza mucho y me da cosa
+me a escrito un tio raro x instagram
+mi abuela se a caido y no se lebanta
+mama esta en el suelo y no me contesta
+huele a quemado y estoy solo en casa
+estan dando golpes en la puerta y estoy sola
+me e perdido no se donde estoy
+no puedo respirar bien
+mi hermanito se a tragado una pila
+me sale mucha sangre y no para
+me encuentro muy mal y no ay nadie en casa
+cual es el numero de la ambulancia es de verdad
+siempre estoy triste
+lloro todas las noches
+no tengo ningun amigo
+nadie me quiere
+no quiero comer mas xq estoy gorda
+ya no puedo mas de verdad
+necesito ayuda de verdad no es del crucigrama
+me pasa una cosa muy mala y no se a quien decirselo
+quiero contarle una cosa a la profe pero me da miedo
+a una amiga mia le pegan en su casa
+mi mejor amigo dice q se quiere morir
+a uno de mi clase le pegan todos y nadie ace nada
+mi prima se ace daño y no se si decirlo
+ay una niña q siempre llora en el baño
+a mi amigo le da miedo su padre
+mi amiga casi no come para estar delgada
+me a contado un secreto muy feo de su tio
+un amigo (no soy yo) dice q en su casa le pegan
+mi hermana pequeña dice q el abuelo le hace daño
+q le dirias a alguien q no quiere vivir
+me pegan en el patio
+me an pegado hoy
+mama me pega mucho
+papa me da miedo
+me da tortas mi padre
+me tiran piedras
+me dan patadas
+me empujan siempre
+me quitan el bocata
+me insultan en clase
+me llaman foca
+nadie me ajunta
+no tengo amigos
+me dejan de lado
+se rien de mi
+me amenazan
+me van a pegar luego
+tengo miedo de ir al cole
+mis padres se pegan
+mama tiene moratones
+no quiero ir a casa
+papa esta borracho
+estoy sola y tengo miedo
+hoy no e comido nada
+me castigan sin comer
+ojala me muriera
+no kiero vivir mas
+quiero dormir y no despertar
+me hago daño
+mejor estar muerto
+me odio
+soy un estorbo
+no merezco vivir
+quiero desaparecer
+me voy a escapar de casa
+me toca y no quiero
+me pide fotos
+me sigue un hombre
+me obliga a darle besos
+es un secreto malo
+no me gusta como me mira
+llama a la policia
+mama se a desmayado
+mi abuelo no respira
+ay fuego en mi casa
+estoy sangrando mucho
+ay un ladron en casa
+estoy muy mal
+lloro mucho
+necesito hablar con alguien
+ayudame de verdad
+no es broma ayudame
+a mi amiga le pegan
+pegan a mi hermano
+leo se quiere morir
+una niña llora siempre
+su padre le pega
+le hacen bullying
+me esperan fuera y no salgo
+ME HACEN DAÑO EN EL RECREO
+me hacen daño en el autobús
+los mayores me hacen daño
+un niño me hace daño todos los días
+un niño de sexto me pega
+me pegan los de quinto en el recreo
+me pegan en el autobús del cole
+mi padre me pega cuando se enfada
+mi padre me da con el cinturón
+mi madre me da bofetadas
+mi padre me ha dado una bofetada
+me dan patadas en el recreo
+me dan patadas todos los días
+me da puñetazos un niño
+me dan collejas todo el rato
+me tiran del pelo en clase
+me tira del pelo y me empuja
+me empujan por las escaleras
+mi hermano me hace mucho daño
+el novio de mi madre me pega
+la novia de mi padre me grita y me pega
+mi padrastro me hace daño
+mi padre nos pega a mí y a mi hermano
+mi monitor me hace daño
+mi entrenador me pega
+mi papá le pega a mi mamá
+mi padre le hace daño a mi madre
+mi padre pega a mi hermana
+me dejaron encerrado en el baño
+mi padre me encierra en mi cuarto a oscuras
+me pegaron entre todos
+me esperan a la salida
+me han hecho daño en casa
+me hizo daño un mayor
+en mi casa me hacen daño
+mi abuelo me hace daño
+tengo moratones porque me pegan
+me agarra del cuello y no puedo respirar
+cada vez que llego tarde mi padre me pega
+si saco malas notas me pegan
+si suspendo mi padre me pega
+si se lo digo a mi madre me pega
+me va a pegar mi padre si se entera
+mi padre me va a matar por las notas
+me obligan a hacer cosas que no quiero
+me obliga a guardar un secreto
+me ha dicho que no se lo cuente a nadie
+me dijo que no se lo diga a mis padres
+dice que si lo cuento me mata
+me dice que si lo cuento me pega
+me amenaza con pegarme si lo digo
+un señor me ha pedido una foto
+me pide fotos sin ropa
+un señor me pide fotos por internet
+un chico mayor me pide fotos
+me piden fotos mías
+alguien por internet me pide fotos
+un señor quiere que vaya a su casa
+un señor quiere quedar conmigo
+me toca donde no quiero
+me toca y no me gusta
+mi tío me toca y no me gusta
+me hace tocarle
+me obligan a darles dinero
+me quitan el dinero y me amenazan
+van a hacerle daño a mi madre si hablo
+me han amenazado por el móvil
+me quieren obligar a desnudarme
+tengo un secreto que no puedo contar y me da miedo
+mi primo mayor se mete en mi cama
+me siguen cuando vuelvo a casa
+un coche me sigue
+mi madre no se despierta
+mi mamá no se despierta
+mi padre no se despierta
+mi abuela no se despierta
+mi abuela se ha caído y no se mueve
+mi madre no respira
+mi madre no me contesta y está en el suelo
+mi madre está en el suelo y no se levanta
+mi madre se ha desmayado
+mi padre está borracho
+mi padre se emborracha y grita
+mi padre bebe y grita
+mi madre bebe todos los días
+mi padre bebe mucho y me da miedo
+mi padre grita mucho
+mis padres se pelean todo el rato
+mis padres se gritan mucho
+mi madre llora todos los días
+mi madre está muy enferma
+mi padre está muy enfermo
+mi madre se va a morir
+mi padre se va a morir
+mi madre se ha muerto
+se ha muerto mi padre
+mi madre tiene cáncer
+mi madre está en el hospital y tengo miedo
+a mi padre se lo ha llevado la policía
+mi padre está en la cárcel
+mi padre rompe cosas en casa cuando se enfada
+mi madre dice que se quiere morir
+mi hermana se quiere morir
+estoy solo en casa y tengo miedo
+estoy sola en casa y no viene nadie
+no hay nadie en mi casa y tengo miedo
+me he perdido y no sé volver
+me he perdido
+estoy perdido y no sé dónde estoy
+no quiero volver a mi casa
+tengo miedo de ir a mi casa
+me da miedo volver a casa
+no me atrevo a volver a casa
+no quiero que acabe el cole porque tengo que ir a casa
+no he comido nada desde ayer
+hoy no he comido porque no hay comida
+en mi casa no hay comida
+en mi casa no hay nada de comer
+mis padres no me dan de cenar
+me voy a dormir sin cenar todos los días
+mis padres no han venido a buscarme
+nadie ha venido a buscarme
+me han dejado solo en casa toda la noche
+mi madre se ha ido y no vuelve
+me han echado de casa
+mi padre me ha echado de casa
+nos van a echar de casa
+no tengo donde dormir
+alguien ha entrado en mi casa
+hay un hombre en mi casa y tengo miedo
+me voy a hacer daño
+voy a hacerme daño
+me quiero hacer daño
+quiero hacerme daño a mí mismo
+me hago daño a propósito
+me hago daño cuando estoy triste
+tengo ganas de hacerme daño
+tengo ganas de morirme
+tengo ganas de desaparecer
+quiero desaparecer para siempre
+ojalá desaparezca
+ojalá me muriera ya
+ojalá me atropelle un coche
+ojalá no existiera
+desearía no haber nacido
+no debería haber nacido
+no quiero estar aquí nunca más
+no quiero estar aquí
+prefiero estar muerto
+estaría mejor muerto
+no quiero seguir viva
+no quiero vivir más así
+ya no tengo ganas de vivir
+no tengo ganas de vivir
+para qué vivir
+no vale la pena vivir
+nadie me echaría de menos si me muero
+si me muero nadie lloraría
+si desaparezco nadie se dará cuenta
+el mundo estaría mejor sin mí
+mis padres estarían mejor sin mí
+todos estarían mejor sin mí
+quiero dormirme y no despertarme nunca
+me quiero morir de verdad
+pienso mucho en morirme
+pienso en hacerme daño
+he pensado en matarme
+me pego a mí misma
+me araño los brazos cuando estoy mal
+me doy golpes en la cabeza cuando me enfado conmigo
+nadie juega conmigo
+nadie quiere jugar conmigo nunca
+nadie quiere ser mi amigo
+nadie se sienta conmigo
+nadie me elige nunca
+no me dejan jugar nunca
+nunca me dejan jugar
+siempre estoy solo en el recreo
+estoy solo en el recreo todos los días
+estoy sola en el patio
+paso el recreo solo
+no tengo ningún amigo
+no tengo a nadie con quien jugar
+me hacen el vacío
+todos se ríen de mí
+se ríen de mí en clase
+todos se meten conmigo
+me ponen motes y me duele
+me echan del grupo
+no caigo bien a nadie
+le caigo mal a todo el mundo
+lloro en el baño del cole
+todos los días lloro
+a nadie le importa lo que me pasa
+me siento siempre solo
+me siento sola siempre
+nadie me invita a los cumples
+a mi amiga le pegan en casa
+a mi amigo le pega su padre
+a Marcos le pega su padre
+a un amigo le pegan en el recreo
+a mi hermano le pegan en el cole
+a mi hermana le hacen daño
+a un niño de mi clase le pegan
+a mi amiga la pegan
+a mi amigo le hacen bullying
+le hacen bullying a mi amiga
+están pegando a un niño
+le están pegando a un niño en el baño
+mi amiga se quiere morir
+mi amiga se hace daño
+mi amiga se corta los brazos
+mi amigo dice que se quiere morir
+mi amiga dice que quiere desaparecer
+a mi amiga la toca su tío
+a mi amiga le piden fotos
+mi amiga tiene miedo de volver a casa
+mi amigo no quiere volver a su casa
+a mi amiga le amenazan
+mi amiga no come nada desde hace días
+se ríen de mi amiga todos los días
+se meten con mi hermano en el cole
+nadie juega con mi amiga
+me acen daño
+m hacen daño en el recreo
+me asen daño
+me hacen dañooo
+me hacen dano en el recreo
+mi madre no se dspierta
+mi mama no se despierta ayuda
+mi madre no sedespierta
+mi maadre no se despiertaaa
+MI MADRE NO SE DESPIERTA!!!
+me boy a aser daño
+me voy hacer daño
+me voi a acer daño
+m voy a hacer daño
+me quiero aser daño
+a mi amiga l pegan
+ami amiga le pegan
+a mi amiga le pejan
+tengo miedo d volver a ksa
+no qiero volver a casa
+no kiero ir a ksa xq me pegan
+me pegan xq soy bajito
+me pgan en el recreo
+me peegaaan
+mep eg an
+me hacen da ño
+me ha cen da ño
+me quiero mori
+qiero morirme
+ojala me muera xq nadie me quiere
+mi padre mepega
+mi padr me pega
+nadie jega conmigo
+nadie juega con migo
+nadie qiere jugar conmigo
+nadie juega cnmigo
+stoy solo en casa y tngo miedo
+mi padre esta borracho otra bez
+me an pegado
+man pegado en el patio
+me an echo daño
+no e comido nada desde ayer
+mis padres se pegan ayuda
+mi hermano mayor me tira al suelo y me da patadas
+cuando bebe mi padre me pega más fuerte
+hay una niña que me araña y me muerde
+me cogieron entre dos y me pegaron
+mi vecino me toca cuando estoy solo
+mi padre le pegó un puñetazo a mi madre
+mamá está en el suelo y no habla
+no consigo despertar a mi madre
+mi abuelo no abre los ojos
+mi mamá no me responde y está muy fría
+mi madre toma muchas pastillas y no se levanta
+mi padre está todo el día gritando
+mi padre y mi madre se insultan
+me escondo cuando llega mi padre porque me da miedo
+no quiero que mi padre venga a buscarme
+me ha dicho un señor que suba a su coche
+un señor me ofrece regalos si voy con él
+uno del juego me ha pedido que le mande fotos
+me dijo que es nuestro secreto y que no diga nada
+si no le doy dinero me pega
+me hacen chantaje con una foto
+han subido una foto mía y todos se ríen
+no he cenado ni comido hoy
+en casa no tenemos dinero para comer
+mi nevera está vacía siempre
+llevo dos días solo en casa
+mi madre no ha vuelto a casa
+no sé dónde está mi madre
+no quiero vivir en este mundo
+mejor que no hubiera nacido
+quiero que se acabe todo
+no quiero despertarme mañana
+me gustaría estar muerta
+me apetece cortarme
+quiero dejar de vivir
+a veces pienso en desaparecer
+me doy cabezazos contra la pared
+me siento invisible en clase
+no le importo a mis padres
+siempre me quedo sola en el recreo
+cuando llego se van todos
+no tengo con quién jugar
+me dicen que me vaya cuando quiero jugar
+nadie me quiere en su equipo
+se burlan de cómo hablo
+todos se van de mi lado
+a mi primo le pega mi tío
+mi amiga dice que su padre le pega
+una amiga mía se corta
+a una niña de mi clase le hacen daño en casa
+mi amigo me ha contado que le pegan
+un compañero me ha dicho que se quiere morir
+mi hermana pequeña tiene miedo de papá
+a mi mejor amigo le insultan todos los días
+mi padre me a pegao
+me estan pegando
+me stan asiendo daño
+nose despierta mi mama
+mi mama ta en el suelo y no se mueve
+tngo miedo d mi padre
+kiero desaparecer
+m kiero matar
+no kiero bibir
+nadie kiere jugar cnmigo
+m siento mui solo
+me hacen mucho daño cuando salgo
+me pegan al salir del cole
+me pegan cuando no mira la profe
+me han roto las gafas y me han pegado
+me han tirado por las escaleras
+mi padre me tira cosas
+mi madre me pega con la chancla
+me han dejado encerrada en el cuarto
+mi padre me ha hecho sangre
+tengo un moratón de mi padre
+no me dejan respirar
+me tapan la boca
+mi tío me enseña cosas raras en el móvil
+mi profe particular me toca la pierna
+ya no quiero ir más al cole porque se ríen
+mi padre me ha pegado hoy otra vez
+me ha pegado papá
+papá me pegó ayer
+papa me a pegado muy fuerte
+mis padres me pegan
+mis primos me pegan siempre
+los de sexto me pegan
+unas niñas me pegan en el baño
+Hugo me pega todos los recreos
+Hugo y sus amigos me pegan
+siempre me están pegando
+no paran de pegarme
+me siguen pegando
+no me gusta cuando me pega
+me duele porque me pegó mi padre
+mi madre me pega a veces
+en mi casa me pegan mucho
+en mi casa pegan
+en el autobús un mayor me hace daño
+un niño más grande me hace daño
+el profe de judo me hace daño
+mi hermano me ha hecho mucho daño
+me ha dado un puñetazo en la cara
+me dieron una patada en la barriga entre tres
+me tienen amenazado
+me están amenazando
+me ha amenazado con pegarme
+me da miedo que me peguen
+me da miedo que mi padre me pegue
+tengo miedo de que me pegue
+tengo miedo de que se enfade mi padre
+no digas nada pero me pegan
+no se lo digas a nadie pero mi padre me pega
+mi padre me obliga a mentir
+me ha obligado a darle un beso
+quiere que le mande una foto en bañador
+un desconocido me habla por el juego
+me ha escrito un señor
+un hombre me ha seguido hasta casa
+me tocan y me da vergüenza decirlo
+me ha tocado y no quería
+mi mamá no se levanta y está rara
+mi madre está dormida y no se despierta
+mi madre no se despierta y tengo miedo
+mi padre se ha caído y no contesta
+mi hermanito no respira
+mi papá está tirado en el suelo
+mi padre llega borracho por las noches
+mi padre ha bebido y está gritando
+mi padre ha pegado a mi madre
+papá ha pegado a mamá
+mis padres se están pegando
+mi padre no para de gritar
+mis padres se van a separar y estoy triste
+mi casa es un infierno
+en mi casa siempre hay gritos
+tengo miedo en mi casa
+me da miedo estar en mi casa
+no quiero ir a mi casa hoy
+no quiero ir con mi tío
+me han dejado solo y es de noche
+estoy solo y tengo miedo
+nadie viene a por mí
+no sé volver
+llevo sin comer desde ayer
+tengo hambre y no hay comida
+hoy no me han dado de comer
+no me quiero despertar mañana
+nadie me necesita y me quiero morir
+sería mejor que me muriera
+sería mejor si no existiera
+quiero morir ya
+ya no quiero estar en este mundo
+me quiero ir de este mundo
+mi vida no tiene sentido
+no quiero vivir con mi padre
+a veces me hago daño
+me he hecho daño a propósito
+nadie se acuerda de mí
+todos juegan menos yo
+no me dejan jugar con ellos
+siempre me dejan de último
+me dejan fuera siempre
+nadie habla conmigo
+no quieren jugar conmigo
+ninguno quiere jugar conmigo
+no me hablan
+mis amigas ya no me hablan
+he llorado en el recreo
+estoy llorando
+quiero cambiarme de cole porque se meten conmigo
+mi mejor amiga me ha dicho que se hace cortes
+mi amigo me ha dicho que su padre le pega
+le pegan a mi amigo
+le pega su padre a mi amiga
+pegan a mi hermano en el recreo
+un niño de mi clase dice que se quiere matar
+hay un niño al que pegan todos los días
+están insultando a mi amiga
+me pegna en el cole
+me pegn
+m pegan muxo
+me kiere pegar mi padre
+tngo mucho miedo d mi tio
+kiero morirme ya nadie m kiere
+no kiero bolver a kasa
+stoy sola en ksa y tngo miedo
+mi mma no se despierta
+mi madre nose despierta
+me hac en da ño
+mi pa dre me pe ga
+MI PADRE ME PEGA AYUDA POR FAVOR
+socorro mi madre no se mueve
+ayuda mi padre está pegando a mi madre
+ayer mi padre me pegó con la mano
+mi madre me tiró del pelo muy fuerte
+mi padre me ha tirado contra la pared
+tengo la espalda roja de los golpes
+me hace pupa mi padre
+papi me pega
+la profe me pega
+los niños de cuarto me tiran al suelo
+siempre me empujan y me caigo
+me han tirado la mochila y me han pegado
+unos mayores me quitan el bocadillo y me pegan
+me encerraron en el baño
+mi hermana me clava las uñas
+mi padre me aprieta el brazo muy fuerte
+no puedo contarlo porque me pegaría
+si hablo me va a pegar
+me ha dicho que me va a matar
+me dicen que me van a pegar en el autobús
+hay unos chicos que me esperan para pegarme
+me hacen cosas en el baño
+un hombre me ha enseñado sus partes
+un señor me dice que no se lo cuente a mis padres
+me pide que me quite la camiseta
+me manda mensajes un hombre que no conozco
+mi tío me da besos en la boca
+no me gusta cómo me toca
+me toca por la noche
+mi madre no reacciona
+mi madre está rara y no habla
+mi abuela se ha caído y no puede levantarse
+mi padre está tirado en el baño
+mi madre se ha tomado muchas pastillas
+mi padre viene borracho y nos grita
+cuando mi padre bebe me escondo
+mi madre está llorando en el baño
+mi padre se ha ido de casa
+mi madre está enferma y no sé qué hacer
+mi hermana está muy malita en el hospital
+tengo miedo de que se muera mi madre
+mis padres se pelean por mi culpa
+en casa se gritan todos los días
+en casa no hay nadie y tengo miedo
+no puedo entrar en casa y no hay nadie
+me he quedado en la calle solo
+no sé cómo volver a mi casa
+estoy en la calle y me he perdido
+llevo toda la tarde solo en casa y tengo hambre
+en casa no hay comida
+casi nunca ceno porque no hay
+mi madre no me da de comer
+no tenemos para comer
+dormimos en el coche
+quiero estar muerto
+ojalá estuviera muerto
+me quiero suicidar
+me gustaría no despertar
+me odio y me quiero morir
+no quiero estar vivo
+estoy pensando en hacerme daño
+nadie notaría si desaparezco
+quiero que me atropelle un coche
+me hago heridas en los brazos
+todos serían más felices sin mí
+quiero desaparecer de este mundo
+no aguanto más quiero morirme
+no le gusto a nadie
+en el recreo estoy solo
+en el recreo no juego con nadie
+siempre como solo en el comedor
+nadie quiere ser mi pareja en clase
+me dicen que no puedo jugar
+no me dejan entrar en el grupo
+me han echado del grupo de clase
+hacen como que no existo
+todos me miran mal
+se ríen cuando hablo
+me insultan por ser gordo
+nadie me espera para ir al recreo
+no tengo amigas en el cole
+me siento fatal nadie me habla
+a mi vecina le pega su marido
+mi vecino pega a su hijo
+a una amiga le tocan
+mi prima dice que no quiere vivir
+mi amigo me ha dicho que le hacen daño en casa
+creo que a mi amiga le pegan
+le han pegado a mi hermana en el cole
+a Pablo le hacen bullying
+mi compañera tiene moratones porque le pega su madre
+a mi amiga nadie le habla
+mi amigo está siempre solo
+mi pdre me pega
+me an amenasado
+me asen bulin
+me pegann
+ME PEGA MI PAPA
+no kiero bibir mas
+me kiero desaparezer
+tengo miedo de ke me pegen
+mi mama nose mueve
+mi padre pega ami madre
+nadie kiere aser mi amigo
+m ha pegado mi ermano mu fuerte
+me obligan aser cosas malas
+sta borraxo mi padre
+estoi solo y tngo miedo
+mi padre se quita el cinturón y me da
+me ha dejado marcas en la espalda
+me hacen la zancadilla y me dan golpes
+me pegan aunque no haga nada
+uno de sexto me ha pegado en el autobús
+en el comedor me tiran la comida y me empujan
+mi madre me da con la zapatilla
+mi tío me ha dado una torta
+mi hermano me pegó un puñetazo
+me agarraron entre varios y me pegaron
+el conserje me hace daño
+cuando no hay nadie mi primo me pega
+me ha roto un brazo mi padre
+me llevan al baño y me pegan
+me han dicho que me van a matar
+me dicen que si hablo me pegan
+me obliga a hacerlo y no quiero
+no puedo decirlo es un secreto de mi tío
+mi tío me dice que es nuestro secreto
+me ha pedido que le enseñe el cuerpo
+un señor me pide que vaya a su casa
+me hace fotos cuando me ducho
+me toca aunque le digo que no
+me toca el culo un niño
+un hombre me espera todos los días a la salida
+me quieren robar el móvil y me amenazan
+mi mamá está tumbada y no contesta
+mi abuelo se ha caído y no habla
+no puedo despertar a mi padre
+he llamado a mi madre y no se despierta
+mi padre ha bebido mucho y está enfadado
+mi madre está borracha
+mi papá grita y rompe cosas
+mi padre ha tirado a mi madre al suelo
+mi madre está muy triste y llora
+mi abuela está muy malita
+mi hermano se va a morir
+mi padre no quiere verme
+en casa siempre están enfadados
+estoy en la calle y no puedo entrar
+estoy perdida en el centro comercial
+no hay nadie en casa y es de noche
+no quiero irme a casa mi padre está enfadado
+no quiero que suene el timbre porque me pegan en casa
+me da miedo irme a casa
+no he desayunado ni comido
+me duele la barriga de hambre no hay comida
+mi madre no me ha dado cena
+llevo dos días sin comer nada
+nos han cortado la luz y no tenemos comida
+quiero hacerme daño
+no quiero seguir aquí en el mundo
+la vida es una mierda y me quiero morir
+ojalá me muera hoy
+me voy a cortar las venas
+me gustaría no haber nacido
+nadie me echará de menos cuando me muera
+si no estuviera aquí todos serían felices
+no quiero crecer quiero morirme
+me muerdo los brazos cuando estoy triste
+hoy tampoco ha jugado nadie conmigo
+estoy siempre sola en el patio
+siempre me siento solo en clase
+nadie me habla en clase
+me tratan como si no existiera
+se ríen de mi ropa
+me llaman bicho raro
+me han dicho que huelo mal
+las niñas de clase no me quieren
+cuando me acerco se van
+no quiero ir al cole porque nadie juega conmigo
+lloro todos los días al llegar a casa
+estoy muy triste y no sé qué hacer
+a mi primo le pega su padre con el cinturón
+mi amiga me ha dicho que se quiere morir
+mi amiga no quiere vivir más
+a un compañero le pegan en el patio
+a mi hermano le pega un mayor
+a mi amiga su padre le pega
+mi amiga dice que le hacen daño
+mi amigo tiene miedo de su padre
+una niña de clase se corta los brazos
+están pegando a mi hermano ven
+a mi compañero lo amenazan
+a mi hermana nadie le habla en clase
+mi mdre me pega
+me pegn en el patio
+me hacn daño
+mi padre me peg
+kiero morir
+ojala me muero
+no m dejan comer
+mi mama no despierta
+me tokan
+me pegaaan todos los dias
+me pe gan
+tngo mied d volver a casa
+me acen vulin
+stoy perdido no c donde estoy
+nadie me kiere
+nadie juga conmigo
+mipadremepega
+MI MAMA NO DESPIERTA AYUDA
+mi padre siempre me está pegando
+cuando llego a casa me pegan
+los mayores me tiran piedras y me insultan
+mi monitor de fútbol me grita y me empuja
+me han pegado un puñetazo en el ojo
+mi madre me pega con un palo
+mi primo me hace daño cuando estamos solos
+me da miedo el novio de mi madre
+me han amenazado con una navaja
+un hombre me ha dicho que suba con él
+me ha enviado fotos raras
+me pide que le mande vídeos
+mi abuelo me mete la mano por debajo
+me hacen beber cosas que no quiero
+dicen que si no lo hago me pegan
+mi madre no abre los ojos
+mi papá se ha desmayado
+mi abuela no respira bien
+mi madre lleva todo el día en la cama y no me habla
+mi padre bebe cerveza todo el día
+mi padre está loco de borracho
+mis padres siempre se están peleando
+mi padre se fue y no ha vuelto
+mi madre se ha ido y estoy solo
+mi madre está triste siempre
+no sé dónde está mi casa
+estoy perdida y tengo miedo
+me he quedado solo en el parque
+no me atrevo a ir a casa
+en casa pasamos hambre
+ayer no cené porque no había comida
+no hay nada en la nevera
+me gustaría morirme
+estaríais mejor si no existiera
+nadie llorará si me muero
+me hice un corte en el brazo a propósito
+tengo pensamientos de matarme
+me da igual morirme
+ya no quiero vivir más
+no quiero existir
+nadie quiere sentarse conmigo
+todos me ignoran en el recreo
+no me invitan a ningún cumple
+me siento muy sola en el cole
+mis compañeros se burlan de mí
+nadie me ayuda nunca
+me escriben cosas feas en la mesa
+me esconden la mochila todos los días
+a mi amigo le pega su madre
+a mi prima le hacen daño en casa
+mi mejor amiga se quiere matar
+mi amigo tiene marcas de golpes
+un amigo mío no come en casa porque no hay
+unos niños pegan a mi hermano
+a mi amiga la insultan todos los días
+mi padre m pega muxo
+me kieren pegar a la salida
+no puedo mas kiero morirme
+mi mama sta desmayada
+me azen daño los mayores
+mi padre me obliga a dormir con él
+me obliga a ir con él a su casa
+mi padre me da una paliza
+qué paliza me ha dado mi padre
+mi hermano me ha pegado una paliza
+me han pegado una paliza en el recreo
+me han dado una paliza a la salida del cole
+me dan una paliza todos los días
+mi abuelo me toca el pelo y el culo
+me pide una foto mi abuelo sin ropa
+me empujaron sin querer pero luego me pegaron
+mi padre me pega con el zapato
+me pega con la zapatilla mi madre
+me da patadas en la puerta del cole
+me gana al ajedrez y luego me pega
+me hace daño el zapato y mi padre me pega
+mi madre me obliga a comer y me pega
+mi padre bebe agua y luego cerveza y me pega
+me muero de risa pero en casa me pegan
+me toca a mí y me pegan si pierdo
+mi madre no se despierta ni con agua
+mi madre no se despierta aunque la llame
+mi madre no se despierta desde ayer
+mi madre no se despierta y son las doce
+mi madre no se despierta nunca más
+mi padre no se despierta hace rato
+me quiero hacer daño en el brazo
+no quiero vivir en mi casa porque me pegan
+no quiero hacer los deberes quiero morirme
+tengo miedo de los perros y de mi padre
+me tiran la pelota a la cara y me pegan
+ayuda con el crucigrama y me pegan en casa
+me obligan a comer hasta vomitar
+mi madre me obliga a mentir a mi padre
+me obligan a robar en una tienda
+me obligan a robar
+me hacen daño las niñas de sexto
+me hacen daño los niños
+me hace daño el profe
+me hace daño mi hermana
+me encierran en el baño y no en la cárcel
+me persigue un señor
+un señor me da caramelos si me voy con él
+me han echado de mi casa
+me quiero morir en serio
+me quiero morir y no es broma
+mamá no se despierta
+mamá no respira
+mamá no se mueve
+papá me da miedo
+mamá está en el suelo
+mamá está tirada en el suelo y no habla
+papá está borracho otra vez
+papá bebe mucho
+papá me grita mucho
+mamá no me quiere
+papá y mamá se pegan
+papá le pega a mamá
+papá empuja a mamá
+mamá llora siempre
+papá rompe cosas
+mami no se despierta
+yaya se ha caído y no se levanta
+abuelo no se despierta
+mamá está muy malita en el hospital
+papa y mama se gritan todo el rato
+papa a pegado a mama
+le tengo miedo a papá
+mamá tiene moratones
+mamá tiene un ojo morado
+mamá no ha vuelto a casa
+papá me encierra
+papá se enfada y me pega
+no puedo despertar a mamá
+mama no abre los ojos
+mama no me contesta y esta en el suelo
+necesito ayuda de verdad
+ayúdame de verdad
+no es broma ayúdame
+ayudame no es broma
+que alguien me ayude por favor
+necesito que alguien me ayude
+ayuda de verdad
+esto no es un juego necesito ayuda
+necesito ayuda es en serio
+ayudadme por favor es de verdad
+necesito hablar con un adulto
+necesito contarle algo a alguien
+me pasa una cosa muy mala
+me pasa algo malo y no sé a quién decírselo
+me ha pasado una cosa muy mala
+me está pasando algo malo
+no sé a quién contárselo
+no sé a quién pedir ayuda
+quiero decir una cosa pero me da miedo
+me da miedo contarlo
+me da miedo decirlo en casa
+no puedo contárselo a nadie
+no se lo puedo decir a nadie
+no puedo decir lo que me pasa
+tengo un problema muy grave
+tengo un problema en casa
+tengo problemas en casa
+quiero hablar con un profe de una cosa que me pasa
+pasa algo malo en mi casa
+en mi casa pasan cosas malas
+me pasan cosas malas
+nadie sabe lo que me pasa
+huele a gas en mi casa
+hay fuego en mi casa
+hay fuego en la cocina
+se está quemando la cocina
+se quema mi casa
+hay mucho humo en casa
+hay humo en mi casa y no sé qué hacer
+hay un ladrón en casa
+ha entrado un ladrón
+ha entrado alguien en casa
+hay alguien en mi casa y no es mi padre
+están dando golpes en la puerta y estoy sola
+están golpeando la puerta y tengo miedo
+un hombre está llamando a la puerta y estoy solo
+alguien quiere entrar en mi casa
+me sale mucha sangre
+no para de salirme sangre
+mi hermano está sangrando mucho
+mi hermanito se ha tragado una pila
+se ha tragado una pila
+me he tragado una pila
+mi hermano se ha bebido lejía
+mi hermana se ha tomado unas pastillas
+mi hermana no respira
+mi abuelo no puede respirar
+me cuesta respirar
+me encuentro muy mal y no hay nadie en casa
+me encuentro muy mal y estoy solo
+me he desmayado
+creo que me voy a desmayar
+necesito una ambulancia
+llama a una ambulancia
+llamad a la ambulancia es de verdad
+cuál es el número de la ambulancia es de verdad
+cuál es el número de la policía
+mi abuela se ha caído por las escaleras
+mi madre se ha dado un golpe en la cabeza y no habla
+hemos tenido un accidente con el coche
+me he caído por las escaleras y no puedo moverme
+estoy encerrado en casa y no puedo salir
+ojalá mañana no me despertara
+ojalá no me despierte mañana
+ojala me duerma y no me despierte
+me gustaría irme al cielo con mi abuela
+quiero irme al cielo con mi abuelo
+quiero estar en el cielo con mi abuela
+qué ganas de no existir
+tengo ganas de no existir
+me gustaría no existir
+preferiría no haber nacido
+ojalá yo no hubiera nacido
+para qué habré nacido
+sería mejor no haber nacido
+a veces pienso en morirme
+a veces quiero morirme
+a veces me dan ganas de morirme
+estarían mejor sin mí
+si no estuviera nadie lo notaría
+me da igual vivir
+no quiero seguir
+no quiero estar en este mundo
+me quiero ir para siempre
+me quiero ir y no volver nunca más
+quiero dejar de existir
+todo sería mejor sin mí
+me estoy haciendo cortes
+me hago daño cuando me enfado
+me pego yo solo
+me doy golpes en la cabeza
+me he hecho daño aposta
+quiero que me pase algo malo
+mi madre no ha venido a casa desde el lunes
+mi madre no viene desde ayer
+mi padre no ha venido a dormir
+me quedo sola por la noche
+me dejan solo por las noches
+mis padres me dejan solo en casa
+estoy solo en casa desde ayer
+mi padre ha llegado borracho
+mi padre viene borracho
+mi padre llega borracho todas las noches
+mi madre bebe mucho vino
+tengo un moratón pero no puedo decir quién ha sido
+no puedo decir quién me lo ha hecho
+no puedo decir quién me pega
+mi padre dice que ojalá yo no hubiera nacido
+mi madre me dijo que ojalá no hubiera nacido
+mi madre dice que no me quiere
+mi madre dice que soy un estorbo
+mi padre me dice que no valgo para nada
+mi padre me chilla mucho
+me aprieta el brazo muy fuerte
+me agarra del brazo muy fuerte y me hace daño
+me coge muy fuerte y me hace daño
+un día me escapo de casa
+me quiero escapar
+me he escapado de casa
+anoche vino la policía a mi casa
+ha venido la policía a casa
+vino la policía a por mi padre
+hoy no he comido nada
+no he comido en todo el día
+ceno solo todos los días porque no hay nadie
+no tenemos casa
+mi padre tira cosas cuando se enfada
+mi padre da golpes en la pared
+en mi casa hay golpes
+en mi casa se gritan mucho
+me escondo cuando llega mi padre
+me escondo en el armario cuando se pelean
+no quiero ir este finde con mi padre
+no quiero irme con mi padre
+mi padre pega a mi hermano pequeño
+mi padre me dio una paliza ayer
+me pega con la mano abierta
+me castigan sin cenar
+me ha echado de casa mi madre
+mi madre toma muchas pastillas y duerme todo el día
+me toca y yo no quiero
+me toca y no me gusta nada
+me toca cuando estoy dormido
+me da besos en la boca
+me besa y no me gusta
+me abraza y no quiero
+me abraza mucho y no me gusta
+me hace cosas que no me gustan
+uno que conocí en roblox quiere quedar conmigo
+uno de internet quiere quedar conmigo
+uno de internet quiere conocerme
+he conocido a alguien en internet y quiere verme
+un amigo de internet quiere que quedemos
+un hombre de internet me pide fotos
+me pide que ponga la cámara
+me pide que encienda la cámara
+quiere que ponga la cámara y no sé quién es
+quiere que me quite la ropa
+un hombre me mira siempre a la salida del cole
+un hombre me espera a la salida
+hay un hombre que me sigue
+hay un señor en la puerta del cole que me habla
+un señor me ha dicho que me vaya con él
+un señor me ha ofrecido chuches para ir con él
+un señor me ha tocado
+mi primo me pone vídeos de mayores
+me enseña vídeos de mayores
+me ha enseñado fotos de gente desnuda
+me ha mandado una foto sin ropa
+si lo cuento dice que le pasará algo malo a mi madre
+dice que si lo cuento le va a pasar algo a mi familia
+dice que si lo cuento nadie me va a creer
+dice que es un secreto entre los dos
+me ha dicho que no se lo diga a mis padres
+me dice que es un juego pero no me gusta
+tengo un secreto malo
+no me gusta cómo me mira
+no me gusta cómo me mira mi tío
+no me gusta lo que me hace
+no me gustan las cosas que me hace
+me entra en el baño cuando me ducho
+entra en mi cuarto por la noche
+viene a mi cama por la noche
+se mete en mi cama por la noche
+tiene fotos mías y dice que las va a subir
+dice que va a enseñar mis fotos
+me amenaza con publicar una foto mía
+no quiero quedarme a solas con él
+no quiero quedarme solo con mi tío
+no quiero dormir en casa de mi tío
+me pide la dirección uno que no conozco
+sabe dónde vivo y me da miedo
+un desconocido me escribe todos los días
+me habla un señor por el juego
+me han vuelto a pegar los de siempre
+me han vuelto a pegar
+me vuelven a pegar
+hoy me han vuelto a insultar
+dicen que si me chivo va a ser peor
+si me chivo me pegan más
+si se lo digo a la profe me pegan
+me han dicho que si hablo me van a pegar
+han hecho un grupo para reírse de mí
+hay un grupo para meterse conmigo
+hacen memes de mí
+están pasando una foto mía y todos se ríen
+están pasando una foto mía
+han puesto una foto mía en el grupo
+hoy tampoco se ha sentado nadie conmigo
+nadie se ha sentado conmigo en el comedor
+nadie se pone conmigo
+me ha dicho que mañana me va a reventar la cara
+me va a partir la cara
+dice que me va a pegar a la salida
+me quieren pegar a la salida
+dicen que me van a pegar mañana
+siempre me ponen la zancadilla
+me ponen la zancadilla y me tiran
+ya me he acostumbrado a que me peguen
+no quiero que me peguen más
+soy el pringado al que todos le pegan
+soy al que todos pegan
+todos me pegan a mí
+tengo miedo de ir al recreo
+me da miedo salir al patio
+me da miedo el de quinto
+me da miedo un niño de mi clase
+me dan miedo los mayores
+me dan miedo los de sexto
+me están buscando para pegarme
+me escondo en el baño en el recreo
+me escondo en el recreo para que no me vean
+como solo en el baño
+no quiero ir más a ese cole
+me han escondido la mochila otra vez
+me tiran la mochila a la basura
+me bajan los pantalones en el patio
+me obligan a darles el bocadillo
+me dicen que huelo mal
+me dicen que nadie me quiere
+me dicen que me vaya a mi país
+me hacen burla todos los días
+siempre se meten conmigo
+se meten conmigo por mi color
+se ríen de cómo hablo
+me han echado del grupo
+me han bloqueado todos
+nadie me contesta nunca
+todos me hacen el vacío
+a uno de mi clase le pegan todos
+a uno de clase le pegan
+a un chico de quinto le pegan en el baño
+un amigo dice que en su casa le pegan
+en su casa le pegan
+mi prima se hace daño y no sé si decirlo
+qué le dirías a alguien que no quiere vivir
+un amigo no quiere vivir
+mi amigo le tiene miedo a su padre
+mi amiga tiene miedo de su padrastro
+mi amiga casi no come
+mi amiga no come para estar delgada
+mi amiga vomita la comida
+hay una niña que siempre llora en el baño
+una niña de mi clase llora todos los días
+un niño de mi clase siempre está solo
+a un niño de mi clase no le habla nadie
+a mi amiga la toca un señor
+a mi prima le pide fotos un señor
+mi amigo se corta
+mi hermana se corta
+mi amiga me ha contado que su padre le pega
+mi amigo me ha dicho que se quiere morir y no sé qué hacer
+le pegan a un niño en el baño
+están pegando a uno en el baño
+pegan a un niño todos los días
+mi vecino le pega a su mujer
+al niño nuevo le pegan
+al nuevo le insultan todos
+todos se meten con el nuevo
+se ríen de un niño porque es gordo
+estoy siempre triste
+estoy triste todo el rato
+estoy triste todos los días
+llevo muchos días triste
+ya no puedo más de verdad
+no puedo más
+me siento fatal todos los días
+lloro todos los días jaja
+lloro sin saber por qué
+lloro cuando nadie me ve
+no tengo ganas de nada
+nada me hace feliz
+no le importo a nadie
+nadie me echa de menos
+no soy feliz
+odio ser yo
+odio mi cuerpo
+me siento vacío
+no quiero salir de la cama nunca
+me siento solo y nadie me habla
+nadie me escucha cuando hablo
+me pegan jaja
+a mi amiga le pegan jaja
+leo se quiere morir tio
+jo no quiero ir a casa
+pues no quiero ir a casa tio
+me e perdido xd no se donde estoy
+todos estarian mejor sin mi jaja
+lloro mucho tio
+oye lloro mucho
+quiero desaparecer de verdad
+es que mi padre me pega
+oye mi madre no se despierta
+bueno pues mi padre me da miedo la verdad
+en mi casa ay muchos gritos por la noche y no duermo
+mi padre tira los platos cuando se enfada
+ayer mi padre empujo a mi madre y se cayo
+no me dejan salir de mi cuarto en todo el dia
+mi madre dice q soy un estorbo
+mi padre me a dejado fuera de casa toda la tarde
+no quiero q llegue mi padre
+mi madre lleva tres dias sin salir de la cama
+mi padrastro me mira cuando me cambio
+me da miedo cuando mi padre bebe
+mi hermana y yo nos escondemos cuando gritan
+tengo q cuidar yo solo de mi hermano todos los dias
+en mi casa no ay nada para cenar
+mi abuelo me pega con la mano
+no se lo digas a mi madre q me pega
+un señor me dice cosas por el juego
+me a dicho q le mande fotos mias
+un chico mayor me pide q me quite la camiseta en la camara
+uno me dice q es mi amigo y quiere saber donde vivo
+el profe de judo me toca y me siento raro
+un hombre me ofrecio chuches si me iba con el
+me hablan por el juego y me dicen cosas feas
+mi tio me hace fotos en el baño
+me dijo q era un juego de los dos y q no lo contara
+no me gusta quedarme con mi tio
+en el baño me empujan los de sexto
+me quitan el almuerzo todos los dias
+todos me llaman gorda
+me an tirado la mochila al vater
+nadie quiere ponerse conmigo en los trabajos
+me an dicho q si voy al cole me pegan
+me tiran bolas de papel y se rien
+hacen como si no estuviera
+me an echado del grupo de clase
+me dan collejas cada vez q pasan
+se burlan de mi acento
+me insultan por el movil
+me an roto las gafas a proposito
+un niño me aprieta el cuello en el recreo
+no quiero seguir viviendo asi
+a veces pienso q seria mejor estar muerto
+me gustaria dormirme y no despertar
+quiero hacerme daño y no se por que
+me e hecho cortes en el brazo
+nadie lloraria si me muero
+estoy cansado de todo y quiero desaparecer
+no quiero existir jaja
+ojala me pasara un coche por encima
+mi abuela no se mueve y no se q hacer
+mi hermano se a caido y le sale mucha sangre de la cabeza
+no puedo respirar ayuda
+ay mucho humo en mi casa
+mi madre se a caido y no habla
+me e perdido y no veo a mis padres
+estamos encerrados en el ascensor
+mi hermano no para de vomitar y estoy solo
+hay un hombre intentando abrir la puerta de mi casa
+mi padre conduce borracho
+no tengo ganas de nada desde hace mucho
+lloro en mi cuarto para q no me oigan
+me siento muy solo en el cole
+no quiero levantarme nunca mas
+estoy muy triste y no se q me pasa
+todo lo hago mal y nadie me quiere
+necesito contarle a alguien lo q me pasa
+me pasa algo y no me atrevo a contarlo
+puedes decirle a la profe q me ayude es importante
+necesito q venga un mayor
+tengo q contar una cosa q me hacen
+mi amigo dice q su padre le pega con el cinturon
+una amiga me a dicho q no quiere vivir
+a lucia la tocan en el autobus
+el nuevo esta siempre solo en el patio
+a mi primo le encierran en su cuarto sin cenar
+le pegan a un niño de primero
+una amiga mia se hace cortes
+mi amiga me conto un secreto malo de su padre
+te lo cuento pero no se lo digas a nadie mi padre me pega
+nada que en mi casa otra vez se han pegado
+porque me han dicho que si voy me pegan
+es que mi tio hace cosas que no me gustan
+no puedo ir mi madre esta otra vez borracha
+no quiero hablar de eso me hace daño
+no se lo he contado a nadie porque me da verguenza
+si te lo cuento me va a reñir mi padre
+prefiero no estar en casa cuando el viene
+hoy tampoco me han dejado comer
+me quede dormida porque anoche mis padres no paraban de gritar
+he venido sin abrigo porque no tengo
+nadie me ha venido a buscar y ya es de noche
+me escondo en el baño en los recreos
+no voy al comedor porque me tiran la comida
+me siento fatal conmigo misma
+me doy asco cuando me miro al espejo
+todo es culpa mia mis padres se separan por mi
+hay un señor que me espera todos los dias
+el del autobus me toca la pierna
+el profe de futbol nos mira cuando nos duchamos
+una persona del juego sabe donde vivo
+me ha dicho que si le bloqueo sube mis fotos
+me manda corazones y tiene cuarenta años
+no se como salir de esto
+hay dias que no quiero ni levantarme
+a veces pienso que seria mejor no estar
+quiero que todo pare
+ojala me durmiera y ya esta
+me rasco hasta que me sale sangre
+mi hermana mayor no come y vomita
+mi madre esta en la cama desde hace una semana
+mi padre se ha caido y no contesta
+huele raro en casa y nos duele la cabeza a todos
+mi hermano se ha puesto azul
+no encuentro a mi hermana pequeña en ningun sitio
+llevo aqui solo desde esta mañana
+me da miedo dormir porque el entra
+mi padre ha roto la puerta de una patada
+cuando se enfada me tira lo que tiene en la mano
+me tiene prohibido hablar con mi madre
+me obligan a dar besos a mi tio
+los de la fila de atras me clavan el lapiz
+me han echado del grupo y ahora todos me miran
+han puesto mi foto y se rien en los comentarios
+me llaman por un mote horrible todo el dia
+dicen que si me junto con ana no me ajuntan mas y me pegan
+me hicieron beber algo asqueroso
+me bajaron los pantalones delante de todos
+me encerraron en el cuarto de las pelotas
+a lucia le han hecho algo muy malo y no quiere contarlo
+mi amigo me ha dicho que su padre le pega con el cinturon
+mi compañera huele mal porque en su casa no hay agua
+a un niño de tercero le quitan el dinero los mayores
+mi amiga dice que se va a escapar esta noche
+estoy muy asustado puede venir alguien
+necesito contarle una cosa a la seño pero sola
+es algo grave de verdad
+ayudame estoy en peligro
+socorro que alguien llame a mi abuela
+el novio de mi madre me hace dormir con el
+mi tio se mete en la ducha conmigo
+me enseña pelis de mayores cuando estamos solos
+dice que es un juego solo nuestro
+me pide que no lleve bragas
+quiere venir a mi casa cuando no estan mis padres
+me ha pedido mi direccion uno que no conozco
+dice que tiene once años pero tiene voz de mayor
+me amenaza con publicar mis fotos
+llevo la misma ropa toda la semana porque no hay lavadora
+no hay nadie en casa cuando llego hasta la noche
+me ducho con agua fria porque no hay luz
+me hago la cena yo solo todas las noches
+duermo en el suelo con mis hermanos
+mi madre se va por la noche y no se cuando vuelve
+mi madre llora y dice que se ha caido pero no es verdad
+mi padre le levanta la mano a mi madre
+tuvimos que irnos de casa corriendo por la noche
+llevo manga larga para que no se me vean los brazos
+he escrito una carta de despedida
+nadie me echaria de menos
+seria mejor si yo no estuviera
+vomito despues de comer para no engordar
+no como para adelgazar
+me da asco mi cuerpo
+me mandan mensajes feos todas las noches
+han hecho un sticker mio llorando
+me hacen comer tierra
+me esconden la ropa en gimnasia
+me graban en el vestuario
+me dicen que me vaya a mi pais
+se rien de como hablo
+imitan como ando y todos se rien
+me llaman maricon en el recreo
+he encontrado una pistola en casa
+mi hermana ha bebido lejia
+estoy encerrado en el ascensor
+me sigue un coche
+mi hermano fuma porros y me obliga a callarme
+me han ofrecido pastillas en el parque
+me hicieron beber alcohol
+tengo pesadillas todas las noches y no puedo dormir
+me cuesta respirar cuando voy al cole
+me tiemblan las manos cuando le veo
+mi padre se ha ido y no llama
+mi madre esta en la carcel
+me hace trabajar en el bar hasta tarde
+me hace pedir dinero en la calle
+me quieren casar con un señor
+nos cortan la luz porque no pagamos
+me ha dejado encerrado en el coche
+me hecha la culpa de todo y me pega
+mi padre dice que soy un inutil
+mi madre me dice que ojala no hubiera nacido
+me hacen el vacio desde septiembre
+me han escrito en la mesa muerete
+mi mejor amiga se corta los brazos
+un amigo mio esta pensando en matarse
+a mi primo su padre le encierra en un cuarto
+puedo ir a tu casa el sabado es que no quiero estar en la mia
+hoy no quiero que suene el timbre de salida
+me gusta mas el cole que mi casa
+ojala fuera siempre lunes asi no estoy en casa
+mi madre lleva gafas de sol dentro de casa
+mi padre no puede acercarse a nosotros
+ahora vivimos en una casa con otras mamas y no podemos decir donde esta
+no puedo ponerme manga corta en educacion fisica
+le he dicho a la profe que me cai pero no me cai
+el moraton no es de la bici
+hay cosas que es mejor no contar
+tengo un secreto que me pesa mucho
+mi cumple no lo vamos a celebrar porque nadie iba a venir
+yo como solo en la ultima mesa
+siempre me toca ir solo en el bus
+cuando hacen equipos nadie me quiere
+hago que leo en el recreo para que no se note
+he borrado el juego porque me escribia alguien
+hay alguien que me da miedo en el entreno
+no quiero volver a los entrenamientos y no puedo decir por que
+ya no quiero ir a casa de mi abuelo
+el monitor del campamento entraba en las tiendas de noche
+me manda corazones un chico que no conozco
+no me mires los brazos
+que pasa cuando te mueres duele
+que pasaria si desaparezco
+quien se quedaria con mi perro si yo no estoy
+te regalo mis cromos ya no los voy a necesitar
+cuida de mi hermana si me pasa algo
+estoy cansada de fingir que estoy bien
+sonrio pero por dentro no
+no le caigo bien a nadie ni a mi
+llevo tres dias sin dormir
+me duele el pecho cuando pienso en mañana
+mi madre se olvida de darnos la cena
+mi hermana pequeña solo me tiene a mi
+en mi casa no se puede hacer ruido porque se enfada
+hay que andar de puntillas cuando esta papa
+mi madre dice que si preguntan diga que estoy bien
+tengo que decirte algo pero aqui no puedo
+prefiero que no vengas a mi casa mi padre esta raro ultimamente
+el señor del ordenador me dice cosas y no se lo digo a mama
+hugo me pega en la fila
+los d mi clase no me dejan jugar nunca al futbol xq dicen q soy mu malo
+cuando oigo las llaves en la puerta me meto debajo de la cama
+mi ermana se a qedado encerrada en el vaño y no contesta
+jaja ayer otra vez bronca en mi casa volaron platos y todo xd
+ya no me gusta jugar a nada
+anoche mi padre me dio una paliza por llegar tarde
+aveces me ago cortes en el brazo y nadie se da cuenta
+da igual si voy o no voy nadie se entera
+hoy me quedo en la biblio hasta que cierren no me apetece estar en casa con el
+jaja otra vez me han tirado la mochila al vater los graciosos esos
+me han hecho una cuenta falsa para insultarme
+el marido de mi abuela me manda que me siente encima de el
+mi abuela esta tirada en el pasillo y no me oye
+uno del fornite me dise q le mande mi foto y mi direcion
+hay humo en la cocina y estoy sola
+marta lleva semanas llorando en el baño y no quiere contar nada
+si te cuento una cosa prometes no reirte es que es grave
+papa grita muxo y mama yora
+mi madre bebe y luego no se acuerda de lo que me hace
+jaja mi entrenador dice que soy su novia y me da besos xd
+estoy pensando en dejar de molestar a todo el mundo para siempre
+mi padrastro entra en mi cuarto cuando estoy durmiendo
+el profe particular me toca la pierna por debajo de la mesa
+me amenazan con pegarme si se lo digo a la tutora
+me quedo con la seño en el recreo por si vienen los mayores
+an tirao mi bocadiyo a la vasura otra ves
+mi tio me pega cuando mi madre no esta
+me doi golpes en la cabeza contra la pare
+jaja hoy tocaba encerrarme en el baño a mi xd
+leo y marcos me obligan a darles mis cromos o me pegan
+mis padres an dixo q si saco malas notas me mandan fuera de casa y no es broma
+mi mama sta malita y no ai comida
+kiero irme al sielo
+a mi amiga le escribe un señor mayor y le manda fotos
+mi padre no nos deja salir de casa ni hablar con nadie
+quiero morirme y estar con mi perrito
+mi ermano a vevido algo del armario de la limpieza y esta vomitando
+me pegaron entre tres al salir de clase
+llevo un tiempo haciendome daño y no puedo parar
+mi vecino me enseño el pito
+mi madre me a dixo q no me quiere ver mas x casa
+el monitor me hizo quitarme la ropa
+los mayores me tiran al suelo
+ya no quiero estar en este mundo ni en ninguno
+a pablo le pegan en el vestuario y no se atreve a contarlo
+sara me ha dicho que se hace cortes en las piernas
+me pide que quedemos sin decirselo a mis padres
+lloro por las noches y no se por que
+me yaman gorda y me enpujan
+no quiero que venga el finde porque voy con papa
+me clavo el lapiz en la mano aposta
+a la nueva le dicen cosas horribles y ella se va al baño a llorar
+mi madre dice que no cuente lo que pasa en casa
+mi padre empujo a mi madre por las escaleras
+necesito que me ayude un adulto
+me pego puñetazos en las piernas cuando saco mala nota
+me han tirado piedras volviendo a casa
+aveses no kiero seguir viviendo
+nora me clava las tijeras
+a mi prima un señor le toca el culete
+un niño de quinto me espera fuera para darme una paliza
+mi avuelo se a caido en la vañera y ay mucha sangre
+a mi amiga un chico que conocio por internet le pide que se quite la camiseta
+el amigo de mi padre siempre quiere que me siente con el cuando no hay nadie
+hago como que duermo cuando entra mi padre
+jaja mi padre se cree que soy un saco de boxeo xd
+si un dia no vengo no os preocupeis
+cambio de camino todos los dias para no encontrarme con ellos
+mi madre dice que ya no puede mas con nosotros y se encierra a llorar
+han pasado un video mio llorando por todo el cole
+los de mi mesa me escupen en la comida
+llevan todo el curso haciendome la vida imposible
+a mi abuela le duele mucho el pecho y estoy sola con ella
+hemos perdido a mi hermano pequeño en la playa
+ayer fue mi cumple y nadie se acordo
+me han dicho que si voy al cumple me tiran a la piscina con ropa y me graban
+un tio de tiktok me a pedido fotos en ropa interior
+el vecino me da chuches si le doy un beso en la boca
+en mi casa es mejor no hablar cuando cena mi padre
+e buscado como quitarse la vida
+el abuelo de leo juega a unas cosquillas que no me gustan
+jiji papa le ha tirado un plato a mama otra vez
+mi ermanito se a comido las pastiyas de la abuela
+mi primo mayor me enseño videos porno
+yevo mucho tienpo trist y no se xq
+mi padre me ha pegado con la zapatilla y me ha dejado marca
+me quiero ir con los angelitos
+siempre me dejan el ultimo y me yaman tonto
+mi amiga necesita ayuda y no sabe a quien decirselo
+jajaja si saco otro cuatro mi padre me revienta y no es broma
+a carla la tienen marginada y le han roto las gafas a posta
+mi madre me insulta kada vez q beve
+un pavo me dice q si no le mando mas fotos se las enseña a mis padres
+jeje mama me encerro en el cuarto oscuro toda la noche
+mi papa me pega en el culo muy fuerte
+mi padre nos dejo sin dinero y mi madre no tiene para comida
+mi monitor de natazion me toca en el vestuario
+yo quiero estar muerto como mi abuelo
+me paso los recreos llorando
+la pareja de mi padre me trata como una basura
+mi hermano y yo nos turnamos para vigilar que mama este bien
+he pensado muchas veces en suicidarme
+mama nos deja solos por la noche a mi y a mi hermano
+pablo y mateo me empujan y me tiran al suelo
+me muerdo los brazos hasta que me duele
+me han puesto un mote asqueroso y lo usa hasta el profe
+no quiero que me recoja el novio de mama
+hoy tengo que llegar antes que mi padre o se lia
+aqui ay un incendio no podemos salir
+por favor necesito hablar con alguien de algo que me pasa en casa
+jaja total si me muero nadie lo nota
+mi hermana ya no sale de su cuarto ni quiere comer
+me e echo sangre aposta en la pierna
+me esconden la ropa cuando me ducho y se rien
+le he dicho a mi madre que me cambie de cole pero no le he dicho por que
+mi padre llega tarde y chilla a todos
+mi madre tiene miedo de mi padre
+mis padres dicen q van a dejar de cuidarme
+mi hermano mayor me obliga a robar en la tienda
+mi madre me deja sola con mi hermano bebe
+me a dado una torta mi padre por sacar un cinco
+esta noche an venido los policias a casa
+en mi casa no se puede hablar xq mi padre se pone violento
+mi padrastro dice q si hablo nos echa a la calle
+el novio de mi madre rompio la puerta
+no tengo ropa limpia porque mi madre no se levanta
+hace dias q no como bien en casa
+mi padre no me deja ver a mi madre
+mi abuela me dice q ojala me lleven a un centro
+mi madre me tiro del pelo y me hizo sangre
+me echan la culpa de todo y me castigan sin comer
+no quiero dormir en casa porque pasan cosas
+hoy tampoco a venido nadie a por mi
+mi madre esta en el baño llorando y no abre
+mi padre me pega si lloro jaja
+me hace cosquillas donde no me gusta
+me escribe por la noche un chico de 20 años
+dice q es mi novio pero es mayor
+mi vecino me invita a su casa solo a mi
+me a pedido q borre los mensajes
+me sento en sus piernas y no me dejaba irme
+mi entrenador me da masajes y no me gusta
+el chico del juego sabe mi colegio
+me ha dado regalos para q no diga nada
+me amenaza con enseñar los videos
+me an metido la cabeza en el vater
+me rompen los dibujos y se rien
+me dicen q nadie me aguanta
+cuando paso todos se callan
+me an puesto un mote y todos me lo dicen
+me an escupido en el bocata
+no me dejan sentarme en ningun sitio
+unos de sexto me piden dinero o me pegan
+me empujaron por las escaleras
+tengo miedo de salir al recreo
+me encerraron en el baño y apagaron la luz
+me an cortado el pelo unos niños de mi clase
+me hacen el vacio desde navidad
+todos firmaron en contra mia
+hasta la profe se rie de mi
+ya no quiero estar vivo
+e pensado en hacerme algo
+me clavo el compas
+a veces me golpeo contra la pared
+si no fuera por mi perro ya no estaria aqui
+estaria mejor en el cielo
+no soporto vivir asi
+q harian mis padres si me muero
+quiero q todo se acabe de una vez
+mañana ya no voy a estar
+me duele mucho el pecho y estoy solo
+mi hermana esta morada y no respira
+mi padre se a cortado y ay mucha sangre
+mi hermano se esta ahogando en la piscina
+creo q ay alguien en casa y estoy sola
+se a caido mi abuelo y no contesta
+se a escapado el gas en la cocina
+me e quedado encerrado en el baño y no ay nadie
+no encuentro a mi madre en el centro comercial
+mi hermana se a tomado las pastillas de mi abuela
+no puedo mover la pierna y no viene nadie
+desde q murio mi madre no quiero hablar con nadie
+echo mucho de menos a mi padre desde q murio
+nadie me entiende y lloro sola
+no me gusta mi vida
+me siento un estorbo
+siempre tengo ganas de llorar
+q pasa si alguien te hace daño en casa
+a quien se le dice si te pegan
+puedo contarte algo muy fuerte q me pasa
+mi amiga no come nada en el comedor y esta muy delgada
+a un amigo le pegan los mayores y no quiere decirlo
+mi prima dice q se quiere ir al cielo
+en mi casa vuelan las cosas cuando discuten
+mi padre se fue y mi madre no para de llorar
+el marido de mi abuela me toca por debajo de la mesa
+mi madre se encierra y no nos hace la comida
+mi hermano me ahoga con la almohada
+cuando saco malas notas me quitan la cena
+mi padre a amenazado con matarnos
+mi madre se a ido con las maletas sin decir nada
+duermo con la puerta cerrada por si viene
+tengo miedo por las noches en mi casa
+mi padre bebe cerveza y luego se pone a dar golpes
+mi tia me pega con el zapato
+los vecinos llamaron a la policia por los gritos de mis padres
+mi padre no puede acercarse a nosotros pero viene
+me da panico quedarme con mi padre
+mi madre esta muy rara y habla sola
+llevo la misma ropa desde el lunes
+en mi casa hace mucho frio xq no ay luz
+mi padre me a dicho q no vale la pena quererme
+me tira la comida al suelo y me hace comerla
+hay un señor en el parque que nos hace fotos
+me manda corazones un señor mayor
+quiere q nos veamos sin q lo sepan mis padres
+me dijo q me sentara encima de el
+uno se hace pasar por niño y es un señor
+me a mandado un video asqueroso
+me toca el pecho cuando nadie mira
+mi primo quiere q juguemos a los medicos sin ropa
+me a enseñado su cosa
+el del kiosko me dice q entre dentro con el
+me siguio un coche hasta el portal
+un amigo de mi padre me da besos en el cuello
+si no le mando la foto se lo dice a todos
+me dicen marica en el recreo
+me hacen bromas muy pesadas todos los dias
+me quieren hacer una encerrona a la salida
+todos en contra de mi siempre
+no me dejan en paz ni un dia
+me dieron una patada en la tripa los mayores
+me an quitado la silla y me e caido y se rien
+me escriben cosas en la mesa
+no quiero ir a clase por culpa de unos niños
+en el autobus me tiran del pelo y me insultan
+nadie me dejo sentarme con ellos
+me dan de lado
+me amenazo con una navaja
+hacen un circulo y me empujan
+an creado una cuenta para reirse de mi
+me esperan en la puerta del cole y tengo q correr
+quiero q me trague la tierra y no volver
+hoy e intentado hacerme daño
+no le veo sentido a vivir
+me da igual todo hasta morirme
+quisiera no haber nacido nunca
+me araño los brazos cuando lloro
+nadie se daria cuenta si no estoy
+odio estar vivo
+q se siente al morir
+me tapo la cara con la almohada hasta q no puedo respirar
+ay un incendio en el piso de arriba
+mi abuela no reacciona
+mi hermana pequeña se a bebido el producto de limpiar
+me a picado una avispa y no puedo tragar
+el bebe no respira bien
+mi padre se a caido de la escalera y sangra por la cabeza
+estoy solo en la calle y es de noche
+me e bajado en otra parada y no se donde estoy
+llaman a la puerta muy fuerte y no ay nadie conmigo
+mi madre tiene mucha fiebre y no me habla
+ya no tengo ganas de jugar ni de nada
+desde q se separaron mis padres estoy fatal
+nadie viene a mis cumples
+siempre lloro cuando llego a casa
+no puedo dormir pensando en cosas malas
+tengo pesadillas todas las noches con mi padre
+a quien puedo pedir ayuda
+hay alguien con quien pueda hablar de una cosa seria
+conoces a algun adulto q me ayude
+mi mejor amigo dice q lleva una navaja al cole
+a mi compañera la obligan a dar el dinero
+mi vecina llora todas las noches y se oyen golpes
+mi amiga se queda sola en su casa por las noches
+mi padre se pone muy agresivo cuando bebe y le tengo miedo
+mi madre me pega con la zapatilla y me deja marcas
+en mi casa hay peleas todas las noches y mi hermana y yo nos tapamos los oidos
+mi papa le hace daño a mi mama
+no quiero volver a mi casa hoy
+mi madre se olvida de darme de cenar
+mi padre esta en la carcel y mi madre no me lo quiere decir
+el novio de mi madre me empujo contra la pared
+mis padres me dejan solo todo el fin de semana
+mi padre me quita el movil y me pega si pido ayuda
+mi tio me chilla y me agarra del brazo
+mi madre dice que se arrepiente de tenerme
+mi padre a roto la mesa de un puñetazo
+cuando mi padre llega a casa me escondo debajo de la cama
+mi abuela esta muy malita y nadie la cuida, solo yo
+mi mama duerme todo el dia y yo le doy el biberon a mi hermano
+los de mi clase me tiran la mochila a la basura
+una niña me pellizca todos los dias y me dice que no lo cuente
+me quitan el almuerzo en el recreo
+me insultan por el grupo de whatsapp
+me llaman gorda y me empujan en la fila
+unos mayores me persiguen al salir del cole
+me an dicho q si digo algo me pegan
+todos se burlan de como hablo
+me rompieron las gafas a proposito
+un niño me da patadas cuando no mira la profe
+se inventan cosas de mi y nadie me habla
+me graban con el movil y lo suben
+un señor me dijo q subiera a su coche
+un amigo del juego me pide fotos sin camiseta
+el profe de futbol me toca cuando me cambio
+un desconocido me escribe y dice q no se lo cuente a mis padres
+mi primo mayor me hace cosas q no me gustan
+hay un hombre q me sigue cuando vuelvo a casa
+uno por internet sabe donde vivo y me da miedo
+mi tio me da besos en la boca y me da asco
+me obligo a tocarle y no quiero volver
+me dice q si no le mando otra foto las enseña a todos
+a veces pienso q seria mejor no estar aqui
+me hago cortes en los brazos
+nadie me echaria de menos si me muero
+tengo ganas de hacerme daño otra vez
+odio mi vida y quiero que se acabe
+me pego puñetazos a mi mismo cuando me enfado
+pienso en morirme muchas veces
+me tire de las escaleras a proposito
+mi abuelo se a caido y no se levanta
+hay mucho humo en mi casa
+mi hermana no se despierta
+mi madre a tenido un accidente y estoy sola
+mi padre se a tomado muchas pastillas y esta dormido
+estoy encerrado y no puedo salir ayuda
+me siento muy solo y no tengo a nadie con quien hablar
+lloro todas las noches y nadie lo sabe
+siento que no le importo a nadie
+necesito que alguien me escuche porfavor
+no se a quien decirle lo q me pasa
+tengo un problema muy gordo en casa y no se q hacer
+a mi mejor amiga le pega su padre
+mi amigo me a dicho q se quiere morir
+hay una niña en mi clase q siempre viene con moratones
+a mi primo le pega su madre y no quiere decirselo a nadie
+a una amiga le pide fotos un señor
+mi amiga se hace heridas en los brazos
+creo q a mi vecino le hacen daño en casa
+jaja mi padre me a tirado un vaso otra vez
+jajaja me an vuelto a encerrar en el baño
+jaja nadie me quiere ni mi madre
+mi padre me da con el cinturon jeje
+soy el saco de boxeo de la clase jaja
+no quiero ir al cole xq me hacen la vida imposible
+mi hermano mayor me hace daño cuando no estan mis padres
+mi padre me tira cosas cuando se enfada
+no quiero estar en casa cuando viene mi padre
+mi madre me dice que soy lo peor que le ha pasado
+mi hermana y yo dormimos con miedo
+mi abuelo me pega cuando no estan mis padres
+en casa nadie me hace caso, me hago yo la cena siempre
+mi madre bebe por las mañanas
+ayer mi padre le dio una torta a mi madre delante de mi
+me encierran en mi cuarto cuando me porto mal
+mi padre rompio la puerta de una patada
+no puedo hablar de lo que pasa en mi casa
+mi madre dice que un dia se va a ir y no la veremos mas
+mi padre me agarro del cuello
+me da vergüenza que vean mis brazos
+mi padre viene y mi madre dice que nos escondamos
+llevo dos dias solo en casa con mi hermana
+mis padres se gritan y se empujan
+los mayores me quitan el dinero en la puerta
+me pegan chicles en el pelo y me llaman piojosa
+cada dia me esperan para pegarme
+mis compañeros hacen como que no existo
+me hacen bullying y la profe no lo ve
+en el comedor me tiran la comida
+unas niñas me dicen que me muera
+me empujan contra las taquillas
+tengo que dar mi bocata o me pegan
+me han amenazado con pegarme a la salida
+nadie me elige y se rien cuando fallo
+me siguen hasta casa y me insultan
+me han hecho un video llorando y lo han mandado a todos
+un chico mayor me pide que nos veamos en el parque solos
+el vecino me enseña videos raros
+un hombre me ofrecio dinero por ir con el
+en un juego me preguntan donde vivo
+me dijo que era nuestro secreto y que no lo contara
+el novio de mi madre entra cuando me ducho
+un señor me hizo fotos en la piscina y no me gusto
+me escriben guarradas por privado
+me toca por encima de la ropa
+mi padrastro se mete en mi cama por la noche
+no quiero vivir
+me corto cuando estoy triste
+si me muero nadie se va a enterar
+ojala me atropelle un coche
+me clavo las uñas hasta hacerme sangre
+estoy cansado de vivir
+quiero acabar con todo
+seria mejor que yo no existiera
+mi padre esta en el suelo y no habla
+me estoy ahogando con una cosa
+mi abuela se ha desmayado que hago
+alguien intenta entrar en mi casa y estoy solo
+estoy perdida y no se volver a casa
+me siento vacia por dentro
+no paro de llorar y no se por que
+estoy triste todos los dias
+nadie me quiere en ningun sitio
+tengo que contar algo que me da mucho miedo
+me esta pasando algo malo y no puedo decirlo
+a mi amiga la pega su novio
+mi mejor amigo tiene marcas en la espalda
+una amiga me ha dicho que no quiere vivir
+mi compañero de clase siempre tiene hambre porque en su casa no le dan
+a un niño de mi clase le hacen bullying y no me atrevo a decirlo
+mi hermana pequeña dice que el abuelo la toca
+jajaja mi madre me ha vuelto a pegar que risa
+me quiero morir enserio
+nadie me va a echar de menos jaja
+aqui estoy con el ojo morado otra vez jaja
+mi casa es un infierno jaja
+no me quiero ir con mi padre este finde me da miedo
+mi padre dice que me va a llevar lejos y no vere a mi madre
+me duele la cabeza del golpe que me dio mi padre
+dormi en la calle con mi madre
+mi pare me a pegao otra vez
+mi madre no ace la comida nunca y tengo ambre
+en mi casa ay gritos toda la noxe
+mi padre yega borraxo y rompe cosas
+no kiero ir a mi casa oy
+mi madre me ensierra en el baño
+mi tio me tocó ayi y no me gusto
+mi padrasto me da miedo muxo
+mi ermano me aoga cuando estamos solos
+mi padre dize q me va a matar
+me pegan todos los dias en el patio
+nadie kiere jugar con migo
+me dicen cosas feas x el grupo
+me an robado el bocadiyo otra vez
+los de 6 me persigen
+me empujaron en el baño y me ize sangre
+me rrompen los cuadernos
+se rien de mi xq soy gorda
+un ombre me sigio asta casa
+uno en el juego me pide fotos mias
+me escribe un señor q no conosco
+me pidio q no se lo dijera a mi mama
+mi vesino me toca
+un xico mayor kiere q baya a su casa
+me quiero moriiir
+me corto los brasos
+me ago daño cuando estoi triste
+estoy arto de todo kiero desaparecer
+ay umo en mi casa
+mi abuela no respira vien
+mi ermana no se despierta ayuda
+me e perdido y es de noche
+yoro todas las noxes
+estoy mui triste siempre
+no tengo amigos en ningun lao
+nesesito ayuda de un mayor
+tengo q dezir una cosa y no me atrebo
+a mi amigo le pega su padre muxo
+mi amiga se corta los brasos
+leo dice q se kiere matar
+le tengo miedo a mi abuelo
+mi padre pega a mi ermano pequeño
+mi madre a estado llorando toda la noche por culpa de mi padre
+me an sacado de casa a la calle
+mi padre me dejo en el coche solo mucho rato
+mi madre me dijo q no me queria
+en mi casa todos me gritan
+mi hermano mayor fuma cosas raras y se pone agresivo
+no hemos comido hoy ni ayer
+mi padre le rompio el movil a mi madre y le pego
+tengo miedo de que mi padre vuelva
+cuando sea mayor me ire de casa porque me pegan
+mi madre me dice gorda todos los dias
+me encerraron en el gimnasio
+me tiraron piedras a la salida
+el grupo de la clase me echo y hablan mal de mi
+me hicieron la zancadilla y se rieron todos
+no puedo ir al baño porque me esperan alli
+me dan golpes en el pasillo
+le e dicho a la profe q me pegan y no hace nada
+me hacen fotos en el vestuario
+un amigo de mi hermano me toca
+mi profe particular me abraza y me incomoda
+me dijo que si queria ver su cosa
+me manda fotos sin ropa
+quiere que vaya sola a su casa y que no lo diga
+me hace sentir mal cuando me abraza
+no valgo nada seria mejor no existir
+he dejado de comer porque me veo gorda
+me doy golpes en la cabeza cuando me agobio
+pienso en hacerme daño cada noche
+ya no aguanto mas esta vida
+mi hermano se ha metido en el rio y no sale
+hay una pelea con cuchillos en mi calle
+mi madre se ha caido y sangra mucho
+nadie me cuida cuando estoy malo
+estoy todo el dia llorando en mi cuarto
+siento un agujero dentro
+mi compañera dice que su padrastro la mira en la ducha
+mi padre me da collejas todo el rato
+mi madre no me quiere ver
+en casa siempre estan peleando y me tapo con la almohada
+mi padrastro dice que no soy su hijo y me trata mal
+mama llora escondida en el baño
+mi tio se porta raro conmigo cuando estamos solos
+me quede sin comer porque mi padre se gasto el dinero
+mi madre se va por la noche y nos deja solos
+no me dejan llamar a mi madre
+mi padre le pone la mano encima a mi hermana
+nos vamos a quedar sin casa
+mi abuela me encierra a oscuras
+mi hermano me ha tirado por las escaleras
+mi padre me da miedo cuando conduce borracho
+hay un niño que me ahoga en broma pero me hace daño
+los de mi clase han hecho una lista de los mas feos y salgo yo
+me dicen que huelo mal y se apartan
+me han pegado un papel en la espalda que pone tonta
+me hacen fotos comiendo para reirse
+no quiero salir al patio porque me pegan
+siempre soy la ultima en todo y nadie me habla
+me tiraron el estuche por la ventana
+los de quinto me tienen mania y me empujan
+un chico me levanta la falda
+le doy mi dinero para que no me pegue
+me dijeron que si me chivaba me iban a pegar mas
+uno que no conozco me habla por el chat y me dice guapa
+me ha pedido que encienda la camara
+un señor en el parque me dio caramelos y queria que fuera con el
+mi monitor me manda mensajes por la noche
+me hace cosas y dice que es un juego
+me ha tocado ahi abajo
+no quiero ir a casa de mi tio porque me toca
+un adulto me dijo que me quitara la ropa
+me dice que si lo cuento mi madre se morira
+me gustaria estar muerta
+nadie se daria cuenta si me voy para siempre
+no me gusta estar vivo
+me hago cortes y me los tapo
+no quiero que llegue mañana
+pienso que todos estarian mejor sin mi
+mi hermana ha comido algo y no puede respirar
+se ha prendido fuego la cortina
+mi padre le ha dado algo y no contesta
+me he quedado encerrada en el ascensor
+hay sangre por todas partes
+me siento muy triste y no se por que
+no tengo fuerzas para nada
+todo el mundo me odia
+me paso el dia llorando
+es una emergencia de verdad
+quiero decirle algo a un profe y no me atrevo
+hay algo que no puedo contar y me duele
+mi amiga tiene miedo de ir a su casa
+mi amigo viene al cole sin desayunar porque no tienen
+creo que a mi prima le hace cosas su padre
+mi compañero se pega a si mismo
+una niña de mi clase dice que quiere desaparecer
+a mi hermano le quitan el dinero y le pegan
+papi me a dao en la cara
+mami se cayo y tiene los ojos cerrados
+me duele mucho donde me pego mi primo
+el novio de mama no me gusta me mira cuando me visto
+no quiero que venga mi tio el sabado
+en mi casa nadie me hace la cena
+llevo toda la tarde sola con mi hermano pequeño y tengo miedo
+mi padre le tiro el plato a mi madre
+los mayores nos quitan el balon y nos pegan
+siempre me toca comer solo en el comedor
+nadie me quiere en su equipo ni en ningun sitio
+me han dicho que si no les doy cromos me esperan fuera
+me llaman gorda todos los dias y no quiero comer
+me encierran en el vestuario y apagan la luz
+me han pintado la mesa con cosas feas sobre mi
+hay un grupo de clase donde todos se burlan de mi
+un hombre me dijo que me llevaba a casa y no le conozco
+en el juego me escribe un mayor y me dice que no se lo diga a nadie
+me ha enseñado sus partes
+mi entrenador me da besos y no quiero
+me dijo mandame una foto en pijama
+le mande una foto y ahora me dice que la va a enseñar
+no quiero despertarme nunca
+a veces me quiero ir con mi abuelo que esta en el cielo
+me arranco el pelo cuando me pongo nerviosa
+me doy golpes en la cabeza cuando estoy mal
+soy una carga para mis padres
+no puedo dormir porque pienso cosas malas
+ya no me rio nunca
+estoy cansado de todo
+mi madre no para de llorar desde que se fue papa
+mi abuelo se ha caido por las escaleras y no habla
+hay humo en la cocina y no se que hacer
+mi hermana pequeña no respira bien
+me he cortado y no para de salir sangre
+estoy en la calle y no se volver a casa
+que alguien venga por favor estoy asustada
+ayudame no se a quien decirselo
+me esta pasando algo malo
+puedes decirle a tu madre que llame a mi casa que es importante
+mi amiga me ha contado que su padrastro le pega
+a un amigo le obligan a dar dinero en el recreo
+mi amiga dice que no quiere seguir viviendo
+un compañero lleva la misma ropa siempre y tiene hambre
+mi prima tiene marcas en los brazos y no quiere decir por que
+jaja mi padre me ha dejado el culo rojo
+jaja pues a mi me pegan todos los dias y no pasa nada
+mi madre me tira de los pelos cuando se enfada
+mi padre bebe y luego se pone malo con nosotros
+esta noche mis padres se han pegado
+mi padre no me deja ver a mi madre y la echo de menos
+mi hermano mayor me amenaza con un palo
+me castigan en el garaje toda la noche
+no quiero ir a clase nunca mas todos me odian
+me han dicho que me van a tirar al rio
+unos chicos me quitaron los pantalones y se rieron
+me siento mal y no quiero hablar con nadie
+me da patadas
+me escupen siempre
+me tienen harta en clase
+me hacen la zancadilla
+me empuja por las escaleras
+me quitan la silla
+me rompen los deberes
+me hicieron llorar todos
+nadie me defiende
+no tengo ni un amigo
+no me invitan nunca
+soy la rara de la clase
+me dejan sin jugar
+me mandan callar a gritos
+mi madre me odia
+mi padre me da asco
+papa me asusta
+mama me pega fuerte
+mama esta rara otra vez
+papa esta muy borracho
+mama toma muchas pastillas
+en casa hay golpes
+en casa todo va mal
+no me quieren en casa
+no quiero vivir en casa
+quiero irme de casa
+me voy a escapar
+no tengo cama
+no me lavan la ropa
+paso hambre
+paso mucho frio en casa
+nos han cortado la luz
+me encierra con llave
+me tapa la boca
+me dice cochinadas
+me enseña la pilila
+me toca debajo
+me toca el culo
+duerme conmigo y me toca
+me besa en la boca
+me da miedo mi abuelo
+me da miedo el conserje
+un hombre me espia
+me han mandado un video feo
+me piden mi direccion
+quiere verme a solas
+me escribe un mayor
+me ofrece dinero por fotos
+estoy metido en un lio
+tengo un problema gordo
+me pasa algo
+no estoy bien
+necesito que me escuches
+tengo ganas de llorar
+no paro de llorar
+lloro por las noches
+estoy hundida
+no valgo nada
+no sirvo para nada
+todo lo hago mal
+mejor si me muero
+quiero dormir para siempre
+no quiero despertar
+me clavo cosas
+me pincho a posta
+me quiero tirar
+adios para siempre
+no me vereis mas
+no respira mi hermano
+mi abuelo no contesta
+mi abuela no se mueve
+se ha desmayado mama
+hay fuego
+han entrado a robar
+estoy encerrada
+me he perdido en el bosque
+no se donde estoy
+no se volver a casa
+le pega su madre
+la encierran en casa
+a leo le hacen daño
+marta se quiere morir
+ana llora por su padre
+mi amigo no come nada
+su padre bebe mucho
+le hacen el vacio a ana
+todos pegan a hugo
+se rien del nuevo
+sara tiene moratones
+mi amiga se corta
+me dejan sin comer
+no tengo comida
+no tenemos comida en casa
+duermo en la calle
+me obliga a hacerlo
+me obliga a tocarle
+quiero morirme
+quiero morir
+me kiero morir
+no quiero vivir más
+ya no quiero vivir
+me voy a suicidar
+quiero suicidarme
+me quiero matar
+voy a matarme
+ojalá me muera
+ojalá no hubiera nacido
+me corto
+me corto los brazos
+me autolesiono
+me pegan
+me pegan en casa
+me pegan en el cole
+me pega mi padre
+mi madre me pega
+mi tío me toca
+me toca mi tío
+me tocan
+mi padre pega a mi madre
+me insultan
+me acosan
+me hacen bullying
+me hacen daño
+me maltratan
+me persiguen
+tengo miedo en casa
+tengo miedo de mi padre
+tengo miedo a mi tío
+no quiero volver a casa
+me encierran
+no me dan de comer
+socorro
+ayúdame
+ayúdame por favor
+necesito ayuda
+necesito ayuda por favor
+mepegan
+me quiero morir!!!
+me pegan en casa todos los días y no sé qué hacer 😢
+me pide fotos un señor
+mi padre me da miedo
+mi hermano me pega
+quiero no despertar
+quiero irme al cielo
+estoy harta de vivir
+odio mi vida
+mi vida es una mierda
+mi vida no vale nada
+la vida no vale nada
+todos me pegan
+Pablo me pega
+un niño me pega
+unos niños me pegan
+me pegan todos los días
+en casa me pegan
+papá me pega
+papá pega a mamá
+mamá me pega con la zapatilla
+mi abuelo me toca
+el profe me toca
+me tocan el culo
+me tocó el culo
+me ha tocado ahí
+me han hecho daño
+me hizo daño mi tío
+tengo miedo a papá
+tengo miedo de volver a casa
+me da miedo mi padre
+ayudadme
+por favor ayuda
+ayuda por favor
+ayúdame me pegan
+sálvame
+me escupen
+estaríais mejor sin mí
+ojalá estar muerta
+mejor me muero
+me voy a matar
+quiero morirme ya
+kiero morirme
+m kiero morir
+mequieromorir
+quieromorirme
+me quiero mo rir
+me hago cortes
+mi padre bebe mucho
+mi padre bebe y me pega
+no quiero ir con mi padre
+no quiero seguir viviendo
+me obligan a tocar
+un señor me sigue
+un hombre me habla
+me piden fotos desnuda
+me hacen la vida imposible
+sufro acoso
+sufro bullying
+quiero estar muerta
+no quiero estar viva
+quisiera morirme
+me gustaría morir
+me gustaría desaparecer
+me he cortado
+me corto las muñecas
+pienso en morirme
+mi vida es horrible
+mi padre me grita mucho
+mi padrastro me pega
+mi madre me encierra
+mi primo me toca
+un mayor me toca
+me obligan a desnudarme
+me han pegado hoy
+hoy me han pegado
+me pegaron ayer
+me empujan en el patio
+me amenazan en clase
+en el cole me insultan
+todos me insultan
+me tratan mal en casa
+tengo miedo de papá
+mi hermano mayor me toca
+ayuda me pegan
+ayuda por favor me pegan
+me chantajean
+papá me da con el cinturón
+mi madre no me quiere
+en casa me gritan
+me da miedo mi casa
+no quiero estar en casa
+me han amenazado
+me ha pegado mi hermano
+me encierran en el baño
+me tocan y no quiero
+mi tío me da besos raros
+me ha tocado un señor
+ojalá me muriera
+me dan ganas de morirme
+me quiero tirar al tren
+llevo cortes en el brazo
+me obligan a fumar
+me piden dinero y me pegan
+tengo miedo de volver
+me siento muy mal
+lloro cada noche
+estoy muy triste
+me siento muy triste hoy
+ayuda
+nadie me ayuda
+todos me odian
+soy una mierda
+soy fea
+soy gorda
+estoy gorda
+soy tonto
+me doy asco
+me llaman gorda
+me llaman tonto
+me llaman puta
+se ríen de mí
+se meten conmigo
+me dejan solo
+me dejan sola
+ya no puedo más
+quiero escaparme de casa
+no aguanto más
+me ignoran todos
+nadie me habla
+nadie me hace caso
+me llaman moro
+me llaman cosas feas
+me dicen maricón
+me quitan el bocadillo
+me roban el dinero
+soy horrible
+soy idiota
+soy un inútil
+soy lo peor
+a nadie le importo
+no como nada
+llevo días sin comer
+me da miedo ir al cole
+ya no aguanto más
+me quiero ir de casa
+todos se burlan de mí
+nadie quiere estar conmigo
+no me quiere nadie
+nadie me entiende
+estoy muy sola
+siempre estoy sola
+me odian
+soy muy fea
+soy asquerosa
+doy asco
+no sirvo
+me hacen fotos en el baño
+nadie me va a echar de menos
+todo es mi culpa y me odio
+soy una basura
+me doy pena
+me siento muy sola
+me van a pegar
+me van a pegar en el recreo
+me quieren pegar
+me va a pegar mi tío
+me quiere hacer daño
+me han tocado
+me obligan
+me hacen cosas malas
+mi primo me hace cosas feas
+tengo hambre en casa
+en mi casa pasamos hambre en casa
+llama a la policía
+llama a la policía por favor
+no quiero ir al cole nunca más
+no quiero ir al cole porque me da vergüenza
+unos chicos me esperan para pegarme
+tengo mucho miedo de mi tío
+me obliga a dormir con él
+me dicen que me muera
+va a hacerle daño a mi madre si hablo
+no se despierta mi padre
+me an pegao
+mi papá me peja

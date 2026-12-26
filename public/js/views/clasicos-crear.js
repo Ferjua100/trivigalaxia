@@ -41,7 +41,7 @@ export default async function view(ctx) {
     if (off) mount(body, RestingState(ctx, control.modeOn(CLASSICS_MODE) ? { title: 'La Última Carta está descansando', text: 'Tu profe la ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/clasicos' })] }
       : { title: 'Los clásicos están descansando', text: 'Tu profe los ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/juegos' })] }));
     else if (online === 'off') mount(body, RestingState(ctx, { title: 'Ahora no puedes jugar en línea', text: ERRORS.online_off, actions: leave() }));
-    else { mount(body, options.el); mount(foot, people, go, ask); paint(); }
+    else { mount(body, options.el); mount(foot, people, h('div.cla-pie__b', go, ask)); paint(); }
   }
   render();
   let was = isOn();

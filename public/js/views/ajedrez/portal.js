@@ -17,7 +17,7 @@ import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, CLASSIC_GAMES } from '/shared/clasicos/online.js';
 import { TIMES, defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
 import { Back, claCss, sendInvite } from '../clasicos/comun.js';
-import { volver } from '../clasicos/volver.js';
+import { invitaAlLlegar, volver } from '../clasicos/volver.js';
 
 export const GAME = 'chess', SLUG = CLASSIC_GAMES.chess.slug;
 export const chessCss = () => Promise.all([claCss(), useCss('/js/art/clasicos/ajedrez.css'), useCss('/css/views/ajedrez.css')]);
@@ -63,7 +63,8 @@ export async function openChess(ctx, config, { invite = null, ask = false, rival
   const room = await tables.create(GAME, config);
   if (rival) { try { sessionStorage.setItem(RIVAL, JSON.stringify({ code: room.code, rival })); } catch { /* modo privado */ } }
   if (invite) await sendInvite(ctx, invite);
-  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, query: ask ? { invitar: 1 } : undefined, replace });
+  if (ask) invitaAlLlegar(room.code);
+  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, replace });
 }
 
 /* ---------- la primera vez ---------- */

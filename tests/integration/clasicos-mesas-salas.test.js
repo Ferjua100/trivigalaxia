@@ -104,7 +104,9 @@ describe('la sala', () => {
     const [ana, leo] = await srv.players(2), code = await srv.open(ana, [leo], others), before = ana.ws;
     await srv.connect(ana);
     assert.equal(last(ana), undefined, 'con la otra abierta no se la quita sola');
+    assert.equal((await ok(ana, C2S.session)).table.mine, false, 'y se le dice que el sitio lo lleva otra');
     assert.equal((await ok(ana, C2S.resume, { code })).you.seat, 0);
+    assert.equal((await ok(ana, C2S.session)).table.mine, true);
     assert.deepEqual([before.messages.at(-1).t, before.messages.at(-1).reason], [S2C.left, 'elsewhere']);
     await fails(before, C2S.config, { patch: {} }, 'not_in_room');
     await fails(ana, C2S.resume, { code: 'ZZZZZ' }, 'not_in_room');
@@ -254,6 +256,8 @@ describe('invitar', () => {
     assert.equal((await ok(leo, C2S.inviteReply, { id: invite.id, accept: true })).you.seat, 1);
     assert.equal((await ana.ws.waitFor(S2C.inviteResult)).accepted, true);
     await fails(ana, C2S.invite, { userId: leo.id }, 'already_in_room');
+    await ok(ana, C2S.kick, { id: 'p2' });
+    assert.match((await fails(ana, C2S.invite, { userId: leo.id }, 'banned')).message, new RegExp(`${leo.username} no puede volver a entrar`), 'a quien se ha sacado no se le avisa: luego no podría pasar');
     await srv.drop(eva);
     await fails(ana, C2S.invite, { userId: eva.id }, 'friend_offline');
     await srv.connect(eva, { mesas: '' });

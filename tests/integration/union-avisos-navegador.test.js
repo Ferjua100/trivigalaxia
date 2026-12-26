@@ -209,7 +209,7 @@ test('si el juego se actualiza y el torneo no vuelve, «Estamos actualizando el 
   ws.send({ t: 'to_create', rid: 'tactualiza1', kind: 'friends', config: { packIds: PACKS } }); await ws.waitFor('to_state');
   const { code } = [...srv.services.tournaments.rooms.values()][0];
   const page = await abrir(t, srv, ana, `#/torneo/${code}`); if (!page) return;
-  await page.getByText('Ya estás jugando en otra pantalla').waitFor({ timeout: 10_000 });
+  await page.getByText('Ya estás jugando en otra pantalla').first().waitFor({ timeout: 10_000 });      // lo dice la pantalla, y al entrar también un aviso
   await game.stop(); await page.getByText('Estamos actualizando el juego').waitFor({ timeout: 10_000 });
   const db = new Database(`${game.dataDir}/trivigalaxia.db`); db.prepare('DELETE FROM saved_rooms').run(); db.close();
   await game.boot({ config: { PORT: Number(new URL(srv.url).port) } });

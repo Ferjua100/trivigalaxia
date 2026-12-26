@@ -91,8 +91,8 @@ export function createRouter() {
   let coming = null;       // la pantalla que se está abriendo: { token, path, name }
   let curKey = 0;          // lugar de la entrada actual en el historial: al abrir otra después de un «atrás», ocupa el de la que se pierde
   let firstKey = 0;
-  let suppressPop = false;
-  let suppressTimer = 0;
+  let undone = null;       // se está deshaciendo un cambio de URL: lo que hay que hacer cuando llegue su popstate
+  let settled = Promise.resolve();   // acaba cuando la URL ya está otra vez en su sitio
   let guardPending = false; // hay un diálogo de guarda abierto por un «atrás» (los siguientes «atrás» esperan a que se cierre)
   let lastReq = null;       // { path, query } de la última navegación pedida (puede no estar pintada aún)
   let pendingTransition = null;
@@ -370,22 +370,25 @@ export function createRouter() {
     if (token === navToken && current === next) { try { next.onShow?.(); } catch (e) { console.error('[router] onShow', e); } }
   }
 
-  // history.go() para deshacer un cambio de URL produce un popstate que hay que tragarse... si llega:
+  // Deshace un cambio de URL. history.go() produce un popstate que hay que tragarse... si llega:
   // por seguridad, la marca caduca sola para no comerse el siguiente «atrás» del niño.
-  function suppressNextPop() {
-    suppressPop = true;
-    clearTimeout(suppressTimer);
-    suppressTimer = setTimeout(() => { suppressPop = false; }, 700);
+  function undo(steps) {
+    if (!steps) return;            // go(0) recarga la página
+    undone?.();
+    settled = new Promise((ok) => {
+      const timer = setTimeout(() => undone?.(), 700);
+      undone = () => { undone = null; clearTimeout(timer); ok(); };
+    });
+    history.go(steps);
   }
 
   async function onPop(ev) {
-    if (suppressPop) { suppressPop = false; clearTimeout(suppressTimer); return; }
+    if (undone) { undone(); return; }
     const readState = () => { const s = history.state; return s && typeof s.k === 'number' ? s.k : null; };
     // ya hay un diálogo de guarda abierto: este «atrás» no abre otro; la URL vuelve a la de la pantalla actual
     if (guardPending) {
       const k = readState();
-      if (k !== null && k !== curKey) { suppressNextPop(); history.go(curKey - k); }
-      else if (k === null && current) history.replaceState({ k: curKey }, '', '#' + buildPath(current.info.path, { query: current.info.query }));
+      if (k !== curKey) undo(k === null ? -1 : curKey - k);
       return;
     }
     let key = ev.state && typeof ev.state.k === 'number' ? ev.state.k : readState();
@@ -402,18 +405,17 @@ export function createRouter() {
     // la URL ya es la de la entrada actual (p. ej. el regreso de un history.go que llegó tarde): nada que hacer
     if (!isNew && key === curKey && sameAs(lastReq ?? current?.info)) return;
     if (current?.guard && !takeBypass()) {
-      // Mientras se pregunta «¿salir?», la URL vuelve enseguida a la pantalla actual (así nunca dicen cosas distintas).
+      // Mientras se pregunta «¿salir?», la URL vuelve enseguida a la pantalla actual (así nunca dicen cosas distintas). La entrada que ha
+      // añadido un enlace también se deshace: si se reescribiera, la pantalla quedaría dos veces seguidas y harían falta dos «atrás».
       const wantKey = key, wantNew = isNew, want = target;
-      const here = '#' + buildPath(current.info.path, { query: current.info.query });
-      if (!isNew) { suppressNextPop(); history.go(curKey - key); }
-      else history.replaceState({ k: curKey }, '', here);
+      undo(isNew ? -1 : curKey - key);
       guardPending = true;
       let ok;
       try { ok = await allowLeave(want.path); } finally { guardPending = false; }
+      await settled;       // quien contesta sin preguntar lo hace antes de que la URL haya vuelto
       // mientras el diálogo estaba abierto pudo haber más «atrás»: se recoloca la URL en la entrada actual
       const now = readState();
-      if (now === null) history.replaceState({ k: curKey }, '', here);
-      else if (now !== curKey) { suppressNextPop(); history.go(curKey - now); }
+      if (now !== null && now !== curKey) { undo(curKey - now); await settled; }
       if (!ok) return;
       // confirmado: se hace la navegación que se pidió, ya sin volver a preguntar
       bypassGuard = true;
@@ -422,7 +424,7 @@ export function createRouter() {
       return;
     }
     saveScroll();
-    if (isNew) { key = curKey + 1; history.replaceState({ k: key }, ''); }
+    if (isNew) { key = curKey + 1; history.replaceState({ k: key, from: (lastReq ?? current?.info)?.path }, ''); }
     const direction = key < prevKey ? 'back' : 'forward';
     curKey = key;
     if (key < firstKey) firstKey = key;          // tras recargar, por aquí hay más pantallas de la app
@@ -459,7 +461,7 @@ export function createRouter() {
       if (!outlet.hasAttribute('tabindex')) outlet.setAttribute('tabindex', '-1');
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       curKey = firstKey = (history.state && typeof history.state.k === 'number') ? history.state.k : 0;
-      history.replaceState({ k: curKey }, '');
+      history.replaceState({ ...history.state, k: curKey }, '');
       window.addEventListener('popstate', onPop);
       render('forward', null);
       return router;
@@ -476,8 +478,9 @@ export function createRouter() {
       if (started && !(await allowLeave(path))) return false;
       if (!started) { location.hash = path; return true; }
       saveScroll();
-      if (opts.replace || same) history.replaceState({ k: curKey }, '', '#' + path);
-      else { curKey += 1; history.pushState({ k: curKey }, '', '#' + path); }
+      // `from`, la ruta de la que se viene: va con la entrada, así que se sabe también después de recargar
+      if (opts.replace || same) history.replaceState({ ...history.state, k: curKey }, '', '#' + path);
+      else { curKey += 1; history.pushState({ k: curKey, from: parseHash().path }, '', '#' + path); }
       await render(opts.replace ? 'replace' : 'forward', opts.transition ?? null);
       return true;
     },

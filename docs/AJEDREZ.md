@@ -345,7 +345,7 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 |---|---|
 | Menú de Clásicos, su tarjeta | «El de siempre. Y si no sabes, te enseña» · Jugar |
 | Menú del ajedrez | Arriba, «Juegos clásicos», para volver · «Atrapa al rey y ganas. ¡Piensa antes de mover!» · **Crear partida** · Buscar rival · Tengo un código · «¿No sabes? ¡Te enseño!»: Aprender · Retos |
-| «Invitar a un amigo» | En crear partida, debajo de «¡Crear sala!»; en la espera, en grande bajo las sillas, y en la silla libre (docs/CLASICOS.md §7). El botón y el código se ven sin bajar: con el móvil tumbado o con letra grande, las sillas van en tira, sin los reyes. En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
+| «Invitar a un amigo» | En crear partida, al lado de «¡Crear sala!»; en la espera, en grande bajo las sillas, y en la silla libre (docs/CLASICOS.md §7). El botón y el código se ven sin bajar: con el móvil tumbado o con letra grande, las sillas van en tira, sin los reyes. En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
 | Primera vez, al crear o buscar | «¿Sabes mover las piezas?» → Sí, a jugar · Enséñame |
 | Crear | «Cómo jugáis»: Con ayudas / Como en un torneo · «Cuánto tiempo»: los nombres de `TIMES` · «Con qué juegas»: A suertes / Blancas / Negras · «Se puede mirar» |
 | Turno | «Te toca» · «Piensa Leo…». Si toco una pieza mía cuando no me toca: «Ahora le toca a Leo. En cuanto mueva, vas tú» |

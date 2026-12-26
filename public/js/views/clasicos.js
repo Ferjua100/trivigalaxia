@@ -17,7 +17,7 @@ import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
 import { SLUG, enterError, openRoom, seeTutorial } from './clasicos/comun.js';
-import { BackTo } from './clasicos/volver.js';
+import { BackTo, volver } from './clasicos/volver.js';
 import { FriendsPanel, HalfBand } from './ajedrez/amigos.js';
 import { bodegon, chessCss, gameOn, openChess } from './ajedrez/portal.js';
 import { defaultConfig as chessConfig } from '/shared/clasicos/ajedrez/opciones.js';
@@ -89,6 +89,7 @@ export default async function view(ctx) {
   /** Arriba, en el móvil y la tableta: el mismo «Cambiar de juego» que en el ordenador está en el menú de al lado. */
   const other = BackTo(ctx, '/juegos', 'Cambiar de juego', { ariaLabel: 'Cambiar de juego' });
   other.classList.add('es-solo-movil');
+  ctx.keys({ Escape: () => { if (other.hidden) return false; ctx.sfx.play('back'); volver(ctx, '/juegos'); return undefined; } });
   /** Un juego apagado no sale; si queda uno, a lo ancho. Lo que ya se ha ganado sigue ahí. */
   function paintGames() {
     const on = [gameOn('cards') ? hero : null, gameOn('chess') ? chess : null].filter(Boolean);

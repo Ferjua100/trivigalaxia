@@ -15,7 +15,10 @@ import { SLUG, bodegon, chessCss, chessMe, chessOn, openChess, resting } from '.
 export default async function view(ctx) {
   await chessCss();
   ctx.keys({ Escape: () => { ctx.sfx.play('back'); volver(ctx, '/clasicos'); } });
-  if (!chessOn()) return resting(ctx);
+  // el profe lo apaga o lo enciende con el menú abierto: se pinta de nuevo
+  const on = chessOn();
+  onControl(ctx, () => { if (chessOn() !== on && !ctx.leaving) ctx.navigate('/ajedrez', { replace: true, force: true }); });
+  if (!on) return resting(ctx);
   let busy = false;
   const { session, store } = ctx, online = () => session.me?.permissions?.online ?? 'all';
   const band = HalfBand(ctx);
@@ -58,7 +61,6 @@ export default async function view(ctx) {
 
   tables.connect().then(band.paint).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar al ajedrez.' })); });
   ctx.onCleanup(store.subscribe('me', (me) => { if (me) paintOnline(); }));
-  onControl(ctx, () => { if (!chessOn()) mount(el, resting(ctx)); });
   paintOnline();
   return el;
 }

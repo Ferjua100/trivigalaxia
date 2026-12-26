@@ -121,7 +121,7 @@ export default async function view(ctx) {
   async function room() {
     if (leaving) return;
     leaving = true;
-    try { await openRoom(ctx, { ...defaultConfig(), calc: want === 'calc' }, { replace: true }); } catch (e) { leaving = false; enterError(ctx, e, (path, o) => { leaving = true; return ctx.navigate(path, { ...o, replace: true }); }); }
+    try { await openRoom(ctx, { ...defaultConfig(), calc: want === 'calc' }, { ask: true, replace: true }); } catch (e) { leaving = false; enterError(ctx, e, (path, o) => { leaving = true; return ctx.navigate(path, { ...o, replace: true }); }); }
   }
 
   const offs = [

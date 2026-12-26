@@ -92,7 +92,7 @@ export default async function view(ctx) {
     if (saved && !game) { foot.hidden = true; load(); return; }
     options ??= ChessOptions({ config: { ...savedChess(), ...(game && { from: game.moves, white: game.color === 'w' ? 0 : 1 }) }, onChange: () => saveChess(options.value) });
     mount(body, game ? h('p.cr-guardada', icon('recargar', { size: 26 }), h('span', h('b', 'Seguís una partida guardada'), ` ${game.rival ? `Con ${game.rival.name}. ` : ''}El tiempo se elige otra vez, entero.`)) : null, options.el);
-    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), go, game ? null : ask); foot.hidden = false;
+    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), h('div.cla-pie__b', go, game ? null : ask)); foot.hidden = false;
   }
   render();
   let was = chessOn();

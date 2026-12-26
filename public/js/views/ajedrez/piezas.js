@@ -1,6 +1,7 @@
 // Clásicos · AJEDREZ · trozos que se repiten en la mesa, el final y repasar: cada persona con lo suyo, el reloj, la lista de jugadas y los paneles de encima.
 //
-//   personEl({ person, color, seatColor, onFace, onClock }) → { el, clock, set({ turn, captured, lead, state, chip }), gesture(texto, kind), destroy() }
+//   personEl({ person, color, me, onFace, onClock }) → { el, clock, turn(toca), set({ captured, lead, state }), gesture(texto, kind), destroy() }
+//                                           me: soy yo, y se llama «Tú» · turn(true): le toca, con su letrero · turn(false): le toca a la otra persona · turn(null): a nadie
 //   clockEl({ onClick }) → { el, set(ms | null, { on, still, chip }) }      ms null: sin reloj. El reloj enseña; no decide nada
 //   clockText(ms) · clockWords(ms)          «8:47», «12,4» · «8 minutos y 47 segundos»
 //   takenEl(piezas, lead)                   lo comido, junto por clases, y «+3»
@@ -50,17 +51,19 @@ export function takenEl(list, lead = 0) {
 }
 
 /* ───── una persona ───── */
-export function personEl({ person, color, onFace = null, onClock = null }) {
+export function personEl({ person, color, me = false, onFace = null, onClock = null }) {
+  const side = color === 'w' ? 'blancas' : 'negras', called = me ? 'Tú' : person.name;
   const face = [avatarWithFrame(person.avatar, person.frame ?? null, { size: null }), h('i.aj-cara__color', { class: `es-${color}` }, piezaEl(`${color}K`, { title: false }))];
-  const cara = onFace ? h('button.aj-cara', { type: 'button', aria: { label: `${person.name}, con ${color === 'w' ? 'blancas' : 'negras'}. Sus gestos` }, dataset: { act: 'persona' }, 'on:click': onFace }, face) : h('span.aj-cara', { aria: { hidden: 'true' } }, face);
+  const cara = onFace ? h('button.aj-cara', { type: 'button', aria: { label: `${person.name}, con ${side}. Sus gestos` }, dataset: { act: 'persona' }, 'on:click': onFace }, face) : h('span.aj-cara', { aria: { hidden: 'true' } }, face);
   cara.style.setProperty('--pc', SEAT_COLORS[person.seat] ?? '#fff');
-  const name = h('b', { class: { 'es-largo': person.name.length > 9 } }, person.name), line = h('span.aj-persona__l'), clock = clockEl({ onClick: onClock });
-  const el = h('div.aj-persona', { role: 'group', aria: { label: `${person.name}, con ${color === 'w' ? 'blancas' : 'negras'}` } }, cara, h('span.aj-persona__t', name, line), clock.el);
-  let taken = null, note = null, timer = 0;
+  const name = h('span.aj-nombre', { class: { 'es-largo': called.length > 9 } }, h('b', called), h('small', side)), toca = h('span.aj-toca', me ? 'Te toca' : 'Le toca'), line = h('span.aj-persona__l'), clock = clockEl({ onClick: onClock });
+  const el = h('div.aj-persona', { class: { 'es-yo': me }, role: 'group', aria: { label: `${called}, con ${side}` } }, cara, h('span.aj-persona__t', h('span.aj-quien', name, toca), line), clock.el);
+  let taken = null, note = null, timer = 0, mine;
   return {
     el, clock,
-    set({ turn = false, captured = '', lead = 0, state = '' } = {}) {
-      el.classList.toggle('es-turno', turn); el.classList.toggle('es-fuera', !!state);
+    turn(yes) { if (yes === mine) return; mine = yes; el.classList.toggle('es-turno', yes === true); el.classList.toggle('es-espera', yes === false); },
+    set({ captured = '', lead = 0, state = '' } = {}) {
+      el.classList.toggle('es-fuera', !!state);
       const key = `${captured}|${lead}`;
       if (state !== note || key !== taken) { note = state; taken = key; mount(line, state ? h('small', state) : takenEl(captured, lead)); }
     },

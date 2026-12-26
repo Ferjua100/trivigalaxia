@@ -81,7 +81,7 @@ test('en tableta de pie la ventanita lo tapa todo y sale centrada; tocar una pie
   }
   await cell(leo, 'd7').click(); await leo.waitForFunction(() => /Ahora le toca a Alejandra_Mar/.test(document.querySelector('.aj-aviso').innerText)); await s.foto('no-te-toca');
   await cell(leo, 'd2').click(); assert.equal(await leo.locator('.aj-marca.es-elegida').count(), 0);
-  const cut = await leo.evaluate(() => { const b = document.querySelector('.aj-arriba .aj-persona__t > b'); return [b.textContent, b.scrollWidth > b.clientWidth + 1]; }); assert.deepEqual(cut, ['Alejandra_Mar', false], 'el nombre, entero');
+  const cut = await leo.evaluate(() => { const b = document.querySelector('.aj-arriba .aj-nombre > b'); return [b.textContent, b.scrollWidth > b.clientWidth + 1]; }); assert.deepEqual(cut, ['Alejandra_Mar', false], 'el nombre, entero');
   await s.sigue('g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3 d7d6 a2a3 a7a6 h2h3 h7h6 b2b3 b7b6 c2c3 e8g8 b1d2 c8d7 f1e1 f8e8 d2f1 d7e6 c1e3 e6c4 b3c4 c5e3 f1e3 c6a5');
   const list = await leo.evaluate(() => { const ol = document.querySelector('.aj-lista'), row = ol.firstElementChild.offsetHeight, on = ol.querySelector('.es-on').getBoundingClientRect(), box = ol.getBoundingClientRect(); return { scrolls: ol.scrollHeight > ol.clientHeight, part: Math.min(ol.scrollTop % row, row - (ol.scrollTop % row)), seen: on.bottom <= box.bottom + 1 && on.top >= box.top - 1 }; });
   assert.deepEqual([list.scrolls, list.seen], [true, true]); assert.ok(list.part <= 1, `la fila de arriba sale cortada ${list.part} px`); await s.foto('lista'); s.bien();
@@ -146,7 +146,7 @@ test('una jugada hecha mientras el servidor se reinicia no se pierde: al volver 
   const [nora, leo] = s.pages;
   await s.abre(); await s.sigue('e2e4 e7e5'); await leo.context().setOffline(true);
   await s.corta(0); await s.juega(nora, 'g1f3', { sent: false }); await s.reinicia(); await s.vuelve(0);      // la jugada sale en cuanto vuelve la red, y se encuentra la mesa en pausa
-  await nora.dice(/La mesa está en pausa|Piensa Leo/); await hasta(() => s.srv.room(s.code)?.engine.phase() === 'paused', 'no está en pausa'); await nora.waitForTimeout(1200);
+  await nora.dice(/La mesa está en pausa|Le toca a Leo|Enviando/); await hasta(() => s.srv.room(s.code)?.engine.phase() === 'paused', 'no está en pausa'); await nora.waitForTimeout(1200);
   assert.equal(s.game().moves, 'e2e4e7e5', 'en la pausa no se mueve'); await leo.context().setOffline(false);
   await hasta(() => s.game().moves === 'e2e4e7e5g1f3', 'la jugada se ha perdido', 40_000); await leo.waitForSelector('.aj-mesa[data-jugadas="3"]'); await s.juega(leo, 'b8c6'); s.bien();
 });

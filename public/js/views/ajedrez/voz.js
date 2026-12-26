@@ -85,20 +85,21 @@ export function advice(room, juego, { picked = null, note = null, low = false, a
     const can = !!room.alone && now >= room.alone.canFinishAt;
     return { key: `sola:${can}`, title: `${foe} está volviendo…`, text: can ? IF_ENDS[ifLeaves(room, juego, other)] : turnSeat === me ? 'Puedes ir moviendo: su sitio está guardado.' : room.clock?.bank ? 'Su reloj sigue en marcha.' : 'Su sitio está guardado.', mood: 'think' };
   }
-  if (me === null) return { key: `mira:${turnSeat}`, title: `Piensa ${nameAt(room, turnSeat)}…`, text: 'Estás mirando la partida.', mood: 'happy' };
+  if (me === null) return { key: `mira:${turnSeat}`, title: `Le toca a ${nameAt(room, turnSeat)}`, text: 'Estás mirando la partida.', mood: 'happy' };
   if (s.ask) return { key: `dicho:${s.ask.n}`, title: `Se lo hemos dicho a ${foe}`, text: turnSeat === me ? 'Mientras, puedes mover.' : '', mood: 'happy' };
   if (me !== turnSeat && !waited && isSlow(room)) return { key: 'tarda', title: `${foe} lleva mucho rato pensando`, text: 'Si la guardas para otro día, no gana nadie.', mood: 'think' };
   if (me !== turnSeat && hurry) return { key: 'suyo-empieza', title: `Falta que mueva ${foe}`, text: 'Si no llega a mover, la partida no empieza.', mood: 'think' };
-  if (me !== turnSeat) return { key: 'suyo', title: `Piensa ${foe}…`, text: juego.seen === 2 ? 'Si se repite otra vez, tablas.' : help ? 'Mientras, piensa tu siguiente jugada.' : '', mood: 'idle' };
+  if (me !== turnSeat && first) return { key: 'suya-primera', title: `Le toca a ${foe}`, text: `Juegas con ${COLORS[colorAt(room, me)]}${juego.hist.length ? '' : ': empiezan las blancas'}.`, mood: 'idle' };
+  if (me !== turnSeat) return { key: 'suyo', title: `Le toca a ${foe}`, text: juego.seen === 2 ? 'Si se repite otra vez, tablas.' : help ? 'Mientras, piensa tu siguiente jugada.' : '', mood: 'idle' };
   if (help && picked) {
     const piece = pos.board[indexOf(picked)].toLowerCase(), stuck = whyStuck(pos, picked);
     return { key: `coge:${picked}`, title: `Has cogido ${THE[piece]}`, text: stuck ? stuck.text : PIECES[piece], mood: 'happy' };
   }
   if (help && juego.checkers.length) return { key: 'jaque', title: '¡Jaque! Protege a tu rey', text: checkText(juego), mood: 'surprised', kind: 'es-jaque' };
   if (low) return { key: 'poco', title: 'Te queda menos de un minuto', text: 'Hay tiempo: mira si tu rey está bien y mueve.', mood: 'happy' };
-  if (juego.seen === 2) return { key: 'repite', title: 'Te toca', text: 'Si se repite otra vez, tablas.', mood: 'happy' };
-  if (first) return { key: 'primera', title: 'Te toca', text: help ? `Juegas con ${COLORS[pos.turn]}. Tu reloj aún no corre.` : 'Tu reloj aún no corre.', mood: 'happy' };
-  return { key: 'mio', title: 'Te toca', text: help ? `Mueve una pieza ${pos.turn === 'w' ? 'blanca' : 'negra'}.` : '', mood: 'happy' };
+  if (juego.seen === 2) return { key: 'repite', title: '¡Te toca!', text: 'Si se repite otra vez, tablas.', mood: 'happy' };
+  if (first) return { key: 'primera', title: '¡Te toca!', text: help ? `Juegas con ${COLORS[pos.turn]}. Tu reloj aún no corre.` : 'Tu reloj aún no corre.', mood: 'happy' };
+  return { key: 'mio', title: '¡Te toca!', text: help ? `Mueve una pieza ${pos.turn === 'w' ? 'blanca' : 'negra'}.` : '', mood: 'happy' };
 }
 
 /* ───── el final ───── */

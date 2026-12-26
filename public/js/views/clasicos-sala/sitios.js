@@ -19,14 +19,14 @@ const hide = (el, on) => { if (el.hidden !== on) el.hidden = on; };
 export const awayText = (p) => (p.resting ? 'Descansando' : p.connected ? '' : 'Volviendo…');
 
 export function createSeats({ onPerson, onCatch }) {
-  const el = h('ol.cme__sitios', { aria: { label: 'Quién juega' } }), seats = new Map(), ring = turnRing();
+  const el = h('ol.cme__sitios', { aria: { label: 'Quién juega' } }), seats = new Map(), ring = turnRing(), tag = h('small.cme__toca', 'Le toca');     // el aro y la etiqueta son uno solo: van con el turno
   let order = [], L = null, look = '';
   function make(p) {
-    const count = h('span'), name = h('b', p.name), backs = h('span.cme__atras', { aria: { hidden: 'true' } }), hold = h('span.cme__cara', avatarWithFrame(p.avatar, null, { size: null }));
-    const button = h('button.cme__quien', { type: 'button', dataset: { person: p.id }, 'on:click': () => onPerson(p.id) }, backs, hold, h('span.cme__placa', { aria: { hidden: 'true' } }, name, h('span.cme__n', h('i'), count)));
+    const count = h('span'), name = h('b', p.name), backs = h('span.cme__atras', { aria: { hidden: 'true' } }), plate = h('span.cme__placa', { aria: { hidden: 'true' } }, name, h('span.cme__n', h('i'), count)), hold = h('span.cme__cara', avatarWithFrame(p.avatar, null, { size: null }));
+    const button = h('button.cme__quien', { type: 'button', dataset: { person: p.id }, 'on:click': () => onPerson(p.id) }, backs, hold, plate);
     const last = h('span.cme__grito', { aria: { hidden: 'true' }, hidden: true }, '¡Última!'), skip = h('span.cme__salto', { aria: { hidden: 'true' }, hidden: true }, 'Pierde turno'), away = h('small.cme__fuera', { aria: { hidden: 'true' }, hidden: true });
     const li = h('li.cme__sitio', { style: { '--pc': SEAT_COLORS[p.seat] } }, button, last, skip, away);
-    return { li, button, hold, count, backs, last, skip, away, catch: null, n: 0, at: '' };
+    return { li, button, hold, plate, count, backs, last, skip, away, catch: null, n: 0, at: '' };
   }
   return {
     el,
@@ -37,12 +37,13 @@ export function createSeats({ onPerson, onCatch }) {
         for (const [s, x] of seats) { x.li.remove(); seats.delete(s); }
         for (const s of order) { const x = make(room.people.find((p) => p.seat === s)); seats.set(s, x); el.append(x.li); }
       }
+      el.classList.toggle('has-turn', turn !== null);             // los demás, más apagados
       for (const s of order) {
         const x = seats.get(s), p = room.people.find((q) => q.seat === s), n = room.state.counts[s], away = awayText(p), last = room.state.called[s] && n === 1 && room.state.phase !== 'end';
         text(x.count, String(n));
         x.li.classList.toggle('is-turn', turn === s); x.li.classList.toggle('is-out', Boolean(away)); x.li.classList.toggle('is-skipped', skipped.has(s));
-        if (turn === s) { if (ring.el.parentNode !== x.hold) x.hold.append(ring.el); }
-        else if (ring.el.parentNode === x.hold) ring.el.remove();
+        if (turn === s) { if (ring.el.parentNode !== x.hold) { x.hold.append(ring.el); x.plate.append(tag); } }
+        else if (ring.el.parentNode === x.hold) { ring.el.remove(); tag.remove(); }
         hide(x.last, !last); hide(x.skip, !skipped.has(s)); hide(x.away, !away || skipped.has(s)); text(x.away, away);
         const wanted = Math.min(7, L?.small ? 0 : n);
         if (wanted !== x.n) { x.n = wanted; x.backs.replaceChildren(...Array.from({ length: wanted }, (_, i) => h('i', { style: { transform: `rotate(${(i - (wanted - 1) / 2) * 9}deg)` } }, reversoEl(p.back)))); }

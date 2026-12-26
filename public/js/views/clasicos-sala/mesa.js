@@ -25,16 +25,16 @@ import { cardSfx } from '/js/audio/clasicos.js';
 import { cartaEl, formaEl, reversoEl } from '/js/art/clasicos/cartas.js';
 import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
 import { DEAL_MS, MINE_MS, createFlights, dealStep, queueOf } from './animar.js';
-import { layout, seatsAround } from './colocar.js';
+import { beamTo, layout, seatsAround } from './colocar.js';
 import { createHand } from './mano.js';
 import { alonePanel, catchPanel, colorPanel, createPanels, doubtPanel, failPanel, gesturePanel, goodPanel, lastRow, mutePanel, restPanel, roundPanel, swapPanel, timeBar } from './paneles.js';
 import { createCenter, createSeats } from './sitios.js';
 import { createPad } from './teclado.js';
 import { openTutorial } from './tutorial.js';
 import { canSayLast, catchable, lastButton, lastMove, nextWindow } from './ultima.js';
-import { createVoice, plural, poster, readAloud, sayWhy, spoken, status, opCls } from './voz.js';
+import { createVoice, plural, poster, readAloud, sayWhy, spoken, status, turnOf, opCls } from './voz.js';
 
-const POSTER_MS = 1500, BUBBLE_MS = 2600, AUTO_MS = 380, SIDE_MS = 1700, GESTURE_MS = 2600, END_MAX_MS = 4000;
+const POSTER_MS = 1500, MINE_SIGN_MS = 1800, BUBBLE_MS = 2600, AUTO_MS = 380, SIDE_MS = 1700, GESTURE_MS = 2600, END_MAX_MS = 4000;
 const SOUND = { reshuffle: 'baraja', direction: 'sentido', swap: 'cambio', rotate: 'cambio', call: 'ultima', bell: 'campana', caught: 'pillada', doubt: 'duda', back: 'vuelve' };
 const BIG = ['doubted', 'caught', 'bell', 'call', 'draw', 'skipped', 'direction', 'swap', 'rotate', 'reshuffle', 'color', 'play', 'left', 'rest', 'back', 'deal'];      // si hay varios carteles, por este orden
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
@@ -63,16 +63,17 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   const gestures = round('Gestos y frases', h('span.emoji', '😄'), 'is-gesto', () => openGestures());
   const head = h('header.cme__cab', leave ? round('Salir de la partida', iconNode('back'), 'is-salir', () => leave()) : null, mode, h('span.cme__hueco'), lap, round('Cómo se juega', h('b.cme__inter', '?'), 'is-ayuda', () => help()), gestures);
   const cloth = h('div.cme__tapete', { aria: { hidden: 'true' } }, ['red', 'yellow', 'green', 'blue'].map((c) => h('i', { class: `is-${c}` })), h('span.cme__hilo'));
+  const beam = h('div.cme__haz', { aria: { hidden: 'true' }, hidden: true }, h('i'), h('b'));            // señala a quien le toca, desde el centro
   const center = createCenter({ onDraw: () => drawCard() });
   const seats = createSeats({ onPerson: (id) => openPerson(id), onCatch: (seat) => catchSeat(seat) });
   let guide = null, guideId = null, guideMood = null;
   const guideBox = h('div.cme__guia', { aria: { hidden: 'true' } }), bubble = h('p.cme__dice', { aria: { hidden: 'true' }, hidden: true });
   const sign = h('div.cme__cartel', { aria: { hidden: 'true' }, hidden: true }), mine = h('button.cme__mira', { type: 'button', hidden: true, 'on:click': () => openSide() }, h('small', 'Esta es para ti'), h('b'));
-  const faceBox = h('span.cme__cara.is-mia'), title = h('b'), text = h('span'), slot = h('span.cme__hueco-boton'), number = h('span'), word = h('span.cme__cuantas', { hidden: true }, 'cartas'), count = h('span.cme__n.is-mia', h('i'), number, word), track = h('span.cme__barra', { hidden: true });
-  const youRow = h('div.cme__yo', faceBox, h('span.cme__estado', title, text), slot, count, track);
+  const whoBox = h('span.cme__cara.is-quien', { aria: { hidden: 'true' }, hidden: true }), faceBox = h('span.cme__cara.is-mia'), title = h('b'), text = h('span'), slot = h('span.cme__hueco-boton'), number = h('span'), word = h('span.cme__cuantas', { hidden: true }, 'cartas'), count = h('span.cme__n.is-mia', h('i'), number, word), track = h('span.cme__barra', { hidden: true });
+  const youRow = h('div.cme__yo', whoBox, faceBox, h('span.cme__estado', title, text), slot, count, track);
   const hand = createHand({ onTap: (id) => tapCard(id), onWhy: (id) => why(id) });
   const layer = h('div.cme__capa', { hidden: true }), air = h('div.cme__vuelo', { aria: { hidden: 'true' } });
-  const root = h('section.cme.is-empty', { aria: { label: 'La Última Carta' } }, cloth, center.orbit, seats.el, center.el, guideBox, bubble, mine, head, youRow, hand.el, sign, solved, layer, air);
+  const root = h('section.cme.is-empty', { aria: { label: 'La Última Carta' } }, cloth, beam, center.orbit, seats.el, center.el, guideBox, bubble, mine, head, youRow, hand.el, sign, solved, layer, air);
   host.replaceChildren(root);
   const voice = createVoice(root), flights = createFlights(air, { still });
   const panels = createPanels(layer, { back: () => focusBack() });
@@ -111,7 +112,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
       return openLocal(`cambio:${id}`, () => ({ el: swapPanel({ people: others, counts: room.state.counts, onPick: (seat) => { closeLocal(); playCard(id, { ...extra, swapWith: seat }); } }), cancel: closeLocal }), () => canPlay(id));
     }
     const from = hand.spot(id), op = opOf(id), turnSeq = room.turnSeq;
-    chosen = null; hush(); setLine(null); clearTimeout(autoTimer);
+    chosen = null; hush(); dropTurnSign(); setLine(null); clearTimeout(autoTimer);
     const mineCard = { id, turnSeq, landed: false };
     pending = mineCard;
     hand.hold(id); center.push(id, op); center.hold();
@@ -135,7 +136,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (!myTurn()) return;
     if (room.state.phase === 'drawn') return void keepCard();
     if (room.state.phase !== 'play') return;
-    chosen = null; hush(); setLine(null); clearTimeout(autoTimer);
+    chosen = null; hush(); dropTurnSign(); setLine(null); clearTimeout(autoTimer);
     send({ type: 'draw' });
     paintYou();
   }
@@ -246,10 +247,10 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (key === placed) { hand.place(L); return seats.place(L); }
     placed = key;
     L = layout({ w: W, h: H, others: list.length, cards, calc: room.config.calc, watching: me() === null, text: scale });
-    root.dataset.form = L.form; root.classList.toggle('is-small', L.small); root.classList.toggle('is-big-text', scale > 1.12);
+    root.dataset.form = L.form; root.classList.toggle('is-small', L.small); root.classList.toggle('is-big-text', scale > 1.12); root.classList.toggle('no-point', !L.mine.point);
     // cada medida, donde se usa: cambiar una en la raíz obliga a recalcular la mesa entera
     const put = (el, vars) => { for (const [k, v] of Object.entries(vars)) { const t = `${v}px`; if (el.style.getPropertyValue(k) !== t) el.style.setProperty(k, t); } };
-    put(root, { '--fx': L.field.x, '--fy': L.field.y, '--fw': L.field.w, '--fh': L.field.h, '--av': L.av, '--pw': L.pw, '--rx': L.rx, '--ry': L.ry, '--cx': L.center.x, '--cy': L.center.y, '--sy': L.sign.y, '--hand-top': L.hand.top });
+    put(root, { '--fx': L.field.x, '--fy': L.field.y, '--fw': L.field.w, '--fh': L.field.h, '--av': L.av, '--pw': L.pw, '--rx': L.rx, '--ry': L.ry, '--cx': L.center.x, '--cy': L.center.y, '--sy': L.sign.y, '--ty': L.mine.y, '--ts': L.mine.size, '--hand-top': L.hand.top });
     put(hand.el, { '--cw': L.hand.cw, '--hand-h': L.hand.height, '--hand-left': L.hand.left, '--hand-w': L.hand.view, '--hand-full': L.hand.width });
     put(youRow, { '--you-h': L.you.h, '--you-b': L.you.bottom });
     root.style.setProperty('--k', String(Math.round((L.ry / L.rx) * 1000) / 1000));
@@ -257,7 +258,16 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     return seats.place(L);
   }
   function paintSeats() {
-    seats.update(room, { order: others(), catchable: catchable(room, now(), caught), skipped, turn: room.phase === 'playing' && room.state.phase !== 'end' ? room.clock?.seat ?? room.state.turn : null });
+    seats.update(room, { order: others(), catchable: catchable(room, now(), caught), skipped, turn: turnOf(room) });
+  }
+  /** El haz, hacia quien le toca, por el camino más corto. Solo gira: el largo cambia de golpe. */
+  let aimed = '', degrees = 0;
+  function aim() {
+    const turn = turnOf(room), key = turn === null || !L ? '' : `${turn === me() ? -1 : others().indexOf(turn)}:${placed}`;
+    if (key === aimed) return;
+    beam.hidden = !key;
+    if (key) { const { x, y, r, length, tip } = beamTo(L, parseInt(key, 10)); degrees = aimed ? degrees + ((((r - degrees) % 360) + 540) % 360) - 180 : r; beam.style.width = `${length}px`; beam.style.transform = `translate(${x}px,${y}px) rotate(${degrees}deg)`; beam.lastChild.hidden = !tip; }
+    aimed = key;
   }
   function paintHand() {
     const s = room.state, y = s.you;
@@ -266,12 +276,12 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     hand.update({ cards: y?.hand ?? [], can: turn ? y.can : s.next?.cards ?? [], mode: turn ? 'mine' : s.next && me() !== null ? 'ahead' : 'wait', chosen, room });
     root.classList.toggle('is-drawn', turn && s.phase === 'drawn');
   }
-  let shownSlot = '', shownLine = '', shownBar = '', bar = null;
+  let shownSlot = '', shownLine = '', shownBar = '', shownWho = '', bar = null;
   function paintYou() {
     const s = room.state, self = room.people.find((p) => p.id === room.you.id), turn = myTurn(), now2 = status(room, { chosen });
     if (title.textContent !== now2.title) title.textContent = now2.title;
     const lineKey = JSON.stringify(now2.line);
-    if (lineKey !== shownLine) { shownLine = lineKey; text.replaceChildren(...now2.line.map((x) => (typeof x === 'string' ? x : x.color ? h('i', { class: ['cme-chapa', `is-${x.color}`] }, formaEl(x.color, { fill: 'currentColor' }), COLOR_NAMES[x.color]) : h('i.cme-chapa.is-blanca', x.sign)))); }
+    if (lineKey !== shownLine) { shownLine = lineKey; text.replaceChildren(...now2.line.flatMap((x) => (typeof x === 'string' ? x : x.soon ? [h('i.cme-chapa.is-luego', x.soon), x.then ? h('span.cme__luego', ` ${x.then}`) : ''] : x.color ? h('i', { class: ['cme-chapa', `is-${x.color}`] }, formaEl(x.color, { fill: 'currentColor' }), COLOR_NAMES[x.color]) : h('i.cme-chapa.is-blanca', x.sign)))); }
     root.classList.toggle('is-mine', turn); root.classList.toggle('is-watching', me() === null);
     const y = s.you, last = canSayLast(room) && s.phase !== 'solve' && !good, waiting = locked();
     const which = me() === null ? 'mira' : turn && s.phase === 'drawn' && !waiting ? 'robada' : last ? 'ultima' : s.side && sideDone !== s.side.n && !side && !turn && s.phase !== 'end' ? `lado:${s.side.n}` : '';
@@ -287,12 +297,19 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     faceBox.classList.toggle('is-last', Boolean(y && s.called[me()] && s.counts[me()] === 1));
     if (self && !faceBox.firstChild) { faceBox.append(avatarWithFrame(self.avatar, null, { size: null })); if (self.seat !== null) faceBox.style.setProperty('--pc', SEAT_COLORS[self.seat]); }
     faceBox.hidden = !self || me() === null;
+    // al lado de «Le toca a Leo», la cara de Leo; la mía se va junto a mis cartas
+    const at = turnOf(room), who = at === null || at === me() ? null : person(at), whoKey = who ? `${who.seat}:${who.avatar}` : '';
+    if (whoKey !== shownWho) { shownWho = whoKey; whoBox.hidden = !who; root.classList.toggle('is-theirs', Boolean(who)); whoBox.replaceChildren(...(who ? [avatarWithFrame(who.avatar, null, { size: null })] : [])); if (who) whoBox.style.setProperty('--pc', SEAT_COLORS[who.seat]); }
     const barKey = turn && room.clock?.endsAt && s.phase !== 'solve' ? `${room.clock.endsAt}` : '';
     if (barKey !== shownBar) { shownBar = barKey; bar?.destroy(); bar = barKey ? timeBar({ ...room.clock, seconds: false }, now()) : null; track.replaceChildren(...(bar ? [bar.el] : [])); track.hidden = !bar; }
     setGuide(self?.guide ?? null, now2.mood);
-    if (turn && !waiting && s.phase === 'play' && fresh) { if (!y.can.length && !s.debt) think('¡A por una carta!'); else if (y.canCall) think('¡Dilo antes de echarla!'); }
   }
-  let fresh = false;                                       // la instantánea que se está pintando empieza mi turno
+  /** Lo que dice el guía al empezar mi turno, cuando se quita el cartel. */
+  function turnTip() {
+    const y = room.state.you;
+    if (!myTurn() || locked() || room.state.phase !== 'play') return;
+    if (!y.can.length && !room.state.debt) think('¡A por una carta!'); else if (y.canCall) think('¡Dilo antes de echarla!');
+  }
   function setGuide(id, mood) {
     if (!guide || (id ?? null) !== guideId) { guide?.destroy(); guideId = id ?? null; guideMood = mood; guide = createGuide({ ...(id ? { guide: id } : {}), size: '100%', mood, title: null }); guideBox.replaceChildren(guide.el); return; }
     if (guideMood !== mood) guide.setMood(guideMood = mood);
@@ -308,32 +325,38 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     lap.hidden = !s.lap;
     paintSeats(); paintHand();
     if (place()) paintSeats();
+    aim();
     const turn = myTurn() && s.phase === 'play';
     center.update(room, { mine: turn, glow: turn && !pending && !s.you.can.length, back: deckBack(), keepTop: Boolean(pending) });
     paintYou(); paintPanel(); panels.update(room);
   }
 
   /* ═════════ carteles, bocadillo y voz ═════════ */
-  let signTimer = 0, signs = [], bubbleTimer = 0;
+  let signTimer = 0, signs = [], bubbleTimer = 0, tipDue = false;
   const signArt = { turn: 'recargar' };
   function showSign(list) {
     signs = list.slice(0, 2);
     clearTimeout(signTimer); nextSign();
   }
+  /** «¡Te toca!» se quita en cuanto juego, o si ya no me toca. Los demás carteles acaban su rato. */
+  function dropTurnSign() {
+    tipDue = false; signs = signs.filter((p) => p.kind !== 'mio');
+    if (!sign.hidden && sign.firstChild?.classList.contains('is-mio')) { clearTimeout(signTimer); nextSign(); }
+  }
   function nextSign() {
     const p = signs.shift();
-    root.classList.toggle('has-sign', Boolean(p)); sign.hidden = !p;
-    if (!p) { if (room) paintYou(); return; }
+    root.classList.toggle('has-sign', Boolean(p)); sign.hidden = !p; sign.classList.toggle('es-mio', p?.kind === 'mio');
+    if (!p) { if (room) paintYou(); if (tipDue) { tipDue = false; turnTip(); } return; }
     hush(); mine.hidden = true;
     sign.replaceChildren(h('div', { class: ['cme-cartel', `is-${p.kind}`] }, p.color ? formaEl(p.color, { fill: 'currentColor' }) : signArt[p.kind] ? iconNode(signArt[p.kind]) : null, h('span', p.text)));
     if (p.color) sign.firstChild.classList.add(`is-${p.color}`);
     if (!still()) animate(sign.firstChild, [{ opacity: 0, transform: 'scale(.5) rotate(-4deg)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'out', fill: 'none' });
-    signTimer = setTimeout(nextSign, signs.length ? POSTER_MS * 0.8 : Math.max(POSTER_MS, 700 + p.text.length * 45));
+    signTimer = setTimeout(nextSign, p.kind === 'mio' ? MINE_SIGN_MS : signs.length ? Math.max(p.ms ?? 0, POSTER_MS * 0.8, p.text.length * 40) : Math.max(POSTER_MS, 700 + p.text.length * 45));
   }
   function think(t) { if (!sign.hidden) return; clearTimeout(bubbleTimer); bubble.textContent = t; bubble.hidden = false; if (!still()) animate(bubble, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'out', fill: 'none' }); bubbleTimer = setTimeout(hush, Math.max(BUBBLE_MS, 900 + t.length * 45)); }
   function hush() { clearTimeout(bubbleTimer); bubble.hidden = true; }
   /** Algo que se dice en la mesa y también al lector. */
-  function say(t) { sign.hidden = true; clearTimeout(signTimer); signs = []; root.classList.remove('has-sign'); think(t); voice.say(t, true); }
+  function say(t) { sign.hidden = true; tipDue = false; clearTimeout(signTimer); signs = []; root.classList.remove('has-sign'); think(t); voice.say(t, true); }
   const announce = (t) => voice.say(t, true);
   function why(id) { const t = sayWhy(room, id); if (t) say(t); }
   function gesture(seat, kind, id) {
@@ -436,15 +459,21 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (side && !side.answered && !room.state.side) side = null;
     if (line && !turnNow && was && wasMine) setLine(null);
     if (room.phase !== 'paused') snooze = 0;
-    fresh = turnNow && !wasMine && !sameSeq;
     paint();
-    fresh = false;
-    if (turnNow && !wasMine) turnStarts(first);
+    // entre dos, tras un Salta o un Cambio vuelve a tocarme: no ha dejado de ser mi turno, pero empieza otro
+    const again = turnNow && wasMine && room.state.phase === 'play' && room.events.some((e) => e.t === 'turn' && e.seat === me());
+    if (!turnNow) dropTurnSign();
+    let calls = false;
+    if (turnNow && (!wasMine || again)) { turnStarts(first); calls = !sameSeq && room.state.phase === 'play' && (!chosen || room.state.you.hand.length === 2); }
     const dealing = room.events.some((e) => e.t === 'deal'), live = move && L && (!first || dealing);        // al entrar con la partida empezada no se repite lo último
     const ms = live ? moveCards(before ?? { spots: new Map(), first: true }, dealing ? new Set() : wasHand, linked) : 0;
     if (!sameSeq) {
       const list = room.events.filter((e) => live || e.t === 'caught' || e.t === 'doubted' || (e.seat === me() && e.t === 'skipped')).map((e) => { const p = poster(e, room); return p && { ...p, rank: BIG.indexOf(e.t), color: p.kind === 'color' ? e.color : null }; }).filter(Boolean).sort((a, b) => a.rank - b.rank);
-      if (list.length) showSign(list);
+      // empieza mi turno: «¡Te toca!», detrás del cartel de lo que ha pasado. Si ese ya lo dice, basta con él
+      const call = calls && !list.some((p) => /Te toca/.test(p.text)) ? [{ text: again ? '¡Otra vez tú!' : '¡Te toca!', kind: 'mio' }] : [];
+      if (call.length && list.length) list[0].ms = dealing ? ms : 0;
+      tipDue = calls;
+      if (list.length || call.length) showSign([...list.slice(0, 2 - call.length), ...call]);
       const tell = spoken(room, { chosen });
       voice.say(tell.text, tell.mine);
       const readKey = `${room.turnSeq}:${room.state.phase}`;

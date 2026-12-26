@@ -38,6 +38,7 @@
 .cme__giro i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 0 58%, rgba(255, 240, 180, .95) 99.6%, transparent); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); animation: cme-gira 5.5s linear infinite; will-change: transform; }
 @keyframes cme-gira { to { transform: rotate(360deg); } }
 .is-paused .cme__giro i { animation-play-state: paused; opacity: .3; }
+.cme__giro i { opacity: .4; }
 .cme__flechas span { position: absolute; width: 0; height: 0; } .cme__flechas i { position: absolute; left: -8px; top: -9px; width: 16px; height: 18px; background: rgba(255, 255, 255, .62); clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%); transition: transform .5s var(--e-back) calc(var(--i) * 14ms); }
 .is-small .cme__flechas i { left: -6px; top: -7px; width: 12px; height: 14px; }
 .cme[data-dir='-1'] .cme__flechas i { transform: rotate(180deg); }
@@ -240,7 +241,7 @@ button.cmp-tecla.is-del { background: #CFD5F8; } button.cmp-tecla.is-ok { grid-c
 .cme[data-form='flat'] .cme__yo { left: 8px; right: auto; width: 156px; min-height: 0; grid-template-columns: auto minmax(0, 1fr); } .cme[data-form='flat'] .cme__estado { grid-column: 1 / -1; order: 1; } .cme[data-form='flat'] .cme__barra { order: 2; } .cme[data-form='flat'] .cme__yo .cme__cara { width: 38px; height: 38px; } .cme[data-form='flat'] .cme__yo > .cme__n { justify-self: start; } .cme[data-form='flat'] .cme__estado > b { font-size: 1.25rem; } .cme[data-form='flat'] .cme__estado > span { font-size: max(13px, .85rem); }
 .cme[data-form='flat'] .cme__hueco-boton:not(:empty) { position: absolute; left: calc(100cqw - 166px); bottom: 0; width: 150px; } .cme[data-form='flat'] .cme__hueco-boton > *, .cme[data-form='flat'] .cme__dos .btn { width: 100%; } .cme[data-form='flat'] .cme__dos { flex-direction: column; }
 .cme[data-form='flat'] .cme__guia { left: auto; right: 34px; top: calc(var(--hand-top) - 12px); width: 84px; } .cme[data-form='flat'] .cme__dice { left: auto; right: 8px; bottom: calc(100% - var(--hand-top) + 106px); max-width: 9.6rem; border-radius: 1.1em 1.1em .25em 1.1em; transform-origin: 100% 100%; } .cme[data-form='flat'].has-slot .cme__guia { top: calc(var(--hand-top) - 110px); width: 64px; } .cme[data-form='flat'].has-slot .cme__dice { bottom: calc(100% - var(--hand-top) + 176px); }
-.cme[data-form='flat'] button.cme__mira { left: 84px; top: calc(var(--fy) + var(--fh) * .5 + 6px); padding: .3rem .7rem .4rem; } .cme[data-form='flat'] .cme__mira b { font-size: 1.35rem; } .cme[data-form='flat'] .cme__mira small { font-size: 13px; }
+.cme[data-form='flat'] button.cme__mira { left: 84px; top: calc(var(--fy) + var(--fh) * .5 - 14px); padding: .3rem .7rem .4rem; } .cme[data-form='flat'] .cme__mira b { font-size: 1.35rem; } .cme[data-form='flat'] .cme__mira small { font-size: 13px; }
 /* tableta de pie */
 .cme[data-form='tall']:not(.is-small) .cme__yo { left: 24px; right: 24px; } .cme[data-form='tall']:not(.is-small) .cme__yo .cme__cara { width: 62px; height: 62px; } .cme[data-form='tall']:not(.is-small) .cme__estado > b { font-size: 2rem; } .cme[data-form='tall']:not(.is-small) .cme__estado > span { font-size: 1.15rem; } .cme[data-form='tall']:not(.is-small) .cme__barra { height: 9px; } .cme[data-form='tall']:not(.is-small) .cme__ultima { font-size: 1.7rem; } .cme[data-form='tall']:not(.is-small) .cme__dice { font-size: 1.1rem; }
 
@@ -251,6 +252,40 @@ button.cmp-tecla.is-del { background: #CFD5F8; } button.cmp-tecla.is-ok { grid-c
 
 .cme.is-small[data-form='tall'] :is(.cme__cartel, .cme__mira) { translate: -50% -100%; }
 
+/* ═════════ A QUIÉN LE TOCA: se ve por la forma, el tamaño y el sitio, no solo por el color ═════════ */
+/* el haz: del centro a quien juega. Va debajo de las pilas y de las caras; solo gira */
+.cme__haz { position: absolute; left: 0; top: 0; height: calc(var(--av) * 1.3); margin-top: calc(var(--av) * -.65); transform-origin: 0 50%; transition: transform .5s var(--e-out); pointer-events: none; contain: layout style; }
+.cme__haz i { position: absolute; inset: 0 11px 0 0; background: linear-gradient(90deg, rgba(255, 246, 214, .08), rgba(255, 246, 214, .5)); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); }
+.cme__haz b { position: absolute; right: 0; top: 50%; width: 24px; height: 34px; margin-top: -17px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); }
+/* su cara crece y lleva escrito «Le toca»; las demás, más apagadas */
+.cme__quien .cme__cara { transform-origin: 50% 88%; transition: scale .3s var(--e-back); } .is-turn .cme__quien .cme__cara { scale: 1.26; } .cme[data-form='flat'] .cme__quien .cme__cara { transform-origin: 50% 55%; }
+.cme__sitio.is-turn { z-index: 7; }
+.has-turn .cme__sitio:not(.is-turn) :is(.cme__cara > svg:first-child, .cme__atras) { opacity: .5; } .has-turn .cme__sitio:not(.is-turn) .cme__placa { background: #0D0B30; } .has-turn .cme__sitio:not(.is-turn) .cme__n { background: #C9CBE6; }
+.cme .is-turn .cme__placa { display: grid; width: max-content; grid-template-columns: auto auto; justify-content: space-between; row-gap: .05em; padding: .16em .3em .26em .55em; border-radius: .95em; }
+.cme__toca { grid-column: 1 / -1; margin-inline: -.1em .15em; padding: .05em .5em .1em; border-radius: 99px; background: var(--accent-ink); color: #fff; font: 700 max(13px, calc(var(--av) * .21))/1.2 var(--font-display); text-align: center; white-space: nowrap; }
+/* en la franja: la cara de quien juega, a la izquierda; la mía, pequeña, con mis cartas */
+.is-theirs .cme__yo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .is-theirs .cme__yo .is-quien { order: -1; } .is-theirs .cme__yo .cme__hueco-boton { order: 1; } .cme.is-theirs .cme__yo .cme__cara.is-mia { order: 2; width: 32px; height: 32px; margin-inline-end: -.25rem; } .is-theirs .cme__yo .cme__n.is-mia { order: 3; } .is-theirs .cme__yo .cme__barra { order: 4; }
+.cme.is-theirs.is-watching[data-form='tall'] .cme__yo { grid-template-columns: auto minmax(0, 1fr) auto; }
+.cme[data-form='wide'].is-theirs .cme__yo { grid-template-columns: auto minmax(0, 1fr); } .cme[data-form='wide'].is-theirs .cme__yo .cme__cara.is-mia { grid-area: 2 / 1; justify-self: center; margin: 0; } .cme[data-form='wide'].is-theirs .cme__yo > .cme__n.is-mia { grid-area: 2 / 2; justify-self: start; }
+.cme[data-form='flat'].is-theirs .cme__yo { grid-template-columns: minmax(0, 1fr) auto auto; } .cme[data-form='flat'].is-theirs .cme__yo .cme__estado { order: 4; } .cme[data-form='flat'].is-theirs .cme__luego, .cme[data-form='flat'] .cme__cuantas, .is-theirs.is-small .cme__cuantas { display: none; } .cme[data-form='flat'].is-theirs .cme__yo .cme__cara.is-mia { width: 28px; height: 28px; }
+.is-theirs .is-mia .cme__gesto { left: auto; right: -2.6rem; } .is-theirs .is-mia.is-last::before { left: auto; right: -6px; }
+.cme-chapa.is-luego { padding: .02em .55em .06em; background: #E9EBFF; color: #1D1747; }
+/* con un botón en la franja no cabe mi cara: se quita, menos lo que diga */
+.is-theirs.has-slot.is-small[data-form='tall'] .cme__yo .cme__cara.is-mia { position: absolute; right: 0; top: 0; width: 0; height: 0; margin: 0; visibility: hidden; } .is-theirs.has-slot.is-small[data-form='tall'] .is-mia .cme__gesto { visibility: visible; right: 0; }
+.is-mine .cme__dos .btn { border-radius: 1.1rem; box-shadow: 0 0 0 2px var(--accent-ink); }
+/* no es mi turno: un velo sobre mis cartas. Se leen, y la elegida o las que se pueden dejar elegidas se quedan sin él */
+.cme__carta::after { transition: opacity .25s; } [data-mode='wait'] li:not(.is-chosen) .cme__carta::after, [data-mode='ahead'] li:not(.is-chosen, .is-ahead) .cme__carta::after { opacity: .9; }
+/* es mi turno: la franja se enciende entera y sale luz de detrás de mis cartas */
+.cme__yo::before, .cme__mano::before { content: ''; position: absolute; z-index: -1; opacity: 0; transition: opacity .25s; pointer-events: none; } .is-mine :is(.cme__yo, .cme__mano)::before { opacity: 1; }
+.cme__yo::before { inset: -5px -4px -3px; border-radius: 1rem; background: linear-gradient(180deg, #FFE39C, #FFC94D); box-shadow: 0 0 0 3px #fff, 0 0 22px 6px var(--accent-glow); }
+.cme__mano::before { inset: -20px 0 -14px; background: linear-gradient(180deg, rgba(255, 209, 102, .42), rgba(255, 209, 102, .16)); } .cme:is([data-form='wide'], [data-form='flat']) .cme__mano:not(.is-slide)::before { left: calc(50% - var(--hand-full) / 2 - 22px); right: calc(50% - var(--hand-full) / 2 - 22px); border-radius: 1.6rem 1.6rem 0 0; }
+.cme.is-mine .cme__estado > b { color: var(--accent-ink); } .is-mine .cme__estado > span { color: var(--accent-ink); } .is-mine .cme__yo .cme-chapa { box-shadow: 0 0 0 1.5px var(--accent-ink); }
+.is-mine .cme__yo .cme__cara { box-shadow: 0 0 0 3px var(--accent-ink); } .is-mine .cme__yo .cme__n.is-mia { box-shadow: 0 0 0 2px var(--accent-ink); }
+.is-mine .cme__barra .cme-tiempo span { background: rgba(59, 37, 0, .28); } .is-mine .cme__barra .cme-tiempo i { background: var(--accent-ink); }
+/* «¡Te toca!»: grande y un momento, con la punta hacia mis cartas */
+.cme-cartel.is-mio { position: relative; padding: .3em .75em .38em; border-radius: .9em; background: linear-gradient(180deg, #FFE39C, #FFC533); color: #3B2500; font-size: var(--ts); text-transform: uppercase; letter-spacing: 0; word-spacing: 0; white-space: nowrap; box-shadow: 0 0 0 5px #fff, 0 14px 30px rgba(3, 5, 25, .6); } .cme .cme__cartel.es-mio { top: var(--ty) !important; translate: -50% -50% !important; } .no-point .is-mio::after, .is-mine.has-sign .cme__haz b { display: none; } .is-small .cme-cartel.is-mio { box-shadow: 0 0 0 4px #fff, 0 10px 20px rgba(3, 5, 25, .6); }
+.cme-cartel.is-mio::after { content: ''; position: absolute; left: 50%; top: calc(100% + 4px); width: 1em; height: .5em; margin-left: -.5em; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
 .cme__sitio:has(> :is(.cme__pillar, .cme__gesto, .cme__grito:not([hidden]))) { z-index: 9; }
 .cme.is-big-text .cme__cuantas { display: none; }
 :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda { padding-inline: .7rem; gap: .4rem .7rem; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__dos { gap: .45rem; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__b { padding-inline: .25rem; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__b > b { font-size: 1rem; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__van .cmp-cara { width: 1.6rem; height: 1.6rem; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__lupa, :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .cmp-duda__van > svg { display: none; } :is(.large-text, .dyslexia) .cme.is-small[data-form='tall'] .is-si .cmp-duda__van > b { font-size: 1.7rem; }
@@ -258,6 +293,7 @@ button.cmp-tecla.is-del { background: #CFD5F8; } button.cmp-tecla.is-ok { grid-c
 /* ───── ajustes ───── */
 .high-contrast .cme .is-ok .cme__carta { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--accent); } .high-contrast .cme .is-off .cme__carta::after { background: rgba(0, 0, 0, .6); } .high-contrast .cmp, .high-contrast .cmp-calc { background: #000; border-color: #fff; } .high-contrast .cme__sitio:not(.is-turn) .cme__placa { background: #000; }
 .dyslexia .cme :is(.cme__robar, .cme__color, .cme__placa, .cme__n) { letter-spacing: 0; word-spacing: 0; } .dyslexia .cme.is-small.is-drawn[data-form='tall'] .cme__estado > span, .cme.is-small.is-big-text.is-drawn[data-form='tall'] .cme__estado > span { display: none; }
+.high-contrast .cme [data-mode='wait'] .cme__carta::after { background: rgba(0, 0, 0, .6); } .high-contrast .cme__haz i { background: rgba(255, 255, 255, .55); }
 .reduce-motion .cme__giro i { background: none; }
 /* las largas («La cuarta parte de 16 = ?»): más pequeñas, y si no caben, en dos renglones */
 .cme button.cme__mira { width: max-content; max-width: calc(100% - 20px); white-space: normal; text-wrap: balance; } .dyslexia .cme__mira { letter-spacing: 0; word-spacing: 0; }

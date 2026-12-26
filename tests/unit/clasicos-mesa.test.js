@@ -13,10 +13,10 @@ globalThis.document ??= { documentElement: { classList: { contains: () => false 
 
 const V = '../../public/js/views/clasicos-sala/';
 const C = await import('../../shared/clasicos/calculo.js');
-const { layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
+const { beamTo, layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
 const { createFlights, dealStep, queueOf, DEAL_MS } = await import(`${V}animar.js`);
 const { canSayLast, catchable, lastMove, nextWindow } = await import(`${V}ultima.js`);
-const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, whole } = await import(`${V}voz.js`);
+const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, turnOf, whole } = await import(`${V}voz.js`);
 const { ANIM, EVENTS } = await import('../../shared/clasicos/online.js');
 const { deck } = await import('../../shared/clasicos/cartas.js');
 const { EXAMPLES } = await import('../../public/dev/clasicos-ejemplos.js');
@@ -55,6 +55,20 @@ test('las caras y las pilas no se salen de la mesa ni se pisan', () => {
     assert.equal(orbitMarks(L).length, 14);
   }
 });
+test('el haz apunta a la cara de quien juega, acaba antes de tocarla y no enseña media punta debajo de una pila; «¡Te toca!» cabe en su hueco', () => {
+  for (const [w, h] of SIZES) for (const text of [1, 1.18]) for (let others = 1; others <= 7; others++) for (const cards of [1, 7, 14, 20]) for (const calc of [false, true]) {
+    const L = layout({ w, h, others, cards, calc, text }), at = `${w}×${h} personas ${others} cartas ${cards} cálculo ${calc}`;
+    L.seats.forEach((s, i) => {
+      const { x, y, r, length, tip } = beamTo(L, i), t = (r * Math.PI) / 180, end = (d) => ({ x: x + Math.cos(t) * d, y: y + Math.sin(t) * d }), far = Math.hypot(s.x - x, s.y - L.av * 0.33 - y), hit = end(far), tail = end(length);
+      assert.ok(Math.hypot(hit.x - s.x, hit.y - (s.y - L.av * 0.33)) < 3, `${at}: el haz no va a la cara ${i}`);
+      assert.ok(length >= 0 && length <= far - L.av * 0.5, `${at}: el haz tapa la cara ${i}`);
+      if (tip) for (const p of [L.deck, L.pile]) assert.ok(Math.abs(tail.x - p.x) > p.w / 2 || Math.abs(tail.y - p.y) > p.w * 0.75, `${at}: la punta, debajo de una pila`);
+    });
+    const mine = beamTo(L, -1); assert.equal(mine.r, 90); assert.ok(mine.y + mine.length < L.hand.top, at);
+    const { y, size, point } = L.mine, half = size * 0.89 + 4;
+    assert.ok(size >= 18, `${at}: «¡Te toca!» de ${size}`); assert.ok(y - half >= L.deck.y + L.deck.w * 0.75 && y + half + (point ? size * 0.5 : 0) <= L.hand.top, `${at}: «¡Te toca!» no cabe`);
+  }
+});
 test('los demás se sientan en el orden en que juegan, empezando por mi izquierda', () => {
   assert.deepEqual(seatsAround([0, 1, 2, 3], 0), [1, 2, 3]); assert.deepEqual(seatsAround([3, 0, 5, 2], 3), [5, 0, 2]);
   assert.deepEqual(seatsAround([2, 0, 1], null), [0, 1, 2]);
@@ -83,13 +97,26 @@ test('las operaciones se dicen con palabras', () => {
 test('la línea de estado dice lo del contrato', () => {
   const say = (id, o) => { const s = status(EXAMPLES[id], o); return `${s.title} · ${lineText(s.line)}`; };
   assert.match(say('mi-turno'), /^¡Te toca! · Echa (rojo|amarillo|verde|azul) o un/);
-  assert.equal(say('nada-que-echar'), 'No tienes ninguna · Toca el mazo y roba una');
+  assert.equal(say('nada-que-echar'), '¡Te toca! · No tienes ninguna: toca el mazo');
   assert.equal(say('robada-vale'), '¡Esta vale! · ¿La echas ahora?');
   assert.equal(say('calcular-yo'), '¡A calcular! · Escribe el resultado');
   assert.equal(say('me-echan-mas4'), '¡Un +4 para ti! · ¿Te lo crees?');
   assert.match(say('calcula-otra'), /^Le toca a (\S+) · \1 hace el cálculo…$/);
   assert.match(say('en-pausa'), /^Mesa en pausa · Esperamos a /); assert.match(say('a-solas'), /^Mesa en pausa/);
   assert.match(say('calcula-otra-siguiente'), /elige ya la tuya$/); assert.match(say('calcula-otra-siguiente', { chosen: 'r1a' }), /Ya tienes la tuya elegida$/);
+});
+test('a quién le toca, y si después voy yo', () => {
+  assert.equal(turnOf(EXAMPLES['turno-ajeno']), 1); assert.equal(turnOf(EXAMPLES['duda-otra']), 2, 'en la duda del +4, quien decide'); assert.equal(turnOf(EXAMPLES['calcula-otra']), 2);
+  for (const id of ['en-pausa', 'a-solas', 'entre-rondas']) assert.equal(turnOf(EXAMPLES[id]), null, id);
+  const line = (change) => lineText(status(copy('turno-ajeno', change)).line), to = (seat) => (r) => { r.state.turn = r.clock.seat = seat; };
+  assert.equal(line(to(3)), 'Después vas tú'); assert.equal(line(to(1)), 'Leo elige carta…');
+  assert.equal(line((r) => { to(1)(r); r.state.dir = -1; }), 'Después vas tú', 'hacia el otro lado');
+  assert.equal(line((r) => { to(2)(r); r.state.resting[3] = true; }), 'Después vas tú', 'quien descansa no cuenta');
+  assert.equal(line((r) => { to(3)(r); r.state.lap = [3]; }), 'Hugo elige carta…', 'en la última vuelta ya he jugado');
+  assert.equal(line((r) => { to(3)(r); r.state.phase = 'doubt'; }), 'Hugo se lo piensa…', 'según qué decida, puede cambiar');
+  assert.equal(line((r) => { to(1)(r); r.state.gone[2] = r.state.gone[3] = true; }), 'Leo elige carta…', 'entre dos, no hace falta');
+  assert.match(spoken(copy('turno-ajeno', (r) => { to(3)(r); r.events = []; })).text, /^Le toca a Hugo\. Después vas tú\.$/);
+  assert.equal(readAloud(EXAMPLES['nada-que-echar']), 'Te toca. No tienes ninguna: toca el mazo y roba una');
 });
 test('cada cambio da un solo aviso, y ninguno dice lo que no me toca', () => {
   for (const [id, room] of [...PLAYING, ...TAPE.map((r, i) => [`cinta ${i}`, r])]) {
@@ -164,7 +191,7 @@ test('las soluciones no llegan al navegador: calculo.js no se importa en public/
 });
 test('los textos de la mesa están tal cual en el contrato', () => {
   const doc = readFileSync(new URL('../../docs/CLASICOS.md', import.meta.url), 'utf8'), src = readdirSync(new URL('../../public/js/views/clasicos-sala/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(`../../public/js/views/clasicos-sala/${f}`, import.meta.url), 'utf8')).join('\n');
-  for (const t of ['¿Qué color pones?', 'Me lo creo', '¡No me lo creo!', 'Te han saltado', '¡Cambio de sentido!', 'Te queda una: ¡dilo!', 'Te quedan 2: echa una y dilo', '¡Le has pillado!', 'Por poco', 'Has puesto', 'La que has echado se queda en la mesa.', 'Esta es para ti', '¡Bien pensado!', 'Esperar un poco más', 'Terminar aquí', 'La mesa está en pausa. No se pierde nada.', 'Se acaba el mazo: a barajar', 'Toca para volver a jugar', '¡Última vuelta! Gana quien tenga menos cartas', 'Se ha acabado el tiempo', 'Repartiendo…', 'Me la quedo', '¡Te pillé!', '¡Última!']) {
+  for (const t of ['¿Qué color pones?', 'Me lo creo', '¡No me lo creo!', 'Te han saltado', '¡Cambio de sentido!', 'Te queda una: ¡dilo!', 'Te quedan 2: echa una y dilo', '¡Le has pillado!', 'Por poco', 'Has puesto', 'La que has echado se queda en la mesa.', 'Esta es para ti', '¡Bien pensado!', 'Esperar un poco más', 'Terminar aquí', 'La mesa está en pausa. No se pierde nada.', 'Se acaba el mazo: a barajar', 'Toca para volver a jugar', '¡Última vuelta! Gana quien tenga menos cartas', 'Se ha acabado el tiempo', 'Repartiendo…', 'Me la quedo', '¡Te pillé!', '¡Última!', '¡Otra vez tú!', 'Después vas tú', 'elige ya la tuya', 'No tienes ninguna: toca el mazo']) {
     assert.ok(doc.includes(t), `no está en el contrato: ${t}`); assert.ok(src.includes(t), `no está en la mesa: ${t}`);
   }
 });

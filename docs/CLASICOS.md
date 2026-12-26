@@ -639,19 +639,24 @@ Espera: código enorme, copiar código y enlace, quién juega con su guía, resu
 
 - **Centro**: mazo y montón. Se roba tocando el mazo; cuando no hay otra cosa que hacer, brilla. La mesa cambia de color con el color que manda, y debajo del montón lo dice una chapa con su forma y su nombre.
 - **Sentido**: flechas quietas alrededor de las pilas y una luz que da la vuelta.
-- **Sitios**: en el sentido de las agujas, yo abajo; «el siguiente» de salida es el de mi izquierda. Cada uno: dorsos (hasta 7), cara, nombre y **cuántas le quedan**. Turno: placa dorada y aro que se gasta.
+- **Sitios**: en el sentido de las agujas, yo abajo; «el siguiente» de salida es el de mi izquierda. Cada uno: dorsos (hasta 7), cara, nombre y **cuántas le quedan**.
+- **A quién le toca** se ve sin leer y sin distinguir colores: por tamaño, sitio y forma.
+  - **Le toca a otra persona**: su cara crece y lleva el aro que se gasta y, bajo el nombre, la etiqueta «Le toca»; un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`, en `colocar.js`: no tapa su cara ni enseña media punta si hay una pila delante). Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas, y sobre ellas hay un velo. Las que se pueden dejar elegidas, y la elegida, no lo llevan.
+  - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s, entre las pilas y mi franja, sin tapar nada ni recoger toques; la franja entera se enciende, con la barra del tiempo, y sale luz de detrás de mi mano; el haz apunta hacia mí. Si hay cartel de lo que ha pasado («+2 para Leo»), va primero, y el mío detrás; si ese ya dice «Te toca», basta con él. Se quita al jugar. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
+  - **Voy después**: la franja lo dice en una chapa clara, «Después vas tú». Con dos personas no se pone: es siempre así.
+  - **En el cálculo**, le toca a quien calcula; en la duda del +4, a quien decide. En pausa y entre rondas, a nadie: ni haz, ni etiqueta, ni velo sobre los demás. Mirando es igual, sin mi cara.
 - **Mi mano**: por color y, dentro, por número; especiales al final y comodines a la derecha. Normal: abanico si asoman 44 px de cada carta (38 tumbada); si no, 2 o 3 filas. Con cálculo, **nunca se pisan**: 1 a 3 filas.
 - **Muchas cartas**: si con tres filas cada carta bajaría de 44 px de ancho (hacia las 20), las tres filas se deslizan de lado juntas, con flechas de 44 px a los lados, las que valen primero y «21 cartas» a la vista.
 - **Un toque echa la carta.** Las que no valen se ven apagadas pero se leen; tocadas, tiemblan un poco y dicen por qué.
 
 | Estado | Captura | Qué se ve |
 |---|---|---|
-| Mi turno | `20-` | las que valen suben y brillan; «Echa rojo o un 5» |
-| Turno ajeno | `21-` | mi mano entera, sin apagar |
+| Mi turno | `20-` | «¡Te toca!» un momento; la franja encendida; las que valen suben y brillan; «Echa rojo o un 5» |
+| Turno ajeno | `21-` | su sitio destacado, con el haz y «Le toca»; su cara en la franja; mi mano, con un velo |
 | Elegida por adelantado | `36-` | sube con la chapa «Elegida»; se cambia tocando otra |
 | Elegir color | `30-` | cuatro botones con forma, nombre y «Tienes 2». Con un +4 de farol, el aviso de §3.4 |
 | **¿Te crees el +4?** | `38-` | la carta, el color de antes, y «Me lo creo» / «¡No me lo creo!» **con dibujo**: «4 cartas → mi cara»; una lupa con «4 → Hugo» y «6 → mi cara». Los demás: «Leo se lo piensa…» |
-| No tengo | `31-` | mano apagada y mazo brillando |
+| No tengo | `31-` | la franja encendida, mano apagada y mazo brillando |
 | Robada que vale | `32-` | «Echarla» · «Me la quedo» |
 | Me quedan dos | `33-` | botón rojo grande «¡Última!» |
 | Cambio de sentido · +2 | `34-` `35-` | cartel corto y flechas; cartas que vuelan y «Pierde turno» |
@@ -662,7 +667,7 @@ Espera: código enorme, copiar código y enlace, quién juega con su guía, resu
 | Fallo | `41-` | la solución en grande, lo que se ha puesto, el truco y «Robas 2 cartas». Se queda hasta «Seguir» o mi turno |
 | Calcula otra persona | `42-` | la carta sin operación, «Vega hace el cálculo…», y **la mía** con «¿Y tú?» |
 
-Capas, de abajo arriba: mesa → flechas → sitios → pilas → mano → cartel → panel → cartas que vuelan. El cartel sale debajo de las pilas, nunca encima.
+Capas, de abajo arriba: mesa → haz → flechas → sitios → pilas → mano → cartel → panel → cartas que vuelan. El cartel sale debajo de las pilas, nunca encima.
 **Teclado de números** (`teclado.js`): vertical, abajo, tapando la mano y no la mesa; ancho, panel en el centro; tumbado, operación a la izquierda y teclado a la derecha. Lo usan calcular, «¿Y tú?» y Repasar.
 
 ### 10.5 El final (`50-`, `51-`, `52-`)
@@ -691,7 +696,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos
 - Nada que se reutilice se deja escondido con `fill: both`: las salidas se hacen con una clase que se quita (lección de El Gran Viaje).
 - Sonidos (`audio/clasicos.js`, sintetizados como los demás): roce al repartir y robar, golpe suave al caer, uno por especial, campana en «¡Última!» y «¡Última vuelta!». Fallar no suena mal. Respetan los ajustes de siempre.
 - Una jugada que llega tarde de verdad (`stale`): la carta vuelve a la mano en 200 ms, sin cartel ni sonido.
-- La guía de cada cual: contenta en mi turno, piensa mientras alguien calcula, se sorprende con +2 y +4, celebra al ganar. Su bocadillo dura 2,6 s y se calla mientras hay cartel.
+- La guía de cada cual: contenta en mi turno, piensa mientras alguien calcula, se sorprende con +2 y +4, celebra al ganar. Su bocadillo dura 2,6 s y se calla mientras hay cartel; el de empezar mi turno («¡A por una carta!») sale al quitarse «¡Te toca!».
 - Los rótulos («Clásicos», «La Última Carta») llevan los anchos de letra en una tabla, para no depender de que la fuente haya cargado.
 
 ## 11. Accesibilidad
@@ -719,8 +724,8 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 | Crear | Cuánto dura: Una ronda · Tres, a puntos · Hasta 500, la larga · Cartas 7 · 5 · Ritmo: Normal · Con calma · Se puede mirar · De 2 a 8 · Lo mejor, de 3 a 5 (con cálculo: De 2 a 6 · Lo mejor, de 2 a 4) · Con 5 cartas, unos 8 min. · ¡Crear sala! |
 | Como en mi casa | Cuatro reglas, todas apagadas · Acumular los +2 — Contestas con otro +2 y roba el siguiente · Robar hasta que puedas — Cinco como mucho · El 7 y el 0 cambian manos — Con un 7, con quien quieras. Con un 0, giran todas · El +4, cuando quieras — Vale siempre y no se duda |
 | Espera | Código de la sala · Copiar código · Copiar enlace · «En otro aparato: «Tengo un código» y estas letras.» · Quién juega · Manda en la sala · ¡Ya está aquí! · Libre · Cambiar · Reglas de siempre · Mi nivel: 3.º — Solo lo ves tú · «Sois 4: con 5 cartas, unos 8 min.» — Cambiar a 5 · ¡Cuando queráis! · ¡Repartir! |
-| Mi turno | «¡Te toca!» · «Echa rojo o un 5» · «No tienes ninguna: toca el mazo y roba una» |
-| Turno ajeno | «Le toca a Leo» · «Leo elige color…» · «Leo hace el cálculo…» · «Leo se lo piensa…» · «Elegida» |
+| Mi turno | «¡Te toca!» · «¡Otra vez tú!» · «Echa rojo o un 5» · «No tienes ninguna: toca el mazo» (en voz alta, «… y roba una») |
+| Turno ajeno | «Le toca a Leo» · «Le toca» (en su sitio) · «Después vas tú» · «Después vas tú: elige ya la tuya» · «Leo elige color…» · «Leo hace el cálculo…» · «Leo se lo piensa…» · «Elegida» |
 | Robada que vale | «¡Esta vale!» — Echarla · Me la quedo |
 | Color | «¿Qué color pones?» · Tienes 2 · No tienes · «¡Ahora, azul!» · «Tienes rojo: si no se lo cree, robas tú 4» |
 | El +4 | «¿Te crees el +4 de Hugo?» · «Solo vale si no tenía ninguna carta de color rojo.» · Me lo creo — Robas 4 y pierdes el turno · ¡No me lo creo! — Si tenía, roba 4 Hugo. Si no, robas 6 |

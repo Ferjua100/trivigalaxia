@@ -3,6 +3,7 @@
 //   layout({ w, h, others, cards, calc, watching, text }) → todo lo que hace falta para pintar y para hacer volar cartas, en píxeles de la mesa
 //   sortHand(ids, { first })                              el orden de la mano: por color y, dentro, por número; especiales detrás y comodines al final
 //   seatsAround(seats, me)                                los demás, en el sentido de las agujas desde mi izquierda
+//   beamTo(L, i)                                          el haz que señala a quien le toca: su giro y hasta dónde llega. `i`: su lugar en L.seats; -1, yo
 //
 // La mesa sale de la ventana, de cuánta gente hay y de cuántas cartas se tienen: no hay tamaños escritos en ningún otro sitio. Tres formas:
 //   'flat' tumbada (baja y más ancha que alta) · 'wide' ancha (ordenador) · 'tall' de pie (lo demás)
@@ -86,15 +87,43 @@ export function layout({ w, h, others: k, cards: n, calc, watching = false, text
   const cx = F.x + F.w / 2, cy = F.y + F.h / 2 + dy / 2, py = cy - chip(pw) / 2;
   const handTop = h - 8 - hand.height, handLeft = hand.slide ? (wide ? 272 : small ? 9 : 20) + 48 : w / 2, handW = hand.slide ? w - handLeft * 2 : hand.width;
   const at = spots(hand, n, calc);
+  // «¡Te toca!» va en el hueco entre las chapas de las pilas y lo mío (la franja, o la mano con las que suben), tan grande como quepa
+  const under = py + pw * 0.75 + chip(pw) + 3, over = (form === 'tall' ? h - foot - youH - 10 : handTop - (hand.rows === 1 ? hand.cw * 0.15 : 0) - 7), gap = over - under;
+  const beside = seats.filter((s) => s.y + av * 0.8 > under && s.y - av * 0.8 < over).map((s) => 2 * (Math.abs(s.x - cx) - av * 0.95));             // entre quienes estén a los lados
+  const size = Math.max(18, Math.min(small ? 34 : 54, (gap - 14) / 1.8, ...beside.map((free) => free / 7.8))), point = gap >= size * 2.35 + 16;
   return {
     form, small, text, field: F, av: round(av), seats, pw: round(pw), rx: round(rx), ry: round(ry), dy: round(dy), center: { x: round(cx), y: round(cy) },
     deck: { x: round(cx - pw * 0.725), y: round(py), w: round(pw) }, pile: { x: round(cx + pw * 0.725), y: round(py), w: round(pw) },
-    you: { h: round(youH), bottom: round(foot + (flat ? 6 : 0)), x: flat ? 29 : small ? 29 : wide ? 60 : 55, y: round(flat ? h - foot - 76 : wide ? h - 90 : h - foot - youH / 2) },
+    you: { h: round(youH), bottom: round(foot + (flat ? 6 : 0)), x: round(w / 2), y: round(handTop + hand.height / 2) },
     /** Dónde van los carteles: debajo de las pilas y sin tapar lo de abajo. Es su centro; en un móvil de pie, su borde de abajo (los de dos líneas crecen hacia arriba). */
     sign: { x: round(cx), y: round(flat ? F.y + F.h - 18 : form === 'tall' && small ? Math.min(cy + ry + 26, F.y + F.h + 10) : Math.min(cy + ry + 4, F.y + F.h - 26)) },
+    mine: { y: round(under + (gap - (point ? size * 0.5 : 0)) / 2), size: round(size), point },
     hand: { ...hand, cw: round(hand.cw), height: round(hand.height), width: round(hand.width), top: round(handTop), left: round(handLeft), view: round(handW) }, spots: at,
     watching,
   };
+}
+/** Dónde entra en una caja (centro y medio lado) la línea que sale de `o` hacia (ux, uy): su distancia, o infinito si no la toca. */
+const enters = (o, ux, uy, { x, y, hw, hh }) => {
+  const a = [(x - hw - o.x) / ux, (x + hw - o.x) / ux].sort((p, q) => p - q), b = [(y - hh - o.y) / uy, (y + hh - o.y) / uy].sort((p, q) => p - q), near = Math.max(a[0], b[0]);
+  return near > 0 && near <= Math.min(a[1], b[1]) ? near : Infinity;
+};
+/**
+ * El haz de luz que señala a quien le toca: de dónde sale (x, y), sus grados (0, a la derecha; 90, hacia mí), su largo y si se ve la punta.
+ * Sale del centro; si las pilas lo taparían casi entero, de la altura de su cara. Acaba justo antes de su cara y su placa, o en el borde si me toca a mí.
+ */
+export function beamTo({ center, seats, field: F, av, deck, pile }, i) {
+  const s = seats[i];
+  if (!s) return { ...center, r: 90, length: round(F.y + F.h - av * 0.5 - 20 - center.y), tip: true };
+  const face = { x: s.x, y: s.y - av * 0.33, hw: av * 0.72, hh: av * 0.7 }, plate = { x: s.x, y: s.y + av * 0.45 + 8, hw: av * 0.95, hh: av * 0.32 + 8 };
+  const piles = [deck, pile].map((p) => ({ x: p.x, y: p.y + p.w * 0.17, hw: p.w / 2 + 4, hh: p.w * 0.92 }));
+  const from = (o) => {
+    const far = Math.hypot(face.x - o.x, face.y - o.y) || 1, ux = (face.x - o.x) / far || 1e-6, uy = (face.y - o.y) / far || 1e-6, length = Math.max(0, Math.min(enters(o, ux, uy, face), enters(o, ux, uy, plate), far) - 4);
+    let seen = 4;                             // lo que se ve, desde la punta hasta la primera pila
+    while (seen < length && !piles.some((p) => Math.abs(o.x + ux * (length - seen) - p.x) < p.hw + 6 && Math.abs(o.y + uy * (length - seen) - p.y) < p.hh + 6)) seen += 4;
+    return { x: round(o.x), y: round(o.y), r: round((Math.atan2(uy, ux) * 180) / Math.PI), length: round(length), tip: seen > 24, seen };
+  };
+  const straight = from(center), level = straight.seen < 64 ? from({ x: center.x, y: face.y }) : straight;
+  return level.seen > straight.seen + 8 ? level : straight;
 }
 /** Las flechas quietas de la órbita, desde su centro. */
 export const orbitMarks = ({ rx, ry }, count = 14) => Array.from({ length: count }, (_, i) => {

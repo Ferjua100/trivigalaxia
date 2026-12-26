@@ -90,6 +90,65 @@ test('«¡Última!» y «Pierde turno» se leen enteros en la cara de cualquiera
   }
   assert.deepEqual(wrong, []);
 });
+/* ───── a quién le toca ───── */
+const seguido = (room, change = () => {}) => { const r = structuredClone(room); change(r); return r; };
+const ajeno = (seat, id = 'turno-ajeno') => seguido(EXAMPLES[id], (r) => { r.events = []; r.state.phase = 'play'; r.state.turn = seat; r.state.next = null; r.state.you.can = []; r.clock = { ...r.clock, seat, kind: 'play' }; });
+test('le toca a otra persona: su cara en la franja, su etiqueta y el haz hacia su sitio; la mía, con mis cartas', O, async (t) => {
+  const page = await abrir(t, 'vacia=1'), wrong = []; if (!page) return;
+  for (const [width, height] of SIZES) for (const [id, seats] of [['turno-ajeno', [1, 2, 3]], ['ocho-veinte', [1, 2, 3, 4, 5, 6, 7]]]) for (const seat of seats) {
+    await page.setViewportSize({ width, height }); await page.evaluate(() => window.muestra.ver('mi-turno')); await poner(page, { ...ajeno(seat, id), seq: 9000 + seat, turnSeq: 9000 + seat }); await page.waitForTimeout(40);
+    const name = EXAMPLES[id].people.find((p) => p.seat === seat).name, out = await page.evaluate((who) => {
+      const bad = [], $ = (s) => [...document.querySelectorAll(s)], shapes = (e) => [...e.querySelector('svg').querySelectorAll('path, circle, ellipse, rect')].map((x) => ['d', 'cx', 'cy', 'fill'].map((k) => x.getAttribute(k)).join()).filter((x) => !/url/.test(x)).join('|');
+      const [row] = $('.cme__yo .is-quien:not([hidden])'), [mine] = $('.cme__yo .is-mia'), at = $('.cme__sitio.is-turn'), seen = (e) => e.checkVisibility({ visibilityProperty: true });
+      if (at.length !== 1 || !at[0].textContent.includes(who)) return [`marcados: ${at.map((e) => e.textContent)}`];
+      if (!row || !seen(row)) return ['no hay cara en la franja'];
+      if (shapes(row) !== shapes(at[0].querySelector('.cme__cara'))) bad.push('la cara de la franja no es la de quien juega'); if (shapes(row) === shapes(mine)) bad.push('sale mi cara');
+      const a = row.getBoundingClientRect(), b = mine.getBoundingClientRect(), title = $('.cme__estado b')[0]; if (!title.textContent.endsWith(who)) bad.push(title.textContent); if ((b.left < a.right && b.top < a.bottom) || b.width >= a.width) bad.push('mi cara, donde la suya');
+      const tag = $('.cme__toca'); if (tag.length !== 1 || !at[0].contains(tag[0]) || tag[0].textContent !== 'Le toca') bad.push('etiqueta');
+      const name2 = at[0].querySelector('.cme__placa b'); if (name2.scrollWidth > name2.clientWidth + 1) bad.push(`nombre cortado: ${name2.clientWidth} de ${name2.scrollWidth}`);
+      const m = new DOMMatrix(getComputedStyle($('.cme__haz')[0]).transform), f = at[0].querySelector('.cme__cara').getBoundingClientRect(), o = $('.cme')[0].getBoundingClientRect(), dx = f.left + f.width / 2 - o.left - m.e, dy = f.top + f.height / 2 - o.top - m.f, off = Math.abs(Math.atan2(m.a * dy - m.b * dx, m.a * dx + m.b * dy));
+      if ($('.cme__haz')[0].hidden || off > 0.35) bad.push(`el haz se desvía ${off.toFixed(2)}`);
+      if (f.width < 1.15 * $('.cme__sitio:not(.is-turn) .cme__cara')[0].getBoundingClientRect().width) bad.push('su cara no es más grande');
+      if (getComputedStyle($('.cme__carta')[0], '::after').opacity < 0.7) bad.push('mis cartas, sin velo');
+      return bad;
+    }, name); wrong.push(...out.map((x) => `${name} en ${width}×${height}: ${x}`));
+  }
+  assert.deepEqual(wrong, []);
+  // en pausa y entre rondas no le toca a nadie; mirando, la cara de quien juega y ninguna mía
+  for (const id of ['en-pausa', 'a-solas', 'entre-rondas']) { await page.evaluate((x) => window.muestra.ver(x), id); assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('.is-turn, .cme__toca').length, document.querySelector('.cme__haz').hidden, document.querySelector('.is-quien').hidden, document.querySelector('.cme').classList.contains('is-mine')]), [0, true, true, false], id); }
+  await page.evaluate(() => window.muestra.ver('mirando')); assert.ok(await page.isVisible('.cme__yo .is-quien')); assert.equal(await page.isVisible('.cme__yo .is-mia'), false);
+  assert.deepEqual(page.fallos, []);
+});
+test('«¡Te toca!» sale grande en mi turno, no tapa ni roba nada y se va al jugar', O, async (t) => {
+  const page = await abrir(t, 'vacia=1'), wrong = []; if (!page) return;
+  for (const [width, height] of SIZES) for (const cls of [null, 'large-text', 'dyslexia']) for (const id of ['mi-turno', 'nada-que-echar', 'dos-personas', 'ocho-veinte', 'ultima-vuelta']) {
+    await page.setViewportSize({ width, height }); await page.evaluate(([c, x]) => { document.documentElement.classList.remove('large-text', 'dyslexia'); if (c) document.documentElement.classList.add(c); window.muestra.ver(x); }, [cls, id]); await page.waitForTimeout(50);
+    const out = await page.evaluate(() => {
+      const bad = [], sign = document.querySelector('.cme__cartel:not([hidden]) .is-mio'); if (!sign) return ['no sale'];
+      const a = sign.getBoundingClientRect(); if (a.left < 0 || a.right > innerWidth) bad.push('se sale');
+      for (const e of document.querySelectorAll('.cme__mazo > span, .cme__pila, .cme__robar, .cme__color, .cme__carta, .cme__yo, .cme__placa, .cme__ultima')) { const b = e.getBoundingClientRect(); if (b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`tapa ${e.className || e.parentElement.className}`); }
+      for (const q of ['.cme__cartel', '.cme__cartel .is-mio', '.cme__haz', '.cme__haz b']) if (getComputedStyle(document.querySelector(q)).pointerEvents !== 'none') bad.push(`${q} roba toques`);
+      return [...new Set(bad)];
+    }); wrong.push(...out.map((x) => `${id} en ${width}×${height}${cls ?? ''}: ${x}`));
+  }
+  assert.deepEqual(wrong, []);
+  await page.evaluate(() => document.documentElement.classList.remove('large-text', 'dyslexia')); await page.setViewportSize({ width: 390, height: 844 });
+  const sign = () => page.evaluate(() => document.querySelector('.cme__cartel:not([hidden])')?.textContent ?? null), room = EXAMPLES['mi-turno'], id = room.state.you.can.find((c) => c[0] !== 'w');
+  await page.evaluate(() => window.muestra.ver('mi-turno')); assert.equal(await sign(), '¡Te toca!'); assert.ok(await page.evaluate(() => document.querySelector('.cme').classList.contains('is-mine')));
+  await page.click(`[data-card="${id}"]`); assert.equal(await sign(), null, 'al echar la carta, se va'); assert.deepEqual(await hecho(page), [{ type: 'play', card: id }]);
+  // si deja de tocarme sin jugar (se acaba el tiempo), también
+  await page.evaluate(() => window.muestra.ver('mi-turno')); await poner(page, { ...ajeno(1), seq: 9001, turnSeq: 9001 }); assert.equal(await sign(), null);
+  // con lo que ha pasado: primero su cartel y luego el mío. Si el suyo ya lo dice, solo ese
+  await poner(page, { ...EXAMPLES['descansa-alguien'], seq: 9002, turnSeq: 9002 }); assert.equal(await sign(), '+2 para Leo'); await page.waitForFunction(() => document.querySelector('.cme__cartel').textContent === '¡Te toca!', null, { timeout: 3000 });
+  await poner(page, { ...ajeno(1), seq: 9003, turnSeq: 9003 }); await poner(page, { ...EXAMPLES['farol-cazado'], seq: 9004, turnSeq: 9004 }); assert.match(await sign(), /^¡Era un farol!.*Te toca$/); await page.waitForFunction(() => document.querySelector('.cme__cartel').hidden, null, { timeout: 5000 });
+  assert.deepEqual(page.fallos, []);
+});
+test('entre dos, tras un Salta vuelve a tocarme: lo dice otra vez', O, async (t) => {
+  const page = await abrir(t, 'ver=dos-personas'); if (!page) return;
+  const room = seguido(EXAMPLES['dos-personas'], (r) => { r.seq += 1; r.turnSeq += 1; r.animMs = 0; r.events = [{ t: 'play', seat: 0, card: r.state.top, color: r.state.color }, { t: 'skipped', seat: 1, why: 'skip' }, { t: 'turn', seat: 0 }]; });
+  await page.waitForFunction(() => document.querySelector('.cme__cartel').hidden, null, { timeout: 6000 }); await poner(page, room);
+  assert.equal(await page.innerText('.cme__cartel'), '¡OTRA VEZ TÚ!'); assert.ok(await page.isVisible('.cme__salto')); assert.deepEqual(page.fallos, []);
+});
 test('las operaciones más largas que salen, con palabras y con dos signos, caben al calcular, al fallar y al ofrecerlas', O, async (t) => {
   const page = await abrir(t, 'vacia=1'); if (!page) return;
   const wrong = [], cases = [['calcular-yo', '15 : 3', '.cmp-calc .cmp-calc__op', '.cmp-calc'], ['fallo-propio', 'La mitad de 90', '.is-fail .cmp-calc__op', '.cmp-calc'], ['calcula-otra', '8 × 6', '.cme__mira', 'body']];

@@ -18,7 +18,7 @@ export default function createProfileService(ctx) {
    * @returns {object} ver docs/API.md §15. Lanza 'not_found' si no existe.
    */
   function get(viewer, username) {
-    const { users, progression, packs, achievements, friends, stats, crosswords } = ctx.services;
+    const { users, progression, packs, achievements, friends, stats, crosswords, classics } = ctx.services;
     const user = users.getByUsername(username);
     if (!user) throw errors.notFound('No encontramos a ningún jugador con ese apodo.');
     const relation = friends ? friends.relation(viewer.id, user.id) : viewer.id === user.id ? 'self' : 'none';
@@ -40,6 +40,7 @@ export default function createProfileService(ctx) {
         featured: achievements?.featured(user.id, FEATURED_ACHIEVEMENTS) ?? [],
       },
       crosswords: close ? crosswords?.records(user.id) ?? null : null,
+      classics: close ? classics?.records(user.id) ?? null : null,
       stats: close ? stats?.summary(user.id) ?? null : null,
       relation,
       friends: close ? friends?.countFriends(user.id) ?? 0 : null,

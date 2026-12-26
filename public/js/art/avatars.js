@@ -1100,6 +1100,32 @@ function frameNodes(fr, d, anim) {
         sparks,
       ];
     }
+    // ── Clásicos (docs/CLASICOS.md §9.4) ──
+    case 'cards': {
+      const arc = (i) => P(`M${polar(50, 50, 49.5, i * 90 - 90).join(' ')}A49.5 49.5 0 0 1 ${polar(50, 50, 49.5, i * 90).join(' ')}`, null, { stroke: cs[i % cs.length], 'stroke-width': 6.4 });
+      const card = (c, j) => [R(-7.2, -10, 14.4, 20, 3.4, '#FFFFFF', stroke(ink(c, 0.5), 1.5)), R(-5, -7.8, 10, 15.6, 2.2, c), P(starD(0, 0, 3.9, 1.9, 5, -90), '#FFFFFF', { class: tw(j) })];
+      return [
+        C(50, 50, 49.5, null, { stroke: '#22304F', 'stroke-width': 9.4 }), [0, 1, 2, 3].map(arc),
+        P(`M${polar(50, 50, 50.5, 195).join(' ')}A50.5 50.5 0 0 1 ${polar(50, 50, 50.5, 285).join(' ')}`, null, stroke('#FFFFFF', 1.7, { opacity: 0.7 })),
+        around(4, (i, a) => g({ transform: `translate(${polar(50, 50, 53.5, a - 90).join(' ')}) rotate(${f(a)}) scale(0.94)` }, [
+          g({ transform: 'translate(-5.6 0.9) rotate(-17)' }, card(cs[(i + 1) % cs.length], i)), g({ transform: 'translate(5 -0.6) rotate(12)' }, card(cs[i % cs.length], i + 2)),
+        ]), 45),
+      ];
+    }
+    case 'abacus': {
+      const rods = [[-48, 3], [48, 4], [132, 4], [-132, 3]];      // las cuentas van en los cuatro lados; arriba y abajo se ve la madera
+      const bead = d.sym(g(null, [E(0, 0, 3.9, 5.6, false), P('M-1.4-3.4C-2.3-1.6-2.3 1-1.5 2.6', null, stroke('#FFFFFF', 1.1, { opacity: 0.75 }))]));
+      const peg = (a) => g({ transform: `translate(${polar(50, 50, 52, a).join(' ')})` }, [C(0, 0, 5.4, lg, stroke(ik, 1.5)), C(-1.5, -1.6, 1.5, '#FFFFFF', { opacity: 0.7 })]);
+      return [
+        C(50, 50, 48.6, null, { stroke: ik, 'stroke-width': 7 }), C(50, 50, 48.6, null, { stroke: lg, 'stroke-width': 4.6 }),
+        C(50, 50, 54.6, null, { stroke: ik, 'stroke-width': 3 }), C(50, 50, 54.6, null, { stroke: tint(c0, 0.45), 'stroke-width': 1.2 }),
+        rods.map(([mid, n], r) => Array.from({ length: n * 2 }, (_, i) => {
+          const a = mid - 45 + (i < n ? 8 + i * 8.6 : 82 - (2 * n - 1 - i) * 8.6), c = cs[2 + ((i < n ? r : r + 1) % (cs.length - 2))];
+          return g({ transform: `rotate(${f(a + 90)} 50 50) translate(50 -4.6) rotate(0)` }, [use(bead, { fill: c, ...stroke(ink(c, 0.5), 1.3), class: i === n - 1 || i === n ? tw(r) : null })]);
+        })),
+        [-93, -3, 87, 177].map((a) => peg(a + 3)),
+      ];
+    }
     default:
       // Los doce de los crucigramas gigantes van en su archivo; un estilo que no se conozca sale como un anillo.
       return GIANT_FRAMES[fr.style]?.({ cs, d, anim, tw }) ?? ring(49.5, 7);
@@ -1156,4 +1182,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', ...GIANT_FRAME_STYLES];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', 'cards', 'abacus', ...GIANT_FRAME_STYLES];

@@ -1,5 +1,5 @@
 // TriviGalaxia · Arte — el portal «¿A qué jugamos hoy?»: una tarjeta grande y viva por juego. Preparado para dos, tres o cuatro.
-// Estilos: ./portal.css (CRU_PORTAL_CSS), y /js/art/art.css por Lumi, los planetas y el cohete. Interfaz: docs/CRUCIGRAMAS.md, «Arte».
+// El dibujo de Clásicos está en art/clasicos/portada.js. Estilos: ./portal.css (CRU_PORTAL_CSS), y /js/art/art.css por Lumi, los planetas y el cohete. Interfaz: docs/CRUCIGRAMAS.md, «Arte».
 import { h } from '../../core/dom.js';
 import { root, P, C, E, R, g, defs, el as nodo, starD, stroke, spark, rng } from '../core.js';
 import { icon } from '../icons.js';
@@ -73,8 +73,14 @@ function escenaPronto() {
   return [pon(s, [R(0, 0, 640, 460, 0, d.lin(['#3A4468', '#5D6A94'])), Array.from({ length: 24 }, () => spark(q.r(20, 620), q.r(20, 330), q.r(4, 10), '#FFFFFF', { opacity: 0.5 })), E(320, 392, 170, 22, '#1B2140', { opacity: 0.5 }), R(200, 210, 240, 180, 16, k.v('#8E9CC8'), k.o('#4A5788', 7)), R(180, 170, 280, 56, 14, k.v('#A9B6DE'), k.o('#4A5788', 7)), R(298, 170, 44, 220, 0, '#FFD166', { opacity: 0.95 }), P('M320 168Q236 92 236 140T320 168Q404 92 404 140T320 168Z', k.v('#FFD166'), k.o('#C2822A', 6)), letra('?', 250, 338, 96, '#FFFFFF'), letra('?', 392, 338, 96, '#FFFFFF')])];
 }
 const ESCENAS = { trivia: escenaTrivial, crosswords: escenaCrucigramas };
+/** El de Clásicos trae la baraja detrás: solo lo baja quien tiene ese juego. views/juegos.js lo pide antes, y entonces ya sale puesto. */
+const LEJOS = { classics: () => import('../clasicos/portada.js').then((m) => m.sceneClassics()) };
 /** Dibujo grande de un juego (se adapta a su hueco). Un juego sin dibujo propio lleva el paquete de «muy pronto». */
-export const gameArtEl = (id) => h('span.cru-juego__escena', { aria: { hidden: 'true' } }, (ESCENAS[id] ?? escenaPronto)());
+export function gameArtEl(id) {
+  const escena = h('span.cru-juego__escena', { aria: { hidden: 'true' } }, LEJOS[id] ? null : (ESCENAS[id] ?? escenaPronto)());
+  LEJOS[id]?.().then((nodos) => escena.append(...nodos), () => escena.append(...escenaPronto()));
+  return escena;
+}
 
 /**
  * El portal entero.

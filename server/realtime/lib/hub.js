@@ -6,12 +6,11 @@
 // Todo el estado vive en memoria dentro del hub (uno por servidor): nada en variables de módulo. Al apagarse
 // ordenadamente, restart.js guarda las salas en la base y las recupera al arrancar (docs/AULA.md §4): lo que se añada a
 // una sala o a un jugador tiene que poder ir en un JSON o tratarse allí.
-import { randomInt } from 'node:crypto';
-import { ONLINE_MODES, ROOM, leagueFor, levelFromXp } from '../../../shared/constants.js';
+import { ONLINE_MODES, leagueFor, levelFromXp } from '../../../shared/constants.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
 import { knowsFormat } from '../../../shared/formats.js';
 import { errors } from '../../lib/errors.js';
-import { containsProfanity, normalizeUsername } from '../../lib/profanity.js';
+import { normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
 import { applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, parseGuestName, rtError } from './config.js';
@@ -21,9 +20,9 @@ import { createResults } from './results.js';
 import { createMatchmaking } from './matchmaking.js';
 import { createInvites } from './invites.js';
 import { createRestart } from './restart.js';
+import { newCode, releaseElsewhere } from './shared-seats.js';
 
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
-const CODE_ATTEMPTS = 50;
 const BROADCAST_SOON_MS = 150;
 const DELETED_PLAYER_NAME = 'Jugador eliminado'; // el mismo texto que usa services/accountData en el historial
 
@@ -142,15 +141,6 @@ export function createHub(ctx) {
 
   // ───────── salas ─────────
 
-  function newCode() {
-    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
-      let code = '';
-      for (let i = 0; i < ROOM.codeLength; i++) code += ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)];
-      if (!hub.rooms.has(code) && !ctx.services.crosswordRooms?.rooms.has(code) && !ctx.services.boardRooms?.rooms.has(code) && !containsProfanity(code)) return code;
-    }
-    throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
-  }
-
   /** Una sala vacía en fase de espera ('lobby'), sin meterla en el hub. */
   hub.blankRoom = ({ code, mode, config, hostKey = null }) => {
     const now = ctx.now();
@@ -168,7 +158,7 @@ export function createHub(ctx) {
 
   /** Crea una sala vacía en fase de espera. */
   hub.createRoom = ({ mode, config, hostKey = null }) => {
-    const room = hub.blankRoom({ code: newCode(), mode, config, hostKey });
+    const room = hub.blankRoom({ code: newCode(ctx), mode, config, hostKey });
     hub.rooms.set(room.code, room);
     return room;
   };
@@ -285,20 +275,19 @@ export function createHub(ctx) {
   };
 
   /** Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. */
-  hub.releaseOwn = (key, exceptRoom = null) => {
+  hub.releaseOwn = (key, { except = null } = {}) => {
     const seat = hub.seats.get(key);
-    if (!seat || seat.room === exceptRoom) return;
+    if (!seat || seat.room === except) return;
     if (isPlaying(seat.room)) {
       throw rtError('already_in_room', 'Ya estás en una partida. Termínala o sal de ella antes de entrar en otra.', 409, { code: seat.room.code });
     }
     hub.leave(seat.room, seat.member, 'left');
   };
 
-  /** Lo mismo en los tres hubs: nadie se sienta aquí mientras juega un crucigrama en línea (docs/CRUCIGRAMAS.md §6.6) o al tablero (docs/TABLERO-ONLINE.md §6), ni al revés. */
+  /** Lo mismo en todos los juegos: nadie se sienta aquí mientras juega en otro (crucigramas, tablero, clásicos), ni al revés (shared-seats.js). */
   hub.releaseSeat = (key, exceptRoom = null) => {
-    ctx.services.crosswordRooms?.releaseOwn(key);
-    ctx.services.boardRooms?.releaseOwn(key);
-    hub.releaseOwn(key, exceptRoom);
+    releaseElsewhere(ctx, key, 'online');
+    hub.releaseOwn(key, { except: exceptRoom });
   };
 
   /** Crea una sala privada o de clase y sienta (o pone al mando) a quien la crea. */
@@ -534,6 +523,7 @@ export function createHub(ctx) {
     for (const conn of ctx.gateway.connectionsOfUser(userId)) conn.send(hub.sessionFor(conn));
     ctx.services.crosswordRooms?.permissionChanged(userId);
     ctx.services.boardRooms?.permissionChanged(userId);
+    ctx.services.tableRooms?.permissionChanged(userId);
   };
 
   /**

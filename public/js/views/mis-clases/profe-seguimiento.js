@@ -4,6 +4,7 @@
 import { h, mount, fx, fmtNumber } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, Skeleton, SkeletonRows, StatTile } from '/js/ui/index.js';
+import { CalcSection } from './profe-cuentas.js';
 import { LEVELS, Note, PctPill, StudentName, WEAK, barColor, csvButton, failBox, loadPlanets, pct, planetArt, topicName } from './profe-comun.js';
 
 const PERIODS = [{ value: 7, label: '7 días' }, { value: 30, label: '30 días' }, { value: 'all', label: 'Todo' }];
@@ -30,11 +31,12 @@ export function TopicBars(topics, planets, { sendUrl } = {}) {
 export function ProgressTab({ ctx, id, S, newUrl }) {
   let days = 30, request = 0;
   const csvHref = () => `/api/groups/${id}/progress/csv?days=${days}`, csv = csvButton(csvHref());
-  const body = h('div.mcp-progress');
-  const el = h('div.mcp-tab', h('div.mcp-tools', PeriodPicker(days, (v) => { days = v; csv.href = csvHref(); load(); }), csv), body);
+  const body = h('div.mcp-progress'), calc = CalcSection(ctx, { groupId: id });      // el cálculo va aparte: puede haberlo sin una sola respuesta del Trivial
+  const el = h('div.mcp-tab', h('div.mcp-tools', PeriodPicker(days, (v) => { days = v; csv.href = csvHref(); load(); }), csv), body, calc.el);
 
   async function load() {
     const mine = ++request;
+    calc.load(days);
     if (!body.childNodes.length) mount(body, Skeleton({ variant: 'card', height: '6rem' }), SkeletonRows({ rows: 5 }));
     body.setAttribute('aria-busy', 'true');
     try {
@@ -50,7 +52,7 @@ export function ProgressTab({ ctx, id, S, newUrl }) {
   function paint({ totals, topics, students }, planets) {
     csv.hidden = !students.length;
     if (!totals.answers) {
-      mount(body, EmptyState({ guide: 'lumi', kind: 'resultados', size: 170, title: S.members.length ? 'Nadie ha jugado en este periodo' : 'Aquí verás cómo van', text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
+      mount(body, EmptyState({ guide: 'lumi', kind: 'resultados', size: 170, title: S.members.length ? 'Nadie ha contestado preguntas en este periodo' : 'Aquí verás cómo van', text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
       return;
     }
     const tiles = h('div.mcp-tiles',

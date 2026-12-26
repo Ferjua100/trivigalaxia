@@ -313,6 +313,8 @@ const result = ctx.tx(() => {
 
 | Evento | `data` | Quién lo emite |
 |---|---|---|
+| `classic_end` | `{ game, variant, won, players, reason, … }` | `classics.settle`, una vez por persona y partida de Clásicos. No emite `game_end` |
+| `calc_answer` | `{ ok, skill, level }` | `classics.noteCalc`, cada operación de tu turno. No emite `answer`: el cálculo no entra en las estadísticas del Trivial |
 | `answer` | `{ packId, difficulty, correct, ms, streak, mode, online }` | **base**: `activity.recordAnswer` |
 | `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won, expired? }` (`expired`: la ha cerrado el servidor por caducada) | **base**: `activity.recordGame` |
 | `login_day` | `{ streak }` | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
@@ -892,6 +894,18 @@ fuera de la tienda.
 | `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |
 | `board_saved_rooms` | `id` | salas de «El Gran Viaje» entre un apagado ordenado y el arranque siguiente (migración 540): `version`, `saved_at`, `state` JSON con las claves de las preguntas en juego. Vacía con el juego encendido; no va en las copias | tiempo real |
+
+### Clásicos (migración `565_classics`, `docs/CLASICOS.md` §8)
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `classic_games` | `id`, y `(user_id, game_id)` única | una fila por persona y partida acabada (200 por persona): cómo quedó y lo que cobró. Es lo que impide pagar dos veces | `classics` |
+| `classic_pairs` | `(user_id, rival_id, day)` | cuántas partidas de dos y cuántas operaciones han cobrado hoy juntos. Se vacía al cambiar de día | `classics` |
+| `calc_stats` | `(user_id, day, skill, level)` | aciertos por tipo de operación y nivel, para el profe | `classics` escribe, `groupCalc` lee |
+| `calc_facts` | `(user_id, fact)` | la tabla de multiplicar, casilla a casilla, con las ocho últimas veces | ídem |
+| `calc_resisted` | `(user_id, key)` | las operaciones que se le resisten (60 por persona) | `classics` |
+| `calc_track` | `user_id` | por dónde iba su cálculo, y con qué curso | `classics` |
+| `classic_saved_tables` | `id` | mesas y colas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido; no va en las copias | tiempo real |
 
 ### Varios
 

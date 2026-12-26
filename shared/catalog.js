@@ -104,6 +104,9 @@ export const FRAMES = [
   { id: 'gigante-jardin',      name: 'Enredadera secreta',   style: 'vine',      colors: ['#52B788', '#2D6A4F', '#FF9ECD', '#FFE66D'], rarity: 'epico', obtain: giant('jardin') },
   { id: 'gigante-jugueteria',  name: 'Bloques de colores',   style: 'blocks',    colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4'], rarity: 'epico', obtain: giant('jugueteria') },
   { id: 'gigante-robots',      name: 'Circuito de robot',    style: 'circuit',   colors: ['#7BDFF2', '#5C677D', '#80ED99'], rarity: 'epico', obtain: giant('robots') },
+  // Clásicos (docs/CLASICOS.md §9.4): con el primer nivel de su logro.
+  { id: 'cuatro-colores', name: 'Cuatro colores', style: 'cards',   colors: ['#E5383B', '#FFC300', '#2A9D4A', '#2874D8'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-ganar' } },
+  { id: 'cuentas',   name: 'Cuentas claras', style: 'abacus',    colors: ['#C98A4B', '#7A4A1E', '#FF6B6B', '#FFD166', '#4CC9F0'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-calculo' } },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -160,6 +163,10 @@ export const TITLES = [
   { id: 'constante',   name: 'Constante como el Sol', rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
   { id: 'campeon',     name: 'Campeón de la galaxia', rarity: 'legendario', obtain: { type: 'league', value: 'leyenda' } },
   { id: 'sabio',       name: 'Gran Sabio',            rarity: 'legendario', obtain: { type: 'achievement', value: 'aventura-completa' } },
+  // Clásicos (docs/CLASICOS.md §9.4)
+  { id: 'lince',       name: 'Vista de lince',        rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-pillar' } },
+  { id: 'sin-borron',  name: 'Ni un borrón',          rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-sin-fallo' } },
+  { id: 'buena-mesa',  name: 'El alma de la mesa',    rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-mesa-llena' } },
 ];
 
 export const RARITIES = {

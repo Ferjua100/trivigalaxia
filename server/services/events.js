@@ -23,12 +23,16 @@
 //   'crossword_done'  { kind: 'map'|'daily'|'sent'|'giant'|'expert', map, zone, n, stars, newStars, helps, told, guessed, rows, own, first, onTime, streak, zoneDone, mapDone }
 //   'crossword_online' { mode: 'race'|'duo', quick, won, place, players, rows, own }
 //   'crossword_sent'  { to }
+// De los clásicos (docs/CLASICOS.md §9): tampoco emiten 'answer' ni 'game_end'.
+//   'classic_end'     { game, variant, won, players, reason }      solo partidas de verdad (PRIZES.real) · `won`: con alguien más que haya jugado
+//   'calc_answer'     { ok, skill, level } | { ok: true, side: true }      una operación contestada, o un «¿Y tú?» bien
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const GAME_EVENTS = Object.freeze([
   'answer', 'game_end', 'adventure_level', 'daily_done', 'survival_end', 'timeattack_end', 'ladder_end', 'review_done',
   'login_day', 'purchase', 'pack_owned', 'level_up', 'chest_opened', 'trophies', 'friend_added',
   'crossword_done', 'crossword_online', 'crossword_sent',
+  'classic_end', 'calc_answer',
 ]);
 
 const MAX_DEPTH = 8; // un oyente puede provocar más eventos (logro → planeta → logro...), pero con tope

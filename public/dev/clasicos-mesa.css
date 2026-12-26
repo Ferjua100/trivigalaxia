@@ -1,0 +1,4 @@
+html, body { height: 100%; margin: 0; }
+#mesa-dev { height: 100dvh; } #mesa-dev:has(.indice) { height: auto; }
+.indice { max-width: 60rem; margin: 0 auto; padding: 1rem; } .indice ul { columns: 16rem; padding: 0; list-style: none; } .indice li { padding: .35rem 0; } .indice a { color: #FFD166; }
+.baraja { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; padding: 12px; }

@@ -7,7 +7,8 @@ import { CHESTS, DAILY_LOGIN_REWARDS, LEAGUES, POWERUPS } from '../../shared/con
 import { CATALOG, findItem } from '../../shared/catalog.js';
 import { createRng } from '../../server/lib/rng.js';
 import { GAME_EVENTS } from '../../server/services/events.js';
-import { CHEST_LOOT, DUPLICATE_COINS, WHEEL, WHEEL_SECTORS, describeLoot, droppableItems, publicSector, rollChest, spinWheel } from '../../server/data/loot.js';
+import { HELPS } from '../../shared/crosswords.js';
+import { CHEST_LOOT, DUPLICATE_COINS, WHEEL, describeLoot, droppableItems, publicSector, rollChest, spinWheel, wheelSectors } from '../../server/data/loot.js';
 import { MISSIONS, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, isEligible, missionsOf, pickMissions } from '../../server/data/missions.js';
 import { ACHIEVEMENTS, ACHIEVEMENTS_BY_ID, ACHIEVEMENT_CATEGORIES, REQUIRED_ACHIEVEMENT_IDS, tierName } from '../../server/data/achievements.js';
 import { cycleDayFor, loginRewardBundle } from '../../server/services/daily.js';
@@ -107,28 +108,46 @@ test('botín: solo salen cosméticos comprables o exclusivos de cofre, y todos l
 
 // ───────────────────────── ruleta ─────────────────────────
 
-test('ruleta: 8 sectores bien formados con monedas, comodines, gemas y cofre', () => {
-  assert.equal(WHEEL_SECTORS.length, 8);
+const dayAt = (i) => new Date(Date.UTC(2026, 11, 25 + i)).toISOString().slice(0, 10);
+
+test('ruleta: cada día, 8 sectores bien formados, con monedas, comodines, ayuda de crucigramas y premio estrella', () => {
   assert.equal(WHEEL.freeSpinsPerDay, 1);
-  assert.deepEqual(WHEEL_SECTORS.map((s) => s.index), [0, 1, 2, 3, 4, 5, 6, 7]);
-  assert.equal(WHEEL_SECTORS.reduce((sum, s) => sum + s.weight, 0), 100);
-  assert.deepEqual([...new Set(WHEEL_SECTORS.map((s) => s.kind))].sort(), ['chest', 'coins', 'gems', 'powerup']);
-  for (const sector of WHEEL_SECTORS) {
-    assert.ok(sector.label && sector.icon && sector.weight > 0);
-    if (sector.kind === 'powerup') assert.ok(Object.hasOwn(POWERUPS, sector.powerup));
-    if (sector.kind === 'chest') assert.ok(Object.hasOwn(CHESTS, sector.chest));
-    const shown = publicSector(sector);
-    assert.equal(shown.weight, undefined);
-    assert.equal(shown.bundle, undefined);
+  for (let i = 0; i < 400; i++) {
+    const sectors = wheelSectors(dayAt(i));
+    assert.deepEqual(sectors.map((s) => s.index), [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(sectors.reduce((sum, s) => sum + s.weight, 0), 100);
+    assert.equal(new Set(sectors.map((s) => s.label)).size, 8, 'ninguno repetido');
+    const count = (kind) => sectors.filter((s) => s.kind === kind && !s.star).length;
+    assert.deepEqual([count('coins'), count('powerup'), count('help'), count('gems') + count('chest')], [3, 2, 1, 1]);
+    assert.deepEqual(sectors.filter((s) => s.star).map((s) => s.weight), [6]);
+    for (const sector of sectors) {
+      assert.ok(sector.label && sector.icon && sector.amount > 0);
+      if (sector.kind === 'powerup') assert.ok(Object.hasOwn(POWERUPS, sector.powerup));
+      if (sector.kind === 'chest') assert.ok(Object.hasOwn(CHESTS, sector.chest));
+      if (sector.kind === 'help') assert.ok(Object.hasOwn(HELPS, sector.help));
+      const shown = publicSector(sector);
+      assert.deepEqual([shown.weight, shown.bundle], [undefined, undefined]);
+    }
+    assert.ok(wheelSectors(dayAt(i), { helps: false }).every((s) => s.kind !== 'help'), 'con los crucigramas apagados, ninguna ayuda');
+  }
+});
+
+test('ruleta: los premios cambian cada día y son los mismos para todos', () => {
+  const of = (sectors, kind) => sectors.filter((s) => s.kind === kind && !s.star).map((s) => s.label);
+  for (let i = 0; i < 400; i++) {
+    const today = wheelSectors(dayAt(i)), next = wheelSectors(dayAt(i + 1));
+    assert.deepEqual(wheelSectors(dayAt(i)), today);
+    assert.notEqual(today.find((s) => s.star).label, next.find((s) => s.star).label, 'otro premio estrella');
+    for (const kind of ['powerup', 'help']) assert.ok(!of(today, kind).some((label) => of(next, kind).includes(label)), `otro ${kind}`);
   }
 });
 
 test('ruleta: el sector sale según su peso', () => {
-  const rng = createRng('ruleta');
+  const rng = createRng('ruleta'), sectors = wheelSectors('2026-12-25');
   const hits = new Array(8).fill(0);
   const spins = 20000;
-  for (let i = 0; i < spins; i++) hits[spinWheel(rng).index]++;
-  for (const sector of WHEEL_SECTORS) {
+  for (let i = 0; i < spins; i++) hits[spinWheel(rng, sectors).index]++;
+  for (const sector of sectors) {
     const expected = sector.weight / 100;
     assert.ok(Math.abs(hits[sector.index] / spins - expected) < 0.015, `sector ${sector.index}: ${hits[sector.index] / spins} vs ${expected}`);
   }

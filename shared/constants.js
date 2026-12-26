@@ -83,7 +83,7 @@ export const ONLINE_MODES = {
 export const LADDER = Object.freeze({
   steps: 15,                // peldaños = preguntas
   safeSteps: Object.freeze([5, 10]),   // «estaciones espaciales»: al fallar se cae a la última que se pasó
-  tierSize: 5,              // cada 5 preguntas la dificultad sube un nivel (ladderDifficulties)
+  tierSize: 5,              // preguntas de cada tramo; con la Automática, cada tramo es un nivel más difícil (ladderDifficulties)
   minQuestions: 15,         // preguntas de cuatro opciones y sin sonido que hacen falta entre lo elegido
   lifelines: Object.freeze(['half', 'crowd', 'lumi']),
   // Espera entre confirmar y ver si es correcta, según el tramo (preguntas 1-5, 6-10 y 11-15). Con «menos movimiento», ninguna.
@@ -115,16 +115,16 @@ export const ladderPoints = (table, step) => (step > 0 ? Math.round(LADDER.point
 /** Última estación pasada con `step` peldaños superados: 0, 5 o 10 (con los 15, la cima no hace falta: ya no se puede caer). */
 export const ladderSafeStep = (step) => LADDER.safeSteps.filter((safe) => safe <= step).at(-1) ?? 0;
 /**
- * Dificultad de cada una de las 15 preguntas: 1-5 a la de salida, 6-10 un nivel más y 11-15 dos más. Elegida a mano sube hasta
- * Experto; con la Automática sale de la del curso y no pasa de su tope (Experto solo en 5.º y 6.º). El servidor pasa después cada
- * una por las dificultades que el profe tenga encendidas (la encendida más alta que no la supere).
+ * Dificultad de cada una de las 15 preguntas. Elegida a mano, las 15 son de ese nivel (decisión del dueño, 25-dic). Solo sube con la
+ * Automática: 1-5 a la del curso, 6-10 un nivel más y 11-15 dos más, sin pasar de su tope (Experto solo en 5.º y 6.º). El servidor
+ * pasa después cada una por las dificultades que el profe tenga encendidas (la encendida más alta que no la supere).
  * @param {1|2|3|4|'auto'} difficulty  @param {number} grade curso (1-6)
+ * @param {number|null} [start] nivel de salida, si no es el elegido o el del curso (tabla que baja, nivel apagado por el profe)
  * @returns {number[]}
  */
-export function ladderDifficulties(difficulty, grade) {
-  const auto = difficulty === DIFFICULTY_AUTO;
-  const base = auto ? gradeToDifficulty(grade) : difficulty;
-  const top = auto ? autoMaxDifficulty(grade) : MAX_DIFFICULTY;
+export function ladderDifficulties(difficulty, grade, start = null) {
+  if (difficulty !== DIFFICULTY_AUTO) return Array(LADDER.steps).fill(start ?? difficulty);
+  const base = start ?? gradeToDifficulty(grade), top = autoMaxDifficulty(grade);
   return Array.from({ length: LADDER.steps }, (_, i) => Math.min(top, base + Math.floor(i / LADDER.tierSize)));
 }
 
@@ -251,7 +251,8 @@ export const ROOM = {
 export const CONTROL = {
   switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel',
     'crosswords', 'crosswords-online',   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
-    'board'],                            // «El Gran Viaje», el tablero en línea del Trivial (docs/TABLERO-ONLINE.md §6)
+    'board',                             // «El Gran Viaje», el tablero en línea del Trivial (docs/TABLERO-ONLINE.md §6)
+    'classics'],                         // el juego entero de Clásicos (docs/CLASICOS.md §2.4)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,
   packPriceDefault: 500,

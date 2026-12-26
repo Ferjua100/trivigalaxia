@@ -1,6 +1,6 @@
 # Clásicos: el tercer juego grande, y «La Última Carta»
 
-Contrato único. Con esto, cinco personas construyen a la vez sin preguntarse nada. Estado: **diseño cerrado, sin programar**.
+Contrato único, con el que se construyó por partes. Estado: **hecho y junto** (§16.4); quien lo cambie, cambia también este documento.
 
 - **Clásicos** es el tercer juego del portal, junto a Trivial y Crucigramas: juegos de mesa de siempre, en línea y con amigos.
 - **La Última Carta** es el primero: la baraja clásica de 108 cartas con sus reglas de siempre, en versión **Normal** o **Con cálculo**
@@ -77,7 +77,7 @@ El permiso en línea de cada cuenta vale igual que en lo demás: «solo con cód
 
 ### 2.5 La primera vez
 Cuatro dibujos con una frase, una sola vez, **en la sala de espera** y nunca con la partida en marcha: «Echa una del mismo color o número» · «¿No tienes? Roba una» · «¿Te queda una? ¡Dilo!» · «Gana quien se queda sin cartas». La primera vez que se entra en una sala con cálculo, uno más: «Resuelve la operación. Si fallas, robas 2». «¡A jugar!» lo cierra.
-Se recuerda en la cuenta con dos marcas nuevas de `CLIENT_FLAGS`: `classicsCardsSeen` y `classicsCalcSeen` (`POST /api/me/flags`, como `onlineIntroSeen`). «Cómo se juega» lo abre siempre.
+Se recuerda en la cuenta con dos marcas nuevas de `CLIENT_FLAGS`: `classicsCardsSeen` y `classicsCalcSeen` (`POST /api/me/flags`, como `onlineIntroSeen`). «Cómo se juega» y el «?» de la mesa lo abren siempre, con algo más debajo: **las cinco cartas especiales**, cada una con lo que hace («Salta al siguiente» · «Cambia el sentido» · «El siguiente roba 2» · «Eliges color» · «Eliges color y el siguiente roba 4»), y una línea para «¡Te pillé!».
 
 ## 3. Reglas de La Última Carta
 
@@ -160,7 +160,7 @@ Empate a puntos: gana quien más rondas ha ganado; si siguen igual, ganan juntos
 | Se acaba tu tiempo | robas una y pasas; no se echa por ti ninguna carta. Ya robada, te la quedas. Operación: cuenta como fallo. Color: el que más tienes. +4: te lo crees. Acumulando: robas la suma. Con «robar hasta que puedas», solo una |
 | Dos turnos seguidos sin tocar nada | «Descansando»: se le salta, conserva su mano, no roba y los +2 y +4 pasan al siguiente. Vuelve tocando la pantalla |
 | **Queda una sola persona jugando** (las demás descansan o se les ha caído internet) | la mesa se para y el reloj también. A los 45 s: «Leo no está. ¿Le esperas?» — «Esperar un poco más» · «Terminar aquí» (`39-`). Si se termina, cobra como quien acaba la partida, sin victoria. A los 3 min se cierra sola igual. Si alguien vuelve, sigue donde estaba |
-| No queda nadie | a los 3 min se paga lo hecho y se cierra (§5.2) |
+| No queda nadie | a los 3 min se paga lo hecho y se cierra (§5.2). Mientras, la ronda espera limpia: quien vuelva empieza un turno normal, sin la carta robada ni la operación de otra persona |
 | Se le cae internet | se le espera (§5.4). Si estaba calculando o dudando, su reloj espera también |
 | Se va alguien | sus cartas vuelven barajadas al mazo. Si era su turno, juega el siguiente. Si acababa de echar un +4 y aún se dudaba, se perdona |
 | Se van a propósito y queda una sola persona | se acaba en el acto: «Os habéis quedado a medias. No pasa nada». No gana nadie y lo hecho cuenta |
@@ -186,7 +186,7 @@ El valor puesto es siempre el clásico. Se bloquean al empezar; entre partida y 
 | **Como en mi casa** (plegado) | | | |
 | Acumular los +2 | `stack` | no | un +2 se contesta con otro +2 y un +4 con otro +4; quien no puede, roba la suma y pierde el turno. Con esto no se duda: el +4 solo se deja echar sin cartas del color |
 | Robar hasta que puedas | `drawUntil` | no | cinco como mucho: sin tope, 1 de cada 10 rondas entre cuatro pasa de 21 min |
-| El 7 y el 0 cambian manos | `sevenZero` | no | con un 7, cambias tu mano con quien quieras; con un 0, todas giran un puesto. Con la operación fallada no hay cambio. Quien recibe una sola carta así no puede ser pillado |
+| El 7 y el 0 cambian manos | `sevenZero` | no | con un 7, cambias tu mano con quien quieras (si `swapWith` no es el asiento de alguien que esté jugando, con el siguiente); con un 0, todas giran un puesto. Con la operación fallada no hay cambio. Quien recibe una sola carta así no puede ser pillado |
 | El +4, cuando quieras | `freeFour` | no | vale siempre y no se duda |
 
 El tiempo se dice antes de crear (entre 4) y **en la espera, con la gente que hay**: `minutesOf(rules, personas)` → «Unos 5 min». Con cálculo y **4 personas o más**, la espera aconseja a quien manda, con un toque: «Sois 4: con 5 cartas, unos 8 min · Cambiar a 5» (`15-`). En la normal, desde 7.
@@ -229,11 +229,11 @@ Prohibido, y comprobado en las 29.731: × 0, × 1, : 1, + 0, − 0, un número m
 | 6.º | 70 × 6; 7 + 4 × 3 | 27 × 6; 270 + 160; 7²; 50 % de 70 | 267 + 199; 1000 − 370; 7 × 25; 630 : 70; 100 − 7 × 8 |
 
 El **Anexo A** trae un ejemplo de cada peldaño para cada carta, curso y tipo. «Lo de mi curso» mezcla los tipos (`MIX`).
-Si se elige algo que a alguien aún no le toca, hace lo de antes: tablas en 1.º y divisiones hasta 2.º → dobles y mitades; retos hasta 4.º → tablas. Se dice al elegir: «A quien sea de 1.º le saldrán dobles».
+Si se elige algo que a alguien aún no le toca (por su curso, o porque ha bajado de peldaño: §4.4), le sale **lo demás de lo elegido** (`kindsAt`): con tablas y divisiones, en 2.º solo tablas. Solo si no le toca nada de lo elegido hace lo de antes: tablas en 1.º y divisiones hasta 2.º → dobles y mitades; retos hasta 4.º → tablas. Se dice al elegir: «A quien sea de 1.º le saldrán dobles. A quien sea de 2.º le saldrán solo tablas».
 **Tablas elegidas**: solo esas contra el número de la carta (la del 7: 7 × 8 en el 8, 7 × 10 en el 0, 7 × 11 en el 1). **También en 5.º y 6.º**: peldaños 1 y 2, la tabla tal cual; en el 3, con decenas (70 × 8).
 
 ### 4.4 Cada cual a su nivel, y se ajusta solo
-- Cada carta lleva la operación de **quien la tiene**. Se hace al entrar en la mano, con `avoid` = las de esa mano y las últimas 6 que ha hecho. Si las manos cambian de dueño (7 y 0 de casa), se hacen nuevas.
+- Cada carta lleva la operación de **quien la tiene**. Se hace al entrar en la mano, con `avoid` = las de esa mano y las últimas 6 que ha hecho: no se repite ninguna mientras quede otra de ese número en su curso, aunque sea de otro tipo o peldaño. Si las manos cambian de dueño (7 y 0 de casa), se hacen nuevas.
 - Tres peldaños por curso. **Un fallo baja uno; tres seguidas bien suben uno.** Por debajo del 1 está el curso anterior, hasta dos menos; no se sube del propio. Se nota en las cartas que se roban **después**: las dos de un fallo ya son más fáciles.
 - **Se empieza** en el peldaño 2; de septiembre a diciembre, en el 1, porque lo del curso aún no se ha dado (`firstStep(mes)`; el mes lo pasa el servidor). Vale para la primera partida y al cambiar de curso.
 - No se dice a nadie de la mesa, ni a quien juega. Al profe, sí (§13). Se guarda entre partidas (`calc_track`).
@@ -292,7 +292,9 @@ export default {
   loose: ['call', 'catch', 'side'],                       // acciones que no miran `turnSeq` (§5.5)
   animMs(event) → ms,                                     // lo que tarda en verse
   create({ config, seats, starter }, rnd) → { state, events }          // seats: [{ base, track, step, again }], sin nombres ni ids. starter: asiento o null (al azar)
-  waiting(state) → { seat, kind, ms }                     // a quién se espera, para qué y cuánto. seat null: a nadie (entre rondas)
+  waiting(state) → { seat, kind, ms, own? }               // a quién se espera, para qué y cuánto. seat null: a nadie (entre rondas). own: cuánto
+                                                          //   tiempo hay dice algo que solo sabe esa persona (los segundos de una operación delatan su
+                                                          //   curso): a los demás, `clock` les llega con endsAt null y ms 0
   windows(state) → [{ key, seat, delayMs, graceMs, ms, hold: ['catch'], quiet }]       // ratos que corren a la vez que el turno, de `seat`.
                                                           //   hold: jugadas ajenas que se guardan durante la cortesía · quiet: solo la ve `seat`, y abrirla o cerrarla no mueve `seq`
   roundKey(state) → número                                // cuando cambia, el motor vuelve a poner la alarma
@@ -303,13 +305,16 @@ export default {
   over(state) → null | { winners: [asientos], reason }    // winners vacío: tablas o nadie
   view(state, seat | null)                                // lo que ve ese asiento; null, quien mira
   showEvent(event, seat | null) → evento recortado | null
-  summary(state, seat) → { acts, … }                      // para el final y los premios
+  summary(state, seat) → { acts, table: { counts, scores, rounds }, moments, leftCards, points, counts: { calls, caught, doubts, wildwins }, side, calc, calcBy }
+                                                          // para el final y los premios. `moments`, completos (también 'tamed'); points: null si es a una ronda; calcBy: aciertos por curso
+                                                          //   de la operación. Con seat null, solo acts, table y los momentos de la mesa
   nextStarter(state)                                      // quién empieza la revancha (ajedrez: se cambian los colores)
   save(state) → JSON · load(JSON) → state                 // por defecto, tal cual
 }
 ```
 Contrato, con un test por punto:
 - **Puro**: ni reloj, ni sala, ni conexiones, ni nombres. **Ninguna hora dentro de `state` ni de `view`**: las pone el motor, en la raíz del mensaje (`clock`, `windows`, `alarmAt`). En el servidor `rnd` sale de `node:crypto`; en los tests, `createRng('semilla')`.
+- En `act`, `move.ms` (lo que ha tardado) lo pone siempre el motor y pisa lo que mande el cliente. `rest`, `unrest` y `leave` valen también entre rondas, e irse entonces puede acabar la partida. Después de `over()` el resultado ya no cambia.
 - **No modifica lo que recibe.** Si algo lanza, la mesa se queda como estaba, se apunta en el registro y quien jugó recibe `internal`. Una mesa rota no toca a las demás. Si lanza `timeout`, se reintenta una vez y se cierra esa mesa con `broken`, pagando lo hecho.
 - `state` ≤ 64 KB en JSON. `view` se escribe **campo a campo**, nunca copiando `state` y borrando.
 - `notes`: lo que hay que apuntar en la base. El adaptador no escribe: el motor las pasa a `services/classics.js`. Tipos: `{ t:'calc', seat, skill, key, fact, level, op, ok, late, ms }`, `{ t:'track', seat, track }`, `{ t:'side', seat, ok }`. El cálculo se cuenta **solo** por aquí, al responder; las partidas, las victorias y los momentos, **solo** en `settle` (§8.2, §9.2).
@@ -325,8 +330,8 @@ Contrato, con un test por punto:
 - **Sacar**: quien sale por `tb_kick` no vuelve a entrar en esa mesa (`banned`), tampoco a mirar.
 - **En la espera**, a quien se le cae internet se le guarda el sitio 45 s (`reconnectGraceMs`, como en las otras salas); después queda libre.
 - **Llegar tarde**: quien entra con la partida empezada se queda **mirando** y tiene sitio en la siguiente si cabe.
-- **Mirar**: hasta 10 por mesa, con el código y si `config.watch`. Quien mira también ocupa su «una sala a la vez». Ve `view(state, null)`: cuántas cartas tiene cada cual y ninguna mano. No manda gestos. La mesa ve quién mira.
-- **Revancha** (`tb_again`): cada cual dice que sí; con dos o más, 10 s y empieza. Quien no, se queda mirando. La sala lleva la cuenta de ganadas (`people[].wins`): «Leo 2 · Nora 1»; si va igualada, «Vais 2 a 2. ¿La del desempate?». Tras cinco seguidas, la guía dice una vez: «¡Qué rato más bueno! ¿Un descansito?». No impide nada.
+- **Mirar**: hasta 10 por mesa, con el código y si `config.watch`. Quien mira también ocupa su «una sala a la vez». Ve `view(state, null)`: cuántas cartas tiene cada cual y ninguna mano. No manda gestos. La mesa ve quién mira. Si quien manda lo apaga, sale quien solo miraba (`tb_left { reason: 'no_watch' }`); quien espera sitio para la siguiente, se queda.
+- **Revancha** (`tb_again`): cada cual dice que sí; con dos o más, 10 s y empieza; si ya han dicho que sí **todas** las personas conectadas, 3 s. Quien no, se queda mirando. Mientras quede alguien de la partida que acaba de terminar, hace falta el sí de una de esas personas: quienes miraban no les quitan la mesa. Quien llegó con la partida empezada ya cuenta como un sí (`watching[].again`): su botón sale marcado. La sala lleva la cuenta de ganadas (`people[].wins`): «Leo 2 · Nora 1»; si va igualada, «Vais 2 a 2. ¿La del desempate?». Tras cinco seguidas, la guía dice una vez: «¡Qué rato más bueno! ¿Un descansito?». No impide nada.
 - **Irse** a propósito (`leave`): se sigue con quienes queden; si queda una sola persona, fin en el acto con `alone`.
 - **Una sola persona activa** (las demás descansan o están sin conexión) y reloj `turn`: el motor pone `paused`, sin llamar a `timeout`, y manda `alone: { since, canFinishAt }`. Desde `canFinishAt` (45 s) vale `tb_finish`, que hace `leave` de las demás. A los 3 min lo hace solo. Con reloj `bank` no se para: el tiempo corre, como en el de verdad.
 - **Nadie conectado** en `playing` o `paused` durante 3 min: se paga lo hecho y se cierra con `timeout`. Sin esto, la mesa ocuparía sitio para siempre y su gente recibiría `already_in_room` en todos los juegos.
@@ -382,7 +387,7 @@ Prefijo `tb_`, en `{ t, … }` como todos. Los nombres y los números están en 
 | `tb_emote` | `kind: 'emote'\|'phrase', id` | `tb_emote { from, kind, id }` a la mesa, menos a quien haya silenciado a esa persona |
 | `tb_act` | `turnSeq?, move: { type, … }` | `tb_room`; suelta o callada, `tb_did` |
 
-Solo del servidor: `tb_left { reason: 'kicked'|'closed'|'mode_off'|'idle'|'elsewhere'|'lost'|'broken'|'not_allowed'|'timeout' }`, `tb_invite`, `tb_invite_result`, `tb_did`.
+Solo del servidor: `tb_left { reason: 'kicked'|'closed'|'mode_off'|'idle'|'elsewhere'|'lost'|'broken'|'not_allowed'|'timeout'|'no_watch' }`, `tb_invite`, `tb_invite_result`, `tb_did`.
 
 ### 6.2 La instantánea
 A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
@@ -391,15 +396,15 @@ A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
   "config": { "calc": true, "hand": 7, "match": "one", "stack": false, "drawUntil": false, "sevenZero": false, "freeFour": false,
               "kinds": [], "tables": [], "pace": "normal", "watch": true },
   "host": "p1",
-  "people": [ { "id": "p1", "seat": 0, "name": "Nora", "avatar": "michi", "frame": "ninguno", "guide": "lumi", "back": "galaxia", "level": 12, "connected": true, "resting": false, "again": null, "wins": 1 } ],
-  "watching": [ { "id": "p7", "name": "Sara" } ],
+  "people": [ { "id": "p1", "seat": 0, "name": "Nora", "avatar": "michi", "frame": "basico", "guide": "lumi", "back": "galaxia", "level": 12, "connected": true, "resting": false, "again": null, "wins": 1 } ],
+  "watching": [ { "id": "p7", "name": "Sara", "again": false } ],
   "clock": { "seat": 2, "kind": "solve", "endsAt": 1766677021000, "ms": 20000, "bank": null },
   "windows": [ { "key": "late:0:17", "seat": 0, "from": 1766677000900, "until": 1766677005700 } ], "alarmAt": 1766678200000, "alone": null,
   "events": [ { "t": "play", "seat": 2, "card": "r7.1", "color": "red" } ], "animMs": 450,
-  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3 },
+  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3, "muted": [] },
   "state": { "phase": "solve", "turn": 2, "dir": 1, "top": "r7.1", "topOp": "7 × 8", "color": "red", "deck": 61, "debt": null,
     "counts": [1, 3, 2, 7], "called": [false, false, false, false], "resting": [false, false, false, false], "gone": [false, false, false, false],
-    "lap": null, "round": { "n": 1, "of": 1, "scores": [0, 0, 0, 0] },
+    "lap": null, "round": { "n": 1, "of": 1, "scores": [0, 0, 0, 0], "winners": null },
     "ask": { "n": 18, "seat": 2, "card": "r7.1", "text": "7 × 8", "mark": 0 }, "doubt": null, "next": null, "side": null,
     "you": { "hand": [ { "id": "b3.2", "op": { "text": "3 + 9", "mark": 0, "short": "3 + 9", "shortMark": 0 } }, { "id": "gskip.1" } ],
              "can": [], "drawn": null, "canCall": false, "bluff": false } },
@@ -412,18 +417,22 @@ A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
 | `people[].back` | todos: el reverso de cada cual. El mazo lleva el de quien manda |
 | `windows` | todos: `{ key, seat, from, until }`. «¡Te pillé!» se enciende sobre `seat` en `from`. Las `quiet` (su «¿Y tú?») solo le llegan a su dueño |
 | `alarmAt` · `alone` | todos: cuándo suena la última vuelta · `{ since, canFinishAt }` si la mesa está parada por falta de gente |
+| `watching[].again` | todos: si quien mira quiere jugar la siguiente |
 | `you.calcLevel` | solo esa persona |
+| `you.muted` | solo esa persona: a quién tiene en silencio, por su id de ahora en la mesa. El servidor lo guarda por cuenta: salir y volver a entrar no lo quita |
 | `state.you` | solo quien está sentado. `can`: las que valen ahora. `drawn`: la robada que vale. `bluff`: echar ahora un +4 sería un farol |
 | `state.next` | solo el siguiente, mientras otro calcula: `{ cards: [ids] }` que podrá echar |
 | `state.topOp` · `state.ask` | la operación (`topOp`, `ask.text`, `ask.mark`), **solo quien la está haciendo**. A los demás, `topOp: null` y `ask: { n, seat, card }` |
+| `state.round` | todos. `winners`: quién ha ganado esta ronda, entre rondas y al acabar; si no, `null` |
 | `state.lap` | todos: los asientos a los que les falta su último turno, o `null` |
 | `state.doubt` | todos: `{ by, color }`, el color de antes. **Sin** `guilty` |
 | `state.side` | cada cual la suya: `{ n, text, mark }` o `null`. Su hora, en su ventana |
 | `drawn` ajeno | no viaja: los demás solo ven que alguien está decidiendo (`phase: 'drawn'`) |
-| `final` | `{ winners, reason, counts, scores, rounds, moments: [{ id, n, seat? }], you: { paid: { play, win, why }, rewards, calc: { right, total, list: [{ text, result, ok, value }], resisted: [{ key, text, result, trick }] } } }` |
+| `final` | `{ winners, reason, counts, scores, rounds: [{ winners, points }], moments: [{ id, n, seat?, text? }], you: { paid: { play, win, why }, rewards, calc: { right, total, list: [{ text, result, ok, value }], resisted: [{ key, text, result, trick }] } } }` |
 
-`reason`: `empty clock stuck alone broken`. En `final`, `calc.list` lleva las 40 últimas y `resisted` las 5 que más. Topes: **4 KB** jugando, con 8 personas y 20 cartas; **12 KB** en el final. El test mide los dos.
-Para explicar por qué no vale una carta, la pantalla monta la ronda con `roundFromView(state)` y llama a `whyNot()`.
+`reason`: `empty clock stuck alone broken`. (En `classic_games.reason`, además, `left`: se fue a mitad y solo cobró sus operaciones; esas no salen en «Las últimas».) En `final`, `calc.list` lleva las 40 últimas y `resisted` las 5 que más. Topes: **4 KB** jugando, con 8 personas y 20 cartas; **12 KB** en el final. El test mide los dos.
+Para explicar por qué no vale una carta, la pantalla monta la ronda con `roundFromView(room)` (de `opciones.js`: hacen falta también las reglas y mi asiento) y llama a `whyNot()`, de `cartas.js`.
+La forma exacta de cada campo se comprueba en `tests/clasicos-forma.js`; los 33 ejemplos, `public/dev/clasicos-ejemplos.js`, se rehacen con `node tests/clasicos-ejemplos-kit.js --escribir`.
 
 ### 6.3 Las jugadas (`tb_act.move`)
 | `type` | Lleva | Cuándo | Puede contestar mal |
@@ -492,13 +501,13 @@ CREATE TABLE IF NOT EXISTS classic_saved_tables (          -- mesas mientras el 
 CREATE TABLE IF NOT EXISTS classic_games (                 -- una fila por persona y partida acabada
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game_id TEXT NOT NULL,   -- game_id: al azar, uno por partida
   game TEXT NOT NULL, variant TEXT NOT NULL, day TEXT NOT NULL, ended_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL,
-  players INTEGER NOT NULL, left_cards INTEGER, won INTEGER NOT NULL, reason TEXT NOT NULL, paid_win INTEGER NOT NULL,
+  players INTEGER NOT NULL, left_cards INTEGER, points INTEGER /* solo a puntos */, won INTEGER NOT NULL, reason TEXT NOT NULL, paid_win INTEGER NOT NULL,
   coins INTEGER NOT NULL, xp INTEGER NOT NULL, calc_right INTEGER NOT NULL DEFAULT 0, calc_total INTEGER NOT NULL DEFAULT 0,
   UNIQUE (user_id, game_id));                               -- no se paga dos veces
 CREATE INDEX IF NOT EXISTS idx_classic_games_user ON classic_games (user_id, day);
-CREATE TABLE IF NOT EXISTS classic_pairs (                 -- cuántas partidas de dos han cobrado HOY juntos; se vacía cada día
+CREATE TABLE IF NOT EXISTS classic_pairs (                 -- cuántas partidas de dos (y cuántas operaciones) han cobrado HOY juntos; se vacía cada día
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, rival_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  day TEXT NOT NULL, games INTEGER NOT NULL, PRIMARY KEY (user_id, rival_id, day)) WITHOUT ROWID;
+  day TEXT NOT NULL, games INTEGER NOT NULL, ops INTEGER NOT NULL, PRIMARY KEY (user_id, rival_id, day)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS calc_stats (                    -- para el profe: aciertos por tipo y nivel
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, skill TEXT NOT NULL, level INTEGER NOT NULL,
   answers INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0, timeouts INTEGER NOT NULL DEFAULT 0, total_ms INTEGER NOT NULL DEFAULT 0,
@@ -518,7 +527,7 @@ CREATE TABLE IF NOT EXISTS calc_track (                    -- por dónde iba. gr
 - **Ida y vuelta**: la versión anterior arranca con estas tablas y no las mira. Pero sus copias **sí** se llevarían `classic_saved_tables`, porque no conoce la lista nueva: antes de volver atrás se vacía esa tabla (va escrito en la guía de vuelta atrás). Mejor aún: que la publicación de antes de esta ya lleve el nombre en `fullRoomTables`. Si con ella se guarda el Panel, el interruptor vuelve encendido, como ya pasa con El Gran Viaje.
 
 ### 8.2 Apuntar el cálculo
-`classics.noteCalc(userId, { skill, key, fact, level, op, ok, late, ms })`: una transacción corta por respuesta. Toca `calc_stats`, `calc_facts` (si hay `fact`), `calc_resisted` (falla: alta o `misses + 1`, `streak` a 0; bien: `streak + 1`, y a las dos se va) y contadores. Cuentan solo las de **tu turno**: ni «¿Y tú?», ni «Repasar», ni las de quien descansa. Es el **único** sitio donde se suman los `cl:calc:*`, y cuentan aunque la partida se corte.
+`classics.noteCalc(userId, { skill, key, fact, level, op, ok, late, ms })`: una transacción corta por respuesta. Toca `calc_stats`, `calc_facts` (si hay `fact`), `calc_resisted` (falla: alta o `misses + 1`, `streak` a 0; bien: `streak + 1`, y a las dos se va) y contadores. Cuentan solo las de **tu turno**: ni «¿Y tú?», ni «Repasar», ni las de quien descansa. Es el **único** sitio donde se suman los `cl:calc:*` (menos `cl:calc:clean`, que necesita la partida entera y la suma `settle`), y cuentan aunque la partida se corte.
 Una operación que se acaba con la persona **sin conexión** (`absent`) no se apunta ni mueve su peldaño; las 2 cartas sí se roban, para que cortar internet no sea un truco. Repasar solo mueve `calc_resisted`.
 **No** se usa `activity.recordAnswer`, ni `answer_stats`, ni `game_history`: el cálculo no ensucia los planetas ni el seguimiento del Trivial.
 
@@ -538,17 +547,18 @@ Los números, en `shared/clasicos/premios.js`. Se pagan **una sola vez**: en una
 | | Monedas | Experiencia | Condición |
 |---|---|---|---|
 | Acabar | 10 | 20 | partida de verdad |
+| Acabar una cortita | 4 | 8 | entre 1 y 2 minutos, y 4 jugadas propias. Ganarla no suma, y no cuenta para logros |
 | Ganar | +40 | | y que otra persona haya jugado de verdad · 5 al día |
-| Cada operación bien, en tu turno | 3 / 4,5 / 6 | 10 / 15 / 20 | por el nivel de la operación (1.º-2.º, 3.º-4.º, 5.º-6.º) · 20 por partida. El total de monedas se redondea al final |
+| Cada operación bien, en tu turno | 3 / 4,5 / 6 | 10 / 15 / 20 | por el curso de la operación (1.º-2.º, 3.º-4.º, 5.º-6.º) · 20 por partida · entre dos, 60 al día. Con tablas elegidas, el curso en que esa operación se da de verdad (`op.course`): 2 × 3 paga como de 2.º aunque se juegue en 6.º, y así se apunta para el profe. El total de monedas se redondea al final |
 | «¿Y tú?» bien | — | 5 | 20 por partida |
 
-**De verdad**: 2 minutos o más y al menos 4 jugadas propias (robar por falta de tiempo no cuenta). Quien se va a mitad cobra sus operaciones en ese momento, con la misma clave, y no el final. Ganar por «última vuelta» cuenta; quedarse solo cobra el final, no la victoria.
-**Dos cuentas que se dejan ganar**: si solo dos personas han jugado de verdad (4 jugadas o más, sean cuantas sean las sentadas), cobran el final las 5 primeras del día con la misma persona, y ganar, las 3 primeras. «Hoy ya habéis sumado juntos lo que se puede. ¡Seguid jugando por gusto!». No se mira la conexión: un colegio comparte una.
-Por minuto queda por debajo del Trivial (4-5 monedas frente a 11-22, calculado a mano) a propósito: se juega porque divierte. Quien integra lo vuelve a medir con el juego hecho.
+**De verdad**: 2 minutos o más y al menos 4 jugadas propias (robar por falta de tiempo no cuenta). Por debajo de 1 minuto no se paga el final; dos cortitas dan menos que una entera, para que no compense acortarlas. Quien se va a mitad cobra sus operaciones en ese momento, con la misma clave, y no el final. Ganar por «última vuelta» cuenta; quedarse solo cobra el final, no la victoria.
+**Dos cuentas que se dejan ganar**: si solo dos personas han jugado de verdad (4 jugadas o más, sean cuantas sean las sentadas), cobran el final las 5 primeras del día con la misma persona (las cortitas cuentan), y ganar, las 3 primeras. Las operaciones, hasta 60 al día con esa persona, también yéndose a mitad: `settle` recibe en `table` las jugadas de toda la mesa. «Hoy ya habéis sumado juntos lo que se puede. ¡Seguid jugando por gusto!». No se mira la conexión: un colegio comparte una.
+Por minuto queda por debajo del Trivial (4-5 monedas frente a 11-22, calculado a mano) a propósito: se juega porque divierte. Medido con el juego hecho (150 partidas simuladas por fila, jugando deprisa: de 1,5 a 6,5 s por jugada, 85 % de aciertos): la normal da de 3 a 5,4 monedas por minuto (6 y 2 personas); con cálculo, de 4,6 (6 personas) a 11 (2 personas). La normal de dos, jugada así de deprisa, no llega a los 2 minutos casi la mitad de las veces, y entonces paga lo de una cortita.
 
 ### 9.2 Eventos y contadores
 Eventos `classic_end { game, variant, won, players, reason, … }` y `calc_answer { ok, skill, level }`, añadidos a `GAME_EVENTS`. **No** se emiten `game_end` ni `answer`. `classic_end` entra en `FINISHED` de `services/guides.js`.
-Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `noteSide`); todos los demás, `settle`. Nadie más.
+Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
 
 ### 9.3 Logros: categoría `clasicos`, «Clásicos» 🃏, entre Crucigramas y Batallas online
 Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cuentan cada operación al responderla; los demás, solo partidas de verdad.
@@ -651,14 +661,14 @@ Capas, de abajo arriba: mesa → flechas → sitios → pilas → mano → carte
 **Teclado de números** (`teclado.js`): vertical, abajo, tapando la mano y no la mesa; ancho, panel en el centro; tumbado, operación a la izquierda y teclado a la derecha. Lo usan calcular, «¿Y tú?» y Repasar.
 
 ### 10.5 El final (`50-`, `51-`, `52-`)
-Un solo pedestal con corona para quien gana (o para quienes empatan); los demás alrededor con «4 cartas». En partidas a puntos, su tabla de puntos por rondas. Al lado, el premio y:
+Un solo pedestal con corona para quien gana (o para quienes empatan); los demás alrededor con «4 cartas», y quien se fue a mitad, al final con «Se ha ido». En partidas a puntos, su tabla de puntos por rondas. Al lado, el premio y:
 - con cálculo, «Tus cálculos» (solo los míos), una o dos cosas buenas («Tu mejor racha: 5 seguidas», «Has domado 7 × 8») y «Repasar las 2 difíciles». En el móvil queda abajo, así que arriba, bajo el título, va una línea fija: «2 se te han resistido · Repasar»;
 - en la normal, tres momentos **siempre buenos**, propios o de la mesa: «Has echado 11 cartas», «Hubo 5 cambios de sentido», «Has cazado un farol».
 
-«¡Otra!» y «Salir», pegados abajo. Entre rondas, lo mismo en pequeño y 12 segundos.
+Si sube de nivel o consigue un logro, después sale «¡Y además…!», con el contador de arriba en lo que tenía justo antes. «¡Otra!» y «Salir», pegados abajo. Entre rondas, lo mismo en pequeño y 12 segundos.
 
 ### 10.6 Partidas, `/clasicos/mias`
-Mis números, las 20 últimas (sin rojos ni porcentajes), «Las que se me resisten» con su truco y «Repasar», y **Mis reversos**: los que tengo, el puesto, y los que faltan con cómo se consiguen.
+Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos, los puntos y no las cartas de la última ronda), «Las que se me resisten» con su truco y «Repasar», y **Mis reversos**: los que tengo, el puesto, y los que faltan con cómo se consiguen.
 
 ### 10.7 Movimiento y sonido
 | Momento | Tiempo |
@@ -671,7 +681,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes), «Las que se me resist
 | Bien | 1300 |
 
 - **La mesa se pinta ya con el estado nuevo**; lo que vuela es una copia en una capa aparte. Si se pierde un fotograma o se cambia de pestaña, la mesa está bien.
-- **Cada carta se crea una vez y se recoloca.** Prohibido copiar el repintado entero de la maqueta: medido con el procesador frenado cuatro veces, 33-50 ms por fotograma y tirones de hasta 417. Dorsos con `<use>`. Solo se animan `transform` y `opacity`.
+- **Cada carta se crea una vez y se recoloca.** Prohibido copiar el repintado entero de la maqueta: medido con el procesador frenado cuatro veces, 33-50 ms por fotograma y tirones de hasta 417. Los dorsos, como imagen guardada una vez por reverso (con `<use>`, cada copia clonaba unas 200 piezas). Solo se animan `transform` y `opacity`.
 - Una instantánea que llega mientras algo vuela se pone en cola de una: si llega otra, la anterior se pinta sin animar.
 - Nada que se reutilice se deja escondido con `fill: both`: las salidas se hacen con una clase que se quita (lección de El Gran Viaje).
 - Sonidos (`audio/clasicos.js`, sintetizados como los demás): roce al repartir y robar, golpe suave al caer, uno por especial, campana en «¡Última!» y «¡Última vuelta!». Fallar no suena mal. Respetan los ajustes de siempre.
@@ -733,7 +743,7 @@ En Seguimiento, un apartado **«Cálculo mental»**, solo si hay datos y sin con
 | Sin tiempo, aparte de equivocadas (sin contar los cortes de internet) | «no lo sabe» y «lo sabe, pero despacio» piden cosas distintas |
 | Por alumno: su curso, el que ha elegido y el que le sale ahora («Curso 6.º · ha elegido 5.º · le salen de 5.º»), y las que se le resisten | distinguir a quien va por debajo de quien se ha puesto uno más fácil |
 
-`GET /api/groups/:id/calc` → `{ skills: [{ id, name, answers, correct, timeouts }], facts: { '7x8': { answers, correct, recent, recentRight } }, hard: [{ text, result, people }], members: [{ id, name, answers, correct, grade, base, level }] }`; `…/calc/:userId` → lo mismo de una persona, con `resisted`. Los permisos y el intervalo de fechas del seguimiento que ya hay (`calc_facts` y las resistidas son de siempre: se dice).
+`GET /api/groups/:id/calc` → `{ skills: [{ id, name, answers, correct, timeouts }], facts: { '7x8': { answers, correct, recent, recentRight } }, hard: [{ text, result, people }], members: [{ id, name, answers, correct, grade, base, level }], days, from }`, con el detalle por curso dentro de cada tipo (`levels: [{ level, answers, correct, timeouts }]`); `…/calc/:userId` → lo mismo de una persona, con `resisted`. Los permisos y el intervalo de fechas del seguimiento que ya hay (`calc_facts` y las resistidas son de siempre: se dice).
 Sin ordenar ni comparar alumnos: por orden alfabético. La casilla, con número además de color.
 **Panel**: el interruptor `classics`, «Clásicos» — encendido: «La Última Carta, para jugar entre 2 y 8, en salas con código»; apagado: «No se pueden crear salas. Las partidas empezadas terminan.»
 
@@ -759,13 +769,14 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` `'9'` → `'10'`. Si antes se publica otra cosa con el 10, aquí el siguiente; igual con la migración 565. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` es `'12'` (la 10, la próxima versión; la 11, el torneo). La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.
-- Al arrancar, la app solo trae de más `version.js` y `clasicos-global.js` (5 KB). `calculo.js` **no se importa nunca en el cliente** (test).
+- Al arrancar, la app solo trae de más `version.js` y `clasicos-global.js` (6 KB sin comprimir, 2,5 comprimido). `calculo.js` **no se importa nunca en el cliente** (test).
 - **Reinicio**: al apagar, cada mesa va a `classic_saved_tables` (`version: 1`) con lo que le quedaba a cada reloj. Al arrancar se recuperan antes de aceptar a nadie, y se borran en la misma transacción. Quedan en `paused`: siguen al volver todos, o a los 30 s con dos o más, y quien tenía el turno recupera al menos 10 s.
   Más de 15 min, versión desconocida o código repetido en otro hub: se pierde y se dice con cariño (`tb_left { reason: 'lost' }`), sin impedir arrancar. La cola se rehace al reconectar.
+- **Vuelta a una versión sin mesas** con una partida abierta: si al reconectar el servidor contesta `unknown_type` a `tb_session_get`, o no contesta en 10 s, la pestaña la da por perdida (`lost`) en vez de quedarse en «Estamos actualizando el juego».
 
 ## 16. Reparto
 
@@ -779,7 +790,7 @@ Antes de tocar un archivo que ya existe se lee su cabecera: dice qué hace y qu�
 5. `server/realtime/tables-lib/games/cards.js`: **solo** `view()` y `showEvent()` provisionales, los justos para sacar los ejemplos. Después el archivo es de B.
 6. `public/dev/clasicos-ejemplos.js`: 33 `tb_room` de verdad, uno por situación: espera (sola, llena, con cálculo) · mi turno · turno ajeno · nada que echar · robada que vale · elegir color de salida · calcular yo · calcula otra persona, siendo la siguiente y sin serlo · fallo propio y ajeno · **me echan un +4** · se lo piensa otra persona · farol cazado · duda fallada · ventana de pillar · me pillan · descansa alguien · dos personas a la vez sin avisar · penúltima con cálculo · a solas · en pausa · entre rondas · última vuelta · final normal, de cálculo, a puntos y a medias · mirando · 2 personas · 8 con 20 cartas.
 7. `tests/unit/clasicos-contrato.test.js`: compara las claves de los ejemplos con lo que manda el servidor. Si alguien cambia un campo, se ve.
-8. En `constants.js`, `classics` en `switchableModes`; en `core/games.js` y `core/routes.js`, la entrada y las rutas de §2, con vistas vacías. Los modos nacen encendidos y hay un test que lo comprueba: no se toca. Para que no se vea hasta juntarlo todo, `notices.classics` vale `null` (un juego sin su aviso no sale en el portal); lo enciende quien integra.
+8. En `constants.js`, `classics` en `switchableModes`; en `core/games.js` y `core/routes.js`, la entrada y las rutas de §2, con vistas vacías. Los modos nacen encendidos y hay un test que lo comprueba: no se toca. Para que no se vea hasta juntarlo todo, `notices.classics` valía `null` (un juego sin su aviso no sale en el portal); al juntarlo se encendió.
 9. `tests/fixtures/juego-raya.js`: el juego de prueba de §17.2, sacado de `C/plan/motor/juegos.mjs`. Va **antes** que las cartas: es la prueba barata de que el ajedrez cabe.
 
 ### 16.2 Las cinco partes
@@ -787,12 +798,12 @@ Antes de tocar un archivo que ya existe se lee su cabecera: dice qué hace y qu�
 |---|---|---|
 | **A · Mesas** (servidor) | `realtime/classics.js`; `tables-lib/{hub,engine,queue,invites,restart,views,timings,games}.js`; puentes con los otros hubs (§16.3); `tests/mesas-kit.js`; `tests/unit/clasicos-motor.test.js`; `tests/integration/clasicos-mesas*.test.js` | con el tres en raya de prueba (`tests/fixtures/juego-raya.js`): relojes `turn`, `bank` y `none`, salir y volver, a solas, nadie conectado, otro ordenador, revancha, mirar, cola, invitar, reinicio en cada fase, 120 mesas, un adaptador que lanza |
 | **B · Cartas** (reglas) | `shared/clasicos/{cartas,calculo}.js`; `tables-lib/games/cards.js`; sus pruebas | sin servidor: miles de partidas con semilla, 108 cartas siempre, nada ajeno en ninguna vista, igual tras JSON |
-| **C · Datos y profe** | `migrations/565_classics.js`; `services/classics.js`; `routes/classics.js`; `routes/groups.js` (cálculo); `services/{events,guides,achievements,stats,users,accountData}.js`; `data/achievements.js`; `lib/dbCopy.js`; `shared/catalog.js` (marcos y títulos) y su dibujo en `art/avatars.js`; vistas `panel-profe.js`, `logros.js`, `mis-clases/profe-calculo.js` y su enganche en `profe-seguimiento.js` y `profe-ficha.js` | llamando a `settle` y `noteCalc` con mesas inventadas |
+| **C · Datos y profe** | `migrations/565_classics.js`; `services/classics.js`; `services/groupCalc.js` (lo del profe); `routes/classics.js`; `routes/groups.js` (cálculo); `services/{events,guides,achievements,stats,users,accountData,profile}.js`; `data/achievements.js`; `lib/dbCopy.js`; `shared/catalog.js` (marcos y títulos) y su dibujo en `art/avatars.js`; vistas `panel-profe.js`, `logros.js`, `mis-clases/profe-cuentas.js` y su enganche en `profe-seguimiento.js` y `profe-ficha.js` | llamando a `settle` y `noteCalc` con mesas inventadas |
 | **D · Portal y espera** (cliente) | `views/clasicos.js`, `clasicos-crear.js`, `clasicos-cola.js`, `clasicos-mias.js`, `clasicos-sala.js` (armazón), `clasicos-sala/{espera,final}.js`; `online/{tables-client,clasicos-global}.js`; `art/clasicos/{rotulo,portada,reversos}.js`; `css/views/clasicos*.css` menos la mesa; portal, rutas, `unirse.js`, `views/inicio/comun.js` (puntos rojos), Perfil, Ayuda y Privacidad; `public/dev/clasicos.html` | con los ejemplos, sin servidor |
 | **E · La mesa** (cliente) | `clasicos-sala/{mesa,colocar,mano,paneles,teclado,ultima,animar,voz,tutorial,repasar}.js`; `art/clasicos/{cartas,mesa}.js`; `audio/clasicos.js`; `css/views/clasicos-mesa.css`; `public/dev/clasicos-mesa.html` | con los ejemplos y una «cinta» de 60 instantáneas seguidas que se reproduce como una partida |
 
 **Lo que se dan unos a otros**
-- C → A: `services.classics.settle({ gameId, game, variant, endedAt, durationMs, reason, winners, people: [{ userId, seat, acts, left, leftCards, calc, counts }] }) → Map(userId → { paid, rewards })`; `noteCalc`, `noteSide`, `trackOf(userId, grade)`, `saveTrack`, `againOf(userId)`, `backOf(userId)`. `gameId` es al azar, uno por partida (la revancha, otro), y se guarda con la mesa. `settle` se puede llamar con **una** persona cuando se va a mitad y con el resto al acabar: dos veces con la misma persona y el mismo `gameId` no paga dos veces.
+- C → A: `services.classics.settle({ gameId, game, variant, endedAt, durationMs, reason, winners, people: [{ userId, seat, acts, left, leftCards, points, calc, counts }], table: [{ userId, acts }] }) → Map(userId → { paid, rewards })`; `noteCalc`, `noteSide`, `trackOf(userId, grade)`, `saveTrack`, `againOf(userId)`, `backOf(userId)`. `gameId` es al azar, uno por partida (la revancha, otro), y se guarda con la mesa. `settle` se puede llamar con **una** persona cuando se va a mitad y con el resto al acabar: dos veces con la misma persona y el mismo `gameId` no paga dos veces.
 - A → C: `services.tableRooms.releaseUser(userId)` (borrar cuenta), `.tableOf(userId)` (aviso de `/api/me`), `.closeWaiting()` (interruptor).
 - B → A: el adaptador de §5.1. A → B: nada; B no importa nada del hub.
 - D monta `clasicos-sala.js`, que decide qué enseñar por `room.phase`. E → D: `mountTable` (§10.4), `openTutorial(kind)`, `openReview(items)`, `cartaEl`, `reversoEl(back)`. Hasta que lleguen, D usa rectángulos con el mismo nombre.

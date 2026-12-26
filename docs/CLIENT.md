@@ -460,6 +460,7 @@ Otras reglas del router:
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
 | `/juegos` | `juegos.js` | pantalla completa, sin menú: «¿A qué jugamos hoy?» (§4.10 quinquies) |
 | `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9; gigantes y nivel experto, §13.11. `/crucigramas/mapas/:map?nivel=experto` abre ese mapa en experto (si aún no lo tiene abierto, sale el normal) |
+| `/clasicos/…` | `clasicos*.js` | los juegos de mesa: docs/CLASICOS.md §2.2. `/clasicos` (menú), `/clasicos/mias`, `/clasicos/:juego/crear`, `/clasicos/:juego/rapida` y `/clasicos/mesa/:code` (espera, mesa y final; `?mirar=1`, sin sentarse) |
 | `/inicio` | `inicio.js` | hub, el del Trivial |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
@@ -586,8 +587,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'10'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; y poner el reloj y pagar, docs/HACER.md) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=10`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; `'11'` es del modo torneo; y los Clásicos, `'12'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=12`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -654,9 +655,9 @@ hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero
 
 ### 4.10 quinquies `games.js` — los juegos de la aplicación
 
-Dos juegos (Trivial y Crucigramas) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8.
+Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, y lo de los Clásicos, docs/CLASICOS.md §2.
 
-- **De quién es una ruta**: `game: 'trivia' | 'crosswords'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
+- **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
 - **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.
 - **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
 - **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.
@@ -664,6 +665,14 @@ Dos juegos (Trivial y Crucigramas) con la misma cuenta. El registro es `GAMES`; 
 - **La celebración del nuevo día** no sale al elegir juego: se guarda (`views/inicio/dia-pendiente.js`) y sale en el primer inicio que se abra, el de cualquiera de los dos (`views/inicio/saludo.js`).
 - **Lo común en el inicio de otro juego**: `CommonPrizes(ctx)` (`views/inicio/premios.js`): premio de hoy, misiones, cofres y logros, con sus avisos.
 - **Ayudas de crucigramas como premio** (cofres, misiones, regalos del profe): `ui/help-prize.js` tiene el dibujo, el nombre y lo que hace cada una.
+
+### 4.10 sexies Clásicos (`views/clasicos*`, `online/tables-client.js`)
+
+- `online/tables-client.js` (`tables`) es lo único que habla con el servidor: `room` es siempre el último `tb_room`, y las pantallas se pintan con él entero. Tira los que traen un `seq` menor y repite lo que
+  estuviera a medias tras un corte, con el mismo `rid`. No se adelanta nada en la pantalla: la jugada se ve cuando la mesa la da por buena.
+- `views/clasicos-sala.js` es el armazón y cambia entre `espera.js`, `mesa.js` y `final.js`. Lo que se abre solo (los dibujos de la primera vez) espera a `onShow`: al cambiar de pantalla se cierran los avisos.
+- **Nada de `shared/clasicos/calculo.js` en `public/`**: ahí están los resultados, los trucos y los peldaños. Lo vigila `tests/unit/clasicos-contrato.test.js`.
+- Muestras sin servidor: `/dev/clasicos.html` (las pantallas) y `/dev/clasicos-mesa.html` (la mesa, con los 33 ejemplos de `dev/clasicos-ejemplos.js`), con `node tools/dev-static.mjs`.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -1771,7 +1780,7 @@ el servidor solo sirve `/js/views/<archivo>.js` con `?v=` (los de las subcarpeta
   «te llevas X» al caer o al plantarse se usa el valor de antes de esa jugada.
 - **Otras pantallas**: tarjeta en `modos.js` (ilustración `modeArt('ladder', { card: true })`; récord = peldaño más alto,
   `recordLine('ladder')` con su medalla, `recordIcon('ladder', rec)`), `preparar.js` (`MODES.ladder` con
-  tres reglas, `difficultyInfo(…, { mode: 'ladder' })` = «empieza en… y sube cada 5 preguntas», sin reloj y premio de la cima, los
+  tres reglas, `difficultyInfo(…, { mode: 'ladder' })` = «Las 15 preguntas son de nivel…» (Automática: «empieza en… y sube cada 5 preguntas»), sin reloj y premio de la cima, los
   tres comodines en vez del inventario, aviso con `teacherPacks[].ladderCount`), Ayuda, Panel del profe y Estadísticas
   («Peldaño más alto»). Icono del modo como nodo: `modeIcon('ladder')` (`partida/textos.js`) o `modeIconEl` (`perfil/social.js`).
 

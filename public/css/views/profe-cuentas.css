@@ -1,0 +1,49 @@
+/* TriviGalaxia — MIS CLASES · PROFE · «Cálculo mental» (views/mis-clases/profe-cuentas.js). Prefijo .mcc-; paneles, notas y pastillas son de mis-clases-profe.css. */
+.mcc { min-width: 0; }
+.mcc-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--sp-5); }
+.mcc-col, .mcc-part { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+@media (min-width: 64rem) { .mcc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.mcc-track { font: 700 var(--fs-md)/1.35 var(--font-body); }
+
+.mcc-skills, .mcc-hard, .mcc-people { display: flex; flex-direction: column; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.mcc-skill { display: flex; align-items: center; gap: var(--sp-3); padding: .55rem .8rem; border-radius: var(--r-lg); background: var(--surface-sunk); }
+.mcc-skill__main { flex: 1; display: flex; flex-direction: column; gap: .15rem; min-width: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.mcc-skill__main b { color: var(--text); font: 600 var(--fs-md)/1.2 var(--font-display); }
+.mcc-skill__levels { display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+.mcc-few { flex: none; padding: .3rem .6rem; border-radius: var(--r-sm); color: var(--text-dim); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 700 var(--fs-sm)/1.2 var(--font-body); }
+
+/* la tabla de multiplicar: número siempre; el color solo ayuda */
+.mcc-table { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.mcc-legend { display: flex; flex-wrap: wrap; gap: .4rem .9rem; list-style: none; margin: 0; padding: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.mcc-legend li { display: flex; align-items: center; gap: .4rem; }
+.mcc-key { display: grid; place-items: center; min-width: 1.9rem; height: 1.6rem; border-radius: .4rem; font: 700 var(--fs-sm)/1 var(--font-display); }
+.mcc-scroll { overflow-x: auto; padding: 4px; margin: -4px; }
+.mcc-grid { width: 100%; max-width: 38rem; min-width: 18.5rem; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
+.mcc-grid th { color: var(--text); font: 700 var(--fs-md)/1 var(--font-display); text-align: center; }
+.mcc-grid tr > :first-child { width: 1.6rem; }
+.mcc-fact { height: 2.75rem; padding: 0; border-radius: .5rem; text-align: center; vertical-align: middle; cursor: pointer; }
+.mcc-fact b { display: block; font: 700 var(--fs-md)/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
+.mcc-fact small { display: none; font: 700 max(.8125rem, 13px)/1.1 var(--font-body); }
+.is-low:is(.mcc-fact, .mcc-key) { background: #FFB98A; color: var(--ink); }
+.is-mid:is(.mcc-fact, .mcc-key) { background: #FFE08A; color: var(--ink); }
+.is-high:is(.mcc-fact, .mcc-key) { background: #8FE8B6; color: var(--ink); }
+.is-few:is(.mcc-fact, .mcc-key) { color: var(--text-dim); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.mcc-fact.is-none { background: var(--surface-sunk); color: var(--text-dim); }
+.mcc-fact.is-on { box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--text); }
+.mcc-fact:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.mcc-detail { min-height: 2.8em; font: 700 var(--fs-sm)/1.4 var(--font-body); }
+@media (min-width: 30rem) { .mcc-fact { height: 3.1rem; } .mcc-fact small { display: block; } }
+
+.mcc-hard li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; padding: .5rem .8rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.mcc-hard b { font: 600 var(--fs-md)/1.25 var(--font-display); }
+.mcc-hard span { color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.mcc-hard--one li { flex-direction: column; }
+.mcc-people li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: .3rem .8rem .5rem; border-radius: var(--r-md); background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.mcc-people a { display: flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; color: var(--text); font: 600 var(--fs-md)/1.2 var(--font-display); text-decoration: none; }
+.mcc-people a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.mcc-people li > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+.mcc-people__n { grid-row: 1; grid-column: 2; }
+@media (min-width: 48rem) { .mcc-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); } }
+/* letra grande o para dislexia: la tabla se ensancha y se desplaza dentro de su caja, sin pisar los números */
+:is(.large-text, .dyslexia) .mcc-grid { min-width: 30rem; }
+:is(.large-text, .dyslexia) .mcc-fact { letter-spacing: 0; word-spacing: 0; }

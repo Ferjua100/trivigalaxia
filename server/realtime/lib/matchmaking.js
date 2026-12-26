@@ -6,6 +6,7 @@
 // es la media de sus cursos (sin lo que el profe haya apagado: services/control.js).
 import { ONLINE_MODES, gradeToDifficulty } from '../../../shared/constants.js';
 import { quickRoomConfig } from './config.js';
+import { sitsElsewhere } from './shared-seats.js';
 
 const { minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS } = ONLINE_MODES.quick;
 
@@ -88,7 +89,13 @@ export function createMatchmaking(hub) {
       .sort((a, b) => a.joinedAt - b.joinedAt)
       .map((entry) => ({ entry, user: entry.conn.open ? ctx.services.users.getById(entry.userId) : null }));
     for (const { entry, user } of candidates) if (!user) remove(entry.key);
-    const ready = candidates.filter(({ user }) => user).slice(0, MAX_PLAYERS);
+    // Justo antes de sentar: si alguien ya tiene sitio en otra partida o en un torneo, se queda allí y la batalla se hace con los demás.
+    const busy = ({ entry }) => hub.seats.has(entry.key) || sitsElsewhere(ctx, entry.key, 'online');
+    for (const { entry } of candidates.filter(({ user }) => user).filter(busy)) {
+      remove(entry.key);
+      entry.conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason: 'left' });
+    }
+    const ready = candidates.filter(({ entry, user }) => user && queue.has(entry.key)).slice(0, MAX_PLAYERS);
     if (ready.length >= MIN_PLAYERS) {
       for (const { entry } of ready) remove(entry.key);
       formRoom(ready);

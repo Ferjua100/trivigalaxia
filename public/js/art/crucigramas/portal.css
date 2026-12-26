@@ -9,6 +9,7 @@
 
 .cru-juego { --borde: #8F78FF; --canto: #2A1A7A; --pie: #2B1F78; --boton: #FFD23F; appearance: none; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 18rem; padding: 0; border: 0; border-radius: 2rem; overflow: hidden; color: #fff; background: var(--pie); text-align: left; cursor: pointer; box-shadow: 0 0 0 .3rem var(--borde), 0 .75rem 0 .3rem var(--canto), 0 1.6rem 2.4rem rgba(0, 0, 0, .4); transition: transform .2s var(--e-out, ease-out); -webkit-tap-highlight-color: transparent; }
 .cru-juego--crosswords { --borde: #FFC25C; --canto: #7A3A10; --pie: #124650; }
+.cru-juego--classics { --borde: #FF9A86; --canto: #6B1230; --pie: #7A1A3C; }
 .cru-juego.es-pronto { --borde: #7E8BB8; --canto: #2A3358; --pie: #2C3660; --boton: #C9D2EE; cursor: default; }
 .cru-juego:not(:disabled):hover { transform: translateY(-.35rem); }
 .cru-juego:not(:disabled):active { transform: translateY(.3rem); }
@@ -27,6 +28,16 @@
 .cru-juego--crosswords .es-robot { --x: 540; --y: 214; --w: 82; animation: cru-saluda 2.8s ease-in-out infinite; }
 .cru-juego--crosswords .es-fichas { --x: 150; --y: 62; --w: 290; animation: cru-late-suave 5s ease-in-out infinite; }
 .cru-juego--crosswords .es-lumi { --x: 312; --y: 254; --w: 140; }
+.cru-juego--classics .es-lumi { --x: 372; --y: 214; --w: 142; transform-origin: 50% 100%; animation: cru-saluda 3.6s ease-in-out infinite; }
+.cru-juego--classics .es-abanico { --x: 168; --y: 92; --w: 276; animation: cru-late-suave 5s ease-in-out infinite; }
+.cru-juego--classics .es-dado-1 { --x: 196; --y: 372; --w: 56; }
+.cru-juego--classics .es-dado-2 { --x: 254; --y: 398; --w: 46; }
+.cru-juego--classics .es-domino { --x: 340; --y: 368; --w: 38; transform: rotate(64deg); transform-origin: 50% 50%; }
+.cru-juego--classics .es-peon { --x: 420; --y: 352; --w: 46; }
+.cru-juego--classics .es-caballo { --x: 464; --y: 372; --w: 46; }
+.cru-juego .cla-abanico { position: relative; display: block; width: 100%; aspect-ratio: 330 / 280; }
+.cru-juego .cla-abanico > span { position: absolute; left: 32%; top: 6%; width: 36%; line-height: 0; transform-origin: 50% 128%; }
+.cru-juego .cla-abanico svg { width: 100%; height: auto; }
 @keyframes cru-flota-suave { 50% { transform: translateY(-6%) rotate(3deg); } }
 @keyframes cru-vuela { 50% { transform: translate(8%, -10%) rotate(5deg); } }
 @keyframes cru-late-suave { 50% { transform: translateY(-2%) scale(1.02); } }
@@ -63,3 +74,6 @@
 .cru-juego__pieza { will-change: transform; }
 /* este Lumi se mece entero (una capa): dos animados por dentro a la vez pesan en un ordenador modesto */
 .cru-juego--crosswords .es-lumi { animation: cru-saluda 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+/* con tres juegos, la letra fácil (más ancha) no cabe a su tamaño: «Crucigramas» entero, y el último jugado, sin pisar el nombre */
+.dyslexia .cru-portal[data-n='3'] .cru-juego__nombre { font-size: clamp(1.15rem, 2.2vw, 2rem); letter-spacing: 0; }
+.dyslexia .cru-portal[data-n='3'] .cru-juego__ultimo { position: static; grid-column: 1; justify-self: start; box-shadow: none; }

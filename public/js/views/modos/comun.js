@@ -198,15 +198,16 @@ const autoTop = (grade) => control.effective(autoMaxDifficulty(grade));
 
 /**
  * Explicación de una dificultad: { title, grades, text, time, mult }.
- * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta). Es «o más» porque unir, ordenar, poner el reloj o pagar dan más. En la Escalera estelar (`ladder`) la dificultad es
- * la de SALIDA: el texto cuenta cómo sube cada 5 preguntas, no hay reloj y, en vez de multiplicador, `top` = premio de la cima.
+ * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta). Es «o más» porque unir, ordenar, poner el reloj o pagar dan más. En la Escalera estelar (`ladder`) la dificultad
+ * elegida vale para las 15 (solo la Automática sube cada 5 preguntas, y el texto lo cuenta), no hay reloj y, en vez de multiplicador, `top` = premio de la cima.
  */
 export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
   const v = normDifficulty(value);
   const d = DIFFICULTIES[v === 'auto' ? control.effective(gradeToDifficulty(grade)) : v];
   if (mode === 'ladder') {
     // el mismo plan que hará el servidor: 15 dificultades, cada una bajada a la encendida más alta que no la supere
-    const plan = ladderDifficulties(v, grade).map((x) => control.effective(x));
+    const start = v === 'auto' ? control.effective(gradeToDifficulty(grade)) : v;
+    const plan = ladderDifficulties(v, grade, start).map((x) => control.effective(x));
     return {
       title: v === 'auto' ? 'Automática' : d.name, grades: v === 'auto' ? 'Sale de tu nivel' : v === 4 ? 'Más allá de 6.º' : `${d.grades} de primaria`,
       text: planText(plan), time: 'Sin reloj', mult: null, top: ladderCoins(plan[0], LADDER.steps), plan,

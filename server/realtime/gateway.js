@@ -68,6 +68,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {boolean} sounds            quiere preguntas con sonido (?sounds=1)
  * @property {boolean} knowsSounds       sabe reproducirlas, las quiera o no (?sounds=1 o ?sounds=0)
  * @property {number} board              qué versión de «El Gran Viaje» sabe enseñar (?board=1); 0 = ninguna (docs/TABLERO-ONLINE.md §4.1)
+ * @property {number} tables             qué versión de las mesas de «Clásicos» sabe enseñar (?mesas=1); 0 = ninguna (docs/CLASICOS.md §15)
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
  * @property {(msg: object) => boolean} send   envía un mensaje JSON; false si la conexión ya no está abierta
  * @property {(code?: number, reason?: string) => void} close
@@ -221,7 +222,7 @@ export function createGateway(ctx) {
       sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
-      ...capabilities, // formats, sounds, knowsSounds, board
+      ...capabilities, // formats, sounds, knowsSounds, board, tables
       data: {},
       alive: true,
       overLimit: 0,
@@ -292,9 +293,9 @@ export function createGateway(ctx) {
     socket.destroy();
   }
 
-  const boardVersion = (value) => (/^[1-9]\d{0,3}$/.test(value ?? '') ? Number(value) : 0);
+  const versionOf = (value) => (/^[1-9]\d{0,3}$/.test(value ?? '') ? Number(value) : 0);
   /** Lo que el cliente dice que sabe enseñar. */
-  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: boardVersion(query.get('board')) });
+  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: versionOf(query.get('board')), tables: versionOf(query.get('mesas')) });
 
   function handleUpgrade(req, socket, head) {
     let url;

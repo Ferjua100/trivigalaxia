@@ -1,6 +1,7 @@
 // Usuarios: lectura del perfil, alta, ajustes, curso, marcas, racha de días y vistas para la API.
 import { ACCOUNT, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, ONLINE_PERMISSIONS, POWERUP_LIMITS, leagueFor, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, DEFAULT_EQUIPPED, findItem } from '../../shared/catalog.js';
+import { BACKS, DEFAULT_BACK } from '../../shared/clasicos/premios.js';
 import { CLUE_SETTINGS } from '../../shared/crosswords.js';
 import { guideOrDefault } from '../../shared/guides.js';
 import { parseJson } from '../db/index.js';
@@ -28,12 +29,13 @@ export const SETTINGS_SCHEMA = Object.freeze({
   largeText: { default: false, parse: (x, n) => v.boolean(x, n) },
   difficulty: { default: DIFFICULTY_AUTO, parse: (x, n) => v.oneOf(x, n, [...DIFFICULTY_IDS, DIFFICULTY_AUTO]) }, // dificultad preferida
   crosswordClues: { default: 'auto', parse: (x, n) => v.oneOf(x, n, CLUE_SETTINGS) }, // pistas de los crucigramas: según el curso, fáciles o de reto
+  classicsBack: { default: DEFAULT_BACK, parse: (x, n) => v.oneOf(x, n, BACKS.map(({ id }) => id)) },      // el reverso de sus cartas; si no es suyo, se enseña el de siempre
   lastMode: { default: null, parse: (x, n) => (x === null ? null : v.oneOf(x, n, CHOSEN_MODE_IDS)) },
   lastPacks: { default: [], parse: (x, n) => v.array(x, n, { max: 30, unique: true, of: (id, name) => v.string(id, name, { min: 1, max: 40 }) }) },
 });
 
 /** Marcas que el cliente puede cambiar con POST /api/me/flags (todas booleanas). */
-export const CLIENT_FLAGS = Object.freeze(['tutorialDone', 'adventureIntroSeen', 'onlineIntroSeen', 'shopIntroSeen', 'classIntroSeen', 'reviewIntroSeen', 'customPacksIntroSeen', 'crosswordsIntroSeen']);
+export const CLIENT_FLAGS = Object.freeze(['tutorialDone', 'adventureIntroSeen', 'onlineIntroSeen', 'shopIntroSeen', 'classIntroSeen', 'reviewIntroSeen', 'customPacksIntroSeen', 'crosswordsIntroSeen', 'classicsCardsSeen', 'classicsCalcSeen']);
 
 export const defaultSettings = () => Object.fromEntries(Object.entries(SETTINGS_SCHEMA).map(([key, def]) => [key, structuredClone(def.default)]));
 

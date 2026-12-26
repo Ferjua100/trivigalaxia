@@ -1,6 +1,7 @@
 // REST auxiliar del juego online (el juego en sí va por WebSocket, docs/API.md §20.2):
 //   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso)
-//   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados). Con ?juegos=1, también las de crucigramas
+//   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados). Con ?juegos=1, también las de crucigramas,
+//                                    y con ?mesas=1, las mesas de «Clásicos»
 //   GET /api/online/history          historial de partidas online del jugador
 //   GET /api/online/presence         estado de mis amigos (offline / online / playing)
 import { Router } from 'express';
@@ -82,9 +83,10 @@ export default function register(ctx) {
     const both = req.query.juegos === '1';
     const crossword = info ? null : ctx.services.crosswordRooms?.roomInfo(code) ?? null;
     const board = info || crossword ? null : ctx.services.boardRooms?.roomInfo(code) ?? null;
-    if (!info && !crossword && !board) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
-    if ((crossword && !both) || (board && req.query.tablero !== '1')) throw errors.clientOutdated(); // `?tablero=1`: además, «El Gran Viaje»
-    res.json({ room: board ?? crossword ?? (both ? { ...info, game: 'trivia' } : info) });
+    const table = info || crossword || board ? null : ctx.services.tableRooms?.roomInfo(code) ?? null;
+    if (!info && !crossword && !board && !table) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+    if ((crossword && !both) || (board && req.query.tablero !== '1') || (table && req.query.mesas !== '1')) throw errors.clientOutdated(); // `?tablero=1`: además, «El Gran Viaje»; `?mesas=1`, los clásicos
+    res.json({ room: table ?? board ?? crossword ?? (both ? { ...info, game: 'trivia' } : info) });
   });
 
   router.get('/history', ctx.auth.requireAuth, (req, res) => {

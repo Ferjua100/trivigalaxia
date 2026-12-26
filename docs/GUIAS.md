@@ -191,7 +191,7 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 ### 5.3 Suspiro y Halloween
 
 - Temporada: **del 24 de octubre al 8 de noviembre**, los dos incluidos, por día de juego de Madrid (`gameDay`). Son 16 días: siempre dos fines de semana enteros y al menos cinco días de colegio, aunque haya puente o fiesta esa semana. Se repite cada año.
-- Se consigue **terminando una partida, un crucigrama o una clase** esos días. No basta con entrar, para que tenga su momento; tampoco pide más, para que nadie lo pierda por poco. Una vez conseguido, **es para siempre**.
+- Se consigue **terminando una partida, un crucigrama, una partida de Clásicos o una clase** esos días. No basta con entrar, para que tenga su momento; tampoco pide más, para que nadie lo pierda por poco. Una vez conseguido, **es para siempre**.
 - La fecha la decide el servidor (`ctx.now()`), nunca el reloj de la tableta. `open` en `GET /api/guides` dice si está abierto.
 - Cuenta la hora de terminar: una partida empezada el 8 de noviembre y acabada pasada la medianoche ya no llega. Dejarla a medias no vale, ni la que cierra el servidor por caducada (`expired` en `game_end`). En una carrera de crucigramas vale haber resuelto alguna fila y seguir ahí al final, aunque no dé para premio. En El Gran Viaje, igual: haber contestado alguna pregunta y estar al acabar (`board-lib/prizes.js`); si termina porque los demás se han ido, solo si da para premio.
 - Texto: todo el año, «Llega en Halloween»; en temporada, «¡Ya está aquí! Termina una partida y se viene contigo».

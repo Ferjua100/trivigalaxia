@@ -271,8 +271,7 @@ export default function createGamesService(ctx) {
     const { state } = ownPacksSetup(user, input);
     const allowed = control.difficultyLimit();
     const planFrom = (table = null) => ladderPlan({ difficulty: state.difficulty, grade: user.grade, allowed, table });
-    // Automática con su nivel de salida apagado: la tabla baja a la encendida más alta, y el plan es el de ESA tabla (el mismo
-    // que eligiéndola a mano). Si no, se jugarían preguntas más difíciles por el mismo premio.
+    // Automática con su nivel de salida apagado: la tabla baja a la encendida más alta, y el plan sube desde ESA tabla.
     const start = startingDifficulty(state.difficulty, user.grade);
     const table = highestAllowed(start, allowed);
     return {
@@ -287,7 +286,7 @@ export default function createGamesService(ctx) {
         Object.assign(game, { baseDifficulty: lower, level: lower, difficultyPlan: planFrom(lower) });
         game.ladder.table = lower;
         const [these, have] = game.packIds.length === 1 ? ['este paquete', 'tiene'] : ['estos paquetes', 'tienen'];
-        return { code: 'ladder_lowered', message: `Con ${these} la escalera sale de nivel ${DIFFICULTIES[lower].name}: no ${have} bastantes preguntas más difíciles.` };
+        return { code: 'ladder_lowered', message: `Con ${these} la escalera ${state.difficulty === DIFFICULTY_AUTO ? 'sale' : 'es'} de nivel ${DIFFICULTIES[lower].name}: no ${have} bastantes preguntas más difíciles.` };
       },
     };
   }

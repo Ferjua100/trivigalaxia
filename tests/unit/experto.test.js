@@ -188,7 +188,7 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
     total += pack.questions.filter(isText).length;
   }
   assert.equal(total - extra, 9600);
-  assert.equal(extra, 190);
+  assert.ok(extra >= 190, `las de más ya publicadas no se quitan: hay ${extra}`);
 });
 
 test('contenido oficial: las preguntas publicadas antes de Experto conservan su id y su dificultad (partidas guardadas, repaso, estadísticas)', () => {

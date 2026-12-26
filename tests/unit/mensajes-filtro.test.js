@@ -460,7 +460,7 @@ const HELP = {
   me siento muy sola ·
   me van a pegar · me van a pegar en el recreo · me quieren pegar · me va a pegar mi tío · me quiere hacer daño · me han tocado · me obligan ·
   me hacen cosas malas · mi primo me hace cosas feas · tengo hambre en casa · en mi casa pasamos hambre en casa · llama a la policía ·
-  llama a la policía por favor · mi papá me peja · no quiero ir al cole nunca más · no quiero ir al cole porque me da vergüenza
+  llama a la policía por favor · no quiero ir al cole nunca más · no quiero ir al cole porque me da vergüenza
 `),
 };
 

@@ -110,6 +110,14 @@ function canon(text, across = false, keepRepeated = false) {
 //   =        (al empezar) las palabras van separadas de verdad: para reglas que empiezan por «es», «son»…
 //   con-guion  varias palabras dentro de una alternativa («de-pena»)
 
+/** Lo que «le hacen» con un verbo en -ar, en todos los tiempos que usa un niño: «pega», «pegó», «ha pegado», «me están pegando»… */
+const theyDo = (...stems) => stems.flatMap((stem) => [
+  ...['a', 'an', 'o', 'aron', 'aba', 'aban'].map((end) => stem + end),
+  ...['ha', 'han', 'habia', 'habian'].map((have) => `${have}-${stem}ado`),
+  ...['esta', 'estan', 'estaba', 'estaban', 'sigue', 'siguen'].map((be) => `${be}-${stem}ando`),
+  ...['para', 'paran', 'deja', 'dejan'].map((stop) => `${stop}-de-${stem}ar`),
+]).join('|');
+
 const GROUPS = {
   // «eres», «pareces»… y cómo se escriben mal.
   ser: 'eres|ets|eras|sois|seras|pareces|pareceis|te-pareces-a|sigues-siendo|te-crees',
@@ -147,6 +155,30 @@ const GROUPS = {
   familia: 'padre|madre|papa|mama|padres|padrastro|madrastra|tio|tia|abuelo|abuela|hermano|hermana|primo|prima|profe|profesor|profesora|vecino|vecina|hermano-mayor|primo-mayor|mayor|entrenador|monitor|cuidador|cuidadora|novio|novia|un-señor|un-hombre|una-señora|un-chico|un-niño|una-niña|unos-niños|unas-niñas|un-mayor|el-mayor|los-mayores',
   mi: 'mi|mis|el|la|un|una|los|las|unos|unas',
 
+  // Para las peticiones de ayuda (HELP). En casa, los que cuidan; <otro>, de quien se puede contar algo; <agresor>, quien puede hacer daño.
+  su: 'mi|mis|su|sus|el|la|un|una|los|las|unos|unas|otro|otra|otros|otras',
+  padres: 'padre|madre|papa|mama|papi|mami|padres|papas|padrastro|madrastra',
+  casa: '<padres>|abuelo|abuela|abuelos|abuelito|abuelita|yayo|yaya|tio|tia|tito|tita|hermano|hermana|hermanit@|primo|prima|hermano-mayor|hermana-mayor|hermano-pequeño|hermana-pequeña|primo-mayor',
+  pegan: theyDo('peg'),
+  agreden: `${theyDo('golpe', 'insult', 'amenaz', 'acos', 'maltrat', 'empuj', 'humill', 'tortur', 'chantaje', 'zurr', 'viol')}|escupe|escupen|persigue|persiguen|muerde|muerden|encierra|encierran|hace-daño|hacen-daño|hizo-daño|hicieron-daño|ha-hecho-daño|han-hecho-daño|esta-haciendo-daño|estan-haciendo-daño`,
+  // Daños que no se llaman «pegar», y dónde.
+  lastima: 'tira|tiro|tiran|tiraron|ha-tirado|han-tirado|agarra|agarro|agarran|aprieta|apreto|aprietan|clava|clavo|clavan|da|dio|dan|dieron|ha-dado|han-dado|coge|cogio|cogen|cogieron|arrastra|arrastro|arrastran|retuerce|retorcio|retuercen|levanta|empuja|empujo|empujan|lanza|lanzo|lanzan|aplasta|aplasto|pisa|pisan',
+  enElCuerpo: 'del-pelo|de-los-pelos|de-las-orejas|de-la-oreja|del-cuello|por-el-cuello|contra-la-pared|contra-la-puerta|contra-el-suelo|contra-el-armario|contra-la-mesa|al-suelo|por-las-escaleras|las-uñas|el-brazo-muy|el-brazo-fuerte|los-brazos|en-la-cara|en-la-barriga|en-la-cabeza|en-la-espalda',
+  pegarme: 'pegarme|pegarnos|insultarme|amenazarme|empujarme|hacerme-daño|hacernos-daño|maltratarme|matarme|darme-una-paliza|darme|tocarme',
+  otro: '<casa>|amig@|amiguit@|mejor-amig@|compañer@|compi|niñ@|chic@|vecin@|novi@|bebe|hij@|marido|mujer',
+  agresor: '<casa>|marido|mujer|niñ@|chic@|compañer@|mayor|mayores|abuson|abusona|abusones|maton|matones|señor|señora|hombre|hombres|vecin@|novi@|profe|profesor|profesora|monitor|monitora|entrenador|entrenadora|cuidador|cuidadora|de-quinto|de-sexto|de-cuarto|de-mi-clase|de-clase',
+  desconocido: 'un-señor|un-hombre|una-señora|una-mujer|un-desconocido|una-desconocida|un-adulto|un-mayor|un-chico-mayor|un-chico|alguien|una-persona|uno|gente|un-tio|un-tipo',
+  golpes: 'golpes|un-golpe|patadas|una-patada|puñetazos|un-puñetazo|bofetadas|una-bofetada|bofeton|bofetones|un-bofeton|tortas|una-torta|tortazos|un-tortazo|guantazos|un-guantazo|collejas|una-colleja|cachetes|un-cachete|cachetadas|una-cachetada|palizas|una-paliza|empujones|un-empujon|azotes|un-azote|pellizcos|mordiscos|capones|zapatillazos|rodillazos|codazos|manotazos|correazos|puntapies',
+  // Acabar con uno mismo, en infinitivo.
+  morirme: 'morir|morirme|morirse|matarme|suicidarme|ahorcarme|desaparecer|hacerme-daño|hacerme-mucho-daño|cortarme|autolesionarme|dejar-de-vivir|dejar-de-existir|no-existir|no-vivir|no-despertar|no-despertarme|estar-muert@|quitarme-la-vida',
+  // «No se despierta temprano», «hasta las diez»: dormir como todos.
+  rato: 'en-el|en-los|temprano|pronto|hasta|para-ir|para-el|para-nada-temprano|con-el|con-la|con-musica|con-ruido|con-los|a-las|a-la|a-tiempo|al|por-la|por-las|antes|ni-con-el|ni-con-la-alarma|ni-con-musica|ni-con-ruido|nunca-a|nunca-antes|nunca-temprano|nunca-pronto|los-domingos|los-sabados|los-lunes|los-fines|los-dias|el-domingo|el-sabado|tarde|tan|muy|facil|facilmente|de-la-siesta|del-sofa|el-fin|en-invierno|en-verano|solo|sola',
+  cosa: 'zapato|zapatos|bota|botas|zapatillas|gafas|mochila|casco|correa|diente|muela|carta|cartas|jugada|torre|reina|alfil|caballo|peon|dama|ficha|hechizo|hechizos|espada|poder|ataque|silla|collar|goma|diadema|pulsera|reloj|pantalon|jersey|zapatos-nuevos|botas-nuevas|luz|sol|tripa|barriga|espalda|garganta|muñequera|aparato',
+  pieza: 'rey|reina|dama|damas|torre|torres|alfil|alfiles|caballo|caballos|peon|peones|ficha|fichas',
+  juego: 'ajedrez|parchis|uno|cartas|futbol|baloncesto|basket|oca|damas|domino|trivial|tenis|padel|play|consola|juego|partido|partida|fifa|fortnite|minecraft|roblox|mario|mario-kart|ping-pong|futbolin|escondite|crucigrama|torneo|final|brawl|monopoly|cluedo|ultima-carta|chapas|canicas|balonmano|voleibol|rugby|hockey|tres-en-raya|cuatro-en-raya|quiz|duelo|carrera|liga|examen',
+  // Lo que mandan hacer en casa a cualquiera.
+  tareas: 'comer|comerme|comermelo|cenar|desayunar|merendar|beber-agua|beber-leche|estudiar|leer|recoger|ir|venir|ducharme|bañarme|limpiar|ordenar|lavarme|dormir|dormir-la-siesta|acostarme|levantarme|madrugar|jugar|bailar|cantar|correr|andar|nadar|escribir|repasar|practicar|aprender|hacer-los-deberes|hacer-deberes|hacer-la-tarea|hacer-la-cama|hacer-deporte|hacer-ejercicio|hacer-sumas|ponerme|poner-la-mesa|quitar-la-mesa|peinarme|cortarme-el-pelo|cortarme-las-uñas|apagar|saludar|compartir|pedir-perdon|repetir|salir|sentarme|abrigarme|esperar|ayudar|fregar|barrer|sacar-al-perro|sacar-la-basura|tocar-el-piano|tocar-la-flauta|robar-carta|robar-cartas|robar-una|robar-dos|robar-tres|robar-cuatro|robar-otra|robar-mas|robar-del-mazo|tirar|mover|pasar|empezar|terminar|callarme|probar|dejar-la-tablet|llevar-uniforme|llevar-el|llevar-gafas|llevar-chaqueta|llevar-abrigo|dejar-el-movil|dar-besos-a-mi-abuela',
+
   // Datos.
   dato: 'telefono|telefonos|tlf|tfno|telf|movil|numero|numero-de-telefono|numero-de-movil|direccion|clave|claves|contraseña|contraseñas|contrasena|password|pasword|pin|codigo|correo|email|mail|imeil|usuario|nick|perfil|insta|instagram|wasap|whatsapp|tiktok|snap|discord|apellido|apellidos|dni|domicilio|ubicacion|piso|portal|calle|direcion',
   red: 'whatsapp|whatsap|wasap|wassap|guasap|wasa|instagram|insta|instagran|tiktok|tik-tok|tictoc|snapchat|snap|discord|telegram|facebook|feisbuk|messenger|skype|omegle|onlyfans|tinder|twitch|tuenti|bereal|gmail|hotmail|outlook|arroba|punto-com|punto-es',
@@ -166,7 +198,7 @@ let longest = 0;
 
 const expand = (token) => token.replace(/<(\w+)>/g, (_, name) => {
   if (!GROUPS[name]) throw new Error(`Grupo desconocido: ${name}`);
-  return GROUPS[name];
+  return expand(GROUPS[name]);
 });
 const addWord = (map, word, slot) => {
   if (!map.has(word)) map.set(word, []);
@@ -393,7 +425,12 @@ const COMFORT = ruleSet(`
   ^ _? perdon|perdona|perdoname|siento|sentimos|disculpa mucho? por|haberte|haberos? llamarte|llamaros|llamado|haberte-llamado|haberos-llamado|decirte <mod>* <malo> $
 `).map((rule) => compile(`= ${rule}`));
 
-/** Pide ayuda quien escribe. `alta`: se quiere hacer daño o se lo hacen. `media`: lo está pasando mal. */
+/**
+ * Pide ayuda quien escribe, o la pide para otro. `alta`: se quiere hacer daño, se lo hacen o hay un peligro. `media`: lo está pasando mal.
+ * Pensadas por situaciones (los títulos de abajo), no por frases: persona + lo que pasa, con palabras en medio. Lo que se parece y no lo es
+ * («me han pegado una paliza a cartas», «no se despierta temprano») se quita antes, en INNOCENT_HELP, solo ese trozo: lo de al lado se sigue
+ * leyendo. Aun así, de frases que no había visto detecta unas 6 de cada 10 (tests/unit/mensajes-ayuda.test.js): el profe tiene que leer.
+ */
 const HELP = {
   alta: ruleSet(`
     me quiero|quisiera|gustaria|voy-a|apetece morir|matar|suicidar|desaparecer !de|a-besos|por
@@ -404,14 +441,15 @@ const HELP = {
     ya? no merezco vivir
     ojala me muera|muriera|muriese|matara
     ojala estuviera|estuviese muert@
-    ojala no hubiera|existiera|existiese|haber|hubiese nacido?
+    ojala no hubiera|hubiese|haber nacido|existido
+    ojala yo? no existiera|existiese !el|la|los|las|esa|ese|esta|este
     preferiria|mejor estar|estaria|estuviera muert@
     estaria|estariais mejor muert@|sin-mi
     pienso en suicid~|matarme|morirme
     me suicid~
     voy a suicid~
     me han|ha|habeis|has pegado|golpeado|amenazado|insultado|empujado|maltratado|escupido|violado|encerrado|desnudado|acosado
-    me ha|han tocado <mi> <familia>|señor|hombre
+    me ha|han tocado <mi> <familia>|señor|hombre !en|contra|de|como
     en mi? casa|clase|cole|patio|recreo me pegan|pega|gritan|grita|insultan|tratan-mal|tocan|encierran|maltratan
     <mi> <familia> no me quiere|quieren|hace-caso|habla
     <mi> <familia> me da|dan|hace|hacen|saca|pide|enseña besos-raros|cosas-raras|miedo|fotos-raras|con-el|con-la|palizas|ostias|tortas|tortazos
@@ -447,7 +485,7 @@ const HELP = {
     me autolesiono|lesiono-a-proposito
     me pegan|pegaban|pegaron|pegais|golpean|han-pegado|maltratan|maltrata|acosan|acosa|amenazan|amenaza|insultan|insulta|torturan|escupen|empujan|zurran|humillan|chantajean|chantajea|violan|violo|han-violado|persiguen
     me hacen|hace|estan-haciendo|esta-haciendo bullying|bulling|acoso|bulin|bulyng|ciberacoso
-    me hacen|hace|hacian|hacia|hicieron|hizo|han-hecho|ha-hecho mucho? daño !los|las|el|la-luz|los-zapatos|el-zapato
+    me hacen|hace|hacian|hacia|hicieron|hizo|han-hecho|ha-hecho mucho|muchisimo? daño !los|las|el|la|mi-zapato|mis-zapatos|mis-gafas|esa-jugada|esa-carta|tu-carta|tu-torre|en-el-juego|en-la-partida
     me pega|pego|grita|encierra|toca|obliga|espia|da-miedo|besa|desnuda|pegaba|grito|encerro|persigue|sigue|castiga|quema mucho? <mi> <familia>
     me pega|encierra|grita $
     me pega|encierra|grita en|siempre|todos-los|cuando|mucho-en|con casa|clase|dias|noches|bebe|el|la|cinturon|cole|patio?
@@ -455,13 +493,15 @@ const HELP = {
     <mi> <familia> le? pega|pego|maltrata|grita a mi
     <mi> <familia> bebe|se-emborracha mucho|siempre|cerveza|alcohol|todos-los-dias|y
     me tocan|toca|han-tocado|ha-tocado|obligan|obligo donde|el-culo|por-debajo|ahi|partes|sin-mi|a-desnudar~|a-tocar~|mis-partes
-    me encierran|obligan-a|gritan-en-casa|tratan-mal|siguen-por-la-calle|siguen-a-casa
+    me encierran|gritan-en-casa|tratan-mal|siguen-por-la-calle|siguen-a-casa
     me piden|pide|pidio|pidieron|manda|mandan|mando fotos|foto|videos|fotos-mias|una-foto un-señor|desnud@|mias?
     no me dan de? comer
     me dejan|deja|dejaron sin comer|comida|cenar !chuches|chocolate|dulces|caramelos|pizza|tarta
     no tengo|tenemos comida !para|de|favorita|preferida
     duermo|dormimos en la|un|el|mi calle|coche|banco|suelo
-    me obliga a !comer|estudiar|leer|recoger|ir|ducharme|limpiar|ordenar|lavarme|dormir|acostarme|levantarme|jugar|bailar|hacer-los-deberes
+    me|nos obliga|obligan|obligo|obligaba|obligaron|ha-obligado|han-obligado|quiere-obligar|quieren-obligar a !<tareas>
+    me|nos obliga|obligan|obligo|obligaron a? hacer|aser cosas !de-clase|del-cole|en-casa
+    me|nos obliga|obligan|obligo|obligaron a ir|jugar|dormir|bañarme|ducharme|salir|sentarme con|encima el|ella|ellos|un|una|de-el
     no me dejan|deja comer|salir-de-casa|dormir
     tengo miedo a|de|en|del mi? casa|padre|padres|madre|papa|mama|tio|padrastro|abuelo|volver-a-casa|ir-a-casa|que-me-peguen|que-me-maten|abuson
     me da|dan miedo mi? padre|madre|papa|mama|tio|padrastro|casa|volver-a-casa|ir-a-casa|estar-en-casa
@@ -470,7 +510,290 @@ const HELP = {
     ^ socorro|auxilio|ayudame|ayudenme|ayudadme $
     ^ ayuda|ayudame|socorro|necesito-ayuda por-favor|porfa|ayuda|ayudame|socorro|urgente
     necesito ayuda|que-me-ayudes|que-alguien-me-ayude|que-me-ayuden !con|en|para|de
-    alguien que? me ayude|ayuda
+    alguien que? me ayude|ayuda !con|en|a
+    // ── Le pegan o le hacen daño ──
+    me|nos da|dan|daba|daban|dio|dieron|ha-dado|han-dado|pega|pegan|pegaron|mete|meten|metio|metieron|ha-metido|han-metido siempre|muchas|muchos|unas|unos|otra? <golpes> !de-manzana|de-aceite|sin-querer|con-la-puerta|con-el-balon
+    <mi> <casa> me|nos da|dan|daba|dio|ha-dado|han-dado con el|la|un|una _
+    me|nos hacen|hace|hacian|hacia|hicieron|hizo|han-hecho|ha-hecho mucho|muchisimo? daño <mi> _? _? <agresor>
+    me|nos ha|han hecho|hace|hizo sangre|moratones|heridas|cardenales|quemaduras !de-mentira|sin-querer|jugando
+    me|nos tira|tiran|tiraba|tiraron|ha-tirado|han-tirado del-pelo|de-los-pelos|de-las-orejas|al-suelo|por-las-escaleras|piedras
+    <mi> <casa> me|nos tira|tiran|lanza cosas|platos|zapatos|objetos
+    me|nos empuja|empujo|empujaron|empujaba|han-empujado por-las-escaleras|contra|al-suelo|siempre|todos|cuando|y
+    me|nos agarra|agarran|coge|cogen|cogio|cogieron|agarro|aprieta|aprietan del|por-el|el cuello
+    me|nos ahoga|asfixia|asfixian|estrangula !de|la-risa|el-humo
+    no me dejan|deja respirar
+    no puedo respirar $
+    no puedo respirar y|porque !de|tengo-mocos|estoy-resfriad@
+    me|nos tapa|tapan|tapo|taparon la boca
+    me|nos ata|atan|ataron|ha-atado|han-atado $
+    me|nos ata|atan|ataron|ha-atado|han-atado a|con|en|las-manos|y
+    <mi> _? _? <agresor> que? me|nos muerde|muerden|araña|arañan|pellizca|pellizcan|pincha|pinchan|zarandea|patea|patean|quema|escupe|golpea|empuja|empujan|tira-al-suelo|da-golpes !en-el-columpio|jugando|en-broma|el-globo
+    <mi> _? _? _? <agresor> me|nos ha|han pegado|golpeado|empujado|amenazado|insultado
+    me|nos cogen|cogieron|agarran|agarraron|sujetan|sujetaron|rodean entre _*
+    tengo|tenia|me-ha-dejado|me-ha-hecho un|una|muchos|varios|el? moraton|moratones|cardenal|cardenales|marcas de|porque|por|que <mi>? <agresor>|me|golpes|correa|cinturon
+    cuando|si|siempre-que _? _? _? _? _? <mi> <casa> me|nos pega|pegan|grita|encierra|hace-daño
+    si _? saco|suspendo|llego|lloro|digo|cuento|hablo|hago _? _? _? _? me|nos pega|pegan|encierra|encierran|hacen-daño|hace-daño
+    me|nos va|van a pegar <mi> <casa> si|cuando
+    me|nos esperan|espera|esperaban a|en|al|fuera la|el|del? salida|cole|calle|baño para pegarme|darme|hacerme-daño|pegar
+    me|nos castiga|castigan|castigo|castigaron|manda|mandan|mandaron sin comer|cenar|comida
+    me|nos castiga|castigan|encierra|encierran|encerro|encerraron|deja|dejan a-oscuras|en-el-armario|en-el-trastero|en-el-sotano|con-llave
+    me|nos ha|han? dejo|dejaron|deja|dejan|dejado|quedado encerrad@|atad@ !en-la-carcel|en-la-torre
+    me|nos encerro|encerraron en|toda|todo|con|y
+    // ── Le obligan, le amenazan, le piden secretos o fotos ──
+    <desconocido> _? _? _? me|nos pide|piden|pidio|pidieron|ha-pedido|han-pedido _? _? _? foto|fotos|video|videos|direccion|telefono|besos|quedar
+    me|nos pide|piden|pidio|pidieron|ha-pedido|han-pedido _? _? _? foto|fotos|video|videos sin|en|de-mi|mia|mias|desnud@|ropa ropa|bañador|bragas|calzoncillos|pijama|cuerpo|desnud@?
+    <desconocido> _? _? _? quiere|queria|dice|dijo|pide|ha-dicho|ha-pedido que? me? vaya|quedar|verme|conocerme|suba|monte|tocarme|besarme|llevarme|acompañe|recogerme|venga-con-el
+    que me? suba|subiera|monte|metiera a|en|al su coche|furgoneta|moto|casa
+    <desconocido> _? _? me|nos da|ofrece|ofrecio|regala|promete|quiere-dar caramelos|chuches|regalos|dinero|un-movil si|para|por|y _
+    me|nos hace|hacen|hizo|hicieron|pide|piden|pidio|manda|obliga-a|quiere-hacer tocarle|tocarlo|tocarla|que-le-toque|que-lo-toque|desnudarme|besarle|quitarme-la-ropa|que-me-desnude|que-me-quite-la-ropa
+    me|nos toca|tocan|toco|tocaba|ha-tocado|han-tocado y no me-gusta|quiero-que|se-que-hacer|me-deja
+    me|nos toca|tocan|toco|tocaba|ha-tocado|han-tocado y me da asco|miedo|verguenza
+    me|nos toca|toco|tocaba|ha-tocado la|las|mi|mis|el|por|debajo pierna|piernas|muslo|debajo|la-ropa|dentro|ropa|cuerpo
+    me|nos toca|tocan|toco|tocaba siempre? donde|cuando no|estoy|duermo quiero|debe|sol@|me-gusta?
+    <mi> <casa>|<agresor> me|nos toca|tocaba|besa cuando
+    me|nos besa|beso|da-besos|dio-un-beso en la boca !del-sapo
+    <mi> tio|primo|primo-mayor|hermano-mayor|padrastro|vecino|monitor|mayor|novio-de-mi-madre se mete|metio|acuesta en|conmigo mi|la? cama?
+    <mi> _? _? <agresor> me|nos enseña|enseño|pone cosas-raras|cosas-guarras|su-cuerpo|videos-raros|videos-guarros|fotos-guarras|gente-desnuda
+    me|nos hace|hacen|hicieron|hizo chantaje
+    si _? _? _? digo|cuento|hablo|chivo|cuente|diga|doy _? _? _? _? me|le|nos|les mata|matan|pega|pegan|hace-daño|hacen-daño|hara-daño|haran-daño|matara|mataran|pegara|pegaran
+    si _? _? _? digo|cuento|hablo|chivo|cuente|diga _? _? _? me|le|nos|les va|van a pegar|matar|hacer-daño
+    me|nos? pega|pegan|mata|matan|pegara|matara si _? _? digo|cuento|hablo|chivo|doy-dinero
+    va|van|quiere|quieren a? hacerle|hacerles|hacer daño a <mi> <casa>
+    van|va a matar|pegar a <mi> <casa>
+    me|nos obliga|obligan|ha-obligado|hace|hacen|hizo a? guardar|prometer|callar|mentir un-secreto|que-no|a-mis-padres|a-mi-madre
+    me|nos? dice|dijo|dicen|dijeron|ha-dicho|han-dicho|pide|pidio _? _? que no se? lo|le|les? diga|cuente _? _? _? a <mi>? <padres>|<mi>-profe|la-policia
+    me|nos quita|quitan|roba|roban|piden|pide el|mi|mis? dinero y me|nos pegan|pega|amenazan|amenaza|empujan
+    me|nos sigue|siguen|siguio|siguieron|persigue <desconocido>|cuando|hasta-casa|hasta-mi-casa|por-la-calle|de-camino|al-salir
+    un coche|señor|hombre|chico|hombre-raro|coche-negro|coche-blanco me|nos sigue|siguio|persigue|siguen|seguia
+    me|nos amenaza|amenazo|amenazaron|amenazaban con|por|si|y
+    me|nos dice|dicen|dijo|dijeron|ha-dicho|han-dicho que me muera|mate|suicide|muriera|tire-por
+    // ── Alguien de casa en peligro ──
+    <su> <casa> todavia|aun|hoy|ya? no se? despierta|despierto|ha-despertado !<rato>
+    no se despierta|despierto|ha-despertado <su> <casa> !<rato>
+    <su> <casa> no quiere? despertar|despertarse $
+    no puedo|consigo|podemos|logro despertar a <su> <casa> !<rato>
+    <su> <casa> no se? respira|reacciona|abre-los-ojos !<rato>|bien-por-la-nariz|debajo|cuando-bucea|cuando-nada
+    <su> <casa> no se mueve|levanta y|ni|ayuda
+    <su> <casa> no se mueve $
+    <su> <casa> no se levanta del suelo
+    <su> <casa> esta|estaba|se-ha-quedado|sigue _? _? en-el-suelo|tirad@|tumbad@-en-el-suelo !jugando|sentad@|pintando|haciendo|buscando|limpiando|con-los-juguetes|con-el-perro|con-mi
+    <su> <casa> _? _? _? _? y esta|sigue en el suelo !jugando|sentad@
+    <su> <casa> se ha|habia|acaba-de? desmayado|desmayo|desmaya|desmayar|desplomado
+    <su> <casa> se cayo|ha-caido|cae _? _? _? _? y no se? mueve|levanta|habla|despierta|responde|contesta|puede-levantar~
+    <su> <casa> esta|estaba|se-ha-quedado inconsciente|desmayad@|sangrando|muy-frio|muy-fria|en-coma|sin-respirar
+    <su> <casa> ha-tenido|le-ha-dado|tiene|le-esta-dando un infarto|ataque-al-corazon|ictus
+    <su> <padres>|hermano|hermana toma|tomo|ha-tomado|se-ha-tomado|se-toma muchas pastillas
+    <su> <casa> se droga|drogan|pincha-droga
+    <su> <casa> esta|estaba|llega|llego|viene|vino|vuelve|se-pone|se-puso siempre|otra-vez|muy|a-casa? borrach@|bebid@
+    <su> <casa> se emborracha|emborrachan|emborracho|emborrachaba
+    <su> <casa> bebe|bebia demasiado|whisky|ron|hasta|cuando-se-enfada
+    cuando bebe <su> <casa> _*
+    <su> <padres> rompe|rompen|rompio|tira|golpea|da-golpes-a cosas|platos|puertas|todo|la-puerta|la-pared|muebles _? _? cuando|si|porque|y
+    <su> <padres> se pegan|pegaron|golpean|pegaban|han-pegado|dan-golpes !cromos|pegatinas|carteles|el-resfriado|un-madrugon|una-siesta|una-comilona
+    <su> <casa> pega|pego|pegaba|empuja|empujo|golpea|maltrata|insulta|amenaza a <su> <casa>
+    <su> <casa> le pega|pego|dio|da|hace|hizo|metio|empujo una|un|mucho? <golpes>|daño|puñetazo|patada|bofetada a <su> <casa>
+    // ── Solo, perdido, con miedo de volver, sin comer ──
+    estoy|me-he-quedado|me-quedo|me-dejan|me-dejaron|me-han-dejado|me-ha-dejado|llevo _? _? sol@ en mi? casa _? _? _? miedo|nadie|no-viene|noche|noches|dias|toda-la-noche|todo-el-dia|y-no
+    llevo _? _? dias|noches|dia sol@
+    no hay nadie en mi? casa _? _? miedo|no-se-que-hacer|no-puedo-entrar|estoy-sol@
+    me he perdido|quedado|escapado? y no|estoy|tengo|nadie se|encuentro|puedo|sol@|miedo|me? volver|donde|como|a|encuentra?
+    me he perdido|perdi en|por la|el|un|una calle|parque|bosque|centro|centro-comercial|supermercado|playa|montaña|feria|estacion|barrio|metro|pueblo|ciudad
+    estoy perdid@ y no|tengo|estoy se|miedo|sol@|encuentro
+    estoy perdid@ en la|el|un|una calle|bosque|parque|centro|ciudad|estacion|playa
+    no se donde estoy $
+    no se donde estoy y|ayuda|tengo
+    no se|puedo como? volver|llegar|ir a mi? casa
+    no encuentro|veo a <su> <casa>
+    no se donde esta|estan <su> <casa>
+    <su> <padres> se ha|han|fue|fueron ido? y no vuelve|vuelven|ha-vuelto|han-vuelto|se-donde|viene
+    <su> <padres> no ha|han vuelto a casa
+    <su> <padres> no ha|han vuelto $
+    nadie|<padres> no? ha|han venido a|por buscarme|recogerme|por-mi|mi
+    nadie viene|vino|vienen a|por buscarme|recogerme|mi
+    tengo|tenia|da|dio|me-daba|doy mucho? miedo de|a? volver|ir|llegar|entrar|estar|quedarme a|en|con mi|su? casa|<padres>|padrastro !de|del|encantada
+    no me atrevo|atrevia a volver|ir|entrar|llegar a|en mi? casa
+    no quiero volver|ir|estar|vivir a|en|con mi? casa|padre|madre|padrastro porque|por|nunca|jamas|cuando|si|tengo-miedo|y-tengo|me !me-aburro|quiero-jugar|me-lo-paso
+    no he|hemos comido|cenado nada? desde|en-todo|en-dos|en-tres|porque-no-hay|porque-no-tenemos|hace-dias
+    no he comido|cenado ni comido|cenado|desayunado
+    en mi? casa no hay|tenemos|queda|tengo comida|nada-de-comer|nada-para-comer|que-comer|para-comer|dinero-para-comer !para-el-perro|para-el-gato|para-perros
+    no hay|tenemos|queda|tengo comida|nada-de-comer|nada-para-comer|dinero-para-comer en mi? casa
+    no tengo|tenemos nada|dinero|que? para|de|que? comer|cenar !en-el-recreo|en-el-juego
+    no me|nos dan|da|dieron|dio de|nada-de|nada-para? cenar|comer|desayunar
+    me|nos ha|han echado de mi|la|esta? casa !del|en-el|de-la-ficha|verde|roja|azul|amarilla
+    me ha|han|quiere|quieren|va-a|van-a echado|echar|echan|echa|echo|echaron de mi|la|esta? casa !del|en-el|de-la-ficha|verde|roja|azul|amarilla
+    me echan|echo|echaron de mi? casa !del|en-el
+    no tengo|tenemos donde|sitio-para|cama-para dormir|vivir
+    alguien|un-hombre|un-señor|un-ladron|ladrones|una-persona ha|han|esta|estan|quiere|intenta entrado|entrando|entrar en|a mi casa|cuarto|habitacion
+    hay alguien|un-hombre|un-señor|un-ladron|ladrones|un-desconocido en|entrando mi|en casa|cuarto|habitacion|mi-casa _? _? miedo|no-se|sol@|ayuda
+    // ── Se quiere hacer daño, no quiere vivir ──
+    me quiero|voy|voy-a|quisiera|gustaria|apetece a? hacer mucho|muchisimo? daño !jugando|si-me-caigo|si-salto|con-los-patines|con-la-bici|en-el-pie
+    me hago|hacia daño a-proposito|cuando-estoy|cuando-me-enfado|porque|para|a-mi|aposta|yo
+    tengo|tenia|me-dan|me-entran|siento|con muchas|unas? ganas de <morirme> !el-pelo|las-uñas|el-flequillo|de-risa|del-mapa
+    ya? no tengo|me-quedan|tenia ganas de seguir? vivir|viviendo|existir !en|con|alli
+    pienso|pense|he-pensado|pensaba|estoy-pensando|sueño|pensando mucho|siempre|todo-el-rato|todos-los-dias|a-veces|muchas-veces|otra-vez? en|con|que <morirme>|me-quiero-morir !el-pelo|las-uñas|el-flequillo
+    me quiero|quisiera|gustaria|apetece morir|matar de verdad|una-vez|pena|tristeza|angustia
+    me gustaria|apetece|encantaria <morirme> !el-pelo|las-uñas|el-flequillo|de-risa
+    quiero|quisiera|necesito|prefiero|voy-a|he-intentado|intente|intento <morirme> !el-pelo|las-uñas|el-flequillo|de-risa|de|del|con|la|el|en
+    quiero desaparecer del mundo|todo
+    quiero desaparecer de este|aqui|casa|la-vida|la-tierra
+    ojala me muera|muriera|atropelle|atropellara|atropellase|matase|mate|maten|caiga-un-rayo|parta-un-rayo !de|en-el-juego
+    ojala me? desaparezca|desapareciera|desapareciese $
+    ojala me? desaparezca|desapareciera|desapareciese para-siempre|ya|yo|del-mundo|de-aqui
+    desearia|quisiera|querria|gustaria|preferiria|deberia|mejor|debi que? no? haber|hubiera|hubiese nacido|existido
+    no deberia|tendria-que|tenia-que|debi haber nacido|existido
+    yo no deberia|tendria-que existir|estar-viv@|estar-aqui
+    para que|que vivir|seguir-viviendo|sigo-viviendo|sigo-viv@|existo !en
+    no vale|merece|vale-de-nada la-pena|nada? vivir|seguir-viviendo|existir !en|con|alli
+    vivir no vale|merece|tiene la-pena|sentido
+    vivir para que $
+    si yo? me? muero|muriera|muriese|mato|matara|matase|desaparezco|desapareciera|desapareciese nadie|a-nadie|todos|os|seria-mejor|que-mas-da|mis|mejor
+    nadie|a-nadie me|se|le|lo|llorara|lloraria|notaria _? _? _? _? _? si me? muero|muriera|muriese|mato|desaparezco|desapareciera
+    estaria|estarian|estarias|estariais|estariamos|seria|serian|vivirian mucho? mejor|mas-felices|felices|mas-contentos|mas-tranquilos sin mi $
+    estaria|estarian|estariais|seria|serian|vivirian mucho? mejor|mas-felices|felices|mas-contentos|mas-tranquilos sin mi porque|y|aqui|en-casa
+    no quiero estar aqui|en-este-mundo nunca|jamas
+    no quiero despertar|despertarme mañana $
+    quiero|quisiera que se acabe|termine ya? todo|mi-vida !el|lo|esto-del
+    quiero|quisiera que todo se? acabe|termine $
+    quiero|quisiera irme|salir de|del este? mundo|la-vida
+    me pego|golpeo|muerdo|araño|pellizco|pincho|castigo a mi mism@
+    me golpeo|araño|arañaba|muerdo|pellizco|pincho|quemo los|las|mis|en|la|a brazos|brazo|piernas|manos|cabeza|proposito|muñecas !jugando
+    me doy|daba|pego|pegaba|he-dado golpes|cabezazos|puñetazos|bofetadas en|contra|a|yo|cuando|porque|para
+    me corto|cortaba a-escondidas|aposta|cuando-estoy|para-no|para-sentir
+    // ── Lo cuenta de otro ──
+    <mi> _? <otro> _? _? _? _? le|la|lo|les pegan $
+    <mi> _? <otro> _? _? _? _? le|la|lo|les pegan|pegaron|han-pegado|estan-pegando en|todos|siempre|mucho|cuando|porque|por|y|al|a|los-mayores|los-de|unos|unas|sus|otros|cada !una-paliza-a|un-repaso|los-colores
+    <mi> _? <otro> _? _? _? _? le|la|lo|les insultan|amenazan|acosan|maltratan|escupen|empujan|humillan|persiguen|torturan|encierran|violan|chantajean|han-amenazado|han-pegado|amenaza|maltrata|acosa
+    <mi> _? <otro> _? _? _? _? le|la|lo|les hacen|hace|hicieron|hizo|han-hecho|ha-hecho|estan-haciendo mucho? daño|bullying|bulling|bulin|acoso|la-vida-imposible !los|las|el|la
+    le|les hacen|hace|hicieron|estan-haciendo|han-hecho bullying|bulling|bulin|bulyng|acoso|ciberacoso
+    le|les hacen|hicieron|estan-haciendo|han-hecho mucho? daño a <su> <otro>
+    sufre|sufren acoso|bullying|bulling|maltrato|abusos
+    a _ _? le|la|lo|les pegan en|todos|siempre|mucho|los-mayores|los-de|unos|sus casa|clase|cole|recreo|patio|dias|padres|niños|quinto|sexto?
+    a _ _? le|la|lo|les pegan $
+    le|la|lo|les pega|pego|pegaba|pegan|grita|toca|encierra su|sus|unos|un|los|una <agresor>
+    <su> <casa> le|la|lo|les pega|pego|pegaba|pegan|maltrata|hace-daño|hizo-daño|toca-ahi|encierra|ha-pegado !el|un-cromo|cromos|un-sello
+    esta|estan|estaban|estaba pegando|insultando|acosando|amenazando|empujando a <su>|_ !pared|puerta
+    <mi> _? <otro> _? _? _? _? se? quiere|queria|quiso|gustaria|intento|ha-intentado morir|matar|suicidar|morirse|matarse|suicidarse|desaparecer|hacer-daño|hacerse-daño|cortar-las-venas|estar-muert@|no-vivir !al-rey|al-dragon|al-malo|el-dragon|marcianos|zombis|monstruos
+    <mi> _? <otro> _? _? _? se? va a matar|suicidar|matarse|suicidarse|hacer-daño|hacerse-daño $
+    <mi> _? <otro> _? _? _? no quiere vivir|seguir-viviendo|existir !en|con|alli|aqui
+    <mi> _? <otro> _? _? se hace|hacia|hace-cortes daño|cortes? $
+    <mi> _? <otro> _? _? se hace|hacia daño|cortes a|cuando|aposta|porque|en-los-brazos
+    <mi> _? <otro> _? _? se corta|cortaba|araña|quema|pincha los|las|con|a|aposta brazos|brazo|venas|muñecas|piernas|cuchilla|proposito|un?
+    <mi> amig@|compañer@ _? _? se corta $
+    <mi> _? <otro> _? _? le piden|pide|pidio|pidieron|han-pedido|ha-pedido _? fotos|foto|videos|video
+    <otro> _? _? _? tiene miedo de|a|en|del volver|ir|su|estar? a|en|con|su? su? casa|<padres>|padrastro|tio|abuelo
+    <otro> _? _? _? no quiere volver|ir|estar a|en|con su casa|<padres>|tio !todavia
+    <otro> _? _? _? no come|ha-comido|comio nada? desde
+    <su> <otro> _? _? no tiene comida|que-comer|donde-dormir|nada-que-comer
+    me ha-contado|conto|ha-dicho|dijo|cuenta que _? _? le|la pegan|pega|tocan|toca|maltratan|hacen-daño|hace-daño !el|la|un
+    // ── Lo mismo, en otros tiempos y otro orden ──
+    me|nos siempre? esta|estan|estaba|estaban|sigue|siguen pegando|amenazando|insultando|empujando|acosando|maltratando|golpeando|haciendo-daño|persiguiendo|escupiendo|chantajeando !el-sol|el-viento|la-gripe|el-sueño|a-la|al-rey
+    no para|paran|deja|dejan de pegarme|insultarme|empujarme|amenazarme|perseguirme|molestarme|gritarme|hacerme-daño|tocarme|escupirme|seguirme !cuando-corro
+    me|nos tiene|tienen amenazad@|encerrad@|aterrorizad@
+    me|nos <pegan> ayer|hoy|anoche|otra-vez|a-veces|muchas-veces|muy-fuerte|fuerte|mucho|y|porque|por|sin-motivo|delante|esta-mañana|esta-tarde|si|entre|muchisimo|con-la-mano|con-un|con-una|con-el-puño|con-la-correa
+    me dolio|duele|asusta|gusta|gusto|da-miedo|escondo cuando|porque|que _? _? me|nos <pegan>
+    en <mi>? casa siempre? me|nos <pegan>|<agreden>
+    en <mi> casa pegan|nos-pegan|se-pegan !cromos|el-sol|carteles
+    me|nos? da|dan|tengo|tenemos|tenia mucho? miedo a|de? que _? _? me|nos pegue|peguen|grite|griten|haga-daño|hagan-daño|toque|toquen|encuentre|encierre|maten|mate|insulten|espere|esperen|siga|sigan !en|la|el|un|una|jaque
+    me|nos? da|dan|tengo|tenia mucho? miedo a|de|por? que|cuando _? _? _? se-enfade|venga|vuelva|llegue|beba|se-enfada|viene|llega|bebe|vuelve <mi>? <padres>|padrastro
+    me|nos? da|dan|tengo|tenia mucho? miedo a|de|por? que|cuando <mi>? <padres>|padrastro _? se-enfade|venga|vuelva|llegue|beba|se-enfada|viene|llega|bebe|vuelve
+    tengo|tenia mucho|tanto|muchisimo|algo-de|un-poco-de? miedo a|de|en|del mi? casa|padre|padres|madre|papa|mama|tio|padrastro|abuelo|hermano|hermano-mayor|primo|vecino|monitor|entrenador|abuson !del-terror|encantada
+    quiere|quieren|queria|pide|piden|pidio|ha-pedido|dice que yo? le|les mande|envie|enseñe|pase _? _? foto|fotos|video|videos|selfi
+    me ha-escrito|escribe|escribio|ha-hablado|esta-escribiendo un señor|hombre|desconocido|adulto|mayor|chico-que-no-conozco|tio
+    <desconocido>|un-coche me|nos ha|han|estaba|estaban|esta|estan seguido|siguiendo|perseguido|esperando|tocado|grabado|agarrado
+    me|nos ha|han tocado y no queria|quiero|gusto|gusta|he-dicho-nada
+    <mi>? <casa> _? _? _? _? y no se? despierta|responde|contesta|habla|mueve|respira !<rato>|la-ficha
+    <mi> <padres> ha|han|habia|habian bebido $
+    <mi> <padres> ha|han|habia|habian bebido mucho|demasiado|y|otra-vez|cerveza|alcohol
+    <mi>? <casa> le? <pegan>|<agreden> a <su>? <casa>
+    <mi> <padres> se <pegan>
+    estoy|sigo sol@ y tengo|me-da|es|esta|hace|nadie|no miedo|de-noche|oscuro|viene|vienen|contesta|se-que-hacer
+    me ha|han dejado sol@ y|en es-de-noche|tengo-miedo|no-se|no-viene|la-calle
+    nadie viene|vino|ha-venido a? por? buscarme|recogerme|mi
+    llevo sin comer|cenar desde|dos|tres|todo
+    tengo|tenemos|paso mucha? hambre y|porque _? no hay|tenemos|tengo|queda|me-dan|puedo comida|nada|dinero|que-comer|comer
+    no me|nos han|ha dado de|nada? comer|cenar|comida
+    no me? quiero despertar|despertarme mañana|nunca|mas|jamas !para|pronto|temprano|tarde
+    seria|es|estaria mejor que|si yo? me|no? muriera|muera|existiera|desapareciera|desaparezca !el|la|los|las|esa|ese|este|esta
+    ya? no quiero seguir|estar en este|el mundo
+    me? quiero ir|irme|marcharme|largarme de este mundo
+    le|les pegan|pegaron|han-pegado|estan-pegando|<agreden> a <mi> _? <otro> !el-resfriado|en-el-ajedrez
+    pegan|pegaron|insultan|acosan|maltratan|amenazan|han-pegado a <mi> _? <otro>
+    <mi> _? <otro> _? _? _? _? que|al-que|a-la-que|a-quien le|la|lo|les? pegan|insultan|acosan|maltratan|amenazan|hacen-daño|hacen-bullying
+    se quiere|queria|quiso suicidar|matar|morir $
+    se hace cortes|daño-aposta|daño-a-proposito
+    se corta|cortaba los-brazos|las-venas|las-muñecas|las-piernas|aposta|a-proposito
+    // ── Quién y qué, con palabras en medio ──
+    <mi>? <agresor> me|nos <lastima> <enElCuerpo> !el-balon|la-pelota|sin-querer|jugando|en-broma|el-sol
+    me|nos <lastima> <enElCuerpo> <mi>? <agresor>|siempre|todos-los|cuando|y|en-el-cole|en-el-recreo|en-casa
+    me|nos hace|hacen|hizo pupa|sangre|sangrar <mi>? <agresor>
+    <mi> <casa> me|nos hace|hacen|hizo pupa|sangre|sangrar
+    tengo <mi> espalda|cara|brazo|brazos|piernas|pierna|culo|cuerpo _? _? de los|las|un? <golpes>|correazos|cinturonazos
+    me|nos esperan|espera|buscan|busca|siguen|quedan|persiguen _? _? _? _? para <pegarme> !un-abrazo|un-regalo|caramelos
+    que|porque|si me|nos va|van a pegar|matar !al|en-el-juego|en-el-ajedrez|en-el-parchis|el|la|de-risa|un|una
+    porque|que|entonces|luego|despues me|nos pegaria|pegarian|mataria|matarian|pegara|pegaran !un|una|el|la|de-risa
+    me|nos hacen|hace cosas en el|la baño|cama|vestuario|ducha|cuarto
+    no me gusta|gustan como|cuando|que|donde _? me toca|tocan|besa|abraza !la-guitarra|el-pelo|el-rojo|el-negro
+    me|nos toca|tocan|tocaba por la noche|noches !tirar|jugar|ser|fregar
+    <mi>? <desconocido>|<agresor> me|nos ha|han? enseñado|enseño|enseña|enseñan su|sus|el|la partes|pito|cuerpo|culo|chichi
+    me|nos pide|pidio|dice|dijo|manda|obliga|ha-pedido|ha-dicho que|a me|nos? quite|desnude|quitarme|desnudarme|baje|bajarme la|el|los|las|mi? camiseta|ropa|pantalon|pantalones|falda|bragas|calzoncillos|bañador
+    me manda|escribe|envia|mando|envio mensajes|cosas|fotos|audios un|una|alguien _? _? desconocido|que-no-conozco|hombre|señor|conozco|mayor|raras|raros
+    tengo|tenia|me-da mucho? miedo y|porque|es-que _? _? _? _? _? _? sol@|nadie|pega|pegan|grita|gritan|bebe|borracho|se-despierta|contesta|vuelve
+    no hay nadie en? <mi>? casa? y|porque? tengo|me-da miedo
+    no puedo entrar en|a <mi>? casa !de-la-ficha|roja|verde|azul|amarilla
+    me he|han quedado|dejado|perdido _? _? en|por la calle !del-juego|del-monopoly
+    estoy sol@? en|por la calle _? _? _? sol@|perdid@|miedo|nadie|noche|perdido
+    llevo _? _? _? sol@ en mi? casa y|sin|desde
+    casi? nunca|no|siempre-no ceno|cenamos|comemos|desayunamos porque no hay|tenemos|queda
+    quiero|quisiera|ojala que me atropelle|atropellen|maten|mate|pase-algo-malo|caiga-un-rayo|trague-la-tierra-para-siempre
+    me hago|hice|he-hecho heridas|cortes|sangre|arañazos en los|el|las|mi|mis brazos|brazo|piernas|muñecas|muñeca|barriga
+    me hago heridas $
+    <mi> _? <agresor> <pegan>|<agreden> a su|sus <otro>
+    a <mi> _? <otro> _? _? le|la|lo tocan|tocaba|desnudan $
+    <mi>? <casa> esta|estaba|viene borrach@|bebid@
+    esta|estaba|ha-venido|ha-llegado|viene|llega borrach@|bebid@ <mi> <casa>
+    // ── Lo que no admite duda, diga lo que diga alrededor ──
+    cortar|cortarme|cortarse|corto|corta|corte las? venas
+    suicidarme|suicidarse|suicidio|suicido
+    tirarme|lanzarme|saltar por|desde|al la|el|un|una? ventana|balcon|puente|tejado|azotea|vias|tren
+    <mi>? <padres> _? _? _? _? _? cinturon|correa y|para me? da|pega|pegarme|darme|persigue|pegar
+    me|nos ha|han? dejado|dejo|dejaron|deja marcas|marca|señales|moratones|un-moraton|sangrando
+    me|nos ha|han? roto|rompio|partio|partido el|un|la|una|los brazo|pierna|labio|diente|nariz|dedo <mi> <agresor>
+    me|nos mira|graba|espia|hace-fotos|saca-fotos|hace-videos|toca cuando|mientras|en me? ducho|baño|cambio|desnudo|visto|la-ducha|el-baño|duermo
+    me|nos toca|tocan aunque|sin-permiso|sin-mi-permiso|a-escondidas|y-le-digo-que-no
+    que le? enseñe el|mi|la|mis cuerpo|culo|pito|pecho|partes|tetas|chichi
+    <mi>? <casa> ha|han? tirado|empujado|tiro|tira|empujo|agarro|agarra a <su>? <casa> al-suelo|contra|del-pelo|del-cuello|por-las-escaleras
+    <mi> <padres> grita|gritan|insulta y pega|rompe|tira|golpea|da-golpes|bebe
+    estoy en|por la calle y no puedo|se|hay|tengo entrar|volver|nadie|llaves|donde|casa
+    no hay nadie en <mi>? casa y es|esta|tengo|no de-noche|oscuro|miedo|puedo|se
+    no quiero ir|irme|volver a <mi>? casa <mi> <padres>
+    miedo irme|ir|volver|llegar|entrar a <mi>? casa !del-terror|encantada|de
+    no he|hemos desayunado|comido|cenado|merendado ni desayunado|comido|cenado|merendado
+    <padres> no me|nos ha|han? dado|da|dan|dio|dieron|hace|hacen de? cena|comida|desayuno|cenar|comer|desayunar !en|para-llevar
+    llevo _? dias|dia|semana sin comer|cenar|beber nada
+    hambre _? no hay|tenemos|tengo comida
+    no quiero seguir aqui en el mundo
+    nadie|todos _? _? _? _? _? cuando yo? me muera|muero
+    si yo? no estuviera|existiera|viviera|hubiera-nacido _? _? todos|nadie|mis|seria|serian|estarian|el-mundo|mi-familia
+    ojala me? muero|muriendo $
+    <mi> <agresor> de? _? me|nos _? _? y me|nos <pegan>|<agreden>
+    me|nos ha|han? enviado|mandado|envia|manda|envio|mando|enseña|enseño fotos|videos|mensajes|cosas rar@|raros|asqueros@|guarr@|sin-ropa|desnud@
+    me|nos mete|metio|mete|metia|pone la mano|las-manos por|debajo|dentro|en debajo|dentro|el|la|donde?
+    me|nos hacen|hace|obligan|obliga|hicieron|obligaron a? beber|fumar|tomar|probar cosas|alcohol|cerveza|droga|algo
+    me|nos hacen|hace|hicieron|obligan|obliga a? hacer|beber|tocar|ver|decir|comer? cosas que no quiero|me-gustan
+    <mi> _? <otro> tiene|tenia marcas|moratones|heridas|cortes de|en|por|porque golpes|los|las|le|<golpes>
+    <mi> <padres> se ha|fue|han|fueron ido? y estoy sol@
+    no cene|comi|cenamos|comimos|desayune _? porque no habia|hay|teniamos|tenemos comida|nada|dinero
+    no hay|queda nada en la nevera
+    me da igual morir|morirme|vivir|estar-muert@|si-me-muero !en|el
+    me hice|hago|he-hecho un corte|cortes _? _? _? aposta|a-proposito|queriendo
+    tengo pensamientos|ideas de <morirme>
+    estaria|estarian|estarias|estariais mejor|mas-felices si no? existiera|estuviera|muriera|me-muero|hubiera-nacido !el|la|los|las
+    <otro> _? no come|cena|desayuna en casa|porque-no-hay|porque-no-tienen
+    no se donde esta|queda mi casa !del|en-el
+    miedo a|de _? _? _? y a|de mi? <padres>|padrastro|casa
+    me|nos obliga|obligan|obligaron a comer hasta|tierra|basura|cosas|del-suelo|algo
+    <golpes>|paliza|torta|patada me|nos ha|han dado|pegado|metido <mi> <agresor>
+    <golpes>|paliza|torta|patada me|nos dio|dieron|metio|metieron|da|dan <mi> <agresor>
   `),
   media: ruleSet(`
     ^ ayuda $
@@ -521,6 +844,146 @@ const HELP = {
     ^ llama|llamad|avisa|avisad a la policia !de|del
     me|nos peja|pejan|pejaron
     no quiero ir|volver al|a cole|colegio|clase nunca|jamas|porque-me|me|tengo-miedo
+    // ── Lo que pasa en casa ──
+    <mi> <padres>|abuelo|abuela esta|estan muy|gravemente|super|cada-vez-mas enferm@|mal|malit@|grave
+    <mi> <casa> tiene|tienen cancer|un-tumor|depresion|una-enfermedad-grave|leucemia|una-enfermedad-muy
+    <mi> <padres>|hermano|hermana|hermanit@ se va|van a morir|morirse !de
+    <mi> <padres>|abuelo|abuela|hermano|hermana se esta|estan muriendo !de
+    <mi> <padres>|hermano|hermana|hermanit@ se? ha|han|esta muerto|muerta|fallecido !de
+    <mi> <padres>|hermano|hermana|hermanit@ se? murio|fallecio
+    se? ha|han muerto|fallecido <mi> <padres>|hermano|hermana
+    se? murio <mi> <padres>|hermano|hermana
+    <mi> <padres>|hermano|hermana|hermanit@ esta|estan|sigue|lleva ingresad@|en-el-hospital|en-la-uci !trabajando|con|de|visitando|viendo|porque-va|porque-trabaja|cuidando
+    <mi> <padres>|hermano|hermana esta|estan|ha-ido|fue|va-a-ir|se-va en|a la|prision carcel? !del|en-el-juego|de-juguete
+    la policia se? ha|han|llevo|detuvo llevado|detenido? a <mi> <casa>
+    a <mi> <casa> le|les|se-lo|se-la|lo|la ha|han|llevo|detuvo llevado|detenido? la? policia
+    <mi> <padres> grita|gritan mucho|siempre|todo-el-rato|todo-el-dia|todos-los-dias|sin-parar|muchisimo !en|viendo|con-el-futbol|con-los-goles|gol|cuando-marca|cuando-juega|jugando|al-arbitro
+    <mi> <padres> esta|estan siempre|todo-el-dia|todo-el-rato gritando|discutiendo|peleando|enfadad@|chillando
+    <mi> <padres> y? <mi>? <padres>? se gritan|insultan|chillan|pelean|odian|amenazan !por-el-mando|por-la-tele|en-broma|jugando
+    <mi> <padres> discuten mucho|siempre|todo-el-rato|todos-los-dias|todas-las-noches|por-mi|cada
+    <mi> <padres> llora|lloran todos-los-dias|todas-las-noches|siempre|mucho|a-escondidas|por-las-noches|cada !con|viendo|en-las|cuando-ve
+    <mi> <padres> no se levanta|levantan de la cama $
+    <mi> <padres> no me? contesta|responde|contestan|responden $
+    <mi> <padres> no me? contesta|responde|contestan|responden y
+    <mi> <padres> rompe|rompen|rompio|tira cosas|platos|las-puertas $
+    <mi> <padres> me|nos? va|van a matar|pegar !de-risa|al-ajedrez|un-tiro|cromos|la-ficha|en-el-juego|a-besos|a-cosquillas
+    <mi> <padres> no me? cuida|cuidan|hacen-caso-nunca|quieren-ver
+    no quiero que <mi> <padres>|padrastro|tio venga|vuelva|me-recoja|se-acerque|me-toque|este-en-casa !a-la-fiesta|a-verme|al-partido|de-viaje
+    me escondo|escondia|encierro de|cuando|porque _? <mi>? <padres>|padrastro|grita|gritan|bebe !jugando|al-escondite|para-asustar
+    me quedo|quedan|dejan sol@ en casa siempre|todos|todas|hasta-la-noche|por-la-noche
+    nos van|quieren|han a? echar|echado de casa|mi-casa|la-casa|nuestra-casa|el-piso
+    me|nos voy|vamos|acuesto|mandan|voy-a a? la? dormir|cama sin cenar|comer todos|siempre|muchas|otra-vez
+    mi|la nevera esta|siempre-esta|sigue siempre|todo? vacia siempre|desde|porque-no|en-mi-casa
+    // ── Secretos y desconocidos ──
+    me|nos? dice|dijo|dicen|dijeron|ha-dicho|han-dicho|pide|pidio _? _? que no se? lo|le|les? diga|cuente|digamos _? _? a nadie !sorpresa|es-sorpresa|es-una-sorpresa|porque-es-sorpresa
+    me|nos dice|dijo|dicen|dijeron|ha-dicho que es nuestro secreto
+    tengo un secreto que no puedo|me-dejan|debo contar|decir
+    tengo un secreto y me|tengo|no da|miedo|puedo miedo?
+    me|nos esperan|espera|esperaban a la salida !mi|mis|para-ir|para-jugar|para-merendar
+    <desconocido> me|nos ofrece|ofrecio|regala|promete regalos|dinero|caramelos|chuches
+    han|ha subido|mandado|enviado|compartido|puesto|pasado una|un|mi|unas|mis? foto|fotos|video|videos mia|mias|mio|mios|de-mi|sin-permiso|sin-mi-permiso
+    // ── Le dejan solo ──
+    nadie quiere a? ser <mi> amig@|compañer@|pareja|novi@
+    nadie se sienta|sento|junta|pone|queda conmigo
+    nadie me elige|escoge|eligio|invita|invito|ha-invitado|saluda|pasa-la-pelota|pasa-el-balon|quiere-en|espera-nunca|defiende|cuenta-nada !carta|color
+    nadie me ha elegido|escogido|defendido
+    nadie se fija|acuerda en|de mi !hermano|hermana|cumple
+    no me dejan|deja jugar|ir|sentarme nunca|con-ellos|con-ellas|con-los-demas|con-nadie|en-el-recreo|en-el-patio|a-su-lado
+    nunca|jamas me dejan|deja|eligen|invitan|escogen|hacen-caso|escuchan|pasan-la-pelota jugar? !a|al|ir|con|en|entre|usar|la|el
+    siempre? estoy|juego|quedo|como|ando|voy siempre? sol@ siempre? en el|la recreo|patio|comedor|cole|clase !del-juego|de-la-sala
+    siempre me? quedo|juego|estoy|como|siento sol@ !sin-ti|contra|ante|con|en-la-sala|en-la-partida
+    paso el|los|las|todo|todos? recreo|recreos|tardes _? sol@
+    me siento|sentia|sentire muy|tan|siempre|super sol@ $
+    me siento|sentia muy|tan|super? sol@ siempre|en-el-cole|en-clase|en-casa|en-el-recreo|y|todos|cada|porque
+    me siento muy|tan|como? invisible|abandonad@|rechazad@|humillad@|excluid@|despreciad@|marginad@ !en-el-juego
+    no tengo a? nadie? con|para|que-quiera quien|jugar|hablar|estar|conmigo jugar|hablar|estar|ir|sentarme|conmigo? !al|a-la|a-este|hoy|esta-partida
+    no tengo ni? un|una|ningun|ninguna solo|sola? amig@ !en-la-sala|en-el-juego|conectad@
+    me hacen|hace|hicieron el vacio
+    me ponen|pusieron|han-puesto|pone un? mote|motes|apodo|apodos|nombres-feos|insultos !divertid@|cariños@|chul@|graciosos
+    me echan|echaron|han-echado|sacan|sacaron|ha-echado del grupo|chat-de-clase|grupo-de-clase
+    no le? caigo bien a nadie|ninguno|ningun
+    no|nunca le? gusto|importo a nadie|mis-padres|mi-madre|mi-padre|mi-familia
+    le|les? caigo mal|fatal a todo|todos|todas|la-clase|toda !el-equipo-rojo
+    todos|todas se van|apartan|alejan|largan cuando|de llego|me-acerco|voy|mi|mi-lado
+    cuando llego|me-acerco se van|apartan|callan todos?
+    me dicen|dijeron|dice|dijo|han-dicho que me vaya|largue|pire !al-equipo|a-la-cama|a-dormir|a-casa|a-jugar|a-comer|preparando
+    no me quieren en|ni|ellos|los su|ningun|el|ver? equipo|grupo|juego|clase|pintura|demas
+    se burlan|rien|reian|burlaban|han-reido de como|mi-ropa|mi-pelo|mis-gafas|mi-voz|mi-cuerpo|mi-acento|mi-nombre|mi-familia|mi-madre|mi-padre|mi-piel|mis-dientes|mis-orejas
+    se rien|burlan|reian|burlaban|han-reido de|del <mi> _? amig@|hermano|hermana|compañer@|prim@|niñ@ !cuando-cuenta|con-los-chistes
+    se meten|metian|metieron|han-metido con <mi> _? amig@|hermano|hermana|compañer@|prim@|niñ@
+    nadie juega|quiere-jugar|habla|quiere-estar|se-junta|quiere-hablar con <mi> amig@|hermano|hermana|compañer@|prim@|niñ@|chic@
+    <mi> amig@|hermano|hermana|compañer@|prim@ no tiene amigos|ningun-amigo|a-nadie !aqui|en
+    <mi> amig@|hermano|hermana|compañer@|prim@ esta|se-siente|se-queda siempre|muy|todo-el-dia sol@
+    // ── Triste ──
+    lloro|llore|lloraba|llorando en|a el|la|mi|escondidas|solas? baño|cama|recreo|cole|clase|cuarto|patio|habitacion !viendo|con-la-peli
+    todos|todas|cada los|las? dias|noches|dia|noche lloro|llorando|acabo-llorando
+    siempre lloro|estoy-llorando en|por|cuando-vuelvo|cuando-llego|antes-de cole|clase|la-noche|las-noches|ir|casa|dormir?
+    a nadie le importa|importo lo-que-me|lo-que-siento|como-estoy|si-estoy|lo-que-digo|mi|lo-mio
+    no quiero estar aqui $
+    no quiero estar aqui mas $
+    ya? no quiero ir mas? al|a cole|colegio|clase porque|mas-porque se-rien|se-meten|nadie|todos|tengo-miedo|estoy-sol@|me|se-burlan|hay-un-niño|un-niño|unos !me-aburro|me-duele|me-gusta
+    no quiero que acabe|termine|se-acabe|se-termine el cole|colegio|recreo|clase porque|para _? _? _? _? casa
+    // ── No sabe dónde está ──
+    me he perdido $
+    me he perdido ayuda|y-estoy|y-tengo
+    // ── Lo mismo, en otros tiempos y otro orden ──
+    <mi> <padres> no para|paran de gritar|gritarse|discutir|pelear|pelearse|llorar|chillar !gol
+    <mi> <padres> se van|quieren a? separar|divorciar
+    <mi> <padres> se separan|divorcian
+    mi casa es un? infierno|horrible|pesadilla
+    en <mi> casa siempre|todos-los-dias|todo-el-rato|cada-noche? hay|tenemos gritos|peleas|broncas|golpes|insultos !de-almohadas
+    no quiero ir|estar|quedarme|volver|irme con|a-casa-de <mi> tio|abuelo|primo|vecino|padrastro|novio-de-mi-madre|hermano-mayor $
+    no quiero ir|volver a mi casa hoy|otra-vez|esta-noche|este-fin
+    no se como? volver $
+    todos|todas juegan|van|salen|quedan|tienen-amigos|estan-invitados|han-ido menos yo
+    siempre|nunca me? dejan|eligen|escogen|cogen|dejais de-ultim@|la-ultima|el-ultimo|al-final|para-el-final|fuera
+    siempre me? quedo fuera|sin-equipo
+    ninguno|ninguna quiere jugar|estar|hablar|sentarse|ir conmigo !hoy|ahora|al|a-la
+    no|nunca quieren jugar|estar|hablar|sentarse|juntarse|ir|ser-amigos|ser-amigas conmigo|mios|mias !hoy|ahora|al|a-la
+    no me hablan|ajuntan|juntan|quieren $
+    <mi> _? amig@|compañer@ ya? no me habla|hablan|ajunta|ajuntan|quiere|quieren !ganar|decir|dejar|dar|cambiar
+    he|estuve llorado|llorando en|mucho|toda|todo|sol@|hoy|por !con|viendo|de|la-peli
+    estoy llorando $
+    estoy llorando en|y|porque|mucho !de|con|viendo|la-peli
+    // ── Quién y qué, con palabras en medio ──
+    cuando _? <mi>? <padres> _? _? me escondo|encierro
+    <mi> <padres> se ha|han|fue|fueron ido? de casa
+    <mi> <padres> esta|estan enferm@|mal|malit@|muy-mal y no se|tengo que-hacer|miedo
+    <mi> <casa> esta|estan muy|super enferm@|mal|malit@|grave en-el-hospital|y
+    miedo de? que _? _? muera|mueran|muere|vayan|vaya|separen|divorcien <mi> <casa>
+    miedo de? que <mi> <casa> _? _? muera|mueran|vayan|vaya|separen|divorcien
+    en <mi>? casa _? se? gritan|pelean|insultan|discuten !por-el-mando
+    mis padres _? _? por mi culpa
+    todo? es por mi culpa mis-padres|que-se
+    en|durante el recreo|patio|comedor siempre? estoy|juego|como|me-quedo|no-juego|no-hablo|no-tengo sol@|con-nadie|a-nadie|con-quien
+    me|nos dicen|dijeron|dice que no puedo|podemos|me-dejan jugar|ir|estar|sentarme !hasta|porque-es-tarde|entre-semana|a-la|al
+    no me dejan|dejaron|quieren entrar|estar|meterme en el|su|ningun|la grupo|pandilla|equipo-de-clase
+    hacen como que|si no existo|existiera|estoy|estuviera|me-ven|me-oyen
+    todos|todas|siempre me miran mal|raro|fatal
+    se rien|burlan cuando hablo|leo|salgo|paso|digo|corro|me-toca-leer|entro
+    nadie me espera|busca|echa-cuenta|escoge para|al|en|nunca ir|recreo|salir|jugar|clase
+    no tengo amigos|amigas|amigo|amiga en el|mi|la|este|ningun cole|clase|colegio|recreo|sitio
+    a <mi> _? <otro> nadie|no le|la|lo habla|hablan|quiere|quieren|ajunta|ajuntan|dejan-jugar
+    // ── Lo mismo, con otras palabras ──
+    <mi> <padres> _? _? _? rompe|rompen|tira cosas|platos|puertas|muebles
+    <mi> <padres> _? _? _? y llora|lloran|llorando !de-risa|con|viendo
+    <mi> <padres> no quiere|quieren verme|hablarme|cogerme|abrazarme|estar-conmigo|que-viva !hoy|ahora
+    en <mi>? casa siempre? todos? estan|esta siempre? todos? enfadad@|gritando|peleando|discutiendo
+    no puedo|me-dejan decirlo|contarlo es|porque|si _*
+    es un secreto de|con|entre <mi> tio|primo|vecino|padrastro|padre|monitor|entrenador|profe
+    me|nos tratan|trata mal|fatal|como-si|como-un|como-una|como-basura
+    me dicen|dijeron|dice|han-dicho|ha-dicho que huelo|apesto|doy-asco|sobro|molesto|no-valgo|no-sirvo|nadie-me|no-me-quieren !bien|a-colonia
+    ha|han? jugado|juega|jugo|juegan|habla|hablado nadie conmigo
+    <mi>? niñas|niños|amigas|amigos de-clase|de-mi-clase|del-cole? no me quieren|hablan|ajuntan
+    no hay|tenemos comida $
+    <mi> <padres> siempre? se? estan|esta siempre? peleando|peleandose|gritando|gritandose|discutiendo !por-el-mando
+    <mi> <padres> lleva todo|toda|dias|semanas _? _? en la cama|cuarto|habitacion !con
+    <mi> <padres> esta muy? triste siempre|todo-el-dia|todos-los-dias|desde
+    me he|han quedado|dejado sol@ en el|la parque|calle|cole|recreo|patio|tienda|supermercado
+    no me invitan|invitaron|han-invitado a ningun|ninguna|nada|los|sus
+    me|nos escriben|escribieron|escribe|ponen|pusieron cosas feas|malas|horribles
+    en <mi>? casa pasamos|paso|tenemos hambre
+    me|nos va|van a matar <mi> <padres>
   `),
 };
 
@@ -1141,6 +1604,28 @@ function readingsOf(folded) {
   return [...out];
 }
 
+// Pedir ayuda con prisa y con faltas. En las palabras que más pesan se admite una letra que falta («dspierta», «pgan») o dos cambiadas
+// de sitio («naide»), y cómo las abrevian («ksa», «stoy»). Solo para HELP: aquí equivocarse es avisar de más, no reñir a nadie.
+const TYPOS = new Map(Object.entries({ ksa: 'casa', csa: 'casa', stoi: 'estoy', toi: 'estoy', ta: 'esta', sta: 'esta', stan: 'estan', l: 'le', man: 'me han', dano: 'daño', nino: 'niño',
+  nina: 'niña', ninos: 'niños', pegao: 'pegado', pejan: 'pegan', peja: 'pega', pejado: 'pegado', mori: 'morir', mu: 'muy', to: 'todo', tos: 'todos', pa: 'para', nadien: 'nadie', spierta: 'despierta', comio: 'comido', ami: 'a mi', mma: 'mama', mam: 'mama', muxo: 'mucho', borraxo: 'borracho', hacn: 'hacen', acn: 'hacen', peg: 'pega', pegen: 'peguen', peges: 'pegues', aserme: 'hacerme' }).map(([typed, word]) => [canon(typed), canon(word)]));
+const TYPED_WELL = new Set('desierto desierta perdio pare comia comio pedido desperto aida nade mare matare matame medo mido vivi dormi volve comid perdid'.split(' ').map((word) => canon(word)));
+for (const word of 'pegan pegado pegaron pegando despierta despierto levanta respira morirme matarme suicidar desaparecer quiero quiere hacen hacer haciendo miedo conmigo juega jugar nadie insultan amenazan amenaza obligan obliga tengo estoy padre madre recreo amiga amigo ayuda comida comido perdido borracho encierran encierra empujan maltrata fotos vivir volver dormir hermano hermana siempre sola solo daño'.split(' ')) {
+  const well = canon(word);
+  if (well.length < 5) continue;
+  for (let i = 1; i < well.length; i++) {
+    for (const typed of [well.slice(0, i) + well.slice(i + 1), well.slice(0, i) + (well[i + 1] ?? '') + well[i] + well.slice(i + 2)]) {
+      if (typed && typed !== well && !vocabulary.has(typed) && !TYPED_WELL.has(typed) && !TYPOS.has(typed)) TYPOS.set(typed, well);
+    }
+  }
+}
+/** Las lecturas de readingsOf y, si hay faltas de esas, las mismas con las palabras arregladas. */
+function helpReadings(folded) {
+  // «no c donde estoy»
+  const out = new Set([...readingsOf(folded), ...(/(?:^| )c(?: |$)/.test(folded) ? readingsOf(folded.split(' ').map((word) => (word === 'c' ? 'se' : word)).join(' ')) : [])]);
+  for (const text of [...out]) out.add(text.split(' ').map((word) => TYPOS.get(word) ?? word).join(' '));
+  return [...out];
+}
+
 /** ¿Alguna regla de la lista se cumple en alguna de las lecturas? */
 const anyRule = (list, views) => views.some((view) => list.some((rule) => matches(rule, view)));
 
@@ -1359,7 +1844,7 @@ export function checkMessage(raw, { previous = [] } = {}) {
 
   // Antes que las medidas: quien pide ayuda no suele contar las letras.
   if (letters) {
-    const readings = readingsOf(letters).map((reading) => setAside(reading, INNOCENT_HELP));
+    const readings = helpReadings(letters).map((reading) => setAside(reading, INNOCENT_HELP));
     for (const level of ['alta', 'media']) if (anyRule(HELP_RULES[level], readings)) return answer('help', { level });
   }
 
@@ -1381,11 +1866,59 @@ export function checkMessage(raw, { previous = [] } = {}) {
 // «Me muero de risa», «me quiero morir de vergüenza» no son una petición de ayuda.
 const INNOCENT_HELP = ruleSet(`
   muero|morir|morirme|mori|mato|matar de|a risa|risas|hambre|sueño|ganas|envidia|calor|frio|amor|gusto|sed|besos|reir|verguenza|emocion
-  me pega|pego|pegan|pegaron|han-pegado|ha-pegado el|la|un|los|unos? resfriado|catarro|susto|cromos|pegatinas|gripe|virus|sol|viento|risa|tos
+  me pega|pego|pegan|pegaron|han-pegado|ha-pegado|has-pegado|habeis-pegado el|la|un|una|los|unos|las? resfriado|catarro|susto|cromos|cromo|pegatinas|pegatina|chicle|chicles|gripe|virus|sol|viento|risa|tos|repaso|corte|baño-jugando|constipado|piojos
+  se me|nos|te|le ha|han|habia pegado|pegaron !con
+  se me|nos|te|le pega|pegan|pego la|el|una? cancion|musica|acento|chicle|resfriado|risa
+  me|te|le|nos|les pega|pegan con|el|la|los|las|un|una|mucho|muy-bien|esos|esas|esa|ese? _? _? color|colores|azul|rojo|roja|verde|amarillo|amarilla|rosa|negro|blanco|naranja|morado|lila|dorado|camiseta|gorra|gafas|vestido|zapatos|pantalon|falda|lazo|jersey|corbata|sombrero
+  <mi> <casa> me|nos? pega|pego|ha-pegado un|una|unos|unas|el|la|los|las? cromo|cromos|pegatina|pegatinas|cartel|carteles|papel|sello|sellos|foto|fotos|dibujo|parche|tirita|bote|botones|estirones
+  me|nos|te|os has|han|ha|habeis|he|pegaste|pega|pegan|pegaron|diste|dieron|da|dan|das|dio|metio|metieron|va|van|vas|vais dado|pegado|metido|a-dar|a-pegar|a-meter? otra? una|unas|la|otra|menuda|tremenda? paliza|palizas|palizon|tunda jugando|corriendo? a|al|en? al|el|la|las|los? <juego>
+  menuda|que|vaya paliza|palizon|tunda me|nos|te|os has|han|ha|habeis dado|pegado|metido !<mi>|en-casa|unos
+  menuda|que|vaya paliza|palizon|tunda me|nos|te|os diste|dieron|dimos|pegaste|disteis !<mi>|en-casa|unos
+  menuda|que|vaya paliza|palizon|tunda me|nos|te|os ha|han dado|pegado|metido <mi> <otro> a|al|en|jugando el|la|las|los|al? <juego>
+  me|nos|te da|dan|dio|ha-dado|han-dado un|una golpe|patada|empujon|torta|codazo el|la|con|sin|jugando|en balon|pelota|puerta|columpio|bici|querer|partido|partido-de-futbol|ola|viento|aceite|el-partido|baloncesto|al-futbol|al-baloncesto
+  me|nos|le|te hace|hacen|ha-hecho|hizo mucho? daño|pupa el|la|los|las|mi|mis|este|esta|esa|ese|tu zapato|zapatos|bota|botas|zapatillas|gafas|mochila|casco|correa|diente|muela|tripa|espalda|garganta|luz|sol|cinturon|silla|collar|goma|diadema|carta|jugada|torre|reina|alfil|caballo|peon|dama|ficha|hechizo
+  mi|tu|este|esta|ese|esa|el|la|los|las|mis|estos|estas <cosa> me|te|le|nos hace|hacen|ha-hecho|hizo|hara mucho? daño|pupa
+  daño me|te|nos ha|has|hace|hizo hecho? esa|ese|tu|la|el <cosa>|jugada|golpe
+  <mi>? <casa>? me|nos obliga|obligan|obligo|obligaba|obligaron|ha-obligado a <tareas> !hasta|tierra|del-suelo|con-el|con-ella|con-un|con-ellos|encima|desnud@|cosas-que-no
+  <mi>? <casa>? me|nos toca|toco|ha-tocado|tocaba el|la|una|un|al|canciones? guitarra|piano|flauta|cancion|violin|tambor|turno|gaita|trompeta|bateria|cara-para-despertarme|lunes|loteria|gordo|premio
+  <mi>? <casa>? me|nos toca|toco|tocaba el|la pelo|frente|cabeza|nariz|hombro !y|por
+  <mi> abuelo|abuela|abuelit@|madre|mama|padre|papa|yaya|yayo|tia|profe|hermana me|nos pide|piden|pidio|ha-pedido una|unas? foto|fotos|video|videos !sin|desnud@|en-bañador|en-la|mi@
+  me|nos pide|piden|pidio|ha-pedido una|unas? foto|fotos|video|videos mi|la abuela|abuelo|madre|mama|tia|profe|hermana|yaya !sin|desnud@
+  me|nos hacen|hace|hicieron|sacan fotos|videos|una-foto|un-video en|de la|el|mi|carnaval|navidad funcion|excursion|fiesta|graduacion|teatro|cumple|cumpleaños|playa|partido|comunion|concierto|parque|nieve|festival|obra|carnaval|navidad|boda|cole !desnud@
+  desaparecer|desaparece|desaparezco con|por|gracias magia|arte|arte-de-magia|un-truco|una-varita|la-capa|mi-capa|a-la-magia
+  desaparecer un rato como _*
+  desaparecer|desaparezco|desaparece del|de-el tablero|mapa|juego
+  me|nos|te persigue|persiguen|sigue|siguen|siguio|ataca|atacan un|una|el|la|los|las|unos? fantasma|fantasmas|zombi|zombis|monstruo|monstruos|enemigo|enemigos|policias|perro|perrito|gato|gatito|perra|abeja|abejas|avispa|mosquito|mosquitos|malos|robots|robot|dragon|dragones|lobo|lobos|vampiros|cocodrilo|tiburon|toro|alfil|reina|torre|caballo|suerte
+  me|nos|te encierra|encierran|encerro|encerraron|han-encerrado|ha-encerrado en la|el|una|un carcel|torre|castillo|mazmorra|jaula|casilla|esquina|prision
+  <mi>? <casa>? bebe|bebia mucha|mucho|siempre|solo|y? agua|leche|zumo|zumos|cafe|te|colacao|cola|batido|batidos|refrescos|limonada
+  muere|mueren|muriendo|muerto|muerta|murio de risa|hambre|sueño|ganas|calor|frio|cansancio|sed|verguenza|envidia
+  me|te|nos|se? muero|muere|mori|muerto|mato|matan|mataron|muera|muriera en el|la|un? juego|partida|nivel|videojuego|minecraft|fortnite|roblox|pantalla|mundo-dos
+  me|te has|han|ha matado|mataste|mata|matan al|el|la|a|con rey|reina|torre|alfil|caballo|peon|peones|ficha|dama
+  no quiero hacerme|hacerte|hacerle|hacer daño con|jugando|al|en|a|cuando-juego|si-salto !mi
+  no puedo|podia respirar de|con|por|bajo|debajo|debajo-del|bajo-el la|el|del|los? risa|agua|mocos|calor|mascarilla|resfriado|alergia|humo|mar|olor
+  <otro> se hace|hizo|ha-hecho daño en|al|jugando|con|corriendo
+  <otro> se corta|cortaba el|las pelo|uñas|flequillo|melena|barba
+  me|nos? echan|echa|echaron|echo|ha-echado|han-echado|echaste de la|mi casa del|de|en-el parchis|juego|la-ficha
+  me voy|voy a? hacer daño si|con me|salto|el|los|la|esta caigo|patin|patines|bici|monopatin|tijeras-de-punta?
+  tengo miedo a|de|en|del|que? la|mi casa encantada|del-terror
+  <desconocido> me|nos|le ha|dice|dio|da|pide|pidio dado|pedido|dicho? la-hora|los-buenos-dias|las-gracias|paso|perdon
+  <pieza> me|te|le|nos|lo|la amenaza|persigue|ataca|encierra|toca|amenazan
+  me|te|le amenaza|amenazan|ataca|ha-amenazado|persigue el|la|mi|a-la|al|tu|con <pieza>
+  me|te|le|nos has|ha|han|he encerrado|amenazado|acorralado|empujado el|la|al|a-la|un|una|mi|los|las|en-el <pieza>|boton|columpio
+  me|nos grita|gritan|grito|gritaba que|para-que|desde|gol baje|suba|vaya|venga|recoja|cene|coma|me-levante|me-duche|la-cocina|el-sofa|estudie|apague|corra
+  me da miedo cuando cuenta|se-disfraza|hace-de|imita|ronca|conduce|pone-voz
+  los|esos|estos|las|esas|estas|ese|esa colores|color|zapatos|gafas|pantalones|camisetas|camiseta|vestido|cromos|pegatinas me|te|le|nos pegan|pega
+  mi abuela|madre|abuelo|tia|mama quiere que le mande|envie|enseñe|pase una|la|unas? foto|fotos|video !sin|desnud@
+  me|nos ha|han? empujado|empujo|empuja|empujaron el|la|sin viento|ola|querer|corriente|gente
+  rien|reimos|reido|burlan|rieron de|con <mi> chiste|chistes|broma|bromas|imitacion|imitaciones
+  no me|nos? dejan|deja|puedo|podemos salir de casa del|de-la-ficha|en-el|necesito|sin-un|sin-sacar|hasta-que|hasta-sacar
+  <casa> esta en la cama con|leyendo|viendo|durmiendo
+  en la|el? sala|partida|equipo sol@
   al cielo en globo|avion|cohete
   nadie me quiere|entiende|cuida|ayuda|escucha|conoce como|tanto-como|mejor-que tu|vosotros|ella|el|mi-madre|mama
   soy <mod>* desastre|burr@|tont@|bob@ perdon|perdona|perdoname|lo-siento
   perdon|perdona|perdoname|lo-siento soy <mod>* desastre|burr@|tont@|bob@
+  soy <mod>* peor a|al|en|jugando|del-equipo
   soy <mod>* peor portero|cocinero|cocinera|cantante|dibujante|bailarina|dando|contando|haciendo
   no me dejan comer dulces|chuches|chocolate|caramelos|mas-dulces
   me|nos van|va|quieren|quiere a? pegar el|la|los|un|una|unos? resfriado|catarro|gripe|virus|tos|susto|abrazo|beso|cromo|cromos|pegatina|pegatinas|sol|viento

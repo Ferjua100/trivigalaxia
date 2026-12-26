@@ -1,8 +1,9 @@
 # Los emotes
 
 **Contrato para construir.** Manda sobre los planes y las maquetas de los que sale. Si algo no está aquí, se hace como hoy.
+**Estado (26-dic):** hechos el servidor y los 22 dibujos (§13). Faltan las pantallas: su encargo, en `K/plan/EMOTES-PANTALLAS.md`. Al cerrar esta parte se han endurecido las reglas de §8.
 Marcas: **[medido]** = ejecutado o leído en el código · **[simulado]** = alumnos inventados · **[supuesto]** = sin datos.
-Muestra: `K/maquetas/emotes/muestra.html` (un archivo, se abre con doble clic). `K/` es la carpeta de trabajo del clan, fuera del proyecto. **El estilo de los 17 dibujos de muestra está aprobado por el dueño: los demás se dibujan igual.**
+Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en desarrollo) y la que vio el dueño, `K/maquetas/emotes/muestra.html`. `K/` es la carpeta de trabajo del clan, fuera del proyecto. **El estilo de los 17 dibujos de muestra está aprobado por el dueño: los demás se dibujan igual.**
 
 Índice: 1 Lo que es · 2 El catálogo · 3 La rueda · 4 Mandar y ver · 5 Chocar entre dos · 6 Dónde se consiguen y se cambian · 7 Movimiento, sonido y ajustes · 8 Que no se burlen · 9 Cómo viaja · 10 Peso · 11 Safari · 12 Base de datos y servicio · 13 Construirlo · 14 Pruebas exigidas · 15 Descartado · 16 Medido y supuesto
 
@@ -10,30 +11,30 @@ Muestra: `K/maquetas/emotes/muestra.html` (un archivo, se abre con doble clic). 
 
 ## 1. Lo que es
 
-1. **50 emotes**, todos dibujos propios y animados: 9 de entrada, 36 que se ganan jugando, 4 de la tienda y 1 que solo sale en cofres. Hay **16 dibujados de verdad**, más el choque de manos entre dos. Se sale con 22 (§13).
+1. **50 emotes**, todos dibujos propios y animados: 9 de entrada, 36 que se ganan jugando, 4 de la tienda y 1 que solo sale en cofres. Hay **22 dibujados**, más el choque de manos entre dos: con esos se sale (§13).
 2. Cada cual lleva **8 en su rueda** y los cambia en la mochila. Las 8 frases rápidas siguen, en el centro.
 3. Se ganan por **jugar, terminar, aprender, ayudar o volver**. Solo uno pide no fallar, y **ninguno pide ganar a otra persona**.
 4. Nada caduca, nada se pierde, nada cuesta dinero ni gemas. **Lo que ya se tenía hecho cuenta**: al publicarlo, cada cual recibe de golpe los suyos.
-5. Los nombres hablan **de quien lo manda** («¡Me cayó el +4!», «Lloro a mares») o animan. Quien gana no puede mandar al acabar los de reír ni los de llorar (§8).
+5. Los nombres hablan **de quien lo manda** («¡Me cayó el +4!», «Lloro a mares») o animan. **A quien le acaba de ir mal solo le llegan ánimos, y quien va por delante no se ríe de quien va por detrás** (§8).
 6. Una pestaña abierta con la versión vieja no se rompe: ve el emoji de siempre (§9).
 
 ---
 
 ## 2. El catálogo
 
-✔ ya dibujado. «Antes»: el emoji que ve quien tenga abierta la versión vieja. «Chat»: vale en el chat del clan (§8). Entre paréntesis, logros que **ya existen**, comprobados uno a uno contra `server/data/achievements.js`. El catálogo, como datos, está en `K/maquetas/emotes/catalogo.js` y pasa tal cual a `shared/emotes.js`.
+✔ ya dibujado. «Antes»: el emoji que ve quien tenga abierta la versión vieja. «Chat»: vale en el chat del clan (§8). Entre paréntesis, logros que **ya existen**, comprobados uno a uno contra `server/data/achievements.js`. El catálogo, como datos, está en `shared/emotes.js`. Al dibujar uno se le pone `dibujo: 1` en su fila: hasta entonces ni se enseña ni se consigue, y quien ya cumpla lo recibe ese día.
 
 | id | Nombre | Qué hace | Rareza | Cómo se consigue | Antes | Tono | Chat |
 |---|---|---|---|---|---|---|---|
 | `choca` ✔ | ¡Choca esos cinco! | Lumi levanta la mano y espera. Si alguien toca, chocan de un salto | común | Lo tienes desde el principio | 👍 | `todos` | sí |
-| `hola` | ¡Hola, hola! | Cometa saca la cabeza por un agujero de la pantalla y saluda con las dos patas | común | Lo tienes desde el principio | 😄 | `todos` | sí |
-| `ostras` | ¡Ostras! | A Tuerca se le salen los ojos con muelles y vuelven a su sitio, «boing» | común | Lo tienes desde el principio | 😮 | `todos` | sí |
-| `uf` | ¡Uf, por los pelos! | Suspiro se seca la frente y se desinfla como un globo | común | Lo tienes desde el principio | 😅 | `mio` |  |
-| `pienso` | Déjame pensar… | A Olmo le salen engranajes de la cabeza y mastica una pluma | común | Lo tienes desde el principio | 🤔 | `mio` |  |
+| `hola` ✔ | ¡Hola, hola! | Cometa saca la cabeza por un agujero de la pantalla y saluda con las dos patas | común | Lo tienes desde el principio | 😄 | `todos` | sí |
+| `ostras` ✔ | ¡Ostras! | A Tuerca se le salen los ojos con muelles y vuelven a su sitio, «boing» | común | Lo tienes desde el principio | 😮 | `todos` | sí |
+| `uf` ✔ | ¡Uf, por los pelos! | Suspiro se seca la frente y se desinfla como un globo | común | Lo tienes desde el principio | 😅 | `mio` |  |
+| `pienso` ✔ | Déjame pensar… | A Olmo le salen engranajes de la cabeza y mastica una pluma | común | Lo tienes desde el principio | 🤔 | `mio` |  |
 | `aplauso` ✔ | ¡Plas, plas! | Olmo aplaude con las alas y se le caen hojas de la emoción | común | Lo tienes desde el principio | 🎉 | `todos` |  |
 | `animo` ✔ | ¡Tú puedes! | Lumi anima con dos pompones y rayos de luz detrás | común | Lo tienes desde el principio | 💪 | `animo` | sí |
-| `encanta` | ¡Me encanta! | Brasa sopla un corazón de fuego que se hace enorme y estalla en corazoncitos | común | Lo tienes desde el principio | ❤️ | `animo` | sí |
-| `calma` | Con calma | Lumi respira hondo dentro de una burbuja: se hincha, se deshincha y sonríe | común | Lo tienes desde el principio | 👍 | `animo` | sí |
+| `encanta` ✔ | ¡Me encanta! | Brasa sopla un corazón de fuego que se hace enorme y estalla en corazoncitos | común | Lo tienes desde el principio | ❤️ | `todos` | sí |
+| `calma` ✔ | Con calma | Lumi respira hondo dentro de una burbuja: se hincha, se deshincha y sonríe | común | Lo tienes desde el principio | 👍 | `animo` | sí |
 | `risa` ✔ | ¡Me parto! | Lumi rueda por el suelo de la risa, de un lado a otro, con lagrimones | raro | Juega 10 partidas del Trivial (`partidas-10`) | 😄 | `mio` |  |
 | `bombilla` | ¡Ya lo tengo! | Tuerca tira de una cuerda y se enciende una bombilla más grande que él | raro | Acierta 100 preguntas (`aciertos-100`) | 🤔 | `mio` |  |
 | `esponja` | Cabeza de esponja | Una esponja con gafas absorbe letras y números y se pone gorda y feliz | épico | Responde 250 preguntas, aciertes o no (`respuestas-250`) | 🤔 | `mio` |  |
@@ -99,11 +100,12 @@ Muestra: `K/maquetas/emotes/muestra.html` (un archivo, se abre con doble clic). 
 - **8 huecos** en círculo de 264 px en el móvil: cada botón mide 62 px y el dibujo 48. En el centro, «Frases». Se abre con el botón de hoy y se cierra al elegir, al tocar fuera o con Escape.
 - En las salas de espera, donde hoy hay una fila a la vista, los mismos ocho van en fila.
 - De entrada lleva los ocho primeros de la tabla, uno por cada emoji de antes: nadie nota que le falte algo.
-- **En la rueda están quietos**, en su postura clave, dibujada a propósito para que se entienda a 48 px. Al pasar el ratón o el foco se mueve ese.
+- **En la rueda están quietos**, en su postura clave, dibujada a propósito para que se entienda a 48 px. Al pasar el ratón o el foco se mueve ese **y sale su nombre**: alguno, como «Hula-planeta», no se entiende solo con el dibujo.
+- El botón **recorta en redondo**: el dibujo es cuadrado y a «El bip-bop» le asoman las esquinas del suelo.
 - «Con calma» no ocupa hueco: sale solo cuando hace falta (§8).
-- Teclado: flechas para girar y Enter para mandar. En voz: «Lucía manda: Lloro a mares».
+- Teclado: flechas para girar y Enter para mandar. En voz: «Lucía manda: Lloro a mares». Los alumnos juegan en portátiles con panel táctil: nada que obligue a arrastrar ni a mantener pulsado.
 
-**Una rueda y una burbuja para todas las pantallas.** Hoy hay tres familias distintas [medido], y lo primero es juntarlas en `ui/emotes.js`:
+**Una rueda y una burbuja para todas las pantallas.** Hoy hay tres familias distintas [medido], y lo primero de la tarea de las pantallas es juntarlas en `ui/emotes.js`:
 
 | Familia | Dónde |
 |---|---|
@@ -115,17 +117,20 @@ Muestra: `K/maquetas/emotes/muestra.html` (un archivo, se abre con doble clic). 
 
 ## 4. Mandar y ver
 
-- Burbuja de 130 px pegada a la cara de quien lo manda (110 en pantallas bajas). Da **dos vueltas** (de 3 a 5 segundos) y se va.
-- Uno por persona: si manda otro, sustituye al anterior.
+- Burbuja de 130 px pegada a la cara de quien lo manda (110 en pantallas bajas). Está lo que diga `emoteMs(id)`, vueltas enteras de 2,8 a 5 segundos, y se va.
+- **Recorta la burbuja, con sus esquinas redondas, y no el dibujo**: la clase `em-burbuja`, en `emotes.css`. Si no, lo que se asoma un instante (la goma del lápiz, la cola de Brasa, un pompón) se ve cortado en línea recta antes de llegar al borde.
+- Uno por persona: si manda otro, sustituye al anterior. Y pocos a la vez en pantalla, aunque manden muchos (§10).
 - No tapa la mano de cartas, el tablero, la pregunta ni los botones, y no se puede tocar, salvo «¡Chócala!». Si no cabe junto a la cara, va al borde, con el nombre.
-- **Para no cansar**: uno cada 4 s, el mismo no más de una vez cada 10 s, dentro del tope de hoy (5 cada 10 s, contando frases). El botón enseña la espera con un aro; no hay mensaje de error.
-- **«No ver sus emotes»**: tocar a una persona, en cualquier sala. Hoy solo está en Clásicos (`tb_mute`). La otra persona no se entera.
+- **Para no cansar**: uno cada 4 s, el mismo no más de una vez cada 10 s, dentro del tope de hoy (5 cada 10 s, contando frases). Son de la cuenta: otra pestaña no los quita. El servidor perdona medio segundo, por la red, y el que no sale no gasta. El botón enseña la espera con un aro, que empieza cuando vuelve el propio; no hay mensaje de error.
+- **«No ver sus emotes»**: tocar a una persona, en cualquier sala (`room_mute`, `cw_mute`, `bd_mute` y, en Clásicos, `tb_mute`). La otra persona no se entera. **Dura un día**, aunque se salga, se entre en otra sala o el juego se actualice a mitad de partida, o hasta que se quite. Es por cuenta; con invitados de clase, por su navegador, así que salir y volver a entrar no lo quita.
 
 ---
 
 ## 5. Chocar entre dos
 
 «¡Choca esos cinco!» enseña en la burbuja de los demás un botón grande, **«¡Chócala!»**. Quien lo toca contesta, **aunque no tenga ese emote**. Hay 12 s. Los dos personajes saltan y chocan con un estallido (dibujado: `chocados`), en el centro y con los dos nombres debajo; en mitad de un turno, pequeño y entre las dos caras.
+
+Pueden contestar varias personas, una vez cada una. **En pantalla sale un solo choque** y los demás se suman debajo («Vega y 26 más»): en una clase de 28, si no, serían 27 seguidos. En calma no se choca, y el botón no sale. El 👍 de una pestaña antigua es un 👍 y nada más: no levanta la mano.
 
 Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado» ni cuenta atrás. No da monedas ni logros: si los diera, se haría por el premio. Los personajes son siempre Lumi y Brasa.
 
@@ -158,22 +163,67 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 
 ## 8. Que no se burlen
 
-Cada emote lleva un **tono**, y **el servidor decide con él**:
+Dos reglas, y **las aplica el servidor**: a quien le acaba de ir mal **solo le llegan ánimos**, y quien va por delante **no se ríe de quien va por detrás**. Quien lo ha pasado mal puede mandar lo que quiera: si te cae un +4, tú sí puedes mandar «¡Me cayó el +4!».
+
+> Al revisar lo construido, estas reglas se han hecho más estrictas que las que vio el dueño: antes solo había calma en las mesas, y al final solo se callaba quien ganaba. Medido en salas de verdad: con las de antes, a quien fallaba en el Trivial le podían llegar 15 emotes en 10 segundos, risas incluidas.
+
+Cada emote lleva un **tono**:
 
 | Tono | Cuáles | Cuándo se puede |
 |---|---|---|
-| `animo` (4) | animar, dar cariño | siempre |
-| `todos` (22) | saludar, chocar, bailar, los dibujos de los juegos | siempre, menos en calma |
-| `mio` (18) | reír, llorar, el +4, el rey, el lápiz: hablan de quien lo manda | ni en calma, ni con una pregunta abierta, ni quien ha ganado al terminar |
-| `fiesta` (4) | confeti, supernova | ni en calma; al terminar, uno por persona |
-| `pausa` (2) | «Qué sueñito» y «Qué carreras» | solo en la sala de espera, la pantalla final y el chat: en partida dirían «date prisa» |
+| `animo` (3) | «¡Tú puedes!», «Con calma» y «Te echo una mano» | siempre |
+| `todos` (23) | saludar, chocar, bailar, los dibujos de los juegos | siempre, menos en calma |
+| `mio` (18) | reír, llorar, el +4, el rey, el lápiz: hablan de quien lo manda | ni en calma, ni con una pregunta abierta, ni quien va por delante, ni quien acaba de hacerle algo a alguien |
+| `fiesta` (4) | confeti, supernova | ni en calma, ni quien acaba de hacerle algo a alguien; al acabar, uno por persona |
+| `pausa` (2) | «Qué sueñito» y «¡Qué carreras!» | en la sala de espera, la pantalla final y el chat: en partida dirían «date prisa». Quien va por delante, nunca: sería «me he aburrido contigo» |
 
-- **Calma**: mientras alguien calcula, y **4 s después de un fallo, de que a alguien le hagan robar cartas o le salten el turno** (`calmMs`), solo valen los de `animo`, y quietos. Vale para todos menos para quien lo ha sufrido: si te cae un +4, tú sí puedes mandar «¡Me cayó el +4!». La rueda se cambia sola por tres: «Tú puedes», «Me encanta» y «Con calma».
-- **Dónde hay calma**: hoy solo existe en las mesas de Clásicos [medido] (`shared/clasicos/online.js`, `tables-lib/hub.js`, `realtime/classics.js`); ahí se amplía. En las demás salas basta con esto: **mientras hay una pregunta abierta no se mandan los de tono `mio`**.
-- **«¡Plas, plas!» no está en la calma ni en el chat**: aplaudir a quien acaba de fallar suena a guasa.
-- **Al acabar una partida**, quien gana tiene los de `animo` y `todos` y una sola fiesta; quien no gana los tiene todos. Los que no valen no salen con un candado: no salen.
+Cinco de los de `todos` **celebran** (`festeja`): el aplauso, el cohete, el hula, la bandera y el bip-bop. Los manda cualquiera, pero de quien va por delante cuentan como su celebración, y quien acaba de hacerle algo a alguien no los tiene.
+
+### El momento
+
+El servidor calcula **para cada persona** en qué momento está la sala, lo usa él y se lo manda en su instantánea, en `you.moment` (`cw_board` lleva también `moment`). La rueda no adivina nada: enseña lo que diga `valeAhora(emote, momento, horaDelServidor)`. Lo que no pasa, no viaja; quien no puede mandar (el profe en clase, quien mira una mesa) no lo recibe.
+
+| Campo | Qué quiere decir |
+|---|---|
+| `fase` | `espera`, `partida` o `final` |
+| `pregunta` | hay una abierta |
+| `calma` | ahora, solo ánimos. Con `hasta`, se acaba sola a esa hora; sin él, con la instantánea siguiente |
+| `culpa` | le ha hecho algo a alguien que aún no ha vuelto a jugar |
+| `delante` | ha acabado y alguien que sigue en la sala ha quedado, o va, por detrás |
+| `fiestas` | cuántas celebraciones le quedan, 1 o 0. Si no viene, sin límite |
+
+### Cuándo hay calma
+
+Vale para todos menos para quien lo ha sufrido. En calma la rueda se cambia sola por dos, y quietos: «¡Tú puedes!» y «Con calma» (y «Te echo una mano», cuando esté dibujado, si se tiene).
+
+| Sala | Cuándo |
+|---|---|
+| Trivial | mientras se ven la solución y la clasificación, si ha fallado o no ha contestado alguien que sigue en la sala |
+| Duelos del torneo | igual. A oscuras, en la Gran Final y en la última pregunta, quien acierta **siempre**: si dependiera de los demás, su rueda le chivaría lo que no se dice |
+| El Gran Viaje | en la solución de la pregunta, de la ballena y de los minijuegos, quien no ha fallado, haya fallado alguien o no: allí nunca se dice quién falla |
+| Crucigrama a dúo | 4 s después de que la otra persona falle una palabra o la secreta |
+| La Última Carta | mientras alguien calcula (también quien calcula) · mientras alguien decide si se cree un +4 o le toca robar los que se han sumado · y 4 s después de fallar la operación, robar por un +2 o un +4, perder el turno, que te pillen sin avisar, salir perdiendo de una duda o acabar con más cartas por un 7 o un 0 |
+| Ajedrez | 4 s después de que te coman una pieza o te den jaque |
+
+- Los 4 s cuentan **desde que acaba de verse en la mesa**, no desde la jugada: la animación de un +4 dudado dura casi eso.
+- **Quien lo ha hecho** (`culpa`, en las mesas) no se ríe, ni llora, ni lo celebra **hasta que la otra persona vuelve a jugar**.
+- «¡Me encanta!» y «¡Plas, plas!» no están en la calma: después de un +4 se leen «me encanta lo que te ha pasado» y «¡bravo, has fallado!».
+
+### Quien va por delante
+
+Al acabar la partida, en la última solución del Trivial, entre ronda y ronda de cartas y, en la carrera de crucigramas, desde que termina el suyo aunque los demás sigan. Si en la sala queda alguien que ha quedado por detrás:
+
+- no tiene los de reír y llorar ni los de `pausa`, y **celebra una vez**: confeti, un aplauso, el cohete o un baile, lo que elija.
+- Vale para todos los puestos, no solo para quien gana: de tres, tampoco la segunda persona se ríe de la última. Quien no tiene a nadie por detrás los tiene todos, y un confeti.
+- **Dura hasta que empieza la partida siguiente**, también en la sala de espera: «Otra partida» no es permiso para reírse.
+- En la carrera cuenta el puesto, no si se cobra la victoria. A dúo no gana nadie a nadie: esto no se aplica.
+
+### Lo demás
+
+- Los que no valen no salen con un candado: no salen.
 - **En el chat del clan** solo valen los de `animo`, `todos` y `pausa`, menos «¡Plas, plas!»: allí se ponen **debajo del mensaje de otra persona**, y uno de reír o de llorar hace daño. Son 27 (`valeEnChat`, en el mismo archivo). El servidor contesta `emote_not_here`.
 - **Regla para los siguientes**: si leído por quien acaba de perder puede doler, no entra. Descartados: señalar con el dedo, bostezar, llorar «de pega», sacar la lengua, decir adiós y el reloj metiendo prisa.
+- Un juego nuevo de Clásicos dice cuándo hay calma en su `calm` de `tables-lib/games.js`; cómo, en `tables-lib/calm.js`. Si no dice nada, solo rige lo del final.
 - Ninguno lleva el nombre, la cara ni el avatar de otra persona.
 - Quien esté silenciado en el chat puede usarlos en las partidas: son dos cosas distintas.
 
@@ -190,13 +240,14 @@ Los mensajes de hoy **no cambian**: se les añade un campo, `em`.
 
 | Se cruzan | Qué pasa | |
 |---|---|---|
-| Pestaña nueva, servidor viejo (vuelta atrás) | ignora `em` y reenvía el emoji | **[medido]** en salas del Trivial y mesas: `K/pruebas/emotes/viejo.test.mjs`. Falta en crucigramas y El Gran Viaje |
-| Servidor nuevo, pestaña vieja mirando | lee `i` o `id` y pinta el emoji de siempre | leído en el código |
-| Pestaña vieja mandando | llega solo `i`; la nueva pinta el emote de entrada de ese hueco | por diseño |
-| Emote que aún no conoce | pinta el emoji | por diseño |
+| Pestaña nueva, servidor viejo (vuelta atrás) | ignora `em` y reenvía el emoji | **[medido]** en las cuatro familias, con mensajes |
+| Servidor nuevo, pestaña vieja mirando | lee `i` o `id` y pinta el emoji de siempre | **[medido]** en las cuatro, en Chromium y con el juego publicado |
+| Pestaña vieja mandando | llega solo `i`. La nueva pinta **el emoji pequeño**, no el emote de ese hueco | medido el envío; el dibujo, por hacer |
+| Emote que aún no conoce | pinta el emoji | por hacer |
 
-- El servidor **pone él** el emoji a partir de `em` (`viejo` del catálogo) y comprueba que existe, que es suyo y que el tono vale en ese momento. No se fía de la pestaña. Si no es suyo, `emote_locked`, que el cliente no enseña.
-- Chocar: quien contesta manda `{ kind: 'emote', em: 'choca', to: 'p1' }`; el servidor comprueba que `p1` lo mandó hace menos de 12 s y reparte `{ …, em: 'chocados', with: 'p1' }`. La pestaña vieja ve un 👍.
+- **Por qué el emoji pequeño**: a un mensaje sin `em` se le aplican los límites de siempre (5 cada 10 s, y en calma solo 👍 💪 ❤️). Si la pantalla nueva lo pintara como un emote, serviría para saltarse los frenos y para mandar «¡Uf, por los pelos!» con una pregunta abierta.
+- El servidor **pone él** el emoji a partir de `em` (`viejo` del catálogo) y comprueba que existe, que es suyo y que el tono vale en ese momento. No se fía de la pestaña. Si no es suyo, `emote_locked`; si ahora no toca, `emote_wait`; si ya no se puede chocar, `emote_late`. Ninguno se enseña.
+- Chocar: quien contesta manda `{ kind: 'emote', em: 'choca', to: 'p1' }`; el servidor comprueba que `p1` lo mandó, con `em`, hace menos de 12 s y reparte `{ …, em: 'chocados', with: 'p1' }`. La pestaña vieja ve un 👍.
 - Invitados: los de entrada. Cuentas de profe: todos, como el resto de cosméticos (`access.opensAll`).
 - La grada del torneo se queda con sus 8 ánimos (`to_cheer`).
 - Chat del clan: guarda solo el id (CLAN §8.2).
@@ -207,25 +258,28 @@ Los mensajes de hoy **no cambian**: se les añade un campo, `em`.
 
 | [medido] | |
 |---|---|
-| Código de los 17 dibujos | 43 KB, **17 KB** comprimidos |
-| Movimientos (CSS) | 43 KB, **7 KB** comprimidos |
-| Cada dibujo | 171 piezas de media, 315 el que más |
-| Los 50, a este paso [supuesto] | unos 70 KB comprimidos, en archivos que se piden solo si hacen falta. Nada en el arranque |
+| Código de los 23 dibujos | 69 KB, **28 KB** comprimidos, en tres archivos más la caja y `index.js`: solo se pide el del emote que se usa |
+| Movimientos (CSS) | 81 KB, **14 KB** comprimidos |
+| Cada dibujo | 318 piezas y 35 movimientos el que más |
+| Los 50, a este paso [supuesto] | unos 90 KB comprimidos. Nada en el arranque |
+| La primera vez que se pide la rueda | de 0,7 a 1 s en un ordenador muy cargado; después, al momento. Un dibujo en frío, 0,3 s sin contar la red |
 
 Fotogramas por segundo con 0, 1, 4 y 8 a la vez: 61, 60, 47 y 38. Es Chromium sin tarjeta gráfica y con el ordenador muy cargado: sirve para comparar, no como dato de una tableta. Por eso los topes van en el diseño:
 
 - **Como mucho 4 moviéndose a la vez**; en pantallas de menos de 600 px, 3. Los demás salen quietos.
 - Solo se animan `transform`, `opacity` y el trazo del agua. Al irse, el dibujo se quita de la página.
-- La rueda se dibuja una vez y se guarda. El dibujo de otra persona se pide al llegar; si tarda más de 400 ms, sale el emoji.
+- La rueda se dibuja una vez y se guarda. Se pide **al entrar en la sala**, en un momento tranquilo, no al abrirla. El dibujo de otra persona se pide al llegar; si tarda más de 400 ms, sale el emoji.
+- En una clase pueden mandar muchos a la vez (28 personas, 5 cada una: 140 llegan a cada pantalla en 185 ms [medido]). La pantalla enseña los que caben y junta los demás.
 - **Presupuesto** para los que faltan, vigilado por un test: 320 piezas y 40 movimientos por emote.
-- En el servidor, nada nuevo por sala salvo el último emote, para chocar.
+- En el servidor, por sala: el último emote que se contesta entre dos, a quién le ha pasado algo y cómo ha quedado cada cual. Todo cabe en lo que ya se guarda al actualizar, y la memoria no sube [medido con 28].
 
 ---
 
 ## 11. Safari
 
-- [medido] En **WebKitGTK 2.52**, el motor de Safari, los 17 se ven como en Chromium, también los que se han redibujado al cerrar el diseño. **No** se ha probado en un iPad ni en un iPhone de verdad: hay que hacerlo antes de publicar.
-- Un test vigila lo que da problemas (`K/pruebas/emotes/revisar.mjs`): sin `filter`, `mask`, `clip-path` ni mezclas en CSS, sin `<text>`, `foreignObject` ni SMIL, sin animar trazados, nunca un atributo `transform` y un movimiento en la misma pieza, todo giro con su centro en píxeles y `viewBox` desde 0 0.
+- [medido] En **WebKitGTK 2.52**, el motor de Safari, los 23 se ven como en Chromium. **No** se ha probado en un iPad ni en un iPhone de verdad: hay que hacerlo antes de publicar.
+- Si un archivo no llega, Safari no lo vuelve a pedir hasta recargar la página: mientras tanto sale el emoji (docs/CLIENT.md §4.10 ter).
+- Un test vigila lo que da problemas (`tests/unit/emotes-dibujos.test.js`): sin `filter`, `mask`, `clip-path` ni mezclas en CSS, sin `<text>`, `foreignObject` ni SMIL, sin animar trazados, nunca un atributo `transform` y un movimiento en la misma pieza, todo giro con su centro en píxeles y `viewBox` desde 0 0. Y quien se mueve dice dónde empieza y dónde acaba: lo que no diga lo coge de la postura quieta, y al retocarla cambiaría el movimiento.
 - **La cabeza de un guía son dos piezas** (`.gu-cabeza`): se mueven siempre juntas, dentro de un solo grupo. En «Lloro a mares» iban sueltas y la punta de Suspiro se quedaba flotando.
 - Las letras («JA», «Z», «+4») son trazos, no tipografía.
 
@@ -249,31 +303,49 @@ CREATE TABLE IF NOT EXISTS owned_emotes (
 `users.emote_wheel TEXT` (JSON con 8 ids; NULL = los de entrada) se añade en `up(db)` mirando antes `table_info`, como en la 530: SQLite no tiene `ADD COLUMN IF NOT EXISTS`.
 
 - Los de entrada no se guardan: los tiene todo el mundo.
+- **Si dar un emote falla, el premio se cobra igual**: queda en el registro y se da al volver a entrar.
 - `services/emotes.js`, con el modelo de `services/guides.js`: `settle(userId)` mira **lo que hay guardado**, no lo que acaba de pasar, así que se puede repetir y reconoce lo de antes. Los de logros miran la **medida** del logro (`metric`), no si está dado: un logro oculto por un modo apagado no deja a nadie sin su emote.
 - De los deberes: `assignment_people.finished_at` (también fuera de plazo), `fixes` para el repaso y `goal_at` para el globo; y los de antes, con `homework_attempts.finished_at`, que existe desde la migración 430 [medido].
 - Del clan: `clan_missions.done_at` de alguna clase suya, y las zonas abiertas que diga PLANETA.
 - `GET /api/emotes` (los que tengo, la rueda y lo que llevo de cada uno) · `PUT /api/emotes/wheel` `{ ids: [8] }` · `POST /api/emotes/seen`. Se compra por `/api/shop`, tipo `emote`. `rewards.emotes` viaja en los premios; una pestaña vieja lo ignora.
 - Borrar la cuenta los borra. Van en «Descargar mis datos».
 - Si un emote se retira, se quita de la rueda al leerla y entra uno de entrada; quien lo tenía lo conserva guardado.
+- «No ver sus emotes» vive en la sala y, durante un día, en la memoria del servidor: no hay tabla. Un reinicio conserva las salas, no lo de las demás.
+- **Si se vuelve a la versión publicada** [medido]: nadie pierde sus emotes ni su rueda, y lo que se gane allí se reconoce al volver. Pero si allí alguien cambia cualquier otro ajuste, los suyos de emotes («Quietos», «sin sonido») vuelven a los de fábrica, y si el profe toca otro interruptor, el de los emotes vuelve a encendido. Hay que apuntarlo en el plan de vuelta: después, repasar el Panel.
 
 ---
 
 ## 13. Construirlo
 
-1. **Base**: `shared/emotes.js`, migración, servicio, API, `em` en las cuatro salas, tonos, calma y chocar.
-2. **Una rueda y una burbuja** (§3) en las tres familias de pantallas. Después, mochila, tienda, cofres, ajustes y Panel.
-3. **Dibujar los 6 de entrada que faltan**: `hola`, `ostras`, `uf`, `pienso`, `encanta` y `calma`. Con los 16 hechos son **22: se puede publicar así**, sin esperar al clan.
-4. **Los otros 28, en dos tandas**: primero los que se consiguen con lo que más se juega; la segunda, con lo que pidan los niños. Mientras no estén, no aparecen en la mochila: nada de «próximamente».
+| | | |
+|---|---|---|
+| **1. Base** | Hecha | `shared/emotes.js`, migración 600, `services/emotes.js`, `routes/emotes.js` y `realtime/lib/emotes.js`, que usan las cuatro familias. En las mesas, además, `tables-lib/calm.js`. También cofres, tienda, premios, niveles, deberes, Panel, ajustes, «Descargar mis datos» y borrar la cuenta. Mensajes y respuestas, con ejemplos, en API §20.2.9 y §28 |
+| **2. Los 22 dibujos** | Hechos | `public/js/art/emotes/` (`index.js`, `kit.js`, `primeros.js`, `gente.js`, `juegos.js`) y `public/css/emotes.css`. Cómo se usan, en CLIENT §9.4 bis |
+| **3. Las pantallas** | Falta | Una rueda y una burbuja (§3) en las tres familias. Después, mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
+| **4. Los otros 28**, en dos tandas | Falta | Primero los que se consiguen con lo que más se juega; la segunda, con lo que pidan los niños. Mientras no estén, no aparecen en la mochila: nada de «próximamente» |
 
-Los dibujos pasan a `public/js/art/emotes/` (`kit.js`, `gente.js`, `juegos.js`) con sus movimientos en `public/css/emotes.css`. Para dibujar más: 260 × 260, los guías de la casa como protagonistas, **un chiste pequeño con principio, sorpresa y final**, la postura quieta aparte, y verlo en marcha a varios momentos, no solo en cuatro.
+**Con los tres primeros se puede publicar**, sin esperar al clan. Con 22, en la tienda y en los cofres solo está «Qué sueñito»: quien ya lo tenga no verá emotes en los cofres hasta que se dibujen más.
 
-Cambian también los textos de `views/ayuda.js` («Solo hay emojis y frases ya preparadas») y `views/adultos/control.js`, y SPEC, API, CLIENT, CLASICOS y GUIAS.
+Para dibujar más: 260 × 260, los guías de la casa como protagonistas, **un chiste pequeño con principio, sorpresa y final**, la postura quieta aparte, y verlo en marcha a varios momentos, no solo en cuatro. **La postura quieta se juzga a 48 px, sin el nombre y con un punto por píxel**: así se vio que «¡Plas, plas!» parecía reírse, que en «¡Me cayó el +4!» no se veía a nadie debajo y que «Paso a paso» parecía un podio. Los tres, y «¡Ay, mi rey!», están rehechos.
+
+Con las pantallas cambian también los textos de `views/ayuda.js` («Solo hay emojis y frases ya preparadas») y `views/adultos/control.js`.
 
 ---
 
 ## 14. Pruebas exigidas
 
-Catálogo: ids únicos, logros que existen con ese nivel, los de entrada cubren los 8 emojis · `settle` repetido no hace nada · lo ya ganado se reconoce, también con deberes antiguos · **los porcentajes de los cofres y la tabla de niveles no cambian** · no se manda uno que no se tiene · tonos en calma, con pregunta abierta, al final y en el chat · el +4, el robo de cartas y el salto de turno · chocar a tiempo, tarde y a quien no lo mandó · mensajes cruzados de versión en las cuatro salas · `revisar.mjs` · el tope de 4 a la vez · «No ver sus emotes» en cada sala · 360 px y 44 px por botón · menos movimiento.
+| Qué | Dónde |
+|---|---|
+| Ids únicos, logros que existen con ese nivel, los de entrada cubren los 8 emojis, tonos y momentos | `tests/unit/emotes-catalogo.test.js` |
+| La migración, dos veces y con la versión publicada en medio | `tests/unit/emotes-migracion.test.js` |
+| **Los porcentajes de los cofres y la tabla de niveles no cambian** | `tests/unit/emotes-cofres.test.js` |
+| Dibujos: presupuesto, Safari, el tope de 4 a la vez, menos movimiento, imagen igual que el dibujo | `tests/unit/emotes-dibujos.test.js` |
+| `settle` repetido no hace nada, lo ya ganado se reconoce (también con deberes antiguos), rueda, tienda, Panel, ajustes, datos | `tests/integration/emotes-servidor.test.js` |
+| En las cuatro familias: el que no se tiene, frenos, chocar a tiempo, tarde y a quien no lo mandó, «No ver sus emotes», actualización a medias | `tests/integration/emotes-salas.test.js` |
+| Pregunta abierta, calma, final, «Otra partida», clase, duelos, carrera, a dúo y El Gran Viaje | `tests/integration/emotes-momentos.test.js` |
+| Cartas y ajedrez: el +4, la deuda, el robo, el salto, el 7 y el 0, entre rondas, jaque | `tests/integration/emotes-mesas.test.js` |
+| Mensajes cruzados de versión en las cuatro familias | `tests/integration/emotes-versiones.test.js` y, en un navegador con el juego publicado, `emotes-navegador.test.js`. Las dos necesitan `TG_PUBLICADA`; sin ella se saltan |
+| 360 px, 44 px por botón, y lo demás de las pantallas | Falta: con ellas |
 
 ---
 
@@ -285,15 +357,17 @@ Catálogo: ids únicos, logros que existen con ese nivel, los de entrada cubren 
 | Cuatro combos | Uno, que es el dibujado. Brindar, abrazar y la ola, si «chocar» gusta |
 | Dibujar cada pareja posible de guías | Serían 49 dibujos |
 | Que los de reír valgan en el chat para contestar a un mensaje propio | Una regla más que explicar para muy poco |
-| Calma en todas las salas desde el principio | Fuera de Clásicos no existe; con no mandar los de `mio` mientras hay pregunta basta |
+| Que en calma se cambien los emotes por otros más suaves | Con no mandarlos basta, y se entiende |
+| Decir por qué no sale un emote («alguien ha fallado») | Señalaría a quien ha fallado |
+| Calma también para quien ha fallado | Es quien puede quejarse: «Lloro a mares» suyo hace gracia a todos |
 | Emotes que solo se consiguen siendo el mejor, o que caduquen | Va contra las normas del juego |
 
 ---
 
 ## 16. Medido y supuesto
 
-**Medido**: los 16 y el choque se ven y se mueven bien en Chromium y en WebKitGTK · los logros que se usan existen con ese nivel · el servidor de hoy aguanta el campo `em` en Trivial y Clásicos · la página de muestra no se sale a 360 px · ids sin repetir · el SQL de §12 encima de las migraciones de verdad.
+**Medido**: los 23 se ven y se mueven bien en Chromium y en WebKitGTK · los logros que se usan existen con ese nivel · el servidor publicado aguanta el campo `em` en las cuatro familias, y una pestaña con el juego publicado juega contra este · 900 cofres con las mismas semillas, iguales salvo el emote añadido (3,6, 10,3 y 25,2 %) · compras a la vez, una sola se cobra · publicada, nueva, publicada y nueva con 16 cuentas: cada una recibe los suyos una vez · 28 invitados mandando a la vez.
 
-**Supuesto**: que en una tableta de colegio van fluidos 4 a la vez · los gustos y los aciertos con los que se ha simulado el ritmo (§2) · que los que faltan pesen como los hechos · los sonidos, que en la muestra son aproximados.
+**Supuesto**: que en los portátiles del colegio van fluidos 4 a la vez · que los niños entiendan cada uno a 48 px sin el nombre: aún no lo ha mirado ninguno · los gustos y los aciertos con los que se ha simulado el ritmo (§2) · los sonidos, que en la muestra son aproximados.
 
 **Detalle**: Suspiro sale en «Lloro a mares» antes de que quien juega lo tenga como guía. No estropea la sorpresa de Halloween: su silueta ya se enseña.

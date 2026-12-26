@@ -228,7 +228,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
     "now": { "roll": 3, "n": 3, "comet": false, "item": null, "options": [{ "id": 0, "path": [29,30,0] }, { "id": 29, "path": [29] }] },
     "question": null, "whale": null, "mini": null, "final": null,
     "events": [{ "t": "dado", "player": 0, "n": 3 }] },
-  "you": { "id": "p1", "index": 0, "isHost": true, "difficulty": 2, "difficulties": [1,2,3], "invited": [], "question": null, "whale": null, "mini": null } }
+  "you": { "id": "p1", "index": 0, "isHost": true, "difficulty": 2, "difficulties": [1,2,3], "invited": [], "moment": { "fase": "partida" }, "question": null, "whale": null, "mini": null } }
 ```
 
 - **`room.players`** va en orden de llegada, solo con quien sigue; **`game.players`**, en orden de turno y con todos. Se casan por `id`. Color y forma de cada ficha: `PLAYER_STYLES[índice en game.players]`; en la espera, por orden de llegada.
@@ -237,6 +237,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
 - **`hits`**: las estrellitas encendidas, de 0 a 3. Con «Solo el tablero» se queda en 0 y no se dibujan.
 - **`room.map`** solo en la fase `map`: `{ stage, endsAt, votes: { p2: 'solar' }, among, winner, how, hops }`. Hasta que acaba `vote`, `winner`, `how` y `hops` son `null`. `how`: 'sorteo' · 'voto' · 'empate' · 'nadie' · 'fijo' (los de `mapReveal()`).
 - **`room.restart`**: `{ back, expected, resumesAt }` en `paused`.
+- **`you.moment`**: qué emotes puede mandar ahora (docs/EMOTES.md §8). En la solución, quien no ha fallado solo manda ánimos, haya fallado alguien o no: si dependiera de los demás, su rueda diría que alguien ha fallado.
 - **`you.invited`**: `userId` de a quién ha invitado y aún no ha contestado. En `finished`, `you` lleva además `rewards`, `wallet` y `paid: { game, win, why }`, y `game.final`, `{ reason, winners: [id], mentions: { id: mención } }`.
 
 **`game.now`**, según la fase (si no, `null`):
@@ -269,7 +270,7 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_answered` | alguien contesta | `{ seq, answered: ['p1','p2'], closing, endsAt }` → se aplica a `game.question` y a `game.endsAt` |
 | `bd_taken` | acuse a quien contesta | `{ rid, seq, answer }` |
 | `bd_mini` | cambia algo del minijuego | `{ rid?, seq, now, mini, you }` → sustituyen a `game.mini` y se mezcla en `you.mini` |
-| `bd_emote` | un gesto o una frase | `{ playerId, kind: 'emote'\|'phrase', i }`: índice de `EMOTES` o `QUICK_PHRASES` |
+| `bd_emote` | un gesto o una frase | `{ playerId, kind: 'emote'\|'phrase', i, em?, with? }`: índice de `EMOTES` o `QUICK_PHRASES`; `em`, el emote (docs/API.md §20.2.9) |
 | `bd_session` | al conectar, al pedirla y si cambia el permiso | `{ now, on, canRooms, room: { code, phase, here }\|null, invites }` |
 | `bd_room_left` | ya no estás | `{ code, reason }`: 'left' · 'kicked' · 'timeout' · 'closed' · 'mode_off' · 'not_allowed' · 'replaced' · 'restart_lost' |
 
@@ -295,7 +296,8 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_station` | `seq`, `cell`: casilla, o `null` = «Me quedo» | `bd_room` | con `you.whale.step === 'elige'`; no se puede cambiar |
 | `bd_play` · `bd_card` | `seq`, `n`, `play` · `seq`, `id` | `bd_mini` | §8 |
 | `bd_here` | `seq` (no se mira) | `bd_room` | «¡Ya estoy!» |
-| `bd_emote` | `kind`, `i` | `bd_emote` | con asiento |
+| `bd_emote` | `kind`, `i`, `em?`, `to?` | `bd_emote` | con asiento |
+| `bd_mute` | `playerId`, `on`: «No ver sus emotes» | `bd_room`, solo a quien lo pide | con asiento |
 
 Los de partida **solo** los puede mandar quien juega, salvo donde la tabla de fases dice «todos»; si no, `not_your_turn`.
 

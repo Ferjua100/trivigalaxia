@@ -262,7 +262,9 @@ El panel es solo de quien ha fallado y **no para la mesa**: los demás siguen. *
 
 ### 4.8 Que nadie se burle
 - A los demás les sale solo «Leo roba 2», sin operación, sin solución, sin aspa y sin sonido de fallo. **Nunca** lo que ha escrito ni si se le ha acabado el tiempo.
-- Mientras alguien calcula y hasta 4 s después de un fallo, solo se pueden mandar 👍, 💪 y ❤️: lo aplica el servidor (`emote_wait`).
+- **Solo ánimos** mientras alguien calcula, mientras decide si se cree un +4 o le toca robar los que se han ido sumando, y 4 s después de que se vea algo que le da rabia a alguien (fallar, robar por un +2 o un +4, perder el
+  turno, que te pillen, salir perdiendo de una duda o acabar con más cartas por un 7 o un 0). Quien lo ha sufrido puede mandar lo que quiera; quien se lo ha hecho ni se ríe ni lo celebra hasta que esa persona vuelva a jugar. Al
+  acabar la partida, y entre ronda y ronda, quien va por delante de alguien tampoco. Lo aplica el servidor (`emote_wait`, `tables-lib/calm.js`); las reglas, para todos los juegos, en docs/EMOTES.md §8. Sin `em`, en la calma valen 👍, 💪 y ❤️.
 - Ni aciertos de los demás al acabar, ni «quien más ha fallado», ni el nivel de nadie.
 
 ### 4.9 Repasar
@@ -279,6 +281,7 @@ server/realtime/tables-lib/
   hub.js      mesas, asientos, códigos, conexiones, echar, límites, cerrar         engine.js   UNA mesa: turnos, relojes, ventanas
   queue.js    partida rápida      invites.js  invitaciones      restart.js  guardar y recuperar      views.js  lo que ve cada cual
   timings.js  tiempos, con setTimings({ scale }) para los tests                    games.js    { cards }: registro de adaptadores
+  calm.js     que nadie se burle con los emotes: cuándo, en cada juego (§4.8)
   games/cards.js   el adaptador de La Última Carta
 ```
 `classics.js` se carga después de `board` y antes de `crosswords` y `online`: a los otros hubs se les mira **al usarlos**, no al registrar. Queda en `ctx.services.tableRooms`.
@@ -365,7 +368,7 @@ A los 6 s la mesa lo ve («Volviendo…»). En su turno se le esperan 45 s como 
 | Mesas a la vez, entre todos los clásicos | 120 (`tables_full`) |
 | Mirando, por mesa | 10 |
 | Un `tb_room` | 4 KB jugando (8 personas, 20 cartas) · 12 KB en `finished` |
-| Mensajes por persona | crear 10/min · entrar 20/min · opciones 20 cada 10 s · invitar 12/min · gestos 5 cada 10 s · jugar 40 cada 10 s |
+| Mensajes por persona | crear 10/min · entrar 20/min · opciones 20 cada 10 s · invitar 12/min · gestos 5 cada 10 s, y los emotes, además, uno cada 4 s · jugar 40 cada 10 s |
 | Códigos equivocados | los 60/min por conexión de las otras salas, en el mismo contador |
 
 Medido con el prototipo (máquina compartida: vale como orden de magnitud): 32 KB por mesa de 6 con cálculo; 75 mesas de 4 a ritmo de niño, 2 % de un núcleo y 105 MB en total.
@@ -386,10 +389,10 @@ Prefijo `tb_`, en `{ t, … }` como todos. Los nombres y los números están en 
 | `tb_again` | `yes` | `tb_room` |
 | `tb_here` | — | `tb_room` (deja de descansar) |
 | `tb_finish` | — · a solas y desde `alone.canFinishAt` | `tb_room` con el final |
-| `tb_mute` | `id, on` | `tb_did { ok }`. Vale en la mesa y sus revanchas: se guarda en el asiento, sin tabla |
+| `tb_mute` | `id, on` | `tb_did { ok }`. Vale en la mesa y sus revanchas, y un día en las demás salas: se guarda en el asiento y en la memoria del servidor, sin tabla |
 | `tb_invite` / `tb_invite_reply` | `userId` / `id, accept` | `tb_invite_sent` / `tb_room` o nada |
 | `tb_queue` / `tb_queue_leave` | `game, variants: ['classic','calc']` / — | `tb_queue { state: 'searching', since, waiting }` / `{ state: 'out' }` |
-| `tb_emote` | `kind: 'emote'\|'phrase', id` | `tb_emote { from, kind, id }` a la mesa, menos a quien haya silenciado a esa persona |
+| `tb_emote` | `kind: 'emote'\|'phrase', id, em?, to?` | `tb_emote { from, kind, id, em?, with? }` a la mesa, menos a quien haya silenciado a esa persona. `em`: el emote (API §20.2.9) |
 | `tb_act` | `turnSeq?, move: { type, … }` | `tb_room`; suelta o callada, `tb_did` |
 
 Solo del servidor: `tb_left { reason: 'kicked'|'closed'|'mode_off'|'idle'|'elsewhere'|'lost'|'broken'|'not_allowed'|'timeout'|'no_watch' }`, `tb_invite`, `tb_invite_result`, `tb_did`.
@@ -406,7 +409,7 @@ A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
   "clock": { "seat": 2, "kind": "solve", "endsAt": 1766677021000, "ms": 20000, "bank": null },
   "windows": [ { "key": "late:0:17", "seat": 0, "from": 1766677000900, "until": 1766677005700 } ], "alarmAt": 1766678200000, "alone": null,
   "events": [ { "t": "play", "seat": 2, "card": "r7.1", "color": "red" } ], "animMs": 450,
-  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3, "muted": [] },
+  "you": { "id": "p3", "seat": 2, "host": false, "calcLevel": 3, "muted": [], "moment": { "fase": "partida", "calma": true } },
   "state": { "phase": "solve", "turn": 2, "dir": 1, "top": "r7.1", "topOp": "7 × 8", "color": "red", "deck": 61, "debt": null,
     "counts": [1, 3, 2, 7], "called": [false, false, false, false], "resting": [false, false, false, false], "gone": [false, false, false, false],
     "lap": null, "round": { "n": 1, "of": 1, "scores": [0, 0, 0, 0], "winners": null },
@@ -425,6 +428,7 @@ A cada persona, **la suya entera** en cada cambio. Sin mensajes parciales.
 | `watching[].again` | todos: si quien mira quiere jugar la siguiente |
 | `you.calcLevel` | solo esa persona |
 | `you.muted` | solo esa persona: a quién tiene en silencio, por su id de ahora en la mesa. El servidor lo guarda por cuenta: salir y volver a entrar no lo quita |
+| `you.moment` | solo quien está sentado: qué emotes puede mandar ahora (docs/EMOTES.md §8) |
 | `state.you` | solo quien está sentado. `can`: las que valen ahora. `drawn`: la robada que vale. `bluff`: echar ahora un +4 sería un farol |
 | `state.next` | solo el siguiente, mientras otro calcula: `{ cards: [ids] }` que podrá echar |
 | `state.topOp` · `state.ask` | la operación (`topOp`, `ask.text`, `ask.mark`), **solo quien la está haciendo**. A los demás, `topOp: null` y `ask: { n, seat, card }` |
@@ -487,7 +491,7 @@ Cada persona que se queda con una sin avisar abre **su** ventana, `late:<asiento
 - A quien pilla en segundo lugar: `why: 'late'` → «Por poco», sin sonido de fallo. Las ventanas se guardan con la mesa: sobreviven a un reinicio.
 
 ### 6.7 Errores
-Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_limited`, `room_not_found`, `room_full`, `already_in_room`, `not_in_room`, `not_host`, `not_enough_players`, `not_friends`, `friend_offline`, `friend_unavailable`, `invite_expired`, `online_off`, `online_private_only`, `server_restarting`, `client_outdated`, `internal`, y el que da `control.assertMode`), y los nuevos: `tables_full`, `not_now`, `not_your_turn`, `not_playable`, `color`, `stale`, `emote_wait`, `banned`, `game_in_progress` (partida empezada y no se puede mirar), `wrong_phase` (cambiar opciones o repartir a destiempo). Cada uno con su `message` en castellano; `details.field` cuando es de una opción.
+Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_limited`, `room_not_found`, `room_full`, `already_in_room`, `not_in_room`, `not_host`, `not_enough_players`, `not_friends`, `friend_offline`, `friend_unavailable`, `invite_expired`, `online_off`, `online_private_only`, `server_restarting`, `client_outdated`, `internal`, y el que da `control.assertMode`), y los nuevos: `tables_full`, `not_now`, `not_your_turn`, `not_playable`, `color`, `stale`, `emote_wait` (y los demás de los emotes: `emotes_off`, `emote_locked`, `emote_late`), `banned`, `game_in_progress` (partida empezada y no se puede mirar), `wrong_phase` (cambiar opciones o repartir a destiempo). Cada uno con su `message` en castellano; `details.field` cuando es de una opción.
 
 ## 7. Juntarse a jugar
 
@@ -734,7 +738,7 @@ Cortos, de tú y sin dar por hecho niño o niña. Los de siempre se reutilizan.
 | Mesa | Repartiendo… · «Se acaba el mazo: a barajar» · Volviendo… · Descansando · «Toca para volver a jugar» · «¡Última vuelta! Gana quien tenga menos cartas» |
 | Final | «¡Has ganado! ¡Te has quedado sin cartas!» · «Ha ganado Leo» · «Habéis ganado Leo y Nora» · «Te quedaban 4 cartas» · «Os habéis quedado a medias. No pasa nada» · Te llevas · Tus cálculos · 6 de 8 · Repasar las 2 difíciles · 2 se te han resistido · Tu mejor racha: 5 seguidas · Has domado 7 × 8 · Lo mejor de la partida · «Vais 2 a 2. ¿La del desempate?» · ¡Otra! · Salir |
 | Cola | «Buscando gente…» · Me da igual · «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?» · «Ahora mismo no hay nadie más» — Crear sala e invitar |
-| Errores | «Ahora mismo no cabe ni una mesa más. Prueba en un ratito.» · «Esa sala está llena. ¿Miras cómo juegan?» · «Hace falta otra persona para empezar.» · «Mientras calcula, solo ánimos.» · «No puedes volver a entrar en esta sala.» · «La partida ya ha empezado y no se puede mirar.» · «Ya estás en otra mesa. Recarga la página para volver.» · «Elige desde un curso menos que el tuyo.» |
+| Errores | «Ahora mismo no cabe ni una mesa más. Prueba en un ratito.» · «Esa sala está llena. ¿Miras cómo juegan?» · «Hace falta otra persona para empezar.» · «Ahora, solo ánimos.» · «No puedes volver a entrar en esta sala.» · «La partida ya ha empezado y no se puede mirar.» · «Ya estás en otra mesa. Recarga la página para volver.» · «Elige desde un curso menos que el tuyo.» |
 
 ## 13. El profe
 
@@ -767,7 +771,7 @@ Sin ordenar ni comparar alumnos: por orden alfabético. La casilla, con número 
 | Crear salas en bucle, o con todas las combinaciones de tablas | límites de §5.6; memoria acotada, con test (recorrer las 255 combinaciones: menos de 20 MB) |
 | Dos cuentas que se dejan ganar, con una tercera parada | §9.1: solo cuentan quienes han jugado de verdad |
 
-Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mute`: el servidor deja de mandarte sus gestos en esa mesa y sus revanchas), y §4.8. Nombres: los apodos de la cuenta. Los ids que salen son de la mesa.
+Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mute`: el servidor deja de mandarte sus gestos, también en otras salas, durante un día), y §4.8. Nombres: los apodos de la cuenta. Los ids que salen son de la mesa.
 **Privacidad**, un párrafo en su página: qué se guarda (partidas y aciertos de cálculo), para qué, y que se borra con la cuenta. Las mesas se guardan solo mientras el servidor está apagado y no van en las copias. Nada sale fuera.
 
 ## 15. Pestañas antiguas y reinicios

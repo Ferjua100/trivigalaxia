@@ -415,7 +415,8 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
 | `cw_help` | `{ kind: 'letter'\|'column'\|'sweep', row, cell?, seen }` | `cw_board` |
 | `cw_secret` | `{ word }` | `cw_board` |
 | `cw_focus` | `{ row }` (solo a dúo, sin respuesta) | `cw_focus` al otro |
-| `cw_emote` | `{ kind: 'emote'\|'phrase', i }` | `cw_emote` a todos |
+| `cw_emote` | `{ kind: 'emote'\|'phrase', i, em?, to? }` | `cw_emote` a todos, menos a quien no quiera ver los suyos (docs/API.md §20.2.9) |
+| `cw_mute` | `{ playerId, on }`: «No ver sus emotes» | `cw_room`, solo a quien lo pide |
 
 **Mensajes del servidor**:
 ```json
@@ -426,18 +427,19 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
             "startsAt": 1768471200000, "endsAt": 1768471680000, "lastCallAt": null,
             "players": [ { "id": "p1", "userId": 7, "name": "Noa", "avatar": "lumi", "frame": "basico", "guide": "olmo", "level": 12, "ready": true, "connected": true, "left": false, "rows": 3, "secret": false, "finishedAt": null } ],
             "result": null },
-  "you": { "id": "p1", "isHost": true, "clues": "hard", "board": { …board de §6.4… }, "helpsLeft": 2 } }
-{ "t": "cw_board", "rid": "c12", "by": "p1", "outcome": { "type": "word", "status": "right", "row": 2, "cell": null }, "board": { … }, "helpsLeft": 2 }
+  "you": { "id": "p1", "isHost": true, "clues": "hard", "board": { …board de §6.4… }, "helpsLeft": 2, "moment": { "fase": "partida" } } }
+{ "t": "cw_board", "rid": "c12", "by": "p1", "outcome": { "type": "word", "status": "right", "row": 2, "cell": null }, "board": { … }, "helpsLeft": 2, "endsAt": 1768471680000, "lastCallAt": null, "moment": { "fase": "partida" } }
 { "t": "cw_progress", "playerId": "p2", "rows": 4, "secret": true, "finishedAt": null, "lastCallAt": null }      a los demás, en carrera
 { "t": "cw_focus", "playerId": "p2", "row": 3 }
-{ "t": "cw_emote", "playerId": "p2", "kind": "emote", "i": 0 }
+{ "t": "cw_emote", "playerId": "p2", "kind": "emote", "i": 1, "em": "risa" }
 { "t": "cw_room_left", "code": "K7PQM", "reason": "left" }          left | kicked | not_allowed | mode_off | idle | timeout | replaced | server_closing
 { "t": "cw_invite", "invite": { "id": "9f…", "code": "K7PQM", "mode": "duo", "from": { … }, "expiresAt": 1768471260000 } }
 ```
 - `board` es `null` hasta `playing`. `by` en las filas es el `id` del jugador (`p1`), así que a dúo se sabe quién acertó cada una. A dúo, `cw_board` llega a los dos, cada uno con **sus** pistas.
 - `result` al acabar: `{ "ended": "finished" | "time" | "abandoned", "ranking": [ { "playerId", "place", "rows", "finishedAt", "won", "left" } ], "secret": "TESORO", "words": ["…"] }`; en `you`, `rewards` y `wallet` propios. Solo entonces viajan las soluciones.
+- `moment`: qué emotes puede mandar ahora esa persona (docs/EMOTES.md §8). A dúo, 4 s de solo ánimos tras una palabra o una secreta que no era, menos para quien la ha puesto. En la carrera, quien ya ha acabado va por delante de quien sigue.
 - **Errores** `{ t: 'error', code, message, re, rid }`: `online_off`, `online_private_only`, `locked` (`mode_off`), `room_not_found`, `room_full`, `game_in_progress`, `already_in_room`, `not_in_room`, `not_host`, `wrong_phase`, `need_players`, `not_friends`, `invite_expired`, `validation`, `rate_limited`.
-- **Límites**: crear 10/min, entrar 20/min (y 60 códigos fallados/min por IP, el mismo contador `rt-join-miss`), cola 20/min, invitar 12/min, gestos 5/10 s, `cw_word` 90/min, `cw_focus` 20/10 s (lo que sobra se descarta callando).
+- **Límites**: crear 10/min, entrar 20/min (y 60 códigos fallados/min por IP, el mismo contador `rt-join-miss`), cola 20/min, invitar 12/min, gestos 5/10 s (y los emotes, además, uno cada 4 s), `cw_word` 90/min, `cw_focus` 20/10 s (lo que sobra se descarta callando).
 
 **Puentes en lo que ya hay** (lo único que se toca del juego de preguntas, siempre con `ctx.services.crosswordRooms?.`): `hub.js` → `newCode` (códigos del otro), `releaseSeat` partido en `releaseOwn(key)` (lo de ahora, sin el otro) y `releaseSeat` (los dos), `permissionChanged`;
 `online.js` nada; `routes/online.js` → `?juegos=1`; `accountData.js` → `forgetUser`; `index.js` → `recover()` antes de escuchar y `serving()` después.

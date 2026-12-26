@@ -1538,6 +1538,8 @@ await wait(emoteMs('hola')); e.destroy();
 | `hasEmote(id)` · `EMOTE_IDS` | los que tienen dibujo. `chocados` es el choque entre dos: no se manda, sale al contestar a `choca` |
 | `drawEmote(id)` | uno nuevo, en marcha y sin tope. Solo para galerías y láminas |
 
+- **La burbuja**: ponle la clase `em-burbuja` (está en `emotes.css`) al nodo que lo lleva dentro, con tu fondo, tu borde y unos 8 px de aire. Recorta ella, con sus esquinas redondas, y no el
+  dibujo: lo que se asoma un instante no se corta antes de llegar al borde. El botón redondo de la rueda también tiene que recortar (`overflow: hidden`): el dibujo es cuadrado.
 - **Se mueven cuatro a la vez como mucho**, tres en pantallas de menos de 600 px de ancho o 500 de alto. El que no cabe sale quieto y ahí se queda, aunque luego haya sitio, hasta otro `play()`.
 - **«Menos movimiento»**, el del juego o el del aparato: siempre quietos. En calma (EMOTES §8), pásales `moving: false`.
 - **La rueda**: ocho `emoteStill()`, y al pasar el ratón o el foco se cambia esa por un `emoteEl(id, { size: 48 })`. La primera vez cuestan (las ocho, de 0,7 a 1 s en el ordenador de
@@ -1547,7 +1549,7 @@ await wait(emoteMs('hola')); e.destroy();
 
 **Dibujar otro**: una función con su id en uno de los tres archivos (o en uno nuevo) que devuelva `lienzo(id, d, piezas, nombre)`, 260 × 260; su línea en la tabla de `index.js`; su bloque en
 `emotes.css`, con prefijo propio y `--t`, lo que dura una vuelta; y `dibujo: 1` en `shared/emotes.js`. **Lo que el CSS deja sin animar es la postura quieta**: la de la rueda, que se tiene que
-entender a 48 px. Las reglas para que en Safari se vea igual están en la cabecera de `kit.js`; con las 320 piezas y los 40 movimientos como mucho, las vigila
+entender a 48 px, sin leer el nombre. Si la retocas, el movimiento no cambia mientras cada `@keyframes` que mueva esa pieza diga su principio y su final (lo vigila el test). Las reglas para que en Safari se vea igual están en la cabecera de `kit.js`; con las 320 piezas y los 40 movimientos como mucho, las vigila
 `tests/unit/emotes-dibujos.test.js`. Para verlo: `/dev/emotes.html?emote=hola&px=260`, y despacio con `&t=0,0.1,0.2,0.3`.
 
 ### 9.5 Logotipo e icono de la app — `logo.js`

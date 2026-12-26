@@ -208,7 +208,7 @@ quién acertó, puntos, explicación) → clasificación parcial → siguiente �
 Reconexión: si un jugador se cae tiene `ROOM.reconnectGraceMs` para volver a su sitio (misma sesión).
 Si el anfitrión se va de una sala privada, el mando pasa a otro jugador; en modo clase la sala se pausa
 y se cierra si el profesor no vuelve. Emotes (§6) y frases predefinidas (`QUICK_PHRASES`), con límite
-de frecuencia: el servidor comprueba que el emote es suyo y que toca en ese momento, para que nadie se burle, y cada cual puede no ver los de otra persona. El anfitrión puede expulsar. Nada de texto libre en las salas.
+de frecuencia: el servidor comprueba que el emote es suyo y que toca en ese momento. **Que nadie se burle**: a quien le acaba de ir mal solo le llegan ánimos, y quien va por delante no se ríe de quien va por detrás (`docs/EMOTES.md` §8). Cada cual puede no ver los de otra persona. El anfitrión puede expulsar. Nada de texto libre en las salas.
 
 Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas con código), `off`.
 

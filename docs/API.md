@@ -4265,6 +4265,7 @@ Con sonido (real): la fase empieza en `…906192` y el reloj, 5,5 s después. Se
 | `powerups` | `null` si no hay comodines en la sala (o eres invitado); si los hay: `{ allowed, inventory, usedInGame, leftInGame, usedThisQuestion, removed, double, frozenUntil }` (§20.2.7) |
 | `outcome` | en `finished`: tu resultado y tus recompensas (§20.2.5); `null` para invitados |
 | `muted` | ids de los jugadores cuyos emotes y frases no quieres ver (`room_mute`, §20.2.9). Si no hay ninguno, no viene. Los demás no lo saben |
+| `moment` | qué emotes puedes mandar ahora (§20.2.9). Quien no juega no lo tiene |
 
 La vista del profesor es más corta: `{ "role":"host", "id":"host", "isHost":true, "reportId":null }`
 (`reportId` = id del informe cuando la partida termina).
@@ -4734,12 +4735,31 @@ Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 ```
 
 - `em` es el emote. `i`, el emoji de siempre (índice de `EMOTES` de `shared/constants.js`): es lo único que entiende una pestaña o un servidor anterior. **Manda siempre los dos**; al repartirlo,
-  la `i` la pone el servidor a partir de `em` (`viejo` en el catálogo). Un mensaje sin `em` vale como siempre: píntalo con el emote de entrada de ese emoji.
+  la `i` la pone el servidor a partir de `em` (`viejo` en el catálogo). Un mensaje sin `em` vale como siempre: píntalo con ese emoji, pequeño, y no con un emote. A esos
+  solo se les aplica el tope de siempre y, en calma, que sean 👍, 💪 o ❤️: pintados en grande se colaría «¡Uf, por los pelos!» con una pregunta abierta.
 - Lo reciben todos los de la sala, incluido quien lo envía, menos quien no quiere ver los suyos.
 - **Cuáles**: los suyos (§28); un invitado, los de entrada; una cuenta de profe, todos. Si no es suyo, `emote_locked`.
-- **Cuándo**: lo dice `valeAhora(emote, { fase, pregunta, calma, gana, fiesta })`, de `shared/emotes.js`, y el servidor lo comprueba con la misma función: `emote_wait`. En estas salas, `fase` es `espera`
-  (`lobby`), `final` (`finished`) o `partida` (las demás); `pregunta`, que haya una abierta (fase `question`); `gana`, que haya ganado y alguien no (con equipos, el suyo); `fiesta`, que ya haya mandado la suya al
-  acabar esta partida; `calma` no hay.
+- **Cuándo**: lo dice `valeAhora(emote, you.moment, horaDelServidor)`, de `shared/emotes.js`. Enseña solo los que valgan; el servidor lo comprueba con la misma función: `emote_wait`.
+
+| `you.moment` | |
+|---|---|
+| `fase` | `espera` (`lobby`), `final` (`finished`) o `partida` (las demás) |
+| `pregunta` | `true` si hay una abierta (fase `question`): ni reír ni llorar |
+| `calma` | `true` si ahora solo valen los ánimos: en `reveal` y `scoreboard`, si ha fallado o no ha contestado alguien que sigue en la sala, y no eres tú. Con `hasta` (hora del servidor), se acaba a esa hora sin que llegue otra instantánea; aquí nunca lo lleva |
+| `delante` | `true` si la partida ha acabado (o se está viendo la solución de la última) y alguien que sigue en la sala ha quedado por detrás; con equipos, cuenta el equipo: ni reír, ni llorar, ni «Qué sueñito» |
+| `culpa` | solo en las mesas de Clásicos |
+| `fiestas` | `1` o `0`: cuántas veces puedes celebrar todavía. Si no viene, sin límite |
+
+  Lo que no pasa no viene. `delante` y `fiestas` siguen puestos en la sala de espera hasta que empieza otra partida. Reales: mientras contestan, para quien ha acertado cuando otra persona falla, para
+  quien queda por delante de alguien al terminar y para esa misma persona después de «Otra partida», con su fiesta gastada:
+
+```json
+"moment": {"fase":"partida","pregunta":true}
+"moment": {"fase":"partida","calma":true}
+"moment": {"fase":"final","delante":true,"fiestas":1}
+"moment": {"fase":"espera","delante":true,"fiestas":0}
+```
+
 - **Frenos**: uno cada 4 s, el mismo cada 10 s (`EMOTE_TIMES`; el servidor perdona medio segundo, por la red) y, como siempre, 5 en 10 s contando las frases. `rate_limited`, con
   `details.retryAfterMs` si el mensaje llevaba `em`. Los que no lo llevan solo tienen el último. Uno que no sale no gasta.
 - **Chocar**: `choca` se contesta con el mismo mensaje y `to`, y se reparte como `chocados`, con los dos:
@@ -4749,14 +4769,21 @@ Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 {"t":"emote","playerId":"p2","kind":"emote","i":0,"em":"chocados","with":"p1"}
 ```
 
-  Hay 12 s desde que `p1` levantó la mano (también vale su 👍, si su pestaña es de antes). Puede contestar cualquiera, una vez, aunque no tenga ese emote y sin esperar sus 4 s. Si no, `emote_late`.
+  Hay 12 s desde que `p1` levantó la mano (su 👍 sin `em` no la levanta). Puede contestar cualquiera, una vez, aunque no tenga ese emote y sin esperar sus 4 s. Si no, `emote_late`. Pueden llegar muchos
+  seguidos, uno por persona: enseña un choque y junta los demás.
 - **«No ver sus emotes»**: `{"t":"room_mute","playerId":"p2","on":true}` → tu instantánea `room`, con `you.muted: ["p2"]`. Desde entonces no te llegan los suyos, ni sus frases, ni sus choques. Sigue puesto
-  si sale y vuelve a entrar, y si el juego se actualiza. A la otra persona no se le dice nada, y ella los sigue viendo como siempre. `on: false` lo quita. Un servidor anterior contesta `unknown_type`.
+  si cualquiera de los dos sale y vuelve a entrar, en las demás salas durante un día (también en crucigramas, El Gran Viaje y Clásicos), y en esta si el juego se actualiza. Va por la cuenta o, en los invitados de una
+  clase, por su navegador. A la otra persona no se le dice nada, y ella los sigue viendo como siempre. `on: false` lo quita. Un servidor anterior contesta `unknown_type`.
 
 **En las otras salas**, igual, con sus nombres: crucigramas (`cw_emote`, `cw_mute`) y El Gran Viaje (`bd_emote`, `bd_mute`) llevan `i`; las mesas de Clásicos (`tb_emote`), el emoji en `id` y quién lo manda en `from`.
-Allí ya estaba `tb_mute { id, on }`, y es el único sitio con **calma** (docs/CLASICOS.md §4.8): mientras alguien calcula, y 4 s después de que a **otra** persona le pase algo de lo que dice `hurtSeat` (`shared/clasicos/online.js`:
-fallar una operación, robar por culpa de alguien o perder el turno), solo valen los de tono `animo` y, sin `em`, 👍, 💪 y ❤️. En El Gran Viaje hay pregunta abierta en `pregunta`, `ballena-pregunta`, `ballena-segunda` y `mini-juega`.
-En los crucigramas, nunca, y a dúo no gana nadie a nadie. Los duelos del torneo son salas de estas; la grada sigue con sus ánimos (`to_cheer`).
+Allí ya estaba `tb_mute { id, on }`. Todas llevan `you.moment` en su instantánea, y `cw_board` lo lleva también, en `moment`: en la carrera cambia a mitad de partida. Quien mira una mesa no lo tiene. Cuándo hay calma y qué
+es ir por delante en cada una, en docs/EMOTES.md §8. En El Gran Viaje hay pregunta abierta en `pregunta`, `ballena-pregunta`, `ballena-segunda` y `mini-juega`; en los crucigramas, nunca. En las mesas, `calma` va con `hasta` cuando
+es un rato después de que a alguien le pase algo, y sin él mientras alguien calcula o decide. Los duelos del torneo son salas de estas; la grada sigue con sus ánimos (`to_cheer`). Reales, de un crucigrama a dúo y de la mesa de cartas:
+
+```json
+"moment": {"fase":"partida","calma":true,"hasta":1798309862679}
+"moment": {"fase":"partida","calma":true,"hasta":1798309862679,"culpa":true}
+```
 
 #### 20.2.10 Presencia
 

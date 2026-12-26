@@ -23,7 +23,7 @@ export function isBadName(name) {
     const text = wordsOf(reading).replace(/^hola (?=\p{L}+$)/iu, '');      // «HolaZorro» saluda; no le llama zorro a nadie
     // Una sola palabra corta ya la ha mirado lib/profanity.js, y puede ser un apellido: Calvo, Mora.
     if (text.length <= 5 || SURNAMES.test(text)) return false;
-    const { reason } = checkMessage(text);
+    const { reason } = checkMessage(text, { ideas: false });
     return NOT_A_NAME.has(reason) && (reason !== 'help' || text.includes(' '));      // Socorro es también un nombre
   });
 }

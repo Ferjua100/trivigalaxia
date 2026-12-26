@@ -14,8 +14,12 @@ import { speakerEl } from '/js/art/crucigramas/tablero.js';
 const hoja = () => useCss('/css/views/cruci-mensaje.css');
 const lumi = () => h('span.cruc-calma__lumi', { aria: { hidden: 'true' } }, lumiMapEl('jardin', { size: null, mood: 'idle', animated: false }));
 const frases = (texto) => texto.match(/[^.!?]+[.!?]+|\S[^.!?]*$/g)?.map((t) => t.trim()) ?? [texto];
-/** Párrafos cortos, para leer sin prisa. Dos frases breves van juntas: así el botón también se ve en una pantalla baja. */
-const parrafos = (lista) => lista.reduce((out, t) => { const junto = out.length ? `${out.at(-1)} ${t}` : t; if (out.length && junto.length <= 75) out[out.length - 1] = junto; else out.push(t); return out; }, []);
+/** Párrafos cortos, para leer sin prisa. Dos frases breves van juntas: así el botón también se ve en una pantalla baja. El 112 no se mezcla con nada: tiene que verse. */
+const parrafos = (lista) => lista.reduce((out, t) => {
+  const antes = out.at(-1), solo = antes?.includes('112') || (t.includes('112') && !antes?.endsWith('?'));
+  if (antes && !solo && antes.length + t.length < 75) out[out.length - 1] = `${antes} ${t}`; else out.push(t);
+  return out;
+}, []);
 
 /** Ventana tranquila: «Vale» y, si acaso, otra cosa que hacer. Ni se cierra tocando fuera ni con el tiempo. */
 async function calma(ctx, { title, lines, extra = null }) {
@@ -23,7 +27,7 @@ async function calma(ctx, { title, lines, extra = null }) {
   const oir = !ctx.tts?.supported ? null : h('button.cruc-calma__oir', { type: 'button', 'on:click': () => ctx.tts.speak([title, ...lines].join(' '), { force: true }) }, speakerEl(), 'Escuchar');
   const m = openModal({
     title, size: 'sm', class: 'modal--cruci cruc-calma', role: 'alertdialog', dismissible: false, sound: false, hero: lumi(),
-    content: [...parrafos(lines).map((t) => h('p', t)), oir], actions: [extra ? Button({ ...extra, variant: 'secondary', onClick: async () => { if (await extra.onClick()) m.close(); } }) : null, Button({ label: 'Vale', block: true, sound: false, attrs: { 'data-autofocus': '' }, onClick: () => m.close() })].filter(Boolean),
+    content: [...parrafos(lines).map((t) => h('p', { class: { 'cruc-calma__ya': t.includes('112') } }, t)), oir], actions: [extra ? Button({ ...extra, variant: 'secondary', onClick: async () => { if (await extra.onClick()) m.close(); } }) : null, Button({ label: 'Vale', block: true, sound: false, attrs: { 'data-autofocus': '' }, onClick: () => m.close() })].filter(Boolean),
   });
   if (ctx.tts?.enabled) ctx.tts.speak([title, ...lines].join(' '));
   await m.closed;

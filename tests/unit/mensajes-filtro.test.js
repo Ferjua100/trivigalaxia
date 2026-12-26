@@ -570,9 +570,9 @@ test('la petición de ayuda se ve aunque no quepa o lleve dibujos', () => {
 test('a quien pide ayuda solo se le dice que lo verá su profe si es verdad', () => {
   assert.equal(checkMessage('me pegan en casa').message, helpMessage(false));
   assert.doesNotMatch(helpMessage(false), /profe/);
-  assert.match(helpMessage(true), /no se ha enviado\. Tu profe también lo verá cuando entre en el juego\. No esperes: cuéntaselo hoy/);
+  assert.match(helpMessage(true), /no se ha enviado\. Tu profe lo leerá, pero puede tardar\. No esperes: cuéntaselo hoy/);
   for (const teacher of [true, false]) {
-    assert.match(helpMessage(teacher, 'alta'), /Si estás en peligro ahora, llama al 112\./);
+    assert.match(helpMessage(teacher, 'alta'), /^Gracias por contarlo\. ¿Hay peligro ahora\? Llama al 112\./, 'lo que no puede esperar, lo primero');
     assert.doesNotMatch(helpMessage(teacher, 'media'), /112|peligro/);
   }
 });

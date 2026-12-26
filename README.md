@@ -350,6 +350,7 @@ arranca su propio servidor en un puerto libre con una base de datos temporal y p
 |---|---|
 | `npm run validate:packs` | comprobar los planetas de preguntas (`node tools/validate-packs.mjs [id ...]`) |
 | `node tools/crosswords/build.mjs` | volver a montar los crucigramas tras cambiar un banco de `content/crosswords/` (`--comprobar`: mirar si hace falta; `--ver pirata-07`: pintarlo con su solución) |
+| `node tools/learn-help.mjs` | rehacer lo que aprende el filtro de mensajes tras cambiar sus reglas o sus ejemplos (`docs/CRUCIGRAMAS.md` §12.2) |
 | `node tools/backup-db.mjs` | copia de seguridad de la base de datos, también con el juego encendido |
 | `node tools/restore-db.mjs <archivo>` | restaurar una copia con el juego parado (`--al-reiniciar`: dejarla preparada con el juego encendido) |
 | `node tools/reset-password.mjs <apodo>` | poner una contraseña nueva a una cuenta |

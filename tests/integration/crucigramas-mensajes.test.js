@@ -244,7 +244,7 @@ test('pedir ayuda: no se envía, no cuenta para la pausa y lo ve su profe, aunqu
   const { srv, profe, clase, ana, leo } = await setup(t, { on: false });
   const error = await refuses(tryPreview(ana, leo, 'me pegan en casa'), 400, 'message_help');
   assert.equal(error.details.toTeacher, true);
-  assert.match(error.message, /Tu profe también lo verá cuando entre en el juego\. No esperes: .*llama al 112/);
+  assert.match(error.message, /Llama al 112\. .*Tu profe lo leerá, pero puede tardar\. No esperes: /);
   const alert = await profe.ws.waitFor('cw_message_alert');
   assert.deepEqual(alert, { t: 'cw_message_alert', groupId: clase.id, kind: 'help', urgent: true });
   for (let i = 0; i < 6; i += 1) await refuses(tryPreview(ana, leo, 'no quiero vivir'), 400, 'message_help');
@@ -269,6 +269,16 @@ test('pedir ayuda: no se envía, no cuenta para la pausa y lo ve su profe, aunqu
   for (let i = count(srv, 'crossword_messages'); i < MESSAGE_RULES.helpPerDay; i += 1) await refuses(tryPreview(ana, leo, 'no quiero vivir'), 400, 'message_help');
   assert.equal((await refuses(tryPreview(ana, leo, 'no quiero vivir'), 400, 'message_help')).details.toTeacher, false);
   assert.equal(count(srv, 'crossword_messages'), MESSAGE_RULES.helpPerDay);
+});
+
+test('pedir ayuda entre dos mensajes: al profe le llega entera', async (t) => {
+  const { profe, clase, ana, leo } = await setup(t);
+  await write(ana, leo, 'mi padre me');
+  const error = await refuses(tryPreview(ana, leo, 'pega'), 400, 'message_help');
+  assert.equal(error.details.toTeacher, true);
+  assert.equal((await profe.ws.waitFor('cw_message_alert')).urgent, true);
+  const { alerts } = await board(profe, clase);
+  assert.deepEqual(alerts.map((alert) => [alert.text, alert.urgent]), [['MI PADRE ME / pega', true]]);
 });
 
 test('topes: los mismos que los crucigramas enviados, y juntos', async (t) => {

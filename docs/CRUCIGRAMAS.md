@@ -869,6 +869,10 @@ Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `service
 - `stopped: true` = su profe ha parado sus mensajes: «Tu profe ha parado tus mensajes por ahora. Habla con tu profe.» Los crucigramas ya hechos sí los puede enviar.
 - **`note` se enseña siempre junto a donde se escribe, antes de escribir.** Regla general, para poner debajo: «Con tus palabras solo puedes escribir a quien está en tu clase.»
 - La pantalla **no corta** el texto a 24 letras, y **lo que no cabe también se manda a `/preview`** (el botón solo se apaga con menos de dos letras): «mi padre me pega todos los días» no cabe, y tiene que llegar. Contesta `message_help` o `message_format`. (El servidor admite hasta 400 caracteres: busca en todos una petición de ayuda, y lo demás, en los 120 primeros. Una petición de ayuda se guarda entera.)
+- **Qué cuenta como petición de ayuda** (`HELP`, en `lib/messageFilter.js`; casos en `tests/unit/mensajes-ayuda.test.js`): le pegan o le hacen daño; le obligan, le amenazan o le piden secretos o fotos; alguien de casa en peligro
+  («mi madre no se despierta»); está solo o perdido, tiene miedo de volver o no ha comido; se quiere hacer daño o desaparecer; le dejan solo; y **contarlo de otro** («a mi amiga le pegan»). También con faltas y a trozos en el mismo mensaje.
+  **No lo ve todo**: de 387 frases nuevas, inventadas por quien hizo las reglas (no por niños) y probadas una sola vez, avisó en 234 (60 %; antes, 32 %), y saltó sin motivo en 18 de 602 corrientes (3 %). No junta varios mensajes seguidos («a mi amiga» + «le pegan»).
+  **Siguen pasando a propósito**: «me siento solo», «estoy triste» y «tengo mucho miedo» a secas, que se ha muerto un abuelo o una mascota, y hacerse daño jugando.
 
 **`POST /preview`** `{ "to": 42, "text": "Feliz cumpleaños", "map"?: "pirata" }` → monta uno y lo guarda para enviarlo:
 ```json

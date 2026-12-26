@@ -111,6 +111,7 @@
 .tmark__tag.is-ok { --tc: var(--map-good-lo); background: #DFF9EA; color: #06391F; }
 .tmark__tag.is-bad { --tc: var(--map-bad-lo); background: #FFE7EC; color: #5E0E22; }
 .tmark__tag.is-votes { --tc: var(--map-bad-lo); }
+.tmark__tag.is-near { --tc: var(--tap-lo); color: #0B2A6B; }
 /* pizarra: cuántos han tocado cada sitio, con su nombre */
 .tmark__count { display: grid; place-items: center; min-width: 1.75em; height: 1.75em; margin: -.1em 0 -.1em -.15em; padding: 0 .35em; border-radius: var(--r-pill); background: var(--tc); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tmark__tag.is-here { --tc: #7B3FF2; color: #4A1FA8; padding-inline: .6rem; font-size: clamp(.85rem, .8rem + .2vw, 1rem); }

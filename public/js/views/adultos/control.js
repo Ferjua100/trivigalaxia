@@ -16,7 +16,7 @@ import { SecHead, SaveNote, failBox, loadingBox, Facts } from './comun.js';
 const PERMISSION_UI = {
   all: {
     icon: 'online',
-    points: ['Batalla rápida contra otros jugadores de cualquier sitio (de 2 a 4).', 'Siempre son personas: no hay bots. Si no hay nadie buscando, espera hasta que llegue alguien o cancela.', 'También salas privadas y modo clase con código.'],
+    points: ['Batalla rápida contra otros jugadores de cualquier sitio (de 2 a 4).', 'Siempre son personas: no hay bots. Si no hay nadie buscando, espera hasta que llegue alguien o cancela.', 'También salas privadas, torneos con amigos y modo clase con código.'],
   },
   'private-only': {
     icon: 'sala',

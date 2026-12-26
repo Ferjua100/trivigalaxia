@@ -12,10 +12,10 @@ import { createHash } from 'node:crypto';
 import { createRng } from './rng.js';
 import { findBadWord } from './profanity.js';
 import { CROSSWORDS, boardLayout, boardText, onlyLetters, prizeTier } from '../../shared/crosswords.js';
-import { sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
+import { NEW_MAPS, sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
 
 export const MESSAGE_VERSION = 1;
-/** Banco que solo se usa en los mensajes (readBanks() no lo lee: solo lee los doce mapas). */
+/** Banco que solo se usa en los mensajes (readBanks() no lo lee: no es de ningún mapa). */
 export const EXTRA_BANK = 'extra';
 export const MESSAGE = Object.freeze({
   letters: 24, words: 6,                          // tope del mensaje, sin contar espacios
@@ -38,6 +38,15 @@ export const UNKIND = new Set(`
   BASURA CHATARRA PLOMO MIEDO SUSTO PESADILLA LLORAR GRITO GRITAR CHILLAR PEGAR PICAR PICADURA ARAÑAZO ROMPER PERDER PERDIDO HUIR ESCAPAR
   DAÑO ERROR QUEJA TRAGEDIA AVERIA TOXICO MULTA ABUCHEO MAREO TORMENTA CICATRIZ LEGAÑA MOCO CACA TOS TOSER MANCHA ARRUGA MALEZA ORTIGA
   MARCHITO NERVIOSO HAMBRE CALABAZA SUEGRA DESPEDIDA ADIOS RAPE GRASA HOCICO LADRAR
+  MALO CRUEL TACAÑO GLOTON VILLANO TRAIDOR RIVAL INTRUSO FIERA FEROZ REPTIL CARCOMA VERRUGA PANZA VIEJO POBRE MENDIGO HUERFANO NENE TRISTE ABURRIDO TEMIBLE ESPANTOSO
+  ORINAL CALABOZO CELDA RUINA ESCUPIR BERRINCHE CASTIGO PELEA LUCHA ATAQUE EXPULSAR GORILA CHIMPANCE HIENA CAMELLO DROMEDARIO CAIMAN TRIPA BABERO USADO CANCELAR LOCO CALVO
+  CIEGO SORDO RUDO TOSCO PILLO ARISCO TOZUDO TRUHAN COBARDE GRANUJA BUITRE VIBORA ALACRAN ESCORPION CUCARACHA MOFETA ROEDOR IGUANA RES JAMELGO CARROÑA DELITO SOBORNO BURLA
+  CHISME ENFADO FURIOSO DELGADO GULA MOHO PRINGOSO INSIPIDO EMPACHO CRUDO SALIVA MORENO DIETA PELIRROJO ROTO SOLO PALIDO NOVATO AFONICO EXHAUSTO RIGIDO GRUESO DENSO YETI
+  MAMUT CACHALOTE BELUGA TEJON HURON CASTOR ALCE LIRON BORREGO GRIPE FIEBRE CATARRO DOLOR HERIDA CAIDA CHICHON MORATON RASGUÑO SABAÑON FALLAR HUNDIR RENDIRSE PETARDO
+  PRECIPICIO ALUD RARO MUDO MUGRE ROÑA PODRIDO APESTAR HEDOR VISCOSO ERUCTO CHAPUZA GRUMO ALIEN CAMALEON MILPIES MURCIELAGO BOA ESPECTRO QUIMERA MEJUNJE BOÑIGA EXCREMENTO
+  ESTIERCOL POCILGA PULGA GARRAPATA PLAGA TABANO HOLGAZAN TERCO FLOJO SOSO TARUGO TRASTO HARAPO MONIGOTE CUERVO GRAJO OCA NABO AVESTRUZ CLUECA RUMIANTE LODO FANGO BARRIGA
+  COZ EMBESTIR MOLESTAR GRUÑIR REBUZNO ALCORNOQUE IMPACIENTE SUCIO HARTO GOLPE BULTO POLILLA FIDEO ANCIANO FUGITIVO POLIZON MORDER OSA NEGRO MATA HEMBRA PUPA COSTRA LEJIA
+  REGAÑAR AMARGO CALLAR LACAYO VASALLO MORRO
 `.trim().split(/\s+/));
 
 /** Lo que no puede leerse por casualidad, ni en otra columna del tablero ni en el trozo de una palabra partida («OBSTA | CULOS»). */
@@ -147,6 +156,20 @@ export function prepareMessageBanks(banks) {
     }
   }
   return { entries, byLetter, perMap };
+}
+
+/**
+ * Con qué palabras se monta un mensaje según su fondo. Los de los doce primeros mapas, con los bancos de esos doce y el extra, como siempre: que
+ * haya mapas nuevos no los cambia. Los de un mapa nuevo, con los mismos y el suyo; se ordenan la primera vez que alguien lo elige.
+ * @param {Record<string, { words: object[] }>} banks @returns {(map?: string) => ReturnType<typeof prepareMessageBanks>}
+ */
+export function messageShelf(banks) {
+  const first = Object.fromEntries(Object.entries(banks).filter(([id]) => !NEW_MAPS.includes(id))), base = prepareMessageBanks(first), own = new Map();
+  return (map) => {
+    if (!NEW_MAPS.includes(map) || !banks[map]) return base;
+    if (!own.has(map)) own.set(map, prepareMessageBanks({ ...first, [map]: banks[map] }));
+    return own.get(map);
+  };
 }
 
 /* ───────── montaje ───────── */

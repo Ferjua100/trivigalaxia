@@ -4,6 +4,7 @@
 //   · con sesión: `room_join` y directo a #/sala/:code.
 //   · sin sesión: solo el MODO CLASE admite invitados → pide un apodo (2-16 letras, números y espacios; el filtro
 //     de palabras y los repetidos los decide el servidor: bad_name / name_taken) y entra con /ws?guest=1.
+//     Un torneo de clase (docs/TORNEO.md) va igual, pero entra por su propio cliente y en su pantalla, #/torneo/:code.
 //     Si la sala no es de clase explica que hace falta cuenta (→ /entrar?volver=/unirse/CODIGO).
 // Mensajes claros para código inexistente, sala llena, cerrada por el anfitrión, ya empezada o terminada, y sin conexión.
 //
@@ -30,6 +31,8 @@ const MODE = {
   race: { name: 'Carrera de crucigramas', icon: 'sala' },
   duo: { name: 'Crucigrama a dúo', icon: 'sala' },
   board: { name: 'El Gran Viaje', icon: 'ruleta' },
+  cards: { name: 'La Última Carta', icon: 'amigos' },
+  tournament: { name: 'Torneo', icon: 'bandera' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -93,8 +96,8 @@ export default async function unirse(ctx) {
   };
 
   /* ---------- pasos ---------- */
-  let step = 'code';            // code | checking | name | account | blocked | entering
-  let nameField = null;
+  let step = 'code';            // code | checking | name | account | table | blocked | entering
+  let nameField = null, onTable = null;
 
   function setStep(next) {
     step = next;
@@ -141,13 +144,14 @@ export default async function unirse(ctx) {
   }
 
   function paintRoom(r) {
-    const m = MODE[r.mode] ?? MODE.private;
-    const title = r.title?.trim() || (r.mode === 'class' ? `Clase de ${r.hostName}` : `Sala de ${r.hostName}`);
+    // ojo con `seats`: en una mesa de Clásicos es la gente sentada; en Crucigramas y El Gran Viaje, los sitios libres
+    const m = MODE[r.mode] ?? MODE[r.game] ?? MODE.private, host = r.hostName ?? r.name, players = r.players ?? (r.hub === 'tables' ? r.seats : r.max !== undefined ? r.max - r.seats : 0);
+    const title = r.title?.trim() || (isTour(r) ? `Torneo de ${host}` : r.mode === 'class' ? `Clase de ${host}` : `Sala de ${host}`);
     info.replaceChildren(
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
         h('strong', title),
-        h('span', `${m.name} · ${r.players ? `${plural(r.players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
+        h('span', `${m.name} · ${players ? `${plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
       h('span.unirse-room__code', { aria: { label: `Código ${r.code}` } }, r.code));
     info.hidden = false;
     fx.popIn(info, { duration: 320 });
@@ -160,15 +164,16 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&mesas=1&torneo=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
-      if (room.game === 'crosswords' || room.game === 'board') return otherGame(room);
+      if (room.hub === 'tables') return classicTable(room);
+      if (room.game === 'crosswords' || room.game === 'board' || (isTour(room) && (authed() || !room.guestsAllowed))) return otherGame(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
-      if (await seatedAlready(room.code)) return go(room.code);
+      if (await seatedAlready(room)) return go(room);
       // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
       // escribiendo su mismo nombre, así que se le deja intentarlo (si no estaba dentro, el servidor dirá room_locked).
       if (room.reason === 'locked' && room.guestsAllowed && !authed()) {
@@ -199,20 +204,54 @@ export default async function unirse(ctx) {
     }
   }
 
-  /** Una sala de Crucigramas o de «El Gran Viaje»: siempre con cuenta, y entra su propia pantalla (que vale también para volver al sitio). */
+  /** Una sala de Crucigramas o de «El Gran Viaje», o un torneo: siempre con cuenta (en el torneo de clase, también sin ella: `enter`), y entra su propia pantalla (que vale también para volver al sitio). */
   function otherGame(r) {
     if (!authed()) { setStep('account'); return undefined; }
     entering = true;
-    scene.say(r.game === 'board' ? '¡Buen viaje!' : '¡A por ese crucigrama!', 'celebrate', 0);
+    scene.say(r.game === 'board' ? '¡Buen viaje!' : r.game === 'tournament' ? '¡A por el torneo!' : '¡A por ese crucigrama!', 'celebrate', 0);
     const [path, to] = roomTarget(r);
     return ctx.navigate(path, { ...to, replace: true });
   }
 
-  async function seatedAlready(roomCode) {
+  /** Una mesa de Clásicos (docs/CLASICOS.md §7): sentarse o mirar, según por dónde vaya. Entra su propia pantalla, que vale también para volver. */
+  function classicTable(r) {
+    if (!authed()) { setStep('account'); return undefined; }
+    const started = r.phase === 'playing' || r.phase === 'paused', sit = !started && r.seats < r.max;
+    // de quien ya está dentro no se sabe nada aquí: con su mesa llena o empezada, el botón de volver es el mismo
+    if (!sit && !r.watch) {
+      setStep('blocked');
+      const text = started ? 'La partida ya ha empezado y no se puede mirar.' : 'Esa sala está llena y no se puede mirar.';
+      code.setError(started ? 'Partida ya empezada.' : 'Sala llena.');
+      showAlert(text);
+      links.append(Button({ label: 'Soy de esa mesa: volver a mi sitio', variant: 'ghost', dataset: { act: 'volver' }, onClick: () => enterTable(r) }));
+      scene.say('Pide otro código, o espera a que acaben.', 'sad-soft', 0);
+      return undefined;
+    }
+    setStep('table');
+    main.setLabel(sit ? 'Sentarme' : 'Mirar');
+    onTable = () => enterTable(r, !sit);
+    if (sit && r.watch) links.append(h('div', { style: { paddingTop: '.7rem' } }, Button({ label: 'Mirar', icon: 'ojo', variant: 'secondary', dataset: { act: 'mirar' }, onClick: () => enterTable(r, true) })));
+    if (!sit) showAlert(started ? 'Ya están jugando. Puedes mirar cómo juegan.' : 'Esa sala está llena. ¿Miras cómo juegan?');
+    else if (r.phase === 'finished') showAlert('Acaban de terminar. Te sientas en la siguiente.');
+    scene.say(sit ? '¡Hay sitio! ¿Te sientas?' : '¿Miramos un rato?', 'happy', 0);
+    main.focus();
+    return undefined;
+  }
+  function enterTable(r, watch = false) {
+    entering = true;
+    const [path, to] = roomTarget({ code: r.code, game: 'classics' });
+    return ctx.navigate(path, { ...to, query: watch ? { mirar: 1 } : undefined, replace: true });
+  }
+
+  /** El cliente del torneo solo se trae si hace falta. */
+  const tournaments = async () => (await import('/js/online/tournament-client.js')).tournaments;
+  const isTour = (r) => r.game === 'tournament';
+  const isClass = (r) => r.mode === 'class' || r.kind === 'class';
+  async function seatedAlready(r) {
     if (!authed() && !rc.hasGuestToken()) return false;
     try {
-      const s = await rc.connect({ guest: true, timeout: 5000 });
-      return s?.room?.code === roomCode;
+      const s = isTour(r) ? await (await tournaments()).connect({ guest: true, timeout: 5000 }) : await rc.connect({ guest: true, timeout: 5000 });
+      return s?.room?.code === r.code;
     } catch { return false; }
   }
 
@@ -220,7 +259,7 @@ export default async function unirse(ctx) {
     setStep('blocked');
     const text = r.reason === 'full' ? 'La sala está llena. Pídele a quien la ha creado que haga otra.'
       : r.reason === 'in_progress' ? 'La partida ya ha empezado. Espera a la siguiente o pide otro código.'
-        : r.reason === 'locked' ? (r.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+        : r.reason === 'locked' ? (isClass(r) ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
           : 'Esa partida ya ha terminado. Pide un código nuevo.';
     code.setError(r.reason === 'full' ? 'Sala llena.' : r.reason === 'in_progress' ? 'Partida ya empezada.' : r.reason === 'locked' ? 'Sala cerrada.' : 'Partida terminada.');
     showAlert(text);
@@ -229,10 +268,11 @@ export default async function unirse(ctx) {
   }
 
   /* ---------- entrar ---------- */
-  async function go(roomCode) {
+  async function go(r) {
     entering = true;
-    scene.say('¡Despegamos hacia la sala!', 'celebrate', 0);
-    await ctx.navigate('/sala/:code', { params: { code: roomCode }, replace: true });
+    scene.say(isTour(r) ? '¡Despegamos hacia el torneo!' : '¡Despegamos hacia la sala!', 'celebrate', 0);
+    const [path, to] = roomTarget(r);
+    await ctx.navigate(path, { ...to, replace: true });
   }
 
   async function enter(name) {
@@ -240,11 +280,17 @@ export default async function unirse(ctx) {
     entering = true;
     setStep('entering');
     try {
-      await rc.connect({ guest: true });
-      await rc.joinRoom(room.code, name);
+      if (isTour(room)) {
+        const tour = await tournaments();
+        await tour.connect({ guest: true });
+        await tour.join(room.code, name);
+      } else {
+        await rc.connect({ guest: true });
+        await rc.joinRoom(room.code, name);
+      }
       if (name) remember(name);
       ctx.sfx.play('join');
-      await go(room.code);
+      await go(room);
     } catch (e) {
       entering = false;
       const field = e.details?.field === 'name' || e.code === 'bad_name' || e.code === 'name_taken';
@@ -265,10 +311,10 @@ export default async function unirse(ctx) {
       }
       if (isOutdated(e)) { setStep('blocked'); showAlert(e.message); askReload(); return; }              // pestaña de antes de los formatos nuevos
       if (e.code === 'guests_not_allowed') { setStep('account'); return; }
-      if (['room_full', 'game_in_progress', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
+      if (['room_full', 'game_in_progress', 'mode_off', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
         setStep('blocked');
         showAlert(e.code === 'online_off' ? 'El juego online está apagado. Pide a un adulto que lo active en la Zona de adultos.'
-          : e.code === 'room_locked' ? (room.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+          : e.code === 'room_locked' ? (isClass(room) ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
             : e.message);
         scene.say('¡Vaya! En esta sala no podemos entrar.', 'sad-soft', 0);
         return;
@@ -288,6 +334,7 @@ export default async function unirse(ctx) {
       if (name.length < 2) { nameField.setError('Escribe tu nombre: al menos 2 letras.'); nameField.focus(); return undefined; }
       return enter(name);
     }
+    if (step === 'table') return onTable?.();
     if (step === 'account') return ctx.navigate('/entrar', { query: { volver: backPath() } });
     if (step === 'blocked') {
       if (retryEnter && room) { retryEnter = false; return authed() ? enter() : check(code.value); }

@@ -1,7 +1,9 @@
 // TriviGalaxia — SALA online · la PARTIDA desde el lado del jugador (fases countdown, question, reveal, scoreboard).
 //
 //   GameScreen(env) → { el, update(snap, prev), hold() (el juego se está actualizando), onEmote(msg), onAnswered(msg), onShow(), destroy() }
-//   env: { ctx, rc, code, guest, memo (memoria de la partida, mutable), saveMemo(), exit() }
+//   env: { ctx, rc, code, guest, memo (memoria de la partida, mutable), saveMemo(), exit(), duel? }
+//   env.duel: un duelo del modo torneo (views/torneo-sala/duelo.js; docs/TORNEO.md §12). Cambia la cabecera, el pie y lo que se dice al corregir, no
+//     hay cuenta atrás, clasificación ni final, y las respuestas van en el orden que diga order(). Sin él, todo es como siempre.
 //
 // El servidor manda: cada instantánea se pinta entera (se puede recargar la página en cualquier fase). Lo único que
 // decide el cliente es la animación: «en vivo» (venimos de la fase anterior) o «restaurado» (recarga / reconexión).
@@ -49,6 +51,7 @@ export function GameScreen(env) {
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (!destroyed) fn(); }, ms); timers.add(t); return t; };
 
   const room0 = rc.room;
+  const duel = env.duel ?? null;
   const inClass = room0?.mode === 'class';      // en clase, los sonidos salen de la pizarra (docs/SONIDO.md §3)
   const total0 = room0?.round?.total ?? room0?.config.questionCount ?? 10;
   const memoResults = (total) => Array.from({ length: total }, (_, i) => memo.items[i]?.correct ?? undefined);
@@ -59,14 +62,14 @@ export function GameScreen(env) {
   /* ---------- cabecera ---------- */
   const exitBtn = IconButton({ icon: 'salir', label: 'Salir de la partida', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() });
   const progress = QuestionProgress({ total: total0, index: Math.max(0, room0?.round?.index ?? 0), results: memoResults(total0) });
-  const ring = TimerRing({ size: '5.6rem', warnAt: 5, sound: true, onEnd: onTimeEnd });
+  const ring = TimerRing({ size: duel?.ringSize ?? '5.6rem', warnAt: 5, sound: true, onEnd: onTimeEnd });
   const combo = ComboMeter({ value: 0 });
   const score = ScoreCounter({ value: mePlayer(room0)?.score ?? 0 });
   combo.set(mePlayer(room0)?.streak ?? 0, { sound: false });
-  const hud = GameHud({ left: [exitBtn, progress], center: ring, right: [combo, score] });
+  const hud = duel ? duel.hud(ring) : GameHud({ left: [exitBtn, progress], center: ring, right: [combo, score] });
 
   /* ---------- pregunta y respuestas ---------- */
-  const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
+  const packOf = (id) => (duel ? duel.pack(id, rc.room) : (rc.room?.config.packs ?? []).find((p) => p.id === id));
   const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d, sound: q.sound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write', soundRemote: inClass, soundId: rc.room?.round?.index }; };
   const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) { listen.stop(); speak(q, { force: true }); } } });
   let turn = 0;               // solo vale la última vez
@@ -81,8 +84,12 @@ export function GameScreen(env) {
     if (here()) speak(q);
   }
   const hushAll = () => { listen.stop(); ctx.tts.cancel?.(); };
-  const speak = (q, opts) => (isNewFormat(q.t) ? ctx.tts.speakFormat(q, opts) : ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { ...opts, pictures: !!q.optionImages }));
-  const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) });
+  const speak = (q, opts) => (isNewFormat(q.t) ? ctx.tts.speakFormat(q, opts) : ctx.tts.speakQuestion(q.q, inOrder(q.options) ?? ['Verdadero', 'Falso'], { ...opts, pictures: !!q.optionImages }));
+  // en un duelo, cada pantalla tiene las respuestas en su orden: `order[sitio]` es el índice de siempre, que es el que se manda y el que se guarda
+  let order = null;
+  const inOrder = (list) => (order && list ? order.map((i) => list[i]) : list);
+  const toIndex = (place) => (order && place != null ? order[place] : place), toPlace = (index) => (order && index != null ? order.indexOf(index) : index);
+  const grid = AnswerGrid({ options: [], onSelect: (place) => submit(toIndex(place)) });
   const tf = TrueFalse({ onSelect: (v) => { if (!restoring) submit(v); } });
   // `draft`: lo hecho hasta ahora, para seguir igual si se recarga la página (como en la partida individual)
   const fmt = FormatBoard({ onSelect: (v) => submit(v), onChange: (v) => { const r = rc.room?.round; memo.draft = r && v !== null ? { index: r.index, id: r.question.id, value: v } : null; env.saveMemo(); } });
@@ -110,19 +117,20 @@ export function GameScreen(env) {
     pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
   }
   const tray = rc.room?.config.emotes ? EmoteTray({ variant: 'compact', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) }) : null;
-  const lumi = createGuide({ size: 150, mood: 'idle', bubble: 'top' });
+  if (duel && tray) duel.foot.append(tray);      // en un duelo, los emoticonos van en la fila de «Salir»: así no ocupan otra
+  const lumi = duel ? { el: null, setMood() {}, say() {}, destroy() {} } : createGuide({ size: 150, mood: 'idle', bubble: 'top' });
 
   const layout = GameLayout({
-    hud, main: [rankBox, play, boardEl],
-    bottom: [fmt.actions, pwBar, h('div.sala-statusbox', status, phaseBar), tray].filter(Boolean),
-    side: lumi.el, class: 'sala sala-game is-waiting',
+    hud, main: duel ? [play] : [rankBox, play, boardEl],
+    bottom: [fmt.actions, ...(duel ? [duel.foot] : [pwBar, h('div.sala-statusbox', status, phaseBar)]), duel ? null : tray].filter(Boolean),
+    side: lumi.el, class: ['sala sala-game is-waiting', duel?.class],
   });
-  perchGuide(ctx, lumi, card, layout.side);
+  if (!duel) perchGuide(ctx, lumi, card, layout.side);
 
   // La clasificación en vivo se coloca según el hueco REAL a la derecha de la columna de juego (en rem, así vale con
   // «texto grande» y con cualquier zoom): panel con nombres · columna mínima · tira encima de la pregunta.
   function fitRank() {
-    if (!layout.isConnected) return;
+    if (duel || !layout.isConnected) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const free = (layout.getBoundingClientRect().right - layout.col.getBoundingClientRect().right) / rem;
     const tier = free >= 15.6 ? 'panel' : free >= 6.8 ? 'mini' : 'strip';
@@ -221,8 +229,7 @@ export function GameScreen(env) {
       const el = h('div.sala-pause', { role: 'status' }, guideEl({ size: 150, mood: 'sleep', animated: true }), title, text, count, exit);
       pauseEl = { el, title, text, count, exit, resumesAt: null };
       pauseTimer = setInterval(tickPause, 250);
-      layout.append(el);
-      fx.fadeIn(el);
+      if (!duel) { layout.append(el); fx.fadeIn(el); }      // la pausa del torneo la pinta su sala; aquí solo se para todo
       if (listen.playing || card.sound.state === 'loading') cut = room.round?.index ?? null;
       else if (ctx.tts.speaking) unread = room.round?.index ?? null;
       hushAll();
@@ -264,14 +271,14 @@ export function GameScreen(env) {
     fmt.hidden = fmt.actions.hidden = kind !== 'format'; fmt.actions.classList.remove('is-done');
     sent = null; lost = false; byClock = false;
     if (kind === 'format') fmt.setQuestion(q, { animate: anim, value });
-    else if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
+    else if (kind === 'multiple') { order = duel?.order(q) ?? null; grid.setOptions(inOrder(q.options) ?? [], { animate: anim, images: inOrder(q.optionImages) }); }
     else { tf.reset(); if (anim) fx.popIn(tf); }
   }
-  const chosenNow = () => (kind === 'format' ? sent : kind === 'truefalse' ? tf.chosen : grid.chosen);
+  const chosenNow = () => (kind === 'format' ? sent : kind === 'truefalse' ? tf.chosen : toIndex(grid.chosen));
   function restoreChoice(answer) {
     if (answer == null) return;
     if (kind === 'format') { sent = answer; fmt.setValue(answer); fmt.lock(); fmt.actions.classList.add('is-done'); }
-    else if (kind === 'multiple') grid.select(answer);
+    else if (kind === 'multiple') grid.select(toPlace(answer));
     else if (typeof answer === 'boolean' && tf.chosen === null) { restoring = true; try { tf.press(answer); } finally { restoring = false; } }
   }
   function lockAnswers() { grid.lock(); tf.lock(); fmt.lock(); }
@@ -296,10 +303,11 @@ export function GameScreen(env) {
       phaseBar.hidden = true; phaseBar.stop();
       if (!silent) { lumi.setMood('idle'); if (!inClass && (room.paused || rc.updating)) cut = r.index; else present(q, r.index); }
       // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
-      if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
+      if (you.deadline == null && room.phase === 'question' && !(duel && (room.paused || you.answered))) lateIndex = r.index;
+      if (!silent) duel?.asked(card);
     }
     if (room.phase !== 'question') return;
-    oldPlaces = new Map(room.players.map((p) => [p.id, p.place]));
+    if (!duel) oldPlaces = new Map(room.players.map((p) => [p.id, p.place]));
     if (kind === 'multiple' && you.powerups?.removed?.length && eliminatedFor !== r.index) { eliminatedFor = r.index; grid.eliminate(you.powerups.removed); }
     if (you.answered && chosenNow() == null) restoreChoice(you.answer);
     if (lateIndex === r.index || room.paused) lockAnswers();
@@ -330,10 +338,10 @@ export function GameScreen(env) {
     const key = [r.index, you.deadline, room.paused, you.answered, frozenUntil].join('|');
     if (key === clockKey) return;
     clockKey = key;
-    const total = r.durationMs;
+    const total = r.durationMs ?? room.phaseDurationMs, end = r.endsAt ?? room.phaseEndsAt;
     if (room.paused) { ring.set(Math.min(total, Math.max(0, (room.pauseRemainingMs ?? 0) - 500)), total); return; }
-    if (you.answered) { if (ring.running) ring.stop(); else ring.set(Math.min(total, rc.remaining(you.deadline ?? r.endsAt)), total); return; }
-    const deadline = you.deadline ?? r.endsAt;
+    if (you.answered) { if (ring.running) ring.stop(); else ring.set(Math.min(total, rc.remaining(you.deadline ?? end)), total); return; }
+    const deadline = you.deadline ?? end;
     // mientras suena, el anillo espera quieto (y «Congelar» no gasta nada)
     if (r.leadMs > 0 && r.startedAt - rc.serverNow() > 80) { ring.start(total, { endsAt: rc.toLocal(deadline), hold: total }); return; }
     const frozenLeft = frozenUntil ? frozenUntil - rc.serverNow() : 0;
@@ -361,6 +369,7 @@ export function GameScreen(env) {
   function paintStatus(s) {
     const { room, you } = s;
     const r = room.round;
+    if (duel) { duel.paint(s, { sending, timeUp: timeUpLocal, late: lateIndex === r?.index }); return; }
     if (room.phase !== 'question' || !r) return;
     const count = r.playerCount > 1 ? ` Han contestado ${r.answeredCount} de ${r.playerCount}.` : '';
     let text = '';
@@ -403,9 +412,10 @@ export function GameScreen(env) {
         toast.info('La partida está en pausa. Contesta cuando siga.', { id: 'sala-pausa' });
         return;
       }
-      if (e.code === 'too_late' || e.code === 'stale_question') { timeUpLocal = true; status.textContent = '¡Uy! El tiempo se acabó justo antes.'; return; }
+      if (e.code === 'too_late' || e.code === 'stale_question') { timeUpLocal = true; if (duel) duel.note('¡Uy! El tiempo se acabó justo antes.'); else status.textContent = '¡Uy! El tiempo se acabó justo antes.'; return; }
       if (e.code === 'wrong_phase' || e.code === 'not_player') { lateIndex = index; paintStatus(rc.snapshot); return; }
-      status.textContent = e.isNetwork ? 'Se ha ido la conexión. Tu respuesta saldrá en cuanto vuelva.' : e.message;
+      const why = e.isNetwork ? 'Se ha ido la conexión. Tu respuesta saldrá en cuanto vuelva.' : e.message;
+      if (duel) duel.note(why); else status.textContent = why;
     }
   }
 
@@ -460,7 +470,7 @@ export function GameScreen(env) {
   /* ================================================================ */
   function paintReveal(s, { silent = false } = {}) {
     const { room, you } = s;
-    const r = room.round; const rev = r?.reveal;
+    const r = room.round; const rev = duel ? duel.corrected(room) : r?.reveal;
     if (!rev || revealedIndex === r.index) return;
     const live = !silent && shownIndex === r.index && lastPhase === 'question';
     if (shownIndex !== r.index) paintQuestion(s, { silent: true });
@@ -472,19 +482,19 @@ export function GameScreen(env) {
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
     // lo que se escribe, se toca en el mapa, se pone en el reloj o se paga no viaja a los demás: lo mío llega en `you`
     const own = ['write', 'tap', 'clock', 'pay'].includes(r.question.t);
-    const chosen = !mine ? null : own ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
+    const chosen = !mine ? null : own && !duel ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
     if (kind === 'format') {
       fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts, votes: isHands(r.question) ? rev.distribution : rev.distribution?.zones }) });
       fmt.actions.hidden = true;
-    } else if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen, texts: rev.texts }); }
+    } else if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(toPlace(chosen)); grid.reveal({ correct: toPlace(rev.correctAnswer), chosen: toPlace(chosen), texts: inOrder(rev.texts) }); }
     else tf.reveal({ correct: rev.correctAnswer, chosen });
     const verdict = !mine ? null : mine.correct ? true : chosen == null ? null : false;
-    const part = mine ? sharePart(r.question, mine) : null;
+    const part = mine && !duel ? sharePart(r.question, mine) : null;
     const written = own && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
     const detail = part || you.near || written ? explainTitle({ ...mine, near: you.near }, r.question) : null;            // «2 de 4 parejas: +50»
     // sin explicación (hay profes que no la escriben), al menos qué parte estaba bien
     const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined, say: rev.say }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!', say: rev.say }));
-    if (mine) {
+    if (mine && !duel) {
       if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
     }
     const q = withTexts(r.question, rev.texts);
@@ -496,6 +506,7 @@ export function GameScreen(env) {
       ...(q.sound ? { sound: q.sound, say: rev.say } : null),
     };
     env.saveMemo();
+    if (duel) { duel.reveal(s, { rev, mine, chosen, live, card, from: kind === 'format' ? fmt : kind === 'multiple' ? grid.buttons[toPlace(chosen)] : tf, timeUp: timeUpLocal, later }); return; }
 
     const meP = mePlayer(room);
     if (live && mine) {
@@ -584,6 +595,7 @@ export function GameScreen(env) {
   }
 
   function paintRank(s, first) {
+    if (duel) return;
     const { room } = s;
     const phase = room.phase;
     const list = phase === 'reveal' ? room.players.map((p) => ({ ...p, place: oldPlaces.get(p.id) ?? p.place })) : room.players;
@@ -600,13 +612,14 @@ export function GameScreen(env) {
   /* ================================================================ */
   /* ciclo                                                             */
   /* ================================================================ */
-  let firstUpdate = true;
+  let firstUpdate = true, suspense = -1;      // suspense: la pregunta del duelo que está a punto de corregirse
   function update(s) {
     if (destroyed) return;
     const { room } = s;
     const phase = room.phase;
     preloadPictures(room.preload);
     if (!inClass) listen.preload(room.preloadSounds);
+    if (duel) { updateDuel(s); return; }
     if (phase === 'countdown') paintCountdown(room);
     else hideCountdown(lastPhase === 'countdown' && phase === 'question');
     paintPause(room);         // después de la cuenta atrás: la tapa
@@ -620,6 +633,23 @@ export function GameScreen(env) {
     lastPhase = phase;
     firstUpdate = false;
   }
+  /** Un duelo: pregunta y corrección. Antes de enseñar la de la última hay un momento de suspense. */
+  function updateDuel(s) {
+    const { room } = s, { phase, round: r } = room;
+    paintPause(room);
+    if (phase === 'question') { suspense = -1; paintQuestion(s); }
+    if ((phase === 'reveal' || phase === 'scoreboard') && r && suspense !== r.index) {
+      const wait = lastPhase === 'question' && shownIndex === r.index && revealedIndex !== r.index ? duel.suspense(s) : 0;
+      if (wait > 0) {
+        suspense = r.index; ring.stop(); hushAll(); lockAnswers(); card.closeZoom();
+        later(() => { if (suspense !== r.index) return; suspense = -1; if (rc.room?.round?.index === r.index && rc.snapshot) { paintReveal(rc.snapshot); duel.paint(rc.snapshot); } }, wait);
+      } else paintReveal(s);
+    }
+    if (phase !== 'question') duel.paint(s, { hold: suspense === r?.index });
+    if (lost && phase === 'question' && !room.paused && !rc.you.answered && chosenNow() != null) { lost = false; submit(chosenNow()); }
+    lastPhase = r && suspense === r.index ? 'question' : phase;      // la corrección sigue «en vivo» cuando acaba el suspense
+    firstUpdate = false;
+  }
   if (rc.snapshot) update(rc.snapshot);
 
   return {
@@ -628,7 +658,7 @@ export function GameScreen(env) {
     onEmote(msg) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       if (msg.playerId !== meId) sfx.play('emote');
-      const anchor = boardEl.hidden ? rank.anchorOf(msg.playerId) : boardRank.anchorOf(msg.playerId) ?? rank.anchorOf(msg.playerId);
+      const anchor = duel ? duel.anchorOf(msg.playerId) : boardEl.hidden ? rank.anchorOf(msg.playerId) : boardRank.anchorOf(msg.playerId) ?? rank.anchorOf(msg.playerId);
       floatEmote(anchor, msg, p ? p.name : undefined);
     },
     onAnswered(msg) {

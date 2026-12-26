@@ -5,10 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CROSSWORD_MAPS } from '../../shared/crosswords.js';
 import { newTeacher } from '../clases-kit.js';
+import { FIRST_MAPS } from '../../tools/crosswords/bank.mjs';
 import { startSolo } from '../cruci-solo-kit.js';
 import { abrir, OPTS } from '../navegador-kit.js';
 
-const LAST = CROSSWORD_MAPS.at(-1).id, OPEN = 'Abierto por ser profe';
+const LAST = FIRST_MAPS.at(-1), OPEN = 'Abierto por ser profe';
 const start = async (t, { teacher = true, ...opts } = {}) => {
   const solo = await startSolo(t, { specials: [CROSSWORD_MAPS[0].id, LAST] }), who = teacher ? await newTeacher(solo) : await solo.registerUser();
   const page = await abrir(t, { url: who.client.baseUrl }, who, '#/perfil', opts);

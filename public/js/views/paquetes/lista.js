@@ -11,17 +11,26 @@
 import { h, fmtNumber, fx } from '/js/core/dom.js';
 import { Button, IconButton, PictureThumb } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
+import { MapThumb } from '/js/ui/map.js';
+import { HandsThumb } from '/js/ui/hands-thumb.js';
 import { icon, createMascot } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
-import { answerText, rightAnswer } from '/shared/formats.js';
+import { isHands } from '/shared/hands.js';
 import { hasImage, KIND_NAMES } from './comun.js';
+import { rightText, shown } from './jugable.js';
+import { TYPES, TypeArt } from './tipos.js';
 
 const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const answerOf = (q) => answerText(q, rightAnswer(q));
 /** Dibujo de la fila: el de la pregunta, el de la respuesta buena o el de la primera tarjeta. */
 const pictureOf = (q) => q.image ?? q.optionImages?.[q.a] ?? [...(q.left ?? []), ...(q.right ?? []), ...(q.items ?? [])].find((card) => card.image)?.image ?? null;
 /** Todo lo que se puede buscar de una pregunta. */
-const wordsOf = (q) => [q.q, q.x, q.say, ...(q.o ?? []), ...(q.l ?? []), ...(q.r ?? []), ...(q.t === 'write' ? [q.a, ...(q.ok ?? [])] : [])].join(' ');
+const wordsOf = (q) => [q.q, q.x, q.say, ...(q.o ?? []), ...(q.l ?? []), ...(q.r ?? []), ...(q.t === 'write' ? [q.a, ...(q.ok ?? [])] : []), ...(q.t === 'tap' || isHands(q) ? [rightText(q)] : [])].join(' ');
+/** Lo que se ve a la derecha de la fila: su imagen o, si no lleva, el mapa con lo que hay que tocar, el reloj en hora. */
+function thumbOf(q) {
+  if (hasImage(q)) return PictureThumb(pictureOf(q), { size: 'xs', decorative: true });
+  if (q.t === 'tap') return MapThumb(shown(q), { correct: q.correct, size: 'xs' });
+  return q.t === 'clock' ? HandsThumb(q, { answer: q.solution.right[0], size: 'xs' }) : null;
+}
 
 export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplicate, onDelete }) {
   let questions = [], selected = null, draftRow = null, filter = 0, term = '';
@@ -72,7 +81,7 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
   function row(q) {
     const n = indexOf(q.id) + 1;
     const isSel = selected === q.id;
-    const locked = filtered();
+    const locked = filtered(), thumb = thumbOf(q);
     const handle = h('button.pqe-row__handle', {
       type: 'button', disabled: locked || questions.length < 2, title: locked ? 'Quita el filtro para cambiar el orden' : 'Arrastra para cambiar el orden (o usa las flechas ↑ ↓)',
       aria: { label: `Mover la pregunta ${n}. Usa las flechas arriba y abajo.` }, dataset: { pqe: 'asa' },
@@ -89,10 +98,10 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
         h('span.pqe-row__q', q.q),
         h('span.pqe-row__meta',
           h('span', { class: ['pqe-row__diff', `pqe-row__diff--${q.d}`], title: DIFFICULTIES[q.d]?.name }, h('span.pqe-filter__pips', { aria: { hidden: 'true' } }, [1, 2, 3].map((k) => h('i', { class: k <= q.d ? 'is-on' : null }))), h('span.sr-only', DIFFICULTIES[q.d]?.name)),
-          h('span.pqe-row__kind', KIND_NAMES[q.t]),
+          h('span.pqe-row__kind', TypeArt(q.t), q.t === 'tap' || q.t === 'clock' ? TYPES[q.t].name : KIND_NAMES[q.t]),
           q.snd ? h('span.pqe-row__snd', { title: 'Lleva sonido' }, icon('sonido-on', { size: 18 }), h('span.sr-only', 'Lleva sonido')) : null,
-          h('span.pqe-row__ans', glyph('check'), h('span', answerOf(q))))),
-      hasImage(q) ? h('span.pqe-row__pic', PictureThumb(pictureOf(q), { size: 'xs', decorative: true })) : null);
+          h('span.pqe-row__ans', glyph('check'), h('span', rightText(q))))),
+      thumb ? h('span.pqe-row__pic', { class: { 'is-task': !hasImage(q) } }, thumb) : null);
     const li = h('li.pqe-row', { class: { 'is-selected': isSel }, dataset: { id: String(q.id) } }, handle, main);
     if (isSel) {
       const i = indexOf(q.id);

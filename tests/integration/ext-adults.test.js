@@ -221,6 +221,10 @@ function fillEveryTable(srv, user, friend) {
   services.rewards.grant(user.id, { coins: 50, packs: ['gamma'], items: [{ kind: 'avatar', id: 'rayo' }], powerups: { skip: 1 } }, { reason: 'test' });
   services.inventory.addChest(user.id, 'wood', 'test');
   services.guides.grant(user.id, 'olmo', 'maps');
+  // los clásicos, con una operación fallada y una partida de dos (docs/CLASICOS.md §8)
+  services.classics.noteCalc(user.id, { skill: 'tablas', key: '7x8', fact: '7x8', level: 3, op: { kind: 'tablas', skill: 'tablas', a: 7, b: 8, text: '7 × 8', result: 56, key: '7x8', n: 6 }, ok: false, late: false, ms: 900 });
+  services.classics.saveTrack(user.id, { base: 3, level: 3, step: 2 });
+  services.classics.settle({ gameId: `partida-${user.id}`, game: 'cards', variant: 'calc', durationMs: 300_000, reason: 'empty', winners: [], people: [{ userId: user.id, seat: 0, acts: 8 }, { userId: friend.id, seat: 1, acts: 8 }] });
   services.activity.recordAnswer({ userId: user.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: false, ms: 900, streak: 0, mode: 'classic', online: false });
   services.activity.recordGame({ userId: user.id, mode: 'classic', packIds: ['alfa'], difficulty: 1, correct: 7, total: 10, score: 800, maxStreak: 4 });
   run("INSERT INTO custom_images (id, user_id, type, w, h, bytes, created_at, data) VALUES (?, ?, 'image/jpeg', 40, 40, 4, ?, x'ffd8ffd9')", user.id.toString(16).padStart(32, '0'), user.id, now);
@@ -279,6 +283,10 @@ function fillEveryTable(srv, user, friend) {
   run("INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, 'letter', 2)", user.id);
   run("INSERT INTO crossword_help_log (user_id, source, ref, day, lot, created_at) VALUES (?, 'daily', 'd-1', ?, '{\"letter\":1}', ?)", user.id, day, now);
   run("INSERT INTO teacher_help_gifts (user_id, help, amount, reason, request_id, day, created_at) VALUES (?, 'letter', 1, 'trabajo', 'r1', ?, ?)", user.id, day, now);
+  // Torneos: uno que creó él, con su apodo en el título, y en el que también jugó el amigo (que no pierde su sitio en la vitrina).
+  const tournament = Number(run(`INSERT INTO tournaments (kind, host_user_id, title, pack_ids, difficulty, pace, players, lights, shape, colors, started_at, finished_at)
+    VALUES ('friends', ?, ?, '["alfa"]', '1', 'corto', 4, 30, 'gato', '[]', ?, ?)`, user.id, `Torneo de ${user.username}`, now, now).lastInsertRowid);
+  for (const id of [user.id, friend.id]) run("INSERT INTO tournament_players (tournament_id, user_id, cup, mention, duels, lights, finished_at) VALUES (?, ?, 'luna', 'racha', 4, 9, ?)", tournament, id, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 
@@ -392,8 +400,8 @@ test('borrar la cuenta: pide la contraseña y lo borra todo, tabla por tabla', a
   assert.equal((await srv.client().get(`/api/auth/available?username=${user.username}`)).body.available, true);
   assert.throws(() => srv.services.questions.pickQuestions({ userId: user.id, packIds: [ids.pack.packId], count: 1 }), { code: 'not_found' });
 
-  // Al amigo no le falta nada (salvo la amistad con la cuenta borrada).
+  // Al amigo no le falta nada (salvo la amistad con la cuenta borrada, y cuántas partidas de dos han hecho hoy a los clásicos: una fila de cada lado).
   const friendAfter = rowsPerTable(srv.db, friend.id, extra(friendIds.pack.id));
-  assert.deepEqual(friendAfter, { ...friendBefore, friends: friendBefore.friends - 1 });
+  assert.deepEqual(friendAfter, { ...friendBefore, friends: friendBefore.friends - 1, classic_pairs: friendBefore.classic_pairs - 2 });
   assert.equal((await friend.client.get('/api/adults/overview', friendAdult)).status, 200);
 });

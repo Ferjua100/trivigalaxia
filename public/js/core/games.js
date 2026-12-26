@@ -31,6 +31,14 @@ export const GAMES = Object.freeze([
     { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
     { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
   ]) },
+  // docs/CLASICOS.md §2.1. Los `id` del menú son los de siempre: es lo que marcan las pantallas de todos (amigos → online)
+  { id: 'classics', name: 'Clásicos', home: '/clasicos', online: '/clasicos', mode: 'classics', notice: 'classics', nav: Object.freeze([
+    { id: 'inicio', label: 'Jugar', href: '#/clasicos', icon: 'jugar' },
+    { id: 'mias', label: 'Partidas', href: '#/clasicos/mias', icon: 'trofeo' },
+    { id: 'online', label: 'Amigos', href: '#/amigos', icon: 'amigos' },
+    { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
+    { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
+  ]) },
 ].map(Object.freeze));
 
 export const gameById = (id) => GAMES.find((game) => game.id === id) ?? null;
@@ -75,7 +83,7 @@ export const backPath = (to) => (to === GAMES[0].home ? gameHome() : to === GAME
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */
-const IN_PLAY = new Set(['cruci-partida', 'cruci-sala']);
+const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala']);
 export const blockedPath = (opts) => (!opts?.game || IN_PLAY.has(opts.name) || gameAvailable(opts.game) ? null : GAMES[0].home);
 /** Lo que se le dice a quien se queda sin la pantalla que estaba viendo o a la que iba. */
 export const blockedText = (id) => {

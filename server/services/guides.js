@@ -10,8 +10,8 @@ import { DEFAULT_GUIDE, GUIDES, findGuide, isHalloween } from '../../shared/guid
 import { gameDay } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
 
-/** Terminar una partida de cualquiera de los dos juegos, solo, en línea o en clase. */
-const FINISHED = ['game_end', 'crossword_done', 'crossword_online'];
+/** Terminar una partida de cualquiera de los tres juegos, solo, en línea o en clase. */
+const FINISHED = ['game_end', 'crossword_done', 'crossword_online', 'classic_end'];
 const TRIGGERS = [...FINISHED, 'level_up', 'adventure_level'];
 const BEFORE = ':antes';
 const EARNED = GUIDES.filter(({ obtain }) => obtain.type !== 'free' && obtain.type !== 'coins');

@@ -1,6 +1,6 @@
 // TriviGalaxia — AYUDA · #/ayuda (con o sin sesión)
 //
-// Navegable por secciones (`?seccion=como|modos|crucigramas|premios|comodines|online|faq|familias`):
+// Navegable por secciones (`?seccion=como|modos|crucigramas|clasicos|premios|comodines|online|faq|familias`):
 // cómo se juega, los modos (con «Campaña»), los crucigramas (si se pueden jugar), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
 // y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes de los profes, instalar como
 // aplicación).
@@ -16,6 +16,7 @@ import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 import { gameAvailable } from '/js/core/games.js';
 import { HelpArt } from '/js/ui/help-prize.js';
+import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { CROSSWORDS, CROSSWORD_MAPS, HELPS, HELP_RULES, HELP_SOURCES } from '/shared/crosswords.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -23,6 +24,7 @@ const TODAS = [
   { id: 'como', label: 'Cómo se juega', icon: 'jugar' },
   { id: 'modos', label: 'Modos de juego', icon: 'aventura' },
   { id: 'crucigramas', label: 'Crucigramas', icon: 'crucigrama' },
+  { id: 'clasicos', label: 'Clásicos', icon: 'juegos' },
   { id: 'premios', label: 'Monedas y gemas', icon: 'moneda' },
   { id: 'comodines', label: 'Comodines', icon: '50-50' },
   { id: 'online', label: 'Online seguro', icon: 'online' },
@@ -47,7 +49,8 @@ export default async function ayuda(ctx) {
   const conSesion = ctx.session.authed;
   // Sin sesión no se sabe si este servidor tiene crucigramas: se cuentan igual, que es lo normal.
   const crucigramas = conSesion ? gameAvailable('crosswords') : control.modeOn('crosswords');
-  const SECCIONES = TODAS.filter((s) => s.id !== 'crucigramas' || crucigramas);
+  const clasicos = conSesion ? gameAvailable('classics') : control.modeOn('classics');
+  const SECCIONES = TODAS.filter((s) => (s.id !== 'crucigramas' || crucigramas) && (s.id !== 'clasicos' || clasicos));
   // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
   // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
   const RANGOS = (await import('/shared/levels.js').catch(() => null))?.RANKS ?? null;
@@ -58,14 +61,15 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [] : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
   /* ================================================================ */
   const CONTENIDO = {
     como: () => [
-      !crucigramas ? null : aviso('juegos', 'Aquí hay ', b('dos juegos'), ': el Trivial y los ', b('Crucigramas'), '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), '. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en los dos.'),
+      !crucigramas && !clasicos ? null : aviso('juegos', 'Aquí hay ', b(crucigramas && clasicos ? 'tres juegos' : 'dos juegos'), ': el Trivial', crucigramas && clasicos ? ', ' : ' y ',
+        crucigramas ? ['los ', b('Crucigramas')] : null, crucigramas && clasicos ? ' y ' : null, clasicos ? ['los ', b('Clásicos')] : null, '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), `. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en los ${crucigramas && clasicos ? 'tres' : 'dos'}.`),
       p('Jugar al Trivial es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
       pasos(
         [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz. Si lleva un dibujo, tócalo para verlo más grande.'],
@@ -120,6 +124,7 @@ export default async function ayuda(ctx) {
         ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
         ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
         ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! Cuando no te toca, también contestas. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Si sois cinco o seis, hay un reloj de 30 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
+        ['tournament', 'bandera', TOURNAMENT_MODE.name, `Para ${TOURNAMENT_MODE.minPlayers} a ${TOURNAMENT_MODE.maxPlayers} amigos, con código. Duelos a la vez, copas y una gran final. Se juega hasta el final: cada acierto enciende una luz en el cielo de todos.`],
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
 
@@ -154,6 +159,16 @@ export default async function ayuda(ctx) {
         [`Con ${HELP_RULES.stars3} ayudas o menos, y sin Susurro, consigues las 3 estrellas.`]),
       h('div.ayuda-actions', conSesion ? enlace('Ir a Crucigramas', '/crucigramas', 'crucigrama', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary')),
     ],
+
+    // en su archivo: solo se trae al abrirlo
+    clasicos: () => {
+      const box = h('div.ayuda-section');
+      import('./ayuda/clasicos.js').then((m) => box.append(...m.classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
+        link: conSesion ? enlace('Ir a Clásicos', '/clasicos', 'juegos', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary'),
+        tutorial: conSesion ? () => import('./clasicos-sala/tutorial.js').then((t) => t.openTutorial('all', { specials: true })) : null,
+      }).filter(Boolean))).catch(() => box.append(p('No se ha podido cargar. Comprueba la conexión y vuelve a abrir este apartado.')));
+      return [box];
+    },
 
     premios: () => [
       tarjetas(
@@ -215,6 +230,7 @@ export default async function ayuda(ctx) {
       pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
         p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
       pregunta('¿Por qué hay un planeta o un modo «descansando»?', p('Porque tu profe lo ha apagado por ahora para todo el mundo, por ejemplo para trabajar otros temas. ', b('No has perdido nada'), ': tus planetas, tus estrellas y tus preguntas de Repaso están guardados y volverán igual cuando lo encienda.')),
+      pregunta('¿Qué copa es mejor?', p('Ninguna: el nombre se sortea y las tres valen lo mismo. Os juntamos por cómo han ido los duelos, para que estén igualados.')),
       !on('quick') ? null : pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! ', ...(on('private') ? ['Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.'] : []))),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),
@@ -299,6 +315,13 @@ export default async function ayuda(ctx) {
             ['Los crucigramas ya hechos que se envían los amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
+        !clasicos ? null : h('article.ayuda-adult__card', h('h3', icon('juegos', { size: 30 }), 'Clásicos'),
+          p('Juegos de mesa para jugar con amigos, con la misma cuenta. El primero es de cartas: ', b('La Última Carta'), '. Se elige al entrar.'),
+          puntos(
+            [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
+            ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
+            ['Se juega siempre con personas, nunca con jugadores de mentira. Vale el mismo permiso de juego online que en lo demás.']),
+          h('div.ayuda-actions', conSesion ? enlace('Ver los clásicos', '/clasicos', 'juegos') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(
@@ -315,7 +338,7 @@ export default async function ayuda(ctx) {
         h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de los profes'),
           p(b('Solo los profes'), ' pueden crear paquetes con sus propias preguntas, para repasar justo lo que toca:'),
           puntos(
-            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno: de cuatro respuestas, verdadero o falso, unir, ordenar o escribir.'],
+            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno: de cuatro respuestas, verdadero o falso, unir, ordenar, escribir, tocar un mapa, poner el reloj o pagar con monedas.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
             ['Las preguntas y las respuestas pueden llevar ', b('imagen'), ': un dibujo del juego (con buscador) o una foto tuya, que se elige, se arrastra, se pega o se hace con el móvil. ', b('No subas fotos en las que se reconozca a alumnos.')],
             ['También pueden llevar ', b('sonido'), ': tu voz grabada en el momento, un archivo tuyo o un sonido del juego, de hasta 12 segundos. ', b('No grabes la voz de tus alumnos.')],

@@ -35,6 +35,7 @@
 .clase-panel__main { min-width: 0; }
 @media (min-width: 75rem) { .clase-panel__grid { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
 .clase-tabs .tabs__list { max-width: min(100%, 30rem); }
+.clase-tabs .tabs__list:has(> .tabs__tab ~ .tabs__tab ~ .tabs__tab) { max-width: min(100%, 44rem); }      /* con «Torneo» son tres */
 
 /* Cuenta que no es de profe: explicación amable (TeacherGate) */
 .clase-gate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: center; padding: clamp(1rem, 3vw, 2rem); border-radius: var(--r-xl); }
@@ -216,6 +217,7 @@
 .clase-rep__p, .clase-rep__team { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(9rem, 15rem) auto; align-items: center; gap: .7rem; padding: .55rem .9rem .55rem .6rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
 .clase-rep__team { grid-template-columns: auto minmax(0, 1fr) auto auto; font: 700 var(--fs-md)/1.3 var(--font-body); }
 .clase-rep__team b { font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.clase-rep__p.is-unranked { grid-template-columns: auto minmax(0, 1fr) minmax(9rem, 15rem) auto; }          /* el informe de un torneo: sin puestos */
 .clase-rep__p.is-low { box-shadow: inset 0 0 0 2px var(--warn); }
 .clase-rep__p.is-left { opacity: .8; }
 .clase-rep__p-who { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
@@ -234,6 +236,7 @@
 @media (max-width: 44rem) {
   .clase-rep__q-body { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
   .clase-rep__p { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'place ini who pts' 'score score score score'; }
+  .clase-rep__p.is-unranked { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'ini who pts' 'score score score'; }
   .clase-rep__p > .clase-rep__p-place { grid-area: place; } .clase-rep__p > .clase-ini { grid-area: ini; } .clase-rep__p-who { grid-area: who; } .clase-rep__p-score { grid-area: score; } .clase-rep__p-pts { grid-area: pts; }
   .clase-rep__tools { justify-content: stretch; } .clase-rep__tools .segmented { width: 100%; }
 }

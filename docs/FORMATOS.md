@@ -91,10 +91,13 @@ que no conoce, enseña «Hay una versión nueva del juego» con un botón para r
 
 ## 5. Paquetes de profe
 
-- El editor deja elegir los cinco tipos. Unir: 3 o 4 parejas, con texto o con dibujo/foto por tarjeta. Ordenar: 3 a 5 tarjetas, escritas ya en orden. Escribir: número (con unidad) o palabra, y «También vale…» para las alternativas.
+- Se pueden poner los ocho tipos: elegir, verdadero o falso, estos tres, tocar el mapa (`docs/MAPAS.md` §9), poner el reloj y pagar (`docs/HACER.md` §11). Unir: 3 o 4 parejas, con texto o con dibujo/foto por tarjeta. Ordenar: 3 a 5 tarjetas, escritas ya en orden. Escribir: número (con unidad) o palabra, y «También vale…» para las alternativas.
 - Avisos al escribir: tarjetas repetidas, respuesta larga, alternativas que ya valen solas. Vista previa y «Probar» funcionan con todos.
-- Importar y exportar JSON y CSV (en CSV, tipos `unir`, `ordenar` y `escribir`; cada celda de opción, `gallina=huevos` o la tarjeta; el formato antiguo sigue valiendo).
+- Importar y exportar JSON y CSV (en CSV, tipos `unir`, `ordenar` y `escribir`; cada celda de opción, `gallina=huevos` o la tarjeta; el formato antiguo sigue valiendo). Tocar, reloj y pagar: en sus columnas o con el nombre delante, «hora: 16:35» (`docs/API.md` §16).
 - Migración 460: segura sobre una base con datos, conserva ids y orden, y repetirla no hace nada. Cambiar o borrar un paquete con partidas en marcha sigue funcionando como hoy.
+- **Tocar, poner el reloj y pagar no llevan migración.** La tabla (460) no admite esos tipos en su columna `t`, así que la fila lleva `write` y el tipo de verdad va en `extra.t`, con lo demás suyo. `contentOf()` (`services/customPacks.js`) lo lee; una consulta que mire `t` a mano, no: ha de usar `extra`.
+- **Volver a la versión anterior** con estas preguntas guardadas (probado con 723ba9f): arranca, se ven en la lista, se juegan y se corrigen igual, y se pueden borrar y descargar en JSON. Lo que no hace: guardar cambios en una de ellas («todavía no se pueden poner»), copiar un paquete que lleve alguna (da error y no copia nada) ni
+  sacarlas bien en CSV. Las demás preguntas del paquete se editan como siempre. Al volver a la nueva están todas.
 
 ## 6. Pantallas
 

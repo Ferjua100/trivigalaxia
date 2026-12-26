@@ -14,7 +14,7 @@
 // Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo; en los planetas de mapas, una de cada dos.
 // Poner el reloj y pagar (docs/HACER.md §6), igual: solo si saben enseñarlo todas las pestañas. Aquí sí; en los minijuegos, no. Como en una partida hay al
 // menos tres planetas, siempre es una mezcla: en las casillas de Tictac y Hucha no se busca que salgan 4 de cada 10 (`own: null`).
-import { knowsFormat, savedFormats } from '../../../shared/formats.js';
+import { FORMATS_VERSION, knowsFormat, savedFormats } from '../../../shared/formats.js';
 import { wantsTap } from '../../../shared/maps.js';
 import { BOARD_CONFIG, BOARD_ERRORS, answerMs } from '../../../shared/tablero/online.js';
 import { AppError, errors } from '../../lib/errors.js';
@@ -42,9 +42,9 @@ export function createQuestions(hub) {
     }
     return enough.get(packId);
   }
-  /** Los de los profes se pueden cambiar: se cuentan cada vez. */
+  /** Los de los profes se pueden cambiar: se cuentan cada vez, con todos los tipos (uno puede ser solo de tocar el mapa o de poner el reloj). */
   const customEnough = (packId, userId) => questions.pickQuestions({
-    userId, packIds: [packId], difficulty: 'any', count: BOARD_CONFIG.minQuestions, avoidSeen: false, formats: true, sounds: control.isSoundsOn(), mix: false,
+    userId, packIds: [packId], difficulty: 'any', count: BOARD_CONFIG.minQuestions, avoidSeen: false, formats: FORMATS_VERSION, sounds: control.isSoundsOn(), mix: false,
   }).length >= BOARD_CONFIG.minQuestions;
 
   function usablePacks(userId) {
@@ -90,11 +90,11 @@ export function createQuestions(hub) {
    */
   const formatsOf = (room) => Math.max(1, Math.min(...activePlayers(room).map((member) => savedFormats(member.formats ?? true))));
 
-  /** Una pregunta de ese nivel. Si ya no quedan sin repetir, se repite: mejor eso que quedarse sin turno. */
+  /** Una pregunta de ese nivel. Si ya no quedan sin repetir, se repite, y en último caso sale una que alguien no sabe enseñar: mejor eso que quedarse sin turno. */
   function pickOne(room, { packIds, level, userId }) {
     const { game } = room, formats = formatsOf(room), onMaps = knowsFormat(formats, 'tap') && questions.isMapGame(packIds);
     const recent = game.mapTypes?.[level] ?? [], base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats, sounds: soundsOk(room), running: true, own: onMaps ? Number(wantsTap(recent)) : null };
-    const [q] = [{ excludeIds: game.asked }, { excludeIds: game.asked, fill: true }, { fill: true }, { fill: true, packIds: game.packs }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null }]
+    const [q] = [{ excludeIds: game.asked }, { excludeIds: game.asked, fill: true }, { fill: true }, { fill: true, packIds: game.packs }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null, formats: FORMATS_VERSION }]
       .reduce((found, extra) => (found.length ? found : questions.pickQuestions({ ...base, ...extra })), []);
     if (!q) throw errors.internal('No quedan preguntas para seguir.');
     if (!game.asked.includes(q.id)) game.asked.push(q.id);

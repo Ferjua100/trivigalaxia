@@ -390,7 +390,7 @@ export default function createGamesService(ctx) {
     const hasWith = (extra) => !state.plan && engine.hasQuestions({ ...state, ...extra });
     if (state.clock) {
       return none(hasWith({ formats: FORMATS_VERSION, sounds: true })
-        ? 'En Contrarreloj no salen preguntas de unir, ordenar, escribir ni tocar, ni las que llevan sonido, y aquí no hay de otras. ¡Prueba con otro modo!'
+        ? 'En Contrarreloj no salen preguntas de unir, ordenar, escribir, tocar el mapa, poner el reloj ni pagar, ni las que llevan sonido, y aquí no hay de otras. ¡Prueba con otro modo!'
         : 'Ahora mismo no hay preguntas para esa partida.');
     }
     if (!(input.formats >= FORMATS_VERSION) && hasWith({ formats: FORMATS_VERSION })) return errors.clientOutdated();

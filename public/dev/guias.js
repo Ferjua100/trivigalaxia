@@ -1,5 +1,5 @@
 // Láminas de los guías (solo desarrollo, docs/GUIAS.md).
-//   /dev/guias.html?guia=olmo      ese guía: vivo, sus diez estados y los doce gorros, a 200, 96 y 48 px, sobre oscuro y claro
+//   /dev/guias.html?guia=olmo      ese guía: vivo, sus diez estados y los gorros, a 200, 96 y 48 px, sobre oscuro y claro
 //   /dev/guias.html                la familia entera junta: ¿se distinguen?, ¿parecen de la misma casa?
 //   &ver=vivo,estados,gorros,silueta,frases   solo esas láminas · &fondo=oscuro|claro · &px=200,96,48 · &animado=1 · &estado=cheer (el de los gorros)
 // Un guía que no se ha podido dibujar sale como Lumi con un borde rojo de rayas. <html data-listo> cuando ya está todo pintado.

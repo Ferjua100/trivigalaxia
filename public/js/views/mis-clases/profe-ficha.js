@@ -11,6 +11,7 @@ import { SoundLine } from '/js/ui/listen.js';
 import { PctPill, StudentAvatar, barColor, dayLong, dayOf, dayText, failBox, gradeText, lastSeen, loadPlanets, nameOf, pct, planetArt, today } from './profe-comun.js';
 import { openGiftDialog } from './profe-premios.js';
 import { gameAvailable } from '/js/core/games.js';
+import { CalcSection } from './profe-cuentas.js';
 import { PERIOD_TEXT, PeriodPicker, TopicBars } from './profe-seguimiento.js';
 
 const STATUS = { pending: { icon: 'reloj', label: 'Sin empezar' }, started: { icon: 'pausa', label: 'A medias' }, done: { icon: 'check', label: 'Hecho', variant: 'ok' } };
@@ -23,11 +24,12 @@ export function StudentView(ctx) {
   let days = 30, request = 0;
   const header = ScreenHeader({ title: 'Ficha del alumno', back: list, backLabel: 'Volver a la clase', icon: 'perfil' });
   const body = h('div.mcp-file', h('div.mcp-tiles', [0, 1, 2, 3].map(() => Skeleton({ variant: 'card', height: '5rem' }))), h('div.mcp-file__cols', Skeleton({ variant: 'card', height: '18rem' }), Skeleton({ variant: 'card', height: '18rem' })));
-  const topicsHost = h('div.mcp-file__topics'), diffHost = h('div');
+  const topicsHost = h('div.mcp-file__topics'), diffHost = h('div'), calc = CalcSection(ctx, { groupId: id, userId });
   const el = h('section.view--wide.mcp', header, body);
 
   async function load() {
     const mine = ++request;
+    calc.load(days);
     try {
       const [data, planets] = await Promise.all([ctx.api.get(`/groups/${id}/members/${encodeURIComponent(userId)}`, { query: { days }, signal: ctx.signal }), loadPlanets(ctx)]);
       if (mine === request) paint(data, planets);
@@ -59,7 +61,7 @@ export function StudentView(ctx) {
     const weeks = Panel({ pad: 'sm', title: 'Aciertos semana a semana', icon: 'ranking', class: 'mcp-panel' }, weekColumns(data.weeks));
     const homework = Panel({ pad: 'sm', title: 'Deberes', icon: 'misiones', class: 'mcp-panel' }, homeworkList(data.homework));
     const hardest = Panel({ pad: 'sm', title: 'Preguntas que más falla', icon: 'ayuda', class: 'mcp-panel' }, hardestList(data.hardest, planets));
-    mount(body, tiles, h('div.mcp-file__cols', h('div.mcp-file__col', topics), h('div.mcp-file__col', weeks, homework, hardest)));
+    mount(body, tiles, h('div.mcp-file__cols', h('div.mcp-file__col', topics), h('div.mcp-file__col', weeks, homework, hardest)), calc.el);
     fx.stagger([tiles, topics, weeks, homework, hardest], { step: 60 });
   }
 

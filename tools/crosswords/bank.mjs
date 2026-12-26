@@ -4,17 +4,29 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardText } from '../../shared/crosswords.js';
 
+/**
+ * Los doce primeros mapas. Con ellos, y solo con ellos, se montan los 240 de siempre, los diarios de antes de BUILD.dailyAgain (build.mjs), la
+ * reserva en línea y los mensajes que llevan su fondo: así un mapa nuevo no mueve nada de lo que ya se ha jugado (docs/CRUCIGRAMAS.md §14).
+ */
+export const FIRST_MAPS = Object.freeze(CROSSWORD_MAP_IDS.slice(0, 12));
+/** Los que han venido después. Sus palabras no se repiten con nada (repetidas.mjs). */
+export const NEW_MAPS = Object.freeze(CROSSWORD_MAP_IDS.slice(12));
+
 export const BANK_LIMITS = Object.freeze({
   words: 220, secrets: 30, e: 60, h: 80, n: 90, x: 110, t: 90,
   common: 'BDFGHJMPTVZ', commonMin: 6, rare: 'ÑQXY', rareMin: 3,
+  rareMinNew: 2,                      // en los mapas nuevos: no pueden repetir ninguna y casi no quedan sin usar
 });
 const WORD = /^[A-ZÁÉÍÓÚÜÑ]+$/;
 
 /**
  * Palabras de cada mapa que se ven a la primera que son de allí, z 1 y 2 (temas.json, escogidas a mano). El banco no lo dice: tiene
  * también las corrientes, que hacen falta para que salgan todas las letras. Sirve para que en las dos primeras zonas se note el tema.
+ * Las de los doce primeros están en temas.json; las de cada mapa nuevo, en su archivo, temas/<id>.json: ["TRONO", "ALMENA", …].
  */
-const THEMES = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('./temas.json', import.meta.url), 'utf8'))).map(([id, list]) => [id, new Set(list.map(boardText))]));
+const readTheme = (id) => { try { return JSON.parse(readFileSync(new URL(`./temas/${id}.json`, import.meta.url), 'utf8')); } catch { return null; } };   // sin él, o a medio escribir, lo dice checkBank()
+const THEMES = Object.fromEntries([...Object.entries(JSON.parse(readFileSync(new URL('./temas.json', import.meta.url), 'utf8'))), ...NEW_MAPS.map((id) => [id, readTheme(id)])]
+  .filter(([, list]) => Array.isArray(list)).map(([id, list]) => [id, new Set(list.map(boardText))]));
 export const isOfTheme = (map, w) => THEMES[map]?.has(boardText(w)) ?? false;
 
 /** ¿Se destapan la una a la otra? Misma raíz («PINTOR» y «PINTURA») o una dentro del principio de la otra. */
@@ -32,15 +44,19 @@ export const says = (said, key) => said.has(key) || said.has(`${key}S`) || said.
 
 /**
  * Lee los bancos que haya en una carpeta (content/crosswords).
- * @returns {{ banks: Record<string, object>, missing: string[] }} banks por id, en el orden de los mapas
+ * @param {string} dir @param {readonly string[]} [ids] cuáles
+ * @returns {{ banks: Record<string, object>, missing: string[], pending: string[] }} banks por id, en el orden de los mapas ·
+ *   missing: los que faltan de los doce primeros, que tienen que estar · pending: mapas nuevos sin banco, o que está a medio escribir y
+ *   no se puede leer: no es un error, y el juego no los enseña
  */
-export function readBanks(dir) {
-  const banks = {}, missing = [];
-  for (const id of CROSSWORD_MAP_IDS) {
-    const file = join(dir, `${id}.json`);
-    if (existsSync(file)) banks[id] = JSON.parse(readFileSync(file, 'utf8')); else missing.push(id);
+export function readBanks(dir, ids = CROSSWORD_MAP_IDS) {
+  const banks = {}, missing = [], pending = [];
+  for (const id of ids) {
+    const file = join(dir, `${id}.json`), isNew = NEW_MAPS.includes(id);
+    if (!existsSync(file)) { (isNew ? pending : missing).push(id); continue; }
+    try { banks[id] = JSON.parse(readFileSync(file, 'utf8')); } catch (err) { if (!isNew) throw err; pending.push(id); }
   }
-  return { banks, missing };
+  return { banks, missing, pending };
 }
 
 /**
@@ -97,10 +113,11 @@ export function checkBank(bank, id, hasImage = () => true, { full = true } = {})
   }
   for (const entry of bank.secrets) if (word(entry, CROSSWORDS.secretMin, CROSSWORDS.secretMax, ['w', 'z', 't'])) text(entry, 't', BANK_LIMITS.t);
   if (full) {
+    if (!THEMES[id]) E(`falta tools/crosswords/temas/${id}.json, o no se puede leer: la lista de sus palabras que son del tema`);
     for (const key of THEMES[id] ?? []) if (!seen.has(key)) E(`temas.json nombra «${key}», que no está en el banco`);
     if (bank.words.length < BANK_LIMITS.words) E(`tiene ${bank.words.length} palabras (hacen falta ${BANK_LIMITS.words})`);
     if (bank.secrets.length < BANK_LIMITS.secrets) E(`tiene ${bank.secrets.length} palabras secretas (hacen falta ${BANK_LIMITS.secrets})`);
-    for (const [list, min] of [[BANK_LIMITS.common, BANK_LIMITS.commonMin], [BANK_LIMITS.rare, BANK_LIMITS.rareMin]]) {
+    for (const [list, min] of [[BANK_LIMITS.common, BANK_LIMITS.commonMin], [BANK_LIMITS.rare, NEW_MAPS.includes(id) ? BANK_LIMITS.rareMinNew : BANK_LIMITS.rareMin]]) {
       for (const c of list) if ((letters[c] ?? 0) < min) E(`solo ${letters[c] ?? 0} palabras con ${c} (hacen falta ${min})`);
     }
   }

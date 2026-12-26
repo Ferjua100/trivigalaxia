@@ -234,7 +234,7 @@ export function createEngine(hub) {
     room.activityAt = ctx.now();
     for (const { player, own, took, line } of lines) {
       player.ready = false;
-      if (!player.left) ctx.services.presence?.setPlaying(player.userId, null);     // quien se fue puede estar ya en otra
+      if (!player.left) ctx.services.presence?.donePlaying(player.userId, room.code);     // quien se fue puede estar ya en otra
       if (player.userId === null) continue;
       player.prize = safeSettle(room, player, { own, took, ...line });
       // terminó y se fue sin esperar a los demás: ya no ve el resultado, así que se le dice

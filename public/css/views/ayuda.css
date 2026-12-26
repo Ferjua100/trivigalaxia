@@ -53,6 +53,7 @@
 .ayuda-note > svg { flex: none; }
 .ayuda-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .ayuda-actions:empty { display: none; }
+.ayuda-actions .btn { max-width: 100%; } .large-text .ayuda-actions .btn__label { white-space: normal; }
 
 /* preguntas frecuentes */
 .ayuda-faq { border-radius: var(--r-lg); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--t-fast); }

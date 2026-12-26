@@ -2,7 +2,7 @@
 //   'offline'  sin ninguna conexión WebSocket abierta
 //   'online'   conectado
 //   'playing'  conectado y dentro de una partida online en marcha
-// El módulo de tiempo real marca las partidas con setPlaying(); la lista de amigos pregunta aquí
+// El módulo de tiempo real marca las partidas con setPlaying() y donePlaying(); la lista de amigos pregunta aquí
 // (se registra como proveedor de presencia del servicio de amigos si existe) y cada cambio se avisa
 // por WebSocket a los amigos conectados con { t: 'presence', userId, status }.
 
@@ -59,6 +59,11 @@ export default function createPresenceService(ctx) {
     if (statusOf(userId) !== before) notifyFriends(userId);
   }
 
+  /** Ha acabado o ha dejado la partida `code`. Si ya está jugando a otra cosa, sigue «jugando»: una sala vieja puede cerrarse mucho después. */
+  function donePlaying(userId, code) {
+    if (playing.get(userId)?.code === code) setPlaying(userId, null);
+  }
+
   /** Estado de cada amigo: [{ id, status }] (para pintar la lista de amigos). */
   const friendsOf = (userId) => friendIds(userId).map((id) => ({ id, status: statusOf(id) }));
 
@@ -71,7 +76,7 @@ export default function createPresenceService(ctx) {
   });
 
   return {
-    statusOf, isOnline, setPlaying, friendsOf, friendIds, areFriends, notifyFriends,
+    statusOf, isOnline, setPlaying, donePlaying, friendsOf, friendIds, areFriends, notifyFriends,
     /** ids de los jugadores marcados como «jugando» (para estadísticas). */
     playingCount: () => playing.size,
     init() {

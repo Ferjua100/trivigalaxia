@@ -17,6 +17,8 @@ import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { FORMAT_LIMITS, answerText, isNewFormat, rightAnswer } from '/shared/formats.js';
+import { isHands } from '/shared/hands.js';
+import { tidyHands } from '/shared/teacher-formats.js';
 import { KIND_NAMES, hasImage, downloadFile, readTextFile, fileSlug, fieldLabel, byteLength, MAX_FILE_BYTES, isAbort, errorText } from './comun.js';
 
 /* ------------------------------------------------------------------ */
@@ -57,18 +59,44 @@ const TYPE_WORDS = {
   vf: 'truefalse', vof: 'truefalse', verdaderofalso: 'truefalse', verdaderoofalso: 'truefalse', truefalse: 'truefalse',
   unir: 'match', unirparejas: 'match', parejas: 'match', match: 'match', ordenar: 'order', orden: 'order', order: 'order',
   escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
-  tocar: 'tap', mapa: 'tap', tocarelmapa: 'tap', tocarmapa: 'tap', tap: 'tap',      // estas y las dos de abajo se reconocen, pero aún no se pueden importar: lo dice el servidor
+  tocar: 'tap', mapa: 'tap', tocarelmapa: 'tap', tocarmapa: 'tap', tap: 'tap',
   reloj: 'clock', relojes: 'clock', agujas: 'clock', moverlasagujas: 'clock', ponerreloj: 'clock', ponerelreloj: 'clock', clock: 'clock',
-  pagar: 'pay', pagarconmonedas: 'pay', monedas: 'pay', dinero: 'pay', cambio: 'pay', pay: 'pay',
+  pagar: 'pay', pagarconmonedas: 'pay', monedas: 'pay', dinero: 'pay', cambio: 'pay', darelcambio: 'pay', pay: 'pay',
 };
 const DIFF_WORDS = { 1: 1, 2: 2, 3: 3, facil: 1, media: 2, medio: 2, dificil: 3 };
 
+/** Lo que hay que tocar, tal como viene en el archivo: «valle-del-ebro» → «Valle del ebro». El nombre de verdad lo pone el servidor al guardar. */
+const zonesText = (zones) => zones.map((zone) => String(zone).replaceAll('-', ' ').trim()).map((zone) => zone && zone[0].toUpperCase() + zone.slice(1)).join(' o ');
+/** La hora o las monedas que se darían por buenas; si algo no cuadra, lo que haya escrito (el fallo lo explica el servidor). */
+function handsText(raw) {
+  const { value } = tidyHands(raw);
+  return value ? String(answerText({ t: raw.t, ...value }, rightAnswer({ t: raw.t, ...value }))) : String([raw.a ?? raw.base ?? raw.cost ?? ''].flat()[0] ?? '');
+}
+
+/** Tocar, poner el reloj y pagar, en un CSV: lo suyo va en columnas con su nombre o, en las de opciones, con el nombre delante («hora: 16:35»). */
+const TASK_NEEDS = { tap: 'mapa', clock: 'hora', pay: 'precio' };
+const TASK_WORDS = { zonas: 'zona', sitio: 'zona', sitios: 'zona', horas: 'hora', esfera: 'reloj', saltos: 'salto', cantidad: 'precio', cuesta: 'precio', paga: 'entrega' };
+const columnOf = (text) => { const key = keyOf(text); return TASK_WORDS[key] ?? key; };
+const labelled = (options) => Object.fromEntries(options.flatMap((cell) => { const [, label, value] = /^([\p{L} ]{1,20}):\s*([^]*)$/u.exec(cell) ?? []; return label ? [[columnOf(label), value.trim()]] : []; }));
+function taskText(t, own) {
+  const several = (text) => String(text ?? '').split('|').map((part) => part.trim()).filter(Boolean);
+  if (t === 'tap') return zonesText(several(own.zona || own.correcta));
+  const main = own[TASK_NEEDS[t]] || own.correcta;
+  if (t === 'clock') return handsText({ t, face: own.reloj, step: own.salto, from: own.empieza, ...(own.pasan ? { base: main, shift: own.pasan } : { a: several(main) }) });
+  const form = keyOf(own.forma), [count] = /\d+/.exec(own.forma ?? '') ?? [];
+  return handsText({ t, purse: own.monedero, ...(own.entrega ? { cost: main, paid: own.entrega } : { a: main }), fewest: form.includes('menos'), same: form.includes('iguales'), pieces: count });
+}
+
 /** La respuesta buena de una pregunta de un JSON; '' si está mal hecha. */
-const rightText = (q) => { try { return q.a === undefined && !isNewFormat(q.t) ? '' : String(answerText(q, rightAnswer(q))); } catch { return ''; } };
+const rightText = (q) => { try {
+  if (q.t === 'tap') return zonesText([q.a].flat().filter(Boolean));
+  if (isHands(q)) return handsText(q);
+  return q.a === undefined && !isNewFormat(q.t) ? '' : String(answerText(q, rightAnswer(q)));
+} catch { return ''; } };
 /** «gallina=huevos» → «gallina → huevos». Un «=» del texto va escrito «\=» (como en server/services/custom/csv.js). */
 const pairText = (cell) => cell.replace(/^((?:\\[^]|[^\\=])*)=/, '$1 → ').replace(/\\([\\=])/g, '$1');
 /** La de una fila de unir, ordenar o escribir: lo que ha puesto el profe, tal cual. */
-const cellsText = (t, options, answer, unit) => (['tap', 'clock', 'pay'].includes(t) ? answer : t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
+const cellsText = (t, options, answer, unit) => (t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
 
 /** Filas para la previsualización: [{ row, q, d, kind, answer, image, sound, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
 export function previewRows(text, format) {
@@ -88,18 +116,19 @@ export function previewRows(text, format) {
     if (!rows.length) return { rows: [], header: null };
     const [header, ...data] = rows;
     const pos = {};
-    header.cells.forEach((c, i) => { const k = keyOf(c); if (!(k in pos)) pos[k] = i; });
+    header.cells.forEach((c, i) => { const k = columnOf(c); if (!(k in pos)) pos[k] = i; });
     const read = (cells, col) => (pos[col] == null ? '' : (cells[pos[col]] ?? '')).replace(/^'(?=[=+\-@])/, '');
     return {
       header: header.cells, separator,
       rows: data.map(({ row, cells }) => {
         const opts = [1, 2, 3, 4, 5].map((n) => read(cells, `opcion${n}`));
-        const typeKey = keyOf(read(cells, 'tipo'));
-        const kind = typeKey ? TYPE_WORDS[typeKey] ?? 'multiple' : opts.every((x) => x === '') ? 'truefalse' : 'multiple';
+        const typeKey = keyOf(read(cells, 'tipo')), own = { ...labelled(opts), ...Object.fromEntries(TASK_COLUMNS.map((c) => [c, read(cells, c)]).filter(([, value]) => value !== '')), correcta: read(cells, 'correcta') };
+        const kind = typeKey ? TYPE_WORDS[typeKey] ?? 'multiple' : Object.keys(TASK_NEEDS).find((t) => own[TASK_NEEDS[t]]) ?? (opts.every((x) => x === '') ? 'truefalse' : 'multiple');
         const tf = kind === 'truefalse';
         const corr = read(cells, 'correcta'), ck = keyOf(corr);
         let answer = corr;
-        if (isNewFormat(kind)) answer = cellsText(kind, opts, corr, read(cells, 'unidad'));
+        if (TASK_NEEDS[kind]) answer = taskText(kind, own);
+        else if (isNewFormat(kind)) answer = cellsText(kind, opts, corr, read(cells, 'unidad'));
         else if (tf) answer = TRUE_WORDS.has(ck) ? 'Verdadero' : ck ? 'Falso' : '';
         else if (/^[1-4]$/.test(ck)) answer = opts[Number(ck) - 1];
         else if (/^[a-d]$/.test(ck)) answer = opts[ck.charCodeAt(0) - 97];
@@ -109,6 +138,8 @@ export function previewRows(text, format) {
   } catch { return { rows: [], header: null }; }
 }
 
+const TASK_COLUMNS = ['mapa', 'zona', 'chincheta', 'mira', 'hora', 'reloj', 'salto', 'empieza', 'pasan', 'precio', 'entrega', 'monedero', 'forma'];
+
 /** Columnas de un archivo con preguntas de todos los tipos (de las que admite el servidor, las que hacen falta casi siempre). */
 const TEMPLATE_COLUMNS = ['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'opcion5', 'correcta', 'unidad', 'principio', 'final', 'explicacion'];
 const SAMPLE = [
@@ -117,6 +148,12 @@ const SAMPLE = [
   { dificultad: 1, tipo: 'unir', pregunta: 'Une cada animal con lo que nos da.', opcion1: 'gallina=huevos', opcion2: 'vaca=leche', opcion3: 'abeja=miel', opcion4: 'oveja=lana', explicacion: 'La oveja nos da la lana de su pelo.' },
   { dificultad: 2, tipo: 'ordenar', pregunta: 'Ordena estos números de menor a mayor.', opcion1: '12', opcion2: '21', opcion3: '35', opcion4: '53', principio: 'el más pequeño', final: 'el más grande', explicacion: 'Primero se miran las decenas.' },
   { dificultad: 2, tipo: 'escribir', pregunta: 'El lado de un cuadrado mide 14 cm. ¿Cuánto mide todo su borde?', correcta: '56', unidad: 'cm', explicacion: 'Son cuatro lados iguales: 4 × 14 = 56.' },
+  // Lo de estas va en las opciones con su nombre delante: con una columna para cada cosa, la hoja no se podría leer.
+  { dificultad: 1, tipo: 'tocar el mapa', pregunta: 'Toca Aragón.', opcion1: 'mapa: Comunidades y ciudades autónomas', opcion2: 'zona: Aragón', explicacion: 'Aragón está al noreste.' },
+  { dificultad: 1, tipo: 'poner el reloj', pregunta: 'Pon el reloj a las cuatro y media.', opcion1: 'hora: 4:30', explicacion: 'La aguja larga va en el 6 y la corta, entre el 4 y el 5.' },
+  { dificultad: 2, tipo: 'poner el reloj', pregunta: 'Son las tres y media. Pon la hora que será dentro de 25 minutos.', opcion1: 'hora: 3:30', opcion2: 'pasan: 25', explicacion: '25 minutos después son las cuatro menos cinco.' },
+  { dificultad: 1, tipo: 'pagar', pregunta: 'Un cuento cuesta 3,40 €. Paga justo.', opcion1: 'precio: 3,40', explicacion: 'Por ejemplo: 2 € + 1 € + 2 × 20 cént.' },
+  { dificultad: 2, tipo: 'pagar', pregunta: 'Cuesta 2,60 € y te dan 5 €. Dale el cambio.', opcion1: 'precio: 2,60', opcion2: 'entrega: 5', explicacion: 'De 2,60 € a 5 € van 2,40 €.' },
 ];
 const csvOf = (cols, rows) => [cols.join(';'), ...rows.map((r) => cols.map((c) => csvCell(r[c] ?? '')).join(';'))];
 /** Plantilla CSV lista para rellenar en Excel / LibreOffice (BOM + «;», como exporta el servidor). */
@@ -124,13 +161,16 @@ export function csvTemplate(columns = TEMPLATE_COLUMNS) {
   return `\uFEFF${csvOf(TEMPLATE_COLUMNS.filter((c) => columns.includes(c)), SAMPLE).join('\r\n')}\r\n`;
 }
 
-const JSON_EXAMPLE = {
+export const JSON_EXAMPLE = {
   questions: [
     { d: 1, t: 'multiple', q: '¿Cuántas patas tiene una araña?', o: ['Seis', 'Ocho', 'Diez', 'Cuatro'], a: 1, x: 'Las arañas tienen ocho patas.' },
     { d: 1, t: 'truefalse', q: 'El Sol es una estrella.', a: true, x: 'Es la estrella más cercana a la Tierra.' },
     { d: 1, t: 'match', q: 'Une cada animal con lo que nos da.', l: ['Gallina', 'Vaca', 'Abeja', 'Oveja'], r: ['Huevos', 'Leche', 'Miel', 'Lana'], x: 'La oveja nos da la lana de su pelo.' },
     { d: 2, t: 'order', q: 'Ordena estos números de menor a mayor.', o: ['12', '21', '35', '53'], ends: ['el más pequeño', 'el más grande'], x: 'Primero se miran las decenas.' },
     { d: 2, t: 'write', q: 'El lado de un cuadrado mide 14 cm. ¿Cuánto mide todo su borde?', kind: 'number', unit: 'cm', a: '56', x: 'Son cuatro lados iguales: 4 × 14 = 56.' },
+    { d: 1, t: 'tap', q: 'Toca Aragón.', map: 'espana-comunidades', a: ['aragon'], x: 'Aragón está al noreste.' },
+    { d: 1, t: 'clock', q: 'Pon el reloj a las cuatro y media.', a: '4:30', x: 'La aguja larga va en el 6 y la corta, entre el 4 y el 5.' },
+    { d: 1, t: 'pay', q: 'Un cuento cuesta 3,40 €. Paga justo.', a: '3,40', x: 'Por ejemplo: 2 € + 1 € + 2 × 20 cént.' },
   ],
 };
 
@@ -234,11 +274,14 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumn
           example),
         h('ul.pq-imp__tips',
           h('li', h('b', 'dificultad'), ': 1, 2 o 3 (o fácil, media, difícil).'),
-          h('li', h('b', 'tipo'), ': «multiple» (4 opciones), «vf» (verdadero o falso), «unir», «ordenar» o «escribir».'),
+          h('li', h('b', 'tipo'), ': «multiple» (4 opciones), «vf» (verdadero o falso), «unir», «ordenar», «escribir», «tocar el mapa», «poner el reloj» o «pagar».'),
           h('li', h('b', 'correcta'), ': el número de la opción (1-4), su letra (A-D) o su texto. En «vf»: verdadero o falso.'),
           h('li', h('b', 'unir'), ': cada opción es una pareja, como gallina=huevos (3 o 4).'),
           h('li', h('b', 'ordenar'), ': las opciones, ya en su orden (de 3 a 5). En «principio» y «final» puedes poner dos rótulos.'),
           h('li', h('b', 'escribir'), ': la respuesta va en «correcta»; la «unidad», aparte. En las opciones, lo que también vale.'),
+          h('li', h('b', 'tocar el mapa'), ': en las opciones, «mapa: El plano del cole» y «zona: patio», con los nombres que salen en el editor. Si valen varias, «zona: patio | huerto».'),
+          h('li', h('b', 'poner el reloj'), ': en una opción, «hora: 16:35». Para contar, añade en otra «pasan: 25» (o «pasan: -25» si es hacia atrás).'),
+          h('li', h('b', 'pagar'), ': en una opción, «precio: 3,40». Para dar el cambio, añade «entrega: 5»; para usar las menos posibles, «forma: menos monedas».'),
           h('li', h('b', 'explicacion'), ': opcional. Se enseña después de responder.'),
           h('li', h('b', 'Imágenes'), ': en un CSV no caben. Ponlas después, al abrir cada pregunta. En un JSON descargado del juego van sus dibujos, pero no las fotos.'),
           h('li', `Máximos: ${limits.questionMax} letras la pregunta (${FORMAT_LIMITS.q.match} al unir y ordenar), ${limits.optionMax} cada respuesta, ${FORMAT_LIMITS.card} cada tarjeta de unir, ${FORMAT_LIMITS.item} cada una de ordenar y ${limits.explanationMax} la explicación.`)),

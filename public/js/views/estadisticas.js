@@ -204,11 +204,11 @@ export default async function view(ctx) {
     const played = (st.byMode ?? []).filter((m) => m.games > 0);
     const rest = (st.byMode ?? []).filter((m) => !(m.games > 0));
     const cards = played.map((m) => {
-      const online = ['quick', 'private'].includes(m.mode);
-      return h('li.estad-mode', { aria: { label: `${m.name}: mejor puntuación ${m.bestScore}, ${m.mode === 'ladder' ? 'peldaño más alto' : 'récord de aciertos'} ${m.bestCorrect}, ${m.games} partidas` } },
+      const online = ['quick', 'private'].includes(m.mode), lights = m.mode === 'tournament';      // en un torneo no hay puntuación: luces
+      return h('li.estad-mode', { aria: { label: `${m.name}: ${lights ? 'récord de luces' : 'mejor puntuación'} ${m.bestScore}, ${m.mode === 'ladder' ? 'peldaño más alto' : 'récord de aciertos'} ${m.bestCorrect}, ${m.games} partidas` } },
         h('span.estad-mode__icon', modeIconEl(m.mode, { size: null })),
         h('span.estad-mode__text', h('span.estad-mode__name', m.name),
-          h('span.estad-mode__best.t-num', fmtNumber(m.bestScore), h('small', ' puntos')),
+          h('span.estad-mode__best.t-num', fmtNumber(m.bestScore), h('small', lights ? ' luces' : ' puntos')),
           h('span.estad-mode__sub', m.mode === 'ladder' ? `Peldaño más alto: ${fmtNumber(m.bestCorrect)}` : `Récord de aciertos: ${fmtNumber(m.bestCorrect)}`),
           h('span.estad-mode__sub', online ? `${plural(m.games, 'partida', 'partidas')} · ${plural(m.wins, 'victoria', 'victorias')}` : plural(m.games, 'partida', 'partidas'))));
     });

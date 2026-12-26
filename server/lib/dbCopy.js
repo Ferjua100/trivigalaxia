@@ -98,8 +98,8 @@ export function emptySessions(db) {
   db.prepare('DELETE FROM sessions').run();
 }
 
-/** De qué tablas de salas guardadas (las del Trivial, las de los crucigramas y las del tablero) hay algo en esta base. */
-export const fullRoomTables = (db) => ['saved_rooms', 'crossword_saved_rooms', 'board_saved_rooms'].filter((table) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)
+/** De qué tablas de salas guardadas (las del Trivial, las de los crucigramas, las del tablero y las mesas de los clásicos) hay algo en esta base. */
+export const fullRoomTables = (db) => ['saved_rooms', 'crossword_saved_rooms', 'board_saved_rooms', 'classic_saved_tables'].filter((table) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)
   && db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get());
 
 /**

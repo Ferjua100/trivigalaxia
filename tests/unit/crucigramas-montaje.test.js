@@ -5,9 +5,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CROSSWORDS, CROSSWORD_MAP_IDS, boardText } from '../../shared/crosswords.js';
-import { BUILD, assign, buildPuzzles, checkPuzzles, stringify } from '../../tools/crosswords/build.mjs';
-import { checkBank, isOfTheme, readBanks, sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
+import { CROSSWORDS, boardText } from '../../shared/crosswords.js';
+import { BUILD, assign, buildPuzzles, checkPuzzles, mountedBanks, stringify } from '../../tools/crosswords/build.mjs';
+import { FIRST_MAPS, checkBank, isOfTheme, readBanks, sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
 import { TEST_BUILD, loadCrosswords, makeBanks, testBanks, testPuzzles, writeCrosswords } from '../fixtures/crosswords.js';
 
 const content = fileURLToPath(new URL('../../content/', import.meta.url));
@@ -28,7 +28,7 @@ test('con los mismos bancos sale lo mismo, letra a letra, y pasa su propia compr
   const again = buildPuzzles(makeBanks(), TEST_BUILD);
   assert.equal(stringify(again), stringify(testPuzzles()));
   assert.deepEqual(checkPuzzles(testBanks(), testPuzzles(), { full: false, dailyGap: TEST_BUILD.dailyGap }).errors, []);
-  assert.equal(Object.values(testPuzzles().maps).flat().length, CROSSWORD_MAP_IDS.length * CROSSWORDS.perMap);
+  assert.equal(Object.values(testPuzzles().maps).flat().length, FIRST_MAPS.length * CROSSWORDS.perMap);
   assert.deepEqual(JSON.parse(stringify(again)), again);
 });
 
@@ -67,7 +67,7 @@ test('el servidor une tableros y textos; sin archivos, sigue sin crucigramas', (
     assert.equal(loadCrosswords(dir, silent), null);
     writeCrosswords(dir);
     const all = loadCrosswords(dir, silent);
-    assert.deepEqual(all.maps, CROSSWORD_MAP_IDS);
+    assert.deepEqual(all.maps, FIRST_MAPS);
     const p = all.get('pirata-20');
     assert.deepEqual([p.kind, p.map, p.zone, p.n, p.tier], ['map', 'pirata', 4, 20, 3]);
     p.rows.forEach((row, i) => { assert.equal(row.key[row.at], p.secret.key[i]); assert.equal(row.start + row.at, p.col); assert.ok(row.start + row.key.length <= p.cols && row.e && row.h); });
@@ -82,9 +82,10 @@ test('el servidor une tableros y textos; sin archivos, sigue sin crucigramas', (
 });
 
 test('los bancos de verdad están completos y lo montado es lo que sale de ellos', (t) => {
-  const { banks, missing } = readBanks(join(content, 'crosswords'));
-  if (missing.length === CROSSWORD_MAP_IDS.length) { t.skip('aún no están en content/crosswords'); return; }
+  const { banks: all, missing } = readBanks(join(content, 'crosswords'));
+  if (missing.length === FIRST_MAPS.length) { t.skip('aún no están en content/crosswords'); return; }
   assert.deepEqual(missing, [], 'faltan bancos');
+  const banks = mountedBanks(all, JSON.parse(readFileSync(join(content, 'crosswords.puzzles.json'), 'utf8')));      // uno nuevo sin montar es un trabajo a medias
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   for (const [id, bank] of Object.entries(banks)) assert.deepEqual(checkBank(bank, id, (ref) => Object.hasOwn(images, ref)).errors, [], id);
   const file = join(content, 'crosswords.puzzles.json');

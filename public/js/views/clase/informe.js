@@ -6,6 +6,8 @@
 //
 // Todo lo que se enseña viene del servidor (API §20.2.15): aquí solo se ordena y se resalta (preguntas que más
 // costaron, alumnos por debajo de la mitad de aciertos). No se calcula ningún resultado.
+// El de un torneo (`kind: 'tournament'`, docs/TORNEO.md §10.2) lleva luces en vez de puntos, y la gente, siempre por orden alfabético: ni puestos ni
+// órdenes de menos a más.
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import {
@@ -19,8 +21,10 @@ import { questionLines, verdictBadge } from './lineas.js';
 import { withPicture, zonesText } from './dibujo.js';
 import { answerText, isNewFormat } from '/shared/formats.js';
 import { handsText, isHands } from '/shared/hands.js';
+import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 
 export const csvHref = (id, section = 'all') => `/api/class-reports/${encodeURIComponent(id)}/csv${section !== 'all' ? `?section=${section}` : ''}`;
+const byName = (a, b) => a.name.localeCompare(b.name, 'es');
 const HELP_BELOW = 50;          // por debajo de este % de aciertos se sugiere reforzar (solo resalta lo que dice el servidor)
 
 const ENDED = {
@@ -41,7 +45,7 @@ function initial(name, team) {
 /* Cuerpo del informe                                                   */
 /* ================================================================== */
 export function ReportBody(report, o = {}) {
-  const r = report;
+  const r = report, tour = r.kind === TOURNAMENT_MODE.id;
   const sum = r.summary ?? {};
   const played = (r.questions ?? []).filter((q) => !q.skipped);
   const teamsById = new Map((r.teams ?? []).map((t) => [t.id, t]));
@@ -51,11 +55,11 @@ export function ReportBody(report, o = {}) {
     StatTile({ icon: 'amigos', value: fmtNumber(sum.players ?? r.players?.length ?? 0), label: (sum.players ?? 0) === 1 ? 'alumno' : 'alumnos', tone: 'info' }),
     StatTile({ icon: 'misiones', value: fmtNumber(sum.questions ?? played.length), label: 'preguntas jugadas', tone: 'accent' }),
     StatTile({ icon: 'check', value: pct(sum.avgCorrectPct), label: 'acierto medio', tone: 'ok' }),
-    StatTile({ icon: 'estrella', value: fmtNumber(Math.round(sum.avgScore ?? 0)), label: 'puntos de media', tone: 'xp' }));
+    tour ? StatTile({ icon: 'estrella', value: fmtNumber(sum.lights ?? 0), label: 'luces entre todos', tone: 'xp' }) : StatTile({ icon: 'estrella', value: fmtNumber(Math.round(sum.avgScore ?? 0)), label: 'puntos de media', tone: 'xp' }));
 
   /* ---------- lo importante: qué repasar y a quién ayudar ---------- */
   const hardest = [...played].sort((a, b) => a.correctPct - b.correctPct || a.index - b.index).slice(0, 3).filter((q) => q.correctPct < 100);
-  const needHelp = [...(r.players ?? [])].filter((p) => p.total > 0 && p.correctPct < HELP_BELOW).sort((a, b) => a.correctPct - b.correctPct);
+  const needHelp = [...(r.players ?? [])].filter((p) => p.total > 0 && p.correctPct < HELP_BELOW).sort(tour ? byName : (a, b) => a.correctPct - b.correctPct);
   const hardPanel = Panel({ pad: 'sm', title: 'Lo que más costó', icon: 'cerebro', class: 'clase-rep__insight' },
     hardest.length
       ? h('ol.clase-rep__hard', hardest.map((q) => h('li',
@@ -67,7 +71,7 @@ export function ReportBody(report, o = {}) {
     needHelp.length
       ? h('div.clase-rep__help',
         h('p.clase-rep__note', `Acertaron menos de la mitad (${plural(needHelp.length, 'alumno', 'alumnos')}):`),
-        h('ul.clase-rep__names', needHelp.map((p) => h('li.clase-rep__name', initial(p.name), h('span', p.name), h('b', pct(p.correctPct))))))
+        h('ul.clase-rep__names', needHelp.map((p) => h('li.clase-rep__name', initial(p.name), h('span', p.name), tour ? null : h('b', pct(p.correctPct))))))
       : h('p.clase-rep__good', (r.players ?? []).length ? 'Todos acertaron al menos la mitad. ¡Buen trabajo!' : 'Nadie llegó a jugar.'));
 
   /* ---------- por pregunta ---------- */
@@ -106,8 +110,8 @@ export function ReportBody(report, o = {}) {
   const studentRow = (p) => {
     const team = teamsById.get(p.team);
     const low = p.total > 0 && p.correctPct < HELP_BELOW;
-    return h('li', { class: ['clase-rep__p', { 'is-low': low, 'is-left': p.left }] },
-      h('span.clase-rep__p-place', { aria: { label: `Puesto ${p.place}` } }, String(p.place)),
+    return h('li', { class: ['clase-rep__p', { 'is-low': low, 'is-left': p.left, 'is-unranked': p.place === null }] },
+      p.place === null ? null : h('span.clase-rep__p-place', { aria: { label: `Puesto ${p.place}` } }, String(p.place)),
       initial(p.name),
       h('span.clase-rep__p-who',
         h('b.clase-rep__p-name', p.name),
@@ -120,14 +124,14 @@ export function ReportBody(report, o = {}) {
       h('span.clase-rep__p-score',
         h('span.clase-rep__p-pct', pct(p.correctPct)),
         ProgressBar({ value: (p.correctPct ?? 0) / 100, color: low ? 'warn' : 'ok', size: 'sm', shine: false, ariaLabel: `Acierto de ${p.name}: ${pct(p.correctPct)}` }),
-        h('span.clase-rep__p-meta', `${p.correct}/${p.total} aciertos · ${p.answered} respondidas · ${secs(p.avgMs)}`)),
-      h('span.clase-rep__p-pts', h('b', fmtNumber(p.score)), h('span', 'puntos')));
+        h('span.clase-rep__p-meta', `${p.correct}/${p.total} aciertos · ${p.answered} respondidas${tour ? '' : ` · ${secs(p.avgMs)}`}`)),
+      h('span.clase-rep__p-pts', tour ? [h('b', fmtNumber(p.lights)), h('span', p.lights === 1 ? 'luz' : 'luces')] : [h('b', fmtNumber(p.score)), h('span', 'puntos')]));
   };
-  let pSort = 'place';
+  let pSort = tour ? 'name' : 'place';
   const paintPs = () => {
     const list = [...(r.players ?? [])];
     if (pSort === 'help') list.sort((a, b) => a.correctPct - b.correctPct || a.place - b.place);
-    if (pSort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    if (pSort === 'name') list.sort(byName);
     mount(pList, list.length ? list.map(studentRow) : h('li', EmptyState({ guide: 'lumi', kind: 'amigos', size: 140, title: 'Sin alumnos', text: 'No entró ningún alumno en esta clase.' })));
   };
   const pTools = h('div.clase-rep__tools', Segmented({ size: 'sm', label: 'Orden de los alumnos', value: pSort, options: [{ value: 'place', label: 'Por puesto' }, { value: 'help', label: 'Menos aciertos primero' }, { value: 'name', label: 'Por nombre' }], onChange: (v) => { pSort = v; paintPs(); } }));
@@ -135,7 +139,7 @@ export function ReportBody(report, o = {}) {
 
   const tabs = [
     { id: 'preguntas', label: 'Por pregunta', icon: 'misiones', content: h('div.clase-rep__tab', qTools, qList) },
-    { id: 'alumnos', label: 'Por alumno', icon: 'amigos', content: h('div.clase-rep__tab', pTools, pList) },
+    { id: 'alumnos', label: 'Por alumno', icon: 'amigos', content: h('div.clase-rep__tab', tour ? null : pTools, pList) },
   ];
   if (r.teams?.length) {
     tabs.push({ id: 'equipos', label: 'Por equipos', icon: 'bandera', content: h('ol.clase-rep__teams', [...r.teams].sort((a, b) => a.place - b.place).map((t) => h('li.clase-rep__team',
@@ -143,7 +147,7 @@ export function ReportBody(report, o = {}) {
   }
 
   const meta = h('p.clase-rep__meta',
-    [fmtDateTime(r.createdAt), `Duración: ${duration(r.durationMs)}`, `${r.seconds} s por pregunta`, `Dificultad ${DIFF_NAME[r.difficulty] ?? '–'}`, `Ritmo: ${PACE_NAME[r.pace] ?? '–'}`, ENDED[r.ended] ?? null]
+    [fmtDateTime(r.createdAt), `Duración: ${duration(r.durationMs)}`, tour ? 'Torneo' : `${r.seconds} s por pregunta`, `Dificultad ${DIFF_NAME[r.difficulty] ?? '–'}`, tour ? null : `Ritmo: ${PACE_NAME[r.pace] ?? '–'}`, ENDED[r.ended] ?? null]
       .filter(Boolean).join(' · '));
   const packs = h('p.clase-rep__packs', h('b', 'Contenido: '), (r.packs ?? []).map((p) => p.name).join(', ') || '–');
 

@@ -1,5 +1,5 @@
 // «Mis clases» (docs/CLASES.md): grupos del profe, deberes y seguimiento, y la parte del alumno.
-// La lógica está en services/groups.js, homework.js y groupProgress.js.
+// La lógica está en services/groups.js, homework.js, groupProgress.js y groupCalc.js (el cálculo mental de los clásicos).
 // OJO con el orden: 'mine', 'join', 'homework' y 'waiting' van ANTES de '/:id'.
 import { Router } from 'express';
 import { GROUPS } from '../../shared/constants.js';
@@ -117,6 +117,10 @@ export default function register(ctx) {
   router.get('/:id/progress/csv', (req, res) => {
     sendCsv(res, progress().progressCsv(req.user.id, groupId(req), daysOf(req)));
   });
+
+  router.get('/:id/calc', (req, res) => { res.json(ctx.services.groupCalc.group(req.user.id, groupId(req), daysOf(req))); });
+
+  router.get('/:id/calc/:userId', (req, res) => { res.json(ctx.services.groupCalc.student(req.user.id, groupId(req), memberId(req), daysOf(req))); });
 
   router.get('/:id/members/:userId', (req, res) => {
     res.json(progress().student(req.user.id, groupId(req), memberId(req), daysOf(req)));

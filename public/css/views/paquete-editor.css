@@ -205,7 +205,6 @@ span.pqe-ready__store { flex-wrap: nowrap; }
 .pqe-form__diff .segmented__opt { flex-direction: row; flex-wrap: wrap; column-gap: .35rem; row-gap: 0; align-content: center; min-height: 3.1rem; }
 .pqe-form__diff .segmented__icon { font-size: 1.15rem; }
 .pqe-form__diff .segmented__sub { flex-basis: 100%; text-align: center; }
-.pqe-form__type .segmented__opt { min-height: 3.1rem; white-space: normal; text-align: center; }
 .pqe-form__foot .btn__sub { font-size: .62em; opacity: .8; }
 @media (hover: hover) { .pqe-form__foot .btn:has(.btn__sub) { --btn-h: max(3.3rem, 48px); line-height: 1.15; } }
 @media (hover: none) { .pqe-form__foot .btn__sub { display: none; } }
@@ -237,8 +236,6 @@ span.pqe-ready__store { flex-wrap: nowrap; }
 .pqe-tf__opt:hover .pqe-tf__face { background: rgba(255, 255, 255, .16); color: var(--text); }
 .pqe-tf__opt input:checked + .pqe-tf__face--v { background: linear-gradient(180deg, #57DB96, #21B36A); color: #05361B; box-shadow: 0 4px 0 #0E7A43; }
 .pqe-tf__opt input:checked + .pqe-tf__face--f { background: linear-gradient(180deg, #FF7F97, #F04466); color: #fff; box-shadow: 0 4px 0 #A81C3B; }
-/* tipo de pregunta: cinco en una fila, también en el móvil */
-.pqe-form .pqe-form__type .segmented__opt { padding-inline: .15rem; font-size: clamp(.82rem, 3.4cqi, 1rem); }
 
 /* ---------- unir, ordenar y escribir (paquetes/tarjetas.js y escribir.js) ---------- */
 .pqe-num { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--pc); color: var(--pc-ink, #fff); box-shadow: inset 0 -3px 0 rgba(3, 5, 25, .2); font: 600 var(--fs-md)/1 var(--font-display); }

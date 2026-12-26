@@ -18,12 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
-import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, TEACHER_FORMATS, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
+import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
 import { handsQuestionErrors, isHands, moneyText } from '../shared/hands.js';
 import { mapQuestionErrors } from '../shared/maps.js';
 import { SOUND_LIMITS } from '../shared/sounds.js';
-import { checkBank, readBanks } from './crosswords/bank.mjs';
-import { buildPuzzles, checkPuzzles, stringify } from './crosswords/build.mjs';
+import { NEW_MAPS, checkBank, readBanks } from './crosswords/bank.mjs';
+import { checkRepeats } from './crosswords/repetidas.mjs';
+import { buildPuzzles, checkPuzzles, mountedBanks, stringify } from './crosswords/build.mjs';
 import { buildGiants, checkExpert, stringifyGiants } from './crosswords/especiales.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,7 +46,7 @@ export const MAP_PACK = { firstNumber: 401, perDifficulty: 50, perMap: 10, perZo
 // una respuesta (o un monedero) sale más de `perAnswer` (o `perPurse`) veces.
 export const HANDS_PACK = { firstNumber: 501, goal: 25, goalIn: ['relojes', 'dinero'], perAnswer: 2, perPurse: 2 };
 /** Unir, ordenar y escribir: lo que va en content/format-questions y lo que puede llevar sonido. Tocar el mapa va en su propio archivo. */
-const isCardFormat = (t) => TEACHER_FORMATS.includes(t);
+const isCardFormat = (t) => ['match', 'order', 'write'].includes(t);
 const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
 const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 // el signo menos cuenta: «−5 °C» no es «5 °C»
@@ -530,7 +531,10 @@ export function kindOfPack(pack) {
 
 /** Los bancos de crucigramas y lo montado con ellos. Sin ningún banco no hay nada que comprobar. @returns {number} archivos con errores */
 function checkCrosswords(hasImage) {
-  const { banks, missing } = readBanks(join(root, 'content/crosswords'));
+  const { banks: all, missing } = readBanks(join(root, 'content/crosswords'));
+  const file = join(root, 'content/crosswords.puzzles.json');
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : null;
+  const banks = text ? mountedBanks(all, JSON.parse(text)) : all;      // un mapa nuevo sin montar no existe para el juego
   const ids = Object.keys(banks);
   if (!ids.length) return 0;
   let bad = 0;
@@ -542,10 +546,10 @@ function checkCrosswords(hasImage) {
   };
   console.log('');
   for (const id of ids) { const { errors, warnings } = checkBank(banks[id], id, hasImage); say(`crucigramas ${id}`, `${banks[id].words?.length ?? 0} palabras`, errors, warnings); }
-  if (missing.length) { say('crucigramas', `faltan bancos: ${missing.join(', ')}`, ['los mapas son doce']); return bad; }
+  if (missing.length) { say('crucigramas', `faltan bancos: ${missing.join(', ')}`, ['los doce primeros tienen que estar']); return bad; }
   if (bad) return bad;
-  const file = join(root, 'content/crosswords.puzzles.json');
-  const text = existsSync(file) ? readFileSync(file, 'utf8') : null;
+  const notYet = NEW_MAPS.filter((id) => !banks[id]);
+  if (notYet.length) console.log(`· crucigramas: mapas nuevos sin montar (no salen en el juego): ${notYet.join(', ')}`);
   if (!text) { say('crucigramas montados', 'no están', ['móntalos con node tools/crosswords/build.mjs']); return bad; }
   const errors = checkPuzzles(banks, JSON.parse(text)).errors;
   if (!errors.length && text !== stringify(buildPuzzles(banks))) errors.push('no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs');
@@ -558,6 +562,10 @@ function checkCrosswords(hasImage) {
   }
   const giantsFile = join(root, 'content/crosswords.giants.json'), special = buildGiants(banks, { maps });
   if ((existsSync(giantsFile) ? readFileSync(giantsFile, 'utf8') : stringifyGiants({ ...special.giants, maps: {} })) !== stringifyGiants(special.giants)) special.errors.push('lo montado no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs');
+  if (notYet.length < NEW_MAPS.length) {
+    const repeats = checkRepeats(banks, { puzzles: JSON.parse(text), giants: JSON.parse(readFileSync(giantsFile, 'utf8')) });
+    say('crucigramas, palabras repetidas', `${NEW_MAPS.length - notYet.length} mapas nuevos`, repeats.errors, repeats.warnings);
+  }
   say('crucigramas gigantes', `${Object.keys(special.giants.maps).length} de ${ids.length}`, special.errors, special.warnings);
   return bad;
 }

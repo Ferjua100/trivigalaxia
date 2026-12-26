@@ -271,7 +271,7 @@ test('exportar e importar: JSON y CSV con todo, las fotos no viajan y se avisa',
   const { details } = await fails(raw(''), 400, 'validation');
   assert.deepEqual([details.valid, details.errors.map((e) => [e.row, e.field])], [1, [[3, undefined], [4, 'q'], [4, 'a']]]);
   assert.deepEqual((await ok(raw('onlyValid=1'))).imported, 1);
-  assert.deepEqual((await ok(profe.client.get('/api/custom-packs'))).csvExtraColumns, ['opcion5', 'opcion6', 'opcion7', 'opcion8', 'unidad', 'principio', 'final']);
+  assert.deepEqual((await ok(profe.client.get('/api/custom-packs'))).csvExtraColumns, ['opcion5', 'opcion6', 'opcion7', 'opcion8', 'unidad', 'principio', 'final', 'mapa', 'zona', 'chincheta', 'mira', 'hora', 'reloj', 'salto', 'empieza', 'pasan', 'precio', 'entrega', 'monedero', 'forma']);
 });
 
 test('tienda: 10 preguntas del tipo que sean, no baja de ahí, y el alumno lo compra y lo juega', async (t) => {

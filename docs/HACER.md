@@ -269,8 +269,11 @@ Las medidas están en `DIAL`: la corta lleva el asa a la mitad del radio y la la
 - Las partidas, salas y clases guardadas con nivel 1 o 2 siguen y no sacan estas preguntas. `VIEWS_VERSION` sube a **10** (la 9 es de otra mejora).
 - Lo que una pieza cargada con `import()` pida nuevo va en archivos nuevos (`/shared/hands.js`, `/js/ui/clock.js`, `/js/ui/pay.js`), nunca como algo nuevo dentro de uno de siempre.
 - **Volver a la versión anterior**: esa versión no lee `hands-questions`; una partida a medias con una de estas preguntas contesta «Esa pregunta ya no está disponible.» (leído en el código, sin probar).
-- **Paquetes de profe**: todavía no. `clock` y `pay` no están en `TEACHER_FORMATS`. Servidor e importador (JSON y CSV) contestan en su fila «Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.»; en el CSV se reconocen `reloj`, `agujas`, `poner el reloj`, `pagar`, `monedas`, `dinero` y `cambio`. El editor no las ofrece.
-- **Para añadirlo después**: los dos tipos en `TEACHER_FORMATS`; una migración que los admita en la tabla (`HANDS_KEYS` va en `extra`); en el editor, el mismo `ClockBoard` para poner la hora buena y un monedero con + y −; en el CSV, columnas `hora` y `monedero`. `handsErrors()` ya valida todo eso y sus mensajes se pueden enseñar.
+- **Paquetes de profe**: se pueden crear (`docs/API.md` §16, `docs/FORMATOS.md` §5). `tidyHands()` de `shared/teacher-formats.js` pasa lo que escribe una persona («16:35», «3,40») a la forma de este documento y pone lo que falte; después se comprueba con `handsErrors()`. Lo usan el servidor y el editor.
+- **Lo que sale solo**: la esfera con números; el salto de 5 minutos, o de 1 si la hora lo pide; dónde empieza el reloj (la hora de salida o las 12:00, y otra si esa es la respuesta); la hora final con `base` y `shift`, el cambio con `cost` y `paid`; y el monedero (`autoPurse`: siempre se puede pagar con él, sobran piezas y no se
+  contesta con una sola, menos en 1 céntimo).
+- **Lo que en las oficiales es obligatorio y aquí no** (`handsQuestionErrors`: el enunciado que dice «iguales», la pieza única, vaciar el monedero…) se queda en consejos: `handsAdvice()`.
+- **Cuántas salen**: en una partida solo con paquetes de profe, las que haya, sin tope. En Contrarreloj y en la Escalera no salen: si no hay de otras, se dice.
 
 ## 12. Para probar sin esperar a nadie
 
@@ -298,7 +301,7 @@ Cada archivo es de una sola parte. Lo compartido de este contrato (`shared/hands
 | `server/services/groupProgress.js`, `review.js`, `dailyChallenge.js`, `games.js`, `soloEngine.js`, `groups/attempts.js` | Comprobar que valen tal cual; `groupProgress` manda además `solution` |
 | `server/realtime/lib/engine.js` | `tally()` (**rama propia antes de `Array.isArray(correct)`**) y la lista `['write', 'tap']` que oculta la respuesta a los demás |
 | `server/realtime/board-lib/*` | Comprobar: ya va por niveles. Que los minijuegos sigan sin sacarlas |
-| `server/services/custom/{text,validate,csv}.js` | `NO_HANDS_YET` y sus palabras. Hoy `validate.js` contestaría lo de los mapas |
+| `server/services/custom/{formats,csv}.js`, `shared/teacher-formats.js` | Los paquetes de profe (§11) |
 
 **B · Pantallas.** Pruebas nuevas en `tests/unit/hacer-pantallas.test.js` y `tests/integration/hacer-navegador.test.js`; `docs/CLIENT.md`.
 

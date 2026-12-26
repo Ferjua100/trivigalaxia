@@ -148,7 +148,7 @@ test('eventos: los oyentes devuelven recompensas acumuladas; un oyente roto no r
   assert.equal(events.listenerCount('answer'), 3);
   assert.throws(() => events.on('', () => {}), TypeError);
   assert.throws(() => events.on('answer', 'no-fn'), TypeError);
-  assert.equal(GAME_EVENTS.length, 18);
+  assert.equal(GAME_EVENTS.length, 20);
 });
 
 test('eventos: los oyentes corren en la transacción de quien emite', async (t) => {

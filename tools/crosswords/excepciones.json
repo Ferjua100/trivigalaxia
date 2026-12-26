@@ -1,0 +1,1261 @@
+{
+ "tren": {
+  "HOY": {
+   "con": [
+    "HOYO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "COPA": {
+   "con": [
+    "COPO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PAZ": {
+   "con": [
+    "PAQUETE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "RATO": {
+   "con": [
+    "RATON"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "BARRA": {
+   "con": [
+    "BARRO",
+    "BARRER"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "POLILLA": {
+   "con": [
+    "POLAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "POSTE": {
+   "con": [
+    "POSTAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CANTINA": {
+   "con": [
+    "CANTAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CALLAR": {
+   "con": [
+    "CALLE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "BANQUETE": {
+   "con": [
+    "BANCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "RACION": {
+   "con": [
+    "RAZON",
+    "RAQUETA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "SED": {
+   "con": [
+    "SEDA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "LLAMA": {
+   "con": [
+    "LLAMAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "FUNDA": {
+   "con": [
+    "FUNDIR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PUNTO": {
+   "con": [
+    "PUNTERIA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "ASCUA": {
+   "con": [
+    "ASCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CHUCHU": {
+   "con": [
+    "CHUCHE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CORREO": {
+   "con": [
+    "CORREA",
+    "CORRER",
+    "CORRAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PASTA": {
+   "con": [
+    "PASTOR",
+    "PASTILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "VACIO": {
+   "con": [
+    "VACA",
+    "VACACIONES",
+    "VAQUERO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CERILLA": {
+   "con": [
+    "QUERER"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "JADEAR": {
+   "con": [
+    "JADE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "MOQUETA": {
+   "con": [
+    "MOCO",
+    "MOZO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "MOZO": {
+   "con": [
+    "MOCO",
+    "MOQUETA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "QUINQUE": {
+   "con": [
+    "CINCO",
+    "QUINCE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "COLINA": {
+   "con": [
+    "COLIN"
+   ],
+   "tipo": "parecida",
+   "motivo": "COLINA es un monte bajo; COLÍN, un palito de pan"
+  }
+ },
+ "granja": {
+  "COZ": {
+   "con": [
+    "COCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PAJA": {
+   "con": [
+    "PAJE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "BALDE": {
+   "con": [
+    "BALDOSA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "COCHINO": {
+   "con": [
+    "COCHE",
+    "CHINA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PANA": {
+   "con": [
+    "PAN",
+    "PANAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "GORRION": {
+   "con": [
+    "GORRA",
+    "GORRO",
+    "GORRINO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "GRANADA": {
+   "con": [
+    "GRANIZO",
+    "GRANO",
+    "GRANERO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "AVENA": {
+   "con": [
+    "AVENIDA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "LADRAR": {
+   "con": [
+    "LADRILLO",
+    "LADRON"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CEPA": {
+   "con": [
+    "CEPILLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CHOZA": {
+   "con": [
+    "CHOCAR",
+    "CHOQUE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CUADRA": {
+   "con": [
+    "CUADRO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "GRANERO": {
+   "con": [
+    "GRANIZO",
+    "GRANADA",
+    "GRANO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "GANADO": {
+   "con": [
+    "GANAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CORRAL": {
+   "con": [
+    "CORRER",
+    "CORREO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "MASIA": {
+   "con": [
+    "MASA",
+    "MAS"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "POLLO": {
+   "con": [
+    "REPOLLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CAQUI": {
+   "con": [
+    "CAZADORA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "JUDIA": {
+   "con": [
+    "JUDO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "SOSO": {
+   "con": [
+    "SOS"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "COL": {
+   "con": [
+    "COLA",
+    "COLADOR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PULGA": {
+   "con": [
+    "PULGON",
+    "PULGAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "REPOLLO": {
+   "con": [
+    "POLLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CORTIJO": {
+   "con": [
+    "CORTEZA",
+    "CORTINA",
+    "CORTAR",
+    "CORTO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CORDERO": {
+   "con": [
+    "CORDON"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  }
+ },
+ "castillo": {
+  "TORNEO": {
+   "con": [
+    "TORNADO"
+   ],
+   "tipo": "parecida",
+   "motivo": "no es de la familia de TORNADO: uno es una competición de caballeros y otro, un viento"
+  },
+  "CARPA": {
+   "con": [
+    "CARPETA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el pez del foso no es de la familia de CARPETA"
+  },
+  "CAPILLA": {
+   "con": [
+    "CAPA"
+   ],
+   "tipo": "parecida",
+   "motivo": "iglesia pequeña: no es una capa pequeña"
+  },
+  "GUISANTE": {
+   "con": [
+    "GUISO"
+   ],
+   "tipo": "parecida",
+   "motivo": "la bolita verde: no es de la familia de GUISO"
+  },
+  "PELEA": {
+   "con": [
+    "PELAR",
+    "PELO"
+   ],
+   "tipo": "parecida",
+   "motivo": "no es de la familia de PELAR: una es una riña y otro, quitar la piel"
+  },
+  "FARAON": {
+   "con": [
+    "FARO",
+    "FARERA"
+   ],
+   "tipo": "parecida",
+   "motivo": "rey de Egipto: no es de la familia de FARO"
+  },
+  "SORTEO": {
+   "con": [
+    "RESORTE"
+   ],
+   "tipo": "parecida",
+   "motivo": "no es de la familia de RESORTE: uno es una rifa y otro, un muelle"
+  },
+  "MARCO": {
+   "con": [
+    "MARZO",
+    "MARQUES",
+    "MARCA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el del cuadro: no es de la familia de MARZO, MARQUÉS ni MARCA"
+  }
+ },
+ "pasteleria": {
+  "BOL": {
+   "con": [
+    "BOLOS"
+   ],
+   "tipo": "parecida",
+   "motivo": "el bol no es de la familia de los bolos ni de la bolsa"
+  },
+  "PAR": {
+   "con": [
+    "PARADA"
+   ],
+   "tipo": "parecida",
+   "motivo": "par (pareja) no es de la familia de parada ni de parque"
+  },
+  "POCO": {
+   "con": [
+    "POZO"
+   ],
+   "tipo": "parecida",
+   "motivo": "poco no es de la familia de pozo"
+  },
+  "MANGO": {
+   "con": [
+    "MANGUERA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la fruta (o el mango de la sartén) no es de la familia de manguera"
+  },
+  "CORTAR": {
+   "con": [
+    "CORTEZA",
+    "CORTINA",
+    "CORTES",
+    "CORTIJO",
+    "CORTO"
+   ],
+   "tipo": "parecida",
+   "motivo": "cortar con tijeras y corto (poca longitud) no son la misma palabra ni se parecen las pistas"
+  },
+  "COLADOR": {
+   "con": [
+    "COLA",
+    "COL"
+   ],
+   "tipo": "parecida",
+   "motivo": "colador viene de colar, no de cola"
+  },
+  "RODILLO": {
+   "con": [
+    "RODILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "rodillo viene de rodar, no de rodilla"
+  },
+  "BUFE": {
+   "con": [
+    "BUFON"
+   ],
+   "tipo": "parecida",
+   "motivo": "bufé no es de la familia de bufón"
+  },
+  "COLOCAR": {
+   "con": [
+    "LOZA",
+    "LOCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "colocar no es de la familia de loco"
+  },
+  "PEDAZO": {
+   "con": [
+    "PEDAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "pedazo no es de la familia de pedal"
+  },
+  "PULGAR": {
+   "con": [
+    "PULGON",
+    "PULGA"
+   ],
+   "tipo": "parecida",
+   "motivo": "pulgar (el dedo) no es de la familia de pulga ni de pulgón"
+  },
+  "TERMINAR": {
+   "con": [
+    "TERMINAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "QUERER": {
+   "con": [
+    "CERILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CROCANTE": {
+   "con": [
+    "CROQUETA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "COLIN": {
+   "con": [
+    "COLINA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PARIENTE": {
+   "con": [
+    "PARADA",
+    "PAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "MARGARINA": {
+   "con": [
+    "MARGARITA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "RICO": {
+   "con": [
+    "RIZO",
+    "RIZOS"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CACAO": {
+   "con": [
+    "CAZADORA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "JUGOSO": {
+   "con": [
+    "JUGAR",
+    "JUGUETE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "LOZA": {
+   "con": [
+    "COLOCAR",
+    "LOCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "loza no es de la familia de colocar ni de loco"
+  },
+  "LUNES": {
+   "con": [
+    "LUNA",
+    "LUNAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "es un día de la semana: su nombre viene de la Luna, pero no es una variante suya y la pista es muy distinta"
+  },
+  "MARTES": {
+   "con": [
+    "MARTE",
+    "MARTILLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "es un día de la semana: su nombre viene del dios Marte, pero no es una variante suya y la pista es muy distinta"
+  },
+  "CORO": {
+   "con": [
+    "CORAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "el grupo que canta; CORAL, en lo publicado, es el del mar"
+  }
+ },
+ "oeste": {
+  "MAZO": {
+   "con": [
+    "MAQUETA",
+    "MAQUINA"
+   ],
+   "tipo": "parecida",
+   "motivo": "mazo no es de la familia de maqueta ni de máquina"
+  },
+  "FILON": {
+   "con": [
+    "FILA",
+    "FILO"
+   ],
+   "tipo": "parecida",
+   "motivo": "filón de oro no es de la familia de filo"
+  },
+  "MORSE": {
+   "con": [
+    "MORSA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el código morse no es de la familia de morsa"
+  },
+  "CERRO": {
+   "con": [
+    "CERRADURA"
+   ],
+   "tipo": "parecida",
+   "motivo": "cerro (monte) no es de la familia de cerrojo"
+  },
+  "ARDUO": {
+   "con": [
+    "ARDILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "arduo no es de la familia de ardilla"
+  },
+  "JACA": {
+   "con": [
+    "JAQUE"
+   ],
+   "tipo": "parecida",
+   "motivo": "jaca (caballo pequeño) no es de la familia de jaque"
+  },
+  "NADIE": {
+   "con": [
+    "NADAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "nadie no es de la familia de nadar"
+  },
+  "DESIERTO": {
+   "con": [
+    "DESIERTA"
+   ],
+   "tipo": "repetida",
+   "motivo": "es el paisaje del mundo; lo publicado es DESIERTA, el adjetivo de la isla sin gente"
+  },
+  "BALADA": {
+   "con": [
+    "BALON"
+   ],
+   "tipo": "parecida",
+   "motivo": "la balada (canción) no es de la familia de balón"
+  },
+  "PERDON": {
+   "con": [
+    "PERDIDO",
+    "PERDER"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "TORRIDO": {
+   "con": [
+    "TORRE"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "PRIMERO": {
+   "con": [
+    "PRIMO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "LOCO": {
+   "con": [
+    "LOZA",
+    "COLOCAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "LADO": {
+   "con": [
+    "LADERA"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "CORTO": {
+   "con": [
+    "CORTEZA",
+    "CORTINA",
+    "CORTAR",
+    "CORTIJO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "RODEO": {
+   "con": [
+    "RODILLA",
+    "RODILLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "AGUILA": {
+   "con": [
+    "AGIL"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "MANADA": {
+   "con": [
+    "MANO"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "VAQUERO": {
+   "con": [
+    "VACA",
+    "VACACIONES"
+   ],
+   "tipo": "repetida",
+   "motivo": "es la palabra que hace el mundo; en lo publicado solo sale la vaca, que es el animal, y aquí es la persona"
+  },
+  "JAMAS": {
+   "con": [
+    "JAMON"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "DESPACIO": {
+   "con": [
+    "PAQUETE",
+    "PAZ"
+   ],
+   "tipo": "parecida",
+   "motivo": "se escriben parecido, pero no son de la misma familia"
+  },
+  "GUISO": {
+   "con": [
+    "GUISANTE"
+   ],
+   "tipo": "parecida",
+   "motivo": "guisante no viene de guiso"
+  }
+ },
+ "nieve": {
+  "ESQUI": {
+   "con": [
+    "ESQUINA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el deporte: no es de la familia de ESQUINA ni de ESQUILAR"
+  },
+  "META": {
+   "con": [
+    "METAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "la línea de llegada: no es de la familia de METAL"
+  },
+  "MOCO": {
+   "con": [
+    "MOZO",
+    "MOQUETA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el de la nariz: no es de la familia de MOZO ni de MOQUETA"
+  },
+  "MARZO": {
+   "con": [
+    "MARQUES",
+    "MARCO",
+    "MARCA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el mes: no es de la familia de MARCO, MARCA ni MARQUÉS"
+  },
+  "VENDA": {
+   "con": [
+    "VENDER"
+   ],
+   "tipo": "parecida",
+   "motivo": "la tira de tela: no es de la familia de VENDER"
+  },
+  "HOMBRO": {
+   "con": [
+    "HOMBRE"
+   ],
+   "tipo": "parecida",
+   "motivo": "parte del cuerpo: no es de la familia de HOMBRE"
+  },
+  "MEJILLA": {
+   "con": [
+    "MEJILLON"
+   ],
+   "tipo": "parecida",
+   "motivo": "la cara: no es de la familia de MEJILLÓN"
+  },
+  "CEJA": {
+   "con": [
+    "QUEJA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la de la frente: no es de la familia de QUEJA"
+  },
+  "MES": {
+   "con": [
+    "MESA",
+    "MESILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el del calendario: no es de la familia de MESA"
+  },
+  "PODIO": {
+   "con": [
+    "PODAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "el escalón de quien gana: no es de la familia de PODAR"
+  },
+  "CAMPEON": {
+   "con": [
+    "CAMPISTA"
+   ],
+   "tipo": "parecida",
+   "motivo": "quien gana: no es de la familia de CAMPISTA"
+  },
+  "POLAR": {
+   "con": [
+    "POLILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "del polo: no es de la familia de POLILLA"
+  },
+  "LIRON": {
+   "con": [
+    "LIRA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el animal: no es de la familia de LIRA"
+  },
+  "GOL": {
+   "con": [
+    "GOLOSO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el del fútbol y el hockey: no es de la familia de GOLOSO"
+  },
+  "FILO": {
+   "con": [
+    "FILA",
+    "FILON"
+   ],
+   "tipo": "parecida",
+   "motivo": "el borde que corta: no es una FILA ni un FILÓN"
+  },
+  "FUNDIR": {
+   "con": [
+    "FUNDA"
+   ],
+   "tipo": "parecida",
+   "motivo": "derretir: no es de la familia de FUNDA"
+  },
+  "CASTOR": {
+   "con": [
+    "CASTILLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el animal: no es de la familia de CASTILLO"
+  },
+  "TEJON": {
+   "con": [
+    "TEJADO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el animal: no es de la familia de TEJADO"
+  },
+  "PASTILLA": {
+   "con": [
+    "PASTOR",
+    "PASTA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la medicina: no es de la familia de PASTOR"
+  },
+  "COPO": {
+   "con": [
+    "COPA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el de nieve: no es de la familia de COPA"
+  },
+  "CIMA": {
+   "con": [
+    "QUIMERA"
+   ],
+   "tipo": "parecida",
+   "motivo": "lo más alto: no es de la familia de QUIMERA"
+  },
+  "MORSA": {
+   "con": [
+    "MORSE"
+   ],
+   "tipo": "parecida",
+   "motivo": "el animal: no es el código MORSE"
+  },
+  "SOLO": {
+   "con": [
+    "SOL"
+   ],
+   "tipo": "parecida",
+   "motivo": "sin compañía: no es de la familia de SOL"
+  },
+  "CHALE": {
+   "con": [
+    "CHAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "la casa: no es de la familia de CHAL"
+  },
+  "TOCAR": {
+   "con": [
+    "TOQUILLA"
+   ],
+   "tipo": "parecida",
+   "motivo": "con la mano: no es de la familia de TOQUILLA"
+  },
+  "LUGE": {
+   "con": [
+    "LUGAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "el trineo de carreras: no es de la familia de LUGAR"
+  },
+  "CORDON": {
+   "con": [
+    "CORDERO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el de la bota: no es de la familia de CORDERO"
+  },
+  "TENIS": {
+   "con": [
+    "TENEDOR"
+   ],
+   "tipo": "parecida",
+   "motivo": "el deporte: no es de la familia de TENEDOR"
+  },
+  "DESLIZAR": {
+   "con": [
+    "LIQUIDO"
+   ],
+   "tipo": "parecida",
+   "motivo": "mover sobre el hielo: no es de la familia de LÍQUIDO"
+  },
+  "LOTERIA": {
+   "con": [
+    "LOTO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el sorteo: no es de la familia de LOTO"
+  }
+ },
+ "magia": {
+  "TIZA": {
+   "con": [
+    "TIQUE"
+   ],
+   "tipo": "parecida",
+   "motivo": "la de la pizarra: no es de la familia de TIQUE"
+  },
+  "COMA": {
+   "con": [
+    "COMEDOR"
+   ],
+   "tipo": "parecida",
+   "motivo": "el signo de puntuación: no es de la familia de COMEDOR"
+  },
+  "LINEA": {
+   "con": [
+    "LINO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el trazo: no se parece a LINO"
+  },
+  "SABIO": {
+   "con": [
+    "SABADO"
+   ],
+   "tipo": "parecida",
+   "motivo": "quien sabe mucho: no es de la familia de SÁBADO"
+  },
+  "MARCA": {
+   "con": [
+    "MARQUES",
+    "MARZO",
+    "MARCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "señal; no es marco ni mar"
+  },
+  "SILUETA": {
+   "con": [
+    "SILO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el contorno: no es de la familia de SILO"
+  },
+  "LIRIO": {
+   "con": [
+    "LIRA",
+    "LIRON"
+   ],
+   "tipo": "parecida",
+   "motivo": "la flor: no es de la familia de LIRA"
+  },
+  "LOTO": {
+   "con": [
+    "LOTERIA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la flor de agua: no es de la familia de LOTERÍA"
+  },
+  "CINCO": {
+   "con": [
+    "QUINQUE",
+    "QUINCE"
+   ],
+   "tipo": "parecida",
+   "motivo": "dos números distintos: cinco y quince"
+  },
+  "QUINCE": {
+   "con": [
+    "QUINQUE",
+    "CINCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el número: no es de la familia de QUINQUÉ"
+  },
+  "JADE": {
+   "con": [
+    "JADEAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "la piedra: no es de la familia de JADEAR"
+  },
+  "NUEVE": {
+   "con": [
+    "NUEVO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el número: no es de la familia de NUEVO"
+  },
+  "MARTE": {
+   "con": [
+    "MARTILLO",
+    "MARTES"
+   ],
+   "tipo": "parecida",
+   "motivo": "es el planeta; martes es el día de la semana"
+  },
+  "LISTA": {
+   "con": [
+    "LISTO"
+   ],
+   "tipo": "parecida",
+   "motivo": "la de nombres: no es de la familia de LISTO"
+  },
+  "LENTE": {
+   "con": [
+    "RELENTE",
+    "LENTO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el cristal: no es de la familia de LENTO"
+  },
+  "LAVA": {
+   "con": [
+    "LAVADORA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la del volcán: no es de la familia de LAVADORA"
+  },
+  "LIQUIDO": {
+   "con": [
+    "DESLIZAR"
+   ],
+   "tipo": "parecida",
+   "motivo": "ni sólido ni gas: no es de la familia de DESLIZAR"
+  },
+  "TOMILLO": {
+   "con": [
+    "TOMO"
+   ],
+   "tipo": "parecida",
+   "motivo": "la planta: no es de la familia de TOMO"
+  },
+  "QUIMERA": {
+   "con": [
+    "CIMA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el ser imaginario: no es de la familia de CIMA"
+  },
+  "PIZCA": {
+   "con": [
+    "PIZZA"
+   ],
+   "tipo": "parecida",
+   "motivo": "un poquito: no es de la familia de PIZZA"
+  },
+  "GRUMO": {
+   "con": [
+    "GRUMETE"
+   ],
+   "tipo": "parecida",
+   "motivo": "el bulto de la papilla: no es de la familia de GRUMETE"
+  },
+  "MAS": {
+   "con": [
+    "MASA"
+   ],
+   "tipo": "parecida",
+   "motivo": "el signo: no es de la familia de MASA"
+  },
+  "CHAPUZA": {
+   "con": [
+    "CHAPUZON"
+   ],
+   "tipo": "parecida",
+   "motivo": "lo mal hecho: no es de la familia de CHAPUZÓN"
+  },
+  "ARCILLA": {
+   "con": [
+    "ARCO"
+   ],
+   "tipo": "parecida",
+   "motivo": "el barro de modelar: no es de la familia de ARCO"
+  },
+  "LEJIA": {
+   "con": [
+    "LEJOS"
+   ],
+   "tipo": "parecida",
+   "motivo": "el líquido de limpiar: no es de la familia de LEJOS"
+  },
+  "VOCAL": {
+   "con": [
+    "VOZ"
+   ],
+   "tipo": "parecida",
+   "motivo": "la letra: no es la VOZ"
+  },
+  "SEÑO": {
+   "con": [
+    "SEÑAL"
+   ],
+   "tipo": "parecida",
+   "motivo": "la maestra: no es de la familia de SEÑAL"
+  },
+  "MARGARITA": {
+   "con": [
+    "MARGARINA"
+   ],
+   "tipo": "parecida",
+   "motivo": "la flor: no es MARGARINA"
+  },
+  "TOMO": {
+   "con": [
+    "TOMILLO"
+   ],
+   "tipo": "parecida",
+   "motivo": "libro de una colección; no es un tomillo"
+  },
+  "BAMBU": {
+   "con": [
+    "BAMBA"
+   ],
+   "tipo": "parecida",
+   "motivo": "es una planta; bamba es un bollo"
+  },
+  "DOSIS": {
+   "con": [
+    "DOS"
+   ],
+   "tipo": "parecida",
+   "motivo": "cantidad de medicina; no es el número dos"
+  },
+  "PLANETA": {
+   "con": [
+    "PLAN"
+   ],
+   "tipo": "parecida",
+   "motivo": "astro; no es planta ni plan"
+  }
+ },
+ "aeropuerto": {
+  "MISION": {
+   "con": [
+    "MISA"
+   ],
+   "tipo": "parecida",
+   "motivo": "una tarea importante: no es de la familia de MISA"
+  }
+ }
+}

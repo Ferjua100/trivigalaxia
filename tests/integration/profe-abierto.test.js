@@ -6,6 +6,7 @@ import { CATALOG, DEFAULT_EQUIPPED } from '../../shared/catalog.js';
 import { ADVENTURE } from '../../shared/constants.js';
 import { CROSSWORD_MAPS, giantFrame } from '../../shared/crosswords.js';
 import { GUIDES } from '../../shared/guides.js';
+import { FIRST_MAPS } from '../../tools/crosswords/bank.mjs';
 import { startSolo, range } from '../cruci-solo-kit.js';
 import { newTeacher } from '../clases-kit.js';
 import { LEAVE } from '../escalera-kit.js';
@@ -13,7 +14,7 @@ import { fails, ok, playToEnd, startGame } from '../solo-kit.js';
 import { privateRoom, readyAndStart, startOnlineServer, waitError, waitPhase, waitRoom } from '../rt-kit.js';
 import { TEST_PACKS, configOf, ok as boardOk, fails as boardFails, startBoardServer } from '../tablero-kit.js';
 
-const LAST = CROSSWORD_MAPS.at(-1).id, FIRST = CROSSWORD_MAPS[0].id;
+const LAST = FIRST_MAPS.at(-1), FIRST = CROSSWORD_MAPS[0].id;
 const PACK_IDS = ['alfa', 'beta', 'gamma', 'delta', 'nivel', 'estrellas', 'racha', 'logro'];
 const PAID_FRAME = CATALOG.frame.find((item) => item.obtain.type === 'coins').id;
 /** Uno de cada tipo por cada forma de conseguirlo: monedas, gemas, nivel, liga, logro, cofre, gigante. */

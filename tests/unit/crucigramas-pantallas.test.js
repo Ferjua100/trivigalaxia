@@ -175,10 +175,12 @@ test('de una partida se vuelve al mapa, y de un experto, al mapa en experto', ()
   assert.deepEqual([c.faltanFilas(1), c.faltanFilas(7), c.faltanCrucigramas(1), c.faltanCrucigramas(3)], ['Te falta 1 fila', 'Te faltan 7 filas', 'te falta 1', 'te faltan 3']);
 });
 
-test('los doce mapas tienen hito gigante, noche y marco', async () => {
-  const { CROSSWORD_MAP_IDS, giantFrame } = await import('../../shared/crosswords.js'), { FRAMES } = await import('../../shared/catalog.js');
+test('los mapas que hay tienen hito gigante, noche y marco', async () => {
+  const { giantFrame } = await import('../../shared/crosswords.js'), { FRAMES } = await import('../../shared/catalog.js');
   const hitos = readFileSync(here('public/js/art/crucigramas/gigantes.js'), 'utf8'), noche = readFileSync(here('public/js/art/crucigramas/experto.js'), 'utf8').split('const NOCHE = ')[1];
-  for (const id of CROSSWORD_MAP_IDS) {
+  // los montados: uno nuevo que aún se está escribiendo no sale en el juego (docs/CRUCIGRAMAS.md §14)
+  for (const id of Object.keys(JSON.parse(readFileSync(here('content/crosswords.puzzles.json'), 'utf8')).maps)) {
+    assert.ok(existsSync(here(`public/js/art/crucigramas/mapas/${id}.js`)), id);
     assert.ok(existsSync(here(`public/js/art/crucigramas/gigantes/${id}.js`)), id); assert.ok(FRAMES.some((x) => x.id === giantFrame(id)), id);
     assert.match(hitos, new RegExp(`\\b${id}: \\[`), id); assert.match(hitos, new RegExp(`\\b${id}: '`), id); assert.match(noche, new RegExp(`\\b${id}: \\{`), id);
   }

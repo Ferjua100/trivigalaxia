@@ -115,7 +115,7 @@ public/
         views/             UNA PANTALLA POR ARCHIVO · dev-kit.js, dev-maqueta-inicio.js, dev-maqueta-partida.js (referencias)
                            y sus piezas en subcarpetas (partida/, resultados/, escalera/ = la Escalera estelar, §10.2…)
         art/               arte SVG por código (§9) + art.css
-  dev/                     galería de arte (art.html, art.js, art.css) y muestras sin servidor: guías, tablero, crucigramas y poner el reloj y pagar (hacer.html)
+  dev/                     galería de arte (art.html, art.js, art.css) y muestras sin servidor: guías, tablero, crucigramas, poner el reloj y pagar (hacer.html) y torneo (torneo.html, lo de quien juega; torneo-pizarra.html, la pizarra: con ?n=25, un torneo entero)
 tools/dev-static.mjs       servidor estático de desarrollo (el único)
 tools/gen-art-icons.mjs    regenera public/icons/* desde el arte (con dev-static en marcha)
 ```
@@ -187,6 +187,7 @@ export default async function view(ctx) {
 | `route` | `{ name, pattern, auth, title, chrome, nav, music, transition, ... }` (lo registrado) |
 | `direction` | `'forward'` \| `'back'` \| `'replace'` |
 | `navigate(to, opts)` | `navigate('/tienda')`, `navigate('/planeta/:id', { params: { id } })`. `opts: { replace, transition: 'pop'\|'fade'\|'slide'\|'hyperspace'\|'none', params, query, force }`. Devuelve `Promise<boolean>` (false si una guarda de salida lo impidió) |
+| `leaving` | `true` si ya se está abriendo otra pantalla. Antes de que una pantalla se vaya **sola** a otra parte (le han cerrado la sala, por ejemplo) hay que mirarlo: si no, puede adelantarse a lo que el jugador acaba de pedir. Desde fuera, `router.coming` |
 | `back(fallback = '/')` | vuelve atrás; si la app se abrió directamente aquí, va a `fallback` |
 | `signal` | `AbortSignal` que se aborta al salir. Pásalo a `api.get(..., { signal })`, `wait(ms, signal)`, `animate(el, kf, { signal })` |
 | `onCleanup(fn)` | registra limpieza |
@@ -459,7 +460,8 @@ Otras reglas del router:
 | `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados. El asistente de `/registro` tiene 6 pasos: **¿Quién?** («Alumno o alumna» / «Profe: es una cuenta de profe»; con «Profe» aparece el campo «Contraseña de adultos del juego» y se envía `teacher: true` + `adultPassword` en `POST /api/auth/register`; si `GET /api/auth/register-options` dice `teacher.available: false`, se explica que falta configurarla y solo se puede seguir como alumno), Apodo, Contraseña, Curso (para profes, «¿Con qué curso trabajas?»), Avatar y Código. Los errores con `details.field` `adultPassword`/`teacher` (o `adult_password_locked`) vuelven al primer paso. La contraseña de adultos nunca se guarda en el borrador (sessionStorage) |
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
 | `/juegos` | `juegos.js` | pantalla completa, sin menú: «¿A qué jugamos hoy?» (§4.10 quinquies) |
-| `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9; gigantes y nivel experto, §13.11. `/crucigramas/mapas/:map?nivel=experto` abre ese mapa en experto (si aún no lo tiene abierto, sale el normal) |
+| `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9; gigantes y nivel experto, §13.11. `/crucigramas/mapas/:map?nivel=experto` abre ese mapa en experto (si aún no lo tiene abierto, sale el normal). Los ocho últimos mapas tienen de fondo una imagen de `/img/crucigramas/`, que solo se pide al entrar en ellos (docs/CRUCIGRAMAS.md, «Arte») |
+| `/clasicos/…` | `clasicos*.js` | los juegos de mesa: docs/CLASICOS.md §2.2. `/clasicos` (menú), `/clasicos/mias`, `/clasicos/:juego/crear`, `/clasicos/:juego/rapida` y `/clasicos/mesa/:code` (espera, mesa y final; `?mirar=1`, sin sentarse) |
 | `/inicio` | `inicio.js` | hub, el del Trivial |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
@@ -469,12 +471,14 @@ Otras reglas del router:
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio. Si la partida es una Escalera estelar, la juega `escalera/juego.js` (§10.2) |
 | `/resultados` | `resultados.js` | `music: false` |
 | `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala. Si el juego se actualiza, lo dice y sigue buscando sin perder el turno (§4.10 ter) |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false`. Si el juego se actualiza, nadie sale de la pantalla (§4.10 ter) |
+| `/torneo`, `/torneo/:code` | `torneo.js`, `torneo-sala.js` | crear un torneo con amigos · la sala de quien juega, de clase o con amigos, `music: false`; sus piezas, en `torneo-sala/` (docs/TORNEO.md §12.2) |
+| `/clase/torneo/:code` | `torneo-pizarra.js` | la pizarra de un torneo de clase. Es solo la puerta: la pantalla es `clase/torneo-pizarra.js` y sus piezas, `clase/torneo/` (docs/TORNEO.md §12.3) |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
 | `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5. Monedas de premio (`profe-premios.js`): `openGiftDialog` («Dar monedas», en la clase y en la ficha) y `GiftHistory` («Últimos premios», en la pestaña Alumnos). La ficha enlaza con la contraseña nueva: `/adultos?seccion=cuentas&alumno=<apodo>` |
 | `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos, dificultades y preguntas con sonido (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
@@ -576,6 +580,14 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
   juego se abre otra vez la sala, con el mismo sitio.
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
 - **Si la sala no se ha podido recuperar** llega `room_closed` con `server_closing`: aviso claro y salida.
+- **Un duelo de torneo** (`rc.room.mode === 'duel'`) solo lo pinta la sala del torneo. Si otra pantalla se lo encuentra, `roomTarget(room)` de `online/room-path.js` dice adónde llevar. Una `session` sin sala no lo borra: solo
+  `room_closed` o un `to_state`.
+
+### 4.10 ter bis `online/tournament-client.js` — el torneo
+
+`import { tournaments } from '/js/online/tournament-client.js'`: `tour`, `you` y `people` son lo último de `to_state` y `to_people`; se anuncia con `'state'`, `'people'`, `'pulse'`, `'moment'`… (la lista, en su cabecera). El duelo sigue en
+`room-client.js`: la pantalla mira los dos. Lo que se pinta igual en el móvil y en la pizarra sale de `ui/torneo/escenas.js` (`telon`, `cielo`, `sorteo`, `regla`, `copa` y `momento`; cada una devuelve `{ el, stop }`) y las piezas pequeñas, de
+`ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 
@@ -586,8 +598,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'10'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; y poner el reloj y pagar, docs/HACER.md) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=10`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=12`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -654,9 +666,9 @@ hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero
 
 ### 4.10 quinquies `games.js` — los juegos de la aplicación
 
-Dos juegos (Trivial y Crucigramas) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8.
+Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, y lo de los Clásicos, docs/CLASICOS.md §2.
 
-- **De quién es una ruta**: `game: 'trivia' | 'crosswords'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
+- **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
 - **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.
 - **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
 - **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.
@@ -664,6 +676,14 @@ Dos juegos (Trivial y Crucigramas) con la misma cuenta. El registro es `GAMES`; 
 - **La celebración del nuevo día** no sale al elegir juego: se guarda (`views/inicio/dia-pendiente.js`) y sale en el primer inicio que se abra, el de cualquiera de los dos (`views/inicio/saludo.js`).
 - **Lo común en el inicio de otro juego**: `CommonPrizes(ctx)` (`views/inicio/premios.js`): premio de hoy, misiones, cofres y logros, con sus avisos.
 - **Ayudas de crucigramas como premio** (cofres, misiones, regalos del profe): `ui/help-prize.js` tiene el dibujo, el nombre y lo que hace cada una.
+
+### 4.10 sexies Clásicos (`views/clasicos*`, `online/tables-client.js`)
+
+- `online/tables-client.js` (`tables`) es lo único que habla con el servidor: `room` es siempre el último `tb_room`, y las pantallas se pintan con él entero. Tira los que traen un `seq` menor y repite lo que
+  estuviera a medias tras un corte, con el mismo `rid`. No se adelanta nada en la pantalla: la jugada se ve cuando la mesa la da por buena.
+- `views/clasicos-sala.js` es el armazón y cambia entre `espera.js`, `mesa.js` y `final.js`. Lo que se abre solo (los dibujos de la primera vez) espera a `onShow`: al cambiar de pantalla se cierran los avisos.
+- **Nada de `shared/clasicos/calculo.js` en `public/`**: ahí están los resultados, los trucos y los peldaños. Lo vigila `tests/unit/clasicos-contrato.test.js`.
+- Muestras sin servidor: `/dev/clasicos.html` (las pantallas) y `/dev/clasicos-mesa.html` (la mesa, con los 33 ejemplos de `dev/clasicos-ejemplos.js`), con `node tools/dev-static.mjs`.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -1029,6 +1049,7 @@ withMap(nodo, q, { correct, names });                                           
 - **Corregir**: bandera si se acierta; si no, la brújula salta de lo tocado a la buena. `placeTags()` busca sitio a los nombres para que no se pisen ni se salgan. `note` es el texto de debajo cuando no se saben los nombres (ficha del alumno).
 - **Tamaño**: `setMedia(q)` pone `--map-ar` (ancho entre alto) y `maps.css` reparte la pantalla: de pie, a lo ancho; tumbado, el enunciado a la izquierda y el mapa a la derecha, de arriba abajo. En otra pantalla, el alto máximo se pone con `--map-max`.
 - **Avisos**: `preloadPictures()` acepta también direcciones `/maps/….json`. Las piezas que se reparten con `import()` (clase, mis clases) piden `MapThumb` y `withMap` a `/js/ui/map.js`, nunca a `ui/index.js` (§4.10 quater); para ellas está `views/clase/dibujo.js`.
+- **Marcar varias** (editor): con `many: true` cada toque pone o quita una zona, que queda en verde con su nombre; no hay «Comprobar». Los nombres se le dan en `question.names`. `onChange([n, …])`, `value()` y `setValue([n, …])` van con listas; `lookAt(n)` acerca el mapa a una zona, `label` cambia lo que dice el lector de pantalla y `keys: false` deja libres las teclas del resto de la página.
 - El mapa de «Pruébalo aquí» (Ayuda y `#/dev/kit`) es `views/ayuda/mapa.js` y no pide nada al servidor.
 
 #### Poner el reloj y pagar — `clock.js` y `pay.js` + `css/hands.css`
@@ -1057,6 +1078,26 @@ withHands(nodo, q, { correct });                                                
 - **Corregir**: las agujas giran hasta la buena y se quedan en gris las que se habían puesto, siempre con ✓ y ✗. En el dinero, la suma, la frase y «Una forma buena», o la caja registradora si está bien. Sonidos: `clockTick`, `clockWind`, `chime`, `coinLift`, `coinDrop`, `coinBack`, `noteDrop` y `cashbox`. Con menos movimiento, todo aparece ya en su sitio.
 - **Tamaño**: `setMedia(q)` pone `is-hands` en el `.gplay`; el reloj y el monedero se quedan con el sitio que sobra (`cqw`/`cqh`). De pie, debajo del enunciado; tumbado, a la derecha. En un móvil bajo, los botones van en las esquinas de la esfera. La clase (`.clase-play`) y el tablero (`.via-q`) tienen sus reglas al final de `hands.css`. En otra pantalla, el máximo se pone con `--clk-max` y `--pay-h`.
 - `QuestionCard` ya no parte «3,40 €» en dos renglones.
+
+#### El editor de preguntas — `views/paquetes/` + `css/views/paquete-editor.css` y `paquete-hacer.css`
+
+Los tres tipos de hacer se crean **haciéndolos**, con las mismas piezas con las que se juegan. El editor no dibuja mapas, relojes ni monedas.
+
+| Archivo | Qué hay |
+|---|---|
+| `tipos.js` | `TYPES` (nombre, pista y ejemplo de los ocho), `TypeArt(t)` (el dibujito) y `TypePicker()` (`radiogroup` con flechas) |
+| `tocar.js`, `mapas.js` | `TapBox`: seis mapas a mano, la galería con buscador (`openMapPicker`, que también encuentra «Teruel» en Provincias), el mapa con `many`, la lista de nombres y «Estás aquí». `loadMaps()` pide `GET /api/custom-maps` una sola vez y solo al elegir este tipo |
+| `reloj.js` | `ClockBox`: `ClockBoard` para poner la hora, o escribirla; esfera, salto, varias horas y «Contar minutos». Si la hora no cabe en el salto elegido, el salto baja solo y lo dice |
+| `pagar.js` | `PayBox`: precio, forma (justo, cambio o menos monedas), monederos preparados y sus piezas con + y −. Dice al momento si se puede pagar |
+| `formulario.js` | los errores, cada uno en su campo. En los tres de hacer, el foco va primero a la respuesta: si falla y el enunciado está vacío no se pide la pregunta, porque sale sola al arreglarla |
+| `propuestas.js` | `propose(borrador) → { q, x }`: el enunciado y la explicación que salen de la respuesta. Sin pantalla |
+| `borrador.js` | del dato guardado a lo que se está escribiendo y al cuerpo de la API (`toDraft`, `toPayload`, `samePrint`, `restore`), y `keepOf()`: lo que conserva la pregunta siguiente |
+| `jugable.js` | `drawable(borrador)` para la vista previa y «Probar»; `shown(q)`: una de mapa guardada lleva en `map` la **clave**, y las piezas quieren el dibujo (`mapView`) |
+
+- Una caja nueva cumple `box.paint()`, `box.clear()`, `box.place(campo, posición, mensaje, opciones) → nodo | null` (el error, junto a su campo) y `box.focusFirst()`, y avisa con `onChange()`.
+- **Propuestas**: mientras el texto siga siendo el propuesto (`autoQ`, `autoX`), cambia con la respuesta. En cuanto alguien lo toca, no se vuelve a cambiar.
+- **Un mapa nuevo** del servidor sale solo en la galería. **Un tipo nuevo**: `TYPES`, su caja, `OWN` y `toPayload` de `borrador.js`, `propuestas.js`, `jugable.js` y la plantilla de `importar.js`.
+- Pruebas: `tests/unit/editor-tipos-cliente.test.js` y `tests/integration/editor-tipos-navegador.test.js`.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 

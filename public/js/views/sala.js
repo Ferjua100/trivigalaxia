@@ -121,11 +121,18 @@ export default async function sala(ctx) {
   /* ================================================================ */
   /* instantáneas                                                      */
   /* ================================================================ */
+  /** Un duelo del torneo no se pinta aquí, que saldrían puestos y puntos: lo hace la sala del torneo. */
+  function toTournament(room) {
+    leaving = true;
+    const [path, to] = roomTarget(room);
+    return ctx.navigate(path, { ...to, replace: true });
+  }
   const pick = (snap) => (snap.room.phase === 'lobby' ? 'lobby' : snap.room.phase === 'finished' ? 'final' : 'game');
 
   function onRoom(snap, prev) {
     if (leaving) return;
     if (!snap) { onSeatLost(prev); return; }
+    if (snap.room.tournament) { toTournament(snap.room); return; }
     if (snap.room.code !== code) { leaving = true; ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true }); return; }
     if (snap.you.role === 'host' && snap.room.mode === 'class') { leaving = true; ctx.navigate('/clase/:code', { params: { code }, replace: true }); return; }
     lostReason = null;
@@ -174,7 +181,7 @@ export default async function sala(ctx) {
     }
     if (reason?.type === 'left') {
       // salí desde otra pestaña (o acepté una invitación): si en un momento no hay otra sala, al centro online
-      ctx.timeout(() => { if (!leaving && !rc.snapshot) { leaving = true; ctx.navigate(home(), { replace: true }); } }, 700);
+      ctx.timeout(() => { if (!leaving && !ctx.leaving && !rc.snapshot) { leaving = true; ctx.navigate(home(), { replace: true }); } }, 700);
       return;
     }
     // sin motivo: el asiento se perdió con la conexión caída (pasó el margen) o la sala ya no existe
@@ -199,6 +206,7 @@ export default async function sala(ctx) {
     try {
       const session = await rc.connect({ guest: true });
       if (leaving) return;
+      if (session.room?.tournament) { toTournament(session.room); return; }
       if (rc.snapshot?.room.code === code && session.room?.here !== false) { onRoom(rc.snapshot, null); return; }
       if (session.room?.code === code) { await rc.resumeRoom(); return; }                 // recarga, otra pestaña…
       if (session.room && PLAYING.includes(session.room.phase)) {
@@ -242,6 +250,18 @@ export default async function sala(ctx) {
     }
   }
 
+  // Un código que no es de una sala del Trivial puede ser de otro juego (un enlace viejo, o la banda de una pestaña de antes): se le lleva a él.
+  let elsewhere;
+  async function findGame(e) {
+    loading('Un momento…');
+    const { room } = await ctx.api.get(`/online/rooms/${code}`, { query: { juegos: 1, tablero: 1, mesas: 1, torneo: 1 }, signal: ctx.signal, retries: 1 }).catch(() => ({ room: null }));
+    if (leaving || ctx.signal.aborted) return;
+    elsewhere = room?.game && room.game !== 'trivia' ? room : null;
+    if (!elsewhere) { joinFailed(e); return; }
+    const [path, to] = roomTarget({ code, game: elsewhere.hub === 'tables' ? 'classics' : elsewhere.game });      // en Clásicos, `game` es el juego de mesa
+    leaving = true; ctx.navigate(path, { ...to, replace: true });
+  }
+
   function joinFailed(e) {
     if (offReason(e)) {
       clearMemo(code);
@@ -249,9 +269,10 @@ export default async function sala(ctx) {
       return;
     }
     const toJoin = Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } });
-    switch (e.code) {
+    switch (e.code === 'wrong_phase' && e.details?.game ? 'already_in_room' : e.code) {       // justo ahora le han sentado en un duelo del torneo
       case 'client_outdated': dropScreen(); kind = 'notice'; mount(host, NewVersion({ text: 'Recarga la página para seguir jugando. Tu sitio está guardado.' })); break;
       case 'room_not_found':
+        if (elsewhere === undefined) { findGame(e); break; }
         clearMemo(code);
         notice({ mood: 'think', title: 'Esta sala ya no existe', text: 'Puede que la partida haya terminado o que el código no sea correcto.', actions: [btnHome(), toJoin] }); break;
       case 'room_full':

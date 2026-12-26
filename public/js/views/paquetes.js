@@ -30,6 +30,7 @@ import { StoreStrip } from './paquetes/tienda.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { openExportDialog } from './paquetes/exportar.js';
 import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
+import * as jugable from './paquetes/jugable.js';
 import * as importar from './paquetes/importar.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
 import { onControl, onPacksChanged } from '/js/core/control.js';
@@ -157,7 +158,7 @@ export default async function paquetes(ctx) {
         q.image ? PictureThumb(q.image, { size: 'md', zoom: true }) : null,
         SoundLine(q),
         q.optionImages ? OptionThumbs({ images: q.optionImages, labels: q.o, correct: q.a }) : null,
-        isNewFormat(q.t) && q.t !== 'write' ? FormatAnswer(q) : h('p.pq-read__a', h('span.sr-only', 'Respuesta correcta: '), icon('check', { size: 18 }), h('span', right(q))),
+        isNewFormat(q.t) && q.t !== 'write' ? FormatAnswer(jugable.shown(q), { correct: q.correct }) : h('p.pq-read__a', h('span.sr-only', 'Respuesta correcta: '), icon('check', { size: 18 }), h('span', right(q))),
         q.optionImages || !others(q).length ? null : h('p.pq-read__rest', `Otras respuestas: ${others(q).join(' · ')}`))))
         : h('p', 'Este paquete no tiene preguntas.'),
       actions: [],

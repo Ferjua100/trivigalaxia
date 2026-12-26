@@ -315,7 +315,7 @@ test('marcos: cerrados hasta terminar su gigante; ni se compran ni salen en cofr
   assert.ok(!droppableItems(['comun', 'raro', 'epico', 'legendario']).some((i) => i.id.startsWith('gigante-')));
   for (let i = 0; i < 400; i += 1) assert.ok(!solo.services.shop.dailyOffer(new Date(MONDAY + i * DAY).toISOString().slice(0, 10)).id.startsWith('gigante-'));
   for (const { id } of CROSSWORD_MAPS) assert.ok(findItem('frame', giantFrame(id)), id);
-  assert.equal(CATALOG.frame.filter((i) => i.obtain.type === 'giant').length, 12);
+  assert.equal(CATALOG.frame.filter((i) => i.obtain.type === 'giant').length, CROSSWORD_MAPS.length);
 
   await solo.finish(ana, 'g-barrio');
   assert.equal((await solo.ok(ana.client.post('/api/inventory/equip', { kind: 'frame', id: 'gigante-barrio' }))).equipped.frame, 'gigante-barrio');

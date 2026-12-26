@@ -35,6 +35,7 @@ const PENDING = {
       streak > 1 && { icon: 'fuego', text: `${streak} días seguidos` },
     ];
   },
+  classics: (n) => [n.classics?.table && { icon: 'jugar', text: 'Vuelve a tu mesa' }],
 };
 
 export const pendingOf = (id, notices, o = {}) => (PENDING[id]?.(notices ?? {}, o) ?? []).filter(Boolean).slice(0, 4);

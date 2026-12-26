@@ -4,6 +4,7 @@
 //   import { loadCrosswords, solutionOf } from '../fixtures/crosswords.js';
 //   const s = solutionOf(loadCrosswords(srv.config.CONTENT_DIR).get('pirata-01'));   // { secret: 'BALOMI', rows: ['TOBALU', …] }
 //
+// Son los doce primeros mapas, los que tienen dibujos en cualquier copia. Con `crosswords: 'todos'`, también los nuevos (docs/CRUCIGRAMAS.md §14).
 // Los diarios empiezan el 2026-01-01 y son 30: después se repiten (así cualquier día de los tests tiene el suyo).
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,13 +12,14 @@ import { createRng } from '../../server/lib/rng.js';
 import { CROSSWORD_MAP_IDS } from '../../shared/crosswords.js';
 import { loadCrosswords } from '../../server/lib/crosswordContent.js';
 import { buildPuzzles, stringify } from '../../tools/crosswords/build.mjs';
+import { FIRST_MAPS } from '../../tools/crosswords/bank.mjs';
 import { TEST_IMAGES } from './packs.js';
 
 const CONSONANTS = 'BCDFGHJLMNÑPRSTVZ', VOWELS = 'AEIOU';
 export const TEST_BUILD = Object.freeze({ dailyStart: '2026-01-01', dailyDays: 30, onlinePerLevel: 8, dailyGap: 3 });
 
 /** Bancos con la forma de los de verdad (220 palabras y 30 secretas), sin sentido pero con todas las letras y alguna tilde. */
-export function makeBanks(ids = CROSSWORD_MAP_IDS) {
+export function makeBanks(ids = FIRST_MAPS) {
   const rng = createRng('bancos de prueba'), seen = new Set();
   const make = (length) => {
     for (;;) {
@@ -37,14 +39,14 @@ export function makeBanks(ids = CROSSWORD_MAP_IDS) {
   }));
 }
 
-let made = null;
-const build = () => { if (!made) { const banks = makeBanks(); made = { banks, puzzles: buildPuzzles(banks, TEST_BUILD) }; } return made; };
+const made = {};
+const build = (all = false) => (made[all] ??= ((banks) => ({ banks, puzzles: buildPuzzles(banks, TEST_BUILD) }))(makeBanks(all ? CROSSWORD_MAP_IDS : FIRST_MAPS)));
 export const testBanks = () => build().banks;
 export const testPuzzles = () => build().puzzles;
 
-/** Escribe content/crosswords/*.json y content/crosswords.puzzles.json en esa carpeta de contenido. */
-export function writeCrosswords(dir) {
-  const { banks, puzzles } = build();
+/** Escribe content/crosswords/*.json y content/crosswords.puzzles.json en esa carpeta de contenido. @param {{ all?: boolean }} [o] all: con los mapas nuevos */
+export function writeCrosswords(dir, { all = false } = {}) {
+  const { banks, puzzles } = build(all);
   mkdirSync(join(dir, 'crosswords'), { recursive: true });
   for (const [id, bank] of Object.entries(banks)) writeFileSync(join(dir, 'crosswords', `${id}.json`), JSON.stringify(bank));
   // los de los mensajes secretos son los de verdad: el banco extra (con K, Q, W, X e Y, que en los inventados no hay) y los preparados

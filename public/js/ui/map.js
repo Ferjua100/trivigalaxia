@@ -4,6 +4,7 @@
 //   const board = MapBoard({ question: q, onSelect: (zona) => enviar(zona) });   // q.map = { src, w, h, pin }
 //   board.reveal({ correct: [8], chosen: 5, texts: { 8: 'Aragón', 5: 'Navarra' } });
 //   MapBoard({ readOnly: true })                  // pizarra: sin tocar; al corregir, reveal({ correct, chosen: null, texts, votes: { 8: 14 } })
+//   MapBoard({ many: true, onChange: (zonas) => … })  // para quien escribe la pregunta: cada toque marca o desmarca una zona, con su nombre (q.names)
 //   MapThumb(q, { correct: [8], chosen: 5, names })  // el mapa en pequeño, para listas e informes; `zoom` lo abre en grande
 //
 // Tocar elige y se puede cambiar; «Comprobar» manda. Las zonas pequeñas se tocan acercando el mapa: lo hace solo cuando el dedo cae
@@ -95,6 +96,7 @@ export function MapBoard(o = {}) {
   let locked = false, revealed = null, turn = 0, tries = 0;   // tries: veces que no ha bajado el mapa de esta pregunta
   let view = null, scale = 1, moving = 0, animateIn = true;
   let marks = [], tags = [];
+  const picks = new Map();                                 // con `many`: las zonas marcadas y su dibujo
 
   /* ---------- armazón ---------- */
   const layer = h('div.tmap__marks', { aria: { hidden: 'true' } });
@@ -109,10 +111,10 @@ export function MapBoard(o = {}) {
   const verdict = h('p.tmap__verdict'); verdict.hidden = true;
   const line = h('div.tmap__line', verdict);
   // con el móvil y un lector de pantalla no hay flechas: tres botones que solo encuentra él
-  const steps = o.readOnly ? null : h('div.sr-only', { role: 'group', aria: { label: 'Moverse por el mapa' } }, [['Zona anterior', () => step(-1)], ['Zona siguiente', () => step(1)], ['Elegir esta zona', () => pick(cursor)]]
+  const steps = o.readOnly ? null : h('div.sr-only', { role: 'group', aria: { label: 'Moverse por el mapa' } }, [['Zona anterior', () => step(-1)], ['Zona siguiente', () => step(1)], [o.many ? 'Marcar o quitar esta zona' : 'Elegir esta zona', () => pick(cursor)]]
     .map(([text, onClick]) => h('button', { type: 'button', tabindex: '-1', 'on:click': () => { if (active()) onClick(); } }, text)));
   const body = h('div.tmap-box', h('div.tmap__room', frame), o.readOnly ? null : tools, line, about, steps);
-  const shell = boardShell(o, { t: 'tap', label: 'Toca el mapa', body, hint: 'Toca un sitio del mapa y pulsa Comprobar.', reset: null, check: () => el.check() });
+  const shell = boardShell(o, { t: 'tap', label: o.label ?? 'Toca el mapa', body, hint: 'Toca un sitio del mapa y pulsa Comprobar.', reset: null, check: () => el.check() });
   const { el } = shell;
   line.prepend(shell.hint);
   const active = () => !o.readOnly && !locked && !revealed && !!map;
@@ -221,8 +223,26 @@ export function MapBoard(o = {}) {
     host.append(single[kind].g);
   }
   const lift = (g, from = 0) => { if (!reducedMotion()) animate(g.querySelector('.tz__up'), [{ transform: `scale(${from ? .9 : .97})` }, { transform: 'scale(1.05)', offset: .45 }, { transform: 'none' }], { duration: 420, easing: 'ease-out', fill: 'none' }); };
+  const nameOf = (n) => capital(q.names?.[n] ?? '');
+  /** Con `many`, las marcadas van en verde, como al corregir, y las acompaña su nombre. También se dice el de la que hay bajo el ratón. */
+  function paintMany() {
+    for (const [n, node] of picks) if (!node) { const shape = zoneShape(zoneOf(n), 'ok'); picks.set(n, shape); art2d.lift.append(shape); }
+    setShape('hot', active() && !picks.has(hot) ? hot : null, art2d.lift);
+    setShape('cursor', active() && frame.classList.contains('has-cursor') ? cursor : null, art2d.top);
+    const named = new Map([...picks.keys()].map((n) => [n, 'ok'])), near = frame.classList.contains('has-cursor') ? cursor : hot;
+    if (near !== null && !picks.has(near) && nameOf(near)) named.set(near, 'near');
+    const same = (mark) => mark.pin || named.get(mark.n) === mark.kind;
+    if (marks.every(same) && marks.filter((mark) => !mark.pin).length === named.size) return;
+    clearMarks(same);
+    for (const [n, kind] of named) if (!marks.some((mark) => mark.n === n)) {
+      const zone = zoneOf(n), room = Math.min(34, (zone.line ? 8 : Math.max(zone.r, zone.ring ?? 0)) * scale);
+      Object.assign(addMark(zone.x, zone.y, kind === 'ok' ? Dot('ok') : h('i'), { cls: 'tmark--dot', up: room, side: room, down: kind === 'ok' && picks.size > 1 ? 0 : room, tag: { kind, nodes: [kind === 'ok' ? glyph('check') : null, h('b', nameOf(n))] }, must: kind === 'near' || picks.size < 7 }), { n, kind });
+    }
+    if (view) { placeMarks(); placeTexts(); }
+  }
   function paint() {
-    if (map) {
+    if (map && o.many) paintMany();
+    else if (map) {
       setShape('pick', revealed ? null : picked, art2d.lift);
       setShape('hot', active() && hot !== picked ? hot : null, art2d.lift);
       setShape('cursor', active() && frame.classList.contains('has-cursor') ? cursor : null, art2d.top);
@@ -240,8 +260,16 @@ export function MapBoard(o = {}) {
   }
 
   /* ---------- elegir ---------- */
+  function toggle(n) {
+    const on = !picks.has(n);
+    if (on) picks.set(n, null); else { picks.get(n)?.remove(); picks.delete(n); }
+    cursor = n; hot = null; sfx.play(on ? 'pop' : 'key'); paint();
+    if (on) lift(picks.get(n), 1);
+    shell.say(`${nameOf(n)}: ${on ? 'marcada' : 'quitada'}.`); o.onChange?.(el.value());
+  }
   function pick(n, { quiet = false } = {}) {
     if (!active() || !zoneOf(n)) return;
+    if (o.many) { toggle(n); return; }
     const same = n === picked;
     picked = n; cursor = n; hot = null;
     if (!quiet && o.sound !== false) sfx.play(same ? 'key' : 'pop');
@@ -258,7 +286,7 @@ export function MapBoard(o = {}) {
     if (zoom <= 1) { if (zone === null) ripple(x, y); return; }
     sfx.play('whoosh');
     go(zoomAround(map, view.zoom * zoom, x, y, (x - view.x) / view.w, (y - view.y) / view.h));   // lo tocado no se va de debajo del dedo
-    say(zone === null ? 'Toca otra vez' : '¿Es esta? Si no, toca otra');
+    say(zone === null ? 'Toca otra vez' : o.many ? '¿Es esta? Si no, tócala otra vez' : '¿Es esta? Si no, toca otra');
     if (zone === null) shell.say('El mapa se ha acercado. Toca otra vez.');
   }
   /** En el mar no pasa nada: una onda pequeña dice que el toque ha llegado. */
@@ -337,7 +365,7 @@ export function MapBoard(o = {}) {
     cursor = n; frame.classList.add('has-cursor');
     if (!isInView(view, zone.x, zone.y, 0.12)) go(viewAt(map, view.zoom, zone.x, zone.y), 260);
     paint(); sfx.play('tick');
-    shell.say(`${sayZone(map, n)}${n === picked ? '. Es la que has elegido' : ''}.`);
+    shell.say(o.many ? `${nameOf(n)}${picks.has(n) ? ', marcada' : ''}. ${sayZone(map, n)}.` : `${sayZone(map, n)}${n === picked ? '. Es la que has elegido' : ''}.`);
   }
   const step = (by) => { const at = map.zones.findIndex((zone) => zone.n === cursor); moveTo(map.zones[at < 0 ? 0 : Math.min(map.zones.length - 1, Math.max(0, at + by))].n); };
   /** @returns {boolean} si la tecla era para el mapa */
@@ -358,7 +386,7 @@ export function MapBoard(o = {}) {
     if (key === 'PageDown' || key === 'PageUp') { step(key === 'PageDown' ? 1 : -1); return true; }
     if (key === 'Home' || key === 'End') { moveTo(map.zones.at(key === 'Home' ? 0 : -1).n); return true; }
     if (key === 'Enter' || key === ' ') {
-      if (picked !== null && (cursor === picked || !frame.classList.contains('has-cursor'))) el.check();
+      if (!o.many && picked !== null && (cursor === picked || !frame.classList.contains('has-cursor'))) el.check();
       else pick(cursor ?? middleZone(map, view));
       return true;
     }
@@ -398,10 +426,11 @@ export function MapBoard(o = {}) {
     frame.setAttribute('role', o.readOnly ? 'img' : 'application');
     frame.setAttribute('aria-label', o.readOnly ? `${map.alt} ${pinText(map, pin)}`.trim() : map.alt);
     if (!o.readOnly) { frame.setAttribute('aria-roledescription', 'mapa'); frame.setAttribute('aria-describedby', about.id); frame.tabIndex = 0; }
-    about.textContent = `${pinText(map, pin)} Muévete con las flechas. Con Intro eliges la zona y, si lo pulsas otra vez, compruebas.`.trim();
+    about.textContent = `${pinText(map, pin)} Muévete con las flechas. ${o.many ? 'Con Intro marcas la zona o la quitas.' : 'Con Intro eliges la zona y, si lo pulsas otra vez, compruebas.'}`.trim();
     if (pin) addMark(pin.x, pin.y, Here(pin.look), { cls: 'tmark--here', up: 17, side: 17, tag: { kind: 'here', nodes: 'Estás aquí' }, must: true }).pin = true;
     show(view); settle();
     if (picked !== null && !zoneOf(picked)) picked = null;
+    for (const n of picks.keys()) if (zoneOf(n)) picks.set(n, null); else picks.delete(n);      // el dibujo es nuevo
     paint();
     if (animateIn && frame.isConnected && !reducedMotion()) animate(art2d.svg, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'spring', fill: 'backwards' });
     if (revealed) paintReveal(revealed);
@@ -495,18 +524,25 @@ export function MapBoard(o = {}) {
   el.setQuestion = (next, { animate: anim = o.animateIn !== false, value = null } = {}) => {
     q = next.map ? next : { ...next, map: { src: null, w: 4, h: 3, pin: null } };
     cancelAnimationFrame(moving); fingers.clear(); gesture = null; hideBubble();
-    picked = Number.isInteger(value) ? value : null; cursor = null; hot = null; locked = false; revealed = null; animateIn = anim;
+    picks.clear(); if (o.many) for (const n of value ?? []) picks.set(n, null);
+    picked = !o.many && Number.isInteger(value) ? value : null; cursor = null; hot = null; locked = false; revealed = null; animateIn = anim;
     el.classList.remove('is-revealed', 'is-locked');
     frame.classList.remove('has-cursor', 'is-zoomed', 'is-over');
     tries = 0;
     body.style.setProperty('--map-ar', (q.map.w / q.map.h || 4 / 3).toFixed(4));
     verdict.hidden = true; verdict.textContent = '';
-    shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint();
+    shell.actions.hidden = !!o.readOnly || !!o.many; shell.sent(false); shell.paintHint();
     load(); nameCheck(); paint();
     return el;
   };
-  el.value = () => picked;
-  el.setValue = (v) => { picked = Number.isInteger(v) && (!map || zoneOf(v)) ? v : null; paint(); return el; };
+  el.value = () => (o.many ? [...picks.keys()] : picked);
+  el.setValue = (v) => {
+    if (o.many) {
+      const next = new Set(v);
+      for (const [n, node] of picks) if (!next.has(n)) { node?.remove(); picks.delete(n); }
+      for (const n of next) if (!picks.has(n) && (!map || zoneOf(n))) picks.set(n, null);
+      paint(); return el;
+    } picked = Number.isInteger(v) && (!map || zoneOf(v)) ? v : null; paint(); return el; };
   el.reset = () => { if (revealed) return el; locked = false; el.classList.remove('is-locked'); shell.sent(false); el.setValue(null); if (map) go(wholeView(map)); o.onChange?.(null); return el; };
   el.check = () => {
     if (o.readOnly || locked || revealed) return el;
@@ -518,6 +554,14 @@ export function MapBoard(o = {}) {
   };
   el.lock = () => { locked = true; hot = null; el.classList.add('is-locked'); frame.classList.remove('has-cursor', 'is-over'); paint(); return el; };
   el.unlock = () => { if (revealed) return el; locked = false; el.classList.remove('is-locked'); shell.sent(false); paint(); return el; };
+  /** Lleva la vista a una zona elegida fuera del mapa (de la lista de nombres), acercándose si es pequeña. */
+  el.lookAt = (n) => {
+    const zone = zoneOf(n);
+    if (!zone) return el;
+    const size = Math.max(zone.r, zone.ring ?? 0) * (frame.clientWidth / map.w), zoom = Math.max(view.zoom, size < 9 ? 3 : 1);
+    if (zoom > view.zoom || !isInView(view, zone.x, zone.y, 0.08)) go(viewAt(map, zoom, zone.x, zone.y), 380);
+    return el;
+  };
   /** Corrección: `correct` = zonas que valían, `texts` = sus nombres y el de la tocada, `votes` = cuántos han tocado cada una (pizarra). */
   el.reveal = ({ correct, chosen, texts = null, votes = null, note = null, animate: anim = true, sound = false } = {}) => {
     const given = chosen === undefined ? el.value() : chosen;

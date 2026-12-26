@@ -7,14 +7,32 @@
 //   unir      cada opción es una pareja, «gallina=huevos» (un «=» que sea parte del texto se escribe «\=»)
 //   ordenar   las opciones, ya en su orden (hasta opcion5); `principio` y `final` son los rótulos
 //   escribir  `correcta` es la respuesta, `unidad` la de los números y las opciones, lo que también vale (hasta opcion8)
+//   tocar el mapa      `mapa` y `zona` (si valen varias, «aragon | navarra»); si hace falta, `chincheta` y `mira`
+//   poner el reloj     `hora` («16:35»; si valen varias, «3:00 | 9:00»); si hace falta, `reloj`, `salto`, `empieza` y `pasan` (los minutos que pasan
+//                      desde `hora`: la respuesta se calcula)
+//   pagar              `precio` («3,40»); si hace falta, `entrega` (hay que dar el cambio), `monedero` y `forma` («5 monedas», «iguales», «menos monedas»)
+// En estos tres, quien no quiera añadir columnas lo escribe en las de las opciones con su nombre delante: «mapa: espana-comunidades», «zona: aragon»,
+// «hora: 16:35», «precio: 3,40». Y lo que hay que contestar (la zona, la hora o el precio) vale también en `correcta`.
 import { FORMAT_LIMITS, isNewFormat, normalizeWritten } from '../../../shared/formats.js';
-import { NO_HANDS_YET, NO_MAPS_YET } from './text.js';
+import { moneyText } from '../../../shared/hands.js';
 
 export const CSV_COLUMNS = Object.freeze(['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'correcta', 'explicacion']);
 const REQUIRED_COLUMNS = CSV_COLUMNS.filter((column) => column !== 'explicacion');
+/** Las que bastan si la hoja es de las que tienen columnas propias (mapa, hora o precio): ahí las opciones sobran. */
+const TASK_REQUIRED = ['dificultad', 'pregunta'];
 const BASE_OPTIONS = 4;
 const OPTION_COLUMNS = Array.from({ length: FORMAT_LIMITS.alternatives }, (_, i) => `opcion${i + 1}`);
-const ALL_COLUMNS = ['dificultad', 'tipo', 'pregunta', ...OPTION_COLUMNS, 'correcta', 'unidad', 'principio', 'final', 'explicacion'];
+/** Las columnas de los tipos que no llevan opciones. La primera de `needs` es la que dice que es de ese tipo si no se pone; `answer` puede ir en `correcta`. */
+const TASKS = Object.freeze({
+  tap: { needs: 'mapa', answer: 'zona', columns: ['mapa', 'zona', 'chincheta', 'mira'], example: 'mapa: espana-comunidades' },
+  clock: { needs: 'hora', answer: 'hora', columns: ['hora', 'reloj', 'salto', 'empieza', 'pasan'], example: 'hora: 16:35' },
+  pay: { needs: 'precio', answer: 'precio', columns: ['precio', 'entrega', 'monedero', 'forma'], example: 'precio: 3,40' },
+});
+const TASK_COLUMNS = Object.values(TASKS).flatMap((task) => task.columns);
+const ALL_COLUMNS = ['dificultad', 'tipo', 'pregunta', ...OPTION_COLUMNS, 'correcta', 'unidad', 'principio', 'final', ...TASK_COLUMNS, 'explicacion'];
+/** Otras maneras de llamar a una columna (o a lo que va delante de los dos puntos). */
+const COLUMN_WORDS = new Map(Object.entries({ zonas: 'zona', sitio: 'zona', sitios: 'zona', horas: 'hora', esfera: 'reloj', saltos: 'salto', cantidad: 'precio', cuesta: 'precio', paga: 'entrega' }));
+const columnOf = (text) => { const key = keyOf(text); return COLUMN_WORDS.get(key) ?? key; };
 /** Columnas que solo hacen falta en algunas preguntas de los formatos nuevos. Pueden faltar. */
 export const CSV_EXTRA_COLUMNS = Object.freeze(ALL_COLUMNS.filter((column) => !CSV_COLUMNS.includes(column)));
 const SEPARATORS = [';', ',', '\t'];
@@ -27,11 +45,10 @@ const TYPE_WORDS = new Map(Object.entries({
   unir: 'match', unirparejas: 'match', parejas: 'match', match: 'match',
   ordenar: 'order', orden: 'order', order: 'order',
   escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
+  tocar: 'tap', mapa: 'tap', tocarelmapa: 'tap', tocarmapa: 'tap', tap: 'tap',
+  reloj: 'clock', relojes: 'clock', agujas: 'clock', moverlasagujas: 'clock', ponerreloj: 'clock', ponerelreloj: 'clock', clock: 'clock',
+  pagar: 'pay', pagarconmonedas: 'pay', monedas: 'pay', dinero: 'pay', cambio: 'pay', darelcambio: 'pay', pay: 'pay',
 }));
-/** «Tocar el mapa» se entiende, pero en un paquete propio todavía no se puede. */
-const MAP_WORDS = new Set(['tap', 'tocar', 'mapa', 'tocarelmapa', 'tocarmapa']);
-/** «Poner el reloj» y «pagar», igual. */
-const HANDS_WORDS = new Set(['clock', 'pay', 'reloj', 'relojes', 'agujas', 'moverlasagujas', 'ponerreloj', 'ponerelreloj', 'pagar', 'pagarconmonedas', 'monedas', 'dinero', 'cambio']);
 /** Con «escribir» a secas se deduce de la respuesta. */
 const KIND_WORDS = new Map(Object.entries({ escribirnumero: 'number', escribirpalabra: 'text' }));
 const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
@@ -111,10 +128,10 @@ export function parseCsv(input) {
 function mapHeader(cells) {
   const positions = {};
   cells.forEach((cell, index) => {
-    const key = keyOf(cell);
+    const key = columnOf(cell);
     if (ALL_COLUMNS.includes(key) && !(key in positions)) positions[key] = index;
   });
-  const missingColumns = REQUIRED_COLUMNS.filter((column) => !(column in positions));
+  const missingColumns = (Object.values(TASKS).some(({ needs }) => needs in positions) ? TASK_REQUIRED : REQUIRED_COLUMNS).filter((column) => !(column in positions));
   if (missingColumns.length) {
     throw new CsvError(`La primera fila debe ser la cabecera «${CSV_COLUMNS.join(';')}». Faltan: ${missingColumns.join(', ')}.`);
   }
@@ -164,6 +181,43 @@ function formatContent(type, typeKey, options, read) {
   return { ...written, kind: KIND_WORDS.get(typeKey) ?? guessKind(written) };
 }
 
+// ───────────── tocar, poner el reloj y pagar ─────────────
+
+/** «aragon | navarra» → ['aragon', 'navarra']. También con «/» o con «o» entre medias. */
+const severalOf = (text) => text.split(/\s*[|/]\s*|\s+o\s+/).filter((part) => part !== '');
+/** `forma` del CSV: «5 monedas», «iguales», «5 monedas iguales», «menos monedas» o «justo». */
+function readForm(text) {
+  const key = keyOf(text), [, pieces] = /^(\d{1,2})(?!\d)/.exec(key) ?? [];
+  if (key === '' || key === 'justo') return {};
+  const form = { ...(pieces && { pieces: Number(pieces) }), ...(/iguales$/.test(key) && { same: true }), ...(/^(?:conlas)?menos/.test(key) && { fewest: true }) };
+  if (!Object.keys(form).length) throw new RowError(`No entendemos la forma de pagar «${text.slice(0, 40)}». Puede ser: 5 monedas, iguales, 5 monedas iguales o menos monedas.`);
+  return form;
+}
+
+const LABELLED = /^([\p{L} ]{1,20}):\s*([^]*)$/u;
+/** ¿Lo que hay en las columnas de las opciones es todo de ese tipo («mapa: …», «zona: …»), cada cosa una vez? */
+function looksLike(type, options) {
+  const labels = options.filter((cell) => cell !== '').map((cell) => columnOf(LABELLED.exec(cell)?.[1] ?? ''));
+  return labels.includes(TASKS[type].needs) && labels.every((label) => TASKS[type].columns.includes(label)) && new Set(labels).size === labels.length;
+}
+
+/** Lo propio de una fila de tocar, poner el reloj o pagar. `options` = las celdas de opciones; `read` = lo que hay en una columna. */
+function taskContent(type, options, read) {
+  const { answer, columns, example } = TASKS[type], own = Object.fromEntries(columns.map((column) => [column, read(column)]));
+  for (const cell of options) {
+    if (cell === '') continue;
+    const [, label, value = ''] = LABELLED.exec(cell) ?? [];
+    const column = label === undefined ? null : columnOf(label);
+    if (!columns.includes(column)) throw new RowError(`No entendemos «${cell.slice(0, 60)}» en este tipo de pregunta. Pon delante qué es: ${example}. Puede ser: ${columns.join(', ')}.`);
+    if (own[column] !== '' && own[column] !== value) throw new RowError(`«${column}» está puesto dos veces. Deja solo uno.`);
+    own[column] = value;
+  }
+  own[answer] ||= read('correcta');
+  if (type === 'tap') return { map: own.mapa, a: severalOf(own.zona), pin: own.chincheta, look: own.mira };
+  if (type === 'pay') return { ...(own.entrega ? { cost: own.precio, paid: own.entrega } : { a: own.precio }), purse: own.monedero, ...readForm(own.forma) };
+  return { ...(own.pasan ? { base: own.hora, shift: own.pasan } : { a: severalOf(own.hora) }), face: own.reloj, step: own.salto, from: own.empieza };
+}
+
 /**
  * Convierte una fila en una pregunta «en bruto» { d, t, q, o?, a, x } (o la de su formato) lista para validateQuestion.
  * Los valores que no se entienden quedan como undefined para que la validación los señale.
@@ -174,11 +228,10 @@ function rowToQuestion(cells, positions) {
   const used = written.findLastIndex((option) => option !== '') + 1;
   const options = written.slice(0, Math.max(BASE_OPTIONS, used));
   const typeKey = keyOf(read('tipo'));
-  if (MAP_WORDS.has(typeKey)) throw new RowError(NO_MAPS_YET);
-  if (HANDS_WORDS.has(typeKey)) throw new RowError(NO_HANDS_YET);
-  // Sin tipo se deduce: si no hay ninguna opción escrita, es de verdadero o falso.
-  const guessed = options.every((option) => option === '') ? 'truefalse' : 'multiple';
+  // Sin tipo se deduce: por lo que solo lleva uno (mapa, hora, precio) y, si no hay ninguna opción escrita, es de verdadero o falso.
+  const guessed = Object.keys(TASKS).find((t) => read(TASKS[t].needs) !== '' || looksLike(t, written)) ?? (options.every((option) => option === '') ? 'truefalse' : 'multiple');
   const type = typeKey === '' ? guessed : TYPE_WORDS.get(typeKey);
+  if (Object.hasOwn(TASKS, type ?? '')) return { d: DIFFICULTY_WORDS.get(keyOf(read('dificultad'))), t: type, q: read('pregunta'), ...taskContent(type, written, read), x: read('explicacion') };
   if (isNewFormat(type)) {
     return { d: DIFFICULTY_WORDS.get(keyOf(read('dificultad'))), t: type, q: read('pregunta'), ...formatContent(type, typeKey, written.slice(0, used), read), x: read('explicacion') };
   }
@@ -218,7 +271,8 @@ function csvCell(value) {
   return /[";,\t\r\n]/.test(text) || text !== text.trim() ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-/** Lo propio de cada tipo, en sus columnas: { tipo, options, correcta?, unidad?, principio?, final? }. */
+const FACE_CELLS = { romanos: 'romanos', rayas: 'sin números', digital: 'digital', digital24: 'digital de 24 horas' };
+/** Lo propio de cada tipo, en sus columnas: { tipo, options, correcta?, unidad?, principio?, final?, mapa?, hora?, precio?… }. */
 function typeCells(q) {
   switch (q.t) {
     case 'multiple': return { tipo: q.t, options: q.o, correcta: q.a + 1 };
@@ -227,6 +281,12 @@ function typeCells(q) {
     case 'write': {
       const tipo = guessKind(q) === q.kind ? 'escribir' : q.kind === 'number' ? 'escribir número' : 'escribir palabra';
       return { tipo, options: q.ok ?? [], correcta: q.a, unidad: q.unit };
+    }
+    case 'tap': return { tipo: 'tocar el mapa', options: [], mapa: q.map, zona: q.a.join(' | '), chincheta: q.pin, mira: q.look };
+    case 'clock': return { tipo: 'poner el reloj', options: [], hora: q.base ?? q.a.join(' | '), reloj: FACE_CELLS[q.face], salto: q.step, empieza: q.from, pasan: q.shift };
+    case 'pay': {
+      const forma = q.fewest ? 'menos monedas' : [q.pieces && `${q.pieces} ${q.pieces === 1 ? 'moneda' : 'monedas'}`, q.same && 'iguales'].filter(Boolean).join(' ');
+      return { tipo: 'pagar', options: [], precio: moneyText(q.cost ?? q.a), entrega: q.paid && moneyText(q.paid), monedero: q.purse, forma: forma || undefined };
     }
     default: return { tipo: q.t, options: [], correcta: q.a ? 'verdadero' : 'falso' };
   }

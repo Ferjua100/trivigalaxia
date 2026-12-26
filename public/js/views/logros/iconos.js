@@ -26,6 +26,7 @@ const POR_LOGRO = {
   // online
   'primera-batalla': 'online', 'batallas-10': 'escudo', 'victorias-online-1': 'trofeo',
   'liga-plata': 'ranking', 'liga-oro': 'ranking', 'liga-platino': 'ranking', 'liga-diamante': 'gema', 'liga-leyenda': 'corona',
+  'torneo-1': 'bandera', 'torneo-dias': 'corazon', 'torneo-duelos': 'online', 'torneo-cielos': 'planeta', 'torneo-remontada': 'aventura', 'torneo-no-me-rindo': 'estrella', 'torneo-grada': 'amigos', 'torneo-copa': 'corona',
   // colección
   'primer-planeta': 'planeta', 'planetas-10': 'planeta', 'coleccion-15': 'mochila', 'cofres-1': 'cofre-madera',
   'primera-compra': 'tienda', 'ruleta-1': 'ruleta',
@@ -38,11 +39,16 @@ const POR_LOGRO = {
   'cruci-primero': 'crucigrama', 'cruci-hechos': 'editar', 'cruci-estrellas': 'estrella', 'cruci-mapas': 'aventura', 'cruci-secretas': 'candado-abierto',
   'cruci-sin-ayuda': 'corona', 'cruci-diario': 'calendario', 'cruci-online': 'online', 'cruci-duo': 'amigos', 'cruci-enviar': 'compartir',
   'cruci-gigantes': 'escudo', 'cruci-coronas': 'corona',
+  'cruci-album': 'aventura', 'cruci-veinte-gigantes': 'escudo', 'cruci-todas-coronas': 'corona',
+  // clásicos
+  'clasicos-primera': 'juegos', 'clasicos-partidas': 'recargar', 'clasicos-ganar': 'trofeo', 'clasicos-avisar': 'altavoz-voz', 'clasicos-pillar': 'ojo',
+  'clasicos-farol': 'buscar', 'clasicos-comodin': 'estrella', 'clasicos-mesa-llena': 'sala', 'clasicos-calculo': 'cerebro', 'clasicos-seguidas': 'rayo',
+  'clasicos-sin-fallo': 'corona', 'clasicos-tablas': 'cuadrado', 'clasicos-y-tu': 'ayuda', 'clasicos-domar': 'escudo', 'clasicos-variado': 'mochila',
 };
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama',
+  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos',
 };
 
 /** Nombre del icono del arte para un logro. */

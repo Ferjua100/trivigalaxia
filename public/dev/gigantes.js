@@ -14,7 +14,7 @@ const q = new URLSearchParams(location.search), main = document.getElementById('
 raiz.classList.toggle('large-text', q.get('letra') === 'grande'); raiz.classList.toggle('high-contrast', q.get('contraste') === 'alto');
 raiz.classList.toggle('reduce-motion', q.has('quieto') || matchMedia('(prefers-reduced-motion: reduce)').matches);
 const id = q.get('id') ?? 'barrio', marco = (m) => FRAMES.find((x) => x.id === `gigante-${m}`);
-const CON = { barrio: 'michi', campamento: 'zorro', atracciones: 'panda', pirata: 'loro', abuela: 'coneja', hotel: 'pingu', teatro: 'dragon', detectives: 'buho', puerto: 'pulpo', jardin: 'rana', jugueteria: 'oso', robots: 'robot' };
+const CON = { barrio: 'michi', campamento: 'zorro', atracciones: 'panda', pirata: 'loro', abuela: 'coneja', hotel: 'pingu', teatro: 'dragon', detectives: 'buho', puerto: 'pulpo', jardin: 'rana', jugueteria: 'oso', robots: 'robot', castillo: 'unicornio', pasteleria: 'coneja', nieve: 'pingu', oeste: 'michi', tren: 'buho', aeropuerto: 'loro', magia: 'dragon', granja: 'oso' };
 const avatarDe = (m, i) => (AVATARS.some((a) => a.id === CON[m]) ? CON[m] : AVATARS[(i * 5 + 3) % AVATARS.length].id);
 
 const VER = {
@@ -40,5 +40,5 @@ const VER = {
 const niveles = (hechos) => Array.from({ length: 20 }, (_, i) => { const n = i + 1, zone = Math.ceil(n / 5); return { n, zone, open: zone === 1 || hechos >= (zone - 1) * 5 - 1, stars: n <= hechos ? 3 - (i * 7 % 5 === 3 ? 1 : 0) : 0, started: false }; });
 const ver = q.get('ver');
 if (VER[ver]) await VER[ver]();
-else { main.className = 'dev-indice'; main.append(h('h1', 'Gigantes y nivel experto'), h('nav', [['Los doce marcos', 'marcos'], ['Los hitos y sus estados', 'hitos'], ...MAPS.map((m, i) => [`Gigante: ${m.name}`, `mapa&id=${m.id}&estado=${['nuevo', 'a-medias', 'hecho', 'cerrado'][i % 4]}`]), ...MAPS.map((m) => [`Experto: ${m.name}`, `experto&id=${m.id}`]), ['Las coronas', 'coronas'], ['Ganar una corona', 'corona&id=pirata']].map(([t, v]) => h('a', { href: `?ver=${v}` }, t)))); }
+else { main.className = 'dev-indice'; main.append(h('h1', 'Gigantes y nivel experto'), h('nav', [['Los marcos', 'marcos'], ['Los hitos y sus estados', 'hitos'], ...MAPS.map((m, i) => [`Gigante: ${m.name}`, `mapa&id=${m.id}&estado=${['nuevo', 'a-medias', 'hecho', 'cerrado'][i % 4]}`]), ...MAPS.map((m) => [`Experto: ${m.name}`, `experto&id=${m.id}`]), ['Las coronas', 'coronas'], ['Ganar una corona', 'corona&id=pirata']].map(([t, v]) => h('a', { href: `?ver=${v}` }, t)))); }
 document.body.dataset.listo = '1';

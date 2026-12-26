@@ -9,6 +9,7 @@ export const MOMENTS = Object.freeze([
   'start', 'correct', 'streak', 'wrong', 'timeout', 'shield', 'lastLife', 'suspense', // en una partida o en la Escalera
   'clue', 'stuck', 'word', 'secret',                                                  // en un crucigrama
   'win', 'end', 'reward', 'rest',                                                     // al terminar y en las pantallas de alrededor
+  'duel', 'lost', 'rally', 'crowd',                                                   // en un torneo: al empezar un duelo, uno sin ganar, dos o más seguidos, y en la grada
   'hello', 'unlocked', 'chosen',                                                      // en la pantalla de guías
 ]);
 

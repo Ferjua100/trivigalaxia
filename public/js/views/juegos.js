@@ -22,7 +22,7 @@ import { installNavBadges } from './inicio/comun.js';
 import { keepNewDay } from './inicio/dia-pendiente.js';
 import { halfDone, openPath, pendingOf } from './juegos/pendiente.js';
 
-const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en doce mapas' };
+const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas', classics: 'Los juegos de siempre, con tus amigos' };
 
 export default async function juegos(ctx) {
   const { session, store } = ctx;
@@ -32,6 +32,8 @@ export default async function juegos(ctx) {
   await css;
   if (!stillHere() || !session.me) return h('div');
   const go = (id) => ctx.navigate(openPath(id, session.me));
+  // su dibujo trae la baraja entera: se espera aquí para que la tarjeta salga ya pintada
+  if (availableGames().some((game) => game.id === 'classics')) { await import('/js/art/clasicos/portada.js').catch(() => {}); if (!stillHere()) return h('div'); }
   if (availableGames().length < 2) {
     ctx.navigate(openPath(availableGames()[0].id, session.me), { replace: true });
     return h('div');

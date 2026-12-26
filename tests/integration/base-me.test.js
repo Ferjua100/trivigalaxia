@@ -102,7 +102,7 @@ test('PATCH /api/me/settings: mezcla parcial con lista blanca', async (t) => {
   const { client } = await srv.registerUser();
   const res = await client.patch('/api/me/settings', { music: false, musicVolume: 0, dyslexiaFont: true, difficulty: 3, lastPacks: ['alfa'] });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { settings: { sound: true, music: false, sfxVolume: 80, musicVolume: 0, voice: false, reduceMotion: false, dyslexiaFont: true, highContrast: false, largeText: false, difficulty: 3, lastMode: null, lastPacks: ['alfa'], questionSounds: true, crosswordClues: 'auto' } });
+  assert.deepEqual(res.body, { settings: { sound: true, music: false, sfxVolume: 80, musicVolume: 0, voice: false, reduceMotion: false, dyslexiaFont: true, highContrast: false, largeText: false, difficulty: 3, lastMode: null, lastPacks: ['alfa'], questionSounds: true, crosswordClues: 'auto', classicsBack: 'galaxia' } });
   assert.deepEqual((await client.get('/api/me')).body.user.settings, res.body.settings);
   for (const bad of [{ admin: true }, { sfxVolume: -1 }, { difficulty: 'imposible' }, { reduceMotion: 1 }, {}, { lastPacks: new Array(31).fill(0).map((_, i) => `p${i}`) }]) {
     const err = await client.patch('/api/me/settings', bad);

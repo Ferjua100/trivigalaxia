@@ -39,7 +39,10 @@ const CORAZON = 'M0 11C-15 1-13-11-6-11Q-1-11 0-5Q1-11 6-11C13-11 15 1 0 11Z', E
 export default {
   gorro: {
     x: 120, y: 80, escala: [1.38, 1.14],
-    mapas: { barrio: { giro: 4, dy: -2, escala: [1.08, 1.1] }, campamento: { dy: -7, escala: [0.92, 1.08] }, jardin: { dy: -7, escala: [0.9, 1.08] }, atracciones: { escala: [0.76, 0.92], dy: -4 }, pirata: { escala: [0.95, 1.06] }, teatro: { dy: -7, escala: [0.94, 0.86] }, hotel: { dy: -4, escala: [1.08, 1] }, detectives: { escala: [0.96, 1.08] }, abuela: { dy: 2, escala: [1.14, 1.04] } },
+    mapas: {
+      barrio: { giro: 4, dy: -2, escala: [1.08, 1.1] }, campamento: { dy: -7, escala: [0.92, 1.08] }, jardin: { dy: -7, escala: [0.9, 1.08] }, atracciones: { escala: [0.76, 0.92], dy: -4 }, pirata: { escala: [0.95, 1.06] }, teatro: { dy: -7, escala: [0.94, 0.86] }, hotel: { dy: -4, escala: [1.08, 1] }, detectives: { escala: [0.96, 1.08] }, abuela: { dy: 2, escala: [1.14, 1.04] },
+      castillo: { escala: [0.9, 0.9] }, pasteleria: { escala: [0.86, 0.86] }, oeste: { dy: -4, escala: [0.88, 0.96] }, tren: { dy: -5, giro: 5, escala: [0.96, 1] }, aeropuerto: { dy: -4, escala: [0.92, 0.96] }, magia: { dy: -3, escala: [0.86, 0.9] }, granja: { escala: [0.96, 1] },
+    },
     piezas: { gafas: { x: 120, y: 112, escala: [1.2, 0.98] }, panuelo: { x: 120, y: 160, escala: [1.06, 1] }, correa: null },
   },
 

@@ -1,4 +1,4 @@
-// TriviGalaxia — MODO CLASE · PANEL DEL PROFESOR · #/clase  (con sesión; ?tab=informes abre «Mis informes»)
+// TriviGalaxia — MODO CLASE · PANEL DEL PROFESOR · #/clase  (con sesión; ?tab=informes abre «Mis informes» y ?tab=torneo, «Torneo»)
 //
 // Solo para CUENTAS DE PROFE (me.isTeacher / GET /api/online → isTeacher; se activa en la Zona de adultos, decisión del
 // dueño). Si la cuenta no es de profe se enseña una pantalla amable que lo explica (TeacherGate): botón a la Zona de
@@ -9,6 +9,7 @@
 //                  dificultad, ritmo y equipos (opciones de GET /api/online → options) → room_create { mode: 'class' }
 //                  y a #/clase/:code. Se recuerda la última configuración en este navegador.
 //   «Mis informes»: GET /api/class-reports (paginado con nextBefore) → ver (#/clase?informe=<id>), CSV y borrar.
+//   «Torneo»: crear un torneo de clase (torneo/crear.js) y a su pizarra, #/clase/torneo/:code.
 //   «Cómo funciona»: explicación breve para quien lo ve por primera vez.
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
@@ -21,6 +22,7 @@ import {
 import { planetEl, lumiEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { csvHref } from './informe.js';
+import { CrearTorneo } from './torneo/crear.js';
 import { DIFF_NAME, DIFF_GRADES, diffChoices, shortPack, fmtDateTime, pct, reportTitle, joinAddress, loadLastConfig, saveLastConfig } from './comun.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
@@ -60,9 +62,17 @@ export function PanelView(ctx) {
       Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes', class: 'hide-mobile', dataset: { act: 'paquetes' } })],
   });
   const openBanner = h('div.clase-open', { role: 'status' }); openBanner.hidden = true;
+  let openTournament = null;         // el torneo de clase que tiene abierto (GET /api/online → room)
   function paintOpen(room) {
-    const mine = room && room.mode === 'class' && room.role === 'host';
-    openBanner.hidden = !mine;
+    const mine = room && room.mode === 'class' && room.role === 'host', tour = mine ? null : openTournament;
+    openBanner.hidden = !mine && !tour;
+    if (tour) {
+      mount(openBanner,
+        h('span.clase-open__icon', icon('bandera', { size: 34 })),
+        h('span.clase-open__text', h('b', 'Tienes un torneo abierto'), h('span', `Código ${tour.code} · ${tour.phase === 'finished' ? 'torneo terminado' : tour.phase === 'lobby' ? 'esperando a la clase' : 'en pleno torneo'}`)),
+        Button({ label: 'Volver al torneo', icon: 'jugar', size: 'md', dataset: { act: 'volver-torneo' }, onClick: () => ctx.navigate('/clase/torneo/:code', { params: { code: tour.code } }) }));
+      return;
+    }
     if (!mine) return;
     mount(openBanner,
       h('span.clase-open__icon', icon('clase', { size: 34 })),
@@ -192,11 +202,12 @@ export function PanelView(ctx) {
   async function loadOnline({ quiet = false } = {}) {
     if (!quiet) mount(packHost, h('div.clase-packs__grid', [0, 1, 2, 3, 4, 5].map(() => Skeleton({ variant: 'card', height: '4.6rem' }))));
     try {
-      online = await ctx.api.get('/online', { signal: ctx.signal });
+      online = await ctx.api.get('/online', { query: { torneo: 1 }, signal: ctx.signal });
       if (destroyed) return;
       if (online.isTeacher === false) { showGate(); return; }      // se desactivó en otra pestaña
       if (!allPacks().some((p) => selected.has(p.id))) for (const p of officialPacks()) if (p.owned !== false) selected.add(p.id);
       paintPacks();
+      openTournament = online.room?.mode === 'tournament' && online.room.kind === 'class' && online.room.role === 'host' ? online.room : null;
       paintOpen(online.room);
       const can = online.available !== false && online.canRooms !== false;
       createBtn.setDisabled(!can);
@@ -276,15 +287,17 @@ export function PanelView(ctx) {
   /* ================================================================ */
   /* composición                                                       */
   /* ================================================================ */
+  const TABS = { informes: '?tab=informes', torneo: '?tab=torneo' }, torneo = CrearTorneo(ctx, { onGate: showGate });
   const tabs = Tabs({
-    label: 'Modo clase', value: ctx.query.tab === 'informes' ? 'informes' : 'nueva', class: 'clase-tabs', fill: true,
+    label: 'Modo clase', value: Object.hasOwn(TABS, ctx.query.tab ?? '') ? ctx.query.tab : 'nueva', class: 'clase-tabs', fill: true,
     tabs: [
       { id: 'nueva', label: 'Nueva clase', icon: 'anadir', content: newTab },
+      { id: 'torneo', label: 'Torneo', icon: 'bandera', content: () => { torneo.load(); return torneo.el; } },
       { id: 'informes', label: 'Mis informes', icon: 'ranking', content: () => { if (!reps.loaded) reps.load(); return reps.el; } },
     ],
-    onChange: (id) => { history.replaceState(history.state, '', `#/clase${id === 'informes' ? '?tab=informes' : ''}`); },
+    onChange: (id) => { el.classList.toggle('es-torneo', id === 'torneo'); history.replaceState(history.state, '', `#/clase${TABS[id] ?? ''}`); },
   });
-  const el = h('section.view--wide.clase-panel', header, openBanner, h('div.clase-panel__grid', h('div.clase-panel__main', tabs), how));
+  const el = h('section.view--wide.clase-panel', { class: { 'es-torneo': tabs.value === 'torneo' } }, header, openBanner, h('div.clase-panel__grid', h('div.clase-panel__main', tabs), how));
 
   // Si el servidor dice que la cuenta ya no es de profe, el panel se cambia por la explicación.
   function showGate() {
@@ -298,7 +311,7 @@ export function PanelView(ctx) {
   onControl(ctx, () => { paintDiff(); loadOnline({ quiet: !!online }); });
   onPacksChanged(ctx, async () => {              // otro profe pone o quita un paquete de la tienda
     if (destroyed || !online) return;
-    const now = await ctx.api.get('/online', { signal: ctx.signal }).catch(() => null);
+    const now = await ctx.api.get('/online', { query: { torneo: 1 }, signal: ctx.signal }).catch(() => null);
     if (destroyed || !now || JSON.stringify(now.customPacks) === JSON.stringify(online.customPacks)) return;
     online = now; paintPacks();
   });

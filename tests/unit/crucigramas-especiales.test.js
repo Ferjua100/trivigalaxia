@@ -11,6 +11,7 @@ import {
 import { findItem } from '../../shared/catalog.js';
 import { boardView, newBoard, tryWord } from '../../server/lib/crosswordBoard.js';
 import { readBanks } from '../../tools/crosswords/bank.mjs';
+import { mountedBanks } from '../../tools/crosswords/build.mjs';
 import { buildGiant, buildGiants, checkExpert, checkGiant, likeness, sizeOf, stringifyGiants } from '../../tools/crosswords/especiales.mjs';
 import { loadCrosswords, testPuzzles, writeCrosswords } from '../fixtures/crosswords.js';
 import { SAMPLE_GIANT, withSpecials, writeSpecials } from '../fixtures/crosswordSpecials.js';
@@ -164,12 +165,12 @@ test('montaje de todos: un gigante con errores no se monta ni estropea a los dem
 
 // ── lo escrito de verdad: vale a medias, pero lo que haya tiene que estar bien ──
 const { banks } = readBanks(join(root, 'content/crosswords')), puzzles = JSON.parse(readFileSync(join(root, 'content/crosswords.puzzles.json'), 'utf8'));
-for (const id of CROSSWORD_MAP_IDS) {
+for (const id of Object.keys(puzzles.maps)) {
   test(`contenido: experto y gigante de ${id}, sin errores en lo que haya`, () => {
     assert.deepEqual([...checkExpert(id, banks[id], puzzles.maps[id]).errors, ...(checkGiant(id, banks[id], puzzles.maps[id])?.errors ?? [])], []);
   });
 }
 test('contenido: los gigantes montados son los que salen de los bancos', () => {
-  const file = join(root, 'content/crosswords.giants.json'), { giants } = buildGiants(banks, puzzles);
+  const file = join(root, 'content/crosswords.giants.json'), { giants } = buildGiants(mountedBanks(banks, puzzles), puzzles);
   assert.equal(existsSync(file) ? readFileSync(file, 'utf8') : stringifyGiants({ version: 1, maps: {} }), stringifyGiants(giants), 'móntalos con node tools/crosswords/build.mjs');
 });

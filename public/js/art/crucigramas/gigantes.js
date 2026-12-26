@@ -16,11 +16,13 @@ export const CRU_GIANT_CSS = '/js/art/crucigramas/gigantes.css';
 export const GIANT_SPOTS = Object.freeze({
   barrio: [1870, 742, 0.8], campamento: [1880, 985, 0.8, 15], atracciones: [2254, 912, 0.9], pirata: [1826, 956, 0.75, 15], abuela: [2120, 880, 0.95], hotel: [2286, 970, 0.79],
   teatro: [2264, 850, 0.88], detectives: [2016, 903, 0.71, 50], puerto: [1915, 766, 0.8, 35], jardin: [2252, 914, 0.88], jugueteria: [2268, 972, 1.02], robots: [1956, 990, 0.82],
+  castillo: [1985, 1000, 0.86], pasteleria: [1924, 985, 0.9], nieve: [1800, 968, 0.88], oeste: [1965, 985, 1], tren: [1782, 1005, 0.8], aeropuerto: [1690, 560, 1.05], magia: [2215, 988, 0.72], granja: [1738, 962, 0.9],
 });
 /** Qué es el hito de cada mapa, para quien no ve el dibujo. */
 export const GIANT_NAMES = Object.freeze({
   barrio: 'el quiosco de música', campamento: 'la casa del árbol', atracciones: 'la gran carpa', pirata: 'la tortuga gigante', abuela: 'la casa de muñecas', hotel: 'la tarta de cinco pisos',
   teatro: 'el piano de cola', detectives: 'la caja fuerte', puerto: 'el submarino', jardin: 'el invernadero', jugueteria: 'la jirafa de peluche', robots: 'el robot más grande',
+  castillo: 'el trono', pasteleria: 'la casa de jengibre', nieve: 'el muñeco de nieve', oeste: 'el depósito de agua', tren: 'el baúl de viaje', aeropuerto: 'el globo', magia: 'el gran caldero', granja: 'el espantapájaros',
 });
 const CAJA = { x: -165, y: -356, w: 330, h: 376 };
 
@@ -43,11 +45,11 @@ export function giantEl(map, state = 'nuevo', { size = null, title, animated = f
   s.listo = HITOS.has(map) ? Promise.resolve(pon(HITOS.get(map))) : pedir(map).then(pon).catch(() => {});
   return s;
 }
-function pintar(s, map, { silueta, hito }, state, animated) {
+function pintar(s, map, { silueta, hito, enElAire = false }, state, animated) {
   const d = defs(), k = kit(d);
   const borde = (c, w, more) => P(silueta, c, { ...stroke(c, w), ...more });
   const gris = () => P(silueta, k.vv('#97A0BE', '#5E6786'), stroke('#454D6B', 5));
-  const nodos = [E(0, 2, 138, 15, '#12142E', { opacity: 0.3 })];
+  const nodos = enElAire ? [] : [E(0, 2, 138, 15, '#12142E', { opacity: 0.3 })];
   if (state === 'cerrado') nodos.push(borde('#454D6B', 24), borde('#E6EAF6', 18), gris(), P(silueta, null, stroke('#FFFFFF', 3, { 'stroke-dasharray': '2 13', opacity: 0.55, transform: 'translate(0 -8) scale(.92)' })));
   else {
     if (state === 'nuevo') nodos.push(g({ class: animated ? 'cru-hito__brillo' : null }, [borde('#FFE27A', 34, { opacity: 0.45 })]));

@@ -1,0 +1,115 @@
+/* TriviGalaxia · CLÁSICOS: el armazón de la sala, la espera y el final. Lo común, en clasicos.css; la mesa, en clasicos-mesa.css. */
+
+.cla-sala { min-height: 100dvh; } .cla-sala__sitio { flex: 1; min-width: 0; }
+.cla-sala[data-ver='table'] { height: 100dvh; overflow: hidden; } .cla-sala[data-ver='table'] .cla-sala__sitio, .cla-mesa { width: 100%; height: 100dvh; min-height: 0; }
+.cla-sala .sala-banner { z-index: var(--z-toast); } .cla-sala[data-ver='table'] .sala-banner { top: calc(3.9rem + var(--safe-t)); bottom: auto; }
+.cla-cargando { display: grid; place-items: center; min-height: 100dvh; margin: 0; color: var(--text-dim); font: 600 1.3rem/1.3 var(--font-display); }
+.cla-aviso { display: grid; place-content: center; justify-items: center; gap: .8rem; box-sizing: border-box; min-height: 100dvh; padding: 1.5rem max(var(--gutter), var(--safe-r)) 1.5rem max(var(--gutter), var(--safe-l)); text-align: center; }
+.cla-aviso h1 { margin: 0; font: 600 clamp(1.6rem, 1.2rem + 1.8vw, 2.3rem)/1.2 var(--font-display); } .cla-aviso p { max-width: 30rem; margin: 0; color: var(--text-dim); font: 700 1.1rem/1.45 var(--font-body); } .cla-aviso__b { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: .6rem; }
+
+/* ---------- la espera ---------- */
+.cla-espera, .cla-final__in, .cla-final > .cla-pie { box-sizing: border-box; width: 100%; max-width: 79rem; margin: 0 auto; padding-inline: max(var(--gutter), var(--safe-l)) max(var(--gutter), var(--safe-r)); }
+.cla-espera { display: flex; flex-direction: column; min-height: 100dvh; gap: .8rem; padding-top: calc(.7rem + var(--safe-t)); }
+.cla-espera__rejilla { display: grid; flex: 1; grid-template: 'codigo gente' auto 'trato gente' 1fr / minmax(0, 25fr) minmax(0, 36fr); gap: 1rem; align-items: stretch; }
+.cla-codigo { grid-area: codigo; } .cla-trato { grid-area: trato; } .cla-gente { grid-area: gente; }
+.cla-letras { display: flex; gap: .45rem; } .cla-letras > span { display: grid; flex: 0 1 3.4rem; place-items: center; aspect-ratio: .86; border-radius: .9rem; background: #fff; box-shadow: 0 .3rem 0 #C9CEF2; color: #1D1747; font: 700 2.35rem/1 var(--font-display); }
+.cla-codigo__b { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 .8rem; }
+.cla-trato__in { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: .8rem; } .cla-trato ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; } .cla-trato li { display: flex; align-items: center; gap: .6rem; font: 700 1.08rem/1.25 var(--font-body); } .cla-trato li > svg { flex: none; }
+.cla-nivel { display: flex; align-items: center; gap: .6rem; margin-top: .9rem; padding: .35rem .45rem .35rem .9rem; border-radius: var(--r-lg); background: rgba(12, 15, 58, .6); } .cla-nivel[hidden] { display: none; }
+.cla-nivel > span { flex: 1 1 0; min-width: 0; } .cla-nivel b { display: block; font: 600 1.1rem/1.25 var(--font-display); } .cla-nivel small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); }
+.cla-nivel button { display: grid; flex: none; place-items: center; width: max(2.9rem, 44px); height: max(2.9rem, 44px); padding: 0; border: 0; border-radius: 50%; background: #4048B4; color: #fff; font-size: 1.15rem; cursor: pointer; } .cla-nivel button[aria-disabled='true'] { opacity: .4; cursor: default; }
+.cla-sillas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; } .cla-sillas[data-max='8'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cla-silla { position: relative; display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 11.6rem; padding: 1.2rem .5rem .7rem; border: 2px solid color-mix(in srgb, var(--pc, #fff) 65%, transparent); border-radius: var(--r-xl); background: rgba(46, 52, 138, .85); text-align: center; }
+.cla-silla__cara { position: relative; display: block; width: 5.3rem; aspect-ratio: 1; margin-bottom: .5rem; border: 4px solid var(--pc); border-radius: 50%; background: #1A1D5C; } .cla-silla__cara > :first-child { display: block; width: 100%; height: 100%; }
+.cla-silla__guia.gu-junto { position: absolute; left: .55rem; top: 38%; width: 2.3rem; } [data-max='8'] .cla-silla__guia.gu-junto { left: .15rem; top: 45%; width: 1.9rem; }
+.cla-silla b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.12rem/1.25 var(--font-display); } .cla-silla small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); }
+.cla-tu { position: absolute; left: .55rem; top: .5rem; padding: .18rem .65rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 600 .95rem/1.2 var(--font-display); }
+.cla-silla__x.btn { position: absolute; top: .1rem; right: .1rem; box-shadow: none; background: none; } .cla-silla__x .btn__face { color: #FF9DAE; background: #141853; transform: scale(.78); } .cla-silla.es-ausente .cla-silla__cara, .cla-silla.es-ausente .cla-silla__guia { opacity: .45; } .cla-silla.es-ausente small { color: var(--accent); }
+.cla-silla.es-libre { border: 2px dashed var(--line-strong); background: rgba(20, 24, 84, .35); color: var(--text-dim); } .cla-silla.es-libre .cla-silla__cara { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed currentColor; background: none; font-size: 2rem; } .cla-silla.es-libre .cla-silla__cara > * { width: 1em; height: 1em; }
+.cla-miran { margin-top: .8rem; } .cla-miran[hidden] { display: none; }
+.cla-pie__fino { margin: 0; font: 600 1.08rem/1.3 var(--font-display); text-align: right; } .cla-pie [hidden] { display: none; }
+.cla-pie > .sala-tray { margin-right: auto; } .cla-pie .sala-tray__emotes { flex-wrap: nowrap; }
+.cla-consejo { display: flex; align-items: center; gap: .6rem 1rem; padding: .45rem .55rem .55rem 1rem; border: 2px solid rgba(255, 209, 102, .55); border-radius: var(--r-lg); background: #3A3052; font: 700 1.05rem/1.3 var(--font-body); text-wrap: balance; }
+
+/* con el consejo a la vista (o tumbado) no caben los gestos sueltos: van dentro del botón */
+.con-consejo .sala-tray--bar > .sala-tray__emotes { display: none; } .con-consejo .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; } .con-consejo .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; }
+
+/* los nombres largos, en dos líneas antes que cortados */
+.cla-silla b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
+.cla-silla b.es-largo { font-size: max(.92em, 13px); line-height: 1.1; }
+
+/* ---------- el final ---------- */
+.cla-final { position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow: clip; isolation: isolate; background: radial-gradient(75% 85% at 28% 38%, #5A2A6E 0, transparent), linear-gradient(140deg, #1B2160, #231A5C); }
+.cla-final.es-ganar { background: radial-gradient(75% 85% at 28% 38%, #9A2350 0, transparent), linear-gradient(140deg, #3B1546, #231A5C); }
+.cla-final__rayos { position: absolute; z-index: -1; left: 28%; top: 38%; width: 180vmax; height: 180vmax; margin: -90vmax; background: repeating-conic-gradient(rgba(255, 190, 120, .16) 0 8deg, transparent 8deg 20deg); -webkit-mask: radial-gradient(#000, transparent 62%); mask: radial-gradient(#000, transparent 62%); display: none; } .es-ganar > .cla-final__rayos { display: block; }
+.cla-final__in { display: grid; flex: 1; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-content: center; align-items: center; gap: 1.2rem 2.2rem; padding-top: calc(1rem + var(--safe-t)); padding-bottom: .6rem; }
+.cla-final__podio { display: grid; justify-items: center; gap: .5rem; min-width: 0; text-align: center; } .cla-final__podio [hidden] { display: none; } .cla-final__lado { display: grid; gap: 1rem; min-width: 0; }
+.cla-final h1 { margin: 0; border-radius: var(--r-md); font: 600 clamp(1.7rem, 1.2rem + 2.2vw, 2.7rem)/1.12 var(--font-display); text-wrap: balance; } .cla-final__sub { margin: 0; color: var(--accent); font: 600 1.45rem/1.2 var(--font-display); }
+.cla-puntos thead th { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cla-final h1 { overflow-wrap: anywhere; }
+.cla-final h1:focus-visible, .cla-mesa:focus-visible { outline: none; }
+.cla-podio { width: 100%; line-height: 0; } .cla-podio > svg { width: auto; max-width: 100%; height: clamp(9rem, 31vh, 17rem); overflow: visible; } .cla-podio.es-nadie > svg { height: clamp(7rem, 24vh, 12rem); }
+.cla-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem .7rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.cla-lista li { position: relative; display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem .9rem .35rem .5rem; border: 2px solid var(--line); border-radius: var(--r-xl); background: var(--cla-panel); text-align: left; } .cla-lista .cla-cara { width: 2.7rem; }
+.cla-lista b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.08rem/1.25 var(--font-display); } .cla-lista li > span:last-child { flex: none; color: var(--text-dim); font: 700 1rem/1.2 var(--font-body); }
+.cla-lista li.es-ganar { border-color: var(--accent); } .cla-lista li.es-fuera { opacity: .6; } .cla-lista li.es-otra::after { content: '¡Otra!'; position: absolute; right: .6rem; top: -.75rem; padding: .1rem .6rem; border-radius: var(--r-pill); background: var(--ok); color: var(--ok-ink); font: 700 max(.85rem, 13px)/1.3 var(--font-display); }
+.cla-puntos { width: 100%; max-height: 12rem; overflow: auto; border-radius: var(--r-lg); background: rgba(12, 15, 58, .72); } .cla-puntos table { width: 100%; border-collapse: collapse; font: 700 .98rem/1.3 var(--font-body); font-variant-numeric: tabular-nums; } .cla-puntos :is(th, td) { padding: .35rem .6rem; text-align: center; white-space: nowrap; }
+.cla-puntos thead th { position: sticky; top: 0; background: #1B1F66; font-family: var(--font-display); font-weight: 600; } .cla-puntos td.es-ganar { color: var(--accent); } .cla-puntos tfoot :is(th, td) { border-top: 2px solid var(--line-strong); font: 600 1.05rem/1.3 var(--font-display); }
+.cla-cuenta { margin: .2rem 0 0; font: 600 1.15rem/1.3 var(--font-display); }
+.cla-resisten { display: none; }
+.cla-premio { display: flex; align-items: center; gap: 1rem; } .cla-premio > div { flex: 1; min-width: 0; } .cla-premio__guia { flex: none; width: 6.6rem; line-height: 0; } .cla-premio__guia svg { width: 100%; height: auto; } .cla-premio .cla-fino { margin-top: .6rem; }
+.cla-premio__f { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: .7rem; } .cla-premio__f > span:first-child { font: 700 1.05rem/1.2 var(--font-body); }
+.cla-nota { padding: .3rem .9rem; border-radius: var(--r-pill); background: var(--ok); color: var(--ok-ink); font: 600 1.12rem/1.25 var(--font-display); }
+.cla-buenos, .cla-momentos ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; } .cla-buenos li, .cla-momentos li { display: flex; align-items: center; gap: .8rem; } .cla-buenos b, .cla-momentos b { font: 700 1.12rem/1.3 var(--font-body); }
+.cla-buenos li > span { flex: none; width: 2rem; line-height: 0; } .cla-momentos ul { gap: .8rem; } .cla-momentos li > span { display: grid; flex: none; justify-items: center; width: 3rem; line-height: 0; } :is(.cla-buenos, .cla-momentos) li > span > * { width: 100%; height: auto; }
+.cla-buenos .btn, .cla-repasar { margin-top: .9rem; } .cla-repasar[hidden] { display: none; }
+.cla-todas { margin-top: .6rem; } .cla-todas summary { display: flex; align-items: center; justify-content: space-between; min-height: max(2.75rem, 44px); padding: 0 .4rem; border-radius: var(--r-md); font: 600 1.05rem/1.2 var(--font-display); list-style: none; cursor: pointer; }
+.cla-todas ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; } .cla-todas li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); align-content: center; align-items: center; gap: 0 .5rem; min-height: 2.5rem; padding: .25rem .7rem; border: 2px solid transparent; border-radius: var(--r-lg); background: rgba(47, 110, 122, .5); font: 700 1.08rem/1.25 var(--font-body); }
+.cla-todas li.es-bien > svg, .cla-todas li.es-bien > :first-child { color: var(--ok-hi); } .cla-todas li.es-otra { border-color: var(--warn); background: rgba(110, 72, 78, .6); } .cla-todas li.es-otra > :first-child { color: var(--accent); } .cla-todas small { grid-column: 2; color: var(--accent-hi); font: 700 .95rem/1.2 var(--font-body); }
+.cla-final__estado { margin: 0 auto 0 0; color: var(--text); font: 600 1.08rem/1.3 var(--font-display); } .cla-final .cla-pie::before { background: linear-gradient(transparent, #221A58 1.4rem); } .cla-final .cla-pie > .sala-tray { margin: 0; }
+
+/* ---------- tamaños ---------- */
+/* ordenador bajo: que quepa hasta «Mi nivel» */
+@media (min-width: 64rem) and (max-height: 52rem) {
+  .cla-final__podio:has(.cla-puntos) .cla-podio > svg { height: 8rem; } .cla-puntos :is(th, td) { padding-block: .22rem; }
+  .cla-espera { gap: .5rem; } .cla-espera .cla-panel { padding-block: .8rem .9rem; } .cla-codigo__b { margin: .7rem 0 .5rem; } .cla-letras > span { flex-basis: 3rem; font-size: 2rem; } .cla-trato .cla-h { margin-bottom: .2rem; } .cla-trato ul { gap: .28rem; } .cla-trato li { font-size: 1rem; } .cla-nivel { margin-top: .5rem; padding-block: .2rem; }
+  .cla-espera .cla-pie { padding-block: .3rem .7rem; } .cla-espera .cla-pie .btn--xl { font-size: 1.6rem; } .cla-espera .cla-pie .btn--xl .btn__face { min-height: 3.5rem; } .cla-silla { min-height: 11rem; }
+}
+@media (max-width: 63.99rem) {
+  .cla-final__in { grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 46rem; }
+  .cla-espera__rejilla { grid-template: 'codigo trato' auto 'gente gente' 1fr / minmax(0, 1fr) minmax(0, 1fr); } .cla-trato__in { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .cla-espera .cla-pie { flex-wrap: wrap; }
+}
+@media (max-width: 47.99rem) {
+  .cla-espera__rejilla { grid-template: 'codigo' auto 'gente' auto 'trato' auto / minmax(0, 1fr); } .cla-letras > span { flex-basis: 2.9rem; font-size: 1.9rem; }
+  .cla-silla { min-height: 7rem; padding: .9rem .25rem .5rem; border-radius: var(--r-lg); } .cla-silla__cara { width: 3.4rem; margin-bottom: .35rem; border-width: 3px; } .cla-silla__guia.gu-junto, .cla-silla small { display: none; } .cla-silla.es-ausente small { display: block; } .cla-sillas { gap: .5rem; } .cla-silla__x.btn { top: 0; right: 0; } .cla-espera .cla-pie .btn--xl .btn__face { padding-inline: .8rem; }
+  .cla-sillas, .cla-sillas[data-max='8'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cla-pie { gap: .55rem; } .cla-espera .cla-pie > .btn { flex: 1 1 13rem; } .cla-espera .cla-consejo { flex: 1 1 100%; justify-content: space-between; order: -2; } .cla-pie__fino { flex: 1 1 100%; order: -1; text-align: center; }
+  .cla-lista.es-ancha { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .cla-final__sub { font-size: 1.2rem; } .cla-podio > svg { height: 11.5rem; } .cla-lista li { gap: .3rem; padding: .3rem .5rem .3rem .3rem; } .cla-lista .cla-cara { width: 2.1rem; } .cla-lista b { font-size: 1rem; } .cla-lista li > span:last-child { font-size: .92rem; }
+  .cla-resisten { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3rem; padding: .3rem .4rem .3rem .9rem; border: 2px solid rgba(70, 190, 210, .65); border-radius: var(--r-pill); background: rgba(20, 16, 60, .75); color: #fff; font: 700 1.02rem/1.2 var(--font-body); text-align: left; cursor: pointer; }
+  .cla-resisten > svg { flex: none; width: 1.6rem; height: 1.6rem; } .cla-resisten > span { flex: 1; } .cla-resisten > b { padding: .45rem .95rem; border-radius: var(--r-pill); background: #22D3EE; color: #04263A; font: 600 1rem/1.2 var(--font-display); }
+  .cla-premio__guia { width: 5rem; } .cla-final .cla-pie { flex-wrap: wrap; } .cla-final .cla-pie > .btn { flex: 1 1 0; } .cla-final__estado { flex: 1 1 0; } .cla-final__estado:empty { display: none; } .cla-final__estado:not(:empty) { flex: 1 1 100%; order: -1; text-align: center; }
+  .cla-todas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* tumbado: el código y la gente, lado a lado; en el final, dos columnas */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .cla-espera__rejilla { grid-template: 'codigo gente' auto 'trato gente' 1fr / minmax(0, 5fr) minmax(0, 7fr); } .cla-letras > span { flex-basis: 2.6rem; font-size: 1.6rem; } .cla-trato__in { grid-template-columns: minmax(0, 1fr); } .cla-trato__cartas { display: none; }
+  .cla-espera .cla-pie { flex-wrap: nowrap; } .cla-espera .cla-pie > .btn { flex: 0 0 auto; } .cla-espera .cla-consejo, .cla-pie__fino { flex: 0 1 auto; order: 0; } .cla-espera .sala-tray--bar > .sala-tray__emotes { display: none; } .cla-espera .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; } .cla-espera .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; } .cla-espera .cla-pie .btn--xl { font-size: 1.3rem; } .cla-espera .cla-pie .btn--xl .btn__face { min-height: 3rem; }
+  .cla-silla { min-height: 6.4rem; padding: .7rem .3rem .4rem; } .cla-silla__cara { width: 3rem; margin-bottom: .25rem; } .cla-silla__guia.gu-junto, .cla-silla:not(.es-ausente) small { display: none; }
+  .cla-final__in { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; align-items: start; } .cla-podio > svg { height: 8rem; } .cla-lista li { gap: .4rem; padding: .25rem .6rem .25rem .35rem; } .cla-lista .cla-cara { width: 2.2rem; } .cla-final h1 { font-size: 1.6rem; } .cla-final__sub { font-size: 1.1rem; } .cla-final .cla-pie { flex-wrap: nowrap; } .cla-final .cla-pie > .btn { flex: 0 0 auto; } .cla-final__estado:not(:empty) { flex: 1; order: 0; text-align: left; }
+}
+
+/* ---------- letra grande y dislexia · alto contraste · menos movimiento ---------- */
+@media (max-width: 47.99rem) {
+  :is(.large-text, .dyslexia) :is(.cla-sillas, .cla-sillas[data-max='8']) { grid-template-columns: repeat(2, minmax(0, 1fr)); } :is(.large-text, .dyslexia) :is(.cla-lista, .cla-todas ul) { grid-template-columns: minmax(0, 1fr); }
+  :is(.large-text, .dyslexia) .cla-espera .cla-consejo { font-size: 1rem; } :is(.large-text, .dyslexia) .cla-espera .cla-consejo > span { min-width: 0; }
+  :is(.large-text, .dyslexia) .cla-pie > .btn { flex: 1 1 0; min-width: 0; font-size: 1.15rem; } :is(.large-text, .dyslexia) .cla-pie > .btn .btn__face { gap: .4em; padding-inline: .4rem; } :is(.large-text, .dyslexia) .cla-pie .sala-tray__toggle .btn__face { gap: .3em; padding-inline: .6rem; }
+  :is(.large-text, .dyslexia) .cla-trato__in { grid-template-columns: minmax(0, 1fr); } :is(.large-text, .dyslexia) .cla-trato__cartas { display: none; }
+}
+@media (max-height: 30rem) and (min-width: 40rem) { :is(.large-text, .dyslexia) .cla-lista, .cla-lista.es-ancha { grid-template-columns: minmax(0, 1fr); } }
+.dyslexia .cla-sillas[data-max='8'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.high-contrast .cla-final { background: #000; } .high-contrast .cla-final__rayos { display: none; } .high-contrast :is(.cla-silla, .cla-lista li, .cla-consejo, .cla-nivel, .cla-puntos, .cla-todas li, .cla-resisten) { border: 2px solid #fff; background: #03041A; } .high-contrast .cla-silla.es-libre { border-style: dashed; } .high-contrast :is(.cla-lista li.es-ganar, .cla-todas li.es-otra) { border-color: #FFEA00; }
+.high-contrast .cla-pie::before, .high-contrast .cla-final .cla-pie::before { background: #000; inset: 0 calc(50% - 50vw) 0; border-top: 2px solid #fff; } .high-contrast .cla-nivel button { border: 2px solid #fff; background: #000; } .high-contrast .cla-nota { color: #fff; }
+
+html[data-route='clasicos-sala'] .net-banner { display: none; }   /* el corte lo dice ya la propia sala, arriba: aquí taparía las cartas */

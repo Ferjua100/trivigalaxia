@@ -88,7 +88,7 @@ export default async function view(ctx) {
     if (why === 'restart_lost') { notice({ title: 'La partida se ha cerrado', text: 'El juego se ha actualizado y no hemos podido recuperarla. ¡Empezad otra!' }); return; }
     if (why === 'closed') { notice({ title: 'La sala se ha cerrado', text: 'Llevaba mucho rato sin que nadie jugara.' }); return; }
     if (why === 'timeout') { notice({ title: 'La partida ha seguido sin ti', text: 'Has estado demasiado rato sin conexión. ¡No pasa nada!', actions: [home('Salir'), again()] }); return; }
-    if (why === 'left') { ctx.timeout(() => { if (!leaving && !br.snapshot) go(HOME, { replace: true }); }, 700); return; }     // salí desde otra pestaña
+    if (why === 'left') { ctx.timeout(() => { if (!leaving && !ctx.leaving && !br.snapshot) go(HOME, { replace: true }); }, 700); return; }     // salí desde otra pestaña
     void prev; acquire();
   }
 

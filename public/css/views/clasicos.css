@@ -1,0 +1,168 @@
+/* TriviGalaxia · CLÁSICOS: lo común, el menú, crear partida, la partida rápida y «Partidas». La sala, la espera y el final, en clasicos-sala.css;
+   la mesa, en clasicos-mesa.css. Los tamaños de letra no bajan de 13 px en ningún ajuste. */
+
+/* ---------- lo común ---------- */
+.cla-menu, .cla-crear, .cla-cola, .cla-mias, .cla-sala, .cla-ventana, .cla-invitar { --cla-panel: rgba(34, 38, 112, .9); --cla-min: max(.8125rem, 13px); }
+.cla-panel { min-width: 0; padding: 1.1rem 1.25rem 1.25rem; border: 2px solid var(--line); border-radius: var(--r-xl); background: var(--cla-panel); }
+.cla-panel h2 { margin: 0 0 .6rem; font: 600 1.25rem/1.15 var(--font-display); }
+.cla-h { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .7rem; } .cla-h > h2 { flex: 1 1 auto; margin: 0; }
+.cla-fino { margin: 0; color: var(--text-dim); font: 700 max(.9rem, 13px)/1.35 var(--font-body); }
+.cla-chapa { padding: .3rem .8rem; border-radius: var(--r-pill); background: var(--surface-sunk); font: 700 .95rem/1.2 var(--font-body); }
+.cla-dice { position: relative; margin: 0; width: fit-content; max-width: 100%; padding: .55rem .9rem .6rem; border-radius: 1.1rem 1.1rem 1.1rem .25rem; background: #fff; color: #1D1747; font: 800 1.05rem/1.25 var(--font-body); box-shadow: 0 .35rem .8rem rgba(3, 5, 25, .35); }
+.cla-cara { position: relative; display: block; flex: none; width: 3.2rem; aspect-ratio: 1; padding: 3px; border-radius: 50%; background: var(--pc, var(--line-strong)); }
+.cla-cara > svg, .cla-cara > .avatar, .cla-cara > span:first-child { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.cla-cara .rank-badge, .cla-silla__cara .rank-badge { z-index: 1; }
+.cla-abanico { position: relative; display: block; width: 100%; aspect-ratio: 330 / 280; }
+.cla-abanico > span { position: absolute; left: 32%; top: 6%; width: 36%; line-height: 0; transform-origin: 50% 128%; filter: drop-shadow(0 5px 6px rgba(3, 5, 25, .4)); } .cla-abanico svg { width: 100%; height: auto; }
+
+/* el botón pequeño se queda a un pelo de los 44 px con la letra de una tableta */
+:is(.cla-menu, .cla-espera, .cla-mias, .cla-final, .cla-invitar, .cla-cola) .btn--sm { min-height: 44px; }
+
+/* arriba: volver y el nombre · abajo: lo que se pulsa, siempre a la vista */
+.cla-cab { display: flex; align-items: center; gap: 1rem; min-height: 3.6rem; }
+.cla-cab h1, .cla-cab__rotulo { flex: 0 1 19rem; min-width: 0; margin: 0; line-height: 0; } .cla-cab svg { width: 100%; height: auto; }
+.cla-volver, .cla-ayuda { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 2px solid var(--line-strong); border-radius: 50%; background: #262C7A; color: #fff; cursor: pointer; }
+.cla-volver svg { width: 1.6rem; height: 1.6rem; } .cla-ayuda { margin-left: auto; font: 700 1.35rem/1 var(--font-display); }
+.cla-volver:hover, .cla-ayuda:hover { background: #343BA0; }
+.cla-volver:focus-visible, .cla-ayuda:focus-visible, .cla-version:focus-visible, .cla-op:focus-visible, .cla-tablas button:focus-visible, .cla-nivel button:focus-visible, .cla-chips button:focus-visible, .cla-resisten:focus-visible, .cla-casa summary:focus-visible, .cla-todas summary:focus-visible, .cla-reverso:focus-visible, .cla-puntos:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.cla-pie { position: sticky; z-index: var(--z-sticky); bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: .7rem 1rem; padding: .8rem 0 calc(1rem + var(--safe-b)); }
+.cla-pie::before { content: ''; position: absolute; z-index: -1; inset: -1.2rem calc(50% - 50vw) 0; background: linear-gradient(transparent, #0E1245 1.4rem); pointer-events: none; }
+.cla-pie[hidden] { display: none; }
+
+/* ---------- el menú ---------- */
+.cla-menu { display: grid; gap: 1.2rem; align-content: start; }
+.cla-menu__arriba { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(16.5rem, 1fr); gap: 1.2rem; }
+.cla-sigue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1.2rem; padding: .8rem 1rem .8rem 1.3rem; border-radius: var(--r-xl); background: linear-gradient(100deg, #FFE39C, #FFD166); box-shadow: 0 .4rem 0 #B47A0E; color: #3B2500; }
+.cla-sigue[hidden] { display: none; } .cla-sigue b { display: block; font: 600 1.3rem/1.2 var(--font-display); } .cla-sigue small { font: 700 1rem/1.3 var(--font-body); }
+.cla-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-width: 0; overflow: hidden; border: 3px solid rgba(255, 190, 170, .6); border-radius: 2.2rem; background: radial-gradient(70% 75% at 74% 42%, #DE6048 0, transparent), linear-gradient(150deg, #7B1B40, #A3244A 45%, #6A1535); box-shadow: 0 .5rem 0 #430D22; }
+.cla-hero__texto { position: relative; z-index: 1; padding: 1.4rem 0 1.4rem 1.7rem; }
+.cla-hero__rotulo { width: min(100%, 21rem); margin: 0 0 .7rem; line-height: 0; } .cla-hero__rotulo svg { width: 100%; height: auto; }
+.cla-hero p { max-width: 21rem; margin: 0 0 1rem; color: #fff; font: 700 1.15rem/1.4 var(--font-body); }
+.cla-hero__b { display: grid; gap: .7rem; justify-items: start; } .cla-hero__b > .btn { min-width: 100%; font-size: clamp(1.45rem, 1.1rem + 1vw, 1.9rem); } .cla-hero__b > .btn .btn__face { padding-inline: .8rem; } .cla-hero__b > .btn .btn__label { white-space: nowrap; }
+.cla-hero__dos { display: flex; flex-wrap: wrap; gap: .7rem; width: 100%; } .cla-hero__dos > .btn { flex: 1 1 11.5rem; }
+.cla-hero p.cla-hero__porque { max-width: none; margin: .8rem 0 0; padding: .5rem .8rem; border-radius: var(--r-md); background: rgba(20, 4, 20, .5); font-size: 1rem; } .cla-hero p[hidden] { display: none; }
+.cla-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.cla-chips li, .cla-chips button { display: flex; align-items: center; gap: .45rem; font: 700 1rem/1.2 var(--font-body); color: #fff; }
+.cla-chips li:not(:has(button)), .cla-chips button { min-height: max(2.75rem, 44px); padding: .3rem .95rem .3rem .7rem; border: 0; border-radius: var(--r-pill); background: rgba(48, 7, 26, .72); }
+.cla-chips button { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; } .cla-chips button:hover { background: rgba(48, 7, 26, .95); }
+.cla-hero__dibujo { position: relative; min-width: 0; }
+.cla-hero__dibujo::before { content: ''; position: absolute; left: -22%; right: -30%; bottom: -34%; aspect-ratio: 1.5; border: .9rem solid #A56A35; border-radius: 50%; background: radial-gradient(#25936A, #135A42); }
+.cla-hero__dibujo .cla-abanico { position: absolute; left: 0; right: 4%; top: 9%; width: auto; }
+.cla-hero__guia { position: absolute; right: 8%; bottom: 5%; width: 36%; max-width: 8.5rem; } .cla-hero__guia svg { width: 100%; height: auto; }
+.cla-lado { display: grid; grid-template-rows: 1fr auto; gap: 1.2rem; min-width: 0; }
+.cla-lado .cla-fino + .btn, .cla-amigos__lista + .btn { margin-top: .8rem; }
+.cla-amigos__lista { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.cla-amigos__lista li { display: flex; align-items: center; gap: .7rem; min-width: 0; min-height: 3.2rem; }
+.cla-amigos__quien { flex: 1 1 0; min-width: 0; } .cla-amigos__quien b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.08rem/1.25 var(--font-display); }
+.cla-amigos__quien small, .cla-invitar li > small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); } .es-online .cla-amigos__quien small { color: var(--ok-hi); }
+.cla-amigos__lista .es-online .cla-cara { --pc: #3BD98A; } .cla-amigos__lista .es-offline .cla-cara { opacity: .6; } .cla-invitar .cla-fino { margin-top: 1rem; }
+.cla-tus__n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; text-align: center; } .cla-tus__n > .cla-fino { grid-column: 1 / -1; text-align: left; }
+.cla-tus__n > span { display: grid; justify-items: center; gap: .1rem; } .cla-tus__n b { font: 600 1.7rem/1.1 var(--font-display); } .cla-tus__n small { color: var(--text-dim); font: 700 .9rem/1.2 var(--font-body); }
+.cla-pronto h2 { margin: .2rem 0 .7rem; font: 600 1.25rem/1.2 var(--font-display); }
+.cla-pronto ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin: 0; padding: 0; list-style: none; }
+.cla-pronto li { display: flex; align-items: center; gap: .9rem; min-height: 5.5rem; padding: .7rem 1.1rem; border: 2px dashed var(--line-strong); border-radius: var(--r-xl); background: rgba(20, 24, 84, .6); }
+.cla-pronto__dibujo { display: flex; flex: none; align-items: flex-end; gap: .2rem; } .cla-pronto__dibujo svg { width: auto; height: 3.6rem; } .cla-pronto b { display: block; font: 600 1.15rem/1.2 var(--font-display); } .cla-pronto small { color: var(--text-dim); font: 700 .95rem/1.2 var(--font-body); }
+
+/* ---------- crear partida, y «Cambiar» ---------- */
+.cla-crear, .cla-cola, .cla-mias__in { box-sizing: border-box; width: 100%; max-width: 79rem; margin: 0 auto; padding: calc(.7rem + var(--safe-t)) max(var(--gutter), var(--safe-r)) 0 max(var(--gutter), var(--safe-l)); }
+.cla-crear { display: flex; flex-direction: column; min-height: 100%; gap: .8rem; } .cla-crear__cuerpo { flex: 1; }
+.cla-crear .cla-pie p { display: flex; align-items: center; gap: .5rem; margin: 0; font: 600 1.05rem/1.25 var(--font-display); }
+.cla-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.cla-versiones { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.cla-version { position: relative; display: flex; align-items: center; gap: 1.2rem; min-width: 0; padding: .6rem 1.3rem .7rem; border: 3px solid var(--line-strong); border-radius: 2rem; background: #262C7A; box-shadow: 0 .4rem 0 #10133F; color: #fff; text-align: left; cursor: pointer; }
+.cla-version__d { flex: none; width: 9.4rem; } .cla-version__t { min-width: 0; } .cla-version b { display: block; font: 700 1.7rem/1.15 var(--font-display); } .cla-version small { display: block; color: var(--text-dim); font: 700 1.05rem/1.3 var(--font-body); }
+.cla-version > i { position: absolute; top: -.7rem; right: -.4rem; display: none; place-items: center; width: 2.6rem; height: 2.6rem; border: 3px solid #fff; border-radius: 50%; background: #128A4B; color: #fff; font-size: 1.1rem; }
+.cla-version.es-on { border-color: #fff; background: linear-gradient(#FFE39C, #FFD166); box-shadow: 0 .4rem 0 #B47A0E, 0 0 0 3px #C98A12; color: #3B2500; } .cla-version.es-on small { color: #5A3C06; } .cla-version.es-on > i { display: grid; }
+.cla-ops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.cla-op, .cla-tablas button { border: 2px solid var(--line-strong); border-radius: var(--r-lg); background: #11143F; box-shadow: 0 .25rem 0 #0A0C2E; color: #fff; cursor: pointer; }
+.cla-op { display: grid; align-content: center; justify-items: center; gap: .1rem; min-width: 0; min-height: 3.6rem; padding: .4rem .3rem .45rem; } .cla-op:first-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-evenly; gap: 0 1rem; min-height: 3.1rem; }
+.cla-op b { font: 600 1.05rem/1.2 var(--font-display); } .cla-op small { color: var(--text-dim); font: 700 .95rem/1.2 var(--font-body); }
+.cla-op.es-on, .cla-tablas button.es-on { border-color: #fff; background: linear-gradient(#FFE39C, #FFD166); box-shadow: 0 .25rem 0 #B47A0E; color: #3B2500; } .cla-op.es-on small { color: #5A3C06; }
+.cla-calculo > .cla-fino:not([hidden]) { margin-top: .8rem; } .cla-calculo[hidden], .cla-tablas__f[hidden] { display: none; }
+.cla-panel h3 { margin: 0 0 .4rem; font: 600 1.02rem/1.25 var(--font-display); } .cla-tablas__f { margin-top: .9rem; } .cla-panel h3 small { margin-left: .4rem; }
+.cla-tablas { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .45rem; } .cla-tablas button { min-width: 0; min-height: max(2.9rem, 44px); padding: 0; font: 600 1.15rem/1 var(--font-display); }
+.cla-partida { display: grid; gap: .8rem; } .cla-partida h2 { margin: 0; } .cla-dos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
+.cla-opciones .segmented__opt { min-height: max(2.9rem, 44px); } .cla-opciones .segmented__sub { font-size: var(--cla-min); }
+.dyslexia .cla-opciones .segmented__opt { min-width: 0; padding-inline: .3rem; font-size: max(.88rem, 13px); letter-spacing: 0; word-spacing: 0; white-space: normal; } .dyslexia .cla-opciones .segmented__opt > * { min-width: 0; }
+.cla-casa { border-top: 2px solid var(--line); } .cla-casa summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.4rem; padding: .6rem .2rem 0; border-radius: var(--r-md); list-style: none; cursor: pointer; } .cla-casa summary::-webkit-details-marker, .cla-todas summary::-webkit-details-marker { display: none; }
+.cla-casa summary b { display: block; font: 600 1.15rem/1.25 var(--font-display); } .cla-casa summary small { color: var(--text-dim); font: 700 .95rem/1.25 var(--font-body); } details[open] > summary > .ui-icon, .cla-casa[open] > summary > svg, .cla-todas[open] > summary > svg { transform: rotate(180deg); }
+.cla-casa__in { display: grid; gap: .8rem; padding: .8rem 0 .2rem; }
+/* sin cálculo la partida va a lo ancho, en dos columnas */
+.cla-opciones:not(.con-calculo) .cla-partida { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; align-items: start; } .cla-opciones:not(.con-calculo) .cla-partida > :is(h2, .cla-casa) { grid-column: 1 / -1; }
+.cla-opciones:not(.con-calculo) .cla-casa__in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.6rem; }
+.cla-opciones .switch { min-height: 44px; }
+.cla-ventana .cla-panel { padding: .9rem; } .cla-ventana .modal__body, .cla-invitar { color: var(--text); text-align: left; } .cla-invitar .cla-fino { text-align: center; } .cla-ventana .cla-version { padding-block: .1rem .2rem; } .cla-ventana .cla-version__d { width: 6.6rem; } .cla-ventana .cla-version b { font-size: 1.35rem; }
+
+/* ---------- partida rápida ---------- */
+.cla-racha { margin: .7rem 0 0; text-align: center; }
+.cla-cola { display: flex; flex-direction: column; min-height: 100%; } .cla-cola__centro { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); place-content: center; justify-items: center; gap: .6rem; padding: 1rem 0 calc(1.4rem + var(--safe-b)); text-align: center; }
+.cla-cola__centro > * { max-width: min(34rem, 100%); } .cla-cola__centro > [hidden] { display: none; }
+.cla-cola h1 { margin: 0; font: 600 clamp(1.7rem, 1.3rem + 1.8vw, 2.4rem)/1.15 var(--font-display); } .cla-cola h1:focus-visible { outline: none; } .cla-cola__sub { min-height: 1.4em; margin: 0; font: 700 1.1rem/1.35 var(--font-body); color: var(--text-dim); }
+.cla-cola__dibujo { display: flex; align-items: center; justify-content: center; gap: min(1rem, 2.5vw); } .cla-cola__dibujo .cla-abanico { flex: none; width: min(11rem, 40vw); }
+.cla-cola__mia { display: grid; flex: none; box-sizing: border-box; place-items: center; width: 5.4rem; height: 5.4rem; border-radius: 50%; } .cla-cola__mia > :first-child { width: 100%; height: 100%; }
+.cla-cola__mia.es-hueco { border: 3px dashed var(--line-strong); color: var(--text-dim); font: 600 2.2rem/1 var(--font-display); animation: cla-late 1.8s ease-in-out infinite; } @keyframes cla-late { 50% { transform: scale(1.08); border-color: var(--accent); } }
+.cla-cola__reloj { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .35rem 1.1rem .35rem .8rem; border-radius: var(--r-pill); background: var(--surface-sunk); font: 600 1.4rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; } .cla-cola__reloj svg { width: 1.7rem; height: 1.7rem; }
+.cla-cola__que { width: 100%; margin-top: .5rem; } .cla-cola__que h2 { margin: 0 0 .4rem; font: 600 1.1rem/1.2 var(--font-display); }
+.cla-cola__oferta:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .8rem 1.1rem; border: 2px solid rgba(255, 209, 102, .6); border-radius: var(--r-xl); background: rgba(62, 48, 70, .75); } .cla-cola__oferta p { margin: 0; font: 700 1.1rem/1.35 var(--font-body); }
+.cla-cola__truco { min-height: 2.8em; margin: .3rem 0 0; color: var(--text-dim); font: 700 1.02rem/1.4 var(--font-body); } .cla-cola__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+
+/* ---------- «Partidas» ---------- */
+.cla-mias { display: grid; gap: 1.2rem; align-content: start; } .cla-mias > header h1 { margin: 0; font: 600 var(--fs-2xl)/1.15 var(--font-display); }
+.cla-mias__dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; } .cla-mias__dos > div { display: grid; gap: 1.2rem; min-width: 0; }
+.cla-mias .cla-tus__n b { font-size: 2.1rem; }
+.cla-ultimas, .cla-duras { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.cla-ultimas li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .8rem; padding: .6rem .9rem; border-radius: var(--r-lg); background: rgba(12, 15, 58, .55); } .cla-ultimas li > svg { flex: none; }
+.cla-ultimas li > span { flex: 1 1 11rem; min-width: 0; } .cla-ultimas b { display: block; font: 600 1.05rem/1.25 var(--font-display); } .cla-ultimas small, .cla-ultimas time { color: var(--text-dim); font: 700 .95rem/1.3 var(--font-body); }
+.cla-duras li { padding: .6rem .9rem; border-radius: var(--r-lg); background: rgba(12, 15, 58, .55); } .cla-duras b { font: 600 1.2rem/1.25 var(--font-display); } .cla-duras small { display: block; color: var(--text-dim); font: 700 .98rem/1.35 var(--font-body); } .cla-duras + .btn { margin-top: .9rem; }
+.cla-reversos { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: .8rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.cla-reverso { position: relative; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: .35rem; box-sizing: border-box; width: 100%; height: 100%; padding: .8rem .5rem .7rem; border: 2px solid var(--line); border-radius: var(--r-lg); background: rgba(12, 15, 58, .55); color: #fff; font: inherit; text-align: center; }
+button.cla-reverso { cursor: pointer; } button.cla-reverso:hover { border-color: var(--line-strong); background: rgba(38, 44, 122, .9); } .cla-reverso > span:first-child { display: block; width: 4.6rem; line-height: 0; } .cla-reverso > span svg { width: 100%; height: auto; } .cla-reverso small :is(svg, .icon, i) { display: inline-block; } .cla-reverso small svg { width: 1em; height: 1em; vertical-align: -.12em; }
+.cla-reverso b { font: 600 1.02rem/1.2 var(--font-display); } .cla-reverso small { color: var(--text-dim); font: 700 .9rem/1.3 var(--font-body); } .cla-reverso.es-falta > span:first-child { filter: grayscale(1) brightness(.6); }
+.cla-reverso.es-on { border-color: var(--accent); background: rgba(90, 66, 40, .7); } .cla-reverso.es-on small { color: var(--accent-hi); }
+.cla-reverso progress { width: 80%; height: .5rem; accent-color: var(--accent); }
+
+/* ---------- tamaños ---------- */
+/* ordenador bajo: que «Crear partida» y lo de debajo se vean sin mover la pantalla */
+@media (min-width: 64rem) and (max-height: 52rem) { .cla-hero__texto { padding-block: 1.1rem; } .cla-hero__rotulo { width: 17.5rem; } .cla-hero p { margin-bottom: .8rem; font-size: 1.08rem; }
+  .cla-version { padding-block: .1rem .2rem; } .cla-version__d { width: 7.2rem; } .cla-crear .cla-panel { padding-block: .8rem .9rem; } .cla-crear .cla-op { min-height: 3.1rem; padding-block: .2rem .25rem; } .cla-crear .cla-op:first-child { min-height: 44px; } .cla-crear .cla-panel h2 { margin-bottom: .4rem; } .cla-crear .cla-tablas__f { margin-top: .5rem; } .cla-crear .cla-calculo > .cla-fino:not([hidden]) { margin-top: .5rem; } .cla-crear .cla-partida { gap: .5rem; }
+  .cla-crear .cla-pie { padding-block: .3rem .7rem; } .cla-crear .cla-pie .btn--xl { font-size: 1.6rem; } .cla-crear .cla-pie .btn--xl .btn__face { min-height: 3.5rem; } }
+@media (max-width: 63.99rem) {
+  .cla-tablas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cla-menu__arriba { grid-template-columns: minmax(0, 1fr); } .cla-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+}
+@media (max-width: 47.99rem) {
+  .cla-lado, .cla-pronto ul, .cla-mias__dos, .cla-opciones, .cla-opciones:not(.con-calculo) .cla-partida, .cla-opciones:not(.con-calculo) .cla-casa__in { grid-template-columns: minmax(0, 1fr); }
+  .cla-panel { padding: 1rem .9rem 1.1rem; }
+  .cla-pronto ul { gap: .7rem; } .cla-pronto li { min-height: 4.4rem; }
+  .cla-version { flex-direction: column; gap: .3rem; padding: .5rem .6rem .8rem; border-radius: 1.6rem; text-align: center; } .cla-version b { font-size: 1.3rem; } .cla-version small { font-size: .98rem; } .cla-version__d { width: 7.6rem; } .cla-versiones { gap: .7rem; }
+  .cla-crear .cla-pie { flex-direction: column; align-items: stretch; gap: .45rem; } .cla-crear .cla-pie p { justify-content: center; }
+}
+/* móvil de pie: el dibujo arriba y el texto debajo */
+@media (max-width: 39.99rem) {
+  .cla-hero { grid-template-columns: minmax(0, 1fr); border-radius: 1.8rem; } .cla-hero__texto { order: 2; padding: 0 .95rem 1rem; text-align: center; }
+  .cla-hero__dibujo { height: 11.2rem; } .cla-hero__dibujo::before { left: -4%; right: -4%; top: 58%; bottom: auto; aspect-ratio: 3.2; border-width: .6rem; } .cla-hero__dibujo .cla-abanico { left: 8%; right: auto; top: .5rem; width: 13rem; } .cla-hero__guia { right: 7%; bottom: .6rem; width: 5rem; }
+  .cla-hero__rotulo { width: 12.6rem; margin: 0 auto .5rem; } .cla-hero p { max-width: none; margin-bottom: .8rem; font-size: 1.02rem; } .cla-hero__dos { flex-wrap: nowrap; gap: .5rem; } .cla-hero__dos > .btn { flex: 1 1 0; min-width: 0; } .cla-hero__dos .btn__face { padding-inline: .3rem; } .cla-hero__dos .btn__label { font-size: .98em; } .cla-hero__dos .btn__icon { display: none; } .cla-chips { justify-content: center; }
+}
+@media (max-width: 24rem) { .cla-op b { font-size: .98rem; } .cla-op small { font-size: .9rem; } }
+/* tumbado */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .cla-cab { min-height: 3rem; } .cla-cab h1, .cla-cab__rotulo { flex-basis: 15rem; } .cla-pie { padding-block: .5rem calc(.6rem + var(--safe-b)); } .cla-crear .cla-pie { flex-direction: row; align-items: center; justify-content: flex-end; }
+  .cla-crear .cla-pie .btn--xl { font-size: 1.3rem; } .cla-crear .cla-pie .btn--xl .btn__face { min-height: 3rem; } .cla-version__d { width: 6.6rem; } .cla-version b { font-size: 1.35rem; } .cla-version { padding-block: .3rem .4rem; }
+  .cla-hero { grid-template-columns: minmax(0, 1fr); } .cla-hero__dibujo { display: none; } .cla-hero__texto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: .2rem 1.6rem; align-items: center; padding: .7rem 1.2rem .8rem; }
+  .cla-hero__rotulo { width: 13rem; margin: 0; } .cla-hero p { grid-column: 1; margin: 0; font-size: 1rem; } .cla-hero__b { grid-column: 2; grid-row: 1 / span 2; } .cla-hero__b > .btn .btn__face { min-height: 3.4rem; } .cla-hero :is(.cla-chips, p.cla-hero__porque) { grid-column: 1 / -1; margin-top: .4rem; } .cla-menu.view { padding-top: .6rem; }
+  .cla-cola__centro { grid-template-columns: auto auto; column-gap: 2rem; } .cla-cola__centro > * { grid-column: 2; } .cla-cola__dibujo { grid-column: 1; grid-row: 1 / span 8; align-self: center; } .cla-cola__truco, .cla-cola__que h2 { display: none; } .cla-cola__centro { gap: .4rem 2rem; padding: 0 0 calc(.5rem + var(--safe-b)); } .cla-cola__botones { margin-top: .4rem; }
+}
+
+/* ---------- letra grande y dislexia · alto contraste · menos movimiento ---------- */
+.large-text .cla-chips li, .dyslexia .cla-chips li { max-width: 100%; }
+.dyslexia :is(.cla-hero__dos, .cla-dos) { grid-template-columns: minmax(0, 1fr); flex-wrap: wrap; }
+@media (max-width: 47.99rem) {
+  :is(.large-text, .dyslexia) .cla-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); } :is(.large-text, .dyslexia) .cla-dos { grid-template-columns: minmax(0, 1fr); }
+  :is(.large-text, .dyslexia) .cla-hero__dos { flex-wrap: wrap; } :is(.large-text, .dyslexia) .cla-hero__dos > .btn { flex-basis: 100%; }
+}
+.dyslexia .cla-versiones { grid-template-columns: minmax(0, 1fr); }
+.high-contrast { --cla-hc: #03041A; }
+.high-contrast .cla-panel, .high-contrast .cla-pronto li, .high-contrast .cla-ultimas li, .high-contrast .cla-duras li, .high-contrast .cla-reverso, .high-contrast .cla-cola__oferta:not(:empty) { border: 2px solid #fff; background: #03041A; } .high-contrast .cla-pronto li { border-style: dashed; }
+.high-contrast .cla-hero { border-color: #fff; background: #4A0C28; } .high-contrast .cla-chips li:not(:has(button)), .high-contrast .cla-chips button { background: #000; } .high-contrast .cla-version:not(.es-on), .high-contrast .cla-op:not(.es-on), .high-contrast .cla-tablas button:not(.es-on) { border-color: #fff; background: #000; }
+.high-contrast .cla-version.es-on, .high-contrast .cla-op.es-on, .high-contrast .cla-tablas button.es-on, .high-contrast .cla-sigue { background: #FFD166; color: #000; } .high-contrast :is(.cla-version, .cla-op).es-on small { color: #000 !important; } .high-contrast .cla-reverso.es-on { border: 4px solid #FFEA00; }
+.reduce-motion .cla-cola__mia { animation: none; }

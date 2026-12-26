@@ -166,6 +166,7 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
 /* móvil estrecho en el que no cabe todo (360 px con «texto grande», 320 px): se van los «+» de la cartera (tocar las monedas
    sigue llevando a la tienda) y, en el más estrecho con texto grande, también la racha, que ya se ve en Inicio */
 @media (max-width: 400px) { html.large-text .topbar .currency__plus { display: none; } html.large-text .topbar .currency { padding-right: .6rem; } }
+@media (max-width: 380px) { html.large-text .topbar { gap: var(--sp-2); } html.large-text .topbar .currency { padding-right: .4rem; } }
 @media (max-width: 440px) { html.large-text.dyslexia .topbar .currency__plus { display: none; } html.large-text.dyslexia .topbar .currency { padding-right: .6rem; } }
 @media (max-width: 340px) {
   .topbar .currency__plus { display: none; } .topbar .currency { padding-right: .6rem; }

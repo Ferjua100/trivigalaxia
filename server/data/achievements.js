@@ -12,7 +12,7 @@
 //           un logro añadido más tarde reconozca lo que el jugador ya había hecho.
 //
 // `m` (services/achievements.js → metricsFor): counter(clave), user, level, adventure
-// { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends.
+// { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends, calcFacts, calcSkills.
 //
 // Un logro cuenta como CONSEGUIDO al alcanzar su primer nivel; de eso dependen los planetas y
 // cosméticos con desbloqueo 'achievement' (shared/catalog.js y el manifiesto), cuyos ids obligatorios
@@ -27,6 +27,7 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'campana', name: 'Campaña', icon: '🪐' },
   { id: 'modos', name: 'Modos de juego', icon: '🎲' },
   { id: 'crucigramas', name: 'Crucigramas', icon: '🧩' },
+  { id: 'clasicos', name: 'Clásicos', icon: '🃏' },
   { id: 'online', name: 'Batallas online', icon: '⚔️' },
   { id: 'coleccion', name: 'Colección', icon: '🎒' },
   { id: 'constancia', name: 'Constancia', icon: '🔥' },
@@ -47,11 +48,11 @@ const ANSWER = ['answer'];
 const GAME = ['game_end'];
 const ADVENTURE_EVENTS = ['adventure_level'];
 
-// Logros de jugar en línea: valen las partidas de Trivial (y El Gran Viaje) y las de crucigramas en las que se ha jugado bastante.
+// Logros de jugar en línea: valen las partidas de Trivial (y El Gran Viaje), y las de crucigramas y de clásicos en las que se ha jugado bastante.
 // A dúo no se gana a nadie: cuenta como jugada, y tiene su logro, «Mano a mano».
-const ONLINE = ['game_end', 'crossword_online'];
-const onlinePlayed = (m) => m.counter('online_games') + m.counter('cw:online');
-const onlineWon = (m) => m.counter('online_wins') + m.counter('cw:wins');
+const ONLINE = ['game_end', 'crossword_online', 'classic_end'];
+const onlinePlayed = (m) => m.counter('online_games') + m.counter('cw:online') + m.counter('cl:games');
+const onlineWon = (m) => m.counter('online_wins') + m.counter('cw:wins') + m.counter('cl:wins');
 
 // Crucigramas (docs/CRUCIGRAMAS.md §6.5): se miden con los contadores 'cw:…'. El último nivel de cada uno da un Susurro de Lumi.
 const CROSSWORD_EVENTS = ['crossword_done'];
@@ -74,6 +75,33 @@ const crosswordAchievements = [
   // Los voluntarios de cada mapa completo (docs/CRUCIGRAMAS.md §13): no suman en ninguno de los de arriba que hablan de los mapas
   cruci('gigantes', '🗿', 'Cazagigantes', 'giants', [tier(1, 60), tier(4, 200, 2), tier(12, 500, 6)], (n) => `Termina ${n === 1 ? '1 crucigrama gigante' : `${n} crucigramas gigantes`}.`),
   cruci('coronas', '👑', 'Cabeza coronada', 'crowns', [tier(10, 60), tier(60, 200, 2), tier(240, 600, 8)], (n) => `Gana ${n} coronas en el nivel experto.`),
+  // Los veinte mapas (§14). Van aparte, y no como un cuarto nivel de los de arriba: quien ya los tiene en oro los conserva acabados, y a quien le falta poco no se le aleja la meta.
+  cruci('album', '📖', 'Álbum completo', 'maps', [tier(20, 1000, 12)], (n) => `Completa los ${n} mapas de crucigramas.`),
+  cruci('veinte-gigantes', '🏔️', 'Amistad de gigantes', 'giants', [tier(20, 700, 8)], (n) => `Termina los ${n} crucigramas gigantes.`),
+  cruci('todas-coronas', '💎', 'Todas las coronas', 'crowns', [tier(400, 800, 10)], (n) => `Gana las ${n} coronas del nivel experto.`),
+];
+
+// Clásicos (docs/CLASICOS.md §9.3). Los contadores 'cl:…' los lleva services/classics.js: los de cálculo cuentan cada operación al responderla; los
+// demás, solo partidas de verdad. Mientras el profe los tenga apagados, no se enseñan (services/achievements.js).
+const TABLE = ['classic_end'], SUMS = ['calc_answer'];
+const clasico = (id, icon, name, metric, tiers, desc, events = TABLE) => ({ id: `clasicos-${id}`, icon, category: 'clasicos', name, desc, events, metric: typeof metric === 'string' ? counter(`cl:${metric}`) : metric, tiers });
+const partidas = (n) => (n === 1 ? '1 partida' : `${n} partidas`);
+const classicAchievements = [
+  clasico('primera', '🃏', 'A la mesa', 'games', [tier(1, 20)], () => 'Termina una partida de Clásicos.'),
+  clasico('partidas', '🔀', 'Barajar y repartir', 'games', [tier(10, 60), tier(50, 200, 2), tier(200, 500, 6)], (n) => `Termina ${n} partidas de Clásicos.`),
+  clasico('ganar', '🏆', '¡Sin cartas!', 'wins', [tier(3, 60), tier(20, 200, 2), tier(75, 500, 6)], (n) => `Gana ${n} partidas de Clásicos.`),
+  clasico('avisar', '📣', 'Bien dicho', 'cards:calls', [tier(10, 40), tier(50, 150, 1), tier(200, 400, 4)], (n) => `Avisa a tiempo ${veces(n)} de que te queda una carta.`),
+  clasico('pillar', '👀', 'Vista de lince', 'cards:caught', [tier(5, 50), tier(25, 150, 1), tier(80, 400, 4)], (n) => `Pilla ${veces(n)} a quien no avisa de su última carta.`),
+  clasico('farol', '🎭', 'A mí no me la cuelas', 'cards:doubts', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Caza ${n} faroles con «¡Eso es un farol!».`),
+  clasico('comodin', '🌈', 'Final de colores', 'cards:wildwins', [tier(1, 40), tier(5, 150, 1), tier(20, 400, 4)], (n) => `Gana ${partidas(n)} echando un comodín al final.`),
+  clasico('mesa-llena', '🪑', 'Mesa llena', 'cards:big', [tier(3, 60)], (n) => `Termina ${partidas(n)} de 6 personas o más.`),
+  clasico('calculo', '🧮', 'Cuentas claras', 'calc:right', [tier(25, 60), tier(250, 200, 2), tier(1000, 500, 6)], (n) => `Resuelve bien ${n} operaciones en tu turno.`, SUMS),
+  clasico('seguidas', '🔥', 'De carrerilla', 'calc:streak', [tier(10, 50), tier(25, 150, 1), tier(50, 400, 4)], (n) => `Resuelve bien ${n} operaciones seguidas, aunque sea en varias partidas.`, SUMS),
+  clasico('sin-fallo', '✨', 'Ni un borrón', 'calc:clean', [tier(1, 50), tier(10, 200, 2), tier(40, 500, 6)], (n) => `Termina ${partidas(n)} con 6 operaciones o más, todas bien.`),
+  clasico('tablas', '✖️', 'La tabla entera', (m) => m.calcFacts, [tier(10, 50), tier(25, 150, 1), tier(40, 500, 6)], (n) => `Acierta ${n} casillas distintas de las tablas. Truco: elígelas al crear la sala.`, SUMS),
+  clasico('y-tu', '💡', 'Yo también pienso', 'calc:side', [tier(10, 40), tier(60, 150, 1), tier(250, 400, 4)], (n) => `Acierta ${n} cálculos de «¿Y tú?» mientras juega otra persona.`, SUMS),
+  clasico('domar', '💪', 'A la segunda, sí', 'calc:tamed', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Acierta dos veces seguidas ${n} operaciones que se te resistían.`, SUMS),
+  clasico('variado', '🎨', 'De todo un poco', (m) => m.calcSkills, [tier(3, 40), tier(5, 150, 1), tier(8, 400, 4)], (n) => `Resuelve bien 5 operaciones o más de ${n} tipos distintos.`, SUMS),
 ];
 
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
@@ -163,13 +191,14 @@ export const ACHIEVEMENTS = Object.freeze([
 
   // ── Crucigramas ──
   ...crosswordAchievements,
+  ...classicAchievements,
 
-  // ── Online ── (los tres primeros suman Trivial, El Gran Viaje y crucigramas: ONLINE, onlinePlayed y onlineWon)
-  { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera partida online, de Trivial o de crucigramas.',
+  // ── Online ── (los tres primeros suman Trivial, El Gran Viaje, crucigramas y clásicos: ONLINE, onlinePlayed y onlineWon)
+  { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera partida online, de cualquiera de los juegos.',
     events: ONLINE, metric: onlinePlayed, tiers: [tier(1, 50)] },
-  { id: 'batallas-10', icon: '🛡️', category: 'online', name: 'Gladiador espacial', desc: (n) => `Juega ${n} partidas online, de Trivial o de crucigramas.`,
+  { id: 'batallas-10', icon: '🛡️', category: 'online', name: 'Gladiador espacial', desc: (n) => `Juega ${n} partidas online, de cualquiera de los juegos.`,
     events: ONLINE, metric: onlinePlayed, tiers: [tier(10, 100, 1), tier(40, 250, 3), tier(120, 600, 6)] },
-  { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 partida' : `${n} partidas`} online, de Trivial o de crucigramas.`,
+  { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 partida' : `${n} partidas`} online, de cualquiera de los juegos.`,
     events: ONLINE, metric: onlineWon, tiers: [tier(1, 60), tier(10, 250, 3), tier(50, 700, 8)] },
   { id: 'gran-viaje', icon: '🪐', category: 'online', name: 'El Gran Viaje', desc: (n) => `Termina ${n === 1 ? 'un Gran Viaje' : `${n} Grandes Viajes`}.`,
     events: GAME, metric: counter('games:board'), tiers: [tier(1, 60), tier(10, 200, 2), tier(40, 500, 5)] },
@@ -177,6 +206,23 @@ export const ACHIEVEMENTS = Object.freeze([
     events: GAME, metric: counter('board:emblems'), tiers: [tier(10, 80), tier(50, 250, 3), tier(200, 600, 6)] },
   { id: 'tres-mapas', icon: '🗺️', category: 'online', name: 'Los tres mapas', desc: () => 'Termina un Gran Viaje en cada uno de los tres mapas.',
     events: GAME, metric: counter('board:maps'), tiers: [tier(3, 150, 2)] },
+  // Modo torneo (docs/TORNEO.md §11.2): los contadores 'torneo:…' los suma realtime/tournament-lib/prizes.js al pagar un torneo.
+  { id: 'torneo-1', icon: '🎪', category: 'online', name: 'De torneo', desc: () => 'Termina un torneo.',
+    events: GAME, metric: counter('torneo:terminados'), tiers: [tier(1, 60)] },
+  { id: 'torneo-dias', icon: '💜', category: 'online', name: 'Alma de torneo', desc: (n) => `Termina un torneo en ${dias(n)} distintos.`,
+    events: GAME, metric: counter('torneo:dias'), tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(40, 600, 6)] },
+  { id: 'torneo-duelos', icon: '🪢', category: 'online', name: 'A duelo limpio', desc: (n) => `Juega ${n} duelos de torneo. Se gane o no, cuentan todos.`,
+    events: GAME, metric: counter('torneo:duelos'), tiers: [tier(30, 120, 1), tier(100, 250, 3), tier(300, 600, 6)] },
+  { id: 'torneo-cielos', icon: '🎆', category: 'online', name: 'Pintacielos', desc: (n) => `Pinta ${n} cielos a todo color, entre todos.`,
+    events: GAME, metric: counter('torneo:cielos'), tiers: [tier(10, 200, 2), tier(30, 400, 4), tier(60, 700, 8)] },
+  { id: 'torneo-remontada', icon: '🧗', category: 'online', name: '¡Remontada!', desc: (n) => `Consigue ${n === 1 ? 'una remontada' : `${n} remontadas`} en un duelo de torneo.`,
+    events: GAME, metric: counter('torneo:remontadas'), tiers: [tier(1, 60), tier(5, 200, 2), tier(20, 500, 5)] },
+  { id: 'torneo-no-me-rindo', icon: '🌈', category: 'online', name: 'Nunca me rindo', desc: () => 'Gana un duelo después de dos seguidos sin ganar.',
+    events: GAME, metric: counter('torneo:no-me-rindo'), tiers: [tier(1, 80)] },
+  { id: 'torneo-grada', icon: '📣', category: 'online', name: 'La voz de la grada', desc: (n) => `Acierta ${n} preguntas de la Gran Final desde la grada.`,
+    events: GAME, metric: counter('torneo:grada'), tiers: [tier(25, 100, 1), tier(75, 250, 3), tier(200, 600, 6)] },
+  { id: 'torneo-copa', icon: '🏆', category: 'online', name: 'Con la copa en alto', desc: (n) => `Gana ${n === 1 ? 'una copa' : `${n} copas`} de torneo.`,
+    events: GAME, metric: counter('torneo:copas'), tiers: [tier(1, 100, 1), tier(3, 250, 3), tier(10, 700, 8)] },
   ...leagueAchievements,
 
   // ── Colección ──

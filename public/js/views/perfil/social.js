@@ -116,7 +116,7 @@ export const achievementTier = (a) => (['bronce', 'plata', 'oro'].includes(a?.ti
 // Icono del arte para cada modo de juego (los `icon` de constants.js son emojis de referencia).
 export const MODE_ICONS = {
   classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', ladder: 'flecha-arriba', adventure: 'aventura', daily: 'calendario', review: 'cerebro',
-  quick: 'online', private: 'sala', class: 'clase',
+  quick: 'online', private: 'sala', class: 'clase', tournament: 'bandera',
 };
 /** El dibujo de un modo: el suyo propio si lo tiene (la Escalera estelar) o su icono de siempre. `opts` = los de `icon()`. */
 export const modeIconEl = (mode, opts = {}) => (mode === 'ladder' ? ladderIcon(opts) : icon(MODE_ICONS[mode] ?? 'jugar', opts));

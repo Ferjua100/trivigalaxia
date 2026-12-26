@@ -17,6 +17,8 @@ const PLANET_STARS = ADVENTURE.levelsPerPlanet * 3;
 const HARD_DIFFICULTY = 3; // «difícil» o más (Experto también cuenta)
 const LADDER_CLEAN_STEPS = 10; // logro «Por mis propios medios»: peldaños de la Escalera estelar sin gastar comodines
 
+const SKILL_RIGHT = 5; // logro «De todo un poco»: aciertos para que un tipo de operación cuente
+
 /** Entrada de `rewards.achievements` al conseguir el nivel `tier` de un logro. */
 function unlockedView(def, tier) {
   return { id: def.id, name: def.name, icon: def.icon, tier, tierName: tierName(def, tier), description: def.desc(def.tiers[tier - 1].target), reward: def.tiers[tier - 1].reward };
@@ -34,16 +36,21 @@ export default function createAchievementsService(ctx) {
       VALUES (@userId, @id, @progress, @tier, 0, @now, @now)
       ON CONFLICT (user_id, achievement_id) DO UPDATE SET progress = excluded.progress, tier = excluded.tier,
         unlocked_at = COALESCE(unlocked_at, excluded.unlocked_at), updated_at = excluded.updated_at`),
-    markSeen: db.prepare('UPDATE achievements_state SET claimed_tier = tier, updated_at = ? WHERE user_id = ? AND claimed_tier < tier'),
-    countNew: db.prepare('SELECT COUNT(*) AS n FROM achievements_state WHERE user_id = ? AND tier > claimed_tier'),
-    countUnlocked: db.prepare('SELECT COUNT(*) AS n FROM achievements_state WHERE user_id = ? AND unlocked_at IS NOT NULL'),
+    markSeen: db.prepare('UPDATE achievements_state SET claimed_tier = tier, updated_at = ? WHERE user_id = ? AND achievement_id = ? AND claimed_tier < tier'),
     adventure: db.prepare(`SELECT COALESCE(SUM(stars), 0) AS stars, COALESCE(SUM(stars >= 1), 0) AS levelsCleared,
       COALESCE(SUM(stars = 3), 0) AS perfectLevels, COALESCE(SUM(level = ? AND stars >= 1), 0) AS bosses
       FROM adventure_progress WHERE user_id = ?`),
     perfectPlanets: db.prepare('SELECT COUNT(*) AS n FROM (SELECT pack_id FROM adventure_progress WHERE user_id = ? GROUP BY pack_id HAVING SUM(stars) >= ?)'),
     itemCount: db.prepare('SELECT COUNT(*) AS n FROM owned_items WHERE user_id = ?'),
+    calcFacts: db.prepare('SELECT COUNT(*) AS n FROM calc_facts WHERE user_id = ? AND correct > 0'),
+    calcSkills: db.prepare(`SELECT COUNT(*) AS n FROM (SELECT skill FROM calc_stats WHERE user_id = ? GROUP BY skill HAVING SUM(correct) >= ${SKILL_RIGHT})`),
     friendCount: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'accepted' AND (user_a = ? OR user_b = ?)"),
   };
+
+  /** Los de Clásicos se guardan, pero no se enseñan mientras el juego esté apagado (docs/CLASICOS.md §2.4). */
+  const isHidden = (def) => def.category === 'clasicos' && !ctx.services.control.isModeOn('classics');
+  /** Las filas de los que se pueden enseñar. */
+  const shownRows = (userId) => sql.rows.all(userId).filter((row) => ACHIEVEMENTS_BY_ID.has(row.id) && !isHidden(ACHIEVEMENTS_BY_ID.get(row.id)));
 
   /** evento o aviso interno → logros que pueden avanzar con él */
   const byTrigger = new Map();
@@ -85,6 +92,8 @@ export default function createAchievementsService(ctx) {
       get ownedPacks() { return lazy('ownedPacks', () => packs.ownedIds(userId).length); },
       get extraPacks() { return Math.max(0, this.ownedPacks - packs.freeIds().length); },
       get items() { return lazy('items', () => sql.itemCount.get(userId).n); },
+      get calcFacts() { return lazy('calcFacts', () => sql.calcFacts.get(userId).n); },
+      get calcSkills() { return lazy('calcSkills', () => sql.calcSkills.get(userId).n); },
       get friends() { return lazy('friends', () => sql.friendCount.get(userId, userId).n); },
     };
   }
@@ -210,10 +219,10 @@ export default function createAchievementsService(ctx) {
       evaluate(userId, ACHIEVEMENTS);
       const state = new Map(sql.rows.all(userId).map((row) => [row.id, row]));
       const metrics = metricsFor(userId);
-      const achievements = ACHIEVEMENTS.map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
+      const achievements = ACHIEVEMENTS.filter((def) => !isHidden(def)).map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
       return {
         achievements,
-        categories: ACHIEVEMENT_CATEGORIES,
+        categories: ACHIEVEMENT_CATEGORIES.filter(({ id }) => achievements.some((a) => a.category === id)),
         summary: {
           total: achievements.length,
           unlocked: achievements.filter((a) => a.tier > 0).length,
@@ -227,18 +236,18 @@ export default function createAchievementsService(ctx) {
   }
 
   /** Marca como vistos todos los logros nuevos. Devuelve cuántos eran. */
-  const markSeen = (userId) => sql.markSeen.run(ctx.now(), userId).changes;
+  const markSeen = (userId) => ctx.tx(() => shownRows(userId).reduce((n, row) => n + sql.markSeen.run(ctx.now(), userId, row.id).changes, 0));
 
   /** Nº de logros con un nivel nuevo que el jugador aún no ha visto. */
-  const countNew = (userId) => sql.countNew.get(userId).n;
+  const countNew = (userId) => shownRows(userId).filter((row) => row.tier > row.seenTier).length;
 
   /**
    * Logros destacados para el perfil público: los de nivel más alto y, a igualdad, los más recientes.
    * @returns {Array<{ id: string, name: string, icon: string, tier: number, tierName: string, maxTier: number }>}
    */
   function featured(userId, limit = 6) {
-    return sql.rows.all(userId)
-      .filter((row) => row.tier > 0 && ACHIEVEMENTS_BY_ID.has(row.id))
+    return shownRows(userId)
+      .filter((row) => row.tier > 0)
       .sort((a, b) => b.tier - a.tier || b.unlockedAt - a.unlockedAt || a.id.localeCompare(b.id))
       .slice(0, limit)
       .map((row) => {
@@ -248,9 +257,17 @@ export default function createAchievementsService(ctx) {
   }
 
   /** { unlocked, total } para perfiles y resúmenes. */
-  const summary = (userId) => ({ unlocked: sql.countUnlocked.get(userId).n, total: ACHIEVEMENTS.length });
+  const summary = (userId) => ({ unlocked: shownRows(userId).filter((row) => row.unlockedAt !== null).length, total: ACHIEVEMENTS.filter((def) => !isHidden(def)).length });
+
+  /** Los logros conseguidos, con su nivel (se enseñen o no): [{ id, tier }]. */
+  const tiersOf = (userId) => sql.rows.all(userId).filter((row) => row.tier > 0).map(({ id, tier }) => ({ id, tier }));
+  /** Por dónde va en esos logros: Map(id → { value, targets }). */
+  function measure(userId, ids) {
+    const metrics = metricsFor(userId);
+    return new Map(ids.flatMap((id) => { const def = ACHIEVEMENTS_BY_ID.get(id); return def ? [[id, { value: valueOf(def, metrics), targets: def.tiers.map((t) => t.target) }]] : []; }));
+  }
 
   ctx.registry.addMeNotice('achievements', (user) => countNew(user.id));
 
-  return { list, track, markSeen, countNew, featured, summary, evaluateAll: (userId) => evaluate(userId, ACHIEVEMENTS) };
+  return { list, track, markSeen, countNew, featured, summary, tiersOf, measure, evaluateAll: (userId) => evaluate(userId, ACHIEVEMENTS) };
 }

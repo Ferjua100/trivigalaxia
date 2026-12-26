@@ -47,4 +47,5 @@
   .juegos .cru-portal__cabecera { padding-inline: 11rem 18rem; min-height: 2.8rem; }
   .juegos .cru-portal__titulo { font-size: 1.35rem; padding-top: .35rem; }
   .juegos__logo { width: 8.5rem; }
+  .dyslexia .juegos .cru-portal__cabecera { padding-inline: 10rem 23rem; } .dyslexia .juegos .cru-portal__titulo { font-size: 1rem; letter-spacing: 0; }
 }

@@ -3,8 +3,8 @@
 // ha marcado cada rival; solo quién ha contestado ya. Lo que alguien ESCRIBE no lo ven los demás ni después.
 // Todo lo sensible vive en room.match.round.key
 // y en player.round, y solo se copia a la vista dentro de `reveal` o en el `you` de su dueño.
-import { ONLINE_MODES, POWERUP_LIMITS } from '../../../shared/constants.js';
-import { ONLINE_RULES } from './config.js';
+import { POWERUP_LIMITS } from '../../../shared/constants.js';
+import { ONLINE_RULES, modeOf } from './config.js';
 
 export const GAME_PHASES = Object.freeze(['countdown', 'question', 'reveal', 'scoreboard']);
 export const isPlaying = (room) => GAME_PHASES.includes(room.phase);
@@ -94,7 +94,7 @@ function restartView(room) {
 /** Parte de la instantánea que es igual para todos los de la sala. */
 export function roomView(room) {
   const ranking = rankPlayers(room);
-  const mode = ONLINE_MODES[room.mode];
+  const mode = modeOf(room.mode);
   return {
     code: room.code,
     mode: room.mode,

@@ -1,20 +1,21 @@
-// TriviGalaxia · Arte — los doce marcos de los crucigramas gigantes (docs/CRUCIGRAMAS.md §13), uno por mapa. Los usa avatars.js.
+// TriviGalaxia · Arte — los marcos de los crucigramas gigantes (docs/CRUCIGRAMAS.md §13), uno por mapa. Aquí, los de los doce primeros; los
+// otros ocho, en marcos-ilustrados.js. Los usa avatars.js.
 //
 // Cada estilo recibe { cs, d, anim, tw } y devuelve nodos en el lienzo de los marcos: el avatar es un disco de radio 47 con centro
 // en (50, 50) y se ve de −15 a 115. Reglas: nada entra más de 5 unidades en el disco por encima de y = 72 (la cara vive ahí), las piezas
 // que dan nombre al marco miden 13 unidades o más (5 px en un avatar de 48) y los colores salen de shared/catalog.js.
 import { g, P, C, E, R, f, stroke, tint, shade, ink, starD, spark, polar, use } from './core.js';
 
-const around = (n, make, off = 0) => Array.from({ length: n }, (_, i) => make(i, off + i * 360 / n));
+export const around = (n, make, off = 0) => Array.from({ length: n }, (_, i) => make(i, off + i * 360 / n));
 /** Lleva unos nodos a un punto del anillo. Dentro, −y mira hacia fuera. a en grados: 0 derecha, 90 abajo, 270 arriba. */
-const at = (a, r, nodes, { s = 1, giro = 0, cls } = {}) => { const [x, y] = polar(50, 50, r, a); return g({ transform: `translate(${x} ${y}) rotate(${f(a + 90 + giro)})${s === 1 ? '' : ` scale(${s})`}` }, cls ? [g({ class: cls }, nodes)] : nodes); };
+export const at = (a, r, nodes, { s = 1, giro = 0, cls } = {}) => { const [x, y] = polar(50, 50, r, a); return g({ transform: `translate(${x} ${y}) rotate(${f(a + 90 + giro)})${s === 1 ? '' : ` scale(${s})`}` }, cls ? [g({ class: cls }, nodes)] : nodes); };
 /** Lo mismo, pero sin girar: siempre derecho. */
-const recto = (a, r, nodes, { s = 1, giro = 0, cls } = {}) => { const [x, y] = polar(50, 50, r, a); return g({ transform: `translate(${x} ${y})${giro ? ` rotate(${giro})` : ''}${s === 1 ? '' : ` scale(${s})`}` }, cls ? [g({ class: cls }, nodes)] : nodes); };
-const arco = (r, a0, a1) => `M${polar(50, 50, r, a0).join(' ')}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${polar(50, 50, r, a1).join(' ')}`;
+export const recto = (a, r, nodes, { s = 1, giro = 0, cls } = {}) => { const [x, y] = polar(50, 50, r, a); return g({ transform: `translate(${x} ${y})${giro ? ` rotate(${giro})` : ''}${s === 1 ? '' : ` scale(${s})`}` }, cls ? [g({ class: cls }, nodes)] : nodes); };
+export const arco = (r, a0, a1) => `M${polar(50, 50, r, a0).join(' ')}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${polar(50, 50, r, a1).join(' ')}`;
 /** Trozo de anillo entre dos radios y dos ángulos. */
-const teja = (r0, r1, a0, a1) => `${arco(r1, a0, a1)}L${polar(50, 50, r0, a1).join(' ')}A${r0} ${r0} 0 0 0 ${polar(50, 50, r0, a0).join(' ')}Z`;
-const brillo = (r, w = 1.8, op = 0.65) => P(arco(r, 196, 282), null, stroke('#FFFFFF', w, { opacity: op }));
-const banda = (r, w, relleno, tinta, luz = true) => [C(50, 50, r, null, { stroke: tinta, 'stroke-width': w + 2.8 }), C(50, 50, r, null, { stroke: relleno, 'stroke-width': w }), luz ? brillo(r + w * 0.18, w * 0.26) : null];
+export const teja = (r0, r1, a0, a1) => `${arco(r1, a0, a1)}L${polar(50, 50, r0, a1).join(' ')}A${r0} ${r0} 0 0 0 ${polar(50, 50, r0, a0).join(' ')}Z`;
+export const brillo = (r, w = 1.8, op = 0.65) => P(arco(r, 196, 282), null, stroke('#FFFFFF', w, { opacity: op }));
+export const banda = (r, w, relleno, tinta, luz = true) => [C(50, 50, r, null, { stroke: tinta, 'stroke-width': w + 2.8 }), C(50, 50, r, null, { stroke: relleno, 'stroke-width': w }), luz ? brillo(r + w * 0.18, w * 0.26) : null];
 
 export const GIANT_FRAMES = {
   /* El barrio: guirnalda de banderines de tela con sus pespuntes. */
@@ -227,5 +228,5 @@ export const GIANT_FRAMES = {
 /** Cinta que pasa por los ojales del tapete: dos rosas. */
 function i2(d, a, b) { return d.lin([[0, a], [1, b]], 0.15, 0, 0.85, 1); }
 
-/** Los doce estilos, en el orden de los mapas. */
+/** Los estilos de los doce primeros mapas, en su orden. Los de los ocho últimos, en marcos-ilustrados.js. */
 export const GIANT_FRAME_STYLES = Object.keys(GIANT_FRAMES);

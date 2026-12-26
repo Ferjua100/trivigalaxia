@@ -123,6 +123,11 @@ export function installNavBadges() {
         return;
       }
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
+      if (currentGame().id === 'classics') {
+        // la ruleta y los deberes están en el inicio del Trivial: aquí un punto rojo no llevaría a ninguna parte
+        chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + profe);
+        return;
+      }
       chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0) + (store.get('me').isTeacher ? profe : Number(n.homeworkPending) || 0));
     } catch { /* el cromo aún no está */ }
   };

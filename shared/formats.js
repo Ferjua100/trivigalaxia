@@ -13,8 +13,8 @@ import { HANDS_KEYS, handsErrors, handsText, isHands, rightHands } from './hands
 export const NEW_FORMATS = Object.freeze(['match', 'order', 'write', 'tap', 'clock', 'pay']);
 export const FORMAT_NAMES = Object.freeze({ multiple: 'Elegir respuesta', truefalse: 'Verdadero o falso', match: 'Unir parejas', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa', clock: 'Poner el reloj', pay: 'Pagar con monedas' });
 export const isNewFormat = (t) => NEW_FORMATS.includes(t);
-/** Los que se pueden poner en un paquete de profe. Tocar el mapa (docs/MAPAS.md §9), poner el reloj y pagar (docs/HACER.md §11), todavía no. */
-export const TEACHER_FORMATS = Object.freeze(['match', 'order', 'write']);
+/** Los que se pueden poner en un paquete de profe (docs/FORMATOS.md §5): todos. Uno nuevo no entra aquí hasta que lo admitan el servidor y el editor. */
+export const TEACHER_FORMATS = Object.freeze(['match', 'order', 'write', 'tap', 'clock', 'pay']);
 
 export const FORMAT_LIMITS = Object.freeze({
   q: Object.freeze({ multiple: 150, truefalse: 150, match: 110, order: 110, write: 150, tap: 110, clock: 110, pay: 110 }),

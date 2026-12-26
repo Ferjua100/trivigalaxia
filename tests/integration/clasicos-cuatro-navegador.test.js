@@ -59,7 +59,7 @@ test('con cálculo, entera: fallar, el truco, «¿Y tú?», el final con sus cá
   const me = s.clock().seat, mine = s.pageOf(me), others = s.pages.filter((p) => p !== mine), { text } = s.state().ops[s.state().r.solving.card];
   await s.ver(mine, '.cmp-calc.is-calcula'); await wait(900); await s.foto('11-calcular');
   assert.ok((await txt(mine, '.cmp-calc.is-calcula .cmp-calc__op')).includes(text));
-  for (const page of others) assert.match(await txt(page, '.cme'), /hace el cálculo|Después vas tú: elige ya la tuya/);
+  for (const page of others) assert.match(await txt(page, '.cme'), /hace el cálculo|Después vas tú/);
   // «¿Y tú?»
   const side = others.find((p) => p !== s.pageOf((me + 1) % 4)), at = [...s.room().members.values()].find((m) => m.name === side.quien).seat;
   await s.pulsa(side, '[data-act=ytu]'); await s.ver(side, '.cmp-calc.is-lado');

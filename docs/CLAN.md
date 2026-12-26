@@ -343,7 +343,7 @@ Mantener pulsado un mensaje, o su botón «···» → «Esto no me ha gustado�
 - **Lo que escriba se mira antes que el horario, el silencio, el freno o «solo frases».** No sale al chat. Se abre la ventana que ya existe (`openCare`) y el profe recibe el aviso arriba y en naranja.
 - Botón **«Quiero hablar con mi profe»**, con una mano levantada, siempre a la vista: también cerrado, en pausa o silenciado. No hace falta escribir nada. Uno pendiente a la vez.
 - Lo que se le dice: «Se lo hemos dicho a tu profe. Puede tardar en verlo. Si es urgente, díselo ahora a una persona mayor que tengas cerca.» Nunca se promete que alguien contesta ya.
-- **Teléfono de ANAR: 900 20 20 10**, gratis y a cualquier hora, junto al 112 que ya sale en los casos graves. Comprobado en anar.org el 26 de diciembre de 2026; se vuelve a mirar al publicar. El dueño ha dicho que sí.
+- El único teléfono que sale es el 112, en los casos graves. El dueño no quiere ningún otro.
 - Las peticiones se guardan en `clan_messages` con `status = 'stopped'` y `reason = 'help'`. El botón, igual y sin texto.
 
 ---
@@ -833,7 +833,6 @@ El 26 de diciembre de 2026, viendo las láminas (`K/capturas/dueno-*`):
 1. **Construirlo**, encima de los deberes nuevos y por este orden: los emotes, el clan con el chat de frases, y después las misiones y su propio texto.
 2. **Los compañeros se ven** el apodo, el avatar y la casita; nunca los resultados. La página de privacidad cambia el mismo día y se avisa a cada alumno la primera vez.
 3. **Una semana sin mirar el chat** y la clase escribe solo con frases hasta que entre (§9.1).
-4. **El teléfono de ANAR** cuando alguien pide ayuda (§12.2).
 
 **Queda por preguntarle** si esa semana cuenta también en vacaciones cuando el chat está en «Siempre abierto». Recomendado: sí. Y él pregunta en el colegio si hay que avisar a las familias antes de encender el clan.
 

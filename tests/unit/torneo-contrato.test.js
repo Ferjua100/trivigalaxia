@@ -91,7 +91,7 @@ test('la Copa Galaxia: sus constantes, su sitio entre las fases y los minutos qu
 test('los archivos de §5.1 están, con lo que exportan', async () => {
   for (const path of ['public/js/online/tournament-client.js', 'public/js/online/tournament-global.js', 'public/js/views/torneo.js', 'public/js/views/torneo-sala.js', 'public/js/views/clase/torneo-pizarra.js', 'public/js/views/perfil/vitrina.js', 'public/js/art/torneo/copas.js', 'public/js/art/torneo/rondas.js',
     'public/js/ui/torneo/piezas.js', 'public/js/ui/torneo/escenas.js', 'public/css/views/torneo.css', 'public/css/views/torneo-pizarra.css', 'public/css/views/torneo-piezas.css', 'public/css/views/torneo-escenas.css', 'public/dev/torneo.html', 'public/dev/torneo-pizarra.html', 'server/db/migrations/560_tournaments.js']) assert.ok(existsSync(new URL(`../../${path}`, import.meta.url)), path);
-  for (const name of ['plan', 'drawSpecial', 'pairUp', 'newHistory', 'addToHistory', 'scoreOf', 'orderOf', 'makeCups', 'cupRound', 'advance', 'duelRank', 'bridgeGoal', 'skyOf', 'mentionsFor', 'galaxyWhy', 'teamLeads', 'makeTeams', 'teamFor', 'teamLights', 'teamTotal', 'teamRank']) assert.equal(typeof rules[name], 'function', `reglas.js: ${name}`);
+  for (const name of ['plan', 'drawSpecial', 'pairUp', 'newHistory', 'addToHistory', 'scoreOf', 'orderOf', 'makeCups', 'cupRound', 'advance', 'duelRank', 'bridgeGoal', 'skyOf', 'mentionsFor', 'galaxyWhy', 'teamLeads', 'makeTeams', 'teamFor', 'teamCount', 'teamLights', 'teamTotal', 'teamRank']) assert.equal(typeof rules[name], 'function', `reglas.js: ${name}`);
   const scenes = read('public/js/ui/torneo/escenas.js'), pieces = read('public/js/ui/torneo/piezas.js');
   for (const name of ['telon', 'cielo', 'sorteo', 'regla', 'copa', 'momento']) assert.match(scenes, new RegExp(`export function ${name}\\(`), `escenas.js: ${name}`);
   for (const name of ['Marcador', 'luces', 'cuerda', 'Camino', 'chapaCopa', 'encogeNombre']) assert.match(pieces, new RegExp(`export (function|const) ${name}\\b`), `piezas.js: ${name}`);
@@ -165,12 +165,13 @@ test('los ejemplos: nadie en dos duelos, nadie que no exista, y nada antes de su
       const { teams } = tour.galaxy, all = teams.flatMap(({ lead, who }) => [lead, ...who]), sizes = teams.map(({ who }) => who.length);
       assert.deepEqual([tour.duels, tour.cups], [[], null], `${where}: en la Copa Galaxia no viajan ni finales ni cuadros`);
       assert.equal(new Set(all).size, all.length, `${where}: nadie en dos equipos`); assert.ok(all.every((id) => ids.has(id))); assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
-      assert.ok(teams.length >= GALAXY.minTeams && all.length >= GALAXY.minPeople); assert.equal(new Set(teams.map(({ cup }) => cup)).size, teams.length);
+      assert.ok(teams.length >= GALAXY.minTeams && all.length >= Math.max(GALAXY.minPeople, teams.length * GALAXY.perTeam)); assert.equal(new Set(teams.map(({ cup }) => cup)).size, teams.length);
     }
   }
   const { telon, cielo, copa, momentos } = EXAMPLES.scenes;
   assert.deepEqual([telon.tour.ending.shape, telon.tour.ending.stars.length, cielo.tour.ending.cups.length, copa.tour.ending.cups.length, copa.tour.ending.mentions.length], [null, 0, 0, 1, 0]);
   assert.equal(momentos.tour.ending.cups.length, EXAMPLES.host.ceremony.tour.ending.cups.length);
+  for (const who of ['player', 'crowd', 'host']) assert.equal(EXAMPLES[who].galaxy.tour.sky.lights, EXAMPLES[who].teams.tour.sky.lights, 'el cielo no se mueve durante las preguntas: restando saldría cuántos han fallado');
   assert.equal(EXAMPLES.scenes.galaxia.tour.ending.cups.length, CUPS.ids.length, 'la Copa Galaxia, detrás de las tres');
   for (const { tour } of [EXAMPLES.scenes.galaxia, EXAMPLES.galaxy.states.ceremony, EXAMPLES.galaxy.states.others]) assert.ok(tour.ending.galaxy, 'quién la gana, desde su escena');
   assert.deepEqual(Object.values(EXAMPLES.galaxy.bar).map(({ you }) => you.host.galaxy), ['on', 'part', 'skip', 'people', 'cups', 'time', 'time']);
@@ -203,6 +204,7 @@ test('los ejemplos de la Copa Galaxia: las dos luces de cada equipo, y de la gen
     for (const { marks } of duel.teams) assert.deepEqual([marks.lead.length, marks.crew.length], [closed, closed], `${where}: una luz de cada por pregunta cerrada`);
     if (duel.tie) { assert.ok(duel.tie.who.length > 1 && duel.tie.who.every((id) => duel.teams.some(({ lead }) => lead === id)), `${where}: desempatan quienes llevan los equipos`); assert.equal(msg.you.deadline !== null, duel.tie.who.includes(msg.you.id), `${where}: a quien no desempata no se le pregunta`); }
   }
+  assert.deepEqual([rooms.dropped, rooms.away].map(({ room: { duel } }) => [duel.away, duel.waiting]), [[['p2'], []], [['p2'], ['p2']]], 'quien se acaba de caer aún cuenta en esa pregunta; después, su luz va con la del equipo');
   // el sitio de cada cual en la sala es el que dice `you.duel.seats`
   for (const [msg, room] of [[EXAMPLES.player.galaxy, rooms.lead], [EXAMPLES.crowd.galaxy, rooms.crew]]) { assert.deepEqual(Object.values(msg.you.duel.seats).slice(0, 3), leads); assert.equal(msg.you.duel.seats[room.you.id], msg.you.id); assert.deepEqual(Object.keys(msg.you.duel.seats), room.room.players.map(({ id }) => id)); }
   const total = ({ marks }) => rules.teamTotal(marks, 5), { over, tie } = rooms;

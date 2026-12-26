@@ -7,13 +7,14 @@
 /**
  * La final por equipos, para que juegue toda la clase: quien ha ganado cada copa lleva uno. No es una de CUPS: ni se reparte, ni se sortea.
  *   client      desde qué TOURNAMENT_CLIENT se sabe pintar          minPeople, minTeams   con menos no se juega
+ *   perTeam     ni con menos personas por equipo, contando a quien lo lleva: la luz del equipo sería la común desde la primera pregunta (minCrew)
  *   half        qué parte del equipo tiene que acertar para que se encienda su luz, sin contar a quien lo lleva
  *   minCrew     con menos en algún equipo, esa luz sería la de personas concretas: es la misma para todos (reglas.js, teamLights)
  *   likely      lo que se cuenta que acierta quien mejor va en el orden interno y quien peor va: solo para repartir (reglas.js, makeTeams)
  *   tries, near de cuántos repartos se elige, y cuántas luces por pregunta pueden separarse para que den igual
  */
 export const GALAXY = Object.freeze({
-  id: 'galaxia', name: 'Copa Galaxia', kinds: Object.freeze(['class']), client: 2, minPeople: 8, minTeams: 2, half: 0.5, minCrew: 3,
+  id: 'galaxia', name: 'Copa Galaxia', kinds: Object.freeze(['class']), client: 2, minPeople: 8, minTeams: 2, perTeam: 4, half: 0.5, minCrew: 3,
   likely: Object.freeze({ best: 0.9, worst: 0.55 }), tries: 6, near: 0.03,
 });
 

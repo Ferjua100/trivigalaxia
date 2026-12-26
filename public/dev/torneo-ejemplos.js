@@ -316,7 +316,8 @@ const galaxyRooms = {
   lead: galaxyRoom({ as: 't1' }),
   crew: galaxyRoom(),
   answered: galaxyRoom({ answered: ['p1', 'p4'], mine: 0 }),
-  away: galaxyRoom({ away: ['p2'] }),
+  away: galaxyRoom({ away: ['p2'], duel: { waiting: ['p2'] } }),      // ya no cuenta: su luz va con la del equipo (§24.4)
+  dropped: galaxyRoom({ away: ['p2'] }),                                 // acaba de caerse: esta pregunta aún le cuenta
   reveal: galaxyRoom({ phase: 'reveal', closed: 4, n: 3, answered: [...EVERY, 'p4'], mine: 0 }),
   missed: galaxyRoom({ as: 't6', phase: 'reveal', closed: 4, n: 3, answered: [...EVERY, 'p4'], mine: 1, right: false }),
   last: galaxyRoom({ closed: 4, q: 'pulpo' }),

@@ -334,7 +334,7 @@ export function galaxyWhy({ skip = false, leg = null, people, teams, msLeft = nu
   const part = legOf(leg);
   if (part.n < part.of) return 'part';
   if (skip) return 'skip';
-  if (people < GALAXY.minPeople) return 'people';
+  if (people < Math.max(GALAXY.minPeople, teams * GALAXY.perTeam)) return 'people'; // con tres copas, doce
   if (teams < GALAXY.minTeams) return 'cups';
   return msLeft !== null && needMs > msLeft ? 'time' : null;
 }
@@ -401,12 +401,23 @@ export function teamFor(r, teams) {
 }
 
 /**
- * Las dos luces de cada equipo en una pregunta ya cerrada. La de quien lo lleva se enciende si acierta; si no cuenta (no está), va con la de su equipo hasta
+ * Quién cuenta en una pregunta ya cerrada, para teamLights(), y quién deja de contar desde la siguiente. Quien contesta cuenta siempre. Quien no contesta la
+ * tiene en blanco, también si se ha desconectado: irse cuando no se sabe no sale a cuenta. Si además no está al corregirla, las siguientes ya no le cuentan,
+ * hasta que vuelva: un corte de wifi cuesta una pregunta como mucho.
+ * @param {string[]} who @param {{ right: Record<string, boolean>, here: Iterable<string>, absent?: string[] }} o right: solo quienes han contestado, y si han acertado
+ *        here: quienes están al corregirla · absent: quienes ya no contaban; antes de la primera, quienes no estaban al abrirse la sala
+ * @returns {{ did: Record<string, boolean>, absent: string[] }}
+ */
+export function teamCount(who, { right, here, absent = [] }) {
+  const on = new Set(here), off = new Set(absent), answered = (id) => right[id] !== undefined;
+  return { did: Object.fromEntries(who.filter((id) => answered(id) || !off.has(id)).map((id) => [id, right[id] ?? false])), absent: who.filter((id) => !answered(id) && !on.has(id)) };
+}
+/**
+ * Las dos luces de cada equipo en una pregunta ya cerrada. La de quien lo lleva se enciende si acierta; si no cuenta, va con la de su equipo hasta
  * que vuelva. La del equipo, si acierta al menos la mitad de los demás. Con uno o dos contando se sabría quién ha fallado: si en algún equipo cuentan menos
  * de GALAXY.minCrew, esa luz es la misma para todos, la de todos los equipos juntos; y si ni juntos llegan, se enciende, que no cambia quién gana.
  * @param {Array<{ cup: string, lead: string, crew: string[] }>} teams
- * @param {Record<string, boolean>} did quién cuenta en esa pregunta: true, ha acertado; false, ha fallado o, estando, la ha dejado en blanco. Quien no está, no toca
- *        la pantalla o ha entrado después no sale
+ * @param {Record<string, boolean>} did quién cuenta en esa pregunta, de teamCount(): true, ha acertado; false, ha fallado o la ha dejado en blanco. Quien no cuenta no sale
  * @returns {Record<string, { lead: boolean, crew: boolean }>} por copa
  */
 export function teamLights(teams, did) {

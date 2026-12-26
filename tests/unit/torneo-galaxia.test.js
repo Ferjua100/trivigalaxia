@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRng } from '../../server/lib/rng.js';
 import { CUPS, GALAXY, TOURNAMENT_PRIZES } from '../../shared/torneo/online.js';
-import { duelRank, galaxyWhy, halfOf, lightsOf, makeTeams, shortsNeeded, summaryOf, tallyOf, teamFor, teamLeads, teamLights, teamRank, teamTotal } from '../../shared/torneo/reglas.js';
+import { duelRank, galaxyWhy, halfOf, lightsOf, makeTeams, shortsNeeded, summaryOf, tallyOf, teamCount, teamFor, teamLeads, teamLights, teamRank, teamTotal } from '../../shared/torneo/reglas.js';
 
 const ids = (count, from = 1) => Array.from({ length: count }, (_, i) => `t${i + from}`), sizesOf = (teams) => teams.map(({ crew }) => crew.length + 1).sort((a, b) => b - a);
 /** Las copas de una clase de `people`: dos hasta 11 y tres desde 12. Quienes las ganan, los sitios `at` del orden interno. */
@@ -15,6 +15,8 @@ function group(people, at = [0, 3, 8]) {
 test('cuándo se juega, y si no, por qué: lo primero que falla es lo que ve el profe', () => {
   const fine = { people: 19, teams: 3 };
   assert.equal(galaxyWhy(fine), null); assert.equal(galaxyWhy({ people: 8, teams: 2 }), null, 'con ocho personas y dos copas, sí');
+  assert.equal(galaxyWhy({ people: 11, teams: 2 }), null); assert.equal(galaxyWhy({ people: 12, teams: 3 }), null);
+  for (const people of [8, 9, 10, 11]) assert.equal(galaxyWhy({ people, teams: 3 }), 'people', `tres copas y ${people} personas: no llega a cuatro por equipo`);
   assert.equal(galaxyWhy({ ...fine, people: 7 }), 'people'); assert.equal(galaxyWhy({ ...fine, teams: 1 }), 'cups'); assert.equal(galaxyWhy({ ...fine, skip: true }), 'skip');
   assert.equal(galaxyWhy({ ...fine, leg: { n: 1, of: 2 } }), 'part'); assert.equal(galaxyWhy({ ...fine, leg: { n: 2, of: 2 } }), null, 'en una Sesión, en la segunda parte');
   assert.equal(galaxyWhy({ ...fine, msLeft: 200_000, needMs: 200_001 }), 'time'); assert.equal(galaxyWhy({ ...fine, msLeft: 200_000, needMs: 200_000 }), null, 'si llega justo, se juega');
@@ -96,6 +98,23 @@ test('la luz del equipo: al menos la mitad de quienes están, sin contar a quien
     const did = { a: true, b: false, ...Object.fromEntries(one.crew.map((id, i) => [id, i < right])), ...Object.fromEntries(two.crew.map((id) => [id, true])) };
     assert.deepEqual(teamLights([one, two], did), { luna: { lead: true, crew: right >= size / 2 }, cometa: { lead: false, crew: true } }, `${right} de ${size}`);
   }
+});
+
+test('quién cuenta: quien no contesta la tiene en blanco, se haya ido o no; y desde la siguiente ya no cuenta, hasta que vuelva', () => {
+  const who = ['a', 'b', 'c'], here = who, on = (right, here, absent) => teamCount(who, { right, here, absent });
+  assert.deepEqual(on({ a: true, b: false }, here), { did: { a: true, b: false, c: false }, absent: [] }, 'está y la deja en blanco');
+  assert.deepEqual(on({ a: true, b: false }, ['a', 'b']), { did: { a: true, b: false, c: false }, absent: ['c'] }, 'se desconecta sin contestar: esa le cuenta');
+  assert.deepEqual(on({ a: true, b: false }, ['a', 'b'], ['c']), { did: { a: true, b: false }, absent: ['c'] }, 'sigue fuera: ya no');
+  assert.deepEqual(on({ a: true, b: false }, here, ['c']), { did: { a: true, b: false }, absent: [] }, 'vuelve sin llegar a contestar: cuenta desde la siguiente');
+  assert.deepEqual(on({ a: true, b: false, c: true }, here, ['c']).did.c, true, 'si vuelve a tiempo, esa le vale');
+  assert.deepEqual(on({ a: true, b: true, c: true }, ['a', 'b']), { did: { a: true, b: true, c: true }, absent: [] }, 'contestar y cerrar no saca a nadie de la siguiente');
+});
+
+test('cerrar la pestaña cuando no se sabe no da la luz del equipo', () => {
+  const teams = [{ cup: 'luna', lead: 'a', crew: ids(6) }, { cup: 'cometa', lead: 'b', crew: ids(6, 10) }], who = teams.flatMap(({ lead, crew }) => [lead, ...crew]), right = Object.fromEntries(who.filter((id) => id !== 'a').map((id) => [id, true]));
+  const first = teamCount(who, { right, here: who.filter((id) => id !== 'a') });
+  assert.deepEqual(teamLights(teams, first.did).luna, { lead: false, crew: true });
+  assert.deepEqual(teamLights(teams, teamCount(who, { right, here: Object.keys(right), absent: first.absent }).did).luna, { lead: true, crew: true }, 'si sigue sin estar, va con la de su equipo');
 });
 
 test('la luz del equipo: dejarla en blanco es no acertar, y quien no está ni suma ni resta', () => {

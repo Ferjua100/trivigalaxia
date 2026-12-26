@@ -200,7 +200,7 @@ export function createHub(ctx) {
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
       paused: null, timer: null, idleTimer: null, idleEndsAt: null, lingerTimer: null, soonTimer: null, preload: [], preloadSounds: [],
-      match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
+      match: null, results: null, ended: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
       // Solo en las recuperadas tras un reinicio (restart.js): la espera a los que vuelven, hasta cuándo se les guarda el sitio y,
       // mientras no vuelva nadie, cuándo se apagó el servidor.
       restart: null, seatsUntil: 0, savedAt: null,
@@ -256,6 +256,7 @@ export function createHub(ctx) {
       conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ownerKey: null, // invitados: de quién era este sitio (takeSeatBack)
+      muted: ctx.services.emotes.hiddenFrom(key),
       ...hub.engine.freshStats(),
     };
     room.players.set(player.id, player);

@@ -1,82 +1,121 @@
-// Qué emote se puede mandar en cada momento (docs/EMOTES.md §8), en salas de verdad: la pregunta abierta, la calma de las mesas de Clásicos, el final según
-// se gane o no, las clases con invitados y los duelos del torneo. Lo que es igual en todas está en emotes-salas.test.js.
+// Qué emote se puede mandar en cada momento (docs/EMOTES.md §8), en salas de verdad: la pregunta abierta, los ánimos cuando a alguien le acaba de ir mal, el final según cómo quede
+// cada cual y la espera de después. Aquí, Trivial (con las clases y los duelos del torneo), crucigramas y El Gran Viaje; las mesas de Clásicos, en emotes-mesas.test.js.
+// Lo que es igual en todas está en emotes-salas.test.js.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { C2S, hurtSeat } from '../../shared/clasicos/online.js';
-import { emoteMoment as crosswordMoment } from '../../server/realtime/crosswords-lib/views.js';
+import { EMOTE_TIMES } from '../../shared/emotes.js';
 import { emoteMoment as triviaMoment } from '../../server/realtime/lib/views.js';
 import { viewOf } from '../../server/realtime/tournament-lib/duel-view.js';
-import { openRoom as crosswordRoom, solve, startGame, waitPhase as crosswordPhase } from '../cruci-kit.js';
+import { ask as cruciAsk, openRoom as crosswordRoom, solve, startGame, waitPhase as crosswordPhase } from '../cruci-kit.js';
 import { give } from '../emotes-kit.js';
-import { familiesOf, heard, say, you } from '../emotes-salas-kit.js';
-import { SLOW, nextMove, ok, startTableServer, until } from '../mesas-kit.js';
+import { EXTRA, MINE, familiesOf, heard, judge, say, you } from '../emotes-salas-kit.js';
+import { correctAnswerFor, wrongAnswerFor } from '../helpers.js';
 import { answer, playMatch, privateRoom, readyAndStart, waitPhase, waitRoom } from '../rt-kit.js';
-import { reach } from '../tablero-kit.js';
-import { fakeTournament, startTournamentServer, waitDuel } from '../torneo-kit.js';
+import { FAST, ask, fakeMinis, last, ok, phaseIs, reach, rig, robot, startBoardServer, startMatch, until } from '../tablero-kit.js';
+import { fakeTournament, play, startTournamentServer, waitDuel } from '../torneo-kit.js';
 
-const { trivial, crucigramas, viaje, mesas } = await familiesOf();
-/** can(quien, …): salen · cannot(quien, …): ahora no tocan. */
-const judge = (family) => ({
-  async can(who, ...list) { for (const em of list) { const reply = await say(family, who, typeof em === 'string' ? { em } : em); assert.notEqual(reply.t, 'error', `${JSON.stringify(em)}: ${JSON.stringify(reply)}`); } },
-  async cannot(who, ...list) { for (const em of list) { const reply = await say(family, who, typeof em === 'string' ? { em } : em); assert.deepEqual([reply.t, reply.code], ['error', 'emote_wait'], `${JSON.stringify(em)}: ${JSON.stringify(reply)}`); } },
-});
-const MINE = ['risa', 'llanto', 'mascuatro'], ALL = [...MINE, 'fiesta', 'sueno', 'despegue'];
+const { trivial, crucigramas, viaje } = await familiesOf();
+const ALL_DANCES = ['aplauso', 'despegue', 'baile', 'hula'];
 
 describe('Trivial', () => {
-  const { can, cannot } = judge(trivial);
+  const { can, cannot, quiet, moment } = judge(trivial);
   let srv;
   before(async () => { srv = await trivial.start(); });
   after(() => srv?.close());
 
-  it('con una pregunta abierta, los que hablan de uno mismo no; al corregir, sí. Al final, quien gana no presume y cada cual manda una fiesta', async () => {
-    const people = await trivial.people(srv, 2), [ana, leo] = people;
-    for (const who of people) give(srv, who, ...ALL);
-    await privateRoom(ana, [leo], { questionCount: 5 });
-    await can(ana, ...MINE, 'sueno', 'fiesta', 'fiesta');                                    // en la espera
-    for (const round of [1, 2]) {                                                            // la segunda, que la fiesta de la primera no cuente
-      await readyAndStart(ana, [leo]);
-      const open = await Promise.all(people.map((who) => waitPhase(who.ws, 'question', 0)));
-      await cannot(ana, ...MINE, 'uf', 'sueno');
-      await can(ana, 'despegue', 'hola', 'animo', 'fiesta', 'fiesta', trivial.old('emote', 1), trivial.old('phrase', 0));
-      srv.online.setTimings({ revealMs: 1500 });                                             // con calma para mirar esta
-      answer(ana.ws, open[0], true); answer(leo.ws, open[1], false);
-      await Promise.all(people.map((who) => waitPhase(who.ws, 'reveal', 0)));
-      await can(leo, 'llanto', 'uf');
-      await cannot(leo, 'sueno');
-      srv.online.setTimings({ revealMs: 60 });
-      const [mine, his] = await playMatch(people, (index, i) => i === 0, 1);
-      assert.deepEqual([mine.room.phase, mine.room.results.podium], ['finished', ['p1', 'p2']]);
-      await cannot(ana, ...MINE, 'uf');
-      await can(ana, 'animo', 'hola', 'despegue', 'sueno', 'fiesta');
-      await cannot(ana, 'fiesta');
-      await can(leo, ...MINE, 'uf', 'sueno', 'fiesta');
-      await cannot(leo, 'fiesta');
-      assert.equal(his.you.id, 'p2');
-      if (round === 1) { for (const who of people) who.ws.drain(); ana.ws.send({ t: 'room_again' }); await Promise.all(people.map((who) => waitRoom(who.ws, (room) => room.phase === 'lobby'))); }
-    }
-  });
-  it('quién ha ganado: por equipos, todo el equipo; solo, o si gana todo el mundo, nadie se calla; en un duelo, lo que diga el torneo', () => {
-    const players = (list) => new Map(Object.entries(list).map(([id, more]) => [id, { id, ...more }])), wins = (room) => [...room.players.keys()].filter((id) => triviaMoment(room, { id }).gana);
-    const teams = players({ p1: { team: 1 }, p2: { team: 2 }, p3: { team: 1, left: true } }), duo = players({ p1: {}, p2: {} });
-    assert.deepEqual(wins({ phase: 'finished', players: teams, results: { podium: ['p1', 'p2'], winnerTeam: 1 } }), ['p1', 'p3']);
-    assert.deepEqual(wins({ phase: 'finished', players: duo, results: { podium: ['p2', 'p1'], winnerTeam: null } }), ['p2']);
-    assert.deepEqual(wins({ phase: 'finished', players: players({ p1: {} }), results: { podium: ['p1'], winnerTeam: null } }), []);
-    assert.deepEqual([['p1'], ['p1', 'p2'], [], null].map((won) => wins({ phase: 'finished', players: duo, duel: { view: { won } } })), [['p1'], [], [], []]);
-    assert.deepEqual(['lobby', 'countdown', 'question', 'reveal', 'scoreboard', 'finished'].map((phase) => { const { fase, pregunta } = triviaMoment({ phase, players: duo }, { id: 'p1' }); return `${fase}${pregunta ? '?' : ''}`; }),
-      ['espera', 'partida', 'partida?', 'partida', 'partida', 'final']);
+  it('con una pregunta abierta, nada de uno mismo; mientras se ve la solución, si alguien falla, quien no ha fallado solo anima; en la última ya se sabe quién gana', async () => {
+    // Una clase con «Siguiente» a mano: cada fase dura lo que haga falta para mirarla.
+    const profe = await srv.player({ teacher: true }), people = await trivial.people(srv, 3), [ana, leo, eva] = people;
+    for (const who of people) give(srv, who, ...EXTRA);
+    profe.ws.send({ t: 'room_create', mode: 'class', config: { questionCount: 5, pace: 'manual', emotes: true } });
+    const { room: { code } } = await waitRoom(profe.ws, (room) => room.phase === 'lobby');
+    for (const who of people) { who.ws.send({ t: 'room_join', code }); await waitRoom(who.ws, (room) => room.code === code); }
+    await can(ana, ...MINE, 'sueno', 'fiesta', 'fiesta');
+    assert.deepEqual(moment(ana), { fase: 'espera' });
+    const at = (phase, index = null) => Promise.all(people.map((who) => waitPhase(who.ws, phase, index))), next = () => profe.ws.send({ t: 'host_next' });
+    /** Contestan los tres, y ya se ve la solución. @returns el momento de cada cual */
+    const solution = async (index, ...right) => { const open = await at('question', index); people.forEach((who, i) => answer(who.ws, open[i], right[i])); return (await at('reveal', index)).map((snapshot) => snapshot.you.moment); };
+
+    profe.ws.send({ t: 'room_start' });
+    assert.deepEqual((await at('question', 0)).map((snapshot) => snapshot.you.moment), Array(3).fill({ fase: 'partida', pregunta: true }));
+    await cannot(ana, ...MINE, 'uf', 'sueno');
+    await can(ana, ...ALL_DANCES, 'hola', 'animo', 'fiesta', 'fiesta', trivial.old('emote', 1), trivial.old('phrase', 0));
+
+    for (const who of people) who.ws.drain();
+    profe.ws.send({ t: 'host_skip' });                                                       // sin contestar nadie: se quita, y no ha fallado nadie
+    const calm = { fase: 'partida', calma: true }, free = { fase: 'partida' };
+    assert.deepEqual(await solution(1, true, false, true), [calm, free, calm]);
+    await quiet(ana, eva);
+    await can(leo, ...MINE, 'uf', 'hola', 'fiesta', 'fiesta');
+    await cannot(leo, 'sueno');
+    next(); await at('scoreboard', 1);
+    await quiet(ana); await can(leo, 'llanto');
+    next();
+    assert.deepEqual(await solution(2, true, true, true), [free, free, free]);
+    await can(ana, 'risa', 'uf', 'aplauso', 'hola');
+    next(); await at('scoreboard', 2); next();
+    assert.deepEqual(await solution(3, false, false, false), [free, free, free]);
+    await can(ana, 'risa', 'uf');
+    next(); await at('scoreboard', 3); next();
+    // La última: Ana y Eva llevan una más que Leo, y ya no cambia.
+    const [mine, his, hers] = await solution(4, true, true, true), ahead = { fase: 'partida', delante: true, fiestas: 1 };
+    assert.deepEqual([mine, his, hers], [ahead, free, ahead]);
+    await cannot(ana, ...MINE, 'uf');
+    await can(ana, 'hola', 'fiesta');
+    await cannot(ana, 'fiesta', 'aplauso');
+    await can(leo, ...MINE, 'fiesta', 'fiesta');
+    next();
+    assert.deepEqual((await at('finished')).map((snapshot) => snapshot.you.moment.fiestas), [0, 1, 1], 'lo que ya se ha celebrado no se devuelve');
+    await cannot(ana, 'fiesta', 'baile');
+    profe.ws.send({ t: 'room_leave' });
   });
 
-  it('en clase: apagados de fábrica; encendidos, los invitados mandan los de entrada y pueden no ver los de alguien, aunque se les corte la conexión', async () => {
+  it('al terminar, quien tiene a alguien por debajo ni se ríe ni bosteza, y lo celebra una vez; en la espera de «Otra partida», igual; la siguiente empieza de cero', async () => {
+    const people = await trivial.people(srv, 2), [ana, leo] = people;
+    for (const who of people) give(srv, who, ...EXTRA);
+    await privateRoom(ana, [leo], { questionCount: 5 });
+    for (const celebrate of ['aplauso', 'fiesta']) {                                         // el aplauso de quien gana también es celebrarlo
+      await readyAndStart(ana, [leo]);
+      const [mine, his] = await playMatch(people, (index, i) => i === 0);
+      assert.deepEqual([mine.room.results.podium, mine.you.moment, his.you.moment], [['p1', 'p2'], { fase: 'final', delante: true, fiestas: 1 }, { fase: 'final', fiestas: 1 }]);
+      await cannot(ana, ...MINE, 'uf', 'sueno');
+      await can(ana, 'animo', 'hola', 'encanta', celebrate);
+      await cannot(ana, 'fiesta', ...ALL_DANCES);
+      await can(leo, ...MINE, 'uf', 'sueno', ...ALL_DANCES, 'fiesta');
+      await cannot(leo, 'fiesta');
+      for (const who of people) who.ws.drain();
+      ana.ws.send({ t: 'room_again' });
+      const lobby = await Promise.all(people.map((who) => waitRoom(who.ws, (room) => room.phase === 'lobby')));
+      assert.deepEqual(lobby.map((snapshot) => snapshot.you.moment), [{ fase: 'espera', delante: true, fiestas: 0 }, { fase: 'espera', fiestas: 0 }]);
+      await cannot(ana, ...MINE, 'sueno', 'fiesta', 'baile');
+      await can(ana, 'hola', 'animo'); await can(leo, 'risa', 'sueno', 'baile');
+      for (const who of people) who.ws.drain();
+    }
+  });
+
+  it('quién va por delante: por equipos, el equipo entero; de quien ya no está no se presume, y de quien no ha contestado por estar sin conexión no se espera nada', () => {
+    const { results } = srv.online, player = (number, score, more = {}) => ({ id: `p${number}`, key: `u${number}`, number, score, correctCount: score, totalMs: 0, joinedAt: 0, connected: true, ...more });
+    const ahead = (list, config = {}) => { const room = { phase: 'finished', config, teamCount: 2, players: new Map(list.map((one) => [one.id, one])) }; results.placeAll(room); return list.filter((one) => triviaMoment(room, one).delante).map(({ id }) => id); };
+    assert.deepEqual(ahead([player(1, 5), player(2, 9), player(3, 1)]), ['p1', 'p2']);
+    assert.deepEqual(ahead([player(1, 5), player(2, 9), player(3, 1, { left: true, leftOrder: 1 })]), ['p2']);
+    assert.deepEqual(ahead([player(1, 1, { team: 1 }), player(2, 5, { team: 2 }), player(3, 9, { team: 1 }), player(4, 4, { team: 2 })], { teams: true }), ['p1', 'p3']);
+    assert.deepEqual(ahead([player(1, 5)]), []);
+    const seen = (connected) => { const room = { phase: 'reveal', players: new Map(['p1', 'p2'].map((id) => [id, { id, key: id, connected: id === 'p1' || connected }])), match: { round: { reveal: { results: [{ playerId: 'p1', correct: true }, { playerId: 'p2', correct: false }] } } } }; return triviaMoment(room, room.players.get('p1')); };
+    assert.deepEqual([seen(true), seen(false)], [{ fase: 'partida', calma: true }, { fase: 'partida' }]);
+  });
+
+  it('en clase: apagados de fábrica; encendidos, los invitados mandan los de entrada y pueden no ver los de alguien, aunque se les corte la conexión o esa persona salga y vuelva', async () => {
     const profe = await srv.player({ teacher: true }), nora = await srv.player();
     give(srv, nora, 'risa');
     profe.ws.send({ t: 'room_create', mode: 'class', config: { questionCount: 5 } });
     const { room: { code } } = await waitRoom(profe.ws, (room) => room.phase === 'lobby');
-    const guest = async (name) => { const who = await srv.guest(); who.ws.send({ t: 'room_join', code, name }); await waitRoom(who.ws, (room) => room.code === code); return who; };
-    const vega = await guest('Vega'), marcos = await guest('Marcos');
+    const enter = async (who, name) => { who.ws.send({ t: 'room_join', code, name }); await waitRoom(who.ws, (room, me) => room.code === code && me.role === 'player'); return who; };
+    const vega = await enter(await srv.guest(), 'Vega'), marcos = await enter(await srv.guest(), 'Marcos');
     nora.ws.send({ t: 'room_join', code });
     await waitRoom(nora.ws, (room) => room.players.length === 3);
     for (const msg of [{ em: 'hola' }, trivial.old('phrase', 0)]) assert.deepEqual((({ code: error, message }) => [error, message])(await say(trivial, vega, msg)), ['emotes_off', 'En esta sala no se pueden enviar emotes.']);
     profe.ws.send({ t: 'room_config', config: { emotes: true } });
+    assert.equal((await waitRoom(profe.ws, (room) => room.config.emotes)).you.moment, undefined, 'el profe no manda: no tiene momento');
     await waitRoom(vega.ws, (room) => room.config.emotes);
 
     await can(vega, 'hola', 'choca', 'calma', 'encanta');
@@ -94,17 +133,26 @@ describe('Trivial', () => {
     for (const who of [vega, nora]) await heard(trivial, who);
     await can(marcos, 'hola', trivial.old('phrase', 1)); await can(nora, 'hola');
     assert.deepEqual([(await heard(trivial, vega)).map((m) => m.playerId), (await heard(trivial, nora)).map((m) => m.playerId)], [['p3'], ['p2', 'p2', 'p3']]);
+    // Marcos sale y vuelve a entrar con el mismo navegador: estrena sitio, y a Vega siguen sin llegarle.
+    await say(trivial, marcos, { t: 'room_leave' });
+    marcos.ws.drain();
+    await enter(marcos, 'Marcos');
+    assert.equal(you(trivial, marcos).id, 'p4');
+    await can(marcos, 'hola'); await can(nora, 'hola');
+    assert.deepEqual([(await heard(trivial, vega)).map((m) => m.playerId), you(trivial, vega).muted], [['p3'], ['p4']]);
     profe.ws.send({ t: 'room_leave' });
   });
 });
 
 describe('un duelo del torneo', () => {
-  it('con amigos se mandan, y también se puede no ver los de alguien', async (t) => {
-    const srv = await startTournamentServer(), { can, cannot } = judge(trivial);
-    t.after(() => srv.close());
-    const view = { rule: 'league', special: null, passes: 1, questions: 3, seats: { p1: 1, p2: 2 }, n: 0, ready: { index: -1, who: [] }, idle: [], tie: null, owners: null, bridge: null, finals: null, crowd: null, won: null, faces: {}, pictures: [] };
-    const tour = fakeTournament(srv, { view: viewOf }), ana = await srv.person(), leo = await srv.person(), people = [ana, leo];
-    const room = tour.open(people, { seconds: 2000, view, config: { emotes: true } });
+  let srv;
+  before(async () => { srv = await startTournamentServer(); });
+  after(() => srv?.close());
+  const VIEW = { rule: 'league', special: null, passes: 1, questions: 3, seats: { p1: 1, p2: 2 }, n: 0, ready: { index: -1, who: [] }, idle: [], tie: null, owners: null, bridge: null, finals: null, crowd: null, won: null, faces: {}, pictures: [] };
+
+  it('con amigos se mandan, y también se puede no ver los de alguien', async () => {
+    const { can, cannot } = judge(trivial), tour = fakeTournament(srv, { view: viewOf }), ana = await srv.person(), leo = await srv.person(), people = [ana, leo];
+    const room = tour.open(people, { seconds: 2000, view: VIEW, config: { emotes: true } });
     await Promise.all(people.map((who) => waitDuel(who, 'question', 0)));
     await can(leo, 'hola', 'choca');
     await cannot(leo, 'uf');
@@ -115,187 +163,128 @@ describe('un duelo del torneo', () => {
     assert.deepEqual([(await heard(trivial, ana)).map((m) => m.playerId), you(trivial, leo).muted], [['p1'], undefined]);
     room.config.emotes = false;                                                              // en un torneo de clase
     assert.equal((await say(trivial, leo, { em: 'hola' })).code, 'emotes_off');
+    srv.online.closeRoom(room, 'duel_over');
+  });
+  it('con la solución a la vista, quien no ha fallado anima si la otra persona falla; a oscuras, en la Gran Final y en la última, siempre: la calma no chiva quién falla', async () => {
+    const tour = fakeTournament(srv, { view: viewOf, scored: (room, round) => { room.duel.view.n = round.index + 1; } }), people = [await srv.person(), await srv.person()], calm = { fase: 'partida', calma: true }, free = { fase: 'partida' };
+    const moments = async (more, plan) => {
+      const room = tour.open(people, { seconds: 100, view: { ...VIEW, ...more }, config: { emotes: true } }), seen = [];
+      for (const [index, right] of plan.entries()) { await play(people, index, (i) => right[i]); seen.push((await Promise.all(people.map((who) => waitDuel(who, 'reveal', index)))).map((snapshot) => snapshot.you.moment)); }
+      srv.online.closeRoom(room, 'duel_over');
+      for (const who of people) { await who.ws.waitFor('room_closed'); who.ws.drain(); }
+      return seen;
+    };
+    assert.deepEqual(await moments({}, [[true, true], [true, false], [true, true]]), [[free, free], [calm, free], [calm, calm]]);
+    assert.deepEqual(await moments({ special: 'eclipse' }, [[true, true], [true, false]]), [[calm, calm], [calm, free]]);
+    assert.deepEqual(await moments({ finals: [{ cup: 'oro', who: ['p1', 'p2'], passes: 1 }] }, [[true, true]]), [[calm, calm]]);
   });
 });
 
 describe('Crucigramas', () => {
-  const { can, cannot } = judge(crucigramas);
+  const { can, cannot, quiet, moment } = judge(crucigramas);
   let srv;
-  before(async () => { srv = await crucigramas.start(); });
+  before(async () => { srv = await crucigramas.start({ timings: { lastCallMs: 3000 } }); });
   after(() => srv?.close());
 
-  it('en la carrera se puede hablar de uno mismo; al final, quien gana no', async () => {
+  it('en la carrera, quien ya ha acabado va por delante de quien sigue; al final y en la espera de después, quien queda primero, aunque la otra persona no haya hecho nada', async () => {
     const [ana, leo] = await crucigramas.people(srv, 2);
-    for (const who of [ana, leo]) give(srv, who, ...ALL);
+    for (const who of [ana, leo]) give(srv, who, ...EXTRA);
     const code = await crosswordRoom(ana, [leo]);
     await can(ana, 'sueno');
     await startGame(ana, [leo]);
     await can(ana, ...MINE, 'fiesta', 'fiesta');
     await cannot(ana, 'sueno');
-    const solution = srv.solution(code);
-    await solve(leo, solution, [0]);
-    await solve(ana, solution);
-    await solve(leo, solution, solution.rows.map((_, i) => i).slice(1));
+    assert.deepEqual((await solve(ana, srv.solution(code))).moment, { fase: 'partida', delante: true, fiestas: 1 });
+    await cannot(ana, ...MINE, 'uf');
+    await can(ana, 'hola', 'baile');
+    await cannot(ana, 'aplauso', 'fiesta');
+    await can(leo, ...MINE, 'fiesta', 'fiesta');
     const { room } = await crosswordPhase(ana.ws, 'finished');
-    assert.deepEqual(room.result.ranking.map(({ playerId, won }) => [playerId, won]), [['p1', true], ['p2', false]]);
-    await cannot(ana, ...MINE);
-    await can(ana, 'fiesta', 'sueno', 'hola');
-    await cannot(ana, 'fiesta');
-    await can(leo, ...MINE, 'fiesta');
+    assert.deepEqual(room.result.ranking.map(({ playerId, place, rows, won }) => [playerId, place, rows > 0, won]), [['p1', 1, true, false], ['p2', 2, false, false]]);      // gana, pero sin rival: no se paga
+    await cannot(ana, ...MINE, 'sueno', 'fiesta');
+    await can(ana, 'hola'); await can(leo, ...MINE, 'sueno', 'fiesta');
+    await cannot(leo, 'fiesta');
+    leo.ws.drain();
+    await cruciAsk(ana.ws, 'cw_again');
+    assert.deepEqual([moment(ana), (await crosswordPhase(leo.ws, 'lobby')).you.moment], [{ fase: 'espera', delante: true, fiestas: 0 }, { fase: 'espera', fiestas: 0 }]);
+    await cannot(ana, ...MINE, 'fiesta', 'sueno'); await can(leo, 'risa');
+    for (const who of [ana, leo]) who.ws.drain();
+    assert.deepEqual((await startGame(ana, [leo])).map((snapshot) => snapshot.you.moment), [{ fase: 'partida' }, { fase: 'partida' }]);
+    await can(ana, 'risa', 'fiesta', 'fiesta');
   });
-  it('a dúo no se pierde contra nadie: los dos pueden, haya puesto quien haya puesto las palabras', async () => {
+  it('a dúo, cuando alguien falla una palabra, a la otra persona le quedan 4 segundos de ánimos; y no se pierde contra nadie', async () => {
     const people = await crucigramas.people(srv, 2), [ana, leo] = people, code = await crosswordRoom(ana, [leo], { mode: 'duo' });
-    for (const who of people) give(srv, who, ...ALL);
+    for (const who of people) give(srv, who, ...EXTRA);
     await startGame(ana, [leo]);
-    await solve(ana, srv.solution(code));
-    assert.deepEqual((await crosswordPhase(leo.ws, 'finished')).room.result.ranking.map(({ won }) => won), [true, false]);
-    for (const who of people) await can(who, ...MINE, 'fiesta');
-  });
-  it('sin partida, o antes de acabarla, no ha ganado nadie', () => {
-    const lines = [{ playerId: 'p1', won: true }, { playerId: 'p2', won: false }], moment = (phase, match) => { const { fase, gana, pregunta } = crosswordMoment({ phase, match }, { id: 'p1' }); return [fase, gana, pregunta]; };
-    assert.deepEqual([moment('lobby', null), moment('playing', { result: null }), moment('paused', { result: null }), moment('finished', { result: { ranking: lines } }), moment('lobby', { result: { ranking: lines } })],
-      [['espera', false, false], ['partida', false, false], ['partida', false, false], ['final', true, false], ['espera', false, false]]);
+    const solution = srv.solution(code), wrong = async (who) => assert.equal((await cruciAsk(who.ws, 'cw_word', { row: 0, word: 'z'.repeat(solution.rows[0].length) })).outcome.status, 'wrong');
+    await wrong(ana);
+    const { moment: his } = await leo.ws.waitFor('cw_board');
+    assert.deepEqual([his.calma, his.hasta > srv.ctx.now(), his.hasta <= srv.ctx.now() + EMOTE_TIMES.calmMs, moment(ana)], [true, true, true, { fase: 'partida' }]);
+    await quiet(leo);
+    await can(ana, 'llanto', 'hola');
+    try {
+      srv.advanceTime(EMOTE_TIMES.calmMs);
+      await can(leo, 'risa', 'hola');
+      await wrong(leo); await wrong(ana);                                                    // fallan los dos: los dos pueden quejarse
+      await can(ana, 'llanto'); await can(leo, 'llanto');
+    } finally { srv.resetClock(); }
+    await solve(ana, solution);
+    await crosswordPhase(leo.ws, 'finished');
+    for (const who of people) { await can(who, ...MINE, 'sueno', 'aplauso', 'fiesta'); await cannot(who, 'fiesta'); }
   });
 });
 
 describe('El Gran Viaje', () => {
-  const { can, cannot } = judge(viaje);
-  let srv;
-  before(async () => { srv = await viaje.start(); });
-  after(() => srv?.close());
+  const { can, cannot, quiet, moment } = judge(viaje);
 
-  it('en el turno de cada cual se puede; con una pregunta abierta, no hasta que se corrige', async () => {
-    const people = await viaje.people(srv, 2), [ana, leo] = people;
-    for (const who of people) give(srv, who, ...ALL);
+  it('con una pregunta abierta, nada de uno mismo; con la solución, quien acierta solo anima, haya fallado alguien o no: quién falla no se dice', async (t) => {
+    const srv = await viaje.start(), people = await viaje.people(srv, 2), [ana, leo] = people;
+    t.after(() => srv.close());
+    for (const who of people) give(srv, who, ...EXTRA);
     await viaje.play(srv, people);
     await can(ana, ...MINE);
     await cannot(leo, 'sueno');
     for (const who of people) await say(viaje, who, { t: viaje.leave });
     const stage = await reach(srv, people, 'pregunta');
+    stage.mute = true;
     await cannot(ana, ...MINE);
     await can(leo, 'hola', 'animo', 'fiesta', viaje.old('emote', 3));
-    stage.mute = true;
-  });
-  it('cada fase: preguntas, ballena y minijuego en marcha; al final, quien gana', () => {
-    const moment = (id, phase, game) => { const { fase, pregunta, gana } = srv.hub.views.emoteMoment({ phase, game }, { id }); return `${fase}${pregunta ? '?' : ''}${gana ? '!' : ''}`; }, at = (phase) => ({ phase, final: null, players: [{ id: 'p1' }, { id: 'p2' }] });
-    assert.deepEqual(['turno', 'destino', 'pregunta', 'solucion', 'ballena-pregunta', 'ballena-segunda', 'ballena-elige', 'mini-explica', 'mini-juega', 'mini-solucion'].filter((phase) => moment('p1', 'playing', at(phase)) === 'partida?'),
-      ['pregunta', 'ballena-pregunta', 'ballena-segunda', 'mini-juega']);
-    assert.deepEqual([moment('p1', 'lobby', null), moment('p1', 'map', at('turno')), moment('p1', 'paused', at('pregunta'))], ['espera', 'partida', 'partida']);
-    const end = (winners) => ['p1', 'p2'].map((id) => moment(id, 'finished', { ...at('fin'), final: { winners } }));
-    assert.deepEqual([end(['p2']), end(['p1', 'p2']), end([])], [['final', 'final!'], ['final', 'final'], ['final', 'final']]);
-  });
-});
+    srv.hub.timings = { ...srv.hub.timings, solucionMs: 60_000, 'solucion-otraMs': 60_000 };
+    const { seq } = last(ana).game;
+    for (const who of people) { const { you: { question: { q } } } = await until(who, (msg) => Boolean(msg.you.question)); await ask(who, 'bd_answer', { seq, answer: (who === ana ? correctAnswerFor : wrongAnswerFor)(q) }); }
+    for (const who of people) await until(who, phaseIs('solucion'));
+    assert.deepEqual(people.map(moment), [{ fase: 'partida', calma: true }, { fase: 'partida' }]);
+    await quiet(ana);
+    await can(leo, ...MINE, 'hola');
+    await rig(srv, stage.code, ({ question }) => { for (const one of Object.values(question.served)) one.correct = true; });
+    await quiet(leo, ana);
 
-describe('Clásicos: la calma', () => {
-  const { can, cannot } = judge(mesas);
-  let srv;
-  before(async () => { srv = await startTableServer({ timings: SLOW }); });
-  after(async () => { await srv.close(); assert.deepEqual(srv.warnings, []); });
-  /** Mesa de tres, empezada por Ana, sin nada pendiente. set(asiento, cartas): le toca, con esas cartas y un 7 rojo en la mesa. */
-  async function table(config = { calc: false }) {
-    const people = await srv.players(3), code = await srv.play(people[0], people.slice(1), { game: 'cards', config, starter: 0 }), room = srv.room(code);
-    for (const who of people) give(srv, who, ...ALL);
-    const set = (seat, hand) => {
-      const { r } = room.engine.t.state;
-      Object.assign(r, { hands: r.hands.with(seat, hand), pile: ['r7.1'], color: 'red', turn: seat, phase: 'play', dir: 1, late: [], drawn: null, debt: null });
-      Object.assign(room.engine.t.clock, { seat, kind: 'play' });
-      room.hurt = {};
-    };
-    const move = async (seat, what) => { const reply = await ok(people[seat], C2S.act, { turnSeq: room.turnSeq, move: what }); for (const who of people) await until(who, (m) => m.seq === room.seq); return reply; };
-    return { people, room, set, move };
-  }
-  const BANNED = ['hola', 'choca', 'aplauso', ...MINE, 'fiesta', 'sueno', mesas.old('emote', 1), mesas.old('phrase', 0)], CALM = ['animo', 'encanta', 'calma', mesas.old('emote', 0), mesas.old('emote', 6), mesas.old('emote', 7)];
+    // Todas las fases. `?`: una pregunta abierta · `~`: solo ánimos. Ana acierta, Leo falla y a Eva no le han preguntado.
+    const members = new Map(['p1', 'p2', 'p3'].map((id) => [id, { id, key: id }])), round = { question: { served: { p1: { correct: true }, p2: { correct: false } } }, whale: { right: ['p1'] }, mini: { well: { p1: true, p2: false } } };
+    const at = (phase, room = 'playing') => [...members.values()].map((one) => { const { fase, pregunta, calma } = srv.hub.views.emoteMoment({ phase: room, players: members, game: { phase, ...round } }, one); return `${fase}${pregunta ? '?' : ''}${calma ? '~' : ''}`; });
+    const EXPECTED = { turno: ['', '', ''], destino: ['', '', ''], pregunta: ['?', '?', '?'], solucion: ['~', '', '~'], 'ballena-pregunta': ['?', '?', '?'], 'ballena-segunda': ['?~', '?', '?'], 'ballena-elige': ['~', '', ''], 'mini-explica': ['', '', ''], 'mini-juega': ['?', '?', '?'], 'mini-solucion': ['~', '', '~'], 'mini-objeto': ['', '', ''] };
+    for (const [phase, marks] of Object.entries(EXPECTED)) assert.deepEqual(at(phase), marks.map((mark) => `partida${mark}`), phase);
+    assert.deepEqual([at('solucion', 'paused')[0], srv.hub.views.emoteMoment({ phase: 'lobby', players: members, game: null }, members.get('p1'))], ['partida', { fase: 'espera' }]);
+  });
 
-  it('le cae un +4: los demás, 4 segundos de solo ánimos; quien lo sufre sí puede mandar «¡Me cayó el +4!»', async () => {
-    const { people: [ana, leo, eva], set, move } = await table();
-    set(0, ['w+4.1', 'g5.1', 'g6.1']);
-    await move(0, { type: 'play', card: 'w+4.1', color: 'blue' });
-    await can(ana, 'risa');                                                                  // Leo aún está decidiendo si se lo cree: no le ha pasado nada
-    await move(1, { type: 'accept' });
-    for (const who of [ana, eva]) { await cannot(who, ...BANNED); await can(who, ...CALM); }
-    await can(leo, 'mascuatro', 'choca', 'fiesta', mesas.old('phrase', 0));
-    await cannot(ana, { em: 'choca', to: 'p2' });                                            // la mano levantada de Leo también espera, y luego sigue ahí
-    await cannot(leo, 'sueno');
-    try {
-      srv.advanceTime(4000);
-      await can(ana, { em: 'choca', to: 'p2' }, 'risa');
-      await can(eva, 'hola', mesas.old('phrase', 0));
-    } finally { srv.resetClock(); }
-  });
-  it('un +2, un «salta», quien se olvida de avisar y un +4 que no cuela: en cada uno, menos quien lo sufre', async () => {
-    const { people, set, move, room } = await table(), hurt = async (seat) => { for (const [i, who] of people.entries()) await (i === seat ? can(who, 'llanto') : cannot(who, 'llanto', 'hola')); };
-    set(0, ['r+2.1', 'g5.1', 'g6.1']);
-    await move(0, { type: 'play', card: 'r+2.1' });
-    await hurt(1);
-    set(0, ['rskip.1', 'g5.1', 'g6.1']);
-    await move(0, { type: 'play', card: 'rskip.1' });
-    await hurt(1);
-    set(1, ['r1.1', 'y5.1']);                                                                // se queda con una y no avisa
-    await move(1, { type: 'play', card: 'r1.1' });
-    const [{ key }] = (await until(people[2], (m) => m.windows.length > 0)).windows;
-    srv.advanceTime(1300);                                                                   // lo primero es solo para quien se ha olvidado
-    assert.equal((await ok(people[2], C2S.act, { move: { type: 'catch', window: key } })).ok, true);
-    await hurt(1);
-    srv.resetClock();
-    set(0, ['w+4.1', 'r5.1', 'g6.1']);                                                       // un farol: tenía una roja
-    await move(0, { type: 'play', card: 'w+4.1', color: 'blue' });
-    await move(1, { type: 'doubt' });
-    assert.deepEqual(Object.keys(room.hurt), ['0']);
-    await hurt(0);
-  });
-  it('robar en su turno, echar una carta cualquiera o cambiar el sentido no dan calma', async () => {
-    const { people: [ana, leo, eva], set, move } = await table();
-    set(0, ['g5.1', 'g6.1', 'g8.1']);
-    await move(0, { type: 'draw' });
-    await can(eva, 'risa', 'hola');
-    set(0, ['r5.1', 'g6.1', 'g8.1']);
-    await move(0, { type: 'play', card: 'r5.1' });
-    set(1, ['rturn.1', 'g1.1', 'g2.1']);
-    await move(1, { type: 'play', card: 'rturn.1' });
-    await can(ana, 'risa'); await can(leo, 'risa', 'hola');
-  });
-  it('con cálculo: mientras alguien calcula, nadie, tampoco quien calcula; si falla, todos menos quien ha fallado; si acierta, ya no hay', async () => {
-    const { people, room, move } = await table({ calc: true });
-    /** Juegan hasta que a alguien le toca una operación, y la contesta. */
-    async function operation(right) {
-      for (let i = 0; i < 120 && room.engine.t.clock.kind !== 'solve'; i += 1) { const { seat } = room.engine.t.clock; await move(seat, nextMove(room.engine.t.state, seat, Math.random, { right: 1 })); }
-      const { r: { solving }, ops, askN } = room.engine.t.state;
-      room.hurt = {};
-      for (const who of people) { await cannot(who, 'hola', 'uf', mesas.old('phrase', 0)); await can(who, 'animo', 'calma', mesas.old('emote', 6)); }
-      await move(solving.seat, { type: 'answer', n: askN, value: right ? ops[solving.card].result : 99_999 });
-      return { solver: people[solving.seat], others: people.filter((_, i) => i !== solving.seat) };
-    }
-    const { solver, others } = await operation(false);
-    await can(solver, 'uf', 'hola');
-    for (const who of others) { await cannot(who, 'uf', 'aplauso'); await can(who, 'animo'); }
-    await operation(true);
-    for (const who of people) await can(who, 'uf', 'aplauso');
-  });
-  it('al acabar: quien gana no presume, los demás sí; una fiesta cada cual, y en la revancha otra', async () => {
-    const { people: [ana, leo, eva], set, move, room } = await table();
-    const finish = async () => { set(0, ['r2.1']); await move(0, { type: 'play', card: 'r2.1' }); assert.deepEqual([room.phase, room.engine.over().winners], ['finished', [0]]); };
-    await finish();
-    await cannot(ana, ...MINE);
-    await can(ana, 'hola', 'animo', 'sueno', 'fiesta');
-    await cannot(ana, 'fiesta');
-    for (const who of [leo, eva]) await can(who, ...MINE, 'fiesta', 'sueno');
-    const { gameId } = room;
-    srv.hub.startWith(room, [...room.members.values()], 0);
-    assert.notEqual(room.gameId, gameId);
-    await finish();
-    await can(ana, 'fiesta');
-    await cannot(ana, 'fiesta');
-  });
-  it('en el ajedrez no hay calma, y quien mira no manda', async () => {
-    const [ana, leo, eva] = await srv.players(3), code = await srv.play(ana, [leo], { game: 'chess', starter: 0 });
-    give(srv, leo, ...ALL);
-    await ok(eva, C2S.watch, { code });
-    await can(leo, ...MINE, 'hola', 'fiesta');
-    assert.equal((await say(mesas, eva, { em: 'hola' })).code, 'not_now');
-    assert.equal((await heard(mesas, eva)).length, 5, 'pero los ve');
-  });
-  it('hurtSeat: a quién acaba de pasarle algo que da rabia', () => {
-    const seats = [{ t: 'solved', ok: false }, { t: 'solved', ok: true }, { t: 'skipped', why: 'skip' }, { t: 'caught', by: 1 }, { t: 'play' }, { t: 'turn' }, { t: 'end' }, ...['turn', '+2', '+4', 'late', 'wrong', 'bluff', 'doubt'].map((why) => ({ t: 'draw', why }))].map((event) => hurtSeat({ ...event, seat: 2 }));
-    assert.deepEqual(seats, [2, null, 2, null, null, null, null, null, 2, 2, 2, 2, 2, 2]);
+  it('al terminar y en la espera de después, quien gana y quien queda por delante de alguien no presumen', async (t) => {
+    const srv = await startBoardServer({ timings: FAST, minis: fakeMinis() }), people = await viaje.people(srv, 2);
+    t.after(() => srv.close());
+    for (const who of people) give(srv, who, ...EXTRA);
+    await startMatch(people[0], [people[1]], { clock: 0 });
+    people.forEach((who, i) => robot(srv, who, { right: i ? 0.05 : 1, wait: 1 }));
+    const { game } = await until(people[0], (msg) => msg.room.phase === 'finished', { timeout: 60_000 }), { winners } = game.final;
+    assert.equal(winners.length, 1);
+    const wins = people.find((who) => winners.includes(last(who).you.id)), other = people.find((who) => who !== wins);
+    await until(other, (msg) => msg.room.phase === 'finished');
+    assert.deepEqual([moment(wins), moment(other)], [{ fase: 'final', delante: true, fiestas: 1 }, { fase: 'final', fiestas: 1 }]);
+    await cannot(wins, ...MINE, 'sueno'); await can(wins, 'hola', 'fiesta'); await cannot(wins, 'fiesta', 'baile');
+    await can(other, ...MINE, 'sueno', 'fiesta');
+    await ok(people[0], 'bd_again');
+    await until(wins, (msg) => msg.room.phase === 'lobby');
+    await cannot(wins, ...MINE, 'sueno', 'fiesta'); await can(wins, 'hola'); await can(other, 'risa');
+    // Sin nadie que gane, nadie va por delante. Con tres: quien gana; después, por emblemas.
+    const ahead = (ended) => ['a', 'b', 'c'].filter((key) => srv.hub.views.emoteMoment({ phase: 'finished', game, ended, players: new Map(['a', 'b', 'c'].map((one) => [one, { id: one, key: one }])) }, { id: key, key }).delante);
+    assert.deepEqual([ahead({ places: {}, partied: [] }), ahead({ places: { a: 0, b: 98, c: 99 }, partied: [] }), ahead({ places: { a: 98, b: 0, c: 98 }, partied: [] })], [[], ['a', 'b'], ['b']]);
   });
 });

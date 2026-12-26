@@ -2,26 +2,28 @@
 // Cada sala dice en qué momento está y reparte; aquí se decide lo demás: que el emote exista, que sea de quien lo manda, que ahora se pueda, que
 // no vaya demasiado seguido y a quién no le llega. No se fía de la pestaña: el emoji de siempre lo pone el servidor a partir de `em`.
 //
-//   createEmotes(ctx, { bucket, rule, by, word })   uno por familia → take(conn, msg, member, room): lo que hay que repartir, { kind, i | id, em?, with? }, o lanza
-//   momentOf(room, me, { all, winners, … })          en qué momento está la sala para quien manda: el de valeAhora()
+//   createEmotes(ctx, { bucket, rule, by, word })   uno por familia → take(conn, msg, member, now): lo que hay que repartir, { kind, i | id, em?, with? }, o lanza
+//   rankEnded(room, places)                          ha acabado una partida, una ronda o la parte de alguien: cómo va quedando cada cual
+//   calmUntil(hurt, me, now)                         hasta cuándo solo puede mandar ánimos, porque a otra persona le ha pasado algo
+//   momentOf(room, me, people, what)                 en qué momento está la sala para esa persona: el de valeAhora(), y el que viaja en su `you.moment`
 //   fellowIn(people)                                 busca a quien siga en la sala, por su id
 //   reaches(ctx, member, from, partner)              ¿le llega a `member` lo que manda `from` (chocando con `partner`)?
-//   mute(member, msg, fellow) · mutedView(member, people)      «No ver sus emotes»: { playerId, on }, y a quién no ve ya, para su `you`. Nadie más lo sabe
+//   mute(ctx, member, msg, fellow) · setMuted(ctx, member, other, on) · mutedView(member, people)      «No ver sus emotes»: { playerId, on }, y a quién no ve ya,
+//                                                    para su `you`. Nadie más lo sabe
 //
-// Lo que se guarda en la ficha de cada persona cabe en un JSON (las salas sobreviven a una actualización):
-//   muted    [clave de la cuenta, o el id en la sala de un invitado]     a quién no quiere ver
+// Lo que se guarda cabe en un JSON (las salas sobreviven a una actualización). En la ficha de cada persona:
+//   muted    [clave de la cuenta; de un invitado, también su id en la sala]     a quién no quiere ver
 //   raised   { id, at, by }     el último emote que se contesta entre dos, cuándo lo mandó y quién ha chocado ya
-//   partied  de qué partida acabada ha mandado ya su fiesta
+// Y en la sala, hasta que empiece la partida siguiente:
+//   ended    { places: { clave: puesto }, partied: [claves] }     cómo ha quedado cada cual en lo último que ha acabado, y quién lo ha celebrado ya
 import { CALM_EMOTES } from '../../../shared/clasicos/online.js';
 import { EMOTES as EMOJIS, QUICK_PHRASES } from '../../../shared/constants.js';
-import { EMOTE_TIMES, EMOTES, valeAhora } from '../../../shared/emotes.js';
+import { EMOTE_TIMES, esCelebrar, hayCalma, valeAhora } from '../../../shared/emotes.js';
 import { errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
 import { rtError } from './config.js';
 
 const LISTS = Object.freeze({ emote: EMOJIS, phrase: QUICK_PHRASES });
-/** El que pinta una pestaña nueva cuando solo llega el emoji. */
-const initialOf = (n) => EMOTES.find((emote) => emote.obtain[0] === 'entrada' && emote.viejo === n);
 /** Cortesía por la red: el segundo puede tardar menos en llegar que el primero, y en la pantalla ya habían pasado los 4 segundos. */
 const LAG_MS = 500;
 const EVERY = Object.freeze({ windowMs: EMOTE_TIMES.everyMs - LAG_MS, max: 1 }), SAME = Object.freeze({ windowMs: EMOTE_TIMES.sameMs - LAG_MS, max: 1 });
@@ -50,15 +52,12 @@ export function createEmotes(ctx, { bucket, rule, by, word }) {
     }
     for (const [name, key, limit] of rules) limiter.hit(name, key, limit);
   }
-  /** Si es de los que se contestan entre dos, empieza a contar el rato para chocar. */
-  const raise = (member, { id, combo }) => { if (combo) member.raised = { id, at: ctx.now(), by: [] }; };
 
-  /** Una frase, o un emote de una pestaña que solo sabe mandar el emoji: vale lo de siempre, con los límites de siempre. */
-  function plain(conn, msg, member, kind, { calma }) {
+  /** Una frase, o un emote de una pestaña que solo sabe mandar el emoji: vale lo de siempre, con los límites de siempre, y se queda en un emoji pequeño (su 👍 no levanta la mano). */
+  function plain(conn, msg, kind, moment) {
     const list = LISTS[kind], n = by === 'i' ? v.int(msg.i, word, { field: 'i', min: 0, max: list.length - 1 }) : list.indexOf(v.oneOf(msg.id, word, list, { field: 'id' }));
+    if (hayCalma(moment, ctx.now()) && !(kind === 'emote' && CALM_EMOTES.includes(list[n]))) throw wait(true);
     limiter.consume(...cap(conn.key), slow);
-    if (calma && !(kind === 'emote' && CALM_EMOTES.includes(list[n]))) throw wait(true);
-    if (kind === 'emote') raise(member, initialOf(n));                   // la pestaña nueva enseña la mano levantada: que se pueda chocar
     return emoji(kind, n);
   }
 
@@ -71,45 +70,63 @@ export function createEmotes(ctx, { bucket, rule, by, word }) {
     return { ...emoji('emote', emote.viejo), em: emote.combo, with: other.id };
   }
 
-  function drawn(conn, msg, member, { moment, game, fellow }) {
-    const { emotes } = ctx.services, emote = emotes.find(v.string(msg.em, 'emote', { field: 'em', min: 1, max: 40 }));
+  function drawn(conn, msg, member, { room, moment, fellow }) {
+    const { emotes } = ctx.services, now = ctx.now(), emote = emotes.find(v.string(msg.em, 'emote', { field: 'em', min: 1, max: 40 }));
     if (!emote) throw locked();                                          // no existe, o en esta versión aún no está dibujado
-    const to = emote.combo && msg.to !== undefined ? personId(msg.to, 'to') : null, final = moment.fase === 'final';
+    const to = emote.combo && msg.to !== undefined ? personId(msg.to, 'to') : null;
     if (to === null && !emotes.has(member.userId, emote.id)) throw locked();
-    if (!valeAhora(emote, { ...moment, fiesta: final && member.partied === game })) throw wait(moment.calma);
+    if (!valeAhora(emote, moment, now)) throw wait(hayCalma(moment, now));
     if (to !== null) return clap(conn, emote, member, fellow(to));
     brake([cap(conn.key), ['emote', conn.key, EVERY], ['emote-same', `${conn.key}/${emote.id}`, SAME]]);
-    raise(member, emote);
-    if (final && emote.tono === 'fiesta') member.partied = game;
+    if (emote.combo) member.raised = { id: emote.id, at: now, by: [] };  // de los que se contestan entre dos: empieza a contar el rato para chocar
+    if (moment.fiestas && esCelebrar(emote, moment)) room.ended.partied.push(member.key);
     return { ...emoji('emote', emote.viejo), em: emote.id };
   }
 
   /**
    * @param {{ key: string }} conn @param {object} msg lo que ha llegado @param {object} member la ficha de quien lo manda
-   * @param {{ moment: object, game: string|number|null, fellow: (id: string) => object|null }} room  game: qué partida es, para que cada cual mande una sola
-   *   fiesta al acabarla · fellow: la ficha de quien siga en la sala, por su id
+   * @param {{ room: object, moment: object, fellow: (id: string) => object|null }} now  moment: el de momentOf() para quien lo manda · fellow: la ficha de quien siga
+   *   en la sala, por su id
    */
-  return function take(conn, msg, member, room) {
+  return function take(conn, msg, member, now) {
     const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(LISTS), { field: 'kind' });
     if (!ctx.services.control.isEmotesOn()) throw off();
-    return kind === 'emote' && msg.em !== undefined ? drawn(conn, msg, member, room) : plain(conn, msg, member, kind, room.moment);
+    return kind === 'emote' && msg.em !== undefined ? drawn(conn, msg, member, now) : plain(conn, msg, kind, now.moment);
   };
 }
 
+/**
+ * Ha acabado una partida, una ronda o la parte de alguien. Vale hasta que empieza la siguiente, que lo quita (`room.ended = null`): también en la sala de espera,
+ * para que «Otra partida» no sea permiso para reírse de quien acaba de perder. Si hay que apuntarlo otra vez, a quien ya lo ha celebrado no se le devuelve.
+ * @param {Iterable<[{ key: string }, number]>} places cada persona y su puesto: menos es mejor, y quienes empatan llevan el mismo
+ */
+export function rankEnded(room, places) {
+  room.ended = { places: Object.fromEntries(Array.from(places, ([{ key }, place]) => [key, place])), partied: room.ended?.partied ?? [] };
+}
+
+/** @param {Record<string, number>} hurt  a quién le ha pasado algo y hasta cuándo. Esa persona puede decir lo que quiera; las demás, 0 si no hay nada que esperar */
+export const calmUntil = (hurt, me, now) => (hurt[me] > now ? 0 : Math.max(0, ...Object.values(hurt).filter((until) => until > now)));
+
 const PHASES = Object.freeze({ lobby: 'espera', finished: 'final' });
 /**
- * `all` y `winners`: quién ha jugado y quién ha ganado, como se les llame en esa sala, igual que a `me`. Si han ganado todos (en un puente del torneo),
- * nadie ha perdido: pueden mandar lo que quieran.
+ * El Momento (shared/emotes.js) de esa persona, sin lo que sea falso. Que alguien vaya por delante o ya lo haya celebrado sale de `room.ended`; lo demás lo sabe cada sala.
+ * @param {{ phase: string, ended?: object|null }} room @param {{ key: string }} me @param {{ key: string }[]} people quienes siguen en la sala
+ * @param {{ fase?: string, pregunta?: boolean, calma?: boolean, hasta?: number, culpa?: boolean }} [what]
  */
-export const momentOf = ({ phase }, me, { all, winners, pregunta = false, calma = false }) =>
-  ({ fase: PHASES[phase] ?? 'partida', pregunta, calma, gana: winners.includes(me) && all.some((one) => !winners.includes(one)) });
+export function momentOf({ phase, ended }, me, people, { fase = PHASES[phase] ?? 'partida', pregunta, calma, hasta, culpa } = {}) {
+  const { places = {}, partied = [] } = ended ?? {}, mine = places[me.key], delante = mine !== undefined && people.some(({ key }) => places[key] > mine);
+  return {
+    fase, ...(pregunta && { pregunta }), ...(calma && { calma, ...(hasta && { hasta }) }), ...(delante && { delante }), ...(culpa && { culpa }),
+    ...(ended && (delante || fase !== 'partida') && { fiestas: partied.includes(me.key) ? 0 : 1 }),
+  };
+}
 
 /** @param {Map<string, object>} people */
 export const fellowIn = (people) => (id) => { const person = people.get(id); return person && !person.left ? person : null; };
 
-/** Al volver a entrar en la sala se estrena id: a una cuenta se la recuerda por su clave. La de un invitado puede cambiar al reconectar; su id, no. */
-const tagOf = (person) => (person.userId === null ? person.id : person.key);
-const hides = (member, other) => Boolean(member.muted?.includes(tagOf(other)));
+/** Al volver a entrar en la sala se estrena id: se la recuerda por su clave. La de un invitado puede cambiar al reconectar, y entonces lo que no cambia es su id. */
+const tagsOf = ({ id, key, userId }) => (userId === null ? [id, key] : [key]).filter(Boolean);
+const hides = (member, other) => tagsOf(other).some((tag) => member.muted?.includes(tag));
 
 /** Quien lo manda no nota nada: ni si no lo quieren ver, ni si se han quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). */
 export function reaches(ctx, member, from, partner = null) {
@@ -118,11 +135,17 @@ export function reaches(ctx, member, from, partner = null) {
   return !deaf(from) && !deaf(partner);
 }
 
-export function mute(member, msg, fellow) {
+export function mute(ctx, member, msg, fellow) {
   const other = fellow(personId(msg.playerId, 'playerId')), on = v.boolean(msg.on, 'no ver', { field: 'on' });
   if (!other) throw errors.notFound('Esa persona ya no está en la sala.');
   if (other === member) throw errors.validation('Los tuyos los ves siempre.', { field: 'playerId' });
-  member.muted = [...(member.muted ?? []).filter((tag) => tag !== tagOf(other)), ...(on ? [tagOf(other)] : [])];
+  setMuted(ctx, member, other, on);
+}
+/** Vale en esta sala y, durante un día, al volver a entrar en ella o en cualquier otra: las fichas nuevas empiezan con emotes.hiddenFrom(clave). */
+export function setMuted(ctx, member, other, on) {
+  const tags = tagsOf(other);
+  member.muted = [...(member.muted ?? []).filter((tag) => !tags.includes(tag)), ...(on ? tags : [])];
+  ctx.services.emotes.hide(member.key, other.key, on);
 }
 /** Para el `you` de su dueño: { muted: [ids] }, o nada si los ve todos. */
 export function mutedView(member, people) {

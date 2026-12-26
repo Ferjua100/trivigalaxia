@@ -261,6 +261,7 @@ export function createEngine(hub) {
       history: [], rosterSize: players.length, leavers: [], persisted: false,
     };
     room.results = null;
+    room.ended = null;
     room.reportId = null;
     room.restart = null;
     room.lingerTimer?.cancel();
@@ -543,6 +544,7 @@ export function createEngine(hub) {
     if (round.by) for (const [id, part] of Object.entries(round.by)) part.reveal = revealOf(part, players.filter((player) => player.id === id));
     round.reveal = round.by ? questionOf(round, null).reveal : revealOf(round, players);
     if (room.duel) hub.duel('scored', null, room, round, results);
+    else if (round.index >= match.total - 1) hub.results.placeAll(room);
     setPhase(room, 'reveal', manualPace(room) ? null : lasts(room, 'revealMs'));
     hub.broadcastRoom(room);
   }

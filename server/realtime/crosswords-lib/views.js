@@ -2,7 +2,7 @@
 // soluciones salen solo al acabar: por eso el `result` guarda la clasificación, y las palabras se ponen aquí, al enviarlo.
 import { CROSSWORD_ONLINE } from '../../../shared/crosswords.js';
 import { boardView } from '../../lib/crosswordBoard.js';
-import { momentOf, mutedView } from '../lib/emotes.js';
+import { calmUntil, momentOf, mutedView } from '../lib/emotes.js';
 
 /** Fases en las que hay partida empezada y sin acabar. */
 export const isPlaying = (room) => room.phase === 'countdown' || room.phase === 'playing' || room.phase === 'paused';
@@ -53,10 +53,10 @@ export function boardFor(ctx, room, player) {
   return boardView(puzzle, board, { clues: player.clues, image: (ref) => ctx.services.images.fields({ img: ref, alt: 'Dibujo de la pista' }).image });
 }
 
-/** En qué momento está la sala para quien manda un emote. A dúo no se pierde contra nadie. */
-export function emoteMoment(room, player) {
-  const lines = room.phase === 'finished' && room.mode !== 'duo' ? room.match?.result?.ranking ?? [] : [], ids = (list) => list.map(({ playerId }) => playerId);
-  return momentOf(room, player.id, { all: ids(lines), winners: ids(lines.filter(({ won }) => won)) });
+/** El momento de esa persona, para los emotes (lib/emotes.js). A dúo, tras una palabra que no era, quien no la ha puesto solo manda ánimos un ratito. */
+export function emoteMoment(ctx, room, player) {
+  const hasta = calmUntil(room.hurt, player.id, ctx.now());
+  return momentOf(room, player, activePlayers(room), { calma: hasta > 0, hasta });
 }
 
 export function snapshotFor(ctx, room, player, shared = roomView(ctx, room)) {
@@ -65,6 +65,7 @@ export function snapshotFor(ctx, room, player, shared = roomView(ctx, room)) {
     t: 'cw_room', now: ctx.now(), room: shared,
     you: {
       id: player.id, isHost: !room.quick && room.hostKey === player.key, clues: player.clues, board: boardFor(ctx, room, player), helpsLeft: helpsLeft(room, player),
+      moment: emoteMoment(ctx, room, player),
       ...(room.phase === 'finished' && { rewards: prize?.rewards ?? null, wallet: prize?.wallet ?? null, helpsWon: prize?.helpsWon ?? [] }),
       ...mutedView(player, activePlayers(room)),
     },

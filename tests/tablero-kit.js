@@ -260,10 +260,10 @@ export function inspect(msg) {
     assert.equal(keys(room.map), 'among,endsAt,hops,how,stage,votes,winner', at);
     if (room.map.stage === 'vote') assert.deepEqual([room.map.winner, room.map.how, room.map.hops], [null, null, null], 'el mapa no se chiva mientras se vota');
   }
-  const base = 'difficulties,difficulty,id,invited,isHost';
+  const base = 'difficulties,difficulty,id,invited,isHost,moment';
   if (!game) { assert.equal(keys(you), base, at); assert.doesNotMatch(text, /Explicación|correctAnswer/); return; }
   assert.equal(keys(game), 'agenda,clockEndsAt,endsAt,events,final,id,lastRound,mapa,mini,ms,now,packs,phase,players,question,quick,seq,trip,turn,whale', at);
-  assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,guess,id,index,invited,isHost,mini,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,guess,id,index,invited,isHost,mini,question,whale', at);
+  assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,guess,id,index,invited,isHost,mini,moment,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,guess,id,index,invited,isHost,mini,moment,question,whale', at);
   if (you.paid) assert.equal(keys(you.paid), 'game,why,win', at);
   for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item,points', at);
   if (game.now) assert.equal(keys(game.now), NOW_KEYS[game.phase], at);
@@ -283,6 +283,9 @@ export function inspect(msg) {
     if (open) assert.deepEqual([you.question.solution, you.question.correct], [null, null], `${at}: ni solución ni acierto antes de tiempo`);
     if (you.whale?.step === 'pregunta') assert.equal(you.question.solution, null, at);
   }
+  // Quién falla no se dice (§4.5): que en su rueda solo haya ánimos no puede depender de los demás.
+  const mine = { solucion: you.question?.correct, 'mini-solucion': you.mini?.well };
+  if (room.phase === 'playing' && game.phase in mine) assert.equal(Boolean(you.moment.calma), mine[game.phase] !== false, `${at}: la calma no se chiva`);
   if (!SOLVED.has(game.phase)) assert.doesNotMatch(text, /Explicación|correctAnswer|SOLUCIÓN|Suena el/, `${at}: sin soluciones`);
   if (game.whale) assert.equal(keys(game.whale), 'can,chosen', at);
   if (you.whale) assert.equal(keys(you.whale), 'choice,step,stops', at);

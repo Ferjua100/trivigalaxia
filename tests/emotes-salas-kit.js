@@ -5,10 +5,12 @@
 //     old(tipo, n)       lo que manda la pantalla de siempre, sin `t`: { kind, i } o { kind, id }
 //     mute(id, on)       «No ver sus emotes»
 //     join, leave, left  entrar con un código, salir y lo que contesta al salir
-//     start(opts) · people(srv, n) · open(srv, gente) → código, en la espera · play(srv, gente) → código, jugando
+//     start(opts) · people(srv, n) · open(srv, gente) → código, en la espera · play(srv, gente) → código, jugando · live(srv, código) → la sala del servidor
 //   back(family, srv, quien)    vuelve sola a su sala, como una pestaña cuando el juego se actualiza
 //   say(family, quien, msg)     lo manda y devuelve lo que le llega a quien lo manda: su emote, su instantánea o el error
 //   heard(family, quien)        los emotes que le han llegado desde la última vez que se miró
+//   judge(family)               can, cannot, quiet y moment: qué puede mandar ahora cada cual. MINE y EXTRA: los que se prueban, y los que hay que dar antes (give)
+import assert from 'node:assert/strict';
 import { TABLES_CLIENT } from '../shared/clasicos/version.js';
 import { openWs } from './helpers.js';
 
@@ -26,6 +28,7 @@ export async function familiesOf(root = HERE) {
       emote: 'emote', room: 'room', from: 'playerId', old: byIndex, mute: (playerId, on) => ({ t: 'room_mute', playerId, on }), join: 'room_join', leave: 'room_leave', left: 'room_left',
       start: ({ timings, ...opts } = {}) => rt.startOnlineServer({ ...opts, timings: { secondMs: 2000, ...timings } }),
       people: everyone,
+      live: (srv, code) => srv.online.rooms.get(code),
       open: (srv, [host, ...others]) => rt.privateRoom(host, others),
       async play(srv, [host, ...others]) {
         const code = await rt.privateRoom(host, others);
@@ -38,6 +41,7 @@ export async function familiesOf(root = HERE) {
       emote: 'cw_emote', room: 'cw_room', from: 'playerId', old: byIndex, mute: (playerId, on) => ({ t: 'cw_mute', playerId, on }), join: 'cw_room_join', leave: 'cw_room_leave', left: 'cw_room_left',
       start: (opts) => cruci.startCruciServer(opts),
       people: everyone,
+      live: (srv, code) => srv.rooms.rooms.get(code),
       open: (srv, [host, ...others]) => cruci.openRoom(host, others),
       async play(srv, [host, ...others]) { const code = await cruci.openRoom(host, others); await cruci.startGame(host, others); return code; },
     },
@@ -45,6 +49,7 @@ export async function familiesOf(root = HERE) {
       emote: 'bd_emote', room: 'bd_room', from: 'playerId', old: byIndex, mute: (playerId, on) => ({ t: 'bd_mute', playerId, on }), join: 'bd_room_join', leave: 'bd_room_leave', left: 'bd_room_left',
       start: ({ timings, ...opts } = {}) => tablero.startBoardServer({ ...opts, timings: { ...tablero.SLOW, ...timings } }),
       people: everyone,
+      live: (srv, code) => srv.room(code),
       open: (srv, [host, ...others]) => tablero.openRoom(host, others),
       play: (srv, [host, ...others]) => tablero.startMatch(host, others),
     },
@@ -52,10 +57,11 @@ export async function familiesOf(root = HERE) {
       emote: 'tb_emote', room: 'tb_room', from: 'from', old: (kind, n) => ({ kind, id: lists[kind][n] }), mute: (id, on) => ({ t: 'tb_mute', id, on }), join: 'tb_join', leave: 'tb_leave', left: 'tb_left',
       start: ({ timings, ...opts } = {}) => mesas.startTableServer({ ...opts, timings: { ...mesas.SLOW, ...timings } }),
       people: everyone,
+      live: (srv, code) => srv.room(code),
       open: (srv, [host, ...others]) => srv.open(host, others, CARDS),
       async play(srv, [host, ...others]) {
         const code = await srv.play(host, others, CARDS), room = srv.room(code);
-        if (room.hurt) room.hurt = {};                   // la primera carta puede saltarse a alguien: que no empiece en calma
+        if (room.calm) room.calm.hurt = {};              // la primera carta puede saltarse a alguien: que no empiece en calma
         return code;
       },
     },
@@ -93,6 +99,26 @@ export async function heard(family, who) {
   return news;
 }
 
+// ───────── qué se puede mandar ahora ─────────
+
+/** Los que hablan de quien los manda, y todos los que se prueban y no son de entrada. */
+export const MINE = Object.freeze(['risa', 'llanto', 'mascuatro']), EXTRA = Object.freeze([...MINE, 'fiesta', 'sueno', 'despegue', 'baile', 'hula']);
+/**
+ * can(quien, …): salen · cannot(quien, …): ahora no tocan · quiet(…quienes): solo ánimos · moment(quien): su momento, el último que le ha llegado
+ * Cada cosa: el id de un emote, o un mensaje entero.
+ */
+export function judge(family) {
+  const send = (who, one) => say(family, who, typeof one === 'string' ? { em: one } : one);
+  const can = async (who, ...list) => { for (const one of list) { const reply = await send(who, one); assert.notEqual(reply.t, 'error', `${JSON.stringify(one)}: ${JSON.stringify(reply)}`); } };
+  const refuse = async (who, list, message) => { for (const one of list) { const reply = await send(who, one); assert.deepEqual([reply.t, reply.code, reply.message], ['error', 'emote_wait', message ?? reply.message], `${JSON.stringify(one)}: ${JSON.stringify(reply)}`); } };
+  return {
+    can, cannot: (who, ...list) => refuse(who, list), moment: (who) => who.ws.messages.findLast((msg) => msg.you?.moment || msg.moment)?.moment ?? you(family, who).moment,
+    async quiet(...people) {
+      for (const who of people) { await refuse(who, ['risa', 'aplauso', 'hola', 'encanta', 'fiesta', 'sueno', family.old('emote', 1), family.old('phrase', 7)], 'Ahora, solo ánimos.'); await can(who, 'animo', 'calma', family.old('emote', 6)); }
+    },
+  };
+}
+
 // ───────── la pestaña anterior y la nueva ─────────
 
 /** De dónde salen los mensajes de la pestaña anterior: lo que manda el cliente publicado, tal cual. */
@@ -120,7 +146,7 @@ export async function talk(family, srv, tab, { prepare = () => {} } = {}) {
   prepare(ana);
   for (const [i, line] of LINES[tab](family).entries()) {
     const msg = { t: family.emote, ...line, ...(family.emote === 'tb_emote' && { rid: `tabcdef-${i}` }) };
-    if (msg.to) { await say(family, leo, family.old('emote', 0)); await heard(family, leo); await heard(family, ana); }      // Leo levanta la mano
+    if (msg.to) { await say(family, leo, { ...family.old('emote', 0), em: 'choca' }); await heard(family, leo); await heard(family, ana); }      // Leo levanta la mano
     lines.push([msg, await say(family, ana, msg), await heard(family, leo)]);
   }
   return lines;

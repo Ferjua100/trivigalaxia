@@ -60,7 +60,12 @@ const FINAL = {
     calc: orNull(object({ right: count, total: count, list: listOf(object({ text, result: count, ok: flag, value: orNull(count) })), resisted: listOf(object({ key: text, text, result: count, trick: text })) })),
   })),
 };
-const personId = is('un id de la mesa', (v) => /^p[1-9]\d{0,2}$/.test(v));
+const personId = is('un id de la mesa', (v) => /^p[1-9]\d{0,2}$/.test(v)), yes = is('sí, o nada', (v) => v === true);
+/** `you.moment`: qué emotes puede mandar ahora (docs/EMOTES.md §8). Lo lleva quien está sentado; quien mira, no. La fase, siempre; de lo demás, lo que no pasa no viaja. */
+const emotes = object({ fase: oneOf(['espera', 'partida', 'final']) }, { calma: yes, hasta: time, culpa: yes, delante: yes, fiestas: is('0 o 1', (v) => v === 0 || v === 1) });
+const you = (v, at, bad) => object({
+  id: personId, seat: orNull(seat), host: flag, calcLevel: orNull(is('un curso', (n) => n >= 1 && n <= 6)), muted: listOf(personId), ...(v?.seat !== null && { moment: emotes }),
+})(v, at, bad);
 const ROOM = {
   t: oneOf([S2C.room]), now: time, code: is('un código', (v) => /^[A-HJ-NP-Z2-9]{5}$/.test(v)), game: oneOf(['cards']), phase: oneOf(ROOM_PHASES), seq: count, turnSeq: count, quick: flag,
   config: (v, at, bad) => { const { problem } = mergeConfig(v ?? null); if (problem) bad(`${at}: ${problem.message}`); object({ calc: flag, hand: count, match: text, stack: flag, drawUntil: flag, sevenZero: flag, freeFour: flag, kinds: listOf(text), tables: listOf(count), pace: text, watch: flag })(v, at, bad); },
@@ -69,7 +74,7 @@ const ROOM = {
   watching: listOf(object({ id: personId, name: text, again: flag })),
   clock: orNull(object({ seat: orNull(seat), kind: oneOf([...CARD_PHASES, ...PAUSE_KINDS]), endsAt: orNull(time), ms: count, bank: orNull(listOf(count)) })),
   windows: listOf(object({ key: is('una ventana', (v) => /^(late|side):\d:\d+$/.test(v)), seat, from: time, until: time })), alarmAt: orNull(time), alone: orNull(object({ since: time, canFinishAt: time })),
-  events: listOf(event), animMs: count, you: object({ id: personId, seat: orNull(seat), host: flag, calcLevel: orNull(is('un curso', (v) => v >= 1 && v <= 6)), muted: listOf(personId) }), state: orNull(object(STATE)), final: orNull(object(FINAL)),
+  events: listOf(event), animMs: count, you, state: orNull(object(STATE)), final: orNull(object(FINAL)),
 };
 
 // ───────── el ajedrez ─────────

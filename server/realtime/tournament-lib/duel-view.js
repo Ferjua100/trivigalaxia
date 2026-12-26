@@ -3,6 +3,7 @@
 // Lo que lleva el torneo de cada duelo está en `room.duel.view` (duels.js, la cabecera).
 import { mutedView } from '../lib/emotes.js';
 import { questionOf } from '../lib/engine.js';
+import { emoteMoment } from '../lib/views.js';
 import { lightsOf } from '../../../shared/torneo/reglas.js';
 
 const FACE = ['avatar', 'frame', 'title', 'guide'];
@@ -49,6 +50,6 @@ export function viewOf(room, member) {
         crowd: final && solved && view.crowd ? { ...view.crowd } : null, won: view.won && [...view.won],
       },
     },
-    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me), ...mutedView(member, shown) } }),
+    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me), moment: emoteMoment(room, member), ...mutedView(member, shown) } }),
   };
 }

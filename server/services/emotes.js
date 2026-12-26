@@ -15,6 +15,7 @@ import { GAME_EVENTS } from './events.js';
 
 const BEFORE = ':antes';
 const HELPED = 'ayuda';      // CONTROL.giftReasons: «Ayudar a los demás»
+const HIDDEN_MS = 24 * 60 * 60_000;
 const typeOf = (emote) => emote.obtain[0];
 const isInitial = (emote) => typeOf(emote) === 'entrada';
 const isSold = (emote) => typeOf(emote) === 'tienda';
@@ -162,6 +163,32 @@ export default function createEmotesService(ctx) {
     return { wheel: wheel(userId) };
   }
 
+  // ───────────────────────── «No ver sus emotes» ─────────────────────────
+
+  /**
+   * De quién no quiere ver los emotes cada cual, durante un día: quien sale de la sala y vuelve, o coincide en otra, sigue sin verlos. Solo en la memoria, así que se
+   * va al apagar el servidor: quién no aguanta a quién no se apunta en ninguna parte. Por la clave de su conexión: la cuenta o, en un invitado, su navegador.
+   */
+  const hidden = new Map();
+  /** @returns {string[]} las claves de esas personas */
+  function hiddenFrom(key) {
+    const list = hidden.get(key) ?? new Map();
+    for (const [other, until] of list) if (until <= ctx.now()) list.delete(other);
+    if (!list.size) hidden.delete(key);
+    return [...list.keys()];
+  }
+  function hide(key, other, on) {
+    for (const one of [...hidden.keys()]) hiddenFrom(one);               // de paso, lo que ya haya caducado
+    const list = hidden.get(key) ?? new Map();
+    if (on) hidden.set(key, list.set(other, ctx.now() + HIDDEN_MS)); else if (list.delete(other) && !list.size) hidden.delete(key);
+  }
+  /** Esa cuenta se borra. */
+  function forget(userId) {
+    const key = `u${userId}`;
+    hidden.delete(key);
+    for (const one of [...hidden.keys()]) hide(one, key, false);
+  }
+
   // ───────────────────────── mochila y tienda ─────────────────────────
 
   /** Por qué no se puede conseguir ahora, según lo que el profe tenga apagado; null si se puede. */
@@ -240,5 +267,5 @@ export default function createEmotesService(ctx) {
   // Al entrar: GET /api/me da lo ya ganado y dice lo que queda por celebrar.
   ctx.registry.addMeNotice('emotes', (user) => { settle(user.id, { before: true }); return pending(user.id); });
 
-  return { find, has, owns, grant, settle, earned, pending, markSeen, wheel, setWheel, list, forSale, requireBuyable, fromChest, setDrawn };
+  return { find, has, owns, grant, settle, earned, pending, markSeen, wheel, setWheel, hide, hiddenFrom, forget, list, forSale, requireBuyable, fromChest, setDrawn };
 }

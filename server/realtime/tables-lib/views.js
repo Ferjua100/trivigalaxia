@@ -45,7 +45,7 @@ export function createViews(hub) {
       clock: room.again ? { seat: null, kind: 'again', endsAt: room.again.endsAt, ms: room.again.ms, bank: null } : now?.clock ?? null,
       windows: now?.windows ?? [], alarmAt: now?.alarmAt ?? null, alone: now?.alone ?? null,
       events: shared.news.events.map((event) => show(event, member.seat)).filter(Boolean), animMs: shared.news.animMs,
-      you: { id: member.id, seat: member.seat, host: member.id === shared.host, calcLevel: member.seat !== null && hub.levelsFor(room, member.grade) ? member.base : null, muted: people(room).filter((m) => member.muted.includes(m.key)).map((m) => m.id) },
+      you: { id: member.id, seat: member.seat, host: member.id === shared.host, calcLevel: member.seat !== null && hub.levelsFor(room, member.grade) ? member.base : null, muted: people(room).filter((m) => member.muted.includes(m.key)).map((m) => m.id), ...(member.seat !== null && { moment: hub.emoteMoment(room, member) }) },
       state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null,
     };
   }

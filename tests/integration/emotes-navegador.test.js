@@ -1,6 +1,5 @@
 // Una pestaña de verdad que se quedó abierta con el juego publicado, contra este servidor, en las cuatro familias de salas (docs/EMOTES.md §9):
-// cuando le mandan un emote pinta el emoji de siempre, y a lo que manda ella se le puede contestar. Lo que se dicen, mensaje a mensaje, está en
-// emotes-versiones.test.js; aquí, que además se ve. Hacen falta un navegador (PLAYWRIGHT_DIR) y la versión publicada: TG_PUBLICADA=/su/carpeta
+// cuando le mandan un emote pinta el emoji de siempre, y lo que manda ella sale. Lo que se dicen, mensaje a mensaje, está en emotes-versiones.test.js; aquí, que además se ve. Hacen falta un navegador (PLAYWRIGHT_DIR) y la versión publicada: TG_PUBLICADA=/su/carpeta
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -13,10 +12,10 @@ const ROUTES = { trivial: 'sala', crucigramas: 'crucigramas/sala', viaje: 'onlin
 const THUMB = 'button[aria-label="Enviar 👍"]:visible, .cmp-gestos__e[data-id="👍"]:visible', TRAY = '.sala-tray__toggle:visible, button[aria-label^="Gestos"]:visible';
 
 for (const [name, family] of Object.entries(await familiesOf())) {
-  test(`${name}, jugando: la pestaña anterior ve el emoji de siempre, manda el suyo y se choca con ella`, opts, async (t) => {
+  test(`${name}, jugando: la pestaña anterior ve el emoji de siempre, también cuando chocan otras dos personas, y manda el suyo`, opts, async (t) => {
     const srv = await family.start({ config: { PUBLIC_DIR: at('public'), SHARED_DIR: at('shared') } });
     t.after(() => srv.close());
-    const [leo, ana] = await family.people(srv, 2), code = await family.play(srv, [leo, ana]), her = you(family, ana).id;
+    const [leo, ana, eva] = await family.people(srv, 3), code = await family.play(srv, [leo, ana, eva]), her = you(family, ana).id;
     const page = await abrir(t, srv, ana, `#/${ROUTES[name]}/${code}`, { serviceWorkers: 'block' });
     if (!page) return;
     // Sus pantallas ya las tenía en la memoria: si las pide ahora, este servidor solo contesta «Hay una versión nueva del juego».
@@ -35,10 +34,13 @@ for (const [name, family] of Object.entries(await familiesOf())) {
     for (let n = 0; n < 60 && !news.length; n += 1) { await page.waitForTimeout(50); news = await heard(family, leo); }
     assert.deepEqual(news.map(({ t: type, ...msg }) => msg), [{ [family.from]: her, ...family.old('emote', 0) }]);
 
-    await bubble('👍').waitFor();                        // la suya; cuando se va, llega la de quien la contesta
-    await bubble('👍').waitFor({ state: 'detached' });
-    const clap = await say(family, leo, { ...family.old('emote', 0), em: 'choca', to: her });
-    assert.deepEqual([clap.em, clap.with], ['chocados', her]);
+    const comesAndGoes = async () => { await bubble('👍').waitFor(); await bubble('👍').waitFor({ state: 'detached' }); };
+    await comesAndGoes();                                // el suyo: un 👍 y nada más, que no levanta la mano
+    assert.equal((await say(family, leo, { ...family.old('emote', 0), em: 'choca', to: her })).code, 'emote_late');
+    await say(family, eva, { ...family.old('emote', 0), em: 'choca' });
+    await comesAndGoes();
+    const clap = await say(family, leo, { ...family.old('emote', 0), em: 'choca', to: you(family, eva).id });
+    assert.deepEqual([clap.em, clap.with], ['chocados', you(family, eva).id]);
     await bubble('👍').waitFor();
     assert.deepEqual(page.fallos, []);
   });

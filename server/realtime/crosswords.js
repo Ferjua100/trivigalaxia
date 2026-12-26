@@ -134,13 +134,13 @@ export default function register(ctx) {
   });
   on('cw_emote', 'cw_emote', (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    const what = takeEmote(conn, msg, member, { moment: emoteMoment(room, member), game: room.match?.startsAt ?? null, fellow: fellowIn(room.players) });
+    const what = takeEmote(conn, msg, member, { room, moment: emoteMoment(ctx, room, member), fellow: fellowIn(room.players) });
     hub.broadcastFrom(room, member, { t: 'cw_emote', playerId: member.id, ...what });
   });
   on(MUTE_MESSAGES.crosswords, 'cw_room', (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
     limit(conn, 'mute', '¡Qué deprisa! Espera un poquito y sigue.');
-    mute(member, msg, fellowIn(room.players));
+    mute(ctx, member, msg, fellowIn(room.players));
     hub.send(conn, snapshotFor(ctx, room, member));
   });
 }

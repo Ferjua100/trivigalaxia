@@ -102,7 +102,7 @@ export function createHub(ctx) {
 
   /** Una sala vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, config, hostKey = null }) => ({
-    code, config, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), packsInfo: [], map: null, game: null, games: 0, pending: [],
+    code, config, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), packsInfo: [], map: null, game: null, games: 0, ended: null, pending: [],
     timers: new Set(), timer: null, clockTimer: null, beat: null, miniNews: null, activityAt: ctx.now(), closesAt: null, closed: false,
     // solo mientras está parada (nadie conectado, todos descansando, una actualización) o se espera a quien juega: game.js
     halted: null, held: null, waitedMs: 0, pausedFrom: null,
@@ -118,6 +118,7 @@ export function createHub(ctx) {
       id: `p${number}`, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, level: levelFromXp(user.xp).level,
       difficulty: boardDifficulty(user.grade), conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null, left: false,
       board: 0, formats: 1, sounds: false, idle: 0, stats: newStats(), earned: { coins: 0, xp: 0, rewards: null }, prize: null, settled: false,
+      muted: ctx.services.emotes.hiddenFrom(key),
     };
     room.players.set(player.id, player);
     hub.seats.set(key, { room, member: player });

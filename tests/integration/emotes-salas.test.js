@@ -1,5 +1,6 @@
 // Los emotes en las cuatro familias de salas (docs/EMOTES.md §4, §5, §8 y §9): Trivial, crucigramas, El Gran Viaje y Clásicos tienen que hacer lo mismo.
-// Lo que solo pasa en una (la pregunta abierta, la calma, quién gana) está en emotes-momentos.test.js; lo de la versión publicada, en emotes-versiones.test.js.
+// Lo que cambia de una a otra (la pregunta abierta, la calma, quién va por delante) está en emotes-momentos.test.js y emotes-mesas.test.js; lo de la versión publicada, en
+// emotes-versiones.test.js.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -81,7 +82,7 @@ for (const [name, family] of Object.entries(await familiesOf())) {
       assert.deepEqual(await yes(leo, { em: 'animo', to: 'p1' }), sent('p2', 6, { em: 'animo' }), 'los demás no se contestan');
     });
 
-    it('chocar: hay 12 segundos; el 👍 de una pestaña anterior también se contesta, y no hace falta tenerlo', async () => {
+    it('chocar: hay 12 segundos, y no hace falta tenerlo; el 👍 de una pestaña anterior es un 👍 y nada más', async () => {
       const [ana, leo, eva] = await room();
       try {
         await yes(ana, { em: 'choca' });
@@ -90,10 +91,12 @@ for (const [name, family] of Object.entries(await familiesOf())) {
         srv.advanceTime(3000);
         await no(eva, { em: 'choca', to: 'p1' }, 'emote_late');
         await yes(ana, family.old('emote', 0));
+        await no(eva, { em: 'choca', to: 'p1' }, 'emote_late');
+        await yes(ana, { em: 'choca' });
+        await yes(ana, family.old('emote', 3));                                                              // otro después: la mano sigue valiendo hasta que se acaba el rato
         srv.services.emotes.setDrawn(DRAWN_EMOTES.map((e) => (e.id === 'choca' ? { ...e, obtain: ['tienda', 100] } : e)));
         await no(leo, { em: 'choca' }, 'emote_locked');
         assert.deepEqual(await yes(leo, { em: 'choca', to: 'p1' }), sent('p2', 0, { em: 'chocados', with: 'p1' }));
-        await yes(ana, family.old('emote', 3));                                                              // otro después: la mano sigue valiendo hasta que se acaba el rato
         await yes(eva, { em: 'choca', to: 'p1' });
       } finally { srv.services.emotes.setDrawn(DRAWN_EMOTES); srv.resetClock(); }
     });
@@ -200,7 +203,28 @@ for (const [name, family] of Object.entries(await familiesOf())) {
         assert.deepEqual(you(family, ana).muted ?? [], [], 'y no sale como «No ver sus emotes»: no lo ha pedido aquí');
       } finally { crosswordMessages.isQuiet = isQuiet; }
     });
-    it('sigue puesto si la otra persona sale y vuelve a entrar, y si el juego se actualiza', async () => {
+    it('sigue puesto si quien lo pide sale y vuelve a entrar, y si coinciden en otra sala; dura un día, o hasta que lo quite', async () => {
+      const [mia, hugo] = await family.people(srv, 2), first = await family.open(srv, [mia, hugo]);
+      const now = async () => { await heard(family, mia); await yes(hugo, { em: 'hola' }); return [(await names(mia)).length, you(family, mia).muted ?? []]; };
+      const elsewhere = async () => { for (const who of [mia, hugo]) { await yes(who, { t: family.leave }); who.ws.drain(); } await family.open(srv, [hugo, mia]); };
+      await mute(mia, 'p2', true, ['p2']);
+      await yes(mia, { t: family.leave });
+      await yes(mia, { t: family.join, code: first });
+      assert.deepEqual([you(family, mia).id, await now()], ['p3', [0, ['p2']]]);
+      await elsewhere();
+      assert.deepEqual(await now(), [0, ['p1']]);
+      assert.equal(you(family, hugo).muted?.length ?? 0, 0, 'Hugo sí ve los de Mía');
+      try {
+        srv.advanceTime(24 * 3_600_000);
+        await elsewhere();
+        assert.deepEqual(await now(), [1, []]);
+        await mute(mia, 'p1', true, ['p1']);
+        await mute(mia, 'p1', false, undefined);
+        await elsewhere();
+        assert.deepEqual(await now(), [1, []]);
+      } finally { srv.resetClock(); }
+    });
+    it('sigue puesto si la otra persona sale y vuelve a entrar, y si el juego se actualiza; cómo acabó la última partida, también', async () => {
       await mute(ana, 'p2', true, ['p2']);
       await yes(leo, { t: family.leave });
       await yes(leo, { t: family.join, code });
@@ -209,12 +233,14 @@ for (const [name, family] of Object.entries(await familiesOf())) {
       await yes(leo, { em: 'animo' }); await yes(eva, { em: 'choca' });
       assert.deepEqual([await names(ana), you(family, ana).muted], [['p3:choca'], ['p4']]);
 
+      Object.assign(family.live(srv, code), { ended: { places: { [`u${ana.id}`]: 1, [`u${eva.id}`]: 2 }, partied: [`u${eva.id}`] } });
       const gone = [ana, leo, eva].map((who) => who.ws.closed);
       await srv.stop();
       await Promise.all(gone);
       await start();
       for (const who of [ana, leo, eva]) await back(family, srv, who);
       assert.deepEqual(you(family, ana).muted, ['p4']);
+      assert.deepEqual([ana, leo, eva].map((who) => you(family, who).moment), [{ fase: 'espera', delante: true, fiestas: 1 }, { fase: 'espera', fiestas: 1 }, { fase: 'espera', fiestas: 0 }]);
       await yes(leo, { em: 'hola' }); await yes(leo, { em: 'choca', to: 'p3' }); await yes(eva, { em: 'ostras' });      // y la mano levantada, también
       assert.deepEqual([await names(ana), await names(eva)], [['p3:ostras'], ['p4:hola', 'p4:chocados', 'p3:ostras']]);
     });

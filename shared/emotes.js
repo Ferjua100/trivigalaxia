@@ -3,10 +3,11 @@
 // No van en CATALOG (shared/catalog.js): entrarían en los cofres de siempre, en la oferta del día y en el logro «Con mucho estilo».
 //
 //   EMOTES, DRAWN_EMOTES, findEmote(id)      los 50; los que ya tienen dibujo; uno por su id
-//   DEFAULT_WHEEL                            los 8 de entrada: el que ocupa el hueco `i` es el que ve quien recibe solo el emoji `i` (pestaña anterior)
-//   valeAhora(emote, momento)                ¿se puede mandar ahora? Lo decide el servidor; la rueda no enseña los que no valen (§8)
+//   DEFAULT_WHEEL                            los 8 de entrada, cada uno en el hueco del emoji al que sustituye
+//   valeAhora(emote, momento, now)           ¿se puede mandar ahora? Lo decide el servidor; la rueda no enseña los que no valen (§8)
+//   hayCalma(momento, now)                   ¿ahora, solo ánimos? · esCelebrar(emote, momento)   ¿gasta la celebración de esa partida?
 //   valeEnChat(emote)                        ¿vale en el chat del clan? (§8)
-//   EMOTE_TIMES, CHEST_EMOTE_CHANCE          frenos y plazo para chocar (§4 y §5); lo que sale en cada cofre (§6)
+//   EMOTE_TIMES, CHEST_EMOTE_CHANCE          frenos, calma y plazo para chocar (§4, §5 y §8); lo que sale en cada cofre (§6)
 //   MUTE_MESSAGES                            «No ver sus emotes» en cada sala (§4)
 //   comoSeConsigue(emote), GRUPO             la frase de la ficha y el apartado de la mochila
 //   levelEmote(n)                            el que da un nivel del Camino, o null
@@ -16,9 +17,11 @@
 // [id, nombre, qué hace, rareza, cómo se consigue, emoji de siempre (0-7, shared/constants.js), tono, extra]
 //   cómo: ['entrada'] · ['logro', id, nivel] · ['cuenta', contador, n] · ['deberes', n] · ['repaso', n] · ['globo'] · ['ayudar'] · ['clan'] · ['planeta', zonas]
 //         · ['nivel', n] · ['tienda', monedas] · ['cofre']
-//   tono: animo (siempre) · todos (siempre menos en calma) · mio (habla de mí; ni en calma, ni con una pregunta abierta, ni al ganar) · fiesta (celebra; uno al final) · pausa (solo si nadie espera a nadie)
+//   tono: animo (siempre) · todos (siempre menos en calma) · mio (habla de mí: reír, llorar, sufrir; ni en calma, ni con una pregunta abierta, ni quien va por delante) · fiesta (celebra;
+//         uno al final) · pausa (solo si nadie espera a nadie, y nunca quien ha ganado: sería «qué aburrimiento de partida»)
 //   extra: dibujo (YA está dibujado: los que no, ni se enseñan ni se consiguen; al dibujarlo, se le pone y quien ya cumpla lo recibe) · combo (lo que sale al contestarlo)
-//         · fijo (no ocupa hueco en la rueda) · clase (de la clase o del clan: apartado propio y fuera del recuento)
+//         · festeja (aplausos, bailes y cohetes: de quien va por delante se leen como una celebración, y cuentan como tal) · fijo (no ocupa hueco en la rueda)
+//         · clase (de la clase o del clan: apartado propio y fuera del recuento)
 const F = [
   // ── De entrada (9): uno por cada emoji de antes, y «Con calma»
   ['choca', '¡Choca esos cinco!', 'Lumi levanta la mano y espera. Si alguien toca, chocan de un salto', 'comun', ['entrada'], 0, 'todos', { dibujo: 1, combo: 'chocados' }],
@@ -26,9 +29,9 @@ const F = [
   ['ostras', '¡Ostras!', 'A Tuerca se le salen los ojos con muelles y vuelven a su sitio, «boing»', 'comun', ['entrada'], 2, 'todos', { dibujo: 1 }],
   ['uf', '¡Uf, por los pelos!', 'Suspiro se seca la frente y se desinfla como un globo', 'comun', ['entrada'], 3, 'mio', { dibujo: 1 }],
   ['pienso', 'Déjame pensar…', 'A Olmo le salen engranajes de la cabeza y mastica una pluma', 'comun', ['entrada'], 4, 'mio', { dibujo: 1 }],
-  ['aplauso', '¡Plas, plas!', 'Olmo aplaude con las alas y se le caen hojas de la emoción', 'comun', ['entrada'], 5, 'todos', { dibujo: 1 }],
+  ['aplauso', '¡Plas, plas!', 'Olmo aplaude con las alas y se le caen hojas de la emoción', 'comun', ['entrada'], 5, 'todos', { dibujo: 1, festeja: 1 }],
   ['animo', '¡Tú puedes!', 'Lumi anima con dos pompones y rayos de luz detrás', 'comun', ['entrada'], 6, 'animo', { dibujo: 1 }],
-  ['encanta', '¡Me encanta!', 'Brasa sopla un corazón de fuego que se hace enorme y estalla en corazoncitos', 'comun', ['entrada'], 7, 'animo', { dibujo: 1 }],
+  ['encanta', '¡Me encanta!', 'Brasa sopla un corazón de fuego que se hace enorme y estalla en corazoncitos', 'comun', ['entrada'], 7, 'todos', { dibujo: 1 }],
   ['calma', 'Con calma', 'Lumi respira hondo dentro de una burbuja: se hincha, se deshincha y sonríe', 'comun', ['entrada'], 0, 'animo', { dibujo: 1, fijo: 1 }],
   // ── Trivial (5)
   ['risa', '¡Me parto!', 'Lumi rueda por el suelo de la risa, de un lado a otro, con lagrimones', 'raro', ['logro', 'partidas-10', 1], 1, 'mio', { dibujo: 1 }],
@@ -42,7 +45,7 @@ const F = [
   ['prisas', '¡Qué carreras!', 'Un despertador con zapatillas llega corriendo, frena derrapando y se sienta a beber agua', 'raro', ['logro', 'contrarreloj-10', 1], 3, 'pausa'],
   ['llanto', 'Lloro a mares', 'A Suspiro le salen dos chorros de lágrimas, se hace un charco y pasa un barquito', 'epico', ['logro', 'repaso-limpio-10', 1], 3, 'mio', { dibujo: 1 }],
   // ── Campaña (3)
-  ['despegue', '¡Despegamos!', 'La nave tiembla, despega entre nubes de humo y vuelve con paracaídas', 'raro', ['logro', 'primer-nivel', 1], 5, 'todos', { dibujo: 1 }],
+  ['despegue', '¡Despegamos!', 'La nave tiembla, despega entre nubes de humo y vuelve con paracaídas', 'raro', ['logro', 'primer-nivel', 1], 5, 'todos', { dibujo: 1, festeja: 1 }],
   ['fiesta', '¡Achís… confeti!', 'A Brasa le pica la nariz, coge aire, «¡chís!», y estornuda una lluvia de confeti', 'epico', ['logro', 'primer-jefe', 1], 5, 'fiesta', { dibujo: 1 }],
   ['constelacion', 'Constelación', 'Salen estrellas sueltas, Lumi las une con el dedo y aparece un dragón que se estira y se duerme', 'legendario', ['logro', 'estrellas-30', 2], 5, 'fiesta'],
   // ── Crucigramas (5)
@@ -61,7 +64,7 @@ const F = [
   ['jaque', '¡Ay, mi rey!', 'El rey se marea y se tambalea; dos peones lo empujan para que no se caiga y la corona salta', 'epico', ['logro', 'ajedrez-partidas', 1], 3, 'mio', { dibujo: 1 }],
   // ── En línea y El Gran Viaje (3)
   ['reverencia', '¡Buena partida!', 'Dos naves se inclinan una delante de la otra y se quitan el sombrero', 'raro', ['logro', 'primera-batalla', 1], 0, 'todos'],
-  ['hula', 'Hula-planeta', 'Un planeta baila el hula-hoop con su propio anillo y la luna se lo pasa pipa', 'epico', ['logro', 'gran-viaje', 1], 1, 'todos', { dibujo: 1 }],
+  ['hula', 'Hula-planeta', 'Un planeta baila el hula-hoop con su propio anillo y la luna se lo pasa pipa', 'epico', ['logro', 'gran-viaje', 1], 1, 'todos', { dibujo: 1, festeja: 1 }],
   // ── Torneo (1)
   ['tentetieso', 'Me caigo y me levanto', 'Un tentetieso con cara de Lumi cae a un lado, al otro, y siempre acaba de pie', 'epico', ['logro', 'torneo-duelos', 1], 6, 'mio'],
   // ── Mis deberes y la clase (4)
@@ -71,10 +74,10 @@ const F = [
   ['mano', 'Te echo una mano', 'Tinta sujeta con cada brazo a alguien que se resbalaba', 'epico', ['ayudar'], 7, 'animo', { clase: 1 }],
   // ── El clan (2)
   ['pina', '¡Equipo!', 'Muchas manos de colores se juntan en el centro y suben a la vez', 'raro', ['clan'], 7, 'todos', { clase: 1 }],
-  ['bandera', '¡Nuestro clan!', 'Lumi y Brasa izan una bandera con el escudo del clan de quien lo manda y le saludan', 'raro', ['planeta', 5], 5, 'todos', { clase: 1 }],
+  ['bandera', '¡Nuestro clan!', 'Lumi y Brasa izan una bandera con el escudo del clan de quien lo manda y le saludan', 'raro', ['planeta', 5], 5, 'todos', { clase: 1, festeja: 1 }],
   // ── El Camino de niveles (3)
   ['burbuja', 'Paseo en burbuja', 'Cometa flota dentro de una pompa, da vueltas y se le escapa un pez', 'raro', ['nivel', 10], 1, 'todos'],
-  ['baile', 'El bip-bop', 'Tuerca baila en una pista de luces, con ecualizador en la barriga', 'epico', ['nivel', 20], 1, 'todos', { dibujo: 1 }],
+  ['baile', 'El bip-bop', 'Tuerca baila en una pista de luces, con ecualizador en la barriga', 'epico', ['nivel', 20], 1, 'todos', { dibujo: 1, festeja: 1 }],
   ['supernova', 'Supernova', 'Una estrella se encoge, se encoge… y estalla en anillos de todos los colores', 'legendario', ['nivel', 50], 5, 'fiesta'],
   // ── Constancia (1)
   ['plantita', 'Un poquito cada día', 'Olmo riega una semilla: brote, tallo y una flor que le da un beso', 'raro', ['logro', 'recompensas-7', 1], 6, 'todos'],
@@ -93,8 +96,11 @@ export const findEmote = (id) => EMOTES.find((emote) => emote.id === id) ?? null
 export const WHEEL_SIZE = 8;
 export const DEFAULT_WHEEL = Object.freeze(EMOTES.slice(0, WHEEL_SIZE).map((emote) => emote.id));
 
-/** everyMs: uno cada tanto · sameMs: el mismo · highFiveMs: lo que se espera a que alguien choque. Además del tope de siempre de cada sala, que cuenta las frases. */
-export const EMOTE_TIMES = Object.freeze({ everyMs: 4_000, sameMs: 10_000, highFiveMs: 12_000 });
+/**
+ * everyMs: uno cada tanto · sameMs: el mismo · highFiveMs: lo que se espera a que alguien choque. Además del tope de siempre de cada sala, que cuenta las frases.
+ * calmMs: lo que dura la calma cuando no la marca una fase de la partida (una palabra fallada a dúo; en Clásicos, TABLE_TIMES.calmMs).
+ */
+export const EMOTE_TIMES = Object.freeze({ everyMs: 4_000, sameMs: 10_000, highFiveMs: 12_000, calmMs: 4_000 });
 export const EMOTE_VIEWS = Object.freeze(['move', 'still', 'off']);
 /** Los mensajes de «No ver sus emotes», { playerId, on }: contestan con la instantánea de quien lo pide, y en ella `you.muted` (si no hay nadie, no va). En Clásicos es `tb_mute`. */
 export const MUTE_MESSAGES = Object.freeze({ online: 'room_mute', crosswords: 'cw_mute', board: 'bd_mute' });
@@ -102,16 +108,28 @@ export const MUTE_MESSAGES = Object.freeze({ online: 'room_mute', crosswords: 'c
 export const CHEST_EMOTE_CHANCE = Object.freeze({ wood: 0.04, silver: 0.10, gold: 0.25 });
 
 /**
- * ¿Se puede mandar ahora?
- * @param {{ tono: string }} emote
- * @param {{ fase: 'espera'|'partida'|'final', pregunta?: boolean, calma?: boolean, gana?: boolean, fiesta?: boolean }} momento
- *   pregunta: hay una abierta · calma: ahora solo ánimos (quien lo ha sufrido no está en calma) · gana: ha ganado la partida que acaba · fiesta: ya ha mandado la suya al acabar
+ * El momento en que está una sala PARA UNA PERSONA. Lo calcula el servidor y se lo manda en su `you.moment`, sin lo que sea falso o no haga falta:
+ *   fase       'espera' | 'partida' | 'final'
+ *   pregunta   hay una abierta
+ *   calma      a alguien le acaba de ir mal, y no es ella: solo ánimos. Con `hasta` (la hora del servidor), se acaba sola; si no, con la instantánea siguiente
+ *   delante    ha acabado y alguien que sigue ahí ha quedado (o va) por detrás: ni reírse, ni llorar, ni bostezar; y celebrarlo, una vez
+ *   culpa      le acaba de hacer algo a alguien que aún no ha vuelto a jugar: ni reírse, ni llorar, ni celebrarlo
+ *   fiestas    cuántas veces puede celebrar todavía, 1 o 0. Si no viene, las que quiera
+ * @typedef {{ fase: string, pregunta?: boolean, calma?: boolean, hasta?: number, delante?: boolean, culpa?: boolean, fiestas?: number }} Momento
  */
-export function valeAhora({ tono }, { fase, pregunta = false, calma = false, gana = false, fiesta = false }) {
+/** ¿Ahora, solo ánimos? @param {Momento} momento @param {number} [now] la hora del servidor */
+export const hayCalma = ({ calma = false, hasta = Infinity }, now = 0) => calma && now < hasta;
+/** ¿Es para celebrar? El confeti, siempre; el aplauso, el cohete y los bailes, si los manda quien va por delante o quien acaba de hacerle algo a alguien. */
+export const esCelebrar = ({ tono, festeja }, { delante, culpa }) => tono === 'fiesta' || Boolean(festeja && (delante || culpa));
+/** ¿Se puede mandar ahora? @param {{ tono: string, festeja?: number }} emote @param {Momento} momento @param {number} [now] la hora del servidor */
+export function valeAhora(emote, momento, now) {
+  const { tono } = emote, { fase, pregunta, delante, culpa, fiestas } = momento;
   if (tono === 'animo') return true;
-  if (calma) return false;
-  const final = fase === 'final';
-  return tono === 'todos' || (tono === 'mio' && !pregunta && !(final && gana)) || (tono === 'fiesta' && !(final && fiesta)) || (tono === 'pausa' && fase !== 'partida');
+  if (hayCalma(momento, now)) return false;
+  if (esCelebrar(emote, momento)) return !culpa && fiestas !== 0;
+  if (tono === 'mio') return !pregunta && !delante && !culpa;
+  if (tono === 'pausa') return fase !== 'partida' && !delante;
+  return tono === 'todos';
 }
 /** En el chat del clan van debajo del mensaje de otra persona: fuera los que ríen, lloran, celebran o aplauden. */
 export const valeEnChat = ({ id, tono }) => ['animo', 'todos', 'pausa'].includes(tono) && id !== 'aplauso';

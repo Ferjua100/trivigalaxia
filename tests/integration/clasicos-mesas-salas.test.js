@@ -17,7 +17,7 @@ const others = { game: 'cards', config: { calc: false } };
 describe('la sala', () => {
   it('se crea con las opciones de siempre o con las que se digan; se cambian y se validan', async () => {
     const [ana, leo] = await srv.players(2), room = await ok(ana, C2S.create, { game: 'cards' });
-    assert.deepEqual([room.phase, room.you, room.host, room.people.length, room.quick, room.state, room.final], ['lobby', { id: 'p1', seat: 0, host: true, calcLevel: room.you.calcLevel, muted: [] }, 'p1', 1, false, null, null]);
+    assert.deepEqual([room.phase, room.you, room.host, room.people.length, room.quick, room.state, room.final], ['lobby', { id: 'p1', seat: 0, host: true, calcLevel: room.you.calcLevel, muted: [], moment: { fase: 'espera' } }, 'p1', 1, false, null, null]);
     assert.deepEqual(roomProblems(room), []);
     assert.equal((await ok(leo, C2S.join, { code: room.code.toLowerCase() })).people.length, 2);
     await fails(leo, C2S.config, { patch: { calc: false } }, 'not_host');

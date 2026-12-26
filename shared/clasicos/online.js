@@ -11,7 +11,7 @@
 //   ERRORS · LEFT                                    códigos de error y por qué se sale de una mesa, con su frase
 //   LIMITS · RATES · TABLE_TIMES                     límites y tiempos de la mesa
 //   ANIM · eventMs                                   lo que tarda en verse cada suceso
-//   CALM_EMOTES · hurtSeat                           calma: los emojis que valen en ella, y a quién acaba de pasarle algo
+//   CALM_EMOTES                                      calma: los emojis que valen en ella
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 const SECOND = 1000, MINUTE = 60_000;
@@ -158,14 +158,9 @@ export const TABLE_TIMES = freezeAll({
   inviteMs: MINUTE,
   queueFull: 4, queueMs: 6 * SECOND, queueOtherMs: 20 * SECOND, queueNobodyMs: MINUTE,  // cola: con cuatro, ya; con menos, a los 6 s; hay gente en la otra; no hay nadie
   restartMaxMs: 15 * MINUTE, restartWaitMs: 30 * SECOND, resumeTurnMs: 10 * SECOND,     // al volver el servidor: más tarde se pierde; se espera a todos; lo que recupera quien jugaba
-  calmMs: 4 * SECOND,                // tras un suceso de los de `hurtSeat`, los demás solo pueden mandar ánimos durante este rato
+  calmMs: 4 * SECOND,                // desde que se ha visto algo que le da rabia a alguien, los demás solo pueden mandar ánimos durante este rato (docs/EMOTES.md §8)
 });
 export const CALM_EMOTES = Object.freeze(['👍', '💪', '❤️']);
-/**
- * A quién acaba de pasarle algo que da rabia, por su asiento: ha fallado una operación, le han hecho robar (robar en su turno no cuenta) o le han saltado
- * el turno. null, si no es de esos. Los demás están en calma `calmMs`; esa persona, no (docs/EMOTES.md §8).
- */
-export const hurtSeat = ({ t, seat, ok, why }) => ((t === 'solved' && !ok) || (t === 'draw' && why !== 'turn') || t === 'skipped' ? seat : null);
 
 // ═════════════════════════ Lo que tarda en verse ═════════════════════════
 /** Milisegundos de cada suceso de cartas (§10.7). Lo que no está no se espera. El turno empieza a contar detrás; jugar se puede desde el principio. */

@@ -23,6 +23,7 @@ import { isHands } from '../../../shared/hands.js';
 import { errors } from '../../lib/errors.js';
 import { isTap } from '../../services/maps.js';
 import { rtError } from '../lib/config.js';
+import { rankEnded } from '../lib/emotes.js';
 import { createMini } from './mini.js';
 import * as R from './round.js';
 import * as T from './turn.js';
@@ -246,7 +247,7 @@ export function createGame(hub) {
     room.game = Object.assign(R.newGame({ id: `g${++room.games}`, config, mapa: map.winner, packs: config.packs, players: members }, rnd), {
       clockEndsAt: config.clock ? Math.round(now + clockMs) : null, timeUp: false, playedMs: 0, runningSince: now,
     });
-    Object.assign(room, { phase: 'playing', map: null, pending: [], held: null });
+    Object.assign(room, { phase: 'playing', map: null, pending: [], held: null, ended: null });
     startClock(room);
     nextTurn(room, [{ t: 'ronda', n: 1, agenda: room.game.agenda }]);
   }
@@ -555,6 +556,8 @@ export function createGame(hub) {
     game.final = { ...R.finalOf(game, { solo, timeUp: game.timeUp }), mentions: R.mentions(game, Object.fromEntries([...room.players.values()].map((member) => [member.id, member.stats]))) };
     Object.assign(game, { phase: 'fin', ms: 0, endsAt: null, turn: null, seq: game.seq + 1, events: all, now: null, question: null, whale: null, mini: null });
     Object.assign(room, { phase: 'finished', halted: null, held: null, restart: null, activityAt: ctx.now() });
+    const { final: { winners }, players } = game;                                  // primero quien ha ganado; después, por emblemas
+    rankEnded(room, winners.length ? players.map((pawn) => [memberOf(room, pawn.id), winners.includes(pawn.id) ? 0 : 100 - pawn.emblems.length]) : []);
     hub.prizes.settle(room);
     linger(room, hub.timings.finishedLingerMs);
     for (const member of activePlayers(room)) ctx.services.presence?.donePlaying(member.userId, room.code);

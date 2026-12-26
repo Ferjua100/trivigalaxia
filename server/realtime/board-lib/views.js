@@ -16,6 +16,13 @@ import { liveSpec, specFor } from './round.js';
 export const activePlayers = (room) => [...room.players.values()].filter((player) => !player.left);
 export const isPlaying = (room) => ['map', 'playing', 'paused'].includes(room.phase);
 const ANSWERING = Object.freeze(['pregunta', 'ballena-pregunta', 'ballena-segunda', 'mini-juega']);
+/** Mientras se ve la solución: ¿esa persona ha fallado? En las demás fases no hay nada que contar. */
+const FAILED = Object.freeze({
+  solucion: ({ question }, id) => Object.hasOwn(question.served, id) && !question.served[id].correct,
+  'ballena-segunda': ({ whale }, id) => !whale.right.includes(id),
+  'ballena-elige': ({ whale }, id) => !whale.right.includes(id),
+  'mini-solucion': ({ mini }, id) => mini.well?.[id] === false,
+});
 
 export function createViews(hub) {
   const { ctx } = hub;
@@ -123,7 +130,7 @@ export function createViews(hub) {
   }
 
   function youView(room, member) {
-    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code), ...mutedView(member, activePlayers(room)) };
+    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code), moment: emoteMoment(room, member), ...mutedView(member, activePlayers(room)) };
     const { game } = room, index = game?.players.findIndex((p) => p.id === member.id) ?? -1;
     if (index < 0) return you;
     return {
@@ -151,12 +158,13 @@ export function createViews(hub) {
     };
   }
 
-  /** En qué momento está la sala para quien manda un emote. Un minijuego en marcha es como una pregunta abierta: todos están contestando. */
+  /**
+   * El momento de esa persona, para los emotes (lib/emotes.js). Un minijuego en marcha es como una pregunta abierta: todos están contestando. Mientras se ve la solución,
+   * quien no ha fallado solo manda ánimos, haya fallado alguien o no: quién falla no se dice (§4.5), y si la rueda cambiara solo entonces, se lo chivaría.
+   */
   function emoteMoment(room, member) {
-    const { game } = room, over = room.phase === 'finished';
-    return momentOf(room, member.id, {
-      all: over ? game.players.map(({ id }) => id) : [], winners: over ? game.final?.winners ?? [] : [], pregunta: room.phase === 'playing' && ANSWERING.includes(game.phase),
-    });
+    const { game } = room, now = room.phase === 'playing' ? game.phase : null;
+    return momentOf(room, member, activePlayers(room), { pregunta: ANSWERING.includes(now), calma: Object.hasOwn(FAILED, now) && !FAILED[now](game, member.id) });
   }
 
   return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt, emoteMoment };

@@ -352,7 +352,10 @@ test('«Descargar mis datos» los lleva, y borrar la cuenta se los lleva', async
   const { user, tables } = srv.services.accountData.exportUser(ana.id);
   assert.ok(JSON.stringify(user.emote_wheel).includes('risa'));
   assert.deepEqual(tables.owned_emotes.map(({ emote_id, source, acquired_at }) => [emote_id, source, typeof acquired_at]), [['risa', 'logro', 'string']]);
+  const { hide, hiddenFrom } = srv.services.emotes, [a, l] = [`u${ana.id}`, `u${leo.id}`];                  // «No ver sus emotes»: solo en la memoria, no en su cuenta
+  hide(a, l, true); hide(l, a, true); hide(l, 'u999', true);
   assert.ok(srv.services.accountData.deleteUser(ana.id).deleted);
+  assert.deepEqual([hiddenFrom(a), hiddenFrom(l)], [[], ['u999']]);
   assert.deepEqual(srv.services.accountData.remainingRows(ana.id), {});
   assert.deepEqual(srv.db.prepare('SELECT user_id FROM owned_emotes').pluck().all(), [leo.id]);
   assert.deepEqual([srv.services.emotes.settle(ana.id), srv.services.emotes.earned(ana.id, 'game_end')], [[], null], 'una partida que acaba después no la resucita');

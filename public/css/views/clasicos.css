@@ -67,8 +67,9 @@
 .cla-tus__n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; text-align: center; } .cla-tus__n > .cla-fino { grid-column: 1 / -1; text-align: left; }
 .cla-tus__n > span { display: grid; justify-items: center; gap: .1rem; } .cla-tus__n b { font: 600 1.7rem/1.1 var(--font-display); } .cla-tus__n small { color: var(--text-dim); font: 700 .9rem/1.2 var(--font-body); }
 .cla-pronto h2 { margin: .2rem 0 .7rem; font: 600 1.25rem/1.2 var(--font-display); }
-.cla-pronto ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin: 0; padding: 0; list-style: none; }
-.cla-pronto li { display: flex; align-items: center; gap: .9rem; min-height: 5.5rem; padding: .7rem 1.1rem; border: 2px dashed var(--line-strong); border-radius: var(--r-xl); background: rgba(20, 24, 84, .6); }
+/* cuatro en fila o dos y dos: nunca tres y una. Con más de 34rem de sitio el tercer valor es muy negativo y manda el 25 % */
+.cla-pronto ul { --hueco: .9rem; display: flex; flex-wrap: wrap; gap: var(--hueco); margin: 0; padding: 0; list-style: none; }
+.cla-pronto li { display: flex; flex: 1 1 max(25% - var(--hueco), min(50% - var(--hueco), (34rem - 100%) * 999)); flex-direction: column; align-items: center; gap: .5rem; box-sizing: border-box; min-width: 0; padding: .8rem .4rem .9rem; border: 2px dashed var(--line-strong); border-radius: var(--r-xl); background: rgba(20, 24, 84, .6); text-align: center; }
 .cla-pronto__dibujo { display: flex; flex: none; align-items: flex-end; gap: .2rem; } .cla-pronto__dibujo svg { width: auto; height: 3.6rem; } .cla-pronto b { display: block; font: 600 1.15rem/1.2 var(--font-display); } .cla-pronto small { color: var(--text-dim); font: 700 .95rem/1.2 var(--font-body); }
 
 /* ---------- crear partida, y «Cambiar» ---------- */
@@ -140,9 +141,9 @@ button.cla-reverso { cursor: pointer; } button.cla-reverso:hover { border-color:
   .cla-menu__arriba { grid-template-columns: minmax(0, 1fr); } .cla-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
 }
 @media (max-width: 47.99rem) {
-  .cla-lado, .cla-pronto ul, .cla-mias__dos, .cla-opciones, .cla-opciones:not(.con-calculo) .cla-partida, .cla-opciones:not(.con-calculo) .cla-casa__in { grid-template-columns: minmax(0, 1fr); }
+  .cla-lado, .cla-mias__dos, .cla-opciones, .cla-opciones:not(.con-calculo) .cla-partida, .cla-opciones:not(.con-calculo) .cla-casa__in { grid-template-columns: minmax(0, 1fr); }
   .cla-panel { padding: 1rem .9rem 1.1rem; }
-  .cla-pronto ul { gap: .7rem; } .cla-pronto li { min-height: 4.4rem; }
+  .cla-pronto ul { --hueco: .7rem; }
   .cla-version { flex-direction: column; gap: .3rem; padding: .5rem .6rem .8rem; border-radius: 1.6rem; text-align: center; } .cla-version b { font-size: 1.3rem; } .cla-version small { font-size: .98rem; } .cla-version__d { width: 7.6rem; } .cla-versiones { gap: .7rem; }
   .cla-cab .cla-volver.con-texto { width: 3rem; padding: 0; border-radius: 50%; } .cla-cab .cla-volver.con-texto > span { display: none; }
   .cla-crear .cla-pie { flex-direction: column; align-items: stretch; gap: .45rem; } .cla-crear .cla-pie p { justify-content: center; }

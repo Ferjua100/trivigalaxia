@@ -13,7 +13,7 @@ import { RestingState } from '/js/ui/resting.js';
 import * as hw from './inicio/deberes.js';      // con «* as»: una pestaña de la versión publicada tiene este módulo sin `homeworkCss`
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
 import { rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
-import { dieEl, dominoEl, fanEl, pawnEl } from '/js/art/clasicos/portada.js';
+import { dieEl, dominoEl, drawingEl, fanEl, lettersEl, pawnEl } from '/js/art/clasicos/portada.js';
 import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
@@ -86,7 +86,7 @@ export default async function view(ctx) {
     mount(mine, [['trofeo', won, won === 1 ? 'ganada' : 'ganadas'], ['cerebro', data.calc?.right ?? 0, 'cálculos bien'], ['fuego', bestCalcStreak, 'seguidos']].map(([i, n, t]) => h('span', icon(i, { size: 30 }), h('b', String(n)), h('small', t))));
   }
 
-  const soon = (name, ...art) => h('li', h('span.cla-pronto__dibujo', { aria: { hidden: 'true' } }, art), h('span', h('b', name), h('small', 'Muy pronto')));
+  const soon = (name, ...art) => h('li', h('span.cla-pronto__dibujo', { aria: { hidden: 'true' } }, art), h('span', h('b', name), h('small', 'Próximamente')));
   const games = h('div.me-dos'), numbers = h('section.cla-panel.cla-tus', h('h2', 'Tus partidas'), mine);
   /** Arriba, en el móvil y la tableta: el mismo «Cambiar de juego» que en el ordenador está en el menú de al lado. */
   const other = BackTo(ctx, '/juegos', 'Cambiar de juego', { ariaLabel: 'Cambiar de juego' });
@@ -101,7 +101,7 @@ export default async function view(ctx) {
   }
   const codeRow = h('div.me-codigo.cla-hero__b', code);
   const el = h('section.view.view--wide.cla-menu.me', h('h1.sr-only', 'Clásicos'), other, band.el, deberes.el, games,
-    h('div.me-tres', h('div.me-izq', codeRow, numbers, h('section.cla-pronto', h('h2', 'Más juegos de siempre'), h('ul', soon('Parchís', dieEl(5), pawnEl('#1FA24D')), soon('Dominó', dominoEl(), dominoEl([[-1, -1], [1, 1]], [[0, 0]]))))), friends.el));
+    h('div.me-tres', h('div.me-izq', codeRow, numbers, h('section.cla-pronto', h('h2', 'Más juegos de siempre'), h('ul', soon('Dibuja y adivina', drawingEl()), soon('Letras cruzadas', lettersEl()), soon('Parchís', dieEl(5), pawnEl('#1FA24D')), soon('Dominó', dominoEl(), dominoEl([[-1, -1], [1, 1]], [[0, 0]]))))), friends.el));
 
   /* ---------- lo que llega ---------- */
   ctx.api.get('/classics/me', { signal: ctx.signal }).then(paintMine).catch((e) => { if (e?.name !== 'AbortError') paintMine(null); });

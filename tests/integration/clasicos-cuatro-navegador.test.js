@@ -210,7 +210,7 @@ test('quien manda saca a alguien: no vuelve a entrar, ni a mirar', OPTS, async (
   cierra(s, t);
 });
 
-test('sin ratón, con letra grande, letra fácil, contraste alto y menos movimiento: la partida entera, con cálculo', { ...OPTS, timeout: 240_000 }, async (t) => {
+test('sin ratón, con letra grande, letra fácil, contraste alto y menos movimiento: la partida entera, con cálculo', { ...OPTS, timeout: 300_000 }, async (t) => {
   const s = await sala(t, { n: 2, sizes: [{ width: 360, height: 640 }, { width: 844, height: 390 }], motion: 'reduce', settings: [{ largeText: true, dyslexiaFont: true, highContrast: true, reduceMotion: true }, { largeText: true, reduceMotion: true }] });
   if (!s) return;
   await s.abre({ config: { calc: true, hand: 5 }, photo: '70-espera-letra-grande' });
@@ -220,8 +220,8 @@ test('sin ratón, con letra grande, letra fácil, contraste alto y menos movimie
   const tab = async (page, sel) => { for (let k = 0; k < 40; k++) { if (await page.evaluate((q) => document.activeElement?.matches(q), sel)) return; await at(page, 'Tab'); } assert.fail(`${page.quien}: el tabulador no llega a ${sel}`); };
   const photo = new Set();
   const una = async (name, page) => { if (photo.has(name)) return; photo.add(name); await wait(250); await s.foto(name, page); };
-  let turns = 0;
-  for (; turns < 160 && s.room().phase === 'playing'; turns++) {
+  let turns = 0;      // entre dos, una de cada diez pasa de 160 pasos y casi ninguna de 450
+  for (; turns < 450 && s.room().phase === 'playing'; turns++) {
     const { seat } = s.clock(), room = s.room(), seq = room.turnSeq, { r, ops } = s.state();
     if (seat === null) { await s.sigue(seq); continue; }
     const page = s.pageOf(seat), can = R.playable(r, seat);

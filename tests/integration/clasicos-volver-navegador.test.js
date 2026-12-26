@@ -32,8 +32,35 @@ async function monta(t, names, { flags = FLAGS, timings = {}, friends = true } =
 }
 const code = (p) => p.evaluate(() => location.hash.match(/mesa\/(\w+)/)?.[1]);
 const listo = (pages) => { for (const p of pages) assert.deepEqual(p.fallos, []); };
+/** En la espera, el botón de invitar y el código se ven sin bajar en cualquier aparato y también con la letra grande. */
+async function aLaVista(p) {
+  for (const [width, height, look] of [[360, 640], [360, 640, 'large-text'], [390, 844], [844, 390], [844, 390, 'large-text'], [667, 375], [820, 1180], [1366, 768]]) {
+    await p.setViewportSize({ width, height }); await p.evaluate((l) => { document.documentElement.classList.toggle('large-text', Boolean(l)); scrollTo(0, 0); }, look); await p.waitForTimeout(200);
+    for (const sel of ['[data-act=invitar]', '.cla-letras']) assert.equal(await p.sinBajar(`.cla-espera ${sel}`), true, `${sel} a ${width}×${height} ${look ?? ''}`);
+  }
+  await p.setViewportSize({ width: PHONE.width, height: PHONE.height }); await p.waitForTimeout(200);
+}
 
-test('volver: cada pantalla va a su sitio con el botón y con Escape, y luego el «atrás» del navegador no la abre otra vez', OPTS, async (t) => {
+const PLACES = [['#/ajedrez', '#/clasicos'], ['#/clasicos/mias', '#/clasicos'], ['#/clasicos/cartas/crear', '#/clasicos'], ['#/clasicos/cartas/rapida', '#/clasicos'], ['#/clasicos/ajedrez/crear', '#/ajedrez'], ['#/clasicos/ajedrez/rapida', '#/ajedrez'],
+  ['#/ajedrez/aprender', '#/ajedrez'], ['#/ajedrez/leccion/peon', '#/ajedrez/aprender'], ['#/ajedrez/retos/mate', '#/ajedrez/aprender'], ['#/ajedrez/diploma', '#/ajedrez/aprender'], ['#/clasicos/mesa/ZZZZZ', '#/clasicos']];
+
+test('volver, entrando por un enlace: cada pantalla va siempre a su sitio con su botón', OPTS, async (t) => {
+  const { open } = await monta(t, ['Nora']), p = await open(0, '#/juegos'); if (!p) return;
+  for (const [from, to] of PLACES) { await p.directo(from); await p.toca('[data-act=volver], [data-act=inicio]'); await p.en(to); }
+  listo([p]);
+});
+
+test('volver, entrando por su menú: con Escape, al mismo sitio, y el «atrás» del navegador no la abre otra vez', OPTS, async (t) => {
+  const { open } = await monta(t, ['Nora']), p = await open(0, '#/tienda'); if (!p) return;
+  await p.directo('#/tienda');
+  for (const [from, to] of [...PLACES.slice(0, -1), ['#/ajedrez/repasar/nada', '#/clasicos/mias']]) {
+    await p.ir(to); await p.ir(from); await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape'); await p.en(to);
+    await p.goBack(); await p.en('#/tienda');
+  }
+  listo([p]);
+});
+
+test('el menú del ajedrez y el de Clásicos dicen a dónde se vuelve, sin bajar, y desde lo más hondo se sube sin dar vueltas', OPTS, async (t) => {
   const { open } = await monta(t, ['Nora']), p = await open(0, '#/juegos'); if (!p) return;
   await p.en('#/juegos'); await p.ir('#/clasicos'); await p.toca('[data-act=ajedrez]'); await p.en('#/ajedrez');
   assert.equal(await p.sinBajar('.cla-atras'), true, 'en el menú del ajedrez se ve sin bajar'); assert.match(await p.locator('.cla-atras').innerText(), /Juegos clásicos/); await p.foto('ajedrez-menu');
@@ -41,16 +68,6 @@ test('volver: cada pantalla va a su sitio con el botón y con Escape, y luego el
   assert.equal(await p.sinBajar('.cla-atras'), true); assert.match(await p.locator('.cla-atras').innerText(), /Cambiar de juego/); await p.foto('clasicos-menu');
   await p.goBack(); await p.en('#/juegos');
 
-  const PLACES = [['#/ajedrez', '#/clasicos'], ['#/clasicos/mias', '#/clasicos'], ['#/clasicos/cartas/crear', '#/clasicos'], ['#/clasicos/cartas/rapida', '#/clasicos'], ['#/clasicos/ajedrez/crear', '#/ajedrez'], ['#/clasicos/ajedrez/rapida', '#/ajedrez'],
-    ['#/ajedrez/aprender', '#/ajedrez'], ['#/ajedrez/leccion/peon', '#/ajedrez/aprender'], ['#/ajedrez/retos/mate', '#/ajedrez/aprender'], ['#/ajedrez/diploma', '#/ajedrez/aprender'], ['#/clasicos/mesa/ZZZZZ', '#/clasicos']];
-  for (const [from, to] of PLACES) {
-    // por un enlace directo, con el botón
-    await p.directo(from); await p.locator('[data-act=volver], [data-act=inicio]').first().waitFor(); await p.toca('[data-act=volver], [data-act=inicio]'); await p.en(to);
-    // desde donde se vuelve, con Escape; y el atrás del navegador no lo abre otra vez
-    if (from.includes('/mesa/')) continue;
-    await p.directo('#/tienda'); await p.ir(to); await p.ir(from); await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape'); await p.en(to);
-    await p.goBack(); await p.en('#/tienda');
-  }
   // subiendo a golpe de volver se acaba en los juegos clásicos, sin dar vueltas
   await p.directo('#/ajedrez/leccion/peon');
   for (const next of ['#/ajedrez/aprender', '#/ajedrez', '#/clasicos', '#/juegos']) { await p.toca('[data-act=volver]'); await p.en(next); }
@@ -87,8 +104,7 @@ test('invitar a un amigo desde crear partida: la sala y la ventana, de una vez; 
   assert.equal(await vega.locator('.btn').count(), 0, 'a quien no está no se le puede avisar'); assert.match(await vega.innerText(), /No está/);
   assert.match(await p.locator('.cla-invitar__codigo').innerText(), new RegExp(await code(p)), 'para eso está el código');
   await p.keyboard.press('Escape'); await p.locator('.cla-invitar').waitFor({ state: 'detached' });
-  assert.equal(await p.sinBajar('.cla-espera [data-act=invitar]'), true, 'el botón se ve sin bajar'); assert.equal(await p.sinBajar('.cla-espera .cla-letras'), true, 'y el código');
-  await p.foto('espera');
+  await p.foto('espera'); await aLaVista(p);
   // un sitio libre abre lo mismo
   await p.locator('[data-act=sitio]').first().click(); await leo.locator('.btn').waitFor();
 
@@ -155,7 +171,7 @@ test('en el ajedrez también: la ventana desde crear, la silla libre es un botó
   const { open } = await monta(t, ['Nora', 'Leo']), p = await open(0, '#/clasicos/ajedrez/crear'); if (!p) return;
   const l = await open(1, '#/crucigramas');
   await p.directo('#/clasicos/ajedrez/crear'); await p.foto('aj-crear'); await p.toca('[data-act=crear-invitar]'); const leo = p.locator('.cla-invitar li', { hasText: 'Leo' }); await leo.locator('.btn').waitFor();
-  await p.keyboard.press('Escape'); await p.locator('.cla-invitar').waitFor({ state: 'detached' }); assert.equal(await p.sinBajar('.cla-espera [data-act=invitar]'), true); await p.foto('aj-espera');
+  await p.keyboard.press('Escape'); await p.locator('.cla-invitar').waitFor({ state: 'detached' }); await p.foto('aj-espera'); await aLaVista(p);
   await p.toca('.es-libre [data-act=sitio]'); await leo.locator('.btn').click(); await l.toca('.onglobal-invite [data-act=unirme]'); await l.locator('.cla-espera').waitFor();
   await p.locator('.cla-invitar').waitFor({ state: 'detached' }); assert.equal(await p.locator('[data-act=sitio]').count(), 0); await p.foto('aj-dos'); listo([p, l]);
 });

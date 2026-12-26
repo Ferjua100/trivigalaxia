@@ -130,6 +130,18 @@
 }
 @media (max-width: 19rem) { :is(.cr, .es) .cla-pie { position: relative; bottom: 0; } }      /* con la letra al doble, el pie fijo taparía media pantalla */
 
+/* La espera con poco alto (el móvil tumbado) o con la letra grande: las sillas, en tira, para que «Invitar a un amigo» se vea sin bajar. */
+@media (max-width: 62.49rem) and (max-height: 32rem) and (orientation: landscape) {
+  .es-in { grid-template: 'duelo codigo' auto 'duelo trato' 1fr / minmax(0, 3fr) minmax(0, 2fr); gap: .7rem; } .es-in > .es-duelo { grid-area: duelo; align-content: start; gap: .6rem; } .es-in > .es-codigo { grid-area: codigo; } .es-in > .es-trato { grid-area: trato; } .es-in .es-dos { grid-template-columns: minmax(0, 1fr); } .es-in .es-dos:has(.es-libre) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .es-in .es-vs { display: none; }
+  .es-in .es-silla { grid-template: 'cara nombre' auto 'cara color' auto / auto minmax(0, 1fr); align-content: center; justify-items: start; gap: 0 .5rem; padding: .5rem .5rem .6rem; text-align: left; } .es-in .es-silla > :first-child { grid-area: cara; align-self: center; } .es-in .es-silla b { grid-area: nombre; align-self: end; font-size: 1.12rem; } .es-in .es-silla small { grid-area: color; font-size: .92rem; }
+  .es-in .es-silla__cara { width: 2.6rem; height: 2.6rem; } .es-in .es-silla__cara > .icon { width: 2rem; height: 2rem; } .es-in .es-silla__rey { display: none; } .es-in .es-silla__tu { left: auto; right: .5rem; top: -.5rem; } .es-in .es-silla:has(.es-silla__x) { padding-right: 3.4rem; }
+}
+@media (max-width: 39.99rem) {
+  :is(.large-text, .dyslexia) .es-in .es-silla { grid-template: 'cara nombre' auto 'cara color' auto / auto minmax(0, 1fr); align-content: center; justify-items: start; gap: 0 .8rem; padding: .7rem .8rem .8rem; text-align: left; } :is(.large-text, .dyslexia) .es-in .es-silla > :first-child { grid-area: cara; align-self: center; } :is(.large-text, .dyslexia) .es-in .es-silla b { grid-area: nombre; align-self: end; } :is(.large-text, .dyslexia) .es-in .es-silla small { grid-area: color; }
+  :is(.large-text, .dyslexia) .es-in .es-silla__rey { display: none; } :is(.large-text, .dyslexia) .es-in .es-silla__tu { left: auto; right: .5rem; top: -.5rem; } :is(.large-text, .dyslexia) .es-in .es-silla:has(.es-silla__x) { padding-right: 3.4rem; }
+}
+@media (max-width: 39.99rem) and (max-height: 45rem) { .es-in { gap: .7rem; } .es-in .es-silla { padding-block: .9rem .6rem; } }
+
 /* ───── más contraste ───── */
 .high-contrast :is(.me-juego, .cla-hero).es-ajedrez { border-color: #fff; background: #04302A; } .high-contrast .es-ajedrez .cla-chips li { background: #000; } .high-contrast :is(.ap-l, .ap-reto, .le-op, .me-cual, .le-lista button, .es-silla) { border-color: #fff; } .high-contrast :is(.ap-l:not(.es-ahora), .ap-reto, .le-op:not(.es-bien), .ma-aprender) { background: #03041A; } .high-contrast .es-silla.es-w { background: #5B3010; } .high-contrast .es-silla { outline: 3px solid #fff; outline-offset: -3px; } .high-contrast .es-silla.es-libre { outline-style: dashed; background: #000; } .high-contrast .co-barra, .high-contrast .ap-l.es-ahora, .high-contrast .cr-guardada { background: #FFD166; color: #000; } .high-contrast .le-dice { border: 3px solid #000; } .high-contrast .le-pasos i { box-shadow: 0 0 0 2px #fff; } .high-contrast .le-pasos .es-este { background: #FFEA00; }
 @media (prefers-reduced-motion: reduce) { .co-lupa { animation: none !important; } } .reduced-motion .co-lupa { animation: none !important; }

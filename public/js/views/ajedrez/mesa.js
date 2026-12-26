@@ -54,7 +54,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   const endBtn = Button({ label: 'Acabar antes', icon: 'bandera', variant: 'secondary', size: 'sm', dataset: { act: 'acabar' }, ariaLabel: 'Acabar antes', title: 'Acabar antes', onClick: () => { openEnd(); } }), setBtn = Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', dataset: { act: 'ajustes' }, ariaLabel: 'Ajustes', title: 'Ajustes', onClick: () => { openSettings(); } });
   const side = h('div.aj-lado', list.el, h('div.aj-acciones', endBtn, setBtn));
   const sign = h('div.aj-letrero', { aria: { hidden: 'true' }, hidden: true });
-  const root = h('section.aj-mesa.es-vacia', { aria: { label: 'Ajedrez' }, 'on:pointerdown': () => dropSign() }, head, up, site, down, advise, side, sign);
+  const root = h('section.aj-mesa.es-vacia', { aria: { label: 'Ajedrez' }, 'on:pointerdown': (e) => { if (!e.target.closest('.aj-velo')) dropSign(); } }, head, up, site, down, advise, side, sign);
   host.replaceChildren(root);
   const voice = createVoice(root);
   let persons = new Map(), guide = null, guideId;
@@ -141,7 +141,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   /* ═════════ paneles ═════════ */
   function open(key, o, make) {
     if (panel) { const same = panel.key === key; panel.close(); if (same) return; }
-    const p = openPanel(root, { ...o, onClose: () => { if (panel?.key === key) panel = null; } }, make);
+    const p = openPanel(root, { ...o, onClose: () => { if (panel?.key === key) panel = null; signAgain(); } }, make);
     panel = { key, close: p.close };
   }
   const shut = () => panel?.close();
@@ -267,7 +267,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     for (const [seat, node] of persons) {
       const c = colorAt(room, seat), lead = c === 'w' ? juego.taken.lead : -juego.taken.lead, p = person(seat);
       const state = !p ? 'Se ha ido' : !p.connected ? 'Volviendo…' : '';
-      node.set({ captured: juego.taken[c], lead: Math.max(0, lead), state: seat === me() ? '' : state });
+      node.set({ turn: seat === pointed(), captured: juego.taken[c], lead: Math.max(0, lead), state: seat === me() ? '' : state });      // `turn` y el `?.` de abajo, por una pestaña abierta con el piezas.js de antes de que hubiera letreros
     }
     tick();
   }
@@ -280,7 +280,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
       let ms = bank ? bank[seat] : null;
       if (c?.bank && c.seat === seat && c.kind !== 'first' && c.endsAt && running) ms = c.endsAt - now();
       if (sending && seat === me() && sentLeft !== null) ms = sentLeft;          // ya he movido: el mío se para; el de verdad llega con la respuesta
-      node.turn(turnSeat === null ? null : on2); node.el.classList.toggle('sin-reloj', !bank);
+      node.turn?.(turnSeat === null ? null : on2); node.el.classList.toggle('sin-reloj', !bank);
       node.clock.set(ms === null ? null : Math.max(0, ms), { on: on2, chip: mineSlow ? 'Enviando…' : null });
     }
     if (myTurn() && !lowSaid && isLow()) { lowSaid = true; sound('poco'); }
@@ -291,21 +291,23 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   function dropSign() { clearTimeout(signTimer); signDue = null; if (!sign.hidden) { sign.hidden = true; sign.replaceChildren(); } }
   /**
    * Empieza mi turno. Sale en el borde de mi lado del tablero, no para nada, no se puede tocar y se quita en cuanto toco. Dura menos si me han contestado enseguida (estoy
-   * mirando), y con prisa (5 minutos, o me queda poco) entonces ni sale: ya lo dice mi ficha. Con la pestaña tapada, sale al volver.
+   * mirando), y con prisa (5 minutos, o me queda poco) entonces ni sale: ya lo dice mi ficha. Con la pestaña tapada o un panel abierto, espera a que se pueda ver.
    */
   function callTurn(first) {
     const soon = !first && Date.now() - lastMove < SOON_MS, hurry = room.config.time === '5+0' || isLow(), check = room.config.help && juego.checkers.length > 0;
     const ms = first ? SIGN_MS * 1.2 : check ? SIGN_MS : soon ? (hurry ? 0 : SIGN_MS / 2) : hurry ? SIGN_MS * 0.6 : SIGN_MS;
     dropSign();
     if (!ms) return;
-    if (document.hidden) { signDue = first; return; }
+    const covered = () => { if (!document.hidden && !panel) return false; signDue = first; return true; };
+    if (covered()) return;
     signTimer = setTimeout(() => {                      // primero se ve qué ha movido la otra persona
-      if (dead || panel) return;
+      if (dead || covered() || getComputedStyle(sign).pointerEvents !== 'none') return;      // sin su hoja (la de antes, o que aún no ha llegado) descolocaría la mesa
       sign.replaceChildren(h('b', { class: { 'es-jaque': check } }, check ? '¡Jaque! Te toca' : '¡Te toca!', first && !check ? h('small', `Juegas con ${mine() === 'w' ? 'blancas' : 'negras'}`) : null)); sign.hidden = false;
       if (!reducedMotion()) animate(sign.firstChild, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 260, fill: 'none' });
       signTimer = setTimeout(() => { const off = sign.firstChild; if (reducedMotion() || !off) { dropSign(); return; } animate(off, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => { if (off.isConnected) dropSign(); }); }, ms);
     }, 260);
   }
+  function signAgain() { if (signDue !== null && myTurn()) callTurn(signDue); }
   function tellTime() {
     const c = room.clock, bank = c?.bank ?? null;
     if (!bank) { say('Esta partida es sin reloj.'); return; }
@@ -345,7 +347,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     if (!turnKey) dropSign(); else if (turnKey !== signed || back) callTurn(fresh || back || wasJuego.hist.length > juego.hist.length);
     signed = turnKey;
     if (!fresh && more !== 0) { note = null; picked = null; clearTimeout(noteTimer); if (panel && ['acabar'].includes(panel.key)) shut(); }
-    if (room.phase !== 'playing') sending = 0;
+    if (room.phase !== 'playing') { clearTimeout(slowTimer); slow = false; sending = 0; }
     if (!room.alone && room.state.late === null) snooze = 0;
     if (more !== 0) patience = 0;
     if (isLowFar()) lowSaid = false;
@@ -387,7 +389,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   function fastClock() { const c = room.clock; return c?.bank && c.endsAt && c.kind !== 'first' && c.endsAt - now() < 21_000; }
   function focusBoard() { if (anyModalOpen() || panel) return; board.focus(juego?.last?.to ?? (flip() ? 'e7' : 'e2')); }
   const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } });
-  const offSeen = on(document, 'visibilitychange', () => { if (document.hidden || !room) return; tick(); if (signDue !== null && myTurn()) callTurn(signDue); });
+  const offSeen = on(document, 'visibilitychange', () => { if (document.hidden || !room) return; tick(); signAgain(); });
 
   return {
     update,

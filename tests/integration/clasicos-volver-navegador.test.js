@@ -163,7 +163,8 @@ test('dos amigos se invitan a la vez, cada uno desde su sala: a los dos les sale
   for (const q of [p, l]) { await q.ir('#/clasicos/cartas/crear'); await q.toca('[data-act=crear-invitar]'); }
   await fila(p, 'Leo').click(); await fila(l, 'Nora').click();
   for (const q of [p, l]) { await q.locator('.onglobal-invite').waitFor(); assert.equal(await q.sinBajar('.onglobal-invite [data-act=unirme]'), true, 'por encima de la ventana'); } await l.foto('a-la-vez');
-  await Promise.all([p, l].map((q) => q.toca('.onglobal-invite [data-act=unirme]'))); await p.waitForFunction(() => document.querySelectorAll('.cla-silla[data-id]').length === 2); await l.waitForFunction(() => document.querySelectorAll('.cla-silla[data-id]').length === 2);
+  // los dos dicen que sí a la vez; si a uno se le quita la tarjeta antes de tocarla, es que ya están juntos
+  await Promise.all([p, l].map((q) => q.locator('.onglobal-invite [data-act=unirme]').click({ timeout: 5000 }).catch(() => {}))); for (const q of [p, l]) await q.waitForFunction(() => document.querySelectorAll('.cla-silla[data-id]').length === 2);
   const juntos = await code(p); assert.equal(await code(l), juntos); assert.equal(srv.hub.rooms.size, 1);
   for (const q of [p, l]) { assert.equal(await q.locator('.onglobal-invite').count(), 0); assert.equal(await q.getByText('ya no vale').count(), 0, 'a nadie se le dice que ha llegado tarde'); }
   // la sala que se dejó para venir no se queda detrás

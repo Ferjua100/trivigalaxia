@@ -23,7 +23,7 @@ const PARTES = {
     const caja = h('div', '', { position: 'relative', width: '264px', height: '264px' }), centro = h('div', '', { position: 'absolute', left: '67px', top: '67px' });
     const fotos = DEFAULT_WHEEL.map((id, i) => {
       const giro = (i / 8 - 0.25) * 2 * Math.PI, foto = emoteStill(id, { title: nombre(id) });
-      const b = h('button', '', { ...PAPEL, position: 'absolute', left: `${101 + Math.cos(giro) * 101}px`, top: `${101 + Math.sin(giro) * 101}px`, width: '62px', height: '62px', padding: '0', display: 'grid', placeItems: 'center', borderRadius: '50%', cursor: 'pointer' }, foto);
+      const b = h('button', '', { ...PAPEL, position: 'absolute', left: `${101 + Math.cos(giro) * 101}px`, top: `${101 + Math.sin(giro) * 101}px`, width: '62px', height: '62px', padding: '0', display: 'grid', placeItems: 'center', borderRadius: '50%', overflow: 'hidden', cursor: 'pointer' }, foto);
       const cambia = (nuevo) => { b.firstChild.destroy?.(); b.replaceChildren(nuevo); };
       b.type = 'button';
       b.onpointerenter = b.onfocus = () => { if (b.firstChild === foto && !quieto) cambia(emoteEl(id, { size: 48, title: nombre(id) })); };
@@ -45,7 +45,7 @@ const PARTES = {
       mesa.replaceChildren(h('div', '', { position: 'absolute', inset: '70px 60px', borderRadius: '180px', background: claro ? '#D9F2E4' : '#14284F', border: `6px solid ${claro ? '#9FD8BC' : '#2B3F86'}` }));
       const dibujos = SITIOS.map(([quien, id, left, top]) => {
         const e = emoteEl(id, { moving: !quieto, title: `${quien} manda: ${nombre(id)}` });
-        mesa.append(h('figure', '', { position: 'absolute', left: `${left}px`, top: `${top}px` }, h('div', '', { ...PAPEL, borderRadius: '28px', padding: '8px', lineHeight: '0' }, e), h('figcaption', '', null, quien)));
+        mesa.append(h('figure', '', { position: 'absolute', left: `${left}px`, top: `${top}px` }, h('div', 'em-burbuja', { ...PAPEL, padding: '8px', lineHeight: '0' }, e), h('figcaption', '', null, quien)));
         return e.ready;
       });
       await Promise.all(dibujos);

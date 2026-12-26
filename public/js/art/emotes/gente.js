@@ -44,7 +44,7 @@ export async function baile() {
   const pantalla = [...a.querySelectorAll('.lm-move > rect')].at(0) ?? a.querySelector('rect');
   pantalla.after(g(null, ['#7CF5C4', '#FFE66D', '#FF9ECD', '#4CC9F0', '#7CF5C4'].map((c, i) => en(103 + i * 8.5, 192, `ba-barra ba-barra${i}`, R(-3, -18, 6, 18, 2, c)))));
   const luz = (x, c, i) => en(x, -14, `ba-foco ba-foco${i}`, P('M0 0L46 262H-46Z', d.lin([[0, c, 0.6], [1, c, 0.04]])));
-  const losa = (i) => { const y0 = 214, y1 = 252, k = (v, y) => 120 + v * (y === y0 ? 34 : 47); return P(`M${k(i - 3, y0)} ${y0}H${k(i - 2, y0)}L${k(i - 2, y1)} ${y1}H${k(i - 3, y1)}Z`, ['#FF5D8F', '#FFC93C', '#36D58A', '#38BDF8', '#B58CFF', '#FF8A4C'][i], { stroke: '#FFFFFF', 'stroke-width': 2.6, 'stroke-linejoin': 'round', class: `ba-losa ba-losa${i % 2}` }); };
+  const losa = (i) => { const y0 = 214, y1 = 252, k = (v, y) => 120 + v * (y === y0 ? 31 : 42.5); return P(`M${k(i - 3, y0)} ${y0}H${k(i - 2, y0)}L${k(i - 2, y1)} ${y1}H${k(i - 3, y1)}Z`, ['#FF5D8F', '#FFC93C', '#36D58A', '#38BDF8', '#B58CFF', '#FF8A4C'][i], { stroke: '#FFFFFF', 'stroke-width': 2.6, 'stroke-linejoin': 'round', class: `ba-losa ba-losa${i % 2}` }); };
   return lienzo('baile', d, [
     luz(52, '#FF9ECD', 1), luz(188, '#7BE7F7', 2), [0, 1, 2, 3, 4, 5].map(losa), sombra(120, 44, 240),
     g({ transform: 'translate(120 236) scale(.86) translate(-120 -236)' }, [g({ class: 'ba-cuerpo' }, [a])]),

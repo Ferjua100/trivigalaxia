@@ -72,6 +72,13 @@ test('cada movimiento existe, se usa y no se llama como otro del juego', () => {
   assert.deepEqual(delJuego.flatMap((x) => [...clases(x.resto)].filter((c) => mias.has(c) && c !== 'em-foto').map((c) => `.${c} (${x.f})`)), []);
 });
 
+test('retocar una postura quieta no cambia su movimiento: quien se mueve dice dónde empieza y dónde acaba', () => {
+  const dice = (cuerpo, ...cuando) => [...cuerpo.matchAll(/([\w%.,\s]+)\{([^{}]*)\}/g)].some(([, a, que]) => /transform\s*:/.test(que) && a.split(',').some((x) => cuando.includes(x.trim())));
+  const cojos = pasos.filter(([, cuerpo]) => /transform\s*:/.test(cuerpo) && !(dice(cuerpo, '0%', 'from') && dice(cuerpo, '100%', 'to'))).map((x) => x[0]);
+  const mal = [...resto.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , que]) => /(^|[;\s])transform\s*:/.test(que) && cojos.some((n) => new RegExp(`\\b${n}\\b`).test(que))).map(([, quien]) => quien.trim());
+  assert.deepEqual(mal, [], 'lo que un movimiento no dice lo coge de la postura quieta');
+});
+
 test('no se pide nada hasta que se usa: index.js solo trae la caja de dibujo', () => {
   const importa = (f) => [...lee(f).matchAll(/^import [^;]*? from '([^']+)'/gm)].map((m) => m[1]);
   assert.deepEqual(importa(`${DIBUJOS}/index.js`), ['../core.js']);

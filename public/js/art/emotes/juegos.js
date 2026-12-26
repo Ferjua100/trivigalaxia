@@ -71,7 +71,7 @@ export async function lapiz() {
     C(0, 86, 26, d.rad([[0, '#FFE98A', 0.95], [0.45, '#FF8A3D', 0.5], [1, '#FF5A2A', 0]], 0.5, 0.5, 0.5), { class: 'la-ascua' }),
     mofletes(0, -28, 20, 6), ojito(-13, -44, 8, 10), ojito(13, -44, 8, 10), P('M-25-62L-8-56M25-62L8-56', null, stroke(B, 5)), P('M-12-22Q-7-28-2-23T8-23T14-26', null, stroke(NOCHE, 4)),
   ];
-  const celdas = [[0, 0, 'S'], [1, 0, 'O'], [2, 0, 'L'], [3, 0, ''], [4, 0, ''], [2, 1, ''], [2, -1, '']], trazo = { S: 'M6-7Q-6-11-6-4T6 3T-6 7', O: 'M0-8A7 8 0 1 0 .1-8', L: 'M-5-8V8H6' };
+  const celdas = [[0, 0, 'S'], [1, 0, 'O'], [2, 0, 'L'], [3, 0, ''], [4, 0, ''], [2, 1, ''], [2, -1, '']], trazo = { S: 'M6-6Q4-9 0-9Q-6-9-6-4.500Q-6 0 0 0Q6 0 6 4.500Q6 9 0 9Q-4 9-6 6', O: 'M0-8A7 8 0 1 0 .1-8', L: 'M-5-8V8H6' };
   return lienzo('lapiz', d, [
     sombra(112, 92, 246),
     g({ transform: 'translate(44 206) skewX(-14) scale(1.12)' }, [celdas.map(([x, y]) => R(x * 33 - 16.5, y * 27 - 13.5, 33, 27, 3, '#FFFFFF', stroke('#4C5BD0', 3))), celdas.slice(0, 3).map(([x, , l], i) => en(x * 33, 0, `la-letra la-letra${i}`, P(trazo[l], null, stroke('#4C5BD0', 4))))]),
@@ -129,7 +129,7 @@ export async function escalera() {
   };
   return lienzo('escalera', d, [
     [[30, 40, 8, 0], [92, 26, 6, -0.7], [26, 112, 5, -1.3]].map(([x, y, r, t]) => en(x, y, 'es-astro', estrella(r), { '--r': `${t}s` })),
-    g({ class: 'es-escalera' }, [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(peldano)),
+    g({ 'clip-path': d.clip(C(120, 130, 129)) }, [g({ class: 'es-escalera' }, [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(peldano))]),      // rematada en redondo: en línea recta parecía cortada
     en(X0 + W / 2, Y0 + 3, 'es-golpe', rotulo('M-34-4L-46-14M34-4L46-14M-30 0', ORO, 4)),
     en(X0 + W / 2, Y0 + 5, 'es-bota', [en(0, -62, 'es-vuelta', [g({ class: 'es-estira' }, [g({ transform: 'scale(.6) translate(-120 -134)' }, [c])])])]),
     [[-46, -52, 0], [-18, -74, 1], [26, -72, 1], [52, -46, 0]].map(([x, y, k]) => en(X0 + W / 2, Y0 - 60, 'es-chispa', k ? estrella(8) : spark(0, 0, 10, '#FFFFFF'), { '--dx': `${x}px`, '--dy': `${y}px` })),

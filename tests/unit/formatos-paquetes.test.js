@@ -98,7 +98,7 @@ test('CSV: unir, ordenar y escribir con la cabecera de siempre', () => {
 });
 
 test('CSV: columnas de más, mezcla de número y palabra, y filas que no se entienden', () => {
-  assert.deepEqual(CSV_EXTRA_COLUMNS, ['opcion5', 'opcion6', 'opcion7', 'opcion8', 'unidad', 'principio', 'final']);
+  assert.deepEqual(CSV_EXTRA_COLUMNS, ['opcion5', 'opcion6', 'opcion7', 'opcion8', 'unidad', 'principio', 'final', 'mapa', 'zona', 'chincheta', 'mira', 'hora', 'reloj', 'salto', 'empieza', 'pasan', 'precio', 'entrega', 'monedero', 'forma']);
   const rows = read('Dificultad,Tipo,Pregunta,Opción 1,Opción 2,Opción 3,Opción 4,Opción 5,Correcta,Unidad,Principio,Final',
     '1,ordenar,De menor a mayor,1,2,3,4,5,,,Menor,Mayor',
     '1,escribir,¿Cuánto mide?,,,,,,56,cm,,',

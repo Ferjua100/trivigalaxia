@@ -105,13 +105,17 @@ export const secondsText = (s) => plural(Number(s.toFixed(1)), 'segundo', 'segun
 export const KIND_NAMES = { multiple: '4 opciones', truefalse: 'V / F', match: 'Unir', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa', clock: 'Poner el reloj', pay: 'Pagar' };
 
 const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas', snd: 'sonido', say: 'qué se oye',
-  l: 'tarjetas de la izquierda', r: 'tarjetas de la derecha', li: 'imágenes de la izquierda', ri: 'imágenes de la derecha', ends: 'rótulos', kind: 'número o palabra', unit: 'unidad', ok: 'otras respuestas' };
+  l: 'tarjetas de la izquierda', r: 'tarjetas de la derecha', li: 'imágenes de la izquierda', ri: 'imágenes de la derecha', ends: 'rótulos', kind: 'número o palabra', unit: 'unidad', ok: 'otras respuestas',
+  map: 'mapa', pin: 'marca de «Estás aquí»', look: 'hacia dónde mira', face: 'tipo de reloj', step: 'minutos de salto', from: 'hora en la que empieza', base: 'hora de salida', shift: 'minutos que pasan',
+  purse: 'monedero', pieces: 'número de piezas', same: 'piezas iguales', fewest: 'menos piezas', cost: 'precio', paid: 'lo que se entrega' };
 const CARD_NAMES = { o: 'respuesta', l: 'tarjeta de la izquierda', r: 'tarjeta de la derecha', ends: 'rótulo', ok: 'otra respuesta' };
 /** Nombre legible del campo de un error del servidor: 'o[2]' → 'respuesta 3'. */
 export function fieldLabel(field) {
   if (!field) return '';
   const [, name, image, i] = /^(o|l|r|ends|ok)(i?)\[(\d)\]$/.exec(field) ?? [];
   if (name) return `${image ? 'imagen de la ' : ''}${CARD_NAMES[name]} ${Number(i) + 1}`;
+  const [, one] = /^a\[(\d+)\]$/.exec(field) ?? [];
+  if (one) return `respuesta correcta ${Number(one) + 1}`;
   return FIELD_NAMES[field] ?? field;
 }
 

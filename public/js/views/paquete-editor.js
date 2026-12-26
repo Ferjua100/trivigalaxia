@@ -28,7 +28,7 @@ import { packArt, StatusChip, packStatus, CountedField, CountedArea, cleanText, 
 import { LookPicker } from './paquetes/aspecto.js';
 import { QuestionList } from './paquetes/lista.js';
 import { QuestionForm } from './paquetes/formulario.js';
-import { toPayload, toDraft } from './paquetes/borrador.js';
+import { keepOf, toPayload, toDraft } from './paquetes/borrador.js';
 import { Preview } from './paquetes/previa.js';
 import { openImportDialog } from './paquetes/importar.js';
 import { openExportDialog } from './paquetes/exportar.js';
@@ -38,7 +38,7 @@ import { openStoreDialog, storeText } from './paquetes/tienda.js';
 const TRIAL_COUNT = 5;
 
 export default async function paqueteEditor(ctx) {
-  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css'), useCss('/css/views/paquete-imagen.css'), useCss('/css/views/paquete-sonido.css')]);
+  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css'), useCss('/css/views/paquete-imagen.css'), useCss('/css/views/paquete-sonido.css'), useCss('/css/views/paquete-hacer.css'), useCss('/css/maps.css'), useCss('/css/hands.css')]);
   const { api, sfx } = ctx;
   const packId = /^\d{1,12}$/.test(String(ctx.params.id ?? '')) ? Number(ctx.params.id) : null;
   const draftKey = `tg:paquete-editor:${packId}`;
@@ -188,7 +188,7 @@ export default async function paqueteEditor(ctx) {
     ctx.onCleanup(() => lumi.destroy());
     const strip = h('aside.pqe-tips', { aria: { label: 'Cómo funciona el editor' } },
       h('div.pqe-tips__lumi', lumi.el),
-      h('p.pqe-tips__text', h('b', '¡Tu taller de preguntas! '), 'Elige el tipo de pregunta, escríbela y guarda. La vista previa te enseña cómo le saldrá al jugador.'),
+      h('p.pqe-tips__text', h('b', '¡Tu taller de preguntas! '), 'Elige el tipo de pregunta, escríbela y guarda. En las del mapa, el reloj y pagar, haz tú la respuesta y el enunciado se propone solo. La vista previa te enseña cómo le saldrá al jugador.'),
       Button({ label: 'Entendido', size: 'sm', variant: 'ghost', class: 'pqe-tips__ok', onClick: async () => {
         fx.popOut(strip, { duration: 180 }).then(() => strip.remove());
         try { await api.post('/me/flags', { key: 'customPacksIntroSeen', value: true }); ctx.session.refresh?.(); } catch { /* no pasa nada: volverá a salir */ }
@@ -360,7 +360,7 @@ export default async function paqueteEditor(ctx) {
       const body = toPayload(draft);
       const res = draft.id ? await api.put(`${base}/questions/${draft.id}`, body) : await api.post(`${base}/questions`, body);
       const q = res.question;
-      lastDefaults = { d: q.d, t: q.t };
+      lastDefaults = { d: q.d, t: q.t, keep: keepOf(draft) };
       if (draft.id) pack.questions[indexOf(draft.id)] = q;
       else {
         pack.questions.push(q);

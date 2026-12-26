@@ -131,10 +131,9 @@ test('reparto y CSV: las horas puestas y las cantidades pagadas, da igual con qu
   assert.match(handsVerdict(questions.reveal(clock, questions.toPublicQuestion(clock).key).texts, 265).hint, /cambiado las agujas/);
 });
 
-test('hoja de cálculo de un paquete de profe: el tipo se reconoce y se dice que todavía no se puede', () => {
-  const NOT_YET = 'Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.';
-  for (const type of ['reloj', 'Poner el reloj', 'agujas', 'pagar', 'Monedas', 'dinero', 'cambio', 'clock', 'pay']) {
-    const [row] = csvToQuestions(`dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion\n1;${type};Pon las cinco.;;;;;5:00;\n`);
-    assert.equal(row.error, NOT_YET, type);
+test('hoja de cálculo de un paquete de profe: el tipo se reconoce por cualquiera de sus nombres', () => {
+  for (const [type, t] of [['reloj', 'clock'], ['Poner el reloj', 'clock'], ['agujas', 'clock'], ['clock', 'clock'], ['pagar', 'pay'], ['Monedas', 'pay'], ['dinero', 'pay'], ['cambio', 'pay'], ['pay', 'pay']]) {
+    const [row] = csvToQuestions(`dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion\n1;${type};Hazlo.;;;;;5:00;\n`);
+    assert.deepEqual([row.error, row.question.t, [row.question.a].flat()], [undefined, t, ['5:00']], type);
   }
 });

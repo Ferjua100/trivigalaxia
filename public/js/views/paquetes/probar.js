@@ -20,7 +20,10 @@ import { createMascot } from '/js/art/index.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { packArt, shuffled } from './comun.js';
 import { playable } from './jugable.js';
+import { TypeArt } from './tipos.js';
 
+/** Los tipos en los que un fallo no es un «casi» (como en views/partida/textos.js). */
+const TASKS = ['write', 'tap', 'clock', 'pay'];
 /** Lo que dura una pregunta, en milisegundos. */
 const timeOf = (q) => DIFFICULTIES[q.d].seconds * timeFactor(q.t) * 1000;
 /** Dibujo de la pregunta en el resumen: el suyo, el de la respuesta buena o el de una tarjeta. */
@@ -91,7 +94,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     try {
       if (chosen !== null && !late) await wait(450, ctx.signal);                       // 1. pausa dramática
       if (!alive) return;
-      answers.reveal({ correct: q.correct, chosen, ok, near });                         // 2. corrección
+      answers.reveal({ correct: q.correct, chosen, ok, near, texts: q.texts });                         // 2. corrección
       results.push({ q, ok });
       if (ok) {                                                               // 3a. acierto
         streak++; hits++;
@@ -109,11 +112,11 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
         combo.set(0); progress.mark(n, false);
         lumi.setMood('sad-soft', 2400);
         if (part) score.add(points, { from: answers });
-        showVerdict(chosen === null ? null : false, { at: card, ...(near ? { text: '¡Casi!' } : q.t === 'write' ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points, bonus: part } : null) });
+        showVerdict(chosen === null ? null : false, { at: card, ...(near ? { text: '¡Casi!' } : TASKS.includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points, bonus: part } : null) });
       }
       await wait(ok ? 650 : 500, ctx.signal);
       if (!alive) return;
-      if (q.explanation || q.say) card.showExplanation(q.explanation, { correct: ok, say: q.say, title: part || near || (q.t === 'write' && !ok) ? explainTitle({ correct: ok, share, near, points, timedOut: late }, q) : undefined });   // 4. explicación (si el autor la escribió) + siguiente
+      if (q.explanation || q.say) card.showExplanation(q.explanation, { correct: ok, say: q.say, title: part || near || (TASKS.includes(q.t) && !ok) ? explainTitle({ correct: ok, share, near, points, timedOut: late }, q) : undefined });   // 4. explicación (si el autor la escribió) + siguiente
       next.setLabel(n + 1 >= total() ? 'Ver cómo ha ido' : 'Siguiente');
       next.hidden = false;
       fx.popIn(next, { duration: 380 });
@@ -153,7 +156,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
       h('div.pq-trial__end-actions', again, back),
       h('ol.pq-trial__list', { aria: { label: 'Preguntas de la prueba' } }, results.map(({ q, ok }, i) => h('li', { class: ['pq-trial__item', ok ? 'is-ok' : 'is-bad'] },
         h('span.pq-trial__mark', { aria: { hidden: 'true' } }, glyph(ok ? 'check' : 'cross')),
-        pictureOf(q) ? PictureThumb(pictureOf(q), { size: 'xs', decorative: true }) : null,
+        pictureOf(q) ? PictureThumb(pictureOf(q), { size: 'xs', decorative: true }) : TASKS.includes(q.t) && q.t !== 'write' ? TypeArt(q.t, 'pq-trial__art') : null,
         h('span.pq-trial__q', h('span.sr-only', ok ? 'Acertada: ' : 'Fallada: '), q.q),
         IconButton({ icon: 'editar', label: `Editar la pregunta ${i + 1}`, size: 'sm', onClick: () => exit({ editId: q.id }) })))));
     summary.hidden = false;

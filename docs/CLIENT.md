@@ -470,7 +470,7 @@ Otras reglas del router:
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio. Si la partida es una Escalera estelar, la juega `escalera/juego.js` (§10.2) |
 | `/resultados` | `resultados.js` | `music: false` |
@@ -587,7 +587,7 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y los Clásicos, `'12'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y los Clásicos y crear en el editor las de mapa, reloj y pagar, `'12'`) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=12`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
@@ -1038,6 +1038,7 @@ withMap(nodo, q, { correct, names });                                           
 - **Corregir**: bandera si se acierta; si no, la brújula salta de lo tocado a la buena. `placeTags()` busca sitio a los nombres para que no se pisen ni se salgan. `note` es el texto de debajo cuando no se saben los nombres (ficha del alumno).
 - **Tamaño**: `setMedia(q)` pone `--map-ar` (ancho entre alto) y `maps.css` reparte la pantalla: de pie, a lo ancho; tumbado, el enunciado a la izquierda y el mapa a la derecha, de arriba abajo. En otra pantalla, el alto máximo se pone con `--map-max`.
 - **Avisos**: `preloadPictures()` acepta también direcciones `/maps/….json`. Las piezas que se reparten con `import()` (clase, mis clases) piden `MapThumb` y `withMap` a `/js/ui/map.js`, nunca a `ui/index.js` (§4.10 quater); para ellas está `views/clase/dibujo.js`.
+- **Marcar varias** (editor): con `many: true` cada toque pone o quita una zona, que queda en verde con su nombre; no hay «Comprobar». Los nombres se le dan en `question.names`. `onChange([n, …])`, `value()` y `setValue([n, …])` van con listas; `lookAt(n)` acerca el mapa a una zona, `label` cambia lo que dice el lector de pantalla y `keys: false` deja libres las teclas del resto de la página.
 - El mapa de «Pruébalo aquí» (Ayuda y `#/dev/kit`) es `views/ayuda/mapa.js` y no pide nada al servidor.
 
 #### Poner el reloj y pagar — `clock.js` y `pay.js` + `css/hands.css`
@@ -1066,6 +1067,26 @@ withHands(nodo, q, { correct });                                                
 - **Corregir**: las agujas giran hasta la buena y se quedan en gris las que se habían puesto, siempre con ✓ y ✗. En el dinero, la suma, la frase y «Una forma buena», o la caja registradora si está bien. Sonidos: `clockTick`, `clockWind`, `chime`, `coinLift`, `coinDrop`, `coinBack`, `noteDrop` y `cashbox`. Con menos movimiento, todo aparece ya en su sitio.
 - **Tamaño**: `setMedia(q)` pone `is-hands` en el `.gplay`; el reloj y el monedero se quedan con el sitio que sobra (`cqw`/`cqh`). De pie, debajo del enunciado; tumbado, a la derecha. En un móvil bajo, los botones van en las esquinas de la esfera. La clase (`.clase-play`) y el tablero (`.via-q`) tienen sus reglas al final de `hands.css`. En otra pantalla, el máximo se pone con `--clk-max` y `--pay-h`.
 - `QuestionCard` ya no parte «3,40 €» en dos renglones.
+
+#### El editor de preguntas — `views/paquetes/` + `css/views/paquete-editor.css` y `paquete-hacer.css`
+
+Los tres tipos de hacer se crean **haciéndolos**, con las mismas piezas con las que se juegan. El editor no dibuja mapas, relojes ni monedas.
+
+| Archivo | Qué hay |
+|---|---|
+| `tipos.js` | `TYPES` (nombre, pista y ejemplo de los ocho), `TypeArt(t)` (el dibujito) y `TypePicker()` (`radiogroup` con flechas) |
+| `tocar.js`, `mapas.js` | `TapBox`: seis mapas a mano, la galería con buscador (`openMapPicker`, que también encuentra «Teruel» en Provincias), el mapa con `many`, la lista de nombres y «Estás aquí». `loadMaps()` pide `GET /api/custom-maps` una sola vez y solo al elegir este tipo |
+| `reloj.js` | `ClockBox`: `ClockBoard` para poner la hora, o escribirla; esfera, salto, varias horas y «Contar minutos». Si la hora no cabe en el salto elegido, el salto baja solo y lo dice |
+| `pagar.js` | `PayBox`: precio, forma (justo, cambio o menos monedas), monederos preparados y sus piezas con + y −. Dice al momento si se puede pagar |
+| `formulario.js` | los errores, cada uno en su campo. En los tres de hacer, el foco va primero a la respuesta: si falla y el enunciado está vacío no se pide la pregunta, porque sale sola al arreglarla |
+| `propuestas.js` | `propose(borrador) → { q, x }`: el enunciado y la explicación que salen de la respuesta. Sin pantalla |
+| `borrador.js` | del dato guardado a lo que se está escribiendo y al cuerpo de la API (`toDraft`, `toPayload`, `samePrint`, `restore`), y `keepOf()`: lo que conserva la pregunta siguiente |
+| `jugable.js` | `drawable(borrador)` para la vista previa y «Probar»; `shown(q)`: una de mapa guardada lleva en `map` la **clave**, y las piezas quieren el dibujo (`mapView`) |
+
+- Una caja nueva cumple `box.paint()`, `box.clear()`, `box.place(campo, posición, mensaje, opciones) → nodo | null` (el error, junto a su campo) y `box.focusFirst()`, y avisa con `onChange()`.
+- **Propuestas**: mientras el texto siga siendo el propuesto (`autoQ`, `autoX`), cambia con la respuesta. En cuanto alguien lo toca, no se vuelve a cambiar.
+- **Un mapa nuevo** del servidor sale solo en la galería. **Un tipo nuevo**: `TYPES`, su caja, `OWN` y `toPayload` de `borrador.js`, `propuestas.js`, `jugable.js` y la plantilla de `importar.js`.
+- Pruebas: `tests/unit/editor-tipos-cliente.test.js` y `tests/integration/editor-tipos-navegador.test.js`.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 

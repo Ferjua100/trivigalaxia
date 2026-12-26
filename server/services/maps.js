@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMapKey, rightAnswer } from '../../shared/formats.js';
 import { namesOf, pinPlace, zoneKey, zoneNumber } from '../../shared/maps.js';
+import { checkTap, mapList } from './custom/maps.js';
 
 const FILE_NAME = /^[0-9a-f]{12}\.json$/;
 const isSize = (value) => Number.isFinite(value) && value > 0;
@@ -24,7 +25,7 @@ function entryProblem(entry, publicDir) {
 }
 
 /**
- * content/maps.json → Map clave → ficha { src, w, h, name, zones, points }. Las que no valen, o cuyo archivo falta, se saltan con aviso.
+ * content/maps.json → Map clave → ficha { src, w, h, name, what, compass, told, zones, points }. Las que no valen, o cuyo archivo falta, se saltan con aviso.
  * @param {string} contentDir @param {string} publicDir
  */
 export function loadMapCatalog(contentDir, publicDir, log = console) {
@@ -42,7 +43,7 @@ export function loadMapCatalog(contentDir, publicDir, log = console) {
     const problem = isMapKey(id) ? entryProblem(entry, publicDir) : 'la clave no vale';
     if (problem) { log.warn(`mapa «${id}» omitido: ${problem}`); continue; }
     const zones = Object.fromEntries(Object.entries(entry.zones).map(([key, { n, name, x, y }]) => [key, Object.freeze({ n, name, x, y })]));
-    catalog.set(id, Object.freeze({ src: `/maps/${entry.f}`, w: entry.w, h: entry.h, name: String(entry.name ?? ''), zones: Object.freeze(zones), points: Object.freeze({ ...entry.points }) }));
+    catalog.set(id, Object.freeze({ src: `/maps/${entry.f}`, w: entry.w, h: entry.h, name: String(entry.name ?? ''), what: String(entry.what ?? 'sitio'), compass: entry.compass === true, told: entry.told === true, zones: Object.freeze(zones), points: Object.freeze({ ...entry.points }) }));
   }
   return catalog;
 }
@@ -132,5 +133,11 @@ export default function createMapsService(ctx) {
     return { kind: 'zones', zones: zones.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es')), none };
   }
 
-  return { fields, correct, isZone, keyOf, numberOf, names, texts, named, isGone, copyOf, stored, present, preload, distribution, size: () => catalog.size };
+  /** Los mapas que hay, con sus nombres, para el editor de los paquetes de profe (custom/maps.js). No cambia mientras el servidor está en marcha. */
+  const listed = mapList(catalog);
+  const list = () => listed;
+  /** Las reglas de una pregunta de tocar escrita por un profe. @see checkTap */
+  const check = (raw, errors) => checkTap(raw, catalog, errors);
+
+  return { list, check, fields, correct, isZone, keyOf, numberOf, names, texts, named, isGone, copyOf, stored, present, preload, distribution, size: () => catalog.size };
 }

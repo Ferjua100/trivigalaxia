@@ -335,7 +335,7 @@ export default async function ayuda(ctx) {
         h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de los profes'),
           p(b('Solo los profes'), ' pueden crear paquetes con sus propias preguntas, para repasar justo lo que toca:'),
           puntos(
-            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno: de cuatro respuestas, verdadero o falso, unir, ordenar o escribir.'],
+            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno: de cuatro respuestas, verdadero o falso, unir, ordenar, escribir, tocar un mapa, poner el reloj o pagar con monedas.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
             ['Las preguntas y las respuestas pueden llevar ', b('imagen'), ': un dibujo del juego (con buscador) o una foto tuya, que se elige, se arrastra, se pega o se hace con el móvil. ', b('No subas fotos en las que se reconozca a alumnos.')],
             ['También pueden llevar ', b('sonido'), ': tu voz grabada en el momento, un archivo tuyo o un sonido del juego, de hasta 12 segundos. ', b('No grabes la voz de tus alumnos.')],

@@ -20,11 +20,11 @@ const pay = (a, purse, more = {}) => ({ id: 'dinero-2-501', d: 2, t: 'pay', q: '
 const PURSE = '5e+2x2e+3x1e+2x50c+4x20c+4x10c+3x2c+3x1c';
 const at = (text, face) => parseTime(text, face);
 
-test('son formatos nuevos, del nivel 3 y no de los paquetes de profe', () => {
+test('son formatos nuevos, del nivel 3, y también de los paquetes de profe', () => {
   assert.equal(FORMATS_VERSION, 3);
   for (const t of ['clock', 'pay']) {
     assert.ok(NEW_FORMATS.includes(t) && isNewFormat(t) && FORMAT_NAMES[t] && FORMAT_KEYS[t]);
-    assert.ok(!TEACHER_FORMATS.includes(t));
+    assert.ok(TEACHER_FORMATS.includes(t));
     assert.deepEqual([0, 1, 2, 3].map((level) => knowsFormat(level, t)), [false, false, false, true]);
   }
   assert.deepEqual([timeFactor('clock'), timeFactor('pay')], [2.5, 3]);

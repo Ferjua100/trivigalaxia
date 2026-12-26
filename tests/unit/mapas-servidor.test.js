@@ -146,10 +146,11 @@ test('mixFormats: si faltan de un tipo se completa con las otras, sin pasarse de
   assert.deepEqual(types(mixFormats([...list('tap', 20), ...list('multiple', 1)], 10, 3, 2, 5)), { tap: 9, multiple: 1 });
 });
 
-test('CSV de paquete: «tocar» y «mapa» dan un aviso claro en su fila y las demás se leen', () => {
+test('CSV de paquete: «tocar» y «mapa» son de tocar el mapa', () => {
   const head = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion\n';
-  const rows = csvToQuestions(`${head}1;tocar;Toca Aragón;;;;;aragon;x\n1;Mapa;b;;;;;;\n1;tocar el mapa;c;;;;;;\n1;vf;El sol sale.;;;;;verdadero;x\n`);
-  assert.deepEqual(rows.map((row) => row.error?.includes('Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.') ?? false), [true, true, true, false]);
+  const rows = csvToQuestions(`${head}1;tocar;Toca Aragón;mapa: espana-comunidades;;;;aragon;x\n1;Mapa;b;mapa: m;zona: z;;;;\n1;tocar el mapa;c;;;;;;\n1;vf;El sol sale.;;;;;verdadero;x\n`);
+  assert.deepEqual(rows.map((row) => [row.error, row.question.t]), [[undefined, 'tap'], [undefined, 'tap'], [undefined, 'tap'], [undefined, 'truefalse']]);
+  assert.deepEqual([rows[0].question.map, rows[0].question.a], ['espana-comunidades', ['aragon']]);
 });
 
 test('caché: el nombre del mapa es un hash, así que no cambia nunca; en desarrollo se revalida', () => {

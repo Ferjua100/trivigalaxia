@@ -22,7 +22,7 @@ export const hasEmote = (id) => Object.hasOwn(EMOTES, id);
 
 /** «Menos movimiento», el del juego o el del aparato: lo mismo que mira ../art.css. */
 const sinMoverse = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Lo que tiene que estar en pantalla para que se vea entero: las vueltas que quepan entre 3 y 5 segundos. Quieto, 2,5 s. */
+/** Lo que tiene que estar en pantalla para que el chiste acabe: las vueltas enteras que más se acerquen a 4 segundos (salen de 2,8 a 5). Quieto, 2,5 s. */
 export function emoteMs(id, { moving = true } = {}) {
   if (!hasEmote(id) || !moving || sinMoverse()) return QUIETO_MS;
   const vuelta = EMOTES[id][1];
@@ -39,7 +39,7 @@ export async function drawEmote(id) {
 }
 
 const moldes = new Map();
-/** El molde de cada uno se dibuja una vez. Si no ha llegado bien, la próxima vez se vuelve a pedir. */
+/** El molde de cada uno se dibuja una vez. Si no ha llegado, la próxima vez se vuelve a pedir (Safari no lo hace hasta que se recarga la página: docs/CLIENT.md §4.10 ter). */
 function molde(id) {
   if (!moldes.has(id)) moldes.set(id, drawEmote(id).catch((e) => { moldes.delete(id); throw e; }));
   return moldes.get(id);

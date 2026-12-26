@@ -124,11 +124,11 @@ export async function uf() {
   );
   s.querySelector('.lm-move').append(g({ class: 'uf-brazo' }, [P(dedos, null, stroke(TELA[1], 15)), P(manga, null, stroke(TELA[1], 21.5)), P(manga, null, stroke(TELA[0], 15)), P(dedos, null, stroke(TELA[0], 8.6)), P('M176 82Q192 90 192 108', null, stroke('#FFFFFF', 3.4, { opacity: 0.8 }))]));
   return lienzo('uf', d, [
-    sombra(120, 50, 246, 'uf-sombra'),
+    sombra(130, 50, 246, 'uf-sombra'),
     [[86, 60], [170, 34], [206, 140], [76, 190], [54, 92], [116, 60]].map(([x, y], i) => en(x, y, 'uf-puf', nube(8 + i % 3 * 2), { '--n': i })),
-    g({ transform: 'translate(122 240) scale(.92) translate(-120 -226)' }, [g({ class: 'uf-cuerpo' }, [s])]),
-    [[66, 38, 1.3, 52, 40], [38, 72, 1.05, 74, 14], [94, 14, 0.85, 30, 60]].map(([x, y, k, dx, dy], i) => en(x, y, 'uf-gota', g({ transform: `rotate(${i * 12 - 40})` }, [gota(k)]), { '--dx': `${dx}px`, '--dy': `${dy}px`, '--n': i })),
-    en(28, 142, 'uf-soplo', [nube(17), P('M-12-8V0Q-12 6-6.500 6T-1 0V-8M6 6.500V-8H14M6-1H12', null, stroke(NOCHE, 3.8, { transform: 'translate(-1 1)' }))]),
+    g({ transform: 'translate(131 240) scale(.92) translate(-120 -226)' }, [g({ class: 'uf-cuerpo' }, [s])]),
+    [[72, 38, 1.3, 54, 40], [42, 72, 1.05, 78, 14], [100, 14, 0.85, 32, 60]].map(([x, y, k, dx, dy], i) => en(x, y, 'uf-gota', g({ transform: `rotate(${i * 12 - 40})` }, [gota(k)]), { '--dx': `${dx}px`, '--dy': `${dy}px`, '--n': i })),
+    en(35, 138, 'uf-soplo', [nube(21), P('M-16-10V1Q-16 9-8.500 9T-1 1V-10M8 9.500V-10H18M8 0H16', null, stroke(NOCHE, 5, { transform: 'translate(-1 1)' }))]),
     en(120, 50, 'uf-cometa', [P('M-92-8Q-50-9-8-6M-112 1H-8M-84 10Q-50 9-8 6', null, stroke('#FF8A2A', 7)), P('M-62-4H-8M-74 4H-8', null, stroke('#FFE08A', 4.4)), estrella(19)]),
   ], '¡Uf, por los pelos!');
 }

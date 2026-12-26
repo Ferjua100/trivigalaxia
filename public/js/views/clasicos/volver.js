@@ -74,7 +74,7 @@ export function salaAparte(code) {
     const n = (room?.people.length ?? 1) - 1;
     if (company === null || (n && !company)) vuelta.olvida(null);      // si antes dijo «Ahora no», al irse otra vez y cuando llega alguien también hace falta
     company = n > 0;
-    vuelta.volver(BAND, { code, title: company ? '¡Ya hay alguien en tu sala!' : 'Tu sala sigue abierta', text: `El código es ${code}`, path: ['/clasicos/mesa/:code', { params: { code } }], go: () => toRoom(code), there: /^\/clasicos\/mesa\// });
+    vuelta.volver(BAND, { code, title: company ? '¡Ya hay alguien en tu sala!' : 'Tu sala sigue abierta', text: `El código es ${code}`, back: 'Volver a tu sala', path: ['/clasicos/mesa/:code', { params: { code } }], go: () => toRoom(code), there: /^\/clasicos\/mesa\// });
   };
   const off = tables.on('room', (room) => { if (room?.code === code && room.phase === 'lobby') show(room); else away?.(); });
   away = () => { off(); away = aparte = null; vuelta.volver(BAND, null); };

@@ -1,7 +1,7 @@
 // TriviGalaxia — «¡Tu partida sigue en marcha!»: la banda que lleva de vuelta a una mesa de Clásicos o a un torneo empezados, en cualquier pantalla.
 // Una sola para todos los juegos: nadie está sentado en dos sitios a la vez. Dicen qué enseñar clasicos-global.js y tournament-global.js.
 //
-//   volver('classics', { code, title, text, path, go, there })   hay un sitio guardado · path: argumentos de navigate() · go: cómo se va, si no es así · there: rutas que ya lo cuentan
+//   volver('classics', { code, title, text, path, there })   hay un sitio guardado · path: argumentos de navigate() · there: rutas que ya lo cuentan · back: cómo se llama su botón · go: cómo se va, si no es con navigate()
 //   volver('classics', null)                                 ya no lo hay
 //   olvida(code)                                             ha salido de esa partida sin conexión: el servidor aún no lo sabe, y no se le ofrece volver
 import { h, useCss } from '/js/core/dom.js';
@@ -24,7 +24,7 @@ async function paint() {
   if (!place) return;
   shown = key;
   band = h('aside.onglobal-mesa', { role: 'status' }, h('span', h('b', place.title), h('small', place.text)),
-    Button({ label: 'Volver', icon: 'jugar', size: 'sm', dataset: { act: 'volver-partida' }, onClick: () => (place.go ? place.go() : router.navigate(...place.path)) }),
+    Button({ label: 'Volver', ariaLabel: place.back ?? 'Volver a la partida', icon: 'jugar', size: 'sm', dataset: { act: 'volver-partida' }, onClick: () => (place.go ? place.go() : router.navigate(...place.path)) }),
     Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', onClick: () => { hushed = place.code; paint(); } }));
   document.body.append(band);
   // la página deja debajo el sitio que ocupa: así siempre se puede bajar hasta su último botón

@@ -95,7 +95,8 @@ test('cofres: abrir entrega el botín detallado, lo suma al monedero y el cofre 
   assert.ok(gems.amount >= 3 && gems.amount <= 8);
   const powerupQty = contents.filter((c) => c.type === 'powerup').reduce((sum, c) => sum + c.qty, 0);
   assert.ok(powerupQty >= 2 && powerupQty <= 3);
-  for (const entry of contents) assert.ok(['coins', 'gems', 'powerup', 'item', 'pack'].includes(entry.type));
+  for (const entry of contents) assert.ok(['coins', 'gems', 'powerup', 'item', 'pack', 'emote'].includes(entry.type), entry.type);
+  assert.deepEqual(rewards.emotes ?? [], contents.filter((c) => c.type === 'emote').map((c) => c.id), 'uno de cada cuatro de oro trae además un emote (docs/EMOTES.md §6)');
 
   // rewards = contenido + el logro «Abrecofres»; el monedero cuadra al céntimo.
   // (Si el cofre trae un planeta, también llega «primer-planeta»: el botín es al azar.)

@@ -41,8 +41,7 @@ export function Actividad(ctx, z) {
     const me = ctx.session.me ?? {};
     const t = learn.totals ?? {};
     const rec = learn.records ?? {};
-    const streak = rec.loginStreak ?? me.streak?.current ?? 0;
-    const best = rec.bestLoginStreak ?? me.streak?.best ?? streak;
+    const days = rec.loginStreak ?? me.streak?.current ?? 0;
     return Panel({ pad: 'md', class: 'adultos-kid' },
       h('div.adultos-kid__avatar', avatarEl(me.equipped?.avatar, { size: 96, frame: me.equipped?.frame, title: `Avatar de ${learn.username ?? me.username}` })),
       h('div.adultos-kid__info',
@@ -50,7 +49,7 @@ export function Actividad(ctx, z) {
         h('p.adultos-kid__meta', gradeName(learn.grade ?? me.grade), ' · Nivel ', h('b.t-num', String(me.level ?? 1)),
           z.account?.createdAt ? [' · Juega desde el ', fmtDate(z.account.createdAt)] : null),
         h('div.adultos-kid__chips',
-          Chip({ icon: 'fuego', label: `Racha: ${plural(streak, 'día seguido', 'días seguidos')}${best > streak ? ` (mejor: ${best})` : ''}` }),
+          Chip({ icon: 'calendario', label: `Ha venido ${plural(days, 'día', 'días')}` }),
           learn.reviewPending ? Chip({ icon: 'repaso', label: `${fmtNumber(learn.reviewPending)} para repasar` }) : null)),
       t.answers > 0 ? h('div.adultos-kid__ring', Ring({ value: t.accuracy ?? 0, label: 'aciertos', size: '6.6rem', color: `var(--${toneFor(t.accuracy ?? 0)})` })) : null);
   }

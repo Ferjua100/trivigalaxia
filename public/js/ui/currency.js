@@ -1,4 +1,4 @@
-// TriviGalaxia — contadores de monedas, gemas, trofeos, estrellas y racha, con animación de
+// TriviGalaxia — contadores de monedas, gemas, trofeos, estrellas y días que se ha venido, con animación de
 // incremento y punto de destino para las «monedas voladoras».
 //
 //   import { Currency, CoinCounter, GemCounter, Price } from '/js/ui/index.js';
@@ -19,7 +19,7 @@ const KINDS = {
   gem: { glyph: 'gem', label: 'Gemas', sound: 'gem', sprite: 'gem' },
   trophy: { glyph: 'trophy', label: 'Trofeos', sound: 'coin', sprite: 'star' },
   star: { glyph: 'star', label: 'Estrellas', sound: 'star', sprite: 'star' },
-  streak: { glyph: 'flame', label: 'Días de racha', sound: 'combo', sprite: 'star' },
+  streak: { glyph: 'calendario', label: 'Días que has venido', sound: 'combo', sprite: 'star' },
   xp: { glyph: 'bolt', label: 'Experiencia', sound: 'xp', sprite: 'xp' },
 };
 
@@ -35,7 +35,7 @@ export function Currency(o = {}) {
   const fmt = o.compact ? fmtCompact : fmtNumber;
   let value = Math.round(o.value ?? 0);
   let shown = value;
-  const icon = h('span.currency__icon', o.icon ? iconNode(o.icon) : glyph(K.glyph));
+  const icon = h('span.currency__icon', iconNode(o.icon ?? K.glyph));
   const val = h('span.currency__value', fmt(value));
   const interactive = !!(o.onClick || o.href);
   const el = h(o.href ? 'a' : (interactive ? 'button' : 'div'), {

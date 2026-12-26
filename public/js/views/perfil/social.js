@@ -91,10 +91,10 @@ const ACH_ICONS = {
   'repaso-1': 'cerebro', 'repaso-limpio-10': 'cerebro',
   'primera-batalla': 'online', 'batallas-10': 'online', 'victorias-online-1': 'trofeo',
   'primer-planeta': 'planeta', 'planetas-10': 'planeta', 'coleccion-15': 'mochila', 'cofres-1': 'cofre-madera', 'primera-compra': 'tienda', 'ruleta-1': 'ruleta',
-  'racha-3-dias': 'fuego', 'racha-7-dias': 'fuego', 'racha-30-dias': 'fuego', 'nivel-5': 'aventura', 'nivel-50': 'corona',
+  'racha-3-dias': 'calendario', 'racha-7-dias': 'calendario', 'racha-30-dias': 'calendario', 'nivel-5': 'aventura', 'nivel-50': 'corona',
   'misiones-5': 'misiones', 'dia-completo-1': 'misiones', 'recompensas-7': 'regalo', 'primer-amigo': 'amigos', 'amigos-5': 'amigos',
 };
-const ACH_PREFIX = [['liga-', 'trofeo'], ['racha-', 'fuego'], ['combo-', 'rayo'], ['aventura-', 'aventura'], ['niveles-', 'aventura'], ['amigo', 'amigos'], ['reto-', 'calendario'], ['repaso-', 'cerebro'], ['escalera-', 'flecha-arriba']];
+const ACH_PREFIX = [['liga-', 'trofeo'], ['racha-', 'calendario'], ['combo-', 'rayo'], ['aventura-', 'aventura'], ['niveles-', 'aventura'], ['amigo', 'amigos'], ['reto-', 'calendario'], ['repaso-', 'cerebro'], ['escalera-', 'flecha-arriba']];
 // La pantalla de Logros tiene su propia tabla de iconos: si está, se usa esa para que un logro se vea igual en
 // todas partes; la de aquí queda de respaldo.
 let logros = null;

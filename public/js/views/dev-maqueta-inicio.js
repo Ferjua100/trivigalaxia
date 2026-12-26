@@ -42,11 +42,11 @@ export default async function maquetaInicio(ctx) {
   }
   const me = ctx.session.me;
 
-  /* ---------- barra superior: racha y avisos en el hueco del cromo ---------- */
-  const racha = Currency({ kind: 'streak', value: me.streak?.current ?? 3, size: 'sm', label: 'Días seguidos' });
-  tooltip(racha, 'Días seguidos jugando');
+  /* ---------- barra superior: días que ha venido y avisos en el hueco del cromo ---------- */
+  const dias = Currency({ kind: 'streak', value: me.streak?.current ?? 3, size: 'sm' });
+  tooltip(dias, 'Días que has venido');
   const avisos = IconButton({ icon: 'misiones', label: 'Misiones: 1 lista', size: 'sm', round: true, badge: Badge({ count: 1 }), class: 'hide-narrow', onClick: () => misiones.scrollIntoView({ behavior: 'smooth', block: 'center' }) });
-  ctx.chrome.setExtra([racha, avisos]);
+  ctx.chrome.setExtra([dias, avisos]);
   ctx.chrome.nav.setBadge('tienda', 1);
   ctx.onCleanup(() => { ctx.chrome.setExtra([]); ctx.chrome.nav.setBadge('tienda', 0); });
 
@@ -101,11 +101,11 @@ export default async function maquetaInicio(ctx) {
       ctx.particles.starBurst(cell, { count: 12 });
       await ctx.chrome.topbar.coins.collect(cell, n);
       ctx.session.patch({ coins: ctx.session.me.coins + n });
-      aviso.textContent = '¡Recogida! Vuelve mañana: te espera una gema.';
+      aviso.textContent = 'El próximo día que entres te espera una gema.';
     },
   });
   const aviso = h('p.mq-note', { role: 'status' }, 'Toca el día de hoy para recoger tu premio.');
-  const panelDiaria = Panel({ title: 'Recompensa diaria', icon: 'calendario', pad: 'sm', actions: Chip({ icon: 'fuego', label: 'Día 3', variant: 'accent' }) }, diaria, aviso);
+  const panelDiaria = Panel({ title: 'Recompensa diaria', icon: 'calendario', pad: 'sm', actions: Chip({ icon: 'calendario', label: '9 días', variant: 'accent' }) }, diaria, aviso);
 
   /* ---------- misiones ---------- */
   const cobrar = async (row, btn, coins) => {

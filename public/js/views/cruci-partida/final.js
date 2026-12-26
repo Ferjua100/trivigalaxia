@@ -17,7 +17,7 @@ import { GuideSays } from '/js/ui/guides.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { CROSSWORDS, GIANT, SEND_GESTURES } from '/shared/crosswords.js';
 import { crownPic, frameCard } from './especiales.js';
-import { ayudasGanadas, enMapa, lotChips, playTitle, quienManda } from './comun.js';
+import { ayudasGanadas, cofreDiario, enMapa, lotChips, playTitle, quienManda } from './comun.js';
 
 const leer = (ctx, { word, phrase }) => ctx.tts?.speak(`${(word ?? '').toLowerCase()}. ${phrase ?? ''}`);
 
@@ -66,13 +66,13 @@ const premio = (icono, clase, valor, nombre) => {
 /** Todas las ayudas ganadas, en una tarjeta y con su porqué: una por cada fuente no daba tiempo a leerlas. */
 const ayuda = ({ lot, why: porque }) => Object.assign(h('div.cruc-premio.es-ayuda', lotChips(lot), h('small', porque)), { subir() {} });
 
-function detalles(f, view) {
+function detalles(f, view, nuevo) {
   if (f.crown) return [`${f.crown.count} de ${f.crown.total} coronas ${enMapa(mapInfo(view.map).name)}`];
   const out = [], solas = f.helps + f.told === 0, gigante = view.kind === 'giant';
   if (f.stars === 3) out.push(solas ? '¡Sin ninguna ayuda!' : '¡Tres estrellas!');
   else out.push(f.told ? 'Sin Susurros, consigues las 3 estrellas' : `Con ${gigante ? GIANT.stars3 : 2} ayudas o menos, consigues las 3 estrellas`);
   if (f.guessed) out.push(view.message ? 'Adivinaste el mensaje' : gigante ? 'Adivinaste la frase' : 'Adivinaste la secreta');
-  if (f.daily?.streak > 1) out.push(`Racha: ${f.daily.streak} días`);
+  if (nuevo && f.daily?.onTime) out.push(cofreDiario(f.daily.nextChestIn, true));      // al volver otro día ya no faltarían esos
   return out;
 }
 
@@ -149,7 +149,7 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
   const enviar = acciones.enviar ? Button({ label: 'Enviar a un amigo', size: 'sm', variant: 'info', icon: 'amigos', class: 'cruc-final__enviar', onClick: () => acciones.enviar() }) : null;
   const panel = h('div.cruc-final',
     nuevo ? GuideSays(f.stars === 3 || f.mapDone ? 'win' : 'end') : null,
-    h('p.cruc-final__linea', detalles(f, view).map((t) => h('span', t))),
+    h('p.cruc-final__linea', detalles(f, view, nuevo).map((t) => h('span', t))),
     // también al volver a mirarlo (recargó justo al terminar, por ejemplo) si aún no lo lleva puesto
     f.frame && (nuevo || ctx.session.me?.equipped?.frame !== f.frame) ? frameCard(ctx, view.map, { onPut: () => { ctx.timeout(() => { if (art.el.isConnected && !quejando) ensenarEspeciales(); }, 1100); } }) : null,
     premios.length ? h('div.cruc-premios', premios) : null,

@@ -7,7 +7,7 @@
 //   await chrome.topbar.coins.collect(botonEl, 120);     // vuelan desde el botón y el número sube
 //   chrome.topbar.gems.setValue(12);
 //   chrome.nav.setBadge('tienda', 2);                     // globo de avisos en la navegación
-//   chrome.setExtra([nodo, ...]);                         // hueco de la barra superior (racha, avisos, misiones...)
+//   chrome.setExtra([nodo, ...]);                         // hueco de la barra superior (días que ha venido, avisos, misiones...)
 //   chrome.visible                                        // ¿está el cromo en pantalla?
 // Junto al jugador va la insignia de su rango con el nivel: es la entrada al Camino de niveles (#/niveles, docs/NIVELES.md).
 // En el móvil no cabe: allí el número de nivel del avatar toma el color del rango.

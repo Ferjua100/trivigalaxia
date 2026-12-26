@@ -1,4 +1,4 @@
-// TriviGalaxia — el aviso de DÍA NUEVO (racha y sus premios) que llegó del servidor y aún no se ha enseñado.
+// TriviGalaxia — el aviso de DÍA NUEVO (los días que ha venido y sus premios) que llegó del servidor y aún no se ha enseñado.
 //
 // `newDay` viene una sola vez al día, en la primera respuesta (docs/API.md §3), y quien entra ya no cae siempre en el inicio del
 // Trivial: puede pasar por la elección de juego o ir a un enlace. Se guarda en el dispositivo hasta que se enseña de verdad.
@@ -34,13 +34,13 @@ export function peekNewDay(store, me) {
   if (pending && pending.uid === me.id && pending.day === day && pending.nd) return pending;
   if (pending && (pending.uid !== me.id || pending.day !== day)) { if (pending.uid === me.id) writeJson(PENDING_KEY, null); }
   const seen = readJson(DAY_KEY) ?? {};
-  // el aviso se consumió en otra petición (p. ej. al entrar): se celebra la racha igualmente, una vez al día
+  // el aviso se consumió en otra petición (p. ej. al entrar): se celebra igualmente, una vez al día
   if (day && seen[me.id] !== day && me.streak?.lastDay === day) {
-    return { day, nd: { streak: me.streak.current ?? 1, previousStreak: undefined, shieldUsed: false, streakLost: false, rewards: null, rebuilt: true } };
+    return { day, nd: { streak: me.streak.current ?? 1, rewards: null } };
   }
   return null;
 }
-/** La celebración ya se ha visto: `rewardsLeft` = premios de la racha que aún faltan por enseñar (o null). */
+/** La celebración ya se ha visto: `rewardsLeft` = premios de esos días que aún faltan por enseñar (o null). */
 export function markNewDay(me, entry, rewardsLeft = null) {
   const seen = readJson(DAY_KEY) ?? {};
   writeJson(DAY_KEY, { ...seen, [me.id]: entry.day });

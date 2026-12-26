@@ -336,11 +336,10 @@
 /* Celebración de día nuevo y aviso de descanso (modales)              */
 /* ================================================================== */
 .inicio-nd__counter { display: flex; align-items: center; justify-content: center; gap: .6rem; margin-top: .2rem; }
-.inicio-nd__flame { width: 4.6rem; height: 4.6rem; flex: none; filter: drop-shadow(0 0 1rem rgba(255, 138, 31, .55)) drop-shadow(0 .25rem 0 rgba(3, 5, 25, .35)); }
-.inicio-nd__flame > svg { width: 100%; height: 100%; }
+.inicio-nd__cal { flex: none; filter: drop-shadow(0 .25rem 0 rgba(3, 5, 25, .35)); }
 .inicio-nd__count { display: flex; flex-direction: column; align-items: flex-start; }
-.inicio-nd__num { font: 700 var(--fs-hero)/.95 var(--font-display); color: var(--accent); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); transform-origin: 0 60%; }
-.inicio-nd__unit { font: 700 var(--fs-md)/1.1 var(--font-display); color: var(--text); }
+.inicio-nd__num { display: inline-block; font: 700 var(--fs-hero)/.95 var(--font-display); color: var(--accent); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); }
+.inicio-nd__unit { font: 700 var(--fs-lg)/1.1 var(--font-display); color: var(--text); white-space: nowrap; }
 .inicio-nd__trail { display: flex; align-items: center; justify-content: center; gap: .4rem; }
 .inicio-nd__trail i { width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--line-strong); display: grid; place-items: center; }
 .inicio-nd__trail i.is-done { background: linear-gradient(180deg, var(--ok-hi), var(--ok)); box-shadow: 0 2px 0 var(--ok-lo); }
@@ -350,5 +349,15 @@
 .inicio-nd__trail i.is-big.is-today { filter: drop-shadow(0 0 .6rem var(--accent)); }
 .inicio-nd__prize { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .inicio-nd__prize strong { font: 600 var(--fs-lg)/1.2 var(--font-display); color: var(--text); }
+.inicio-nd__next { margin: 0; text-wrap: balance; }
+.inicio-nd__next b { color: var(--text); }
+/* con poca altura (el portátil del colegio, el móvil tumbado), a lo ancho: el botón siempre a la vista */
+@media (min-width: 40rem) and (max-height: 46rem) {
+  .modal.inicio-nd { width: min(100%, 40rem); gap: .6rem; }
+  .inicio-nd .modal__hero > svg { width: 6rem; height: auto; }
+  .inicio-nd .modal__body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1.4rem; align-items: center; }
+  .inicio-nd__counter { grid-row: 1 / 3; margin: 0; }
+  .inicio-nd__next { grid-column: 1 / -1; }
+}
 .dyslexia .inicio-dest { max-width: 20rem; }
 .dyslexia .niv-home > .inicio-dest { max-width: var(--inicio-home-max, 15.5rem); }

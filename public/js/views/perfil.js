@@ -1,6 +1,6 @@
 // TriviGalaxia — PERFIL · #/perfil (el tuyo) y #/perfil/:username (el de otro jugador)
 //
-// Tarjeta de jugador (avatar con marco, título, nivel, liga, racha, estrellas de Campaña, planetas), mejores marcas
+// Tarjeta de jugador (avatar con marco, título, nivel, liga, días que ha venido, estrellas de Campaña, planetas), mejores marcas
 // y logros destacados. Todo sale de `GET /api/profile/:username` (docs/API.md §15); en tu propio perfil la barra de
 // XP sale de `store.me`. Seguro por diseño: sin texto libre y sin datos personales.
 // Rango (docs/NIVELES.md): en tu perfil, la insignia con tu nivel, la barra y el siguiente premio llevan al Camino de
@@ -139,7 +139,7 @@ export default async function view(ctx) {
       theirs ? Chip({ icon: theirs.icon() ?? 'estrella', label: theirs.text }) : null,
       own ? null : onlineChip(p.online, 'perfil-presence'));
     const since = monthLabel(p.memberSince);
-    // mes de alta, número de amigos, racha y marcas solo llegan entre amigos (el servidor manda null a los demás)
+    // mes de alta, número de amigos, días que ha venido y marcas solo llegan entre amigos (el servidor manda null a los demás)
     const meta = h('p.perfil-card__meta',
       since ? h('span', icon('aventura', { size: 18 }), ` Explorando desde ${since}`) : null,
       p.friends != null ? h('span', icon('amigos', { size: 18 }), ` ${plural(p.friends, 'amigo', 'amigos')}`) : null);
@@ -152,7 +152,7 @@ export default async function view(ctx) {
       LeagueBadge({ league: p.league, trophies: p.trophies, size: '4.6rem', showName: true, animated: true }),
       (p.bestTrophies ?? 0) > (p.trophies ?? 0) ? h('span.perfil-card__best', `Récord: ${fmtNumber(p.bestTrophies)} · ${leagueName(p.bestLeague)}`) : null);
 
-    const racha = p.streak ? bigStat({ icon: 'fuego', value: p.streak.current ?? 0, label: (p.streak.current ?? 0) === 1 ? 'día seguido' : 'días seguidos', sub: `Mejor racha: ${fmtNumber(p.streak.best ?? 0)}`, tone: 'fire' }) : null;
+    const dias = p.streak ? bigStat({ icon: 'calendario', value: p.streak.current ?? 0, label: (p.streak.current ?? 0) === 1 ? 'día' : 'días', sub: own ? 'que has venido' : 'que ha venido', tone: 'days' }) : null;
     const estrellas = bigStat({ icon: 'estrella', value: p.stars ?? 0, label: (p.stars ?? 0) === 1 ? 'estrella' : 'estrellas', sub: 'de Campaña', tone: 'star' });
     const planetas = bigStat({ icon: 'planeta', value: p.packsOwned ?? 0, label: (p.packsOwned ?? 0) === 1 ? 'planeta' : 'planetas', sub: `de ${fmtNumber(p.packsTotal ?? 0)} que existen`, tone: 'info' });
 
@@ -168,15 +168,15 @@ export default async function view(ctx) {
         h('div.perfil-card__who',
           fitToWidth(h('h1.perfil-card__name', { class: { 'is-long': p.username.length > 11 }, attrs: own ? {} : { 'data-autofocus': '', tabindex: '-1' } }, p.username), ctx.signal),
           chips, nivel, meta)),
-      h('div.perfil-card__stats', { class: { 'perfil-card__stats--3': !racha } }, league, racha, estrellas, planetas),
+      h('div.perfil-card__stats', { class: { 'perfil-card__stats--3': !dias } }, league, dias, estrellas, planetas),
       actions);
-    stage._counts = [racha, estrellas, planetas].filter(Boolean);
+    stage._counts = [dias, estrellas, planetas].filter(Boolean);
     return stage;
   }
 
   function bigStat({ icon: ic, value, label, sub, tone }) {
     const num = h('span.perfil-big__num.t-num', fmtNumber(value));
-    const node = h('div', { class: ['perfil-big', `perfil-big--${tone}`], role: 'img', aria: { label: `${fmtNumber(value)} ${label}${sub ? `. ${sub}` : ''}` } },
+    const node = h('div', { class: ['perfil-big', `perfil-big--${tone}`], role: 'img', aria: { label: `${fmtNumber(value)} ${label}${sub ? ` ${sub}` : ''}` } },
       h('span.perfil-big__icon', icon(ic, { size: null })),
       h('span.perfil-big__text', num, h('span.perfil-big__label', label), sub ? h('span.perfil-big__sub', sub) : null));
     node._num = num; node._value = value;
@@ -239,7 +239,7 @@ export default async function view(ctx) {
       // quien no es amigo no ve las marcas (el servidor no las manda): solo el récord de trofeos, que es público
       const panel = Panel({ title: 'Mejores marcas', icon: 'ranking', pad: 'sm', class: 'perfil-marks' },
         h('div.perfil-marks__grid', StatTile({ icon: 'trofeo', value: p.bestTrophies ?? 0, label: 'Récord de trofeos', tone: 'accent' })),
-        h('p.perfil-note', icon('escudo', { size: 18 }), ` Sus partidas, su racha y sus amigos solo los ven sus amigos.`));
+        h('p.perfil-note', icon('escudo', { size: 18 }), ` Sus partidas, sus días y sus amigos solo los ven sus amigos.`));
       panel._tiles = [];
       return panel;
     }

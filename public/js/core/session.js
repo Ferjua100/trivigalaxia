@@ -36,7 +36,7 @@ const MOCK_KEY = 'tg:dev:mock-me';
 const MOCK_ME = {
   id: 0, username: 'Astro_Dev', grade: 4, coins: 1250, gems: 18, xp: 2360, trophies: 420, bestTrophies: 480, league: 'plata',
   equipped: { ...DEFAULT_EQUIPPED },
-  streak: { current: 3, best: 9, lastDay: null, shieldAvailable: true }, stars: 14,
+  streak: { current: 9, best: 9, lastDay: null, shieldAvailable: true }, stars: 14,
   ownedPacks: ['mates', 'lengua', 'naturaleza', 'cultura'],
   powerups: { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 },
   settings: {}, flags: { tutorialDone: true },

@@ -48,7 +48,7 @@ export const pendingCode = {
 };
 let memory = null;
 
-/** La respuesta de registro / login / recuperación trae `newDay` (racha del día): lo deja donde lo espera el inicio. */
+/** La respuesta de registro / login / recuperación trae `newDay` (los días que ha venido): lo deja donde lo espera el inicio. */
 export function rememberNewDay(ctx, res) {
   const meta = ctx.store.get('meta') ?? {};
   ctx.store.set('meta', { notices: {}, ...meta, newDay: res?.newDay ?? meta.newDay ?? null });

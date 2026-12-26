@@ -65,9 +65,16 @@ export const helpName = (kind, n = 1) => (n === 1 ? HELP_TEXT[kind].one : HELP_T
 const une = new Intl.ListFormat('es', { type: 'conjunction' });
 export const lotText = (lot) => une.format(HELP_IDS.filter((k) => lot?.[k]).map((k) => (lot[k] === 1 ? `${HELP_TEXT[k].gen} ${helpName(k)}` : `${lot[k]} ${helpName(k, lot[k])}`)));
 
+/** Lo que falta para el cofre del crucigrama del día (`nextChestIn`), sabiendo si el de hoy ya está hecho. */
+export function cofreDiario(faltan, hecho) {
+  if (hecho && faltan === CROSSWORDS.dailyStreakEvery) return '¡Cofre conseguido!';
+  if (!hecho && faltan === 1) return '¡Hoy toca cofre!';
+  return `Te ${faltan === 1 ? 'falta' : 'faltan'} ${faltan} para el cofre`;
+}
+
 /** De dónde sale cada ayuda ganada: sola, y dentro de una lista. */
 const FUENTES = {
-  get welcome() { return [`Regalo de ${guideName()}, para cuando te atasques`, `regalo de ${guideName()}`]; }, bar: ['Por terminar 3'], daily: ['Por hacerlo en su día'], streak: ['Por tu racha'], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
+  get welcome() { return [`Regalo de ${guideName()}, para cuando te atasques`, `regalo de ${guideName()}`]; }, bar: ['Por terminar 3'], daily: ['Por hacerlo en su día'], streak: [`Por hacer ${CROSSWORDS.dailyStreakEvery} en su día`], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
   sent: ['Por jugar con un amigo'], online: ['Por jugar online'], achievement: ['Por tu logro'], mission: ['Por tu misión'], chest: ['Del cofre'],
 };
 /** Todas las ayudas ganadas de una vez, juntas: { lot, why } («Por terminar 3 y por tu logro»); null si no hay. */

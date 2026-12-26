@@ -106,9 +106,9 @@ test('lo pendiente de cada tarjeta', () => {
   assert.deepEqual(texts('trivia', { homeworkPending: 3 }, { isTeacher: true }), []);
   assert.deepEqual(texts('trivia', { soloGame: { mode: 'classic' }, homeworkPending: 2, dailyReward: true }, { strips: true }), ['Tu premio de hoy'], 'lo que ya se ve encima no se repite');
   assert.deepEqual(texts('trivia', { soloGame: { mode: 'homework' }, homeworkPending: 1 }), ['Deberes a medias'], 'los deberes a medias no salen dos veces');
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'todo', streak: 4, sends: 1 } }), ['1 de un amigo', 'El de hoy', '4 días seguidos']);
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'started', streak: 1, sends: 3 } }), ['3 de tus amigos', 'El de hoy, a medias']);
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'done', streak: 0, sends: 0 } }), []);
+  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'todo', nextChestIn: 1, streak: 1, sends: 1 } }), ['1 de un amigo', 'El de hoy', '¡Hoy toca cofre!']);
+  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'started', nextChestIn: 4, streak: 3, sends: 3 } }), ['3 de tus amigos', 'El de hoy, a medias']);
+  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'done', nextChestIn: 1, streak: 6, sends: 0 } }), [], 'hecho el de hoy, el cofre es de otro día');
   assert.deepEqual(pendingOf('trivia', undefined), []);
   assert.deepEqual(pendingOf('crosswords', {}), []);
 });

@@ -9,6 +9,7 @@ import { root, defs, P, C, E, R, g, starD, spark, stroke, f } from '../core.js';
 import { icon } from '../icons.js';
 import { kit, W, H } from './kit.js';
 import { mapInfo } from './mapas.js';
+import './gigantes/piezas.js';      // lo usan todos: aquí baja con esta hoja; pedido por cada gigante era otra espera más
 
 export const CRU_GIANT_CSS = '/js/art/crucigramas/gigantes.css';
 /** Dónde se apoya cada hito, en el lienzo de 2400 × 1240: [x del centro, y del suelo, escala, y cuánto cuelga la chapa si hay

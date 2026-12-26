@@ -423,6 +423,7 @@ router.current            // { path, params, query, name, pattern, route, direct
 const off = router.onChange((info) => ...);
 router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { name: 'mi', auth: 'user', title: 'Mi pantalla', chrome: 'hub', nav: 'inicio' });
 router.setTransition('mia', async ({ outEl, inEl, swap, direction }) => { /* ... */ swap(); /* exactamente una vez */ });
+router.preload('/crucigramas/jugar/x');   // baja ya su módulo, sin abrirla: solo lo que casi seguro viene después. Promesa<boolean>; los fallos se callan
 ```
 
 Patrones: `/a/:id`, `/a/:id?` (opcional), `/a/*` (resto en `params.rest`). Enlaces normales `<a href="#/tienda">` funcionan.

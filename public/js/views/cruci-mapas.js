@@ -7,7 +7,7 @@ import { mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS } from '/shared/crosswords.js';
 import { crownPic, giantPic, sheetsPic, useExtraCss } from './cruci-partida/especiales.js';
-import { cruCss, estadoGigante, fallo, inicio, inicioGuardado, mapaActual, pantalla } from './cruci-partida/comun.js';
+import { adelantar, adelantarMapa, cruCss, estadoGigante, fallo, inicio, inicioGuardado, mapaActual, pantalla } from './cruci-partida/comun.js';
 
 export default async function view(ctx) {
   await Promise.all([cruCss('mapas'), useExtraCss()]);
@@ -16,7 +16,7 @@ export default async function view(ctx) {
 
   function abrir(id) {
     const m = datos.maps.find((x) => x.id === id);
-    if (m.open) { cruSfx.play('pagina'); ctx.navigate(`/crucigramas/mapas/${id}`); return; }
+    if (m.open) { adelantarMapa(id); cruSfx.play('pagina'); ctx.navigate(`/crucigramas/mapas/${id}`); return; }
     ctx.sfx.play('error');
     toast(`${m.missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${m.missing} crucigramas`} para abrir «${mapInfo(id).name}». Valen de cualquier mapa.`, { type: 'info', id: 'mapa-cerrado' });
   }
@@ -32,7 +32,7 @@ export default async function view(ctx) {
       h('header.cruc-cabeza', h('div', h('h1', 'Mapas'), h('p', 'Completa los sellos del álbum de Lumi')),
         h('div.cruc-cabeza__cifras', h('span.cru-chapa', { role: 'img', aria: { label: `${datos.done} de ${total} crucigramas hechos` } }, iconNode('check'), `${fmtNumber(datos.done)}/${total}`), h('span.cru-chapa', { role: 'img', aria: { label: `${datos.stars} estrellas` } }, iconNode('star'), `${fmtNumber(datos.stars)}/${fmtNumber(total * 3)}`))),
       albumArt(datos.maps, { current: mapaActual(datos), onOpen: abrir, extra }));
-    if (!pintado) fx.stagger([...el.querySelectorAll('.cru-atlas__hueco, .cru-porabrir > li')], { step: 35 });
+    if (!pintado) { fx.stagger([...el.querySelectorAll('.cru-atlas__hueco, .cru-porabrir > li')], { step: 35 }); adelantar(ctx, ['mapa', 'jugar']); }
     pintado = JSON.stringify(datos.maps);
   }
   async function cargar() {

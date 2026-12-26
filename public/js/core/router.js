@@ -447,6 +447,15 @@ export function createRouter() {
       if (i >= 0) routes[i] = entry; else routes.push(entry);
       return router;
     },
+    /**
+     * Baja el módulo de la pantalla de una ruta sin abrirla: al ir a ella, ya está en memoria. Promesa<boolean>: false si no hay tal ruta o no ha
+     * llegado (sin avisar: al abrirla se pide otra vez). Solo con lo que casi seguro se va a abrir: es bajar un archivo que quizá no haga falta.
+     */
+    async preload(path) {
+      const route = match(path)?.route;
+      if (typeof route?.loader !== 'function') return false;
+      try { return !!(await route.loader()); } catch { return false; }
+    },
     /** Ajusta la configuración: { isAuthed, guestHome, userHome, notFound, placeholder, errorView, extendCtx, defaultTransition } */
     configure(partial) { Object.assign(cfg, partial); return router; },
     /** Añade una transición con nombre (ver comentario de «transiciones»). */

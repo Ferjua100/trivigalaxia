@@ -11,12 +11,15 @@ import { mapArt, mapTitleArt } from '/js/art/crucigramas/atlas.js';
 import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS, parsePuzzleId } from '/shared/crosswords.js';
-import { cruCss, fallo, faltanCrucigramas, loQueToca, recienHecho } from './cruci-partida/comun.js';
+import { adelantar, adelantarMapa, cruCss, fallo, faltanCrucigramas, loQueToca, recienHecho } from './cruci-partida/comun.js';
 import { crownPic, expertLook, firstTime, goToGiant, openExtra, useExtraCss } from './cruci-partida/especiales.js';
 
 export default async function view(ctx) {
+  const { map } = ctx.params, info = mapInfo(map), pedir = () => ctx.api.get(`/crosswords/maps/${map}`, { signal: ctx.signal });
+  // todo a la vez: hojas de estilo, datos, dibujo y gigante. Uno detrás de otro eran siete esperas, y el gigante era la última
+  let primera = null;
+  if (info) { adelantarMapa(map); primera = pedir(); primera.catch(() => { /* lo cuenta cargar() */ }); }
   await Promise.all([cruCss('mapa'), useExtraCss()]);
-  const { map } = ctx.params, info = mapInfo(map);
   if (!info) { ctx.navigate('/crucigramas/mapas', { replace: true }); return h('section.view--full'); }
   ctx.setTitle(info.name);
   const barra = h('header.cruc-mapa__barra'), cuerpo = h('div.cruc-mapa__cuerpo', Skeleton({ width: '100%', height: '100%', radius: '0' }));
@@ -88,7 +91,8 @@ export default async function view(ctx) {
   /** Con la pantalla ya puesta: antes no se sabe cuánto mide y no se puede deslizar hasta el nivel. */
   function colocar(fn) { requestAnimationFrame(() => { if (ctx.signal.aborted) return; if (cuerpo.isConnected && cuerpo.clientWidth) fn(); else colocar(fn); }); }
   async function cargar() {
-    try { const r = await ctx.api.get(`/crosswords/maps/${map}`, { signal: ctx.signal }); if (!ctx.signal.aborted) pintar(r); } catch (e) {
+    const pedido = primera ?? pedir(); primera = null;
+    try { const r = await pedido; if (!ctx.signal.aborted) { pintar(r); adelantar(ctx, ['jugar']); } } catch (e) {
       if (e?.name === 'AbortError' || ctx.signal.aborted) return;
       if (e?.code === 'locked' && e.details?.reason === 'map') { toast(e.message, { type: 'info' }); ctx.navigate('/crucigramas/mapas', { replace: true }); return; }
       mount(cuerpo, h('div.cruc-mapa__fallo', fallo(ctx, e, cargar)));

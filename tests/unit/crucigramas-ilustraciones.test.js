@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from '../../public/js/art/crucigramas/mapas.js';
 import { POINTS } from '../../public/js/art/crucigramas/puntos.js';
+import { ILLUSTRATED } from '../../public/js/art/crucigramas/adelantar.js';
 import { NEW_MAPS } from '../../tools/crosswords/bank.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url)), DIR = join(PUBLIC, 'img/crucigramas');
@@ -17,6 +18,7 @@ const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q -
 test('cada mapa ilustrado tiene sus cuatro imágenes, sin pasarse de peso, y no sobra ninguna', () => {
   const debe = NEW_MAPS.flatMap((id) => [[`${id}.webp`, ''], [`${id}-1600.webp`, '-1600'], [`s-${id}.webp`, 's-'], [`g-${id}.webp`, 'g-']]);
   assert.deepEqual(readdirSync(DIR).sort(), debe.map(([file]) => file).sort());
+  assert.deepEqual([...ILLUSTRATED].sort(), [...NEW_MAPS].sort(), 'de estos se adelantan las imágenes: los demás no tienen');
   for (const [file, tipo] of debe) {
     const head = readFileSync(join(DIR, file)).subarray(0, 12).toString('latin1');
     assert.match(head, /^RIFF[\s\S]{4}WEBP$/, `${file} no es un WebP`);

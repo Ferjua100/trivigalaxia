@@ -15,7 +15,7 @@ function hoja(alto, ancho, dientes = 5) {
   const lado = (s, k) => { let d = ''; for (let i = 1; i <= dientes; i++) { const t = i / dientes, w = Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.1)) ** 0.8 * ancho * k, y = -alto * t; d += i < dientes ? `Q${f(s * (w + 3))} ${f(y + alto / dientes * 0.55)} ${f(s * w)} ${f(y)}L${f(s * (w - 2.6))} ${f(y + 0.6)}` : `Q${f(s * ancho * 0.34)} ${f(y + alto * 0.1)} 0 ${f(y)}`; } return d; };
   return `M0 0${lado(1, 1)}M0 0${lado(-1, 0.86)}`;
 }
-const contorno = (alto, ancho) => { const [a, b] = hoja(alto, ancho, alto > 30 ? 5 : 3).split(/(?<=.)M/); return [`${a}Z`, `M${b}Z`]; };
+const contorno = (alto, ancho) => { const [a, b] = hoja(alto, ancho, alto > 30 ? 5 : 3).split(/(?!^)M/); return [`${a}Z`, `M${b}Z`]; };
 
 export default {
   // Ni las gafas de la casa de la abuela (ya lleva las suyas) ni la correa del gorro del hotel (le cruzaría los cristales).

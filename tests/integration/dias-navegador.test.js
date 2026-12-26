@@ -76,11 +76,32 @@ test('en el portátil: los días que ha venido, el premio de hoy y el que viene,
   await page.goto(`${srv.url}/#/recompensa-diaria`);
   await page.waitForSelector('.rd-action__btn', { timeout: 30_000 });
   await inSight(page, ['.rd-days', '.rd-big', '.rd-day', '.rd-action__btn', '.rd-action__hint']);
+  await page.evaluate(() => document.documentElement.classList.add('large-text'));
+  await inSight(page, ['.rd-days', '.rd-big', '.rd-day', '.rd-action__btn', '.rd-action__hint']);
+  await page.evaluate(() => document.documentElement.classList.remove('large-text'));
   await labelFits(page, '.rd-action__btn');
   assert.equal(await page.locator('.rd-days').getAttribute('aria-label'), 'Has venido 13 días');
   assert.equal(await words(page, '.rd-big'), 'El premio gordo Entra 1 día más y te llevas el cofre de oro.');
   await collect(page, claimed);
   assert.equal(await words(page, '.rd-next'), '¡Premio de hoy recogido! El próximo día que entres te espera: 300 monedas + 5 gemas + cofre de oro');
   assert.equal(reward().cycleDay, 6);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('el día de la publicación: un aviso que dejó guardado la versión 13 enseña los días de ahora, y el planeta también', OPTS, async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  srv.setNow('2027-01-14T10:30:00Z');
+  const ana = await srv.registerUser({ username: 'Navegante' });
+  srv.db.prepare(`UPDATE users SET login_streak = 12, best_login_streak = 12, flags = '{"tutorialDone":true}' WHERE id = ?`).run(ana.id);
+  const page = await abrir(t, srv, ana, '#/planeta/racha'); if (!page) return;
+  await page.getByText('Has venido 12 días.').first().waitFor({ timeout: 30_000 });      // y no los 2 que pide
+  // la 13 contaba los seguidos: a quien viene los jueves le guardaba un 1
+  await page.evaluate((uid) => localStorage.setItem('tg:inicio:dia-pendiente', JSON.stringify({ uid, day: '2027-01-14', nd: { streak: 1, previousStreak: 1, shieldUsed: false, streakLost: false, rewards: {} } })), ana.id);
+  await page.goto('about:blank');
+  await page.goto(`${srv.url}/#/inicio`);
+  await page.waitForSelector('.inicio-nd', { timeout: 30_000 });
+  assert.equal(await words(page, '.inicio-nd__counter'), 'Has venido 12 días');
+  assert.doesNotMatch(await words(page, '.inicio-nd'), /primer día/);
   assert.deepEqual(page.fallos, []);
 });

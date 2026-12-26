@@ -164,14 +164,11 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
   .topbar__player { flex: none; }      /* el avatar no se encoge: si no, los días que ha venido lo pisan y tapan el número de nivel */
 }
 /* móvil estrecho en el que no cabe todo (360 px con «texto grande», 320 px): se van los «+» de la cartera (tocar las monedas
-   sigue llevando a la tienda) y, en el más estrecho con texto grande, también los días que ha venido, que ya se ven en Inicio */
-@media (max-width: 400px) { html.large-text .topbar .currency__plus { display: none; } html.large-text .topbar .currency { padding-right: .6rem; } }
+   sigue llevando a la tienda) y, con texto grande, también los días que ha venido, que ya se ven en Inicio */
+@media (max-width: 400px) { html.large-text .topbar :is(.currency__plus, .topbar__extra) { display: none; } html.large-text .topbar .currency { padding-right: .6rem; } }
 @media (max-width: 380px) { html.large-text .topbar { gap: var(--sp-2); } html.large-text .topbar .currency { padding-right: .4rem; } }
 @media (max-width: 440px) { html.large-text.dyslexia .topbar .currency__plus { display: none; } html.large-text.dyslexia .topbar .currency { padding-right: .6rem; } }
-@media (max-width: 340px) {
-  .topbar .currency__plus { display: none; } .topbar .currency { padding-right: .6rem; }
-  html.large-text .topbar__extra { display: none; }
-}
+@media (max-width: 340px) { .topbar .currency__plus { display: none; } .topbar .currency { padding-right: .6rem; } }
 
 /* ---------- navegación principal ----------
    móvil/tablet: barra inferior · escritorio (≥1024px): raíl lateral */

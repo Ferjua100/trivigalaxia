@@ -167,7 +167,17 @@
   .rd-top .stage__body { padding: .7rem .9rem; gap: .5rem; }
   .rd-top__lumi { width: 5rem; }
   .rd-info { padding: .55rem .9rem; }
-  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 2rem; height: 2rem; }      /* con letra grande cede el dibujo, no el botón */
+  /* con letra grande el dibujo se pone al lado del número: lo que cede es la casilla, no el botón ni lo que viene después */
+  .large-text .rd-day { min-height: 0; }
+  .large-text .rd-day:not(.rd-day--big) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: .2rem; padding-inline: .2rem; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__label { grid-column: 1 / -1; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 1.7rem; height: 1.7rem; }
+  .large-text .rd-day--big { padding-top: 1.35rem; }      /* el rótulo va suelto arriba: que no lo pise el nombre del cofre */
+  .large-text .rd-day--big .rd-day__art { width: 3.4rem; height: 3rem; }
+  .large-text.dyslexia .rd-day { column-gap: 0; }
+  .large-text.dyslexia .rd-day:not(.rd-day--big) .rd-day__art { width: 1.4rem; height: 1.4rem; }
+  .large-text.dyslexia .rd-day__extra { padding-inline: .15rem .3rem; }
+  .large-text.dyslexia .rd-day--big .rd-day__amount { font-size: var(--fs-md); }
 }
 @media (min-width: 60rem) and (max-height: 38rem) {
   .rd, .rd__grid { gap: .55rem; }
@@ -181,8 +191,7 @@
   .rd-top .stage__body { padding-block: .5rem; gap: .35rem; }
   .rd-top__lumi { width: 4.4rem; }
   .rd-days__icon { width: 3.8rem; height: 3.8rem; }
-  .large-text .rd-day { padding-block: .25rem; }
-  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 1.6rem; height: 1.6rem; }
+  .large-text .rd-day:not(.rd-day--big) { padding-block: .25rem; }
 }
 
 /* Accesibilidad: en alto contraste el día de hoy conserva su fondo dorado (su texto es oscuro); con letra grande o de dislexia los rótulos pueden partir renglón */

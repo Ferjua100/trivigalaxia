@@ -31,7 +31,11 @@ export function keepNewDay(store, me) {
 export function peekNewDay(store, me) {
   const day = keepNewDay(store, me);
   const pending = readJson(PENDING_KEY);
-  if (pending && pending.uid === me.id && pending.day === day && pending.nd) return pending;
+  if (pending && pending.uid === me.id && pending.day === day && pending.nd) {
+    // Los días, los de ahora: el aviso pudo guardarlo la versión 13, que contaba los seguidos
+    const days = me.streak?.current ?? 1;
+    return { ...pending, nd: { streak: days, previousStreak: days - 1, rewards: pending.nd.rewards } };
+  }
   if (pending && (pending.uid !== me.id || pending.day !== day)) { if (pending.uid === me.id) writeJson(PENDING_KEY, null); }
   const seen = readJson(DAY_KEY) ?? {};
   // el aviso se consumió en otra petición (p. ej. al entrar): se celebra igualmente, una vez al día

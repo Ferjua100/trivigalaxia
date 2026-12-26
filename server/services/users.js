@@ -10,6 +10,7 @@ import { v } from '../lib/validate.js';
 import { gameDay, toIso } from '../lib/dates.js';
 import { isBadName } from '../lib/names.js';
 import { normalizeUsername } from '../lib/profanity.js';
+import { isEmptyRewards, mergeRewards } from './rewards.js';
 import { CHOSEN_MODE_IDS } from './solo/rules.js';
 
 /**
@@ -130,6 +131,7 @@ function toUser(row) {
 export default function createUsersService(ctx) {
   const { db } = ctx;
   const adminNames = new Set(ctx.config.ADMIN_USERS.map(normalizeUsername));
+  const upToDate = new Set();      // a quién se le ha repasado ya lo que tiene ganado, desde que arrancó el servidor (registerLoginDay)
   const sql = {
     byId: db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`),
     byNorm: db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE username_norm = ?`),
@@ -307,13 +309,23 @@ export default function createUsersService(ctx) {
   /**
    * Registra que el usuario ha entrado hoy. La primera vez de cada día de juego suma uno a los días que ha venido (da igual
    * los que pasen entre uno y otro), repone cosméticos gratuitos y emite 'login_day' { days }.
+   * Con el día ya contado, la primera vez que ve a cada uno desde que arrancó el servidor le entrega lo que ya tenga ganado:
+   * quien entró por la mañana, antes de publicar, no espera al jueves que viene por lo que le da la migración 585.
    * Lo llama el middleware de autenticación en cada petición; es barata si el día no ha cambiado.
    * @returns {{ changed: boolean, days?: number, rewards?: import('./rewards.js').Rewards }}
    */
   function registerLoginDay(userId) {
     const today = gameDay(ctx.now());
     const row = sql.byId.get(userId);
-    if (!row || row.last_login_day >= today) return { changed: false }; // hoy ya está contado, o el reloj va hacia atrás: no se toca
+    if (!row) return { changed: false };
+    if (row.last_login_day >= today) {         // hoy ya está contado, o el reloj va hacia atrás: no se toca
+      if (upToDate.has(userId)) return { changed: false };
+      const { achievements, progression } = ctx.services;
+      const rewards = ctx.tx(() => mergeRewards(achievements?.evaluateAll(userId), progression.checkUnlocks(userId)));
+      upToDate.add(userId);
+      return isEmptyRewards(rewards) ? { changed: false } : { changed: true, days: loginDaysOf(row), rewards };
+    }
+    upToDate.add(userId);
     return ctx.tx(() => {
       const days = loginDaysOf(row) + 1;
       sql.setLoginDay.run(days, days, today, ctx.now(), userId);
@@ -323,7 +335,7 @@ export default function createUsersService(ctx) {
   }
 
   /**
-   * Convierte el resultado de registerLoginDay en el objeto `newDay` de la API, o null si el día ya estaba contado.
+   * Convierte el resultado de registerLoginDay en el objeto `newDay` de la API, o null si no hay nada que contar.
    * `streak` son los días que ha venido. `shieldUsed` y `streakLost` ya no pasan nunca: los leen las pestañas que se
    * quedaron abiertas con la versión 13.
    */

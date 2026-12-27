@@ -35,8 +35,8 @@ const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json
 // Las de texto escritas después para los contenidos con pocas (docs/DEBERES.md §23.1) van en el mismo archivo desde el 601, sin tope: las otras 100 siguen siendo 100.
 export const EXTRA_TEXT = { firstNumber: 601 };
 export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
-// Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso). Ids desde el 101.
-export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
+// Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso); en los de `goalIn`, lo mismo en las cuatro. Ids desde el 101.
+export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, goalIn: { laboratorio: 30, monumentos: 30 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
 // Formatos nuevos por planeta y dificultad: 10 de unir y 10 entre ordenar y escribir (aviso si faltan; error si faltan más de 2). Ids desde el 201.
 export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
 // Con sonido: no hay mínimo por planeta (docs/SONIDO.md §1). Ids desde el 301.
@@ -225,11 +225,11 @@ export function validateImagePack(pack, id, hasImage, { imageOnly = false, maps 
     mine.forEach((m) => E(`${at}: ${m}`));
     if (!mine.length) valid.push(qu);
   });
-  const { count, tf } = tally(pack.questions);
+  const { count, tf } = tally(pack.questions), goal = (d) => IMAGE_LIMITS.goalIn[id] ?? IMAGE_LIMITS.goal[d];
   for (const d of DIFFICULTY_IDS) {
     if (imageOnly || maps) { if (count[d] < perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, el mínimo es ${perDifficulty}`); }
     else if (count[d] < IMAGE_LIMITS.min[d]) E(`dificultad ${d}: hay ${count[d]} preguntas con imagen, el mínimo es ${IMAGE_LIMITS.min[d]}`);
-    else if (count[d] < IMAGE_LIMITS.goal[d]) W(`dificultad ${d}: hay ${count[d]} preguntas con imagen, se buscan ${IMAGE_LIMITS.goal[d]}`);
+    else if (count[d] < goal(d)) W(`dificultad ${d}: hay ${count[d]} preguntas con imagen, se buscan ${goal(d)}`);
     if (tf[d] > count[d] * LIMITS.maxTrueFalseShare) E(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]} (como mucho el ${LIMITS.maxTrueFalseShare * 100} %)`);
   }
   // Las banderas de países van todas en su planeta (docs/IMAGENES.md §7).

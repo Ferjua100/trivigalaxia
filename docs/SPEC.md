@@ -63,7 +63,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 26 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 28 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -94,7 +94,7 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
   El 24, `mapas` («Planeta Brújula», 600 monedas, `"imageOnly": true, "maps": true`), lleva aquí 200 (50 por dificultad, desde el 001).
 - **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): 200, todas en `mapas`, 50 por dificultad, numeradas desde el 401.
-- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.080 más, 80 por planeta (20 por
+- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.240 más, 80 por planeta (20 por
   dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
   el minijuego «A todo motor» de «El Gran Viaje». En `mates` y `lengua`, 60 más de las tres clases para los contenidos con pocas, y en esos dos, `naturaleza`, `cuerpo` y `geo-espana`, otras 300 (60 en cada uno). En total, 2.533.
 - **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): 200 más, 100 de poner el reloj en `relojes` y 100 de pagar en

@@ -46,8 +46,8 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `public/img/q/<hash>.<svg|webp>` (hash opaco de 12 caracteres: el nombre del fichero NO delata la respuesta) y `content/images.json`
   (`{ "<ref>": { "f": "<fichero>", "w": , "h": } }`). Ningún SVG lleva `<title>`, ids con nombres ni comentarios que delaten. Borra los que ya no se usan.
   `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
-- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 35 MB (32,4 con los mapas de Planeta Brújula; se subió de 33 a 35 al
-  añadir Tictac y Hucha, con dibujos de 2 o 3 KB cada uno). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos.
+- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 40 MB (32,4 con los mapas de Planeta Brújula; se subió de 33 a 35 al
+  añadir Tictac y Hucha, con dibujos de 2 o 3 KB cada uno, y de 35 a 40 al añadir Probeta y Maravilla). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos.
 - Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
   detalle legibles a 90 px en las que puedan ser opción. Texto dentro del dibujo solo si hace falta (números del reloj), con contornos, no `<text>` con
   tipografías que no estén: en `<img>` no se cargan las fuentes de la página.
@@ -89,6 +89,13 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   letra de un solo trazo de `_fino.mjs`, los 58 productos de `_productos.mjs` y `lamina()`, que pone una vez las piezas que se repiten. Para lo nuevo, mejor `reloj-en:pared:3:30` (2 KB) que `reloj:3:30` (14 KB).
 - **Referencias que no dejan mentir**: `tique:`, `presupuesto:`, `bascula:` y `pago:` hacen ellos la cuenta; un total que no cuadra da error (salvo `:mal`, para buscar el fallo). `hoja-mes:` no deja 31 días en junio. `_` en
   una referencia tapa ese dato con una interrogación.
+- **Dibujos de Planeta Probeta** (`families/laboratorio-fuerzas.mjs`, `laboratorio-agua.mjs` y `laboratorio-luz.mjs`): montajes con parámetros (`electrico:`, `imanes:`, `engranes:`, `poleas:`, `tanque:`, `nivel:`, `separar:`,
+  `luz:`, `espejos:`, `macetas:`…). Lo que pasa en cada uno lo calcula `_fisica.mjs`, sin dibujar nada, y de ahí salen el dibujo, la versión `:resuelto` y la respuesta: `node tools/images/respuesta.mjs engranes:16-10-12:h`, o
+  `--preguntas archivo.json` para verla al lado de cada pregunta. Si algo depende de más cosas (una llave puede ser de latón o de acero), la referencia se niega y dice por qué. Las piezas comunes están en `_laboratorio.mjs`.
+- **Dibujos de Planeta Maravilla**: `monumento:` (92), con los nuevos en `families/_monumentos-espana.mjs` y `_monumentos-mundo.mjs`; las piezas que se repiten (sillares, almenas, ojivas, torreones), en `_piedra.mjs`. En
+  `_monumentos-fichas.mjs`, y en el catálogo, está de cada uno un `alt` que no lo delata, qué se puede preguntar y con qué hay que tener cuidado; un monumento sin ficha no se puede usar. En `families/arquitectura.mjs`, las partes
+  y los estilos (`arco:`, `columna:`, `catedral:`, `templo:`, `puente:`, `mezquita:`, `castillo-dentro:`, `piramide-dentro:`), edificios vistos desde arriba (`desde-arriba:`) y cómo se hace un arco (`obra:arco-1` a `arco-4`);
+  en `families/alturas.mjs`, monumentos a escala con sus metros (`alturas:giralda+torre-eiffel`).
 - **Palabras en las referencias**: `_` es un espacio; las tildes salen de las listas `TILDES` (datos.mjs) y `MAS` (_fino.mjs) y de las terminaciones (`-ería`, `-ción`). Si falta una, se escribe con «/» detrás de la letra: `camio/n`, `pin/a`.
 - **Cómo de grande queda la letra**: `lamina()` devuelve `letra`, los píxeles de la letra más pequeña en un móvil de 360 px (hueco de 320 × 190). Lo vigila `tests/unit/imagenes-tictac-hucha.test.js`: 10 como mínimo (en las monedas, el «cént.» puede bajar a 8: la cifra y el color bastan).
 - **`cadena:`** admite cualquier `dibujo:`; que la cadena sea verdad es cosa de quien la escribe. **`balanza:`** y **`grafico:sectores`** no dejan escribir algo falso (pesos que no cuadran, partes que no suman 100).
@@ -183,7 +190,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 

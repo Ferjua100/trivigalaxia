@@ -294,6 +294,61 @@ function clayBand(x0, x1, y, h, step, { band, line, dot }) {
   return [R(x0, y, x1 - x0, h, 0, band), P(`${zig}L${f(x1)} ${f(y + h * 0.78)}`, null, stroke(line, h * 0.13)), dots, P(`M${f(x0)} ${f(y)}H${f(x1)}M${f(x0)} ${f(y + h)}H${f(x1)}`, null, stroke(line, h * 0.08))];
 }
 
+// ───────────────────────── Planeta Probeta ─────────────────────────
+// Un matraz hecho planeta: cristal, tres líquidos en capas que ondean despacio y burbujas que suben y se escapan por el cuello. Su guardián es otro matraz, con gafas de laboratorio y un tubo de ensayo en la mano.
+const withFlask = (pack) => pack.id === 'laboratorio';
+/** Silueta de un matraz: una bola de radio r centrada en (cx, cy) y un cuello de 2·n de ancho que sube hasta `top`. */
+function flaskD(cx, cy, r, n, top) {
+  const x = n * 1.6, dy = Math.sqrt(r * r - x * x), y = cy - dy, k = y - (x - n) * x / dy, v = f(k - n * 0.55);
+  return `M${f(cx - n)} ${f(top)}V${v}Q${f(cx - n)} ${f(k)} ${f(cx - x)} ${f(y)}A${r} ${r} 0 1 0 ${f(cx + x)} ${f(y)}Q${f(cx + n)} ${f(k)} ${f(cx + n)} ${v}V${f(top)}Z`;
+}
+/** Burbuja de radio r en (x, y). */
+const bubble = (x, y, r, more) => g(more, [C(x, y, r, '#FFFFFF', { opacity: 0.5 }), C(x, y, r, null, stroke('#FFFFFF', Math.max(1, r * 0.3), { opacity: 0.9 })), C(x - r * 0.32, y - r * 0.32, r * 0.28, '#FFFFFF')]);
+/** Tubo de ensayo de h de alto, centrado en (0, 0) y con la boca arriba. `full` = parte llena; `level` = cuánto se tuerce el líquido. */
+function testTube(d, h, color, edge, { full = 0.6, level = 0, w = h * 0.36 } = {}) {
+  const x = w / 2, y = h / 2, top = y - (h - 6) * full, tube = `M${f(-x)} ${f(-y + 3)}V${f(y - x)}A${f(x)} ${f(x)} 0 0 0 ${f(x)} ${f(y - x)}V${f(-y + 3)}Z`;
+  return [
+    P(tube, '#F2FFFB', { opacity: 0.92 }),
+    full > 0 ? g({ 'clip-path': d.clip(P(tube)) }, [P(`M${f(-x)} ${f(top + level)}Q0 ${f(top - 1.5)} ${f(x)} ${f(top - level)}V${f(y + 2)}H${f(-x)}Z`, color), P(`M${f(-x)} ${f(top + level)}Q0 ${f(top - 1.5)} ${f(x)} ${f(top - level)}`, null, stroke(tint(color, 0.6), 2.2))]) : null,
+    P(tube, null, stroke(edge, 2.6)), R(-x - 3.2, -y - 1.4, w + 6.4, 6.4, 3.2, '#F2FFFB', stroke(edge, 2.6)),
+    P(`M${f(-x * 0.42)} ${f(-y + 10)}V${f(y - x - 3)}`, null, stroke('#FFFFFF', 2.6, { opacity: 0.9 })),
+  ];
+}
+/** Las gafas de laboratorio del guardián, para una cara centrada en (100, 104): el cristal va detrás de los ojos y la montura, delante. */
+const GOGGLES = 'M60 91Q100 82 140 91Q148 93 147 104Q145 123 129 123.500Q113 124 107 115Q100 107 93 115Q87 124 71 123.500Q55 123 53 104Q52 93 60 91Z';
+
+// ───────────────────────── Planeta Maravilla ─────────────────────────
+// Un mundo pequeño al que le crecen monumentos por todas partes y que rueda muy despacio con ellos encima. Su guardián es una torre de piedra con tejadillos, puerta con rastrillo y una llave en la mano.
+const withLandmarks = (pack) => pack.id === 'monumentos';
+/** Borde de dentro de la hierba: una rosca de n ondas, de radio r − w a r − w / 2, centrada en (0, 0). */
+function meadowD(r, w, n) {
+  let d = '';
+  for (let i = 0; i <= n; i++) { const [x, y] = polar(0, 0, r - w, i * 360 / n), [qx, qy] = polar(0, 0, r - (i % 2 ? w * 2 : w * 0.7), (i - 0.5) * 360 / n); d += i ? `Q${qx} ${qy} ${x} ${y}` : `M${x} ${y}`; }
+  return d + 'Z';
+}
+/** Siete monumentos de juguete, de pie en (0, 0) y hacia arriba: torre de hierro, cúpula, pirámide, castillo, templo, acueducto y pagoda. */
+function landmarks(tone, edge) {
+  const [cream, sand, coral, sea, rose, white] = ['#FFE9C2', '#FFC861', '#FF8566', '#45D3C1', '#F4558F', '#FFFFFF'].map(tone), o = stroke(edge, 2.3);
+  const arch = (x, w, y0, y1) => `M${f(x - w / 2)} ${y0}V${f(y1 + w / 2)}A${f(w / 2)} ${f(w / 2)} 0 0 1 ${f(x + w / 2)} ${f(y1 + w / 2)}V${y0}Z`;
+  return [
+    [P('M-15.500 5Q-6-14-3.600-43H3.600Q6-14 15.500 5H8.600Q0-9-8.600 5Z', coral, o), R(-10.6, -16, 21.2, 4.6, 1.6, tint(coral, 0.4), o), R(-6.8, -30, 13.6, 4, 1.4, tint(coral, 0.4), o), P('M0-43V-50', null, stroke(edge, 3))],
+    [P('M0-43V-49', null, stroke(edge, 3)), R(-17, -14, 34, 19, 1.6, white, o), P('M-12.500-14C-21-26-8-31 0-44C8-31 21-26 12.500-14Z', sea, o), P('M-9.600-19C-12-25-5-29-1.600-34', null, stroke('#FFFFFF', 2.6, { opacity: 0.75 })), P(`${arch(0, 9, 5, -9)}${arch(-11, 4.4, -1, -8.6)}${arch(11, 4.4, -1, -8.6)}`, edge)],
+    [P('M-26 5L0-33L26 5Z', sand, o), P('M0-30.600L23 4H8Z', shade(sand, 0.24)), P('M-10.600-14H-1M-17-4.600H1.600', null, stroke(edge, 1.8, { opacity: 0.55 })), P('M-26 5L0-33L26 5Z', null, o)],
+    [P('M-19 5V-33H-14.600V-28.600H-10.400V-33H-6V-19H-2.400V-23H2.400V-19H6V-33H10.400V-28.600H14.600V-33H19V5Z', cream, o), P(`${arch(0, 11, 5, -9)}${arch(-12.4, 3.8, -13, -22)}${arch(12.4, 3.8, -13, -22)}`, edge)],
+    [R(-19.5, -21, 39, 20, 0, shade(cream, 0.5)), [-17, -5.7, 5.7, 17].map((x) => R(x - 2.7, -21, 5.4, 21, 0.8, white, stroke(edge, 1.9))), R(-24, -2.6, 48, 7.6, 1.6, white, o), P('M-25-20.500L0-36L25-20.500Z', cream, o)],
+    [P(`M-26 5V-29H26V5Z${[-16.4, 0, 16.4].map((x) => arch(x, 11, 5, -13)).join('')}${[-18.6, -6.2, 6.2, 18.6].map((x) => arch(x, 7, -17, -25)).join('')}`, sand, { 'fill-rule': 'evenodd', ...o })],
+    [[[11, -12, 17], [8.6, -26, 14], [6.2, -39, 12]].map(([x, y, h]) => R(-x, y, x * 2, h, 0, cream, o)), P('M-21-9Q-13-13-9.600-19H9.600Q13-13 21-9Q0-13-21-9ZM-17-23.600Q-10-27-7.400-32H7.400Q10-27 17-23.600Q0-27-17-23.600ZM-13.500-36.600Q-5-40 0-50Q5-40 13.500-36.600Q0-40-13.500-36.600Z', rose, o), P(arch(0, 6.4, 5, -5), edge)],
+  ];
+}
+/** Torrecilla del guardián, de pie en (0, 0), con su tejado de punta (o sin él, si se le ha caído). */
+const turret = (stone, roof, edge, { bare = false } = {}) => [R(-10, -24, 20, 30, 2, stone, stroke(edge, 3)), P('M-2.600-9V-14A2.600 2.600 0 0 1 2.600-14V-9Z', edge), bare ? null : roofCone(roof, edge)];
+const roofCone = (color, edge) => [P('M-15-22Q-4-30 0-50Q4-30 15-22Q0-17-15-22Z', color, stroke(edge, 3)), P('M-8.500-25Q-2.500-31 0-40', null, stroke('#FFFFFF', 2.4, { opacity: 0.6 }))];
+/** Llave antigua de h de alto, centrada en (0, 0): el anillo arriba y los dientes abajo. */
+function bigKey(h, color, edge) {
+  const y = h / 2, r = h * 0.17, shape = () => [C(0, -y + r, r), P(`M0 ${f(-y + r * 2)}V${f(y)}M0 ${f(y - 1)}H${f(h * 0.2)}M0 ${f(y - h * 0.17)}H${f(h * 0.15)}`)];
+  return [g({ fill: 'none', ...stroke(edge, h * 0.19) }, shape()), g({ fill: 'none', ...stroke(color, h * 0.1) }, shape()), P(`M${f(-r * 0.75)} ${f(-y + r * 0.6)}A${f(r)} ${f(r)} 0 0 1 ${f(r * 0.2)} ${f(-y)}`, null, stroke('#FFFFFF', h * 0.04, { opacity: 0.9 }))];
+}
+
 // ───────────────────────── planeta ─────────────────────────
 function grey(c, amt = 0.78) { const [h, s, l] = hsl(c); return mix(fromHsl(h, s * (1 - amt), l * 0.62 + 0.06), '#2A3270', 0.42); }
 
@@ -307,8 +362,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const raw = pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C'];
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
-  const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack);
-  const rad = hasRings ? 54 : flags || compass || box ? 57 : clock ? 60 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : 100;     // más abajo si arriba va algo: el mástil, las campanas o la moneda
+  const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack);
+  const rad = hasRings ? 54 : flags || compass || box ? 57 : clock || flask ? 60 : marvel ? 50 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : flask ? 120 : 100;     // más abajo si arriba va algo: el mástil, las campanas, la moneda o el cuello del matraz
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
   const anim = animated && !locked;
   const d = defs();
@@ -320,7 +375,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   // ── superficie ──
   const off = rnd.r(0, TILE - H);
   const own = clock ? [0.16, 0.42, 0.68].map((k, i) => P(bandD(H * k, H * (k + 0.15), 4, 2, i * 2, 5, 3, i), mix(c0, i % 2 ? c1 : c2, 0.16)))       // nubes suaves: encima van las cifras
-    : box ? [P(blobD(rnd, 40, H * 0.12, 26, 9) + blobD(rnd, 170, H * 0.16, 30, 8) + blobD(rnd, 96, H * 0.93, 34, 7), shade(c0, 0.16), { opacity: 0.5 }), clayBand(0, TILE, H * 0.64, H * 0.24, 33, { band: c1, line: tint(c0, 0.8), dot: c2 })] : null;
+    : box ? [P(blobD(rnd, 40, H * 0.12, 26, 9) + blobD(rnd, 170, H * 0.16, 30, 8) + blobD(rnd, 96, H * 0.93, 34, 7), shade(c0, 0.16), { opacity: 0.5 }), clayBand(0, TILE, H * 0.64, H * 0.24, 33, { band: c1, line: tint(c0, 0.8), dot: c2 })]
+    : flask || marvel ? [] : null;      // lo suyo va aparte: los líquidos del matraz y el suelo de Maravilla
   const t = own ? { tex: own } : TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
   const layer = (nodes, cls) => {
     if (!nodes?.length) return null;
@@ -329,12 +385,30 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     return g({ transform: `translate(${f(cx - rad - off)} ${cy - rad})` }, [g({ class: cls }, [use(id), use(id, { x: TILE })])]);
   };
   const speed = ['tga-scroll', 'tga-scroll tga-scroll--b', 'tga-scroll tga-scroll--c'][rnd.i(0, 2)];
-  const clip = d.clip(C(cx, cy, rad));
-  const sphere = [
+  const glass = flask ? flaskD(cx, cy, rad, 18, 38) : null, glow = tint(c1, 0.45), clip = d.clip(flask ? P(glass) : C(cx, cy, rad));
+  const around = (nodes) => g({ transform: `translate(${cx} ${cy})` }, [g({ class: anim ? 'tga-turn' : null }, nodes)]);
+  const sphere = flask ? [      // cristal, líquidos en capas y burbujas
+    C(cx, cy, rad + 11, d.rad([[0.8, glow, 0], [f(rad / (rad + 11)) - 0.02, glow, locked ? 0.12 : 0.5], [1, glow, 0]], 0.5, 0.5, 0.5)),
+    P(glass, d.lin([[0, '#FFFFFF', locked ? 0.2 : 0.5], [1, tone('#BDF3FF'), locked ? 0.2 : 0.6]])),
+    g({ 'clip-path': clip }, [
+      g({ opacity: locked ? 0.6 : 1 }, [[0.35, c0, 'tga-scroll'], [0.55, c2, 'tga-scroll tga-scroll--c'], [0.77, mix(c1, c2, 0.12), 'tga-scroll tga-scroll--b']].map(([k, c, cls], i) => layer([P(bandD(H * k, H + 8, 2.8, 4 - i, i * 2.2, 0, 1, 0), c, stroke(c, 1)), P(bandD(H * k, H * k + 4, 2.8, 4 - i, i * 2.2), tint(c, 0.5), stroke(tint(c, 0.5), 1))], cls))),
+      locked ? null : [[66, 146, 4.4, 'a'], [84, 160, 3, 'b'], [126, 150, 5.2, 'c'], [112, 116, 3.6, 'b'], [74, 118, 2.8, 'c'], [102, 62, 4, 'a']].map(([x, y, r, k]) => bubble(x, y, r, { class: anim ? `tga-bub tga-bub--${k}` : null })),
+      C(cx, cy, rad, d.rad([[0, dark, 0], [0.62, dark, 0], [0.86, dark, 0.26], [1, dark, 0.58]], 0.32, 0.28, 0.9)),
+      P(glass, null, stroke('#FFFFFF', 6, { opacity: locked ? 0.12 : 0.4 })),
+    ]),
+    P(`M${polar(cx, cy, rad - 11, 172).join(' ')}A${rad - 11} ${rad - 11} 0 0 1 ${polar(cx, cy, rad - 11, 232).join(' ')}M${polar(cx, cy, rad - 11, 156).join(' ')}A${rad - 11} ${rad - 11} 0 0 1 ${polar(cx, cy, rad - 11, 161).join(' ')}M89 47V66`, null, stroke('#FFFFFF', 6, { opacity: locked ? 0.3 : 0.85 })),
+    P(`M${cx + 35} ${cy - 14}h12M${cx + 41} ${cy}h9M${cx + 35} ${cy + 14}h12`, null, stroke('#FFFFFF', 3, { opacity: locked ? 0.3 : 0.85 })),
+    P(glass, null, stroke(ink(c1, 0.62), 2.8)),
+    R(cx - 26, 30, 52, 12, 6, locked ? tint(c0, 0.2) : '#F2FFFB', stroke(ink(c1, 0.62), 2.8)), P(`M${cx - 18} 34.500H${cx + 4}`, null, stroke('#FFFFFF', 2.4, { opacity: locked ? 0.3 : 1 })),
+  ] : [
     C(cx, cy, rad + 11, d.rad([[0, c0, 0], [f(rad / (rad + 11)) - 0.02, c0, locked ? 0.12 : 0.42], [1, c0, 0]], 0.5, 0.5, 0.5)),
     C(cx, cy, rad, d.rad([[0, tint(c0, 0.3)], [0.55, c0], [1, mix(c0, c1, 0.85)]], 0.34, 0.3, 0.85)),
     g({ 'clip-path': clip }, [
       g({ opacity: locked ? 0.5 : 1 }, [layer(t.tex, speed), layer(t.clouds, 'tga-scroll tga-scroll--fast')]),
+      marvel ? around([      // la hierba del borde, donde crecen los monumentos, y unas cuantas piedras a la vista
+        P(`${meadowD(rad, 7.5, 14)}M${-rad - 4} 0A${rad + 4} ${rad + 4} 0 1 0 ${rad + 4} 0A${rad + 4} ${rad + 4} 0 1 0 ${-rad - 4} 0Z`, tone('#7EDC7A'), { 'fill-rule': 'evenodd', ...stroke(shade(tone('#7EDC7A'), 0.35), 1.6) }),
+        [[26, 20], [26, 96], [27, 168], [25, 236], [27, 304], [7, 60]].map(([r, a], i) => { const [x, y] = polar(0, 0, r, a); return g({ transform: `translate(${x} ${y}) rotate(${a + 90})`, fill: i % 2 ? tint(c0, 0.32) : mix(c0, c1, 0.3) }, [R(-9.4, -6.4, 9.2, 5.4, 2), R(1, -6.4, 7.4, 5.4, 2), R(-5, 0.4, 11, 5.4, 2)]); }),
+      ]) : null,
       compass ? g({ transform: `rotate(16 ${cx} ${cy})` }, [graticule(cx, cy, rad, '#FFFFFF', 2.2, locked ? 0.25 : 0.55)]) : null,
       hasRings ? g({ transform: `rotate(${f(tilt)} ${cx} ${cy})` }, [E(cx, cy + rad * 0.2, rad * 1.5, rad * 0.26, dark, { opacity: 0.22 })]) : null,
       C(cx, cy, rad, d.rad([[0, dark, 0], [0.52, dark, 0], [0.8, dark, 0.34], [1, dark, 0.72]], 0.3, 0.26, 0.9)),
@@ -409,6 +483,12 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     ] });
     deco.push({ node: g({ transform: `translate(${cx} ${f(y)})` }, [slot.back, g({ 'clip-path': d.clip(P(slot.clip)) }, slot.coin), P('M-19 6.600H19', null, stroke(tint(gold, 0.6), 1.6))]) });
   }
+  if (flask && !locked) deco.push({ behind: true, node: [[93, 20, 4.6, 'a'], [107, 14, 3.4, 'c'], [98, 8, 2.6, 'b']].map(([x, y, r, k]) => bubble(x, y, r, { class: anim ? `tga-bub tga-bub--${k} tga-bub--out` : null })) });
+  if (marvel) {     // siete monumentos alrededor y, entre uno y otro, un arbolito
+    const edge = ink(c1, 0.5), leaf = tone('#7EDC7A'), step = 360 / 7;
+    deco.push({ behind: true, node: around(landmarks(tone, edge).map((node, i) => { const a = i * step, [x, y] = polar(0, 0, rad - 1, a - 90), [tx, ty] = polar(0, 0, rad + 5, a + step / 2 - 90); return [
+      g({ transform: `translate(${tx} ${ty})` }, [C(0, 0, 6.4, leaf, stroke(edge, 2.2)), C(-1.8, -1.8, 2.2, tint(leaf, 0.5))]), g({ transform: `translate(${x} ${y}) rotate(${f(a)}) scale(.95)` }, node)]; })) });
+  }
   if (style === 'crystals') {
     const angs = [rnd.r(-70, -40), rnd.r(-150, -120), rnd.r(15, 45), rnd.r(120, 160)];
     angs.forEach((a, i) => {
@@ -440,7 +520,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── lunas ──
   const moons = [];
-  const nMoons = locked || flags || compass || clock ? 0 : box ? 2 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
+  const nMoons = locked || flags || compass || clock || flask || marvel ? 0 : box ? 2 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
   for (let i = 0; i < nMoons; i++) {
     const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = box ? 14 - i * 34 : rnd.r(-26, 26) + i * 40;
     const moon = () => (box ? g(null, starCoin(12 - i * 2.5)) : g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]));
@@ -477,7 +557,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 }
 
 // ───────────────────────── jefes (guardianes) ─────────────────────────
-// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac y Hucha, además, con los suyos).
+// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac, Hucha, Probeta y Maravilla, además, con los suyos).
 const BODY = {
   rings: 'M100 52C140 52 160 82 160 114C160 148 136 170 100 170C64 170 40 148 40 114C40 82 60 52 100 52Z',
   stripes: 'M100 44C132 44 150 76 152 112C154 150 132 172 100 172C68 172 46 150 48 112C50 76 68 44 100 44Z',
@@ -489,13 +569,15 @@ const BODY = {
   lava: 'M82 54H118C132 54 140 64 144 78L162 140C168 160 154 172 136 172H64C46 172 32 160 38 140L56 78C60 64 68 54 82 54Z',
   ice: 'M100 50C112 40 124 54 134 56C150 60 160 78 158 96C168 112 164 140 150 154C138 170 118 172 100 172C82 172 62 170 50 154C36 140 32 112 42 96C40 78 50 60 66 56C76 54 88 40 100 50Z',
 };
+/** Los guardianes de Probeta y Maravilla tienen silueta propia: un matraz y una torre con almenas. */
+const FLASK_BODY = flaskD(100, 118.5, 55, 20, 44), TOWER_BODY = 'M51 61Q51 58 54 58H64Q67 58 67 61V68H81V58H119V68H133V61Q133 58 136 58H146Q149 58 149 61V92L155 152Q157 172 137 172H63Q43 172 45 152L51 92Z';
 
 /**
  * Guardián simpático del planeta. mood: 'desafiante' | 'danado' | 'vencido' (alias: defiant, hurt, defeated).
  */
 export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false, title } = {}) {
   const style = BODY[pack.style] ? pack.style : 'spots';
-  const flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack);
+  const flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack);
   const own = (pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C']).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const [c0, c1, c2] = clock ? [tint(own[1], 0.26), own[1], own[2]] : own;      // el de Tictac es la caja del reloj: el color claro de su planeta se queda para la esfera
   mood = { defiant: 'desafiante', hurt: 'danado', 'dañado': 'danado', defeated: 'vencido' }[mood] ?? mood;
@@ -511,9 +593,9 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const o = (w = 3) => stroke(I, w);
   const ko = mood === 'vencido', hurt = mood === 'danado';
   const flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
-  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), custom = flags || compass || clock || box, cyclops = !custom && rnd() < 0.22, tail = !custom && rnd() > 0.5;
-  const clip = d.clip(P(BODY[style]));
-  const bodyTop = { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
+  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), custom = flags || compass || clock || box || flask || marvel, cyclops = !custom && rnd() < 0.22, tail = !custom && rnd() > 0.5;
+  const shape = flask ? FLASK_BODY : marvel ? TOWER_BODY : BODY[style], clip = d.clip(P(shape));
+  const bodyTop = flask ? 40 : marvel ? 60 : { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
 
   // ── detrás del cuerpo: cola, cuernos, pinchos ──
   const back = [];
@@ -536,6 +618,10 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * 40} ${ko ? 58 : 54}) rotate(${sg * (ko ? 74 : hurt ? 50 : 28)})` }, [g({ class: animated && !ko ? 'tga-wob' : null }, alarmBell(20, pop, ink(pop, 0.46), 3))])));
   } else if (box) {         // orejas de osito
     back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * (ko ? 52 : 44)} ${ko ? 78 : hurt ? 70 : 63})` }, clayEar(17, G0, mix(c0, c1, 0.62), I, 3))));
+  } else if (flask) {       // la espuma que rebosa por el cuello: mucha, poca o ninguna
+    back.push(ko ? null : g({ class: animated ? 'tga-beat' : null, fill: tint(c2, 0.72), ...o(2.8) }, (hurt ? [[75, 45, 8], [126, 44, 7]] : [[66, 48, 9], [134, 48, 9], [73, 36, 11], [127, 36, 11], [86, 27, 8], [114, 27, 8]]).map(([x, y, r]) => C(x, y, r))));
+  } else if (marvel) {      // torrecillas con tejado de punta: tiesas, torcidas o sin tejado
+    back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * 40} ${ko ? 70 : 64}) rotate(${sg * (ko ? 40 : hurt ? 24 : 7)})` }, turret(mix(c0, c1, 0.18), pop, I, { bare: ko && sg > 0 }))));
   } else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
   if (style === 'crystals') back.push([[-28, 70, 76], [0, 100, 50], [26, 130, 74], [-52, 52, 104], [50, 148, 102]].map(([rot, x, y], i) => g({ transform: `translate(${x} ${y}) rotate(${rot})` }, [
     P('M-9 6L-7-18L0-30L7-18L9 6Z', i % 2 ? tint(c0, 0.3) : pop, o(2.6)), P('M0-30L7-18L9 6H0Z', shade(i % 2 ? c0 : pop, 0.25), { opacity: 0.55 }), P('M-4-16V-4', null, stroke('#FFFFFF', 2, { opacity: 0.8 })),
@@ -544,7 +630,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   if (style === 'lava') back.push(g({ class: animated && !ko ? 'tga-flame' : null }, [
     P('M78 60C70 44 82 40 80 26C90 32 92 40 96 34C98 26 102 22 104 16C112 26 110 36 116 40C120 34 120 30 124 26C130 40 130 50 122 60Z', d.lin([[0, '#FFF3B0'], [0.5, mix(pop, '#FF9F1C', 0.4)], [1, pop]]), o(2.6)),
   ]));
-  if (style === 'continents' && !compass) back.push(g({ class: animated ? 'tga-wob' : null }, [P('M100 58Q98 44 104 36', null, stroke(I, 7)), P('M100 58Q98 44 104 36', null, stroke(shade(pop, 0.3), 3)), P('M104 37C110 18 132 16 142 22C136 38 120 44 104 37Z', pop, o(2.6)), P('M104 37C92 26 76 30 70 38C80 48 94 46 104 37Z', tint(pop, 0.2), o(2.6))]));
+  if (style === 'continents' && !compass && !marvel) back.push(g({ class: animated ? 'tga-wob' : null }, [P('M100 58Q98 44 104 36', null, stroke(I, 7)), P('M100 58Q98 44 104 36', null, stroke(shade(pop, 0.3), 3)), P('M104 37C110 18 132 16 142 22C136 38 120 44 104 37Z', pop, o(2.6)), P('M104 37C92 26 76 30 70 38C80 48 94 46 104 37Z', tint(pop, 0.2), o(2.6))]));
   if (style === 'rings') back.push(g({ transform: 'rotate(-14 100 120)' }, [P('M22 120A78 20 0 0 1 178 120', null, stroke(I, 14)), P('M22 120A78 20 0 0 1 178 120', null, stroke(pop, 9))]));
 
   // el mapa del guardián de Brújula
@@ -558,6 +644,11 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   // el reloj de arena del guardián de Tictac y la moneda grande que levanta el de Hucha
   const ownGlass = !clock || ko ? null : hurt ? g({ transform: 'translate(174 112) rotate(38)' }, hourglass(48, { left: 0.12 })) : g({ transform: 'translate(170 60) rotate(10)' }, hourglass(54));
   const ownCoin = !box || ko ? null : g({ transform: hurt ? 'translate(168 116) rotate(24)' : 'translate(170 62) rotate(10)' }, starCoin(hurt ? 17 : 21));
+
+  // el tubo de ensayo del guardián de Probeta y la llave del de Maravilla
+  const ownTube = !flask || ko ? null : hurt ? [g({ transform: 'translate(173 117) rotate(152)' }, testTube(d, 46, '#FF9F1C', I, { full: 0 })), g({ fill: '#FF9F1C', ...o(2) }, [P('M185 145c-5 7-6 10.500-2 12.500s8-1 6-5.500Z'), P('M179 163c-4 5.500-4.600 8.500-1.400 10s6.200-1 4.600-4.600Z')])]
+    : [g({ transform: 'translate(170 64) rotate(12)' }, testTube(d, 54, '#FF9F1C', I)), [[176, 26, 4.4, 'a'], [184, 16, 3, 'b'], [172, 13, 2.4, 'c']].map(([x, y, r, k]) => bubble(x, y, r, { class: animated ? `tga-bub tga-bub--${k} tga-bub--out` : null }))];
+  const ownKey = !marvel || ko ? null : g({ transform: hurt ? 'translate(167 116) rotate(34)' : 'translate(170 64) rotate(12)' }, bigKey(hurt ? 50 : 60, COIN, ink(COIN, 0.42)));
 
   const buckle = () => [C(0, 0, 17, BRASS, stroke(ink(BRASS, 0.5), 2.8)), C(0, 0, 12.6, '#FFFFFF', stroke(ink(BRASS, 0.5), 1.6)), g({ transform: `rotate(${ko ? 130 : hurt ? 70 : 0})` }, rose(11.4))];
 
@@ -586,11 +677,22 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     belly.length = 0;
     belly.push(C(100, 113, 53, null, stroke(I, 7)), C(100, 113, 53, d.rad([[0, tint(own[0], 0.5)], [0.7, own[0]], [1, mix(own[0], c1, 0.28)]]), stroke(pop, 3.4)),
       Array.from({ length: 12 }, (_, i) => P(`M${at(i, 48).join(' ')}L${at(i, i % 3 ? 45 : 40.5).join(' ')}`, null, stroke(I, i % 3 ? 2.4 : 4))));
+  } else if (flask) {       // los líquidos: hasta arriba si te desafía, y casi vacío cuando se rinde
+    belly.length = 0;
+    const [a, b, e] = ko ? [null, 150, 160] : hurt ? [112, 134, 156] : [86, 121, 152];
+    belly.push(g({ transform: `translate(-32 0) rotate(${ko ? 7 : hurt ? -9 : 0} 132 130)` }, [[a, c0], [b, c2], [e, c1]].map(([y, c], i) => (y ? [P(bandD(y, 230, 3, 4 - i, i * 2.2 + 1, 0, 1, 0), c), P(bandD(y, y + 4.4, 3, 4 - i, i * 2.2 + 1), tint(c, 0.5))] : null))),
+      ko ? null : [[62, 142, 4.6, 'a'], [78, 158, 3.2, 'b'], [137, 146, 5, 'c'], [122, 162, 3, 'a']].map(([x, y, r, k]) => bubble(x, y, r, { class: animated ? `tga-bub tga-bub--${k}` : null })));
+  } else if (marvel) {      // piedras a la vista y la puerta: con el rastrillo echado, torcido o abierta de par en par
+    belly.length = 0;
+    belly.push(g({ fill: mix(c0, c1, 0.26) }, [[56, 78], [130, 82], [58, 138], [131, 128], [62, 160]].map(([x, y]) => [R(x, y, 11, 6.6, 2), R(x + 12.4, y, 7, 6.6, 2), R(x + 4, y + 8, 12, 6.6, 2)])),
+      P('M80 176V155A20 20 0 0 1 120 155V176Z', ko ? '#FFE9A8' : '#3A2350', o(4)),
+      g({ 'clip-path': d.clip(P('M80 176V155A20 20 0 0 1 120 155V176Z')) }, g({ transform: ko ? 'translate(0 -30)' : hurt ? 'rotate(9 100 150) translate(0 -7)' : null }, [P('M87 130V171M100 130V171M113 130V171M76 146H124M76 159H124', null, stroke('#D9C9F2', 3.6)), [87, 100, 113].map((x) => P(`M${x - 3.6} 169H${x + 3.6}L${x} 176Z`, '#D9C9F2'))])),
+      P('M80 176V155A20 20 0 0 1 120 155V176', null, o(3.4)));
   } else if (box) belly.splice(0, belly.length, P(blobD(rnd, 66, 84, 16, 7) + blobD(rnd, 146, 104, 10, 12), shade(c0, 0.16), { opacity: 0.45 }), clayBand(37, 163, 140, 22, 18, { band: c1, line: tint(c0, 0.8), dot: pop }));
   else belly.push(E(100, 142, 34, 26, bc, { opacity: style === 'crystals' ? 0.5 : 0.75 }));
 
   // ── cara ──
-  const ey = clock ? 97 : 104, ex = cyclops ? 0 : 23, er = cyclops ? 15 : 11.5;
+  const ey = clock ? 97 : marvel ? 94 : 104, ex = cyclops ? 0 : 23, er = cyclops ? 15 : 11.5;
   const eyes = [];
   const sides = cyclops ? [0] : [-1, 1];
   for (const sg of sides) {
@@ -602,7 +704,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const brow = ko ? null : hurt
     ? P(cyclops ? 'M84 82Q100 76 116 84' : 'M64 88Q74 80 88 84M112 82Q124 78 136 86', null, stroke(I, 5))
     : P(cyclops ? 'M80 80L100 88L120 80' : 'M62 80L90 91M138 80L110 91', null, stroke(I, 6.5));
-  const my = box ? 124 : clock ? (ko ? 137 : 131) : 128;
+  const my = box ? 124 : clock ? (ko ? 137 : 131) : flask ? 135 : marvel ? 117 : 128;
+  const goggles = flask ? { transform: ko ? 'translate(101 66) rotate(11) scale(.74) translate(-100 -104)' : hurt ? 'rotate(-7 100 104)' : null } : null;
   let mouth;
   if (ko) mouth = [P(`M86 ${my}Q100 ${my - 8} 114 ${my}`, null, stroke(DK, 4)), P(`M100 ${my - 3}c-7 0-8 14 0 14s7-14 0-14Z`, '#FF7A9A', stroke(ink('#FF7A9A', 0.6), 2))];
   else if (hurt) mouth = [P(`M82 ${my + 2}q4.5-6 9 0t9 0t9 0t9 0`, null, stroke(DK, 4))];
@@ -612,8 +715,10 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     mouth.push(teeth === 0 ? tooth(108) : teeth === 1 ? [tooth(84), tooth(109)] : R(93, my + 0.4, 14, 7.5, 2.4, '#FFFFFF', stroke(DK, 1.6)));
   }
   const faceG = g(null, [
-    g({ fill: '#FF7FA5', opacity: 0.55 }, [E(62, 122, 10, 6.4), E(138, 122, 10, 6.4)]),
-    g({ class: animated && !ko ? 'tga-blink' : null }, eyes), clock && brow ? g({ transform: 'translate(0 -7)' }, brow) : brow, mouth,
+    flask ? g(goggles, P(GOGGLES, '#D8FBFF', { opacity: 0.6 })) : g({ fill: '#FF7FA5', opacity: 0.55, transform: marvel ? 'translate(0 -9)' : null }, [E(62, 122, 10, 6.4), E(138, 122, 10, 6.4)]),
+    g({ class: animated && !ko ? 'tga-blink' : null }, eyes),
+    flask ? g(goggles, [ko ? null : [stroke(I, 11), stroke('#FF9F1C', 6)].map((w) => P('M53 101L38 97.500M147 101L162 97.500', null, w)), P(GOGGLES, null, stroke(I, 9)), P(GOGGLES, null, stroke('#FF9F1C', 4.6)), P('M62 100L67 94M66 106L75 95M112 100L117 94', null, stroke('#FFFFFF', 2.6, { opacity: 0.9 }))]) : null,
+    (clock || flask || marvel) && brow ? g({ transform: `translate(0 -${clock ? 7 : 9})` }, brow) : brow, mouth,
     // el bigote son las dos agujas: hacia arriba si está contento y colgando (a las ocho y veinte) si le va mal
     clock ? g({ transform: 'translate(100 117)' }, [clockHand(27, 5, c1, I), clockHand(37, 4.2, '#FF5A4F', I)].map((n, i) => g({ transform: `rotate(${(i ? 1 : -1) * (ko ? 122 : hurt ? 108 : 82)})` }, n)).concat(C(0, 0, 5, pop, stroke(I, 2.2)))) : null,
   ]);
@@ -629,6 +734,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     if (compass) fx.push(g({ transform: 'translate(68 180) rotate(-8)' }, chart(50, 20)), g({ transform: 'translate(114 176) rotate(20) scale(.8)' }, buckle()));
     if (clock) fx.push(g({ transform: 'translate(70 181) rotate(84)' }, hourglass(44, { left: 0 })));
     if (box) fx.push([[60, 182, 9], [77, 185, 8], [118, 184, 9.5], [137, 181, 7.5]].map(([x, y, r]) => g({ transform: `translate(${x} ${y}) rotate(${x}) scale(1 .82)` }, starCoin(r))));
+    if (flask) fx.push(E(82, 185, 32, 6.4, '#FF9F1C', o(2.4)), E(72, 183.600, 9, 1.8, '#FFFFFF', { opacity: 0.6 }), g({ transform: 'translate(92 180) rotate(-82)' }, testTube(d, 46, c2, I, { full: 0 })));
+    if (marvel) fx.push(g({ transform: 'translate(62 182) rotate(-98) scale(.92)' }, bigKey(52, COIN, ink(COIN, 0.42))), g({ transform: 'translate(140 188) rotate(-72) scale(.8)' }, roofCone(pop, I)));
     if (flags) fx.push(bunting((t) => [44 + 98 * t, 164 + 46 * t * (1 - t) + 10 * t], 7, 14, flagCols, { edge: c1 }));
     fx.push(crown('translate(160 174) rotate(24) scale(0.9)'));
     fx.push(g({ transform: 'translate(29 150) rotate(-15)' }, [P('M0 0V-64', null, stroke('#6B4423', 6.5)), P('M0 0V-64', null, stroke('#C08A4E', 3)), P('M1-63Q10-70 18-63T34-61V-41Q26-45 18-41T1-41Z', '#FFFFFF', stroke('#8E9BD8', 2.6)), P('M6-56Q12-60 17-56', null, stroke('#DCE4FF', 2))]));
@@ -644,10 +751,12 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
 
   const whole = g({ class: animated ? (ko ? null : 'tga-float') : null, transform: ko ? 'rotate(-7 100 172) translate(0 4)' : null }, [
     back,
-    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : ownGlass ? [ownGlass, fist] : ownCoin ? [ownCoin, fist] : null, feet,
-    P(BODY[style], G0, o(3.4)),
-    g({ 'clip-path': clip }, [belly, compass ? graticule(100, 113, 62, '#FFFFFF', 2, 0.3) : null, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(BODY[style], null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
-    P(BODY[style], null, o(3.4)),
+    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : ownGlass ? [ownGlass, fist] : ownCoin ? [ownCoin, fist] : ownTube ? [ownTube, fist] : ownKey ? [ownKey, fist] : null, feet,
+    P(shape, flask ? d.lin([[0, '#FFFFFF'], [1, tint(c0, 0.72)]]) : G0, o(3.4)),
+    g({ 'clip-path': clip }, [belly, compass ? graticule(100, 113, 62, '#FFFFFF', 2, 0.3) : null, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(shape, null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
+    P(shape, null, o(3.4)),
+    // el brillo del cristal y la boca del matraz
+    flask ? [P('M55 128Q53 100 72 84M58 141L61 147', null, stroke('#FFFFFF', 5.6, { opacity: 0.9 })), R(73, 38, 54, 12.6, 6.3, '#F2FFFB', o(3.2))] : null,
     style === 'rings' ? g({ transform: 'rotate(-14 100 120)' }, [P('M22 120A78 20 0 0 0 178 120', null, stroke(I, 14)), P('M22 120A78 20 0 0 0 178 120', null, stroke(pop, 9)), P('M30 124A72 16 0 0 0 110 138', null, stroke('#FFFFFF', 2.4, { opacity: 0.6 }))]) : null,
     // cinturón de banderines (al vencerlo, se le cae a los pies)
     flags && !ko ? g({ 'clip-path': clip }, bunting((t) => [44 + 112 * t, 136 + 66 * t * (1 - t)], 8, 14, flagCols, { edge: c1 })) : null,

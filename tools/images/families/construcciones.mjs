@@ -1,14 +1,13 @@
 // Castillo medieval por partes y monumentos fáciles de reconocer.
 import { C, P, circ, diagrama, fallo, g, linea, lista, mover, n, pinta, poli, rect, svg } from './_trazo.mjs';
-
-const PIEDRA = '#C9CCDA'; const PIEDRA2 = '#AEB3C8'; const ARENA = '#EBCB90'; const ARENA2 = '#CFA765';
-const suelo = (w, y, col = '#9BD97C') => P(`M6 ${y}H${w - 6}`, pinta('none', 12, col));
-/** Torre o muro con almenas: k dientes. */
-const almenado = (x, y, w, h, k, col = PIEDRA) => { const d = w / (2 * k - 1); let p = `M${n(x)} ${n(y + h)}V${n(y)}`; for (let i = 0; i < k; i++) p += `h${n(d)}${i < k - 1 ? `v18h${n(d)}v-18` : ''}`; return P(`${p}V${n(y + h)}Z`, pinta(col, 6)); };
-const sillares = (l) => P(l.map(([x, y, w = 26]) => `M${x} ${y}h${w}`).join(''), pinta('none', 5, PIEDRA2));
+import { ARENA, ARENA2, PIEDRA, PIEDRA2, almenado, arcos, sillares, suelo } from './_piedra.mjs';
+import { ESPANA } from './_monumentos-espana.mjs';
+import { FICHAS, enCatalogo } from './_monumentos-fichas.mjs';
+import { MUNDO } from './_monumentos-mundo.mjs';
 
 const castillo = diagrama({
   id: 'castillo', nombre: 'Castillo medieval', w: 620, h: 480,
+  extra: 'Preguntar: la torre del homenaje es la más alta y fuerte: allí vivía el señor y era el último refugio; la saetera es estrecha por fuera y ancha por dentro, para disparar sin que te den. Ojo: ya se pregunta el nombre del foso, la torre, las almenas, el puente levadizo, la puerta y la bandera (historia-1-124, 1-125, 1-205, 2-118, 2-119, 2-206).',
   partes: {
     torre: ['torre', 514, 234, 60, 90], almenas: ['almenas', 198, 265, 330, 114], 'puente-levadizo': ['puente levadizo', 340, 440, 90, 170], foso: ['foso', 70, 444, 330, 110], muralla: ['muralla', 420, 318, 60, 170],
     'torre-homenaje': ['torre del homenaje', 353, 141, 60, 142], saetera: ['saetera', 92, 286, 275, 90], bandera: ['bandera', 342, 36, 80, 104], puerta: ['puerta', 305, 369, 250, 140],
@@ -25,7 +24,8 @@ const castillo = diagrama({
   ],
 });
 
-const arcos = (x0, y, k, paso, w, h, fondo = '#fff') => Array.from({ length: k }, (_, i) => { const x = x0 + i * paso; return P(`M${n(x)} ${y + h}V${n(y + w / 2)}A${n(w / 2)} ${n(w / 2)} 0 0 1 ${n(x + w)} ${n(y + w / 2)}V${y + h}Z`, pinta(fondo, 5)); });
+// Los de Planeta Maravilla van dentro de un grupo: al optimizar, los atributos repetidos suben a él y pesan menos. Los de antes se quedan como estaban, para no cambiarles el fichero.
+const NUEVOS = { ...ESPANA, ...MUNDO };
 const M = {
   acueducto: ['Acueducto', 520, 360, () => [rect(10, 40, 500, 26, pinta(PIEDRA, 6)), rect(10, 66, 500, 266, pinta('#DADCE8', 6)), arcos(28, 84, 7, 70, 44, 76), linea(10, 164, 510, 164, 10, C.tinta), arcos(28, 178, 7, 70, 44, 154), suelo(520, 336)]],
   piramide: ['Pirámide de Egipto', 480, 360, () => [circ(400, 70, 36, pinta(C.amarillo, 6)), P('M10 330L70 250L130 330Z', pinta(ARENA2, 6)), poli([[70, 330], [250, 60], [440, 330]], pinta(ARENA, 7)), poli([[250, 60], [440, 330], [320, 330]], pinta(ARENA2, 7)), P('M212 130H258M174 186H270M138 240H284M100 290H306', pinta('none', 5, '#B88C4A')), suelo(480, 334, '#F3DCA2')]],
@@ -51,9 +51,11 @@ const M = {
   mezquita: ['Mezquita con minarete', 500, 420, () => [rect(396, 130, 48, 264, pinta('#FDF3DC', 6)), rect(386, 190, 68, 18, pinta(C.dorado, 5)), P('M392 130C390 96 414 92 420 70C426 92 450 96 448 130Z', pinta('#2F9E8F', 6)), linea(420, 70, 420, 48, 6), rect(50, 230, 320, 164, pinta('#FDF3DC', 7)), P('M110 230C80 150 180 130 210 74C240 130 340 150 310 230Z', pinta('#2F9E8F', 7)), linea(210, 74, 210, 44, 7), P('M218 20a16 16 0 1 0 6 24a18 18 0 0 1-6-24z', pinta(C.dorado, 4)), P('M174 394V318C160 290 196 282 210 262C224 282 260 290 246 318V394Z', pinta('#34406E', 6)), [86, 292].map((x) => P(`M${x} 340V304C${x - 6} 286 ${x + 16} 282 ${x + 22} 268C${x + 28} 282 ${x + 50} 286 ${x + 44} 304V340Z`, pinta('#9AD9CF', 5))), suelo(500, 400)]],
   'puente-romano': ['Puente romano de piedra', 560, 320, () => [P('M10 150Q280 20 550 150V270H10Z', pinta(PIEDRA, 7)), P('M70 270V210A50 50 0 0 1 170 210V270ZM205 270V190A75 75 0 0 1 355 190V270ZM390 270V210A50 50 0 0 1 490 210V270Z', pinta('#E2F4FF', 6)), P('M40 160h26M110 136h26M190 112h28M340 112h28M430 138h26M500 162h26M180 160h20M366 162h20', pinta('none', 5, PIEDRA2)), rect(6, 266, 548, 48, pinta(C.agua, 6), 10), P('M60 290q12-10 24 0t24 0M260 290q12-10 24 0t24 0M430 290q12-10 24 0t24 0', pinta('none', 5, '#fff'))]],
   horreo: ['Hórreo', 480, 360, () => [[90, 190, 290, 370].map((x) => [P(`M${x - 13} 320L${x - 8} 226H${x + 18}L${x + 23} 320Z`, pinta(PIEDRA, 6)), rect(x - 26, 212, 62, 16, pinta(PIEDRA2, 5), 4)]), rect(62, 116, 360, 98, pinta(C.marron, 7)), P('M100 120V210M136 120V210M172 120V210M208 120V210M282 120V210M318 120V210M354 120V210M390 120V210', pinta('none', 5, C.marronOsc)), rect(222, 134, 48, 78, pinta('#7E4A2B', 5)), poli([[30, 120], [110, 36], [374, 36], [454, 120]], pinta('#D9713F', 7)), P('M90 90H394M120 62H364', pinta('none', 5, '#A84E27')), suelo(480, 326)]],
+  ...NUEVOS,
 };
 const monumento = {
-  id: 'monumento', help: `\`monumento:<cual>\`, sobre blanco. Hay: ${lista(M)}.`, list: () => Object.keys(M), names: (p) => M[p]?.[0],
-  render(p) { if (!Object.hasOwn(M, p)) fallo('monumento', p, `hay: ${lista(M)}`); const [, w, h, dibuja] = M[p]; return svg(w, h, dibuja()); },
+  id: 'monumento', list: () => Object.keys(FICHAS), names: (p) => M[p]?.[0], group: (p) => FICHAS[p][0],
+  help: `\`monumento:<cual>\`, sobre blanco. Para señalar una parte con una flecha: \`castillo:\`, \`catedral:\`, \`templo:\`, \`puente:\`, \`mezquita:\`, \`arco:\`, \`columna:\` y \`piramide-dentro:\`. Para pensar la forma vista desde el cielo, \`desde-arriba:\`.\n\nFicha de cada uno, para escribir preguntas. **alt**: no dice ni el nombre ni el sitio; si lo que preguntas sale en él, quítalo. **Preguntar**: datos ya contrastados. **Ojo**: lo que no se pregunta y lo que ya preguntan otros planetas.\n\n${enCatalogo()}`,
+  render(p) { if (!Object.hasOwn(M, p)) fallo('monumento', p, `hay: ${lista(M)}`); const [, w, h, dibuja] = M[p]; return svg(w, h, Object.hasOwn(NUEVOS, p) ? g(dibuja()) : dibuja()); },
 };
 export const familias = [castillo, monumento];

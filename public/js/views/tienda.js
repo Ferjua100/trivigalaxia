@@ -35,7 +35,7 @@ import { guideNews } from '/js/online/guide-news.js';
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 /** Los planetas que estrena esta versión: salen los primeros de su grupo y con su cinta, hasta que son suyos. Se cambia al añadir otros. */
-const NUEVOS = ['relojes', 'dinero'];
+const NUEVOS = ['laboratorio', 'monumentos'];
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
 const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // docs/GUIAS.md: siempre «el guía Tuerca», que hay un avatar con ese nombre
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };

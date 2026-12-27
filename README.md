@@ -1,7 +1,7 @@
 # TriviGalaxia
 
 **Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **tres juegos**: el **Trivial**
-(26 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
+(28 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -14,7 +14,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 26 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 28 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **Torneos**: duelos de uno contra uno a la vez, tres copas y una gran final en la que contestan todos, con la clase entera (de 4 a 40, dirigido desde la pizarra)
   o entre 4 y 16 amigos con un código. Nadie queda eliminado y en ningún sitio sale quién va último. Contrato: `docs/TORNEO.md`.
@@ -39,7 +39,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
   precios, cambios y ahorro). Y en todos, 84 más (175 en Mates, 174 en Lengua, 144 en Naturaleza, Cuerpo y Geografía de España, y 80 en Brújula, Tictac y Hucha; 2.533) de **unir
   parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En Tictac y en Hucha hay 200 más en las que
-  se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 15 planetas hay además 493
+  se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 17 planetas hay además 525
   **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
   Dificultades: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º),
   además de la dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con
@@ -430,7 +430,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 27, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 29, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }

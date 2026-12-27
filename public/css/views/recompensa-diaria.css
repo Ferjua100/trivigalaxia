@@ -179,7 +179,7 @@
   .large-text.dyslexia .rd-day__extra { padding-inline: .15rem .3rem; }
   .large-text.dyslexia .rd-day--big .rd-day__amount { font-size: var(--fs-md); }
 }
-@media (min-width: 60rem) and (max-height: 38rem) {
+@media (min-width: 60rem) and (max-height: 40rem) {
   .rd, .rd__grid { gap: .55rem; }
   .rd.view { padding-block: .6rem .5rem; }
   .rd-week.panel { --panel-pad: .7rem; gap: .45rem; }

@@ -91,7 +91,7 @@ test('empezar el turno en una estación que falta: juega el emblema o tira, la f
   const e = specOf('estelar', 3), s = specOf('solar', 3), j = specOf('juguete', 3), p = (cell) => ({ cell, emblems: [] });
   assert.ok(R.turnStart(e, whaleStops(e, p(0))[0], p(0)).retry);
   assert.ok(R.turnStart(s, orbitCarry(s, p(20), 3).to, p(20)).retry);
-  assert.ok(R.turnStart(j, moveTrain(j, { at: 8, lever: 'izquierda' }, [p(9)]).moves[0].to, p(9)).retry);
+  assert.ok(R.turnStart(j, moveTrain(j, { lever: 'derecha' }, [p(9)]).moves[0].to, p(9)).retry);
 });
 test('caer: qué toca en cada clase de casilla', () => {
   each((spec) => {

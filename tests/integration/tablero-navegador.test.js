@@ -3,7 +3,8 @@
 //   PLAYWRIGHT_DIR=/carpeta/con/node_modules/ node --test tests/integration/tablero-navegador.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OPTS, muestra } from '../navegador-kit.js';
+import { OPTS, abrir, muestra } from '../navegador-kit.js';
+import { last, onTurn, reach, SLOW, startBoardServer, until } from '../tablero-kit.js';
 
 test('la pregunta y su solución se ven y están encima, una tras otra, también al volver enseguida', OPTS, async (t) => {
   const m = await muestra(t); if (!m) return;
@@ -103,4 +104,54 @@ test('si el tren lleva a más gente a tu misma estación, se dice una vez', OPTS
   assert.match(textos, /¡Te lleva a \S+!/);
   assert.doesNotMatch(textos, /Y a /);
   assert.deepEqual(fallos, []);
+});
+
+/** Lo que se puede pulsar, escribir o alcanzar con el tabulador en las respuestas. */
+const alcanzables = (page) => page.locator('.via-respuestas').evaluate((el) => [...el.querySelectorAll('button, input, [tabindex]')].filter((n) => n.checkVisibility() && !n.disabled && n.tabIndex >= 0).map((n) => n.className));
+const PUNTOS = /\bpuntos?\b/i;
+
+test('dos personas: contesta quien tira, y quien mira ve la misma pregunta sin poder tocarla y luego qué ha contestado', OPTS, async (t) => {
+  const srv = await startBoardServer({ timings: SLOW });
+  t.after(() => srv.close());
+  const { questions } = srv.hub, { forTurn } = questions;
+  questions.forTurn = (...args) => { for (let n = 0; ; n++) { const served = forTurn(...args); if (n > 200 || [...served.values()][0].question.t === 'multiple') return served; } };
+  const people = await srv.players(2), stage = await reach(srv, people, 'pregunta'); stage.mute = true;
+  const who = onTurn(people), other = people.find((p) => p !== who), name = (p) => last(p).room.players.find((x) => x.id === last(p).you.id).name;
+  const ruta = `#/online/viaje/${stage.code}`, juega = await abrir(t, srv, who, ruta); if (!juega) return;
+  const mira = await abrir(t, srv, other, ruta, { height: 657 });
+  await Promise.all([juega, mira].map((page) => page.waitForSelector('.via-q .answer', { timeout: 30_000 })));
+  const texts = (page) => page.locator('.via-q .answer__text').allTextContents();
+  assert.deepEqual(await texts(mira), await texts(juega), 'las mismas opciones, en el mismo orden');
+  assert.match(await juega.locator('.tb-q__who').textContent(), /¡Contestas tú!/);
+  assert.match(await mira.locator('.tb-q__who').textContent(), new RegExp(`Le toca a ${name(who)}`));
+  assert.equal((await alcanzables(juega)).length, 4);
+  assert.deepEqual(await alcanzables(mira), []);
+  await mira.keyboard.press('1');
+  await mira.locator('.via-q .answer').first().click({ force: true });
+  assert.equal(await mira.locator('.answer.is-selected').count(), 0);
+  // mientras, lo suyo: qué número saldrá y los gestos
+  await mira.locator('.via-mientras .via-adivina button').nth(2).click();
+  await mira.waitForSelector('.via-adivina [data-n="3"][aria-pressed=true]');
+  await mira.locator('.via-mientras .sala-tray__toggle').click();
+  await mira.locator('.via-mientras .sala-tray__emote').first().click();
+  assert.equal(srv.room(stage.code).game.phase, 'pregunta', 'y no ha contestado por nadie');
+  await juega.locator('.via-q .answer').nth(1).click();
+  await Promise.all([juega, mira].map((page) => page.waitForSelector('.via-q .qcard.is-explained', { timeout: 15_000 })));
+  assert.match(await mira.locator('.tb-q__who').textContent(), new RegExp(`Respuesta de ${name(who)}`));
+  assert.equal(await mira.locator('.answer:has(.via-suya)').evaluate((el) => [...el.parentElement.children].indexOf(el)), 1, 'su cara, en la que ha elegido');
+  assert.match(await mira.locator('.qcard__explain').textContent(), new RegExp(`${name(who)}!`));
+  assert.equal(await mira.locator('[data-act=seguir]').count(), 0);
+  assert.equal(await juega.locator('[data-act=seguir]').count(), 1);
+  for (const page of [juega, mira]) { assert.doesNotMatch(await page.locator('body').innerText(), PUNTOS); assert.deepEqual(page.fallos, []); }
+  assert.deepEqual(srv.warnings, []);
+});
+
+test('quien mira no puede tocar la respuesta en ningún tipo de pregunta', OPTS, async (t) => {
+  const m = await muestra(t, { ver: 'pregunta-mira', espera: '.via-q.es-mira' }); if (!m) return;
+  for (const tipo of ['larga', 'verdadero', 'unir', 'ordenar', 'escribir', 'numero', 'reloj', 'digital', 'pagar', 'mapa&mapa=01d2f60498cf']) {
+    await m.page.goto(`${m.url}&tipo=${tipo}`); await m.page.waitForSelector('.via-q.es-mira .via-respuestas > :not([hidden])');
+    assert.deepEqual(await alcanzables(m.page), [], tipo);
+    assert.equal(await m.page.locator('.via-q .fmt__check:visible').count(), 0, tipo);
+  }
+  assert.deepEqual(m.fallos, []);
 });

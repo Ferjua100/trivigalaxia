@@ -157,7 +157,7 @@ En el dinero, `text` lleva siempre la suma y lo que falta o sobra: «Has puesto 
 
 ## 6. Reglas del juego
 
-- **Tiempo**: `clock` ×2,5 y `pay` ×3 (`timeFactor`): 62,5, 50, 37,5 y 50 segundos, y 75, 60, 45 y 60. En el tablero, cuando ha contestado quien juega, a los demás les quedan 15 (`othersDoingMs`). **Puntos**: los de siempre por dificultad, con su bono de rapidez.
+- **Tiempo**: `clock` ×2,5 y `pay` ×3 (`timeFactor`): 62,5, 50, 37,5 y 50 segundos, y 75, 60, 45 y 60. **Puntos**: los de siempre por dificultad, con su bono de rapidez.
 - **50/50**: no vale, y no se gasta. **Escudo**: segunda oportunidad; el reloj vuelve a su hora de salida y las monedas, al monedero.
 - **Dónde salen**: donde «tocar el mapa». Partida, Campaña y jefe, repaso, reto diario, salas, batalla, clase, deberes y El Gran Viaje (casilla, estación, ballena y Gran Estrella). **No** en Contrarreloj, ni en la Escalera, ni en los minijuegos.
 - **Mezcla**: en una partida **solo de Tictac y Hucha**, 4 de cada 10 (ver «Cuántas salen»). En una mezcla con otros planetas son un formato nuevo más, dentro del 30 % y sin ir dos seguidas, y no cuentan como «de tocar».

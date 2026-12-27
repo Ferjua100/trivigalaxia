@@ -153,7 +153,7 @@ export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on
       send('bd_go', { seq, to: best });
     } else if (phase === 'palanca' && mine) send('bd_lever', { seq, lever: pick(['izquierda', 'derecha']) });
     else if (phase === 'planeta' && mine) send('bd_planet', { seq, packId: pick(now.packs) });
-    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && you.question && !you.question.taken) {
+    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && (mine || game.turn === null) && you.question && !you.question.taken) {      // en el turno de otra persona, solo mira
       const { q } = you.question;
       send('bd_answer', { seq, answer: blind ? anyAnswer(q) : rnd() < right ? correctAnswerFor(q) : wrongAnswerFor(q) });
     } else if (phase === 'solucion' && mine) send('bd_next', { seq });
@@ -233,7 +233,7 @@ const EVENT_KEYS = {
   cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed,path,t,train', giro: 'first?,moves,next,offset,spin,t',
   ballena: 'moves,t', mini: 'id,t', premio: 'items,t', justo: 'cells,n,player,t', estrellita: 'hits,player,t', regalo: 'item,player,t', baja: 'player,t', fin: 't',
 };
-const QUESTION = 'answered,closing,kind,packId,tries,try,why';
+const QUESTION = 'answered,kind,packId,tries,try,why';
 /** Fases en las que alguna solución puede viajar: la de las preguntas ya cerradas. */
 const SOLVED = new Set(['solucion', 'ballena-segunda', 'ballena-elige', 'mini-solucion']);
 
@@ -249,7 +249,7 @@ export function inspect(msg) {
     assert.ok(['mini,now,seq,t,you', 'mini,now,rid,seq,t,you'].includes(keys(msg)), at);
     return;
   }
-  if (msg.t === 'bd_answered') { assert.equal(keys(msg), 'answered,closing,endsAt,seq,t'); return; }
+  if (msg.t === 'bd_answered') { assert.equal(keys(msg), 'answered,endsAt,seq,t'); return; }
   if (msg.t === 'bd_guess') { assert.equal(keys(msg), 'n,rid,t'); return; }
   if (msg.t === 'bd_taken') { assert.equal(keys(msg), 'answer,rid,seq,t'); return; }
   if (msg.t !== 'bd_room') return;
@@ -265,7 +265,7 @@ export function inspect(msg) {
   assert.equal(keys(game), 'agenda,clockEndsAt,endsAt,events,final,id,lastRound,mapa,mini,ms,now,packs,phase,players,question,quick,seq,trip,turn,whale', at);
   assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,guess,id,index,invited,isHost,mini,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,guess,id,index,invited,isHost,mini,question,whale', at);
   if (you.paid) assert.equal(keys(you.paid), 'game,why,win', at);
-  for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item,points', at);
+  for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item', at);
   if (game.now) assert.equal(keys(game.now), NOW_KEYS[game.phase], at);
   for (const option of game.now?.options ?? []) assert.equal(keys(option), 'id,path');
   for (const event of game.events) {
@@ -274,7 +274,7 @@ export function inspect(msg) {
     assert.ok(fields.every((key) => key.endsWith('?') || key in event) && Object.keys(event).every((key) => fields.includes(key) || fields.includes(`${key}?`)), `${event.t}: ${keys(event)}`);
   }
   if (game.question) {
-    assert.equal(keys(game.question), game.phase === 'solucion' ? 'answered,closing,kind,next,packId,right,tries,try,why' : QUESTION, at);
+    assert.equal(keys(game.question), game.phase === 'solucion' ? 'answered,kind,next,packId,right,tries,try,why' : QUESTION, at);
     if (game.phase === 'pregunta') assert.ok(!('right' in game.question));
   }
   if (you.question) {
@@ -282,6 +282,10 @@ export function inspect(msg) {
     const open = game.phase === 'pregunta' || game.phase === 'ballena-pregunta';
     if (open) assert.deepEqual([you.question.solution, you.question.correct], [null, null], `${at}: ni solución ni acierto antes de tiempo`);
     if (you.whale?.step === 'pregunta') assert.equal(you.question.solution, null, at);
+    if (game.question.kind === 'turn' && game.turn !== you.index) {
+      assert.deepEqual([you.question.q.id, you.question.q.d], [`${game.trip.round}-${game.turn}-${game.question.try}`, null], `${at}: con qué dificultad juega no se dice`);
+      if (open) assert.deepEqual([you.question.answer, you.question.taken], [null, false], `${at}: quien mira no ve lo que hace quien juega`);
+    }
   }
   if (!SOLVED.has(game.phase)) assert.doesNotMatch(text, /Explicación|correctAnswer|SOLUCIÓN|Suena el/, `${at}: sin soluciones`);
   if (game.whale) assert.equal(keys(game.whale), 'can,chosen', at);
@@ -290,7 +294,7 @@ export function inspect(msg) {
   assert.ok(text.length < (room.phase === 'finished' ? 9000 : 6000), `${at}: ${text.length} bytes`);
   assert.ok(ANIM.max > 0);
 }
-/** Todo lo que ha recibido esta gente desde el principio, en todas sus conexiones. Además: cada uno solo ve SU pregunta y su dificultad. */
+/** Todo lo que ha recibido esta gente desde el principio, en todas sus conexiones. */
 export function inspectAll(people) {
   let seen = 0;
   const movers = new Map();                                      // quien se ha movido en cada `seq` y si alguien lo vio allí todavía dentro

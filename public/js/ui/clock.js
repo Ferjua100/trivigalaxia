@@ -16,7 +16,7 @@ import {
 } from '/shared/hands.js';
 import { boardShell, nudge } from './formats-base.js';
 import { HALF, LONG_AT, SHORT_AT, colon, dialArt, dialSvg, hubArt, longHand, pair, polar, shortHand } from './clock-face.js';
-import { TallyList, holdable, sayVerdict, verdictText } from './hands-parts.js';
+import { TallyList, holdable, sayVerdict, verdictOf, verdictText } from './hands-parts.js';
 import { glyph } from './glyphs.js';
 import { listenKeys } from './trivia.js';
 
@@ -257,8 +257,8 @@ export function ClockBoard(o = {}) {
       animate(note, [{ opacity: 0, transform: 'translateY(20px) scale(.5)' }, { opacity: 1, transform: 'translateY(-14px) scale(1.1)', offset: 0.35 }, { opacity: 0, transform: `translateY(-86px) rotate(${i % 2 ? 24 : -24}deg)` }], { duration: 1300, delay: 200 + i * 170, easing: 'ease-out' }).finished.then(() => note.remove());
     }
   }
-  function paintReveal({ given, solution, votes, animate: anim }) {
-    const verdict = handsVerdict(solution, given), good = nearestRight(solution, given ?? from), start = given ?? from, digits = isDigital(face), quick = !anim || reducedMotion() || !stage.isConnected;
+  function paintReveal({ given, solution, verdict, votes, animate: anim }) {
+    const good = nearestRight(solution, given ?? from), start = given ?? from, digits = isDigital(face), quick = !anim || reducedMotion() || !stage.isConnected;
     marks.replaceChildren(); digMarks.replaceChildren(); ghosts.replaceChildren();
     n = given ?? from; if (digits) drawDigits(); else { cancelAnimationFrame(spinning); Object.assign(shown, clockAngles(n)); draw(); }
     const arrive = () => {
@@ -325,15 +325,15 @@ export function ClockBoard(o = {}) {
   el.lock = () => { drop(); locked = true; el.classList.add('is-locked'); enable(false); paint(); return el; };
   el.unlock = () => { if (revealed) return el; locked = false; el.classList.remove('is-locked'); shell.sent(false); enable(true); paint(); return el; };
   /** Corrección: `texts` = la solución (solutionOf); `votes` = el reparto de la clase (handsTally), en la pizarra. */
-  el.reveal = ({ correct, chosen, texts = null, votes = null, animate: anim = true, sound = false } = {}) => {
+  el.reveal = ({ correct, chosen, texts = null, votes = null, who = null, animate: anim = true, sound = false } = {}) => {
     const given = chosen === undefined ? el.value() : chosen, solution = texts?.right ? texts : { t: 'clock', face, right: [correct ?? []].flat() };
     drop(); locked = true; el.classList.add('is-locked', 'is-revealed'); el.classList.remove('is-there');
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true; tools.hidden = true; enable(false);
     if (!solution.right.length) return el;
-    revealed = { given, solution, votes: votes?.hands ? votes : null, animate: anim };
+    revealed = { given, solution, verdict: verdictOf(handsVerdict(solution, given), who), votes: votes?.hands ? votes : null, animate: anim };
     paint(); paintReveal(revealed);
     if (sound) sfx.play(solution.right.includes(given) ? 'correct' : given === null ? 'timeUp' : 'wrong');
-    shell.say(votes ? '' : verdictText(handsVerdict(solution, given)));
+    shell.say(votes ? '' : verdictText(revealed.verdict));
     return el;
   };
   Object.defineProperties(el, {

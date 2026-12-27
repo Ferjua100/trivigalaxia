@@ -430,8 +430,8 @@ por tirada (dado, elegir, mover) y 18 s por pregunta; volver a intentarlo son so
 **Los tres mapas duran parecido**, salvo el solar a 3 emblemas, que es de un 18 a un 23 % más corto que el estelar.
 
 **Ventaja de salir primero.** Gana quien acierta antes la pregunta final, sin completar la ronda. Con 4 jugadores el primero gana un 27 % de las veces y el
-último, un 23 % (lo justo: 25 %); con 6, un 19 % y un 15 % (lo justo: 16,7 %). Es pequeña; si se quiere quitar, se completa la ronda y se
-desempata por puntos. **Sin decidir.**
+último, un 23 % (lo justo: 25 %); con 6, un 19 % y un 15 % (lo justo: 16,7 %). Es pequeña; se quitó completando la ronda: si llegan
+varios, ganan juntos (docs/TABLERO-ONLINE.md §1).
 
 **Lo que se miró y no se hizo** (con las reglas de antes): dar otra tirada al acertar no acorta la partida (menos turnos, pero más largos); tres cometas más casi no
 se notan; y ganar el emblema también desde las casillas vecinas la dejaba parecida a poder pararse, con una regla más que explicar.

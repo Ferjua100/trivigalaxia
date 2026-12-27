@@ -139,11 +139,11 @@ export function createPlayer(v) {
     },
     async palanca(e, ms) { sound('toggleOn'); v.say(`${who(e.player)} mueve la palanca. ${v.surprise.tell(e)}`); await v.surprise.play(e, { ms: ms - 80 }); },
     async pregunta(e) {
-      const pack = v.packOf(e.packId), final = e.why === 'final', mine = e.player === v.index;
+      const pack = v.packOf(e.packId), final = e.why === 'final', whale = e.why === 'ballena', mine = e.player === v.index;
       if (!pack) return;
-      sound('select'); v.say(final ? 'La pregunta final.' : `Pregunta de ${shortName(pack)}.`);
+      sound('select'); v.say(`${final ? 'La pregunta final' : `Pregunta de ${shortName(pack)}`}${mine || whale ? '' : ` para ${who(e.player)}`}.`);
       if (e.why === 'emblema' && mine) v.tip('estacion'); else if (e.why === 'lumi' && !mine) v.tip('lumi');
-      await questionIntro(v.stage, { pack, from: e.why === 'ballena' ? null : v.board.pointOf(v.pawns[e.player].cell), kick: WHY[e.why] ?? WHY.casilla, title: final ? 'La pregunta final' : null, sub: 'Contestáis todos a la vez, cada cual la suya', ms: 1150 });
+      await questionIntro(v.stage, { pack, from: whale ? null : v.board.pointOf(v.pawns[e.player].cell), kick: WHY[e.why] ?? WHY.casilla, title: final ? 'La pregunta final' : null, sub: whale ? 'Contestáis todos a la vez, cada cual la suya' : mine ? '¡Contestas tú!' : `Le toca a ${who(e.player)}`, ms: 1150 });
     },
     async emblema(e) {
       const p = v.pawns[e.player], pack = v.packOf(e.packId);

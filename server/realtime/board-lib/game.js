@@ -17,9 +17,7 @@
 // descongelar (thaw), correr todos los plazos lo que haya durado.
 import { MAPS } from '../../../shared/tablero/mapas/datos.js';
 import { drawHops, resolveChoice, resolveVote } from '../../../shared/tablero/eleccion-reglas.js';
-import { BOARD_ERRORS, BOARD_MODE, BOARD_POINTS, BOARD_TIMES, C2S, GAME_PHASES, S2C, animMs, mergeConfig } from '../../../shared/tablero/online.js';
-import { isNewFormat } from '../../../shared/formats.js';
-import { isHands } from '../../../shared/hands.js';
+import { BOARD_ERRORS, BOARD_MODE, BOARD_TIMES, C2S, GAME_PHASES, S2C, animMs, mergeConfig } from '../../../shared/tablero/online.js';
 import { errors } from '../../lib/errors.js';
 import { isTap } from '../../services/maps.js';
 import { rtError } from '../lib/config.js';
@@ -33,7 +31,7 @@ const MAP_IDS = MAPS.map((map) => map.id);
 /** Fases en las que solo elige quien juega: si se le cae la conexión, el reloj le espera. */
 const CHOICES = new Set(['turno', 'numero', 'destino', 'palanca', 'planeta']);
 const ANSWERS = new Set(['pregunta', 'ballena-pregunta', 'ballena-segunda']);
-export const newStats = () => ({ whaleRides: 0, trainRides: 0, orbitRides: 0, worms: 0, comets: 0, itemsUsed: 0, secondRight: 0, othersRight: 0, guesses: 0, steps: 0, answered: 0, asked: 0, right: 0, streak: 0, maxStreak: 0 });
+export const newStats = () => ({ whaleRides: 0, trainRides: 0, orbitRides: 0, worms: 0, comets: 0, itemsUsed: 0, secondRight: 0, guesses: 0, steps: 0, answered: 0, asked: 0, right: 0, streak: 0, maxStreak: 0 });
 
 export function createGame(hub) {
   const { ctx } = hub;
@@ -310,11 +308,10 @@ export function createGame(hub) {
 
   function ask(room, events) {
     const { packId, why, try: tryN, tries } = room.game.now.ask, served = hub.questions.forTurn(room, packId);
-    room.game.question = { kind: 'turn', why, packId, try: tryN, tries, answered: [], closing: false, right: null, next: null, startsAt: 0, served: serve(served) };
+    room.game.question = { kind: 'turn', why, packId, try: tryN, tries, answered: [], right: null, next: null, startsAt: 0, served: serve(served) };
     countAsked(room, served.keys());
     enter(room, 'pregunta', { ms: hub.questions.ms(served), events });
   }
-  const unanswered = (room) => Object.entries(room.game.question.served).filter(([id, mine]) => !mine.taken && !mine.closed && !memberOf(room, id).left && waitedFor(room, memberOf(room, id)));
 
   function answer(room, member, { answer: given }) {
     const { game } = room, { question } = game, mine = question.served[member.id];
@@ -326,31 +323,19 @@ export function createGame(hub) {
     if (!result.answered && !(given === null && isTap(mine.q))) throw errors.validation('Falta tu respuesta.', { field: 'answer' });
     Object.assign(mine, { answer: result.answer, taken: true, correct: result.correct, ms: Math.max(0, Math.min(game.ms, ctx.now() - question.startsAt)) });
     question.answered.push(member.id);
-    const actor = actorOf(room);
-    if (actor === member) game.now.touched = true;
+    if (question.kind === 'turn') game.now.touched = true;
     ack();
-    if (actor === member) hurryOthers(room);
-    if (checkOver(room)) return undefined;
-    return hub.broadcast(room, { t: S2C.answered, seq: game.seq, answered: [...question.answered], closing: question.closing, endsAt: game.endsAt });
-  }
-  /** Quien juega ya ha contestado (o se ha ido): a los demás les quedan 5 segundos, 9 si a alguno le falta una que da más trabajo, o 15 si tiene que poner el reloj o pagar. */
-  function hurryOthers(room) {
-    const { game } = room, { othersMs, othersHandsMs, othersDoingMs } = hub.timings;
-    const least = ([, { q, question }]) => (isHands(q) ? othersDoingMs : isNewFormat(q.t) || question.image || question.optionImages ? othersHandsMs : 0);
-    const ms = Math.max(othersMs, ...unanswered(room).map(least)), soon = ctx.now() + ms;
-    game.question.closing = true;
-    if (room.halted || game.endsAt <= soon) return;
-    game.endsAt = Math.round(soon);
-    arm(room, ms + hub.timings.graceMs);
+    if (checkOver(room)) return undefined;                                        // la del turno, siempre: solo la contesta una persona
+    return hub.broadcast(room, { t: S2C.answered, seq: game.seq, answered: [...question.answered], endsAt: game.endsAt });
   }
   /** Se ha acabado el tiempo. A quien juega y se le acaba de caer la conexión se le esperan unos segundos más. */
   function questionTimeUp(room) {
-    const actor = actorOf(room), wait = actor.connected || actor.left || room.game.question.served[actor.id].taken ? 0 : actor.disconnectedAt + hub.timings.disconnectHoldMs - ctx.now();
+    const actor = actorOf(room), wait = actor.connected || actor.left ? 0 : actor.disconnectedAt + hub.timings.disconnectHoldMs - ctx.now();
     if (wait > 0 && isIn(pawnOf(room, actor)) && !room.game.question.waited) { room.game.question.waited = true; return arm(room, wait + 1); }     // una vez por pregunta
     return closeQuestion(room);
   }
-  /** Corrige las que estén abiertas, da los puntos y las apunta. @returns {string[]} quién ha acertado */
-  function mark(room, points) {
+  /** Corrige las que estén abiertas y las apunta. @returns {string[]} quién ha acertado */
+  function mark(room) {
     const { game } = room, right = [];
     ctx.tx(() => {
       for (const [id, mine] of Object.entries(game.question.served)) {
@@ -358,7 +343,7 @@ export function createGame(hub) {
         mine.closed = true;
         const member = memberOf(room, id);
         if (!mine.taken || mine.answer === null || member.left) continue;
-        if (mine.correct) { right.push(id); pawnOf(room, member).points += points(id); }
+        if (mine.correct) right.push(id);
         hub.prizes.answered(room, member, mine);
       }
     });
@@ -371,11 +356,8 @@ export function createGame(hub) {
   /** Corrige la pregunta del turno y apunta si ha acertado quien juega. */
   function correct(room) {
     const { game } = room, { question } = game, actor = actorOf(room);
-    const right = mark(room, (id) => (id === actor.id ? BOARD_POINTS.turn : BOARD_POINTS.others));
-    for (const id of right) if (id !== actor.id) memberOf(room, id).stats.othersRight += 1;
-    question.right = right.includes(actor.id);
+    question.right = mark(room).includes(actor.id);
     if (question.right && question.try > 1) actor.stats.secondRight += 1;
-    question.closing = true;
     question.next = T.hasSecond(game.now, question.right, stillPlays(room)) ? 'segunda' : null;
   }
   /** Para la segunda pregunta: que siga aquí y haya tocado algo en el turno. */
@@ -389,7 +371,7 @@ export function createGame(hub) {
   /** Se van los demás en mitad de una pregunta o viendo su solución: lo que ya había contestado quien se queda cuenta, y lo que había acertado en su turno (un emblema, la pregunta final) es suyo. */
   function keepRight(room) {
     const { game } = room, pawn = game.players[game.turn];
-    if (game.phase === 'pregunta') correct(room); else if (ANSWERS.has(game.phase)) mark(room, () => BOARD_POINTS.whale);
+    if (game.phase === 'pregunta') correct(room); else if (ANSWERS.has(game.phase)) mark(room);
     if (!['pregunta', 'solucion'].includes(game.phase) || !isIn(pawn) || !game.question.right) return [];
     const after = T.afterAnswer(ctxGame(room), game.now, true, { rnd });
     room.game = after.game;
@@ -400,7 +382,11 @@ export function createGame(hub) {
   function checkOver(room) {
     if (room.phase !== 'playing' || room.halted) return false;
     const { phase } = room.game;
-    if (phase === 'pregunta' && !unanswered(room).length) { closeQuestion(room); return true; }
+    if (phase === 'pregunta') {                                                   // si se le cae la conexión, el reloj sigue: puede volver a tiempo
+      const actor = actorOf(room), over = room.game.question.served[actor.id].taken || !isIn(pawnOf(room, actor));
+      if (over) closeQuestion(room);
+      return over;
+    }
     if (phase.startsWith('ballena-')) return whale.checkOver(room);
     return phase.startsWith('mini-') && mini.checkOver(room);
   }
@@ -444,7 +430,7 @@ export function createGame(hub) {
 
   /**
    * «¿Qué número saldrá?»: para quien espera. Vale en cualquier momento de la partida, se puede cambiar y se mira en la próxima tirada de
-   * otra persona (round.js, told). Ni puntos ni premios, y solo se cuenta quién acierta.
+   * otra persona (round.js, told). No da premios, y solo se cuenta quién acierta.
    */
   function guess(room, member, n) {
     const asleep = pawnOf(room, member).away;
@@ -503,7 +489,6 @@ export function createGame(hub) {
     if (room.phase !== 'playing' || room.halted) return false;
     if (actorOf(room) === member) room.held = null;
     if (skipActor(room)) return true;
-    if (room.game.phase === 'pregunta' && actorOf(room) === member && !room.game.question.closing) hurryOthers(room);
     if (!room.game.players.some(isIn)) { freeze(room); return false; }             // los que quedan están descansando
     return checkOver(room);
   }
@@ -537,7 +522,6 @@ export function createGame(hub) {
     if (room.phase === 'paused' || room.halted) return false;
     if (game.turn === index) room.held = null;
     if (skipActor(room)) return true;
-    if (game.phase === 'pregunta' && game.turn === index) hurryOthers(room);
     if (!game.players.some(isIn)) { freeze(room); return false; }
     return checkOver(room);
   }
@@ -604,7 +588,7 @@ export function createGame(hub) {
     if (!skipActor(room) && !checkOver(room)) hub.broadcastRoom(room);
   }
 
-  const kit = { hub, rnd, ctxGame, memberOf, pawnOf, isIn, waitedFor, enter, arm, newRound, serve, mark, countAsked, unanswered, checkOver };
+  const kit = { hub, rnd, ctxGame, memberOf, pawnOf, isIn, waitedFor, enter, arm, newRound, serve, mark, countAsked, checkOver };
   const whale = createWhale(kit);
   const mini = createMini(kit);
   return { start, vote, skip, act, wake, again, memberDropped, memberAway, memberBack, memberLeft, pause, unpause, finish, abandon, linger, pawnOf, ACTIONS: Object.keys(C2S).filter((key) => Object.values(GAME_PHASES).some(({ does }) => does.includes(key))) };

@@ -2,7 +2,7 @@
 //   GameScreen(env, { fresh }) → { el, update(snap), finish(snap), hold(), onEmote(m), back(), destroy() }     fresh: se acaba de elegir el mapa
 //
 // CÓMO VA EL TIEMPO. El servidor calcula y manda todo lo que ha pasado de una vez (game.events); aquí se pone en cola:
-//   · una instantánea con la misma `seq` que la última pintada no anima nada: solo pone al día lo que cambia (quién está, quién ha contestado);
+//   · una instantánea con la misma `seq` que la última pintada no anima nada: solo pone al día lo que cambia (quién está, quién ha contestado con la ballena);
 //   · con una `seq` mayor: se cierra lo de la fase de antes, se reproducen los sucesos (sucesos.js) y se abre lo de la nueva;
 //   · si llega otra mientras se anima, se corta y se va a la última. Al entrar, al volver y con la pestaña escondida, todo en su sitio y sin animar.
 //
@@ -196,6 +196,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     const surprise = { ballena: TIPS.ballena, orbita: TIPS.orbita, tren: TIPS.tren }[latest.game.trip.mechanic];
     sheet('tb-help', '¿Qué es cada casilla?', [h('h2.tb-help__t', '¿Qué es cada casilla?'), h('ul.tb-legend.tb-legend--big', legend().map(([kind, o, a, b]) => h('li.tb-legend__it', v.icon(kind, o), h('span', h('b', a), h('span', b))))),
       h('p.tb-help__p', h('b', v.quick ? 'Partida rápida: si pasas por una estación que te falta, puedes parar.' : 'A una estación se llega con el número justo.'), v.quick ? '' : ' Antes de tirar, el mapa te dice cuál te hace falta.'),
+      h('p.tb-help__p', h('b', 'Contesta solo quien tira.'), ' Los demás miráis la pregunta y luego la solución. Con la ballena y en los minijuegos jugáis todos a la vez.'),
       h('p.tb-help__p', 'Reúne un emblema de cada planeta, cruza la puerta dorada y acierta la pregunta final. Fallar no quita nada: en tu próximo turno puedes volver a intentarlo.'),
       pawns[0].hits === undefined ? null : h('p.tb-help__p', h('b', 'Tres estrellitas, un truco para el dado.'), ' Enciendes una cada vez que aciertas en tu turno, si no te juegas un emblema.'), surprise ? h('p.tb-help__p', h('b', surprise)) : null], '¡Entendido!');
   }
@@ -255,7 +256,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   function paintSeats({ room, game, you }) {
     game.players.forEach((p, i) => {
       const seat = room.players.find((x) => x.id === p.id);
-      Object.assign(pawns[i], { away: p.away, gone: p.gone, points: p.points, item: itemOf(p), hits: hitsOf(p) });
+      Object.assign(pawns[i], { away: p.away, gone: p.gone, item: itemOf(p), hits: hitsOf(p) });
       v.passes[i]?.classList.toggle('esta-fuera', !p.gone && (p.away || seat?.connected === false));
       v.passes[i]?.setAttribute('data-estado', p.gone ? 'Se ha ido' : p.away ? 'Descansando' : seat?.connected === false ? 'Reconectando…' : '');
     });
@@ -289,7 +290,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   function openPhase(snap) {
     if (!br.game) return;
     const { game, you } = snap, { phase } = game;
-    const asks = ASK.has(phase) && you.question && !(phase === 'ballena-segunda' && you.whale?.step !== 'pregunta'), chooses = phase === 'ballena-elige' || (phase === 'ballena-segunda' && !asks);
+    const asks = ASK.has(phase) && you.question && !(phase === 'ballena-segunda' && you.whale?.step !== 'pregunta'), chooses = phase === 'ballena-elige' || (phase.startsWith('ballena-') && !asks);
     if (phase.startsWith('mini-') && game.mini) { question.close(); whale.clear(); openMini(game, you); } else closeMini();
     if (asks || chooses || game.mini || game.turn === you.index) closeSheet?.();       // la ayuda no tapa lo que me toca hacer
     if (asks) { whale.clear(); question.update(game, you); } else question.close();
@@ -326,7 +327,7 @@ export function GameScreen(env, { fresh = false } = {}) {
         clearTimeout(behind); behind = 0;
         clearFor(snap); paintPause(snap.room);
         const now = document.hidden || !!snap.room.restart || (start && !fresh);
-        if (start) { pawns.forEach((p) => { if (fresh) Object.assign(p, { cell: v.plan.start, emblems: [], points: 0 }); }); v.board.place({ instant: true }); }
+        if (start) { pawns.forEach((p) => { if (fresh) Object.assign(p, { cell: v.plan.start, emblems: [] }); }); v.board.place({ instant: true }); }
         await player.play(game.events, { late: Math.max(0, ws.serverNow() - snap.now), now });
         if (dead || !br.game) return;
         if (player.torn || rebuild) await buildBoard();

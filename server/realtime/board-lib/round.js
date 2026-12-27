@@ -44,7 +44,7 @@ const active = (p) => !p.away && !p.gone;
 
 export function newGame({ id, config, mapa, packs, players }, rnd) {
   const order = shuffled(packs, rnd), spec = specFor({ mapa, packs: order });
-  const pawns = shuffled(players, rnd).map((player) => ({ id: player.id, cell: spec.start, emblems: [], item: null, hits: 0, points: 0, away: false, gone: false, brought: false }));
+  const pawns = shuffled(players, rnd).map((player) => ({ id: player.id, cell: spec.start, emblems: [], item: null, hits: 0, away: false, gone: false, brought: false }));
   const trip = startTrip({ mapa, surprise: config.surprise, minis: config.minis }, rnd);
   return {
     id, seq: 0, mapa, packs: order, quick: config.quick === true, trip, agenda: agenda(spec, trip, pawns), clockEndsAt: null, lastRound: false,

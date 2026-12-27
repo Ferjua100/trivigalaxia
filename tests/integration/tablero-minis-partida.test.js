@@ -49,7 +49,7 @@ function robot(ws, seen) {
     if (game.phase === 'mini-objeto' && you.mini?.cards?.length > 1 && !you.mini.card) go('bd_card', { id: you.mini.cards[0] });
     else if (game.phase === 'turno' && mine) go('bd_roll');
     else if (game.phase === 'destino' && mine) go('bd_go', { to: game.now.options[0].id });
-    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(game.phase) && you.question && !you.question.taken && you.question.answer === null) {
+    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(game.phase) && (mine || game.turn === null) && you.question && !you.question.taken) {
       const { q } = you.question;
       go('bd_answer', { answer: q.t === 'truefalse' ? true : q.t === 'write' ? '3' : q.t === 'order' ? range(q.items.length) : q.t === 'match' ? range(q.left.length) : 0 });
     } else if (game.phase === 'solucion' && mine) go('bd_next');

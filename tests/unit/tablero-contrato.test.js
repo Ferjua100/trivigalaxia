@@ -64,12 +64,12 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
   const base = online.defaultConfig(2);
   assert.equal(base.quick, false, 'apagada de serie');
   const min = (patch) => online.BOARD_CONFIG.emblems.map((n) => online.minutesOf({ ...base, ...patch }, n));
-  assert.deepEqual(min({}), [35, 45, 60]);
-  assert.deepEqual(min({ quick: true }), [30, 35, 45]);
-  assert.deepEqual(min({ surprise: false, minis: false }), [50, 65, 80]);
+  assert.deepEqual(min({}), [35, 40, 55]);
+  assert.deepEqual(min({ quick: true }), [25, 35, 45]);
+  assert.deepEqual(min({ surprise: false, minis: false }), [45, 60, 75]);
   assert.deepEqual(min({ clock: 30 }), [30, 30, 30], 'con reloj, lo que diga el reloj');
-  assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [25, 30, 35, 45, 50]);
-  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');
+  assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [20, 30, 35, 40, 45]);
+  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [20, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');
   for (const surprise of [true, false]) for (const minis of [true, false]) for (const [i, n] of min({ surprise, minis, quick: true }).entries()) assert.ok(n <= min({ surprise, minis })[i]);
   assert.equal(online.mergeConfig(base, { quick: true }).config.quick, true);
   assert.ok(online.mergeConfig(base, { quick: 'sí' }).problem);
@@ -151,6 +151,7 @@ test('ninguna solución viaja antes de tiempo en los ejemplos', () => {
     const { you } = msg;
     if (you.question && msg.game.phase === 'pregunta') assert.equal(you.question.solution, null, name);
     if (you.question?.solution) assert.ok(you.question.taken, name);
+    if (msg.game?.question?.kind === 'turn' && msg.game.turn !== you.index) assert.deepEqual([you.question.q.d, msg.game.phase === 'pregunta' && you.question.taken], [null, false], `${name}: quien mira no sabe con qué dificultad juega, ni si ha contestado`);
     const own = you.mini?.own ?? you.own;
     if (own) assert.ok(!/explanation|"key"|"solution":\{/.test(JSON.stringify(own)), name);
   }

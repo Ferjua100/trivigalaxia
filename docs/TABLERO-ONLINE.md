@@ -15,10 +15,10 @@ tiempos y las formas están además en código, y si no coinciden manda el códi
 ## 1. Lo que se juega, en corto
 
 Salas privadas con código, de **2 a 6 cuentas**, sin invitados y sin bots. Tres mapas (`estelar`, `solar`, `juguete`), 3, 4 o 6 emblemas.
-Por turnos: tirar, elegir casilla, contestar. Mientras uno juega, los demás contestan la misma pregunta por puntos.
+Por turnos: tirar, elegir casilla, contestar. **La pregunta del turno la contesta solo quien juega**; los demás la miran, y al acabar ven la solución. No hay puntos.
 
 - **A una estación se llega con el número justo**: si está a 5, hay que sacar un 5. A la Gran Estrella se llega aunque sobren pasos. Antes de tirar se ve qué número hace falta. En «Más opciones», «Partida rápida: pararse en las estaciones» (`quick`), apagada, deja pararse de paso.
-- **Dos preguntas** en una estación que falta, en la Gran Estrella y con la ballena.
+- **Dos preguntas** en una estación que falta, en la Gran Estrella y con la ballena. La ballena y los minijuegos son de todos a la vez.
 - **Una sorpresa por mapa**: ballena, órbita que gira o tren. **Un minijuego** para todos al acabar las rondas 3, 6, 9… **Un objeto** guardado.
 - **Fallar no quita nada.** Cada **3 aciertos** en tu turno en casillas que no son una estación que te falta dan un objeto (`RULES.hits`): las tres estrellitas del pasaporte. Con «Solo el tablero» no hay.
 - Cuando alguien acierta la pregunta final se **completa la ronda**; si llegan varios, ganan juntos. Reloj opcional.
@@ -111,7 +111,7 @@ De cada persona: `id` ('p1'…), `key` ('u7'), `userId`, `name`, `avatar`, `fram
   trip, agenda, clockEndsAt, lastRound,    // startTrip() · agenda(), que se mira al empezar la ronda y ya no cambia
   phase, ms, endsAt, events, turn,         // turn: índice en players; null si juegan todos
   quick,                                   // partida rápida: destinos con reachable(…, { stops: true })
-  players: [{ id, cell, emblems, item, points, hits, away, gone, brought }],   // en orden de TURNO, barajado al empezar
+  players: [{ id, cell, emblems, item, hits, away, gone, brought }],   // en orden de TURNO, barajado al empezar
   now, question, whale, mini, done,        // lo de cada fase; done: índices de quien ha acertado la pregunta final
   asked, miniPlayed, miniSeen, forgiven, final }
 ```
@@ -137,10 +137,10 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 | `destino` | 15 s | quien juega | `bd_go` · `bd_item` (`empujon`) | el mejor destino (`bestOption()`) |
 | `palanca` (solo si cambia algo) | 10 s | quien juega | `bd_lever` | se queda como está |
 | `planeta` | 10 s | quien juega | `bd_planet` | el de un emblema que le falte, o uno al azar |
-| `pregunta` | `answerMs(dificultad, formato)`: la más larga de las servidas | todos | `bd_answer` | cuenta como no contestada |
+| `pregunta` | `answerMs(dificultad, formato)` de quien juega | quien juega | `bd_answer` | cuenta como no contestada |
 | `solucion` | 6 s | quien juega | `bd_next` | sigue |
-| `ballena-pregunta` | como `pregunta` | todos | `bd_answer` | |
-| `ballena-segunda` | como `pregunta`, 12 s al menos | todos | `bd_answer` quien falló · `bd_station` quien acertó | quien no elige se queda |
+| `ballena-pregunta` | como `pregunta`: la más larga de las servidas | quien pueda viajar | `bd_answer` | cuenta como no contestada |
+| `ballena-segunda` | como `ballena-pregunta`, 12 s al menos | quien pueda viajar | `bd_answer` quien falló · `bd_station` quien acertó | quien no elige se queda |
 | `ballena-elige` | 12 s | quien falte por elegir | `bd_station` | se queda |
 | `mini-explica` | 6 s; 9 la primera vez que sale ese juego | | | empieza |
 | `mini-juega` | la suma de sus tramos (§8) | todos | `bd_play` | se juzga lo que haya |
@@ -158,7 +158,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 - **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta, y solo si con cada lado pasa algo distinto (`leverSides()`).
 - **Objetos**: uno por turno. `dados` abre `numero`; `carta` (con su `n`) y `empujon` (con su `n`) van en un solo mensaje, porque la pantalla ya
   enseña antes a dónde lleva cada número con `itemNumbers()` y `reachable()`. El Empujón vale también tras un cometa.
-- **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s; 9 s si a alguien que falta le ha tocado unir, ordenar, escribir, tocar el mapa o mirar un dibujo, y 15 s si tiene que poner el reloj o pagar (`othersMs`, `othersHandsMs` y `othersDoingMs`; `closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
+- **En cuanto contesta quien juega, `solucion`**, para todos a la vez: ahí se sabe si ha acertado, qué ha contestado, la buena y la explicación. La ballena se cierra cuando han contestado todos los conectados que pueden viajar. Vale lo que llegue hasta 500 ms después del final.
 - **Segunda pregunta**: del mismo planeta y distinta. No la hay si en todo el turno no se ha tocado nada **[S]**.
 - **El tren** sale después de cada turno desde la ronda 2, también en la última; no sale por un turno saltado.
 
@@ -166,15 +166,15 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 ronda siguiente. Solo si no se acaba. El reloj (`clockEndsAt`) no corta un turno: al sonar pone `lastRound: true` y se acaba la ronda; lo mismo hace la
 primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en esa ronda: es la última.
 
-**Ballena.** `whaleStops()` a todos los que acierten; quien tiene todos los emblemas contesta por los puntos y no elige. Si no sube nadie, el suceso `ballena` lleva a todos con `moved: false`.
+**Ballena.** `whaleStops()` a todos los que acierten; quien tiene todos los emblemas no tiene a dónde ir: mira. Si no sube nadie, el suceso `ballena` lleva a todos con `moved: false`; si ya nadie puede viajar, pasa y saluda, sin preguntar.
 
 ### 3.3 Las preguntas
 
 - `services.questions.pickQuestions()` con la dificultad de **cada persona**: la de su curso (`boardDifficulty()`), que puede cambiar en la espera, pasada
   siempre por `control.effectiveDifficulty()`. Nunca Experto. La dificultad de los demás **no se enseña**.
-- **«La misma pregunta»**: una por dificultad y del mismo planeta. Quienes tienen la de quien juega contestan exactamente la suya. En la ballena y los
+- **En cada turno, una**: con la dificultad y el historial de quien juega. Es la que ven todos, y se marca como vista solo a quien la contesta. En la ballena y los
   minijuegos, a los de la misma dificultad les tocan distintas si hay bastantes.
-- Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, **poner el reloj** y **pagar** (docs/HACER.md), solo si las pestañas de todos los que juegan saben enseñarlo, y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
+- Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, **poner el reloj** y **pagar** (docs/HACER.md), solo si las pestañas de todos los que juegan saben enseñarlo (también la ven quienes esperan), y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
 - **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 26
   de hoy pasan de sobra en cada una, también sin sonidos y sin contar las de tocar (Brújula, el que menos: 70 por dificultad). Se mira al crear, al cambiar y al despegar: si el profe ha apagado uno, `packs_short` con `details.packIds`.
 
@@ -182,10 +182,10 @@ primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en es
 
 | Qué pasa | Qué se hace |
 |---|---|
-| Se cae la conexión | Se le guarda el sitio y **se le esperan 45 s** (`reconnectGraceMs`). Si es su turno en `turno`, `numero`, `destino`, `palanca` o `planeta`, el reloj espera, 45 s **en todo el turno**; en una pregunta sigue corriendo, pero para darlo por no contestado se esperan 6 s más |
-| Pasan los 45 s | `away: true`: su ficha se queda, su turno se salta (suceso `salta`), el tren no sale por él y no cuenta para nada |
+| Se cae la conexión | Se le guarda el sitio y **se le esperan 45 s** (`reconnectGraceMs`). Si es su turno en `turno`, `numero`, `destino`, `palanca` o `planeta`, el reloj espera, 45 s **en todo el turno**; en una pregunta sigue corriendo y puede volver a tiempo, y para darlo por no contestado se esperan 6 s más. Si es otra persona, no se nota |
+| Pasan los 45 s | `away: true`: su ficha se queda, su turno se salta (suceso `salta`), el tren no sale por él y no cuenta para nada. En una pregunta suya, se cierra y se ve la solución; lo mismo si se va |
 | Vuelve | Sigue donde estaba con el tiempo que quede. En un minijuego recupera el suyo |
-| Dos turnos seguidos sin tocar nada **[S]** | Como si no estuviera: «Descansando». Vuelve con «¡Ya estoy!» (`bd_here`) o haciendo cualquier cosa. Contestar en el turno de otro también cuenta |
+| Dos turnos seguidos sin tocar nada **[S]** | Como si no estuviera: «Descansando». Vuelve con «¡Ya estoy!» (`bd_here`) o haciendo cualquier cosa |
 | Se va (`bd_room_leave`) | `gone: true`: se quita su ficha. No puede volver. Cobra lo que ya llevaba (§9) |
 | Lo expulsan (`bd_kick`) | Lo mismo, y no puede volver a entrar. Solo quien manda, en la espera, en `finished` y jugando con quien esté desconectado o descansando **[S]** |
 | Se va quien manda | Manda el siguiente conectado |
@@ -224,7 +224,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
   "game": { "id": "g1", "seq": 41, "mapa": "juguete", "quick": false, "packs": ["historia","espacio","animales"],
     "trip": { "round": 2, "mechanic": "tren", "minis": true, "train": { "at": 8, "lever": "izquierda" } }, "agenda": null, "clockEndsAt": 1800001500000, "lastRound": false,
     "phase": "destino", "ms": 15000, "endsAt": 1800000015000, "turn": 0,
-    "players": [{ "id": "p1", "cell": 28, "emblems": ["espacio"], "item": "empujon", "points": 50, "hits": 2, "away": false, "gone": false, "brought": false }],
+    "players": [{ "id": "p1", "cell": 28, "emblems": ["espacio"], "item": "empujon", "hits": 2, "away": false, "gone": false, "brought": false }],
     "now": { "roll": 3, "n": 3, "comet": false, "item": null, "options": [{ "id": 0, "path": [29,30,0] }, { "id": 29, "path": [29] }] },
     "question": null, "whale": null, "mini": null, "final": null,
     "events": [{ "t": "dado", "player": 0, "n": 3 }] },
@@ -248,25 +248,31 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
 | `destino` | `{ roll, n, comet, item, options: [{ id, path }] }`: `roll`, lo que salió; `n`, con lo que mueve; `item`, el usado en este turno |
 | `palanca` · `planeta` | `{ lever, sides }`: cómo está ahora y a quién recogería a cada lado (§13) · `{ packs: [ids] }`: los que puede elegir |
 
-**La pregunta.** `game.question`, igual para todos: `{ kind: 'turn'|'whale', why: 'casilla'|'lumi'|'emblema'|'final'|'ballena', packId, try, tries, answered: [ids], closing }`; en `solucion`, además
-`right` (si ha acertado quien juega) y `next: 'segunda'|null`. **`you.question`**, la de cada uno:
+**La pregunta.** `game.question`, igual para todos: `{ kind: 'turn'|'whale', why: 'casilla'|'lumi'|'emblema'|'final'|'ballena', packId, try, tries, answered: [ids] }`; en `solucion`, además
+`right` (si ha acertado quien juega) y `next: 'segunda'|null`. **`you.question`**, la que ve cada uno: en un turno, todos la de quien juega; en la ballena, cada uno la suya (`null` a quien mira):
 
 ```jsonc
 { "q": { "id": "animales-2-121", "packId": "animales", "d": 2, "t": "multiple", "q": "¿Qué ave es esta?", "options": ["Un cuervo","Una lechuza","Un águila","Una paloma"], "image": {…}, "optionImages": null, "sound": null },
   "answer": null, "taken": false, "solution": null, "correct": null }
 ```
 
-`q` es la pregunta pública de siempre (docs/API.md). `solution` (`{ correctAnswer, explanation, texts?, say? }`) y `correct` no llegan hasta `solucion` o, en la ballena, hasta que se cierra esa pregunta. De los demás solo se sabe **si han contestado**, nunca si han acertado.
+`q` es la pregunta pública de siempre (docs/API.md). `solution` (`{ correctAnswer, explanation, texts?, say? }`) y `correct` no llegan hasta `solucion` o, en la ballena, hasta que se cierra esa pregunta. En la ballena, de los demás solo se sabe **si han contestado**, nunca si han acertado.
+
+**Quien mira el turno de otra persona** se reconoce por `game.question.kind === 'turn' && game.turn !== you.index`. Recibe la misma forma, con los mismos dibujos y opciones en el mismo orden, y no puede contestar:
+
+- `pregunta`: `answer: null, taken: false, solution: null, correct: null`, haga lo que haga quien juega.
+- `solucion`: `answer` y `correct` son **los de quien juega** (`taken: false` si no ha contestado), y `solution`, la misma que recibe esa persona.
+- `q.d` va a `null` y `q.id` es otro ('4-1-2': ronda, turno e intento): el de verdad lleva escrita la dificultad de quien juega. Vale para saber si ha cambiado la pregunta, no para buscarla.
 
 En la segunda pregunta de la ballena, `you.question` lleva además **`before`**: la explicación de la primera (o `null`), que si no se perdería al cambiar de pregunta.
 
-**La ballena.** `game.whale: { can: [ids que pueden viajar], chosen: [ids] }` y `you.whale: { step: 'pregunta'|'elige'|'espera'|'puntos', stops: [casillas]|null, choice }`. **Los minijuegos**, en §8. «Conectado», en todo este documento, es quien no está ni caído, ni `away`, ni `gone`.
+**La ballena.** `game.whale: { can: [ids que pueden viajar], chosen: [ids] }` y `you.whale: { step: 'pregunta'|'elige'|'espera'|'mira', stops: [casillas]|null, choice }`. `'mira'`: ya tiene todos los emblemas; no se le pregunta ni se le espera. **Los minijuegos**, en §8. «Conectado», en todo este documento, es quien no está ni caído, ni `away`, ni `gone`.
 
 Mensajes ligeros, para no repetir la instantánea:
 
 | Mensaje | Cuándo | Forma |
 |---|---|---|
-| `bd_answered` | alguien contesta | `{ seq, answered: ['p1','p2'], closing, endsAt }` → se aplica a `game.question` y a `game.endsAt` |
+| `bd_answered` | alguien contesta en la ballena (en un turno llega ya `bd_room` con la solución) | `{ seq, answered: ['p1','p2'], endsAt }` → se aplica a `game.question` y a `game.endsAt` |
 | `bd_taken` | acuse a quien contesta | `{ rid, seq, answer }` |
 | `bd_mini` | cambia algo del minijuego | `{ rid?, seq, now, mini, you }` → sustituyen a `game.mini` y se mezcla en `you.mini` |
 | `bd_emote` | un gesto o una frase | `{ playerId, kind: 'emote'\|'phrase', i }`: índice de `EMOTES` o `QUICK_PHRASES` |
@@ -289,7 +295,7 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_roll` · `bd_retry` | `seq` | `bd_room` | `turno` |
 | `bd_item` | `seq`, `id`, `n` (no en `dados`) | `bd_room` | `turno`: `dados`, `carta` (1-6) · `destino`: `empujon` (uno de `itemNumbers()`) |
 | `bd_number` · `bd_go` · `bd_lever` · `bd_planet` | `seq` y `n` · `to` (id de casilla) · `lever` ('izquierda' o 'derecha') · `packId` | `bd_room` | su fase |
-| `bd_answer` | `seq`, `answer` (como en las demás salas; `null` = «Pasar», solo en las de tocar) | `bd_taken` | una vez; repetirla devuelve el mismo acuse |
+| `bd_answer` | `seq`, `answer` (como en las demás salas; `null` = «Pasar», solo en las de tocar) | `bd_taken` | en `pregunta`, quien juega (a los demás, `not_your_turn` y no pasa nada); en la ballena, cada uno la suya. Una vez: repetirla devuelve el mismo acuse, o `stale` si ya se ha cerrado |
 | `bd_next` | `seq` | `bd_room` | quien juega, en `solucion` · cada uno, en `mini-solucion` |
 | `bd_guess` | `n`: 1-6 | `bd_guess` | «¿Qué número saldrá?»: jugando, en cualquier fase (§13) |
 | `bd_station` | `seq`, `cell`: casilla, o `null` = «Me quedo» | `bd_room` | con `you.whale.step === 'elige'`; no se puede cambiar |
@@ -297,7 +303,7 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_here` | `seq` (no se mira) | `bd_room` | «¡Ya estoy!» |
 | `bd_emote` | `kind`, `i` | `bd_emote` | con asiento |
 
-Los de partida **solo** los puede mandar quien juega, salvo donde la tabla de fases dice «todos»; si no, `not_your_turn`.
+Los de partida **solo** los puede mandar quien juega, salvo donde la tabla de fases dice otra cosa; si no, `not_your_turn`.
 
 ### 4.4 Invitar
 
@@ -307,8 +313,8 @@ Los de partida **solo** los puede mandar quien juega, salvo donde la tabla de fa
 ### 4.5 Qué NO viaja, o no antes de tiempo
 
 - La respuesta buena, la explicación y lo que se oye en una pregunta con sonido: con la solución. Los nombres de dibujo que la darían, tampoco.
-- Si alguien ha acertado o fallado. De quien juega se sabe al llegar la solución; de los demás, nunca.
-- La dificultad de los demás y sus preguntas. En los minijuegos, sus jugadas, sus fallos y si lo han hecho bien.
+- Si alguien ha acertado o fallado, y qué ha contestado. De quien juega se sabe al llegar la solución; en la ballena y los minijuegos, nunca.
+- La dificultad de los demás (tampoco dentro de la pregunta que miran) y sus preguntas de la ballena. En los minijuegos, sus jugadas, sus fallos y si lo han hecho bien.
 - La siguiente frase de Encender el cielo hasta contestar la anterior; qué cometa ha salido antes de tiempo; qué pareja es buena.
 - Lo que ya está calculado y aún no se ha contado: el mapa elegido mientras se vota, o el siguiente minijuego (de `agenda` solo se sabe que habrá uno). Cuánto girará la órbita sí se sabe: es parte del juego.
 - En la consola y los registros del servidor, nada de lo anterior con nombres.
@@ -370,7 +376,7 @@ Interfaz de cada uno, en la cabecera de `board-lib/minis/index.js`: `create · e
 5. `judge()` → `mini-solucion` con `solution()` de cada uno → `mini-objeto`: `dealItems({ well, have }, rnd)`. Quien no ha tocado nada o no está conectado no recibe; quien descansaba por versión antigua, uno.
 6. `bd_card { id }`: con qué se queda. Después, suceso `premio`.
 
-No dan monedas, experiencia ni puntos, y no cuentan como respuestas en las estadísticas **[S]**: solo se marcan como vistas.
+No dan monedas ni experiencia, y no cuentan como respuestas en las estadísticas **[S]**: solo se marcan como vistas.
 
 `game.mini`, igual para todos: `{ id, stage: 'explica'|'juega'|'solucion'|'objeto', together, first?, resting: [ids], part, parts: [{ id, ms }], partEndsAt, done: [ids], shared }`. `done`: quién ha terminado, no cómo.
 `you.mini`: `{ n, own, solution, well, cards, card, preload? }`: `n`, la última jugada aplicada; `own`, lo de `view()`; `solution`, `[{ question, reveal, mine }]`; `cards`, entre qué elige; `card`, lo elegido.
@@ -422,15 +428,15 @@ La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, 
 
 ## 9. Premios, estadísticas y logros
 
-- **Cada respuesta** del tablero y de la ballena: `activity.recordAnswer({ …, mode: 'board', online: true })`, con su dificultad de verdad. Suma experiencia y monedas por acierto como en las demás salas (`ECONOMY` × `mult`). Puntos: `BOARD_POINTS`; se ven y no deciden nada.
+- **Cada respuesta** en tu turno y con la ballena: `activity.recordAnswer({ …, mode: 'board', online: true })`, con su dificultad de verdad. Suma experiencia y monedas por acierto como en las demás salas (`ECONOMY` × `mult`). Mirar el turno de otra persona no da nada ni marca la pregunta como vista. **No hay puntos** (27-dic).
 - **Al acabar**, una vez por persona: `rewards.grant(…, { gameCoins: true })`, con el tope diario de partidas. Terminar, `coinsOnlinePlay` y `xpGameCompleted`; ganar, `coinsOnlineWin`. Quien se va cobra solo lo de sus respuestas.
 - **Para que no se infle entre dos cuentas** (`BOARD_PRIZES`): ni terminar ni ganar pagan si no se han contestado la mitad de las preguntas propias, con 3 rondas y 5 minutos jugados. Ganar paga **3 veces al día** como mucho, y solo si otra persona ha cumplido también esa parte. Una victoria que no paga tampoco suma en `online_wins`.
   Se dice con calma, sin reñir: «Hoy ya has cobrado tus tres victorias. ¡Seguid jugando por gusto!».
-- **Historial**: `activity.recordGame({ mode: 'board', online: true, weeklyPoints: 0, place: null, won: pagada, meta: { mapa, emblems, code } })`. Ni trofeos, ni ligas, ni clasificación semanal. No se escribe en `online_matches`.
+- **Historial**: `activity.recordGame({ mode: 'board', online: true, score: 0, weeklyPoints: 0, place: null, won: pagada, meta: { mapa, emblems, code } })`. Ni trofeos, ni ligas, ni clasificación semanal. No se escribe en `online_matches`.
 - **Logros**, tres, en `online`: «El Gran Viaje» (terminar 1, 10 y 40; contador `games:board`), «Buscaemblemas» (10, 50 y 200; `board:emblems`) y «Los tres mapas» (terminar en los tres; `board:maps`, que sube la primera vez en cada uno). Solo con partidas que pagan.
 - **Guías**: terminar una partida cuenta para Suspiro en temporada (docs/GUIAS.md §5.3). Con premio lo hace `recordGame()`; sin él, `pay()`, si se ha contestado algo y se está al acabar. Irse, que te saquen o que se cierre por abandono, no. Llega en `you.rewards.guides` y se celebra después de ver quién ha ganado.
 - **Misiones**: ninguna nueva **[S]**: no se puede cumplir a solas. Las de contestar preguntas y ganar en línea avanzan jugando.
-- **Menciones** (`MENTIONS`): a cada uno, una verdadera y distinta, de la más rara a la más corriente; si no queda ninguna, «Ha hecho el viaje entero». Contadores en `stats`: `whaleRides · trainRides · orbitRides · worms · comets · itemsUsed · guesses · secondRight · othersRight · steps · answered · asked · right · streak · maxStreak`. Un empate vale para varios, pero solo se le da a uno.
+- **Menciones** (`MENTIONS`): a cada uno, una verdadera y distinta, de la más rara a la más corriente; si no queda ninguna, «Ha hecho el viaje entero». Contadores en `stats`: `whaleRides · trainRides · orbitRides · worms · comets · itemsUsed · guesses · secondRight · steps · answered · asked · right · streak · maxStreak`. Un empate vale para varios, pero solo se le da a uno.
 
 ## 10. Pantallas
 
@@ -442,7 +448,7 @@ La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, 
 
 `GET /api/board/options` (A; con sesión) → `{ packs: [{ id, name, subject, emoji, colors, style, custom }], difficulty, difficulties, emblems }`: planetas que valen, dificultad de su curso, las encendidas y los emblemas que se proponen. 403 `locked` (`mode_off`) u `online_off`.
 
-De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3, 4 o 6 con lo que dura más o menos entre cuatro (`minutesOf(config, emblems)`: 35, 45 y 60 min; con partida rápida, 30, 35 y 45; solo el tablero, 50, 65 y 80; con reloj, no más que el reloj) · **planetas**: la pantalla se abre con tantos como emblemas, sacados al azar; botón «Al azar» y cambio uno a uno; al cambiar los emblemas se quitan o se añaden al azar · **«Con todo» / «Solo el tablero»** ·
+De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3, 4 o 6 con lo que dura más o menos entre cuatro (`minutesOf(config, emblems)`: 35, 40 y 55 min; con partida rápida, 25, 35 y 45; solo el tablero, 45, 60 y 75; con reloj, no más que el reloj) · **planetas**: la pantalla se abre con tantos como emblemas, sacados al azar; botón «Al azar» y cambio uno a uno; al cambiar los emblemas se quitan o se añaden al azar · **«Con todo» / «Solo el tablero»** ·
 «Más opciones»: reloj, partida rápida, y sorpresa y minijuegos por separado · «¡Crear sala!». Se puede empezar sin tocar nada. La valida `mergeConfig()`. Los mismos ajustes, en la espera, para quien manda.
 
 ### 10.3 La sala
@@ -450,6 +456,7 @@ De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3
 - **Espera**: código grande, quién hay (2-6), **los planetas elegidos a la vista de todos**, tu dificultad (solo tú la ves), invitar, gestos y «¡Despegar!» (quien manda, con dos o más).
 - **Mapa**: `mapVote({ view: 'jugadores' })`, `mapDraw()` y `mapReveal()`, con lo que dice `room.map`.
 - **Partida**: `boardEl()`, `boardCamera()`, pasaportes, tarjeta de turno, pregunta encima (el tablero en pausa debajo), minijuego a pantalla completa. Siempre a la vista: de quién es el turno, ronda, reloj si lo hay, aviso de lo que viene, gestos y salir (con confirmación). Al ser tu turno, sonido corto y anuncio.
+- **La pregunta de otra persona**: su cara y «Le toca a …», y la misma pregunta con las opciones planas: ni se pulsan ni reciben el foco. Debajo, «¿Qué número sacará luego …?» y los gestos. Con la solución, qué ha contestado (con su cara o puesto en su pieza), la buena y la explicación; si no acierta, «¡Buen intento, …! Mira:», sin sonido de fallo.
 - **Final**: quien gane, uno o varios; la mención de cada uno, con su guía al lado; lo que dice el tuyo; tus premios; «Otra» (quien manda) y salir.
 
 Los textos de excepciones (cometa, remolino, primera ballena…) son carteles cortos la primera vez que ocurren en la partida; no hay manual al empezar.
@@ -462,7 +469,7 @@ De 360×640 a 1920×1080, de pie y apaisado; botones de 44 px o más; todo con t
 
 - La app al arrancar solo trae de más `shared/tablero/version.js` y `online/board-global.js` (5 KB como mucho). Todo lo demás, al entrar en `#/online/viaje…`.
 - El mapa elegido se carga con `loadMap()` en la fase `map`, durante la presentación; para votar se cargan los tres (miniaturas). La sorpresa, al montar el tablero. Cada minijuego, en su explicación.
-- Topes por archivo, sin comprimir: un minijuego 14 KB, `marco.js` 16, una sorpresa 20, el total de `viaje-sala/` 140 (§13), cada CSS 24.
+- Topes por archivo, sin comprimir: un minijuego 14 KB, `marco.js` 16, una sorpresa 20, el total de `viaje-sala/` 145 (§13), cada CSS 24.
 - `bd_room`, menos de 6 KB; `bd_mini`, menos de 3. En reposo, no más animaciones que la demo de hoy (unas 30). Solo `transform` y `opacity`; con la pestaña oculta o la pregunta encima, el tablero en pausa.
 - Al salir: `surprise.destroy()`, `camera.destroy()`, `board.destroy()` y `releaseSheet()`; ni un oyente ni un temporizador detrás.
 
@@ -571,11 +578,11 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 | `bd_guess { n }` → `bd_guess { rid, n }` | **nuevo**, sin `seq`. `you.guess`: el que tiene puesto, o `null` | «¿Qué número saldrá?», para quien espera (abajo) |
 | fase `mini-solucion` | `bd_next` de **todos** (no solo de quien juega). `mini.done` dice quién ha pulsado ya. Dura de 8 a 15 s, según lo que haya que leer | un botón «Seguir»: cuando lo han pulsado todos los que juegan, se sigue |
 | `you.paid` | `{ game, win, why }`: `why` es `null` o una clave de `UNPAID` (`shared/tablero/online.js`), que trae ya la frase | no decir «ya has cobrado tus tres victorias» cuando no es eso |
-| `you.whale.step` | `'puntos'` solo con todos los emblemas de verdad. Quien descansaba y vuelve entra en `whale.can` | «¡Ya tienes todos los emblemas!» ya no sale a quien no los tiene |
+| `you.whale.step` | `'mira'` (hasta el 27-dic, `'puntos'`) solo con todos los emblemas de verdad. Quien descansaba y vuelve entra en `whale.can` | «¡Ya tienes todos los emblemas!» ya no sale a quien no los tiene |
 | `room.clockAuto` | `true` si el reloj lo ha puesto el servidor porque sois cinco o seis | «Sois 5: ponemos un reloj de 40 min para que no se haga largo. Lo puedes quitar» |
 | `minutesOf(config, emblemas, personas = 4)` | tercer dato, cuántos sois; con reloj, lo que dura con él. Redondeado a 5 | en la espera, «unos 35 min» con los que hay |
 
-- **«¿Qué número saldrá?»** (`bd_guess`, de 1 a 6): se puede poner y cambiar en cualquier momento de la partida, también mientras otra persona elige, contesta o lee la solución. Se mira en **la próxima tirada de otra persona** (con «Dos dados» vale cualquiera de los dos) y se borra. No da puntos ni premios ni cambia nada: solo la mención «Quien más números ha adivinado». Lo que ha puesto cada cual no lo ve nadie. Cuenta como «estoy aquí» y despierta a quien descansaba.
+- **«¿Qué número saldrá?»** (`bd_guess`, de 1 a 6): se puede poner y cambiar en cualquier momento de la partida, también mientras otra persona elige, contesta o lee la solución. Se mira en **la próxima tirada de otra persona** (con «Dos dados» vale cualquiera de los dos) y se borra. No da premios ni cambia nada: solo la mención «Quien más números ha adivinado». Lo que ha puesto cada cual no lo ve nadie. Cuenta como «estoy aquí» y despierta a quien descansaba.
 - **Se va quien ha acertado la pregunta final mientras se ve la solución**: su acierto ya no cuenta y la partida sigue con el turno siguiente.
 - **Se van los demás**: quien ya había llegado a la Gran Estrella gana (`reason: 'estrella'`), también si se van mientras se ve la solución de la pregunta que acaba de acertar o cuando ya la ha contestado bien. Cobra la victoria si alguno de los que se han ido había jugado de verdad (`BOARD_PRIZES`). `reason: 'solo'` queda para cuando no había llegado nadie.
 - **Modo apagado mientras se elegía el mapa**: si se queda una sola persona, la sala se cierra con `mode_off` en vez de volver a una espera de la que no se puede despegar. En una sala recuperada tras una actualización a la que aún le faltaba el mapa, salir ya no falla.
@@ -585,27 +592,27 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 - **«Estrellas dormidas»**: para mirar, 3 s por pareja (9 s con tres, 12 con cuatro) y hasta 14 si hay mucho que leer.
 - **Se proponen 3 emblemas** a todo el mundo (antes, 4 de Media en adelante).
 - **Un reloj cuando sois cinco o seis** (`CROWD`): al llegar la quinta persona a la espera se pone solo el de 40 min (`room.clockAuto: true`, y `config.clock` cambia de verdad) y se quita si volvéis a ser menos. También se quita al encender la partida rápida, que ya acorta, y vuelve si se apaga. En cuanto quien manda toca el reloj, manda lo suyo y no se vuelve a proponer. La partida rápida viene apagada: el número justo es la regla.
-- **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. Minutos de media a 3 · 4 · 6 emblemas:
+- **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. **Vuelto a medir el 27-dic**, con las reglas y los tiempos de ese día. Minutos de media a 3 · 4 · 6 emblemas:
 
   | Jugadores | Con todo | Con todo, partida rápida | Solo el tablero |
   |---|---|---|---|
-  | 2 | 23 · 29 · 36 | 19 · 22 · 28 | 29 · 35 · 45 |
-  | 3 | 30 · 36 · 49 | 24 · 28 · 37 | 39 · 50 · 63 |
-  | 4 | 36 · 45 · 61 | 30 · 36 · 46 | 48 · 64 · 78 |
-  | 5 | 44 · 54 · 74 | 35 · 42 · 57 | 62 · 75 · 99 |
-  | 6 | 49 · 61 · 81 | 40 · 50 · 66 | 69 · 87 · 118 |
+  | 2 | 22 · 28 · 37 | 18 · 22 · 28 | 29 · 36 · 48 |
+  | 3 | 28 · 33 · 47 | 23 · 26 · 35 | 40 · 48 · 61 |
+  | 4 | 34 · 41 · 55 | 27 · 33 · 44 | 47 · 59 · 75 |
+  | 5 | 40 · 51 · 67 | 33 · 40 · 52 | 57 · 68 · 88 |
+  | 6 | 46 · 55 · 75 | 39 · 45 · 60 | 65 · 82 · 101 |
 
   Una de cada diez pasa en un tercio de la media. Con 3 emblemas y cinco o seis personas, según lo que se ponga de serie (entre paréntesis, cuántas acaban en la Gran Estrella; las demás, por emblemas):
 
   | | 5 jugadores | 6 jugadores |
   |---|---|---|
-  | Sin nada | 43-44 min (todas) | 47-49 min (todas) |
-  | Reloj de 30 | 31 min (17-23 %) | 32 min (6-8 %) |
-  | **Reloj de 40** (lo elegido) | 38 min (59 %) | 41 min (32 %) |
-  | Partida rápida | 35 min (todas) | 40 min (todas) |
-  | Partida rápida y reloj de 40 | 34 min (88 %) | 39 min (68 %) |
+  | Sin nada | 40 min (todas) | 46 min (todas) |
+  | Reloj de 30 | 31 min (17 %) | 32 min (7 %) |
+  | **Reloj de 40** (lo elegido) | 36 min (78 %) | 40 min (57 %) |
+  | Partida rápida | 33 min (todas) | 39 min (todas) |
+  | Partida rápida y reloj de 40 | 34 min (93 %) | 35 min (88 %) |
 
-  Con el reloj de 30, en más de la mitad ganan varios juntos. Por eso se puso el de 40 (25-dic): se llega bastante más a la estrella por unos 7-9 minutos más.
+  Con el reloj de 30, en más de la mitad ganaban varios juntos (25-dic). Por eso se puso el de 40: se llega bastante más a la estrella por unos 5-8 minutos más.
 - **Volver a la versión publicada**: si allí se toca cualquier interruptor del Panel, el del tablero se olvida y al avanzar otra vez aparece encendido. Hay que mirarlo después de avanzar.
 
 ### 25-dic · Sala, turno, tablero y pregunta, después de las dos pruebas (C)
@@ -656,8 +663,8 @@ Las preguntas de tocar (docs/MAPAS.md) y este modo se hicieron por separado; aqu
 - **Cuándo**: con la pestaña más antigua de quienes siguen jugando (`formatsOf()` en `board-lib/questions.js`, sobre `member.formats`). Si alguien vuelve con una de antes, dejan de salir desde la siguiente. Si vuelve a mitad de una, conserva su sitio
   y su pantalla le pide recargar la página. Contar si un planeta da para jugar se hace sin ellas.
 - **Cuántas**: en un planeta de mapas, una de cada dos, contadas por dificultad (`game.mapTypes`, `wantsTap()`); así quien juega en Fácil y quien juega en Difícil tienen las dos cosas.
-- **Tiempo**: `answerMs(dificultad, 'tap')`, ×1,5 como en las demás salas. Si a uno le toca mapa y a otro no, vale la más larga.
-- **Lo que se sabe antes de tiempo**: el mapa y su chincheta, si la lleva. Ni nombres, ni cuántas zonas valen, ni qué ha tocado nadie. Con la solución, `texts` lleva la buena y **la que ha tocado quien lo mira**, no la de los demás.
+- **Tiempo**: `answerMs(dificultad, 'tap')`, ×1,5 como en las demás salas. En la ballena, si a uno le toca mapa y a otro no, vale la más larga.
+- **Lo que se sabe antes de tiempo**: el mapa y su chincheta, si la lleva. Ni nombres, ni cuántas zonas valen, ni qué ha tocado nadie. Con la solución, `texts` lleva la buena y **la que ha tocado quien la contesta**.
 - **Si el mapa no baja**: «Probar otra vez» y luego «Pasar», que manda `answer: null`. No cuenta como fallo ni como contestada, no hay que esperar al reloj y, si tocaba segunda pregunta, sale. En las demás preguntas `null` sigue siendo `validation`, y también un mensaje sin `answer`, que no gasta el intento.
 - **Partida guardada**: al recuperarla se rehace la parte pública (`questions.refresh()`), porque la versión nueva puede traer el mapa con otro nombre de archivo. `SAVE_VERSION` no cambia: una guardada antes no tiene `mapTypes` ni `formats`, y vale igual.
 - **El panel** (`viaje-pregunta.css`, `.via-q[data-format='tap']`): el mapa se queda con todo el sitio que sobra. Desde 52rem de panel, y en un móvil tumbado, el enunciado va a la izquierda y el mapa a la derecha. En el móvil, al corregir, sobran los botones de acercar y la frase
@@ -673,3 +680,37 @@ Las preguntas de tocar (docs/MAPAS.md) y este modo se hicieron por separado; aqu
 - El enunciado reserva sitio al altavoz, el velo del móvil es opaco y el aviso «Hay una versión nueva del juego» va en una tarjeta con fondo.
 - **Estrellas dormidas en Fácil** se juega con tres parejas: si la explicación nombra la que se ha quitado, no se enseña.
 - Muestra: `&tipo=numero`, `corta`, `caminos` o `nueva`, con `&dibujo=<archivo de /img/q>,<ancho>,<alto>` o, en `caminos`, `&dibujos=` y cuatro archivos.
+
+### 27-dic · Sin puntos, y en cada turno contesta solo quien juega
+
+El dueño, después de jugar: **«quitar los puntos y que solo conteste el que le toque»**. Manda sobre lo de antes y sobre REGLAS. Lo que recibe cada pantalla está en §4.2; esto es lo que cambia.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| `game.players[].points`, `BOARD_POINTS`, mención «Quien más ha acertado en los turnos de los demás» (`vecinos`, `othersRight`) | estaban | no están |
+| `pregunta` (también la segunda de una estación y las de la Gran Estrella) | contestaban todos, cada uno la de su dificultad | contesta quien juega; los demás miran **la suya**, con su dibujo y sus opciones |
+| Al contestar quien juega | a los demás les quedaban 5, 9 o 15 s (`othersMs`, `othersHandsMs`, `othersDoingMs`, `closing`) | llega ya `solucion` |
+| `you.question` de quien mira | la suya | la de quien juega, sin solución ni nada de lo que haga hasta `solucion`; entonces, `answer` y `correct` son los de quien juega |
+| `bd_answer` de quien mira | contaba | `not_your_turn`, sin más |
+| `bd_answered` | en cualquier pregunta, con `closing` | solo en la ballena, sin `closing` |
+| Ballena, quien ya tiene todos los emblemas | contestaba por los puntos (`step: 'puntos'`) | mira (`step: 'mira'`, `you.question: null`). Si no puede viajar nadie, no se pregunta |
+| Se le cae la conexión a quien juega, en su pregunta | a los demás se les acortaba el tiempo | el reloj sigue y puede volver y contestar; si no vuelve, se cierra al acabarse, y se ve la solución |
+
+- **Lo que no cambia**: la ballena y los minijuegos, de todos a la vez; terminar y ganar pagan lo mismo; un formato nuevo o un sonido solo sale si lo saben enseñar (o lo quieren) **todos**, porque todos lo ven.
+- **Una pestaña de antes de actualizar** que intente contestar en el turno de otra persona recibe `not_your_turn` («Ahora juega otra persona.») y la partida sigue. En su turno contesta como siempre.
+- **Una sala guardada por la versión anterior**, también a media pregunta, sigue (`SAVE_VERSION` no cambia): se ve la de quien juega, y lo que los demás ya hubieran contestado se les paga. Si quien juega ya había contestado, se cierra al volver.
+- **Historial**: `score: 0`. No se enseña.
+- **Las pantallas** (`viaje-sala/pregunta.js`, `watching`): quien mira ve elegir y verdadero o falso bloqueados, y los demás tipos en la pizarra de siempre (`FormatBoard({ readOnly: true })`); con la solución se pone la pieza normal con lo contestado. `reveal({ who })`, en ordenar, tocar, reloj y pagar, lo dice con su nombre («Leo ha puesto las tres y veinte.») y sin la pista de «has cambiado las agujas», que habla de tú. Los últimos segundos solo le suenan a quien contesta. `viaje-sala/` sube de 142 a 145 KB.
+- **Lo que se nota al jugar** (robots a ritmo supuesto, no niños; 3 emblemas, «Con todo», 180 partidas por casilla; media por persona, sin contar el tope diario de monedas):
+
+  | | 2 jugadores | 4 jugadores | 6 jugadores |
+  |---|---|---|---|
+  | Duración, antes → ahora | 23 → 22 min | 36 → 34 min | 49 → 46 min |
+  | Preguntas que contesta cada persona | 32 → 16 | 45 → 13 | 59 → 11 |
+  | Monedas por acertar | 58 → 30 | 131 → 38 | 195 → 36 |
+  | Monedas en total, con terminar y ganar | 89 → 61 | 152 → 59 | 213 → 54 |
+  | Experiencia en total | 212 → 119 | 428 → 138 | 644 → 136 |
+  | Tiempo en el que hay algo que hacer o una solución que leer, sin contar gestos ni «¿Qué número saldrá?» | 83 → 62 % | 75 → 39 % | 73 → 31 % |
+  | La espera más larga de la partida | 31 → 67 s | 45 → 74 s | 49 → 78 s |
+
+  Se acorta poco: lo que ocupa un turno es tirar, elegir, leer y ver la solución. Con seis, 3 de cada 100 no cobran por terminar: con menos preguntas propias es más fácil quedarse por debajo de la mitad contestadas (`BOARD_PRIZES`).

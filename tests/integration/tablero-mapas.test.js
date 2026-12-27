@@ -1,11 +1,11 @@
 // Tocar el mapa en «El Gran Viaje» (docs/TABLERO-ONLINE.md §3.3 y docs/MAPAS.md §7): cuándo sale, qué ve cada uno y cuándo, la solución con lo que ha
-// tocado cada cual, pasar cuando el mapa no baja, volver a media pregunta y seguir tras una actualización del juego.
+// tocado quien juega, pasar cuando el mapa no baja, volver a media pregunta y seguir tras una actualización del juego.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { BOARD_TIMES, answerMs } from '../../shared/tablero/online.js';
+import { answerMs } from '../../shared/tablero/online.js';
 import { answerText } from '../../shared/formats.js';
 import { correctAnswerFor } from '../helpers.js';
 import { MAP_NAME } from '../fixtures/maps.js';
@@ -15,9 +15,8 @@ import { FAST, SLOW, TEST_PACKS, act, fails, fakeMinis, inspectAll, last, onTurn
 const RUMBO = { id: 'rumbo', imageOnly: true, maps: true, formatQuestions: true, mapQuestions: true };
 const PACKS = [...TEST_PACKS, RUMBO];
 const ISLET = 10;                    // el islote no vale nunca (wrongAnswerFor)
-const SLOWER = { ...SLOW, othersMs: 60_000 };
 async function board(t, opts = {}) {
-  const srv = await startBoardServer({ packs: PACKS, timings: SLOWER, minis: fakeMinis(), ...opts });
+  const srv = await startBoardServer({ packs: PACKS, timings: SLOW, minis: fakeMinis(), ...opts });
   t.after(() => srv.close());
   return srv;
 }
@@ -37,7 +36,7 @@ async function station(srv, { people, code }, pack = 'rumbo') {
   return { actor, others: people.filter((who) => who !== actor) };
 }
 const mine = (who) => last(who).you.question;
-const wrongZone = (q, taken = []) => { const right = [correctAnswerFor(q)].flat(); return [ISLET, 7, 8, 5].find((n) => !right.includes(n) && !taken.includes(n)); };
+const wrongZone = (q) => [ISLET, 7, 8, 5].find((n) => ![correctAnswerFor(q)].flat().includes(n));
 /** Los nombres de zonas solo pueden viajar en la solución. */
 function assertSecret(people) {
   for (const who of people) for (const messages of who.log) for (const msg of messages) {
@@ -48,31 +47,21 @@ function assertSecret(people) {
   }
 }
 
-test('en su estación sale tocar el mapa: nada antes de tiempo, tiempo ×1,5 y a cada uno cómo se llama lo que ha tocado él', async (t) => {
-  const srv = await board(t), it = await match(srv), { actor, others } = await station(srv, it), { people } = it;
-  const [a] = people.map(mine);
+test('en su estación sale tocar el mapa: nada antes de tiempo, tiempo ×1,5 y a todos cómo se llama lo que se ha tocado', async (t) => {
+  const srv = await board(t), it = await match(srv), { actor } = await station(srv, it), { people } = it, a = mine(actor);
   assert.ok(people.every((who) => isTap(mine(who).q)), 'la primera de un planeta de mapas es de tocar');
   assert.equal(a.q.map.src, `/maps/${MAP_NAME}`);
   const { game } = last(actor);
-  assert.equal(game.ms, answerMs(srv.hub.questions.levelOf([...srv.room(it.code).players.values()][0]), 'tap'));
+  assert.equal(game.ms, answerMs(srv.hub.questions.levelOf([...srv.room(it.code).players.values()].find((p) => p.userId === actor.id)), 'tap'));
   assert.ok(game.ms >= answerMs(3, 'multiple') * 1.5);
-  for (const bad of ['roca', 0, 99, 1.5, [1], true]) await fails(others[0], 'bd_answer', { seq: game.seq, answer: bad }, 'validation');
-  const hit = [correctAnswerFor(a.q)].flat()[0], miss = wrongZone(mine(others[0]).q), other = wrongZone(mine(others[1]).q, [miss]);
-  await act(others[0], 'bd_answer', { answer: miss });
-  // que otro haya contestado se sabe; qué ha tocado, no
-  const heard = await others[1].ws.waitFor('bd_answered');
-  assert.deepEqual(Object.keys(heard).sort(), ['answered', 'closing', 'endsAt', 'seq', 't']);
-  await act(others[1], 'bd_answer', { answer: other });
-  await act(actor, 'bd_answer', { answer: hit });
+  for (const bad of ['roca', 0, 99, 1.5, [1], true]) await fails(actor, 'bd_answer', { seq: game.seq, answer: bad }, 'validation');
+  const miss = wrongZone(a.q);
+  await act(actor, 'bd_answer', { answer: miss });
   await Promise.all(people.map((who) => until(who, phaseIs('solucion'))));
-  for (const [who, given, correct] of [[actor, hit, true], [others[0], miss, false], [others[1], other, false]]) {
-    const { answer, solution, correct: ok } = mine(who);
-    assert.deepEqual([answer, ok], [given, correct]);
-    assert.equal(solution.texts[given], nameOf(given));
-    const known = Object.keys(solution.texts).map(Number).sort((x, y) => x - y);
-    assert.deepEqual(known, [...new Set([...[solution.correctAnswer].flat(), given])].sort((x, y) => x - y), 'lo que han tocado los demás no se cuenta');
+  for (const { answer, solution, correct } of people.map(mine)) {
+    assert.deepEqual([answer, correct, solution.texts[miss]], [miss, false, nameOf(miss)]);
+    assert.deepEqual(Object.keys(solution.texts).map(Number).sort((x, y) => x - y), [...[solution.correctAnswer].flat(), miss].sort((x, y) => x - y));
   }
-  assert.equal(last(actor).game.question.right, true);
   assertSecret(people); inspectAll(people);
   assert.deepEqual(srv.warnings, []);
 });
@@ -101,7 +90,10 @@ test('en un planeta de mapas, una de cada dos es de tocar; cada nivel lleva su c
   const srv = await board(t), it = await match(srv, [2, 2]), room = srv.room(it.code), [one, two] = room.players.values();
   Object.assign(one, { difficulty: 1 }); Object.assign(two, { difficulty: 3 });
   const got = { [one.id]: [], [two.id]: [] }, ids = [];
-  for (let i = 0; i < 6; i++) for (const [id, { q }] of srv.hub.questions.forTurn(room, 'rumbo')) { got[id].push(q); ids.push(q.id); assert.equal(q.packId, 'rumbo'); }
+  for (let i = 0; i < 12; i++) {
+    room.game.turn = i % 2;
+    for (const [id, { q }] of srv.hub.questions.forTurn(room, 'rumbo')) { got[id].push(q); ids.push(q.id); assert.equal(q.packId, 'rumbo'); }
+  }
   assert.equal(new Set(ids).size, 12);
   for (const list of Object.values(got)) { const taps = list.filter(isTap).length; assert.ok(taps === 3, `${taps} de 6`); assert.ok(isTap(list[0]) && !isTap(list[1])); }
   assert.deepEqual(got[one.id].map((q) => q.d), Array(6).fill(1));
@@ -111,17 +103,11 @@ test('en un planeta de mapas, una de cada dos es de tocar; cada nivel lleva su c
 test('si el mapa no baja se puede pasar: no se espera al reloj, no cuenta como contestada y hay otra oportunidad', async (t) => {
   const srv = await board(t), it = await match(srv, [2, 2]), { actor, others: [other] } = await station(srv, it);
   await act(actor, 'bd_answer', { answer: null });
-  const seen = await other.ws.waitFor('bd_answered');
-  assert.equal(seen.answered.length, 1);
-  await actor.ws.close(); await srv.connect(actor, { formats: '2' });        // al volver sigue estando pasada
-  const back = await until(actor, phaseIs('pregunta'));
-  assert.deepEqual([back.you.question.taken, back.you.question.answer], [true, null]);
-  await act(other, 'bd_answer', { answer: [correctAnswerFor(mine(other).q)].flat()[0] });
-  const end = await until(actor, phaseIs('solucion'));
-  assert.deepEqual([end.you.question.correct, end.game.question.right, end.game.question.next], [false, false, 'segunda']);
+  const end = await until(other, phaseIs('solucion'));
+  assert.deepEqual([end.you.question.taken, end.you.question.answer, end.you.question.correct, end.game.question.right, end.game.question.next], [true, null, false, false, 'segunda']);
   assert.deepEqual(Object.keys(end.you.question.solution.texts).map(Number), [end.you.question.solution.correctAnswer].flat());
   const stats = (who) => [...srv.room(it.code).players.values()].find((p) => p.userId === who.id).stats;
-  assert.deepEqual([stats(actor).asked, stats(actor).answered, stats(other).answered], [1, 0, 1]);
+  assert.deepEqual([stats(actor), stats(other)].map(({ asked, answered }) => [asked, answered]), [[1, 0], [0, 0]], 'y a quien mira no se le cuenta');
   // en las demás, mandar nada sigue sin valer
   await act(actor, 'bd_next');
   const next = await until(actor, (msg) => msg.game.phase === 'pregunta' && msg.game.question.try === 2);
@@ -138,29 +124,13 @@ test('un mensaje sin respuesta no es «pasar»: se rechaza y se puede contestar 
   assert.equal((await actor.ws.waitFor('bd_taken')).answer, hit);
 });
 
-test('cuando contesta quien juega, a quien le falta tocar el mapa le quedan 9 segundos; si es de elegir y sin dibujo, 5', async (t) => {
-  for (const [type, pack, seconds] of [['tap', 'rumbo', 9], ['multiple', 'uno', 5]]) {
-    const srv = await board(t, { timings: { ...SLOW, othersMs: BOARD_TIMES.othersMs, othersHandsMs: BOARD_TIMES.othersHandsMs } }), it = await match(srv, [2, 2]);
-    const { questions } = srv.services, pick = questions.pickQuestions;
-    questions.pickQuestions = (o) => pick({ ...o, type, mix: false });
-    const { actor, others: [other] } = await station(srv, it, pack), { q } = mine(actor), before = last(actor).game.endsAt;
-    assert.deepEqual([q.t, q.image ?? null], [type, null]);
-    await act(actor, 'bd_answer', { answer: [correctAnswerFor(q)].flat()[0] });
-    const { endsAt, closing } = await other.ws.waitFor('bd_answered');
-    assert.ok(closing && endsAt < before);
-    const left = (endsAt - Date.now()) / 1000;
-    assert.ok(left > seconds - 1.5 && left <= seconds + 0.1, `${type}: quedan ${left} s`);
-  }
-});
-
-test('volver a media pregunta: la misma, con lo contestado; y si nadie contesta, el reloj sigue solo', async (t) => {
+test('volver a media pregunta: la misma; y si quien juega no contesta, el reloj sigue solo', async (t) => {
   const srv = await board(t), it = await match(srv, [2, 2, 2]);
   srv.hub.questions.ms = () => 2500;
   const { actor, others } = await station(srv, it), { q } = mine(others[0]);
-  await act(others[0], 'bd_answer', { answer: ISLET });
   await others[0].ws.close(); await srv.connect(others[0], { formats: '2' });
   const back = await until(others[0], phaseIs('pregunta'));
-  assert.deepEqual([back.you.question.q, back.you.question.answer, back.you.question.solution], [q, ISLET, null]);
+  assert.deepEqual([back.you.question.q, back.you.question.solution], [q, null]);
   // con una pestaña de antes también se vuelve (la suya dice que hay que recargar) y, desde entonces, ya no salen más de tocar
   await others[1].ws.close(); await srv.connect(others[1], { formats: '1' });
   await until(others[1], phaseIs('pregunta'));
@@ -171,13 +141,12 @@ test('volver a media pregunta: la misma, con lo contestado; y si nadie contesta,
   assertSecret(it.people); inspectAll(it.people);
 });
 
-test('una actualización a media pregunta de tocar: la misma, contestada por quien ya había contestado; y el mapa, el de ahora', async (t) => {
+test('una actualización a media pregunta de tocar: la misma para todos; y el mapa, el de ahora', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'tg-mapas-')), config = { DATA_DIR: join(root, 'data') }, servers = [];
   t.after(async () => { for (const srv of servers) await srv.close(); rmSync(root, { recursive: true, force: true }); });
-  const boot = async () => { const srv = await startBoardServer({ packs: PACKS, timings: { ...SLOWER, restartWaitMs: 5000, reconnectGraceMs: 5000 }, minis: fakeMinis(), config }); servers.push(srv); return srv; };
+  const boot = async () => { const srv = await startBoardServer({ packs: PACKS, timings: { ...SLOW, restartWaitMs: 5000, reconnectGraceMs: 5000 }, minis: fakeMinis(), config }); servers.push(srv); return srv; };
   let srv = await boot();
   const it = await match(srv), { actor, others } = await station(srv, it), before = mine(actor).q;
-  await act(others[0], 'bd_answer', { answer: ISLET });
   // lo guardado apunta a un dibujo de antes: el archivo cambia de nombre cuando el mapa se vuelve a hacer
   for (const one of Object.values(srv.room(it.code).game.question.served)) one.question = { ...one.question, map: { ...one.question.map, src: '/maps/000000000000.json' } };
   await srv.stop();
@@ -186,9 +155,8 @@ test('una actualización a media pregunta de tocar: la misma, contestada por qui
   const now = await until(actor, (msg) => msg.room.phase === 'playing');
   assert.equal(now.game.phase, 'pregunta');
   assert.deepEqual(now.you.question.q, before);
-  assert.deepEqual([mine(others[0]).answer, mine(others[0]).taken, now.you.question.taken], [ISLET, true, false]);
-  await act(others[1], 'bd_answer', { answer: ISLET });
-  await act(actor, 'bd_answer', { answer: [correctAnswerFor(before)].flat()[0] });
+  assert.equal(mine(others[0]).q.map.src, before.map.src);
+  await act(actor, 'bd_answer', { answer: ISLET });
   const end = await until(others[0], phaseIs('solucion'));
   assert.equal(end.you.question.solution.texts[ISLET], nameOf(ISLET));
   assertSecret(it.people); inspectAll(it.people);

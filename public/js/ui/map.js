@@ -517,7 +517,7 @@ export function MapBoard(o = {}) {
     if (over > 0) (panel ?? window).scrollBy({ top: Math.ceil(over), behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   /** La frase con los nombres. Si no han llegado (la ficha de un alumno solo trae la respuesta), la nota de quien lo pinta. */
-  const inWords = ({ correct, chosen, texts, note }) => (correct.some((n) => texts[n]) ? verdictText(texts, correct, chosen) : note ?? '');
+  const inWords = ({ correct, chosen, texts, note, who }) => (correct.some((n) => texts[n]) ? verdictText(texts, correct, chosen).replace(/^Has /, who ? `${who} ha ` : '$&') : note ?? '');
   const Votes = (n, right) => h('span', { class: ['tmark__votes', { 'is-ok': right }] }, right ? glyph('check') : null, h('b', String(n)));
 
   /* ---------- métodos ---------- */
@@ -563,11 +563,11 @@ export function MapBoard(o = {}) {
     return el;
   };
   /** Corrección: `correct` = zonas que valían, `texts` = sus nombres y el de la tocada, `votes` = cuántos han tocado cada una (pizarra). */
-  el.reveal = ({ correct, chosen, texts = null, votes = null, note = null, animate: anim = true, sound = false } = {}) => {
+  el.reveal = ({ correct, chosen, texts = null, votes = null, note = null, who = null, animate: anim = true, sound = false } = {}) => {
     const given = chosen === undefined ? el.value() : chosen;
     locked = true; el.classList.add('is-locked', 'is-revealed');
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true;
-    revealed = { correct: [correct ?? []].flat(), chosen: given, texts: texts ?? q.names ?? {}, votes, note, animate: anim };
+    revealed = { correct: [correct ?? []].flat(), chosen: given, texts: texts ?? q.names ?? {}, votes, note, who, animate: anim };
     if (map) paintReveal(revealed);
     if (sound) sfx.play(revealed.correct.includes(given) ? 'correct' : given === null ? 'timeUp' : 'wrong');
     shell.say(votes ? '' : inWords(revealed));

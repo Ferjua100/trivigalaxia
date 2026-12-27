@@ -1,10 +1,11 @@
-// TriviGalaxia · «El Gran Viaje» · LA BALLENA: quien ha acertado elige en qué estación se baja (docs/TABLERO-ONLINE.md §3.2, REGLAS «Ballena»).
+// TriviGalaxia · «El Gran Viaje» · LA BALLENA: quien ha acertado elige en qué estación se baja; quien ya tiene todos los emblemas, mira (docs/TABLERO-ONLINE.md §3.2, REGLAS «Ballena»).
 //   WhalePanel(env, v) → { el, update(game, you), clear(), destroy() }     ocupa el sitio de la tarjeta de turno
 // Pregunta y segunda pregunta son de pregunta.js; el viaje, de art/tablero/sorpresas/ballena.js.
 import { h, mount } from '/js/core/dom.js';
 import { shortName } from '/js/art/tablero.js';
 import { whalePic } from './dibujos.js';
 import { Clock, enterError } from './comun.js';
+import { guessNext } from './mientras.js';
 
 export function WhalePanel(env, v) {
   const { ctx, br } = env, title = h('p.tb-turn__who', h('b', 'La ballena')), msg = h('p.tb-turn__msg'), acts = h('div.tb-turn__acts');
@@ -20,7 +21,7 @@ export function WhalePanel(env, v) {
     el,
     update(game, you) {
       const { step, stops, choice } = you.whale ?? {}, k = `${game.seq}:${step}:${choice}`;
-      el.hidden = false; clock.set(step === 'elige' || step === 'espera' || step === 'puntos' ? game : null);
+      el.hidden = false; clock.set(step === 'elige' || step === 'espera' || step === 'mira' ? game : null);
       if (k === key) return;
       key = k; lit();
       const cells = v.spec().cells, nameAt = (id) => shortName(cells[id].pack);
@@ -40,8 +41,8 @@ export function WhalePanel(env, v) {
         v.say('Has acertado. Elige en qué estación te bajas.');
         return;
       }
-      mount(acts); v.frame();
-      msg.textContent = step === 'puntos' ? '¡Ya tienes todos los emblemas! Sumas puntos.' : choice != null ? `Te bajarás en la estación ${nameAt(choice)}. Esperamos a los demás…` : 'Te quedas donde estás. Esperamos a los demás…';
+      mount(acts, step === 'mira' ? guessNext(env, v) : null); v.frame();
+      msg.textContent = step === 'mira' ? '¡Ya tienes todos los emblemas! Ahora viajan los demás.' : choice != null ? `Te bajarás en la estación ${nameAt(choice)}. Esperamos a los demás…` : 'Te quedas donde estás. Esperamos a los demás…';
     },
     clear() { if (el.hidden) return; el.hidden = true; key = ''; clock.set(null); lit(); mount(acts); },
     destroy() { clearTimeout(unlock); clock.destroy(); },

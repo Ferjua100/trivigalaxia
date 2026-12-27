@@ -6,16 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { handsVerdict } from '../../shared/hands.js';
-import { BOARD_TIMES, answerMs } from '../../shared/tablero/online.js';
+import { answerMs } from '../../shared/tablero/online.js';
 import { HAND_MADE, ODD, assertSealed, isHands } from '../hacer-kit.js';
 import { FAST, SLOW, TEST_PACKS, act, fails, fakeMinis, inspectAll, last, onTurn, phaseIs, reach, rig, robot, sleep, startBoardServer, startMatch, until } from '../tablero-kit.js';
 
 const PACKS = [...TEST_PACKS, { id: 'manos', hands: true, unlock: { type: 'free' }, handsQuestions: true }];
 const FIXED = [...TEST_PACKS, { id: 'manos', hands: true, unlock: { type: 'free' }, handsQuestions: HAND_MADE.map((q) => ({ ...q, id: q.id.replace('alfa', 'manos') })) }];
 const [CLOCK, PAY] = ['manos-1-501', 'manos-1-502'];
-const SLOWER = { ...SLOW, othersMs: 60_000 };
 async function board(t, opts = {}) {
-  const srv = await startBoardServer({ packs: FIXED, timings: SLOWER, minis: fakeMinis(), ...opts });
+  const srv = await startBoardServer({ packs: FIXED, timings: SLOW, minis: fakeMinis(), ...opts });
   t.after(() => srv.close());
   return srv;
 }
@@ -40,35 +39,32 @@ async function station(srv, { people, code }, pack = 'manos') {
   return { actor, others: people.filter((who) => who !== actor) };
 }
 const mine = (who) => last(who).you.question;
-/** Sin corregir, nadie recibe cómo se contesta; y nunca, lo que ha puesto otro. */
+/** Sin corregir, nadie recibe cómo se contesta. */
 function assertSecret(people) {
   for (const who of people) for (const messages of who.log) for (const msg of messages) {
     if (msg.t === 'bd_room' && msg.you?.question && !msg.you.question.solution && isHands(msg.you.question.q)) assertSealed(msg.you.question.q, msg.game.phase);
-    if (msg.t === 'bd_answered') assert.deepEqual(Object.keys(msg).sort(), ['answered', 'closing', 'endsAt', 'seq', 't']);
   }
 }
 
-test('en su estación: el tiempo de su tipo, nada antes de corregir, ninguna respuesta rara gasta el intento, y a cada uno lo suyo', async (t) => {
-  for (const [id, type, good, other, bad] of [[CLOCK, 'clock', 320, 320, 265], [PAY, 'pay', [200, 100, 20, 20], [200, 100, 20, 10, 10], [200, 100]]]) {
+test('en su estación: el tiempo de su tipo, nada antes de corregir, ninguna respuesta rara gasta el intento, y todos ven lo que ha puesto', async (t) => {
+  for (const [id, type, answer, correct] of [[CLOCK, 'clock', 320, true], [CLOCK, 'clock', 265, false], [PAY, 'pay', [200, 100, 20, 10, 10], true], [PAY, 'pay', [200, 100], false]]) {
     const srv = await board(t);
     force(srv, id);
-    const it = await match(srv), { actor, others } = await station(srv, it), { game } = last(actor);
-    assert.ok(it.people.every((who) => mine(who).q.id === id));
+    const it = await match(srv), { actor } = await station(srv, it), { game } = last(actor);
+    assert.equal(mine(actor).q.id, id);
+    assert.ok(it.people.every((who) => mine(who).q.t === type));
     assert.equal(game.ms, answerMs(1, type));
     assert.equal(game.ms, type === 'clock' ? answerMs(1, 'multiple') * 2.5 : answerMs(1, 'multiple') * 3);
-    for (const odd of [...ODD, null, []]) await fails(others[0], 'bd_answer', { seq: game.seq, answer: odd }, 'validation');
-    await fails(others[0], 'bd_answer', { seq: game.seq }, 'validation');
-    assert.equal(mine(others[0]).taken, false);
-    await act(others[0], 'bd_answer', { answer: bad });
-    await act(others[1], 'bd_answer', { answer: other });
-    await act(actor, 'bd_answer', { answer: good });
+    for (const odd of [...ODD, null, []]) await fails(actor, 'bd_answer', { seq: game.seq, answer: odd }, 'validation');
+    await fails(actor, 'bd_answer', { seq: game.seq }, 'validation');
+    assert.equal(mine(actor).taken, false);
+    await act(actor, 'bd_answer', { answer });
     await Promise.all(it.people.map((who) => until(who, phaseIs('solucion'))));
-    for (const [who, answer, correct] of [[actor, good, true], [others[0], bad, false], [others[1], other, true]]) {
-      const got = mine(who);
+    for (const got of it.people.map(mine)) {
       assert.deepEqual([got.answer, got.correct, got.solution.texts.t], [answer, correct, type]);
       assert.equal(handsVerdict(got.solution.texts, got.answer).right, correct);
     }
-    assert.equal(last(actor).game.question.right, true);
+    assert.equal(last(actor).game.question.right, correct);
     assertSecret(it.people); inspectAll(it.people);
     assert.deepEqual(srv.warnings, []);
   }
@@ -99,36 +95,23 @@ test('en su casilla, como en cualquier mezcla: ni 4 de cada 10 ni ninguna (docs/
   assert.ok(seen >= 5 && seen <= 100, `${seen} de 300`);
 });
 
-test('cuando contesta quien juega, a los demás les quedan los segundos de contestar haciendo: 15', async (t) => {
-  const srv = await board(t, { timings: { ...SLOW, othersMs: BOARD_TIMES.othersMs, othersHandsMs: BOARD_TIMES.othersHandsMs, othersDoingMs: BOARD_TIMES.othersDoingMs } });
-  force(srv, PAY);
-  const { actor, others: [other] } = await station(srv, await match(srv, [3, 3]));
-  await act(actor, 'bd_answer', { answer: [200, 100, 20, 20] });
-  const { endsAt, closing } = await other.ws.waitFor('bd_answered'), left = endsAt - Date.now();
-  assert.ok(closing && left > BOARD_TIMES.othersDoingMs - 1500 && left <= BOARD_TIMES.othersDoingMs + 100, `quedan ${left} ms`);
-});
-
-test('volver a media pregunta y una actualización del juego: la misma pregunta y lo que cada cual había puesto', async (t) => {
+test('volver a media pregunta y una actualización del juego: la misma pregunta', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'tg-hacer-')), config = { DATA_DIR: join(root, 'data') }, servers = [];
   t.after(async () => { for (const srv of servers) await srv.close(); rmSync(root, { recursive: true, force: true }); });
-  const boot = async () => { const srv = await startBoardServer({ packs: FIXED, timings: { ...SLOWER, restartWaitMs: 5000, reconnectGraceMs: 5000 }, minis: fakeMinis(), config }); servers.push(srv); return srv; };
+  const boot = async () => { const srv = await startBoardServer({ packs: FIXED, timings: { ...SLOW, restartWaitMs: 5000, reconnectGraceMs: 5000 }, minis: fakeMinis(), config }); servers.push(srv); return srv; };
   let srv = await boot();
   force(srv, PAY);
-  const it = await match(srv), { actor, others } = await station(srv, it), before = mine(actor).q, put = [200, 100, 20];
-  await act(others[0], 'bd_answer', { answer: [20, 100, 200] });
-  await others[0].ws.close(); await srv.connect(others[0], { formats: '3' });
-  const back = await until(others[0], phaseIs('pregunta'));
-  assert.deepEqual([back.you.question.answer, back.you.question.solution], [put, null]);
+  const it = await match(srv), { actor, others } = await station(srv, it), before = mine(actor).q;
+  await actor.ws.close(); await srv.connect(actor, { formats: '3' });
+  assert.deepEqual((await until(actor, phaseIs('pregunta'))).you.question.q, before);
   await srv.stop();
   srv = await boot();
   await Promise.all(it.people.map((who) => srv.connect(who, { formats: '3' })));
   const now = await until(actor, (msg) => msg.room.phase === 'playing');
   assert.deepEqual([now.game.phase, now.you.question.q, now.you.question.taken], ['pregunta', before, false]);
-  assert.deepEqual([mine(others[0]).answer, mine(others[0]).taken], [put, true]);
-  await act(others[1], 'bd_answer', { answer: [200, 100, 20, 10, 10] });
-  await act(actor, 'bd_answer', { answer: [200, 100, 20, 20] });
+  await act(actor, 'bd_answer', { answer: [20, 100, 200] });
   await until(others[0], phaseIs('solucion'));
-  assert.deepEqual([mine(others[0]).correct, mine(others[1])?.correct ?? true, mine(others[0]).solution.texts.amount], [false, true, 340]);
+  assert.deepEqual([mine(others[0]).answer, mine(others[0]).correct, mine(others[0]).solution.texts.amount], [[200, 100, 20], false, 340]);
   assertSecret(it.people); inspectAll(it.people);
   assert.deepEqual(srv.warnings, []);
 });

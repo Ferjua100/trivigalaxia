@@ -15,6 +15,7 @@ import { Button } from '/js/ui/index.js';
 import { avatarUse, cellName, diceEl, planetChooser, reachable, shapeEl, shortName, twinHints } from '/js/art/tablero.js';
 import { ITEMS, LEVERS, itemNumbers } from '/shared/tablero/mecanicas.js';
 import { Clock, enterError } from './comun.js';
+import { GuessRow, OFFLINE } from './mientras.js';
 import { ItemButton, TwoDice, itemShot } from '/js/views/viaje-minis/objetos.js';
 import { itemEl, dieFaceEl } from '/js/art/viaje/objetos.js';
 import { goalsFrom, sayNumbers, stepsTo } from './aviso.js';
@@ -40,7 +41,7 @@ export function TurnCard(env, v) {
   function here(i = shown) {
     const p = v.pawns[i], c = p && v.spec().cells[p.cell];
     if (!c) return null;
-    return tile(c.id === v.plan.start && !p.emblems.length && !p.points ? 'Sale de' : 'Está en', place(c), v.iconOf(c));
+    return tile(c.id === v.plan.start && !p.emblems.length ? 'Sale de' : 'Está en', place(c), v.iconOf(c));
   }
   /* ---------- el número que hace falta ---------- */
   const goalsOf = (i = shown) => (v.pawns[i] ? goalsFrom(v.spec(), v.pawns[i], { quick: v.quick }) : { near: [], far: null });
@@ -52,14 +53,6 @@ export function TurnCard(env, v) {
       h('span.via-meta__v', { aria: { hidden: 'true' } }, near.length > 1 ? o.faces.map((t) => h('i', t)) : o.plus && o.all.length === 6 ? h('span', 'Con cualquier número,') : [h('span', 'Con un'), o.faces.map((t) => h('i', t.replace('+', ''))), o.plus ? h('span', 'o más,') : null], h('b', o.star ? '¡Gran Estrella!' : goalName(o))))));
     if (!far) return here(i);
     return h('p.via-lejos', h('span.via-lejos__ico', { aria: { hidden: 'true' } }, far.star ? v.icon('star', { size: null }) : v.icon('station', { pack: far.pack, size: null })), h('span', 'Lo más cerca: ', h('b', goalName(far)), `, a ${far.steps} ${far.steps === 1 ? 'salto' : 'saltos'}`));
-  }
-  /** «¿Qué número saldrá?»: lo que puede hacer quien espera a que tiren. */
-  function guess() {
-    if (!br.guess || !v.pawns[v.index] || v.pawns[v.index].gone) return null;
-    const row = h('div.via-adivina', { role: 'group', aria: { label: '¿Qué número saldrá?' } }), paint = () => { for (const b of row.children) b.setAttribute('aria-pressed', String(+b.dataset.n === br.you?.guess)); };
-    row.append(...[1, 2, 3, 4, 5, 6].map((n) => h('button', { type: 'button', dataset: { n }, aria: { label: `Saldrá un ${n}` }, 'on:click': () => { ctx.sfx.play('pop'); br.guess(n).then(paint, () => {}); br.you.guess = n; paint(); say(`Has dicho un ${n}. ¡A ver!`); } }, String(n))));
-    paint();
-    return row;
   }
   /** A quién le toca tirar después: si soy yo, mi número no se mira en esa tirada. */
   const nextUp = () => { for (let k = 1; k <= v.pawns.length; k++) { const i = (shown + k) % v.pawns.length, p = v.pawns[i]; if (!p.gone && !p.away) return i; } return shown; };
@@ -255,8 +248,8 @@ export function TurnCard(env, v) {
         ({ turno: mineTurn, numero: mineNumber, destino: mineDest, palanca: mineLever, planeta: minePlanet })[game.phase]?.(game);
       } else {
         const off = !br.room?.players.find((x) => x.id === p.id)?.connected;
-        const rolls = game.phase === 'turno' && !game.now?.retry && !game.now?.final, soon = ['destino', 'palanca', 'planeta'].includes(game.phase) && nextUp() !== v.index, row = rolls || soon ? guess() : null;
-        say(off ? 'Se le ha cortado la conexión. ¡Le esperamos!' : row ? (rolls ? 'Va a tirar. ¿Qué número saldrá?' : `${WAIT[game.phase]} ¿Y qué saldrá en la próxima tirada?`) : game.phase === 'turno' && game.now?.retry ? `Puede jugar por el emblema de ${shortName(v.packOf(game.now.retry))}.` : (WAIT[game.phase] ?? ''));
+        const rolls = game.phase === 'turno' && !game.now?.retry && !game.now?.final, soon = ['destino', 'palanca', 'planeta'].includes(game.phase) && nextUp() !== v.index, row = rolls || soon ? GuessRow(env, v, say) : null;
+        say(off ? OFFLINE : row ? (rolls ? 'Va a tirar. ¿Qué número saldrá?' : `${WAIT[game.phase]} ¿Y qué saldrá en la próxima tirada?`) : game.phase === 'turno' && game.now?.retry ? `Puede jugar por el emblema de ${shortName(v.packOf(game.now.retry))}.` : (WAIT[game.phase] ?? ''));
         put(slot, game.phase === 'destino' ? dice([game.now.n]) : game.phase === 'numero' ? dice(game.now.numbers) : null);
         put(acts, rolls ? h('div.via-tira', targets(), row) : game.phase === 'numero' ? targets() : row || game.phase === 'destino' ? h('div.via-tira', game.phase === 'destino' ? looks(game.now.options) : here(), row) : here());
       }
@@ -270,7 +263,7 @@ export function TurnCard(env, v) {
     idle(text) { clear(); key = ''; clock.set(null); mount(extra); item?.destroy?.(); item = null; if (slot.querySelector('button')) put(slot, null); if (acts.querySelector('button, .via-meta, .via-lejos, .via-tira')) put(acts, here()); if (text != null) say(text); if (el.dataset.phase === 'elige') el.dataset.phase = 'moviendo'; },
     /** Con la pregunta delante: qué se está jugando. Las metas de antes de tirar ya no pintan nada. */
     asking(game) {
-      const { question: x, phase } = game, p = v.pawns[shown], k = `${game.id}:${game.seq}`, text = phase === 'solucion' ? (mine ? 'Mira la solución.' : 'Estáis viendo la solución.') : mine ? '¡Contesta tú!' : 'Contestáis todos a la vez.';
+      const { question: x, phase } = game, p = v.pawns[shown], k = `${game.id}:${game.seq}`, text = phase === 'solucion' ? (mine ? 'Mira la solución.' : 'Estáis viendo la solución.') : mine ? '¡Contesta tú!' : 'Está contestando.';
       if (key === k) return;
       api.idle(text); key = k; el.dataset.phase = 'pregunta';
       if (!p) return;

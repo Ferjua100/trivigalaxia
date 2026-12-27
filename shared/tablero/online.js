@@ -72,20 +72,20 @@ export const extrasOf = ({ surprise, minis }) => (surprise && minis ? 'todo' : !
  */
 const MINUTES = freezeAll({
   todo: {
-    justo: { 2: [23, 29, 36], 3: [30, 36, 49], 4: [36, 45, 61], 5: [44, 54, 74], 6: [49, 61, 81] },
-    rapida: { 2: [19, 22, 28], 3: [24, 28, 37], 4: [30, 36, 46], 5: [35, 42, 57], 6: [40, 50, 66] },
+    justo: { 2: [22, 28, 37], 3: [28, 33, 47], 4: [34, 41, 55], 5: [40, 51, 67], 6: [46, 55, 75] },
+    rapida: { 2: [18, 22, 28], 3: [23, 26, 35], 4: [27, 33, 44], 5: [33, 40, 52], 6: [39, 45, 60] },
   },
   sorpresa: {
-    justo: { 2: [23, 29, 37], 3: [27, 36, 50], 4: [33, 43, 60], 5: [40, 53, 71], 6: [47, 61, 84] },
-    rapida: { 2: [17, 20, 25], 3: [23, 26, 35], 4: [28, 33, 44], 5: [34, 42, 54], 6: [40, 50, 63] },
+    justo: { 2: [22, 27, 35], 3: [26, 35, 44], 4: [30, 43, 54], 5: [37, 47, 66], 6: [44, 57, 78] },
+    rapida: { 2: [16, 21, 25], 3: [22, 25, 32], 4: [25, 30, 41], 5: [31, 38, 49], 6: [36, 43, 56] },
   },
   minis: {
-    justo: { 2: [31, 36, 46], 3: [38, 46, 59], 4: [47, 58, 73], 5: [59, 71, 91], 6: [67, 83, 105] },
-    rapida: { 2: [21, 24, 29], 3: [27, 30, 39], 4: [32, 40, 49], 5: [39, 48, 60], 6: [45, 55, 69] },
+    justo: { 2: [29, 36, 43], 3: [37, 44, 57], 4: [44, 55, 68], 5: [54, 64, 85], 6: [61, 76, 97] },
+    rapida: { 2: [21, 24, 29], 3: [25, 30, 37], 4: [31, 35, 47], 5: [39, 43, 54], 6: [42, 50, 64] },
   },
   tablero: {
-    justo: { 2: [29, 35, 45], 3: [39, 50, 63], 4: [48, 64, 78], 5: [62, 75, 99], 6: [69, 87, 118] },
-    rapida: { 2: [18, 21, 27], 3: [25, 30, 35], 4: [31, 38, 46], 5: [37, 46, 57], 6: [44, 54, 68] },
+    justo: { 2: [29, 36, 48], 3: [40, 48, 61], 4: [47, 59, 75], 5: [57, 68, 88], 6: [65, 82, 101] },
+    rapida: { 2: [18, 22, 25], 3: [23, 27, 34], 4: [30, 34, 44], 5: [36, 42, 53], 6: [40, 48, 60] },
   },
 });
 /**
@@ -137,7 +137,7 @@ export const GAME_PHASES = freezeAll({
   destino:           { ms: 15_000, who: 'turn', does: ['go', 'item'] },             // `item`: el Empujón
   palanca:           { ms: 10_000, who: 'turn', does: ['lever'] },
   planeta:           { ms: 10_000, who: 'turn', does: ['planet'] },                 // casilla de Lumi
-  pregunta:          { ms: null, who: 'all', does: ['answer'] },
+  pregunta:          { ms: null, who: 'turn', does: ['answer'] },                   // los demás la miran
   solucion:          { ms: 6_000, who: 'turn', does: ['next'] },
   'ballena-pregunta': { ms: null, who: 'all', does: ['answer'] },
   'ballena-segunda':  { ms: null, who: 'all', does: ['answer', 'station'] },        // quien falló contesta otra; quien acertó, elige
@@ -149,9 +149,6 @@ export const GAME_PHASES = freezeAll({
   fin:               { ms: null, who: null, does: [] },
 });
 export const BOARD_TIMES = freezeAll({
-  othersMs: 5_000,                       // lo que les queda a los demás cuando contesta quien juega
-  othersHandsMs: 9_000,                  // …si a alguien le falta una de tocar, unir, ordenar o escribir, o una con dibujo: hay que mirar, colocar y comprobar
-  othersDoingMs: 15_000,                 // …y si es poner el reloj o pagar, que además hay que echar cuentas e ir pieza a pieza
   graceMs: 500,                          // vale lo que llegue hasta este rato después del final
   whaleChooseMs: 12_000,                 // `ballena-segunda` dura al menos esto: es lo que tiene para elegir quien ya acertó
   resumeMinMs: 10_000,                   // tras una actualización, lo que le queda como mínimo a cualquier fase con reloj
@@ -212,9 +209,7 @@ export const MINIS = freezeAll({
 });
 export const MINI_IDS = Object.freeze(Object.keys(MINIS));
 
-// ═════════════════════════ Puntos, final y premios ═════════════════════════
-/** Se ven, pero no deciden nada (REGLAS §1). */
-export const BOARD_POINTS = freezeAll({ turn: 20, others: 10, whale: 20 });
+// ═════════════════════════ Final y premios ═════════════════════════
 /** Por qué acaba una partida. 'solo': se ha quedado una persona sola; ahí no gana nadie. */
 export const END_REASONS = Object.freeze(['estrella', 'reloj', 'solo']);
 /**
@@ -230,7 +225,6 @@ export const MENTIONS = freezeAll([
   { id: 'objetos', stat: 'itemsUsed', text: 'Quien más trucos del dado ha usado' },
   { id: 'adivina', stat: 'guesses', text: 'Quien más números ha adivinado' },
   { id: 'segunda', stat: 'secondRight', text: 'Quien más ha acertado a la segunda' },
-  { id: 'vecinos', stat: 'othersRight', text: 'Quien más ha acertado en los turnos de los demás' },
   { id: 'casillas', stat: 'steps', text: 'Quien más casillas ha recorrido' },
   { id: 'respuestas', stat: 'answered', text: 'Quien más preguntas ha contestado' },
   { id: 'viaje', stat: null, text: 'Ha hecho el viaje entero' },

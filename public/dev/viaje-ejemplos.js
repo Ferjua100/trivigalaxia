@@ -12,8 +12,8 @@ const players = [seat('p1', 11, 'Nora', 'michi'), seat('p2', 12, 'Leo', 'rayo', 
 const room = (phase, more = {}) => ({ code: 'KM7RT', game: 'board', phase, hostId: 'p1', maxPlayers: 6, config, packs: PACKS, players, map: null, restart: null, closesAt: null, clockAuto: false, ...more });
 const lobbyYou = { id: 'p1', isHost: true, difficulty: 2, difficulties: [1, 2, 3], invited: [] };
 
-const stats = [['p1', 28, ['espacio'], 'empujon', 50, 2], ['p2', 9, [], null, 20, 1], ['p3', 22, ['historia'], 'carta', 40, 3]];
-const pawns = (patch = {}) => stats.map(([id, cell, emblems, item, points, hits]) => ({ id, cell, emblems, item, hits, points, away: false, gone: false, brought: false, ...patch[id] }));
+const stats = [['p1', 28, ['espacio'], 'empujon', 2], ['p2', 9, [], null, 1], ['p3', 22, ['historia'], 'carta', 3]];
+const pawns = (patch = {}) => stats.map(([id, cell, emblems, item, hits]) => ({ id, cell, emblems, item, hits, away: false, gone: false, brought: false, ...patch[id] }));
 const TRIP = { round: 2, mechanic: 'tren', minis: true, train: { at: 8, lever: 'izquierda' } };
 const game = (phase, more = {}) => ({
   id: 'g1', seq: 41, mapa: 'juguete', packs: ['historia', 'espacio', 'animales'], quick: false, trip: TRIP, agenda: null, clockEndsAt: NOW + 1_500_000, lastRound: false,
@@ -30,7 +30,8 @@ const order = { id: 'historia-2-215', packId: 'historia', d: 2, t: 'order', q: '
 const pairs = { left: ['Loro', 'Colibrí', 'Garza', 'Águila'].map((text) => ({ text, image: null })), right: ['Partir semillas duras', 'Pescar en la orilla', 'Desgarrar la carne', 'Sorber néctar'].map((text) => ({ text, image: null })) };
 const lechuza = { correctAnswer: 1, explanation: 'La lechuza caza de noche. Su cara redonda le ayuda a oír hasta los ruidos más pequeños.' };
 
-const asked = { kind: 'turn', why: 'emblema', packId: 'animales', try: 1, tries: 2, answered: [], closing: false };
+const asked = { kind: 'turn', why: 'emblema', packId: 'animales', try: 1, tries: 2, answered: [] };
+const leos = { ...asked, why: 'casilla', packId: 'historia', tries: 1 }, watched = { ...order, id: '2-1-1', d: null };      // juega Leo y Nora mira
 const mini = (id, more = {}) => ({ id, stage: 'juega', together: false, resting: [], part: 0, parts: [{ id: 'jugar', ms: 24_000 }], partEndsAt: NOW + 24_000, done: [], shared: {}, ...more });
 const playing = (id, own, more, parts) => play(game('mini-juega', { turn: null, ms: parts?.[0].ms ?? 24_000, mini: mini(id, { ...more, ...(parts && { parts }) }) }), { mini: { n: 0, own, solution: null, well: null, cards: null, card: null } });
 
@@ -49,11 +50,14 @@ export const EXAMPLES = {
   palanca: play(game('palanca', { ms: 10_000, now: { lever: 'izquierda', sides: { izquierda: [{ player: 1, to: 21 }, { player: 0, to: 21 }, { player: 2, to: 29 }], derecha: [{ player: 1, to: 6 }] } }, players: pawns({ p1: { cell: 0 } }), events: [{ t: 'mueve', player: 0, path: [29, 30, 0] }] })),
   planeta: play(game('planeta', { ms: 10_000, now: { packs: ['historia', 'espacio', 'animales'] } })),
   pregunta: play(game('pregunta', { ms: 20_000, endsAt: NOW + 20_000, question: asked, players: pawns({ p1: { cell: 29 } }), events: [{ t: 'mueve', player: 0, path: [29] }, { t: 'pregunta', player: 0, packId: 'animales', why: 'emblema' }] }), { question: { q: animal, answer: null, taken: false, solution: null, correct: null, before: null } }),
-  solucion: play(game('solucion', { ms: 6_000, seq: 42, players: pawns({ p1: { cell: 29 } }), question: { ...asked, answered: ['p1', 'p2', 'p3'], closing: true, right: false, next: 'segunda' } }), { question: { q: animal, answer: 0, taken: true, solution: lechuza, correct: false, before: null } }),
+  solucion: play(game('solucion', { ms: 6_000, seq: 42, players: pawns({ p1: { cell: 29 } }), question: { ...asked, answered: ['p1'], right: false, next: 'segunda' } }), { question: { q: animal, answer: 0, taken: true, solution: lechuza, correct: false, before: null } }),
+  'pregunta-mira': play(game('pregunta', { seq: 47, turn: 1, ms: 40_000, endsAt: NOW + 40_000, question: leos, players: pawns({ p2: { cell: 11 } }), events: [{ t: 'mueve', player: 1, path: [10, 11] }, { t: 'pregunta', player: 1, packId: 'historia', why: 'casilla' }] }), { question: { q: watched, answer: null, taken: false, solution: null, correct: null, before: null } }),
+  'solucion-mira': play(game('solucion', { ms: 6_000, seq: 48, turn: 1, players: pawns({ p2: { cell: 11, hits: 2 } }), question: { ...leos, answered: ['p2'], right: true, next: null } }), { question: { q: watched, answer: [2, 3, 0, 1], taken: true, solution: { correctAnswer: [2, 3, 0, 1], explanation: 'Primero hay que saber dónde buscar. Lo que se encuentra se limpia antes de llevarlo al museo.' }, correct: true, before: null } }),
   'tren-y-turno': play(game('turno', { seq: 44, turn: 1, now: { retry: 'historia', brought: true, final: false }, trip: { ...TRIP, train: { at: 21, lever: 'izquierda' } }, players: pawns({ p1: { cell: 29, emblems: ['espacio', 'animales'] }, p2: { cell: 21, brought: true } }),
     events: [{ t: 'emblema', player: 0, packId: 'animales' }, { t: 'tren', path: [9, 10, 11, 12, 13, 14, 15, 0, 16, 17, 18, 19, 20, 21], moves: [{ player: 1, from: 9, to: 21 }], passed: [], train: { at: 21, lever: 'izquierda' } }, { t: 'turno', player: 1 }] })),
 
   'ballena-pregunta': play(game('ballena-pregunta', { mapa: 'estelar', turn: null, trip: { round: 2, mechanic: 'ballena', minis: true }, question: { ...asked, kind: 'whale', why: 'ballena', packId: null }, whale: { can: ['p1', 'p2'], chosen: [] }, events: [{ t: 'anuncio', what: 'ballena' }] }), { question: { q: animal, answer: null, taken: false, solution: null, correct: null, before: null }, whale: { step: 'pregunta', stops: null, choice: null } }),
+  'ballena-mira': play(game('ballena-pregunta', { mapa: 'estelar', turn: null, trip: { round: 6, mechanic: 'ballena', minis: true }, players: pawns({ p1: { emblems: ['espacio', 'animales', 'historia'] } }), question: { ...asked, kind: 'whale', why: 'ballena', packId: null }, whale: { can: ['p2', 'p3'], chosen: [] } }), { whale: { step: 'mira', stops: null, choice: null } }),
   'ballena-segunda': play(game('ballena-segunda', { mapa: 'estelar', turn: null, trip: { round: 2, mechanic: 'ballena', minis: true }, question: { ...asked, kind: 'whale', why: 'ballena', packId: null, try: 2 }, whale: { can: ['p1', 'p2'], chosen: ['p2'] } }), { question: { q: animal, answer: 1, taken: true, solution: lechuza, correct: true, before: null }, whale: { step: 'elige', stops: [16, 28], choice: null } }),
   'giro-y-turno': play(game('turno', { mapa: 'solar', seq: 60, trip: { round: 3, mechanic: 'orbita', minis: true, orbit: { offset: 3, spin: 2 } }, agenda: 'mini', now: { retry: 'historia', brought: true, final: false }, players: pawns({ p1: { cell: 22, brought: true }, p2: { cell: 26 }, p3: { cell: 4 } }),
     events: [{ t: 'giro', spin: 3, offset: 3, next: 2, moves: [{ player: 0, from: 21, to: 22, path: [22], moved: true, station: true }, { player: 1, from: 23, to: 26, path: [24, 25, 26], moved: true, station: false }, { player: 2, from: 4, to: 4, path: [], moved: false, station: false }] }, { t: 'ronda', n: 3, agenda: 'mini' }, { t: 'turno', player: 0 }] })),
@@ -70,9 +74,9 @@ export const EXAMPLES = {
   'mini-solucion': play(game('mini-solucion', { turn: null, ms: 8_000, mini: mini('luces', { stage: 'solucion', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: [{ question: animal, reveal: lechuza, mine: [0, 3] }], well: true, cards: null, card: null } }),
   'mini-objeto': play(game('mini-objeto', { turn: null, ms: 5_000, mini: mini('luces', { stage: 'objeto', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: null, well: true, cards: ['empujon', 'dados', 'carta'], card: null } }),
 
-  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'vecinos', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true, why: null } })),
+  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'respuestas', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true, why: null } })),
 
-  contestado: { t: 'bd_answered', seq: 41, answered: ['p1', 'p2'], closing: true, endsAt: NOW + 5_000 },
+  contestado: { t: 'bd_answered', seq: 41, answered: ['p1', 'p2'], endsAt: NOW + 15_000 },      // solo en la ballena
   'numero-pensado': { t: 'bd_guess', rid: 'v33', n: 4 },
   recibido: { t: 'bd_taken', rid: 'v17', seq: 41, answer: 0 },
   'mini-vista': { t: 'bd_mini', rid: 'v21', seq: 80, now: NOW, mini: mini('luces', { parts: [{ id: 'jugar', ms: 14_000 }, { id: 'jugar', ms: 14_000 }], partEndsAt: NOW + 9_000, done: ['p2'] }), you: { n: 2, own: { round: 0, rounds: 2, question: animal, off: [0, 3], good: null, forgiven: null, stopped: false, kept: [], done: false } } },

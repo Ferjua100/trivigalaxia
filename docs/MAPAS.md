@@ -17,11 +17,11 @@ de la corrección, comprobación de archivos) y `tools/images/maps/claves.mjs` (
 
 | Qué | Dónde | Cuántas en Brújula | Ids |
 |---|---|---|---|
-| Elegir (`multiple`, `truefalse`) con un mapa o plano dibujado | `content/image-questions/mapas.json` | 200, 50 por dificultad | `mapas-<d>-001` a `050` |
-| Unir, ordenar y escribir, con algún dibujo | `content/format-questions/mapas.json` | 80, 20 por dificultad: 10 de unir y 10 entre ordenar y escribir | `mapas-<d>-201` a `220` |
-| Tocar | `content/map-questions/<planeta>.json` | 200, 50 por dificultad | `<planeta>-<d>-401` a `450` |
+| Elegir (`multiple`, `truefalse`) con un mapa o plano dibujado | `content/image-questions/mapas.json` | 200 al estrenarse, 50 por dificultad; ahora ese es el mínimo y se añaden 35, 45, 40 y 30 | `mapas-<d>-001` a `100` |
+| Unir, ordenar y escribir, con algún dibujo | `content/format-questions/mapas.json` | 80 al estrenarse, 20 por dificultad: 10 de unir y 10 entre ordenar y escribir, como mínimo; se añaden 10, 15, 15 y 10 | `mapas-<d>-201` a `235` |
+| Tocar | `content/map-questions/<planeta>.json` | 200 al estrenarse, 50 por dificultad; ahora ese es el mínimo y se añaden otras 50 | `<planeta>-<d>-401` a `500` |
 
-Cualquier planeta puede tener su `map-questions`; fuera de Brújula no hay mínimo. En el manifiesto, Brújula lleva `"imageOnly": true, "maps": true`:
+Cualquier planeta puede tener su `map-questions`; fuera de Brújula no hay mínimo. Planeta Atlas (`geo-mundo`) tiene 40, 65, 55 y 40. En el manifiesto, Brújula lleva `"imageOnly": true, "maps": true`:
 
 ```json
 { "id": "mapas", "order": 24, "name": "Planeta Brújula", "subject": "Mapas y orientación", "description": "Mapas, planos, rumbos, escalas y tesoros. ¡Se contesta tocando el mapa!", "emoji": "🧭", "colors": ["#2EC4B6", "#1B4965", "#FFD166"], "style": "continents", "unlock": { "type": "coins", "price": 600 }, "imageOnly": true, "maps": true }
@@ -44,6 +44,7 @@ Cualquier planeta puede tener su `map-questions`; fuera de Brújula no hay míni
 - El enunciado tiene que entenderse sin ver el mapa, y no puede depender de un color («la zona roja»).
 - **Errores del validador**: mapa, zona o punto que no están en la lista; id por debajo del 401; enunciado repetido en el mismo mapa y desde el mismo sitio. **Avisos**: mapa fuera de sus
   dificultades, más de 10 del mismo mapa o más de 2 con la misma respuesta en una dificultad, y mapa aún sin dibujar.
+- Un borrador también puede llevar `plano:<mapa>…` de un mapa de la lista aún sin dibujar: si las zonas y los puntos están en la lista, vale, y se avisa.
 - Un borrador se comprueba con `node tools/validate-packs.mjs --file <ruta>`, aunque el mapa no esté dibujado.
 
 ### Elegir, unir, ordenar y escribir
@@ -147,6 +148,54 @@ Dificultades: 1 Fácil, 2 Media, 3 Difícil, 4 Experto.
 | `curvas-nivel` | Curvas de nivel | 3, 4 | 8 | cima-mas-alta cima-mas-baja ladera-empinada ladera-suave collado valle-del-rio lago pueblo |
 | `ruta-coche` | La ruta en coche (con rótulos) | 3, 4 | 10 | villarroble puentenuevo fuenteclara montealto rioclaro castilviejo valdeolmos marazul torreluna penablanca |
 
+**La segunda tanda** (42 mapas más, 81 en total). «Los dos»: sirve para Planeta Atlas y para Planeta Brújula; los planos inventados, para Brújula. De dónde sale el dibujo: **NE**, Natural Earth por `world-atlas` (dominio público); **NE + ne.json**, además, `datos/natural-earth.json` (ríos, montañas, desiertos, penínsulas, mares, lagos y las partes del Reino Unido,
+sacados de Natural Earth con `tools/images/natural-earth.mjs`); **IGN**, `es-atlas` (© Instituto Geográfico Nacional, CC BY 4.0). Los mapas de puntos llevan sus sitios en `datos/sitios.mjs`.
+
+| Mapa | Qué es | Para | Zonas | Claves | Planeta | Datos |
+|---|---|---|---|---|---|---|
+| `caribe` | El Caribe y América Central, de cerca | 2, 3, 4 | 18 | mexico guatemala belice el-salvador honduras nicaragua costa-rica panama colombia venezuela cuba jamaica haiti republica-dominicana puerto-rico bahamas barbados trinidad-y-tobago | los dos | NE |
+| `oceania` | Países de Oceanía | 2, 3, 4 | 14 | australia nueva-zelanda papua-nueva-guinea islas-salomon vanuatu fiyi samoa tonga tuvalu kiribati nauru islas-marshall micronesia palaos | los dos | NE |
+| `sudeste-asiatico` | El sudeste de Asia | 3, 4 | 11 | myanmar tailandia laos camboya vietnam malasia singapur indonesia brunei filipinas timor-oriental | los dos | NE |
+| `america-capitales` | Capitales de América | 2, 3, 4 | 19 | ottawa washington ciudad-de-mexico la-habana kingston santo-domingo ciudad-de-guatemala san-jose ciudad-de-panama caracas bogota georgetown quito lima brasilia sucre asuncion santiago-de-chile buenos-aires | los dos | NE |
+| `asia-capitales` | Capitales de Asia | 3, 4 | 21 | ankara bagdad teheran riad mascate kabul islamabad nueva-delhi katmandu daca bangkok hanoi nom-pen kuala-lumpur manila pekin seul tokio ulan-bator astana taskent | los dos | NE |
+| `africa-capitales` | Capitales de África | 3, 4 | 22 | rabat argel tunez tripoli el-cairo jartum adis-abeba mogadiscio nairobi kampala kinsasa luanda abuya acra bamako dakar nuakchot lusaka maputo pretoria windhoek antananarivo | los dos | NE |
+| `mundo-rios` | Grandes ríos del mundo | 2, 3, 4 | 20 | amazonas parana orinoco misisipi san-lorenzo nilo congo niger zambeze danubio volga obi yenisei lena ganges indo yangtse rio-amarillo mekong murray | los dos | NE + ne.json |
+| `mundo-montanas` | Grandes montañas del mundo | 2, 3, 4 | 13 | andes montanas-rocosas apalaches alpes alpes-escandinavos urales caucaso atlas macizo-etiope drakensberg himalaya altai gran-cordillera-divisoria | los dos | NE + ne.json |
+| `mundo-desiertos` | Desiertos del mundo | 2, 3, 4 | 13 | sahara kalahari namib desierto-de-arabia desierto-de-karakum taklamakan desierto-de-gobi desierto-de-thar gran-desierto-de-victoria desierto-de-sonora desierto-de-atacama desierto-de-la-patagonia antartida | los dos | NE + ne.json |
+| `mundo-mares` | Mares y golfos del mundo | 2, 3, 4 | 19 | mar-caribe golfo-de-mexico bahia-de-hudson golfo-de-alaska golfo-de-guinea mar-mediterraneo mar-negro mar-caspio mar-rojo mar-arabigo golfo-de-bengala mar-de-china-meridional mar-de-filipinas mar-de-bering mar-de-ojotsk mar-del-coral mar-de-tasmania mar-del-norte mar-baltico | los dos | NE + ne.json |
+| `mundo-estrechos` | Estrechos, canales y cabos del mundo | 3, 4 | 14 | estrecho-de-gibraltar canal-de-panama canal-de-suez estrecho-de-magallanes canal-de-la-mancha estrecho-de-malaca estrecho-del-bosforo estrecho-de-bab-el-mandeb estrecho-de-ormuz canal-de-mozambique estrecho-de-cook estrecho-de-torres estrecho-de-dinamarca cabo-de-buena-esperanza | los dos | NE |
+| `mundo-islas` | Islas del mundo | 2, 3, 4 | 23 | groenlandia isla-de-baffin terranova islandia gran-bretana irlanda cuba la-espanola islas-galapagos isla-de-pascua islas-hawai madagascar sri-lanka sumatra java borneo celebes nueva-guinea honshu luzon tasmania isla-norte isla-sur | los dos | NE |
+| `mundo-peninsulas` | Penínsulas del mundo | 3, 4 | 15 | peninsula-iberica peninsula-italica peninsula-escandinava peninsula-balcanica peninsula-de-anatolia peninsula-arabiga peninsula-del-indostan peninsula-de-indochina peninsula-de-malaca peninsula-de-corea peninsula-de-kamchatka peninsula-de-alaska peninsula-de-baja-california peninsula-de-florida peninsula-de-yucatan | los dos | NE + ne.json |
+| `mundo-husos` | Los husos horarios (con rótulos) | 3, 4 | 24 | `menos-11`…`menos-1`, `cero`, `mas-1`…`mas-12` | los dos | NE |
+| `polo-norte` | El Ártico, desde encima del polo Norte | 3, 4 | 12 | polo-norte oceano-artico groenlandia islandia canada alaska rusia noruega suecia finlandia islas-svalbard estrecho-de-bering | los dos | NE |
+| `polo-sur` | La Antártida, desde encima del polo Sur | 2, 3, 4 | 10 | polo-sur peninsula-antartica mar-de-weddell mar-de-ross monte-erebus macizo-vinson base-vostok bases-espanolas america-del-sur oceano-antartico | los dos | NE |
+| `mundo-volcanes` | Volcanes del mundo | 2, 3, 4 | 15 | teide etna hekla kilimanjaro fuji krakatoa pinatubo kliuchevskoi ruapehu erebus mauna-loa monte-santa-helena popocatepetl cotopaxi villarrica | los dos | NE |
+| `vuelta-al-mundo` | La primera vuelta al mundo | 1, 2, 3, 4 | 14 | sanlucar-de-barrameda islas-canarias bahia-de-rio-de-janeiro rio-de-la-plata estrecho-de-magallanes isla-de-guam islas-filipinas islas-molucas isla-de-timor cabo-de-buena-esperanza islas-de-cabo-verde oceano-atlantico oceano-pacifico oceano-indico | los dos | NE |
+| `animales-del-mundo` | Animales del mundo | 1, 2, 3 | 16 | oso-polar alce bisonte tortuga-gigante perezoso llama reno dromedario gorila leon camello panda tigre orangutan canguro pinguino | los dos | NE |
+| `europa-norte` | El norte de Europa | 2, 3, 4 | 12 | islandia noruega suecia finlandia dinamarca estonia letonia lituania rusia mar-baltico mar-del-norte mar-de-noruega | los dos | NE |
+| `europa-este` | El este de Europa y los Balcanes, de cerca | 3, 4 | 16 | polonia republica-checa eslovaquia hungria rumania moldavia ucrania bielorrusia eslovenia croacia bosnia-y-herzegovina montenegro albania macedonia-del-norte bulgaria grecia | los dos | NE |
+| `mediterraneo` | Alrededor del Mediterráneo | 2, 3, 4 | 19 | espana francia monaco italia malta eslovenia croacia bosnia-y-herzegovina montenegro albania grecia turquia chipre libano egipto libia tunez argelia marruecos | los dos | NE |
+| `islas-britanicas` | Las islas británicas | 2, 3, 4 | 9 | inglaterra escocia gales irlanda-del-norte irlanda mar-de-irlanda mar-del-norte canal-de-la-mancha oceano-atlantico | los dos | NE + ne.json |
+| `europa-capitales` | Capitales de Europa | 2, 3, 4 | 26 | lisboa madrid paris londres dublin bruselas amsterdam berna roma berlin viena praga varsovia budapest copenhague oslo estocolmo helsinki riga vilna atenas bucarest sofia zagreb kiev reikiavik | los dos | NE |
+| `europa-montanas` | Montañas de Europa | 3, 4 | 11 | pirineos cordillera-cantabrica alpes apeninos alpes-dinaricos balcanes carpatos alpes-escandinavos tierras-altas-de-escocia urales caucaso | los dos | NE + ne.json |
+| `espana-parques` | Parques nacionales de España | 2, 3, 4 | 16 | picos-de-europa ordesa-y-monte-perdido aiguestortes islas-atlanticas monfrague cabaneros tablas-de-daimiel sierra-de-guadarrama donana sierra-nevada sierra-de-las-nieves archipielago-de-cabrera teide garajonay caldera-de-taburiente timanfaya | los dos | IGN |
+| `espana-cabos` | Cabos, golfos y rías de España | 3, 4 | 15 | cabo-de-creus delta-del-ebro golfo-de-valencia cabo-de-la-nao cabo-de-palos cabo-de-gata punta-de-tarifa golfo-de-cadiz rias-baixas cabo-de-finisterre punta-de-estaca-de-bares cabo-de-penas cabo-machichaco golfo-de-vizcaya cabo-de-formentor | los dos | IGN |
+| `espana-picos` | Cumbres de España | 3, 4 | 14 | teide mulhacen aneto monte-perdido torre-cerredo almanzor penalara moncayo pico-de-san-lorenzo javalambre pena-trevinca puig-major pico-de-las-nieves roque-de-los-muchachos | los dos | IGN |
+| `espana-climas` | Los climas de España | 3, 4 | 5 | clima-oceanico clima-mediterraneo clima-mediterraneo-de-interior clima-de-montana clima-subtropical | los dos | IGN |
+| `camino-de-santiago` | El Camino de Santiago | 2, 3, 4 | 15 | roncesvalles pamplona estella logrono santo-domingo-de-la-calzada burgos fromista sahagun leon astorga ponferrada o-cebreiro sarria santiago-de-compostela finisterre | los dos | IGN |
+| `aeropuerto` | El plano del aeropuerto (con rótulos) | 1, 2, 3 | 15 | facturacion control-de-seguridad tiendas cafeteria banos recogida-de-maletas puerta-1 puerta-2 puerta-3 puerta-4 pista torre-de-control hangar aparcamiento parada-de-taxis | Brújula | inventado |
+| `estacion` | El plano de la estación de tren (con rótulos) | 1, 2, 3 | 12 | vestibulo taquillas consignas sala-de-espera cafeteria banos anden-1 anden-2 anden-3 anden-4 pasarela parada-de-autobus | Brújula | inventado |
+| `museo` | El plano del museo (con rótulos) | 1, 2, 3 | 10 | sala-de-los-dinosaurios sala-de-los-animales sala-del-espacio sala-de-los-inventos sala-de-egipto patio sala-de-pintura sala-de-los-romanos vestibulo tienda | Brújula | inventado |
+| `granja` | El plano de la granja (con rótulos) | 1, 2 | 12 | casa establo-de-las-vacas cuadra-de-los-caballos gallinero pocilga redil-de-las-ovejas estanque-de-los-patos huerto manzanos trigal pozo colmenas | Brújula | inventado |
+| `castillo` | El plano del castillo (con rótulos) | 1, 2, 3 | 13 | patio-de-armas puente-levadizo foso torre-del-vigia torre-del-homenaje torre-del-reloj torre-de-las-palomas salon-del-trono cocina capilla caballerizas mazmorra sala-de-los-tapices | Brújula | inventado |
+| `supermercado` | El plano del supermercado (con rótulos) | 1, 2 | 12 | fruta verdura pan pescado carne lacteos congelados desayunos pasta-y-el-arroz bebidas limpieza cajas | Brújula | inventado |
+| `puerto` | El plano del puerto (con rótulos) | 1, 2, 3 | 11 | faro espigon muelle-de-los-pescadores lonja veleros ferri gruas contenedores astillero playa aparcamiento | Brújula | inventado |
+| `parque-atracciones` | El parque de atracciones (con rótulos) | 1, 2, 3 | 12 | noria montana-rusa tiovivo coches-de-choque barco-pirata castillo-encantado tazas-giratorias troncos-de-agua palomitas escenario banos lago | Brújula | inventado |
+| `laberinto` | El laberinto (con rótulos) | 2, 3, 4 | 10 | fuente estatua rosas gato llave buho cofre banco paloma salida | Brújula | inventado |
+| `formas-del-paisaje` | Las formas del paisaje | 1, 2, 3, 4 | 17 | montana volcan valle meseta llanura rio afluente desembocadura lago isla archipielago peninsula istmo cabo bahia playa acantilado | los dos | inventado |
+| `fondo-del-mar` | El fondo del mar, visto de lado | 2, 3, 4 | 8 | costa plataforma-continental talud-continental llanura-abisal montana-submarina dorsal-oceanica isla-volcanica fosa-oceanica | los dos | inventado |
+| `globo-terraqueo` | El globo terráqueo | 1, 2, 3 | 9 | polo-norte polo-sur ecuador pie europa africa america-del-norte america-del-sur oceano-atlantico | los dos | NE |
+
 ### Qué hay en los planos inventados
 
 Arriba es el norte cuando el mapa tiene `compass`; si no, se dice «arriba».
@@ -180,7 +229,47 @@ Arriba es el norte cuando el mapa tiene `compass`; si no, se dice «arriba».
   Castilviejo–Valdeolmos 20, Valdeolmos–Fuenteclara 23, Valdeolmos–Torreluna 26, Torreluna–Marazul 30.
 - **rosa-vientos** y **rosa-16**. Solo está escrita la N. Aquí `say` va con «arriba a la derecha», nunca con el rumbo.
 
+**Los de la segunda tanda**, los inventados:
+
+- **aeropuerto**. Al norte de todo, de oeste a este: hangar, pista (larga, de oeste a este) y torre de control. La terminal, en tres filas. Norte, de oeste a este: puertas 1, 2, 3 y 4. Medio: control de seguridad, tiendas, cafetería. Sur: facturación, baños, recogida de maletas. Entre la fila
+  sur y la del medio va un pasillo. Fuera, al sur: el aparcamiento (al oeste) y la parada de taxis (al este). `entrada`, en la pared sur de facturación; `salida`, en la pared sur de la recogida de maletas; `centro`, en el pasillo, entre los baños y las tiendas.
+- **estacion**. El edificio es una fila, de oeste a este: consignas, taquillas, vestíbulo, sala de espera, cafetería, baños. Al norte, los andenes, uno encima de otro, cada uno con su vía: el 1 pegado al edificio y el 4 al norte de todo. La pasarela los une por el este. La parada de autobús, fuera, al suroeste.
+  En los andenes hay un cartel: 1, «Playa 9:00»; 2, «Sierra 9:20»; 3, «Valle 9:45»; 4, «Lago 10:15». `entrada`, en la puerta sur del vestíbulo; `pasarela-sur`, al pie de la pasarela, al sureste.
+- **museo**. Tres filas. Norte, de oeste a este: dinosaurios, animales, espacio, inventos. Medio: Egipto, patio (ocupa dos sitios), pintura. Sur: romanos, vestíbulo (ocupa dos), tienda. Se pasa de una sala a otra en redondo: vestíbulo, romanos, Egipto, dinosaurios, animales, espacio, inventos, pintura, tienda y otra vez
+  al vestíbulo. Al patio solo se entra desde el vestíbulo. `entrada`, en la pared sur del vestíbulo.
+- **granja**. Un camino de sur a norte por el centro y otro de oeste a este entre la fila del medio y la del sur. Norte, de oeste a este: casa, huerto | establo de las vacas, cuadra de los caballos. Medio: pozo, gallinero | redil de las ovejas, estanque de los patos. Sur: pocilga, manzanos | colmenas, trigal.
+  `entrada`, abajo del camino; `cruce`, donde se cortan los dos.
+- **castillo**. Cuadrado, con el foso alrededor y el puente levadizo al sur. Torres en las esquinas: del vigía (noroeste), del homenaje (noreste), del reloj (suroeste), de las palomas (sureste). Lado norte, de oeste a este: salón del trono y sala de los tapices. Lado oeste, de norte a sur: cocina y caballerizas. Lado este: capilla y mazmorra.
+  En medio, el patio de armas. `puerta`, en la muralla sur, al final del puente; `pozo`, en el centro del patio.
+- **supermercado**. Arriba, de izquierda a derecha: fruta, verdura, pan, pescado, carne. En la pared izquierda, las bebidas; en la derecha, lácteos (arriba) y congelados (debajo). En medio, tres estanterías: pasta y arroz, desayunos y limpieza. Abajo, en el centro, las cajas. `entrada`, abajo a la izquierda; `pasillo-1`, entre la pasta y los
+  desayunos; `pasillo-2`, entre los desayunos y la limpieza.
+- **puerto**. El mar, al norte. Al oeste de todo, la playa; a su derecha sale hacia el norte el espigón, con el faro en la punta. En el muelle, de oeste a este: veleros, muelle de los pescadores, ferri, grúas, astillero. Al sur de los pescadores, la lonja; al sur del ferri, el aparcamiento; al sur de las grúas, los contenedores.
+  `entrada`, al sur del aparcamiento; `bocana`, en el mar, al este del faro: por ahí entran los barcos.
+- **parque-atracciones**. Una plaza en el centro y la entrada al sur. Norte, de oeste a este: montaña rusa, noria, castillo encantado, troncos de agua. Medio: barco pirata, tiovivo | tazas giratorias, coches de choque (la plaza queda entre el tiovivo y las tazas). Sur: lago, baños | palomitas, escenario. En los carteles, altura mínima y cola: montaña rusa
+  1,40 m y 45 min; barco pirata 1,30 m y 25 min; castillo encantado 1,20 m y 20 min; troncos 1,10 m y 30 min; coches de choque 1,25 m y 10 min; tazas 1 m y 8 min; noria y tiovivo, sin altura mínima, 15 y 5 min.
+- **laberinto**. 7 columnas y 5 filas de casillas, con setos; los pasillos están en `tools/images/datos/laberinto.mjs` (el dibujo y las preguntas salen de ahí, y `camino()` dice por dónde se va). Se entra por abajo, en el centro, mirando al norte. En cada cruce, desde la entrada (I = izquierda, D = derecha, R = recto): gato I I D · llave I I I · estatua I D I D · rosas I D R R ·
+  fuente I D R D · búho D D D · cofre D D I · salida D I I · paloma D I D · banco D I R. Casillas (columna, fila; la 1, 1, arriba a la izquierda): estatua (1, 1), rosas (3, 1), salida (4, 1), banco (5, 1), paloma (7, 1), fuente (4, 3), cofre (7, 4), gato (1, 5), llave (3, 5), búho (5, 5).
+- **formas-del-paisaje**. Sin rótulos. El mar, al sur y al este. Al noroeste, la montaña; al norte, en el centro, el volcán; entre los dos, el valle; al noreste, la meseta. El río nace en la montaña, baja por el valle, cruza la llanura (en el centro) y llega al mar por el sur: ahí está la desembocadura. El afluente baja de la meseta y se junta con el río en la llanura, por el este. El lago,
+  al oeste, al sur de la montaña. En la costa, de oeste a este: cabo, playa, desembocadura, bahía, istmo y península (al sureste). El acantilado, en la costa este. En el mar: el archipiélago (cuatro islas pequeñas juntas), al suroeste, y la isla, una sola y grande, al sur.
+- **fondo-del-mar**. Un corte de lado, sin rótulos. De izquierda a derecha: costa, plataforma continental (poco honda, casi plana), talud (una cuesta muy empinada), llanura abisal, montaña submarina (no llega arriba), dorsal oceánica (una cordillera, con lava en la grieta del centro), isla volcánica (asoma del agua) y fosa (el sitio más hondo). `velero`, arriba, sobre la plataforma;
+  `buceador`, en el agua, sobre la plataforma; `submarino`, sobre la llanura abisal.
+
+Y los de verdad, lo que hay que saber para preguntar:
+
+- **animales-del-mundo**. Cada animal, donde vive en libertad: oso polar en el norte de Canadá; alce en el Canadá de los bosques; bisonte en las praderas de Estados Unidos; tortuga gigante en las Galápagos; perezoso en la Amazonia; llama en los Andes; reno en el norte de Escandinavia; dromedario en el Sáhara; gorila junto al ecuador, en África; león en la sabana, al este de África; camello
+  (dos jorobas) en Mongolia; panda en China; tigre en la India; orangután en Borneo; canguro en Australia; pingüino en la Antártida. Los dibujos se ven: se pregunta por cómo es, qué come o dónde vive, no por el nombre a secas. La llama y el dromedario son animales domésticos.
+- **globo-terraqueo**. Se ve la cara del Atlántico: América del Norte arriba a la izquierda, América del Sur abajo a la izquierda, Europa arriba a la derecha y África a la derecha. El ecuador es una línea; los polos, los dos sitios por donde el eje (a rayas, un poco inclinado) sale de la bola.
+- **mundo-husos**. Veinticuatro franjas de 15°, de −11 a +12, con su número arriba: cada una, una hora más que la de su izquierda. **No es la hora oficial de cada país** (España lleva una hora más que la que le toca por su sitio): el enunciado dice «según las franjas de este mapa» o «cuando en la franja 0 son las 12». Los puntos son ciudades en las que la franja y la hora oficial de invierno coinciden:
+  Los Ángeles −8, Chicago −6, Nueva York −5, Río de Janeiro −3, Londres 0, Roma +1, El Cairo +2, Pekín +8, Tokio +9, Sídney +10.
+- **polo-norte** y **polo-sur**. Vistos desde encima, el polo en el centro. No se dice «al norte» ni «al sur», sino «arriba» o «al lado de»: desde el polo Norte, todos los caminos van al sur. En `polo-norte`, abajo, Noruega; abajo a la izquierda, Islandia y Groenlandia; a la izquierda, Canadá; arriba a la izquierda, Alaska; arriba, el estrecho de Bering; a la derecha, Rusia. En `polo-sur`, arriba a la izquierda, la península Antártica
+  y, más allá, América del Sur; arriba, el mar de Weddell; abajo, el mar de Ross y el Erebus; a la derecha, la base Vostok. Las bases españolas (Juan Carlos I y Gabriel de Castilla) van en un solo punto: están en dos islas vecinas. No se pregunta de quién es la Antártida.
+- **vuelta-al-mundo**. La línea, en orden: Sanlúcar, Canarias, Río de Janeiro, Río de la Plata, estrecho de Magallanes, Pacífico, Guam, Filipinas, Molucas, Timor, Índico, cabo de Buena Esperanza, Cabo Verde, Sanlúcar. Salieron en 1519 y volvieron en 1522. Magallanes murió en Filipinas; Elcano mandaba al volver. Es una historia con gente que ya vivía en esos sitios: «llegaron», no «descubrieron».
+- **espana-picos**. El tamaño del triángulo dice la altura, con leyenda: más de 3000 m (Teide, Mulhacén, Aneto, Monte Perdido), de 2000 a 3000 (Torre Cerredo, Almanzor, Peñalara, Moncayo, San Lorenzo, Javalambre, Peña Trevinca, Roque de los Muchachos) y menos de 2000 (Puig Major, Pico de las Nieves). No se piden metros exactos: cambian según la fuente.
+- **espana-climas**. Cinco climas simplificados, como en los libros de Primaria: oceánico (Galicia y la costa cantábrica), mediterráneo (costa mediterránea, Baleares, Ceuta, Melilla y el valle del Guadalquivir), mediterráneo de interior (las dos mesetas y el valle del Ebro), de montaña (Pirineos, cordillera Cantábrica, sistemas Central e Ibérico y Béticas) y subtropical (Canarias). No se pregunta por sitios que caigan cerca del borde de dos.
+- **mediterraneo**, **europa-este**, **espana-parques**, **mundo-estrechos**… El nombre de cada zona, en `claves.mjs`. Las capitales de los mapas de capitales no son todas: falta alguna que quedaría pegada a otra, así que no vale «toca todas» ni «la única que…». Pretoria es una de las tres capitales de Sudáfrica, y Sucre, la capital de Bolivia según su Constitución (el Gobierno está en La Paz): el enunciado lo dice.
+
 **Territorios en disputa**: se ven, pero no son zona y no se pregunta por ellos: Serbia y Kosovo, Israel y Palestina, Siria, Taiwán y el Sáhara Occidental. Crimea va con Ucrania; Somalilandia y el norte de Chipre, sin frontera propia (los arreglos de `_mapas.mjs`).
+En los mapas de ríos, montañas, desiertos, islas y penínsulas no se dibujan fronteras, y en los del este de Europa, el Mediterráneo y el sudeste de Asia valen las mismas reglas. En los de capitales no salen Belgrado, Jerusalén, Damasco ni Taipéi; en `polo-sur` no se marca qué parte reclama cada país; las islas Malvinas y las del mar de China Meridional no se nombran.
 Tocar uno de esos sitios no hace nada, como tocar el mar. Los países que no están en la lista de su mapa, tampoco.
 
 ## 5. Dibujar un mapa
@@ -192,6 +281,9 @@ Tocar uno de esos sitios no hace nada, como tocar el mar. Los países que no est
 - **Geografía**: `flatAtlas()` aligera cada frontera una sola vez, así que las zonas encajan. No sirve para el mundo entero (el antimeridiano): ahí, `geoPath` y `aligerar` de `families/_mapas.mjs`, y Rusia o Fiyi sin rayas que crucen el mapa.
 - **Peso**: 160 KB como mucho, y se busca menos de 60. Con más de 20 zonas, `tol` más alto.
 - **Zonas pequeñas**: `ring` si a 370 px de ancho miden menos de unos 12 px. Dos aros no se pisan.
+- **Un punto encima de una zona grande** (el polo en el océano Ártico, el Erebus en el mar de Ross, Cabo Verde en el Atlántico): las zonas no se pisan, así que a la grande se le hace un agujero del tamaño del redondel (otro `M…Z` en su `d`: cuenta por par-impar). El aro puede salirse del agujero: gana el centro más cercano.
+- **`project`**: los mapas con sitios en `datos/sitios.mjs` lo devuelven; una prueba mira que cada sitio caiga en su zona y cada punto en el suyo.
+- Un mapa de la lista aún sin dibujar no estorba: ni a `maps.mjs`, ni a la familia `plano:`, ni al validador. Solo falla la prueba que dice cuáles faltan.
 - Ningún color de zona es igual al verde, al rojo o al azul del juego: son los de elegida, buena y mala.
 - **Para las de elegir**, `tools/images/families/plano.mjs` enseña esos mismos mapas como imagen:
   `plano:<mapa>[:si=zona+zona][:letras=zona+zona+zona+zona][:pin=punto[,rumbo]][:ruta=punto+punto+punto][:mudo]`. `si` = en rosa; `letras` = A, B, C y D en ese orden; `ruta` = línea roja con flecha que pasa por puntos o zonas; `mudo` = sin rótulos.

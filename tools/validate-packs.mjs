@@ -41,8 +41,8 @@ export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40,
 export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
 // Con sonido: no hay mínimo por planeta (docs/SONIDO.md §1). Ids desde el 301.
 export const SOUND_PACK = { firstNumber: 301, maxUses: 3 };
-// Tocar el mapa: en un planeta de mapas ("maps": true en el manifiesto), 50 por dificultad exactas y 50 de elegir con dibujo; en los demás, sin
-// mínimo. Ids desde el 401. Por dificultad, avisa si un mapa sale en más de `perMap` o si una zona es la respuesta más de `perZone` veces.
+// Tocar el mapa: en un planeta de mapas ("maps": true en el manifiesto), 50 por dificultad como mínimo y otras 50 de elegir con dibujo; en los demás,
+// sin mínimo. Ids desde el 401. Por dificultad, avisa si un mapa sale en más de `perMap` o si una zona es la respuesta más de `perZone` veces.
 export const MAP_PACK = { firstNumber: 401, perDifficulty: 50, perMap: 10, perZone: 2 };
 // Contestar haciendo: 25 por dificultad en los planetas `goalIn` (aviso si faltan); en los demás, sin mínimo. Ids desde el 501. Por dificultad, avisa si
 // una respuesta (o un monedero) sale más de `perAnswer` (o `perPurse`) veces.
@@ -200,7 +200,7 @@ function warnPictures(questions, W, imageOnly) {
  * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage
  * @param {{ imageOnly?: boolean }} [opts] imageOnly = el planeta no tiene otro archivo (Banderas): aquí van sus 100 o más por
  *        dificultad, desde la 001, y alguna puede no llevar imagen
- *        `maps` = es un planeta de mapas (docs/MAPAS.md §2): 50 por dificultad, y todas con dibujo
+ *        `maps` = es un planeta de mapas (docs/MAPAS.md §2): 50 por dificultad como mínimo, y todas con dibujo
  * @returns {{ errors: string[], warnings: string[], valid: object[] }} valid = las preguntas sin ningún error propio (el
  *          servidor juega con esas aunque el archivo tenga otras mal o no llegue a los mínimos)
  */
@@ -227,7 +227,7 @@ export function validateImagePack(pack, id, hasImage, { imageOnly = false, maps 
   });
   const { count, tf } = tally(pack.questions);
   for (const d of DIFFICULTY_IDS) {
-    if (imageOnly) { if (count[d] < perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, el mínimo es ${perDifficulty}`); }
+    if (imageOnly || maps) { if (count[d] < perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, el mínimo es ${perDifficulty}`); }
     else if (count[d] < IMAGE_LIMITS.min[d]) E(`dificultad ${d}: hay ${count[d]} preguntas con imagen, el mínimo es ${IMAGE_LIMITS.min[d]}`);
     else if (count[d] < IMAGE_LIMITS.goal[d]) W(`dificultad ${d}: hay ${count[d]} preguntas con imagen, se buscan ${IMAGE_LIMITS.goal[d]}`);
     if (tf[d] > count[d] * LIMITS.maxTrueFalseShare) E(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]} (como mucho el ${LIMITS.maxTrueFalseShare * 100} %)`);
@@ -402,7 +402,7 @@ export function validateSoundPack(pack, id, hasImage, hasSound) {
  * Preguntas de tocar el mapa de un planeta (content/map-questions/<id>.json, docs/MAPAS.md §2).
  * @param {unknown} pack @param {string} id
  * @param {(map: string) => { zones: object, points?: object, d?: number[], draft?: boolean }|null} mapOf la ficha de cada mapa (content/maps.json)
- * @param {{ maps?: boolean }} [opts] maps = es un planeta de mapas: 50 por dificultad
+ * @param {{ maps?: boolean }} [opts] maps = es un planeta de mapas: 50 por dificultad como mínimo
  * @returns {{ errors: string[], warnings: string[], valid: object[] }} como validateImagePack: el servidor juega con las `valid`
  */
 export function validateMapPack(pack, id, mapOf, { maps = false } = {}) {
@@ -435,7 +435,7 @@ export function validateMapPack(pack, id, mapOf, { maps = false } = {}) {
   };
   tooMany((qu) => qu.map, MAP_PACK.perMap, 'el mapa');
   tooMany((qu) => `${qu.map}: ${[...qu.a].sort().join('+')}`, MAP_PACK.perZone, 'la respuesta');
-  if (maps) for (const [d, n] of Object.entries(tally(pack.questions).count)) if (n !== MAP_PACK.perDifficulty) E(`dificultad ${d}: hay ${n} de tocar, deben ser ${MAP_PACK.perDifficulty}`);
+  if (maps) for (const [d, n] of Object.entries(tally(pack.questions).count)) if (n < MAP_PACK.perDifficulty) E(`dificultad ${d}: hay ${n} de tocar, el mínimo es ${MAP_PACK.perDifficulty}`);
   if (drafts.size) W(`mapas de la lista que aún no están dibujados: ${[...drafts].join(', ')}`);
   return { errors, warnings, valid };
 }
@@ -498,17 +498,22 @@ function soundChecker() {
   return (ref) => built.has(ref);
 }
 
-/** ¿Se puede dibujar esa referencia? Las de content/images.json y, si están instaladas las herramientas de dibujo, cualquiera que sepan hacer. */
+/**
+ * ¿Se puede dibujar esa referencia? Las de content/images.json y, si están instaladas las herramientas de dibujo, cualquiera que sepan hacer. También
+ * `plano:` de un mapa de la lista cerrada aún sin dibujar, si sus zonas y sus puntos están en la lista: quedan apuntadas en `pending`.
+ */
 async function imageChecker() {
   const file = join(root, 'content/images.json');
   const built = new Set(existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))) : []);
-  if (!existsSync(join(root, 'tools/images/node_modules'))) return (ref) => built.has(ref);
+  const pending = new Set();
+  if (!existsSync(join(root, 'tools/images/node_modules'))) return Object.assign((ref) => built.has(ref), { pending });
   const { cargarFamilias, dibujar } = await import('./images/build.mjs');
   const families = await cargarFamilias();
-  return (ref) => {
+  return Object.assign((ref) => {
     if (built.has(ref)) return true;
+    if (ref.startsWith('plano:') && families.get('plano').pending(ref.slice(6))) { pending.add(ref); return true; }
     try { dibujar(families, ref); return true; } catch { return false; }
-  };
+  }, { pending });
 }
 
 /** Un borrador es de un planeta de solo imágenes si lo dice el manifiesto o, si aún no está ahí, si empieza por la 001. */
@@ -618,6 +623,7 @@ async function main() {
     errors.forEach((e) => console.log(`    ERROR ${e}`));
     warnings.forEach((w) => console.log(`    aviso ${w}`));
   }
+  if (hasImage.pending.size) console.log(`    aviso ${hasImage.pending.size} dibujos de mapas aún sin dibujar: ${[...hasImage.pending].join(', ')}`);
   console.log(`\n${seen - bad}/${seen} archivos correctos, ${total} preguntas`);
   if (!values.file && !positionals.length) bad += checkCrosswords(hasImage);
   process.exit(bad ? 1 : 0);

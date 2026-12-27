@@ -198,7 +198,7 @@ function warnPictures(questions, W, imageOnly) {
 /**
  * Preguntas con imagen de un planeta (content/image-questions/<id>.json).
  * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage
- * @param {{ imageOnly?: boolean }} [opts] imageOnly = el planeta no tiene otro archivo (Banderas): aquí van sus 100 por
+ * @param {{ imageOnly?: boolean }} [opts] imageOnly = el planeta no tiene otro archivo (Banderas): aquí van sus 100 o más por
  *        dificultad, desde la 001, y alguna puede no llevar imagen
  *        `maps` = es un planeta de mapas (docs/MAPAS.md §2): 50 por dificultad, y todas con dibujo
  * @returns {{ errors: string[], warnings: string[], valid: object[] }} valid = las preguntas sin ningún error propio (el
@@ -227,7 +227,7 @@ export function validateImagePack(pack, id, hasImage, { imageOnly = false, maps 
   });
   const { count, tf } = tally(pack.questions);
   for (const d of DIFFICULTY_IDS) {
-    if (imageOnly) { if (count[d] !== perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, deben ser ${perDifficulty}`); }
+    if (imageOnly) { if (count[d] < perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, el mínimo es ${perDifficulty}`); }
     else if (count[d] < IMAGE_LIMITS.min[d]) E(`dificultad ${d}: hay ${count[d]} preguntas con imagen, el mínimo es ${IMAGE_LIMITS.min[d]}`);
     else if (count[d] < IMAGE_LIMITS.goal[d]) W(`dificultad ${d}: hay ${count[d]} preguntas con imagen, se buscan ${IMAGE_LIMITS.goal[d]}`);
     if (tf[d] > count[d] * LIMITS.maxTrueFalseShare) E(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]} (como mucho el ${LIMITS.maxTrueFalseShare * 100} %)`);
@@ -475,7 +475,7 @@ export function validateHandsPack(pack, id, hasImage) {
   };
   tooMany(valid, (qu) => (qu.t === 'pay' ? moneyText(qu.a) : [...qu.a].sort().join(' o ')), HANDS_PACK.perAnswer, 'la respuesta');
   tooMany(valid.filter((qu) => qu.t === 'pay'), (qu) => qu.purse, HANDS_PACK.perPurse, 'el monedero');
-  if (HANDS_PACK.goalIn.includes(id)) for (const [d, n] of Object.entries(tally(pack.questions).count)) if (n !== HANDS_PACK.goal) W(`dificultad ${d}: hay ${n} de contestar haciendo, se buscan ${HANDS_PACK.goal}`);
+  if (HANDS_PACK.goalIn.includes(id)) for (const [d, n] of Object.entries(tally(pack.questions).count)) if (n < HANDS_PACK.goal) W(`dificultad ${d}: hay ${n} de contestar haciendo, se buscan ${HANDS_PACK.goal}`);
   return { errors, warnings, valid };
 }
 

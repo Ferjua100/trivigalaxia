@@ -25,7 +25,7 @@ import { EXTRA_BANK, buildMessage, messageShelf, openMessage, withTexts } from '
 import { findBadWord } from '../../lib/profanity.js';
 import { createRng } from '../../lib/rng.js';
 import { byName, reasonError } from '../groups/common.js';
-import { mixFormats } from '../questions.js';
+import { mixFormats, takeTurns } from '../questions.js';
 import * as tailor from './tailor.js';
 
 const USED_LOOK = 60;                  // hasta cuántos deberes atrás se mira qué ha salido
@@ -217,10 +217,11 @@ export function createBuild(ctx, parts) {
     return desk;
   }
 
+  /** ¿Cuánto hace que salió? 0, no ha salido en las 10 últimas veces. */
+  const ageOf = (D, q) => { const u = D.used().ids.get(q.id); return !u ? 0 : u.times >= ASSIGNMENTS.bagTimes ? 1 : 1 + u.at; };
   /** ¿En qué puesto va? Primero lo que no ha salido en las 10 últimas veces; si no llega, lo más antiguo (§3.2, 5). */
   function rank(D, list, rng) {
-    const used = D.used().ids, ageOf = (q) => { const u = used.get(q.id); return !u ? 0 : u.times >= ASSIGNMENTS.bagTimes ? 1 : 1 + u.at; };
-    return rng.shuffle(list).map((q) => [q, ageOf(q)]).sort((a, b) => a[1] - b[1]).map(([q]) => q);
+    return rng.shuffle(list).map((q) => [q, ageOf(D, q)]).sort((a, b) => a[1] - b[1]).map(([q]) => q);
   }
 
   /** Lo que se puede elegir para esa parada, sin las que no han dado, las quitadas ni las que ya están puestas. */
@@ -233,13 +234,17 @@ export function createBuild(ctx, parts) {
     return { all, open };
   }
 
-  /** `count` de esa lista, con el tope de siempre de tarjetas, mapas y sonidos (los paquetes de docente no lo tienen). */
-  function mixed(packIds, list, count, sounds) {
+  /**
+   * `count` de esa lista, tantas de un planeta como de otro contando las que ya están (`had`; `last`, además, las de otras dificultades: la que sobre es
+   * de quien menos lleve), y con el tope de siempre de tarjetas, mapas y sonidos (los paquetes de docente no lo tienen).
+   */
+  function mixed(D, packIds, list, count, sounds, had, last = []) {
     const { questions } = ctx.services;
     if (count <= 0) return [];
-    if (packIds.every(isCustom)) return list.slice(0, count);
+    const turns = (some) => takeTurns(some, createRng(`${D.seed}:${packIds}:turnos`), { tier: (q) => `${Boolean(sounds && q.snd)} ${ageOf(D, q) > 0}`, had, last });
+    if (packIds.every(isCustom)) return mixFormats(turns(list), count, Infinity);
     const rule = questions.mixOf(packIds), ranked = sounds ? [...list.filter((q) => q.snd), ...list.filter((q) => !q.snd)] : list;
-    return mixFormats(ranked, count, rule.cap(count), soundCap(count), rule.own ? rule.share(count) : null, rule.own ?? undefined);
+    return mixFormats(turns(ranked), count, rule.cap(count), soundCap(count), rule.own ? rule.share(count) : null, rule.own ?? undefined);
   }
 
   /** Las elegidas a mano y las que ya eligió la vista previa. Si alguna ya no vale: al mandar, se dice; al ver antes, se cambia. */
@@ -267,7 +272,7 @@ export function createBuild(ctx, parts) {
     const loose = !task.difficulty && task.packIds.every(isCustom), usable = free.filter((q) => loose || levels.includes(q.d));
     const missing = evenly(task.count - fixed.length, levels);
     for (const q of list.slice(fixed.length)) if (missing.has(q.d)) missing.set(q.d, missing.get(q.d) - 1);
-    for (const [d, n] of missing) add(mixed(task.packIds, inLevel(d), Math.min(n, task.count - list.length), task.sounds));
+    for (const [d, n] of missing) add(mixed(D, task.packIds, inLevel(d), Math.min(n, task.count - list.length), task.sounds, list));
     if (list.length < task.count) add([...usable].filter((q) => levels.includes(q.d)));
     if (loose && list.length < task.count) { const [d] = levels; add([...usable].sort((a, b) => Math.abs(a.d - d) - Math.abs(b.d - d) || a.d - b.d)); }
     const available = list.length + usable.filter((q) => !have.has(q.id)).length;
@@ -308,7 +313,7 @@ export function createBuild(ctx, parts) {
     most.forEach((n, k) => {
       if (!n) return;
       const d = k + 1, size = Math.max(ASSIGNMENTS.bagPerDifficulty, n);
-      bag[d].push(...mixed(packIds, free.filter((q) => q.d === d), size - bag[d].length, task.sounds));
+      bag[d].push(...mixed(D, packIds, free.filter((q) => q.d === d), size - bag[d].length, task.sounds, bag[d], [...common, ...Object.values(bag).flat()]));
       if (bag[d].length < n) spare.push([d, n - bag[d].length]);
     });
     // Si de una dificultad no hay bastantes, sus huecos se llenan con la más cercana del mismo tema.
@@ -364,7 +369,7 @@ export function createBuild(ctx, parts) {
       const common = [...fixed, ...pool.slice(0, wanted - fixed.length)], rest = pool.slice(wanted - fixed.length);
       if (common.length < wanted) {
         const taken = new Set([...common, ...rest].map((q) => q.id)), free = rank(D, candidates(D, task, task.packIds).open.filter((q) => !taken.has(q.id)), rng);
-        common.push(...mixed(task.packIds, free.filter((q) => q.d === D.usual), wanted - common.length, task.sounds));
+        common.push(...mixed(D, task.packIds, free.filter((q) => q.d === D.usual), wanted - common.length, task.sounds, common));
         const left = free.filter((q) => !common.includes(q)).sort((a, b) => Math.abs(a.d - D.usual) - Math.abs(b.d - D.usual) || a.d - b.d);
         common.push(...left.slice(0, wanted - common.length));
       }

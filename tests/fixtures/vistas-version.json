@@ -223,6 +223,7 @@
     "/js/ui/viewer.js": ["closePicture","openViewer"],
     "/js/ui/write.js": ["WriteBox"],
     "/shared/assignments.js": ["ASSIGNMENTS","CALC_OPS","CONCEPTS","PUBLIC_FIELDS","SETTLED_DAYS","STOP_KINDS","SUBGROUP_NAMES","charsOf","conceptCounts","goalOf","isBlind","isBlindStop","isFast","isLoadedName","isPlural","minutesOf","placeOf","publicAssignment","questionSeconds","shortSubject","shownMinutes","stageOf","stopBlind","stopLabel","titleOf","whenOf"],
+    "/shared/card-order.js": ["cardOrder"],
     "/shared/catalog.js": ["AVATARS","CATALOG","DEFAULT_EQUIPPED","FRAMES","RARITIES","THEMES","TITLES","findItem"],
     "/shared/clasicos/ajedrez/aprender.js": ["STEP_KINDS","guardsOf","hintsOf","isMate","isStalemate","openStep","solves","tryStep"],
     "/shared/clasicos/ajedrez/notacion.js": ["NAMES","THE","history","letterOf","parseSan","san","say","toPgn","upper","words"],

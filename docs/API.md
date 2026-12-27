@@ -896,7 +896,7 @@ Con sesión: todos los planetas con el estado del jugador.
 ```json
 {"packs":[ {...}, {...} ],
  "teacherPacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"author":"ProfeLuna","mine":false,"owned":false,"off":false}],
- "totals":{"total":23,"owned":4,"stars":0,"maxStars":690},
+ "totals":{"total":28,"owned":4,"stars":0,"maxStars":840},
  "trial":{"available":true,"usedPackId":null}}
 ```
 

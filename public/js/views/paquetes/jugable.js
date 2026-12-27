@@ -7,19 +7,13 @@
 //   shown(q)           pregunta guardada → como la entienden las piezas de js/ui (en las de tocar, `map` es el dibujo y no su clave)
 //   rightText(q)       pregunta guardada → la respuesta buena en palabras
 
+import { cardOrder } from '/shared/card-order.js';
 import { WRITE_MAX_LENGTH, answerText, isWrittenNear, isWrittenRight, rightAnswer } from '/shared/formats.js';
 import { handsVerdict, isHands, isHandsRight, publicHands, rightHands, solutionOf } from '/shared/hands.js';
 import { tidyDraft } from './propuestas.js';
 import { cleanText, shuffled } from './comun.js';
 
 const positions = (list) => list.map((_, i) => i);
-/** Un orden que no sea el bueno: con las tarjetas ya colocadas no habría nada que ordenar. */
-function mixed(list) {
-  let order;
-  do order = shuffled(positions(list)); while (order.every((at, i) => at === i));
-  return order;
-}
-
 /** Lo propio de cada formato nuevo, en el orden dado. `correct` va en posiciones servidas. */
 function served(q, order) {
   if (q.t === 'match') return { left: order.left.map((i) => q.left[i]), right: order.right.map((i) => q.right[i]), correct: order.left.map((i) => order.right.indexOf(i)) };
@@ -41,7 +35,7 @@ export function playable(q) {
     case 'clock': case 'pay': return { ...common, hands: q.hands ?? publicHands(q), correct: solved(q) ?? rightHands(q), texts: q.solution ?? solutionOf(q), judge: whole((answer) => (q.solution ? handsVerdict(q.solution, answer).right : isHandsRight(q, answer))) };
     case 'write': return { ...common, ...served(q), judge: (answer) => ({ ...whole((text) => isWrittenRight(q, text))(answer), near: answer !== null && isWrittenNear(q, answer) }) };
     case 'match': case 'order': {
-      const own = served(q, q.t === 'match' ? { left: shuffled(positions(q.left)), right: shuffled(positions(q.right)) } : mixed(q.items));
+      const own = served(q, cardOrder(q.t, (q.left ?? q.items).length, shuffled));
       return { ...common, ...own, judge: (answer) => { const share = own.correct.filter((at, i) => answer?.[i] === at).length / own.correct.length; return { ok: share === 1, share, near: false }; } };
     }
     default: {

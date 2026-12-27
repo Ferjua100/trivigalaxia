@@ -32,21 +32,16 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
   El segundo es el **Ajedrez** de siempre, de dos en dos y entre dos aparatos: con reloj o sin él, con ayudas o como en un torneo, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos.
-- **26 planetas** y **18.132 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad (y 1.390 más
-  en Mates, Lengua, Naturaleza, Cuerpo y Geografía de España), y además 3.116 **con imagen** (unas 100 por planeta, más en las fáciles, y unas 200 en esos cinco, en Tictac y en Hucha): dibujos, mapas,
-  relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
-  imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que se contesta **tocando
-  el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
-  precios, cambios y ahorro). Y en todos, 84 más (175 en Mates, 174 en Lengua, 144 en Naturaleza, Cuerpo y Geografía de España, y 80 en Brújula, Tictac y Hucha; 2.533) de **unir
-  parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En Tictac y en Hucha hay 200 más en las que
-  se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 17 planetas hay además 525
-  **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
+- **28 planetas** y **27.764 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
+  muchas **con un dibujo**; de **unir parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada; de **tocar el mapa** (Planeta Atlas y
+  Planeta Brújula); de contestar **haciendo**, poniendo el reloj o pagando con monedas (Planeta Tictac y Planeta Hucha); y **con sonido** (voces en inglés, música,
+  animales…): el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Al mezclar planetas, sale el mismo número de preguntas de cada uno.
   Dificultades: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º),
   además de la dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con
   una explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
-  Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (39 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
+  Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (81 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
   y llevar sonido (uno del juego, la voz del profe o un archivo suyo).
 - **Deberes**: el docente los manda en tres toques (preguntas, cálculo, crucigramas, también con sus propias palabras, o los fallos de cada cual), iguales para toda la clase o a medida sin que se note, y
   ve qué se les resiste, con refuerzo, repaso en la pizarra e informe para tutoría. El alumno sigue un camino de islas con un cofre al final. «Deberes que salen solos» y «El globo de la clase» vienen apagados y
@@ -393,8 +388,8 @@ El `id` va en minúsculas, sin espacios ni tildes (por ejemplo `volcanes`).
 
 Reglas que comprueba el validador:
 
-- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4), del 001 al 100. Si luego hacen falta más de texto (ya las llevan Mates,
-  Lengua, Naturaleza, Cuerpo y Geografía de España), van en el mismo archivo desde el 601, sin tope.
+- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4), del 001 al 100. Las demás de texto (las llevan casi todos los planetas) van en el
+  mismo archivo desde el 601, sin tope.
 - En cada dificultad, **entre el 12 y el 28 %** son de verdadero o falso (de 100: entre 12 y 28),
   mezclando verdaderas y falsas.
 - Sin preguntas repetidas, sin opciones repetidas y sin «todas las anteriores» o «ninguna de las

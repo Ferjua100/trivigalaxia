@@ -7,8 +7,8 @@ Contrato entre arte, contenido, servidor y cliente. Lo que no dice este document
 1. **Imagen en la pregunta** (`img`): un dibujo grande entre el enunciado y las respuestas. Vale en `multiple` y `truefalse`.
 2. **Imágenes en las respuestas** (`oi`): las 4 opciones son dibujos («¿Cuál es la bandera de Italia?», «¿Qué animal pone huevos?»). Solo `multiple`.
    Una pregunta puede llevar una cosa, la otra, o (raro) las dos.
-3. **Contenido oficial nuevo**: unas 100 preguntas con imagen por planeta, además de las 400 de texto. Más en las dificultades bajas, porque quien
-   lee despacio es quien más lo nota: Fácil 40, Media 30, Difícil 20, Experto 10. Mínimo aceptable por planeta: 30/20/15/8.
+3. **Contenido oficial**: 100 preguntas con imagen por planeta como poco (cuántas hay: docs/SPEC.md §3), además de las de texto. Más en las dificultades bajas, porque quien
+   lee despacio es quien más lo nota: las 100 primeras son 40 de Fácil, 30 de Media, 20 de Difícil y 10 de Experto. Mínimo aceptable por planeta: 30/20/15/8.
 4. **Los profes** pueden poner imágenes en sus paquetes: fotos suyas o dibujos de la biblioteca del juego.
 
 No cambian: puntos, tiempos, comodines, premios, reglas de los modos ni el formato de las respuestas (`a` sigue siendo 0-3 o booleano).
@@ -46,8 +46,11 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `public/img/q/<hash>.<svg|webp>` (hash opaco de 12 caracteres: el nombre del fichero NO delata la respuesta) y `content/images.json`
   (`{ "<ref>": { "f": "<fichero>", "w": , "h": } }`). Ningún SVG lleva `<title>`, ids con nombres ni comentarios que delaten. Borra los que ya no se usan.
   `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
-- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 40 MB (32,4 con los mapas de Planeta Brújula; se subió de 33 a 35 al
-  añadir Tictac y Hucha, con dibujos de 2 o 3 KB cada uno, y de 35 a 40 al añadir Probeta y Maravilla). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos.
+  `--ensayo` hace lo mismo que construir, sin escribir nada fuera de la caché (`tools/images/node_modules/.cache`): dice los errores y el peso. Con todo son minutos: `--ensayo 100` se para a los
+  100 segundos y dice con qué `--desde` seguir. Construir de verdad aprovecha esa caché: uno o dos minutos.
+- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 50 MB (43 con las
+  400 preguntas más por planeta, los 42 mapas nuevos, Probeta y Maravilla). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos (el de ahora y el de la siguiente), y el
+  servidor no los guarda en memoria: lee `content/images.json` y sirve el fichero del disco.
 - Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
   detalle legibles a 90 px en las que puedan ser opción. Texto dentro del dibujo solo si hace falta (números del reloj), con contornos, no `<text>` con
   tipografías que no estén: en `<img>` no se cargan las fuentes de la página.
@@ -181,8 +184,8 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - Está integrado como el planeta 23: `banderas`, «Planeta Banderas», asignatura «Banderas del mundo», 600 monedas. **Todas las preguntas sobre banderas de
   países van ahí y SOLO ahí.** En los demás planetas no se usa `bandera:` ni en `img` ni en `oi`, ni se pregunta por la bandera de un país
   (quien escriba `geo-mundo`, `geo-espana`, `cultura` o `ingles` usa mapas, monumentos, dibujos…). Las banderas siguen en la biblioteca del profe.
-- `banderas` tiene 400 preguntas (100 por dificultad), casi todas con imagen. En el manifiesto lleva `"imageOnly": true`: no tiene fichero en
-  `content/packs/`, y su `content/image-questions/banderas.json` lleva 100 por dificultad, numeradas desde 001, con o sin `img`/`oi`.
+- `banderas` tiene 100 preguntas por dificultad como mínimo, casi todas con imagen. En el manifiesto lleva `"imageOnly": true`: no tiene fichero en
+  `content/packs/`, y su `content/image-questions/banderas.json` las lleva numeradas desde 001, con o sin `img`/`oi`.
 - **Lo que sí puede estar en otros planetas**: las banderas que no son de un país (la bandera azul de las playas, la de cuadros, la pirata). En
   `banderas` no se repite la misma idea con la misma respuesta.
 - **Solo banderas de verdad (criterio del dueño, posterior)**: en `banderas` solo se pregunta por banderas REALES de países, de comunidades autónomas

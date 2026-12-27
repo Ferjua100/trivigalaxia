@@ -16,7 +16,7 @@ Fuentes únicas: `shared/hands.js` (qué respuesta vale, corrección, frases, ho
 ## 2. Contenido
 
 `content/hands-questions/<planeta>.json`: `{ "id": "<planeta>", "questions": [ … ] }`. Ids desde el **501**: `<planeta>-<d>-501` en adelante (001 texto, 101 dibujo, 201 unir/ordenar/escribir, 301 sonido, 401 mapa).
-Meta en `relojes` y `dinero`, que llevan `"hands": true` en el manifiesto (§6): 100 por planeta, 25 por dificultad (501 a 525). En los demás planetas no hay mínimo.
+Meta en `relojes` y `dinero`, que llevan `"hands": true` en el manifiesto (§6): 25 por dificultad como mínimo (cuántas hay: docs/SPEC.md §3). En los demás planetas no hay mínimo.
 
 **Un planeta puede tener este archivo antes de estar en el manifiesto**: el juego lo ignora y el validador lo comprueba igual («planeta aún sin dar de alta»).
 

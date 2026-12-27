@@ -718,8 +718,8 @@ El primer intento sin anular (el `number` más bajo con `void = 0`) se cierra al
 | Una pregunta sin parecida | **la misma, con las respuestas en otro orden** | al final de todas y **sin enseñarla antes**; se dice que es la misma |
 | Palabra de crucigrama | la palabra, para escribir, con **la otra pista** (en 1.º-2.º, la fácil y la primera letra puesta) | sin enseñarla antes |
 
-- **No se promete «otra parecida»**: solo la tiene el 19 % de las preguntas (22 % contando las más difíciles, que no se usan) [medido]. Mates 46 %, Inglés 41 %, Lengua 21 %, Historia 11 %.
-- `content/parecidas.json` = `{ v: 1, similar: { 'mates-1-018': ['mates-1-044', …] } }`, hasta 3 por pregunta, unos 160 KB. Lo genera `tools/similar-questions.mjs` con el criterio de `plan/parecidas/buscar.mjs` (solo «mismo tipo» y «misma idea», quitando «Completa: …» y «Adivina…», y solo dificultad igual o menor). Se publica la lista automática limpia; juzgada a mano sobre 50, sirve el 84 %. **Quien la genere lee 100 al azar y quita las malas.** La pizarra usa la misma lista. En paquetes propios se busca al vuelo dentro del paquete.
+- **No se promete «otra parecida»**: solo la tiene el 17 % de las preguntas [medido; lo dice `node tools/similar-questions.mjs --check`]. Mates 36 %, Inglés 27 %, Lengua 18 %, Historia 10 %.
+- `content/parecidas.json` = `{ v: 1, similar: { 'mates-1-018': ['mates-1-044', …] } }`, hasta 3 por pregunta, unos 215 KB. Lo genera `tools/similar-questions.mjs` con el criterio de `plan/parecidas/buscar.mjs` (solo «mismo tipo» y «misma idea», quitando «Completa: …» y «Adivina…», y solo dificultad igual o menor). Se publica la lista automática limpia; juzgada a mano sobre 50, sirve el 84 %. **Quien la genere lee 100 al azar y quita las malas.** La pizarra usa la misma lista. En paquetes propios se busca al vuelo dentro del paquete.
 - Las parecidas de paquetes propios, solo de paquetes de quien los manda.
 - Se excluye lo que esté en cualquier parada de estos deberes o de otros pendientes suyos, y lo apagado en el Panel.
 - Se guarda en `people.fixes`. **No toca la nota a la primera.** Los fallos arreglados salen del «Repaso» de siempre. En estadísticas cuentan como cualquier respuesta (cuentas, por `noteCalc`).
@@ -804,7 +804,7 @@ De **la clase**: 3 personas o más que además sean el 20 % de quienes tienen da
 
 [ejecutado, `pruebas/cierre/umbral.mjs`] Con cuentas: a quien acierta 65 de cada 100 se le señala por azar el 5,6 % de las veces como mucho; la frase de la clase (3 de 24 iguales) sale por azar el 4,2 %, y el 0,6 % si aciertan 70. Encuentra al 74-88 % de quienes de verdad no saben. Con un planeta entero, la frase sale por azar menos del 2 %. La regla anterior (4 respuestas y 40 %) señalaba al 12,6 % y sacaba la frase el 60 % de las veces.
 
-**«Restar llevando» solo se dice con una parada de Cálculo.** Ninguna de las 15.873 preguntas lleva etiqueta de contenido [medido]. `calc.conceptOf(op)` → `{ id, label }`: `suma-llevando` «sumar llevando», `resta-llevando` «restar llevando» (en 1.º, «sumar / restar pasando por el 10»), `suma` «sumar», `resta` «restar», `tabla-7` «la tabla del 7», `division-7` «dividir entre 7», `dobles` «dobles y mitades», `retos` «las cuentas de reto». Se deduce de las cifras.
+**«Restar llevando» solo se dice con una parada de Cálculo.** Ninguna pregunta lleva etiqueta de contenido [medido]. `calc.conceptOf(op)` → `{ id, label }`: `suma-llevando` «sumar llevando», `resta-llevando` «restar llevando» (en 1.º, «sumar / restar pasando por el 10»), `suma` «sumar», `resta` «restar», `tabla-7` «la tabla del 7», `division-7` «dividir entre 7», `dobles` «dobles y mitades», `retos` «las cuentas de reto». Se deduce de las cifras.
 
 ### 13.2 La frase (`services/assignments/insight.js`, pura): la primera que se cumpla
 
@@ -1253,7 +1253,7 @@ Tras usarlos como un cole durante un curso simulado y buscarles las vueltas. Cad
 Las tres partes aprobadas entran enteras en la primera. Esto queda para después, en este orden:
 
 1. **Etiquetar por contenidos** 4.134 preguntas (Mates, Lengua, Inglés, Geometría, Relojes, Dinero): permite elegir «Mates › Fracciones» y decir la frase también con preguntas. Es trabajo de contenido con repaso humano y no bloquea nada. **Conviene empezarlo ya, a la vez y aparte, por Mates y Lengua** (§26.2): hasta entonces «10 de Matemáticas» es de todo un poco. Hueco: `content/conceptos/<tema>.json`.
-2. **Ampliar las parecidas** a mano, del 19 % a un 40-45 % (cálculo sobre muestras pequeñas).
+2. **Ampliar las parecidas** a mano, del 17 % a un 40-45 % (cálculo sobre muestras pequeñas).
 3. **Afinar con datos reales**, a los dos meses: los valores de §3.2 con las sumas de `answer_stats` y los minutos con lo que tardan de verdad. Hoy son supuestos.
 4. **Repasar en la pizarra con aparatos** (Modo clase con esas preguntas). Toca salas y tiempo real, que cambia el torneo.
 5. **Parada «del cuaderno»** («Página 34») que el alumno marca como hecha. No se ha pedido y no se puede comprobar.

@@ -64,7 +64,8 @@ const CHECKS = {
   // Si en Fácil se quitan parejas, el enunciado no puede haberlas contado («forma cuatro animales»).
   estrellas: (q, d, max) => q.t === 'match' && !q.img && (q.l.length === pairsFor(q, d) || !COUNTS.test(q.q)) && [...q.l, ...q.r].every((text) => text.length <= CARD) && lookSeconds(q, d, pairsFor(q, d)) <= max,
   fila: (q, d, max) => q.t === 'order' && readSeconds(q, d) <= max,
-  cielo: (q, d, max) => q.t === 'truefalse' && readSeconds(q, d) <= max,
+  // Una frase que es verdad o mentira, y nada más: «… ¿Es un buen consejo?» no se entiende con los dos rótulos del cielo.
+  cielo: (q, d, max) => q.t === 'truefalse' && !/[¿?]/.test(q.q.replace(/ ¿Es verdad\?$/, '')) && readSeconds(q, d) <= max,
   motor: (q, d, max) => q.t === 'write' && readSeconds(q, d) <= max,
 };
 /** Las clases de preguntas que se pueden pedir: los seis minijuegos y `cazaTexto`, la reserva de Caza. */

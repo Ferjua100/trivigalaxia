@@ -35,6 +35,12 @@ export const REJECTED = [
   ['arte-musica-2-317', 'arte-musica-1-224'], ['arte-musica-2-311', 'arte-musica-2-002'], ['lengua-3-679', 'lengua-2-671'], ['geo-espana-4-650', 'geo-espana-3-220'], ['espacio-4-039', 'espacio-1-016'],
   ['geo-mundo-4-021', 'geo-mundo-2-063'], ['geo-mundo-4-218', 'geo-mundo-2-063'], ['geo-espana-3-112', 'geo-espana-1-127'], ['geo-espana-2-228', 'geo-espana-1-127'], ['geo-espana-4-060', 'geo-espana-3-105'], ['mates-2-139', 'mates-2-207'],
   ['banderas-3-087', 'banderas-1-009'],
+  ['geometria-2-234', 'geometria-1-648'], ['records-2-236', 'records-2-673'], ['logica-2-103', 'logica-2-154'], ['cultura-1-301', 'cultura-1-034'], ['deportes-4-647', 'deportes-2-680'],
+  ['mates-4-620', 'mates-1-085'], ['deportes-4-005', 'deportes-4-012'], ['geo-mundo-3-619', 'geo-mundo-2-008'], ['records-2-021', 'records-1-169'], ['geo-espana-3-114', 'geo-espana-1-127'],
+  ['records-3-238', 'records-1-162'], ['lengua-4-228', 'lengua-3-624'], ['logica-3-239', 'logica-1-098'], ['cultura-2-236', 'cultura-1-628'], ['deportes-2-224', 'deportes-1-018'],
+  ['lengua-3-639', 'lengua-1-604'], ['mates-4-058', 'mates-4-623'], ['alimentacion-1-212', 'alimentacion-1-162'], ['geometria-3-629', 'geometria-2-039'], ['geo-espana-3-136', 'geo-espana-1-124'],
+  ['geo-mundo-3-105', 'geo-mundo-1-114'], ['geo-mundo-2-633', 'geo-mundo-1-085'], ['espacio-2-220', 'espacio-2-237'], ['animales-3-639', 'animales-3-640'], ['mapas-4-468', 'mapas-3-203'],
+  ['mates-3-127', 'mates-2-129'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre
@@ -101,14 +107,14 @@ export function createFinder(all) {
       if (other === q || other.d > q.d || other.snd || isLoose(other) || no.has(`${q.id} ${other.id}`)) continue;
       const b = info.get(other);
       if (a.asked === b.asked && a.right === b.right) continue;                       // es la misma, con otro dibujo o en otro formato
-      const slots = (a.mold.match(/[#§@]/g) ?? []).length, letters = a.mold.replace(/[#§@ ]/g, '').length, near = closeness(a, b);
+      const slots = (a.mold.match(/[#§@]/g) ?? []).length, letters = a.mold.replace(/[#§@ ]/g, '').length;
       const twin = a.mold === b.mold && a.picture === b.picture && letters >= 6 && (slots > 0 || (a.picture && b.picture)) && a.signs === b.signs;
       let tier = twin ? (a.sizes === b.sizes ? 3 : 2.5) : 0;
       if (!tier && !ONLY_TWINS.has(q.pack)) {
         const shared = [...a.core].filter((w) => b.core.has(w));
-        if (near >= 0.45 && shared.length >= 2 && shared.some((w) => found.get(w) <= questions.length * 0.02) && !(MATHS.has(q.pack) && a.signs !== b.signs)) tier = 2;
+        if (shared.length >= 2 && shared.some((w) => found.get(w) <= questions.length * 0.02) && !(MATHS.has(q.pack) && a.signs !== b.signs) && closeness(a, b) >= 0.45) tier = 2;
       }
-      if (tier) out.push({ q: other, tier, score: tier + near - (other.d !== q.d ? 0.15 : 0) });
+      if (tier) out.push({ q: other, tier, score: tier + closeness(a, b) - (other.d !== q.d ? 0.15 : 0) });
     }
     return out.sort((x, y) => y.score - x.score || (x.q.id < y.q.id ? -1 : 1));
   };

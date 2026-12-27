@@ -15,7 +15,7 @@ import { tablesToCsv } from './classReports.js';
 import { createAttempts } from './groups/attempts.js';
 import { ASSIGNED_SQL, byName, parseText, percent, reasonError, summarizeAttempts } from './groups/common.js';
 import { isTap } from './maps.js';
-import { mixFormats } from './questions.js';
+import { mixFormats, takeTurns } from './questions.js';
 
 const MAX_PACKS = 60;
 const DONE_SHOWN = 20;            // deberes ya hechos que ve el alumno
@@ -162,7 +162,8 @@ export default function createHomeworkService(ctx) {
     const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, soundCap(count) - slots.filter((q) => q?.snd).length);
     // Quien marca la casilla espera oír algo: en una lista nueva entran primero las de sonido, hasta su tope. Al cambiar una suelta, no: tocaría siempre otra igual.
     const ranked = sounds && !kept.size && !onlyTeacherPacks ? [...fresh.filter((q) => q.snd), ...fresh.filter((q) => !q.snd)] : fresh;
-    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom, own, rule.own ?? undefined));
+    const turns = takeTurns(ranked, createRng(), { tier: (q) => ranked !== fresh && !q.snd, had: slots }); // por igual de cada planeta, contando las que se quedan
+    const added = createRng().shuffle(mixFormats(turns, count - kept.size, room, soundRoom, own, rule.own ?? undefined));
     return { questions: slots.map((q) => teacherQuestion(q ?? added.pop(), packNames)), available };
   }
 

@@ -46,7 +46,8 @@ test('tienda y totales: es el planeta 23, cuesta 600 monedas y se compra como lo
   assert.deepEqual([before.totals.total, before.totals.maxStars], [COUNT, COUNT * 30]);
   const banderas = ({ packs }) => packs.find((p) => p.id === 'banderas');
   const pack = banderas(before);
-  assert.deepEqual([pack.id, pack.order, pack.unlock, pack.owned, pack.questionCounts], ['banderas', 23, { type: 'coins', price: 600 }, false, { 1: 124, 2: 120, 3: 120, 4: 120 }]);
+  assert.deepEqual([pack.id, pack.order, pack.unlock, pack.owned], ['banderas', 23, { type: 'coins', price: 600 }, false]);
+  assert.ok([1, 2, 3, 4].every((d) => pack.questionCounts[d] >= 120), JSON.stringify(pack.questionCounts));      // las tandas nuevas solo suman
   assert.ok(!('imageOnly' in pack));
   await fails(client.post('/api/games', { mode: 'classic', packIds: ['banderas'], difficulty: 1 }), 403, 'locked');
   srv.services.wallet.addCoins(id, 600, 'test');

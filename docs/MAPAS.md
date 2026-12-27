@@ -15,13 +15,13 @@ de la corrección, comprobación de archivos) y `tools/images/maps/claves.mjs` (
 
 ## 2. Contenido
 
-| Qué | Dónde | Cuántas en Brújula | Ids |
+| Qué | Dónde | Mínimo en Brújula | Ids |
 |---|---|---|---|
-| Elegir (`multiple`, `truefalse`) con un mapa o plano dibujado | `content/image-questions/mapas.json` | 200 al estrenarse, 50 por dificultad; ahora ese es el mínimo y se añaden 35, 45, 40 y 30 | `mapas-<d>-001` a `100` |
-| Unir, ordenar y escribir, con algún dibujo | `content/format-questions/mapas.json` | 80 al estrenarse, 20 por dificultad: 10 de unir y 10 entre ordenar y escribir, como mínimo; se añaden 10, 15, 15 y 10 | `mapas-<d>-201` a `235` |
-| Tocar | `content/map-questions/<planeta>.json` | 200 al estrenarse, 50 por dificultad; ahora ese es el mínimo y se añaden otras 50 | `<planeta>-<d>-401` a `500` |
+| Elegir (`multiple`, `truefalse`) con un mapa o plano dibujado | `content/image-questions/mapas.json` | 50 por dificultad | `mapas-<d>-001` a `100` |
+| Unir, ordenar y escribir, con algún dibujo | `content/format-questions/mapas.json` | 20 por dificultad: 10 de unir y 10 entre ordenar y escribir | `mapas-<d>-201` a `235` |
+| Tocar | `content/map-questions/<planeta>.json` | 50 por dificultad | `<planeta>-<d>-401` a `500` |
 
-Cualquier planeta puede tener su `map-questions`; fuera de Brújula no hay mínimo. Planeta Atlas (`geo-mundo`) tiene 40, 65, 55 y 40. En el manifiesto, Brújula lleva `"imageOnly": true, "maps": true`:
+Cualquier planeta puede tener su `map-questions`; fuera de Brújula no hay mínimo (los lleva también Planeta Atlas, `geo-mundo`). Cuántas hay: docs/SPEC.md §3. En el manifiesto, Brújula lleva `"imageOnly": true, "maps": true`:
 
 ```json
 { "id": "mapas", "order": 24, "name": "Planeta Brújula", "subject": "Mapas y orientación", "description": "Mapas, planos, rumbos, escalas y tesoros. ¡Se contesta tocando el mapa!", "emoji": "🧭", "colors": ["#2EC4B6", "#1B4965", "#FFD166"], "style": "continents", "unlock": { "type": "coins", "price": 600 }, "imageOnly": true, "maps": true }
@@ -374,7 +374,7 @@ Cada archivo es de una sola parte. Lo compartido de este contrato (`shared/forma
 | **B · Pantallas** | Nuevos `public/js/ui/map.js` (cargar, pintar, zoom, teclado) y `public/css/maps.css`. `public/js/ui/`: `formats`, `formats-base`, `hud`, `index`. `core/`: `ws`, `launch`, `tts`. `views/`: `partida`, `partida/textos`, `resultados`, `sala/*`, `clase/*`, `mis-clases/*`, `ayuda/*`, `paquetes/importar`, `dev-kit`. `shared/version.js`, `tests/fixtures/vistas-version.json`. Pruebas `tests/unit/mapas-pantallas.test.js`. `docs/CLIENT.md` |
 | **C · Mapas y dibujos** | `tools/images/maps/<id>.mjs`, `_base.mjs`, `maps.mjs`; `tools/images/families/` nuevas (`plano`, `escala`, `simbolo`, `curvas`); lo construido: `content/maps.json`, `public/maps/`, `content/images.json`, `public/img/q/`, `CATALOGO.md`. El planeta y su jefe en `public/js/art/planets.js` (motivo propio, como los banderines de Banderas). Pruebas `tests/unit/mapas-dibujos.test.js`. `docs/IMAGENES.md`, `docs/CREDITOS.md` |
 | **D · Contenido** | Dos escritores, en borradores fuera del proyecto; no tocan nada más |
-| **Al juntar todo** | `content/map-questions/`, `image-questions/` y `format-questions/mapas.json`; la entrada del manifiesto; construir dibujos; y los recuentos: «23 planetas» en `portada`, `aventura`, `adultos/info`, `clase/panel`, `README.md`, `docs/SPEC.md`, `docs/CLASES.md`, `docs/ARCHITECTURE.md` y las pruebas `planeta-banderas`, `imagenes-contenido`, `formatos-contenido`, `experto`, `solo-daily`, `imagenes-partidas` |
+| **Al juntar todo** | `content/map-questions/`, `image-questions/` y `format-questions/mapas.json`; la entrada del manifiesto; construir dibujos; y los recuentos: `node tools/count-questions.mjs --write` para docs/SPEC.md, y cuántos planetas hay en `portada`, `aventura`, `adultos/info`, `clase/panel`, `README.md`, `docs/SPEC.md`, `docs/CLASES.md`, `docs/ARCHITECTURE.md` y las pruebas `planeta-banderas`, `imagenes-contenido`, `formatos-contenido`, `experto`, `solo-daily`, `imagenes-partidas` |
 
 **Para probar sin esperar a nadie**: `tests/fixtures/maps.js` tiene un mapa de mentira que no cambia (cuadrícula, un islote pegado a una casilla y un río) y `writeMaps()` lo escribe donde haga falta.
 

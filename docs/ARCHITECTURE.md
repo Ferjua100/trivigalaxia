@@ -454,7 +454,7 @@ partida lo dice siempre `questions.mixOf(packIds, formats)`: la regla de siempre
 
 **Se guarda con claves (`aragon`) y se manda con números (`8`)**; `services/maps.js` es el único sitio que pasa de una cosa a la otra y el único que sabe los nombres.
 `content/maps.json` no se publica nunca: con él se saben todas las respuestas. En la base (última partida, deberes, informes, salas guardadas) van la clave del mapa y las
-de las zonas, así que redibujar un mapa no estropea nada: los números de zona publicados no cambian. Los 39 mapas ocupan medio MB de memoria: los archivos de `public/maps/` no se cargan, solo se mira que estén.
+de las zonas, así que redibujar un mapa no estropea nada: los números de zona publicados no cambian. Los 81 mapas ocupan medio MB de memoria: los archivos de `public/maps/` no se cargan, solo se mira que estén.
 
 - `fields(q)` → `{ map }`, lo que viaja con la pregunta; `texts(q, answers)` → número → nombre, **solo para corregir**; `isGone(q)` → su mapa o sus zonas ya no están: esa pregunta no se sirve.
 - `keyOf` / `numberOf` y `distribution(q, answers)` para lo guardado y para los repartos del profe.
@@ -572,6 +572,8 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
   devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades
   (`fillMax` pone el tope y `fillOnly` las limita a las encendidas, `control.difficultyLimit()`). No marca nada como visto.
+  **De varios planetas, por igual**, tengan las preguntas que tengan: por turnos (`takeTurns`, en el mismo archivo). Lo usan también lo que no pasa por aquí:
+  los deberes de tipo Preguntas y los minijuegos del tablero. En una lista corta la diferencia entre dos planetas es de una; si las preguntas se piden de una en una, manda `excludeIds`.
   Las de unir, ordenar y escribir solo salen con `formats: true`, y las que llevan sonido, con `sounds: true`: como mucho 3 y 2 de cada 10, y sin dos
   especiales seguidas si se puede evitar. Si solo hay paquetes de profe no hay topes.
 - `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options, image, optionImages, sound }, key: { id, t, order, correct } }`.

@@ -86,21 +86,51 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   { "id": "animales-1-002", "d": 1, "t": "truefalse", "q": "Los peces respiran por branquias.", "a": true, "x": "Las branquias les permiten tomar el oxígeno del agua." }
 ] }
 ```
-- `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **100 preguntas por dificultad = 400 por planeta**
-  (9.600 en los 24 planetas de texto), del 001 al 100. Desde el 601 hay 1.390 más: 319 en `mates` y 351 en `lengua` (190 de ellas, para los contenidos con pocas: docs/DEBERES.md §23.1) y 240 en `naturaleza`, `cuerpo` y `geo-espana`. En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
-- **Con imagen** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): 3.116 más, numeradas desde el 101. Son 100 por planeta
-  (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `relojes` y `dinero` (200: 50 por dificultad), `lengua`, `cuerpo` y `geo-espana` (200: 70/65/40/25), `mates` (209: 75/69/40/25), `naturaleza` (201: 70/65/40/26), `animales` (102: 40/31/21/10) y
-  `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
-  `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
-  El 24, `mapas` («Planeta Brújula», 600 monedas, `"imageOnly": true, "maps": true`), lleva aquí 200 (50 por dificultad, desde el 001).
-- **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): 200, todas en `mapas`, 50 por dificultad, numeradas desde el 401.
-- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.240 más, 80 por planeta (20 por
-  dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
-  el minijuego «A todo motor» de «El Gran Viaje». En `mates` y `lengua`, 60 más de las tres clases para los contenidos con pocas, y en esos dos, `naturaleza`, `cuerpo` y `geo-espana`, otras 300 (60 en cada uno). En total, 2.533.
-- **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): 200 más, 100 de poner el reloj en `relojes` y 100 de pagar en
-  `dinero`, 25 por dificultad, numeradas desde el 501. Los dos planetas llevan `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
-- **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 493 más, en 15 planetas, numeradas desde el 301. En total,
-  **18.132 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
+- `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **Mínimo, 100 preguntas de texto por dificultad**, del 001 al 100; las demás, desde el 601, sin tope.
+  En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
+- **Con dibujo** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): desde el 101. Más en Fácil y Media. `banderas` («Planeta Banderas», `"imageOnly": true`) y
+  `mapas` («Planeta Brújula», `"imageOnly": true, "maps": true`) no tienen fichero en `content/packs/`: las suyas están aquí, numeradas desde el 001, casi todas con imagen.
+- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): desde el 201. **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): desde el 301, donde
+  el sonido es la gracia de la pregunta. **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): desde el 401, en `mapas` y `geo-mundo`.
+- **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): desde el 501; en `relojes`, poner el reloj, y en `dinero`, pagar. Los dos planetas llevan
+  `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
+- Las preguntas sobre banderas de países van solo en `banderas`.
+- **Cuántas hay**. Es la única tabla con los números por planeta: la escribe `node tools/count-questions.mjs --write` y los demás documentos remiten aquí.
+
+<!-- recuento: lo escribe tools/count-questions.mjs --write -->
+| Planeta | Preguntas | Texto | Con dibujo | Unir, ordenar y escribir | Tocar el mapa | Reloj y monedas | Con sonido | Fácil | Media | Difícil | Experto |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Planeta Númerix (`mates`) | 1.128 | 719 | 209 | 175 |  |  | 25 | 275 | 347 | 299 | 207 |
+| Planeta Letralia (`lengua`) | 1.189 | 751 | 200 | 174 |  |  | 64 | 320 | 359 | 298 | 212 |
+| Planeta Vivaria (`naturaleza`) | 1.000 | 640 | 201 | 144 |  |  | 15 | 259 | 290 | 243 | 208 |
+| Planeta Curiosix (`cultura`) | 1.002 | 640 | 200 | 144 |  |  | 18 | 261 | 291 | 243 | 207 |
+| Planeta Fauna (`animales`) | 1.011 | 640 | 202 | 144 |  |  | 25 | 264 | 294 | 245 | 208 |
+| Planeta Cosmos (`espacio`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Vital (`cuerpo`) | 1.005 | 640 | 200 | 144 |  |  | 21 | 263 | 291 | 244 | 207 |
+| Planeta Iberia (`geo-espana`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planet English (`ingles`) | 1.084 | 640 | 200 | 144 |  |  | 100 | 294 | 319 | 258 | 213 |
+| Planeta Olimpia (`deportes`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Atlas (`geo-mundo`) | 1.008 | 500 | 160 | 124 | 200 |  | 24 | 262 | 288 | 245 | 213 |
+| Planeta Armonía (`arte-musica`) | 1.064 | 640 | 200 | 144 |  |  | 80 | 282 | 311 | 255 | 216 |
+| Planeta Poligonia (`geometria`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Cronos (`historia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Verde (`ecologia`) | 999 | 640 | 200 | 144 |  |  | 15 | 259 | 290 | 243 | 207 |
+| Planeta Ingenio (`tecnologia`) | 1.008 | 640 | 200 | 144 |  |  | 24 | 263 | 293 | 245 | 207 |
+| Planeta Rex (`dinosaurios`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Mito (`mitologia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Abisal (`oceanos`) | 1.000 | 640 | 204 | 144 |  |  | 12 | 258 | 291 | 244 | 207 |
+| Planeta Enigma (`logica`) | 1.006 | 640 | 200 | 144 |  |  | 22 | 262 | 292 | 245 | 207 |
+| Planeta Sabor (`alimentacion`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Récord (`records`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Banderas (`banderas`) | 884 |  | 715 | 169 |  |  |  | 214 | 255 | 220 | 195 |
+| Planeta Brújula (`mapas`) | 880 |  | 350 | 130 | 400 |  |  | 215 | 230 | 225 | 210 |
+| Planeta Tictac (`relojes`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
+| Planeta Hucha (`dinero`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
+| Planeta Probeta (`laboratorio`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **28 planetas** | **27.764** | 16.070 | 6.251 | 3.948 | 600 | 370 | 525 | 7.127 | 7.986 | 6.822 | 5.829 |
+<!-- /recuento -->
+
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y
   las estadísticas apuntan a él). Su pregunta sí se puede cambiar por otra, como las más de 1.100 que estaban repetidas: los deberes y las salas llevan su copia, el
   repaso pregunta la nueva, y una partida individual a medias la sirve otra vez si su clave guardada ya no vale (`fitsKey` en services/questions.js). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con

@@ -45,7 +45,8 @@ const POINT_NAMES = {
 };
 const pointName = (map, key) => POINT_NAMES[map]?.[key] ?? key.replaceAll('-', ' ');
 
-const plain = (text) => String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:el|la|los|las) (?=.)/, '');
+// Un signo delante de un número se lee como palabra: sin eso «el huso +1» y «el huso −1» serían el mismo. («rosa-16» lleva un guion, no un menos.)
+const plain = (text) => String(text).replace(/(^|\s)([+\-−–])\s*(?=\d)/g, (_, before, sign) => `${before}${sign === '+' ? 'mas' : 'menos'} `).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:el|la|los|las) (?=.)/, '');
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 

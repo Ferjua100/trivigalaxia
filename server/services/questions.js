@@ -7,6 +7,7 @@
 // salen si los sabe enseñar quien juega (`formats`, su nivel: shared/formats.js), y las preguntas con sonido (docs/SONIDO.md), con `sounds: true`.
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
+import { cardOrder } from '../../shared/card-order.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
 import { FORMATS_VERSION, FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
 import { cleanHands, handsCardCap, handsShare, isHands, isHandsAnswer, isHandsRight, solutionOf, wantsHands } from '../../shared/hands.js';
@@ -17,6 +18,7 @@ import { isTap } from './maps.js';
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
 const PROVIDER_SEPARATOR = ':';
 const NEW_FORMAT_SHARE = 0.3; // como mucho 3 de cada 10 preguntas de una partida son de formato nuevo
+const RECENT_SEEN = 100; // las últimas que ha visto alguien no se le repiten mientras quede otra cosa, aunque sea de otro planeta
 
 const isNew = (q) => isNewFormat(q?.t);
 const hasSound = (q) => Boolean(q?.snd);
@@ -29,8 +31,44 @@ export const isSpecialOnMaps = (q) => isSpecial(q) && !isTap(q);
 export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SHARE));
 
 /**
+ * Los planetas, por turnos: una de cada uno, tengan las preguntas que tengan. Es lo que reparte por igual los planetas elegidos en todos los modos.
+ * Dentro de cada planeta, en el orden de la lista. Da las preguntas de una en una a quien elige: si dice que no le vale (`next(false)`, lo hace
+ * mixFormats con sus topes), el planeta no pierde el turno y sale su siguiente.
+ * @param {object[]} list preguntas con `packId`  @param {ReturnType<typeof createRng>} rng para el orden de los planetas
+ * @param {{ tier?: (q: object) => any, had?: object[], last?: object[] }} [o] tier: tandas que no se mezclan (primero todas las de la que antes sale en la
+ *        lista); had: las que ya van en esta partida; last: las últimas de antes: solo deciden qué planeta empieza
+ */
+export function* takeTurns(list, rng, { tier = () => 0, had = [], last = [] } = {}) {
+  const tally = (questions) => { const counts = new Map(); for (const q of questions) if (q) counts.set(q.packId, (counts.get(q.packId) ?? 0) + 1); return counts; };
+  const given = tally(had), before = tally(last), tiers = new Map();
+  for (const q of list) {
+    const key = tier(q);
+    if (!tiers.has(key)) tiers.set(key, new Map());
+    const packs = tiers.get(key);
+    if (packs.has(q.packId)) packs.get(q.packId).push(q); else packs.set(q.packId, [q]);
+  }
+  const place = new Map(rng.shuffle([...new Set([...tiers.values()].flatMap((packs) => [...packs.keys()]))])
+    .sort((a, b) => (before.get(a) ?? 0) - (before.get(b) ?? 0)).map((id, i) => [id, i]));
+  for (const packs of tiers.values()) {
+    const waiting = [...packs].map(([id, questions]) => ({ id, questions, at: 0 })).sort((a, b) => place.get(a.id) - place.get(b.id));
+    while (waiting.length) {
+      let turn = 0;
+      for (let i = 1; i < waiting.length; i += 1) if ((given.get(waiting[i].id) ?? 0) < (given.get(waiting[turn].id) ?? 0)) turn = i;
+      const { id, questions } = waiting[turn];
+      while (waiting[turn].at < questions.length) {
+        if ((yield questions[waiting[turn].at++]) === false) continue;
+        given.set(id, (given.get(id) ?? 0) + 1);
+        break;
+      }
+      if (waiting[turn].at === questions.length) waiting.splice(turn, 1);
+    }
+  }
+}
+
+/**
  * Las primeras `count` de la lista sin pasar de `max` de formato nuevo ni de `maxSounds` con sonido (una que sea las dos cosas
  * cuenta en los dos); si con eso no llegan, se completa con las que sobraban.
+ * @param {Iterable<object>} list una lista, o los turnos de takeTurns
  * @param {number|null} [taps] partida solo de planetas de mapas: cuántas tienen que ser de tocar (o, solo con Tictac y Hucha, de hacer). No gastan `max`
  * @param {(q: object) => boolean} [isOwn] cuáles son esas
  */
@@ -38,15 +76,18 @@ export function mixFormats(list, count, max, maxSounds = Infinity, taps = null, 
   const picked = [];
   const extra = [];
   let used = 0, heard = 0, touched = 0;
-  for (const q of list) {
+  const source = list[Symbol.iterator]();
+  for (let step = source.next(); !step.done; ) {
     if (picked.length === count) return picked;
+    const q = step.value;
     const own = taps !== null && isOwn(q); // las que van por su cuenta
     const full = taps !== null && (own ? touched >= taps : picked.length - touched >= count - taps);
-    if (full || (isNew(q) && !own && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); continue; }
+    if (full || (isNew(q) && !own && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); step = source.next(false); continue; }
     picked.push(q);
     if (own) touched += 1;
     else if (isNew(q)) used += 1;
     if (hasSound(q)) heard += 1;
+    step = source.next(true);
   }
   // Faltan de las suyas, o de las demás: se completa con las otras, con su tope de siempre.
   if (taps !== null) return [...picked, ...mixFormats(extra, count - picked.length, Math.max(0, max - used), Math.max(0, maxSounds - heard))];
@@ -219,8 +260,9 @@ export default function createQuestionsService(ctx) {
 
   /**
    * Elige preguntas de los paquetes indicados.
-   * Orden de preferencia: (1) no vistas recientemente por el usuario, al azar; (2) vistas, de la más
-   * antigua a la más reciente; (3) solo si `fill` es true, preguntas de otras dificultades (primero las
+   * De varios planetas, por igual: por turnos, sin mirar cuántas tiene cada uno (takeTurns).
+   * Orden de preferencia en cada planeta: (1) no vistas por el usuario, al azar; (2) vistas, de la más
+   * antigua a la más reciente, y las RECENT_SEEN últimas, solo cuando no queda otra cosa de ningún planeta; (3) solo si `fill` es true, preguntas de otras dificultades (primero las
    * más cercanas). Si aun así no hay suficientes devuelve MENOS de `count` (el motor decide qué hacer).
    * No marca las preguntas como vistas: eso lo hace activity.recordAnswer (o markSeen).
    *
@@ -264,13 +306,22 @@ export default function createQuestionsService(ctx) {
     const wantedOwn = rule.own && (own ?? rule.share(count));
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
-    // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
-    const ranked = (questions) => rng.shuffle(questions).sort((a, b) => (seenAt.get(a.id) ?? 0) - (seenAt.get(b.id) ?? 0));
+    const recent = [...seenAt.values()].sort((a, b) => b - a).slice(0, RECENT_SEEN).at(-1) ?? Infinity;
+    const isRecent = (q) => (seenAt.get(q.id) ?? 0) >= recent;
+    // Si se piden de una en una, qué planetas han salido menos en las últimas: así también se reparten.
+    const last = excludeIds.slice(-2 * new Set(packIds).size).map((id) => getQuestion(id));
+
+    // Barajadas: primero las no vistas y luego las vistas, de la más antigua a la más reciente. Y los planetas, por turnos.
+    const ranked = (questions, far = null, had = []) => {
+      const list = rng.shuffle(questions), fresh = list.filter((q) => !seenAt.has(q.id)), seen = list.filter((q) => seenAt.has(q.id)).sort((a, b) => seenAt.get(a.id) - seenAt.get(b.id));
+      const order = [...fresh, ...seen];
+      return takeTurns(far ? order.sort((a, b) => far(a) - far(b)) : order, rng, { tier: (q) => (far ? far(q) * 2 : 0) + isRecent(q), had, last });
+    };
     const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds, wantedOwn, rule.own ?? undefined);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
       const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
-      const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
+      const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d))), distance, picked);
       const have = (test) => picked.filter(test).length;
       picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - have((q) => isNew(q) && !rule.own?.(q))), Math.max(0, maxSounds - have(hasSound)), rule.own && Math.max(0, wantedOwn - have(rule.own)), rule.own ?? undefined));
     }
@@ -295,25 +346,15 @@ export default function createQuestionsService(ctx) {
 
   const positions = (list) => list.map((_, i) => i);
 
-  /** Baraja las tarjetas de «ordenar», pero nunca las deja ya en orden. */
-  function shuffleItems(items, rng) {
-    const sorted = positions(items);
-    for (let tries = 0; tries < 20; tries++) {
-      const order = rng.shuffle(sorted);
-      if (order.some((original, at) => original !== at)) return order;
-    }
-    return [...sorted.slice(1), 0];
-  }
-
   /** Orden en que se sirve una pregunta y su respuesta buena en esas posiciones. @returns {{ order: any, correct: any }} */
   function serve(q, rng) {
     switch (q.t) {
       case 'match': {
-        const order = { left: rng.shuffle(positions(q.l)), right: rng.shuffle(positions(q.r)) };
+        const order = cardOrder('match', q.l.length, rng.shuffle);
         return { order, correct: order.left.map((pair) => order.right.indexOf(pair)) };
       }
       case 'order': {
-        const order = shuffleItems(q.o, rng);
+        const order = cardOrder('order', q.o.length, rng.shuffle);
         return { order, correct: positions(q.o).map((slot) => order.indexOf(slot)) };
       }
       case 'write': return { order: null, correct: q.a };

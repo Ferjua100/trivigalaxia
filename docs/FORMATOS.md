@@ -35,7 +35,7 @@ Público: primaria (6-12 años), español de España. El dueño aprobó una maqu
 - `q` ≤ 110 caracteres en `match` y `order`, 150 en `write`. `x` ≤ 180 y obligatoria.
 
 **Contenido oficial**: `content/format-questions/<planeta>.json` = `{ "id", "questions": [...] }`, ids `<planeta>-<d>-<NNN>` desde **201**. Los otros ficheros no se tocan.
-Por planeta: **40 de unir** (10 por dificultad) y **40 entre ordenar y escribir** (10 por dificultad; el reparto según el tema, mínimo 8 de cada en total salvo que el tema no dé para ello).
+Como mínimo, por planeta (cuántas hay: docs/SPEC.md §3): **40 de unir** (10 por dificultad) y **40 entre ordenar y escribir** (10 por dificultad; el reparto según el tema, mínimo 8 de cada en total salvo que el tema no dé para ello).
 En Fácil, al menos 7 de las 10 de unir llevan dibujos. Que falte el fichero de un planeta no es un error.
 
 ## 2. `shared/formats.js` (servidor y cliente)
@@ -52,8 +52,9 @@ Módulo puro, la ÚNICA fuente de estas reglas: `NEW_FORMATS`, `FORMAT_NAMES`, l
 ## 3. Lo que viaja
 
 **Pregunta pública** (además de `id, packId, d, t, q, image…`; `options: null`):
-- `match`: `left: [{ text, image|null }]`, `right: [...]`. Las dos columnas barajadas por separado.
+- `match`: `left: [{ text, image|null }]`, `right: [...]`. Las dos columnas barajadas por separado, con una pareja enfrente como mucho.
 - `order`: `items: [{ text, image|null }]` barajados, nunca servidos ya en orden; `ends`.
+- Las dos reglas están en `shared/card-order.js` (`cardOrder`), igual para el servidor, «Probar paquete» y la vista previa del editor.
 - `write`: `kind`, `unit`, `maxLength` (fijo: 12 o 30; no delata la longitud).
 Con imagen, `text` de la tarjeta sale antes de corregir solo si no delata la respuesta: si el nombre de un dibujo la da, va «Dibujo 1», «Dibujo 2»… y los
 de verdad llegan con la corrección, en `texts` (§7, «Nombres de los dibujos»).

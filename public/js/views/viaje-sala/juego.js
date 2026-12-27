@@ -198,7 +198,7 @@ export function GameScreen(env, { fresh = false } = {}) {
       h('p.tb-help__p', h('b', v.quick ? 'Partida rápida: si pasas por una estación que te falta, puedes parar.' : 'A una estación se llega con el número justo.'), v.quick ? '' : ' Antes de tirar, el mapa te dice cuál te hace falta.'),
       h('p.tb-help__p', h('b', 'Contesta solo quien tira.'), ' Los demás miráis la pregunta y luego la solución. Con la ballena y en los minijuegos jugáis todos a la vez.'),
       h('p.tb-help__p', 'Reúne un emblema de cada planeta, cruza la puerta dorada y acierta la pregunta final. Fallar no quita nada: en tu próximo turno puedes volver a intentarlo.'),
-      pawns[0].hits === undefined ? null : h('p.tb-help__p', h('b', 'Tres estrellitas, un truco para el dado.'), ' Enciendes una cada vez que aciertas en tu turno, si no te juegas un emblema.'), surprise ? h('p.tb-help__p', h('b', surprise)) : null], '¡Entendido!');
+      pawns[0].hits === undefined ? null : h('p.tb-help__p', h('b', 'Tres estrellitas, un truco para el dado.'), ' Enciendes una cada vez que aciertas en tu turno, si no te juegas un emblema. También eliges uno si superas un minijuego.'), surprise ? h('p.tb-help__p', h('b', surprise)) : null], '¡Entendido!');
   }
   const openPasses = () => sheet('tb-sheet', 'Pasaportes de todos', [h('h2.tb-sheet__t', 'Pasaportes'), ...pawns.filter((p) => !p.gone).map((p) => passportEl(p, v.packs).setTurn(pawns.indexOf(p) === v.turn))], 'Cerrar');
   passBox.addEventListener('click', () => { if (mqPhone.matches) openPasses(); });

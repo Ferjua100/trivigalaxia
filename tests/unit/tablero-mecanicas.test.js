@@ -187,13 +187,16 @@ test('quien se ha ido no sube ni a la ballena ni al tren', () => {
 });
 
 // ───── los objetos ─────
-test('objetos: dos cartas si lo hace bien y una si no, sin repetir, con el que ya tenía delante', () => {
+test('objetos: quien supera el minijuego elige entre dos, sin repetir y con el que ya tenía delante; quien no, ninguno', () => {
   const rnd = seeded(5), ids = Object.keys(M.ITEMS), count = {};
-  for (let k = 0; k < 24000; k++) for (const have of [null, ...ids]) for (const well of [true, false]) {
-    const L = M.dealItems({ well, have }, rnd);
-    assert.equal(L.length, (well ? 2 : 1) + (have ? 1 : 0)); assert.equal(new Set(L).size, L.length); assert.ok(L.every((x) => ids.includes(x)));
-    if (have) assert.equal(L[0], have); else if (!well) count[L[0]] = (count[L[0]] ?? 0) + 1;
+  for (let k = 0; k < 24000; k++) {
+    for (const have of [null, ...ids]) {
+      const L = M.dealItems({ well: true, have }, rnd);
+      assert.equal(L.length, have ? 3 : 2); assert.equal(new Set(L).size, L.length); assert.ok(L.every((x) => ids.includes(x)));
+      if (have) assert.equal(L[0], have); else count[L[0]] = (count[L[0]] ?? 0) + 1;
+    }
   }
+  for (const have of [null, ...ids]) for (const well of [false, undefined]) assert.deepEqual(M.dealItems({ well, have }, rnd), [], `${well}, con ${have}`);
   for (const id of ids) assert.ok(Math.abs(count[id] / 24000 - M.ITEMS[id].weight / 12) < 0.02);
   for (const r of [0, 0.999999]) assert.equal(M.dealItems({ well: true }, () => r).length, 2);
 });

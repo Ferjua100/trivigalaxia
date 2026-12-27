@@ -20,11 +20,14 @@ import { avatarUse } from '/js/art/tablero/piezas.js';
 import { sceneEl } from '/js/art/viaje/escenas.js';
 import { miniIconEl } from '/js/art/viaje/minis.js';
 import { MINIS } from '/shared/tablero/online.js';
+import { ITEMS, RULES } from '/shared/tablero/mecanicas.js';
 import { SolutionList, closing } from './cierre.js';
 import { ItemPick } from './objetos.js';
 import { crewOf, mapaOf, speaker } from './piezas.js';
 
 const PARTS = { mirar: 'A mirar', jugar: 'Tiempo' };
+/** Qué se gana, dicho ANTES de jugar: quien no lo supera no se lleva nada, y eso no puede ser una sorpresa. */
+const prizeText = (M) => (M.together ? 'Si lo conseguís, elegís un truco para el dado.' : 'Si lo consigues, eliges un truco para el dado.');
 
 export function MiniFrame(host, env) {
   const mapa = mapaOf(env), calm = () => env.calm || reducedMotion();
@@ -47,6 +50,8 @@ export function MiniFrame(host, env) {
   ro.observe(el); paintScene();
 
   const say = (t) => { live.textContent = ''; requestAnimationFrame(() => { if (!dead) live.textContent = t; }); };
+  /** Lo mismo para el lector de pantalla y, con el ajuste «voz», en voz alta. */
+  const tell = (t) => { say(t); tts.speak(t); };
   const left = () => (paused ? frozen : clock ? Math.max(0, clock.end - Date.now()) : 0);
   /** Pone en hora un reloj solo si es otro tramo o ha cambiado de verdad (una respuesta no lo mueve). */
   function setClock(bars, id, ms, endsAt) {
@@ -73,18 +78,18 @@ export function MiniFrame(host, env) {
 
   /* ---------- explicación ---------- */
   function explain(game) {
-    const { mini } = game, M = MINIS[mini.id], count = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: 'Empieza en' });
+    const { mini } = game, M = MINIS[mini.id], prize = prizeText(M), spoken = `${M.name}. ${M.text} ${prize}`, count = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: 'Empieza en' });
     small = count;
     demoSlot = h('div.vm-ex__demo');
     const go = h('p.vm-ex__go', h('span', '¡Preparaos!'), count);
     panel.replaceChildren(h('div.vm-ex',
       h('div.vm-ex__head', miniIconEl(mini.id), h('div', h('h1.vm-ex__name', { tabindex: '-1' }, M.name), h('p', { class: ['vm-ex__kind', M.together ? 'is-all' : null] }, glyph(M.together ? 'heart' : 'star'), M.together ? 'Se juega en equipo' : 'Cada cual con el suyo'))),
       demoSlot,
-      h('div.vm-ex__say', guideEl({ size: null, mood: 'point', animated: !calm() }), h('div.vm-ex__bubble', h('p', M.text), speaker(() => tts.speak(`${M.name}. ${M.text}`, { force: true }), 'Escuchar la explicación'))), go));
+      h('div.vm-ex__say', guideEl({ size: null, mood: 'point', animated: !calm() }), h('div.vm-ex__bubble', h('div', h('p', M.text), h('p', prize)), speaker(() => tts.speak(spoken, { force: true }), 'Escuchar la explicación'))), go));
     const card = panel.firstChild;
     animate(card, [{ opacity: 0, transform: 'translateY(34px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'spring', fill: 'backwards' });
     card.querySelector('h1').focus({ preventScroll: true });
-    say(`Minijuego: ${M.name}. ${M.text}`); sfx.play('reveal'); tts.speak(`${M.name}. ${M.text}`);
+    say(`Minijuego: ${spoken}`); sfx.play('reveal'); tts.speak(spoken);
     preloadPictures(env.br.you?.mini?.preload ?? []);
   }
 
@@ -113,21 +118,26 @@ export function MiniFrame(host, env) {
     const paper = panel.querySelector('.vm-end__paper');
     animate(paper, [{ opacity: 0, transform: 'translateY(40px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'spring', fill: 'backwards' });
     panel.querySelector('h1').focus({ preventScroll: true });
-    say(`${text} ${line ?? ''}`);
+    tell(`${text} ${line ?? ''}`);
     sfx.play(m.well ? 'win' : 'reveal');
     if (m.well && !calm()) setTimeout(() => { if (!dead && hero.isConnected) { const at = centerOf(hero); particles.confetti({ x: at.x, y: at.y, count: 60, spread: 80 }); } }, 260);
   }
 
   /* ---------- elegir objeto ---------- */
+  /** Quien no elige: a su guía y algo bueno que ya tiene. No se dice quién elige ni por qué. */
+  function meanwhile({ item, hits = 0 }) {
+    const own = item ? `Tú sigues con el tuyo: ${ITEMS[item].name}.` : hits >= RULES.hits ? `Tus ${RULES.hits} estrellitas te dan uno en tu turno.` : hits ? `Llevas ${hits} de ${RULES.hits} estrellitas. ¡Con todas, te llevas uno!` : `Con ${RULES.hits} estrellitas también te llevas uno.`;
+    return { text: 'Están eligiendo truco…', own, el: h('div.vm-watch', guideEl({ size: null, mood: 'happy', animated: !calm() }), h('p', own)) };
+  }
   function choose(game, you) {
-    const m = you.mini ?? {}, cards = m.cards ?? [], me = game.players.find((p) => p.id === you.id), count = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: 'Tiempo para elegir' });
-    small = count;
-    pick = cards.length ? ItemPick({ cards, have: me?.item ?? null, onPick: (id) => env.br.act('card', { id }).catch((e) => { pick?.untake?.(); if (!e?.isNetwork) say(e?.message ?? ''); }) }) : null;
-    const text = !cards.length ? '¡Seguimos el viaje!' : cards.length === 1 ? '¡Esto es para ti!' : '¿Con cuál te quedas?';
-    panel.replaceChildren(h('div.vm-prize', h('h1.vm-prize__title', { tabindex: '-1' }, text), pick?.el ?? h('div.vm-prize__none', guideEl({ size: null, mood: 'wave', animated: !calm() })), cards.length > 1 ? count : null));
+    const m = you.mini ?? {}, cards = m.cards ?? [], me = game.players.find((p) => p.id === you.id), waits = cards.length ? null : meanwhile(me);
+    small = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: waits ? 'Seguimos en' : 'Tiempo para elegir' });
+    pick = waits ? null : ItemPick({ cards, have: me.item, onPick: (id) => env.br.act('card', { id }).catch((e) => { pick?.untake?.(); if (!e?.isNetwork) say(e?.message ?? ''); }) });
+    const text = waits?.text ?? '¿Con cuál te quedas?';
+    panel.replaceChildren(h('div.vm-prize', h('h1.vm-prize__title', { tabindex: '-1' }, text), (waits ?? pick).el, small));
     panel.querySelector('h1').focus({ preventScroll: true });
-    say(`${text}${cards.length > 1 ? ' Elige con las teclas 1 a 3.' : ''}`);
-    sfx.play(cards.length ? 'unlock' : 'pop');
+    if (waits) tell(`${text} ${waits.own}`); else { say(`${text} Elige con las teclas ${cards.length > 2 ? '1 a 3' : '1 y 2'}.`); tts.speak(text); }
+    sfx.play(waits ? 'pop' : 'unlock');
     if (m.card) pick?.taken(m.card, { quiet: true });
   }
 

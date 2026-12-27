@@ -190,7 +190,7 @@ export const animMs = (events) => Math.min(ANIM.max, events.reduce((ms, event) =
 
 // ═════════════════════════ Minijuegos ═════════════════════════
 export const MINI = freezeAll({
-  firstExplainMs: 9_000,
+  firstExplainMs: 11_000,                // lo que tarda la voz en leer el más largo, con lo que se gana
   quietMs: 10_000,                       // si nadie toca nada, se cierra
   solutionMaxMs: 15_000,                 // ver las soluciones: lo que pida leerlas, con este tope
   resumePeekMs: 3_000,                   // Estrellas dormidas: al volver de una pausa o de una caída se enseñan otra vez

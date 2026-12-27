@@ -100,13 +100,13 @@ test('sin tocar nada: no gana nadie, `touched` está vacío y la solución se pu
   }
 });
 
-test('lo que devuelven encaja con el reparto de objetos: bien, dos para elegir; si no, uno', () => {
+test('lo que devuelven encaja con el reparto de objetos: bien, dos para elegir; si no, ninguno', () => {
   const run = start('luces', people(2, 2));
   for (const i of [0, 1]) { run.part(i); for (const light of range(4)) if (light !== run.state.who.p1.rounds[i].right) run.play('p1', { do: 'off', i: light }); }
   run.play('p2', { do: 'stop' });
   const { well } = run.judge(), rnd = createRng(3), given = Object.fromEntries(run.pids.map((pid) => [pid, dealItems({ well: well[pid] }, rnd)]));
   assert.deepEqual(well, { p1: true, p2: false });
-  assert.deepEqual([given.p1.length, given.p2.length], [2, 1]);
+  assert.deepEqual([given.p1.length, given.p2.length], [2, 0]);
 });
 
 test('sin preguntas bastantes para alguien, null, y no se ha gastado ninguna; a la siguiente se puede jugar otro', () => {

@@ -70,7 +70,7 @@ export default function createGamesService(ctx) {
     const state = store.get(userId);
     if (!state) return null;
     const undone = isAssignment(state) && assignments().isVoid(state); // le han puesto «Que los haga otra vez»: esta partida se cierra sin contar
-    if (state.expiresAt > ctx.now() && !undone) return state;
+    if (state.expiresAt > ctx.now() && !undone) return engine.isOutdated(state) ? play(state, engine.serveAgain).draft : state;
     expire(state);
     return null;
   }
@@ -819,9 +819,9 @@ export default function createGamesService(ctx) {
   }
 
   /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */
-  const savedAnswers = (state, answers) => answers.map((answer, i) => {
+  const savedAnswers = (state, answers) => answers.map((answer) => {
     const q = engine.questionOf(state, answer.id);
-    return sounds.stored(images.stored(answer, q, state.answers[i].order), q);
+    return sounds.stored(images.stored(answer, q, state.answers[answer.number - 1].order), q);
   });
 
   /**

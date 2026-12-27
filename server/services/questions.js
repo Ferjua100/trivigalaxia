@@ -354,6 +354,19 @@ export default function createQuestionsService(ctx) {
   /** La pregunta sin respuesta ni explicación, en un orden ya decidido (el de su clave). */
   const publicQuestion = (q, order) => ({ id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...face(q, order) });
 
+  /**
+   * ¿Una clave guardada sigue siendo la de esa pregunta? No, si una actualización ha puesto otra pregunta en el mismo id mientras había una
+   * partida a medias: con la clave de antes, quien acertara la de ahora la vería mal. Al poner el reloj y al pagar se corrige siempre con la de ahora.
+   */
+  function fitsKey(q, { t, order, correct }) {
+    if (q.t !== t) return false;
+    if (isHands(q)) return true;
+    if (t === 'match') return order.left.length === q.l.length && order.right.length === q.r.length;
+    if (t === 'order') return order.length === q.o.length;
+    if (t === 'multiple') return order[correct] === q.a;
+    return JSON.stringify(serve(q).correct) === JSON.stringify(correct);
+  }
+
   /** Lista de posiciones de `size` tarjetas, sin repetir y con null en los huecos. */
   const isPositionList = (answer, size) => Array.isArray(answer) && answer.length === size
     && answer.every((at) => at === null || (Number.isInteger(at) && at >= 0 && at < size))
@@ -492,7 +505,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, isHandsGame, mixOf, getQuestion, markSeen, registerProvider,
+    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, fitsKey, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, isHandsGame, mixOf, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

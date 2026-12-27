@@ -308,6 +308,24 @@ export function createSoloEngine(ctx) {
     return true;
   }
 
+  /** ¿Tiene en juego una pregunta que una actualización ha cambiado por otra con el mismo id? */
+  function isOutdated(state) {
+    const q = state.current && questionOf(state, state.current.id);
+    return Boolean(q) && !questions.fitsKey(q, state.current.key);
+  }
+
+  /**
+   * Sirve otra vez la pregunta en juego, ya con su texto de ahora: con todo su tiempo y un `seq` nuevo, para que la pantalla que aún enseñe la
+   * de antes se ponga al día en vez de contestarla. Los comodines que tenía puestos siguen, y los de la Escalera gastados en ella se devuelven.
+   */
+  function serveAgain(state) {
+    const { id, powerup, double, shield, shown = [] } = state.current, q = questionOf(state, id);
+    state.usedIds = state.usedIds.filter((used) => used !== id);
+    startQuestion(state, q, { powerup, double, shield });
+    if (powerup === 'fifty') state.current.eliminated = questions.fiftyFifty(q, state.current.key);
+    if (state.ladder) state.ladder.used = state.ladder.used.filter((used) => !shown.some((one) => one.id === used));
+  }
+
   /** ¿Se ha acabado el reloj global (contrarreloj)? Con `grace` se añade la tolerancia de red. */
   function clockExpired(state, grace = 0) {
     return Boolean(state.clock) && state.clock.endsAt !== null && ctx.now() >= state.clock.endsAt + grace;
@@ -568,5 +586,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, questionOf, normalMs, hasQuestions, shorterBySounds, needsFormats, needsSounds, serve, answer, replaceCurrent, plannedSounds, withoutSounds, end, walkAway, servable, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
+  return { newState, questionOf, normalMs, hasQuestions, shorterBySounds, needsFormats, needsSounds, serve, isOutdated, serveAgain, answer, replaceCurrent, plannedSounds, withoutSounds, end, walkAway, servable, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
 }

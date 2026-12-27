@@ -21,7 +21,7 @@
 {"id":"logica-1-220","d":1,"t":"write","q":"Quita la primera letra de BOLA. ¿Qué palabra queda?","kind":"text","a":"ola","x":"Sin la B, la bola se vuelve una ola del mar."},
 {"id":"logica-1-221","d":1,"t":"write","q":"¿Qué número falta? 3, 6, __, 12","kind":"number","a":"9","x":"Va de 3 en 3: 3, 6, 9, 12."},
 {"id":"logica-1-222","d":1,"t":"write","q":"Luna, sol, luna, sol, luna… ¿Y ahora?","kind":"text","a":"sol","x":"Se repite luna, sol, luna, sol. Después de la luna va el sol."},
-{"id":"logica-1-223","d":1,"t":"write","q":"Ordena las letras L, O, F y R. Sale algo que huele muy bien. ¿Qué es?","kind":"text","a":"flor","x":"Prueba a empezar cada vez por una letra distinta. Con la F sale «flor»."},
+{"id":"logica-1-223","d":1,"t":"write","q":"Ordena L, O, F, R. Huele bien. ¿Qué es?","kind":"text","a":"flor","x":"Prueba a empezar cada vez por una letra distinta. Con la F sale «flor»."},
 {"id":"logica-1-224","d":1,"t":"write","q":"Eva es más alta que Ana. ¿Quién es más baja?","kind":"text","a":"Ana","x":"Si Eva es más alta, la más baja es Ana."},
 {"id":"logica-2-201","d":2,"t":"match","q":"Une cada parte con el objeto entero","l":["Tecla","Página","Rama","Manillar"],"r":["Piano","Libro","Árbol","Bicicleta"],"x":"La tecla es una parte del piano, igual que la página es una parte del libro."},
 {"id":"logica-2-202","d":2,"t":"match","q":"Une cada pista con su dibujo","l":["Se gasta mientras borra","Si pierde el aire, se arruga","Tiene ruedas, pero no motor","Pita, pero no es un coche"],"r":["Goma","Globo","Bicicleta","Silbato"],"ri":["dibujo:goma-de-borrar","dibujo:globo","dibujo:bicicleta","dibujo:silbato"],"x":"Prueba cada pista con los cuatro dibujos y quédate con el único que encaja."},

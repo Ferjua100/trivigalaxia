@@ -581,6 +581,7 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   verdadero/falso, o `null`/`undefined` si se acabó el tiempo (fallo). Lanza `validation` si el
   tipo no cuadra. `correctAnswer` también está en términos de las opciones servidas.
 - `reveal(q, key)` → `{ correctAnswer, explanation, texts?, say? }` (`texts`: nombres de dibujos que iban escondidos; `say`: qué se oía); `isValidAnswer(key, answer)`.
+- `fitsKey(q, key)` → si una clave guardada sigue siendo la de esa pregunta (no, si una actualización ha puesto otra en el mismo id).
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
 - `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).

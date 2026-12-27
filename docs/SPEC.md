@@ -87,22 +87,23 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 ] }
 ```
 - `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **100 preguntas por dificultad = 400 por planeta**
-  (9.600 en los 24 planetas de texto), del 001 al 100. `mates` y `lengua` llevan 190 más desde el 601, para los contenidos con pocas (docs/DEBERES.md §23.1). En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
-- **Con imagen** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): 2.616 más, numeradas desde el 101. Son 100 por planeta
-  (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `relojes` y `dinero` (200: 50 por dificultad), `mates` (109: 45/34/20/10), `naturaleza` (101: 40/30/20/11), `animales` (102: 40/31/21/10) y
+  (9.600 en los 24 planetas de texto), del 001 al 100. Desde el 601 hay 1.390 más: 319 en `mates` y 351 en `lengua` (190 de ellas, para los contenidos con pocas: docs/DEBERES.md §23.1) y 240 en `naturaleza`, `cuerpo` y `geo-espana`. En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
+- **Con imagen** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): 3.116 más, numeradas desde el 101. Son 100 por planeta
+  (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `relojes` y `dinero` (200: 50 por dificultad), `lengua`, `cuerpo` y `geo-espana` (200: 70/65/40/25), `mates` (209: 75/69/40/25), `naturaleza` (201: 70/65/40/26), `animales` (102: 40/31/21/10) y
   `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
   `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
   El 24, `mapas` («Planeta Brújula», 600 monedas, `"imageOnly": true, "maps": true`), lleva aquí 200 (50 por dificultad, desde el 001).
 - **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): 200, todas en `mapas`, 50 por dificultad, numeradas desde el 401.
 - **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.080 más, 80 por planeta (20 por
   dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
-  el minijuego «A todo motor» de «El Gran Viaje». En `mates` y `lengua`, 60 más de las tres clases para los contenidos con pocas.
+  el minijuego «A todo motor» de «El Gran Viaje». En `mates` y `lengua`, 60 más de las tres clases para los contenidos con pocas, y en esos dos, `naturaleza`, `cuerpo` y `geo-espana`, otras 300 (60 en cada uno). En total, 2.533.
 - **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): 200 más, 100 de poner el reloj en `relojes` y 100 de pagar en
   `dinero`, 25 por dificultad, numeradas desde el 501. Los dos planetas llevan `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
 - **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 493 más, en 15 planetas, numeradas desde el 301. En total,
-  **16.132 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
-- `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
-  las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
+  **18.132 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
+- `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y
+  las estadísticas apuntan a él). Su pregunta sí se puede cambiar por otra, como las más de 1.100 que estaban repetidas: los deberes y las salas llevan su copia, el
+  repaso pregunta la nueva, y una partida individual a medias la sirve otra vez si su clave guardada ya no vale (`fitsKey` en services/questions.js). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya
   existían y valida antes de escribir.
 - `a`: índice (0-3) de la opción correcta en `o`, o booleano en `truefalse`. El servidor **baraja** las opciones al servirlas.

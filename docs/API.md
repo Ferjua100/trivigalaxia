@@ -1421,7 +1421,8 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 - **Una partida por jugador.** Crear otra con una en marcha da `409 game_in_progress`
   (`details.gameId`, `details.mode`): hay que terminarla o abandonarla. Una partida sin actividad
   durante 15 minutos se cierra sola como abandonada (`game.expiresInMs` dice cuánto le queda; en la
-  Escalera estelar son 30 minutos y se cierra como plantada, §10.9). La partida sobrevive a un reinicio del servidor.
+  Escalera estelar son 30 minutos y se cierra como plantada, §10.9). La partida sobrevive a un reinicio del servidor. Si con él ha
+  cambiado la pregunta que estaba en juego por otra del mismo id, se sirve otra vez, con todo su tiempo y otro `seq`.
 - **Fases** (`game.phase`):
 
   ```

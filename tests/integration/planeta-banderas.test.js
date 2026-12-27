@@ -77,7 +77,12 @@ test('mezclado con otros planetas salen de texto y de imagen, en las cuatro difi
     const picked = srv.services.questions.pickQuestions({ packIds: ['mates', 'banderas'], difficulty, count: 200, seed: 7 });
     const count = (fn) => picked.filter(fn).length;
     assert.equal(picked.length, 200);
-    assert.ok(count((q) => q.packId === 'banderas') > 60 && count((q) => q.packId === 'mates') > 60, `dificultad ${difficulty}`);
+    // Cada planeta sale según las preguntas que tiene en ese nivel: ninguno se queda en menos de tres cuartos de lo que le toca
+    const inBank = (id) => srv.services.packs.list().find((pack) => pack.id === id).questions.filter((q) => q.d === difficulty).length;
+    for (const id of ['mates', 'banderas']) {
+      const fair = (200 * inBank(id)) / (inBank('mates') + inBank('banderas'));
+      assert.ok(count((q) => q.packId === id) > 0.75 * fair, `dificultad ${difficulty}, ${id}: ${count((q) => q.packId === id)}, y le tocan ${Math.round(fair)}`);
+    }
     assert.ok(count((q) => q.img || q.oi) > 30 && count((q) => !q.img && !q.oi) > 30, `dificultad ${difficulty}`);
     const only = srv.services.questions.pickQuestions({ packIds: ['banderas'], difficulty, count: 100, seed: 7 });
     assert.equal(new Set(only.map((q) => q.id)).size, 100);

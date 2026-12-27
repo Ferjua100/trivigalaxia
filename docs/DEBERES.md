@@ -1265,7 +1265,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 ### 23.1 Contenidos de Mates y Lengua: hecho y enchufado
 
-**Archivos**: `content/conceptos/mates.json` (728) y `lengua.json` (789). Son 1.517 de las 4.393; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
+**Archivos**: `content/conceptos/mates.json` (1.128) y `lengua.json` (1.189). Son 2.317 de las 5.193; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
 
 ```js
 { concepts: [{ id: 'fracciones', label: 'Fracciones', short: 'las fracciones', from: 3 }, …],   // from: desde qué curso
@@ -1276,35 +1276,35 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 | Mates | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Leer y escribir números | 34 | 23 | 11 |
-| Comparar, ordenar y seguir series | 29 | 10 | 11 |
-| Sumas y restas | 62 | 15 | 11 |
-| Multiplicaciones y tablas | 11, desde 2.º | 37 | 11 |
-| Divisiones y repartos | no (4) | 19 | 12 |
-| Problemas | 19 | 22 | 14 |
-| Fracciones | no (3) | 19 | 23 |
-| Decimales | no (0) | 13, desde 4.º | 23 |
-| Porcentajes y proporciones | no (0) | no (10, para «a medida») | 14 |
-| Múltiplos, divisores y primos | no (0) | no (10, para «a medida») | 22 |
-| Potencias y raíces | no (0) | no (11, para «a medida») | 10 |
-| Negativos y operaciones combinadas | no (0) | no (0) | 16 |
-| Gráficos, medias y probabilidad | 13 | 14 | 15 |
+| Leer y escribir números | 44 | 33 | 16 |
+| Comparar, ordenar y seguir series | 44 | 24 | 16 |
+| Sumas y restas | 75 | 34 | 14 |
+| Multiplicaciones y tablas | 20, desde 2.º | 52 | 19 |
+| Divisiones y repartos | no (15) | 41 | 21 |
+| Problemas | 34 | 40 | 21 |
+| Fracciones | no (9) | 35 | 31 |
+| Decimales | no (0) | 21, desde 4.º | 32 |
+| Porcentajes y proporciones | no (0) | no (12, para «a medida») | 27 |
+| Múltiplos, divisores y primos | no (0) | no (12, para «a medida») | 30 |
+| Potencias y raíces | no (0) | no (11, para «a medida») | 18 |
+| Negativos y operaciones combinadas | no (0) | no (0) | 29 |
+| Gráficos, medias y probabilidad | 24 | 23 | 19 |
 
 | Lengua | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Letras, sonidos y rimas | 60 | 12 | no (2) |
-| Sílabas, diptongos e hiatos | 19 | 12 | 12 |
-| Sílaba tónica y tildes | no (1) | 12 | 15 |
-| Ortografía y puntuación | 19 | 36 | 19 |
-| Masculino y femenino, singular y plural | 17 | 10 | 11 |
-| Sustantivos, adjetivos y otras clases | 11, desde 2.º | 10 | 14 |
-| Verbos | no (1) | 14 | 14 |
-| La oración | 12 | 13 | 15 |
-| Sinónimos y contrarios | 18 | 15 | 11 |
-| Familias, prefijos y sufijos | 12, desde 2.º | 21 | 13 |
-| Vocabulario, refranes y frases hechas | 11, desde 2.º | 21 | 19 |
-| Comprensión: leer y escuchar | 13 | 13 | 13 |
-| Textos, poesía y libros | 12 | 13 | 24 |
+| Letras, sonidos y rimas | 69 | 18 | no (4) |
+| Sílabas, diptongos e hiatos | 25 | 19 | 17 |
+| Sílaba tónica y tildes | no (1) | 22 | 23 |
+| Ortografía y puntuación | 31 | 52 | 27 |
+| Masculino y femenino, singular y plural | 28 | 23 | 19 |
+| Sustantivos, adjetivos y otras clases | 20, desde 2.º | 24 | 25 |
+| Verbos | no (3) | 27 | 27 |
+| La oración | 20 | 24 | 23 |
+| Sinónimos y contrarios | 22 | 23 | 17 |
+| Familias, prefijos y sufijos | 18, desde 2.º | 30 | 23 |
+| Vocabulario, refranes y frases hechas | 19, desde 2.º | 33 | 28 |
+| Comprensión: leer y escuchar | 22 | 21 | 19 |
+| Textos, poesía y libros | 18 | 20 | 30 |
 
 - **Los huecos** se han llenado con 259 preguntas nuevas: 190 de texto (desde el 601, en `content/packs/`), 60 de unir, ordenar y escribir y 9 con un gráfico. Todo lo que se da en un curso llega a 10 sin contar las de sonido. Lo que sigue en «no» es lo que no se da en ese curso.
 - Con menos de 20, unos segundos deberes de 10 repiten preguntas.

@@ -31,7 +31,10 @@ export const REJECTED = [
   ['deportes-4-059', 'deportes-2-215'], ['geo-espana-4-058', 'geo-espana-3-057'],
   ['lengua-1-604', 'lengua-1-088'], ['lengua-1-613', 'lengua-1-606'], ['lengua-1-628', 'lengua-1-213'], ['lengua-2-223', 'lengua-1-037'], ['lengua-4-008', 'lengua-1-623'], ['mates-3-039', 'mates-2-225'],
   ['mates-3-602', 'mates-3-085'], ['mates-3-601', 'mates-2-203'], ['mates-3-615', 'mates-1-033'], ['mates-3-616', 'mates-1-093'], ['mates-4-060', 'mates-2-604'], ['mates-4-066', 'mates-2-632'],
-  ['mates-4-088', 'mates-3-606'], ['mates-3-228', 'mates-3-215'], ['mates-2-222', 'mates-1-135'],
+  ['mates-4-088', 'mates-3-606'], ['mates-3-228', 'mates-3-215'],
+  ['arte-musica-2-317', 'arte-musica-1-224'], ['arte-musica-2-311', 'arte-musica-2-002'], ['lengua-3-679', 'lengua-2-671'], ['geo-espana-4-650', 'geo-espana-3-220'], ['espacio-4-039', 'espacio-1-016'],
+  ['geo-mundo-4-021', 'geo-mundo-2-063'], ['geo-mundo-4-218', 'geo-mundo-2-063'], ['geo-espana-3-112', 'geo-espana-1-127'], ['geo-espana-2-228', 'geo-espana-1-127'], ['geo-espana-4-060', 'geo-espana-3-105'], ['mates-2-139', 'mates-2-207'],
+  ['banderas-3-087', 'banderas-1-009'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre

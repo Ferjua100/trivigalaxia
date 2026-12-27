@@ -342,7 +342,7 @@ export default async function inicio(ctx) {
       StatTile({ icon: 'estrella', value: `Nivel ${u.level}`, label: u.xpToNext > 0 ? `${fmtNumber(u.xpInLevel)} / ${fmtNumber(u.xpToNext)} XP` : 'Nivel máximo', tone: 'xp' }),
       StatTile({ icon: 'planeta', value: u.ownedPacks?.length ?? 0, label: pl(u.ownedPacks?.length ?? 0, 'planeta', 'planetas'), tone: 'info' }),
       StatTile({ icon: trophyEl(L.id, { size: null }), value: u.trophies ?? 0, label: `${pl(u.trophies ?? 0, 'trofeo', 'trofeos')} · ${L.name}`, tone: 'accent' }),
-      StatTile({ icon: 'calendario', value: u.streak?.current ?? 1, label: pl(u.streak?.current ?? 1, 'día que has venido', 'días que has venido'), tone: 'bad' }));
+      StatTile({ icon: 'calendario', value: plural(u.streak?.current ?? 1, 'día', 'días'), label: 'que has venido', tone: 'bad' }));
   }
 
   /* ================================================================ */

@@ -154,7 +154,7 @@ export default async function tutorial(ctx) {
       vale,
       h('ul.tutorial-facts',
         dato('fuego', h('b', `${SCORING.comboStart} aciertos seguidos`), ' encienden la racha. ¡Pulsa «¡Acierto!» varias veces!'),
-        dato('calendario', h('b', 'Cada día que entras'), ' te espera un regalo, y cada vez es mejor.')));
+        dato('calendario', h('b', 'Cada día que entras'), ' te espera un regalo. ¡El séptimo es el gordo!')));
     return { el };
   }
 

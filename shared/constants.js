@@ -181,7 +181,7 @@ export function levelFromXp(totalXp) {
   return { level, xpInLevel: rest, xpToNext: level >= MAX_LEVEL ? 0 : xpToNext(level) };
 }
 
-// Recompensa por entrar cada día (ciclo de 7 días; si fallas un día vuelve al día 1).
+// Los siete premios del calendario: avanza uno cada vez que se recoge, y después del 7 vuelve al 1.
 export const DAILY_LOGIN_REWARDS = [
   { day: 1, coins: 50 },
   { day: 2, coins: 75 },

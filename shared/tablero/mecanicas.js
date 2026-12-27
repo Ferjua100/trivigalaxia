@@ -6,13 +6,15 @@
 // las pantallas usan las mismas funciones para enseñar por adelantado lo que va a pasar.
 //
 //   `spec`     las casillas de un mapa: boardSpec() · en el solar, siempre el SIN GIRAR para specAt() y el girado para lo demás
-//   `player`   { cell, emblems: [ids], item?: id|null, away?: bool }      away: su ficha se queda, pero ni juega ni cuenta
+//   `player`   { cell, emblems: [ids], item?: id|null, away?: bool, gone?: bool }      away: descansa: su ficha se queda (la órbita y el tren la llevan), pero ni
+//              juega ni cuenta · gone: se ha ido y su ficha ya no está
 //   `trip`     lo que hay que recordar de una partida además de los jugadores: startTrip()
 //
 //   startTrip · agenda                          empezar y saber qué toca al acabar cada ronda
 //   whaleStops · whaleRide                      estelar: la ballena
 //   specAt · orbitCarry · spinOrbit             solar: la órbita que gira
-//   trainAhead · trainForecast · moveTrain · crossesSwitch · setLever · leverSides      juguete: el tren
+//   trainPath · trainStop · restsAt · trainRides · moveTrain      juguete: el tren
+//   crossesSwitch · setLever · leverSides                         …y su palanca, que dice qué vía está encendida
 //   ITEMS · dealItems · itemNumbers             los objetos
 //   lightStar · starGift                        las estrellitas: acertar en las casillas normales también da un objeto
 //   triesLeft · winners · tableRight · tableChoice      dos intentos, quién gana y cómo decide una mesa
@@ -24,7 +26,7 @@ export const RULES = Object.freeze({
   mini: Object.freeze({ first: 3, every: 3 }),               // al acabar las rondas 3, 6, 9…: nunca coincide con la ballena
   orbit: Object.freeze({ spins: Object.freeze([2, 3, 4]) }),   // cuántos puestos gira cada ronda
   hits: 3,                                                   // aciertos en tu turno, en casillas que no son de emblema, para llevarse un objeto
-  train: Object.freeze({ at: 8, lever: 'izquierda', steps: 3, stepsAllAtOnce: 6 }),   // stepsAllAtOnce: si toda la clase tira a la vez, sale una vez por ronda
+  train: Object.freeze({ lever: 'izquierda' }),              // la vía encendida al empezar. El tren sale al acabar cada ronda
 });
 /** Las estaciones del mapa solar (su STATIONS_FOR) con las que hay siempre dos en la órbita que gira. */
 export const SOLAR_STATIONS = Object.freeze({ 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 3, 4], 3: [1, 3, 4] });
@@ -44,15 +46,15 @@ const due = ({ first, every }, round) => round >= first && (round - first) % eve
 /**
  * Lo que hay que recordar al empezar.
  * @param {{mapa:string, extras?:boolean, surprise?:boolean, minis?:boolean}} o   extras: false = «Solo el tablero» (ni sorpresa ni minijuegos ni objetos)
- * @returns {{ round:number, mechanic:string|null, minis:boolean, orbit?:{offset:number, spin:number}, train?:{at:number, lever:string} }}
- *   orbit.offset: cuánto ha girado ya (0-7) · orbit.spin: cuánto girará al acabar ESTA ronda (se enseña desde que empieza)
+ * @returns {{ round:number, mechanic:string|null, minis:boolean, orbit?:{offset:number, spin:number}, train?:{lever:string} }}
+ *   orbit.offset: cuánto ha girado ya (0-7) · orbit.spin: cuánto girará al acabar ESTA ronda (se enseña desde que empieza) · train.lever: la vía encendida
  */
 export function startTrip({ mapa, extras = true, surprise = extras, minis = extras }, rnd) {
   const mechanic = surprise ? mechanicOf(mapa) : null;
   return {
     round: 1, mechanic, minis: !!minis,
     ...(mechanic === 'orbita' && { orbit: { offset: 0, spin: pick(RULES.orbit.spins, rnd) } }),
-    ...(mechanic === 'tren' && { train: { at: RULES.train.at, lever: RULES.train.lever } }),
+    ...(mechanic === 'tren' && { train: { lever: RULES.train.lever } }),
   };
 }
 /**
@@ -135,67 +137,54 @@ export function spinOrbit(spec, trip, players, rnd) {
 }
 
 // ═════════════════════════ Juguete: el tren ═════════════════════════
+// «Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.» El circuito es un ocho: dos vías (los dos lazos) que se
+// juntan en el cruce, y la palanca dice cuál está encendida. El tren espera siempre en la misma estación de su vía (lo es con 3, 4 y 6 emblemas), da UNA vuelta
+// entera y acaba donde empezó: por eso, suba donde suba, a cada cual le da tiempo a llegar a su parada, y a nadie se le lleva dos veces.
 const HUB = 0, LOBE = 15, LAST = 2 * LOBE;
 export const LEVERS = Object.freeze(['izquierda', 'derecha']);
-/** La casilla siguiente de la vía: siempre en el mismo sentido; en el cruce manda la palanca. */
+/** La estación en la que espera el tren, según la vía encendida. */
+export const TRAIN_HOME = Object.freeze({ izquierda: LOBE + 6, derecha: 6 });
+/** La casilla siguiente de la vía, siempre en el mismo sentido: del cruce a la primera del lazo y de la última al cruce. */
 const nextRail = (at, lever) => (at === HUB ? (lever === 'izquierda' ? LOBE + 1 : 1) : at === LOBE || at === LAST ? HUB : at + 1);
-/** Las próximas casillas del tren, las que se marcan en la vía. */
-export function trainAhead({ at, lever }, steps = RULES.train.steps) { const out = []; for (let n = 0; n < steps; n++) out.push(at = nextRail(at, lever)); return out; }
-const nextStation = (spec, at, lever) => { do at = nextRail(at, lever); while (spec.cells[at].kind !== 'station'); return at; };
-/** ¿Sube quien está en `player.cell` cuando pasa el tren? Si no está en una estación y la próxima de la vía le falta. */
-const boards = (spec, player, lever) => { const c = spec.cells[player.cell]; return !player.away && c.id <= LAST && c.kind !== 'station' && lacks(spec, nextStation(spec, c.id, lever), player); };
+/** ¿Pasa esa vía por la casilla? El cruce es de las dos; la rampa dorada y la Gran Estrella, de ninguna. */
+const onRail = (id, lever) => id === HUB || (lever === 'izquierda' ? id > LOBE && id <= LAST : id <= LOBE);
+/** Las casillas de la vuelta entera, en orden: sale de su estación y acaba en ella (16 pasos). */
+export function trainPath(lever) { const out = []; let at = TRAIN_HOME[lever]; do out.push(at = nextRail(at, lever)); while (at !== TRAIN_HOME[lever]); return out; }
 /**
- * El tren sale: después de cada turno, desde la ronda 2. Recoge a quien pilla (también en su propia casilla) si le falta la próxima
- * estación; con alguien a bordo no para hasta ella y ahí bajan todos. A los demás les pita y pasa.
- * @returns {{ train:object, path:number[], moves:Array<{player:number, from:number, to:number}>, passed:number[] }}
+ * A dónde lleva el tren a quien está en `cell`: a la próxima parada de la vía encendida. Son paradas todas las estaciones, le falte su emblema o no,
+ * y, para quien los tiene todos, también la puerta dorada. @returns {number|null}   null: se queda donde está (ya está en una parada, o por ahí no pasa el tren)
  */
-export function moveTrain(spec, train, players, steps = RULES.train.steps) {
-  let at = train.at; const path = [], on = [], passed = [];
-  const meet = () => players.forEach((p, i) => { if (p.cell !== at || p.away || on.includes(i)) return; if (boards(spec, p, train.lever)) on.push(i); else if (path.length && spec.cells[at].kind !== 'station') passed.push(i); });
-  meet();
-  while (path.length < steps || on.length) {
-    at = nextRail(at, train.lever); path.push(at);
-    if (on.length && spec.cells[at].kind === 'station') break;
-    meet();
-  }
-  return { train: { ...train, at }, path, moves: on.map((i) => ({ player: i, from: players[i].cell, to: at })), passed };
+export function trainStop(spec, player, lever, cell = player.cell) {
+  const all = hasAll(spec, player), stop = (id) => spec.cells[id].kind === 'station' || (all && spec.gates.includes(id));
+  if (!onRail(cell, lever) || stop(cell)) return null;
+  let at = cell; do at = nextRail(at, lever); while (!stop(at));
+  return at;
 }
+/** Dónde acaba el turno quien cae en `cell`: el remolino salta a su pareja; con un cometa no se sabe, porque tira otra vez (null). */
+export const restsAt = (spec, cell) => { const c = spec.cells[cell]; return c.kind === 'comet' ? null : c.kind === 'worm' ? c.mate : cell; };
 /**
- * ¿Lo llevará el tren si acaba el turno en `cell`? Para decirlo en el botón del destino. `outs`: cuántas veces saldrá el tren antes de su próximo turno.
- * @returns {{ station:number|null, sure:boolean }}   sure: false si cambia según cómo pongan los demás la palanca («si nadie mueve la palanca»)
+ * Quién tiene billete con la palanca hacia ese lado, y a dónde va. Vale para los billetes del mapa, para la palanca y para el viaje de verdad.
+ * @param {number} [played]  cuántos han jugado ya esta ronda. A los demás no se les cuenta: aún se moverán. Quien descansa no se va a mover, así que cuenta siempre
+ * @returns {Array<{player:number, from:number, to:number}>}
  */
-export function trainForecast(spec, train, player, outs, cell = player.cell) {
-  const me = { ...player, cell };
-  const run = (flip) => { let t = train; for (let n = 0; n < outs; n++) { if (n === 1 && flip) t = { ...t, lever: LEVERS.find((x) => x !== t.lever) }; const r = moveTrain(spec, t, [me]); if (r.moves.length) return r.moves[0].to; t = r.train; } return null; };
-  const station = run(false);
-  return { station, sure: station === run(true) };
-}
-/** ¿Puede mover la palanca? Si en su camino pasa por el cruce o cae en él. @param {number[]} path  el de reachable() */
+export const trainRides = (spec, players, lever, played = players.length) => players.flatMap((p, player) => {
+  const to = p.gone || (player >= played && !p.away) ? null : trainStop(spec, p, lever);
+  return to === null ? [] : [{ player, from: p.cell, to }];
+});
+/** El viaje de final de ronda. No cambia nada del tren: acaba donde empezó. @returns {{ path:number[], moves:Array<{player:number, from:number, to:number}> }} */
+export const moveTrain = (spec, train, players) => ({ path: trainPath(train.lever), moves: trainRides(spec, players, train.lever) });
+/** ¿Elige qué vía se enciende? Si en su camino pasa por el cruce o cae en él. @param {number[]} path  el de reachable() */
 export const crossesSwitch = (path) => path.includes(HUB);
 /** La palanca, puesta hacia un lazo. Cualquier otra cosa la deja como está. */
 export const setLever = (train, lever) => (LEVERS.includes(lever) ? { ...train, lever } : train);
 /**
- * A quién se llevaría el tren con la palanca a cada lado, desde ahora y hasta que a cada cual le toque jugar otra vez (después ya no
- * estará en la misma casilla) y si nadie la mueve antes. Con ello se dice en los dos botones; si sale lo mismo, no hay nada que elegir.
- * @param {number} turn  quién juega, ya en la casilla a la que ha llegado   @param {{ done?:number[], last?:boolean }} [o]  quien ya no juega esta ronda · si es la última
- * @returns {{ izquierda:Array<{player:number, to:number}>, derecha:Array<{player:number, to:number}> }}
+ * «Este lazo se llevaría a…», para los dos botones de quien elige: él mismo y quienes ya han jugado esta ronda.
+ * @param {number} turn  quién juega, ya en la casilla en la que ha caído (si es un remolino, cuenta desde su pareja; si es un cometa, a él no se le cuenta)
+ * @returns {{ izquierda:Array<{player:number, from:number, to:number}>, derecha:Array<{player:number, from:number, to:number}> }}
  */
-export function leverSides(spec, trip, players, turn, { done = [], last = false } = {}) {
-  const plays = (i) => !players[i].away && !done.includes(i), order = players.map((_, i) => i).filter((i) => i >= turn && plays(i)).map((i) => ({ i, round: trip.round }));
-  if (!last) order.push(...players.map((_, i) => i).filter((i) => i < turn && plays(i)).map((i) => ({ i, round: trip.round + 1 })));
-  const side = (lever) => {
-    let train = setLever(trip.train, lever), now = players;
-    const taken = [];
-    order.forEach(({ round }, at) => {
-      if (round < 2) return;                                   // en la primera ronda aún no sale
-      const moved = order.slice(1, at + 1).map(({ i }) => i), ride = moveTrain(spec, train, now.map((p, i) => (moved.includes(i) ? { ...p, away: true } : p)));
-      train = ride.train;
-      now = now.map((p, i) => { const m = ride.moves.find((x) => x.player === i); return m ? { ...p, cell: m.to } : p; });
-      taken.push(...ride.moves.map(({ player, to }) => ({ player, to })));
-    });
-    return taken;
-  };
-  return Object.fromEntries(LEVERS.map((lever) => [lever, side(lever)]));
+export function leverSides(spec, players, turn) {
+  const cell = restsAt(spec, players[turn].cell), now = players.map((p, i) => (i === turn && cell !== null ? { ...p, cell } : p));
+  return Object.fromEntries(LEVERS.map((lever) => [lever, trainRides(spec, now, lever, turn + 1).filter((m) => cell !== null || m.player !== turn)]));
 }
 
 // ═════════════════════════ Los objetos ═════════════════════════

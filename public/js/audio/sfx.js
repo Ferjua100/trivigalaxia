@@ -137,6 +137,12 @@ const FX = {
     tone(G, { f: 233, type: 'triangle', t: t + 0.13, g: 0.17, d: 0.16, a: 0.004 });
   },
   whoosh(G, t) { whoosh(G, t, { g: 0.09, d: 0.36 }); },
+  silbato(G, t) { // el tren de juguete: chu, chuuu
+    for (const [dt, d] of [[0, 0.16], [0.3, 0.55]]) {
+      for (const [f, g] of [[N.A5, 0.07], [N.C6, 0.06], [N.E6, 0.045]]) tone(G, { f: f * 0.97, f2: f, t: t + dt, g, d, a: 0.04, glide: 0.09, type: 'triangle', rev: 0.3 });
+      noise(G, { t: t + dt, a: 0.03, d, g: 0.035, f: 2600, q: 0.8, rev: 0.2 });
+    }
+  },
   hyperspace(G, t) {
     noise(G, { t, a: 0.5, d: 0.5, g: 0.11, f: 300, f2: 5200, q: 0.7, rev: 0.4, shape: 'lin' });
     tone(G, { f: 110, f2: 880, t, g: 0.1, d: 0.3, a: 0.45, glide: 0.75, rev: 0.3 });

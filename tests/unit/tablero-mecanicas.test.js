@@ -110,81 +110,78 @@ test('órbita: siempre hay dos estaciones en el camino del giro; con el azar ent
 });
 
 // ───── el tren ─────
-test('tren: va siempre por la vía, tres casillas o hasta la estación, y no deja a nadie donde ya tiene el emblema', () => {
-  const rnd = seeded(7);
-  for (const n of SIZES) {
-    const spec = specOf('juguete', n), sets = subsets(spec), road = spec.cells.filter((c) => !c.star).map((c) => c.id);
-    for (let k = 0; k < 20000; k++) {
-      const train = { at: Math.floor(rnd() * 31), lever: M.LEVERS[Math.floor(rnd() * 2)] }, ps = Array.from({ length: 4 }, () => P(road[Math.floor(rnd() * road.length)], sets[Math.floor(rnd() * sets.length)]));
-      const r = M.moveTrain(spec, frozen(train), frozen(ps));
-      let prev = train.at; for (const id of r.path) { assert.ok(spec.cells[prev].next.includes(id) && id <= 30); prev = id; }
-      assert.equal(r.train.at, prev);
-      if (!r.moves.length) assert.equal(r.path.length, 3); else assert.equal(spec.cells[r.train.at].kind, 'station');
-      for (const m of r.moves) { assert.equal(m.to, r.train.at); assert.ok(!ps[m.player].emblems.includes(stationOf(spec, m.to))); assert.notEqual(stationOf(spec, m.from) !== null, true); }
-      for (const i of r.passed) assert.ok(!r.moves.some((m) => m.player === i));
-      // nadie a quien le falte la próxima estación se queda en la vía por la que ha pasado
-      ps.forEach((p, i) => { if ([train.at, ...r.path].includes(p.cell) && !stationOf(spec, p.cell) && !r.moves.some((m) => m.player === i)) { let q = p.cell, t = { at: q, lever: train.lever }; do { q = M.trainAhead(t, 1)[0]; t = { ...t, at: q }; } while (!stationOf(spec, q)); assert.ok(p.emblems.includes(stationOf(spec, q))); } });
+const LOOPS = { izquierda: Array.from({ length: 15 }, (_, i) => 16 + i), derecha: Array.from({ length: 15 }, (_, i) => 1 + i) };
+test('tren: da una vuelta entera a la vía encendida, por casillas unidas, y acaba en la estación de la que salió', () => {
+  for (const lever of M.LEVERS) {
+    const path = M.trainPath(lever), home = M.TRAIN_HOME[lever];
+    assert.equal(path.at(-1), home);
+    assert.deepEqual([...path].sort((a, b) => a - b), [0, ...LOOPS[lever]], 'pasa una vez por cada casilla de su lazo y por el cruce, y por ninguna más');
+    for (const n of SIZES) {
+      const { cells } = specOf('juguete', n);
+      assert.equal(cells[home].kind, 'station', `con ${n} emblemas espera en una estación`);
+      path.forEach((id, i) => assert.ok(cells[i ? path[i - 1] : home].next.includes(id)));
     }
   }
 });
-test('tren: la palanca manda en el cruce y la mueve quien pasa por él', () => {
-  assert.deepEqual(M.trainAhead({ at: 14, lever: 'izquierda' }), [15, 0, 16]);
-  assert.deepEqual(M.trainAhead({ at: 14, lever: 'derecha' }), [15, 0, 1]);
-  assert.deepEqual(M.trainAhead({ at: 30, lever: 'derecha' }), [0, 1, 2]);
-  assert.equal(M.setLever({ at: 3, lever: 'derecha' }, 'arriba').lever, 'derecha');
-  assert.equal(M.setLever({ at: 3, lever: 'derecha' }, 'izquierda').lever, 'izquierda');
-  const spec = specOf('juguete', 4), opts = R.reachable(spec, 14, 3, { emblems: [] });
-  assert.ok(opts.some((o) => M.crossesSwitch(o.path))); assert.ok(!M.crossesSwitch([1, 2]));
-});
-test('tren: la previsión acierta si nadie toca la palanca, y también si la tocan cuando dice que es segura', () => {
-  const rnd = seeded(3);
+test('tren: lleva a la parada que cada uno tiene delante, y siempre le da tiempo dentro de la vuelta', () => {
   for (const n of SIZES) {
-    const spec = specOf('juguete', n), sets = subsets(spec);
-    for (let k = 0; k < 4000; k++) {
-      const start = { at: Math.floor(rnd() * 31), lever: M.LEVERS[Math.floor(rnd() * 2)] }, p = P(Math.floor(rnd() * 31), sets[Math.floor(rnd() * sets.length)]), f = M.trainForecast(spec, start, p, 4);
-      for (const touch of [false, true]) {
-        let t = start, got = null;
-        for (let i = 0; i < 4 && got == null; i++) { if (i === 1 && touch) t = M.setLever(t, M.LEVERS[Math.floor(rnd() * 2)]); const r = M.moveTrain(spec, t, [p]); t = r.train; got = r.moves[0]?.to ?? null; }
-        if (!touch || f.sure) assert.equal(got, f.station);
-      }
+    const spec = specOf('juguete', n);
+    for (const emblems of subsets(spec)) for (const lever of M.LEVERS) for (const c of spec.cells) {
+      const all = emblems.length === n, isStop = (id) => spec.cells[id].kind === 'station' || (all && id === 23), to = M.trainStop(spec, P(c.id, emblems), lever), path = M.trainPath(lever);
+      if (!path.includes(c.id) || isStop(c.id)) { assert.equal(to, null, `${n} emblemas, casilla ${c.id}: ahí se queda`); continue; }
+      // en orden de paso, contando que sale de su estación: la primera parada después de su casilla
+      assert.equal(to, path.slice(path.indexOf(c.id) + 1).find(isStop), `${n} emblemas, casilla ${c.id}`);
     }
   }
 });
-test('palanca: a cada lado dice a quién se lleva de verdad el tren si nadie la mueve ni nadie se mueve', () => {
+test('tren: los bordes, uno a uno', () => {
+  const six = specOf('juguete', 6), four = specOf('juguete', 4), three = specOf('juguete', 3), all = six.packs.map((p) => p.id), to = (spec, cell, lever, emblems = []) => M.trainStop(spec, P(cell, emblems), lever);
+  assert.deepEqual([to(six, 0, 'derecha'), to(six, 0, 'izquierda')], [2, 21], 'el cruce es de las dos vías');
+  assert.equal(to(four, 7, 'derecha'), 10, 'justo detrás de una estación: a la siguiente');
+  assert.equal(to(four, 15, 'derecha'), 6, 'pasada la última, por el cruce, a la primera de su mismo lazo');
+  assert.equal(to(three, 7, 'derecha'), 6, 'con una sola estación en el lazo, casi una vuelta entera');
+  assert.equal(to(six, 9, 'derecha', [stationOf(six, 10)]), 10, 'también si ya tiene ese emblema: no hay excepciones');
+  for (const cell of [2, 6, 10]) assert.equal(to(six, cell, 'derecha'), null, 'quien ya está en una estación se queda');
+  assert.equal(to(six, 9, 'izquierda'), null, 'la otra vía está apagada');
+  assert.deepEqual([22, 23, 24, 31, 33, 34].map((cell) => to(six, cell, 'izquierda', all)), [23, null, 25, null, null, null], 'con todos, la puerta dorada es una parada; en la rampa y en la Gran Estrella no hay tren');
+  assert.equal(to(six, 22, 'izquierda', all.slice(1)), 25, 'si aún le falta uno, la puerta no es una parada');
+});
+test('tren: el viaje no toca nada más, lleva juntos a los de la misma casilla y también a quien descansa', () => {
+  const spec = specOf('juguete', 4), ps = frozen([P(8), P(8, ['p0'], { item: 'dados' }), P(20), P(10), P(9, [], { away: true }), P(9, [], { away: true, gone: true })]), r = M.moveTrain(spec, frozen({ lever: 'derecha' }), ps);
+  assert.deepEqual(r, { path: M.trainPath('derecha'), moves: [{ player: 0, from: 8, to: 10 }, { player: 1, from: 8, to: 10 }, { player: 4, from: 9, to: 10 }] });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
+  assert.deepEqual(M.moveTrain(spec, { lever: 'derecha' }, [P(6), P(20)]).moves, [], 'puede no subir nadie');
+});
+test('tren: tiene billete solo quien ya ha jugado esta ronda o descansa; los demás aún se moverán', () => {
+  const spec = specOf('juguete', 4), ps = [P(1), P(2), P(3), P(4, [], { away: true })], who = (played) => M.trainRides(spec, ps, 'derecha', played).map((m) => m.player);
+  assert.deepEqual([0, 1, 2, 3].map(who), [[3], [0, 3], [0, 1, 3], [0, 1, 2, 3]]);
+  assert.deepEqual(who(), [0, 1, 2, 3]);
+});
+test('palanca: la mueve quien pasa por el cruce o cae en él, y a cada lado dice a quién se llevaría de verdad', () => {
+  assert.equal(M.setLever({ lever: 'derecha' }, 'arriba').lever, 'derecha');
+  assert.equal(M.setLever({ lever: 'derecha' }, 'izquierda').lever, 'izquierda');
   const rnd = seeded(9);
-  let different = 0;
   for (const n of SIZES) {
     const spec = specOf('juguete', n), sets = subsets(spec);
+    assert.ok(R.reachable(spec, 14, 3, { emblems: [] }).some((o) => M.crossesSwitch(o.path))); assert.ok(!M.crossesSwitch([1, 2]));
     for (let k = 0; k < 400; k++) {
-      const players = frozen(Array.from({ length: 2 + k % 5 }, () => P(Math.floor(rnd() * 31), sets[Math.floor(rnd() * sets.length)]))), turn = Math.floor(rnd() * players.length);
-      const trip = frozen({ round: 2, train: { at: Math.floor(rnd() * 31), lever: M.LEVERS[k % 2] } }), sides = M.leverSides(spec, trip, players, turn);
-      assert.deepEqual(Object.keys(sides).sort(), [...M.LEVERS].sort());
+      const players = frozen(Array.from({ length: 2 + k % 5 }, () => P(Math.floor(rnd() * 31), sets[Math.floor(rnd() * sets.length)]))), turn = Math.floor(rnd() * players.length), cell = M.restsAt(spec, players[turn].cell);
+      const sides = M.leverSides(spec, players, turn);
+      assert.deepEqual(Object.keys(sides), [...M.LEVERS]);
       for (const lever of M.LEVERS) {
-        // a mano: tras el turno `turn` y los que faltan hasta que vuelva a jugar; a quien ya le ha tocado no se le cuenta, porque se habrá movido
-        let train = { ...trip.train, lever }, now = players.map((p) => ({ ...p }));
-        const taken = [];
-        for (let k2 = 0; k2 < players.length; k2++) {
-          if (k2) now[(turn + k2) % players.length] = { ...now[(turn + k2) % players.length], away: true };
-          const ride = M.moveTrain(spec, train, now);
-          train = ride.train;
-          for (const { player, to } of ride.moves) { taken.push({ player, to }); now[player] = { ...now[player], cell: to }; }
-        }
-        assert.deepEqual(sides[lever], taken);
-        for (const { player, to } of taken) assert.ok(!players[player].emblems.includes(stationOf(spec, to)), 'solo a estaciones que le faltan');
+        const real = M.moveTrain(spec, { lever }, players.map((p, i) => (i === turn && cell !== null ? { ...p, cell } : p))).moves;      // si la ronda se acabara ahora
+        assert.deepEqual(sides[lever], real.filter((m) => m.player <= turn && (m.player !== turn || cell !== null)));
       }
-      if (JSON.stringify(sides.izquierda) !== JSON.stringify(sides.derecha)) different += 1;
     }
-    const alone = [P(5), P(20)], trip = { round: 1, train: { at: 0, lever: 'derecha' } };
-    assert.deepEqual(M.leverSides(spec, trip, alone, 1, { last: true }), { izquierda: [], derecha: [] }, 'en la primera ronda no sale, y si es la última no hay más');
   }
-  assert.ok(different > 100 && different < 1100, 'a veces cambia y a veces da igual');
 });
-test('quien se ha ido no sube ni a la ballena ni al tren', () => {
-  const e = specOf('estelar', 3), j = specOf('juguete', 3);
-  assert.deepEqual(M.whaleStops(e, P(0, [], { away: true })), []);
-  assert.deepEqual(M.moveTrain(j, { at: 8, lever: 'izquierda' }, [P(9, [], { away: true })]).moves, []);
-  assert.equal(M.moveTrain(j, { at: 8, lever: 'izquierda' }, [P(9)]).moves.length, 1);
+test('palanca: quien cae en un remolino cuenta desde su pareja, y con un cometa no se sabe dónde acabará', () => {
+  const spec = specOf('juguete', 6), sides = (cell) => M.leverSides(spec, [P(cell)], 0);
+  assert.deepEqual([8, 12, 9].map((cell) => M.restsAt(spec, cell)), [22, null, 9]);
+  assert.deepEqual(sides(14), { izquierda: [{ player: 0, from: 24, to: 25 }], derecha: [] });
+  assert.deepEqual(sides(12), { izquierda: [], derecha: [] });
 });
+test('a la ballena no sube quien descansa', () => assert.deepEqual(M.whaleStops(specOf('estelar', 3), P(0, [], { away: true })), []));
 
 // ───── los objetos ─────
 test('objetos: dos cartas si lo hace bien y una si no, sin repetir, con el que ya tenía delante', () => {

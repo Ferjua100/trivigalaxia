@@ -762,6 +762,8 @@ llegar aquí o en la respuesta de login/registro/recuperación). Sirve para salu
 - `shieldUsed` y `streakLost`: siempre `false`. Los lee la versión 13, que aún puede estar abierta en una pestaña.
 - `rewards`: lo desbloqueado al contar el día (planetas por los días que ha venido, logros...). No incluye la
   recompensa diaria, que se reclama aparte (§7).
+- Tras reiniciar el servidor (una publicación) puede venir otra vez el mismo día, solo si había algo ganado sin entregar:
+  los mismos días que ha venido y, en `rewards`, eso.
 
 `control`: planetas, modos y dificultades que el profe tiene apagados para todos (§22); listas vacías si no hay
 nada apagado. Los avisos ya lo tienen en cuenta (`wheel`, `dailyChallenge` y `review` no se encienden por algo apagado).

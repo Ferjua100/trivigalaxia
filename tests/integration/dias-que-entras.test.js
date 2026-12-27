@@ -10,8 +10,8 @@ import { persistentServer, sameSession } from '../niveles-kit.js';
 const THURSDAY = '2027-01-14T10:30:00Z';
 const ok = async (request) => { const res = await request; assert.equal(res.status, 200, res.text); return res.body; };
 
-async function start(t, now = THURSDAY) {
-  const srv = await startTestServer();
+async function start(t, now = THURSDAY, opts = {}) {
+  const srv = await startTestServer(opts);
   t.after(() => srv.close());
   assert.deepEqual(srv.ctx.loader.errors, [], 'todos los módulos deben cargar');
   srv.setNow(now);
@@ -86,6 +86,14 @@ test('si un día entra y no lo recoge, no lo pierde: la próxima vez le espera e
   assert.ok(!/mañana/i.test(again.body.error.message), again.body.error.message);
 });
 
+test('el día cuenta venga al juego que venga, y el premio le espera hasta que lo recoja', async (t) => {
+  const srv = await start(t, THURSDAY, { crosswords: true });
+  const { client } = await srv.registerUser();
+  for (const game of ['/api/classics/chess/me', '/api/classics/me', '/api/crosswords']) { srv.advanceDays(7); await ok(client.get(game)); }
+  const { user, newDay } = await ok(client.get('/api/me')), { loginReward } = await ok(client.get('/api/daily'));
+  assert.deepEqual([user.streak.current, newDay, loginReward.cycleDay, loginReward.available], [4, null, 1, true]);
+});
+
 test('dos pestañas a la vez: el día cuenta una vez y el premio se cobra una vez', async (t) => {
   const srv = await start(t);
   const ana = await srv.registerUser();
@@ -157,4 +165,29 @@ test('las cuentas de antes: no pierden nada, siguen por el premio que les tocaba
   srv = await place.boot();
   srv.setNow('2027-02-04T10:30:00Z');
   assert.deepEqual(await see(people.loose, true), [14, 3]);
+});
+
+test('el día de la publicación: quien ya había entrado y ya cumple recibe lo suyo al volver a abrir, sin esperar a otro día, y una vez', async (t) => {
+  const place = persistentServer(t, { config: {} });
+  let srv = await place.boot();
+  srv.setNow(THURSDAY);
+  const [eight, one] = [await srv.registerUser(), await srv.registerUser()];
+  // Lo que deja la migración en quien entró esta mañana con la versión 13: ocho días, y nada de lo que dan
+  srv.db.prepare('UPDATE users SET login_streak = 8, best_login_streak = 8 WHERE id = ?').run(eight.id);
+  srv = await place.boot();
+  srv.setNow(THURSDAY);
+  const [ana, leo] = [eight, one].map(({ client }) => sameSession(srv, client));
+  const { newDay, user } = await ok(ana.get('/api/me'));
+  assert.deepEqual([user.streak.current, newDay.streak, newDay.previousStreak], [8, 8, 7], 'el día no se cuenta otra vez');
+  assert.ok(newDay.rewards.packs.includes('racha'), 'el planeta de los días');
+  assert.deepEqual(newDay.rewards.achievements.filter(({ id }) => id.startsWith('racha-')).map(({ id }) => id).sort(), ['racha-3-dias', 'racha-7-dias']);
+  const coins = user.coins;
+  assert.ok((await ok(ana.get('/api/packs'))).packs.find(({ id }) => id === 'racha').owned);
+  for (let boot = 0; boot < 2; boot += 1) {
+    const again = await ok(sameSession(srv, ana).get('/api/me'));
+    assert.deepEqual([again.newDay, again.user.coins, again.user.streak.current], [null, coins, 8], 'ni la segunda vez ni tras otro reinicio');
+    srv = await place.boot();
+    srv.setNow(THURSDAY);
+  }
+  assert.equal((await ok(sameSession(srv, leo).get('/api/me'))).newDay, null, 'a quien no tiene nada pendiente no se le dice nada');
 });

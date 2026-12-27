@@ -66,7 +66,7 @@ test('las ayudas ganadas salen juntas, sumadas y con todos sus porqués', () => 
 test('lo que falta para el cofre del crucigrama del día, con el de hoy hecho y sin hacer', () => {
   assert.deepEqual([7, 2, 1].map((faltan) => c.cofreDiario(faltan, false)), ['Te faltan 7 para el cofre', 'Te faltan 2 para el cofre', '¡Hoy toca cofre!']);
   assert.deepEqual([7, 6, 1].map((faltan) => c.cofreDiario(faltan, true)), ['¡Cofre conseguido!', 'Te faltan 6 para el cofre', 'Te falta 1 para el cofre']);
-  assert.equal(c.ayudasGanadas([{ source: 'streak', lot: { word: 1 } }]).why, 'Por hacer 7 en su día');
+  assert.equal(c.ayudasGanadas([{ source: 'streak', lot: { word: 1 } }]).why, 'Por tus 7 crucigramas del día');
 });
 
 test('los lotes de ayudas y los días se leen como frases', () => {

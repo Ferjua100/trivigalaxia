@@ -9,6 +9,7 @@ import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
 import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
 import { icon, rocketEl, planetEl } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { session } from '/js/core/session.js';
 import { ladderIcon, ladderCardEl, recordMedalEl } from '/js/art/escalera.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, MAX_DIFFICULTY, SOLO_MODES, ADAPTIVE, autoMaxDifficulty, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
 import * as SHARED from '/shared/constants.js';
@@ -153,13 +154,15 @@ export function unlockInfo(pack, achievements = null) {
         progress: { current: cur, target: tgt, label: `${fmtNumber(cur)} / ${fmtNumber(tgt)}` }, price: null,
         action: control.modeOn('adventure') ? { label: 'Ir a la Campaña', href: '#/aventura', icon: 'aventura' } : null, color: 'accent',
       };
-    case 'streak':
+    case 'streak': {
+      const days = Math.max(cur, session.me?.streak?.current ?? 0);      // `cur` no pasa del objetivo
       return {
         type: u.type, icon: 'calendario', short: `Ven ${u.value} días`,
         long: `Se abre solo cuando hayas venido ${u.value} días.`,
-        hint: `Has venido ${cur} ${pl(cur, 'día', 'días')}. ¡Cada día que entras cuenta!`,
+        hint: `Has venido ${days} ${pl(days, 'día', 'días')}. ¡Cada día que entras cuenta!`,
         progress: { current: cur, target: tgt, label: `${cur} / ${tgt} días` }, price: null, action: null, color: 'warn',
       };
+    }
     case 'achievement': {
       const a = (achievements ?? []).find((x) => x.id === u.value);
       const meta = a ? (a.tiers?.[0]?.target ?? a.target) : null;

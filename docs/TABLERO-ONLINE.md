@@ -19,7 +19,7 @@ Por turnos: tirar, elegir casilla, contestar. Mientras uno juega, los demás con
 
 - **A una estación se llega con el número justo**: si está a 5, hay que sacar un 5. A la Gran Estrella se llega aunque sobren pasos. Antes de tirar se ve qué número hace falta. En «Más opciones», «Partida rápida: pararse en las estaciones» (`quick`), apagada, deja pararse de paso.
 - **Dos preguntas** en una estación que falta, en la Gran Estrella y con la ballena.
-- **Una sorpresa por mapa**: ballena, órbita que gira o tren. **Un minijuego** para todos al acabar las rondas 3, 6, 9… **Un objeto** guardado.
+- **Una sorpresa por mapa**: ballena, órbita que gira o tren. **Un minijuego** para todos al acabar las rondas 3, 6, 9…: quien lo supera elige un objeto; quien no, no. **Un objeto** guardado como mucho.
 - **Fallar no quita nada.** Cada **3 aciertos** en tu turno en casillas que no son una estación que te falta dan un objeto (`RULES.hits`): las tres estrellitas del pasaporte. Con «Solo el tablero» no hay.
 - Cuando alguien acierta la pregunta final se **completa la ronda**; si llegan varios, ganan juntos. Reloj opcional.
 - Nadie roba ni pierde emblemas, nadie queda señalado, no hay chat (solo los gestos y frases de siempre) ni puestos.
@@ -142,10 +142,10 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 | `ballena-pregunta` | como `pregunta` | todos | `bd_answer` | |
 | `ballena-segunda` | como `pregunta`, 12 s al menos | todos | `bd_answer` quien falló · `bd_station` quien acertó | quien no elige se queda |
 | `ballena-elige` | 12 s | quien falte por elegir | `bd_station` | se queda |
-| `mini-explica` | 6 s; 9 la primera vez que sale ese juego | | | empieza |
+| `mini-explica` | 6 s; 11 la primera vez que sale ese juego | | | empieza |
 | `mini-juega` | la suma de sus tramos (§8) | todos | `bd_play` | se juzga lo que haya |
 | `mini-solucion` | de 8 a 15 s, lo que pida leerlas | todos | `bd_next` | |
-| `mini-objeto` | 5 s | quien pueda elegir | `bd_card` | la primera carta |
+| `mini-objeto` | 5 s; si nadie ha superado el minijuego, no la hay | quien lo ha superado | `bd_card` | la primera carta: la suya, si tenía |
 | `fin` | | | | la sala pasa a `finished` |
 
 **Un turno.** `turno` → (`numero`) → `destino` → (`palanca`) → `pregunta` → `solucion` → (otra `pregunta` y `solucion`, con `try: 2`) → tren → siguiente.
@@ -153,7 +153,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 - En la Gran Estrella el turno empieza ya en `pregunta`. Con un solo destino y sin Empujón que usar, `destino` se salta.
 - **Cometa**: el servidor tira solo otra vez, de 2 a 6, y vuelve a `destino` con `now.comet: true`. **Remolino**: salta y se acaba el turno, sin pregunta.
 - **Destinos**: `reachable(spec, casilla, n, { emblems, stops: game.quick })`. Sin `stops`, solo los de llegada exacta (y la Gran Estrella, aunque sobren pasos). La pantalla calcula lo mismo con la misma función.
-- **Estrellitas** (`lightStar()` y `starGift()` de `mecanicas.js`): se enciende una al acertar la primera pregunta del turno en una casilla que no es una estación que falta, ni la Gran Estrella. Con la tercera, `dealItems({ well: false })` da un objeto; si el hueco está ocupado, las tres se quedan encendidas y el objeto llega al empezar el primer turno con el hueco libre.
+- **Estrellitas** (`lightStar()` y `starGift()` de `mecanicas.js`): se enciende una al acertar la primera pregunta del turno en una casilla que no es una estación que falta, ni la Gran Estrella. Con la tercera, `starGift()` da un objeto; si el hueco está ocupado, las tres se quedan encendidas y el objeto llega al empezar el primer turno con el hueco libre.
 - **Lumi**: `planeta` y luego `pregunta`; no da emblema.
 - **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta, y solo si con cada lado pasa algo distinto (`leverSides()`).
 - **Objetos**: uno por turno. `dados` abre `numero`; `carta` (con su `n`) y `empujon` (con su `n`) van en un solo mensaje, porque la pantalla ya
@@ -204,7 +204,7 @@ Salas quietas: se cierran a los 30 min en la espera y a los 10 al acabar (`close
 - **`game.seq`**: sube uno cada vez que cambia la fase (los tramos de un minijuego no son fases). Los mensajes de partida lo llevan: si es viejo, error `stale` y no pasa nada. Así un doble toque o un reenvío nunca cuentan dos veces. `bd_play` lleva además `n` (§8.1).
 - **`now`**: el reloj del servidor. Todo plazo es una hora (`endsAt`), ya con el tiempo de las animaciones sumado.
 - **`?board=1`** en la dirección del WebSocket (`BOARD_CLIENT`) → `conn.board`. Con 0, `bd_*` contesta `client_outdated` y la conexión no se enlaza sola
-  con su asiento. Cada minijuego dice desde qué versión existe (`since`): quien tenga una menor descansa esa vez (`mini.resting`) y recibe un objeto como los demás.
+  con su asiento. Cada minijuego dice desde qué versión existe (`since`): quien tenga una menor descansa esa vez (`mini.resting`) y no recibe nada.
 - **`?formats=3`**, el de todas las salas (`conn.formats`, docs/MAPAS.md §9): se apunta en el sitio al sentarse y cada vez que alguien vuelve (`member.formats`).
 - Errores: `{ t:'error', rid, code, message, details? }`. Los de las otras salas (`not_in_room`, `not_host`, `wrong_phase`, `room_not_found`, `room_full`, `game_in_progress`, `banned`,
   `already_in_room` con `{ code, game }`, `rate_limited`, `validation`, `locked`, `online_off`…) y los de `BOARD_ERRORS`.
@@ -367,8 +367,8 @@ Interfaz de cada uno, en la cabecera de `board-lib/minis/index.js`: `create · e
 2. `mini-explica`: `mini.first` si no había salido en esta partida. Las imágenes ya van en `you.mini.preload` (`[src]`), sin decir de qué son.
 3. `mini-juega`: `enterPart(state, 0)`, y un reloj por tramo de `state.parts` (todos los tramos son los mismos para todos). Un tramo se cierra antes si `finished()` es cierto para todos los conectados. Se cierra entero si a los `state.quietMs` de empezar a jugar (sumando tramos; de 11 a 29 s) nadie ha tocado nada (§13, B).
 4. Cada `bd_play { seq, n, play }`: `n` empieza en 1 y sube de uno en uno por persona. Una `n` ya vista no se aplica: se contesta con la vista de ahora. A quien la manda, su `bd_mini` con `rid`; a los demás, según `changed`. Los de todos (`'all'`) se juntan: uno cada 250 ms como mucho.
-5. `judge()` → `mini-solucion` con `solution()` de cada uno → `mini-objeto`: `dealItems({ well, have }, rnd)`. Quien no ha tocado nada o no está conectado no recibe; quien descansaba por versión antigua, uno.
-6. `bd_card { id }`: con qué se queda. Después, suceso `premio`.
+5. `judge()` → `mini-solucion` con `solution()` de cada uno → `mini-objeto`: **solo elige quien lo ha superado**, entre dos (y el suyo, si tenía): `dealItems({ well, have }, rnd)`. Quien no lo supera, quien no ha tocado nada y quien descansaba no reciben, y conservan el que tuvieran. En equipo, `well` es el mismo para todos (en «Todos en fila», para los de la misma fila). Si no hay nadie que elija, a la ronda siguiente sin esta fase. A quien lo ha superado y se le ha caído la conexión no se le espera, pero recibe igual: si vuelve a tiempo, elige; si no, su primera carta.
+6. `bd_card { id }`: con qué se queda. A quien no tiene cartas (`you.mini.cards: null`), `wrong_phase`, y no se le espera. Después, suceso `premio`, solo con quien ha recibido.
 
 No dan monedas, experiencia ni puntos, y no cuentan como respuestas en las estadísticas **[S]**: solo se marcan como vistas.
 
@@ -398,7 +398,7 @@ En todos, `own.done`: ya no puede hacer más en este tramo. Los ejemplos complet
 
 La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, env)` al entrar en una fase `mini-…`, `update(game, you)` con cada mensaje y `destroy()` al salir. Interfaz: cabecera de `views/viaje-minis/index.js`.
 
-- **`marco.js`** pone la explicación (el guía de quien mira, `MINIS[id].text` y el `demo()` del juego), el reloj, quién ha terminado, la solución (igual en los seis) y elegir objeto.
+- **`marco.js`** pone la explicación (el guía de quien mira, `MINIS[id].text` y el `demo()` del juego), lo que se gana si se supera, el reloj, quién ha terminado, la solución (igual en los seis) y elegir objeto. Quien no elige ve a su guía y lo que ya tiene: su objeto o sus estrellitas. No se le dice que ha fallado ni quién elige.
 - **`<juego>.js`** exporta `id`, `demo(o)` y `mount(stage, env) → { update(mini, own), pause(on), destroy() }`. Manda con `env.send(play)`; el marco numera, y repite con la misma `n` si se cae la red.
 - Teclado, tamaños y lector de pantalla de cada uno, en la cabecera de su archivo. Donde se arrastra también vale tocar y tocar.
 
@@ -539,7 +539,7 @@ Lo que se ha cambiado o concretado después de escribir este documento. Lo de aq
 - **Quien se ha ido** sigue en `room.players` con `connected: false` (y `gone: true` en `game.players`), para poder decir su nombre hasta el final. En «Otra» ya no está.
 - **«Queda uno solo»** es que los demás se han **ido**. Si solo se les ha caído la conexión, sus fichas descansan y quien está sigue jugando (REGLAS §3).
 - **Se va quien ya había acertado la pregunta final** y no ha llegado nadie más: `lastRound` vuelve a `false` y la partida sigue.
-- **`bd_card`** se contesta con `bd_mini` (con `cards` y `card` en `you`), y si era el último, con la instantánea de la ronda siguiente detrás. Si a nadie le toca elegir (a todos les ha tocado uno solo), `mini-objeto` dura lo suyo para que se vea.
+- **`bd_card`** se contesta con `bd_mini` (con `cards` y `card` en `you`), y si era el último, con la instantánea de la ronda siguiente detrás.
 - **`mini.shared`** en `mini-solucion` y `mini-objeto` es el último, ya juzgado.
 - **`mini-juega`**: al pasar de tramo no hay instantánea, sino `bd_mini` para todos (`mini.part`, `partEndsAt`).
 - **Tras una actualización** se sigue con dos como mínimo mientras pueda volver alguien más; cuando ya no, con quien esté.
@@ -673,3 +673,17 @@ Las preguntas de tocar (docs/MAPAS.md) y este modo se hicieron por separado; aqu
 - El enunciado reserva sitio al altavoz, el velo del móvil es opaco y el aviso «Hay una versión nueva del juego» va en una tarjeta con fondo.
 - **Estrellas dormidas en Fácil** se juega con tres parejas: si la explicación nombra la que se ha quitado, no se enseña.
 - Muestra: `&tipo=numero`, `corta`, `caminos` o `nueva`, con `&dibujo=<archivo de /img/q>,<ancho>,<alto>` o, en `caminos`, `&dibujos=` y cuatro archivos.
+
+### 27-dic · El premio del minijuego, solo para quien lo supera
+
+Antes, quien no lo superaba recibía un objeto y quien lo superaba elegía entre dos. Jugando entre dos parecía un fallo: se lo daban a los dos.
+
+- **La regla** está en un solo sitio, `dealItems()`: sin `well`, ninguna carta. Quien no recibe conserva el objeto que tuviera. Las tres estrellitas siguen igual (`starGift()`): son la otra manera de conseguir uno.
+- **Si no lo supera nadie**, se pasa de `mini-solucion` a la ronda siguiente: no hay `mini-objeto` ni suceso `premio`.
+- **A quien lo supera y se le cae la conexión** antes de elegir ya no se le deja sin objeto: recibe su primera carta, y si vuelve a tiempo, elige. Si solo podía elegir quien no está, nadie se queda esperando.
+- **Se dice antes de jugar**, en la explicación: «Si lo consigues, eliges un truco para el dado»; en equipo, «Si lo conseguís, elegís…». Por eso la primera vez dura 11 s y no 9: es lo que necesita la voz.
+- **Al acabar** (`closing()`): «Ahora, ¡a elegir tu truco!» o «El truco, ¡a la próxima!». Con el ajuste «voz», también se oyen la solución y la fase de elegir.
+- **Mientras los demás eligen**, quien no elige ve a su guía y algo suyo: su truco, las estrellitas que lleva o que con tres también se consigue.
+- **Lo que cambia la partida**, simulado con niños supuestos (los tres mapas; 2, 4 y 6 personas; 3 y 4 emblemas): dura de 0,1 a 0,7 min más. Quien acierta la mitad usa 0,2 objetos menos por partida y gana 0,7 partidas menos de cada 100 (en el peor caso, 2). Si no superase
+  ningún minijuego, de 3 a 11 menos de cada 100, según el mapa y cuántos sean. `MINUTES` no cambia.
+- **Muestras**: `/dev/viaje-minis.html?fase=objeto&bien=0` (`&tengo=`, `&estrellitas=`) y `/dev/viaje-sala.html?ver=mini-espera`. **Pruebas**: `tests/integration/tablero-minis-premio.test.js` y la última de `tablero-navegador.test.js`.

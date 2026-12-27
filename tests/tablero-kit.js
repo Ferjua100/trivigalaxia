@@ -118,10 +118,10 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const anyAnswer = (q) => ({ truefalse: () => true, write: () => '3', order: () => range(q.items.length), match: () => range(q.left.length) }[q.t] ?? (() => 0))();
 
 /**
- * Juega solo, contestando a cada instantánea. `right`: probabilidad de acertar · `item`: de usar el objeto si puede · `lazy`: no hace nada · `toLumi`: si puede, va a la casilla de Lumi · `wait`: ms que tarda en cada cosa · `blind`: contesta cualquier cosa (con el contenido de verdad no sabe las respuestas).
+ * Juega solo, contestando a cada instantánea. `right`: probabilidad de acertar · `item`: de usar el objeto si puede · `lazy`: no hace nada · `toLumi`: si puede, va a la casilla de Lumi · `wait`: ms que tarda en cada cosa · `blind`: contesta cualquier cosa (con el contenido de verdad no sabe las respuestas) · `mini`: de hacerlo bien en los minijuegos (sin decir nada, `right`).
  * `on(msg, who)`: antes de cada jugada; si devuelve true, el robot no la hace.
  */
-export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on = null, lazy = false, toLumi = false, wait = 0, blind = false } = {}) {
+export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on = null, lazy = false, toLumi = false, wait = 0, blind = false, mini = right } = {}) {
   const bot = { stopped: false, sent: new Map() };
   const { ws } = who;
   let n = 0;
@@ -157,7 +157,7 @@ export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on
       const { q } = you.question;
       send('bd_answer', { seq, answer: blind ? anyAnswer(q) : rnd() < right ? correctAnswerFor(q) : wrongAnswerFor(q) });
     } else if (phase === 'solucion' && mine) send('bd_next', { seq });
-    else if (phase === 'mini-juega' && you.mini.own) send('bd_play', { seq, n: you.mini.n + 1, play: { good: rnd() < right } });
+    else if (phase === 'mini-juega' && you.mini.own) send('bd_play', { seq, n: you.mini.n + 1, play: { good: rnd() < mini } });
     else if (phase === 'mini-objeto' && you.mini.cards && !you.mini.card) send('bd_card', { seq, id: pick(you.mini.cards) });
     if (you.whale?.step === 'elige') send('bd_station', { seq, cell: rnd() < 0.9 ? pick(you.whale.stops) : null });
   }
@@ -187,7 +187,8 @@ export async function reach(srv, people, phase, { emblems = 3, mapa = phase.star
   const [host, ...others] = people;
   stage.code = await startMatch(host, others, { mapa, emblems });
   if (phase === 'numero') await rig(srv, stage.code, (game) => { game.players.forEach((p) => { p.item = 'dados'; }); });
-  stage.bots = people.map((who) => robot(srv, who, { right, item: phase === 'numero' ? 1 : 0.5, on, toLumi: phase === 'planeta' }));
+  // hay algo que elegir si alguien lo ha superado: todos menos la segunda persona
+  stage.bots = people.map((who, i) => robot(srv, who, { right, ...(phase === 'mini-objeto' && { mini: i === 1 ? 0 : 1 }), item: phase === 'numero' ? 1 : 0.5, on, toLumi: phase === 'planeta' }));
   await until(host, phaseIs(phase), { timeout: 20_000, label: `llegar a ${phase}` });
   await sleep(20);
   stage.go = (list = people) => {

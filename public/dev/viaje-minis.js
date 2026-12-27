@@ -2,6 +2,7 @@
 // servidor. Se abre con `node tools/dev-static.mjs 4201` en /dev/viaje-minis.html. Solo para desarrollo: aquí la pantalla SÍ sabe las respuestas.
 //   ?juego=cielo|motor|fila|luces|estrellas|caza  &mapa=estelar|solar|juguete  &fase=explica|juega|solucion|objeto  &d=1-3  &n=2-6 (jugadores)
 //   &fotos=1 (preguntas con dibujo)  &semilla=…  &quieto=1 (el reloj no corre)  &calma=1  &grande=1  &contraste=1  &lectura=1  &barra=0  &guia=olmo|brasa|… (quién explica)
+//   &bien=0 (no se supera: sin objeto)  &tengo=dados|empujon|carta  &estrellitas=0-3  &cartas=a,b
 //   ?ver=objetos | pasaportes | extras | turno      las piezas sueltas
 // window.sala: { game, you, right(), go(fase), tell() } para las pruebas con navegador.
 import { h } from '/js/core/dom.js';
@@ -50,15 +51,15 @@ async function bank() {
 async function room() {
   const B = await bank(), id = get('juego', 'cielo'), mapa = get('mapa', 'estelar'), d = Number(get('d', 2)), n = Number(get('n', 3)), photo = P.get('fotos') === 'op' ? 'op' : on('fotos'), M = MINIS[id];
   const players = PEOPLE.slice(0, n).map(([pid, name, avatar], i) => ({ id: pid, userId: i + 1, name, avatar, frame: null, level: 5, connected: true }));
-  const handlers = new Set(), S = { seq: 0, stage: null };
-  const game = { id: 'demo', seq: 1, mapa, trip: { round: 3, mechanic: null, minis: true }, phase: '', ms: 0, endsAt: null, turn: null, players: players.map((p, i) => ({ id: p.id, cell: i, emblems: [], item: i ? null : get('tengo', null), points: 0, away: false, gone: false })), mini: null };
+  const well = get('bien', '1') === '1', handlers = new Set(), S = { seq: 0, stage: null };
+  const game = { id: 'demo', seq: 1, mapa, trip: { round: 3, mechanic: null, minis: true }, phase: '', ms: 0, endsAt: null, turn: null, players: players.map((p, i) => ({ id: p.id, cell: i, emblems: [], item: i ? null : get('tengo', null), hits: i ? 0 : Number(get('estrellitas', 0)), points: 0, away: false, gone: false })), mini: null };
   const you = { id: 'p1', isHost: true, mini: { n: 0, own: null, solution: null, well: null, cards: null, card: null, preload: [] } };
   const easy = d === 1, tf = id === 'cielo' ? Array.from({ length: easy ? 3 : 4 }, () => B.truefalse(d)) : [];
   const words = id === 'motor' ? Array.from({ length: easy ? 1 : 2 }, () => B.write(d)) : [], one = ['luces', 'caza'].includes(id) ? [B.multiple(d, photo), B.multiple(d, photo)] : [];
   const row = id === 'fila' ? B.order(d, photo, Math.min(4, n)) : null, duo = id === 'estrellas' ? B.match(d, photo, easy ? 3 : 4) : null;
   const group = players.slice(0, id === 'fila' && n > 4 ? 3 : 4).map((p) => p.id);
   const parts = id === 'estrellas' ? [{ id: 'mirar', ms: 8000 }, { id: 'jugar', ms: 20_000 }] : id === 'luces' && !easy || id === 'caza' ? [{ id: 'jugar', ms: M.playMs }, { id: 'jugar', ms: M.playMs }] : [{ id: 'jugar', ms: easy && M.easyMs || M.playMs }];
-  let own = {}, shared = {}, sol = [], well = false, others = 0.12, timers = [];
+  let own = {}, shared = {}, sol = [], others = 0.12, timers = [];
   const deal = () => { const c = shuffle(row.pub.items.map((_, i) => i)), mine = []; c.forEach((x, i) => { if (i % group.length === 0) mine.push(x); }); return { mine, rest: c.filter((x) => !mine.includes(x)) }; };
   const dealt = row && deal();
   const START = {
@@ -96,13 +97,12 @@ async function room() {
   function part(i) { if (i && START[id].length) START[id](i); game.mini = { ...game.mini, part: i, partEndsAt: Date.now() + (quiet ? 1e7 : parts[i].ms), done: [] }; if (!quiet) later(parts[i].ms, () => (i + 1 < parts.length ? part(i + 1) : go('solucion'))); push(); }
   function go(stage) {
     for (const t of timers) clearTimeout(t); timers = []; game.seq += 1; S.stage = stage;
-    const ms = { explica: 9000, juega: parts[0].ms, solucion: 8000, objeto: 5000 }[stage];
+    const ms = { explica: 11_000, juega: parts[0].ms, solucion: 8000, objeto: 5000 }[stage];
     Object.assign(game, { phase: `mini-${stage}`, ms, endsAt: Date.now() + (quiet ? 1e7 : ms), mini: { id, stage, together: M.together, first: true, resting: [], part: null, parts, partEndsAt: null, done: [], shared } });
     if (stage === 'explica') you.mini = { ...you.mini, n: 0, own: null, solution: null, card: null, cards: null };
     if (stage === 'juega') { sol = []; START[id](0); part(0); mates(); return; }
     if (stage === 'solucion') {
       if (!own.question) START[id](0);
-      well = get('bien', '1') === '1';
       if (id === 'cielo') { while (sol.length < tf.length) { const q = tf[sol.length]; sol.push({ question: q.pub, reveal: { correctAnswer: q.right, explanation: q.x }, mine: null }); } shared = { goal: M.goal, light: well ? 0.8 : 0.45 }; }
       if (id === 'motor') { while (sol.length < words.length) { const q = words[sol.length]; sol.push({ question: q.pub, reveal: { correctAnswer: q.right, explanation: q.x }, mine: null }); } }
       if (row) sol = [{ question: row.pub, reveal: { correctAnswer: row.right, explanation: row.x, texts: row.pub.items.map((c) => c.text) }, mine: null }];
@@ -110,7 +110,7 @@ async function room() {
       if (one.length) sol = one.slice(0, parts.length).map((q) => ({ question: q.pub, reveal: { correctAnswer: q.right, explanation: q.x }, mine: id === 'luces' ? [0, 3] : 1 }));
       you.mini = { ...you.mini, own: null, solution: sol, well }; game.mini.shared = shared;
     }
-    if (stage === 'objeto') { const have = game.players[0].item; you.mini = { ...you.mini, own: null, solution: null, well, cards: get('cartas') ? get('cartas').split(',') : have ? [have, ...Object.keys(ITEMS).filter((x) => x !== have)] : ['empujon', 'dados'], card: null }; }
+    if (stage === 'objeto') { const have = game.players[0].item; you.mini = { ...you.mini, own: null, solution: null, well, cards: !well ? null : get('cartas') ? get('cartas').split(',') : have ? [have, ...Object.keys(ITEMS).filter((x) => x !== have)] : ['empujon', 'dados'], card: null }; }
     for (const fn of handlers) fn();
     if (!quiet && stage !== 'objeto') later(ms, () => go(stage === 'explica' ? 'juega' : 'objeto'));
   }

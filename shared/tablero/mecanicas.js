@@ -205,20 +205,22 @@ export const ITEMS = Object.freeze({
   empujon: Object.freeze({ id: 'empujon', name: 'Empujón', text: 'Suma o resta 1 a tu tirada.', when: 'despues', weight: 5 }),
   carta: Object.freeze({ id: 'carta', name: 'Dado a la carta', text: 'Elige tú el número.', when: 'antes', weight: 2 }),
 });
-/**
- * Las cartas entre las que elige quien ha jugado un minijuego; se queda UNA. Si lo ha hecho bien le salen dos objetos; si no, uno.
- * Si ya tenía uno, va la primera (y no se le ofrece repetido).
- * @param {{ well:boolean, have?:string|null }} o   @returns {string[]}  de 1 a 3 ids distintos
- */
-export function dealItems({ well, have = null }, rnd) {
-  const left = Object.values(ITEMS).filter((x) => x.id !== have), out = have ? [have] : [];
-  for (let n = well ? 2 : 1; n > 0 && left.length; n--) {
+/** `count` objetos distintos, según su `weight`, sin el que ya se tiene (`have`). */
+function drawItems(count, have, rnd) {
+  const left = Object.values(ITEMS).filter((x) => x.id !== have), out = [];
+  for (let n = count; n > 0; n--) {
     let r = rnd() * left.reduce((s, x) => s + x.weight, 0), i = 0;
     while (i < left.length - 1 && (r -= left[i].weight) >= 0) i++;
     out.push(left.splice(i, 1)[0].id);
   }
   return out;
 }
+/**
+ * Las cartas entre las que elige quien ha superado un minijuego; se queda UNA: dos objetos y, si ya tenía uno, el suyo la primera (y no se
+ * le ofrece repetido). Quien no lo ha superado no recibe nada, y conserva el que tuviera.
+ * @param {{ well:boolean, have?:string|null }} o   @returns {string[]}  ninguna, o 2 o 3 ids distintos
+ */
+export const dealItems = ({ well, have = null }, rnd) => (well ? [...(have ? [have] : []), ...drawItems(2, have, rnd)] : []);
 /**
  * Los números con los que se puede quedar quien usa un objeto. Con cada número, los destinos son los de siempre (reachable()):
  * nunca se juntan los de dos números, así que no salen más de seis botones.
@@ -236,4 +238,4 @@ export function itemNumbers(id, roll, second) {
 /** Las que tiene encendidas después de acertar otra. */
 export const lightStar = (hits = 0) => Math.min(RULES.hits, hits + 1);
 /** El objeto que le toca por sus estrellitas, o null si le falta alguna o aún guarda otro. Quien lo da las apaga (`hits: 0`). */
-export const starGift = ({ hits = 0, item = null }, rnd) => (hits >= RULES.hits && !item ? dealItems({ well: false }, rnd)[0] : null);
+export const starGift = ({ hits = 0, item = null }, rnd) => (hits >= RULES.hits && !item ? drawItems(1, null, rnd)[0] : null);

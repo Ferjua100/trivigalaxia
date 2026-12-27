@@ -104,3 +104,34 @@ test('si el tren lleva a más gente a tu misma estación, se dice una vez', OPTS
   assert.doesNotMatch(textos, /Y a /);
   assert.deepEqual(fallos, []);
 });
+
+test('el premio del minijuego: se dice antes de jugar, y quien no lo supera ve algo suyo mientras los demás eligen; todo, también en voz alta', OPTS, async (t) => {
+  const m = await muestra(t, { before: (page) => page.addInitScript(() => {
+    localStorage.setItem('tg:prefs:v1', JSON.stringify({ voice: true }));
+    window.dicho = []; const { speechSynthesis } = window; speechSynthesis.speak = (u) => window.dicho.push(u.text);
+  }) }); if (!m) return;
+  const { page, fallos, pon } = m, dicho = (texto) => page.waitForFunction((x) => window.dicho.some((y) => y.includes(x)) && document.querySelector('.vm > .sr-only').textContent.includes(x), texto, { timeout: 15_000 });      // la voz y el lector de pantalla
+  await pon('mini-explica', 500); await page.waitForSelector('.vm-ex__bubble');
+  assert.match(await page.locator('.vm-ex__bubble').textContent(), /Si lo conseguís, elegís un truco para el dado\./);
+  await dicho('Si lo conseguís, elegís un truco');
+  await pon('mini-objeto', 501); await page.waitForSelector('.vo-card');
+  assert.equal(await page.locator('.vo-card').count(), 3);
+  await dicho('¿Con cuál te quedas?');
+  await pon('turno', 502); await page.waitForSelector('.via-mini', { state: 'detached' });
+  await pon('mini-espera', 503); await page.waitForSelector('.vm-prize .vm-watch');
+  assert.equal(await page.locator('.vo-card').count(), 0);
+  assert.match(await page.locator('.vm-prize').textContent(), /Están eligiendo truco….*(estrellitas|Tú sigues con el tuyo)/);
+  await dicho('Están eligiendo truco…');
+  // con las tres encendidas y el hueco vacío, le toca al empezar su turno
+  await pon('turno', 504); await page.waitForSelector('.via-mini', { state: 'detached' });
+  await page.evaluate(() => { const { E, enviar } = window.muestra, x = structuredClone(E['mini-espera']), me = x.game.players.find((p) => p.id === x.you.id); x.game.seq = 505; x.game.events = []; Object.assign(me, { item: null, hits: 3 }); enviar(x); });
+  await dicho('Tus 3 estrellitas te dan uno en tu turno.');
+  // al acabar, en los seis: «truco» si toca elegirlo y «a la próxima» si no
+  const frases = await page.evaluate(async () => {
+    const { closing } = await import('/js/views/viaje-minis/cierre.js'), { MINIS } = await import('/shared/tablero/online.js');
+    return Object.entries(MINIS).flatMap(([id, { together }]) => [true, false, undefined].map((well) => { const { title, line } = closing({ id, together, shared: {} }, { well, solution: [] }, { own: null, hits: new Map() }); return { id, well, texto: `${title} ${line ?? ''}` }; }));
+  });
+  assert.equal(frases.length, 18);
+  for (const { id, well, texto } of frases) assert.match(texto, well ? /onseguido!.*¡a elegir tu truco!/ : /El truco, ¡a la próxima!/, `${id}, ${well}`);
+  assert.deepEqual(fallos, []);
+});

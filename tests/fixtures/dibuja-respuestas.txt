@@ -1,0 +1,513 @@
+# Dibuja y adivina · lo que escribiría una clase de Primaria al ver el dibujo, con sus faltas (docs/DIBUJA.md). Lo lee dibuja-adivinar.test.js.
+# Inventadas a ciegas: primero la respuesta y lo que diría un profe, y después se pasó por el motor. Cinco tandas; menos la primera, con tarjetas sacadas al azar.
+# palabra: respuesta, respuesta = si; … = casi; … = no      «si/casi»: valen las dos      @en: de aquí abajo, en inglés
+gato: GATO, un gatito pequeño = si; el jato = casi
+perro: es un perro = si; peroo = si/casi; PERO = casi
+casa: kasa, una casa con chimenea = si
+sol: zol, sooooool = si
+elefante: lefante, elefamte = si; elegante = no
+mariposa: mariqosa, maripoza, mari posa = si
+jirafa: girrafa, jirrafa = si
+dinosaurio: dinosauro, dino saurio = si; tiranosaurio rex = casi
+helado: helado de chocolate, un elado = si; elao = si/casi
+paraguas: paragas, parajuas = si
+bicicleta: una vici, bisicleta, bicicletta = si
+zapato: sapatos, zapatto = si
+pizza: piza = si; pisa, pitsa = si/casi
+hamburguesa: amburgesa, hanburguesa, hamburguersa = si
+espaguetis: espagettis, esparguetis, spaghetti = si; macarones = casi
+murciélago: murcielgo, mursielago = si; batman = no
+cocodrilo: cocodilo, cocrodilo = si
+lápiz: lapis, lapicero, un lapicero = si; lapiz de color = si/casi; un lapiz de color, boli = casi
+niña: nena = si; una persona, señora = casi
+abuela: abuelito, aguela, abuelita, la yaya = si; una abuela con baston, abuelo, señora mayor = si/casi; viejo = casi
+bruja: brujita, bruga, bruja con escoba = si
+conejo: conejito, cone jo = si
+araña: aranya = si; araia = si/casi
+oveja: obeja, obejita = si
+tortuga: tortuja = si
+serpiente: serpente, cerpiente = si
+caracol: caracl, carcol = si
+pingüino: pinguno = si; pinwino = si/casi
+globo: glovo, globito rojo, golbo = si
+árbol: arvol, a´rbol = si; albor = casi
+muñeco de nieve: muñeco de nive, un muñeco denieve = si; olaf = no
+payaso: pallaso = si; un payaso feliz = casi
+reloj: reló = si; reloc = si/casi
+tijeras: tigera, las tigeras = si
+plátano: platno, la platano = si
+fantasma: fantama, fantasmita = si
+pollito: un poyo = si; pio pio = no
+barco: varco = si; varko pirata = casi
+avión: habion, avioón = si
+zanahoria: zanaoria, sanaoria = si
+hormiga: hormigas, ormija = si
+pelota: un valon de futbol, un valon, balon de futbol = si; futbol = casi
+fútbol: jugar a futbol, jugando al futvol = si
+baloncesto: valoncesto, basquet, jugar al baloncesto = si
+teléfono: telfono, telefeno = si; el movil = si/casi
+móvil: mobil = si; telefono = si/casi
+ordenador: ordenadro = si; ordenata, un portatil = casi
+televisión: telvision, la tele = si
+biblioteca: bibloteca, biblioteka = si
+aeropuerto: aeropueto, haeropuerto = si
+hospital: ospital, hospitall = si
+ambulancia: hambulancia, anbulancia = si
+semáforo: cemaforo, un semaforo en rojo = si
+montaña rusa: montaña ruza, montañas rusas, rusa montaña = si
+cumpleaños: cunpleaños, cumpleanos = si; cumple de un niño = si/casi
+calabaza de Halloween: calabaza de jalowin, calabaza halowen = si; calabaza = casi
+Papá Noel: papa noel, papanoel, santaclaus = si
+árbol de Navidad: arbol de navida, el arbol de la navidad = si
+extraterrestre: estraterreste, un alien verde, marciano = si
+esqueleto: eskeleto, esceleto = si; huesos = casi
+vampiro: banpiro, vampir = si
+superheroína: super eroe, superheroe volando = si
+pirata: piratta = si; un capitan pirata = casi
+sirena: cirena, una sirenita = si
+unicornio: unicornio con cuerno, hunicornio = si
+saltar a la comba: una niña saltando ala comba, jugar a la comba, saltar cuerda = si
+lavarse los dientes: lavandose los diente, labarse los dientes = si; cepillarse, cepillo de dientes = casi
+soplar las velas: soplar belas, soplando las velas de la tarta, soplando las velas, soplar las belas, niño soplando una bela = si; cumpleaños, tarta de cumpleaños = casi
+montar en bici: montando en la vici, montar bici = si; un niño en bici = casi
+tirarse por el tobogán: tirandose del tobogan, un niño bajando por el tobogan = si; tovogan = casi
+dormir: dormiendo, esta durmiendo = si; un niño en la cama durmiendo = casi
+llorar: yorando, lloranndo = si; triste = casi
+correr: coriendo, corer = si
+pescar: pezcando = si; un señor pescando un pez = casi
+leer: leyendo un libro, lellendo = si
+comer: comiendo sopa, comirndo = si
+nadar: nadandoo = si; nadano en la piscina = casi
+tener frío: tengo frio = si; un niño con frio, temblando de frio = si/casi
+estar triste: tristesa = si; llorando = casi
+abrazar: habrazo, dandose un abrazo = si
+hablar por teléfono: ablando por telefono, llamando x telefono = si
+pasear al perro: sacar a pasear el perro = si; paseando el pero = si/casi
+marcar un gol: metiendo gol, GOOOL = si
+vaca en bicicleta: baca en bisicleta, una vaca montando en vici = si; vaca = casi
+gato con gafas de sol: un gato con jafas = si/casi
+pulpo con botas: purpo con votas = si
+sol con gafas de sol: un sol con gafa = si
+tomate enfadado: tomate enfadao = si; un tomate con enfado = si/casi
+cerdo volador: un cerdo bolando = si
+hamburguesa con piernas: amburguesa con patas, hanburguesa con piernas, hamburgesa con patas, hamburguesa corriendo = si; burger con piernas = si/casi; hamburguesa = casi
+columna vertebral: columna bertebral, la espina dorsal = si
+hexágono: exagono, hesagono = si; pentágono = casi
+triángulo isósceles: triangulo isoceles = si
+perpendiculares: lineas perpendicular = si/casi
+estalactita: estalagtita = si
+fotosíntesis: fotosintesi = si
+península: peninsula = si
+archipiélago: archipelago, unas islas = si
+carabela: calabela, caravela = si; barco de colon = si/casi; barco = casi
+faraón: un faraon ejipcio = si
+rosa de los vientos: rosa de los bientos = si
+meter la pata: metio la pata = si
+llover a cántaros: llueve a cantaros = si
+estar en las nubes: esta en las nuves = si
+gráfico de barras: un grafico = casi
+ciclo del agua: siclo del agua = si
+peluquería: peluqeria, la pelukeria = si; varberia = si/casi; peluquero, cortarse el pelo = casi
+espinacas: espinaca = si; acelgas = si/casi; lechuga = casi; ojas verdes = casi/no
+deberes: los deveres, haciendo los deberes, aser la tarea = si; estudiando, examen = casi
+casita de chocolate: la casa de chocolate, casa de chuches = si; casa de galleta = si/casi; hansel y gretel = casi
+globo aerostático: globo, globo aerostatico, globo haerostatico = si; un globo que vuela con cesta = si/casi; paracaidas = casi/no
+estación espacial: estacion espacial = si; estasion del espacio = si/casi; satelite, nave espacial = casi
+llamar a la puerta: llamando a la puerta, tocar la puerta, tocar el tinbre, llama a la puerta = si; puerta = casi
+hacer cola: haciendo cola, una fila de personas = si; gente en fila = si/casi; esperar = casi
+alce: un alse = si; reno, un ciervo = casi
+parche en el ojo: parche, el parche del pirata = si; parche pirata = si/casi; pirata = casi
+paso de cebra: paso de zebra, paso de peatones, paso de sebra = si; cruzar la calle, semaforo = casi
+bola de papel: bola de papel arrugado, papel arrugado = si; pelota de papel = si/casi; una bola = casi
+mano: manos = si; una mano con dedos = si/casi; dedos, guante = casi
+bosque encantado: vosque encantado, bosque embrujado = si; bosque con ojos, bosque del terror = si/casi; bosque = casi
+iglú: iglu, casa de hielo, un higlu = si; casa de esquimales = si/casi
+patinete: patinete electrico, un patinet = si; patin = si/casi; monopatin = casi
+pato: un patito, patto = si; ganso = casi; cuac cuac = no
+palomitas: palomita, palomitas de maiz = si; patatas fritas = casi/no; pop corn = si/no
+estrella: una estreya = si; estrella del cielo = si/casi; estrella fugaz = casi; asterisco = no
+garaje: garage = si; el garaje del coche, parking, garaxe = si/casi
+pez globo: pez glovo = si; pez erizo, un pez con pinchos = si/casi; pez = casi
+cable: cavle = si; cable electrico, cargador = si/casi; un enchufe = casi
+actriz: actor, una actris = si; actora = si/casi; teatro = casi
+bañera voladora: vañera boladora, bañera con alas, bañera volando, una bañera que vuela = si
+minotauro: un minotauru = si; hombre toro = si/casi; toro con cuerpo de hombre = casi/no
+florero: un jarron, jarron con flores = si; florero con flores = si/casi; maceta = casi
+sirena del recreo: timbre del recreo, el timbre del cole = si; tinbre = si/casi; ricreo = casi
+sábana: savana = si; cama, manta = casi; fantasma = casi/no
+sombra: mi sombra, sonbra, soombra = si; una sombra de un niño = si/casi
+enterrar un tesoro: enterrando un tesoro, enterar el tesoro, esconder el tesoro = si; cofre del tesoro, pirata cavando = casi
+mando a distancia: mando de la tele = si; el mando, mando, mando de la play = si/casi
+piñata con forma de burro: piñata de burro, burro piñata, pinyata burro = si; piñata = casi
+arcoíris: arco iris, arcoiriz, el arcohiris, arcoirs = si
+tractor: trastor, un trator, tratcor = si; tractor del campo = si/casi
+queso: qeso, cueso = si; queso con agujeros = si/casi
+moneda: monedas, un euro = si; monera = si/casi; dinero = casi
+rocódromo: rocodromo = si; pared para escalar, escalando la pared = si/casi; escalar = casi
+carpintera: carpintero = si; carpintero con martillo = si/casi; señor con martillo = casi
+lazo: un laso, moño = si; lazo del pelo = si/casi; pajarita = casi
+luna: la luna = si; media luna = casi; croisan = casi/no
+carámbano: caranbano = si; estalactita = si/casi; hielo = casi; cachos de hielo = casi/no
+guitarra: guitara, una gitarra española = si; tocar la guitarra = casi
+jardinero: jardinera = si; gardinero = si/casi; regar las plantas = casi; persona regando = casi/no
+rana con corona: rana rey, principe rana, el sapo con corona, rana con una corona = si
+escuchar música: escuchando musica, oir musica = si; escuchar cancion = si/casi; niño con auriculares = casi/no
+carretera: carrretera, caretera = si; autopista = si/casi; calle = casi
+traje de flamenca: flamenca, vestido de flamenca, traje de sebillana = si; bestido de lunares = si/casi
+cubito de hielo: hielos, ielo, cubo de yelo = si; cubito = si/casi
+dinosaurio en patinete: dino en patinete, dinosaurio en patin, un dinosauro en monopatin = si
+flor con dientes: flor con boca = si; flor carnibora, planta carnivora = si/casi
+lobo: lovo = si; un perro lobo = si/casi; el lobo feroz, perro = casi
+casco de astronauta: casco de hastronauta, casco espacial = si; astronauta = casi
+hacer pompas de jabón: hacer ponpas, hacer burbujas, haciendo burvujas de jabon = si; pompas de javon = casi
+globos de agua: globo de agua, glovos de agua = si; guerra de globos = si/casi
+botas de agua: botas de llubia, vota de agua = si; botas = casi
+dominó: fichas de domino, domino, el dominó = si
+fábrica: favrica = si; fabrica con humo = si/casi; contaminacion = casi
+fiesta: una fiezta = si; fiesta de cumple = si/casi; cumpleaños = casi
+villancico: cantar villancicos, billancicos = si; navidad = casi; niños cantando = casi/no
+pulso: echar un pulso, hacer un pulso = si; pelea de brazos = casi/no
+autobús de dos pisos: autobus de londres, bus de 2 pisos = si; autobus = casi
+plantar un árbol: plantar un arvol, plantando una planta = si; plantar = si/casi
+moto con sidecar: moto con coche, moto con saicar = si/casi; moto = casi
+castañuelas: castanyuelas, castañuela = si
+establo: cuadra, hestablo = si; casa de caballos = si/casi/no
+contenedor de reciclaje: contenedor amarillo, contenedor de basura = si/casi; reciclar = casi
+España: españa, mapa de españa, espania = si
+cuarta parte: un cuarto = si; un cuarto de pizza = si/casi; porcion = casi/no
+muñeca de la mano: la muñeca, muneca = si; mano = casi
+línea recta: linia recta, una linea, raya = si
+vista: ver, la bista = si; mirar = si/casi; ojos = casi
+aparato respiratorio: sistema respiratorio, aparato respiratrio = si; los pulmones = casi
+árbol genealógico: arbol geneologico, arbol de la familia = si; familia = casi
+pezuña: pesuña = si; pata de caballo = si/casi
+reptil: reptiles = si; lagarto = casi
+buey: vuey = si; vaca con cuernos, toro = casi
+venas: benas = si; sangre = casi/no
+lira: lira griega = si/casi; arpa = casi
+muela: muelas, mueela = si; diente = casi
+dulzaina: flauta = casi
+pasar la noche en blanco: noche en blanco = si; no poder dormir = si/casi
+tomar el pelo: tomarle el pelo, te estan tomando el pelo = si; tirar del pelo = casi/no
+valle: un vaye = si; baye = si/casi; montañas con rio = casi
+secantes: rectas secantes = si; lineas que se cruzan = casi/no; equis = no
+hablar por los codos: habla por los codos, ablar por los codos = si; codo que habla = si/casi
+pillar con las manos en la masa: con las manos en la masa, manos en la masa = si
+rectángulo: retangulo, rectangulo azul = si; cuadrado = casi
+no tener pelos en la lengua: sin pelos en la lengua = si; lengua con pelos = si/casi
+llave inglesa: llave inglesa, llabe inglesa = si; llave = casi; una herramienta, destornillador = casi/no
+huevo frito: guevo frito, un huevo frito = si; huebo, tortilla = casi; sol = no
+garbanzos: garvansos = si; lentejas = casi; guisantes = casi/no; bolitas = no
+castillo en las nubes: un castillo encima de una nube = si; castillo en el cielo, castillo volador = si/casi; castiyo = casi
+golf: jugar al golf = si; minigolf = si/casi; gol, hokey = casi/no
+pegamento: pegamento, pegameto, barra de pegamento = si; cola, pegamento en barra = si/casi
+diadema: diademas = si; una diadema de princesa = si/casi; corona = casi; lazo = casi/no
+tuba: tuva = si; trompeta, trombon = casi; un instrumento = casi/no
+alga: algas, alga marina, halga = si; planta = casi/no
+camión de bomberos: camion de bombero, camion bomberos, cammion de vomberos = si; coche de bomberos = si/casi; bomberos = casi
+programadora: programador = si; informatica = si/casi; ordenador = casi; jugar al ordenador = casi/no
+timón: timon, el timon del barco = si; volante = casi; barco pirata, rueda = casi/no
+extraterrestre comiendo pizza: alien comiendo pizza, un marciano comiendo pizza, estraterrestre comiendose una pizza = si; extraterestre con pizza = si/casi; pizza = casi
+almohada: almoada, almuada = si; cogin, la almohada de la cama = si/casi; cama = casi
+tiburón en la bañera: un tiburon en una bañera = si; un tiburon bañandose, tiburon en el baño = si/casi; pez en la bañera, tiburon = casi
+pastora: pastor, pastor con ovejas, una pastora de obejas = si; ovejas = casi; granjera = casi/no
+medalla: medaya, medalla de oro = si; un premio, trofeo = casi
+arroz: arros, un plato de arroz = si; paella = casi; sopa = casi/no
+iglesia: inglesia = si; hermita = si/casi; catedral, campanario = casi
+aparcar: aparcando, aparcando el coche = si; aparcamiento, parking = casi; coche = casi/no
+tiranosaurio: t rex, trex, tiranosaurio rex, tiranosauro, tirano saurio = si; un dinosaurio = casi
+cortacésped: corta cesped, cortador de cesped = si; maquina de cortar el cesped, cortar el cesped = si/casi
+aire acondicionado: aire acondisionado, aire hacondicionado = si; el aire, ventilador = casi
+osito de peluche: un oso de peluche = si; peluche = si/casi; oso, osito = casi
+plastilina: plastelina, plasticina = si; arcilla = casi
+oca: hoca = si; ganso = si/casi; pato, cisne = casi
+titiritera: titiritero = si; marionetas, titeres, teatro de marionetas = casi
+brazo: braso = si; mano, codo = casi; musculo = casi/no
+huracán: uracan = si; tornado = si/casi; tormenta = casi
+brazo escayolado: brazo roto, brazo con escayola, braso roto, un niño con el brazo roto = si; escayola, yeso = si/casi
+bandeja de comida: bandeja con comida, la comida del comedor, vandeja de comida = si; bandeja, comida = casi
+piraña: piranya, pirana = si; pez carnivoro = si/casi/no; pez, tiburon, pez con dientes = casi
+aterrizar en la Luna: aterrizando en la luna, aterizar en la luna = si; un cohete en la luna = si/casi; cohete, astronauta en la luna = casi
+lechuga: lechuja, letuga = si; col = casi
+molinillo: molinillo de viento = si; molinete = si/casi; molino = casi
+sandía: rodaja de sandia, un trozo de sandia = si; sandilla = si/casi; melon = casi
+chaleco: chaleko = si; chaqueta = casi; camiseta = casi/no
+manguera: mangera, mangeras = si; regando con la mangera = si/casi
+detective: detetive, detestive = si; espia, lupa, policia = casi
+timbre: tinbre, el timbre de la puerta = si; llamar al timbre = si/casi; un boton = casi
+natación: nadar, nadando, natasion = si; nadadora = si/casi; piscina = casi
+bolso: un volso = si; bolsa = si/casi; mochila = casi; vaso = no
+volante: bolante, volante de coche = si; conducir, rueda = casi/no
+rodilla: rodiya, rodillas = si; pierna = casi; rodillera = casi/no
+lámpara mágica: lamapara majica = si; lampara de aladino, el genio de la lampara = si/casi; tetera = casi/no
+ahorrar: aorrar dinero, ahorar, guardar dinero = si; meter dinero en la hucha = si/casi; hucha = casi
+comisaría: comiseria, estacion de policia, la comisaria de policia = si; policia = casi
+arco de triunfo: arco del triunfo, arco de triumfo = si; puente, puerta = casi
+reloj de cuco: reloj cucu, reloc de cuko = si; reloj de pajaro, cuco = si/casi; reloj = casi
+viajar: viaje, biajar, irse de viaje = si; viajando en avion = si/casi; vacaciones, maleta = casi
+casa del árbol: casa en el arbol, casa arbol, kasa en un arvol = si; caseta del arbol = si/casi; arbol = casi
+escoba: escova = si; escoba de bruja, escobilla = si/casi; barrer, fregona = casi
+merienda: merendar, merineda = si; bocadillo, desayuno = casi
+zapatillas: zapatiyas, sapatillas, deportivas, bambas, playeras = si; zapatos = casi
+dentista: denista = si; ir al dentista = si/casi; medico, muela = casi
+locomotora: lokomotora, locomotra = si; tren, tren de vapor = si/casi
+riñonera: rinonera = si; bolso = casi; riñon = casi/no
+experimento que explota: experimento explotando, esperimento que esplota = si; una explosion, experimento = casi; cientifico loco = casi/no
+capucha: kapucha = si; sudadera con capucha = si/casi; sudadera, gorro = casi
+tornillo: torniyo, tornilo = si; clavo, tuerca = casi
+jueza: juez, el jues = si; abogado, juicio = casi
+bruja en aspiradora: bruja con aspiradora, bruja volando en una aspiradora, vruja en aspiradora = si; bruja en escoba, bruja = casi
+día y noche: el dia y la noche, noche y dia = si; sol y luna = si/casi; la noche = casi
+triángulo rectángulo: triangulo rectangulo, trianjulo rectangulo = si; triangulo, escuadra = casi
+sistema nervioso: sistema nerbioso = si; los nervios = si/casi; cerebro = casi
+derretirse: deretirse, derritiendose, derretir, se derrite = si; helado derretido, muñeco de nieve derritiendose = si/casi
+línea quebrada: linea quebrada = si; zigzag, linea cebrada = si/casi; linea rota = casi
+tímpano: tinpano = si; oreja, oido = casi
+mamífero: mamiferos, mamifeo = si; perro = casi; animal = casi/no
+rombo: ronbo, ronvo = si; cuadrado = casi; diamante = casi/no
+hibernar: ivernar, invernar, hibernando = si; oso durmiendo = si/casi; dormir = casi
+morderse la lengua: mordiendose la lengua, morder la lengua = si; lengua, sacar la lengua = casi
+hacerse la boca agua: se me hace la boca agua, hacerse la voca agua = si; babear = si/casi/no
+ángulo agudo: angulo hagudo = si; angulo, angulo recto = casi
+transportador: trasportador, transportador de angulos = si; medidor de angulos = si/casi; regla = casi
+ecuador: equador, la linea del ecuador = si; el mundo, la tierra = casi
+aves: abes = si; pajaros = si/casi; gallina = casi
+hacer la cama: haciendo la cama, aser la cama = si; cama = casi; dormir = casi/no
+alicates: alicate, alikates = si; unas tijeras = casi; pinzas = casi/no
+fantasma con zapatillas: un fantasma con zapatos, fantasma con deportivas = si; fantasma, fantasma corriendo = casi
+matasuegras: mata suegras, matasuegra, espantasuegras = si; trompeta = casi/no
+cascabel: cascavel, cascabeles = si; campana = casi; bola = casi/no
+oso polar con abrigo: oso polar con chaqueta, oso con abrigo, un oso polar abrigado = si/casi; oso polar = casi
+coser: cosiendo = si; cociendo = si/casi; aguja = casi; hacer ropa = casi/no
+teatro: un teatro = si; obra de teatro, escenario = si/casi; cine = casi
+panal: panal de abejas = si; colmena = si/casi; abejas = casi; panel = casi/no
+volcán: bolcan, volcan en erupcion, un volcan hechando lava = si; montaña = casi
+arándanos: arandano, harandanos = si; uvas, moras = casi
+nudo: un nudo, nudo de cuerda = si; cuerda, lazo = casi
+rosquilla: donut, dona, roskilla = si; rosca = si/casi
+pintora: pintor, un pintor pintando = si; artista = si/casi; pintando un cuadro = casi
+borrar: borrando, borrar la pizarra, vorrar = si; goma = casi
+luciérnaga: luciernaga, lusiernaga = si; bicho de luz = si/casi; mosca = casi
+caña de pescar: cana de pescar = si; caña = si/casi; pescando, pescador = casi
+abuela en moto: una abuela en una moto, abuela conduciendo una moto = si; señora en moto, moto = casi
+pato con casco: un pato con casco, pato con kasco = si; pato motorista, pato con sombrero = casi
+banda de música: vanda de musica = si; un grupo de musica = si/casi; orquesta, musicos = casi
+roncar: roncando, un señor roncando, ronkar = si; dormir = casi
+litera: literas = si; cama litera, dos camas = si/casi; cama = casi
+fondo del mar: el fondo del mar = si; bajo el mar, debajo del agua = si/casi; oceano = casi
+dado: dados, un dado = si; cuvo = casi; dato = casi/no
+zapato de cristal: el zapato de cristal, sapato de cristal = si; zapato de cenicienta = si/casi; zapato = casi
+carta a los Reyes Magos: carta de los reyes, carta a papa noel, escribir la carta a los reyes magos = si; carta = casi
+supermercado: super, super mercado, supermercao = si; tienda = casi
+astrónoma: astronomo = si; telescopio = casi; astronauta, mirar las estrellas = casi/no
+tobogán: tovogan, tobogan, toboban = si; columpio = casi/no
+obra: obras, una obra, obra en construccion = si; construccion = si/casi
+guepardo: gepardo, guepardo corriendo = si; leopardo, tigre = casi
+copo de nieve: copos de nieve, copito de nieve = si; nieve = casi; estrella = casi/no
+plátano con zapatillas: platano con zapatos, una banana con zapatillas = si; platano corriendo, platano = casi
+tulipán: tulipan, turipan = si; flor, una rosa = casi
+ver la tele: viendo la tele, mirar la television, niño viendo la tele = si; television = casi
+llavero: llabero, un llavero con llaves, yavero = si; llaves = si/casi
+bol: vol, un tazon = si; cuenco con sopa = si/casi; plato = casi
+maga: mago, un mago con sombrero = si; truco de magia, brujo = casi
+cucaracha: kukaracha, cucarracha = si; escarabajo, un bicho = casi
+tostadora: tostador, tostadora de pan, tosdadora = si; tostada = casi
+hacer un truco de magia: haciendo magia, truco de magia = si; sacar un conejo de la chistera = si/casi; mago = casi
+perrito caliente: perito caliente, hot dog = si; bocadillo de salchicha = si/casi; salchicha = casi
+tarta de zanahoria: pastel de zanaoria, tarta con una zanahoria = si; carrot cake = si/casi/no; tarta = casi
+loro: un loro, papagallo, loro en el hombro = si; pajaro = casi
+silbato: silvato, pito = si; silvar = casi; flauta = casi/no
+abominable hombre de las nieves: yeti, el yeti = si; hombre de las nieves, monstruo de nieve = si/casi
+piano de cola: un piano de cola, piano de kola = si; piano, tocar el piano = casi
+espantapájaros: espanta pajaros, espantapajaro, espantapajros = si; un muñeco de paja = casi
+ventilador: bentilador, ventilador de techo = si; un helice = casi; aire = casi/no
+jugar al escondite: el escondite, jugando al escondite, escondidas = si; esconderse = casi
+chincheta: chinceta, xincheta = si; chincheta de pared = si/casi; clavo = casi
+rábano: rabano, ravano = si; remolacha, zanahoria = casi
+científica: cientifico, sientifica = si; cientifico loco = si/casi; hacer un experimento = casi
+lanzar una pelota: tirar una pelota, lanzando la pelota, tirar el balon = si; jugar a la pelota = casi
+renacuajo: renacuajo, renakuajo, ranacuajo = si; rana pequeña = casi
+magdalena: madalena, cupcake, muffin = si; magdalena con velas = si/casi
+jarra: jarra de agua, una jarra con zumo = si; jara = si/casi; jarron = casi
+puerto: puerto de barcos = si; muelle = si/casi; barcos = casi; puerta = casi/no
+peonza: peonsa, trompo, peonza girando, peinza = si
+perro paseando a su dueño: perro paseando a un hombre, un perro que pasea a una persona, perro sacando a pasear a su dueño = si; pasear al perro = casi
+papiroflexia: origami, papiroflexia = si; doblar papel = si/casi; pajarita de papel = casi
+caballito de mar: cavallito de mar, caballito del mar = si; caballo marino = si/casi; caballo = casi
+pestañas: pestaña, pestanas = si; ojos con pestañas = si/casi; ojo = casi
+boina: voina = si; gorra, sombrero = casi; gorro frances = casi/no
+esconderse: escondiendose, niño escondido = si; escondido detras de un arbol = si/casi; el escondite = casi
+lava: la lava, lava de volcan, laba = si; volcan = casi
+pingüino con bufanda: pinguino con bufanda, pinguino con una vufanda = si; pingüino, pinguino con frio = casi
+alfombra voladora: alfombra magica, alfombra volando, alfonbra boladora = si; alfombra de aladin = si/casi
+pasta de dientes: dentrifico = si; crema de dientes = si/casi; cepillo de dientes, pasta = casi
+articulación: articulasion = si; rodilla, codo = casi
+paloma de la paz: paloma de la pas, la paz = si; paloma blanca = si/casi
+línea cerrada: linea serrada = si; circulo, una linea = casi
+desembocadura: desenbocadura, desembocadura del rio = si; rio = casi
+aparato digestivo: aparato dijestivo, sistema dijestivo = si; digestivo = si/casi; estomago = casi
+cumbre: cima, la cima de la montaña = si; el pico de una montaña = si/casi; montaña = casi
+meandro: meandros = si; curva del rio = si/casi; rio = casi
+cruzarse de brazos: cruzar los brazos, brazos cruzados = si; enfadado = casi/no
+triángulo equilátero: triangulo equilatero, triangulo ekilatero = si; triangulo = casi
+carril bici: carril de bicis, caril bici = si; carretera para bicis = si/casi; bici = casi
+líquido: liquido, likido = si; agua = casi
+plano de la ciudad: plano de ciudad = si; mapa de la ciudad = si/casi; mapa = casi
+agricultura: agrikultura = si; agricultor = si/casi; huerto = casi
+venda: benda, vendas = si; brazo vendado = si/casi/no; tirita = casi
+salto de longitud: salto de lonjitud, saltodelongitud = si; salto largo = si/casi; saltar = casi
+jardín: gardin, jadrin, un jardin con flores = si; flores = casi
+vestido: bestido, vesido, vestido de princesa = si; falda = casi
+atasco: atasko, atasco de coches = si; muchos coches, trafico = si/casi
+mora: moras = si; frambuesa, uvas = casi
+parar un penalti: parar el penalti, parando un gol = si; portero, penalty = casi
+piloto: piloto de avion, pilto, aviador = si; abion = casi
+óptica: oculista, hoptica = si; gafas = casi
+platillos: platiyos = si; platos = si/casi; tambor = casi/no
+bailar flamenco: vailar flamenco, bailaora de flamenco, bailando sevillanas = si; flamenca = si/casi
+pimiento: pimeinto, pimento, pimiento rojo = si; tomate = casi
+casa con telarañas: casa con telaranas = si; casa encantada, casa avandonada, telaraña = casi
+reír: reirse, reir, riendose, se rie = si; feliz = casi
+hablar: ablar, hablando, dos niños hablando = si; conversacion = si/casi
+eco: heco, eko = si; gritar = casi
+pañuelo: panuelo, pañuelo de mocos, pauñelo = si; servilleta = casi
+surf: surfear, aciendo surf = si; tabla de surf = casi; sur = casi/no
+cocinita: cosinita, cocina de jugete = si; cocina = casi
+cuello: cueyo = si; cuelo = si/casi; garganta = casi
+saludar: saludando, deci hola = si; adios, mano = casi
+termómetro: termometro, temometro, termometo = si; fiebre = casi
+veleta: beleta = si; viento, gallo = casi
+dibujar: divujar, dibujando, un niño dibujando = si; pintar = casi
+linterna: lintena, linterma = si; luz, lampara = casi
+dragón de dos cabezas: dragon con 2 cabezas, dragon con dos cabesas = si; dragon = casi
+muslo de pollo: pata de poyo, muslo = si; pollo = casi
+mochila: mochlia, moxila, mochila del cole = si; bolso = casi
+tigre: trigre, tigrre, un tigre con rayas = si; leon = casi
+escoba bailando: escova vailando, una escoba que baila = si; escoba = casi
+flamenco con una bota: flamenco con bota, un flamenco con votas = si; pajaro rosa con una bota = casi
+gritar: gritando, chiyar = si; jritar = si/casi; enfadado = casi
+espejo: espego, espeho = si; mirarse al espejo = casi
+silla: siya, cilla, sila, silla de madera = si
+coletero: koletero, goma de pelo, gomilla = si; coleta = casi
+flan: flam, un flan, flan de huevo = si; gelatina = casi
+tetera: tetera de te = si; tetra = si/casi; cafetera = casi
+pájaro carpintero: pajaro carpitero, pajarocarpintero = si; pajaro = casi
+isla con forma de tortuga: isla tortuga, una isla que es una tortuga = si; tortuga = casi
+pensar: pensando, piensa, estar pensando = si; tener una idea = casi
+dinosaurio soplando las velas: dinosaurio soplando velas, cumpleaños del dinosaurio, dino soplando belas = si; dinosaurio = casi
+coche de policía: coche de poli, coche policia, coxe de polisia = si; policia = casi
+refresco: rrefresco, gaseosa = si; lata, bebida = casi
+plaza: plasa, plaza del pueblo = si; parque = casi
+contar ovejas: contando obejas, contar obejitas = si; dormir, obejas = casi
+entrenadora: entrenador de futbol, entrenador = si; arbitro = casi
+brocha: broxa, brocha de pintar = si; pincel = casi
+guacamole: wacamole, guakamole = si; nachos = casi
+calcetín con agujero: calcetin roto, un calcetin con un agugero = si; calsetin = casi
+secador: secador de pelo, sekador = si; secadora = si/casi
+pastelería: pasteleria = si; tienda de tartas = si/casi; panaderia = casi
+garganta: gargamta = si; dolor de garganta = si/casi; cuello = casi
+meterse en la boca del lobo: meterse en la voca del lobo, la boca del lobo = si; lobo = casi
+huella de la mano: uella de mano = si; huella, una mano pintada = casi
+diente de leche: diente de lehe = si; un diente = casi
+timbales: tinbales = si; tambores = casi
+estar entre algodones: entre algodones = si; algodon = casi
+gusto: el gusto = si; sentido del justo = si/casi; lengua = casi
+Antártida: antartida = si; polo sur = si/casi; pinguinos = casi
+@en
+dog: dogg = si; perro = casi
+cat: kat = si/casi
+house: haus = casi
+butterfly: buterflay = si/casi
+apple: aple = si
+umbrella: umbrela = si; paraguas = casi
+rabbit: rabit = si
+teacher: ticher = si/casi
+scissors: sissors = si
+spider: espider = si/casi
+elephant: elefante = casi
+mouse: maus = casi
+cheese: chees = si
+birthday: happy birtday = si
+Christmas tree: cristmas tree = si
+snowman: snow man, snouman = si; esnowman = si/casi; muñeco de nieve = casi
+star: estar = casi
+pencil: pensil = si
+strawberry: strowberry = si
+sandwich: sanwich = si
+ice cream: aiscrim = no
+schoolbag: bagpack = si/casi
+computer: conputer = si
+brush your teeth: brush the teeth = si
+fish: a red fish = si
+deer: reindeer, a deear = si/casi; dear, ciervo = casi
+clock: clok, a clock, cloc = si; watch = si/casi; reloj = casi; wach = casi/no
+remote control: control remote, remot control = si; tv control = si/casi; mando = casi
+globe: glob = si; the world = si/casi; earth = casi
+duck: duk = si; dack, ducky = si/casi
+sandal: sandals = si; shoe = casi/no
+bored: borred, boring = si; tired, aburrido = casi
+hill: hills = si; mountain = casi
+skeleton: skeletton, squeleton = si; esqueleton = si/casi; bones = casi
+hug: a hug, hugs = si; abrazo = casi
+dice: dise = si; dado = casi
+brain: brein = si/casi; cerebro = casi
+volleyball: voleyball = si; volley = si/casi; voleibol = casi
+hand: hands = si; jand = si/casi; five fingers = casi/no
+kitchen: kichen, the kitchen = si; cook = casi/no; chicken = no
+jack-o'-lantern: halloween pumpkin = si; pumpkin, pumkin = casi
+dog on a skateboard: dog in a skateboard = si; dog skate = si/casi; dog = casi
+dentist: dentis = si; dentista = casi
+fly a kite: flying kite = si; kite = casi
+baby: babi = si; bebe = casi
+cough: coff, cof = casi/no
+kite: kyte = si; cait, flying a kite = si/casi; cometa = casi
+kangaroo: kangoroo, kangaro = si; canguro = casi
+skirt: skrit = si; shirt, falda, dress = casi
+T-shirt: tshirt, t shirt = si; shirt = si/casi; camiseta = casi
+building: bilding, buliding = si; house, edificio = casi
+autumn: autum, fall = si; otoño, leaves = casi
+watch TV: watching tv, wach tv = si; see tv = si/casi; tv, ver la tele = casi
+play the piano: play piano, playing the piano = si; piano, tocar el piano = casi
+girl: gril = si; gerl = si/casi; niña, boy = casi
+banana: vanana, bananas = si; platano = casi
+taxi: a taxi = si; cab = si/casi; car = casi
+grandma: grandmother, granma, gradma, granny = si; abuela = casi
+music: musik = si; song = si/casi; musica = casi
+igloo: iglo = si; iglu, ice house = si/casi
+leopard: lepard = si; leopardo, tiger = casi
+hairdresser: hair dresser, hairdreser = si; peluquera, hair = casi
+headphones: hedphones, head phones = si; earphones = si/casi; auriculares = casi
+ant: an ant = si; hormiga, spider = casi; aunt = casi/no
+helmet: elmet, helment = si; casco, hat = casi
+cook: cooking = si; chef, cuk = si/casi; cocinar = casi
+bone: bones, boen = si; hueso, skeleton = casi
+helicopter: elicopter, helicopter = si; helicoptero = si/casi; plane = casi
+panda: a panda, panda bear = si; oso panda = si/casi; bear = casi
+fox: a fox, foxe = si; zorro, dog = casi
+torch: flashlight, tortch = si; linterna = casi; light = casi/no
+boy: a boy = si; voy = si/casi; niño, man = casi
+play the drums: playing drums = si; drums, drummer, tocar la bateria = casi
+fridge: frige, refrigerator, frigde = si; nevera = casi
+train station: trainstation = si; station = si/casi; train, estacion de tren = casi
+climb a tree: climbing a tree, clim a tree = si; tree, trepar un arbol = casi
+ball: a ball, bal = si; football = si/casi/no; pelota = casi
+popcorn: pop corn, popcorns, popkorn = si; palomitas = casi
+honey: hony, honney = si; miel, bee = casi
+wind: windy = si; win = si/casi/no; viento = casi; air = casi/no
+lobster: lobter = si; langosta, crab = casi
+medal: gold medal, medall = si; medalla = casi
+glue: glu, glue stick = si; pegamento = casi
+flying pig: pig with wings, a flying pig, pig flying = si; pig = casi
+toothbrush: tooth brush, toothbrus = si; cepillo de dientes, brush your teeth = casi
+jungle: jungel = si; selva, forest = casi
+soap: sope = si/casi; jabon = casi; soup = casi/no
+toe: toes = si; foot, dedo del pie = casi
+glass: glas = si; glass of water = si/casi; vaso = casi
+pyjamas: pajamas = si; pijamas, piyamas = si/casi
+chick: chik = si; pollito, chicken = casi
+swim: swiming = si; nadar, swimming pool = casi
+wheel: weel, whell = si; rueda = casi
+big wheel: bigwheel, ferris weel = si; wheel = casi
+starfish: star fish = si; estrella de mar, star = casi
+hamburger: hamburguer, burger = si; hamburguesa = casi
+actor: actors, actress = si; actriz = casi

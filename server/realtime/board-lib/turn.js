@@ -18,10 +18,10 @@
 //
 // `ctxGame`: { game, spec } con spec = specFor(game), el mapa SIN girar. Juega siempre game.players[game.turn].
 // `now` (lo que se manda de él lo elige views.js): { retry, brought, final, used, second, numbers, roll, n, comet, options, sides, ask: { packId, why, emblem, try, tries } }
-import { crossesSwitch, itemNumbers, leverSides, lightStar, LEVERS, RULES, setLever, starGift, triesLeft } from '../../../shared/tablero/mecanicas.js';
+import { crossesSwitch, itemNumbers, leverSides, lightStar, RULES, setLever, starGift, triesLeft } from '../../../shared/tablero/mecanicas.js';
 import { exits, hasAllEmblems, landing, reachable, turnStart } from '../../../shared/tablero/reglas.js';
 import { rtError } from '../lib/config.js';
-import { liveSpec, seen } from './round.js';
+import { liveSpec } from './round.js';
 
 const die = (rnd, from = 1) => from + Math.min(6 - from, Math.floor(rnd() * (7 - from)));
 const pick = (list, rnd) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
@@ -135,11 +135,9 @@ export function go(ctxGame, now, to, rnd, events = []) {
   const { game, spec } = ctxGame, option = now.options?.find((x) => x.id === to);
   if (!option) throw refuse('Ahí no puedes llegar con esa tirada.');
   const next = { game: withMe(game, { cell: to, brought: false }), spec }, moved = [...events, { t: 'mueve', player: game.turn, path: option.path }];
-  if (game.trip.train && crossesSwitch(option.path)) {
-    const sides = leverSides(spec, game.trip, seen(next.game), game.turn, { done: game.done, last: game.lastRound });
-    const [left, right] = LEVERS.map((side) => sides[side].map(({ player, to }) => `${player}>${to}`).sort().join());
-    if (left !== right) return { game: next.game, now: { ...now, options: null, sides }, phase: 'palanca', events: moved };
-  }                                                                            // da lo mismo cómo esté: no se pregunta
+  if (game.trip.train && !game.lastRound && crossesSwitch(option.path)) {      // en la última ronda el tren ya no sale: no hay nada que elegir
+    return { game: next.game, now: { ...now, options: null, sides: leverSides(spec, next.game.players, game.turn) }, phase: 'palanca', events: moved };
+  }
   return settle(next, { ...now, options: null }, rnd, moved);
 }
 export function lever({ game, spec }, now, side, rnd) {

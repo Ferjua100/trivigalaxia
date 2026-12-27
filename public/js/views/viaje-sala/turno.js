@@ -20,7 +20,7 @@ import { ItemButton, TwoDice, itemShot } from '/js/views/viaje-minis/objetos.js'
 import { itemEl, dieFaceEl } from '/js/art/viaje/objetos.js';
 import { goalsFrom, sayNumbers, stepsTo } from './aviso.js';
 
-const WAIT = { turno: 'Va a tirar el dado…', numero: 'Elige uno de los dos dados…', destino: 'Elige a dónde va…', palanca: 'Decide por dónde irá el tren…', planeta: 'Elige un planeta…' };
+const WAIT = { turno: 'Va a tirar el dado…', numero: 'Elige uno de los dos dados…', destino: 'Elige a dónde va…', palanca: 'Elige qué vía se enciende…', planeta: 'Elige un planeta…' };
 const upper = (t) => t[0].toUpperCase() + t.slice(1);
 
 export function TurnCard(env, v) {
@@ -166,19 +166,15 @@ export function TurnCard(env, v) {
     if (options.some((o) => o.stop)) v.tip('parar');
   }
   function mineLever(game) {
-    v.tip('palanca'); say('¡Tú mandas en el tren! ¿Por dónde va?'); put(slot, null);
-    const { at } = game.trip.train;
-    // a quién recogerá con la palanca a cada lado, hasta que a cada cual le toque otra vez: es lo que hace falta para decidir (lo cuenta el servidor)
-    const rides = (lever) => game.now.sides?.[lever] ?? [], takes = (lever) => v.takes(rides(lever)) || 'No recoge a nadie';
-    /** Lo mismo con dibujos: las caras de quienes suben y la estación en la que se bajan. */
-    const pics = (lever) => {
-      const by = new Map(); for (const m of rides(lever)) by.set(m.to, [...(by.get(m.to) ?? []), m.player]);
-      return by.size ? h('span.via-suben', [...by].map(([to, who]) => h('span.via-sube', who.map((i) => h('span.via-sube__cara', { style: { '--pc': v.pawns[i].color } }, avatarUse(v.pawns[i].avatar))), h('i', '→'), h('em', shortName(v.spec().cells[to].pack))))) : 'No recoge a nadie';
-    };
-    if (v.cam.on) v.cam.fit([v.plan.start, at]);
-    const aim = (lever) => { if (!sent) v.surprise.aim?.(lever); };          // la vía que se está mirando se enciende en el mapa
+    say('¡Tú eliges! ¿Qué vía se enciende?'); put(slot, null);
+    // a quién se llevaría con cada vía, de quienes ya han jugado esta ronda: es lo que hace falta para decidir (lo cuenta el servidor)
+    const rides = (lever) => game.now.sides?.[lever] ?? [], takes = (lever) => v.takes(rides(lever), true) || 'Por ahora no sube nadie';
+    const pics = (lever) => (rides(lever).length && v.ridesEl ? v.ridesEl(v.spec(), v.pawns, rides(lever)) : takes(lever));
+    if (v.cam.on) v.whole(true);      // los dos lazos enteros, hasta que haya elegido
+    let chosen = null;                // la que se ha pulsado: al quitarse el botón ya no se vuelve a la de antes
+    const aim = (lever) => { if (!sent) v.surprise.aim?.(lever ?? chosen); };          // la vía que se está mirando se enciende en el mapa
     put(acts, settle(h('div.tb-dests.tb-choices.via-palanca', LEVERS.map((lever) => {
-      const b = choice({ cls: game.now.lever === lever ? '.es-ahora' : '', ico: v.leverIcon(lever), label: v.leverName(lever), aria: `${v.leverName(lever)}${game.now.lever === lever ? ', como está ahora' : ''}. ${takes(lever)}`, sub: pics(lever), act: `palanca-${lever}`, go: () => send('lever', { lever }) });
+      const b = choice({ cls: game.now.lever === lever ? '.es-ahora' : '', ico: v.leverIcon(lever), label: v.leverName(lever), aria: `${v.leverName(lever)}${game.now.lever === lever ? ', como está ahora' : ''}. ${takes(lever)}`, sub: pics(lever), act: `palanca-${lever}`, go: () => { aim(chosen = lever); send('lever', { lever }); } });
       for (const t of ['pointerenter', 'focus']) b.addEventListener(t, () => aim(lever)); for (const t of ['pointerleave', 'blur']) b.addEventListener(t, () => aim(null));
       return b;
     }))));
@@ -240,6 +236,7 @@ export function TurnCard(env, v) {
     update(game) {
       const now = `${game.id}:${game.seq}`, again = key === now;
       clock.set(['turno', 'numero', 'destino', 'palanca', 'planeta'].includes(game.phase) ? game : null);
+      if (game.phase !== 'palanca') v.whole(false);
       if (again) { paintItem(game); return; }
       key = now; clear(); el.dataset.phase = game.phase === 'destino' && mine ? 'elige' : game.phase;
       const p = v.pawns[shown];

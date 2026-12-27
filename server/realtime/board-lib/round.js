@@ -5,9 +5,8 @@
 //   liveSpec(ctxGame)                el de ahora: en el solar, con la órbita como esté
 //   newGame({ id, config, mapa, packs, players }, rnd)   el estado inicial: baraja en qué estación cae cada planeta y el orden de los turnos
 //   seen(game)                       los jugadores como los quieren las reglas: quien se ha ido, con `away`
-//   endTurn(ctxGame)                 { game, events }     el tren, si toca (desde la ronda 2 y si quien jugaba sigue en la partida)
 //   nextTurn(ctxGame)                { turn, events } | { roundOver:true, events } | { nobody:true, events }     salta a quien se ha ido, descansa o ya ha llegado
-//   endRound(ctxGame, rnd, { timeUp })   { game, events, next:'fin'|'ballena'|'mini'|'ronda' }     en este orden: ¿se acaba? · la órbita gira o viene la ballena · minijuego · otra ronda
+//   endRound(ctxGame, rnd, { timeUp })   { game, events, next:'fin'|'ballena'|'mini'|'ronda' }     en este orden: ¿se acaba? · gira la órbita, pasa el tren o viene la ballena · minijuego · otra ronda
 //   beginRound(ctxGame)              { game, events }     la ronda siguiente, con lo que habrá al acabarla
 //   whaleTrip(ctxGame, rides)        { game, events }     rides: { [id]: { right, choice } }
 //   finalOf(game, { solo, timeUp })  { reason, winners:[ids] }     solo: se han ido los demás; si alguien había llegado ya, gana igual
@@ -59,13 +58,6 @@ const place = (game, spec, moves) => ({
   ...game, players: game.players.map((p, i) => { const m = moves.find((x) => x.player === i); return m ? { ...p, cell: m.to, brought: lacks(spec, m.to, p) } : p; }),
 });
 
-export function endTurn({ game, spec }) {
-  const { trip } = game, who = game.players[game.turn];
-  if (trip.mechanic !== 'tren' || trip.round < 2 || !who || !active(who)) return { game, events: [] };
-  const { train, path, moves, passed } = moveTrain(spec, trip.train, seen(game));
-  return { game: place({ ...game, trip: { ...trip, train } }, spec, moves), events: [{ t: 'tren', path, moves, passed, train }] };
-}
-
 export function nextTurn({ game }) {
   const events = [];
   if (!game.players.some(active)) return { nobody: true, events };
@@ -87,6 +79,11 @@ export function endRound({ game, spec }, rnd, { timeUp = false } = {}) {
     const moves = spun.moves.map((m, player) => ({ player, ...m })).filter((m) => !game.players[m.player].gone);
     next = place({ ...game, trip: spun.trip }, liveSpec({ game: { ...game, trip: spun.trip }, spec }), moves.filter((m) => m.moved));
     events.push({ t: 'giro', spin, offset: spun.trip.orbit.offset, next: spun.trip.orbit.spin, moves });
+  }
+  if (game.trip.mechanic === 'tren') {
+    const ride = moveTrain(spec, game.trip.train, game.players);
+    next = place(game, spec, ride.moves);
+    events.push({ t: 'tren', ...ride });
   }
   return { game: next, events, next: game.agenda ?? 'ronda' };
 }

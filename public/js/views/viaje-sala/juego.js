@@ -41,11 +41,12 @@ const TIPS = {
   estrella: 'Quien acierte aquí gana. ¡Pero la ronda se termina, y aún pueden llegar más!',
   ballena: '¡Viene la ballena! Si aciertas, te lleva a la estación que elijas.',
   orbita: 'Al acabar la ronda, la órbita gira y te lleva. Si pasas por tu estación, te bajas.',
-  tren: 'Si el tren te alcanza, te lleva a la estación.',
-  palanca: 'Has pasado por el cruce: decides por dónde irá el tren.',
+  tren: 'Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación. Si pasas por el cruce, tú eliges qué vía se enciende.',
   objeto: 'Tienes un truco para el dado. Úsalo en tu turno, cuando quieras.',
   reloj: 'Ya no queda tiempo: se acaba esta ronda y gana quien más emblemas tenga.',
 };
+/** Cuántos han jugado ya esta ronda, para los billetes del tren: quien está en su turno cuenta desde que se ha movido. */
+const playedOf = ({ turn, phase }) => (turn === null ? 0 : turn + (['turno', 'numero', 'destino'].includes(phase) ? 0 : 1));
 const still = (base) => ({ spec: () => base, update() {}, preview: () => null, play: () => Promise.resolve(), tell: () => '', finish() {}, pause() {}, destroy() {} });
 
 export function GameScreen(env, { fresh = false } = {}) {
@@ -85,13 +86,13 @@ export function GameScreen(env, { fresh = false } = {}) {
     packOf: (id) => v.packs.find((p) => p.id === id) ?? null,
     hasAll: (p) => hasAllEmblems(v.plan, p.emblems),
     names: (list) => listOf(list),
-    /** A quién lleva el mapa y a dónde: [{ player, to }] → «¡Te lleva a Vital, con Leo! Y a Noa a Cronos». Sin `to`, solo a quién. Vacío si a nadie. */
-    takes(rides) {
-      const me = rides.find((m) => m.player === v.index), to = (m) => { const c = m.to == null ? null : v.spec().cells[m.to]; return c?.pack ? ` a ${shortName(c.pack)}` : ''; }, by = new Map();
+    /** A quién lleva el mapa y a dónde: [{ player, to }] → «¡Te lleva a Vital, con Leo! Y a Noa a Cronos». Sin `to`, solo a quién. Vacío si a nadie. would: «Te llevaría…», mientras se elige. */
+    takes(rides, would = false) {
+      const me = rides.find((m) => m.player === v.index), to = (m) => { const c = m.to == null ? null : v.spec().cells[m.to]; return c ? ` a ${c.pack ? shortName(c.pack) : 'la puerta dorada'}` : ''; }, by = new Map();
       for (const m of rides) if (m !== me) by.set(to(m), [...(by.get(to(m)) ?? []), pawns[m.player].name]);
       const same = me && to(me) ? by.get(to(me)) : null; if (same) by.delete(to(me));
-      const rest = [...by].map(([where, who]) => `${listOf(who)}${where}`);
-      return [me ? `¡Te lleva${to(me)}${same ? `, con ${listOf(same)}` : ''}!` : '', rest.length ? `${me ? 'Y' : 'Se lleva'} a ${listOf(rest)}` : ''].filter(Boolean).join(' ');
+      const rest = [...by].map(([where, who]) => `a ${listOf(who)}${where}`);
+      return [me ? `¡Te ${would ? 'llevaría' : 'lleva'}${to(me)}${same ? `, con ${listOf(same)}` : ''}!` : '', rest.length ? `${me ? 'Y' : would ? 'Se llevaría' : 'Se lleva'} ${listOf(rest)}` : ''].filter(Boolean).join(' ');
     },
     askLeft: () => question.leaving,
     /** De pie, los lazos del ocho están arriba y abajo. */
@@ -145,7 +146,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   let tipTimer = 0;
   const tipLumi = createGuide({ size: 64, mood: 'point' }), tipText = h('p'), tipEl = h('button.via-aviso', { type: 'button', hidden: true, 'on:click': () => nextTip() }, h('span.via-aviso__lumi', { aria: { hidden: 'true' } }, tipLumi.el), tipText, h('span.via-aviso__ok', { aria: { hidden: 'true' } }, uiIcon('cruz', { size: 18 })));
   /** `on`: casillas donde pasa lo que se explica. Si están en la parte de abajo del mapa, el aviso sale arriba para no taparlo. */
-  function tip(id, on = []) { const text = learn(id); if (text) { queue.push({ text, high: on.some((c) => base.cells[c].y > base.H * 0.5) }); if (tipEl.hidden) nextTip(); } }
+  function tip(id) { const text = learn(id); if (text) { queue.push(text); if (tipEl.hidden) nextTip(); } }
   /** El texto, si es la primera vez que pasa; desde entonces, nada. */
   function learn(id) {
     if (seen.has(id) || !TIPS[id]) return '';
@@ -154,10 +155,10 @@ export function GameScreen(env, { fresh = false } = {}) {
   }
   function nextTip() {
     clearTimeout(tipTimer);
-    const { text, high = false } = (question.open ? null : queue.shift()) ?? {};          // con una pregunta delante no se tapa nada: esperan a que se cierre
+    const text = question.open ? null : queue.shift();          // con una pregunta delante no se tapa nada: esperan a que se cierre
     tipEl.hidden = !text;
     if (!text) return;
-    tipEl.classList.toggle('es-alto', high); tipText.textContent = text; tipEl.setAttribute('aria-label', `${text} Cerrar`);
+    tipText.textContent = text; tipEl.setAttribute('aria-label', `${text} Cerrar`);
     if (!reducedMotion()) tipEl.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
     tipTimer = setTimeout(nextTip, Math.max(5200, text.length * 85));
   }
@@ -219,7 +220,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     v.board.setTokens(pawns); markGone();
     v.cam = boardCamera(stage, v.board, { zoom: 1.6, minCell: 46, onChange: (z) => { zoomBtn.setAttribute('aria-pressed', String(z)); zoomBtn.setAttribute('aria-label', z ? 'Ver todo el mapa' : 'Acercar el mapa'); zoomTxt.textContent = z ? 'Ver todo' : 'Acercar'; }, onMove: () => syncMe() });
     if (zoomed ?? (base.vertical || mqLow.matches)) v.cam.set(true);
-    let s; try { s = await mountSurprise(v.board, { mechanic, base, trip: game.trip, players: pawns, you: you.index ?? -1, calm: reducedMotion() }); } catch (e) { console.warn('[El Gran Viaje] sin la sorpresa del mapa:', e.message); s = still(base); }
+    let s; try { s = await mountSurprise(v.board, { mechanic, base, trip: game.trip, players: pawns, you: you.index ?? -1, calm: reducedMotion(), stage, played: playedOf(game), sides: game.now?.sides, sound: (name) => ctx.sfx.play(name) }); } catch (e) { console.warn('[El Gran Viaje] sin la sorpresa del mapa:', e.message); s = still(base); }
     if (dead || mine !== boards) { s.destroy(); return; }
     v.surprise = s; rebuild = false; player.mend(); pauseBoard(); v.turnCard.redo(); syncPassBox();
   }
@@ -247,7 +248,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     const { game } = snap;
     game.players.forEach((p, i) => { Object.assign(pawns[i], p, { item: itemOf(p), hits: hitsOf(p), emblems: [...p.emblems] }); });
     v.round = game.trip.round; v.agenda = game.agenda;
-    v.surprise.update({ trip: game.trip, players: pawns, agenda: game.agenda, last: game.lastRound });
+    v.surprise.update({ trip: game.trip, players: pawns, agenda: game.agenda, last: game.lastRound, played: playedOf(game), sides: game.now?.sides });
     markGone(); v.board.place(); v.passes.forEach((c) => c.refresh());
     v.setTurn(game.turn, { quiet: true });
     paintSeats(snap); paintHead();
@@ -371,7 +372,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   async function build() {
     await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css'].map((c) => useCss(c)));
     await loadMap(g0.mapa);
-    if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => { v.leverEl = m.leverEl; }, () => {});
+    if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => { v.leverEl = m.leverEl; v.ridesEl = m.ridesEl; }, () => {});
     if (dead) return;
     v.packs = tripPacks(g0.packs.map((id) => first.room.packs.find((p) => p.id === id)).filter(Boolean));
     v.plan = boardSpec(boardLayout({ mapa: g0.mapa, planets: v.packs.length }), v.packs); v.words = mapWords(v.plan);

@@ -6,7 +6,7 @@ import { EXAMPLES } from '../../public/dev/viaje-ejemplos.js';
 import * as R from '../../server/realtime/board-lib/round.js';
 import * as T from '../../server/realtime/board-lib/turn.js';
 import { BOARD_TIMINGS, mergeTimings } from '../../server/realtime/board-lib/timings.js';
-import { leverSides } from '../../shared/tablero/mecanicas.js';
+import { leverSides, trainPath } from '../../shared/tablero/mecanicas.js';
 import { MAPS } from '../../shared/tablero/mapas/datos.js';
 import { MENTIONS } from '../../shared/tablero/online.js';
 import { luckyNumbers, reachable } from '../../shared/tablero/reglas.js';
@@ -71,17 +71,16 @@ describe('el turno', () => {
       }
     }
   });
-  it('la palanca solo se pregunta si a cada lado pasa algo distinto', () => {
-    const { game, rnd } = newGame({ mapa: 'juguete' }), at = (train, cells) => ({ ...game, trip: { ...game.trip, round: 3, train }, players: game.players.map((p, i) => ({ ...p, cell: cells[i] })) });
-    const cross = (g) => T.go(ctxOf(g), { retry: null, used: null, options: [{ id: 1, path: [0, 1] }] }, 1, rnd), seen = new Set();
-    for (let train = 0; train <= 30; train++) for (let other = 1; other <= 30; other++) {
-      const g = at({ at: train, lever: 'derecha' }, [30, other, 30]), after = cross(g), sides = leverSides(R.specFor(g), g.trip, [{ ...g.players[0], cell: 1 }, ...g.players.slice(1)], 0);
-      const same = JSON.stringify(sides.izquierda) === JSON.stringify(sides.derecha);
-      assert.equal(after.phase === 'palanca', !same, `tren en ${train}, otra ficha en ${other}`);
-      if (after.phase === 'palanca') { assert.deepEqual(after.now.sides, sides); assert.equal(T.lever(ctxOf(after.game), after.now, null, rnd).now.sides, null); }
-      seen.add(after.phase);
+  it('la palanca se pregunta siempre que se pasa por el cruce o se cae en él, menos en la última ronda', () => {
+    const { game, rnd } = newGame({ mapa: 'juguete' }), at = put(game, 0, { cell: 30 }), cross = (g, path) => T.go(ctxOf(g), { retry: null, used: null, options: [{ id: path.at(-1), path }] }, path.at(-1), rnd);
+    for (const path of [[0], [0, 1]]) {
+      const after = cross(at, path);
+      assert.equal(after.phase, 'palanca');
+      assert.deepEqual(after.now.sides, leverSides(R.specFor(at), after.game.players, 0));
+      assert.equal(T.lever(ctxOf(after.game), after.now, null, rnd).now.sides, null);
+      assert.notEqual(cross({ ...at, lastRound: true }, path).phase, 'palanca');
     }
-    assert.ok(seen.has('palanca') && seen.size > 1);
+    assert.notEqual(cross(put(game, 0, { cell: 1 }), [2]).phase, 'palanca');
   });
   it('lo que se elige solo no aleja nunca de la Gran Estrella con todos los emblemas', () => {
     for (const [mapa, cell, want] of [['juguete', 32, 33], ['estelar', 40, 41]]) {          // los dos casos que salieron en las pruebas
@@ -138,8 +137,7 @@ describe('el turno', () => {
             else step = T.afterAnswer(c, now, rnd() < 0.7, { rnd });
             assert.deepEqual(JSON.parse(JSON.stringify(step.now)), JSON.parse(JSON.stringify(step.now)));
           }
-          const train = R.endTurn(ctxOf(step.game));
-          game = train.game;
+          game = step.game;
           turns += 1;
           assert.ok(game.players.every((p) => R.specFor(game).cells[p.cell] && p.emblems.length <= game.packs.length && new Set(p.emblems).size === p.emblems.length));
         }
@@ -229,12 +227,11 @@ describe('la ronda', () => {
     assert.equal(R.nextTurn(ctxOf({ ...g, turn: 4 })).roundOver, true);
     assert.equal(R.nextTurn(ctxOf({ ...g, players: g.players.map((p) => ({ ...p, away: true })) })).nobody, true);
   });
-  it('el tren: desde la segunda ronda, y no por quien descansa', () => {
-    const { game } = newGame({ mapa: 'juguete' }), second = { ...game, trip: { ...game.trip, round: 2 } };
-    assert.deepEqual(R.endTurn(ctxOf(game)).events, []);
-    assert.equal(R.endTurn(ctxOf(second)).events[0].t, 'tren');
-    assert.deepEqual(R.endTurn(ctxOf(put(second, 0, { away: true }))).events, []);
-    assert.deepEqual(R.endTurn(ctxOf(put(second, 0, { gone: true }))).events, []);
+  it('el tren sale al acabar cada ronda, también la primera, y lleva a quien descansa pero no a quien se ha ido', () => {
+    const { game } = newGame({ mapa: 'juguete' }), at = put(put(put(game, 0, { cell: 17, away: true }), 1, { cell: 18 }), 2, { cell: 19, away: true, gone: true });
+    const { game: after, events } = R.endRound(ctxOf(at), () => 0);
+    assert.deepEqual(events, [{ t: 'tren', path: trainPath('izquierda'), moves: [{ player: 0, from: 17, to: 21 }, { player: 1, from: 18, to: 21 }] }]);
+    assert.deepEqual(after.players.slice(0, 3).map((p) => [p.cell, p.brought]), [[21, true], [21, true], [19, false]]);
   });
   it('en la última ronda no hay ni giro, ni ballena, ni minijuego', () => {
     for (const { id: mapa } of MAPS) for (const over of [{ done: [0] }, {}]) {

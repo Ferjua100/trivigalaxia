@@ -261,10 +261,9 @@ export function createGame(hub) {
   function endTurn(room, events) {
     const actor = actorOf(room), pawn = room.game.players[room.game.turn];
     if (isIn(pawn) && actor.connected) actor.idle = room.game.now?.touched ? 0 : actor.idle + 1;
-    const train = R.endTurn(ctxGame(room));                                       // sale también por el turno en el que empieza a descansar
-    room.game = { ...train.game, now: null, question: null };
+    room.game = { ...room.game, now: null, question: null };
     if (!pawn.gone && actor.idle >= BOARD_TIMES.idleTurns) room.game.players[room.game.turn].away = true;
-    return nextTurn(room, [...events, ...train.events]);
+    return nextTurn(room, events);
   }
   /** A quien le toque. Quien descansa se salta; si descansan todos, la partida se para hasta que alguien toque algo. */
   function nextTurn(room, events) {

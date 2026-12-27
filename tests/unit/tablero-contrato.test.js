@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as online from '../../shared/tablero/online.js';
 import { CONTROL, MAX_DIFFICULTY } from '../../shared/constants.js';
 import { boardLayout, boardSpec, reachable, MAPS } from '../../shared/tablero/mapas/datos.js';
-import { ITEMS, moveTrain, orbitCarry, specAt, whaleStops } from '../../shared/tablero/mecanicas.js';
+import { ITEMS, leverSides, moveTrain, orbitCarry, specAt, whaleStops } from '../../shared/tablero/mecanicas.js';
 import { landing, turnStart } from '../../shared/tablero/reglas.js';
 import { GAMES, miniOrder } from '../../server/realtime/board-lib/minis/index.js';
 import { BOARD_TIMINGS, mergeTimings } from '../../server/realtime/board-lib/timings.js';
@@ -136,8 +136,10 @@ test('los ejemplos cumplen las reglas: destinos, tren, giro y ballena salen de l
   assert.equal(turnStart(toy.now, turno.game.players[0].cell, turno.game.players[0]).retry.id, turno.game.now.retry);
   assert.equal(landing(toy.now, pregunta.game.players[0].cell, pregunta.game.players[0]).emblem, pregunta.game.question.packId);
   const ride = tren.game.events.find((e) => e.t === 'tren');
-  const moved = moveTrain(toy.now, destino.game.trip.train, tren.game.players.map((p, i) => ({ ...p, cell: ride.moves.find((m) => m.player === i)?.from ?? p.cell })));
-  assert.deepEqual({ path: moved.path, moves: moved.moves, passed: moved.passed, train: moved.train }, { path: ride.path, moves: ride.moves, passed: ride.passed, train: ride.train });
+  const moved = moveTrain(toy.now, tren.game.trip.train, tren.game.players.map((p, i) => ({ ...p, cell: ride.moves.find((m) => m.player === i)?.from ?? p.cell })));
+  assert.deepEqual({ t: 'tren', ...moved }, ride);
+  const { palanca } = EXAMPLES;
+  assert.deepEqual(leverSides(toy.now, palanca.game.players, palanca.game.turn), palanca.game.now.sides);
   const spin = giro.game.events[0], sun = specOf(giro.game);
   spin.moves.forEach(({ player, ...move }) => {
     assert.deepEqual(orbitCarry(sun.base, giro.game.players[player], spin.spin, move.from), move);

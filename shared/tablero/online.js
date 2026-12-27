@@ -164,12 +164,12 @@ export const answerMs = (difficulty, t) => Math.round(DIFFICULTIES[difficulty].s
  */
 export const ANIM = freezeAll({
   ronda: 1600, anuncio: 1400, turno: 700, salta: 1200, objeto: 1000,
-  dado: 1600, paso: 340, llega: 220, remolino: 1500, cometa: 1000, estrella: 1500, palanca: 700,
+  dado: 1600, paso: 340, llega: 220, remolino: 1500, cometa: 1000, estrella: 1500, palanca: 1400,
   pregunta: 1500, emblema: 2600,
-  tren: { sale: 700, paso: 300, sube: 500, baja: 600 }, giro: { conGente: 2600, vacio: 1000 }, ballena: { viaje: 5200, vacia: 3000 },
+  tren: { conGente: 8000, vacio: 2600 }, giro: { conGente: 2600, vacio: 1000 }, ballena: { viaje: 5200, vacia: 3000 },
   justo: 900, estrellita: 700, regalo: 1700,
   mini: 900, premio: 900, baja: 900, fin: 1200,
-  first: { anuncio: 2000, tren: 1600, giro: 2000, remolino: 1200, cometa: 1200 },      // lo que se añade la primera vez de la partida (`first: true` en el suceso)
+  first: { anuncio: 2000, tren: 3400, giro: 2000, remolino: 1200, cometa: 1200 },      // lo que se añade la primera vez de la partida (`first: true` en el suceso)
   max: 14_000,                           // tope de una tanda entera
 });
 export const EVENT_TYPES = Object.freeze(['ronda', 'anuncio', 'turno', 'salta', 'objeto', 'dado', 'mueve', 'remolino', 'cometa', 'estrella', 'palanca', 'pregunta', 'emblema', 'tren', 'giro', 'ballena', 'mini', 'premio', 'justo', 'estrellita', 'regalo', 'baja', 'fin']);
@@ -178,7 +178,7 @@ export const eventMs = (event) => usualMs(event) + (event.first ? ANIM.first[eve
 function usualMs(event) {
   switch (event.t) {
     case 'mueve': return event.path.length * ANIM.paso + ANIM.llega;
-    case 'tren': return ANIM.tren.sale + event.path.length * ANIM.tren.paso + (event.moves.length ? ANIM.tren.sube + ANIM.tren.baja : 0);
+    case 'tren': return event.moves.length ? ANIM.tren.conGente : ANIM.tren.vacio;
     case 'giro': return event.moves.some((m) => m.moved) ? ANIM.giro.conGente : ANIM.giro.vacio;
     case 'ballena': return event.moves.some((m) => m.moved) ? ANIM.ballena.viaje : ANIM.ballena.vacia;
     default:

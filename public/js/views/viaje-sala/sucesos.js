@@ -43,28 +43,21 @@ export function createPlayer(v) {
 
   /**
    * Lo que mueve el mapa entre turno y turno. Se cuenta con una frase y un dibujo, en la tarjeta y encima del mapa, y no empieza hasta que se ha ido
-   * lo que lo tapaba (la pregunta); la primera vez de la partida, además, espera a que dé tiempo a leerlo. En el móvil la cámara va con el tren.
+   * lo que lo tapaba (la pregunta); la primera vez de la partida, además, espera a que dé tiempo a leerlo. En el móvil la cámara encuadra `look`: el lazo entero del tren.
    */
-  const surprise = async (e, ms, title, text, icon, { along = null, usual = ms } = {}) => {
+  const surprise = async (e, ms, title, text, icon, { look = null, usual = ms } = {}) => {
     const mine = epoch, lead = Math.min(ms * 0.45, Math.max(v.askLeft(), e.first ? Math.min(1100, ms - usual) : 0)), left = ms - lead - 150;
     v.turnCard.between(title, text, icon()); v.say(text);
     v.banner({ text, icon: icon(), ms: Math.max(700, Math.min(2600, ms - 300)), top: true });
-    if (along && v.cam.on) v.follow(along[0]); else v.whole(true);
+    if (look && v.cam.on) v.cam.fit(look, { pad: 60 }); else v.whole(true);
     if (lead) await wait(lead);
     if (mine !== epoch) return;
-    if (along && v.cam.on) ride(along, left, e.moves.length, () => mine === epoch);
     const run = v.surprise.play(e, { ms: left });
     carried(e);                       // el tablero vuelve a mirar dónde está cada ficha cuando acaba
     await run;
     v.whole(false);
   };
-  /** La cámara, de casilla en casilla con el tren. */
-  async function ride(path, ms, stops, on) {
-    const T = ANIM.tren, all = T.sale + path.length * T.paso + (stops ? T.sube + T.baja : 0), step = ms * T.paso / all;
-    await wait(ms * T.sale / all);
-    for (const id of path) { if (!on()) return; v.follow(id); await wait(step); }
-  }
-  const riders = (e) => e.moves.filter((m) => m.moved !== false && m.from !== m.to), jumps = (n) => (n === 1 ? '1 casilla' : `${n} casillas`);
+  const riders = (e) => e.moves.filter((m) => m.moved !== false && m.from !== m.to);
 
   /** Quien presenta los minijuegos: el guía de quien mira. */
   const host = () => guideEl({ size: null, mood: 'happy' });
@@ -155,8 +148,8 @@ export function createPlayer(v) {
     },
     async tren(e, ms) {
       const up = riders(e);
-      v.tip('tren', e.path); sound('whoosh');
-      await surprise(e, ms, 'Pasa el tren', up.length ? v.takes(up) : `Avanza ${jumps(e.path.length)}. ¡Nadie a bordo!`, trainPic, { along: e.path, usual: eventMs({ ...e, first: false }) });
+      // la primera vez lo explica el propio dibujo, y el silbato suena cuando arranca (sorpresas/tren.js)
+      await surprise(e, ms, '¡Sale el tren!', up.length ? v.takes(up) : 'Da la vuelta vacío. ¡Nadie a bordo!', trainPic, { look: e.path });
     },
     async giro(e, ms) {
       const up = riders(e);

@@ -177,7 +177,7 @@ function holdPhase(srv, phase) {
   hub.holding = true;
 }
 /** Una partida jugada por robots hasta llegar a esa fase, donde se paran. `go()` los suelta para que la acaben; con `mute`, no hacen nada más. */
-export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = phase === 'palanca' ? 0.02 : 0.45 } = {}) {      // la palanca solo se pregunta si cambia algo: sin acertar casi nada, la partida no se acaba antes de que salga
+export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = 0.45 } = {}) {
   const { hub } = srv, before = hub.timings;
   if (phase === 'mini-juega') hub.minis = fakeMinis({ parts: [{ id: 'jugar', ms: 300_000 }, { id: 'jugar', ms: 300_000 }] });
   else hub.minis = fakeMinis();
@@ -231,7 +231,7 @@ const keys = (o) => Object.keys(o).sort().join();
 const NOW_KEYS = { turno: 'brought,final,retry', numero: 'item,numbers', destino: 'comet,item,n,options,roll', palanca: 'lever,sides', planeta: 'packs' };
 const EVENT_KEYS = {
   ronda: 'agenda,n,t', anuncio: 'first?,t,what', turno: 'player,t', salta: 'player,t', objeto: 'item,player,t', dado: 'guessed?,n,player,second?,t', mueve: 'path,player,t', remolino: 'first?,from,player,t,to',
-  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed,path,t,train', giro: 'first?,moves,next,offset,spin,t',
+  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,path,t', giro: 'first?,moves,next,offset,spin,t',
   ballena: 'moves,t', mini: 'id,t', premio: 'items,t', justo: 'cells,n,player,t', estrellita: 'hits,player,t', regalo: 'item,player,t', baja: 'player,t', fin: 't',
 };
 const QUESTION = 'answered,kind,packId,tries,try,why';

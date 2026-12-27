@@ -13,8 +13,6 @@ import { eventMs } from '/shared/tablero/online.js';
 const h = (tag, props, kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props ?? {})) { if (v == null || v === false) continue; if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } e.append(...[].concat(kids ?? []).filter(Boolean)); return e; };
 const PACKS = { 6: ['historia', 'oceanos', 'records', 'deportes', 'geometria', 'cuerpo'], 4: ['historia', 'oceanos', 'records', 'cuerpo'], 3: ['oceanos', 'records', 'geometria'] };
 const CAST = [['Vega', 'zip'], ['Leo', 'dino'], ['Nora', 'astro'], ['Hugo', 'mago'], ['Irene', 'rayo'], ['Sami', 'pompa']];
-/** Lo que durarán los sucesos del tren cuando ANIM lo diga (UNION.md): hasta entonces, eventMs() cuenta los del tren de antes. */
-const TREN = { tren: (e) => (e.moves.length ? 8000 : 2600) + (e.first ? 3400 : 0), palanca: () => 1400 };
 const WHERE = { estelar: [2, 9, 17, 24, 30, 5], solar: [21, 24, 26, 9, 21, 29], juguete: [17, 26, 18, 9, 0, 13] };
 
 async function mount(host) {
@@ -47,7 +45,7 @@ async function mount(host) {
   const mounted = performance.now() - t0;
   /** Un suceso, como llega en game.events: se reproduce y después la partida guarda el resultado. */
   async function run(event, next = {}) {
-    const ms = TREN[event.t]?.(event) ?? eventMs(event), from = performance.now();
+    const ms = eventMs(event), from = performance.now();
     say.textContent = '';
     const p = surprise.play(event, { ms });
     say.textContent = event.t === 'tren' ? '' : surprise.tell(event);      // el tren pone su propio cartel

@@ -100,8 +100,8 @@ test('si el tren lleva a más gente a tu misma estación, se dice una vez', OPTS
   });
   await page.waitForSelector('.via-palanca');
   const textos = (await page.locator('.via-palanca .tb-dest').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))).join(' / ');
-  assert.match(textos, /¡Te lleva a (\S+), con \S+ y \S+!/);
-  assert.match(textos, /¡Te lleva a \S+!/);
+  assert.match(textos, /¡Te llevaría a (\S+), con \S+ y \S+!/);
+  assert.match(textos, /¡Te llevaría a \S+!/);
   assert.doesNotMatch(textos, /Y a /);
   assert.deepEqual(fallos, []);
 });

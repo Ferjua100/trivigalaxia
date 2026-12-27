@@ -6,11 +6,14 @@ import { fail } from './text.js';
 
 /** En qué grupo se enseña cada mapa, en este orden. Uno que no esté aquí sale al final, en «Otros». */
 const FAMILIES = [
-  ['espana', 'España', ['espana-comunidades', 'espana-provincias', 'espana-ciudades', 'espana-rios', 'espana-relieve', 'espana-vecinos', 'islas-canarias', 'islas-baleares', 'mapa-tiempo']],
-  ['europa', 'Europa', ['europa', 'europa-de-cerca', 'europa-rios', 'europa-mares']],
-  ['mundo', 'El mundo', ['mundo-continentes', 'mundo-paises', 'america-del-norte', 'america-del-sur', 'africa', 'asia', 'mundo-lineas', 'mundo-coordenadas']],
-  ['planos', 'Planos', ['casa', 'habitacion', 'clase', 'cole', 'parque', 'zoo', 'prado', 'barrio', 'barrio-calles', 'metro']],
-  ['orientarse', 'Orientarse', ['rosa-vientos', 'rosa-16', 'callejero', 'isla-tesoro', 'puntos-ejes', 'senderos', 'ruta-coche', 'curvas-nivel']],
+  ['espana', 'España', ['espana-comunidades', 'espana-provincias', 'espana-ciudades', 'espana-rios', 'espana-relieve', 'espana-vecinos', 'islas-canarias', 'islas-baleares', 'mapa-tiempo',
+    'espana-parques', 'espana-picos', 'espana-cabos', 'espana-climas', 'camino-de-santiago']],
+  ['europa', 'Europa', ['europa', 'europa-de-cerca', 'europa-norte', 'europa-este', 'mediterraneo', 'islas-britanicas', 'europa-capitales', 'europa-rios', 'europa-montanas', 'europa-mares']],
+  ['mundo', 'El mundo', ['mundo-continentes', 'mundo-paises', 'globo-terraqueo', 'america-del-norte', 'caribe', 'america-del-sur', 'america-capitales', 'africa', 'africa-capitales', 'asia', 'sudeste-asiatico', 'asia-capitales', 'oceania', 'polo-norte', 'polo-sur',
+    'mundo-rios', 'mundo-montanas', 'mundo-volcanes', 'mundo-desiertos', 'mundo-mares', 'mundo-estrechos', 'mundo-islas', 'mundo-peninsulas', 'animales-del-mundo', 'vuelta-al-mundo', 'mundo-lineas', 'mundo-coordenadas', 'mundo-husos']],
+  ['planos', 'Planos', ['casa', 'habitacion', 'clase', 'cole', 'parque', 'zoo', 'prado', 'barrio', 'barrio-calles', 'metro',
+    'granja', 'supermercado', 'museo', 'castillo', 'estacion', 'aeropuerto', 'puerto', 'parque-atracciones']],
+  ['orientarse', 'Orientarse', ['rosa-vientos', 'rosa-16', 'callejero', 'isla-tesoro', 'puntos-ejes', 'senderos', 'laberinto', 'ruta-coche', 'curvas-nivel', 'formas-del-paisaje', 'fondo-del-mar']],
 ];
 const OTHERS = ['otros', 'Otros'];
 /** Cómo se llaman los sitios de la chincheta «Estás aquí» que no son una zona del mapa. */
@@ -24,6 +27,21 @@ const POINT_NAMES = {
     'x1-y2': 'la calle de la Luna con la calle del Río', 'x2-y2': 'la calle del Sol con la calle del Río', 'x3-y2': 'la calle de la Estrella con la calle del Río',
     'puerta-del-cole': 'la puerta del cole', 'puerta-de-la-estacion': 'la puerta de la estación', 'puerta-del-mercado': 'la puerta del mercado',
   },
+  'mundo-montanas': { everest: 'el Everest', aconcagua: 'el Aconcagua', kilimanjaro: 'el Kilimanjaro', 'mont-blanc': 'el Mont Blanc', denali: 'el Denali', elbrus: 'el Elbrús', 'monte-cook': 'el monte Cook' },
+  'europa-montanas': { 'mont-blanc': 'el Mont Blanc', elbrus: 'el Elbrús', olimpo: 'el monte Olimpo', 'ben-nevis': 'el Ben Nevis', aneto: 'el Aneto', galdhopiggen: 'el Galdhøpiggen' },
+  'mundo-husos': { 'los-angeles': 'Los Ángeles', chicago: 'Chicago', 'nueva-york': 'Nueva York', 'rio-de-janeiro': 'Río de Janeiro', londres: 'Londres', roma: 'Roma', 'el-cairo': 'El Cairo', pekin: 'Pekín', tokio: 'Tokio', sidney: 'Sídney' },
+  'islas-britanicas': { londres: 'Londres', edimburgo: 'Edimburgo', cardiff: 'Cardiff', belfast: 'Belfast', dublin: 'Dublín', 'lago-ness': 'el lago Ness', stonehenge: 'Stonehenge' },
+  'espana-climas': { 'a-coruna': 'A Coruña', bilbao: 'Bilbao', valladolid: 'Valladolid', madrid: 'Madrid', valencia: 'Valencia', sevilla: 'Sevilla', almeria: 'Almería', 'las-palmas-de-gran-canaria': 'Las Palmas de Gran Canaria' },
+  aeropuerto: { entrada: 'la entrada', salida: 'la salida', centro: 'el centro de la terminal' },
+  estacion: { entrada: 'la entrada', 'pasarela-sur': 'el pie de la pasarela' },
+  museo: { entrada: 'la entrada' },
+  granja: { entrada: 'la entrada', cruce: 'el cruce de los caminos' },
+  castillo: { puerta: 'la puerta del castillo', pozo: 'el pozo del patio' },
+  supermercado: { entrada: 'la entrada', 'pasillo-1': 'el pasillo de la izquierda', 'pasillo-2': 'el pasillo de la derecha' },
+  puerto: { entrada: 'la entrada', bocana: 'la entrada de los barcos' },
+  'parque-atracciones': { entrada: 'la entrada', plaza: 'la plaza del centro' },
+  laberinto: { entrada: 'la entrada', 'cruce-sur': 'el primer cruce', 'cruce-oeste': 'el cruce del oeste', 'cruce-este': 'el cruce del este', 'cruce-noroeste': 'el cruce del noroeste', 'cruce-noreste': 'el cruce del noreste' },
+  'fondo-del-mar': { velero: 'el velero', buceador: 'quien bucea', submarino: 'el submarino' },
 };
 const pointName = (map, key) => POINT_NAMES[map]?.[key] ?? key.replaceAll('-', ' ');
 

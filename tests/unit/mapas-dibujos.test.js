@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { MAP_LIMITS, mapFileErrors, mapPairErrors, readyMap, touchAt } from '../../shared/maps.js';
 import { MAPS } from '../../tools/images/maps/claves.mjs';
+import { SITIOS } from '../../tools/images/datos/sitios.mjs';
 
 const root = new URL('../../', import.meta.url), catalog = JSON.parse(readFileSync(new URL('content/maps.json', root), 'utf8'));
 const raw = (id) => readFileSync(new URL(`public/maps/${catalog[id].f}`, root), 'utf8');
@@ -19,7 +20,7 @@ function finger(map, x, y) {
   return { zone: hit.zone, taps };
 }
 
-test('están los 39 mapas de la lista cerrada, con sus zonas y sus puntos, ni una más ni una menos', () => {
+test('están todos los mapas de la lista cerrada, con sus zonas y sus puntos, ni una más ni una menos', () => {
   assert.deepEqual(Object.keys(catalog), Object.keys(MAPS));
   for (const [id, list] of Object.entries(MAPS)) {
     assert.deepEqual(Object.keys(catalog[id].zones), Object.keys(list.zones), id);
@@ -118,6 +119,18 @@ test('geografía: las ciudades caen en su zona', { skip: tools ? false : 'faltan
       const at = catalog[id].zones[key], [x, y] = project(place), zone = map.byNumber.get(at?.n);
       assert.ok(zone, `${id}: no hay «${key}»`);
       if (zone.line) { const near = finger(map, x, y); assert.equal(keyOf(id, near.zone), key, `${id}: ${key}`); } else assert.ok(inside(zone.rings, x, y), `${id}: ${key} no está en ${x.toFixed(0)},${y.toFixed(0)}`);
+    }
+  }
+});
+test('geografía: cada sitio de datos/sitios.mjs está donde se toca su zona, y cada punto, en su sitio', { skip: tools ? false : 'faltan los paquetes de tools/images' }, async () => {
+  for (const [id, places] of Object.entries(SITIOS)) {
+    if (!catalog[id]) continue; // aún sin dibujar: de que estén todos se ocupa la primera prueba
+    const { project } = (await import(`../../tools/images/maps/${id}.mjs`)).default(), map = ready.get(id);
+    assert.equal(typeof project, 'function', `${id}: el módulo devuelve también \`project\``);
+    for (const [key, place] of Object.entries(places)) {
+      const [x, y] = project(place), point = catalog[id].points?.[key];
+      if (point) assert.ok(Math.hypot(point[0] - x, point[1] - y) < 3, `${id}: el punto «${key}» no está en ${x.toFixed(0)},${y.toFixed(0)}`);
+      else assert.equal(keyOf(id, finger(map, x, y).zone), key, `${id}: en ${x.toFixed(0)},${y.toFixed(0)}`);
     }
   }
 });

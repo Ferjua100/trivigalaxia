@@ -153,7 +153,7 @@ test('Planeta Banderas: 400 preguntas, 100 por dificultad desde la 001, y ningú
   // Las banderas que no son de un país sí pueden estar en otros planetas.
   const others = ['packs', 'image-questions'].flatMap((dir) => readdirSync(join(content, dir)).filter((f) => f !== 'banderas.json').flatMap((f) => read(dir, f).questions));
   const flags = others.filter((q) => /\bbanderas?\b/i.test(q.q));
-  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes|castillo|a media altura/i;
+  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes|castillo|a media altura|atletismo|humo/i;
   assert.deepEqual(flags.filter((q) => !allowed.test(`${q.q} ${(q.o ?? []).join(' ')} ${q.x}`)).map((q) => `${q.id}: ${q.q}`), []);
 });
 

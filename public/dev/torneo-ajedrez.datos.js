@@ -1,6 +1,6 @@
 // Torneo de ajedrez · MUESTRA: la clase, las rondas y las partidas. Nombres inventados.
-// Las 19 personas, los emparejamientos y los puntos salen de un torneo jugado de mentira con las reglas del encargo (cuatro rondas y la Gran Final, cada cual
-// con quien va parecido, sin repetir pareja y descansando a suertes quien no haya descansado). Las partidas son legales de la primera jugada a la última:
+// Las 19 personas, los emparejamientos y los puntos son de un torneo de mentira con las reglas del encargo: tres rondas, cada cual con quien va parecido y sin
+// repetir pareja; luego las semifinales (1.ª con 4.ª y 2.ª con 3.ª) y la Gran Final. El resto juega a la vez, y descansa a suertes quien no haya descansado. Las partidas son legales de la primera jugada a la última:
 // las comprueba el motor del juego (shared/clasicos/ajedrez) al abrir la página. La de la final es una muy famosa: París, 1858.
 import { movesOf, replay } from '/shared/clasicos/ajedrez/partida.js';
 import { inCheck } from '/shared/clasicos/ajedrez/reglas.js';
@@ -15,16 +15,24 @@ export const quien = (i) => gente[i];
 
 /** Cada ronda: quién descansa y las mesas [blancas, negras, puntos de las blancas]. El número de mesa es a suertes: no dice quién va mejor. */
 export const RONDAS = [
-  { descansa: 8, mesas: [[12, 15, 0], [17, 4, 0], [13, 0, 0], [18, 16, 0.5], [2, 3, 1], [5, 9, 0.5], [10, 1, 1], [7, 11, 1], [6, 14, 1]] },
-  { descansa: 11, mesas: [[0, 2, 1], [7, 10, 0], [4, 6, 1], [15, 8, 0], [18, 5, 1], [9, 16, 1], [17, 12, 1], [14, 3, 1], [1, 13, 1]] },
-  { descansa: 1, mesas: [[11, 14, 1], [8, 4, 0], [5, 13, 0.5], [0, 10, 0], [16, 2, 1], [6, 17, 1], [3, 12, 0], [9, 18, 0], [15, 7, 0]] },
-  { descansa: 3, mesas: [[10, 4, 0], [8, 18, 0], [0, 7, 1], [1, 6, 1], [11, 9, 0], [16, 15, 1], [2, 17, 1], [12, 5, 1], [13, 14, 1]] },
+  { descansa: 8, mesas: [[12, 15, 1], [17, 4, 0], [13, 0, 0], [18, 16, 0.5], [2, 3, 1], [5, 9, 0.5], [10, 1, 1], [7, 11, 1], [6, 14, 1]] },
+  { descansa: 11, mesas: [[0, 2, 1], [10, 7, 1], [4, 6, 1], [15, 8, 0], [18, 5, 1], [9, 16, 1], [17, 12, 1], [14, 3, 1], [1, 13, 0]] },
+  { descansa: 1, mesas: [[11, 14, 1], [8, 4, 0.5], [5, 13, 1], [0, 10, 0.5], [16, 2, 1], [6, 17, 1], [3, 12, 0], [9, 18, 0], [15, 7, 0]] },
+  // con las semifinales: los tableros 2 y 5
+  { descansa: 3, mesas: [[2, 14, 1], [4, 0, 1], [17, 15, 0.5], [7, 6, 0], [18, 10, 1], [8, 1, 1], [11, 9, 1], [16, 5, 0], [12, 13, 1]] },
 ];
+/** Lo normal en una clase: tras la ronda 3 hay empate por entrar. Marea, Trébol, Brisa, Quasar y Tornillo tienen 2½. Los rivales de Brisa suman 4½ puntos y los de Tornillo, 4: Tornillo se queda fuera.
+ * Está comprobado con las reglas: pruebas/cuadro-reglas.mjs. */
+export const FUERA = quien(8);
+export const SEMIS = [[quien(4), quien(0)], [quien(18), quien(10)]], TABLEROS = [2, 5];
+export const FINALISTAS = [quien(4), quien(18)];
 export function puntos(i, rondas = 4) {
   let n = 0;
   for (const { descansa, mesas } of RONDAS.slice(0, rondas)) { if (descansa === i) n += 1; for (const [w, b, r] of mesas) { if (w === i) n += r; if (b === i) n += 1 - r; } }
   return n;
 }
+/** Cuántas ha ganado jugando. Desde que hay cuadro, en pantalla se dice esto y no los puntos: ya no deciden nada. */
+export const ganadas = (i, rondas = 4) => camino(i, rondas).filter((x) => !x.descansa && x.saca === 1).length;
 /** Lo de una persona, ronda a ronda: con quién, con qué color y qué se llevó. */
 export const camino = (i, rondas = 4) => RONDAS.slice(0, rondas).map(({ descansa, mesas }, r) => { if (descansa === i) return { ronda: r + 1, descansa: true, saca: 1 }; const [w, b, x] = mesas.find((m) => m[0] === i || m[1] === i); return { ronda: r + 1, rival: quien(w === i ? b : w), color: w === i ? 'w' : 'b', saca: w === i ? x : 1 - x }; });
 
@@ -47,12 +55,14 @@ export function posicion(moves, plies = Infinity) { const g = replay(moves, { pl
 
 /** La ronda 3, a los ocho minutos, con siete por persona. En el mismo orden que RONDAS[2].mesas: la partida, por dónde va y lo que le queda a cada reloj (segundos). */
 const VIVO = [[47, 39, 262, 301], [23, 48, 190, 150], [32, 31, 234, 106], [31, 45, 147, 193], [27, 38, 130, 210], [33, 34, 171, 169], [42, 52, 84, 256], [26, 40, 160, 180], [34, 49, 302, 38]];
+/** Y las semifinales con las demás partidas, a los nueve minutos. */
+const VIVO_SEMIS = [[47, 25, 201, 233], [43, 36, 152, 118], [32, 40, 176, 95], [31, 56, 122, 164], [33, 36, 141, 97], [15, 49, 240, 171], [27, 55, 130, 210], [42, 33, 188, 143], [10, 28, 214, 160]];
 export const mesas = (r = 2) => RONDAS[r].mesas.map(([w, b, res], k) => {
-  const [juego, plies, sw, sb] = VIVO[k % VIVO.length], p = posicion(JUEGOS[juego], plies);
+  const [juego, plies, sw, sb] = (r === 3 ? VIVO_SEMIS : VIVO)[k % VIVO.length], p = posicion(JUEGOS[juego], plies);
   return { mesa: k + 1, blancas: quien(w), negras: quien(b), res, reloj: { w: sw * 1000, b: sb * 1000 }, ...p, gana: p.end?.winner === 'w' ? quien(w) : p.end?.winner === 'b' ? quien(b) : null };
 });
 /** Partidas enteras, para lo que ha hecho cada persona en las rondas que ya no se ven. */
 export const partida = (n) => JUEGOS[n];
 export const VIVAS = VIVO.map(([n]) => n);
 /** Los días de clase del torneo «Por jornadas»: martes y jueves. */
-export const DIAS = [{ que: 'Rondas 1 y 2', dia: 'jueves', n: 14 }, { que: 'Rondas 3 y 4', dia: 'martes', n: 19 }, { que: 'Gran Final', dia: 'jueves', n: 21, final: true }].map((d) => ({ ...d, mes: 'enero', texto: `${d.dia} ${d.n}` }));
+export const DIAS = [{ que: 'Rondas 1 y 2', dia: 'jueves', n: 14 }, { que: 'Ronda 3 y semifinales', dia: 'martes', n: 19, semis: true }, { que: 'Gran Final', dia: 'jueves', n: 21, final: true }].map((d) => ({ ...d, mes: 'enero', texto: `${d.dia} ${d.n}` }));

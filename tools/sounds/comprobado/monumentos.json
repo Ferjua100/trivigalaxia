@@ -1,0 +1,82 @@
+{
+ "voz-es:mon-desierto": {
+  "f": "da498f879ff9e30c3314.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Vivo en el desierto, soy de piedra, por abajo soy cuadrada y por arriba acabo en punta.»"
+ },
+ "voz-es:mon-aspas": {
+  "f": "af0afeb99f86debaaa78.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo cuatro aspas muy grandes cuando sopla el viento giran y dentro se muele el trigo.»"
+ },
+ "voz-es:mon-antorcha": {
+  "f": "87f071ba6b369416305c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy altísima y de color verde, llevo una corona con picos y levanto una antorcha.»"
+ },
+ "voz-es:mon-patas-de-piedra": {
+  "f": "3bc6d05b98c549baaeb2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy una casita con patas de piedra, dentro guardan el maíz y los ratones no pueden subir.»"
+ },
+ "voz-es:mon-perro-de-flores": {
+  "f": "3797e8175a4d8e9f0c41.mp3",
+  "estado": "bien",
+  "nota": "se entiende «A la izquierda, un museo con pareres de metal que brillan en la puerta un perrojigante hecho de flores.»"
+ },
+ "voz-es:mon-reloj-y-campana": {
+  "f": "6774016d0851ba0b3904.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Estator retiene un reloj en cada lado, su campana más grande pesa más que dos elefantes.»"
+ },
+ "voz-es:mon-cinco-pasos": {
+  "f": "d9c4d9817f325aba7e3a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La puerta de Alcalá tiene cinco pasos, tres acaban en arco y los demás en línea recta.»"
+ },
+ "voz-es:mon-gigantes": {
+  "f": "beb197214368b39fd379.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Somos cientos de gigantes de piedra en una isla, casi todos damos la espalda al mar.»"
+ },
+ "voz-es:mon-pozo": {
+  "f": "e09150b1956e43cae647.mp3",
+  "estado": "bien",
+  "nota": "se entiende «unos campesinos cavaban un pozo y salió un soldado de barro debajo había miles con caras distintas»"
+ },
+ "voz-es:mon-pueblo": {
+  "f": "228787807478b79cd4b2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Cuando hicieron la iglesia, el puente ya estaba y la torre todavía más vieja que el puente.»"
+ },
+ "voz-es:mon-gallo": {
+  "f": "041d8d4c67d918576e0e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Si hoy es cantar un gallo, no te asustes. Aquí dentro vive uno de verdad con su gallina por una leyenda.»"
+ },
+ "voz-es:mon-serpiente-de-sombra": {
+  "f": "98e2c6fa9d8c8f652cda.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Dos veces al año, al caer la tarde, la sombra dibuja una serpiente que baja por la escalera.»"
+ },
+ "voz-es:mon-muros-curvos": {
+  "f": "ca4c2f541dccf32684d0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Una ciudad de África con muros curvos de granito, hechos sin cemento, un país tomó de ella su nombre.»"
+ },
+ "voz-es:mon-roca": {
+  "f": "975f5e413fff2fc36917.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Este monasterio se esconde bajo una roca enorme que le hace de tejado allí descansan reyes de Aragón.»"
+ },
+ "voz-es:mon-cara-al-cielo": {
+  "f": "c77973b366dce8f8bb73.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tiene más de 5.000 años su entrada apunta a una montaña que parece una cara mirando al cielo.»"
+ },
+ "voz-es:mon-tres-partes": {
+  "f": "2181b8fb3c1d18158789.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La primera sujeta la pared desde fuera, la segunda cierra el arco por arriba, la tercera hecha lejos el agua de lluvia.»"
+ }
+}

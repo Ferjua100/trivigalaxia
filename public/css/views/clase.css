@@ -591,6 +591,12 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-final__status:empty { display: none; }
 
 /* ---------- alturas: portátil de 768 px y pizarra de 1080 px ---------- */
+/* Portátil con el navegador puesto (1366×657) y la clase entera: con todos los nombres, «Cerrar la pregunta» quedaba debajo. Van juntos y solo los que faltan. */
+@media (min-width: 64rem) and (max-height: 44rem) {
+  .clase-who { gap: .15rem .2rem; max-height: max(4rem, calc(100dvh - 33.5rem)); overflow-y: auto; scrollbar-width: none; }
+  .clase-who .clase-who__avatar, .clase-who .clase-who__kid.is-done { display: none; }
+  .clase-who .clase-who__kid { padding: 0 .45rem; font-size: var(--fs-xs); }
+}
 @media (min-width: 64rem) and (max-height: 50rem) {
   .clase-bar { min-height: 3.1rem; padding: .3rem 0; }
   .clase-join .stage__body { padding-block: .8rem; }

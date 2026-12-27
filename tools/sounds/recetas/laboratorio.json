@@ -1,0 +1,18 @@
+{
+ "voz-es:lab-lago": {"tipo": "voz", "voz": "dora", "texto": "Han caído al lago un tronco muy grande, una moneda y una llave."},
+ "musica:lab-gotas-5": {"tipo": "musica", "instrumento": "marimba", "tempo": 75, "notas": "la5:0.8 la5:1.2 la5:0.7 la5:1.3 la5"},
+ "voz-es:lab-macetas": {"tipo": "voz", "voz": "dora", "texto": "En las dos macetas hay una semilla. Riego la roja. La azul se me olvida."},
+ "voz-es:lab-linterna": {"tipo": "voz", "voz": "alex", "texto": "Delante de la linterna pongo mi jirafa de juguete."},
+ "ritmo:lab-rueda-10": {"tipo": "ritmo", "con": "caja-china", "golpes": 10, "cada": 0.5},
+ "musica:lab-vaso-se-llena": {"tipo": "musica", "instrumento": "carillon", "tempo": 100, "notas": "sol7 fa7 mi7 re7 do7 si6 la6:2"},
+ "voz-es:lab-cajas": {"tipo": "voz", "voz": "alex", "texto": "La caja roja tiene azúcar. La azul, piedrecitas. Y la verde, trozos de corcho."},
+ "voz-es:lab-vasos-grados": {"tipo": "voz", "voz": "alex", "texto": "El vaso rojo está a cinco grados. El azul, a cuarenta. Y el verde, a veinte."},
+ "ritmo:lab-eco-dos-paredes": {"tipo": "ritmo", "con": "palmada", "patron": "X.......x..........X..x", "paso": 0.2},
+ "voz-es:lab-mezcla-agua": {"tipo": "voz", "voz": "dora", "texto": "Echo un litro de agua a diez grados y otro litro a cuarenta."},
+ "voz-es:lab-rampas": {"tipo": "voz", "voz": "alex", "texto": "Quiero saber qué rampa lleva más lejos. Suelto un coche por la alta y un camión por la baja."},
+ "voz-es:lab-probeta-piedra": {"tipo": "voz", "voz": "dora", "texto": "La probeta marca cuarenta mililitros. Meto una piedra y el agua sube hasta cincuenta y cinco."},
+ "musica:lab-botella-trago": {"tipo": "musica", "instrumento": "flauta", "tempo": 60, "notas": "sol5:1.6 -:0.8 re5:1.8"},
+ "ritmo:lab-pendulos": {"tipo": "ritmo", "con": "claves", "patron": "x.....x.....x.....x........x..x..x..x..x", "paso": 0.2},
+ "musica:lab-gotas-10": {"tipo": "musica", "instrumento": "marimba", "tempo": 100, "notas": "la5 la5 la5 la5 la5 la5 la5 la5 la5 la5"},
+ "voz-es:lab-plantas-musica": {"tipo": "voz", "voz": "dora", "texto": "Con música crecieron ocho, doce y diez centímetros. Sin música, once, nueve y diez."}
+}

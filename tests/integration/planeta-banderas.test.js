@@ -167,6 +167,7 @@ test('compra: sin monedas no, seis clics a la vez cobran una sola vez, y apagado
   const { client, id } = await srv.registerUser();
   const setCoins = (coins) => srv.db.prepare('UPDATE users SET coins = ? WHERE id = ?').run(coins, id);
   const buy = () => client.post('/api/shop/buy', { kind: 'pack', id: 'banderas' });
+  while (srv.services.shop.dailyOffer()?.id === 'banderas') srv.advanceTime(24 * 3600e3);       // el día que está de oferta cuesta menos
   setCoins(599);
   await fails(buy(), 400, 'not_enough_coins');
   setCoins(1300);

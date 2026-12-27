@@ -59,6 +59,14 @@
 /* agujas de reloj: giran sobre el (0, 0) de su grupo, la corta doce veces más despacio */
 .tga-hand-m, .tga-hand-h { transform-box: view-box; transform-origin: 0 0; animation: tga-spin 48s linear infinite; }
 .tga-hand-h { animation-duration: 576s; }
+/* burbujas de un matraz: suben despacio y se deshacen; las que ya han salido, menos trecho. Con el retraso en negativo, en pausa también se ven */
+.tga-bub { animation: tga-bub 7.5s linear -2.6s infinite; }
+.tga-bub--b { animation-delay: -5s; } .tga-bub--c { animation-duration: 9.5s; animation-delay: -4s; }
+.tga-bub--out { animation-name: tga-bub-out; }
+@keyframes tga-bub { 0% { transform: translateY(14px); opacity: 0; } 20%, 70% { opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
+@keyframes tga-bub-out { 0% { transform: translateY(12px); opacity: 0; } 25%, 60% { opacity: 1; } 100% { transform: translateY(-5px); opacity: 0; } }
+/* un mundo que rueda entero, con lo que lleva encima: gira sobre el (0, 0) de su grupo */
+.tga-turn { transform-box: view-box; transform-origin: 0 0; animation: tga-spin 150s linear infinite; }
 /* moneda que baja un poco en la ranura y vuelve a asomar */
 .tga-dip { animation: tga-dip 3.6s ease-in-out infinite; }
 @keyframes tga-dip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }

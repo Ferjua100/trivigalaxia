@@ -70,6 +70,8 @@ const SUBJECTS = {
   mitologia: 'Leer juntos un mito corto y cambiarle el final.',
   'arte-musica': 'Escuchar una canción y adivinar qué instrumentos suenan.',
   deportes: 'Explicar las reglas de un juego a alguien que no lo conozca.',
+  laboratorio: 'Llenar un barreño y adivinar qué flota y qué se hunde antes de probarlo.',
+  monumentos: 'Buscar el edificio más antiguo del barrio y preguntar quién lo hizo y para qué.',
   records: 'Medir juntos algo de casa: qué es lo más largo, lo más alto y lo que más pesa.',
 };
 const ALWAYS = ['Leer juntos la pregunta entera antes de mirar las respuestas.', 'Diez minutos, dos veces por semana, valen más que una hora el domingo.'];

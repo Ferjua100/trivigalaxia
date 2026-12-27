@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { loadMigrations, runMigrations } from '../../server/db/migrate.js';
 import { loadPacks } from '../../server/services/packs.js';
-import { validateImagePack } from '../../tools/validate-packs.mjs';
+import { IMAGE_LIMITS, validateImagePack } from '../../tools/validate-packs.mjs';
 import { createTestContext, writeContentDir } from '../helpers.js';
 import { TEST_IMAGES, makeImageQuestions } from '../fixtures/packs.js';
 import { assertPictures, publicDir } from '../imagenes-kit.js';
@@ -121,7 +121,7 @@ test('migración 450: solo añade, no toca los datos que había, y repetirla no 
   db.close();
 });
 
-test('contenido oficial con imagen: los 24 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
+test('contenido oficial con imagen: los 26 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(content, 'packs.manifest.json'), 'utf8'));
@@ -130,9 +130,9 @@ test('contenido oficial con imagen: los 24 planetas con preguntas de texto, sin 
     assert.ok(files.includes(`${id}.json`), id);
     const pack = JSON.parse(readFileSync(join(content, 'image-questions', `${id}.json`), 'utf8'));
     assert.deepEqual(validateImagePack(pack, id, (ref) => ref in images).errors, [], id);
-    for (const [d, min] of [[1, 40], [2, 30], [3, 20], [4, 10]]) {
+    for (const d of [1, 2, 3, 4]) {
       const numbers = pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3)));
-      assert.ok(numbers.length >= min, `${id} d${d}`);
+      assert.ok(numbers.length >= (IMAGE_LIMITS.goalIn[id] ?? IMAGE_LIMITS.goal[d]), `${id} d${d}`);
       assert.deepEqual(numbers, numbers.map((_, i) => 101 + i), `${id} d${d}`);
     }
     assert.ok(!pack.questions.some((q) => [q.img, ...(q.oi ?? [])].some((ref) => ref?.startsWith('bandera:'))), id);

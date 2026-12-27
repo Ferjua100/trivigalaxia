@@ -42,6 +42,8 @@
   .fmt__actions { gap: .6rem; }
   .fmt__check { flex: 0 1 15rem; }
   .fmt__reset .btn__label { display: none; }
+  .fmt__actions:has(.fmt__zoom:not([hidden])) .fmt__check { min-width: 0; }                                      /* con la lupa son tres botones: en 360 px y con letra grande se salían */
+  .large-text .fmt__actions:has(.fmt__zoom:not([hidden])) .fmt__check { --btn-fs: 1.1rem; --btn-px: .9rem; }
 }
 
 /* ------------------------------------------------------------------ */

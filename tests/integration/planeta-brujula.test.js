@@ -76,6 +76,7 @@ test('añadir el planeta 24: nada de lo que ya se tenía cambia, y la partida a 
   assert.deepEqual([totals.total, totals.maxStars], [24, 720]);
   const buy = () => client.post('/api/shop/buy', { kind: 'pack', id: 'mapas' });
   const setCoins = (coins) => srv.db.prepare('UPDATE users SET coins = ? WHERE id = ?').run(coins, ana.id);
+  while (srv.services.shop.dailyOffer()?.id === 'mapas') srv.advanceTime(24 * 3600e3);       // el día que está de oferta cuesta menos
   setCoins(599);
   await fails(buy(), 400, 'not_enough_coins');
   setCoins(600);

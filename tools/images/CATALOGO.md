@@ -4,6 +4,96 @@ Generado por `node tools/images/build.mjs`: no lo edites a mano.
 
 Para ver una: `node tools/images/build.mjs --ref <referencia> --png <ruta.png>`. Hoja de contacto: `--sheet <familia> <ruta.png>`.
 
+## alturas
+
+`alturas:<uno>+<otro>…` (de 1 a 4): cada uno con su altura a escala, los metros a la izquierda y una letra debajo (A, B, C, D, en ese orden). Hay: torre-eiffel (330 m), sagrada-familia (172.5 m), piramide (139 m), giralda (104 m), big-ben (96 m), estatua-de-la-libertad (93 m), taj-mahal (73 m), torre-de-pisa (56 m), coliseo (48 m), cristo-redentor (38 m), casa (11 m). Los anchos no van a escala: no preguntes por ellos.
+
+Preguntar leyendo la escala: «¿Cuál mide unos 100 metros?», «¿Cuántas torres como la A, una encima de otra, hacen falta para llegar a lo alto de la B?», «¿Cuál mide más o menos la mitad que la C?». Ojo: ya se pregunta cuál es la más alta (records-2-121, records-3-046, historia-2-125) y se ordenan por altura (records-2-209, records-4-216). La Giralda va con su veleta; la Estatua de la Libertad y el Cristo, con su pedestal.
+
+10 en la lista:
+
+`alturas:giralda+torre-eiffel` A, la Giralda; B, la torre Eiffel · `alturas:torre-eiffel+sagrada-familia+giralda` A, la torre Eiffel; B, la Sagrada Familia; C, la Giralda · `alturas:piramide+torre-eiffel` A, la Gran Pirámide; B, la torre Eiffel · `alturas:big-ben+estatua-de-la-libertad+torre-de-pisa` A, la torre del Big Ben; B, la Estatua de la Libertad, con su pedestal; C, la torre de Pisa · `alturas:cristo-redentor+casa` A, el Cristo Redentor, con su pedestal; B, una casa de tres pisos · `alturas:taj-mahal+giralda+torre-de-pisa` A, el Taj Mahal; B, la Giralda; C, la torre de Pisa · `alturas:sagrada-familia+piramide+big-ben` A, la Sagrada Familia; B, la Gran Pirámide; C, la torre del Big Ben · `alturas:coliseo+torre-de-pisa` A, el Coliseo; B, la torre de Pisa · `alturas:casa+torre-de-pisa+giralda` A, una casa de tres pisos; B, la torre de Pisa; C, la Giralda · `alturas:sagrada-familia+estatua-de-la-libertad+cristo-redentor` A, la Sagrada Familia; B, la Estatua de la Libertad, con su pedestal; C, el Cristo Redentor, con su pedestal
+
+## castillo-dentro
+
+`castillo-dentro:<parte>` con una flecha, `castillo-dentro:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `castillo-dentro:entero` sin flechas. Partes: adarve, establo, patio, pozo, aljibe, salon, despensa, dormitorio. Es un corte, como una casa de muñecas. Preguntar para qué servía cada sitio: por el adarve andaban los guardias, en lo alto de la muralla; el aljibe guardaba el agua de la lluvia por si los rodeaba el enemigo y no podían salir; el patio de armas era para reunirse y entrenar; la despensa estaba abajo, en lo más fresco y seguro. Las partes de fuera están en `castillo:`.
+
+9 en la lista:
+
+`castillo-dentro:entero` Castillo medieval por dentro · `castillo-dentro:adarve` el adarve (el camino de los guardias) · `castillo-dentro:establo` el establo · `castillo-dentro:patio` el patio de armas · `castillo-dentro:pozo` el pozo · `castillo-dentro:aljibe` el aljibe (el depósito de agua) · `castillo-dentro:salon` el salón · `castillo-dentro:despensa` la despensa · `castillo-dentro:dormitorio` el dormitorio
+
+## arco
+
+Formas: medio-punto, herradura, apuntado, lobulado, rebajado, dintel. Todas son el mismo muro: solo cambia la forma del hueco. Además, `arco:<parte>` con una flecha, `arco:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden. Partes: clave, dovela, pilar. Preguntar: la clave es la última piedra que se pone y la que cierra el arco; las dovelas tienen forma de cuña y por eso se sujetan unas a otras; dónde se ve cada forma: medio punto, en un acueducto o en una iglesia románica; herradura, en la Mezquita de Córdoba; apuntado, en una catedral gótica; lobulado, en la Aljafería de Zaragoza; dintel, en un templo griego. Ojo: ya están el de medio punto (arte-musica-4-080), el de herradura (arte-musica-4-081) y los estilos con su arco (arte-musica-3-205).
+
+9 en la lista:
+
+`arco:medio-punto` Arco de medio punto · `arco:herradura` Arco de herradura · `arco:apuntado` Arco apuntado u ojival · `arco:lobulado` Arco lobulado · `arco:rebajado` Arco rebajado · `arco:dintel` Dintel (puerta recta, sin arco) · `arco:clave` la clave (la piedra del centro) · `arco:dovela` una dovela · `arco:pilar` el pilar
+
+## columna
+
+Formas: dorica, jonica, corintia, salomonica. Se distinguen por lo de arriba: lisa, con dos caracoles, con hojas o retorcida entera. Además, `columna:<parte>` con una flecha, `columna:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden. Partes: capitel, fuste, basa. Preguntar: en qué se distinguen mirando solo la parte de arriba; cuál no tiene basa y se apoya en el suelo (la dórica); la salomónica se retuerce como una trenza y las más famosas están en la basílica de San Pedro, en Roma. Ojo: ya se une cada orden con su capitel (arte-musica-4-204) y está el corintio (arte-musica-4-078).
+
+7 en la lista:
+
+`columna:dorica` Columna dórica · `columna:jonica` Columna jónica · `columna:corintia` Columna corintia · `columna:salomonica` Columna salomónica · `columna:capitel` el capitel · `columna:fuste` el fuste · `columna:basa` la basa
+
+## catedral
+
+`catedral:<parte>` con una flecha, `catedral:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `catedral:entero` sin flechas. Partes: aguja, torre, roseton, portada, arbotante, contrafuerte, pinaculo, gargola, vidriera. Preguntar para qué sirve cada parte: el arbotante es un arco que lleva el empuje del techo hasta el contrafuerte, y así los muros pueden tener ventanas grandes; la gárgola echa lejos el agua de la lluvia; el pináculo pesa y ayuda a sujetar el contrafuerte; las figuras de la portada cuentan historias. Ojo: ya está el nombre del rosetón (arte-musica-4-219).
+
+10 en la lista:
+
+`catedral:entero` Catedral gótica por fuera · `catedral:aguja` la aguja · `catedral:torre` la torre (el campanario) · `catedral:roseton` el rosetón · `catedral:portada` la portada · `catedral:arbotante` un arbotante · `catedral:contrafuerte` un contrafuerte · `catedral:pinaculo` un pináculo · `catedral:gargola` una gárgola · `catedral:vidriera` una vidriera
+
+## templo
+
+`templo:<parte>` con una flecha, `templo:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `templo:entero` sin flechas. Partes: fronton, friso, capitel, columna, escalinata. Preguntar: el friso es la banda con relieves que hay encima de las columnas; el capitel, lo de arriba de cada columna. Ojo: ya está el nombre del frontón (arte-musica-4-104): pregunta por otra parte o por su forma.
+
+6 en la lista:
+
+`templo:entero` Templo griego · `templo:fronton` el frontón · `templo:friso` el friso · `templo:capitel` un capitel · `templo:columna` una columna · `templo:escalinata` la escalinata
+
+## puente
+
+`puente:<parte>` con una flecha, `puente:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `puente:entero` sin flechas. Partes: arco, pilar, tajamar, pretil. Preguntar: el tajamar es una cuña que corta el agua para que empuje menos al pilar; a cada hueco se le llama «ojo», y este es un puente de tres ojos; el pretil evita que alguien se caiga.
+
+5 en la lista:
+
+`puente:entero` Puente romano de piedra · `puente:arco` un arco (un ojo) · `puente:pilar` un pilar · `puente:tajamar` un tajamar · `puente:pretil` el pretil (la barandilla de piedra)
+
+## mezquita
+
+`mezquita:<parte>` con una flecha, `mezquita:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `mezquita:entero` sin flechas. Partes: minarete, cupula, patio, puerta. Preguntar: desde el minarete se llama a rezar; en el patio hay agua para lavarse antes. Ojo: ya están el alminar (historia-3-114) y qué edificio es (cultura-2-124).
+
+5 en la lista:
+
+`mezquita:entero` Mezquita por fuera · `mezquita:minarete` el minarete o alminar · `mezquita:cupula` la cúpula · `mezquita:patio` el patio, con una fuente para lavarse · `mezquita:puerta` la puerta
+
+## piramide-dentro
+
+`piramide-dentro:<parte>` con una flecha, `piramide-dentro:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `piramide-dentro:entero` sin flechas. Partes: camara-rey, camara-reina, gran-galeria, camara-subterranea, entrada. Es un corte: así están de verdad los pasillos y las cámaras de la pirámide de Keops. Preguntar: ¿estaba llena de habitaciones? No, casi todo es piedra maciza; cómo se llega a la cámara del rey: subiendo por la gran galería; la de la reina se llama así, pero allí no se enterró a ninguna reina; la subterránea se quedó sin terminar.
+
+6 en la lista:
+
+`piramide-dentro:entero` La Gran Pirámide por dentro · `piramide-dentro:camara-rey` la cámara del rey · `piramide-dentro:camara-reina` la cámara de la reina · `piramide-dentro:gran-galeria` la gran galería · `piramide-dentro:camara-subterranea` la cámara subterránea · `piramide-dentro:entrada` la entrada
+
+## desde-arriba
+
+`desde-arriba:<cual>`: un edificio visto desde el cielo, como en una foto de dron. Hay: piramide, anfiteatro, templo-griego, catedral, cruz-griega, castillo-redondo, cromlech, monasterio. Para «¿De qué es este plano?» o «¿Qué forma tiene por arriba?»: emparejan bien con `monumento:piramide`, `monumento:anfiteatro`, `monumento:templo-griego`, `catedral:entero`, `monumento:lalibela` (cruz-griega), `monumento:castillo-de-bellver` (castillo-redondo), `monumento:cromlech` y `monumento:monasterio-del-escorial`. En el texto alternativo describe la forma («un cuadrado con dos rayas cruzadas»), no el edificio.
+
+8 en la lista:
+
+`desde-arriba:piramide` Una pirámide · `desde-arriba:anfiteatro` Un anfiteatro romano · `desde-arriba:templo-griego` Un templo griego · `desde-arriba:catedral` Una catedral con planta de cruz · `desde-arriba:cruz-griega` Una iglesia con los cuatro brazos iguales · `desde-arriba:castillo-redondo` Un castillo redondo con la torre aparte · `desde-arriba:cromlech` Un círculo de piedras de la Prehistoria · `desde-arriba:monasterio` Un monasterio con muchos patios
+
+## obra
+
+`obra:arco-1` a `obra:arco-4`: los cuatro pasos para hacer un arco de piedra, en su orden (Dos pilares de piedra; La cimbra: un arco de madera entre los pilares; Las dovelas se apoyan en la madera; falta la clave; El arco terminado, ya sin la madera). Para ordenar con dibujos y para «¿para qué sirve la madera?» (sujeta las piedras hasta que se pone la última).
+
+4 en la lista:
+
+`obra:arco-1` Dos pilares de piedra · `obra:arco-2` La cimbra: un arco de madera entre los pilares · `obra:arco-3` Las dovelas se apoyan en la madera; falta la clave · `obra:arco-4` El arco terminado, ya sin la madera
+
 ## bandera
 
 `bandera:<código>`: el código de dos letras del país (`bandera:it`, `bandera:jp`), con su proporción real. También `bandera:eu`, `bandera:gb-eng` (Inglaterra), `gb-sct`, `gb-wls`, `gl` y las comunidades de España que hay (`bandera:es-ga`…); de Andalucía, Aragón, Asturias, Cantabria, Ceuta y Melilla no hay. Casi iguales entre sí (no las pongas juntas): Chad y Rumanía; Indonesia y Mónaco (y Polonia, al revés); Países Bajos y Luxemburgo; Irlanda y Costa de Marfil; Eslovenia, Eslovaquia y Rusia; Australia y Nueva Zelanda; Senegal y Mali; Noruega e Islandia; Venezuela, Colombia y Ecuador.
@@ -172,7 +262,7 @@ Con qué se ha pagado en otros tiempos: `dinero-antiguo:<cual>`. Hay: concha, sa
 
 ## castillo
 
-`castillo:<parte>` con una flecha, `castillo:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `castillo:entero` sin flechas. Partes: torre, almenas, puente-levadizo, foso, muralla, torre-homenaje, saetera, bandera, puerta.
+`castillo:<parte>` con una flecha, `castillo:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `castillo:entero` sin flechas. Partes: torre, almenas, puente-levadizo, foso, muralla, torre-homenaje, saetera, bandera, puerta. Preguntar: la torre del homenaje es la más alta y fuerte: allí vivía el señor y era el último refugio; la saetera es estrecha por fuera y ancha por dentro, para disparar sin que te den. Ojo: ya se pregunta el nombre del foso, la torre, las almenas, el puente levadizo, la puerta y la bandera (historia-1-124, 1-125, 1-205, 2-118, 2-119, 2-206).
 
 10 en la lista:
 
@@ -180,11 +270,118 @@ Con qué se ha pagado en otros tiempos: `dinero-antiguo:<cual>`. Hay: concha, sa
 
 ## monumento
 
-`monumento:<cual>`, sobre blanco. Hay: acueducto, piramide, piramide-maya, dolmen, menhir, cromlech, anfiteatro, templo-griego, arco-de-triunfo, torre-eiffel, torre-de-pisa, moai, esfinge, muralla-china, taj-mahal, big-ben, pagoda, molino, faro, iglu, iglesia, mezquita, puente-romano, horreo.
+`monumento:<cual>`, sobre blanco. Para señalar una parte con una flecha: `castillo:`, `catedral:`, `templo:`, `puente:`, `mezquita:`, `arco:`, `columna:` y `piramide-dentro:`. Para pensar la forma vista desde el cielo, `desde-arriba:`.
 
-24 en la lista:
+Ficha de cada uno, para escribir preguntas. **alt**: no dice ni el nombre ni el sitio; si lo que preguntas sale en él, quítalo. **Preguntar**: datos ya contrastados. **Ojo**: lo que no se pregunta y lo que ya preguntan otros planetas.
 
-`monumento:acueducto` Acueducto · `monumento:piramide` Pirámide de Egipto · `monumento:piramide-maya` Pirámide maya · `monumento:dolmen` Dolmen · `monumento:menhir` Menhir · `monumento:cromlech` Crómlech (círculo de piedras) · `monumento:anfiteatro` Anfiteatro romano · `monumento:templo-griego` Templo griego · `monumento:arco-de-triunfo` Arco de triunfo · `monumento:torre-eiffel` Torre Eiffel · `monumento:torre-de-pisa` Torre inclinada de Pisa · `monumento:moai` Moái · `monumento:esfinge` Esfinge de Egipto · `monumento:muralla-china` Gran Muralla China · `monumento:taj-mahal` Taj Mahal · `monumento:big-ben` Torre del reloj de Londres (Big Ben) · `monumento:pagoda` Pagoda · `monumento:molino` Molino de viento · `monumento:faro` Faro · `monumento:iglu` Iglú · `monumento:iglesia` Iglesia con campanario · `monumento:mezquita` Mezquita con minarete · `monumento:puente-romano` Puente romano de piedra · `monumento:horreo` Hórreo
+- `monumento:alhambra` — alt: «Patio con una fuente sobre animales de piedra y una galería de arcos». **Preguntar**: Quién sujeta la fuente (doce leones de mármol) y por dónde sale el agua (por la boca). Para qué tanta agua en un palacio: refresca, suena y adorna. Lo mandó hacer el sultán Muhammad V en el siglo XIV. En la fuente y en las paredes hay poemas escritos. **Ojo**: Se ven cinco leones de los doce: no pidas contarlos. Ya están la ciudad (geo-espana-1-011), los nazaríes (historia-2-022), el Darro (geo-espana-4-065) y Washington Irving (mitologia-4-018).
+- `monumento:sagrada-familia` — alt: «Iglesia con torres muy altas y puntiagudas; la del centro acaba en una cruz». **Preguntar**: Se empezó en 1882 y Gaudí sabía que no la vería terminada. Dentro, las columnas se abren como árboles. Tendrá 18 torres; la más alta, la de Jesucristo, se acabó en 2026 y mide 172,5 m: es la iglesia más alta del mundo. Se paga con donativos y entradas. **Ojo**: No pidas contar torres: se ven cinco. Ya está la ciudad (geo-espana-1-010, arte-musica-3-119).
+- `monumento:giralda` — alt: «Torre alta de ladrillo con campanas y una figura en la punta». **Preguntar**: Primero fue el alminar de una mezquita y después, el campanario de la catedral. Por dentro se sube por rampas, tan anchas que se podía ir a caballo. La figura de arriba, el Giraldillo, es una veleta: gira con el viento, y de ahí el nombre. La parte de abajo y la de las campanas son de épocas distintas. **Ojo**: Mide unos 100 m. Ya está la ciudad (geo-espana-1-045).
+- `monumento:mezquita-cordoba` — alt: «Sala con columnas y arcos dobles de rayas rojas y blancas». **Preguntar**: Por qué hay dos arcos, uno encima de otro: las columnas, muchas aprovechadas de edificios más antiguos, eran cortas y así el techo quedaba más alto. De qué son las rayas: ladrillo rojo y piedra clara. Los de abajo son de herradura y los de arriba, de medio punto. Tiene más de 800 columnas y, en medio, una catedral. **Ojo**: Ya están el tipo de arco (arte-musica-4-081) y que no se hizo de una vez (historia-4-077).
+- `monumento:alcazar-segovia` — alt: «Castillo sobre una roca, con tejados azules en punta y una torre con torrecitas». **Preguntar**: Por qué lo pusieron en lo alto de una roca, entre dos ríos: solo se podía atacar por un lado. Ha sido fortaleza, palacio de reyes, cárcel y escuela de artilleros. Los tejados son de pizarra. **Ojo**: Ya está que parece la proa de un barco (geo-espana-2-076).
+- `monumento:murallas-avila` — alt: «Muro de piedra con muchas torres redondeadas y una puerta». **Preguntar**: Mide unos 2,5 km y tiene 87 torreones y nueve puertas. Para qué sobresalen las torres: para ver y defender el pie del muro. Una parte de la catedral también es muralla. **Ojo**: El dibujo solo enseña un trozo: no pidas contar torres. Ya está la ciudad (geo-espana-3-021).
+- `monumento:catedral-santiago` — alt: «Iglesia con dos torres gemelas y una escalera doble delante». **Preguntar**: Es el final del Camino de Santiago. El botafumeiro es un incensario enorme que mueven entre ocho personas con una cuerda. Detrás de esta fachada barroca está otra entrada más antigua, románica: el Pórtico de la Gloria, del maestro Mateo. **Ojo**: No des el peso del botafumeiro: cambia según quien lo cuente. Ya está la concha de los peregrinos (historia-3-017).
+- `monumento:catedral-burgos` — alt: «Iglesia con dos agujas caladas y una ventana redonda con una estrella». **Preguntar**: Es gótica: agujas, arcos apuntados y rosetón. Qué forma se ve en el rosetón (una estrella de seis puntas). Las agujas tienen agujeros, como un encaje de piedra. El Papamoscas es un muñeco que abre la boca cuando dan las horas. **Ojo**: Se empezó en 1221, pero las agujas son de más de dos siglos después: di «se empezó».
+- `monumento:torre-de-hercules` — alt: «Torre cuadrada de piedra con una luz arriba, sobre el mar». **Preguntar**: Es un faro que hicieron los romanos y que todavía se enciende: el más antiguo que sigue funcionando. La franja inclinada de las paredes recuerda la rampa por la que se subía por fuera. Leyenda: Hércules venció al gigante Gerión y levantó la torre encima. **Ojo**: No preguntes el siglo exacto. Ya está la ciudad (geo-espana-3-020).
+- `monumento:teatro-romano-merida` — alt: «Gradas en semicírculo delante de un escenario con columnas y estatuas». **Preguntar**: ¿Teatro o anfiteatro? En el teatro, medio círculo y actores; en el anfiteatro, el círculo entero y gladiadores. Por qué suben las gradas: para que todos vean y oigan. La gente importante se sentaba abajo. Lo mandó hacer Agripa hace unos 2000 años, y en verano todavía hay teatro. **Ojo**: No des cuánta gente cabía. Ya está la ciudad (arte-musica-4-088, historia-3-118).
+- `monumento:puerta-de-alcala` — alt: «Puerta de piedra con varios huecos y un escudo arriba». **Preguntar**: Cuántos huecos tiene (cinco) y cuáles acaban en arco (tres). Por los grandes entraban los carruajes y por los dos rectos de los lados, la gente a pie. Era una puerta de la ciudad. La diseñó Sabatini para Carlos III y es de 1778: más antigua que la Puerta de Brandeburgo y que el Arco de Triunfo de París. **Ojo**: No la pongas en la misma pregunta que `arco-de-triunfo` si hay que saber el nombre.
+- `monumento:palacio-real-madrid` — alt: «Edificio claro y muy ancho, con muchas ventanas y un reloj». **Preguntar**: ¿Vive ahí la familia real? No: se usa en actos importantes y se puede visitar. Se levantó donde estaba el viejo Alcázar, que ardió en la Nochebuena de 1734. **Ojo**: Ya están las más de 3000 estancias (geo-espana-2-059).
+- `monumento:guggenheim-bilbao` — alt: «Edificio de planchas de metal curvadas, junto a una ría». **Preguntar**: Qué hay dentro: arte moderno. Qué animales gigantes lo acompañan: un perro cubierto de flores y una araña. Por qué cambia de color: las planchas reflejan la luz. Para diseñarlo se usó un programa de ordenador pensado para hacer aviones. **Ojo**: Ya están la ciudad (arte-musica-2-089, 3-104) y el titanio (arte-musica-4-082).
+- `monumento:ciudad-artes-valencia` — alt: «Edificio blanco y curvo que se refleja en el agua». **Preguntar**: A qué parte del cuerpo se parece (a un ojo, con su párpado). Dentro hay un cine con una pantalla enorme. Está en el antiguo cauce del Turia: el río se desvió después de una gran riada. **Ojo**: Ya están la ciudad (geo-espana-2-015) y Calatrava (geo-espana-4-053).
+- `monumento:basilica-del-pilar` — alt: «Iglesia con torres en las esquinas y cúpulas de tejas de colores, junto a un río». **Preguntar**: Cuántas torres tiene (cuatro, se ven todas). De qué son los colores de las cúpulas: de tejas de cerámica esmaltada. Goya pintó dos de sus techos. **Ojo**: Tiene once cúpulas y no se ven todas: no pidas contarlas. Ya están el río y la ciudad (geo-espana-2-073).
+- `monumento:castillo-de-olite` — alt: «Castillo con muchas torres distintas y tejados en punta». **Preguntar**: Era un palacio para vivir con lujo, no solo para defenderse: tenía un jardín en alto y animales traídos de lejos, como leones. Lo mandó ampliar Carlos III el Noble, rey de Navarra. **Ojo**: Ese Carlos III no es el de la Puerta de Alcalá. Si lo pones con `castillo-de-baviera` o `alcazar-segovia`, pregunta por algo que se vea.
+- `monumento:santa-maria-del-naranco` — alt: «Edificio pequeño de piedra con un balcón de tres arcos y una escalera». **Preguntar**: Es arte asturiano, más antiguo que el románico y que el gótico. Lo mandó hacer el rey Ramiro I hace más de mil años. Se cree que nació como palacio y que después fue iglesia. Cuántos arcos tiene el balcón (tres). **Ojo**: Di siempre «se cree» al hablar del palacio.
+- `monumento:casas-colgadas` — alt: «Casas con balcones de madera asomadas a un precipicio». **Preguntar**: Por qué se construyó hasta el borde: la ciudad está en lo alto, entre dos barrancos, y faltaba sitio. De qué son los balcones (de madera). En una de ellas hay un museo de arte abstracto. El río que hizo el barranco es el Huécar. **Ojo**: Ya está que no están en Teruel (geo-espana-2-097).
+- `monumento:dragon-park-guell` — alt: «Animal de cuatro patas cubierto de trocitos de cerámica, que echa agua». **Preguntar**: Con qué está cubierto: con azulejos rotos, que así se aprovechan y se adaptan a las curvas. El agua viene de un depósito que recoge la lluvia. El parque iba a ser un barrio de casas y casi nadie quiso comprarlas. **Ojo**: Unos lo llaman dragón y otros, salamandra: no pongas los dos como opciones. Ya están la ciudad (geo-espana-1-084), Gaudí (arte-musica-2-025) y el trencadís (arte-musica-3-024).
+- `monumento:molinos-de-consuegra` — alt: «Edificios blancos con aspas en una colina y un castillo detrás». **Preguntar**: Por qué están en lo alto: allí sopla más el viento. Qué se hacía dentro: moler trigo. Las aspas llevaban telas, como las velas de un barco. El tejado gira, empujado con un palo muy largo, para ponerse de cara al viento. **Ojo**: No digas cuántos hay. Ya están los gigantes de don Quijote (lengua-3-098).
+- `monumento:puente-de-vizcaya` — alt: «Puente de hierro altísimo con una cabina colgada de cables». **Preguntar**: Por qué es tan alto y lleva la cabina colgada: para que los barcos pasaran por debajo sin hacer cuestas enormes. Es de 1893 y fue el primero del mundo de su clase. Todavía cruza a personas y coches. **Ojo**: Ya está la barquilla que cruza la ría (geo-espana-2-072).
+- `monumento:torre-del-oro` — alt: «Torre de muchos lados con almenas, junto a un río». **Preguntar**: ¿Está hecha de oro? No: brillaba al sol por el color claro de su mortero. Para qué servía: para vigilar el río y el puerto. La parte de abajo tiene doce lados. Hoy es un museo de barcos. El río es el Guadalquivir. **Ojo**: No digas que estuvo cubierta de oro: es una leyenda.
+- `monumento:taula` — alt: «Dos piedras enormes: una de pie y otra tumbada encima». **Preguntar**: Qué letra parece (una T). «Taula» quiere decir «mesa». Son de la Prehistoria, solo hay en Menorca y estaban en lugares donde se reunían para ceremonias. **Ojo**: Se distingue del `dolmen` (una losa sobre varias piedras) y del `menhir` (una sola).
+- `monumento:talayot` — alt: «Torre baja y ancha de piedras grandes con una puerta pequeña». **Preguntar**: Las piedras están colocadas una sobre otra, sin cemento. Es de la Prehistoria: ¿es más antiguo que un castillo?. **Ojo**: Para qué servía no está claro: no lo preguntes. Ya está el nombre (historia-4-002).
+- `monumento:drago-canario` — alt: «Árbol de tronco gordo junto a una casa blanca con balcón de madera». **Preguntar**: Es un árbol, y está protegido como un monumento. Su savia es roja: la llamaban «sangre de drago». No se le puede contar la edad por los anillos, porque no los tiene. Los balcones de madera son típicos de las casas canarias. **Ojo**: No preguntes cuántos años tiene. Ya está que es de Tenerife y parece un paraguas (geo-espana-2-061).
+- `monumento:torre-mudejar` — alt: «Torre de ladrillo con cerámica verde y blanca y un paso por debajo». **Preguntar**: De qué está hecha y adornada: ladrillo y cerámica. Por debajo pasa una calle. Leyenda: dos maestros enamorados de la misma joven, Zoraida, compitieron por hacer la torre más bonita. **Ojo**: Ya está el nombre del estilo (historia-4-035).
+- `monumento:castillo-de-bellver` — alt: «Castillo de piedra en una colina, con una torre aparte unida por un puente». **Preguntar**: Qué forma tiene visto desde arriba (redonda; empareja con `desde-arriba:castillo-redondo`). Por qué la torre más alta está separada: era el último refugio. Su nombre quiere decir «bella vista». Fue casa de reyes y después, prisión. **Ojo**: Di «uno de los pocos castillos redondos», no «el único».
+- `monumento:capricho-de-gaudi` — alt: «Casa con una torre cubierta de flores amarillas de cerámica». **Preguntar**: Qué flor se repite en las paredes (el girasol). Gaudí también construyó fuera de Cataluña: esta casa está en Cantabria. **Ojo**: Se parece poco a `casa-batllo`: se pueden poner juntas.
+- `monumento:gallinero-de-santo-domingo` — alt: «Hueco en una pared de piedra con un gallo y una gallina». **Preguntar**: Qué animales viven dentro de una catedral. Son de verdad y los cambian cada pocas semanas. Está en el Camino de Santiago. Leyenda: allí «cantó la gallina después de asada». **Ojo**: Cuenta la leyenda sin el ahorcado.
+- `monumento:auditorio-de-tenerife` — alt: «Edificio blanco con un tejado curvo, junto al mar». **Preguntar**: A qué se parece el tejado (a una ola). Qué se hace dentro: conciertos y ópera. **Ojo**: No lo confundas con `opera-de-sidney`, que tiene varias puntas. Este es una sola ola.
+- `monumento:catedral-de-murcia` — alt: «Iglesia de fachada curva con tres puertas y una torre muy alta al lado». **Preguntar**: La torre tardó más de dos siglos en hacerse, y por eso cada piso es de un estilo. La fachada es barroca: curvas, estatuas y muchos adornos. Cuántas puertas se ven (tres). **Ojo**: Mejor «¿por qué cambia de un piso a otro?» que el nombre de cada estilo.
+- `monumento:monasterio-del-escorial` — alt: «Edificio enorme con muchísimas ventanas, torres en las esquinas y una cúpula». **Preguntar**: Qué había dentro: monasterio, palacio, iglesia, biblioteca y tumbas de reyes. Se hizo en unos 21 años. Es de granito, con tejados de pizarra. Según la tradición, por arriba tiene forma de parrilla, por san Lorenzo (empareja con `desde-arriba:monasterio`). **Ojo**: Lo de la parrilla, siempre como tradición. Ya está Felipe II (historia-2-073).
+- `monumento:casa-batllo` — alt: «Casa de colores con balcones raros y un tejado de escamas». **Preguntar**: A qué recuerdan el tejado (al lomo de un dragón), los balcones (a antifaces) y las columnas (a huesos). Casi no tiene líneas rectas: Gaudí se fijaba en la naturaleza. Es modernista. **Ojo**: Di «recuerdan a», no «son»: Gaudí no lo dejó explicado.
+- `monumento:iglesia-romanica` — alt: «Iglesia de piedra con dos torres redondas y ventanas pequeñas». **Preguntar**: Por qué las ventanas son tan pequeñas: los muros, muy gruesos, aguantan el peso del techo. Es románica: arcos de medio punto. ¿Cuál es más antigua, esta o una gótica (`catedral:entero`)? Bajo el tejado tiene unas 300 figuritas de piedra: animales, monstruos y personas. **Ojo**: Ya están el orden de los estilos (arte-musica-3-066) y el arco de medio punto (arte-musica-4-080).
+- `monumento:templo-de-debod` — alt: «Dos puertas de piedra y un templo pequeño rodeados de agua». **Preguntar**: Cómo llegó a Madrid un templo egipcio: en barco, desmontado y con las piedras numeradas. Por qué lo regaló Egipto: España ayudó a salvar otros templos del agua de un embalse. Es más antiguo que la ciudad en la que está. **Ojo**: Ya está el traslado de Abu Simbel (geo-mundo-4-036): no hagas la misma.
+- `monumento:sinagoga-de-toledo` — alt: «Sala blanca con muchos pilares y arcos». **Preguntar**: Una sinagoga es donde se reúnen y rezan los judíos. Esta la hicieron artesanos musulmanes, después fue iglesia y hoy se visita. Los arcos son de herradura y en los capiteles hay piñas. **Ojo**: La fecha no está clara: no la preguntes.
+- `monumento:notre-dame` — alt: «Iglesia con dos torres cuadradas, una ventana redonda y una aguja». **Preguntar**: Para qué sirven las gárgolas: para echar lejos el agua de la lluvia. En 2019 se quemó el tejado y volvió a abrir en diciembre de 2024. Está en una isla del Sena. Cuántas puertas tiene delante (tres). **Ojo**: Se distingue de `catedral-burgos` en las torres: aquí son planas por arriba y allí acaban en punta.
+- `monumento:torre-eiffel` — alt: «Torre alta de hierro que se estrecha hacia arriba». **Preguntar**: Iba a estar solo 20 años y se salvó porque servía de antena de radio. Se vuelve a pintar cada siete años, más o menos, para que no se oxide. Con el calor crece un poquito. **Ojo**: No digas cuántos centímetros crece: las fuentes no se ponen de acuerdo. Mide unos 330 m. Ya están el país y la ciudad (geo-mundo-1-006, 2-219), 1889 (records-3-046, historia-4-101) y que es la más alta (records-2-121).
+- `monumento:piramide-de-cristal` — alt: «Edificio moderno transparente y acabado en punta, delante de un palacio». **Preguntar**: Qué fue ese museo antes de ser museo (un palacio de reyes). Por qué es de cristal: deja pasar la luz y no tapa el palacio. ¿Es más antigua o más moderna que las de Egipto? Es de 1989. **Ojo**: Ya está que es la entrada del Louvre (cultura-3-111).
+- `monumento:arco-de-triunfo` — alt: «Arco de piedra muy grande, solo, sin edificio detrás». **Preguntar**: Para qué se hacían: para recordar una victoria. No es la puerta de nada. El de París lo mandó hacer Napoleón, y no lo vio terminado. **Ojo**: No lo mezcles con `puerta-de-alcala` ni con `puerta-de-brandeburgo` si hay que saber el nombre.
+- `monumento:torre-de-pisa` — alt: «Torre blanca redonda con muchos pisos de arcos». **Preguntar**: Por qué se inclina: el suelo es blando. Empezó a inclinarse cuando la estaban construyendo. Para qué se hizo: es el campanario de la catedral. Cómo la salvaron: sacando tierra del lado contrario. **Ojo**: No pidas contar los pisos. Ya están el país y que está inclinada (geo-mundo-2-019, cultura-2-017, banderas-3-012).
+- `monumento:anfiteatro` — alt: «Edificio redondo y alto con tres pisos de arcos, roto por un lado». **Preguntar**: Para qué tantos arcos en el piso de abajo: eran entradas, y la gente salía deprisa. Un toldo enorme daba sombra. Por qué le falta un trozo: por los terremotos y porque se llevaron piedras para otros edificios. **Ojo**: Ya están el país (geo-mundo-1-042), los gladiadores (historia-1-015, 2-103, 2-218), el nombre antiguo (historia-4-018) y la altura (historia-2-125).
+- `monumento:panteon` — alt: «Templo con columnas delante y una cúpula grande detrás». **Preguntar**: Qué hay en lo alto de la cúpula: un agujero redondo, siempre abierto. Qué pasa si llueve: entra agua y se va por unos desagües del suelo. La cúpula es tan ancha como alto es el edificio, 43 m: dentro cabría una bola. Cuántas columnas tiene delante (ocho). **Ojo**: Está en Roma; el `partenon`, en Atenas: es un buen error para una pregunta. Ya está el hormigón (historia-4-044).
+- `monumento:partenon` — alt: «Templo de columnas en ruinas, sin tejado, sobre una roca». **Preguntar**: Estaba dedicado a la diosa Atenea. Es de mármol y estuvo pintado de colores. Por qué no tiene tejado: explotó la pólvora que guardaban dentro durante una guerra. Cuántas columnas tiene delante (ocho). **Ojo**: El `templo-griego` es otro: está entero y tiene seis columnas. Ya están la ciudad (historia-2-042), Pericles (historia-4-009) y Zeus (mitologia-4-104).
+- `monumento:templo-griego` — alt: «Edificio de piedra con columnas delante y tejado triangular». **Preguntar**: Qué había dentro: la estatua de un dios; las ceremonias se hacían fuera. Con flechas, `templo:`. **Ojo**: Ya están el frontón (arte-musica-4-104) y Zeus (mitologia-4-104).
+- `monumento:san-basilio` — alt: «Iglesia con cúpulas de colores, cada una distinta». **Preguntar**: A qué verdura se parecen las cúpulas (a una cebolla). Al principio era blanca y dorada: los colores vinieron después. ¿Hay dos cúpulas iguales? No. Está en Moscú. **Ojo**: Tiene más cúpulas de las que se ven: no pidas contarlas.
+- `monumento:castillo-de-baviera` — alt: «Castillo blanco con tejados azules en punta, entre abetos». **Preguntar**: ¿Es de la Edad Media? No: se empezó en 1869, cuando ya había trenes. Para qué lo quería el rey Luis II: para vivir como en los cuentos. No se llegó a terminar. **Ojo**: No nombres películas ni parques.
+- `monumento:puerta-de-brandeburgo` — alt: «Puerta con columnas y un carro de caballos arriba». **Preguntar**: Cuántos caballos tiran del carro (cuatro: es una cuadriga). Napoleón se llevó el carro a París y años después volvió. Cuántas columnas se ven delante (seis) y cuántos pasos dejan (cinco). **Ojo**: Ya está la ciudad (geo-mundo-3-096, banderas-3-059).
+- `monumento:torre-de-belem` — alt: «Torre blanca con garitas junto a un río». **Preguntar**: Para qué servía: para defender la entrada a la ciudad por el río; también fue aduana y faro. Tiene tallada la cabeza de un rinoceronte. Está en Lisboa, a orillas del Tajo, el mismo río que pasa por Toledo. **Ojo**: No la confundas con `torre-del-oro`: aquella no tiene garitas.
+- `monumento:puente-de-la-torre` — alt: «Puente con dos torres sobre un río, con un barco». **Preguntar**: Por qué se abre por la mitad: para que pasen los barcos altos. Parece de la Edad Media, pero es de 1894. **Ojo**: No lo llames «Puente de Londres», que es otro. Si preguntas qué hace, no lo digas en el texto alternativo.
+- `monumento:big-ben` — alt: «Torre cuadrada con un reloj grande y tejado en punta». **Preguntar**: Cuántos relojes tiene (cuatro, uno en cada lado) y por qué: para que se vea desde cualquier calle. Desde 2012 se llama torre de Isabel. Mide 96 m. **Ojo**: Ya están la ciudad (geo-mundo-1-030) y que el Big Ben es la campana (ingles-4-029).
+- `monumento:atomium` — alt: «Bolas enormes de metal unidas por tubos». **Preguntar**: Cuántas bolas tiene (nueve, se ven todas). Qué es: un trocito de hierro ampliado 165 000 millones de veces; cada bola es un átomo. Cómo se pasa de una bola a otra: por dentro de los tubos. Se hizo para una exposición universal, como la torre Eiffel. Está en Bruselas. **Ojo**: Es de 1958: si comparas edades, es más moderno que la torre Eiffel.
+- `monumento:molino-holandes` — alt: «Molino oscuro con aspas y un balcón alrededor, junto a un canal con flores». **Preguntar**: Muchos no molían trigo: sacaban agua de los campos, que están más bajos que el mar. La parte de arriba gira para ponerse de cara al viento. En qué se distingue del de La Mancha. **Ojo**: Ya están los molinos y los tulipanes (geo-mundo-2-059) y los diques (geo-mundo-4-060).
+- `monumento:iglesia-de-madera` — alt: «Iglesia oscura con muchos tejados y cabezas de dragón». **Preguntar**: De qué está hecha (de madera, y tiene más de 800 años). Por qué los tejados son tan inclinados: resbalan la nieve y la lluvia. Se apoya en piedras para que la madera no toque el suelo mojado y se pudra. Está en Noruega. **Ojo**: No preguntes si lleva clavos ni si los dragones son los primeros.
+- `monumento:santa-sofia` — alt: «Edificio rosado con una cúpula enorme y cuatro torres finas». **Preguntar**: Ha sido iglesia, mezquita, museo y otra vez mezquita. Tiene casi 1500 años. Las cuatro torres, los alminares, se añadieron cuando fue mezquita. Por el anillo de ventanas de la cúpula entra tanta luz que parece que flota. **Ojo**: Está en la parte europea de Estambul. Se distingue de `taj-mahal` en que aquel es blanco y su cúpula acaba en punta.
+- `monumento:piramide` — alt: «Construcción enorme de caras triangulares en la arena». **Preguntar**: Cómo subían las piedras: arrastrándolas por rampas. Los obreros vivían en un pueblo al lado y les pagaban con comida. Estaba forrada de piedra blanca y lisa. Fue lo más alto hecho por personas durante más de 3000 años. Por dentro, `piramide-dentro:`. **Ojo**: Ya están las tumbas (historia-1-057), Keops (historia-2-037), las siete maravillas (geo-mundo-3-025) y que es la más antigua (records-2-104).
+- `monumento:esfinge` — alt: «Estatua enorme tumbada junto a una pirámide». **Preguntar**: Cómo se hizo: tallando la roca que ya estaba allí. Qué le falta a la de verdad (la nariz). Durante siglos estuvo casi tapada por la arena. **Ojo**: El dibujo lleva la nariz puesta: si preguntas por ella, dilo en la explicación. Ya están el cuerpo de león (mitologia-3-014) y el acertijo (mitologia-2-082).
+- `monumento:abu-simbel` — alt: «Estatuas gigantes sentadas en una pared de roca; una está rota». **Preguntar**: A quién representan: las cuatro, al mismo faraón, Ramsés II. Cuántas siguen enteras (tres). Dos días al año el sol entra hasta el fondo. Miden unos 20 m, como un edificio de siete pisos. **Ojo**: No preguntes por qué se rompió una. Ya está el traslado (geo-mundo-4-036).
+- `monumento:mezquita-de-yenne` — alt: «Edificio de color tierra con torres y palos que salen de las paredes». **Preguntar**: De qué está hecha (de barro). Para qué sirven los palos: para subirse a arreglarla. Cada año todo el pueblo la cubre de barro nuevo, antes de las lluvias. Está en Mali y es el edificio de barro más grande del mundo. **Ojo**: La de ahora es de 1907, sobre otra más antigua.
+- `monumento:lalibela` — alt: «Iglesia en forma de cruz metida en un foso de roca». **Preguntar**: Cómo se hizo: no se puso piedra sobre piedra, se vació la roca de arriba abajo. Qué se hizo primero: ¡el tejado! Todavía se reza dentro. Está en Etiopía (por arriba, `desde-arriba:cruz-griega`). **Ojo**: Si preguntas la forma, quita «en forma de cruz» del texto alternativo.
+- `monumento:petra` — alt: «Fachada con columnas en una pared de roca rosa». **Preguntar**: Cómo se hizo: tallando la montaña de arriba abajo, sin poner bloques. Se llega por un desfiladero estrecho. La hicieron los nabateos, que vivían del comercio en caravanas y sabían guardar el agua. La llaman «el Tesoro» por una leyenda; seguramente fue una tumba. **Ojo**: Ya está el país (geo-mundo-3-060, banderas-4-099).
+- `monumento:taj-mahal` — alt: «Edificio blanco con una cúpula grande y torres finas». **Preguntar**: Qué es: una tumba, no un palacio. La mandó hacer el emperador Shah Jahan para su esposa, Mumtaz Mahal. Es igual por los dos lados (simetría). Se ve rosado al amanecer y blanco a mediodía. **Ojo**: En el dibujo solo se ven dos de sus cuatro alminares: no pidas contarlos. Ya están el país y el mármol (geo-mundo-2-018, 2-118).
+- `monumento:templo-hindu` — alt: «Torre altísima con pisos de colores llenos de figuras». **Preguntar**: Es la puerta de entrada de un templo hindú. Está cubierta de figuras de dioses, animales y monstruos, y se vuelven a pintar cada doce años, más o menos. Está en el sur de la India. **Ojo**: No digas cuántas figuras ni pisos tiene.
+- `monumento:angkor-wat` — alt: «Templo de piedra con torres en forma de capullo que se refleja en el agua». **Preguntar**: Cuántas torres se ven (cinco: representan una montaña sagrada). Primero fue hindú y después, budista. Está en Camboya y rodeado por un foso. **Ojo**: Ya está la bandera (banderas-4-007).
+- `monumento:torii` — alt: «Puerta roja de madera en medio del agua». **Preguntar**: Qué señala: que empieza un lugar sagrado. Cómo se sujeta: no está clavada, aguanta por su propio peso. Cuando baja la marea se llega andando. Está en Japón. **Ojo**: No es una puerta que se abra y se cierre: no tiene hojas.
+- `monumento:pabellon-dorado` — alt: «Casa de tres pisos con paredes brillantes junto a un estanque». **Preguntar**: Con qué están cubiertos los dos pisos de arriba: con láminas de oro finísimas. Qué hay en lo alto: un fénix. ¿Es el primero que hubo? No: se quemó en 1950 y lo volvieron a hacer igual. Está en Kioto. **Ojo**: No lo pongas con `pagoda` si hay que saber el nombre.
+- `monumento:pagoda` — alt: «Torre de varios pisos, con un tejado rojo en cada uno». **Preguntar**: Por qué muchas aguantan los terremotos: son de madera, y sus pisos se mueven un poco sin romperse. **Ojo**: Las de verdad suelen tener un número impar de pisos, y esta tiene cuatro: no los cuentes. Ya está el budismo (cultura-4-101).
+- `monumento:ciudad-prohibida` — alt: «Palacio rojo con dos tejados amarillos y una escalera blanca». **Preguntar**: Por qué se llamaba «prohibida»: sin permiso del emperador no entraba casi nadie. Qué color era solo para él (el amarillo de los tejados). Vivieron allí 24 emperadores y hoy es un museo. **Ojo**: Ya está la ciudad (geo-mundo-3-063).
+- `monumento:guerreros-de-terracota` — alt: «Filas de estatuas de soldados y un caballo». **Preguntar**: Para qué se hicieron: para guardar la tumba del primer emperador de China. ¿Son todos iguales? No, las caras cambian. Estaban pintados de colores. Los encontraron unos campesinos que hacían un pozo, en 1974. **Ojo**: Ya están el material (arte-musica-4-092) y el hallazgo (monumentos-3-301, con sonido).
+- `monumento:muralla-china` — alt: «Muro larguísimo con torres que sube y baja por las montañas». **Preguntar**: Cómo avisaban de torre en torre: con humo de día y con fuego de noche. Por qué va por lo alto de las montañas: desde arriba se vigila mejor. No es un solo muro, son muchos. **Ojo**: Ya están el país (cultura-2-024, banderas-3-018), que no se ve desde la Luna (geo-mundo-2-004) y que no se hizo en un año (historia-2-082).
+- `monumento:rascacielos-vela` — alt: «Rascacielos curvo sobre una isla pequeña en el mar». **Preguntar**: A qué se parece: a la vela de un barco. Sobre qué está hecho: sobre una isla artificial. Mide más de 300 m, casi como la torre Eiffel. Está en Dubái. **Ojo**: Es un hotel: no digas su nombre en la pregunta.
+- `monumento:estatua-de-la-libertad` — alt: «Estatua verde de una mujer con corona, subida a un pedestal». **Preguntar**: Qué lleva en las manos: una antorcha y una tablilla con una fecha. Cuántas puntas tiene la corona (siete, se ven todas). De qué es: de láminas de cobre finas como dos monedas, sobre un esqueleto de metal que diseñó Gustave Eiffel, el de la torre. Cómo viajó: en barco y desmontada. **Ojo**: Ya están el país (geo-mundo-2-010), el regalo de Francia (cultura-3-052, historia-3-106) y por qué es verde (cultura-4-083).
+- `monumento:golden-gate` — alt: «Puente rojizo con dos torres altas y cables curvos». **Preguntar**: Qué sujeta la carretera: los cables gordos que cuelgan de las torres. Por qué no tiene pilares en medio: para que pasen los barcos. Cuántas torres tiene (dos). Es de 1937. **Ojo**: No preguntes por qué es naranja: hay varias razones. Ya está la ciudad (geo-mundo-2-058).
+- `monumento:piramide-maya` — alt: «Construcción con escalones enormes y una escalera en el centro». **Preguntar**: En qué se distingue de las de Egipto: arriba tiene un templo al que se subía. La de Chichén Itzá suma 365 escalones, como los días del año, y en los equinoccios la sombra parece una serpiente que baja. **Ojo**: La de verdad tiene nueve plataformas y el dibujo, cinco: no las cuentes. Ya están los mayas y México (historia-2-023, 2-102, 2-116, geo-mundo-2-105).
+- `monumento:machu-picchu` — alt: «Casas de piedra y terrazas en lo alto de una montaña, con una llama». **Preguntar**: Para qué servían las terrazas: para sembrar en la ladera sin que la lluvia se llevara la tierra. Cómo encajan las piedras: talladas a medida, sin cemento. Qué animal se ve (una llama). Está a unos 2400 m de altitud. **Ojo**: Ya está el país (geo-mundo-3-005, banderas-3-100).
+- `monumento:cristo-redentor` — alt: «Estatua blanca con los brazos abiertos en lo alto de un monte». **Preguntar**: Con qué está cubierta: con miles de trocitos de piedra. Por qué lleva pararrayos: está muy alta y le caen rayos todos los años. Mide 30 m, y el pedestal, 8 más. **Ojo**: Con respeto: es una imagen religiosa. Ya está la ciudad (geo-mundo-3-059).
+- `monumento:moai` — alt: «Cabeza enorme de piedra con la nariz larga». **Preguntar**: ¿Son solo cabezas? No: muchos tienen el cuerpo enterrado. Hacia dónde miran casi todos: hacia dentro de la isla, de espaldas al mar. Son de roca volcánica. **Ojo**: No digas cuántos hay. La isla es de Chile, pero está en Oceanía. Ya están el país y la isla (geo-mundo-2-054, 2-120, 2-202).
+- `monumento:opera-de-sidney` — alt: «Edificio con tejados blancos en punta, junto al agua». **Preguntar**: Qué se hace dentro: música, teatro y danza. De qué están cubiertos los tejados: de más de un millón de azulejos. Todas las «conchas» salen de una misma esfera, como los gajos de una naranja. El arquitecto, danés, ganó un concurso. **Ojo**: Ya están el país y las velas (geo-mundo-2-053).
+- `monumento:acueducto` — alt: «Construcción de piedra muy larga con dos pisos de arcos». **Preguntar**: Qué pasaba por arriba (agua) y cómo se movía: el canal baja un poquito todo el rato. Por qué tiene arcos y no es un muro: gasta menos piedra y deja pasar por debajo. En el de Segovia las piedras se sujetan sin cemento. **Ojo**: Ya están Segovia (geo-espana-2-013), los romanos (arte-musica-2-125) y la leyenda del diablo (mitologia-4-109).
+- `monumento:dolmen` — alt: «Una piedra enorme tumbada sobre otras tres de pie». **Preguntar**: Para qué servía: era una tumba para muchas personas. Cómo movían piedras así sin máquinas: con cuerdas, troncos, rampas y mucha gente. En Antequera (Málaga) hay algunos de los más grandes de Europa. **Ojo**: Ya están el nombre y la forma (historia-2-032, 2-210, dinosaurios-2-111) y el de Menga (monumentos-4-303, con sonido).
+- `monumento:menhir` — alt: «Una piedra alta clavada en el suelo». **Preguntar**: ¿Cuántas piedras hacen falta para un menhir (una) y para un dolmen (varias)?. **Ojo**: Para qué servían no se sabe seguro: no lo preguntes. Ya está el nombre (historia-2-033, 2-210).
+- `monumento:cromlech` — alt: «Piedras enormes, unas de pie y otras puestas encima». **Preguntar**: El más famoso, Stonehenge, está colocado mirando a la salida del sol del día más largo del año. Por arriba, `desde-arriba:cromlech`. **Ojo**: Ya están el nombre (historia-2-101, 2-210), el país (geo-mundo-2-055) y el peso (records-3-119).
+- `monumento:puente-romano` — alt: «Puente de piedra con tres arcos sobre un río». **Preguntar**: Por qué el arco del centro es más grande. Por qué siguen en pie después de 2000 años: en un arco, unas piedras empujan a otras y se sujetan entre sí. Con flechas, `puente:`. **Ojo**: Ya están los arcos de medio punto (arte-musica-3-111) y el de Mérida (records-3-069).
+- `monumento:iglesia` — alt: «Edificio con un campanario y una cruz». **Preguntar**: Para qué sonaban las campanas en los pueblos: para dar la hora, llamar a misa y avisar de un peligro. **Ojo**: Es una iglesia cualquiera: no pongas el nombre de ninguna.
+- `monumento:mezquita` — alt: «Edificio con una cúpula verde y una torre fina». **Preguntar**: Qué se hace antes de entrar: lavarse y descalzarse. Con flechas, `mezquita:`. **Ojo**: Ya están quién reza allí (cultura-2-124) y el alminar (historia-3-114).
+- `monumento:roseton` — alt: «Ventana redonda con cristales de colores». **Preguntar**: Dónde se ponía: encima de la puerta grande. Cuántos pétalos rojos y cuántos azules tiene (seis y seis). Simetría: ¿por dónde se puede doblar?. **Ojo**: Ya está el nombre (arte-musica-4-219).
+- `monumento:vidriera` — alt: «Ventana acabada en punta con cristales de colores». **Preguntar**: Con qué se unen los trozos de cristal: con tiras de plomo. Muchas contaban historias a quien no sabía leer. Por qué las catedrales góticas podían tener ventanas tan grandes: los arbotantes sujetaban los muros desde fuera. **Ojo**: Ya está el nombre (arte-musica-2-072).
+- `monumento:grua-de-rueda` — alt: «Máquina de madera con una rueda, una cuerda y una piedra colgada». **Preguntar**: Qué mueve esta grúa: las personas que andan dentro de la rueda. Para qué se usaba: para subir piedras a lo alto de las catedrales. ¿Y si anduvieran hacia el otro lado? La piedra bajaría. **Ojo**: Los romanos también las tenían: di «se usaba», no «se inventó».
+- `monumento:molino` — alt: «Torre blanca con cuatro aspas». **Preguntar**: Qué mueve las aspas (el viento) y qué mueven ellas (una piedra redonda y pesada que aplasta el grano). **Ojo**: Ya están el nombre (geo-espana-1-201) y don Quijote (lengua-3-098).
+- `monumento:faro` — alt: «Torre de rayas rojas y blancas con una luz, en una roca del mar». **Preguntar**: Por qué muchos van pintados a rayas: para que se vean también de día. **Ojo**: Ya están para qué sirve (oceanos-1-006, 1-208), el farero (oceanos-2-063) y los destellos (oceanos-4-085).
+- `monumento:iglu` — alt: «Casa redonda hecha de bloques blancos». **Preguntar**: Por qué dentro hace menos frío: la nieve guarda mucho aire y no deja que se escape el calor. Por qué es redondo: aguanta mejor el viento y el peso. **Ojo**: Es un refugio para unos días, no una casa de hoy. Ya están el nombre y la nieve (geo-mundo-1-056, 1-224, cultura-2-064).
+- `monumento:horreo` — alt: «Casita de madera levantada sobre cuatro patas de piedra». **Preguntar**: Para qué es la losa plana que lleva cada pata: los ratones no pueden dar la vuelta por debajo. **Ojo**: Está muy preguntado: para qué sirve y por qué está en alto (geo-espana-1-058, 1-201, 2-119, 2-120, historia-3-113).
+
+92 en la lista:
+
+**España**: `monumento:alhambra` La Alhambra (Patio de los Leones), Granada · `monumento:sagrada-familia` La Sagrada Familia, Barcelona · `monumento:giralda` La Giralda, Sevilla · `monumento:mezquita-cordoba` Mezquita de Córdoba (por dentro) · `monumento:alcazar-segovia` Alcázar de Segovia · `monumento:murallas-avila` Murallas de Ávila · `monumento:catedral-santiago` Catedral de Santiago de Compostela (fachada del Obradoiro) · `monumento:catedral-burgos` Catedral de Burgos · `monumento:torre-de-hercules` Torre de Hércules, A Coruña · `monumento:teatro-romano-merida` Teatro romano de Mérida · `monumento:puerta-de-alcala` Puerta de Alcalá, Madrid · `monumento:palacio-real-madrid` Palacio Real de Madrid · `monumento:guggenheim-bilbao` Museo Guggenheim, Bilbao · `monumento:ciudad-artes-valencia` Ciudad de las Artes y las Ciencias, Valencia · `monumento:basilica-del-pilar` Basílica del Pilar, Zaragoza · `monumento:castillo-de-olite` Castillo de Olite, Navarra · `monumento:santa-maria-del-naranco` Santa María del Naranco, Oviedo · `monumento:casas-colgadas` Casas Colgadas de Cuenca · `monumento:dragon-park-guell` El dragón del Park Güell, Barcelona · `monumento:molinos-de-consuegra` Molinos de Consuegra, Toledo · `monumento:puente-de-vizcaya` Puente de Vizcaya, Portugalete y Getxo · `monumento:torre-del-oro` Torre del Oro, Sevilla · `monumento:taula` Taula de Menorca · `monumento:talayot` Talayot de Menorca · `monumento:drago-canario` Drago milenario y casa canaria, Tenerife · `monumento:torre-mudejar` Torre mudéjar de San Martín, Teruel · `monumento:castillo-de-bellver` Castillo de Bellver, Mallorca · `monumento:capricho-de-gaudi` El Capricho de Gaudí, Comillas (Cantabria) · `monumento:gallinero-de-santo-domingo` Gallinero de la catedral de Santo Domingo de la Calzada, La Rioja · `monumento:auditorio-de-tenerife` Auditorio de Tenerife · `monumento:catedral-de-murcia` Catedral de Murcia · `monumento:monasterio-del-escorial` Monasterio de El Escorial, Madrid · `monumento:casa-batllo` Casa Batlló, Barcelona · `monumento:iglesia-romanica` Iglesia románica de San Martín de Frómista, Palencia · `monumento:templo-de-debod` Templo de Debod, Madrid · `monumento:sinagoga-de-toledo` Sinagoga de Santa María la Blanca, Toledo
+
+**Europa**: `monumento:notre-dame` Notre Dame de París · `monumento:torre-eiffel` Torre Eiffel · `monumento:piramide-de-cristal` Pirámide de cristal del Louvre, París · `monumento:arco-de-triunfo` Arco de triunfo · `monumento:torre-de-pisa` Torre inclinada de Pisa · `monumento:anfiteatro` Anfiteatro romano · `monumento:panteon` Panteón de Agripa, Roma · `monumento:partenon` El Partenón, Atenas · `monumento:templo-griego` Templo griego · `monumento:san-basilio` Catedral de San Basilio, Moscú · `monumento:castillo-de-baviera` Castillo de Neuschwanstein, Baviera (Alemania) · `monumento:puerta-de-brandeburgo` Puerta de Brandeburgo, Berlín · `monumento:torre-de-belem` Torre de Belém, Lisboa · `monumento:puente-de-la-torre` Puente de la Torre, Londres · `monumento:big-ben` Torre del reloj de Londres (Big Ben) · `monumento:atomium` Atomium, Bruselas · `monumento:molino-holandes` Molino holandés · `monumento:iglesia-de-madera` Iglesia de madera de Borgund, Noruega · `monumento:santa-sofia` Santa Sofía, Estambul
+
+**África**: `monumento:piramide` Pirámide de Egipto · `monumento:esfinge` Esfinge de Egipto · `monumento:abu-simbel` Abu Simbel, Egipto · `monumento:mezquita-de-yenne` Gran Mezquita de Yenné, Mali · `monumento:lalibela` Iglesia de San Jorge de Lalibela, Etiopía
+
+**Asia**: `monumento:petra` El Tesoro de Petra, Jordania · `monumento:taj-mahal` Taj Mahal · `monumento:templo-hindu` Templo hindú de Meenakshi, Madurai (India) · `monumento:angkor-wat` Angkor Wat, Camboya · `monumento:torii` Torii de Itsukushima, Japón · `monumento:pabellon-dorado` Pabellón Dorado (Kinkaku-ji), Kioto · `monumento:pagoda` Pagoda · `monumento:ciudad-prohibida` Ciudad Prohibida, Pekín · `monumento:guerreros-de-terracota` Guerreros de terracota, Xi’an (China) · `monumento:muralla-china` Gran Muralla China · `monumento:rascacielos-vela` Rascacielos con forma de vela (Burj Al Arab), Dubái
+
+**América**: `monumento:estatua-de-la-libertad` Estatua de la Libertad, Nueva York · `monumento:golden-gate` Puente Golden Gate, San Francisco · `monumento:piramide-maya` Pirámide maya · `monumento:machu-picchu` Machu Picchu, Perú · `monumento:cristo-redentor` Cristo Redentor, Río de Janeiro
+
+**Oceanía**: `monumento:moai` Moái · `monumento:opera-de-sidney` Ópera de Sídney, Australia
+
+**De muchos sitios**: `monumento:acueducto` Acueducto · `monumento:dolmen` Dolmen · `monumento:menhir` Menhir · `monumento:cromlech` Crómlech (círculo de piedras) · `monumento:puente-romano` Puente romano de piedra · `monumento:iglesia` Iglesia con campanario · `monumento:mezquita` Mezquita con minarete · `monumento:roseton` Rosetón de una catedral · `monumento:vidriera` Ventana gótica con vidrieras · `monumento:grua-de-rueda` Grúa de rueda de la Edad Media · `monumento:molino` Molino de viento · `monumento:faro` Faro · `monumento:iglu` Iglú · `monumento:horreo` Hórreo
 
 ## contar
 
@@ -570,6 +767,342 @@ Una tabla: `horario:<tipo>:fila=casilla+casilla,fila=casilla+casilla` (de 2 a 6 
 5 en la lista:
 
 `hoja-mes:junio:30:l` Hoja de calendario de un mes · `hoja-mes:febrero:28:x:14` Hoja de calendario de un mes · `hoja-mes:mayo:31:v:4-10` Hoja de calendario de un mes · `hoja-mes:octubre:31:j:9+23` Hoja de calendario de un mes · `hoja-mes:_:30:d:x18` Hoja de calendario de un mes
+
+## tanque
+
+Flotar o hundirse en agua del grifo. `tanque:corcho+piedra+llave`: de 1 a 4 cosas encima del agua, a punto de soltarse (A, B, C, D). Flotan: `corcho`, `palo`, `tronco`, `lapiz`, `tapon`, `pluma`, `hoja`, `pelota`, `globo`, `vela`, `hielo`, `manzana`, `naranja` (con piel), `barco-plastilina`, `barco`. Se hunden: `clavo`, `clip`, `tuerca`, `tornillo`, `llave`, `moneda`, `cuchara`, `anillo`, `cobre`, `canica`, `piedra`, `ladrillo`, `naranja-pelada`, `uva`, `patata`, `huevo`, `bola-plastilina`. Con `:resuelto`, ya dentro. `tanque:bloques:20+60+100`: bloques del mismo tamaño y qué parte (%) queda bajo el agua (100 = se hunde): el que más se mete es el que más pesa. `tanque:huevo-sal:dulce+mucha`: un huevo en vasos con sal `dulce` (nada), `poca` o `mucha`. La respuesta de cualquiera: `node tools/images/respuesta.mjs tanque:…`.
+
+14 en la lista:
+
+`tanque:corcho` un tapón de corcho encima de un tanque de agua · `tanque:piedra` una piedra encima de un tanque de agua · `tanque:corcho+llave` un tapón de corcho y una llave de metal encima de un tanque de agua · `tanque:tronco+moneda` un tronco muy grande y una moneda encima de un tanque de agua · `tanque:manzana+uva+vela` una manzana, una uva y una vela encima de un tanque de agua · `tanque:naranja+naranja-pelada` una naranja con piel y una naranja pelada encima de un tanque de agua · `tanque:bola-plastilina+barco-plastilina` una bola de plastilina y un barquito de plastilina encima de un tanque de agua · `tanque:pelota+ladrillo+hoja+canica` una pelota llena de aire, un ladrillo, una hoja de árbol y una canica de cristal encima de un tanque de agua · `tanque:corcho+piedra+manzana:resuelto` un tapón de corcho, una piedra y una manzana en un tanque de agua · `tanque:bola-plastilina+barco-plastilina:resuelto` una bola de plastilina y un barquito de plastilina en un tanque de agua · `tanque:bloques:20+50+80` 3 bloques del mismo tamaño en el agua, unos más metidos que otros · `tanque:bloques:40+100+15` 3 bloques del mismo tamaño en el agua, unos más metidos que otros · `tanque:huevo-sal:dulce+mucha` Un huevo en cada vaso: agua del grifo, agua con mucha sal · `tanque:huevo-sal:dulce+mucha:resuelto` Un huevo en cada vaso: agua del grifo, agua con mucha sal
+
+## barcos
+
+`barcos:1+4+2`: de 1 a 3 barcos iguales A, B, C con 0 a 6 cajas; cuantas más llevan, más se hunden. Con `:tapados`, la carga va debajo de una lona y hay que deducirla por lo hundido que está el barco. La respuesta de cualquiera: `node tools/images/respuesta.mjs barcos:…`.
+
+4 en la lista:
+
+`barcos:0+3` 2 barcos iguales con 0 y 3 cajas · `barcos:1+4+2` 3 barcos iguales con 1, 4 y 2 cajas · `barcos:5+0+3:tapados` 3 barcos iguales con la carga tapada por una lona · `barcos:2+6:tapados` 2 barcos iguales con la carga tapada por una lona
+
+## capas
+
+`capas:agua+aceite+miel`: de 2 a 4 líquidos (`miel`, `agua-salada`, `agua`, `aceite`; las dos aguas no van juntas) en sus vasos y un tubo vacío con «?». `:resuelto`: el tubo con las capas ya puestas. `:letras`: el tubo con las capas en colores que no dicen nada y letras de arriba abajo. La respuesta de cualquiera: `node tools/images/respuesta.mjs capas:…`.
+
+5 en la lista:
+
+`capas:agua+aceite` Vasos con agua y aceite y un tubo vacío · `capas:agua+aceite+miel` Vasos con agua, aceite y miel y un tubo vacío · `capas:agua+aceite:resuelto` Un tubo con 2 líquidos en capas · `capas:agua+aceite+miel:resuelto` Un tubo con 3 líquidos en capas · `capas:agua+aceite+miel:letras` Un tubo con 3 líquidos en capas, con letras
+
+## nivel
+
+`nivel:probeta:30:50:10/2`: recipiente (`probeta`, `vaso`, `jarra` o `jeringa`), lo que marca, lo que cabe y la escala: un número cada 10 y 2 espacios entre número y número (aquí, una raya cada 5). Todo en mililitros. Para comparar, `nivel:probeta:20+35:50:10/2` (hasta 3, con letras). Con `:piedra=45` se dibuja antes y después de meter una piedra, y cuánto sube el agua es lo que ocupa. La respuesta de cualquiera: `node tools/images/respuesta.mjs nivel:…`.
+
+9 en la lista:
+
+`nivel:probeta:30:50:10` Probeta de 50 mililitros con agua · `nivel:probeta:35:50:10/2` Probeta de 50 mililitros con agua · `nivel:probeta:64:100:20/5` Probeta de 100 mililitros con agua · `nivel:vaso:300:500:100` Vaso medidor de 500 mililitros con agua · `nivel:vaso:150:400:100/2` Vaso medidor de 400 mililitros con agua · `nivel:jarra:700:1000:200/2` Jarra medidora de 1000 mililitros con agua · `nivel:jeringa:6:10:2/2` Jeringa de 10 mililitros con agua · `nivel:probeta:20+35+45:50:10/2` Probeta de 50 mililitros con agua (3 iguales, con distinto nivel) · `nivel:probeta:40:100:20/2:piedra=70` Probeta de 100 mililitros con agua, antes y después de meter una piedra
+
+## vasos
+
+`vasos:ancho=200+estrecho=200`: de 2 a 4 vasos A, B, C, D (`ancho`, `normal`, `estrecho`) con esos mililitros; el agua sube de verdad según el ancho del vaso. Los mililitros no se escriben. La respuesta de cualquiera: `node tools/images/respuesta.mjs vasos:…`.
+
+5 en la lista:
+
+`vasos:ancho=200+estrecho=200` 2 vasos con agua: uno ancho, uno alto y estrecho · `vasos:normal=200+normal=100+normal=300` 3 vasos con agua: uno normal, uno normal, uno normal · `vasos:ancho=400+estrecho=80` 2 vasos con agua: uno ancho, uno alto y estrecho · `vasos:normal=200+estrecho=100` 2 vasos con agua: uno normal, uno alto y estrecho · `vasos:ancho=300+normal=300` 2 vasos con agua: uno ancho, uno normal
+
+## agujeros
+
+`agujeros:3`: una botella llena con 2 o 3 agujeros A, B, C a distinta altura, tapados con un tapón. ¿Por cuál saldrá el agua con más fuerza? `:resuelto`: los chorros de verdad (la botella está en alto). La respuesta de cualquiera: `node tools/images/respuesta.mjs agujeros:…`.
+
+3 en la lista:
+
+`agujeros:2` Botella llena de agua con 2 agujeros a distinta altura, tapados · `agujeros:3` Botella llena de agua con 3 agujeros a distinta altura, tapados · `agujeros:3:resuelto` Botella llena de agua con 3 agujeros a distinta altura
+
+## jeringas
+
+`jeringas:aire+agua`: jeringas sin aguja, con la punta tapada con un dedo, llenas de `aire` o de `agua` (1 a 3). ¿Se podrá apretar? `:resuelto`: después de apretar. La respuesta de cualquiera: `node tools/images/respuesta.mjs jeringas:…`.
+
+4 en la lista:
+
+`jeringas:aire` Jeringa con la punta tapada, llena de aire · `jeringas:agua` Jeringa con la punta tapada, llena de agua · `jeringas:aire+agua` Jeringas con la punta tapada, llenas de aire y agua · `jeringas:aire+agua:resuelto` Jeringas con la punta tapada, llenas de aire y agua
+
+## campana
+
+`campana:recto` o `campana:inclinado` (o los dos, con letras: `campana:recto+inclinado`): un vaso boca abajo, con un papel pegado al fondo, que se mete en el agua. ¿Se moja el papel? `:resuelto`: ya dentro. La respuesta de cualquiera: `node tools/images/respuesta.mjs campana:…`.
+
+4 en la lista:
+
+`campana:recto` Vaso boca abajo con un papel pegado al fondo, bien recto, encima del agua · `campana:inclinado` Vaso boca abajo con un papel pegado al fondo, inclinado, encima del agua · `campana:recto+inclinado` Vaso boca abajo con un papel pegado al fondo, bien recto / inclinado, encima del agua · `campana:recto+inclinado:resuelto` Vaso boca abajo con un papel pegado al fondo, bien recto / inclinado, dentro del agua
+
+## comunicantes
+
+`comunicantes:4:2+4+6`: dos vasos unidos por abajo. En el ancho, el agua llega a la raya 4 (de 2 a 7); el fino está tapado y tiene 2 o 3 rayas A, B, C a esas alturas (una tiene que ser la misma). `:resuelto` lo destapa. La respuesta de cualquiera: `node tools/images/respuesta.mjs comunicantes:…`.
+
+4 en la lista:
+
+`comunicantes:4:2+4+6` Dos vasos unidos por abajo, uno ancho con agua y otro fino tapado, con 3 rayas con letras · `comunicantes:6:3+6` Dos vasos unidos por abajo, uno ancho con agua y otro fino tapado, con 2 rayas con letras · `comunicantes:3:5+1+3` Dos vasos unidos por abajo, uno ancho con agua y otro fino tapado, con 3 rayas con letras · `comunicantes:4:2+4+6:resuelto` Dos vasos unidos por abajo, uno ancho con agua y otro fino también con agua, con 3 rayas con letras
+
+## mezcla
+
+`mezcla:sal+arena+aceite`: de 1 a 4 vasos de agua (A, B, C, D) y lo que se va a echar en cada uno, en una cuchara. Dos o tres cosas en el mismo vaso, con punto: `mezcla:arena.sal`. Sustancias: `sal`, `azucar` y `colorante` se disuelven; `arena`, `piedras`, `garbanzos`, `lentejas`, `limaduras` y `clips` van al fondo; `aceite` y `corcho` quedan arriba. `:resuelto`: después de remover y esperar (sirve para deducir qué se echó). La respuesta de cualquiera: `node tools/images/respuesta.mjs mezcla:…`.
+
+10 en la lista:
+
+`mezcla:sal` Vaso de agua y, en la cuchara, sal · `mezcla:arena` Vaso de agua y, en la cuchara, arena · `mezcla:aceite` Vaso de agua y, en la cuchara, aceite · `mezcla:sal+arena` Vasos de agua y, en la cuchara, sal / arena · `mezcla:azucar+piedras+aceite` Vasos de agua y, en la cuchara, azúcar / piedrecitas / aceite · `mezcla:arena.sal` Vaso de agua y, en la cuchara, arena y sal · `mezcla:sal+arena+aceite:resuelto` 3 vasos de agua después de echar algo, remover y esperar · `mezcla:corcho+colorante+azucar:resuelto` 3 vasos de agua después de echar algo, remover y esperar · `mezcla:arena.aceite:resuelto` Un vaso de agua después de echar algo, remover y esperar · `mezcla:arena.corcho+sal+piedras.aceite:resuelto` 3 vasos de agua después de echar algo, remover y esperar
+
+## separar
+
+`separar:método:cosa.cosa`: un montaje para separar una mezcla, con «?» en el resultado. Métodos: `colador` (deja pasar lo pequeño y los líquidos), `filtro` (embudo con papel: solo pasan el agua y lo disuelto), `iman` (en seco), `evaporar` (al sol). Cosas: `agua`, `sal`, `azucar`, `colorante`, `arena`, `piedras`, `garbanzos`, `lentejas`, `corcho`, `limaduras`, `clips`. `:resuelto`: qué queda y qué pasa. La respuesta de cualquiera: `node tools/images/respuesta.mjs separar:…`.
+
+12 en la lista:
+
+`separar:colador:garbanzos.arena` Una mezcla de garbanzos y arena y un colador · `separar:colador:agua.lentejas` Una mezcla de agua y lentejas y un colador · `separar:filtro:agua.arena` Una mezcla de agua y arena y un embudo con papel de filtro · `separar:filtro:agua.arena.sal` Una mezcla de agua, arena y sal y un embudo con papel de filtro · `separar:filtro:agua.sal` Una mezcla de agua y sal y un embudo con papel de filtro · `separar:iman:arena.limaduras` Una mezcla de arena y limaduras de hierro y un imán · `separar:iman:lentejas.clips` Una mezcla de lentejas y clips y un imán · `separar:evaporar:agua.sal` Una mezcla de agua y sal y dejarlo al sol hasta que se vaya el agua · `separar:colador:garbanzos.arena:resuelto` Una mezcla de garbanzos y arena y un colador · `separar:filtro:agua.arena:resuelto` Una mezcla de agua y arena y un embudo con papel de filtro · `separar:iman:arena.limaduras:resuelto` Una mezcla de arena y limaduras de hierro y un imán · `separar:evaporar:agua.sal:resuelto` Una mezcla de agua y sal y dejarlo al sol hasta que se vaya el agua
+
+## cromatografia
+
+`cromatografia:azul+rosa,azul,amarillo+azul`: de 1 a 4 tiras de papel A, B, C, D mojadas por abajo; el agua ha subido y ha separado los colores que llevaba la tinta de cada rotulador. Colores: `amarillo`, `rosa`, `azul`, `naranja` (cada uno sube siempre hasta la misma altura). La respuesta de cualquiera: `node tools/images/respuesta.mjs cromatografia:…`.
+
+4 en la lista:
+
+`cromatografia:azul+rosa` Una tira de papel con manchas de colores a distinta altura · `cromatografia:azul+rosa,amarillo+azul` 2 tiras de papel con manchas de colores a distinta altura · `cromatografia:azul+amarillo,rosa,azul+amarillo` 3 tiras de papel con manchas de colores a distinta altura · `cromatografia:azul+rosa+amarillo,naranja+rosa,azul,rosa+amarillo` 4 tiras de papel con manchas de colores a distinta altura
+
+## particulas
+
+`particulas:solido+liquido+gas`: de 1 a 3 cajas A, B, C con el mismo número de bolitas en cada estado. `particulas:jeringa` (el aire de una jeringa tapada, antes y después de apretar), `particulas:globo` (un globo frío y el mismo globo caliente) y `particulas:azucar` (un terrón en agua, al echarlo y después de un rato). Nunca cambia cuántas hay ni su tamaño. La respuesta de cualquiera: `node tools/images/respuesta.mjs particulas:…`.
+
+7 en la lista:
+
+`particulas:solido` Una caja con bolitas que son partículas · `particulas:gas` Una caja con bolitas que son partículas · `particulas:liquido+solido` 2 cajas con bolitas que son partículas · `particulas:gas+solido+liquido` 3 cajas con bolitas que son partículas · `particulas:jeringa` Bolitas de aire en una jeringa tapada, antes y después de apretar · `particulas:globo` Un globo frío y el mismo globo caliente, con sus bolitas de aire · `particulas:azucar` Un terrón de azúcar en agua, al echarlo y después de un rato, visto por partículas
+
+## hielos
+
+`hielos:plato+guante+sol`: 2 o 3 cubitos de hielo iguales A, B, C en sitios distintos: `sol`, `plato` (a la sombra), `guante` (a la sombra, dentro de un guante de lana), `congelador`. ¿Cuál se derrite antes? `:resuelto`: pasado un rato. La respuesta de cualquiera: `node tools/images/respuesta.mjs hielos:…`.
+
+5 en la lista:
+
+`hielos:plato+guante` Cubitos de hielo iguales: a la sombra, en un plato; a la sombra, dentro de un guante de lana · `hielos:sol+plato` Cubitos de hielo iguales: al sol; a la sombra, en un plato · `hielos:plato+sol+guante` Cubitos de hielo iguales: a la sombra, en un plato; al sol; a la sombra, dentro de un guante de lana · `hielos:sol+congelador+plato` Cubitos de hielo iguales: al sol; en el congelador; a la sombra, en un plato · `hielos:plato+guante:resuelto` Cubitos de hielo iguales: a la sombra, en un plato; a la sombra, dentro de un guante de lana
+
+## evapora
+
+`evapora:plato+vaso+botella`: la misma cantidad de agua en 2 o 3 recipientes A, B, C (`plato`, `vaso`, `botella`), al `sol` si no se dice nada o a la `sombra`: `evapora:plato-sol+plato-sombra`. ¿Cuál se seca antes? Sirve para el experimento justo. La respuesta de cualquiera: `node tools/images/respuesta.mjs evapora:…`.
+
+5 en la lista:
+
+`evapora:plato+vaso` La misma agua en un plato al sol / un vaso al sol · `evapora:plato+vaso+botella` La misma agua en un plato al sol / un vaso al sol / una botella al sol · `evapora:plato-sol+plato-sombra` La misma agua en un plato al sol / un plato a la sombra · `evapora:plato-sombra+vaso-sol` La misma agua en un plato a la sombra / un vaso al sol · `evapora:plato-sol+plato-sombra+vaso-sol` La misma agua en un plato al sol / un plato a la sombra / un vaso al sol
+
+## globo-botella
+
+`globo-botella:caliente`: una botella con un globo en la boca (de 1 a 3, con letras si son varias): `caliente` (metida en agua caliente), `fria` (en agua con hielo), `bicarbonato` (con vinagre y el bicarbonato dentro del globo), `agua-bicarbonato` (con agua en vez de vinagre). El globo sale sin hinchar; `:resuelto` enseña cómo acaba. La respuesta de cualquiera: `node tools/images/respuesta.mjs globo-botella:…`.
+
+7 en la lista:
+
+`globo-botella:caliente` botella en agua caliente, con un globo en la boca · `globo-botella:fria` botella en agua con hielo, con un globo en la boca · `globo-botella:bicarbonato` vinagre y bicarbonato, con un globo en la boca · `globo-botella:caliente+fria` botella en agua caliente, con un globo en la boca / botella en agua con hielo, con un globo en la boca · `globo-botella:bicarbonato+agua-bicarbonato` vinagre y bicarbonato, con un globo en la boca / agua y bicarbonato, con un globo en la boca · `globo-botella:caliente+fria:resuelto` botella en agua caliente, con un globo en la boca / botella en agua con hielo, con un globo en la boca · `globo-botella:bicarbonato+agua-bicarbonato:resuelto` vinagre y bicarbonato, con un globo en la boca / agua y bicarbonato, con un globo en la boca
+
+## velas
+
+`velas:pequeno+grande`: 2 o 3 velas iguales A, B, C tapadas a la vez con frascos de distinto tamaño (`pequeno`, `mediano`, `grande`) o `sin-frasco`. ¿Cuál se apaga antes? En la pregunta, que lo haga una persona adulta. La respuesta de cualquiera: `node tools/images/respuesta.mjs velas:…`.
+
+4 en la lista:
+
+`velas:pequeno+grande` Velas iguales encendidas: una bajo un frasco pequeño, una bajo un frasco grande · `velas:grande+pequeno+mediano` Velas iguales encendidas: una bajo un frasco grande, una bajo un frasco pequeño, una bajo un frasco mediano · `velas:mediano+sin-frasco` Velas iguales encendidas: una bajo un frasco mediano, una sin tapar · `velas:sin-frasco+pequeno+grande` Velas iguales encendidas: una sin tapar, una bajo un frasco pequeño, una bajo un frasco grande
+
+## electrico
+
+Circuitos con su pila. **En serie**: `electrico:pieza+pieza…` (1 a 4, en el orden del cable, de izquierda a derecha). **En paralelo**: `electrico:paralelo:rama,rama[,rama][:principal]`, con 1 o 2 piezas por rama y una más en la parte común (dos interruptores en paralelo: `electrico:paralelo:abierto,cerrado:bombilla`). Piezas: `bombilla`, `motor`, `timbre`, `fundida` (bombilla rota), `abierto` y `cerrado` (interruptor), `corte` (cable cortado), `hueco` (con «?»), `pila` y `pila-al-reves` (una segunda pila) o una cosa que cierra el circuito: `clavo`, `clip`, `tuerca`, `tornillo`, `llave`, `moneda`, `cuchara`, `anillo`, `aluminio`, `cobre`, `palo`, `corcho`, `goma`, `regla`, `boton`, `tapon`, `canica`, `vaso`, `piedra`, `pluma`, `papel`, `cuerda`, `lana`. Con varias bombillas llevan A, B, C (de arriba abajo y de izquierda a derecha) y con varios interruptores, 1, 2, 3. Las bombillas salen sin decir si lucen; con `:luz` al final se ven encendidas, flojas o apagadas de verdad. La respuesta de cualquiera: `node tools/images/respuesta.mjs electrico:…`.
+
+19 en la lista:
+
+`electrico:bombilla+cerrado` Circuito con una pila y bombilla, interruptor cerrado · `electrico:bombilla+abierto` Circuito con una pila y bombilla, interruptor abierto · `electrico:abierto+bombilla+bombilla` Circuito con una pila y interruptor abierto, bombilla, bombilla · `electrico:bombilla+corte` Circuito con una pila y bombilla, cable cortado · `electrico:bombilla+hueco` Circuito con una pila y bombilla, hueco con «?» · `electrico:bombilla+clavo` Circuito con una pila y bombilla, un clavo de hierro · `electrico:bombilla+goma` Circuito con una pila y bombilla, una goma de borrar · `electrico:motor+cerrado` Circuito con una pila y motor con hélice, interruptor cerrado · `electrico:timbre+abierto` Circuito con una pila y timbre, interruptor abierto · `electrico:bombilla+pila` Circuito con una pila y bombilla, otra pila, puesta igual · `electrico:bombilla+pila-al-reves` Circuito con una pila y bombilla, otra pila, puesta al revés · `electrico:bombilla+bombilla:luz` Circuito con una pila y bombilla, bombilla · `electrico:bombilla+fundida` Circuito con una pila y bombilla, bombilla fundida · `electrico:paralelo:bombilla,bombilla` Circuito con una pila y 2 ramas: bombilla / bombilla · `electrico:paralelo:bombilla,bombilla+abierto` Circuito con una pila y 2 ramas: bombilla / bombilla y interruptor abierto · `electrico:paralelo:bombilla+abierto,bombilla+cerrado:cerrado` Circuito con una pila y 2 ramas: bombilla y interruptor abierto / bombilla y interruptor cerrado; en la parte común, interruptor cerrado · `electrico:paralelo:bombilla,fundida,bombilla` Circuito con una pila y 3 ramas: bombilla / bombilla fundida / bombilla · `electrico:paralelo:abierto,cerrado:bombilla` Circuito con una pila y 2 ramas: interruptor abierto / interruptor cerrado; en la parte común, bombilla · `electrico:paralelo:bombilla,bombilla+bombilla:luz` Circuito con una pila y 2 ramas: bombilla / bombilla y bombilla
+
+## imanes
+
+Imanes, con el norte (N) rojo y el sur (S) azul. **Fila**: `imanes:ns-sn` (2 a 4 imanes de izquierda a derecha; en cada hueco, «?»). Un imán tapado se escribe `xx` y entonces hay que decir qué pasa en cada hueco: `imanes:ns-xx:atraen`, `imanes:ns-xx-xx:atraen+repelen`; el dibujo lo enseña con flechas y se pregunta por los polos. **Anillos** en un palo, de arriba abajo: `imanes:anillos:ns+sn` (la primera letra es la cara de arriba); con tapados, `imanes:anillos:ns+xx:flota` o `:pega`. **Cosas** debajo de un imán: `imanes:cerca:clavo+corcho+clip` (1 a 5; no valen `llave`, `moneda` ni `cuchara`, que según el metal se pegan o no). **Clips** colgados: `imanes:clips:3+5+2`. **Zonas** de un imán: `imanes:zonas` (A y C en las puntas, B en medio). **Brújula** junto a un polo: `imanes:brujula:n` o `:s` (aguja tapada); `imanes:brujula:xx:n` (imán tapado y la punta roja mirándolo). Con `:resuelto`, el resultado. La respuesta de cualquiera: `node tools/images/respuesta.mjs imanes:…`.
+
+18 en la lista:
+
+`imanes:ns-sn` 2 imanes en fila: N-S, S-N · `imanes:ns-ns` 2 imanes en fila: N-S, N-S · `imanes:sn-ns:resuelto` 2 imanes en fila: S-N, N-S · `imanes:ns-xx:atraen` 2 imanes en fila: N-S, tapado · `imanes:ns-sn-sn` 3 imanes en fila: N-S, S-N, S-N · `imanes:ns-xx-xx:atraen+repelen` 3 imanes en fila: N-S, tapado, tapado · `imanes:anillos:ns+sn` 2 imanes de anillo en un palo · `imanes:anillos:ns+ns` 2 imanes de anillo en un palo · `imanes:anillos:ns+xx+xx:flota+pega` 3 imanes de anillo en un palo · `imanes:cerca:clavo` Un imán y un clavo de hierro · `imanes:cerca:clavo+corcho+clip` Un imán y un clavo de hierro, un tapón de corcho y un clip de acero · `imanes:cerca:anillo+tuerca+canica+tornillo` Un imán y un anillo de oro, una tuerca de hierro, una canica de cristal y un tornillo de hierro · `imanes:cerca:clavo+corcho+clip:resuelto` Un imán y un clavo de hierro, un tapón de corcho y un clip de acero · `imanes:clips:3+5+2` Imanes con 3, 5 y 2 clips colgados · `imanes:zonas` Imán de barra con tres zonas señaladas · `imanes:zonas:resuelto` Imán de barra con tres zonas señaladas · `imanes:brujula:n` Una brújula junto a el polo norte de un imán · `imanes:brujula:xx:n` Una brújula junto a un imán tapado
+
+## electroiman
+
+`electroiman:10x1+20x1+20x2`: clavos con un cable enrollado, de 1 a 3 montajes A, B, C. Cada uno es vueltas×pilas: de 5 a 40 vueltas y de 0 a 2 pilas (0 = cable suelto, sin pila). Con `:resuelto` se ven los clips que levanta cada uno. La respuesta de cualquiera: `node tools/images/respuesta.mjs electroiman:…`.
+
+6 en la lista:
+
+`electroiman:10x1` Electroimán hecho con un clavo: 10 vueltas de cable y 1 pila · `electroiman:10x1+20x1` Electroimanes hechos con un clavo: 10 vueltas de cable y 1 pila / 20 vueltas de cable y 1 pila · `electroiman:20x1+20x2` Electroimanes hechos con un clavo: 20 vueltas de cable y 1 pila / 20 vueltas de cable y 2 pilas · `electroiman:20x0+20x1` Electroimanes hechos con un clavo: 20 vueltas de cable y sin pila / 20 vueltas de cable y 1 pila · `electroiman:10x1+20x1+30x1` Electroimanes hechos con un clavo: 10 vueltas de cable y 1 pila / 20 vueltas de cable y 1 pila / 30 vueltas de cable y 1 pila · `electroiman:10x1+20x1+20x2:resuelto` Electroimanes hechos con un clavo: 10 vueltas de cable y 1 pila / 20 vueltas de cable y 1 pila / 20 vueltas de cable y 2 pilas
+
+## engranes
+
+`engranes:16-10-12:h`: de 2 a 5 ruedas dentadas en fila, con los dientes de cada una (8 a 30) y hacia dónde gira la primera: `h` como las agujas del reloj, `a` al revés. La primera lleva la flecha y la última, «?»; con tres o más, letras A, B, C… Detrás: `:dientes` escribe cuántos dientes tiene cada una, `:cerrado` pone 3, 4 o 5 ruedas de 12 dientes en corro (con un número impar no se pueden mover) y `:resuelto` pone la flecha de todas. La respuesta de cualquiera: `node tools/images/respuesta.mjs engranes:…`.
+
+11 en la lista:
+
+`engranes:12-12:h` 2 ruedas dentadas en fila; la primera gira como las agujas del reloj · `engranes:18-10:a` 2 ruedas dentadas en fila; la primera gira al revés que el reloj · `engranes:12-12-12:h` 3 ruedas dentadas en fila; la primera gira como las agujas del reloj · `engranes:10-20-10:a` 3 ruedas dentadas en fila; la primera gira al revés que el reloj · `engranes:12-9-12-9:h` 4 ruedas dentadas en fila; la primera gira como las agujas del reloj · `engranes:10-10-10-10-10:h` 5 ruedas dentadas en fila; la primera gira como las agujas del reloj · `engranes:20-10:h:dientes` 2 ruedas dentadas en fila de 20 y 10 dientes; la primera gira como las agujas del reloj · `engranes:24-12-8:h:dientes` 3 ruedas dentadas en fila de 24, 12 y 8 dientes; la primera gira como las agujas del reloj · `engranes:12-12-12:h:cerrado` 3 ruedas dentadas en corro, cada una tocando a sus dos vecinas; la primera gira como las agujas del reloj · `engranes:12-12-12-12:h:cerrado` 4 ruedas dentadas en corro, cada una tocando a sus dos vecinas; la primera gira como las agujas del reloj · `engranes:12-16-12:h:resuelto` 3 ruedas dentadas en fila; la primera gira como las agujas del reloj
+
+## correa
+
+`correa:50-30:h`: dos ruedas unidas por una correa (como la cadena de una bici), con el tamaño de cada una (20 a 60) y hacia dónde gira la A: `h` como el reloj, `a` al revés. `:cruzada` cruza la correa en forma de 8. La B lleva «?»; `:resuelto` pone su flecha. La respuesta de cualquiera: `node tools/images/respuesta.mjs correa:…`.
+
+6 en la lista:
+
+`correa:40-40:h` Dos ruedas, iguales, unidas por una correa; la A gira como las agujas del reloj · `correa:55-30:h` Dos ruedas, la A más grande que la B, unidas por una correa; la A gira como las agujas del reloj · `correa:30-55:a` Dos ruedas, la A más pequeña que la B, unidas por una correa; la A gira al revés que el reloj · `correa:40-40:h:cruzada` Dos ruedas, iguales, unidas por una correa cruzada; la A gira como las agujas del reloj · `correa:50-30:a:cruzada` Dos ruedas, la A más grande que la B, unidas por una correa cruzada; la A gira al revés que el reloj · `correa:50-30:h:resuelto` Dos ruedas, la A más grande que la B, unidas por una correa; la A gira como las agujas del reloj
+
+## poleas
+
+`poleas:1:12`, `poleas:1+2+4:12`: de 1 a 3 montajes A, B, C que suben la misma carga (kilos detrás). El número es cuántos tramos de cuerda sostienen la carga: 1 = una polea fija, 2 = una fija y una móvil, 3 y 4 = más poleas. Se tira con una fuerza de la carga entre los tramos. Tres juntos se ven pequeños: mejor uno o dos. `:resuelto` escribe la fuerza. La respuesta de cualquiera: `node tools/images/respuesta.mjs poleas:…`.
+
+8 en la lista:
+
+`poleas:1:12` Montaje de poleas para subir 12 kilos: una polea sujeta al techo · `poleas:2:12` Montaje de poleas para subir 12 kilos: 2 poleas, unas arriba y otras que suben con la carga · `poleas:3:30` Montaje de poleas para subir 30 kilos: 3 poleas, unas arriba y otras que suben con la carga · `poleas:4:20` Montaje de poleas para subir 20 kilos: 4 poleas, unas arriba y otras que suben con la carga · `poleas:1+2:10` Montajes de poleas para subir 10 kilos: una polea sujeta al techo / 2 poleas, unas arriba y otras que suben con la carga · `poleas:1+2+4:12` Montajes de poleas para subir 12 kilos: una polea sujeta al techo / 2 poleas, unas arriba y otras que suben con la carga / 4 poleas, unas arriba y otras que suben con la carga · `poleas:2+4:40` Montajes de poleas para subir 40 kilos: 2 poleas, unas arriba y otras que suben con la carga / 4 poleas, unas arriba y otras que suben con la carga · `poleas:1+2+4:12:resuelto` Montajes de poleas para subir 12 kilos: una polea sujeta al techo / 2 poleas, unas arriba y otras que suben con la carga / 4 poleas, unas arriba y otras que suben con la carga
+
+## balancin
+
+`balancin:2x3:3x2`: un balancín con peso×distancia al centro a cada lado (distancia de 1 a 5). Un peso de 1 a 4 se dibuja con ese número de cubos iguales; de 5 en adelante, como una pesa con sus kilos. Varios en un lado: `balancin:2x3+1x1:3x3`. Está sujeto con dos tacos, sin decir qué lado baja; con `:resuelto`, inclinado de verdad. La respuesta de cualquiera: `node tools/images/respuesta.mjs balancin:…`.
+
+10 en la lista:
+
+`balancin:1x3:1x3` Balancín: a la izquierda, 1 cubo en la marca 3; a la derecha, 1 cubo en la marca 3 · `balancin:2x2:1x2` Balancín: a la izquierda, 2 cubos en la marca 2; a la derecha, 1 cubo en la marca 2 · `balancin:1x4:1x2` Balancín: a la izquierda, 1 cubo en la marca 4; a la derecha, 1 cubo en la marca 2 · `balancin:2x2:1x4` Balancín: a la izquierda, 2 cubos en la marca 2; a la derecha, 1 cubo en la marca 4 · `balancin:2x3:3x2` Balancín: a la izquierda, 2 cubos en la marca 3; a la derecha, 3 cubos en la marca 2 · `balancin:3x1:1x3` Balancín: a la izquierda, 3 cubos en la marca 1; a la derecha, 1 cubo en la marca 3 · `balancin:2x3+1x1:3x3` Balancín: a la izquierda, 2 cubos en la marca 3 y 1 cubo en la marca 1; a la derecha, 3 cubos en la marca 3 · `balancin:10x2:5x4` Balancín: a la izquierda, una pesa de 10 kilos en la marca 2; a la derecha, una pesa de 5 kilos en la marca 4 · `balancin:20x1:5x3` Balancín: a la izquierda, una pesa de 20 kilos en la marca 1; a la derecha, una pesa de 5 kilos en la marca 3 · `balancin:2x2:1x2:resuelto` Balancín: a la izquierda, 2 cubos en la marca 2; a la derecha, 1 cubo en la marca 2
+
+## palanca
+
+`palanca:2:4+5+6`: una barra con una piedra en la punta (marca 0), el apoyo en la marca 2 y manos A, B, C empujando en esas marcas (hasta la 6). `palanca:apoyos:1+3+5`: se empuja en la punta y las letras son sitios donde poner el apoyo. Cuanto más lejos del apoyo se empuja, y más cerca de la piedra está el apoyo, menos cuesta. La respuesta de cualquiera: `node tools/images/respuesta.mjs palanca:…`.
+
+6 en la lista:
+
+`palanca:1:6` Una barra con una piedra en la punta, un apoyo debajo y una mano que empuja en la otra punta · `palanca:2:4+6` Una barra con una piedra en la punta, un apoyo debajo y 2 sitios donde empujar · `palanca:1:2+4+6` Una barra con una piedra en la punta, un apoyo debajo y 3 sitios donde empujar · `palanca:3:4+5+6` Una barra con una piedra en la punta, un apoyo debajo y 3 sitios donde empujar · `palanca:apoyos:1+3+5` Una barra con una piedra en una punta, una mano que empuja en la otra y 3 sitios donde poner el apoyo · `palanca:apoyos:2+4` Una barra con una piedra en una punta, una mano que empuja en la otra y 2 sitios donde poner el apoyo
+
+## rampa
+
+`rampa:alta-hielo,alta-arena`: de 1 a 3 rampas A, B, C; cada una es altura-suelo o altura-suelo-juguete. Alturas: `baja`, `media`, `alta`. Suelos: `hielo`, `madera`, `carton`, `alfombra`, `hierba`, `arena` (de menos a más roce). Juguetes: `coche` (si no se dice), `camion`, `pelota`. Se usa para predecir cuál llega más lejos y para el **experimento justo** (¿qué dos rampas comparas para saber si importa el suelo?). `:resuelto` enseña dónde para cada una (solo si cambia una cosa y la diferencia es clara) y `:resuelto:tapado` esconde los suelos para deducirlos. `rampa:subir:3+6`: la misma altura con rampas más cortas o más largas para subir una caja. La respuesta de cualquiera: `node tools/images/respuesta.mjs rampa:…`.
+
+11 en la lista:
+
+`rampa:media-madera` Una rampa: media con un cochecito y suelo de madera lisa · `rampa:alta-hielo,alta-arena` 2 rampas: alta con un cochecito y suelo de hielo / alta con un cochecito y suelo de arena · `rampa:alta-madera,baja-madera` 2 rampas: alta con un cochecito y suelo de madera lisa / baja con un cochecito y suelo de madera lisa · `rampa:alta-madera,media-madera,baja-madera` 3 rampas: alta con un cochecito y suelo de madera lisa / media con un cochecito y suelo de madera lisa / baja con un cochecito y suelo de madera lisa · `rampa:media-hielo,media-alfombra,media-arena` 3 rampas: media con un cochecito y suelo de hielo / media con un cochecito y suelo de alfombra / media con un cochecito y suelo de arena · `rampa:alta-hielo,baja-hielo,alta-arena` 3 rampas: alta con un cochecito y suelo de hielo / baja con un cochecito y suelo de hielo / alta con un cochecito y suelo de arena · `rampa:alta-madera,baja-arena` 2 rampas: alta con un cochecito y suelo de madera lisa / baja con un cochecito y suelo de arena · `rampa:media-hielo,media-hierba:resuelto` 2 rampas: media con un cochecito y suelo de hielo / media con un cochecito y suelo de hierba · `rampa:media-madera,media-hielo,media-arena:resuelto:tapado` 3 rampas: media con un cochecito y suelo de algo tapado / media con un cochecito y suelo de algo tapado / media con un cochecito y suelo de algo tapado · `rampa:subir:3+6` 2 rampas igual de altas y de distinto largo, con la misma caja · `rampa:subir:2+4+8` 3 rampas igual de altas y de distinto largo, con la misma caja
+
+## equilibrio
+
+`equilibrio:20+20,60`: de 1 a 3 torres A, B, C de bloques iguales; cada número es cuánto asoma ese bloque sobre el de debajo, en % de su ancho (negativo = hacia la izquierda, hasta 90). Se cae si el centro de lo que hay encima queda fuera del bloque que lo sostiene. `:resuelto` marca esa línea. La respuesta de cualquiera: `node tools/images/respuesta.mjs equilibrio:…`.
+
+8 en la lista:
+
+`equilibrio:0+0+0` Una torre de bloques: 4 bloques bien alineados · `equilibrio:30` Una torre de bloques: 2 bloques, algunos asoman · `equilibrio:70` Una torre de bloques: 2 bloques, algunos asoman · `equilibrio:20+20,60` 2 torres de bloques: 3 bloques, algunos asoman / 2 bloques, algunos asoman · `equilibrio:0+30+0,65,30+-30` 3 torres de bloques: 4 bloques, algunos asoman / 2 bloques, algunos asoman / 3 bloques, algunos asoman · `equilibrio:20+20+20,40+40+40` 2 torres de bloques: 4 bloques, algunos asoman / 4 bloques, algunos asoman · `equilibrio:-20+40+-20,45+45` 2 torres de bloques: 4 bloques, algunos asoman / 3 bloques, algunos asoman · `equilibrio:60+-60` Una torre de bloques: 3 bloques, algunos asoman
+
+## cae
+
+`cae:hoja-lisa+hoja-bola`: 2 o 3 cosas A, B, C que se sueltan a la vez desde la misma altura. Hojas de papel iguales: `hoja-lisa`, `hoja-doblada`, `hoja-bola`. Muñecos iguales: `paracaidas-grande`, `paracaidas-pequeno`, `sin-paracaidas`. No se mezclan hojas con muñecos. La respuesta de cualquiera: `node tools/images/respuesta.mjs cae:…`.
+
+6 en la lista:
+
+`cae:hoja-lisa+hoja-bola` Se sueltan a la vez desde la misma altura: una hoja de papel lisa y la misma hoja hecha una bola · `cae:hoja-bola+hoja-lisa+hoja-doblada` Se sueltan a la vez desde la misma altura: la misma hoja hecha una bola, una hoja de papel lisa y la misma hoja doblada · `cae:paracaidas-grande+paracaidas-pequeno` Se sueltan a la vez desde la misma altura: un muñeco con paracaídas grande y el mismo muñeco con paracaídas pequeño · `cae:sin-paracaidas+paracaidas-grande` Se sueltan a la vez desde la misma altura: el mismo muñeco sin paracaídas y un muñeco con paracaídas grande · `cae:paracaidas-pequeno+sin-paracaidas+paracaidas-grande` Se sueltan a la vez desde la misma altura: el mismo muñeco con paracaídas pequeño, el mismo muñeco sin paracaídas y un muñeco con paracaídas grande · `cae:hoja-lisa+hoja-bola:resuelto` Se sueltan a la vez desde la misma altura: una hoja de papel lisa y la misma hoja hecha una bola
+
+## muelle
+
+`muelle:1+2+4`: de 2 a 4 muelles iguales A, B, C, D con esas pesas iguales colgadas (0 a 5), junto a una escala de rayas. `x` = el que hay que adivinar: sale con «?». Cada pesa estira el muelle 2 rayas. La respuesta de cualquiera: `node tools/images/respuesta.mjs muelle:…`.
+
+6 en la lista:
+
+`muelle:0+1+2` Muelles iguales con pesas colgadas: A, 0; B, 1; C, 2 · `muelle:1+2+3` Muelles iguales con pesas colgadas: A, 1; B, 2; C, 3 · `muelle:1+2+x` Muelles iguales con pesas colgadas: A, 1; B, 2; C, ¿cuántas? · `muelle:0+2+x` Muelles iguales con pesas colgadas: A, 0; B, 2; C, ¿cuántas? · `muelle:2+4` Muelles iguales con pesas colgadas: A, 2; B, 4 · `muelle:1+3+5` Muelles iguales con pesas colgadas: A, 1; B, 3; C, 5
+
+## pendulo
+
+`pendulo:3+6+9`: de 1 a 3 péndulos A, B, C con cuerdas de ese largo (2 a 9) y la misma pesa; `pendulo:6x1+6x3`: con el mismo largo y 1, 2 o 3 pesas. Se sueltan desde el mismo lado. ¿Cuál va y viene más deprisa? (El centro de las pesas queda siempre a la misma distancia.) La respuesta de cualquiera: `node tools/images/respuesta.mjs pendulo:…`.
+
+6 en la lista:
+
+`pendulo:6` Un péndulo · `pendulo:3+8` 2 péndulos con cuerdas de distinto largo · `pendulo:3+6+9` 3 péndulos con cuerdas de distinto largo · `pendulo:9+4+6` 3 péndulos con cuerdas de distinto largo · `pendulo:6x1+6x3` 2 péndulos igual de largos, con distintas pesas · `pendulo:7x3+7x1+7x2` 3 péndulos igual de largos, con distintas pesas
+
+## luz
+
+Luz y sombras. `luz:sombra:taza:reves+igual+color`: una linterna, una figura y 2 o 3 sombras A, B, C (`igual` = la buena, `reves` = boca abajo, `color` = con sus colores, u otra figura). Figuras: taza, pez, llave, arbol, gato, cometa, casa, tijeras. `luz:lado:izquierda` (o `derecha`): ¿a qué lado cae la sombra, A o B? `luz:sol:20+45+70`: el mismo palo con el Sol a esa altura en grados; ¿en cuál es más larga? `luz:cerca:1+3+5`: sitios donde poner una pelota entre la linterna (0) y la pared (6). `luz:lamina:cristal+carton+tela`: ¿pasa la luz? Láminas: cristal, plastico-transparente, papel-vegetal, tela, carton, madera, libro. Con `:resuelto` se ve lo que pasa (en `lado`, `sol` y `lamina`). La respuesta de cualquiera: `node tools/images/respuesta.mjs luz:…`.
+
+18 en la lista:
+
+`luz:sombra:taza:reves+igual+color` Una linterna alumbra una taza; debajo hay 3 sombras para elegir · `luz:sombra:gato:igual+pez+reves` Una linterna alumbra un gato; debajo hay 3 sombras para elegir · `luz:sombra:llave:color+igual` Una linterna alumbra una llave; debajo hay 2 sombras para elegir · `luz:sombra:cometa:arbol+reves+igual` Una linterna alumbra una cometa; debajo hay 3 sombras para elegir · `luz:sombra:arbol:igual+color+casa` Una linterna alumbra un árbol; debajo hay 3 sombras para elegir · `luz:sombra:tijeras:reves+igual` Una linterna alumbra unas tijeras; debajo hay 2 sombras para elegir · `luz:lado:izquierda` Una linterna alumbra un gato desde la izquierda; A es la izquierda y B, la derecha · `luz:lado:derecha` Una linterna alumbra un gato desde la derecha; A es la izquierda y B, la derecha · `luz:lado:izquierda:resuelto` Una linterna alumbra un gato desde la izquierda; se ve su sombra · `luz:sol:20+45+70` El mismo palo 3 veces, con el Sol a distinta altura · `luz:sol:60` Un palo clavado en el suelo y el Sol · `luz:sol:20+45+70:resuelto` El mismo palo 3 veces, con el Sol a distinta altura · `luz:cerca:1+3+5` Una linterna, una pared y 3 sitios donde poner una pelota · `luz:cerca:2+4` Una linterna, una pared y 2 sitios donde poner una pelota · `luz:lamina:cristal+carton+papel-vegetal` Linternas que alumbran un cristal, un cartón y papel vegetal · `luz:lamina:libro` Linternas que alumbran un libro · `luz:lamina:tela+madera+plastico-transparente` Linternas que alumbran una tela fina, una tabla y un plástico transparente · `luz:lamina:cristal+carton+tela:resuelto` Linternas que alumbran un cristal, un cartón y una tela fina
+
+## espejo
+
+`espejo:40:20+40+65`: un rayo de luz llega a un espejo inclinado 40° (contados desde la línea de puntos, de 15 a 70) y hay 2 o 3 salidas A, B, C con esas inclinaciones; una tiene que ser la misma. `:resuelto` pinta la buena. La respuesta de cualquiera: `node tools/images/respuesta.mjs espejo:…`.
+
+5 en la lista:
+
+`espejo:40:20+40+65` Un rayo de luz llega a un espejo y hay 3 flechas de salida con letras · `espejo:25:25+50` Un rayo de luz llega a un espejo y hay 2 flechas de salida con letras · `espejo:60:15+38+60` Un rayo de luz llega a un espejo y hay 3 flechas de salida con letras · `espejo:35:0+35+60` Un rayo de luz llega a un espejo y hay 3 flechas de salida con letras · `espejo:40:20+40+65:resuelto` Un rayo de luz llega a un espejo y hay 3 flechas de salida con letras
+
+## espejos
+
+`espejos:4x3:i2:c2s+c1b:n4+d1`: tablero de columnas × filas (de 3x2 a 6x5), por dónde entra el rayo (`i`, `d` + fila; `n` arriba, `u` abajo + columna), espejos (casilla `a1`… y `s` = / o `b` = \) y salidas A, B, C, D. Una de las salidas tiene que ser la de verdad; si no, el error dice por dónde sale. `:resuelto` pinta el camino. La respuesta de cualquiera: `node tools/images/respuesta.mjs espejos:…`.
+
+6 en la lista:
+
+`espejos:4x3:i2:c2s:n3+u3+d2` Tablero con un espejo, un rayo que entra y 3 salidas con letras · `espejos:4x3:i1:c1b+c3s:i3+d1+u3` Tablero con 2 espejos, un rayo que entra y 3 salidas con letras · `espejos:5x3:i2:b2s+b1s:d1+n4+u2` Tablero con 2 espejos, un rayo que entra y 3 salidas con letras · `espejos:5x4:n1:a3b+d3s+d1b:i1+d4+n4` Tablero con 3 espejos, un rayo que entra y 3 salidas con letras · `espejos:5x4:u5:e2b+b2s+b4b:d4+i2+n2` Tablero con 3 espejos, un rayo que entra y 3 salidas con letras · `espejos:4x3:i2:c2s:n3+u3+d2:resuelto` Tablero con un espejo, un rayo que entra y 3 salidas con letras
+
+## focos
+
+`focos:rojo+verde`: 2 o 3 focos de luz de colores (rojo, verde, azul) que se juntan en una pared blanca, con «?» donde se cruzan. Mezclar luces no da lo mismo que mezclar pinturas. `:resuelto` lo pinta. La respuesta de cualquiera: `node tools/images/respuesta.mjs focos:…`.
+
+6 en la lista:
+
+`focos:rojo+verde` Luces de color rojo y verde que se juntan en una pared blanca · `focos:rojo+azul` Luces de color rojo y azul que se juntan en una pared blanca · `focos:verde+azul` Luces de color verde y azul que se juntan en una pared blanca · `focos:rojo+verde+azul` Luces de color rojo, verde y azul que se juntan en una pared blanca · `focos:rojo+verde:resuelto` Luces de color rojo y verde que se juntan en una pared blanca · `focos:rojo+verde+azul:resuelto` Luces de color rojo, verde y azul que se juntan en una pared blanca
+
+## onda
+
+`onda:3x1+6x3`: de 1 a 3 sonidos A, B, C dibujados como ondas: vibraciones que caben (2 a 9; más juntas = más agudo) y altura (1 floja, 2 mediana, 3 fuerte). La respuesta de cualquiera: `node tools/images/respuesta.mjs onda:…`.
+
+6 en la lista:
+
+`onda:3x2` Una onda de sonido · `onda:3x2+8x2` 2 ondas de sonido · `onda:4x1+4x3` 2 ondas de sonido · `onda:2x2+5x2+9x2` 3 ondas de sonido · `onda:3x3+8x1` 2 ondas de sonido · `onda:5x1+5x2+5x3` 3 ondas de sonido
+
+## suena
+
+Qué suena más grave o más agudo. `suena:golpear:20+50+80`: botellas con esa agua (en %) y una cuchara para darles; `suena:soplar:20+50+80`: las mismas, soplando por la boca (¡sale al revés!); `suena:cuerdas:3+5+8`, `suena:tubos:3+5+8` y `suena:regla:3+5+8`: cuerdas iguales, tubos o reglas que asoman de la mesa, de distinto largo (2 a 9). De 2 a 4, con letras; una sola (`suena:regla:8`), para las tarjetas de ordenar. La respuesta de cualquiera: `node tools/images/respuesta.mjs suena:…`.
+
+10 en la lista:
+
+`suena:golpear:20+50+80` 3 botellas iguales con distinta agua y una cuchara para golpearlas · `suena:golpear:70+10` 2 botellas iguales con distinta agua y una cuchara para golpearlas · `suena:soplar:20+50+80` 3 botellas iguales con distinta agua; se sopla por la boca · `suena:soplar:60+15` 2 botellas iguales con distinta agua; se sopla por la boca · `suena:cuerdas:3+5+8` 3 cuerdas igual de gruesas y de distinto largo · `suena:cuerdas:9+4` 2 cuerdas igual de gruesas y de distinto largo · `suena:tubos:3+5+8` 3 tubos de distinto largo; se sopla por arriba · `suena:tubos:8+2+6+4` 4 tubos de distinto largo; se sopla por arriba · `suena:regla:3+8` 2 reglas iguales que asoman de la mesa más o menos · `suena:regla:8+5+2` 3 reglas iguales que asoman de la mesa más o menos
+
+## telefono
+
+`telefono:tenso+flojo+pillado`: de 1 a 3 teléfonos de vasos A, B, C con la cuerda tirante, floja o pellizcada con los dedos. ¿Con cuál se oye? La respuesta de cualquiera: `node tools/images/respuesta.mjs telefono:…`.
+
+4 en la lista:
+
+`telefono:tenso` Teléfonos de vasos con la cuerda tirante · `telefono:flojo+tenso` Teléfonos de vasos con la cuerda floja y tirante · `telefono:tenso+pillado` Teléfonos de vasos con la cuerda tirante y tirante, pero pellizcada · `telefono:pillado+tenso+flojo` Teléfonos de vasos con la cuerda tirante, pero pellizcada, tirante y floja
+
+## macetas
+
+`macetas:sol-agua+oscuro-agua+sol-seca`: de 1 a 4 plantas iguales A, B, C, D con luz (`sol` u `oscuro`, dentro de un armario), riego (`agua` o `seca`) y, si se quiere, suelo (`tierra` o `arena`: `sol-agua-arena`). Sirve para el experimento justo: solo dos macetas que cambian en UNA cosa dejan saber por qué. `:resuelto` = a las tres semanas. La respuesta de cualquiera: `node tools/images/respuesta.mjs macetas:…`.
+
+9 en la lista:
+
+`macetas:sol-agua` Una planta: al sol y con agua · `macetas:sol-agua+oscuro-agua` Plantas iguales: al sol y con agua; a oscuras y con agua · `macetas:sol-agua+sol-seca` Plantas iguales: al sol y con agua; al sol y sin agua · `macetas:sol-agua+oscuro-agua+sol-seca` Plantas iguales: al sol y con agua; a oscuras y con agua; al sol y sin agua · `macetas:sol-agua+oscuro-seca+oscuro-agua` Plantas iguales: al sol y con agua; a oscuras y sin agua; a oscuras y con agua · `macetas:sol-agua-tierra+sol-agua-arena+oscuro-agua-arena` Plantas iguales: al sol y con agua; al sol y con agua, en arena; a oscuras y con agua, en arena · `macetas:sol-agua+oscuro-agua:resuelto` Plantas iguales: al sol y con agua; a oscuras y con agua · `macetas:sol-agua+oscuro-agua+sol-seca:resuelto` Plantas iguales: al sol y con agua; a oscuras y con agua; al sol y sin agua · `macetas:sol-agua-arena+sol-agua+sol-seca+oscuro-agua:resuelto` Plantas iguales: al sol y con agua, en arena; al sol y con agua; al sol y sin agua; a oscuras y con agua
+
+## objeto
+
+`objeto:clavo`: una sola cosa, para poner cuatro dibujos como opciones («¿Cuál flota?», «¿Cuál atrae el imán?»). Son las mismas de `tanque:`, `imanes:cerca:` y `electrico:`; de qué es y qué le pasa a cada una: `node tools/images/respuesta.mjs objeto:clavo`. Hay: clavo, clip, tuerca, tornillo, llave, moneda, cuchara, anillo, aluminio, cobre, lata, palo, tronco, lapiz, corcho, goma, regla, boton, tapon, canica, vaso, piedra, ladrillo, pluma, hoja, papel, cuerda, lana, pelota, globo, vela, hielo, manzana, naranja, naranja-pelada, uva, patata, huevo, bola-plastilina, barco-plastilina, barco.
+
+41 en la lista:
+
+`objeto:clavo` un clavo de hierro · `objeto:clip` un clip de acero · `objeto:tuerca` una tuerca de hierro · `objeto:tornillo` un tornillo de hierro · `objeto:llave` una llave de metal · `objeto:moneda` una moneda · `objeto:cuchara` una cuchara de metal · `objeto:anillo` un anillo de oro · `objeto:aluminio` un trozo de papel de aluminio · `objeto:cobre` un trozo de cable de cobre · `objeto:lata` una lata de aluminio · `objeto:palo` un palito de madera · `objeto:tronco` un tronco muy grande · `objeto:lapiz` un lápiz de madera · `objeto:corcho` un tapón de corcho · `objeto:goma` una goma de borrar · `objeto:regla` una regla de plástico · `objeto:boton` un botón de plástico · `objeto:tapon` un tapón de plástico · `objeto:canica` una canica de cristal · `objeto:vaso` un vaso de cristal · `objeto:piedra` una piedra · `objeto:ladrillo` un ladrillo · `objeto:pluma` una pluma · `objeto:hoja` una hoja de árbol · `objeto:papel` una tira de papel · `objeto:cuerda` una cuerda · `objeto:lana` un ovillo de lana · `objeto:pelota` una pelota llena de aire · `objeto:globo` un globo hinchado · `objeto:vela` una vela · `objeto:hielo` un cubito de hielo · `objeto:manzana` una manzana · `objeto:naranja` una naranja con piel · `objeto:naranja-pelada` una naranja pelada · `objeto:uva` una uva · `objeto:patata` una patata · `objeto:huevo` un huevo fresco · `objeto:bola-plastilina` una bola de plastilina · `objeto:barco-plastilina` un barquito de plastilina · `objeto:barco` un barquito de madera
+
+## aparato
+
+Aparatos de laboratorio, del mismo trazo. `aparato:matraz`, con el color del líquido si se quiere (`aparato:matraz:rojo`; azul, rojo, verde, amarillo, morado, vacio), o de 2 a 4 con letras A, B, C, D (`aparato:matraz+probeta+vaso+tubo`). Hay: `matraz` (matraz (cónico)), `redondo` (matraz redondo), `probeta` (probeta), `vaso` (vaso de precipitados), `tubo` (tubo de ensayo), `gradilla` (gradilla con tubos), `cuentagotas` (cuentagotas), `embudo` (embudo), `filtro` (embudo con papel de filtro), `varilla` (varilla para remover, en un vaso), `pinzas` (pinzas), `placa` (placa de Petri), `gafas` (gafas de protección), `guantes` (guantes), `bata` (bata de laboratorio), `lupa` (lupa), `soporte` (soporte con pinza), `mortero` (mortero), `espatula` (espátula), `jeringa` (jeringa sin aguja), `frasco` (frasco con etiqueta), `microscopio` (microscopio), `cronometro` (cronómetro), `termometro` (termómetro), `balanza` (balanza), `iman` (imán), `dinamometro` (dinamómetro). Mechero no hay, a propósito.
+
+33 en la lista:
+
+`aparato:matraz` matraz (cónico) · `aparato:redondo` matraz redondo · `aparato:probeta` probeta · `aparato:vaso` vaso de precipitados · `aparato:tubo` tubo de ensayo · `aparato:gradilla` gradilla con tubos · `aparato:cuentagotas` cuentagotas · `aparato:embudo` embudo · `aparato:filtro` embudo con papel de filtro · `aparato:varilla` varilla para remover, en un vaso · `aparato:pinzas` pinzas · `aparato:placa` placa de Petri · `aparato:gafas` gafas de protección · `aparato:guantes` guantes · `aparato:bata` bata de laboratorio · `aparato:lupa` lupa · `aparato:soporte` soporte con pinza · `aparato:mortero` mortero · `aparato:espatula` espátula · `aparato:jeringa` jeringa sin aguja · `aparato:frasco` frasco con etiqueta · `aparato:microscopio` microscopio · `aparato:cronometro` cronómetro · `aparato:termometro` termómetro · `aparato:balanza` balanza · `aparato:iman` imán · `aparato:dinamometro` dinamómetro · `aparato:matraz:rojo` matraz (cónico) · `aparato:matraz+probeta` matraz (cónico) y probeta · `aparato:vaso+matraz+probeta` vaso de precipitados, matraz (cónico) y probeta · `aparato:tubo+cuentagotas+embudo+probeta` tubo de ensayo, cuentagotas, embudo y probeta · `aparato:gafas+guantes+bata+lupa` gafas de protección, guantes, bata de laboratorio y lupa · `aparato:cronometro+termometro+balanza+probeta` cronómetro, termómetro, balanza y probeta
+
+## microscopio
+
+`microscopio:<parte>` con una flecha, `microscopio:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `microscopio:entero` sin flechas. Partes: ocular, tubo, objetivo, platina, preparacion, luz, enfoque, brazo, base.
+
+10 en la lista:
+
+`microscopio:entero` Microscopio · `microscopio:ocular` ocular · `microscopio:tubo` tubo · `microscopio:objetivo` objetivo · `microscopio:platina` platina · `microscopio:preparacion` preparación · `microscopio:luz` luz · `microscopio:enfoque` tornillo de enfoque · `microscopio:brazo` brazo · `microscopio:base` base
+
+## peligro
+
+Los rombos de peligro que llevan los botes, dibujados por nosotros: `peligro:<signo>`. Signos: `inflamable` (inflamable: arde con facilidad), `corrosivo` (corrosivo: se come la piel y los metales), `toxico` (tóxico: puede envenenar), `irritante` (irritante: puede dar picor o irritar), `ambiente` (peligroso para el medio ambiente). Para preguntar qué se hace al verlo en casa: no tocar y avisar a una persona adulta.
+
+5 en la lista:
+
+`peligro:inflamable` inflamable: arde con facilidad · `peligro:corrosivo` corrosivo: se come la piel y los metales · `peligro:toxico` tóxico: puede envenenar · `peligro:irritante` irritante: puede dar picor o irritar · `peligro:ambiente` peligroso para el medio ambiente
 
 ## mapa-espana
 

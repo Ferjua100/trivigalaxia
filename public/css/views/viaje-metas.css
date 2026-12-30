@@ -57,6 +57,8 @@ html:not(.reduce-motion) .via-salva__n { animation: via-salva 1.1s ease-in-out i
 /* ───── quien mira la pregunta de otra persona (viaje-sala/pregunta.js) ───── */
 /* la misma pregunta con las opciones planas, sin tecla ni relieve, que no parezcan botones; al acabar, la cara de quien ha contestado en la suya */
 .es-mira .via-q__alto .tb-q__who { border-color: var(--pc); }
+/* «Le toca a…» y «Respuesta de…» son más largos que «¡Contestas tú!»: en un móvil el nombre, que va al final, se quedaba en puntos suspensivos. Baja de línea, y el hueco del premio no ocupa si está vacío */
+.es-mira .via-q__alto .tb-q__txt b, .es-mira .via-q__alto .tb-q__txt b > span:last-child:not(.tb-q__av) { white-space: normal; overflow-wrap: anywhere; } .via-q__alto .tb-q__prize:empty { display: none; }
 .es-mira .answer.is-disabled:not(.is-correct, .is-wrong) { --a: #2B2F6B; --a-hi: #2B2F6B; margin-top: 0; background: none; box-shadow: none; filter: none; }
 .es-mira .answer.is-disabled:not(.is-correct, .is-wrong) .answer__face { transform: none; border: 2px solid rgba(255, 255, 255, .35); box-shadow: none; } .es-mira .answer.is-disabled:not(.is-correct, .is-wrong) .answer__face::before, .es-mira .answer.is-disabled:not(.is-correct, .is-wrong) .answer__key, .es-mira .fmt--board .fmt-card__tag, .es-mira .fmt-write__wait { display: none; }
 .es-mira .fmt--board:not(.is-revealed) .fmt-card { justify-content: center; padding-inline: 1.4rem; border: 2px solid #8085BC; background: #2B2F6B; color: #fff; box-shadow: none; font-size: clamp(1.05rem, .92rem + .7vw, 1.55rem); }

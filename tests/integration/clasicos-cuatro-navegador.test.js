@@ -59,7 +59,7 @@ test('con cálculo, entera: fallar, el truco, «¿Y tú?», el final con sus cá
   const me = s.clock().seat, mine = s.pageOf(me), others = s.pages.filter((p) => p !== mine), { text } = s.state().ops[s.state().r.solving.card];
   await s.ver(mine, '.cmp-calc.is-calcula'); await wait(900); await s.foto('11-calcular');
   assert.ok((await txt(mine, '.cmp-calc.is-calcula .cmp-calc__op')).includes(text));
-  for (const page of others) assert.match(await txt(page, '.cme'), /hace el cálculo|Después vas tú/);
+  for (const page of others) await lee(page, '.cme', /hace el cálculo|Después vas tú/);      // en cuanto su mesa acaba de mover lo anterior (un +4 son cuatro cartas volando)
   // «¿Y tú?»
   const side = others.find((p) => p !== s.pageOf((me + 1) % 4)), at = [...s.room().members.values()].find((m) => m.name === side.quien).seat;
   await s.pulsa(side, '[data-act=ytu]'); await s.ver(side, '.cmp-calc.is-lado');
@@ -123,7 +123,7 @@ test('avisar y pillar: dos sin avisar a la vez, y un doble toque que solo echa u
   await leo.waitForFunction(() => document.querySelector('.cme.is-mine')); await s.carta(leo, 'r8.1');
   // dos con una y sin avisar: pasada la cortesía de cada cual, los demás pueden con las dos
   await hugo.waitForFunction(() => document.querySelectorAll('[data-act=pillar]').length === 2, null, { timeout: 6000 }); await s.foto('31-dos-sin-avisar');
-  assert.equal(await nora.locator(late).count(), 1, 'a mí no me puedo pillar');
+  await nora.locator(late).first().waitFor(); assert.equal(await nora.locator(late).count(), 1, 'a mí no me puedo pillar');
   await leo.keyboard.press('u');                                                        // Leo avisa a tiempo, con la tecla
   await hugo.waitForFunction(() => document.querySelectorAll('[data-act=pillar]').length === 1);
   await s.pulsa(hugo, late);
@@ -249,4 +249,20 @@ test('sin ratón, con letra grande, letra fácil, contraste alto y menos movimie
   for (const page of s.pages) assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   t.diagnostic(`${turns} turnos sin ratón`);
   cierra(s, t);
+});
+
+test('quien vuelve a su partida con una ventana abierta en la pantalla de la que viene no se queda sin los atajos de la mesa', OPTS, async (t) => {
+  const s = await sala(t, { n: 2, sizes: [{ width: 1366, height: 657 }] }); if (!s) return;
+  const leo = s.pages[1];
+  await s.abre();
+  const { seat } = s.member(1);
+  await leo.goto(`${s.srv.url}/#/tienda`); await leo.reload(); await leo.waitForSelector('.view');
+  await leo.evaluate(async (code) => { const { openModal } = await import('/js/ui/index.js'); openModal({ title: 'Una ventana', content: 'de la pantalla anterior' }); location.hash = `#/clasicos/mesa/${code}`; }, s.code);
+  await s.ver(leo, '.cla-mesa .cme:not(.is-empty)'); await leo.locator('.modal').waitFor({ state: 'detached' });
+  s.pon({ turn: seat }); const had = s.state().r.hands[seat].length;
+  await leo.waitForFunction(async (want) => (await import('/js/online/tables-client.js')).tables.room?.turnSeq === want, s.room().turnSeq);
+  await leo.keyboard.press('r');
+  for (let k = 0; k < 100 && s.state().r.hands[seat].length === had; k++) await wait(50);
+  assert.equal(s.state().r.hands[seat].length, had + 1, 'con R se roba');
+  assert.deepEqual(leo.fallos, []);
 });

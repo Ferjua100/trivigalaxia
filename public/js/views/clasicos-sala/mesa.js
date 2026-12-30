@@ -556,7 +556,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     r: () => { if (!room || panels.open || me() === null) return false; drawCard(); },
     u: () => { if (!room || !canSayLast(room)) return false; sayLast(); },
     p: catchKey,
-  });
+  }, { base: true });      // debajo de la ventana que quede de la pantalla anterior: si no, se irían con ella
   const measure = () => { const r = host.getBoundingClientRect(), w = Math.round(r.width), k = Math.round(r.height); if (w === W && k === H) return; W = w; H = k; if (room) { flights.land(); paint(); } };
   const ro = new ResizeObserver(measure); ro.observe(host);
   const mo = new MutationObserver(() => { const n = letter(); if (n !== scale) { scale = n; if (room) paint(); } }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

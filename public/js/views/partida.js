@@ -794,7 +794,9 @@ export default async function partida(ctx) {
       root.classList.toggle('is-long', document.documentElement.scrollHeight > window.innerHeight + 8);   // el velo tras el botón solo hace falta si hay que desplazarse
       const box = (node) => node.getBoundingClientRect(), stuck = getComputedStyle(bottom).position === 'sticky';
       const shown = stuck ? [...root.querySelectorAll('.answer.is-correct, .qcard__explain:not([hidden])')] : [ui.nextBtn];
-      const over = Math.max(0, ...shown.map((node) => box(node).bottom)) - (stuck ? box(bottom).top - 10 : window.innerHeight - 12);      // lo oculto mide 0
+      // Una respuesta con dibujo aún viene deslizándose a su sitio (ui/picture.js, glide): cuenta dónde va a quedar, no dónde se pinta en ese instante
+      const rest = (node) => { let y = node.offsetHeight - window.scrollY; for (let n = node; n; n = n.offsetParent) y += n.offsetTop; return y; };
+      const over = Math.max(0, ...shown.map((node) => (stuck ? rest(node) : box(node).bottom))) - (stuck ? box(bottom).top - 10 : window.innerHeight - 12);      // lo oculto mide 0
       if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
   }

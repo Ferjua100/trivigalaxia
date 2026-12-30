@@ -149,7 +149,7 @@ test('invitar a un amigo desde crear partida: la sala y la ventana, de una vez; 
     await l.toca('[data-act=volver]'); await l.locator('.modal .btn', { hasText: 'Salir' }).click(); await l.en('#/clasicos');
   }
   // rechaza: se dice, y se le puede invitar otra vez
-  await leo.locator('.btn', { hasText: 'Invitar' }).click(); assert.equal(await leo.locator('.btn').isDisabled(), true); await l.toca('.onglobal-invite [data-act=ahora-no]');
+  await leo.locator('.btn', { hasText: 'Invitar' }).click(); await leo.locator('.btn:disabled').waitFor(); await l.toca('.onglobal-invite [data-act=ahora-no]');
   await p.getByText('Leo ahora no puede').waitFor(); await p.foto('rechaza'); await leo.locator('.btn:not(:disabled)', { hasText: 'Invitar' }).waitFor();
   // se conecta Vega: quien iba con el teclado sigue donde estaba
   await p.locator('.cla-invitar__codigo .btn').first().focus(); await open(2, '#/tienda');

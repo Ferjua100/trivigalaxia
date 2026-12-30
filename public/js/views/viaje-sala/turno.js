@@ -235,17 +235,17 @@ export function TurnCard(env, v) {
       if (mine && !reducedMotion()) animate(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'none' }], { duration: 420, easing: 'out' });
     },
     update(game) {
-      const now = `${game.id}:${game.seq}:${JSON.stringify(game.now?.sides)}`, again = key === now;
+      // `off`: a quien juega se le ha cortado la conexión. Va en la clave: si pasa a media fase, los demás tienen que saber a qué esperan
+      const p = v.pawns[shown], off = !mine && !!p && !br.room?.players.find((x) => x.id === p.id)?.connected;
+      const now = `${game.id}:${game.seq}:${JSON.stringify(game.now?.sides)}:${off}`, again = key === now;
       clock.set(['turno', 'numero', 'destino', 'palanca', 'planeta'].includes(game.phase) ? game : null);
       if (game.phase !== 'palanca') v.whole(false);
       if (again) { paintItem(game); return; }
       key = now; clear(); el.dataset.phase = game.phase === 'destino' && mine ? 'elige' : game.phase;
-      const p = v.pawns[shown];
       if (!p) return;
       if (mine) {
         ({ turno: mineTurn, numero: mineNumber, destino: mineDest, palanca: mineLever, planeta: minePlanet })[game.phase]?.(game);
       } else {
-        const off = !br.room?.players.find((x) => x.id === p.id)?.connected;
         const rolls = game.phase === 'turno' && !game.now?.retry && !game.now?.final, soon = ['destino', 'palanca', 'planeta'].includes(game.phase) && nextUp() !== v.index, row = rolls || soon ? GuessRow(env, v, say) : null;
         say(off ? OFFLINE : row ? (rolls ? 'Va a tirar. ¿Qué número saldrá?' : `${WAIT[game.phase]} ¿Y qué saldrá en la próxima tirada?`) : game.phase === 'turno' && game.now?.retry ? `Puede jugar por el emblema de ${shortName(v.packOf(game.now.retry))}.` : (WAIT[game.phase] ?? ''));
         put(slot, game.phase === 'destino' ? dice([game.now.n]) : game.phase === 'numero' ? dice(game.now.numbers) : null);

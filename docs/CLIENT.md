@@ -332,6 +332,9 @@ keys.label('mod+k');   // 'Ctrl K' / '⌘ K' para enseñarlo en pantalla
 Nombres de `KeyboardEvent.key` sin distinguir mayúsculas (`'Enter'`, `'Escape'`, `'ArrowLeft'`, `' '` o `'Space'`, `'a'`, `'1'`);
 modificadores `shift+`, `alt+`, `mod+` (Ctrl o ⌘). No saltan al escribir en un campo (salvo `Escape`) ni bajo un modal
 abierto (los modales abren su propia capa con `keys.pushLayer()`). Si el manejador devuelve `false` no se hace `preventDefault`.
+Los de `ctx.keys()` que pone una pantalla **mientras se abre** van a la capa de abajo (`{ base: true }`): si la anterior tenía una
+ventana abierta (el día nuevo en `#/juegos`), esa ventana se cierra al llegar y no se los lleva. Una pieza que los pone con `keys.bind()` al montarse
+(la mesa de cartas, la de ajedrez) pasa ella misma `{ base: true }`.
 `AnswerGrid` (1-4) y `TrueFalse` (V/F) ya traen sus teclas: no las registres otra vez.
 
 ### 4.6 `tts.js` — lectura en voz alta
@@ -689,7 +692,7 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 - **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
 - **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.
 - **`#/juegos`** lleva encima de las tarjetas lo que no puede costar un toque más: la partida a medias, los deberes y los accesos del profe; en la cabecera, «Tengo un código» y Ajustes. Lo pendiente de cada tarjeta, `views/juegos/pendiente.js`.
-- **La celebración del nuevo día** no sale al elegir juego: se guarda (`views/inicio/dia-pendiente.js`) y sale en el primer inicio que se abra, el de cualquiera de los dos (`views/inicio/saludo.js`).
+- **El día nuevo sale al entrar, antes de elegir juego**: `#/juegos` lo enseña en su `onShow` (`greetNewDay()`, `views/juegos/dia-nuevo.js`): los días que ha venido y el premio de hoy, que se recoge ahí mismo con Intro. Quien cierra sin recogerlo lo sigue teniendo en «Tu premio de hoy». Si un regalo del profe se ha abierto antes, espera detrás; al acabar, el foco vuelve a la tarjeta del juego. A quien da clase no le sale. El aviso se guarda en el dispositivo (`views/inicio/dia-pendiente.js`): quien entra por una dirección concreta sin pasar por `#/juegos` lo ve en el primer inicio que abra, el de cualquiera de los juegos (`greetDay()`, `views/inicio/saludo.js`).
 - **Lo común en el inicio de otro juego**: `CommonPrizes(ctx)` (`views/inicio/premios.js`): premio de hoy, misiones, cofres y logros, con sus avisos.
 - **Ayudas de crucigramas como premio** (cofres, misiones, regalos del profe): `ui/help-prize.js` tiene el dibujo, el nombre y lo que hace cada una.
 
@@ -856,7 +859,7 @@ await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: plan
 - **Más alta que la pantalla**: la ventana entera baja por su telón y `.modal__actions` se queda pegado abajo, siempre a la vista. No le pongas un `sticky` ni un
   `max-height` propios. El pie toma el `background-color` de la ventana: si la tuya lleva solo un degradado, dale también un color liso. `modal.js` pone `--modal-pie`
   (el alto del pie) para que lo que recibe el foco no quede detrás. Lo que se pulsa para seguir va en `actions`, no al final de `content`.
-- Incluye trampa de foco, `Escape`, fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
+- Incluye trampa de foco, `Escape` (también con el foco fuera: se quitó lo que lo tenía), fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
 
 ### 6.4 Avisos — `toast.js`
 
@@ -1304,7 +1307,8 @@ respuestas, los comodines y el botón; y al corregir, la buena y su explicación
   `fit()`, que mide); y ya se ha contestado (`.qcard.is-explained`): con `is-tight` quedan solo la buena y la tuya. Con
   `is-tight` se guarda también la fila de puestos de la sala. Lo que se toca no baja de 44 px.
 - **La última red**: si aun así no cabe, al corregir la partida baja lo justo para que ni la buena ni la explicación queden detrás de «Siguiente»
-  (`showNext()`, en `views/partida.js`). Mientras corre el tiempo no se baja nada.
+  (`showNext()`, en `views/partida.js`). Cuenta dónde va a quedar cada cosa (`offsetTop`), no dónde se pinta en ese instante: las respuestas con
+  dibujo aún vienen deslizándose (`glide()`) y, medidas por su recuadro, la página bajaba de menos. Mientras corre el tiempo no se baja nada.
 - **La Escalera** lleva además el público y los premios y se recoge a su manera (`data-fit` 1-3, `views/escalera.css`); al corregir, si no cabe, también
   deja solo la buena y la tuya.
 - **Y a pantalla completa (F11) quedan 768 px**, 48rem: solo 38 más que con la ventana más alta de esas. En las demás pantallas (registro, inicio,

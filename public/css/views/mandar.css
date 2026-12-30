@@ -251,7 +251,7 @@ body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b,
 @media (min-width: 64rem) {
   .mnd { min-height: calc(100dvh - var(--topbar-h)); }
   .mnd-asi { height: clamp(5.4rem, 16dvh, 8.4rem); }
-  .mnd-lado:has(.mnd-prueba-medida) .mnd-asi { display: none; } .mnd-lado:has(.mnd-prueba-medida) { padding-top: 1rem; }      /* la oferta sale una vez: que no empuje el botón */
+  .mnd-lado:has(.mnd-prueba-medida:not([hidden])) .mnd-asi { display: none; } .mnd-lado:has(.mnd-prueba-medida:not([hidden])) { padding-top: 1rem; }      /* la oferta sale una vez: que no empuje el botón */
   .mnd-tarea.son-varias .mnd-ejs { flex-wrap: nowrap; } .mnd-tarea.son-varias .mnd-ejs > span { min-width: 0; } .mnd-tarea.son-varias .mnd-ejs__ver { flex: none; }
   .mnd-cruci { min-height: 0; } .mnd-cruci__izq { gap: .75rem; } .mnd-cruci__tab { min-height: 0; } .mnd-pistas { gap: .3rem; align-content: start; }
 }
@@ -270,7 +270,7 @@ body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b,
 
 /* ───────── un portátil con la barra del navegador (600 a 730 px de alto): lo pegado abajo ocupa lo justo y no tapa los mandos de su columna ───────── */
 @media (min-width: 64rem) and (max-height: 50rem) {
-  .mnd-lado { gap: .5rem; } .mnd-lado:has(.mnd-prueba-medida) { padding-top: .8rem; }
+  .mnd-lado { gap: .5rem; padding-top: .8rem; } .mnd-lado .mnd-asi { display: none; }      /* sin «Así lo verán»: aquí no cabe sin empujar el botón */
   .mnd-manda { gap: .35rem; padding-top: .55rem; }
   .mnd-manda .btn--lg { --btn-h: 56px; --btn-px: .8rem; font-size: 1.1rem; } .mnd-manda .btn__sub { font-size: .85rem; margin-top: .1em; }
   .mnd-manda > .mnd-ambar { flex-wrap: nowrap; padding: .15rem .3rem .15rem .7rem; font-size: .82rem; line-height: 1.2; } .mnd-manda > .mnd-ambar p { flex-basis: 0; }

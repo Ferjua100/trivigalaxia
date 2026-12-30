@@ -45,7 +45,7 @@ async function seen(page, wanted, where, also = null) {
 
 test('los minijuegos dan tiempo con un panel táctil, y lo que dura la partida cuenta con ello', () => {
   assert.deepEqual([MINIS.estrellas.playMs, MINIS.luces.playMs, MINIS.fila.playMs], [28_000, 18_000, 40_000]);
-  assert.equal(minutesOf(defaultConfig(), 3, 6), 50);
+  assert.equal(minutesOf(defaultConfig(), 3, 6), 60);
 });
 
 test('El Gran Viaje: pregunta, solución, pasaportes, final y minijuegos, enteros en un portátil', OPTS, async (t) => {

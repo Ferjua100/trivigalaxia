@@ -4,6 +4,7 @@
 //   await greetNewDay(ctx)        una vez al día por dispositivo (inicio/dia-pendiente.js); a quien da clase no le tapa la pantalla
 
 import { api } from '/js/core/api.js';
+import { wait } from '/js/core/dom.js';
 import { showRewards, anyModalOpen, rewardsEmpty } from '/js/ui/index.js';
 import { snapshot, applyWallet, actionError } from '../inicio/comun.js';
 import { peekNewDay, markNewDay } from '../inicio/dia-pendiente.js';
@@ -19,7 +20,9 @@ export async function greetNewDay(ctx) {
   ctx.onCleanup(() => store.set('greeting', false));
   try {
     const daily = await api.get('/daily', { signal }).catch(() => null);
-    if (signal.aborted || anyModalOpen()) return;
+    // un regalo del profe pudo abrirse mientras esta pantalla cargaba: detrás de él, no encima ni otro día
+    while (!signal.aborted && !ctx.leaving && (anyModalOpen() || document.querySelector('.rewards'))) await wait(300, signal).catch(() => {});
+    if (signal.aborted || ctx.leaving) return;                        // ya se va a otra pantalla: allí o a la vuelta
     if (!entry.celebrated) {
       const shown = showNewDay(ctx, entry.nd, { reward: daily?.loginReward ?? null });
       markNewDay(me, entry, prizes);            // ya se está viendo: no se repite

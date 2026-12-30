@@ -101,6 +101,7 @@ export function Modal(o = {}) {
       else stack[stack.length - 1].backdrop.setAttribute('inert', '');
       stack.push(api);
       popLayer = keys.pushLayer();
+      keys.bind({ Escape: () => (dismissible ? api.close() : false) });      // con el foco fuera (se quitó lo que lo tenía, encima de la ventana), Escape también la cierra
       root().appendChild(backdrop);
       watcher.observe(dialog, { childList: true, subtree: true });
       foot?.observe(actions);

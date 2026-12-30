@@ -132,7 +132,9 @@ export default async function juegos(ctx) {
   };
   ctx.keys({ ArrowRight: () => move(1), ArrowDown: () => move(1), ArrowLeft: () => move(-1), ArrowUp: () => move(-1) });
   // lo primero del día, antes de elegir: los días que ha venido y su premio
-  return { el, onShow: () => { greetNewDay(ctx).catch(() => {}); } };
+  // y al acabar (los premios no devuelven el foco), otra vez en su tarjeta: Intro abre el juego
+  const backToCard = () => { if (!ctx.signal.aborted && document.activeElement === document.body) portal.querySelector('[data-autofocus]')?.focus({ preventScroll: true }); };
+  return { el, onShow: () => { greetNewDay(ctx).catch(() => {}).then(backToCard); } };
 }
 
 /** Mientras se esperaba a los avisos, quizá ya se iba a otra parte (`?volver=`, un código pendiente…). */

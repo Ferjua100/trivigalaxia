@@ -231,3 +231,15 @@ test('el minuto para decidir no enseña el reloj hasta los últimos segundos; en
   await page.locator('.via-q .qcard__speak').click(); assert.equal(await voz(), antes + 1, 'pero puede pedirlo');
   assert.deepEqual(fallos, []);
 });
+
+test('si a quien juega se le corta la conexión a media fase, quien espera lo lee en su tarjeta; y al volver, lo de antes', OPTS, async (t) => {
+  const m = await muestra(t, { extra: '&quieto=1' }); if (!m) return;
+  const { page, fallos } = m, dice = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('.via-turno .tb-turn__msg')?.textContent ?? ''), re.source, { timeout: 8000 });
+  // la misma fase (misma `seq`) otra vez: solo cambia si está conectado. Así llega cuando se le cae la red mientras elige
+  const manda = (conectado) => page.evaluate((conectado) => { const { E, enviar } = window.muestra, x = structuredClone(E.destino); Object.assign(x.game, { seq: 700, events: [], turn: 1, endsAt: conectado ? x.game.endsAt + 60_000 : null }); x.room.players[1].connected = conectado; enviar(x); }, conectado);
+  await manda(true); await dice(/Elige a dónde va/);
+  await manda(false); await dice(/Se le ha cortado la conexión/);
+  assert.equal(await page.getByLabel('Tiempo para decidir').isVisible(), false, 'y sin reloj: se le espera');
+  await manda(true); await dice(/Elige a dónde va/);
+  assert.deepEqual(fallos, []);
+});

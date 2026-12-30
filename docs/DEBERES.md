@@ -901,12 +901,12 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Otra vez | «Otra vez» + los 3 últimos y los que guarda |
 | Tras poner algo | «Qué mandas» · la parada con − 10 + y × · **«De todo» ▾** (de qué contenido) y **«Media · la de 3.º» ▾**, dos botones · «Poner otra» |
 | Preguntas | bajo la parada, **3 de las 10 en pequeño, sin ningún toque**, y el enlace «Ver las 10 o cambiar alguna» |
-| Lado derecho | «Así lo verán» (el camino en pequeño) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
+| Lado derecho | «Así lo verán» (el camino en pequeño; en ordenador, con más de 800 px de alto y sin la oferta de «A medida» delante) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
 | A medida | «A medida» · «Cada cual, preguntas de su nivel. Solo lo sabes tú.» Encendida: «6 con más fáciles · 13 como su curso · 5 con más difíciles» · **Ver quién lleva qué** |
 | La primera vez | «¿Pruebas «A medida»? Cada cual recibe lo que le viene bien. No se nota.» · **Encender** · **Ahora no** (una vez) |
 | Más opciones | «Una nota tuya» (la ve toda la clase) · «Título» · «¿Cuándo salen?» · «El globo de la clase: Se llena con lo que hace toda la clase. Premio para cada persona al llenarlo.» · «Repasar los fallos al acabar: Otra pregunta parecida, si la hay. No cambia lo que sacaron a la primera.» · «Se pueden repetir: Cuenta la primera vez; las demás las ves al lado.» |
 | Botón | «Mandar a 3.º B» / «Mandar al grupo» / «Mandar a Vega» / «Programar todos los lunes» + **siempre la fecha**: «Para el viernes 15 · 24 personas». Los minutos van arriba: «Qué mandas · unos 6 minutos». Sin paradas, apagado: «Pon algo primero» |
-| Portátil con la barra del navegador (hasta 736 px de alto) | todo más junto, para que se vea sin bajar: el botón, en un renglón si cabe. En «Tus palabras», el botón va bajo «Así queda» y las «Pistas», con lo que se elige |
+| Portátil con la barra del navegador (hasta 736 px de alto) | todo más junto, para que se vea sin bajar, y sin «Así lo verán»: el botón, en un renglón si cabe. En «Tus palabras», el botón va bajo «Así queda» y las «Pistas», con lo que se elige |
 | Sin mandar | «Aún sin mandar. Si sales, te espera aquí.» Sin marca verde (§2.5) |
 | Otro día | «Hoy, en clase», lo primero · el calendario, con las fiestas en gris |
 | Al programar | «No salen en Navidad, Semana Santa ni fiestas. **Añade las de tu cole**.» · para un grupo: «Esto sale solo para Cometa.» |

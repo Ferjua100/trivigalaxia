@@ -214,7 +214,8 @@ export function createRouter() {
       signal: ctrl.signal,
       onCleanup(fn) { if (typeof fn === 'function') cleanups.push(fn); return fn; },
       on(target, type, fn, opts) { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); },
-      keys(map, opts) { const off = keys.bind(map, opts); cleanups.push(off); return off; },
+      // Antes de verse, la ventana que haya abierta es de la pantalla que se va y se cierra al llegar: los atajos no pueden irse con ella
+      keys(map, opts) { const off = keys.bind(map, current?.cleanups === cleanups ? opts : { ...opts, base: true }); cleanups.push(off); return off; },
       setTitle(t) { document.title = t ? `${t} · ${APP_NAME}` : APP_NAME; },
       setLeaveGuard(fn) { viewRef.guard = typeof fn === 'function' ? fn : null; },
       timeout(fn, ms) { const t = setTimeout(fn, ms); cleanups.push(() => clearTimeout(t)); return t; },

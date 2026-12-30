@@ -26,7 +26,7 @@ const upper = (t) => t[0].toUpperCase() + t.slice(1);
 export function TurnCard(env, v) {
   const { ctx, br } = env;
   const avatar = h('span.tb-turn__avatar'), name = h('p.tb-turn__who'), slot = h('div.tb-turn__slot'), msg = h('p.tb-turn__msg'), acts = h('div.tb-turn__acts'), extra = h('div.via-turno__extra');
-  const clock = Clock({ label: 'Tiempo para decidir', urgent: (s) => { if (mine) ctx.sfx.play('tickUrgent', { n: s }); } });
+  const clock = Clock({ label: 'Tiempo para decidir', soon: () => { if (mine) { ctx.sfx.play('notify'); v.say('Te quedan 15 segundos para decidir.'); } }, urgent: (s) => { if (mine) ctx.sfx.play('tickUrgent', { n: s }); } });
   const el = h('section.tb-turn.via-turno', { aria: { label: 'Turno' } }, h('div.tb-turn__row', avatar, name), slot, msg, acts, extra, clock.el);
   let shown = -2, mine = false, item = null, shot = '', chooser = null, key = '', sent = false, unlock = 0;
 
@@ -166,9 +166,10 @@ export function TurnCard(env, v) {
     if (options.some((o) => o.stop)) v.tip('parar');
   }
   function mineLever(game) {
-    say('¡Tú eliges! ¿Qué vía se enciende?'); put(slot, null);
-    // a quién se llevaría con cada vía, de quienes ya han jugado esta ronda: es lo que hace falta para decidir (lo cuenta el servidor)
-    const rides = (lever) => game.now.sides?.[lever] ?? [], takes = (lever) => v.takes(rides(lever), true) || 'Por ahora no sube nadie';
+    // a quién se llevaría con cada vía, de quienes ya han jugado esta ronda: es lo que hace falta para decidir (lo cuenta el servidor). Si aún no sale, cuándo y a dónde
+    const wait = v.leverWait?.(v.spec(), game.trip.round);
+    say(`¡Tú eliges! ¿Qué vía se enciende?${wait ? ` ${wait.text}` : ''}`); put(slot, null);
+    const rides = (lever) => game.now.sides?.[lever] ?? [], takes = (lever) => (wait ? `Pasa por ${wait.stops[lever]}` : v.takes(rides(lever), true) || 'Por ahora no sube nadie');
     const pics = (lever) => (rides(lever).length && v.ridesEl ? v.ridesEl(v.spec(), v.pawns, rides(lever)) : takes(lever));
     if (v.cam.on) v.whole(true);      // los dos lazos enteros, hasta que haya elegido
     let chosen = null;                // la que se ha pulsado: al quitarse el botón ya no se vuelve a la de antes
@@ -234,7 +235,7 @@ export function TurnCard(env, v) {
       if (mine && !reducedMotion()) animate(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'none' }], { duration: 420, easing: 'out' });
     },
     update(game) {
-      const now = `${game.id}:${game.seq}`, again = key === now;
+      const now = `${game.id}:${game.seq}:${JSON.stringify(game.now?.sides)}`, again = key === now;
       clock.set(['turno', 'numero', 'destino', 'palanca', 'planeta'].includes(game.phase) ? game : null);
       if (game.phase !== 'palanca') v.whole(false);
       if (again) { paintItem(game); return; }

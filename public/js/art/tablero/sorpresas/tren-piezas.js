@@ -5,10 +5,12 @@ import { GOLD_INK, NIGHT, tr, nest, circleD, kit, poly, text, h, calm } from '..
 import { usePlanet, avatarUse } from '../piezas.js';
 import { shortName } from '../reglas.js';
 import { lerp, ease, put } from './escena.js';
+import * as M from '../../../../../shared/tablero/mecanicas.js';      // entero: una pestaña abierta con las reglas de antes no tiene todo lo nuevo
 
 const WOOD = ['#F7DDB0', '#EFCB93', '#D9A866', '#B77A3C'], WOOD_INK = '#6B3F16', RED = ['#FF8FB1', '#E0336B'], RED_INK = '#7A1548', PURPLE = '#3B2A7A';
+const EVERY = M.RULES.train.every ?? 1;
 /** La regla, en una frase: la de la explicación, la ayuda y los avisos. */
-export const TRAIN_RULE = 'Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.';
+export const TRAIN_RULE = `${EVERY > 1 ? `Cada ${{ 2: 'dos', 3: 'tres' }[EVERY] ?? EVERY} rondas` : 'Al acabar la ronda'}, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.`;
 
 // ═════════════════════════ En el mapa ═════════════════════════
 /** Un lado del circuito, encendido (bombillas y borde dorado) y apagado (en sombra, con las bombillas muertas). CSS enseña uno u otro. */

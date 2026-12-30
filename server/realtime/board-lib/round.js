@@ -6,14 +6,14 @@
 //   newGame({ id, config, mapa, packs, players }, rnd)   el estado inicial: baraja en qué estación cae cada planeta y el orden de los turnos
 //   seen(game)                       los jugadores como los quieren las reglas: quien se ha ido, con `away`
 //   nextTurn(ctxGame)                { turn, events } | { roundOver:true, events } | { nobody:true, events }     salta a quien se ha ido, descansa o ya ha llegado
-//   endRound(ctxGame, rnd, { timeUp })   { game, events, next:'fin'|'ballena'|'mini'|'ronda' }     en este orden: ¿se acaba? · gira la órbita, pasa el tren o viene la ballena · minijuego · otra ronda
+//   endRound(ctxGame, rnd, { timeUp })   { game, events, next:'fin'|'ballena'|'mini'|'ronda' }     en este orden: ¿se acaba? · gira la órbita, sale el tren (si le toca) o viene la ballena · minijuego · otra ronda
 //   beginRound(ctxGame)              { game, events }     la ronda siguiente, con lo que habrá al acabarla
 //   whaleTrip(ctxGame, rides)        { game, events }     rides: { [id]: { right, choice } }
 //   finalOf(game, { solo, timeUp })  { reason, winners:[ids] }     solo: se han ido los demás; si alguien había llegado ya, gana igual
 //   told(game, events)               { game, events }     los mismos sucesos, con `first` la primera vez que sale cada sorpresa y con quién ha adivinado el dado
 //   mentions(game, stats)            { [id de jugador]: id de MENTIONS }: una verdadera para cada uno, distinta mientras las haya
 // `ctxGame`: { game, spec } con spec = specFor(game).
-import { agenda, moveTrain, specAt, spinOrbit, startTrip, whaleRide, winners } from '../../../shared/tablero/mecanicas.js';
+import { agenda, moveTrain, specAt, spinOrbit, startTrip, trainRound, whaleRide, winners } from '../../../shared/tablero/mecanicas.js';
 import { ANIM, MENTIONS } from '../../../shared/tablero/online.js';
 import { boardLayout, boardSpec } from '../../../shared/tablero/mapas/datos.js';
 
@@ -80,7 +80,7 @@ export function endRound({ game, spec }, rnd, { timeUp = false } = {}) {
     next = place({ ...game, trip: spun.trip }, liveSpec({ game: { ...game, trip: spun.trip }, spec }), moves.filter((m) => m.moved));
     events.push({ t: 'giro', spin, offset: spun.trip.orbit.offset, next: spun.trip.orbit.spin, moves });
   }
-  if (game.trip.mechanic === 'tren') {
+  if (game.trip.mechanic === 'tren' && trainRound(game.trip.round) === game.trip.round) {
     const ride = moveTrain(spec, game.trip.train, game.players);
     next = place(game, spec, ride.moves);
     events.push({ t: 'tren', ...ride });

@@ -90,7 +90,7 @@ describe('la pregunta', () => {
   });
 
   it('si quien juega no contesta, no hay segunda pregunta ni se apunta como fallo', { timeout: 20_000 }, async (t) => {
-    const srv = await setup(t, { timings: { ...SLOW, secondMs: 25, solucionMs: 100, turnoMs: 100, destinoMs: 100, planetaMs: 100 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { surprise: false, minis: false });
+    const srv = await setup(t, { timings: { ...SLOW, secondMs: 25, solucionMs: 100, decideMs: 100 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { surprise: false, minis: false });
     await rig(srv, code, (game) => { for (const p of game.players) p.cell = specFor(game).cells.find((c) => c.kind === 'station').id; });
     await until(people[0], (m) => m.game.phase === 'solucion');
     assert.equal(last(people[0]).game.question.next, null);

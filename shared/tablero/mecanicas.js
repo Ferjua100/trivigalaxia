@@ -13,7 +13,7 @@
 //   startTrip · agenda                          empezar y saber qué toca al acabar cada ronda
 //   whaleStops · whaleRide                      estelar: la ballena
 //   specAt · orbitCarry · spinOrbit             solar: la órbita que gira
-//   trainPath · trainStop · restsAt · trainRides · moveTrain      juguete: el tren
+//   trainRound · trainPath · trainStop · restsAt · trainRides · moveTrain      juguete: el tren
 //   crossesSwitch · setLever · leverSides                         …y su palanca, que dice qué vía está encendida
 //   ITEMS · dealItems · itemNumbers             los objetos
 //   lightStar · starGift                        las estrellitas: acertar en las casillas normales también da un objeto
@@ -26,7 +26,7 @@ export const RULES = Object.freeze({
   mini: Object.freeze({ first: 3, every: 3 }),               // al acabar las rondas 3, 6, 9…: nunca coincide con la ballena
   orbit: Object.freeze({ spins: Object.freeze([2, 3, 4]) }),   // cuántos puestos gira cada ronda
   hits: 3,                                                   // aciertos en tu turno, en casillas que no son de emblema, para llevarse un objeto
-  train: Object.freeze({ lever: 'izquierda' }),              // la vía encendida al empezar. El tren sale al acabar cada ronda
+  train: Object.freeze({ lever: 'izquierda', every: 2 }),    // la vía encendida al empezar · cada cuántas rondas sale el tren (2: al acabar la 2, la 4, la 6… · 1: todas). De aquí sale todo, también las frases
 });
 /** Las estaciones del mapa solar (su STATIONS_FOR) con las que hay siempre dos en la órbita que gira. */
 export const SOLAR_STATIONS = Object.freeze({ 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 3, 4], 3: [1, 3, 4] });
@@ -90,7 +90,7 @@ export function tableChoice(votes) {
 }
 
 // ═════════════════════════ Estelar: la ballena ═════════════════════════
-/** A qué estaciones puede llevarlo: todas las que le faltan. Vacía si las tiene todas (contesta igual, por los puntos). */
+/** A qué estaciones puede llevarlo: todas las que le faltan. Vacía si las tiene todas: no contesta, y mira. */
 export const whaleStops = (spec, player) => (player.away ? [] : spec.cells.filter((c) => lacks(spec, c.id, player)).map((c) => c.id));
 /**
  * Un viaje en la ballena. Quien falla sus preguntas, no elige o elige algo que no vale se queda donde está.
@@ -137,11 +137,13 @@ export function spinOrbit(spec, trip, players, rnd) {
 }
 
 // ═════════════════════════ Juguete: el tren ═════════════════════════
-// «Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.» El circuito es un ocho: dos vías (los dos lazos) que se
+// «Cada dos rondas, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.» Cuántas, en RULES.train.every. El circuito es un ocho: dos vías (los dos lazos) que se
 // juntan en el cruce, y la palanca dice cuál está encendida. El tren espera siempre en la misma estación de su vía (lo es con 3, 4 y 6 emblemas), da UNA vuelta
 // entera y acaba donde empezó: por eso, suba donde suba, a cada cual le da tiempo a llegar a su parada, y a nadie se le lleva dos veces.
 const HUB = 0, LOBE = 15, LAST = 2 * LOBE;
 export const LEVERS = Object.freeze(['izquierda', 'derecha']);
+/** La ronda en la que sale el próximo tren: esta misma, si le toca, o la primera que venga. */
+export const trainRound = (round) => Math.ceil(round / RULES.train.every) * RULES.train.every;
 /** La estación en la que espera el tren, según la vía encendida. */
 export const TRAIN_HOME = Object.freeze({ izquierda: LOBE + 6, derecha: 6 });
 /** La casilla siguiente de la vía, siempre en el mismo sentido: del cruce a la primera del lazo y de la última al cruce. */
@@ -171,7 +173,7 @@ export const trainRides = (spec, players, lever, played = players.length) => pla
   const to = p.gone || (player >= played && !p.away) ? null : trainStop(spec, p, lever);
   return to === null ? [] : [{ player, from: p.cell, to }];
 });
-/** El viaje de final de ronda. No cambia nada del tren: acaba donde empezó. @returns {{ path:number[], moves:Array<{player:number, from:number, to:number}> }} */
+/** El viaje, al acabar la ronda en que sale. No cambia nada del tren: acaba donde empezó. @returns {{ path:number[], moves:Array<{player:number, from:number, to:number}> }} */
 export const moveTrain = (spec, train, players) => ({ path: trainPath(train.lever), moves: trainRides(spec, players, train.lever) });
 /** ¿Elige qué vía se enciende? Si en su camino pasa por el cruce o cae en él. @param {number[]} path  el de reachable() */
 export const crossesSwitch = (path) => path.includes(HUB);

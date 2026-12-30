@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OPTS, abrir, muestra } from '../navegador-kit.js';
 import { last, onTurn, reach, SLOW, startBoardServer, until } from '../tablero-kit.js';
+import { RULES } from '../../shared/tablero/mecanicas.js';
+import { BOARD_TIMES } from '../../shared/tablero/online.js';
 
 test('la pregunta y su solución se ven y están encima, una tras otra, también al volver enseguida', OPTS, async (t) => {
   const m = await muestra(t); if (!m) return;
@@ -87,6 +89,24 @@ test('acompaña el guía elegido, y solo se baja el suyo; con Lumi, ninguno', OP
     assert.deepEqual(bajados(), ['olmo'], 'en el final, además, solo los de quien ha jugado');
     assert.deepEqual(fallos, []);
   }
+});
+
+test('los billetes y la palanca se ponen al día aunque la fase no cambie: alguien se va, o suena el reloj de la partida', OPTS, async (t) => {
+  const m = await muestra(t, { ver: 'palanca', extra: '&ronda=2&quieto=1', espera: '.via-palanca' }); if (!m) return;
+  const { page, fallos } = m, billetes = () => page.evaluate(() => window.muestra.pantalla && document.querySelectorAll('[aria-description^="Tiene billete"]').length);
+  const pon = (cambio) => page.evaluate(({ se, reloj }) => {
+    const { E, enviar } = window.muestra, x = structuredClone(E.palanca), { game } = x; Object.assign(game, { seq: 700, events: [], lastRound: !!reloj }); game.trip.round = 2;
+    Object.assign(game.players[1], { cell: 22, away: !se, gone: !!se }); game.now.sides = { izquierda: [{ player: 0, from: 0, to: 21 }, ...(se ? [] : [{ player: 1, from: 22, to: 25 }])], derecha: [{ player: 0, from: 0, to: 6 }] }; enviar(x);
+  }, cambio);
+  await pon({}); await page.waitForFunction(() => document.querySelectorAll('[aria-description^="Tiene billete"]').length === 2);
+  await pon({ se: true }); await page.waitForTimeout(300); assert.equal(await billetes(), 1);
+  assert.match(await page.locator('.via-palanca .tb-dest').first().getAttribute('aria-label'), /¡Te llevaría a \S+!$/);
+  await pon({ se: true, reloj: true }); await page.waitForTimeout(300); assert.equal(await billetes(), 0, 'es la última ronda: el tren ya no sale');
+  assert.deepEqual(fallos, []); if (RULES.train.every !== 2) return;
+  // el tren ya ha pasado y viene un minijuego: el cartel no dice que esté a punto de salir otra vez
+  await page.evaluate(() => { const { E, enviar } = window.muestra, x = structuredClone(E['mini-explica']); Object.assign(x.game, { seq: 701, events: [], mapa: 'juguete', trip: { ...E.palanca.game.trip, round: 2 } }); enviar(x); });
+  await page.waitForFunction((n) => document.querySelector('.tb-sor-train').getAttribute('aria-label') === `El tren sale en la ronda ${n}`, 4);
+  assert.deepEqual(fallos, []);
 });
 
 test('si el tren lleva a más gente a tu misma estación, se dice una vez', OPTS, async (t) => {
@@ -184,5 +204,30 @@ test('el premio del minijuego: se dice antes de jugar, y quien no lo supera ve a
   });
   assert.equal(frases.length, 18);
   for (const { id, well, texto } of frases) assert.match(texto, well ? /onseguido!.*¡a elegir tu truco!/ : /El truco, ¡a la próxima!/, `${id}, ${well}`);
+  assert.deepEqual(fallos, []);
+});
+
+test('el minuto para decidir no enseña el reloj hasta los últimos segundos; en la ronda en que no sale el tren, la palanca lo dice; la voz va sola donde se contesta, y «Seguir» se queda pulsado', OPTS, async (t) => {
+  const m = await muestra(t, { extra: '&quieto=1' }); if (!m) return;
+  const { page, fallos, pon } = m, reloj = page.getByLabel('Tiempo para decidir');
+  const manda = (id, seq, cambio) => page.evaluate(({ id, seq, cambio }) => { const { E, enviar } = window.muestra, x = structuredClone(E[id]), { queda, ronda, deprisa } = cambio; Object.assign(x.game, { seq, events: [] }); if (queda) x.game.endsAt = 1_800_000_000_000 + queda * 1000; if (deprisa) x.game.ms = queda * 1000; if (ronda) { x.game.trip.round = ronda; x.game.now.sides = { izquierda: [], derecha: [] }; } enviar(x); }, { id, seq, cambio });
+  const { lastMs } = BOARD_TIMES;
+  await manda('destino', 600, { queda: lastMs / 1000 + 4 }); await page.waitForSelector('.tb-dest');
+  assert.equal(await reloj.isVisible(), false);
+  await reloj.waitFor({ state: 'visible', timeout: 10_000 });
+  assert.ok(Number(await reloj.textContent()) <= lastMs / 1000);
+  await page.waitForFunction(() => document.querySelector('.tb').textContent.includes('Te quedan 15 segundos para decidir.'));
+  await manda('destino', 601, { queda: 15, deprisa: true }); await page.waitForTimeout(300);
+  assert.equal(await reloj.isVisible(), true, 'con «Decidir deprisa», desde el principio');
+  await manda('palanca', 602, { ronda: 3 }); await page.waitForFunction(() => document.querySelector('.via-turno').textContent.includes('El tren sale en la ronda 4.'));
+  assert.match(await page.getByRole('region', { name: 'Turno' }).textContent(), /Pasa por Fauna y Cronos.*Pasa por Cosmos/);
+  const voz = () => page.evaluate(() => window.muestra.log.filter(([x]) => x === 'voz').length);
+  await pon('pregunta', 603); await page.waitForFunction(() => window.muestra.log.some(([x]) => x === 'voz'));
+  await pon('solucion', 604); await page.locator('[data-act=seguir]').click();
+  assert.equal(await page.locator('[data-act=seguir]').textContent(), '¡Seguimos!'); assert.equal(await page.locator('[data-act=seguir]').isDisabled(), true);
+  await pon('turno', 605); await page.waitForSelector('.via-q', { state: 'detached' });
+  const antes = await voz(); await pon('pregunta-mira', 606); await page.waitForSelector('.via-q.es-mira'); await page.waitForTimeout(600);
+  assert.equal(await voz(), antes, 'a quien mira no se le lee sola');
+  await page.locator('.via-q .qcard__speak').click(); assert.equal(await voz(), antes + 1, 'pero puede pedirlo');
   assert.deepEqual(fallos, []);
 });

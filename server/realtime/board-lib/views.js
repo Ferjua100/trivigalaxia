@@ -7,7 +7,7 @@
 //   miniFor(room, member)             { t:'bd_mini', … }     solo en las fases `mini-…`
 //   activePlayers(room)               los que siguen en la sala · isPlaying(room): hay una partida en marcha (también eligiendo mapa o en pausa)
 import { BOARD_MODE, S2C } from '../../../shared/tablero/online.js';
-import { whaleStops } from '../../../shared/tablero/mecanicas.js';
+import { LEVERS, TRAIN_HOME, leverSides, trainRound, whaleStops } from '../../../shared/tablero/mecanicas.js';
 import { describePacks } from '../lib/config.js';
 import { liveSpec, specFor } from './round.js';
 
@@ -44,13 +44,14 @@ export function createViews(hub) {
   const pawnView = ({ id, cell, emblems, item, hits, away, gone, brought }) => ({ id, cell, emblems, item, hits, away, gone, brought });
 
   /** De lo que se lleva apuntado del turno, solo lo que esa fase enseña. */
-  function nowView({ phase, now, trip }) {
+  function nowView(game) {
+    const { phase, now, trip, turn, players } = game;
     if (!now) return null;
     switch (phase) {
       case 'turno': return { retry: now.retry, brought: now.brought, final: false };
       case 'numero': return { item: 'dados', numbers: now.numbers };
       case 'destino': return { roll: now.roll, n: now.n, comet: now.comet, item: now.used, options: now.options.map(({ id, path }) => ({ id, path })) };
-      case 'palanca': return { lever: trip.train.lever, sides: now.sides };
+      case 'palanca': return { lever: trip.train.lever, sides: !game.lastRound && trainRound(trip.round) === trip.round ? leverSides(specFor(game), players, turn) : Object.fromEntries(LEVERS.map((lever) => [lever, []])) };      // cada vez: mientras elige, alguien puede irse o volver, o sonar el reloj de la partida
       case 'planeta': return { packs: now.packs };
       default: return null;
     }
@@ -95,12 +96,14 @@ export function createViews(hub) {
     };
   }
 
+  /** Para las pestañas abiertas con la versión 13: su tren pide en qué casilla está y a quién le pita. Sin eso se rompía en cada viaje. Se podrá quitar en la 15. */
+  const parked = (train) => ({ ...train, at: TRAIN_HOME[train.lever] });
   const gameView = (room) => {
-    const { game } = room, frozen = room.phase === 'paused' || room.halted;
+    const { game } = room, frozen = room.phase === 'paused' || room.halted, { train } = game.trip;
     return {
-      id: game.id, seq: game.seq, mapa: game.mapa, packs: game.packs, quick: game.quick, trip: game.trip, agenda: game.agenda, clockEndsAt: game.clockEndsAt, lastRound: game.lastRound,
+      id: game.id, seq: game.seq, mapa: game.mapa, packs: game.packs, quick: game.quick, trip: train ? { ...game.trip, train: parked(train) } : game.trip, agenda: game.agenda, clockEndsAt: game.clockEndsAt, lastRound: game.lastRound,
       phase: game.phase, ms: game.ms, endsAt: frozen ? null : game.endsAt, turn: game.turn, players: game.players.map(pawnView), now: nowView(game),
-      question: questionView(game), whale: game.phase.startsWith('ballena-') ? whaleView(game) : null, mini: miniGameView(room), final: game.final, events: game.events,
+      question: questionView(game), whale: game.phase.startsWith('ballena-') ? whaleView(game) : null, mini: miniGameView(room), final: game.final, events: game.events.map((event) => (event.t === 'tren' ? { ...event, train: parked(train), passed: [] } : event)),
     };
   };
 

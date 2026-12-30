@@ -10,7 +10,7 @@ const { reconnectGraceMs, disconnectHoldMs, lobbyIdleMs, finishedLingerMs, resta
 export const BOARD_TIMINGS = Object.freeze({
   reconnectGraceMs, disconnectHoldMs, lobbyIdleMs, finishedLingerMs, restartWaitMs, inviteTtlMs, sweepMs, secondMs, animScale: 1, animMaxMs: ANIM.max,
   voteMs: MAP_STAGES.vote.ms, voteAllInMs: MAP_STAGES.vote.allInMs, drawMs: MAP_STAGES.draw.ms, showMs: MAP_STAGES.show.ms,
-  graceMs: BOARD_TIMES.graceMs, whaleChooseMs: BOARD_TIMES.whaleChooseMs, resumeMinMs: BOARD_TIMES.resumeMinMs,
+  decideMs: BOARD_TIMES.decideMs, readMs: BOARD_TIMES.readMs, graceMs: BOARD_TIMES.graceMs, whaleChooseMs: BOARD_TIMES.whaleChooseMs, resumeMinMs: BOARD_TIMES.resumeMinMs,
   firstExplainMs: MINI.firstExplainMs, solutionMaxMs: MINI.solutionMaxMs, quietMs: MINI.quietMs, resumePeekMs: MINI.resumePeekMs,
   ...Object.fromEntries(Object.entries(GAME_PHASES).filter(([, phase]) => phase.ms).map(([id, phase]) => [`${id}Ms`, phase.ms])),
 });

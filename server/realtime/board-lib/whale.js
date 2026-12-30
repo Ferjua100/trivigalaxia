@@ -46,7 +46,10 @@ export function createWhale({ hub, ctxGame, memberOf, pawnOf, isIn, waitedFor, e
     if (!first) for (const id of right) memberOf(room, id).stats.secondRight += 1;
     const again = first ? travellers(room).filter((member) => !right.includes(member.id) && isIn(pawnOf(room, member))) : [];
     if (again.length) return ask(room, 'ballena-segunda', again, { tryN: 2, least: hub.timings.whaleChooseMs });
-    return choosers(room).length ? enter(room, 'ballena-elige') : ride(room);
+    const left = choosers(room);
+    if (!left.length) return ride(room);
+    // si a quien falta por elegir se le ha caído la conexión, con el tiempo corto: el minuto es para quien está
+    return enter(room, 'ballena-elige', left.some((id) => waitedFor(room, memberOf(room, id))) ? {} : { ms: hub.timings['ballena-eligeMs'] });
   }
 
   function station(room, member, cell) {

@@ -41,7 +41,6 @@ const TIPS = {
   estrella: 'Quien acierte aquí gana. ¡Pero la ronda se termina, y aún pueden llegar más!',
   ballena: '¡Viene la ballena! Si aciertas, te lleva a la estación que elijas.',
   orbita: 'Al acabar la ronda, la órbita gira y te lleva. Si pasas por tu estación, te bajas.',
-  tren: 'Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación. Si pasas por el cruce, tú eliges qué vía se enciende.',
   objeto: 'Tienes un truco para el dado. Úsalo en tu turno, cuando quieras.',
   reloj: 'Ya no queda tiempo: se acaba esta ronda y gana quien más emblemas tenga.',
 };
@@ -145,7 +144,6 @@ export function GameScreen(env, { fresh = false } = {}) {
   let seen; try { seen = new Set(JSON.parse(sessionStorage.getItem(seenKey) ?? '[]')); } catch { seen = new Set(); }
   let tipTimer = 0;
   const tipLumi = createGuide({ size: 64, mood: 'point' }), tipText = h('p'), tipEl = h('button.via-aviso', { type: 'button', hidden: true, 'on:click': () => nextTip() }, h('span.via-aviso__lumi', { aria: { hidden: 'true' } }, tipLumi.el), tipText, h('span.via-aviso__ok', { aria: { hidden: 'true' } }, uiIcon('cruz', { size: 18 })));
-  /** `on`: casillas donde pasa lo que se explica. Si están en la parte de abajo del mapa, el aviso sale arriba para no taparlo. */
   function tip(id) { const text = learn(id); if (text) { queue.push(text); if (tipEl.hidden) nextTip(); } }
   /** El texto, si es la primera vez que pasa; desde entonces, nada. */
   function learn(id) {
@@ -194,10 +192,11 @@ export function GameScreen(env, { fresh = false } = {}) {
   const legend = () => [['planet', { pack: v.packs[0] }, 'Casilla', 'pregunta de ese planeta'], ['station', { pack: v.packs[0] }, 'Estación', v.quick ? 'si te falta su emblema, puedes parar al pasar' : 'clava el número y juégate su emblema'], ['comet', {}, 'Cometa', 'tiras otra vez'], ['worm', { pair: 'a' }, 'Remolino', 'atajo hasta su pareja'], ['lumi', {}, 'Lumi', 'eliges tú el planeta'],
     ...(dataOf(g0.mapa).legend ?? []).map((x) => [x.kind, {}, x.title, x.text]), ['gate', { n: v.packs.length }, 'Puerta dorada', 'se abre con todos los emblemas'], ['star', {}, 'Gran Estrella', 'la pregunta final']];
   function openHelp() {
-    const surprise = { ballena: TIPS.ballena, orbita: TIPS.orbita, tren: TIPS.tren }[latest.game.trip.mechanic];
+    const surprise = { ballena: TIPS.ballena, orbita: TIPS.orbita, tren: v.trainRule && `${v.trainRule} Si pasas por el cruce, tú eliges qué vía se enciende.` }[latest.game.trip.mechanic];
     sheet('tb-help', '¿Qué es cada casilla?', [h('h2.tb-help__t', '¿Qué es cada casilla?'), h('ul.tb-legend.tb-legend--big', legend().map(([kind, o, a, b]) => h('li.tb-legend__it', v.icon(kind, o), h('span', h('b', a), h('span', b))))),
       h('p.tb-help__p', h('b', v.quick ? 'Partida rápida: si pasas por una estación que te falta, puedes parar.' : 'A una estación se llega con el número justo.'), v.quick ? '' : ' Antes de tirar, el mapa te dice cuál te hace falta.'),
       h('p.tb-help__p', h('b', 'Contesta solo quien tira.'), ' Los demás miráis la pregunta y luego la solución. Con la ballena y en los minijuegos jugáis todos a la vez.'),
+      h('p.tb-help__p', h('b', `Tienes ${br.room?.config.hurry ? 'unos segundos' : 'un minuto'} para elegir.`), ' Si se acaba, el juego elige por ti.'),
       h('p.tb-help__p', 'Reúne un emblema de cada planeta, cruza la puerta dorada y acierta la pregunta final. Fallar no quita nada: en tu próximo turno puedes volver a intentarlo.'),
       pawns[0].hits === undefined ? null : h('p.tb-help__p', h('b', 'Tres estrellitas, un truco para el dado.'), ' Enciendes una cada vez que aciertas en tu turno, si no te juegas un emblema. También eliges uno si superas un minijuego.'), surprise ? h('p.tb-help__p', h('b', surprise)) : null], '¡Entendido!');
   }
@@ -243,12 +242,20 @@ export function GameScreen(env, { fresh = false } = {}) {
     if (out.length || edges.firstChild) edges.replaceChildren(...out);
   }
 
+  /** Lo que enseña el mapa de lo que va a pasar. Cambia también sin cambiar de fase: alguien se va, vuelve o descansa, o suena el reloj. */
+  let foreseen = '';
+  const foresees = ({ lastRound, now, players }) => JSON.stringify([lastRound, now?.sides, players.map((p) => [p.away, p.gone])]);
+  function paintSurprise(game) {
+    foreseen = foresees(game); const { turn, trip } = game;
+    // sin turno de nadie la ronda ya se ha jugado: se anuncia la siguiente
+    v.surprise.update({ trip: turn === null ? { ...trip, round: trip.round + 1 } : trip, players: pawns, agenda: game.agenda, last: game.lastRound, played: playedOf(game), sides: game.now?.sides });
+  }
   /** Todo donde dice el servidor, sin animar. */
   function sync(snap) {
     const { game } = snap;
     game.players.forEach((p, i) => { Object.assign(pawns[i], p, { item: itemOf(p), hits: hitsOf(p), emblems: [...p.emblems] }); });
     v.round = game.trip.round; v.agenda = game.agenda;
-    v.surprise.update({ trip: game.trip, players: pawns, agenda: game.agenda, last: game.lastRound, played: playedOf(game), sides: game.now?.sides });
+    paintSurprise(game);
     markGone(); v.board.place(); v.passes.forEach((c) => c.refresh());
     v.setTurn(game.turn, { quiet: true });
     paintSeats(snap); paintHead();
@@ -343,6 +350,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   const settleTo = ({ game }) => { v.round = game.trip.round; };
   function light(snap) {
     paintPause(snap.room); paintSeats(snap); paintHead();
+    if (foresees(snap.game) !== foreseen) paintSurprise(snap.game);
     if (!snap.room.restart) openPhase(snap);
   }
 
@@ -372,7 +380,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   async function build() {
     await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css'].map((c) => useCss(c)));
     await loadMap(g0.mapa);
-    if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => { v.leverEl = m.leverEl; v.ridesEl = m.ridesEl; }, () => {});
+    if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => Object.assign(v, { leverEl: m.leverEl, ridesEl: m.ridesEl, leverWait: m.leverWait, trainRule: m.TRAIN_RULE }), () => {});
     if (dead) return;
     v.packs = tripPacks(g0.packs.map((id) => first.room.packs.find((p) => p.id === id)).filter(Boolean));
     v.plan = boardSpec(boardLayout({ mapa: g0.mapa, planets: v.packs.length }), v.packs); v.words = mapWords(v.plan);

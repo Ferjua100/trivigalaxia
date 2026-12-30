@@ -9,7 +9,7 @@ import { guessNext } from './mientras.js';
 
 export function WhalePanel(env, v) {
   const { ctx, br } = env, title = h('p.tb-turn__who', h('b', 'La ballena')), msg = h('p.tb-turn__msg'), acts = h('div.tb-turn__acts');
-  const clock = Clock({ label: 'Tiempo para elegir' }), el = h('section.tb-turn.via-turno.via-ballena', { aria: { label: 'La ballena' }, hidden: true, style: { '--pc': '#7BE7F7' } }, h('div.tb-turn__row', h('span.via-ballena__ico', { aria: { hidden: 'true' } }, whalePic()), title), msg, acts, clock.el);
+  const clock = Clock({ label: 'Tiempo para elegir', soon: () => { if (br.you?.whale?.step === 'elige') ctx.sfx.play('notify'); } }), el = h('section.tb-turn.via-turno.via-ballena', { aria: { label: 'La ballena' }, hidden: true, style: { '--pc': '#7BE7F7' } }, h('div.tb-turn__row', h('span.via-ballena__ico', { aria: { hidden: 'true' } }, whalePic()), title), msg, acts, clock.el);
   let key = '', sent = false, unlock = 0;
   const lit = () => { v.board?.clearLit(); v.setGoals([]); };
   async function pick(cell) {
@@ -21,7 +21,9 @@ export function WhalePanel(env, v) {
     el,
     update(game, you) {
       const { step, stops, choice } = you.whale ?? {}, k = `${game.seq}:${step}:${choice}`;
-      el.hidden = false; clock.set(step === 'elige' || step === 'espera' || step === 'mira' ? game : null);
+      el.hidden = false;
+      // en la segunda, ese reloj es de quien contesta: el minuto para elegir empieza después
+      clock.set(step === 'elige' && game.phase === 'ballena-segunda' && !br.room?.config.hurry ? null : game);
       if (k === key) return;
       key = k; lit();
       const cells = v.spec().cells, nameAt = (id) => shortName(cells[id].pack);

@@ -6,7 +6,7 @@ import { EXAMPLES } from '../../public/dev/viaje-ejemplos.js';
 import * as R from '../../server/realtime/board-lib/round.js';
 import * as T from '../../server/realtime/board-lib/turn.js';
 import { BOARD_TIMINGS, mergeTimings } from '../../server/realtime/board-lib/timings.js';
-import { leverSides, trainPath } from '../../shared/tablero/mecanicas.js';
+import { RULES, trainPath } from '../../shared/tablero/mecanicas.js';
 import { MAPS } from '../../shared/tablero/mapas/datos.js';
 import { MENTIONS } from '../../shared/tablero/online.js';
 import { luckyNumbers, reachable } from '../../shared/tablero/reglas.js';
@@ -21,6 +21,7 @@ const newGame = ({ mapa = 'solar', people = 3, emblems = 3, surprise = true, min
 };
 const ctxOf = (game) => ({ game, spec: R.specFor(game) });
 const put = (game, i, patch) => ({ ...game, players: game.players.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+const outRound = (game) => ({ ...game, trip: { ...game.trip, round: RULES.train.every } });      // en una ronda en la que sale el tren
 const cellOf = (game, kind) => R.specFor(game).cells.find((c) => c.kind === kind);
 
 describe('el inspector de los tests', () => {
@@ -72,15 +73,15 @@ describe('el turno', () => {
     }
   });
   it('la palanca se pregunta siempre que se pasa por el cruce o se cae en él, menos en la última ronda', () => {
-    const { game, rnd } = newGame({ mapa: 'juguete' }), at = put(game, 0, { cell: 30 }), cross = (g, path) => T.go(ctxOf(g), { retry: null, used: null, options: [{ id: path.at(-1), path }] }, path.at(-1), rnd);
+    const { game: first, rnd } = newGame({ mapa: 'juguete' }), at = put(outRound(first), 0, { cell: 30 }), game = at, cross = (g, path) => T.go(ctxOf(g), { retry: null, used: null, options: [{ id: path.at(-1), path }] }, path.at(-1), rnd);
     for (const path of [[0], [0, 1]]) {
       const after = cross(at, path);
       assert.equal(after.phase, 'palanca');
-      assert.deepEqual(after.now.sides, leverSides(R.specFor(at), after.game.players, 0));
-      assert.equal(T.lever(ctxOf(after.game), after.now, null, rnd).now.sides, null);
+      assert.notEqual(T.lever(ctxOf(after.game), after.now, null, rnd).phase, 'palanca');
       assert.notEqual(cross({ ...at, lastRound: true }, path).phase, 'palanca');
     }
     assert.notEqual(cross(put(game, 0, { cell: 1 }), [2]).phase, 'palanca');
+    assert.equal(cross({ ...at, trip: first.trip }, [0]).phase, 'palanca', 'también si el tren no sale en esta ronda');
   });
   it('lo que se elige solo no aleja nunca de la Gran Estrella con todos los emblemas', () => {
     for (const [mapa, cell, want] of [['juguete', 32, 33], ['estelar', 40, 41]]) {          // los dos casos que salieron en las pruebas
@@ -227,11 +228,15 @@ describe('la ronda', () => {
     assert.equal(R.nextTurn(ctxOf({ ...g, turn: 4 })).roundOver, true);
     assert.equal(R.nextTurn(ctxOf({ ...g, players: g.players.map((p) => ({ ...p, away: true })) })).nobody, true);
   });
-  it('el tren sale al acabar cada ronda, también la primera, y lleva a quien descansa pero no a quien se ha ido', () => {
-    const { game } = newGame({ mapa: 'juguete' }), at = put(put(put(game, 0, { cell: 17, away: true }), 1, { cell: 18 }), 2, { cell: 19, away: true, gone: true });
+  it('el tren sale al acabar la ronda que le toca, y lleva a quien descansa pero no a quien se ha ido', () => {
+    const { game } = newGame({ mapa: 'juguete' }), at = put(put(put(outRound(game), 0, { cell: 17, away: true }), 1, { cell: 18 }), 2, { cell: 19, away: true, gone: true });
     const { game: after, events } = R.endRound(ctxOf(at), () => 0);
     assert.deepEqual(events, [{ t: 'tren', path: trainPath('izquierda'), moves: [{ player: 0, from: 17, to: 21 }, { player: 1, from: 18, to: 21 }] }]);
     assert.deepEqual(after.players.slice(0, 3).map((p) => [p.cell, p.brought]), [[21, true], [21, true], [19, false]]);
+    for (let round = 1; round < 9; round++) {
+      const end = R.endRound(ctxOf({ ...at, trip: { ...at.trip, round, minis: false } }), () => 0);
+      assert.equal(end.events.some((e) => e.t === 'tren'), round % RULES.train.every === 0, `ronda ${round}`);
+    }
   });
   it('en la última ronda no hay ni giro, ni ballena, ni minijuego', () => {
     for (const { id: mapa } of MAPS) for (const over of [{ done: [0] }, {}]) {

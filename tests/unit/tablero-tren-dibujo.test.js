@@ -40,14 +40,14 @@ const { kit } = await import('../../public/js/art/tablero/base.js'), { defs, g }
 const NAMES = ['Naira', 'Leo', 'Sami', 'Vega', 'Noa', 'Hugo'], PACKS = ['historia', 'cuerpo', 'oceanos', 'records', 'deportes', 'geometria'];
 const packs = (n) => tripPacks(PACKS.slice(0, n).map((id) => ({ id, name: `Planeta ${id}`, colors: ['#FFD23F', '#E0912F'] })));
 const people = (cells, more = {}) => cells.map((cell, i) => ({ name: NAMES[i], avatar: 'zip', color: '#FF5CA8', mark: 0, cell, emblems: [], ...more[i] }));
-/** La pieza sobre un tablero de mentira que solo apunta dónde está cada ficha. */
+/** La pieza sobre un tablero de mentira que solo apunta dónde está cada ficha, en una ronda en la que sale el tren. */
 function setUp({ planets = 6, vertical = false, cells, lever = 'izquierda', more, ...rest }) {
   const base = D.boardSpec(D.boardLayout({ mapa: 'juguete', planets, vertical }), packs(planets)), players = people(cells, more), stage = new FakeNode('div'), layers = {}, d = defs(), sounds = [];
   for (const id of ['marks', 'ride', 'air']) stage.append(layers[id] = g());
   const tokens = players.map((p) => { const node = g(); layers.ride.append(node); return { node, cell: p.cell, player: p }; });
   const board = { layers, loose: { loco: g() }, paints: { top: kit(d) }, offsetWidth: 800, tokenAt: (i) => tokens[i], spotsAt: (list) => list.map((id) => ({ x: base.cells[id].x, y: base.cells[id].y, sc: 1 })), lift: (i, to) => to.append(tokens[i].node), land: (list) => { list.forEach((id, i) => { tokens[i].cell = id; layers.ride.append(tokens[i].node); }); }, burst() {} };
   page.replaceChildren(stage);
-  const trip = { round: 1, mechanic: 'tren', minis: true, train: { lever } }, train = T.mount(board, { base, trip, players, you: 0, stage, sound: (id) => sounds.push(id), ...rest });
+  const trip = { round: M.RULES.train.every, mechanic: 'tren', minis: true, train: { lever } }, train = T.mount(board, { base, trip, players, you: 0, stage, sound: (id) => sounds.push(id), ...rest });
   const tickets = () => tokens.map((t) => t.node.all('tb-sor-ticket').length), paths = () => layers.marks.all('tb-sor-ruta').length, lit = () => layers.marks.all('is-on').map((n) => /tb-sor-via--(\w+)/.exec(n.getAttribute('class'))[1]);
   return { base, players, trip, train, tokens, stage, layers, sounds, tickets, paths, lit, sign: () => layers.marks.all('tb-sor-anden')[0].text(), card: () => stage.all('tb-sor-cartel')[0]?.text() ?? null };
 }
@@ -78,6 +78,16 @@ test('el cartel dice cuándo sale: los turnos que faltan, sin contar a quien des
   assert.equal(at(1, { 2: { away: true }, 3: { gone: true } }), 'Falta1 turno');
   m.train.update({ trip: m.trip, players: m.players, played: 4, last: true });
   assert.equal(m.sign(), 'El trenYa no sale'); assert.deepEqual(m.tickets(), [0, 0, 0, 0]); assert.equal(m.train.preview(17), null);
+});
+
+test('en una ronda en la que no sale: el cartel dice en cuál, no hay billetes ni promesas, y la palanca cuenta por dónde va cada vía', { skip: M.RULES.train.every < 2 }, () => {
+  const m = setUp({ cells: [17, 26, 2, 11], played: 4 }), at = (round) => { m.train.update({ trip: { ...m.trip, round }, players: m.players, played: 4 }); return m.sign(); }, { every } = M.RULES.train;
+  assert.deepEqual(m.tickets(), [1, 1, 0, 0]);
+  assert.equal(at(every + 1), `Sale en laronda ${2 * every}`); assert.deepEqual(m.tickets(), [0, 0, 0, 0]); assert.equal(m.paths(), 0); assert.equal(m.train.preview(17), null);
+  const wait = T.leverWait(m.base, every + 1);
+  assert.equal(wait.text, `El tren sale en la ronda ${2 * every}.`);
+  assert.deepEqual(wait.stops, { izquierda: 'geometria, deportes y historia', derecha: 'records, cuerpo y oceanos' });
+  assert.equal(at(2 * every), 'Todos listos¡Ya sale!'); assert.deepEqual(m.tickets(), [1, 1, 0, 0]); assert.equal(T.leverWait(m.base, 2 * every), null);
 });
 
 test('al mirar un botón de la palanca, el mapa enseña esa vía y a quienes dice el servidor; al dejar de mirarlo, vuelve', () => {
@@ -117,7 +127,7 @@ test('el viaje deja a cada cual en su estación, suena una vez y al final se lee
     assert.deepEqual(m.tokens.map((t) => t.cell), after); assert.equal(m.card(), null); assert.deepEqual(m.sounds, ['silbato']); assert.deepEqual(m.tickets(), [0, 0, 0, 0]); assert.equal(m.paths(), 0);
   }
   const m = setUp({ cells: [17, 18, 25, 4] }), event = rideOf(m), run = m.train.play({ ...event, first: true }, { ms: 60_000 });
-  await wait(30); assert.match(m.card(), /Al acabar la ronda/); m.train.finish(); await run;
+  await wait(30); assert.ok(m.card().includes(T.TRAIN_RULE)); m.train.finish(); await run;
   assert.deepEqual(m.tokens.map((t) => t.cell), m.players.map((p, i) => event.moves.find((x) => x.player === i)?.to ?? p.cell)); assert.equal(m.card(), null); assert.ok(m.tokens.every((t) => t.node.isConnected));
 });
 

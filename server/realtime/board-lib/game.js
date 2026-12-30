@@ -57,8 +57,10 @@ export function createGame(hub) {
       if (room.game.phase.startsWith('ballena-') || room.game.phase.startsWith('mini-')) newRound(room, []); else nextTurn(room, []);
     }
   }
+  /** Lo que dura una fase. Para decidir hay un minuto, salvo con «Decidir deprisa». */
+  const phaseMs = (room, phase) => hub.timings[GAME_PHASES[phase].decide && !room.config.hurry ? 'decideMs' : `${phase}Ms`];
   /** Empieza una fase: lo que ha pasado (`events`), lo que dura y su reloj. Manda la instantánea. */
-  function enter(room, phase, { ms = hub.timings[`${phase}Ms`], events = [], stop = false } = {}) {
+  function enter(room, phase, { ms = phaseMs(room, phase), events = [], stop = false } = {}) {
     const { game, events: all } = R.told(room.game, [...room.pending.splice(0), ...events]);
     room.game = game;
     noteEvents(room, all);
@@ -93,7 +95,7 @@ export function createGame(hub) {
     const actor = actorOf(room), { game } = room;
     if (room.phase !== 'playing' || !CHOICES.has(game.phase) || !actor || actor.connected || room.held) return;
     const wait = hub.timings.reconnectGraceMs - room.waitedMs;
-    if (wait <= 0) return;                                                         // ya se le ha esperado bastante: sigue el reloj
+    if (wait <= 0) return goOn(room, game.endsAt - ctx.now());                     // ya se le ha esperado bastante: sigue el reloj
     room.held = { leftMs: Math.max(0, (game.endsAt ?? ctx.now()) - ctx.now()), since: ctx.now() };
     game.endsAt = null;
     room.timer?.cancel();
@@ -108,9 +110,13 @@ export function createGame(hub) {
   }
   function release(room) {
     if (!room.held) return;
-    const leftMs = unhold(room);
-    room.game.endsAt = ctx.now() + leftMs;
-    arm(room, leftMs);
+    goOn(room, unhold(room));
+  }
+  /** Sigue el reloj de quien elige. Si no ha vuelto, con el tiempo corto: el minuto entero es para quien está. */
+  function goOn(room, leftMs) {
+    const ms = actorOf(room).connected ? leftMs : Math.min(leftMs, hub.timings[`${room.game.phase}Ms`]);
+    room.game.endsAt = ctx.now() + ms;
+    arm(room, ms);
   }
 
   function startClock(room) {
@@ -352,6 +358,14 @@ export function createGame(hub) {
     correct(room);
     enter(room, 'solucion');
   }
+  /** «Seguir». Con alguien mirando se queda hasta los `readMs`, para que le dé tiempo a leerla: es lo que tiene en ese turno. El toque no se pierde. */
+  function carryOn(room, member) {
+    const { game } = room, until = game.endsAt - game.ms + hub.timings.readMs;
+    if (until <= ctx.now() || !activePlayers(room).some((other) => other !== member && other.connected && isIn(pawnOf(room, other)))) return afterSolution(room);
+    Object.assign(game, { ms: hub.timings.readMs, endsAt: until });
+    arm(room, until - ctx.now());
+    return hub.broadcastRoom(room);
+  }
   /** Corrige la pregunta del turno y apunta si ha acertado quien juega. */
   function correct(room) {
     const { game } = room, { question } = game, actor = actorOf(room);
@@ -422,7 +436,7 @@ export function createGame(hub) {
     if (action === 'station') return whale.station(room, member, msg.cell);
     if (action === 'play') return mini.play(room, member, msg);
     if (action === 'card') return mini.card(room, member, msg.id);
-    if (action === 'next') return room.game.phase === 'mini-solucion' ? mini.ready(room, member) : afterSolution(room);
+    if (action === 'next') return room.game.phase === 'mini-solucion' ? mini.ready(room, member) : carryOn(room, member);
     const result = moves[action](room, msg);                                      // si no se puede, lanza sin haber tocado nada
     return follow(room, { ...result, now: { ...result.now, touched: true } });
   }

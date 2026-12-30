@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from '../shared/tablero/mapas/datos.js';
-import { ANIM, EVENT_TYPES } from '../shared/tablero/online.js';
+import { ANIM, EVENT_TYPES, GAME_PHASES } from '../shared/tablero/online.js';
 import { specFor } from '../server/realtime/board-lib/round.js';
 import { bestOption } from '../server/realtime/board-lib/turn.js';
 import { correctAnswerFor, openWs, startTestServer, wrongAnswerFor } from './helpers.js';
@@ -172,7 +172,7 @@ export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on
 const HOLD_MS = { solucion: 3000, 'mini-objeto': 6000, 'mini-explica': 3000, 'mini-solucion': 3000 };
 function holdPhase(srv, phase) {
   const { hub } = srv, ms = hub.questions.ms;
-  if (`${phase}Ms` in hub.timings) hub.timings = { ...hub.timings, [`${phase}Ms`]: HOLD_MS[phase] ?? 60_000 };
+  for (const key of [`${phase}Ms`, GAME_PHASES[phase].decide && 'decideMs']) if (key in hub.timings) hub.timings = { ...hub.timings, [key]: HOLD_MS[phase] ?? 60_000 };
   hub.questions.ms = (served) => (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && hub.holding ? 60_000 : ms(served));
   hub.holding = true;
 }
@@ -231,7 +231,7 @@ const keys = (o) => Object.keys(o).sort().join();
 const NOW_KEYS = { turno: 'brought,final,retry', numero: 'item,numbers', destino: 'comet,item,n,options,roll', palanca: 'lever,sides', planeta: 'packs' };
 const EVENT_KEYS = {
   ronda: 'agenda,n,t', anuncio: 'first?,t,what', turno: 'player,t', salta: 'player,t', objeto: 'item,player,t', dado: 'guessed?,n,player,second?,t', mueve: 'path,player,t', remolino: 'first?,from,player,t,to',
-  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,path,t', giro: 'first?,moves,next,offset,spin,t',
+  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed?,path,t,train?', giro: 'first?,moves,next,offset,spin,t',
   ballena: 'moves,t', mini: 'id,t', premio: 'items,t', justo: 'cells,n,player,t', estrellita: 'hits,player,t', regalo: 'item,player,t', baja: 'player,t', fin: 't',
 };
 const QUESTION = 'answered,kind,packId,tries,try,why';

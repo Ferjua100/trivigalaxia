@@ -263,5 +263,6 @@ it('la primera vez que sale cada sorpresa se avisa, y solo la primera', { timeou
   const trains = eventsOf(people[0]).filter((event) => event.t === 'tren');
   assert.ok(trains.length > 2);
   assert.deepEqual(trains.map((event) => Boolean(event.first)), trains.map((_, i) => i === 0));
+  assert.ok(trains.every((event) => Number.isInteger(event.train.at) && event.passed), 'lo que pide el tren de una pestaña abierta con la versión 13');
   inspectAll(people);
 });

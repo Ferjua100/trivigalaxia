@@ -1,8 +1,8 @@
 // TriviGalaxia · «El Gran Viaje» · SORPRESA: el tren (circuito de juguete). Interfaz: ./index.js.
 //
-// «Al acabar la ronda, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.» Todo eso está a la vista desde antes: la vía encendida
-// (bombillas) y la apagada (en sombra), la palanca hacia la encendida, el tren en su andén con el cartel de cuánto falta, un billete sobre quien va a viajar
-// y su camino de puntos hasta la estación. A quién lleva y a dónde lo deciden trainRides() y moveTrain() (shared/tablero/mecanicas.js); aquí solo se dibuja.
+// «Cada dos rondas, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.» (cuántas: RULES.train.every). Todo eso está a la vista desde antes: la vía encendida
+// (bombillas) y la apagada (en sombra), la palanca hacia la encendida, el tren en su andén con el cartel de cuándo sale y, en la ronda en que sale, un billete sobre quien
+// va a viajar y su camino de puntos hasta la estación. A quién lleva y a dónde lo deciden trainRides() y moveTrain() (shared/tablero/mecanicas.js); aquí solo se dibuja.
 //
 // La locomotora se ve de lado: en vez de girar como un coche de carreras, se inclina un poco con la vía y se da la vuelta en la punta de cada lazo.
 // Con «menos movimiento» el tren y las fichas aparecen en su sitio, un aro dice dónde ha bajado cada una y lo cuentan el cartel y tell().
@@ -15,6 +15,11 @@ import { scene, lerp, ease, hopFrames, still, ghost, haloOf, bubble } from './es
 
 export { leverEl, ridesEl, ridesText, explainEl, TRAIN_RULE } from './tren-piezas.js';
 export const css = '/css/tablero-sorpresas.css';
+/** Para quien elige vía en una ronda en la que no sale el tren: cuándo sale y las estaciones de cada vía. Si sale en esta, null: se dice a quién se lleva. */
+export function leverWait(spec, round) {
+  const at = M.trainRound(round);
+  return at === round ? null : { text: `El tren sale en la ronda ${at}.`, stops: Object.fromEntries(M.LEVERS.map((lever) => [lever, listOf(M.trainPath(lever).map((id) => spec.cells[id]).filter((c) => c.kind === 'station').map(stopName))])) };
+}
 const HUB = 0, LOBE = 15, SIZE = 0.84, LEAN = 0.42;      // SIZE: la locomotora, respecto a la del rincón · LEAN: cuánto se inclina con la vía
 /** Cuánto dura cada cosa del viaje, en ms. Si `ms` no da para tanto, todo va más deprisa por igual; si sobra, se queda más rato el cartel. */
 const T = { silbato: 1150, paso: 210, libre: 120, sube: 300, baja: 460, vuelve: 420, cartel: 2300, vacio: { silbato: 350, vuelta: 1250, guino: 950 } };
@@ -114,10 +119,12 @@ export function mount(board, o) {
     stand(parked());
   }
   const cellsNow = () => players.map((p, i) => board.tokenAt(i)?.cell ?? p.cell);
-  /** Cuánto falta para que salga: los turnos que quedan en esta ronda. */
+  /** ¿Sale al acabar esta ronda? */
+  const leaves = () => !last && M.trainRound(trip.round) === trip.round;
+  /** Cuándo sale: en qué ronda o, si es en esta, los turnos que faltan. */
   function countdown() {
-    const left = players.filter((p, i) => i >= played && !p.away && !p.gone).length, [top, big] = last ? ['El tren', 'Ya no sale'] : left ? [left === 1 ? 'Falta' : 'Sale en', left === 1 ? '1 turno' : `${left} turnos`] : ['Todos listos', '¡Ya sale!'], y = yards[side], now = `${big}${side}`;
-    convoy.setAttribute('aria-label', last ? 'El tren ya no sale: es la última ronda' : left ? `El tren sale en ${left === 1 ? '1 turno' : `${left} turnos`}` : 'El tren va a salir');
+    const at = M.trainRound(trip.round), left = players.filter((p, i) => i >= played && !p.away && !p.gone).length, [top, big] = last ? ['El tren', 'Ya no sale'] : !leaves() ? ['Sale en la', `ronda ${at}`] : left ? [left === 1 ? 'Falta' : 'Sale en', left === 1 ? '1 turno' : `${left} turnos`] : ['Todos listos', '¡Ya sale!'], y = yards[side], now = `${big}${side}`;
+    convoy.setAttribute('aria-label', last ? 'El tren ya no sale: es la última ronda' : !leaves() ? `El tren sale en la ronda ${at}` : left ? `El tren sale en ${left === 1 ? '1 turno' : `${left} turnos`}` : 'El tren va a salir');
     if (now === said) return;
     said = now; signAt.replaceChildren(g({ transform: tr(y.sign, y.y - 16 * k, k) }, [saleSign(K, top, big)]));
   }
@@ -141,7 +148,7 @@ export function mount(board, o) {
     }
   }
   /** Lo que pasaría si saliera ahora, con quien ya ha jugado. Mientras alguien elige vía, lo que ha contado el servidor (`sides`): esa persona puede estar de paso, en un remolino o un cometa. */
-  const expected = (cells = cellsNow()) => (last ? [] : sides ? sides[side] : M.trainRides(base, players.map((p, i) => ({ ...p, cell: cells[i] })), side, played));
+  const expected = (cells = cellsNow()) => (!leaves() ? [] : sides ? sides[side] : M.trainRides(base, players.map((p, i) => ({ ...p, cell: cells[i] })), side, played));
   const tidy = () => { for (const n of [...halos, ...extras, ...cards]) n.remove(); halos = []; extras = []; cards = []; };
   const extra = (to, node) => { extras.push(node); to.appendChild(node); return node; };
   /** Un cartel de la página, encima del mapa: la explicación (en el centro) o a quién ha llevado (sobre la vía apagada, que no hace falta mirar). */
@@ -257,7 +264,7 @@ export function mount(board, o) {
     /** Quien decide mira un lado (o ninguno): el mapa enseña esa vía encendida y a quién se llevaría. */
     aim(to) { if (s.busy) return; light(to ?? trip.train.lever); countdown(); announce(expected()); },
     preview(cell) {
-      const me = players[o.you], at = cell == null || !me ? null : M.restsAt(base, cell), to = at === null || last ? null : M.trainStop(base, me, side, at);
+      const me = players[o.you], at = cell == null || !me ? null : M.restsAt(base, cell), to = at === null || !leaves() ? null : M.trainStop(base, me, side, at);
       if (to === null) { ghosted.hide(); return null; }
       const { pts } = way.lane(at, to, side, []), loop = M.trainPath(side), hops = [at]; while (hops.at(-1) !== to) hops.push(loop[(loop.indexOf(hops.at(-1)) + 1) % loop.length]);
       // seguro del todo solo si nadie más puede mover la palanca antes de que salga (quien mira, si pasa por el cruce, la elige)

@@ -26,7 +26,7 @@ async function mount(host) {
   const vertical = q.has('pie') ? q.get('pie') === '1' : innerHeight > innerWidth;
   const base = boardSpec(boardLayout({ mapa, vertical, planets: n }), packs), cells = q.get('casillas')?.split(',').map(Number) ?? WHERE[mapa], owned = q.get('emblemas')?.split(',') ?? [];
   const players = CAST.slice(0, count).map(([name, avatar], i) => ({ name, avatar, ...PLAYER_STYLES[i], cell: cells[i] ?? base.start, emblems: owned[i] === 'todos' ? packs.map((p) => p.id) : (owned[i] ?? '').split('+').filter(Boolean) }));
-  let trip = { ...startTrip({ mapa }, Math.random), round: 2 };
+  let trip = { ...startTrip({ mapa }, Math.random), round: Number(q.get('ronda') ?? 2) };
   if (trip.orbit) trip.orbit = { offset: +q.get('giro') || 0, spin: +q.get('girara') || trip.orbit.spin };
   if (trip.train) trip.train = { lever: LEVERS.includes(q.get('palanca')) ? q.get('palanca') : trip.train.lever };
   let played = +(q.get('jugado') ?? count), sides = null, last = q.get('ultima') === '1';
@@ -57,7 +57,7 @@ async function mount(host) {
   }
   const acts = {
     giro: () => { const r = spinOrbit(specAt(base, trip.orbit.offset), trip, players, Math.random); return run({ t: 'giro', spin: trip.orbit.spin, offset: r.trip.orbit.offset, next: r.trip.orbit.spin, moves: r.moves.map((m, player) => ({ player, ...m })) }, { orbit: r.trip.orbit }); },
-    tren: (first) => { look(trip.train.lever); played = 0; return run({ t: 'tren', ...(first === true && { first }), ...moveTrain(base, trip.train, players) }); },
+    tren: (first) => { look(trip.train.lever); played = 0; return run({ t: 'tren', ...(first === true && { first }), ...moveTrain(base, trip.train, players) }, { round: trip.round + 1 }); },
     /** Con todos en la vía apagada. */
     vacio: () => { players.forEach((p, i) => { p.cell = (trip.train.lever === 'izquierda' ? 3 : 18) + i * 2; }); board.place(); sync(); return acts.tren(); },
     /** Juega quien sigue: avanza por su lazo y, si ha caído en la vía encendida, se lleva su billete. */

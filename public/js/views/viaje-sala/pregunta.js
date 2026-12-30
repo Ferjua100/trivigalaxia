@@ -4,7 +4,7 @@
 //     update()   en `pregunta`, `solucion`, `ballena-pregunta` y `ballena-segunda` (quien falló): pinta la de `you.question`. Lo demás, close()
 //
 // En un turno todos ven la de quien juega. Quien mira (`watching`) no toca nada: opciones apagadas y piezas de pizarra (FormatBoard `readOnly`); con la
-// solución llega qué ha contestado. Con la ballena cada cual tiene la suya, y de los demás solo se sabe si han contestado.
+// solución llega qué ha contestado. La voz va sola únicamente donde se contesta. Con la ballena cada cual tiene la suya, y de los demás solo se sabe si han contestado.
 import { h, mount, fx, reducedMotion, wait } from '/js/core/dom.js';
 import { AnswerGrid, Button, FormatBoard, NewVersion, QuestionCard, TimerRing, TrueFalse, isNewFormat, knowsQuestion, showVerdict } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
@@ -156,7 +156,7 @@ export function QuestionPanel(env, v) {
       ? (x.why === 'emblema' ? (mineTurn ? `¡El emblema de ${planetName} es tuyo!` : `¡${who} gana el emblema de ${planetName}!`) : x.why === 'final' ? (mineTurn ? '¡Has llegado a lo más alto!' : `¡${who} ha conquistado la Gran Estrella!`) : mineTurn ? '¡Bien hecho!' : '¡Seguimos el viaje!')
       : again ? (mineTurn ? '¡No pasa nada! Tienes otra pregunta.' : `${who} tiene otra pregunta.`) : x.why === 'emblema' ? (mineTurn ? 'El emblema te espera: en tu próximo turno, otra vez.' : `El emblema de ${planetName} sigue ahí.`) : '¡Seguimos el viaje!';
     const first = again && v.learn('segunda'); if (first) status.textContent = first;
-    mount(next, mineTurn && game.phase === 'solucion' ? Button({ label: again ? '¡Otra pregunta!' : 'Seguir', size: 'lg', dataset: { act: 'seguir' }, onClick: (ev) => { ev?.currentTarget?.blur?.(); br.act('next').catch(() => {}); mount(next); } }) : null);
+    mount(next, mineTurn && game.phase === 'solucion' ? Button({ label: again ? '¡Otra pregunta!' : 'Seguir', size: 'lg', dataset: { act: 'seguir' }, onClick: (ev) => { const b = ev.currentTarget; b.setLabel('¡Seguimos!'); b.setDisabled(true); br.act('next').catch(() => {}); } }) : null);      // se queda pulsado: si alguien mira, aún se lee un poco
     if (v.keys) next.querySelector('button')?.focus({ preventScroll: true });
   }
 
@@ -194,7 +194,7 @@ export function QuestionPanel(env, v) {
         el.dataset.format = q.t;
         setAnswers(); show(); body.scrollTop = 0;
         if (v.keys) { const t = card.querySelector('.qcard__text'); t?.setAttribute('tabindex', '-1'); t?.focus({ preventScroll: true }); }
-        if (!mine.solution && !br.room?.restart) present();
+        if (!mine.solution && !watching && !br.room?.restart) present();
       }
       paintWho(game); paintFaces(game);
       if (mine.taken && !watching && chosen() == null) restore(mine.answer);

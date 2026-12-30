@@ -19,13 +19,14 @@ import { guideEl } from '/js/art/guias/index.js';
 import { avatarUse } from '/js/art/tablero/piezas.js';
 import { sceneEl } from '/js/art/viaje/escenas.js';
 import { miniIconEl } from '/js/art/viaje/minis.js';
-import { MINIS } from '/shared/tablero/online.js';
+import { BOARD_TIMES, MINIS } from '/shared/tablero/online.js';
 import { ITEMS, RULES } from '/shared/tablero/mecanicas.js';
 import { SolutionList, closing } from './cierre.js';
 import { ItemPick } from './objetos.js';
 import { crewOf, mapaOf, speaker } from './piezas.js';
 
 const PARTS = { mirar: 'A mirar', jugar: 'Tiempo' };
+const LAST_MS = BOARD_TIMES.lastMs ?? 15_000;      // una pestaña abierta con los números de antes no lo tiene
 /** Qué se gana, dicho ANTES de jugar: quien no lo supera no se lleva nada, y eso no puede ser una sorpresa. */
 const prizeText = (M) => (M.together ? 'Si lo conseguís, elegís un truco para el dado.' : 'Si lo consigues, eliges un truco para el dado.');
 
@@ -127,14 +128,16 @@ export function MiniFrame(host, env) {
   /** Quien no elige: a su guía y algo bueno que ya tiene. No se dice quién elige ni por qué. */
   function meanwhile({ item, hits = 0 }) {
     const own = item ? `Tú sigues con el tuyo: ${ITEMS[item].name}.` : hits >= RULES.hits ? `Tus ${RULES.hits} estrellitas te dan uno en tu turno.` : hits ? `Llevas ${hits} de ${RULES.hits} estrellitas. ¡Con todas, te llevas uno!` : `Con ${RULES.hits} estrellitas también te llevas uno.`;
-    return { text: 'Están eligiendo truco…', own, el: h('div.vm-watch', guideEl({ size: null, mood: 'happy', animated: !calm() }), h('p', own)) };
+    return { text: 'Están eligiendo truco…', own: `${own} Seguimos en cuanto elijan.`, el: h('div.vm-watch', guideEl({ size: null, mood: 'happy', animated: !calm() }), h('p', own, h('br'), 'Seguimos en cuanto elijan.')) };
   }
   function choose(game, you) {
     const m = you.mini ?? {}, cards = m.cards ?? [], me = game.players.find((p) => p.id === you.id), waits = cards.length ? null : meanwhile(me);
-    small = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: waits ? 'Seguimos en' : 'Tiempo para elegir' });
-    pick = waits ? null : ItemPick({ cards, have: me.item, onPick: (id) => env.br.act('card', { id }).catch((e) => { pick?.untake?.(); if (!e?.isNetwork) say(e?.message ?? ''); }) });
-    const text = waits?.text ?? '¿Con cuál te quedas?';
-    panel.replaceChildren(h('div.vm-prize', h('h1.vm-prize__title', { tabindex: '-1' }, text), (waits ?? pick).el, small));
+    // con un minuto para elegir, la barra no se ve ni corre hasta los últimos segundos (update): al empezar, a quien le falta elegir le suena un aviso
+    let warned = waits || game.ms <= LAST_MS;
+    small = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: waits ? 'Seguimos en' : 'Tiempo para elegir', onSecond: () => { if (!warned && !env.you.mini?.card) sfx.play('notify'); warned = true; } });
+    const text = waits?.text ?? '¿Con cuál te quedas?', mine = '¡Tuyo! Esperamos a los demás…', head = h('h1.vm-prize__title', { tabindex: '-1' }, m.card ? mine : text);
+    pick = waits ? null : ItemPick({ cards, have: me.item, onPick: (id) => { head.textContent = mine; env.br.act('card', { id }).catch((e) => { pick?.untake?.(); head.textContent = text; if (!e?.isNetwork) say(e?.message ?? ''); }); } });
+    panel.replaceChildren(h('div.vm-prize', head, (waits ?? pick).el, small));
     panel.querySelector('h1').focus({ preventScroll: true });
     if (waits) tell(`${text} ${waits.own}`); else { say(`${text} Elige con las teclas ${cards.length > 2 ? '1 a 3' : '1 y 2'}.`); tts.speak(text); }
     sfx.play(waits ? 'pop' : 'unlock');
@@ -171,7 +174,7 @@ export function MiniFrame(host, env) {
         const part = mini.parts?.[mini.part ?? 0] ?? { id: 'jugar', ms: game.ms };
         barName.textContent = PARTS[part.id] ?? 'Tiempo';
         setClock(bar, `${mini.part}`, part.ms, mini.partEndsAt ?? game.endsAt);
-      } else if (small) setClock(small, mini.stage, game.ms, game.endsAt);
+      } else if (small) setClock(small, mini.stage, mini.stage === 'objeto' ? Math.min(game.ms, LAST_MS) : game.ms, game.endsAt);
       if (mini.stage === 'solucion') foot?.set(mini);
       if (mini.stage === 'objeto' && you.mini?.card) pick?.taken(you.mini.card);
     },

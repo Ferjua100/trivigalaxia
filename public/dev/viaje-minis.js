@@ -52,7 +52,7 @@ async function room() {
   const B = await bank(), id = get('juego', 'cielo'), mapa = get('mapa', 'estelar'), d = Number(get('d', 2)), n = Number(get('n', 3)), photo = P.get('fotos') === 'op' ? 'op' : on('fotos'), M = MINIS[id];
   const players = PEOPLE.slice(0, n).map(([pid, name, avatar], i) => ({ id: pid, userId: i + 1, name, avatar, frame: null, level: 5, connected: true }));
   const well = get('bien', '1') === '1', handlers = new Set(), S = { seq: 0, stage: null };
-  const game = { id: 'demo', seq: 1, mapa, trip: { round: 3, mechanic: null, minis: true }, phase: '', ms: 0, endsAt: null, turn: null, players: players.map((p, i) => ({ id: p.id, cell: i, emblems: [], item: i ? null : get('tengo', null), hits: i ? 0 : Number(get('estrellitas', 0)), points: 0, away: false, gone: false })), mini: null };
+  const game = { id: 'demo', seq: 1, mapa, trip: { round: 3, mechanic: null, minis: true }, phase: '', ms: 0, endsAt: null, turn: null, players: players.map((p, i) => ({ id: p.id, cell: i, emblems: [], item: i ? null : get('tengo', null), hits: i ? 0 : Number(get('estrellitas', 0)), away: false, gone: false })), mini: null };
   const you = { id: 'p1', isHost: true, mini: { n: 0, own: null, solution: null, well: null, cards: null, card: null, preload: [] } };
   const easy = d === 1, tf = id === 'cielo' ? Array.from({ length: easy ? 3 : 4 }, () => B.truefalse(d)) : [];
   const words = id === 'motor' ? Array.from({ length: easy ? 1 : 2 }, () => B.write(d)) : [], one = ['luces', 'caza'].includes(id) ? [B.multiple(d, photo), B.multiple(d, photo)] : [];
@@ -68,7 +68,7 @@ async function room() {
     fila: () => { own = { group, question: row.pub, mine: dealt.mine, free: [], slots: row.pub.items.map(() => null), fixed: row.pub.items.map(() => false), try: 1, ready: [], asking: null, wrong: false, right: null, done: false }; },
     luces: (r = 0) => { own = { round: r, rounds: parts.length, question: one[r].pub, off: [], good: null, forgiven: null, stopped: false, kept: r ? [own.good == null ? own.off.length : 0] : [], done: false }; },
     estrellas: () => { own = { question: duo.pub.q, left: duo.pub.left, right: duo.pub.right, pairs: [], last: null, misses: 0, maxMisses: 5, done: false }; },
-    caza: (r = 0) => { own = { round: r, rounds: 2, question: one[r].pub, firstMs: Number(get('sale', 3500)), everyMs: 1800, missed: [], caught: null, tries: 2, points: r ? own.points : 0, done: false }; },
+    caza: (r = 0) => { own = { round: r, rounds: 2, question: one[r].pub, firstMs: Number(get('sale', 3500)), everyMs: 1800, missed: [], caught: null, tries: 2, done: false }; },
   };
   const PLAY = {
     cielo({ card, answer }) { if (card !== own.card || own.done) return; const q = tf[card], ok = q.right === answer; sol.push({ question: q.pub, reveal: { correctAnswer: q.right, explanation: q.x }, mine: answer }); if (ok) shared = { ...shared, light: Math.min(1, shared.light + 0.9 / tf.length) }; const next = card + 1; own = { ...own, last: { card, answer, correct: ok, correctAnswer: q.right }, card: Math.min(next, tf.length - 1), question: tf[Math.min(next, tf.length - 1)].pub, done: next >= tf.length }; },
@@ -82,7 +82,7 @@ async function room() {
     },
     luces(p) { const q = one[own.round]; if (p.do === 'stop') own = { ...own, stopped: true, done: true }; else if (p.i === q.right) { if (easy && own.forgiven === null) own = { ...own, forgiven: p.i }; else own = { ...own, good: p.i, done: true }; } else { const off = [...new Set([...own.off, p.i])]; own = { ...own, off, done: off.length === 3 }; } },
     estrellas({ l, r }) { const ok = duo.right[l] === r, pairs = ok ? [...own.pairs, [l, r]] : own.pairs, misses = own.misses + (ok ? 0 : 1); own = { ...own, pairs, misses, last: { l, r, ok }, done: pairs.length === duo.right.length || misses >= 5 }; },
-    caza({ i }) { const q = one[own.round]; if (i === q.right) own = { ...own, caught: i, points: own.points + (own.missed.length ? 1 : 2), done: true }; else { const missed = [...own.missed, i]; own = { ...own, missed, tries: 2 - missed.length, done: missed.length > 1 }; } },
+    caza({ i }) { const q = one[own.round]; if (i === q.right) own = { ...own, caught: i, done: true }; else { const missed = [...own.missed, i]; own = { ...own, missed, tries: 2 - missed.length, done: missed.length > 1 }; } },
   };
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
   const quiet = on('quieto');
@@ -97,7 +97,7 @@ async function room() {
   function part(i) { if (i && START[id].length) START[id](i); game.mini = { ...game.mini, part: i, partEndsAt: Date.now() + (quiet ? 1e7 : parts[i].ms), done: [] }; if (!quiet) later(parts[i].ms, () => (i + 1 < parts.length ? part(i + 1) : go('solucion'))); push(); }
   function go(stage) {
     for (const t of timers) clearTimeout(t); timers = []; game.seq += 1; S.stage = stage;
-    const ms = { explica: 11_000, juega: parts[0].ms, solucion: 8000, objeto: 5000 }[stage];
+    const ms = { explica: 11_000, juega: parts[0].ms, solucion: 8000, objeto: Number(get('ms', 60_000)) }[stage];
     Object.assign(game, { phase: `mini-${stage}`, ms, endsAt: Date.now() + (quiet ? 1e7 : ms), mini: { id, stage, together: M.together, first: true, resting: [], part: null, parts, partEndsAt: null, done: [], shared } });
     if (stage === 'explica') you.mini = { ...you.mini, n: 0, own: null, solution: null, card: null, cards: null };
     if (stage === 'juega') { sol = []; START[id](0); part(0); mates(); return; }
@@ -143,7 +143,7 @@ function objects() {
 }
 async function passports() {
   const { packs } = await json('/content/packs.manifest.json'), mine = ['espacio', 'animales', 'historia', 'mates'].map((id) => packs.find((p) => p.id === id));
-  const make = (i, more, compact) => { const p = { id: `p${i}`, name: PEOPLE[i][1], avatar: PEOPLE[i][2], ...PLAYER_STYLES[i], emblems: ['espacio', 'historia'].slice(0, i), points: i * 30, ...more }, c = passportEl(p, mine, { compact }); if (more.turn) c.setTurn(true); return h('div.dm-pass', c); };
+  const make = (i, more, compact) => { const p = { id: `p${i}`, name: PEOPLE[i][1], avatar: PEOPLE[i][2], ...PLAYER_STYLES[i], emblems: ['espacio', 'historia'].slice(0, i), ...more }, c = passportEl(p, mine, { compact }); if (more.turn) c.setTurn(true); return h('div.dm-pass', c); };
   sheet(...[false, true].flatMap((compact) => [h('h2', compact ? 'Pequeños' : 'Grandes'), h('div.dm-row', make(0, { item: 'dados', turn: true }, compact), make(1, { item: 'empujon' }, compact), make(2, { item: 'carta', away: true }, compact), make(3, { item: null }, compact), make(4, {}, compact))]));
 }
 const extras = () => sheet(h('h2', 'Crear sala'), h('div.dm-row', ['todo', 'tablero'].map((x) => h('div.dm-pass', extrasEl(x)))), h('div.dm-row', Object.keys(MINIS).map((x) => h('div.dm-item', miniIconEl(x), MINIS[x].name))));

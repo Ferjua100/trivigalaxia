@@ -178,7 +178,7 @@ describe('descansar, quedarse solo y no estar nadie', () => {
     await fails(leo, 'bd_room_join', { code }, 'banned');
   });
   it('si algo falla por dentro, se pasa al turno siguiente: nunca se queda colgada', async (t) => {
-    const srv = await setup(t, { timings: { ...SLOW, destinoMs: 60 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]]);
+    const srv = await setup(t, { timings: { ...SLOW, decideMs: 60 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]]);
     await rig(srv, code, (game) => { game.players[0].item = 'empujon'; });         // con Empujón, siempre hay que elegir
     srv.room(code).game.players[0].cell = 3;
     await act(onTurn(people), 'bd_roll');

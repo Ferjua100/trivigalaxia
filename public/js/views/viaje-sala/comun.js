@@ -4,13 +4,14 @@
 //   faceOf(player, { i, tag })        su avatar con su color y su forma (i: su sitio; tag: con el nombre al lado)
 //   styled(player, i)                 el jugador con lo que piden las piezas del tablero: { …player, color, shape }
 //   enterError(ctx, error, go)        el aviso que toca, o le lleva a la sala en la que ya está
-//   Clock({ label })                  barra y segundos de una fase → { el, set({ endsAt, ms } | null), destroy() }
+//   Clock({ label, urgent, soon })    barra y segundos de una fase → { el, set({ endsAt, ms } | null), destroy() }
 //   EmoteBar(env, { variant, anchor }) gestos y frases (no hay chat) → { el, show(msg), destroy() }
 //   openInvite(env)                   ventana con los amigos conectados
 import { h, mount, listText, reducedMotion } from '/js/core/dom.js';
 import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';
 import { avatarEl } from '/js/art/index.js';
 import { shapeEl, PLAYER_STYLES } from '/js/art/tablero.js';
+import { BOARD_TIMES } from '/shared/tablero/online.js';
 import { offReason } from '/js/core/control.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from '/js/online/room-client.js';
@@ -38,13 +39,15 @@ export function enterError(ctx, e, go) {
   else toast(e?.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e?.message ?? 'Ahora no se puede. Prueba otra vez.'), { type: e?.code === 'packs_short' ? 'info' : 'error', id: 'viaje-sala' });
 }
 
-/** Lo que queda de una fase. La barra la mueve el navegador solo (transform); los segundos se miran cuatro veces por segundo. */
-export function Clock({ label = 'Tiempo', urgent = null } = {}) {
+const LAST_MS = BOARD_TIMES.lastMs ?? 15_000;      // una pestaña de antes no lo tiene
+/** Lo que queda de una fase. El minuto para decidir no se ve hasta los últimos LAST_MS, sin mover nada; entonces, `soon()`. `urgent(s)`: los cinco últimos. La barra la mueve el navegador solo (transform); los segundos se miran cuatro veces por segundo. */
+export function Clock({ label = 'Tiempo', urgent = null, soon = null } = {}) {
   const num = h('b.via-reloj__n'), fill = h('i'), el = h('div.via-reloj', { role: 'timer', aria: { label, live: 'off' } }, h('span.via-reloj__barra', { aria: { hidden: 'true' } }, fill), num);
   let timer = 0, anim = null, now = null, last = null;
   const stop = () => { clearInterval(timer); timer = 0; anim?.cancel(); anim = null; };
   function tick() {
-    const left = Math.max(0, now.endsAt - ws.serverNow()), s = Math.ceil(Math.min(left, now.ms) / 1000);
+    const left = Math.max(0, now.endsAt - ws.serverNow()), s = Math.ceil(Math.min(left, now.ms) / 1000), hide = now.of > now.ms && left > now.ms;
+    if (el.classList.contains('es-luego') !== hide) { el.classList.toggle('es-luego', hide); if (!hide && last !== null) soon?.(); }
     if (s === last) return;
     if (last !== null && s <= 5 && s > 0 && s < last) urgent?.(s);
     last = s; num.textContent = String(s);
@@ -56,8 +59,8 @@ export function Clock({ label = 'Tiempo', urgent = null } = {}) {
     el,
     /** `endsAt`, hora del servidor. Mientras duran las animaciones la barra espera llena. null: se esconde. */
     set(next) {
-      if (next && now && next.endsAt === now.endsAt && next.ms === now.ms && timer) return api;
-      stop(); now = next?.endsAt && next.ms > 0 ? { ...next } : null; last = null;
+      if (next && now && next.endsAt === now.endsAt && next.ms === now.of && timer) return api;
+      stop(); now = next?.endsAt && next.ms > 0 ? { endsAt: next.endsAt, of: next.ms, ms: Math.min(next.ms, LAST_MS) } : null; last = null;
       el.hidden = !now;
       if (!now) return api;
       timer = setInterval(tick, 250); tick();

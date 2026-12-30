@@ -7,6 +7,7 @@
 //   &dibujo=<fichero de /img/q>,<ancho>,<alto> pone ese dibujo en la pregunta de &tipo · &dibujos=<fichero>,<fichero>,<fichero>,<fichero> los de &tipo=caminos (aquí no se nombra ninguno)
 //   &donde=<casilla> quien juega está ahí y le toca tirar (para mirar los números que hacen falta) · &objeto=dados|empujon|carta · &rapida=1 · &sin=1 sin emblemas
 //   &planetas=4 (con ver=crear) una cuenta con pocos planetas · &seis=1 la sala llena, &cuatro=1 cuatro · &todos=1 quien juega tiene todos los emblemas · &reloj=1 (con ver=fin) acaba por el reloj · &ganan=0|2|3… (con ver=fin) cuánta gente gana
+//   &queda=12 lo que falta, en segundos (el minuto para decidir enseña su reloj en los últimos 15) · &deprisa=1 «Decidir deprisa» · &ronda=3 en qué ronda va
 //   &guia=olmo|brasa|… quién acompaña a quien mira (docs/GUIAS.md) · &guias=1 cada persona con el suyo
 // Ajustes para mirar: &letra=grande · &contraste=alto · &quieto=1. window.muestra: { br, enviar(mensaje), pantalla }.
 import { h, mount } from '/js/core/dom.js';
@@ -16,6 +17,7 @@ import { LobbyScreen } from '/js/views/viaje-sala/espera.js';
 import { MapScreen } from '/js/views/viaje-sala/mapa.js';
 import { GameScreen } from '/js/views/viaje-sala/juego.js';
 import { FinalScreen } from '/js/views/viaje-sala/final.js';
+import { trainRound } from '/shared/tablero/mecanicas.js';
 import { Settings, proposal } from '/js/views/viaje-sala/ajustes.js';
 import { loadMaps } from '/js/art/tablero/eleccion.js';
 import { setGuide } from '/js/art/guias/index.js';
@@ -42,7 +44,7 @@ const br = {
 };
 for (const k of ['config', 'difficulty', 'start', 'vote', 'skip', 'again', 'kick', 'invite', 'leave']) br[k] = async (...a) => { log.push([k, ...a]); return br.snapshot; };
 const nada = () => {}, ctx = {
-  signal: new AbortController().signal, session: { me: { username: 'Nora' }, authed: true, refresh: nada }, sfx, tts: { speakQuestion: nada, speakFormat: nada, cancel: nada }, music: { play: nada }, fx: { shake: nada },
+  signal: new AbortController().signal, onCleanup: nada, session: { me: { username: 'Nora' }, authed: true, refresh: nada }, sfx, tts: { speakQuestion: (texto) => log.push(['voz', texto]), speakFormat: (x) => log.push(['voz', x.q]), cancel: nada }, music: { play: nada }, fx: { shake: nada },
   api: { get: async (ruta) => (ruta === '/friends' ? { friends: [] } : { packs: await planetas(), difficulty: 2, difficulties: [1, 2, 3], emblems: 4 }) }, navigate: nada, interval: (fn, ms) => setInterval(fn, ms), timeout: (fn, ms) => setTimeout(fn, ms), setTitle: nada,
 };
 const planetas = async () => (await (await fetch('/content/packs.manifest.json')).json()).packs.slice(0, Number(q.get('planetas') ?? 99));
@@ -114,6 +116,9 @@ else if (ver === 'descansando') { const m = structuredClone(E.turno); m.game.pla
   if (q.has('donde')) { const p = m.game.players[m.game.turn]; p.cell = Number(q.get('donde')); m.game.now = { ...m.game.now, retry: null, brought: false }; if (q.has('sin')) p.emblems = []; }
   if (q.has('objeto')) m.game.players[m.game.turn].item = q.get('objeto');
   if (q.has('rapida')) m.game.quick = true;
+  if (q.has('deprisa')) { m.room.config = { ...m.room.config, hurry: true }; if (m.game) { m.game.ms = 15_000; m.game.endsAt = BASE + 15_000; } }
+  if (q.has('queda')) m.game.endsAt = BASE + q.get('queda') * 1000;
+  if (q.has('ronda')) { m.game.trip = { ...m.game.trip, round: Number(q.get('ronda')) }; if (m.game.now?.sides && trainRound(m.game.trip.round) !== m.game.trip.round) m.game.now.sides = { izquierda: [], derecha: [] }; }
   if (q.has('seis')) m.room.clockAuto = true;
   if (q.has('todos')) m.game.players[m.game.turn].emblems = [...m.game.packs];
   if (q.has('reloj') && m.game?.final) m.game.final.reason = 'reloj';

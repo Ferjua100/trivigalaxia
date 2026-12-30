@@ -61,6 +61,8 @@ export function Settings({ ctx, maps, options: own, config, people = 4, packs = 
   const minis = Switch({ checked: cfg.minis, label: 'Minijuegos y objetos', sub: 'Juegos rápidos para todos entre ronda y ronda', onChange: (on) => change({ minis: on }) });
   const quick = Switch({ checked: cfg.quick, label: 'Partida rápida: pararse en las estaciones', sub: 'Sin clavar el número: puedes parar al pasar', onChange: (on) => change({ quick: on }) });
 
+  const hurry = Switch({ checked: !!cfg.hurry, label: 'Decidir deprisa', sub: 'Unos segundos para elegir, y no un minuto', onChange: (on) => change({ hurry: on }) });
+
   const chosen = h('ul.via-planetas', { aria: { label: 'Planetas de la partida' } }), others = h('div.via-otros', { hidden: true });
   function toggle(id) { changing = changing === id ? null : id; ctx.sfx.play('select'); paintPacks(); (changing ? others.querySelector('button') : chosen.querySelector(`[data-pack="${id}"]`))?.focus(); }
   function swap(from, to) {
@@ -93,6 +95,7 @@ export function Settings({ ctx, maps, options: own, config, people = 4, packs = 
     if (surprise.checked !== cfg.surprise) surprise.setChecked(cfg.surprise);
     if (minis.checked !== cfg.minis) minis.setChecked(cfg.minis);
     if (quick.checked !== cfg.quick) quick.setChecked(cfg.quick);
+    if (hurry.checked !== !!cfg.hurry) hurry.setChecked(!!cfg.hurry);
     paintPacks();
   }
   const no = whyNot(options);
@@ -101,7 +104,7 @@ export function Settings({ ctx, maps, options: own, config, people = 4, packs = 
     block('¿Cuántos emblemas?', [emblems, no ? h('p.via-nota.via-porque', icon('candado', { size: 18 }), h('span', no)) : null, time]),
     h('section.via-ajuste.via-ajuste--planetas', h('div.via-ajuste__cabeza', h('h2', 'Planetas del viaje'), random), chosen, others),
     block('¿Qué hay en la partida?', [extras, extrasText]),
-    h('details.via-ajuste.via-mas', h('summary', 'Más opciones'), h('div.via-mas__in', h('h3', 'Reloj de la partida'), clock, h('p.via-nota', 'Cuando se acaba, se termina la ronda y gana quien más emblemas tenga.'), quick, surprise, minis)));
+    h('details.via-ajuste.via-mas', h('summary', 'Más opciones'), h('div.via-mas__in', h('h3', 'Reloj de la partida'), clock, h('p.via-nota', 'Cuando se acaba, se termina la ronda y gana quien más emblemas tenga.'), quick, hurry, surprise, minis)));
   paint();
   return {
     el,
@@ -129,6 +132,7 @@ export function Summary() {
         chip('medalla', `${cfg.emblems} emblemas para ganar`),
         chip('estrella', x ? EXTRAS[x][0] : mixed(cfg).replace(/\.$/, '')),
         cfg.quick ? chip('rayo', 'Partida rápida: puedes parar al pasar') : null,
+        cfg.hurry ? chip('cronometro', 'Decidir deprisa: pocos segundos para elegir') : null,
         chip('reloj', `Dura unos ${lasts(cfg, cfg.emblems, people)}${cfg.clock ? `, con reloj de ${cfg.clock}` : ''}`));
       note.hidden = !clockAuto;
       note.textContent = clockAuto ? `Sois ${players.length}: hay un reloj de ${cfg.clock} min para que no se haga largo.${isHost ? ' Lo puedes quitar en «Cambiar».' : ''}` : '';

@@ -5,13 +5,13 @@
 //   levels()                          las que se pueden elegir
 //   usablePacks(userId)               los planetas que puede elegir quien crea la sala: suyos (un profe, todos), encendidos y con preguntas bastantes
 //   assertPacks(userId, ids, { kept }) lanza `locked` o `packs_short` (dice cuáles) si alguno no vale. `kept`: los que ya estaban en la sala (valen aunque quien manda ahora no los tenga)
-//   forTurn(room, packId)             una por NIVEL del mismo planeta: quien tiene el de quien juega contesta exactamente la suya → Map id de jugador → { q, key, question }
+//   forTurn(room, packId)             la de quien juega: de su nivel y elegida con su historial → Map id de jugador → { q, key, question }
 //   forWhale(room, members)           a cada uno la suya, de cualquier planeta de la partida y distinta de las de los demás de su nivel mientras haya
-//   ms(served)                        lo que se tiene para contestar: la más larga de las servidas
+//   ms(served)                        lo que se tiene para contestar: en la ballena, la más larga de las servidas
 //   check({ q, key }, answer) · reveal({ q, key, answer })     `answer`: la suya; al tocar el mapa, la corrección dice también cómo se llama lo tocado
 //   refresh(game)                     tras una actualización: el mapa de las que estaban en juego, por si se ha vuelto a dibujar
 // Ninguna se repite en la partida mientras queden (`game.asked`, que comparte con los minijuegos). Sonido, solo si lo quieren todos los de la sala.
-// Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo; en los planetas de mapas, una de cada dos.
+// Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo (en el turno de otra persona también se ve); en los planetas de mapas, una de cada dos.
 // Poner el reloj y pagar (docs/HACER.md §6), igual: solo si saben enseñarlo todas las pestañas. Aquí sí; en los minijuegos, no. Como en una partida hay al
 // menos tres planetas, siempre es una mezcla: en las casillas de Tictac y Hucha no se busca que salgan 4 de cada 10 (`own: null`).
 import { FORMATS_VERSION, knowsFormat, savedFormats } from '../../../shared/formats.js';
@@ -103,19 +103,11 @@ export function createQuestions(hub) {
     return { q, key, question };
   }
 
-  function forTurn(room, packId) {
-    const byLevel = new Map(), out = new Map(), turn = room.players.get(room.game.players[room.game.turn].id);
-    // El primero, quien juega: la pregunta de su nivel se elige con SU historial.
-    for (const member of [turn, ...activePlayers(room).filter((m) => m !== turn)]) {
-      const level = levelOf(member);
-      if (!byLevel.has(level)) byLevel.set(level, pickOne(room, { packIds: [packId], level, userId: member.userId }));
-      out.set(member.id, byLevel.get(level));
-    }
-    return out;
-  }
-  const forWhale = (room, members) => new Map(members.map((member) => [member.id, pickOne(room, { packIds: room.game.packs, level: levelOf(member), userId: member.userId })]));
+  const serve = (room, members, packIds) => new Map(members.map((member) => [member.id, pickOne(room, { packIds, level: levelOf(member), userId: member.userId })]));
+  const forTurn = (room, packId) => serve(room, [room.players.get(room.game.players[room.game.turn].id)], [packId]);
+  const forWhale = (room, members) => serve(room, members, room.game.packs);
 
-  /** El tiempo es para todos el mismo: el de la que más pide. Con sonido, además, lo que tarda en oírse. */
+  /** En la ballena, el tiempo es para todos el mismo: el de la que más pide. Con sonido, además, lo que tarda en oírse. */
   const ms = (served) => Math.round(Math.max(...[...served.values()].map(({ q }) => answerMs(Math.min(MAX_DIFFICULTY, q.d), q.t) + ctx.services.sounds.leadMs(q))) * hub.timings.secondMs / 1000);
 
   return {

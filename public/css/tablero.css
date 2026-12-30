@@ -275,7 +275,7 @@ html.large-text .tb { --ts: 1.13; }
 .tb-slot.is-stamped::after { content: ''; position: absolute; inset: -10%; border-radius: 50%; border: 3px solid var(--accent); animation: tb-stampring .8s ease-out both; }
 @keyframes tb-stamp { 0% { transform: scale(2.2) rotate(-18deg); } 100% { transform: none; } }
 @keyframes tb-stampring { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
-/* «Le toca»: una etiqueta grande en el sitio del curso y los puntos (que vuelven cuando pasa el turno) */
+/* «Le toca»: una etiqueta grande en el sitio del curso (que vuelve cuando pasa el turno) */
 .tb-pass__flag { display: none; padding: .06em .6em .1em; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 700 .84em/1.15 var(--font-display); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 2px 0 var(--accent-lo); }
 .tb-pass.is-turn .tb-pass__flag { display: block; }
 .tb-pass.is-turn .tb-pass__meta { display: none; }

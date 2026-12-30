@@ -114,7 +114,7 @@ const handlers = {
   bd_answered(m) {
     const game = snapshot?.game;
     if (!game?.question || game.seq !== m.seq) return;
-    Object.assign(game.question, { answered: m.answered, closing: m.closing });
+    game.question.answered = m.answered;
     game.endsAt = m.endsAt;
     emit('answered', m);
   },

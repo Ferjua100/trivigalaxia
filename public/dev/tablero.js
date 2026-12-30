@@ -50,12 +50,12 @@ const DEMO_PACKS = { 6: ['historia', 'oceanos', 'records', 'deportes', 'geometri
 // `mid`: cómo va cada uno a media partida (los emblemas, por orden del planeta en la partida: 0 = el primero); la casilla
 // en la que está cada uno la da el mapa (sampleSpots(spec).mid)
 const DEMO_PLAYERS = [
-  { name: 'Vega', avatar: 'zip', grade: '4.º', mid: { emblems: [1, 4], points: 340 } },
-  { name: 'Leo', avatar: 'dino', grade: '3.º', mid: { emblems: [3], points: 210 } },
-  { name: 'Nora', avatar: 'astro', grade: '5.º', mid: { emblems: [0, 2, 5], points: 505 } },
-  { name: 'Hugo', avatar: 'mago', grade: '4.º', mid: { emblems: [2], points: 220 } },
-  { name: 'Irene', avatar: 'rayo', grade: '6.º', mid: { emblems: [0, 1], points: 390 } },
-  { name: 'Sami', avatar: 'pompa', grade: '2.º', mid: { emblems: [], points: 90 } },
+  { name: 'Vega', avatar: 'zip', grade: '4.º', mid: { emblems: [1, 4] } },
+  { name: 'Leo', avatar: 'dino', grade: '3.º', mid: { emblems: [3] } },
+  { name: 'Nora', avatar: 'astro', grade: '5.º', mid: { emblems: [0, 2, 5] } },
+  { name: 'Hugo', avatar: 'mago', grade: '4.º', mid: { emblems: [2] } },
+  { name: 'Irene', avatar: 'rayo', grade: '6.º', mid: { emblems: [0, 1] } },
+  { name: 'Sami', avatar: 'pompa', grade: '2.º', mid: { emblems: [] } },
 ];
 // Planetas del manifiesto que no tienen banco de preguntas de texto (solo de imagen): la demo no pide su archivo.
 const SIN_BANCO = new Set(['banderas']);
@@ -110,7 +110,7 @@ export async function mountDemo(host) {
   const icon = (kind, o) => cellIconEl(kind, { ...o, mapa });      // los iconos de casilla, con el aspecto del mapa
   const players = roster.map((r, i) => [r, DEMO_PLAYERS[i]]).map(([r, p], i) => ({
     ...r,
-    cell: estado === 'inicio' ? START : spots.mid[i], points: estado === 'inicio' ? 0 : p.mid.points,
+    cell: estado === 'inicio' ? START : spots.mid[i],
     emblems: estado === 'inicio' ? [] : estado === 'final' && i === 0 ? packs.map((x) => x.id) : p.mid.emblems.filter((n) => n < packs.length).map((n) => packs[n].id),
   }));
   if (estado === 'final') players[0].cell = GATE;
@@ -264,7 +264,7 @@ export async function mountDemo(host) {
   const nowTile = (label, name, icon) => h('div', { class: 'tb-now' }, [h('span', { class: 'tb-now__ico', 'aria-hidden': 'true' }, [icon]), h('span', { class: 'tb-now__txt' }, [h('small', { text: label }), h('b', { text: name })])]);
   const iconOf = (c) => icon(c.kind, { pack: c.pack, pair: c.pair, size: null });
   const nameOf = (c) => (c.kind === 'station' || c.kind === 'planet' ? shortName(c.pack) : c.kind === 'worm' ? WORM_NAMES[c.pair].replace(/ de(l| la) /, ' ') : c.kind === 'lumi' ? 'Lumi' : cellName(c));
-  const hereTile = (label = 'Está en') => { const c = spec.cells[me().cell]; return nowTile(c.id === START && !me().points && !me().emblems.length ? 'Sale de' : label, c.id === START && c.kind === 'planet' ? `Salida · ${nameOf(c)}` : `${c.kind === 'station' ? 'Estación ' : ''}${nameOf(c)}`, iconOf(c)); };
+  const hereTile = (label = 'Está en') => { const c = spec.cells[me().cell]; return nowTile(c.id === START && !me().emblems.length ? 'Sale de' : label, c.id === START && c.kind === 'planet' ? `Salida · ${nameOf(c)}` : `${c.kind === 'station' ? 'Estación ' : ''}${nameOf(c)}`, iconOf(c)); };
   function paintTurn() {
     const p = me();
     turnWho.replaceChildren(h('span', { text: 'Le toca a' }), h('b', { text: p.name }));
@@ -441,14 +441,14 @@ export async function mountDemo(host) {
       await playStation(i, c, !what.emblem);
       return endTurn();
     }
-    hint('Nadie espera: los demás también contestan en su pantalla.', 'think');
+    hint('¡Una pregunta!', 'think');
     await ask(c.pack, { from: c });
     endTurn();
   }
   /** La pregunta de una estación. Fallarla no quita nada: la ficha se queda ahí y en su siguiente turno puede volver a intentarlo (turnStart()). */
   async function playStation(i, c, owned, again = false) {
-    say(owned ? 'Ya tiene su emblema: suma puntos.' : '¡Acierta y el emblema es tuyo!');
-    hint(owned ? 'Ese emblema ya lo tienes. ¡A sumar puntos!' : '¡Te juegas un emblema! Piensa bien.', 'think');
+    say(owned ? 'Ya tiene su emblema.' : '¡Acierta y el emblema es tuyo!');
+    hint(owned ? 'Ese emblema ya lo tienes. ¡Una pregunta más!' : '¡Te juegas un emblema! Piensa bien.', 'think');
     const ok = await ask(c.pack, { from: c, kick: owned ? 'Estación' : again ? '¡Otra oportunidad!' : 'Estación: ¡te juegas el emblema!', emblem: !owned });
     if (owned || !alive) return;
     if (ok) return winEmblem(i, c.pack);
@@ -500,9 +500,9 @@ export async function mountDemo(host) {
   async function ask(pack, { from = null, kick = 'Casilla de planeta', emblem = false, final = false } = {}) {
     const p = me(), qn = pickQuestion(pack);
     setActs(nowTile(final ? 'Pregunta final' : 'Pregunta de', shortName(pack), icon(emblem ? 'station' : 'planet', { pack, size: null })));
-    await questionIntro(stage, { pack, from: from ? board.pointOf(from.id) : null, kick, title: final ? 'La pregunta final' : null, sub: final ? `De ${shortName(pack)}. Si aciertas, ¡ganas el viaje!` : 'Todos contestan a la vez, cada uno la de su curso', ms: hold && demo === 'intro' ? 1e9 : 1500 });
+    await questionIntro(stage, { pack, from: from ? board.pointOf(from.id) : null, kick, title: final ? 'La pregunta final' : null, sub: final ? `De ${shortName(pack)}. Si aciertas, ¡ganas el viaje!` : `Le toca a ${p.name}`, ms: hold && demo === 'intro' ? 1e9 : 1500 });
     board.pause(true);
-    say(final ? '¡Mucha suerte!' : '¡Todos contestan a la vez!'); hint(emblem ? '¡Te juegas un emblema! Piensa bien.' : 'Nadie espera: los demás contestan en su pantalla.', 'think');
+    say(final ? '¡Mucha suerte!' : 'Contesta quien tira.'); hint(emblem ? '¡Te juegas un emblema! Piensa bien.' : 'Los demás miran la pregunta en su pantalla.', 'think');
     let done; const answered = new Promise((res) => { done = res; });
     const card = QuestionCard({ text: qn.q, category: pack.name, categoryIcon: planetEl(pack, { size: 30, animated: false }), difficulty: qn.d ?? 1 });
     const grid = AnswerGrid({ keys: false, onSelect: (k) => done(k) });
@@ -525,7 +525,7 @@ export async function mountDemo(host) {
     openGrid = null;
     await wait(calm() ? 0 : 450);
     grid.reveal({ correct: qn.a, chosen });
-    if (ok) { p.points += 100; play('correct', { combo: 1 }); showVerdict(true, { points: 100, at: card }); lumi.setMood('cheer'); } else { play('wrong'); showVerdict(false, { at: card }); lumi.setMood('sad-soft'); }
+    if (ok) { play('correct', { combo: 1 }); showVerdict(true, { at: card }); lumi.setMood('cheer'); } else { play('wrong'); showVerdict(false, { at: card }); lumi.setMood('sad-soft'); }
     refreshPasses();
     await wait(calm() ? 100 : 600);
     card.showExplanation(qn.x, { correct: ok });
@@ -618,7 +618,7 @@ export async function mountDemo(host) {
     if (demo === 'mover') { await wait(600); await roll(4); await wait(900); await choose(st.options[0].id); }
     if (demo === 'parada') { await wait(600); stopScene(); }
     if (demo === 'reintento') { me().cell = stationAhead().id; board.place({ instant: true }); startTurn(); }
-    if (demo === 'pregunta' || demo === 'intro') { await wait(400); me().cell = spots.ask; board.place({ instant: true }); st.phase = 'pregunta'; setSlot(null); say('¡Todos contestan a la vez!'); await ask(spec.cells[spots.ask].pack, { from: spec.cells[spots.ask] }); endTurn(); }
+    if (demo === 'pregunta' || demo === 'intro') { await wait(400); me().cell = spots.ask; board.place({ instant: true }); st.phase = 'pregunta'; setSlot(null); say('Contesta quien tira.'); await ask(spec.cells[spots.ask].pack, { from: spec.cells[spots.ask] }); endTurn(); }
     if (demo === 'emblema') { const s = stationAhead(); me().cell = s.id; board.place({ instant: true }); paintTurn(); setSlot(null); setActs(hereTile()); await wait(400); await winEmblem(st.turn, s.pack); endTurn(); }
     const one = async (from, to) => { me().cell = from; board.place({ instant: true }); startTurn(); await wait(500); st.phase = 'elige'; st.dice = 1; st.pickAt = 0; st.options = reachable(spec, from, 1, { emblems: me().emblems }); board.setDice(1); setSlot(dieChip(1)); await choose(to); };
     if (demo === 'atajo' && spots.worm) await one(...spots.worm);

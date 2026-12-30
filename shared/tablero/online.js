@@ -22,10 +22,10 @@ export const BOARD_CONFIG = freezeAll({
   difficulties: [1, 2, 3],               // aquí no hay Experto
   minQuestions: 10,                      // un planeta vale si tiene al menos estas en cada nivel (en los paquetes propios, en total)
 });
-/** Emblemas que se proponen a quien crea la sala: tres. Con cuatro, entre cuatro personas, se pasa de los tres cuartos de hora (medido: MINUTES). */
+/** Emblemas que se proponen a quien crea la sala: tres. Con cuatro, entre cuatro personas, se va a casi una hora (medido: MINUTES). */
 export const proposedEmblems = () => 3;
 /**
- * Con cuántas personas se propone ya puesto un reloj, y cuál: sin él, entre cinco o seis se va a tres cuartos de hora o más. Lo pone el
+ * Con cuántas personas se propone ya puesto un reloj, y cuál: sin él, entre cinco o seis se va a una hora. Lo pone el
  * servidor en la espera (`room.clockAuto`) mientras quien manda no toque el reloj ni encienda la partida rápida; se ve y se puede quitar.
  */
 export const CROWD = freezeAll({ people: 5, clock: 40 });
@@ -34,10 +34,11 @@ export const boardDifficulty = (grade) => Math.min(3, gradeToDifficulty(grade));
 
 /**
  * La configuración de una sala. `packs`, vacía: el cliente la llena con una propuesta al azar de los que ofrece GET /api/board/options.
- * @typedef {{ map:{ modo:'sorteo'|'voto'|'fijo', mapa:string|null }, emblems:3|4|6, packs:string[], surprise:boolean, minis:boolean, clock:0|20|30|40, quick:boolean }} BoardConfig
+ * @typedef {{ map:{ modo:'sorteo'|'voto'|'fijo', mapa:string|null }, emblems:3|4|6, packs:string[], surprise:boolean, minis:boolean, clock:0|20|30|40, quick:boolean, hurry:boolean }} BoardConfig
  *   quick: «Partida rápida»: se puede parar en una estación que falta al pasar por ella. Apagada, a una estación se llega con el número justo
+ *   hurry: «Decidir deprisa»: cada decisión, con el tiempo corto de su fase y el reloj a la vista. Apagado, un minuto (BOARD_TIMES.decideMs)
  */
-export const defaultConfig = () => ({ map: { modo: 'sorteo', mapa: null }, emblems: proposedEmblems(), packs: [], surprise: true, minis: true, clock: 0, quick: false });
+export const defaultConfig = () => ({ map: { modo: 'sorteo', mapa: null }, emblems: proposedEmblems(), packs: [], surprise: true, minis: true, clock: 0, quick: false, hurry: false });
 /**
  * Aplica un parche a una configuración y dice qué falla. La usan los dos lados: el servidor antes de aceptar, la pantalla para apagar
  * «¡Crear sala!». No mira si los planetas son de quien los elige: eso solo lo sabe el servidor.
@@ -55,7 +56,7 @@ export function mergeConfig(current, patch = {}) {
   }
   if (patch.emblems !== undefined) { if (!BOARD_CONFIG.emblems.includes(patch.emblems)) return bad('emblems', 'Puedes jugar con 3, 4 o 6 emblemas.'); next.emblems = patch.emblems; }
   if (patch.clock !== undefined) { if (!BOARD_CONFIG.clocks.includes(patch.clock)) return bad('clock', 'Ese reloj no vale.'); next.clock = patch.clock; }
-  for (const key of ['surprise', 'minis', 'quick']) if (patch[key] !== undefined) { if (typeof patch[key] !== 'boolean') return bad(key, 'Elige sí o no.'); next[key] = patch[key]; }
+  for (const key of ['surprise', 'minis', 'quick', 'hurry']) if (patch[key] !== undefined) { if (typeof patch[key] !== 'boolean') return bad(key, 'Elige sí o no.'); next[key] = patch[key]; }
   if (patch.packs !== undefined) {
     if (!Array.isArray(patch.packs) || !patch.packs.every((id) => typeof id === 'string' && id.length <= 64) || new Set(patch.packs).size !== patch.packs.length) return bad('packs', 'Hay un planeta repetido o que no existe.');
     next.packs = [...patch.packs];
@@ -67,25 +68,25 @@ export function mergeConfig(current, patch = {}) {
 export const extrasOf = ({ surprise, minis }) => (surprise && minis ? 'todo' : !surprise && !minis ? 'tablero' : null);
 /**
  * Minutos de media de una partida, [con 3, con 4, con 6 emblemas], según cuántos juegan. Medidos con el servidor de verdad y jugadores de mentira
- * a ritmo supuesto de niño: 90 partidas por casilla, los tres mapas por igual (docs/TABLERO-ONLINE.md §13). `justo`: a la estación se llega con
+ * a ritmo supuesto de niño, que tarda de 6 a 12 s en cada decisión: 90 partidas por casilla, los tres mapas por igual (docs/TABLERO-ONLINE.md §13). `justo`: a la estación se llega con
  * el número exacto · `rapida`: se puede parar al pasar. Si cambian los tiempos o las reglas hay que volver a medirlos.
  */
 const MINUTES = freezeAll({
   todo: {
-    justo: { 2: [24, 31, 39], 3: [29, 38, 48], 4: [35, 46, 60], 5: [44, 58, 74], 6: [51, 63, 83] },
-    rapida: { 2: [19, 22, 28], 3: [25, 29, 38], 4: [31, 37, 46], 5: [37, 45, 58], 6: [41, 50, 67] },
+    justo: { 2: [28, 36, 48], 3: [34, 45, 58], 4: [43, 53, 73], 5: [54, 63, 83], 6: [60, 74, 104] },
+    rapida: { 2: [23, 25, 34], 3: [30, 33, 44], 4: [36, 42, 55], 5: [44, 52, 66], 6: [49, 62, 77] },
   },
   sorpresa: {
-    justo: { 2: [22, 28, 37], 3: [29, 36, 49], 4: [34, 45, 61], 5: [42, 56, 73], 6: [47, 63, 84] },
-    rapida: { 2: [17, 21, 26], 3: [22, 28, 34], 4: [28, 34, 45], 5: [37, 44, 54], 6: [41, 49, 64] },
+    justo: { 2: [27, 35, 46], 3: [34, 44, 57], 4: [43, 52, 75], 5: [53, 64, 90], 6: [59, 72, 103] },
+    rapida: { 2: [20, 25, 32], 3: [27, 32, 44], 4: [33, 39, 52], 5: [41, 49, 62], 6: [47, 58, 76] },
   },
   minis: {
-    justo: { 2: [30, 39, 43], 3: [39, 47, 61], 4: [50, 59, 77], 5: [59, 72, 93], 6: [66, 85, 108] },
-    rapida: { 2: [21, 26, 30], 3: [27, 33, 40], 4: [34, 41, 50], 5: [41, 49, 64], 6: [50, 57, 71] },
+    justo: { 2: [37, 48, 56], 3: [48, 57, 73], 4: [55, 69, 90], 5: [68, 86, 111], 6: [79, 98, 127] },
+    rapida: { 2: [25, 31, 36], 3: [33, 38, 47], 4: [40, 46, 57], 5: [50, 58, 71], 6: [56, 66, 82] },
   },
   tablero: {
-    justo: { 2: [30, 37, 46], 3: [41, 51, 64], 4: [50, 62, 85], 5: [63, 76, 105], 6: [71, 89, 121] },
-    rapida: { 2: [18, 21, 27], 3: [26, 31, 38], 4: [33, 39, 47], 5: [40, 47, 61], 6: [45, 55, 69] },
+    justo: { 2: [38, 48, 61], 3: [52, 61, 78], 4: [65, 79, 98], 5: [73, 92, 115], 6: [82, 106, 139] },
+    rapida: { 2: [23, 28, 33], 3: [31, 36, 44], 4: [38, 44, 55], 5: [47, 56, 68], 6: [53, 64, 80] },
   },
 });
 /**
@@ -128,30 +129,31 @@ export const MAP_STAGES = freezeAll({ vote: { ms: VOTE_SECONDS * 1000, allInMs: 
 /**
  * Las fases de una partida: `game.phase`.
  *   ms      lo que dura, después de las animaciones; null: se calcula al empezarla (viaja siempre en `game.ms`)
+ *   decide  hay que elegir algo: dura BOARD_TIMES.decideMs, y `ms` solo con «Decidir deprisa»
  *   who     quién puede hacer algo: 'turn' (quien juega) · 'all' · null
  *   does    los mensajes que valen (claves de C2S); `next` es solo «Seguir», para no esperar
  */
 export const GAME_PHASES = freezeAll({
-  turno:             { ms: 15_000, who: 'turn', does: ['roll', 'retry', 'item'] },
-  numero:            { ms: 10_000, who: 'turn', does: ['number'] },                 // solo Dos dados: ¿con cuál te quedas?
-  destino:           { ms: 15_000, who: 'turn', does: ['go', 'item'] },             // `item`: el Empujón
-  palanca:           { ms: 10_000, who: 'turn', does: ['lever'] },
-  planeta:           { ms: 10_000, who: 'turn', does: ['planet'] },                 // casilla de Lumi
-  pregunta:          { ms: null, who: 'all', does: ['answer'] },
-  solucion:          { ms: 6_000, who: 'turn', does: ['next'] },
+  turno:             { ms: 15_000, decide: true, who: 'turn', does: ['roll', 'retry', 'item'] },
+  numero:            { ms: 10_000, decide: true, who: 'turn', does: ['number'] },   // solo Dos dados: ¿con cuál te quedas?
+  destino:           { ms: 15_000, decide: true, who: 'turn', does: ['go', 'item'] },   // `item`: el Empujón
+  palanca:           { ms: 10_000, decide: true, who: 'turn', does: ['lever'] },
+  planeta:           { ms: 10_000, decide: true, who: 'turn', does: ['planet'] },   // casilla de Lumi
+  pregunta:          { ms: null, who: 'turn', does: ['answer'] },                   // los demás la miran
+  solucion:          { ms: 6_000, who: 'turn', does: ['next'] },                               // si alguien mira, BOARD_TIMES.readMs como mínimo
   'ballena-pregunta': { ms: null, who: 'all', does: ['answer'] },
   'ballena-segunda':  { ms: null, who: 'all', does: ['answer', 'station'] },        // quien falló contesta otra; quien acertó, elige
-  'ballena-elige':    { ms: 12_000, who: 'all', does: ['station'] },
+  'ballena-elige':    { ms: 12_000, decide: true, who: 'all', does: ['station'] },
   'mini-explica':     { ms: 6_000, who: null, does: [] },                           // la primera vez que sale ese juego: MINI.firstExplainMs
   'mini-juega':       { ms: null, who: 'all', does: ['play'] },
   'mini-solucion':    { ms: 8_000, who: 'all', does: ['next'] },                    // más si hay más que leer (MINI.solutionMaxMs); con «Seguir» de todos, se acaba
-  'mini-objeto':      { ms: 5_000, who: 'all', does: ['card'] },
+  'mini-objeto':      { ms: 5_000, decide: true, who: 'all', does: ['card'] },
   fin:               { ms: null, who: null, does: [] },
 });
 export const BOARD_TIMES = freezeAll({
-  othersMs: 5_000,                       // lo que les queda a los demás cuando contesta quien juega
-  othersHandsMs: 9_000,                  // …si a alguien le falta una de tocar, unir, ordenar o escribir, o una con dibujo: hay que mirar, colocar y comprobar
-  othersDoingMs: 15_000,                 // …y si es poner el reloj o pagar, que además hay que echar cuentas e ir pieza a pieza
+  decideMs: 60_000,                      // para cada decisión (no para el turno entero); en cuanto se elige, se sigue
+  lastMs: 15_000,                        // el reloj de una decisión no se ve hasta que queda esto
+  readMs: 4_000,                         // con alguien mirando, la solución dura al menos esto aunque se pulse «Seguir» antes
   graceMs: 500,                          // vale lo que llegue hasta este rato después del final
   whaleChooseMs: 12_000,                 // `ballena-segunda` dura al menos esto: es lo que tiene para elegir quien ya acertó
   resumeMinMs: 10_000,                   // tras una actualización, lo que le queda como mínimo a cualquier fase con reloj
@@ -167,12 +169,12 @@ export const answerMs = (difficulty, t) => Math.round(DIFFICULTIES[difficulty].s
  */
 export const ANIM = freezeAll({
   ronda: 1600, anuncio: 1400, turno: 700, salta: 1200, objeto: 1000,
-  dado: 1600, paso: 340, llega: 220, remolino: 1500, cometa: 1000, estrella: 1500, palanca: 700,
+  dado: 1600, paso: 340, llega: 220, remolino: 1500, cometa: 1000, estrella: 1500, palanca: 1400,
   pregunta: 1500, emblema: 2600,
-  tren: { sale: 700, paso: 300, sube: 500, baja: 600 }, giro: { conGente: 2600, vacio: 1000 }, ballena: { viaje: 5200, vacia: 3000 },
+  tren: { conGente: 8000, vacio: 2600 }, giro: { conGente: 2600, vacio: 1000 }, ballena: { viaje: 5200, vacia: 3000 },
   justo: 900, estrellita: 700, regalo: 1700,
   mini: 900, premio: 900, baja: 900, fin: 1200,
-  first: { anuncio: 2000, tren: 1600, giro: 2000, remolino: 1200, cometa: 1200 },      // lo que se añade la primera vez de la partida (`first: true` en el suceso)
+  first: { anuncio: 2000, tren: 3400, giro: 2000, remolino: 1200, cometa: 1200 },      // lo que se añade la primera vez de la partida (`first: true` en el suceso)
   max: 14_000,                           // tope de una tanda entera
 });
 export const EVENT_TYPES = Object.freeze(['ronda', 'anuncio', 'turno', 'salta', 'objeto', 'dado', 'mueve', 'remolino', 'cometa', 'estrella', 'palanca', 'pregunta', 'emblema', 'tren', 'giro', 'ballena', 'mini', 'premio', 'justo', 'estrellita', 'regalo', 'baja', 'fin']);
@@ -181,7 +183,7 @@ export const eventMs = (event) => usualMs(event) + (event.first ? ANIM.first[eve
 function usualMs(event) {
   switch (event.t) {
     case 'mueve': return event.path.length * ANIM.paso + ANIM.llega;
-    case 'tren': return ANIM.tren.sale + event.path.length * ANIM.tren.paso + (event.moves.length ? ANIM.tren.sube + ANIM.tren.baja : 0);
+    case 'tren': return event.moves.length ? ANIM.tren.conGente : ANIM.tren.vacio;
     case 'giro': return event.moves.some((m) => m.moved) ? ANIM.giro.conGente : ANIM.giro.vacio;
     case 'ballena': return event.moves.some((m) => m.moved) ? ANIM.ballena.viaje : ANIM.ballena.vacia;
     default:
@@ -193,7 +195,7 @@ export const animMs = (events) => Math.min(ANIM.max, events.reduce((ms, event) =
 
 // ═════════════════════════ Minijuegos ═════════════════════════
 export const MINI = freezeAll({
-  firstExplainMs: 9_000,
+  firstExplainMs: 11_000,                // lo que tarda la voz en leer el más largo, con lo que se gana
   quietMs: 10_000,                       // si nadie toca nada, se cierra
   solutionMaxMs: 15_000,                 // ver las soluciones: lo que pida leerlas, con este tope
   resumePeekMs: 3_000,                   // Estrellas dormidas: al volver de una pausa o de una caída se enseñan otra vez
@@ -213,9 +215,7 @@ export const MINIS = freezeAll({
 });
 export const MINI_IDS = Object.freeze(Object.keys(MINIS));
 
-// ═════════════════════════ Puntos, final y premios ═════════════════════════
-/** Se ven, pero no deciden nada (REGLAS §1). */
-export const BOARD_POINTS = freezeAll({ turn: 20, others: 10, whale: 20 });
+// ═════════════════════════ Final y premios ═════════════════════════
 /** Por qué acaba una partida. 'solo': se ha quedado una persona sola; ahí no gana nadie. */
 export const END_REASONS = Object.freeze(['estrella', 'reloj', 'solo']);
 /**
@@ -231,7 +231,6 @@ export const MENTIONS = freezeAll([
   { id: 'objetos', stat: 'itemsUsed', text: 'Quien más trucos del dado ha usado' },
   { id: 'adivina', stat: 'guesses', text: 'Quien más números ha adivinado' },
   { id: 'segunda', stat: 'secondRight', text: 'Quien más ha acertado a la segunda' },
-  { id: 'vecinos', stat: 'othersRight', text: 'Quien más ha acertado en los turnos de los demás' },
   { id: 'casillas', stat: 'steps', text: 'Quien más casillas ha recorrido' },
   { id: 'respuestas', stat: 'answered', text: 'Quien más preguntas ha contestado' },
   { id: 'viaje', stat: null, text: 'Ha hecho el viaje entero' },

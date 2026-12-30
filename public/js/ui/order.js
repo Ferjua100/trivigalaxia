@@ -92,7 +92,7 @@ export function OrderBoard(o = {}) {
   el.lock = () => { locked = true; el.classList.add('is-locked'); if (!o.readOnly) for (const c of cards) c.disabled = true; return el; };
   el.unlock = () => { if (revealed) return el; locked = false; el.classList.remove('is-locked'); shell.sent(false); if (!o.readOnly) for (const c of cards) c.disabled = false; paint(); return el; };
   /** Corrección: cada tarjeta va a su sitio, con ✓ o ✗ y, si estaba en otro, cuál le pusiste. */
-  el.reveal = ({ correct, chosen, texts = null, tallies = null, total = null, animate: anim = true, sound = false } = {}) => {
+  el.reveal = ({ correct, chosen, texts = null, tallies = null, total = null, who = null, animate: anim = true, sound = false } = {}) => {
     const given = chosen === undefined ? el.value() : chosen;
     el.lock(); revealed = true; shell.closeZoom();
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true;
@@ -109,9 +109,9 @@ export function OrderBoard(o = {}) {
         c.classList.add(plain ? 'is-shown' : ok ? 'is-ok' : 'is-bad');
         c.dataset.pair = k; c.style.setProperty('--k', k);
         c.querySelector('.fmt-card__rank').textContent = String(k + 1);
-        if (!plain) c.append(h('span.fmt-card__mark', { aria: { hidden: 'true' } }, okMark(ok)), !ok && mine >= 0 ? h('span.fmt-card__mine', `Tú: ${fmtOrdinal(mine + 1)}`) : '');
+        if (!plain) c.append(h('span.fmt-card__mark', { aria: { hidden: 'true' } }, okMark(ok)), !ok && mine >= 0 ? h('span.fmt-card__mine', `${who ? 'Puso' : 'Tú'}: ${fmtOrdinal(mine + 1)}`) : '');
         if (tallies) c.append(Tally(tallies[k] ?? 0, total));
-        c.setAttribute('aria-label', `${fmtOrdinal(k + 1)}: ${items[correct[k]].text}${plain ? '' : ok ? ': bien' : mine >= 0 ? `: la pusiste en el ${fmtOrdinal(mine + 1)}` : ': sin poner'}`);
+        c.setAttribute('aria-label', `${fmtOrdinal(k + 1)}: ${items[correct[k]].text}${plain ? '' : ok ? ': bien' : mine >= 0 ? `: ${who ? 'lo puso' : 'la pusiste'} en el ${fmtOrdinal(mine + 1)}` : ': sin poner'}`);
       });
       list.replaceChildren(...sorted);
     };

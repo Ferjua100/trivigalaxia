@@ -11,6 +11,8 @@ export function sayVerdict(box, verdict, { good = true } = {}) {
     h('span', verdict.text ? h('b', verdict.text) : null, verdict.hint ? h('span.hnd-say__hint', ` ${verdict.hint}`) : null, good && verdict.good ? h('span.hnd-say__good', ` ${verdict.good}`) : null));
   box.hidden = !verdict.text && !(good && verdict.good);
 }
+/** Lo que ha puesto otra persona (`who`), a quien lo mira: «Naira ha puesto las cuatro…», y sin la explicación del fallo, que habla de tú. */
+export const verdictOf = (verdict, who) => (who ? { ...verdict, text: verdict.text.replace(/^Has /, `${who} ha `), hint: '' } : verdict);
 export const verdictText = ({ text, hint, good }) => [text, hint, good].filter(Boolean).join(' ');
 
 /** Reparto de la clase, de lo más repetido a lo menos y nunca de quién. @param {{ hands: Array<{ text, right, count }>, none?: number }} tally handsTally() */

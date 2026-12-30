@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as online from '../../shared/tablero/online.js';
 import { CONTROL, MAX_DIFFICULTY } from '../../shared/constants.js';
 import { boardLayout, boardSpec, reachable, MAPS } from '../../shared/tablero/mapas/datos.js';
-import { ITEMS, moveTrain, orbitCarry, specAt, whaleStops } from '../../shared/tablero/mecanicas.js';
+import { ITEMS, leverSides, moveTrain, orbitCarry, specAt, whaleStops } from '../../shared/tablero/mecanicas.js';
 import { landing, turnStart } from '../../shared/tablero/reglas.js';
 import { GAMES, miniOrder } from '../../server/realtime/board-lib/minis/index.js';
 import { BOARD_TIMINGS, mergeTimings } from '../../server/realtime/board-lib/timings.js';
@@ -39,6 +39,10 @@ test('cada fase dice qué mensajes valen, y los que no llevan reloj lo calculan'
     if (phase.ms) assert.equal(BOARD_TIMINGS[`${id}Ms`], phase.ms, id);
   }
   assert.equal(answerMs(1, 'multiple'), 25_000);
+  // Para decidir, un minuto; con «Decidir deprisa», los tiempos cortos, que caben enteros en el rato en que se ve el reloj.
+  assert.deepEqual(Object.keys(GAME_PHASES).filter((id) => GAME_PHASES[id].decide), ['turno', 'numero', 'destino', 'palanca', 'planeta', 'ballena-elige', 'mini-objeto']);
+  assert.deepEqual([BOARD_TIMINGS.decideMs, online.BOARD_TIMES.lastMs, BOARD_TIMINGS.readMs], [60_000, 15_000, 4_000]);
+  for (const phase of Object.values(GAME_PHASES)) if (phase.decide) assert.ok(phase.ms <= online.BOARD_TIMES.lastMs);
   assert.equal(mergeTimings(BOARD_TIMINGS, { scale: 0.01 }).turnoMs, 150);
   assert.throws(() => mergeTimings(BOARD_TIMINGS, { inventada: 1 }), TypeError);
 });
@@ -64,15 +68,18 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
   const base = online.defaultConfig(2);
   assert.equal(base.quick, false, 'apagada de serie');
   const min = (patch) => online.BOARD_CONFIG.emblems.map((n) => online.minutesOf({ ...base, ...patch }, n));
-  assert.deepEqual(min({}), [35, 45, 60]);
-  assert.deepEqual(min({ quick: true }), [30, 35, 45]);
-  assert.deepEqual(min({ surprise: false, minis: false }), [50, 60, 85]);
+  assert.deepEqual(min({}), [45, 55, 75]);
+  assert.deepEqual(min({ quick: true }), [35, 40, 55]);
+  assert.deepEqual(min({ surprise: false, minis: false }), [65, 80, 100]);
   assert.deepEqual(min({ clock: 30 }), [30, 30, 30], 'con reloj, lo que diga el reloj');
-  assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [25, 30, 35, 45, 50]);
-  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');
+  assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [30, 35, 45, 55, 60]);
+  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [30, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');
   for (const surprise of [true, false]) for (const minis of [true, false]) for (const [i, n] of min({ surprise, minis, quick: true }).entries()) assert.ok(n <= min({ surprise, minis })[i]);
   assert.equal(online.mergeConfig(base, { quick: true }).config.quick, true);
   assert.ok(online.mergeConfig(base, { quick: 'sí' }).problem);
+  assert.equal(base.hurry, false, 'sin prisa de serie');
+  assert.equal(online.mergeConfig(base, { hurry: true }).config.hurry, true);
+  assert.ok(online.mergeConfig(base, { hurry: 1 }).problem);
 });
 
 test('lo que se anima: cada suceso tiene su tiempo, y hay un tope', () => {
@@ -136,8 +143,10 @@ test('los ejemplos cumplen las reglas: destinos, tren, giro y ballena salen de l
   assert.equal(turnStart(toy.now, turno.game.players[0].cell, turno.game.players[0]).retry.id, turno.game.now.retry);
   assert.equal(landing(toy.now, pregunta.game.players[0].cell, pregunta.game.players[0]).emblem, pregunta.game.question.packId);
   const ride = tren.game.events.find((e) => e.t === 'tren');
-  const moved = moveTrain(toy.now, destino.game.trip.train, tren.game.players.map((p, i) => ({ ...p, cell: ride.moves.find((m) => m.player === i)?.from ?? p.cell })));
-  assert.deepEqual({ path: moved.path, moves: moved.moves, passed: moved.passed, train: moved.train }, { path: ride.path, moves: ride.moves, passed: ride.passed, train: ride.train });
+  const moved = moveTrain(toy.now, tren.game.trip.train, tren.game.players.map((p, i) => ({ ...p, cell: ride.moves.find((m) => m.player === i)?.from ?? p.cell })));
+  assert.deepEqual({ t: 'tren', ...moved }, ride);
+  const { palanca } = EXAMPLES;
+  assert.deepEqual(leverSides(toy.now, palanca.game.players, palanca.game.turn), palanca.game.now.sides);
   const spin = giro.game.events[0], sun = specOf(giro.game);
   spin.moves.forEach(({ player, ...move }) => {
     assert.deepEqual(orbitCarry(sun.base, giro.game.players[player], spin.spin, move.from), move);
@@ -151,6 +160,7 @@ test('ninguna solución viaja antes de tiempo en los ejemplos', () => {
     const { you } = msg;
     if (you.question && msg.game.phase === 'pregunta') assert.equal(you.question.solution, null, name);
     if (you.question?.solution) assert.ok(you.question.taken, name);
+    if (msg.game?.question?.kind === 'turn' && msg.game.turn !== you.index) assert.deepEqual([you.question.q.d, msg.game.phase === 'pregunta' && you.question.taken], [null, false], `${name}: quien mira no sabe con qué dificultad juega, ni si ha contestado`);
     const own = you.mini?.own ?? you.own;
     if (own) assert.ok(!/explanation|"key"|"solution":\{/.test(JSON.stringify(own)), name);
   }

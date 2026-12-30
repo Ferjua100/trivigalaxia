@@ -379,7 +379,7 @@ const LANDMARKS = [
   { make: (K) => tower(K), name: 'La Torre de Cubos', box: [-30, -94, 30, 64], bob: null },
 ];
 
-/** Decoración: { fixed: va al lienzo fijo, live: lo que se mueve, en el lienzo vivo }. `train`: la locomotora está en la vía y deja su sitio a los cubos. */
+/** Decoración: { fixed: va al lienzo fijo, live: lo que se mueve, en el lienzo vivo }. `train`: con la sorpresa encendida, dentro de cada lazo queda libre el andén del tren (../sorpresas/tren.js). */
 function decor(KF, KL, L, train = false) {
   const { k, tray, vertical } = L, fixed = [], live = [], taken = [];
   const star = L.cells[L.star];
@@ -408,12 +408,13 @@ function decor(KF, KL, L, train = false) {
     const all = [[A, R1, 12, TOY[5], 'tb-juguete-g12', 0], [B, R2, 8, TOY[1], 'tb-juguete-g8', mesh(an2, 8, 12)], [D, R3, 6, TOY[3], 'tb-juguete-g6', mesh(an3, 6, 12)]];
     if (all.every(([p, rr]) => clearDisc(p.x, p.y, rr))) for (const [p, rr, n, col, cls, rot] of all) { put(live, p.x, p.y, 1, toyGear(KL, rr, n, col, cls, rot)); taken.push(boxAt(p.x, p.y, rr * 2 + 8, rr * 2 + 8)); }
     const [kx, ky] = off(128 * k, -128 * k), key = boxOf(tray.x + kx, tray.y + ky, [-42, -42, 42, 42], 1.1 * k);
-    if (clearBox(key, 0)) { put(live, tray.x + kx, tray.y + ky, 1.1 * k, windKey(KL)); taken.push(key); }
+    if (!train && clearBox(key, 0)) { put(live, tray.x + kx, tray.y + ky, 1.1 * k, windKey(KL)); taken.push(key); }
   }
-  // en los huecos junto a la rampa: la locomotora y la peonza
+  // en los huecos junto a la rampa: la locomotora (si no está en su andén) y la peonza
   {
     for (const [i, [x0, y0]] of L.pockets.entries()) {
-      const toy = i === 0 && train ? { nodes: () => blocks(KL), box: [-52, -16, 44, 40], s: 1.2 } : i === 0 ? { nodes: () => loco(KL), box: [-60, -74, 62, 48], s: 1.12 } : { nodes: () => spinTop(KL), box: [-48, -52, 48, 52], s: 1.05 };
+      if (i === 0 && train) continue;
+      const toy = i === 0 ? { nodes: () => loco(KL), box: [-60, -74, 62, 48], s: 1.12 } : { nodes: () => spinTop(KL), box: [-48, -52, 48, 52], s: 1.05 };
       fit: for (const s of [toy.s, toy.s * 0.88, toy.s * 0.76, toy.s * 0.64]) for (const [dx, dy] of [[0, 0], [18, 0], [0, 14], [18, 14], [-14, 0], [0, -14], [30, 8], [40, 0], [54, 0], [54, 14], [66, 6]]) {
         const [ox, oy] = off(dx * k, dy * k * (i ? 1 : -1)), x = x0 + ox, y = y0 + oy, b = boxOf(x, y, toy.box, s * k);
         if (!clearBox(b, 0)) continue;

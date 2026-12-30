@@ -56,10 +56,10 @@ test('jugar manda el seq de lo que se ve, y llegar tarde no es un error', async 
 test('los mensajes ligeros retocan la pregunta de ahora y ninguna otra', () => {
   const m = copia('pregunta', { seq: 44 });
   ws.llega(m);
-  ws.llega({ t: S2C.answered, seq: 43, answered: ['p3'], closing: true, endsAt: 1 });
-  assert.ok(!br.game.question.closing);
-  ws.llega({ t: S2C.answered, seq: 44, answered: ['p2'], closing: true, endsAt: 77 });
-  assert.deepEqual([br.game.question.answered, br.game.question.closing, br.game.endsAt], [['p2'], true, 77]);
+  ws.llega({ t: S2C.answered, seq: 43, answered: ['p3'], endsAt: 1 });
+  assert.deepEqual(br.game.question.answered, m.game.question.answered);
+  ws.llega({ t: S2C.answered, seq: 44, answered: ['p2'], endsAt: 77 });
+  assert.deepEqual([br.game.question.answered, br.game.endsAt], [['p2'], 77]);
   ws.llega({ t: S2C.taken, seq: 44, answer: 2 });
   assert.deepEqual([br.you.question.answer, br.you.question.taken], [2, true]);
 });
@@ -121,8 +121,8 @@ test('el número que hace falta se dice igual que lo calcula el servidor, y si n
 test('las hojas de estilo que se piden existen, y nada pesa más de lo acordado', () => {
   for (const file of PANTALLAS) for (const [, css] of read(file).matchAll(/['"](\/css\/[\w/-]+\.css)['"]/g)) assert.ok(existsSync(at(`public${css}`)), `${file}: ${css}`);
   const total = SALA.reduce((n, f) => n + statSync(at(f)).size, 0);
-  // sube de 125 a 140 por lo que pidieron las dos pruebas del juego: dibujos y frases de las sorpresas, palanca con caras, avisos de la sala y el ritmo; y de 140 a 142 por los planetas prestados y los que descansan, en los ajustes
-  assert.ok(total < 142 * 1024, `viaje-sala/ pesa ${total}`);
+  // sube de 125 a 140 por lo que pidieron las dos pruebas del juego: dibujos y frases de las sorpresas, palanca con caras, avisos de la sala y el ritmo; y de 140 a 142 por los planetas prestados y los que descansan, en los ajustes; a 145 por la pregunta vista por quien no juega; y a 147 por el minuto para decidir y «Decidir deprisa»
+  assert.ok(total < 147 * 1024, `viaje-sala/ pesa ${total}`);
   for (const css of ['viaje', 'viaje-sala', 'viaje-metas', 'viaje-pregunta', 'viaje-tallas']) assert.ok(statSync(at(`public/css/views/${css}.css`)).size < 24 * 1024, css);
   const arranque = ['public/js/online/board-global.js', 'shared/tablero/version.js'].reduce((n, f) => n + statSync(at(f)).size, 0);
   assert.ok(arranque < 5.2 * 1024, `al arrancar: ${arranque}`);

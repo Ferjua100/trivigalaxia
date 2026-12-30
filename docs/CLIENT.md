@@ -1045,7 +1045,7 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 | `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre. En las de tocar, poner el reloj y pagar, solo el enunciado |
 
 - Métodos: `setQuestion(q, { animate, value })`, `value()`, `setValue(v)`, `check()` (como pulsar «Comprobar»), `reset()`, `lock()`, `unlock()`,
-  `reveal({ correct, chosen, ok, near, texts, tallies, total, animate, sound })`. Propiedades: `complete`, `checkBtn`, `actions`.
+  `reveal({ correct, chosen, ok, near, texts, tallies, total, who, animate, sound })` (`who`: el nombre de quien ha contestado, si lo mira otra persona). Propiedades: `complete`, `checkBtn`, `actions`.
 - `onSelect` se llama **una vez**, al comprobar; la pieza queda bloqueada y «Comprobar» cargando hasta `reveal`, `unlock` o `setQuestion`.
 - `actions` es el nodo con «Empezar otra vez» y «Comprobar». Va dentro de la pieza, pero se puede poner en otro sitio (la partida lo lleva al pie de `GameLayout`).
 - `readOnly: true` (pizarra): 1-4 a la izquierda, A-D a la derecha y en las de ordenar, en grande y sin tocar. En escribir solo sale «Se escribe en cada pantalla».
@@ -1338,7 +1338,7 @@ sfx.names                                    // todos los nombres
 
 | Grupo | Efectos |
 |---|---|
-| Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `hyperspace` |
+| Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `silbato`, `hyperspace` |
 | Partida | `correct` (`{ combo }`), `wrong` (suave, nunca humillante), `reveal`, `tick`, `tickUrgent`, `timeUp`, `countdown` (`{ n }`), `combo` (`{ level }`), `heartLose`, `rival` (el rival responde), `emote`, `join`, `leave` |
 | Comodines | `powerup`, `freeze`, `shield` |
 | Premios | `coin` (`{ pitch }`), `coinRain`, `gem`, `xp`, `xpFill` (`{ ratio }`), `levelUp`, `star` (`{ index }`), `chestDrum` (redoble), `chestOpen` (destello), `wheelTick`, `wheelStop`, `achievement`, `buy`, `unlock` |

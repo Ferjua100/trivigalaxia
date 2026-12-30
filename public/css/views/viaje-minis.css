@@ -114,11 +114,11 @@
 .vm-sol { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
 .vm-sol__item { display: flex; gap: .8rem; align-items: center; padding: .7rem .9rem; border-radius: 1.1rem; background: var(--paper); color: var(--ink); }
 .vm-sol__txt { min-width: 0; flex: 1; }
-.vm-sol__item p { margin: 0; }
+:where(.vm-sol__item) p { margin: 0; }
 .vm-sol__q { font: 600 clamp(1rem, .9rem + .4cqw, 1.2rem)/1.25 var(--font-display); }
-.vm-sol__ok { display: flex; align-items: center; gap: .5rem; margin-top: .3rem !important; color: #0B6B3A; font: 700 clamp(1.05rem, .95rem + .5cqw, 1.3rem)/1.2 var(--font-display); }
+.vm-sol__ok { display: flex; align-items: center; gap: .5rem; margin-top: .3rem; color: #0B6B3A; font: 700 clamp(1.05rem, .95rem + .5cqw, 1.3rem)/1.2 var(--font-display); }
 .vm-sol__ok > svg { width: 1.4rem; height: 1.4rem; padding: .2rem; border-radius: 50%; background: var(--ok-lo); color: #FFF; flex: none; }
-.vm-sol__mine, .vm-sol__why { font: 500 clamp(1rem, .9rem + .3cqw, 1.08rem)/1.33 var(--font-body); color: var(--ink-dim); margin-top: .25rem !important; }
+.vm-sol__mine, .vm-sol__why { font: 500 clamp(1rem, .9rem + .3cqw, 1.08rem)/1.33 var(--font-body); color: var(--ink-dim); margin-top: .25rem; }
 .vm-sol__mine { font-weight: 700; }
 .vm-sol.is-many .vm-sol__item { padding: .5rem .8rem; }
 .vm-sol.is-many .vm-sol__why { font-size: 1rem; line-height: 1.25; } .vm-end:has(.is-many) .vm-end__title { font-size: clamp(1.3rem, 1rem + .9cqw, 1.6rem); }

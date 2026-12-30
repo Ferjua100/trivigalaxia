@@ -70,11 +70,11 @@ test('partida rápida: como mucho 3 de 10, ni dos seguidas, y se ven igual al re
   assert.doesNotMatch(srv.db.prepare("SELECT value FROM user_kv WHERE user_id = ? AND key = 'solo:last'").get(id).value, /\/img\/q\//, 'se guarda la referencia, no la dirección');
 });
 
-test('unir: el doble de tiempo, puntos por parejas, sin racha, y respuestas que no valen', async (t) => {
+test('unir: dos veces y media de tiempo, puntos por parejas, sin racha, y respuestas que no valen', async (t) => {
   const srv = await start(t);
   const clock = installFakeClock(srv.ctx);
   const { client, question } = await gameWith(srv, (q) => q.t === 'match' && q.l.length === 4 && q.li);
-  assert.equal(question.timeLimitMs, DIFFICULTIES[1].seconds * 2000);
+  assert.equal(question.timeLimitMs, DIFFICULTIES[1].seconds * 2500);
   assert.deepEqual([question.options, question.optionImages, question.left.length, question.right.length], [null, null, 4, 4]);
   assert.ok(question.left.every((card) => /^\/img\/q\//.test(card.image.src)) && question.right.every((card) => card.image === null));
 

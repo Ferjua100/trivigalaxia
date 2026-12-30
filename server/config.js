@@ -36,7 +36,7 @@ export const DEFAULT_RATE_LIMIT_RULES = {
   recoverIp: { windowMs: 3_600_000, max: 30 },  // intentos de recuperación por IP
   recoverUser: { windowMs: 3_600_000, max: 5 }, // intentos de recuperación por apodo desde una misma IP (acertar los borra)
   recoverUserAll: { windowMs: 3_600_000, max: 25 }, // intentos de recuperación por apodo desde todas las IP juntas
-  availableIp: { windowMs: 60_000, max: 60 },   // comprobaciones de apodo por IP
+  availableIp: { windowMs: 60_000, max: 600 },  // comprobaciones de apodo por IP (una clase creando su cuenta a la vez: unas 9 por cada uno, y todos con la misma IP)
   passwordUser: { windowMs: 3_600_000, max: 10 }, // cambios de contraseña por usuario
 };
 

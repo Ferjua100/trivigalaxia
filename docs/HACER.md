@@ -157,7 +157,7 @@ En el dinero, `text` lleva siempre la suma y lo que falta o sobra: «Has puesto 
 
 ## 6. Reglas del juego
 
-- **Tiempo**: `clock` ×2,5 y `pay` ×3 (`timeFactor`): 62,5, 50, 37,5 y 50 segundos, y 75, 60, 45 y 60. En el tablero, cuando ha contestado quien juega, a los demás les quedan 15 (`othersDoingMs`). **Puntos**: los de siempre por dificultad, con su bono de rapidez.
+- **Tiempo**: `clock` ×2,5 y `pay` ×3 (`timeFactor`): 62,5 segundos en Fácil y 50 en las demás, y 75 y 60. En el tablero, cuando ha contestado quien juega, a los demás les quedan 15 (`othersDoingMs`). **Puntos**: los de siempre por dificultad, con su bono de rapidez.
 - **50/50**: no vale, y no se gasta. **Escudo**: segunda oportunidad; el reloj vuelve a su hora de salida y las monedas, al monedero.
 - **Dónde salen**: donde «tocar el mapa». Partida, Campaña y jefe, repaso, reto diario, salas, batalla, clase, deberes y El Gran Viaje (casilla, estación, ballena y Gran Estrella). **No** en Contrarreloj, ni en la Escalera, ni en los minijuegos.
 - **Mezcla**: en una partida **solo de Tictac y Hucha**, 4 de cada 10 (ver «Cuántas salen»). En una mezcla con otros planetas son un formato nuevo más, dentro del 30 % y sin ir dos seguidas, y no cuentan como «de tocar».
@@ -227,7 +227,7 @@ Las medidas están en `DIAL`: la corta lleva el asa a la mitad del radio y la la
 - `touch-action: none` **solo en la esfera**: fuera de ella la página se desplaza como siempre. Se usa `setPointerCapture`; un segundo dedo se ignora; si el sistema corta el gesto (`pointercancel`), se queda en la última marca.
 - **Digital**: dos cifras grandes con sus botones encima y debajo. Horas y minutos van por separado y dan la vuelta (`turnDigits`), así que pasar de :55 a :00 no cambia la hora. Con salto de 1 hay además botones de 10 (`digitSteps`). En `digital24`, dos cifras siempre («09:05», `clockDigits`).
 - **Corregir**: la hora puesta se queda en gris, a rayas y con ✗; las agujas van por el camino más corto hasta la buena (`shortestTurn` hacia `nearestRight(solution, answer)`) y acaban en verde con ✓. Con movimiento reducido, sin animar: las dos posiciones a la vez.
-- **Teclado**: cada aguja es un `role="slider"` (`aria-label` «Aguja de las horas, la corta»). ↑ y → adelantan, ↓ y ← atrasan; Re Pág y Av Pág, 15 minutos (o el salto, si es mayor); Inicio, la larga a las 12. En el digital, `role="spinbutton"` y también se escriben cifras. Intro comprueba.
+- **Teclado**: cada aguja es un `role="slider"` (`aria-label` «Aguja de las horas, la corta»). ↑ y → adelantan, ↓ y ← atrasan; Re Pág y Av Pág, 15 minutos (o el salto, si es mayor); Inicio, la larga a las 12. En el digital, `role="spinbutton"` y también se escriben cifras. Intro comprueba, y `C` también (se ve en el botón).
 - **Lector de pantalla**: `aria-valuetext` es `sayClock(q.hands, n)`: «larga en el 4, corta entre el 5 y el 6», o la hora si `say` es `time`. Al corregir, `handsVerdict`. **Nunca** se escribe la hora en letra en la pantalla antes de corregir si `say` es `place`.
 
 ## 8. Pagar: pantalla
@@ -241,7 +241,7 @@ Las medidas están en `DIAL`: la corta lleva el asa a la mitad del radio y la la
 - El arrastre no puede impedir desplazar la página: empieza en una pieza y con 8 px de recorrido; `touch-action: none` solo en las piezas.
 - Un dedo que tiembla no arrastra: si al levantarlo no ha pasado de 24 px, es un toque y la moneda se pone igual. En − y +, lo mismo hasta 16 px fuera del botón. Se cuenta al levantar el dedo, no en el `click`, que en un móvil no llega si el dedo se mueve o aprieta mucho rato.
 - **Corregir**: la bandeja se queda como estaba con su suma y ✓ o ✗, la frase, y debajo la forma buena dibujada (`solution.way`). Si ha acertado, no se enseña otra.
-- **Teclado**: monedero y bandeja son dos listas de botones. Intro o espacio pone o quita; `+` y `-` sobre un montón ponen y quitan una; Supr en la bandeja quita. Al vaciarse una clase de la bandeja, el foco pasa a la siguiente o al monedero.
+- **Teclado**: monedero y bandeja son dos listas de botones. Intro o espacio pone o quita; `+` y `-` sobre un montón ponen y quitan una; Supr en la bandeja quita. Al vaciarse una clase de la bandeja, el foco pasa a la siguiente o al monedero. `C` comprueba, esté el foco donde esté: con un panel táctil el botón queda a media pantalla de las monedas.
 - **Lector de pantalla**: el montón se llama «Moneda de 2 euros, quedan 3» (`pieceName`). Tras cada cambio, `sayTray(piezas, q.hands)`: «En la bandeja: 1 moneda de 2 euros y 2 monedas de 20 céntimos. En total, 2,40 €.» (el total, solo si se ve).
 
 ## 9. Lo común a las dos pantallas

@@ -244,6 +244,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-gran__medio { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; }
 .tor-gran .qcard { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1rem; padding: 3.6rem 2rem 1.6rem; overflow: hidden; }
 .tor-gran .qcard__top { position: absolute; left: 1.6rem; top: 1.2rem; font-size: 1.2rem; }
+.tor-gran .qcard__top .chip { font-size: 1em; }
 .tor-gran .qcard__text { min-height: 0; font-size: 3.2rem; line-height: 1.15; }
 .tor-gran .qcard.has-pic .qcard__text { font-size: 2.3rem; }
 .tor-gran .qcard__pic { flex: 1; min-height: 0; height: auto; }
@@ -396,7 +397,6 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-asi__total b { display: block; font: 700 var(--fs-xl)/1.2 var(--font-display); color: #FFD34D; }
 .tor-asi__total span { font: 700 var(--fs-xs)/1.35 var(--font-body); }
 .tor-asi__gente { margin: .5rem 0 0; font: 700 var(--fs-2xs)/1.35 var(--font-body); color: var(--text-dim); text-align: center; }
-.tor-ajustes .modal__body { max-height: 70vh; overflow-y: auto; }
 
 .high-contrast .tor-duelo, .high-contrast .tor-cruce, .high-contrast .tor-gran__ops li { outline: .16rem solid #fff; outline-offset: -.16rem; }
 .high-contrast .tor-gran__ops .is-buena { outline-width: .4rem; color: #fff; }

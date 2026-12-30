@@ -15,6 +15,7 @@ import { Content, Prompt, Pill, crewOf, demoBox, mapaOf } from './piezas.js';
 
 export const id = 'fila';
 const LETTERS = ['A', 'S', 'D', 'G', 'H'];
+const SLIP = 24;                  // lo que puede resbalar un toque sin ser un arrastre, como las monedas (docs/HACER.md): el panel táctil y los dedos pequeños tiemblan
 
 export const demo = ({ mapa }) => demoBox('fila', [tugEl(mapa, { crew: ['lumi', 'lumi'] }), ...[1, 2, 3].map((n) => h('span', { class: ['vm-wagon', `vm-demo__w${n}`] }, h('b', String(n))))]);
 export function finale({ mapa, well, crew }) {
@@ -65,7 +66,7 @@ export function mount(stage, env) {
     const move = (ev) => {
       if (!drag) return;
       const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) < 9) return;
+      if (!drag.moved && Math.hypot(dx, dy) < SLIP) return;
       if (!drag.ghost) { drag.moved = true; const r = node.getBoundingClientRect(); drag.ghost = node.cloneNode(true); drag.ghost.classList.add('vm-tile--ghost'); drag.ghost.setAttribute('aria-hidden', 'true'); Object.assign(drag.ghost.style, { width: `${r.width}px`, height: `${r.height}px`, left: `${r.left - env.layer.getBoundingClientRect().left}px`, top: `${r.top - env.layer.getBoundingClientRect().top}px` }); env.layer.append(drag.ghost); node.classList.add('is-lifted'); }
       ev.preventDefault(); drag.ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(4deg) scale(1.05)`;
       const i = at(ev); if (i !== drag.over) { spots[drag.over]?.classList.remove('is-over'); drag.over = i; if (i >= 0 && !own.fixed[i]) spots[i].classList.add('is-over'); }

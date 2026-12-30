@@ -66,7 +66,7 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
   const min = (patch) => online.BOARD_CONFIG.emblems.map((n) => online.minutesOf({ ...base, ...patch }, n));
   assert.deepEqual(min({}), [35, 45, 60]);
   assert.deepEqual(min({ quick: true }), [30, 35, 45]);
-  assert.deepEqual(min({ surprise: false, minis: false }), [50, 65, 80]);
+  assert.deepEqual(min({ surprise: false, minis: false }), [50, 60, 85]);
   assert.deepEqual(min({ clock: 30 }), [30, 30, 30], 'con reloj, lo que diga el reloj');
   assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [25, 30, 35, 45, 50]);
   assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');

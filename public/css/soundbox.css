@@ -47,8 +47,8 @@
 .high-contrast .soundbox__btn { --btn-bg: #0B3F7D; --btn-hi: #0B3F7D; --btn-lo: #000; }
 .high-contrast .soundbox__btn.is-playing { --btn-bg: #7C2D12; --btn-hi: #7C2D12; }
 
-.qcard.has-sound .qcard__text { min-height: 1.3em; }
-.qcard.has-sound .qcard__pic { --qpic: clamp(6.5rem, 20vh, 13rem); }       /* el botón se queda parte del alto que tenía la imagen */
+.qcard.has-sound .qcard__text { min-height: var(--g-ask-h, 1.3em); }
+.qcard.has-sound .qcard__pic { --qpic: min(var(--g-pic, 13rem), clamp(6.5rem, 20vh, 13rem)); }       /* el botón se queda parte del alto que tenía la imagen */
 .soundbox__skip { margin-block: -.3rem; }
 @media (max-width: 40rem) {
   .has-qimg .qcard.has-sound .qcard__pic { --qpic: 6.5rem; }

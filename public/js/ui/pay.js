@@ -42,7 +42,7 @@ export function PayBoard(o = {}) {
   const line = h('p.hnd-say'), good = h('div.pay__good'), after = h('div.pay__after', line, good), votesBox = h('div.clk__votes');
   const stage = h('div.pay', tray, wallet, after, votesBox);
   after.hidden = true; votesBox.hidden = true;
-  const shell = boardShell(o, { t: 'pay', label: 'Paga con monedas', body: stage, hint: 'Toca las monedas para ponerlas en la bandeja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Todo ha vuelto al monedero.'); }, check: () => el.check() });
+  const shell = boardShell(o, { t: 'pay', checkKey: 'C', label: 'Paga con monedas', body: stage, hint: 'Toca las monedas para ponerlas en la bandeja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Todo ha vuelto al monedero.'); }, check: () => el.check() });
   const { el } = shell;
   const active = () => ready && !o.readOnly && !locked && !revealed;
   const play = (name, opts) => { if (o.sound !== false) sfx.play(name, opts); };

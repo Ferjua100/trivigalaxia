@@ -152,7 +152,7 @@
 .rd-info p { margin: 0; font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text-dim); }
 
 /* la ventana del navegador en el portátil del colegio (unos 600 px de alto): todo a la vista, sin bajar */
-@media (min-width: 60rem) and (max-height: 46rem) {
+@media (min-width: 60rem) and (max-height: 46rem), (min-width: 75rem) and (max-height: 49rem) {
   .rd, .rd__grid { gap: .7rem; }
   .rd.view { padding-block: 1rem .7rem; }
   .rd .screen-head { min-height: 0; }

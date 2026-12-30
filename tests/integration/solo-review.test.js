@@ -57,7 +57,7 @@ test('partida de repaso: solo preguntas falladas; salen de la lista al acertarla
   assert.equal(first.game.powerups.allowed, true);
   const one = await playToEnd(client, first.question);
   assert.deepEqual(one.questions.map((q) => q.id).sort(), failed);
-  assert.ok(one.questions.every((q) => q.timeLimitMs === [25_000, 20_000, 15_000][q.d - 1]));
+  assert.ok(one.questions.every((q) => q.timeLimitMs === [25_000, 20_000, 20_000][q.d - 1]));
   assert.deepEqual(one.end.summary.review, { cleared: 0, remaining: 3 });
   assert.deepEqual(one.end.summary.earnings, { answerCoins: 3, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 10 + 15 + 20, completionXp: 0 });
   assert.equal((await review()).pending, 3);

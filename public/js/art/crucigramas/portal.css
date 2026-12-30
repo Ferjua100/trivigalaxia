@@ -24,7 +24,7 @@
 .cru-juego--trivia .es-cohete { --x: 400; --y: 34; --w: 104; animation: cru-vuela 8s ease-in-out infinite; }
 .cru-juego--trivia .es-duda { --x: 226; --y: 46; --w: 128; animation: cru-late-suave 4s ease-in-out infinite; }
 .cru-juego--trivia .es-lumi { --x: 242; --y: 176; --w: 172; }
-.cru-juego--crosswords .es-noria { --x: 58; --y: 182; --w: 138; transform-origin: 50% 50%; animation: cru-rueda 30s linear infinite; }
+.cru-juego--crosswords .es-noria { --x: 58; --y: 182; --w: 138; transform-origin: 50% 50%; animation: cru-noria-portada 30s linear infinite; }
 .cru-juego--crosswords .es-robot { --x: 540; --y: 214; --w: 82; animation: cru-saluda 2.8s ease-in-out infinite; }
 .cru-juego--crosswords .es-fichas { --x: 150; --y: 62; --w: 290; animation: cru-late-suave 5s ease-in-out infinite; }
 .cru-juego--crosswords .es-lumi { --x: 312; --y: 254; --w: 140; }
@@ -41,7 +41,7 @@
 @keyframes cru-flota-suave { 50% { transform: translateY(-6%) rotate(3deg); } }
 @keyframes cru-vuela { 50% { transform: translate(8%, -10%) rotate(5deg); } }
 @keyframes cru-late-suave { 50% { transform: translateY(-2%) scale(1.02); } }
-@keyframes cru-rueda { to { transform: rotate(360deg); } }
+@keyframes cru-noria-portada { to { transform: rotate(360deg); } }
 @keyframes cru-saluda { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
 .cru-juego__pie { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem 1rem; padding: .95rem 1.2rem 1.15rem; background: var(--pie); box-shadow: 0 -.3rem 0 var(--borde); }
 .cru-juego__nombre { font: 600 clamp(1.6rem, 1.2rem + 1.5vw, 2.5rem)/1 var(--font-display); }

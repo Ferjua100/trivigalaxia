@@ -9,13 +9,13 @@ export const MASCOT_NAME = 'Lumi';
 // ---------- Dificultad ----------
 // d = 1 (1.º-2.º), 2 (3.º-4.º), 3 (5.º-6.º), 4 (Experto: para retarse, más allá de 6.º). 'auto' = adaptativa.
 // Experto (decisión del dueño): nadie empieza en él por su curso (gradeToDifficulty no llega a 4); se elige
-// o se alcanza acertando con la Automática. Tiene 20 s (no 15) porque sus preguntas son de pensar
-// (cálculos de varios pasos, razonamiento) y algo más largas: la dificultad está en la pregunta, no en leer
-// deprisa. El bonus de velocidad (fracción del tiempo que queda) sigue topado en +50 %.
+// o se alcanza acertando con la Automática. La dificultad está en la pregunta, no en leer deprisa: por eso ninguna
+// baja de 20 s. Difícil tenía 15 y, con el panel táctil de un portátil, casi todo se iba en leer (decisión del dueño).
+// El bonus de velocidad (fracción del tiempo que queda) sigue topado en +50 %.
 export const DIFFICULTIES = {
   1: { id: 1, key: 'facil', name: 'Fácil', grades: '1.º y 2.º', ages: '6-8 años', seconds: 25, mult: 1, icon: '🌱' },
   2: { id: 2, key: 'media', name: 'Media', grades: '3.º y 4.º', ages: '8-10 años', seconds: 20, mult: 1.5, icon: '🚀' },
-  3: { id: 3, key: 'dificil', name: 'Difícil', grades: '5.º y 6.º', ages: '10-12 años', seconds: 15, mult: 2, icon: '🔥' },
+  3: { id: 3, key: 'dificil', name: 'Difícil', grades: '5.º y 6.º', ages: '10-12 años', seconds: 20, mult: 2, icon: '🔥' },
   4: { id: 4, key: 'experto', name: 'Experto', grades: 'Para retarse (más allá de 6.º)', ages: '11+ y adultos', seconds: 20, mult: 2.5, icon: '🎓' },
 };
 /** Ids de dificultad numéricos en orden: [1, 2, 3, 4]. Úsalo en vez de escribir la lista a mano. */

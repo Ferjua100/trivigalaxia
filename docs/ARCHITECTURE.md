@@ -73,7 +73,7 @@ cierra ordenadamente (deja de escuchar → tareas de cierre de las áreas, con l
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
 (JSON máx. 100 kB; las fotos de `/api/custom-images` y los sonidos de `/api/custom-sounds` los lee su ruta con `readBinary`, máx. 150 y 380 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
-`GET /img/foto/:id` y `GET /snd/audio/:id` (fotos y sonidos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
+`GET /img/foto/:id` y `GET /snd/audio/:id` (fotos y sonidos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión; sale con la lista de los módulos del arranque, `lib/preloads.js`, docs/CLIENT.md §14) → 404 →
 manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
 
 ### Configuración (`server/config.js`)

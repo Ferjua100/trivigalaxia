@@ -5,6 +5,7 @@
 
 import { h, mount, fx, animate, plural, reducedMotion } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
+import { isRushed, secondsHint } from '/shared/tiempos.js';
 import { Button, IconButton, Panel, Stage, Segmented, Switch, TextField, SpeechBubble, DifficultyIcon, openModal, toast, glyph, Skeleton } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
@@ -124,7 +125,10 @@ export function LobbyScreen(env) {
     const patch = {};
     const packsBox = h('div.clase-cfg__packs', Skeleton({ variant: 'block', height: '5rem' }));
     const selected = new Set(cfg.packIds);
-    const field = (label, iconName, control) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control);
+    const field = (label, iconName, control, hint) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control, hint ?? null);
+    const secsHint = h('span.clase-field__hint');
+    const paintSecs = (n) => { secsHint.textContent = secondsHint(n); secsHint.classList.toggle('is-rushed', isRushed(n)); };
+    paintSecs(cfg.seconds);
     const title = TextField({ label: 'Nombre de la clase', value: cfg.title ?? '', maxLength: 40, placeholder: 'Por ejemplo: 4.º B · Repaso', onInput: (v) => { patch.title = v.trim().replace(/\s+/g, ' '); } });
     const teamCount = Segmented({ size: 'sm', fill: true, label: 'Número de equipos', value: cfg.teamCount, options: [2, 3, 4].map((n) => ({ value: n, label: `${n} equipos` })), onChange: (v) => { patch.teamCount = v; } });
     const teamRow = h('div.clase-field.clase-field--sub', teamCount); teamRow.hidden = !cfg.teams;
@@ -132,7 +136,7 @@ export function LobbyScreen(env) {
       title,
       field('Contenido', 'planeta', packsBox),
       field('Preguntas', 'misiones', Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: cfg.questionCount, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { patch.questionCount = v; } })),
-      field('Tiempo para contestar', 'cronometro', Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: cfg.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { patch.seconds = v; } })),
+      field('Tiempo para contestar', 'cronometro', Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: cfg.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { patch.seconds = v; paintSecs(v); } }), secsHint),
       field('Dificultad', 'cerebro', Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: cfg.difficulty, options: diffChoices(DifficultyIcon), onChange: (v) => { patch.difficulty = v; } })),
       field('Ritmo', 'reloj', Segmented({ size: 'sm', fill: true, label: 'Ritmo', value: cfg.pace, options: [{ value: 'auto', label: PACE_NAME.auto }, { value: 'manual', label: PACE_NAME.manual }], onChange: (v) => { patch.pace = v; } })),
       h('div.clase-field', Switch({ checked: cfg.teams, label: 'Jugar por equipos', onChange: (v) => { patch.teams = v; teamRow.hidden = !v; } })), teamRow);

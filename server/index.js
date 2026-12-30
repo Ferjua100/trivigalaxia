@@ -5,7 +5,7 @@
 //   ... await srv.close();
 // Ejecutado directamente (`node server/index.js`) arranca con la configuración del entorno.
 import http from 'node:http';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -14,6 +14,7 @@ import { createContext, closeContext } from './lib/context.js';
 import { VIEWS_VERSION } from '../shared/version.js';
 import { AppError, errors, isAppError, toErrorResponse } from './lib/errors.js';
 import { toIso } from './lib/dates.js';
+import { startupModules, wantsPreloads, withPreloads } from './lib/preloads.js';
 import { requestHost } from './auth/middleware.js';
 import { createApiRouter } from './routes/index.js';
 import { WS_PATH } from './realtime/gateway.js';
@@ -132,8 +133,25 @@ function soundHandler(ctx) {
 /** Lo que ve en cualquier pantalla una pestaña anterior (ui/update.js existe desde los formatos nuevos). */
 const OUTDATED_VIEW = "import { NewVersion } from '/js/ui/index.js';\nexport default () => NewVersion();\n";
 
+/** index.html tal cual (`plain`) y con la lista de lo que hay que bajar para arrancar (`full`, lib/preloads.js); null si no hay cliente. En producción se hace una vez. */
+function indexPage(config) {
+  const file = join(config.PUBLIC_DIR, 'index.html');
+  const build = () => {
+    const plain = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    return { plain, full: plain && withPreloads(plain, startupModules(config)) };
+  };
+  if (!config.isProduction) return build;
+  const page = build();
+  return () => page;
+}
+
 /** Sirve public/ y, para las rutas de la SPA (sin extensión), index.html. */
 function mountStatic(app, config) {
+  const page = indexPage(config);
+  const sendIndex = (req, res, next) => {
+    const html = page()[wantsPreloads(req) ? 'full' : 'plain'];
+    return html === null ? next(errors.notFound()) : res.type('html').set('Cache-Control', REVALIDATE).vary('User-Agent').send(html);
+  };
   const setHeaders = (res, filePath) => res.set('Cache-Control', cacheControlFor(filePath, config.isProduction));
   app.use('/shared', express.static(config.SHARED_DIR, { index: false, fallthrough: false, setHeaders }));
   // Una pestaña de la versión anterior no puede abrir las pantallas de esta: que recargue (shared/version.js).
@@ -141,13 +159,12 @@ function mountStatic(app, config) {
     if (req.query.v === VIEWS_VERSION || !existsSync(join(config.PUBLIC_DIR, 'js', 'views', `${req.params.file}.js`))) return next();
     return res.type('text/javascript').set('Cache-Control', REVALIDATE).send(OUTDATED_VIEW);
   });
-  app.use(express.static(config.PUBLIC_DIR, { index: 'index.html', setHeaders }));
-  const indexFile = join(config.PUBLIC_DIR, 'index.html');
+  app.get(['/', '/index.html'], sendIndex);
+  app.use(express.static(config.PUBLIC_DIR, { index: false, setHeaders }));
   app.get('*', (req, res, next) => {
     // Un archivo que no existe (con extensión) es un 404 de verdad, no la SPA.
-    if (extname(req.path) || req.path.startsWith(WS_PATH) || !existsSync(indexFile)) return next(errors.notFound());
-    res.set('Cache-Control', REVALIDATE);
-    return res.sendFile(indexFile);
+    if (extname(req.path) || req.path.startsWith(WS_PATH)) return next(errors.notFound());
+    return sendIndex(req, res, next);
   });
 }
 

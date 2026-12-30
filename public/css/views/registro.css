@@ -337,3 +337,27 @@
 .registro-help { margin: 0; padding: 0 0 0 1.2rem; display: flex; flex-direction: column; gap: .6rem; text-align: left; line-height: 1.45; }
 .registro-help b { font-weight: 800; }
 @media (max-width: 30rem) { .registro-code__sep { display: none; } .registro-code__value { gap: .25em .35em; } }
+
+/* ================================================================== */
+/* PORTÁTIL ESCOLAR CON LA BARRA DEL NAVEGADOR (de 585 a 730 de alto)  */
+/* ================================================================== */
+/* Los botones siempre a la vista. Cada paso cabe entero; si algo lo alarga (un aviso, la letra grande)
+   pasa por debajo de ellos. En el código no: taparían la casilla que hay que marcar, y sin ella el botón no sirve */
+@media (min-width: 56rem) and (max-height: 49rem) {
+  .registro-top { min-height: 3rem; }
+  .registro-panel { --panel-pad: .8rem 1.25rem; gap: .5rem; background-color: var(--surface-solid); }
+  .registro-content, .registro-step { gap: .5rem; }
+  .registro-steps__name, .registro-sub, .registro-tip__more { display: none; }
+  .registro-step .field__box { min-height: 3.1rem; } .registro-step .field__input { height: 3.1rem; }
+  .registro-tip { align-items: center; padding-block: .4rem; }
+  .registro-ideas { gap: .2rem; } .registro-ideas__list { flex-wrap: nowrap; } .registro-idea { flex: 1 1 auto; justify-content: center; padding-inline: .5rem; font-size: var(--fs-sm); }
+  .registro-footer > .btn--lg { --btn-h: 3.3rem; }
+  .registro-scene:not(.registro-scene--code) .registro-footer { position: sticky; bottom: 0; z-index: 3; margin: 0 -.5rem -.3rem; padding: .3rem .5rem .6rem; border-radius: 0 0 var(--r-lg) var(--r-lg); background-color: inherit; }
+  .registro-scene .registro-step :is(input, button) { scroll-margin-bottom: 6rem; }
+  .registro-step .field__hint:empty { display: none; }
+  .registro-footer--stack { flex-flow: row wrap; gap: 0 var(--sp-3); } .registro-footer--stack > .btn--lg { flex: 1 1 auto; --btn-px: .8rem; }
+  .registro-footer--stack .registro-links { flex: 0 1 auto; gap: 0 .8rem; } .registro-footer--stack .link-btn { font-size: var(--fs-sm); }
+  .registro-scene--code .registro-steps-wrap { display: none; } .registro-scene--code .registro-body { grid-template-columns: 13rem minmax(0, 1fr); } .registro-scene--code .registro-guide__bubble { font-size: var(--fs-md); }
+  .registro-code { gap: .5rem; }
+  .registro-code__ticket { flex-flow: row wrap; justify-content: space-between; padding: .5rem 1.2rem .65rem; } .registro-code__value { order: 1; flex: 1 0 100%; }
+}

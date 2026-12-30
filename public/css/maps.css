@@ -197,14 +197,14 @@
   .tmap__tools .tmap__all .btn__label { white-space: normal; font-size: .82rem; line-height: 1; }
   .tmap-box:has(> .tmap__tools) > .tmap__line { padding-right: 0 !important; justify-content: center; }
   .gplay.has-format[data-format='tap'] { --tap-w: calc((100vh - 10.9rem) * var(--map-ar, 1.333) + 3.6rem); }
-  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__stage { padding: 2.1rem clamp(1rem, 2vw, 2.4rem) .8rem; align-items: stretch; }
-  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col { display: grid; max-width: 118rem; grid-template-columns: minmax(19rem, 1fr) minmax(0, var(--tap-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: 1rem; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__stage { padding: var(--g-top, 2.1rem) clamp(1rem, 2vw, 2.4rem) var(--g-low, .8rem); align-items: stretch; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col { display: grid; max-width: 118rem; grid-template-columns: minmax(19rem, 1fr) minmax(0, var(--tap-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: var(--g-gap, 1rem); }
   .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col > * { grid-column: 1; min-width: 0; }
-  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding: 1.3rem 1.3rem 1.9rem; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding-inline: 1.3rem; padding-block: var(--g-card, 1.3rem 1.9rem); }
   .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col :is(.partida-answers, .sala-answers) { grid-column: 2; grid-row: 1 / -1; }
-  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: .7rem; }
-  .gplay.has-format[data-format='tap']:not(.is-board) .qcard .qcard__text { font-size: clamp(1.35rem, 1rem + 1.1vw, 2.2rem); }
-  .gplay.has-format[data-format='tap']:not(.is-board) .fmt-actions { order: -1; flex: 1 1 100%; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: var(--g-gap, .7rem); }
+  .gplay.has-format[data-format='tap']:not(.is-board) .qcard .qcard__text { font-size: var(--g-ask, clamp(1.35rem, 1rem + 1.1vw, 2.2rem)); }
+  .gplay.has-format[data-format='tap']:not(.is-board) .fmt-actions { order: -1; flex: 1 1 100%; } .gplay.has-format[data-format='tap']:not(.is-board) .fmt__check { --btn-px: .8rem; flex: 0 1 17rem; min-width: 0; }
   .gplay.has-format[data-format='tap']:not(.is-board) .pwbar { flex-wrap: wrap; justify-content: center; gap: .55rem .5rem; }
   /* sala y clase: lo mismo, y a la derecha queda sitio para la clasificación en vivo */
   .gplay.sala.has-format[data-format='tap']:not(.is-board) .gplay__col { max-width: min(118rem, 100% - 7.4rem); margin-inline: 0 auto; }
@@ -212,7 +212,7 @@
   .gplay.sala.has-format[data-format='tap']:not(.is-board) .sala-statusbox { flex: 1 1 100%; }
   .gplay.has-format[data-format='tap'] :is(.gplay__side, .pwbar__label) { display: none; }
   .gplay.has-format[data-format='tap'] .partida-boss { position: static; transform: none; grid-row: 1; width: auto; flex-direction: row; text-align: left; padding: .5rem 1rem .5rem .6rem; }
-  .gplay.has-format[data-format='tap'] .partida-boss__art { width: 3.6rem; height: 3.6rem; }
+  .gplay.has-format[data-format='tap'] .partida-boss__art { width: var(--g-boss, 3.6rem); height: var(--g-boss, 3.6rem); }
   .gplay.has-format[data-format='tap'] .partida-boss__info { justify-items: stretch; }
 }
 

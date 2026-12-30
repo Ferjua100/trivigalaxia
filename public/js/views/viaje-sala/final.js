@@ -54,7 +54,7 @@ export function FinalScreen(env) {
   const el = h('div.via-final');
   Promise.all(['/css/tablero.css', '/css/views/sala.css'].map((c) => useCss(c))).then(() => {
     if (dead) return;
-    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, beside, extra: h('div.via-final__extra', mine, prizes, status), buttons: [emotes.el, again, leave] });
+    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, beside, extra: h('div.via-final__extra', mine, prizes), buttons: [emotes.el, status, again, leave] });
     layer.classList.add('via-vic');
   });
   ctx.session.refresh?.();

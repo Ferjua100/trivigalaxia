@@ -392,7 +392,7 @@ Ejemplos reales de una partida (`question` → cuerpo de `POST /api/games/curren
 ```
 
 - **Solo es acierto si está todo bien.** Con parte bien al unir u ordenar, `points` = base × dificultad × `share` (el doble con «Doble»), sin rapidez ni racha.
-- **Tiempo**: ×2 al unir y ordenar, ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
+- **Tiempo**: ×2,5 al unir, ×2 al ordenar y ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
 - **Escudo**: el primer fallo llega con `retry: true`, `share: null` y `near: false`: no se dice qué estaba bien.
 - `lastQuestion` y `summary.answers` llevan los mismos campos, en el mismo orden en que se sirvieron: `answerText(respuesta, respuesta.answer)` da el texto.
 
@@ -530,7 +530,7 @@ distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo ele
 
 ### `GET /api/auth/available?username=<apodo>`
 
-¿Se puede usar este apodo? Siempre `200`. Límite: 60/min por IP.
+¿Se puede usar este apodo? Siempre `200`. Límite: 600/min por IP (una clase entera creando su cuenta sale por la misma, y se pregunta mientras se escribe).
 
 ```json
 {"available":true}
@@ -1449,7 +1449,7 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 - **Tiempo**: lo lleva el servidor. `question.timeLimitMs` es el total y `question.remainingMs` lo
   que queda **en el momento de la respuesta**: el cliente cuenta hacia atrás desde ahí con su propio
   reloj (no compares con `serverTime`). Límite por dificultad de la pregunta (`DIFFICULTIES[d].seconds`):
-  25 s / 20 s / 15 s / 20 s (Experto: preguntas de pensar, ver `shared/constants.js`). Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
+  25 s / 20 s / 20 s / 20 s (ver `shared/constants.js`), por lo que pida su formato (`timeFactor`). Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
   respuesta que llega hasta **1,5 s** después del límite todavía vale; más tarde cuenta como tiempo
   agotado (fallo) aunque fuese la correcta.
 - **Puntos**: `pointsForAnswer` de `shared/constants.js` (dificultad, rapidez y combo desde la 3.ª
@@ -4228,7 +4228,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 |---|---|
 | `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
 | `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages, sound }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida), `"truefalse"` (`options: null`), `"match"`, `"order"` o `"write"` (con sus campos, §0.5; el mismo orden para todos); imágenes, §0.4; sonido, §0.6 |
-| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, ×2 al unir y ordenar y ×1,5 al escribir. Con sonido, `startedAt` es **posterior** al comienzo de la fase: ahí empieza a correr el reloj |
+| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, por lo que pida su formato (`timeFactor` de `shared/formats.js`). Con sonido, `startedAt` es **posterior** al comienzo de la fase: ahí empieza a correr el reloj |
 | `leadMs` | margen para oír el sonido entre `room.phaseStartedAt` y `startedAt` (`0` sin sonido). `room.phaseDurationMs` = `leadMs` + `durationMs` |
 | `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
 | `reveal` | **solo desde la fase `reveal`** (ver abajo) |

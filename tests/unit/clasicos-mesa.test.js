@@ -13,10 +13,11 @@ globalThis.document ??= { documentElement: { classList: { contains: () => false 
 
 const V = '../../public/js/views/clasicos-sala/';
 const C = await import('../../shared/clasicos/calculo.js');
-const { beamTo, layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
+const { layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
 const { createFlights, dealStep, queueOf, DEAL_MS } = await import(`${V}animar.js`);
 const { canSayLast, catchable, lastMove, nextWindow } = await import(`${V}ultima.js`);
-const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, turnOf, whole } = await import(`${V}voz.js`);
+const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, whole } = await import(`${V}voz.js`);
+const { beamTo, turnOf } = await import(`${V}turno.js`);
 const { ANIM, EVENTS } = await import('../../shared/clasicos/online.js');
 const { deck } = await import('../../shared/clasicos/cartas.js');
 const { EXAMPLES } = await import('../../public/dev/clasicos-ejemplos.js');

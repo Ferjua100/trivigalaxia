@@ -389,9 +389,9 @@ En todos, `own.done`: ya no puede hacer más en este tramo. Los ejemplos complet
 | `caza` | `{ round, rounds, question, firstMs, everyMs, missed: [i], caught: i\|null, tries, points, done }`; `question.options` y `optionImages`, siempre | `{}` | `{ i }` |
 
 - **`cielo`**: cada uno, de 2 a 5 frases, las que dé tiempo a leer. `light`: la media de los conectados; quien no ha tocado nada cuenta la mitad (en `motor`, cero). Al final se junta: `well` igual para todos.
-- **`fila`**: grupos de 2 y 3 si son 5, de 3 y 3 si son 6. La pregunta, con más tarjetas que gente. `put` en un hueco ocupado: si las dos son tuyas se cambian; si no, no pasa nada. Listos cuando han pulsado **todos** los del grupo que no están quietos (§13, B); mover algo los quita. `wrong`: «Algo no encaja», las buenas quedan en `fixed`. No se dice quién ha puesto cada tarjeta. `free`: las de quien lleva 8 s sin tocar o se ha caído.
-- **`luces`**: dos tramos de 14 s; en Fácil, **una** ronda que dura los dos (si todos están en Fácil, un solo tramo de 28 s). `good`: ha apagado la buena y esa ronda no cuenta. `forgiven`: en Fácil, la primera de la partida (`game.forgiven`) se perdona.
-- **`estrellas`**: tramos `mirar` (9-14 s, el que más necesite) y `jugar`. Las caras viajan siempre: la pantalla las tapa. Al volver de una pausa o de una caída las enseña otros 3 s y quedan 10 al menos.
+- **`fila`**: 40 s (45 en Fácil), para que quepa un segundo intento. Un toque que resbala menos de 24 px coge la tarjeta; con más, se arrastra. Grupos de 2 y 3 si son 5, de 3 y 3 si son 6. La pregunta, con más tarjetas que gente. `put` en un hueco ocupado: si las dos son tuyas se cambian; si no, no pasa nada. Listos cuando han pulsado **todos** los del grupo que no están quietos (§13, B); mover algo los quita. `wrong`: «Algo no encaja», las buenas quedan en `fixed`. No se dice quién ha puesto cada tarjeta. `free`: las de quien lleva 8 s sin tocar o se ha caído.
+- **`luces`**: dos tramos de 18 s; en Fácil, **una** ronda que dura los dos (si todos están en Fácil, un solo tramo de 28 s). `good`: ha apagado la buena y esa ronda no cuenta. `forgiven`: en Fácil, la primera de la partida (`game.forgiven`) se perdona.
+- **`estrellas`**: tramos `mirar` (9-14 s, el que más necesite) y `jugar` (28 s). Las caras viajan siempre: la pantalla las tapa. Al volver de una pausa o de una caída las enseña otros 3 s y quedan 10 al menos.
 - **`caza`**: el cometa `i` sale a los `firstMs + i × everyMs`; antes no vale. Al final quedan quietos.
 
 ### 8.3 Pantallas de los minijuegos (D)
@@ -585,27 +585,27 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 - **«Estrellas dormidas»**: para mirar, 3 s por pareja (9 s con tres, 12 con cuatro) y hasta 14 si hay mucho que leer.
 - **Se proponen 3 emblemas** a todo el mundo (antes, 4 de Media en adelante).
 - **Un reloj cuando sois cinco o seis** (`CROWD`): al llegar la quinta persona a la espera se pone solo el de 40 min (`room.clockAuto: true`, y `config.clock` cambia de verdad) y se quita si volvéis a ser menos. También se quita al encender la partida rápida, que ya acorta, y vuelve si se apaga. En cuanto quien manda toca el reloj, manda lo suyo y no se vuelve a proponer. La partida rápida viene apagada: el número justo es la regla.
-- **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. Minutos de media a 3 · 4 · 6 emblemas:
+- **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. Medido otra vez el 27-dic, con las preguntas y los minijuegos más largos. Minutos de media a 3 · 4 · 6 emblemas:
 
   | Jugadores | Con todo | Con todo, partida rápida | Solo el tablero |
   |---|---|---|---|
-  | 2 | 23 · 29 · 36 | 19 · 22 · 28 | 29 · 35 · 45 |
-  | 3 | 30 · 36 · 49 | 24 · 28 · 37 | 39 · 50 · 63 |
-  | 4 | 36 · 45 · 61 | 30 · 36 · 46 | 48 · 64 · 78 |
-  | 5 | 44 · 54 · 74 | 35 · 42 · 57 | 62 · 75 · 99 |
-  | 6 | 49 · 61 · 81 | 40 · 50 · 66 | 69 · 87 · 118 |
+  | 2 | 24 · 31 · 39 | 19 · 22 · 28 | 30 · 37 · 46 |
+  | 3 | 29 · 38 · 48 | 25 · 29 · 38 | 41 · 51 · 64 |
+  | 4 | 35 · 46 · 60 | 31 · 37 · 46 | 50 · 62 · 85 |
+  | 5 | 44 · 58 · 74 | 37 · 45 · 58 | 63 · 76 · 105 |
+  | 6 | 51 · 63 · 83 | 41 · 50 · 67 | 71 · 89 · 121 |
 
   Una de cada diez pasa en un tercio de la media. Con 3 emblemas y cinco o seis personas, según lo que se ponga de serie (entre paréntesis, cuántas acaban en la Gran Estrella; las demás, por emblemas):
 
   | | 5 jugadores | 6 jugadores |
   |---|---|---|
-  | Sin nada | 43-44 min (todas) | 47-49 min (todas) |
-  | Reloj de 30 | 31 min (17-23 %) | 32 min (6-8 %) |
-  | **Reloj de 40** (lo elegido) | 38 min (59 %) | 41 min (32 %) |
-  | Partida rápida | 35 min (todas) | 40 min (todas) |
-  | Partida rápida y reloj de 40 | 34 min (88 %) | 39 min (68 %) |
+  | Sin nada | 44 min (todas) | 51 min (todas) |
+  | Reloj de 30 | 31 min (11 %) | 32 min (2 %) |
+  | **Reloj de 40** (lo elegido) | 39 min (52 %) | 41 min (36 %) |
+  | Partida rápida | 37 min (todas) | 41 min (todas) |
+  | Partida rápida y reloj de 40 | 36 min (80 %) | 39 min (51 %) |
 
-  Con el reloj de 30, en más de la mitad ganan varios juntos. Por eso se puso el de 40 (25-dic): se llega bastante más a la estrella por unos 7-9 minutos más.
+  Con el reloj de 30, en más de la mitad ganan varios juntos. Por eso se puso el de 40 (25-dic): se llega bastante más a la estrella por unos 8-9 minutos más.
 - **Volver a la versión publicada**: si allí se toca cualquier interruptor del Panel, el del tablero se olvida y al avanzar otra vez aparece encendido. Hay que mirarlo después de avanzar.
 
 ### 25-dic · Sala, turno, tablero y pregunta, después de las dos pruebas (C)
@@ -673,3 +673,13 @@ Las preguntas de tocar (docs/MAPAS.md) y este modo se hicieron por separado; aqu
 - El enunciado reserva sitio al altavoz, el velo del móvil es opaco y el aviso «Hay una versión nueva del juego» va en una tarjeta con fondo.
 - **Estrellas dormidas en Fácil** se juega con tres parejas: si la explicación nombra la que se ha quitado, no se enseña.
 - Muestra: `&tipo=numero`, `corta`, `caminos` o `nueva`, con `&dibujo=<archivo de /img/q>,<ancho>,<alto>` o, en `caminos`, `&dibujos=` y cuatro archivos.
+
+### 27-dic · En los portátiles del cole
+
+Con la barra del navegador puesta quedan 1366×657, 1366×600, 1280×585 o 1536×730, sin ratón. Lo vigila `tests/unit/portatil-viaje.test.js`.
+
+- **La pregunta** no pide bajar en ninguno de los cuatro. Ordenar con dibujos va en columnas, y las respuestas con dibujo se quedan con el alto que sobra. Con la solución se van la cabecera y lo que ya no hace falta. «Hay más» sale solo si queda tapado algo de verdad (`below()` en `pregunta.js`): con letra grande todavía pasa en Unir.
+- **Los pasaportes** van uno por renglón, con el nombre entero. Un nombre de más de ocho letras (`es-largo`) ensancha la columna del nombre en todos.
+- **La espera** cabe entera. Quien descansa ve el aviso sobre el mapa, sin tapar la flecha de volver. Al final, «Si Nora quiere, ¡otra!» va en el pie, junto a «Salir».
+- **Minijuegos**: más tiempo en tres (§8.2), las soluciones se ven a la vez, y en «Todos en fila» un clic que resbala hasta 24 px sigue siendo un clic (`SLIP`).
+- **Los rótulos de los mapas** (fichas, «Salida», parajes, constelaciones) miden 24 o 25 unidades del mapa: 11 px o más a 1280×585.

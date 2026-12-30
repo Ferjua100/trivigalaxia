@@ -36,19 +36,24 @@ export const isInView = (view, x, y, margin = 0.04) => x >= view.x + view.w * ma
 const LABEL = 52;     // unidades del dibujo: lo que ocupan el símbolo y el rótulo de un archipiélago
 const SURE = 12;      // píxeles hasta la zona vecina: por debajo, el dedo podía querer decir la otra
 const EASY = 30;      // una zona así de grande, en píxeles, se ve y se acierta sin acercar nada
+const TINY = 28;      // y por debajo de esto tampoco se acierta con el ratón, y menos con un panel táctil: Moldavia mide 11
 
 /** Nada debajo del dedo, pero sí el centro de unas islas, donde va su símbolo (la tormenta de Baleares en el mapa del tiempo): vale por ellas. */
 const onLabel = (map, x, y) => map.zones.find((zone) => !zone.line && Math.hypot(x - zone.x, y - zone.y) <= LABEL && distanceTo(zone, zone.x, zone.y) > 0)?.n ?? null;
 
 /**
- * Qué hace un toque. Con el ratón se apunta bien y la zona ya se ilumina antes de pulsar: vale la que hay debajo. Con el dedo manda
+ * Qué hace un toque. Con el ratón (o el panel táctil) la zona ya se ilumina antes de pulsar: vale la que hay debajo. Si es diminuta, o
+ * la hay pegada al puntero, además se acerca el mapa: queda elegida y se ve si era esa. Con el dedo manda
  * touchAt(): si es una zona pequeña con vecinas al lado, el mapa se acerca (`zoom`). Lo que se ha tocado DENTRO de una zona se elige
  * ya, para que se vea cuál es y haya que tocar otra vez solo si no era esa; y si esa zona ya es cómoda, el mapa ni se mueve.
  * @returns {{ zone: number|null, zoom: number }} zoom = por cuánto multiplicar el de ahora (1 = no hace falta)
  */
 export function readTouch(map, x, y, scale, { precise = false, canZoom = true } = {}) {
-  if (precise) return { zone: touchAt(map, x, y, scale, { canZoom: false }).zone ?? onLabel(map, x, y), zoom: 1 };
   const hit = touchAt(map, x, y, scale, { canZoom });
+  if (precise) {
+    const tiny = hit.doubt.map((n) => map.byNumber.get(n)).some((zone) => fingerSize(zone) * scale < TINY && distanceTo(zone, x, y) * scale < SURE);
+    return { zone: touchAt(map, x, y, scale, { canZoom: false }).zone ?? onLabel(map, x, y), zoom: tiny ? hit.zoom : 1 };
+  }
   if (hit.zone !== null || !hit.doubt.length) return { zone: hit.zone ?? onLabel(map, x, y), zoom: 1 };
   const near = hit.doubt.map((n) => map.byNumber.get(n)).map((zone) => ({ zone, far: distanceTo(zone, x, y) * scale }));
   const [first, second] = near;                          // touchAt() ya las da de más cerca a más lejos

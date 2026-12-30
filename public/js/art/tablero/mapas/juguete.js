@@ -424,7 +424,7 @@ function decor(KF, KL, L, train = false) {
   }
   // los juguetes grandes, con su nombre, donde no hay planeta (partidas a 3 y a 4)
   L.spares.forEach((sp, i) => {
-    const lm = LANDMARKS[i % LANDMARKS.length], fs = 18 * k, lw = textW(lm.name, fs) * 1.04 + 14;
+    const lm = LANDMARKS[i % LANDMARKS.length], fs = 24 * k, lw = textW(lm.name, fs) * 1.04 + 14;
     for (const s of [1.12, 0.98, 0.84, 0.72]) {
       const b = boxOf(sp.x, sp.y, lm.box, s * k);
       if (!clearBox(b, 0)) continue;
@@ -477,10 +477,10 @@ function startSign(K, L) {
   return g({ transform: tr(x, y, k) }, [
     E(0, 21, 30, 5, SHADE, { opacity: 0.35 }),
     g({ transform: `rotate(${f(deg)})` }, [P('M26 -9H48V-17L64 0L48 17V9H26Z', K.vert('#FFE39C', '#FFB020'), stroke('#7A4B00', 2.4))]),
-    R(-40, -16, 80, 32, 9, '#7A1548', { transform: 'translate(0 4)' }),
-    R(-40, -16, 80, 32, 9, K.vert('#FF8FB1', '#E0336B'), stroke('#7A1548', 2.6)),
-    R(-35, -12, 70, 9, 4.5, '#FFFFFF', { opacity: 0.3 }),
-    outlined(0, 7, 'Salida', 20, '#FFFFFF', '#7A1548', 4.4),
+    R(-45, -16, 90, 32, 9, '#7A1548', { transform: 'translate(0 4)' }),
+    R(-45, -16, 90, 32, 9, K.vert('#FF8FB1', '#E0336B'), stroke('#7A1548', 2.6)),
+    R(-40, -12, 80, 9, 4.5, '#FFFFFF', { opacity: 0.3 }),
+    outlined(0, 8, 'Salida', 24, '#FFFFFF', '#7A1548', 4.4),
   ]);
 }
 

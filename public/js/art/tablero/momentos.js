@@ -32,7 +32,7 @@ export function passportEl(player, packs, { compact = false } = {}) {
   const bag = player.item === undefined ? [] : [h('span', { class: 'tb-pass__item' }), h('span', { class: 'tb-pass__bag', 'aria-hidden': 'true' })];
   // las estrellitas del premio: solo si en la partida hay objetos (player.hits definido)
   const hits = player.hits === undefined ? null : h('span', { class: 'tb-pass__hits', role: 'img' }, Array.from({ length: HITS }, () => h('i', { class: 'tb-hit' }, [hitStar()])));
-  const card = h('article', { class: `tb-pass${compact ? ' tb-pass--compact' : ''}`, 'aria-label': `Pasaporte de ${name}` }, [
+  const card = h('article', { class: `tb-pass${compact ? ' tb-pass--compact' : ''}${name.length > 8 ? ' es-largo' : ''}`, 'aria-label': `Pasaporte de ${name}` }, [
     h('span', { class: 'tb-pass__av' }, [avatarUse(player.avatar, { title: name }), shapeEl(player, { size: null }), bag[1]].filter(Boolean)),
     h('div', { class: 'tb-pass__id' }, [h('b', { class: 'tb-pass__name', text: name }), meta, h('span', { class: 'tb-pass__flag', text: 'Le toca' })]),
     h('span', { class: 'tb-pass__count' }, [count, h('span', { text: `/${packs.length}` })]), hits,

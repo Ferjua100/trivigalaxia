@@ -84,9 +84,9 @@ export function openCrossword(M, i = null) {
     keepFocus(left, () => mount(left,
       tabs,
       secret ? Field('sala', 'Palabra secreta', word, h('p.mnd-pista', 'De 2 a 24 letras. Sale al terminarlo.'), h('div.mnd-ideas', h('span', 'Ideas:'), IDEAS.slice(0, 3).map((t) => h('button', { type: 'button', dataset: { k: `idea-${t}` }, 'on:click': () => { word.input.value = t; C.secret = t; C.seed = newSeed(); soon(0); } }, t)))) : null,
-      Field('mapa', secret ? 'El fondo' : 'Qué mapa', maps.el),
-      secret ? null : Field('trofeo', 'Qué nivel', h('div.mnd-niveles', { role: 'group', aria: { label: 'Niveles' } }, Array.from({ length: LEVELS }, (_, k) => h('button', { type: 'button', aria: { pressed: String(C.n === k + 1), label: `Nivel ${k + 1}` }, dataset: { k: `nivel-${k + 1}` }, 'on:click': () => { C.n = k + 1; ctx.sfx.play('select'); paintLeft(); soon(0); } }, String(k + 1)))), h('p.mnd-pista', 'Valen todos, aunque no los tengan abiertos. No cuentan en su mapa.')),
-      clues));
+      secret ? null : Field('mapa', 'Qué mapa', maps.el),
+      clues,                                                   // en medio y no al final: en un portátil, lo último queda detrás de «Listo» y nadie sabría que está; un dibujo o un nivel a medias sí se ven
+      secret ? Field('mapa', 'El fondo', maps.el) : Field('trofeo', 'Qué nivel', h('div.mnd-niveles', { role: 'group', aria: { label: 'Niveles' } }, Array.from({ length: LEVELS }, (_, k) => h('button', { type: 'button', aria: { pressed: String(C.n === k + 1), label: `Nivel ${k + 1}` }, dataset: { k: `nivel-${k + 1}` }, 'on:click': () => { C.n = k + 1; ctx.sfx.play('select'); paintLeft(); soon(0); } }, String(k + 1)))), h('p.mnd-pista', 'Valen todos, aunque no los tengan abiertos. No cuentan en su mapa.'))));
   }
   const tabs = Segmented({ fill: true, label: 'Qué crucigrama', value: C.tab, options: [{ value: 'secret', label: 'Palabra secreta' }, { value: 'map', label: 'De un mapa' }, { value: 'words', label: 'Tus palabras' }], onChange: (v) => { C.tab = v; paintLeft(); soon(0); if (v === 'words' && matchMedia('(pointer: fine)').matches) own.focus(); } });
   const clues = Field('ayuda', 'Pistas', Segmented({ size: 'sm', fill: true, label: 'Pistas', value: C.clues, options: [{ value: 'auto', label: 'Las de cada cual' }, { value: 'easy', label: 'Fáciles' }, { value: 'hard', label: 'De reto' }], onChange: (v) => { C.clues = v; } }));

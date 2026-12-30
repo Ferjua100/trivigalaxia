@@ -57,7 +57,7 @@ async function room() {
   const words = id === 'motor' ? Array.from({ length: easy ? 1 : 2 }, () => B.write(d)) : [], one = ['luces', 'caza'].includes(id) ? [B.multiple(d, photo), B.multiple(d, photo)] : [];
   const row = id === 'fila' ? B.order(d, photo, Math.min(4, n)) : null, duo = id === 'estrellas' ? B.match(d, photo, easy ? 3 : 4) : null;
   const group = players.slice(0, id === 'fila' && n > 4 ? 3 : 4).map((p) => p.id);
-  const parts = id === 'estrellas' ? [{ id: 'mirar', ms: 8000 }, { id: 'jugar', ms: 20_000 }] : id === 'luces' && !easy || id === 'caza' ? [{ id: 'jugar', ms: M.playMs }, { id: 'jugar', ms: M.playMs }] : [{ id: 'jugar', ms: easy && M.easyMs || M.playMs }];
+  const parts = id === 'estrellas' ? [{ id: 'mirar', ms: 8000 }, { id: 'jugar', ms: M.playMs }] : id === 'luces' && !easy || id === 'caza' ? [{ id: 'jugar', ms: M.playMs }, { id: 'jugar', ms: M.playMs }] : [{ id: 'jugar', ms: easy && M.easyMs || M.playMs }];
   let own = {}, shared = {}, sol = [], well = false, others = 0.12, timers = [];
   const deal = () => { const c = shuffle(row.pub.items.map((_, i) => i)), mine = []; c.forEach((x, i) => { if (i % group.length === 0) mine.push(x); }); return { mine, rest: c.filter((x) => !mine.includes(x)) }; };
   const dealt = row && deal();

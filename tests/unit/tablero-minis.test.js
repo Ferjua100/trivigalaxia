@@ -240,7 +240,7 @@ test('A todo motor: con una letra mal se corrige una vez; se admiten las otras r
 
 test('Luces falsas: apagar la buena anula esa ronda; plantarse la guarda; 3 de 6', () => {
   const run = start('luces', people(2, 2, 2)), right = (pid, i) => run.state.who[pid].rounds[i].right, wrong = (pid, i) => range(4).filter((x) => x !== right(pid, i));
-  assert.deepEqual(run.state.parts.map((p) => p.ms), [14_000, 14_000]);
+  assert.deepEqual(run.state.parts.map((p) => p.ms), [18_000, 18_000]);
   const [a, b, c] = wrong('p1', 0);
   assert.equal(run.play('p1', { do: 'off', i: a }), 'own');
   assert.equal(run.play('p1', { do: 'off', i: a }), null, 'ya apagada');
@@ -341,7 +341,7 @@ test('Todos en fila: grupos de 2 a 4 por niveles, más tarjetas que gente y los 
       assert.ok(g.owner.every(Boolean) && g.members.every((pid) => g.owner.includes(pid)), 'todos tienen alguna');
       assert.equal(new Set(g.right).size, g.right.length);
     }
-    assert.equal(run.state.parts[0].ms, levels.includes(1) ? 45_000 : 30_000);
+    assert.equal(run.state.parts[0].ms, levels.includes(1) ? 45_000 : 40_000);
   }
   const run = start('fila', people(1, 3)), g = group(run); // 4 tarjetas: el pequeño, las dos de los extremos
   assert.deepEqual(cardsOf(run, 'p1').sort(), [g.right[0], g.right[3]].sort());

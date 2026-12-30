@@ -93,8 +93,8 @@
 .mnd-grupos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .mnd-grupos > button { display: flex; align-items: center; gap: .45rem; min-width: 0; min-height: 3.2rem; padding: .3rem .55rem; border: 0; border-radius: 1rem; background: var(--surface-sunk); color: var(--text); text-align: left; box-shadow: inset 0 0 0 1.5px var(--line-strong); cursor: pointer; } .mnd-grupos [aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent); background: rgba(255, 209, 102, .16); }
 .mnd-grupos span { min-width: 0; } .mnd-grupos b { display: block; font: 600 var(--fs-md)/1.1 var(--font-display); overflow-wrap: anywhere; } .mnd-grupos small { font: 700 var(--fs-sm)/1.1 var(--font-body); color: var(--text-dim); } .mnd-grupos .es-nuevo { justify-content: center; font: 600 var(--fs-md)/1.1 var(--font-display); background: none; }
-.mnd-unos { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); gap: .4rem; }
-.mnd-unos button { display: grid; justify-items: center; align-content: start; gap: .15rem; min-width: 0; padding: .3rem .1rem .4rem; border: 0; border-radius: .9rem; background: var(--surface-sunk); color: var(--text); font: 600 var(--fs-sm)/1.1 var(--font-display); cursor: pointer; } .mnd-unos button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .mnd-unos .mnd-cara { width: 2.2rem; } .mnd-unos [aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent); background: rgba(255, 209, 102, .16); }
+.mnd-unos { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .4rem; }      /* cuatro por fila en un portátil: los nombres salen enteros, en dos renglones si hace falta */
+.mnd-unos button { display: grid; justify-items: center; align-content: start; gap: .15rem; min-width: 0; padding: .3rem .1rem .4rem; border: 0; border-radius: .9rem; background: var(--surface-sunk); color: var(--text); font: 600 var(--fs-sm)/1.1 var(--font-display); cursor: pointer; } .mnd-unos button span:last-child { max-width: 100%; font-size: max(.86em, 12px); overflow-wrap: anywhere; } .mnd-unos .mnd-cara { width: 2.2rem; } .mnd-unos [aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--accent); background: rgba(255, 209, 102, .16); }
 
 /* a medida */
 .mnd-medida { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .8rem; padding: .5rem .8rem; border-radius: 1.1rem; background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); } .mnd-medida[hidden] { display: none; }
@@ -186,10 +186,13 @@
 .mnd-cruci__tab { position: relative; display: grid; min-height: 21rem; padding: 1rem; border-radius: 1.3rem; overflow: hidden; } .mnd-cruci__fondo { position: absolute; inset: 0; container-type: size; } .mnd-cruci .mnd-cruci__fondo > .cru-escena { position: absolute; inset: 0 auto auto 0; height: auto; width: max(129cqw, 100cqh * 2400 / 1240); aspect-ratio: 2400 / 1240; transform: translateX(-22%); } .mnd-cruci__fondo svg { width: 100%; height: 100%; } .mnd-cruci__tab > :last-child { position: relative; width: 100%; height: 100%; } .mnd-cruci__tab .cru-celda { pointer-events: none; }
 /* crucigrama con tus palabras: escribir pide más sitio que mirar. Cada fila, su número, la palabra, la pista y la cruz; el aviso, debajo y en ámbar */
 .mnd-cruci__cols.es-palabras { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } .mnd-palabras__izq { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; } .mnd-cruci__caja > .mnd-cruci__tab { flex: 1; }
-@media (min-width: 64rem) { .es-palabras > .mnd-cruci__der { position: sticky; top: calc(var(--safe-t, 0px) + var(--topbar-h) + .8rem); align-self: start; height: calc(100dvh - var(--safe-t, 0px) - var(--topbar-h) - 2rem); max-height: 46rem; box-sizing: border-box; } }      /* se ve montado mientras se escribe */
+@media (min-width: 64rem) {      /* «Así queda» se ve mientras se escribe, con el botón debajo: a la izquierda no hay nada pegado que tape lo que se escribe */
+  .es-palabras > .mnd-cruci__izq { grid-row: 1 / -1; } .es-palabras > .mnd-cruci__fin { grid-column: 2; grid-row: 2; }
+  .es-palabras > .mnd-cruci__der { grid-row: 1; position: sticky; top: calc(var(--safe-t, 0px) + var(--topbar-h) + .8rem); align-self: start; height: calc(100dvh - var(--safe-t, 0px) - var(--topbar-h) - 11.6rem); max-height: 46rem; box-sizing: border-box; }
+}
 .mnd-palabras__van { margin-left: auto; font: 700 var(--fs-sm)/1 var(--font-body); color: var(--text-dim); } .mnd-palabras__cab { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin: -.5rem 0 -.2rem; } .mnd-enlace[hidden] { display: none; }
 .mnd-palabras { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; } .mnd-palabra { display: grid; grid-template-columns: 1.5rem minmax(7.5rem, 13rem) minmax(0, 1fr) 44px; gap: 0 .5rem; align-items: start; }
-.mnd-palabra__n { grid-row: 1; text-align: right; font: 600 var(--fs-md)/46px var(--font-display); color: var(--text-dim); font-variant-numeric: tabular-nums; } .mnd-palabra > .btn { grid-row: 1; grid-column: 4; align-self: start; } .mnd-palabra > .es-oculto { visibility: hidden; }
+.mnd-palabra__n { grid-row: 1; text-align: right; font: 600 var(--fs-md)/46px var(--font-display); color: var(--text-dim); font-variant-numeric: tabular-nums; } .mnd-palabra > .btn { grid-row: 1; grid-column: 4; align-self: start; } .mnd-palabra > .es-oculto { visibility: hidden; } .mnd-palabra :is(input, textarea) { scroll-margin-block: 5rem 7rem; }
 .mnd-palabra__p, .mnd-palabra__t, .mnd-pegar { box-sizing: border-box; width: 100%; min-height: 46px; margin: 0; padding: .62rem .8rem; border: 0; border-radius: .9rem; background: #fff; color: var(--ink); font: 700 var(--fs-md)/1.3 var(--font-body); box-shadow: inset 0 2px 0 rgba(29, 23, 71, .14); }
 .mnd-palabra__p { font: 600 1.1rem/1.3 var(--font-display); letter-spacing: .04em; text-transform: uppercase; } .mnd-palabra__p::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; } .mnd-palabra ::placeholder, .mnd-pegar::placeholder { color: #6F6B96; }
 .mnd-palabra__t { padding-block: max(.62rem, (46px - 1.3em) / 2); resize: none; field-sizing: content; max-height: 10rem; } .mnd-pegar { resize: vertical; min-height: 12rem; }
@@ -264,6 +267,21 @@ body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b,
 }
 @media (min-width: 80rem) { .son-anchas .mnd-ficha { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-content: center; column-gap: .4rem; text-align: left; padding: .5rem .45rem .6rem; } .son-anchas .mnd-ficha__art { grid-row: span 2; width: 2.5rem; } .son-anchas b { align-self: end; font-size: 1rem; } .son-anchas small { align-self: start; } }
 @media (min-width: 80rem) and (max-width: 95rem) { .mnd-fichas:not(.son-anchas) { gap: .45rem; } .mnd-fichas:not(.son-anchas) .mnd-ficha { padding-inline: .1rem; } .mnd-fichas:not(.son-anchas) b { font-size: .98rem; } }
+
+/* ───────── un portátil con la barra del navegador (600 a 730 px de alto): lo pegado abajo ocupa lo justo y no tapa los mandos de su columna ───────── */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .mnd-lado { gap: .5rem; } .mnd-lado:has(.mnd-prueba-medida) { padding-top: .8rem; }
+  .mnd-manda { gap: .35rem; padding-top: .55rem; }
+  .mnd-manda .btn--lg { --btn-h: 56px; --btn-px: .8rem; font-size: 1.1rem; } .mnd-manda .btn__sub { font-size: .85rem; margin-top: .1em; }
+  .mnd-manda > .mnd-ambar { flex-wrap: nowrap; padding: .15rem .3rem .15rem .7rem; font-size: .82rem; line-height: 1.2; } .mnd-manda > .mnd-ambar p { flex-basis: 0; }
+  .mnd-cruci__fin { padding-top: .6rem; } .mnd-cruci__fin .btn--lg { --btn-h: 56px; }
+  .mnd-cruci .segmented__opt { padding-inline: .4rem; } .mnd-ideas { gap: .3rem; } .mnd-ideas button { padding-inline: .5rem; font-size: .82rem; }
+  /* «Así la verán», a dos columnas como en la partida: la pregunta, con «Comprobar» debajo, y al otro lado las respuestas */
+  .modal.mnd-prueba-caja { width: min(68rem, 100%); max-width: none; padding-block: .8rem 1rem; gap: .5rem; } .mnd-prueba-caja > .modal__title { font-size: var(--fs-xl); }
+  .mnd-prueba { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; gap: .8rem 1rem; align-items: start; } .mnd-prueba > * { grid-column: 1; } .mnd-prueba > .partida-answers { grid-area: 1 / 2 / -1; } .mnd-prueba .fmt__actions { flex-wrap: nowrap; gap: .5rem; min-width: 0; } .mnd-prueba .fmt__actions .btn { --btn-h: 48px; --btn-px: .8rem; --btn-fs: var(--fs-md); min-width: 0; }
+  .mnd-manda > .mnd-ambar:not([hidden]) ~ .mnd-debajo, .mnd-manda:has(> .mnd-demas:not([hidden])) > .mnd-debajo { display: none; }
+}
+@media (min-width: 64rem) and (max-height: 40rem) { .mnd-manda > .mnd-debajo { display: none; } }
 
 /* ───────── tableta de pie y móvil: una columna y el botón siempre abajo ───────── */
 @media (max-width: 63.9rem) {

@@ -1,5 +1,5 @@
 /* TriviGalaxia — composición del CENTRO ONLINE (#/online). Solo coloca piezas del sistema.
-   .online (rejilla) > [.online-band] · .online__main (liga, modos, código) · .online__side (amigos, partidas). */
+   .online (rejilla) > [.online-band] · .online__main (liga, código, modos) · .online__side (amigos, partidas). */
 
 .online { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-content: start; padding-top: var(--sp-4); }
 .online__main { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
@@ -80,6 +80,31 @@
 .online-join__text strong { font: 600 var(--fs-lg)/1.15 var(--font-display); }
 .online-join__text span { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
 @media (max-width: 34rem) { .online-join { flex-wrap: wrap; } .online-join .btn { flex: 1 1 100%; } }
+
+/* --- pantalla baja (portátil del cole): la liga en una tira y las tarjetas más bajas, para que quepan el código y todos los modos --- */
+@media (min-width: 44rem) and (max-height: 47.9rem), (min-width: 75rem) and (max-height: 49rem) {
+  .online__main { gap: .7rem; }
+  .online-hero .stage__body { padding-block: .5rem; }
+  .online-hero__body { min-height: 0; }
+  .online-hero__cup { width: 4.6rem; }
+  .online-hero__rocket { width: 4.4rem; }
+  .online-hero__label { display: none; }
+  .online-hero__text { flex-flow: row wrap; align-items: center; gap: .1rem 1rem; }      /* «Liga Bronce» y los trofeos, en una línea; lo que falta y «Ver clasificaciones», en la otra */
+  .online-hero__title { font-size: var(--fs-xl); }
+  .online-hero__next { flex: 1 1 11rem; margin: 0; }
+  .online-hero__links { margin: 0; }
+  .online-hero__num { font-size: var(--fs-lg); }
+  .online-join { padding-block: .35rem .4rem; }
+  .online-modes { row-gap: 1.5rem; margin-top: 1rem; }
+  .online-mode > .modecard--lg { min-height: 0; height: 8.4rem; }
+  .online-mode > .modecard--lg .modecard__art { width: 4.6rem; height: 4.6rem; top: -1.2rem; }
+}
+@media (min-width: 64rem) and (max-height: 39rem) {      /* las cinco tarjetas, sin bajar */
+  .online__main { gap: .5rem; }
+  .online-modes { row-gap: 1.1rem; }
+  .online-mode > .modecard--lg { height: 6.9rem; padding-block: .5rem .6rem; }
+  .online-mode > .modecard--lg .modecard__art { width: 3.8rem; height: 3.8rem; top: -1rem; }
+}
 
 /* --- paneles laterales --- */
 .online-rows { display: flex; flex-direction: column; gap: .45rem; list-style: none; margin: 0; padding: 0; }

@@ -166,7 +166,7 @@ test('automática: empieza en la dificultad del curso, sube tras 3 aciertos y ba
   assert.equal(step.result.difficultyChange, 1);
   assert.equal(step.game.currentDifficulty, 3);
   assert.equal(step.question.d, 3);
-  assert.equal(step.question.timeLimitMs, 15_000);
+  assert.equal(step.question.timeLimitMs, 20_000);
   step = reply(step.question, false, { advance: true });
   assert.equal(step.game.currentDifficulty, 3);
   step = reply(step.question, false, { advance: true });

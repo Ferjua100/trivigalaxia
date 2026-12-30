@@ -114,7 +114,11 @@ export function createHand({ onTap, onWhy }) {
       const lift = state.mode === 'mine' && state.can.includes(id) && L.hand.rows === 1 ? L.hand.cw * 0.13 : 0;
       return { x: L.hand.left + s.x - (L.hand.slide ? view.scrollLeft : 0), y: L.hand.top + s.y - lift, w: L.hand.cw, r: s.r };
     },
-    hold(id) { items.get(id)?.li.classList.add('is-away'); },
+    hold(id) {
+      const it = items.get(id); if (!it) return;
+      const had = it.button === document.activeElement, i = order.indexOf(id), next = order[i + 1] ?? order[i - 1];
+      it.li.classList.add('is-away'); if (had && next) focus(next);      // con el teclado: el foco pasa a la de al lado, para que en el turno siguiente las flechas sigan
+    },
     release(id) { items.get(id)?.li.classList.remove('is-away'); },
     releaseAll() { for (const { li } of items.values()) li.classList.remove('is-away'); },
     reveal(id) { if (L?.hand.slide && items.has(id)) reveal(id); },

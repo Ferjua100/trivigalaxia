@@ -1,5 +1,5 @@
 // «El Gran Viaje» en línea · MINIJUEGO «Todos en fila» (juntos). Encargo B. Interfaz: ./index.js · Vistas y jugadas exactas: docs/TABLERO-ONLINE.md §8.2
-//   30 s (45 en Fácil), grupos de 2 a 4 (5 → 3 y 2; 6 → 3 y 3), pregunta del nivel más bajo del grupo. Cada uno mueve solo las suyas.
+//   40 s (45 en Fácil), grupos de 2 a 4 (5 → 3 y 2; 6 → 3 y 3), pregunta del nivel más bajo del grupo. Cada uno mueve solo las suyas.
 //   Dos intentos; al fallar el primero, las que están bien se quedan fijas. A los 8 s sin tocar, sus tarjetas quedan libres.
 //   Jugadas: { do:'put', card, slot } · { do:'take', card } · { do:'ready' } · { do:'ask', slot }
 //

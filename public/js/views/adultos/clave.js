@@ -41,7 +41,7 @@ export function openPasswordDialog(ctx, z, account, o = {}) {
     },
   });
   const m = openModal({
-    title: `Contraseña nueva para ${account.username}`, size: 'md', align: 'left', class: 'adultos-clave-modal', hero,
+    title: `Contraseña nueva para ${account.username}`, size: 'lg', align: 'left', class: 'adultos-clave-modal', hero,
     content: h('div.adultos-clave',
       h('p', 'Escribe una o pide que te propongamos una. ', h('b', 'La de ahora dejará de valer'), ' y se cerrarán las sesiones que tenga abiertas. Podrás volver a verla en Cuentas: no pongas una que uses tú en otros sitios.'),
       h('div.adultos-clave__row', field, propose)),

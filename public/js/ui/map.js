@@ -25,7 +25,7 @@ import { between, closerLook, hasSmall, isInView, middleZone, placeTags, readTou
 
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 const TURN = { n: 0, ne: 45, e: 90, se: 135, s: 180, so: 225, o: 270, no: 315 };
-const SLOP = { mouse: 5, touch: 13, pen: 10 };            // lo que se puede mover el dedo sin que deje de ser un toque
+const SLOP = { mouse: 14, touch: 13, pen: 10 };           // lo que se puede mover sin que deje de ser un toque; el «ratón» suele ser un panel táctil, que al apretar se corre
 
 /* ------------------------------------------------------------------ */
 /* Dibujo                                                              */
@@ -114,14 +114,14 @@ export function MapBoard(o = {}) {
   const steps = o.readOnly ? null : h('div.sr-only', { role: 'group', aria: { label: 'Moverse por el mapa' } }, [['Zona anterior', () => step(-1)], ['Zona siguiente', () => step(1)], [o.many ? 'Marcar o quitar esta zona' : 'Elegir esta zona', () => pick(cursor)]]
     .map(([text, onClick]) => h('button', { type: 'button', tabindex: '-1', 'on:click': () => { if (active()) onClick(); } }, text)));
   const body = h('div.tmap-box', h('div.tmap__room', frame), o.readOnly ? null : tools, line, about, steps);
-  const shell = boardShell(o, { t: 'tap', label: o.label ?? 'Toca el mapa', body, hint: 'Toca un sitio del mapa y pulsa Comprobar.', reset: null, check: () => el.check() });
+  const shell = boardShell(o, { t: 'tap', checkKey: 'C', label: o.label ?? 'Toca el mapa', body, hint: 'Toca un sitio del mapa y pulsa Comprobar.', reset: null, check: () => el.check() });
   const { el } = shell;
   line.prepend(shell.hint);
   const active = () => !o.readOnly && !locked && !revealed && !!map;
   const zoneOf = (n) => map?.byNumber.get(n) ?? null;
   /** Sin mapa no se puede contestar: si ya no existe, o si no baja ni al segundo intento, se deja pasar. En unos deberes no hay reloj que lo haga. */
   const canSkip = () => !map && (!q?.map?.src || tries >= 2);
-  const nameCheck = () => shell.checkBtn.setLabel(q.map.src && !canSkip() ? 'Comprobar' : 'Pasar');
+  const nameCheck = () => shell.checkText(q.map.src && !canSkip() ? 'Comprobar' : 'Pasar');
 
   /* ---------- vista ---------- */
   function measure() { scale = frame.clientWidth / (view?.w ?? 1) || 1; frame.style.setProperty('--mk', Math.min(1.25, Math.max(0.74, frame.clientWidth / 640)).toFixed(3)); }
@@ -311,7 +311,7 @@ export function MapBoard(o = {}) {
     if (!map) return;
     if (!fingers.has(ev.pointerId)) {
       if (ev.pointerType !== 'mouse' || !active() || ev.buttons) return;
-      const [x, y] = onMap(spot(ev)), { zone } = readTouch(map, x, y, scale, { precise: true });
+      const [x, y] = onMap(spot(ev)), { zone } = readTouch(map, x, y, scale, { precise: true, canZoom: false });
       if (zone === hot) return;
       hot = zone; frame.classList.toggle('is-over', zone !== null);
       if (zone !== null && zone !== picked) sfx.play('hover');

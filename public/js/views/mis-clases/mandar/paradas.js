@@ -135,7 +135,7 @@ export function WhatPanel(M) {
     const onEnd = () => {
       handle.removeEventListener('pointermove', onMove); handle.removeEventListener('pointerup', onEnd); handle.removeEventListener('pointercancel', onEnd);
       li.style.transform = ''; li.classList.remove('es-arrastrada'); rows.forEach((row) => row.classList.remove('es-hueco'));
-      if (dragged && to !== i) move(i, to);
+      if (dragged && to !== i) move(i, to); else dragged = false;      // soltarla en su sitio es un clic: con el panel táctil, el dedo resbala
       setTimeout(() => { dragged = false; }, 0);
     };
     handle.addEventListener('pointermove', onMove); handle.addEventListener('pointerup', onEnd); handle.addEventListener('pointercancel', onEnd);

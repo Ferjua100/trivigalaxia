@@ -124,7 +124,9 @@ test('con una partida de ajedrez a medias, la banda no tapa el botón de ninguna
     await band.waitFor({ timeout: 10_000 }); assert.match(await band.innerText(), /sigue en marcha[\s\S]*Te guardamos el sitio\./);
     if (process.env.FOTOS) await page.waitForTimeout(700).then(() => page.screenshot({ path: `${process.env.FOTOS}/arriba${hash.replace(/\W+/g, '-')}.png` }));
     if (button) { await page.locator(button).first().waitFor(); await page.waitForTimeout(500); assert.equal(await hit(button), true, `${hash}: al llegar`); }
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
+    // abajo del todo, con la pantalla ya pintada: con el ordenador cargado puede seguir creciendo tras salir la banda
+    await page.locator('#view button, #view a').first().waitFor();
+    for (let alto = -1, ahora; ;) { ahora = await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); return document.documentElement.scrollHeight; }); await page.waitForTimeout(600); if (ahora === alto) break; alto = ahora; }
     if (button) assert.equal(await hit(button), true, `${hash}: abajo del todo`);
     if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/banda${hash.replace(/\W+/g, '-')}.png` });
     // de lo último que se puede tocar, nada queda debajo de la banda

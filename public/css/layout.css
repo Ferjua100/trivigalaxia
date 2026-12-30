@@ -152,6 +152,7 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
 }
 .topbar__info { min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
 .topbar__name { font: 600 var(--fs-md)/1.1 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
+@media (min-width: 64rem) { .topbar__name { max-width: 16rem; } }      /* con sitio, el apodo entero también con la letra para dislexia */
 .topbar__xp { width: 6.5rem; }
 .topbar__spacer { flex: 1 1 auto; }
 .topbar__extra { display: flex; align-items: center; gap: var(--sp-2); }
@@ -289,3 +290,5 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
 .fallback__path { color: var(--text-mute); font-size: var(--fs-xs); }
 .fallback__path code, .fallback__detail code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; }
 .fallback__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); margin-top: var(--sp-3); }
+@media (max-height: 49rem) { .fallback { gap: var(--sp-3); padding-block: var(--sp-4); } .fallback__art { min-height: 0; } .fallback__title { font-size: var(--fs-2xl); } .fallback__actions { margin-top: 0; } }      /* portátil con la barra del navegador: el botón se ve sin bajar */
+@media (max-height: 30rem) and (min-width: 40rem) { .fallback { flex-direction: row; } .fallback__title { font-size: var(--fs-xl); } .fallback__text { font-size: var(--fs-md); } }      /* móvil tumbado: Lumi, al lado */

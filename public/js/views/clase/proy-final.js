@@ -32,7 +32,7 @@ export function FinalScreen(env) {
   const winTeam = res.teams?.find((t) => t.id === res.winnerTeam) ?? null;
 
   /* ---------- cabecera ---------- */
-  const lumi = createMascot({ size: 130, mood: 'celebrate' });
+  const lumi = createMascot({ size: '100%', mood: 'celebrate' });
   const subBits = [plural(res.ranking.length, 'alumno', 'alumnos'), plural(res.questionsPlayed, 'pregunta jugada', 'preguntas jugadas'), duration(res.durationMs)];
   const head = h('header.clase-final__head',
     h('div.clase-final__lumi', lumi.el),

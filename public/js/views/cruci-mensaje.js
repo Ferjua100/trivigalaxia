@@ -171,6 +171,9 @@ export default async function view(ctx) {
       if (motivo === 'map') fondo = null;
       if (parado() || DEL_AMIGO.includes(motivo) || !para) { ir(0, { aviso }); return; }
       ir(e.code === 'rate_limited' && !motivo ? volverA : 1, { aviso });
+      // lo que escribió sigue ahí: el cursor se queda al final, listo para acortarlo o cambiarlo sin volver a pulsar en el campo
+      const campo = cuerpo.querySelector('#cruc-mensaje-texto');
+      if (campo?.value) { campo.focus({ preventScroll: true }); campo.setSelectionRange(campo.value.length, campo.value.length); }
       return;
     }
     ir(volverA, { aviso });

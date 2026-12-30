@@ -75,7 +75,7 @@ test('el menú del ajedrez y el de Clásicos dicen a dónde se vuelve, sin bajar
 
   // subiendo a golpe de volver se acaba en los juegos clásicos, sin dar vueltas
   await p.directo('#/ajedrez/leccion/peon');
-  for (const next of ['#/ajedrez/aprender', '#/ajedrez', '#/clasicos', '#/juegos']) { await p.toca('[data-act=volver]'); await p.en(next); }
+  for (const next of ['#/ajedrez/aprender', '#/ajedrez', '#/clasicos', '#/juegos']) { await p.toca('[data-act=volver]'); await p.en(next); await p.waitForTimeout(300); }      // más de 0,7 s entre toque y toque: si no, el segundo no cuenta (volver.js)
   // y aunque se recargue a mitad: atrás, otra pantalla, y al volver no queda repetida la de antes
   await p.directo('#/juegos'); await p.ir('#/clasicos'); await p.ir('#/ajedrez'); await p.reload(); await p.en('#/ajedrez'); await p.goBack(); await p.en('#/clasicos');
   await p.ir('#/clasicos/mias'); await p.toca('[data-act=volver]'); await p.en('#/clasicos'); await p.goBack(); await p.en('#/juegos');

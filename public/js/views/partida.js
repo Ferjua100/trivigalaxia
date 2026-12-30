@@ -785,13 +785,16 @@ export default async function partida(ctx) {
     root.classList.add('is-next');
     fx.popIn(ui.nextBtn, { duration: 380 });
     ui.nextBtn.focus({ preventScroll: true });
-    // Si la explicación empuja el botón fuera de la pantalla (portátil con texto grande), se acerca solo lo justo.
+    // Lo corregido se tiene que ver: cuál era la buena, por qué, y «Siguiente». Casi siempre cabe, porque la pantalla se recoge sola (css/hub.css,
+    // «Pantallas bajas»); si aun así no, baja lo justo: hasta el botón o, si va pegado abajo, hasta que no tape la buena ni la explicación.
     requestAnimationFrame(() => {
       const bottom = ui?.nextBtn.parentElement;
       if (!bottom || ui.nextBtn.hidden) return;
+      ui.layout.fit();
       root.classList.toggle('is-long', document.documentElement.scrollHeight > window.innerHeight + 8);   // el velo tras el botón solo hace falta si hay que desplazarse
-      if (getComputedStyle(bottom).position === 'sticky') return;
-      const over = ui.nextBtn.getBoundingClientRect().bottom + 12 - window.innerHeight;
+      const box = (node) => node.getBoundingClientRect(), stuck = getComputedStyle(bottom).position === 'sticky';
+      const shown = stuck ? [...root.querySelectorAll('.answer.is-correct, .qcard__explain:not([hidden])')] : [ui.nextBtn];
+      const over = Math.max(0, ...shown.map((node) => box(node).bottom)) - (stuck ? box(bottom).top - 10 : window.innerHeight - 12);      // lo oculto mide 0
       if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
   }

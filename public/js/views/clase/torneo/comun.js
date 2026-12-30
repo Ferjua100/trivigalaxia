@@ -71,16 +71,16 @@ export function ajustaNombres(root) {
   }
   // dieciséis letras muy anchas: un poco menos, hasta que sean dos líneas
   while (split.length) {
-    split = split.filter(({ node, px }) => px > 0.8 * rem && (node.scrollHeight > 2.3 * px || node.scrollWidth > node.clientWidth + 1));
+    split = split.filter(({ node, px }) => px > Math.max(0.8 * rem, 11 + 0.1 * rem) && (node.scrollHeight > 2.3 * px || node.scrollWidth > node.clientWidth + 1));
     for (const one of split) { one.px -= 0.1 * rem; one.node.style.fontSize = `${one.px}px`; }
   }
 }
-/** Llama a `fn` cuando cambia el tamaño de `node`, ya puesto en pantalla. Devuelve cómo dejarlo. */
+/** Llama a `fn` cuando cambia el tamaño de `node`, ya puesto en pantalla, o llega una letra. Devuelve cómo dejarlo. */
 export function alMedir(node, fn) {
-  const seen = new ResizeObserver(() => { if (node.isConnected) fn(); });
+  const again = () => { if (node.isConnected) fn(); }, seen = new ResizeObserver(again);
   seen.observe(node);
-  document.fonts?.ready.then(() => { if (node.isConnected) fn(); });
-  return () => seen.disconnect();
+  document.fonts?.addEventListener('loadingdone', again);      // al recargar, la letra llega después de la primera medida
+  return () => { seen.disconnect(); document.fonts?.removeEventListener('loadingdone', again); };
 }
 /** Entran de una en una, cada `step` milisegundos. */
 export const entran = (nodes, step = 60) => nodes.forEach((node, i) => animate(node, [{ opacity: 0, transform: 'translateY(1.2rem) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * step, easing: 'out', fill: 'backwards' }));

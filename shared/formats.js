@@ -45,7 +45,8 @@ export const FORMAT_KEYS = Object.freeze({
   ...HANDS_KEYS,
 });
 
-const TIME_FACTORS = Object.freeze({ match: 2, order: 2, write: 1.5, tap: 1.5, clock: 2.5, pay: 3 });
+// Unir cuatro parejas y comprobar son nueve pulsaciones de un lado a otro: con un panel táctil, unos 18 segundos solo de apuntar.
+const TIME_FACTORS = Object.freeze({ match: 2.5, order: 2, write: 1.5, tap: 1.5, clock: 2.5, pay: 3 });
 /** Por cuánto se multiplica el tiempo normal de una pregunta. */
 export const timeFactor = (t) => TIME_FACTORS[t] ?? 1;
 

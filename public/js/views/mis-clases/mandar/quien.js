@@ -8,6 +8,7 @@ import { icon } from '/js/art/index.js';
 import { Face, Faces, Title, keepFocus } from './comun.js';
 import { audiencePeople, dueText, listOf, peopleText } from './estado.js';
 import { openGroup } from '../grupos.js';
+import { nombrePartido } from '../nombre-partido.js';
 
 export function WhoField(M) {
   const { S, ctx } = M, body = h('div'), el = h('div.mnd-campo.mnd-quien');
@@ -32,7 +33,7 @@ export function WhoField(M) {
   }
   function persons() {
     const chosen = S.recipe.audience.userIds ?? [];
-    return h('div.mnd-unos', { role: 'group', aria: { label: 'Personas de la clase' } }, byName(S.start.people).map((p) => h('button', { type: 'button', aria: { pressed: String(chosen.includes(p.userId)) }, dataset: { k: `persona-${p.userId}`, act: 'persona' }, 'on:click': () => { ctx.sfx.play('select'); some({ userIds: toggle(chosen, p.userId), subgroupIds: [] }); } }, Face(p), h('span', p.alias))));
+    return h('div.mnd-unos', { role: 'group', aria: { label: 'Personas de la clase' } }, byName(S.start.people).map((p) => h('button', { type: 'button', aria: { pressed: String(chosen.includes(p.userId)) }, dataset: { k: `persona-${p.userId}`, act: 'persona' }, 'on:click': () => { ctx.sfx.play('select'); some({ userIds: toggle(chosen, p.userId), subgroupIds: [] }); } }, Face(p), h('span', nombrePartido(p.alias)))));
   }
   return {
     el,

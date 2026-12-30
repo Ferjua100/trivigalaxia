@@ -130,11 +130,12 @@
   .partida .gplay__bottom { min-height: 4.6rem; }
 }
 /* pantallas bajas o estrechas: tras responder, «Siguiente» se queda siempre a mano, pegado abajo */
-@media (max-width: 40rem), (max-height: 44rem) {
+@media (max-width: 40rem), (max-height: 46.5rem) {
   .partida.is-next .gplay__bottom {
     position: sticky; bottom: 0; z-index: 5; min-height: 0; margin-inline: calc(-1 * var(--sp-3)); padding: .9rem var(--sp-3) calc(.7rem + env(safe-area-inset-bottom, 0px));
   }
-  .partida.is-next.is-long .gplay__bottom { background: linear-gradient(180deg, rgba(11, 16, 48, 0), rgba(11, 16, 48, .94) 38%); }
+  /* el velo, de lado a lado: un borde pintado hacia fuera no ensancha la página */
+  .partida.is-next.is-long .gplay__bottom { border-image: linear-gradient(180deg, rgba(11, 16, 48, 0), rgba(11, 16, 48, .94) 38%) 0 fill / 0 / 0 100vmax; }
   .partida.is-next .gplay__bottom > .btn { width: 100%; max-width: 22rem; }
 }
 /* móvil, tras responder: las opciones que ya no cuentan se encogen para que la correcta y «Siguiente» se vean a la vez */
@@ -167,16 +168,22 @@
 
 .partida-play--boss .gplay__col { gap: clamp(.8rem, .3rem + 1.5vh, 1.5rem); }
 @media (min-width: 40.01rem) and (max-height: 50rem) {
-  .partida-play--boss .gplay__stage { padding-top: 1.35rem; }
-  .partida-play--boss .answers { row-gap: .55rem; }
+  .partida-play--boss .gplay__stage { padding-top: var(--g-top, 1.35rem); }
+  .partida-play--boss .answers { row-gap: var(--g-row, .55rem); }
   .partida.is-next .partida-play--boss .answer__face { padding-block: .38rem; }
-  .partida-play--boss .gplay__col { gap: .7rem; }
-  .partida-play--boss .partida-boss__art { width: 3.6rem; height: 3.6rem; }
+  .partida-play--boss .gplay__col { gap: var(--g-gap, .7rem); }
+  .partida-play--boss .partida-boss__art { width: var(--g-boss, 3.6rem); height: var(--g-boss, 3.6rem); }
   .partida-play--boss .partida-boss { padding-block: .3rem; }
-  .partida-play--boss .qcard { padding-block: .9rem 1rem; }
-  .partida-play--boss .answer__face { min-height: 3.7rem; }
-  .partida-play--boss .gplay__bottom { min-height: 4.2rem; }
-  .partida.is-next .partida-play--boss .answer__face { min-height: 3.3rem; }
+  .partida-play--boss .qcard { padding-block: var(--g-card, .9rem 1rem); }
+  .partida-play--boss .answer__face { min-height: var(--g-face, 3.7rem); }
+  .partida-play--boss .gplay__bottom { min-height: var(--g-foot, 4.2rem); }
+  .partida.is-next .partida-play--boss .answer__face { min-height: var(--g-face, 3.3rem); }
+}
+/* en una ventana baja, en una sola fila: dibujo, nombre y energía */
+@media (min-width: 40.01rem) and (max-width: 99.99rem) and (min-height: 30.01rem) and (max-height: 46.5rem) {
+  .partida-play--boss .partida-boss { padding-block: .2rem; }
+  .partida-boss__kicker { display: none; }
+  .gplay:not(.is-hands, [data-format='tap']) .partida-boss__info { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
 }
 /* pantallas anchas: el jefe se planta a la derecha de la zona de juego, frente a Lumi */
 @media (min-width: 100rem) {
@@ -250,6 +257,7 @@
 .partida-pause .setting-row { padding-block: .3rem; min-height: 3.2rem; }
 .partida-pause__hint { margin: 0; font: 600 var(--fs-xs)/1.35 var(--font-body); color: var(--text-dim); text-align: center; }
 @media (max-height: 50rem) { .partida-pause .modal__hero svg { width: 5.2rem; height: 5.2rem; } .partida-pause__settings { margin-top: .3rem; } .partida-pause__clock { padding-block: .55rem; } }
+@media (max-height: 40rem) { .partida-pause .modal__hero { display: none; } }      /* portátil con la barra del navegador: los ajustes y los botones, enteros y sin bajar */
 /* texto grande en pantallas bajas: sin mascota y título en una línea para que «Seguir jugando» quede a la vista */
 @media (max-height: 56rem) {
   html.large-text .partida-pause .modal__hero { display: none; }
@@ -272,8 +280,6 @@
 /* dislexia / texto grande: los rótulos de los comodines no se salen de su hueco */
 .dyslexia .partida .powerup__name, .large-text .partida .powerup__name { letter-spacing: 0; word-spacing: 0; }
 @media (max-width: 40rem) { .dyslexia .partida .powerup__name, .large-text .partida .powerup__name { font-size: .56rem; } }
-/* texto grande: la zona de juego se ensancha y Lumi ya no cabe al lado sin pisar las respuestas */
-@media (max-width: 110rem) { .large-text .partida .gplay__side { display: none; } }
 
 /* verdadero/falso corregido: la tecla de atajo no asoma por detrás de la marca */
 .partida .answer--tf.is-correct .answer__key, .partida .answer--tf.is-wrong .answer__key { visibility: hidden; }

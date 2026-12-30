@@ -71,7 +71,7 @@
 .esc-rung__art { flex: none; display: grid; place-items: center; width: 2.3em; height: 1.55em; }
 .esc-rung--summit .esc-rung__art { width: 1.7em; height: 1.7em; }
 .esc-rung__art > svg { width: 100%; height: 100%; }
-.esc-rung__tag { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 .78em/1 var(--font-body); letter-spacing: .02em; }
+.esc-rung__tag { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 max(.78em, 11px)/1 var(--font-body); letter-spacing: .02em; }
 /* estaciones y cima llevan rótulo: su dibujo y sus huecos ceden lo justo para que «Estación» y «La cima» se lean enteros */
 .esc-rung--station, .esc-rung--summit { gap: .28rem; padding-right: .45rem; }
 .esc-rung--station .esc-rung__art { width: 1.95em; }
@@ -307,6 +307,13 @@
   /* con imagen en la pregunta: las etiquetas ceden el sitio (el premio ya está en la barra) y el dibujo se recoge un poco */
   .esc.has-qimg .qcard__top { display: none; }
   .esc.has-qimg .qcard__pic { --qpic: 7rem; margin-top: .25rem; }      /* el margen: la lupa asoma por arriba y rozaba el enunciado */
+}
+
+/* corregida y sin caber (is-long): como en las demás partidas (css/hub.css, «PANTALLAS BAJAS», 3), quedan la buena y la tuya */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) and (max-height: 50rem) {
+  .partida.is-next.is-long .esc .answer:is(.is-dim, .is-eliminated) { display: none; }
+  .partida.is-next.is-long .esc .answers { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .partida.is-next.is-long .esc .gplay__bottom { border-image-outset: 0 0 0 100vmax; }      /* el velo del botón no llega a la escalera, que está al lado */
 }
 
 /* ------------------------------------------------------------------ */

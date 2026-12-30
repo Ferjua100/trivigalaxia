@@ -115,7 +115,9 @@
 .via-aviso__ok { flex: none; opacity: .8; }
 .via-aviso.es-alto { bottom: auto; top: 4.6em; }      /* bajo el cartel: lo que se mueve va por la parte de abajo */
 .via-aviso:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.via-descansa { position: absolute; left: 50%; top: .7em; z-index: 34; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .9em; width: max-content; max-width: calc(100% - 1.4em); padding: .6em 1.1em; border: 2px solid var(--accent); border-radius: 1.2em; background: #0B0E33; box-shadow: var(--sh-3); }
+.via-descansa { position: absolute; left: 50%; top: calc(max(44px, 2.75rem) + 1em); z-index: 34; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .9em; width: max-content; max-width: calc(100% - 1.4em); padding: .6em 1.1em; border: 2px solid var(--accent); border-radius: 1.2em; background: #0B0E33; box-shadow: var(--sh-3); }
+/* con la columna al lado, sobre el mapa: la flecha de salir queda libre */
+@media (min-width: 1001px), (min-width: 641px) and (max-height: 699px) { .via-descansa { left: 36%; top: .7em; max-width: 68%; } }
 .via-descansa b { font: 700 1.15em/1.1 var(--font-display); }
 .via-descansa span { font-weight: 700; }
 .via-pausa { position: absolute; background: rgba(8, 9, 40, .93); }
@@ -191,11 +193,13 @@
 .via-final__extra { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
 .via-final__guia { display: flex; align-items: center; gap: .7rem; } .via-final__guia > svg { flex: none; width: clamp(3.4rem, 10cqh, 5.5rem); height: auto; overflow: visible; }
 .via-final__suyo { flex: none; width: 2.5rem; margin-block: -.15rem; }
-@container (min-width: 1000px) and (max-height: 800px) { .via-final__extra { flex-flow: row wrap; justify-content: center; gap: .5rem 2rem; } .via-final__estado { flex: 1 0 100%; max-width: none; } }      /* portátil bajo: tu guía y tus premios, en la misma línea */
+@container (min-width: 1000px) and (max-height: 800px) { .via-final__extra { flex-flow: row wrap; justify-content: center; gap: .5rem 2rem; } }      /* portátil bajo: tu guía y tus premios, en la misma línea */
 .via-premios { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
 .via-premios:empty { display: none; }
 .via-premios__fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; font: 600 var(--fs-md)/1.2 var(--font-display); }
 .via-premios__nota, .via-final__estado { margin: 0; max-width: 46rem; font: 700 var(--fs-sm)/1.35 var(--font-body); text-align: center; }
+.via-final__estado { max-width: 22rem; font-size: var(--fs-md); text-wrap: balance; }      /* va entre los botones: así no la tapan */
+@container (max-width: 640px) { .via-vic .tb-vic__btns { flex-wrap: wrap; } .via-final__estado { order: -1; flex: 1 0 100%; max-width: none; font-size: var(--fs-sm); } }
 
 .high-contrast .via-panel, .high-contrast .via-sitio, .high-contrast .via-aviso, .high-contrast .via-descansa { border-color: #FFFFFF; background: #000; }
 .high-contrast .via-ronda__aviso { background: #000; border-color: #FFFFFF; }

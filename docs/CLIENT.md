@@ -795,7 +795,7 @@ variables: si usas los tokens, tu pantalla los respeta sin más.
 ### 5.6 Responsive
 
 Móvil primero. Cortes usados: 40rem (640 px), 64rem (1024 px: aparece el raíl lateral). Tamaños probados: 390×844,
-820×1180, 1366×768, 1920×1080. Usa `clamp()` y las variables fluidas; evita anchos fijos. Zona táctil mínima `--tap`.
+820×1180, 1366×768, 1920×1080 y, con la barra del navegador, 1366×657, 1366×600, 1280×585 y 1536×730. Usa `clamp()` y las variables fluidas; evita anchos fijos. Zona táctil mínima `--tap`.
 
 ---
 
@@ -853,6 +853,9 @@ await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: plan
 - `closeAllModals()`, `anyModalOpen()`.
 - Al abrirse, el foco va a lo marcado con `data-autofocus` (`TextField({ autofocus: true })`) o, si no hay, al primer botón del pie. Si quien lo abre ya lo
   ha puesto dentro, se respeta: en un diálogo con un campo que se confirma con Intro, el foco tiene que ir al campo y no a «Cancelar».
+- **Más alta que la pantalla**: la ventana entera baja por su telón y `.modal__actions` se queda pegado abajo, siempre a la vista. No le pongas un `sticky` ni un
+  `max-height` propios. El pie toma el `background-color` de la ventana: si la tuya lleva solo un degradado, dale también un color liso. `modal.js` pone `--modal-pie`
+  (el alto del pie) para que lo que recibe el foco no quede detrás. Lo que se pulsa para seguir va en `actions`, no al final de `content`.
 - Incluye trampa de foco, `Escape`, fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
 
 ### 6.4 Avisos — `toast.js`
@@ -1048,7 +1051,7 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 - `readOnly: true` (pizarra): 1-4 a la izquierda, A-D a la derecha y en las de ordenar, en grande y sin tocar. En escribir solo sale «Se escribe en cada pantalla».
   `reveal({ correct, tallies: [n, ...], total })` enseña la solución sin juzgar y cuántos acertaron cada pareja o puesto.
 - `reset()` borra lo hecho y deja seguir (escudo: segunda oportunidad).
-- Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En escribir número, las cifras entran aunque el campo no tenga el foco.
+- Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En pagar, reloj y mapa, donde «Comprobar» queda lejos de las piezas, también `C`, que se ve en el botón (`checkKey`, en `formats-base.js`). En escribir número, las cifras entran aunque el campo no tenga el foco.
 - Fuera de `GameLayout`, el alto de las tarjetas se ajusta con `--card-min` y `--card-gap`. Colores de pareja: `--pair-1`…`--pair-5`, siempre con su número.
 - Con el teclado del móvil abierto, el `.gplay` lleva `is-keyboard` y se recoge.
 
@@ -1065,7 +1068,7 @@ withMap(nodo, q, { correct, names });                                           
 ```
 
 - Métodos y propiedades, los de las demás piezas; además `frame` (el marco), `map` (el mapa ya bajado) y `view` (lo que se ve).
-- **Tocar**: `readTouch()` decide. Con el ratón vale lo que hay debajo. Con el dedo, si está entre una zona pequeña y otra, el mapa se acerca solo y lo dice («Toca otra vez» o «¿Es esta? Si no, toca otra»).
+- **Tocar**: `readTouch()` decide. Con el ratón vale lo que hay debajo y, si es diminuto (menos de 28 px) o lo hay pegado, además se acerca el mapa: un panel táctil no apunta mejor que un dedo. Con el dedo, si está entre una zona pequeña y otra, el mapa se acerca solo y lo dice («Toca otra vez» o «¿Es esta? Si no, toca otra»).
 - **Acercar**: pellizco, rueda, botones de 44 px (salen solo si hay zonas pequeñas) y teclas `+`, `-` y `0`. Con el mapa entero, el dedo sigue desplazando la página.
 - **Teclado**: una sola parada del tabulador; flechas, Re Pág, Av Pág, Inicio, Fin e Intro. Cada paso se anuncia con `sayZone()`.
 - **Corregir**: bandera si se acierta; si no, la brújula salta de lo tocado a la buena. `placeTags()` busca sitio a los nombres para que no se pisen ni se salgan. `note` es el texto de debajo cuando no se saben los nombres (ficha del alumno).
@@ -1281,12 +1284,37 @@ MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, rewa
 
 | Firma | Qué es / métodos |
 |---|---|
-| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side`. `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo. En unir, ordenar y escribir, si algo no cabe en la ventana se recoge sola (`is-snug`, `is-cut`) |
+| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En pantallas bajas se compacta sola para que **también quepa la explicación sin desplazarse**: el reparto por alto está en un solo sitio (§6.18 bis). Propiedades `.col`, `.bottom`, `.side`; `fit()` mide ya si cabe; `fit: false` si la vista se recoge a su manera (la Escalera). `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo. Si una pregunta no cabe en la ventana se recoge sola (`is-snug`, `is-tight`); en un móvil, si ni así, el pie se vuelve opaco (`is-cut`) |
 | `GameHud({ left: [nodos], center: nodo, right: [nodos] })` | **Cabecera de partida**: izquierda (pausa + `QuestionProgress`), centro (`TimerRing({ size: '5.6rem' })`, encajado en un zócalo que sobresale por abajo), derecha (`ComboMeter`, `Hearts`, `ScoreCounter`). En móvil se compacta sola (la tira de progreso pasa arriba). `.left`, `.center`, `.right` |
 | `QuestionProgress({ total = 10, index = 0, results: [true\|false...], label = true })` | una pastilla por pregunta: verde = acertada, rosa y más baja = fallada (no depende solo del color), dorada latiendo = actual; un resultado `'done'` la pinta en gris (contestada en otro rato: deberes a medias). `mark(i, ok)`, `setCurrent(i)`, `reset({ total, index, results })`, `index`, `total`, `results` |
 | `ScoreCounter({ value = 0, label = 'Puntos', icon = 'star' })` | marcador que cuenta hacia arriba. `set(n, { animate })`, `add(n, { from: elemento })` → promesa (salen estrellas volando desde `from` hasta el marcador), `value`, `target` |
 | `PowerupBar({ items: [PowerupButton...], label = 'Comodines', showLabel = true })` | bandeja de comodines (`role="toolbar"`) |
 | `showVerdict(ok, { text, points, bonus, at, duration = 1150, burst = true })` → promesa | **Veredicto a lo grande**: palabra con rebote («¡Brillante!», «¡Eso es!»…; al fallar, «¡Casi!» suave y breve; `ok = null` → «¡Tiempo!»), con `+puntos` y el extra (`'Racha ×4'`, `'¡Doble!'`) debajo. `at`: elemento sobre cuya parte alta aparece (la tarjeta de pregunta). No suena: la vista elige el `sfx` |
+
+### 6.18 bis La pregunta en una pantalla baja — `css/hub.css`, «PANTALLAS BAJAS: el reparto por alto»
+
+En un portátil del cole, con la barra del navegador puesta, quedan 585-730 px de alto. A la vez tienen que verse el reloj, el enunciado, las
+respuestas, los comodines y el botón; y al corregir, la buena y su explicación.
+
+- **Un solo sitio.** Cuánto encoge cada cosa se decide en ese bloque de `hub.css`, con variables `--g-…` en `.gplay`. Cada pieza lee la suya y
+  detrás lleva lo que mide cuando sobra alto: `padding-block: var(--g-card, 1.6rem 2rem)`. En un monitor, una tableta o un móvil no hay
+  variables puestas y nada cambia. **No añadas `@media (max-height: …)` a la hoja de una pieza**: cambia su variable, o crea una y apúntala en la lista del comentario.
+- **Se hereda.** Todo lo que pinta con `GameLayout` lo tiene hecho: partida, Campaña, deberes, salas, clase, torneo y «Probar paquete».
+- **Tres motivos para encoger**, que se suman: la ventana es baja (hasta 744 px y hasta 616); la pregunta no cabe (`is-snug`, `is-tight`: los pone
+  `fit()`, que mide); y ya se ha contestado (`.qcard.is-explained`): con `is-tight` quedan solo la buena y la tuya. Con
+  `is-tight` se guarda también la fila de puestos de la sala. Lo que se toca no baja de 44 px.
+- **La última red**: si aun así no cabe, al corregir la partida baja lo justo para que ni la buena ni la explicación queden detrás de «Siguiente»
+  (`showNext()`, en `views/partida.js`). Mientras corre el tiempo no se baja nada.
+- **La Escalera** lleva además el público y los premios y se recoge a su manera (`data-fit` 1-3, `views/escalera.css`); al corregir, si no cabe, también
+  deja solo la buena y la tuya.
+- **Y a pantalla completa (F11) quedan 768 px**, 48rem: solo 38 más que con la ventana más alta de esas. En las demás pantallas (registro, inicio,
+  preparar, resultados, crucigramas, ventanas…) el bloque del portátil llega hasta `max-height: 49rem`. Si paras antes, a 768 vuelve el reparto
+  grande y el botón se sale. Una tableta tumbada de 1024×768 también entra: si no le va bien, `(min-width: 75rem)`.
+- **La pizarra del Modo clase** no usa `GameLayout`: se recoge en `views/clase.css`, en sus dos bloques por alto (hasta 1088 px y hasta 832). Los
+  mandos (`.clase-controls`, `.clase-lobby__foot`, `.clase-final__foot`) van pegados abajo con fondo opaco. Si no caben todos los nombres de quienes
+  faltan, se ven primero los que faltan; en una sola columna y poco alto se quitan y queda «12 / 28 han respondido». Con
+  monedas, reloj y mapa el enunciado va en la columna estrecha: su letra sale también del alto (`vh`), para que quepa entero, y las piezas se
+  acomodan a lo que queda (`.clase-play .pay { contain: size }`, `hands.css`).
 
 ---
 
@@ -1358,7 +1386,7 @@ ctx.music.stop({ fade: 0.8 });   music.current;  music.tracks;
 ```
 
 Secuenciador propio: acordes + bajo + arpegio + melodía pentatónica (forma A A' B A'', distinta en cada vuelta) + percusión suave,
-con reverberación y eco. `menu` tranquila y espacial; `juego` animada; `jefe` tensa pero divertida; `victoria` fanfarria corta.
+con reverberación y eco (la reverberación se prepara medio segundo después del primer clic, para que ese clic no se atasque). `menu` tranquila y espacial; `juego` animada; `jefe` tensa pero divertida; `victoria` fanfarria corta.
 La app pone la música según la ruta (§3.4); en pantallas con `music: false` (partida, resultados, sala) decide la vista.
 
 ### 7.3 `engine.js`
@@ -1732,7 +1760,7 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 ```
 
 - Usa `GameLayout({ hud, main: [card, grid], bottom: [PowerupBar, botonSiguiente], side: lumi.el })`: ya resuelve anchos,
-  centrado vertical en pantallas altas, compactación a 768 px de alto y móvil (respuestas en una columna, HUD compacto).
+  centrado vertical en pantallas altas, pantallas bajas (§6.18 bis) y móvil (respuestas en una columna, HUD compacto).
 - **Secuencia al responder** (la misma en todos los modos; ver el archivo de la maqueta):
   1. `onSelect` → parar el reloj; pausa dramática de ~450 ms (la elegida late).
   2. `grid.reveal({ correct, chosen })`.
@@ -1893,8 +1921,8 @@ Contrato en `docs/NIVELES.md`. Rangos y premios salen **solo** de `/shared/level
   (`font-size` de `.niv-road`): en horizontal `--u` sale del alto de la ventana, para que **todo quepa sin desplazarse en un
   portátil de 1366×768, también en la ventana de un navegador con sus barras (unos 657 px de alto)** (la vista mide lo que ocupa
   el resto y lo deja en `--niv-rest`); en vertical, del ancho, para que quepa en 390 px también con «texto grande».
-  Por debajo de 800 px de alto, «Te faltan…» y su barra van en un solo renglón (si no, la tarjeta crecía según el nivel); por
-  debajo de 736 px lo de arriba se compacta (sin «Tu rango», sin «Y además», rangos en una línea). `--u` no baja de `.72rem`:
+  Por debajo de 800 px de alto, «Te faltan…» y su barra van en un solo renglón (si no, la tarjeta crecía según el nivel); hasta
+  784 px lo de arriba se compacta (sin «Tu rango», sin «Y además», rangos en una línea). `--u` no baja de `.72rem`:
   en ventanas de menos de 650 px de alto la página se desplaza un poco, y entonces la rueda sobre el camino primero lleva la
   página a su tope y desde ahí mueve el camino. Medido en 1366×768, 1366×657, 1280×720, 1024×768, 1024×657, 1536×730 y 1920×1080
   con cuentas de nivel 1, 9, 37, 49 y 100: sin desplazamiento.
@@ -2013,10 +2041,17 @@ return { el, onShow: () => ring.start(20000) };
 - `manifest.webmanifest` (standalone, cualquier orientación, iconos 192/512 + maskable). Los iconos de `public/icons/` son los
   **definitivos**, generados desde el arte (`appIconEl`, `logoEl`) con `tools/gen-art-icons.mjs` (§9.5).
 - `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
-  (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
+  (o si la red pasa 6 s sin contestar a **nada** habiendo copia). Cada respuesta buena sustituye la copia, salvo si es la misma (su `ETag`): volver a escribirlo todo en cada visita era casi la mitad de su trabajo; `skipWaiting` + `clients.claim`; al cambiar
   `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q`, `/img/foto` o `/snd/` (de esos se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
   vieja, y sin red la app abre con lo último que vio. En la primera visita todo se descarga antes de que mande el service worker: `app.js` le pasa
   la lista de lo cargado (mensaje `keep`) y lo guarda. Si aun así falta el programa, sale un aviso que se recarga solo. Escape de emergencia: `/?sw=off`.
+- **Arranque de una vez**: el servidor sigue los `import` de `app.js`, la portada, elegir juego y el inicio (`server/lib/preloads.js`; en producción, una vez, al
+  arrancar) y sirve `index.html` con la lista entera de `<link rel="modulepreload">`, en el sitio del de `app.js`. Sin ella, el navegador va descubriendo unos 130
+  archivos en una docena de tandas. No hay nada que mantener a mano: quien añade un `import` ya está en la lista. Las direcciones son las mismas que usan
+  los `import`, también el `?v=` de las pantallas: con otra se bajarían dos veces (lo vigila `tests/unit/portatil-rapido.test.js`).
+  La lista es solo para Chrome y los que son como él (`wantsPreloads`). **A Safari no se le da**: lo que está en ella lo coge de su memoria sin preguntar
+  si ha cambiado, y tras publicar abría la página con 130 archivos de antes y 7 de ahora. Tampoco a un service worker anterior a la lista (pide `/index.html` a
+  secas; el de ahora, `/index.html?precarga=1`): a los 6 s da la copia guardada, y con la red lenta mezclaba versiones. `tools/dev-static.mjs` no pone la lista.
 - `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
 
 ## 15. Pendientes y límites conocidos

@@ -7,7 +7,7 @@ import { copaEl } from '/js/art/torneo/copas.js';
 import { soloHoja, useScenes } from '/js/ui/torneo/escenas.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { tournaments } from '/js/online/tournament-client.js';
-import { CUPS, PACES, TOURNAMENT_CONFIG } from '/shared/torneo/online.js';
+import { CALM, CUPS, PACES, SECONDS, TOURNAMENT_CONFIG } from '/shared/torneo/online.js';
 import { shortsWarning } from '/shared/torneo/reglas.js';
 import { DIFF_GRADES, diffChoices, shortPack } from '../comun.js';
 import { cuenta, hora, minutosDe, planDe } from './comun.js';
@@ -15,8 +15,13 @@ import { cuenta, hora, minutosDe, planDe } from './comun.js';
 const MIN = 60_000, QUARTER = 15 * MIN, USUAL = 25, BETWEEN_LEGS_MIN = 3;       // con cuánta gente se echan las cuentas antes de saber quién viene
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const PACE_NAMES = { corto: 'Corto', normal: 'Normal', sesion: 'Sesión' };
-const KEY = 'tg:clase:torneo:v1';
-const lastConfig = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {}; } catch { return {}; } };
+const KEY = 'tg:clase:torneo:v2', OLD_KEY = 'tg:clase:torneo:v1';       // lo guardado con la 1 llevaba «Con calma» quitado sin que nadie lo hubiera elegido
+const lastConfig = () => {
+  const read = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+  const last = read(KEY); if (last) return last;
+  const { calm: _, ...old } = read(OLD_KEY) ?? {};
+  return old;
+};
 const keepConfig = (config) => { try { localStorage.setItem(KEY, JSON.stringify(config)); } catch { /* modo privado */ } };
 export const opcionesDe = (ctx) => ctx.api.get('/tournaments/options', { query: { kind: 'class' }, signal: ctx.signal });
 
@@ -53,7 +58,7 @@ export function Hasta({ value = null, onChange }) {
 /* ------------------------------------------------------------------ */
 /**
  * @param {object} o  options: lo de GET /tournaments/options · value: la configuración de la que se parte · people: con cuánta gente se echan las cuentas · onChange()
- * @returns {{ el, value(): object, problem(): string|null, titleField }}
+ * @returns {{ el, value(): object, problem(): string|null, lasts(): string, titleField }}  lasts: «Unos 26 minutos»
  */
 function Formulario(ctx, { options, value, people, leg = null, onChange }) {
   const cfg = { ...value }, known = new Set(options.packs.map((pack) => pack.id)), picked = new Set(cfg.packIds.filter((id) => known.has(id)));
@@ -86,26 +91,25 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
 
   const diffHint = h('span.clase-field__hint');
   const difficulty = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: cfg.difficulty, options: diffChoices(DifficultyIcon), onChange: (id) => { cfg.difficulty = id; paint(); } });
-  const setCalm = (on) => { cfg.calm = on; calms.forEach((node) => node.setChecked(on)); paint(); };
-  const calms = [0, 1].map(() => Switch({ checked: cfg.calm, label: 'Con calma', sub: 'Más tiempo en cada pregunta', onChange: setCalm }));
-  const calmEasy = h('div.clase-field', calms[0]), calmMore = h('div.clase-field', calms[1]);
+  const calmHint = h('span.clase-field__hint'), calm = h('div.clase-field', Switch({ checked: cfg.calm, label: 'Con calma', sub: 'Más tiempo en cada pregunta. Viene bien en portátiles sin ratón y a quien lee despacio', onChange: (on) => { cfg.calm = on; paint(); } }), calmHint);
   const rounds = Segmented({ size: 'sm', fill: true, label: 'Rondas de clasificación', value: cfg.rounds, options: [{ value: null, label: 'Las que quepan' }, ...options.limits.roundsOptions.map((n) => ({ value: n, label: String(n) }))], onChange: (n) => { cfg.rounds = n; paint(); } });
   const questions = Segmented({ size: 'sm', fill: true, label: 'Preguntas por duelo', value: cfg.questions ?? PACES[cfg.pace].questions, options: options.limits.questionsOptions.map((n) => ({ value: n, label: String(n) })), onChange: (n) => { cfg.questions = n === PACES[cfg.pace].questions ? null : n; paint(); } });
   const flag = (key, label, sub) => Switch({ checked: cfg[key], label, sub, onChange: (on) => { cfg[key] = on; paint(); } });
   const more = h('details.tor-mas', h('summary', icon('ajustes', { size: 22 }), 'Más opciones'), h('div.tor-mas__dentro',
-    field('Rondas de clasificación', 'recargar', rounds), field('Preguntas por duelo', 'misiones', questions), calmMore,
+    field('Rondas de clasificación', 'recargar', rounds), field('Preguntas por duelo', 'misiones', questions),
     flag('surprises', 'Rondas sorpresa', 'Eclipse, Dos rumbos, Manos a la obra y Puente'), flag('cheers', 'Ánimos de la grada'), flag('fans', '«¿Con quién vas?»'), flag('crowd', 'La grada contesta en la final'),
     flag('slowMentions', 'Momentos despacio', 'De tres en tres. Si no, doce a la vez')));
 
   const preview = h('div.tor-asi');
-  let problem = null;
+  let problem = null, lasts = '';
   function paint() {
     cfg.packIds = options.packs.map((pack) => pack.id).filter((id) => picked.has(id));
     const now = Date.now(), one = planned(cfg.pace, null), total = minutes(cfg.pace, one), fit = cfg.until ? planned(cfg.pace, cfg.until) : null, final = fit ?? one, level = cfg.difficulty === 'auto' ? 2 : cfg.difficulty;
     options.paces.forEach(({ id }, i) => { paces.querySelectorAll('.segmented__sub')[i].textContent = `unos ${minutes(id)} min`; });
     paceHint.textContent = cfg.pace === 'sesion' ? 'Dos torneos seguidos, con otras parejas y otro cielo.' : 'El tiempo cuenta desde que empezáis, sin lo que se tarda en entrar.';
     diffHint.textContent = cfg.difficulty === 'auto' ? 'Se ajusta a la media de los cursos de quienes tienen cuenta.' : `Preguntas pensadas para ${DIFF_GRADES[cfg.difficulty]}.`;
-    calmEasy.hidden = cfg.difficulty !== 1; calmMore.hidden = cfg.difficulty === 1;
+    calmHint.textContent = cfg.calm ? `Unos ${Math.floor(SECONDS[level] * CALM)} segundos por pregunta, en vez de ${SECONDS[level]}.` : `Unos ${SECONDS[level]} segundos por pregunta.`;
+    lasts = fit?.fits ? `Hasta las ${hora(cfg.until)}` : `Unos ${total} minutos`;
     untilHint.classList.toggle('is-mal', Boolean(fit && !fit.fits));
     const changed = fit?.fits && ['roundsLeague', 'roundsCup', 'questions'].some((key) => fit[key] !== one[key]);
     untilHint.textContent = !fit ? '' : !fit.fits ? `En ese rato no cabe un torneo. Hacen falta unos ${minutes(cfg.pace, fit)} minutos.` : changed ? `Para acabar a las ${hora(cfg.until)}: ${cuenta(fit.roundsLeague, 'ronda', 'rondas')} y copas${fit.questions !== one.questions ? `, a ${cuenta(fit.questions, 'pregunta', 'preguntas')}` : ''}.` : `Acabaréis a tiempo para las ${hora(cfg.until)}.`;
@@ -119,17 +123,17 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
       h('ol', line('rayo', plural(final.roundsLeague, 'duelo por persona', 'duelos por persona'), `De ${cuenta(final.questions, 'pregunta', 'preguntas')}. Todo el mundo juega a la vez.`),
         line('bandera', plural(final.cups, 'copa', 'copas'), `${final.roundsCup === 3 ? 'Cuartos, semifinales' : 'Semifinales'} y final. Nadie se queda sin jugar.`), line('estrella', 'La Gran Final y el cielo', cfg.crowd ? 'Contesta toda la clase, y entre todos encendéis un dibujo.' : 'La clase mira, y entre todos encendéis un dibujo.'),
         cfg.pace === 'sesion' ? line('recargar', 'Y otra vez', 'Otras parejas, otro cielo, un poco más corto.') : null),
-      h('p.tor-asi__total', h('b', fit?.fits ? `Hasta las ${hora(cfg.until)}` : `Unos ${total} minutos`), h('span', fit?.fits ? 'como mucho' : `Si empezáis ya, acabaréis hacia las ${hora(now + total * MIN)}.`)), h('p.tor-asi__gente', `Cuentas hechas con ${people} personas. Caben de ${options.limits.minPlayers} a ${options.limits.maxPlayers}.`));
+      h('p.tor-asi__total', h('b', lasts), h('span', fit?.fits ? 'como mucho' : `Si empezáis ya, acabaréis hacia las ${hora(now + total * MIN)}.`)), h('p.tor-asi__gente', `Cuentas hechas con ${people} personas. Caben de ${options.limits.minPlayers} a ${options.limits.maxPlayers}.`));
     onChange?.();
   }
   const el = h('div.tor-crear-clase', h('div.tor-crear-clase__form',
     h('div.tor-crear-clase__dos', field('Cuánto rato', 'reloj', paces, paceHint), field('Tenemos hasta las…', 'cronometro', until, untilHint)),
     h('div.clase-field', h('span.clase-field__label', icon('planeta', { size: 20 }), 'Planetas', packCount), packs, packHint),
-    h('div.tor-crear-clase__dos', field('Dificultad', 'cerebro', difficulty, diffHint), titleField), calmEasy, more), h('aside.tor-crear-clase__lado', h('h3', 'Así será'), preview));
+    h('div.tor-crear-clase__dos', field('Dificultad', 'cerebro', difficulty, diffHint), titleField), calm, more), h('aside.tor-crear-clase__lado', h('h3', 'Así será'), preview));
   paint();
-  return { el, titleField, value: () => ({ ...cfg, title: (cfg.title ?? '').trim().replace(/\s+/g, ' ') }), problem: () => problem };
+  return { el, titleField, value: () => ({ ...cfg, title: (cfg.title ?? '').trim().replace(/\s+/g, ' ') }), problem: () => problem, lasts: () => lasts };
 }
-const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', rounds: null, questions: null, calm: false, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, title: '', ...o, until: null });
+const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', rounds: null, questions: null, calm: true, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, title: '', ...o, until: null });
 
 /* ------------------------------------------------------------------ */
 /* «Cambiar el torneo», en la espera                                    */
@@ -179,8 +183,8 @@ export function CrearTorneo(ctx, { onGate }) {
     } finally { loading = false; }
   }
   function paintGo() {
-    const { packIds, pace } = form.value();
-    summary.replaceChildren(h('b', `${PACE_NAMES[pace]} · ${plural(packIds.length, 'planeta', 'planetas')}`), h('span', 'Se abrirá la pizarra, con el código para tu clase.'));
+    const { packIds, pace, calm } = form.value();
+    summary.replaceChildren(h('b', `${PACE_NAMES[pace]}${calm ? ', con calma' : ''} · ${plural(packIds.length, 'planeta', 'planetas')}`), h('span', `${form.lasts()}. Se abrirá la pizarra, con el código para tu clase.`));
   }
   async function create() {
     if (!form) return;

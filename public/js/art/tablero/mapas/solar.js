@@ -397,7 +397,7 @@ const LANDMARKS = [
  * hasta que ni su dibujo ni su rótulo tocan ninguna casilla, ningún planeta ni el borde. → { x, y, s, label: {x, y} }
  */
 function landmarkSpot(L, lm, sp, taken) {
-  const k = L.k, c = sp.cell, dx = sp.x - c.x, dy = sp.y - c.y, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, fs = 19 * k, lw = textW(lm.name, fs) * 1.04 + 16;
+  const k = L.k, c = sp.cell, dx = sp.x - c.x, dy = sp.y - c.y, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, fs = 24 * k, lw = textW(lm.name, fs) * 1.04 + 16;
   let best = null;
   // de pie, los huecos están en las esquinas: también se prueba más arriba o más abajo, y se esquivan los puentes
   const corner = L.vertical ? [0, 40, 80, 120, 160, 200] : [0], away = Math.sign(sp.y - L.H / 2) || 1, rails = L.vertical ? L.bridges.map((b) => bridgeOf(L, b)).flatMap((B) => Array.from({ length: 9 }, (_, i) => { const u = B.len * i / 8; return [B.A.x + u * Math.cos(B.ang * RAD), B.A.y + u * Math.sin(B.ang * RAD), B.hw + 8 * k]; })) : [], sizes = [1, 0.88, 0.76, 0.66]; if (L.vertical) sizes.push(0.56);
@@ -429,7 +429,7 @@ function decor(K, KL, L) {
   (L.spares ?? []).forEach((sp, i) => {
     const lm = LANDMARKS[i % LANDMARKS.length], spot = landmarkSpot(L, lm, sp, taken); used.add(lm);
     live.push(g({ transform: tr(spot.x, spot.y, spot.s * k), class: 'tb-landmark' }, [g({ class: lm.bob }, lm.make(KL))]));
-    live.push(outlined(spot.label.x, spot.label.y, lm.name, 19 * k, '#E4E8FF', '#10134A', 5, { 'font-family': FONT_BODY, 'font-style': 'italic', 'font-weight': 800, class: 'tb-landmark' }));
+    live.push(outlined(spot.label.x, spot.label.y, lm.name, 24 * k, '#E4E8FF', '#10134A', 5, { 'font-family': FONT_BODY, 'font-style': 'italic', 'font-weight': 800, class: 'tb-landmark' }));
   });
   // lo pequeño, donde quepa: al fondo (arriba) queda lo lejano; delante, lo cercano
   const tryAt = (list, to, r, make) => { for (const [fx, fy] of list) { const x = fx * W, y = fy * H; if (clear(x, y, r * k)) { to.push(make(x, y)); taken.push(boxAt(x, y, r * 2 * k, r * 2 * k)); return true; } } return false; };
@@ -484,7 +484,7 @@ export function paint(L, { fixed: KF, live: KL, top: KT }, { surprise = false } 
     g({ class: 'tb-solar-arrows' }, L.bridges.map((b) => bridgeArrows(L, bridgeOf(L, b)))),
     g({ transform: tr(start.x, start.y) }, [startFlag(KL, start.r, L.vertical ? { side: 1, lift: 0.5 } : { side: 1, lift: 0.62 })]),
     [...scenes].sort(byDepth).map((s) => s.live),
-    g({ transform: tr(L.cx, L.cy), class: 'tb-sun' }, [g({ transform: `scale(${L.sun})` }, [sun.rays, sun.body, starRibbon(KL, 21 * k, { y: 1.1 })])]),
+    g({ transform: tr(L.cx, L.cy), class: 'tb-sun' }, [g({ transform: `scale(${L.sun})` }, [sun.rays, sun.body, starRibbon(KL, 25 * k, { y: 1.1 })])]),
     g({ class: 'tb-l-decor' }, dec.live),
     wormsNode(KL, L, DRAW, apart), ring?.over,
   ];

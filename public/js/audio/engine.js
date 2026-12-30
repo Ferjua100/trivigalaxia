@@ -44,7 +44,12 @@ function makeImpulse(ctx, seconds = 2.2, decay = 2.6) {
   return buf;
 }
 
-function build(ctx) {
+/**
+ * Monta el grafo de sonido en `ctx`. Las reverberaciones tardan en prepararse lo que un tirón que se nota (en un portátil lento, un tercio de segundo) y
+ * el contexto nace con el primer clic, así que en vivo se ponen un momento después, de una en una: ese clic suena sin eco y nada se para.
+ * Con `now`, todo está listo ya (renderOffline).
+ */
+function build(ctx, { now = false } = {}) {
   const master = ctx.createGain();
   master.gain.value = 0.9;
   const comp = ctx.createDynamicsCompressor();
@@ -59,16 +64,18 @@ function build(ctx) {
   const music = ctx.createGain(); music.gain.value = gainOf('music'); music.connect(master);
 
   // reverberación compartida: cada bus tiene su envío para que el volumen de música no afecte a los efectos
-  const mkReverb = (dest, wet) => {
+  let impulse = null;
+  const mkReverb = (dest, wet, afterMs) => {
     const input = ctx.createGain();
     const conv = ctx.createConvolver();
-    conv.buffer = makeImpulse(ctx);
+    const fill = () => { conv.buffer = (impulse ??= makeImpulse(ctx)); };
+    if (now) fill(); else setTimeout(fill, afterMs);
     const out = ctx.createGain(); out.gain.value = wet;
     input.connect(conv); conv.connect(out); out.connect(dest);
     return input;
   };
-  const sfxReverb = mkReverb(sfx, 0.55);
-  const musicReverb = mkReverb(music, 0.6);
+  const sfxReverb = mkReverb(sfx, 0.55, 420);
+  const musicReverb = mkReverb(music, 0.6, 520);
 
   // eco suave para la música (corchea con puntillo aproximada; cada pista ajusta el tiempo)
   const delay = ctx.createDelay(1.5); delay.delayTime.value = 0.33;
@@ -165,7 +172,7 @@ export const audio = {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const ctx = new OAC(2, Math.ceil(44100 * seconds), 44100);
     const prev = graph;
-    graph = build(ctx);
+    graph = build(ctx, { now: true });
     try { await schedule(0); } finally { graph = prev; }
     const buffer = await ctx.startRendering();
     let peak = 0, sum = 0, n = 0;

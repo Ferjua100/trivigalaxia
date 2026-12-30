@@ -63,13 +63,13 @@ p.cruc-mensaje__dicho { margin: 0; font: 600 var(--fs-xl)/1.15 var(--font-displa
 @media (max-width: 30rem) { .cruc-mensaje__casillas { --celda: 1.75rem; } .cruc-mensaje__casillas i { width: 1.47rem; height: 1.47rem; font-size: 1rem; } .cruc-mensaje__pasos li:not(.es-este) span { display: none; } }
 /* el botón de enviar, siempre a mano */
 @media (max-width: 59.99rem) { .cruc-mensaje__enviar { position: sticky; bottom: calc(var(--nav-h, 0px) + .5rem); z-index: 2; } }
+@media (min-width: 60rem) and (max-height: 50rem) { .cruc-mensaje__enviar { position: sticky; bottom: .9rem; z-index: 2; } }
 
 /* ---------- ventanas tranquilas ---------- */
 .cruc-calma { background: #F3FAF7; color: #173A3A; } .cruc-calma .modal__title { color: #173A3A; text-shadow: none; }
 .cruc-calma .modal__body { display: grid; gap: .8rem; text-align: left; font: 600 var(--fs-lg)/1.5 var(--font-body); color: #173A3A; } .cruc-calma .modal__body p { margin: 0; } .cruc-calma .modal__body .cruc-calma__ya { font-weight: 800; }
 .cruc-calma__lumi > svg { display: block; width: 6rem; height: auto; }
-/* La que ve quien pide ayuda tiene que caber entera en un portátil, y «Vale», verse siempre: también en una pantalla más baja */
-.cruc-calma .modal__actions { position: sticky; bottom: 0; padding-top: .9rem; margin-top: -.5rem; background: linear-gradient(#F3FAF700, #F3FAF7 .9rem); }
+/* La que ve quien pide ayuda tiene que caber entera en un portátil. En una pantalla más baja, «Vale» se queda abajo, como en toda ventana (components.css) */
 @media (min-width: 48rem) { .cruc-calma.es-larga { width: min(100%, 46rem); } }
 @media (max-height: 48rem) { .cruc-calma { gap: .7rem; } .cruc-calma .modal__body { gap: .5rem; line-height: 1.4; } .cruc-calma__lumi > svg { width: 5rem; } }
 .cruc-calma__oir { appearance: none; flex: 0 1 auto; align-self: center; justify-content: center; min-height: max(2.75rem, 44px); display: inline-flex; align-items: center; gap: .5rem; padding: .3rem 1rem; border: 0; border-radius: 99px; background: #D3EAE3; color: #173A3A; font: 700 var(--fs-md)/1 var(--font-body); cursor: pointer; } .cruc-calma__oir:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }

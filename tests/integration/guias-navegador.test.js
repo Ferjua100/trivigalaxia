@@ -68,6 +68,7 @@ test('con el móvil tumbado, los dos botones de la ventana se ven sin bajar, tam
     for (const grande of [false, true]) {
       await page.evaluate((on) => document.documentElement.classList.toggle('large-text', on), grande);
       await page.waitForTimeout(700);
+      await page.waitForSelector('.guia-nuevo .modal__actions .btn', { timeout: 20_000 });      // si la pantalla aún se estaba pintando, la ventana se cierra y vuelve
       const cajas = await page.evaluate(() => [...document.querySelectorAll('.guia-nuevo .modal__actions .btn')].map((b) => { const r = b.getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight, r.height >= 44]; }));
       assert.deepEqual(cajas, [[true, true, true], [true, true, true]], `${ids.length} · ${grande ? 'letra grande' : 'normal'}`);
     }

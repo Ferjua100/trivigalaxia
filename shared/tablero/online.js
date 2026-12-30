@@ -72,20 +72,20 @@ export const extrasOf = ({ surprise, minis }) => (surprise && minis ? 'todo' : !
  */
 const MINUTES = freezeAll({
   todo: {
-    justo: { 2: [23, 29, 36], 3: [30, 36, 49], 4: [36, 45, 61], 5: [44, 54, 74], 6: [49, 61, 81] },
-    rapida: { 2: [19, 22, 28], 3: [24, 28, 37], 4: [30, 36, 46], 5: [35, 42, 57], 6: [40, 50, 66] },
+    justo: { 2: [24, 31, 39], 3: [29, 38, 48], 4: [35, 46, 60], 5: [44, 58, 74], 6: [51, 63, 83] },
+    rapida: { 2: [19, 22, 28], 3: [25, 29, 38], 4: [31, 37, 46], 5: [37, 45, 58], 6: [41, 50, 67] },
   },
   sorpresa: {
-    justo: { 2: [23, 29, 37], 3: [27, 36, 50], 4: [33, 43, 60], 5: [40, 53, 71], 6: [47, 61, 84] },
-    rapida: { 2: [17, 20, 25], 3: [23, 26, 35], 4: [28, 33, 44], 5: [34, 42, 54], 6: [40, 50, 63] },
+    justo: { 2: [22, 28, 37], 3: [29, 36, 49], 4: [34, 45, 61], 5: [42, 56, 73], 6: [47, 63, 84] },
+    rapida: { 2: [17, 21, 26], 3: [22, 28, 34], 4: [28, 34, 45], 5: [37, 44, 54], 6: [41, 49, 64] },
   },
   minis: {
-    justo: { 2: [31, 36, 46], 3: [38, 46, 59], 4: [47, 58, 73], 5: [59, 71, 91], 6: [67, 83, 105] },
-    rapida: { 2: [21, 24, 29], 3: [27, 30, 39], 4: [32, 40, 49], 5: [39, 48, 60], 6: [45, 55, 69] },
+    justo: { 2: [30, 39, 43], 3: [39, 47, 61], 4: [50, 59, 77], 5: [59, 72, 93], 6: [66, 85, 108] },
+    rapida: { 2: [21, 26, 30], 3: [27, 33, 40], 4: [34, 41, 50], 5: [41, 49, 64], 6: [50, 57, 71] },
   },
   tablero: {
-    justo: { 2: [29, 35, 45], 3: [39, 50, 63], 4: [48, 64, 78], 5: [62, 75, 99], 6: [69, 87, 118] },
-    rapida: { 2: [18, 21, 27], 3: [25, 30, 35], 4: [31, 38, 46], 5: [37, 46, 57], 6: [44, 54, 68] },
+    justo: { 2: [30, 37, 46], 3: [41, 51, 64], 4: [50, 62, 85], 5: [63, 76, 105], 6: [71, 89, 121] },
+    rapida: { 2: [18, 21, 27], 3: [26, 31, 38], 4: [33, 39, 47], 5: [40, 47, 61], 6: [45, 55, 69] },
   },
 });
 /**
@@ -201,13 +201,14 @@ export const MINI = freezeAll({
 /**
  * El catálogo. `together`: lo juegan juntos (si no, cada uno) · `since`: el BOARD_CLIENT que lo trae · `ask`: el formato de sus preguntas.
  * Los textos son los de REGLAS §4: los dice el guía de quien mira, en la explicación.
+ * `playMs`: que dé tiempo con un panel táctil, donde cada clic cuesta más de un segundo (medido: docs/TABLERO-ONLINE.md §8.2).
  */
 export const MINIS = freezeAll({
   cielo:     { id: 'cielo', name: 'Encender el cielo', text: '¿Verdad o mentira? Cada acierto enciende una estrella.', together: true, since: 1, ask: 'truefalse', goal: 0.7, playMs: 24_000 },
   motor:     { id: 'motor', name: 'A todo motor', text: '¡Escribid las respuestas! Cada acierto enciende un motor de la nave.', together: true, since: 1, ask: 'write', goal: 0.6, playMs: 30_000 },
-  fila:      { id: 'fila', name: 'Todos en fila', text: 'Cada uno tiene una tarjeta: poned todas en orden.', together: true, since: 1, ask: 'order', tries: 2, playMs: 30_000, easyMs: 45_000, freeMs: 8_000 },
-  luces:     { id: 'luces', name: 'Luces falsas', text: 'Apaga las respuestas falsas. ¡La buena, déjala encendida!', together: false, since: 1, ask: 'multiple', parts: 2, playMs: 14_000, easyParts: 1, easyMs: 28_000, goal: 3, easyGoal: 2 },
-  estrellas: { id: 'estrellas', name: 'Estrellas dormidas', text: 'Míralas bien: se duermen, y hay que despertar las parejas.', together: false, since: 1, ask: 'match', lookMs: [9_000, 14_000], lookPairMs: 3_000, playMs: 20_000, pairs: 4, easyPairs: 3, misses: 1, maxMisses: 5 },
+  fila:      { id: 'fila', name: 'Todos en fila', text: 'Cada uno tiene una tarjeta: poned todas en orden.', together: true, since: 1, ask: 'order', tries: 2, playMs: 40_000, easyMs: 45_000, freeMs: 8_000 },
+  luces:     { id: 'luces', name: 'Luces falsas', text: 'Apaga las respuestas falsas. ¡La buena, déjala encendida!', together: false, since: 1, ask: 'multiple', parts: 2, playMs: 18_000, easyParts: 1, easyMs: 28_000, goal: 3, easyGoal: 2 },
+  estrellas: { id: 'estrellas', name: 'Estrellas dormidas', text: 'Míralas bien: se duermen, y hay que despertar las parejas.', together: false, since: 1, ask: 'match', lookMs: [9_000, 14_000], lookPairMs: 3_000, playMs: 28_000, pairs: 4, easyPairs: 3, misses: 1, maxMisses: 5 },
   caza:      { id: 'caza', name: 'Caza el cometa', text: 'Pasan cuatro cometas: atrapa el bueno.', together: false, since: 1, ask: 'multiple', parts: 2, playMs: 15_000, tries: 2, goal: 3 },
 });
 export const MINI_IDS = Object.freeze(Object.keys(MINIS));

@@ -28,11 +28,11 @@ export function QuestionPanel(env, v) {
   const next = h('div.tb-q__next.via-seguir'), before = h('p.via-antes', { hidden: true });
   const exit = h('button.via-volver.via-q__salir', { type: 'button', aria: { label: 'Salir de la partida' }, 'on:click': () => { ctx.sfx.play('back'); env.exit(); } }, icon('atras', { size: 24 }));
   // se desplaza solo lo de en medio: arriba quién juega y el reloj, abajo los botones, y nada queda debajo de nada
-  const body = h('div.via-q__cuerpo', before, card, h('div.via-respuestas', grid, tf, fmt));
+  const answers = h('div.via-respuestas', grid, tf, fmt), body = h('div.via-q__cuerpo', before, card, answers);
   const col = h('div.tb-q__col', h('div.via-q__alto', exit, who, ring), body, h('div.via-q__abajo', h('div.via-q__pie', fmt.actions, status, faces), next));
-  /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. */
-  const look = () => body.classList.toggle('hay-mas', body.scrollHeight - body.scrollTop - body.clientHeight > 32);
-  let again = 0; const more = () => { look(); clearTimeout(again); again = setTimeout(look, 700); };      // y otra vez con todo quieto: lo que entra dando un salto cuenta como más alto
+  /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. Cuenta lo que hay que ver, no el aire del final. */
+  const below = () => { const end = body.getBoundingClientRect().bottom + 8; return [card, card.querySelector('.qcard__explain'), answers].some((n) => n && n.getBoundingClientRect().bottom > end); };
+  let again = 0; const more = () => { if (!below()) body.classList.remove('hay-mas'); clearTimeout(again); again = setTimeout(() => body.classList.toggle('hay-mas', below()), 500); };      // se pone con todo quieto: lo que entra dando un salto cuenta como más alto
   body.addEventListener('scroll', more, { passive: true });
   const watch = 'ResizeObserver' in window ? new ResizeObserver(more) : null; for (const n of [body, ...body.children]) watch?.observe(n);
   const el = h('div.tb-q.via-q', { role: 'region', aria: { label: 'Pregunta' } }, h('div.tb-q__veil'), col);

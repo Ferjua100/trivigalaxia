@@ -86,6 +86,8 @@ export function Modal(o = {}) {
     if (open && stack.at(-1) === api && (document.activeElement === document.body || !document.activeElement)) dialog.focus({ preventScroll: true });
   }
   const watcher = new MutationObserver(keepFocus);
+  /** El alto del pie, que en una ventana alta se queda abajo: así lo que recibe el foco no nace debajo de los botones (components.css). */
+  const foot = typeof ResizeObserver === 'function' ? new ResizeObserver(() => backdrop.style.setProperty('--modal-pie', `${actions.offsetHeight}px`)) : null;
 
   api = {
     el: dialog, backdrop, body, closed,
@@ -101,6 +103,7 @@ export function Modal(o = {}) {
       popLayer = keys.pushLayer();
       root().appendChild(backdrop);
       watcher.observe(dialog, { childList: true, subtree: true });
+      foot?.observe(actions);
       if (o.sound !== false) sfx.play('modalOpen');
       animate(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       animate(dialog, [{ opacity: 0, transform: 'translateY(40px) scale(.82)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'spring' });
@@ -112,7 +115,7 @@ export function Modal(o = {}) {
     async close(result) {
       if (!open) return;
       open = false;
-      watcher.disconnect();
+      watcher.disconnect(); foot?.disconnect();
       if (o.sound !== false) sfx.play('modalClose');
       popLayer?.(); popLayer = null;
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);

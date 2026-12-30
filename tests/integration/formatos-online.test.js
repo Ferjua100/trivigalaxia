@@ -66,7 +66,7 @@ test('modo clase: los tres formatos, con su tiempo, puntos por partes, reparto, 
     const { round } = board.room;
     const { question } = round;
     assert.deepEqual([l, m, n].map((s) => s.room.round.question), [question, question, question], 'todos ven lo mismo, en el mismo orden');
-    assert.equal(round.durationMs, { match: 1200, order: 1200, write: 900, multiple: 600 }[question.t], question.t);
+    assert.equal(round.durationMs, { match: 1500, order: 1200, write: 900, multiple: 600 }[question.t], question.t);
     assert.equal(l.you.deadline, round.endsAt);
     const right = correctAnswerFor(question);
     if (question.t === 'match') {

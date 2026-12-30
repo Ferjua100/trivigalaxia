@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from '../shared/tablero/mapas/datos.js';
-import { ANIM, EVENT_TYPES } from '../shared/tablero/online.js';
+import { ANIM, EVENT_TYPES, GAME_PHASES } from '../shared/tablero/online.js';
 import { specFor } from '../server/realtime/board-lib/round.js';
 import { bestOption } from '../server/realtime/board-lib/turn.js';
 import { correctAnswerFor, openWs, startTestServer, wrongAnswerFor } from './helpers.js';
@@ -118,10 +118,10 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const anyAnswer = (q) => ({ truefalse: () => true, write: () => '3', order: () => range(q.items.length), match: () => range(q.left.length) }[q.t] ?? (() => 0))();
 
 /**
- * Juega solo, contestando a cada instantánea. `right`: probabilidad de acertar · `item`: de usar el objeto si puede · `lazy`: no hace nada · `toLumi`: si puede, va a la casilla de Lumi · `wait`: ms que tarda en cada cosa · `blind`: contesta cualquier cosa (con el contenido de verdad no sabe las respuestas).
+ * Juega solo, contestando a cada instantánea. `right`: probabilidad de acertar · `item`: de usar el objeto si puede · `lazy`: no hace nada · `toLumi`: si puede, va a la casilla de Lumi · `wait`: ms que tarda en cada cosa · `blind`: contesta cualquier cosa (con el contenido de verdad no sabe las respuestas) · `mini`: de hacerlo bien en los minijuegos (sin decir nada, `right`).
  * `on(msg, who)`: antes de cada jugada; si devuelve true, el robot no la hace.
  */
-export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on = null, lazy = false, toLumi = false, wait = 0, blind = false } = {}) {
+export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on = null, lazy = false, toLumi = false, wait = 0, blind = false, mini = right } = {}) {
   const bot = { stopped: false, sent: new Map() };
   const { ws } = who;
   let n = 0;
@@ -153,11 +153,11 @@ export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on
       send('bd_go', { seq, to: best });
     } else if (phase === 'palanca' && mine) send('bd_lever', { seq, lever: pick(['izquierda', 'derecha']) });
     else if (phase === 'planeta' && mine) send('bd_planet', { seq, packId: pick(now.packs) });
-    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && you.question && !you.question.taken) {
+    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && (mine || game.turn === null) && you.question && !you.question.taken) {      // en el turno de otra persona, solo mira
       const { q } = you.question;
       send('bd_answer', { seq, answer: blind ? anyAnswer(q) : rnd() < right ? correctAnswerFor(q) : wrongAnswerFor(q) });
     } else if (phase === 'solucion' && mine) send('bd_next', { seq });
-    else if (phase === 'mini-juega' && you.mini.own) send('bd_play', { seq, n: you.mini.n + 1, play: { good: rnd() < right } });
+    else if (phase === 'mini-juega' && you.mini.own) send('bd_play', { seq, n: you.mini.n + 1, play: { good: rnd() < mini } });
     else if (phase === 'mini-objeto' && you.mini.cards && !you.mini.card) send('bd_card', { seq, id: pick(you.mini.cards) });
     if (you.whale?.step === 'elige') send('bd_station', { seq, cell: rnd() < 0.9 ? pick(you.whale.stops) : null });
   }
@@ -172,12 +172,12 @@ export function robot(srv, who, { right = 0.8, item = 0.7, rnd = Math.random, on
 const HOLD_MS = { solucion: 3000, 'mini-objeto': 6000, 'mini-explica': 3000, 'mini-solucion': 3000 };
 function holdPhase(srv, phase) {
   const { hub } = srv, ms = hub.questions.ms;
-  if (`${phase}Ms` in hub.timings) hub.timings = { ...hub.timings, [`${phase}Ms`]: HOLD_MS[phase] ?? 60_000 };
+  for (const key of [`${phase}Ms`, GAME_PHASES[phase].decide && 'decideMs']) if (key in hub.timings) hub.timings = { ...hub.timings, [key]: HOLD_MS[phase] ?? 60_000 };
   hub.questions.ms = (served) => (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(phase) && hub.holding ? 60_000 : ms(served));
   hub.holding = true;
 }
 /** Una partida jugada por robots hasta llegar a esa fase, donde se paran. `go()` los suelta para que la acaben; con `mute`, no hacen nada más. */
-export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = phase === 'palanca' ? 0.02 : 0.45 } = {}) {      // la palanca solo se pregunta si cambia algo: sin acertar casi nada, la partida no se acaba antes de que salga
+export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = 0.45 } = {}) {
   const { hub } = srv, before = hub.timings;
   if (phase === 'mini-juega') hub.minis = fakeMinis({ parts: [{ id: 'jugar', ms: 300_000 }, { id: 'jugar', ms: 300_000 }] });
   else hub.minis = fakeMinis();
@@ -187,7 +187,8 @@ export async function reach(srv, people, phase, { emblems = 3, mapa = phase.star
   const [host, ...others] = people;
   stage.code = await startMatch(host, others, { mapa, emblems });
   if (phase === 'numero') await rig(srv, stage.code, (game) => { game.players.forEach((p) => { p.item = 'dados'; }); });
-  stage.bots = people.map((who) => robot(srv, who, { right, item: phase === 'numero' ? 1 : 0.5, on, toLumi: phase === 'planeta' }));
+  // hay algo que elegir si alguien lo ha superado: todos menos la segunda persona
+  stage.bots = people.map((who, i) => robot(srv, who, { right, ...(phase === 'mini-objeto' && { mini: i === 1 ? 0 : 1 }), item: phase === 'numero' ? 1 : 0.5, on, toLumi: phase === 'planeta' }));
   await until(host, phaseIs(phase), { timeout: 20_000, label: `llegar a ${phase}` });
   await sleep(20);
   stage.go = (list = people) => {
@@ -230,10 +231,10 @@ const keys = (o) => Object.keys(o).sort().join();
 const NOW_KEYS = { turno: 'brought,final,retry', numero: 'item,numbers', destino: 'comet,item,n,options,roll', palanca: 'lever,sides', planeta: 'packs' };
 const EVENT_KEYS = {
   ronda: 'agenda,n,t', anuncio: 'first?,t,what', turno: 'player,t', salta: 'player,t', objeto: 'item,player,t', dado: 'guessed?,n,player,second?,t', mueve: 'path,player,t', remolino: 'first?,from,player,t,to',
-  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed,path,t,train', giro: 'first?,moves,next,offset,spin,t',
+  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed?,path,t,train?', giro: 'first?,moves,next,offset,spin,t',
   ballena: 'moves,t', mini: 'id,t', premio: 'items,t', justo: 'cells,n,player,t', estrellita: 'hits,player,t', regalo: 'item,player,t', baja: 'player,t', fin: 't',
 };
-const QUESTION = 'answered,closing,kind,packId,tries,try,why';
+const QUESTION = 'answered,kind,packId,tries,try,why';
 /** Fases en las que alguna solución puede viajar: la de las preguntas ya cerradas. */
 const SOLVED = new Set(['solucion', 'ballena-segunda', 'ballena-elige', 'mini-solucion']);
 
@@ -249,7 +250,7 @@ export function inspect(msg) {
     assert.ok(['mini,now,seq,t,you', 'mini,now,rid,seq,t,you'].includes(keys(msg)), at);
     return;
   }
-  if (msg.t === 'bd_answered') { assert.equal(keys(msg), 'answered,closing,endsAt,seq,t'); return; }
+  if (msg.t === 'bd_answered') { assert.equal(keys(msg), 'answered,endsAt,seq,t'); return; }
   if (msg.t === 'bd_guess') { assert.equal(keys(msg), 'n,rid,t'); return; }
   if (msg.t === 'bd_taken') { assert.equal(keys(msg), 'answer,rid,seq,t'); return; }
   if (msg.t !== 'bd_room') return;
@@ -265,7 +266,7 @@ export function inspect(msg) {
   assert.equal(keys(game), 'agenda,clockEndsAt,endsAt,events,final,id,lastRound,mapa,mini,ms,now,packs,phase,players,question,quick,seq,trip,turn,whale', at);
   assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,guess,id,index,invited,isHost,mini,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,guess,id,index,invited,isHost,mini,question,whale', at);
   if (you.paid) assert.equal(keys(you.paid), 'game,why,win', at);
-  for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item,points', at);
+  for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item', at);
   if (game.now) assert.equal(keys(game.now), NOW_KEYS[game.phase], at);
   for (const option of game.now?.options ?? []) assert.equal(keys(option), 'id,path');
   for (const event of game.events) {
@@ -274,7 +275,7 @@ export function inspect(msg) {
     assert.ok(fields.every((key) => key.endsWith('?') || key in event) && Object.keys(event).every((key) => fields.includes(key) || fields.includes(`${key}?`)), `${event.t}: ${keys(event)}`);
   }
   if (game.question) {
-    assert.equal(keys(game.question), game.phase === 'solucion' ? 'answered,closing,kind,next,packId,right,tries,try,why' : QUESTION, at);
+    assert.equal(keys(game.question), game.phase === 'solucion' ? 'answered,kind,next,packId,right,tries,try,why' : QUESTION, at);
     if (game.phase === 'pregunta') assert.ok(!('right' in game.question));
   }
   if (you.question) {
@@ -282,6 +283,10 @@ export function inspect(msg) {
     const open = game.phase === 'pregunta' || game.phase === 'ballena-pregunta';
     if (open) assert.deepEqual([you.question.solution, you.question.correct], [null, null], `${at}: ni solución ni acierto antes de tiempo`);
     if (you.whale?.step === 'pregunta') assert.equal(you.question.solution, null, at);
+    if (game.question.kind === 'turn' && game.turn !== you.index) {
+      assert.deepEqual([you.question.q.id, you.question.q.d], [`${game.trip.round}-${game.turn}-${game.question.try}`, null], `${at}: con qué dificultad juega no se dice`);
+      if (open) assert.deepEqual([you.question.answer, you.question.taken], [null, false], `${at}: quien mira no ve lo que hace quien juega`);
+    }
   }
   if (!SOLVED.has(game.phase)) assert.doesNotMatch(text, /Explicación|correctAnswer|SOLUCIÓN|Suena el/, `${at}: sin soluciones`);
   if (game.whale) assert.equal(keys(game.whale), 'can,chosen', at);
@@ -290,7 +295,7 @@ export function inspect(msg) {
   assert.ok(text.length < (room.phase === 'finished' ? 9000 : 6000), `${at}: ${text.length} bytes`);
   assert.ok(ANIM.max > 0);
 }
-/** Todo lo que ha recibido esta gente desde el principio, en todas sus conexiones. Además: cada uno solo ve SU pregunta y su dificultad. */
+/** Todo lo que ha recibido esta gente desde el principio, en todas sus conexiones. */
 export function inspectAll(people) {
   let seen = 0;
   const movers = new Map();                                      // quien se ha movido en cada `seq` y si alguien lo vio allí todavía dentro

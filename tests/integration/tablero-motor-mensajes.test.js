@@ -2,7 +2,7 @@
 // que llega fuera de turno y lo que viene con mala idea no cambie nada, y que ninguna solución viaje antes de tiempo.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BOARD_POINTS, C2S } from '../../shared/tablero/online.js';
+import { C2S } from '../../shared/tablero/online.js';
 import { specFor } from '../../server/realtime/board-lib/round.js';
 import { act, ask, eventsOf, fails, FAST, inspectAll, last, ok, onTurn, PACKS, phaseIs, reach, rig, robot, sleep, SLOW, startBoardServer, startMatch, until } from '../tablero-kit.js';
 import { correctAnswerFor, wrongAnswerFor } from '../helpers.js';
@@ -13,10 +13,10 @@ const pawn = (msg, id) => msg.game.players.find((p) => p.id === id);
 const idOf = (who) => last(who).you.id;
 /** Contestan todos: `plan(who)` dice si bien, mal o (null) nada. */
 async function answerAll(people, plan) { for (const who of people) { const right = plan(who); if (right !== null) await reply(who, right); } }
-/** Una cosa cualquiera, la que toque: si es una pregunta, la fallan todos. Espera a que lo vean todos. */
+/** Una cosa cualquiera, la que toque: si es una pregunta, la falla. Espera a que lo vean todos. */
 async function stepOnce(people) {
   const msg = last(people[0]), who = onTurn(people, msg), { phase, now, seq } = msg.game;
-  if (phase === 'pregunta') await answerAll(people, () => false);
+  if (phase === 'pregunta') await reply(who, false);
   else {
     const [t, data] = { turno: ['bd_roll', {}], numero: ['bd_number', { n: now?.numbers?.[0] }], destino: ['bd_go', { to: now?.options?.[0].id }], palanca: ['bd_lever', { lever: 'derecha' }], planeta: ['bd_planet', { packId: now?.packs?.[0] }], solucion: ['bd_next', {}] }[phase];
     await act(who, t, data);
@@ -31,34 +31,28 @@ async function toQuestion(people) {
 const settled = (people, seq) => Promise.all(people.map((p) => until(p, (m) => m.game.seq > seq)));
 
 describe('la pregunta', () => {
-  it('cada nivel, la suya; del mismo nivel, la misma; nadie sabe nada hasta que se cierra', async (t) => {
-    const srv = await setup(t), people = [await srv.player({ grade: 1 }), await srv.player({ grade: 1 }), await srv.player({ grade: 4 }), await srv.player({ grade: 6 })];
-    await startMatch(people[0], people.slice(1));
-    const who = await toQuestion(people), others = people.filter((p) => p !== who), { packId } = last(who).game.question;
-    const ids = people.map((p) => last(p).you.question.q.id), level = (id) => Number(id.match(/-(\d)-/)[1]);
-    assert.equal(ids[0], ids[1], 'los dos de 1.º, la misma');
-    assert.deepEqual([level(ids[0]), level(ids[2]) >= 2, level(ids[3])], [1, true, 3]);
-    assert.ok(ids.every((id) => id.startsWith(`${packId}-`)), 'todas del planeta que toca');
-    // Uno acierta antes: los demás solo ven que ha contestado.
-    const taken = await reply(others[0], true);
-    assert.deepEqual(Object.keys(taken).sort(), ['answer', 'rid', 'seq', 't']);
-    const seen = await others[1].ws.waitFor('bd_answered');
-    assert.deepEqual([seen.answered, seen.closing], [[idOf(others[0])], false]);
-    // Quien juega contesta: a los demás les quedan 5 segundos, o 9 si a alguno le falta una de tocar tarjetas, de escribir o con dibujo.
-    const left = others.slice(1).some((p) => { const { q } = last(p).you.question; return !['multiple', 'truefalse'].includes(q.t) || q.image || q.optionImages; }) ? 9000 : 5000;
-    await reply(who, true);
-    const hurry = await others[1].ws.waitFor('bd_answered', { where: (m) => m.closing });
-    assert.ok(hurry.endsAt - Date.now() <= left && hurry.endsAt - Date.now() > left - 1500, `quedan ${left / 1000} segundos`);
+  it('solo la contesta quien juega; los demás miran la misma y no saben nada hasta que se cierra, que es enseguida', async (t) => {
+    const srv = await setup(t), people = [await srv.player({ grade: 1 }), await srv.player({ grade: 4 }), await srv.player({ grade: 6 })], code = await startMatch(people[0], people.slice(1));
+    const who = await toQuestion(people), others = people.filter((p) => p !== who), { game, you } = last(who), { q } = you.question, state = () => JSON.stringify(srv.room(code).game);
+    assert.deepEqual([q.d, q.packId], [srv.hub.questions.levelOf([...srv.room(code).players.values()].find((p) => p.userId === who.id)), game.question.packId], 'de su nivel y del planeta que toca');
+    assert.equal(Object.keys(srv.room(code).game.question.served).length, 1);
+    for (const p of others) assert.deepEqual({ ...last(p).you.question, q: { ...last(p).you.question.q, id: q.id, d: q.d } }, you.question, 'la misma, y aún sin nada');
+    // Una pestaña de antes de la actualización puede intentarlo: se le dice de quién es el turno y no cambia nada.
+    const before = state();
+    for (const p of others) for (const answer of [correctAnswerFor(q), null, undefined]) await fails(p, 'bd_answer', { seq: game.seq, answer }, 'not_your_turn');
+    assert.equal(state(), before);
     inspectAll(people);
-    const { seq } = last(who).game;
-    await answerAll(others.slice(1), (p) => (p === others[1] ? false : true));
-    await settled(people, seq);
+    const taken = await reply(who, true);
+    assert.deepEqual(Object.keys(taken).sort(), ['answer', 'rid', 'seq', 't']);
+    await settled(people, game.seq);
+    for (const p of people) {
+      const { game: { phase, question }, you: { question: seen } } = last(p);
+      assert.deepEqual([phase, question.answered, question.right, seen.taken, seen.correct, seen.answer], ['solucion', [you.id], true, true, true, taken.answer]);
+      assert.match(JSON.stringify(seen.solution), /Explicación/);
+      assert.ok(!p.ws.messages.some((m) => m.t === 'bd_answered'), 'no hay a quién esperar');
+      assert.equal(srv.services.activity.getCounter(p.id, 'answers') ?? 0, p === who ? 1 : 0, 'solo se le apunta a quien contesta');
+    }
     const me = last(who);
-    assert.equal(me.game.phase, 'solucion');
-    assert.equal(me.you.question.correct, true);
-    assert.match(JSON.stringify(me.you.question.solution), /Explicación/);
-    assert.equal(last(others[1]).you.question.correct, false);
-    assert.deepEqual(people.map((p) => pawn(me, idOf(p)).points), people.map((p) => (p === who ? BOARD_POINTS.turn : p === others[1] ? 0 : BOARD_POINTS.others)));
     await fails(others[0], 'bd_next', { seq: me.game.seq }, 'not_your_turn');
     await act(who, 'bd_next');
     inspectAll(people);
@@ -78,7 +72,7 @@ describe('la pregunta', () => {
     assert.deepEqual([last(second).game.question.why, last(second).game.question.packId, last(second).game.question.try, last(second).game.question.tries], ['emblema', station0, 1, 2]);
     const q1 = last(second).you.question.q.id;
     ({ seq } = last(second).game);
-    await answerAll([second, first], () => false);
+    await reply(second, false);
     await settled(people, seq);
     assert.equal(last(second).game.question.next, 'segunda');
     await act(second, 'bd_next');
@@ -86,7 +80,7 @@ describe('la pregunta', () => {
     assert.notEqual(last(second).you.question.q.id, q1, 'otra pregunta');
     ({ seq } = last(second).game);
     await until(first, (m) => m.game.seq === seq);
-    await answerAll([second, first], (p) => p === second);
+    await reply(second, true);
     await settled(people, seq);
     assert.equal(last(second).game.question.right, true);
     await act(second, 'bd_next');
@@ -96,7 +90,7 @@ describe('la pregunta', () => {
   });
 
   it('si quien juega no contesta, no hay segunda pregunta ni se apunta como fallo', { timeout: 20_000 }, async (t) => {
-    const srv = await setup(t, { timings: { ...SLOW, secondMs: 25, solucionMs: 100, turnoMs: 100, destinoMs: 100, planetaMs: 100 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { surprise: false, minis: false });
+    const srv = await setup(t, { timings: { ...SLOW, secondMs: 25, solucionMs: 100, decideMs: 100 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { surprise: false, minis: false });
     await rig(srv, code, (game) => { for (const p of game.players) p.cell = specFor(game).cells.find((c) => c.kind === 'station').id; });
     await until(people[0], (m) => m.game.phase === 'solucion');
     assert.equal(last(people[0]).game.question.next, null);
@@ -110,26 +104,26 @@ describe('la Gran Estrella', () => {
     const srv = await setup(t), people = await srv.players(3), code = await startMatch(people[0], people.slice(1), { mapa: 'solar' });
     const star = specFor(srv.room(code).game).star;
     await rig(srv, code, (game) => { for (const i of [1, 2]) Object.assign(game.players[i], { cell: star, emblems: [...game.packs] }); });
-    const step = async (plan) => { const { seq } = last(people[0]).game; await answerAll(people, plan); await settled(people, seq); };
+    const step = async (right) => { const { seq } = last(people[0]).game; await reply(onTurn(people), right); await settled(people, seq); };
     await toQuestion(people);
-    if (last(people[0]).game.question.why !== 'final') await step(() => false);      // si cae en un remolino, la primera pregunta ya es la final
+    if (last(people[0]).game.question.why !== 'final') await step(false);      // si cae en un remolino, la primera pregunta ya es la final
     while (last(people[0]).game.question?.why !== 'final') {
       await stepOnce(people);
     }
     const winner = onTurn(people);
     assert.deepEqual([last(winner).game.turn, last(winner).game.lastRound], [1, false]);
-    await step((p) => p === winner);
+    await step(true);
     let { seq } = last(winner).game;
     await act(winner, 'bd_next');
     await settled(people, seq);
     const next = onTurn(people);
     assert.deepEqual([last(next).game.turn, last(next).game.lastRound, last(next).game.question.why, last(next).room.phase], [2, true, 'final', 'playing'], 'no se acaba hasta que acabe la ronda');
-    await step((p) => p !== next);                                                // falla la primera…
+    await step(false);                                                            // falla la primera…
     ({ seq } = last(next).game);
     await act(next, 'bd_next');
     await settled(people, seq);
     assert.equal(last(next).game.question.try, 2);
-    await step((p) => p === next);                                                // …y acierta la segunda
+    await step(true);                                                             // …y acierta la segunda
     await act(next, 'bd_next');
     const end = await until(people[0], (m) => m.room.phase === 'finished');
     assert.deepEqual([end.game.final.reason, end.game.final.winners], ['estrella', [idOf(winner), idOf(next)]]);
@@ -220,6 +214,41 @@ describe('la ballena, la órbita y el tren', () => {
     for (const who of [leo, mia]) assert.equal(pawn(after, idOf(who)).cell, cells[idOf(who)]);
     inspectAll(people);
   });
+
+  /** Se acaba la ronda y viene la ballena. `change`: cómo está cada ficha cuando llega. */
+  async function toWhale(t, change) {
+    const srv = await setup(t), people = await srv.players(3), code = await startMatch(people[0], people.slice(1), { mapa: 'estelar' });
+    await rig(srv, code, (game) => { game.agenda = 'ballena'; change(game); });
+    for (let i = 0; i < 40 && last(people[0]).game.trip.round === 1 && !last(people[0]).game.phase.startsWith('ballena-'); i++) await stepOnce(people);
+    return { srv, people, byPawn: (i) => people.find((p) => idOf(p) === last(p).game.players[i].id) };
+  }
+  it('ballena: quien ya tiene todos los emblemas mira, y quien vuelve de descansar contesta la suya', { timeout: 30_000 }, async (t) => {
+    const { srv, people, byPawn } = await toWhale(t, (game) => { game.players[0].emblems = [...game.packs]; game.players[2].away = true; });
+    const [full, one, back] = [0, 1, 2].map(byPawn), { game, you } = last(full);
+    assert.deepEqual([game.phase, game.whale.can, you.whale, you.question], ['ballena-pregunta', [idOf(one)], { step: 'mira', stops: null, choice: null }, null]);
+    await fails(full, 'bd_answer', { seq: game.seq, answer: 0 }, 'wrong_phase');
+    await fails(full, 'bd_station', { seq: game.seq, cell: 4 }, 'wrong_phase');
+    await ok(back, 'bd_here');
+    await until(back, (m) => m.game.whale.can.length === 2 && m.you.whale.step === 'pregunta');
+    await reply(back, true);
+    assert.deepEqual((await full.ws.waitFor('bd_answered')).answered, [idOf(back)]);
+    await reply(one, false);
+    await until(full, phaseIs('ballena-segunda'));
+    assert.deepEqual([last(full).you.whale.step, last(one).you.whale.step, last(back).you.whale.step], ['mira', 'pregunta', 'elige']);
+    await reply(one, false);
+    await act(back, 'bd_station', { cell: null });
+    await until(full, (m) => m.game.trip.round === 2);
+    assert.deepEqual(srv.warnings, []);
+    inspectAll(people);
+  });
+  it('ballena: si no puede viajar nadie, pasa sin preguntar', { timeout: 30_000 }, async (t) => {
+    const { srv, people } = await toWhale(t, (game) => { for (const p of game.players) p.emblems = [...game.packs]; });
+    const { game } = await until(people[0], (m) => m.game.trip.round === 2);
+    assert.deepEqual([game.phase, game.events.filter((e) => ['anuncio', 'ballena', 'ronda'].includes(e.t)).map((e) => e.t)], ['turno', ['anuncio', 'ballena', 'ronda']]);
+    assert.ok(!eventsOf(people[0]).find((e) => e.t === 'ballena').moves.some((m) => m.moved));
+    assert.deepEqual(srv.warnings, []);
+    inspectAll(people);
+  });
 });
 
 describe('lo que no debe cambiar nada', () => {
@@ -232,10 +261,10 @@ describe('lo que no debe cambiar nada', () => {
     assert.deepEqual(who.ws.messages.filter((m) => m.t === 'error').map((m) => m.code).filter((c) => !['stale', 'wrong_phase'].includes(c)), []);
     assert.equal(srv.room(code).game.seq, seq + 1, 'un solo movimiento');
     await toQuestion(people);
-    const right = correctAnswerFor(last(who).you.question.q), wrong = wrongAnswerFor(last(who).you.question.q);
-    const one = await act(who, 'bd_answer', { answer: right }), two = await act(who, 'bd_answer', { answer: wrong });
-    assert.deepEqual(two.answer, one.answer, 'vale la primera');
-    assert.equal(srv.room(code).players.get(idOf(who)).stats.answered, 0, 'todavía no se ha corregido');
+    const { game, you: { question: { q } } } = last(who);
+    who.ws.send({ t: 'bd_answer', rid: 'uno', seq: game.seq, answer: correctAnswerFor(q) });
+    await fails(who, 'bd_answer', { seq: game.seq, answer: wrongAnswerFor(q) }, 'stale');
+    assert.deepEqual([last(who).game.question.right, srv.room(code).players.get(idOf(who)).stats.answered], [true, 1], 'vale la primera');
     inspectAll(people);
   });
 
@@ -277,6 +306,7 @@ describe('lo que no debe cambiar nada', () => {
     await storm(onTurn(people), types);
     await toQuestion(people);
     await storm(people.find((p) => p !== onTurn(people)), ['bd_answer', 'bd_play', 'bd_go']);
+    await storm(onTurn(people), ['bd_answer']);
     assert.ok(n > 500);
     assert.equal(srv.room(code).phase, 'playing');
     assert.deepEqual(srv.warnings, [], 'ni un fallo en el registro');

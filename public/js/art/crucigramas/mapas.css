@@ -70,9 +70,9 @@
 .cru-aletea { animation: cru-aletea 3.6s ease-in-out infinite; }
 @keyframes cru-aletea { 0%, 100% { transform: translate(0, 0) scaleX(1); } 12% { transform: translate(6%, -10%) scaleX(.5); } 25% { transform: translate(16%, -22%) scaleX(1); } 37% { transform: translate(22%, -14%) scaleX(.5); } 50% { transform: translate(26%, 2%) scaleX(1); } 62% { transform: translate(18%, 10%) scaleX(.5); } 75% { transform: translate(8%, 12%) scaleX(1); } 88% { transform: translate(2%, 6%) scaleX(.5); } }
 
-/* oeste: el matojo que rueda */
-.cru-rueda { animation: cru-rueda 26s linear infinite; }
-@keyframes cru-rueda { 0% { transform: translate(-400%, 0) rotate(0); } 12% { transform: translate(calc(var(--a) * .12), -14%) rotate(500deg); } 25% { transform: translate(calc(var(--a) * .25), 0) rotate(1000deg); } 38% { transform: translate(calc(var(--a) * .38), -18%) rotate(1500deg); } 60% { transform: translate(calc(var(--a) * .6), 0) rotate(2300deg); } 100% { transform: translate(var(--a), 0) rotate(3600deg); } }
+/* oeste: el matojo que rueda (.cru-rueda es de tablero.css: por donde se deslizan las hojas) */
+.cru-matojo { animation: cru-matojo 26s linear infinite; }
+@keyframes cru-matojo { 0% { transform: translate(-400%, 0) rotate(0); } 12% { transform: translate(calc(var(--a) * .12), -14%) rotate(500deg); } 25% { transform: translate(calc(var(--a) * .25), 0) rotate(1000deg); } 38% { transform: translate(calc(var(--a) * .38), -18%) rotate(1500deg); } 60% { transform: translate(calc(var(--a) * .6), 0) rotate(2300deg); } 100% { transform: translate(var(--a), 0) rotate(3600deg); } }
 /* juguetería: peonzas y tren. robots: chispas y ondas */
 .cru-baila { animation: cru-baila 2.2s ease-in-out infinite; }
 @keyframes cru-baila { 0%, 100% { transform: translateX(-6%) rotate(-9deg); } 50% { transform: translateX(6%) rotate(9deg); } }

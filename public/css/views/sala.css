@@ -58,6 +58,19 @@
 .sala-hero__lumi .bubble { font-size: var(--fs-sm); text-align: center; }
 .sala-hero__lumi .tg-lumi-wrap { margin-bottom: -.5rem; }
 @container (max-width: 41rem) { .sala-hero__lumi { display: none; } .sala-hero__main { align-items: center; width: 100%; text-align: center; } .sala-hero__actions { justify-content: center; } }
+/* portátil: código y botones, en una fila, para que se vea quién está listo sin bajar */
+@media (min-width: 64rem) and (max-height: 47rem) {
+  .sala-lobby { gap: .5rem; padding-top: .3rem; }
+  .sala-lobby__grid, .sala-lobby__left { gap: .6rem; }
+  .sala-hero .stage__body { padding-block: .55rem .6rem; }
+  .sala-hero__main { display: grid; grid-template-columns: auto auto; align-items: center; gap: .25rem 1.1rem; }
+  .sala-hero__label, .sala-hero__hint { grid-column: 1 / -1; }
+  .sala-hero__actions { flex-direction: column; margin: 0; }
+  .sala-hero__lumi { width: auto; }
+  .sala-hero__lumi .bubble { display: none; }
+  .sala-lobby .sala-foot { padding-block: .45rem .4rem; }
+}
+@media (min-width: 64rem) and (max-width: 84rem) and (max-height: 47rem) { .sala-hero__lumi { display: none; } }
 
 /* --- jugadores --- */
 .sala-count { margin-left: .35rem; padding: .1rem .55rem; border-radius: var(--r-pill); background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-display); }
@@ -74,10 +87,17 @@
 .sala-seat__avatar > svg { width: 100%; height: 100%; }
 .sala-seat__avatar > svg.tga-frame, .sala-seat__avatar > svg[viewBox^='-15'] { width: 130%; height: 130%; margin: -15%; }
 .sala-seat__who { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
-.sala-seat__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-md)/1.2 var(--font-display); }
+.sala-seat__name { overflow-wrap: anywhere; text-wrap: balance; font: 600 var(--fs-md)/1.2 var(--font-display); }
 .sala-seat__sub { min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font: 700 var(--fs-2xs)/1.2 var(--font-body); }
 .sala-seat__tags { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; min-height: 1.7rem; margin-top: .15rem; }
 .sala-seat__tags .chip { font-size: var(--fs-2xs); padding-block: .12rem; }
+.dyslexia .sala-seat__tags .chip { padding-inline: .4rem; letter-spacing: 0; word-spacing: 0; }        /* «Manda en la sala» se salía de su ficha */
+@media (min-width: 64rem) and (max-height: 47rem) {
+  .sala-seats { gap: .55rem; }
+  .sala-seat { gap: .1rem; padding: .45rem .4rem .4rem; }
+  .sala-seat__avatar { width: 3.2rem; height: 3.2rem; }
+  .sala-seat__tags { gap: .15rem; margin-top: .1rem; }
+}
 .sala-seat__wait { color: var(--text-mute); font: 700 var(--fs-2xs)/1.7rem var(--font-body); }
 .sala-seat__menu { position: absolute; top: .2rem; right: .2rem; }
 .sala-seat--free { box-shadow: inset 0 0 0 2px transparent; background: transparent; outline: 2px dashed var(--line); outline-offset: -2px; color: var(--text-mute); justify-content: center; }
@@ -91,6 +111,8 @@
 .sala-field__label { display: flex; align-items: center; gap: .4rem; font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
 .sala-field__label > svg { flex: none; }
 .sala-field__hint { margin-left: auto; color: var(--text-mute); letter-spacing: 0; text-transform: none; font-weight: 700; }
+.sala-field__note { margin: 0; color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); }
+.sala-field__note.is-rushed { color: #FFD98A; }
 .sala-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .45rem; max-height: 11.2rem; overflow-y: auto; padding: 2px; margin: -2px; overscroll-behavior: contain; }
 .sala-pack {
   position: relative; display: flex; align-items: center; gap: .4rem; min-height: 3rem; min-width: 0; padding: .25rem 1.7rem .25rem .3rem; border: 0; border-radius: var(--r-md); cursor: pointer;
@@ -104,7 +126,7 @@
 .sala-pack__art > svg { width: 100%; height: 100%; }
 .sala-pack__name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; overflow-wrap: break-word; }
 .sala-pack:has(.sala-pack__own) { padding-top: .75rem; }
-.sala-pack__own { position: absolute; top: -.4rem; left: .3rem; padding: 0 .4rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 .62rem/1.5 var(--font-body); text-transform: uppercase; letter-spacing: .05em; }
+.sala-pack__own { position: absolute; top: -.4rem; left: .3rem; padding: 0 .4rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 .72rem/1.4 var(--font-body); text-transform: uppercase; letter-spacing: .04em; }
 .sala-pack__own.is-borrowed { background: var(--warn); color: #3B2500; }
 .sala-pack__check { position: absolute; right: .4rem; top: 50%; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; margin-top: -.6rem; border-radius: 50%; background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: transparent; font-size: .8rem; }
 .sala-pack[aria-pressed='true'] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--ok); }
@@ -115,6 +137,7 @@
 .sala-switches .switch { min-width: 0; }
 .sala-switches .switch__label { font-size: var(--fs-sm); line-height: 1.15; }
 .sala-packs { grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); }
+.dyslexia .sala-packs { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }        /* letra más ancha: dos por fila, y ningún planeta partido */
 .sala-field--sub { margin-top: -.3rem; }
 .sala-summary { display: flex; flex-direction: column; gap: .55rem; list-style: none; margin: 0; padding: 0; font: 700 var(--fs-md)/1.3 var(--font-body); }
 .sala-summary > li { display: flex; align-items: center; gap: .6rem; min-width: 0; }
@@ -305,7 +328,7 @@
 .sala-rank__avatar > svg[viewBox^='-15'] { width: 130%; height: 130%; margin: -15%; }
 .sala-rank__who { display: flex; align-items: center; gap: .3rem; min-width: 0; flex: 1 1 auto; }
 .sala-rank__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-sm)/1.2 var(--font-display); }
-.sala-rank__me { flex: none; font-size: .62rem; padding: 0 .4rem; }
+.sala-rank__me { flex: none; font-size: max(.75rem, 11px); padding: 0 .4rem; }
 .sala-rank__mark { flex: none; display: inline-flex; align-items: center; gap: .2rem; }
 .sala-rank__mark:empty, .sala-rank__gain:empty { display: none; }
 .sala-rank__done { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--ok); color: var(--ok-ink); font-size: .8rem; animation: tg-pop-in var(--t-med) var(--e-spring) both; }
@@ -321,7 +344,7 @@
 
 /* tira: avatar + puntos; el nombre solo el tuyo */
 .sala-rank--side .sala-rank__row { flex: none; padding: .2rem .7rem .2rem .25rem; }
-.sala-rank--side .sala-rank__place { position: absolute; left: -.2rem; top: -.3rem; width: 1.2rem; height: 1.2rem; font-size: .68rem; z-index: 1; box-shadow: 0 0 0 2px var(--bg-deep); }
+.sala-rank--side .sala-rank__place { position: absolute; left: -.2rem; top: -.3rem; width: 1.3rem; height: 1.3rem; font-size: .74rem; z-index: 1; box-shadow: 0 0 0 2px var(--bg-deep); }
 .sala-rank--side .sala-rank__who, .sala-rank--side .sala-rank__gain { display: none; }
 .sala-rank--side .sala-rank__mark { position: absolute; right: -.25rem; top: -.4rem; }
 /* en la tira compacta solo cabe una marca: si acertó o no (qué contestó se ve en la clasificación grande) */
@@ -365,6 +388,15 @@
 .sala-rank--board .sala-rank__name { font-size: var(--fs-lg); }
 .sala-rank--board .sala-rank__score { font-size: var(--fs-xl); }
 .sala-rank--board .sala-rank__gain { font-size: var(--fs-md); }
+/* portátil: la clasificación entera, sin bajar mientras corren los segundos */
+@media (min-width: 48rem) and (max-height: 44rem) {
+  .sala-board { gap: .45rem; padding-block: .6rem .7rem; }
+  .sala-board__title { font-size: var(--fs-xl); }
+  .sala-board__sub { margin-top: -.3rem; }
+  .sala-rank--board { gap: .35rem; }
+  .sala-rank--board .sala-rank__row { min-height: 2.8rem; padding-block: .2rem; }
+  .sala-rank--board .sala-rank__avatar { width: 2.35rem; height: 2.35rem; }
+}
 .sala-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: 100%; list-style: none; margin: 0; padding: 0; }
 .sala-teams[hidden] { display: none; }
 .sala-team { display: flex; align-items: center; gap: .5rem; padding: .3rem .9rem .3rem .35rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--c, var(--line)); font: 700 var(--fs-sm)/1.2 var(--font-body); }
@@ -404,7 +436,7 @@ body:has(.is-updating) .net-banner { display: none; }
 /* ================================================================== */
 .sala-final { display: flex; flex-direction: column; gap: var(--sp-4); width: 100%; max-width: 78rem; margin-inline: auto; padding: var(--sp-4) var(--gutter) 0; }
 .sala-final__head { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); min-width: 0; }
-.sala-final__lumi { flex: none; width: 7.6rem; margin-block: -.3rem; }
+.sala-final__lumi { flex: none; width: 8rem; margin-block: -.3rem; }
 .sala-final__lumi .bubble { font-size: var(--fs-sm); max-width: 14rem; }
 .sala-final__titles { min-width: 0; }
 .sala-final__title { font: 700 var(--fs-3xl)/1.02 var(--font-display); text-shadow: var(--text-shadow); outline: none; }
@@ -424,6 +456,21 @@ body:has(.is-updating) .net-banner { display: none; }
 .sala-final__board .podium.sala-podium--two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 23rem); }
 .sala-final__board .lboard__row.is-left { opacity: .72; }
 .sala-final__rank .podium { margin-top: 1.2rem; }
+.sala-final__rank .podium__name { white-space: normal; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
+/* portátil: título, muñeco y podio más bajos, y los tres nombres quedan por encima del pie */
+@media (min-width: 60rem) and (max-height: 46.5rem) {
+  .sala-final { gap: .6rem; padding-top: .4rem; }
+  .sala-final__lumi { width: 4.4rem; margin-block: 0; }
+  .sala-final__title { font-size: var(--fs-xl); }
+  .sala-final__sub { margin-top: 0; }
+  .sala-final__board { gap: .8rem; }
+  .sala-final__rank .podium { margin-top: .2rem; }
+  .sala-final__rank .podium__col .podium__avatar { width: 3.6rem; }
+  .sala-final__rank .podium__col[data-rank='1'] .podium__avatar { width: 4.6rem; }
+  .sala-final__rank .podium__col[data-rank='1'] .podium__block { height: 4.6rem; }
+  .sala-final__rank .podium__col[data-rank='2'] .podium__block { height: 3.4rem; }
+  .sala-final__rank .podium__col[data-rank='3'] .podium__block { height: 2.6rem; }
+}
 .sala-teams--final { margin-bottom: .3rem; }
 .sala-trophies__row { display: flex; align-items: center; gap: var(--sp-3); }
 .sala-trophies__text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }

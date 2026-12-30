@@ -77,6 +77,15 @@
   .rd-board .lboard__row { min-height: 2.75rem; padding-block: .2rem; }
   .rd-board .lboard__avatar { width: 2.3rem; height: 2.3rem; }
 }
+/* con la barra del navegador puesta: el héroe más junto y, si con letra grande no cabe, «¡Jugar el reto!» se queda abajo a la vista */
+@media (min-width: 68.75rem) and (max-height: 49rem) {
+  .rd-hero.stage, .rd-hero .stage__body { overflow: clip; }
+  .rd-hero .stage__body { min-height: 0; padding-block: .8rem; gap: .45rem; }
+  .rd-hero__kicker { margin-right: calc(-1 * var(--rd-art)); }
+  .rd-hero__text { font-size: var(--fs-sm); }
+  .rd-hero__go { position: sticky; bottom: .6rem; z-index: 3; }
+  .rd-hero__go .btn--play { --btn-h: 3.8rem; }
+}
 @media (max-width: 36rem) {
   .rd-rules { grid-template-columns: minmax(0, 1fr); }
   .rd-rule { grid-template-columns: auto minmax(0, 1fr); gap: 0 .7rem; padding: .5rem .8rem; }

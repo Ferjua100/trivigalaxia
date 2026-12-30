@@ -210,8 +210,10 @@
 .ghud__right { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); min-width: 0; }
 .ghud__center { position: relative; display: grid; place-items: center; align-self: start; width: 5.6rem; height: 3.4rem; }
 .ghud__center > * { position: absolute; top: 0; left: 50%; margin-left: calc(var(--size, 5.6rem) / -2); }
+.ghud__center > .timer-ring { --ring: var(--g-ring, var(--size)); width: var(--ring); height: var(--ring); margin-left: calc(var(--ring) / -2); }
+.ghud__center > .timer-ring > .timer-ring__num { font-size: calc(var(--ring) * .42); }
 .ghud__center::before {          /* zócalo donde encaja el temporizador */
-  content: ''; position: absolute; top: -.35rem; left: 50%; width: 6.3rem; height: 6.3rem; margin-left: -3.15rem; border-radius: 50%;
+  --socket: calc(var(--g-ring, 5.6rem) + .7rem); content: ''; position: absolute; top: -.35rem; left: 50%; width: var(--socket); height: var(--socket); margin-left: calc(var(--socket) / -2); border-radius: 50%;
   background: var(--bg-deep); box-shadow: 0 0 0 2px var(--line), 0 .5rem 1.2rem rgba(3, 5, 25, .5);
 }
 .ghud__center:empty { display: none; }
@@ -240,20 +242,92 @@
 .gplay { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 0; }
 .gplay__stage {
   position: relative; flex: 1 1 auto; display: flex; justify-content: center; align-items: flex-start;
-  padding: clamp(2.7rem, 2rem + 2.4vh, 3.8rem) var(--gutter) var(--sp-4);
+  padding: var(--g-top, clamp(2.7rem, 2rem + 2.4vh, 3.8rem)) var(--gutter) var(--g-low, var(--sp-4));
 }
-.gplay__col { width: 100%; max-width: clamp(58rem, 56vw, 70rem); display: flex; flex-direction: column; gap: clamp(1.15rem, .5rem + 1.9vh, 2rem); min-width: 0; }
-.gplay__bottom { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); min-height: 4.9rem; flex-wrap: wrap; }
+.gplay__col { width: 100%; max-width: clamp(58rem, 56vw, 70rem); display: flex; flex-direction: column; min-width: 0; }
+.gplay__col, .gplay .sala-play { gap: var(--g-gap, clamp(1.15rem, .5rem + 1.9vh, 2rem)); }
+.gplay__bottom { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); min-height: var(--g-foot, 4.9rem); flex-wrap: wrap; }
 .gplay__bottom > .btn { min-width: min(100%, 16rem); }
 .gplay__side { display: none; }
 @media (min-width: 78rem) { .gplay__side { display: block; position: absolute; left: max(1.2rem, calc(50% - min(35rem, max(29rem, 28vw)) - 13rem)); bottom: 1.4rem; } }
+@media (max-width: 110rem) { .large-text .gplay__side { display: none; } }      /* con letra grande la columna llega hasta Lumi: pisaría las respuestas */
 @media (min-height: 56rem) { .gplay__stage { align-items: center; padding-bottom: 10vh; } }
 @media (max-width: 40rem) { .gplay__stage { padding-top: 2.5rem; padding-inline: var(--sp-3); } .gplay__col { gap: 1.35rem; } }
-@media (min-width: 40.01rem) and (max-height: 50rem) {      /* portátil 1366×768: todo (también la explicación) cabe sin desplazarse */
-  .gplay .qcard { padding-block: 1.2rem 1.3rem; gap: .5rem; }
-  .gplay .qcard__text { min-height: 2.1em; }
+
+/* ------------------------------------------------------------------ */
+/* PANTALLAS BAJAS: el reparto por alto                                */
+/* ------------------------------------------------------------------ */
+/* En un portátil del cole, con la barra del navegador puesta, a la pregunta le quedan 585, 600, 657 o 730 px de alto. Ahí tienen que verse
+   a la vez el reloj, el enunciado, las respuestas, los comodines y el botón, sin bajar la página mientras corre el tiempo; y al corregir,
+   cuál era la buena y por qué.
+
+   AQUÍ, y solo aquí, se decide cuánto encoge cada cosa. Son medidas, no reglas: cada pieza lee la suya en su hoja (game.css, picture.css,
+   formats.css, maps.css, hands.css, soundbox.css, views/partida.css) y detrás de la coma lleva lo que mide cuando sobra alto, así que en un
+   monitor o en una tableta no cambia nada. Todo lo que pinta una pregunta con GameLayout lo hereda sin escribir una línea: la partida, la
+   Campaña con su jefe, los deberes, las salas, la clase, el torneo y «Probar paquete». (La Escalera lleva además el público y los
+   premios, y se recoge a su manera: `data-fit`, en views/escalera.css.)
+
+     --g-ring             el reloj, que cuelga de la cabecera         --g-pic   el dibujo de la pregunta, como poco
+     --g-top, --g-low     aire encima de la tarjeta y al final        --g-face  una respuesta, como poco    --g-tf  y si es Verdadero o Falso
+     --g-gap              entre la tarjeta, las respuestas y el pie   --g-opt   la letra de las respuestas
+     --g-card, --g-in     relleno de la tarjeta (arriba y abajo)      --g-row   entre una fila de respuestas y otra
+                          y hueco entre sus renglones                 --g-foot  el pie, como poco
+     --g-tags             las etiquetas de la tarjeta (none: fuera)   --g-bar   relleno de la bandeja de comodines
+     --g-ask, -lh, -h     la letra del enunciado, su interlineado     --g-names el nombre de cada comodín (none: fuera; se lee al pasar)
+                          y su alto mínimo                            --g-boss  el dibujo del jefe
+
+   Encoge por tres motivos, que se suman:
+     1. la VENTANA es baja: un escalón hasta 744 px y otro hasta 616;
+     2. ESTA pregunta no cabe (un enunciado largo, el botón de escuchar, la energía del jefe, la letra grande…): lo mide GameLayout
+        (js/ui/hud.js) y pone `is-snug` y, si ni así, también `is-tight`. Cede lo que no hace falta para contestar; lo que se toca no baja
+        de 44 px;
+     3. YA SE HA CONTESTADO: ahora manda la explicación, y las respuestas pueden ser más finas. */
+@media (min-width: 40.01rem) and (max-height: 50rem) {      /* 1366×768 a pantalla completa */
+  .gplay .qcard { padding-block: var(--g-card, 1.2rem 1.3rem); gap: var(--g-in, .5rem); }
+  .gplay .qcard__text { min-height: var(--g-ask-h, 2.1em); }
   .gplay .qcard__explain { padding-block: .55rem; }
-  .gplay .answer__face { min-height: 4.1rem; }
+  .gplay .answer__face { min-height: var(--g-face, 4.1rem); }
+}
+/* 1. la ventana es baja */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) and (max-height: 46.5rem) {      /* con la barra del navegador: 1536×730, 1366×657 */
+  .gplay {
+    --g-ring: 5rem; --g-top: 1.5rem; --g-low: .5rem; --g-gap: .95rem; --g-foot: 0;
+    --g-card: 1rem 1.2rem; --g-in: .45rem; --g-ask: clamp(1.35rem, 1rem + 1.4vw, 2.1rem); --g-face: 3.9rem; --g-tf: 7rem; --g-row: .9rem;
+  }
+  .gplay.partida-play--boss { --g-gap: .65rem; --g-card: .8rem 1.1rem; --g-in: .4rem; --g-face: 3.6rem; --g-row: .6rem; --g-boss: 2.6rem; }
+  .gplay.has-media { --g-card: .7rem .9rem; --g-ask: clamp(1.2rem, .9rem + 1vw, 1.7rem); }
+  .gplay.has-format { --g-gap: .7rem; --g-card: .75rem 1.6rem; --g-in: .3rem; --g-ask: clamp(1.35rem, 1rem + 1.2vw, 1.8rem); --g-boss: 2.2rem; }
+  .gplay.has-qimg { --g-card: .7rem .9rem; --g-ask: clamp(1.2rem, .9rem + 1vw, 1.7rem); --g-face: 3.3rem; --g-row: .45rem; }
+  .gplay:is(.is-hands, [data-format='tap']) { --g-gap: .6rem; --g-card: .9rem 1.6rem; --g-in: .5rem; --g-ask: clamp(1.35rem, .9rem + .8vw, 1.6rem); --g-pic: 5.5rem; }
+}
+@media (min-width: 40.01rem) and (min-height: 30.01rem) and (max-height: 38.5rem) {      /* 1366×600, 1280×585 */
+  .gplay { --g-ring: 4.8rem; --g-top: 1.3rem; --g-low: .4rem; --g-gap: .75rem; --g-card: .8rem 1.1rem; --g-in: .4rem; --g-ask: clamp(1.35rem, 1rem + 1.1vw, 1.9rem); --g-face: 3.6rem; --g-tf: 6rem; --g-row: .7rem; }
+}
+/* 2. esta pregunta no cabe */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) {
+  .gplay.is-snug {
+    --g-ring: 4.8rem; --g-top: 1.3rem; --g-low: .4rem; --g-gap: .95rem; --g-foot: 0; --g-bar: .5rem .4rem;
+    --g-card: .7rem .95rem; --g-in: .35rem; --g-tags: none; --g-ask: clamp(1.25rem, 1rem + .75vw, 1.65rem); --g-ask-lh: 1.16; --g-ask-h: 0;
+    --g-face: 3.4rem; --g-tf: 5rem; --g-row: .55rem; --g-boss: 2.2rem;
+  }
+  .gplay.is-snug.has-format { --g-gap: .6rem; --g-card: .7rem 1.4rem; }
+  .gplay.is-snug.has-qimg { --g-gap: .6rem; --g-card: .7rem .95rem; --g-pic: 7rem; --g-face: 3rem; --g-row: .4rem; }
+  .gplay.is-snug:is(.is-hands, [data-format='tap']) { --g-card: .7rem 1.4rem; --g-ask: 1.35rem; --g-pic: 4.4rem; }
+  .gplay.is-tight:not(.has-qimg, .has-format) { --g-gap: .75rem; }
+  .gplay.is-snug:not(.has-qimg, .has-format) .qcard__text { padding-inline: 2rem; }      /* el altavoz, que cuelga de la esquina, no pisa la última palabra */
+  .gplay.is-tight { --g-ask: clamp(1.15rem, 1rem + .3vw, 1.35rem); --g-opt: 1.2rem; --g-face: max(2.9rem, 44px); --g-tf: 3.6rem; --g-row: .4rem; --g-names: none; --g-boss: 1.8rem; }
+  .gplay.is-tight[data-rank='strip'] .sala-rankbox { display: none; }      /* la fila de puestos de la sala: entre pregunta y pregunta sale la clasificación entera */
+}
+/* 3. ya se ha contestado */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) and (max-height: 50rem) {
+  .gplay .qcard.is-explained { --g-tags: none; --g-ask: clamp(1.2rem, .95rem + .7vw, 1.55rem); --g-ask-lh: 1.16; --g-ask-h: 0; --g-pic: 5rem; }
+  .gplay .qcard.is-explained ~ * { --g-face: 3.3rem; --g-tf: 3.6rem; --g-row: .5rem; }
+  .gplay .qcard.is-explained ~ * .answer--tf .answer__face { flex-direction: row; padding-block: .3rem; }
+  .gplay .qcard.is-explained ~ * .answer--tf .answer__shape { width: 2.6rem; }
+  /* si ni así cabe: el dibujo, más pequeño, y de las respuestas, solo la buena y la tuya (si era la buena, esa a todo lo ancho) */
+  .gplay.is-tight .qcard.is-explained { --g-pic: 3.4rem; }
+  .gplay.is-tight .qcard.is-explained ~ * .answer:is(.is-dim, .is-eliminated) { display: none; }
+  .gplay.is-tight .qcard.is-explained ~ * .answers { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
 }
 
 /* progreso por preguntas */
@@ -286,7 +360,7 @@
 
 /* bandeja de comodines */
 .pwbar {
-  display: inline-flex; align-items: center; gap: .55rem; padding: .7rem .8rem .55rem; border-radius: var(--r-xl); max-width: 100%;
+  display: inline-flex; align-items: center; gap: .55rem; padding: .7rem .8rem .55rem; padding-block: var(--g-bar, .7rem .55rem); border-radius: var(--r-xl); max-width: 100%;
   background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1), var(--sh-inset-hi);
 }
 .pwbar__label { font: 800 var(--fs-2xs)/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin: 0 .3rem 0 .2rem; }
@@ -351,7 +425,12 @@
 .partida-play--boss .qcard > .gu-posado { width: 3.6rem !important; bottom: calc(100% - 2.9rem); } .partida-play--boss .qcard > .gu-posado .tg-lumi-say { top: 1.05rem; }      /* encima está la energía del jefe */
 @media (min-width: 40.01rem) { :is(.has-qimg, .has-format) > .gplay__stage .qcard > .gu-posado { width: 4rem !important; bottom: calc(100% - 3.5rem); } :is(.has-qimg, .has-format) > .gplay__stage .qcard > .gu-posado .tg-lumi-say { top: .9rem; } }      /* con dos columnas, la esquina cae bajo el reloj */
 /* donde el enunciado sube hasta la esquina no hay hueco: ahí sale, como siempre, junto a la explicación */
-.gplay:is(.is-keyboard, .is-snug) .gu-posado { display: none; } .gplay.is-snug .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; }
+.gplay:is(.is-keyboard, .is-snug) .gu-posado { display: none; } .gplay.is-snug .qcard .qcard__explain-icon { display: grid; }
+@media (min-width: 40.01rem) and (min-height: 30.01rem) {      /* en la columna estrecha ese ancho es para leer: el guía, pequeño, en la esquina */
+  .gplay.is-tight.has-format .qcard__explain { position: relative; }
+  .gplay.is-tight.has-format .qcard .qcard__explain-icon { position: absolute; right: .6rem; top: .55rem; margin: 0; }
+  .gplay.is-tight.has-format .qcard__explain-icon > svg { width: 1.7rem; }
+}
 @media (max-height: 30rem) { .gplay .gu-posado { display: none; } .gplay .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
 @media (max-width: 40rem) { .has-format .gu-posado { display: none; } .has-format .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
 @media (max-width: 40rem) and (max-height: 47rem) { .gplay:is(.has-qimg, .has-text:not(.has-short)) .gu-posado { display: none; } .gplay:is(.has-qimg, .has-text:not(.has-short)) .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }      /* sin la fila de etiquetas, pisaría el enunciado */

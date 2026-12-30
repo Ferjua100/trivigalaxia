@@ -43,28 +43,21 @@ export function createPlayer(v) {
 
   /**
    * Lo que mueve el mapa entre turno y turno. Se cuenta con una frase y un dibujo, en la tarjeta y encima del mapa, y no empieza hasta que se ha ido
-   * lo que lo tapaba (la pregunta); la primera vez de la partida, además, espera a que dé tiempo a leerlo. En el móvil la cámara va con el tren.
+   * lo que lo tapaba (la pregunta); la primera vez de la partida, además, espera a que dé tiempo a leerlo. En el móvil la cámara encuadra `look`: el lazo entero del tren.
    */
-  const surprise = async (e, ms, title, text, icon, { along = null, usual = ms } = {}) => {
+  const surprise = async (e, ms, title, text, icon, { look = null, usual = ms } = {}) => {
     const mine = epoch, lead = Math.min(ms * 0.45, Math.max(v.askLeft(), e.first ? Math.min(1100, ms - usual) : 0)), left = ms - lead - 150;
     v.turnCard.between(title, text, icon()); v.say(text);
     v.banner({ text, icon: icon(), ms: Math.max(700, Math.min(2600, ms - 300)), top: true });
-    if (along && v.cam.on) v.follow(along[0]); else v.whole(true);
+    if (look && v.cam.on) v.cam.fit(look, { pad: 60 }); else v.whole(true);
     if (lead) await wait(lead);
     if (mine !== epoch) return;
-    if (along && v.cam.on) ride(along, left, e.moves.length, () => mine === epoch);
     const run = v.surprise.play(e, { ms: left });
     carried(e);                       // el tablero vuelve a mirar dónde está cada ficha cuando acaba
     await run;
     v.whole(false);
   };
-  /** La cámara, de casilla en casilla con el tren. */
-  async function ride(path, ms, stops, on) {
-    const T = ANIM.tren, all = T.sale + path.length * T.paso + (stops ? T.sube + T.baja : 0), step = ms * T.paso / all;
-    await wait(ms * T.sale / all);
-    for (const id of path) { if (!on()) return; v.follow(id); await wait(step); }
-  }
-  const riders = (e) => e.moves.filter((m) => m.moved !== false && m.from !== m.to), jumps = (n) => (n === 1 ? '1 casilla' : `${n} casillas`);
+  const riders = (e) => e.moves.filter((m) => m.moved !== false && m.from !== m.to);
 
   /** Quien presenta los minijuegos: el guía de quien mira. */
   const host = () => guideEl({ size: null, mood: 'happy' });
@@ -139,11 +132,11 @@ export function createPlayer(v) {
     },
     async palanca(e, ms) { sound('toggleOn'); v.say(`${who(e.player)} mueve la palanca. ${v.surprise.tell(e)}`); await v.surprise.play(e, { ms: ms - 80 }); },
     async pregunta(e) {
-      const pack = v.packOf(e.packId), final = e.why === 'final', mine = e.player === v.index;
+      const pack = v.packOf(e.packId), final = e.why === 'final', whale = e.why === 'ballena', mine = e.player === v.index;
       if (!pack) return;
-      sound('select'); v.say(final ? 'La pregunta final.' : `Pregunta de ${shortName(pack)}.`);
+      sound('select'); v.say(`${final ? 'La pregunta final' : `Pregunta de ${shortName(pack)}`}${mine || whale ? '' : ` para ${who(e.player)}`}.`);
       if (e.why === 'emblema' && mine) v.tip('estacion'); else if (e.why === 'lumi' && !mine) v.tip('lumi');
-      await questionIntro(v.stage, { pack, from: e.why === 'ballena' ? null : v.board.pointOf(v.pawns[e.player].cell), kick: WHY[e.why] ?? WHY.casilla, title: final ? 'La pregunta final' : null, sub: 'Contestáis todos a la vez, cada cual la suya', ms: 1150 });
+      await questionIntro(v.stage, { pack, from: whale ? null : v.board.pointOf(v.pawns[e.player].cell), kick: WHY[e.why] ?? WHY.casilla, title: final ? 'La pregunta final' : null, sub: whale ? 'Contestáis todos a la vez, cada cual la suya' : mine ? '¡Contestas tú!' : `Le toca a ${who(e.player)}`, ms: 1150 });
     },
     async emblema(e) {
       const p = v.pawns[e.player], pack = v.packOf(e.packId);
@@ -155,8 +148,8 @@ export function createPlayer(v) {
     },
     async tren(e, ms) {
       const up = riders(e);
-      v.tip('tren', e.path); sound('whoosh');
-      await surprise(e, ms, 'Pasa el tren', up.length ? v.takes(up) : `Avanza ${jumps(e.path.length)}. ¡Nadie a bordo!`, trainPic, { along: e.path, usual: eventMs({ ...e, first: false }) });
+      // la primera vez lo explica el propio dibujo, y el silbato suena cuando arranca (sorpresas/tren.js)
+      await surprise(e, ms, '¡Sale el tren!', up.length ? v.takes(up) : 'Da la vuelta vacío. ¡Nadie a bordo!', trainPic, { look: e.path });
     },
     async giro(e, ms) {
       const up = riders(e);

@@ -119,6 +119,8 @@
   .portada__scene { width: min(100%, 31rem); }
   .portada__actions { gap: 1.1rem; }
 }
+@media (min-width: 64rem) and (max-height: 38rem) { .portada { padding-block: .5rem; } .portada__main { gap: .55rem; } .portada__logo { width: 16rem; } .portada__actions { gap: .8rem; } }      /* con la barra del navegador, 585-600: también la línea de «Ayuda» y «Privacidad» */
+@media (min-width: 64rem) and (max-height: 42rem) { .large-text .portada__chips, .dyslexia .portada__chips { display: none; } .large-text .portada__logo { width: 14rem; } }      /* con letra grande, los botones antes que los adornos */
 /* pantallas grandes: crece un punto */
 @media (min-width: 100rem) and (min-height: 56rem) {
   .portada__main { max-width: 40rem; gap: var(--sp-5); }
@@ -136,3 +138,4 @@
 @media (min-width: 64rem) {
   .large-text .portada__bubble, .dyslexia .portada__bubble { top: -7%; left: 62%; right: -10%; }
 }
+@media (min-width: 64rem) and (max-height: 42rem) { .large-text .portada__bubble, .dyslexia .portada__bubble { top: 4%; } }

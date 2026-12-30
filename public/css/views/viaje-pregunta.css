@@ -57,15 +57,17 @@
 .via-q__alto .tb-q__who.es-mio { border-color: var(--accent); }
 .via-q__salir { display: none; }
 .via-respuestas { flex: none; min-width: 0; }
-/* más bajo aún (el mismo portátil con «texto grande»): fuera lo que no hace falta para contestar */
+/* más bajo aún (portátil con «texto grande») */
 @container (max-height: 40rem) and (min-width: 38rem) {
+  :is(.large-text, .dyslexia) .via-q .qcard__top { display: none; } .large-text .via-q .answers { gap: .5rem; } .large-text .via-q:not(.has-format) .qcard { padding-block: .8rem 1rem; }
   .via-q.has-format .via-q__alto { min-height: 3rem; } .via-q.has-format .timer { --size: 3rem; } .via-q.has-format .tb-q__who { font-size: .85em; }
   .via-q.has-format .tb-q__col { gap: .35rem; } .via-q.has-format .fmt { gap: .35rem; } .via-q.has-format .fmt__hint { display: none; }
   .via-q.has-format .via-estado { font-size: var(--fs-sm); } .via-q.has-format .via-q__pie { flex-wrap: nowrap; } .via-q.has-format .qcard__speak { bottom: -.8rem; }
-  .via-q.has-format.is-explained :is(.via-q__alto > :not(.via-q__salir), .fmt-ends) { display: none; } .via-q.has-format.is-explained .via-q__alto { min-height: 0; }
+  .via-q.is-explained :is(.via-q__alto > :not(.via-q__salir), .fmt-ends, .qcard__top) { display: none; } .via-q.is-explained .via-q__alto { min-height: 0; }
+  .via-q.has-format.is-explained .tb-q__col { --card-min: 2.5rem; } .via-q.is-explained .fmt-match .fmt-card { font-size: 1.1rem; padding-block: .1rem; border-width: .3rem; } .via-q.has-format.is-explained .qcard { padding-bottom: .45rem; } .via-q.has-format.has-qimg .qcard.is-explained .qcard__pic { --qpic: 4rem; }
   .via-q.has-format.is-explained .soundbox { position: absolute; left: .8rem; top: .5rem; width: 7.4rem; } .via-q.has-format.is-explained .qcard:has(.soundbox:not([hidden])) .qcard__text { padding-inline: 8.5rem; }
   .via-q.has-format.is-explained .soundbox__btn { --btn-fs: .9rem; --btn-px: .6rem; min-width: 0; } .via-q.has-format.is-explained .soundbox__note { display: none; }
-  .via-q.has-format.is-explained .qcard__text { font-size: 1.1rem; } .via-q.has-format.is-explained .qcard__explain { margin-top: .3rem; padding: .4rem .8rem; }
+  .via-q.has-format.is-explained .qcard__text { font-size: 1.1rem; } .via-q.has-format.is-explained .qcard__explain { margin-top: .3rem; padding-block: .4rem; }
 }
 .via-q .newversion { min-height: 0; margin: auto; padding: 1.6rem 1.4rem; border-radius: 1.6rem; background: #0B0E33; border: 3px solid var(--accent); }      /* «Hay una versión nueva del juego»: con fondo, que debajo está el tablero */
 @container (max-width: 40rem) { .via-q .fmt-actions { max-width: 100%; } .via-q .fmt__check { flex: 0 1 auto; min-width: 0; } .large-text .via-q .fmt-actions:has(.fmt__zoom:not([hidden])) .fmt__check { --btn-fs: 1.05rem; --btn-px: .9rem; } }
@@ -117,7 +119,8 @@
   .via-q .fmt .fmt-card { padding-block: 0; font-size: .95rem; line-height: 1.05; } .via-q.has-format .tb-q__col { --card-gap: .3rem; }
   .via-q__abajo { flex-direction: row; gap: .2rem 1.2rem; } .via-q__pie { padding: 0; } .via-q .tb-q__next { min-height: 0; padding: 0 0 .2rem; } .via-estado { font-size: var(--fs-sm); }
 }
-/* un renglón que llena la tarjeta no se mete debajo del altavoz */
+/* ningún renglón se mete debajo del altavoz */
+@container (min-width: 38rem) { .via-q.is-explained:not([data-format='tap']) .qcard__explain { padding-inline: .8rem 3.1rem; } }
 @container (min-width: 38rem) and (min-height: 27.01rem) { .via-q:not([data-format='tap']) .qcard:not(.is-explained) .qcard__text { padding-inline: 2.2rem; } }
 /* con dibujo, o al escribir un número, la pregunta a la izquierda y lo que se pulsa a la derecha: el teclado entero a la vista, y el dibujo se queda
    con el alto que dejan el enunciado y la explicación */
@@ -152,9 +155,25 @@
   :root:not(.large-text, .dyslexia) .via-q.has-cortas .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .via-q.has-cortas .answer__face { gap: .5rem; padding-inline: .5rem; } .via-q.has-cortas .answer__shape { width: 2rem; }
   :root:not(.large-text, .dyslexia) .via-q.has-cortas .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(6rem, calc(100cqh - 28rem), 21rem); }
 }
+/* portátil: ordenar con dibujos, en columnas; respuestas con dibujo, con el alto que queda */
+@container (min-width: 52rem) and (min-height: 27.01rem) and (max-height: 48rem) {
+  .via-q .fmt.has-pics .fmt-orderbox { max-width: none; }
+  .via-q .fmt.has-pics .fmt-order { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(7rem, 11rem); }
+  .via-q .fmt.has-pics .fmt-card--o { padding: .4rem .5rem; }
+  .via-q .fmt.has-pics .fmt-card--o .fmt-card__body { flex-direction: column; padding-top: 2.1rem; }
+  .via-q .fmt.has-pics .fmt-card--o .fmt-card__pic { flex: 1 1 0; min-height: 0; width: 100%; height: auto; aspect-ratio: auto; }
+  .via-q .fmt.has-pics .fmt-order .fmt-card__rank { left: .5rem; top: .5rem; margin: 0; }
+  .via-q .fmt.has-pics .fmt-order .fmt-card__mark { right: .5rem; top: .6rem; margin: 0; }
+  .via-q .fmt.has-pics .fmt-card--o .fmt-card__tag { top: .6rem; translate: none; }
+  .via-q .fmt.has-pics .fmt-card--o > .fmt-card__mine { right: 2.9rem; top: .55rem; translate: none; }
+  .via-q.has-oimg .answer--img { --opic: clamp(3.6rem, calc(100cqh - 25rem), 9rem); }
+  .via-q.va-al-lado.has-oimg .answers--img { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .via-q.va-al-lado.has-oimg .answer--img { --opic: clamp(3.6rem, calc(50cqh - 9.9rem), 9rem); }
+}
 /* unir con dibujos: el alto que sobra es para las tarjetas, que hay que leerlas */
 .via-q { --resto: 26.5rem; } .large-text .via-q { --resto: 32rem; }
-@container (min-width: 52rem) and (min-height: 36rem) and (max-height: 50rem) { html:not(.large-text) .tb-q__col { --resto: 21.5rem; } }      /* con anchura, el enunciado y el pie ocupan menos renglones */
+@container (min-width: 52rem) and (min-height: 27.01rem) and (max-height: 50rem) { html:not(.large-text) .tb-q__col { --resto: 21.5rem; } }
+@container (min-width: 52rem) and (min-height: 27.01rem) and (max-height: 40rem) { html:not(.large-text) .tb-q__col { --resto: 18rem; } }
 .via-q[data-format='match']:has(.fmt-card--pic) .fmt-match { --card-min: clamp(3rem, calc((100cqh - var(--resto)) / var(--n, 4)), 8rem); }
 .via-q[data-format='match'].is-explained:has(.fmt-card--pic) .fmt-match { --card-min: clamp(3rem, calc((100cqh - 6.5rem - var(--resto)) / var(--n, 4)), 8rem); }
 @container (max-height: 27rem) { .via-q[data-format='match']:is(.via-q, .is-explained):has(.fmt-card--pic) .fmt-match { --card-min: 44px; } }

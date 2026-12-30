@@ -154,6 +154,7 @@
 .inicio-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-top: calc(-1.1rem); }
 .inicio-stats .stat__value { font-size: var(--fs-lg); white-space: nowrap; }
 .inicio-stats .stat__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:is(.large-text, .dyslexia) .inicio-stats .stat__label { white-space: normal; }
 @media (min-width: 44rem) { .inicio-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 68.75rem) and (max-height: 55.99rem) { .inicio-stats { display: none; } }
 
@@ -216,7 +217,7 @@
 /* Texto grande o fuente para dislexia en portátil: una sola columna (como en tableta) para que nada quede apretado; aquí sí se desplaza */
 @media (min-width: 68.75rem) and (max-width: 99.99rem) {
   :is(html.large-text, html.dyslexia) .inicio { grid-template-columns: minmax(0, 1fr); }
-  :is(html.large-text, html.dyslexia) .inicio__side { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; grid-template-areas: 'daily missions' 'dock missions'; }
+  :is(html.large-text, html.dyslexia) .inicio__side { grid-row: auto; grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; grid-template-areas: 'daily missions' 'dock missions'; }
   :is(html.large-text, html.dyslexia) .inicio-daily { grid-area: daily; }
   :is(html.large-text, html.dyslexia) .inicio-dock { grid-area: dock; }
   :is(html.large-text, html.dyslexia) .inicio-missions { grid-area: missions; }
@@ -291,6 +292,12 @@
   .inicio--band.inicio--hw { row-gap: var(--sp-2); }
   .inicio--band.inicio--hw .inicio-hero__lumi { width: 5.6rem; margin-top: -.5rem; }
 }
+/* con la barra del navegador puesta quedan unos 600 px: el saludo cede alto y «¡JUGAR!» se ve entero */
+@media (min-width: 68.75rem) and (max-height: 38.5rem) {
+  .inicio-hero .stage__body { align-content: start; gap: .35rem var(--sp-4); padding-block: .8rem; }
+  .inicio-hero__lumi { width: 9rem; } .inicio-hero__lumi svg { width: 9rem; }
+  .inicio-hero__bubble { min-height: 0; } .inicio-hero__bubble .bubble { padding-block: .55rem .65rem; }
+}
 
 /* ================================================================== */
 /* Pantallas grandes (1920×1080): composición más generosa             */
@@ -352,7 +359,7 @@
 .inicio-nd__next { margin: 0; text-wrap: balance; }
 .inicio-nd__next b { color: var(--text); }
 /* con poca altura (el portátil del colegio, el móvil tumbado), a lo ancho: el botón siempre a la vista */
-@media (min-width: 40rem) and (max-height: 46rem) {
+@media (min-width: 40rem) and (max-height: 49rem) {
   .modal.inicio-nd { width: min(100%, 40rem); gap: .6rem; }
   .inicio-nd .modal__hero > svg { width: 6rem; height: auto; }
   .inicio-nd .modal__body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1.4rem; align-items: center; }

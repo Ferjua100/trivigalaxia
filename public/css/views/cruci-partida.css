@@ -128,6 +128,14 @@ div.cru-secreta { background: radial-gradient(90% 70% at 50% 38%, var(--cru-fond
   .cruc-con-final .cru-secreta__centro > * { grid-column: 1 / -1; } .cruc-con-final .cru-secreta__centro > .cru-secreta__abajo { grid-column: 1; } .cruc-con-final .cru-secreta__centro > .cruc-final { grid-column: 2; }
   .cruc-con-final .cru-secreta__palabra { --celda: min(calc(58rem / var(--n)), 5.6rem, 12vh, calc(26vh / var(--lineas, 1))); }
 }
+/* un portátil, con la barra del navegador o a pantalla completa (768): si hay algo que contar (premios, un marco, los puestos o los gestos), a la izquierda la palabra y la
+   postal y a la derecha lo demás, y nada queda detrás de los botones */
+@media (min-width: 60rem) and (min-height: 30.01rem) and (max-height: 49rem) {
+  .cruc-con-final .cru-secreta__centro { gap: .5rem 2rem; } .cruc-con-final .cru-secreta__titulo { font-size: 1.6rem; }
+  .cruc-con-final .cru-secreta__centro:has(.cruc-premio, .cruc-marco, .cruc-duo, .cruc-puestos) { --izquierda: 1; --alto: 1 / 5; --ancho: 32rem; width: min(100%, 72rem); grid-template: repeat(4, auto) / 1fr 1fr; align-content: center; }
+  .cruc-con-final .cru-secreta__centro > :is(.cru-secreta__titulo, .cru-secreta__palabra, .cru-secreta__estrellas) { grid-column: var(--izquierda, 1 / -1); } .cruc-con-final .cru-secreta__centro > .cruc-final { grid-row: var(--alto, auto); gap: .5rem; }
+  .cruc-con-final .cru-secreta__abajo { align-self: start; } .cruc-con-final .cru-secreta__palabra { --celda: min(calc(var(--ancho, 58rem) / var(--n)), 4.2rem, calc(22vh / var(--lineas, 1))); }
+}
 /* móvil tumbado: a la izquierda la palabra, a la derecha lo ganado */
 @media (max-height: 30rem) and (min-aspect-ratio: 5/4) {
   .cruc-con-final .cru-secreta__centro { width: 100%; grid-template-columns: 1fr 1fr; gap: .4rem 1rem; padding: .4rem 1rem; }

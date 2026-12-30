@@ -62,7 +62,7 @@
 
 /* ───── los demás ───── */
 .cme__sitios { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
-.cme__sitio { position: absolute; width: calc(var(--av) * 1.7); height: calc(var(--av) * 1.55); margin: calc(var(--av) * -.775) calc(var(--av) * -.85); pointer-events: auto; }
+.cme__sitio { position: absolute; z-index: var(--z, 0); width: calc(var(--av) * 1.7); height: calc(var(--av) * 1.55); margin: calc(var(--av) * -.775) calc(var(--av) * -.85); pointer-events: auto; }
 .cme button.cme__quien { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .cme__quien:focus-visible { outline: 4px solid #fff; outline-offset: 2px; border-radius: 1rem; }
 .cme__cara { position: relative; flex: none; width: var(--av); height: var(--av); border-radius: 50%; line-height: 0; background: #1B1659; box-shadow: 0 0 0 3px var(--pc, #FF5D8F), 0 5px 10px rgba(3, 5, 25, .45); } .cme__cara > svg:first-child { width: 100%; height: 100%; }
@@ -81,7 +81,7 @@
 .cme__salto { position: absolute; left: 50%; top: -.55em; z-index: 3; transform: translateX(-50%); padding: .2em .65em .25em; border-radius: 99px; background: #fff; color: #A30F22; font: 700 max(13px, calc(var(--av) * .22))/1.1 var(--font-display); white-space: nowrap; box-shadow: 0 3px 8px rgba(3, 5, 25, .5); pointer-events: none; }
 .is-out .cme__cara > svg:first-child, .is-skipped .cme__cara > svg:first-child { opacity: .45; }
 .cme__fuera { position: absolute; z-index: 3; left: 50%; top: calc(var(--av) * .36); transform: translateX(-50%); padding: .18em .55em .22em; border-radius: 99px; background: #0B0C30; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55); pointer-events: none; font: 700 13px/1.2 var(--font-body); color: #fff; white-space: nowrap; }
-.cme__sitio[data-side='top'] .cme__placa { max-width: calc(var(--av) * 2.4); }
+.cme__sitio[data-side='top'] .cme__placa { max-width: calc(var(--av) * 2.4); } .cme[data-form='wide'] .cme__placa { max-width: calc(var(--av) * 2.8); }      /* en un ordenador sobra sitio alrededor: los nombres, enteros (`half`, en colocar.js) */
 .is-small [data-side='left'] .cme__placa { translate: max(0px, (100% - var(--av) * 1.7) / 2 + 2px); } .is-small [data-side='right'] .cme__placa { translate: min(0px, (var(--av) * 1.7 - 100%) / 2 - 2px); }
 .is-small [data-side='left'] .cme__pillar { left: 4px; margin-left: 0; } .is-small [data-side='right'] .cme__pillar { left: auto; right: 4px; margin: 0; }
 .is-small [data-side='left'] .cme__fuera { left: 0; transform: none; } .is-small [data-side='right'] .cme__fuera { left: auto; right: 0; transform: none; }
@@ -221,6 +221,13 @@ button.cmp-tecla.is-del { background: #CFD5F8; } button.cmp-tecla.is-ok { grid-c
 @media (max-width: 599px) { .cmp-especiales ul { grid-template-columns: 1fr; } .cmp-especiales li { grid-template-columns: 2.5rem 1fr; align-items: center; justify-items: start; gap: .7rem; text-align: start; } .cmp-especiales li b { font-size: max(14px, .95rem); } }
 @media (max-width: 599px) { .cmp-pasos { gap: .5rem; } .cmp-paso p { font-size: max(14px, .95rem); padding: .2rem .4rem .6rem; } .cmp-paso__n { display: none; } }
 .cmp-repaso { display: grid; gap: .6rem; } .cmp-repaso .cmp-calc { color: var(--text); } .cmp-repaso p { margin: 0; } .cmp-repaso__n { min-height: 1.3em; text-align: center; font: 700 var(--fs-md)/1.3 var(--font-body); color: var(--text-dim); } .cmp-repaso__caja { display: grid; gap: .8rem; } .cmp-repaso .cmp-calc { width: 100%; padding: .8rem; } .cmp-repaso__truco { display: grid; justify-items: center; } .cmp-repaso__truco .btn { min-height: 44px; }
+
+/* portátil: los dibujos en una fila y la ventana más ancha; «¡A jugar!» a la vista sin bajar */
+@media (min-width: 56rem) and (min-height: 520.01px) and (max-height: 52rem) {
+  .cmp-ventana:has(.cmp-pasos) { width: min(100%, 66rem); padding-block: .9rem; gap: .6rem; } .cmp-ventana .modal__title { font-size: 1.6rem; }
+  .cmp-pasos { grid-template-columns: repeat(4, 1fr); gap: .6rem; } .cmp-pasos.is-one { grid-template-columns: minmax(0, 19rem); } .cmp-pasos.is-five { grid-template-columns: repeat(5, 1fr); } .cmp-pasos.is-five li:last-child { grid-column: auto; width: auto; }
+  .cmp-paso p { padding: .2rem .4rem .5rem; font-size: 1rem; } .cmp-especiales { margin-top: .7rem; } .cmp-especiales li > span { width: min(100%, 3.4rem); }
+}
 
 /* con la pantalla tumbada caben sin bajar: los dibujos en fila y las teclas al lado */
 @media (max-height: 520px) and (min-width: 600px) {

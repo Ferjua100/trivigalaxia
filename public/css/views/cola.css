@@ -52,7 +52,7 @@
 .cola[data-state='notice'] .cola-slots { display: none; }
 
 @media (max-height: 44rem) { .cola-radar { width: min(15rem, 36vh); } .cola-body { gap: .8rem; } }
-@media (min-width: 64rem) and (min-height: 40rem) {
+@media (min-width: 64rem) and (min-height: 30.01rem) {
   .cola-body { flex-direction: row; gap: clamp(2rem, 6vw, 5rem); text-align: left; }
   .cola-info { align-items: flex-start; }
   .cola-meter { align-self: flex-start; }

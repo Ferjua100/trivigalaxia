@@ -6,7 +6,7 @@
 //   checkOver(room)          ¿ya no se espera a nadie?
 //   go(room) · stop(room)    enciende y apaga lo que late mientras se juega (el segundero y el aviso junto)
 //   forget(room, member)     se ha ido
-// room.game.mini: { id, stage, together, first, playing:[ids], resting:[ids], old:[ids], part, parts, startedAt, partStartedAt, partEndsAt, state, n:{}, done:[],
+// room.game.mini: { id, stage, together, first, playing:[ids], resting:[ids], part, parts, startedAt, partStartedAt, partEndsAt, state, n:{}, done:[],
 //                   touched, shared, well:{}, solutions:{}, cards:{}, picks:{}, preload:{} }
 import { dealItems } from '../../../shared/tablero/mecanicas.js';
 import { MINIS } from '../../../shared/tablero/online.js';
@@ -37,7 +37,7 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
       try {
         material ??= hub.minis.createMaterial(ctx, { packIds: [...game.packs], asked: game.asked, userIds: here.map((member) => member.userId) });
         const state = rulesOf({ id }).create(material, able.map((member) => ({ id: member.id, difficulty: hub.questions.levelOf(member), forgiven: game.forgiven.includes(member.id) })));
-        if (state) return { id, state, playing: able.map((member) => member.id), old: here.filter((member) => !able.includes(member)).map((member) => member.id) };
+        if (state) return { id, state, playing: able.map((member) => member.id) };
       } catch (err) {
         ctx.log.error(`El Gran Viaje: el minijuego «${id}» no se ha podido preparar:`, err);
       }
@@ -48,12 +48,12 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
   function begin(room, events) {
     const { game } = room, found = pickGame(room);
     if (!found) return newRound(room, events);
-    const { id, state, playing, old } = found, first = !game.miniSeen.includes(id);
+    const { id, state, playing } = found, first = !game.miniSeen.includes(id);
     game.miniPlayed.push(id);
     if (first) game.miniSeen.push(id);
     game.turn = null;
     game.mini = {
-      id, stage: 'explica', together: MINIS[id].together, first, playing, old, resting: activePlayers(room).map((member) => member.id).filter((pid) => !playing.includes(pid)),
+      id, stage: 'explica', together: MINIS[id].together, first, playing, resting: activePlayers(room).map((member) => member.id).filter((pid) => !playing.includes(pid)),
       part: null, parts: state.parts.map(({ id: part, ms }) => ({ id: part, ms: Math.round(scaled(ms)) })), startedAt: null, partStartedAt: null, partEndsAt: null, shared: {},
       state, n: {}, done: [], touched: false, well: null, solutions: null, cards: null, picks: null,
       preload: Object.fromEntries(playing.map((pid) => [pid, hub.minis.preloadOf?.(state, pid) ?? []])),
@@ -146,6 +146,11 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
     return undefined;
   }
 
+  /** ¿Le falta elegir a alguien a quien se espera? */
+  const choosing = (room) => {
+    const { cards, picks } = room.game.mini;
+    return Object.keys(cards).some((id) => !picks[id] && !memberOf(room, id).left && waitedFor(room, memberOf(room, id)));
+  };
   /** Todos los que siguen aquí han terminado (o elegido): no hay que esperar al reloj. */
   function checkOver(room) {
     const { mini, phase } = room.game;
@@ -161,9 +166,7 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
       deal(room);
       return true;
     }
-    if (phase !== 'mini-objeto') return false;
-    const choosing = Object.keys(mini.cards).filter((id) => mini.cards[id].length > 1);
-    if (!choosing.length || choosing.some((id) => !mini.picks[id] && !memberOf(room, id).left && waitedFor(room, memberOf(room, id)))) return false;
+    if (phase !== 'mini-objeto' || choosing(room)) return false;
     giveItems(room);
     return true;
   }
@@ -192,14 +195,15 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
     if (!mini.done.includes(member.id)) mini.done.push(member.id);
     if (!checkOver(room)) hub.broadcastRoom(room);
   }
+  /**
+   * Elige objeto quien lo ha superado y no se ha ido; si se le ha caído la conexión, lo recibe igual y puede volver a tiempo de elegir.
+   * Si no hay a quien esperar, no se para nadie: a la ronda siguiente.
+   */
   function deal(room) {
-    const { mini, players } = room.game, here = (id) => { const member = memberOf(room, id); return !member.left && member.connected && isIn(pawnOf(room, member)); };
-    const cards = {};
-    // Quien ha jugado y quien no ha podido porque su pestaña es antigua. Quien no ha tocado nada o no está, no.
-    for (const id of [...Object.keys(mini.well), ...mini.old].filter(here)) cards[id] = dealItems({ well: mini.well[id] ?? false, have: players.find((p) => p.id === id).item }, rnd);
-    if (!Object.keys(cards).length) return newRound(room, []);
-    Object.assign(mini, { stage: 'objeto', solutions: null, cards, picks: Object.fromEntries(Object.entries(cards).filter(([, list]) => list.length === 1).map(([id, [only]]) => [id, only])) });
-    return enter(room, 'mini-objeto');
+    const { mini, players } = room.game, cards = {};
+    for (const { id, item } of players.filter((p) => mini.well[p.id] && !memberOf(room, p.id).left)) cards[id] = dealItems({ well: true, have: item }, rnd);
+    Object.assign(mini, { stage: 'objeto', solutions: null, cards, picks: {} });
+    if (choosing(room)) enter(room, 'mini-objeto'); else giveItems(room);
   }
   function card(room, member, id) {
     const { mini } = room.game, cards = mini.cards[member.id];
@@ -209,12 +213,12 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
     hub.send(member.conn, hub.views.miniFor(room, member));
     checkOver(room);
   }
-  /** El que ha elegido cada uno; a quien no ha elegido, su primera carta (la que ya tenía, si tenía). */
+  /** El que ha elegido cada uno; a quien no ha elegido, su primera carta (la que ya tenía, si tenía). Los demás se quedan como estaban. */
   function giveItems(room) {
     const { mini, players } = room.game, items = {};
     for (const [id, cards] of Object.entries(mini.cards)) if (!memberOf(room, id).left) items[id] = mini.picks[id] ?? cards[0];
     room.game.players = players.map((p) => (items[p.id] ? { ...p, item: items[p.id] } : p));
-    newRound(room, [{ t: 'premio', items }]);
+    newRound(room, Object.keys(items).length ? [{ t: 'premio', items }] : []);      // vacío: quien iba a elegir se ha ido
   }
 
   function expire(room) {

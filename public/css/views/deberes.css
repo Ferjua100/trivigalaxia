@@ -74,8 +74,8 @@
 .dbr-globito small { display: block; font: 700 var(--fs-sm)/1.3 var(--font-body); color: #EFE7FF; }
 .dbr-ag__ve { display: flex; align-items: center; gap: .5rem; max-width: 46rem; margin: .4rem 0 0; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); }
 .dbr-ag__ve svg { flex: none; }
-.large-text .dbr-hoy__abajo { flex-wrap: wrap; }
-.large-text .dbr-hoy__abajo > .btn { flex: 1 1 100%; }
+/* con la letra grande, el botón baja a su línea; en un portátil bajo se queda al lado, para que se vea sin bajar */
+@media (max-width: 59.99rem), (min-height: 50.01rem) { .large-text .dbr-hoy__abajo { flex-wrap: wrap; } .large-text .dbr-hoy__abajo > .btn { flex: 1 1 100%; } }
 @media (min-width: 48rem) {
   .dbr-ag { gap: 1.1rem; }
   .dbr-hoy__cielo { height: 15rem; }
@@ -85,7 +85,8 @@
   .dbr-ag__col:has(> .dbr-ag__der) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
   .dbr-globito__dibujo { width: 4rem; }
 }
-@media (min-width: 60rem) and (max-height: 50rem) { .dbr-hoy__cielo { height: 12rem; } }
+@media (min-width: 60rem) and (max-height: 50rem) { .dbr-hoy__cielo { height: 12rem; } .large-text .dbr-hoy__cielo { height: 8.5rem; } .dbr-hoy__abajo { align-items: flex-start; } }      /* «Empezar», arriba: aunque el título sea de cuatro líneas, se ve sin bajar */
+@media (min-width: 60rem) and (max-height: 40rem) { .dbr-hoy__cielo { height: 9rem; } .large-text .dbr-hoy__cielo { height: 6rem; } .dbr-hoy h2 { font-size: var(--fs-lg); } }
 
 /* ───────── el camino ───────── */
 .dbr-camino { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: #36329A; color: #fff; }
@@ -139,6 +140,9 @@
 .dbr-camino.es-lista .dbr-isla b { font-size: 1.2rem; }
 .dbr-camino.es-lista .dbr-isla small { font-size: 1rem; }
 .dbr-camino.es-lista .dbr-pie { position: sticky; bottom: calc(.7rem + var(--safe-b, 0px)); }
+/* pantalla baja: la nota, plegada tras su botón, y en un portátil las paradas de dos en dos, para que el pie no las tape */
+@media (max-height: 44rem) { .dbr-camino.es-lista .dbr-camino__nota { display: none; } .dbr-camino.es-lista .dbr-camino__plegada { display: block; } }
+@media (min-width: 60rem) and (max-height: 44rem) { .dbr-camino.es-lista .dbr-camino__paradas { grid-template-columns: 1fr 1fr; gap: .6rem .9rem; max-width: 62rem; margin-block: .6rem; } }
 .dbr-camino.es-cargando { justify-content: center; gap: 1rem; padding: 1rem; }
 .dbr-camino.es-aviso { align-items: center; justify-content: center; background: linear-gradient(180deg, #171A5C, #36329A 55%, #7A4CC0); }
 .dbr-camino.es-aviso p { max-width: 24rem; font-size: var(--fs-lg); color: #fff; }
@@ -330,6 +334,7 @@ html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(-
 /* ───────── el recuadro de Inicio ───────── */
 .inicio-hw.dbr-recuadro { align-items: center; }
 .dbr-recuadro__yo { flex: none; display: flex; flex-direction: column; align-items: center; gap: .1rem; max-width: 5.2rem; }
+@media (min-width: 40rem) { .dbr-recuadro__yo { max-width: 9.2rem; } }      /* con sitio, el apodo entero (hasta 16 letras) */
 .dbr-recuadro__cara { width: 2.6rem; height: 2.6rem; }
 .dbr-recuadro__cara svg { display: block; width: 100%; height: 100%; }
 .dbr-recuadro__yo small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 .8rem/1.1 var(--font-body); }
@@ -355,6 +360,9 @@ html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(-
   .cla-menu > .es-grande > .dbr-recuadro__isla { display: none; } html:not(.large-text, .dyslexia) .cla-menu > .inicio-hw.dbr-recuadro.es-grande { flex-wrap: nowrap; padding: .5rem .8rem .6rem .7rem; } html:not(.large-text, .dyslexia) .cla-menu > .es-grande .inicio-hw__text strong { font-size: var(--fs-lg); } html:not(.large-text, .dyslexia) .cla-menu > .es-grande > .dbr-recuadro__ir { flex: none; font-size: var(--fs-md); }
   .ma:has(> .dbr-recuadro:not([hidden])) .cla-hero__dibujo { height: 6.5rem; }
   .ma:has(> .dbr-recuadro:not([hidden])) .cla-hero__dibujo .me-bodegon { left: 34%; width: 32%; }
+  /* con las dos bandas a la vez, fuera el adorno: el botón de jugar entero encima de la barra de abajo */
+  .ma:has(> .cla-sigue:not([hidden])):has(> .dbr-recuadro:not([hidden])) .cla-hero__dibujo { display: none; } .ma:has(> .cla-sigue:not([hidden])):has(> .dbr-recuadro:not([hidden])) .cla-hero__texto { padding-top: .8rem; }
+  html:not(.large-text, .dyslexia) .me:has(> .cla-sigue:not([hidden])):has(> .dbr-recuadro:not([hidden])) .me-juego__c li:not(:has(button)) { display: none; }
 }
 .high-contrast .dbr-recuadro__ir { background: #FFD23F; color: #000; box-shadow: 0 0 0 2px #fff; }
 .dbr-aviso__luego { margin-left: .4rem; background: transparent; box-shadow: inset 0 0 0 2px currentColor; color: inherit; }

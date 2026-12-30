@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { GAME_PHASES, MINIS } from '../../shared/tablero/online.js';
-import { configOf, eventsOf, fails, fakeMinis, phaseIs, REAL_CONTENT, FAST, inspectAll, last, ok, openRoom, reach, robot, sleep, SLOW, startBoardServer, startMatch, until } from '../tablero-kit.js';
+import { correctAnswerFor } from '../helpers.js';
+import { act, configOf, eventsOf, fails, fakeMinis, onTurn, phaseIs, rig, REAL_CONTENT, FAST, inspectAll, last, ok, openRoom, reach, robot, sleep, SLOW, startBoardServer, startMatch, until } from '../tablero-kit.js';
 
 /** Un juego que se puede reiniciar. Los sockets no se cierran al apagarlo: los corta él, como en la realidad. */
 async function restartable(t, first = {}) {
@@ -24,7 +25,7 @@ async function restartable(t, first = {}) {
   return game;
 }
 const PHASES = Object.keys(GAME_PHASES).filter((phase) => phase !== 'fin');
-const board = ({ game }) => ({ mapa: game.mapa, packs: game.packs, quick: game.quick, round: game.trip.round, players: game.players.map(({ id, cell, emblems, item, hits, points }) => ({ id, cell, emblems, item, hits, points })) });
+const board = ({ game }) => ({ mapa: game.mapa, packs: game.packs, quick: game.quick, round: game.trip.round, players: game.players.map(({ id, cell, emblems, item, hits }) => ({ id, cell, emblems, item, hits })) });
 
 describe('apagar y encender el servidor en cada fase', () => {
   for (const phase of PHASES) {
@@ -67,6 +68,46 @@ describe('apagar y encender el servidor en cada fase', () => {
       assert.deepEqual(game.srv.warnings, []);
     });
   }
+});
+
+describe('una sala guardada a media pregunta por la versión de antes, en la que contestaban todos', () => {
+  /** Como lo guardaba: una pregunta para cada uno, `closing` y los puntos de cada ficha. `first`: quién había contestado ya la suya. */
+  async function saved(t, first) {
+    const game = await restartable(t, { timings: SLOW }), people = await game.srv.players(3), code = await startMatch(people[0], people.slice(1));
+    await rig(game.srv, code, (g) => { g.now = { ...g.now, retry: 'uno' }; });
+    const who = onTurn(people), others = people.filter((one) => one !== who);
+    await act(who, 'bd_retry');
+    const room = game.srv.room(code), { question } = room.game, idOf = (one) => last(one).you.id;
+    for (const [id, one] of game.srv.hub.questions.forWhale(room, others.map((other) => room.players.get(idOf(other))))) question.served[id] = { ...one, answer: null, taken: false, closed: false, correct: false, ms: null };
+    const done = first === 'juega' ? who : others[0], theirs = question.served[idOf(done)];
+    Object.assign(theirs, { answer: correctAnswerFor(theirs.question), taken: true, correct: true, ms: 900 });
+    question.answered.push(idOf(done));
+    question.closing = first === 'juega';
+    for (const p of room.game.players) p.points = 40;
+    await game.restart({ timings: { ...SLOW, restartWaitMs: 5000, reconnectGraceMs: 5000 } });
+    await game.back(people);
+    await until(who, (msg) => msg.room.phase === 'playing');
+    return { srv: game.srv, people, who, others, done };
+  }
+  it('sigue con la de quien juega; a quien ya había contestado se le cuenta la suya', async (t) => {
+    const { srv, people, who, others, done } = await saved(t, 'otra persona'), { game, you } = last(who);
+    assert.deepEqual([game.phase, game.question.kind], ['pregunta', 'turn']);
+    assert.equal((await until(others[1], phaseIs('pregunta'))).you.question.q.q, you.question.q.q, 'todos miran la misma');
+    await fails(others[1], 'bd_answer', { seq: game.seq, answer: 0 }, 'not_your_turn');
+    await act(who, 'bd_answer', { answer: correctAnswerFor(you.question.q) });
+    await until(who, phaseIs('solucion'));
+    for (const one of people) assert.equal(srv.services.activity.getCounter(one.id, 'correct') ?? 0, one === who || one === done ? 1 : 0);
+    assert.deepEqual(srv.warnings, []);
+    inspectAll(people);
+  });
+  it('si ya la había contestado quien juega, no se espera a nadie más', async (t) => {
+    const { srv, people, who } = await saved(t, 'juega');
+    assert.deepEqual([last(who).game.phase, last(who).game.question.right], ['solucion', true]);
+    await act(who, 'bd_next');
+    await until(who, (msg) => msg.game.phase === 'turno');
+    assert.deepEqual(srv.warnings, []);
+    inspectAll(people);
+  });
 });
 
 describe('volver a la versión de antes y otra vez a esta', () => {

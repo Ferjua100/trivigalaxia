@@ -136,6 +136,14 @@
   .tutorial-play .answers { gap: .55rem; }
 }
 @media (min-width: 56rem) and (max-height: 60rem) { .tutorial-play--powerups .qcard__top { display: none; } .tutorial-play--powerups { gap: .6rem; } }
+/* y con la barra del navegador puesta (585 y 600 de alto): lo que se enseña en cada paso, comodines incluidos, queda por encima de los botones */
+@media (min-width: 56rem) and (max-height: 40rem) {
+  .tutorial .registro-head { min-height: 2.6rem; }
+  .tutorial-play--powerups .answers { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; } .tutorial-play--powerups .answer__key { display: none; } .tutorial-play--powerups .answer__face { gap: .5rem; padding-inline: .5rem; }
+  .tutorial-play--powerups > .powerup-bar { order: 1; } .tutorial-play--powerups > .answers { order: 2; }
+  .tutorial-prizes { gap: .5rem; } .tutorial-prize { padding-block: .4rem; } .tutorial-prize__art { width: 3.4rem; }
+  .tutorial-planets { gap: .5rem; } .tutorial-planets__list { gap: .1rem .4rem; } .tutorial-planets__info { min-height: 5.4rem; padding-block: .4rem; }
+}
 /* móvil: los botones de avanzar siempre a la vista, aunque el paso sea más alto que la pantalla */
 @media (max-width: 40rem) {
   .tutorial .registro-footer {

@@ -1,10 +1,14 @@
 // Piezas compartidas de los deberes nuevos (docs/DEBERES.md §7): el hueco de lo que falta por hacer y quién puede llegar a qué.
 // Sin estado propio. Todas las consultas del alumno pasan por `mine` o `task`: es lo que hace que lo ajeno, lo que aún no ha salido
 // y un número inventado contesten lo mismo.
+import { trick } from '../../../shared/clasicos/calculo.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { assertTeacher } from '../groups/common.js';
 
 export const NOT_FOUND_MESSAGE = 'Estos deberes ya no están. Lo que has ganado es tuyo.';
+
+/** El truco de una cuenta, con espacios que no se parten: «3 × 4 = 12» nunca queda entre dos líneas (en Clásicos lo hace `whole`, de su voz.js). */
+export const calcTrick = (op) => trick(op).replace(/ ([+−×:=]) /g, '\u00a0$1\u00a0');
 
 /** Una función con su firma y sin hacer. `missing` dice cuál es a quien construye; no viaja en la respuesta. */
 export const pending = (missing) => () => { throw Object.assign(new AppError('not_implemented', 'Esto todavía no está hecho.', 501), { missing }); };

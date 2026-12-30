@@ -271,25 +271,27 @@ button.pay-pile:not(.is-empty):active .piece:first-child { transform: scale(.93)
 @media (min-width: 56rem) and (min-height: 30.01rem) {      /* .gplay.gplay.gplay: por delante del reparto con imagen de css/picture.css y css/formats.css */
   .gplay.is-hands { --hnd-w: min(62vw, 100vh - 1rem); }
   .gplay.is-hands[data-format='pay'] { --hnd-w: 60vw; }
-  .gplay.is-hands:not(.is-board) .gplay__stage { padding: 2.1rem clamp(1rem, 2vw, 2.4rem) .8rem; align-items: stretch; }
-  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col { display: grid; max-width: 104rem; grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--hnd-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: 1rem; }
+  .gplay.is-hands:not(.is-board) .gplay__stage { padding: var(--g-top, 2.1rem) clamp(1rem, 2vw, 2.4rem) var(--g-low, .8rem); align-items: stretch; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col { display: grid; max-width: 104rem; grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--hnd-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: var(--g-gap, 1rem); }
   .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col > * { grid-column: 1; min-width: 0; }
-  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding: 1.3rem 1.3rem 1.9rem; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding-inline: 1.3rem; padding-block: var(--g-card, 1.3rem 1.9rem); }
   .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col :is(.partida-answers, .sala-answers) { grid-column: 2; grid-row: 1 / -1; }
-  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: .7rem; }
-  .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(5.5rem, 34vh - 7.6rem, 19rem); }
-  .gplay.is-hands:not(.is-board) .qcard .qcard__text { font-size: clamp(1.35rem, 1rem + 1.1vw, 2.2rem); }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: var(--g-gap, .7rem); }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: var(--g-pic, clamp(5.5rem, 34vh - 7.6rem, 19rem)); }
+  .gplay.is-hands:not(.is-board) .qcard .qcard__text { font-size: var(--g-ask, clamp(1.35rem, 1rem + 1.1vw, 2.2rem)); }
   .gplay.is-hands:not(.is-board) .fmt-actions { order: -1; flex: 1 1 100%; }
   /* la columna del enunciado es estrecha (en una sala, más): los dos botones caben sin asomar por la izquierda ni pisar el monedero */
-  .gplay.is-hands:not(.is-board) .fmt-actions { min-width: 0; gap: .5rem; } .gplay.is-hands:not(.is-board) .fmt-actions .btn { --btn-px: .8rem; min-width: 0; } .gplay.is-hands:not(.is-board) .fmt-actions .fmt__check { flex: 0 1 15rem; } .gplay.is-hands:not(.is-board) .fmt__reset .btn__label { display: none; }
+  .gplay.is-hands:not(.is-board) .fmt-actions { min-width: 0; gap: .5rem; } .gplay.is-hands:not(.is-board) .fmt-actions .btn { --btn-px: .8rem; min-width: 0; } .gplay.is-hands:not(.is-board) .fmt-actions .fmt__check { flex: 0 1 17rem; } .gplay.is-hands:not(.is-board) .fmt__reset .btn__label { display: none; }
   .large-text .gplay.is-hands:not(.is-board) .fmt-actions .fmt__check { flex: 1 1 auto; --btn-fs: 1.15rem; }
   .gplay.is-hands:not(.is-board) .pwbar { flex-wrap: wrap; justify-content: center; gap: .55rem .5rem; }
+  .gplay.is-hands.is-snug:not(.is-board) .pwbar { flex-wrap: nowrap; width: 100%; gap: .35rem; padding-inline: .5rem; }      /* en dos filas echaba «Comprobar» de la pantalla */
+  .gplay.is-hands.is-snug:not(.is-board) .powerup { flex: 1 1 0; width: auto; min-width: 44px; }
   .gplay.gplay.gplay.sala.is-hands:not(.is-board) .gplay__col { max-width: min(104rem, 100% - 7.4rem); margin-inline: 0 auto; }
   .gplay.sala.is-hands:not(.is-board) .sala-play:not([hidden]) { display: contents; }
   .gplay.sala.is-hands:not(.is-board) .sala-statusbox { flex: 1 1 100%; }
   .gplay.is-hands :is(.gplay__side, .pwbar__label) { display: none; }
   .gplay.is-hands .partida-boss { position: static; transform: none; grid-row: 1; width: auto; flex-direction: row; text-align: left; padding: .5rem 1rem .5rem .6rem; }
-  .gplay.is-hands .partida-boss__art { width: 3.6rem; height: 3.6rem; } .gplay.is-hands .partida-boss__info { justify-items: stretch; }
+  .gplay.is-hands .partida-boss__art { width: var(--g-boss, 3.6rem); height: var(--g-boss, 3.6rem); } .gplay.is-hands .partida-boss__info { justify-items: stretch; }
 }
 @media (min-width: 56rem) and (min-height: 30.01rem) {
   .gplay.is-hands .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'room tools'; grid-template-rows: minmax(0, 1fr); column-gap: 1rem; }
@@ -357,7 +359,7 @@ button.pay-pile:not(.is-empty):active .piece:first-child { transform: scale(.93)
 .clase-play .pay { flex: 1 1 auto; height: auto; min-height: 44vh; }
 .clase-play .fmt--pay:not(.is-revealed) .pay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } .clase-play .fmt--pay:not(.is-revealed) .pay__tray { display: none; }      /* sin contestar, el monedero: la bandeja la tiene cada cual */
 .clase-play .is-revealed .clk-box { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'room votes'; column-gap: clamp(1rem, 2vw, 2.4rem); }
-.clase-play .clk-box > .clk__votes { grid-area: votes; } .clase-play .pay__piles { flex: 1 1 auto; align-content: center; gap: 1.2rem; } .clase-play .pay__goodname { font-size: clamp(1.4rem, .7rem + 1.6vw, 2.8rem); }
+.clase-play .clk-box > .clk__votes { grid-area: votes; } .clase-play .pay__piles { flex: 1 1 auto; min-height: 0; align-content: center; gap: 1.2rem; } .clase-play .pay__goodname { font-size: clamp(1.4rem, .7rem + 1.6vw, 2.8rem); }
 .clase-play .fmt--pay.is-revealed .pay { grid-template-rows: auto minmax(0, 1fr); }
 @media (min-width: 60rem) and (max-width: 74rem) and (max-height: 52rem) { .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls .btn { --btn-px: 1rem; --btn-fs: 1.1rem; } .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls__left { flex: 1 1 0; } .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls:not(:has(.clase-phase:not([hidden]))) .clase-controls__mid { display: none; } }
 @media (max-width: 63.99rem) and (max-height: 52rem) { .clase-play .clk__room.clk__room, .clase-play .pay { min-height: 30vh; } }
@@ -369,6 +371,7 @@ button.pay-pile:not(.is-empty):active .piece:first-child { transform: scale(.93)
   .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-game__dots { margin-left: 0; }
   .clase-game:is([data-format='clock'], [data-format='pay']) .qcard--projector .qcard__text { font-size: clamp(1.4rem, .5rem + 1.75vw, 3rem); }
   .clase-game:is([data-format='clock'], [data-format='pay']) .clase-play .qcard { padding: 1.4rem 1.2rem 2.3rem; }
+  .clase-play .pay { contain: size; }      /* las monedas se miden por el alto que hay: que no lo fijen ellas al encoger la ventana */
 }
 @media (min-width: 64rem) and (max-height: 52rem) {
   .clase-game:is([data-format='clock'], [data-format='pay']) .clase-side__ring .timer-ring { --size: 5.6rem !important; }

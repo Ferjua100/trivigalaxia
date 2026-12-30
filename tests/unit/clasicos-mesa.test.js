@@ -13,10 +13,11 @@ globalThis.document ??= { documentElement: { classList: { contains: () => false 
 
 const V = '../../public/js/views/clasicos-sala/';
 const C = await import('../../shared/clasicos/calculo.js');
-const { beamTo, layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
+const { layout, sortHand, seatsAround, orbitMarks, TOUCH } = await import(`${V}colocar.js`);
 const { createFlights, dealStep, queueOf, DEAL_MS } = await import(`${V}animar.js`);
 const { canSayLast, catchable, lastMove, nextWindow } = await import(`${V}ultima.js`);
-const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, turnOf, whole } = await import(`${V}voz.js`);
+const { lineText, poster, readAloud, sayCard, sayOp, sayWhy, spoken, status, whole } = await import(`${V}voz.js`);
+const { beamTo, turnOf } = await import(`${V}turno.js`);
 const { ANIM, EVENTS } = await import('../../shared/clasicos/online.js');
 const { deck } = await import('../../shared/clasicos/cartas.js');
 const { EXAMPLES } = await import('../../public/dev/clasicos-ejemplos.js');
@@ -109,7 +110,7 @@ test('las operaciones se dicen con palabras', () => {
   // en un truco, los dos puntos de la frase no se leen como una división; los de una división, sí
   assert.equal(sayOp('Por 2 es el doble: 3 + 3 = 6'), 'Por 2 es el doble: 3 más 3 = 6'); assert.equal(sayOp('Cuenta de 5 en 5: 5, 10…'), 'Cuenta de 5 en 5: 5, 10…');
   for (const level of C.LEVELS) for (const kind of C.KIND_IDS) for (let n = 0; n < 10; n++) for (const tables of [null, [2, 7]]) for (const op of C.bank({ n, level, kind, tables }).flat()) {
-    const trick = C.trick(op); assert.equal((sayOp(trick).match(/ entre /g) ?? []).length, (trick.match(/ : | entre /g) ?? []).length, `${trick} → ${sayOp(trick)}`);
+    const trick = C.trick(op); assert.equal((sayOp(trick).match(/ entre /g) ?? []).length, (trick.match(/[ \u00a0]:[ \u00a0]| entre /g) ?? []).length, `${trick} → ${sayOp(trick)}`);
   }
   for (const [, r] of PLAYING) for (const c of r.state.you?.hand ?? []) if (c.op) assert.doesNotMatch(sayOp(c.op.text), /[×:−+%()²¼]/, c.op.text);
   assert.equal(whole('5 × 7 = 35 y 70 : 2'), '5\u00a0×\u00a07 = 35 y 70\u00a0:\u00a02');

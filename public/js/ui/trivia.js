@@ -117,8 +117,10 @@ function celebrate(btn) {
 // ---------- atajos de teclado integrados ----------
 // Las rejillas de respuesta responden solas a 1-4 y Verdadero/Falso a V / F mientras están en pantalla
 // (opción { keys: false } para desactivarlo). Actúa la pieza más reciente que esté montada, visible y no inerte
-// (un modal abierto deja el fondo inerte, así que no se cuelan pulsaciones). Sin fugas: WeakRef.
+// (un modal abierto deja el fondo inerte, así que no se cuelan pulsaciones). Sin fugas: de cada pieza solo hay un WeakRef, y lo que hace con
+// las teclas vive en ella (WeakMap). Junto al WeakRef no valdría: esa función usa la pieza, y la agarraría para siempre.
 const keyTargets = new Set();
+const keyHandles = new WeakMap();
 let keysInstalled = false;
 function typingIn(t) {
   if (!t || !t.tagName) return false;
@@ -128,17 +130,17 @@ function typingIn(t) {
 function onAnswerKey(e) {
   if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  const entries = [...keyTargets].reverse();
-  for (const entry of entries) {
-    const el = entry.ref.deref();
-    if (!el) { keyTargets.delete(entry); continue; }
+  for (const ref of [...keyTargets].reverse()) {
+    const el = ref.deref();
+    if (!el) { keyTargets.delete(ref); continue; }
     if (!el.isConnected || el.closest('[inert], [hidden]') || el.getClientRects().length === 0) continue;
-    if (entry.handle(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
+    if (keyHandles.get(el)(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
   }
 }
 /** Teclas de una pieza de respuesta: `handle(tecla)` devuelve true si la ha usado. */
 export function listenKeys(el, handle) {
-  keyTargets.add({ ref: new WeakRef(el), handle });
+  if (!keyHandles.has(el)) keyTargets.add(new WeakRef(el));
+  keyHandles.set(el, handle);
   if (!keysInstalled) { keysInstalled = true; window.addEventListener('keydown', onAnswerKey); }
 }
 

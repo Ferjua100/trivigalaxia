@@ -2,7 +2,7 @@
 // recogerla. Con lo que viene después, sea mañana o la semana que viene.
 //
 //   const r = await showNewDay(ctx, newDay, { reward: loginReward | null });
-//   r === 'claim'  → el jugador ha pulsado «Recoger mi premio»
+//   r === 'claim'  → el jugador ha pulsado «¡Recoger premio!»
 //
 // `newDay` es el de GET /api/me (docs/API.md §3): { streak: los días que ha venido, previousStreak, rewards }.
 // `previousStreak` puede faltar (aviso reconstruido en el cliente): entonces no se cuenta desde el número anterior.
@@ -38,7 +38,7 @@ export async function showNewDay(ctx, nd, o = {}) {
 
   let m;
   const actions = today
-    ? [Button({ label: '¡Recoger mi premio!', icon: 'regalo', size: 'lg', shine: true, sound: 'clickBig', onClick: () => m.close('claim'), attrs: { 'data-autofocus': '' } })]
+    ? [Button({ label: '¡Recoger premio!', icon: 'regalo', size: 'lg', shine: true, sound: 'clickBig', onClick: () => m.close('claim'), attrs: { 'data-autofocus': '' } })]
     : [Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', onClick: () => m.close('play'), attrs: { 'data-autofocus': '' } })];
 
   m = openModal({

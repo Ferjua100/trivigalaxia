@@ -687,6 +687,13 @@ Si vuelves a una versión anterior a la que los trae, no se pierde nada, pero al
 - Si allí se borra una cuenta, se borran también sus deberes nuevos y su ajedrez.
 - Una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior. Haz una antes de actualizar.
 
+**Los días que has venido** (docs/SPEC.md §6). Al actualizar no hay que hacer nada (migración 585): ya no se cuentan los días seguidos, sino los días que se ha venido, y cada cuenta empieza con el mayor de su racha, su mejor racha y los días en que consta que jugó. Nadie pierde nada.
+El primer día que entren, muchos cobrarán de golpe lo que ya tenían ganado por esos días (el planeta, los logros). El premio de hoy sale solo al entrar, antes de elegir juego; a las cuentas de profe no les sale.
+Si vuelves a la versión anterior, allí se sigue contando desde ese número, y al actualizar de nuevo manda el mayor de los dos.
+
+**El Gran Viaje: solo contesta quien tira, y un minuto para decidir** (docs/TABLERO-ONLINE.md §13). Al actualizar no hay que hacer nada y las salas a medias siguen. **Mejor actualizar sin nadie en una partida del tablero**: a quien le pille dentro, su pantalla de antes le sigue invitando
+a contestar en el turno de los demás y, al tocar, le dice «Ahora juega otra persona.». En su turno juega bien, y se le pasa al recargar la página (F5).
+
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

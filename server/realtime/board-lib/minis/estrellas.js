@@ -1,5 +1,5 @@
 // «El Gran Viaje» en línea · MINIJUEGO «Estrellas dormidas» (cada uno). Encargo B. Interfaz: ./index.js · Vistas y jugadas exactas: docs/TABLERO-ONLINE.md §8.2
-//   Para mirar, 3 s por pareja (9 o 12 s) y hasta 14 si hay mucho que leer; para unir, 20. 3 parejas en Fácil, 4 en los demás. Bien: todas, con un fallo como mucho. Con 5 fallos acaba.
+//   Para mirar, 3 s por pareja (9 o 12 s) y hasta 14 si hay mucho que leer; para unir, 28. 3 parejas en Fácil, 4 en los demás. Bien: todas, con un fallo como mucho. Con 5 fallos acaba.
 //   Jugadas: { l, r }
 import { MINI, MINIS } from '../../../../shared/tablero/online.js';
 import { NOTHING, badPlay, dealQuestions, fieldsOf, isIndex, picturesOf, range, serveOne, touchedOf } from './comun.js';

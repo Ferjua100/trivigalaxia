@@ -386,7 +386,7 @@ export default async function niveles(ctx) {
   ctx.on(window, 'pointermove', (ev) => {
     if (!drag) return;
     const dx = ev.clientX - drag.x;
-    if (!dragged && Math.abs(dx) < 6) return;
+    if (!dragged && Math.abs(dx) < 18) return;      // en un panel táctil el puntero se va unos píxeles al apretar: eso es un clic
     dragged = true; road.classList.add('is-dragging');
     road.scrollLeft = drag.left - dx;
   });

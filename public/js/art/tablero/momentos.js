@@ -14,9 +14,9 @@ import { itemEl, itemSlotEl } from '../viaje/objetos.js';
 // ═════════════════════════ Pasaporte ═════════════════════════
 const btn = (label, onclick, cls = 'btn--primary') => h('button', { type: 'button', class: `btn ${cls}`, onclick }, [h('span', { class: 'btn__face' }, [h('span', { class: 'btn__label', text: label })])]);
 /**
- * Pasaporte de un jugador: una libreta con su lomo de color, su foto (el avatar, con la chapa de su forma), curso y puntos,
+ * Pasaporte de un jugador: una libreta con su lomo de color, su foto (el avatar, con la chapa de su forma), curso,
  * el marcador grande «2/6» y la página de sellos, con un hueco por planeta de la partida.
- * @param {{name:string, avatar:string|object, color:string, shape:string, emblems:string[], grade?:string, points?:number}} player
+ * @param {{name:string, avatar:string|object, color:string, shape:string, emblems:string[], grade?:string}} player
  *   Si juega con objetos: `hits` (0 a 3), las estrellitas del premio, bajo la cuenta; `item` (id o null) pone su hueco tras los sellos, y una chapa en la foto cuando la página no cabe. `away`: «Descansando».
  * @param {Array} packs  los planetas de la partida
  * @param {{compact?:boolean}} o  compact: una sola fila (para 5 y 6 jugadores o pantallas pequeñas)
@@ -32,7 +32,7 @@ export function passportEl(player, packs, { compact = false } = {}) {
   const bag = player.item === undefined ? [] : [h('span', { class: 'tb-pass__item' }), h('span', { class: 'tb-pass__bag', 'aria-hidden': 'true' })];
   // las estrellitas del premio: solo si en la partida hay objetos (player.hits definido)
   const hits = player.hits === undefined ? null : h('span', { class: 'tb-pass__hits', role: 'img' }, Array.from({ length: HITS }, () => h('i', { class: 'tb-hit' }, [hitStar()])));
-  const card = h('article', { class: `tb-pass${compact ? ' tb-pass--compact' : ''}`, 'aria-label': `Pasaporte de ${name}` }, [
+  const card = h('article', { class: `tb-pass${compact ? ' tb-pass--compact' : ''}${name.length > 8 ? ' es-largo' : ''}`, 'aria-label': `Pasaporte de ${name}` }, [
     h('span', { class: 'tb-pass__av' }, [avatarUse(player.avatar, { title: name }), shapeEl(player, { size: null }), bag[1]].filter(Boolean)),
     h('div', { class: 'tb-pass__id' }, [h('b', { class: 'tb-pass__name', text: name }), meta, h('span', { class: 'tb-pass__flag', text: 'Le toca' })]),
     h('span', { class: 'tb-pass__count' }, [count, h('span', { text: `/${packs.length}` })]), hits,
@@ -46,7 +46,7 @@ export function passportEl(player, packs, { compact = false } = {}) {
     if (bag.length && bag[0].dataset.item !== String(player.item)) { bag[0].dataset.item = player.item; bag[0].replaceChildren(player.item ? itemEl(player.item) : itemSlotEl({ title: 'Sin objeto' })); bag[1].replaceChildren(...(player.item ? [itemEl(player.item, { title: null })] : [])); }
     if (hits) { hits.setAttribute('aria-label', `${player.hits} de ${HITS} estrellitas para un truco del dado`); [...hits.children].forEach((e, i) => e.classList.toggle('is-on', i < player.hits)); }
     card.classList.toggle('is-away', !!player.away);
-    meta.textContent = player.away ? 'Descansando' : [compact && player.points != null ? null : player.grade, player.points != null ? `${player.points} puntos` : null].filter(Boolean).join(' · ');
+    meta.textContent = player.away ? 'Descansando' : compact ? '' : player.grade ?? '';
     card.querySelector('.tb-pass__count').setAttribute('aria-label', `${player.emblems.length} de ${packs.length} emblemas`);
     card.classList.toggle('is-full', player.emblems.length >= packs.length);
     return card;
@@ -225,7 +225,7 @@ export async function questionIntro(host, { pack, from = null, kick = 'Casilla d
   if (calm()) return;
   pack = tripPacks([pack])[0];
   const hr = host.getBoundingClientRect();
-  const over = h('div', { class: 'tb-ask', role: 'status' }, [
+  const over = h('div', { class: 'tb-ask', 'aria-hidden': 'true' }, [
     h('div', { class: 'tb-ask__veil' }),
     h('div', { class: 'tb-ask__box' }, [
       h('div', { class: 'tb-ask__planet' }, [raysEl(pack.colors[0], 'tb-ask__rays'), planetEl(pack, { size: null, face: true, animated: true })]),

@@ -25,14 +25,15 @@ import { cardSfx } from '/js/audio/clasicos.js';
 import { cartaEl, formaEl, reversoEl } from '/js/art/clasicos/cartas.js';
 import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
 import { DEAL_MS, MINE_MS, createFlights, dealStep, queueOf } from './animar.js';
-import { beamTo, layout, seatsAround } from './colocar.js';
+import { layout, seatsAround } from './colocar.js';
 import { createHand } from './mano.js';
 import { alonePanel, catchPanel, colorPanel, createPanels, doubtPanel, failPanel, gesturePanel, goodPanel, lastRow, mutePanel, restPanel, roundPanel, swapPanel, timeBar } from './paneles.js';
 import { createCenter, createSeats } from './sitios.js';
 import { createPad } from './teclado.js';
+import { beamTo, turnOf } from './turno.js';
 import { openTutorial } from './tutorial.js';
 import { canSayLast, catchable, lastButton, lastMove, nextWindow } from './ultima.js';
-import { createVoice, plural, poster, readAloud, sayWhy, spoken, status, turnOf, opCls } from './voz.js';
+import { createVoice, plural, poster, readAloud, sayWhy, spoken, status, opCls } from './voz.js';
 
 const POSTER_MS = 1500, MINE_SIGN_MS = 1800, BUBBLE_MS = 2600, AUTO_MS = 380, SIDE_MS = 1700, GESTURE_MS = 2600, END_MAX_MS = 4000;
 const SOUND = { reshuffle: 'baraja', direction: 'sentido', swap: 'cambio', rotate: 'cambio', call: 'ultima', bell: 'campana', caught: 'pillada', doubt: 'duda', back: 'vuelve' };
@@ -555,7 +556,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     r: () => { if (!room || panels.open || me() === null) return false; drawCard(); },
     u: () => { if (!room || !canSayLast(room)) return false; sayLast(); },
     p: catchKey,
-  });
+  }, { base: true });      // debajo de la ventana que quede de la pantalla anterior: si no, se irían con ella
   const measure = () => { const r = host.getBoundingClientRect(), w = Math.round(r.width), k = Math.round(r.height); if (w === W && k === H) return; W = w; H = k; if (room) { flights.land(); paint(); } };
   const ro = new ResizeObserver(measure); ro.observe(host);
   const mo = new MutationObserver(() => { const n = letter(); if (n !== scale) { scale = n; if (room) paint(); } }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

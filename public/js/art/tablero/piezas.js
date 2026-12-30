@@ -161,9 +161,9 @@ export function shapeEl(player, { size = 22 } = {}) {
  * Devuelve { node, w, fit() }: fit() vuelve a medir el texto cuando ya está en pantalla (y con la fuente cargada).
  */
 export function tagNodes(player) {
-  const name = tagName(player), c = player.color, size = 23;
+  const name = tagName(player), c = player.color, size = 25;
   let w = Math.max(62, textW(name, size) + 30);
-  const rect = R(-w / 2, -15.5, w, 31, 15.5, '#0B0E33', stroke(c, 3)), label = text(0, 7.6, name, size, '#FFFFFF');
+  const rect = R(-w / 2, -15.5, w, 31, 15.5, '#0B0E33', stroke(c, 3)), label = text(0, 8.3, name, size, '#FFFFFF');
   const tag = { node: g({ class: 'tb-tk__tag' }, [rect, label]), w, fit() { const tl = label.getComputedTextLength?.() ?? 0; if (tl > 0) { tag.w = w = Math.max(62, tl + 30); rect.setAttribute('x', f(-w / 2)); rect.setAttribute('width', f(w)); } return tag; } };
   return tag;
 }
@@ -287,11 +287,11 @@ export function wormMark(pair, s, fill = '#FFFFFF') {
  * @param {{side?:-1|1, lift?:number}} o  side: a qué lado de la casilla (−1, izquierda) · lift: cuánto se sube, en radios, para no pisar la vecina
  */
 export function startFlag(K, r, { side = -1, lift = 0 } = {}) {
-  return g({ transform: tr(side * r * (side < 0 ? 1.02 : 2.6), -r * (0.5 + lift)) }, [
+  return g({ transform: tr(side * r * (side < 0 ? 1.02 : 2.92), -r * (0.5 + lift)) }, [
     P(`M0 ${f(r * 0.9)}V${f(-r * 1.1)}`, null, stroke('#3B2500', 6.5)), P(`M0 ${f(r * 0.9)}V${f(-r * 1.1)}`, null, stroke('#FFE9A8', 3)),
-    P(`M0 ${f(-r * 1.1)}H${f(-r * 1.74)}L${f(-r * 1.52)} ${f(-r * 0.74)}L${f(-r * 1.74)} ${f(-r * 0.38)}H0Z`, K.vert('#FF8FB1', '#E0336B'), stroke('#7A1548', 2.6)),
-    outlined(-r * 0.8, -r * 0.58, 'Salida', r * 0.42, '#FFFFFF', '#7A1548', r * 0.1),
-    C(0, -r * 1.14, r * 0.11, K.gold(), stroke(GOLD_INK, 1.6)),
+    P(`M0 ${f(-r * 1.14)}H${f(-r * 2.08)}L${f(-r * 1.86)} ${f(-r * 0.74)}L${f(-r * 2.08)} ${f(-r * 0.34)}H0Z`, K.vert('#FF8FB1', '#E0336B'), stroke('#7A1548', 2.6)),
+    outlined(-r * 0.95, -r * 0.55, 'Salida', r * 0.53, '#FFFFFF', '#7A1548', r * 0.1),
+    C(0, -r * 1.18, r * 0.11, K.gold(), stroke(GOLD_INK, 1.6)),
   ]);
 }
 /** Bandeja del dado: aro dorado con fondo de terciopelo. */

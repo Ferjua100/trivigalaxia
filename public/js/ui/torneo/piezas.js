@@ -45,7 +45,7 @@ export const Cara = (p, { animated = false, class: cls } = {}) => h('span.tor-ca
 export const Guia = (p, mood = 'cheer', { animated = false } = {}) => h('span.tor-guia', guideEl({ guide: p?.equipped?.guide ?? 'lumi', size: null, mood, animated }));
 
 /** Encoge la letra de lo que no quepa, sin bajar de `min` de su tamaño ni de `minPx`. Si ni así cabe, se corta con puntos (CSS). */
-export function encogeNombre(host, selector = '[data-fit]', { min = 0.72, minPx = 11 } = {}) {
+export function encogeNombre(host, selector = '[data-fit]', { min = 0.58, minPx = 11 } = {}) {
   for (const node of host.querySelectorAll(selector)) {
     node.style.fontSize = '';
     const base = parseFloat(getComputedStyle(node).fontSize), floor = Math.max(minPx, base * min);

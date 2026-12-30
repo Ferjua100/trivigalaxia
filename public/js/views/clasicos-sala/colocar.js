@@ -3,7 +3,6 @@
 //   layout({ w, h, others, cards, calc, watching, text }) → todo lo que hace falta para pintar y para hacer volar cartas, en píxeles de la mesa
 //   sortHand(ids, { first })                              el orden de la mano: por color y, dentro, por número; especiales detrás y comodines al final
 //   seatsAround(seats, me)                                los demás, en el sentido de las agujas desde mi izquierda
-//   beamTo(L, i)                                          el haz que señala a quien le toca: su giro y hasta dónde llega. `i`: su lugar en L.seats; -1, yo
 //
 // La mesa sale de la ventana, de cuánta gente hay y de cuántas cartas se tienen: no hay tamaños escritos en ningún otro sitio. Tres formas:
 //   'flat' tumbada (baja y más ancha que alta) · 'wide' ancha (ordenador) · 'tall' de pie (lo demás)
@@ -66,13 +65,13 @@ function spots({ rows, cols, cw, step, gap, slide }, n, calc) {
  * que ocupan.
  */
 function grown({ form, small, av, w, text, seats, piles, low }) {
-  const tall = form === 'tall', flat = form === 'flat', R = av * 0.63 + 9, row = Math.max(23, av * 0.43), tag = Math.max(23, av * 0.37), long = small ? 73 : av * 1.35;
+  const tall = form === 'tall', flat = form === 'flat', R = av * 0.63 + 9, row = Math.max(23, av * 0.43), tag = Math.max(23, av * 0.37), long = small ? 73 : av * 1.35, half = av * (tall || flat ? 0.9 : 1.4);      // `half`: media placa de los demás
   const heads = tall ? (small ? [31, w - 31, w - 83] : [41, w - 41, w - 95]) : flat ? [] : [289 + (text - 1) * 300, 235 + (text - 1) * 300], hits = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   return seats.map((s) => {
     const rest = s.y - av * 0.275, top = s.y + av * 0.095, others = seats.filter((o) => o !== s);             // el centro de la cara y el borde de arriba de la placa, sin crecer
-    const above = [...heads.map((x) => ({ x, y: small ? 28 : 31, hw: 0, r: 23 })), ...others.filter((o) => o.y < s.y).map((o) => ({ x: o.x, y: o.y + av * 0.095 + row + 2, hw: av * 0.9, r: 0 }))];
+    const above = [...heads.map((x) => ({ x, y: small ? 28 : 31, hw: 0, r: 23 })), ...others.filter((o) => o.y < s.y).map((o) => ({ x: o.x, y: o.y + av * 0.095 + row + 2, hw: half, r: 0 }))];
     const lowest = Math.max(R + 2, ...above.map((o) => { const dx = Math.max(0, Math.abs(s.x - o.x) - o.hw), r = R + o.r; return dx < r ? o.y + Math.sqrt(r * r - dx * dx) : 0; }));
-    const x = Math.max(long + 2, Math.min(w - long - 2, s.x)), box = { x0: x - long, x1: x + long, y0: top, y1: top + row }, free = !piles.some((p) => hits(box, p)) && !others.some((o) => hits(box, { x0: o.x - av * 0.9, x1: o.x + av * 0.9, y0: o.y - av * 0.775, y1: o.y + av * 0.095 + row }));
+    const x = Math.max(long + 2, Math.min(w - long - 2, s.x)), box = { x0: x - long, x1: x + long, y0: top, y1: top + row }, free = !piles.some((p) => hits(box, p)) && !others.some((o) => hits(box, { x0: o.x - half, x1: o.x + half, y0: o.y - av * 0.775, y1: o.y + av * 0.095 + row }));
     const line = !tall || (free && top - tag - Math.max(rest - av * 0.3, lowest) + av * 0.63 < av * 0.7);
     const beneath = others.filter((o) => o.y > s.y && Math.abs(o.x - s.x) < av * 1.2).map((o) => o.y - av * 0.775 - 1);                      // las caras de debajo
     const drop = !flat ? 0 : Math.max(-4, Math.min(7, ...[...(s.x + long < piles[0].x0 || s.x - long > piles[0].x1 ? [] : [piles[0].y0 - 1]), ...beneath].map((y) => y - top - row)));
@@ -80,7 +79,7 @@ function grown({ form, small, av, w, text, seats, piles, low }) {
     const at = { y0: top + drop, y1: top + drop + row }, level = (o) => at.y0 < o.y1 && at.y1 > o.y0, inward = Math.sign(w / 2 - s.x);
     const reach = !line || Math.abs(s.x - w / 2) < av ? 999 : Math.min(999, ...piles.filter(level).map((p) => Math.max(p.x0 - s.x, s.x - p.x1) - 4),
       ...others.filter((o) => (o.x - s.x) * inward > av * 1.2 && level({ y0: o.y - av * 0.775, y1: o.y + av * 0.095 + row })).map((o) => Math.abs(o.x - s.x) - av * 1.2));
-    return { line, lift: round(rest - y), drop: round(drop), reach: round(reach), room: round(flat && s.side === 'left' && top + row > low ? Math.min(160, reach + s.x - 157) : tall && small ? 146 : small ? 160 : av * 3.4), face: { x: s.x, y: round(y), hw: R, hh: R }, plate: { x: s.x, y: round(line ? top + drop + row / 2 : top + (row - tag) / 2), hw: line ? long : av * 0.95, hh: line ? row / 2 : (row + tag) / 2 } };
+    return { line, lift: round(rest - y), drop: round(drop), reach: round(reach), room: round(flat && s.side === 'left' && top + row > low ? Math.min(160, reach + s.x - 157) : tall && small ? 146 : small ? 160 : av * (form === 'wide' ? 4.4 : 3.4)), face: { x: s.x, y: round(y), hw: R, hh: R }, plate: { x: s.x, y: round(line ? top + drop + row / 2 : top + (row - tag) / 2), hw: line ? long : av * 0.95, hh: line ? row / 2 : (row + tag) / 2 } };
   });
 }
 
@@ -99,7 +98,7 @@ export function layout({ w, h, others: k, cards: n, calc, watching = false, text
   // las caras: por el borde, en una curva entre óvalo y rectángulo
   const av = flat ? (k > 5 ? 34 : 40) : small ? (k > 4 ? 42 : k > 2 ? 48 : 58) : wide ? (k > 5 ? 58 : 68) : k > 5 ? 70 : 82;
   const sH = av * 1.55, sW = av * 1.7, a = F.w / 2 - sW / 2 + (small ? 6 : 2), b = F.h / 2 - sH / 2, bend = form === 'tall' ? 2.7 : 3, long = form === 'tall' && F.h > F.w * 1.05;
-  const arc = k === 1 ? 0 : k === 2 ? 96 : k === 3 ? (long ? 128 : 180) : k <= 5 ? (long ? 176 : 206) : k >= 8 ? 262 : form === 'tall' ? 236 : 222;
+  const arc = wide && k > 5 && hand.rows > 1 ? 250 /* con mi mano en dos filas el tapete encoge: más separados, que nadie tape la placa de otro */ : k === 1 ? 0 : k === 2 ? 96 : k === 3 ? (long ? 128 : 180) : k <= 5 ? (long ? 176 : 206) : k >= 8 ? 262 : form === 'tall' ? 236 : 222;
   const seats = Array.from({ length: k }, (_, i) => {
     const t = ((k === 1 ? 270 : 270 - arc / 2 + (arc * i) / (k - 1)) * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), r = (Math.abs(c) ** bend + Math.abs(s) ** bend) ** (-1 / bend);
     return { x: round(F.x + F.w / 2 + a * c * r), y: round(F.y + F.h / 2 + b * s * r), side: c < -0.5 ? 'left' : c > 0.5 ? 'right' : 'top' };
@@ -132,29 +131,6 @@ export function layout({ w, h, others: k, cards: n, calc, watching = false, text
     hand: { ...hand, cw: round(hand.cw), height: round(hand.height), width: round(hand.width), top: round(handTop), left: round(handLeft), view: round(handW) }, spots: at,
     watching,
   };
-}
-/** Dónde entra en una caja (centro y medio lado) la línea que sale de `o` hacia (ux, uy): su distancia, o infinito si no la toca. */
-const enters = (o, ux, uy, { x, y, hw, hh }) => {
-  const a = [(x - hw - o.x) / ux, (x + hw - o.x) / ux].sort((p, q) => p - q), b = [(y - hh - o.y) / uy, (y + hh - o.y) / uy].sort((p, q) => p - q), near = Math.max(a[0], b[0]);
-  return near > 0 && near <= Math.min(a[1], b[1]) ? near : Infinity;
-};
-/**
- * El haz de luz que señala a quien le toca: de dónde sale (x, y), sus grados (0, a la derecha; 90, hacia mí), su largo y si le cabe la punta.
- * Sale del centro; si las pilas lo taparían casi entero, de la altura de su cara. Acaba justo antes de su cara y su placa, o en el borde si me toca a mí.
- */
-export function beamTo(L, i) {
-  const { center, seats, deck, pile } = L, s = seats[i];
-  if (!s) return { ...center, r: 90, length: round(L.mine.tail - center.y), tip: L.mine.tip };
-  const { face, plate } = s.turn;
-  const piles = [deck, pile].map((p) => ({ x: p.x, y: p.y + p.w * 0.17, hw: p.w / 2 + 4, hh: p.w * 0.92 }));
-  const from = (o) => {
-    const far = Math.hypot(face.x - o.x, face.y - o.y) || 1, ux = (face.x - o.x) / far || 1e-6, uy = (face.y - o.y) / far || 1e-6, length = Math.max(0, Math.min(enters(o, ux, uy, face), enters(o, ux, uy, plate), far) - 4);
-    let seen = 4;                             // lo que se ve, desde la punta hasta la primera pila
-    while (seen < length && !piles.some((p) => Math.abs(o.x + ux * (length - seen) - p.x) < p.hw + 6 && Math.abs(o.y + uy * (length - seen) - p.y) < p.hh + 6)) seen += 4;
-    return { x: round(o.x), y: round(o.y), r: round((Math.atan2(uy, ux) * 180) / Math.PI), length: round(length), tip: seen > 24, seen };
-  };
-  const straight = from(center), level = straight.seen < 64 ? from({ x: center.x, y: face.y }) : straight;
-  return level.seen > straight.seen + 8 ? level : straight;
 }
 /** Las flechas quietas de la órbita, desde su centro. */
 export const orbitMarks = ({ rx, ry }, count = 14) => Array.from({ length: count }, (_, i) => {

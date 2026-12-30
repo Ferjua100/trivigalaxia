@@ -1,25 +1,26 @@
-// TriviGalaxia · «El Gran Viaje» · LA PREGUNTA: encima del tablero, para quien juega y para los demás, con las piezas de siempre (ui/).
+// TriviGalaxia · «El Gran Viaje» · LA PREGUNTA: encima del tablero, con las piezas de siempre (ui/). La contesta quien juega; los demás la miran.
 //
 //   QuestionPanel(env, v) → { el, open, update(game, you), close(), pause(on), resend(), destroy() }
 //     update()   en `pregunta`, `solucion`, `ballena-pregunta` y `ballena-segunda` (quien falló): pinta la de `you.question`. Lo demás, close()
 //
-// Cada cual ve la suya: con su dificultad y su formato. De los demás solo se sabe si han contestado. La respuesta buena llega con la solución.
+// En un turno todos ven la de quien juega. Quien mira (`watching`) no toca nada: opciones apagadas y piezas de pizarra (FormatBoard `readOnly`); con la
+// solución llega qué ha contestado. La voz va sola únicamente donde se contesta. Con la ballena cada cual tiene la suya, y de los demás solo se sabe si han contestado.
 import { h, mount, fx, reducedMotion, wait } from '/js/core/dom.js';
 import { AnswerGrid, Button, FormatBoard, NewVersion, QuestionCard, TimerRing, TrueFalse, isNewFormat, knowsQuestion, showVerdict } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
 import { shortName } from '/js/art/tablero.js';
 import { listen } from '/js/core/listen.js';
 import { explainTitle } from '/js/views/partida/textos.js';
-import { BOARD_POINTS } from '/shared/tablero/online.js';
-import { enterError, faceOf } from './comun.js';
+import { EmoteBar, enterError, faceOf } from './comun.js';
+import { OFFLINE, guessNext } from './mientras.js';
 
 const OUT = 260;                   // lo que tarda en irse el panel (.via-q.is-out)
 
 export function QuestionPanel(env, v) {
   const { ctx, br } = env;
-  let q = null, key = '', kind = 'multiple', sent = null, restoring = false, timeUp = false, revealed = false, lost = false, clockKey = '', turn = 0, dead = false, open = false, goodbye = 0, closed = 0;
+  let q = null, key = '', kind = 'multiple', sent = null, restoring = false, timeUp = false, revealed = false, watching = false, lost = false, clockKey = '', turn = 0, dead = false, open = false, goodbye = 0, closed = 0;
 
-  const ring = TimerRing({ size: '4.4rem', warnAt: 5, sound: true, onEnd: onTimeEnd });
+  const ring = TimerRing({ size: '4.4rem', warnAt: 5, sound: false, onSecond: (s) => { if (s <= 5 && !watching) ctx.sfx.play('tickUrgent'); }, onEnd: () => { if (!watching) ctx.sfx.play('timeUp'); onTimeEnd(); } });
   const card = QuestionCard({ text: '', onSpeak: () => { if (q) { listen.stop(); speak({ force: true }); } } });
   const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) }), tf = TrueFalse({ onSelect: (x) => { if (!restoring) submit(x); } }), fmt = FormatBoard({ onSelect: (x) => submit(x) });
   const planet = h('span.tb-q__planet'), small = h('small'), title = h('b'), prize = h('span.tb-q__prize');
@@ -28,14 +29,18 @@ export function QuestionPanel(env, v) {
   const next = h('div.tb-q__next.via-seguir'), before = h('p.via-antes', { hidden: true });
   const exit = h('button.via-volver.via-q__salir', { type: 'button', aria: { label: 'Salir de la partida' }, 'on:click': () => { ctx.sfx.play('back'); env.exit(); } }, icon('atras', { size: 24 }));
   // se desplaza solo lo de en medio: arriba quién juega y el reloj, abajo los botones, y nada queda debajo de nada
-  const body = h('div.via-q__cuerpo', before, card, h('div.via-respuestas', grid, tf, fmt));
+  const answers = h('div.via-respuestas', grid, tf, fmt), body = h('div.via-q__cuerpo', before, card, answers);
   const col = h('div.tb-q__col', h('div.via-q__alto', exit, who, ring), body, h('div.via-q__abajo', h('div.via-q__pie', fmt.actions, status, faces), next));
-  /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. */
-  const look = () => body.classList.toggle('hay-mas', body.scrollHeight - body.scrollTop - body.clientHeight > 32);
-  let again = 0; const more = () => { look(); clearTimeout(again); again = setTimeout(look, 700); };      // y otra vez con todo quieto: lo que entra dando un salto cuenta como más alto
+  /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. Cuenta lo que hay que ver, no el aire del final. */
+  const below = () => { const end = body.getBoundingClientRect().bottom + 8; return [card, card.querySelector('.qcard__explain'), answers].some((n) => n && n.getBoundingClientRect().bottom > end); };
+  let again = 0; const more = () => { if (!below()) body.classList.remove('hay-mas'); clearTimeout(again); again = setTimeout(() => body.classList.toggle('hay-mas', below()), 500); };      // se pone con todo quieto: lo que entra dando un salto cuenta como más alto
   body.addEventListener('scroll', more, { passive: true });
   const watch = 'ResizeObserver' in window ? new ResizeObserver(more) : null; for (const n of [body, ...body.children]) watch?.observe(n);
   const el = h('div.tb-q.via-q', { role: 'region', aria: { label: 'Pregunta' } }, h('div.tb-q__veil'), col);
+
+  /* ---------- quien mira ---------- */
+  const view = FormatBoard({ readOnly: true, sound: false, keys: false }), theirs = h('span.via-suya', { aria: { hidden: 'true' } }), waits = h('div.via-mientras'), gestures = EmoteBar(env);
+  fmt.after(view); status.after(waits);
 
   /* ---------- voz y sonido ---------- */
   const hush = () => { turn++; listen.stop(); ctx.tts.cancel?.(); };
@@ -59,9 +64,10 @@ export function QuestionPanel(env, v) {
   }
   function setAnswers() {
     kind = isNewFormat(q.t) ? 'format' : q.t === 'truefalse' ? 'truefalse' : 'multiple';
-    grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse'; fmt.hidden = fmt.actions.hidden = kind !== 'format'; fmt.actions.classList.remove('is-done');
+    grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse'; view.hidden = kind !== 'format' || !watching; fmt.hidden = fmt.actions.hidden = kind !== 'format' || watching; fmt.actions.classList.remove('is-done');
     sent = null;
-    if (kind === 'format') fmt.setQuestion(q, { animate: true }); else if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: true, images: q.optionImages }); else { tf.reset(); fx.popIn(tf); }
+    if (!view.hidden) view.setQuestion(q, { animate: true }); else if (kind === 'format') fmt.setQuestion(q, { animate: true }); else if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: true, images: q.optionImages }); else { tf.reset(); fx.popIn(tf); }
+    if (watching) lock();
   }
   async function submit(answer) {
     if (dead || !open || revealed) return;
@@ -80,7 +86,7 @@ export function QuestionPanel(env, v) {
   function onTimeEnd() {
     if (dead || !open || revealed || br.updating || br.room?.restart) return;
     timeUp = true; card.closeZoom();
-    if (chosen() == null) {
+    if (!watching && chosen() == null) {
       lock();
       const done = kind === 'format' ? fmt.value() : null;          // unir, ordenar y escribir: cuenta lo que haya hecho
       if (done != null) { submit(done); return; }
@@ -92,16 +98,19 @@ export function QuestionPanel(env, v) {
   function paintWho({ question: x, turn: whose }) {
     const pack = v.packOf(x.packId ?? q.packId), p = v.pawns[whose], me = p && whose === v.index, whale = x.kind === 'whale';
     el.style.setProperty('--c0', pack?.colors[0] ?? '#7BE7F7'); el.style.setProperty('--pc', p?.color ?? '#7BE7F7');
-    mount(planet, pack ? planetEl(pack, { size: null, face: true, animated: false }) : null);
+    mount(planet, watching ? faceOf(p) : pack ? planetEl(pack, { size: null, face: true, animated: false }) : null);
     small.textContent = whale ? (x.try > 1 ? 'La ballena · otra oportunidad' : 'Si aciertas, viajas en la ballena') : x.try > 1 ? 'Segunda pregunta' : x.why === 'final' ? 'Gran Estrella · pregunta final' : x.why === 'emblema' ? `Emblema de ${pack ? shortName(pack) : ''}` : x.why === 'lumi' ? 'Casilla de Lumi' : pack ? `Pregunta de ${shortName(pack)}` : 'Pregunta';
-    mount(title, whale ? '¡Contestáis todos!' : me ? [face(p), '¡Contestas tú!'] : [face(p), h('span', `Juega ${p?.name ?? ''}`)]);
+    mount(title, whale ? '¡Contestáis todos!' : me ? [face(p), '¡Contestas tú!'] : h('span', `${br.you.question.answer != null ? 'Respuesta de' : 'Le toca a'} ${p?.name ?? ''}`));
     who.classList.toggle('es-mio', !!me);
     mount(prize, !whale && x.why === 'emblema' && pack ? v.icon('station', { pack, size: null }) : x.why === 'final' ? v.icon('star', { size: null }) : null);
   }
   const face = (p) => (p ? h('span.tb-q__av', avatarEl(p.avatar, { size: null })) : null);
   let facesKey = '';
-  function paintFaces({ question: x }) {
-    const here = v.pawns.map((p, i) => ({ p, i })).filter(({ p }) => !p.gone && !p.away), k = `${here.map(({ p }) => p.id)}|${x.answered}`;
+  /** Con la ballena, quién ha contestado ya de quienes pueden viajar. */
+  function paintFaces({ question: x, whale }) {
+    faces.hidden = !whale;
+    if (!whale) return;
+    const here = v.pawns.map((p, i) => ({ p, i })).filter(({ p }) => whale.can.includes(p.id) && !p.gone && !p.away), k = `${here.map(({ p }) => p.id)}|${x.answered}`;
     if (k === facesKey) return;
     facesKey = k;
     mount(faces, here.map(({ p, i }) => { const ok = x.answered.includes(p.id); return h('li', { class: { 'ha-contestado': ok }, aria: { label: `${p.name}: ${ok ? 'ya ha contestado' : 'pensando'}` } }, faceOf(p, { i }), ok ? h('i', { aria: { hidden: 'true' } }, icon('check', { size: 14 })) : null); }));
@@ -109,9 +118,9 @@ export function QuestionPanel(env, v) {
   function paintStatus() {
     const game = br.game, x = game?.question;
     if (!x || revealed) return;
-    const mineTurn = game.turn === v.index && x.kind === 'turn', p = v.pawns[game.turn];
-    const text = lost ? 'Sin conexión: tu respuesta se mandará al volver.' : chosen() === false && kind === 'format' ? 'No pasa nada: seguimos enseguida.' : chosen() != null ? (timeUp && kind === 'format' ? '¡Tiempo! Cuenta lo que has hecho.' : br.you?.question?.taken ? '¡Respuesta enviada!' : 'Enviando tu respuesta…') : timeUp ? '¡Tiempo! Vamos a ver la respuesta…'
-      : x.closing && !mineTurn ? `${x.kind === 'turn' && p ? `${p.name} ya ha contestado.` : 'Casi todos han contestado.'} ¡Date prisa!` : mineTurn ? (x.why === 'emblema' ? '¡Si aciertas, el emblema es tuyo!' : x.why === 'final' ? '¡Si aciertas, ganas el viaje!' : `Si aciertas, +${BOARD_POINTS.turn} puntos.`) : x.kind === 'whale' ? 'Piensa con calma.' : `Contesta tú también: +${BOARD_POINTS.others} puntos.`;
+    const away = watching && !br.room.players.find((p) => p.id === v.pawns[game.turn].id)?.connected;
+    const text = away ? OFFLINE : lost ? 'Sin conexión: tu respuesta se mandará al volver.' : chosen() === false && kind === 'format' ? 'No pasa nada: seguimos enseguida.' : chosen() != null ? (timeUp && kind === 'format' ? '¡Tiempo! Cuenta lo que has hecho.' : br.you?.question?.taken ? '¡Respuesta enviada!' : 'Enviando tu respuesta…') : timeUp ? '¡Tiempo! Vamos a ver la respuesta…'
+      : watching ? '' : x.why === 'emblema' ? '¡Si aciertas, el emblema es tuyo!' : x.why === 'final' ? '¡Si aciertas, ganas el viaje!' : 'Piensa con calma.';
     if (status.textContent !== text) status.textContent = text;
     status.classList.toggle('es-enviada', chosen() != null);
   }
@@ -128,26 +137,33 @@ export function QuestionPanel(env, v) {
 
   /* ---------- la solución ---------- */
   function reveal(game, you, live) {
-    const { solution: s, correct, answer } = you.question, x = game.question, p = v.pawns[game.turn], mineTurn = game.turn === v.index && x.kind === 'turn';
+    const { solution: s, correct, answer } = you.question, x = game.question, p = v.pawns[game.turn], mineTurn = !watching && x.kind === 'turn', who = watching ? p.name : null;
     revealed = true; hush(); ring.stop(); ring.set(0, game.ms || 1); card.closeZoom(); lost = false;
-    if (kind === 'format') { fmt.reveal({ correct: s.correctAnswer, chosen: answer, ok: !!correct, near: false, texts: s.texts, animate: live }); fmt.actions.hidden = true; } else if (kind === 'multiple') { if (answer != null && grid.chosen == null) grid.select(answer); grid.reveal({ correct: s.correctAnswer, chosen: answer, texts: s.texts }); } else tf.reveal({ correct: s.correctAnswer, chosen: answer });
+    if (watching && answer != null) showTheirs(p, answer);
+    if (kind === 'format') { (view.hidden ? fmt : view).reveal({ correct: s.correctAnswer, chosen: answer, who, ok: !!correct, near: false, texts: s.texts, animate: live }); fmt.actions.hidden = true; } else if (kind === 'multiple') { if (answer != null && grid.chosen == null) grid.select(answer); grid.reveal({ correct: s.correctAnswer, chosen: answer, texts: s.texts }); } else tf.reveal({ correct: s.correctAnswer, chosen: answer });
     lock();
-    const verdict = answer == null ? null : !!correct, points = x.kind === 'whale' ? BOARD_POINTS.whale : mineTurn ? BOARD_POINTS.turn : BOARD_POINTS.others;
-    if (live) {
-      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { points, at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
+    const verdict = answer == null ? null : !!correct;
+    if (live && watching) { ctx.sfx.play(verdict ? 'correct' : 'pop', { combo: 1 }); if (verdict) showVerdict(true, { text: `¡Bien, ${who}!`, at: card }); } else if (live) {
+      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
     }
-    const explain = () => { if (!dead && revealed) card.showExplanation(s.explanation || 'Mira cómo era.', { correct: verdict, say: s.say, title: verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
+    const was = key, explain = () => { if (dead || was !== key) return; card.showExplanation(s.explanation || 'Mira cómo era.', { correct: watching && !verdict ? null : verdict, say: s.say, title: watching ? (verdict ? `¡Muy bien, ${who}!` : verdict === null ? 'Esta vez, sin respuesta. Mira:' : `¡Buen intento, ${who}! Mira:`) : verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
     if (live) wait(650).then(explain); else explain();
     // qué pasa con quien juega: sin reñir y sin quitar nada
-    const pack = v.packOf(x.packId ?? q.packId), planetName = pack ? shortName(pack) : '', name = p?.name;
+    const pack = v.packOf(x.packId ?? q.packId), planetName = pack ? shortName(pack) : '';
     const again = x.next === 'segunda';
     status.classList.toggle('es-enviada', !!x.right);
     status.textContent = x.kind === 'whale' ? '' : x.right
-      ? (x.why === 'emblema' ? (mineTurn ? `¡El emblema de ${planetName} es tuyo!` : `¡${name} gana el emblema de ${planetName}!`) : x.why === 'final' ? (mineTurn ? '¡Has llegado a lo más alto!' : `¡${name} ha conquistado la Gran Estrella!`) : mineTurn ? '¡Bien hecho!' : `${name} suma puntos.`)
-      : again ? (mineTurn ? '¡No pasa nada! Tienes otra pregunta.' : `${name} tiene otra pregunta. ¡Tú también!`) : x.why === 'emblema' ? (mineTurn ? 'El emblema te espera: en tu próximo turno, otra vez.' : `El emblema de ${planetName} sigue ahí.`) : '¡Seguimos el viaje!';
+      ? (x.why === 'emblema' ? (mineTurn ? `¡El emblema de ${planetName} es tuyo!` : `¡${who} gana el emblema de ${planetName}!`) : x.why === 'final' ? (mineTurn ? '¡Has llegado a lo más alto!' : `¡${who} ha conquistado la Gran Estrella!`) : mineTurn ? '¡Bien hecho!' : '¡Seguimos el viaje!')
+      : again ? (mineTurn ? '¡No pasa nada! Tienes otra pregunta.' : `${who} tiene otra pregunta.`) : x.why === 'emblema' ? (mineTurn ? 'El emblema te espera: en tu próximo turno, otra vez.' : `El emblema de ${planetName} sigue ahí.`) : '¡Seguimos el viaje!';
     const first = again && v.learn('segunda'); if (first) status.textContent = first;
-    mount(next, mineTurn && game.phase === 'solucion' ? Button({ label: again ? '¡Otra pregunta!' : 'Seguir', size: 'lg', dataset: { act: 'seguir' }, onClick: (ev) => { ev?.currentTarget?.blur?.(); br.act('next').catch(() => {}); mount(next); } }) : null);
+    mount(next, mineTurn && game.phase === 'solucion' ? Button({ label: again ? '¡Otra pregunta!' : 'Seguir', size: 'lg', dataset: { act: 'seguir' }, onClick: (ev) => { const b = ev.currentTarget; b.setLabel('¡Seguimos!'); b.setDisabled(true); br.act('next').catch(() => {}); } }) : null);      // se queda pulsado: si alguien mira, aún se lee un poco
     if (v.keys) next.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  /** A quien mira: lo que ha contestado quien juega. En las opciones, con su cara; en los demás tipos, puesto en su pieza de siempre. Si no ha contestado, la pizarra enseña la solución sin juzgar. */
+  function showTheirs(p, answer) {
+    if (kind === 'format') { view.hidden = true; fmt.hidden = false; fmt.setQuestion(q, { animate: false }); fmt.setValue(answer); return; }
+    mount(theirs, faceOf(p)); (kind === 'multiple' ? grid.children[answer] : tf.children[answer ? 0 : 1])?.append(theirs);
   }
 
   function show() {
@@ -167,24 +183,25 @@ export function QuestionPanel(env, v) {
       if (!knowsQuestion(mine.q)) { mount(col, NewVersion({ text: 'Recarga la página para seguir jugando. Tu sitio está guardado.' })); show(); return; }
       const fresh = k !== key;
       if (fresh) {
-        key = k; q = mine.q; timeUp = revealed = lost = false; clockKey = ''; facesKey = ''; el.classList.remove('is-explained'); mount(next);
+        key = k; q = mine.q; watching = game.question.kind === 'turn' && game.turn !== v.index; theirs.remove(); el.classList.toggle('es-mira', watching); mount(waits, watching ? [guessNext(env, v), gestures.el] : null);
+        timeUp = revealed = lost = false; clockKey = ''; facesKey = ''; el.classList.remove('is-explained'); mount(next);
         before.hidden = !mine.before; mount(before, mine.before ? [h('b', 'La de antes: '), mine.before] : null);
         const pack = v.packOf(q.packId);
         card.hideExplanation?.();
         card.setQuestion({ text: q.q, image: q.image, category: pack?.name ?? null, categoryIcon: pack ? planetEl(pack, { size: 30, animated: false }) : null, difficulty: null, sound: q.sound, soundTyping: q.t === 'write', soundId: k }, { animate: false });          // sin fundido: se vería un instante el enunciado de antes
         const format = isNewFormat(q.t), cortas = q.image && !q.optionImages && q.options?.every((o) => String(o).length <= 22 && String(o).split(/\s+/).every((word) => word.length <= 11));      // como setMedia() (ui/hud.js)
-        for (const [c, on] of [['has-qimg', q.image], ['has-oimg', q.optionImages], ['has-format', format], ['has-cortas', cortas], ['va-al-lado', format ? q.t === 'write' && q.kind === 'number' : q.image]]) el.classList.toggle(c, !!on);
+        for (const [c, on] of [['has-qimg', q.image], ['has-oimg', q.optionImages], ['has-format', format], ['has-cortas', cortas], ['va-al-lado', format ? q.t === 'write' && q.kind === 'number' && !watching : q.image]]) el.classList.toggle(c, !!on);
         el.dataset.format = q.t;
         setAnswers(); show(); body.scrollTop = 0;
         if (v.keys) { const t = card.querySelector('.qcard__text'); t?.setAttribute('tabindex', '-1'); t?.focus({ preventScroll: true }); }
-        if (!mine.solution && !br.room?.restart) present();
+        if (!mine.solution && !watching && !br.room?.restart) present();
       }
       paintWho(game); paintFaces(game);
-      if (mine.taken && chosen() == null) restore(mine.answer);
+      if (mine.taken && !watching && chosen() == null) restore(mine.answer);
       if (mine.solution) { if (!revealed) reveal(game, you, !fresh); } else {
         // tras una caída o una actualización el servidor puede no tener lo que contesté: se manda otra vez
         if (!mine.taken && chosen() != null && (lost || br.room?.restart)) { lost = true; if (!br.room?.restart && br.left(game.endsAt) > 0) submit(chosen()); }
-        paintStatus(); if (br.room?.restart) lock(); else if (chosen() == null && !timeUp) { grid.unlock(); tf.unlock(); fmt.unlock(); }
+        paintStatus(); if (watching || br.room?.restart) lock(); else if (chosen() == null && !timeUp) { grid.unlock(); tf.unlock(); fmt.unlock(); }
       }
       syncClock(game);
     },
@@ -202,6 +219,6 @@ export function QuestionPanel(env, v) {
       el.classList.add('is-out');
       closed = performance.now(); goodbye = setTimeout(() => { if (!open) el.remove(); }, OUT);
     },
-    destroy() { dead = true; watch?.disconnect(); clearTimeout(again); clearTimeout(goodbye); hush(); ring.stop(); open = false; el.remove(); },
+    destroy() { dead = true; watch?.disconnect(); clearTimeout(again); clearTimeout(goodbye); hush(); ring.stop(); gestures.destroy(); open = false; el.remove(); },
   };
 }

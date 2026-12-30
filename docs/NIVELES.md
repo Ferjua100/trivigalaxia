@@ -389,7 +389,7 @@ rango y al Camino se entra desde Inicio y desde el perfil.
 
 Tras la revisión (§6): la ventana del premio nunca es más alta que la pantalla y sus botones están siempre a la vista (en un
 portátil, el dibujo a un lado y el texto al otro); el Camino cabe entero sin desplazar la página desde 657 px de alto (la
-ventana de un navegador en un portátil de 1366×768), con una parte de arriba más compacta por debajo de 736 px; en el móvil hay
+ventana de un navegador en un portátil de 1366×768), con una parte de arriba más compacta hasta 784 px (así vale también a pantalla completa en 1366×768); en el móvil hay
 un botón fijo para volver arriba; lo que queda a más de cinco niveles no se cuenta («Te espera en el rango Leyenda»); y la
 novedad se da por vista al cerrarla, no al aparecer.
 

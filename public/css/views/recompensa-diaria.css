@@ -1,7 +1,7 @@
-/* TriviGalaxia — RECOMPENSA DIARIA (#/recompensa-diaria). Prefijo .rd
-   .rd > ScreenHeader · .rd__body > .rd__grid > Stage.rd-top | Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
+/* TriviGalaxia — RECOMPENSA DIARIA (#/recompensa-diaria). Prefijo .rd; la raíz es .rd-premio, que «.rd» a secas es la de #/reto-diario y las dos hojas conviven
+   .rd-premio > ScreenHeader · .rd__body > .rd__grid > Stage.rd-top | Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
 
-.rd { gap: var(--sp-4); }
+.rd-premio { gap: var(--sp-4); }
 .rd__grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'week' 'info'; gap: var(--sp-4); align-items: start; }
 .rd__grid > .rd-top { grid-area: hero; } .rd__grid > .rd-week { grid-area: week; } .rd__grid > .rd-info { grid-area: info; }
 @media (min-width: 60rem) {
@@ -113,7 +113,7 @@
   .rd-day--big .rd-day__art { width: 5.4rem; height: 4.9rem; }
 }
 @media (min-width: 60rem) and (max-height: 50rem) {
-  .rd { gap: var(--sp-3); }
+  .rd-premio { gap: var(--sp-3); }
   .rd-day { padding: .6rem .5rem .6rem; min-height: 7.6rem; }
   .rd-day__art { width: 3.1rem; height: 3.1rem; }
   .rd-day--big .rd-day__art { width: 4.6rem; height: 4.1rem; }
@@ -152,11 +152,11 @@
 .rd-info p { margin: 0; font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text-dim); }
 
 /* la ventana del navegador en el portátil del colegio (unos 600 px de alto): todo a la vista, sin bajar */
-@media (min-width: 60rem) and (max-height: 46rem) {
-  .rd, .rd__grid { gap: .7rem; }
-  .rd.view { padding-block: 1rem .7rem; }
-  .rd .screen-head { min-height: 0; }
-  .rd .screen-head__title { font-size: var(--fs-xl); }
+@media (min-width: 60rem) and (max-height: 46rem), (min-width: 75rem) and (max-height: 49rem) {
+  .rd-premio, .rd__grid { gap: .7rem; }
+  .rd-premio.view { padding-block: 1rem .7rem; }
+  .rd-premio .screen-head { min-height: 0; }
+  .rd-premio .screen-head__title { font-size: var(--fs-xl); }
   .rd-week.panel { --panel-pad: .9rem; gap: .6rem; }
   .rd-cal { gap: .55rem; }
   .rd-day { min-height: 6.4rem; padding-block: .45rem; }
@@ -167,11 +167,21 @@
   .rd-top .stage__body { padding: .7rem .9rem; gap: .5rem; }
   .rd-top__lumi { width: 5rem; }
   .rd-info { padding: .55rem .9rem; }
-  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 2rem; height: 2rem; }      /* con letra grande cede el dibujo, no el botón */
+  /* con letra grande el dibujo se pone al lado del número: lo que cede es la casilla, no el botón ni lo que viene después */
+  .large-text .rd-day { min-height: 0; }
+  .large-text .rd-day:not(.rd-day--big) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: .2rem; padding-inline: .2rem; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__label { grid-column: 1 / -1; }
+  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 1.7rem; height: 1.7rem; }
+  .large-text .rd-day--big { padding-top: 1.35rem; }      /* el rótulo va suelto arriba: que no lo pise el nombre del cofre */
+  .large-text .rd-day--big .rd-day__art { width: 3.4rem; height: 3rem; }
+  .large-text.dyslexia .rd-day { column-gap: 0; }
+  .large-text.dyslexia .rd-day:not(.rd-day--big) .rd-day__art { width: 1.4rem; height: 1.4rem; }
+  .large-text.dyslexia .rd-day__extra { padding-inline: .15rem .3rem; }
+  .large-text.dyslexia .rd-day--big .rd-day__amount { font-size: var(--fs-md); }
 }
-@media (min-width: 60rem) and (max-height: 38rem) {
-  .rd, .rd__grid { gap: .55rem; }
-  .rd.view { padding-block: .6rem .5rem; }
+@media (min-width: 60rem) and (max-height: 40rem) {
+  .rd-premio, .rd__grid { gap: .55rem; }
+  .rd-premio.view { padding-block: .6rem .5rem; }
   .rd-week.panel { --panel-pad: .7rem; gap: .45rem; }
   .rd-day { min-height: 5.8rem; padding-block: .35rem; gap: .1rem; }
   .rd-day__art { width: 2.1rem; height: 2.1rem; }
@@ -181,12 +191,12 @@
   .rd-top .stage__body { padding-block: .5rem; gap: .35rem; }
   .rd-top__lumi { width: 4.4rem; }
   .rd-days__icon { width: 3.8rem; height: 3.8rem; }
-  .large-text .rd-day { padding-block: .25rem; }
-  .large-text .rd-day:not(.rd-day--big) .rd-day__art { width: 1.6rem; height: 1.6rem; }
+  .large-text .rd-day:not(.rd-day--big) { padding-block: .25rem; }
 }
 
 /* Accesibilidad: en alto contraste el día de hoy conserva su fondo dorado (su texto es oscuro); con letra grande o de dislexia los rótulos pueden partir renglón */
 .high-contrast .rd-day--today:not(.rd-day--done) { background: var(--accent); }
 .high-contrast .rd-day--today.rd-day--done { background: var(--surface-solid); }
+:is(.large-text, .dyslexia) .rd-premio .screen-head__title > span { white-space: normal; }
 :is(.large-text, .dyslexia) .rd-day__amount { overflow-wrap: anywhere; }
 :is(.large-text, .dyslexia) .rd-day--big .rd-day__amount { font-size: var(--fs-lg); white-space: normal; }

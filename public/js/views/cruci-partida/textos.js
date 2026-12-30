@@ -74,7 +74,7 @@ export function cofreDiario(faltan, hecho) {
 
 /** De dónde sale cada ayuda ganada: sola, y dentro de una lista. */
 const FUENTES = {
-  get welcome() { return [`Regalo de ${guideName()}, para cuando te atasques`, `regalo de ${guideName()}`]; }, bar: ['Por terminar 3'], daily: ['Por hacerlo en su día'], streak: [`Por hacer ${CROSSWORDS.dailyStreakEvery} en su día`], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
+  get welcome() { return [`Regalo de ${guideName()}, para cuando te atasques`, `regalo de ${guideName()}`]; }, bar: ['Por terminar 3'], daily: ['Por hacer el de hoy'], streak: [`Por tus ${CROSSWORDS.dailyStreakEvery} crucigramas del día`], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
   sent: ['Por jugar con un amigo'], online: ['Por jugar online'], achievement: ['Por tu logro'], mission: ['Por tu misión'], chest: ['Del cofre'],
 };
 /** Todas las ayudas ganadas de una vez, juntas: { lot, why } («Por terminar 3 y por tu logro»); null si no hay. */

@@ -66,7 +66,7 @@ export default async function online(ctx) {
   const friendsPanel = Panel({ pad: 'sm', title: 'Amigos conectados', icon: 'amigos', class: 'online-panel', actions: LinkButton({ label: 'Ver todos', onClick: () => ctx.navigate('/amigos') }) }, friendsBody);
   const historyBody = h('div.online-history', SkeletonRows({ rows: 3 }));
   const historyPanel = Panel({ pad: 'sm', title: 'Últimas partidas', icon: 'reloj', class: 'online-panel' }, historyBody);
-  const main = h('div.online__main', hero, modes, resting, note, join);
+  const main = h('div.online__main', hero, join, modes, resting, note);
   const side = h('div.online__side', friendsPanel, historyPanel);
   const root = h('section.view--wide.online', band, main, side);
 

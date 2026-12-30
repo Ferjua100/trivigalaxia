@@ -27,6 +27,7 @@ export function createInvites(hub) {
     hub.assertAllowed(hub.freshUser(conn), 'room');
     const target = users.getById(to);
     if (!target || !friends.areFriends(member.userId, to)) throw tableError('not_friends');
+    hub.extra(room, 'gate', target, 'invite');
     if (target.onlinePermission === 'off') throw tableError('friend_unavailable');
     if (!ctx.gateway.isUserOnline(to)) throw tableError('friend_offline');
     const tabs = ctx.gateway.connectionsOfUser(to).filter((other) => other.tables >= game.client);

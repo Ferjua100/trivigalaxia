@@ -60,6 +60,8 @@ export const ROUTES = [
   ['/mis-clases/:id',          'mis-clases', { title: 'Clase', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/nuevo', 'mis-clases', { title: 'Nuevos deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/crucigrama',    'mis-clases', { title: 'Crucigrama', chrome: 'hub', nav: 'inicio', game: 'trivia' }],      // con tus palabras, para la pizarra (docs/DEBERES.md §13.7)
+  // trivia, como todo «Mis clases»: con los Clásicos apagados, el profe tiene que poder mirar los avisos (docs/DIBUJA.md §12)
+  ['/mis-clases/:id/dibuja',        'mis-clases', { title: 'Dibuja y adivina', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/:hid',  'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   // los deberes nuevos (docs/DEBERES.md §14 y §15): resultados y ficha para el profe; la agenda y el camino, de quien los hace (sirven a los tres juegos)
   ['/mis-clases/:id/deberes/n/:aid', 'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],

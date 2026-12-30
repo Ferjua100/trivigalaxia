@@ -3,7 +3,7 @@
 El tercer juego de **Clásicos**: el de siempre de dibujar y adivinar por equipos, cada cual en su ordenador, sobre la base común de mesas (`docs/CLASICOS.md`, aquí **CL**; el ajedrez, `docs/AJEDREZ.md`, **AJ**). Lo que no diga este documento es como en CL. En reglas, números y frases manda el código de `shared/clasicos/dibuja/`.
 Tres ideas mandan: **se juega como en casa · la palabra no sale del servidor antes de tiempo · solo con la gente de tu clase**.
 Lo primero que tiene que salir bien: **19 personas de 3.º (8-9 años), cada una en un portátil sin ratón con un hueco de 1366×657, y su profe en otro ordenador**. Lo demás va detrás.
-Las reglas, la tinta, las palabras, las piezas de las pantallas y toda la parte del servidor que va en directo están hechas y probadas; falta unir las pantallas y lo que se pide por REST (§1). `D/` es la carpeta de trabajo de la construcción: no está en el proyecto.
+Las reglas, la tinta, las palabras, las piezas de las pantallas y todo el servidor están hechos y probados; falta unir las pantallas (§1). `D/` es la carpeta de trabajo de la construcción: no está en el proyecto.
 
 ## 1. De dónde se parte
 
@@ -20,7 +20,7 @@ Las reglas, la tinta, las palabras, las piezas de las pantallas y toda la parte 
 | Cómo se juega | `D/plan/JUEGO.md` | el diseño. Si no coincide con esto, manda esto |
 | Cómo se ve | `D/capturas/`, `D/maquetas/` | **aprobado por el dueño**: aspecto, reparto, tres maneras, cuadrícula del profe, galería y fichas no se rehacen |
 
-**Falta**: el REST, leer los avisos, los logros y su marco, el informe y la limpieza · unir las pantallas a la red · las pantallas de las capturas 13 a 13f, que tienen pieza y captura pero no red · los sonidos.
+**Falta**: unir las pantallas a la red · las pantallas de las capturas 13 a 13f, que tienen pieza y captura pero no red · los sonidos.
 
 **En qué cambia este contrato lo que decía `JUEGO.md`**: «En voz alta» entra en la primera versión · «Lo mejor de la partida» es de toda la mesa y con nombres, como en la lámina aprobada · los equipos se ven y se cambian en la espera · la tarjeta tapada se enseña con un clic o con Espacio, sin mantener nada pulsado · el profe reparte por su canal de mesas (CL §18 lo preveía por REST) · en una mesa repartida solo entra quien ha puesto el profe, y empieza él · las listas del profe las elige solo él · para cobrar hacen falta 3 dibujos, no 4 jugadas · el medio segundo de cortesía por la red vale también en «¡Todos a la vez!».
 
@@ -56,7 +56,7 @@ Los números de línea son los de la rama `dibuja`. Si algún trozo no entra, se
 | `:479` | `fits(config, personas)` del adaptador; `not_enough_players` lleva `details { field, patch, button }` | se dice por qué y qué botón lo arregla |
 | `:494` | en las mesas que reparte el profe, si quienes quieren otra no caben, se pasa a la manera en que sí | a dos que juegan a dúo les llega una tercera persona tarde |
 | `:501-519` | la revancha mira otra vez si se puede jugar, y `rematch(config, personas)`. Con `stay`, la revancha es de toda la mesa (§6.1) | si ya no hay para equipos, se sigue de otra manera; y nadie se queda fuera por estar mirando la galería |
-| `:652-654` | `roomInfo(código, quién)`, `openIn(clase)`, `byGame(partida)`, `stopRoom(mesa, motivo)` | §7 y §8 |
+| `:652-654` | `roomInfo(código, quién)`, `openIn(clase)`, `placeOf(quién, clase)`, `byGame(partida)`, `stopRoom(mesa, motivo)` | §7 y §8 |
 | `tables-lib/{teacher,ink}.js` | nuevos: el profe y sus mesas (§8), y la tinta (§5.3) | |
 | `tables-lib/games/{draw,draw-extras}.js` | nuevos: el adaptador (§3) y los extras (§2.2) | |
 | `tables-lib/{games,views,invites,errors}.js` | alta de `draw`; `person` y `room` de los extras en `tb_room`; `called` en `tb_session`; `gate` al invitar; los errores de clase, 403 | §4 |
@@ -202,7 +202,7 @@ El equipo lo dice y **nadie escribe**. Solo por equipos y a dúo, y solo si est�
 | Un equipo se queda con una persona | se le espera dos turnos. Luego se pasa alguien del equipo más grande si tiene tres o más; si no, se junta con el que va último |
 | Ya no hay gente para dos equipos | siguen todos juntos hasta el marco. No gana nadie: «¡Al marco, y todos juntos!» |
 | Se va un equipo entero y queda uno | gana el que queda |
-| Alguien toca «Prefiero adivinar» (`draws`) | no se le da el lápiz. Solo lo ve quien lo ha pedido. Si a un equipo no le queda nadie que quiera, le toca a quien haga más que no dibuja |
+| Alguien toca «Prefiero adivinar» (`draws`) | no se le da el lápiz. Solo lo ve quien lo ha pedido. Si a un equipo no le queda nadie que quiera, le toca a quien haga más que no dibuja; en todos contra todos, si no quiere nadie, les toca igual |
 
 ### 3.6 El final
 
@@ -373,6 +373,18 @@ Va **por fuera de `tb_room`**: ni cambia `seq`, ni gasta sus 6 KB, ni pasa por e
 
 Medido con el servidor de verdad: 0,4 KB/s de tinta por persona y, con la mesa hablando, de 0,8 a 1,5 KB/s en total (12,6 toda una mesa de 8); ocho mesas de 8, 23 KB/s de tinta, 2 MB más de memoria y menos del 4 % de un núcleo. Un dibujo pesa de 3 a 25 KB.
 
+**Tres clases de 25 a la vez** (`tests/dibuja-carga.mjs`: 18 mesas, 75 personas y sus tres profes mirándolas todas, 85 segundos, a ritmo de persona), en un ordenador con otras cosas en marcha (carga 45 con 4 procesadores):
+
+| | |
+|---|---|
+| Memoria | 165 MB vacío, 188 con todo el mundo conectado y jugando, 196 al final: unos 30 MB por las tres clases. Toda la tinta de las 18 mesas, 0,2 MB |
+| Procesador | 3 % de un núcleo |
+| Tinta | 150 lotes por segundo que entran y 366 que salen: 24 KB/s entre todas; 1,3 KB/s por persona contando todo lo demás |
+| De la mano a las demás pantallas | 4 ms la mitad, 23 el 95 % y 83 la que más, sin contar la red de cada cual |
+| Un intento, hasta su respuesta | 8 ms la mitad, 28 el 95 % y 79 la que más |
+
+Es con los planetas de prueba: los de verdad ocupan más, pero no por esto.
+
 ## 6. Irse, volver, llegar tarde y reinicio
 
 | | Qué pasa |
@@ -514,8 +526,11 @@ En `user_kv`: `draw:lists`, las listas del profe (§10), y `draw:how`, `'tiles'`
 
 ### 9.2 El servicio (`server/services/draw.js` y `services/draw/`)
 
-Hecho: la puerta (`groupsOf, belongs, playOf, groupFor, assertStart, assertIn, checkConfig`), `membersOf` (con el nombre que el profe le ha puesto a cada cual), `howOf`, `deck`, `judge`, `subjects`, `noteWords`, `counts`, `remember`, `lastOf`, `report`, `notesOf`, y las listas (`lists.list, save, remove, wordsOf`).
-Falta: `setPlay(clase, play)`, que llama a `tableRooms.classPlay(clase)` · `setHow(clase, alumno, how)` · los avisos (`notes`, `seeNote`) · el informe · **la limpieza**: al arrancar y cada 6 horas, avisos de más de 15 días y palabras de más de 366; con `unref()` y `ctx.registry.onClose`, como `crosswordMessages.init`.
+Hecho: la puerta (`groupsOf, belongs, playOf, groupFor, assertStart, assertIn, checkConfig`), `membersOf` (con el nombre que el profe le ha puesto a cada cual), `howOf`, `deck`, `judge`, `subjects`, `noteWords`, `counts`, `remember`, `lastOf`, y las listas (`lists.list, save, remove, wordsOf`, en `draw/listas.js`).
+- `setPlay(clase, play)`, que llama a `tableRooms.classPlay(clase)`, y `setHow(alumno, how)`.
+- Los avisos, en `draw/avisos.js`: `report`, `notes(clase)`, `seeNote(clase, id)` y `notesOf(clase, partida?)`.
+- El informe, en `draw/informe.js`: `noteWords` y `wordsOf(clase, días)`.
+- **La limpieza**, `purge()`: al arrancar y cada 6 horas, avisos de más de 15 días y palabras de más de 366.
 
 ### 9.3 REST (`server/routes/draw.js`, `/api/draw`)
 
@@ -527,8 +542,8 @@ Con sesión. Las del profe, con `requireTeacher` y `groups.requireOwned` (si no 
 | `GET /draw/groups/:id` | `{ group: { id, name, color, grade }, play, last: { config, tables }\|null, notes, members: [{ id, name, avatar, frame, how, allowed }] }` |
 | `PATCH /draw/groups/:id` `{ play }` | `{ play }` |
 | `PATCH /draw/groups/:id/members/:user` `{ how }` | `{ id, how }`. `how`: `'tiles'`, `'write'` o `null` |
-| `GET /draw/groups/:id/notes` | `{ total, notes: [{ id, at, word, sign, log, author: { id, name, avatar, frame }, by: { id, name }\|null, now: { code, sheet, member }\|null }] }`: los 20 más nuevos. `now`: si esa partida sigue (`hub.byGame`), a quién quitarle el lápiz y qué lámina borrar |
-| `DELETE /draw/groups/:id/notes/:note` | `{ notes: n }`: «Visto. Borrar el aviso», al pasar los cinco segundos |
+| `GET /draw/groups/:id/notes` | `{ total, notes: [{ id, at, word, sign, log, author: { id, name, avatar, frame }, by: { id, name }\|null, now: { code, sheet, member }\|null }] }`: los 20 más nuevos. `now`: si esa mesa sigue abierta (`hub.byGame`), qué lámina borrar (`sheet`) y a quién quitarle el lápiz (`member`, su id en la mesa: `'p2'`). `member: null` si la partida ya ha acabado o esa persona se ha ido: queda la galería, y la lámina se puede borrar |
+| `DELETE /draw/groups/:id/notes/:note` | `{ notes: n }`: «Visto. Borrar el aviso», al pasar los cinco segundos. Si ya no estaba (otra pestaña), lo mismo: no es un error |
 | `GET /draw/groups/:id/words?days=7\|30\|all` | §9.5 |
 | `GET /draw/lists` | `{ lists: [{ id, name, words, at }] }` |
 | `POST /draw/lists` `{ name, text }` · `PUT /draw/lists/:id` | `{ list, dropped: [{ word, why }] }` |
@@ -555,6 +570,7 @@ Con sesión. Las del profe, con `requireTeacher` y `groups.requireOwned` (si no 
 `{ from, played: { n, of }, missing: [{ id, name }], words: [{ type, name, word, times, hits }] }`
 - «Han jugado 18 de 19. Falta ALBA.» Cuenta las partidas de `classic_games` acabadas desde que cada cual entró en la clase (`day >= joined_day`). Ni cuántas, ni cuántas ha ganado.
 - Por palabra: «Raíz, 5 de 5», «Fotosíntesis, 1 de 4», de la que menos se acierta a la que más. Debajo, siempre: «Una palabra que no sale puede ser difícil de dibujar, no de saber.»
+- `name`: el de la materia; «En inglés» y «De tus listas» para las que no son de una. `words` va de la que menos se acierta a la que más; a igual, primero la que más ha salido.
 - Nunca quién la falló ni de quién era el dibujo: no está guardado.
 
 ## 10. La lista del profe
@@ -597,7 +613,7 @@ A dúo y «todos juntos» no gana nadie. Mirar no paga. Si el profe cierra la me
 
 ### 11.3 Logros
 
-Categoría nueva, `dibuja` («Dibuja y adivina»), con `modes: ['classics', 'draw']`: con el juego apagado no se ven los que faltan. Mismo molde que `chessGame`: `drawGame(id, icon, name, key, tiers, desc)`, métrica `counter('cl:draw:' + key)`.
+Categoría nueva, `dibuja` («Dibuja y adivina»), con `modes: ['classics', 'draw']`: con el juego apagado no se ven los que faltan, y los ganados sí (`keep`; en las cartas y el ajedrez se esconden todos). Mismo molde que `chessGame`: `drawGame(id, icon, name, key, tiers, desc)`, métrica `counter('cl:draw:' + key)`.
 
 | `id` | Nombre | Contador `cl:draw:` | Escalones → monedas (cofres) | Se consigue |
 |---|---|---|---|---|
@@ -614,7 +630,7 @@ Categoría nueva, `dibuja` («Dibuja y adivina»), con `modes: ['classics', 'dra
 | `dibuja-tipos` | 🧰 Para un roto y un descosido | `types` | 6 → 60 | Que te adivinen un dibujo de cada tipo |
 | `dibuja-vuelta` | 🐢 Nunca es tarde | `comeback` | 1 → 60 | Gana después de ir una tirada entera por detrás |
 
-- **Lo que suma ya está** (`services/draw/logros.js`): solo partidas de verdad y acabadas; las de palabras, además, si la partida se paga y hasta 15 de cada. Falta darlos de alta en `achievements.js` y sus textos.
+- **Lo que suma** está en `services/draw/logros.js`: solo partidas de verdad y acabadas; las de palabras, además, si la partida se paga y hasta 15 de cada. `types` son los seis tipos de la versión normal y en inglés: las materias de la de clase no cuentan como un tipo.
 - **Un marco**: «A lápiz» (`a-lapiz`, estilo nuevo `pencil`), con el primer escalón de «Más claro, agua». Trazo de lápiz de colores que da la vuelta a la cara. Se dibuja en `avatars.js`. Ni títulos ni nada en la tienda.
 - Ninguno va de ganar a alguien concreto, ni de jugar cada día. Los demás de Clásicos («juega 10 partidas») suman también aquí.
 - **Perfil**: `classicTiles` añade «Partidas de dibujar», «Palabras adivinadas» y «Dibujos que te han adivinado». Ni ganadas ni perdidas.
@@ -814,8 +830,6 @@ Paso 0 → A, B, C y D a la vez → **cierre**, una persona:
 
 ### 18.1 Ya hechas
 
-Pasan todas, aplicando el parche sobre una copia limpia.
-
 | | Archivos `dibuja-*` | |
 |---|---|---|
 | Reglas, opciones, voz y motor de mesas | `reglas`, `opciones`, `voz`, `motor` | 108 |
@@ -823,6 +837,12 @@ Pasan todas, aplicando el parche sobre una copia limpia.
 | Tinta | `tinta`, `relleno`, `laminas`, `formas`, `pulso`, `red` | 54 |
 | Navegador | `lienzo-navegador`, `pantallas-navegador` | 39 |
 | Servidor | `partida`, `clase`, `clase-19`, `datos`, `forma`, `premios`, `reinicio`, `tinta-mesas`, `profe-motor`, `profe-red`, `profe-cliente`, `ejemplos` | 69 |
+| REST, avisos, informe y logros | `rest`, `avisos`, `informe`, `logros` | 24 |
+
+Y a mano, porque tardan:
+- **Mil partidas al azar**, `node tests/dibuja-robots.mjs --partidas 100 --semilla k`: de las tres maneras y en voz alta, con gente que se cae, se va, vuelve y avisa, y un profe que para, borra, quita lápices, pausa y cierra. Mira la forma de cada mensaje y que la palabra no salga. 1.139 partidas (semillas 2 a 12) sin un fallo.
+- **La carga**, `node tests/dibuja-carga.mjs` (§5.3).
+- **La versión anterior** (`salida-14`) con esta base de datos: arranca, dice que la mesa de dibujar no se recupera, recupera las de cartas y a quien estaba dibujando le dice que se ha perdido.
 
 Las que no se pueden romper: **`forma`** (la palabra no sale de donde debe, buscada en el texto de cada mensaje; y cada `tb_room` tiene justo los campos de §4.4) · **`clase`** (la puerta, al crear, entrar, mirar, invitar, volver y empezar) · **`clase-19`** (cuatro mesas a la vez, con tinta, quien llega tarde y «Ir acabando») · **`reinicio`** · `clasicos-contrato`, que lee este documento.
 

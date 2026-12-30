@@ -280,9 +280,18 @@ describe('todos contra todos', () => {
     const g = all(4), [d] = g.s.drawers; g.window('absent'); assert.notEqual(g.s.drawers[0], d); assert.equal(g.s.todo.at(-1), d); g.go(); const [a, b, c] = others(g); g.act(a, 'guess', { verdict: 'right' }); g.act(b, 'guess', { verdict: 'right' }); g.leave(c); assert.equal(g.s.phase, 'show');
   });
   it('si suena la última vuelta, se acaba con el dibujo que hay', () => { const g = all(8); g.ring(); g.fail(); assert.equal(g.end().reason, 'points'); });
+  it('si nadie quiere dibujar, les toca igual: la partida no se acaba sin un solo dibujo', () => {
+    const g = partida(3, { config: { mode: 'all' }, seats: [{ draws: false }, { draws: false }, { draws: false }] }); assert.deepEqual([g.end(), g.s.n, g.s.drawers.length], [null, 1, 1]);
+    const seen = [0, 0, 0]; while (!g.end()) { seen[g.s.drawers[0]] += 1; g.fail(); } assert.equal(new Set(seen).size, 1); assert.ok(seen[0] > 0);
+    const one = partida(3, { config: { mode: 'all' }, seats: [{ draws: false }, {}, { draws: false }] }); assert.deepEqual(one.s.drawers, [1]); one.leave(1); assert.equal(one.end(), null); assert.notEqual(one.s.drawers[0], 1);
+  });
 });
 
 describe('a dúo', () => {
+  it('a quien su profe le ha quitado el lápiz no le toca dibujar, tampoco a dúo; si se lo devuelve a tiempo, sí', () => {
+    const config = { config: { mode: 'duo' } }, one = partida(2, config), [d] = one.s.drawers; one.go().ink(); one.pencil(1 - d, false); one.time().time(); assert.equal(one.s.end?.reason, 'duo'); assert.ok(one.s.log.every((x) => x.drawers[0] === d));
+    const two = partida(2, config), [e] = two.s.drawers; two.pencil(1 - e, false); two.pencil(1 - e, true); two.go().ink(); two.time().time(); assert.deepEqual([two.s.end, two.s.drawers], [null, [1 - e]]);
+  });
   it('dos minutos cada persona: al acertar o al pasar sale otra sin parar el reloj; se cuentan entre las dos', () => {
     const g = partida(2, { config: { mode: 'duo' } }); assert.deepEqual(g.s.drawers, [0]); g.go(); const clock = R.waiting(g.s); assert.equal(clock.ms, 120_000);
     for (let k = 0; k < 3; k++) { const { card, n } = g.s; g.act(1, 'guess', { verdict: 'right' }); assert.notEqual(g.s.card.w, card.w); assert.equal(g.s.n, n + 1); assert.deepEqual(R.waiting(g.s), clock); }

@@ -9,7 +9,7 @@
 .cla-fino { margin: 0; color: var(--text-dim); font: 700 max(.9rem, 13px)/1.35 var(--font-body); }
 .cla-chapa { padding: .3rem .8rem; border-radius: var(--r-pill); background: var(--surface-sunk); font: 700 .95rem/1.2 var(--font-body); }
 .cla-dice { position: relative; margin: 0; width: fit-content; max-width: 100%; padding: .55rem .9rem .6rem; border-radius: 1.1rem 1.1rem 1.1rem .25rem; background: #fff; color: #1D1747; font: 800 1.05rem/1.25 var(--font-body); box-shadow: 0 .35rem .8rem rgba(3, 5, 25, .35); }
-.cla-cara { position: relative; display: block; flex: none; width: 3.2rem; aspect-ratio: 1; padding: 3px; border-radius: 50%; background: var(--pc, var(--line-strong)); }
+.cla-cara { position: relative; display: block; flex: none; width: 3.2rem; aspect-ratio: 1; min-height: 0; height: auto; padding: 3px; border-radius: 50%; background: var(--pc, var(--line-strong)); }
 .cla-cara > svg, .cla-cara > .avatar, .cla-cara > span:first-child { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .cla-cara .rank-badge, .cla-silla__cara .rank-badge { z-index: 1; }
 .cla-abanico { position: relative; display: block; width: 100%; aspect-ratio: 330 / 280; }

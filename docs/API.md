@@ -42,7 +42,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
 | 25 | [«El Gran Viaje»](#25-el-gran-viaje-apiboard-y-websocket) | `GET /api/board/options`; mensajes `bd_…` |
 | 26 | [Modo torneo](#26-modo-torneo-apitournaments-y-websocket) | `GET /api/tournaments/options`, `mine`; mensajes `to_…` |
-| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; mensajes `tb_…` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; `/api/draw` («Dibuja y adivina»); mensajes `tb_…` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -744,7 +744,7 @@ claves**:
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "nextChestIn": 3, "streak": 1, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`; `nextChestIn`: los del día que faltan para su cofre, §23; `streak`: los seguidos, para las pestañas de la versión 13) | jugar el del día y mirar los envíos (§23) |
-| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
+| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess", "draw"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
@@ -5712,13 +5712,31 @@ El contrato, en docs/AJEDREZ.md: §4 (mensajes de la mesa), §8.3 (esto), §9 (p
 
 Con el ajedrez apagado (`modes.classics` o `modes.chess`), `content` y `learned` responden `403 locked` `{ reason: "mode_off" }`; las partidas siguen siendo suyas. Las lecciones y los retos no piden permiso para jugar en línea.
 
+### «Dibuja y adivina» (`/api/draw`)
+
+El contrato, en docs/DIBUJA.md: §4 (mensajes de la mesa), §8 (el profe), §9.3 (esto) y §11 (premios). Solo se juega con gente de la propia clase. Leer, 60 por minuto y persona; escribir, 30. Menos la primera, todas son de cuentas de profe
+(`403 teacher_required`), y las de `groups`, de **su** clase (`404 not_found`). Con el juego apagado siguen valiendo.
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /api/draw` | | `{ groups, subjects, lists }`: lo que necesita la pantalla de crear. Cada clase: `{ id, name, color, teacher, play, open: [{ code, sign, people, max, config }], mine: { code, sign } \| null, friends: [id] }`. A un alumno no le dice quién está en ella: `friends` son sus amistades. `subjects`: `[{ id, name, words: [de 1.º a 6.º] }]`. `lists`, solo a un profe: `[{ id, name, count }]` |
+| `GET /api/draw/lists` | | `{ lists: [{ id, name, words, at }] }`: sus listas de palabras |
+| `POST /api/draw/lists` · `PUT /api/draw/lists/:id` | `{ name, text }` | `{ list, dropped: [{ word, why }] }`. `text`: las palabras, una por línea o con comas. De 10 a 60; con menos, `400 validation` con `details.field: "text"`. 30 listas como mucho (`409 conflict`) |
+| `DELETE /api/draw/lists/:id` | | `{ ok: true }` |
+| `GET /api/draw/groups/:id` | | `{ group: { id, name, color, grade }, play, last: { config, tables: [[id]] } \| null, notes, members: [{ id, name, avatar, frame, how, allowed }] }`. `notes`: dibujos avisados sin mirar |
+| `PATCH /api/draw/groups/:id` | `{ play }` | `{ play }`. `always`, `tables` (solo cuando el profe abre mesas) o `never`. Cierra las salas que esperan y ya no podrían empezar |
+| `PATCH /api/draw/groups/:id/members/:user` | `{ how }` | `{ id, how }`. `tiles` (con fichas de letras), `write` o `null` (lo que diga la mesa) |
+| `GET /api/draw/groups/:id/notes` | | `{ total, notes: [{ id, at, word, sign, log, author: { id, name, avatar, frame }, by: { id, name } \| null, now: { code, sheet, member } \| null }] }`: los 20 más nuevos. `now`, mientras esa mesa siga abierta; `member` es `null` si ya no hay lápiz que quitar |
+| `DELETE /api/draw/groups/:id/notes/:note` | | `{ notes }`: los que quedan. Si ya no estaba, lo mismo |
+| `GET /api/draw/groups/:id/words?days=7\|30\|all` | | `{ from, played: { n, of }, missing: [{ id, name }], words: [{ type, name, word, times, hits }] }`: quién no ha jugado todavía y qué palabras se entienden, de la que menos a la que más. Nunca quién la falló ni de quién era el dibujo: no se guarda. Sin `days`, 30 |
+
 ### Por WebSocket
 
-Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=2`; sin eso, `client_outdated`. Con `mesas=1` (una pestaña de antes del ajedrez) solo valen las cartas. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
+Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=3`; sin eso, `client_outdated`. Con `mesas=1` (una pestaña de antes del ajedrez) solo valen las cartas, y con `mesas=2`, las cartas y el ajedrez. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
 mismo `rid` no lo hace dos veces. Las jugadas (`tb_act`) llevan además `turnSeq`: una de un turno que ya ha pasado se contesta con el error `stale` y no cambia nada. «¡Última!» y «¡Te pillé!» van sueltas, sin turno: si llegan tarde, `tb_did { ok: false, why: "late" }`.
 El estado llega siempre entero en `tb_room`, **hecho para cada persona**: las cartas de los demás son un número, las operaciones solo llegan a quien tiene la carta, y el nivel de cálculo de cada cual no sale nunca a los demás.
-Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado, `403 locked` `{ reason: "mode_off", mode }`: `classics` son todos; `cards` y `chess`, cada uno el suyo.
+Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado, `403 locked` `{ reason: "mode_off", mode }`: `classics` son todos; `cards`, `chess` y `draw`, cada uno el suyo.
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` encuentra también estas mesas (`{ game: "cards", hub: "tables", phase, seats, max, watch, name }`); sin `mesas=1`, una de ellas responde
-`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, y `chess: { games, lessons, mates, takes }` si hay algo de ajedrez) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
+`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, `chess: { games, lessons, mates, takes }` si hay algo de ajedrez y `draw: { games, guessed, understood }` si hay algo de dibujar) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
 `classics`. Marcas de `POST /api/me/flags`: `classicsCardsSeen` y `classicsCalcSeen`. En los ajustes, `classicsBack`.

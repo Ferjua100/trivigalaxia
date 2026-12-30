@@ -42,9 +42,10 @@ const MODES = {
   'crosswords-online': { name: 'Crucigramas online', icon: 'online', on: 'Carreras y crucigramas a dúo, en salas con código o buscando rival.', off: 'No se puede jugar en línea a los crucigramas. Lo demás sigue igual.' },
   board: { name: 'El Gran Viaje', icon: 'online', on: 'Un tablero con dado y planetas para jugar entre 2 y 6, en salas con código.', off: 'No se pueden crear salas del tablero. Las que ya han empezado terminan.' },
   tournament: { name: 'Torneo con amigos', icon: 'bandera', on: 'Duelos y copas entre 4 y 16 amigos, con código.', off: 'Nadie puede crear torneos. El torneo de clase sigue igual.' },
-  classics: { name: 'Clásicos', icon: 'juegos', on: 'Los juegos de siempre, en salas con código: La Última Carta y el Ajedrez. Debajo se apagan por separado.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
+  classics: { name: 'Clásicos', icon: 'juegos', on: 'Los juegos de siempre, en salas con código: La Última Carta, el Ajedrez y Dibuja y adivina. Debajo se apagan por separado.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   cards: { name: 'La Última Carta', icon: 'juegos', on: 'Un juego de cartas para jugar entre 2 y 8, en salas con código.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   chess: { name: 'Ajedrez', icon: 'juegos', on: 'Partidas de dos con código, lecciones y retos.', off: 'No se pueden crear partidas; las empezadas terminan.' },
+  draw: { name: 'Dibuja y adivina', icon: 'editar', on: 'Dibujar para que tu equipo lo adivine, solo con gente de su clase.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. El premio de cada día sigue igual.' },
 };
 /** Los que tienen su propio recuadro. */
@@ -52,7 +53,7 @@ const CROSSWORDS = ['crosswords', 'crosswords-online'];
 /** Los que no sirven de nada con otro apagado, y lo que se dice entonces. */
 const INSIDE = {
   crosswords: { modes: [CROSSWORDS[1]], text: 'Con los Crucigramas apagados no hay partidas en línea.' },
-  classics: { modes: ['cards', 'chess'], text: 'Con los Clásicos apagados, este juego también lo está.' },
+  classics: { modes: ['cards', 'chess', 'draw'], text: 'Con los Clásicos apagados, este juego también lo está.' },
 };
 const GRADES = { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'Para retarse, más allá de 6.º' };
 const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con lo que empieza a jugar cada alumno nuevo. Enciende otro gratis y ya podrás apagar este.';

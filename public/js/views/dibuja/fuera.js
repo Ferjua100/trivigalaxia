@@ -6,6 +6,7 @@
 //   tuMesaEl({ icon, name, onGo })                    «Tu mesa: la del cohete · Entrar», arriba en cualquier pantalla, cuando reparte el profe
 //   abiertoEl({ log, word, note, mine, onTell })      un dibujo de la galería, en grande → { el, host }: el hueco es para mountLamina, que lo repite
 //   finalEl({ title, line, team | who | count, … })   el final: quién ha ganado (equipo, persona o, a dúo, cuántas), lo mejor de la partida y la galería
+//   colgadoEl(dibujo, i, { wide, onReplay })          un dibujo de esa galería, en su marco: como llegan de uno en uno, se van colgando en `.dib-galeria__l`
 import { h } from '/js/core/dom.js';
 import { Button, IconButton, iconNode } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
@@ -27,19 +28,19 @@ export function tarjetaJuegoEl({ fresh = false, play = () => {} } = {}) {
 
 /**
  * @param {{ teams?:{id:string,name:string}[], people:object[], me:object, host:object, size:number, onInvite?:Function, onTeam?:Function, onKick?:Function }} o
- *   people: { name, avatar, frame, team, connected } · size: sitios que se enseñan por equipo; sin equipos, en total
+ *   people: { name, avatar, frame, team, connected } · size: sitios que se enseñan por equipo; sin equipos, en total · onInvite, onTeam: null si no se puede (quien mira, o en las mesas que reparte el profe)
  */
 export function bandosEl({ teams = [], people, me = null, host = null, size = 3, onInvite = () => {}, onTeam = () => {}, onKick = null }) {
   let first = true;
-  const hole = () => { const main = first; first = false; return h('li.dib-sitio.es-libre', { aria: { hidden: main ? undefined : 'true' } }, h('button', { type: 'button', tabindex: main ? undefined : '-1', aria: { label: 'Libre: invitar a alguien de tu clase' }, 'on:click': onInvite }, h('span.dib-sitio__c', { aria: { hidden: 'true' } }, iconNode('plus')), h('b', 'Libre'))); };
+  const hole = () => { const main = first; first = false; if (!onInvite) return h('li.dib-sitio.es-libre', { aria: { hidden: 'true' } }, h('span.dib-sitio__c'), h('b', 'Libre')); return h('li.dib-sitio.es-libre', { aria: { hidden: main ? undefined : 'true' } }, h('button', { type: 'button', tabindex: main ? undefined : '-1', dataset: { act: 'sitio' }, aria: { label: 'Libre: invitar a alguien de tu clase' }, 'on:click': onInvite }, h('span.dib-sitio__c', { aria: { hidden: 'true' } }, iconNode('plus')), h('b', 'Libre'))); };
   const seat = (p) => h('li.dib-sitio', { class: { 'es-ausente': p.connected === false } }, caraEl(p, teams.length ? undefined : { team: null }), h('b', { class: { 'es-largo': p.name.length > 9 } }, p.name), h('small', p.connected === false ? 'Volviendo…' : p === me ? 'Tú' : p === host ? 'Manda en la sala' : '¡Ya está aquí!'),
-    onKick && p !== me ? IconButton({ icon: 'cross', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cla-silla__x', onClick: () => onKick(p) }) : null);
+    onKick && p !== me ? IconButton({ icon: 'cross', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cla-silla__x', dataset: { act: 'sacar', id: p.id }, onClick: () => onKick(p) }) : null);
   const seats = (list) => h('ul', list.map(seat), Array.from({ length: Math.max(0, size - list.length) }, hole));
   if (!teams.length) return h('div.dib-bandos', { dataset: { n: 0, sitios: Math.max(size, people.length) } }, h('section.dib-bando', { aria: { label: 'Quién juega' } }, seats(people)));
   return h('div.dib-bandos', { dataset: { n: teams.length } }, teams.map((t) => {
     const mine = people.filter((p) => p.team === t.id), here = me?.team === t.id;
     return h('section.dib-bando', { class: { 'es-mio': here }, style: { '--pc': EQUIPOS[t.id].color }, dataset: { team: t.id } },
-      h('header', h('span.dib-bando__f', { aria: { hidden: 'true' } }, equipoEl(t.id)), h('h3', t.name), here ? h('i.dib-bando__tu', 'Tu equipo') : Button({ label: 'Cambiarme aquí', size: 'sm', variant: 'info', onClick: () => onTeam(t.id) })),
+      h('header', h('span.dib-bando__f', { aria: { hidden: 'true' } }, equipoEl(t.id)), h('h3', t.name), here ? h('i.dib-bando__tu', 'Tu equipo') : onTeam ? Button({ label: 'Cambiarme aquí', ariaLabel: `Cambiarme a ${t.name}`, size: 'sm', variant: 'info', dataset: { act: 'equipo', id: t.id }, onClick: () => onTeam(t.id) }) : null),
       seats(mine));
   }));
 }
@@ -50,21 +51,23 @@ export function asiEl({ mode = 'teams', voice = false } = {}) {
   return h('section.cla-panel.dib-asi', h('h2', 'Así se juega', voice ? h('small', 'Solo si estáis juntos') : null), h('ol', [[queEl('dibuja'), 'Alguien dibuja, sin letras'], [queEl('adivina'), who], [art(), then]].map(([node, text]) => h('li', h('span', { aria: { hidden: 'true' } }, node), h('b', text)))));
 }
 
+/** @param {{ log:string, word:string, note:string, mine?:boolean }} d */
+export const colgadoEl = (d, i, { wide = 260, onReplay = null } = {}) => cuadroEl(i, thumbEl(d.log, { width: wide, label: '' }), { word: d.word.toUpperCase(), note: d.note, mine: d.mine, onClick: onReplay ? (e) => onReplay(d, i, e.currentTarget) : null, label: `${d.word}. ${d.mine ? 'El tuyo. ' : ''}${d.note ? `${d.note}${/!$/.test(d.note) ? '' : '.'} ` : ''}Verlo otra vez` });
 /**
  * El final. No hay lista de quien ha perdido: se dice quién ha llegado, qué ha hecho bien cada cual y se enseñan los dibujos.
  * @param {{ title:string, line:string, team?:string|string[], who?:object[], count?:number, people:object[], best:{icon:string,who?:object,title:string,text?:string}[], drawings:{log:string,word:string,note:string,mine?:boolean}[],
- *   actions?:Node[], onReplay?:(drawing, i, figure) => void, wide?:number }} o   Una de las tres: `team`, el equipo que ha ganado (con empate, varios) · `who`, quien tiene más puntos (con empate, varias personas) ·
+ *   actions?:Node[], gain?:Node, why?:string, onReplay?:(drawing, i, figure) => void, wide?:number }} o   Una de las tres: `team`, el equipo que ha ganado (con empate, varios) · `who`, quien tiene más puntos (con empate, varias personas) ·
  *   `mine`: ¿es de mi equipo, o soy yo? Entonces va en dorado; si no, en azul, con mi gente en `people` y algo verdadero de lo nuestro en `line`.
  *   `count`, a dúo, las palabras que lleváis. Sin ninguna, solo el título: no queda nadie o se ha estropeado la mesa
  */
-export function finalEl({ title, line = '', team = null, who = [], count = null, mine = true, people = [], best = [], drawings = [], actions = [], cab = null, onReplay = null, wide = 260 }) {
+export function finalEl({ title, line = '', team = null, who = [], count = null, mine = true, people = [], best = [], drawings = [], actions = [], cab = null, gain = null, why = '', onReplay = null, wide = 260 }) {
   const won = [team ?? []].flat(), prize = won.length ? won.map((id) => equipoEl(id, { solo: true })) : who.length ? who.map((p) => caraEl(p, { team: null })) : count === null ? [] : [h('b.dib-gana__n', String(count))];
   return h('section.view--full.cla-sala.dib-final', { style: { '--pc': EQUIPOS[won[0]]?.color ?? '#B58CFF' } },
     h('div.dib-final__cab', cab),
-    h('section.dib-gana', { class: { 'es-solo': !prize.length, 'es-otro': !mine } }, prize.length ? h('span.dib-gana__e', { dataset: { n: prize.length }, aria: { hidden: 'true' } }, prize) : null, h('div', h('h1', title), line ? h('p', line) : null, people.length ? h('span.dib-gana__g', people.map((p) => h('span', caraEl(p, won.length ? undefined : { team: null }), h('b', p.name)))) : null)),
-    h('section.dib-mejor', h('h2', 'Lo mejor de la partida'), h('ul', best.map((b) => h('li', b.who ? caraEl(b.who) : icon(b.icon, { size: null }), h('span', h('b', b.title), b.text ? h('small', b.text) : null))))),
-    h('section.dib-galeria', h('h2', 'La galería', h('small', 'Toca un dibujo y se vuelve a hacer')), h('div.dib-galeria__l', drawings.map((d, i) => cuadroEl(i, thumbEl(d.log, { width: wide, label: '' }), { word: d.word.toUpperCase(), note: d.note, mine: d.mine, onClick: onReplay ? (e) => onReplay(d, i, e.currentTarget) : null, label: `${d.word}. ${d.note}. Verlo otra vez` })))),
-    h('footer.dib-final__pie', actions));
+    h('section.dib-gana', { class: { 'es-solo': !prize.length, 'es-otro': !mine } }, prize.length ? h('span.dib-gana__e', { dataset: { n: prize.length }, aria: { hidden: 'true' } }, prize) : null, h('div', h('h1', { tabindex: '-1' }, title), line ? h('p', line) : null, people.length ? h('span.dib-gana__g', people.map((p) => h('span', caraEl(p, won.length ? undefined : { team: null }), h('b', p.name)))) : null)),
+    h('section.dib-mejor', h('h2', 'Lo mejor de la partida'), gain, h('ul', best.map((b) => h('li', b.who ? caraEl(b.who) : icon(b.icon, { size: null }), h('span', h('b', b.title), b.text ? h('small', b.text) : null))), why ? h('li.es-nota', why) : null)),
+    h('footer.dib-final__pie', actions), // antes que la galería: con el teclado, a «¡Otra!» se llega sin pasar por todos los dibujos
+    h('section.dib-galeria', h('h2', 'La galería', h('small', 'Toca un dibujo y se vuelve a hacer')), h('div.dib-galeria__l', drawings.map((d, i) => colgadoEl(d, i, { wide, onReplay })))));
 }
 export const tuMesaEl = ({ icon: art, name, onGo = () => {} }) => h('aside.dib-tumesa', { role: 'status' }, h('span', { aria: { hidden: 'true' } }, icon(art, { size: null })), h('p', h('b', `Tu mesa: la ${name}`), h('small', 'La ha preparado tu profe')), Button({ label: 'Entrar', icon: 'jugar', size: 'lg', shine: true, onClick: onGo }));
 /** Se mira con calma, así que también desde aquí se avisa; de lo tuyo, no. */

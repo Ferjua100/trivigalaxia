@@ -230,9 +230,10 @@ function later(s, seat) { if (!s.put.includes(seat)) { s.put.push(seat); s.todo.
 function nextPerson(s, rnd, ev) {
   if (s.ringing && !isDuo(s)) s.todo = [];
   while (s.todo.length) {
-    const seat = s.todo.shift(), p = s.people[seat];
+    const seat = s.todo.shift(), p = s.people[seat], rests = !p.draws && s.people.some((x) => x.draws && x.pencil && !x.gone);      // si nadie quiere dibujar, les toca igual
+    if (!p.pencil) continue;                               // se lo ha quitado su profe: tampoco a dúo
     if (!isDuo(s)) {
-      if (p.gone || !p.pencil || !p.draws) continue;      // quien prefiere adivinar no sale perdiendo: ese rato también adivina
+      if (p.gone || rests) continue;      // quien prefiere adivinar no sale perdiendo: ese rato también adivina
       if (p.away) { later(s, seat); continue; }
     }
     sheet(s, { drawers: [seat] }, rnd, ev);
@@ -658,7 +659,7 @@ const revealed = (s) => s.phase === 'roll' || s.phase === 'show' || s.phase === 
 export function viewOf(s, seat, { teacher = false } = {}) {
   const me = seat === null ? null : s.people[seat], drawing = me !== null && s.drawers.includes(seat), open = revealed(s), team = me && byTeams(s) ? teamOf(s, seat) : null;
   const got = me !== null && s.got.some((x) => x.seat === seat), secret = me !== null && s.quiet.includes(seat), knows = me !== null && s.knows.includes(seat), can = me !== null && s.phase === 'draw' && !drawing && !got && !secret && !me.gone && !knows;
-  const clue = can ? clueFor(s, me) : null;
+  const clue = can && !aloud(s) ? clueFor(s, me) : null;      // en voz alta no hay ayudas, tampoco para quien tiene puestas las fichas
   return {
     mode: s.config.mode, n: s.n, phase: s.phase, all: s.all, turn: s.teams[s.turn]?.out ? null : s.turn,      // en «¡Todos a la vez!» puede haberse ido entero el equipo que cayó en la casilla
     drawers: [...s.drawers], type: s.type, types: [...s.types], len: s.len,

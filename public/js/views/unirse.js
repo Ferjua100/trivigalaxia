@@ -33,6 +33,7 @@ const MODE = {
   board: { name: 'El Gran Viaje', icon: 'ruleta' },
   cards: { name: 'La Última Carta', icon: 'amigos' },
   chess: { name: 'Ajedrez', icon: 'amigos' },
+  draw: { name: 'Dibuja y adivina', icon: 'amigos' },
   tournament: { name: 'Torneo', icon: 'bandera' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
@@ -152,7 +153,7 @@ export default async function unirse(ctx) {
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
         h('strong', title),
-        h('span', `${m.name} · ${players ? `${r.game === 'chess' ? plural(players, 'persona', 'personas') : plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
+        h('span', `${m.name} · ${players ? `${['chess', 'draw'].includes(r.game) ? plural(players, 'persona', 'personas') : plural(players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
       h('span.unirse-room__code', { aria: { label: `Código ${r.code}` } }, r.code));
     info.hidden = false;
     fx.popIn(info, { duration: 320 });
@@ -168,6 +169,7 @@ export default async function unirse(ctx) {
       const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&mesas=1&torneo=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
+      if (room.closed) return ofClass(room);
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
@@ -212,6 +214,15 @@ export default async function unirse(ctx) {
     scene.say(r.game === 'board' ? '¡Buen viaje!' : r.game === 'tournament' ? '¡A por el torneo!' : '¡A por ese crucigrama!', 'celebrate', 0);
     const [path, to] = roomTarget(r);
     return ctx.navigate(path, { ...to, replace: true });
+  }
+
+  /** Una mesa de «Dibuja y adivina» a la que no se puede entrar: es de otra clase, o aún no ha entrado con su cuenta. No se dice de quién es, ni cuánta gente hay. */
+  function ofClass(r) {
+    if (r.closed === 'login') { setStep('account'); return undefined; }
+    setStep('blocked');
+    code.setError('Es de otra clase.'); showAlert('Esa mesa es de otra clase. Pide el código a alguien de la tuya.');
+    scene.say('Mira otra vez el código, letra a letra.', 'think', 0);
+    return undefined;
   }
 
   /** Una mesa de Clásicos (docs/CLASICOS.md §7): sentarse o mirar, según por dónde vaya. Entra su propia pantalla, que vale también para volver. */

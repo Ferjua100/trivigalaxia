@@ -8,7 +8,7 @@
 .li-hoja canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .li-hoja::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(122, 88, 40, .28); pointer-events: none; }
 /* La hoja va suelta dentro de su hueco: así nunca lo empuja, y al girar el móvil encoge. */
-.li-marco { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; } .li-marco > .li-hoja { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.li-marco { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; } .li-marco > .li-hoja { position: absolute; left: 50%; top: 50%; height: auto; max-height: 100%; aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
 .li-marco > .li-hoja, .li-campo > .li-hoja { box-shadow: 0 .3rem 0 #CDB88F, 0 .7rem 1.4rem rgba(3, 5, 25, .42); }
 .li-mini { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: .5rem; background: #FFFDF4; }
 .li-mano { position: absolute; left: 0; top: 0; width: max(2rem, 9%); aspect-ratio: 1; color: #241F33; pointer-events: none; transition: opacity .25s; will-change: transform; }
@@ -59,6 +59,7 @@
 .es-colores .li-boton { background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 45%, rgba(20, 12, 60, .1)), var(--color); box-shadow: 0 .24rem 0 rgba(0, 0, 0, .34), 0 .24rem 0 var(--color), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 0 0 1.5px rgba(29, 23, 71, .3); }
 .es-colores .li-boton:active { box-shadow: 0 .1rem 0 rgba(0, 0, 0, .34), 0 .1rem 0 var(--color), inset 0 0 0 1.5px rgba(29, 23, 71, .3); }
 .es-colores .li-boton[aria-checked=true] { z-index: 1; transform: scale(1.1); box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .3), 0 0 0 3px #fff, 0 0 0 5.5px #1D1747; }
+.es-colores .li-mas { grid-column: 1 / -1; width: 100%; background: linear-gradient(#FFFDF4, #F1E6C8); color: #2A1758; font: 700 1rem/1 var(--font-display); box-shadow: 0 .24rem 0 #B79F6B; } .es-colores .li-mas[aria-pressed=true] { background: linear-gradient(#FFE08A, #FFC93F); }
 .li-elegido { position: absolute; display: none; } .es-colores [aria-checked=true] .li-elegido { display: block; width: 34%; height: 18%; margin-top: -8%; border: solid #fff; border-width: 0 0 .24rem .24rem; transform: rotate(-45deg); position: static; } .es-colores :is(.es-amarillo, .es-blanco, .es-celeste) .li-elegido { border-color: #1D1747; }
 
 /* ───── avisos ───── */

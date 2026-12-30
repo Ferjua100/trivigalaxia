@@ -1,6 +1,6 @@
 // Clásicos · DIBUJA Y ADIVINA: dibujar. La hoja y los útiles, para el dedo, el lápiz, el ratón y el teclado (docs/DIBUJA.md).
 //
-//   mountLienzo(host, { log, send, fill, shapes, colors, sound }) → {
+//   mountLienzo(host, { log, send, fill, shapes, colors, more, sound }) → {
 //     el, drawing                el elemento · el dibujo (tinta.js)
 //     set({ locked })            quieto: sin útiles y sin poder dibujar (en pausa, se acabó el tiempo, le han quitado el lápiz)
 //     load(log)                  lo que dice el servidor, cuando no cuadra con lo de aquí
@@ -10,6 +10,7 @@
 //     host      un hueco con alto y ancho: la hoja se hace lo más grande que quepa y los útiles se ponen debajo o a los lados, según la forma del hueco
 //     send(d, at)   letras nuevas del registro, desde la letra `at`, por lotes: uno cada 125 ms como mucho. Las manda red.js
 //     fill · shapes   con cubo (sí) · qué formas: ['recta', 'redondel'], una sola o ninguna · colors  los números de los colores que se dan (todos). Con uno solo no hay paleta
+//     more     otros colores, con «Más»: salen en el sitio de los primeros, y así la hoja no cambia de tamaño. Para quien empieza, menos botones a la vez
 //     sound(name)  'util' · 'color' · 'grosor' · 'cubo' · 'deshacer' · 'hoja'
 //   hasMouse() · setHasMouse(sí o no)   lo de «Tengo ratón», por si también se pregunta en otra pantalla
 //
@@ -67,10 +68,10 @@ const MOUSE_KEY = 'tg:clasicos:dibuja:raton';
 export const hasMouse = () => { try { return localStorage.getItem(MOUSE_KEY) === '1'; } catch { return false; } };
 export function setHasMouse(yes) { try { localStorage.setItem(MOUSE_KEY, yes ? '1' : '0'); } catch { /* modo privado: vale para esta partida */ } }
 
-export function mountLienzo(host, { log = '', send = () => {}, fill = true, shapes = ['recta', 'redondel'], colors = COLORS.map((_, i) => i), sound = () => {} } = {}) {
+export function mountLienzo(host, { log = '', send = () => {}, fill = true, shapes = ['recta', 'redondel'], colors = COLORS.map((_, i) => i), more = [], sound = () => {} } = {}) {
   void useCss('/css/views/dibuja-lienzo.css');
   const paper = createPaper({ log }), writer = createWriter(), offs = [];
-  let tool = 'lapiz', color = colors[0], size = 1, locked = false, dead = false;
+  let tool = 'lapiz', color = colors[0], size = 1, locked = false, dead = false, others = false;      // others: a la vista, los de «Más»
   /** ¿Hay un puntero, sea de ratón o de panel táctil? Se nota al verlo moverse, aunque el aparato no lo diga. Y si un clic deja el lápiz apoyado. */
   let mouse = window.matchMedia?.('(any-hover: hover) and (any-pointer: fine)').matches ?? false, clicks = !hasMouse();
 
@@ -364,14 +365,16 @@ export function mountLienzo(host, { log = '', send = () => {}, fill = true, shap
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], at = buttons.indexOf(e.target);
       if (!step || at < 0) return;
       e.preventDefault();
-      const next = buttons[(at + step + buttons.length) % buttons.length];
+      const seen = buttons.filter((b) => !b.hidden), next = seen[(seen.indexOf(e.target) + step + seen.length) % seen.length];
       next.focus(); choose(items[buttons.indexOf(next)].id);
     }));
-    return { box, has: (id) => items.some((one) => one.id === id), mark(id) { buttons.forEach((b, i) => { const yes = items[i].id === id; b.setAttribute('aria-checked', String(yes)); b.tabIndex = yes ? 0 : -1; }); if (!items.some((one) => one.id === id)) buttons[0].tabIndex = 0; } };
+    return { box, has: (id) => items.some((one) => one.id === id), mark(id) { buttons.forEach((b, i) => { const yes = items[i].id === id; b.setAttribute('aria-checked', String(yes)); b.tabIndex = yes ? 0 : -1; }); if (!buttons.some((b) => !b.hidden && b.tabIndex === 0)) buttons.find((b) => !b.hidden).tabIndex = 0; } };
   }
   const tools = group('es-utiles', 'Útiles', ['lapiz', ...['recta', 'redondel'].filter((id) => shapes && shapes.includes(id)), ...(fill ? ['cubo'] : []), 'goma'].map((id) => ({ id, name: TOOL_NAMES[id], key: keyOf(id), body: toolEl(id) })), (id) => pick({ tool: id }));
   const sizes = group('es-grosores', 'Grosor', SIZES.map((_, id) => ({ id, name: SIZE_NAMES[id], key: id + 1, body: h('span.li-punto', { class: `es-${id}` }) })), (id) => pick({ size: id }));
-  const paints = group('es-colores', 'Color', colors.map((id) => ({ id, name: COLORS[id].name, class: `es-${COLORS[id].id}`, style: { '--color': COLORS[id].hex } })), (id) => pick({ color: id }));
+  const paints = group('es-colores', 'Color', [...colors, ...more].map((id) => ({ id, name: COLORS[id].name, class: `es-${COLORS[id].id}`, style: { '--color': COLORS[id].hex } })), (id) => pick({ color: id }));
+  const moreButton = h('button.li-boton.li-mas', { type: 'button', aria: { pressed: 'false' }, dataset: { act: 'mas' }, 'on:click': () => { lift(); others = !others; sound('util'); refresh(); } }, h('span', 'Más colores'));
+  if (more.length) paints.box.append(moreButton);
   const undoButton = h('button.li-boton', { type: 'button', aria: { label: 'Deshacer' }, title: 'Deshacer (Z)', dataset: { act: 'deshacer' }, 'on:click': () => undo() }, toolEl('deshacer'));
   const clearButton = h('button.li-boton', { type: 'button', aria: { label: 'Hoja nueva', haspopup: 'true' }, title: 'Hoja nueva', dataset: { act: 'hoja' }, 'on:click': () => openAsk() }, toolEl('hoja'));
 
@@ -417,6 +420,7 @@ export function mountLienzo(host, { log = '', send = () => {}, fill = true, shap
     el.style.setProperty('--tinta', COLORS[color].hex);
     el.classList.toggle('es-goma', tool === 'goma'); el.classList.toggle('es-clic', clicks && tool !== 'cubo');
     mouseButton.setAttribute('aria-pressed', String(!clicks)); mouseButton.disabled = locked;
+    if (more.length) { paints.box.querySelectorAll('[data-v]').forEach((b, i) => { b.hidden = i < colors.length === others; }); moreButton.setAttribute('aria-pressed', String(others)); moreButton.disabled = locked; }
     tools.mark(tool); sizes.mark(tool === 'cubo' ? null : size); paints.mark(tool === 'goma' ? null : color);
     undoButton.disabled = locked || !drawing.pen.depth; clearButton.disabled = locked || isBlank(drawing.ops);
     for (const b of el.querySelectorAll('[role=radio]')) b.disabled = locked;
@@ -433,20 +437,20 @@ export function mountLienzo(host, { log = '', send = () => {}, fill = true, shap
   function layout() {
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
-    const T = tools.box.children.length, C = colors.length > 1 ? colors.length : 0, more = mouse ? 1 : 0;
+    const T = tools.box.children.length, C = colors.length > 1 ? colors.length : 0, extra = mouse ? 1 : 0, plus = more.length ? 1 : 0;
     modes.hidden = !mouse; board.classList.toggle('con-modo', mouse);
     let best = null;
     const offer = (o) => { const w = Math.floor(Math.min(o.w, (o.tall * SHEET.w) / SHEET.h)), score = Math.log(w) * 100 + Math.min(o.t, 56) * 0.55 + Math.max(0, o.t - 56) * 0.2 + (o.plus ?? 0); if (w > 120 && (!best || score > best.score)) best = { ...o, w, score }; };
     for (const [t, gap] of [[76, 10], [70, 10], [64, 10], [60, 10], [56, 6], [52, 6], [48, 6], [44, 6], [44, 4]]) {
       const side = 2 * gap, run = (n) => n * t + Math.max(0, n - 1) * gap;
       // debajo: en seis columnas, o en dos filas largas
-      if (run(6) + RING <= W) offer({ kind: 'abajo', t, gap, across: 6, w: W, tall: H - run(2 + Math.ceil(C / 6)) - side - 8 });
-      if (run(Math.max(T + 5 + more, C)) + 3 * gap + RING <= W) offer({ kind: 'tira', t, gap, across: C, w: W, tall: H - run(C ? 2 : 1) - side });
+      if (run(6) + RING <= W) offer({ kind: 'abajo', t, gap, across: 6, w: W, tall: H - run(2 + Math.ceil(C / 6) + plus) - side - 8 });
+      if (!plus && run(Math.max(T + 5 + extra, C)) + 3 * gap + RING <= W) offer({ kind: 'tira', t, gap, across: C, w: W, tall: H - run(C ? 2 : 1) - side });
       // todo junto a un lado, en tres columnas: con ratón o panel se prefiere, que es lo que menos hay que recorrer para cambiar de color
-      const rows = [Math.ceil(T / 3), 1, Math.ceil(C / 3), 1, more].filter(Boolean);
+      const rows = [Math.ceil(T / 3), 1, Math.ceil(C / 3) + plus, 1, extra].filter(Boolean);
       if (rows.reduce((sum, n) => sum + run(n), side * (rows.length - 1)) + RING <= H) offer({ kind: 'lado', t, gap, across: 3, w: W - run(3) - side - RING, tall: H, plus: mouse ? 10 : 0 });
       // a los dos lados: los móviles tumbados
-      for (const right of C ? [2, 3] : [0]) if (run(Math.max(Math.max(T, 5) + more, right && Math.ceil(C / right))) + RING <= H) offer({ kind: 'lados', t, gap, across: right, w: W - run(2) - side - (right ? run(right) + side : 0) - RING, tall: H });
+      for (const right of C ? [2, 3] : [0]) if (run(Math.max(Math.max(T, 5) + extra, right && Math.ceil(C / right) + plus)) + RING <= H) offer({ kind: 'lados', t, gap, across: right, w: W - run(2) - side - (right ? run(right) + side : 0) - RING, tall: H });
     }
     best ??= { kind: 'abajo', t: 44, gap: 6, across: 6, w: Math.min(W, 240) };
     for (const kind of ['abajo', 'tira', 'lado', 'lados']) board.classList.toggle(`es-${kind}`, kind === best.kind);

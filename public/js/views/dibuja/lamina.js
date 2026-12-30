@@ -6,6 +6,7 @@
 //     load(log)                   otro dibujo, ya hecho hasta donde esté
 //     replay({ ms }) → Promise    se borra y se vuelve a dibujar deprisa. true si ha llegado al final
 //     finish()                    de golpe hasta el final
+//     still()                     lo mismo, y sin el lápiz: ya no se dibuja más
 //     drawing · destroy()
 //   }
 //   thumbEl(log, { width, label }) → <canvas>      una miniatura quieta, a ese ancho en puntos de pantalla
@@ -115,7 +116,7 @@ export function mountLamina(host, { log = '', label = 'Dibujo', pencil = true } 
       speed = paper.left() / Math.max(1, reducedMotion() ? Math.min(ms, 2500) : ms);
       return new Promise((done) => { if (!speed) { done(true); return; } replaying = done; go(); });
     },
-    finish,
+    finish, still() { pencil = false; finish(); },
     destroy() { dead = true; drop(); stop(); clearTimeout(rest); sizes.disconnect(); paper.release(); el.remove(); },
   };
 }

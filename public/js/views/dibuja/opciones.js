@@ -2,7 +2,7 @@
 //
 //   Options({ config, subjects, lists, own, voice, onChange(patch) }) → { el, value, set(config) }
 //     Lo que se puede elegir, y cómo se llama, lo dice shared/clasicos/dibuja/opciones.js. onChange recibe solo lo que ha cambiado. set(): lo que dice el servidor, sin avisar
-//     subjects  [{ id, name }]  las materias de la versión de clase: las manda el servidor (content/ no se sirve)
+//     subjects  [{ id, name, words }]  las materias de la versión de clase: las manda el servidor (content/ no se sirve). words: cuántas palabras tiene en cada curso; con pocas, no sale
 //     lists     [{ id, name }]  las listas del profe de esa clase; sin ellas, no sale
 //     own       el curso de su clase: es el que sale marcado mientras no se elija otro
 //     voice     false: sin «En voz alta»
@@ -12,6 +12,7 @@ import { Segmented, Switch, iconNode } from '/js/ui/index.js';
 import { sfx } from '/js/audio/sfx.js';
 import { borronEl, equipoEl } from '/js/art/clasicos/dibuja.js';
 import { ENGLISH, HELPS, LENGTHS, MODES, PACES, TOGETHER, TOPICS_MAX, WORDS, mergeConfig, minutesOf, seatsOf } from '/shared/clasicos/dibuja/opciones.js';
+import { DECK } from '/shared/clasicos/dibuja/mazos.js';
 
 const VERSIONS = [
   { id: 'fun', text: 'Bichos, comida, sitios… y alguna locura', art: ['vivos', 'cuento', 'rico'] },
@@ -28,10 +29,13 @@ const row = (title, node, note = null) => h('div.dib-fila', h('h3', title), node
 
 export function Options({ config: first, subjects = [], lists = [], own = null, voice = true, onChange } = {}) {
   let config = { answer: 'write', ...first };
+  /** ¿Da esa materia para jugar en ese curso? Sin saber el curso, si da en alguno. */
+  const enough = (id, grade = config.grade ?? own) => { const { words } = subjects.find((s) => s.id === id) ?? {}; return !words || (grade ? words[grade - 1] >= DECK.least : words.some((n) => n >= DECK.least)); };
   function change(patch) {
     const next = mergeConfig(config, patch), after = { ...next.config, answer: patch.answer ?? config.answer };
     if (next.problem) return;
     if (after.mode === 'all') after.answer = 'write';
+    if (patch.grade !== undefined) after.topics = after.topics.filter((id) => enough(id, after.grade ?? own));
     const diff = Object.fromEntries(Object.entries(after).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(config[k])));
     if (!Object.keys(diff).length) return;
     config = after; paint(); onChange?.(diff);
@@ -75,7 +79,7 @@ export function Options({ config: first, subjects = [], lists = [], own = null, 
     const { mode, words: kind } = config, school = kind === 'class', people = Math.max(MODES[mode].min, mode === 'teams' ? 6 : 4);
     el.classList.toggle('es-clase', school); topicsBox.hidden = !school;
     words.pick((v) => v.id === kind); modes.pick((id) => id === mode); modeNote.textContent = MODES[mode].text.replace(/[^.?!]$/, '$&.');
-    for (const [id, b, list] of topics) { const on = typeof list === 'number' ? config.list === list : config.topics.includes(id); b.classList.toggle('es-on', on); b.setAttribute('aria-pressed', String(on)); }
+    for (const [id, b, list] of topics) { b.hidden = typeof list !== 'number' && !enough(id); const on = typeof list === 'number' ? config.list === list : config.topics.includes(id); b.classList.toggle('es-on', on); b.setAttribute('aria-pressed', String(on)); }
     topicsNote.textContent = config.list ? '' : config.topics.length ? (config.topics.length >= TOPICS_MAX ? `Ya hay ${TOPICS_MAX}: no caben más.` : '') : 'Si no eliges, un poco de todo.'; topicsNote.hidden = !topicsNote.textContent;
     answerBox.hidden = mode === 'all'; togetherBox.hidden = mode !== 'teams';
     const key = `${mode}·${kind}`;

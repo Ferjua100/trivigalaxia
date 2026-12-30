@@ -26,7 +26,8 @@ const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Pa
 /** La de Clásicos, según los juegos que tenga encendidos. */
 function lineOf(id) {
   if (id !== 'classics') return LINES[id] ?? '';
-  const [cards, chess] = ['cards', 'chess'].map((mode) => control.modeOn(mode));
+  const [draw, cards, chess] = ['draw', 'cards', 'chess'].map((mode) => control.modeOn(mode)), mesa = cards && chess ? 'cartas y ajedrez' : cards ? 'La Última Carta' : chess ? 'ajedrez' : '';
+  if (draw) return `Dibuja y adivina${mesa ? `, ${mesa}` : ', con tu clase'}`;
   return `${cards && chess ? 'La Última Carta y ajedrez' : cards ? 'La Última Carta' : chess ? 'Ajedrez' : 'Juegos de mesa'}, con tus amigos`;
 }
 

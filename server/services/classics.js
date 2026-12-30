@@ -41,7 +41,7 @@ export default function createClassicsService(ctx) {
     trimGames: db.prepare('DELETE FROM classic_games WHERE user_id = ? AND id <= (SELECT id FROM classic_games WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)'),
     winsToday: db.prepare('SELECT COUNT(*) FROM classic_games WHERE user_id = ? AND day = ? AND paid_win = 1').pluck(),
     lastGames: db.prepare(`SELECT ended_at AS endedAt, variant, players, won, left_cards AS leftCards, points, calc_right AS calcRight, calc_total AS calcTotal
-      FROM classic_games WHERE user_id = ? AND reason <> '${LEFT}' AND game <> 'chess' ORDER BY id DESC LIMIT ?`),      // las de ajedrez salen aparte (chess.mine)
+      FROM classic_games WHERE user_id = ? AND reason <> '${LEFT}' AND game = 'cards' ORDER BY id DESC LIMIT ?`),      // las de ajedrez salen aparte (chess.mine); de dibujar no hay lista
     together: db.prepare('SELECT games, ops FROM classic_pairs WHERE user_id = ? AND rival_id = ? AND day = ?'),
     addTogether: db.prepare('INSERT INTO classic_pairs (user_id, rival_id, day, games, ops) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, rival_id, day) DO UPDATE SET games = games + excluded.games, ops = ops + excluded.ops'),
     otherDays: db.prepare('DELETE FROM classic_pairs WHERE day <> ?'),
@@ -71,13 +71,14 @@ export default function createClassicsService(ctx) {
   const sides = new Map();
   let pairsDay = null;
 
-  const played = ({ acts = 0 }) => acts >= PRIZES.real.acts;
+  /** ¿Ha jugado de verdad? Dibujando bastan tres dibujos: en una partida corta no toca más. */
+  const played = ({ acts = 0 }, game) => acts >= (PRIZES[game]?.acts ?? PRIZES.real.acts);
   const NOBODY = Object.freeze({ games: 0, ops: 0 });
   const togetherToday = (userId, rival, day) => (rival === null ? NOBODY : sql.together.get(userId, rival, day) ?? NOBODY);
   /** Con quién juega, si es como si fueran dos: la otra única persona que ha jugado de verdad o, si no la hay, la que más. null: ha jugado más gente. */
-  function onlyRival(userId, table) {
+  function onlyRival(userId, table, game) {
     const others = table.filter((p) => p.userId !== userId && Number.isInteger(p.userId)).sort((a, b) => (b.acts ?? 0) - (a.acts ?? 0));
-    return others.length && !(others.length > 1 && played(others[1])) ? others[0].userId : null;
+    return others.length && !(others.length > 1 && played(others[1], game)) ? others[0].userId : null;
   }
   /** Por sus operaciones, cada una según su curso. Si pasa de `max`, se pagan las mejores. */
   function calcPay(byLevel = [], max = PRIZES.calc.perGame) {
@@ -93,12 +94,14 @@ export default function createClassicsService(ctx) {
   /** Qué le toca de acabar y de ganar, y por qué no (clave de UNPAID). A quien se va no se le explica nada. */
   function deserves(person, match) {
     const { durationMs, winners, people, day } = match;
-    const won = !person.left && winners.includes(person.seat), others = people.filter((p) => p !== person && played(p)), minutes = durationMs / 60_000, none = { won, real: false, rival: null };
+    const won = !person.left && winners.includes(person.seat), others = people.filter((p) => p !== person && played(p, match.game)), minutes = durationMs / 60_000, none = { won, real: false, rival: null };
     if (person.left) return { ...none, paid: { play: false, win: false, why: null } };
     if (minutes < PRIZES.short.minutes) return { ...none, paid: { play: false, win: false, why: 'tiny' } };
-    if (!played(person)) return { ...none, paid: { play: false, win: false, why: 'few' } };
+    if (!played(person, match.game)) return { ...none, paid: { play: false, win: false, why: match.game === 'draw' ? 'fewDraw' : 'few' } };
     // si solo dos han jugado de verdad, sean cuantas sean las sentadas, cuenta lo que ya hayan cobrado hoy juntos. En ajedrez siempre son dos, aunque la otra persona apenas mueva
-    const real = minutes >= PRIZES.real.minutes, rival = match.game === 'chess' ? ctx.services.chess.rivalOf(person, match) : others.length === 1 ? others[0].userId : null, together = togetherToday(person.userId, rival, day).games;
+    // y dibujando a dúo, también es siempre la otra persona
+    const pair = match.game === 'draw' && match.table.length === 2 ? match.table.find((p) => p.userId !== person.userId)?.userId ?? null : null;
+    const real = minutes >= PRIZES.real.minutes, rival = match.game === 'chess' ? ctx.services.chess.rivalOf(person, match) : pair ?? (others.length === 1 ? others[0].userId : null), together = togetherToday(person.userId, rival, day).games;
     if (together >= PRIZES.pair.playPerDay) return { won, real, paid: { play: false, win: false, why: 'pair' }, rival, beat: real && won };
     if (!real) return { won, real, paid: { play: true, win: false, why: 'short' }, rival };
     const why = !won ? null : !others.length ? 'rival' : rival !== null && together >= PRIZES.pair.winPerDay ? 'pair' : sql.winsToday.get(person.userId, day) >= PRIZES.win.perDay ? 'wins' : null;
@@ -116,10 +119,11 @@ export default function createClassicsService(ctx) {
     if (!changes) return null;
     const chess = game === 'chess' ? ctx.services.chess : null, ended = !chess || chess.ended(reason);
     chess?.record(person, match);
-    const mate = calcBy ? onlyRival(userId, match.table) : null, prize = real ? PRIZES.play : PRIZES.short, moves = chess && real && paid.play ? Math.min(acts, PRIZES.chess.maxActs) * PRIZES.chess.perAct : 0;
-    const ops = calcPay(calcBy, mate === null ? undefined : PRIZES.pair.calcPerDay - togetherToday(userId, mate, day).ops), coins = Math.round(ops.coins + moves + (paid.play ? prize.coins : 0) + (paid.win ? PRIZES.win.coins : 0));
+    const mate = calcBy ? onlyRival(userId, match.table, game) : null, prize = real ? PRIZES.play : PRIZES.short, moves = chess && real && paid.play ? Math.min(acts, PRIZES.chess.maxActs) * PRIZES.chess.perAct : 0;
+    const words = game === 'draw' && real && paid.play ? Math.min((counts.guessed ?? 0) + (counts.understood ?? 0), PRIZES.draw.maxWords) * PRIZES.draw.perWord : 0;
+    const ops = calcPay(calcBy, mate === null ? undefined : PRIZES.pair.calcPerDay - togetherToday(userId, mate, day).ops), coins = Math.round(ops.coins + moves + words + (paid.play ? prize.coins : 0) + (paid.win ? PRIZES.win.coins : 0));
     if (ops.cut && !left) paid.why ??= 'pair';
-    const xp = Math.round(ops.xp + moves + (paid.play ? prize.xp : 0) + Math.min(side, PRIZES.side.perGame) * PRIZES.side.xp);
+    const xp = Math.round(ops.xp + moves + words + (paid.play ? prize.xp : 0) + Math.min(side, PRIZES.side.perGame) * PRIZES.side.xp);
     let rewards = coins || xp ? ctx.services.rewards.grant(userId, { coins, xp }, { reason: REASON, gameCoins: true }) : emptyRewards();
     sql.paidGame.run(rewards.coins, rewards.xp, userId, gameId);
     if (paid.play && rival !== null) sql.addTogether.run(userId, rival, day, 1, 0);
@@ -135,6 +139,7 @@ export default function createClassicsService(ctx) {
       add('cl:games'); add(`cl:${game}:games`);
       if (counted) { add('cl:wins'); add(`cl:${game}:wins`); if (!chess) add(`cl:${game}:wildwins`, counts.wildwins); }
       if (chess) chess.counts(person, match, paid);      // los suyos
+      else if (game === 'draw') ctx.services.draw?.counts(userId, counts, paid);
       else { add(`cl:${game}:calls`, counts.calls); add(`cl:${game}:caught`, counts.caught); add(`cl:${game}:doubts`, counts.doubts); }
       if (players >= BIG) add(`cl:${game}:big`);
       if (calc?.total >= CLEAN && calc.right === calc.total) add('cl:calc:clean');
@@ -203,6 +208,12 @@ export default function createClassicsService(ctx) {
     sides.set(userId, n);
     return { xp: n <= PRIZES.side.perGame ? PRIZES.side.xp : 0 };
   }
+  /** Una palabra pillada en secreto mientras jugaba otro equipo: se dice ya y se cobra al final (`side`). No es cálculo. */
+  function noteSecret(userId) {
+    const n = (sides.get(userId) ?? 0) + 1;
+    sides.set(userId, n);
+    return { xp: n <= PRIZES.side.perGame ? PRIZES.side.xp : 0 };
+  }
   function trackOf(userId, grade) {
     const row = sql.track.get(userId);
     return row && row.grade === grade && levelsFor(grade).includes(row.base) ? { base: row.base, level: row.level, step: row.step } : null;
@@ -242,10 +253,11 @@ export default function createClassicsService(ctx) {
 
   /** Lo de las cartas y, si hay algo, `chess`: { games, lessons, mates, takes }. De ajedrez no se dice cuántas se han ganado: ni aquí ni en ningún sitio que vea otra persona. */
   function records(userId) {
-    const n = counters().getCounters(userId), chess = ctx.services.chess?.stats(userId);
+    const n = counters().getCounters(userId), chess = ctx.services.chess?.stats(userId), draw = { games: n['cl:draw:games'] ?? 0, guessed: n['cl:draw:guessed'] ?? 0, understood: n['cl:draw:understood'] ?? 0 };
     return {
       played: n['cl:cards:games'] ?? 0, won: n['cl:cards:wins'] ?? 0, calcRight: n['cl:calc:right'] ?? 0, bestCalcStreak: n['cl:calc:streak'] ?? 0,
       ...(chess && Object.values(chess).some((x) => x > 0) && { chess }),
+      ...(Object.values(draw).some((x) => x > 0) && { draw }),
     };
   }
   /** Las que se le resisten, con su truco; la última fallada, primero. Una guardada por otra versión que ya no se entienda no sale. */
@@ -279,5 +291,5 @@ export default function createClassicsService(ctx) {
     key: v.string(body.key, 'operación', { min: 1, max: 40, field: 'key' }), value: v.int(body.value, 'resultado', { min: 0, max: VALUE_MAX, field: 'value' }),
   });
 
-  return { settle, noteCalc, noteSide, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
+  return { settle, noteCalc, noteSide, noteSecret, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
 }

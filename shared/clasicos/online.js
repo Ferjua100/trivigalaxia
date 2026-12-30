@@ -23,6 +23,7 @@ export const CLASSICS_MODE = 'classics';
 export const CLASSIC_GAMES = freezeAll({
   cards: { id: 'cards', slug: 'cartas', name: 'La Última Carta', mode: 'cards', client: 1, variants: ['classic', 'calc'] },
   chess: { id: 'chess', slug: 'ajedrez', name: 'Ajedrez', mode: 'chess', client: 2, variants: ['classic'] },
+  draw: { id: 'draw', slug: 'dibuja', name: 'Dibuja y adivina', mode: 'draw', client: 3, variants: [] },
 });
 /** El juego de una dirección (`/clasicos/:juego/crear`). null si no existe: se vuelve al menú. */
 export const gameBySlug = (slug) => Object.values(CLASSIC_GAMES).find((game) => game.slug === slug) ?? null;
@@ -33,11 +34,13 @@ export const C2S = freezeAll({
   session: 'tb_session_get', create: 'tb_create', join: 'tb_join', watch: 'tb_watch', resume: 'tb_resume', leave: 'tb_leave',
   config: 'tb_config', start: 'tb_start', kick: 'tb_kick', level: 'tb_level', again: 'tb_again', here: 'tb_here', finish: 'tb_finish', mute: 'tb_mute',
   invite: 'tb_invite', inviteReply: 'tb_invite_reply', queue: 'tb_queue', queueLeave: 'tb_queue_leave', emote: 'tb_emote', act: 'tb_act',
+  me: 'tb_me', tell: 'tb_tell', class: 'tb_class', classDo: 'tb_class_do',      // mesas de una clase (docs/DIBUJA.md §4)
 });
 /** Del servidor. Los errores llegan como siempre: `{ t:'error', rid, code, message, details }`. */
 export const S2C = freezeAll({
   session: 'tb_session', room: 'tb_room', left: 'tb_left', did: 'tb_did',
   invite: 'tb_invite', inviteSent: 'tb_invite_sent', inviteResult: 'tb_invite_result', queue: 'tb_queue', emote: 'tb_emote',
+  called: 'tb_called', classAll: 'tb_class_all', classOne: 'tb_class_one',
 });
 
 /** La forma de un `rid`: `t` + seis letras de esta carga de página + `-` + contador. */
@@ -108,6 +111,9 @@ export const ERRORS = freezeAll({
   game_in_progress: 'La partida ya ha empezado y no se puede mirar.', wrong_phase: 'Eso solo se puede hacer antes de empezar.',
   not_now: 'Eso ahora no toca.', not_your_turn: 'Todavía no te toca.', not_playable: 'Esa carta ahora no vale.', color: 'Elige un color.',
   illegal: 'Esa jugada no vale.', promo: 'Elige en qué se convierte tu peón.',
+  no_class: 'Para jugar necesitas estar en una clase. Pídele el código a tu profe.', other_class: 'Esa mesa es de otra clase.',
+  other_table: 'En esa mesa juega quien ha puesto tu profe. Pregúntale cuál es la tuya.',
+  class_wait: 'Se juega cuando tu profe abre las mesas.', class_off: 'Así lo ha puesto tu profe por ahora. ¡Hay más juegos!',
   stale: 'La mesa ya ha cambiado.', emote_wait: 'Mientras calcula, solo ánimos.',
 });
 /** Dos frases que no salen solas de su código. */
@@ -115,8 +121,9 @@ export const ALREADY_ELSEWHERE = 'Ya estás en otra mesa. Recarga la página par
 export const LEVEL_TOO_LOW = 'Elige desde un curso menos que el tuyo.';                             // validation de tb_level, `details.field: 'level'`
 /** Por qué deja de estar en una mesa (`tb_left.reason`). null: no hace falta decir nada. */
 export const LEFT = freezeAll({
-  left: null, kicked: 'Quien manda te ha sacado de esta sala.', closed: 'La sala se ha cerrado.', idle: 'La sala se ha cerrado porque nadie la usaba.',
+  left: null, kicked: 'Quien manda te ha sacado de esta sala.', moved: 'Tu profe te ha sacado de esta mesa. Mira si te ha puesto en otra.', closed: 'La sala se ha cerrado.', idle: 'La sala se ha cerrado porque nadie la usaba.',
   mode_off: 'Así lo ha puesto tu profe por ahora. ¡Hay más juegos!', elsewhere: 'Has seguido la partida en otro sitio.', not_allowed: 'Ahora no puedes jugar en línea.',
+  class: 'Esa mesa es de una clase en la que ya no estás.', teacher: 'Tu profe ha cerrado la mesa. Lo que habías hecho cuenta.',
   no_watch: 'Quien manda ha elegido que esta partida no se pueda mirar.',
   lost: 'El juego se ha actualizado y esta mesa no se ha podido guardar. ¡Lo sentimos! Podéis empezar otra.',
   broken: 'Esta mesa se ha estropeado. ¡Lo sentimos! Lo que habíais hecho cuenta.', timeout: 'No quedaba nadie en la mesa y se ha cerrado. Lo que habíais hecho cuenta.',
@@ -141,6 +148,7 @@ export const LIMITS = freezeAll({
 export const RATES = freezeAll({
   create: { windowMs: MINUTE, max: 10 }, join: { windowMs: MINUTE, max: 20 }, config: { windowMs: 10 * SECOND, max: 20 }, invite: { windowMs: MINUTE, max: 12 },
   emote: { windowMs: 10 * SECOND, max: 5 }, act: { windowMs: 10 * SECOND, max: 40 },
+  class: { windowMs: 10 * SECOND, max: 40 },      // lo que manda el profe con toda la clase delante
 });
 /** Tiempos de la mesa, en milisegundos. Los del juego los da su adaptador. */
 export const TABLE_TIMES = freezeAll({
@@ -152,10 +160,12 @@ export const TABLE_TIMES = freezeAll({
   aloneMaxMs: 3 * MINUTE,            // … y cuándo se termina sola
   emptyMs: 3 * MINUTE,               // nadie conectado con la partida en marcha: se paga y se cierra
   againMs: 10 * SECOND, againAllMs: 3 * SECOND,      // revancha: desde que hay dos que sí; y si ya lo han dicho todos los que están
+  againStayMs: 30 * SECOND,          // … y donde sigue toda la mesa (`stay`, en el adaptador), mientras alguien no haya contestado: que dé tiempo a ver la galería
   lobbyIdleMs: 30 * MINUTE, finishedMs: 10 * MINUTE, quickFinishedMs: 90 * SECOND,      // cuándo se borra la mesa
   bankLagMs: 500,                    // reloj por persona: cortesía por la red
   askHereMs: 5 * MINUTE, giveUpMs: 6 * MINUTE,      // sin reloj: «¿Sigues ahí?», y el turno por perdido
   inviteMs: MINUTE,
+  stopMaxMs: 10 * MINUTE,            // parada por el profe: como mucho esto, por si se le olvida
   queueFull: 4, queueMs: 6 * SECOND, queueOtherMs: 20 * SECOND, queueNobodyMs: MINUTE,  // cola: con cuatro, ya; con menos, a los 6 s; hay gente en la otra; no hay nadie
   restartMaxMs: 15 * MINUTE, restartWaitMs: 30 * SECOND, resumeTurnMs: 10 * SECOND,     // al volver el servidor: más tarde se pierde; se espera a todos; lo que recupera quien jugaba
   calmMs: 4 * SECOND,                // tras un fallo, solo ánimos durante este rato

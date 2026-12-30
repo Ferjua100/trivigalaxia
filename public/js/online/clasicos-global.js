@@ -1,4 +1,4 @@
-// TriviGalaxia — avisos GLOBALES de «Clásicos»: invitaciones de amigos y «¡Tu partida sigue en marcha!» (docs/CLASICOS.md §2.2 y §7). Lo carga una vez
+// TriviGalaxia — avisos GLOBALES de «Clásicos»: invitaciones de amigos, «¡Tu partida sigue en marcha!» (docs/CLASICOS.md §2.2 y §7) y «Tu mesa», la que reparte el profe (docs/DIBUJA.md §14.3). Lo carga una vez
 // online/global.js y va en cada arranque: es pequeño, y el cliente de las mesas no se trae hasta que hace falta. Nunca en mitad de una partida.
 import { h, useCss, wait } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
@@ -8,6 +8,7 @@ import { sfx } from '/js/audio/sfx.js';
 import { toast } from '/js/ui/toast.js';
 import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
+import { api } from '/js/core/api.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from './room-client.js';
 import { busyPlaying, onBusy } from './global.js';
@@ -81,11 +82,12 @@ function onInvite(inv) {
 
 /* ---------- «¡Tu partida sigue en marcha!» ---------- */
 let table = null;
+const KEPT = { cards: 'Te guardamos el sitio y las cartas.', chess: 'Te guardamos el sitio.', draw: 'Te guardamos el sitio y el dibujo.' };
 /** Donde ya se cuenta o sobra: los menús de Clásicos y del ajedrez, la mesa y mientras se busca gente (al encontrarla se va a la mesa). */
 const THERE = /^\/(clasicos(\/mesa\/.*|\/[^/]+\/rapida)?|ajedrez)$/;
 function setTable(t) {
   table = t && ['playing', 'paused'].includes(t.phase ?? 'playing') && t.you?.seat !== null ? t.code : null;
-  volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: t.game === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.', path: [TABLE, { params: { code: table } }], there: THERE });
+  volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: KEPT[t.game] ?? KEPT.cards, path: [TABLE, { params: { code: table } }], there: THERE });
 }
 
 /* ---------- la sala de espera que se quedó abierta ---------- */
@@ -96,21 +98,58 @@ async function setAside(code) {
   if (aparte !== code) salaAparte(code);
 }
 
+/* ---------- «Tu mesa»: el profe ha repartido la clase ---------- */
+// Una banda en cualquier pantalla. Con una partida a medias espera a que acabe; se quita al entrar o si esa mesa se cierra, y eso lo sabe el servidor: aquí se le pregunta.
+const LOOK = 15_000;
+let called = null, mesa = null, looking = 0, last = null;      // called: { code, sign } · mesa: la banda · last: la última sala en la que ha estado
+const atTable = (code) => (router.coming?.path ?? router.current?.path) === `/clasicos/mesa/${code}`;
+/** Jugando de verdad: en la espera de otra mesa, o en la suya ya cerrada, sí se le dice. */
+const playing = () => busyPlaying() && !((router.coming ?? router.current)?.name === 'clasicos-sala' && (!last || last.phase === 'lobby'));
+function hideMesa() { mesa?.remove(); mesa = null; clearInterval(looking); looking = 0; }
+function setCalled(next) { if (next?.code !== called?.code) hideMesa(); called = next ?? null; if (called) showMesa().catch(() => {}); }
+/** ¿Sigue siendo la suya? Si el profe la ha cambiado, la nueva; sin red, se queda la que había. */
+async function askMine() {
+  const before = called, mine = await api.get('/draw', { silent401: true }).then((r) => r.groups.map((g) => g.mine).find(Boolean) ?? null, () => before);
+  if (called === before && mine?.code !== before?.code) setCalled(mine);
+}
+async function showMesa() {
+  if (!called || mesa || playing() || !session.authed || atTable(called.code)) return;
+  const [{ tuMesaEl }, { SIGNS }] = await Promise.all([import('/js/views/dibuja/fuera.js'), import('/shared/clasicos/dibuja/opciones.js'), useCss('/css/views/dibuja-fuera.css'), useCss('/css/views/dibuja-arte.css')]);
+  if (!called || mesa || playing() || atTable(called.code)) return;      // mientras se traía puede haber empezado algo
+  const { code, sign } = called;
+  mesa = tuMesaEl({ icon: SIGNS[sign] ? sign : 'juegos', name: SIGNS[sign] ?? code, onGo: () => { hideMesa(); router.navigate(TABLE, { params: { code }, replace: /^clasicos-(cola|sala)$/.test(router.current?.name) }); } });
+  document.body.append(mesa); sfx.play('notify');
+  looking = setInterval(askMine, LOOK);
+}
+/** Al cambiar de pantalla y al acabar otra partida: se pregunta antes de volver a enseñarla, por si ya no está. */
+async function mesaAgain() {
+  if (!called) return;
+  if (atTable(called.code) || playing()) { hideMesa(); return; }
+  if (!mesa) { await askMine(); await showMesa(); }
+}
+
 export function initClassicsGlobal() {
   if (started) return;
   started = true;
   rc.on('tb_invite', (m) => onInvite(m.invite));
   rc.on('tb_session', (m) => {
     setTable(m.table);
+    if (m.called) setCalled(m.called); else if (!m.table) setCalled(null);
     if (m.table?.mine && m.table.phase === 'lobby') setAside(m.table.code).catch(() => {});      // si el sitio lo lleva otra pestaña, no: se lo quitaría
     if (m.canRooms === false || m.on === false) { waiting.clear(); closeCard(); return; }      // se ha apagado: las que quedaran ya no valen
     for (const inv of m.invites ?? []) onInvite(inv);
   });
+  rc.on('tb_called', (m) => setCalled(m.called));
+  rc.on('tb_room', (m) => {
+    const { code, phase, you, draw } = m, was = last?.phase; last = { phase, batch: draw?.batch === true, seated: you?.seat != null };
+    if (code === called?.code && last.seated) setCalled(null); else if (playing()) hideMesa(); else if (called && phase === 'finished' && was !== 'finished') wait(2500).then(mesaAgain);
+  });
   rc.on('tb_room', (m) => { setTable(m); if (!m.rid && m.phase === 'lobby' && m.you?.seat != null) setAside(m.code).catch(() => {}); });
-  rc.on('tb_left', () => setTable(null));
-  store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard(); setTable(null); } });
+  // si ha salido él de la espera de su mesa, el sitio sigue siendo suyo y se le vuelve a ofrecer
+  rc.on('tb_left', () => { setTable(null); const back = last?.batch && last.seated && last.phase === 'lobby'; last = null; if (called || back) wait(400).then(askMine).then(mesaAgain); });
+  store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard(); setTable(null); setCalled(null); } });
   store.subscribe('meta', (meta) => { const t = meta?.notices?.classics?.table; if (t && !table && !rc.connected) setTable(t); });
-  router.onChange(() => wait(700).then(pump));
-  onBusy(putBack);
+  router.onChange(() => { if (called && atTable(called.code)) hideMesa(); wait(700).then(pump).then(mesaAgain); });
+  onBusy(putBack); onBusy(() => { if (playing()) hideMesa(); });
   if (rc.connected) ws.send('tb_session_get', {}, { queue: false });      // lo que se dijera antes de cargar esto no se oyó
 }

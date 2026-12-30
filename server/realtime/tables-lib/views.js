@@ -19,7 +19,7 @@ export function createViews(hub) {
     return {
       id: m.id, seat: m.seat, name: m.name, avatar: m.avatar, frame: m.frame, guide: m.guide, back: m.back, level: m.level,
       connected: !m.left && (room.phase === 'playing' ? !engine.isAway(m.seat) : m.connected),       // en la partida, a los demás no se les dice hasta los 6 s
-      resting: room.phase === 'playing' && engine.isResting(m.seat), again: m.again, wins: m.wins,
+      resting: room.phase === 'playing' && engine.isResting(m.seat), again: m.again, wins: m.wins, ...hub.extra(room, 'person', m),
     };
   }
   const summaryOf = (room, seat) => { try { return hub.gameOf(room).summary(room.engine.t.state, seat); } catch (err) { ctx.log.error('Clásicos: fallo al resumir la partida:', err); return { acts: 0 }; } };
@@ -46,7 +46,7 @@ export function createViews(hub) {
       windows: now?.windows ?? [], alarmAt: now?.alarmAt ?? null, alone: now?.alone ?? null,
       events: shared.news.events.map((event) => show(event, member.seat)).filter(Boolean), animMs: shared.news.animMs,
       you: { id: member.id, seat: member.seat, host: member.id === shared.host, calcLevel: member.seat !== null && hub.levelsFor(room, member.grade) ? member.base : null, muted: people(room).filter((m) => member.muted.includes(m.key)).map((m) => m.id) },
-      state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null,
+      state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null, ...hub.extra(room, 'room', member),
     };
   }
   /** `mine`: el sitio lo lleva esta conexión, y no otra pestaña. */
@@ -55,7 +55,7 @@ export function createViews(hub) {
     return {
       t: S2C.session, now: ctx.now(),
       table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase, mine: seat.member.conn === conn && seat.member.seat !== null } : null,
-      queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId, conn.tables),
+      queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId, conn.tables), ...hub.teacher.callFor(conn),
     };
   }
   /** Lo que ve quien escribe el código, antes de entrar. `watch`: ahora mismo se puede mirar. */

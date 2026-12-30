@@ -37,8 +37,19 @@ export function GroupView(ctx) {
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
   const sendBtn = Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl, dataset: { act: 'mandar' } });
   const giftBtn = Button({ ...(gameAvailable('crosswords') ? { label: 'Dar un premio', icon: 'regalo' } : { label: 'Dar monedas', icon: 'moneda' }), variant: 'secondary', dataset: { act: 'monedas' }, onClick: () => giveCoins() });
+  // «Dibuja y adivina»: el número son los avisos sin mirar. Con el juego apagado, solo si queda alguno
+  const drawBtn = Button({ label: 'Dibuja y adivina', icon: 'editar', variant: 'secondary', dataset: { act: 'dibuja' }, onClick: () => ctx.navigate(`/mis-clases/${id}/dibuja`) }), drawCount = h('span.chip', { hidden: true });
+  drawBtn.append(drawCount); drawBtn.hidden = true;
+  let drawNotes = 0;
+  function paintDraw() {
+    drawBtn.hidden = !drawNotes && !(gameAvailable('classics') && control.modeOn('draw'));
+    // cuatro botones no caben al lado del nombre en un portátil: con este, todos un poco más pequeños
+    for (const b of actions.querySelectorAll('.btn')) { b.classList.toggle('btn--sm', !drawBtn.hidden); b.classList.toggle('btn--md', drawBtn.hidden); }
+    drawCount.hidden = !drawNotes; drawCount.textContent = String(drawNotes);
+    if (drawNotes) drawBtn.setAttribute('aria-label', `Dibuja y adivina, ${plural(drawNotes, 'aviso', 'avisos')}`); else drawBtn.removeAttribute('aria-label');
+  }
   const actions = h('div.mcp-actions',
-    giftBtn,
+    giftBtn, drawBtn,
     Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase', { query: { nombre: S.group.name } }) }),
     sendBtn);
   actions.hidden = true;
@@ -76,7 +87,9 @@ export function GroupView(ctx) {
     if (wasEmpty) paintJoin();
     paintHead(); students.refreshSoft(); messages.refreshWaiting(); paintAlerts();
   }));
-  onControl(ctx, () => { if (tabs) { students.refreshWaiting(); messages.load(); } });
+  onControl(ctx, () => { paintDraw(); if (tabs) { students.refreshWaiting(); messages.load(); } });
+  paintDraw();
+  ctx.api.get(`/draw/groups/${id}`, { signal: ctx.signal, retries: 0 }).then((r) => { drawNotes = r.notes; paintDraw(); }, () => {});
 
   /* ---------- pintar ---------- */
   function paintHead() {

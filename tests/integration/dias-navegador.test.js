@@ -105,3 +105,34 @@ test('el día de la publicación: un aviso que dejó guardado la versión 13 ens
   assert.doesNotMatch(await words(page, '.inicio-nd'), /primer día/);
   assert.deepEqual(page.fallos, []);
 });
+
+test('al entrar cada día, antes de elegir juego: los días que ha venido y el premio, que se recoge ahí mismo; y no vuelve a salir ese día', OPTS, async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  srv.setNow('2027-01-14T10:30:00Z');
+  const ana = await srv.registerUser({ username: 'Navegante' });
+  srv.db.prepare(`UPDATE users SET login_streak = 11, best_login_streak = 11, last_login_day = '2027-01-07', flags = '{"tutorialDone":true}' WHERE id = ?`).run(ana.id);
+  srv.db.prepare("INSERT INTO daily_state (user_id, day, login_reward_day) VALUES (?, '2027-01-07', 4)").run(ana.id);
+  const claimed = () => srv.services.daily.state(srv.services.users.requireById(ana.id)).loginReward.claimedToday;
+  const coins = () => srv.services.users.requireById(ana.id).coins, before = coins();
+
+  const page = await abrir(t, srv, ana, '#/juegos', { height: 657 }); if (!page) return;
+  await page.waitForSelector('.inicio-nd', { timeout: 30_000 });
+  assert.ok(await page.locator('.cru-juego').count() > 1, 'detrás, los juegos para elegir');
+  await inSight(page, ['.inicio-nd__counter', '.inicio-nd__prize', '.inicio-nd__next', '.inicio-nd .btn']);
+  assert.equal(await words(page, '.inicio-nd__counter'), 'Has venido 12 días');
+  assert.match(await words(page, '.inicio-nd__prize'), /^Tu premio de hoy 150 monedas \+ 2 gemas$/i);
+  await collect(page, claimed);
+  assert.ok(coins() >= before + 150, 'el premio de hoy, cobrado (y lo que toque por los días que lleva)');
+  assert.equal(await page.locator('.inicio-nd, .rewards').count(), 0);
+  await page.waitForFunction(() => !/Tu premio de hoy/.test(document.querySelector('.juegos')?.textContent ?? 'Tu premio de hoy'));
+  // ese día ya no sale más: ni aquí ni en el inicio del Trivial
+  for (const ruta of ['juegos', 'inicio']) {
+    await page.goto('about:blank');
+    await page.goto(`${srv.url}/#/${ruta}`);
+    await page.waitForSelector(ruta === 'juegos' ? '.cru-juego' : '.inicio-daily', { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('.inicio-nd').count(), 0, ruta);
+  }
+  assert.deepEqual(page.fallos, []);
+});

@@ -75,7 +75,7 @@ test('el menú del ajedrez y el de Clásicos dicen a dónde se vuelve, sin bajar
 
   // subiendo a golpe de volver se acaba en los juegos clásicos, sin dar vueltas
   await p.directo('#/ajedrez/leccion/peon');
-  for (const next of ['#/ajedrez/aprender', '#/ajedrez', '#/clasicos', '#/juegos']) { await p.toca('[data-act=volver]'); await p.en(next); }
+  for (const next of ['#/ajedrez/aprender', '#/ajedrez', '#/clasicos', '#/juegos']) { await p.toca('[data-act=volver]'); await p.en(next); await p.waitForTimeout(300); }      // más de 0,7 s entre toque y toque: si no, el segundo no cuenta (volver.js)
   // y aunque se recargue a mitad: atrás, otra pantalla, y al volver no queda repetida la de antes
   await p.directo('#/juegos'); await p.ir('#/clasicos'); await p.ir('#/ajedrez'); await p.reload(); await p.en('#/ajedrez'); await p.goBack(); await p.en('#/clasicos');
   await p.ir('#/clasicos/mias'); await p.toca('[data-act=volver]'); await p.en('#/clasicos'); await p.goBack(); await p.en('#/juegos');
@@ -149,7 +149,7 @@ test('invitar a un amigo desde crear partida: la sala y la ventana, de una vez; 
     await l.toca('[data-act=volver]'); await l.locator('.modal .btn', { hasText: 'Salir' }).click(); await l.en('#/clasicos');
   }
   // rechaza: se dice, y se le puede invitar otra vez
-  await leo.locator('.btn', { hasText: 'Invitar' }).click(); assert.equal(await leo.locator('.btn').isDisabled(), true); await l.toca('.onglobal-invite [data-act=ahora-no]');
+  await leo.locator('.btn', { hasText: 'Invitar' }).click(); await leo.locator('.btn:disabled').waitFor(); await l.toca('.onglobal-invite [data-act=ahora-no]');
   await p.getByText('Leo ahora no puede').waitFor(); await p.foto('rechaza'); await leo.locator('.btn:not(:disabled)', { hasText: 'Invitar' }).waitFor();
   // se conecta Vega: quien iba con el teclado sigue donde estaba
   await p.locator('.cla-invitar__codigo .btn').first().focus(); await open(2, '#/tienda');

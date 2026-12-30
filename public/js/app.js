@@ -111,6 +111,9 @@ router.onChange((info) => {
   setTimeout(() => { announcer.textContent = document.title.replace(/ · TriviGalaxia$/, ''); }, 120);
 });
 
+// en un panel táctil el dedo resbala al apretar: con 5 píxeles el navegador se ponía a arrastrar el enlace (o la imagen) y el clic se perdía
+document.addEventListener('dragstart', (ev) => { if (ev.target.closest?.('a[href], img')) ev.preventDefault(); });
+
 // la sesión caducó (cualquier 401 de la API): a la portada, sin dramas
 window.addEventListener('tg:unauthorized', () => {
   if (!session.authed || session.mocked) return;

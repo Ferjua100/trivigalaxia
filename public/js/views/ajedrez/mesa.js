@@ -388,7 +388,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   (function loop() { beat = setTimeout(() => { if (dead) return; if (room && !document.hidden) tick(); loop(); }, room && !ended && fastClock() ? 100 : 250); }());
   function fastClock() { const c = room.clock; return c?.bank && c.endsAt && c.kind !== 'first' && c.endsAt - now() < 21_000; }
   function focusBoard() { if (anyModalOpen() || panel) return; board.focus(juego?.last?.to ?? (flip() ? 'e7' : 'e2')); }
-  const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } });
+  const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } }, { base: true });
   const offSeen = on(document, 'visibilitychange', () => { if (document.hidden || !room) return; tick(); signAgain(); });
 
   return {

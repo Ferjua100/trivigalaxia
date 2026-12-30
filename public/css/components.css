@@ -204,7 +204,7 @@
   display: flex; flex-direction: column; gap: var(--sp-4);
   padding: clamp(1.2rem, .9rem + 1.6vw, 2rem); padding-top: clamp(1.5rem, 1.1rem + 1.8vw, 2.2rem);
   border-radius: var(--r-2xl);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 30%), var(--surface-solid);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) min(30%, 9rem)), var(--surface-solid);
   border: 3px solid var(--line-strong);
   box-shadow: 0 .55rem 0 rgba(3, 5, 25, .55), var(--sh-3), 0 0 5rem -1rem var(--neb-1), inset 0 2px 0 rgba(255, 255, 255, .2);
   text-align: center;
@@ -217,11 +217,22 @@
 .modal__title { font: 600 var(--fs-2xl)/var(--lh-tight) var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; }
 .modal__body { display: flex; flex-direction: column; gap: var(--sp-3); color: var(--text-dim); font-size: var(--fs-md); min-width: 0; }
 .modal__body > .t-strong, .modal__body strong { color: var(--text); }
-.modal__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; margin-top: var(--sp-1); }
-.modal__actions > .btn { flex: 1 1 9rem; }
-.modal__actions > .btn .btn__label { white-space: nowrap; }
+/* Si la ventana es más alta que la pantalla baja entera por su telón y sus botones se quedan abajo, siempre a la vista: lo demás pasa por
+   debajo y se difumina. Si cabe, no cambia nada. El fondo es el liso (`background-color`) de cada ventana; un pie con el suyo no lo lleva. */
+.modal__actions { position: sticky; bottom: calc(.75rem - var(--sp-4)); z-index: 9; display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; margin-top: var(--sp-1); background-color: inherit; }
+.modal__actions::before {
+  content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--sp-4)) -.75rem -.75rem; border-radius: 0 0 .75rem .75rem; pointer-events: none; background-color: inherit;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--sp-4)); mask-image: linear-gradient(180deg, transparent, #000 var(--sp-4));
+}
+.modal__body :is(a, button, input, select, textarea, [tabindex]) { scroll-margin-bottom: calc(var(--modal-pie, 4rem) + var(--sp-5)); }   /* lo que recibe el foco, por encima del pie (su alto lo pone modal.js) */
+.modal__actions > .btn { flex: 1 1 9rem; min-width: fit-content; }      /* cada uno en un renglón; si dos no caben enteros, uno debajo del otro, y solo si uno no cabe él solo parte su texto */
 .modal__close { position: absolute; top: -.9rem; right: -.9rem; z-index: 2; }
 @media (max-width: 480px) { .modal__close { top: -.7rem; right: -.4rem; } }
+/* pantallas bajas (portátil con la barra del navegador, móvil tumbado): menos aire, y el dibujo de arriba asoma sin salirse de la pantalla */
+@media (max-height: 49rem) {
+  .modal { gap: var(--sp-3); padding-top: 1.5rem; padding-bottom: 1.2rem; }
+  .modal__hero { margin-top: -2.4rem; min-height: 4rem; }
+}
 
 /* ================================================================== */
 /* AVISOS (TOAST)                                                       */
@@ -454,6 +465,11 @@
 .segmented__sub { font: 800 var(--fs-2xs)/1.1 var(--font-body); opacity: .85; }
 .segmented--lg .segmented__opt { min-height: 4.6rem; padding: .5rem 1rem; }
 .segmented--sm .segmented__opt { min-height: max(2.3rem, 44px); padding: .2rem .7rem; font-size: var(--fs-sm); }
+@media (min-width: 56rem) and (max-width: 84rem) { .segmented--sm .segmented__opt { padding-inline: .4rem; } }      /* a dos columnas en un portátil: que quepan las cinco dificultades */
+@media (min-width: 56rem) and (max-width: 99.99rem) {
+  :is(html.large-text, html.dyslexia) .segmented--sm { grid-auto-columns: auto; }
+  :is(html.large-text, html.dyslexia) .segmented--sm .segmented__opt { padding-inline: .2rem; font-size: var(--fs-xs); letter-spacing: 0; word-spacing: 0; }
+}      /* y con letra grande o fácil, cada una según su texto */
 @media (max-width: 480px) { .segmented__opt { padding-inline: .5rem; font-size: var(--fs-sm); } }
 @media (max-width: 380px) { .large-text .segmented--fill .segmented__opt { padding-inline: .15rem; } }      /* cinco opciones en un móvil pequeño con letra grande */
 

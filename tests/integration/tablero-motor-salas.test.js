@@ -262,7 +262,7 @@ describe('premios', () => {
     return end;
   }
   it('terminar y ganar pagan; la cuarta victoria del día, no; y todo queda en el historial', { timeout: 60_000 }, async () => {
-    const own = srv; srv = await startBoardServer({ timings: { ...FAST, secondMs: 20, turnoMs: 3000 } });
+    const own = srv; srv = await startBoardServer({ timings: { ...FAST, secondMs: 20, decideMs: 3000 } });
     try {
       const people = await srv.players(2), [ana, leo] = people;
       const code = await openRoom(ana, [leo], configOf(3, { map: { modo: 'fijo', mapa: 'estelar' }, surprise: false, minis: false }));
@@ -294,7 +294,7 @@ describe('premios', () => {
     } finally { await srv.close(); srv = own; }
   });
   it('partida relámpago, o sin contestar la mitad: solo se cobran las respuestas, y no suma', { timeout: 60_000 }, async () => {
-    const own = srv; srv = await startBoardServer({ timings: { ...FAST, secondMs: 20, turnoMs: 3000 } });
+    const own = srv; srv = await startBoardServer({ timings: { ...FAST, secondMs: 20, decideMs: 3000 } });
     try {
       for (const how of [{ played: false }, { answered: 1 }]) {
         const people = await srv.players(2), [ana, leo] = people, code = await startMatch(ana, [leo], { surprise: false, minis: false, mapa: 'estelar' });

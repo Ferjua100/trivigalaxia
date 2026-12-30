@@ -58,7 +58,8 @@ export function createSeats({ onPerson, onCatch }) {
         const x = seats.get(s), p = L.seats[i], { line, lift, drop, reach, room } = p.turn, at = `${p.x},${p.y},${p.side},${line},${lift},${drop},${reach},${room}`;
         if (at === x.at) return;
         x.at = at; x.li.dataset.side = p.side; x.li.classList.toggle('is-line', line);
-        x.li.style.left = `${p.x}px`; x.li.style.top = `${p.y}px`; for (const [k, v] of Object.entries({ lift, drop, reach, room })) x.li.style.setProperty(`--${k}`, `${v}px`);
+        x.li.style.left = `${p.x}px`; x.li.style.top = `${p.y}px`; x.li.style.setProperty('--z', p.side === 'right' ? order.length - i : 0);      // a la derecha, los de arriba delante: las cartas de uno no tapan el nombre de otro
+        for (const [k, v] of Object.entries({ lift, drop, reach, room })) x.li.style.setProperty(`--${k}`, `${v}px`);
       });
       return small !== L.small;                             // hay que volver a pintar los dorsos de detrás
     },

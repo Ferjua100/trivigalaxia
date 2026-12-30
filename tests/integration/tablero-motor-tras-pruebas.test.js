@@ -34,7 +34,7 @@ describe('irse después de acertar la pregunta final', () => {
   it('mientras se ve la solución: ya no cuenta, y los demás siguen jugando', async (t) => {
     const srv = await setup(t, { timings: { ...SLOW, solucionMs: 800 } }), people = await srv.players(3), code = await startMatch(people[0], people.slice(1), { mapa: 'estelar' });
     const who = await finalQuestion(srv, people, code), rest = people.filter((other) => other !== who), me = idOf(who);
-    for (const one of [who, ...rest]) await right(one);
+    await right(who);
     await until(rest[0], (msg) => msg.game.phase === 'solucion' && msg.game.question.right);
     await ok(who, 'bd_room_leave');
     await until(rest[0], (msg) => pawnOf(msg, me).gone);
@@ -55,19 +55,16 @@ describe('la victoria cuando se van los demás', () => {
     const end = await until(winner, (msg) => msg.room.phase === 'finished');
     assert.deepEqual([end.game.final.reason, end.game.final.winners], ['estrella', [idOf(winner)]]);
   });
-  for (const when of ['pregunta', 'solucion']) {
-    it(`también si se va en «${when}», con la final ya acertada`, async (t) => {
-      const srv = await setup(t), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { mapa: 'estelar' });
-      const who = await finalQuestion(srv, people, code), other = people.find((one) => one !== who);
-      await right(who);
-      if (when === 'solucion') { await right(other); await until(who, phaseIs('solucion')); }
-      assert.equal(last(who).game.phase, when);
-      await ok(other, 'bd_room_leave');
-      const end = await until(who, (msg) => msg.room.phase === 'finished');
-      assert.deepEqual([end.game.final.reason, end.game.final.winners], ['estrella', [idOf(who)]]);
-      inspectAll(people);
-    });
-  }
+  it('también si se va viendo la solución, con la final ya acertada', async (t) => {
+    const srv = await setup(t), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { mapa: 'estelar' });
+    const who = await finalQuestion(srv, people, code), other = people.find((one) => one !== who);
+    await right(who);
+    await until(who, phaseIs('solucion'));
+    await ok(other, 'bd_room_leave');
+    const end = await until(who, (msg) => msg.room.phase === 'finished');
+    assert.deepEqual([end.game.final.reason, end.game.final.winners], ['estrella', [idOf(who)]]);
+    inspectAll(people);
+  });
   it('sin haberla contestado, o fallándola, no gana nadie', async (t) => {
     const srv = await setup(t), people = await srv.players(2), code = await startMatch(people[0], [people[1]], { mapa: 'estelar' });
     const who = await finalQuestion(srv, people, code), other = people.find((one) => one !== who);
@@ -266,5 +263,6 @@ it('la primera vez que sale cada sorpresa se avisa, y solo la primera', { timeou
   const trains = eventsOf(people[0]).filter((event) => event.t === 'tren');
   assert.ok(trains.length > 2);
   assert.deepEqual(trains.map((event) => Boolean(event.first)), trains.map((_, i) => i === 0));
+  assert.ok(trains.every((event) => Number.isInteger(event.train.at) && event.passed), 'lo que pide el tren de una pestaña abierta con la versión 13');
   inspectAll(people);
 });

@@ -146,7 +146,8 @@ progreso de misiones/logros, subida de nivel, cofres.
 
 **Dificultad**: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º), **Experto** o **Automática** (adaptativa, empieza
 en la del curso del jugador; ver `ADAPTIVE`). Se elige antes de cada partida y se recuerda. Afecta a las
-preguntas, al tiempo por pregunta y al multiplicador de recompensas (`DIFFICULTIES`: 25/20/15/20 s y ×1/×1,5/×2/×2,5).
+preguntas, al tiempo por pregunta y al multiplicador de recompensas (`DIFFICULTIES`: 25/20/20/20 s y ×1/×1,5/×2/×2,5). Ninguna baja de
+20 s: Difícil tuvo 15 y, medido con el panel táctil de un portátil, casi todo se iba en leer.
 
 **Experto** (`d = 4`, decisión del dueño): preguntas «para retarse», más allá de 6.º (11+ y adultos), de pensar y nunca de
 trampa. Icono y color propios (cuatro barras violetas). Reglas:
@@ -154,7 +155,7 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
   de dificultad (partidas individuales de todos los modos que la eligen, Campaña, salas privadas, modo clase y Ajustes).
 - La **Automática** solo puede subir hasta Experto en **5.º y 6.º** (3 aciertos seguidos estando en Difícil) y bajar de él
   (2 fallos seguidos). De 1.º a 4.º el tope es Difícil (`autoMaxDifficulty`, decisión del dueño).
-- 20 s por pregunta (más que Difícil: son preguntas de pensar, de varios pasos y algo más largas; el reto está en la
+- 20 s por pregunta (son preguntas de pensar, de varios pasos y algo más largas; el reto está en la
   pregunta, no en leer deprisa; el bonus de velocidad sigue topado en +50 %) y multiplicador ×2,5 en puntos, monedas y XP.
 - **Supervivencia** sube cada 5 aciertos con el mismo tope: hasta Experto en 5.º-6.º y hasta Difícil de 1.º a 4.º, salvo que
   se haya elegido Experto a mano. El **jefe** de la Campaña solo tiene preguntas de Experto si se

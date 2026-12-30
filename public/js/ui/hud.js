@@ -129,42 +129,60 @@ export function setMedia(el, q) {
   el.classList.toggle('has-sound', !!q?.sound);
 }
 
+/** De aquí para arriba hay reparto por alto (css/hub.css, «Pantallas bajas»): ni un móvil de pie ni uno tumbado. */
+const WIDE = '(min-width: 40.01rem) and (min-height: 30.01rem)';
+
+/* Girar el móvil, o que aparezcan las barras del navegador: una sola escucha para todas las pantallas de partida, y sin agarrarlas. Con una
+   por pantalla, en un portátil (donde la ventana no cambia de tamaño) se quedaban en la memoria todas las que se habían abierto. */
+const screens = new Set();      // WeakRef de cada GameLayout
+let watching = false;
+function watchWindow(el) {
+  screens.add(new WeakRef(el));
+  if (watching) return;
+  watching = true;
+  window.addEventListener('resize', () => { for (const ref of screens) { const screen = ref.deref(); if (screen) screen.fit(); else screens.delete(ref); } });
+}
+
 /**
  * Composición completa de una pantalla de partida (devuélvela tal cual desde la vista: es un `section.view--full`).
  * Columna central de 58rem con la tarjeta y las respuestas, pie con comodines / «Siguiente», y un hueco lateral
- * (mascota) que solo aparece en pantallas anchas. En portátiles de 768 px de alto se compacta sola para que todo quepa.
- * o: { hud (GameHud), main: [QuestionCard, AnswerGrid...], bottom: [nodos], side: nodo, foot: nodo, class }
+ * (mascota) que solo aparece en pantallas anchas. En portátiles se compacta sola para que todo quepa (css/hub.css, «Pantallas bajas»).
+ * o: { hud (GameHud), main: [QuestionCard, AnswerGrid...], bottom: [nodos], side: nodo, foot: nodo, class, fit = true (false: la vista se recoge a su manera) }
  * Propiedades: .col (columna central), .bottom (pie), .side
- * Método: setMedia(q) (image, optionImages, t) en cada pregunta: con imágenes, la pantalla se reparte el alto para que la
- *   imagen salga lo más grande posible y todo quepa sin desplazarse (css/picture.css).
+ * Métodos: setMedia(q) (image, optionImages, t) en cada pregunta: con imágenes, la pantalla se reparte el alto para que la
+ *   imagen salga lo más grande posible y todo quepa sin desplazarse (css/picture.css). fit(): mide ya si cabe y se recoge lo que haga
+ *   falta; sola lo hace al cambiar de tamaño la ventana, la tarjeta, las respuestas o el pie, un fotograma después.
  */
 export function GameLayout(o = {}) {
   const bottom = h('div.gplay__bottom', o.bottom ?? null);
   const col = h('div.gplay__col', o.main ?? null, bottom);
   const side = o.side ? h('div.gplay__side', o.side) : null;
   const el = h('section', { class: ['view--full', 'gplay', o.class] }, o.hud ?? null, h('div.gplay__stage', col, side), o.foot ?? null);
-  el.setMedia = (q) => { setMedia(el, q); refit(); return el; };
+  el.setMedia = (q) => { setMedia(el, q); settled = ''; refit(); return el; };
 
-  // Unir, ordenar y escribir: si no cabe en la ventana (letra grande, barras del navegador, jefe), primero se recoge (is-snug) y, si ni
-  // así, el pie se vuelve opaco (is-cut): lo que hay debajo se ve cortado, y no se pulsa «Comprobar» creyendo tocar una tecla.
-  let frame = 0;
-  function fit() {
-    frame = 0;
+  // Si la pregunta no cabe entera en la ventana (barras del navegador, letra grande, un enunciado largo, el jefe, la explicación…), se recoge
+  // por pasos: `is-snug` y, si ni así, también `is-tight`. Cuánto cede cada cosa lo dice la tabla «Pantallas bajas» de css/hub.css. En un
+  // móvil las de elegir ya van a su medida (css/picture.css), así que ahí solo se recogen las de unir, ordenar, escribir, tocar, reloj y pagar.
+  // En esas, si aún sobra y el pie va pegado abajo, se vuelve opaco (`is-cut`): así no se pulsa «Comprobar» creyendo tocar una tecla.
+  let frame = 0, settled = '';
+  const sizes = () => [window.innerWidth, window.innerHeight, ...[el, ...col.children].map((node) => node.offsetHeight)].join();
+  const fit = el.fit = () => {
     if (!el.isConnected || el.classList.contains('is-keyboard')) return;
     const over = () => el.offsetTop + el.offsetHeight > window.innerHeight + 1;
-    el.classList.remove('is-snug', 'is-cut');
-    if (!el.classList.contains('has-format') || !over()) return;
-    el.classList.add('is-snug');
-    el.classList.toggle('is-cut', over());
-  }
-  function refit() { frame ||= requestAnimationFrame(fit); }
+    const board = el.classList.contains('has-format');
+    el.classList.remove('is-snug', 'is-tight', 'is-cut');
+    if (o.fit === false || !(board || window.matchMedia(WIDE).matches)) return;
+    for (const step of ['is-snug', 'is-tight']) if (over()) el.classList.add(step);
+    if (board && over() && getComputedStyle(bottom).position === 'sticky') el.classList.add('is-cut');
+    settled = sizes();
+  };
+  // Al recogerse cambian los tamaños y el observador avisa otra vez: si todo mide lo que se dejó, no hay nada que volver a probar.
+  const refit = () => { frame ||= requestAnimationFrame(() => { frame = 0; if (settled !== sizes()) fit(); }); };
   if (typeof ResizeObserver === 'function') {
     const observer = new ResizeObserver(refit);
     for (const node of [el, col, bottom, ...col.children]) observer.observe(node);
   }
-  window.addEventListener('resize', function onResize() {      // girar el móvil, o que aparezcan las barras del navegador
-    if (el.isConnected) refit(); else window.removeEventListener('resize', onResize);
-  });
+  watchWindow(el);
   el.col = col; el.bottom = bottom; el.side = side;
   return el;
 }

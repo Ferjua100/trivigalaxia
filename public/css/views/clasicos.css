@@ -69,7 +69,7 @@
 .cla-pronto h2 { margin: .2rem 0 .7rem; font: 600 1.25rem/1.2 var(--font-display); }
 /* cuatro en fila o dos y dos: nunca tres y una. Con más de 34rem de sitio el tercer valor es muy negativo y manda el 25 % */
 .cla-pronto ul { --hueco: .9rem; display: flex; flex-wrap: wrap; gap: var(--hueco); margin: 0; padding: 0; list-style: none; }
-.cla-pronto li { display: flex; flex: 1 1 max(25% - var(--hueco), min(50% - var(--hueco), (34rem - 100%) * 999)); flex-direction: column; align-items: center; gap: .5rem; box-sizing: border-box; min-width: 0; padding: .8rem .4rem .9rem; border: 2px dashed var(--line-strong); border-radius: var(--r-xl); background: rgba(20, 24, 84, .6); text-align: center; }
+.cla-pronto li { display: flex; flex: 1 1 max(25% - var(--hueco), min(50% - var(--hueco), (34rem - 100%) * 999)); flex-direction: column; align-items: center; gap: .5rem; box-sizing: border-box; min-width: min(7.4rem, 100%); padding: .8rem .4rem .9rem; border: 2px dashed var(--line-strong); border-radius: var(--r-xl); background: rgba(20, 24, 84, .6); text-align: center; }
 .cla-pronto__dibujo { display: flex; flex: none; align-items: flex-end; gap: .2rem; } .cla-pronto__dibujo svg { width: auto; height: 3.6rem; } .cla-pronto b { display: block; font: 600 1.15rem/1.2 var(--font-display); } .cla-pronto small { color: var(--text-dim); font: 700 .95rem/1.2 var(--font-body); }
 
 /* ---------- crear partida, y «Cambiar» ---------- */
@@ -117,6 +117,16 @@
 .cla-cola__que { width: 100%; margin-top: .5rem; } .cla-cola__que h2 { margin: 0 0 .4rem; font: 600 1.1rem/1.2 var(--font-display); }
 .cla-cola__oferta:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .8rem 1.1rem; border: 2px solid rgba(255, 209, 102, .6); border-radius: var(--r-xl); background: rgba(62, 48, 70, .75); } .cla-cola__oferta p { margin: 0; font: 700 1.1rem/1.35 var(--font-body); }
 .cla-cola__truco { min-height: 2.8em; margin: .3rem 0 0; color: var(--text-dim); font: 700 1.02rem/1.4 var(--font-body); } .cla-cola__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+/* ordenador bajo: al crear, todo recogido para que se vea hasta «Como en mi casa» */
+@media (min-width: 56rem) and (max-height: 47rem) {
+  .cla-crear { gap: .5rem; } .cla-crear .cla-opciones { gap: .7rem 1rem; } .cla-crear .cla-version { padding-block: .15rem .25rem; } .cla-crear .cla-version__d { width: 6.6rem; } .cla-crear .cla-version b { font-size: 1.4rem; } .cla-crear .cla-version small { font-size: 1rem; }
+  .cla-crear .cla-panel { padding-block: .7rem .5rem; } .cla-crear .cla-partida { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.2rem; align-items: start; } .cla-crear .cla-partida > :is(h2, .cla-casa) { grid-column: 1 / -1; } .cla-crear .con-calculo { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } .cla-crear .con-calculo .cla-partida { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .cla-crear .con-calculo .cla-dos { gap: .6rem; }
+  .cla-crear .cla-casa summary { padding-top: .2rem; } .cla-crear .cla-pie { padding-block: .3rem .7rem; }
+}
+/* ordenador bajo: el dibujo, a la izquierda; así se ve «Dejar de buscar» */
+@media (min-width: 56rem) and (max-height: 47rem) {
+  .cla-cola__centro { grid-template-columns: auto auto; gap: .5rem 2rem; padding: 0 0 .8rem; } .cla-cola__centro > * { grid-column: 2; } .cla-cola__dibujo { grid-area: 1 / 1 / span 8; align-self: center; }
+}
 
 /* ---------- «Partidas» ---------- */
 .cla-mias { display: grid; gap: 1.2rem; align-content: start; } .cla-mias > header h1 { margin: 0; font: 600 var(--fs-2xl)/1.15 var(--font-display); }

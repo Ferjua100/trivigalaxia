@@ -76,11 +76,18 @@
 .cla-final__estado { margin: 0 auto 0 0; color: var(--text); font: 600 1.08rem/1.3 var(--font-display); } .cla-final .cla-pie::before { background: linear-gradient(transparent, #221A58 1.4rem); } .cla-final .cla-pie > .sala-tray { margin: 0; }
 
 /* ---------- tamaños ---------- */
-/* ordenador bajo: que quepa hasta «Mi nivel» */
+/* ordenador bajo: que quepa hasta «Mi nivel» (y con la barra del navegador puesta, el bloque de 47rem) */
 @media (min-width: 64rem) and (max-height: 52rem) {
   .cla-final__podio:has(.cla-puntos) .cla-podio > svg { height: 8rem; } .cla-puntos :is(th, td) { padding-block: .22rem; }
   .cla-espera { gap: .5rem; } .cla-espera .cla-panel { padding-block: .8rem .9rem; } .cla-codigo__b { margin: .7rem 0 .5rem; } .cla-letras > span { flex-basis: 3rem; font-size: 2rem; } .cla-trato .cla-h { margin-bottom: .2rem; } .cla-trato ul { gap: .28rem; } .cla-trato li { font-size: 1rem; } .cla-nivel { margin-top: .5rem; padding-block: .2rem; }
   .cla-espera .cla-pie { padding-block: .3rem .7rem; } .cla-espera .cla-pie .btn--xl { font-size: 1.6rem; } .cla-espera .cla-pie .btn--xl .btn__face { min-height: 3.5rem; } .cla-silla { min-height: 11rem; }
+}
+/* con la barra del navegador puesta: el código, la partida y la gente, en tres columnas; en el final, la copa y tu guía más pequeños */
+@media (min-width: 64rem) and (max-height: 47rem) {
+  .cla-espera__rejilla { grid-template: 'codigo trato gente' minmax(0, 1fr) / minmax(0, 19fr) minmax(0, 20fr) minmax(0, 38fr); gap: .8rem; } .cla-espera .cla-panel { padding: .6rem .9rem .7rem; } .cla-codigo__b { margin: .8rem 0 .6rem; } .cla-sillas { gap: .5rem; } .cla-silla { min-height: 8.4rem; padding-block: .6rem .5rem; } .cla-silla__cara { width: 4.4rem; margin-bottom: .3rem; }
+  .cla-trato__in { grid-template-columns: minmax(0, 1fr); } .cla-trato__cartas { display: none; } .cla-trato ul { gap: .4rem; } .cla-nivel { margin-top: .8rem; padding-left: .6rem; }
+  .cla-final__in { gap: .8rem 1.8rem; padding-top: calc(.6rem + var(--safe-t)); } .cla-final__podio { gap: .3rem; } .cla-final__lado { gap: .6rem; } .cla-podio > svg { height: 20vh; } .cla-final .cla-panel { padding-block: .6rem .7rem; } .cla-lista { gap: .35rem .6rem; }
+  .cla-premio__guia { width: 4.6rem; } .cla-premio__f { margin-top: .4rem; } .cla-buenos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .8rem; } .cla-repasar { margin-top: .5rem; } .cla-todas { margin-top: .2rem; } .cla-todas ul { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .3rem .5rem; } .cla-final .cla-pie { padding-block: .3rem .7rem; }
 }
 @media (max-width: 63.99rem) {
   .cla-final__in { grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 46rem; }

@@ -19,14 +19,48 @@
 .reduce-motion .tb-sor-ghost, .reduce-motion .tb-sor-spin__chev { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tb-sor-ghost, .tb-sor-spin__chev { animation: none; } }
 
-/* ───── juguete: el tren, sus marcas, el billete y la palanca ───── */
-.tb-sor-lever__arm, .tb-sor-pointer > *, .tb-sor-ticket { transform-box: view-box; transform-origin: 0 0; }
-.tb-sor-lever__lamp { opacity: .3; }
+/* ───── juguete: la vía encendida y la apagada, el tren, la palanca y los billetes ───── */
+.tb-sor-lever__arm, .tb-sor-ticket { transform-box: view-box; transform-origin: 0 0; }
+.tb-sor-via > g { transition: opacity .3s; }
+.tb-sor-via__on, .tb-sor-via.is-on .tb-sor-via__off, .tb-sor-foco { opacity: 0; }
+.tb-sor-via.is-on .tb-sor-via__on { opacity: 1; }
+.is-on .tb-sor-bulbs--0 { animation: tb-sor-bulbs 1.6s ease-in-out infinite; }
+.is-on .tb-sor-bulbs--1 { animation: tb-sor-bulbs 1.6s ease-in-out -.8s infinite; }
+@keyframes tb-sor-bulbs { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.tb-sor-lever__lamp { opacity: .22; }
 .is-izquierda .tb-sor-lever__lamp--izquierda, .is-derecha .tb-sor-lever__lamp--derecha { opacity: 1; }
 .tb-sor-ticket { animation: tb-bob 1.9s ease-in-out infinite; }
-.tb-sor-pointer { animation: tb-sor-ghost 1.3s ease-in-out infinite; }
-.reduce-motion .tb-sor-ticket, .reduce-motion .tb-sor-pointer { animation: none; }
-@media (prefers-reduced-motion: reduce) { .tb-sor-ticket, .tb-sor-pointer { animation: none; } }
+.tb-board.is-choosing .tb-sor-ruta { visibility: hidden; }      /* al elegir destino, solo los destinos y el camino de quien elige */
+.high-contrast .tb-sor-via__off { display: none; }      /* la apagada, con el raíl oscuro y el borde blanco del mapa */
+.reduce-motion :is(.tb-sor-ticket, .tb-sor-bulbs) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tb-sor-ticket, .tb-sor-bulbs { animation: none !important; } }
+
+/* a quién lleva y a dónde: caras y nombres → estación. En los botones de la palanca, en fila; en el cartel, cada nombre debajo de su dibujo */
+.tb-sor-viajes { display: flex; flex-wrap: wrap; gap: .35em .9em; }
+.tb-sor-viaje, .tb-sor-viaje > span { display: inline-flex; align-items: center; gap: .3em; min-width: 0; }
+.tb-sor-viaje > span:first-child { flex-wrap: wrap; } .tb-sor-viaje > :not(:first-child) { flex: none; }      /* si no cabe, los nombres bajan debajo de las caras */
+.tb-sor-viaje :is(em, i) { font-style: normal; }
+.tb-sor-viaje__caras { display: inline-flex; padding: .2em; }
+.tb-sor-viaje__cara { width: 1.9em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .14em var(--pc), 0 0 0 .2em #141038; line-height: 0; }
+.tb-sor-viaje__cara + .tb-sor-viaje__cara { margin-inline-start: -.2em; } .tb-sor-viaje__cara:nth-child(n + 4) { margin-inline-start: -.6em; }
+.tb-sor-viaje svg { width: 100%; height: auto; }
+.tb-sor-viaje__pic { flex: none; width: 2em; line-height: 0; }
+/* los dos carteles: la explicación, en medio; a quién ha llevado, sobre la mitad del mapa que se ha quedado en penumbra */
+.tb-sor-cartel { position: absolute; z-index: 24; display: grid; place-items: center; box-sizing: border-box; padding: .7em 1em; border: 3px solid #FFD23F; border-radius: 1.1em; background: #0B0E33; color: #fff; font: 600 clamp(16px, 1.2rem, 25px)/1.15 var(--font-display); text-align: center; box-shadow: 0 .4em 1.4em rgba(3, 5, 28, .55); pointer-events: none; }
+.tb-sor-cartel--izquierda, .tb-sor-cartel--derecha { top: 50%; width: max-content; max-width: calc(var(--cuarto) * 2); translate: -50% -50%; }
+.tb-sor-cartel--izquierda { left: calc(50% + var(--cuarto)); }
+.tb-sor-cartel--derecha { left: calc(50% - var(--cuarto)); }
+.tb-sor-cartel:is(.tb-sor-cartel--izquierda, .tb-sor-cartel--derecha) .tb-sor-viajes { flex-direction: column; gap: .5em; }
+.tb-sor-cartel .tb-sor-viaje { justify-content: center; gap: .7em; } .tb-sor-cartel .tb-sor-viaje i { font-size: 1.6em; color: #FFD23F; }
+.tb-sor-cartel .tb-sor-viaje > span { flex-flow: column; gap: .1em; text-wrap: balance; }
+.tb-sor-cartel .tb-sor-viaje__cara { width: 2.3em; } .tb-sor-cartel .tb-sor-viaje__pic { width: 2.7em; }
+.tb-sor-cartel--explica { inset: 0; margin: auto; width: min(25em, 100% - 1.2em); height: fit-content; max-height: 100%; }
+.tb-sor-cartel.es-de-pie:is(.tb-sor-cartel--izquierda, .tb-sor-cartel--derecha) { left: 50%; max-width: calc(100% - 1em); translate: -50% 0; }
+.tb-sor-cartel--izquierda.es-de-pie { top: auto; bottom: 1em; } .tb-sor-cartel--derecha.es-de-pie { top: 1em; }
+.tb-sor-explica { display: grid; justify-items: center; gap: .35em; }
+.tb-sor-explica svg { width: auto; height: auto; max-width: 100%; max-height: min(15em, 38vh); }
+.tb-sor-explica p { margin: 0; text-wrap: balance; }
+.high-contrast .tb-sor-cartel { background: #000; border-color: #fff; }
 
 /* ───── estelar: la ballena ───── */
 .tb-sor-whale__sway { transform-box: view-box; transform-origin: 0 0; }

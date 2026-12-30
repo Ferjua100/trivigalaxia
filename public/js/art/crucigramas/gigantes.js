@@ -94,10 +94,11 @@ export function giantSpotArt({ map, open, started = false, stars = 0, missing = 
 
 /**
  * Pone el gigante en un mapa ya montado (el `el` de mapArt o de expertMapArt). Va detrás de las paradas en pantalla y después de ellas al
- * moverse con el tabulador. Devuelve lo de giantSpotArt y center(suave), que desliza el mapa hasta él.
+ * moverse con el tabulador. Devuelve lo de giantSpotArt y center(suave), que desliza el mapa hasta él: si no cabe entero a lo alto,
+ * baja hasta el final mientras asome medio gigante, para que se vea también el camino (en el aeropuerto el globo está arriba y los niveles, debajo).
  */
 export function putGiant(mapa, o) {
   const lienzo = mapa.querySelector('.cru-mapa__lienzo'), pieza = giantSpotArt(o), [x, y, s] = GIANT_SPOTS[o.map];
   lienzo.classList.add('con-gigante'); lienzo.append(pieza.el);
-  return { ...pieza, center(suave = false) { mapa.scrollTo({ left: lienzo.offsetWidth * x / W - mapa.clientWidth / 2, top: mapa.scrollHeight - mapa.clientHeight > 60 ? lienzo.offsetHeight * (y - 170 * s) / H - mapa.clientHeight / 2 : 0, behavior: suave ? 'smooth' : 'auto' }); } };
+  return { ...pieza, center(suave = false) { mapa.scrollTo({ left: lienzo.offsetWidth * x / W - mapa.clientWidth / 2, top: mapa.scrollHeight - mapa.clientHeight > 60 ? lienzo.offsetHeight * (y - 170 * s) / H : 0, behavior: suave ? 'smooth' : 'auto' }); } };
 }

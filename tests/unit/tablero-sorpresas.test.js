@@ -87,6 +87,6 @@ test('las tres piezas se cargan y dan mount() y su hoja de estilos; el tren, ade
   const [ballena, orbita, tren] = await Promise.all(['ballena', 'orbita', 'tren'].map((m) => import(`../../public/js/art/tablero/sorpresas/${m}.js`)));
   for (const m of [ballena, orbita, tren]) { assert.equal(typeof m.mount, 'function'); assert.equal(m.css, '/css/tablero-sorpresas.css'); }
   const said = (side, vertical) => tren.leverEl(side, { vertical }).getAttribute('aria-label');
-  assert.equal(said('izquierda'), 'El tren irá por el lazo de la izquierda'); assert.equal(said('derecha'), 'El tren irá por el lazo de la derecha');
-  assert.equal(said('izquierda', true), 'El tren irá por el lazo de arriba'); assert.equal(said('derecha', true), 'El tren irá por el lazo de abajo');
+  assert.equal(said('izquierda'), 'Se enciende la vía de la izquierda'); assert.equal(said('derecha'), 'Se enciende la vía de la derecha');
+  assert.equal(said('izquierda', true), 'Se enciende la vía de arriba'); assert.equal(said('derecha', true), 'Se enciende la vía de abajo');
 });

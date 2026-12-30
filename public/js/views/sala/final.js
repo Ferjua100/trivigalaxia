@@ -55,7 +55,7 @@ export function FinalScreen(env) {
   if (winTeam) sub = `${out?.won ? '¡Ha ganado tu equipo!' : `Ha ganado el ${winTeam.name}.`} ${sub}`;
   ctx.setTitle(title.replace(/[¡!]/g, ''));
 
-  const lumi = createGuide({ size: 128, mood: won || podium ? 'celebrate' : 'happy' });
+  const lumi = createGuide({ size: '100%', mood: won || podium ? 'celebrate' : 'happy' });
   const head = h('header.sala-final__head', h('div.sala-final__lumi', lumi.el), h('div.sala-final__titles', h('h1.sala-final__title', { tabindex: '-1', dataset: { autofocus: '' } }, title), h('p.sala-final__sub', sub), GuideSays(won || podium ? 'win' : 'end')));
 
   /* ---------- clasificación ---------- */

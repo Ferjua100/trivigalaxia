@@ -42,7 +42,7 @@ test('con el pellizco, lo que hay bajo los dedos no se mueve; de una vista a otr
   assert.ok(isInView(view, 250, 200) && !isInView(view, 5, 5));
 });
 
-test('qué hace un toque: con el ratón, lo que hay debajo; con el dedo, si hay duda, se acerca', () => {
+test('qué hace un toque: con el ratón, lo que hay debajo (y si es diminuto, se acerca); con el dedo, si hay duda, se acerca', () => {
   assert.deepEqual(readTouch(map, 150, 100, 0.7), { zone: 1, zoom: 1 });
   assert.deepEqual(readTouch(map, 490, 10, 0.7), { zone: null, zoom: 1 }, 'en el mar no pasa nada');
   const doubt = readTouch(map, 404, 200, 0.7);                     // entre la casilla 6 y el islote
@@ -50,6 +50,10 @@ test('qué hace un toque: con el ratón, lo que hay debajo; con el dedo, si hay 
   const close = readTouch(map, 407, 200, 0.7 * MAP_LIMITS.zoom);
   assert.equal(close.zone, 10, 'ya de cerca, el islote');
   assert.equal(readTouch(map, 407, 200, 1.2, { precise: true }).zone, 10, 'con el ratón, a la primera');
+  const tiny = readTouch(map, 407, 200, 0.7, { precise: true });
+  assert.ok(tiny.zone === 10 && tiny.zoom > 1.4, 'si es diminuto, además se acerca para ver si era ese');
+  assert.deepEqual(readTouch(map, 407, 200, 0.7, { precise: true, canZoom: false }), { zone: 10, zoom: 1 }, 'al pasar por encima, no');
+  assert.deepEqual(readTouch(map, 150, 100, 0.7, { precise: true }), { zone: 1, zoom: 1 }, 'y si es cómoda, el mapa ni se mueve');
   assert.equal(readTouch(map, 404, 200, 0.7, { canZoom: false }).zoom, 1, 'al tope no se pide más');
   assert.ok(hasSmall(map, 0.7) && !hasSmall({ zones: map.zones.slice(0, 9) }, 0.7));
 });

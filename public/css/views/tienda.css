@@ -72,6 +72,11 @@
   .tienda-offer__bubble { display: block; margin-left: calc(-1 * var(--sp-3)); align-self: start; padding-top: .2rem; }
   .tienda-offer__rays { margin-left: 10rem; }
 }
+/* con letra grande o fácil no caben las cinco cosas en un portátil: el bocadillo cede el sitio al nombre, que se partía («Plan/eta») */
+@media (min-width: 72rem) and (max-width: 99.99rem) {
+  :is(html.large-text, html.dyslexia) .tienda-offer:not(.tienda-offer--empty) .stage__body { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'lumi art info cta'; }
+  :is(html.large-text, html.dyslexia) .tienda-offer:not(.tienda-offer--empty) .tienda-offer__bubble { display: none; }
+}
 
 /* ================================================================== */
 /* PESTAÑAS Y SECCIONES                                                */

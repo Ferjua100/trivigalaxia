@@ -28,7 +28,7 @@ export function createPanels(layer, { back = () => {} } = {}) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   layer.addEventListener('click', (e) => { if (e.target === layer) now?.cancel?.(); });
-  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; now.cancel(); } });
+  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; now.cancel(); } }, { base: true });
   return {
     get key() { return key; },
     get open() { return now !== null; },

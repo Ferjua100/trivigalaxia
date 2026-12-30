@@ -10,7 +10,7 @@
 //   TwoDice({ numbers, reach, onPreview, onPick(n) }) → { el, destroy() }       fase `numero`: los dos dados y cuál te quedas
 //   itemShot({ item, phase, roll, reach, goals, exact }) → { id, n?, text, short }|null  el truco que ahora mismo salva la tirada: «¡Con Empujón llegas justo a Cronos!» · «¡Justo a Cronos!»
 //        goals: nombres de lo que ya está a tiro (para «Dos dados») · exact: hay que clavar el número (no, en la partida rápida)
-//   ItemPick({ cards, have, onPick(id) }) → { el, taken(id), destroy() }        con cuál te quedas (fase `mini-objeto`)
+//   ItemPick({ cards, have, onPick(id) }) → { el, taken(id), untake(), destroy() }   con cuál te quedas, de 2 o 3 (fase `mini-objeto`)
 //   itemUsed(host, { id, player, me, ms }) → Promise                            el suceso `objeto`: quién lo usa y qué hace, por encima de todo
 // Los estilos se piden solos. Teclado: 1-6 elige, Intro confirma, Escape cierra.
 import { h, animate, reducedMotion, useCss, wait, fx } from '/js/core/dom.js';
@@ -129,11 +129,11 @@ export function ItemPick({ cards, have = null, onPick }) {
   let gone = null;
   const list = cards.map((id, i) => h('button', { type: 'button', class: ['vo-card', `vo-card--${id}`, id === have ? 'is-mine' : null], dataset: { id }, 'on:click': () => pick(id) },
     h('span.vo-card__art', { aria: { hidden: 'true' } }, itemEl(id, { title: null })), h('b.vo-card__name', ITEMS[id].name), h('span.vo-card__text', ITEMS[id].text),
-    id === have ? h('span.vo-card__tag', 'Ya es tuyo') : null, cards.length > 1 ? h('kbd.kbd.kbd--auto.vo-card__key', { aria: { hidden: 'true' } }, String(i + 1)) : null));
+    id === have ? h('span.vo-card__tag', 'Ya es tuyo') : null, h('kbd.kbd.kbd--auto.vo-card__key', { aria: { hidden: 'true' } }, String(i + 1))));
   const el = h('div', { class: ['vo-cards', `vo-cards--${cards.length}`], role: 'group', aria: { label: 'Objetos' } }, list);
   const show = (id) => { gone = id; for (const c of list) { const on = c.dataset.id === id; c.classList.toggle('is-on', on); c.classList.toggle('is-out', !on); c.disabled = true; } };
   function pick(id) {
-    if (gone || cards.length < 2) { if (cards.length === 1) api.taken(id); return; }
+    if (gone) return;
     show(id); sfx.play('buy'); fx.bump(list.find((c) => c.dataset.id === id));
     onPick?.(id);
   }

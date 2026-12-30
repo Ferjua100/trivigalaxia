@@ -157,14 +157,14 @@ export function createFacts(ctx, parts) {
     });
     return found.sort((a, b) => b[0] / b[1] - a[0] / a[1])[0] ?? null;
   }
-  /** Una persona en unos deberes: Person (§7.2). @param {object} loaded lo de load() */
+  /** Una persona en unos deberes: Person (§7.2). Sin «nombre en clase» va con su apodo: nadie sale en blanco. @param {object} loaded lo de load() */
   function personOf(loaded, person) {
     const { a, tasks } = loaded, due = person.ownDay ?? a.dueDay, stops = {}, sum = (list, name) => list.reduce((n, one) => n + one[name], 0);
     const all = tasks.map((task) => loaded.tries(task, person.userId)), done = person.finishedAt !== null, blind = blindOf(loaded, person), finished = all.map((list) => list.filter((work) => work.finishedAt !== null)).filter((list) => list.length);
     for (const task of tasks) stops[task.id] = stopOf(loaded, person, task);
     const best = finished.map((list) => list.reduce((top, work) => (work.correct > top.correct ? work : top)));
     return {
-      userId: person.userId, alias: person.alias, avatar: person.avatar, username: person.username,
+      userId: person.userId, alias: person.alias ?? person.username, avatar: person.avatar, username: person.username,
       status: done ? 'done' : all.some((list) => list.length) ? 'half' : 'todo', late: done ? person.late : today() > due, dueDay: due, extended: person.ownDay !== null, tailored: a.tailored && person.picks !== null,
       feedback: person.feedback ?? '', feedbackSeen: person.seenAt !== null, excused: person.excusedAt !== null, fast: blind !== null, blind,
       first: done && finished.length ? { right: sum(finished.map((list) => list[0]), 'correct'), total: sum(finished.map((list) => list[0]), 'total') } : null,

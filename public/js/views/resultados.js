@@ -258,8 +258,8 @@ export default async function resultados(ctx) {
     /* ---------- repaso de las preguntas ---------- */
     const review = buildReview(s);
 
-    // Con varias misiones por recoger, los botones bajan junto al marcador para que todo quepa en un portátil.
-    const many = missionRows.length >= 2;
+    // Con misiones por recoger, los premios ya llenan su columna: los botones bajan junto al marcador para que todo quepa en un portátil.
+    const many = missionRows.length > 0;
     root.replaceChildren(top, many
       ? h('div.resultados__main.resultados__main--many', h('div.resultados__lead', hero, actions), h('div.resultados__side', prizes, nextPrize, missionsPanel))
       : h('div.resultados__main', hero, h('div.resultados__side', prizes, nextPrize, missionsPanel, actions)), review);

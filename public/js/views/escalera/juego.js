@@ -254,7 +254,7 @@ export async function ladderGame(ctx, o) {
 
     // la barra y Lumi van juntas en una pieza: así, con imagen en la pregunta (tarjeta y respuestas en dos columnas), cada cosa tiene su fila
     const top = h('div.esc-top', bar, hostEl);
-    const layout = GameLayout({ hud, main: [top, card, crowd, answers], bottom: [aids, confirmBtn, nextBtn, walkBtn, net], class: ['partida-play', 'partida-play--ladder', 'esc'] });
+    const layout = GameLayout({ hud, main: [top, card, crowd, answers], bottom: [aids, confirmBtn, nextBtn, walkBtn, net], class: ['partida-play', 'partida-play--ladder', 'esc'], fit: false });      // se recoge a su manera: data-fit, más abajo
     layout.classList.remove('view--full');
     layout.querySelector('.gplay__stage').append(side);
     root.replaceChildren(layout);

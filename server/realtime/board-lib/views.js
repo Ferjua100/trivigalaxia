@@ -7,8 +7,7 @@
 //   miniFor(room, member)             { t:'bd_mini', … }     solo en las fases `mini-…`
 //   activePlayers(room)               los que siguen en la sala · isPlaying(room): hay una partida en marcha (también eligiendo mapa o en pausa)
 import { BOARD_MODE, S2C } from '../../../shared/tablero/online.js';
-import { whaleStops } from '../../../shared/tablero/mecanicas.js';
-import { hasAllEmblems } from '../../../shared/tablero/reglas.js';
+import { LEVERS, TRAIN_HOME, leverSides, trainRound, whaleStops } from '../../../shared/tablero/mecanicas.js';
 import { describePacks } from '../lib/config.js';
 import { liveSpec, specFor } from './round.js';
 
@@ -42,16 +41,17 @@ export function createViews(hub) {
 
   // ───────── la partida ─────────
 
-  const pawnView = ({ id, cell, emblems, item, hits, points, away, gone, brought }) => ({ id, cell, emblems, item, hits, points, away, gone, brought });
+  const pawnView = ({ id, cell, emblems, item, hits, away, gone, brought }) => ({ id, cell, emblems, item, hits, away, gone, brought });
 
   /** De lo que se lleva apuntado del turno, solo lo que esa fase enseña. */
-  function nowView({ phase, now, trip }) {
+  function nowView(game) {
+    const { phase, now, trip, turn, players } = game;
     if (!now) return null;
     switch (phase) {
       case 'turno': return { retry: now.retry, brought: now.brought, final: false };
       case 'numero': return { item: 'dados', numbers: now.numbers };
       case 'destino': return { roll: now.roll, n: now.n, comet: now.comet, item: now.used, options: now.options.map(({ id, path }) => ({ id, path })) };
-      case 'palanca': return { lever: trip.train.lever, sides: now.sides };
+      case 'palanca': return { lever: trip.train.lever, sides: !game.lastRound && trainRound(trip.round) === trip.round ? leverSides(specFor(game), players, turn) : Object.fromEntries(LEVERS.map((lever) => [lever, []])) };      // cada vez: mientras elige, alguien puede irse o volver, o sonar el reloj de la partida
       case 'planeta': return { packs: now.packs };
       default: return null;
     }
@@ -59,8 +59,8 @@ export function createViews(hub) {
   const showsQuestion = (phase) => ['pregunta', 'solucion', 'ballena-pregunta', 'ballena-segunda', 'ballena-elige'].includes(phase);
   function questionView({ phase, question }) {
     if (!question || !showsQuestion(phase)) return null;
-    const { kind, why, packId, try: tryN, tries, answered, closing } = question;
-    return { kind, why, packId, try: tryN, tries, answered: [...answered], closing, ...(phase === 'solucion' && { right: question.right, next: question.next }) };
+    const { kind, why, packId, try: tryN, tries, answered } = question;
+    return { kind, why, packId, try: tryN, tries, answered: [...answered], ...(phase === 'solucion' && { right: question.right, next: question.next }) };
   }
   const isMini = (phase) => phase.startsWith('mini-');
   const whaleView = ({ whale }) => (whale ? { can: [...whale.can], chosen: Object.keys(whale.choices) } : null);
@@ -96,28 +96,38 @@ export function createViews(hub) {
     };
   }
 
+  /** Para las pestañas abiertas con la versión 13: su tren pide en qué casilla está y a quién le pita. Sin eso se rompía en cada viaje. Se podrá quitar en la 15. */
+  const parked = (train) => ({ ...train, at: TRAIN_HOME[train.lever] });
   const gameView = (room) => {
-    const { game } = room, frozen = room.phase === 'paused' || room.halted;
+    const { game } = room, frozen = room.phase === 'paused' || room.halted, { train } = game.trip;
     return {
-      id: game.id, seq: game.seq, mapa: game.mapa, packs: game.packs, quick: game.quick, trip: game.trip, agenda: game.agenda, clockEndsAt: game.clockEndsAt, lastRound: game.lastRound,
+      id: game.id, seq: game.seq, mapa: game.mapa, packs: game.packs, quick: game.quick, trip: train ? { ...game.trip, train: parked(train) } : game.trip, agenda: game.agenda, clockEndsAt: game.clockEndsAt, lastRound: game.lastRound,
       phase: game.phase, ms: game.ms, endsAt: frozen ? null : game.endsAt, turn: game.turn, players: game.players.map(pawnView), now: nowView(game),
-      question: questionView(game), whale: game.phase.startsWith('ballena-') ? whaleView(game) : null, mini: miniGameView(room), final: game.final, events: game.events,
+      question: questionView(game), whale: game.phase.startsWith('ballena-') ? whaleView(game) : null, mini: miniGameView(room), final: game.final, events: game.events.map((event) => (event.t === 'tren' ? { ...event, train: parked(train), passed: [] } : event)),
     };
   };
 
-  /** Lo suyo de la pregunta. La solución y si ha acertado, cuando esa pregunta se ha cerrado. */
-  function ownQuestion({ phase, question }, id) {
-    const mine = question && showsQuestion(phase) ? question.served[id] : null;
-    if (!mine) return null;
-    return { q: mine.question, answer: mine.taken ? mine.answer : null, taken: mine.taken, solution: mine.closed ? hub.questions.reveal(mine) : null, correct: mine.closed ? mine.correct : null, before: mine.before ?? null };
+  /**
+   * La pregunta que ve: en un turno, todos la de quien juega; en la ballena, cada uno la suya. La solución y si se ha acertado, cuando se ha cerrado.
+   * A quien solo mira no le llega nada de lo que ha hecho quien juega hasta entonces, ni con qué dificultad juega: `d` va a null y el `id`, que la lleva escrita, es otro.
+   */
+  function shownQuestion({ phase, question, players, turn, trip }, id) {
+    if (!question || !showsQuestion(phase)) return null;
+    const owner = question.kind === 'turn' ? players[turn].id : id, one = question.served[owner];
+    if (!one) return null;
+    const { closed } = one, taken = one.taken && (closed || owner === id);
+    return {
+      q: owner === id ? one.question : { ...one.question, id: `${trip.round}-${turn}-${question.try}`, d: null },
+      answer: taken ? one.answer : null, taken, solution: closed ? hub.questions.reveal(one) : null, correct: closed ? one.correct : null, before: one.before ?? null,
+    };
   }
   function ownWhale({ game }, id) {
     const { whale, phase } = game;
     if (!whale || !phase.startsWith('ballena-')) return null;
     const pawn = game.players.find((p) => p.id === id), chosen = Object.hasOwn(whale.choices, id), mine = game.question.served[id];
-    if (!whale.can.includes(id) && hasAllEmblems(specFor(game), pawn.emblems)) return { step: 'puntos', stops: null, choice: null };
+    if (!mine) return { step: 'mira', stops: null, choice: null };                 // ya tiene todos los emblemas
     if (whale.can.includes(id) && whale.right.includes(id) && !chosen) return { step: 'elige', stops: whaleStops(liveSpec({ game, spec: specFor(game) }), pawn), choice: null };
-    return { step: !chosen && mine && !mine.closed ? 'pregunta' : 'espera', stops: null, choice: whale.choices[id] ?? null };
+    return { step: !chosen && !mine.closed ? 'pregunta' : 'espera', stops: null, choice: whale.choices[id] ?? null };
   }
 
   function youView(room, member) {
@@ -125,7 +135,7 @@ export function createViews(hub) {
     const { game } = room, index = game?.players.findIndex((p) => p.id === member.id) ?? -1;
     if (index < 0) return you;
     return {
-      ...you, index, guess: game.guesses?.[member.id] ?? null, question: ownQuestion(game, member.id), whale: ownWhale(room, member.id), mini: miniOwnView(room, member.id),
+      ...you, index, guess: game.guesses?.[member.id] ?? null, question: shownQuestion(game, member.id), whale: ownWhale(room, member.id), mini: miniOwnView(room, member.id),
       ...(room.phase === 'finished' && { rewards: member.prize?.rewards ?? null, wallet: member.prize?.wallet ?? null, paid: member.prize?.paid ?? { game: false, win: false, why: null } }),
     };
   }

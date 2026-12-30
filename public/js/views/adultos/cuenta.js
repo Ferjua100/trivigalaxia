@@ -227,7 +227,7 @@ export function Cuenta(ctx, z, o = {}) {
       },
     });
     const m = openModal({
-      title: 'Borrar la cuenta para siempre', size: 'md', align: 'left', class: 'adultos-del',
+      title: 'Borrar la cuenta para siempre', size: 'lg', align: 'left', class: 'adultos-del',
       hero: h('span.adultos-del__hero', icon('borrar', { size: 60 })),
       content: stepHost,
       actions: [Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(false) }), next],

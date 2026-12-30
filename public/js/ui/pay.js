@@ -15,7 +15,7 @@ import { countPieces, handsVerdict, isNote, moneyText, pieceName, piecesNoun, sa
 import { boardShell, nudge } from './formats-base.js';
 import { pieceArt, pieceSize, registerArt } from './coins.js';
 import { fitPurse, fitTray } from './pay-fit.js';
-import { TallyList, sayVerdict, verdictText } from './hands-parts.js';
+import { TallyList, sayVerdict, verdictOf, verdictText } from './hands-parts.js';
 import { glyph } from './glyphs.js';
 import { listenKeys } from './trivia.js';
 
@@ -42,7 +42,7 @@ export function PayBoard(o = {}) {
   const line = h('p.hnd-say'), good = h('div.pay__good'), after = h('div.pay__after', line, good), votesBox = h('div.clk__votes');
   const stage = h('div.pay', tray, wallet, after, votesBox);
   after.hidden = true; votesBox.hidden = true;
-  const shell = boardShell(o, { t: 'pay', label: 'Paga con monedas', body: stage, hint: 'Toca las monedas para ponerlas en la bandeja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Todo ha vuelto al monedero.'); }, check: () => el.check() });
+  const shell = boardShell(o, { t: 'pay', checkKey: 'C', label: 'Paga con monedas', body: stage, hint: 'Toca las monedas para ponerlas en la bandeja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Todo ha vuelto al monedero.'); }, check: () => el.check() });
   const { el } = shell;
   const active = () => ready && !o.readOnly && !locked && !revealed;
   const play = (name, opts) => { if (o.sound !== false) sfx.play(name, opts); };
@@ -226,8 +226,8 @@ export function PayBoard(o = {}) {
     const fit = fitTray(groups, { width: Math.max(80, box.clientWidth - 4), height: space, gap: 8, apart: true, unit: o.readOnly ? 150 : revealed.given === null ? unit * 1.35 : unit });
     const next = pieceRow(groups, { unit: Math.max(30, Math.min(fit.unit, space)), lean: fit.lean }); wayNode.replaceWith(next); wayNode = next;
   }
-  function paintReveal({ given, solution, votes, animate: anim }) {
-    const verdict = handsVerdict(solution, given), quick = !anim || reducedMotion() || !stage.isConnected;
+  function paintReveal({ given, solution, verdict, votes, animate: anim }) {
+    const quick = !anim || reducedMotion() || !stage.isConnected;
     stage.classList.toggle('is-right', verdict.right); stage.classList.toggle('is-wrong', !verdict.right && given !== null); stage.classList.toggle('has-votes', !!votes);
     sumMark.replaceChildren(given === null ? '' : glyph(verdict.right ? 'check' : 'cross'));
     tray.hidden = given === null; wallet.hidden = true; after.hidden = false; votesBox.hidden = !votes; line.hidden = false;
@@ -284,14 +284,13 @@ export function PayBoard(o = {}) {
   el.lock = () => { stopDrag(); locked = true; el.classList.add('is-locked'); paint(); return el; };
   el.unlock = () => { if (revealed) return el; locked = false; el.classList.remove('is-locked'); shell.sent(false); paint(); return el; };
   /** Corrección: `texts` = la solución (solutionOf); `votes` = el reparto de la clase (handsTally), en la pizarra. */
-  el.reveal = ({ correct, chosen, texts = null, votes = null, animate: anim = true, sound = false } = {}) => {
-    const given = chosen === undefined ? el.value() : chosen, solution = texts?.way ? texts : { t: 'pay', amount: sumOf(correct ?? []), way: correct ?? [] };
+  el.reveal = ({ correct, chosen, texts = null, votes = null, who = null, animate: anim = true, sound = false } = {}) => {
+    const given = chosen === undefined ? el.value() : chosen, solution = texts?.way ? texts : { t: 'pay', amount: sumOf(correct ?? []), way: correct ?? [] }, verdict = verdictOf(handsVerdict(solution, given), who);
     stopDrag(); locked = true; el.classList.add('is-locked', 'is-revealed');
-    revealed = { given, solution, votes: votes?.hands ? votes : null, animate: anim, way: null };
+    revealed = { given, solution, verdict, votes: votes?.hands ? votes : null, animate: anim, way: null };
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true;
     if (!o.readOnly) el.setValue(given); else paint();
     paintReveal(revealed); layout();
-    const verdict = handsVerdict(solution, given);
     if (sound) sfx.play(verdict.right ? 'correct' : given === null ? 'timeUp' : 'wrong');
     shell.say(votes ? '' : verdictText(verdict));
     return el;

@@ -69,7 +69,8 @@ export function Pill({ label, on, art, onClick, k, dataset }) {
 export function keepFocus(host, paint, fallback = null) {
   const had = host.contains(document.activeElement) ? document.activeElement : null, key = had?.closest('[data-k]')?.dataset.k;
   paint();
-  if (!had || had.isConnected) return;
+  if (!had) return;
+  if (had.isConnected) { if (document.activeElement !== had) had.focus({ preventScroll: true }); return; }      // el mismo nodo, vuelto a poner: al quitarlo se le fue el foco
   const same = key && host.querySelector(`[data-k="${CSS.escape(key)}"]:not([disabled])`), next = same || (typeof fallback === 'string' ? host.querySelector(fallback) : fallback);
   next?.focus({ preventScroll: true });
 }

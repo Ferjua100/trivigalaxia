@@ -220,7 +220,8 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumn
   let busy = false;
 
   const modal = openModal({ title: 'Importar preguntas', size: 'xl', align: 'left', class: 'pq-imp-modal', content: body, onClose: () => lumi.destroy() });
-  const setBody = (...kids) => body.replaceChildren(...kids.filter(Boolean));
+  /** Cada paso empieza por arriba: si no, se conserva lo que se había bajado en el anterior y el título y la X quedan fuera. */
+  const setBody = (...kids) => { body.replaceChildren(...kids.filter(Boolean)); modal.backdrop.scrollTop = 0; };
   const cancel = () => Button({ label: 'Cancelar', variant: 'ghost', onClick: () => modal.close() });
   /** Al cambiar de paso el foco se queda dentro del diálogo (si no, Escape y Tab dejarían de funcionar). */
   const focusIn = (node) => requestAnimationFrame(() => { try { (node?.isConnected ? node : modal.el).focus({ preventScroll: true }); } catch { /* */ } });

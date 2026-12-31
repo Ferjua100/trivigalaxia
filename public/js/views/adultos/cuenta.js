@@ -99,7 +99,7 @@ export function Cuenta(ctx, z, o = {}) {
         try {
           const data = await z.exportData({ fresh: true });
           const day = (data.exportedAt ?? new Date().toISOString()).slice(0, 10);
-          const bytes = downloadJson(`trivigalaxia-datos-${day}.json`, data);
+          const bytes = downloadJson(`multigalaxia-datos-${day}.json`, data);
           const tables = Object.entries(data.tables ?? {});
           const rows = tables.reduce((a, [, r]) => a + (Array.isArray(r) ? r.length : 0), 0);
           expNote.ok(`Descargado: ${plural(tables.length + 1, 'apartado', 'apartados')}, ${fmtNumber(rows + 1)} registros (${fmtNumber(Math.max(1, Math.round(bytes / 1024)))} kB).`);

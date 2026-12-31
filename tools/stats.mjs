@@ -10,6 +10,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { GAME_NAME } from '../shared/constants.js';
 import { loadConfig } from '../server/config.js';
 import { DB_FILENAME } from '../server/db/index.js';
 import { addDays, gameDay } from '../server/lib/dates.js';
@@ -46,7 +47,7 @@ export function readStats(dataDir, now = Date.now()) {
 
 function print(stats) {
   const kb = (bytes) => `${(bytes / 1024).toFixed(0)} kB`;
-  console.log(`TriviGalaxia — ${stats.day}`);
+  console.log(`${GAME_NAME} — ${stats.day}`);
   console.log(`Cuentas:   ${stats.users.total} (activas hoy: ${stats.users.activeToday}, últimos 7 días: ${stats.users.activeLast7Days}, nuevas en 7 días: ${stats.users.newLast7Days})`);
   console.log(`Partidas:  ${stats.games.total} (hoy: ${stats.games.today}, últimos 7 días: ${stats.games.last7Days}, online: ${stats.games.online})`);
   console.log(`Respuestas: ${stats.answers.total} (${stats.answers.total ? Math.round((stats.answers.correct / stats.answers.total) * 100) : 0} % de acierto)`);

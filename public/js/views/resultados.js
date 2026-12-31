@@ -26,7 +26,7 @@ import { guideNews } from '/js/online/guide-news.js';
 import { emoteNews } from '/js/online/emote-news.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
-import { LADDER } from '/shared/constants.js';
+import { TRIVIA_NAME, LADDER } from '/shared/constants.js';
 import { modeName, modeIcon as iconOfMode, bossName, shortPlanet } from './partida/textos.js';
 import { LadderResult, ladderResultCss } from './resultados/escalera.js';
 import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from './resultados/textos.js';
@@ -41,7 +41,7 @@ const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
 const ITEM_KINDS = { avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título' };
 /** Suma dos recuentos { id: n } (los comodines de la partida y los de las subidas de nivel). */
 const sumCounts = (a = {}, b = {}) => { const out = { ...a }; for (const [id, n] of Object.entries(b)) out[id] = (out[id] ?? 0) + n; return out; };
-const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
+const FALLBACK_PACK = { id: 'galaxia', name: TRIVIA_NAME, colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
 
 export default async function resultados(ctx) {
   await useCss('/css/views/resultados.css');

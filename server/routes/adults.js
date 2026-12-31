@@ -147,7 +147,7 @@ export default function register(ctx) {
   });
 
   router.get('/export', requireAdult, (req, res) => {
-    const filename = `trivigalaxia-datos-${gameDay(ctx.now())}.json`;
+    const filename = `multigalaxia-datos-${gameDay(ctx.now())}.json`;
     res.set('Content-Disposition', `attachment; filename="${filename}"`).json(accountData().exportUser(req.user.id));
   });
 

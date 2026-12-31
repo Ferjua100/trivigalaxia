@@ -70,7 +70,7 @@ export default async function juegos(ctx) {
     half.hidden = !g || (hw && homework.tells?.());        // los deberes a medias ya los dice su recuadro
     if (half.hidden) return;
     halfTitle.textContent = halfDone(g.mode);
-    halfSub.textContent = hw ? 'Tus respuestas están guardadas. ¡Sigue!' : 'Trivial · continúa donde lo dejaste';
+    halfSub.textContent = hw ? 'Tus respuestas están guardadas. ¡Sigue!' : `${GAMES[0].name} · continúa donde lo dejaste`;
   }
   const homework = HomeworkStrip(ctx);
   const teacher = TeacherStrip(ctx);
@@ -107,7 +107,7 @@ export default async function juegos(ctx) {
   }
 
   const head = h('header.juegos__top',
-    h('span.juegos__logo', logoEl({ size: null, variant: 'horizontal', title: 'TriviGalaxia' })),
+    h('span.juegos__logo', logoEl({ size: null, variant: 'horizontal' })),
     h('span.juegos__actions',
       me.isTeacher ? null : Button({ label: 'Tengo un código', icon: 'llave', variant: 'secondary', size: 'sm', class: 'juegos__code', onClick: () => ctx.navigate('/unirse'), attrs: { 'data-focus-key': 'juegos-codigo' } }),
       Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', class: 'juegos__settings', onClick: () => ctx.navigate('/ajustes'), attrs: { 'data-focus-key': 'juegos-ajustes' } })));

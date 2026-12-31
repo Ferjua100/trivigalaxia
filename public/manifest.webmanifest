@@ -1,7 +1,7 @@
 {
-  "name": "TriviGalaxia",
-  "short_name": "TriviGalaxia",
-  "description": "El trivial espacial para aprender jugando: responde, explora planetas y reta a tus amigos.",
+  "name": "MultiGalaxia",
+  "short_name": "MultiGalaxia",
+  "description": "Juegos espaciales para aprender: responde preguntas, resuelve crucigramas y reta a tus amigos.",
   "lang": "es",
   "dir": "ltr",
   "id": "/",

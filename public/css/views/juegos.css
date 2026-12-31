@@ -31,7 +31,7 @@
   .juegos .cru-portal__hola { display: none; }
   .juegos .cru-portal[data-n='2'] .cru-juego { min-height: 15.5rem; }
 }
-@media (max-width: 26rem) { .juegos__settings .btn__label { display: none; } .juegos__logo { width: 6.6rem; } }
+@media (max-width: 26rem) { .juegos__settings .btn__label { display: none; } .juegos__logo { width: 8.2rem; } }
 /* portátil del colegio y móvil tumbado: las dos tarjetas enteras, sin desplazarse */
 @media (min-width: 52rem) and (max-height: 50rem) {
   .juegos .cru-portal { padding-top: calc(var(--safe-t) + .7rem); gap: .8rem; }

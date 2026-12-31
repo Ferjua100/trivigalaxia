@@ -287,8 +287,8 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumn
           h('li', h('b', 'Imágenes'), ': en un CSV no caben. Ponlas después, al abrir cada pregunta. En un JSON descargado del juego van sus dibujos, pero no las fotos.'),
           h('li', `Máximos: ${limits.questionMax} letras la pregunta (${FORMAT_LIMITS.q.match} al unir y ordenar), ${limits.optionMax} cada respuesta, ${FORMAT_LIMITS.card} cada tarjeta de unir, ${FORMAT_LIMITS.item} cada una de ordenar y ${limits.explanationMax} la explicación.`)),
         h('div.pq-imp__downloads',
-          Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate([...cols, ...csvExtraColumns]), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
-          LinkButton({ label: 'Ejemplo en JSON', onClick: () => downloadFile('ejemplo-trivigalaxia.json', JSON.stringify(JSON_EXAMPLE, null, 2), 'application/json') }))));
+          Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-multigalaxia.csv', csvTemplate([...cols, ...csvExtraColumns]), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
+          LinkButton({ label: 'Ejemplo en JSON', onClick: () => downloadFile('ejemplo-multigalaxia.json', JSON.stringify(JSON_EXAMPLE, null, 2), 'application/json') }))));
 
     area.id = 'pq-imp-area';
     setBody(

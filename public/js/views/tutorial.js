@@ -1,7 +1,7 @@
 // TriviGalaxia — TUTORIAL de primera vez · #/tutorial (con sesión)
 //
 // Lumi enseña el juego en 6 pasos cortos, todos tocables y sin servidor de partidas:
-//   1 ¡Hola!      qué es TriviGalaxia
+//   1 ¡Hola!      qué es este juego
 //   2 Jugar       una pregunta de ejemplo con las piezas reales (QuestionCard, AnswerGrid, TimerRing, showVerdict)
 //   3 Rachas      ComboMeter + marcador: acertar seguido da más puntos
 //   4 Comodines   los cinco comodines funcionando sobre una pregunta de prueba
@@ -13,7 +13,7 @@
 import { control } from '/js/core/control.js';
 import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { h, useCss, fx, animate, wait, fmtNumber } from '../core/dom.js';
-import { POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';
+import { TRIVIA_NAME, POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';
 import {
   Button, LinkButton, confirmDialog, toast, QuestionCard, AnswerGrid, TimerRing, ComboMeter, ScoreCounter, PowerupBar, PowerupButton,
   showVerdict, Currency, XpBar, Chip, Skeleton,
@@ -367,7 +367,7 @@ export default async function tutorial(ctx) {
     if (terminando) return;
     terminando = true;
     vista(paso).leave?.();
-    if (celebrar) { ctx.sfx.play('win'); ctx.particles.confetti({ count: 90 }); escena.say(yaHecho ? '¡Repaso terminado! Ya lo sabes todo.' : '¡Ya sabes jugar al Trivial! ¡A conquistar la galaxia!', 'celebrate', 0); }
+    if (celebrar) { ctx.sfx.play('win'); ctx.particles.confetti({ count: 90 }); escena.say(yaHecho ? '¡Repaso terminado! Ya lo sabes todo.' : `¡Ya sabes jugar a ${TRIVIA_NAME}! ¡A conquistar la galaxia!`, 'celebrate', 0); }
     if (!yaHecho) {
       try {
         const res = await ctx.api.post('/me/flags', { key: 'tutorialDone', value: true });

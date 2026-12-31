@@ -29,6 +29,7 @@ import { Cuenta } from './adultos/cuenta.js';
 import { Cuentas } from './adultos/cuentas.js';
 import { CopiaSeguridad } from './adultos/copia.js';
 import { Servidor } from './adultos/admin.js';
+import { GAME_NAME } from '/shared/constants.js';
 
 let lastSection = 'actividad';          // solo en memoria: al volver a entrar en esta visita se abre la última sección
 
@@ -246,7 +247,7 @@ export default async function view(ctx) {
     ctx.sfx.play('whoosh');
     await alertDialog({
       title: 'Cuenta borrada', okLabel: 'Ir a la portada',
-      message: `La cuenta «${username}» y todos sus datos se han borrado. Gracias por haber jugado a TriviGalaxia.`,
+      message: `La cuenta «${username}» y todos sus datos se han borrado. Gracias por haber jugado en ${GAME_NAME}.`,
       hero: lumiEl({ size: 120, mood: 'wave', animated: true }),
     });
     await ctx.session.logout();

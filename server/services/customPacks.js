@@ -5,7 +5,7 @@
 // En partidas llevan ids 'custom:<id>': este servicio se registra como proveedor de preguntas en services/questions.
 // Para otros módulos del servidor: listPlayable(userId), describe(packId, userId), requirePlayable(userId, packId),
 // isTracked / isReviewable / lookOf (packId) y questions.pickQuestions({ userId, packIds: ['custom:7'] }).
-import { CONTROL } from '../../shared/constants.js';
+import { CONTROL, GAME_NAME } from '../../shared/constants.js';
 import { FORMAT_KEYS, isNewFormat } from '../../shared/formats.js';
 import { HANDS_KEYS, isHands, solutionOf } from '../../shared/hands.js';
 import { errors } from '../lib/errors.js';
@@ -734,7 +734,7 @@ export default function createCustomPacksService(ctx) {
     let metaInput = given;
     if (format === 'json') {
       file = parseJsonFile(data);
-      if (!file || typeof file !== 'object' || Array.isArray(file)) throw errors.validation('El archivo no es un paquete de TriviGalaxia.', { field: 'data', reason: 'unreadable_file' });
+      if (!file || typeof file !== 'object' || Array.isArray(file)) throw errors.validation(`El archivo no es un paquete de ${GAME_NAME}.`, { field: 'data', reason: 'unreadable_file' });
       metaInput = { ...file, ...given };
     }
     const meta = validateMeta(metaInput);

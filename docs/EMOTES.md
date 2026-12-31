@@ -35,7 +35,7 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 | `animo` ✔ | ¡Tú puedes! | Lumi anima con dos pompones y rayos de luz detrás | común | Lo tienes desde el principio | 💪 |
 | `encanta` ✔ | ¡Me encanta! | Brasa sopla un corazón de fuego que se hace enorme y estalla en corazoncitos | común | Lo tienes desde el principio | ❤️ |
 | `calma` ✔ | Con calma | Lumi respira hondo dentro de una burbuja: se hincha, se deshincha y sonríe | común | Lo tienes desde el principio | 👍 |
-| `risa` ✔ ✱ | ¡Me parto! | Lumi rueda por el suelo de la risa, de un lado a otro, con lagrimones | raro | Juega 10 partidas del Trivial (`partidas-10`) | 😄 |
+| `risa` ✔ ✱ | ¡Me parto! | Lumi rueda por el suelo de la risa, de un lado a otro, con lagrimones | raro | Juega 10 partidas de preguntas (`partidas-10`) | 😄 |
 | `bombilla` | ¡Ya lo tengo! | Tuerca tira de una cuerda y se enciende una bombilla más grande que él | raro | Acierta 100 preguntas (`aciertos-100`) | 🤔 |
 | `esponja` | Cabeza de esponja | Una esponja con gafas absorbe letras y números y se pone gorda y feliz | épico | Responde 250 preguntas, aciertes o no (`respuestas-250`) | 🤔 |
 | `piedra` ✔ | Me quedo de piedra | Cometa se convierte en estatua, se le posa un pájaro en la cabeza y revienta la piedra | legendario | Acierta 500 preguntas (`aciertos-500`) | 😮 |

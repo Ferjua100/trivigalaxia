@@ -19,6 +19,7 @@ import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createGunzip } from 'node:zlib';
+import { GAME_NAME } from '../shared/constants.js';
 import { loadConfig } from '../server/config.js';
 import { DB_FILENAME, RESTORE_FILENAME, swapInRestore } from '../server/db/index.js';
 import { CopyError, PARTIAL_SUFFIX, assertIntegrity, assertRoom, assertUsable, assertWholePages, emptySavedRooms, emptySessions, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
@@ -39,7 +40,7 @@ function inspectFile(file) {
     closeSync(fd);
   }
   if (head[0] === 0x1f && head[1] === 0x8b) return { gzip: true, bytes: Math.max(size, tail.readUInt32LE(0)) };   // el .gz acaba con el tamaño original
-  if (head.toString('latin1') !== SQLITE_HEADER) throw new CopyError('not_trivigalaxia', 'el archivo no es una copia de TriviGalaxia (ni una base de datos SQLite ni un .gz)');
+  if (head.toString('latin1') !== SQLITE_HEADER) throw new CopyError('not_trivigalaxia', `el archivo no es una copia de ${GAME_NAME} (ni una base de datos SQLite ni un .gz)`);
   return { gzip: false, bytes: size + (statSync(`${file}-wal`, { throwIfNoEntry: false })?.size ?? 0) };
 }
 

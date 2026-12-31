@@ -4,6 +4,7 @@
 import Database from 'better-sqlite3';
 import { closeSync, existsSync, openSync, readSync, readdirSync, rmSync, statSync, statfsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
+import { GAME_NAME } from '../../shared/constants.js';
 import { migrationNames } from '../db/migrate.js';
 
 export const PARTIAL_SUFFIX = '.partial';
@@ -87,7 +88,7 @@ export function assertUsable(db, { newerIsFine = false } = {}) {
   // Otros programas también tienen una tabla con este nombre (y otras columnas): cuenta que esté nuestra primera migración.
   const applied = tables.has('schema_migrations') ? db.prepare('SELECT * FROM schema_migrations').all().map((row) => row.name) : [];
   const known = new Set(migrationNames());
-  if (!tables.has('users') || !applied.includes([...known][0])) throw new CopyError('not_trivigalaxia', 'no es una base de datos de TriviGalaxia');
+  if (!tables.has('users') || !applied.includes([...known][0])) throw new CopyError('not_trivigalaxia', `no es una base de datos de ${GAME_NAME}`);
   if (!newerIsFine && applied.some((name) => !known.has(name))) throw new CopyError('newer', 'es de una versión del juego más nueva que esta: actualiza antes el juego');
   return { users: db.prepare('SELECT COUNT(*) FROM users').pluck().get() };
 }

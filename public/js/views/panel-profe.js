@@ -25,7 +25,7 @@ import { Badge, Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleto
 import { icon, lumiEl, planetEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
-import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
+import { TRIVIA_NAME, DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
 import { ladderIcon } from '/js/art/escalera.js';
 import { globoEl } from '/js/art/deberes.js';
 import { approveDialog, loadWaiting } from '/js/views/mis-clases/profe-visto-bueno.js';
@@ -41,7 +41,7 @@ const MODES = {
   review: { name: SOLO_MODES.review.name, icon: 'cerebro', on: 'Vuelven a salir las preguntas que ha fallado cada uno.', off: 'Los fallos se siguen guardando para cuando lo enciendas.' },
   quick: { name: ONLINE_MODES.quick.name, icon: 'online', on: 'Partidas online contra quien esté buscando rival.', off: 'Nadie puede buscar rival. El Modo clase sigue igual.' },
   private: { name: 'Salas privadas', icon: 'sala', on: 'Salas con código para jugar con amigos.', off: 'No se pueden crear salas. El Modo clase sigue igual.' },
-  crosswords: { name: 'Crucigramas', icon: 'crucigrama', on: 'El otro juego: mapas con palabras secretas, el crucigrama del día y envíos entre amigos.', off: 'Al entrar se va directo al Trivial. Nadie pierde sus estrellas, sus ayudas ni lo que tenga a medias.' },
+  crosswords: { name: 'Crucigramas', icon: 'crucigrama', on: 'El otro juego: mapas con palabras secretas, el crucigrama del día y envíos entre amigos.', off: `Al entrar se va directo a ${TRIVIA_NAME}. Nadie pierde sus estrellas, sus ayudas ni lo que tenga a medias.` },
   'crosswords-online': { name: 'Crucigramas online', icon: 'online', on: 'Carreras y crucigramas a dúo, en salas con código o buscando rival.', off: 'No se puede jugar en línea a los crucigramas. Lo demás sigue igual.' },
   board: { name: 'El Gran Viaje', icon: 'online', on: 'Un tablero con dado y planetas para jugar entre 2 y 6, en salas con código.', off: 'No se pueden crear salas del tablero. Las que ya han empezado terminan.' },
   tournament: { name: 'Torneo con amigos', icon: 'bandera', on: 'Duelos y copas entre 4 y 16 amigos, con código.', off: 'Nadie puede crear torneos. El torneo de clase sigue igual.' },

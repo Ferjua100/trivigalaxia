@@ -339,7 +339,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
 
   const res = await user.client.get('/api/adults/export', adult);
   assert.equal(res.status, 200);
-  assert.match(res.headers.get('content-disposition'), /^attachment; filename="trivigalaxia-datos-\d{4}-\d{2}-\d{2}\.json"$/);
+  assert.match(res.headers.get('content-disposition'), /^attachment; filename="multigalaxia-datos-\d{4}-\d{2}-\d{2}\.json"$/);
   const { body } = res;
   assert.deepEqual([body.format, body.version], ['trivigalaxia-export', 1]);
   assert.deepEqual([body.user.id, body.user.username], [user.id, user.username]);

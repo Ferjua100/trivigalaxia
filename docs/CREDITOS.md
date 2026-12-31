@@ -10,11 +10,11 @@ De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.m
 | `mapa-mundo:`, `mapa-europa:`, `mapa-asia:`…, `continentes:`, `forma-pais:` | [Natural Earth](https://www.naturalearthdata.com), por `world-atlas` de Mike Bostock. Costas simplificadas | Dominio público; paquete ISC |
 | `mapa-espana:` | © [Instituto Geográfico Nacional de España](https://www.ign.es), por `es-atlas` de Martín González. Límites simplificados | Datos CC BY 4.0; paquete MIT |
 | `plano:` y los mapas de tocar, los de geografía | Los mismos: Natural Earth (también los ríos de Europa, aligerados) y, para España, © Instituto Geográfico Nacional de España, por `es-atlas`. Límites simplificados; mares, relieve y ríos de España, trazados para el juego | Dominio público; CC BY 4.0 |
-| `plano:` y los mapas de tocar, los inventados | Hechos para TriviGalaxia, con dibujos de Fluent Emoji. Los símbolos de `simbolo:` y del mapa de senderos son de Game-icons.net, en blanco sobre una placa de color | Los del proyecto; MIT; CC BY 3.0 |
+| `plano:` y los mapas de tocar, los inventados | Hechos para MultiGalaxia, con dibujos de Fluent Emoji. Los símbolos de `simbolo:` y del mapa de senderos son de Game-icons.net, en blanco sobre una placa de color | Los del proyecto; MIT; CC BY 3.0 |
 | Números y letras dentro de los dibujos | Tipografía [Fredoka](https://fonts.google.com/specimen/Fredoka), pasada a contornos | SIL OFL 1.1 |
 | Clave de sol, notas, silencios y alteraciones de `nota:` y `musica:` | Tipografía musical [Bravura](https://github.com/steinbergmedia/bravura), de Steinberg, pasada a contornos | SIL OFL 1.1 |
-| `public/img/crucigramas/`: los fondos, las estampas y los gigantes de los ocho últimos mapas de crucigramas | Ilustraciones hechas para TriviGalaxia con una herramienta de crear imágenes, recortadas y retocadas | Los del proyecto |
-| Lo demás: relojes, figuras, esquemas, contenedores de reciclaje, señales, notas musicales, algunos animales, comidas y siluetas, la ikurriña | Hechos para TriviGalaxia (`tools/images/families/`) | Los del proyecto |
+| `public/img/crucigramas/`: los fondos, las estampas y los gigantes de los ocho últimos mapas de crucigramas | Ilustraciones hechas para MultiGalaxia con una herramienta de crear imágenes, recortadas y retocadas | Los del proyecto |
+| Lo demás: relojes, figuras, esquemas, contenedores de reciclaje, señales, notas musicales, algunos animales, comidas y siluetas, la ikurriña | Hechos para MultiGalaxia (`tools/images/families/`) | Los del proyecto |
 
 ## Autores de Game-icons.net
 
@@ -41,7 +41,7 @@ De dónde salen los sonidos de `public/snd/q/`, que genera `tools/sounds/build.p
 | La voz en francés (`ff_siwis` de Kokoro) | Aprendida de [SIWIS French Speech Synthesis Database](https://infoscience.epfl.ch/record/225946), de Pierre-Edouard Honnet, Alexandros Lazaridis, Philip N. Garner y Junichi Yamagishi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Los instrumentos que tocan notas | [FluidR3 GM](https://github.com/gleitz/midi-js-soundfonts), © 2000-2002, 2008 Frank Wen, preparado por Benjamin Gleitzman | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) según el paquete; MIT según su autor |
 | Tambores, platillos, triángulo y lo demás que se golpea, y el silbato | [Versilian Community Sample Library](https://github.com/sgossner/VCSL), de Versilian Studios | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Las melodías | De dominio público: tradicionales o de autores muertos hace más de cien años. Tocadas para TriviGalaxia | Los del proyecto |
+| Las melodías | De dominio público: tradicionales o de autores muertos hace más de cien años. Tocadas para MultiGalaxia | Los del proyecto |
 
 ## Melodías
 

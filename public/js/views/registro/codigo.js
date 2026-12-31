@@ -11,6 +11,7 @@ import { h, s, fx } from '../../core/dom.js';
 import { sfx } from '../../audio/sfx.js';
 import { Button, toast } from '../../ui/index.js';
 import { glyph, artIcon } from '../../ui/glyphs.js';
+import { GAME_NAME } from '/shared/constants.js';
 
 /** Icono de impresora con el estilo del arte (no hay uno en icon()). */
 export const printerIcon = () => {
@@ -28,7 +29,7 @@ const hoy = () => new Date().toLocaleDateString('es-ES', { day: 'numeric', month
 /** Texto del archivo que se descarga. */
 export function recoveryFileText({ code, username }) {
   return [
-    'TriviGalaxia — Código de recuperación',
+    `${GAME_NAME} — Código de recuperación`,
     '=====================================',
     '',
     `Apodo: ${username}`,
@@ -64,7 +65,7 @@ function downloadText(filename, text) {
 
 function printSheet({ code, username }) {
   const sheet = h('div.registro-print',
-    h('h1', 'TriviGalaxia — Código de recuperación'),
+    h('h1', `${GAME_NAME} — Código de recuperación`),
     h('p', 'Apodo: ', h('b', username)),
     h('div.registro-print__code', code),
     h('p', 'Si algún día olvidas tu contraseña, con este código podrás poner una nueva desde «He olvidado mi contraseña».'),
@@ -107,7 +108,7 @@ export function RecoveryCode(o = {}) {
   const descargar = Button({
     label: 'Descargar', icon: 'descargar', variant: 'secondary',
     onClick: () => {
-      try { downloadText(`trivigalaxia-codigo-${username.replace(/[^\wñÑáéíóúÁÉÍÓÚüÜ-]/g, '_')}.txt`, recoveryFileText({ code, username })); toast.success('Código descargado. Guarda bien el archivo.', { id: 'codigo', duration: 2600 }); }
+      try { downloadText(`multigalaxia-codigo-${username.replace(/[^\wñÑáéíóúÁÉÍÓÚüÜ-]/g, '_')}.txt`, recoveryFileText({ code, username })); toast.success('Código descargado. Guarda bien el archivo.', { id: 'codigo', duration: 2600 }); }
       catch { toast.warn('No se ha podido descargar. Apúntalo en un papel.', { id: 'codigo' }); }
     },
   });

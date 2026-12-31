@@ -18,7 +18,7 @@ import { icon } from '/js/art/index.js';
 import { createGuide, guideEl } from '/js/art/guias/index.js';
 import { control } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
-import { GROUPS } from '/shared/constants.js';
+import { GAME_NAME, GROUPS } from '/shared/constants.js';
 import { installNavBadges, loadError } from '/js/views/inicio/comun.js';
 import { Agenda, cardOfHomework } from '../deberes/agenda.js';
 import { guideAgenda, pendingOf } from '../deberes/textos.js';
@@ -96,7 +96,7 @@ export function StudentView(ctx) {
   function noClass() {
     return h('div.mis-clases-none',
       EmptyState({
-        art: guideEl({ size: 150, mood: 'point' }), title: '¿Tu clase usa TriviGalaxia?',
+        art: guideEl({ size: 150, mood: 'point' }), title: `¿Tu clase usa ${GAME_NAME}?`,
         text: `Tu profe te dará un código de ${GROUPS.codeLength} letras y números. Al escribirlo entras en su clase y aquí verás tus deberes.`,
         action: Button({ label: 'Tengo un código', icon: 'clase', size: 'lg', shine: true, attrs: { 'data-focus-key': 'unirme' }, onClick: () => ctx.navigate(JOIN) }),
       }));

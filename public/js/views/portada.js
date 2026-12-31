@@ -75,8 +75,8 @@ export default async function portada(ctx) {
   const sala = Button({ label: 'Tengo un código de sala', icon: 'sala', variant: 'info', size: 'lg', block: true, onClick: () => ctx.navigate('/unirse') });
   ctx.on(sala, 'pointerenter', () => lumi.setMood('point', 1400));
 
-  const logo = h('h1.portada__logo', logoEl({ size: null, variant: 'stacked', animated: true, title: 'TriviGalaxia' }));
-  const lema = h('p.portada__tagline', 'El trivial para ', h('span.t-accent', 'aprender jugando'), ' por toda la galaxia');
+  const logo = h('h1.portada__logo', logoEl({ size: null, variant: 'stacked', animated: true }));
+  const lema = h('p.portada__tagline', 'Juegos para ', h('span.t-accent', 'aprender'), ' por toda la galaxia');
   const chips = h('ul.portada__chips', { aria: { label: 'Qué vas a encontrar' } },
     h('li', Chip({ icon: 'planeta', label: '28 planetas' })),
     h('li', Chip({ icon: 'amigos', label: 'Juega con tu clase' })),

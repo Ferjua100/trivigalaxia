@@ -3,7 +3,9 @@
 // lo usa solo para mostrar (previsualizar puntos, barras de nivel, textos...).
 // Se sirve estáticamente en /shared/constants.js. Sin dependencias, ESM puro.
 
-export const GAME_NAME = 'TriviGalaxia';
+// Los dos nombres, solo aquí (lo vigila tests/unit/nombre.test.js). Lo de dentro (base de datos, cachés, formatos…) sigue siendo «trivigalaxia».
+export const GAME_NAME = 'MultiGalaxia';        // la web entera
+export const TRIVIA_NAME = 'TriviGalaxia';      // uno de sus juegos: el de preguntas
 export const MASCOT_NAME = 'Lumi';
 
 // ---------- Dificultad ----------

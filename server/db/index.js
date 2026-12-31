@@ -2,6 +2,7 @@
 import Database from 'better-sqlite3';
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { GAME_NAME } from '../../shared/constants.js';
 import { assertIntegrity, assertUsable, assertWholePages, emptySavedRooms, fullRoomTables } from '../lib/dbCopy.js';
 import { runMigrations } from './migrate.js';
 
@@ -71,7 +72,7 @@ function applyPendingRestore(dataDir, log) {
     }
   } catch (err) {
     renameSync(staged, `${staged}.no-valida`);
-    log.error?.(`${staged} no es una copia válida de TriviGalaxia (${err.message}). Se ha renombrado a ${RESTORE_FILENAME}.no-valida y se sigue con la base de datos de siempre.`);
+    log.error?.(`${staged} no es una copia válida de ${GAME_NAME} (${err.message}). Se ha renombrado a ${RESTORE_FILENAME}.no-valida y se sigue con la base de datos de siempre.`);
     return;
   }
   const aside = swapInRestore(dataDir);

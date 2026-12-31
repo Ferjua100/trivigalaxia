@@ -1,7 +1,7 @@
 {
   "name": "trivigalaxia",
   "version": "1.0.0",
-  "description": "TriviGalaxia: trivial educativo online para primaria",
+  "description": "MultiGalaxia: juegos educativos online para primaria",
   "type": "module",
   "private": true,
   "engines": {

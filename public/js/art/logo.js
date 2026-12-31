@@ -1,5 +1,6 @@
 // TriviGalaxia · Arte — logotipo e icono de la app.
-//   logoEl({ size = 480, variant = 'horizontal' | 'stacked', animated = false, title = 'TriviGalaxia' })
+//   logoEl({ size = 480, variant = 'horizontal' | 'stacked', animated = false, brand = 'multi' | 'trivi', title })
+//     'multi', el de la web (MultiGalaxia); 'trivi', el de su juego de preguntas (TriviGalaxia)
 //   appIconEl({ size = 128, maskable = false, title })
 // El lettering está dibujado con trazos propios (no depende de ninguna fuente): funciona igual en el
 // favicon, en la PWA y antes de que carguen las tipografías. `size` es el ANCHO en px.
@@ -8,6 +9,9 @@ import { el, g, P, C, E, R, f, stroke, root, defs, use, starD, spark } from './c
 // Trazos de cada letra en una caja de 100 de alto (línea base y=88, altura de la x y=50). [path, avance]
 const SW = 24;
 const GLYPH = {
+  M: ['M13 88V17L48 57L83 17V88', 96],
+  u: ['M12 51V68A20 19 0 0 0 52 68M52 51V88', 64],
+  t: ['M22 24V71Q22 88 40 87M12 51H38', 53],
   T: ['M13 17H69M41 17V88', 82],
   r: ['M12 51V88M12 68Q13 50 35 51', 47],
   i: ['M12 51V88', 24],
@@ -17,20 +21,26 @@ const GLYPH = {
   l: ['M12 15V88', 24],
   x: ['M12 51L46 88M46 51L12 88', 58],
 };
-const WORDS = [
-  { text: 'Trivi', tilt: [-4, 3, -3, 4, -2], dy: [0, 2, -1, 2, 0], stops: ['#FFFBD1', '#FFD84A', '#FF9A1F'] },
+const FIRST = {
+  multi: { text: 'Multi', tilt: [-4, 3, -2, 4, -2], dy: [0, 2, 0, 1, 0] },
+  trivi: { text: 'Trivi', tilt: [-4, 3, -3, 4, -2], dy: [0, 2, -1, 2, 0] },
+};
+const WORDS = (brand) => [
+  { ...FIRST[brand], stops: ['#FFFBD1', '#FFD84A', '#FF9A1F'] },
   { text: 'Galaxia', tilt: [-3, 2, -2, 3, -3, 2, -2], dy: [0, 2, 0, 1, 2, -1, 1], stops: ['#E4FFF6', '#7CF5C4', '#18BFE0'] },
 ];
 const GAP = 3;
 const wordWidth = (w) => [...w.text].reduce((s, ch) => s + GLYPH[ch][1] + GAP, -GAP);
 
 /**
- * Logotipo «TriviGalaxia». variant 'horizontal' (≈4,4:1) o 'stacked' (dos líneas, ≈1,7:1).
+ * Logotipo de la web o el de su juego de preguntas. variant 'horizontal' (≈4,8:1) o 'stacked' (dos líneas, ≈1,7:1).
  */
-export function logoEl({ size = 480, variant = 'horizontal', animated = false, title = 'TriviGalaxia' } = {}) {
+export function logoEl({ size = 480, variant = 'horizontal', animated = false, brand = 'multi', title } = {}) {
+  const words = WORDS(brand);
+  if (title === undefined) title = words.map((w) => w.text).join('');
   const d = defs();
   const stacked = variant === 'stacked';
-  const w0 = wordWidth(WORDS[0]), w1 = wordWidth(WORDS[1]);
+  const w0 = wordWidth(words[0]), w1 = wordWidth(words[1]);
   // colocación de las dos palabras
   const s0 = stacked ? 1.22 : 1;
   const W = stacked ? Math.max(w0 * s0, w1) + 44 : w0 + w1 + GAP + 40;
@@ -41,13 +51,13 @@ export function logoEl({ size = 480, variant = 'horizontal', animated = false, t
   const s = root(`0 0 ${f(W)} ${H}`, { size, title, cls: 'tga-logo' });
   s.appendChild(d.el);
   const ids = {};
-  for (const ch in GLYPH) ids[ch] = d.sym(P(GLYPH[ch][0], null));
-  const grads = WORDS.map((w) => d.lin([[0, w.stops[0]], [0.45, w.stops[1]], [1, w.stops[2]]], 0, 6, 0, 98, true));
+  for (const ch of new Set(words.flatMap((w) => [...w.text]))) ids[ch] = d.sym(P(GLYPH[ch][0], null));
+  const grads = words.map((w) => d.lin([[0, w.stops[0]], [0.45, w.stops[1]], [1, w.stops[2]]], 0, 6, 0, 98, true));
 
   // lista de letras con su transformación
   const letters = [];
   let n = 0;
-  WORDS.forEach((w, wi) => {
+  words.forEach((w, wi) => {
     let x = 0;
     [...w.text].forEach((ch, i) => {
       const adv = GLYPH[ch][1];
@@ -59,7 +69,7 @@ export function logoEl({ size = 480, variant = 'horizontal', animated = false, t
   const layer = (attrs, pick = () => true, extra = '') => g({ fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...attrs },
     letters.filter(pick).map((L) => g({ transform: L.tr + extra }, [use(ids[L.ch], { class: cls(L) })])));
   const deco = (L, node) => g({ transform: L.tr }, [g({ class: cls(L) }, [node])]);
-  const iLetters = letters.filter((L) => L.ch === 'i');
+  const iLetters = letters.filter((L) => L.ch === 'i'), middle = iLetters.slice(1, -1);
   const planetG = d.rad([[0, '#FFC2E2'], [0.5, '#FF6FB5'], [1, '#B5179E']]);
 
   s.appendChild(g(null, [
@@ -70,13 +80,13 @@ export function logoEl({ size = 480, variant = 'horizontal', animated = false, t
     layer({ stroke: grads[0], 'stroke-width': SW }, (L) => L.wi === 0),
     layer({ stroke: grads[1], 'stroke-width': SW }, (L) => L.wi === 1),
     layer({ stroke: '#FFFFFF', 'stroke-width': 4.6, opacity: 0.62, 'stroke-dasharray': '22 400' }, undefined, ' translate(-3.5 -5.5)'),
-    // puntos de las íes: estrella, punto y planeta con anillo
+    // puntos de las íes: la primera, estrella; la última, planeta con anillo; si hay otra, punto
     deco(iLetters[0], g(null, [
       C(12, 19, 22, d.rad([[0, '#FFE66D', 0.7], [1, '#FFE66D', 0]], 0.5, 0.5, 0.5)),
       g({ class: animated ? 'tga-logo-star' : null }, [P(starD(12, 18, 21.5, 11.5, 5, -84), d.lin([[0, '#FFFBD1'], [1, '#FFC21A']]), stroke('#2B1B7A', 4.6)), E(7.5, 12.5, 3.6, 2.3, '#FFFFFF', { opacity: 0.9, transform: 'rotate(-30 7.500 12.500)' })]),
     ])),
-    deco(iLetters[1], g(null, [C(12, 21, 17.5, '#2B1B7A'), C(12, 21, 12, grads[0]), E(8.6, 16.6, 4.4, 2.8, '#FFFFFF', { opacity: 0.7, transform: 'rotate(-30 8.600 16.600)' })])),
-    deco(iLetters[2], g({ transform: 'translate(12 14)' }, [g({ class: animated ? 'tga-logo-planet' : null }, [
+    ...middle.map((L) => deco(L, g(null, [C(12, 21, 17.5, '#2B1B7A'), C(12, 21, 12, grads[0]), E(8.6, 16.6, 4.4, 2.8, '#FFFFFF', { opacity: 0.7, transform: 'rotate(-30 8.600 16.600)' })]))),
+    deco(iLetters[iLetters.length - 1], g({ transform: 'translate(12 14)' }, [g({ class: animated ? 'tga-logo-planet' : null }, [
       g({ transform: 'rotate(-20)' }, [P('M-29 0A29 8.500 0 0 1 29 0', null, stroke('#2B1B7A', 9.5)), P('M-29 0A29 8.500 0 0 1 29 0', null, stroke('#FFD84A', 4.4))]),
       C(0, 0, 18, planetG, stroke('#2B1B7A', 5)),
       P('M-13-6Q-2-12 12-9M-15 4Q0-3 16 2', null, stroke('#FFFFFF', 3, { opacity: 0.35 })),

@@ -91,6 +91,7 @@ export async function DrawClassView(ctx) {
       S.config = lastConfig(mine.last?.config);
       ctx.setTitle(`Dibuja y adivina · ${S.group.name}`);
       show(S.cls.tables.length ? 'grid' : isOn() ? 'deal' : 'off');
+      if (ctx.query.avisos) notes();                                       // viene del inicio, a mirarlos
     } catch (e) { if (e.name === 'AbortError' || gone) return; mount(host, h('section.view.view--wide.mcp', ScreenHeader({ title: 'Dibuja y adivina', icon: 'editar', back: classUrl, backLabel: 'Volver a la clase' }), failBox(ctx, e, start))); }
   }
   /** Lo del otro día, menos lo que ya no existe. */

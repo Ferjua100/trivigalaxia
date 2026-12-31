@@ -39,6 +39,7 @@ export default function createDraw(ctx) {
 
   function purge() { return { notes: notes.purge(), words: report.purge() }; }
   function init() {
+    ctx.registry.addMeNotice('drawReports', (user) => (user.isTeacher ? notes.pending(user.id) : null));
     purge();
     const timer = setInterval(() => { try { purge(); } catch (err) { ctx.log.error('dibuja: no se han podido borrar los avisos y las palabras antiguos:', err); } }, PURGE_EVERY_MS);
     timer.unref();

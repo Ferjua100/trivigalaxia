@@ -589,3 +589,127 @@ test('una pestaña de la versión anterior: ni crearlo, ni entrar, ni volver, ni
   await until(() => !room.tour().people.get('t9').conn, 'se ha ido');
   assert.equal((await ask(room.host, C2S.config, { config: { galaxy: true } })).tour.config.galaxy, true);
 });
+
+// ───────── lo que salió al probarla a fondo ─────────
+
+const finalOf = (room) => [...room.srv.services.online.rooms.values()].find(({ duel, closed }) => duel?.id === 'gf' && !closed);
+/** Cierra ya la pregunta de la Gran Final, como si se acabara el tiempo. */
+async function closeFinal(room, index) {
+  const now = finalOf(room), { engine } = room.srv.services.online;
+  await sleep(50); now.match.round.endsAt = 0;
+  for (const { round: mine } of now.players.values()) if (mine) mine.deadline = 0;
+  engine.pause(now, 'host'); engine.resume(now);
+  await until(() => now.duel.view.n === index + 1, 'la final, corregida');
+}
+const asked = async (kid) => until(() => { const seen = lastRoom(kid); return seen?.room.phase === 'question' && seen; }, `a ${kid.t} le llega la de la final`);
+
+test('la grada que mira la pizarra en la Gran Final sin contestar cuenta para la Copa', async (t) => {
+  const room = await atTeams(t, { people: 19, before: async (one, tour) => {
+    await until(() => finalOf(one)?.phase === 'question', 'la final');
+    for (const id of tour.duels.flatMap(({ who }) => who)) reply(one.kid(id), await asked(one.kid(id)), true);
+    await closeFinal(one, 0);
+  } });
+  assert.equal(room.tour().phase, 'teams');
+  assert.equal([...room.tour().people.values()].filter(({ idle }) => idle).length, 0);
+  assert.equal(room.tour().galaxy.teams.flatMap(({ lead, crew }) => [lead, ...crew]).length, 19);
+});
+
+test('dos «Siguiente» seguidos de la misma pantalla valen por uno', async (t) => {
+  const room = await atTeams(t, { people: 12 });
+  for (let i = 0; i < 2; i++) room.host.ws.send({ t: C2S.host, do: 'next', phase: 'teams' });
+  await room.phase('galaxy'); await sleep(150);
+  assert.equal(room.tour().phase, 'galaxy'); assert.equal(room.tour().noGalaxy ?? null, null);
+  await fails(room.host, C2S.host, { do: 'next', phase: 'luna' }, 'validation');
+});
+
+test('el profe saca a quien lleva el equipo con su gente sin conexión: al volver alguien, lo lleva; y si no vuelve nadie, no gana quien sacó', async (t) => {
+  for (const back of [true, false]) {
+    const room = await atQuestions(t, { people: 12 }), tour = room.tour(), [team] = tour.galaxy.teams, out = room.kid(team.lead), crew = team.crew.map((id) => room.kid(id));
+    await round(room, 0, (kid) => !isLead(room, kid) || kid === out);
+    await questionAt(room, 1);
+    for (const kid of crew) { await cut(kid); kid.away = true; }
+    await until(() => crew.every((kid) => !tour.people.get(kid.t).here), 'sin conexión');
+    await room.host_('kick', { who: out.t }); out.away = true;
+    if (back) {
+      for (const kid of crew) { await room.back(kid); kid.away = false; }
+      await until(() => team.lead !== out.t, 'lo lleva otra persona');
+      assert.ok(crew.some((kid) => kid.t === team.lead));
+      assert.ok(!last(room.host, S2C.watch).room.players.some(({ name }) => name === out.username), 'su nombre ya no está en la pizarra');
+    }
+    await round(room, 1, () => false);
+    await room.host_('next');
+    await room.phase('finished', null, 20_000);
+    assert.notEqual(tour.ending.galaxy?.lead, out.t); assert.equal(tour.prizes.get(out.t)?.galaxy ?? null, null);
+    assert.ok(!room.srv.services.tournamentRecords.showcase(out.id).cups.some(({ cup }) => cup === 'galaxia'));
+  }
+});
+
+test('a quien ganó su copa, salió y sacó después el profe no se la nombra en los equipos', async (t) => {
+  let gone;
+  const room = await atTeams(t, { people: 15, before: async (one, tour) => {
+    await until(() => finalOf(one)?.phase === 'question', 'la final');
+    gone = one.kid(tour.duels[0].who[0]);
+    for (const kid of one.kids) reply(kid, await asked(kid), kid === gone);
+    await closeFinal(one, 0); await leave(gone); await one.host_('kick', { who: gone.t });
+  } });
+  assert.ok(room.tour().galaxy.teams.every(({ lead, instead, crew }) => instead !== gone.t && lead !== gone.t && !crew.includes(gone.t)));
+});
+
+/** Los equipos, con quien ganó la primera copa fuera desde la final. */
+async function withoutWinner(t) {
+  let gone;
+  const room = await atTeams(t, { people: 13, hold: { ...HOLD, afterDuelsMs: 60_000 }, before: async (one, tour) => { one.srv.services.tournaments.duels.closeAll(tour); const [mine] = tour.duels; gone = one.kid(mine.won[0]); gone.cup = mine.cup; await leave(gone); } });
+  return { room, gone, team: room.tour().galaxy.teams.find(({ cup }) => cup === gone.cup) };
+}
+test('quien ganó la copa vuelve a llevar su equipo aunque el profe haya sacado a quien le sustituía', async (t) => {
+  const { room, gone, team } = await withoutWinner(t);
+  await room.host_('kick', { who: team.lead }); room.kid(team.lead).away = true;
+  await comeBack(room, gone);
+  assert.deepEqual([team.lead, team.instead], [gone.t, null]);
+});
+test('quien ganó la copa y vuelve con las preguntas empezadas ya no sale como «en lugar de»', async (t) => {
+  const { room, gone, team } = await withoutWinner(t);
+  assert.equal(team.instead, gone.t);
+  await room.host_('next'); await questionAt(room, 0);
+  for (const id of team.crew.slice(0, 2)) await leave(room.kid(id));
+  await comeBack(room, gone);
+  assert.ok(team.crew.includes(gone.t)); assert.equal(team.instead, null); assert.notEqual(team.lead, gone.t);
+});
+
+test('salir y volver no borra los premios de las preguntas ya contestadas', async (t) => {
+  const room = await atQuestions(t, { people: 12 }), tour = room.tour(), [a, b] = tour.galaxy.teams[0].crew.map((id) => room.kid(id));
+  await round(room, 0, () => true); await round(room, 1, () => true);
+  await leave(a); await comeBack(room, a);
+  await round(room, 2, () => true); await room.host_('next');
+  await until(() => tour.phase !== 'galaxy', 'acaba');
+  const won = (kid) => tour.people.get(kid.t).eventRewards.flatMap(({ achievements }) => achievements).map(({ id }) => id).sort();
+  assert.ok(won(b).length); assert.deepEqual(won(a), won(b));
+});
+
+test('en la Gran Final, la barra dice lo mismo que pasa después, con la hora justa', async (t) => {
+  const seen = [];
+  for (const minutes of [2.8, 4, 6]) {
+    let said;
+    const room = await atTeams(t, { people: 12, before: async (one, tour) => {
+      await until(() => finalOf(one)?.phase === 'question', 'la final');
+      await one.host_('until', { at: null }); tour.config.until = Date.now() + minutes * MIN * 0.02;       // el reloj de la prueba va a 0,02
+      await one.host_('hush'); said = last(one.host).you.host.galaxy; await one.host_('resume');
+    } });
+    assert.equal(said === 'on', room.tour().phase === 'teams', `a ${minutes} minutos: ${said}, ${room.tour().phase}`);
+    seen.push(said);
+  }
+  assert.deepEqual(seen, ['time', 'on', 'on']);
+});
+
+test('a quien llega con la última ya puesta no se le dice que ha contestado poco', async (t) => {
+  const room = await atQuestions(t, { people: 12 }), tour = room.tour();
+  for (let i = 0; i < 4; i++) await round(room, i, () => true);
+  await questionAt(room, 4);
+  const kid = await room.hands.person(), got = await ask(kid, C2S.join, { code: room.code, name: kid.username }); Object.assign(kid, { t: got.you.id, away: true }); room.kids.push(kid);
+  const team = teamOf(tour, kid.t);
+  await round(room, 4, (one) => !isLead(room, one) || one.t === team.lead);
+  await room.phase('finished', null, 20_000); await until(() => last(kid).you.prizes, 'premios');
+  assert.equal(tour.ending.galaxy.lead, team.lead);
+  assert.deepEqual(last(kid).you.prizes.galaxy, { lead: false, coins: 0, reason: null });
+  assert.deepEqual([tour.ending.galaxy.tie, tour.ending.galaxy.lights > 0], [false, true], 'con cuántas luces y si hubo desempate');
+});

@@ -220,8 +220,8 @@ test('la Copa Galaxia de principio a fin: qué lee y qué oye quien va en un equ
   assert.equal(await page.locator('[data-act=listo]').isVisible(), false);
   await page.keyboard.press('1'); await page.waitForFunction(() => window.movil.pide.some(({ t }) => t === 'answer')); assert.equal((await pide('answer')).length, 1);
   assert.equal(await texto(page, '.tor-duelo__dice'), '¡Enviada! Ahora lo vemos.');
-  await ir('copa-bien'); await page.waitForFunction(() => /vuestro cielo/.test(document.querySelector('.tor-duelo__dice').textContent));
-  assert.equal(await texto(page, '.tor-duelo__dice'), '¡Eso es! Una luz para vuestro cielo.'); await oye('Has acertado. Tu equipo lleva 6 luces.');
+  await ir('copa-bien'); await page.waitForFunction(() => /para el equipo/.test(document.querySelector('.tor-duelo__dice').textContent));
+  assert.equal(await texto(page, '.tor-duelo__dice'), '¡Eso es! Tu acierto cuenta para el equipo.'); await oye('Has acertado. Tu equipo lleva 6 luces.');
   assert.equal(await page.locator('[data-act=listo]').isVisible(), false, 'pasa sola, como la Gran Final');
   // el desempate de otras dos personas: mirar, sin nada que tocar
   await ir('copa-empate-mira'); await page.locator('.tor-mira__empate').waitFor();

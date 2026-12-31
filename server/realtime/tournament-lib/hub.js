@@ -278,6 +278,7 @@ export function createHub(ctx) {
     if (member.role === 'player') {
       if (IN_ONE_ROOM.includes(tour.phase) && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
       else hub.flow.guard(tour, 'rebind', () => hub.duels.rebind(tour, member, conn));
+      hub.flow.heirs(tour);
       if (IN_ONE_ROOM.includes(tour.phase)) hub.flow.watchFinal(tour, [member]);
     } else if (IN_ONE_ROOM.includes(tour.phase)) hub.flow.watchFinal(tour, [member]);
     if (!wasHere || previous === null) hub.tellPeople(tour);
@@ -538,6 +539,7 @@ export function createHub(ctx) {
     hub.flow.returned(tour, member);
     hub.tell(tour, [member]);                        // pudo perderse un cambio de fase
     if (member.role === 'player' && IN_ONE_ROOM.includes(tour.phase) && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
+    hub.flow.heirs(tour);
     hub.tellPeople(tour);
     if (member.role === 'host' || tour.phase === 'lobby') hub.tellSoon(tour);
   };

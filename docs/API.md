@@ -5686,6 +5686,7 @@ rondas de clasificación y copas va a haber; `tour.duels` va en un orden al azar
 la ceremonia, la escena `galaxia` y `tour.ending.galaxy`; y en `you`, `host.galaxy` (si se va a jugar o por qué no, solo al profe) y `prizes.galaxy`. Sin la opción, ninguna de esas claves existe. El profe la quita o la pone con
 `to_host { do: "galaxy", on: true|false }`, desde la presentación hasta que acaba la Gran Final (fuera de ahí, o sin la opción, `wrong_phase`). Pide pestañas con `torneo=2`: con `torneo=1`, `to_create`, `to_join` y `to_resume` de un
 torneo que la lleve responden `client_outdated`, y no se vuelve solo al sitio; si se pone en la espera con alguna pestaña así dentro, `validation` con `field: "galaxy"`.
+`to_host { do: "next", phase? }`: con `phase`, la fase que se está viendo; si el torneo ya ha pasado a otra, contesta como siempre y no hace nada (así un doble clic vale por uno).
 A estas conexiones se les pregunta cada 5 s, y a los 10 sin contestar se las da por ausentes, sin cerrarlas.
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` encuentra también los torneos (`game: "tournament"`, con `kind` y `title`); sin `torneo=1`, `409 client_outdated`. `already_in_room` lleva

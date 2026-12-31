@@ -3,7 +3,7 @@
 //
 // De `tour` lee code, kind, config (calm, crowd), difficulty, ownLevel, plan.questions, step.kind y people Map 't4' → { id, key, name, conn, grade, picked, equipped }.
 // Escribe en `tour.live` lo de los duelos sin acabar, que se guarda con el torneo: si tras una actualización falta la sala, el duelo se cierra con esto.
-//   live[id]         { view, list: [puesto], spare: [puesto], log: { t4: [respuesta] }, rewards: { t4 }, cup, asked }
+//   live[id]         { view, list: [puesto], spare: [puesto], log: { t4: [respuesta] }, rewards: { t4 }, past: { t4 }, cup, asked }      past: lo de un sitio de antes, si salió y volvió
 //   respuesta        { index, order, answer, correct, ms, blank, extra }      answer en las posiciones servidas; extra: era de desempate
 // Lo que se sabe de un duelo mientras se juega está en `room.duel.view` (JSON; de ahí sale lo que ve cada persona, duel-view.js):
 //   seats { p1: 't4' }   rule, special, passes, questions   n: preguntas corregidas, sin desempates   marks { p1: [1, 0] }   ms { p1: 8120 }
@@ -13,8 +13,9 @@
 // La Copa Galaxia (§24) es una sala como la de la Gran Final, sin `finals`, y con dos cosas más en `view`:
 //   teams [{ cup, lead: 'p1', crew: ['p4'], marks: { lead: [1], crew: [0] } }]   absent ['p5']: quienes ya no cuentan (reglas.js, teamCount)
 import { CALM, CROWD, IDLE, SECONDS, SKY, SPECIALS } from '../../../shared/torneo/online.js';
-import { bridgeGoal, duelRank, lightsOf, linesOf, teamCount, teamLights, teamRank } from '../../../shared/torneo/reglas.js';
+import { bridgeGoal, duelRank, lightsOf, linesOf, teamCount, teamLights, teamRank, teamTotal } from '../../../shared/torneo/reglas.js';
 import { createRng } from '../../lib/rng.js';
+import { mergeRewards } from '../../services/rewards.js';
 import { questionsIn } from '../lib/engine.js';
 import { viewOf } from './duel-view.js';
 
@@ -172,7 +173,7 @@ export function createDuels(hub) {
         if (result.answered) wakeUp(room, member);
         else if (member?.connected && view.touched[pid] !== index) { view.blanks[pid] = (view.blanks[pid] ?? 0) + 1; if (view.blanks[pid] >= IDLE.blanksToStopWaiting && !view.idle.includes(pid)) view.idle.push(pid); } else view.blanks[pid] = 0;
       }
-      if (member) live.rewards[id] = member.eventRewards;
+      if (member) live.rewards[id] = live.past?.[id] ? mergeRewards(live.past[id], member.eventRewards) : member.eventRewards;
     }
     if (normal) view.n = index + 1; else view.ties.push(tie);
     view.ready = { index: -1, who: [] };
@@ -244,6 +245,7 @@ export function createDuels(hub) {
           ...base, lights: Object.fromEntries(Object.entries(marks).map(([one, own]) => [one, lightsOf(own, view.questions)])), lines: linesOf(base),
           tie: ends.some((end) => tieOf(view, end)), tied: names(ends.flatMap(({ tied }) => tied)), comeback: names(ends.flatMap(({ comeback }) => comeback)), coin, bridge: view.bridge && { ...view.bridge },
           answers: Object.fromEntries(Object.entries(answers).map(([one, lines]) => [one, lines.map(({ q, ...line }) => line)])), eventRewards: live.rewards, silent, finals,
+          ...(view.teams && view.won.length && { team: { lights: teamTotal(view.teams.find(({ lead }) => lead === view.won[0]).marks, view.questions), tie: tieOf(view, ends[0]) } }),
           ...(finals && { crowdGoal: asked > 0 && view.grand.right / asked >= CROWD.goal }),
         });
       } catch (err) { ctx.log.error(`torneo ${tour.code}: fallo al acabar el duelo ${id}:`, err); }
@@ -345,6 +347,7 @@ export function createDuels(hub) {
       for (const part of [view.seats, view.marks, view.ms, view.touched, view.blanks, view.faces]) delete part[pid];
       throw err;
     }
+    if (live.rewards[person.id]) live.past = { ...live.past, [person.id]: live.rewards[person.id] };
     online().broadcastRoom(room);
     return true;
   }

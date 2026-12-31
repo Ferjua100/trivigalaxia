@@ -249,6 +249,10 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-gran .qcard.has-pic .qcard__text { font-size: 2.3rem; }
 .tor-gran .qcard__pic { flex: 1; min-height: 0; height: auto; }
 .tor-gran.is-corregida .qcard__text { font-size: 2.3rem; }
+/* con dibujo y explicación a la vez, uno al lado del otro: en columna, el dibujo se quedaba sin alto */
+.tor-gran.is-corregida .qcard.has-pic.is-explained { display: grid; grid-template: auto minmax(0, 1fr) / 15rem minmax(0, 1fr); align-items: center; }
+.is-corregida .has-pic.is-explained > :is(.qcard__top, .qcard__text) { grid-column: 1 / -1; }
+.is-corregida .has-pic.is-explained > .qcard__pic { align-self: stretch; }
 .tor-gran .qcard__explain { font-size: 1.75rem; line-height: 1.35; }
 .tor-gran__ops { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: .9rem; }
 .tor-gran__ops li { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 0; padding: .4rem 4rem; border-radius: 1.8rem; background: linear-gradient(180deg, #5058C4, #363D9E); box-shadow: 0 .45rem 0 #1B1F66; text-align: center; font: 600 2.4rem/1.15 var(--font-display); transition: opacity .3s, filter .3s; }
@@ -305,7 +309,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-equipos { gap: 1.2rem; }
 .tor-equipos .tor-cab h1 { font-size: 4rem; }
 .tor-equipos .tor-cab p { color: var(--oro); font: 600 1.9rem/1.2 var(--font-display); }
-.tor-equipos .tor-cab .tor-equipos__regla { margin-top: .2rem; color: var(--text); font: 700 1.55rem/1.25 var(--font-body); }
+.tor-equipos .tor-cab .tor-equipos__regla { margin-top: .2rem; color: var(--text); font: 700 2.1rem/1.2 var(--font-body); text-wrap: balance; }
 .tor-equipos__sitio { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; }
 .tor-equipos__sitio[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 40rem)); justify-content: center; }
 .tor-equipos article { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; padding: 1.2rem 1.4rem; border-radius: 2rem; text-align: center; background: radial-gradient(90% 60% at 50% 0, var(--cl), transparent), linear-gradient(180deg, color-mix(in srgb, var(--cl) 55%, #0B1030), color-mix(in srgb, var(--ct) 80%, #0B1030)); box-shadow: inset 0 0 0 .24rem var(--cc); }
@@ -340,10 +344,15 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-gx__caras .tor-cara + .tor-cara { margin-left: -1rem; }
 
 /* --- ceremonia, foto y final --- */
-.tor-ceremonia__titulo { position: absolute; z-index: 3; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 3.6rem !important; }
+.tor-ceremonia__titulo { position: absolute; z-index: 3; top: 1.6rem; left: 0; right: 0; text-align: center; }
+.tor-ceremonia__titulo, .tor-ceremonia__titulo h1 { font-size: 3.6rem !important; }
+.tor-ceremonia__titulo p { margin-top: .5rem; font: 600 2.2rem/1.2 var(--font-display); color: var(--oro); }
 .tor-ceremonia:is([data-scene='copa'], [data-scene='galaxia']) .tor-esc { padding-top: calc(6 * var(--u)); }
 .tor-ceremonia[data-scene='galaxia'] .tor-ceremonia__titulo { padding-inline: 3rem; line-height: 1; text-wrap: balance; }
 .tor-ceremonia__cielo { flex: none; height: 17rem; display: grid; justify-items: center; background: linear-gradient(180deg, transparent, rgba(5, 7, 30, .7)); }
+/* con seis momentos, dos filas: menos cielo, para que quepan */
+.tor-ceremonia:has(.tor-momentos[data-n='6']) .tor-ceremonia__cielo { height: 11.5rem; }
+.tor-ceremonia:has(.tor-ceremonia__cielo) .tor-momentos[data-n='6'] { --face: calc(8 * var(--u)); row-gap: calc(1.1 * var(--u)); }
 .tor-ceremonia__cielo svg { height: 100%; width: auto; }
 .tor-ceremonia > .tor-vuelo { position: absolute; left: 0; top: 0; z-index: 6; transform-origin: center; }
 .tor-foto { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.6rem 2rem 1.4rem; }

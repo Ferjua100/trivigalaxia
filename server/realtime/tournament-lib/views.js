@@ -53,7 +53,7 @@ export function createViews(hub) {
     return {
       crowdGoal, shape: drawn ? shape : null, stage: drawn ? stage : null, lights, colors: drawn ? colors : [], stars: drawn ? stars.map((who) => ids(tour, who)) : [],
       cups: endingCups(tour).map(({ cup, who, rivals }) => ({ cup, who, rivals: ids(tour, rivals) })), mentions: (done ? mentions : mentions.slice(0, tour.scenes.shown)).map(({ who, id, arg }) => ({ who, id, arg })),
-      ...(galaxy && (done || tour.scene.i >= tour.scenes.list.indexOf('galaxia')) && { galaxy: { cup: galaxy.cup, lead: galaxy.lead, instead: galaxy.instead, who: ids(tour, galaxy.who) } }),
+      ...(galaxy && (done || tour.scene.i >= tour.scenes.list.indexOf('galaxia')) && { galaxy: { cup: galaxy.cup, lead: galaxy.lead, instead: galaxy.instead, who: ids(tour, galaxy.who), lights: galaxy.lights, tie: galaxy.tie } }),
     };
   }
 

@@ -15,7 +15,7 @@ import { describePacks } from '../lib/config.js';
 import { buildTournamentReport, reportTitle } from './report.js';
 
 const REASON = 'online_tournament';
-/** La Copa Galaxia (§24.8): con la mitad de sus preguntas de esa final contestada. No depende de haber terminado el torneo. */
+/** La Copa Galaxia (§24.8): con la mitad de sus preguntas de esa final contestada; `share` null, no le tocó ninguna. No depende de haber terminado el torneo. */
 const answeredTeam = ({ galaxy }) => Boolean(galaxy) && galaxy.share >= PRIZES.minAnswered;
 const FULL_COLOR = 2;                                  // el `stage` de un cielo a todo color (§4.8)
 const PERFECT_MIN_QUESTIONS = 8;                       // como en las demás partidas
@@ -66,7 +66,7 @@ export function createPrizes(hub) {
   const base = ({ shape, stage, colors, lights }, { mention, seal, star, home, isGuest, galaxy }) => ({
     coins: 0, xp: 0, finish: false, reason: isGuest ? 'guest' : null, cup: null, cupPaid: false, cupReason: null,
     stamp: { shape, stage, colors, lights, mention: { id: mention.id, arg: mention.arg ?? null }, seal: Boolean(seal), star: Number.isInteger(star) && star >= 0 ? star : null }, home, events: null, wallet: null,
-    ...(galaxy && { galaxy: { lead: galaxy.lead, coins: 0, reason: isGuest ? 'guest' : answeredTeam({ galaxy }) ? null : 'few-answers' } }),
+    ...(galaxy && { galaxy: { lead: galaxy.lead, coins: 0, reason: isGuest ? 'guest' : answeredTeam({ galaxy }) || galaxy.share === null ? null : 'few-answers' } }),
   });
 
   function countUp(person, tournament, { firstToday, cupPaid }) {

@@ -142,7 +142,7 @@ export function DuelScreen(env) {
     if (lights && lights.done !== true) return [h('b', 'Vuelve la luz…')];
     if (!mine?.correct) return [];
     const team = teamOf(s);
-    if (team) return duel.tie ? [] : team.mine ? ['is-ok', h('b', isLast(room) ? '¡+2 luces' : '+1 luz'), ` para tu equipo${isLast(room) ? '!' : '.'}`] : ['is-ok', h('b', '¡Eso es!'), ` ${isLast(room) ? 'Dos luces' : 'Una luz'} para vuestro cielo.`];
+    if (team) return duel.tie ? [] : team.mine ? ['is-ok', h('b', isLast(room) ? '¡+2 luces' : '+1 luz'), ` para tu equipo${isLast(room) ? '!' : '.'}`] : ['is-ok', h('b', '¡Eso es!'), ' Tu acierto cuenta para el equipo.'];
     const two = isLast(room), quick = answeredAt?.index === room.round.index && answeredAt.share < QUICK;
     return ['is-ok', h('b', two ? '¡+2 luces!' : '+1 luz'), duel.rule === 'light' ? ' ¡Dos para el cielo!' : two ? ' ¡La última valía doble!' : quick ? ' ¡Lo has visto en un momento!' : null];
   }

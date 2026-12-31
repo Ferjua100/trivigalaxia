@@ -130,7 +130,8 @@ test('los ejemplos: una instantánea de cada fase, con los campos de §8.2 y nin
     for (const [key, fields] of Object.entries(INNER)) if (tour[key]) same(tour[key], and(key, fields), `${where}: tour.${key}`);
     for (const [key, fields] of Object.entries(MINE)) if (you[key]) same(you[key], and(key === 'host' ? 'bar' : key, fields), `${where}: you.${key}`);
     if (!tour.config.galaxy) assert.doesNotMatch(JSON.stringify({ tour, you }), /galax/i, `${where}: sin la Copa Galaxia no se nombra`);
-    for (const team of [...(tour.galaxy?.teams ?? []), ...(tour.ending?.galaxy ? [tour.ending.galaxy] : [])]) same(team, ['cup', 'lead', 'instead', 'who'], `${where}: equipos`);
+    for (const team of tour.galaxy?.teams ?? []) same(team, ['cup', 'lead', 'instead', 'who'], `${where}: equipos`);
+    if (tour.ending?.galaxy) same(tour.ending.galaxy, ['cup', 'lead', 'instead', 'who', 'lights', 'tie'], `${where}: quién la gana`);
     if (you.host?.galaxy !== undefined) assert.ok(['part', 'skip', 'people', 'cups', 'time', ...(tour.phase === 'ceremony' ? [] : ['on'])].includes(you.host.galaxy) && !tour.ending?.galaxy, `${where}: la barra`);
     if (you.prizes?.galaxy) { same(you.prizes.galaxy, ['lead', 'coins', 'reason'], where); assert.ok(you.prizes.galaxy.coins <= you.prizes.coins, 'las del equipo van en el total'); }
     for (const duel of tour.duels) same(duel, ['id', 'who', 'cup', 'passes', 'over', 'won', 'how'], `${where}: duels`);

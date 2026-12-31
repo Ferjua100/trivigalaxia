@@ -34,10 +34,11 @@ export function Barra(env) {
 
   /* lo que pide confirmación */
   async function next() {
+    const { phase } = env.tour;      // va en la orden: si mientras tanto ha cambiado, el servidor no hace nada (§24.2)
     if (env.tour.phase === 'duels' && running() && !await confirmDialog({ title: '¿Pasamos ya?', message: 'Aún hay duelos en marcha. Se cierran con las luces que lleven y se quedan todas en el cielo.', confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
     if (env.tour.phase === 'final' && !await confirmDialog({ title: env.you.host.galaxy === 'on' ? `¿Pasamos a la ${GALAXY.name}?` : '¿Pasamos a la ceremonia?', message: 'La Gran Final se cierra con las luces que haya ahora.', confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
     if (env.tour.phase === 'galaxy' && !await confirmDialog({ title: '¿Pasamos a la ceremonia?', message: `La ${GALAXY.name} se cierra con las luces que haya ahora. Las copas ya ganadas no cambian.`, confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
-    env.host('next');
+    env.host('next', { phase });
   }
   async function shorter() {
     const at = env.you.host.shorterEndsAt;

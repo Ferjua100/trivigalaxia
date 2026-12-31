@@ -296,7 +296,7 @@ export function Pizarra(ctx, client = tournaments) {
   ctx.onCleanup(() => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
   const onControl = () => { const at = document.activeElement; return Boolean(at && root.contains(at) && at.matches('button, a, input, summary, [role="radio"], [role="switch"]')); };
   const ready = () => Boolean(screen && client.tour), playing = () => ready() && !bar.el.hidden;
-  const space = () => { if (onControl()) return false; if (!ready()) return undefined; if (client.tour.paused) env.host('resume'); else if (client.tour.phase === 'lobby') screen.primary(); else if (client.tour.phase === 'intro') env.host('next'); else if (playing()) env.host('pause'); return undefined; };
+  const space = () => { if (onControl()) return false; if (!ready()) return undefined; if (client.tour.paused) env.host('resume'); else if (client.tour.phase === 'lobby') screen.primary(); else if (client.tour.phase === 'intro') env.host('next', { phase: 'intro' }); else if (playing()) env.host('pause'); return undefined; };
   ctx.keys({
     Space: space, Enter: () => { if (onControl()) return false; if (ready() && ['lobby', 'intro'].includes(client.tour.phase)) return space(); return false; },
     ArrowRight: () => { if (playing() && !client.tour.paused && !onControl()) bar.next(); else return false; return undefined; }, PageDown: () => { if (playing() && !client.tour.paused) bar.next(); },

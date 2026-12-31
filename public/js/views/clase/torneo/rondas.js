@@ -29,7 +29,7 @@ export function ComoVa(env) {
   const again = () => env.read(second ? ['¡A por el segundo! Otras parejas, otro cielo.'] : lines(), { onLine: (i) => light(second ? -1 : i), onEnd: () => light(-1) });
   const light = (on) => cards.forEach((card, i) => card.classList.toggle('is-on', i === on));
   const el = h('section.tor-piz.tor-como', title, second ? h('p.tor-como__sub', 'Otras parejas, otro cielo.') : null, h('ol', cards),
-    h('footer', second ? null : Button({ label: 'Otra vez', icon: 'altavoz-voz', size: 'lg', variant: 'secondary', dataset: { act: 'otra-vez' }, onClick: again }), Button({ label: '¡Allá vamos!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'vamos' }, onClick: () => env.host('next') })));
+    h('footer', second ? null : Button({ label: 'Otra vez', icon: 'altavoz-voz', size: 'lg', variant: 'secondary', dataset: { act: 'otra-vez' }, onClick: again }), Button({ label: '¡Allá vamos!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'vamos' }, onClick: () => env.host('next', { phase: env.tour.phase }) })));
   update();
   entran(cards, 110);
   again();

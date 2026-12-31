@@ -6,7 +6,7 @@
 // tests: srv.services.tournaments.setTimings({ scale: 0.01 }).
 //
 // Todos los mensajes admiten invitados, salvo crear e invitar: en un torneo de clase juegan sin cuenta. Lo que no pueden lo dice el torneo.
-import { C2S, CHEERS, CUPS, HELLOS, HOST_DOES, KINDS, LIMITS, PACES, S2C, SHAPES } from '../../shared/torneo/online.js';
+import { C2S, CHEERS, CUPS, HELLOS, HOST_DOES, KINDS, LIMITS, PACES, PHASES, S2C, SHAPES } from '../../shared/torneo/online.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { parseRoomCode, rtError } from './lib/config.js';
@@ -27,6 +27,7 @@ const packId = (value) => v.string(value, 'planeta', { field: 'pack', min: 1, ma
 const flag = (value) => v.boolean(value, 'sí o no', { field: 'on' });
 /** Lo que lleva cada orden de quien manda, además de `do`. */
 const HOST_ARGS = Object.freeze({
+  next: (msg) => ({ phase: msg.phase === undefined ? null : oneOf(msg.phase, 'fase', 'phase', [...PHASES]) }),
   lock: (msg) => ({ on: flag(msg.on) }), galaxy: (msg) => ({ on: flag(msg.on) }), fast: (msg) => ({ on: flag(msg.on) }), kick: (msg) => ({ who: personId(msg.who) }),
   until: (msg) => ({ at: msg.at === null ? null : v.int(msg.at, 'hora', { field: 'at', min: 0, max: Number.MAX_SAFE_INTEGER }) }),
 });

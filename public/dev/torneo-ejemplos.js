@@ -111,7 +111,7 @@ export function tournamentOf(count = 25) {
   const teams = champs.map((one, n) => ({ ...one, instead: null, who: others.filter((_, i) => i % champs.length === n) })), withGalaxy = { minutes: 22, config: { ...base.config, galaxy: true } };
   phases.teams = at('teams', 15_000, { ...withGalaxy, step: phases.final.step, sky: { lights: 452, points: seen(3) }, galaxy: { teams } });
   phases.galaxy = { ...phases.teams, phase: 'galaxy', phaseEndsAt: null };
-  phases['ceremony-galaxy'] = { ...phases.ceremony, ...withGalaxy, sky: { lights: 519, points: [] }, scene: { id: 'aplauso', i: 15, of: 16, page: 0 }, ending: { ...ending, lights: 519, galaxy: teams[0] } };
+  phases['ceremony-galaxy'] = { ...phases.ceremony, ...withGalaxy, sky: { lights: 519, points: [] }, scene: { id: 'aplauso', i: 15, of: 16, page: 0 }, ending: { ...ending, lights: 519, galaxy: { ...teams[0], lights: 9, tie: false } } };
   phases['finished-galaxy'] = { ...phases['ceremony-galaxy'], phase: 'finished', phaseEndsAt: NOW + 10 * MIN, scene: null };
   return { people, phases, ending, finals, teams, withGalaxy, league, rounds, pulse: { t: 'to_pulse', seq: 52, sky: 62, left: league[0].length - 4, live: league[0].map(({ id }, i) => ({ d: id, n: 1 + (i % 5), over: i < 4 })) } };
 }
@@ -399,6 +399,6 @@ export const C2S_EXAMPLES = {
   to_session: [{}], to_create: [{ kind: 'class', config: { packIds: ['espacio', 'animales'], title: '4.º B', pace: 'normal' } }, { kind: 'friends', config: { packIds: ['espacio'], pace: 'corto' } }],
   to_join: [{ code: 'KM7RT', name: 'Galleta' }, { code: 'KM7RT' }], to_resume: [{}], to_leave: [{}], to_config: [{ config: { questions: 3, surprises: false } }, { config: { galaxy: true } }], to_hello: [{ i: 2 }], to_start: [{}],
   to_pick: [{ pack: 'animales' }], to_ready: [{ index: 2 }], to_extra: [{ id: 'x3', answer: 0 }], to_guess: [{ shape: 'ballena' }], to_cheer: [{ duel: 'r2d3', i: 4 }], to_fan: [{ cup: 'luna', who: 't1' }], to_here: [{}],
-  to_host: [{ do: 'pause' }, { do: 'hush' }, { do: 'resume' }, { do: 'next' }, { do: 'shorter' }, { do: 'final' }, { do: 'end' }, { do: 'leg' }, { do: 'lock', on: true }, { do: 'kick', who: 't7' }, { do: 'until', at: NOW + 20 * MIN }, { do: 'until', at: null }, { do: 'fast', on: true }, { do: 'galaxy', on: false }],
+  to_host: [{ do: 'pause' }, { do: 'hush' }, { do: 'resume' }, { do: 'next' }, { do: 'next', phase: 'teams' }, { do: 'shorter' }, { do: 'final' }, { do: 'end' }, { do: 'leg' }, { do: 'lock', on: true }, { do: 'kick', who: 't7' }, { do: 'until', at: NOW + 20 * MIN }, { do: 'until', at: null }, { do: 'fast', on: true }, { do: 'galaxy', on: false }],
   to_private: [{}], to_again: [{}, { pace: 'corto' }], to_invite: [{ userId: 102 }], to_invite_reply: [{ inviteId: INVITE, accept: true }],
 };

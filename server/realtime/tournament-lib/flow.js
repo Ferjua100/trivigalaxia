@@ -46,8 +46,8 @@ export function createFlow(hub) {
     history: rules.newHistory(), cups: null, cupsPlanned: null, order: [], cupRounds: [], noQuarters: false, short: false,
     sky: { lights: 0, possible: 0, shape: null, order: [], shown: 0 }, lit: [], ending: null, scenes: null, scene: null, prizes: null,
     roundAt: null, pausedMs: 0, roundMs: [], suggest: null, budgetKey: '',
-    // La Copa Galaxia: `galaxy` { teams: [{ cup, lead, instead, crew }], won: quién lleva el equipo que gana, sky: las luces del cielo al hacerlos };
-    // `finals`, los duelos de la Gran Final mientras se juega; `noGalaxy`, por qué no se juega ('skip': la ha quitado el profe)
+    // La Copa Galaxia: `galaxy` { teams: [{ cup, lead, instead, owner, crew }], won: quién lleva el equipo que gana, how: { lights, tie }, sky: las luces del cielo al hacerlos };
+    // `owner`, quien ganó la copa y no está: si vuelve en `teams`, lo lleva. `finals`, los duelos de la Gran Final mientras se juega; `noGalaxy`, por qué no se juega ('skip': la ha quitado el profe)
     finals: null, galaxy: null, noGalaxy: null,
   });
   const freshPerson = () => ({ late: false, idle: false, touchedAt: 0, done: [], played: [], sky: 0, extraLights: 0, retried: false, picked: null, guess: null, options: null, fan: null, extra: null, home: { learned: null, ask: null, retry: false }, eventRewards: [], kicked: false });
@@ -349,14 +349,14 @@ export function createFlow(hub) {
     if (!inTour(tour)) return;
     const duel = duelBy(tour, duelId);
     if (!duel) return;
-    const team = duelId === 'cg', final = duelId === 'gf' || team, { questions } = tour.plan, { eventRewards = {}, silent = [], ...facts } = result, whole = { ...facts, round: tour.round };
+    const team = duelId === 'cg', final = duelId === 'gf' || team, { questions } = tour.plan, { eventRewards = {}, silent = [], team: how = null, ...facts } = result, whole = { ...facts, round: tour.round };
     tour.results.push(whole);
     guard(tour, 'entries', () => keepQuestions(tour, duelId));
     lightUp(tour, duel, whole.marks, questions);
     for (const [id, own] of Object.entries(whole.marks ?? {})) if (!team || duel.who.includes(id)) tour.sky.possible += rules.lightsOf(own.map(() => 1), questions) * weightOf(tour, duel, id);
     for (const [id, events] of Object.entries(eventRewards)) if (events) tour.people.get(id)?.eventRewards.push(events);
     for (const one of tour.duels.filter(({ id }) => id === duelId)) Object.assign(one, { over: true, won: whole.won.filter((id) => one.who.includes(id)) });
-    if (team) tour.galaxy.won = whole.won[0] ?? null;  // si se fue antes de empezar no está en `who`, y su equipo gana igual
+    if (team) Object.assign(tour.galaxy, { won: whole.won[0] ?? null, how });  // si se fue antes de empezar no está en `who`, y su equipo gana igual
     const mine = [...new Set([...(whole.who ?? []), ...Object.keys(whole.marks ?? {})])].map((id) => tour.people.get(id)).filter(Boolean);
     for (const person of mine) noteDone(tour, person, duel, whole, silent.includes(person.id));
     if (!final) hub.moments.ofDuel(tour, whole);
@@ -379,7 +379,8 @@ export function createFlow(hub) {
       });
     }
     // Un duelo entero sin contestar ni tocar la pantalla: pasa a «¿Sigues ahí?» y no se la empareja hasta que toque.
-    if (silent && person.here && person.touchedAt < tour.phaseStartedAt) person.idle = true;
+    // Con la Copa Galaxia por delante, en la Gran Final no: la grada mira la pizarra, y dejaría a toda la clase sin ella (§24.2).
+    if (silent && person.here && person.touchedAt < tour.phaseStartedAt && !(duel.id === 'gf' && tour.config.galaxy)) person.idle = true;
     if (!person.left) offerExtra(tour, person);
   }
 
@@ -567,8 +568,8 @@ export function createFlow(hub) {
   const teamOf = (tour, id) => tour.galaxy.teams.find(({ lead, crew }) => lead === id || crew.includes(id)) ?? null;
   /** Lo que alarga el torneo, en ms y sin escala. */
   const galaxyMs = (tour) => galaxyMinutes({ questions: tour.plan.questions, difficulty: tour.difficulty, calm: tour.config.calm, short: short(tour) }) * MIN;
-  /** Por qué no se jugaría si se decidiera ahora, o null (§24.2). `needMs`: lo que falta hasta el final, con ella y sin escala. */
-  function whyNotGalaxy(tour, { leg = tour.leg, people = playable(tour).length, teams = tour.cups?.length ?? tour.plan.cups, needMs = remaining(tour, false) / hub.scale + galaxyMs(tour) } = {}) {
+  /** Por qué no se jugaría si se decidiera ahora, o null (§24.2). `needMs`: lo que falta hasta el final, con ella y sin escala; en la Gran Final, la misma cuenta que al acabarla. */
+  function whyNotGalaxy(tour, { leg = tour.leg, people = playable(tour).length, teams = tour.cups?.length ?? tour.plan.cups, needMs = (tour.phase === 'final' ? ceremonyMs(tour) : remaining(tour, false)) / hub.scale + galaxyMs(tour) } = {}) {
     return rules.galaxyWhy({ skip: tour.noGalaxy === 'skip', leg, people, teams, msLeft: msLeft(tour), needMs });
   }
   /** Lo que dice la barra del profe: 'on', la razón o, cuando ya no hay nada que decir, undefined. */
@@ -584,10 +585,11 @@ export function createFlow(hub) {
   function toTeams(tour) {
     if (!tour.config.galaxy) return false;
     const here = idsOf(playable(tour)), { order } = tour, leads = rules.teamLeads(tour.duels, { here, order }).sort((a, b) => (a.cup < b.cup ? -1 : 1));
-    const why = whyNotGalaxy(tour, { people: here.length, teams: leads.length, needMs: galaxyMs(tour) + ceremonyMs(tour) / hub.scale });
+    const why = whyNotGalaxy(tour, { people: here.length, teams: leads.length });
     if (why) { tour.noGalaxy = why; return false; }
-    const teams = rules.makeTeams(rng, leads, { here, order }).map(({ cup, lead, instead, crew }) => ({ cup, lead, instead: tour.people.get(instead)?.kicked ? null : instead, crew }));
-    Object.assign(tour, { galaxy: { teams, won: null, sky: tour.sky.lights }, finals: tour.duels, duels: [], crowd: [], watch: null, roundAt: ctx.now(), pausedMs: 0 });
+    const out = (id) => { const person = tour.people.get(id); return Boolean(person) && (person.kicked || tour.banned.has(person.key)); };      // también si ya se había ido cuando se la sacó
+    const teams = rules.makeTeams(rng, leads, { here, order }).map(({ cup, lead, instead, crew }) => ({ cup, lead, instead: out(instead) ? null : instead, owner: out(instead) ? null : instead, crew }));
+    Object.assign(tour, { galaxy: { teams, won: null, how: null, sky: tour.sky.lights }, finals: tour.duels, duels: [], crowd: [], watch: null, roundAt: ctx.now(), pausedMs: 0 });
     prepare(tour);                                     // `step` sigue siendo el de la final: son las preguntas de otra
     enter(tour, 'teams', short(tour) ? hub.timings.teamsShortMs : hub.timings.teamsMs);
     hub.tell(tour);
@@ -606,9 +608,10 @@ export function createFlow(hub) {
   }
   /** Le da equipo a quien no lo tenga. En `teams`, quien ganó la copa y vuelve lleva el suyo, y quien lo llevaba se queda en él (§24.9). */
   function intoTeam(tour, person) {
-    const { teams } = tour.galaxy, own = tour.phase === 'teams' ? teams.find(({ instead }) => instead === person.id) : null;
+    const { teams } = tour.galaxy, own = tour.phase === 'teams' ? teams.find(({ owner }) => owner === person.id) : null;
     if (teamOf(tour, person.id)) return;
-    if (own) { Object.assign(own, { lead: person.id, instead: null, crew: [...own.crew, own.lead] }); return; }
+    for (const team of teams) if (team.instead === person.id) team.instead = null;      // ya está aquí, aunque el suyo lo lleve otra persona
+    if (own) { Object.assign(own, { lead: person.id, crew: [...own.crew, own.lead] }); return; }
     const cup = rules.teamFor(rng, teams.map((team) => ({ cup: team.cup, crew: team.crew.filter((id) => present(tour.people.get(id))) })));
     teams.find((team) => team.cup === cup).crew.push(person.id);
   }
@@ -624,20 +627,41 @@ export function createFlow(hub) {
     hub.tell(tour, [person]);
     hub.tellSoon(tour);                                // el equipo, y el sitio nuevo si lo lleva
   }
-  /** El profe ha sacado a alguien: fuera de su equipo. Si lo llevaba, lo lleva otra persona, a suertes entre quienes están; si no hay nadie, sigue con su cara. */
+  /** El profe ha sacado a alguien: fuera de su equipo. Si lo llevaba, lo lleva otra persona; mientras no haya nadie, sigue con su cara. */
   function outOfTeam(tour, person) {
     const team = inTeams(tour) ? teamOf(tour, person.id) : null;
     if (!team) return;
-    let next = null;
-    if (team.lead === person.id) {
-      const here = team.crew.filter((id) => { const one = tour.people.get(id); return one.here && !one.left && !one.idle; }), ready = hub.duels.hereOf(tour, team.crew) ?? here;
-      if (!ready.length) return;
-      next = rng.pick(ready);
-      if (tour.galaxy.won === person.id) tour.galaxy.won = next;
-      Object.assign(team, { lead: next, instead: null });
-    }
-    team.crew = team.crew.filter((id) => id !== person.id && id !== next);
+    if (team.lead === person.id) { handOver(tour, team); return; }
+    team.crew = team.crew.filter((id) => id !== person.id);
+    guard(tour, 'expel', () => hub.duels.expel(tour, person));
+  }
+  /** Lo lleva otra persona del equipo, a suertes entre quienes están. @returns {boolean} false: no hay nadie */
+  function handOver(tour, team) {
+    const here = team.crew.filter((id) => { const one = tour.people.get(id); return one.here && !one.left && !one.idle; }), ready = hub.duels.hereOf(tour, team.crew) ?? here;
+    if (!ready.length) return false;
+    const person = tour.people.get(team.lead), next = rng.pick(ready);
+    if (tour.galaxy.won === person.id) tour.galaxy.won = next;
+    Object.assign(team, { lead: next, instead: null, crew: team.crew.filter((id) => id !== next) });
     guard(tour, 'expel', () => hub.duels.expel(tour, person, next));
+    return true;
+  }
+  /** Ha vuelto alguien, ya con su sitio: si a quien llevaba su equipo la sacó el profe cuando no había nadie más, ahora sí hay a quién pasárselo. */
+  function heirs(tour) {
+    if (!inTeams(tour) || !tour.galaxy.teams.filter(({ lead }) => tour.people.get(lead).kicked).filter((team) => handOver(tour, team)).length) return;
+    const room = roomOf(tour, 'cg');
+    if (room) online().broadcastRoom(room);
+    hub.tellSoon(tour);
+  }
+  /** El equipo que ha ganado, o null. Si a quien lo llevaba la sacó el profe y no volvió nadie, la Copa es de alguien del equipo: a quien sacan no se la nombra ni cobra. */
+  function champions(tour) {
+    const team = tour.galaxy?.won ? teamOf(tour, tour.galaxy.won) : null;
+    if (!team || !tour.people.get(team.lead).kicked) return team;
+    const able = team.crew.filter((id) => !tour.people.get(id).forgotten);
+    if (!able.length) { tour.galaxy.won = null; return null; }
+    const next = rng.pick(able);
+    Object.assign(team, { lead: next, instead: null, crew: team.crew.filter((id) => id !== next) });
+    tour.galaxy.won = next;
+    return team;
   }
 
   // ───────── la ceremonia ─────────
@@ -649,7 +673,7 @@ export function createFlow(hub) {
   const drawnIn = (tour) => [...tour.people.values()].filter((person) => !person.kicked && !person.forgotten && (!person.left || person.done.length));
   /** Lo que va a durar la ceremonia, por sus relojes: telón, cielo, copas, momentos y aplauso. Sin la Copa Galaxia. */
   function ceremonyMs(tour) {
-    const kind = short(tour) ? 'short' : tour.kind, clocks = hub.timings.ceremony[kind], { size, ms } = mentionPages(tour, kind), cups = (tour.finals ?? tour.duels).filter(({ id, won }) => id === 'gf' && won?.length).length;
+    const kind = short(tour) ? 'short' : tour.kind, clocks = hub.timings.ceremony[kind], { size, ms } = mentionPages(tour, kind), cups = (tour.finals ?? tour.duels).filter(({ id, over, won }) => id === 'gf' && (!over || won?.length)).length;
     return clocks.telon + clocks.cielo + cups * clocks.copa + Math.ceil(drawnIn(tour).length / size) * ms() + (kind === 'class' ? clocks.aplauso : 0);
   }
   /** Cierra el torneo por dentro: lo que se enseñará, quién cobra y el informe. Una sola vez. */
@@ -658,7 +682,7 @@ export function createFlow(hub) {
     const now = ctx.now(), { sky, config } = tour, stage = rules.skyOf(sky), all = [...tour.people.values()];
     const winners = new Map(), final = tour.results.filter(({ id }) => id === 'gf').at(-1);
     for (const duel of tour.duels) if (duel.id === 'gf' && duel.over && duel.won?.length) winners.set(duel.won[0], duel);
-    const drawn = drawnIn(tour), team = tour.galaxy?.won ? teamOf(tour, tour.galaxy.won) : null, teamLines = team && tour.results.find(({ id }) => id === 'cg')?.answers;
+    const drawn = drawnIn(tour), team = champions(tour), teamLines = team && tour.results.find(({ id }) => id === 'cg')?.answers;
     const summary = rules.summaryOf({ people: all.map((person) => ({ id: person.id, late: person.late, cup: winners.get(person.id)?.cup ?? null, retried: person.retried })), duels: tour.results, lights: tour.lit });
     const mentions = guard(tour, 'mentionsFor', () => rules.mentionsFor(rng, summary), new Map());
     const points = FIGURES[sky.shape].points.length, places = rng.shuffle(Array.from({ length: points }, (_, i) => i)), stars = Array.from({ length: points }, () => []);
@@ -670,7 +694,7 @@ export function createFlow(hub) {
       crowdGoal: final?.crowdGoal ?? (crowdLines.length > 0 && crowdLines.filter(({ correct }) => correct).length >= crowdLines.length * CROWD.goal), shape: sky.shape, stage, lights: sky.lights, colors, stars,
       cups: rng.shuffle([...winners].map(([who, duel]) => ({ cup: duel.cup, who, rivals: duel.who.filter((id) => id !== who) }))),
       mentions: rng.shuffle(drawn).map(({ id }) => ({ who: id, ...(mentions.get(id) ?? { id: 'sumado', arg: null }) })),
-      ...(team && { galaxy: { cup: team.cup, lead: team.lead, instead: team.instead, who: team.crew.filter((id) => !tour.people.get(id).forgotten) } }),
+      ...(team && { galaxy: { cup: team.cup, lead: team.lead, instead: team.instead, who: team.crew.filter((id) => !tour.people.get(id).forgotten), ...tour.galaxy.how } }),
     };
     const shareOf = (answers, id) => { const lines = answers?.[id] ?? []; return lines.length ? lines.filter(({ blank }) => !blank).length / lines.length : 0; };
     const rows = all.filter((person) => !person.left || tour.results.some(({ answers }) => answers?.[person.id])).map((person) => {
@@ -679,7 +703,7 @@ export function createFlow(hub) {
         id: person.id, userId: person.userId, name: person.name, isGuest: person.guest, here: person.here, ...tally, lights: tally.lights + person.extraLights, cup: duel?.cup ?? null,
         rivalAnswered: duel ? Math.max(0, ...duel.who.filter((id) => id !== person.id).map((id) => shareOf(final?.answers, id))) : null, mention: mentions.get(person.id) ?? { id: 'sumado', arg: null }, seal: person.guess === sky.shape,
         star: stars.findIndex((ids) => ids.includes(person.id)), home: { duels: tally.duels, lights: tally.lights + person.extraLights, shape: sky.shape, learned: person.home.learned, ask: person.home.ask },
-        eventRewards: mergeRewards(...person.eventRewards), ...(team && teamOf(tour, person.id) === team && { galaxy: { lead: team.lead === person.id, share: shareOf(teamLines, person.id) } }),
+        eventRewards: mergeRewards(...person.eventRewards), ...(team && teamOf(tour, person.id) === team && { galaxy: { lead: team.lead === person.id, share: teamLines?.[person.id]?.length ? shareOf(teamLines, person.id) : null } }),
       };
     });
     const { questions } = ctx.services;
@@ -852,8 +876,10 @@ export function createFlow(hub) {
     pause: (tour) => stop(tour, 'host'),
     hush: (tour) => stop(tour, 'hush'),
     resume(tour) { if (!tour.paused) throw wrongPhase('El torneo no está en pausa.'); resume(tour); },
-    next(tour) {
+    /** `phase`: la que tenía delante quien lo ha pedido. Si ya es otra, el segundo de dos clics seguidos se comería una fase entera. */
+    next(tour, { phase = null } = {}) {
       if (['lobby', 'finished'].includes(tour.phase)) throw wrongPhase('Ahora no hay nada que pasar.');
+      if (phase !== null && phase !== tour.phase) return;
       resume(tour);
       cutDuels(tour);
       unschedule(tour);
@@ -994,6 +1020,7 @@ export function createFlow(hub) {
     offerExtra(tour, person);
     if (tour.phase === 'teams') { intoTeam(tour, person); hub.tellSoon(tour); }
     joinFinal(tour, person);
+    heirs(tour);
     hub.tell(tour, [person]);
     if (tour.host?.conn) hub.tellSoon(tour);
   }
@@ -1080,7 +1107,7 @@ export function createFlow(hub) {
   }
 
   return {
-    fresh, freshPerson, guard, remember, start, again, abandon, tick, pause, resume, due, command, budget, galaxyNow, present, playable, duelOf, isFree, roomOf, returned, outOfDuel, joinFinal, watchFinal, learnSeats,
+    fresh, freshPerson, guard, remember, start, again, abandon, tick, pause, resume, due, command, budget, galaxyNow, present, playable, duelOf, isFree, roomOf, returned, outOfDuel, joinFinal, heirs, watchFinal, learnSeats,
     onScored, onTie, onOver, onWatch, pick, chooseFan, guess, here, ready, answerExtra, loseDuels,
   };
 }

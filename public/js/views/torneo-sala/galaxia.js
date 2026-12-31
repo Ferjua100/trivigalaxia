@@ -4,6 +4,7 @@
 //   TeamsScreen(env)   → { el, update(), onShow(), destroy() }
 import { h, listText } from '/js/core/dom.js';
 import { Cara, colorDeCopa, emblemaEl, encogeNombre, nombreEl } from '/js/ui/torneo/piezas.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 import { CUP_NAMES } from '/shared/torneo/online.js';
 import { Cuenta, persona, repinta } from './comun.js';
 
@@ -31,6 +32,7 @@ export function TeamsScreen(env) {
       const focused = body.contains(document.activeElement);
       if (repinta(body, JSON.stringify([team, person.here, person.name, people.map(({ name }) => name), gone]), () => [
         h('div.tor-equipo__lleva', { class: { 'is-lejos': person.here === false } }, Cara(person, { animated: true }), h('i', emblemaEl(cup, { size: null }))),
+        h('p.tor-equipo__copa', `La ${GALAXY.name}`),
         h('h1', { tabindex: -1 }, mine ? '¡Llevas un equipo!' : ['Vas en el equipo de ', nombreEl(person.name), '.']),
         gone ? h('p.tor-equipo__por', `Llevas el equipo de la ${CUP_NAMES[cup]}: `, nombreEl(gone), ' no está.') : null,
         h('p.tor-equipo__regla', mine ? 'Una luz si aciertas tú. ' : ['Una luz si acierta ', nombreEl(person.name), '. '], 'Otra si acierta al menos la mitad del equipo.'),

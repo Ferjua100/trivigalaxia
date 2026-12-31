@@ -60,7 +60,7 @@ export function FinalScreen(env) {
     for (const p of people) rowOf(p.id)?.append(emotes.tap(p.id));
   });
   ctx.session.refresh?.();
-  // si con la partida llega un guía o un emote nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
+  // un guía o un emote nuevo se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
   if (rewards?.guides?.length || rewards?.emotes?.length) ctx.timeout(async () => { await guideNews(rewards, { signal: news.signal }); emoteNews(rewards, { signal: news.signal }); }, 2600);
   return {
     el,

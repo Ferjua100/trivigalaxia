@@ -109,7 +109,7 @@ export function EndScreen(env) {
     if (prizes && !paid) {
       paid = true;
       if (!env.guest) ctx.session.refresh?.();
-      const { events } = prizes, news = events && ['levelUps', 'achievements', 'missions', 'items', 'packs', 'chests', 'guides'].some((id) => events[id]?.length);
+      const { events } = prizes, news = events && ['levelUps', 'achievements', 'missions', 'items', 'packs', 'chests', 'guides', 'emotes'].some((id) => events[id]?.length);
       // lo de siempre (nivel, logros, misiones), una vez por torneo aunque se recargue
       const seen = `tg:torneo:premios:${to.tour.code}:${to.tour.phaseStartedAt}`;
       if (news && !sessionStorage.getItem(seen)) { sessionStorage.setItem(seen, '1'); setTimeout(() => celebrate(events, prizes.wallet), 2600); }

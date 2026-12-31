@@ -26,7 +26,7 @@ import { control, onControl } from '/js/core/control.js';
 import { sfx } from '/js/audio/sfx.js';
 import { icon } from '/js/art/icons.js';
 import { emoteEl, emoteMs, emoteStill, hasEmote, loadEmote } from '/js/art/emotes/index.js';
-import { myWheel } from '/js/online/emote-wheel.js';
+import { myWheel, onWheel } from '/js/online/emote-wheel.js';
 import { EMOTES as EMOJIS, QUICK_PHRASES } from '/shared/constants.js';
 import { DEFAULT_WHEEL, EMOTE_TIMES, findEmote, fraseVale, valeAhora } from '/shared/emotes.js';
 import { Button, IconButton } from './button.js';
@@ -76,6 +76,7 @@ function say(text) {
 
 let mine = null;                                            // los de la última vez: la rueda siguiente ya nace con ellos
 const loadMine = async () => { mine = await myWheel(); return mine; };
+onWheel((ids) => { mine = ids; for (const wheel of wheels) wheel.saved(ids); });
 let warm = null;
 export function prepareEmotes() {
   return warm ??= (async () => {
@@ -240,6 +241,8 @@ export function EmoteWheel({ variant = 'bar', wheel, moment = null, now = () => 
   const api = Object.assign(el, {
     refresh,
     close: () => close(),
+    /** La ha cambiado en «Mis emotes» o al ganar uno. */
+    saved(ids) { if (own) api.update({ wheel: ids }); },
     /** Con cada instantánea. Lo que no se diga se queda como está. */
     update(next = {}) {
       const was = [wheel, moment?.solo].join();

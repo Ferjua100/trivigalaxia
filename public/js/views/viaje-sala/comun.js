@@ -5,7 +5,7 @@
 //   styled(player, i)                 el jugador con lo que piden las piezas del tablero: { …player, color, shape }
 //   enterError(ctx, error, go)        el aviso que toca, o le lleva a la sala en la que ya está
 //   Clock({ label, urgent, soon })    barra y segundos de una fase → { el, set({ endsAt, ms } | null), destroy() }
-//   EmoteBar(env, { variant, anchor, avoid }) emotes y frases (no hay chat): la rueda y las burbujas de ui/emotes.js
+//   EmoteBar(env, { variant, anchor, avoid }) emotes y frases (ui/emotes.js)
 //   openInvite(env)                   ventana con los amigos conectados
 import { h, mount, listText, reducedMotion } from '/js/core/dom.js';
 import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';

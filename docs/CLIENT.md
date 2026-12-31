@@ -1651,7 +1651,7 @@ Las mismas para todas las salas. Se importan directamente, no salen por `ui/inde
   Si el servidor no conoce el mensaje, desaparecen los dos.
 - **Llama a `destroy()`** al irte de la pantalla: tiene un temporizador y burbujas en marcha.
 - **Medidas**: `.sala-tray--compact` es una tira junto al botón desde 48 rem, para no tapar las respuestas en los portátiles, y el círculo por debajo. Si tu botón está en otra esquina, cambia el sitio de `.sala-tray__body` en la hoja de tu sala, con la misma especificidad.
-- **Los ocho de cada cual**: `myWheel()` y `saveWheel(ids)`, de `online/emote-wheel.js`. Sin cuenta o con un servidor anterior, los de entrada.
+- **Los ocho de cada cual**: `myWheel()` y `saveWheel(ids)`, y `onWheel(fn)`, que avisa al guardarla (así cambia la que esté a la vista en un final), de `online/emote-wheel.js`. Sin cuenta o con un servidor anterior, los de entrada.
 
 ### 9.5 Logotipo e icono de la app — `logo.js`
 

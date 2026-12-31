@@ -225,6 +225,10 @@ test('la Copa Galaxia de principio a fin: qué lee y qué oye quien va en un equ
   assert.equal(await page.locator('[data-act=listo]').isVisible(), false, 'pasa sola, como la Gran Final');
   // el desempate de otras dos personas: mirar, sin nada que tocar
   await ir('copa-empate-mira'); await page.locator('.tor-mira__empate').waitFor();
+  // mientras se anuncia, la sala aún lleva la pregunta de antes: no se enseña como si fuera la del desempate
+  const cambia = (phase) => page.evaluate(async (to) => { const { EXAMPLES } = await import('/dev/torneo-ejemplos.js'); const msg = structuredClone(EXAMPLES.galaxy.rooms['tie-watch']); msg.room.phase = to; window.movil.di(msg); }, phase);
+  assert.equal(await page.locator('.tor-mira__p').count(), 1); await cambia('scoreboard'); await page.locator('.tor-mira__p').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.tor-mira__empate').count(), 1); await cambia('question'); await page.locator('.tor-mira__p').waitFor();
   assert.equal((await texto(page, '.tor-mira__empate')).replace(/\s+/g, ' '), '¡Empate! Una pregunta más, solo para Trasto y Quasar. Gana quien acierte antes.'); await oye('Empate. Una pregunta más para Trasto y Quasar. Gana quien acierte antes.');
   assert.equal(await page.locator('.tor-mira button').count(), 0);
   assert.deepEqual(await page.locator('.tor-mira__equipos [role=img][aria-label^="Equipo"]').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label').split(':')[0])), ['Equipo de Trasto', 'Equipo de Quasar', 'Equipo de Pixelina'], 'en el orden en que llegan, no por luces');

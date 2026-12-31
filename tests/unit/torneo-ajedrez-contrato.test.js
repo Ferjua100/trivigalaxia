@@ -72,7 +72,7 @@ test('lo que se añade a lo que ya había: tiempos y finales de torneo, parámet
   for (const time of ['3+0', '7+0']) assert.ok(chess.config.merge(chess.config.defaults(), { time }).problem, time);
   assert.deepEqual([ENDS.host, ENDS.hostDraw], [{ won: true, counts: true, text: 'El resultado lo ha puesto tu profe' }, { counts: true, text: 'El resultado lo ha puesto tu profe' }]);
   // ?ajedrez=1, aparte del ?torneo=1 del Trivial, que no se toca
-  assert.deepEqual([CHESS_TOURNAMENT_CLIENT, online.CHESS_TOURNAMENT_CLIENT, TOURNAMENT_CLIENT], [1, 1, 1]);
+  assert.deepEqual([CHESS_TOURNAMENT_CLIENT, online.CHESS_TOURNAMENT_CLIENT, TOURNAMENT_CLIENT], [1, 1, 2]);
   assert.match(read('public/js/core/ws.js'), /ajedrez: CHESS_TOURNAMENT_CLIENT/); assert.match(read('server/realtime/gateway.js'), /chessTournament: versionOf\(query\.get\('ajedrez'\)\)/);
   assert.doesNotMatch(read('shared/torneo/version.js'), /ajedrez/i);
   // direcciones: las cuatro de §13, «nuevo» delante de «:code», y cada una con su pantalla

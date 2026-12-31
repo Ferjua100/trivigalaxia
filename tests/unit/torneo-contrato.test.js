@@ -81,7 +81,7 @@ test('la Copa Galaxia: sus constantes, su sitio entre las fases y los minutos qu
   assert.ok(online.TIMINGS.ceremony.class.galaxia && online.TIMINGS.ceremony.short.galaxia && !online.TIMINGS.ceremony.friends.galaxia, 'con amigos no la hay');
   assert.ok(HOST_DOES.class.includes('galaxy') && !HOST_DOES.friends.includes('galaxy'));
   // lo simulado con las reglas de verdad (§24.10), a menos de un cuarto de minuto; y sin ella, los minutos de siempre
-  for (const [how, wanted] of [[{ questions: 5 }, 2.6], [{ questions: 5, difficulty: 1 }, 3.1], [{ questions: 5, calm: true }, 2.6], [{ questions: 3, short: true }, 1.7], [{ questions: 3, difficulty: 1, short: true }, 2]]) assert.ok(Math.abs(online.galaxyMinutes(how) - wanted) < 0.25, JSON.stringify(how));
+  for (const [how, wanted] of [[{ questions: 5 }, 2.6], [{ questions: 5, difficulty: 1 }, 3.1], [{ questions: 5, calm: true }, 3.4], [{ questions: 3, short: true }, 1.7], [{ questions: 3, difficulty: 1, short: true }, 2]]) assert.ok(Math.abs(online.galaxyMinutes(how) - wanted) < 0.25, JSON.stringify(how));
   for (const people of [8, 19, 25, 40]) for (const questions of [3, 5]) {
     const one = { people, roundsLeague: 3, roundsCup: 2, questions }, without = minutesOf(one);
     assert.equal(minutesOf({ ...one, galaxy: false }), without); assert.ok([2, 3].includes(minutesOf({ ...one, galaxy: true }) - without), 'unos 3 minutos más, o 2 con tres preguntas');

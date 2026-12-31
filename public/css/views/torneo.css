@@ -373,6 +373,7 @@
   .tor-como { gap: .5rem; } .tor-como ol { gap: .55rem; } .tor-como h1 { font-size: 1.9rem; } .tor-como li { padding-block: .55rem; }
   .tor-gran { gap: .5rem; } .tor-gran h1 { font-size: 2.6rem; } .tor-gran li { padding-block: .45rem; }
   .tor-sera { gap: .4rem; } .tor-sera__c svg { max-height: 26dvh; } .tor-sera h1 { font-size: 1.7rem; }
+  .tor-pron { gap: .4rem; } .tor-pron h1 { font-size: 2.1rem; } .tor-pron__op, .is-three > .tor-pron__op { min-height: 4.4rem; } .tor-pron__op .tor-cara { width: 3.4rem; }
   .tor-res__copa { width: 11dvh; } .tor-res > .tor-res__top > .tor-cara { width: 3.6rem; } .tor-res__guia { width: 2.8rem; }
 }
 @media (min-width: 60em) and (max-height: 50em) { .tor-entre { gap: .6rem 1.3rem; padding-block: .6rem; } .tor-entre.has-extra .tor-entre__camino .tor-camino { max-height: 8.5rem; } .tor-entre.has-extra .tor-grada ul { max-height: 19rem; } .tor-extra { gap: .4rem; } }

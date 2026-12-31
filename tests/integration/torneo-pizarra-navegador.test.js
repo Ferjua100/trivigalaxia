@@ -210,6 +210,18 @@ for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1920, 108
   assert.deepEqual(fallos, []);
 });
 
+test('el reloj de la Gran Final y de la Copa Galaxia dice los segundos que quedan', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t, { width: 1920, height: 1080 }) ?? {}; if (!page) return;
+  const segundos = async () => Number(await page.locator('.tor-cab .timer-ring__num').innerText());
+  for (const paso of ['final', 'copa-galaxia']) {
+    await page.goto(new URL(`/dev/torneo-pizarra.html?n=19&paso=${paso}&quieto=1`, url).href);
+    await page.locator('.tor-cab .timer-ring').waitFor({ timeout: 20_000 }); await page.waitForTimeout(500);
+    const now = await segundos(); assert.ok(now > 5 && now <= 30, `${paso}: ${now}`);
+    assert.equal(await page.locator('.tor-cab .timer-ring.is-danger').count(), 0, paso);
+  }
+  assert.deepEqual(fallos, []);
+});
+
 test('la barra con la Copa Galaxia: once botones en una fila, su estado y sus confirmaciones; apagada, como siempre', OPTS, async (t) => {
   const { page, url, fallos } = await muestra(t, { width: 1280, height: 585 }) ?? {}; if (!page) return;
   const ve = async (query) => { await page.goto(new URL(`/dev/torneo-pizarra.html?n=19&quieto=1&${query}`, url).href); await page.locator('.tor-piz').first().waitFor({ timeout: 20_000 }); await page.waitForTimeout(400); await page.keyboard.press('Tab'); await page.waitForTimeout(300); };

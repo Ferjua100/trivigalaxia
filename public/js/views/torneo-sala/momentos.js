@@ -173,13 +173,13 @@ export function WatchScreen(env, { room = null } = {}) {
   function onWatch(view) {
     room = view;
     const { round, duel, phase } = room, right = round?.correctAnswer, options = round?.question.t === 'truefalse' ? ['Verdadero', 'Falso'] : round?.question.options ?? [], good = right === undefined ? -1 : right === true ? 0 : right === false ? 1 : right;
-    const tie = duel.teams && duel.tie ? listText(duel.tie.who.map(name)) : null, over = duel.teams && phase === 'finished';
+    const tie = duel.teams && duel.tie ? listText(duel.tie.who.map(name)) : null, over = duel.teams && phase === 'finished', asked = tie && phase === 'scoreboard' ? null : round;      // al anunciar el desempate, la pregunta que hay es la anterior
     if (tie && told !== duel.tie.n) { told = duel.tie.n; env.live(`Empate. Una pregunta más para ${tie}. Gana quien acierte antes.`); }
     title.hidden = !!tie;
-    repinta(body, JSON.stringify([round?.index, right, duel.marks, duel.teams, tie, over]), () => [
+    repinta(body, JSON.stringify([asked?.index, right, duel.marks, duel.teams, tie, over]), () => [
       tie ? h('div.tor-mira__empate', h('h2', '¡Empate!'), h('p', 'Una pregunta más, solo para ', nombreEl(tie), '. Gana quien acierte antes.')) : null,
       strips(duel, phase === 'question' && !tie ? round?.index : null),
-      round ? h('div.tor-mira__p', h('h2', round.question.q), options.length ? h('ul', options.map((text, i) => h('li', { class: { 'is-good': i === good } }, i === good ? glyph('check') : null, text))) : null, right !== undefined && round.explanation ? h('p', round.explanation) : null) : over ? null : h('p.tor-nota', 'Ahora empieza.'),
+      asked ? h('div.tor-mira__p', h('h2', round.question.q), options.length ? h('ul', options.map((text, i) => h('li', { class: { 'is-good': i === good } }, i === good ? glyph('check') : null, text))) : null, right !== undefined && round.explanation ? h('p', round.explanation) : null) : over ? null : h('p.tor-nota', 'Ahora empieza.'),
       over ? ended() : null,
     ]);
     if (el.isConnected) encogeNombre(el);

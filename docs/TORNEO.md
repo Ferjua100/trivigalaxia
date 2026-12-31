@@ -1,6 +1,6 @@
 # Modo torneo (Trivial en línea)
 
-**Contrato para construirlo.** Manda sobre cualquier plan anterior. Está construido entero y publicado, menos **la Copa Galaxia (§24), aprobada y sin construir**; lo que cambió al construirlo está recogido aquí, resumido en §22. Si algo no encaja, se cambia **aquí primero**.
+**Contrato para construirlo.** Manda sobre cualquier plan anterior. Está construido entero y publicado; **la Copa Galaxia (§24), también construida, sale en la versión siguiente**; lo que cambió al construirlo está recogido aquí, resumido en §22. Si algo no encaja, se cambia **aquí primero**.
 **[medido]** = ejecutado; **[leído]** = visto en el código de hoy; **[simulado]** = torneos de mentira con personas inventadas; lo demás es decisión. Ningún dato sale de niños de verdad.
 
 Índice: 1 qué es · 2 qué entra · 3 palabras · 4 reglas · 5 piezas y ganchos · 6 fases · 7 constantes · 8 mensajes · 9 caídas y reinicios · 10 datos · 11 premios, logros y vitrina · 12 pantallas · 13 textos · 14 accesibilidad · 15 aula · 16 seguridad y límites · 17 pruebas · 18 reparto · 19 decisiones entre planes · 20 dudas y riesgos · 21 qué cambió tras la crítica · 22 qué cambió al construirlo · 23 lo medido · 24 la Copa Galaxia
@@ -553,7 +553,7 @@ export function minutesOf({ people, roundsLeague, roundsCup, questions, difficul
   const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (!calm ? 1 : friends ? 1.03 : CALM_CLASS);
   return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4) + (galaxy ? galaxyMinutes({ questions, difficulty, calm, short }) : 0));
 }
-export const galaxyMinutes = ({ questions, difficulty = 2, calm = false, short = false }) => { /* también en ./galaxia.js. 2,6 con cinco preguntas y 1,9 con tres; las mismas correcciones que una ronda; en la ceremonia corta, 0,2 menos */ };
+export const galaxyMinutes = ({ questions, difficulty = 2, calm = false, short = false }) => { /* también en ./galaxia.js. 2,6 con cinco preguntas y 1,9 con tres; ×1,19 en Fácil, como una ronda, y ×1,3 con calma (§24.2); en la ceremonia corta, 0,2 menos */ };
 export function mergeConfig(kind, base, patch) {}                     // limpia y valida; lanza { field, message }
 ```
 
@@ -923,7 +923,7 @@ Las maquetas (`torneo/maquetas`, con sus capturas en `torneo/capturas`) son **el
 ### 12.4 Dibujos
 
 Pasan de las maquetas: tres copas y emblemas, las cuatro rondas, seis figuras (ballena, cohete, velero, gato, seta, corona) y la estampa con tu estrella. **Se han dibujado**: dragón, tortuga, búho, pulpo, jirafa, tetera, los tres marcos, el planeta tapado (`planetaTapadoEl`) y Lumi pidiendo silencio (`silencioEl`), estos dos en `art/torneo/rondas.js`. Una figura son de 14 a 26 puntos y su línea en una caja de 100×70; tiene que reconocerse sin leer el nombre, y sin líneas no se tiene que adivinar hasta la mitad de los puntos.
-Falta dibujar la Copa Galaxia y su emblema (§24.12).
+La Copa Galaxia y su emblema (§24.12) están en el mismo archivo.
 Los puntos van en `shared/torneo/figuras.js` y el dibujo en `art/torneo/cielo.js`. **Se sortea y se ofrece en «¿Qué será?» solo entre `DRAWN_SHAPES`**, las que ya están en los dos sitios; `SHAPES` es la lista completa.
 
 ## 13. Textos
@@ -1318,6 +1318,20 @@ Lo que afecta a un mensaje, a un dato o a una pantalla ya está corregido en su 
 | `#/perfil?ver=vitrina` | espera a que la pantalla haya entrado para bajar | con la red rápida se quedaba arriba |
 | Dos rumbos, si los dos eligen el mismo planeta | «Letralia: 3 de 4.», una sola vez | salía la misma frase repetida |
 
+**Al construir la Copa Galaxia (§24)**:
+
+| Qué | Cómo quedó | Por qué |
+|---|---|---|
+| Sus minutos con calma | ×1,3 en vez de ×1,03 | con panel táctil se agota el tiempo más largo; medido (§24.2). Es menos que el 1,45 de una ronda porque los equipos y la escena duran lo mismo |
+| La espera | con la Copa puesta, vuelve a contar a la gente en cada entrada o salida; sin ella, como siempre | con 7 personas la barra decía que se jugaría |
+| Quien entra tarde o se va a mitad | cobra lo del equipo si contestó al menos la mitad de las preguntas que le tocaron | no de las cinco: las otras no pudo contestarlas |
+| El profe saca a quien lleva un equipo y no queda nadie presente de él | el equipo sigue con su nombre y su cara | §24.9 |
+| Alguien sale o vuelve durante las preguntas | `to_state` a toda la clase | las listas y los sitios se quedaban viejos |
+| La copa | el anillo del planeta pasa medio por detrás | en el boceto iba entero por delante |
+| El desempate visto por quien no lo juega | mientras se anuncia, no sale ninguna pregunta | se veía la anterior, sin corregir, como si fuera la nueva |
+| El reloj de la pizarra, también en la Gran Final | dice los segundos que quedan, y en pausa se queda quieto | desde la primera versión marcaba «1» y en rojo toda la pregunta |
+| «¿Con quién vas?», con tres copas de tres en un portátil bajo | más apretada | se pasaba de 25 a 29 px |
+
 **Sin hacer a propósito**: las listas de la segunda versión (§2.2).
 
 ## 23. Lo medido
@@ -1339,7 +1353,7 @@ Con el torneo entero, a tiempo real y en el ordenador de trabajo (4 núcleos, co
 
 ## 24. La Copa Galaxia
 
-**Aprobada por el dueño; sin construir.** Este punto es su contrato. Ya están en el código, con sus pruebas (`tests/unit/torneo-galaxia.test.js` y `torneo-contrato.test.js`): constantes, configuración, tiempos y minutos (`shared/torneo/online.js` y `galaxia.js`), reglas (`reglas.js`), la versión del cliente (`version.js`) y los mensajes de ejemplo de cada momento (`EXAMPLES.galaxy`, y las fases `teams` y `galaxy` de `player`, `crowd` y `host`, en `public/dev/torneo-ejemplos.js`). Faltan el servidor, los datos y las pantallas.
+**Aprobada por el dueño y construida.** Este punto es su contrato; lo que cambió al construirla está al final de §22, y lo medido, en §24.2. Lo común está en el código con sus pruebas (`tests/unit/torneo-galaxia.test.js` y `torneo-contrato.test.js`): constantes, configuración, tiempos y minutos (`shared/torneo/online.js` y `galaxia.js`), reglas (`reglas.js`), la versión del cliente (`version.js`) y los mensajes de ejemplo de cada momento (`EXAMPLES.galaxy`, y las fases `teams` y `galaxy` de `player`, `crowd` y `host`, en `public/dev/torneo-ejemplos.js`). El servidor (`tests/integration/torneo-galaxia.test.js`), los datos (migración 587) y las pantallas (`torneo-pantallas` y `torneo-pizarra-navegador`), también.
 **Con la opción apagada, todo es como en los 23 puntos de arriba, también cada mensaje.**
 
 ### 24.1 Qué es
@@ -1387,8 +1401,12 @@ Lo que aprobó el dueño, y no se cambia sin decírselo:
 
 | | 4.º y 6.º | 1.º | «Con calma», 19 personas | Lo que se anuncia |
 |---|---|---|---|---|
-| 5 preguntas | de 2,4 a 2,7 min · 3,1 | de 3,0 a 3,2 · 3,7 | 4.º, 2,6 · 1.º, 3,3 | Unos 3 minutos más |
-| 3 preguntas | de 1,6 a 1,9 · 2,1 | de 1,9 a 2,0 · 2,4 | 4.º, 1,8 | Unos 2 minutos más |
+| 5 preguntas | de 2,4 a 2,7 min · 3,1 | de 3,0 a 3,2 · 3,7 | 3.º, 3,4 · 1.º, 4,0 | Unos 3 minutos más; en Fácil y con calma, unos 4 |
+| 3 preguntas | de 1,6 a 1,9 · 2,1 | de 1,9 a 2,0 · 2,4 | 3.º, 2,2 · 1.º, 2,6 | Unos 2 minutos más |
+
+La columna «Con calma» cuenta con portátiles sin ratón; las demás, con ratón. Con panel táctil y sin calma, 3.º sale por 2,9 con cinco preguntas y 1,9 con tres.
+
+**Jugada a tiempo real** **[medido]**: servidor de verdad, 19 personas inventadas de 3.º con panel táctil, cinco preguntas, la pizarra y cuatro pantallas en navegador. Sin contar desempate ni paradas, sin calma, 2,7 y 2,8 minutos (se cuentan 2,6); con calma, 3,2 y 3,5 (se cuentan 3,4). Un desempate añade algo más de medio minuto. Con una actualización a mitad de una pregunta se sigue donde se estaba, con sus luces y su reloj, cuando el profe da a «Seguir».
 
 «Acaba sobre las…» y «Unos N minutos» la cuentan solo si se va a jugar (`on`): 25 personas en Normal, 22 en vez de 19. En una Sesión, solo en la segunda parte.
 
@@ -1561,7 +1579,7 @@ El tope del día sale de `paidToday`, que además devuelve `galaxy`: cuántas fi
 
 **Pestañas de la versión anterior.** `TOURNAMENT_CLIENT` pasa a 2 y viaja solo en la dirección del WebSocket. Con `1` se juega a todo **menos a un torneo que lleve la Copa Galaxia**: al crearlo, al escribir el código, al volver o al sentarse sola, `client_outdated` y el aviso de recargar de siempre, también en la pizarra. Si se pone la Copa en la espera con alguna pestaña así dentro, no se deja (`validation`, campo `galaxy`): «Alguna pantalla está abierta desde antes de la actualización. Que recarguen la página y podrás ponerla.» El `torneo=1` de las direcciones REST no se toca (§9.2).
 **La pestaña «Torneo» del Modo clase** es el caso con cuidado: a quien tenía el juego abierto desde antes le llega nueva, con lo que arrastra (`clase/panel.js`, docs/CLIENT.md §4.10 quater), y se junta en su memoria con módulos de antes. Pedir a uno de ellos un nombre que no tenía dejaría **el Modo clase entero** sin abrir. Por eso `reglas.js`, `clase/torneo/crear.js`, `clase/torneo/comun.js` y lo que arrastran piden lo de la Copa por su nombre solo a `/shared/torneo/galaxia.js`, que es un archivo nuevo; y el interruptor sale solo si `TOURNAMENT_CLIENT >= GALAXY.client`, que en esa pestaña vale 1. Lo vigila `tests/unit/aula-version-vistas.test.js`.
-`VIEWS_VERSION` pasa a 15: hay pantallas que piden nombres nuevos.
+`VIEWS_VERSION` pasa a 18: hay pantallas que piden nombres nuevos.
 
 **Volver a la versión anterior del servidor.** Los datos, bien (§24.8), y sus torneos en marcha sin la Copa se recuperan: su configuración es la de siempre, letra por letra (`EXTRA_KEYS`). **Un torneo en marcha con la Copa no lo sabe leer y lo descarta**, como hace con cualquiera que no entienda; `SAVE_VERSION` sigue en 1. Una pestaña nueva con el servidor anterior funciona.
 

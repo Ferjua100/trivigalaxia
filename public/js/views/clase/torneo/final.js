@@ -78,10 +78,11 @@ export function Preguntas(env, total) {
     clock();
   }
   function clock() {
-    if (!room || room.paused) return;
+    if (!room) return;
+    if (room.paused) { if (room.phase === 'question') { ring.style.visibility = ''; ring.set(room.pauseRemainingMs ?? 0, room.phaseDurationMs); } return; }
     const left = room.phaseEndsAt === null ? 0 : env.leftOf(room.phaseEndsAt), seconds = Math.ceil(left / 1000);
     ring.style.visibility = room.phase === 'question' ? '' : 'hidden';
-    if (room.phase === 'question') ring.set(left / 1000, room.phaseDurationMs / 1000);
+    if (room.phase === 'question') ring.set(left, room.phaseDurationMs);
     else if (room.phase === 'countdown' && seconds > 0 && seconds !== lastCount) { lastCount = seconds; count.replaceChildren(h('b.t-num', String(seconds)), h('p', 'En silencio: ¡que no se oiga!')); animate(count.firstChild, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'back' }); env.ctx.sfx.play('countdown', { n: seconds }); }
   }
   ring.style.visibility = 'hidden'; ask.hidden = true;

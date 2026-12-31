@@ -20,4 +20,4 @@ export const GALAXY = Object.freeze({
 
 /** Lo que alarga el torneo, sin redondear: los equipos, las preguntas, el desempate de una de cada tres y su escena en la ceremonia (§24.2). */
 const MINUTES = Object.freeze({ 5: 2.6, 3: 1.9 });
-export const galaxyMinutes = ({ questions, difficulty = 2, calm = false, short = false }) => MINUTES[questions] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.03 : 1) - (short ? 0.2 : 0);
+export const galaxyMinutes = ({ questions, difficulty = 2, calm = false, short = false }) => MINUTES[questions] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.3 : 1) - (short ? 0.2 : 0);

@@ -159,7 +159,7 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 - **«Menos movimiento»** (el ajuste o el del sistema): la postura quieta, sin rebote, 2,5 s. Se entiende igual.
 - **Sonido**: de 0,2 a 0,5 s, de dos a cuatro notas con el motor que ya hay (`audio/sfx.js`, sin archivos). Cada emote tiene las suyas (`EMOTE_TUNES`). Quien recibe lo oye a la mitad, y como mucho uno cada 2 s. Nunca en la sala de clase, en preguntas con sonido ni mientras el juego lee en voz alta.
 - **Ajustes, «Emotes de los demás»** (en Juego): Moviéndose · Quietos · No verlos. Y «Sonido de los emotes» (en Sonido). Solo con cuenta, que es donde se guardan: `me.settings.emotes` y `emoteSounds`.
-- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase **del Trivial** siguen apagados, como ahora, salvo que el profe los encienda en esa sala (`config.emotes`). Las mesas de Clásicos de una clase (Dibuja y el torneo de ajedrez incluidos) no tienen ese ajuste: ahí solo manda el Panel. Apagado, «Mis emotes» lo dice y deja cambiar la rueda. Los del chat del clan van con el chat.
+- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase **del Trivial** siguen apagados, como ahora: el servidor admite encenderlos (`config.emotes`), pero ninguna pantalla lo ofrece. Las mesas de Clásicos de una clase (Dibuja y el torneo de ajedrez incluidos) no tienen ese ajuste: ahí solo manda el Panel. Apagado, «Mis emotes» lo dice y deja cambiar la rueda. Los del chat del clan van con el chat.
 
 ---
 

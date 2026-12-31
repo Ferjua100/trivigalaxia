@@ -231,18 +231,6 @@ for (const [width, height] of [[1366, 657], [1280, 585]]) {
   });
 }
 
-test('en las cartas, si llega mi turno con la rueda abierta, se quita de encima de la mesa', OPTS, async (t) => {
-  const family = families.mesas, srv = await family.start(), [leo, ana] = await family.people(srv, 2); t.after(() => srv.close());
-  const code = await srv.play(leo, [ana], { game: 'cards', config: { calc: false } }), room = srv.room(code), seat = room.engine.t.state.r.turn, mine = (who) => [...room.members.values()].find((m) => m.userId === who.id).seat === seat;
-  const [first, second] = mine(leo) ? [leo, ana] : [ana, leo], page = await enter(t, srv, second, 'mesas', code); if (!page) return;      // empieza cualquiera
-  await page.locator(TRAY).first().click(); await page.waitForSelector(WHEEL);
-  const act = (type) => ok(first, C2S.act, { turnSeq: room.turnSeq, move: { type } });
-  await act('draw'); if (room.engine.t.state.r.phase === 'drawn') await act('keep');
-  await page.waitForFunction(() => ![...document.querySelectorAll('.emote-rueda')].some((x) => x.getClientRects().length));
-  await page.waitForTimeout(400); await page.locator(TRAY).first().click(); await page.waitForSelector(WHEEL); await page.waitForTimeout(600); assert.equal(await page.locator(WHEEL).count(), 8, 'en mi turno se puede abrir');
-  assert.deepEqual(page.fallos, []);
-});
-
 const settings = (page, more) => page.evaluate(async (m) => { const { store } = await import('/js/core/store.js'); store.set('me', { ...store.get('me'), settings: { ...store.get('me').settings, ...m } }); }, more);
 const hears = (page) => page.evaluate(async () => { const { sfx } = await import('/js/audio/sfx.js'), play = sfx.play; window.suena = []; sfx.play = (id, o) => { if (id === 'emote') window.suena.push([o.em, o.volume]); return play.call(sfx, id, o); }; });
 

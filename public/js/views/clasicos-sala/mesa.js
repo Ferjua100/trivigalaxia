@@ -165,8 +165,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   }
   function openGestures() {
     if (local?.key === 'gestos') return closeLocal();
-    const mineThen = myTurn();
-    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); sendEmote(...what); } }), cancel: closeLocal, from: gestures }), () => mineThen || !myTurn());      // si me llega el turno, se quita de encima de la mesa
+    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); sendEmote(...what); } }), cancel: closeLocal, from: gestures }));
   }
   const sendEmote = (...what) => { Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); };
   function openPerson(id) {

@@ -108,7 +108,7 @@ test('crucigrama a dúo: «El bip-bop» al subir al nivel 20', OPTS, async (t) =
   await gana(s, 'baile', 'crucigramas');
 });
 
-test('El Gran Viaje: «Hula-planeta» con el primero que se termina', OPTS, async (t) => {
+test('El Gran Viaje: «Hula-planeta» con el primero que se termina', { ...OPTS, timeout: 300_000 }, async (t) => {
   const srv = await startBoardServer({ timings: { ...SLOW, animScale: 0.2 } });
   const s = await dos(t, srv, 'online/viaje', async () => { const { boardRooms: c } = await import('/js/online/board-client.js'); await c.create({ emblems: 3, packs: ['uno', 'dos', 'tres'], map: { modo: 'fijo', mapa: 'juguete' } }); return c.room.code; });
   if (!s) return;

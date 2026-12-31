@@ -594,7 +594,7 @@ ClassBoard = { map, cols: 13, col: 4 | null, secret: 'LIBÉLULA' | '', sheets?: 
 ```js
 Say = { id: 'calc:resta-llevando', kind: 'soon'|'calc'|'question'|'pack'|'word'|'few'|'fine', text: 'A 9 les cuesta restar llevando', count: 9, action: 'reinforce'|'board'|'challenge'|null,
         why: null | 'Casi siempre olvidan quitar la decena que abrieron.', sample: null | { text: '42 − 17', put: '35', is: '25' } }
-Person = { userId, alias, username, avatar, status: 'todo'|'half'|'done', late, dueDay, extended, tailored: false, feedback: '', feedbackSeen, excused: false, fast: false /* «muy deprisa» */, blind: null | [6, 10],
+Person = { userId, alias /* su «nombre en clase» o, si no lo tiene, su apodo: nunca null; también en la hoja de cálculo y en los avisos */, username, avatar, status: 'todo'|'half'|'done', late, dueDay, extended, tailored: false, feedback: '', feedbackSeen, excused: false, fast: false /* «muy deprisa» */, blind: null | [6, 10],
         first: null | { right: 12, total: 15 }, best: null | { right, total, times: 2 }, fixed: null | [3, 5],
         stops: { '71': { status, right, total, stars: null, helps: null, told: null, counts: null | [7,3,0,0] } } }
 StopReport = { id, kind, label, finished: 22,
@@ -901,11 +901,12 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Otra vez | «Otra vez» + los 3 últimos y los que guarda |
 | Tras poner algo | «Qué mandas» · la parada con − 10 + y × · **«De todo» ▾** (de qué contenido) y **«Media · la de 3.º» ▾**, dos botones · «Poner otra» |
 | Preguntas | bajo la parada, **3 de las 10 en pequeño, sin ningún toque**, y el enlace «Ver las 10 o cambiar alguna» |
-| Lado derecho | «Así lo verán» (el camino en pequeño) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
+| Lado derecho | «Así lo verán» (el camino en pequeño; en ordenador, con más de 800 px de alto y sin la oferta de «A medida» delante) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
 | A medida | «A medida» · «Cada cual, preguntas de su nivel. Solo lo sabes tú.» Encendida: «6 con más fáciles · 13 como su curso · 5 con más difíciles» · **Ver quién lleva qué** |
 | La primera vez | «¿Pruebas «A medida»? Cada cual recibe lo que le viene bien. No se nota.» · **Encender** · **Ahora no** (una vez) |
 | Más opciones | «Una nota tuya» (la ve toda la clase) · «Título» · «¿Cuándo salen?» · «El globo de la clase: Se llena con lo que hace toda la clase. Premio para cada persona al llenarlo.» · «Repasar los fallos al acabar: Otra pregunta parecida, si la hay. No cambia lo que sacaron a la primera.» · «Se pueden repetir: Cuenta la primera vez; las demás las ves al lado.» |
 | Botón | «Mandar a 3.º B» / «Mandar al grupo» / «Mandar a Vega» / «Programar todos los lunes» + **siempre la fecha**: «Para el viernes 15 · 24 personas». Los minutos van arriba: «Qué mandas · unos 6 minutos». Sin paradas, apagado: «Pon algo primero» |
+| Portátil con la barra del navegador (hasta 736 px de alto) | todo más junto, para que se vea sin bajar, y sin «Así lo verán»: el botón, en un renglón si cabe. En «Tus palabras», el botón va bajo «Así queda» y las «Pistas», con lo que se elige |
 | Sin mandar | «Aún sin mandar. Si sales, te espera aquí.» Sin marca verde (§2.5) |
 | Otro día | «Hoy, en clase», lo primero · el calendario, con las fiestas en gris |
 | Al programar | «No salen en Navidad, Semana Santa ni fiestas. **Añade las de tu cole**.» · para un grupo: «Esto sale solo para Cometa.» |
@@ -990,6 +991,7 @@ Islas flotantes con piedras de luz y un cofre arriba (`escenaEl` de `maquetas/ar
 | Arriba | título · «Para mañana» · en pequeño, **«Aquí cada cual va a lo suyo.»** |
 | Nota | «Tu profe os dice:» + nota + **Escuchar** |
 | Bajo la isla | «5 preguntas» · «6 palabras» · «10 cuentas» · «Te toca» · «A medias» · «¡Hecha!» · Repaso: «Preguntas para afianzar» |
+| Con poco alto (hasta 704 px) | las paradas en lista, en dos columnas si hay ancho; la nota, plegada en «Tu profe os dice…» |
 | Botón | «¡Vamos!» · «Seguir» · «Siguiente parada» · «Abrir el cofre» |
 | La primera vez | Lumi, con voz: «Cada isla es una parada. ¡Toca el botón grande!» · debajo: «Hazlas en el orden que quieras. Todo se guarda.» |
 | Tras 14 días o más sin deberes | «¡Qué bien verte! Empezamos por una cortita.» Brilla la más corta |
@@ -1079,7 +1081,7 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 ## 18. Accesibilidad
 
 - **La voz, en clases de 1.º y 2.º, viene puesta dentro de los deberes** (`aloud: true`): lee la nota, el enunciado, las respuestas y a Lumi. Hoy la voz del juego viene apagada para todos [visto en el código]. El botón grande **repite**; al lado, uno más pequeño con el altavoz tachado la calla; si se quita, se recuerda. Las respuestas se leen con la forma de su botón («Triángulo: 306»), no con un número. **No cambia** el ajuste general de su cuenta. Desde 3.º, manda el ajuste general. Si el aparato no tiene voz, el botón no sale.
-- **Tamaños**: botón principal, islas y Escuchar, 56 px; lo demás, 44 (en px, no en rem: la raíz del móvil es 15 px). Entre dianas, 8 px. Se comprueba en 360×640, 390×844, 820×1180, 1024×768 y 1366×768, sin desbordes a lo ancho.
+- **Tamaños**: botón principal, islas y Escuchar, 56 px; lo demás, 44 (en px, no en rem: la raíz del móvil es 15 px). Entre dianas, 8 px. Se comprueba en 360×640, 390×844, 820×1180, 1024×768, 1366×768 y, con la barra del navegador puesta, 1366×657, 1366×600 y 1280×585, sin desbordes a lo ancho.
 - **Letra grande**: el camino pasa a lista vertical si no cabe; los botones pierden el icono, nunca la palabra, y parten en dos líneas.
 - **Los nombres de las islas son botones de verdad encima del dibujo**, no texto dentro del SVG.
 - **Teclado**: el foco cae en el botón grande; flechas entre paradas, Intro abre, Escape vuelve; al cerrar una parada, a «Siguiente parada». 1-4 siguen siendo respuestas. Ordenar paradas del docente: además de arrastrar, botones Subir y Bajar.
@@ -1096,7 +1098,7 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado, «Otra vez») sí se comprueba y, si falta algo, se para y lo dice: al abrirlo, en la parada que sea (`troubleOf`, con `others` y `can` de `Start`); si se apaga con la pantalla abierta, al mandar (`403 locked`, `details.reason` `pack_off`, `mode_off` o `difficulty_off`). Un planeta de otro docente que deja la tienda queda apagado, y quien lo use puede encenderlo en su Panel. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
-- `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
+- `VIEWS_VERSION` salió con `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
 - Una pestaña vieja ve los de antes, puede seguir mandando de los de antes y, al abrir otra pantalla, le sale «Hay una versión nueva del juego». Con una partida nueva a medias, `client_outdated`. El aviso de versión nueva sale al volver al camino, nunca a mitad de una parada.
 
 ### 19.3 Vuelta atrás a la versión anterior

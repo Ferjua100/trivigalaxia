@@ -35,6 +35,8 @@
 .fmt__hint > svg { flex: none; width: 1.25rem; height: 1.25rem; }
 .fmt__actions { display: flex; align-items: center; justify-content: center; gap: .8rem; }
 .fmt__check { min-width: 13rem; transition: opacity var(--t-med), filter var(--t-med); }
+/* «Comprobar» y su tecla: si no caben juntos, la tecla salta al renglón de abajo, que no se ve (cortada por la mitad queda peor que sin ella) */
+.fmt__label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .6rem; height: 1.4em; line-height: 1.4; clip-path: inset(0 -1em); } .fmt__label .kbd { font-size: .62em; } .fmt__check:has(.kbd) { --btn-px: 1.2rem; flex-shrink: 1; }
 .fmt__check.is-waiting { filter: grayscale(1) sepia(.5) hue-rotate(195deg) saturate(.75) brightness(.8); }        /* apagado, pero opaco: a través de él no se ve nada */
 .fmt__reset:disabled { opacity: .45; }
 .fmt__zoom { flex: none; min-width: 44px; min-height: 44px; }
@@ -210,14 +212,14 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
 /* ------------------------------------------------------------------ */
 /* Partida (GameLayout + setMedia): las tarjetas se reparten el alto   */
 /* ------------------------------------------------------------------ */
-.gplay.has-format .gplay__stage { align-items: stretch; padding-bottom: var(--sp-3); }
-.gplay.has-format .gplay__col { justify-content: center; gap: clamp(.75rem, .3rem + 1.3vh, 1.5rem); }
+.gplay.has-format .gplay__stage { align-items: stretch; padding-bottom: var(--g-low, var(--sp-3)); }
+.gplay.has-format .gplay__col { justify-content: center; gap: var(--g-gap, clamp(.75rem, .3rem + 1.3vh, 1.5rem)); }
 .gplay.has-format .gplay__bottom { flex: none; position: sticky; bottom: .35rem; z-index: 4; -webkit-user-select: none; user-select: none; }      /* si algo no cabe, «Comprobar» sigue a mano */
 /* …y sin transparencias ni teclas a medias debajo (is-cut lo pone GameLayout, ui/hud.js) */
 .gplay.has-format.is-cut .gplay__bottom { bottom: 0; padding-block: .55rem calc(.4rem + env(safe-area-inset-bottom, 0px)); background: #0B1030; box-shadow: 0 0 0 100vmax #0B1030; clip-path: inset(-2px -100vmax 0); }
-.gplay.has-format .qcard { gap: .55rem; }
+.gplay.has-format .qcard { gap: var(--g-in, .55rem); }
 .gplay.has-format:not(.has-qimg) .qcard { flex: none; }
-.gplay.has-format:not(.has-qimg) .qcard__text { min-height: 1.3em; }
+.gplay.has-format:not(.has-qimg) .qcard__text { min-height: var(--g-ask-h, 1.3em); }
 .gplay.has-format .fmt-host { flex: 1 1 auto; min-height: 0; }
 .gplay.has-format .partida-answers { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .gplay.has-format .fmt-slot, .gplay.has-format .fmt { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
@@ -245,25 +247,21 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
   .gplay.has-format:has(.fmt__zoom:not([hidden])) .pwbar__label { display: none; }
 }
 @media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 56rem) {
-  .gplay.has-format .gplay__stage { padding-top: 1.6rem; }
-  .gplay.has-format:not(.has-qimg) .qcard { padding: .75rem 1.5rem .95rem; gap: .3rem; }
-  .gplay.has-format:not(.has-qimg) .qcard__text { font-size: clamp(1.35rem, 1rem + 1.2vw, 1.8rem); }
+  .gplay.has-format .gplay__stage { padding-top: var(--g-top, 1.6rem); }
+  .gplay.has-format:not(.has-qimg) .qcard { padding-inline: 1.5rem; padding-block: var(--g-card, .75rem .95rem); gap: var(--g-in, .3rem); }
+  .gplay.has-format:not(.has-qimg) .qcard__text { font-size: var(--g-ask, clamp(1.35rem, 1rem + 1.2vw, 1.8rem)); }
 }
-/* tras contestar, la explicación ocupa su sitio: fuera los rótulos */
-@media (min-width: 40.01rem) and (max-height: 50rem) { .gplay.has-format:not(.has-qimg) .qcard.is-explained .qcard__top { display: none; } }
 /* muy bajo (o con la barra del jefe): enunciado a la izquierda y tarjetas a la derecha, como con imagen */
 @media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 44rem) {
-  .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col { display: grid; grid-template-columns: minmax(0, .66fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 1.6rem; row-gap: .7rem; }
+  .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col { display: grid; grid-template-columns: minmax(0, .66fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 1.6rem; }
   .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col > * { grid-column: 1 / -1; }
-  .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col > .qcard { grid-column: 1; grid-row: 2; align-self: center; padding-inline: 1rem; padding-bottom: 1.6rem; }
+  .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col > .qcard { grid-column: 1; grid-row: 2; align-self: center; padding-inline: 1rem; }
   .gplay.has-format:not(.has-qimg):not(.sala) .qcard__top { gap: .3rem; justify-content: center; }
-  .gplay.has-format:not(.has-qimg) .qcard.is-explained .qcard__text { font-size: 1.2rem; }
   .gplay.has-format:not(.has-qimg) .qcard__explain { font-size: .95rem; line-height: 1.3; padding-inline: .6rem; }
   .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col > .partida-answers { grid-column: 2; grid-row: 2; }
   .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col > .gplay__bottom { grid-row: 3; }
   .gplay.has-format:not(.has-qimg):not(.sala) .is-number:not(.is-revealed) .fmt-write { grid-template-columns: minmax(0, 1fr); }
   .gplay.has-format .fmt-match { max-height: none; }
-  .gplay.has-format .gplay__stage { padding-block: 1.4rem .4rem; }
 }
 /* letra grande en un portátil: lo mismo al ordenar textos, para que quepa también la explicación */
 @media (min-width: 56rem) and (min-height: 44.01rem) and (max-height: 56rem) {
@@ -290,9 +288,9 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
 @media (min-width: 40.01rem) and (max-height: 50rem) {
   .partida-play--boss.has-format .partida-boss { padding-block: .1rem; }
   .partida-play--boss.has-format .partida-boss__kicker { display: none; }
-  .partida-play--boss.has-format .partida-boss__art { width: 2.5rem; height: 2.5rem; }
-  .partida-play--boss.has-format .gplay__stage { padding-block: 1.1rem .35rem; }
-  .partida-play--boss.has-format .gplay__col, .partida-play--boss.has-format .fmt { gap: .5rem; }
+  .partida-play--boss.has-format .partida-boss__art { width: var(--g-boss, 2.5rem); height: var(--g-boss, 2.5rem); }
+  .partida-play--boss.has-format .gplay__stage { padding-block: var(--g-top, 1.1rem) var(--g-low, .35rem); }
+  .partida-play--boss.has-format .gplay__col, .partida-play--boss.has-format .fmt { gap: var(--g-gap, .5rem); }
   .partida-play--boss.has-format .fmt-match { --card-min: 2.9rem; --card-gap: .55rem; }
   .partida-play--boss.has-format .fmt-order:has(> :nth-child(5)) { --card-min: 2.55rem; --card-gap: .38rem; }
   .partida-play--boss.has-format .is-revealed .fmt-order:has(> :nth-child(5)) { --card-min: 2.1rem; }
@@ -350,10 +348,11 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
 /* no cabe (is-snug lo pone GameLayout): fuera lo que no hace falta para contestar y menos aire, sin bajar de 44 px lo que se toca */
 .gplay.has-format.is-snug { --card-min: max(2.7rem, 44px); --card-gap: .45rem; }
 .gplay.has-format.is-snug .fmt-order:has(> :nth-child(5)) { --card-min: 44px; --card-gap: .35rem; }
+.gplay.has-format.is-tight .fmt-match .fmt-card { padding-block: .1rem; border-width: .3rem; font-size: 1.1rem; line-height: 1.05; }      /* todas miden lo que la más alta: que una de dos renglones no las estire */
 .gplay.has-format.is-snug .is-revealed :is(.fmt-order, .fmt-match) { --card-min: 2.2rem; --card-gap: .35rem; }
 .gplay.has-format.is-snug .qcard__top, .gplay.has-format.is-snug .fmt--write .fmt__hint { display: none; }
-.gplay.has-format.is-snug .gplay__stage { padding-top: 1.9rem; }
-.gplay.has-format.is-snug .gplay__col, .gplay.has-format.is-snug .fmt { gap: .55rem; }
+.gplay.has-format.is-snug .gplay__stage { padding-top: var(--g-top, 1.9rem); }
+.gplay.has-format.is-snug .gplay__col, .gplay.has-format.is-snug .fmt { gap: var(--g-gap, .55rem); }
 .gplay.has-format.is-snug .gplay__bottom { min-height: 0; }
 .gplay.has-format.is-snug .fmt-write { gap: .6rem; }
 .gplay.has-format.is-snug .fmt-field { min-height: 3.3rem; }

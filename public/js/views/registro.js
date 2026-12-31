@@ -23,6 +23,7 @@ import { AuthScene, StepBar, cooldown, retrySeconds, safeReturnPath, pendingCode
 
 const DRAFT_KEY = 'tg:registro:borrador';
 const PASOS = ['¿Quién?', 'Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
+const PAUSA_MS = 900;        // sin teclear, antes de mirar si el apodo está libre: en 3.º se busca cada tecla, y con menos se preguntaría una vez por letra
 const ADULT_MIN = 8;
 const ADULT_MAX = 64;
 const EDADES = { 1: '6-7 años', 2: '7-8 años', 3: '8-9 años', 4: '9-10 años', 5: '10-11 años', 6: '11-12 años' };
@@ -206,7 +207,7 @@ export default async function registro(ctx) {
     }
     disponibilidad = { value: v, state: 'checking' };
     comprobando();
-    checkTimer = setTimeout(() => consultar(v), inmediato ? 0 : 450);
+    checkTimer = setTimeout(() => consultar(v), inmediato ? 0 : PAUSA_MS);
   }
 
   async function consultar(v) {
@@ -245,8 +246,8 @@ export default async function registro(ctx) {
   const otras = LinkButton({ label: 'Otras ideas', onClick: () => { pintarIdeas(); escena.lumi.setMood('think', 900); } });
   const pasoApodo = h('div.registro-step',
     fUser,
-    h('div.registro-ideas', h('div.registro-ideas__head', h('span.registro-ideas__title', '¿Sin ideas? Toca una'), otras), listaIdeas),
-    h('p.registro-tip', icon('escudo', { size: 30 }), h('span', h('b', 'No uses tu nombre real ni tus apellidos.'), ' Invéntate un apodo que solo tú conozcas: es más seguro y más divertido.')));
+    h('p.registro-tip', icon('escudo', { size: 30 }), h('span', h('b', 'No uses tu nombre real ni tus apellidos.'), h('span.registro-tip__more', ' Invéntate un apodo que solo tú conozcas: es más seguro y más divertido.'))),
+    h('div.registro-ideas', h('div.registro-ideas__head', h('span.registro-ideas__title', '¿Sin ideas? Toca una'), otras), listaIdeas));
 
   /* ================================================================ */
   /* Paso 2 · contraseña                                               */

@@ -61,7 +61,7 @@ export function createPrizes(hub) {
       countMap(userId, game.mapa);
       const result = activity.recordGame({
         userId, mode: BOARD_MODE.id, online: true, packIds: room.config.packs, difficulty: hub.questions.levelOf(member), correct: stats.right, total: stats.asked, maxStreak: stats.maxStreak,
-        score: game.players.find((p) => p.id === member.id).points, weeklyPoints: 0, perfect: stats.asked >= PERFECT_MIN_QUESTIONS && stats.right === stats.asked,
+        score: 0, weeklyPoints: 0, perfect: stats.asked >= PERFECT_MIN_QUESTIONS && stats.right === stats.asked,
         place: null, players: game.players.length, won: paid.win, coins: rewards.coins, xp: rewards.xp, durationMs: game.playedMs, meta: { mapa: game.mapa, emblems: emblems.length, code: room.code },
       });
       rewards = mergeRewards(rewards, result.rewards);

@@ -159,6 +159,7 @@ trae solo las de este tramo. Para dejarlos a medias se llama a `POST /api/games/
 - `#/mis-clases/:id` (profe): pestañas Deberes · Alumnos · Seguimiento · Ajustes (`?ver=alumnos|seguimiento|ajustes`). `?alumno=<id>` abre la ficha.
 - `#/mis-clases/:id/deberes/nuevo` (`?planeta=<id>` lo deja elegido) y `#/mis-clases/:id/deberes/:hid` (`?ver=preguntas`) (profe).
 - «Partida en directo» abre `#/clase?nombre=<clase>`: el panel del modo clase sale con el nombre puesto.
+- «Dibuja y adivina» abre `#/mis-clases/:id/dibuja` (profe; docs/DIBUJA.md §8): reparte la clase en mesas, las ve todas a la vez y manda en ellas, mira lo avisado y guarda sus listas de palabras. El número del botón son los avisos sin mirar; con el juego apagado solo sale si queda alguno. En Seguimiento, debajo del ajedrez: cuántos han jugado y qué palabras de clase salen menos, sin decir quién las falla.
 - Entradas: Inicio (tarjeta «Deberes» para el alumno si pertenece a una clase; tarjeta «Mis clases» para el profe), «Modo
   clase» del profe, «Online» y «Unirse a una sala» (aviso para quien tenga un código de 6), y un punto con número en
   Inicio del menú si hay deberes sin hacer.

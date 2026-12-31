@@ -15,6 +15,7 @@
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { ROOM, DIFFICULTY_IDS } from '/shared/constants.js';
+import { isRushed, secondsHint } from '/shared/tiempos.js';
 import {
   ScreenHeader, Panel, Tabs, Segmented, Switch, TextField, Button, IconButton, LinkButton, Chip, EmptyState, SkeletonRows, Skeleton,
   ProgressBar, DifficultyIcon, confirmDialog, toast, glyph,
@@ -161,7 +162,10 @@ export function PanelView(ctx) {
   const titleField = TextField({ label: 'Nombre de la clase (opcional)', placeholder: 'Por ejemplo: 4.º B · Repaso de Ciencias', maxLength: 40, value: typeof presetTitle === 'string' ? presetTitle.slice(0, 40) : '', icon: 'clase', hint: 'Lo verán tus alumnos al entrar.', onEnter: () => createBtn.press() });
   const field = (label, iconName, control, hint) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control, hint ?? null);
   const segCount = Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: opt.questionCount, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { opt.questionCount = v; paintGo(); } });
-  const segSecs = Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: opt.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { opt.seconds = v; paintGo(); } });
+  const segSecs = Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: opt.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { opt.seconds = v; paintSecs(); paintGo(); } });
+  const secsHint = h('span.clase-field__hint');
+  const paintSecs = () => { secsHint.textContent = secondsHint(opt.seconds); secsHint.classList.toggle('is-rushed', isRushed(opt.seconds)); };
+  paintSecs();
   const diffHint = h('span.clase-field__hint');
   const diffHost = h('div.clase-field__host');
   // se rehace si en el Panel del profe se apaga o se enciende una dificultad con esta pantalla abierta
@@ -185,7 +189,7 @@ export function PanelView(ctx) {
   const optionsPanel = Panel({ pad: 'sm', title: 'Opciones', icon: 'ajustes', class: 'clase-new__options' },
     titleField,
     field('Preguntas', 'misiones', segCount),
-    field('Tiempo para contestar', 'cronometro', segSecs),
+    field('Tiempo para contestar', 'cronometro', segSecs, secsHint),
     field('Dificultad', 'cerebro', diffHost, diffHint),
     field('Ritmo', 'reloj', segPace, paceHint),
     h('div.clase-field', swTeams), teamsRow);

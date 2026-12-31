@@ -30,6 +30,7 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'crucigramas', name: 'Crucigramas', icon: '🧩' },
   { id: 'clasicos', name: 'Clásicos', icon: '🃏' },
   { id: 'ajedrez', name: 'Ajedrez', icon: '♟️' },
+  { id: 'dibuja', name: 'Dibuja y adivina', icon: '✏️' },
   { id: 'online', name: 'Batallas online', icon: '⚔️' },
   { id: 'coleccion', name: 'Colección', icon: '🎒' },
   { id: 'constancia', name: 'Constancia', icon: '📆' },
@@ -125,6 +126,24 @@ const chessAchievements = [
   chessGame('repasar', '⏪', 'Mirar atrás', 'reviewed', [tier(1, 30), tier(10, 150, 1), tier(30, 400, 4)], (n) => `Repasa ${partidas(n)} de ajedrez hasta el final.`),
 ];
 
+// Dibuja y adivina (docs/DIBUJA.md §11.3): la otra categoría de un solo juego. Los contadores 'cl:draw:…' los llevan services/classics.js y services/draw/logros.js: solo partidas de verdad y acabadas, y los de
+// palabras, además, si la partida se paga y hasta quince de cada. En voz alta los aciertos no cuentan. Ninguno va de ganar a alguien concreto ni de jugar cada día.
+const drawGame = (id, icon, name, key, tiers, desc) => ({ id: `dibuja-${id}`, icon, category: 'dibuja', modes: ['classics', 'draw'], keep: true, name, desc, events: TABLE, metric: counter(`cl:draw:${key}`), tiers });
+const drawAchievements = [
+  drawGame('primera', '✏️', 'Primer trazo', 'games', [tier(1, 20)], () => 'Termina una partida de dibujar.'),
+  drawGame('aciertos', '💡', '¡Esa es!', 'guessed', [tier(10, 40), tier(60, 150, 1), tier(250, 400, 4)], (n) => `Adivina ${n} dibujos.`),
+  drawGame('claros', '💧', 'Más claro, agua', 'understood', [tier(10, 50), tier(50, 200, 2), tier(150, 500, 6)], (n) => `Que te adivinen ${n} dibujos.`),
+  drawGame('todos', '⚡', 'Todos a una', 'together', [tier(5, 40), tier(30, 150, 1), tier(100, 400, 4)], (n) => `Gana con tu equipo ${n} «¡Todos a la vez!».`),
+  drawGame('marco', '🖼️', 'Para enmarcar', 'wins', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Gana ${partidas(n)} de dibujar.`),
+  drawGame('racha', '🔥', 'De un tirón', 'run', [tier(3, 40), tier(6, 150, 1), tier(10, 400, 4)], (n) => `Que tu equipo acierte ${n} seguidas.`),
+  drawGame('secreto', '🤫', 'Chitón', 'secret', [tier(10, 40), tier(50, 150, 1), tier(150, 400, 4)], (n) => `Pilla ${n} en secreto, mientras juega otro equipo.`),
+  drawGame('ingles', '🌍', 'Of course!', 'english', [tier(10, 50), tier(40, 200, 2), tier(120, 500, 6)], (n) => `Dibuja o adivina ${n} palabras en inglés.`),
+  drawGame('clase', '🎒', 'La lección, dibujada', 'class', [tier(10, 50), tier(60, 200, 2), tier(200, 500, 6)], (n) => `Dibuja o adivina ${n} palabras de clase.`),
+  drawGame('duo', '🤝', 'Telepatía', 'duo', [tier(5, 40), tier(7, 150, 1), tier(9, 400, 4)], (n) => `Sacad ${n} en una partida a dúo.`),
+  drawGame('tipos', '🧰', 'Para un roto y un descosido', 'types', [tier(6, 60)], () => 'Que te adivinen un dibujo de cada tipo.'),
+  drawGame('vuelta', '🐢', 'Nunca es tarde', 'comeback', [tier(1, 60)], () => 'Gana después de ir una tirada entera por detrás.'),
+];
+
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
   id: `liga-${league.id}`,
   icon: league.icon,
@@ -214,6 +233,7 @@ export const ACHIEVEMENTS = Object.freeze([
   ...crosswordAchievements,
   ...classicAchievements,
   ...chessAchievements,
+  ...drawAchievements,
 
   // ── Online ── (los tres primeros suman Trivial, El Gran Viaje, crucigramas y clásicos: ONLINE, onlinePlayed y onlineWon)
   { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera partida online, de cualquiera de los juegos.',

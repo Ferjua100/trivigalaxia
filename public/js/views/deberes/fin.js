@@ -4,6 +4,7 @@
 import { h } from '/js/core/dom.js';
 import { Button, FormatAnswer, RewardChips, glyph, isNewFormat, openModal, withThumb } from '/js/ui/index.js';
 import { escenaEl, tipoDe } from '/js/art/deberes.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { answerText } from '/shared/formats.js';
 import { Escuchar } from '/js/ui/nota.js';
 import { Guia, Luces, VoiceButton } from './comun.js';
@@ -15,17 +16,18 @@ export const resistedTitle = (n) => (n === 1 ? 'La que se te resistió' : 'Las q
 const said = (x, v) => (v === null || v === undefined ? null : x.t === 'truefalse' ? (v ? 'Verdadero' : 'Falso') : x.t === 'write' ? answerText(x, v) : x.options?.[v] ?? null);
 
 /** Las que se resistieron: la pregunta, lo que puso, lo que era y por qué. */
-export function Resistidas(answers = [], words = []) {
+export function Resistidas(ctx, answers = [], words = []) {
+  const report = (x) => ReportButton({ ctx, questionId: x.reportId ?? x.id, packId: x.packId, rev: x.reportRev, compact: true });
   const wrong = answers.filter((x) => !x.correct);
   return h('ol.dbr-resist', wrong.map((x) => h('li',
     withThumb(h('p.dbr-resist__q', x.q), x.image, { size: 'md' }),
     isNewFormat(x.t) && x.t !== 'write' ? FormatAnswer(x, { correct: x.correctAnswer, chosen: x.answer, ok: false })
       : h('p.dbr-resist__r', said(x, x.answer) ? h('span', 'Pusiste ', h('b', said(x, x.answer))) : null, h('span.es-bien', glyph('check'), ' Es ', h('b', said(x, x.correctAnswer)))),
-    x.steps?.lines?.length ? h('div.dbr-resist__x.con-pasos', Truco(x.steps), Escuchar([x.q, ...x.steps.lines].map(spoken).join('. '))) : x.explanation ? h('div.dbr-resist__x', h('p', x.explanation), Escuchar([x.q, x.explanation].join(' '))) : null)),
+    x.steps?.lines?.length ? h('div.dbr-resist__x.con-pasos', Truco(x.steps), Escuchar([x.q, ...x.steps.lines].map(spoken).join('. '))) : x.explanation ? h('div.dbr-resist__x', h('p', x.explanation), Escuchar([x.q, x.explanation].join(' ')), report(x)) : report(x) ? h('div.report-row', report(x)) : null)),
   words.map((w) => h('li', h('p.dbr-resist__q', w.clue), h('p.dbr-resist__r', h('span.es-bien', glyph('check'), ' ', h('b', w.word))), w.fact ? h('div.dbr-resist__x', h('p', w.fact), Escuchar(w.fact)) : null)));
 }
-export function openResistidas(answers, words) {
-  const m = openModal({ title: resistedTitle(answers.filter((x) => !x.correct).length + (words?.length ?? 0)), size: 'lg', align: 'left', content: Resistidas(answers, words), actions: [Button({ label: 'Vale', icon: 'check', attrs: { 'data-autofocus': '' }, onClick: () => m.close() })] });
+export function openResistidas(ctx, answers, words) {
+  const m = openModal({ title: resistedTitle(answers.filter((x) => !x.correct).length + (words?.length ?? 0)), size: 'lg', align: 'left', content: Resistidas(ctx, answers, words), actions: [Button({ label: 'Vale', icon: 'check', attrs: { 'data-autofocus': '' }, onClick: () => m.close() })] });
   return m;
 }
 
@@ -63,7 +65,7 @@ export function Fin(ctx, final, { stop = null, onNext, onLater, onChest }) {
       secret ? h('p.dbr-prime__secreta', h('span', secret[0], h('strong', secret[1]), secret[2])) : null,
       h('p.dbr-prime__dice', Guia(mood), h('span', guide, remain ? h('small', remain) : null))),
     h('div.dbr-fin__bot', { class: 'es-uno' }, main),
-    h('div.dbr-fin__mas', wrong ? Button({ label: wrong === 1 ? 'Ver la que se me resistió' : 'Ver las que se me resistieron', icon: 'ojo', size: 'sm', variant: 'secondary', onClick: () => { openResistidas(answers, words); } }) : null,
+    h('div.dbr-fin__mas', wrong ? Button({ label: wrong === 1 ? 'Ver la que se me resistió' : 'Ver las que se me resistieron', icon: 'ojo', size: 'sm', variant: 'secondary', onClick: () => { openResistidas(ctx, answers, words); } }) : null,
       next ? Button({ label: 'Seguir otro día', icon: 'mochila', size: 'sm', variant: 'secondary', onClick: onLater }) : null));
   const el = h('section.dbr-fin', sky, h('header', VoiceButton(ctx, finish.id, { read }), h('h1', title), h('p', final.label)), sheet);
   const paint = paintSky(ctx, el, sky, sheet, { chest: false, stop: stop && { ...tipoDe(stop), hecha: true } });

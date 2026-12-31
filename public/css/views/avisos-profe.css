@@ -1,0 +1,96 @@
+/* TriviGalaxia — PREGUNTAS AVISADAS (#/panel/preguntas) y la ventana de editar una pregunta del juego, que también se abre encima de una partida (docs/AVISOS.md §8).
+   Prefijo .avp-. Los campos son los del editor de paquetes (.pqe-, .pq-): aquí solo se colocan. */
+.avp { gap: var(--sp-4); }
+.avp ul { list-style: none; margin: 0; padding: 0; }
+.avp-panel, .avp-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+.avp-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; }
+.avp-barra p { margin: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.avp-mas { justify-self: center; }
+.avp .btn--sm, .avp-aviso .btn--sm { --btn-h: max(2.6rem, 44px); }
+
+/* ---------- lo que hay que saber ---------- */
+.avp-aviso { display: flex; align-items: flex-start; gap: .55rem; margin: 0; padding: .55rem .8rem; border-radius: var(--r-md); background: rgba(255, 176, 32, .16); box-shadow: inset 0 0 0 1.5px rgba(255, 208, 113, .5); color: var(--text); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.avp-aviso > svg { flex: none; }
+.avp-aviso > div { display: grid; justify-items: start; gap: .35rem; min-width: 0; }
+.avp-aviso p { margin: 0; overflow-wrap: anywhere; }
+.avp-aviso a { color: inherit; text-decoration: underline; }
+.avp-aviso--mal { background: rgba(255, 91, 119, .18); box-shadow: inset 0 0 0 1.5px rgba(255, 143, 162, .6); }
+
+/* ---------- una pregunta ---------- */
+.avp-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding: .8rem .9rem .9rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line), var(--sh-1); scroll-margin-block: calc(var(--topbar-h) + 1rem) 6rem; }
+.avp-item__head { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.avp-item__planet { flex: none; width: 1.9rem; height: 1.9rem; }
+.avp-item__planet > svg { display: block; width: 100%; height: 100%; }
+.avp-item__where { flex: 1 1 auto; min-width: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.avp-item__where b { color: var(--text); }
+.avp-tag { flex: none; padding: .12rem .6rem .16rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs)/1.3 var(--font-display); }
+.avp-tag--off { background: #C4183C; color: #fff; }
+.avp-item__body { display: flex; align-items: flex-start; gap: .9rem; min-width: 0; }
+.avp-item__media { flex: none; display: grid; justify-items: center; gap: .4rem; }
+.avp-item__text { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.avp-item__text > * { margin: 0; }
+.avp-item__q { font: 600 var(--fs-lg)/1.25 var(--font-display); overflow-wrap: anywhere; }
+.avp-item__right { display: flex; align-items: flex-start; gap: .45rem; font: 700 var(--fs-md)/1.35 var(--font-body); overflow-wrap: anywhere; }
+.avp-item__right > svg { flex: none; width: 1.25rem; height: 1.25rem; padding: .2rem; border-radius: 50%; background: #57DB96; color: #05361B; }
+.avp-item__x, .avp-item__before, .avp-item__who { margin: 0; color: var(--text-dim); font: 600 var(--fs-sm)/1.4 var(--font-body); overflow-wrap: anywhere; }
+.avp-ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .5rem; }
+.avp-op { display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .35rem .6rem; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.avp-op > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.avp-op__mark { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; color: var(--text-mute); }
+.avp-op__mark > svg { width: .85rem; height: .85rem; }
+.avp-op.is-right { background: rgba(33, 179, 106, .28); box-shadow: inset 0 0 0 2px #57DB96; }
+.avp-op.is-right .avp-op__mark { border-radius: 50%; background: #57DB96; color: #05361B; }
+
+.avp-dicen { display: grid; gap: .35rem; }
+.avp-dicen__n { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin: 0; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.avp-motivo { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .3rem .18rem .7rem; border-radius: var(--r-pill); background: rgba(255, 176, 32, .18); box-shadow: inset 0 0 0 1.5px rgba(255, 208, 113, .5); }
+.avp-motivo b { min-width: 1.4rem; padding: .05rem .35rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .4); text-align: center; }
+.avp-quien { color: var(--text-dim); font: 700 var(--fs-sm)/1.45 var(--font-body); }
+.avp-quien summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.avp-quien summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.avp-quien ul { max-height: 14rem; overflow-y: auto; padding-left: .2rem; }
+.avp-quien b { color: var(--text); }
+.avp-item__acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; }
+.avp-quien { margin-left: auto; } .avp-quien[open] { flex: 1 1 100%; margin-left: 0; }
+@media (min-width: 56rem) {      /* «Copiar los avisos», a la altura de las pestañas */
+  .avp-panel > .avp-barra { justify-content: flex-end; margin-top: calc(-3.9rem - var(--sp-3)); min-height: 3.9rem; pointer-events: none; }
+  .avp-barra p { display: none; } .avp-barra .btn { pointer-events: auto; }
+}
+@media (min-width: 40.01rem) and (max-height: 49rem) { .avp { gap: var(--sp-2); } .avp-item { gap: .45rem; padding-block: .6rem .7rem; } }
+
+/* ================================================================== */
+/* EDITAR                                                               */
+/* ================================================================== */
+.avp-ed-modal { width: min(100%, 74rem); }
+.modal-backdrop:has(> .avp-ed-modal) { scroll-padding-bottom: calc(var(--modal-pie, 4rem) + 1.5rem); }      /* al entrar en un campo largo, el navegador solo mira el hueco de quien se desliza */
+.avp-ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; }
+.avp-ed__what, .avp-ed__notes { margin: 0; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); }
+.avp-ed__what b { color: var(--text); }
+.avp-ed__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; min-width: 0; }
+.avp-ed__cols > * { min-width: 0; container-type: inline-size; }
+.avp-ed__form.pqe-form { padding: 0; background: none; box-shadow: none; color: var(--text); }
+.avp-ed__img { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; }
+.avp-ed__prev .pqe-prev { padding: .7rem; }
+.avp-ed__prev .pqe-prev__notes { display: none; }              /* el tiempo y el barajado, para quien escribe una nueva */
+.pqe-opt__img.is-fixed { cursor: default; }
+.pqe-opt__img.is-fixed:hover { transform: none; }
+.pqe-opt__img.is-fixed[hidden] { display: none; }
+@media (min-width: 56rem) {
+  .avp-ed__cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .avp-ed__prev { position: sticky; top: 0; }
+}
+@media (max-width: 40rem) {
+  .avp-item__body { flex-wrap: wrap; }
+  .avp-item__text { flex-basis: 14rem; }
+  .avp-item__acts .btn { flex: 1 1 8rem; }
+}
+@media (max-width: 26rem) { .avp-ops { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 56rem) and (max-height: 49rem) {            /* un portátil con la barra del navegador: que quepa la pregunta con sus cuatro respuestas */
+  .avp-ed-modal { gap: .5rem; padding-top: 1rem; }
+  .avp-ed-modal .modal__title { font-size: var(--fs-xl); }
+  .avp-ed { gap: .5rem; }
+  .avp-ed__form.pqe-form, .avp-ed__form .pqe-form__fields { gap: .55rem; }
+  .avp-ed__form .field__hint { display: none; } .avp-ed__form :is(.is-error, .is-over) .field__hint { display: block; }
+}
+.high-contrast .avp-item, .high-contrast .avp-op, .high-contrast .avp-aviso { background: #000; }
+.high-contrast .avp-op.is-right { box-shadow: inset 0 0 0 4px #fff; }

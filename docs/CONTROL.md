@@ -29,7 +29,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online), `board` (El Gran Viaje), `tournament` (Torneo con amigos), `classics` (los juegos de mesa, todos a la vez), `cards` (solo La Última Carta) y `chess` (solo el ajedrez). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online), `board` (El Gran Viaje), `tournament` (Torneo con amigos), `classics` (los juegos de mesa, todos a la vez), `cards` (solo La Última Carta), `chess` (solo el ajedrez) y `draw` (solo Dibuja y adivina). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
@@ -63,6 +63,11 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   - Un paquete que sin ellas se queda con menos de 5 preguntas no se puede jugar mientras tanto (403 `locked`, `reason: 'sounds_off'`, con mensaje para alumnos o para
     profes) y sale de las salas en espera. En la tienda no se ve ni se puede comprar, y quien ya lo tiene lo ve en gris, como un paquete apagado.
   - Es aparte del ajuste de cada jugador (Ajustes → «Preguntas con sonido»), que solo le afecta a él.
+- **Botón «Esta pregunta está mal»** (`docs/AVISOS.md`): un interruptor, encendido por defecto, por si se abusa de él. Apagado, los alumnos dejan de verlo al momento y el servidor no admite sus
+  avisos (403 `locked`, `reason: 'reports_off'`). Los ya recibidos se quedan, y el profe puede seguir avisando, editando y apagando preguntas. No cuenta como «algo apagado» para partidas, misiones ni Repaso.
+- Las preguntas avisadas y las que el juego trae cambiadas después de tocarlas el profe salen con su número en el Panel y en Inicio (`notices.questionReports`).
+- **Una pregunta suelta** del juego también se puede apagar o editar, desde los avisos o al verla en una partida (`docs/AVISOS.md` §5 y §6): vale para todo el juego, como lo demás. Lo empezado y los
+  deberes mandados siguen con la de antes. La única excepción a «el reto no cambia hasta mañana»: si se apaga una de las del reto de hoy, entra otra en su sitio.
 
 ### 1.3 Paquetes del profe en la tienda
 - **Solo los profes crean, editan, importan y duplican paquetes** (`teacher_required` en las escrituras). Un alumno que ya tuviera
@@ -149,9 +154,10 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
 
-- **Clásicos** (docs/CLASICOS.md §2.4): un interruptor para todos, `classics`, y uno por juego, `cards` y `chess`, también en su apartado. Un juego vale si están encendidos el suyo y el de todos. Al apagarlo, las mesas que esperan y las colas se cierran con un aviso, la que ya juega termina sin «¡Otra!», desaparece del portal y se
+- **Clásicos** (docs/CLASICOS.md §2.4): un interruptor para todos, `classics`, y uno por juego, `cards`, `chess` y `draw`, también en su apartado. Un juego vale si están encendidos el suyo y el de todos. Al apagarlo, las mesas que esperan y las colas se cierran con un aviso, la que ya juega termina sin «¡Otra!», desaparece del portal y se
   esconden los logros que ya no se pueden conseguir (nadie pierde los que tiene; con solo uno de los dos apagado se quedan los de jugar o ganar a cualquier juego). La Ayuda y el portal nombran solo los encendidos. Es un juego en línea: quien tenga apagado jugar en línea no puede entrar en ninguna mesa.
   Al apagar el **ajedrez** se apagan también sus lecciones y sus retos; las partidas guardadas se quedan en la cuenta. Las lecciones y los retos no necesitan permiso para jugar en línea (docs/AJEDREZ.md §10).
+  Con **«Dibuja y adivina»** apagado no se crea ni se reparte ninguna mesa. La página del profe (`#/mis-clases/:id/dibuja`) se abre igual para lo avisado y para sus listas, y los logros ya ganados se siguen viendo (docs/DIBUJA.md §12). Además, cada profe decide en su clase cuándo se juega: siempre, solo cuando abra mesas o nunca.
 
 ### 1.6 La cuenta de profe lo tiene todo abierto
 Decisión del dueño: «que la cuenta de profe tenga todo desbloqueado para enseñarlo».
@@ -204,7 +210,7 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 
 ## 3. Datos
 
-- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, plansOn: bool, globeOn: bool, plansSince, updatedAt, updatedBy (userId), unlocksDay }`.
+- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, plansOn: bool, globeOn: bool, reportsOff: bool, plansSince, updatedAt, updatedBy (userId), unlocksDay }`.
   `plansOn` y `globeOn` (§1.2, Deberes) nacen apagados; `plansSince` es cuándo se encendieron los programados por última vez: lo que tocaba antes no sale.
   `messagesOn` («Mensajes escritos por los alumnos», `docs/CRUCIGRAMAS.md` §12) también nace **apagado**: solo lo enciende un `true` guardado. Encenderlo no basta para escribir: cada alumno necesita además el visto bueno de su profe
   en la clase. Al encenderlo se abre la lista de quienes lo esperan.
@@ -231,8 +237,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de profe.
 
 - `GET /api/teacher/control` → `{ packs: [{ id, name, subject, emoji, colors, style, unlock, free, on, owners }], modes: [{ id, on }],
-  difficulties: [{ d, on, locked }], sounds: bool, messages: bool, plans: bool, globe: bool, storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
-- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool }, sounds?: bool, messages?: bool, plans?: bool, globe?: bool }` → lo mismo que GET. Solo toca las
+  difficulties: [{ d, on, locked }], sounds: bool, messages: bool, plans: bool, globe: bool, reports: bool, storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
+- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool }, sounds?: bool, messages?: bool, plans?: bool, globe?: bool, reports?: bool }` → lo mismo que GET. Solo toca las
   claves enviadas (dos profes a la vez no se pisan). Sin cambios = 200 sin aviso.
 - `PATCH /api/teacher/store-packs/:id` `{ on }` → `{ pack: StorePack }` (cualquier profe; 404 si nunca se ha publicado).
 - `PUT /api/custom-packs/:id/store` `{ on, price }` → `{ pack }` (solo el autor). Los resúmenes de `/api/custom-packs` llevan
@@ -247,7 +253,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 - `POST /api/adults/accounts/passwords/view` `{ userIds }` → `{ accounts: [{ id, username, alias, password }], unavailable: [{ id, reason }] }`
 - `POST /api/adults/accounts/passwords` `{ userIds }` → `{ created: [id], kept: [id], failed: [{ id, reason }] }` (detalle en docs/API.md §17.2).
 - `game` y `summary` de las partidas individuales llevan `teacherPacks: [{ id, name, emoji, colors, style }]`: el alumno puede jugar uno que no sale en su lista.
-- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
+- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn, reportsOff }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
   marca cada planeta con `off: bool` (los apagados que no son tuyos no salen, salvo al profe; sin sesión no salen los apagados) y añade
   `teacherPacks: [{ ...StorePack sin owners, owned, off }]`. `GET /api/shop` añade `teacherPacks` (los encendidos + los tuyos) con `price` (número de monedas), `canAfford`,
   `state` (`owned` | `buyable`). Se compra con `POST /api/shop/buy` `{ kind: 'pack', id: 'custom:N' }`. `GET /api/online` ya devuelve solo lo usable y `options.modes.<id>` con `on`

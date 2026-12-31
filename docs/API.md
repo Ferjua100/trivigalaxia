@@ -42,7 +42,8 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
 | 25 | [«El Gran Viaje»](#25-el-gran-viaje-apiboard-y-websocket) | `GET /api/board/options`; mensajes `bd_…` |
 | 26 | [Modo torneo](#26-modo-torneo-apitournaments-y-websocket) | `GET /api/tournaments/options`, `mine`; mensajes `to_…` |
-| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; mensajes `tb_…` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; `/api/draw` («Dibuja y adivina»); mensajes `tb_…` |
+| 28 | [Avisos de preguntas](#28-avisos-de-preguntas-apiquestion-reports-y-apiteacherquestions) | `POST /api/question-reports`; `/api/teacher/questions`: lista, editar, apagar, volver a la original y «Está bien» |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -392,7 +393,7 @@ Ejemplos reales de una partida (`question` → cuerpo de `POST /api/games/curren
 ```
 
 - **Solo es acierto si está todo bien.** Con parte bien al unir u ordenar, `points` = base × dificultad × `share` (el doble con «Doble»), sin rapidez ni racha.
-- **Tiempo**: ×2 al unir y ordenar, ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
+- **Tiempo**: ×2,5 al unir, ×2 al ordenar y ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
 - **Escudo**: el primer fallo llega con `retry: true`, `share: null` y `near: false`: no se dice qué estaba bien.
 - `lastQuestion` y `summary.answers` llevan los mismos campos, en el mismo orden en que se sirvieron: `answerText(respuesta, respuesta.answer)` da el texto.
 
@@ -530,7 +531,7 @@ distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo ele
 
 ### `GET /api/auth/available?username=<apodo>`
 
-¿Se puede usar este apodo? Siempre `200`. Límite: 60/min por IP.
+¿Se puede usar este apodo? Siempre `200`. Límite: 600/min por IP (una clase entera creando su cuenta sale por la misma, y se pregunta mientras se escribe).
 
 ```json
 {"available":true}
@@ -744,8 +745,9 @@ claves**:
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "nextChestIn": 3, "streak": 1, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`; `nextChestIn`: los del día que faltan para su cofre, §23; `streak`: los seguidos, para las pestañas de la versión 13) | jugar el del día y mirar los envíos (§23) |
-| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
+| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess", "draw"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
+| `questionReports` | `null` o número | preguntas que tiene por mirar quien es de profe (avisadas, o que el juego trae cambiadas después de que las tocara); a los alumnos, siempre `null` (§28) | editarla, apagarla, «Está bien» o «Vale» |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -1452,7 +1454,7 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 - **Tiempo**: lo lleva el servidor. `question.timeLimitMs` es el total y `question.remainingMs` lo
   que queda **en el momento de la respuesta**: el cliente cuenta hacia atrás desde ahí con su propio
   reloj (no compares con `serverTime`). Límite por dificultad de la pregunta (`DIFFICULTIES[d].seconds`):
-  25 s / 20 s / 15 s / 20 s (Experto: preguntas de pensar, ver `shared/constants.js`). Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
+  25 s / 20 s / 20 s / 20 s (ver `shared/constants.js`), por lo que pida su formato (`timeFactor`). Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
   respuesta que llega hasta **1,5 s** después del límite todavía vale; más tarde cuenta como tiempo
   agotado (fallo) aunque fuese la correcta.
 - **Puntos**: `pointsForAnswer` de `shared/constants.js` (dificultad, rapidez y combo desde la 3.ª
@@ -1551,6 +1553,7 @@ del escudo no trae margen nuevo (`leadMs` es lo que quedara).
 | `share`, `near` | parte acertada (0 a 1; en los tipos de siempre, 0 o 1; `null` si `retry`) y «¡Casi!» al escribir. Los ejemplos de esta sección no los repiten |
 | `correctAnswer` | índice correcto en `options`, booleano en `truefalse`, o lo que dice §0.5 |
 | `explanation` | explicación para enseñar |
+| `reportId`, `reportRev` | solo a veces: para avisar de esa pregunta (§28) |
 | `say` | qué se oía. Solo si la pregunta lleva sonido, y no con `retry` (§0.6) |
 | `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7). En `clock` y `pay`, con qué se explica el fallo (§0.8) |
 | `points` | puntos ganados con esta respuesta |
@@ -4231,7 +4234,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 |---|---|
 | `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
 | `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages, sound }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida), `"truefalse"` (`options: null`), `"match"`, `"order"` o `"write"` (con sus campos, §0.5; el mismo orden para todos); imágenes, §0.4; sonido, §0.6 |
-| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, ×2 al unir y ordenar y ×1,5 al escribir. Con sonido, `startedAt` es **posterior** al comienzo de la fase: ahí empieza a correr el reloj |
+| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, por lo que pida su formato (`timeFactor` de `shared/formats.js`). Con sonido, `startedAt` es **posterior** al comienzo de la fase: ahí empieza a correr el reloj |
 | `leadMs` | margen para oír el sonido entre `room.phaseStartedAt` y `startedAt` (`0` sin sonido). `room.phaseDurationMs` = `leadMs` + `durationMs` |
 | `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
 | `reveal` | **solo desde la fase `reveal`** (ver abajo) |
@@ -4276,6 +4279,7 @@ Y de una pregunta de verdadero/falso (modo clase):
 |---|---|
 | `correctAnswer` | índice de la opción correcta en `question.options` (0-3), `true`/`false`, o lo que dice §0.5 |
 | `explanation` | explicación de la pregunta (texto) |
+| `reportRev` | solo si el profe la ha cambiado: para avisar de ella (§28) |
 | `say` | qué se oía: `"Una vaca que muge"`. Solo si lleva sonido |
 | `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7). En `clock` y `pay`, con qué se explica el fallo (§0.8) |
 | `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`), `{ "true": n, "false": n }` o lo que dice §20.2.9 en los formatos nuevos; `none` = cuántos no contestaron |
@@ -4825,7 +4829,7 @@ los demás.
 | `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
 | `invite_sent` | `inviteId, userId, expiresAt` | tu invitación ha salido |
 | `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
-| `control_changed` | `control: { packsOff, modesOff, difficultiesOff, soundsOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
+| `control_changed` | `control: { packsOff, modesOff, difficultiesOff, soundsOff, reportsOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
 | `gift_new` | `id`, `coins`, `reason` | su profe le acaba de dar monedas (§22): ya las tiene. Celebra el premio cuando no moleste y márcalo con `POST /api/me/gifts/seen` |
 | `help_gift_new` | `id`, `help`, `amount`, `reason` | su profe le acaba de dar ayudas de crucigramas (§22): ya las tiene. Igual que el anterior, y se marca con `helpIds` |
 | `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
@@ -5399,7 +5403,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
   {"id":"dinosaurios","name":"Planeta Rex","subject":"Dinosaurios y prehistoria","emoji":"🦖","colors":["#A7C957","#6A994E","#BC4749"],"style":"lava","unlock":{"type":"gems","price":40},"free":false,"on":false,"owners":0}],
  "modes":[{"id":"timeattack","on":false},{"id":"survival","on":true},{"id":"adventure","on":true},{"id":"daily","on":true},{"id":"review","on":true},{"id":"quick","on":true},{"id":"private","on":true},{"id":"wheel","on":true}],
  "difficulties":[{"d":1,"on":true,"locked":true},{"d":2,"on":true,"locked":false},{"d":3,"on":true,"locked":false},{"d":4,"on":false,"locked":false}],
- "sounds":true,"messages":false,"plans":false,"globe":false,
+ "sounds":true,"messages":false,"plans":false,"globe":false,"reports":true,
  "storePacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"owners":1,"author":"ProfePrueba","mine":true}],
  "updatedAt":"2026-12-22T19:13:59.218Z","updatedBy":"ProfePrueba"}
 ```
@@ -5413,12 +5417,13 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
 | `difficulties[]` | `locked: true` en Fácil: siempre está encendida |
 | `sounds` | `true` = las preguntas con sonido están encendidas (por defecto). Se cambia con `{"sounds": false}` |
 | `messages`, `plans`, `globe` | nacen apagados: mensajes escritos por los alumnos · «Deberes que salen solos» · «El globo de la clase» (docs/DEBERES.md §11.1) |
+| `reports` | `true` = los alumnos ven el botón «Esta pregunta está mal» (por defecto; docs/AVISOS.md) |
 | `storePacks[]` | paquetes de todos los profes que están o han estado en la tienda (CONTROL.md §1.3), del primero que se publicó al último: `on`, `price`, `owners` (alumnos que lo tienen), `author` y `mine` (es de quien pregunta) |
 | `updatedAt`, `updatedBy` | último cambio de verdad y apodo de quien lo hizo; `null` si nunca se ha tocado nada o esa cuenta ya no existe |
 
 ### `PATCH /api/teacher/control`
 
-Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?, "messages"?, "plans"?, "globe"?: true|false }`. Solo cambia
+Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?, "messages"?, "plans"?, "globe"?, "reports"?: true|false }`. Solo cambia
 las claves enviadas (dos profes a la vez no se pisan), **todo o nada**, y devuelve lo mismo que el `GET`. Si nada cambia de verdad,
 responde 200 igualmente y no avisa a nadie.
 
@@ -5480,7 +5485,7 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
 
 ### Lo que nota el resto del juego
 
-- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool }` (también sin sesión, con `?optional=1`).
+- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, reportsOff: bool }` (también sin sesión, con `?optional=1`).
 - WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4],"soundsOff":true}}` a **todos** los conectados, después de cada
   cambio, también al encender, apagar, cambiar o borrar un paquete de la tienda (entonces `control` puede venir igual). Llega cuando la cola y las salas ya están al día: es el momento de volver a pedir los datos de la pantalla.
 - Empezar, comprar o configurar algo apagado da `403 locked` con `details.reason`, y vale para todos, también para el profe:
@@ -5713,13 +5718,68 @@ El contrato, en docs/AJEDREZ.md: §4 (mensajes de la mesa), §8.3 (esto), §9 (p
 
 Con el ajedrez apagado (`modes.classics` o `modes.chess`), `content` y `learned` responden `403 locked` `{ reason: "mode_off" }`; las partidas siguen siendo suyas. Las lecciones y los retos no piden permiso para jugar en línea.
 
+### «Dibuja y adivina» (`/api/draw`)
+
+El contrato, en docs/DIBUJA.md: §4 (mensajes de la mesa), §8 (el profe), §9.3 (esto) y §11 (premios). Solo se juega con gente de la propia clase. Leer, 60 por minuto y persona; escribir, 30. Menos la primera, todas son de cuentas de profe
+(`403 teacher_required`), y las de `groups`, de **su** clase (`404 not_found`). Con el juego apagado siguen valiendo.
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /api/draw` | | `{ groups, subjects, lists }`: lo que necesita la pantalla de crear. Cada clase: `{ id, name, color, teacher, play, open: [{ code, sign, people, max, config }], mine: { code, sign } \| null, friends: [id] }`. A un alumno no le dice quién está en ella: `friends` son sus amistades. `subjects`: `[{ id, name, words: [de 1.º a 6.º] }]`. `lists`, solo a un profe: `[{ id, name, count }]` |
+| `GET /api/draw/lists` | | `{ lists: [{ id, name, words, at }] }`: sus listas de palabras |
+| `POST /api/draw/lists` · `PUT /api/draw/lists/:id` | `{ name, text }` | `{ list, dropped: [{ word, why }] }`. `text`: las palabras, una por línea o con comas. De 10 a 60; con menos, `400 validation` con `details.field: "text"`. 30 listas como mucho (`409 conflict`) |
+| `DELETE /api/draw/lists/:id` | | `{ ok: true }` |
+| `GET /api/draw/groups/:id` | | `{ group: { id, name, color, grade }, play, last: { config, tables: [[id]] } \| null, notes, members: [{ id, name, avatar, frame, how, allowed }] }`. `notes`: dibujos avisados sin mirar |
+| `PATCH /api/draw/groups/:id` | `{ play }` | `{ play }`. `always`, `tables` (solo cuando el profe abre mesas) o `never`. Cierra las salas que esperan y ya no podrían empezar |
+| `PATCH /api/draw/groups/:id/members/:user` | `{ how }` | `{ id, how }`. `tiles` (con fichas de letras), `write` o `null` (lo que diga la mesa) |
+| `GET /api/draw/groups/:id/notes` | | `{ total, notes: [{ id, at, word, sign, log, author: { id, name, avatar, frame }, by: { id, name } \| null, now: { code, sheet, member } \| null }] }`: los 20 más nuevos. `now`, mientras esa mesa siga abierta; `member` es `null` si ya no hay lápiz que quitar |
+| `DELETE /api/draw/groups/:id/notes/:note` | | `{ notes }`: los que quedan. Si ya no estaba, lo mismo |
+| `GET /api/draw/groups/:id/words?days=7\|30\|all` | | `{ from, played: { n, of }, missing: [{ id, name }], words: [{ type, name, word, times, hits }] }`: quién no ha jugado todavía y qué palabras se entienden, de la que menos a la que más. Nunca quién la falló ni de quién era el dibujo: no se guarda. Sin `days`, 30 |
+
 ### Por WebSocket
 
-Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=2`; sin eso, `client_outdated`. Con `mesas=1` (una pestaña de antes del ajedrez) solo valen las cartas. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
+Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=3`; sin eso, `client_outdated`. Con `mesas=1` (una pestaña de antes del ajedrez) solo valen las cartas, y con `mesas=2`, las cartas y el ajedrez. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
 mismo `rid` no lo hace dos veces. Las jugadas (`tb_act`) llevan además `turnSeq`: una de un turno que ya ha pasado se contesta con el error `stale` y no cambia nada. «¡Última!» y «¡Te pillé!» van sueltas, sin turno: si llegan tarde, `tb_did { ok: false, why: "late" }`.
 El estado llega siempre entero en `tb_room`, **hecho para cada persona**: las cartas de los demás son un número, las operaciones solo llegan a quien tiene la carta, y el nivel de cálculo de cada cual no sale nunca a los demás.
-Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado, `403 locked` `{ reason: "mode_off", mode }`: `classics` son todos; `cards` y `chess`, cada uno el suyo.
+Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado, `403 locked` `{ reason: "mode_off", mode }`: `classics` son todos; `cards`, `chess` y `draw`, cada uno el suyo.
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` encuentra también estas mesas (`{ game: "cards", hub: "tables", phase, seats, max, watch, name }`); sin `mesas=1`, una de ellas responde
-`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, y `chess: { games, lessons, mates, takes }` si hay algo de ajedrez) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
+`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, `chess: { games, lessons, mates, takes }` si hay algo de ajedrez y `draw: { games, guessed, understood }` si hay algo de dibujar) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
 `classics`. Marcas de `POST /api/me/flags`: `classicsCardsSeen` y `classicsCalcSeen`. En los ajustes, `classicsBack`.
+
+---
+## 28. Avisos de preguntas (`/api/question-reports` y `/api/teacher/questions`)
+
+«Esta pregunta está mal». El contrato entero (qué lleva `Item`, qué se puede cambiar en cada tipo y qué pasa con lo que está en marcha), en docs/AVISOS.md §4 a §6.
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `POST /api/question-reports` | `{ questionId, reason, rev? }`; `reason`: `no-entiendo`, `respuesta-mal` u `otra` | `{ ok: true, already }`. Con cualquier cuenta. Nunca dice nada de la pregunta |
+| `GET /api/teacher/questions?list=open\|fixed&after=0` | | `{ on, counts: { open, fixed }, items: [Item], next }`; `after`: el `next` de la página anterior |
+| `GET /api/teacher/questions/:id` | | `{ item }` de cualquier pregunta, avisada o no |
+| `PUT /api/teacher/questions/:id` | `{ version, change }` | `{ item }`. Guarda lo editado, la enciende y da sus avisos por vistos |
+| `PUT /api/teacher/questions/:id/off` | `{ version, off }` | `{ item }`. Apagarla o volver a encenderla |
+| `DELETE /api/teacher/questions/:id/fix` | `{ version }` | `{ item }`. Vuelve a la publicada |
+| `POST /api/teacher/questions/:id/ok` | | `{ item }`. «Está bien»: avisos vistos |
+
+**`reportId` y `reportRev`** vienen con la solución (`result` y `summary.answers` a solas, `reveal` en las salas, `round` en el torneo, `solution` en El Gran Viaje) y solo cuando hacen falta: nunca con la pregunta sin contestar.
+`reportId` es el id con el que se avisa si en la partida lleva otro (el repaso de los deberes, `fix:…`). `reportRev` dice qué versión se ha enseñado si no es la publicada, y se devuelve en `rev`: quien aún ve la que
+había antes del cambio del profe (unos deberes ya mandados, una partida empezada) avisa igual, pero su aviso se guarda como visto y no vuelve a poner la pregunta por mirar.
+
+En `list=open` van también, las primeras, las que tocó un profe y el juego trae ahora cambiadas (`stale`), aunque no tengan avisos: cuentan en `counts.open` y en `notices.questionReports`.
+De un paquete de profe que no le toca a esa cuenta (ni lo puede jugar, ni ha contestado esa pregunta, ni es alumna de su autor) no se apunta nada y contesta igual, exista o no.
+
+`version` es la de `Item`. En la dirección, el `id` va con `encodeURIComponent` (`custom:12:345`). Las de `/api/teacher` piden cuenta de profe en cada petición (`403 teacher_required`) y comparten el límite de
+cambios de §22.
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.field`; al editar, además `details.errors: [{ field, index?, message }]`, todos a la vez |
+| 403 | `locked` | `reason: "reports_off"`: el profe ha quitado el botón (a los profes no les afecta) |
+| 404 | `not_found` | la pregunta no existe o, en las rutas de profe, es del paquete de otro |
+| 409 | `conflict` | `reason`: `changed_meanwhile` (con `details.item`, la de ahora), `too_few` o `use_editor` (con `details.editPath`) |
+| 429 | `rate_limited` | `reason: "daily_limit"`: 10 avisos nuevos al día por alumno · sin `reason`: más de 20 peticiones por minuto (`retryAfterSeconds`) |
+
+```json
+{"error":{"code":"locked","message":"Ahora no se puede avisar desde aquí. Si algo está mal, díselo a tu profe.","details":{"reason":"reports_off"}}}
+```

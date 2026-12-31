@@ -1,0 +1,39 @@
+/* Clásicos · DIBUJA Y ADIVINA · el arte suelto: fichas, camino, tira, cuadros de la galería y el lápiz que se gasta (js/art/clasicos/dibuja*.js).
+   Solo se animan transform y opacity. */
+.dib-rotulo, .dib-taller, .dib-borron, .dib-equipo, .dib-dado, .dib-estuche, .dib-marco, .dib-regla, .dib-celo { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ───── las fichas de los equipos ───── */
+.dib-ficha { position: absolute; display: block; width: var(--ficha, 8%); aspect-ratio: 1; transform: translate(-50%, -84%); }
+.dib-ficha > svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.dib-ficha::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: -8%; height: 16%; border-radius: 50%; background: rgba(40, 20, 90, .34); }
+.dib-camino .dib-ficha.es-turno::after { content: ''; position: absolute; left: 50%; top: -38%; width: 34%; height: 28%; background: #FFC928; clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); animation: dib-aviso 1s ease-in-out infinite alternate; }
+@keyframes dib-aviso { from { transform: translate(-50%, -12%); } to { transform: translate(-50%, 26%); } }
+
+/* ───── el camino ───── */
+.dib-camino { position: relative; width: 100%; border-radius: 1.4rem; box-shadow: 0 .4rem 0 #CDB88F, 0 1rem 2rem rgba(3, 5, 25, .45); }
+.dib-camino__hoja { display: block; width: 100%; height: 100%; border-radius: inherit; }
+/* ───── la tira ───── */
+.dib-tira { position: relative; width: 100%; margin: -.3rem 0 -.2rem; } .dib-tira__raya { display: block; width: 100%; height: auto; overflow: visible; }
+.dib-tira .dib-ficha { top: 56%; width: 7%; min-width: 1.5rem; transform: translate(-50%, -100%); } .dib-tira .dib-ficha::before { display: none; } .dib-tira .dib-ficha.es-turno::before { display: block; left: -28%; right: -28%; top: -28%; bottom: -28%; height: auto; background: radial-gradient(closest-side, rgba(255, 215, 110, .95) 55%, rgba(255, 215, 110, 0)); } .dib-tira .dib-ficha.es-turno { transform: translate(-50%, -100%) scale(1.15); }
+
+/* ───── los cuadros de la galería ───── */
+.dib-cuadro { position: relative; display: block; margin: 0; text-align: center; }
+.dib-cuadro__caja { position: relative; display: block; width: 100%; aspect-ratio: 260 / 210; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+button.dib-cuadro__caja { cursor: pointer; transition: transform .15s var(--e-out); touch-action: manipulation; } @media (hover: hover) { button.dib-cuadro__caja:hover { transform: translateY(-4px) rotate(-.6deg); } } button.dib-cuadro__caja:active { transform: scale(.98); }
+.dib-cuadro__caja:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; border-radius: .8rem; }
+.dib-cuadro__marco { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dib-cuadro__dibujo { position: absolute; left: 8.46%; top: 11.43%; display: block; width: 83.08%; height: 77.14%; overflow: hidden; background: #FFFDF4; } .dib-cuadro__dibujo > * { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.dib-cuadro__otra { position: absolute; right: 1%; bottom: 3%; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: linear-gradient(#FFE39C, #FFC445); box-shadow: 0 .2rem 0 #A8700A, 0 0 0 3px #fff; } .dib-cuadro__otra::before { content: ''; position: absolute; left: 38%; top: 27%; width: 0; height: 0; border: solid transparent; border-width: .54rem 0 .54rem .86rem; border-left-color: #3B2500; }
+.dib-cuadro__tuyo { position: absolute; left: -2%; top: 2%; padding: .16rem .7rem .2rem; border-radius: 99px; background: #FFC928; box-shadow: 0 0 0 3px #fff, 0 .3rem .6rem rgba(3, 5, 25, .4); color: #3B2500; font: 600 .95rem/1.2 var(--font-display); transform: rotate(-6deg); }
+.dib-cuadro figcaption { display: grid; gap: .05rem; justify-items: center; margin-top: .35rem; } .dib-cuadro figcaption b { font: 600 1.12rem/1.15 var(--font-display); } .dib-cuadro figcaption small { color: var(--text-dim); font: 700 .88rem/1.2 var(--font-body); }
+
+/* ───── el lápiz que se gasta: --queda, de 1 a 0 ───── */
+.dib-reloj { --queda: 1; position: relative; display: block; height: 1.75rem; padding: 0 1.95rem; }
+.dib-reloj__cabeza, .dib-reloj__punta { position: absolute; top: 0; display: block; width: 2.05rem; height: 1.75rem; } .dib-reloj__cabeza { left: 0; } .dib-reloj__punta { left: 0; }
+.dib-reloj__palo { position: relative; display: block; height: 100%; overflow: hidden; }
+.dib-reloj__palo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#FFE48C 0 30%, #FFC928 30% 68%, #E79A12 68%); transform: scaleX(var(--queda)); transform-origin: 0 50%; }
+.dib-reloj__guia { position: absolute; left: 1.95rem; right: 1.95rem; top: 0; height: 100%; transform: translateX(calc(var(--queda) * 100%)); pointer-events: none; } .dib-reloj__guia .dib-reloj__punta { left: -.1rem; }
+.dib-reloj.es-poco .dib-reloj__palo::before { background: linear-gradient(#FF9DA9 0 30%, #F04A60 30% 68%, #BE2B41 68%); }
+
+.high-contrast .dib-camino { box-shadow: 0 0 0 3px #fff; }
+.reduce-motion .dib-ficha.es-turno::after { animation: none; } .reduce-motion button.dib-cuadro__caja { transition: none; }

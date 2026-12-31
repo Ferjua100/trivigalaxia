@@ -71,12 +71,13 @@ export const keys = {
   /**
    * Registra atajos en la capa activa. `map` = { 'combo': (evento) => void }.
    * Si el manejador devuelve false no se hace preventDefault.
-   * opts: { allowInInputs: false, repeat: false }. Devuelve la función que los quita.
+   * opts: { allowInInputs: false, repeat: false, base: false }. Devuelve la función que los quita.
+   * `base`: en la capa de abajo aunque haya una ventana abierta (la pantalla que se abre mientras se cierra la ventana de la anterior).
    */
   bind(map, opts = {}) {
     ensure();
     const entry = { map: new Map(Object.entries(map).map(([k, fn]) => [norm(k), fn])), opts };
-    const layer = layers[layers.length - 1];
+    const layer = layers[opts.base ? 0 : layers.length - 1];
     layer.maps.add(entry);
     return () => layer.maps.delete(entry);
   },

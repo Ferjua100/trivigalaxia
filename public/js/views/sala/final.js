@@ -12,6 +12,7 @@ import {
   Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, MapThumb, HandsThumb, isNewFormat,
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { createGuide, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { GuideBeside, GuideSays } from '/js/ui/guides.js';
@@ -55,7 +56,7 @@ export function FinalScreen(env) {
   if (winTeam) sub = `${out?.won ? '¡Ha ganado tu equipo!' : `Ha ganado el ${winTeam.name}.`} ${sub}`;
   ctx.setTitle(title.replace(/[¡!]/g, ''));
 
-  const lumi = createGuide({ size: 128, mood: won || podium ? 'celebrate' : 'happy' });
+  const lumi = createGuide({ size: '100%', mood: won || podium ? 'celebrate' : 'happy' });
   const head = h('header.sala-final__head', h('div.sala-final__lumi', lumi.el), h('div.sala-final__titles', h('h1.sala-final__title', { tabindex: '-1', dataset: { autofocus: '' } }, title), h('p.sala-final__sub', sub), GuideSays(won || podium ? 'win' : 'end')));
 
   /* ---------- clasificación ---------- */
@@ -167,7 +168,7 @@ export function FinalScreen(env) {
             isNewFormat(it.t) ? null : h('p.sala-review__right', h('b', 'Respuesta correcta: '), it.t === 'truefalse' ? null : answerBadge(it.correctAnswer), ' ', pic(it, it.correctAnswer), optionText(it, it.correctAnswer) ?? ''),
             yours != null && it.correct === false && !isNewFormat(it.t) ? h('p.sala-review__yours.sala-review__right', h('b', 'Tú dijiste: '), it.t === 'truefalse' ? null : answerBadge(it.answer), ' ', pic(it, it.answer), yours) : null,
             it.answer == null && it.correct !== null ? h('p.sala-review__yours', 'No te dio tiempo a contestar.') : null,
-            it.explanation ? h('p.sala-review__why', it.explanation) : null)));
+            h('div.report-row', it.explanation ? h('p.sala-review__why', it.explanation) : null, env.guest ? null : ReportButton({ ctx, questionId: it.id, packId: it.packId, rev: it.reportRev, compact: true })))));
       })))
     : null;
 

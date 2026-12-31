@@ -102,6 +102,7 @@ public/
         hands.css          poner el reloj y pagar: esfera, agujas, cifras, monedero, bandeja, miniaturas y su reparto en cada pantalla (docs/HACER.md)
         listen.css         botón de oír un sonido en listas, informes y editor (docs/SONIDO.md)
         soundbox.css       botón grande de escuchar en la tarjeta de la pregunta
+        question-report.css «Avisar»: el botón de avisar de una pregunta y su recuadro (docs/AVISOS.md)
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
@@ -332,6 +333,9 @@ keys.label('mod+k');   // 'Ctrl K' / '⌘ K' para enseñarlo en pantalla
 Nombres de `KeyboardEvent.key` sin distinguir mayúsculas (`'Enter'`, `'Escape'`, `'ArrowLeft'`, `' '` o `'Space'`, `'a'`, `'1'`);
 modificadores `shift+`, `alt+`, `mod+` (Ctrl o ⌘). No saltan al escribir en un campo (salvo `Escape`) ni bajo un modal
 abierto (los modales abren su propia capa con `keys.pushLayer()`). Si el manejador devuelve `false` no se hace `preventDefault`.
+Los de `ctx.keys()` que pone una pantalla **mientras se abre** van a la capa de abajo (`{ base: true }`): si la anterior tenía una
+ventana abierta (el día nuevo en `#/juegos`), esa ventana se cierra al llegar y no se los lleva. Una pieza que los pone con `keys.bind()` al montarse
+(la mesa de cartas, la de ajedrez) pasa ella misma `{ base: true }`.
 `AnswerGrid` (1-4) y `TrueFalse` (V/F) ya traen sus teclas: no las registres otra vez.
 
 ### 4.6 `tts.js` — lectura en voz alta
@@ -476,7 +480,7 @@ Otras reglas del router:
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» `/paquetes/12?pregunta=345` abre esa pregunta: así se llega desde un aviso |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio. Si la partida es una Escalera estelar, la juega `escalera/juego.js` (§10.2) |
 | `/resultados` | `resultados.js` | `music: false` |
@@ -492,6 +496,7 @@ Otras reglas del router:
 | `/pizarra/deberes/:aid/crucigrama` · `/pizarra/crucigrama/:cid?clase=` | `pizarra-crucigrama.js` | **un crucigrama para toda la clase** (docs/DEBERES.md §13.7): el tablero de `ui/cruci-board.js` en grande, corregido aquí mismo (`pizarra-crucigrama/juntos.js`, puro), sin guardar nada. Css: `pizarra-crucigrama.css` |
 | `/mis-clases/:id/crucigrama` | `mis-clases/crucigrama-clase.js` | escribir «palabra · pista» y llevarlo a la pizarra. La lista de filas es `WordsEditor` (`mis-clases/mandar/palabras.js`), la misma que en la parada «Crucigrama» de mandar |
 | `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos, dificultades, preguntas con sonido y los dos de Deberes, apagados de salida (`GET`/`PATCH /api/teacher/control`; `control.plansOn()` y `control.globeOn()` en `core/control.js`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
+| `/panel/preguntas` | `avisos-profe.js` | **Preguntas avisadas** (css `avisos-profe.css`, prefijo `.avp-`; docs/AVISOS.md §8), solo para profes: «Por mirar» y «Editadas y apagadas» (`?ver=editadas`). «Editar» abre `avisos-profe/editar.js` |
 | `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa general (en las dos últimas añade que con una cuenta de profe se entra sin esperar, porque a los profes solo les afecta la de su cuenta); si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera; por usuario y, para un profe, también por nombre en clase), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. Filtro por clase para profes (`select.adultos-select`, con `GET /api/groups`). «Contraseña» en cada fila: puntos y «Ver» si la puso un adulto (`POST …/passwords/view`; se oculta a los 30 s, al cambiar de sección —`sec.leave()`—, al ocultar la pestaña y al caducar la sesión de adulto) o «La eligió el alumno». «Poner nueva» (`adultos/clave.js`): escribirla o «Proponer una» (`shared/passwords.js`: dos palabras y dos cifras) → `POST /api/adults/accounts/:id/password`. «Tarjetas de acceso» (`adultos/tarjetas.js`) con los marcados: explica a quién se le cambia, crea las que faltan y enseña la hoja para imprimir (`.adultos-print` en `<body>` mientras está abierta). **Copia de seguridad** (`adultos/copia.js`, solo con `me.isTeacher`; aparece y desaparece al cambiar «Cuenta de profe»): pide la contraseña de adultos en un diálogo, pregunta cada segundo cómo va y lanza la descarga normal del navegador (`<a download>`, sin pasar por un `Blob`); si no arranca sola en 4 s, sale «Guardar el archivo» (API §17.3). `?seccion=<id>` abre esa sección tras poner la contraseña de adultos; `&alumno=<apodo>` enseña además la contraseña de ese alumno (o abre la nueva) y `&clase=<id>` elige la clase. Ya no hay puerta, PIN ni `PinPad` en la zona |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
@@ -541,9 +546,10 @@ import { control, onControl, onPacksChanged, offReason } from '/js/core/control.
 control.modeOn('survival')     control.packOn('mates')     control.difficultyOn(3)
 control.difficulties()         // las que se pueden elegir, p. ej. [1, 2]
 control.effective(4)           // la encendida más alta que no la supere ('auto' se queda igual)
+control.reportsOn()            // ¿sale «Avisar» a los alumnos? Sin `reportsOff`, sí
 onControl(ctx, repintar);      // al cambiar DE VERDAD, una vez por tanda de clics; se quita sola con la vista
 onPacksChanged(ctx, recargar); // ha cambiado algo de los paquetes de la tienda (o se ha recuperado la conexión): volver a pedirlos
-offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | null
+offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | 'sounds_off' | 'reports_off' | null
 ```
 
 - **Toda pantalla que ofrezca un modo, un planeta o una dificultad** pregunta a `control` al pintar y se apunta con `onControl`. Al
@@ -614,8 +620,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'14'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; y los deberes por paradas, docs/DEBERES.md, `'14'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=14`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'16'`, «Dibuja y adivina» y avisar de una pregunta: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; y «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=16`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -655,6 +661,7 @@ pantalla **reparte con `import()`**, y esas le llegan nuevas a una pestaña ante
 | `views/mis-clases.js` | `mis-clases/alumno.js`, `unirse.js`, `profe-lista.js`, `profe-clase.js`, `profe-deberes.js`, `profe-informe.js` |
 | `views/adultos/cuenta.js` | `registro/codigo.js` |
 | `app.js` | `views/inicio/descanso.js` (al entrar con una cuenta) |
+| `ui/question-report.js` | `avisos-profe/editar.js` («Editar esta pregunta», con cuenta de profe) |
 
 Para esas piezas, y para todo lo que importan, sigue valiendo la regla de antes: **lo que pidan por su nombre a un módulo que ya
 existía en la versión publicada tiene que existir también en la versión publicada de ese módulo**. Lo nuevo se pide a un archivo
@@ -689,7 +696,7 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 - **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
 - **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.
 - **`#/juegos`** lleva encima de las tarjetas lo que no puede costar un toque más: la partida a medias, los deberes y los accesos del profe; en la cabecera, «Tengo un código» y Ajustes. Lo pendiente de cada tarjeta, `views/juegos/pendiente.js`.
-- **La celebración del nuevo día** no sale al elegir juego: se guarda (`views/inicio/dia-pendiente.js`) y sale en el primer inicio que se abra, el de cualquiera de los dos (`views/inicio/saludo.js`).
+- **El día nuevo sale al entrar, antes de elegir juego**: `#/juegos` lo enseña en su `onShow` (`greetNewDay()`, `views/juegos/dia-nuevo.js`): los días que ha venido y el premio de hoy, que se recoge ahí mismo con Intro. Quien cierra sin recogerlo lo sigue teniendo en «Tu premio de hoy». Si un regalo del profe se ha abierto antes, espera detrás; al acabar, el foco vuelve a la tarjeta del juego. A quien da clase no le sale. El aviso se guarda en el dispositivo (`views/inicio/dia-pendiente.js`): quien entra por una dirección concreta sin pasar por `#/juegos` lo ve en el primer inicio que abra, el de cualquiera de los juegos (`greetDay()`, `views/inicio/saludo.js`).
 - **Lo común en el inicio de otro juego**: `CommonPrizes(ctx)` (`views/inicio/premios.js`): premio de hoy, misiones, cofres y logros, con sus avisos.
 - **Ayudas de crucigramas como premio** (cofres, misiones, regalos del profe): `ui/help-prize.js` tiene el dibujo, el nombre y lo que hace cada una.
 
@@ -705,6 +712,8 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 - En la mesa de ajedrez **nada de `:has()` que dependa de lo que hay dentro del tablero**: cada marca que se pone haría repasar los estilos de toda la sala. Se marca con una clase o un `data-` desde el código (`data-juego`, `.con-botones`).
 - Lo que se promete antes de salir o de terminar sale de `ifLeaves()` (`views/ajedrez/voz.js`), que echa la misma cuenta que el servidor. No se escribe a mano en otro sitio.
 - Muestra de la mesa de ajedrez: `/dev/ajedrez-mesa.html`, con los ejemplos de `dev/ajedrez-ejemplos.js`. Las direcciones que admite, en la cabecera de `dev/ajedrez-mesa.js`.
+- **Dibuja y adivina** (docs/DIBUJA.md §14): sus pantallas están en `views/dibuja/` y las del profe, en `views/mis-clases/profe-dibuja/`. La mesa la monta la sala común (`mountDibuja`), y la tinta va por fuera de `tb_room`, con
+  `createRed` (`views/dibuja/red.js`). La hoja no se mueve mientras se dibuja, y no hay ninguna palabra del banco en `public/` ni en `shared/`. Para mirarlo con una clase que juega sola: `node tests/dibuja-robots.mjs --libres 1`.
 - Muestras sin servidor: `/dev/clasicos.html` (las pantallas) y `/dev/clasicos-mesa.html` (la mesa, con los 33 ejemplos de `dev/clasicos-ejemplos.js`), con `node tools/dev-static.mjs`.
 
 ### 4.11 `art.js` y `fallback.js`
@@ -725,7 +734,7 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 | `tg:offline` / `tg:online` | conexión perdida / recuperada |
 | `tg:rate-limited` | 429 — `{ retryAfter }` |
 
-`<html>`: clases `.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`; `data-theme="<id>"`,
+`<html>`: clases `.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`, `.reports-off` (el profe ha quitado «Avisar»; la pone `ui/question-report.js`); `data-theme="<id>"`,
 `data-chrome="hub|none"`, `data-route="<nombre de la ruta>"` (útil para CSS por pantalla).
 
 ---
@@ -795,7 +804,7 @@ variables: si usas los tokens, tu pantalla los respeta sin más.
 ### 5.6 Responsive
 
 Móvil primero. Cortes usados: 40rem (640 px), 64rem (1024 px: aparece el raíl lateral). Tamaños probados: 390×844,
-820×1180, 1366×768, 1920×1080. Usa `clamp()` y las variables fluidas; evita anchos fijos. Zona táctil mínima `--tap`.
+820×1180, 1366×768, 1920×1080 y, con la barra del navegador, 1366×657, 1366×600, 1280×585 y 1536×730. Usa `clamp()` y las variables fluidas; evita anchos fijos. Zona táctil mínima `--tap`.
 
 ---
 
@@ -853,7 +862,10 @@ await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: plan
 - `closeAllModals()`, `anyModalOpen()`.
 - Al abrirse, el foco va a lo marcado con `data-autofocus` (`TextField({ autofocus: true })`) o, si no hay, al primer botón del pie. Si quien lo abre ya lo
   ha puesto dentro, se respeta: en un diálogo con un campo que se confirma con Intro, el foco tiene que ir al campo y no a «Cancelar».
-- Incluye trampa de foco, `Escape`, fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
+- **Más alta que la pantalla**: la ventana entera baja por su telón y `.modal__actions` se queda pegado abajo, siempre a la vista. No le pongas un `sticky` ni un
+  `max-height` propios. El pie toma el `background-color` de la ventana: si la tuya lleva solo un degradado, dale también un color liso. `modal.js` pone `--modal-pie`
+  (el alto del pie) para que lo que recibe el foco no quede detrás. Lo que se pulsa para seguir va en `actions`, no al final de `content`.
+- Incluye trampa de foco, `Escape` (también con el foco fuera: se quitó lo que lo tenía), fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
 
 ### 6.4 Avisos — `toast.js`
 
@@ -949,7 +961,8 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
 - `TrueFalse({ onSelect(boolean), labels = ['Verdadero', 'Falso'], keyHint = true, sound, keys = true })`:
   `reveal({ correct, chosen })`, `reset()`, `lock()`, `unlock()`, `press(boolean)`, `chosen`. Teclas **V / F**.
 - `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3|4, align, onSpeak, slot, projector, chips, image, zoom })`:
-  `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title })`, `hideExplanation()`, `textEl`.
+  `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title, say, report })`, `hideExplanation()`, `textEl`.
+  `report` es un nodo que va en el renglón del título, a la derecha: el de `ReportButton` (abajo).
   `image` va bajo el enunciado y al tocarla se amplía (`zoom: false` lo quita; con `projector` no se amplía). `closeZoom()` cierra el visor:
   llámalo al contestar o al acabarse el tiempo (`showExplanation` ya lo hace). `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
   tres puntos (verde/ámbar/rojo; Experto, cuatro violetas); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
@@ -964,6 +977,25 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
   `DifficultyPicker`/`difficultyOptions` de `views/modos/comun.js` (preparar, planeta), `diffChoices()` de `views/clase/comun.js`
   (panel del profe y proyector), la sala privada (`sala/lobby.js`) y Ajustes. Las cinco caben en una fila también a 390 px y en
   el panel lateral de «preparar» porque la Automática se rotula siempre «Auto» (la explicación de debajo dice «Automática»).
+
+#### «Avisar» — `question-report.js` + `css/question-report.css` (docs/AVISOS.md §7)
+
+```js
+import { ReportButton } from '/js/ui/question-report.js';                       // de su archivo, no de ui/index.js
+card.showExplanation(r.explanation, { correct, report: ReportButton({ ctx, questionId: r.reportId ?? q.id, packId: q.packId, rev: r.reportRev }) });
+h('div.report-row', h('p', x.explanation), ReportButton({ ctx, questionId: x.reportId ?? x.id, packId: x.packId, rev: x.reportRev, compact: true }));      // en las listas del final
+```
+
+- **Toda pantalla que enseñe la solución de una pregunta de un planeta** lo pone, y solo a quien la ha contestado. Da `null` sin sesión, sin `id` y en lo que no es de un planeta
+  (cuentas y palabras de crucigrama). `onlyTeacher`: lo que se proyecta.
+- **`rev` y `reportId` vienen con la solución** (docs/API.md §28), no con la pregunta: hay que pasarlos siempre. Sin `rev`, quien ve la de antes del cambio del profe la volvería a poner por mirar.
+- **No mira el interruptor al crearse**: con él apagado el nodo existe y `.reports-off` lo esconde. Así aparece y desaparece en vivo sin que la pantalla haga nada.
+- **No añade alto.** Se pinta fino y se toca en 44 px (`::after`). Si por él el título se parte en dos renglones, `fit()` lo pone abajo, sobre el borde del recuadro: siempre con su texto. Ya avisada, la bandera pasa a ser un visto.
+- El recuadro vive en `#overlay-root` y busca el sitio más pegado al botón que no tape `KEEP_OFF` (el botón de seguir y la respuesta buena). **Una pantalla con otro botón de seguir lo añade a esa lista.**
+- Abierto, se queda con todas las teclas (escucha en `window`, en captura): al juego no le llega ninguna. Se cierra solo, sin mandar, si el botón deja de verse, si algo más se lleva el foco o si se abre
+  una ventana. Al avisar, el foco vuelve a «Siguiente»; con Escape, a donde estaba.
+- Con cuenta de profe, arriba «Editar esta pregunta» (`import()` de `views/avisos-profe/editar.js`) y «Apagarla». Nada de lo que enseña lleva nombres ni cuántos avisos hay.
+- Pruebas: `avisos-boton-navegador` (medidas en siete tamaños y los ocho tipos, teclado, fallos, profe) y `avisos-pantallas-navegador` (dónde sale). Las muestras de `/dev` que la usan cargan su CSS.
 
 #### Imágenes — `picture.js` + `css/picture.css`
 
@@ -1042,13 +1074,13 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 | `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre. En las de tocar, poner el reloj y pagar, solo el enunciado |
 
 - Métodos: `setQuestion(q, { animate, value })`, `value()`, `setValue(v)`, `check()` (como pulsar «Comprobar»), `reset()`, `lock()`, `unlock()`,
-  `reveal({ correct, chosen, ok, near, texts, tallies, total, animate, sound })`. Propiedades: `complete`, `checkBtn`, `actions`.
+  `reveal({ correct, chosen, ok, near, texts, tallies, total, who, animate, sound })` (`who`: el nombre de quien ha contestado, si lo mira otra persona). Propiedades: `complete`, `checkBtn`, `actions`.
 - `onSelect` se llama **una vez**, al comprobar; la pieza queda bloqueada y «Comprobar» cargando hasta `reveal`, `unlock` o `setQuestion`.
 - `actions` es el nodo con «Empezar otra vez» y «Comprobar». Va dentro de la pieza, pero se puede poner en otro sitio (la partida lo lleva al pie de `GameLayout`).
 - `readOnly: true` (pizarra): 1-4 a la izquierda, A-D a la derecha y en las de ordenar, en grande y sin tocar. En escribir solo sale «Se escribe en cada pantalla».
   `reveal({ correct, tallies: [n, ...], total })` enseña la solución sin juzgar y cuántos acertaron cada pareja o puesto.
 - `reset()` borra lo hecho y deja seguir (escudo: segunda oportunidad).
-- Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En escribir número, las cifras entran aunque el campo no tenga el foco.
+- Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En pagar, reloj y mapa, donde «Comprobar» queda lejos de las piezas, también `C`, que se ve en el botón (`checkKey`, en `formats-base.js`). En escribir número, las cifras entran aunque el campo no tenga el foco.
 - Fuera de `GameLayout`, el alto de las tarjetas se ajusta con `--card-min` y `--card-gap`. Colores de pareja: `--pair-1`…`--pair-5`, siempre con su número.
 - Con el teclado del móvil abierto, el `.gplay` lleva `is-keyboard` y se recoge.
 
@@ -1065,7 +1097,7 @@ withMap(nodo, q, { correct, names });                                           
 ```
 
 - Métodos y propiedades, los de las demás piezas; además `frame` (el marco), `map` (el mapa ya bajado) y `view` (lo que se ve).
-- **Tocar**: `readTouch()` decide. Con el ratón vale lo que hay debajo. Con el dedo, si está entre una zona pequeña y otra, el mapa se acerca solo y lo dice («Toca otra vez» o «¿Es esta? Si no, toca otra»).
+- **Tocar**: `readTouch()` decide. Con el ratón vale lo que hay debajo y, si es diminuto (menos de 28 px) o lo hay pegado, además se acerca el mapa: un panel táctil no apunta mejor que un dedo. Con el dedo, si está entre una zona pequeña y otra, el mapa se acerca solo y lo dice («Toca otra vez» o «¿Es esta? Si no, toca otra»).
 - **Acercar**: pellizco, rueda, botones de 44 px (salen solo si hay zonas pequeñas) y teclas `+`, `-` y `0`. Con el mapa entero, el dedo sigue desplazando la página.
 - **Teclado**: una sola parada del tabulador; flechas, Re Pág, Av Pág, Inicio, Fin e Intro. Cada paso se anuncia con `sayZone()`.
 - **Corregir**: bandera si se acierta; si no, la brújula salta de lo tocado a la buena. `placeTags()` busca sitio a los nombres para que no se pisen ni se salgan. `note` es el texto de debajo cuando no se saben los nombres (ficha del alumno).
@@ -1115,6 +1147,10 @@ Los tres tipos de hacer se crean **haciéndolos**, con las mismas piezas con las
 | `propuestas.js` | `propose(borrador) → { q, x }`: el enunciado y la explicación que salen de la respuesta. Sin pantalla |
 | `borrador.js` | del dato guardado a lo que se está escribiendo y al cuerpo de la API (`toDraft`, `toPayload`, `samePrint`, `restore`), y `keepOf()`: lo que conserva la pregunta siguiente |
 | `jugable.js` | `drawable(borrador)` para la vista previa y «Probar»; `shown(q)`: una de mapa guardada lleva en `map` la **clave**, y las piezas quieren el dibujo (`mapView`) |
+
+**Editar una pregunta del juego** — `avisos-profe/editar.js` (docs/AVISOS.md §8) usa estas mismas piezas, no el formulario: `openQuestionEditor(ctx, { id, onDone(item) })` devuelve la ventana, con `closed` (promesa), `dirty` (hay algo
+escrito) y `leave()` (pregunta si se deja). `onDone` llega con la ventana ya cerrada. Quien la abra desde una pantalla con guarda de salida mira `dirty`. Lo que no se puede cambiar lo quita la opción `fixed`: `true` en `PairsBox`, `ItemsBox`,
+`WriteBox`, `ClockBox` y `PayBox` (ni otro número de tarjetas, ni otro reloj, ni otro monedero), y en `TapBox`, la lista de zonas del `Item`.
 
 - Una caja nueva cumple `box.paint()`, `box.clear()`, `box.place(campo, posición, mensaje, opciones) → nodo | null` (el error, junto a su campo) y `box.focusFirst()`, y avisa con `onChange()`.
 - **Propuestas**: mientras el texto siga siendo el propuesto (`autoQ`, `autoX`), cambia con la respuesta. En cuanto alguien lo toca, no se vuelve a cambiar.
@@ -1281,12 +1317,38 @@ MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, rewa
 
 | Firma | Qué es / métodos |
 |---|---|
-| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side`. `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo. En unir, ordenar y escribir, si algo no cabe en la ventana se recoge sola (`is-snug`, `is-cut`) |
+| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En pantallas bajas se compacta sola para que **también quepa la explicación sin desplazarse**: el reparto por alto está en un solo sitio (§6.18 bis). Propiedades `.col`, `.bottom`, `.side`; `fit()` mide ya si cabe; `fit: false` si la vista se recoge a su manera (la Escalera). `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo. Si una pregunta no cabe en la ventana se recoge sola (`is-snug`, `is-tight`); en un móvil, si ni así, el pie se vuelve opaco (`is-cut`) |
 | `GameHud({ left: [nodos], center: nodo, right: [nodos] })` | **Cabecera de partida**: izquierda (pausa + `QuestionProgress`), centro (`TimerRing({ size: '5.6rem' })`, encajado en un zócalo que sobresale por abajo), derecha (`ComboMeter`, `Hearts`, `ScoreCounter`). En móvil se compacta sola (la tira de progreso pasa arriba). `.left`, `.center`, `.right` |
 | `QuestionProgress({ total = 10, index = 0, results: [true\|false...], label = true })` | una pastilla por pregunta: verde = acertada, rosa y más baja = fallada (no depende solo del color), dorada latiendo = actual; un resultado `'done'` la pinta en gris (contestada en otro rato: deberes a medias). `mark(i, ok)`, `setCurrent(i)`, `reset({ total, index, results })`, `index`, `total`, `results` |
 | `ScoreCounter({ value = 0, label = 'Puntos', icon = 'star' })` | marcador que cuenta hacia arriba. `set(n, { animate })`, `add(n, { from: elemento })` → promesa (salen estrellas volando desde `from` hasta el marcador), `value`, `target` |
 | `PowerupBar({ items: [PowerupButton...], label = 'Comodines', showLabel = true })` | bandeja de comodines (`role="toolbar"`) |
 | `showVerdict(ok, { text, points, bonus, at, duration = 1150, burst = true })` → promesa | **Veredicto a lo grande**: palabra con rebote («¡Brillante!», «¡Eso es!»…; al fallar, «¡Casi!» suave y breve; `ok = null` → «¡Tiempo!»), con `+puntos` y el extra (`'Racha ×4'`, `'¡Doble!'`) debajo. `at`: elemento sobre cuya parte alta aparece (la tarjeta de pregunta). No suena: la vista elige el `sfx` |
+
+### 6.18 bis La pregunta en una pantalla baja — `css/hub.css`, «PANTALLAS BAJAS: el reparto por alto»
+
+En un portátil del cole, con la barra del navegador puesta, quedan 585-730 px de alto. A la vez tienen que verse el reloj, el enunciado, las
+respuestas, los comodines y el botón; y al corregir, la buena y su explicación.
+
+- **Un solo sitio.** Cuánto encoge cada cosa se decide en ese bloque de `hub.css`, con variables `--g-…` en `.gplay`. Cada pieza lee la suya y
+  detrás lleva lo que mide cuando sobra alto: `padding-block: var(--g-card, 1.6rem 2rem)`. En un monitor, una tableta o un móvil no hay
+  variables puestas y nada cambia. **No añadas `@media (max-height: …)` a la hoja de una pieza**: cambia su variable, o crea una y apúntala en la lista del comentario.
+- **Se hereda.** Todo lo que pinta con `GameLayout` lo tiene hecho: partida, Campaña, deberes, salas, clase, torneo y «Probar paquete».
+- **Tres motivos para encoger**, que se suman: la ventana es baja (hasta 744 px y hasta 616); la pregunta no cabe (`is-snug`, `is-tight`: los pone
+  `fit()`, que mide); y ya se ha contestado (`.qcard.is-explained`): con `is-tight` quedan solo la buena y la tuya. Con
+  `is-tight` se guarda también la fila de puestos de la sala. Lo que se toca no baja de 44 px.
+- **La última red**: si aun así no cabe, al corregir la partida baja lo justo para que ni la buena ni la explicación queden detrás de «Siguiente»
+  (`showNext()`, en `views/partida.js`). Cuenta dónde va a quedar cada cosa (`offsetTop`), no dónde se pinta en ese instante: las respuestas con
+  dibujo aún vienen deslizándose (`glide()`) y, medidas por su recuadro, la página bajaba de menos. Mientras corre el tiempo no se baja nada.
+- **La Escalera** lleva además el público y los premios y se recoge a su manera (`data-fit` 1-3, `views/escalera.css`); al corregir, si no cabe, también
+  deja solo la buena y la tuya.
+- **Y a pantalla completa (F11) quedan 768 px**, 48rem: solo 38 más que con la ventana más alta de esas. En las demás pantallas (registro, inicio,
+  preparar, resultados, crucigramas, ventanas…) el bloque del portátil llega hasta `max-height: 49rem`. Si paras antes, a 768 vuelve el reparto
+  grande y el botón se sale. Una tableta tumbada de 1024×768 también entra: si no le va bien, `(min-width: 75rem)`.
+- **La pizarra del Modo clase** no usa `GameLayout`: se recoge en `views/clase.css`, en sus dos bloques por alto (hasta 1088 px y hasta 832). Los
+  mandos (`.clase-controls`, `.clase-lobby__foot`, `.clase-final__foot`) van pegados abajo con fondo opaco. Si no caben todos los nombres de quienes
+  faltan, se ven primero los que faltan; en una sola columna y poco alto se quitan y queda «12 / 28 han respondido». Con
+  monedas, reloj y mapa el enunciado va en la columna estrecha: su letra sale también del alto (`vh`), para que quepa entero, y las piezas se
+  acomodan a lo que queda (`.clase-play .pay { contain: size }`, `hands.css`).
 
 ---
 
@@ -1310,7 +1372,7 @@ sfx.names                                    // todos los nombres
 
 | Grupo | Efectos |
 |---|---|
-| Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `hyperspace` |
+| Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `silbato`, `hyperspace` |
 | Partida | `correct` (`{ combo }`), `wrong` (suave, nunca humillante), `reveal`, `tick`, `tickUrgent`, `timeUp`, `countdown` (`{ n }`), `combo` (`{ level }`), `heartLose`, `rival` (el rival responde), `emote`, `join`, `leave` |
 | Comodines | `powerup`, `freeze`, `shield` |
 | Premios | `coin` (`{ pitch }`), `coinRain`, `gem`, `xp`, `xpFill` (`{ ratio }`), `levelUp`, `star` (`{ index }`), `chestDrum` (redoble), `chestOpen` (destello), `wheelTick`, `wheelStop`, `achievement`, `buy`, `unlock` |
@@ -1358,7 +1420,7 @@ ctx.music.stop({ fade: 0.8 });   music.current;  music.tracks;
 ```
 
 Secuenciador propio: acordes + bajo + arpegio + melodía pentatónica (forma A A' B A'', distinta en cada vuelta) + percusión suave,
-con reverberación y eco. `menu` tranquila y espacial; `juego` animada; `jefe` tensa pero divertida; `victoria` fanfarria corta.
+con reverberación y eco (la reverberación se prepara medio segundo después del primer clic, para que ese clic no se atasque). `menu` tranquila y espacial; `juego` animada; `jefe` tensa pero divertida; `victoria` fanfarria corta.
 La app pone la música según la ruta (§3.4); en pantallas con `music: false` (partida, resultados, sala) decide la vista.
 
 ### 7.3 `engine.js`
@@ -1732,7 +1794,7 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 ```
 
 - Usa `GameLayout({ hud, main: [card, grid], bottom: [PowerupBar, botonSiguiente], side: lumi.el })`: ya resuelve anchos,
-  centrado vertical en pantallas altas, compactación a 768 px de alto y móvil (respuestas en una columna, HUD compacto).
+  centrado vertical en pantallas altas, pantallas bajas (§6.18 bis) y móvil (respuestas en una columna, HUD compacto).
 - **Secuencia al responder** (la misma en todos los modos; ver el archivo de la maqueta):
   1. `onSelect` → parar el reloj; pausa dramática de ~450 ms (la elegida late).
   2. `grid.reveal({ correct, chosen })`.
@@ -1893,8 +1955,8 @@ Contrato en `docs/NIVELES.md`. Rangos y premios salen **solo** de `/shared/level
   (`font-size` de `.niv-road`): en horizontal `--u` sale del alto de la ventana, para que **todo quepa sin desplazarse en un
   portátil de 1366×768, también en la ventana de un navegador con sus barras (unos 657 px de alto)** (la vista mide lo que ocupa
   el resto y lo deja en `--niv-rest`); en vertical, del ancho, para que quepa en 390 px también con «texto grande».
-  Por debajo de 800 px de alto, «Te faltan…» y su barra van en un solo renglón (si no, la tarjeta crecía según el nivel); por
-  debajo de 736 px lo de arriba se compacta (sin «Tu rango», sin «Y además», rangos en una línea). `--u` no baja de `.72rem`:
+  Por debajo de 800 px de alto, «Te faltan…» y su barra van en un solo renglón (si no, la tarjeta crecía según el nivel); hasta
+  784 px lo de arriba se compacta (sin «Tu rango», sin «Y además», rangos en una línea). `--u` no baja de `.72rem`:
   en ventanas de menos de 650 px de alto la página se desplaza un poco, y entonces la rueda sobre el camino primero lleva la
   página a su tope y desde ahí mueve el camino. Medido en 1366×768, 1366×657, 1280×720, 1024×768, 1024×657, 1536×730 y 1920×1080
   con cuentas de nivel 1, 9, 37, 49 y 100: sin desplazamiento.
@@ -2013,10 +2075,17 @@ return { el, onShow: () => ring.start(20000) };
 - `manifest.webmanifest` (standalone, cualquier orientación, iconos 192/512 + maskable). Los iconos de `public/icons/` son los
   **definitivos**, generados desde el arte (`appIconEl`, `logoEl`) con `tools/gen-art-icons.mjs` (§9.5).
 - `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
-  (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
+  (o si la red pasa 6 s sin contestar a **nada** habiendo copia). Cada respuesta buena sustituye la copia, salvo si es la misma (su `ETag`): volver a escribirlo todo en cada visita era casi la mitad de su trabajo; `skipWaiting` + `clients.claim`; al cambiar
   `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q`, `/img/foto` o `/snd/` (de esos se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
   vieja, y sin red la app abre con lo último que vio. En la primera visita todo se descarga antes de que mande el service worker: `app.js` le pasa
   la lista de lo cargado (mensaje `keep`) y lo guarda. Si aun así falta el programa, sale un aviso que se recarga solo. Escape de emergencia: `/?sw=off`.
+- **Arranque de una vez**: el servidor sigue los `import` de `app.js`, la portada, elegir juego y el inicio (`server/lib/preloads.js`; en producción, una vez, al
+  arrancar) y sirve `index.html` con la lista entera de `<link rel="modulepreload">`, en el sitio del de `app.js`. Sin ella, el navegador va descubriendo unos 130
+  archivos en una docena de tandas. No hay nada que mantener a mano: quien añade un `import` ya está en la lista. Las direcciones son las mismas que usan
+  los `import`, también el `?v=` de las pantallas: con otra se bajarían dos veces (lo vigila `tests/unit/portatil-rapido.test.js`).
+  La lista es solo para Chrome y los que son como él (`wantsPreloads`). **A Safari no se le da**: lo que está en ella lo coge de su memoria sin preguntar
+  si ha cambiado, y tras publicar abría la página con 130 archivos de antes y 7 de ahora. Tampoco a un service worker anterior a la lista (pide `/index.html` a
+  secas; el de ahora, `/index.html?precarga=1`): a los 6 s da la copia guardada, y con la red lenta mezclaba versiones. `tools/dev-static.mjs` no pone la lista.
 - `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
 
 ## 15. Pendientes y límites conocidos

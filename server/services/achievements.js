@@ -48,10 +48,10 @@ export default function createAchievementsService(ctx) {
     friendCount: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'accepted' AND (user_a = ? OR user_b = ?)"),
   };
 
-  /** Los de Clásicos se guardan, pero no se enseñan mientras no se puedan conseguir: con todos apagados o, los de un solo juego, con el suyo (docs/CLASICOS.md §2.4). */
-  const isHidden = ({ modes = [] }) => !modes.every((mode) => ctx.services.control.isModeOn(mode));
+  /** Los de Clásicos se guardan, pero no se enseñan mientras no se puedan conseguir: con todos apagados o, los de un solo juego, con el suyo (docs/CLASICOS.md §2.4). Con `keep`, los ya ganados (`row`) sí (docs/DIBUJA.md §12). */
+  const isHidden = ({ modes = [], keep = false }, row = null) => !(keep && row !== null && row.unlockedAt !== null) && !modes.every((mode) => ctx.services.control.isModeOn(mode));
   /** Las filas de los que se pueden enseñar. */
-  const shownRows = (userId) => sql.rows.all(userId).filter((row) => ACHIEVEMENTS_BY_ID.has(row.id) && !isHidden(ACHIEVEMENTS_BY_ID.get(row.id)));
+  const shownRows = (userId) => sql.rows.all(userId).filter((row) => ACHIEVEMENTS_BY_ID.has(row.id) && !isHidden(ACHIEVEMENTS_BY_ID.get(row.id), row));
 
   /** evento o aviso interno → logros que pueden avanzar con él */
   const byTrigger = new Map();
@@ -221,7 +221,7 @@ export default function createAchievementsService(ctx) {
       evaluate(userId, ACHIEVEMENTS);
       const state = new Map(sql.rows.all(userId).map((row) => [row.id, row]));
       const metrics = metricsFor(userId);
-      const achievements = ACHIEVEMENTS.filter((def) => !isHidden(def)).map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
+      const achievements = ACHIEVEMENTS.filter((def) => !isHidden(def, state.get(def.id))).map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
       return {
         achievements,
         categories: ACHIEVEMENT_CATEGORIES.filter(({ id }) => achievements.some((a) => a.category === id)),
@@ -259,7 +259,10 @@ export default function createAchievementsService(ctx) {
   }
 
   /** { unlocked, total } para perfiles y resúmenes. */
-  const summary = (userId) => ({ unlocked: shownRows(userId).filter((row) => row.unlockedAt !== null).length, total: ACHIEVEMENTS.filter((def) => !isHidden(def)).length });
+  function summary(userId) {
+    const rows = new Map(shownRows(userId).map((row) => [row.id, row]));
+    return { unlocked: [...rows.values()].filter((row) => row.unlockedAt !== null).length, total: ACHIEVEMENTS.filter((def) => !isHidden(def, rows.get(def.id))).length };
+  }
 
   /** Los logros conseguidos, con su nivel (se enseñen o no): [{ id, tier }]. */
   const tiersOf = (userId) => sql.rows.all(userId).filter((row) => row.tier > 0).map(({ id, tier }) => ({ id, tier }));

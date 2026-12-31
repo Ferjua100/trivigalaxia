@@ -5,6 +5,7 @@ Contrato único, con el que se construyó por partes. Estado: **hecho y junto** 
 - **Clásicos** es el tercer juego del portal, junto a Trivial y Crucigramas: juegos de mesa de siempre, en línea y con amigos.
 - **La Última Carta** es el primero: la baraja clásica de 108 cartas con sus reglas de siempre, en versión **Normal** o **Con cálculo**
   (cada carta de número trae una operación; quien la echa la resuelve, y si falla roba 2).
+- Después vinieron el **Ajedrez** (docs/AJEDREZ.md) y **«Dibuja y adivina»** (docs/DIBUJA.md), sobre la misma base de mesas (§5). Lo suyo está en su documento.
 - Lo ha decidido el dueño: los dos nombres, el aviso «¡Última!», la baraja «Clásica» y que cada juego sea **igual que el de verdad**. No se discute.
 - **Lo que no se usa nunca**, ni en textos, ni en archivos, ni en rutas: el nombre comercial de los juegos que se venden, su logotipo, su grito y el
   dibujo de sus cartas (óvalo blanco inclinado, reverso con su logotipo). Los colores, los números y los signos corrientes, sí.
@@ -73,7 +74,7 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 ### 2.4 Interruptor
 `classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado; con solo `cards` apagado, los que únicamente se consiguen con las cartas (`modes` en `data/achievements.js`): quedan «A la mesa», «Barajar y repartir» y «¡Victoria!», que suman todos los juegos.
 La Ayuda, el portal y los avisos nombran solo los juegos encendidos.
-El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
+El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards`, `chess` (docs/AJEDREZ.md §10) o `draw` (docs/DIBUJA.md §12).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 
 ### 2.5 La primera vez
@@ -90,7 +91,7 @@ Cada pantalla vuelve **siempre al mismo sitio**, se haya entrado por el menú, p
 | Crear y buscar en el ajedrez · Aprender | `/ajedrez` |
 | Lección · retos · diploma | `/ajedrez/aprender` |
 | Repasar una guardada · seguirla | `/clasicos/mias` |
-| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles |
+| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles. Dibujando, tampoco saca del final ni de la mesa que ha repartido el profe |
 
 `volver(ctx, ruta)` (`views/clasicos/volver.js`): si es de donde se venía, es el «atrás» del navegador; si no, ocupa el sitio de la pantalla que se deja. Así el «atrás» del navegador no abre otra vez la sala o la búsqueda que se acaba de dejar. Aceptar una invitación desde una búsqueda o una espera también ocupa su sitio.
 Dos toques seguidos suben **una** pantalla: el segundo llega con la nueva ya puesta y, si cae en el mismo sitio, no cuenta. Pasado ese momento, otro toque sube otra.
@@ -651,12 +652,16 @@ Arriba, en el móvil, «Cambiar de juego» (§2.6). La Última Carta en grande c
 Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» y, al lado, «Invitar a un amigo» (§7), pegados abajo, también con letra grande. Se recuerda lo último elegido en ese aparato.
 Espera: «Invitar a un amigo» en grande y el código enorme, a la vista sin bajar también al cerrar «Cómo se juega» la primera vez; copiar código y enlace, quién juega con su guía (un sitio libre es un botón que invita; con teclado y lector, solo el primero), resumen de las opciones, gestos y «¡Repartir!» (encendido con dos). Con cálculo, «Mi nivel: 3.º» con dos flechas, solo mío. Junto a «¡Repartir!», para quien manda, el consejo de las 5 cartas (§3.8). «Cambiar» y «Sacar», solo para quien manda.
 
+En un portátil con la barra del navegador puesta (desde 64rem de ancho y hasta 47rem de alto), la espera va en tres columnas: el código, la partida con «Mi nivel» y quién juega. Crear, la cola y el final se recogen, y el tutorial va a lo ancho. Lo vigila `tests/unit/portatil-viaje.test.js`.
+
 ### 10.4 La mesa (`20-` a `44-`)
 `mountTable(el, { act, emote, sfx, settings }) → { update(room), destroy() }`. La colocación se **calcula** con el ancho, el alto, cuánta gente hay y cuántas cartas se tienen. Tres formas: tumbada (alto < 520 y más ancha que alta), ancha (≥ 1000) y vertical (lo demás). La mesa no se desplaza en ningún tamaño.
 
 - **Centro**: mazo y montón. Se roba tocando el mazo; cuando no hay otra cosa que hacer, brilla. La mesa cambia de color con el color que manda, y debajo del montón lo dice una chapa con su forma y su nombre.
 - **Sentido**: flechas quietas alrededor de las pilas y una luz que da la vuelta.
 - **Sitios**: en el sentido de las agujas, yo abajo; «el siguiente» de salida es el de mi izquierda. Cada uno: dorsos (hasta 7), cara, nombre y **cuántas le quedan**.
+  En la mesa ancha, la placa llega a 2,8 veces la cara para que quepa el nombre. Con más de cinco personas, si mi mano va en dos filas, el arco se abre a 250 grados. A la derecha, el de más arriba va delante (`--z`, en `sitios.js`), para que se vea el nombre de todos.
+- **Con teclado**, al echar una carta el foco pasa a la de al lado.
 - **A quién le toca** se ve sin leer y sin distinguir colores: por tamaño, sitio y forma.
   - **Le toca a otra persona**: su cara crece, con el aro que se gasta alrededor, y su placa lleva la etiqueta «Le toca»: encima del nombre o, si hay ancho, en el mismo renglón, para no llegar a las pilas. Lo que sube la cara, lo que baja la placa y su ancho salen de `layout()` (`seats[i].turn`): nada se sale de la pantalla ni pisa pilas, chapas ni franja. Un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`); si no hay sitio para la punta, no se pinta. Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas (con «¿Y tú?», dentro de ese botón), y sobre ellas hay un velo. Las que se pueden dejar elegidas llevan medio, y la elegida, ninguno.
   - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s. En tableta y ordenador, en la mesa, entre las pilas y mi franja; en un móvil (o si ahí no llega a 30 px) lo dice **la franja**, a su tamaño, y luego deja paso a la instrucción. Nunca tapa nada ni recoge toques. La franja entera se enciende, con la barra del tiempo, sale luz de detrás de mi mano y el haz apunta hacia mí. El cartel de lo que ha pasado («+2 para Leo») va en la mesa: en un móvil, a la vez; en los demás, primero ese y luego el mío, y si ya dice «Te toca» basta con él. Se quita al jugar, y no se gasta sin verse: si pasa algo suelto («Vega: ¡Última!») vuelve a salir detrás, y con un panel delante o la página escondida espera a que se pueda ver. También sale al volver de un corte en otro turno mío. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
@@ -799,7 +804,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`; «Dibuja y adivina», con `'15'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.
@@ -830,7 +835,7 @@ Antes de tocar un archivo que ya existe se lee su cabecera: dice qué hace y qu�
 | **B · Cartas** (reglas) | `shared/clasicos/{cartas,calculo}.js`; `tables-lib/games/cards.js`; sus pruebas | sin servidor: miles de partidas con semilla, 108 cartas siempre, nada ajeno en ninguna vista, igual tras JSON |
 | **C · Datos y profe** | `migrations/565_classics.js`; `services/classics.js`; `services/groupCalc.js` (lo del profe); `routes/classics.js`; `routes/groups.js` (cálculo); `services/{events,guides,achievements,stats,users,accountData,profile}.js`; `data/achievements.js`; `lib/dbCopy.js`; `shared/catalog.js` (marcos y títulos) y su dibujo en `art/avatars.js`; vistas `panel-profe.js`, `logros.js`, `mis-clases/profe-cuentas.js` y su enganche en `profe-seguimiento.js` y `profe-ficha.js` | llamando a `settle` y `noteCalc` con mesas inventadas |
 | **D · Portal y espera** (cliente) | `views/clasicos.js`, `clasicos-crear.js`, `clasicos-cola.js`, `clasicos-mias.js`, `clasicos-sala.js` (armazón), `clasicos-sala/{espera,final}.js`; `online/{tables-client,clasicos-global}.js`; `art/clasicos/{rotulo,portada,reversos}.js`; `css/views/clasicos*.css` menos la mesa; portal, rutas, `unirse.js`, `views/inicio/comun.js` (puntos rojos), Perfil, Ayuda y Privacidad; `public/dev/clasicos.html` | con los ejemplos, sin servidor |
-| **E · La mesa** (cliente) | `clasicos-sala/{mesa,colocar,mano,paneles,teclado,ultima,animar,voz,tutorial,repasar}.js`; `art/clasicos/{cartas,mesa}.js`; `audio/clasicos.js`; `css/views/clasicos-mesa.css`; `public/dev/clasicos-mesa.html` | con los ejemplos y una «cinta» de 60 instantáneas seguidas que se reproduce como una partida |
+| **E · La mesa** (cliente) | `clasicos-sala/{mesa,colocar,turno,mano,paneles,teclado,ultima,animar,voz,tutorial,repasar}.js`; `art/clasicos/{cartas,mesa}.js`; `audio/clasicos.js`; `css/views/clasicos-mesa.css`; `public/dev/clasicos-mesa.html` | con los ejemplos y una «cinta» de 60 instantáneas seguidas que se reproduce como una partida |
 
 **Lo que se dan unos a otros**
 - C → A: `services.classics.settle({ gameId, game, variant, endedAt, durationMs, reason, winners, people: [{ userId, seat, acts, left, leftCards, points, calc, counts }], table: [{ userId, acts }] }) → Map(userId → { paid, rewards })`; `noteCalc`, `noteSide`, `trackOf(userId, grade)`, `saveTrack`, `againOf(userId)`, `backOf(userId)`. `gameId` es al azar, uno por partida (la revancha, otro), y se guarda con la mesa. `settle` se puede llamar con **una** persona cuando se va a mitad y con el resto al acabar: dos veces con la misma persona y el mismo `gameId` no paga dos veces.
@@ -880,7 +885,7 @@ Contrato con los ejemplos · los 33, en los cinco tamaños, sin desbordes, con d
 Cuatro personas, cada una en su aparato, entran con un código, juegan una normal y una con cálculo, usan el +4, pillan a alguien, a una se le va internet y vuelve, dan a «¡Otra!», y nadie ha tenido que preguntar qué hacer.
 
 ## 18. Segunda versión
-1. **El profe reparte la clase en mesas de 4** con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
+1. **El profe reparte la clase en mesas de 4** (hecho en «Dibuja y adivina», docs/DIBUJA.md §8; falta en las cartas) con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
 2. **Que el profe elija el nivel de cálculo de cada cual**, y que quede fijo.
 3. Ajedrez (§19). 4. Acabados «Lisa» y «Noche» de la baraja, y tapetes. 5. Por parejas, de cuatro. 6. Descargar el cálculo de la clase. 7. Deberes de cálculo («20 operaciones de la tabla del 7»). 8. Solo, contra la máquina, para practicar sin nadie. 9. Mandar a un amigo «las que se me resisten». 10. Al bajar de peldaño, hacer más fácil una de las cartas viejas de la mano: hay que medirlo antes, porque cambia una carta que ya se estaba pensando.
 
@@ -889,7 +894,7 @@ Cada uno, **igual que el de verdad**, y al lado, si tiene sentido, su versión p
 
 | Juego | Qué usa de la base | Lo que tendría de educativo |
 |---|---|---|
-| **Ajedrez** (el siguiente) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
+| **Ajedrez** (hecho) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
 | **Parchís** | 2-4, dado en el servidor, tirar y mover | contar y sumar saltos; con cálculo: la ficha avanza si resuelves la suma del dado |
 | **Oca** | 2-6, dado | para 1.º: contar, números hasta el 63; casillas con pregunta |
 | **Dominó** | 2-4, fichas escondidas como las cartas | equivalencias: fracciones y dibujos, operación y resultado, palabra y traducción |

@@ -11,6 +11,7 @@ import { glyph } from './glyphs.js';
 import { Button } from './button.js';
 import { Picture, openPictures } from './picture.js';
 import { juntas } from './juntas.js';
+import { listenKeys } from './trivia.js';
 
 /** Letras de las tarjetas (columna derecha al unir y todas al ordenar): se ven en la pizarra y son también su tecla. */
 export const CARD_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -65,14 +66,21 @@ export function FormatCard(o) {
  * Armazón común de una pieza: grupo accesible con ayuda, cuerpo, botones y región viva.
  * o: las opciones de la pieza · p: { t, label, body (nodo), hint, reset (función | null), check (función), waiting (texto si falta algo),
  *      hintKey (función: con qué nombre se recuerda la ayuda, si una misma pieza se maneja de dos formas; sin decir nada, `t`),
+ *      checkKey: tecla que hace de «Comprobar» y se ve en el botón. La llevan las piezas que en un portátil lo tienen lejos, en la otra columna
+ *                (pagar, reloj y mapa): con un panel táctil, cruzar la pantalla en cada respuesta es media pregunta;
  *      pictures: función que da las columnas de tarjetas, para la lupa que enseña sus dibujos en grande }
  */
 export function boardShell(o, p) {
   const live = h('span.sr-only', { role: 'status', aria: { live: 'polite' } });
   const hint = h('p.fmt__hint', glyph('info'), h('span', p.hint));
   hint.hidden = true;
-  const checkBtn = Button({ label: 'Comprobar', icon: 'check', size: 'lg', class: 'fmt__check', sound: false, onClick: p.check });
+  const label = p.checkKey ? h('span.fmt__label', 'Comprobar', h('kbd.kbd.kbd--auto', { aria: { hidden: 'true' } }, p.checkKey)) : 'Comprobar';
+  const checkBtn = Button({ label, icon: 'check', size: 'lg', class: 'fmt__check', sound: false, onClick: p.check });
   const resetBtn = p.reset ? Button({ label: 'Empezar otra vez', icon: 'recargar', variant: 'secondary', class: 'fmt__reset', sound: false, title: 'Empezar otra vez', ariaLabel: 'Empezar otra vez', onClick: p.reset }) : null;
+  if (p.checkKey && !o.readOnly && o.keys !== false) {
+    checkBtn.setAttribute('aria-keyshortcuts', p.checkKey);
+    listenKeys(checkBtn, (key) => key === p.checkKey.toLowerCase() && (p.check(), true));      // solo con el botón a la vista
+  }
   let viewer = null;
   const zoomBtn = p.pictures && !o.readOnly ? Button({ icon: 'zoom', iconOnly: true, variant: 'info', class: 'fmt__zoom', sound: false, title: 'Ver los dibujos en grande', ariaLabel: 'Ver los dibujos en grande',
     onClick: () => { sfx.play('click'); viewer = openPictures(p.pictures(), { onClose: () => { viewer = null; } }); } }) : null;
@@ -84,6 +92,8 @@ export function boardShell(o, p) {
   return {
     el, actions, checkBtn, resetBtn, hint,
     say(text) { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); },
+    /** Otra palabra en el botón («Pasar»), con su tecla al lado como estaba. */
+    checkText(text) { if (p.checkKey) label.firstChild.nodeValue = text; else checkBtn.setLabel(text); },
     /** «Comprobar» se enciende cuando está todo; «Empezar otra vez», cuando hay algo que quitar. */
     paintActions({ complete, started }) {
       checkBtn.classList.toggle('is-waiting', !complete);

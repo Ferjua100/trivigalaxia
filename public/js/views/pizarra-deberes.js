@@ -10,6 +10,7 @@ import { AnswerGrid, Button, EmptyState, IconButton, Picture, TrueFalse, toast }
 import { MapThumb } from '/js/ui/map.js';
 import { HandsThumb } from '/js/ui/hands-thumb.js';
 import { ListenButton } from '/js/ui/listen.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { bloquesEl, escenaEl } from '/js/art/deberes.js';
 import { questionLines } from '/js/views/clase/lineas.js';
 import { zonesOf } from '/js/views/clase/dibujo.js';
@@ -39,8 +40,9 @@ export default async function boardView(ctx) {
   let items = [], groupId = null, at = 0, open = false, grid = null, size = 0, busy = false, last = null;
 
   const sky = h('div.dbz__cielo', { aria: { hidden: 'true' } }), dots = h('ol.dbz__pasos', { hidden: true }), stage = h('main.dbz__centro', { aria: { live: 'polite' } }), foot = h('footer');
+  const report = h('span.dbz__aviso');                              // «Avisar», al ver la respuesta de una pregunta de un planeta. Sin nombres ni cuántos: se proyecta
   const zoom = IconButton({ icon: 'zoom', label: 'Letra más grande', round: true, variant: 'secondary', dataset: { act: 'lupa' }, onClick: bigger });
-  const el = h('section.dbz', sky, h('header', h('h1', 'Repasamos juntos'), dots, h('span.dbz__ctl', zoom, IconButton({ icon: 'close', label: 'Salir', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: leave }))), stage, foot);
+  const el = h('section.dbz', sky, h('header', h('h1', 'Repasamos juntos'), dots, h('span.dbz__ctl', report, zoom, IconButton({ icon: 'close', label: 'Salir', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: leave }))), stage, foot);
 
   function leave() { ctx.navigate(groupId ? `/mis-clases/${groupId}` : '/mis-clases', { replace: true }); }
   /** Lo de en medio se ve entero de una vez: si no cabe, encoge un poco. Con la lupa puesta manda la letra, y se baja con el dedo. */
@@ -110,6 +112,7 @@ export default async function boardView(ctx) {
     mount(stage, item.type === 'question' ? Question(item) : item.type === 'calc' ? Sum(item) : Word(item));
     const main = open ? (isLast() ? Button({ label: 'Volver a la clase', icon: 'check', dataset: { act: 'acabar' }, onClick: leave }) : Button({ label: 'La siguiente', iconRight: 'siguiente', dataset: { act: 'siguiente' }, onClick: next })) : Button({ label: 'Ver la respuesta', icon: 'ojo', dataset: { act: 'respuesta' }, onClick: () => reveal() });
     mount(foot, open && item.hasSimilar ? Button({ label: 'Otra parecida', icon: 'recargar', variant: 'secondary', dataset: { act: 'parecida' }, onClick: similar }) : null, main);
+    mount(report, open && item.question ? ReportButton({ ctx, questionId: item.question.id, packId: item.question.packId, compact: true, onlyTeacher: true }) : null);
     fit();
     if (focus) main.focus({ preventScroll: true });
   }

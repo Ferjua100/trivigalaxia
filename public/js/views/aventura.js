@@ -251,13 +251,13 @@ export default async function view(ctx) {
     map.scrollLeft += ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
   }, { passive: false });
 
-  // arrastrar con el ratón
+  // arrastrar con el ratón: solo desde 18 px, que en un panel táctil el puntero se va unos cuantos al apretar y eso es un clic
   let drag = null, suppressClick = false;
   ctx.on(map, 'pointerdown', (ev) => { if (ev.pointerType !== 'mouse' || ev.button !== 0 || !horizontal) return; drag = { x: ev.clientX, left: map.scrollLeft, moved: false }; });
   ctx.on(window, 'pointermove', (ev) => {
     if (!drag) return;
     const dx = ev.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; map.classList.add('is-dragging'); }
+    if (!drag.moved && Math.abs(dx) > 18) { drag.moved = true; map.classList.add('is-dragging'); }
     if (drag.moved) map.scrollLeft = drag.left - dx;
   });
   const endDrag = () => {

@@ -417,6 +417,8 @@ Capturas de referencia en `A/capturas/`. Direcciones, todas con `game: 'classics
 En `public/js/views/` solo hay un archivo de una línea por dirección (`ajedrez.js`, `ajedrez-leccion.js`…), que abre el suyo de `views/ajedrez/`: el servidor avisa a una pestaña anterior con los que cuelgan directamente de `views/`, y ningún otro módulo puede importarlos.
 Las propias cuelgan de `/ajedrez` porque la prueba de contrato de la base compara, una por una, las que empiezan por `/clasicos`.
 
+En un portátil con la barra del navegador puesta (desde 64rem de ancho y hasta 47rem de alto) aprender, el diploma, crear y la espera se recogen para verse enteros: el bloque está en `ajedrez.css`, en «lo que cabe en cada pantalla». Al repasar, cada nombre tiene media columna y pasa a dos renglones si hace falta.
+
 ### 14.1 El tablero (`public/js/views/ajedrez/tablero.js`), de todos
 ```js
 mountBoard(host, {

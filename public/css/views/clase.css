@@ -8,6 +8,7 @@
 .clase-field[hidden] { display: none; }
 .clase-field__label { display: inline-flex; align-items: center; gap: .45rem; font: 600 var(--fs-md)/1.2 var(--font-display); }
 .clase-field__hint { color: var(--text-dim); font: 700 var(--fs-xs)/1.4 var(--font-body); }
+.clase-field__hint.is-rushed { color: #FFD98A; }
 .clase-field--sub { margin-top: -.35rem; }
 .clase-opt { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: .5rem; color: #fff; font-size: 1rem; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 2px 0 rgba(3, 5, 25, .3); }
 .clase-opt > svg { width: 58%; height: 58%; }
@@ -205,11 +206,10 @@
 .clase-rep__q-meta { color: var(--text-dim); font: 700 var(--fs-xs)/1.4 var(--font-body); }
 .clase-rep__q-body > .progress { align-self: center; }
 .clase-rep__dist { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .3rem 1.2rem; list-style: none; margin: 0; padding: 0; }
-.clase-rep__dist-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(3rem, 6rem) 1.8rem; align-items: center; gap: .45rem; font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
+.clase-rep__dist-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(2rem, 4rem) 1.8rem; align-items: center; gap: .45rem; font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
 .clase-rep__dist-row.is-right { color: var(--text); }
 .clase-rep__dist-caption { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
-.clase-rep__dist-text:has(.linea-pair) { white-space: normal !important; }
-.clase-rep__dist-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clase-rep__dist-text { overflow-wrap: anywhere; line-height: 1.2; }          /* entera: «2 euros y 5 céntimos» y «2 euros y 50 céntimos» se quedaban iguales */
 .clase-rep__dist-bar { height: .55rem; border-radius: var(--r-pill); background: var(--surface-sunk); overflow: hidden; }
 .clase-rep__dist-bar > i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--text-mute); transform-origin: 0 50%; transform: scaleX(var(--w, 0)); }
 .clase-rep__dist-row.is-right .clase-rep__dist-bar > i { background: var(--ok); }
@@ -241,7 +241,6 @@
   .clase-rep__tools { justify-content: stretch; } .clase-rep__tools .segmented { width: 100%; }
 }
 .clase-final__privacy { display: flex; align-items: center; gap: .45rem; margin-bottom: var(--sp-3); padding: .45rem .8rem; border-radius: var(--r-md); background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
-.clase-repmodal .modal__body { max-height: min(70vh, 48rem); overflow-y: auto; }
 
 /* ================================================================== */
 /* PROYECCIÓN · #/clase/:code                                           */
@@ -348,7 +347,7 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-room__empty[hidden] { display: none; }
 .clase-room__lumi { flex: none; width: 7.5rem; }
 .clase-room__empty .bubble { max-width: 18rem; font-size: var(--fs-lg); }
-.clase-kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; align-content: start; list-style: none; margin: 0; padding: .1rem; overflow-y: auto; max-height: calc(100dvh - 21rem); scrollbar-width: thin; }
+.clase-kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; align-content: start; list-style: none; margin: 0; padding: .5rem .5rem .1rem .1rem; overflow-y: auto; max-height: calc(100dvh - 21rem); scrollbar-width: thin; }
 .clase-kids[hidden] { display: none; }
 .clase-kid { display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .25rem .25rem .25rem .3rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); transition: opacity var(--t-med); }
 .clase-kid.is-off { opacity: .45; }
@@ -356,16 +355,16 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-kid__avatar > svg { width: 100%; height: 100%; }
 .clase-kid__avatar > svg[viewBox^='-15'] { width: 130%; height: 130%; margin: -15%; }
 .clase-kid__who { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.clase-kid__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.clase-kid__name { overflow-wrap: anywhere; font: 600 var(--fs-lg)/1.08 var(--font-display); }
 .clase-kid__sub { color: var(--text-dim); font: 700 var(--fs-2xs)/1.2 var(--font-body); }
 .clase-kid__kick.btn--round { flex: none; min-width: 2.75rem; min-height: 2.75rem; color: var(--text-dim); opacity: .6; transition: opacity var(--t-fast); }
-@media (hover: hover) { .clase-kid__kick.btn--round { opacity: 0; } .clase-kid:hover .clase-kid__kick, .clase-kid:focus-within .clase-kid__kick { opacity: 1; } }
-/* con ratón el botón de sacar solo aparece al pasar por encima: que no le quite sitio al nombre mientras no se ve (se cortaba
-   en «Vera_C…»). Va encima del final de la tarjeta, con fondo, y el nombre ocupa todo el ancho. En pantallas táctiles, como estaba. */
+/* con ratón o panel táctil, la cruz es una chapa en la esquina de la ficha: siempre se ve y no le quita sitio al nombre */
 @media (hover: hover) {
   .clase-kid { position: relative; }
-  .clase-kid__who { padding-right: .2rem; }
-  .clase-kid__kick.btn--round { position: absolute; right: .2rem; top: 50%; margin-top: -1.375rem; background: var(--surface-solid); box-shadow: 0 0 0 1.5px var(--line); }
+  .clase-kid__who { padding-right: .85rem; }
+  .clase-kid__kick.btn--round { --btn-h: 1.6rem; position: absolute; right: -.45rem; top: -.45rem; min-width: 1.6rem; min-height: 1.6rem; background: var(--surface-solid); box-shadow: 0 0 0 1.5px var(--line-strong); opacity: .8; }
+  .clase-kid__kick.btn--round svg { width: .9rem; height: .9rem; }
+  .clase-kid:hover .clase-kid__kick, .clase-kid:focus-within .clase-kid__kick { opacity: 1; }
 }
 .clase-kid__kick.btn--round:hover { color: var(--bad-hi); }
 .clase-room.is-many .clase-kids { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
@@ -505,6 +504,7 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-who__kid.is-done { opacity: .35; box-shadow: none; }
 .clase-who__kid.is-off { outline: 2px dashed var(--line-strong); outline-offset: -2px; }
 .clase-who.is-many .clase-who__avatar { display: none; }
+.clase-who.is-many .clase-who__kid.is-done { order: 1; }          /* si no caben todos, se ven los que faltan */
 .clase-who.is-many .clase-who__kid { padding-left: .55rem; font-size: var(--fs-xs); }
 
 .clase-game__lumi { position: absolute; left: -.4rem; bottom: 4.4rem; width: 7.5rem; pointer-events: none; z-index: 1; }
@@ -567,9 +567,9 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-final__grid { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 @media (min-width: 64rem) { .clase-final__grid { grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr); } }
 .clase-final__board { display: flex; flex-direction: column; gap: var(--sp-3); }
-.clase-final .podium__name { font-size: var(--fs-xl); }
+.clase-final .podium__name { font-size: var(--fs-lg); white-space: normal; overflow-wrap: anywhere; text-align: center; text-wrap: balance; line-height: 1.08; }
 .clase-final .podium__score { font-size: var(--fs-lg); }
-.clase-final__podium .podium { width: 100%; max-width: 38rem; margin-inline: auto; }
+.clase-final__podium .podium { width: 100%; max-width: 46rem; margin-inline: auto; }
 .clase-final__rest { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; list-style: none; margin: 0; padding: 0; }
 .clase-final__restrow { display: inline-flex; align-items: center; gap: .45rem; padding: .2rem .9rem .2rem .25rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); font: 600 var(--fs-md)/1.2 var(--font-display); }
 .clase-final__restplace { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--surface-2); font: 700 var(--fs-sm)/1 var(--font-display); }
@@ -590,21 +590,85 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-final__status { color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
 .clase-final__status:empty { display: none; }
 
-/* ---------- alturas: portátil de 768 px y pizarra de 1080 px ---------- */
-/* Portátil con el navegador puesto (1366×657) y la clase entera: con todos los nombres, «Cerrar la pregunta» quedaba debajo. Van juntos y solo los que faltan. */
-@media (min-width: 64rem) and (max-height: 44rem) {
-  .clase-who { gap: .15rem .2rem; max-height: max(4rem, calc(100dvh - 33.5rem)); overflow-y: auto; scrollbar-width: none; }
-  .clase-who .clase-who__avatar, .clase-who .clase-who__kid.is-done { display: none; }
-  .clase-who .clase-who__kid { padding: 0 .45rem; font-size: var(--fs-xs); }
+/* ---------- alturas: portátil del cole (585 a 768 px) y pizarra de 1080 px ----------
+   Los mandos del profe van siempre pegados abajo, y la letra y las respuestas se miden también por el alto: así las cuatro
+   respuestas y los mandos se ven a la vez. En móvil y tableta, uno debajo de otro, como siempre. */
+@media (min-width: 64rem) {
+  .clase-lobby:has(.is-many) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }        /* sitio para los nombres de toda la clase */
+  .clase-lobby__foot, .clase-controls, .clase-final__foot { position: sticky; bottom: .4rem; z-index: 5; background: var(--surface-solid); }
 }
-@media (min-width: 64rem) and (max-height: 50rem) {
+@media (min-width: 64rem) and (max-height: 68rem) {
+  .clase-game { gap: .5rem; }
+  .clase-game__main { align-items: start; }
+  .clase-game__col { gap: .35rem; }
+  .clase-play { gap: clamp(.65rem, 1.2vh, 1rem); }
+  .clase-play .answers { row-gap: .7rem; }
+  .clase-game:not(.has-format, .has-qimg) .clase-play .qcard { gap: .4rem; padding-block: clamp(.5rem, 1.6vh, 1.4rem) clamp(.8rem, 2vh, 1.7rem); }
+  .clase-game:not(.has-format, .has-qimg) .qcard--projector .qcard__text { font-size: min(clamp(1.5rem, .7rem + 2.6vw, 4.2rem), 5.4vh); line-height: 1.16; }
+  .clase-game.is-reveal:not(.has-format) .qcard--projector .qcard__text { font-size: min(clamp(1.4rem, .6rem + 1.9vw, 3.2rem), 4.4vh); }
+  .clase-game:not(.has-format) .clase-answers:not(.answers--img) .answer__face { min-height: clamp(2.9rem, 10vh, 8rem); padding-block: .25rem; }
+  .clase-game:not(.has-format) .clase-answers .answer__text { font-size: min(clamp(1.2rem, .6rem + 1.75vw, 2.9rem), 3.9vh); line-height: 1.1; }
+  .clase-game:not(.has-format) .clase-answers.truefalse .answer__face { min-height: clamp(4.4rem, 17vh, 11rem); }
+  .clase-side { gap: .5rem; }
+  .clase-who { max-height: calc(100dvh - 33rem); }
+  .clase-controls { padding: .4rem .6rem; }
+}
+@media (min-width: 64rem) and (max-height: 52rem) {
   .clase-bar { min-height: 3.1rem; padding: .3rem 0; }
   .clase-join .stage__body { padding-block: .8rem; }
   .clase-kids { max-height: calc(100dvh - 17.5rem); }
+  .clase-kids { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+  .clase-room.is-many .clase-kid__sub { display: none; }
+  .clase-room.is-many .clase-kid__avatar { width: 1.9rem; height: 1.9rem; }
+  .clase-room.is-many .clase-kid__name { font-size: .95rem; }
+  .clase-room.is-many .clase-kids { column-gap: .75rem; }
+  .clase-lobby__foot { gap: var(--sp-3); }
+  .clase-sum { gap: .3rem; }
+  .clase-sum li:not(.clase-sum__edit) { padding: .2rem .55rem .2rem .35rem; font-size: var(--fs-xs); }
+  .clase-sum .btn { --btn-px: .75rem; }
+  .clase-lobby__go { gap: var(--sp-3); }
+  .clase-lobby__hint { max-width: 9rem; font-size: var(--fs-sm); line-height: 1.25; }
+  .clase-lobby__key { display: none; }          /* también se lee con «?» */
+  .clase-room { --panel-pad: .7rem; }
+  .clase-room__num { font-size: 1.9rem; }
+  .clase-room__label { font-size: var(--fs-lg); }
+  :is(.clase-lobby__foot, .clase-controls, .clase-final__foot) .btn:not(.btn--sm) { --btn-h: 3rem; --btn-fs: 1.15rem; }
+  .clase-game:not(.has-format, .has-qimg) { --g-tags: none; }
+  /* mapa, reloj y pagar: el enunciado, en su columna estrecha, cabe entero encima de los mandos (la talla que ponen hands.css y maps.css la pisa .has-format) */
+  .clase-game:is([data-format='tap'], [data-format='clock'], [data-format='pay']) .qcard--projector .qcard__text { font-size: min(clamp(1.4rem, .5rem + 1.75vw, 3rem), 3.9vh); line-height: 1.2; }
+  .clase-game.is-reveal:is([data-format='tap'], [data-format='clock'], [data-format='pay']) .qcard--projector .qcard__text { font-size: min(clamp(1.3rem, .6rem + 1.4vw, 2.5rem), 3.5vh); }
+  .clase-game:is([data-format='tap'], [data-format='clock'], [data-format='pay']) .clase-play .qcard { padding: .7rem .9rem 1.5rem; }
+  .clase-game.is-reveal .clase-game__head, .clase-game.is-board .clase-game__head { display: none; }       /* ese renglón es para la explicación y la clasificación */
+  .clase-game.is-reveal:not(.has-format) .qcard__explain { font-size: 1.05rem; padding-block: .35rem; }
+  .clase-game.is-reveal:not(.has-format) .qcard__explain b { font-size: 1.1rem; }
+  /* «Escuchar», solo el altavoz en la esquina (lo mismo que hace soundbox.css cuando además hay dibujo) */
+  .clase-game.is-reveal .qcard.has-sound .qcard__text { padding-inline: 3.6rem; }
+  .clase-game.is-reveal .qcard .soundbox { position: absolute; top: .7rem; right: .8rem; width: 3.4rem; z-index: 1; }
+  .clase-game.is-reveal .qcard .soundbox .btn { --btn-h: 3rem; width: 100%; }
+  .clase-game.is-reveal .qcard .soundbox .btn__face { padding: 0; }
+  .clase-game.is-reveal .qcard .soundbox .soundbox__label { font-size: 0; gap: 0; }
+  .clase-game.is-reveal .clase-answers .answer__shape { width: 2.2rem; }
+  .clase-game.is-reveal:not(.has-format) .clase-answers:not(.answers--img, .truefalse) .answer__face { padding-bottom: .65rem; }      /* sin pisar la barra del reparto */
+  .clase-game.is-reveal:not(.has-format) .clase-answers .answer__text { font-size: 1.12rem; line-height: 1.05; }
+  /* el reloj y cuántos han respondido, uno al lado del otro: debajo caben los nombres */
+  .clase-side { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .clase-truth, .clase-whobox { grid-column: 1 / -1; }
+  .clase-live { padding: .35rem .5rem .5rem; gap: .2rem; }
+  .clase-live__num b { font-size: 2rem; }
+  .clase-live__num span { font-size: 1.2rem; }
+  .clase-live__label { font-size: var(--fs-sm); }
+  .clase-who { max-height: calc(100dvh - 19.5rem); }
+  .clase-who__avatar { display: none; }
+  .clase-who__kid { padding-left: .55rem; font-size: var(--fs-xs); }
+  .clase-board { gap: .35rem; padding-block: .5rem .7rem; }
+  .clase-board__title { font-size: 1.6rem; }
+  .clase-board__sub { margin: 0; font-size: var(--fs-md); }
+  .clase-board .sala-rank--board .sala-rank__row { min-height: clamp(2.7rem, 7.4vh, 3.4rem); padding-block: .2rem; }
+  .clase-board .sala-rank--board .sala-rank__avatar { width: 2.2rem; height: 2.2rem; }
   .clase-final { gap: var(--sp-3); }
   .clase-final__head { gap: var(--sp-3); }
-  .clase-final__lumi { width: 5rem; }
-  .clase-final__title { font-size: clamp(2rem, 1rem + 2vw, 2.8rem); }
+  .clase-final__lumi { width: 3.6rem; }
+  .clase-final__title { font-size: clamp(1.7rem, 4.6vh, 2.4rem); }
   .clase-final .podium { padding-top: 2.2rem; }
   .clase-final__grid { gap: var(--sp-3); }
   .clase-final__podium, .clase-final__summary { --panel-pad: .8rem; }
@@ -615,7 +679,7 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
   .clase-final .podium__col[data-rank='2'] .podium__block { height: 10.5vh; }
   .clase-final .podium__col[data-rank='3'] .podium__block { height: 7.5vh; }
   .clase-final__hard { padding: .6rem .8rem; }
-  .clase-side__ring .timer-ring { --size: 7rem !important; }
+  .clase-side__ring .timer-ring { --size: 5.2rem !important; }
 }
 
 /* ---------- tablet y móvil (por si el profesor dirige desde ahí) ---------- */
@@ -639,6 +703,8 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
   .clase-controls__mid .sala-phase__track { flex: 1 1 auto; }
   .clase-controls .btn .kbd, .clase-controls__key { display: none; }
 }
+/* en una sola columna y poco alto (un proyector de 1024×768), los nombres de una clase entera empujaban las respuestas: queda «12 / 28 han respondido» */
+@media (min-width: 40.01rem) and (max-width: 64rem) and (max-height: 50rem) { .clase-whobox:has(.is-many) { display: none; } }
 @media (max-width: 40rem) {
   .clase-proj { padding-inline: .6rem; }
   .clase-bar { gap: .4rem; }

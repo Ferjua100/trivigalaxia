@@ -4,7 +4,7 @@
 // vez que se recoge, venga el día que venga: aquí no hay prisa ni cuenta atrás.
 // Composición (css/views/recompensa-diaria.css):
 //
-//   .rd
+//   .rd-premio
 //     ScreenHeader
 //     .rd__grid
 //       Stage.rd-top                  Lumi + frase · los días que ha venido (número grande) · cuánto falta para el premio gordo
@@ -34,7 +34,7 @@ export default async function recompensaDiaria(ctx) {
 
   const head = ScreenHeader({ title: 'Recompensa diaria', icon: 'calendario', back: '/inicio' });
   const body = h('div.rd__body', skeleton());
-  const el = h('section.view--wide.rd', head, body);
+  const el = h('section.view--wide.rd-premio', head, body);
 
   function skeleton() {
     return h('div.rd__grid', { aria: { busy: 'true', label: 'Cargando tu calendario' } },

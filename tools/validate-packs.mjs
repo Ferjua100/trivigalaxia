@@ -479,6 +479,20 @@ export function validateHandsPack(pack, id, hasImage) {
   return { errors, warnings, valid };
 }
 
+/**
+ * Errores de UNA pregunta del juego suelta, del tipo que sea y sin mirar las demás de su planeta: con estas reglas se guarda la que cambia un profe
+ * (docs/AVISOS.md §6). @param {object} qu con su `id` y sin `packId` @param {string} id el planeta
+ * @param {{ hasImage: (ref: string) => boolean, hasSound: (ref: string) => boolean, mapOf: (map: string) => object|null }} has
+ * @returns {string[]}
+ */
+export function questionProblems(qu, id, { hasImage, hasSound, mapOf }) {
+  const heard = 'snd' in qu ? ['snd', 'say'] : [], sound = heard.length ? soundErrors(qu, hasSound) : [];
+  if (isCardFormat(qu.t)) return [...formatQuestionErrors(qu, id, hasImage, heard).errors, ...sound];
+  if (!isNewFormat(qu.t)) return [...questionErrors(qu, id, ['img', 'alt', 'oi', ...heard]), ...pictureErrors(qu, hasImage, false), ...sound];
+  const shape = formatErrors(qu), own = shape.length ? [] : isHands(qu) ? handsQuestionErrors(qu).errors : mapQuestionErrors(qu, mapOf(qu.map));
+  return [...baseErrors(qu, id, isHands(qu) ? [...FORMAT_KEYS[qu.t], 'img', 'alt'] : FORMAT_KEYS.tap), ...shape.map(({ field, message }) => `"${field}": ${message}`), ...own, ...(isHands(qu) ? pictureErrors(qu, hasImage, false) : [])];
+}
+
 /** La ficha de un mapa: la de content/maps.json o, si aún no está dibujado, la de la lista cerrada (tools/images/maps/claves.mjs). */
 async function mapFinder() {
   const file = join(root, 'content/maps.json');

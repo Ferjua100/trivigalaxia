@@ -117,8 +117,10 @@ function celebrate(btn) {
 // ---------- atajos de teclado integrados ----------
 // Las rejillas de respuesta responden solas a 1-4 y Verdadero/Falso a V / F mientras están en pantalla
 // (opción { keys: false } para desactivarlo). Actúa la pieza más reciente que esté montada, visible y no inerte
-// (un modal abierto deja el fondo inerte, así que no se cuelan pulsaciones). Sin fugas: WeakRef.
+// (un modal abierto deja el fondo inerte, así que no se cuelan pulsaciones). Sin fugas: de cada pieza solo hay un WeakRef, y lo que hace con
+// las teclas vive en ella (WeakMap). Junto al WeakRef no valdría: esa función usa la pieza, y la agarraría para siempre.
 const keyTargets = new Set();
+const keyHandles = new WeakMap();
 let keysInstalled = false;
 function typingIn(t) {
   if (!t || !t.tagName) return false;
@@ -128,17 +130,17 @@ function typingIn(t) {
 function onAnswerKey(e) {
   if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  const entries = [...keyTargets].reverse();
-  for (const entry of entries) {
-    const el = entry.ref.deref();
-    if (!el) { keyTargets.delete(entry); continue; }
+  for (const ref of [...keyTargets].reverse()) {
+    const el = ref.deref();
+    if (!el) { keyTargets.delete(ref); continue; }
     if (!el.isConnected || el.closest('[inert], [hidden]') || el.getClientRects().length === 0) continue;
-    if (entry.handle(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
+    if (keyHandles.get(el)(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
   }
 }
 /** Teclas de una pieza de respuesta: `handle(tecla)` devuelve true si la ha usado. */
 export function listenKeys(el, handle) {
-  keyTargets.add({ ref: new WeakRef(el), handle });
+  if (!keyHandles.has(el)) keyTargets.add(new WeakRef(el));
+  keyHandles.set(el, handle);
   if (!keysInstalled) { keysInstalled = true; window.addEventListener('keydown', onAnswerKey); }
 }
 
@@ -285,7 +287,7 @@ export function TrueFalse(o = {}) {
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
  *      guide ('lumi': quien acompaña a la explicación es Lumi y no el guía elegido; tutorial, clase proyectada y paquetes),
  *      sound ({ src, ms } | null: botón de escuchar), canSkipSound, soundTimed, soundRemote, soundTyping (ver ui/soundbox.js), onCannotHear (cambiar la pregunta por otra sin sonido),
- * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía) }), hideExplanation(), closeZoom() (cierra lo que haya
+ * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía), report (nodo en la línea del título, a la derecha: ReportButton) }), hideExplanation(), closeZoom() (cierra lo que haya
  * ampliado, sea su imagen, las tarjetas o un mapa: al acabarse el tiempo o llegar la corrección), textEl, sound (la pieza del sonido: auto(), stop())
  */
 export function QuestionCard(o = {}) {
@@ -353,7 +355,7 @@ export function QuestionCard(o = {}) {
     } else paint(q);
     return el;
   };
-  el.showExplanation = (msg, { correct = null, title, say } = {}) => {
+  el.showExplanation = (msg, { correct = null, title, say, report = null } = {}) => {
     sound.finish();
     // los profes pueden no escribir explicación: nada de «¿Sabías que…?» ni «Mira:» sin nada detrás
     if (!msg && !say && correct === null) return el.hideExplanation();
@@ -362,11 +364,11 @@ export function QuestionCard(o = {}) {
     else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', report ? h('div.qcard__explain-head', h('b', t), report) : h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');
-    glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); });
+    glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); report?.fit?.(); });
     animate(explain, [{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'spring' });
     return el;
   };

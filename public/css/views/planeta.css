@@ -149,6 +149,11 @@
   .pl-level, .pl-level__cols, .pl-level__info, .pl-level__go { gap: .45rem; }
   .pl-level__boss { width: 4.2rem; height: 4.2rem; }
 }
+/* con la barra del navegador puesta el lateral no cabe: baja con la página y «¡Jugar!» se queda pegado abajo, siempre a la vista */
+@media (min-width: 68.75rem) and (max-height: 49rem) {
+  .pl__side { position: static; align-self: stretch; }
+  .pl__launch { position: sticky; bottom: .4rem; z-index: 5; padding: .5rem; margin: 0 -.5rem -.5rem; border-radius: var(--r-xl); background: linear-gradient(180deg, rgba(3, 5, 25, 0), rgba(3, 5, 25, .78) 28%); }
+}
 /* tableta: el panel del nivel en dos columnas y niveles más grandes */
 @media (min-width: 48rem) and (max-width: 68.74rem) {
   .pl-lvl { --disc: 4.1rem; }

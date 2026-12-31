@@ -2,7 +2,7 @@
 // (docs/TABLERO-ONLINE.md §3-§5). Juegan robots; aquí se mira que todo lo que sale cuadre con el contrato y con las reglas.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { SOLAR_STATIONS } from '../../shared/tablero/mecanicas.js';
+import { RULES, SOLAR_STATIONS } from '../../shared/tablero/mecanicas.js';
 import { specFor } from '../../server/realtime/board-lib/round.js';
 import { eventsOf, fakeMinis, inspectAll, last, robot, sleep, startBoardServer, startMatch, until } from '../tablero-kit.js';
 
@@ -32,8 +32,7 @@ describe('partidas enteras', () => {
       const rounds = game.trip.round, count = (t) => events.filter((event) => event.t === t).length;
       assert.equal(count('giro'), mapa === 'solar' ? rounds - 1 : 0, 'la órbita gira al acabar cada ronda, menos la última');
       assert.equal(count('ballena'), mapa === 'estelar' ? Math.floor((rounds - 1 + 1) / 3) : 0, 'la ballena, al acabar la 2, la 5, la 8…, menos si es la última');
-      if (mapa !== 'juguete') assert.equal(count('tren'), 0);
-      else assert.equal(count('tren'), count('turno') - events.slice(0, events.findIndex((event) => event.t === 'ronda' && event.n === 2)).filter((event) => event.t === 'turno').length, 'el tren sale tras cada turno desde la 2.ª ronda');
+      assert.equal(count('tren'), mapa === 'juguete' ? Math.floor((rounds - 1) / RULES.train.every) : 0, 'el tren sale cada dos rondas (lo que diga la regla), menos si es la última');
       assert.ok(count('mini') <= Math.floor((rounds - 1) / 3));
       assert.equal(count('emblema'), game.players.reduce((sum, p) => sum + p.emblems.length, 0));
       // A la estación, con el número justo; y las estrellitas cuadran: un regalo por cada tres, y las que quedan son las encendidas.

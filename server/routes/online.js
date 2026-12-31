@@ -87,7 +87,7 @@ export default function register(ctx) {
     const both = req.query.juegos === '1';
     const crossword = info ? null : ctx.services.crosswordRooms?.roomInfo(code) ?? null;
     const board = info || crossword ? null : ctx.services.boardRooms?.roomInfo(code) ?? null;
-    const table = info || crossword || board ? null : ctx.services.tableRooms?.roomInfo(code) ?? null;
+    const table = info || crossword || board ? null : ctx.services.tableRooms?.roomInfo(code, req.user ?? null) ?? null;
     const tournament = info || crossword || board || table ? null : ctx.services.tournaments?.roomInfo(code) ?? null;
     if (!info && !crossword && !board && !table && !tournament) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
     // `?tablero=1`: además, «El Gran Viaje»; `?mesas=1`, los clásicos; `?torneo=1`, los torneos

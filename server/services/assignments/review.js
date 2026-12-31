@@ -9,11 +9,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ASSIGNMENTS, charsOf, isBlind } from '../../../shared/assignments.js';
-import { trick } from '../../../shared/clasicos/calculo.js';
 import { DIFFICULTY_IDS } from '../../../shared/constants.js';
 import { FORMATS_VERSION, answerText, rightAnswer } from '../../../shared/formats.js';
 import { parseJson } from '../../db/index.js';
-import { reasonError } from './common.js';
+import { calcTrick, reasonError } from './common.js';
 import { calcQuestion } from './play.js';
 
 export const WORD_PACK = 'crucigrama';
@@ -79,10 +78,10 @@ export function createReview(ctx, parts) {
     return table;
   }
 
-  /** ¿Se puede enseñar ahora? Existe, está encendida en el Panel, no lleva sonido y no le falta el mapa. */
+  /** ¿Se puede enseñar ahora? Existe, está encendida en el Panel (su planeta, su dificultad y ella misma), no lleva sonido y no le falta el mapa. */
   function isServable(q) {
     const { control, questions, sounds, maps } = ctx.services;
-    return Boolean(q) && !sounds.has(q) && !maps.isGone(q) && (questions.isProviderPack(q.packId) || (control.isPackOn(q.packId) && control.isDifficultyOn(q.d)));
+    return Boolean(q) && !questions.isOff(q.id) && !sounds.has(q) && !maps.isGone(q) && (questions.isProviderPack(q.packId) || (control.isPackOn(q.packId) && control.isDifficultyOn(q.d)));
   }
   /**
    * similar(id, { exclude }) → id | null: otra parecida, igual o más fácil. La usa también la pizarra.
@@ -132,7 +131,7 @@ export function createReview(ctx, parts) {
 
   /** «Pusiste 35 · Es 25» y el truco. null si no se puede contar con texto. */
   function aboutOf({ q, op, yours }) {
-    if (op) return { q: op.text, yours: String(yours ?? ''), right: String(op.result), x: trick(op), steps: parts.calc.stepsOf(op) };
+    if (op) return { q: op.text, yours: String(yours ?? ''), right: String(op.result), x: calcTrick(op), steps: parts.calc.stepsOf(op) };
     const about = { q: q.q, yours: answerText(q, yours), right: answerText(q, rightAnswer(q)), x: q.x ?? '', steps: null };
     return about.yours && about.right ? about : null;
   }

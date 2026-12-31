@@ -225,7 +225,7 @@ test('con el ajedrez apagado, o con todos los Clásicos, sus 10 logros ni salen 
   const on = seen(); assert.equal(on.chess, 10); assert.equal(on.total, on.all);
   for (const [modes, classicsLeft] of [[{ classics: true, chess: false }, on.classics], [{ classics: false, chess: true }, 0], [{ classics: false, chess: false }, 0]]) {
     control.update(ana.id, { modes }); const now = seen();
-    assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 10 - (on.classics - classicsLeft), now.total], JSON.stringify(modes));
+    assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 10 - (on.classics - classicsLeft) - (modes.classics ? 0 : ACHIEVEMENTS.filter(({ category }) => category === 'dibuja').length), now.total], JSON.stringify(modes));
     assert.ok(achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('ajedrez-')));
   }
   // con solo las cartas apagadas, los que únicamente se consiguen con ellas; los que suman todos los juegos se quedan

@@ -28,7 +28,7 @@ Cuatro ideas lo sostienen, y ningún cambio puede romperlas:
 ### 2.1 Primera versión
 
 - Torneo de clase (pizarra, invitados, informe) y con amigos (código e invitaciones).
-- Tres ratos: **Corto**, **Normal** y **Sesión** (dos torneos seguidos). «Más opciones»: rondas de clasificación (1 a 4), 3 o 5 preguntas, con calma, y cuatro interruptores.
+- Tres ratos: **Corto**, **Normal** y **Sesión** (dos torneos seguidos). «Más opciones»: rondas de clasificación (1 a 4), 3 o 5 preguntas y cuatro interruptores. En clase, «Con calma» va a la vista y sale encendido (§4.3).
 - «Tenemos hasta las {hora}»: el torneo se ajusta para acabar a tiempo.
 - «VS» con avatar, marco, título, guía y saludo; cuerda de luz; última doble; desempate; duelo de tres; «¡Listo!» para pasar la corrección.
 - **Cada cual a su nivel**, solo con amigos y solo si hay cursos de más de un ciclo (§5.5).
@@ -157,7 +157,16 @@ d = duelo de dos; t = duelo de tres. Entre paréntesis, lo que no pasan 9 de cad
 | 1 · 2 · 3 · 4 rondas de clasificación | 16 · 20 · 23 · 27 | 15 · 18 · 21 · 24 | 14 · 16 · 19 · 22 | 14 · 16 · 19 · 22 |
 | 2.ª parte de una Sesión | 16,0 | 14,5 | 13,5 | – |
 
-«Con calma» suma medio minuto o uno: solo alarga a quien lo necesita. Con amigos, 13 a 15 en Normal y 7 a 9 en Corto. La pantalla enseña `minutesOf()` (§7): de media se separa medio minuto de lo simulado y, en el peor caso, 2,3. Siempre «unos».
+**En clase se propone «Con calma»**, encendido y a la vista, y el docente lo quita si quiere: con el panel táctil de un portátil, en ritmo normal se queda en blanco 1 de cada 9 respuestas de 3.º; con calma, 1 de cada 33. Lo que dura entonces, con panel táctil y 3.º **[simulado]**, y lo que enseña la pantalla:
+
+| Personas | 4 | 8 | 12 | 19 | 25 | 28 |
+|---|---|---|---|---|---|---|
+| Normal, con calma | 17,5 | 19,3 | 20,8 | 21,7 | 25,9 | 26,4 |
+| `minutesOf()` | 19 | 19 | 21 | 21 | 27 | 27 |
+| Corto, con calma | 9,7 | 11,0 | 11,5 | 12,0 | 12,5 | 15,2 |
+| `minutesOf()` | 11 | 11 | 12 | 12 | 12 | 16 |
+
+Con amigos, «Con calma» sale quitado y suma medio minuto o uno. Con amigos, 13 a 15 en Normal y 7 a 9 en Corto. La pantalla enseña `minutesOf()` (§7): de media se separa medio minuto de lo simulado y, en el peor caso, 2,3. Siempre «unos».
 Reparto con 25 de 4.º: cada persona contesta 6,5 min, espera 1,3 a que conteste su rival y pasa 2,6 entre duelos, que llenan Cazaluces y el desquite.
 
 **El cuadro de una copa** (`bracket(k, left)`), según las personas vivas y las rondas que quedan:
@@ -486,7 +495,7 @@ export const PACES = { corto: { questions: 3 }, normal: { questions: 5 }, sesion
 export const TOURNAMENT_CONFIG = {
   pace: 'normal', packIds: [], maxPacks: 6, difficulty: 'auto',      // 'auto' | 1 | 2 | 3 | 4
   rounds: null, roundsOptions: [1, 2, 3, 4], questions: null, questionsOptions: [3, 5],
-  calm: false, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, until: null, untilMaxMs: 10800000, title: '', titleMax: 24,   // until: hora del reloj en ms; la calcula el navegador del profe
+  calm: false, /* con amigos; en clase, la pantalla de crear propone true */ surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, until: null, untilMaxMs: 10800000, title: '', titleMax: 24,   // until: hora del reloj en ms; la calcula el navegador del profe
 };
 export const SECONDS = { 1: 25, 2: 20, 3: 20, 4: 20 }, CALM = 1.5;   // por dificultad, a room.config.seconds; cada formato multiplica con su timeFactor
 export const MIXED = { on: true, kinds: ['friends'], cycle: 2, maxDifficulty: 3 };   // cada cual a su nivel (§5.5)
@@ -525,9 +534,10 @@ export const TITLES_FALLBACK = { class: 'En clase', friends: 'Con amigos' };
 
 /** Lo que enseña la pantalla: «unos N minutos». roundsLeague y roundsCup salen de plan(). */
 const PER_ROUND = { 5: [2.5, 2.9, 3.05], 3: [1.75, 2.05, 2.2] };     // menos de 12 personas · menos de 24 · 24 o más
+const CALM_CLASS = 1.45;                                              // en clase, con calma y panel táctil (§4.3)
 export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false }) {
   const size = people < 12 ? 0 : people < 24 ? 1 : 2;
-  const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.03 : 1);
+  const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (!calm ? 1 : friends ? 1.03 : CALM_CLASS);
   return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4));
 }
 export function mergeConfig(kind, base, patch) {}                     // limpia y valida; lanza { field, message }
@@ -694,6 +704,8 @@ De siempre: `room_not_found`, `room_full`, `room_locked`, `name_taken`, `already
 | **Se cae el profe** | **El torneo sigue solo**; se para únicamente en la espera y en la ceremonia. Si en 3 min no ha vuelto, la ceremonia también sigue, se paga y se guarda el informe |
 | **Se va quien lo creó, con amigos** | Pasa a mandar la persona que más tiempo lleva |
 | **No queda nadie conectado** | A los 3 min se cierra y se paga lo jugado |
+
+Si el módulo del navegador llega después de `to_people` (al recargar con la red lenta), el primer `to_state` no se pinta y se manda `to_resume`: sin la lista de la gente, todos los nombres saldrían «…».
 
 Todas las vueltas acaban en una función, `seat(conn, persona)`: enlaza el sitio, enlaza el duelo si lo hay y manda `to_people`, `to_state` y `room`.
 
@@ -902,7 +914,7 @@ Español de España, corto, sin dar por hecho niño o niña. `{…}` lo rellena 
 | Tarjeta en Online | **Torneo** — Duelos a la vez, copas y una gran final. Con 4 a 16 amigos. |
 | Tarjeta en Modo clase | **Torneo de clase** — Duelos, copas y una gran final. Juega toda la clase hasta el final. |
 | Crear, rato | **Corto** · unos {n} minutos — **Normal** · unos {n} minutos — **Sesión** · dos torneos seguidos, unos {n} minutos |
-| Más opciones | Rondas de clasificación: las que quepan · 1 · 2 · 3 · 4 — Preguntas por duelo: 3 · 5 — Con calma: más tiempo en cada pregunta |
+| Más opciones | Rondas de clasificación: las que quepan · 1 · 2 · 3 · 4 — Preguntas por duelo: 3 · 5. «Con calma» va fuera, siempre a la vista: «Unos 30 segundos por pregunta, en vez de 20.» |
 | Crear, hora | Tenemos hasta las {hora} · Sin hora |
 | No cabe | En ese rato no cabe un torneo. Hacen falta unos {n} minutos. |
 | Se ajusta | Para acabar a las {hora}: {2} rondas y copas. |

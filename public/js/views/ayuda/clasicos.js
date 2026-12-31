@@ -3,14 +3,16 @@ import { h } from '/js/core/dom.js';
 import { Button } from '/js/ui/index.js';
 import { cartaEl } from '/js/art/clasicos/cartas.js';
 
-/** @param {object} k  las piezas de la Ayuda: { p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }   @param {{ cards?: boolean, chess?: boolean }} o  los juegos encendidos: de los otros no se habla */
-export function classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, { link, tutorial, cards = true, chess = true }) {
+/** @param {object} k  las piezas de la Ayuda: { p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }   @param {{ cards?: boolean, chess?: boolean, draw?: boolean }} o  los juegos encendidos: de los otros no se habla */
+export function classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, { link, tutorial, cards = true, chess = true, draw = false }) {
   const intro = 'Los juegos de mesa de siempre, para jugar con tus amigos. ';
+  if (!cards && draw) return [chess ? p(intro, 'Hay dos: ', b('Dibuja y adivina'), ' y el ', b('Ajedrez'), '.') : p(intro, 'Ahora está ', b('Dibuja y adivina'), '.')];
   if (!cards) return [chess ? p(intro, 'Ahora está el ', b('Ajedrez'), '.') : p(intro, 'Ahora mismo están descansando: volverán cuando tu profe quiera.')];
   const card = (color, sign) => h('span', { style: { display: 'block', width: '2.6rem' } }, cartaEl({ color, sign }, { title: false }));
   return [
-    chess ? p(intro, 'Hay dos: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. En el primero, ¡quien se quede sin cartas, gana!')
+    draw ? p(intro, chess ? 'Hay tres: ' : 'Hay dos: ', b('Dibuja y adivina'), chess ? ', ' : ' y ', b('La Última Carta'), chess ? [' y el ', b('Ajedrez')] : null, '. Están aquí abajo, uno detrás de otro.') : chess ? p(intro, 'Hay dos: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. En el primero, ¡quien se quede sin cartas, gana!')
       : p(intro, 'Ahora está ', b('La Última Carta'), ', de cartas: ¡quien se quede sin cartas, gana!'),
+    draw ? titulo('La Última Carta') : null, draw ? p('De cartas: ¡quien se quede sin cartas, gana!') : null,
     pasos(
       [b('Echa una carta'), ' del mismo color, del mismo número o con el mismo dibujo que la de la mesa.'],
       [b('¿No tienes?'), ' Toca el mazo y roba una. Si vale, puedes echarla.'],

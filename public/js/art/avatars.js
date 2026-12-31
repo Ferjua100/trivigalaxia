@@ -1113,6 +1113,17 @@ function frameNodes(fr, d, anim) {
         ]), 45),
       ];
     }
+    case 'pencil': {      // una vuelta con lápices de colores, a mano: el trazo tiembla y repasa, y la punta aún está ahí
+      const n = cs.length, from = -52, span = 316 / n, hand = (a0, a1, r, shake) => { const steps = 9; return Array.from({ length: steps + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / steps; return `${i ? 'L' : 'M'}${polar(50, 50, r + Math.sin(a * 0.31 + shake) * 0.9, a).join(' ')}`; }).join(''); };
+      const tip = polar(50, 50, 50, from + 316);
+      return [
+        C(50, 50, 50, null, { stroke: '#FFFDF4', 'stroke-width': 9.6 }), C(50, 50, 55, null, { stroke: ink(cs[n - 1], 0.45), 'stroke-width': 1.5 }), C(50, 50, 45, null, { stroke: ink(cs[n - 1], 0.45), 'stroke-width': 1.3 }),
+        cs.map((c, i) => [P(hand(from + i * span + 1.5, from + (i + 1) * span + 1.5, 50.6, i), null, stroke(c, 5)), P(hand(from + i * span + 5, from + (i + 1) * span - 3, 48.6, i + 2), null, stroke(shade(c, 0.22), 1.3, { opacity: 0.75 })), P(hand(from + i * span + 8, from + (i + 1) * span - 9, 52.4, i + 4), null, stroke('#FFFFFF', 1, { opacity: 0.65 }))]),
+        g({ transform: `translate(${tip.join(' ')}) rotate(52) scale(0.72)` }, [
+          P('M0 0L3.6-8.5L3.6-23.5C3.6-27.4-3.6-27.4-3.6-23.5L-3.6-8.5Z', cs[n - 1], stroke(ink(cs[n - 1], 0.55), 1.6)), P('M0 0L3.6-8.5C1.8-7.2-1.8-7.2-3.6-8.5Z', '#F6D9A8'), P('M0 0L1.4-3.2L-1.4-3.2Z', cs[n - 1]), P('M-1.2-10V-20', null, stroke('#FFFFFF', 1.4, { opacity: 0.6 })), P('M-3.6-20.6H3.6', null, stroke('#FFFFFF', 2, { opacity: 0.85 })),
+        ]), sparks,
+      ];
+    }
     case 'abacus': {
       const rods = [[-48, 3], [48, 4], [132, 4], [-132, 3]];      // las cuentas van en los cuatro lados; arriba y abajo se ve la madera
       const bead = d.sym(g(null, [E(0, 0, 3.9, 5.6, false), P('M-1.4-3.4C-2.3-1.6-2.3 1-1.5 2.6', null, stroke('#FFFFFF', 1.1, { opacity: 0.75 }))]));
@@ -1194,4 +1205,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', 'cards', 'abacus', ...GIANT_FRAME_STYLES, ...LAZY_FRAMES, ...TOURNAMENT_FRAME_STYLES];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', 'cards', 'abacus', 'pencil', ...GIANT_FRAME_STYLES, ...LAZY_FRAMES, ...TOURNAMENT_FRAME_STYLES];

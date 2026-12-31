@@ -83,6 +83,7 @@ test('El Gran Viaje con tres paquetes que solo tienen de estos: se pueden elegir
     const mine = msg.you?.question;
     if (!mine || mine.taken || !['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(msg.game?.phase)) return false;
     assertClosed(mine.q);
+    if (![null, msg.you.index].includes(msg.game.turn)) return false;             // en el turno de otra persona, solo mira
     types.add(mine.q.t);
     who.ws.send({ t: 'bd_answer', rid: `x${msg.game.seq}`, seq: msg.game.seq, answer: rightFor(mine.q, saved) });
     return true;

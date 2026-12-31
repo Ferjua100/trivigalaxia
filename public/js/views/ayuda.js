@@ -61,7 +61,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [on('draw') ? [] : 'Dibuja y adivina', on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
@@ -123,7 +123,7 @@ export default async function ayuda(ctx) {
       modos(
         ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
         ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
-        ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! Cuando no te toca, también contestas. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Si sois cinco o seis, hay un reloj de 30 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
+        ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! En cada turno contesta quien tira y los demás miran; con la ballena y en los minijuegos jugáis todos a la vez. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Quien supera un minijuego elige otro truco. Si sois cinco o seis, hay un reloj de 40 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
         ['tournament', 'bandera', TOURNAMENT_MODE.name, `Para ${TOURNAMENT_MODE.minPlayers} a ${TOURNAMENT_MODE.maxPlayers} amigos, con código. Duelos a la vez, copas y una gran final. Se juega hasta el final: cada acierto enciende una luz en el cielo de todos.`],
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
@@ -165,15 +165,19 @@ export default async function ayuda(ctx) {
       const box = h('div.ayuda-section');
       import('./ayuda/clasicos.js').then((m) => box.append(...m.classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir a Clásicos', '/clasicos', 'juegos', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary'),
-        cards: on('cards'), chess: on('chess'),
+        cards: on('cards'), chess: on('chess'), draw: on('draw'),
         tutorial: conSesion ? () => import('./clasicos-sala/tutorial.js').then((t) => t.openTutorial('all', { specials: true })) : null,
       }).filter(Boolean))).catch(() => box.append(p('No se ha podido cargar. Comprueba la conexión y vuelve a abrir este apartado.')));
+      const draw = h('div.ayuda-section');
+      if (on('draw')) import('./ayuda/dibuja.js').then((m) => draw.append(...m.drawChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
+        link: conSesion ? enlace('Ir a Dibuja y adivina', '/clasicos/dibuja/crear', 'juegos', 'primary') : null,
+      }).filter(Boolean))).catch(() => {});
       // el ajedrez, debajo y solo si está encendido
       const chess = h('div.ayuda-section');
       if (on('chess')) import('./ayuda/ajedrez.js').then((m) => chess.append(...m.chessChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir al ajedrez', '/ajedrez', 'juegos', 'primary') : null, learn: conSesion ? enlace('Aprender ajedrez', '/ajedrez/aprender', 'cerebro', 'secondary') : null,
       }).filter(Boolean))).catch(() => {});
-      return [box, chess];
+      return [box, draw, chess];
     },
 
     premios: () => [
@@ -243,6 +247,9 @@ export default async function ayuda(ctx) {
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.'),
         p('Para unir parejas, pulsa el número de la tarjeta de la izquierda y la letra de su pareja. Para ordenar, pulsa las letras en su orden. Y para escribir, ¡escribe! Con ', b('Enter'), ' lo compruebas.')),
       pregunta('¿Qué pasa si se acaba el tiempo al unir u ordenar?', p('Cuenta lo que hayas hecho hasta ese momento, así que no dejes de intentarlo. En ', b('Contrarreloj'), ' no salen preguntas de unir, ordenar, escribir, tocar el mapa, poner el reloj ni pagar.')),
+      pregunta('¿Y si una pregunta está mal?', control.reportsOn()
+        ? p('Al ver la solución, toca ', b('«Avisar»'), ' y se lo decimos a tu profe. No pierdes ni ganas nada.')
+        : p('Díselo a tu profe: puede arreglarla.')),
       pregunta('¿Cómo se contesta en un mapa?', p('Toca el sitio que creas y se levantará. Puedes cambiar las veces que quieras: solo cuenta cuando pulsas ', b('«Comprobar»'), '.'),
         p('Si el sitio es muy pequeño, el mapa ', b('se acerca solo'), ' para que apuntes mejor. También puedes acercarlo con dos dedos o con la lupa, y volver con ', b('«Ver todo»'), '. Con el teclado, muévete con las flechas y pulsa ', b('Enter'), '.')),
       pregunta('¿Cómo se pone el reloj?', p('Arrastra las agujas por el círculo que llevan. La ', b('corta'), ' es la de las horas y la ', b('larga'), ', la de los minutos: al mover la larga, la corta también avanza, como en un reloj de verdad. Si te cuesta arrastrar, elige una aguja y toca el sitio, o usa los botones ', b('−'), ' y ', b('+'), '.'),
@@ -329,8 +336,9 @@ export default async function ayuda(ctx) {
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
         !clasicos ? null : h('article.ayuda-adult__card', h('h3', icon('juegos', { size: 30 }), 'Clásicos'),
-          p('Juegos de mesa para jugar con amigos, con la misma cuenta', !on('cards') && !on('chess') ? null : ': ', on('cards') ? [b('La Última Carta'), ', de cartas'] : null, on('cards') && on('chess') ? ', y ' : null, on('chess') ? ['el ', b('Ajedrez')] : null, '. Se elige al entrar.'),
+          p('Juegos de mesa para jugar con amigos, con la misma cuenta', ...[on('draw') ? [b('Dibuja y adivina')] : null, on('cards') ? [b('La Última Carta'), ', de cartas'] : null, on('chess') ? ['el ', b('Ajedrez')] : null].filter(Boolean).flatMap((one, i, all) => [i === 0 ? ': ' : i === all.length - 1 ? ', y ' : ', ', ...one]), '. Se elige al entrar.'),
           puntos(
+            !on('draw') ? null : [b('Dibuja y adivina'), ': solo se juega con gente de la misma clase. En ', b('Mis clases'), ', el profe reparte la clase en mesas y las ve todas; puede anular un dibujo, pausar, o decidir que solo se juegue cuando él abra las mesas. Los dibujos no se guardan: solo se queda, para que lo mire el profe, el que alguien avisa.'],
             !on('cards') ? null : [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
             !on('chess') ? null : [b('Ajedrez'), ': el de siempre, de dos en dos, con reloj o sin él. Para quien no sabe hay 12 lecciones de un minuto y 60 retos, que se hacen sin nadie más y sin permiso de juego online. Una partida se puede guardar y seguir otro día.'],
             ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],

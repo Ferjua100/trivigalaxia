@@ -25,7 +25,8 @@ function second(e) {
   const tap = e.type === 'click';
   if (tap ? !e.detail : e.key !== 'Escape') return;    // detail 0: con el teclado
   const when = Math.min(e.timeStamp, performance.now());      // cuándo se tocó: en un aparato lento se atiende bastante después
-  if (when < until && (!tap || inSpot(e))) { e.preventDefault(); e.stopImmediatePropagation(); } else if (tap) spot = e.target.closest?.('button, a')?.getBoundingClientRect() ?? null;
+  if (when < until && (!tap || inSpot(e))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (tap) { spot = e.target.closest?.('button, a')?.getBoundingClientRect() ?? null; until = -Infinity; }      // tocar en otro sitio («Seguir jugando») acaba con la espera
 }
 window.addEventListener('click', second, true);
 window.addEventListener('keydown', second, true);

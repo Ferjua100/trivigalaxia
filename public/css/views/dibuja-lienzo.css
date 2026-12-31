@@ -1,0 +1,74 @@
+/* Clásicos · DIBUJA Y ADIVINA · la hoja: dibujar (views/dibuja/lienzo.js), mirar (lamina.js) y las miniaturas. La enlazan ellos.
+   Los tamaños los echa lienzo.js: --b, el lado de un botón; --hueco, lo que se separan; --ancho y --alto, la hoja; --columnas, las de la
+   paleta; --fila, lo que se separan las filas si sobra alto. Aquí solo se colocan.
+   --papel, el color del papel · --tinta, el color elegido · --color, el de cada bote. Solo se animan transform y opacity. */
+
+/* ───── la hoja ───── */
+.li-hoja { position: relative; width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: .9rem; background: var(--papel, #FFFDF4); }
+.li-hoja canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.li-hoja::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(122, 88, 40, .28); pointer-events: none; }
+/* La hoja va suelta dentro de su hueco: así nunca lo empuja, y al girar el móvil encoge. */
+.li-marco { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; } .li-marco > .li-hoja { position: absolute; left: 50%; top: 50%; height: auto; max-height: 100%; aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
+.li-marco > .li-hoja, .li-campo > .li-hoja { box-shadow: 0 .3rem 0 #CDB88F, 0 .7rem 1.4rem rgba(3, 5, 25, .42); }
+.li-mini { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: .5rem; background: #FFFDF4; }
+.li-mano { position: absolute; left: 0; top: 0; width: max(2rem, 9%); aspect-ratio: 1; color: #241F33; pointer-events: none; transition: opacity .25s; will-change: transform; }
+.li-mano svg { display: block; width: 100%; height: 100%; } .li-mano.es-quieta { opacity: 0; }
+
+/* ───── dibujar ───── */
+.li-lienzo { --b: 48px; --hueco: 6px; position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; color: var(--text); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.li-mesa { position: absolute; left: 0; top: 0; display: grid; width: 100%; height: 100%; gap: calc(var(--hueco) * 2); place-content: center; justify-items: center; align-items: center; }
+.li-campo { position: relative; width: var(--ancho, 100%); height: var(--alto, auto); border-radius: .9rem; outline: none; cursor: none; touch-action: none; }
+.li-campo:focus-visible { outline: 4px solid var(--accent); outline-offset: 4px; } .es-mano .li-campo { outline: none; }
+/* la punta: el redondel dice el grosor, y el útil, dónde está. Con un panel táctil: levantado, hueco y un poco por encima; apoyado, lleno y con un halo */
+.li-cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; color: var(--tinta); pointer-events: none; will-change: transform; }
+.li-aro { position: absolute; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--tinta); box-shadow: 0 0 0 1.5px #1D1747; opacity: .85; transform: translate(-50%, -50%); }
+.es-goma .li-aro { background: rgba(255, 255, 255, .45); opacity: 1; } .es-teclas .li-aro { opacity: 1; box-shadow: 0 0 0 2px #1D1747, 0 0 0 5px rgba(255, 209, 102, .9); }
+.li-util { position: absolute; width: 2.3rem; height: 2.3rem; transform: translate(-11%, -89%); } .li-util svg, .li-mano svg, .li-boton svg { overflow: visible; } .li-util svg { display: block; width: 100%; height: 100%; }
+.es-clic .li-cursor:not(.es-puesto) > .li-util { transform: translate(2%, -108%); } .es-clic .li-cursor:not(.es-puesto) > .li-aro { background: transparent; opacity: 1; }
+.li-cursor.es-suelto > .li-aro { opacity: 1; box-shadow: 0 0 0 2px #1D1747, 0 0 0 8px rgba(255, 200, 63, .95), 0 0 0 9.5px rgba(29, 23, 71, .55); }
+
+.li-caja { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--hueco) calc(var(--hueco) * 2); }
+.li-grupo { display: flex; justify-content: center; gap: var(--hueco); } .li-grupo[hidden] { display: none; }
+.li-grupo.es-colores { display: grid; grid-template-columns: repeat(var(--columnas, 6), var(--b)); }
+/* debajo, en seis columnas: los útiles a todo lo ancho (y «Tengo ratón», al final); luego, los grosores y, lejos, deshacer y hoja nueva */
+.es-abajo { gap: calc(var(--fila) + 4px); } .es-abajo > .li-caja { gap: var(--fila) var(--hueco); width: calc(var(--b) * 6 + var(--hueco) * 5); } .es-abajo > .es-colores { row-gap: var(--fila); }
+.es-abajo .es-utiles { flex: 1 1 calc(var(--b) * 5 + var(--hueco) * 4); } .es-abajo .es-utiles .li-boton { flex: 1 1 0; } .es-abajo .es-modo { order: 1; } .es-abajo .es-grosores, .es-abajo .es-acciones { order: 2; } .es-abajo .es-acciones { margin-left: auto; }
+.es-tira > .li-caja { flex-wrap: nowrap; }
+/* todo a un lado, en tres columnas: útiles, grosores, colores, deshacer y hoja nueva, y «Tengo ratón» */
+.es-lado { grid-template-columns: calc(var(--b) * 3 + var(--hueco) * 2) auto; } .es-lado > .li-caja { display: contents; } .es-lado > .li-campo { grid-area: 1 / 2 / span 4; } .es-lado.con-modo > .li-campo { grid-row: 1 / span 5; }
+.es-lado .li-grupo { grid-column: 1; width: 100%; } .es-lado .li-grupo:not(.es-colores) { flex-wrap: wrap; } .es-lado .li-grupo:not(.es-colores) .li-boton { flex: 1 1 var(--b); }
+.es-lado .es-utiles { grid-row: 1; } .es-lado .es-grosores { grid-row: 2; } .es-lado > .es-colores { grid-row: 3; } .es-lado .es-acciones { grid-row: 4; } .es-lado .es-modo { grid-row: 5; }
+/* a los dos lados: a la izquierda, dos columnas; a la derecha, los colores */
+.es-lados { grid-template: 1fr / auto auto auto; } .es-lados > .li-caja { display: grid; grid-area: 1 / 1; grid-template: auto 1fr / auto auto; gap: var(--hueco); } .es-lados > .li-campo { grid-area: 1 / 2; } .es-lados > .es-colores { grid-area: 1 / 3; }
+.es-lados .li-caja .li-grupo { flex-direction: column; } .es-lados .es-utiles { grid-row: 1 / 3; } .es-lados .es-acciones { grid-area: 2 / 2; } .es-lados .es-modo { grid-column: 1 / 3; }
+
+/* ───── los botones ───── */
+.li-boton { position: relative; display: grid; place-items: center; box-sizing: border-box; min-width: var(--b); height: var(--b); margin: 0; padding: 0; border: 0; border-radius: 28%; border-radius: calc(var(--b) * .28); background: linear-gradient(#FFFDF6, #F0E4CB); box-shadow: 0 .24rem 0 #BFA77C, inset 0 2px 0 #fff; color: var(--tinta); cursor: pointer; touch-action: manipulation; }
+.li-boton svg { display: block; width: calc(var(--b) * .8); height: calc(var(--b) * .8); pointer-events: none; }
+@media (hover: hover) { .li-boton:hover { filter: brightness(1.05); } } .li-boton:active { translate: 0 .14rem; box-shadow: 0 .1rem 0 #BFA77C, inset 0 2px 0 #fff; }
+.li-boton:focus-visible, .li-pregunta button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #1D1747; }
+.li-boton[aria-checked=true] { background: linear-gradient(#FFE9AE, #FFC83F); box-shadow: 0 .24rem 0 #A8700A, inset 0 2px 0 rgba(255, 255, 255, .8), 0 0 0 3px #fff; }
+.li-boton:disabled { cursor: default; filter: saturate(.3); } .li-boton:disabled > * { opacity: .38; }
+.li-punto { width: calc(var(--b) * .17); aspect-ratio: 1; border-radius: 50%; background: var(--tinta); box-shadow: 0 0 0 2px rgba(29, 23, 71, .45); } .li-punto.es-1 { width: calc(var(--b) * .34); } .li-punto.es-2 { width: calc(var(--b) * .62); }
+.es-goma .li-punto { background: #FFB3C7; }
+/* «Tengo ratón»: se queda encendido. Las letras, donde caben */
+.li-boton[aria-pressed=true] { background: linear-gradient(#C9F7DC, #5FE09A); box-shadow: 0 .24rem 0 #128A4B, inset 0 2px 0 rgba(255, 255, 255, .8), 0 0 0 3px #fff; }
+.li-raton > span { display: none; } .es-lado .li-raton, .es-lados .li-raton { display: flex; align-items: center; justify-content: center; gap: .15em; padding: 0 .4rem 0 .2rem; color: #1D1747; font: 600 clamp(.95rem, calc(var(--b) * .31), 1.35rem)/1 var(--font-display); white-space: nowrap; } :is(.es-lado, .es-lados) .li-raton > span { display: block; } :is(.es-lado, .es-lados) .li-raton svg { flex: none; width: calc(var(--b) * .7); height: calc(var(--b) * .7); }
+
+/* los botes de color: el elegido se nota por el tamaño, el aro y la marca, no solo por el color */
+.es-colores .li-boton { background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 45%, rgba(20, 12, 60, .1)), var(--color); box-shadow: 0 .24rem 0 rgba(0, 0, 0, .34), 0 .24rem 0 var(--color), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 0 0 1.5px rgba(29, 23, 71, .3); }
+.es-colores .li-boton:active { box-shadow: 0 .1rem 0 rgba(0, 0, 0, .34), 0 .1rem 0 var(--color), inset 0 0 0 1.5px rgba(29, 23, 71, .3); }
+.es-colores .li-boton[aria-checked=true] { z-index: 1; transform: scale(1.1); box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .3), 0 0 0 3px #fff, 0 0 0 5.5px #1D1747; }
+.es-colores .li-mas { grid-column: 1 / -1; width: 100%; background: linear-gradient(#FFFDF4, #F1E6C8); color: #2A1758; font: 700 1rem/1 var(--font-display); box-shadow: 0 .24rem 0 #B79F6B; } .es-colores .li-mas[aria-pressed=true] { background: linear-gradient(#FFE08A, #FFC93F); }
+.li-elegido { position: absolute; display: none; } .es-colores [aria-checked=true] .li-elegido { display: block; width: 34%; height: 18%; margin-top: -8%; border: solid #fff; border-width: 0 0 .24rem .24rem; transform: rotate(-45deg); position: static; } .es-colores :is(.es-amarillo, .es-blanco, .es-celeste) .li-elegido { border-color: #1D1747; }
+
+/* ───── avisos ───── */
+.li-nota { position: absolute; left: 50%; top: .5rem; z-index: 3; box-sizing: border-box; max-width: calc(100% - 1rem); margin: 0; padding: .3rem .9rem; border-radius: 99px; background: rgba(29, 23, 71, .9); color: #fff; font: 600 1rem/1.25 var(--font-display); text-align: center; transform: translateX(-50%); pointer-events: none; } .li-nota.es-abajo { top: auto; bottom: .5rem; } .li-nota[hidden], .li-pregunta[hidden], .li-cursor[hidden], .li-mano[hidden] { display: none; }
+.li-pregunta { position: absolute; left: 50%; top: 50%; z-index: 4; box-sizing: border-box; display: grid; gap: .8rem; width: min(94%, 21rem); padding: 1rem; border: 3px solid var(--accent); border-radius: 1.5rem; background: #232A7C; color: #fff; box-shadow: 0 1rem 2.4rem rgba(3, 5, 25, .6); text-align: center; transform: translate(-50%, -50%); cursor: default; }
+.li-pregunta b { font: 600 1.2rem/1.2 var(--font-display); } .li-pregunta div { display: grid; grid-template-columns: 1fr 1.4fr; gap: .7rem; }
+.li-pregunta button { min-height: 3rem; margin: 0; padding: .4rem .6rem; border: 0; border-radius: 1rem; font: 600 1.08rem/1.15 var(--font-display); cursor: pointer; touch-action: manipulation; } .li-pregunta button:active { translate: 0 .14rem; }
+.li-no { background: linear-gradient(#FFE39C, #FFC445); box-shadow: 0 .28rem 0 #A8700A, inset 0 2px 0 rgba(255, 255, 255, .7); color: #3B2500; } .li-si { background: linear-gradient(#FFFDF6, #E9EBFF); box-shadow: 0 .28rem 0 #9AA2DB, inset 0 2px 0 #fff; color: #1D1747; }
+
+.es-quieta .li-campo { cursor: default; } .es-quieta .li-caja, .es-quieta .es-colores { opacity: .55; }
+.high-contrast .li-hoja::after { box-shadow: inset 0 0 0 3px #000; } .high-contrast .li-boton { outline: 2px solid #fff; } .high-contrast .li-pregunta { background: #03041A; border-color: #fff; }
+.reduce-motion .li-mano { transition: none; }

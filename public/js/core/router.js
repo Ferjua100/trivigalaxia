@@ -45,6 +45,8 @@ import { listen } from './listen.js';
 import { animate, flushEntrances, reducedMotion } from './dom.js';
 
 const APP_NAME = 'TriviGalaxia';
+/** Con lo que se avisa a una pantalla de que se ha salido de ella. Siempre el mismo: uno nuevo recuerda desde dónde se creó y retiene un rato la pantalla que se va. */
+const GONE = new DOMException('Esta pantalla ya no está', 'AbortError');
 const MISSING_RE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|MIME type/i;
 
 function compile(pattern) {
@@ -168,7 +170,7 @@ export function createRouter() {
   function teardown(view) {
     if (!view || view.dead) return;
     view.dead = true;
-    try { view.ctrl.abort(); } catch { /* */ }
+    try { view.ctrl.abort(GONE); } catch { /* */ }
     for (const fn of view.cleanups.splice(0).reverse()) { try { fn(); } catch (e) { console.error('[router] limpieza', e); } }
     try { view.destroy?.(); } catch (e) { console.error('[router] destroy', e); }
   }
@@ -212,7 +214,8 @@ export function createRouter() {
       signal: ctrl.signal,
       onCleanup(fn) { if (typeof fn === 'function') cleanups.push(fn); return fn; },
       on(target, type, fn, opts) { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); },
-      keys(map, opts) { const off = keys.bind(map, opts); cleanups.push(off); return off; },
+      // Antes de verse, la ventana que haya abierta es de la pantalla que se va y se cierra al llegar: los atajos no pueden irse con ella
+      keys(map, opts) { const off = keys.bind(map, current?.cleanups === cleanups ? opts : { ...opts, base: true }); cleanups.push(off); return off; },
       setTitle(t) { document.title = t ? `${t} · ${APP_NAME}` : APP_NAME; },
       setLeaveGuard(fn) { viewRef.guard = typeof fn === 'function' ? fn : null; },
       timeout(fn, ms) { const t = setTimeout(fn, ms); cleanups.push(() => clearTimeout(t)); return t; },
@@ -341,7 +344,7 @@ export function createRouter() {
     if (el.nodeType === 1) { el.classList.add('view'); el.dataset.route = route.name ?? ''; }
 
     // salida de la vista anterior + entrada de la nueva
-    const prev = current;
+    let prev = current;
     tts.cancel();
     listen.stop();
     const name = reducedMotion() ? (transitionName === 'none' ? 'none' : 'fade')
@@ -367,6 +370,7 @@ export function createRouter() {
     try { await run({ outEl: prev?.el?.isConnected ? prev.el : null, inEl: el, swap, direction, from: prev?.info ?? null, to: info }); }
     catch (e) { console.error('[router] transición', e); }
     if (!swapped) swap();
+    prev = null;   // lo que quede vivo de esta (una animación, su aviso de «ya no está») no debe agarrar también la anterior, y esa a la suya…
     if (token === navToken && current === next) { try { next.onShow?.(); } catch (e) { console.error('[router] onShow', e); } }
   }
 

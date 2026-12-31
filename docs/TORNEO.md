@@ -1330,7 +1330,7 @@ Lo que afecta a un mensaje, a un dato o a una pantalla ya está corregido en su 
 | «Siguiente» | dice desde qué fase se pide (`phase`) | un doble clic en los equipos cerraba la Copa sin ninguna pregunta |
 | Por qué gana un equipo | la pizarra dice sus luces y si ha sido en el desempate | no se decía en ningún sitio |
 | «Una luz para vuestro cielo», a quien va en un equipo | «Tu acierto cuenta para el equipo.» | «luz» valía para dos cosas, y la del equipo podía seguir apagada |
-| El dibujo de la pregunta, al corregir en la pizarra, también en la Gran Final | al lado de la explicación | encima, se quedaba en un punto |
+| El dibujo de la pregunta, al corregir en la pizarra, también en la Gran Final | al lado de la explicación | encima, se quedaba en un punto. Vigilado con la pregunta más larga que hay (`&dibujo=1` en la página de muestra) |
 | «Vuestros momentos» con seis personas en la pizarra | más apretado | se cortaba por arriba y por abajo |
 | La pantalla final en un portátil | la estampa y «Para contar en casa», una al lado de otra; en un móvil, «Salir» siempre a la vista | había que bajar, y con letra grande el botón tapaba el texto |
 | Alguien sale o vuelve durante las preguntas | `to_state` a toda la clase | las listas y los sitios se quedaban viejos |

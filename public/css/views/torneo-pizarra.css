@@ -250,10 +250,12 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-gran .qcard__pic { flex: 1; min-height: 0; height: auto; }
 .tor-gran.is-corregida .qcard__text { font-size: 2.3rem; }
 /* con dibujo y explicación a la vez, uno al lado del otro: en columna, el dibujo se quedaba sin alto */
-.tor-gran.is-corregida .qcard.has-pic.is-explained { display: grid; grid-template: auto minmax(0, 1fr) / 15rem minmax(0, 1fr); align-items: center; }
+.tor-gran.is-corregida .qcard.has-pic.is-explained { display: grid; grid-template: auto minmax(0, 1fr) / 11rem minmax(0, 1fr); align-items: center; }
 .is-corregida .has-pic.is-explained > :is(.qcard__top, .qcard__text) { grid-column: 1 / -1; }
 .is-corregida .has-pic.is-explained > .qcard__pic { align-self: stretch; }
 .tor-gran .qcard__explain { font-size: 1.75rem; line-height: 1.35; }
+.tor-gran.is-corregida .qcard.has-pic.is-explained .qcard__text { font-size: 2.1rem; }
+.tor-gran.is-corregida .has-pic .qcard__explain { font-size: 1.5rem; line-height: 1.3; }
 .tor-gran__ops { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: .9rem; }
 .tor-gran__ops li { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 0; padding: .4rem 4rem; border-radius: 1.8rem; background: linear-gradient(180deg, #5058C4, #363D9E); box-shadow: 0 .45rem 0 #1B1F66; text-align: center; font: 600 2.4rem/1.15 var(--font-display); transition: opacity .3s, filter .3s; }
 .tor-gran__ops li > span { min-width: 0; overflow-wrap: anywhere; }
@@ -288,6 +290,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .is-sola > .tor-cab, .is-sola > .tor-gran__tiras { grid-column: 1 / -1; }
 .is-sola > .tor-gran__medio, .is-sola > .tor-gran__cuenta { grid-column: 2; grid-row: 2; }
 .is-sola > .tor-gran__medio { grid-template: minmax(0, 1.15fr) minmax(0, 1fr) / 1fr; gap: 1.2rem; }
+.is-sola.is-corregida > .tor-gran__medio:has(.has-pic.is-explained) { grid-template: minmax(0, 2.4fr) minmax(0, 1fr) / 1fr; }
 .is-sola .tor-gran__ops { grid-template-columns: 1fr 1fr; }
 .is-sola .tor-gran__ops li { font-size: 2rem; padding-inline: 1.2rem; }
 .tor-gran__lado { grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; min-width: 0; text-align: center; }

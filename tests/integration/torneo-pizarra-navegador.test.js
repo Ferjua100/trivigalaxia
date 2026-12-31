@@ -222,6 +222,31 @@ test('el reloj de la Gran Final y de la Copa Galaxia dice los segundos que queda
   assert.deepEqual(fallos, []);
 });
 
+test('al corregir una pregunta con dibujo, el dibujo sigue viéndose, y la explicación no tapa el enunciado', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t) ?? {}; if (!page) return;
+  for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1920, 1080]]) for (const paso of ['n=19&paso=final', 'n=5&paso=final', 'n=19&paso=copa-galaxia']) {
+    await page.setViewportSize({ width, height });
+    await page.goto(new URL(`/dev/torneo-pizarra.html?${paso}&dibujo=1&corregida=1&quieto=1`, url).href);
+    await page.locator('.tor-gran .qcard__explain').waitFor({ timeout: 20_000 }); await page.waitForTimeout(500);
+    const at = await page.evaluate(() => { const box = (sel) => document.querySelector(`.tor-gran ${sel}`).getBoundingClientRect(), card = box('.qcard'), text = box('.qcard__text'), why = box('.qcard__explain'), pic = box('.qcard__pic'); return { pic: pic.height / innerHeight, debajo: why.top - text.bottom, dentro: card.bottom - Math.max(why.bottom, pic.bottom), lado: why.left - pic.right }; });
+    assert.ok(at.pic > 0.15 && at.debajo >= -1 && at.dentro >= 0 && at.lado > 0, `${width}×${height} ${paso}: ${JSON.stringify(at)}`);
+  }
+  assert.deepEqual(fallos, []);
+});
+
+test('«Vuestros momentos», de seis en seis, y la Copa Galaxia, con sus luces, caben enteros', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t) ?? {}; if (!page) return;
+  for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1920, 1080]]) for (const [paso, sel] of [['momentos&corto=1', '.tor-momentos li'], ['galaxia', '.tor-ceremonia__titulo p']]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(new URL(`/dev/torneo-pizarra.html?n=19&paso=${paso}&nombres=largos&quieto=1`, url).href);
+    await page.locator(sel).first().waitFor({ timeout: 20_000 }); await page.waitForTimeout(700);
+    if (sel.endsWith('li')) assert.equal(await page.locator(sel).count(), 6); else assert.match(await page.locator(sel).innerText(), /^Ha encendido \d+ luces\.$/);
+    const bad = await page.evaluate(() => [...document.querySelectorAll('.tor-ceremonia :is(h1, h2, h3, p, b)')].filter((el) => el.offsetParent && el.textContent.trim()).filter((el) => { const at = el.getBoundingClientRect(); return at.top < 0 || at.left < 0 || at.bottom > innerHeight || at.right > innerWidth; }).map((el) => el.textContent));
+    assert.deepEqual(bad, [], `${width}×${height} ${paso}`);
+  }
+  assert.deepEqual(fallos, []);
+});
+
 test('la barra con la Copa Galaxia: once botones en una fila, su estado y sus confirmaciones; apagada, como siempre', OPTS, async (t) => {
   const { page, url, fallos } = await muestra(t, { width: 1280, height: 585 }) ?? {}; if (!page) return;
   const ve = async (query) => { await page.goto(new URL(`/dev/torneo-pizarra.html?n=19&quieto=1&${query}`, url).href); await page.locator('.tor-piz').first().waitFor({ timeout: 20_000 }); await page.waitForTimeout(400); await page.keyboard.press('Tab'); await page.waitForTimeout(300); };

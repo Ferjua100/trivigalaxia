@@ -201,6 +201,18 @@ for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [360, 640]
   assert.deepEqual(s.page.fallos, []);
 });
 
+test('la pantalla final con letra grande: en los portátiles cabe entera; en el móvil, «Salir» siempre a la vista', OPTS, async (t) => {
+  const s = await muestra(t, { width: 1366, height: 657 }); if (!s) return;
+  for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [360, 640]]) for (const paso of ['fin-galaxia', 'fin-otros', 'fin-equipo']) {
+    await s.page.setViewportSize({ width, height }); await s.ve(paso, '&nombres=largos&letra=grande');
+    const [baja, sale] = await s.page.evaluate(() => [document.scrollingElement.scrollHeight - innerHeight, document.querySelector('[data-act=salir-fin]').getBoundingClientRect().bottom - innerHeight]);
+    assert.ok(sale <= 0, `${width}×${height} ${paso}: «Salir», ${sale} px por debajo`); if (width > 800) assert.ok(baja <= 1, `${width}×${height} ${paso}: baja ${baja} px`);
+  }
+  await s.page.setViewportSize({ width: 360, height: 640 }); await s.ve('copa-sin-conexion', '&nombres=largos&letra=grande');
+  assert.ok(await s.page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight) <= 1, 'el aviso de quien lleva el equipo cabe');
+  assert.deepEqual(s.page.fallos, []);
+});
+
 test('la Copa Galaxia de principio a fin: qué lee y qué oye quien va en un equipo, sin nombrar a los demás ni decir quién gana', OPTS, async (t) => {
   const s = await muestra(t, { width: 1366, height: 657 }); if (!s) return;
   const { page, ve, pide } = s, ir = (id) => page.evaluate((one) => window.movil.ir(one), id), oye = (text) => page.waitForFunction((one) => document.querySelector('.tor-sala > .sr-only').textContent === one, text, { timeout: 5000 });

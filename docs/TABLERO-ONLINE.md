@@ -176,7 +176,7 @@ primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en es
 - **En cada turno, una**: con la dificultad y el historial de quien juega. Es la que ven todos, y se marca como vista solo a quien la contesta. En la ballena y los
   minijuegos, a los de la misma dificultad les tocan distintas si hay bastantes.
 - Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, **poner el reloj** y **pagar** (docs/HACER.md), solo si las pestañas de todos los que juegan saben enseñarlo (también la ven quienes esperan), y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
-- **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 28
+- **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 30
   de hoy pasan de sobra en cada una, también sin sonidos y sin contar las de tocar (Brújula, el que menos: 70 por dificultad). Se mira al crear, al cambiar y al despegar: si el profe ha apagado uno, `packs_short` con `details.packIds`.
 
 ### 3.4 Desconexión, abandono y quedarse solo

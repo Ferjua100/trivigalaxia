@@ -727,6 +727,8 @@ haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
 
 **Planetas Probeta y Maravilla.** Igual que Tictac y Hucha, a 500 y a 600 monedas, también si vuelves a la versión de antes.
 
+**Planetas Súper y Hechizo.** Igual que Tictac y Hucha, a 600 monedas cada uno, también si vuelves a la versión de antes.
+
 **Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
 sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

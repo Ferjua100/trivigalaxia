@@ -1,0 +1,77 @@
+{
+ "voz-es:hec-matilda": {
+  "f": "6412044d176a73774c96.mp3",
+  "estado": "bien",
+  "nota": "se entiende «aprendí a leer sola y leo libros gordísimos y puedo mover cosas solo con mirarlas»"
+ },
+ "ritmo:hec-campanillas-4": {
+  "f": "98c0c088bf2e7930337c.mp3",
+  "estado": "bien",
+  "nota": "18 golpes, a su tiempo"
+ },
+ "voz-es:hec-hobbit": {
+  "f": "f52135bad3d0a6750587.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy bajito y tengo los pies peludos. Vivo en una casa bajo tierra y me encanta comer a todas horas.»"
+ },
+ "voz-es:hec-chistera": {
+  "f": "b4f339737f70996d74e5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El ramo de flores salió el último y la paloma salió antes que el conejo.»"
+ },
+ "voz-es:hec-snitch": {
+  "f": "9de27d1e60c955ade939.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy pequeña y dorada y tengo alas cuando me atrapan se acaba el partido.»"
+ },
+ "voz-es:hec-dorothy": {
+  "f": "a849009bcaf706324ff5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Un tornado se llevó mi casa, ahora camino con un espantapájaro, un león y un hombre de hojalata.»"
+ },
+ "voz-es:hec-cubiletes": {
+  "f": "55bac3b7b6e98b3fe1b7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hay tres vasos en fila, la bola está en el de la izquierda. Cambio ese vaso por el del medio. Y ya noto con nada más.»"
+ },
+ "musica:hec-shepard": {
+  "f": "9f47e88f2ea416541784.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "voz-es:hec-tres-ninas": {
+  "f": "67f40160936b49d303e2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La primera entró por un armario, la segunda cayó por una madriguera, a la tercera se la llevó un tornado.»"
+ },
+ "voz-es:hec-oesed": {
+  "f": "7c8204a1451e35c3406f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Es el espejo de OECED, o de Oso, el de Elefante, ese de Sol, otra edilefante y de De Dado.»"
+ },
+ "voz-es:hec-piensa-un-numero": {
+  "f": "b0c5de3d069bdd0eb7ba.mp3",
+  "estado": "bien",
+  "nota": "se entiende «piensa un número suma le says quítale 2 y ahora quítale el número que habías pensado»"
+ },
+ "voz-es:hec-libro": {
+  "f": "49620afc4b034802fe21.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un libro y salgo dentro de mí mismo, el niño que me lee acabo metido en mis páginas.»"
+ },
+ "voz-es:hec-quidditch": {
+  "f": "3ea7d95b9254a769b967.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Harry Potter atrapa las Nietzsche y su equipo ha metido seis goles. El otro equipo ha metido 19 goles.»"
+ },
+ "voz-es:hec-numero-secreto": {
+  "f": "2a532945b0edf21a30c0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Pienso un número, lo multiplico por 3, le quito 4 y mezcalen 20.»"
+ },
+ "ritmo:hec-tambor-campanilla-tambor": {
+  "f": "21ce82d8e7fd70555b2c.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ }
+}

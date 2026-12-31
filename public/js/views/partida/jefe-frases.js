@@ -23,6 +23,16 @@ const BOSS_LINES = {
     won: () => '¡Puertas abiertas! Toma la llave de Maravilla y cuídala bien: lo antiguo es de todo el mundo.',
     none: () => '¡No se me ha movido ni una piedra! Las grandes obras se hacen poco a poco: vuelve cuando quieras.',
   },
+  superheroes: {
+    intro: (n) => `¡Tachán! Aquí está el Guardián de Súper, con una pesa de mil kilos y ${n} preguntas. ¿Puedes con todo?`,
+    won: () => '¡Vale, vale, la pesa era de cartón! Toma mi capa: Súper ya tiene quien lo cuide.',
+    none: () => '¡Ni una arruga en la capa! Los héroes también entrenan: vuelve cuando quieras.',
+  },
+  magia: {
+    intro: (n) => `¡Nada por aquí, nada por allá…! ¡Y ${n} preguntas en la manga! A ver si me pillas el truco.`,
+    won: () => '¿Flores? ¡Si yo quería un trueno! Me has pillado todos los trucos: Hechizo es tuyo.',
+    none: () => '¡Chas! Ni un solo truco descubierto. Los magos ensayan mil veces: prueba otra vez cuando quieras.',
+  },
 };
 /** @param {'intro'|'won'|'none'} when al entrar, al ganarle o si no se le ha dado ni un golpe @returns {string|undefined} */
 export const bossLine = (pack, when, { total } = {}) => BOSS_LINES[pack?.id]?.[when]?.(total);

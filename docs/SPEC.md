@@ -65,7 +65,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 28 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 30 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -130,7 +130,9 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Hucha (`dinero`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
 | Planeta Probeta (`laboratorio`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **28 planetas** | **27.764** | 16.070 | 6.251 | 3.948 | 600 | 370 | 525 | 7.127 | 7.986 | 6.822 | 5.829 |
+| Planeta Súper (`superheroes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Hechizo (`magia`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **30 planetas** | **28.996** | 16.870 | 6.491 | 4.108 | 600 | 370 | 557 | 7.435 | 8.294 | 7.130 | 6.137 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

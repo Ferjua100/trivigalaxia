@@ -72,6 +72,8 @@ const SUBJECTS = {
   deportes: 'Explicar las reglas de un juego a alguien que no lo conozca.',
   laboratorio: 'Llenar un barreño y adivinar qué flota y qué se hunde antes de probarlo.',
   monumentos: 'Buscar el edificio más antiguo del barrio y preguntar quién lo hizo y para qué.',
+  superheroes: 'Dibujar juntos un cómic de cuatro viñetas sobre algo que haya pasado hoy en casa.',
+  magia: 'Hacer sombras de animales con las manos delante de una lámpara, y que los demás adivinen cuál es.',
   records: 'Medir juntos algo de casa: qué es lo más largo, lo más alto y lo que más pesa.',
 };
 const ALWAYS = ['Leer juntos la pregunta entera antes de mirar las respuestas.', 'Diez minutos, dos veces por semana, valen más que una hora el domingo.'];

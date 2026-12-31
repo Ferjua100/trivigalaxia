@@ -1104,6 +1104,118 @@ Los rombos de peligro que llevan los botes, dibujados por nosotros: `peligro:<si
 
 `peligro:inflamable` inflamable: arde con facilidad · `peligro:corrosivo` corrosivo: se come la piel y los metales · `peligro:toxico` tóxico: puede envenenar · `peligro:irritante` irritante: puede dar picor o irritar · `peligro:ambiente` peligroso para el medio ambiente
 
+## ilusion
+
+Ilusiones ópticas. De comparar, con las medidas exactas en `_magia.mjs`: `:igual` = miden lo mismo; `:a` o `:b` = esa es mayor (un 18 % o más). También `ilusion:muller-lyer:regla:2-9+1-8` (dos rayas sobre una regla), `ilusion:stroop:rojo=azul,…` (cuatro palabras y su tinta), `ilusion:poggendorff:b` (con cuál sigue la raya) y `ilusion:cara-del-reves:b` (cuál tiene los ojos y la boca al revés).
+
+44 en la lista:
+
+`ilusion:muller-lyer:igual` Rayas con puntas · `ilusion:muller-lyer:b` Rayas con puntas · `ilusion:muller-lyer:tres:a=c` Rayas con puntas · `ilusion:muller-lyer:par-1` Rayas con puntas · `ilusion:muller-lyer:par-2` Rayas con puntas · `ilusion:muller-lyer:par-3` Rayas con puntas · `ilusion:muller-lyer:par-distinto` Rayas con puntas · `ilusion:ebbinghaus:igual` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:a` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:cuadricula:a` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-1` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-2` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-3` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-distinto` Bolas naranjas rodeadas de otras · `ilusion:delboeuf:igual` Círculos oscuros dentro de un aro · `ilusion:ponzo:igual` Dos barras en una vía de tren · `ilusion:ponzo:b` Dos barras en una vía de tren · `ilusion:jastrow:igual` Dos vías curvas de juguete · `ilusion:jastrow:a` Dos vías curvas de juguete · `ilusion:sander:igual` Paralelogramos con una raya azul de esquina a esquina · `ilusion:sombrero:igual` Sombrero de copa con dos flechas · `ilusion:muller-lyer:medio` Rayas con puntas · `ilusion:muller-lyer:regla:2-9+1-8` Rayas con puntas · `ilusion:hering` Rayas rojas sobre un abanico de líneas · `ilusion:zollner` Rayas largas con rayitas · `ilusion:hermann` Cuadrados negros con calles blancas · `ilusion:pared` Pared de ladrillos blancos y negros · `ilusion:cubo-necker` Cubo de rayas · `ilusion:pato-conejo` Pato o conejo · `ilusion:escalera` Escalera que se cierra · `ilusion:tridente` Tridente imposible · `ilusion:imposible:marco` Marco imposible · `ilusion:posible:marco` Marco normal · `ilusion:cara-del-reves:a` Dos caras boca abajo · `ilusion:cara-del-reves:b` Dos caras boca abajo · `ilusion:poggendorff:a` Una raya que pasa por detrás de un cartón · `ilusion:poggendorff:b` Una raya que pasa por detrás de un cartón · `ilusion:espiral:fraser` Aros o espiral · `ilusion:espiral:de-verdad` Aros o espiral · `ilusion:espiral:circulos-1` Aros o espiral · `ilusion:espiral:circulos-2` Aros o espiral · `ilusion:espiral:circulos-3` Aros o espiral · `ilusion:stroop:filas` Palabras de colores · `ilusion:stroop:rojo=azul,verde=verde,azul=rojo,negro=verde` Palabras de colores
+
+## cubiletes
+
+`cubiletes:3:1:1-3,2-3`: tres vasos (o 4), la bola empieza en el sitio 1 y los cambios van en orden, hasta cuatro. Con `x` y `:fin=2` se ve dónde acaba y hay que ir hacia atrás. Los números son de los sitios, no de los vasos. Dónde acaba lo calcula `_magia.mjs`.
+
+6 en la lista:
+
+`cubiletes:3:1:1-3,2-3` Vasos boca abajo y 2 cambios con flechas · `cubiletes:3:2:1-2` Vasos boca abajo y un cambio con flechas · `cubiletes:3:3:2-3,1-2,1-3` Vasos boca abajo y 3 cambios con flechas · `cubiletes:3:x:1-3,1-2,2-3,1-3:fin=2` Vasos boca abajo y 4 cambios con flechas · `cubiletes:3:2:1-3,2-3,1-2` Vasos boca abajo y 3 cambios con flechas · `cubiletes:4:1:1-4,2-4` Vasos boca abajo y 2 cambios con flechas
+
+## naipe
+
+`naipe:corazon:3`: una carta con su número (1 a 9) y un solo palo grande: corazon, rombo, trebol o pica. No es `carta:`, que es una pizarra de precios.
+
+8 en la lista:
+
+`naipe:corazon:3` 3 de corazones · `naipe:corazon:4` 4 de corazones · `naipe:corazon:8` 8 de corazones · `naipe:pica:1` As de picas · `naipe:pica:3` 3 de picas · `naipe:rombo:2` 2 de rombos · `naipe:trebol:4` 4 de tréboles · `naipe:trebol:9` 9 de tréboles
+
+## naipes
+
+Hasta cinco cartas en fila: `naipes:trebol-3,rombo-9,reverso`. `reverso` es una carta boca abajo y `reverso-a`, con su letra. `/` separa dos montones.
+
+5 en la lista:
+
+`naipes:corazon-4,trebol-5,reverso` 4 de corazones, 5 de tréboles, carta boca abajo · `naipes:reverso-a,reverso-b,reverso-c` carta boca abajo, carta boca abajo, carta boca abajo · `naipes:reverso-a,reverso-b,reverso-c,reverso-d` carta boca abajo, carta boca abajo, carta boca abajo, carta boca abajo · `naipes:rombo-8,pica-5,corazon-3/trebol-4,pica-6` 8 de rombos, 5 de picas, 3 de corazones y, en otro montón, 4 de tréboles, 6 de picas · `naipes:trebol-3,trebol-7,rombo-9,trebol-5` 3 de tréboles, 7 de tréboles, 9 de rombos, 5 de tréboles
+
+## monedas
+
+`monedas:triangulo-6` (con números), `monedas:triangulo-10` y `monedas:caras:c+c+x`, de 2 a 6 monedas en cara (c) o cruz (x).
+
+3 en la lista:
+
+`monedas:triangulo-6` 6 monedas en triángulo · `monedas:triangulo-10` 10 monedas en triángulo · `monedas:caras:c+c+x+x+x` Monedas en fila, unas en cara y otras en cruz
+
+## vasos-monedas
+
+`vasos-monedas:5/3/1`: tres vasos A, B y C con esas monedas (0 a 6).
+
+1 en la lista:
+
+`vasos-monedas:5/3/1` Tres vasos con monedas
+
+## abracadabra
+
+`abracadabra:11`: el triángulo entero, con una letra menos en cada línea. `abracadabra:7:hueco=5`: siete líneas y la quinta vacía.
+
+2 en la lista:
+
+`abracadabra:11` Triángulo de letras con ABRACADABRA · `abracadabra:7:hueco=5` Triángulo de letras con ABRACADABRA
+
+## tarjetas
+
+`tarjetas:1+3+5+7/2+3+6+7/4+5+6+7`: tres tarjetas A, B y C con cuatro números cada una.
+
+1 en la lista:
+
+`tarjetas:1+3+5+7/2+3+6+7/4+5+6+7` Tres tarjetas con números
+
+## mesa-magica
+
+Una mesa con 2 a 5 cosas en fila; con `:`, dos mesas, «antes» y «después». Cosas: vela, llave, dado, pluma, anillo, bola.
+
+3 en la lista:
+
+`mesa-magica:vela+llave+dado+pluma` Una mesa con vela, llave, dado, pluma · `mesa-magica:vela+llave+dado+pluma:pluma+llave+dado+vela` Dos mesas, antes y después · `mesa-magica:vela+llave+dado+pluma:vela+dado+pluma` Dos mesas, antes y después
+
+## cuerda
+
+Un cordón con los cabos rojos. Solo `lazada-falsa` se deshace al tirar; los otros tres son nudos de verdad (los cruces van alternos). Hay lazada-falsa, nudo-simple, nudo-ocho, nudo-doble.
+
+4 en la lista:
+
+`cuerda:lazada-falsa` Cuerda con un solo cruce · `cuerda:nudo-simple` Cuerda con tres cruces · `cuerda:nudo-ocho` Cuerda con cuatro cruces · `cuerda:nudo-doble` Cuerda con cinco cruces
+
+## folio
+
+`folio:pelota:1` a `folio:pelota:4`: la misma hoja con la pelota cada vez más abajo; en la 4 toca el suelo. `folio:librito`: un librito de hojas que se pasan con el pulgar.
+
+5 en la lista:
+
+`folio:pelota:1` La pelota, arriba del todo · `folio:pelota:2` La pelota, un poco más abajo · `folio:pelota:3` La pelota, cerca del suelo · `folio:pelota:4` La pelota toca el suelo · `folio:librito` Librito de hojas que se pasan con el pulgar
+
+## optico
+
+`optico:taumatropo` (cartón redondo con una jaula y dos hilos) y `optico:zootropo` (tambor con rendijas y una tira de dibujos).
+
+2 en la lista:
+
+`optico:taumatropo` Cartón redondo con una jaula y dos hilos · `optico:zootropo` Tambor con rendijas y una tira de dibujos
+
+## manos
+
+Sombras hechas con las manos: pajaro, conejo, perro, elefante.
+
+4 en la lista:
+
+`manos:pajaro` Con dos alas abiertas · `manos:conejo` Con dos orejas largas · `manos:perro` Con el hocico abierto · `manos:elefante` Con una trompa que cuelga
+
+## hechizo
+
+Objetos sueltos de cuento, corrientes y sin dueño: aros-altos, barril, cuerno, huevo-de-oro, lampara-de-aceite, rabano, sombrero-de-pico.
+
+7 en la lista:
+
+`hechizo:aros-altos` Tres aros en lo alto de tres postes · `hechizo:barril` Barril · `hechizo:cuerno` Cuerno para soplar · `hechizo:huevo-de-oro` Huevo dorado con adornos · `hechizo:lampara-de-aceite` Lámpara de aceite antigua · `hechizo:rabano` Rábano · `hechizo:sombrero-de-pico` Sombrero de pico con estrellas
+
 ## mapa-espana
 
 Mapa de España con lo que se pide en rosa y Canarias en su recuadro:
@@ -1529,6 +1641,118 @@ Figuras y signos sueltos: `musica:<cual>`: redonda, blanca, negra, corchea, semi
 8 en la lista:
 
 `sombra:elefante` Elefante (sombra) · `sombra:jirafa` Jirafa (sombra) · `sombra:gato` Gato (sombra) · `sombra:canguro` Canguro (sombra) · `sombra:pinguino` Pingüino (sombra) · `sombra:bicicleta` Bicicleta (sombra) · `sombra:tijeras` Tijeras (sombra) · `sombra:llave` Llave (sombra)
+
+## fauna
+
+Animales de verdad con habilidades sorprendentes, con las partes que los distinguen: `fauna:insecto-hoja` (insecto verde y plano con forma de hoja); `fauna:rama-tres-escondidos` (una rama con muchas hojas verdes; algunas tienen patas); `fauna:arana-saltarina` (araña peluda de frente, con ocho ojos de distinto tamaño); `fauna:arana-saltarina-rama` (araña de ojos enormes en la punta de una rama); `fauna:topo-estrella` (topo con nariz de estrella y patas como palas); `fauna:matamata` (tortuga de agua con caparazón de picos y cabeza de hoja); `fauna:lenguado-cuatro` (fondo de arena en cuatro cuadros con letras); `fauna:lagarto-cornudo` (lagarto redondo y aplastado, con cuernos y pinchos); `fauna:lagarto-cornudo-arriba` (lagarto ancho y con pinchos, visto desde arriba); `fauna:dragon-de-mar` (pez cubierto de tiras como hojas, entre algas); `fauna:dragon-nadando` (el mismo pez, con unas aletas transparentes que se mueven); `fauna:arana-red` (araña colgada boca abajo con una red pequeña entre las patas); `fauna:arana-red-manchas` (la misma araña, sobre una hoja con manchitas blancas); `fauna:matamata-boca` (tortuga con cabeza de hoja que abre muchísimo la boca ante unos peces); `fauna:insecto-hoja-andando` (insecto con forma de hoja que se balancea al andar por una rama); `fauna:cangrejo-anemona` (cangrejo con una anémona en una pinza y la otra vacía); `fauna:serpiente-planea` (serpiente de cuerpo plano, en forma de S, en el aire entre dos árboles); `fauna:cuervo-y-persona` (un cuervo en una valla mira a una persona); `fauna:musarana-elefante` (animalito de patas largas con la nariz muy larga y doblada hacia abajo); `fauna:pulpo-plano` (pulpo a rayas que nada con los brazos juntos hacia atrás); `fauna:insecto-hoja-huevos` (insecto hoja en una rama y huevos marrones con pico en el suelo); `fauna:rana-bajo-tierra` (corte del suelo seco: abajo, una rana dentro de una funda fina).
+
+22 en la lista:
+
+`fauna:insecto-hoja` Insecto verde y plano con forma de hoja · `fauna:rama-tres-escondidos` Una rama con muchas hojas verdes; algunas tienen patas · `fauna:arana-saltarina` Araña peluda de frente, con ocho ojos de distinto tamaño · `fauna:arana-saltarina-rama` Araña de ojos enormes en la punta de una rama · `fauna:topo-estrella` Topo con nariz de estrella y patas como palas · `fauna:matamata` Tortuga de agua con caparazón de picos y cabeza de hoja · `fauna:lenguado-cuatro` Fondo de arena en cuatro cuadros con letras · `fauna:lagarto-cornudo` Lagarto redondo y aplastado, con cuernos y pinchos · `fauna:lagarto-cornudo-arriba` Lagarto ancho y con pinchos, visto desde arriba · `fauna:dragon-de-mar` Pez cubierto de tiras como hojas, entre algas · `fauna:dragon-nadando` El mismo pez, con unas aletas transparentes que se mueven · `fauna:arana-red` Araña colgada boca abajo con una red pequeña entre las patas · `fauna:arana-red-manchas` La misma araña, sobre una hoja con manchitas blancas · `fauna:matamata-boca` Tortuga con cabeza de hoja que abre muchísimo la boca ante unos peces · `fauna:insecto-hoja-andando` Insecto con forma de hoja que se balancea al andar por una rama · `fauna:cangrejo-anemona` Cangrejo con una anémona en una pinza y la otra vacía · `fauna:serpiente-planea` Serpiente de cuerpo plano, en forma de S, en el aire entre dos árboles · `fauna:cuervo-y-persona` Un cuervo en una valla mira a una persona · `fauna:musarana-elefante` Animalito de patas largas con la nariz muy larga y doblada hacia abajo · `fauna:pulpo-plano` Pulpo a rayas que nada con los brazos juntos hacia atrás · `fauna:insecto-hoja-huevos` Insecto hoja en una rama y huevos marrones con pico en el suelo · `fauna:rana-bajo-tierra` Corte del suelo seco: abajo, una rana dentro de una funda fina
+
+## comic
+
+Viñetas y páginas de historieta, todas nuestras: `comic:puntos-suspensivos`, `comic:hola-grande-pequeno`, `comic:pagina-5`, `comic:ojos-corazon`, `comic:sin-bocadillos`, `comic:dos-bocadillos-altura`, `comic:bocadillo-dos-rabillos`, `comic:notas-en-bocadillo`, `comic:lejos-cerca`, `comic:rabillo-fuera`, `comic:lapiz-hueco-color`, `comic:borde-ondulado`, `comic:mientras-tanto`, `comic:pagina-entera`, `comic:sombra-en-la-puerta`, `comic:desde-arriba`, `comic:caida-1-o-6`, `comic:hoja-doblada`, `comic:cuadernillo-8`, `comic:tres-veces-la-misma`, `comic:dice-que-no-tiembla`, `comic:original-y-libro`. Y páginas con letras para preguntar el orden de lectura: `comic:orden-2x2`, `comic:orden-manga` y `comic:orden-alta` (una viñeta alta a la izquierda, dos a su derecha y una ancha debajo).
+
+25 en la lista:
+
+`comic:puntos-suspensivos` Una maestra pregunta y un niño contesta con tres puntos · `comic:hola-grande-pequeno` Dos niños dicen lo mismo con letras de distinto tamaño · `comic:pagina-5` Una página de cómic con sus viñetas · `comic:ojos-corazon` Un niño mira una tarta con corazones en los ojos · `comic:sin-bocadillos` Tres viñetas con una gata y un ovillo · `comic:dos-bocadillos-altura` Una niña y un perro, con un bocadillo cada uno a distinta altura · `comic:bocadillo-dos-rabillos` Un bocadillo con dos picos, uno hacia cada niño · `comic:notas-en-bocadillo` Una niña en la ducha y un bocadillo con notas de música · `comic:lejos-cerca` La misma niña en dos viñetas: entera en la calle y solo la cara · `comic:rabillo-fuera` Una cocina vacía y un bocadillo cuyo pico sale del dibujo · `comic:lapiz-hueco-color` Tres recuadros: un gato a lápiz, un hueco y el gato a todo color · `comic:borde-ondulado` Un abuelo mira una foto; en otra viñeta de borde ondulado, un niño con una peonza · `comic:mientras-tanto` Un perro come tarta en la cocina; en otra viñeta, una niña pone la mesa en el jardín · `comic:pagina-entera` Dos páginas: una con ocho viñetas pequeñas y otra con un solo dibujo · `comic:sombra-en-la-puerta` Una niña abre una puerta y en el suelo se ve una sombra · `comic:desde-arriba` Una plaza vacía vista desde muy arriba, con un niño pequeño en medio · `comic:caida-1-o-6` La caída de un jarrón en dos páginas: una viñeta o seis estrechas · `comic:hoja-doblada` Una hoja doblada con cuatro páginas numeradas y un montón de seis hojas grapadas · `comic:cuadernillo-8` Un cuadernillo abierto por fuera: a la derecha la página 1 y a la izquierda una interrogación · `comic:tres-veces-la-misma` Una sola viñeta con la misma niña tres veces en una escalera · `comic:dice-que-no-tiembla` Un niño con las piernas temblando dice que no tiene miedo · `comic:original-y-libro` Un dibujo grande de 30 centímetros y un tebeo pequeño, con una flecha que dice la mitad · `comic:orden-2x2` Página de historieta con letras en las viñetas · `comic:orden-manga` Página de historieta con letras en las viñetas · `comic:orden-alta` Página de historieta con letras en las viñetas
+
+## historieta
+
+Historietas de varias viñetas; las desordenadas llevan letras: `historieta:huevo` (tres viñetas desordenadas de un huevo y un pollito), `historieta:helado` (tres viñetas desordenadas de un helado al sol), `historieta:balon-ventana` (una niña chuta un balón, un recuadro vacío y una ventana rota), `historieta:abuela-4` (cuatro viñetas de una cocina con una abuela y un gato), `historieta:tarta` (cuatro viñetas desordenadas de cómo se hace y se come una tarta), `historieta:sala` (la misma sala de espera en dos viñetas, con un reloj de pared), `historieta:vela` (cinco viñetas desordenadas de una niña que lee junto a una vela), `historieta:bufanda` (cuatro viñetas seguidas de un niño en un tren).
+
+8 en la lista:
+
+`historieta:huevo` Tres viñetas desordenadas de un huevo y un pollito · `historieta:helado` Tres viñetas desordenadas de un helado al sol · `historieta:balon-ventana` Una niña chuta un balón, un recuadro vacío y una ventana rota · `historieta:abuela-4` Cuatro viñetas de una cocina con una abuela y un gato · `historieta:tarta` Cuatro viñetas desordenadas de cómo se hace y se come una tarta · `historieta:sala` La misma sala de espera en dos viñetas, con un reloj de pared · `historieta:vela` Cinco viñetas desordenadas de una niña que lee junto a una vela · `historieta:bufanda` Cuatro viñetas seguidas de un niño en un tren
+
+## emergencia
+
+Carteles, planos y gente que ayuda: `emergencia:salida` (cartel verde con una figura blanca que corre hacia una puerta); `emergencia:salida-izquierda` (cartel verde con una figura que corre y una flecha hacia un lado); `emergencia:punto-encuentro` (cartel verde con cuatro flechas que apuntan a un grupo de personas); `emergencia:cinturon-bien` (cinturón que cruza el hombro y la barriga); `emergencia:cinturon-bajo-el-brazo` (cinturón que pasa por debajo del brazo); `emergencia:cinturon-por-detras` (cinturón que pasa por detrás de la espalda); `emergencia:cinturon-suelto` (cinturón sin abrochar); `emergencia:teclado-telefono` (teclado de un teléfono, del 0 al 9); `emergencia:plano-cole` (plano de un pasillo con un niño en el centro y tres salidas: A al lado, B lejos y C al final de una escalera); `emergencia:plano-sin-escalones` (plano con cuatro salidas: escaleras, una puerta cerrada, una rampa y un escalón); `emergencia:plano-con-humo` (plano con una persona en el centro y tres salidas: a 10 pasos con humo, a 25 pasos y a 15 pasos y luego 15 más); `emergencia:perro-despertador` (un perro con chaleco toca con la pata a una mujer dormida; en la mesilla vibra un aparato); `emergencia:banderas-playa` (una playa con dos banderas iguales, rojas por arriba y amarillas por abajo, con un hueco en medio); `emergencia:rescate-tiempos` (mapa con una barca en apuros y tres ayudas: un barco a 25 minutos, un helicóptero a 10 y una lancha a 15); `emergencia:turnos-faro` (un faro y dos relojes: la luz roja, cada 4 segundos, y la blanca, cada 6); `emergencia:busqueda-cuadricula` (un monte dividido en cuadros de seis por cuatro; ocho están tachados).
+
+16 en la lista:
+
+`emergencia:salida` Cartel verde con una figura blanca que corre hacia una puerta · `emergencia:salida-izquierda` Cartel verde con una figura que corre y una flecha hacia un lado · `emergencia:punto-encuentro` Cartel verde con cuatro flechas que apuntan a un grupo de personas · `emergencia:cinturon-bien` Cinturón que cruza el hombro y la barriga · `emergencia:cinturon-bajo-el-brazo` Cinturón que pasa por debajo del brazo · `emergencia:cinturon-por-detras` Cinturón que pasa por detrás de la espalda · `emergencia:cinturon-suelto` Cinturón sin abrochar · `emergencia:teclado-telefono` Teclado de un teléfono, del 0 al 9 · `emergencia:plano-cole` Plano de un pasillo con un niño en el centro y tres salidas: A al lado, B lejos y C al final de una escalera · `emergencia:plano-sin-escalones` Plano con cuatro salidas: escaleras, una puerta cerrada, una rampa y un escalón · `emergencia:plano-con-humo` Plano con una persona en el centro y tres salidas: a 10 pasos con humo, a 25 pasos y a 15 pasos y luego 15 más · `emergencia:perro-despertador` Un perro con chaleco toca con la pata a una mujer dormida; en la mesilla vibra un aparato · `emergencia:banderas-playa` Una playa con dos banderas iguales, rojas por arriba y amarillas por abajo, con un hueco en medio · `emergencia:rescate-tiempos` Mapa con una barca en apuros y tres ayudas: un barco a 25 minutos, un helicóptero a 10 y una lancha a 15 · `emergencia:turnos-faro` Un faro y dos relojes: la luz roja, cada 4 segundos, y la blanca, cada 6 · `emergencia:busqueda-cuadricula` Un monte dividido en cuadros de seis por cuatro; ocho están tachados
+
+## traje
+
+Un maniquí disfrazado: `traje:capa+botas`. Piezas: capa, antifaz, botas, guantes, cinturon, y también `capa-rayas` y `capa-lunares`; `traje:liso`, sin nada. Quien no lleva botas va con zapatillas, y quien no lleva guantes, con los dedos al aire. `traje:cinturon-sobre-capa`: una capa cerrada por delante con el cinturón encima.
+
+16 en la lista:
+
+`traje:cinturon` Disfraz con cinturón · `traje:antifaz` Disfraz con antifaz · `traje:botas` Disfraz con botas · `traje:guantes` Disfraz con guantes · `traje:capa` Disfraz con capa · `traje:capa+botas+antifaz` Disfraz con capa, antifaz y botas · `traje:botas+antifaz` Disfraz con antifaz y botas · `traje:capa+antifaz` Disfraz con capa y antifaz · `traje:capa+botas` Disfraz con capa y botas · `traje:capa+botas+guantes` Disfraz con capa, botas y guantes · `traje:antifaz+guantes+botas` Disfraz con antifaz, botas y guantes · `traje:capa+guantes` Disfraz con capa y guantes · `traje:capa-rayas` Disfraz con capa a rayas · `traje:capa-lunares` Disfraz con capa de lunares · `traje:liso` Disfraz con nada · `traje:cinturon-sobre-capa` Cinturón abrochado encima de una capa
+
+## trajes
+
+Varios maniquíes en fila (de 2 a 6), separados por comas: `trajes:capa,botas,capa,capa+botas`; `_` es un hueco. Detrás: `:letras` (A, B, C…) o `:puntos=capa-1+antifaz-2+botas-4` (arriba, lo que vale cada pieza). `trajes:12:capa=2+7+9`: 12 (o 6), y llevan capa los de esos sitios. `trajes:botones=4:3`: 3 disfraces con 4 botones. `trajes:parche`: uno de frente con un parche y tres de espaldas, A, B y C.
+
+12 en la lista:
+
+`trajes:capa,botas,capa,capa+botas` 4 disfraces en fila · `trajes:capa+antifaz,botas+antifaz,capa+antifaz,capa+guantes:letras` 4 disfraces en fila · `trajes:capa,botas,capa,botas,capa,_` 6 disfraces en fila · `trajes:capa+botas+cinturon,capa+botas` 2 disfraces en fila · `trajes:capa+guantes+botas,capa+guantes+botas,capa+botas,capa+guantes+botas:letras` 4 disfraces en fila · `trajes:capa+antifaz,capa,capa+antifaz,antifaz,capa` 5 disfraces en fila · `trajes:capa-lisa,capa-rayas,capa-lunares:letras` 3 disfraces en fila · `trajes:capa+antifaz,antifaz+botas,capa+botas,botas:puntos=capa-1+antifaz-2+botas-4` 4 disfraces en fila · `trajes:6:capa=2+5` 6 disfraces y algunos con capa · `trajes:12:capa=2+7+9` 12 disfraces y algunos con capa · `trajes:botones=4:3` Disfraces con botones · `trajes:parche` Uno de frente con un parche y tres de espaldas
+
+## antes-despues
+
+La misma persona disfrazada, antes y después, con una flecha en medio: `antes-despues:capa+guantes+botas,capa+botas`. Mismas piezas que `traje:`.
+
+2 en la lista:
+
+`antes-despues:capa+guantes+botas,capa+botas` El mismo disfraz, antes y después · `antes-despues:capa-rayas+guantes+botas,capa-lunares+botas+antifaz` El mismo disfraz, antes y después
+
+## sombra-traje
+
+La sombra de una persona de lado con una cosa: `sombra-traje:capa`. Hay: capa, mochila, paraguas, globo.
+
+4 en la lista:
+
+`sombra-traje:capa` Sombra de alguien con capa · `sombra-traje:mochila` Sombra de alguien con mochila · `sombra-traje:paraguas` Sombra de alguien con paraguas · `sombra-traje:globo` Sombra de alguien con globo
+
+## capa-suelta
+
+Una capa sola: `capa-suelta:lisa`, `:rayas`, `:lunares`; `capa-suelta:agujero` (con forma de estrella), `capa-suelta:mitad=5` (la mitad izquierda, con 5 lunares), `capa-suelta:doblada` (con un corte de tres lados en el doblez), `capa-suelta:trozos=3` (cuatro cuadrados de 3 cm), `capa-suelta:cuadricula=6x4` (el lado corto de arriba es el cuello).
+
+8 en la lista:
+
+`capa-suelta:lisa` Capa · `capa-suelta:rayas` Capa · `capa-suelta:lunares` Capa · `capa-suelta:agujero` Capa con un agujero · `capa-suelta:mitad=5` Capa · `capa-suelta:doblada` Tela doblada con un corte · `capa-suelta:trozos=3` Capa · `capa-suelta:cuadricula=6x4` Capa
+
+## capas-fila
+
+Capas en fila: `capas-fila:rayas,lunares,lisa,_` (`_` = hueco), o con ese número de lunares: `capas-fila:1,3,6,10,_` (vale 1 a 7 y 10). En tabla, por filas separadas con `/`: `capas-fila:1,2,3/2,3,5/4,3,_`, o con la tela y el largo (`l` larga, `m` media, `c` corta): `capas-fila:lunares.l,rayas.l,lisa.l/…`.
+
+4 en la lista:
+
+`capas-fila:rayas,lunares,lisa,rayas,lunares,_` Fila de capas con un hueco · `capas-fila:1,3,6,10,_` Fila de capas con un hueco · `capas-fila:1,2,3/2,3,5/4,3,_` Tabla de capas con un hueco · `capas-fila:lunares.l,rayas.l,lisa.l/lunares.m,rayas.m,lisa.m/lunares.c,rayas.c,_` Tabla de capas con un hueco
+
+## cortina
+
+Una cortina con gente detrás: `cortina:pies=6` (botas que asoman, de dos en dos; si son impares, uno va a la pata coja); `cortina:cabezas=5:pies=7`; `cortina:cabezas=5:patas=14` (cabezas con capucha y un cartel); `cortina:voces` (tres bocadillos, A, B y C).
+
+5 en la lista:
+
+`cortina:pies=6` Gente escondida detrás de una cortina · `cortina:pies=7` Gente escondida detrás de una cortina · `cortina:cabezas=5:pies=7` Gente escondida detrás de una cortina · `cortina:cabezas=5:patas=14` Gente escondida detrás de una cortina · `cortina:voces` Gente escondida detrás de una cortina
+
+## perchero
+
+Cosas colgadas: `perchero:capas=5` (de 2 a 7, iguales); `perchero:regla=40+60+80+50` (capas A, B, C, D junto a una regla de 100 cm); `perchero:ganchos=4:rayas=4` (ganchos numerados y una capa de rayas en ese). Varios, para combinar: `perchero:capas=3,antifaces=4` o `perchero:capas=3,antifaces=2,botas=4` (todas distintas).
+
+5 en la lista:
+
+`perchero:capas=5` Capas colgadas · `perchero:regla=40+60+80+50` Capas colgadas · `perchero:ganchos=4:rayas=4` Capas colgadas · `perchero:capas=3,antifaces=4` Percheros con piezas de disfraz · `perchero:capas=3,antifaces=2,botas=4` Percheros con piezas de disfraz
+
+## tela
+
+`tela:6x4:2x2`: una tela en cuadrícula de 6 × 4 cuadros y, al lado, una pieza de 2 × 2.
+
+2 en la lista:
+
+`tela:6x4:2x2` Tela en cuadrícula y una pieza · `tela:8x3:2x1` Tela en cuadrícula y una pieza
+
+## balanzas-traje
+
+Dos balanzas en equilibrio, una al lado de otra: `balanzas-traje:3:2` (una capa pesa 3 antifaces y unas botas, 2 capas). De 1 a 3.
+
+1 en la lista:
+
+`balanzas-traje:3:2` Dos balanzas con piezas de disfraz
 
 ## tierra
 

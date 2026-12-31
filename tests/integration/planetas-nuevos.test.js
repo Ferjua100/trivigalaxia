@@ -1,5 +1,5 @@
-// Añadir planetas a un juego en marcha, de dos en dos como llegaron: Tictac y Hucha (25 y 26), Probeta y Maravilla (27 y 28). Quien ya jugaba conserva
-// nivel, estrellas, logros, planetas y partida a medias; los nuevos se compran y se juegan como los demás; y sus preguntas con sonido se sirven y se corrigen.
+// Añadir planetas a un juego en marcha, de dos en dos como llegaron: Tictac y Hucha (25 y 26), Probeta y Maravilla (27 y 28), Súper y Hechizo (29 y 30).
+// Quien ya jugaba conserva nivel, estrellas, logros, planetas y partida a medias; los nuevos se compran y se juegan como los demás; y sus preguntas con sonido se sirven y se corrigen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ const NOW = { formats: 2, sounds: 1 };
 const PAIRS = [
   { sounds: 6, planets: [['relojes', 25, 'Planeta Tictac', 500], ['dinero', 26, 'Planeta Hucha', 500]] },
   { sounds: 4, planets: [['laboratorio', 27, 'Planeta Probeta', 500], ['monumentos', 28, 'Planeta Maravilla', 600]] },
+  { sounds: 4, planets: [['superheroes', 29, 'Planeta Súper', 600], ['magia', 30, 'Planeta Hechizo', 600]] },
 ];
 
 /** El juego «antes» y «después» de la pareja: los planetas que vinieron más tarde no cuentan en ninguno de los dos. */

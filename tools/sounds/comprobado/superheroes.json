@@ -1,0 +1,77 @@
+{
+ "voz-es:sup-ocho-patas": {
+  "f": "cd47895f2bc20cdd1f95.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo 8 patas y tejo mi casa con un ilofinísimo.»"
+ },
+ "ritmo:sup-golpes-4": {
+  "f": "3b2a0f926af32dd08257.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "voz-es:sup-mi-disfraz": {
+  "f": "ff2bc3141ce32ca040b9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «llevo capa y botas pero no llevo antifas»"
+ },
+ "voz-es:sup-periodico": {
+  "f": "17eceaed092ea31c893c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Trabajo en un periódico y llevo gafas, pero nací en otro planeta y se volar.»"
+ },
+ "voz-es:sup-llamada": {
+  "f": "e51eb1259f3d5949be15.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hola, un señor se ha caído de la bici y le duele la pierna, me llamo Leo.»"
+ },
+ "voz-es:sup-tres-heroes": {
+  "f": "a7026b1e2831454f363a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El primero corre más que nadie, el segundo respira debajo del agua, el tercero trepa por las paredes.»"
+ },
+ "voz-es:sup-vestirse": {
+  "f": "79776d87cfc4ce705f41.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Antes de ponerme la capa, me pongo las botas y el antifás lo último.»"
+ },
+ "voz-es:sup-laboratorio": {
+  "f": "1df7017c1222c53e0208.mp3",
+  "estado": "bien",
+  "nota": "se entiende «De día analizo pruebas para la policía, con el traje puesto nadie me alcanza.»"
+ },
+ "musica:sup-pitidos-acelerando": {
+  "f": "9f8017deb8896ae9e074.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio"
+ },
+ "voz-es:sup-aviso-rescate": {
+  "f": "f550657480d7a44920cf.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La barca está a 12 kilómetros, el helicóptero recorre 4 kilómetros cada minuto.»"
+ },
+ "voz-es:sup-compra-tebeos": {
+  "f": "469dfbc0bd82e62b0bdb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Me llevo tres TVOS de cuatro euros y uno más grande de siete.»"
+ },
+ "voz-es:sup-cirujano": {
+  "f": "d60dccde6875b21e99d8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Fui cirujano, ahora hago magia y mi capa vuela sola.»"
+ },
+ "voz-es:sup-tres-pistas": {
+  "f": "5a014f0fda1613535160.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Eva se tapa los ojos, Bruno no lleva nada en la cara ni en la espalda, no ha también vino a la fiesta.»"
+ },
+ "musica:sup-grupos-1-3-2-4-3": {
+  "f": "99932659651327b947f3.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio"
+ },
+ "voz-es:sup-trineo": {
+  "f": "7ed1948c21460da74811.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En 1925, llevé medicinas por Alaska, corría el tramo más largo pero la estatua famosa se la hicieron a otro.»"
+ }
+}

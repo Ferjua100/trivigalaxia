@@ -1,7 +1,7 @@
 # TriviGalaxia
 
 **Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **tres juegos**: el **Trivial**
-(28 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
+(30 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -14,7 +14,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 28 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 30 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **Torneos**: duelos de uno contra uno a la vez, tres copas y una gran final en la que contestan todos, con la clase entera (de 4 a 40, dirigido desde la pizarra)
   o entre 4 y 16 amigos con un código. Nadie queda eliminado y en ningún sitio sale quién va último. Contrato: `docs/TORNEO.md`.
@@ -32,7 +32,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
   El segundo es el **Ajedrez** de siempre, de dos en dos y entre dos aparatos: con reloj o sin él, con ayudas o como en un torneo, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos.
-- **28 planetas** y **27.764 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
+- **30 planetas** y **28.996 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
   muchas **con un dibujo**; de **unir parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada; de **tocar el mapa** (Planeta Atlas y
   Planeta Brújula); de contestar **haciendo**, poniendo el reloj o pagando con monedas (Planeta Tictac y Planeta Hucha); y **con sonido** (voces en inglés, música,
   animales…): el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Al mezclar planetas, sale el mismo número de preguntas de cada uno.
@@ -425,7 +425,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 29, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 31, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }

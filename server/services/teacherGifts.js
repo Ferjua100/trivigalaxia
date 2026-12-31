@@ -85,6 +85,7 @@ export default function createTeacherGiftsService(ctx) {
       for (const userId of receivers) {
         const { lastInsertRowid } = sql.insert.run({ teacherId, userId, groupId: gift.groupId, coins: gift.coins, reason: gift.reason, requestId: gift.requestId, day, now });
         ctx.services.wallet.addCoins(userId, gift.coins, `gift:${gift.reason}`);
+        ctx.services.emotes?.earned(userId, 'ayudar');      // solo si el motivo es ese (docs/EMOTES.md §2)
         sent.push({ userId, id: Number(lastInsertRowid) });
       }
       return { given: receivers.length, coins: gift.coins, total: receivers.length * gift.coins };

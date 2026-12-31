@@ -11,7 +11,7 @@
 //   ERRORS · LEFT                                    códigos de error y por qué se sale de una mesa, con su frase
 //   LIMITS · RATES · TABLE_TIMES                     límites y tiempos de la mesa
 //   ANIM · eventMs                                   lo que tarda en verse cada suceso
-//   CALM_EMOTES                                      lo único que se puede mandar mientras alguien calcula
+//   CALM_EMOTES                                      los emojis que dan ánimos. Ya no lo usa ninguna pantalla de esta versión, pero sí las de la publicada: se queda mientras haya pestañas suyas abiertas
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 const SECOND = 1000, MINUTE = 60_000;
@@ -114,7 +114,7 @@ export const ERRORS = freezeAll({
   no_class: 'Para jugar necesitas estar en una clase. Pídele el código a tu profe.', other_class: 'Esa mesa es de otra clase.',
   other_table: 'En esa mesa juega quien ha puesto tu profe. Pregúntale cuál es la tuya.',
   class_wait: 'Se juega cuando tu profe abre las mesas.', class_off: 'Así lo ha puesto tu profe por ahora. ¡Hay más juegos!',
-  stale: 'La mesa ya ha cambiado.', emote_wait: 'Mientras calcula, solo ánimos.',
+  stale: 'La mesa ya ha cambiado.', emote_wait: 'Ese emote ahora no toca.',
 });
 /** Dos frases que no salen solas de su código. */
 export const ALREADY_ELSEWHERE = 'Ya estás en otra mesa. Recarga la página para volver.';          // already_in_room sin `details`: alguna de sus pestañas es de una versión anterior (§15)
@@ -168,7 +168,7 @@ export const TABLE_TIMES = freezeAll({
   stopMaxMs: 10 * MINUTE,            // parada por el profe: como mucho esto, por si se le olvida
   queueFull: 4, queueMs: 6 * SECOND, queueOtherMs: 20 * SECOND, queueNobodyMs: MINUTE,  // cola: con cuatro, ya; con menos, a los 6 s; hay gente en la otra; no hay nadie
   restartMaxMs: 15 * MINUTE, restartWaitMs: 30 * SECOND, resumeTurnMs: 10 * SECOND,     // al volver el servidor: más tarde se pierde; se espera a todos; lo que recupera quien jugaba
-  calmMs: 4 * SECOND,                // tras un fallo, solo ánimos durante este rato
+  calmMs: 4 * SECOND,                // la calma de los emotes: cuánto dura desde que se ha visto algo que le da rabia a alguien (docs/EMOTES.md §8)
 });
 export const CALM_EMOTES = Object.freeze(['👍', '💪', '❤️']);
 

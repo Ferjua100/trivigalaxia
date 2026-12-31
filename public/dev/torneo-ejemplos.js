@@ -237,7 +237,9 @@ const friends = {
 /* ------------------------------------------------------------------ */
 /* `room`: los duelos                                                   */
 /* ------------------------------------------------------------------ */
-const FACE = new Map(CLASS.people.people.map((person) => [person.id, person])), BLANK = { id: null, answered: false, answer: null, near: false, deadline: null, ready: false };
+const FACE = new Map(CLASS.people.people.map((person) => [person.id, person])), BLANK = { id: null, answered: false, answer: null, near: false, deadline: null, ready: false, moment: {} };
+/** Su momento, para los emotes: con la solución, calma para quien acierta si falla alguien; donde no se dice quién falla y en la última, siempre (docs/EMOTES.md §8). */
+const momentAt = ({ special, finals, teams }, n, total, others) => (special === 'eclipse' || finals || teams || n === total - 1 || others.some((own) => own[n] === 0) ? { calma: true } : {});
 /** Una sala de duelo a mitad de la pregunta `n` (desde 0). `who`: quiénes, en orden de asiento; `marks`: sus luces. */
 function duelRoom({ who = ['t1', 't25'], marks = [[1, 0], [1, 1]], n = 2, total = 5, q = 'pulpo', phase = 'question', answered = [], mine = null, right = true, paused = null, member = 'p1', emotes = false, away = [], ready = [], duel = {} }) {
   const seat = who.map((_, i) => `p${i + 1}`), ms = { countdown: 3_000, question: 20_000, reveal: 7_000, finished: 0 }[phase], shown = phase === 'question' || phase === 'reveal', ticking = !paused && phase !== 'finished', lit = Object.fromEntries(seat.map((id, i) => [id, marks[i] ?? []]));
@@ -251,7 +253,7 @@ function duelRoom({ who = ['t1', 't25'], marks = [[1, 0], [1, 1]], n = 2, total 
       results: phase === 'reveal' && member ? [{ id: member, correct: right, answer: mine }] : [],
       duel: { id: 'r1d1', rule: 'league', special: null, passes: who.length === 3 ? 2 : 1, questions: 5, lights, marks: lit, ready, tie: null, waiting: [], away, owners: null, bridge: null, finals: null, crowd: null, won: null, ...duel },
     },
-    ...(member && { you: { ...BLANK, id: member, answered: answered.includes(member), answer: answered.includes(member) ? mine : null, deadline: shown && ticking && phase === 'question' ? NOW + ms : null, ready: ready.includes(member) } }),
+    ...(member && { you: { ...BLANK, id: member, answered: answered.includes(member), answer: answered.includes(member) ? mine : null, deadline: shown && ticking && phase === 'question' ? NOW + ms : null, ready: ready.includes(member), ...(phase === 'reveal' && right && { moment: momentAt(duel, n, total, marks.filter((_, i) => seat[i] !== member)) }) } }),
   };
 }
 const three = { who: ['t2', 't14', 't13'], marks: [[1, 0], [1, 1], [0, 1]] }, tie = { n: 1, who: ['p1', 'p2'] };

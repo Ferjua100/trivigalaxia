@@ -25,7 +25,7 @@ export default async function privacidad(ctx) {
   const resumen = h('ul.privacidad-summary', { aria: { label: 'Resumen' } },
     [['perfil', 'Solo un apodo', 'Para jugar no se pide correo, nombre real ni teléfono. Basta un apodo inventado.'],
       ['escudo', 'Sin anuncios ni rastreadores', 'No hay publicidad, ni analítica de terceros, ni compras con dinero real.'],
-      ['online', 'Sin chat libre', 'Entre jugadores, emojis, frases y mensajes preparados. Escribir con sus palabras, solo en la misma clase, con el visto bueno del profe y si lo enciende.'],
+      ['online', 'Sin chat libre', 'Entre jugadores, dibujos («emotes»), frases y mensajes preparados. Escribir con sus palabras, solo en la misma clase, con el visto bueno del profe y si lo enciende.'],
       ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
       .map(([ico, t, d]) => h('li.privacidad-summary__item', h('span.privacidad-summary__icon', icon(ico, { size: null })), h('b', t), h('span', d))));
 
@@ -61,7 +61,7 @@ export default async function privacidad(ctx) {
         [b('El apodo'), ' que se inventa al crear el jugador y el ', b('curso'), ' (1.º a 6.º), para ajustar la dificultad.'],
         [b('La contraseña que elige el jugador y el código de recuperación'), ', guardados de forma que el juego puede comprobarlos, pero nadie puede volver a leerlos (tampoco quien aloja el juego).'],
         [b('La contraseña que pone un profe u otra persona adulta desde «Cuentas»'), ', además, cifrada de forma que ', b('sí se puede volver a ver'), ' en la Zona de adultos, por si al alumno se le olvida. En cuanto el jugador la cambia por una suya, esa copia se borra.'],
-        [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares, guías y demás colección, comodines, cofres y ayudas de los crucigramas.'],
+        [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares, guías, emotes (y cuáles lleva en su rueda) y demás colección, comodines, cofres y ayudas de los crucigramas.'],
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y los días que ha venido. De «El Gran Viaje», además, el mapa y los emblemas conseguidos.'],
         [b('Las partidas online a medias'), ', solo si el juego se actualiza mientras se juega: la sala se guarda unos minutos, con los apodos y por dónde iba cada uno, para poder seguirla al volver. Después se borra, y no va en las copias de seguridad.'],
         [b('Los crucigramas'), ': cuáles ha hecho y cómo le han salido, las letras que lleva en los que tiene a medias, y los que ha enviado o recibido de un amigo. Los enviados se borran solos unos días después de terminar o caducar.'],
@@ -123,7 +123,7 @@ export default async function privacidad(ctx) {
     bloque('online', 'Al jugar con otras personas',
       lista(
         ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, guía, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además los días que ha venido, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos, récords, crucigramas hechos y clásicos jugados) y si está conectado. Nadie ve ahí un nombre real, salvo que se haya usado como apodo.'],
-        [b('No hay chat libre'), ': en las salas solo hay emojis y frases ya preparadas, con límite de frecuencia.'],
+        [b('No hay chat libre'), ': en las salas solo hay dibujos animados («emotes») y frases ya preparadas, con límite de frecuencia. Los que manda cada cual no se guardan. En Ajustes se pueden ver quietos o no verlos.'],
         ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '.'],
         [b('Mensajes secretos'), ': a un amigo se le puede mandar un mensaje preparado. Escribir con sus propias palabras (24 letras como mucho) solo se puede ', b('entre amigos que están en la misma clase, con el visto bueno de su profe a los dos y si lo ha encendido'), '; viene apagado. Los mensajes de cariño, solo entre compañeros de clase. Un filtro frena muchos mensajes que hacen daño o dan datos personales, ', b('pero no todos'), ': por eso el profe puede leerlos, y quien recibe uno puede pulsar «Esto no me ha gustado»: deja de llegarle todo lo de esa persona.'],
         ['Entre amigos se pueden mandar ', b('crucigramas ya hechos'), ', sin ningún texto: el otro ve quién se lo envía y, cuando los dos lo han terminado, cómo le ha salido a cada uno (estrellas y ayudas) y un gesto ya preparado, si lo hay.'],

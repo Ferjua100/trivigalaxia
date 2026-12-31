@@ -8,7 +8,7 @@
 //   toMine(ctx, table)                    lo mismo, si se ha visto antes de pedir nada
 //   openRoom(ctx, config, { invite, ask, replace, game, group })   crea la sala y va a ella. invite: a quién se invita ya · ask: que se abra la ventana de invitar · game: 'cards' si no se dice · group: de qué clase, si el juego es de clase
 //   friendsOf(ctx) · stateOf(f) · STATE   los amigos, de más a menos disponibles · openInvite(env)   la ventana de invitar de la sala; con `env.mates`, solo esas amistades (en un juego de clase, las de esa clase)
-//   emoteBar(ctx, { variant, anchor })    gestos y frases → { el, show(msg), destroy() }
+//   emoteBar(ctx, { variant, anchor, avoid })   emotes y frases: la rueda y las burbujas de ui/emotes.js
 //   seeTutorial(ctx, kind, { specials })  abre «Cómo se juega» y apunta que ya lo ha visto. specials: también las cartas especiales
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, SkeletonRows, openModal, toast } from '/js/ui/index.js';
@@ -19,13 +19,13 @@ import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { tables } from '/js/online/tables-client.js';
-import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
-import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { roomEmotes, tableSends } from '/js/ui/emotes.js';
+import { CopyButton } from '/js/views/sala/comun.js';
 import { ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig, mergeConfig } from '/shared/clasicos/opciones.js';
 import { invitaAlLlegar, salaAparte } from './volver.js';
 
-export const claCss = () => Promise.all(['/js/art/art.css', '/css/views/clasicos.css', '/css/views/clasicos-sala.css', '/css/views/sala.css'].map((c) => useCss(c)));
+export const claCss = () => Promise.all(['/js/art/art.css', '/css/views/clasicos.css', '/css/views/clasicos-sala.css', '/css/views/sala.css', '/css/emotes-sala.css'].map((c) => useCss(c)));
 export const GAME = 'cards', SLUG = 'cartas';
 export const Back = ({ label = 'Volver', text = '', onClick }) => h('button.cla-volver', { type: 'button', class: { 'con-texto': !!text }, aria: { label }, dataset: { act: 'volver' }, 'on:click': onClick }, icon('flecha-atras', { size: null }), text ? h('span', text) : null);
 export const Bubble = (text) => h('p.cla-dice', text);
@@ -44,7 +44,7 @@ export function saveConfig(config) { try { localStorage.setItem(KEY, JSON.string
 /* ---------- entrar ---------- */
 export const NO_WIFI = 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.';
 /** Los que no son un fallo: se dicen, sin asustar. */
-const SOFT = ['tables_full', 'emote_wait', 'not_enough_players', 'wrong_phase', 'rate_limited', 'no_class', 'other_class', 'other_table', 'class_wait', 'class_off'];
+const SOFT = ['tables_full', 'not_enough_players', 'wrong_phase', 'rate_limited', 'no_class', 'other_class', 'other_table', 'class_wait', 'class_off'];
 export function enterError(ctx, e, go = ctx.navigate) {
   if (e?.code === 'already_in_room' && e.details?.code) {
     toast('Ya tienes una partida en marcha. ¡Te llevo a ella!', { type: 'info', id: 'clasicos' });
@@ -176,17 +176,15 @@ export async function seeTutorial(ctx, kind, { specials = false } = {}) {
   for (const key of fresh) await ctx.api.post('/me/flags', { key, value: true }).catch(() => {});
 }
 
-/* ---------- gestos y frases (no hay chat) ---------- */
-/** @param {(id: string) => Element|null} anchor  dónde sale el de cada persona */
-export function emoteBar(ctx, { variant = 'bar', anchor = () => null } = {}) {
-  const send = (kind, id) => tables.emote(kind, id).catch((e) => enterError(ctx, e));
-  const el = EmoteTray({ variant, onEmote: (i) => send('emote', EMOTES[i]), onPhrase: (i) => send('phrase', QUICK_PHRASES[i]) });
-  return {
-    el,
-    show({ from, kind, id }) {
-      floatEmote(anchor(from), { kind, i: (kind === 'phrase' ? QUICK_PHRASES : EMOTES).indexOf(id) }, tables.room?.people.find((p) => p.id === from)?.name);
-      if (from !== tables.room?.you.id) ctx.sfx.play('emote');
-    },
-    destroy() { el.close?.(); },
-  };
+/* ---------- emotes y frases (no hay chat) ---------- */
+/** @param {object} [o]  variant, anchor, avoid y soft, como en roomEmotes() */
+export function emoteBar(ctx, o) {
+  const { onEmote, onPhrase } = tableSends((...what) => tables.emote(...what).catch((e) => enterError(ctx, e)));
+  return roomEmotes({
+    get you() { return tables.room?.you; },
+    people: () => tables.room?.people ?? [],
+    emote: onEmote, phrase: onPhrase,
+    mute: tables.mute,
+    on(fn) { const offs = [tables.onRoom(fn), tables.on('muted', fn)]; return () => offs.forEach((off) => off()); },
+  }, { faceOf: avatarOf, ...o });
 }

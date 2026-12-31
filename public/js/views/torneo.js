@@ -23,7 +23,7 @@ const last = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'
 const keep = (config) => { try { localStorage.setItem(KEY, JSON.stringify(config)); } catch { /* modo privado */ } };
 
 export default async function view(ctx) {
-  await Promise.all([useScenes(), ...['/css/game.css', '/css/views/sala.css', '/css/views/torneo.css'].map((path) => useCss(path))]);      // el mismo orden que la sala (torneo-sala.js)
+  await Promise.all([useScenes(), ...['/css/game.css', '/css/views/sala.css', '/css/emotes-sala.css', '/css/views/torneo.css'].map((path) => useCss(path))]);      // el mismo orden que la sala (torneo-sala.js)
   soloHoja('/css/views/torneo.css');
   ctx.setTitle(TOURNAMENT_MODE.name);
   const body = h('div.tor-ami__cuerpo'), foot = h('footer.tor-pie');

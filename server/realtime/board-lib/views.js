@@ -9,10 +9,21 @@
 import { BOARD_MODE, S2C } from '../../../shared/tablero/online.js';
 import { LEVERS, TRAIN_HOME, leverSides, trainRound, whaleStops } from '../../../shared/tablero/mecanicas.js';
 import { describePacks } from '../lib/config.js';
+import { momentOf, mutedView } from '../lib/emotes.js';
 import { liveSpec, specFor } from './round.js';
 
 export const activePlayers = (room) => [...room.players.values()].filter((player) => !player.left);
 export const isPlaying = (room) => ['map', 'playing', 'paused'].includes(room.phase);
+/**
+ * Mientras se ve la solución, ¿hay calma para esa persona? En la del turno la ven todos y se sabe si quien juega ha acertado: la hay, para los demás, si ha fallado. En la ballena
+ * y en los minijuegos quién falla no se dice (§4.5): la hay para quien no ha fallado, haya fallado alguien o no, que si no la rueda se lo chivaría.
+ */
+const CALM = Object.freeze({
+  solucion: ({ question, players, turn }, id) => question.right === false && players[turn].id !== id && !players[turn].gone,
+  'ballena-segunda': ({ whale }, id) => whale.right.includes(id),
+  'ballena-elige': ({ whale }, id) => whale.right.includes(id),
+  'mini-solucion': ({ mini }, id) => mini.well?.[id] !== false,
+});
 
 export function createViews(hub) {
   const { ctx } = hub;
@@ -131,7 +142,7 @@ export function createViews(hub) {
   }
 
   function youView(room, member) {
-    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code) };
+    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code), moment: emoteMoment(room, member), ...mutedView(member, activePlayers(room)) };
     const { game } = room, index = game?.players.findIndex((p) => p.id === member.id) ?? -1;
     if (index < 0) return you;
     return {
@@ -159,5 +170,8 @@ export function createViews(hub) {
     };
   }
 
-  return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt };
+  /** El momento de esa persona, para los emotes (lib/emotes.js). */
+  const emoteMoment = (room, member) => momentOf(room, member, activePlayers(room), room.phase === 'playing' && CALM[room.game.phase]?.(room.game, member.id));
+
+  return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt, emoteMoment };
 }

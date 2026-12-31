@@ -39,7 +39,6 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
 .cruc-pie { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem .9rem; margin-inline: calc(var(--gutter) * -1); padding: .7rem var(--gutter) calc(.8rem + var(--safe-b, 0px)); background: linear-gradient(180deg, transparent, #0C2E38 30%); }
 .cruc-pie__aviso { margin: 0; text-align: right; font: 700 var(--fs-md)/1.2 var(--font-body); }
 @media (max-width: 63.99rem) { .cruc-pie { grid-template-columns: auto minmax(0, 1fr); } .cruc-pie__aviso { grid-column: 1 / -1; grid-row: 1; text-align: center; } .cruc-pie__boton > .btn { width: 100%; } }
-.cruc :is(.sala-tray__emote, .sala-tray__phrase), .cruc-juego :is(.sala-tray__emote, .sala-tray__phrase) { flex: none; }
 
 /* ---------- jugando ---------- */
 .cruc-cab-sala { min-width: 0; gap: .5rem; }
@@ -51,8 +50,8 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
 .cruc-corredor small { flex: none; font: 600 var(--fs-md)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .cruc-corredor.es-meta { box-shadow: inset 0 0 0 3px #FFD23F, 0 .15rem .35rem rgba(0, 0, 0, .35); } .cruc-corredor.es-fuera { opacity: .5; }
 .cruc-reloj { flex: none; font-variant-numeric: tabular-nums; } .cruc-reloj b { display: inline-block; min-width: 4ch; contain: content; text-align: center; } .cruc-reloj > svg { width: 1.3rem; height: 1.3rem; } .cruc-reloj.es-poco { background: #C2263F; }
-.cruc-cab-sala .sala-tray { flex: none; } .cruc-cab-sala .sala-tray__toggle { width: 2.85rem; height: 2.85rem; }
-.cruc-cab-sala .sala-tray--compact .sala-tray__body { z-index: 9; top: calc(100% + .5rem); bottom: auto; right: 0; width: min(26rem, calc(100vw - 1.4rem)); transform-origin: 95% 0; } .cruc-cab-sala .sala-tray--compact .sala-tray__emotes { flex-wrap: wrap; justify-content: center; }
+.cruc-cab-sala .sala-tray { flex: none; } .cruc-cab-sala .sala-tray__toggle { width: max(44px, 2.85rem); height: max(44px, 2.85rem); }
+.cruc-cab-sala .sala-tray--compact .sala-tray__body { z-index: 9; top: calc(100% + .7rem); bottom: auto; right: 0; margin: 0; transform-origin: 95% 0; }
 .cru-partida > .cruc-cab-sala { z-index: 4; }
 @media (max-width: 47.99rem) and (max-aspect-ratio: 5/4) {
   .cruc-cab-sala { flex-wrap: wrap; } .cruc-corredores { order: 5; flex: 1 0 100%; } .cruc-cab-sala .cruc-reloj { margin-left: auto; }
@@ -102,6 +101,6 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
   .cruc-sala-final .cruc-con-final .cru-secreta__acciones { grid-column: 1 / -1; grid-row: 7; } .cruc-sala-final .cruc-con-final .cru-secreta__acciones::before { display: block; }
   .cruc-sala-final .cruc-con-final .cru-secreta__acciones .btn--lg { font-size: var(--fs-md); min-height: 2.9rem; }
   .cruc-sala-final .cruc-final__extras { grid-row: 6; grid-column: 1 / -1; }
-  .cruc-sala-final .sala-tray--bar > .sala-tray__emotes { display: none; } .cruc-sala-final .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; }
+  .cruc-sala-final .sala-tray--bar > .sala-tray__emotes, .cruc-sala-final .sala-tray__ancho { display: none; } .cruc-sala-final .sala-tray--bar .sala-tray__estrecho { display: inline; }
   .cruc-sala-final .cruc-puestos { gap: .25rem; } .cruc-sala-final .cruc-final { gap: .4rem; }
 }

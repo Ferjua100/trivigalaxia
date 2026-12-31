@@ -2,6 +2,7 @@
 //
 //   report(data)          guarda ese dibujo → 'new' | 'twice' (ya lo había avisado alguien) | 'full' (esa persona tiene demasiados sin mirar)
 //   count(clase, partida?)
+//   pending(profe)        { total, group: { id, name } } de todas sus clases, con la del más nuevo; null si no hay ninguno. Es notices.drawReports de GET /api/me
 //   list(clase)           { total, notes }: los 20 más nuevos, con `now` si esa partida sigue
 //   see(clase, id)        «Visto. Borrar el aviso» → cuántos quedan. Si ya no estaba (otra pestaña), no es un fallo
 //   purge()               fuera los de hace más de 15 días
@@ -14,6 +15,8 @@ export function createNotes(ctx) {
     add: db.prepare('INSERT OR IGNORE INTO draw_reports (group_id, user_id, by_id, game_id, sheet, sign, word, log, created_at) VALUES (@group, @user, @by, @game, @sheet, @sign, @word, @log, @now)'),
     mine: db.prepare('SELECT COUNT(*) FROM draw_reports WHERE group_id = ? AND by_id = ?').pluck(),
     count: db.prepare('SELECT COUNT(*) FROM draw_reports WHERE group_id = ? AND (? IS NULL OR game_id = ?)').pluck(),
+    pending: db.prepare(`SELECT g.id, g.name, COUNT(*) OVER () AS total FROM draw_reports r JOIN class_groups g ON g.id = r.group_id
+      WHERE g.teacher_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT 1`),
     // con el nombre que le ha puesto su profe en la clase; quien ya no está en ella, con el suyo
     list: db.prepare(`SELECT r.*, COALESCE(NULLIF(a.alias, ''), u.username) AS name, COALESCE(NULLIF(b.alias, ''), w.username) AS byName
       FROM draw_reports r JOIN users u ON u.id = r.user_id LEFT JOIN users w ON w.id = r.by_id
@@ -36,6 +39,10 @@ export function createNotes(ctx) {
     report(data) {
       if (sql.mine.get(data.group, data.by) >= EACH) return 'full';
       return sql.add.run({ sign: null, ...data, now: ctx.now() }).changes ? 'new' : 'twice';
+    },
+    pending(teacher) {
+      const row = sql.pending.get(teacher);
+      return row ? { total: row.total, group: { id: row.id, name: row.name } } : null;
     },
     list: (group) => ({
       total: count(group),

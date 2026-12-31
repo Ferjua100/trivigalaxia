@@ -1,7 +1,7 @@
 // Clásicos · DIBUJA Y ADIVINA · LA MESA (docs/DIBUJA.md §14.1 y §14.2). La monta views/clasicos-sala.js, con la forma de las otras dos.
 //
 //   mountDibuja(host, live) → { update(room), end(room) → Promise, emote(msg), destroy() }
-//     live: { act(jugada), emote(kind, id), tell(lámina), me({ team, draws, how }), mute(id, sí), here(), finish(), leave(), settings, sfx, ws }
+//     live: { act(jugada), emote(kind, id, { em }), tell(lámina), me({ team, draws, how }), mute(id, sí), here(), finish(), leave(), settings, sfx, ws }
 //       act → Promise: el `tb_room` o el `tb_did` que contesta, o null si llegaba tarde · ws: la conexión, para createRed(ws) · leave: preguntar y salir es de la sala
 //     update    con cada `tb_room` de la partida en marcha (`playing` o `paused`), jugando o mirando
 //     end       con el de `finished`: se cumple cuando ya se ha visto el último dibujo y se puede pasar al final
@@ -20,6 +20,7 @@ import { confetiEl, dadoEl, reglaEl, tallerEl } from '/js/art/clasicos/dibuja.js
 import { caminoAlto, caminoEl, tiraEl } from '/js/art/clasicos/dibuja-camino.js';
 import { COLORS, sheetId } from '/shared/clasicos/dibuja/tinta.js';
 import { TABLE_TIMES } from '/shared/clasicos/online.js';
+import { CLAP, emoteBubbles, emotesSwitch, tableSends } from '/js/ui/emotes.js';
 import { MATERIAS, abrirAvisar, abrirAyuda, cartelDe, createAviso, createVoice, faltan, gestosEl, globoEl, leer, sucesoDe, turnoDe } from './avisos.js';
 import { mountLamina } from './lamina.js';
 import { mountLienzo } from './lienzo.js';
@@ -84,7 +85,7 @@ export function mountDibuja(host, live) {
   let snooze = 0, guardUntil = 0, spoken = '', lastTurn = '', lastCartel = '', idleSaid = '', soundSeen = '';
   let typed = '';                                           // lo último que he dicho, como lo he escrito
   let held = null, heldTimer = 0;                           // la palabra que espera por ir demasiado deprisa
-  let modal = null, panel = null, globoTimer = 0;
+  let modal = null, panel = null;
   const now = () => Date.now() + (Number.isFinite(skew) ? skew : 0), calm = () => reducedMotion() || document.hidden;
   const act = (type, more = {}) => Promise.resolve(live.act({ type, n: v.s.n, ...more })).catch((e) => { if (e?.code !== 'late' && e?.code !== 'not_now') toast(e?.message || 'No ha llegado. Prueba otra vez.', { type: 'error', id: 'dibuja' }); return null; });
   const show = (text, ms) => { aviso.show(text, ms); voice.say(text); };
@@ -221,14 +222,14 @@ export function mountDibuja(host, live) {
     for (const [cls, yes] of [['es-antes', one === 'antes'], ['es-voz', v.aloud && one === 'dibuja'], ['es-duo', v.duo && one === 'dibuja'], ['es-fichas', tiles], ['es-pausa', v.paused]]) el.classList.toggle(cls, yes);
 
     /* arriba */
-    const others = visibles(), emotes = Boolean(you) && !v.drawing && !(s.phase === 'draw' && (you.got || you.secret || you.knows));
+    const others = visibles(), moment = momento(), emotes = emotesOn && moment.solo !== 'nada';
     areas.cab.set([
       ['salir', () => botonEl('Salir de la partida', iconNode('back'), { onClick: () => live.leave() })], ['hueco', () => globo],
       others.length ? ['avisar', () => botonEl('Avisar de este dibujo', [icon('bandera', { size: null }), 'Avisar'], { cls: 'con-texto', onClick: avisar })] : null,
       ['ayuda', () => botonEl('Cómo se juega', '?', { onClick: ayuda })],
-      emotes ? [`gestos:${s.phase === 'roll'}`, () => { const b = botonEl(s.phase === 'roll' ? 'Gestos y frases' : 'Dar ánimos', h('span.emoji', '😄'), { cls: 'es-gesto', onClick: gestos }); b.setAttribute('aria-expanded', 'false'); return b; }] : null,
+      emotes ? [`gestos:${moment.solo ?? ''}`, () => { const b = botonEl(moment.solo ? 'Dar ánimos' : 'Emotes y frases', h('span.emoji', '😄'), { cls: 'es-gesto', onClick: gestos }); b.setAttribute('aria-expanded', 'false'); return b; }] : null,
     ]);
-    if (!emotes) cierraPanel();
+    if (emotes) panel?.el.update(moment); else cierraPanel();
     const { who, ...plain } = turno;
     areas.turno.set([[`turno:${JSON.stringify([plain, who?.id, flash?.key])}`, () => turnoEl({ ...plain, art: plain.art?.() ?? null, cara: who ? caraEl(who) : null })]]);
 
@@ -435,28 +436,39 @@ export function mountDibuja(host, live) {
       draws: v.you?.draws, onDraws: seated && v.you.pencil && !v.duo ? (on) => act('draws', { on }).then(fail) : null,
     });
   }
+  /**
+   * El de la rueda. A quien acaba de pillar la palabra en secreto no le llega instantánea, para que nadie lo note: hasta la siguiente se cuenta aquí (docs/EMOTES.md §8).
+   * Un servidor anterior no lo manda, y tiene la misma regla.
+   */
+  function momento() {
+    const { you, s: { phase } } = v, knows = phase === 'draw' && you && (you.got || you.secret || you.knows);
+    if (!you || you.secret && knows) return { solo: 'nada' };
+    return v.room.you.moment ?? (v.drawing || knows ? { solo: 'nada' } : phase === 'roll' ? {} : { solo: 'animos' });
+  }
+  const mandaEmote = (...what) => { Promise.resolve(live.emote(...what)).catch((err) => err?.message && show(err.message)); };
   function gestos(e) {
     if (panel) { cierraPanel(); return; }
-    const button = e.currentTarget, calmOnly = v.s.phase !== 'roll', people = v.near.filter((p) => p.seat !== v.me);
-    panel = { button, el: gestosEl({ calm: calmOnly, people, muted, onSend: (kind, id) => { live.emote(kind, id); cierraPanel(); }, onMute: (p, on) => { if (on) muted.add(p.id); else muted.delete(p.id); Promise.resolve(live.mute(p.id, on)).catch(() => {}); } }) };
+    const button = e.currentTarget, people = v.near.filter((p) => p.seat !== v.me);
+    panel = { button, el: gestosEl({ moment: momento(), now, people, muted, emote: (...what) => { cierraPanel(); mandaEmote(...what); }, onMute: (p, on) => { if (on) { muted.add(p.id); globos.clearAll(); } else muted.delete(p.id); Promise.resolve(live.mute(p.id, on)).catch(() => {}); } }) };
     button.setAttribute('aria-expanded', 'true');
     el.append(panel.el); panel.el.querySelector('button').focus({ preventScroll: true });
   }
   function cierraPanel() {
     if (!panel) return false;
     const { el: box, button } = panel, had = box.contains(document.activeElement);
-    panel = null; box.remove(); button.setAttribute('aria-expanded', 'false');
+    panel = null; box.destroy(); button.setAttribute('aria-expanded', 'false');
     if (had) { if (button.isConnected && el.dataset.escena !== 'adivina') button.focus({ preventScroll: true }); else foco(); if (document.activeElement === document.body) foco(); }
     return true;
   }
   offs.push(on(document, 'pointerdown', (e) => { if (panel && !panel.el.contains(e.target) && !panel.button.contains(e.target)) cierraPanel(); }));
 
-  function emote({ from, kind, id }) {
-    const p = v?.room.people.find((x) => x.id === from) ?? v?.room.watching?.find?.((x) => x.id === from);
-    if (!p || muted.has(from) || (kind !== 'emote' && kind !== 'phrase')) return;
-    clearTimeout(globoTimer); mount(globo, globoEl(p.seat === null || p.seat === undefined ? p : v.P[p.seat] ?? p, id, kind));
-    globoTimer = setTimeout(() => globo.replaceChildren(), GLOBO_MS);
-  }
+  const quien = (id) => { const p = v?.room.people.find((x) => x.id === id) ?? v?.room.watching?.find?.((x) => x.id === id); return v?.P[p?.seat] ?? p; };
+  const globos = emoteBubbles({
+    one: true, named: true, ms: GLOBO_MS, muted: (id) => !quien(id) || muted.has(id), me: () => v?.room.you.id, name: (id) => quien(id)?.name, moment: () => (v?.you ? momento() : null), clap: (to) => tableSends(mandaEmote).onEmote({ ...CLAP, to }),
+    avoid: '.dib__hoja, .dib__turno, .dib__medio > *, .dib__pie, .dib-gestos', anchor: () => globo, make: (text, kind, id) => globoEl(quien(id), text, kind),
+  });
+  let emotesOn = true;
+  offs.push(emotesSwitch((yes) => { emotesOn = yes; if (v) pinta(); }));
 
   /* ═════════ el reloj ═════════ */
 
@@ -549,9 +561,9 @@ export function mountDibuja(host, live) {
   const wait = (ms) => new Promise((done) => { release = done; releaseTimer = setTimeout(done, Math.max(0, ms - 60)); });
 
   return {
-    update, end, emote,
+    update, end, emote: (msg) => { globos.show(msg); },
     destroy() {
-      dead = true; clearInterval(timer); clearTimeout(answerTimer); clearTimeout(heldTimer); clearTimeout(globoTimer); clearTimeout(releaseTimer); release?.();
+      dead = true; clearInterval(timer); clearTimeout(answerTimer); clearTimeout(heldTimer); globos.destroy(); panel?.el.destroy(); clearTimeout(releaseTimer); release?.();
       modal?.close(); offs.forEach((off) => off?.()); sizes.disconnect(); aviso.hide(); voice.stop();
       for (const a of Object.values(areas)) a.destroy();
       red.destroy(); document.documentElement.classList.remove('sin-atras'); el.remove();

@@ -17,6 +17,7 @@ import * as C from '../shared/clasicos/calculo.js';
 import { LIMITS, MOMENTS, S2C, TABLE_TIMES, eventMs } from '../shared/clasicos/online.js';
 import { defaultConfig, mergeConfig, rulesOf, variantOf } from '../shared/clasicos/opciones.js';
 import { PRIZES, calcPrize } from '../shared/clasicos/premios.js';
+import { cardsCalm, noteCalm, tableMoment } from '../server/realtime/tables-lib/calm.js';
 import cards from '../server/realtime/tables-lib/games/cards.js';
 import { createRng } from '../server/lib/rng.js';
 import { emptyRewards } from '../server/services/rewards.js';
@@ -168,14 +169,17 @@ export function mesaDeMentira({ seed, n = 4, config = {}, host = 'p1', watching 
     rnd, config: merged.config, people, host, watching, wins: people.map((_, i) => wins[i] ?? 0), quick, phase: 'lobby', now: NOW, startedAt: NOW, seq: 3 + n, turnSeq: 0, state: null, clock: null, windows: new Map(), events: [], animMs: 0,
     lock: 0, alarmAt: null, roundKey: null, resting: people.map(() => false), away: people.map(() => false), alone: null, left: 0, again: [],
   };
-  const over = () => juego.over(t.state);
+  const over = () => juego.over(t.state), sitting = people.map(({ id, seat }) => ({ key: id, seat })), gone = (seat) => Boolean(t.state?.r.gone[seat]);
+  /** Lo que mira la calma de los emotes (tables-lib/calm.js), con los nombres de una mesa de verdad. */
+  const calmRoom = { hurt: {}, ended: null, get phase() { return t.phase; }, engine: { t: { n, get state() { return t.state; } }, over } };
   /** El único sitio donde cambia: como en §5.5, `seq` sube siempre y `turnSeq`, con las jugadas de turno o si cambia a quién se espera. */
   function settle(out, turn) { change(out, turn); onChange(table); }
   function change({ state, events }, turn) {
-    const before = t.clock, end = juego.over(state), w = end ? null : juego.waiting(state);
+    const before = t.clock, was = t.state, end = juego.over(state), w = end ? null : juego.waiting(state);
     if (before && w && (w.seat !== before.seat || w.kind !== before.kind)) turn = true;
     Object.assign(t, { state, events, seq: t.seq + 1, turnSeq: t.turnSeq + (turn ? 1 : 0), animMs: events.reduce((ms, e) => ms + juego.animMs(e), 0) });
     t.lock = Math.max(t.lock, t.now) + t.animMs;
+    noteCalm(calmRoom, cardsCalm, sitting, events, was, t.lock + TABLE_TIMES.calmMs);
     if (end) return void Object.assign(t, { phase: 'finished', clock: null, alarmAt: null, alone: null }, t.windows.clear());
     const key = juego.roundKey(state);
     if (key !== t.roundKey) { t.roundKey = key; const ms = juego.alarmAt(state, { calm: t.config.pace === 'calm' }); t.alarmAt = ms === null ? null : t.lock + ms; }
@@ -231,7 +235,7 @@ export function mesaDeMentira({ seed, n = 4, config = {}, host = 'p1', watching 
         t: S2C.room, ...(rid && { rid }), now: t.now, code: 'KM7RT', game: juego.id, phase: t.phase, seq: t.seq, turnSeq: t.turnSeq, quick: t.quick, config: { ...t.config }, host: t.host,
         people: people.map(({ grade: _, ...p }, i) => ({ ...p, connected: !t.away[i], resting: t.resting[i], again: t.again[i] ?? null, wins: t.wins[i] + (end?.winners.includes(i) ? 1 : 0) })), watching: t.watching.map((p) => ({ ...p, again: false })),
         clock: t.clock && clockFor(t.clock, seat), windows: [...t.windows].filter(([, w]) => !w.quiet || w.seat === seat).map(([key, w]) => ({ key, seat: w.seat, from: w.from, until: w.until })), alarmAt: t.phase === 'paused' ? null : t.alarmAt, alone: t.alone,
-        events: t.events.map((e) => juego.showEvent(e, seat)).filter(Boolean), animMs: t.animMs, you: { id, seat, host: id === t.host, calcLevel: t.config.calc && me ? me.grade : null, muted: [] },
+        events: t.events.map((e) => juego.showEvent(e, seat)).filter(Boolean), animMs: t.animMs, you: { id, seat, host: id === t.host, calcLevel: t.config.calc && me ? me.grade : null, muted: [], ...(me && { moment: tableMoment(calmRoom, cardsCalm, sitting.filter((p) => !gone(p.seat)), sitting[seat], t.now) }) },
         state: t.state && juego.view(t.state, seat), final: end && final(end, seat),
       };
     },

@@ -23,6 +23,7 @@ import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { guideEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { GuideSays } from '/js/ui/guides.js';
 import { guideNews } from '/js/online/guide-news.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
 import { LADDER } from '/shared/constants.js';
@@ -311,7 +312,7 @@ export default async function resultados(ctx) {
         if (record && !R.seen && rec.newBest) { ctx.particles.starBurst(record, { count: 14 }); ctx.sfx.play('achievement'); }
         if (dropped || rewardsEmpty(rw)) markResultSeen(s.gameId);
         if (showSequence) { sequenceBusy = true; await wait(calm ? 300 : 900, signal); await playRewards(true); }
-        if (!R.seen && !dropped && !signal.aborted) await guideNews(rw);
+        if (!R.seen && !dropped && !signal.aborted) { await guideNews(rw); await emoteNews(rw, { signal }); }
         sequenceBusy = false;
         await checkBreak();
       } catch (e) { sequenceBusy = false; if (!aborted(e)) console.warn('[resultados]', e); }

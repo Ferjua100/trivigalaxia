@@ -9,6 +9,7 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, RewardChips, iconNode, showRewards } from '/js/ui/index.js';
 import { createGuide, guideEl } from '/js/art/index.js';
 import { line } from '/js/art/guias/frases/index.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { isBigReward } from '/js/views/inicio/comun.js';
 import { podiumEl } from '/js/art/clasicos/portada.js';
@@ -75,7 +76,7 @@ export function ChessFinal(env, { live = false } = {}) {
   const recap = moves ? h('section.cla-panel.fi-repaso', site, h('div.fi-t', h('h2', seat === null ? 'La partida' : 'Tu partida'), good.length ? h('ul', good.map((x) => h('li', h('span', { aria: { hidden: 'true' } }, piezaEl(x.piece, { title: false })), h('b', x.text)))) : h('p.cla-fino', 'Se puede ver paso a paso.')), h('div.fi-b', see)) : null;
 
   /* ---------- ¡Otra! ---------- */
-  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => el.querySelector(`.cla-podio, [data-id="${id}"]`) });
+  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => (final.winners.some((s) => person(s)?.id === id) ? podium : null), avoid: '.cla-final h1, .fi-tab, .cla-premio__dice' });
   // En una mesa de torneo (`room.batch`, docs/TORNEO-AJEDREZ.md §7.1) no hay «¡Otra!»: en su sitio va lo que ha sacado («+1 punto»; con el cuadro hecho, `env.batch.wins`: «3 partidas
   // ganadas») y se sigue con el torneo (`env.batch.go`, o salir). env.batch: { wins?: number, go?: () => void }
   const batch = first.batch ? env.batch ?? {} : null, got = !batch ? '' : Number.isInteger(batch.wins) ? `${batch.wins} ${batch.wins === 1 ? 'partida ganada' : 'partidas ganadas'}` : won ? '+1 punto' : draw ? '+½ punto' : '';
@@ -117,7 +118,7 @@ export function ChessFinal(env, { live = false } = {}) {
   ctx.timeout(async () => {
     if (dead || !rewards || !live) return;
     if (isBigReward(rewards)) await showRewards({ ...rewards, coins: 0, xp: 0 }, { signal: news.signal, title: '¡Y además…!', before: await walletBefore });
-    if (!dead && !news.signal.aborted) guideNews(rewards, { signal: news.signal });
+    if (!dead && !news.signal.aborted) { await guideNews(rewards, { signal: news.signal }); emoteNews(rewards, { signal: news.signal }); }
   }, 2600);
   const played = (env.streak = live ? (env.streak ?? 0) + 1 : env.streak ?? 1);
   if (played === LIMITS.breakAfter) ctx.timeout(() => { if (!dead) mount(said, Bubble('¡Qué rato más bueno! ¿Un descansito?')); }, 3200);

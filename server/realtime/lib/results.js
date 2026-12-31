@@ -7,6 +7,7 @@ import { distributionOf } from '../../lib/answerStats.js';
 import { toIso } from '../../lib/dates.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { ONLINE_RULES } from './config.js';
+import { rankEnded } from './emotes.js';
 import { rankPlayers, teamStandings } from './views.js';
 
 const PERFECT_MIN_QUESTIONS = 8; // igual que en las partidas individuales (ECONOMY.coinsPerfectGame)
@@ -254,12 +255,18 @@ export function createResults(hub) {
       podium: lines.filter((line) => !line.left).slice(0, 3).map((line) => line.playerId),
       winnerTeam: teams?.find((team) => team.place === 1)?.id ?? null,
     };
+    placeAll(room, ranking, teams);
     persistMatch(room, ended, lines);
     if (room.mode === 'class' && room.host && room.host.userId !== null) room.reportId = saveReport(room, ended, lines, teams);
     for (const player of room.players.values()) ctx.services.presence?.donePlaying(player.userId, room.code);
     hub.engine.setPhase(room, 'finished');
     linger(room, room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs);
     hub.broadcastRoom(room);
+  }
+
+  /** Cómo queda cada cual, para que nadie se burle de nadie (lib/emotes.js): se llama ya al corregir la última, que es cuando se sabe quién gana, y al terminar. */
+  function placeAll(room, ranking = rankPlayers(room), teams = teamStandings(room)) {
+    rankEnded(room, ranking.map((player, i) => [player, teams?.find(({ id }) => id === player.team)?.place ?? i + 1]));
   }
 
   /** La sala terminada se queda abierta este rato, para ver el final o pedir otra partida. */
@@ -297,5 +304,5 @@ export function createResults(hub) {
     persistMatch(room, 'abandoned', rankPlayers(room).map((player, i) => resultLine(player, i + 1, played)));
   }
 
-  return { finish, linger, penalizeLeaver, persistAbandoned };
+  return { finish, placeAll, linger, penalizeLeaver, persistAbandoned };
 }

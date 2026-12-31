@@ -95,6 +95,18 @@ test('a los 15 días se van solos, y no antes; las palabras, al año', async () 
   srv.db.prepare('DELETE FROM draw_words').run(); clear();
 });
 
+test('en el inicio del profe: cuántos hay entre todas sus clases y la del más nuevo; a los alumnos y a otro profe, nada', async () => {
+  const told = async (p) => (await p.client.get('/api/me')).body.notices.drawReports;
+  assert.equal(await told(teacher), null);
+  const second = Number(srv.db.prepare("INSERT INTO class_groups (teacher_id, name, color, code, grade, created_at, updated_at) VALUES (?, '4.º B', 'verde', 'CUARTO', 4, 0, 0)").run(teacher.id).lastInsertRowid);
+  say({ group: second, game: 'otra' }); say();
+  srv.db.prepare('UPDATE draw_reports SET created_at = created_at - 60000 WHERE group_id = ?').run(group);
+  assert.deepEqual(await told(teacher), { total: 2, group: { id: second, name: '4.º B' } });
+  assert.deepEqual([await told(ana), await told(leo), await told(other)], [null, null, null]);
+  clear(); srv.db.prepare('DELETE FROM class_groups WHERE id = ?').run(second);
+  assert.equal(await told(teacher), null);
+});
+
 test('se borra la cuenta de quien avisó: queda sin su nombre; la de quien dibujó: se va el aviso', async () => {
   const [boo, tom] = await srv.players(2);
   say({ user: tom.id, by: boo.id }); say({ user: eva.id, by: boo.id, sheet: '5.0' });

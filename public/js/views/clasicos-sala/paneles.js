@@ -1,17 +1,16 @@
 // Clásicos · LO QUE SALE ENCIMA DE LA MESA (contrato: docs/CLASICOS.md §10.4 y §12). Un panel cada vez, con el foco dentro y vuelta a la mano al cerrarse.
 //
 //   createPanels(capa, { back }) → { set(clave, hacer), key, tick(ahora), clear() }     `clave`: mientras no cambie, el panel no se toca. back(): devuelve el foco
-//     hacer() → { el, focus?, cancel?, open?, tick?(ahora), destroy? }     cancel: se puede cerrar con Esc o tocando fuera · open: deja tocar la mesa de alrededor
+//     hacer() → { el, focus?, cancel?, open?, tick?(ahora), update?(room), destroy? }     cancel: se puede cerrar con Esc o tocando fuera · open: deja tocar la mesa de alrededor
 //   timeBar({ endsAt, ms, seconds }, ahora) → { el, tick(ahora), destroy() }         la barra que se gasta (`endsAt` y `ahora`, hora del servidor)
 //   colorPanel · doubtPanel · goodPanel · failPanel · swapPanel · catchPanel · alonePanel · restPanel · roundPanel · gesturePanel · mutePanel     cada uno devuelve su nodo
 import { h, focusables, reducedMotion } from '/js/core/dom.js';
 import { keys } from '/js/core/keys.js';
 import { Button, iconNode } from '/js/ui/index.js';
+import { EmoteWheel, tableSends } from '/js/ui/emotes.js';
 import { anyModalOpen } from '/js/ui/modal.js';
 import { avatarWithFrame, createGuide, icon } from '/js/art/index.js';
 import { COLORS, COLOR_NAMES, card } from '/shared/clasicos/cartas.js';
-import { CALM_EMOTES } from '/shared/clasicos/online.js';
-import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
 import { COLOR_ART, cartaEl, formaEl, reversoEl } from '/js/art/clasicos/cartas.js';
 import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
 import { join, plural, sayOp, whole, opCls } from './voz.js';
@@ -28,7 +27,7 @@ export function createPanels(layer, { back = () => {} } = {}) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   layer.addEventListener('click', (e) => { if (e.target === layer) now?.cancel?.(); });
-  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; now.cancel(); } }, { base: true });
+  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; const { cancel, from } = now; cancel(); from?.focus({ preventScroll: true }); } }, { base: true });
   return {
     get key() { return key; },
     get open() { return now !== null; },
@@ -136,16 +135,13 @@ export function roundPanel({ room, bar }) {
   return { el, focus: el };
 }
 
-/* ───────── gestos ───────── */
-/** `calm`: mientras alguien calcula y un ratito después de un fallo, solo ánimos (lo aplica el servidor). */
-export function gesturePanel({ onSend }) {
-  const emojis = EMOTES.map((e) => h('button.cmp-gestos__e', { type: 'button', dataset: { id: e }, 'on:click': () => onSend('emote', e) }, h('span.emoji', e))), phrases = QUICK_PHRASES.map((t) => h('button.cmp-gestos__f', { type: 'button', dataset: { id: t }, 'on:click': () => onSend('phrase', t) }, t));
-  const note = h('p.cmp-gestos__calma', 'Mientras calcula, solo ánimos.'), box = h('div.cmp-gestos__frases', phrases);
-  const el = panel('cmp-gestos', 'Gestos y frases', h('div.cmp-gestos__emojis', emojis), note, box);
-  let was = null;
-  return { el, focus: emojis[0], calm(on) { if (on === was) return; was = on; box.hidden = on; note.hidden = !on; for (const b of emojis) b.hidden = on && !CALM_EMOTES.includes(b.dataset.id); if (on && document.activeElement?.closest?.('[hidden]')) emojis[0].focus({ preventScroll: true }); } };
+/* ───────── emotes ───────── */
+/** @param {{ moment?: object, now: () => number, emote: (kind: string, id: string, more?: object) => void }} o  moment: `you.moment` · now: la hora del servidor */
+export function gesturePanel({ moment, now, emote }) {
+  const wheel = EmoteWheel({ variant: 'panel', moment, now, ...tableSends(emote) });
+  return { el: panel('cmp-gestos', 'Emotes y frases', wheel), focus: wheel.querySelector('button'), update: (room) => wheel.update({ moment: room.you.moment }), destroy: () => wheel.destroy() };
 }
 export function mutePanel({ person, muted, onMute }) {
   return panel('cmp-persona', person.name, face(person, 'is-grande'), h('h2', person.name), person.level ? h('p', `Nivel ${person.level}`) : null,
-    Button({ label: muted ? `Volver a ver los gestos de ${person.name}` : `No ver los gestos de ${person.name}`, icon: muted ? 'sound' : 'mute', variant: 'secondary', block: true, onClick: onMute, attrs: { 'data-act': 'silenciar' } }));
+    Button({ label: muted ? `Volver a ver los emotes de ${person.name}` : `No ver los emotes de ${person.name}`, icon: muted ? 'sound' : 'mute', variant: 'secondary', block: true, onClick: onMute, attrs: { 'data-act': 'silenciar' } }));
 }

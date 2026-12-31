@@ -2,7 +2,9 @@
 // está aquí. En Eclipse, de cada rival no va ni una luz hasta el final; en la Gran Final solo van los finalistas y quien mira; y en la
 // Copa Galaxia, quienes llevan un equipo y quien mira: del resto no sale ni el sitio, tampoco a su propio equipo (§24.6).
 // Lo que lleva el torneo de cada duelo está en `room.duel.view` (duels.js, la cabecera).
+import { mutedView } from '../lib/emotes.js';
 import { questionOf } from '../lib/engine.js';
+import { emoteMoment } from '../lib/views.js';
 import { lightsOf } from '../../../shared/torneo/reglas.js';
 
 const FACE = ['avatar', 'frame', 'title', 'guide'];
@@ -50,6 +52,6 @@ export function viewOf(room, member) {
         ...(teams && { teams: teams.map(({ cup, lead, marks: own }) => ({ cup, lead, marks: { lead: [...own.lead], crew: [...own.crew] } })), team: me === null ? null : teams.find(({ lead, crew }) => lead === me || crew.includes(me))?.cup ?? null }),
       },
     },
-    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me) } }),
+    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me), moment: emoteMoment(room, member), ...mutedView(member, shown) } }),
   };
 }

@@ -232,6 +232,7 @@ export default function createAccountDataService(ctx) {
     });
     if (deleted) {
       ctx.services.adults?.forgetUser(userId);
+      ctx.services.emotes?.forget(userId);
       ctx.services.crosswordMessages?.takeBackApart();      // con una cuenta de profe se van sus clases
       ctx.services.tableRooms?.groupChanged();
       for (const conn of [...ctx.gateway.connectionsOfUser(userId)]) conn.close(ctx.gateway.CLOSE_CODES.KICKED, 'account_deleted');

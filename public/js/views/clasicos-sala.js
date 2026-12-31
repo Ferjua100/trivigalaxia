@@ -50,7 +50,7 @@ const END_WAIT = 4000;      // al rendirse, lo que se espera el final antes de s
 const tableScreen = (mountTable, box = 'div.cla-mesa') => ({ ctx, exit }) => {
   const el = h(box, { tabindex: '-1' });
   const table = mountTable(el, {
-    act: (move) => tables.act(move), emote: (kind, id) => tables.emote(kind, id), sfx: ctx.sfx, settings: ctx.session.me?.settings ?? null, leave: exit,
+    act: (move) => tables.act(move), emote: tables.emote, sfx: ctx.sfx, settings: ctx.session.me?.settings ?? null, leave: exit,
     here: () => tables.here(), finish: () => tables.finish(), mute: (id, on) => tables.mute(id, on),
     tell: (sheet) => tables.tell(sheet), me: (patch) => tables.me(patch), ws,
   });

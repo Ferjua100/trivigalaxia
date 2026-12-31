@@ -5,6 +5,7 @@
 // y en player.round, y solo se copia a la vista dentro de `reveal` o en el `you` de su dueño.
 import { POWERUP_LIMITS } from '../../../shared/constants.js';
 import { ONLINE_RULES, modeOf } from './config.js';
+import { momentOf, mutedView } from './emotes.js';
 
 export const GAME_PHASES = Object.freeze(['countdown', 'question', 'reveal', 'scoreboard']);
 export const isPlaying = (room) => GAME_PHASES.includes(room.phase);
@@ -158,12 +159,26 @@ export function youView(ctx, room, member) {
     deadline: room.phase === 'question' && member.round ? member.round.deadline : null,
     powerups: powerupsView(ctx, room, member),
     outcome: room.phase === 'finished' ? member.outcome ?? null : null,
+    moment: emoteMoment(room, member),
+    ...mutedView(member, activePlayers(room)),
   };
 }
 
 /** Instantánea completa para un miembro de la sala. */
 export function snapshotFor(ctx, room, member, shared = roomView(room)) {
   return { t: 'room', now: ctx.now(), room: shared, you: youView(ctx, room, member) };
+}
+
+/**
+ * El momento de esa persona, para los emotes (lib/emotes.js). Mientras se ven la solución y la clasificación, si ha fallado alguien que sigue en la sala (o que está
+ * volviendo tras una actualización), hay calma para quien no ha fallado. En un duelo del torneo a veces no se dice quién falla (a oscuras, o a quien mira la Gran
+ * Final, ni a nadie de la Copa Galaxia): allí, para quien acierta, siempre, que si no la rueda se lo chivaría. Y en la última de un duelo, que lo decide, también.
+ */
+export function emoteMoment(room, member) {
+  const people = activePlayers(room), solved = room.phase === 'reveal' || room.phase === 'scoreboard', { view } = room.duel ?? {};
+  const failed = new Set((solved ? room.match?.round?.reveal?.results ?? [] : []).filter(({ correct }) => !correct).map(({ playerId }) => playerId));
+  const always = view && (view.special === 'eclipse' || view.finals || view.teams || view.n >= view.questions), sad = always ? solved : people.some(({ id, connected, restart }) => (connected || restart === 'away') && failed.has(id));
+  return momentOf(room, member, people, sad && !failed.has(member.id));
 }
 
 /** Resumen corto de una sala (mensaje `session` y comprobación por REST). */

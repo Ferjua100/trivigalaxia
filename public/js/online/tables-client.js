@@ -14,7 +14,7 @@
 //             again(sí) · here() · finish() · mute(id, sí) · invite(userId) · replyInvite(id, sí)
 //   Cola:     queueJoin(juego, variantes) · queueLeave()
 //   Partida:  act(jugada) → `tb_room` o `tb_did`; pone solo el `turnSeq`. Un `stale` no es un fallo: null, y se pinta lo que llegue
-//             emote('emote' | 'phrase', id)
+//             emote('emote' | 'phrase', id, { em, to })   id: el emoji de siempre, que va también con `em` (el emote), o la frase; to: con quién se choca. Si ahora no toca, null
 //   De clase (docs/DIBUJA.md): me({ team, draws, how }) en la espera · tell(lámina) avisa al profe
 //             El profe: look(clase | null) empieza o deja de ver sus mesas, y al volver de un corte se pide solo · teach(clase, orden, más) manda en ellas
 //
@@ -23,6 +23,7 @@
 // manda otra vez con el mismo `rid`, y el servidor no lo hace dos veces.
 import { ws } from '/js/core/ws.js';
 import { C2S, S2C, RID, LOOSE, newRid } from '/shared/clasicos/online.js';
+import { SILENT_ERRORS } from '/shared/emotes.js';
 import { roomClient as rc, RoomError } from './room-client.js';
 import * as vuelta from './vuelta.js';      // una pestaña de la versión anterior no tiene olvida()
 
@@ -226,7 +227,12 @@ export const tables = {
   again: (yes = true) => roomOf(request(C2S.again, { yes })),
   here: () => roomOf(request(C2S.here)),
   finish: () => roomOf(request(C2S.finish)),
-  mute: (id, on = true) => request(C2S.mute, { id, on }),
+  /** Contesta `tb_did`, sin mesa: se apunta aquí en `you.muted`, que es lo que miran la espera y el final. */
+  async mute(id, on = true) {
+    const code = room?.code, did = await request(C2S.mute, { id, on });
+    if (room?.you && room.code === code) { room.you = { ...room.you, muted: [...(room.you.muted ?? []).filter((x) => x !== id), ...(on ? [id] : [])] }; emit('muted'); }
+    return did;
+  },
   me: (patch) => roomOf(request(C2S.me, patch)),
   tell: (sheet) => request(C2S.tell, { sheet }),
   look(group) { looking = group; return request(C2S.class, { group }); },
@@ -239,7 +245,10 @@ export const tables = {
   },
   queueJoin: (game, variants) => request(C2S.queue, { game, variants }),
   queueLeave: () => request(C2S.queueLeave),
-  emote: (kind, id) => request(C2S.emote, { kind, id }),
+  /** Que ahora no toque, que no sea suyo o que ya no se pueda chocar no se dice nunca: contaría en alto que a alguien le ha ido mal. */
+  async emote(kind, id, more) {
+    try { return await request(C2S.emote, { kind, id, ...more }); } catch (e) { if (SILENT_ERRORS.includes(e.code)) return null; throw e; }
+  },
 
   /** Una jugada (§6.3). Las sueltas (`call`, `catch`, `side`) no dependen de por dónde vaya el turno. */
   async act(move) {

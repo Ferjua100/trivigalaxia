@@ -11,13 +11,15 @@
 //     'mini' (msg)  ya aplicado a game.mini     'emote' (msg)                      'invite' (invitación) 'invite_result' (msg)
 //     'updating' (info | null)                  'error' (msg)                      'status' (estado, anterior, info)
 //   Sala:     create(config) · join(code) · resume() · leave() · config(parche) · difficulty(n) · start() · vote(mapa) · skip() · again() · kick(id)
-//             invite(userId) · replyInvite(id, sí) · emote(kind, i)
+//             invite(userId) · replyInvite(id, sí)
+//             emote(kind, i, { em, to })  i: el emoji de siempre, que va también con `em` (el emote); to: con quién se choca · mute(id, sí)  «No ver sus emotes»: quedan en you.muted
 //   Partida:  act(acción, datos?)    `acción`: clave de C2S. Pone sola el `seq` de la última instantánea. Un `stale` se resuelve con null, sin error
 //
 // Todas las peticiones devuelven una promesa que se rechaza con un RoomError (room-client.js); si es por la conexión, lleva `isNetwork: true`.
 // Orden: una instantánea con un `game.seq` menor que la última de ESTA sala y partida se tira.
 import { ws } from '/js/core/ws.js';
 import { C2S, BOARD_ERRORS } from '/shared/tablero/online.js';
+import { MUTE_MESSAGES } from '/shared/emotes.js';
 import { roomClient as rc, RoomError } from './room-client.js';
 
 const REQUEST_TIMEOUT = 9000;
@@ -217,7 +219,8 @@ export const boardRooms = {
   },
   /** «¿Qué número saldrá?»: sin `seq`, vale en cualquier momento de la partida. */
   guess: (n) => request(C2S.guess, { n }),
-  emote: (kind, i) => ws.send(C2S.emote, { kind, i }, { queue: false }),
+  emote: (kind, i, more) => ws.send(C2S.emote, { kind, i, ...more }, { queue: false }),
+  mute: (playerId, on = true) => request(MUTE_MESSAGES.board, { playerId, on }),
 
   /** Una jugada. Si la partida ya iba por otro sitio (`stale`), no es un fallo: null, y se pinta lo que llegue. */
   async act(action, data = {}) {

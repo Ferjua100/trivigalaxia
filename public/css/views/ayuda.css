@@ -105,3 +105,4 @@
   .ayuda-prueba .segmented__opt[aria-checked='true'] { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 3px 0 var(--accent-lo); }
 }
 .ayuda-prueba__q { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-display); text-align: center; color: var(--text); }
+.ayuda-card__icon > .em-foto { display: block; width: 100%; height: auto; } .ayuda .btn .em-foto { display: block; width: 1.8em; height: 1.8em; margin-block: -.3em; }      /* los emotes */

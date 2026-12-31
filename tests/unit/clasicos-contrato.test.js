@@ -86,7 +86,7 @@ test('quitar o añadir un campo en cualquier ejemplo se nota', () => {
   for (const [name, msg] of rooms) {
     const copy = structuredClone(msg);
     every(copy, (owner, key) => {
-      if (key === 'rid' || owner === copy.final?.you?.rewards.powerups) return;
+      if (key === 'rid' || owner === copy.final?.you?.rewards.powerups || owner === copy.you.moment) return;       // del momento de los emotes, lo que no pasa no viaja
       const saved = owner[key], keys = Object.entries(owner);
       delete owner[key]; tried += 1;
       assert.notEqual(roomProblems(copy).length, 0, `${name}: sin «${key}» no se queja nadie`);

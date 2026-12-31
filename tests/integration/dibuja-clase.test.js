@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createWriter } from '../../shared/clasicos/dibuja/tinta.js';
 import { C2S, S2C } from '../../shared/clasicos/online.js';
+import { DRAWN_EMOTES, fraseVale, valeAhora } from '../../shared/emotes.js';
+import { give } from '../emotes-kit.js';
 import { textsOf } from '../fixtures/dibuja-forma.js';
 import { SLOW, act, ask, fails, last, ok, sleep, startTableServer, until } from '../mesas-kit.js';
 
@@ -189,6 +191,27 @@ test('quien dibuja no hace gestos; los demás, mientras se dibuja, solo ánimos'
   const secret = people.find((p) => last(p).state.you.can.guess === 'play');
   srv.room(last(secret).code).engine.t.state = { ...s, quiet: [last(secret).you.seat] };
   assert.match((await fails(secret, C2S.emote, { kind: 'emote', id: '👍' }, 'emote_wait')).message, /sabe la palabra/);
+});
+
+test('los emotes tampoco sirven de chuleta: quien dibuja o sabe la palabra, ninguno, ni chocar; los demás, solo los de ánimo; su rueda lo sabe', async () => {
+  const { code, people, at, dibujar } = await jugando(), first = state(code), wheel = (who) => DRAWN_EMOTES.filter((emote) => valeAhora(emote, last(who).you.moment, srv.ctx.now())).map(({ id }) => id);
+  const ANIMOS = ['choca', 'animo', 'encanta', 'calma', 'escalera'];
+  for (const who of people) give(srv, who, 'risa', 'escalera');
+  assert.deepEqual([first.phase, last(at(first.drawers[0])).you.moment], ['look', { solo: 'nada' }], 'ya mirando la tarjeta');
+  const s = await dibujar(), artist = at(s.drawers[0]), seat = s.people.findIndex((_, i) => !s.drawers.includes(i)), other = at(seat);
+  for (const who of people) await until(who, (m) => m.seq === srv.room(code).seq);
+  assert.deepEqual([last(artist).you.moment, wheel(artist), fraseVale(last(artist).you.moment)], [{ solo: 'nada' }, [], false]);
+  assert.deepEqual([last(other).you.moment, wheel(other).sort(), fraseVale(last(other).you.moment)], [{ solo: 'animos' }, [...ANIMOS].sort(), false]);
+  for (const em of ['pienso', 'ostras', 'hola', 'risa']) assert.equal((await fails(other, C2S.emote, { kind: 'emote', em }, 'emote_wait')).message, 'Ahora, solo ánimos.');
+  await fails(other, C2S.emote, { kind: 'phrase', id: '¡Bien jugado!' }, 'emote_wait');
+  await ok(other, C2S.emote, { kind: 'emote', em: 'choca' });
+  await fails(artist, C2S.emote, { kind: 'emote', em: 'encanta' }, 'emote_wait');
+  await fails(artist, C2S.emote, { kind: 'emote', em: 'choca', to: last(other).you.id }, 'emote_wait');
+  srv.room(code).engine.t.state = { ...s, knows: [seat] };
+  assert.deepEqual(srv.hub.emoteMoment(srv.room(code), srv.room(code).members.get(last(other).you.id)), { solo: 'nada' });
+  srv.room(code).engine.t.state = { ...s, phase: 'roll' };                                   // entre dibujo y dibujo, todo
+  assert.deepEqual(people.map((who) => srv.hub.emoteMoment(srv.room(code), srv.room(code).members.get(last(who).you.id))), [{}, {}, {}, {}]);
+  await ok(artist, C2S.emote, { kind: 'phrase', id: '¡Bien jugado!' });
 });
 
 test('el profe ve sus mesas con la palabra y el dibujo, sin que nadie lo note; y quien no es su profe, no', async () => {

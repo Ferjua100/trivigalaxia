@@ -6,6 +6,7 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, RewardChips } from '/js/ui/index.js';
 import { guideEl } from '/js/art/index.js';
 import { GuideBeside, GuideSays } from '/js/ui/guides.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { releaseSheet, victoryCeremony } from '/js/art/tablero.js';
 import { MENTIONS, UNPAID } from '/shared/tablero/online.js';
@@ -40,7 +41,7 @@ export function FinalScreen(env) {
   const beside = (p) => GuideBeside(p.guide, { class: 'via-final__suyo', mood: final.winners.includes(p.id) ? 'cheer' : 'happy' });
 
   /* ---------- botones ---------- */
-  const status = h('p.via-final__estado', { role: 'status' }), emotes = EmoteBar(env, { anchor: (id) => { const i = people.findIndex((p) => p.id === id); return layer?.querySelectorAll('.tb-vic__row')[i]?.querySelector('.tb-vic__rav'); } });
+  const status = h('p.via-final__estado', { role: 'status' }), rowOf = (id) => layer?.querySelectorAll('.tb-vic__row')[people.findIndex((p) => p.id === id)], emotes = EmoteBar(env, { anchor: (id) => rowOf(id)?.querySelector('.tb-vic__rav'), avoid: '.tb-vic__who, .tb-vic__title' });
   const again = Button({ label: '¡Otra!', icon: 'recargar', size: 'lg', dataset: { act: 'otra' }, onClick: async () => { if (busy) return; busy = true; try { await br.again(); } catch (e) { enterError(ctx, e, env.go); } finally { busy = false; } } });
   const leave = Button({ label: 'Salir', variant: 'secondary', size: 'lg', sound: 'back', dataset: { act: 'salir' }, onClick: () => exit() });
   function paint() {
@@ -52,14 +53,15 @@ export function FinalScreen(env) {
   paint();
 
   const el = h('div.via-final');
-  Promise.all(['/css/tablero.css', '/css/views/sala.css'].map((c) => useCss(c))).then(() => {
+  Promise.all(['/css/tablero.css', '/css/views/sala.css', '/css/emotes-sala.css'].map((c) => useCss(c))).then(() => {
     if (dead) return;
     layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, beside, extra: h('div.via-final__extra', mine, prizes), buttons: [emotes.el, status, again, leave] });
     layer.classList.add('via-vic');
+    for (const p of people) rowOf(p.id)?.append(emotes.tap(p.id));
   });
   ctx.session.refresh?.();
-  // si con la partida llega un guía nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
-  if (rewards?.guides?.length) ctx.timeout(() => guideNews(rewards, { signal: news.signal }), 2600);
+  // un guía o un emote nuevo se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
+  if (rewards?.guides?.length || rewards?.emotes?.length) ctx.timeout(async () => { await guideNews(rewards, { signal: news.signal }); emoteNews(rewards, { signal: news.signal }); }, 2600);
   return {
     el,
     update(next) { if (next) { if (next.room.phase !== 'finished') return; snap = next; } else over = true; paint(); },

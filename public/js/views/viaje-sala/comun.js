@@ -5,7 +5,7 @@
 //   styled(player, i)                 el jugador con lo que piden las piezas del tablero: { …player, color, shape }
 //   enterError(ctx, error, go)        el aviso que toca, o le lleva a la sala en la que ya está
 //   Clock({ label, urgent, soon })    barra y segundos de una fase → { el, set({ endsAt, ms } | null), destroy() }
-//   EmoteBar(env, { variant, anchor }) gestos y frases (no hay chat) → { el, show(msg), destroy() }
+//   EmoteBar(env, opts) emotes: ui/emotes.js
 //   openInvite(env)                   ventana con los amigos conectados
 import { h, mount, listText, reducedMotion } from '/js/core/dom.js';
 import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';
@@ -17,7 +17,7 @@ import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { RankBadge } from '/js/ui/rank.js';
-import { EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { roomEmotes } from '/js/ui/emotes.js';
 
 export const ADULT = 'Pide a un adulto que lo active en la Zona de adultos.';
 const NAME = 'Pájaro sin nombre';
@@ -74,17 +74,14 @@ export function Clock({ label = 'Tiempo', urgent = null, soon = null } = {}) {
   return api;
 }
 
-export function EmoteBar({ ctx, br }, { variant = 'compact', anchor = () => null } = {}) {
-  const el = EmoteTray({ variant, onEmote: (i) => br.emote('emote', i), onPhrase: (i) => br.emote('phrase', i) });
-  return {
-    el,
-    show(m) {
-      floatEmote(anchor(m.playerId), m, br.room?.players.find((p) => p.id === m.playerId)?.name);
-      if (m.playerId !== br.you?.id) ctx.sfx.play('emote');
-    },
-    destroy() { el.close?.(); },
-  };
-}
+export const EmoteBar = ({ br }, { variant = 'compact', ...o } = {}) => roomEmotes({
+  get you() { return br.you; },
+  people: () => br.room?.players ?? [],
+  emote: ({ viejo, id, to }) => br.emote('emote', viejo, id && { em: id, ...(to && { to }) }),
+  phrase: (i) => br.emote('phrase', i),
+  mute: br.mute,
+  on: (fn) => br.on('room', fn),
+}, { variant, faceOf: (p) => faceOf(p), ...o });
 
 /* ---------- invitar ---------- */
 const inviteError = (e, name) => ({

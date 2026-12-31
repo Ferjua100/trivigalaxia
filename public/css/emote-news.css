@@ -1,0 +1,27 @@
+/* TriviGalaxia · LA VENTANA DE UN EMOTE NUEVO (online/emote-news.js, docs/EMOTES.md §6): uno, en grande y moviéndose; si son varios, todos en una sola y se tocan para verlos. */
+.emote-nuevo { background: radial-gradient(circle at 30% 34%, rgba(255, 230, 109, .3), transparent 56%), var(--surface-solid, #1B1645); }
+.emote-nuevo__escena { display: grid; justify-items: center; align-items: center; gap: .6rem 1.4rem; }
+.emote-nuevo__dibujo { width: min(14rem, 52vw); aspect-ratio: 1; }
+.emote-nuevo__dibujo > span { display: block; width: 100%; height: 100%; } .emote-nuevo__dibujo svg { width: 100%; height: 100%; }
+.emote-nuevo__texto { display: grid; gap: .35rem; min-width: 0; color: var(--text); font: 700 var(--fs-md)/1.35 var(--font-body); }
+.emote-nuevo__nombre { font: 600 var(--fs-2xl)/1.1 var(--font-display); }
+.emote-nuevo__por { color: var(--accent); }
+.emote-nuevo__que { margin: 0; }
+.emote-nuevo__fila { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.emote-nuevo__uno { width: 4.2rem; height: 4.2rem; padding: .2rem; border: 0; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; }
+.emote-nuevo__uno > .em-foto { display: block; width: 100%; height: 100%; }
+.emote-nuevo__uno[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 0 0 0 3px var(--accent); }
+.emote-nuevo__uno:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+@media (min-width: 40rem) {
+  .emote-nuevo__escena { grid-template-columns: 14rem minmax(0, 1fr); } .emote-nuevo__texto { text-align: left; }
+  .son-varios .emote-nuevo__escena { grid-template-columns: 10rem minmax(0, 1fr); } .son-varios .emote-nuevo__dibujo { width: 10rem; }
+}
+/* portátil: que los dos botones se vean sin bajar, también con veinte */
+@media (min-width: 40rem) and (max-height: 44rem) {
+  .emote-nuevo.son-varios .emote-nuevo__escena { grid-template-columns: 8.5rem minmax(0, 1fr); } .emote-nuevo.son-varios .emote-nuevo__dibujo { width: 8.5rem; }
+  .emote-nuevo.modal { gap: .7rem; } .emote-nuevo .modal__body { gap: .6rem; } .emote-nuevo__uno { width: 3.6rem; height: 3.6rem; }
+}
+@media (max-width: 40rem) {
+  .son-varios .emote-nuevo__dibujo { width: 8rem; } .son-varios .emote-nuevo__que { display: none; } .emote-nuevo__uno { width: 3.1rem; height: 3.1rem; }
+  .emote-nuevo__nombre { font-size: var(--fs-xl); } .emote-nuevo .modal__actions .btn { --btn-h: 3.1rem; }
+}

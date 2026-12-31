@@ -68,7 +68,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   const zoomBtn = h('button.tb-tool.tb-tool--zoom', { type: 'button', aria: { label: 'Acercar el mapa', pressed: 'false' }, 'on:click': () => { v.cam?.toggle(); v.frame(goals.length ? goals : undefined); } }, h('span.tb-tool__ico.tb-tool__ico--zoom', { aria: { hidden: 'true' } }), zoomTxt);
   const meBtn = h('button.tb-tool.tb-tool--me', { type: 'button', aria: { label: 'Volver a la ficha que juega' }, 'on:click': () => v.frame(goals.length ? goals : undefined) }, meAv);
   const helpBtn = h('button.tb-tool.tb-tool--help', { type: 'button', aria: { label: '¿Qué es cada casilla?' }, 'on:click': () => openHelp() }, h('span.tb-tool__ico', { aria: { hidden: 'true' } }, '?'), h('span.tb-tool__txt', 'Ayuda'));
-  const emotes = EmoteBar(env, { anchor: (id) => v.passes[pawns.findIndex((p) => p.id === id)] ?? null });
+  const emotes = EmoteBar(env, { anchor: (id) => v.passes[pawns.findIndex((p) => p.id === id)]?.querySelector('.tb-pass__av') ?? null, quiet: () => Boolean(br.you?.question?.q?.sound), avoid: () => `.tb__stage, .via-q .qcard, .tb-turn, .via-ronda${mqPhone.matches || mqLow.matches ? '' : ', .tb-pass'}`, soft: '.tb-pass' });
   const head = h('header.tb-head.via-cabecera', exitBtn, h('div.via-ronda', round, timeText, notice), h('div.tb-head__tools', meBtn, zoomBtn, helpBtn, emotes.el));
   const passBox = h('section.tb-passes', { aria: { label: 'Pasaportes' }, class: { 'tb-passes--many': pawns.length > 4 } });
   const away = h('div.via-descansa', { role: 'status', hidden: true }, h('b', 'Estás descansando'), h('span', 'La partida sigue. ¡Vuelve cuando quieras!'), Button({ label: '¡Ya estoy!', size: 'md', dataset: { act: 'ya-estoy' }, onClick: () => br.act('here').catch(() => {}) }));
@@ -378,7 +378,7 @@ export function GameScreen(env, { fresh = false } = {}) {
 
   /* ---------- montar ---------- */
   async function build() {
-    await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css'].map((c) => useCss(c)));
+    await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css', '/css/emotes-sala.css'].map((c) => useCss(c)));
     await loadMap(g0.mapa);
     if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => Object.assign(v, { leverEl: m.leverEl, ridesEl: m.ridesEl, leverWait: m.leverWait, trainRule: m.TRAIN_RULE }), () => {});
     if (dead) return;

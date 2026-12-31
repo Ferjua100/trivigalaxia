@@ -590,7 +590,7 @@ JSON; `rid` opcional que vuelve en la respuesta; errores `{ t: 'error', code, me
 | `to_invite` · `to_invite_reply` | cuenta, solo con amigos y en `lobby` | `{ userId }` · `{ inviteId, accept }` | como `bd_invite` (TABLERO-ONLINE §4.4) |
 
 - Con amigos, `to_host` solo admite `lock` y `kick` en la espera, y `end`.
-- La respuesta del duelo y de la Gran Final va por el **`answer` de siempre**. `emote` vale solo con amigos (`room.config.emotes`), como en una sala privada. Los demás mensajes de sala sobre un duelo: `wrong_phase` (§5.2).
+- La respuesta del duelo y de la Gran Final va por el **`answer` de siempre**. `emote` vale solo con amigos (`room.config.emotes`), como en una sala privada, y `room_mute`, siempre; al corregir, si alguien ha fallado, quien acierta no puede reírse (docs/EMOTES.md §8). Los demás mensajes de sala sobre un duelo: `wrong_phase` (§5.2).
 
 ### 8.2 Del servidor
 
@@ -645,7 +645,7 @@ Sin nivel, liga ni copas ganadas. Con amigos se añade `userId`.
 { t: 'room', room: { code, mode: 'duel', tournament: 'KM7RT', phase, phaseStartedAt, phaseEndsAt, phaseDurationMs, paused, pausedReason, pauseRemainingMs, restart, config: { seconds, emotes }, preload,
     round: { index, total, question, answeredIds, correctAnswer, texts, explanation, say },       // lo de la solución, solo al corregir
     players: [{ id, name, equipped, connected, answered }], results: [/* solo el tuyo */ { id, correct, answer }], duel },
-  you: { id, answered, answer, near, deadline, ready: false } }
+  you: { id, answered, answer, near, deadline, ready: false, moment: {} } }
 ```
 `room.duel`:
 ```js
@@ -659,6 +659,7 @@ duel: { id: 'r2d3', rule: 'league' | 'cup' | 'light' | 'final' | 'galaxy', speci
         won: null | ['p1'] }
 ```
 En la Gran Final, `lights`, `marks` y `players` solo llevan a finalistas y a ti; `answeredIds`, también. En la Copa Galaxia, a quienes llevan los equipos y a ti, y `duel` tiene dos campos más, `teams` y `team` (§24.6).
+`you.moment` (qué emotes valen ahora) no dice nunca cómo le ha ido a la otra persona donde no se dice: a oscuras, en la Gran Final, en la Copa Galaxia y en la última, quien acierta está siempre en calma.
 
 **`to_pulse`**, cada 500 ms como mucho y solo si algo cambia, a quien no está en un duelo: `{ t: 'to_pulse', seq, sky: 98, left: 7, live: [{ d: 'r2d3', n: 3, over: false }] }`. `n`, preguntas jugadas: **no viaja cuántas luces lleva un duelo**. Durante Eclipse, `sky` no se mueve hasta el final de cada duelo. Con 2 duelos o menos en marcha, `live` va vacío y la pizarra enseña el cielo.
 **`to_moment`**, cartel para la pizarra y la grada, uno cada 10 s como mucho: `{ t, kind: 'last' | 'tie' | 'comeback' | 'all-lights' | 'bridge' | 'round-light', who: ['t4', 't9'], n: null | 100 }`. `last`, solo si va abierto. En Eclipse, ninguno hasta que acaba el duelo.

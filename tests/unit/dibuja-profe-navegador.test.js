@@ -136,6 +136,25 @@ test('un aviso: tapado y sin nombres hasta que se pide', O, async (t) => {
   assert.deepEqual(page.fallos, []);
 });
 
+test('el aviso, desde el inicio: sin nombres ni palabra, y lleva a la ventana', O, async (t) => {
+  let names;
+  const { page, group } = await clase(t, { ruta: '', connect: 0, before: ({ srv, people: [ana, leo], group: g }) => {
+    names = ['paraguas', ana.username, leo.username];
+    srv.services.draw.report({ group: g, user: ana.id, by: leo.id, game: 'una', sheet: '1.0', sign: 'cohete', word: 'paraguas', log: createWriter().begin(0, 0, 100, 100) });
+  } }); if (!page) return;
+  for (const home of ['#/inicio', '#/juegos']) {
+    await page.evaluate((x) => { location.hash = x; }, home);
+    const box = page.locator('.inicio-dibujos:visible'); await box.waitFor();
+    const text = await box.innerText(); assert.match(text, /Han avisado de 1 dibujo/); for (const w of names) assert.ok(!text.includes(w));
+  }
+  await page.locator('.inicio-dibujos:visible a').click(); await page.waitForSelector('.dib-avisos');
+  assert.match(page.url(), new RegExp(`mis-clases/${group}/dibuja`));
+  await page.getByText('Ver el dibujo').click(); await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' });
+  assert.match(await page.locator('.dib-reparto [data-k=avisos]').innerText(), /1 dibujo avisado/);
+  assert.match(await page.locator('.dib-reparto h1').innerText(), /^Pictionary/);
+  assert.deepEqual(page.fallos, []);
+});
+
 test('mis listas: 40 palabras con tres que no valen, y traer las de un crucigrama solo si tiene', O, async (t) => {
   const { srv, teacher, page } = await clase(t, { connect: 0 }); if (!page) return;
   const good = 'volcán río montaña valle isla playa bosque desierto lago cabo golfo península cordillera delta meseta llanura glaciar cascada acantilado cueva océano mar nube lluvia nieve viento trueno relámpago arcoíris niebla hielo granizo sol luna estrella planeta cometa'.split(' ');

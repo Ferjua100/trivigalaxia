@@ -6,7 +6,7 @@
 import { ASSIGNMENTS, isBlindStop } from '../../../shared/assignments.js';
 import { parseJson } from '../../db/index.js';
 import { gameDay } from '../../lib/dates.js';
-import { emptyRewards } from '../rewards.js';
+import { emptyRewards, mergeRewards } from '../rewards.js';
 import { createAttempts } from '../groups/attempts.js';
 import { firstTrySql } from './common.js';
 
@@ -113,13 +113,15 @@ export function createFinish(ctx, parts) {
     if (!person || person.excusedAt !== null || person.finishedAt !== null || todoOf(stops).length || !stops.some((stop) => stop.status === 'done')) return nothing;
     const now = ctx.now();
     if (!sql.done.run({ now, late: gameDay(now) > person.dueDay ? 1 : 0, id: assignmentId, userId }).changes) return nothing;
-    if (GIVEN.has(person.chest)) return { ...nothing, chest: 'none' };        // se los han vuelto a poner: no hay segundo cofre
+    const emote = mergeRewards(ctx.services.emotes?.earned(userId, 'deberes'));      // el de terminar unos deberes (docs/EMOTES.md §12), también si no hay cofre
+    if (GIVEN.has(person.chest)) return { ...nothing, rewards: emote, chest: 'none' };        // se los han vuelto a poner: no hay segundo cofre
     const hurried = person.grade >= ASSIGNMENTS.lookFromGrade && person.closedAt === null && stops.some((stop) => stop.status === 'done' && isBlindStop(stop.blind, stop.total));
     if (hurried && parts.review.toLook(userId, assignmentId) > 0) {
       sql.setChest.run({ chest: 'look', id: assignmentId, userId });
-      return { ...nothing, chest: 'look' };
+      return { ...nothing, rewards: emote, chest: 'look' };
     }
-    return deliver(userId, assignmentId);
+    const given = deliver(userId, assignmentId);
+    return { ...given, rewards: mergeRewards(emote, given.rewards) };
   }
 
   /** Todo lo que hace falta para montar un Finish (§7.3) de esa persona en esos deberes. */

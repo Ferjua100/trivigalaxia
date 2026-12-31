@@ -14,7 +14,7 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn, reportsOff, plansSince, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, emotesOff, messagesOn, plansOn, globeOn, reportsOff, plansSince, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
@@ -56,6 +56,7 @@ export default function createControlService(ctx) {
       modesOff: new Set(CONTROL.switchableModes.filter((id) => listOf(saved.modesOff).includes(id))),
       difficultiesOff: new Set(CONTROL.switchableDifficulties.filter((d) => listOf(saved.difficultiesOff).includes(d))),
       soundsOff: saved.soundsOff === true,
+      emotesOff: saved.emotesOff === true,
       // Nacen apagados estos tres: los mensajes (docs/CRUCIGRAMAS.md §12), los deberes que salen solos y el globo (docs/DEBERES.md §11.1): sin un `true` guardado, los alumnos no se escriben con sus palabras. Por eso va al
       // revés que los demás: una base de antes, o que haya pasado por una versión que no lo conoce, vuelve apagado y nunca encendido.
       messagesOn: saved.messagesOn === true,
@@ -86,7 +87,7 @@ export default function createControlService(ctx) {
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn, reportsOff: state.reportsOff });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, emotesOff: state.emotesOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn, reportsOff: state.reportsOff });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
   const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
@@ -97,6 +98,8 @@ export default function createControlService(ctx) {
   const isDifficultyOn = (d) => !state.difficultiesOff.has(d);
   /** ¿Pueden salir preguntas con sonido? Vale para todo: planetas, paquetes de profe, salas, clases, repaso y deberes nuevos. */
   const isSoundsOn = () => !state.soundsOff;
+  /** «Emotes y frases en las partidas» (docs/EMOTES.md §7): lo miran las cuatro familias de salas al mandar uno (realtime/lib/emotes.js). */
+  const isEmotesOn = () => !state.emotesOff;
 
   /** ¿Pueden escribirse los alumnos con sus palabras? Quién y a quién lo decide services/crosswordMessages.js. */
   const isMessagesOn = () => state.messagesOn;
@@ -164,6 +167,7 @@ export default function createControlService(ctx) {
       modes: CONTROL.switchableModes.map((id) => ({ id, on: isModeOn(id) })),
       difficulties: DIFFICULTY_IDS.map((d) => ({ d, on: isDifficultyOn(d), locked: !CONTROL.switchableDifficulties.includes(d) })),
       sounds: isSoundsOn(),
+      emotes: isEmotesOn(),
       messages: isMessagesOn(),
       plans: isPlansOn(),
       globe: isGlobeOn(),
@@ -196,6 +200,7 @@ export default function createControlService(ctx) {
         return d;
       }),
       sounds: v.boolean(body.sounds, 'Preguntas con sonido', { field: 'sounds', default: isSoundsOn() }),
+      emotes: v.boolean(body.emotes, 'Emotes y frases en las partidas', { field: 'emotes', default: isEmotesOn() }),
       messages: v.boolean(body.messages, 'Mensajes escritos por los alumnos', { field: 'messages', default: isMessagesOn() }),
       plans: v.boolean(body.plans, 'Deberes que salen solos', { field: 'plans', default: isPlansOn() }),
       globe: v.boolean(body.globe, 'El globo de la clase', { field: 'globe', default: isGlobeOn() }),
@@ -213,7 +218,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean, plans?: boolean, globe?: boolean, reports?: boolean }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, emotes?: boolean, messages?: boolean, plans?: boolean, globe?: boolean, reports?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -221,8 +226,8 @@ export default function createControlService(ctx) {
     const packsOff = applySwitches(state.packsOff, patch.packs);
     const modesOff = applySwitches(state.modesOff, patch.modes);
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
-    const soundsOff = !patch.sounds;
-    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff
+    const soundsOff = !patch.sounds, emotesOff = !patch.emotes;
+    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff && emotesOff === state.emotesOff
       && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn && patch.reports === isReportsOn()) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
@@ -238,6 +243,7 @@ export default function createControlService(ctx) {
       modesOff: sorted(CONTROL.switchableModes, modesOff),
       difficultiesOff: sorted(CONTROL.switchableDifficulties, difficultiesOff),
       soundsOff,
+      emotesOff,
       messagesOn: patch.messages,
       plansOn: patch.plans,
       globeOn: patch.globe,
@@ -281,7 +287,7 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, isPlansOn, isGlobeOn, isReportsOn, assertPlans, assertReports, soundsOffError, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isEmotesOn, isMessagesOn, isPlansOn, isGlobeOn, isReportsOn, assertPlans, assertReports, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
     /** Desde cuándo están encendidos los que salen solos (ms). */

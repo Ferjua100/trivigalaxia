@@ -8,13 +8,17 @@
 //   cr.snapshot               { room, you, now } o null · cr.room · cr.you · cr.queue · cr.session · cr.updating · cr.invites
 //   cr.on(evento, fn)         devuelve la cancelación. Eventos:
 //     'room' (instantánea | null, anterior)     'session' (msg)            'left' (msg)  { code, reason }
-//     'board' (msg)   ya aplicado a you.board   'progress' (jugador)       'focus' (msg) { playerId, row }
-//     'emote' (msg)   'queue' (msg)             'invite' (invitación)      'invite_result' (msg)
+//     'board' (msg)   ya aplicado a you.board y you.moment                   'progress' (jugador)       'focus' (msg) { playerId, row }
+//     'emote' (msg) { playerId, kind, i, em?, with? }                        'queue' (msg)             'invite' (invitación)      'invite_result' (msg)
 //     'updating' (info | null)                  'error' (msg)              'status' (estado, anterior, info)
+//
+//   cr.emote(i, { em, to }) · cr.phrase(i)   → ¿ha salido? i: el emoji de siempre, que va también con `em` (el emote); to: con quién se choca
+//   cr.mute(playerId, on)     «No ver sus emotes»: quedan en you.muted
 //
 // Todas las peticiones devuelven una promesa que se rechaza con un RoomError. Si es por la conexión —o porque el juego se está
 // actualizando— lleva `isNetwork: true`: el tablero se guarda la palabra y la vuelve a mandar solo.
 import { ws } from '/js/core/ws.js';
+import { MUTE_MESSAGES } from '/shared/emotes.js';
 import { roomClient as rc, RoomError } from './room-client.js';
 
 const REQUEST_TIMEOUT = 9000;
@@ -117,7 +121,7 @@ const handlers = {
   cw_board(m) {
     if (snapshot) {
       const { room, you } = snapshot;
-      you.board = m.board; you.helpsLeft = m.helpsLeft; room.endsAt = m.endsAt; room.lastCallAt = m.lastCallAt;
+      you.board = m.board; you.helpsLeft = m.helpsLeft; if (m.moment) you.moment = m.moment; room.endsAt = m.endsAt; room.lastCallAt = m.lastCallAt;
       for (const p of room.players) if (room.mode === 'duo' || p.id === you.id) { p.rows = done(m.board); p.secret = Boolean(m.board.secret?.known); }
       if (room.mode === 'race' && m.board.done) { const mine = playerOf(you.id); if (mine) mine.finishedAt ??= ws.serverNow(); }          // a los demás se lo dice cw_progress
     }
@@ -235,8 +239,9 @@ export const cruciRooms = {
   help: (kind, row, cell, seen) => request('cw_help', { kind, row, seen, ...(cell != null && { cell }) }),
   secret: (word) => request('cw_secret', { word }),
   focus: (row) => { ws.send('cw_focus', { row }, { queue: false }); },
-  emote: (i) => ws.send('cw_emote', { kind: 'emote', i }, { queue: false }),
+  emote: (i, more) => ws.send('cw_emote', { kind: 'emote', i, ...more }, { queue: false }),
   phrase: (i) => ws.send('cw_emote', { kind: 'phrase', i }, { queue: false }),
+  mute: (playerId, on = true) => request(MUTE_MESSAGES.crosswords, { playerId, on }),
 
   serverNow: () => ws.serverNow(),
   toLocal: (ms) => ws.toLocal(ms),

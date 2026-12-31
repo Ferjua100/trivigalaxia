@@ -7,12 +7,14 @@
 // El hub queda en ctx.services.online para las rutas REST (/api/online) y para los tests:
 //   srv.services.online.setTimings({ scale: 0.01 })   // acelerar los temporizadores
 //   srv.services.online.stats()                       // { rooms, players, queue, timers... }
-import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
+import { MUTE_MESSAGES } from '../../shared/emotes.js';
 import { TOURNAMENT_MODE } from '../../shared/torneo/online.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { createHub } from './lib/hub.js';
 import { ONLINE_RULES, parseRoomCode, rtError } from './lib/config.js';
+import { createEmotes, fellowIn, mute } from './lib/emotes.js';
+import { emoteMoment } from './lib/views.js';
 
 // Límites de frecuencia por identidad (además del límite general de mensajes de la pasarela).
 const RATES = Object.freeze({
@@ -21,6 +23,7 @@ const RATES = Object.freeze({
   queue: { windowMs: 60_000, max: 20 },
   invite: { windowMs: 60_000, max: 12 },
   emote: { windowMs: 10_000, max: 5 },
+  mute: { windowMs: 10_000, max: 20 },
 });
 
 // Códigos que no existen, por IP: un invitado estrena identidad en cada conexión (?guest=1), así que
@@ -33,8 +36,6 @@ const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poqui
 const NOT_IN_A_DUEL = new Set(['room_join', 'room_resume', 'room_leave', 'room_ready', 'room_config', 'room_start', 'room_kick', 'room_host', 'room_again',
   'host_next', 'host_pause', 'host_resume', 'host_skip', 'host_end', 'host_lock', 'powerup']);
 
-const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
-
 export default function register(ctx) {
   const { gateway } = ctx;
   if (ctx.services.online) throw new Error('El servicio «online» ya existe');
@@ -44,6 +45,7 @@ export default function register(ctx) {
   ctx.services.control.onChange(() => hub.controlChanged());
 
   const limit = (conn, name, message) => ctx.limiter.consume(`rt-${name}`, conn.key, RATES[name], message);
+  const takeEmote = createEmotes(ctx, { bucket: 'rt-emote', rule: RATES.emote, by: 'i', word: 'emote' });
   const playerSeat = (conn) => {
     const seat = hub.seatOf(conn);
     if (seat.member.role !== 'player') throw rtError('not_player', 'El profesor no juega: solo dirige la partida.', 403);
@@ -171,11 +173,16 @@ export default function register(ctx) {
 
   on('emote', (conn, msg) => {
     const { room, member } = playerSeat(conn);
-    const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' });
-    const i = v.int(msg.i, 'emote', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
     if (!room.config.emotes) throw rtError('emotes_off', 'En esta sala no se pueden enviar emotes.', 403);
-    limit(conn, 'emote', '¡Cuántos emotes! Espera un momento.');
-    hub.broadcastFrom(room, member.userId, { t: 'emote', playerId: member.id, kind, i });
+    const what = takeEmote(conn, msg, member, { moment: emoteMoment(room, member), fellow: fellowIn(room.players) });
+    hub.broadcastFrom(room, member, { t: 'emote', playerId: member.id, ...what });
+  }, { guests: true });
+
+  on(MUTE_MESSAGES.online, (conn, msg) => {
+    const { room, member } = playerSeat(conn);
+    limit(conn, 'mute', '¡Qué deprisa! Espera un poquito y sigue.');
+    mute(ctx, member, msg, fellowIn(room.players));
+    hub.sendSnapshot(room, member);
   }, { guests: true });
 
   // ───────── controles del profesor (modo clase) ─────────

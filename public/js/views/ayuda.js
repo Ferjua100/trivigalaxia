@@ -12,6 +12,8 @@ import { control, onControl } from '/js/core/control.js';
 import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
+import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
+import { CHEST_EMOTE_CHANCE } from '/shared/emotes.js';
 import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 import { gameAvailable } from '/js/core/games.js';
@@ -32,6 +34,9 @@ const TODAS = [
   { id: 'faq', label: 'Preguntas', icon: 'ayuda' },
   { id: 'familias', label: 'Familias y profes', icon: 'adultos' },
 ];
+
+/** Lo que sale un emote en un cofre, de cada 100. */
+const chance = (chest) => Math.round(CHEST_EMOTE_CHANCE[chest] * 100);
 
 /* ---------- piezas de contenido ---------- */
 const p = (...c) => h('p.ayuda-p', ...c);
@@ -185,12 +190,13 @@ export default async function ayuda(ctx) {
 
     premios: () => [
       tarjetas(
-        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Son las mismas en todos los juegos. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
+        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Son las mismas en todos los juegos. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, emotes, marcos, temas, comodines y cofres.'),
         tarjeta(gemEl({ size: null }), 'Gemas', 'Son más difíciles de conseguir: te dan alguna cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.'),
         RANGOS
           ? tarjeta('estrella', 'Niveles y rangos', `Cada partida${crucigramas ? ' y cada crucigrama' : ''} te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
           : tarjeta('estrella', 'Experiencia y niveles', 'Cada partida te da experiencia (XP). Al subir de nivel recibes premios: monedas, gemas, cofres…'),
-        tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
+        tarjeta(chestEl('gold', { size: null }), 'Cofres', `Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección. Y a veces sale además un emote que no tienes: en ${chance('wood')} de cada 100 cofres de madera, en ${chance('silver')} de plata y en ${chance('gold')} de oro.`),
+        tarjeta(emoteQuieto('risa', { size: null }), 'Emotes', 'Son dibujos que se mueven, para mandarlos en las partidas con otras personas. Empiezas con unos cuantos y los demás se ganan jugando, en los cofres o en la Tienda. En «Mi colección», en «Mis emotes», ves cómo se gana cada uno y eliges los ocho de tu rueda.', conSesion ? enlace('Ver mis emotes', '/coleccion', emoteQuieto('risa', { size: null }), 'secondary', { tipo: 'emotes' }) : null),
         tarjeta('calendario', 'Un premio cada día que entras', `Son ${DAILY_LOGIN_REWARDS.length} regalos, cada vez mejores, y luego empiezan otra vez. ¿Un día no entras? No pasa nada: el que te toca te espera. Y al venir más días se abren un planeta y varios logros.`),
         tarjeta('misiones', 'Misiones y logros', 'Cada día tienes misiones nuevas («Acierta 20 preguntas», «Juega en 3 planetas»…). Y los logros premian tus grandes hazañas.')),
       aviso('escudo', b('Aquí no hay dinero de verdad.'), ' Todo se consigue jugando: no se puede comprar nada con dinero real y no hay anuncios.'),
@@ -210,7 +216,7 @@ export default async function ayuda(ctx) {
     online: () => [
       p('En TriviGalaxia puedes jugar con otras personas ', b('sin riesgos'), '. Así lo cuidamos:'),
       tarjetas(
-        tarjeta('escudo', 'Sin chat libre', `En las partidas nadie puede escribirte. Solo hay emojis y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
+        tarjeta('escudo', 'Sin chat libre', `En las partidas nadie puede escribirte. Solo hay emotes (dibujos que se mueven) y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
         tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); los días que has venido y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
         tarjeta('sala', 'Salas con código', `A una sala privada solo entra quien tiene su código de ${ROOM.codeLength} letras. Quien crea la sala puede echar a quien se porte mal.`),
         tarjeta('online', 'Siempre personas', 'En la Batalla rápida juegas contra otros jugadores de verdad, de 2 a 4. Nunca hay robots.'),
@@ -346,7 +352,7 @@ export default async function ayuda(ctx) {
             !on('cards') ? null : [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
             !on('chess') ? null : [b('Ajedrez'), ': el de siempre, de dos en dos, con reloj o sin él. Para quien no sabe hay 12 lecciones de un minuto y 60 retos, que se hacen sin nadie más y sin permiso de juego online. Una partida se puede guardar y seguir otro día.'],
             !on('chess') ? null : [b('Torneo de ajedrez'), ': un profe lo monta para su clase desde el menú del Ajedrez, y lleva la cuenta en ', b('Mis clases › Torneos'), '. Unas rondas en las que juega toda la clase, cada cual con quien va parecido; después, semifinales con las cuatro personas que más puntos tengan (con 8 o más) y la Gran Final. ', b('Nadie queda eliminado'), ' y hay una sola Copa. Se puede jugar un poco cada día de clase: quien falta un día sigue al otro. Con amigos también se puede, con un código, si los torneos están encendidos.'],
-            ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
+            ['No hay chat: solo emotes y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
             ['Se juega siempre con personas, nunca con jugadores de mentira. Vale el mismo permiso de juego online que en lo demás.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los clásicos', '/clasicos', 'juegos') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),

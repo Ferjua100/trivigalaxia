@@ -1,7 +1,7 @@
 // Clásicos · QUIÉN JUEGA Y EL CENTRO DE LA MESA: las caras de alrededor, el mazo, el montón y la chapa del color (contrato: docs/CLASICOS.md §10.4).
 // Cada pieza se crea una vez y solo se toca lo que cambia.
 //
-//   createSeats({ onPerson, onCatch }) → { el, update(room, { order, catchable, skipped, ring }), place(L), face(asiento), bubble(asiento, texto, frase), ring(parte) }
+//   createSeats({ onPerson, onCatch }) → { el, update(room, { order, catchable, skipped, ring }), place(L), face(asiento), box(asiento), ring(parte) }
 //   createCenter({ onDraw })           → { el, orbit, update(room, { mine, glow }), place(L), push(id, op), pull(id), hold(), release(), settle(), top }
 import { h, animate, reducedMotion } from '/js/core/dom.js';
 import { avatarWithFrame } from '/js/art/index.js';
@@ -66,7 +66,8 @@ export function createSeats({ onPerson, onCatch }) {
     /** El centro de la cara, para lo que vuela desde ella o hacia ella. */
     face(s) { const p = L.seats[order.indexOf(s)]; return p ? { x: p.x, y: p.y - L.av * 0.275, w: L.av * 0.62, r: 0 } : null; },
     ring: (part) => ring.set(part),
-    bubble(s, node) { const x = seats.get(s); if (!x) return false; x.li.querySelector('.cme__gesto')?.remove(); x.li.append(node); return true; },
+    /** Su sitio en la mesa: ahí va la burbuja de lo que manda. */
+    box: (s) => seats.get(s)?.li ?? null,
     has: (s) => seats.has(s),
   };
 }

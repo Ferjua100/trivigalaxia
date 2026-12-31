@@ -8,7 +8,7 @@ import { cruciRooms as cr } from '/js/online/cruci-client.js';
 import { guideMapEl } from '/js/art/guias/gorros.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { GuideBeside } from '/js/ui/guides.js';
-import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { CopyButton, roomTray } from '/js/views/sala/comun.js';
 import { CROSSWORD_ONLINE } from '/shared/crosswords.js';
 import { MODE, colorOf, face, openInvite } from './comun.js';
 
@@ -46,7 +46,7 @@ export function LobbyScreen({ ctx, code, exit }) {
         s.el.classList.toggle('es-listo', host || p.ready); s.el.classList.toggle('es-ausente', !p.connected);
         s.el.style.setProperty('--quien', colorOf(p));
         mount(s.el, h('span.cruc-sitio__cara', face(p), RankBadge(p.level, { pin: true }), GuideBeside(p.guide, { class: 'cruc-sitio__guia' })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : p.ready ? '¡Listo!' : 'Preparándose…'),
-          mine ? h('span.cruc-sitio__tu', 'Tú') : null,
+          mine ? h('span.cruc-sitio__tu', 'Tú') : null, emotes.tap(p.id),
           you.isHost && !mine ? IconButton({ icon: 'cruz', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cruc-sitio__sacar', dataset: { act: 'sacar' }, onClick: () => kick(p) }) : null);
         if (ready) { ctx.sfx.play('pop'); bump(s.el); }
       }
@@ -83,7 +83,7 @@ export function LobbyScreen({ ctx, code, exit }) {
   }
 
   /* ---------- pie ---------- */
-  const tray = EmoteTray({ variant: 'bar', onEmote: (i) => cr.emote(i), onPhrase: (i) => cr.phrase(i) });
+  const emotes = roomTray(cr, { anchor: (id) => seats.get(id)?.el.querySelector('.cruc-sitio__cara'), avoid: '.cruc-letras, .cruc-sitio__cara' }), tray = emotes.el;
   const hint = h('p.cruc-pie__aviso', { role: 'status' }), action = h('div.cruc-pie__boton');
   let button = null, buttonKind = null;
   function paintFoot({ room, you }) {
@@ -121,7 +121,7 @@ export function LobbyScreen({ ctx, code, exit }) {
   update(snap);
   return {
     el, update,
-    onEmote(m) { const p = cr.room?.players.find((x) => x.id === m.playerId); floatEmote(seats.get(m.playerId)?.el.querySelector('.cruc-sitio__cara'), m, p?.name); if (p?.id !== cr.you?.id) ctx.sfx.play('emote'); },
-    destroy() { offInvite(); },
+    onEmote: (m) => emotes.show(m),
+    destroy() { offInvite(); emotes.destroy(); },
   };
 }

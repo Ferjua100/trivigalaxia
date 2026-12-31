@@ -43,7 +43,7 @@ export function Cofre(ctx, card, { today, finish = null, looked = false, onFix, 
       if (res?.wallet) applyWallet(ctx, res.wallet);
       paint();
       // Lo de dentro del cofre, y después, juntas y una sola vez, las demás cosas ganadas en estos deberes
-      if (gains) holdExtra(ctx, { levelUps: gains.levelUps, achievements: gains.achievements, missions: gains.missions, guides: gains.guides });
+      if (gains) holdExtra(ctx, { levelUps: gains.levelUps, achievements: gains.achievements, missions: gains.missions, guides: gains.guides, emotes: gains.emotes });
       if (gains) await showRewards(inChest(gains), { signal: ctx.signal, title: '¡Tu cofre!', before: { coins: before.coins ?? 0, gems: before.gems ?? 0 } });
       await showExtra(ctx, card.id);
       focus();

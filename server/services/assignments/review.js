@@ -12,6 +12,7 @@ import { ASSIGNMENTS, charsOf, isBlind } from '../../../shared/assignments.js';
 import { DIFFICULTY_IDS } from '../../../shared/constants.js';
 import { FORMATS_VERSION, answerText, rightAnswer } from '../../../shared/formats.js';
 import { parseJson } from '../../db/index.js';
+import { mergeRewards } from '../rewards.js';
 import { calcTrick, reasonError } from './common.js';
 import { calcQuestion } from './play.js';
 
@@ -213,7 +214,7 @@ export function createReview(ctx, parts) {
     const tried = parseJson(sql.fixes.get(homework.assignmentId, userId) ?? null, []).length;
     const out = before.person?.chest === 'look' && before.person.excusedAt === null && (tried >= ASSIGNMENTS.lookCount || !toLook(userId, homework.assignmentId))
       ? parts.finish.release(userId, homework.assignmentId) : { chest: null, bonus: 0, rewards: null };
-    return { finish: parts.finish.finishView(homework.assignmentId, parts.finish.stateOf(userId, homework.assignmentId), { right: correct, total: answered, chest: out.chest, bonus: out.bonus }), rewards: out.rewards };
+    return { finish: parts.finish.finishView(homework.assignmentId, parts.finish.stateOf(userId, homework.assignmentId), { right: correct, total: answered, chest: out.chest, bonus: out.bonus }), rewards: mergeRewards(out.rewards, ctx.services.emotes?.earned(userId, 'repaso')) };
   }
 
   /** Cuántas se le pueden enseñar todavía. */

@@ -238,3 +238,8 @@
 
 /* ---------- cabecera en móvil: el botón de colección se queda en icono ---------- */
 @media (max-width: 30rem) { .tienda__coll .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tienda__coll { --btn-px: .7rem; } }
+
+/* ---------- emotes (docs/EMOTES.md §6) ---------- */
+.tienda-card--emote .tienda-card__art > .em-foto { position: relative; width: 100%; height: 118%; object-fit: contain; }
+.tienda-prev--emote > span { display: block; width: min(100%, 13rem); aspect-ratio: 1; } .tienda-prev--emote > span > svg { width: 100%; height: 100%; }
+.tienda-confirm__art--emote > .em-foto { width: 7rem; height: 7rem; }

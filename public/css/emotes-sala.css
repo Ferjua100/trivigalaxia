@@ -1,0 +1,110 @@
+/* TriviGalaxia · LA RUEDA Y LA BURBUJA de los emotes en las salas (ui/emotes.js, docs/EMOTES.md §3 y §4). Va detrás de views/sala.css: cada sala coloca su botón en su hoja.
+   La burbuja de un emoji o de una frase en las mesas de Clásicos, que va dentro de lo suyo, está en clasicos-mesa.css, ajedrez-mesa.css y dibuja.css. */
+
+.es-apagado { display: none !important; }      /* el profe ha apagado los emotes */
+
+/* ── cada uno ── */
+.emote-b {
+  position: relative; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 62px; height: 62px; margin: 0; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer; touch-action: manipulation;
+  background: radial-gradient(circle at 50% 30%, #fff, #D5DBFF); color: var(--ink); box-shadow: 0 .2rem 0 rgba(3, 5, 25, .45); transition: transform .18s var(--e-back);
+}
+.emote-b:hover { transform: scale(1.09); } .emote-b:active { transform: scale(.94); }
+.emote-b:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 0 4px var(--accent); }
+.emote-b__d { grid-area: 1 / 1; position: relative; display: grid; place-items: center; width: 48px; height: 48px; pointer-events: none; }
+.emote-b__d > * { grid-area: 1 / 1; } .emote-b__d > :is(svg, img) { display: block; width: 100%; height: 100%; } .emote-b__d > .emoji { font-size: 1.9rem; line-height: 1; } .emote-b__d > img:not([src]) { visibility: hidden; }
+.emote-b.es-vivo .em-foto { visibility: hidden; } .emote-b:not(.es-vivo) .emote-b__d > svg { visibility: hidden; }
+/* el que ahora no toca: se ve apagado, sin decir por qué, y vuelve solo */
+.emote-b[aria-disabled=true] { cursor: default; } .emote-b[aria-disabled=true]:is(:hover, :active) { transform: none; }
+.emote-b[aria-disabled=true]:not(.es-espera) { background: #7F86B8; box-shadow: none; opacity: .5; } .emote-b[aria-disabled=true]:not(.es-espera) .emote-b__d { filter: grayscale(1); }
+/* el aro: cuándo se puede mandar otro */
+.emote-b__aro { grid-area: 1 / 1; display: none; width: 100%; height: 100%; pointer-events: none; } .emote-b__aro svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.emote-b__aro circle { fill: none; stroke: #6A3DF0; stroke-width: 5; stroke-dasharray: 100; stroke-dashoffset: 0; }
+.emote-b.es-espera .emote-b__aro { display: block; } .emote-b.es-espera .emote-b__d { opacity: .45; } .emote-b.es-espera .emote-b__aro circle { animation: emote-aro var(--aro, 3s) linear var(--ya, 0s) both; }
+@keyframes emote-aro { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
+.reduce-motion .emote-b.es-espera .emote-b__aro circle { animation: none; } @media (prefers-reduced-motion: reduce) { .emote-b.es-espera .emote-b__aro circle { animation: none; } }
+
+/* ── la rueda: 264 px, con «Frases» en el centro ── */
+.emote-rueda__caja, .emote-frases { position: relative; margin-inline: auto; } .emote-rueda__caja[hidden], .emote-frases[hidden], .emote-volver[hidden], .emote-rueda__c[hidden] { display: none; }
+.emote-rueda { position: relative; width: 264px; height: 264px; border-radius: 50%; background: radial-gradient(circle, #353C9E 30%, #232978 72%); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .2); }
+.emote-rueda > .emote-b { position: absolute; left: calc(101px + var(--x) * 95px); top: calc(101px + var(--y) * 95px); }
+.emote-rueda.es-fila { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: max-content; max-width: min(100%, 290px); height: auto; padding: .7rem; border-radius: 2.8rem; } .emote-rueda.es-fila > .emote-b { position: relative; left: auto; top: auto; }
+.emote-rueda__c, .emote-rueda__caja .emote-nombre { position: absolute; left: 50%; top: 50%; translate: -50% -50%; box-sizing: border-box; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; text-align: center; }
+.emote-rueda__c { margin: 0; padding: 0; border: 0; background: linear-gradient(180deg, #8F78FF, #5A3BE0); color: #fff; font: 700 1.2rem/1 var(--font-display); cursor: pointer; touch-action: manipulation; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 .2rem 0 #35208F; }
+.emote-rueda__c:hover { background: linear-gradient(180deg, #A08CFF, #6A4BF0); } .emote-rueda__c:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* su nombre, al señalarlo: en el centro de la rueda, o encima en la fila */
+.emote-nombre { visibility: hidden; pointer-events: none; } .emote-nombre.se-ve { visibility: visible; }
+.emote-rueda__caja .emote-nombre { padding: 0 .4rem; background: #1A1F62; color: #fff; font: 700 1.02rem/1.12 var(--font-display); text-wrap: balance; }
+.emote-rueda.es-fila + .emote-nombre, .sala-tray__emotes > .emote-nombre {
+  position: absolute; z-index: 2; left: var(--n, 50%); top: auto; bottom: calc(100% + .5rem); translate: -50% 0; display: block; width: max-content; height: auto; padding: .3rem .8rem .35rem; border-radius: 99px; background: #fff; color: #1D1747; font: 700 1.05rem/1.2 var(--font-display); box-shadow: 0 .3rem .8rem rgba(3, 5, 25, .5);
+}
+
+/* ── las frases ── */
+.emote-frases { display: grid; gap: .6rem; } .emote-frases[hidden] { display: none; }
+.sala-tray__phrases { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.sala-tray__phrase, .emote-volver { min-width: 0; min-height: 46px; margin: 0; padding: .3rem .6rem; border: 0; border-radius: 1rem; background: #fff; color: #1D1747; box-shadow: 0 .18rem 0 #A9B0E8; font: 700 max(15px, 1rem)/1.15 var(--font-body); text-align: center; cursor: pointer; touch-action: manipulation; }
+.emote-volver { justify-self: center; padding-inline: 1.4rem; background: linear-gradient(180deg, #8F78FF, #5A3BE0); color: #fff; box-shadow: 0 .18rem 0 #35208F; font: 700 1.1rem/1 var(--font-display); }
+.sala-tray__phrase:hover { background: #E6E9FF; } .sala-tray__phrase:active, .emote-volver:active { translate: 0 2px; }
+.sala-tray__phrase:focus-visible, .emote-volver:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ── en su sitio: la fila y su «Frases» (esperas y finales), o el botón redondo que abre la rueda ── */
+.sala-tray { position: relative; display: flex; align-items: center; gap: .6rem; min-width: 0; } .sala-tray[hidden] { display: none; }
+.sala-tray__emotes { position: relative; display: flex; gap: .4rem; } .sala-tray__emotes .emote-b { width: 54px; height: 54px; } .sala-tray__emotes .emote-b__d { width: 46px; height: 46px; }
+.sala-tray__body { position: absolute; z-index: var(--z-overlay); padding: .8rem; border-radius: 1.6rem; background: #1A1F62; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
+.sala-tray__body[hidden] { display: none; } .sala-tray__body.es-redonda { padding: 0; border-radius: 50%; box-shadow: 0 0 0 4px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
+.sala-tray__body .emote-frases { width: min(21rem, calc(100vw - 3.2rem)); }
+.sala-tray--bar .sala-tray__body { bottom: calc(100% + .7rem); left: 0; transform-origin: 20% 100%; }
+.sala-tray--compact .sala-tray__body { bottom: calc(100% + .7rem); right: 0; transform-origin: 85% 100%; }
+/* en ancho, en una tira al lado del botón: así no tapa las respuestas, las pistas ni el mapa */
+@media (min-width: 48rem) {
+  .sala-tray--compact .sala-tray__body { top: 50%; bottom: auto; right: calc(100% + .7rem); margin-top: -2.3rem; transform-origin: 100% 2.3rem; }
+  .sala-tray--compact .sala-tray__body.es-rueda.es-rueda { padding: .5rem .6rem; border-radius: 99px; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
+  .sala-tray--compact .emote-rueda:is(.emote-rueda, .es-fila) { display: flex; flex-wrap: nowrap; align-items: center; gap: .4rem; width: max-content; max-width: none; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; } .sala-tray--compact .emote-rueda > .emote-b { position: relative; left: auto; top: auto; width: 56px; height: 56px; }
+  .sala-tray--compact .emote-rueda__c { position: static; translate: none; width: auto; height: 48px; margin-left: .2rem; padding: 0 1.1rem; border-radius: 99px; }
+  .sala-tray--compact .emote-rueda__caja .emote-nombre { position: absolute; z-index: 2; left: var(--n, 50%); top: auto; bottom: calc(100% + .9rem); translate: -50% 0; display: block; width: max-content; height: auto; padding: .3rem .8rem .35rem; border-radius: 99px; background: #fff; color: #1D1747; font: 700 1.05rem/1.2 var(--font-display); box-shadow: 0 .3rem .8rem rgba(3, 5, 25, .5); }
+  .sala-tray--compact .emote-frases { grid-template-columns: 1fr auto; align-items: center; width: max-content; } .sala-tray--compact .sala-tray__phrases { grid-template-columns: repeat(4, auto); }
+}
+.sala-tray--bar :is(.sala-tray__toggle .btn__face > .btn__icon:first-child, .sala-tray__estrecho) { display: none; }      /* el emoji del botón y «Emotes», solo cuando la fila está dentro */
+@media (max-width: 59.99rem) { .sala-tray--bar > .sala-tray__emotes { display: none; } .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; } .sala-tray--bar .sala-tray__ancho { display: none; } .sala-tray--bar .sala-tray__estrecho { display: inline; } }
+:is(.large-text, .dyslexia) .sala-tray--bar > .sala-tray__emotes { display: none; } :is(.large-text, .dyslexia) .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; } :is(.large-text, .dyslexia) .sala-tray--bar .sala-tray__ancho { display: none; } :is(.large-text, .dyslexia) .sala-tray--bar .sala-tray__estrecho { display: inline; }      /* si no, el pie crecería a dos filas */
+.emote-panel { display: grid; justify-items: center; } .emote-panel > .emote-frases { width: min(100%, 24rem); }
+
+/* ── la burbuja de los dibujos: pegada a la cara, sin tapar nada; no se puede tocar, salvo «¡Chócala!» ── */
+.emote-capa { position: fixed; inset: 0; z-index: 95; overflow: hidden; pointer-events: none; }
+.emote-globo { position: absolute; display: grid; justify-items: center; filter: drop-shadow(0 .4rem .7rem rgba(3, 5, 25, .5)); }
+.emote-globo > .emote-globo__d { box-sizing: border-box; width: calc(var(--em) + 20px); height: calc(var(--em) + 20px); padding: 8px; border: 2px solid #fff; border-radius: 26px; background: linear-gradient(180deg, #fff, #DDE2FF); }
+.emote-globo__d > svg { width: 100%; height: 100%; }
+.emote-globo::after { content: ''; position: absolute; z-index: -1; width: 18px; height: 18px; margin: -9px; border-radius: 4px; background: #EEF0FF; rotate: 45deg; }
+.emote-globo[data-cola=abajo]::after { left: var(--punta); bottom: 0; margin-bottom: -7px; background: #DDE2FF; } .emote-globo[data-cola=arriba]::after { left: var(--punta); top: 0; margin-top: -7px; background: #fff; }
+.emote-globo[data-cola=izquierda]::after { top: var(--punta); left: 0; margin-left: -7px; } .emote-globo[data-cola=derecha]::after { top: var(--punta); right: 0; margin-right: -7px; } .emote-globo[data-cola=no]::after { content: none; }
+.emote-globo.con-mano[data-cola=abajo]::after { background: #5A3BE0; }
+.emote-globo__quien, .emote-globo__pareja { margin: -.85rem 0 0; box-sizing: border-box; max-width: calc(var(--em) + 3.5rem); padding: .15rem .8rem .2rem; border-radius: 99px; background: #1D1747; color: #fff; font: 700 1rem/1.2 var(--font-display); text-align: center; }
+.emote-globo__quien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emote-globo[data-cola=abajo]:not(.es-tira) > .emote-globo__quien { order: -1; z-index: 1; margin: 0 0 -.85rem; }      /* arriba, y el pico sale del dibujo */
+.emote-globo__pareja { max-width: max(15rem, calc(var(--em) + 5rem)); padding: .3rem .9rem .35rem; border-radius: 1rem; } .emote-globo__pareja b, .emote-globo__pareja small { display: block; font: inherit; } .emote-globo__pareja small { font-size: .92rem; color: #D5D0FF; }
+.emote-chocala { position: relative; min-width: 100%; min-height: 46px; margin: -.5rem 0 0; padding: .2rem .9rem .3rem; border: 2px solid #fff; border-radius: 99px; background: linear-gradient(180deg, #8F78FF, #5A3BE0); color: #fff; font: 700 1.12rem/1 var(--font-display); white-space: nowrap; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.emote-chocala:hover { background: linear-gradient(180deg, #A48FFF, #6A4BF0); } .emote-chocala:active { translate: 0 2px; } .emote-chocala:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.emote-globo__quien + .emote-chocala { margin-top: .25rem; }
+.emote-globo.es-tira { grid-template-columns: auto auto; align-items: center; column-gap: .3rem; padding-right: .5rem; border-radius: 26px; background: #1D1747; } .emote-globo.es-tira > .emote-globo__d { grid-row: 1 / span 2; border-radius: 22px; }
+.emote-globo.es-tira .emote-globo__quien { margin: 0; max-width: 7.5rem; padding: .1rem .3rem; background: none; } .emote-globo.es-tira .emote-globo__quien:last-child { grid-row: 1 / span 2; } .emote-globo.es-tira .emote-chocala { min-width: 0; margin: 0; padding-inline: .7rem; } .emote-globo.es-tira .emote-globo__pareja { grid-row: 1 / span 2; margin: 0; padding: .1rem .3rem; background: none; }
+.emote-mas { position: absolute; right: -.5rem; top: -.6rem; padding: .15rem .7rem .2rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 1rem/1.2 var(--font-display); white-space: nowrap; } .emote-globo[data-cola=abajo] > .emote-mas { top: auto; bottom: -.4rem; }
+
+/* ── la de un emoji o una frase ── */
+.sala-emote {
+  position: fixed; z-index: var(--z-fx); pointer-events: none; max-width: min(17rem, 70vw); padding: .4rem .8rem; border-radius: var(--r-lg); white-space: nowrap;
+  background: var(--paper); color: var(--ink); box-shadow: var(--sh-2); font: 800 var(--fs-md)/1.2 var(--font-body); transform: translate(-50%, -100%);
+}
+.sala-emote--emoji { padding: .25rem .5rem; font-size: 1.9rem; border-radius: 50%; } .sala-emote--emoji.sala-emote--left { border-radius: var(--r-lg); }
+.sala-emote--left { transform: translate(0, -100%); }
+.sala-emote::after { content: ''; position: absolute; left: 50%; bottom: -.4rem; width: .9rem; height: .9rem; margin-left: -.45rem; background: inherit; transform: rotate(45deg); border-radius: .15rem; }
+.sala-emote--left::after { left: 1.4rem; }
+.sala-emote b { font-weight: 800; font-size: var(--fs-md); color: var(--ink-dim); }
+
+/* ── no ver los de alguien: se toca su ficha entera; si ya no se ven, lo dice un altavoz tachado ── */
+.cruc-puesto, .tb-vic__row, .podium__col, .lboard__row { position: relative; }
+.emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; } .emote-quien ~ .btn, .emote-quien ~ .sala-seat__menu { z-index: 2; }      /* «Sacar» y lo demás de la ficha, por encima */
+.emote-quien:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } .emote-quien:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.emote-cara { display: block; width: 6rem; height: 6rem; } .emote-cara > * { display: block; width: 100%; height: 100%; }      /* en su ventana */
+.emote-quien > i { position: absolute; right: -.2rem; bottom: -.2rem; display: none; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1D1747; box-shadow: 0 0 0 2px #fff; } .emote-quien.es-mudo > i { display: grid; }
+
+.high-contrast :is(.emote-rueda, .sala-tray__body, .emote-rueda__caja .emote-nombre, .emote-globo__quien, .emote-globo__pareja) { background: #000; } .high-contrast .emote-rueda { box-shadow: inset 0 0 0 3px #fff; }
+.high-contrast :is(.emote-b, .emote-globo__d) { background: #fff; } .high-contrast .emote-globo__d { border-color: #000; box-shadow: 0 0 0 3px #fff; } .high-contrast :is(.emote-rueda__c, .emote-volver, .emote-chocala) { background: #3A1FB8; border: 2px solid #fff; }

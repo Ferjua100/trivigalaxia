@@ -73,15 +73,14 @@ export default Object.freeze({
   },
   /** ¿Ya no da tiempo a otra? */
   late: (hub, room) => Boolean(room.byTeacher && room.config.minutes && room.until && room.until - hub.ctx.now() < ENOUGH_MIN * MINUTE),
-  /** Quien dibuja o ha visto la palabra, ningún gesto; dibujando, al enseñar y en la galería, solo los amables. */
-  mute(hub, room, member, { kind, id, calmOnes }) {
+  /** Que no sirvan de chuleta: quien dibuja o ha visto la palabra, ningún emote ni frase; dibujando, al enseñar y en la galería, solo ánimos. `solo`, como en el Momento de shared/emotes.js. */
+  mute(hub, room, member) {
     const s = stateOf(room);
     if (s && ['look', 'draw'].includes(s.phase)) {
-      if (s.drawers.includes(member.seat)) return 'Quien dibuja no puede hacer gestos.';
-      if ([...s.knows, ...s.quiet, ...s.got.map((x) => x.seat)].includes(member.seat)) return 'Quien sabe la palabra, ni un gesto.';
+      if (s.drawers.includes(member.seat)) return { solo: 'nada', why: 'Quien dibuja no puede hacer gestos.' };
+      if ([...s.knows, ...s.quiet, ...s.got.map((x) => x.seat)].includes(member.seat)) return { solo: 'nada', why: 'Quien sabe la palabra, ni un gesto.' };
     }
-    const kind2 = room.phase === 'finished' || (s && s.phase !== 'roll');
-    return kind2 && !(kind === 'emote' && calmOnes.includes(id)) ? 'Ahora, solo ánimos.' : null;
+    return room.phase === 'finished' || (s && s.phase !== 'roll') ? { solo: 'animos', why: 'Ahora, solo ánimos.' } : null;
   },
   move(hub, room, member, move) {
     if (move.type === 'claim') return { type: 'claim', n: move.n, spent: spentOf(room) };

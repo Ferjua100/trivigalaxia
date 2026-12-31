@@ -148,7 +148,11 @@ export async function sala(t, { n = 4, sizes = SIZES, timings = {}, motion = 'no
         // como una persona: hasta que la mesa no acaba de moverse y la carta se ilumina, no se toca (con dos, un cambio de sentido devuelve el turno al momento)
         await page.waitForFunction(({ id, n }) => document.querySelectorAll('.cme__carta').length === n && /, vale$|elegida/.test(document.querySelector(`.cme__carta[data-card="${id}"]`)?.getAttribute('aria-label') ?? ''), { id: can[0], n: r.hands[seat].length }, { timeout: 9000 });
         await s.carta(page, can[0]);
-      } else await s.pulsa(page, '.cme__mazo');
+      } else {
+        // y el mazo, igual: cuando la mesa ya enseña esta mano y pide robar
+        await page.waitForFunction((n) => document.querySelectorAll('.cme__carta').length === n && document.querySelector('.cme__mazo.is-glow:not([aria-disabled=true])'), r.hands[seat].length, { timeout: 9000 });
+        await s.pulsa(page, '.cme__mazo');
+      }
       const card = can[0] && R.card(can[0]);
       if (card?.wild && r.hands[seat].length > 1) { await s.ver(page, '.cmp-color__b'); await s.pulsa(page, `.cmp-color__b[data-color=${R.bestColor(r, seat)}]`); }
     }

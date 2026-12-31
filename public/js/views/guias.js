@@ -10,6 +10,7 @@ import { createGuide, currentGuide, guideEl, guideInfo } from '/js/art/guias/ind
 import { line, loadLines } from '/js/art/guias/frases/index.js';
 import { onControl } from '/js/core/control.js';
 import { chooseGuide, guideNews } from '/js/online/guide-news.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { GUIDES } from '/shared/guides.js';
 
 const LUMI = {
@@ -95,6 +96,7 @@ export default async function guias(ctx) {
     if (!rewards) { load(); ctx.session.refresh(); return; }      // si ya lo compró en otra pestaña, también el saldo
     await load();
     await guideNews(rewards);
+    await emoteNews(rewards, { signal: ctx.signal });
     if (!ctx.signal.aborted) { paint(); ctx.session.refresh(); }
   }
 

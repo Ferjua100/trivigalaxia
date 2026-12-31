@@ -19,7 +19,7 @@ import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { line } from '/js/art/guias/frases/index.js';      // Lumi, en el online, no dice nada: solo salta
 import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { listen } from '/js/core/listen.js';
-import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
+import { RankList, PhaseBar, UPDATING, backText, roomTray, seatAvatar } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { isHands } from '/shared/hands.js';
 
@@ -98,7 +98,7 @@ export function GameScreen(env) {
   const play = h('div.sala-play', card, h('div.sala-answers', grid, tf, fmt));
 
   /* ---------- clasificación ---------- */
-  const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo' });
+  const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo', tap: (id) => emotes.tap(id) });
   const teamChip = h('p.sala-rankbox__team'); teamChip.hidden = true;
   const answeredInfo = h('p.sala-rankbox__count', { aria: { hidden: 'true' } }); answeredInfo.hidden = true;
   const rankBox = h('aside.sala-rankbox', { aria: { label: 'Clasificación' } }, h('h2.sala-rankbox__title', icon('ranking', { size: 22 }), 'Clasificación'), teamChip, rank, answeredInfo);
@@ -117,7 +117,8 @@ export function GameScreen(env) {
     for (const id of rc.you.powerups.allowed ?? []) pwButtons.set(id, PowerupButton({ id, count: rc.you.powerups.inventory?.[id] ?? 0, onUse: usePower }));
     pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
   }
-  const tray = rc.room?.config.emotes ? EmoteTray({ variant: 'compact', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) }) : null;
+  const anchorOf = (id) => (duel ? duel.anchorOf(id) : boardEl.hidden ? rank.anchorOf(id) : boardRank.anchorOf(id) ?? rank.anchorOf(id));
+  const emotes = roomTray(rc, { variant: 'compact', anchor: anchorOf, avoid: '.qcard, .sala-answers > *, .timer-ring, .tor-hud, .sala-statusbox', soft: '.sala-rank__row, .sala-board__title, .ghud__right > *', quiet: () => inClass || Boolean(rc.room?.round?.question?.sound) }), tray = rc.room?.config.emotes ? emotes.el : null;
   if (duel && tray) duel.foot.append(tray);      // en un duelo, los emoticonos van en la fila de «Salir»: así no ocupan otra
   const lumi = duel ? { el: null, setMood() {}, say() {}, destroy() {} } : createGuide({ size: 150, mood: 'idle', bubble: 'top' });
 
@@ -657,12 +658,7 @@ export function GameScreen(env) {
   return {
     el: layout, update, hold,
     onShow() { shown(); fitRank(); /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
-    onEmote(msg) {
-      const p = rc.room?.players.find((x) => x.id === msg.playerId);
-      if (msg.playerId !== meId) sfx.play('emote');
-      const anchor = duel ? duel.anchorOf(msg.playerId) : boardEl.hidden ? rank.anchorOf(msg.playerId) : boardRank.anchorOf(msg.playerId) ?? rank.anchorOf(msg.playerId);
-      floatEmote(anchor, msg, p ? p.name : undefined);
-    },
+    onEmote: (msg) => emotes.show(msg),
     onAnswered(msg) {
       const s = rc.snapshot;
       if (!s || s.room.phase !== 'question' || s.room.round?.index !== msg.index) return;
@@ -677,7 +673,7 @@ export function GameScreen(env) {
       if (cd) { clearInterval(cd.timer); cd.el.remove(); cd = null; }
       ring.stop(); ring.destroy?.();
       rankObserver?.disconnect();
-      lumi.destroy(); tray?.close?.();
+      lumi.destroy(); emotes.destroy();
       hushAll();
     },
   };

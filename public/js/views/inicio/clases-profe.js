@@ -54,14 +54,28 @@ function sendBox({ group, draft }, stuck) {
   ];
 }
 
+/** Un dibujo avisado, desde cualquier clase: lleva a esa ventana, con el más nuevo. Sin nombres ni palabra: el inicio puede estar en la pizarra. */
+function drawnBox({ total, group }) {
+  return [h('span', `Han avisado de ${plural(total, 'dibujo', 'dibujos')} del Pictionary · ${group.name}`),
+    h('a', { href: `#/mis-clases/${group.id}/dibuja?avisos=1`, dataset: { act: 'dibujos-avisados', focusKey: 'inicio-dibujos' }, 'on:click': () => sfx.play('click') }, total === 1 ? 'Verlo' : 'Verlos')];
+}
+
 export function TeacherStrip(ctx) {
   const visible = !!ctx.session.me?.isTeacher;
   const classes = h('span', 'Tus grupos, sus deberes y cómo van');
   const panel = h('span'), badge = Badge({ count: 0 });
-  function paint() { const n = reported(); badge.set(n); panel.textContent = n ? plural(n, 'pregunta por mirar', 'preguntas por mirar') : offSummary(); }
+  const drawn = h('p.inicio-parado.inicio-dibujos', { role: 'status', hidden: true });
+  let told = '';
+  function paint() {
+    const n = reported(), draws = store.get('meta')?.notices?.drawReports ?? null, key = JSON.stringify(draws);
+    badge.set(n); panel.textContent = n ? plural(n, 'pregunta por mirar', 'preguntas por mirar') : offSummary();
+    if (key === told) return;                                              // sin cambios no se toca: podría tener el foco
+    told = key; drawn.hidden = !draws;
+    if (draws) { useCss('/css/views/mandar.css'); mount(drawn, drawnBox(draws)); }
+  }
   paint();
   const send = h('div.inicio-profe__manda', { hidden: true });
-  const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } }, send,
+  const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } }, drawn, send,
     tile('mis-clases', 'clase', 'Mis clases', '#/mis-clases', classes),
     tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel, badge));
   async function load() {

@@ -237,7 +237,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | tiempo real | 300–399 |
 | extras | 400–499 |
 | Camino de niveles | 500–599 |
-| avisos y cambios de preguntas | 600–699 |
+| avisos y cambios de preguntas, mapa de juegos (680) | 600–699 |
 
 ## 5. Convenciones obligatorias
 
@@ -883,6 +883,14 @@ fuera de la tienda.
 |---|---|---|---|
 | `question_reports` | `(user_id, question_id)` | quién ha avisado de qué pregunta: `reason`, `content_hash` (la que salía), `day`, `closed_at` (vista por el profe; no sale en la descarga de datos) | `questionReports` |
 | `question_fixes` | `question_id` | lo que ha apagado o cambiado un profe: `base_hash` (la publicada), `off`, `changes` (JSON, solo los campos cambiados), `updated_by` | `questionReports` escribe, `packs` lee |
+
+### Mapa de juegos (migración `680_games_menu`, `docs/MAPA-JUEGOS.md` §3)
+
+| Tabla | Clave | Contenido | Servicio |
+|---|---|---|---|
+| `class_featured_games` | `group_id` | «Hoy jugamos a esto»: `game_id`, `last_day` (incluido), `set_at` | `gamesMenu` |
+
+Lo de cada jugador va en `user_kv` (`games:menu`) y el día en que llega un juego, en `app_kv` (`games:arrived`).
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 

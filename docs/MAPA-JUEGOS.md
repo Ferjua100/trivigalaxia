@@ -1,0 +1,110 @@
+# El mapa de juegos
+
+Contrato entre servidor y cliente de `#/juegos`: el «Mapa abierto con Hoy», que sustituye a las puertas de «¿A qué jugamos hoy?». Cada juego es un
+mundo; se toca, la nave viaja y se entra. En código: `gamesMenu` (servidor, `/api/games-menu`) y `shared/games-menu.js` (reglas comunes, sin DOM).
+Cuándo sale `#/juegos`, cuándo no y qué hace un juego apagado no cambia: docs/CRUCIGRAMAS.md §6.8.
+
+## 1. Qué enseña
+
+- **Los mundos**: `availableGames()` (`public/js/core/games.js`). Apagado por el profe o sin contenido, no sale. Con uno solo no hay mapa: se entra en él.
+- **«Seguir jugando»**, arriba y en grande: lo que quedó a medias o, si no hay nada, el último juego.
+- **«Hoy»**, siempre a la vista en el portátil (en el móvil, detrás de un botón): premio del día, deberes y «Hoy jugamos a esto».
+- **Estrella de favorito** en cada mundo y marca **«Nuevo»**, que se quita al entrar.
+- **Filtros**: desde 6 juegos a la vista, y solo los que dejan alguno y quitan alguno. **Lupa**: desde 10. Con 3 o 4 se ven todos de una vez y sobran.
+  Los números, en `MENU`; lo que toca enseñar, `menuFilters(ids)` y `menuSearchOn(ids)`.
+- Lo de siempre: «Tengo un código», Ajustes, y para el profe «Mandar deberes», «Mis clases», «Panel del profe» y los avisos de preguntas y dibujos.
+
+Un juego apagado nunca sale en ninguna de esas partes, tampoco en favoritos ni en «Hoy»: el servidor lo manda igual y la pantalla lo quita con
+`gameAvailable`. Así, al encenderlo vuelve solo, sin pedir nada.
+
+## 2. De dónde sale cada dato
+
+Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` es nuevo.
+
+| Qué | De dónde |
+|---|---|
+| Juegos encendidos | `control.modesOff` y `notices.<juego>` |
+| Partida del Trivial a medias | `notices.soloGame` (también si son deberes) |
+| Mesa de Clásicos en marcha | `notices.classics.table` |
+| Torneo de ajedrez abierto | `notices.chessTournament` |
+| Crucigrama a medias | `notices.gamesMenu.crossword`, lo mismo que `resume` en `GET /api/crosswords` |
+| Último juego | `notices.gamesMenu.last`; si es `null`, `lastGame()` (el de este ordenador) |
+| Favoritos y «Nuevo» | `notices.gamesMenu.favorites` y `.fresh` |
+| «Hoy jugamos a esto» | `notices.gamesMenu.featured` |
+| Premio del día y deberes | `notices.dailyReward`; `HomeworkStrip` (`views/inicio/deberes.js`) |
+
+```json
+{ "favorites": ["classics"], "last": "crosswords", "fresh": [],
+  "crossword": { "play": "barrio-01", "kind": "map", "message": false, "map": "barrio", "n": 1, "day": null, "rowsDone": 2, "rows": 6 },
+  "featured": [{ "groupId": 1, "groupName": "3.º B", "gameId": "classics", "lastDay": "2027-01-11" }] }
+```
+
+- `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador.
+- `fresh`: juegos que llegaron a este servidor después de estrenar el mapa y en los que esta cuenta no ha entrado. A los 60 días (`MENU.freshDays`) se
+  quita para todos. Trivial, Crucigramas y Clásicos nunca son nuevos. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
+- `featured`: lo que está en vigor en sus clases, lo último que se puso primero. A quien da clase le vienen sus propias clases.
+- Puede faltar `gamesMenu` (servidor anterior) o valer `null` (fallo suelto): vale como «nada». Las funciones de abajo ya lo admiten.
+
+**Reglas comunes** (`shared/games-menu.js`; `available` es `gameAvailable`):
+
+- `keepPlaying(notices, available, lastGame())` → el botón grande, o `null`. `halfDoneOf(…)`, la lista entera. Primero lo que corre prisa: torneo, mesa,
+  partida del Trivial y crucigrama. `kind` dice adónde lleva:
+
+| `kind` | Adónde |
+|---|---|
+| `tournament` | `/ajedrez/torneo/:code` |
+| `table` | `/clasicos/mesa/:code` |
+| `solo` | `resumeGame(ctx, { from: '/inicio' })`. El texto, `halfDone(mode)`. Si `mode` es de deberes y el recuadro ya lo dice (`HomeworkStrip.tells()`), no se repite |
+| `crossword` | `/crucigramas/jugar/:play` |
+| `last` | `openPath(gameId, me)` |
+
+- Lo empezado se termina aunque el profe apague el juego, menos el crucigrama: espera guardado y no sale hasta que se encienda.
+- `featuredNow(notices, available)` → lo del profe que se enseña, o `null`. Con varias clases, lo último que se puso.
+- `menuMatches(id, name, texto)`: la lupa. Encuentra también dentro («ajedrez» → Clásicos), sin tildes.
+
+## 3. Datos
+
+- `user_kv` `games:menu` = `{ favs: [id], seen: [id], last }`. Va en la descarga de datos y se borra con la cuenta. Un id que este servidor no conoce se
+  guarda y no se enseña.
+- `app_kv` `games:arrived` = `{ [id]: día }`, solo los que llegan después de estrenar el mapa.
+- Migración `680_games_menu`: `class_featured_games (group_id PK → class_groups CASCADE, game_id, last_day, set_at)`. Uno por clase.
+- **Caducidad**: se elige al ponerlo: `days` 1 (solo hoy, lo normal), 2 (hasta mañana, para dejarlo listo la víspera) o 7 (una semana). Va por día de
+  juego, último día incluido. No hay «siempre».
+- **Volver a la versión anterior**: no mira nada de esto y no le estorba; borrar clases y cuentas funciona igual. Al regresar sigue todo, menos el
+  último juego de esos días.
+
+## 4. API
+
+Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAMES`: otro, `404 not_found`; un dato raro, `400 validation`.
+
+| Ruta | Quién | |
+|---|---|---|
+| `PUT /api/games-menu/favorites` `{ gameId, on }` | todos | `{ gamesMenu }`. Dice cómo queda: repetirla no lo deshace |
+| `POST /api/games-menu/visit` `{ gameId }` | todos | `{ gamesMenu }`. Ha entrado: es el último y deja de ser nuevo |
+| `GET /api/games-menu/featured` | profe | `{ classes: [{ groupId, name, color, memberCount, featured: { gameId, lastDay } \| null }] }` |
+| `PUT /api/games-menu/featured/:groupId` `{ gameId, days? }` | profe | `{ classes }`. Sustituye al que hubiera |
+| `DELETE /api/games-menu/featured/:groupId` | profe | `{ classes }`. Repetirla no falla |
+
+- Un alumno en las del profe: `403 teacher_required`. Una clase ajena: `404`. Un juego apagado: `403 locked`, `reason: 'mode_off'`, con el mensaje de profe.
+- WebSocket, a los alumnos conectados de esa clase al ponerlo o quitarlo: `{ t: 'games_featured', featured: [...] }`, con todo lo suyo. Se cambia en
+  `notices.gamesMenu.featured` y se repinta, sin quitar el foco ni sacar a nadie de una partida. Una pestaña anterior lo ignora.
+- Tras cambiarlo, el profe pone al día su propio `featured` con `classes`: a él no le llega el aviso.
+
+## 5. Lo que tiene que hacer el cliente
+
+- **Al abrir el mapa** se pinta con lo que hay y se pide `GET /api/me`: al volver de una partida, «a medias» ha cambiado.
+- **Al entrar en un juego** (donde hoy se llama a `setGame`): `visit` si no es `last` o está en `fresh`. Sin esperar a la respuesta y sin avisar si falla;
+  la marca se quita ya en la pantalla. `lastGame()` se queda como está, para cuando `last` sea `null`.
+- **Favorito**: se pinta al momento; si falla, vuelve atrás y lo dice.
+- **Profe**: «Hoy jugamos a esto» → juego (los encendidos), clase (si solo hay una, ya elegida) y hasta cuándo: «Solo hoy», «Hasta mañana», «Una semana».
+  Puesto, se ve cuál y «Quitar».
+- **Torres de la Galaxia**: su mundo se queda dibujado, pero sale por `availableGames()`, nunca por tener dibujo. Al juntar su rama, el interruptor
+  `torres` en `CONTROL.switchableModes` lo da de alta en `MENU_GAMES` sin tocar nada más. La prueba compara los dos registros.
+
+## 6. Archivos
+
+- **Servidor y contrato**: `shared/games-menu.js`, `server/services/gamesMenu.js`, `server/routes/gamesMenu.js`, `server/db/migrations/680_games_menu.js` y
+  `halfDone` en `server/services/crosswords.js`.
+- **Pantalla**: `public/js/views/juegos.js` y lo que cuelga de `views/juegos/`; el registro de juegos, `public/js/core/games.js`.
+- **Pruebas**: `tests/unit/mapa-juegos.test.js`, `tests/integration/mapa-juegos.test.js` (con `TG_PUBLICADA`, ida y vuelta a la publicada) y
+  `tests/integration/mapa-juegos-nuevo.test.js`.

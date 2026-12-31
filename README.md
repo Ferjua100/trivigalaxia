@@ -323,6 +323,7 @@ Documentación:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | cómo está organizado el servidor y cómo ampliarlo |
 | [docs/API.md](docs/API.md) | la API REST y el protocolo WebSocket, con ejemplos reales |
 | [docs/CLIENT.md](docs/CLIENT.md) | cómo está organizado el cliente web |
+| [docs/MAPA-JUEGOS.md](docs/MAPA-JUEGOS.md) | el mapa para elegir juego: qué enseña, de dónde sale y «Hoy jugamos a esto» |
 | [docs/CRUCIGRAMAS.md](docs/CRUCIGRAMAS.md) | los crucigramas: reglas, bancos de palabras, montaje, premios, online y envíos |
 | [docs/CLASICOS.md](docs/CLASICOS.md) | los clásicos: reglas de La Última Carta, cálculo mental, mesas en línea, premios y datos |
 | [docs/AJEDREZ.md](docs/AJEDREZ.md) | el ajedrez: mensajes, relojes, dejarla para otro día, premios, lecciones y retos |

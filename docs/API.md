@@ -46,6 +46,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 28 | [Avisos de preguntas](#28-avisos-de-preguntas-apiquestion-reports-y-apiteacherquestions) | `POST /api/question-reports`; `/api/teacher/questions`: lista, editar, apagar, volver a la original y «Está bien» |
 | 29 | [Torneo de ajedrez](#29-torneo-de-ajedrez-apichess-tournaments-y-websocket) | `/api/chess-tournaments`: `mine`, `group/:id`, ver, cambiar y borrar; mensajes `ct_…` |
 | 30 | [Emotes](#30-emotes-apiemotes) | `GET /api/emotes`, `wheel`, `seen`; se compran por `/api/shop/buy`; mandarlos en una sala, §20.2.9 |
+| 31 | [Mapa de juegos](#31-mapa-de-juegos-apigames-menu) | `/api/games-menu`: `favorites`, `visit` y `featured` («Hoy jugamos a esto», profe); aviso WS `games_featured` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -753,6 +754,7 @@ claves**:
 | `drawReports` | `null` u objeto | dibujos avisados sin mirar en las clases de quien es de profe: `{ "total": 2, "group": { "id": 1, "name": "3.º A" } }`, con la clase del más nuevo; `null` si no hay ninguno y a los alumnos (docs/DIBUJA.md §8.5) | «Visto. Borrar el aviso», o a los 15 días |
 | `questionReports` | `null` o número | preguntas que tiene por mirar quien es de profe (avisadas, o que el juego trae cambiadas después de que las tocara); a los alumnos, siempre `null` (§28) | editarla, apagarla, «Está bien» o «Vale» |
 | `emotes` | `null` u objeto | lo mismo con los emotes: `{ "ids": ["risa", "globo"], "before": true }` (§30). Si al publicarlos ya tenía veinte ganados, vienen juntos: **una** ventana | `POST /api/emotes/seen` |
+| `gamesMenu` | objeto | lo suyo del mapa de juegos: favoritos, último juego, los nuevos, el crucigrama a medias y lo que destaca su profe (§31) | — |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -4888,6 +4890,7 @@ los demás.
 | `control_changed` | `control: { packsOff, modesOff, difficultiesOff, soundsOff, reportsOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
 | `gift_new` | `id`, `coins`, `reason` | su profe le acaba de dar monedas (§22): ya las tiene. Celebra el premio cuando no moleste y márcalo con `POST /api/me/gifts/seen` |
 | `help_gift_new` | `id`, `help`, `amount`, `reason` | su profe le acaba de dar ayudas de crucigramas (§22): ya las tiene. Igual que el anterior, y se marca con `helpIds` |
+| `games_featured` | `featured` | su profe ha puesto o quitado «Hoy jugamos a esto» (§31): sustituye a `notices.gamesMenu.featured` |
 | `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
 | `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
 
@@ -5923,3 +5926,8 @@ Errores: 400 `validation` si no son ocho o se repite alguno · 403 `locked` si a
 - **En la tienda**: `POST /api/shop/buy` `{ "kind": "emote", "id": "sueno" }` (§5), solo con monedas: trae `rewards.emotes: ["sueno"]`. 409 `already_owned` si ya lo tiene (no se cobra) · 403 `locked` si ese no se vende ·
   400 `not_enough_coins` · 404 `not_found` si no existe.
 - **En los cofres**: §6.
+
+## 31. Mapa de juegos (`/api/games-menu`)
+
+`PUT /favorites`, `POST /visit` y, para el profe, `GET /featured` y `PUT` · `DELETE /featured/:groupId`. Se lee en `notices.gamesMenu` de `GET /api/me`.
+Formas, errores y reglas: [`docs/MAPA-JUEGOS.md`](MAPA-JUEGOS.md) §2 y §4.

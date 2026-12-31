@@ -269,7 +269,9 @@ function fillEveryTable(srv, user, friend) {
   const group = (teacherId) => Number(run('INSERT INTO class_groups (teacher_id, name, color, code, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', teacherId, 'Clase', '#4F8CFF', `T${teacherId}x${user.id}`, now, now).lastInsertRowid);
   const homework = (groupId) => Number(run(`INSERT INTO homework (group_id, title, difficulty, question_count, due_day, created_at, pack_ids, packs, question_ids, questions)
     VALUES (?, 'Deberes', 1, 5, ?, ?, '["alfa"]', '[]', '["alfa-1-001"]', '[]')`, groupId, day, now).lastInsertRowid);
-  homework(group(user.id));
+  const ownGroup = group(user.id);
+  homework(ownGroup);
+  run("INSERT INTO class_featured_games (group_id, game_id, last_day, set_at) VALUES (?, 'classics', ?, ?)", ownGroup, day, now);      // «Hoy jugamos a esto» (docs/MAPA-JUEGOS.md)
   const friendGroup = group(friend.id);
   run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
   // un dibujo suyo del que han avisado (docs/DIBUJA.md §9.4)
@@ -348,7 +350,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   // (salvo las que dirían si va a medida o en qué grupo está, docs/DEBERES.md §17, y que alguien ha avisado de un dibujo suyo, docs/DIBUJA.md §9.4)
   const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered', 'draw_reports'];
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
-  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
+  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'class_featured_games', 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);
   assert.deepEqual(body.tables.custom_packs.map((p) => p.id), [pack.id]);
   assert.equal(body.tables.custom_questions[0].q, 'Esta pregunta desaparecerá.');

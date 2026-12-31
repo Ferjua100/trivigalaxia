@@ -196,6 +196,9 @@ export default function createCrosswordsService(ctx) {
     return null;
   }
 
+  /** Lo mismo, para el mapa de juegos (docs/MAPA-JUEGOS.md §2). Va en cada GET /api/me: sin nada empezado, solo mira eso. */
+  const halfDone = (userId) => (content.available && sql.started.get(userId) ? resumeView(userId, progressOf(userId)) : null);
+
   // ───────────────────────── resúmenes ─────────────────────────
 
   function assertReady() {
@@ -667,5 +670,5 @@ export default function createCrosswordsService(ctx) {
     return { daily: dailyStatus(user.id), nextChestIn, streak: streak.current, sends: ctx.services.crosswordSends?.countNews(user.id) ?? 0 };
   });
 
-  return { summary, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, openMaps, assertReady, assertOn };
+  return { summary, halfDone, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, openMaps, assertReady, assertOn };
 }

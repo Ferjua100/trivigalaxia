@@ -482,6 +482,8 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
 
 ### 6.8 Elegir juego
 
+Qué enseña `#/juegos` y de dónde sale: docs/MAPA-JUEGOS.md. Aquí, cuándo sale, el registro y de quién es cada ruta.
+
 - **Registro**: `public/js/core/games.js` (hecho). Otro juego = una entrada, sus rutas con `game`, su interruptor y su `notices.<id>`. La pantalla, el menú y «Cambiar de juego» salen solos de ahí.
 - **Ruta** `#/juegos`, a pantalla completa: «¿A qué jugamos hoy?», una tarjeta grande por juego con su dibujo, **lo pendiente** de cada uno (Trivial: recompensa y Reto diarios, deberes; Crucigramas: el del día, si toca cofre, los envíos por ver) y el último marcado. Con teclado, flechas e Intro.
 - **Cuándo sale** (`entryPath()`): al entrar con la contraseña, al registrarse (tras el código secreto) o recuperarla, y al abrir la aplicación con la sesión puesta y sin dirección (`#/`). `userHome` del router pasa a ser una función.

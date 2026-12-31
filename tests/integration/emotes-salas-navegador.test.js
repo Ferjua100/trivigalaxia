@@ -3,6 +3,8 @@
 // Hace falta un navegador (PLAYWRIGHT_DIR). El último, además, la versión publicada: TG_PUBLICADA=/su/carpeta
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { copyFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_WHEEL, findEmote } from '../../shared/emotes.js';
@@ -278,8 +280,11 @@ test('si los dibujos no llegan, el emoji de siempre: en la rueda y en la burbuja
 const { TG_PUBLICADA } = process.env;
 test('una pestaña de ahora con el servidor publicado, que no sabe de emotes: se manda, se ve el emoji de siempre y no hay avisos', { ...OPTS, skip: OPTS.skip || (!TG_PUBLICADA && 'sin TG_PUBLICADA') }, async (t) => {
   const here = (dir) => path.join(fileURLToPath(HERE), dir);
+  // el caso de verdad es una pestaña que ya tenía sus pantallas al volver atrás el servidor: con la versión de ahora, no se las daría
+  const shared = mkdtempSync(path.join(tmpdir(), 'tg-test-shared-')); t.after(() => rmSync(shared, { recursive: true, force: true }));
+  cpSync(here('shared'), shared, { recursive: true }); copyFileSync(path.join(TG_PUBLICADA, 'shared/version.js'), path.join(shared, 'version.js'));
   for (const [name, family] of Object.entries(await familiesOf(new URL(`file://${path.resolve(TG_PUBLICADA)}/`)))) {
-    const srv = await family.start({ config: { PUBLIC_DIR: here('public'), SHARED_DIR: here('shared') } }); t.after(() => srv.close());
+    const srv = await family.start({ config: { PUBLIC_DIR: here('public'), SHARED_DIR: shared } }); t.after(() => srv.close());
     const people = await family.people(srv, 2), [leo, ana] = people, code = await family.play(srv, people), page = await enter(t, srv, ana, name, code);
     if (!page) return;
     const news = async () => { for (let n = 0; n < 80; n += 1) { const all = await heard(family, leo); if (all.length) return all; await page.waitForTimeout(50); } return []; };

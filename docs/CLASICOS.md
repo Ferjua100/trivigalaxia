@@ -808,7 +808,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`; «Dibuja y adivina», con `'15'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`; «Dibuja y adivina», con `'15'`; los emotes, con `'19'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.

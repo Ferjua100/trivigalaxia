@@ -82,7 +82,7 @@ test('Trivial: «¡Me parto!» con la décima partida', OPTS, async (t) => {
   for (let n = 0; n < 5; n++) {
     for (const [page, pick] of [[s.l, wrongAnswerFor], [s.b, correctAnswerFor]]) {
       const q = await hasta(() => page.evaluate(async (i) => { const { roomClient } = await import('/js/online/room-client.js'); const { phase, round } = roomClient.room ?? {}; return phase === 'question' && round?.index === i ? round.question : null; }, n), `la pregunta ${n + 1} no llega a su pantalla`);
-      await page.locator('.answer').nth(pick(q)).click({ timeout: 15_000 });
+      const want = pick(q); await page.locator('.answer').nth(typeof want === 'boolean' ? Number(!want) : want).click({ timeout: 15_000 });
     }
   }
   await gana(s, 'risa', 'trivial');

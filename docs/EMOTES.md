@@ -1,7 +1,7 @@
 # Los emotes
 
 **Contrato para construir.** Manda sobre los planes y las maquetas de los que sale. Si algo no está aquí, se hace como hoy.
-**Estado (26-dic):** hechos el servidor y los 22 dibujos (§13). Faltan las pantallas: su encargo, en `K/plan/EMOTES-PANTALLAS.md`.
+**Estado (31-dic):** hechos el servidor, los 22 dibujos y las pantallas (§13). Faltan los otros 28 dibujos.
 Marcas: **[medido]** = ejecutado o leído en el código · **[simulado]** = alumnos inventados · **[supuesto]** = sin datos.
 Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en desarrollo) y la que vio el dueño, `K/maquetas/emotes/muestra.html`. `K/` es la carpeta de trabajo del clan, fuera del proyecto. **El estilo de los 17 dibujos de muestra está aprobado por el dueño: los demás se dibujan igual.**
 
@@ -146,7 +146,7 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 
 **Niveles 10, 20 y 50**: además del premio de siempre. `LEVEL_TRACK` no se toca (hay un test que la fija); el Camino los pinta leyendo `shared/emotes.js`.
 
-**Al conseguir uno** sale su ventana (`online/emote-news.js`), detrás de los premios de siempre y de los guías: animado, con lo que hace, cómo se consigue y «Ponerlo en mi rueda». Si al publicar le tocan veinte, van en **una**: uno en grande y los demás debajo, para tocarlos. `showRewards` no los enseña, para que no salgan dos veces. Como con los guías, nunca en mitad de una partida (`NOT_HERE`: las de los guías y, además, las lecciones y los retos de ajedrez, su torneo y las pizarras). Se da por visto al pulsar un botón o Escape; si la cierra un cambio de pantalla, vuelve a salir en la siguiente tranquila.
+**Al conseguir uno** sale su ventana (`online/emote-news.js`), detrás de los premios de siempre y de los guías: animado, con lo que hace, cómo se consigue y «Ponerlo en mi rueda». Si al publicar le tocan veinte, van en **una**: uno en grande y los demás debajo, para tocarlos. `showRewards` no los enseña, para que no salgan dos veces. Como con los guías, nunca en mitad de una partida (`NOT_HERE`: las de los guías y, además, las lecciones y los retos de ajedrez, su torneo y las pizarras). Se da por visto al pulsar un botón o Escape; si la cierra un cambio de pantalla, vuelve a salir en la siguiente tranquila. Al ponerlo en la rueda, la que esté a la vista en ese final ya lo lleva.
 
 **La cuenta del profe** los tiene todos abiertos («Abierto»), para enseñarlos, y puede ponerlos en su rueda. No cuentan como conseguidos.
 
@@ -241,8 +241,8 @@ Los mensajes de hoy **no cambian**: se les añade un campo, `em`.
 |---|---|---|
 | Pestaña nueva, servidor viejo (vuelta atrás) | ignora `em` y reenvía el emoji | **[medido]** en las cuatro familias, con mensajes |
 | Servidor nuevo, pestaña vieja mirando | lee `i` o `id` y pinta el emoji de siempre | **[medido]** en las cuatro, en Chromium y con el juego publicado |
-| Pestaña vieja mandando | llega solo `i`. La nueva pinta **el emoji pequeño**, no el emote de ese hueco | medido el envío; el dibujo, por hacer |
-| Emote que aún no conoce | pinta el emoji | por hacer |
+| Pestaña vieja mandando | llega solo `i`. La nueva pinta **el emoji pequeño**, no el emote de ese hueco | **[medido]** |
+| Emote que aún no conoce | pinta el emoji | hecho en la pantalla |
 
 - **Por qué el emoji pequeño**: a un mensaje sin `em` solo se le aplica el tope de siempre (5 cada 10 s). Si la pantalla nueva lo pintara como un emote, serviría para saltarse los frenos.
 - El servidor **pone él** el emoji a partir de `em` (`viejo` del catálogo) y comprueba que existe, que es suyo y que ahora se puede. No se fía de la pestaña. Si no es suyo, `emote_locked`; si ahora no toca, `emote_wait`; si ya no se puede chocar, `emote_late`. Ninguno se enseña.
@@ -320,14 +320,12 @@ CREATE TABLE IF NOT EXISTS owned_emotes (
 |---|---|---|
 | **1. Base** | Hecha | `shared/emotes.js`, migración 600, `services/emotes.js`, `routes/emotes.js` y `realtime/lib/emotes.js`, que usan las cuatro familias. En las mesas, además, `tables-lib/calm.js`. También cofres, tienda, premios, niveles, deberes, Panel, ajustes, «Descargar mis datos» y borrar la cuenta. Mensajes y respuestas, con ejemplos, en API §20.2.9 y §30 |
 | **2. Los 22 dibujos** | Hechos | `public/js/art/emotes/` (`index.js`, `kit.js`, `primeros.js`, `gente.js`, `juegos.js`) y `public/css/emotes.css`. Cómo se usan, en CLIENT §9.4 bis |
-| **3. Las pantallas** | A medias | Hecho: una sola rueda y una sola burbuja para todas las salas (`public/js/ui/emotes.js`, CLIENT §9.4 ter), todavía con los emojis, y los cuatro clientes, que ya saben mandar `em` y `to` y no ver a alguien. Falta ponerles los dibujos, chocar, la mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
+| **3. Las pantallas** | Hechas | Una rueda y una burbuja para todas las salas (`public/js/ui/emotes.js`, CLIENT §9.4 ter), con los dibujos, chocar, no ver a alguien y el sonido. «Mis emotes», la ventana de emote nuevo, tienda, cofres, Camino de niveles, ajustes, Panel, ayuda y privacidad (§6 y §7). `VIEWS_VERSION` 19 |
 | **4. Los otros 28**, en dos tandas | Falta | Primero los que se consiguen con lo que más se juega; la segunda, con lo que pidan los niños. Mientras no estén, no aparecen en la mochila: nada de «próximamente» |
 
 **Con los tres primeros se puede publicar**, sin esperar al clan. Con 22, en la tienda y en los cofres solo está «Qué sueñito»: quien ya lo tenga no verá emotes en los cofres hasta que se dibujen más.
 
 Para dibujar más: 260 × 260, los guías de la casa como protagonistas, **un chiste pequeño con principio, sorpresa y final**, la postura quieta aparte, y verlo en marcha a varios momentos, no solo en cuatro. **La postura quieta se juzga a 48 px, sin el nombre y con un punto por píxel**: así se vio que «¡Plas, plas!» parecía reírse, que en «¡Me cayó el +4!» no se veía a nadie debajo y que «Paso a paso» parecía un podio. Los tres, y «¡Ay, mi rey!», están rehechos.
-
-Con las pantallas cambian también los textos de `views/ayuda.js` («Solo hay emojis y frases ya preparadas») y `views/adultos/control.js`.
 
 ---
 
@@ -346,7 +344,9 @@ Con las pantallas cambian también los textos de `views/ayuda.js` («Solo hay em
 | Mensajes cruzados de versión en las cuatro familias | `tests/integration/emotes-versiones.test.js` y, en un navegador con el juego publicado, `emotes-navegador.test.js`. Las dos necesitan `TG_PUBLICADA`; sin ella se saltan |
 | «Mis emotes» (portátil y 360 px, 44 px, teclado), rueda guardada, compra, cofre, veinte a la vez, sin dibujos, cuenta del profe | `tests/integration/emotes-mochila-navegador.test.js` |
 | Quietos, No verlos y sin sonido guardados; el interruptor del Panel en vivo; dónde no sale la ventana | `tests/integration/emotes-ajustes-navegador.test.js` |
-| Lo demás de las pantallas de las salas | Falta: con ellas |
+| La rueda y la burbuja por dentro | `tests/unit/emotes-rueda.test.js` |
+| En las cuatro familias, con navegador: mandar y ver, que no tape nada, teclado, calma, final, chocar, no ver, ajustes, Panel, sin dibujos y la pestaña de ahora con el servidor publicado (`TG_PUBLICADA`) | `tests/integration/emotes-salas-navegador.test.js` |
+| De principio a fin, en las cuatro familias y en ajedrez: ganarlo jugando, su ventana, ponerlo en la rueda y que lo vea la otra pantalla | `tests/integration/emotes-ganar-navegador.test.js` |
 
 ---
 

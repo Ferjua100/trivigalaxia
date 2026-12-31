@@ -174,6 +174,20 @@ test('mis listas: 40 palabras con tres que no valen, y traer las de un crucigram
   assert.deepEqual(page.fallos, []);
 });
 
+test('mis listas: si la lista se abre antes de que lleguen los crucigramas, «Traer» sale al llegar, sin perder lo escrito', O, async (t) => {
+  const { page } = await clase(t, { connect: 0, before: async ({ teacher }) => { const made = await teacher.client.post('/api/assignments/words', { words: ['mapa', 'norte', 'sur', 'este', 'oeste', 'escala'].map((word) => ({ word, clue: 'una pista cualquiera' })), secret: '', auto: false, seed: 1 }); assert.equal(made.status, 200); } }); if (!page) return;
+  let llegan = null; const held = new Promise((done) => { llegan = done; });
+  await page.route('**/api/assignments/words', async (route) => { await held; await route.continue(); });
+  await page.waitForSelector('.dib-reparto'); await page.locator('[data-k=mas]').click(); await page.locator('[data-act=lista-nueva]').click();
+  await page.locator('.dib-lista__t').click(); await page.keyboard.type('nube');
+  assert.equal(await page.locator('[data-act=traer]').count(), 0, 'aún no han llegado');
+  llegan(); await page.waitForSelector('[data-act=traer]');
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'dib-lista__t', 'el cursor sigue donde se escribía');
+  await page.locator('[data-act=traer]').click(); await page.locator('.dib-traer button').first().click();
+  assert.match(await page.locator('.dib-lista__t').inputValue(), /^nube\n[\s\S]*norte/);
+  assert.deepEqual(page.fallos, []);
+});
+
 test('apagado en el panel: ni se reparte ni sale en la clase, pero quedan los avisos y las listas', O, async (t) => {
   const { page, group } = await clase(t, { connect: 0, before: ({ srv, teacher }) => { srv.services.control.update(teacher.id, { modes: { draw: false } }); } }); if (!page) return;
   await page.waitForSelector('.dib-fuera');

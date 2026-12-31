@@ -21,11 +21,11 @@ export function PlayBox(ctx, { S, onChange }) {
 
 export function ListsBox(ctx, { S, onChange, show }) {
   const host = h('section.dib-mas__l');
-  let full = null, crosswords = null;                          // las listas con sus palabras · sus crucigramas: null, aún no se sabe
+  let full = null, crosswords = null, offer = () => {};        // las listas con sus palabras · sus crucigramas: null, aún no se sabe · los ofrece en la lista que esté abierta
   async function load() {
     try { ({ lists: full } = await ctx.api.get('/draw/lists', { signal: ctx.signal })); paint(); } catch (e) { if (e.name !== 'AbortError') mount(host, h('h3', 'Mis listas'), h('p', { role: 'alert' }, ctx.api.messageOf(e)), Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'secondary', onClick: load })); }
     // Sin crucigramas suyos, o sin deberes en esta versión, no se ofrece
-    ctx.api.get('/assignments/words', { signal: ctx.signal }).then((r) => { crosswords = r.list?.length ? r.list : null; }, () => {});
+    ctx.api.get('/assignments/words', { signal: ctx.signal }).then((r) => { crosswords = r.list?.length ? r.list : null; offer(); }, () => {});
   }
   const tell = () => { S.lists = full.map((l) => ({ id: l.id, name: l.name, count: l.words.length })); if (S.config.list && !full.some((l) => l.id === S.config.list)) S.config = { ...S.config, list: null }; onChange(); };
   function paint() {
@@ -58,10 +58,12 @@ export function ListsBox(ctx, { S, onChange, show }) {
         back();
       } catch (e) { rude = e.details?.dropped ?? rude; check(); if (e.details?.field === 'name') name.setError(e.message); else { count.textContent = ctx.api.messageOf(e); count.classList.add('es-falta'); } }
     }
-    const bring = crosswords ? Button({ label: 'Traer de Tus crucigramas', icon: 'crucigrama', variant: 'secondary', size: 'sm', dataset: { act: 'traer' }, onClick: () => {
+    const bring = Button({ label: 'Traer de Tus crucigramas', icon: 'crucigrama', variant: 'secondary', size: 'sm', dataset: { act: 'traer' }, onClick: () => {
       const w = openModal({ title: 'Tus crucigramas', size: 'md', content: h('ul.dib-mas__l.dib-traer', crosswords.map((one) => h('li', h('button', { type: 'button', 'on:click': () => { const old = area.value.trimEnd(); area.value = `${old}${old ? '\n' : ''}${one.words.map((x) => x.word.toLocaleLowerCase('es')).join('\n')}`; w.close(); check(); area.focus(); } }, h('b', one.words.slice(0, 4).map((x) => x.word).join(', ')), h('small', plural(one.words.length, 'palabra', 'palabras')))))) });
-    } }) : null;
-    show(h('div.dib-lista', h('div.dib-lista__e', name, area), h('div.dib-lista__d', bring, count, bad, h('div.dib-lista__b', save, Button({ label: 'Volver', variant: 'secondary', size: 'lg', sound: 'back', onClick: back })))), l ? l.name : 'Lista nueva');
+    } });
+    const side = h('div.dib-lista__d', count, bad, h('div.dib-lista__b', save, Button({ label: 'Volver', variant: 'secondary', size: 'lg', sound: 'back', onClick: back })));
+    offer = () => { if (crosswords) side.prepend(bring); };       // pueden llegar con la lista ya abierta
+    offer(); show(h('div.dib-lista', h('div.dib-lista__e', name, area), side), l ? l.name : 'Lista nueva');
     check(); (l ? area : name.querySelector('input')).focus();
   }
   load();

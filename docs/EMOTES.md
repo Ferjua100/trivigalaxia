@@ -133,17 +133,21 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 
 ## 6. Dónde se consiguen y se cambian
 
-**Mochila, pestaña «Mis emotes»**: la rueda arriba y todos debajo, por de dónde salen. **Los que faltan se ven**: el dibujo en silueta clara, el icono del juego y una barra con lo que se lleva («7 de 10»). Al tocarlo se mueve, dice cómo se consigue y ofrece **«Ir a jugar»**. Arriba del todo, **«El que tienes más cerca»**. Con el modo apagado en el Panel, la tarjeta lo dice, igual que en los guías (`blocked`).
+**«Mi colección», pestaña «Mis emotes»** (`views/coleccion/emotes.js`): la rueda (al lado en el portátil, arriba en el móvil) y todos, por de dónde salen: primero lo que se gana jugando y al final los de entrada. Se toca un hueco y se elige quién va, o se toca un emote y se elige el hueco; uno que ya está en otro se cambia de sitio. **Los que faltan se ven**: el dibujo en silueta clara, el icono del juego y una barra con lo que se lleva («7 de 10»). Al tocarlo se mueve, dice cómo se consigue y ofrece **«Ir a jugar»**. Arriba del todo, **«El que tienes más cerca»**. Con el modo apagado en el Panel, la tarjeta lo dice, igual que en los guías (`blocked`).
 
 **No van en `CATALOG`.** Es la misma decisión que con los guías (GUIAS §4.1): ese catálogo decide qué sale en los cofres y con qué probabilidad, la oferta del día y el logro «Con mucho estilo». Van en `shared/emotes.js` y en su tabla.
 
-**Tienda**: apartado «Emotes», solo con monedas. Los cuatro cuestan 1.550 monedas en total. Fuera de la oferta del día: nada de «solo hoy». Se ven moverse antes de comprar.
+**Tienda**: apartado «Emotes», solo con monedas. Debajo de los que se venden, los que se ganan jugando y cómo. Los cuatro cuestan 1.550 monedas en total. Fuera de la oferta del día: nada de «solo hoy». Se ven moverse antes de comprar.
 
 **Cofres**: un sorteo **aparte y al final**, como las ayudas de crucigramas (`services/chests.js`): lo de antes sale igual, con las mismas probabilidades. Madera 4 %, plata 10 %, oro 25 %. Salen `papel` y los cuatro de la tienda, **nunca uno repetido**; con todos conseguidos, el sorteo no se hace. Los porcentajes se dicen en la ayuda. [simulado] Abriendo 30 de madera, 1 de plata y 4 de oro al mes salen unos dos.
 
 **Niveles 10, 20 y 50**: además del premio de siempre. `LEVEL_TRACK` no se toca (hay un test que la fija); el Camino los pinta leyendo `shared/emotes.js`.
 
-**Al conseguir uno** sale en la ventana de premios de siempre, animado, con «Ponerlo en mi rueda». Si al publicar le tocan veinte, van en **una** ventana.
+**Al conseguir uno** sale su ventana (`online/emote-news.js`), detrás de los premios de siempre y de los guías: animado, con lo que hace, cómo se consigue y «Ponerlo en mi rueda». Si al publicar le tocan veinte, van en **una**: uno en grande y los demás debajo, para tocarlos. `showRewards` no los enseña, para que no salgan dos veces. Como con los guías, nunca en mitad de una partida (`NOT_HERE`: las de los guías y, además, las lecciones y los retos de ajedrez, su torneo y las pizarras). Se da por visto al pulsar un botón o Escape; si la cierra un cambio de pantalla, vuelve a salir en la siguiente tranquila.
+
+**La cuenta del profe** los tiene todos abiertos («Abierto»), para enseñarlos, y puede ponerlos en su rueda. No cuentan como conseguidos.
+
+**Sin dibujos** (no llegan, o no hay red), en todas estas pantallas sale el emoji de siempre en su sitio (`views/coleccion/dibujo.js`).
 
 ---
 
@@ -151,8 +155,8 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 
 - **«Menos movimiento»** (el ajuste o el del sistema): la postura quieta, sin rebote, 2,5 s. Se entiende igual.
 - **Sonido**: de 0,2 a 0,5 s, de dos a cuatro notas con el motor que ya hay (`audio/sfx.js`, sin archivos). Quien recibe lo oye a la mitad, y como mucho uno cada 2 s. Nunca en la sala de clase, en preguntas con sonido ni mientras el juego lee en voz alta.
-- **Ajustes, «Emotes de los demás»**: Moviéndose · Quietos · No verlos. Y «Sonido de los emotes».
-- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase siguen apagados, como ahora (`config.emotes`). Los del chat del clan van con el chat.
+- **Ajustes, «Emotes de los demás»** (en Juego): Moviéndose · Quietos · No verlos. Y «Sonido de los emotes» (en Sonido). Solo con cuenta, que es donde se guardan: `me.settings.emotes` y `emoteSounds`.
+- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase siguen apagados, como ahora (`config.emotes`). Apagado, «Mis emotes» lo dice y deja cambiar la rueda. Los del chat del clan van con el chat.
 
 ---
 

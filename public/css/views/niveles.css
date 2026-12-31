@@ -514,3 +514,8 @@ a.niv-profile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .rewards__stage--prize .rewards__next { margin-top: 0; }
   .levelup.levelup--with-prize { width: clamp(6.4rem, 21vh, 13rem); }
 }
+
+/* el emote que llega con ese nivel, además de su premio (docs/EMOTES.md §6) */
+.niv-node__art { position: relative; }
+.niv-node__art > .niv-node__emote { position: absolute; right: -1em; top: -.7em; width: 2.4em; height: 2.4em; border-radius: 50%; background: var(--surface-solid); box-shadow: 0 0 0 2px var(--accent); overflow: hidden; }
+.niv-node__emote > .em-foto { display: block; width: 100%; height: 100%; }

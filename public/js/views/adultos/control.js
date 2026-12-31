@@ -10,7 +10,9 @@
 import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, Switch, Slider, EmptyState, confirmDialog, toast } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
-import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
+import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
+import { QUICK_PHRASES } from '/shared/constants.js';
+import { DRAWN_EMOTES } from '/shared/emotes.js';
 import { SecHead, SaveNote, failBox, loadingBox, Facts } from './comun.js';
 
 const PERMISSION_UI = {
@@ -114,9 +116,9 @@ export function JuegoOnline(ctx, z) {
 
     const safety = Panel({ pad: 'md', title: 'Así es el juego online', icon: 'escudo', class: 'adultos-safety' },
       Facts([
-        { icon: 'cruz', title: 'Sin chat libre', text: 'En las partidas nadie puede escribir. Solo se pueden enviar estos emoticonos y frases ya preparadas:',
+        { icon: 'cruz', title: 'Sin chat libre', text: 'En las partidas nadie puede escribir. Solo se pueden enviar estos dibujos («emotes») y estas frases, ya preparados. El profe puede apagarlos y, en Ajustes, se pueden dejar de ver:',
           extra: h('div.adultos-chips',
-            h('span.adultos-emotes', { aria: { label: 'Emoticonos permitidos' } }, EMOTES.map((e) => h('span.adultos-emote', e))),
+            h('span.adultos-emotes', { aria: { label: 'Emotes' } }, DRAWN_EMOTES.map(({ id, name }) => h('span.adultos-emote', emoteQuieto(id, { size: 40, title: name })))),
             QUICK_PHRASES.map((p) => h('span.adultos-phrase', p))) },
         { icon: 'perfil', title: 'Apodos filtrados, sin datos personales', text: 'Los apodos pasan un filtro de palabras malsonantes. El juego no pide nombre real, correo, teléfono ni fotos.' },
         { icon: 'online', title: 'Solo personas, sin bots', text: 'En la Batalla rápida todos los rivales son otros jugadores (de 2 a 4). Si no hay nadie buscando, espera o puede crear una sala privada con código.' },
@@ -177,7 +179,7 @@ function TeacherPanel(ctx, z, ov) {
         h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Actívala solo en la cuenta del profe o la profe que dirige la clase. ', h('b', 'El alumnado no la necesita'), ': para jugar una clase basta con el código que da el profe (con su cuenta o como invitado).'))),
       Facts([
         { icon: 'clase', title: 'Clases para proyectar', text: 'Permite crear clases en el Modo clase: las preguntas se ven en la pizarra digital y cada alumno contesta desde su equipo. El profe no juega: dirige.' },
-        { icon: 'planeta', title: 'Todo el juego abierto', text: 'Puede entrar en todos los planetas, niveles, mapas y crucigramas, y ponerse cualquier avatar, marco o guía, para enseñarlo. No gasta monedas ni cuenta como conseguido. En sus clases los alumnos juegan cualquier planeta, pero no lo ganan para su cuenta.' },
+        { icon: 'planeta', title: 'Todo el juego abierto', text: 'Puede entrar en todos los planetas, niveles, mapas y crucigramas, y ponerse cualquier avatar, marco, guía o emote, para enseñarlo. No gasta monedas ni cuenta como conseguido. En sus clases los alumnos juegan cualquier planeta, pero no lo ganan para su cuenta.' },
         { icon: 'ranking', title: 'Informes de cada clase', text: 'Al terminar se guarda un informe por alumno y por pregunta (también en CSV). Si se desactiva, los informes se conservan.' },
       ], { class: 'adultos-facts--compact' })));
 }

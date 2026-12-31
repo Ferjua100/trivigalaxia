@@ -11,6 +11,7 @@ import { Button, RewardChips, openModal } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { findItem } from '/shared/catalog.js';
 import { guideNews } from '/js/online/guide-news.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { applyWallet } from '../inicio/comun.js';
 import { breakDue, showBreak, trackPlay } from '../inicio/descanso.js';
 import { changeFinish, voice } from './datos.js';
@@ -22,7 +23,11 @@ function read(ctx) { try { const x = JSON.parse(localStorage.getItem(KEY) ?? 'nu
 function write(ctx, extra) { try { if (extra) localStorage.setItem(KEY, JSON.stringify({ uid: uidOf(ctx), extra })); else localStorage.removeItem(KEY); } catch { /* modo privado: no se enseña, pero lo tiene */ } }
 
 /** Lo apunta para el final. */
-export const holdExtra = (ctx, rewards) => { if (rewards) write(ctx, joinExtra(read(ctx), rewards)); };
+export function holdExtra(ctx, rewards) {
+  if (!rewards) return;
+  const before = read(ctx), emotes = [...(before?.emotes ?? []), ...(rewards.emotes ?? [])];
+  write(ctx, { ...joinExtra(before, rewards), ...(emotes.length && { emotes }) });
+}
 /** Lo que hay DENTRO del cofre: sale al abrirlo. Lo que da de más (un logro, subir en el Camino) espera a lo demás. */
 export const inChest = (rewards) => ({ ...rewards, xp: 0, levelUps: [], achievements: [], missions: [] });
 
@@ -55,6 +60,7 @@ async function show(ctx, id, extra) {
     ctx.tts.cancel();
   }
   if (extra.guides.length && !ctx.signal.aborted) await guideNews({ guides: extra.guides });
+  if (extra.emotes?.length && !ctx.signal.aborted) await emoteNews({ emotes: extra.emotes }, { signal: ctx.signal });
 }
 
 /** El final de una parada: pone al día sus monedas y apunta lo demás. */

@@ -321,6 +321,9 @@ Claves: `sfxVolume`, `musicVolume` (0..1), `sfxOn`, `musicOn`, `voice`, `reduceM
 Evento `window` → `'tg:settings'`. La pantalla de ajustes solo tiene que llamar a `settings.set(...)` y, con sesión,
 a `session.saveSettings()` (acepta extras: `saveSettings({ difficulty: 2, lastMode: 'classic' })`).
 
+Los de los emotes son solo de la cuenta, no de `settings`: `me.settings.emotes` (`'move'`, `'still'` u `'off'`: los de los demás) y `me.settings.emoteSounds`.
+Se guardan con `saveSettings({ emotes: 'still' })`. Sin cuenta, como si fueran `'move'` y `true`.
+
 ### 4.5 `keys.js` — atajos de teclado
 
 ```js
@@ -477,7 +480,7 @@ Otras reglas del router:
 | `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
 | `/guias` | `guias.js` | hub, dentro del Perfil: elegir quién acompaña (docs/GUIAS.md §6) |
-| `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
+| `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub. `/coleccion?tipo=emotes` abre «Mis emotes» y `&articulo=<id>` la ficha de uno (docs/EMOTES.md §6): la pestaña está en `coleccion/emotes.js`, la rueda para colocarlos en `coleccion/rueda.js`, de qué juego sale cada uno en `coleccion/origen.js` y su dibujo, con el emoji si no llega, en `coleccion/dibujo.js` |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
 | `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» `/paquetes/12?pregunta=345` abre esa pregunta: así se llega desde un aviso |
@@ -610,7 +613,7 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 `ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
 Los cinco archivos de avisos preguntan a `online/global.js`: `busyPlaying()` (¿está en algo que no se interrumpe?), `onBusy(fn)` (acaba de empezar: la invitación que hubiera puesta se guarda), sin repetir: si la misma persona te vuelve a invitar a la misma sala, mesa o torneo, solo queda la última (`dropOld`), porque el servidor anula la anterior y `studying(clave, sí)`, con lo que una pantalla
 que no es una partida, como una lección, pide lo mismo; quien lo pone tiene que quitarlo al salir.
-También lo miran los que esperan a una pantalla tranquila: los deberes nuevos (`views/deberes/avisos.js`, y su aviso ya puesto se quita con `onBusy`), los premios del profe (`gifts.js`) y los guías nuevos (`guide-news.js`).
+También lo miran los que esperan a una pantalla tranquila: los deberes nuevos (`views/deberes/avisos.js`, y su aviso ya puesto se quita con `onBusy`), los premios del profe (`gifts.js`), los guías nuevos (`guide-news.js`) y los emotes nuevos (`emote-news.js`).
 
 ### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 
@@ -1266,6 +1269,8 @@ await ctx.session.refresh();
   a pantalla completa: monedas → gemas → XP con barra → **subidas de nivel a pantalla completa** (con lo que da cada nivel) → logros →
   misiones → comodines → cofres → objetos → planetas. Se avanza con clic, Intro o Espacio; «Saltar» la cierra.
   **No modifica `store.me`**: después, `session.refresh()`.
+- **Los guías y los emotes no son un paso de `showRewards`**: se celebran detrás, en su ventana, con `await guideNews(rewards, { signal })` y
+  `await emoteNews(rewards, { signal })` (`/js/online/emote-news.js`). Si se olvida, no se pierden: salen en la siguiente pantalla tranquila.
 - Arte: **por defecto ya usa el de `/js/art`** (avatares, marcos, cofres, iconos de comodín, Lumi en la subida de nivel; temas con una
   bola de sus colores). `render: { item({ kind, id, def }), pack(id), chest(id), achievement(a), powerup(id), mascot() }` sustituye
   cualquier pieza (si tu función devuelve `null` se usa la de por defecto). Lo único que conviene pasar siempre es `render.pack`

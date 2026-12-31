@@ -15,6 +15,7 @@ import { cruSfx } from '/js/audio/crucigramas.js';
 import { guideName } from '/js/art/guias/index.js';
 import { GuideSays } from '/js/ui/guides.js';
 import { guideNews } from '/js/online/guide-news.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { CROSSWORDS, GIANT, SEND_GESTURES } from '/shared/crosswords.js';
 import { crownPic, frameCard } from './especiales.js';
 import { ayudasGanadas, cofreDiario, enMapa, lotChips, playTitle, quienManda } from './comun.js';
@@ -131,12 +132,12 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
   // subir de nivel, un logro… se enseña solo, cuando ha dado tiempo a leer lo demás; y si se pulsa antes un botón, delante de irse
   // el marco del gigante se da aquí mismo, con su botón: que no salga otra vez en esa secuencia
   let pendiente = nuevo ? especiales({ ...f.rewards, ...(f.frame ? { items: (f.rewards.items ?? []).filter((x) => x.id !== f.frame) } : {}) }) : null, quejando = false;      // a quien se está quejando no le salta encima un logro
-  let guia = nuevo && !acciones.sello && f.rewards.guides?.length ? f.rewards : null;          // si toca sello, el guía espera a después del sello
+  let guia = nuevo && !acciones.sello && (f.rewards.guides?.length || f.rewards.emotes?.length) ? f.rewards : null;          // si toca sello, el guía o el emote esperan a después del sello
   async function ensenarEspeciales() {
     const x = pendiente, g = guia; pendiente = guia = null;
     if (!x && !g) return;
     if (x) await showRewards(x, { signal: ctx.signal, title: '¡Y además…!', before: antes(f, x) });
-    if (g && !ctx.signal.aborted) await guideNews(g);
+    if (g && !ctx.signal.aborted) { await guideNews(g); await emoteNews(g, { signal: ctx.signal }); }
     if (art.el.isConnected) (siguiente ?? volver).focus({ preventScroll: true });
   }
   const conPremios = (fn) => async () => { await ensenarEspeciales(); if (!ctx.signal.aborted && art.el.isConnected) fn(); };

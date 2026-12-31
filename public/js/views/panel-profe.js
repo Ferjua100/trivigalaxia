@@ -12,6 +12,7 @@
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
 //       Avisos de preguntas    el botón «Esta pregunta está mal» de los alumnos y la entrada a las avisadas (#/panel/preguntas, docs/AVISOS.md §8)
 //       Deberes               «Deberes que salen solos» y «El globo de la clase», apagados de salida
+//       Emotes y frases en las partidas (docs/EMOTES.md §7), encendidos de salida
 //       Preguntas con sonido · Modos de juego · Dificultades · Crucigramas (si este servidor los tiene), con los mensajes escritos por los alumnos
 //     Paquetes en la tienda    los de todos los profes
 //
@@ -92,7 +93,7 @@ export default async function panelProfe(ctx) {
     const off = [
       [data.packs, 'planeta', 'planetas'], [data.modes, 'modo', 'modos'], [data.difficulties, 'dificultad', 'dificultades'],
     ].map(([list, one, many]) => [list.filter((x) => !x.on).length, one, many]).filter(([n]) => n);
-    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido', data.reports === false ? 'avisos de preguntas' : []);
+    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido', data.reports === false ? 'avisos de preguntas' : [], data.emotes === false ? 'emotes y frases' : []);
     summary.textContent = names.length ? `Apagado: ${new Intl.ListFormat('es').format(names)}` : 'Todo está encendido';
     last.textContent = data.updatedAt ? `Cambiado ${data.updatedBy ? `por ${data.updatedBy} ` : ''}${whenText(data.updatedAt)}` : 'Nadie ha cambiado nada todavía';
   }
@@ -100,7 +101,7 @@ export default async function panelProfe(ctx) {
   /* ================================================================ */
   /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
   /* ================================================================ */
-  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on }, reports: { on } } aún sin mandar
+  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on }, reports: { on }, emotes: { on } } aún sin mandar
   let sending = null;
   let sentAt = 0;
   const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
@@ -112,8 +113,8 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    const { sounds, messages, plans, globe, reports, ...changes } = sending, before = data.messages === true;
-    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }), ...(reports && { reports: reports.on }) }); } catch (e) { failed = e; }
+    const { sounds, messages, plans, globe, reports, emotes, ...changes } = sending, before = data.messages === true;
+    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }), ...(reports && { reports: reports.on }), ...(emotes && { emotes: emotes.on }) }); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
     if (failed) {
@@ -215,6 +216,17 @@ export default async function panelProfe(ctx) {
     ? 'Como mucho, 2 de cada 10. Hacen falta altavoces o auriculares; quien no los tenga puede quitarlas en Ajustes.'
     : 'Las partidas empezadas y los deberes ya mandados se terminan tal como están.');
 
+  /** Los dibujos y las frases que se mandan jugando. Nace encendido. */
+  let emoteRow = null;
+  function emotesPanel() {
+    emoteRow = row({
+      key: 'emotes', art: icon('amigos', { size: null }), name: 'Emotes y frases en las partidas', on: data.emotes !== false,
+      text: (on) => (on ? 'Dibujos y frases ya preparadas para animarse. Nadie puede escribir.' : 'No se manda ni se ve ninguno en las partidas.'),
+      onChange: (on) => save('emotes', { on }),
+    });
+    return h('div.pnl-rows', emoteRow.el);
+  }
+
   /** El botón con el que los alumnos avisan. Nace encendido; apagado, el profe sigue editando y apagando preguntas. */
   let reportRow = null;
   const reported = Badge({ count: 0 }), reportedText = h('span');
@@ -284,7 +296,7 @@ export default async function panelProfe(ctx) {
     soundRow?.set(sounds); soundNote(sounds);
     messageRow?.set(isOn('messages', 'on', data.messages === true));
     plansRow?.set(isOn('plans', 'on', data.plans === true)); globeRow?.set(isOn('globe', 'on', data.globe === true));
-    reportRow?.set(isOn('reports', 'on', data.reports !== false));
+    reportRow?.set(isOn('reports', 'on', data.reports !== false)); emoteRow?.set(isOn('emotes', 'on', data.emotes !== false));
     paintAll(); paintBar();
   }
 
@@ -375,6 +387,7 @@ export default async function panelProfe(ctx) {
       h('ul.pnl-rows', data.difficulties.map(difficultyRow)), note('Donde la elige el juego (la Automática, los jefes…) se usa la más alta que esté encendida.'));
     const sounds = Panel({ pad: 'sm', title: 'Sonido', icon: 'sonido-on', class: 'pnl-sounds' }, soundsPanel(), note(soundHint));
     soundNote(data.sounds);
+    const emotes = Panel({ pad: 'sm', title: 'Emotes', icon: 'amigos', class: 'pnl-emotes' }, emotesPanel(), note('Los que tenga cada cual no se pierden: siguen en su colección. En las salas del Modo clase no salen nunca.'));
     // Sin crucigramas en este servidor (aún no están montados) no se enseñan interruptores de algo que no existe.
     const cross = ctx.store.get('meta')?.notices?.crosswords ? Panel({ pad: 'sm', title: 'Crucigramas', icon: 'crucigrama', class: 'pnl-crosswords' },
       h('ul.pnl-rows', data.modes.filter((m) => CROSSWORDS.includes(m.id)).map(modeRow), messagesRow()),
@@ -383,9 +396,9 @@ export default async function panelProfe(ctx) {
     paintAllInside();
     const homework = homeworkPanel(), reports = reportsPanel();
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', reports, homework, sounds, play, levels), store));
+    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', reports, homework, emotes, sounds, play, levels), store));
     paintShop(); paintAll(); paintBar(); lookWaiting();
-    fx.stagger([planets, reports, homework, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
+    fx.stagger([planets, reports, homework, emotes, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
     try {
@@ -411,7 +424,7 @@ export default async function panelProfe(ctx) {
   ctx.onCleanup(rc.on('control_changed', (m) => {
     if (!data || sending) return;
     const offIds = (list, key = 'id') => list.filter((x) => !x.on).map((x) => x[key]);
-    const mine = control.signature({ packsOff: offIds(data.packs), modesOff: offIds(data.modes), difficultiesOff: offIds(data.difficulties, 'd'), soundsOff: !data.sounds, messagesOn: data.messages, plansOn: data.plans, globeOn: data.globe, reportsOff: data.reports === false });
+    const mine = control.signature({ packsOff: offIds(data.packs), modesOff: offIds(data.modes), difficultiesOff: offIds(data.difficulties, 'd'), soundsOff: !data.sounds, messagesOn: data.messages, plansOn: data.plans, globeOn: data.globe, reportsOff: data.reports === false, emotesOff: data.emotes === false });
     if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));

@@ -66,6 +66,16 @@ for (const [nombre, medida] of [['portátil', PORTATIL], ['móvil', MOVIL]]) {
   });
 }
 
+for (const [width, height] of [[1366, 657], [1280, 585]]) {
+  test(`Mi colección a ${width}×${height}: la pestaña «Mis emotes» se ve entera sin deslizar`, OPTS, async (t) => {
+    const srv = await arranca(t), page = await abrir(t, srv, await srv.registerUser(), '#/coleccion', { width, height }); if (!page) return;
+    const tab = page.getByRole('tab', { name: /Mis emotes/ }); await tab.waitFor({ timeout: 20_000 }); await page.waitForTimeout(900);
+    assert.deepEqual(await page.locator('.coleccion-tabs .tabs__list').evaluate((el) => [el.scrollWidth <= el.clientWidth + 4, el.dataset.more ?? '']), [true, '']);
+    await tab.click(); await mochila(page);
+    assert.deepEqual(page.fallos, []);
+  });
+}
+
 test('en el portátil del colegio, la rueda entera se ve sin bajar', OPTS, async (t) => {
   const srv = await arranca(t), ana = await srv.registerUser();
   const page = await abrir(t, srv, ana, MOCHILA, PORTATIL); if (!page) return;

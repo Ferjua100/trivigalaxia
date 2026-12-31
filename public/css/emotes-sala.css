@@ -78,14 +78,15 @@
 .emote-globo[data-cola=izquierda]::after { top: var(--punta); left: 0; margin-left: -7px; } .emote-globo[data-cola=derecha]::after { top: var(--punta); right: 0; margin-right: -7px; } .emote-globo[data-cola=no]::after { content: none; }
 .emote-globo.con-mano[data-cola=abajo]::after { background: #5A3BE0; }
 .emote-globo__quien, .emote-globo__pareja { margin: -.85rem 0 0; box-sizing: border-box; max-width: calc(var(--em) + 3.5rem); padding: .15rem .8rem .2rem; border-radius: 99px; background: #1D1747; color: #fff; font: 700 1rem/1.2 var(--font-display); text-align: center; }
-.emote-globo__quien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .emote-globo.con-cara .emote-globo__quien { display: none; }
+.emote-globo__quien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emote-globo[data-cola=abajo]:not(.es-tira) > .emote-globo__quien { order: -1; z-index: 1; margin: 0 0 -.85rem; }      /* arriba, y el pico sale del dibujo */
 .emote-globo__pareja { max-width: max(15rem, calc(var(--em) + 5rem)); padding: .3rem .9rem .35rem; border-radius: 1rem; } .emote-globo__pareja b, .emote-globo__pareja small { display: block; font: inherit; } .emote-globo__pareja small { font-size: .92rem; color: #D5D0FF; }
 .emote-chocala { position: relative; min-width: 100%; min-height: 46px; margin: -.5rem 0 0; padding: .2rem .9rem .3rem; border: 2px solid #fff; border-radius: 99px; background: linear-gradient(180deg, #8F78FF, #5A3BE0); color: #fff; font: 700 1.12rem/1 var(--font-display); white-space: nowrap; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 .emote-chocala:hover { background: linear-gradient(180deg, #A48FFF, #6A4BF0); } .emote-chocala:active { translate: 0 2px; } .emote-chocala:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .emote-globo__quien + .emote-chocala { margin-top: .25rem; }
 .emote-globo.es-tira { grid-template-columns: auto auto; align-items: center; column-gap: .3rem; padding-right: .5rem; border-radius: 26px; background: #1D1747; } .emote-globo.es-tira > .emote-globo__d { grid-row: 1 / span 2; border-radius: 22px; }
 .emote-globo.es-tira .emote-globo__quien { margin: 0; max-width: 7.5rem; padding: .1rem .3rem; background: none; } .emote-globo.es-tira .emote-globo__quien:last-child { grid-row: 1 / span 2; } .emote-globo.es-tira .emote-chocala { min-width: 0; margin: 0; padding-inline: .7rem; } .emote-globo.es-tira .emote-globo__pareja { grid-row: 1 / span 2; margin: 0; padding: .1rem .3rem; background: none; }
-.emote-mas { position: absolute; right: -.5rem; top: -.6rem; padding: .15rem .7rem .2rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 1rem/1.2 var(--font-display); white-space: nowrap; }
+.emote-mas { position: absolute; right: -.5rem; top: -.6rem; padding: .15rem .7rem .2rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 1rem/1.2 var(--font-display); white-space: nowrap; } .emote-globo[data-cola=abajo] > .emote-mas { top: auto; bottom: -.4rem; }
 
 /* ── la de un emoji o una frase ── */
 .sala-emote {
@@ -102,6 +103,7 @@
 .cruc-puesto, .tb-vic__row, .podium__col, .lboard__row { position: relative; }
 .emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; } .emote-quien ~ .btn, .emote-quien ~ .sala-seat__menu { z-index: 2; }      /* «Sacar» y lo demás de la ficha, por encima */
 .emote-quien:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } .emote-quien:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.emote-cara { display: block; width: 6rem; height: 6rem; } .emote-cara > * { display: block; width: 100%; height: 100%; }      /* en su ventana */
 .emote-quien > i { position: absolute; right: -.2rem; bottom: -.2rem; display: none; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1D1747; box-shadow: 0 0 0 2px #fff; } .emote-quien.es-mudo > i { display: grid; }
 
 .high-contrast :is(.emote-rueda, .sala-tray__body, .emote-rueda__caja .emote-nombre, .emote-globo__quien, .emote-globo__pareja) { background: #000; } .high-contrast .emote-rueda { box-shadow: inset 0 0 0 3px #fff; }

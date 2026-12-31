@@ -47,7 +47,7 @@ export function fichaEmote(ctx, emote, { view = {}, puesto = false, alPoner } = 
   const { owned, byTeacher, progress, price, blocked } = view, { grupo, icon: juego, ir } = origenDe(emote), tienda = emote.obtain[0] === 'tienda', entrada = emote.obtain[0] === 'entrada';
   const dibujo = emoteMovido(emote.id, { size: null });
   const estado = owned
-    ? h('p.em-ficha__como.es-suyo', artIcon(byTeacher ? 'candado-abierto' : 'check'), h('span', byTeacher ? `${OPEN_BY_TEACHER}. ${entrada ? '' : `Así se gana: ${como(emote)}`}` : entrada ? comoSeConsigue(emote) : 'Es tuyo.', puesto ? h('b', ' Lo llevas en la rueda.') : null))
+    ? h('p.em-ficha__como.es-suyo', artIcon(byTeacher ? 'candado-abierto' : 'check'), h('span', byTeacher ? `${OPEN_BY_TEACHER}. ${entrada ? '' : `Así se gana: ${como(emote)}`}` : entrada ? frase(comoSeConsigue(emote)) : 'Es tuyo.', puesto ? h('b', ' Lo llevas en la rueda.') : null))
     : h('div.em-ficha__como', h('span.em-ficha__juego', { aria: { hidden: 'true' } }, icon(juego, { size: null })),
       h('div', h('b', tienda ? 'Se compra en la tienda' : `Se consigue en: ${grupo}`), h('p', tienda && price ? ['Cuesta ', Price({ kind: 'coins', amount: price.amount })] : frase(comoSeConsigue(emote))),
         blocked ? h('p.em-ficha__no', blocked.message) : progress ? Barra(progress, { size: 'md', animateIn: true }) : null));

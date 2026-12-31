@@ -116,7 +116,7 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 - Burbuja de 130 px pegada a la cara de quien lo manda (110 en pantallas bajas). Está lo que diga `emoteMs(id)`, vueltas enteras de 2,8 a 5 segundos, y se va.
 - **Recorta la burbuja, con sus esquinas redondas, y no el dibujo**: la clase `em-burbuja`, en `emotes.css`. Si no, lo que se asoma un instante (la goma del lápiz, la cola de Brasa, un pompón) se ve cortado en línea recta antes de llegar al borde.
 - Uno por persona: si manda otro, sustituye al anterior. Y pocos a la vez en pantalla, aunque manden muchos (§10).
-- No tapa la mano de cartas, el tablero, la pregunta ni los botones, y no se puede tocar, salvo «¡Chócala!». Si no cabe junto a la cara, va al hueco libre más cercano, con el nombre; si no hay hueco, más pequeña y tumbada. Se aparta si cambia lo de debajo.
+- No tapa la mano de cartas, el tablero, la pregunta ni los botones, y no se puede tocar, salvo «¡Chócala!». **Lleva siempre el nombre**: en la partida hay fichas que solo enseñan la cara, y muchas caras son iguales. Los marcadores, los puntos y las clasificaciones tampoco se tapan si cabe en otro lado. Si no cabe junto a la cara, va al hueco libre más cercano; si no hay hueco, más pequeña y tumbada. Se aparta si cambia lo de debajo.
 - A la vez, cuatro como mucho (tres en pantallas pequeñas). Las demás se cuentan en la última: «y 12 más».
 - Si el dibujo no llega en 0,4 s, o no se conoce, sale el emoji de siempre.
 - **Para no cansar**: uno cada 3 s, el mismo no más de una vez cada 6 s, dentro del tope de hoy (5 cada 10 s, contando frases). Son de la cuenta: otra pestaña no los quita. El servidor perdona medio segundo, por la red, y el que no sale no gasta. El botón enseña la espera con un aro, que empieza cuando vuelve el propio; no hay mensaje de error.
@@ -159,7 +159,7 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 - **«Menos movimiento»** (el ajuste o el del sistema): la postura quieta, sin rebote, 2,5 s. Se entiende igual.
 - **Sonido**: de 0,2 a 0,5 s, de dos a cuatro notas con el motor que ya hay (`audio/sfx.js`, sin archivos). Cada emote tiene las suyas (`EMOTE_TUNES`). Quien recibe lo oye a la mitad, y como mucho uno cada 2 s. Nunca en la sala de clase, en preguntas con sonido ni mientras el juego lee en voz alta.
 - **Ajustes, «Emotes de los demás»** (en Juego): Moviéndose · Quietos · No verlos. Y «Sonido de los emotes» (en Sonido). Solo con cuenta, que es donde se guardan: `me.settings.emotes` y `emoteSounds`.
-- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase siguen apagados, como ahora (`config.emotes`). Apagado, «Mis emotes» lo dice y deja cambiar la rueda. Los del chat del clan van con el chat.
+- **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase **del Trivial** siguen apagados, como ahora, salvo que el profe los encienda en esa sala (`config.emotes`). Las mesas de Clásicos de una clase (Dibuja y el torneo de ajedrez incluidos) no tienen ese ajuste: ahí solo manda el Panel. Apagado, «Mis emotes» lo dice y deja cambiar la rueda. Los del chat del clan van con el chat.
 
 ---
 
@@ -345,7 +345,7 @@ Para dibujar más: 260 × 260, los guías de la casa como protagonistas, **un ch
 | «Mis emotes» (portátil y 360 px, 44 px, teclado), rueda guardada, compra, cofre, veinte a la vez, sin dibujos, cuenta del profe | `tests/integration/emotes-mochila-navegador.test.js` |
 | Quietos, No verlos y sin sonido guardados; el interruptor del Panel en vivo; dónde no sale la ventana | `tests/integration/emotes-ajustes-navegador.test.js` |
 | La rueda y la burbuja por dentro | `tests/unit/emotes-rueda.test.js` |
-| En las cuatro familias, con navegador: mandar y ver, que no tape nada, teclado, calma, final, chocar, no ver, ajustes, Panel, sin dibujos y la pestaña de ahora con el servidor publicado (`TG_PUBLICADA`) | `tests/integration/emotes-salas-navegador.test.js` |
+| En las cuatro familias, con navegador: mandar y ver, que no tape nada (tampoco cuatro a la vez el marcador del Trivial), teclado, calma, final, chocar, no ver, ajustes, Panel, sin dibujos y la pestaña de ahora con el servidor publicado (`TG_PUBLICADA`) | `tests/integration/emotes-salas-navegador.test.js` |
 | De principio a fin, en las cuatro familias y en ajedrez: ganarlo jugando, su ventana, ponerlo en la rueda y que lo vea la otra pantalla | `tests/integration/emotes-ganar-navegador.test.js` |
 
 ---

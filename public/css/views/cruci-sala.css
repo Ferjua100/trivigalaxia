@@ -50,7 +50,7 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
 .cruc-corredor small { flex: none; font: 600 var(--fs-md)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .cruc-corredor.es-meta { box-shadow: inset 0 0 0 3px #FFD23F, 0 .15rem .35rem rgba(0, 0, 0, .35); } .cruc-corredor.es-fuera { opacity: .5; }
 .cruc-reloj { flex: none; font-variant-numeric: tabular-nums; } .cruc-reloj b { display: inline-block; min-width: 4ch; contain: content; text-align: center; } .cruc-reloj > svg { width: 1.3rem; height: 1.3rem; } .cruc-reloj.es-poco { background: #C2263F; }
-.cruc-cab-sala .sala-tray { flex: none; } .cruc-cab-sala .sala-tray__toggle { width: 2.85rem; height: 2.85rem; }
+.cruc-cab-sala .sala-tray { flex: none; } .cruc-cab-sala .sala-tray__toggle { width: max(44px, 2.85rem); height: max(44px, 2.85rem); }
 .cruc-cab-sala .sala-tray--compact .sala-tray__body { z-index: 9; top: calc(100% + .7rem); bottom: auto; right: 0; margin: 0; transform-origin: 95% 0; }
 .cru-partida > .cruc-cab-sala { z-index: 4; }
 @media (max-width: 47.99rem) and (max-aspect-ratio: 5/4) {

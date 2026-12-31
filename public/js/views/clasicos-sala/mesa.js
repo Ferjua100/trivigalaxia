@@ -165,7 +165,8 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   }
   function openGestures() {
     if (local?.key === 'gestos') return closeLocal();
-    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); sendEmote(...what); } }), cancel: closeLocal, from: gestures }));
+    const mineThen = myTurn();
+    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); sendEmote(...what); } }), cancel: closeLocal, from: gestures }), () => mineThen || !myTurn());      // si me llega el turno, se quita de encima de la mesa
   }
   const sendEmote = (...what) => { Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); };
   function openPerson(id) {
@@ -399,7 +400,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   const seatOf = (id) => room.people.find((p) => p.id === id)?.seat ?? null;
   const bubbles = emoteBubbles({
     look: 'cartas', muted: (id) => muted.has(id), me: () => room?.you.id, name: (id) => room.people.find((p) => p.id === id)?.name, moment: () => room.you.moment, clap: (to) => tableSends(sendEmote).onEmote({ ...CLAP, to }),
-    avoid: '.cme__mano, .cme__centro, .cme__sitio, .cme__yo, .cmp, .cme__cartel, .cme__dice', anchor: (id) => { const seat = seatOf(id); return seat === null ? null : seat === me() ? faceBox : seats.box(seat); },
+    avoid: '.cme__mano, .cme__centro, .cme__sitio, .cme__placa, .cme__yo, .cmp, .cme__cartel, .cme__dice', anchor: (id) => { const seat = seatOf(id); return seat === null ? null : seat === me() ? faceBox : seats.box(seat); },
   });
   const offEmotes = emotesSwitch((yes) => { gestures.classList.toggle('es-apagado', !yes); if (!yes && local?.key === 'gestos') closeLocal(); });
 

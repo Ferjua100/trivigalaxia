@@ -227,7 +227,12 @@ export const tables = {
   again: (yes = true) => roomOf(request(C2S.again, { yes })),
   here: () => roomOf(request(C2S.here)),
   finish: () => roomOf(request(C2S.finish)),
-  mute: (id, on = true) => request(C2S.mute, { id, on }),
+  /** Contesta `tb_did`, sin mesa: se apunta aquí en `you.muted`, que es lo que miran la espera y el final. */
+  async mute(id, on = true) {
+    const code = room?.code, did = await request(C2S.mute, { id, on });
+    if (room?.you && room.code === code) { room.you = { ...room.you, muted: [...(room.you.muted ?? []).filter((x) => x !== id), ...(on ? [id] : [])] }; emit('muted'); }
+    return did;
+  },
   me: (patch) => roomOf(request(C2S.me, patch)),
   tell: (sheet) => request(C2S.tell, { sheet }),
   look(group) { looking = group; return request(C2S.class, { group }); },

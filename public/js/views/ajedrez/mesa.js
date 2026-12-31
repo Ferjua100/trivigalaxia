@@ -60,7 +60,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   let persons = new Map(), guide = null, guideId;
   const bubbles = emoteBubbles({
     look: 'ajedrez', muted: (id) => muted.has(id), me: () => room?.you.id, name: (id) => room.people.find((p) => p.id === id)?.name, moment: () => room.you.moment, clap: (to) => tableSends(sendEmote).onEmote({ ...CLAP, to }),
-    avoid: '.aj-sitio, .aj-persona, .aj-aviso, .aj-letrero, .aj-panel', anchor: (id) => persons.get(room.people.find((p) => p.id === id)?.seat)?.el,
+    avoid: '.aj-sitio, .aj-persona, .aj-aviso, .aj-letrero, .aj-panel', soft: '.aj-lista li, .aj-jugadas :is(h2, p)', anchor: (id) => persons.get(room.people.find((p) => p.id === id)?.seat)?.el,
   });
   const offEmotes = emotesSwitch((yes) => { gestures.classList.toggle('es-apagado', !yes); if (!yes && panel?.key === 'gestos') shut(); });
   const guideBox = h('span.aj-aviso__guia', { aria: { hidden: 'true' } }), tTitle = h('b'), tText = h('p'), tButtons = h('div.aj-aviso__b', { hidden: true });

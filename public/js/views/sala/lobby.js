@@ -438,7 +438,7 @@ function ClassLobby(env) {
   const mates = h('ul.sala-class__mates', { aria: { label: 'Compañeros que ya han entrado' } });
   const matesCount = h('p.sala-class__count', { role: 'status' });
   const teacher = h('p.sala-class__teacher');
-  const emotes = roomTray(rc, { anchor: (id) => (id === rc.you?.id ? meBox : shown.get(id)?.firstChild), quiet: () => true }), tray = emotes.el;
+  const emotes = roomTray(rc, { anchor: (id) => (id === rc.you?.id ? meBox : shown.get(id)?.firstChild), soft: '.sala-class__mate, .sala-class__hello', quiet: () => true }), tray = emotes.el;
   const top = h('header.sala-top',
     IconButton({ icon: 'salir', label: 'Salir de la clase', round: true, size: 'sm', variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() }),
     h('h1.sala-top__title', icon('clase', { size: 30 }), h('span', 'Modo clase')),
@@ -447,7 +447,7 @@ function ClassLobby(env) {
     h('div.sala-class__lumi', lumi.el),
     h('div.sala-class__text', h('div.sala-class__hello', meBox, title), sub,
       h('div.sala-class__wait', teacher, h('span.sala-class__dots', { aria: { hidden: 'true' } }, h('i'), h('i'), h('i')))));
-  const el = h('section.view--full.sala.sala-class', top, h('div.sala-class__body', stage, Panel({ pad: 'sm', class: 'sala-class__panel' }, matesCount, mates), tray));
+  const el = h('section.view--full.sala.sala-class', top, h('div.sala-class__body', stage, Panel({ pad: 'sm', class: 'sala-class__panel' }, matesCount, mates)), h('footer.sala-foot.sala-class__foot', tray));
   const shown = new Map();
   let said = false;
 
@@ -474,7 +474,7 @@ function ClassLobby(env) {
     });
     mates.querySelector('.sala-class__more')?.remove();
     if (others.length > MAX) mates.append(h('li.sala-class__more.chip', `+${others.length - MAX}`));
-    tray.hidden = !room.config.emotes;
+    tray.hidden = tray.parentElement.hidden = !room.config.emotes;
     said = true;
   }
   if (rc.snapshot) update(rc.snapshot);

@@ -199,15 +199,49 @@ for (const name of ['trivial', 'crucigramas', 'viaje']) {
     if (!s) return;
     const { page, leo, family, his } = s, name$ = leo.username, tap = page.locator(`.emote-quien[aria-label^="${name$}"]:visible`).first();
     assert.equal(await tap.getAttribute('aria-label'), `${name$}: sus emotes`); const box = await tap.boundingBox(); assert.ok(box.height >= 43.5 && box.width >= 43.5);
-    await tap.click(); await page.getByRole('button', { name: `No ver los emotes de ${name$}` }).click();
+    await tap.click(); const no = page.getByRole('button', { name: `No ver los emotes de ${name$}` }), back = page.getByRole('button', { name: `Volver a ver los emotes de ${name$}` });
+    await no.waitFor(); const [face] = await boxes(page, '.modal .emote-cara > *'); assert.ok(face.w <= 100 && face.h <= 100, `la cara, en su sitio: ${JSON.stringify(face)}`);
+    await no.click(); await page.waitForSelector('.emote-quien.es-mudo:visible');
+    await tap.click(); await back.click(); await page.waitForSelector('.emote-quien.es-mudo', { state: 'detached' });      // y se deshace allí mismo, sin recargar
+    await tap.click(); await no.click();
     await page.waitForFunction((want) => [...document.querySelectorAll('.emote-quien')].some((b) => b.getAttribute('aria-label') === want), `${name$}: no ves sus emotes`);
     const unseen = async (say$) => { await s.send('hola'); await page.waitForTimeout(900); assert.equal(await page.locator('.emote-globo, .sala-emote').count(), 0, say$); };
     await unseen('ya no'); await page.waitForTimeout(3100);
     await page.reload(); await page.waitForSelector('.emote-quien.es-mudo:visible'); await page.waitForTimeout(1000); await unseen('tampoco al volver a entrar');
-    await tap.click(); await page.getByRole('button', { name: `Volver a ver los emotes de ${name$}` }).click(); await page.waitForSelector('.emote-quien.es-mudo', { state: 'detached' });
+    await tap.click(); await back.click(); await page.waitForSelector('.emote-quien.es-mudo', { state: 'detached' });
     await page.waitForTimeout(3100); await s.send('hola'); await page.waitForSelector(BUBBLE); assert.deepEqual(page.fallos, []); void his; void family;
   });
 }
+
+for (const [width, height] of [[1366, 657], [1280, 585]]) {
+  test(`cuatro en el Trivial a ${width}×${height}: cada burbuja dice de quién es, y no se tapan entre ellas, ni la clasificación ni los puntos`, OPTS, async (t) => {
+    const s = await stage(t, 'trivial', { n: 4, opts: { width, height } }); if (!s) return;
+    const { page, people, family, ana } = s, others = people.filter((p) => p !== ana), clean = async (when, sel) => {
+      const all = await boxes(page, '.emote-globo'), rest = await boxes(page, sel); inside(all, [width, height]);
+      all.forEach((a, i) => { for (const b of [...all.slice(i + 1), ...rest]) assert.ok(Math.min(a.r, b.r) - Math.max(a.x, b.x) <= 2 || Math.min(a.b, b.b) - Math.max(a.y, b.y) <= 2, `${when}: ${JSON.stringify([a, b])}`); });
+      return all.length;
+    };
+    await Promise.all(others.map((who, i) => say(family, who, { ...family.old('emote', 1), em: ['hola', 'ostras', 'uf'][i] })));
+    await page.waitForFunction(() => document.querySelectorAll('.emote-globo').length === 3); await page.waitForTimeout(400);
+    assert.equal(await clean('jugando', '.sala-rank__row, .ghud__right > *, .qcard, .answer'), 3);
+    assert.deepEqual((await page.locator('.emote-globo__quien:visible').allInnerTexts()).sort(), others.map((p) => p.username).sort());
+    await page.waitForSelector('.emote-globo', { state: 'detached' });
+    await s.send('choca'); await page.waitForSelector(CLAP); await page.waitForTimeout(400); assert.equal(await clean('con la mano levantada', '.sala-rank__row, .ghud__right > *, .qcard, .answer'), 1);
+    assert.deepEqual(page.fallos, []);
+  });
+}
+
+test('en las cartas, si llega mi turno con la rueda abierta, se quita de encima de la mesa', OPTS, async (t) => {
+  const family = families.mesas, srv = await family.start(), [leo, ana] = await family.people(srv, 2); t.after(() => srv.close());
+  const code = await srv.play(leo, [ana], { game: 'cards', config: { calc: false } }), room = srv.room(code), seat = room.engine.t.state.r.turn, mine = (who) => [...room.members.values()].find((m) => m.userId === who.id).seat === seat;
+  const [first, second] = mine(leo) ? [leo, ana] : [ana, leo], page = await enter(t, srv, second, 'mesas', code); if (!page) return;      // empieza cualquiera
+  await page.locator(TRAY).first().click(); await page.waitForSelector(WHEEL);
+  const act = (type) => ok(first, C2S.act, { turnSeq: room.turnSeq, move: { type } });
+  await act('draw'); if (room.engine.t.state.r.phase === 'drawn') await act('keep');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.emote-rueda')].some((x) => x.getClientRects().length));
+  await page.waitForTimeout(400); await page.locator(TRAY).first().click(); await page.waitForSelector(WHEEL); await page.waitForTimeout(600); assert.equal(await page.locator(WHEEL).count(), 8, 'en mi turno se puede abrir');
+  assert.deepEqual(page.fallos, []);
+});
 
 const settings = (page, more) => page.evaluate(async (m) => { const { store } = await import('/js/core/store.js'); store.set('me', { ...store.get('me'), settings: { ...store.get('me').settings, ...m } }); }, more);
 const hears = (page) => page.evaluate(async () => { const { sfx } = await import('/js/audio/sfx.js'), play = sfx.play; window.suena = []; sfx.play = (id, o) => { if (id === 'emote') window.suena.push([o.em, o.volume]); return play.call(sfx, id, o); }; });

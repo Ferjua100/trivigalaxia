@@ -30,7 +30,7 @@ export function GameScreen({ ctx, exit }) {
   const runners = new Map();               // id → { el, dots, n, rows }
   const track = h('ul.cruc-corredores', { class: duo ? 'es-duo' : null, aria: { label: duo ? 'Quién ha sacado cada fila' : 'Por dónde va cada uno' } });
   const clockN = h('b', ''), clock = h('span.cru-chapa.cruc-reloj', { role: 'timer', aria: { label: 'Tiempo que queda' } }, icon('cronometro', { size: null }), clockN);
-  const emotes = roomTray(cr, { variant: 'compact', anchor: (id) => runners.get(id)?.face, avoid: '.cru-tablero, .cru-pista, .cru-teclado, .cru-secreta, .cruc-reloj' }), tray = emotes.el;
+  const emotes = roomTray(cr, { variant: 'compact', anchor: (id) => runners.get(id)?.face, avoid: '.cru-tablero, .cru-pista, .cru-teclado, .cru-secreta, .cruc-reloj', soft: '.cruc-corredor' }), tray = emotes.el;
   const header = h('header.cru-cabecera.cruc-cab-sala', h('button.cru-mes__flecha.cruc-cab__volver', { type: 'button', aria: { label: 'Salir de la partida' }, dataset: { act: 'salir' }, 'on:click': () => { ctx.sfx.play('back'); exit(); } }, icon('atras', { size: null })), track, clock, tray);
   const ownRows = (p) => (duo ? (b?.view.rows.filter((r) => r.by === p.id).length ?? 0) : p.rows);
   function paintRunners() {

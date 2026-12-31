@@ -1,14 +1,14 @@
 // TriviGalaxia · UI — LA RUEDA Y LA BURBUJA de los emotes, para todas las salas (docs/EMOTES.md §3 a §5; cómo se usan, docs/CLIENT.md §9.4 ter).
 //
-//   roomEmotes(sala, { variant, anchor, avoid, quiet })   las dos juntas, enganchadas a una sala → { el, show(msg), tap(id), destroy() }
+//   roomEmotes(sala, { variant, anchor, avoid, soft, quiet })   las dos juntas, enganchadas a una sala → { el, show(msg), tap(id), destroy() }
 //       sala: { you, people(), emote({ viejo, id, to }), phrase(i), mute(id, sí), on(fn) → quitar }     lo que sabe cada familia, en su comun.js
 //       tap(id)   el botón invisible que va encima de la ficha de una persona: «No ver los emotes de Leo»
 //   EmoteWheel({ variant, wheel, moment, now, quiet, onEmote(emote), onPhrase(i) })   → nodo con .update({ wheel, moment }), .close() y .destroy()
 //       variant   'bar' (los ocho en fila y «Frases»; en estrecho, la rueda en el desplegable) · 'compact' (un botón redondo que la abre) · 'panel' (solo la rueda, para la ventana que ponga la mesa)
 //       wheel     los ocho ids · null: los ocho emojis de siempre · sin decirlo: los de quien juega · moment: `you.moment` · now(): la hora del servidor
-//   emoteBubbles({ anchor(id), name(id), me(), muted(id), avoid, quiet, moment(), clap(id), big, look, make, one })   → { show(msg), clear(id), destroy() }
+//   emoteBubbles({ anchor(id), name(id), me(), muted(id), avoid, soft, quiet, moment(), clap(id), big, look, make, one })   → { show(msg), clear(id), destroy() }
 //       Una por persona, y la nueva quita la anterior. Con dibujo, flota pegada a la cara de anchor(id), en el sitio libre más cercano: nunca encima de un botón ni de `avoid`
-//       avoid: selectores de lo que hace falta para jugar, o una función que los da · clap(id): contestar a «¡Choca esos cinco!» · big: el choque, grande y en el centro (esperas y finales)
+//       avoid: selectores de lo que hace falta para jugar, o una función que los da · soft: igual, pero solo si cabe en otro lado (marcadores, puntos) · clap(id): contestar a «¡Choca esos cinco!» · big: el choque, grande y en el centro (esperas y finales)
 //       look · make(texto, tipo, id): cómo es la de un emoji o una frase, si va dentro de lo suyo · one: una sola para toda la mesa
 //   tableSends(emote)      { onEmote, onPhrase } para las mesas de Clásicos, que mandan el emoji o la frase tal cual: emote(tipo, id, { em, to })
 //   prepareEmotes()        va pidiendo los dibujos de la rueda, en un momento tranquilo: al entrar en la sala
@@ -274,39 +274,53 @@ const over = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.x, b.x)) * Ma
 const EDGE = 6, GAP = 9, STEP = 12, CORNER = 26, NEAR = 160;
 /**
  * La coloca lo más grande que quepa: pegada a la cara; si no, en un hueco libre cerca y con el nombre. Si no hay ninguno, pequeña y donde menos tape.
+ * Primero, sin tapar tampoco lo que mejor no (`soft`); si así no cabe, como si no estuviera.
  * @param {HTMLElement} node @param {{ face: object|null, at: { x: number, y: number }, walls: object[], sizes: number[] }} o  walls: lo que no se tapa
  */
-function settle(node, { face, at, walls, sizes }) {
+function settle(node, { face, at, walls: all, sizes }) {
   const W = document.documentElement.clientWidth, H = innerHeight;
+  let walls = all;
   const put = (x, y, tail) => { node.dataset.cola = tail; Object.assign(node.style, { left: `${Math.round(x)}px`, top: `${Math.round(y)}px` }); };
   const measure = (size) => { node.style.setProperty('--em', `${size}px`); return [node.offsetWidth, node.offsetHeight]; };
   const free = (x, y, w, hh) => x >= EDGE && y >= EDGE && x + w <= W - EDGE && y + hh <= H - EDGE && !walls.some((wall) => over({ x, y, r: x + w, b: y + hh }, wall));
   node.classList.remove('es-tira');
-  if (face) {
-    node.classList.add('con-cara');
+  /** Pegada a la cara, con su pico. */
+  const besideFace = (sizes) => {
     const cx = (face.x + face.r) / 2, cy = (face.y + face.b) / 2;
-    for (const size of sizes.slice(0, -1)) {
+    for (const size of sizes) {
       const [w, hh] = measure(size), xs = [cx - w / 2, cx - CORNER, cx - w + CORNER], ys = [cy - hh / 2, cy - CORNER, cy - hh + CORNER];      // centrada, o corrida hacia un lado
       for (const [x, y, tail] of [...xs.map((x) => [x, face.y - GAP - hh, 'abajo']), ...xs.map((x) => [x, face.b + GAP, 'arriba']), ...ys.map((y) => [face.r + GAP, y, 'izquierda']), ...ys.map((y) => [face.x - GAP - w, y, 'derecha'])]) {
         if (!free(x, y, w, hh)) continue;
         node.style.setProperty('--punta', `${Math.round(['abajo', 'arriba'].includes(tail) ? cx - x : cy - y)}px`);
-        return put(x, y, tail);
+        put(x, y, tail);
+        return true;
       }
     }
-    node.classList.remove('con-cara');
-  }
+    return false;
+  };
   let best = null, least = null;
   const steps = (end) => (end < EDGE ? [] : [...Array.from({ length: Math.ceil((end - EDGE) / STEP) }, (_, i) => EDGE + i * STEP), end]);      // y justo al borde, que a veces es lo único que cabe
   const search = (size, last) => {
     const [w, hh] = measure(size);
     for (const y of steps(H - EDGE - hh)) for (const x of steps(W - EDGE - w)) {
-      const cost = Math.max(0, Math.hypot(x + w / 2 - at.x, y + hh / 2 - at.y) - NEAR) * 0.35 - size;
+      const far = Math.max(0, Math.hypot(x + w / 2 - at.x, y + hh / 2 - at.y) - NEAR), cost = Math.min(70, far * 0.35) + far * 0.01 - size;      // mejor grande y lejos que diminuta y cerca
       if ((!best || cost < best.cost) && free(x, y, w, hh)) best = { x, y, size, cost };
       else if (!best && last) { const bad = walls.reduce((sum, wall) => sum + over({ x, y, r: x + w, b: y + hh }, wall) * (wall.press ? 9 : 1), 0) * 10 + cost; if (!least || bad < least.bad) least = { x, y, size, bad }; }
     }
   };
+  const lying = (yes) => node.classList.toggle('es-tira', yes);      // tumbada: el dibujo a un lado y lo demás al otro
+  if (face && besideFace(sizes.slice(0, -1))) return;
   sizes.forEach((size) => search(size));
-  if (!best) { node.classList.add('es-tira'); search(68); search(50, true); }      // tumbada: el dibujo a un lado y lo demás al otro
+  if (!best && all.some((wall) => wall.soft)) {
+    lying(true); search(68); if (!best) search(50);
+    if (!best) {
+      lying(false); walls = all.filter((wall) => !wall.soft);
+      const little = sizes.slice(-2);                       // si va a tapar algo, que sea poco
+      if (face && besideFace(little)) return;
+      little.forEach((size) => search(size));
+    }
+  }
+  if (!best) { lying(true); search(68); search(50, true); }
   const { x, y, size } = best ?? least ?? { x: EDGE, y: EDGE, size: 50 };
   measure(size); put(x, y, 'no');
 }
@@ -339,7 +353,7 @@ function floating(anchor, text, kind, name) {
 }
 
 const CLASH = '*choque';
-export function emoteBubbles({ anchor = () => null, name = () => null, me = () => null, muted = () => false, avoid = '', quiet = null, moment = () => null, clap = null, big = false, look = null, make = null, one = false, named = false, ms = BUBBLE_MS } = {}) {
+export function emoteBubbles({ anchor = () => null, name = () => null, me = () => null, muted = () => false, avoid = '', soft = '', quiet = null, moment = () => null, clap = null, big = false, look = null, make = null, one = false, named = false, ms = BUBBLE_MS } = {}) {
   const live = new Map();                                   // de quién → { el, art, timer, since, least }. En orden de llegada
   let layer = null, tending = 0, more = 0, moreEl = null, clash = null, dead = false;
   void css();
@@ -357,7 +371,11 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
   void prepareEmotes();
 
   /* ---------- las que llevan dibujo ---------- */
-  const walls = (but) => [...document.querySelectorAll([NEVER, typeof avoid === 'function' ? avoid() : avoid].filter(Boolean).join())].filter((n) => !but.contains(n)).map((n) => { const box = boxOf(n); if (box) box.press = n.matches(NEVER); return box; }).concat([...live.values()].filter((x) => x.art && x.el !== but).map((x) => boxOf(x.el))).filter(Boolean);
+  const said = (what) => (typeof what === 'function' ? what() : what);
+  /** Una burbuja, donde va a quedarse: mientras sale o crece, getBoundingClientRect() la da más pequeña. */
+  const placed = ({ offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: hh }) => ({ x, y, r: x + w, b: y + hh });
+  const find = (what, but, more) => (what ? [...document.querySelectorAll(what)].filter((n) => !but.contains(n)).map((n) => { const box = boxOf(n); return box && Object.assign(box, more(n)); }).filter(Boolean) : []);
+  const walls = (but) => [...find([NEVER, said(avoid)].filter(Boolean).join(), but, (n) => ({ press: n.matches(NEVER) })), ...find(said(soft), but, () => ({ soft: true })), ...[...live.values()].filter((x) => x.art && x.el !== but).map((x) => placed(x.el))];
   const middle = (r) => ({ x: (r.x + r.r) / 2, y: (r.y + r.b) / 2 });
   function lay(bubble) {
     const faces = bubble.who.map((id) => boxOf(anchor(id))), pair = faces.length > 1, all = walls(bubble.el);
@@ -369,14 +387,16 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
       at: pair ? (big || faces.includes(null) ? center : middle({ x: middle(faces[0]).x, r: middle(faces[1]).x, y: middle(faces[0]).y, b: middle(faces[1]).y })) : face ? middle(faces[0]) : { x: 90, y: innerHeight - 120 },
       sizes: pair ? (big ? [200, 150, 110, 88] : low ? [110, 88, 68] : [140, 110, 88, 68]) : low ? [110, 96, 82, 68] : [130, 110, 96, 82, 68],
     });
+    const at = placed(bubble.el);
+    bubble.clean = !all.some((wall) => wall.soft && over(at, wall));      // si ya no había otro sitio, no se vuelve a buscar por eso
   }
   /** Si lo que hay debajo cambia (otra pregunta, un panel, se gira la tableta), se aparta. */
   function tend() {
     for (const bubble of live.values()) {
       if (!bubble.art || performance.now() - bubble.laid < LOOK_MS * 2) continue;
-      const at = boxOf(bubble.el), face = bubble.who.length === 1 ? boxOf(anchor(bubble.who[0])) : null;
-      const inner = at && { x: at.x + 3, y: at.y + 3, r: at.r - 3, b: at.b - 3 };
-      if (!inner || (face && bubble.face && Math.hypot(face.x - bubble.face.x, face.y - bubble.face.y) > 20) || walls(bubble.el).some((wall) => over(inner, wall))) lay(bubble);
+      const at = placed(bubble.el), face = bubble.who.length === 1 ? boxOf(anchor(bubble.who[0])) : null;
+      const inner = { x: at.x + 3, y: at.y + 3, r: at.r - 3, b: at.b - 3 };
+      if ((face && bubble.face && Math.hypot(face.x - bubble.face.x, face.y - bubble.face.y) > 20) || walls(bubble.el).some((wall) => (!wall.soft || bubble.clean) && over(inner, wall))) lay(bubble);
     }
   }
   function mountDrawn(bubble, art, tail) {
@@ -492,10 +512,10 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
 
 let cannotMute = false;                                     // un servidor anterior no sabe
 
-export function roomEmotes(sala, { variant = 'bar', anchor, avoid, quiet, faceOf = null } = {}) {
+export function roomEmotes(sala, { variant = 'bar', anchor, avoid, soft, quiet, faceOf = null } = {}) {
   const el = EmoteWheel({ variant, moment: sala.you?.moment, quiet, onEmote: (emote) => sala.emote(emote), onPhrase: (i) => sala.phrase(i) });
   const person = (id) => sala.people().find((p) => p.id === id), hides = (id) => sala.you?.muted?.includes(id) ?? false;
-  const bubbles = emoteBubbles({ anchor, avoid, quiet, big: variant === 'bar', me: () => sala.you?.id, moment: () => sala.you?.moment, muted: hides, name: (id) => person(id)?.name, clap: (to) => sala.emote({ viejo: CLAP.viejo, id: CLAP.id, to }) });
+  const bubbles = emoteBubbles({ anchor, avoid, soft, quiet, big: variant === 'bar', me: () => sala.you?.id, moment: () => sala.you?.moment, muted: hides, name: (id) => person(id)?.name, clap: (to) => sala.emote({ viejo: CLAP.viejo, id: CLAP.id, to }) });
   const taps = new Map();
   let on = true;
   function paintTaps() {
@@ -528,7 +548,7 @@ export function roomEmotes(sala, { variant = 'bar', anchor, avoid, quiet, faceOf
   }
   function openPerson(id) {
     const p = person(id); if (!p) return;
-    const m = openModal({ title: p.name, size: 'sm', hero: faceOf?.(p), actions: [muteButton(id, () => m.close()), Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })] });
+    const m = openModal({ title: p.name, size: 'sm', hero: h('span.emote-cara', faceOf?.(p)), actions: [muteButton(id, () => m.close()), Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })] });
   }
   return {
     el, muteButton: (id, done) => (taps.get(id)?.hidden === false ? muteButton(id, done) : null),

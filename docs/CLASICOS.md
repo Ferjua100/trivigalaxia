@@ -405,7 +405,7 @@ Prefijo `tb_`, en `{ t, … }` como todos. Los nombres y los números están en 
 | `tb_again` | `yes` | `tb_room` |
 | `tb_here` | — | `tb_room` (deja de descansar) |
 | `tb_finish` | — · a solas y desde `alone.canFinishAt` | `tb_room` con el final |
-| `tb_mute` | `id, on` | `tb_did { ok }`. Vale en la mesa y sus revanchas, y un día en las demás salas: se guarda en el asiento y en la memoria del servidor, sin tabla |
+| `tb_mute` | `id, on` | `tb_did { ok }`. Vale en la mesa y sus revanchas, y un día en las demás salas: se guarda en el asiento y en la memoria del servidor, sin tabla. La respuesta no trae la mesa: `tables.mute()` lo apunta en `you.muted` y avisa con `muted` |
 | `tb_invite` / `tb_invite_reply` | `userId` / `id, accept` | `tb_invite_sent` / `tb_room` o nada |
 | `tb_queue` / `tb_queue_leave` | `game, variants: ['classic','calc']` / — | `tb_queue { state: 'searching', since, waiting }` / `{ state: 'out' }` |
 | `tb_emote` | `kind: 'emote'\|'phrase', id, em?, to?` | `tb_emote { from, kind, id, em?, with? }` a la mesa, menos a quien haya silenciado a esa persona. `em`: el emote (API §20.2.9) |

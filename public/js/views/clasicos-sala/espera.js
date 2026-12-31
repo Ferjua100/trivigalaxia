@@ -133,7 +133,7 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- repartir ---------- */
-  const emotes = emoteBar(ctx, { anchor: (id) => cards.get(id)?.el.querySelector('.cla-silla__cara'), avoid: '.cla-silla__cara' });
+  const emotes = emoteBar(ctx, { anchor: (id) => cards.get(id)?.el.querySelector('.cla-silla__cara'), avoid: '.cla-silla__cara, .cla-letras' });
   const hint = h('p.cla-pie__fino', { role: 'status' }), tipText = h('span'), tipBtn = Button({ label: '', size: 'sm', variant: 'info', dataset: { act: 'consejo' }, onClick: () => { const a = tables.room && advice(tables.room.config, tables.room.people.length); if (a) return tables.config(a.patch).then(() => saveConfig(tables.room.config)).catch(fail); return undefined; } });
   const tip = h('div.cla-consejo', { hidden: true }, tipText, tipBtn);
   const deal = Button({ label: '¡Repartir!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'repartir' }, onClick: start });

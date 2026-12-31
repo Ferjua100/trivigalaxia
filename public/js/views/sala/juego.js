@@ -118,7 +118,7 @@ export function GameScreen(env) {
     pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
   }
   const anchorOf = (id) => (duel ? duel.anchorOf(id) : boardEl.hidden ? rank.anchorOf(id) : boardRank.anchorOf(id) ?? rank.anchorOf(id));
-  const emotes = roomTray(rc, { variant: 'compact', anchor: anchorOf, avoid: '.qcard, .sala-answers > *, .timer-ring, .tor-hud, .sala-statusbox', quiet: () => inClass || Boolean(rc.room?.round?.question?.sound) }), tray = rc.room?.config.emotes ? emotes.el : null;
+  const emotes = roomTray(rc, { variant: 'compact', anchor: anchorOf, avoid: '.qcard, .sala-answers > *, .timer-ring, .tor-hud, .sala-statusbox', soft: '.sala-rank__row, .sala-board__title, .ghud__right > *', quiet: () => inClass || Boolean(rc.room?.round?.question?.sound) }), tray = rc.room?.config.emotes ? emotes.el : null;
   if (duel && tray) duel.foot.append(tray);      // en un duelo, los emoticonos van en la fila de «Salir»: así no ocupan otra
   const lumi = duel ? { el: null, setMood() {}, say() {}, destroy() {} } : createGuide({ size: 150, mood: 'idle', bubble: 'top' });
 

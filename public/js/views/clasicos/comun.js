@@ -177,7 +177,7 @@ export async function seeTutorial(ctx, kind, { specials = false } = {}) {
 }
 
 /* ---------- emotes y frases (no hay chat) ---------- */
-/** @param {object} [o]  variant, anchor y avoid, como en roomEmotes() */
+/** @param {object} [o]  variant, anchor, avoid y soft, como en roomEmotes() */
 export function emoteBar(ctx, o) {
   const { onEmote, onPhrase } = tableSends((...what) => tables.emote(...what).catch((e) => enterError(ctx, e)));
   return roomEmotes({
@@ -185,6 +185,6 @@ export function emoteBar(ctx, o) {
     people: () => tables.room?.people ?? [],
     emote: onEmote, phrase: onPhrase,
     mute: tables.mute,
-    on: (fn) => tables.onRoom(fn),
+    on(fn) { const offs = [tables.onRoom(fn), tables.on('muted', fn)]; return () => offs.forEach((off) => off()); },
   }, { faceOf: avatarOf, ...o });
 }

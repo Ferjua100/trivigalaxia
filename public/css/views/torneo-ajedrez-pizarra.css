@@ -341,4 +341,4 @@ html:not(.reduce-motion) :is(.ta-pareja, .ta-libra, .ta-vivo) { animation: ta-po
 .ta-podio__l.tap-muchos .ta-podio__b { padding-inline: .5rem; }
 .ta-podio__l.tap-muchos .ta-podio__b b { font-size: 1.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* con tres o cuatro bronces el escalón se ensancha: los nombres, enteros */
-.ta-podio:has(.es-3.tap-muchos) { grid-template-columns: 22rem 32rem 36rem; } .ta-podio__l.tap-muchos .ta-podio__c { width: min(100%, 8.4rem); }
+.ta-podio.tap-muchos { grid-template-columns: 22rem 32rem 36rem; } .ta-podio__l.tap-muchos .ta-podio__c { width: min(100%, 8.4rem); }

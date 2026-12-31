@@ -288,7 +288,7 @@ button.ta-mm:hover { border-color: #fff; }
 
 /* en el móvil: tableros de dos en dos y la página baja, en vez de aplastarse para caber */
 @media (max-width: 47.49em) {
-  .ta-sala-docente :is(.ta-mandos, .ta-falta) { height: auto; min-height: 100dvh; }
+  .ta-sala-docente :is(.ta-mandos, .ta-falta) { height: auto; min-height: 100vh; min-height: 100dvh; }
   .ta-mandos__m, .ta-mandos__m.tam-muchas { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: .6rem; }
   .ta-mm > .ta-mini, .es-semis .ta-mm > .ta-mini { width: min(78%, 9rem); }
   .tam-muchas .ta-mm { display: flex; } .tam-muchas .ta-mm > .ta-mini { width: min(78%, 9rem); height: auto; } .tam-muchas .ta-mm__n { justify-content: space-between; } .tam-muchas .ta-mm.es-libra { flex-direction: column; }

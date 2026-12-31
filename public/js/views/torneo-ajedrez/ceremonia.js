@@ -41,7 +41,7 @@ function Podio(env) {
   const { tour } = env, medals = tour.medals ?? { silver: null, bronze: [] }, gana = env.person(tour.champion);
   const lado = (n, ids) => { const quienes = ids.filter((id) => id !== null && id !== undefined).map(env.person); return !quienes.length ? h('div.ta-podio__l') : h('div.ta-podio__l', { class: [`es-${n}`, { 'tap-muchos': quienes.length > 2 }] }, h('div.ta-podio__dos', quienes.map((p) => h('div.ta-podio__q', h('div.ta-podio__c', Cara(p), h('span.ta-podio__m', medalla(n)))))), h('div.ta-podio__b', h('div', quienes.map((p) => Nombre(p))), h('small', quienes.length > 1 ? 'Medallas de bronce' : nombreMedalla(n)))); };
   const el = h('section.tor-piz.tor-plena.tor-ceremonia.ta-ceremonia', { style: COLORES, dataset: { scene: 'copa' } }, h('h1.tor-ceremonia__titulo', { tabindex: '-1' }, '¡La Copa ya tiene nombre!'), h('div.tor-plena__sitio', h('div.tor-esc.tor-esc--copa.tor-esc--pizarra', confeti({ n: 110, seed: 'copa-ajedrez' }),
-    h('div.ta-podio', lado(2, [medals.silver]),
+    h('div.ta-podio', { class: { 'tap-muchos': (medals.bronze ?? []).length > 2 } }, lado(2, [medals.silver]),
       h('article.tor-podio', rayos('#FFD34D'), h('div.tor-podio__top', h('div.tor-podio__face', Cara(gana, { animated: true })), h('div.tor-podio__guide', Guia(gana, 'cheer', { animated: true })), h('div.tor-podio__cup', copaAjedrez({ animated: true }))), h('div.tor-podio__base', h('b.tor-podio__name', { dataset: { fit: '' } }, nombreEl(gana.name)), chapa())),
       lado(3, medals.bronze ?? [])))));
   return { el };

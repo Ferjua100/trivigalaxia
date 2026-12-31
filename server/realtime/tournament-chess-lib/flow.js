@@ -726,7 +726,7 @@ export function createFlow(hub) {
     at: now(), code: tour.code, phase: tour.phase, stage: tour.stage, leftMs: tour.phaseEndsAt === null ? tour.leftMs ?? null : Math.max(0, tour.phaseEndsAt - now()), paused: tour.paused ? { by: tour.paused.by } : null,
     closed: tour.closed, semis: tour.semis, want: tour.want, extra: tour.extra, kindNow: tour.kindNow ?? null, resting: tour.resting, roundMins: tour.roundMins ?? null, roundAgo: tour.roundAt ? now() - tour.roundAt : null,
     mates: tour.mates, moments: tour.moments, shown: [...tour.shown], finale: tour.finale, champion: tour.champion, medals: tour.medals, today: tour.today, wait: tour.wait ?? null, inRound: [...(tour.inRound ?? [])], lateWaiting: tour.lateWaiting ?? null,
-    here: hereIds(tour), dayPeople: [...(tour.dayPeople ?? [])], missing: tour.missing ? { what: tour.missing.what } : null,
+    here: hereIds(tour), hostIn: Boolean(tour.host) && hub.seats.get(tour.host.key)?.member === tour.host, dayPeople: [...(tour.dayPeople ?? [])], missing: tour.missing ? { what: tour.missing.what } : null,
     tables: tour.tables.map((x) => ({ n: x.n, dbn: x.dbn, round: x.round, white: x.white, black: x.black, cup: x.cup, short: x.short, state: x.state === 'paused' ? 'paused' : x.state, res: x.res, reason: x.reason, mins: x.mins, main: x.main, gameId: x.gameId, startedAt: x.startedAt, endedAt: x.endedAt, ...(x.state !== 'playing' && { moves: x.moves, bank: x.bank }) })),
   });
   /** Al apagar: cada mesa en juego se cierra sin resultado y se escribe con sus jugadas, sus relojes y lo jugado hoy. */
@@ -749,7 +749,7 @@ export function createFlow(hub) {
     tour.tables = (live.tables ?? []).map((x) => newTable(tour, { ...x, state: x.state, moves: x.moves ?? '', bank: x.bank ?? null }));
     if (tour.phase === 'lobby') { enter(tour, 'lobby'); return; }
     if (tour.phase === 'ceremony') { tour.prizes = hub.pay(tour); }
-    tour.paused = { by: 'restart', at: now() };
+    tour.paused = { by: live.paused?.by === 'host' ? 'host' : 'restart', at: now() };      // si lo había parado quien lo lleva, sigue parado hasta que lo suelte
     for (const x of tour.tables) {
       if (x.state === 'paused') continue;      // en `pairs`: aún no había empezado
       if (x.state !== 'playing') continue;

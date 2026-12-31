@@ -9,7 +9,7 @@ import { icon } from '/js/art/index.js';
 import { glyph } from '/js/ui/index.js';
 import { Cara } from '/js/ui/torneo/piezas.js';
 import { COLORES, Cuadro, Dias, copaAjedrez, cuadroDe } from '/js/ui/torneo-ajedrez/piezas.js';
-import { Mayus, Nombre, calendario, cuenta, elDia, minus, queViene, vieneHoy } from './barra.js';
+import { Mayus, Nombre, calendario, cuenta, elDia, minus, queViene, tocaHoy, vieneHoy } from './barra.js';
 import { Pie } from './directo.js';
 
 const ICONOS = ['rayo', 'escudo', 'cerebro'];
@@ -19,13 +19,13 @@ const cal = (env) => calendario(env.tour, env.now());
 export function Espera(env) {
   const el = h('section.tor-piz.ta-foto.ta-espera', { style: COLORES });
   function pinta() {
-    const { tour } = env, c = cal(env), toca = c.hoy ? minus(c.hoy.que) : tour.round ? queViene(tour) : 'el torneo de ajedrez';
+    const { tour } = env, c = cal(env), toca = tocaHoy(tour, c) || (tour.round ? queViene(tour) : 'el torneo de ajedrez');
     el.replaceChildren(h('span.ta-espera__copa', copaAjedrez({ animated: true })), h('h1', { tabindex: '-1' }, `¡Hoy, ${toca}!`), h('p', tour.here ? `Ya estáis ${tour.here} de ${tour.total}` : 'Enseguida empezamos'),
       h('div.ta-foto__m.tap-espera', c.dias.length ? Dias(c.dias, { hechas: c.hechas }) : null, tour.code ? h('p.tap-codigo', h('small', 'Con código'), h('b', tour.code)) : null),
       Pie(c.hoy ? Mayus(c.hoy.texto) : 'Hoy', 'Abre TriviGalaxia y toca «Entrar»', c.final && c.final !== c.hoy ? `La Gran Final: ${elDia(c.final, c)}` : 'Nadie queda eliminado'));
   }
   pinta();
-  return { el, update: pinta, lee: () => `Hoy, ${cal(env).hoy?.que ?? 'torneo de ajedrez'}. Ya estáis ${env.tour.here} de ${env.tour.total}.` };
+  return { el, update: pinta, lee: () => `Hoy, ${tocaHoy(env.tour, cal(env)) || 'torneo de ajedrez'}. Ya estáis ${env.tour.here} de ${env.tour.total}.` };
 }
 
 const Pasos = (tour) => {

@@ -369,3 +369,5 @@
 .ta-juega[data-ver='torneo'] .ta-pausa { position: static; transform: none; align-self: center; margin: .5rem auto 0; pointer-events: auto; }
 .ta-juega[data-ver='torneo'] .ta-lleva { position: static; order: -1; align-self: center; margin: .5rem auto 0; }
 .ta-pausa[hidden] { display: none; }
+/* en el móvil la página baja: el camino no se aplasta para que quepa lo demás */
+@media (max-width: 47.49em) { .ta-sala > .ta-camino { flex: none; } }

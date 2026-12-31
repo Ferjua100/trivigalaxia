@@ -149,7 +149,7 @@ export const anyModalOpen = () => stack.length > 0;
 /**
  * Diálogo de confirmación. Resuelve true (confirmar) o false (cancelar / Escape / clic fuera).
  * o: { title, message (cadena o nodo), confirmLabel='Sí', cancelLabel='No', danger=false, hero, icon, size='sm',
- *      focus ('cancel': el foco nace en cancelar sin pintar el aviso de peligro, para lo que no se puede deshacer) }
+ *      signal (AbortSignal: si ya no viene a cuento, se cierra sola, y es que no), focus ('cancel': el foco nace en cancelar sin pintar el aviso de peligro, para lo que no se puede deshacer) }
  */
 export function confirmDialog(o = {}) {
   return new Promise((resolve) => {
@@ -164,6 +164,7 @@ export function confirmDialog(o = {}) {
       actions: [cancel, ok], closeButton: false,
       onClose: (r) => resolve(r === true),
     }).open();
+    if (o.signal?.aborted) m.close(false); else o.signal?.addEventListener('abort', () => m.close(false), { once: true });
   });
 }
 

@@ -73,3 +73,5 @@
 .es-copa .ta-cu__copa { z-index: 5; } .es-copa:not(.es-alto) .ta-cu__campeon { z-index: 1; translate: calc(-1.6 * var(--u)) 0; } .es-copa:not(.es-alto) .ta-cu__copa { right: calc(.4 * var(--u)); top: calc(9.6 * var(--u)); }
 /* mientras llega su cara, la casilla es una pregunta (anima) */
 .ta-cu__tapa { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #0B4A2D; box-shadow: inset 0 0 0 calc(.25 * var(--u)) rgba(191, 232, 210, .55); } .ta-cu__tapa > .ta-cu__hueco { width: 62%; }
+/* los avisos a pantalla entera de la pizarra y los mandos («Por hoy, ya está») */
+.tor-pizarra__centro > .clase-notice { display: grid; justify-items: center; gap: 1rem; padding: 1rem; text-align: center; } .tor-pizarra__centro > .clase-notice :is(h2, p) { margin: 0; } .tor-pizarra .tor-pizarra__centro > .clase-notice h2 { font-size: 3.2rem; } .tor-pizarra .tor-pizarra__centro > .clase-notice p { font-size: 1.6rem; }

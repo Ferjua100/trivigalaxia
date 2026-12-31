@@ -125,7 +125,7 @@ export function createHub(ctx) {
   };
 
   function sendState(tour, to, shared) {
-    const people = to.peopleSeq !== tour.peopleSeq && tour.people.size > 0;
+    const people = to.peopleSeq !== tour.peopleSeq && (tour.people.size > 0 || (to.role === 'host' && hub.views.absentOf(tour).length > 0));      // recién abierto no hay nadie, pero el docente ya ve quién falta
     if (people) to.peopleSeq = tour.peopleSeq;
     hub.send(to.conn, hub.views.stateFor(tour, { role: to.role, person: to.role === 'player' ? to : null, people }, shared));
   }
@@ -492,7 +492,7 @@ export function createHub(ctx) {
         register(tour, live.code && !codeTaken(ctx, live.code) ? live.code : newCode(ctx));
         // quien estaba dentro sigue teniendo su sitio: vuelve con `ct_resume`, y mientras no puede sentarse en otra sala
         for (const pid of new Set([...(live.here ?? []), ...(live.dayPeople ?? [])])) { const person = tour.people.get(pid); if (person) hub.seats.set(person.key, { room: tour, member: person }); }
-        if (tour.host) hub.seats.set(tour.host.key, { room: tour, member: tour.host });
+        if (tour.host && live.hostIn !== false) hub.seats.set(tour.host.key, { room: tour, member: tour.host });      // si el docente había salido, no se le vuelve a sentar
         hub.flow.thaw(tour, live, data.lines);
       });
     }

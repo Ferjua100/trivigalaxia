@@ -6,14 +6,14 @@ import { Button, glyph } from '/js/ui/index.js';
 import { Cara } from '/js/ui/torneo/piezas.js';
 import { COLORES } from '/js/ui/torneo-ajedrez/piezas.js';
 import { CHESS_TOURNAMENT } from '/shared/clasicos/ajedrez/torneo-online.js';
-import { Nombre, calendario, juntos, minus, queViene } from './barra.js';
+import { Nombre, calendario, juntos, queViene, tocaHoy } from './barra.js';
 
 export function EsperaDocente(env) {
   const el = h('section.ta-mandos.ta-llegan', { style: COLORES });
   function pinta() {
     const { tour, host } = env, c = calendario(tour, env.now()), estan = host.all.filter((p) => p.here).map((p) => env.person(p.id)), faltan = host.all.filter((p) => !p.here).map((p) => env.person(p.id)), clave = new Set(host.key ?? []);
     const final = tour.stage === 'final', minimo = tour.round ? CHESS_TOURNAMENT.minLater : CHESS_TOURNAMENT.min, puede = estan.length >= minimo, hoy = host.today ?? null, claves = faltan.filter((p) => clave.has(p.id));
-    const toca = c.hoy ? minus(c.hoy.que) : tour.round ? queViene(tour) : 'empieza el torneo';
+    const toca = tocaHoy(tour, c) || (tour.round ? queViene(tour) : 'empieza el torneo');
     const foco = document.activeElement?.dataset?.act;
     mount(el, h('header.ta-mandos__cab', h('button.cla-volver.con-texto', { type: 'button', aria: { label: 'Volver: Salir' }, 'on:click': () => env.salir() }, glyph('back'), h('span', 'Salir')),
       h('div', h('h1', tour.title ? `Torneo de ${tour.title}` : 'Torneo de ajedrez'), h('p', h('b', `Hoy: ${toca}`), ` · ${c.hoy ? `${c.hoy.texto}, ` : ''}${hoy ? `unos ${hoy.minutes} minutos` : `${tour.minutes} minutos por persona`}`)),

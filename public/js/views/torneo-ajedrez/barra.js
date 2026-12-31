@@ -17,7 +17,7 @@ import { Button, LoadingScreen, confirmDialog, openModal, toast } from '/js/ui/i
 import { createMascot, icon } from '/js/art/index.js';
 import { soloHoja, useScenes } from '/js/ui/torneo/escenas.js';
 import { encogeNombre, nombreEl } from '/js/ui/torneo/piezas.js';
-import { COLORES, diasDe, persona, piezasCss } from '/js/ui/torneo-ajedrez/piezas.js';
+import { COLORES, diasDe, persona, piezasCss, queDia } from '/js/ui/torneo-ajedrez/piezas.js';
 import { LEFT, PLAYING } from '/shared/clasicos/ajedrez/torneo-online.js';
 import { CUP_MIN, minRounds, places } from '/shared/clasicos/ajedrez/torneo.js';
 import { abrirAcabar } from './acabar.js';
@@ -53,6 +53,11 @@ export function calendario(tour) {
   if (deHoy >= 0) i = deHoy;
   const despues = days.findIndex((d, k) => k > i && falta(d));
   return { dias, i, hoy: dias[i] ?? null, luego: dias[despues] ?? null, final: dias.find((d) => d.final) ?? null, hechas: i < 0 ? dias.length : i };
+}
+/** En la sala de espera, lo que queda por jugar hoy: si el torneo se abre dos veces el mismo día, lo ya jugado no se anuncia otra vez. Vacío si no se sabe. */
+export function tocaHoy(tour, cal) {
+  const d = cal.hoy && tour.days[cal.i];
+  return d ? minus(queDia({ rounds: d.rounds.filter((r) => r > tour.round), semis: d.semis && !tour.cup?.semis?.every((g) => g.state === 'done'), final: d.final })) : '';
 }
 /** «el martes 19»; si es hoy, «hoy». */
 export const elDia = (d, cal) => (!d ? '' : d === cal.hoy ? 'hoy' : `el ${d.texto}`);
@@ -352,7 +357,7 @@ export function Sala(ctx, { mandos = false, css = '/css/views/torneo-ajedrez-piz
     if (why === 'finished' && !mandos && key === 'ceremony' && fijo) return;      // en la pizarra, la foto se queda
     fijo = null;
     if (why === 'elsewhere') notice({ mood: 'surprised', title: mandos ? 'Los mandos están abiertos en otro sitio' : 'La pizarra está abierta en otro sitio', text: 'En otra pestaña o en otro ordenador.', actions: [fuera(), Button({ label: 'Seguir aquí', icon: 'jugar', size: 'lg', dataset: { act: 'aqui' }, onClick: () => acquire() })] });
-    else notice({ mood: why === 'finished' ? 'cheer' : 'think', title: why === 'finished' ? '¡Torneo terminado!' : why === 'dayend' || !why || why === 'left' ? 'Por hoy, ya está' : 'El torneo se ha cerrado', text: LEFT[why] ?? (why === 'finished' ? 'La Copa y las medallas ya están en la vitrina de cada persona.' : (lleva ? 'Lo jugado está guardado. Se abre otra vez desde «Mis clases».' : 'Lo jugado está guardado. ¡Hasta el próximo día!')), actions: lleva ? [fuera('Ir a Mis clases')] : [] });      // en la pizarra de verdad, delante de la clase, no hay botón: se cierra desde los mandos
+    else notice({ mood: why === 'finished' || why === 'dayend' ? 'cheer' : 'think', title: why === 'finished' ? '¡Torneo terminado!' : why === 'dayend' || !why || why === 'left' ? 'Por hoy, ya está' : 'El torneo se ha cerrado', text: LEFT[why] ?? (why === 'finished' ? 'La Copa y las medallas ya están en la vitrina de cada persona.' : (lleva ? 'Lo jugado está guardado. Se abre otra vez desde «Mis clases».' : 'Lo jugado está guardado. ¡Hasta el próximo día!')), actions: lleva ? [fuera('Ir a Mis clases')] : [] });      // en la pizarra de verdad, delante de la clase, no hay botón: se cierra desde los mandos
   }
   let dropped = false;
   function onStatus(status) {

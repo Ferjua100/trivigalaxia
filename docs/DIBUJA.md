@@ -469,7 +469,7 @@ En una mesa repartida **solo entra quien ha puesto el profe, y él empieza, camb
 
 ### 8.3 Verlas todas
 
-`tb_class { group }` → `tb_class_all { group, stopped, notes, tables: [foto], people: [{ id, name, allowed, online, table }] }`; después, `tb_class_one { group, code, table }` por mesa que cambia, dos por segundo como mucho (`table: null`: se ha cerrado).
+`tb_class { group }` → `tb_class_all { group, stopped, notes, tables: [foto], people: [{ id, name, allowed, busy?, online, table }] }` (`busy: true`, solo si está en un torneo de ajedrez abierto: en el reparto sale sin marcar, porque no puede venir); después, `tb_class_one { group, code, table }` por mesa que cambia, dos por segundo como mucho (`table: null`: se ha cerrado).
 
 ```js
 foto = { code, game, sign, batch, phase, stopped, config, clock, notes, missing: [userId],

@@ -67,14 +67,14 @@ export function TournamentsTab({ ctx, id, S }) {
 
   /* ---------- los resultados de un torneo (GET /:id): rondas, resultados y puntos ---------- */
   async function resultados(t) {
-    const body = h('div.ta-res', SkeletonRows({ rows: 4 })), m = openModal({ title: titulo(t), size: 'lg', content: body, actions: [Button({ label: 'Cerrar', attrs: { 'data-autofocus': '' }, onClick: () => m.close() })] });
+    const body = h('div.ta-resumen', SkeletonRows({ rows: 4 })), m = openModal({ title: titulo(t), size: 'lg', content: body, actions: [Button({ label: 'Cerrar', attrs: { 'data-autofocus': '' }, onClick: () => m.close() })] });
     try {
       const d = await ctx.api.get(`/chess-tournaments/${t.id}`, { signal: ctx.signal }), who = new Map((d.people ?? []).map((p) => [p.id, p])), n = (pid) => nombre(who.get(pid));
       const fin = (g) => (g.won === 'w' ? `gana ${n(g.white)}` : g.won === 'b' ? `gana ${n(g.black)}` : g.won === 'draw' ? 'tablas' : g.state === 'saved' ? 'guardada, a medias' : 'jugando');
       const queRonda = (r) => (r.stage === 'final' ? 'La Gran Final' : r.stage === 'semis' ? 'Semifinales' : `Ronda ${r.round}`);
       mount(body,
-        d.table?.length ? h('section', h('h3', 'Puntos'), h('ul.ta-res__p', d.table.map((row) => h('li', h('span', n(row.id)), h('b', cuantos((row.half ?? 0) / 2)))))) : null,
-        (d.rounds ?? []).map((r) => h('section', h('h3', queRonda(r)), h('ul.ta-res__r', (r.games ?? []).map((g) => h('li', h('b', `${n(g.white)} y ${n(g.black)}${g.cup === 'short' ? ' (cortita)' : ''}`), h('span', fin(g)))), r.rest ? h('li', h('b', n(r.rest)), h('span', 'descansa: 1 punto')) : null, r.off?.length ? h('li', h('b', r.off.map(n).join(', ')), h('span', r.off.length === 1 ? 'no estaba: ½ punto' : 'no estaban: ½ punto')) : null))),
+        d.table?.length ? h('section', h('h3', 'Puntos'), h('ul.ta-resumen__p', d.table.map((row) => h('li', h('span', n(row.id)), h('b', cuantos((row.half ?? 0) / 2)))))) : null,
+        (d.rounds ?? []).map((r) => h('section', h('h3', queRonda(r)), h('ul.ta-resumen__r', (r.games ?? []).map((g) => h('li', h('b', `${n(g.white)} y ${n(g.black)}${g.cup === 'short' ? ' (cortita)' : ''}`), h('span', fin(g)))), r.rest ? h('li', h('b', n(r.rest)), h('span', 'descansa: 1 punto')) : null, r.off?.length ? h('li', h('b', r.off.map(n).join(', ')), h('span', r.off.length === 1 ? 'no estaba: ½ punto' : 'no estaban: ½ punto')) : null))),
         !d.table?.length && !d.rounds?.length ? h('p', 'Aún no se ha jugado ninguna ronda.') : null,
         h('p.ta-prof__p.es-fino', 'Quien falta a una ronda se lleva medio punto, como unas tablas, para que faltar un día no deje a nadie fuera.'));
     } catch (e) { if (e?.name !== 'AbortError') mount(body, h('p', 'No se han podido cargar los resultados. Prueba otra vez.')); }

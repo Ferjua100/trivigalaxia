@@ -258,10 +258,14 @@ test('Mis clases del docente, «Torneos»: su tarjeta, abrirlo, cambiar los día
   await page.waitForSelector('.ta-cambia', { state: 'detached' });
   assert.deepEqual(a.llamadas.find(([method]) => method === 'PATCH'), ['PATCH', '/api/chess-tournaments/7', { days: [2, 4, 5], perDay: 2, lesson: 45, minutes: 5 }]);
   // los resultados: puntos y rondas, con el nombre que el docente les ha puesto
+  // … y también si antes se han abierto los mandos en esta pestaña: su hoja se queda cargada, y no puede descolocar la ventana
+  await page.evaluate(() => new Promise((done) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.onload = done; l.href = '/css/views/torneo-ajedrez-mandos.css'; document.head.append(l); }));
   await page.locator('[data-act=resultados]').click();
-  await page.waitForSelector('.ta-res section');
-  assert.match((await page.locator('.ta-res').innerText()).replace(/\s*\n+\s*/g, ' | '), /^Puntos \| Marea \| 2 puntos \| Brisa \| 1½ puntos \| Quasar \| 1 punto \| Ronda 1 \| Marea y Brisa \| gana Marea \| Quasar \| descansa: 1 punto/);
-  await page.keyboard.press('Escape'); await page.waitForSelector('.ta-res', { state: 'detached' });
+  await page.waitForSelector('.ta-resumen section');
+  const caja = await page.locator('.modal').boundingBox();
+  assert.ok(caja.x >= 0 && Math.abs(caja.x * 2 + caja.width - 1366) < 4, `la ventana, centrada: ${JSON.stringify(caja)}`);
+  assert.match((await page.locator('.ta-resumen').innerText()).replace(/\s*\n+\s*/g, ' | '), /^Puntos \| Marea \| 2 puntos \| Brisa \| 1½ puntos \| Quasar \| 1 punto \| Ronda 1 \| Marea y Brisa \| gana Marea \| Quasar \| descansa: 1 punto/);
+  await page.keyboard.press('Escape'); await page.waitForSelector('.ta-resumen', { state: 'detached' });
   await page.locator('[data-act=abrir-torneo]').click();
   await page.waitForURL(/#\/ajedrez\/torneo\/ABCD\/mandos$/);
   assert.deepEqual(await mandado(page), [['open', 7]]);
@@ -269,6 +273,9 @@ test('Mis clases del docente, «Torneos»: su tarjeta, abrirlo, cambiar los día
   a.rest.group = { running: [], finished: [], people: [] };
   page = await a.abre(a.teacher, `#/mis-clases/${a.group.id}?ver=torneos`);
   await page.waitForSelector('.ta-prof__vacio');
+  const boton = page.locator('[data-act=crear-torneo]'), icono = await boton.locator('svg').first().boundingBox(), sitio = await boton.boundingBox();
+  assert.ok(icono.width < 60, `el dibujo del botón no crece como la copa: ${icono.width}`);
+  assert.ok(sitio.y + sitio.height <= 657, 'y el botón se ve sin bajar');
   await page.locator('[data-act=crear-torneo]').click();
   await page.waitForURL(new RegExp(`#/ajedrez/torneo/nuevo\\?clase=${a.group.id}$`));
   await page.waitForSelector('.ta-asi ol');

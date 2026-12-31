@@ -42,6 +42,7 @@ export default async function view(ctx) {
   let modo = { que: 'auto' }, antes = null, modoDe = '';        // lo que hace mientras espera, y de qué momento es
   let ultima = null, acabada = null, sentando = null, ending = false;      // su última partida · el código de la mesa ya acabada · la que se está abriendo
   const vistos = new Set();                                     // lo que ya se ha enseñado una vez: la medalla, las caras que vuelan
+  let pregunta = null;                                          // «¿Salir de la partida?», mientras está abierta: { que, cierra }
   let estado = null, llega = null;                              // cómo estaba hace un momento · { code, until }: descansaba (o esperaba) y le ha llegado rival con la ronda empezada (§6.3)
   const go = (path, opts) => { leaving = true; return ctx.navigate(path, opts); };
   const quien = (id) => persona(ct.person(id)) ?? { id, name: 'Alguien', equipped: {} };
@@ -315,18 +316,28 @@ export default async function view(ctx) {
     }
   }
   const offs = [
-    ct.on('state', (s) => { if (s) paint(); }), ct.on('left', onLeft), ct.on('status', onStatus),
-    tables.onRoom(onRoom), tables.on('emote', (m) => screen?.onEmote?.(m)),
+    ct.on('state', (s) => { revisaPregunta(); if (s) paint(); }), ct.on('left', (m) => { pregunta?.cierra.abort(); onLeft(m); }), ct.on('status', onStatus),
+    tables.onRoom((room) => { revisaPregunta(); onRoom(room); }), tables.on('emote', (m) => screen?.onEmote?.(m)),
   ];
   ctx.onCleanup(() => { offs.forEach((off) => off()); clearTimeout(bannerHide); drop(); });
 
   /* ---------- salir ---------- */
+  /** Lo que se deja al salir ahora mismo: su partida, la sala de espera o el torneo. */
+  function alSalir() {
+    const s = ct.state, room = mesaDe(s?.you);
+    if (room && ['playing', 'paused'].includes(room.phase) && acabada !== room.code) return `partida|${room.code}`;
+    return s?.tour.phase === 'lobby' ? 'espera' : s && ['dayend', 'ceremony'].includes(s.tour.phase) ? 'fin' : 'torneo';
+  }
+  /** Con «¿Salir…?» abierto ha cambiado lo que se deja (el docente ha puesto el resultado, empieza su partida): la pregunta ya no dice la verdad y se quita. */
+  function revisaPregunta() { if (pregunta && pregunta.que !== alSalir()) { pregunta.cierra.abort(); pregunta = null; } }
   ctx.setLeaveGuard(async () => {
     const s = ct.state;
     if (leaving || !s || s.tour.code !== code || !s.you || ['dayend', 'ceremony'].includes(s.tour.phase)) { if (s?.tour.code === code && s.you && !leaving) { leaving = true; ct.leave().catch(() => {}); } return true; }
-    const room = mesaDe(s.you), playing = room && ['playing', 'paused'].includes(room.phase) && acabada !== room.code, rival = playing ? quien(s.you.rival).name : '';
-    const q = playing ? { title: '¿Salir de la partida?', message: `Si sales ahora, gana ${rival}. Y sales del torneo por hoy.` } : s.tour.phase === 'lobby' ? { title: '¿Salir del torneo?', message: 'Podrás volver a entrar antes de que empiece.' } : { title: '¿Salir del torneo?', message: 'Tu próxima ronda ya no la juegas. Puedes volver cuando quieras.' };
-    if (!await confirmDialog({ ...q, confirmLabel: 'Salir', cancelLabel: playing ? 'Seguir jugando' : 'Quedarme', danger: true })) return false;
+    const que = alSalir(), playing = que.startsWith('partida|'), rival = playing ? quien(s.you.rival).name : '';
+    const q = playing ? { title: '¿Salir de la partida?', message: `Si sales ahora, gana ${rival}. Y sales del torneo por hoy.` } : que === 'espera' ? { title: '¿Salir del torneo?', message: 'Podrás volver a entrar antes de que empiece.' } : { title: '¿Salir del torneo?', message: 'Tu próxima ronda ya no la juegas. Puedes volver cuando quieras.' };
+    pregunta?.cierra.abort();
+    pregunta = { que, cierra: new AbortController() };
+    if (!await confirmDialog({ ...q, confirmLabel: 'Salir', cancelLabel: playing ? 'Seguir jugando' : 'Quedarme', danger: true, signal: pregunta.cierra.signal })) return false;
     leaving = true;
     if (playing) await Promise.race([tables.act({ type: 'resign' }).catch(() => {}), new Promise((done) => { setTimeout(done, END_WAIT); })]);
     await Promise.race([ct.leave().catch(() => {}), new Promise((done) => { setTimeout(done, END_WAIT); })]);

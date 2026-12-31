@@ -46,7 +46,7 @@ export function createGrid({ clase, S, look, teach, shown, onBack, onNotes, onMo
   /** Conectado, con permiso y sin mesa: ni sentado, ni mirando (entra en la siguiente), ni con sitio guardado. */
   function loose() {
     const busy = new Set(S.cls.tables.flatMap((t) => [...t.missing, ...t.watching, ...t.people.filter((p) => !p.left).map((p) => p.userId)]));
-    return S.cls.people.filter((p) => p.allowed && p.online && !busy.has(p.id)).map(({ id, name }) => ({ id, name }));
+    return S.cls.people.filter((p) => p.allowed && p.online && !p.busy && !busy.has(p.id)).map(({ id, name }) => ({ id, name }));
   }
   /** Las que piden atención suben, pero no mientras se está tocando algo. */
   function sorted(cards) {

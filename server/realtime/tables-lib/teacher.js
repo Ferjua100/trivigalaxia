@@ -46,8 +46,9 @@ export function createTeacher(hub) {
       state: state && game.view(state, null, { teacher: true }),
     };
   }
+  /** `busy`: está en un torneo de ajedrez, y mientras siga abierto no puede sentarse aquí. */
   function everyone(group) {
-    return ctx.services.draw.membersOf(group).map(({ id, name, allowed }) => ({ id, name, allowed, online: ctx.gateway.isUserOnline(id), table: hub.seats.get(`u${id}`)?.room.group === group ? hub.seats.get(`u${id}`).room.code : null }));
+    return ctx.services.draw.membersOf(group).map(({ id, name, allowed }) => ({ id, name, allowed, ...(ctx.services.chessTournaments?.seats.has(`u${id}`) && { busy: true }), online: ctx.gateway.isUserOnline(id), table: hub.seats.get(`u${id}`)?.room.group === group ? hub.seats.get(`u${id}`).room.code : null }));
   }
   const all = (group) => ({ t: S2C.classAll, now: ctx.now(), group, stopped: isStopped(group), notes: ctx.services.draw.notesOf(group), tables: tablesOf(group).map(photo), people: everyone(group) });
   function tell(room, table) {
@@ -161,6 +162,7 @@ export function createTeacher(hub) {
     const game = hub.games.draw;
     const merged = hub.configWith(game, game.config.defaults(), config);
     hub.extras.draw.check(hub, { group }, merged, { by: conn.userId });
+    hub.assertFits(list.length);
     free(group, list.flat());
     for (const users of list) {
       const room = hub.createTable({ game: 'draw', config: roomFor(game, merged, users.length), byTeacher: true, reserved: users, group, sign: signFor(group) });

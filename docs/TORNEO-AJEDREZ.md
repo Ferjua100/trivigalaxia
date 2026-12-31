@@ -520,7 +520,7 @@ CREATE INDEX IF NOT EXISTS idx_chess_tournament_games_black ON chess_tournament_
 | Se cae media clase o más | pausa sola (`net`, §6): relojes parados y ninguna mesa se cierra (§4.8) |
 | Se cierra el portátil del docente | nada se para: ni las rondas ni el final del día lo necesitan |
 | No queda nadie en 10 minutos | se guarda y se cierra: sigue otro día |
-| **Se reinicia o se actualiza el servidor** | al apagar se escribe todo; al volver, cada mesa se rehace con sus jugadas, sus relojes y lo jugado hoy, y a quien le tocaba tiene al menos 10 s. En pausa («Han vuelto 18 de 19») hasta que vuelvan 8 de cada 10 o pasen 90 s; el docente puede dar antes a «Seguir» |
+| **Se reinicia o se actualiza el servidor** | al apagar se escribe todo; al volver, cada mesa se rehace con sus jugadas, sus relojes y lo jugado hoy, y a quien le tocaba tiene al menos 10 s. En pausa («Han vuelto 18 de 19») hasta que vuelvan 8 de cada 10 o pasen 90 s; el docente puede dar antes a «Seguir». Si ya lo había parado él, sigue parado hasta que lo suelte. Si había salido del torneo, no se le vuelve a sentar |
 | El servidor se cae sin avisar | se pierden como mucho 10 s de jugadas |
 | Más de 15 minutos parado | no se pierde nada: queda guardado y se abre cuando se quiera |
 

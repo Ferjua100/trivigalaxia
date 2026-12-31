@@ -232,9 +232,10 @@ export function createHub(ctx) {
     savedAt: null,                   // solo en las recuperadas tras una actualización, hasta que vuelva alguien (restart.js)
   });
   /** ¿Cabe otra mesa? Con todas ocupadas se cierran antes las acabadas sin nadie. `leaving`: quien va a dejar la suya; si se queda vacía, deja hueco. */
+  const closeLeft = () => { for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle'); };
   function assertSpace(leaving = null) {
     if (hub.batches.size) { assertSpaceWithBatches(leaving); return; }
-    if (hub.rooms.size >= LIMITS.tables) for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle');
+    if (hub.rooms.size >= LIMITS.tables) closeLeft();
     const own = leaving && hub.seats.get(leaving);
     if (hub.rooms.size - (own && !hub.occupied(own.room, own.member) ? 1 : 0) >= LIMITS.tables) throw tableError('tables_full');
   }
@@ -247,12 +248,14 @@ export function createHub(ctx) {
     return n;
   }
   function assertSpaceWithBatches(leaving) {
-    if (taken() >= LIMITS.tables) for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle');
+    if (taken() >= LIMITS.tables) closeLeft();
     const own = leaving && hub.seats.get(leaving);
     if (taken() - (own && !own.room.batch && !hub.occupied(own.room, own.member) ? 1 : 0) >= LIMITS.tables) throw tableError('tables_full');
   }
   /** ¿Caben `n` mesas reservadas más? Para quien va a abrir un lote. */
   hub.batchFits = (n) => taken() + Math.max(0, n) <= LIMITS.tables;
+  /** ¿Caben `n` mesas de golpe? Se mira antes de abrir la primera: un reparto se hace entero o no se hace. */
+  hub.assertFits = (n) => { if (!hub.batchFits(n)) closeLeft(); if (!hub.batchFits(n)) throw tableError('tables_full'); };
   hub.createTable = ({ game, config, hostKey = null, quick = false, byTeacher = false, reserved = [], group, sign }) => {
     assertSpace();
     const room = hub.blankRoom({ code: newCode(ctx), game, config, hostKey, quick, byTeacher, reserved, group, sign });
@@ -334,7 +337,9 @@ export function createHub(ctx) {
   /** Suelta lo que tenga AQUÍ esa identidad (cola y mesa). Lanza si está jugando; mirar no es jugar. Lo llaman también los demás juegos. */
   hub.releaseOwn = (key, { except = null, keepQueue = false } = {}) => {
     const seat = hub.seats.get(key);
-    if (seat?.room.batch) { if (!keepQueue) hub.queue.leave(key); return; }      // está en un torneo: lo dice el torneo, que va delante (§7.2). Aquí no se suelta nada
+    // está en un torneo: lo dice el torneo, que va delante (§7.2), y aquí no se suelta nada. Si ya no tiene sitio en él y la partida ha acabado, la deja como
+    // cualquier otra: si no, quedaría sentado en dos mesas y le llegaría el final de la vieja mientras juega a otra cosa
+    if (seat?.room.batch && (inGame(seat.room, seat.member) || ctx.services.chessTournaments?.seats.has(key))) { if (!keepQueue) hub.queue.leave(key); return; }
     if (seat && seat.room !== except) {
       if (inGame(seat.room, seat.member)) {
         // Una pestaña de una versión anterior no sabría adónde ir: solo se le dice dónde está si todas las suyas conocen las mesas (§15)
@@ -728,7 +733,7 @@ export function createHub(ctx) {
     hub.restart.tellLost(conn);
     hub.queue.rejoin(conn);
     const seat = hub.seats.get(conn.key);
-    if (seat && !seat.member.conn?.open && conn.tables >= (hub.gameOf(seat.room).client ?? 1) && !outside(seat, conn)) {
+    if (seat && !(seat.room.batch && !conn.chessTournament) && !seat.member.conn?.open && conn.tables >= (hub.gameOf(seat.room).client ?? 1) && !outside(seat, conn)) {
       conn.send(hub.views.sessionFor(conn));
       hub.bind(seat.room, seat.member, conn);
       return;

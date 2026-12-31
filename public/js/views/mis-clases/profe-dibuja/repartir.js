@@ -25,7 +25,7 @@ export function createDeal(ctx, { clase, S, teach, onBack, onNotes, onMore, onDo
 
   /** Las mesas, según quién hay ahora. */
   function arrange() {
-    for (const p of S.cls.people) if (p.online) seen.add(p.id);
+    for (const p of S.cls.people) if (p.online && !p.busy) seen.add(p.id); else if (p.busy) seen.delete(p.id);      // en el torneo de ajedrez: no puede venir
     for (const m of S.members) if (!order.includes(m.id)) order.push(m.id);
     const ids = hereIds();
     if (free) plan = deal(order.filter((id) => ids.includes(id)), S.config); else plan = place(plan, ids, { solo: true });
@@ -36,7 +36,7 @@ export function createDeal(ctx, { clase, S, teach, onBack, onNotes, onMore, onDo
     const signs = freeSigns(S.cls.tables.filter((t) => t.phase !== 'lobby').map((t) => t.sign), plan.length), names = plan.map((_, i) => signName(signs[i], 'nueva')), said = sayOf(plan, S.config, names), never = S.play === 'never';
     return {
       clase, back: S.cls.tables.length ? 'Las mesas' : clase, notes: S.cls.notes, pick, minutes: S.config.minutes, timed: S.config.mode !== 'duo', game: chips(S.config, S), hasLast: Boolean(S.last?.tables?.length),
-      people: S.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, frame: m.frame, allowed: allowed(m), online: Boolean(person(m.id)?.online), here: isHere(m), tiles: tiles(m) })),
+      people: S.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, frame: m.frame, allowed: allowed(m), online: Boolean(person(m.id)?.online), busy: Boolean(person(m.id)?.busy), here: isHere(m), tiles: tiles(m) })),
       tables: plan.map((ids, i) => ({ icon: signs[i] ?? ANY_SIGN, name: names[i], ids })), ready: said.ready && !never && !busy,
       say: never ? 'Has puesto que tu clase no puede jugar nunca. Cámbialo en «Más».' : said.say,
     };

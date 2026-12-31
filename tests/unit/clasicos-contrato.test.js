@@ -171,9 +171,12 @@ test('tres en raya: no cambia lo que recibe, vale tras JSON, no lleva horas y ti
   assert.deepEqual([raya.clock({ clock: 'bank', baseMs: 5, incMs: 1 }), raya.clock({ clock: 'none' })], [{ kind: 'bank', baseMs: 5, incMs: 1 }, { kind: 'none' }]);
 });
 
+// La única excepción es el juego de torres, que en su entrega 1 se juega entero en el navegador y no da ningún premio: no hay nada que ganar haciendo
+// trampa. Va dentro de su paquete juntado. En la entrega 2 pregunta y corrige el servidor, y la excepción se quita (docs/TORRES.md §3.3).
+const TORRES_ALLOWED = 'shared/torres/pregunta.js';
 test('calculo.js no llega nunca al navegador', () => {
   const files = ['public/', 'shared/'].flatMap((dir) => readdirSync(new URL(dir, ROOT), { recursive: true }).filter((f) => /\.(js|html)$/.test(f)).map((f) => dir + f));
   assert.ok(files.length > 200);
-  const guilty = files.filter((file) => /(from|import|src=)\s*\(?\s*['"`][^'"`\n]*calculo(\.js)?[^'"`\n]*['"`]/.test(read(file)));
+  const guilty = files.filter((file) => file !== TORRES_ALLOWED && /(from|import|src=)\s*\(?\s*['"`][^'"`\n]*calculo(\.js)?[^'"`\n]*['"`]/.test(read(file)));
   assert.deepEqual(guilty, []);
 });

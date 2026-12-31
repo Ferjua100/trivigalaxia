@@ -1,0 +1,35 @@
+/* Torres (docs/TORRES.md): el menú y lo que rodea a la batalla. Lo de dentro de la batalla es de /torres/torres.css, todo bajo .torres */
+.torres-menu { display: grid; gap: .8rem; max-width: 64rem; margin-inline: auto; }
+.torres-menu h1, .torres-menu h2, .torres-menu p { margin: 0; }
+.torres-menu h2 { font-size: var(--fs-md); margin-bottom: .3rem; }
+.torres-menu > .btn { justify-self: center; }
+.torres-pantalla { position: fixed; inset: 0; overflow: auto; }
+.torres-pantalla > .torres { position: absolute; inset: 0; overflow: hidden; }
+.torres-aviso { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem var(--gutter); text-align: center; }
+.torres-aviso p { margin: 0; font-size: var(--fs-lg); }
+.torres-aviso h1 { margin: 0; }
+.torres-aviso__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+/* «¡A jugar!», siempre a la vista aunque haya que bajar */
+.torres-menu > .btn { position: sticky; bottom: 1rem; z-index: 2; }
+@media (min-width: 60rem) {
+  .torres-menu__fila { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .8rem; }
+  .torres-menu h2 { margin: 0; }
+  .torres-menu p.torres-menu__linea { margin-inline-start: 8.8rem; }
+}
+@media (max-height: 44rem) { .torres-menu { gap: .55rem; } }
+/* en el móvil no caben cuatro nombres largos en fila: los mazos, de dos en dos, y los campos, uno por línea */
+@media (max-width: 40rem) {
+  .torres-menu__fila:not(:last-of-type) .segmented { grid-auto-flow: row; }
+  .torres-menu__fila:first-of-type .segmented { grid-template-columns: 1fr 1fr; }
+  .torres-menu__fila:not(:last-of-type) .segmented__thumb { display: none; }
+  .torres-menu__fila:not(:last-of-type) .segmented__opt[aria-checked='true'] { background: var(--accent); }
+  .torres-menu .segmented__opt { min-height: 44px; }
+  .torres-menu > .btn { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + .8rem); }
+}
+:is(html.large-text, html.dyslexia) .torres-menu .segmented__opt { white-space: normal; }
+/* con letra grande el botón pegado taparía el nivel: va en su sitio, y en portátil se ahorra la explicación para que quepa */
+:is(html.large-text, html.dyslexia) .torres-menu > .btn { position: static; }
+@media (min-width: 60rem) and (max-height: 46rem) {
+  :is(html.large-text, html.dyslexia) .torres-menu header p { display: none; }
+  :is(html.large-text, html.dyslexia) .torres-menu h1 { font-size: 1.8rem; }
+}

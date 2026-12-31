@@ -13,13 +13,14 @@
 //             nav    id del elemento de navegación que se marca como activo
 //             music  'menu' (def.) | 'juego' | 'jefe' | false (no tocar la música: la vista decide)
 //             transition  'pop' (def.) | 'fade' | 'slide' | 'hyperspace' | 'none'
-//             game   de qué juego es ('trivia' | 'crosswords' | 'classics', core/games.js): manda en el menú. Sin él, la pantalla es de todos
+//             game   de qué juego es ('trivia' | 'crosswords' | 'classics' | 'torres', core/games.js): manda en el menú. Sin él, la pantalla es de todos
 //                    (tienda, perfil, logros, amigos…) y se queda el menú del juego en el que se estaba
 //             dev    true → solo existe en desarrollo (tools/dev-static.mjs o jugador simulado); en el servidor real es un 404
 //
 // Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
 
 import { VIEWS_VERSION } from '../../../shared/version.js'; // así vale también en los tests de Node
+import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
 
 export const ROUTES = [
   // --- sin sesión ---
@@ -120,6 +121,9 @@ export const ROUTES = [
   ['/ajedrez/torneo/:code',         'torneo-ajedrez',         { title: 'Torneo de ajedrez', music: false, game: 'classics' }],
   ['/ajedrez/torneo/:code/mandos',  'torneo-ajedrez-mandos',  { title: 'Torneo de ajedrez: los mandos', music: false, game: 'classics' }],
   ['/ajedrez/torneo/:code/pizarra', 'torneo-ajedrez-pizarra', { title: 'Torneo de ajedrez: la pizarra', music: false, game: 'classics' }],
+  // --- el juego de cartas y torres (docs/TORRES.md §4). La batalla lleva lo elegido en la dirección: ?mazo=…&campo=…&nivel=… ---
+  ['/torres',                  'torres',         { title: TORRES_NAME, chrome: 'hub', nav: 'inicio', game: TORRES }],
+  ['/torres/batalla',          'torres-batalla', { title: TORRES_NAME, music: false, game: TORRES }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

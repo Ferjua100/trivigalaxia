@@ -2,7 +2,7 @@
 //
 // Una tarjeta grande por juego (el registro es core/games.js; el dibujo, art/crucigramas/portal.js) con lo pendiente de cada uno
 // y el último marcado. Al entrar cada día, antes de elegir, el día nuevo y su premio (juegos/dia-nuevo.js). Sale al entrar sin destino y desde «Cambiar de juego». Encima de las tarjetas, lo que no puede costar un
-// toque más por haber dos juegos: la partida a medias, los deberes del alumno y los accesos del profe. En la cabecera, los
+// toque más por haber varios juegos: la partida a medias, los deberes del alumno y los accesos del profe. En la cabecera, los
 // códigos (sala o clase) y los ajustes, por donde se llega a la Zona de adultos.
 // Con un solo juego (el profe ha apagado los demás, o no hay otro) no hay nada que elegir: se sigue hasta su inicio.
 //
@@ -22,7 +22,7 @@ import { installNavBadges } from './inicio/comun.js';
 import { greetNewDay } from './juegos/dia-nuevo.js';
 import { halfDone, openPath, pendingOf } from './juegos/pendiente.js';
 
-const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas' };
+const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas', torres: 'Cartas, torres y cálculo mental' };
 /** La de Clásicos, según los juegos que tenga encendidos. */
 function lineOf(id) {
   if (id !== 'classics') return LINES[id] ?? '';
@@ -41,6 +41,7 @@ export default async function juegos(ctx) {
   const go = (id) => ctx.navigate(openPath(id, session.me));
   // su dibujo trae la baraja entera: se espera aquí para que la tarjeta salga ya pintada
   if (availableGames().some((game) => game.id === 'classics')) { await import('/js/art/clasicos/portada.js').catch(() => {}); if (!stillHere()) return h('div'); }
+  if (availableGames().some((game) => game.id === 'torres')) { await import('/js/art/torres/portada.js').catch(() => {}); if (!stillHere()) return h('div'); }
   if (availableGames().length < 2) {
     ctx.navigate(openPath(availableGames()[0].id, session.me), { replace: true });
     return h('div');

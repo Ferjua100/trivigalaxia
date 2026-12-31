@@ -1,5 +1,5 @@
 // TriviGalaxia · Arte — el portal «¿A qué jugamos hoy?»: una tarjeta grande y viva por juego. Preparado para dos, tres o cuatro.
-// El dibujo de Clásicos está en art/clasicos/portada.js. Estilos: ./portal.css (CRU_PORTAL_CSS), y /js/art/art.css por Lumi, los planetas y el cohete. Interfaz: docs/CRUCIGRAMAS.md, «Arte».
+// El dibujo de Clásicos está en art/clasicos/portada.js y el de Torres, en art/torres/portada.js. Estilos: ./portal.css (CRU_PORTAL_CSS), y /js/art/art.css por Lumi, los planetas y el cohete. Interfaz: docs/CRUCIGRAMAS.md, «Arte».
 import { h } from '../../core/dom.js';
 import { root, P, C, E, R, g, defs, el as nodo, starD, stroke, spark, rng } from '../core.js';
 import { icon } from '../icons.js';
@@ -74,7 +74,7 @@ function escenaPronto() {
 }
 const ESCENAS = { trivia: escenaTrivial, crosswords: escenaCrucigramas };
 /** El de Clásicos trae la baraja detrás: solo lo baja quien tiene ese juego. views/juegos.js lo pide antes, y entonces ya sale puesto. */
-const LEJOS = { classics: () => import('../clasicos/portada.js').then((m) => m.sceneClassics()) };
+const LEJOS = { classics: () => import('../clasicos/portada.js').then((m) => m.sceneClassics()), torres: () => import('../torres/portada.js').then((m) => m.escenaTorres()) };
 /** Dibujo grande de un juego (se adapta a su hueco). Un juego sin dibujo propio lleva el paquete de «muy pronto». */
 export function gameArtEl(id) {
   const escena = h('span.cru-juego__escena', { aria: { hidden: 'true' } }, LEJOS[id] ? null : (ESCENAS[id] ?? escenaPronto)());

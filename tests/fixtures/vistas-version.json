@@ -1,5 +1,5 @@
 {
-  "version": "18",
+  "version": "19",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -126,6 +126,7 @@
     "/js/art/torneo/copa-ajedrez.js": ["COLORES","CORONA","NOMBRE_COPA","copaAjedrez","emblemaAjedrez","medalla","nombreMedalla"],
     "/js/art/torneo/copas.js": ["CUP_ART","copaEl","emblemaEl"],
     "/js/art/torneo/rondas.js": ["planetaTapadoEl","puenteEl","rondaEl","silencioEl"],
+    "/js/art/torres/portada.js": ["escenaTorres","torreEl"],
     "/js/art/viaje/caza.js": ["cometEl","netEl"],
     "/js/art/viaje/cielo.js": ["skyEl"],
     "/js/art/viaje/escenas.js": ["faceNodes","nightcap","sceneEl","toneOf"],
@@ -285,6 +286,7 @@
     "/shared/torneo/online.js": ["BATCHES","BRIDGE","BUSY_MESSAGE","C2S","CALM","CHEERS","CONFIG_KEYS","CROWD","CUPS","CUP_NAMES","DUEL_MODE","EXTRA_KEYS","GALAXY","HELLOS","HOST_DOES","HUNT","IDLE","KINDS","LEAGUE","LIMITS","MENTIONS","MIXED","PACES","PAIRING","PHASES","S2C","SCENES","SECONDS","SHAPES","SKY","SPECIALS","TIE","TIMINGS","TITLES_FALLBACK","TOURNAMENT_CLIENT","TOURNAMENT_CONFIG","TOURNAMENT_ERRORS","TOURNAMENT_MODE","TOURNAMENT_PRIZES","defaultConfig","galaxyMinutes","mergeConfig","minutesOf","pacesOf"],
     "/shared/torneo/reglas.js": ["addToHistory","advance","bracket","bridgeGoal","cupRound","cupsPlan","cutToFinal","drawSpecial","duelRank","galaxyWhy","halfOf","haveMet","lightsOf","linesOf","makeCups","makeTeams","maxLights","mentionsFor","newHistory","orderOf","pairUp","passesOf","plan","roundLight","scoreOf","scoresOf","shortsNeeded","shortsWarning","skyOf","specialsFor","summaryOf","tallyOf","teamCount","teamFor","teamLeads","teamLights","teamRank","teamTotal"],
     "/shared/torneo/version.js": ["TOURNAMENT_CLIENT"],
+    "/shared/torres/contrato.js": ["CAMPOS","CONTRATO","DE_SALIDA","MAZOS","NIVELES","PAQUETE","TOPES","TORRES","TORRES_NAME","cursoDe","eleccion"],
     "/shared/version.js": ["VIEWS_VERSION"]
   }
 }

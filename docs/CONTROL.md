@@ -29,7 +29,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online), `board` (El Gran Viaje), `tournament` (Torneo con amigos), `classics` (los juegos de mesa, todos a la vez), `cards` (solo La Última Carta), `chess` (solo el ajedrez) y `draw` (solo Dibuja y adivina). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `torres` (Torres de la Galaxia), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online), `board` (El Gran Viaje), `tournament` (Torneo con amigos), `classics` (los juegos de mesa, todos a la vez), `cards` (solo La Última Carta), `chess` (solo el ajedrez) y `draw` (solo Dibuja y adivina). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
@@ -154,6 +154,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
 
+- **Torres de la Galaxia** (docs/TORRES.md §4): `torres`. Apagado, desaparece su puerta y no se empieza ninguna batalla; la que está en marcha se deja acabar.
 - **Clásicos** (docs/CLASICOS.md §2.4): un interruptor para todos, `classics`, y uno por juego, `cards`, `chess` y `draw`, también en su apartado. Un juego vale si están encendidos el suyo y el de todos. Al apagarlo, las mesas que esperan y las colas se cierran con un aviso, la que ya juega termina sin «¡Otra!», desaparece del portal y se
   esconden los logros que ya no se pueden conseguir (nadie pierde los que tiene; con solo uno de los dos apagado se quedan los de jugar o ganar a cualquier juego). La Ayuda y el portal nombran solo los encendidos. Es un juego en línea: quien tenga apagado jugar en línea no puede entrar en ninguna mesa.
   Al apagar el **ajedrez** se apagan también sus lecciones y sus retos; las partidas guardadas se quedan en la cuenta. Las lecciones y los retos no necesitan permiso para jugar en línea (docs/AJEDREZ.md §10).

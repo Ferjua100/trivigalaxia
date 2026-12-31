@@ -39,6 +39,17 @@
   .juegos .cru-portal__titulo { font-size: clamp(1.7rem, 2.6vw, 2.5rem); }
   .juegos .cru-juego { min-height: 14rem; }
 }
+/* con cuatro juegos, dos filas en lo que queda de alto: el dibujo, más estrecho, y «¡A jugar!» al lado del nombre */
+@media (min-width: 52rem) and (max-height: 50rem) {
+  .juegos .cru-portal[data-n='4'] .cru-portal__juegos { grid-auto-rows: minmax(min-content, 1fr); gap: 1rem 1.3rem; }
+  .juegos .cru-portal[data-n='4'] .cru-juego { min-height: 8rem; grid-template-columns: 36% 1fr; }
+  .juegos .cru-portal[data-n='4'] .cru-juego__pie { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .8rem; padding: .5rem .9rem .6rem; }
+  .juegos .cru-portal[data-n='4'] .cru-juego__nombre { font-size: clamp(1.45rem, 2.3vw, 2.1rem); }
+  .juegos .cru-portal[data-n='4'] .cru-juego__jugar { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; padding: .6rem 1rem .7rem; font-size: var(--fs-md); }
+  .juegos .cru-portal[data-n='4'] .cru-juego__ultimo { position: absolute; left: .9rem; top: .45rem; padding: .22rem .6rem .26rem; font-size: var(--fs-xs); }
+  .juegos .cru-portal[data-n='4'] .es-ultimo .cru-juego__pie { padding-top: 1.9rem; }
+  :is(html.large-text, html.dyslexia) .juegos .cru-portal[data-n='4'] .cru-juego__linea { display: none; }
+}
 .high-contrast .juegos .cru-portal { background: #000; }
 .high-contrast .juegos__strips .inicio-hw { background: #000; box-shadow: inset 0 0 0 3px #fff; }
 /* móvil tumbado: el título, en el hueco entre el nombre del juego y los botones */

@@ -106,13 +106,7 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 - **La rueda no cambia durante la partida.** Los que pican se ven apagados los segundos en que no se pueden mandar (§8), sin decir por qué, y vuelven solos.
 - Teclado: flechas para girar y Enter para mandar. En voz: «Lucía manda: Lloro a mares». Los alumnos juegan en portátiles con panel táctil: nada que obligue a arrastrar ni a mantener pulsado.
 
-**Una rueda y una burbuja para todas las pantallas.** Hoy hay tres familias distintas [medido], y lo primero de la tarea de las pantallas es juntarlas en `ui/emotes.js`:
-
-| Familia | Dónde |
-|---|---|
-| `EmoteTray` y `floatEmote` de `views/sala/comun.js` | salas del Trivial, crucigramas, El Gran Viaje y sala de espera de Clásicos |
-| Botones y burbuja propios de la mesa de cartas | `views/clasicos-sala/paneles.js` y `mesa.js` |
-| Botones y burbuja propios del ajedrez | `views/ajedrez/mesa.js` |
+**Una rueda y una burbuja para todas las pantallas**: `public/js/ui/emotes.js` (CLIENT §9.4 ter). Antes había una en las salas y otra en cada mesa. Ahora cada mesa pone solo su ventana y sus colores (`look`).
 
 ---
 
@@ -319,7 +313,7 @@ CREATE TABLE IF NOT EXISTS owned_emotes (
 |---|---|---|
 | **1. Base** | Hecha | `shared/emotes.js`, migración 600, `services/emotes.js`, `routes/emotes.js` y `realtime/lib/emotes.js`, que usan las cuatro familias. En las mesas, además, `tables-lib/calm.js`. También cofres, tienda, premios, niveles, deberes, Panel, ajustes, «Descargar mis datos» y borrar la cuenta. Mensajes y respuestas, con ejemplos, en API §20.2.9 y §30 |
 | **2. Los 22 dibujos** | Hechos | `public/js/art/emotes/` (`index.js`, `kit.js`, `primeros.js`, `gente.js`, `juegos.js`) y `public/css/emotes.css`. Cómo se usan, en CLIENT §9.4 bis |
-| **3. Las pantallas** | Falta | Una rueda y una burbuja (§3) en las tres familias. Después, mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
+| **3. Las pantallas** | A medias | Hecho: una sola rueda y una sola burbuja para todas las salas (`public/js/ui/emotes.js`, CLIENT §9.4 ter), todavía con los emojis. Falta ponerles los dibujos, chocar, la mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
 | **4. Los otros 28**, en dos tandas | Falta | Primero los que se consiguen con lo que más se juega; la segunda, con lo que pidan los niños. Mientras no estén, no aparecen en la mochila: nada de «próximamente» |
 
 **Con los tres primeros se puede publicar**, sin esperar al clan. Con 22, en la tienda y en los cofres solo está «Qué sueñito»: quien ya lo tenga no verá emotes en los cofres hasta que se dibujen más.

@@ -14,7 +14,7 @@ import {
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { createGuide, planetEl, trophyEl, icon } from '/js/art/index.js';
-import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
+import { roomTray, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { GuideBeside, GuideSays } from '/js/ui/guides.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
@@ -173,7 +173,7 @@ export function FinalScreen(env) {
     : null;
 
   /* ---------- pie ---------- */
-  const tray = room.config.emotes ? EmoteTray({ variant: 'bar', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) }) : h('span');
+  const emotes = roomTray(rc, { anchor: (id) => (id === you.id ? el.querySelector('.lboard__row.is-me .lboard__avatar, .podium__col.is-me .podium__avatar') : null) }), tray = room.config.emotes ? emotes.el : h('span');
   const status = h('p.sala-foot__status', { role: 'status' });
   const actions = h('div.sala-final__actions');
   const foot = h('footer.sala-foot.sala-foot--final', tray, h('div.sala-foot__go', status, actions));
@@ -297,12 +297,7 @@ export function FinalScreen(env) {
     onShow() {
       celebrate();
     },
-    onEmote(msg) {
-      const p = rc.room?.players.find((x) => x.id === msg.playerId);
-      const row = msg.playerId === you.id ? el.querySelector('.lboard__row.is-me .lboard__avatar, .podium__col.is-me .podium__avatar') : null;
-      if (msg.playerId !== you.id) sfx.play('emote');
-      floatEmote(row, msg, p ? p.name : undefined);
-    },
-    destroy() { destroyed = true; news.abort(); rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); tray.close?.(); },
+    onEmote: (msg) => emotes.show(msg),
+    destroy() { destroyed = true; news.abort(); rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); emotes.destroy(); },
   };
 }

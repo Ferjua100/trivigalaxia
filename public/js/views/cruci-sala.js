@@ -27,7 +27,7 @@ const PLAYING = ['countdown', 'playing', 'paused'];
 const HOME = '/crucigramas/online';
 
 export default async function view(ctx) {
-  await Promise.all([cruCss('partida', 'online', 'envios', 'sala'), useBoardCss(), useCss('/css/views/sala.css')]);
+  await Promise.all([cruCss('partida', 'online', 'envios', 'sala'), useBoardCss(), useCss('/css/views/sala.css'), useCss('/css/emotes-sala.css')]);
   const code = cleanCode(ctx.params.code);
   const banner = h('div.sala-banner', { role: 'status' }), host = h('div.cruc-sala__sitio');
   banner.hidden = true;

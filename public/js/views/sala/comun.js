@@ -1,11 +1,12 @@
 // TriviGalaxia — piezas comunes de la SALA online (#/sala/:code): fichas de jugador, lista de puestos que se
-// reordena con animación, bandeja de emotes y frases, burbujas de emote, barra de fase y memoria de la partida.
+// reordena con animación, emotes y frases, barra de fase y memoria de la partida.
 
 import { h, animate, reducedMotion, fmtNumber, fmtSigned, countUp } from '/js/core/dom.js';
-import { EMOTES, QUICK_PHRASES, LEAGUES, ROOM } from '/shared/constants.js';
+import { LEAGUES, ROOM } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
-import { Button, IconButton, glyph, ANSWER_SHAPES, showRewards } from '/js/ui/index.js';
+import { Button, glyph, ANSWER_SHAPES, showRewards } from '/js/ui/index.js';
 import { RankBadge } from '/js/ui/rank.js';
+import { roomEmotes } from '/js/ui/emotes.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 
@@ -36,88 +37,20 @@ export function seatSub(p) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Burbujas de emote                                                   */
+/* Emotes y frases (no hay chat libre)                                 */
 /* ------------------------------------------------------------------ */
 
-/** Texto de un mensaje `emote` del servidor ({ kind, i }) o null si el índice no existe. */
-export const emoteText = (m) => (m.kind === 'phrase' ? QUICK_PHRASES[m.i] : EMOTES[m.i]) ?? null;
-
 /**
- * Burbuja que flota sobre `anchor` (la ficha del jugador). Sin ancla visible sale abajo a la izquierda con el nombre.
- * Vive en #fx-layer (no intercepta clics) y se quita sola.
+ * La rueda y las burbujas (ui/emotes.js) de una sala del Trivial o de crucigramas → { el, show(msg), destroy() }.
+ * `client`: roomClient o cruciRooms. o: { variant, anchor(playerId), sound }
  */
-export function floatEmote(anchor, msg, name) {
-  const text = emoteText(msg);
-  if (!text) return;
-  const layer = document.getElementById('fx-layer') ?? document.body;
-  const phrase = msg.kind === 'phrase';
-  const visible = anchor?.isConnected && anchor.getClientRects().length > 0;
-  let x = 24, y = innerHeight - 110, tail = 'left';
-  if (visible) {
-    const r = anchor.getBoundingClientRect();
-    x = Math.max(12, Math.min(innerWidth - 12, r.left + r.width / 2)); y = Math.max(54, r.top + 4); tail = 'down';
-  }
-  const el = h('div', { class: ['sala-emote', phrase ? 'sala-emote--phrase' : 'sala-emote--emoji', `sala-emote--${tail}`], aria: { hidden: 'true' }, style: { left: `${Math.round(x)}px`, top: `${Math.round(y)}px` } },
-    !visible && name ? h('b', `${name}: `) : null, h('span', { class: phrase ? null : 'emoji' }, text));
-  layer.appendChild(el);
-  if (reducedMotion()) { setTimeout(() => el.remove(), 2200); return; }
-  const base = tail === 'down' ? 'translate(-50%, -100%)' : 'translate(0, -100%)';
-  animate(el, [
-    { opacity: 0, transform: `${base} scale(.3)` },
-    { opacity: 1, transform: `${base} scale(1.15)`, offset: .14 },
-    { opacity: 1, transform: `${base} scale(1)`, offset: .22 },
-    { opacity: 1, transform: `${base} translateY(-10px) scale(1)`, offset: .8 },
-    { opacity: 0, transform: `${base} translateY(-34px) scale(.9)` },
-  ], { duration: phrase ? 2600 : 2100, easing: 'linear' }).finished.then(() => el.remove());
-}
-
-/**
- * Bandeja de emotes y frases rápidas (no hay chat libre).
- * o: { onEmote(i), onPhrase(i), variant: 'full' (todo a la vista) | 'bar' (emotes a la vista + botón «Frases» con
- *      desplegable; en móvil todo va al desplegable) | 'compact' (un botón redondo que abre el desplegable), class }
- * Método: close()
- */
-export function EmoteTray(o = {}) {
-  const variant = o.variant ?? (o.compact ? 'compact' : 'full');
-  let cool = 0;
-  let close = () => {};
-  const fire = (fn, i, btn) => {
-    const now = Date.now();
-    if (now - cool < 350) return;
-    cool = now;
-    sfx.play('emote');
-    animate(btn, [{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'out', fill: 'none' });
-    fn?.(i);
-    close();
-  };
-  const emoteRow = () => h('div.sala-tray__emotes', { role: 'group', aria: { label: 'Emoticonos' } },
-    EMOTES.map((e, i) => h('button.sala-tray__emote', { type: 'button', aria: { label: `Enviar ${e}` }, 'on:click': (ev) => fire(o.onEmote, i, ev.currentTarget) }, h('span.emoji', { aria: { hidden: 'true' } }, e))));
-  const phrases = h('div.sala-tray__phrases', { role: 'group', aria: { label: 'Frases rápidas' } },
-    QUICK_PHRASES.map((p, i) => h('button.sala-tray__phrase', { type: 'button', 'on:click': (ev) => fire(o.onPhrase, i, ev.currentTarget) }, p)));
-  const body = h('div.sala-tray__body', emoteRow(), phrases);
-  if (variant === 'full') return h('div.sala-tray.sala-tray--full', { class: o.class }, body);
-
-  const expand = { 'aria-expanded': 'false', 'aria-haspopup': 'true' };
-  const toggle = variant === 'bar'
-    ? Button({ label: 'Frases', icon: h('span.emoji.sala-tray__toggle-emoji', { aria: { hidden: 'true' } }, EMOTES[1]), iconRight: 'up', size: 'sm', variant: 'secondary', class: 'sala-tray__toggle', attrs: { ...expand, 'aria-label': 'Emoticonos y frases' }, onClick: () => (body.hidden ? open() : close()) })
-    : IconButton({ icon: h('span.emoji', EMOTES[1]), label: 'Emoticonos y frases', round: true, variant: 'secondary', class: 'sala-tray__toggle', attrs: expand, onClick: () => (body.hidden ? open() : close()) });
-  body.hidden = true;
-  const el = h('div', { class: ['sala-tray', `sala-tray--${variant}`, o.class] }, variant === 'bar' ? emoteRow() : null, toggle, body);
-  const outside = (ev) => { if (!el.contains(ev.target)) close(); };
-  const onKey = (ev) => { if (ev.key === 'Escape' && !body.hidden) { ev.stopPropagation(); close(); toggle.focus(); } };
-  function open() {
-    body.hidden = false; toggle.setAttribute('aria-expanded', 'true');
-    animate(body, [{ opacity: 0, transform: 'translateY(10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'spring', fill: 'none' });
-    document.addEventListener('pointerdown', outside, true); el.addEventListener('keydown', onKey);
-  }
-  close = () => {
-    if (body.hidden) return;
-    body.hidden = true; toggle.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', outside, true); el.removeEventListener('keydown', onKey);
-  };
-  el.close = close;
-  return el;
-}
+export const roomTray = (client, o) => roomEmotes({
+  get you() { return client.you; },
+  people: () => client.room?.players ?? [],
+  emote: ({ viejo, id }) => client.emote(viejo, id && { em: id }),
+  phrase: (i) => client.phrase(i),
+  on(fn) { const offs = [client.on('room', fn), client.on('board', fn)]; return () => offs.forEach((off) => off()); },
+}, o);
 
 /* ------------------------------------------------------------------ */
 /* Lista de puestos que se reordena con animación                      */

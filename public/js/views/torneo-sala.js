@@ -28,7 +28,7 @@ import { TeamsScreen, miEquipo } from './torneo-sala/galaxia.js';
 import { GuessScreen, ResultScreen, StandScreen, rumbosText } from './torneo-sala/grada.js';
 import { CupScreen, DrawScreen, FansScreen, FinalIntroScreen, IntroScreen, PickScreen, VersusScreen, WatchScreen } from './torneo-sala/momentos.js';
 
-export const CSS = ['/css/game.css', '/css/views/sala.css', '/css/views/torneo-piezas.css', '/css/views/torneo.css'];
+export const CSS = ['/css/game.css', '/css/views/sala.css', '/css/emotes-sala.css', '/css/views/torneo-piezas.css', '/css/views/torneo.css'];
 const NAME_KEY = 'tg:online:guest-name', ADULT = 'Pide a un adulto que lo active en la Zona de adultos.', RESTING = 'Los torneos con amigos están descansando.';
 const IN_QUESTION = ['question', 'reveal', 'scoreboard'], RESULT_MS = TIMINGS.resultMs ?? 5000, BACK_MS = 3000;
 const guestName = () => { try { return sessionStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };

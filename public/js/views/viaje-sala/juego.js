@@ -378,7 +378,7 @@ export function GameScreen(env, { fresh = false } = {}) {
 
   /* ---------- montar ---------- */
   async function build() {
-    await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css'].map((c) => useCss(c)));
+    await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css', '/css/emotes-sala.css'].map((c) => useCss(c)));
     await loadMap(g0.mapa);
     if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => Object.assign(v, { leverEl: m.leverEl, ridesEl: m.ridesEl, leverWait: m.leverWait, trainRule: m.TRAIN_RULE }), () => {});
     if (dead) return;

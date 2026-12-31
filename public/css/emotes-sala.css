@@ -1,0 +1,58 @@
+/* TriviGalaxia · LA RUEDA Y LA BURBUJA de los emotes en las salas (ui/emotes.js, docs/EMOTES.md §3 y §4). Va detrás de views/sala.css: cada sala coloca la suya en su hoja.
+   Los botones y la burbuja de las mesas de Clásicos, que van dentro de lo suyo, aún están en clasicos-mesa.css, ajedrez-mesa.css, dibuja.css y dibuja-fuera.css. */
+
+/* la que ahora no toca: se ve apagada, sin decir por qué, y vuelve sola */
+.emote-b[aria-disabled=true], .emote-b[aria-disabled=true]:is(:hover, :active) { opacity: .35; transform: none; cursor: default; }
+.emote-panel { display: contents; }
+
+.sala-tray { position: relative; display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.sala-tray[hidden] { display: none; }
+.sala-tray__body { display: flex; flex-direction: column; gap: .6rem; }
+.sala-tray__emotes { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sala-tray__emote {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 0; border-radius: 50%; cursor: pointer; font-size: 1.5rem; line-height: 1;
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), 0 .2rem 0 rgba(3, 5, 25, .4); transition: transform var(--t-fast) var(--e-spring), background var(--t-fast);
+}
+.sala-tray__emote:hover { transform: translateY(-2px) scale(1.08); background: var(--surface-2); }
+.sala-tray__emote:active { transform: translateY(2px) scale(.95); box-shadow: inset 0 0 0 1.5px var(--line); }
+.sala-tray__emote:focus-visible, .sala-tray__phrase:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sala-tray__phrases { display: flex; flex-wrap: wrap; gap: .4rem; }
+.sala-tray__phrase {
+  min-height: 2.75rem; padding: .3rem .9rem; border: 0; border-radius: var(--r-pill); cursor: pointer; background: var(--surface); color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--line), 0 .2rem 0 rgba(3, 5, 25, .4); font: 700 var(--fs-sm)/1.2 var(--font-body); transition: transform var(--t-fast) var(--e-spring), background var(--t-fast);
+}
+.sala-tray__phrase:hover { transform: translateY(-2px); background: var(--surface-2); }
+.sala-tray__phrase:active { transform: translateY(2px); }
+.sala-tray--bar .sala-tray__body, .sala-tray--compact .sala-tray__body {
+  position: absolute; z-index: var(--z-overlay); bottom: calc(100% + .7rem); left: 0; width: min(23rem, calc(100vw - 1.6rem)); padding: .8rem; border-radius: var(--r-xl);
+  background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-3); transform-origin: 10% 100%;
+}
+.sala-tray__body[hidden] { display: none; }
+.sala-tray--compact .sala-tray__body { left: auto; right: 0; transform-origin: 90% 100%; }
+/* en partida: el desplegable no debe tapar las respuestas → se abre hacia la izquierda y hacia abajo, ancho y bajito */
+@media (min-width: 48rem) {
+  .sala-tray--compact .sala-tray__body { top: -.2rem; bottom: auto; right: calc(100% + .7rem); width: min(35rem, 62vw); transform-origin: 100% 20%; }
+  .sala-tray--compact .sala-tray__emotes { flex-wrap: nowrap; justify-content: space-between; }
+}
+.sala-tray--bar .sala-tray__body .sala-tray__emotes { display: none; }
+.sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: none; }   /* el emoji del botón solo en estrecho (allí abre también los emoticonos) */
+@media (max-width: 47.99rem) { .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; } }
+@media (max-width: 47.99rem) {
+  .sala-tray--bar > .sala-tray__emotes { display: none; }
+  .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; }
+}
+
+.sala-emote {
+  position: fixed; z-index: var(--z-fx); pointer-events: none; max-width: min(17rem, 70vw); padding: .4rem .8rem; border-radius: var(--r-lg); white-space: nowrap;
+  background: var(--paper); color: var(--ink); box-shadow: var(--sh-2); font: 800 var(--fs-md)/1.2 var(--font-body); transform: translate(-50%, -100%);
+}
+.sala-emote--emoji { padding: .25rem .5rem; font-size: 1.9rem; border-radius: 50%; }
+.sala-emote--left { transform: translate(0, -100%); }
+.sala-emote::after { content: ''; position: absolute; left: 50%; bottom: -.4rem; width: .9rem; height: .9rem; margin-left: -.45rem; background: inherit; transform: rotate(45deg); border-radius: .15rem; }
+.sala-emote--left::after { left: 1.4rem; }
+.sala-emote b { font-weight: 800; color: var(--ink-dim); }
+
+/* --- texto grande / dislexia: todo ocupa más → la bandeja de emotes se recoge en su botón para que el pie no crezca a dos filas --- */
+.large-text .sala-tray--bar > .sala-tray__emotes, .dyslexia .sala-tray--bar > .sala-tray__emotes { display: none; }
+.large-text .sala-tray--bar .sala-tray__body .sala-tray__emotes, .dyslexia .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; }
+.large-text .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child, .dyslexia .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; }

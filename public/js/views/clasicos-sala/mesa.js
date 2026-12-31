@@ -2,7 +2,7 @@
 //
 //   mountTable(el, { act, emote, sfx, settings, leave, here, finish, mute }) → { update(room), end(room), emote(msg), destroy() }
 //     act(move) → Promise        manda la jugada (§6.3). Se cumple con la respuesta (`tb_room` o `tb_did`); con null, o rechazada, la carta vuelve a la mano
-//     emote(kind, id) → Promise  un gesto: kind 'emote' (id: el emoji) o 'phrase' (id: la frase)
+//     emote(kind, id, { em }) → Promise  un gesto: kind 'emote' (id: el emoji; em: el emote) o 'phrase' (id: la frase)
 //     sfx · settings             los de la app; se puede no pasar ninguno (los sonidos de cartas y la voz ya miran los ajustes)
 //     leave()                    el botón de salir: preguntar y salir es de quien monta la mesa
 //     here() · finish()          `tb_here` y `tb_finish` · mute(id, on)  `tb_mute`
@@ -20,7 +20,7 @@ import { avatarWithFrame, createGuide } from '/js/art/index.js';
 import { COLOR_NAMES, TIMES, bestColor, card } from '/shared/clasicos/cartas.js';
 import { ANIM, TABLE_TIMES, eventMs } from '/shared/clasicos/online.js';
 import { roundFromView } from '/shared/clasicos/opciones.js';
-import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
+import { emoteBubbles } from '/js/ui/emotes.js';
 import { cardSfx } from '/js/audio/clasicos.js';
 import { cartaEl, formaEl, reversoEl } from '/js/art/clasicos/cartas.js';
 import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
@@ -35,7 +35,7 @@ import { openTutorial } from './tutorial.js';
 import { canSayLast, catchable, lastButton, lastMove, nextWindow } from './ultima.js';
 import { createVoice, plural, poster, readAloud, sayWhy, spoken, status, opCls } from './voz.js';
 
-const POSTER_MS = 1500, MINE_SIGN_MS = 1800, BUBBLE_MS = 2600, AUTO_MS = 380, SIDE_MS = 1700, GESTURE_MS = 2600, END_MAX_MS = 4000;
+const POSTER_MS = 1500, MINE_SIGN_MS = 1800, BUBBLE_MS = 2600, AUTO_MS = 380, SIDE_MS = 1700, END_MAX_MS = 4000;
 const SOUND = { reshuffle: 'baraja', direction: 'sentido', swap: 'cambio', rotate: 'cambio', call: 'ultima', bell: 'campana', caught: 'pillada', doubt: 'duda', back: 'vuelve' };
 const BIG = ['doubted', 'caught', 'bell', 'call', 'draw', 'skipped', 'direction', 'swap', 'rotate', 'reshuffle', 'color', 'play', 'left', 'rest', 'back', 'deal'];      // si hay varios carteles, por este orden
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
@@ -50,7 +50,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   let good = null, fail = null, line = null;               // «¡Bien!», el panel del fallo y su línea de arriba
   let local = null;                                        // el panel que he abierto yo: { key, make, valid(room) }
   let side = null, sideDone = null;                        // «¿Y tú?» abierta · la última contestada
-  let snooze = 0, skipped = new Set(), skipTimer = 0, calmUntil = 0;
+  let snooze = 0, skipped = new Set(), skipTimer = 0;
   const caught = new Set();
   let muted = new Set();                             // los que dice el servidor (`you.muted`): si vuelven a entrar, estrenan id
   const still = () => reducedMotion();
@@ -163,10 +163,9 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     const wild = card(id), r = roundFromView(room), rest = handIds().filter((x) => x !== id);
     openLocal(`elige:${id}`, () => ({ ...colorPanel({ hand: rest, best: bestColor(r, me()), warn: wild.sign === '+4' && room.state.you.bluff ? room.state.color : null, onPick: (color) => { closeLocal(); playCard(id, { color }); } }), cancel: closeLocal }), () => canPlay(id));
   }
-  const calmNow = () => (room.state.ask && room.state.ask.seat !== me()) || now() < calmUntil;
   function openGestures() {
     if (local?.key === 'gestos') return closeLocal();
-    openLocal('gestos', () => { const p = gesturePanel({ onSend: (kind, id) => { closeLocal(); Promise.resolve(emote(kind, id)).catch((e) => e?.message && say(e.message)); } }); p.calm(calmNow()); return { ...p, tick: () => p.calm(calmNow()), cancel: closeLocal }; });
+    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); } }), cancel: closeLocal }));
   }
   function openPerson(id) {
     const p = room.people.find((x) => x.id === id); if (!p || me() === null) return;
@@ -396,12 +395,8 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   function say(t) { signs = []; tipDue = false; hideSign(); dropCall(); think(t); voice.say(t, true); }
   const announce = (t) => voice.say(t, true);
   function why(id) { const t = sayWhy(room, id); if (t) say(t); }
-  function gesture(seat, kind, id) {
-    const list = kind === 'phrase' ? QUICK_PHRASES : EMOTES, t = typeof id === 'number' ? list[id] : list.includes(id) ? id : null; if (!t) return;
-    const node = h('span', { class: ['cme__gesto', kind === 'phrase' ? 'is-frase' : 'is-emoji'], aria: { hidden: 'true' } }, t);
-    if (seat !== null && seat === me()) { faceBox.querySelector('.cme__gesto')?.remove(); faceBox.append(node); } else if (!seats.bubble(seat, node)) return;
-    setTimeout(() => node.remove(), GESTURE_MS);
-  }
+  const seatOf = (id) => room.people.find((p) => p.id === id)?.seat ?? null;
+  const bubbles = emoteBubbles({ look: 'cartas', muted: (id) => muted.has(id), anchor: (id) => { const seat = seatOf(id); return seat === null ? null : seat === me() ? faceBox : seats.box(seat); } });
 
   /* ═════════ lo que ha pasado ═════════ */
   /** Mueve lo que cuentan los sucesos. La mesa ya está pintada. Devuelve cuánto dura. */
@@ -463,7 +458,6 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   function absorb(before) {
     const seat = me();
     for (const e of room.events) {
-      if (e.t === 'solved' && !e.ok) calmUntil = now() + TABLE_TIMES.calmMs;
       if (e.t !== 'solved' || e.seat !== seat || seat === null) continue;
       const drawn = room.events.find((x) => x.t === 'draw' && x.seat === seat && x.why === 'wrong')?.n ?? 0, mark = before?.state.ask?.mark ?? -1;
       if (e.ok) { good = { id: room.seq, text: e.text, result: e.result, until: now() + TIMES.right }; setTimeout(() => { if (!dead && good && now() >= good.until - 20) { good = null; paintPanel(); paintYou(); } }, TIMES.right + 10); sound('bien'); }
@@ -584,16 +578,12 @@ export function mountTable(host, { act = async () => null, emote = async () => {
       if (next.final?.winners.includes(next.you.seat)) { sound('ronda', { delay: ms / 1000 }); guide.setMood('celebrate'); }
       await wait(Math.min(END_MAX_MS, ms + (still() ? 900 : 1300)));
     },
-    emote(msg) {
-      if (dead || !room) return;
-      const p = room.people.find((x) => x.id === msg.from) ?? person(msg.from); if (!p || p.seat === null || muted.has(p.id)) return;
-      gesture(p.seat, msg.kind, msg.id);
-    },
+    emote(msg) { if (!dead && room) bubbles.show(msg); },
     destroy() {
       if (dead) return;
       dead = true;
       clearInterval(beat); for (const t of [autoTimer, windowTimer, signTimer, callTimer, bubbleTimer, skipTimer]) clearTimeout(t);
-      queue.clear(); flights.clear(); panels.clear(); bar?.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen(); ro.disconnect(); mo.disconnect();
+      queue.clear(); flights.clear(); panels.clear(); bubbles.destroy(); bar?.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen(); ro.disconnect(); mo.disconnect();
       host.replaceChildren();
     },
   };

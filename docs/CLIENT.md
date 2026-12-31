@@ -1620,6 +1620,22 @@ await wait(emoteMs('hola')); e.destroy();
 entender a 48 px, sin leer el nombre. Si la retocas, el movimiento no cambia mientras cada `@keyframes` que mueva esa pieza diga su principio y su final (lo vigila el test). Las reglas para que en Safari se vea igual están en la cabecera de `kit.js`; con las 320 piezas y los 40 movimientos como mucho, las vigila
 `tests/unit/emotes-dibujos.test.js`. Para verlo: `/dev/emotes.html?emote=hola&px=260`, y despacio con `&t=0,0.1,0.2,0.3`.
 
+### 9.4 ter La rueda y la burbuja — `ui/emotes.js` + `/css/emotes-sala.css`
+
+Las mismas para todas las salas. Se importan directamente, no salen por `ui/index.js`. La hoja va detrás de `views/sala.css`.
+
+| | |
+|---|---|
+| `roomEmotes(sala, { variant, anchor, sound })` | las dos, enganchadas a una sala: `{ el, show(msg), destroy() }`. Es lo que hay dentro de `roomTray` (Trivial, duelos y crucigramas, `views/sala/comun.js`), `EmoteBar` (`views/viaje-sala/comun.js`) y `emoteBar` (Clásicos, `views/clasicos/comun.js`). `sala`: `{ you, people(), emote(emote), phrase(i), on(fn) → quitar }` |
+| `EmoteWheel({ variant, look, wheel, moment, now, onEmote, onPhrase })` | solo la rueda: un nodo con `.update({ wheel, moment })`, `.close()` y `.destroy()`. `variant`: `full`, `bar`, `compact` o `panel` (solo los botones, para la ventana que pone cada mesa, con el `look` de la suya). `wheel`: los ocho ids; con `null`, los emojis de siempre. `onEmote(emote)` recibe `{ viejo, id }`, y con los emojis no hay `id` |
+| `emoteBubbles({ anchor(id), name(id), muted(id), look, make, one })` | solo las burbujas: `{ show(msg), clear(id), destroy() }`. Una por persona, y la nueva quita la anterior. `show` recibe el mensaje tal cual llega y dice si lo ha enseñado |
+| `tableSends(emote)` | `{ onEmote, onPhrase }` para las mesas de Clásicos, que mandan el emoji o la frase tal cual |
+| `emoteText(msg)` | el emoji o la frase de un mensaje, o `null` |
+
+- **Cuándo se puede mandar cada uno** lo dicen `valeAhora()` y `fraseVale()` (`shared/emotes.js`) con `you.moment`. La rueda no tiene reglas suyas: apaga con `aria-disabled` lo que ahora no vale y lo
+  vuelve a encender sola al pasar `moment.hasta`. Sin `moment` (un servidor anterior) no apaga nada. Con `moment.solo`, en Dibuja y adivina, lo que no vale no sale.
+- **Llama a `destroy()`** al irte de la pantalla: tiene un temporizador y burbujas en marcha.
+
 ### 9.5 Logotipo e icono de la app — `logo.js`
 
 ```js

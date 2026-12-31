@@ -13,7 +13,7 @@ import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
 import { helpIconEl } from '/js/art/crucigramas/iconos.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
-import { EmoteTray, UPDATING, backText, floatEmote } from '/js/views/sala/comun.js';
+import { UPDATING, backText, roomTray } from '/js/views/sala/comun.js';
 import { colorOf, face, setClock } from './comun.js';
 
 const HELPS = ['letter', 'column', 'sweep'];
@@ -30,7 +30,7 @@ export function GameScreen({ ctx, exit }) {
   const runners = new Map();               // id → { el, dots, n, rows }
   const track = h('ul.cruc-corredores', { class: duo ? 'es-duo' : null, aria: { label: duo ? 'Quién ha sacado cada fila' : 'Por dónde va cada uno' } });
   const clockN = h('b', ''), clock = h('span.cru-chapa.cruc-reloj', { role: 'timer', aria: { label: 'Tiempo que queda' } }, icon('cronometro', { size: null }), clockN);
-  const tray = EmoteTray({ variant: 'compact', onEmote: (i) => cr.emote(i), onPhrase: (i) => cr.phrase(i) });
+  const emotes = roomTray(cr, { variant: 'compact', anchor: (id) => runners.get(id)?.face }), tray = emotes.el;
   const header = h('header.cru-cabecera.cruc-cab-sala', h('button.cru-mes__flecha.cruc-cab__volver', { type: 'button', aria: { label: 'Salir de la partida' }, dataset: { act: 'salir' }, 'on:click': () => { ctx.sfx.play('back'); exit(); } }, icon('atras', { size: null })), track, clock, tray);
   const ownRows = (p) => (duo ? (b?.view.rows.filter((r) => r.by === p.id).length ?? 0) : p.rows);
   function paintRunners() {
@@ -204,8 +204,8 @@ export function GameScreen({ ctx, exit }) {
     el, update, hold,
     /** Dónde están las letras doradas, para que vuelen al descubrir la palabra. */
     rects: () => (b?.el.isConnected && b.view.done ? b.art.secretRects() : []),
-    onEmote(m) { const p = cr.room?.players.find((x) => x.id === m.playerId); floatEmote(runners.get(m.playerId)?.face, m, p?.name); if (p?.id !== cr.you?.id) ctx.sfx.play('emote'); },
+    onEmote: (m) => emotes.show(m),
     closeSecret: () => { if (!b?.guessing) return false; b.closeSecret(); return true; },
-    destroy() { offs.forEach((off) => off()); clearInterval(timer); clearTimeout(slowT); b?.destroy(); b = null; lumi.destroy(); },
+    destroy() { offs.forEach((off) => off()); clearInterval(timer); clearTimeout(slowT); b?.destroy(); b = null; lumi.destroy(); emotes.destroy(); },
   };
 }

@@ -10,7 +10,7 @@ import { secretRevealArt } from '/js/art/crucigramas/tablero.js';
 import { helpIconEl } from '/js/art/crucigramas/iconos.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
-import { EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { roomTray } from '/js/views/sala/comun.js';
 import { antes, especiales } from '/js/views/cruci-partida/final.js';
 import { colorOf, face, rowsText } from './comun.js';
 
@@ -87,7 +87,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
   }
 
   /* ---------- la capa de la palabra ---------- */
-  const tray = EmoteTray({ variant: 'bar', onEmote: (i) => cr.emote(i), onPhrase: (i) => cr.phrase(i) });
+  const emotes = roomTray(cr, { anchor: (id) => faces.get(id) }), tray = emotes.el;
   const panel = h('div.cruc-final', ranking, prizes.length ? h('div.cruc-premios', prizes) : null,
     result.ended === 'abandoned' ? h('p.cruc-final__nota', 'Esta carrera no cuenta, pero la experiencia de tus filas es tuya.') : !duo && alone(mine) ? h('p.cruc-final__nota', 'Para ganar la carrera, alguien más tiene que sacar al menos dos filas.') : null, status);
   const extras = h('div.cruc-final__extras', tray, Button({ label: 'Ver el tablero', size: 'sm', variant: 'ghost', icon: 'zoom', dataset: { act: 'tablero' }, onClick: () => showBoard() }));
@@ -125,7 +125,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
   return {
     el: root, start,
     update(next) { if (next) snap = next; else over = true; paintStatus(); },
-    onEmote(m) { const p = player(m.playerId); floatEmote(faces.get(m.playerId), m, p?.name); if (p?.id !== you.id) ctx.sfx.play('emote'); },
-    destroy() { stop?.abort(); board?.destroy(); },
+    onEmote: (m) => emotes.show(m),
+    destroy() { stop?.abort(); board?.destroy(); emotes.destroy(); },
   };
 }

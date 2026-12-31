@@ -1,6 +1,6 @@
 // Clásicos · AJEDREZ · trozos que se repiten en la mesa, el final y repasar: cada persona con lo suyo, el reloj, la lista de jugadas y los paneles de encima.
 //
-//   personEl({ person, color, me, onFace, onClock }) → { el, clock, turn(toca), set({ captured, lead, state }), gesture(texto, kind), destroy() }
+//   personEl({ person, color, me, onFace, onClock }) → { el, clock, turn(toca), set({ captured, lead, state }) }
 //                                           me: soy yo, y se llama «Tú» · turn(true): le toca, con su letrero · turn(false): le toca a la otra persona · turn(null): a nadie
 //   clockEl({ onClick }) → { el, set(ms | null, { on, still, chip }) }      ms null: sin reloj. El reloj enseña; no decide nada
 //   clockText(ms) · clockWords(ms)          «8:47», «12,4» · «8 minutos y 47 segundos»
@@ -58,7 +58,7 @@ export function personEl({ person, color, me = false, onFace = null, onClock = n
   cara.style.setProperty('--pc', SEAT_COLORS[person.seat] ?? '#fff');
   const name = h('span.aj-nombre', { class: { 'es-largo': called.length > 9 } }, h('b', called), h('small', side)), toca = h('span.aj-toca', me ? 'Te toca' : 'Le toca'), line = h('span.aj-persona__l'), clock = clockEl({ onClick: onClock });
   const el = h('div.aj-persona', { class: { 'es-yo': me }, role: 'group', aria: { label: `${called}, con ${side}` } }, cara, h('span.aj-persona__t', h('span.aj-quien', name, toca), line), clock.el);
-  let taken = null, note = null, timer = 0, mine;
+  let taken = null, note = null, mine;
   return {
     el, clock,
     turn(yes) { if (yes === mine) return; mine = yes; el.classList.toggle('es-turno', yes === true); el.classList.toggle('es-espera', yes === false); },
@@ -67,8 +67,6 @@ export function personEl({ person, color, me = false, onFace = null, onClock = n
       const key = `${captured}|${lead}`;
       if (state !== note || key !== taken) { note = state; taken = key; mount(line, state ? h('small', state) : takenEl(captured, lead)); }
     },
-    gesture(text, kind, ms) { el.querySelector('.aj-gesto')?.remove(); const g = h('span.aj-gesto', { class: kind === 'phrase' ? 'es-frase' : 'es-emoji', aria: { hidden: 'true' } }, text); el.append(g); clearTimeout(timer); timer = setTimeout(() => g.remove(), ms); },
-    destroy() { clearTimeout(timer); },
   };
 }
 

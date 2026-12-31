@@ -17,7 +17,7 @@ import {
 import { planetEl, createGuide, icon } from '/js/art/index.js';
 import { control, offReason, onControl, onPacksChanged } from '/js/core/control.js';
 import { GuideBeside } from '/js/ui/guides.js';
-import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
+import { CopyButton, roomTray, seatAvatar, seatSub } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
 
 const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
@@ -354,7 +354,7 @@ function PrivateLobby(env) {
   }
 
   /* ---------- pie: emotes y botón principal ---------- */
-  const tray = EmoteTray({ variant: 'bar', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) });
+  const emotes = roomTray(rc, { anchor: (id) => seats.get(id)?.avatar }), tray = emotes.el;
   const status = h('p.sala-foot__status', { role: 'status', aria: { live: 'polite' } });
   const readyBtn = Button({ label: '¡Ya estoy!', icon: 'check', size: 'lg', variant: 'success', sound: 'clickBig', class: 'sala-foot__main', dataset: { act: 'listo' },
     onClick: async () => { try { await rc.setReady(!rc.room?.players.find((p) => p.id === rc.you?.id)?.ready); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } } });
@@ -418,12 +418,10 @@ function PrivateLobby(env) {
     onShow() {},
     onEmote(msg) {
       const s = seats.get(msg.playerId);
-      const p = rc.room?.players.find((x) => x.id === msg.playerId);
-      if (msg.playerId !== rc.you?.id) sfx.play('emote');
-      floatEmote(s?.avatar, msg, p?.name);
+      emotes.show(msg);
       if (s && !reducedMotion()) fx.bump(s.avatar);
     },
-    destroy() { destroyed = true; offInvite(); lumi.destroy(); tray.close?.(); },
+    destroy() { destroyed = true; offInvite(); lumi.destroy(); emotes.destroy(); },
   };
 }
 
@@ -439,7 +437,7 @@ function ClassLobby(env) {
   const mates = h('ul.sala-class__mates', { aria: { label: 'Compañeros que ya han entrado' } });
   const matesCount = h('p.sala-class__count', { role: 'status' });
   const teacher = h('p.sala-class__teacher');
-  const tray = EmoteTray({ variant: 'bar', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) });
+  const emotes = roomTray(rc, { anchor: (id) => (id === rc.you?.id ? meBox : shown.get(id)?.firstChild), sound: false }), tray = emotes.el;
   const top = h('header.sala-top',
     IconButton({ icon: 'salir', label: 'Salir de la clase', round: true, size: 'sm', variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() }),
     h('h1.sala-top__title', icon('clase', { size: 30 }), h('span', 'Modo clase')),
@@ -484,10 +482,7 @@ function ClassLobby(env) {
   return {
     el, update,
     onShow() {},
-    onEmote(msg) {
-      const node = msg.playerId === rc.you?.id ? meBox : shown.get(msg.playerId)?.firstChild;
-      floatEmote(node, msg, rc.room?.players.find((x) => x.id === msg.playerId)?.name);
-    },
-    destroy() { lumi.destroy(); tray.close?.(); },
+    onEmote: (msg) => emotes.show(msg),
+    destroy() { lumi.destroy(); emotes.destroy(); },
   };
 }

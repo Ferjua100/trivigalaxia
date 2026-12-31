@@ -28,7 +28,7 @@ const NAME_KEY = 'tg:online:guest-name';
 const guestName = () => { try { return sessionStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };
 
 export default async function sala(ctx) {
-  await useCss('/css/views/sala.css');
+  await Promise.all([useCss('/css/views/sala.css'), useCss('/css/emotes-sala.css')]);
   const code = cleanCode(ctx.params.code);
   const guest = !ctx.session.authed || ctx.session.mocked;
   const home = () => (guest ? '/unirse' : '/online');

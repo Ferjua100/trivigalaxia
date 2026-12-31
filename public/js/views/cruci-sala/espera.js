@@ -8,7 +8,7 @@ import { cruciRooms as cr } from '/js/online/cruci-client.js';
 import { guideMapEl } from '/js/art/guias/gorros.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { GuideBeside } from '/js/ui/guides.js';
-import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { CopyButton, roomTray } from '/js/views/sala/comun.js';
 import { CROSSWORD_ONLINE } from '/shared/crosswords.js';
 import { MODE, colorOf, face, openInvite } from './comun.js';
 
@@ -83,7 +83,7 @@ export function LobbyScreen({ ctx, code, exit }) {
   }
 
   /* ---------- pie ---------- */
-  const tray = EmoteTray({ variant: 'bar', onEmote: (i) => cr.emote(i), onPhrase: (i) => cr.phrase(i) });
+  const emotes = roomTray(cr, { anchor: (id) => seats.get(id)?.el.querySelector('.cruc-sitio__cara') }), tray = emotes.el;
   const hint = h('p.cruc-pie__aviso', { role: 'status' }), action = h('div.cruc-pie__boton');
   let button = null, buttonKind = null;
   function paintFoot({ room, you }) {
@@ -121,7 +121,7 @@ export function LobbyScreen({ ctx, code, exit }) {
   update(snap);
   return {
     el, update,
-    onEmote(m) { const p = cr.room?.players.find((x) => x.id === m.playerId); floatEmote(seats.get(m.playerId)?.el.querySelector('.cruc-sitio__cara'), m, p?.name); if (p?.id !== cr.you?.id) ctx.sfx.play('emote'); },
-    destroy() { offInvite(); },
+    onEmote: (m) => emotes.show(m),
+    destroy() { offInvite(); emotes.destroy(); },
   };
 }

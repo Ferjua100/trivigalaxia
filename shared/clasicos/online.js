@@ -11,7 +11,7 @@
 //   ERRORS · LEFT                                    códigos de error y por qué se sale de una mesa, con su frase
 //   LIMITS · RATES · TABLE_TIMES                     límites y tiempos de la mesa
 //   ANIM · eventMs                                   lo que tarda en verse cada suceso
-//   CALM_EMOTES                                      los emojis que enseña la mesa de cartas mientras alguien calcula: es cosa de la pantalla
+//   CALM_EMOTES                                      los emojis que dan ánimos. Ya no lo usa ninguna pantalla de esta versión, pero sí las de la publicada: se queda mientras haya pestañas suyas abiertas
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 const SECOND = 1000, MINUTE = 60_000;

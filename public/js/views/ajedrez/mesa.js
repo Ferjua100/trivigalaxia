@@ -2,7 +2,7 @@
 //
 //   mountChess(el, { act, emote, sfx, settings, leave, here, finish, mute }) → { update(room), end(room), emote(msg), destroy() }
 //     act(move) → Promise        manda la jugada (§4.2). Se cumple con la respuesta (`tb_room` o `tb_did`); rechazada, o con null, la pieza vuelve
-//     emote(kind, id) → Promise  un gesto: kind 'emote' (id: el emoji) o 'phrase' (id: la frase)
+//     emote(kind, id, { em }) → Promise  un gesto: kind 'emote' (id: el emoji; em: el emote) o 'phrase' (id: la frase)
 //     sfx · settings             los de la app; se puede no pasar ninguno
 //     leave()                    el botón de salir: preguntar y salir es de quien monta la mesa
 //     here() · finish()          `tb_here` y `tb_finish` · mute(id, on)  `tb_mute`
@@ -20,7 +20,7 @@ import { Button, Switch, iconNode } from '/js/ui/index.js';
 import { anyModalOpen } from '/js/ui/modal.js';
 import { createGuide, icon } from '/js/art/index.js';
 import { TEMAS, piezaEl } from '/js/art/clasicos/ajedrez.js';
-import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
+import { EmoteWheel, emoteBubbles, tableSends } from '/js/ui/emotes.js';
 import { ASKS, LIMITS } from '/shared/clasicos/ajedrez/opciones.js';
 import { whyNot } from '/shared/clasicos/ajedrez/porque.js';
 import { colorOf, legalMoves, pieceAt } from '/shared/clasicos/ajedrez/reglas.js';
@@ -31,12 +31,12 @@ import { chessSfx, soundOf } from './sonido.js';
 import { clockWords, moveList, openPanel, personEl, round } from './piezas.js';
 import { PIECES, advice, askMove, colorAt, createVoice, ending, follow, isSlow, moved, nameAt, seatOf } from './voz.js';
 
-const GESTURE_MS = 2600, SLOW_MS = 1500, HERE_MS = 60_000, LOW_MS = 60_000, NOTE_MS = 6000, GUARD_MS = 600, END_MS = 2300, SIGN_MS = 1400, SOON_MS = 3000, WAIT_MS = 45_000, PATIENCE_MS = 5 * 60_000;
+const SLOW_MS = 1500, HERE_MS = 60_000, LOW_MS = 60_000, NOTE_MS = 6000, GUARD_MS = 600, END_MS = 2300, SIGN_MS = 1400, SOON_MS = 3000, WAIT_MS = 45_000, PATIENCE_MS = 5 * 60_000;
 const QUIET = ['stale', 'not_your_turn', 'not_now'];
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 
 export function mountChess(host, { act = async () => null, emote = async () => {}, settings = null, leave = null, here = async () => {}, finish = async () => {}, mute = async () => {} } = {}) {
-  void useCss('/css/views/ajedrez-mesa.css'); void useCss('/css/views/ajedrez-tablero.css'); void useCss('/js/art/clasicos/ajedrez.css');
+  void useCss('/css/views/ajedrez-mesa.css'); void useCss('/css/views/ajedrez-tablero.css'); void useCss('/js/art/clasicos/ajedrez.css'); void useCss('/css/emotes-sala.css');
   let room = null, juego = null, dead = false, ended = false;
   let offset = null;                                        // hora del servidor menos la de aquí
   let prefs = boardPrefs(), flipped = null;                 // quien mira puede girar el tablero
@@ -58,6 +58,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   host.replaceChildren(root);
   const voice = createVoice(root);
   let persons = new Map(), guide = null, guideId;
+  const bubbles = emoteBubbles({ look: 'ajedrez', muted: (id) => muted.has(id), anchor: (id) => persons.get(room.people.find((p) => p.id === id)?.seat)?.el });
   const guideBox = h('span.aj-aviso__guia', { aria: { hidden: 'true' } }), tTitle = h('b'), tText = h('p'), tButtons = h('div.aj-aviso__b', { hidden: true });
   const listen = h('button.aj-oir', { type: 'button', hidden: !tts.supported, aria: { label: 'Escuchar' }, title: 'Escuchar', dataset: { act: 'escuchar' }, 'on:click': () => voice.read(spokenNow, { force: true }) }, icon('altavoz-voz', { size: null }));
   const bubble = h('div.aj-aviso__t', tTitle, tText, tButtons, listen);
@@ -141,7 +142,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   /* ═════════ paneles ═════════ */
   function open(key, o, make) {
     if (panel) { const same = panel.key === key; panel.close(); if (same) return; }
-    const p = openPanel(root, { ...o, onClose: () => { if (panel?.key === key) panel = null; signAgain(); } }, make);
+    const p = openPanel(root, { ...o, onClose: () => { if (panel?.key === key) panel = null; o.onClose?.(); signAgain(); } }, make);
     panel = { key, close: p.close };
   }
   const shut = () => panel?.close();
@@ -187,8 +188,13 @@ export function mountChess(host, { act = async () => null, emote = async () => {
       big('¡Vale!', close, { attrs: { 'data-autofocus': '' }, dataset: { act: 'vale' } })]);
   }
   function openGestures() {
-    const go = (kind, id) => { shut(); Promise.resolve(emote(kind, id)).catch((e) => e?.message && say(e.message)); };
-    open('gestos', { label: 'Gestos y frases', cls: 'aj-gestos' }, () => [h('div.aj-gestos__e', EMOTES.map((e, i) => h('button', { type: 'button', dataset: { id: e }, attrs: i ? {} : { 'data-autofocus': '' }, 'on:click': () => go('emote', e) }, h('span.emoji', e)))), h('div.aj-gestos__f', QUICK_PHRASES.map((t) => h('button', { type: 'button', dataset: { id: t }, 'on:click': () => go('phrase', t) }, t)))]);
+    let wheel = null;
+    open('gestos', { label: 'Gestos y frases', cls: 'aj-gestos', onClose: () => wheel.destroy() }, () => {
+      wheel = EmoteWheel({ variant: 'panel', look: 'ajedrez', moment: room.you.moment, now, ...tableSends((...what) => { shut(); Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); }) });
+      wheel.querySelector('button').setAttribute('data-autofocus', '');
+      return wheel;
+    });
+    if (wheel) panel.update = (next) => wheel.update({ moment: next.you.moment });
   }
   function openPerson(id) {
     const p = room.people.find((x) => x.id === id); if (!p || me() === null) return;
@@ -256,7 +262,6 @@ export function mountChess(host, { act = async () => null, emote = async () => {
 
   /* ═════════ pintar ═════════ */
   function layoutPeople() {
-    for (const p of persons.values()) p.destroy();
     persons = new Map();
     const low = flip() ? 'b' : 'w', at = { [low]: down, [low === 'w' ? 'b' : 'w']: up };
     for (const c of ['w', 'b']) {
@@ -345,6 +350,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const sample = next.now - Date.now(); if (offset === null || Math.abs(sample - offset) > 5000 || sample > offset) offset = sample;      // el mensaje que menos ha tardado es el que mejor dice la hora
     room = next; juego = follow(next.state.moves ?? '', fresh ? null : juego); root.dataset.jugadas = String(juego.hist.length);
     if (next.you.muted) muted = new Set(next.you.muted);
+    panel?.update?.(next);
     if (fresh || was.you.seat !== next.you.seat || was.state.white !== next.state.white || was.people.map((p) => p.id + p.avatar).join() !== next.people.map((p) => p.id + p.avatar).join()) { layoutPeople(); lowSaid = hurried = false; answered = null; }
     const more = juego.hist.length - (wasJuego?.hist.length ?? 0), one = !fresh && more === 1 && juego.moves.startsWith(wasJuego.moves), ownSeen = one && me() !== null && juego.hist.at(-1).color === mine();
     const turnKey = myTurn() ? `${room.code}:${room.state.white}:${juego.hist.length}` : '', back = !fresh && was.phase !== 'playing';
@@ -407,17 +413,12 @@ export function mountChess(host, { act = async () => null, emote = async () => {
       sound(f.won ? 'gana' : 'acaba', { delay: 0.35 });
       await wait(reducedMotion() ? END_MS - 500 : END_MS);
     },
-    emote(msg) {
-      if (dead || !room) return;
-      const p = room.people.find((x) => x.id === msg.from) ?? person(msg.from); if (!p || p.seat === null || muted.has(p.id)) return;
-      const all = msg.kind === 'phrase' ? QUICK_PHRASES : EMOTES, t = typeof msg.id === 'number' ? all[msg.id] : all.includes(msg.id) ? msg.id : null;
-      if (t) persons.get(p.seat)?.gesture(t, msg.kind, GESTURE_MS);
-    },
+    emote(msg) { if (!dead && room) bubbles.show(msg); },
     destroy() {
       if (dead) return;
       shut(); dead = true;
       for (const t of [beat, slowTimer, noteTimer, signTimer]) clearTimeout(t);
-      for (const p of persons.values()) p.destroy();
+      bubbles.destroy();
       board.destroy(); list.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen();
       host.replaceChildren();
     },

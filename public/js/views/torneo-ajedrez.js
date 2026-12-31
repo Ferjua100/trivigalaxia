@@ -214,7 +214,7 @@ export default async function view(ctx) {
     try { mod = await piezas.mesa(); } catch (e) { console.error('[Torneo de ajedrez]', e); if (mine === turn) { key = null; notice({ mood: 'think', title: 'No se ha podido cargar la partida', text: NO_WIFI, actions: [home('Salir'), again()] }); } return; }
     if (mine !== turn || leaving || !tables.room) { if (mine === turn) { key = null; paint(); } return; }
     const el = h('div.aj-sala', { tabindex: '-1' });
-    const table = mod.mountChess(el, { act: (move) => tables.act(move), emote: (kind, id) => tables.emote(kind, id), sfx: ctx.sfx, settings: ctx.session.me?.settings ?? null, leave: () => env.salir(), here: () => tables.here(), finish: () => tables.finish(), mute: (id, on) => tables.mute(id, on) });
+    const table = mod.mountChess(el, { act: (move) => tables.act(move), emote: tables.emote, sfx: ctx.sfx, settings: ctx.session.me?.settings ?? null, leave: () => env.salir(), here: () => tables.here(), finish: () => tables.finish(), mute: (id, on) => tables.mute(id, on) });
     table.update(tables.room);
     screen = { el, update() {}, room: (room) => table.update(room), end: (room) => table.end(room), onEmote: (m) => table.emote(m), destroy: () => table.destroy() };
     mount(host, el); ctx.music?.play?.('juego');

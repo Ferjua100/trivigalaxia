@@ -17,7 +17,7 @@ import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { RankBadge } from '/js/ui/rank.js';
-import { EmoteTray, floatEmote } from '/js/views/sala/comun.js';
+import { roomEmotes } from '/js/ui/emotes.js';
 
 export const ADULT = 'Pide a un adulto que lo active en la Zona de adultos.';
 const NAME = 'Pájaro sin nombre';
@@ -74,17 +74,13 @@ export function Clock({ label = 'Tiempo', urgent = null, soon = null } = {}) {
   return api;
 }
 
-export function EmoteBar({ ctx, br }, { variant = 'compact', anchor = () => null } = {}) {
-  const el = EmoteTray({ variant, onEmote: (i) => br.emote('emote', i), onPhrase: (i) => br.emote('phrase', i) });
-  return {
-    el,
-    show(m) {
-      floatEmote(anchor(m.playerId), m, br.room?.players.find((p) => p.id === m.playerId)?.name);
-      if (m.playerId !== br.you?.id) ctx.sfx.play('emote');
-    },
-    destroy() { el.close?.(); },
-  };
-}
+export const EmoteBar = ({ br }, { variant = 'compact', anchor } = {}) => roomEmotes({
+  get you() { return br.you; },
+  people: () => br.room?.players ?? [],
+  emote: ({ viejo, id }) => br.emote('emote', viejo, id && { em: id }),
+  phrase: (i) => br.emote('phrase', i),
+  on: (fn) => br.on('room', fn),
+}, { variant, anchor });
 
 /* ---------- invitar ---------- */
 const inviteError = (e, name) => ({

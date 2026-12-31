@@ -66,6 +66,7 @@ prueba('uno apagado no se manda ni pierde el foco; los demás y las frases, sí'
 
 prueba('en «Dibuja y adivina», solo los ánimos y ninguna frase', async () => {
   assert.deepEqual(await en(() => P.pon({ moment: { solo: 'animos' } })), { hay: 3, apagados: [], sinTocar: 0, frases: 0 });
+  assert.equal(await en(() => P.rueda.querySelectorAll('button').length), 3, 'y no quedan escondidas');
   assert.deepEqual(await en(() => [...P.rueda.querySelectorAll('.emote-b')].map((b) => b.dataset.id)), ['👍', '💪', '❤️']);
   assert.deepEqual(await en(() => P.cambia({ moment: {} })), TODO, 'al tirar el dado vuelven todos');
   assert.equal((await en(() => P.pon({ moment: { solo: 'nada' } }))).hay, 0);

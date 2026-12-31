@@ -57,14 +57,15 @@ export function EmoteWheel({ variant = 'full', look = 'sala', wheel = null, mome
   };
   const phraseButton = (text, i) => { const b = h('button', { class: phraseCls, type: 'button', dataset: { id: text }, 'on:click': () => send(b, onPhrase, i) }, text); return b; };
   const rows = Array.from({ length: variant === 'bar' ? 2 : 1 }, () => h('div', { class: emotesCls, role: 'group', aria: { label: 'Emoticonos' } }));
-  const phrases = h('div', { class: phrasesCls, role: 'group', aria: { label: 'Frases rápidas' } }, QUICK_PHRASES.map(phraseButton));
+  const phrases = h('div', { class: phrasesCls, role: 'group', aria: { label: 'Frases rápidas' } });
 
-  /** Los ocho. Donde solo valen ánimos (Dibuja y adivina) los demás no salen: no van a volver mientras tanto. */
+  /** Los ocho. Donde solo valen ánimos (Dibuja y adivina), ni los demás ni las frases salen: no van a volver mientras tanto. */
   function fill() {
     const eight = wheel?.map(findEmote).filter(Boolean) ?? EMOJI_WHEEL, some = moment?.solo ? eight.filter((emote) => valeAhora(emote, { solo: moment.solo })) : eight;
-    const had = list.some(([b]) => b === document.activeElement);
+    const talk = fraseVale(moment ?? {}), had = [...rows, phrases].some((row) => row.contains(document.activeElement));
     list = [];
     for (const row of rows) row.replaceChildren(...some.map(emoteButton));
+    phrases.hidden = !talk; phrases.replaceChildren(...(talk ? QUICK_PHRASES.map(phraseButton) : []));
     if (had) list[0]?.[0].focus({ preventScroll: true });
   }
   /** Los que ahora no valen se ven apagados, y vuelven solos. */
@@ -75,7 +76,6 @@ export function EmoteWheel({ variant = 'full', look = 'sala', wheel = null, mome
       const yes = valeAhora(emote, moment ?? {}, at);
       if (yes) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');      // `disabled` le quitaría el sitio a quien va con el teclado
     }
-    phrases.hidden = !fraseVale(moment ?? {});
     if (moment?.hasta > at) timer = setTimeout(refresh, moment.hasta - at + 20);
   }
 

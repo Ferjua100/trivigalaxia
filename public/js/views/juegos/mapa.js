@@ -3,7 +3,7 @@
 //   const mapa = GameMap({ onOpen(id), onStar(id, on), say(texto) });
 //   mapa.set([{ id, name, line, fresh, starred, ribbon }], { at: 'trivia' })     `ribbon`: lleva la cinta del profe; `at`: dónde está aparcada la nave
 //   mapa.dim((id) => bool)          los que no pasan el filtro se apagan (null: todos encendidos)
-//   await mapa.fly('classics')      la nave va hasta allí. false si ya iba a otro. Un clic o una tecla la hacen llegar ya
+//   await mapa.fly('classics')      la nave va hasta allí (sin mundo, ya ha llegado). false si ya iba a otro. Un clic o una tecla la hacen llegar ya
 //   await mapa.surprise(ids)        baila de mundo en mundo y dice cuál ha tocado
 //   mapa.rest()                     ha llegado y no se ha cambiado de pantalla (un corte, algo que no se abre): se puede volver a elegir
 //   mapa.worlds() · mapa.focus(id)  los botones de los mundos, para moverse con el teclado
@@ -105,7 +105,7 @@ export function GameMap({ onOpen, onStar, say }) {
   /** Aparca al costado del mundo, sin tapar su nombre ni su estrella. */
   function dock(id) {
     const p = spots[id], w = Math.min(116, Math.max(58, layout.size * 0.42)), side = p.right ? 1 : -1;
-    return { x: p.x + side * layout.size * 0.54 - w / 2, y: Math.max(0, p.y + layout.size * (side > 0 ? 0.1 : layout.big ? -0.36 : 0.2) - w * 0.36), side };
+    return { x: p.x + side * layout.size * 0.5 - w / 2, y: Math.max(0, p.y + layout.size * (side > 0 ? 0.1 : layout.big ? -0.36 : 0.2) - w * 0.36), side };
   }
   function park() {
     ship.hidden = !spots[at];
@@ -114,7 +114,8 @@ export function GameMap({ onOpen, onStar, say }) {
     ship.style.transform = `translate(${d.x}px, ${d.y}px)`; tilt.style.transform = `scaleX(${d.side})`;
   }
   async function fly(id) {
-    if (trip || !spots[id]) return false;
+    if (trip) return false;
+    if (!spots[id]) { trip = { id }; return true; }      // el profe lo ha apagado y ahí sigue su partida: no hay adónde volar, pero se entra
     const mine = trip = { id }, cell = cells.get(id).li;
     cell.classList.add('es-destino');
     const from = spots[at] ? dock(at) : null, to = dock(id), far = from ? Math.hypot(from.x - to.x, from.y - to.y) : 0;

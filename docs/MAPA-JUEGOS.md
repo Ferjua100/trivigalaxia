@@ -58,11 +58,12 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 |---|---|
 | `tournament` | `/ajedrez/torneo/:code` |
 | `table` | `/clasicos/mesa/:code` |
-| `solo` | `resumeGame(ctx, { from: '/inicio' })`. El texto, `halfDone(mode)`. Si `mode` es de deberes y el recuadro ya lo dice (`HomeworkStrip.tells()`), no se repite |
+| `solo` | `resumeGame(ctx, { from: '/inicio' })`. El texto, `halfDone(mode)`. Si `mode` es de deberes y el recuadro habla de esos mismos (`HomeworkStrip.tells(notices.soloGame)`), no se repite |
 | `crossword` | `/crucigramas/jugar/:play` |
 | `last` | `openPath(gameId, me)` |
 
-- Lo empezado se termina aunque el profe apague el juego, menos el crucigrama: espera guardado y no sale hasta que se encienda.
+- Lo empezado se termina aunque el profe apague el juego, menos el crucigrama: espera guardado y no sale hasta que se encienda. El mundo ya no está en el
+  mapa, pero el botón grande entra igual, sin viaje.
 - `featuredNow(notices, available)` → lo del profe que se enseña, o `null`. Con varias clases, lo último que se puso.
 - `menuMatches(id, name, texto)`: la lupa. Encuentra también dentro («ajedrez» → Clásicos), sin tildes.
 
@@ -90,7 +91,7 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 | `DELETE /api/games-menu/featured/:groupId` | profe | `{ classes }`. Repetirla no falla |
 
 - Un alumno en las del profe: `403 teacher_required`. Una clase ajena: `404`. Un juego apagado: `403 locked`, `reason: 'mode_off'`, con el mensaje de profe.
-- WebSocket, a los alumnos conectados de esa clase al ponerlo o quitarlo: `{ t: 'games_featured', featured: [...] }`, con todo lo suyo. Se cambia en
+- WebSocket, a los alumnos conectados de esa clase al ponerlo o quitarlo, y a quien entra en una clase, sale, le sacan o se la borran: `{ t: 'games_featured', featured: [...] }`, con todo lo suyo. Se cambia en
   `notices.gamesMenu.featured` y se repinta, sin quitar el foco ni sacar a nadie de una partida. Una pestaña anterior lo ignora.
 - Tras cambiarlo, el profe pone al día su propio `featured` con `classes`: a él no le llega el aviso.
 
@@ -99,9 +100,10 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 - **Al abrir el mapa** se pinta con lo que hay y se pide `GET /api/me`: al volver de una partida, «a medias» ha cambiado.
 - **Al entrar en un juego** (donde hoy se llama a `setGame`): `visit` si no es `last` o está en `fresh`. Sin esperar a la respuesta y sin avisar si falla;
   la marca se quita ya en la pantalla. `lastGame()` se queda como está, para cuando `last` sea `null`.
-- **Favorito**: se pinta al momento; si falla, vuelve atrás y lo dice.
+- **Favorito**: se pinta al momento; si falla, vuelve atrás y lo dice. Lo que ha marcado manda sobre un `GET /api/me` pedido antes, y dos toques seguidos se
+  guardan de uno en uno: vale el último.
 - **Profe**: «Hoy jugamos a esto» → juego (los encendidos), clase (si solo hay una, ya elegida) y hasta cuándo: «Solo hoy», «Hasta mañana», «Una semana».
-  Puesto, se ve cuál y «Quitar».
+  Puesto, se ve cuál y «Quitar», también si el juego está apagado («Ahora está apagado: no lo ven»): al encenderlo volvería solo.
 - **Torres de la Galaxia**: su mundo se queda dibujado, pero sale por `availableGames()`, nunca por tener dibujo. Al juntar su rama, el interruptor
   `torres` en `CONTROL.switchableModes` lo da de alta en `MENU_GAMES` sin tocar nada más. La prueba compara los dos registros.
 
@@ -125,11 +127,14 @@ Galaxia ya tiene hechos los pasos 1 y 2.
 - **Dibujos**: se piden al abrir y la pantalla los espera 150 ms como mucho; lo que tarde más aparece después en su hueco. Sin red, el rótulo y el clic valen igual.
   El fondo de estrellas animado se para aquí (`starfield.hold`): el cielo del mapa es CSS y no gasta.
 - **Viaje**: unas seis décimas. Mientras, la pantalla del juego ya se está bajando. Cualquier clic o tecla lo acaba, y ese clic no abre lo que hubiera debajo.
-  Con menos movimiento, no hay viaje.
+  Con menos movimiento, no hay viaje. Tras entrar, durante 0,7 s un segundo clic en el mismo punto no hace nada, ni Intro mantenido: caerían en la pantalla nueva.
 - **Teclado**: el foco empieza en «Seguir jugando». Las flechas van a lo que se ve en esa dirección (`nextFrom`): abajo, el mundo de debajo; a la derecha del
   mapa, «Hoy»; más abajo, la barra. `Intro` entra, `F` marca favorito, `Escape` quita el filtro o cierra «Hoy» en el móvil. Con el tabulador, un mundo y su estrella.
+- **La banda «¡Tu partida sigue en marcha!»** no sale si lo dice «Seguir jugando» (`yaDicho()`, `online/vuelta.js`). Si es de otra cosa (una sala del Trivial), la
+  pantalla le deja sitio abajo y no tapa nada.
+- **Letra grande**: hasta 74 rem de ancho, lo de abajo lleva el dibujo encima del nombre. Con letra grande y para dislexia a la vez, los rótulos van sin frase.
 - **Lo de todos los juegos**: al abrir el mapa, el menú de arriba pasa a ser `MAP` (`core/games.js`): Mapa, Colección, Tienda, Amigos y Perfil, y volver lleva al
-  mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. `lastGame()` no cambia por mirar el mapa. En la Tienda, lo que solo sirve en
+  mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. Desde logros, estadísticas o guías se vuelve al perfil. `lastGame()` no cambia por mirar el mapa ni Mis clases. En la Tienda, lo que solo sirve en
   el Trivial lo dice.
 - **Mando del profe**: en Mis clases, el botón «Destacar un juego» de cada clase (`views/mis-clases/juego-hoy.js`), también dentro de la clase. Se abre, se toca el
   juego y ya está, «Solo hoy». «Hasta mañana» y «Una semana» se eligen antes de tocar el juego. Para quitarlo, el mismo botón y «Quitar».

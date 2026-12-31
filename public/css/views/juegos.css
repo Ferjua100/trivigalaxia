@@ -1,7 +1,7 @@
 /* TriviGalaxia — el mapa de juegos (js/views/juegos.js, docs/MAPA-JUEGOS.md). Una pantalla entera sin desplazarse: arriba «Seguir jugando», en medio el
    mapa y «Hoy», abajo lo que es de todos los juegos. El tamaño de los mundos lo pone juegos/mapa.js: --lado, --pie (el rótulo), --celda y --nave. */
 .view.juegos {
-  position: relative; isolation: isolate; flex: 1 1 auto; display: grid; grid-template: auto minmax(13rem, 1fr) auto / minmax(0, 1fr); gap: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; padding: 0;
+  position: relative; isolation: isolate; flex: 1 1 auto; display: grid; grid-template: auto minmax(13rem, 1fr) auto / minmax(0, 1fr); gap: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; margin-bottom: calc(-1 * var(--sobre-vuelta, 0px)); padding: 0 0 var(--sobre-vuelta, 0px);
   overflow: hidden auto;
   background: radial-gradient(70% 75% at 10% 8%, rgba(120, 82, 235, .62), transparent 70%), radial-gradient(60% 70% at 62% 104%, rgba(30, 128, 190, .5), transparent 72%), radial-gradient(45% 60% at 100% 30%, rgba(170, 60, 130, .3), transparent 70%), linear-gradient(160deg, #211a6b, #182a72 55%, #123a63);
 }
@@ -142,6 +142,11 @@ button.mj-fila { cursor: pointer; } button.mj-fila:hover { background: #38419B; 
   :is(.large-text, .dyslexia) .mj-largo { display: none; } :is(.large-text, .dyslexia) .mj-corto { display: inline; }
   :is(.large-text, .dyslexia) .mj-filtros { gap: .25rem; } :is(.large-text, .dyslexia) .mj-filtro { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: .05rem; min-height: 0; padding: .15rem .3rem .2rem; font-size: .84rem; letter-spacing: 0; word-spacing: 0; } :is(.large-text, .dyslexia) .mj-filtro span { width: 1.6rem; }
 }
+/* con las dos letras a la vez no hay sitio para las frases: el nombre y el dibujo bastan, y el lector de pantalla las dice igual */
+@media (max-width: 100rem) {
+  .large-text.dyslexia .mj-rotulo__frase { display: none; } .large-text.dyslexia .mj-cinta { padding-inline: .4rem .5rem; font-size: .82rem; letter-spacing: 0; word-spacing: 0; } .large-text.dyslexia .es-grande .mj-rotulo b { font-size: 1.15rem; letter-spacing: 0; } .large-text.dyslexia .mj-hoy .inicio-profe .inicio-hw { min-height: 3rem; } .large-text.dyslexia .mj-hoy .inicio-manda { min-height: 3rem; } .large-text.dyslexia .mj-hoy .inicio-manda strong { font-size: 1.05rem; }
+  .large-text.dyslexia .mj-hoy :is(h2, .mj-hoy__cuerpo) { word-spacing: 0; } .large-text.dyslexia .mj-hoy .inicio-profe :is(strong, b) ~ span { display: none; }
+}
 /* ---------- tableta: «Hoy» debajo del mapa, a dos columnas ---------- */
 @media (max-width: 59.99rem) {
   .mj-arriba { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 1rem; } .mj-seguir { grid-row: 2; grid-column: 1 / -1; }
@@ -150,6 +155,13 @@ button.mj-fila { cursor: pointer; } button.mj-fila:hover { background: #38419B; 
   .mj-hoy__cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .mj-filas { display: contents; } .mj-hoy .inicio-profe:not([hidden]) { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mj-largo { display: none; } .mj-corto { display: inline; }
   .mj-abajo { gap: .5rem; padding-inline: 1rem; } .mj-comun { flex: 1; } .mj-comun__uno { flex: 1 1 auto; gap: .4rem; padding-inline: .45rem .6rem; } .mj-sorpresa { --btn-px: .7rem; --btn-fs: 1rem; }
+}
+/* con la letra grande, en la tableta y en el portátil estrecho: cada sitio con el dibujo encima, para que su nombre se lea entero */
+@media (max-width: 74rem) {
+  :is(.large-text, .dyslexia) .mj-boton .btn__label { display: none; }
+  :is(.large-text, .dyslexia) .mj-comun { flex: 1; gap: .35rem; } :is(.large-text, .dyslexia) .mj-comun__uno { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 0; padding: .2rem .45rem .25rem; text-align: center; }
+  :is(.large-text, .dyslexia) .mj-comun__dibujo { width: 1.7rem; height: 1.7rem; } :is(.large-text, .dyslexia) .mj-comun__uno b { font-size: .92rem; letter-spacing: 0; } :is(.large-text, .dyslexia) .mj-comun__uno:not([data-comun=tienda]) .mj-comun__texto > span { display: none; }
+  :is(.large-text, .dyslexia) .mj-comun__uno[data-comun=tienda] { flex-direction: row; gap: .35rem; text-align: left; } .large-text.dyslexia .mj-comun__texto > span { font-size: .8rem; letter-spacing: 0; }
 }
 /* ---------- móvil: abajo, la barra; «Hoy» es una hoja que se abre ---------- */
 @media (max-width: 39.99rem), (max-height: 30rem) {
@@ -163,14 +175,15 @@ button.mj-fila { cursor: pointer; } button.mj-fila:hover { background: #38419B; 
   .mj-arriba { grid-area: 1 / 1; } .view.juegos > .mj-centro { grid-area: 2 / 1; }
   .mj-comun { z-index: 5; grid-area: 4 / 1; gap: .3rem; padding: .3rem .5rem calc(var(--safe-b) + .45rem); background: rgba(12, 14, 52, .86); }
   .mj-comun__uno, .mj-comun__hoy { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: .05rem; min-height: 3.7rem; padding: .25rem .1rem; background: none; box-shadow: none; text-align: center; }
-  .mj-comun__dibujo { width: 2rem; height: 2rem; } .mj-comun__uno b { max-width: 100%; font-size: .88rem; } .mj-comun__texto { max-width: 100%; } .mj-comun__texto > span { display: none; } .mj-comun__uno[data-comun=tienda] .mj-comun__texto > span { display: flex; justify-content: center; font-size: .82rem; } .mj-comun__uno[data-comun=tienda] b { display: none; }
+  .mj-comun__dibujo { width: 2rem; height: 2rem; } .mj-comun__uno b { max-width: 100%; font-size: .88rem; } .mj-comun__texto { max-width: 100%; } .mj-comun__texto > span { display: none; } .mj-comun__uno[data-comun=tienda] .mj-comun__texto > span { display: flex; justify-content: center; gap: .15rem; font-size: .8rem; line-height: 1; }
+  :is(.large-text, .dyslexia) .mj-comun__uno[data-comun] { flex: 1 1 0; flex-direction: column; gap: .05rem; padding-inline: .05rem; text-align: center; } :is(.large-text, .dyslexia) .mj-comun__uno b { font-size: .84rem; } .large-text.dyslexia .mj-comun__uno b { font-size: .7rem; } .large-text.dyslexia .mj-comun__texto > span { font-size: .66rem; letter-spacing: 0; } .large-text.dyslexia .mj-comun__texto i { display: none; } .juegos .mj-comun__uno[data-comun=coleccion] { flex-grow: 1.3; }
   .mj-sorpresa { grid-area: 3 / 1; justify-self: center; --btn-h: max(2.8rem, 45px); margin-bottom: .4rem; }
   .view.juegos { grid-template-rows: auto minmax(13rem, 1fr) auto auto; }
 }
 /* móvil tumbado: todo en una franja */
 @media (min-width: 40rem) and (max-height: 30rem) {
   .mj-arriba { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: .2rem 0; } .mj-seguir { grid-row: 1; grid-column: 2; --btn-h: max(2.8rem, 45px); }
-  .view.juegos { grid-template-rows: auto minmax(11rem, 1fr) auto; } .mj-centro { padding-top: .2rem; } .mj-comun { grid-area: 3 / 1; padding-right: 11.5rem; padding-block: .1rem .2rem; } .mj-comun__uno, .mj-comun__hoy { flex-direction: row; gap: .3rem; min-height: max(2.9rem, 45px); } .mj-sorpresa { grid-area: 3 / 1; justify-self: end; align-self: center; z-index: 6; margin: 0 .6rem 0 0; } .mj-hoy { bottom: 3.6rem; max-height: calc(100% - 4rem); }
+  .view.juegos { grid-template-rows: auto minmax(11rem, 1fr) auto; } .mj-centro { padding-top: .85rem; } .mj-comun { grid-area: 3 / 1; padding-right: 11.5rem; padding-block: .1rem .2rem; } .mj-comun__uno, .mj-comun__hoy { flex-direction: row; gap: .3rem; min-height: max(2.9rem, 45px); } .mj-comun__uno b { font-size: .8rem; } html:not(.large-text) .mj-comun__uno[data-comun=tienda] { text-align: left; } .mj-sorpresa { grid-area: 3 / 1; justify-self: end; align-self: center; z-index: 6; margin: 0 .6rem 0 0; } .mj-hoy { bottom: 3.6rem; max-height: calc(100% - 4rem); }
 }
 
 .high-contrast .view.juegos { background: #000; } .high-contrast .view.juegos::before, .high-contrast .mj-rutas circle { display: none; }

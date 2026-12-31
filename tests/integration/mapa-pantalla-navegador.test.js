@@ -10,7 +10,7 @@ const FLAGS = JSON.stringify({ tutorialDone: true, onlineIntroSeen: true, classi
 const MORE = Array.from({ length: 11 }, (_, i) => ({ id: `extra${i}`, name: ['Torres de la Galaxia', 'Uno de Muchos', 'Otro Más Largo'][i % 3], art: ['torres', 'trivia', 'crosswords', 'classics'][i % 4], tags: [['solo', 'calculo'], ['amigos', 'palabras']][i % 2] }));
 
 async function monta(t) {
-  const srv = await startTableServer({ classics: 'real', crosswords: true }); t.after(() => srv.close());
+  const srv = await startTableServer({ classics: 'real', crosswords: true, timings: { scale: 1 } }); t.after(() => srv.close());
   const nora = await srv.registerUser({ username: 'Nora' }), profe = await newTeacher(srv), group = await newGroup(profe);
   srv.db.prepare('UPDATE users SET flags = ?, coins = 1240 WHERE id = ?').run(FLAGS, nora.id);
   assert.equal((await nora.client.post('/api/groups/join', { code: group.code })).status, 200);
@@ -136,4 +136,45 @@ test('el profe destaca un juego en dos clics y su clase lo ve al momento; quitar
   await page.locator('[data-act=juego-hoy]').click(); await page.locator('[data-act=quitar-juego]').click();
   await child.waitForFunction(() => !document.querySelector('.es-hoy')); assert.doesNotMatch(await child.locator('.mj-hoy').innerText(), /Hoy jugamos a/);
   assert.deepEqual([...child.fallos, ...page.fallos], []);
+});
+
+test('lo que va mal en clase: juego apagado con la partida en marcha, deberes que no son los primeros, red lenta y doble clic pausado', OPTS, async (t) => {
+  const { srv, nora, profe, group, entra } = await monta(t), leo = await srv.registerUser({ username: 'Leo' });
+  const page = await entra(nora); if (!page) return;
+  // doble clic pausado sobre el mundo en el que está aparcada la nave: se entra una vez y el segundo clic no cae en la pantalla nueva
+  const world = await page.locator('[data-focus-key=juego-trivia]').boundingBox(), spot = [world.x + world.width / 2, world.y + world.height / 2];
+  await page.mouse.click(...spot); await page.waitForTimeout(300); await page.mouse.click(...spot); await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(() => location.hash), '#/inicio');
+  // la estrella que se marca mientras llega un GET /api/me de antes no se apaga
+  await page.evaluate(() => { location.hash = '#/tienda'; }); await page.waitForSelector('.tienda-card');
+  await page.waitForFunction(() => performance.now() > 10_500);
+  let old = 0; await page.route('**/api/me?*', async (route) => { const response = await route.fetch(); await new Promise((done) => setTimeout(done, 1500)); await route.fulfill({ response }); old++; });
+  await page.evaluate(() => { location.hash = '#/juegos'; }); await page.mapa();
+  const star = page.locator('[data-id=crosswords] .mj-estrella'); await star.click();
+  for (let i = 0; i < 60 && !old; i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(300); assert.ok(old); assert.equal(await star.getAttribute('aria-pressed'), 'true'); await page.unroute('**/api/me?*');
+  // dos toques seguidos con la primera petición atascada: se guarda lo que se ve
+  let n = 0; await page.route('**/games-menu/favorites', async (route) => { if (!n++) await new Promise((done) => setTimeout(done, 700)); await route.continue(); });
+  await star.click(); await page.waitForTimeout(150); await star.click(); await page.waitForTimeout(1300);
+  assert.equal(await star.getAttribute('aria-pressed'), 'true'); assert.deepEqual(srv.services.gamesMenu.view(srv.services.users.requireById(nora.id)).favorites, ['crosswords']);
+  // los deberes de mañana mandan en su recuadro: los que tiene a medias, para más tarde, los dice «Seguir jugando»
+  const later = await sendHomework(srv, profe, group, { title: 'Para luego', dueIn: 6 }); await sendHomework(srv, profe, group, { title: 'Para mañana', dueIn: 1 });
+  assert.equal((await nora.client.post('/api/games', { mode: 'homework', homeworkId: later.id })).status, 200);
+  await page.reload(); await page.mapa(); assert.match(await page.locator('.mj-seguir').innerText(), /Seguir jugando\s+Trivial · deberes a medias/);
+  // una mesa en marcha y el profe apaga los Clásicos: el botón grande entra igual, y la banda no tapa la tienda
+  await srv.connect(nora); await srv.connect(leo); const code = await srv.play(nora, [leo], { game: 'raya' });
+  srv.services.control.update(null, { modes: { classics: false } });
+  await page.reload(); await page.mapa(); assert.match(await page.locator('.mj-seguir').innerText(), /Tu mesa/); assert.equal(await page.locator('[data-id=classics]').count(), 0);
+  await page.waitForTimeout(500); assert.equal(await page.locator('.onglobal-mesa').count(), 0); assert.deepEqual(await estorbos(page), []);
+  await page.locator('.mj-seguir').click(); await page.waitForFunction((path) => location.hash === path, `#/clasicos/mesa/${code}`);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('el profe ve y quita lo destacado aunque el juego esté apagado, y mirar sus clases no cuenta como jugar', OPTS, async (t) => {
+  const { srv, profe, group, entra } = await monta(t), page = await entra(profe, '#/mis-clases'); if (!page) return;
+  assert.equal((await profe.client.put(`/api/games-menu/featured/${group.id}`, { gameId: 'classics', days: 7 })).status, 200); srv.services.control.update(null, { modes: { classics: false } });
+  await page.reload(); await page.waitForSelector('[data-act=juego-hoy].esta-puesto'); assert.match(await page.locator('[data-act=juego-hoy]').innerText(), /Destacado: Clásicos\s+Ahora está apagado/);
+  await page.locator('[data-act=juego-hoy]').click(); await page.locator('[data-act=quitar-juego]').click(); await page.waitForSelector('[data-act=juego-hoy]:not(.esta-puesto)');
+  await page.evaluate(() => { location.hash = '#/juegos'; }); await page.mapa(); assert.match(await page.locator('.mj-seguir').innerText(), /Empieza por aquí/);
+  assert.deepEqual(page.fallos, []);
 });

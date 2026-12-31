@@ -7,7 +7,7 @@ import { CONTROL } from './constants.js';
  * `tags`: sus filtros. `inside`: lo que también encuentra la lupa, además del nombre.
  */
 const CATALOG = Object.freeze([
-  { id: 'trivia', mode: null, base: true, tags: ['solo', 'amigos', 'preguntas'], inside: ['preguntas', 'planetas', 'campaña', 'reto diario', 'contrarreloj', 'supervivencia', 'escalera estelar', 'el gran viaje', 'torneo', 'repaso'] },
+  { id: 'trivia', mode: null, base: true, tags: ['solo', 'amigos', 'preguntas'], inside: ['trivial', 'preguntas', 'planetas', 'campaña', 'reto diario', 'contrarreloj', 'supervivencia', 'escalera estelar', 'el gran viaje', 'torneo', 'repaso'] },
   { id: 'crosswords', mode: 'crosswords', base: true, tags: ['solo', 'amigos', 'palabras'], inside: ['palabras', 'mapas', 'crucigrama diario', 'mensajes secretos'] },
   { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'] },
   // Se da de alta solo, cuando su rama añada el interruptor: hasta entonces, ni el servidor ni el mapa saben de él.

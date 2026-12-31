@@ -23,7 +23,7 @@ function untilText(lastDay) {
 export function FeaturedGame(ctx) {
   let classes = null;
   const painters = new Map();
-  const of = (id) => { const f = classes?.find((c) => String(c.groupId) === String(id))?.featured; return f && gameAvailable(f.gameId) ? f : null; };
+  const of = (id) => { const f = classes?.find((c) => String(c.groupId) === String(id))?.featured; return f && gameById(f.gameId) ? { ...f, off: !gameAvailable(f.gameId) } : null; };      // apagado, sigue puesto: vuelve al encenderlo, así que se dice y se puede quitar
   const css = useCss('/css/views/juego-hoy.css');
   const paint = () => { for (const fn of painters.values()) fn(); };
   function take(next) {
@@ -47,7 +47,7 @@ export function FeaturedGame(ctx) {
     const games = h('div.jh-juegos', availableGames().map(({ id, name }, i) => {
       const art = h('span', { aria: { hidden: 'true' } }), look = worldOf(id), on = now?.gameId === id;
       draw(art, id);
-      return h('button.jh-juego', { type: 'button', aria: { pressed: String(on) }, dataset: { juego: id, ...((now ? on : !i) && { autofocus: '' }) }, style: { '--borde': look.edge, '--fondo': look.fill }, 'on:click': () => pick(id) }, art, h('b', name));
+      return h('button.jh-juego', { type: 'button', aria: { pressed: String(on) }, dataset: { juego: id, ...((now && !now.off ? on : !i) && { autofocus: '' }) }, style: { '--borde': look.edge, '--fondo': look.fill }, 'on:click': () => pick(id) }, art, h('b', name));
     }));
     const dialog = openModal({
       title: '¿A qué jugáis hoy?', size: 'lg', class: 'jh-ventana',
@@ -64,7 +64,7 @@ export function FeaturedGame(ctx) {
         const now = of(group.id), pic = now?.gameId ?? 'ico-profe';
         el.hidden = !classes || availableGames().length < 2;
         title.textContent = now ? `Destacado: ${gameById(now.gameId).name}` : 'Destacar un juego';
-        sub.textContent = now ? untilText(now.lastDay) : 'En el mapa de sus alumnos';
+        sub.textContent = now?.off ? 'Ahora está apagado: no lo ven' : now ? untilText(now.lastDay) : 'En el mapa de sus alumnos';
         act.textContent = now ? 'Cambiar' : 'Elegir'; el.classList.toggle('esta-puesto', !!now);
         if (pic !== shown) { shown = pic; draw(art, pic); }
       });

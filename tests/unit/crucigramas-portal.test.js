@@ -58,12 +58,16 @@ test('se entra a elegir solo si hay más de un juego', () => {
 
 test('sin haber elegido juego, lo compartido lleva el menú del mapa y vuelve a él', () => {
   assert.equal(games.currentGame(), games.MAP);
-  for (const to of ['/inicio', '/online', '/perfil']) assert.equal(games.backPath(to), '/juegos', to);
+  for (const to of ['/inicio', '/online']) assert.equal(games.backPath(to), '/juegos', to);
+  const before = globalThis.location;
+  for (const [hash, to] of [['#/coleccion', '/juegos'], ['#/coleccion?tipo=emotes', '/juegos'], ['#/logros', '/perfil'], ['#/estadisticas', '/perfil']]) { globalThis.location = { hash }; assert.equal(games.backPath('/perfil'), to, `de ${hash}`); }
+  globalThis.location = before;
   assert.equal(games.playPath(), '#/juegos');
   for (const item of games.MAP.nav) { const r = routes.find((x) => `#${x.path}` === item.href); assert.ok(r && !r.game, `${item.href}: el menú del mapa lleva solo lo que es de todos`); assert.ok(r.name === item.id || r.nav === item.id || r.name === 'juegos', item.href); }
   games.setGame('trivia'); games.setGame(games.MAP.id);
   assert.equal(games.currentGame(), games.MAP, 'al volver al mapa, otra vez el suyo');
   assert.equal(games.lastGame(), 'trivia', 'y el último juego sigue siendo el que era');
+  games.setGame('crosswords', { played: false }); assert.equal(games.lastGame(), 'trivia', 'mirarlo sin jugar no cuenta'); games.setGame(games.MAP.id);
   meta(CW, ['crosswords']);
   assert.equal(games.currentGame().id, 'trivia', 'con un solo juego no hay mapa');
 });

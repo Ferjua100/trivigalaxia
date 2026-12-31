@@ -15,6 +15,8 @@ import { starfield } from '/js/fx/starfield.js';
 import { Badge, Button, toast } from '/js/ui/index.js';
 import { avatarEl, icon, logoEl } from '/js/art/index.js';
 import { draw, warm, worldOf } from '/js/art/mapa/mundos.js';
+import { GAME_NAME } from '/shared/constants.js';
+import { yaDicho } from '/js/online/vuelta.js';
 import { menuFilters, menuGame, menuSearchOn, featuredNow } from '../../../shared/games-menu.js';
 import { homeworkCss } from './inicio/deberes.js';
 import { installNavBadges } from './inicio/comun.js';
@@ -54,10 +56,10 @@ export default async function juegos(ctx) {
   const voice = h('p.sr-only', { role: 'status' }), say = (text) => { voice.textContent = text; };
 
   /* ---------- entrar en un juego: la nave va, y mientras tanto se baja su pantalla ---------- */
-  let leaving = false;
+  let leaving = false, lastTap = null;
   async function travel(id, path, enter) {
     if (leaving || mapa.busy) return;
-    leaving = true;
+    leaving = true; oneClick(lastTap);
     ctx.sfx.play('clickBig');
     if (path) router.preload(path);
     try { if (await mapa.fly(id) && !ctx.signal.aborted) await enter(); } finally { ctx.timeout(() => { leaving = false; mapa.rest(); }, 600); }
@@ -72,8 +74,9 @@ export default async function juegos(ctx) {
     'on:click': () => (keep.solo ? travel(keep.gameId, null, () => resumeGame(ctx, { from: '/inicio' })) : keep.to ? travel(keep.gameId, keep.to, () => ctx.navigate(keep.to)) : go(keep.gameId)),
   }, h('span.btn__face', keepArt, h('span.mj-seguir__texto', keepTitle, keepText), h('span.mj-seguir__play', { aria: { hidden: 'true' } }, icon('jugar', { size: null }))));
   function paintKeep() {
-    const next = keepOf(notices(), { available: gameAvailable, last: lastGame(), told: hoy.tells() });
+    const next = keepOf(notices(), { available: gameAvailable, last: lastGame(), told: hoy.tells(notices().soloGame) });
     if (next.gameId !== keep?.gameId) draw(keepArt, next.gameId);
+    yaDicho(next.code ?? null);        // la banda «¡Tu partida sigue en marcha!» diría lo mismo encima de la tienda
     keep = next; keepTitle.textContent = next.title; keepText.textContent = next.text;
   }
 
@@ -83,11 +86,24 @@ export default async function juegos(ctx) {
     const { favorites = [], fresh = [] } = menu(), featured = me.isTeacher ? null : featuredNow(notices(), gameAvailable);
     return availableGames().map(({ id, name }) => ({ id, name, line: lineOf(id), fresh: fresh.includes(id), starred: favorites.includes(id), ribbon: featured?.gameId === id }));
   };
+  const wanted = new Map(), saving = new Set();       // lo que ha marcado aquí: manda sobre un GET /api/me que saliera antes y llegue después
+  /** Pone en los avisos lo que ha marcado. true si había algo que cambiar (y entonces ya se ha vuelto a pintar). */
+  function keepStars() {
+    const m = menu(), favs = m.favorites ?? [], late = [...wanted].filter(([id, on]) => favs.includes(id) !== on);
+    if (!late.length) return false;
+    store.patch('meta', { notices: { ...notices(), gamesMenu: { ...m, favorites: [...favs.filter((id) => wanted.get(id) !== false), ...late.filter(([, on]) => on).map(([id]) => id)] } } });
+    return true;
+  }
   async function star(id, on) {
-    const set = (yes) => { const m = menu(), rest = (m.favorites ?? []).filter((other) => other !== id); store.patch('meta', { notices: { ...notices(), gamesMenu: { ...m, favorites: yes ? [...rest, id] : rest } } }); };
-    ctx.sfx.play(on ? 'pop' : 'click'); set(on);
+    ctx.sfx.play(on ? 'pop' : 'click'); wanted.set(id, on); keepStars();
     if (on) mapa.hop(id);
-    try { await ctx.api.put('/games-menu/favorites', { gameId: id, on }); } catch (e) { set(!on); toast.error(e?.isNetwork ? 'Sin conexión no se ha podido guardar.' : ctx.api.messageOf(e), { id: 'favorito' }); }
+    if (saving.has(id)) return;                       // dos toques seguidos: de uno en uno, para que mande el último
+    saving.add(id);
+    let sent = null;
+    try { while (sent !== wanted.get(id)) await ctx.api.put('/games-menu/favorites', { gameId: id, on: sent = wanted.get(id) }); } catch (e) {
+      wanted.set(id, !sent); keepStars(); wanted.delete(id);
+      toast.error(e?.isNetwork ? 'Sin conexión no se ha podido guardar.' : ctx.api.messageOf(e), { id: 'favorito' });
+    } finally { saving.delete(id); }
   }
   const chips = h('div.mj-filtros', { role: 'group', aria: { label: 'Enseñar solo algunos juegos' }, hidden: true });
   let picked = null, chipKey = '';
@@ -148,7 +164,7 @@ export default async function juegos(ctx) {
   }
 
   /* ---------- pintar ---------- */
-  const el = h('section.juegos', { 'on:focusin': (ev) => ev.target.closest('.mj-mapa.corre .mj-mundo')?.scrollIntoView({ block: 'nearest' }) });
+  const el = h('section.juegos', { 'on:pointerdown': (ev) => { lastTap = ev; }, 'on:keydown': (ev) => { if (ev.key === 'Enter') { lastTap = null; if (ev.repeat) ev.preventDefault(); } }, 'on:focusin': (ev) => ev.target.closest('.mj-mapa.corre .mj-mundo')?.scrollIntoView({ block: 'nearest' }) });
   function paint() {
     if (ids().length < 2) return;
     hoy.paint(todayOf(notices(), { modeOn: control.modeOn, available: gameAvailable, isTeacher: me.isTeacher }));
@@ -159,7 +175,7 @@ export default async function juegos(ctx) {
   }
   el.append(
     h('header.mj-arriba',
-      h('div.mj-marca', h('span.mj-logo', logoEl({ size: null, variant: 'horizontal', title: 'TriviGalaxia' })), h('h1', h('small', `¡Hola, ${me.username}!`), '¿A qué jugamos hoy?')),
+      h('div.mj-marca', h('span.mj-logo', logoEl({ size: null, variant: 'horizontal', title: GAME_NAME })), h('h1', h('small', `¡Hola, ${me.username}!`), '¿A qué jugamos hoy?')),
       keepBtn,
       h('div.mj-acciones', searchBtn,
         me.isTeacher ? null : Button({ label: 'Código', ariaLabel: 'Tengo un código', icon: 'llave', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__code', onClick: () => ctx.navigate('/unirse'), attrs: { 'data-focus-key': 'juegos-codigo' } }),
@@ -169,7 +185,8 @@ export default async function juegos(ctx) {
   paint();
 
   hoy.load().then(() => { if (!ctx.signal.aborted) paint(); });       // sin conexión se queda con lo que se sabía
-  ctx.onCleanup(store.subscribe('meta', paint));
+  ctx.onCleanup(store.subscribe('meta', () => { if (!keepStars()) paint(); }));
+  ctx.onCleanup(() => yaDicho(null));
   ctx.onCleanup(store.subscribe('me', () => { if (session.me) paintCommon(); }));
   // el profe apaga un juego con esta pantalla abierta: si solo queda uno, no hay nada que elegir
   onControl(ctx, () => {
@@ -204,6 +221,20 @@ export default async function juegos(ctx) {
       greetNewDay(ctx).catch(() => {}).then(refocus);
     },
   };
+}
+
+/**
+ * Quien hace doble clic, o deja Intro apretado, entra una vez: lo que venga detrás caería en la pantalla que se acaba de abrir. `tap`: dónde ha
+ * tocado, o null si ha sido con el teclado.
+ */
+function oneClick(tap) {
+  const until = performance.now() + 700;
+  const click = (ev) => { if (tap && ev.detail && performance.now() < until && Math.hypot(ev.clientX - tap.clientX, ev.clientY - tap.clientY) < 24) stop(ev); };
+  const key = (ev) => { if (ev.key === 'Enter' && ev.repeat) stop(ev); else done(); };
+  const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+  const done = () => { removeEventListener('click', click, true); for (const type of ['keydown', 'keyup']) removeEventListener(type, key, true); };
+  addEventListener('click', click, true); for (const type of ['keydown', 'keyup']) addEventListener(type, key, true);
+  if (tap) setTimeout(done, 700);
 }
 
 /** Mientras se esperaba a los avisos, quizá ya se iba a otra parte (`?volver=`, un código pendiente…). */

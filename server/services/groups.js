@@ -137,12 +137,16 @@ export default function createGroupsService(ctx) {
     });
   }
 
+  const memberIds = (groupId) => sql.memberIds.all(groupId).map((row) => row.id);
+
   /** Borra el grupo con sus deberes e intentos (en cascada). Lo ganado por los alumnos se conserva. */
   function remove(teacherId, groupId) {
     requireOwned(teacherId, groupId);
     ctx.services.chessTournamentRecords?.groupRemoved?.(groupId);      // sus torneos de ajedrez sin acabar se terminan: sin clase, cualquiera con el código podría entrar
+    const ids = memberIds(groupId);
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
     classmatesGone(groupId);
+    ctx.services.gamesMenu?.classesChanged(ids);
   }
 
   // ───────────────────────── alumnos (profe) ─────────────────────────
@@ -195,6 +199,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    ctx.services.gamesMenu?.classesChanged([userId]);
   }
 
   // ───────────────────────── visto bueno (docs/CRUCIGRAMAS.md §12.1) ─────────────────────────
@@ -280,6 +285,7 @@ export default function createGroupsService(ctx) {
       return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: messagesOn() };
     });
     if (messagesOn()) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
+    ctx.services.gamesMenu?.classesChanged([user.id]);
     return group;
   }
 
@@ -290,6 +296,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    ctx.services.gamesMenu?.classesChanged([userId]);
   }
 
   /** `waiting`: aún no tiene el visto bueno para escribir con sus palabras. Con los mensajes apagados no se le dice nada: no hay qué esperar. */
@@ -298,7 +305,7 @@ export default function createGroupsService(ctx) {
   return {
     list, create, update, renewCode, remove, requireOwned,
     members, requireMember, setAlias, removeMember, approve, waiting,
-    memberIds: (groupId) => sql.memberIds.all(groupId).map((row) => row.id),
+    memberIds,
     previewJoin, join, leave, ofStudent,
   };
 }

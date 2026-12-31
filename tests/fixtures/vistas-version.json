@@ -189,7 +189,7 @@
     "/js/online/tables-client.js": ["tables"],
     "/js/online/tournament-client.js": ["tournaments"],
     "/js/online/tournament-global.js": ["initTournamentGlobal"],
-    "/js/online/vuelta.js": ["deTorneo","olvida","volver"],
+    "/js/online/vuelta.js": ["deTorneo","olvida","volver","yaDicho"],
     "/js/ui/button.js": ["BUTTON_SIZES","BUTTON_VARIANTS","BackButton","Button","IconButton","LinkButton","PlayButton"],
     "/js/ui/chrome.js": ["chrome"],
     "/js/ui/clock-face.js": ["HALF","LONG_AT","SHORT_AT","clockArt","colon","dialArt","dialSvg","digit","hubArt","longHand","pair","polar","screen","shortHand"],

@@ -52,7 +52,7 @@ test('Clásicos sale en el portal solo si el servidor lo tiene y nadie lo ha apa
 test('«Seguir jugando» enseña la mesa a medias, y se vuelve a ella', () => {
   assert.equal(keepOf({ classics: null }).gameId, 'trivia');
   assert.equal(keepOf({ classics: { games: ['cards'], table: null } }).gameId, 'trivia');
-  assert.deepEqual(keepOf({ classics: { games: ['cards'], table: { code: 'KM7RT', game: 'cards' } } }), { gameId: 'classics', title: 'Seguir jugando', text: 'Tu mesa: La Última Carta', to: '/clasicos/mesa/KM7RT' });
+  assert.deepEqual(keepOf({ classics: { games: ['cards'], table: { code: 'KM7RT', game: 'cards' } } }), { gameId: 'classics', title: 'Seguir jugando', code: 'KM7RT', text: 'Tu mesa: La Última Carta', to: '/clasicos/mesa/KM7RT' });
   assert.deepEqual(roomTarget({ code: 'KM7RT', game: 'classics' }), ['/clasicos/mesa/:code', { params: { code: 'KM7RT' } }]);
 });
 

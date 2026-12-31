@@ -112,7 +112,7 @@ function noteVisit({ path, route: { game } }) {
 
 router.onChange((info) => {
   closeAllModals();
-  if (session.authed) { setGame(info.name === 'juegos' ? MAP.id : info.route.game); noteVisit(info); }   // antes que el menú, que es el de ese juego
+  if (session.authed) { setGame(info.name === 'juegos' ? MAP.id : info.route.game, { played: !CLASSROOM.test(info.path) }); noteVisit(info); }   // antes que el menú, que es el de ese juego
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);

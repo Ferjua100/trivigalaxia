@@ -126,6 +126,17 @@ test('se quita solo: hoy, hasta mañana o una semana, y nunca más', async (t) =
   assert.equal(srv.db.prepare('SELECT COUNT(*) FROM class_featured_games').pluck().get(), 1, 'al poner otro se limpian los caducados');
 });
 
+test('entrar en una clase, salir, que le echen o que la borren: lo destacado se pone y se quita al momento', async (t) => {
+  const srv = await start(t), profe = await newTeacher(srv), group = await newGroup(profe), other = await newGroup(profe, { name: '4.º A' }), ana = await newStudent(srv, group);
+  await ok(put(profe, group, { gameId: 'classics' })); await ok(put(profe, other, { gameId: 'trivia' }));
+  const ws = await srv.connectWs({ client: ana.client }), told = async (ids) => { await ws.waitFor('games_featured', { where: (msg) => msg.featured.map(({ groupId }) => groupId).sort().join() === ids.sort().join() }); ws.messages.length = 0; };
+  assert.equal((await ana.client.post('/api/groups/join', { code: other.code })).status, 200); await told([group.id, other.id]);
+  await ok(profe.client.delete(`/api/groups/${other.id}/members/${ana.id}`)); await told([group.id]);
+  assert.equal((await ana.client.post('/api/groups/join', { code: other.code })).status, 200); await told([group.id, other.id]);
+  assert.ok((await profe.client.delete(`/api/groups/${group.id}`)).status < 300); await told([other.id]);
+  assert.ok((await ana.client.delete(`/api/groups/mine/${other.id}`)).status < 300); await told([]);
+});
+
 const { TG_PUBLICADA } = process.env;
 test('nueva → publicada → nueva con los mismos datos: la publicada funciona y al volver sigue todo', { skip: !TG_PUBLICADA && 'sin TG_PUBLICADA' }, async (t) => {
   const older = await import(new URL('tests/helpers.js', `file://${TG_PUBLICADA}/`)), dir = mkdtempSync(join(tmpdir(), 'tg-mapa-')), config = { DATA_DIR: dir };

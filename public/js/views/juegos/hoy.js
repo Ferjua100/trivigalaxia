@@ -4,7 +4,7 @@
 //   const hoy = TodayPanel(ctx, { onGame(id), onPrize() });
 //   hoy.paint(filas); hoy.load(); hoy.count      cuántas cosas quedan por hacer (para el número del botón del móvil)
 //   hoy.open() · hoy.close()                     la hoja del móvil; en el portátil no hacen nada
-//   hoy.tells()                                  ¿ya dicen los deberes lo que hay a medias?
+//   hoy.tells(notices.soloGame)                  ¿hablan los deberes de lo que hay a medias?
 
 import { h } from '/js/core/dom.js';
 import { icon } from '/js/art/index.js';
@@ -44,6 +44,7 @@ export function TodayPanel(ctx, { onGame, onPrize, onToggle }) {
   }
   /** Lo que no cabe en la columna se quita por abajo: siempre es lo menos urgente, y está también dentro de su juego. En la hoja se desplaza. */
   function fit() {
+    if (!sheet()) close();        // se ha girado o ensanchado la pantalla con la hoja abierta: ya está siempre a la vista
     const items = [...after.children];
     for (const li of items) li.hidden = false;
     if (sheet()) return;
@@ -59,7 +60,7 @@ export function TodayPanel(ctx, { onGame, onPrize, onToggle }) {
   function close() { if (!el.classList.contains('esta-abierta')) return false; el.classList.remove('esta-abierta'); document.removeEventListener('click', away, true); onToggle(false); return true; }
   ctx.onCleanup(() => document.removeEventListener('click', away, true));
   return {
-    el, paint, open, close, fit, tells: () => homework.tells(),
+    el, paint, open, close, fit, tells: (solo) => homework.tells(solo),
     async load() { await Promise.allSettled([homework.load(), teacher.load()]); fit(); },
     get count() { return rows.filter((r) => !r.done).length + (homework.el.classList.contains('has-work') && !homework.el.hidden ? 1 : 0); },
   };

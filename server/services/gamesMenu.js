@@ -101,8 +101,8 @@ export default function createGamesMenuService(ctx) {
   }
 
   /** A los alumnos conectados, lo suyo entero: la pantalla no tiene que pedir nada, y son todos a la vez. */
-  function tell(groupId) {
-    for (const id of ctx.services.groups.memberIds(groupId)) {
+  function tell(groupId, ids = ctx.services.groups.memberIds(groupId)) {
+    for (const id of ids) {
       if (ctx.gateway.isUserOnline(id)) ctx.gateway.sendToUser(id, { t: 'games_featured', featured: featuredOf({ id }) });
     }
   }
@@ -124,10 +124,13 @@ export default function createGamesMenuService(ctx) {
     return classes(teacher);
   }
 
+  /** Esos alumnos han entrado en una clase o ya no están en ella: lo destacado se pone o se quita al momento. */
+  const classesChanged = (ids) => tell(null, ids);
+
   function init() {
     noteArrivals();
     ctx.registry.addMeNotice('gamesMenu', view);
   }
 
-  return { init, view, setFavorite, visit, classes, feature, unfeature };
+  return { init, view, setFavorite, visit, classes, feature, unfeature, classesChanged };
 }

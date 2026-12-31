@@ -4,7 +4,7 @@
 //   import { GAMES, gameById, availableGames, currentGame, setGame, gameHome, entryPath } from '/js/core/games.js';
 //   availableGames()     los que se pueden jugar ahora: ni apagados por el profe ni sin contenido en este servidor
 //   currentGame()        el juego en el que se está, o MAP si aún no se ha elegido: manda en el menú y en adónde vuelve «atrás» desde lo compartido
-//   setGame('trivia')    lo pone app.js al abrir una ruta de un juego (o MAP.id, al abrir el mapa); las compartidas (tienda, perfil, logros…) no lo cambian
+//   setGame('trivia', { played })   lo pone app.js al abrir una ruta de un juego (o MAP.id, al abrir el mapa); las compartidas (tienda, perfil, logros…) no lo cambian
 //   gameHome()           '/inicio', '/crucigramas'… o '/juegos', si se viene del mapa
 //   playPath()           a dónde lleva «¡A jugar!» desde lo compartido ('#/jugar' o '#/crucigramas')
 //   entryPath()          adónde se va al entrar sin destino: a elegir juego, o al único que haya
@@ -64,10 +64,11 @@ export function currentGame() {
   return availableGames().length > 1 ? MAP : GAMES[0];      // con un solo juego no hay mapa
 }
 const placeById = (id) => (id === MAP.id ? MAP : gameById(id));
-export function setGame(id) {
+/** `played: false`: es de ese juego, pero mirarlo no es jugar (Mis clases): no queda como el último. */
+export function setGame(id, { played = true } = {}) {
   const game = placeById(id);
   if (!game) return;
-  if (game !== MAP) remember(id);
+  if (game !== MAP && played) remember(id);
   if (game === current) return;
   current = game;
   try { sessionStorage.setItem(KEY, id); } catch { /* modo privado */ }
@@ -90,7 +91,9 @@ export const gameHome = () => currentGame().home;
 /** A dónde lleva un «¡A jugar!» desde lo compartido (misiones, logros…): a jugar al juego en el que se está. */
 export const playPath = () => (currentGame() === GAMES[0] ? '#/jugar' : `#${gameHome()}`);
 export const entryPath = () => { const list = availableGames(); return list.length > 1 ? '/juegos' : list[0].home; };
-export const backPath = (to) => (to === '/perfil' && currentGame() === MAP ? MAP.home : to === GAMES[0].home ? gameHome() : to === GAMES[0].online ? currentGame().online : to);
+/** La colección se abre desde el perfil o, sin haber elegido juego, desde el mapa. Lo demás del perfil (logros, estadísticas, guías) vuelve siempre a él. */
+const fromMap = () => currentGame() === MAP && /^#\/coleccion(\?|$)/.test(globalThis.location?.hash ?? '');
+export const backPath = (to) => (to === '/perfil' && fromMap() ? MAP.home : to === GAMES[0].home ? gameHome() : to === GAMES[0].online ? currentGame().online : to);
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */

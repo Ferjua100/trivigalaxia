@@ -3,7 +3,7 @@
 //
 //   const deberes = HomeworkStrip(ctx, { onChange: (visible) => … });
 //   main.append(deberes.el);  deberes.load();  deberes.paint();      // load: GET /assignments/mine · paint: con los avisos de /api/me
-//   deberes.tells()                                                  // ¿ya dice lo de los deberes a medias? (entonces sobra «a medias» en otro sitio)
+//   deberes.tells(notices.soloGame)                                  // ¿habla de esos deberes a medias? (entonces sobra «a medias» en otro sitio)
 //
 // Solo sale si el jugador está en alguna clase. Se recuerda en el dispositivo (por jugador) para pintarlo desde el primer momento y que la
 // pantalla no dé un salto cuando llega la respuesta. Lleva siempre su cara y su nombre: en casa la tableta es de varios.
@@ -84,5 +84,6 @@ export function HomeworkStrip(ctx, { onChange } = {}) {
     paint();
   }
   for (const type of ['homework_new', 'assignment_new', 'assignment_feedback']) ctx.onCleanup(rc.on(type, () => ctx.timeout(() => load().catch(() => {}), type === 'homework_new' ? 0 : Math.random() * 5000)));     // les llega a la vez a toda la clase
-  return { el, paint, load, tells: () => !el.hidden && !!data };
+  const about = (solo, card) => !!card && (card.kind === 'path' ? card.id === solo?.assignmentId : card.id === solo?.homeworkId);
+  return { el, paint, load, tells: (solo) => !el.hidden && about(solo, strip?.card) };
 }

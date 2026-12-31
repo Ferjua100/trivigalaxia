@@ -2,7 +2,7 @@
 // Solo cuentas con los avisos de GET /api/me: sin DOM ni servidor (tests/unit/crucigramas-portal.test.js).
 //
 //   todayOf(notices, { modeOn, available, isTeacher })    lo que hay para hoy, de lo que más importa a lo que menos: [{ id, icon | game, title, text, go, to | gameId, done }]
-//   keepOf(notices, { available, last, told })            el botón grande: { gameId, title, text, to | solo }. `told`: los deberes ya dicen lo que hay a medias
+//   keepOf(notices, { available, last, told })            el botón grande: { gameId, title, text, to | solo, code }. `told`: los deberes ya dicen lo que hay a medias
 //   openPath('trivia', me)                                adónde se va al entrar en un mundo
 //   HALF_DONE[modo]                                       «una partida rápida», «unos deberes»… para «Tienes ___ a medias»
 
@@ -36,8 +36,8 @@ export function todayOf(notices, { modeOn = () => true, available = () => true, 
 
 const TABLES = { cards: 'La Última Carta', chess: 'Ajedrez', draw: 'Dibuja y adivina' };
 const HALF = {
-  tournament: ({ code }) => ({ text: 'Tu torneo de ajedrez', to: `/ajedrez/torneo/${code}` }),
-  table: ({ code, game }) => ({ text: `Tu mesa: ${TABLES[game] ?? 'Clásicos'}`, to: `/clasicos/mesa/${code}` }),
+  tournament: ({ code }) => ({ code, text: 'Tu torneo de ajedrez', to: `/ajedrez/torneo/${code}` }),
+  table: ({ code, game }) => ({ code, text: `Tu mesa: ${TABLES[game] ?? 'Clásicos'}`, to: `/clasicos/mesa/${code}` }),
   solo: ({ mode }) => ({ text: `Trivial · ${halfDone(mode).toLowerCase().replace('campaña', 'Campaña')}`, solo: true }),
   crossword: ({ play, rowsDone, rows }) => ({ text: rows ? `Crucigramas · ${rowsDone} de ${rows} palabras` : 'Crucigramas · uno a medias', to: `/crucigramas/jugar/${play}` }),
 };

@@ -240,7 +240,7 @@ test('el poder que se lanza a mano: sale al acertar, y al fallar se dice que no 
   const contesta = async (n, que) => { await page.locator('.tp-op__opcion').first().waitFor(); await page.keyboard.press(String(n)); await page.locator('.tp-op[data-fin]').waitFor(); assert.match(await final.innerText(), que); };
   await page.waitForFunction(() => !document.querySelector('.es-cuenta') && [...document.querySelectorAll('.tp-carta:not(.es-cara)')].some((b) => /Reina/.test(b.textContent)));
   await reina.click(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await contesta(1, /Sale con más fuerza/);
+  await contesta(1, /Sale con mucha más fuerza/);
   await poder.waitFor(); await page.keyboard.press('5'); await contesta(2, /Era 6\. Esta vez el poder no sale/); await page.locator('.tp-op .tp-boton').click();
   await page.locator('.tp-poder:disabled').waitFor();      // descansa la mitad, y otra vez
   await poder.waitFor(); await page.keyboard.press('5'); await contesta(1, /Lanza su poder/);

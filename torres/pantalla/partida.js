@@ -13,7 +13,7 @@ import { crearMesa } from './mesa.js';
 import { crearOperacion } from './operacion.js';
 import { crearSonido } from './sonido.js';
 
-const LENTO = 0.25, FINAL_MS = 2600, CADA = 3;       // mientras se contesta, el tiempo del campo va cuatro veces más despacio
+const LENTO = 0.25, FINAL_MS = 2600;       // mientras se contesta, el tiempo del campo va cuatro veces más despacio
 const PRISA_MS = 8000;                                // lo que se esperan los dibujos: pasado eso se juega, y ya irán llegando
 
 /** Los dibujos sin los que no se empieza: el campo, las torres y la mano. Los demás se piden a la vez, sin esperarlos. */
@@ -28,7 +28,7 @@ function dibujos(motor, config, torres) {
 }
 
 export async function montarPartida(el, o, datos, preguntas) {
-  const { content, frases } = datos, config = configurar(datos, o), motor = empezar(config), st = motor.state, yo = motor.addController(createLocalPlayerController({ side: 0 }));
+  const { content, frases } = datos, config = configurar(datos, o), motor = empezar(config), st = motor.state, premio = st.rules.mathBonus, yo = motor.addController(createLocalPlayerController({ side: 0 }));
   // mis torres, siempre las azules de casa; las de la máquina, las del campo
   const torres = ['tower_aprendices', config.arena.towerSkin].map((id) => content.cosmeticsById[id]);
   let t = 0; await Promise.race([dibujos(motor, config, torres), new Promise((si) => { t = setTimeout(si, PRISA_MS); })]); clearTimeout(t);
@@ -68,7 +68,7 @@ export async function montarPartida(el, o, datos, preguntas) {
     if (si === null) return;
     if (!si) { mal++; return; }
     mesa.acierto(++bien);
-    if (bien % CADA === 0) { yo.send('bonusElixir', { amount: st.rules.mathBonus?.elixir ?? 2 }); mesa.aviso('¡3 aciertos! Energía de regalo', 1800, 'es-bien'); sonar('levelUp'); }
+    if (bien % premio.every === 0) { yo.send('bonusElixir', { amount: premio.elixir }); mesa.aviso(`¡${premio.every} aciertos! Energía de regalo`, 1800, 'es-bien'); sonar('levelUp'); }
   }
   async function preguntar(datosOperacion) {
     ritmo = LENTO; mesa.raiz.classList.add('es-operacion');
@@ -86,7 +86,7 @@ export async function montarPartida(el, o, datos, preguntas) {
     ultimaOperacion = st.time; dibujo.setPreview({ def: d, x, y, valid: true, pending: true });
     const si = await preguntar({ motivo: 'carta', carta: d.id, titulo: `Más fuerza para ${d.name}` });
     if (suelto || acabada) return;
-    dibujo.setPreview(null); yo.deploy(d.id, x, y, si ? { statMult: d.mathGate.bonus?.statMult || 1.2 } : null);
+    dibujo.setPreview(null); yo.deploy(d.id, x, y, si ? { statMult: premio.statMult } : null);
   }
   async function poder(u) {
     if (!libre() || !u.active || u.active.cd > 0.05) return;
@@ -106,7 +106,7 @@ export async function montarPartida(el, o, datos, preguntas) {
     if (paso === 2) { corre = true; ensena = null; mesa.guia({ texto: 'La energía se llena sola. ¡Derriba las torres de la máquina!', boton: 'Vale', mira: 'energia', pulsa: () => { sonar('click'); fin(); } }); luego(() => { if (!ensena) mesa.guia(null); }, 7000); return; }
     mesa.guia({ boton: 'Saltar', pulsa: saltar, mira: paso === 0 || cara ? 'mano' : 'campo', texto: paso === 0 ? 'Elige una carta. El número dice cuánta energía gasta.'
       : cara ? `Esa gasta ${d.cost} y ahora tienes ${Math.floor(st.players[0].elixir)} de energía. Elige otra carta.`
-        : d.mathGate ? 'Pulsa en tu lado del campo. Esta carta trae una operación: si aciertas, sale con más fuerza.' : 'Ahora pulsa en tu lado del campo: la carta sale ahí.' });
+        : d.mathGate ? 'Pulsa en tu lado del campo. Esta carta trae una operación: si aciertas, sale con mucha más fuerza.' : 'Ahora pulsa en tu lado del campo: la carta sale ahí.' });
   }
   function salida() {
     const cuenta = ['3', '2', '1'];
@@ -150,7 +150,7 @@ export async function montarPartida(el, o, datos, preguntas) {
     if (performance.now() < decirHasta && dicho) return dicho;
     const d = colocar.elegida == null ? null : defDe(st.players[0].hand[colocar.elegida]);
     if (!d) return 'Elige una carta';
-    const ahora = st.players[0].elixir + 1e-6 < d.cost ? 'Te falta energía: espera un poco.' : d.mathGate && conOperacion() ? 'Acierta su operación y saldrá con más fuerza.' : d.type === 'spell' ? 'Pulsa donde quieras lanzarla.' : 'Pulsa en tu lado del campo.';
+    const ahora = st.players[0].elixir + 1e-6 < d.cost ? 'Te falta energía: espera un poco.' : d.mathGate && conOperacion() ? 'Acierta su operación y saldrá con mucha más fuerza.' : d.type === 'spell' ? 'Pulsa donde quieras lanzarla.' : 'Pulsa en tu lado del campo.';
     return `${frases[d.id] ?? ''} ${ahora}`.trim();
   }
   function fotograma(ahora) {

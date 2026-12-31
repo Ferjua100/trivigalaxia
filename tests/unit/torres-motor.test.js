@@ -10,6 +10,7 @@ import { CAMPOS, MAZOS, NIVELES, TOPES } from '../../shared/torres/contrato.js';
 import { createBattle } from '../../shared/torres/src/battle/battleSetup.js';
 import { jugarTodas } from '../../tools/torres/partidas.mjs';
 import { contenido } from '../../tools/torres/contenido.mjs';
+import { ACERTAR } from '../../tools/torres/cartas.mjs';
 import { configurar, jugar, preparar } from '../../tools/torres/medir.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), json = (f) => JSON.parse(readFileSync(join(RAIZ, f), 'utf8'));
@@ -54,6 +55,32 @@ test('«Fácil» es fácil: un niño lento, que echa cartas al azar y falla 4 de
   const facil = gana('torpe', 'facil', 3), normal = gana('torpe', 'normal', 2), dificil = gana('torpe', 'dificil', 2);
   assert.ok(facil >= 0.85, `fácil: gana ${facil}`);
   assert.ok(facil > normal && normal > dificil, `${facil} ${normal} ${dificil}`);
+});
+
+test('acertar da la mitad más de vida y de daño a toda carta con operación, y lo que sale de ella la conserva; fallar no quita nada', () => {
+  const premio = datos.content.modesById.classic.rules.mathBonus; assert.deepEqual(premio, ACERTAR); assert.equal(premio.statMult, 1.5);
+  /** La primera carta de una batalla, echada con `buff` o sin él: lo que hay en el campo cuando ha salido. */
+  const echar = (id, buff) => {
+    const c = configurar(datos, { mazo: 'valientes', campo: CAMPOS[0].id, nivel: 'facil', semilla: 1 }), motor = createBattle({ ...c, usesAI: false, decks: [[id], c.decks[1]] }), yo = motor.state.players[0];
+    yo.elixir = 10; motor.enqueue({ tick: 1, side: 0, type: 'deploy', payload: { cardId: id, x: 9, y: 24, buff } }); motor.stepTick();
+    return { motor, sale: motor.state.entities.filter((e) => e.defId === id), gasta: 10 - yo.elixir };
+  };
+  for (const d of datos.content.cards.filter((x) => x.mathGate)) {
+    assert.equal(d.type === 'spell', false, `${d.id}: con un hechizo no se ve la fuerza`);
+    const antes = echar(d.id, null), con = echar(d.id, { statMult: premio.statMult }), sinNada = datos.content.cardsById[d.id].stats;
+    assert.equal(con.sale.length, d.count); assert.equal(con.gasta, antes.gasta);
+    antes.sale.forEach((u, i) => { assert.ok(u.maxHp === sinNada.hp && u.damage === sinNada.damage && !u.powered, d.id); assert.ok(con.sale[i].powered && con.sale[i].maxHp === Math.round(u.maxHp * 1.5) && con.sale[i].damage === Math.round(u.damage * 1.5), d.id); });
+  }
+  const roble = (buff) => { const { motor, sale: [b] } = echar('brote_bosque', buff); for (let i = 0; i < 60; i++) motor.stepTick(); b.hp = b.maxHp * 0.4; motor.stepTick(); return motor.state.entities.find((e) => e.defId === 'roble_ancestral'); };
+  const normal = roble(null), fuerte = roble({ statMult: 1.5 }); assert.ok(fuerte.powered && !normal.powered); assert.equal(fuerte.maxHp, Math.round(normal.maxHp * 1.5));
+});
+
+test('calcular bien ayuda a ganar, y mucho: el mismo niño, con las mismas batallas, acertándolo todo y fallándolo todo', () => {
+  const gana = (quien, nivel, acierta, veces) => { let g = 0, n = 0; for (const m of MAZOS) for (const c of CAMPOS) for (let i = 0; i < veces; i++) { n++; g += jugar(datos, { mazo: m.id, campo: c.id, nivel, semilla: 1000 + i * 7919 + n }, quien, acierta).gana; } return g / n; };
+  const dificil = [gana('atento', 'dificil', 0, 5), gana('atento', 'dificil', 1, 5)], normal = [gana('torpe', 'normal', 0, 4), gana('torpe', 'normal', 1, 4)], facil = gana('torpe', 'facil', 0, 2);
+  assert.ok(dificil[1] - dificil[0] >= 0.2, `difícil: ${dificil}`); assert.ok(dificil[0] <= 0.4 && dificil[1] >= 0.45 && dificil[1] <= 0.85, `difícil: ${dificil}`);
+  assert.ok(normal[1] - normal[0] >= 0.15, `normal: ${normal}`);
+  assert.ok(facil >= 0.8, `fácil, fallándolo todo: ${facil}`);
 });
 
 test('la pantalla prepara la batalla igual que el simulador, y un resultado se puede volver a jugar', async () => {

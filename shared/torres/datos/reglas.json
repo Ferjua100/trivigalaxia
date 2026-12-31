@@ -11,7 +11,12 @@
     "doubleElixirAt": 60,
     "startElixir": 5,
     "maxElixir": 10,
-    "mathGateCooldown": 18
+    "mathGateCooldown": 18,
+    "mathBonus": {
+     "statMult": 1.5,
+     "elixir": 2,
+     "every": 3
+    }
    }
   }
  ]

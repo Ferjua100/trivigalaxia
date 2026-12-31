@@ -41,10 +41,7 @@
    "color": "#3aa7a0",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/aprendiz_escudo.webp",
    "sprite": "/torres/dibujos/v1/tropas/aprendiz_escudo.webp",
@@ -85,10 +82,7 @@
    "color": "#e57373",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/arqueras_gemelas.webp",
    "sprite": "/torres/dibujos/v1/tropas/arqueras_gemelas.webp",
@@ -316,10 +310,7 @@
    "color": "#7e57c2",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/mago_chispas.webp",
    "sprite": "/torres/dibujos/v1/tropas/mago_chispas.webp",
@@ -504,10 +495,7 @@
    "color": "#2e7d32",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.3
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/druida_raices.webp",
    "sprite": "/torres/dibujos/v1/tropas/druida_raices.webp",
@@ -696,10 +684,7 @@
    "color": "#bf360c",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.3
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/golem_lava.webp",
    "sprite": "/torres/dibujos/v1/tropas/golem_lava.webp",
@@ -766,10 +751,7 @@
    "color": "#c62828",
    "since": "1.0.0",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.3
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/reina_dragona.webp",
    "sprite": "/torres/dibujos/v1/tropas/reina_dragona.webp",
@@ -824,10 +806,7 @@
    },
    "aiRole": "swarm",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/abejas_zumbonas.webp",
    "sprite": "/torres/dibujos/v1/tropas/abejas_zumbonas.webp",
@@ -932,10 +911,7 @@
    },
    "aiRole": "support",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/trompetero_real.webp",
    "sprite": "/torres/dibujos/v1/tropas/trompetero_real.webp",
@@ -1049,10 +1025,7 @@
    },
    "aiRole": "tank",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.25
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/brote_bosque.webp",
    "sprite": "/torres/dibujos/v1/tropas/brote_bosque.webp",
@@ -1161,10 +1134,7 @@
    },
    "aiRole": "burst",
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.2
-    }
+    "context": "deploy"
    },
    "art": "/torres/dibujos/v1/cartas/petardito.webp",
    "sprite": "/torres/dibujos/v1/tropas/petardito.webp",
@@ -1443,10 +1413,7 @@
     "ranged"
    ],
    "mathGate": {
-    "context": "deploy",
-    "bonus": {
-     "statMult": 1.25
-    }
+    "context": "deploy"
    },
    "counters": [
     "duendes_saltarines"

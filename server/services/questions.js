@@ -6,6 +6,7 @@
 // Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md; tocar el mapa: docs/MAPAS.md; poner el reloj y pagar: docs/HACER.md) solo
 // salen si los sabe enseñar quien juega (`formats`, su nivel: shared/formats.js), y las preguntas con sonido (docs/SONIDO.md), con `sounds: true`.
 import { errors } from '../lib/errors.js';
+import { markOf } from '../lib/questionFixes.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
 import { FORMATS_VERSION, FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
@@ -164,16 +165,6 @@ export default function createQuestionsService(ctx) {
       SELECT question_id FROM seen_questions WHERE user_id = ? ORDER BY seen_at DESC, question_id LIMIT -1 OFFSET ?)`),
   };
 
-  let staticIndex = null;
-  /** Índice id → pregunta de los planetas oficiales (se construye la primera vez). */
-  function index() {
-    if (!staticIndex) {
-      staticIndex = new Map();
-      for (const pack of ctx.services.packs.list()) for (const q of pack.questions) staticIndex.set(q.id, q);
-    }
-    return staticIndex;
-  }
-
   const providerOf = (id) => {
     const cut = typeof id === 'string' ? id.indexOf(PROVIDER_SEPARATOR) : -1;
     return cut > 0 ? providers.get(id.slice(0, cut)) ?? null : null;
@@ -203,12 +194,11 @@ export default function createQuestionsService(ctx) {
     return questions;
   }
 
-  /** Pregunta interna por id (oficial o de proveedor) o null. */
-  function getQuestion(questionId) {
-    const found = index().get(questionId);
-    if (found) return found;
-    return providerOf(questionId)?.getQuestion?.(questionId) ?? null;
-  }
+  /** Pregunta interna por id (oficial, con lo que haya cambiado el profe, o de proveedor) o null. Vale para corregir y enseñar: quien ELIGE por id tiene que preguntar además isOff(). */
+  const getQuestion = (questionId) => ctx.services.packs.current(questionId) ?? providerOf(questionId)?.getQuestion?.(questionId) ?? null;
+
+  /** ¿La ha apagado el profe (docs/AVISOS.md)? No se elige para nada nuevo; lo que ya la tenía la sigue enseñando y corrigiendo. */
+  const isOff = (questionId) => ctx.services.packs.isQuestionOff(questionId);
 
   function normalizeDifficulties(difficulty) {
     if (difficulty === undefined || difficulty === null || difficulty === 'any') return DIFFICULTY_IDS;
@@ -451,12 +441,21 @@ export default function createQuestionsService(ctx) {
   }
 
   /**
-   * Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say? } (texts: ver solvedTexts).
+   * Lo que hace falta para avisar de una pregunta ya corregida (docs/AVISOS.md §4.1), solo si lleva algo: `reportId`, su id de verdad cuando en la partida tiene otro (el
+   * repaso de los deberes), y `reportRev`, qué versión se ha enseñado cuando no es la publicada.
+   */
+  function reportFields(q, realId = q.id) {
+    const original = realId && ctx.services.packs.original(realId), rev = original ? markOf(original, q) : '';
+    return { ...(realId && realId !== q.id && { reportId: realId }), ...(rev && { reportRev: rev }) };
+  }
+
+  /**
+   * Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say?, reportRev? } (texts: ver solvedTexts).
    * @param {{ answers?: any[] }} [o] lo que se ha contestado
    */
   function reveal(q, key, { answers = [] } = {}) {
     const texts = solvedTexts(q, key.order, answers);
-    return { correctAnswer: goodAnswer(q, key), explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }) };
+    return { correctAnswer: goodAnswer(q, key), explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }), ...reportFields(q) };
   }
 
   /**
@@ -492,7 +491,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, isHandsGame, mixOf, getQuestion, markSeen, registerProvider,
+    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, reportFields, fiftyFifty, isMapGame, isHandsGame, mixOf, getQuestion, isOff, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

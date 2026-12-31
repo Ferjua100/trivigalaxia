@@ -34,16 +34,16 @@ export default function createReviewService(ctx) {
   /** ¿Pueden salirle a ese jugador preguntas con sonido? Las encienden el profe (para todos) y él mismo. */
   const wantsSounds = (userId) => ctx.services.control.isSoundsOn() && ctx.services.users.getById(userId)?.settings.questionSounds !== false;
 
-  /** ¿La pregunta sigue existiendo (con su mapa, si es de tocar) y, si lleva sonido, se puede oír? */
+  /** ¿La pregunta sigue existiendo (con su mapa, si es de tocar), no la ha apagado el profe y, si lleva sonido, se puede oír? */
   function isThere({ questionId }, heard) {
     const q = ctx.services.questions.getQuestion(questionId);
-    return Boolean(q) && !ctx.services.maps.isGone(q) && (heard || !ctx.services.sounds.has(q));
+    return Boolean(q) && !ctx.services.questions.isOff(questionId) && !ctx.services.maps.isGone(q) && (heard || !ctx.services.sounds.has(q));
   }
 
   /** Cuántas le quedan por repasar. Sin nada apagado es el recuento directo, leyendo solo las filas de paquetes de profe. */
   function count(userId) {
-    const { control, activity } = ctx.services;
-    if (control.anyOff() || !wantsSounds(userId)) return pending(userId).length;
+    const { control, activity, packs } = ctx.services;
+    if (control.anyOff() || packs.anyQuestionOff() || !wantsSounds(userId)) return pending(userId).length;
     const hidden = teacherRows.all(userId).filter((row) => !isOn(row) || !isThere(row, true));
     return activity.wrongCount(userId) - hidden.length;
   }

@@ -132,16 +132,19 @@ export function createBuild(ctx, parts) {
   }
   /** Una pregunta elegida a mano: ¿puede mandarla? Las suyas valen aunque su paquete aún no llegue a 5. */
   function mayUse(user, q) {
-    const { control, customPacks, maps, homework } = ctx.services;
-    if (!q || maps.isGone(q) || (q.snd && !control.isSoundsOn()) || !control.isDifficultyOn(q.d)) return false;
+    const { control, customPacks, maps, homework, questions } = ctx.services;
+    if (!q || questions.isOff(q.id) || maps.isGone(q) || (q.snd && !control.isSoundsOn()) || !control.isDifficultyOn(q.d)) return false;
     if (!isCustom(q.packId)) return control.isPackOn(q.packId);
     if (customPacks.lookOf(q.packId)?.authorId === user.id) return true;
     try { return Boolean(homework.tools.describePack(user.id, q.packId)); } catch { return false; }
   }
 
   const lengths = new Map();
-  /** Segundos de una pregunta de ese paquete, por dificultad: [null, 34, 31, 36, 40]. Los del juego se calculan una vez por curso. */
+  let lengthsOf = 0;
+  /** Segundos de una pregunta de ese paquete, por dificultad: [null, 34, 31, 36, 40]. Los del juego se calculan una vez por curso, y otra si el profe cambia o apaga alguna. */
   function secondsOf(user, packId, grade) {
+    const version = ctx.services.control.version();
+    if (version !== lengthsOf) { lengths.clear(); lengthsOf = version; }
     const key = `${packId}:${grade}`;
     if (lengths.has(key)) return lengths.get(key);
     const all = questionsOf(user, packId).filter((q) => !q.snd);
@@ -286,10 +289,10 @@ export function createBuild(ctx, parts) {
 
   /** Los fallos de una persona que se le pueden volver a poner, del más reciente al más antiguo. */
   function mistakesOf(D, userId, { packIds, concept = null, max }) {
-    const inside = new Set(packIds), book = concept ? parts.recipe.concepts(packIds[0]) : null, out = [], { maps } = ctx.services;
+    const inside = new Set(packIds), book = concept ? parts.recipe.concepts(packIds[0]) : null, out = [], { maps, questions } = ctx.services;
     for (const { id, packId } of D.wrongOf(userId)) {
       if (out.length >= max) break;
-      if ((inside.size && !inside.has(packId)) || !D.isMine(packId) || D.notYet.has(id) || (book && book.of.get(id) !== concept)) continue;
+      if ((inside.size && !inside.has(packId)) || !D.isMine(packId) || questions.isOff(id) || D.notYet.has(id) || (book && book.of.get(id) !== concept)) continue;
       const q = D.questionOf(id);
       if (q && !q.snd && D.allowed.includes(q.d) && !maps.isGone(q)) out.push({ key: D.keyOf(q), d: q.d });
     }

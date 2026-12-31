@@ -77,6 +77,9 @@ export default function createCustomPacksService(ctx) {
     clearStats: db.prepare('DELETE FROM answer_stats WHERE user_id IN (SELECT id FROM users) AND pack_id = ?'),
     clearWrong: db.prepare('DELETE FROM wrong_answers WHERE user_id IN (SELECT id FROM users) AND question_id > @from AND question_id < @to'),
     clearSeen: db.prepare('DELETE FROM seen_questions WHERE user_id IN (SELECT id FROM users) AND question_id > @from AND question_id < @to'),
+    clearReports: db.prepare('DELETE FROM question_reports WHERE question_id > @from AND question_id < @to'),
+    clearReportsQuestion: db.prepare('DELETE FROM question_reports WHERE question_id = ?'),
+    closeReportsQuestion: db.prepare('UPDATE question_reports SET closed_at = ? WHERE question_id = ? AND closed_at IS NULL'),
     clearWrongQuestion: db.prepare('DELETE FROM wrong_answers WHERE user_id IN (SELECT id FROM users) AND question_id = ?'),
     countPacks: db.prepare('SELECT COUNT(*) AS n FROM custom_packs WHERE user_id = ?'),
     insertPack: db.prepare(`INSERT INTO custom_packs (user_id, name, description, emoji, color, colors, style, created_at, updated_at)
@@ -179,12 +182,14 @@ export default function createCustomPacksService(ctx) {
    * además, listas para enseñarlas (left, right, items), en el orden en que las escribió. Al tocar, `map` es la clave del mapa, y para enseñarlo van
    * `mapView`, `correct` y `names`; al poner el reloj y al pagar, `hands` y `solution`.
    */
-  function toEditorQuestion(row) {
+  const toEditorQuestion = (row) => editorView({ ...contentOf(row), d: row.d, q: row.q, x: row.x }, { id: row.id, position: row.position });
+
+  /** Lo mismo con cualquier pregunta interna, también las del juego (docs/AVISOS.md §4.2). @param {object} q @param {{ id: number|string, position: number|null }} place */
+  function editorView({ id: _, packId, ...question }, { id, position }) {
     const { images, sounds } = ctx.services;
-    const question = contentOf(row);
     return {
-      id: row.id, position: row.position, d: row.d, t: question.t, q: row.q, o: null, a: null, x: row.x,
-      img: null, alt: '', oi: null, snd: null, say: '', ...images.cards({ ...question, d: row.d }), ...question, ...images.fields(question), ...sounds.fields(question), ...taskOf(question),
+      id, position, d: question.d, t: question.t, q: question.q, o: null, a: null, x: question.x,
+      img: null, alt: '', oi: null, snd: null, say: '', ...images.cards(question), ...question, ...images.fields(question), ...sounds.fields(question), ...taskOf(question),
     };
   }
 
@@ -314,6 +319,7 @@ export default function createCustomPacksService(ctx) {
     sql.clearStats.run(id);
     sql.clearWrong.run(questionRange(id));
     sql.clearSeen.run(questionRange(id));
+    sql.clearReports.run(questionRange(id));
     sql.deletePack.run(row.id); // las preguntas y las compras caen por ON DELETE CASCADE
     return paid.length;
   }
@@ -564,6 +570,7 @@ export default function createCustomPacksService(ctx) {
       if (existingKeys(packId, questionId).has(questionKey(question))) throw duplicateError();
       keepForRunningGames(packId);
       sql.updateQuestion.run({ id: questionId, ...questionParams(question) });
+      sql.closeReportsQuestion.run(ctx.now(), `${publicId(packId)}:${questionId}`); // ya la ha mirado (docs/AVISOS.md)
       sql.touchPack.run(ctx.now(), packId);
       return { question: toEditorQuestion(sql.getQuestion.get(questionId, packId)), pack: toSummary(sql.getPack.get(packId)) };
     });
@@ -577,6 +584,7 @@ export default function createCustomPacksService(ctx) {
       sql.deleteQuestion.run(questionId);
       assertStoreMinimum(packId);
       sql.clearWrongQuestion.run(`${publicId(packId)}:${questionId}`); // ya no se puede repasar
+      sql.clearReportsQuestion.run(`${publicId(packId)}:${questionId}`);
       // Sin huecos: las posiciones son siempre 1..n.
       sql.listQuestions.all(packId).forEach((row, index) => { if (row.position !== index + 1) sql.setPosition.run(index + 1, row.id); });
       sql.touchPack.run(ctx.now(), packId);
@@ -698,6 +706,7 @@ export default function createCustomPacksService(ctx) {
           keepForRunningGames(packId);
           sql.deleteQuestions.run(packId);
           sql.clearWrong.run(questionRange(publicId(packId))); // las preguntas de antes ya no se pueden repasar
+          sql.clearReports.run(questionRange(publicId(packId)));
         }
         const start = sql.lastPosition.get(packId).n;
         valid.forEach((question, index) => insertQuestion(packId, question, start + index + 1));
@@ -873,7 +882,7 @@ export default function createCustomPacksService(ctx) {
   });
 
   return {
-    list, get, create, update, remove, duplicate,
+    list, get, create, update, remove, duplicate, editorView,
     addQuestion, addOwnQuestion, updateQuestion, removeQuestion, reorder,
     importQuestions, createFromExport, exportPack,
     describe, listPlayable, requirePlayable, isRoomPack, isTracked, isReviewable, lookOf,

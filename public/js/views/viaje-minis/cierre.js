@@ -4,11 +4,12 @@
 //   closing(mini, m, { own, hits }) → { title, line }   `m`: you.mini · `own`: lo último que se vio jugando · `hits`: Map tarjeta → si se acertó
 //        Con el objetivo a medias se cuenta lo que SÍ se ha hecho («¡Has cazado uno!»); en los de equipo, además, lo suyo: «Tú has encendido…».
 //        Y se dice si hay truco para el dado: solo lo elige quien lo ha superado.
-//   SolutionList(soluciones) → nodo     las preguntas de `you.mini.solution` con su respuesta buena y la tuya. Igual en los seis
+//   SolutionList(soluciones, ctx) → nodo    las preguntas de `you.mini.solution` con su respuesta buena y la tuya. Igual en los seis
 //        Da tiempo a leer porque se explica solo lo que hace falta: primero las falladas, con su porqué; las acertadas, en corto.
 import { h, listText } from '/js/core/dom.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { PictureThumb } from '/js/ui/picture.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { withTexts } from '/js/ui/formats.js';
 import { answerText, isWrittenRight } from '/shared/formats.js';
 import { MINIS } from '/shared/tablero/online.js';
@@ -39,13 +40,13 @@ function myAnswer(q, mine) {
   const text = Array.isArray(mine) ? listText(mine.map((i) => q.options?.[i]).filter(Boolean)) : answerText(q, mine);
   return text ? h('p.vm-sol__mine', Array.isArray(mine) ? 'Has apagado: ' : 'Has dicho: ', h('span', text)) : null;
 }
-export function SolutionList(solution) {
+export function SolutionList(solution, ctx) {
   const list = solution.map((one) => ({ ...one, good: isGood(one) === true })), missed = list.some((one) => !one.good);
   if (missed) list.sort((a, b) => a.good - b.good);
   return h('ol', { class: ['vm-sol', list.length > 2 ? 'is-many' : null] }, list.map(({ question, reveal = {}, mine, good }) => {
     const q = withTexts(question, reveal.texts) ?? question, short = good && (missed || list.length > 2);
     return h('li', { class: ['vm-sol__item', short ? 'is-short' : null] }, q.image ? PictureThumb(q.image, { size: short ? 'sm' : 'md', zoom: true }) : null,
-      h('div.vm-sol__txt', h('p.vm-sol__q', q.q), goodAnswer(q, reveal.correctAnswer), good && !Array.isArray(mine) ? null : myAnswer(q, mine), reveal.explanation && !short ? h('p.vm-sol__why', reveal.explanation) : null));
+      h('div.vm-sol__txt', h('p.vm-sol__q', q.q), goodAnswer(q, reveal.correctAnswer), good && !Array.isArray(mine) ? null : myAnswer(q, mine), reveal.explanation && !short ? h('p.vm-sol__why', reveal.explanation) : null), ReportButton({ ctx, questionId: question.id, packId: question.packId, rev: reveal.reportRev, compact: true }));
   }));
 }
 

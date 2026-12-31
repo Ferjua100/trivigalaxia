@@ -287,7 +287,7 @@ export function TrueFalse(o = {}) {
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
  *      guide ('lumi': quien acompaña a la explicación es Lumi y no el guía elegido; tutorial, clase proyectada y paquetes),
  *      sound ({ src, ms } | null: botón de escuchar), canSkipSound, soundTimed, soundRemote, soundTyping (ver ui/soundbox.js), onCannotHear (cambiar la pregunta por otra sin sonido),
- * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía) }), hideExplanation(), closeZoom() (cierra lo que haya
+ * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía), report (nodo en la línea del título, a la derecha: ReportButton) }), hideExplanation(), closeZoom() (cierra lo que haya
  * ampliado, sea su imagen, las tarjetas o un mapa: al acabarse el tiempo o llegar la corrección), textEl, sound (la pieza del sonido: auto(), stop())
  */
 export function QuestionCard(o = {}) {
@@ -355,7 +355,7 @@ export function QuestionCard(o = {}) {
     } else paint(q);
     return el;
   };
-  el.showExplanation = (msg, { correct = null, title, say } = {}) => {
+  el.showExplanation = (msg, { correct = null, title, say, report = null } = {}) => {
     sound.finish();
     // los profes pueden no escribir explicación: nada de «¿Sabías que…?» ni «Mira:» sin nada detrás
     if (!msg && !say && correct === null) return el.hideExplanation();
@@ -364,11 +364,11 @@ export function QuestionCard(o = {}) {
     else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', report ? h('div.qcard__explain-head', h('b', t), report) : h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');
-    glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); });
+    glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); report?.fit?.(); });
     animate(explain, [{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'spring' });
     return el;
   };

@@ -7,6 +7,7 @@
 // solución llega qué ha contestado. La voz va sola únicamente donde se contesta. Con la ballena cada cual tiene la suya, y de los demás solo se sabe si han contestado.
 import { h, mount, fx, reducedMotion, wait } from '/js/core/dom.js';
 import { AnswerGrid, Button, FormatBoard, NewVersion, QuestionCard, TimerRing, TrueFalse, isNewFormat, knowsQuestion, showVerdict } from '/js/ui/index.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
 import { shortName } from '/js/art/tablero.js';
 import { listen } from '/js/core/listen.js';
@@ -146,7 +147,7 @@ export function QuestionPanel(env, v) {
     if (live && watching) { ctx.sfx.play(verdict ? 'correct' : 'pop', { combo: 1 }); if (verdict) showVerdict(true, { text: `¡Bien, ${who}!`, at: card }); } else if (live) {
       if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
     }
-    const was = key, explain = () => { if (dead || was !== key) return; card.showExplanation(s.explanation || 'Mira cómo era.', { correct: watching && !verdict ? null : verdict, say: s.say, title: watching ? (verdict ? `¡Muy bien, ${who}!` : verdict === null ? 'Esta vez, sin respuesta. Mira:' : `¡Buen intento, ${who}! Mira:`) : verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
+    const was = key, explain = () => { if (dead || was !== key) return; card.showExplanation(s.explanation || 'Mira cómo era.', { correct: watching && !verdict ? null : verdict, say: s.say, report: watching ? null : ReportButton({ ctx, questionId: q.id, packId: q.packId, rev: s.reportRev }), title: watching ? (verdict ? `¡Muy bien, ${who}!` : verdict === null ? 'Esta vez, sin respuesta. Mira:' : `¡Buen intento, ${who}! Mira:`) : verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
     if (live) wait(650).then(explain); else explain();
     // qué pasa con quien juega: sin reñir y sin quitar nada
     const pack = v.packOf(x.packId ?? q.packId), planetName = pack ? shortName(pack) : '';

@@ -13,7 +13,8 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
   crossword_messages: ['board', 'reported_at', 'reviewed_at', 'held'], crossword_message_groups: ['reviewed_at'], crossword_sends: ['to_hidden', 'gesture_held'],
   classic_pairs: ['rival_id'], chess_games: ['rival_id'],      // con quién ha jugado a los clásicos no es solo cosa suya
   // de unos deberes, lo que solo sabe su docente: qué le ha tocado y por qué, que no hacía falta que los hiciera o que se anuló un intento (docs/DEBERES.md §17)
-  assignment_people: ['picks', 'excused_at'], assignment_work: ['void'] };
+  assignment_people: ['picks', 'excused_at'], assignment_work: ['void'],
+  question_reports: ['closed_at'] };      // qué ha hecho el profe con su aviso (docs/AVISOS.md §1)
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
 // Y los dibujos avisados (docs/DIBUJA.md §9.4): ni quien lo hizo ni quien avisó tienen que enterarse por aquí.
 // No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.

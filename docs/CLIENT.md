@@ -102,6 +102,7 @@ public/
         hands.css          poner el reloj y pagar: esfera, agujas, cifras, monedero, bandeja, miniaturas y su reparto en cada pantalla (docs/HACER.md)
         listen.css         botón de oír un sonido en listas, informes y editor (docs/SONIDO.md)
         soundbox.css       botón grande de escuchar en la tarjeta de la pregunta
+        question-report.css «Avisar»: el botón de avisar de una pregunta y su recuadro (docs/AVISOS.md)
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
@@ -479,7 +480,7 @@ Otras reglas del router:
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda. **Los ocho tipos de pregunta**: en §6.9, «El editor de preguntas» `/paquetes/12?pregunta=345` abre esa pregunta: así se llega desde un aviso |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio. Si la partida es una Escalera estelar, la juega `escalera/juego.js` (§10.2) |
 | `/resultados` | `resultados.js` | `music: false` |
@@ -495,6 +496,7 @@ Otras reglas del router:
 | `/pizarra/deberes/:aid/crucigrama` · `/pizarra/crucigrama/:cid?clase=` | `pizarra-crucigrama.js` | **un crucigrama para toda la clase** (docs/DEBERES.md §13.7): el tablero de `ui/cruci-board.js` en grande, corregido aquí mismo (`pizarra-crucigrama/juntos.js`, puro), sin guardar nada. Css: `pizarra-crucigrama.css` |
 | `/mis-clases/:id/crucigrama` | `mis-clases/crucigrama-clase.js` | escribir «palabra · pista» y llevarlo a la pizarra. La lista de filas es `WordsEditor` (`mis-clases/mandar/palabras.js`), la misma que en la parada «Crucigrama» de mandar |
 | `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos, dificultades, preguntas con sonido y los dos de Deberes, apagados de salida (`GET`/`PATCH /api/teacher/control`; `control.plansOn()` y `control.globeOn()` en `core/control.js`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
+| `/panel/preguntas` | `avisos-profe.js` | **Preguntas avisadas** (css `avisos-profe.css`, prefijo `.avp-`; docs/AVISOS.md §8), solo para profes: «Por mirar» y «Editadas y apagadas» (`?ver=editadas`). «Editar» abre `avisos-profe/editar.js` |
 | `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa general (en las dos últimas añade que con una cuenta de profe se entra sin esperar, porque a los profes solo les afecta la de su cuenta); si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera; por usuario y, para un profe, también por nombre en clase), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. Filtro por clase para profes (`select.adultos-select`, con `GET /api/groups`). «Contraseña» en cada fila: puntos y «Ver» si la puso un adulto (`POST …/passwords/view`; se oculta a los 30 s, al cambiar de sección —`sec.leave()`—, al ocultar la pestaña y al caducar la sesión de adulto) o «La eligió el alumno». «Poner nueva» (`adultos/clave.js`): escribirla o «Proponer una» (`shared/passwords.js`: dos palabras y dos cifras) → `POST /api/adults/accounts/:id/password`. «Tarjetas de acceso» (`adultos/tarjetas.js`) con los marcados: explica a quién se le cambia, crea las que faltan y enseña la hoja para imprimir (`.adultos-print` en `<body>` mientras está abierta). **Copia de seguridad** (`adultos/copia.js`, solo con `me.isTeacher`; aparece y desaparece al cambiar «Cuenta de profe»): pide la contraseña de adultos en un diálogo, pregunta cada segundo cómo va y lanza la descarga normal del navegador (`<a download>`, sin pasar por un `Blob`); si no arranca sola en 4 s, sale «Guardar el archivo» (API §17.3). `?seccion=<id>` abre esa sección tras poner la contraseña de adultos; `&alumno=<apodo>` enseña además la contraseña de ese alumno (o abre la nueva) y `&clase=<id>` elige la clase. Ya no hay puerta, PIN ni `PinPad` en la zona |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
@@ -544,9 +546,10 @@ import { control, onControl, onPacksChanged, offReason } from '/js/core/control.
 control.modeOn('survival')     control.packOn('mates')     control.difficultyOn(3)
 control.difficulties()         // las que se pueden elegir, p. ej. [1, 2]
 control.effective(4)           // la encendida más alta que no la supere ('auto' se queda igual)
+control.reportsOn()            // ¿sale «Avisar» a los alumnos? Sin `reportsOff`, sí
 onControl(ctx, repintar);      // al cambiar DE VERDAD, una vez por tanda de clics; se quita sola con la vista
 onPacksChanged(ctx, recargar); // ha cambiado algo de los paquetes de la tienda (o se ha recuperado la conexión): volver a pedirlos
-offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | null
+offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | 'sounds_off' | 'reports_off' | null
 ```
 
 - **Toda pantalla que ofrezca un modo, un planeta o una dificultad** pregunta a `control` al pintar y se apunta con `onControl`. Al
@@ -617,7 +620,7 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'15'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; y «Dibuja y adivina», docs/DIBUJA.md, `'15'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'15'`, «Dibuja y adivina» y avisar de una pregunta: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; y «Dibuja y adivina», docs/DIBUJA.md, `'15'`) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=15`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
@@ -658,6 +661,7 @@ pantalla **reparte con `import()`**, y esas le llegan nuevas a una pestaña ante
 | `views/mis-clases.js` | `mis-clases/alumno.js`, `unirse.js`, `profe-lista.js`, `profe-clase.js`, `profe-deberes.js`, `profe-informe.js` |
 | `views/adultos/cuenta.js` | `registro/codigo.js` |
 | `app.js` | `views/inicio/descanso.js` (al entrar con una cuenta) |
+| `ui/question-report.js` | `avisos-profe/editar.js` («Editar esta pregunta», con cuenta de profe) |
 
 Para esas piezas, y para todo lo que importan, sigue valiendo la regla de antes: **lo que pidan por su nombre a un módulo que ya
 existía en la versión publicada tiene que existir también en la versión publicada de ese módulo**. Lo nuevo se pide a un archivo
@@ -730,7 +734,7 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 | `tg:offline` / `tg:online` | conexión perdida / recuperada |
 | `tg:rate-limited` | 429 — `{ retryAfter }` |
 
-`<html>`: clases `.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`; `data-theme="<id>"`,
+`<html>`: clases `.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`, `.reports-off` (el profe ha quitado «Avisar»; la pone `ui/question-report.js`); `data-theme="<id>"`,
 `data-chrome="hub|none"`, `data-route="<nombre de la ruta>"` (útil para CSS por pantalla).
 
 ---
@@ -957,7 +961,8 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
 - `TrueFalse({ onSelect(boolean), labels = ['Verdadero', 'Falso'], keyHint = true, sound, keys = true })`:
   `reveal({ correct, chosen })`, `reset()`, `lock()`, `unlock()`, `press(boolean)`, `chosen`. Teclas **V / F**.
 - `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3|4, align, onSpeak, slot, projector, chips, image, zoom })`:
-  `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title })`, `hideExplanation()`, `textEl`.
+  `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title, say, report })`, `hideExplanation()`, `textEl`.
+  `report` es un nodo que va en el renglón del título, a la derecha: el de `ReportButton` (abajo).
   `image` va bajo el enunciado y al tocarla se amplía (`zoom: false` lo quita; con `projector` no se amplía). `closeZoom()` cierra el visor:
   llámalo al contestar o al acabarse el tiempo (`showExplanation` ya lo hace). `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
   tres puntos (verde/ámbar/rojo; Experto, cuatro violetas); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
@@ -972,6 +977,25 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
   `DifficultyPicker`/`difficultyOptions` de `views/modos/comun.js` (preparar, planeta), `diffChoices()` de `views/clase/comun.js`
   (panel del profe y proyector), la sala privada (`sala/lobby.js`) y Ajustes. Las cinco caben en una fila también a 390 px y en
   el panel lateral de «preparar» porque la Automática se rotula siempre «Auto» (la explicación de debajo dice «Automática»).
+
+#### «Avisar» — `question-report.js` + `css/question-report.css` (docs/AVISOS.md §7)
+
+```js
+import { ReportButton } from '/js/ui/question-report.js';                       // de su archivo, no de ui/index.js
+card.showExplanation(r.explanation, { correct, report: ReportButton({ ctx, questionId: r.reportId ?? q.id, packId: q.packId, rev: r.reportRev }) });
+h('div.report-row', h('p', x.explanation), ReportButton({ ctx, questionId: x.reportId ?? x.id, packId: x.packId, rev: x.reportRev, compact: true }));      // en las listas del final
+```
+
+- **Toda pantalla que enseñe la solución de una pregunta de un planeta** lo pone, y solo a quien la ha contestado. Da `null` sin sesión, sin `id` y en lo que no es de un planeta
+  (cuentas y palabras de crucigrama). `onlyTeacher`: lo que se proyecta.
+- **`rev` y `reportId` vienen con la solución** (docs/API.md §28), no con la pregunta: hay que pasarlos siempre. Sin `rev`, quien ve la de antes del cambio del profe la volvería a poner por mirar.
+- **No mira el interruptor al crearse**: con él apagado el nodo existe y `.reports-off` lo esconde. Así aparece y desaparece en vivo sin que la pantalla haga nada.
+- **No añade alto.** Se pinta fino y se toca en 44 px (`::after`). Si por él el título se parte en dos renglones, `fit()` lo pone abajo, sobre el borde del recuadro: siempre con su texto. Ya avisada, la bandera pasa a ser un visto.
+- El recuadro vive en `#overlay-root` y busca el sitio más pegado al botón que no tape `KEEP_OFF` (el botón de seguir y la respuesta buena). **Una pantalla con otro botón de seguir lo añade a esa lista.**
+- Abierto, se queda con todas las teclas (escucha en `window`, en captura): al juego no le llega ninguna. Se cierra solo, sin mandar, si el botón deja de verse, si algo más se lleva el foco o si se abre
+  una ventana. Al avisar, el foco vuelve a «Siguiente»; con Escape, a donde estaba.
+- Con cuenta de profe, arriba «Editar esta pregunta» (`import()` de `views/avisos-profe/editar.js`) y «Apagarla». Nada de lo que enseña lleva nombres ni cuántos avisos hay.
+- Pruebas: `avisos-boton-navegador` (medidas en siete tamaños y los ocho tipos, teclado, fallos, profe) y `avisos-pantallas-navegador` (dónde sale). Las muestras de `/dev` que la usan cargan su CSS.
 
 #### Imágenes — `picture.js` + `css/picture.css`
 
@@ -1123,6 +1147,10 @@ Los tres tipos de hacer se crean **haciéndolos**, con las mismas piezas con las
 | `propuestas.js` | `propose(borrador) → { q, x }`: el enunciado y la explicación que salen de la respuesta. Sin pantalla |
 | `borrador.js` | del dato guardado a lo que se está escribiendo y al cuerpo de la API (`toDraft`, `toPayload`, `samePrint`, `restore`), y `keepOf()`: lo que conserva la pregunta siguiente |
 | `jugable.js` | `drawable(borrador)` para la vista previa y «Probar»; `shown(q)`: una de mapa guardada lleva en `map` la **clave**, y las piezas quieren el dibujo (`mapView`) |
+
+**Editar una pregunta del juego** — `avisos-profe/editar.js` (docs/AVISOS.md §8) usa estas mismas piezas, no el formulario: `openQuestionEditor(ctx, { id, onDone(item) })` devuelve la ventana, con `closed` (promesa), `dirty` (hay algo
+escrito) y `leave()` (pregunta si se deja). `onDone` llega con la ventana ya cerrada. Quien la abra desde una pantalla con guarda de salida mira `dirty`. Lo que no se puede cambiar lo quita la opción `fixed`: `true` en `PairsBox`, `ItemsBox`,
+`WriteBox`, `ClockBox` y `PayBox` (ni otro número de tarjetas, ni otro reloj, ni otro monedero), y en `TapBox`, la lista de zonas del `Item`.
 
 - Una caja nueva cumple `box.paint()`, `box.clear()`, `box.place(campo, posición, mensaje, opciones) → nodo | null` (el error, junto a su campo) y `box.focusFirst()`, y avisa con `onChange()`.
 - **Propuestas**: mientras el texto siga siendo el propuesto (`autoQ`, `autoX`), cambia con la respuesta. En cuanto alguien lo toca, no se vuelve a cambiar.

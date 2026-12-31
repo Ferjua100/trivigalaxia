@@ -25,6 +25,7 @@ import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, showVerdict, QuestionCard, AnswerGrid, IconButton, Button, Chip,
   confirmDialog, alertDialog, openModal, closeAllModals, toast, NewVersion, isOutdated, knowsQuestion, preloadPictures,
 } from '/js/ui/index.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { artIcon } from '/js/ui/glyphs.js';
 import { planetEl, coinEl, lumiEl } from '/js/art/index.js';
 import { createGuide, guideEl, currentGuide } from '/js/art/guias/index.js';
@@ -644,7 +645,7 @@ export async function ladderGame(ctx, o) {
     await wait(calm ? 0 : 350, signal);
     phase = res.finished ? 'ended' : 'feedback';
     root.classList.remove('has-crowd'); ui.crowd.clear();
-    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
+    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), report: ReportButton({ ctx, questionId: q.id, packId: q.packId, rev: r.reportRev }) });
     showNext(res.finished);                               // el botón, antes que la voz: pase lo que pase se puede seguir
     tell([ui.hostText.textContent, r.explanation].filter(Boolean).join(' ... '));
     // quiso salir durante el suspense: ahora que se ve lo que ha pasado, se le pregunta con los datos de verdad
@@ -694,12 +695,12 @@ export async function ladderGame(ctx, o) {
       ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages });
       for (const i of q.eliminated ?? []) ui.grid.buttons[i]?.setState('eliminated');
       ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer, texts: r.texts });
-      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
+      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), report: ReportButton({ ctx, questionId: q.id, packId: q.packId, rev: r.reportRev }) });
     } else {
       ui.layout.setMedia(null);
       ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: [] }, { animate: false });
       ui.answers.hidden = true; ui.grid.lock();
-      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
+      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', report: ReportButton({ ctx, questionId: r.questionId, rev: r.reportRev }) });
     }
     // en una estación (o tras recargar durante el suspense al llegar a ella) se dice lo que importa: ese premio ya es suyo
     hostSay(`¡Seguimos donde lo dejaste! Vas por el peldaño ${L.step}.${isStation(L.step) ? ` ${stationKeep(L)}` : ''}`, { force: true, mood: 'happy' });

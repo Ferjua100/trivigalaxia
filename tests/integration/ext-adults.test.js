@@ -286,6 +286,8 @@ function fillEveryTable(srv, user, friend) {
   run('INSERT INTO assignment_people (assignment_id, user_id) VALUES (?, ?)', sent, user.id);
   run('INSERT INTO assignment_work (task_id, user_id, number, total, started_at, updated_at) VALUES (?, ?, 1, 5, ?, ?)', stop, user.id, now, now);
   run('INSERT INTO assignment_answered (user_id, question_id) VALUES (?, ?)', user.id, 'mates-1-001');
+  run("INSERT INTO question_reports (user_id, question_id, pack_id, reason, content_hash, day, created_at) VALUES (?, 'mates-1-001', 'mates', 'otra', 'x', ?, ?)", user.id, day, now);
+  run("INSERT INTO question_fixes (question_id, pack_id, base_hash, off, updated_by, created_at, updated_at) VALUES (?, 'mates', 'x', 1, ?, ?, ?)", `mates-1-${user.id}`, user.id, now, now);
   run('INSERT INTO assignment_levels (user_id, difficulty, answers, correct) VALUES (?, 1, 5, 4)', user.id);
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);

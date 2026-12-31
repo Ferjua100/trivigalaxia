@@ -5,6 +5,8 @@
 //   box.paint()                             pinta lo que haya en el borrador
 //   box.place(campo, índice, mensaje, opts) coloca un error del servidor ('l', 'r', 'li', 'ri', 'o', 'oi', 'ends') → nodo al que llevar el foco, o null
 //   box.clear() · box.focusFirst() · box.takeImage(nodo, archivo)   true si la imagen soltada encima de una tarjeta es para ella
+//   `fixed: true` (editar una pregunta del juego, views/avisos-profe/): ni se añaden ni se quitan tarjetas y los dibujos no se cambian por otros; en
+//   «Unir», cada tarjeta de la derecha se puede pasar a la pareja de arriba.
 //
 // Las imágenes van por columnas: o las llevan todas las tarjetas o ninguna.
 
@@ -51,7 +53,7 @@ function Column(ctx, o) {
   /** Tarjeta i: botón de la imagen (oculto si la columna no lleva) y texto. */
   col.card = (i, { lead = null, onEnter }) => {
     const name = `Tarjeta ${i + 1} ${where}`.trim();
-    const thumb = h('button.pqe-opt__img', { type: 'button', 'on:click': () => { ctx.sfx.play('click'); col.pick(i); } });
+    const thumb = o.fixed ? h('span.pqe-opt__img.is-fixed') : h('button.pqe-opt__img', { type: 'button', 'on:click': () => { ctx.sfx.play('click'); col.pick(i); } });
     const field = CountedField({
       ariaLabel: name, max, placeholder: placeholder[i], hint: '', value: d()[keys.texts][i], lead, class: 'pqe-card__field',
       onInput: (v) => { d()[keys.texts][i] = v; o.onChange(); }, onEnter,
@@ -66,8 +68,10 @@ function Column(ctx, o) {
       const btn = thumbs[i];
       btn.hidden = !on;
       btn.parentElement.classList.toggle('has-images', on);
-      btn.setAttribute('aria-label', `${img ? 'Cambiar' : 'Poner'} la imagen de la tarjeta ${i + 1} ${where}`.trim());
-      btn.title = img ? 'Cambiar la imagen' : 'Poner una imagen';
+      if (!o.fixed) {
+        btn.setAttribute('aria-label', `${img ? 'Cambiar' : 'Poner'} la imagen de la tarjeta ${i + 1} ${where}`.trim());
+        btn.title = img ? 'Cambiar la imagen' : 'Poner una imagen';
+      }
       btn.classList.toggle('is-empty', !img);
       btn.replaceChildren(img ? PictureThumb(img, { decorative: true }) : icon('imagen', { size: 26 }));
       fields[i].input.placeholder = !on ? placeholder[i] : img?.ref.startsWith('foto:') ? `Foto ${i + 1}` : 'Qué es';
@@ -94,7 +98,7 @@ function CardsBox(ctx, o, { legend, tip, class: cls, cols, min, max, addLabel, r
     box.paint(); o.onChange(); cols[0].fields.at(-1).focus();
   } });
   const box = h('fieldset', { class: ['pqe-form__opts pqe-cards', cls] }, h('legend.pqe-form__legend', legend, h('span.pqe-form__legend-tip', tip)),
-    h('div.pqe-cards__switches', cols.map((col) => col.toggle)), rows, add, ...extra, note, err);
+    o.fixed ? null : h('div.pqe-cards__switches', cols.map((col) => col.toggle)), rows, o.fixed ? null : add, ...extra, note, err);
   const size = () => o.draft()[lists[0][0]].length;
   const changed = () => { err.hidden = true; paintNote(); o.onChange(); };
   const noPictures = () => (cols.some((col) => col.missing().length === size()) ? 'Aún no has elegido ninguna imagen. Si guardas así, las tarjetas irán solo con el texto.' : '');
@@ -104,11 +108,11 @@ function CardsBox(ctx, o, { legend, tip, class: cls, cols, min, max, addLabel, r
     for (const list of lists.flat()) o.draft()[list].splice(i, 1);
     box.paint(); changed(); cols[0].fields[Math.min(i, size() - 1)].focus();
   };
-  box.move = (i, to) => {
-    for (const list of lists.flat()) { const a = o.draft()[list]; [a[i], a[to]] = [a[to], a[i]]; }
+  box.move = (i, to, moved = lists) => {
+    for (const list of moved.flat()) { const a = o.draft()[list]; [a[i], a[to]] = [a[to], a[i]]; }
     box.paint(); changed(); fx.bump(rows.children[to]);
   };
-  box.removeButton = (i, name) => (size() > min ? IconButton({ icon: 'close', label: `Quitar ${name} ${i + 1}`, size: 'sm', variant: 'ghost', class: 'pqe-cards__remove', onClick: () => box.remove(i) }) : null);
+  box.removeButton = (i, name) => (!o.fixed && size() > min ? IconButton({ icon: 'close', label: `Quitar ${name} ${i + 1}`, size: 'sm', variant: 'ghost', class: 'pqe-cards__remove', onClick: () => box.remove(i) }) : null);
   box.paint = () => {
     for (const col of cols) { col.fields.length = 0; col.thumbs.length = 0; }
     rows.replaceChildren(...Array.from({ length: size() }, (_, i) => row(i, size())));
@@ -143,12 +147,14 @@ export function PairsBox(ctx, o) {
   const onChange = () => box.changed();
   const left = Column(ctx, { ...o, onChange, max, where: 'de la izquierda', switchLabel: 'Imágenes a la izquierda', keys: { texts: 'l', images: 'li', on: 'conLi' }, placeholder: ['Gallina', 'Vaca', 'Abeja', 'Oveja'] });
   const right = Column(ctx, { ...o, onChange, max, where: 'de la derecha', switchLabel: 'Imágenes a la derecha', keys: { texts: 'r', images: 'ri', on: 'conRi' }, placeholder: ['Huevos', 'Leche', 'Miel', 'Lana'] });
+  /** Con las parejas fijas, para arreglar qué va con qué: la de la derecha, con su dibujo, se cambia por la de arriba. */
+  const swap = (i) => IconButton({ icon: 'up', label: `Pasar la tarjeta ${i + 1} de la derecha a la pareja ${i}`, size: 'sm', variant: 'ghost', class: 'pqe-cards__up', disabled: i === 0, onClick: () => { box.move(i, i - 1, [['r', 'ri']]); const next = box.querySelectorAll('.pqe-cards__up')[i - 1]; (next.disabled ? right.fields[0] : next).focus(); } });
   const box = CardsBox(ctx, o, {
     legend: 'Parejas', tip: 'Cada una con la suya. Al jugar salen desordenadas', class: 'pqe-pairs', cols: [left, right], addLabel: 'Añadir otra pareja',
     lists: [['l', 'li'], ['r', 'ri']], fieldCols: { l: left, r: right }, ...FORMAT_LIMITS.pairs,
     row: (i, n) => h('div.pqe-pair', { role: 'group', aria: { label: `Pareja ${i + 1}` } }, number(i),
       left.card(i, { onEnter: () => right.fields[i].focus() }), h('span.pqe-pair__link', { aria: { hidden: 'true' } }, glyph('next')),
-      right.card(i, { onEnter: () => (i < n - 1 ? left.fields[i + 1].focus() : o.onNext()) }), box.removeButton(i, 'la pareja')),
+      right.card(i, { onEnter: () => (i < n - 1 ? left.fields[i + 1].focus() : o.onNext()) }), o.fixed ? swap(i) : box.removeButton(i, 'la pareja')),
   });
   return box;
 }

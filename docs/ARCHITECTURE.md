@@ -237,6 +237,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | tiempo real | 300–399 |
 | extras | 400–499 |
 | Camino de niveles | 500–599 |
+| avisos y cambios de preguntas | 600–699 |
 
 ## 5. Convenciones obligatorias
 
@@ -551,13 +552,24 @@ logros, informes) no, porque apagar no quita nada.
 | `effectiveDifficulty(d)` | la encendida más alta que no supera `d`: para las dificultades que pone el juego |
 | `difficultyLimit()` | dificultades encendidas, o `null` si lo están todas; va en `fillOnly` de `pickQuestions` y en `difficulties` de `soloEngine.newState` |
 | `isPackVisible(user, id, owned)` | ¿sale en listas y mapas? |
-| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff, soundsOff }`; si hay algo apagado; número que cambia con cada cambio |
+| `isReportsOn()`, `assertReports(user)` | ¿tienen los alumnos el botón «Esta pregunta está mal»?; 403 `reports_off` si no, salvo a un profe |
+| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff, soundsOff, reportsOff }`; si hay algo apagado; número que cambia con cada cambio |
 | `onChange(fn)`, `announce()`, `applyChange()` | reaccionar a un cambio (así se entera `realtime/online`); aplicarlo y avisar a todos (`control_changed`); aplicarlo solo a las salas en espera y a la cola, sin avisar (se borra un paquete que ningún alumno veía) |
 | `panel(viewerId)`, `update(teacherId, patch)` | lo que usa `/api/teacher/control` |
 
 Una partida individual guarda en su estado las dificultades que había al crearla (`state.difficulties`), así que termina como empezó.
 Los desbloqueos automáticos de un planeta apagado esperan: `packs.checkAutoUnlocks` se los salta y, el día que se vuelve a encender, se
 repasan también al acabar una partida (`unlocksPending()`); los demás días basta con la entrada diaria.
+
+**Los cambios del profe** (docs/AVISOS.md §2) van encima de lo publicado, y solo aquí: `list()` y `get()` dan ya los planetas con las preguntas cambiadas y sin las apagadas. No guardes un planeta ni sus preguntas
+de una petición a otra; si guardas una cuenta, ponle `control.version()` en la clave.
+
+| Método de `packs` | Para qué |
+|---|---|
+| `setFixes(filas)` | rehace los planetas tocados con las filas de `question_fixes`. Solo lo llama `services/questionReports.js` |
+| `original(id)`, `current(id)`, `isQuestionOff(id)` | la publicada; la de ahora, también si está apagada; si lo está |
+| `fixOf(id)`, `anyQuestionOff()`, `revision()`, `rules` | cómo está su cambio; si hay alguna apagada; número que sube con cada cambio; con qué se comprueba una pregunta (`lib/questionFixes.js`) |
+| `published()` | los planetas sin los cambios: para lo que no es jugar (la biblioteca de sonidos) |
 
 ### `questions` — selección y corrección
 
@@ -583,7 +595,9 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
 - `reveal(q, key)` → `{ correctAnswer, explanation, texts?, say? }` (`texts`: nombres de dibujos que iban escondidos; `say`: qué se oía); `isValidAnswer(key, answer)`.
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
-- `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
+- `getQuestion(id)`: con lo que haya cambiado el profe, y **también si está apagada**: puede haber partidas en marcha con ella. Quien **elige** por id (en vez de con `pickQuestions`) tiene que
+  preguntar además `isOff(id)` (docs/AVISOS.md §2).
+- `markSeen(userId, ids)` (historial de las últimas 600).
 - `registerProvider('custom', { getQuestions(packId, { userId, running }), getQuestion?(questionId) })`:
   para paquetes de profe. Todo `packId` con forma `custom:<algo>` se le pide al proveedor, que
   devuelve preguntas internas con ids del mismo prefijo (p. ej. `custom:12:345`) o `null` si no
@@ -860,6 +874,13 @@ fuera de la tienda.
 | `adult_set_passwords` | `user_id` | copia cifrada (`sealed`, `key_id`, `created_at`) de la contraseña que puso un adulto desde Cuentas; dos disparadores la borran al cambiar `users.password_hash` o al pasar a profe (CONTROL §3) | extras |
 | `teacher_gifts` | `id` | monedas de premio, una fila por alumno: `teacher_id`, `user_id`, `group_id`, `coins`, `reason`, `request_id` (único con profe y alumno: un doble clic no paga dos veces), `day`, `seen` | extras |
 
+### Avisos y cambios de preguntas (migración `645_question_reports`, `docs/AVISOS.md` §3)
+
+| Tabla | Clave | Contenido | Servicio |
+|---|---|---|---|
+| `question_reports` | `(user_id, question_id)` | quién ha avisado de qué pregunta: `reason`, `content_hash` (la que salía), `day`, `closed_at` (vista por el profe; no sale en la descarga de datos) | `questionReports` |
+| `question_fixes` | `question_id` | lo que ha apagado o cambiado un profe: `base_hash` (la publicada), `off`, `changes` (JSON, solo los campos cambiados), `updated_by` | `questionReports` escribe, `packs` lee |
+
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 
 | Tabla | Clave | Contenido | Quién |
@@ -1055,6 +1076,7 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 | `services/presence.init` | `services.friends.setPresenceProvider` | la lista de amigos enseña quién está conectado |
 | `services/customPacks` | `services.questions` (proveedor `custom`), `services/games`, `services/homework` y `realtime/lib/config` | quién puede poner un paquete en una partida lo decide un solo sitio, `accessOf()`: el autor siempre, otro profe si está encendido, un alumno si lo ha comprado y está encendido |
 | `services/customPacks` (editar o borrar) | `services.games.keepPackQuestions(packId, preguntas)` | antes de cambiar preguntas, las partidas individuales en marcha con ese paquete guardan su copia y terminan igual (las online ya llevan las suyas) |
+| `services/questionReports` (editar o apagar una pregunta del juego) | `services.games.keepQuestion(q)`, `services.packs.setFixes(filas)`, `services.control.applyChange()` | en ese orden: las partidas en marcha se quedan con la de antes, los planetas se rehacen y se olvidan las cuentas guardadas |
 | `services/shop.buy` | `services.customPacks.requireBuyable` y `addOwner` | comprar un paquete de profe dentro de la misma transacción que cobra; se apunta lo pagado, que es lo que se devuelve |
 | `services/accountData.deleteUser` | `services.customPacks.removeAllOf(userId)` | devolver las monedas a quien compró los paquetes de esa cuenta **antes** de la cascada |
 | `services/customPacks`, `services/adults.setTeacher` | `services.control.announce()` | los alumnos se enteran (`control_changed`) de que un paquete se enciende, se apaga, cambia o desaparece |

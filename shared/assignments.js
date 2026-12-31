@@ -201,7 +201,7 @@ const FACE = {                                                   // cómo se ve 
 const QUESTION = { ...FACE, ...only('seq number canSkipSound timeLimitMs leadMs remainingMs eliminated powerup double shield secondChance') };
 /** Con lo que se explica una ya corregida: dibujos sin nombre, zonas del mapa (por su número), reloj y dinero. */
 const TEXTS = { ...only('# t left right face base shift amount way pieces same fewest cost paid') };
-const SOLVED = { ...only('answer correct share near timedOut correctAnswer explanation say ms secondChance'), texts: TEXTS, steps: STEPS };
+const SOLVED = { ...only('answer correct share near timedOut correctAnswer explanation say ms secondChance reportId reportRev'), texts: TEXTS, steps: STEPS };
 
 const POWERUPS = only('fifty freeze double shield skip'), HELPS = only('letter column sweep word');
 const LOT = { ...only('coins gems chests packs guides xp'), powerups: POWERUPS, helps: HELPS, items: only('kind id') };

@@ -341,7 +341,9 @@ Con las pantallas cambian también los textos de `views/ayuda.js` («Solo hay em
 | Pregunta abierta, calma, final, «Otra partida», clase, duelos, carrera, a dúo y El Gran Viaje | `tests/integration/emotes-momentos.test.js` |
 | Cartas y ajedrez: el +4, la deuda, el robo, el salto, el 7 y el 0, entre rondas, jaque | `tests/integration/emotes-mesas.test.js` |
 | Mensajes cruzados de versión en las cuatro familias | `tests/integration/emotes-versiones.test.js` y, en un navegador con el juego publicado, `emotes-navegador.test.js`. Las dos necesitan `TG_PUBLICADA`; sin ella se saltan |
-| 360 px, 44 px por botón, y lo demás de las pantallas | Falta: con ellas |
+| «Mis emotes» (portátil y 360 px, 44 px, teclado), rueda guardada, compra, cofre, veinte a la vez, sin dibujos, cuenta del profe | `tests/integration/emotes-mochila-navegador.test.js` |
+| Quietos, No verlos y sin sonido guardados; el interruptor del Panel en vivo; dónde no sale la ventana | `tests/integration/emotes-ajustes-navegador.test.js` |
+| Lo demás de las pantallas de las salas | Falta: con ellas |
 
 ---
 

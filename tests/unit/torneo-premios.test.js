@@ -205,6 +205,62 @@ test('los aciertos en la grada suman aunque no se llegue a cobrar por terminar',
   assert.deepEqual([env.counter(a, 'grada'), env.counter(a, 'terminados'), env.counter(b, 'cielos')], [3, 0, 0]);
 });
 
+// ───────── la Copa Galaxia (§24.8) ─────────
+
+const inTeam = (people, ids, lead, share = 1) => people.map((one) => (ids.includes(one.id) ? { ...one, galaxy: { lead: one.id === lead, share } } : one));
+
+test('la Copa Galaxia: veinte monedas a cada persona del equipo que gana, sin tocar lo demás, y la guarda quien lo llevaba', async (t) => {
+  const env = await setup(t), { result } = EXAMPLES.galaxy, made = new Map();
+  const people = result.people.map((one) => { const user = one.isGuest ? null : env.createUser(); made.set(one.id, user); return { ...one, userId: user?.id ?? null, eventRewards: null }; });
+  const settle = (list) => env.prizes.settle({ ...result, tournament: { ...result.tournament, hostId: env.host.id, title: '4.º B' }, people: list }), out = settle(people);
+  const plain = await setup(t), twins = new Map(people.map((one) => [one.id, one.isGuest ? null : plain.createUser()]));
+  const without = plain.prizes.settle({ ...result, tournament: { ...result.tournament, hostId: plain.host.id }, people: people.map(({ galaxy, ...one }) => ({ ...one, userId: twins.get(one.id)?.id ?? null })) });
+  const team = people.filter(({ galaxy }) => galaxy);
+  assert.ok(team.length >= 4 && team.filter(({ galaxy }) => galaxy.lead).length === 1);
+  for (const one of people) {
+    const got = out.get(one.id), before = without.get(one.id), paid = one.galaxy && !one.isGuest && one.galaxy.share >= PRIZES.minAnswered;
+    assert.equal(before.galaxy, undefined);
+    assert.deepEqual(got.galaxy, one.galaxy ? { lead: one.galaxy.lead, coins: paid ? PRIZES.galaxyCoins : 0, reason: one.isGuest ? 'guest' : paid ? null : 'few-answers' } : undefined, one.id);
+    assert.deepEqual([got.coins - (paid ? PRIZES.galaxyCoins : 0), got.xp, got.finish, got.reason, got.cup, got.cupPaid], [before.coins, before.xp, before.finish, before.reason, before.cup, before.cupPaid], one.id);
+    if (one.isGuest) continue;
+    const user = made.get(one.id), row = env.services.tournamentRecords.get(1, user.id);
+    assert.deepEqual([row.galaxy, row.galaxy_paid], one.galaxy ? [one.galaxy.lead ? 2 : 1, paid ? 1 : 0] : [0, 0]);
+    assert.deepEqual([env.counter(user, 'copas'), env.counter(user, 'grada')], [plain.counter(twins.get(one.id), 'copas'), plain.counter(twins.get(one.id), 'grada')], 'ni logro, ni misión');
+    assert.deepEqual(env.games(user).map(({ won }) => won), plain.games(twins.get(one.id)).map(({ won }) => won), 'ganar la partida es ganar la copa');
+    const cups = env.services.tournamentRecords.showcase(user.id).cups.map(({ cup }) => cup);
+    assert.deepEqual(cups, [...(one.galaxy?.lead ? ['galaxia'] : []), ...(got.cup ? [got.cup] : [])]);
+  }
+  const before = team.filter(({ isGuest }) => !isGuest).map(({ id }) => env.coinsOf(made.get(id))), again = settle(people);
+  assert.deepEqual(team.filter(({ isGuest }) => !isGuest).map(({ id }) => env.coinsOf(made.get(id))), before, 'pedirlo otra vez no paga');
+  for (const { id, isGuest } of team) if (!isGuest) assert.deepEqual([again.get(id).galaxy, again.get(id).coins], [out.get(id).galaxy, out.get(id).coins], 'y dice lo mismo');
+});
+
+test('la Copa Galaxia se cobra una vez al día, aunque ya no se cobre por terminar, y sin haber terminado', async (t) => {
+  const env = await setup(t), kids = four(env), klass = (people, more = {}) => env.prizes.settle({ tournament: tournament(env, { kind: 'class', title: '4.º B', ...more }), people, entries: [] }), all = kids.map((user, i) => person(`t${i + 1}`, user));
+  for (let i = 0; i < PRIZES.finishPerDay; i++) klass(all);
+  const [lead, mate, late, few] = kids, last = [...inTeam(all.slice(0, 2), ['t1', 't2'], 't1'), ...inTeam([person('t3', late, { answered: 5, right: 5, asked: 5, rounds: 0 })], ['t3'], 't1'), ...inTeam([all[3]], ['t4'], 't1', 0.4)], first = klass(last);
+  assert.deepEqual([first.get('t1').reason, first.get('t1').coins, first.get('t1').galaxy], ['day-cap', 12 + PRIZES.galaxyCoins, { lead: true, coins: PRIZES.galaxyCoins, reason: null }], 'cuarto torneo de hoy: lo de la Copa Galaxia sí');
+  assert.deepEqual([first.get('t3').finish, first.get('t3').coins, first.get('t3').galaxy.coins], [false, 5 + PRIZES.galaxyCoins, PRIZES.galaxyCoins], 'llegó para la Copa y contestó las cinco');
+  assert.deepEqual(first.get('t4').galaxy, { lead: false, coins: 0, reason: 'few-answers' });
+  const second = klass(inTeam(all, ['t1', 't2', 't4'], 't2'));
+  assert.deepEqual([second.get('t1').galaxy, second.get('t2').galaxy], [{ lead: false, coins: 0, reason: 'day-cap' }, { lead: true, coins: 0, reason: 'day-cap' }]);
+  assert.deepEqual(second.get('t4').galaxy, { lead: false, coins: PRIZES.galaxyCoins, reason: null }, 'antes no la había cobrado');
+  const cups = (user) => env.services.tournamentRecords.showcase(user.id).cups.map(({ cup }) => cup);
+  assert.deepEqual([cups(lead), cups(mate), cups(few)], [['galaxia'], ['galaxia'], []], 'cobrada o no, la guarda quien lo llevaba');
+  env.advanceDays(1);
+  assert.deepEqual(klass(inTeam(all, ['t1'], 't1')).get('t1').galaxy, { lead: true, coins: PRIZES.galaxyCoins, reason: null }, 'mañana, otra vez');
+});
+
+test('una cuenta borrada en el equipo que gana no rompe el cobro, y borrar la cuenta se lleva su copa', async (t) => {
+  const env = await setup(t), kids = four(env), people = inTeam(kids.map((user, i) => person(`t${i + 1}`, user)), ['t1', 't2', 't3', 't4'], 't1');
+  env.services.accountData.deleteUser(kids[3].id);
+  const out = env.prizes.settle({ tournament: tournament(env, { kind: 'class', title: '4.º B' }), people, entries: [] });
+  assert.deepEqual(['t1', 't2', 't3'].map((id) => out.get(id).galaxy.coins), [20, 20, 20]);
+  assert.equal(out.get('t4').coins, 0);
+  env.services.accountData.deleteUser(kids[0].id);
+  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM tournament_players WHERE galaxy = 2').get().n, 0);
+});
+
 test('el informe: por orden alfabético, sin puestos ni segundos, y solo en clase', () => {
   const { result } = EXAMPLES, describe = (ids) => ids.map((id) => ({ id, name: id, emoji: '🌍' })), report = buildTournamentReport(result, describe);
   assert.deepEqual([report.kind, report.title], ['tournament', 'Torneo · 4.º B']);

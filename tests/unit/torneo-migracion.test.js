@@ -1,4 +1,4 @@
-// Modo torneo: la migración 560 (docs/TORNEO.md §10.1).
+// Modo torneo: las migraciones 560 (docs/TORNEO.md §10.1) y 587, la de la Copa Galaxia (§24.8).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
@@ -37,5 +37,25 @@ test('migración 560: dos tablas nuevas y vacías, sin tocar nada; repetirla no 
   assert.deepEqual([count('tournaments'), count('tournament_players')], [1, 1]);
   db.prepare('DELETE FROM users WHERE id = ?').run(profe);
   assert.deepEqual(db.prepare('SELECT host_user_id AS host, shape FROM tournaments').get(), { host: null, shape: t.shape });
+  db.close();
+});
+
+test('migración 587: dos columnas a 0, sin tocar ninguna fila; repetirla no hace nada, y la versión anterior sigue escribiendo', async () => {
+  const db = new Database(':memory:'), LAST = '587_tournament_galaxy', all = await loadMigrations(), mine = all.filter(({ name }) => name <= LAST);
+  await runMigrations(db, { migrations: all.filter(({ name }) => name < LAST), log: silent });
+  const [ana, leo] = ['Ana', 'Leo'].map((name) => insertUser(db, name));
+  const id = db.prepare("INSERT INTO tournaments (kind, title, pack_ids, difficulty, pace, players, lights, shape, stage, colors, started_at, finished_at) VALUES ('class', '4.º B', '[]', '2', 'normal', 25, 400, 'gato', 2, '[]', 1, 2)").run().lastInsertRowid;
+  // el INSERT de la versión anterior, letra por letra
+  const player = db.prepare('INSERT INTO tournament_players (tournament_id, user_id, cup, mention, seal, star, duels, lights, paid, finished_at) VALUES (?, ?, ?, ?, 1, 4, 6, 25, ?, ?)');
+  player.run(id, ana, 'luna', 'remontada', 2, 5);
+  const before = db.prepare('SELECT * FROM tournament_players').all();
+  assert.deepEqual(await runMigrations(db, { migrations: mine, log: silent }), [LAST]);
+  assert.deepEqual(db.prepare('SELECT * FROM tournament_players').all(), before.map((row) => ({ ...row, galaxy: 0, galaxy_paid: 0 })));
+  db.prepare('UPDATE tournament_players SET galaxy = 2, galaxy_paid = 1').run();
+  mine.at(-1).up(db);
+  db.prepare('DELETE FROM schema_migrations WHERE name = ?').run(LAST);
+  assert.deepEqual(await runMigrations(db, { migrations: mine, log: silent }), [LAST]);
+  player.run(id, leo, null, 'luz:100', 1, 6);
+  assert.deepEqual(db.prepare('SELECT galaxy, galaxy_paid AS paid FROM tournament_players ORDER BY user_id').all(), [{ galaxy: 2, paid: 1 }, { galaxy: 0, paid: 0 }]);
   db.close();
 });

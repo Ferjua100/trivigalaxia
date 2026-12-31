@@ -91,6 +91,21 @@ test('en el perfil, los demás ven la copa y el mes: ni la clase, ni el día, ni
   assert.equal((await nandu.client.get('/api/profile/Zoe')).body.profile.tournamentCups.length, 12, 'doce como mucho');
 });
 
+test('la Copa Galaxia, en la vitrina de quien llevaba el equipo: delante de la suya, y los demás, el mes; al exportar, sus dos columnas', async (t) => {
+  const { srv, kids: [zoe, nandu, alvaro], play, mine } = await setup(t);
+  play({ people: [{ galaxy: { lead: true, share: 1 } }, { galaxy: { lead: false, share: 1 } }] });
+  srv.advanceDays(20);
+  play({ people: [{}, { galaxy: { lead: true, share: 0.2 } }] });
+  const cups = async (kid) => (await mine(kid)).cups.map(({ cup, title, day }) => [cup, title, day]);
+  assert.deepEqual(await cups(zoe), [['luna', '4.º B', '2 de febrero'], ['galaxia', '4.º B', '13 de enero'], ['luna', '4.º B', '13 de enero']]);
+  assert.deepEqual(await cups(nandu), [['galaxia', '4.º B', '2 de febrero']], 'la guarda quien lo llevaba, aunque no la cobre; en el otro, solo iba en el equipo');
+  assert.deepEqual((await mine(zoe)).stamps.map(({ cup }) => cup), ['luna', 'luna'], 'en la estampa, la suya');
+  const seen = await alvaro.client.get('/api/profile/Zoe');
+  assert.deepEqual(seen.body.profile.tournamentCups, [{ cup: 'luna', month: 'febrero' }, { cup: 'galaxia', month: 'enero' }, { cup: 'luna', month: 'enero' }]);
+  assert.ok(!JSON.stringify(seen.body).includes('4.º B'));
+  assert.deepEqual(srv.services.accountData.exportUser(nandu.user.id).tables.tournament_players.map(({ galaxy, galaxy_paid }) => [galaxy, galaxy_paid]).sort(), [[1, 1], [2, 0]]);
+});
+
 test('para crear: planetas con sus niveles, minutos y límites; en clase, solo un profe', async (t) => {
   const { srv, teacher, kids: [zoe] } = await setup(t), get = ({ client }, kind) => client.get(`/api/tournaments/options?kind=${kind}`);
   const friends = await get(zoe, 'friends'), group = await get(teacher, 'class');

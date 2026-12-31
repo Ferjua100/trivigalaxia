@@ -27,7 +27,7 @@ const packId = (value) => v.string(value, 'planeta', { field: 'pack', min: 1, ma
 const flag = (value) => v.boolean(value, 'sí o no', { field: 'on' });
 /** Lo que lleva cada orden de quien manda, además de `do`. */
 const HOST_ARGS = Object.freeze({
-  lock: (msg) => ({ on: flag(msg.on) }), fast: (msg) => ({ on: flag(msg.on) }), kick: (msg) => ({ who: personId(msg.who) }),
+  lock: (msg) => ({ on: flag(msg.on) }), galaxy: (msg) => ({ on: flag(msg.on) }), fast: (msg) => ({ on: flag(msg.on) }), kick: (msg) => ({ who: personId(msg.who) }),
   until: (msg) => ({ at: msg.at === null ? null : v.int(msg.at, 'hora', { field: 'at', min: 0, max: Number.MAX_SAFE_INTEGER }) }),
 });
 

@@ -3,7 +3,7 @@
 //
 //   node tests/torneo-robot.js                                  uno de clase con 25
 //   node tests/torneo-robot.js --gente=4-40 --torneos=6         seis, con gente al azar entre 4 y 40
-//   --semilla=7  --amigos  --ritmo=corto|normal|sesion  --lios=0..1 (cuántos cortes y pausas; 0, ninguno)  --reinicios=1  --escala=0.02  --detalle
+//   --semilla=7  --amigos  --ritmo=corto|normal|sesion  --copa (con la Copa Galaxia, en clase)  --lios=0..1 (cuántos cortes y pausas; 0, ninguno)  --reinicios=1  --escala=0.02  --detalle
 //   Sale con 0 si todo va bien; con 1 si algo falla, con la semilla para repetirlo; con 2 si a la rama le falta alguna parte, diciendo cuál.
 //
 // Desde un test:  const { ok, problems, missing } = await runRobot({ seed: 7, people: 25 }, t);
@@ -36,11 +36,11 @@ export function missingParts(srv) {
 
 /**
  * Un torneo entero.
- * @param {{ seed?: number, people?: number, kind?: 'class'|'friends', pace?: string, mess?: number, restarts?: number, scale?: number, log?: Function }} o
+ * @param {{ seed?: number, people?: number, kind?: 'class'|'friends', pace?: string, galaxy?: boolean, mess?: number, restarts?: number, scale?: number, log?: Function }} o
  * @param {{ after: Function }} t @returns {Promise<{ ok: boolean, seed: number, problems: string[], missing: string[], phases: string[] }>}
  */
-export async function runRobot({ seed = 1, people = 25, kind = 'class', pace = 'normal', mess = 0.5, restarts = 0, scale = 0.02, log = () => {} } = {}, t) {
-  const r = randomOf(seed), problems = [], phases = [], report = { seed, people, kind, pace };
+export async function runRobot({ seed = 1, people = 25, kind = 'class', pace = 'normal', galaxy = false, mess = 0.5, restarts = 0, scale = 0.02, log = () => {} } = {}, t) {
+  const r = randomOf(seed), problems = [], phases = [], report = { seed, people, kind, pace, galaxy };
   const bad = (text) => { if (!problems.includes(text) && problems.length < 40) { problems.push(text); log(`MAL ${text}`); } };
   const beforeListen = ({ services }) => services.tournaments?.setTimings?.({ scale });
   const game = await restartable(t, { packs: DEFAULT_TEST_PACKS, timings: DUEL_TIMINGS, beforeListen });
@@ -49,7 +49,7 @@ export async function runRobot({ seed = 1, people = 25, kind = 'class', pace = '
 
   // ───────── la gente ─────────
   const bots = [], old = [];                      // old: lo que recibieron las conexiones ya cortadas
-  let over = false, code = null, paused = false, moved = Date.now(), phase = null;
+  let over = false, code = null, paused = false, moved = Date.now(), phase = null, why = null;
   const send = (bot, type, data = {}) => { if (bot.ws.ws.readyState === 1) bot.ws.send({ t: type, ...data }); };
   function listen(bot) {
     bot.asked = -1; bot.since = Date.now();
@@ -80,9 +80,17 @@ export async function runRobot({ seed = 1, people = 25, kind = 'class', pace = '
     // nadie en dos sitios
     const seated = tour.duels.flatMap(({ who }) => who);
     if (new Set(seated).size !== seated.length) bad(`alguien está en dos duelos en ${news}`);
-    if (you.duel && !tour.duels.some(({ id, who }) => id === you.duel.id && who.includes(you.id)) && tour.phase !== 'final') bad(`${bot.username}: su duelo no está en la lista, en ${news}`);
+    if (you.duel && !tour.duels.some(({ id, who }) => id === you.duel.id && who.includes(you.id)) && !['final', 'galaxy'].includes(tour.phase)) bad(`${bot.username}: su duelo no está en la lista, en ${news}`);
+    // en los equipos, nadie en dos, y quien está y contesta, en alguno
+    if (['teams', 'galaxy'].includes(tour.phase)) {
+      const team = tour.galaxy.teams.flatMap(({ lead, who }) => [lead, ...who]);
+      if (new Set(team).size !== team.length) bad(`alguien está en dos equipos en ${news}`);
+      if (you.role === 'player' && you.status !== 'idle' && !team.includes(you.id)) bad(`${bot.username} (${you.status}) no tiene equipo, en ${news}`);
+    } else if (tour.galaxy) bad(`hay equipos en ${news}`);
+    if (bot.host && tour.phase === 'ceremony') why = you.host?.galaxy ?? null;
     if (tour.phase === 'finished') {
-      if (you.prizes) ((bot.paid ??= {})[tour.leg.n] ??= new Set()).add(JSON.stringify([you.prizes.coins, you.prizes.xp, you.prizes.cup]));
+      if (you.prizes) ((bot.paid ??= {})[tour.leg.n] ??= new Set()).add(JSON.stringify([you.prizes.coins, you.prizes.xp, you.prizes.cup, you.prizes.galaxy ?? null]));
+      if (tour.leg.n >= tour.leg.of && galaxy && !tour.ending.galaxy && !why) bad('no se ha jugado la Copa Galaxia, y nadie dice por qué');
       if (tour.leg.n >= tour.leg.of) over = true; else if (bot.host && fresh) setTimeout(() => send(bot, C2S.host, { do: 'leg' }), 100);      // en una Sesión, a por el segundo
     }
     if (!fresh) return;
@@ -107,7 +115,7 @@ export async function runRobot({ seed = 1, people = 25, kind = 'class', pace = '
   // ───────── empieza ─────────
   const host = kind === 'class' ? await here().person({ teacher: true }) : await here().person();
   Object.assign(host, { host: true }); bots.push(host); listen(host);
-  send(host, C2S.create, { kind, config: { packIds: DEFAULT_TEST_PACKS.map((pack) => pack.meta?.id ?? pack.id).slice(0, kind === 'class' ? 3 : 2), pace } });
+  send(host, C2S.create, { kind, config: { packIds: DEFAULT_TEST_PACKS.map((pack) => pack.meta?.id ?? pack.id).slice(0, kind === 'class' ? 3 : 2), pace, ...(galaxy && { galaxy }) } });
   const until = async (what, why, ms = 8000) => { const end = Date.now() + ms; while (!what()) { if (Date.now() > end) { bad(why); return false; } await sleep(5); } return true; };
   if (!await until(() => host.tour, 'quien crea el torneo no recibe `to_state`')) return { ...report, ok: false, problems, missing, phases };
   code = host.tour.code;
@@ -170,9 +178,9 @@ async function main() {
   for (let i = 0; i < Number(args.torneos ?? 1); i++) {
     const seed = first + i, people = randomOf(seed * 7919).int(min, max);
     try {
-      const { ok, problems, missing, phases } = await runRobot({ seed, people, kind: args.amigos ? 'friends' : 'class', pace: args.ritmo ?? 'normal', mess: Number(args.lios ?? 0.5), restarts: Number(args.reinicios ?? 0), scale: Number(args.escala ?? 0.02), log: args.detalle ? (text) => console.log(`   ${text}`) : undefined }, { after: (fn) => after.push(fn) });
+      const { ok, problems, missing, phases } = await runRobot({ seed, people, kind: args.amigos ? 'friends' : 'class', pace: args.ritmo ?? 'normal', galaxy: Boolean(args.copa), mess: Number(args.lios ?? 0.5), restarts: Number(args.reinicios ?? 0), scale: Number(args.escala ?? 0.02), log: args.detalle ? (text) => console.log(`   ${text}`) : undefined }, { after: (fn) => after.push(fn) });
       if (missing.length) { console.log(`El robot arranca, pero a esta rama le falta:\n${missing.map((text) => `  · ${text}`).join('\n')}`); exit = 2; break; }
-      console.log(`${ok ? 'bien' : 'MAL '}  semilla ${seed} · ${people} personas · ${phases.length} fases${problems.map((text) => `\n   · ${text}`).join('')}`);
+      console.log(`${ok ? 'bien' : 'MAL '}  semilla ${seed} · ${people} personas · ${phases.length} fases${args.copa ? `, ${phases.includes('galaxy') ? 'con' : 'sin'} Copa Galaxia` : ''}${problems.map((text) => `\n   · ${text}`).join('')}`);
       if (!ok) exit = 1;
     } finally { for (const fn of after.splice(0).reverse()) await fn(); }
   }

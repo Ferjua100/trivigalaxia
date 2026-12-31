@@ -15,6 +15,8 @@ import { describePacks } from '../lib/config.js';
 import { buildTournamentReport, reportTitle } from './report.js';
 
 const REASON = 'online_tournament';
+/** La Copa Galaxia (§24.8): con la mitad de sus preguntas de esa final contestada. No depende de haber terminado el torneo. */
+const answeredTeam = ({ galaxy }) => Boolean(galaxy) && galaxy.share >= PRIZES.minAnswered;
 const FULL_COLOR = 2;                                  // el `stage` de un cielo a todo color (§4.8)
 const PERFECT_MIN_QUESTIONS = 8;                       // como en las demás partidas
 const REMEMBERED = 24;
@@ -61,9 +63,10 @@ export function createPrizes(hub) {
   }
 
   /** Lo que se enseña a cualquiera, cobre o no. `mention` y `home` ya vienen hechas. */
-  const base = ({ shape, stage, colors, lights }, { mention, seal, star, home, isGuest }) => ({
+  const base = ({ shape, stage, colors, lights }, { mention, seal, star, home, isGuest, galaxy }) => ({
     coins: 0, xp: 0, finish: false, reason: isGuest ? 'guest' : null, cup: null, cupPaid: false, cupReason: null,
     stamp: { shape, stage, colors, lights, mention: { id: mention.id, arg: mention.arg ?? null }, seal: Boolean(seal), star: Number.isInteger(star) && star >= 0 ? star : null }, home, events: null, wallet: null,
+    ...(galaxy && { galaxy: { lead: galaxy.lead, coins: 0, reason: isGuest ? 'guest' : answeredTeam({ galaxy }) ? null : 'few-answers' } }),
   });
 
   function countUp(person, tournament, { firstToday, cupPaid }) {
@@ -82,11 +85,11 @@ export function createPrizes(hub) {
     const { userId, answers, answered, asked } = person, { kind } = tournament, today = records.paidToday(userId, kind);
     const why = missing(person, rounds), finish = why === null, paysFinish = finish && today.finished < PRIZES.finishPerDay;
     const { counts, kept } = rulesOf(person), cupPaid = counts && paysFinish && today.cups < PRIZES.cupPerDay[kind];
-    const cup = kept ? person.cup : null;
-    if (!records.add(id, userId, { ...person, cup, paid: cupPaid ? 2 : paysFinish ? 1 : 0 })) return again(id, tournament, person);
+    const cup = kept ? person.cup : null, paysTeam = answeredTeam(person) && today.galaxy < PRIZES.galaxyPerDay;
+    if (!records.add(id, userId, { ...person, cup, paid: cupPaid ? 2 : paysFinish ? 1 : 0, galaxy: person.galaxy ? (person.galaxy.lead ? 2 : 1) : 0, galaxyPaid: paysTeam ? 1 : 0 })) return again(id, tournament, person);
 
     const earned = answersPay(tournament, answers), right = rightOf(answers), heard = rightOf(answers.filter(({ crowd }) => crowd));
-    const coins = earned.coins + (paysFinish ? PRIZES.finishCoins : 0) + (cupPaid ? PRIZES.cupCoins : 0), xp = earned.xp + (paysFinish ? PRIZES.finishXp : 0);
+    const coins = earned.coins + (paysFinish ? PRIZES.finishCoins : 0) + (cupPaid ? PRIZES.cupCoins : 0) + (paysTeam ? PRIZES.galaxyCoins : 0), xp = earned.xp + (paysFinish ? PRIZES.finishXp : 0);
     // Las monedas, por su lado: con la experiencia puede llegar un nivel o un logro, y lo suyo no es del torneo.
     const paid = coins ? rewardsService.grant(userId, { coins }, { reason: REASON, gameCoins: true }) : emptyRewards();
     const grown = xp ? rewardsService.grant(userId, { xp }, { reason: REASON }) : emptyRewards();
@@ -101,8 +104,10 @@ export function createPrizes(hub) {
         durationMs: tournament.finishedAt - tournament.startedAt, meta: { tournament: id, kind },
       }).rewards);
     } else if (person.here && why !== 'cut-short') events = mergeRewards(events, { guides: ctx.services.guides?.finished(userId) });      // con partida apuntada lo da ya 'game_end'
+    const shown = base(tournament, person);
+    if (paysTeam) shown.galaxy.coins = Math.min(PRIZES.galaxyCoins, paid.coins); else if (answeredTeam(person)) shown.galaxy.reason = 'day-cap';
     return {
-      ...base(tournament, person), coins: paid.coins, xp, finish, reason: why ?? (paysFinish ? null : 'day-cap'), cup, cupPaid,
+      ...shown, coins: paid.coins, xp, finish, reason: why ?? (paysFinish ? null : 'day-cap'), cup, cupPaid,
       cupReason: !person.cup || cupPaid ? null : cup === null ? 'few-people' : counts && finish ? 'day-cap' : null, events, wallet: users.getWallet(userId),
     };
   }
@@ -110,7 +115,8 @@ export function createPrizes(hub) {
   /** Ya había cobrado (antes de un reinicio): se le enseña lo que se llevó, sin dar nada. */
   function again(id, tournament, person) {
     const row = records.get(id, person.userId), game = sql.game.get(person.userId, TOURNAMENT_MODE.id, id);
-    return { ...base(tournament, person), coins: game?.coins ?? 0, xp: game?.xp ?? 0, finish: Boolean(game), cup: row.cup, cupPaid: row.paid === 2, events: emptyRewards(), wallet: users.getWallet(person.userId) };
+    const coins = row.galaxy_paid ? PRIZES.galaxyCoins : 0, team = row.galaxy ? { galaxy: { lead: row.galaxy === 2, coins, reason: coins ? null : person.galaxy && !answeredTeam(person) ? 'few-answers' : 'day-cap' } } : {};
+    return { ...base(tournament, person), ...team, coins: game?.coins ?? coins, xp: game?.xp ?? 0, finish: Boolean(game), cup: row.cup, cupPaid: row.paid === 2, events: emptyRewards(), wallet: users.getWallet(person.userId) };
   }
 
   function settleOne(id, tournament, person, how) {

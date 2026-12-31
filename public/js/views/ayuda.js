@@ -243,6 +243,9 @@ export default async function ayuda(ctx) {
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.'),
         p('Para unir parejas, pulsa el número de la tarjeta de la izquierda y la letra de su pareja. Para ordenar, pulsa las letras en su orden. Y para escribir, ¡escribe! Con ', b('Enter'), ' lo compruebas.')),
       pregunta('¿Qué pasa si se acaba el tiempo al unir u ordenar?', p('Cuenta lo que hayas hecho hasta ese momento, así que no dejes de intentarlo. En ', b('Contrarreloj'), ' no salen preguntas de unir, ordenar, escribir, tocar el mapa, poner el reloj ni pagar.')),
+      pregunta('¿Y si una pregunta está mal?', control.reportsOn()
+        ? p('Al ver la solución, toca ', b('«Avisar»'), ' y se lo decimos a tu profe. No pierdes ni ganas nada.')
+        : p('Díselo a tu profe: puede arreglarla.')),
       pregunta('¿Cómo se contesta en un mapa?', p('Toca el sitio que creas y se levantará. Puedes cambiar las veces que quieras: solo cuenta cuando pulsas ', b('«Comprobar»'), '.'),
         p('Si el sitio es muy pequeño, el mapa ', b('se acerca solo'), ' para que apuntes mejor. También puedes acercarlo con dos dedos o con la lupa, y volver con ', b('«Ver todo»'), '. Con el teclado, muévete con las flechas y pulsa ', b('Enter'), '.')),
       pregunta('¿Cómo se pone el reloj?', p('Arrastra las agujas por el círculo que llevan. La ', b('corta'), ' es la de las horas y la ', b('larga'), ', la de los minutos: al mover la larga, la corta también avanza, como en un reloj de verdad. Si te cuesta arrastrar, elige una aguja y toca el sitio, o usa los botones ', b('−'), ' y ', b('+'), '.'),

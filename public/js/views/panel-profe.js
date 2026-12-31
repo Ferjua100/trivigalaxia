@@ -10,6 +10,7 @@
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
+//       Avisos de preguntas    el botón «Esta pregunta está mal» de los alumnos y la entrada a las avisadas (#/panel/preguntas, docs/AVISOS.md §8)
 //       Deberes               «Deberes que salen solos» y «El globo de la clase», apagados de salida
 //       Preguntas con sonido · Modos de juego · Dificultades · Crucigramas (si este servidor los tiene), con los mensajes escritos por los alumnos
 //     Paquetes en la tienda    los de todos los profes
@@ -19,7 +20,7 @@
 import { h, mount, useCss, fx, plural } from '/js/core/dom.js';
 import { control } from '/js/core/control.js';
 import { OPEN_BY_TEACHER } from '/js/core/access.js';
-import { Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleton, Switch, TextField, glyph, toast } from '/js/ui/index.js';
+import { Badge, Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleton, Switch, TextField, glyph, toast } from '/js/ui/index.js';
 import { icon, lumiEl, planetEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
@@ -27,6 +28,7 @@ import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
 import { ladderIcon } from '/js/art/escalera.js';
 import { globoEl } from '/js/art/deberes.js';
 import { approveDialog, loadWaiting } from '/js/views/mis-clases/profe-visto-bueno.js';
+import { whenText } from '/js/views/avisos-profe/comun.js';
 
 /** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
 const MODES = {
@@ -59,16 +61,6 @@ const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con
 
 const ownersText = (n) => (n ? `lo ${n === 1 ? 'tiene 1' : `tienen ${n}`}` : 'aún nadie lo tiene');
 const norm = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
-const TIME = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' });
-const DATE = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' });
-/** «hoy a las 10:32», «ayer a las 9:05», «el 3 de diciembre» */
-function whenText(iso) {
-  const date = new Date(iso);
-  const days = Math.round((Date.parse(DAY.format(new Date())) - Date.parse(DAY.format(date))) / 86_400_000);
-  if (days > 1) return `el ${DATE.format(date)}`;
-  return `${days === 1 ? 'ayer' : 'hoy'} a las ${TIME.format(date)}`;
-}
 
 export default async function panelProfe(ctx) {
   await useCss('/css/views/panel-profe.css');
@@ -99,7 +91,7 @@ export default async function panelProfe(ctx) {
     const off = [
       [data.packs, 'planeta', 'planetas'], [data.modes, 'modo', 'modos'], [data.difficulties, 'dificultad', 'dificultades'],
     ].map(([list, one, many]) => [list.filter((x) => !x.on).length, one, many]).filter(([n]) => n);
-    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido');
+    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido', data.reports === false ? 'avisos de preguntas' : []);
     summary.textContent = names.length ? `Apagado: ${new Intl.ListFormat('es').format(names)}` : 'Todo está encendido';
     last.textContent = data.updatedAt ? `Cambiado ${data.updatedBy ? `por ${data.updatedBy} ` : ''}${whenText(data.updatedAt)}` : 'Nadie ha cambiado nada todavía';
   }
@@ -107,7 +99,7 @@ export default async function panelProfe(ctx) {
   /* ================================================================ */
   /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
   /* ================================================================ */
-  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on } } aún sin mandar
+  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on }, reports: { on } } aún sin mandar
   let sending = null;
   let sentAt = 0;
   const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
@@ -119,8 +111,8 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    const { sounds, messages, plans, globe, ...changes } = sending, before = data.messages === true;
-    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }) }); } catch (e) { failed = e; }
+    const { sounds, messages, plans, globe, reports, ...changes } = sending, before = data.messages === true;
+    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }), ...(reports && { reports: reports.on }) }); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
     if (failed) {
@@ -222,6 +214,21 @@ export default async function panelProfe(ctx) {
     ? 'Como mucho, 2 de cada 10. Hacen falta altavoces o auriculares; quien no los tenga puede quitarlas en Ajustes.'
     : 'Las partidas empezadas y los deberes ya mandados se terminan tal como están.');
 
+  /** El botón con el que los alumnos avisan. Nace encendido; apagado, el profe sigue editando y apagando preguntas. */
+  let reportRow = null;
+  const reported = Badge({ count: 0 }), reportedText = h('span');
+  const paintReported = () => { const n = Number(ctx.store.get('meta')?.notices?.questionReports) || 0; reported.set(n); reportedText.textContent = n ? plural(n, 'pregunta por mirar', 'preguntas por mirar') : 'No hay ninguna por mirar.'; };
+  function reportsPanel() {
+    reportRow = row({
+      key: 'avisos', art: icon('ayuda', { size: null }), name: 'Botón «Esta pregunta está mal»', on: data.reports !== false,
+      text: (on) => (on ? 'Los alumnos pueden avisar al ver la solución.' : 'Los alumnos no ven el botón. Tú puedes seguir editando y apagando preguntas.'),
+      onChange: (on) => save('reports', { on }),
+    });
+    paintReported();
+    return Panel({ pad: 'sm', title: 'Avisos de preguntas', icon: 'ayuda', class: 'pnl-avisos' }, h('div.pnl-rows', reportRow.el),
+      h('div.pnl-avisos__ver', Button({ label: 'Ver las preguntas avisadas', icon: 'ojo', size: 'sm', variant: 'secondary', href: '#/panel/preguntas', dataset: { act: 'avisadas' } }), reported, reportedText));
+  }
+
   /** Los mensajes con sus palabras: es lo único que nace apagado, así que no cuenta como «apagado» en el resumen. */
   let messageRow = null;
   let plansRow = null, globeRow = null;
@@ -276,6 +283,7 @@ export default async function panelProfe(ctx) {
     soundRow?.set(sounds); soundNote(sounds);
     messageRow?.set(isOn('messages', 'on', data.messages === true));
     plansRow?.set(isOn('plans', 'on', data.plans === true)); globeRow?.set(isOn('globe', 'on', data.globe === true));
+    reportRow?.set(isOn('reports', 'on', data.reports !== false));
     paintAll(); paintBar();
   }
 
@@ -372,11 +380,11 @@ export default async function panelProfe(ctx) {
       note(h('b', 'Sobre los mensajes: '), 'el filtro frena lo más directo, pero se le escapan muchos que hacen daño. Puedes leerlos en Mis clases, en la pestaña «Mensajes» de cada clase. Quien entra en una clase no escribe con sus palabras hasta que su profe le da el visto bueno; los que ya estaban también lo necesitan. Todo lo demás de la clase funciona sin él.'),
       note('Quien tenga un crucigrama abierto cuando lo apagues puede terminarlo.')) : null;
     paintAllInside();
-    const homework = homeworkPanel();
+    const homework = homeworkPanel(), reports = reportsPanel();
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', homework, sounds, play, levels), store));
+    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', reports, homework, sounds, play, levels), store));
     paintShop(); paintAll(); paintBar(); lookWaiting();
-    fx.stagger([planets, homework, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
+    fx.stagger([planets, reports, homework, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
     try {
@@ -401,11 +409,13 @@ export default async function panelProfe(ctx) {
   let timer = 0;
   ctx.onCleanup(rc.on('control_changed', (m) => {
     if (!data || sending) return;
-    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)], !data.sounds, data.messages === true, data.plans === true, data.globe === true));
+    const offIds = (list, key = 'id') => list.filter((x) => !x.on).map((x) => x[key]);
+    const mine = control.signature({ packsOff: offIds(data.packs), modesOff: offIds(data.modes), difficultiesOff: offIds(data.difficulties, 'd'), soundsOff: !data.sounds, messagesOn: data.messages, plansOn: data.plans, globeOn: data.globe, reportsOff: data.reports === false });
     if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));
   ctx.onCleanup(() => clearTimeout(timer));
+  ctx.onCleanup(ctx.store.subscribe('meta', () => { if (reportRow) paintReported(); }));
   ctx.onCleanup(rc.on('class_waiting', () => { if (data) lookWaiting(); }));
 
   load();

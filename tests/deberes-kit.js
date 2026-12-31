@@ -220,7 +220,7 @@ export function hiddenKeys(body, path = '') {
 
 const VARIES = new Set(['id', 'gameId', 'taskId', 'assignmentId', 'startedAt', 'finishedAt', 'serverTime', 'expiresInMs', 'remainingMs', 'lastAt', 'completedAt', 'createdAt', 'nextDayInMs', 'resetsInMs', 'ms', 'avgMs', 'durationMs']);
 const QUESTION_OWN = 'packId t q options kind unit maxLength ends image optionImages map sound left right items hands canSkipSound'.split(' ');
-const SOLVED_OWN = 'answer correctAnswer explanation say texts steps questionId'.split(' ');
+const SOLVED_OWN = 'answer correctAnswer explanation say texts steps questionId reportId reportRev'.split(' ');
 /**
  * Una respuesta lista para comparar con la de otra persona: sin los números que cambian de una a otra (ids, horas) y sin las preguntas ni sus
  * textos, que es lo ÚNICO que puede ser distinto. Lo demás tiene que ser igual, campo a campo.

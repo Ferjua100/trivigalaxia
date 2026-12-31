@@ -37,7 +37,7 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
  * @property {{ correctRun: number, wrongRun: number }|null} adaptive
  * @property {number[]|null} difficultyPlan  dificultad fijada por pregunta (jefe)
  * @property {string[]|null} plan            preguntas fijadas de antemano (reto diario, repaso, deberes)
- * @property {Record<string, object>|null} [frozen]  copia de las preguntas (deberes): vale aunque el original se edite o se borre
+ * @property {Record<string, object>|null} [frozen]  copia de las preguntas (deberes, o las que el profe ha cambiado con la partida empezada): vale aunque el original se edite o se borre
  * @property {Record<string, object[]>|null} [pools]  copia de las preguntas de los paquetes de profe que han cambiado o se han
  *                                           borrado con la partida en marcha (ver keepPackQuestions en services/games.js)
  * @property {object[]} [teacherPacks]       nombre y aspecto de los paquetes de profe que se juegan
@@ -169,7 +169,9 @@ export function createSoloEngine(ctx) {
    */
   const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
 
-  const pick = (state, difficulty, count, excludeIds, { formats = savedFormats(state.formats), cards = true, own, sounds: withSound = Boolean(state.sounds) } = {}) => questions.pickQuestions({
+  /** Si una partida larga vuelve a sacar una pregunta de la que ya guarda copia (el profe la ha cambiado a mitad), sale como la primera vez. */
+  const pick = (state, ...how) => pickNow(state, ...how).map((q) => state.frozen?.[q.id] ?? q);
+  const pickNow = (state, difficulty, count, excludeIds, { formats = savedFormats(state.formats), cards = true, own, sounds: withSound = Boolean(state.sounds) } = {}) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
     running: true, pools: state.pools ?? null, formats, cards, own, sounds: withSound, type: MODE_RULES[state.mode].only,
   });

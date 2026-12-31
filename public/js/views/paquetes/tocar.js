@@ -2,6 +2,7 @@
 //
 //   const box = TapBox(ctx, { draft: () => borrador, onChange(), onNext(), onKnown() });      // métodos, como los de paquetes/escribir.js
 //
+// `fixed: [{ key, n, name }]` (editar una pregunta del juego): todas las zonas del mapa, que ya se saben. El mapa y su marca no se cambian: solo lo que vale.
 // `onKnown`: ha llegado la lista de mapas y del borrador ya se sabe todo (nombres, dónde está cada zona); no es un cambio de quien escribe.
 
 import { h, uid } from '/js/core/dom.js';
@@ -19,7 +20,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 export function TapBox(ctx, o) {
   const d = o.draft;
-  let known = null, info = null, board = null, shown = '', asking = false;       // info: la ficha del mapa elegido; shown: qué mapa y chincheta tiene puestos el tablero
+  let known = null, info = o.fixed ? { zones: o.fixed, points: [] } : null, board = null, shown = '', asking = false;       // info: la ficha del mapa elegido; shown: qué mapa y chincheta tiene puestos el tablero
 
   /* ---------- sin mapa: elegir uno ---------- */
   const quick = h('div.pqm-quick', { role: 'group', aria: { label: 'Mapas más usados' } });
@@ -53,7 +54,7 @@ export function TapBox(ctx, o) {
     paintBoard(); paintPin(); changed();
   }
   function paintPin() {
-    pinSwitch.hidden = !info; pinSwitch.setChecked(!!d().pin); pinRow.hidden = !info || !d().pin;
+    pinSwitch.hidden = !info || !!o.fixed; pinSwitch.setChecked(!!d().pin); pinRow.hidden = pinSwitch.hidden || !d().pin;
     if (pinRow.hidden) return;
     pinSel.replaceChildren(...places().map((place) => h('option', { value: place.key, selected: place.key === d().pin }, capital(place.name))));
     pinSel.value = d().pin; lookSel.value = d().look;
@@ -127,14 +128,16 @@ export function TapBox(ctx, o) {
   const err = h('p.pqe-form__err', { role: 'alert', hidden: true }), note = Note();
   const changed = () => { err.hidden = true; box.classList.remove('is-error'); o.onChange(); };
   const legend = h('legend.pqe-form__legend');
-  const work = h('div.pqm-work', h('div.pqm-head', name, changeBtn), ask, host, chips, listBox, pinSwitch, pinRow);
+  const work = h('div.pqm-work', o.fixed ? null : h('div.pqm-head', name, changeBtn), ask, host, chips, listBox, pinSwitch, pinRow);
   const box = h('fieldset.pqe-form__opts.pqm', legend, chooser, work, note, err);
 
   box.paint = () => {
-    ensure();
     const { map } = d();
-    info = known?.byId.get(map) ?? null;
-    if (info) learn();
+    if (!o.fixed) {
+      ensure();
+      info = known?.byId.get(map) ?? null;
+      if (info) learn();
+    }
     chooser.hidden = !!map; work.hidden = !map;
     legend.textContent = map ? 'Hay que tocar…' : '¿En qué mapa?';
     if (!map) { note.say(''); return; }

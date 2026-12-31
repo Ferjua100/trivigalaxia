@@ -113,7 +113,7 @@ export function MiniFrame(host, env) {
     const { mini } = game, m = you.mini ?? {}, rests = mini.resting?.includes(you.id), { title: text, line } = rests ? { title: 'La próxima vez, ¡a jugar!', line: null } : closing(mini, m, seen);
     foot = rests ? null : ReadFoot(mini);
     const hero = h('div.vm-end__hero', { aria: { hidden: 'true' } }), many = m.solution?.length ?? 0;
-    panel.replaceChildren(h('div', { class: ['vm-end', m.well ? 'is-well' : null] }, hero, h('div.vm-end__paper', h('div.vm-end__head', h('h1.vm-end__title', { tabindex: '-1' }, text), line ? h('p.vm-end__mine', line) : null), many ? h('div.vm-end__scroll', { tabindex: '0', role: 'region', aria: { label: 'Soluciones' } }, SolutionList(m.solution)) : null, foot?.el)));
+    panel.replaceChildren(h('div', { class: ['vm-end', m.well ? 'is-well' : null] }, hero, h('div.vm-end__paper', h('div.vm-end__head', h('h1.vm-end__title', { tabindex: '-1' }, text), line ? h('p.vm-end__mine', line) : null), many ? h('div.vm-end__scroll', { tabindex: '0', role: 'region', aria: { label: 'Soluciones' } }, SolutionList(m.solution, env.ctx)) : null, foot?.el)));
     const shared = mini.shared ?? {};
     env.load(mini.id)?.then((mod) => { if (!dead && now?.stage === 'solucion') hero.replaceChildren(mod.finale?.({ mapa, well: m.well, crew: crewOf(env), calm: calm(), shared }) ?? guideEl({ size: null, mood: m.well ? 'celebrate' : 'happy', animated: !calm() })); }, () => {});
     const paper = panel.querySelector('.vm-end__paper');

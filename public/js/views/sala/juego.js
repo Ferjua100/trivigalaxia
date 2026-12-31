@@ -17,6 +17,7 @@ import { createGuide, planetEl, guideEl, icon } from '/js/art/index.js';
 import { perchGuide } from '/js/ui/guides.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { line } from '/js/art/guias/frases/index.js';      // Lumi, en el online, no dice nada: solo salta
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
@@ -493,14 +494,15 @@ export function GameScreen(env) {
     const written = own && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
     const detail = part || you.near || written ? explainTitle({ ...mine, near: you.near }, r.question) : null;            // «2 de 4 parejas: +50»
     // sin explicación (hay profes que no la escriben), al menos qué parte estaba bien
-    const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined, say: rev.say }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!', say: rev.say }));
+    const report = mine && !env.guest ? ReportButton({ ctx, questionId: r.question.id, packId: r.question.packId, rev: rev.reportRev }) : null;
+    const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined, say: rev.say, report }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!', say: rev.say, report }));
     if (mine && !duel) {
       if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
     }
     const q = withTexts(r.question, rev.texts);
     memo.draft = null;
     memo.items[r.index] = {
-      q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
+      id: q.id, reportRev: rev.reportRev, q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
       ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit, ...(q.map && { map: q.map, names: q.names }), ...(q.hands && { hands: q.hands, solution: q.solution }) } : null),
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
       ...(q.sound ? { sound: q.sound, say: rev.say } : null),

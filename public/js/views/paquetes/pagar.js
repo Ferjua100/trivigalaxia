@@ -2,6 +2,7 @@
 //
 //   const box = PayBox(ctx, { draft: () => borrador, onChange(), onNext() });      // métodos, como los de paquetes/escribir.js
 //
+// `fixed: true` (editar una pregunta del juego): solo el precio; lo que se pide y las monedas que se dan no se cambian.
 // Mientras no se toque, el monedero se pone solo y cambia con el precio. Al momento se dice si con él se puede pagar, y cómo.
 
 import { h, fx } from '/js/core/dom.js';
@@ -24,6 +25,7 @@ const PURSES = [
 ];
 const same = (a, b) => a.length === b.length && a.every(([piece, n], i) => piece === b[i][0] && n === b[i][1]);
 const UNIT = 46;
+const NOT_WITH_THESE = 'Con las monedas y los billetes que se dan no se puede pagar eso. Pon otra cantidad.';
 
 export function PayBox(ctx, o) {
   const d = o.draft;
@@ -94,7 +96,7 @@ export function PayBox(ctx, o) {
     note.say('');
     if (!ready) return;
     mark.replaceChildren(glyph(value ? 'check' : 'warn'));
-    if (!value) { text.textContent = errors[0].message.replace(', o déjalo vacío y lo ponemos', ', o pon «Automático»'); way.replaceChildren(); return; }
+    if (!value) { text.textContent = o.fixed && errors[0].field === 'purse' ? NOT_WITH_THESE : errors[0].message.replace(', o déjalo vacío y lo ponemos', ', o pon «Automático»'); way.replaceChildren(); return; }
     if (d().propia && !d().bolsa.length) { mark.replaceChildren(glyph('warn')); live.classList.add('is-bad'); text.textContent = 'El monedero está vacío. Toca las monedas y billetes que quieras poner, o pon «Automático».'; way.replaceChildren(); return; }
     const best = d().modo === 'fewest' ? bestPayment(value.a, parsePurse(value.purse)) : goodPayment(value);
     text.textContent = stop(`${d().modo === 'change' ? `El cambio son ${moneyText(value.a)}. ` : ''}${d().modo === 'fewest' ? 'Se paga así' : 'Se puede, por ejemplo así'}: ${piecesText(best)}`);
@@ -105,7 +107,7 @@ export function PayBox(ctx, o) {
 
   const err = h('p.pqe-form__err', { role: 'alert', hidden: true });
   const purseLabel = h('div.pqp-purse__head', h('span.pqe-form__label', 'Con estas monedas y billetes', count), presets);
-  const box = h('fieldset.pqe-form__opts.pqp', h('legend.pqe-form__legend', 'Hay que…'), mode, h('div.pqp-prices', price, paid), live, purseLabel, purseBox, more, note, err);
+  const box = h('fieldset.pqe-form__opts.pqp', h('legend.pqe-form__legend', o.fixed ? 'Hay que pagar…' : 'Hay que…'), o.fixed ? null : mode, h('div.pqp-prices', price, paid), live, ...(o.fixed ? [] : [purseLabel, purseBox, more]), note, err);
 
   box.paint = () => {
     const { modo } = d();
@@ -116,6 +118,7 @@ export function PayBox(ctx, o) {
   };
   box.clear = () => { err.hidden = true; box.classList.remove('is-error'); for (const f of [price, paid, pieces]) f.clearState(); };
   box.place = (field, i, message, opts = {}) => {
+    if (o.fixed) { live.hidden = true; price.setError(field === 'purse' ? NOT_WITH_THESE : message, opts); return price; }
     if (field === 'pieces') more.open = true;
     const target = { a: price, cost: price, paid, pieces }[field];
     if (target) { live.hidden = true; target.setError(message, opts); return target; }      // con decirlo una vez basta

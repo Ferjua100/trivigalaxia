@@ -44,6 +44,7 @@ import { perchGuide } from '/js/ui/guides.js';
 import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { introFor, cheer, cheerWrong, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
@@ -762,7 +763,7 @@ export default async function partida(ctx) {
   /** La explicación; tras fallar una cuenta de los deberes, además, los bloques y los pasos (§15.4). */
   function explain(r, q) {
     const again = G.assignment?.review && !r.correct, steps = isDbr() && !r.correct ? Truco(r.steps) : null;
-    ui.card.showExplanation(steps ? null : r.explanation, { correct: r.correct, title: again ? DT.FIX_WRONG : G.assignment?.review ? DT.FIX_RIGHT : explainTitle(r, q, { calm: isHw() }), say: r.say });
+    ui.card.showExplanation(steps ? null : r.explanation, { correct: r.correct, title: again ? DT.FIX_WRONG : G.assignment?.review ? DT.FIX_RIGHT : explainTitle(r, q, { calm: isHw() }), say: r.say, report: isTA() ? null : ReportButton({ ctx, questionId: r.reportId ?? q.id, packId: q.packId, rev: r.reportRev }) });
     if (steps) ui.card.querySelector('.qcard__explain')?.append(h('div.partida-truco', h('p.partida-truco__op', q.q, ' = ', h('b', String(r.correctAnswer ?? ''))), steps));
   }
 
@@ -877,7 +878,7 @@ export default async function partida(ctx) {
       ui.layout.setMedia(null);
       ui.card.setQuestion({ text: isDbr() ? DT.resumeText(G.assignment) : '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
       ui.answers.hidden = true; ui.fmt.actions.hidden = true; ui.grid.lock();
-      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say });
+      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say, report: isTA() ? null : ReportButton({ ctx, questionId: r.reportId ?? r.questionId, rev: r.reportRev }) });
     }
     refreshPowerups();
     showNext(false);

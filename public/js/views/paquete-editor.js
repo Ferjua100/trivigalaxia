@@ -16,6 +16,8 @@
 // El orden y el borrado se guardan al momento (el borrado se puede deshacer). Lo que se está escribiendo se conserva
 // si se recarga la página (sessionStorage) y hay aviso al salir con cambios sin guardar.
 //
+// ?pregunta=345 abre esa: así se llega desde una pregunta avisada (docs/AVISOS.md §8).
+//
 // Datos: GET /api/custom-packs/:id (+ GET /api/custom-packs para los límites) · PATCH /:id · POST|PUT|DELETE /:id/questions[/:qid] ·
 //        PUT /:id/store · POST /:id/questions/reorder · POST /:id/import · GET /:id/export.
 
@@ -46,7 +48,7 @@ export default async function paqueteEditor(ctx) {
 
   let pack = null, L = null, styles = [], csvColumns = [], csvExtraColumns = [];
   let selected = 'new', copyAfter = null, lastDefaults = { d: 1, t: 'multiple' };
-  let saving = false, reordering = false, trial = null, shown = false, built = false;
+  let saving = false, reordering = false, trial = null, shown = false, built = false, openAsked = null;
   let list = null, form = null, preview = null, bar = null, editor = null;
 
   const root = h('section.view--full.pqe', loadingSkeleton());
@@ -147,19 +149,21 @@ export default async function paqueteEditor(ctx) {
     root.replaceChildren(barEl, editor);
 
     /* ---------- selección inicial (o borrador recuperado tras recargar) ---------- */
-    const stored = readStored();
+    const stored = readStored(), wanted = Number(ctx.query?.pregunta) || null;
     if (stored && (stored.draft.id == null || byId(stored.draft.id))) {
       selected = stored.draft.id ?? 'new';
       copyAfter = stored.copyAfter && byId(stored.copyAfter) ? stored.copyAfter : null;
       loadSelected({ draft: stored.draft });
       showPane('form', { focus: false });
       toast('Hemos recuperado lo que estabas escribiendo.', { type: 'info', id: 'pqe-recuperado' });
+      if (byId(wanted) && wanted !== selected) openAsked = () => trySelect(wanted);      // antes pregunta qué hacer con lo escrito
     } else {
       clearStored();
-      selected = pack.questions.length ? pack.questions[0].id : 'new';      // (?nuevo=1 llega con el paquete recién creado, que está vacío)
+      selected = byId(wanted) ? wanted : pack.questions.length ? pack.questions[0].id : 'new';      // (?nuevo=1 llega con el paquete recién creado, que está vacío)
       loadSelected();
-      if (!pack.questions.length) showPane('form', { focus: false });
+      if (!pack.questions.length || byId(wanted)) showPane('form', { focus: false });
     }
+    if (wanted && !byId(wanted)) toast.info('Esa pregunta ya no está en el paquete.', { id: 'pqe-recuperado' });
     refresh();
 
     /* ---------- atajos, guarda de salida y archivo pendiente de importar ---------- */
@@ -178,7 +182,9 @@ export default async function paqueteEditor(ctx) {
     // Archivo CSV elegido en #/paquetes: se abre aquí, ya comprobado (después de mostrarse la vista: al navegar se cierran los diálogos).
     const pending = ctx.store.get('paquetes:importar');
     if (pending?.text) { ctx.store.set('paquetes:importar', null); openImportDialog(ctx, importOptions({ text: pending.text, fileName: pending.fileName, autoCheck: true })); }
+    if (openAsked) { openAsked(); openAsked = null; return; }
     if (!mobile() && !document.querySelector('.modal')) form.focusFirst();
+    if (ctx.query?.pregunta) root.querySelector(`.pqe-row[data-id="${selected}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
   /** Franja de bienvenida (solo la primera vez; se guarda con POST /api/me/flags). */

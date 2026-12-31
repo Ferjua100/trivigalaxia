@@ -6,6 +6,7 @@
 // Los demás servicios preguntan aquí: isPackOn / assertPackOn, isModeOn / assertMode, assertDifficulty,
 // effectiveDifficulty, difficultyLimit e isSoundsOn. Quien tenga que reaccionar a un cambio se apunta con onChange().
 import { CONTROL, DIFFICULTY_AUTO, DIFFICULTY_IDS } from '../../shared/constants.js';
+import { REPORT_TEXTS } from '../../shared/question-reports.js';
 import { parseJson } from '../db/index.js';
 import { gameDay, toIso } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
@@ -13,7 +14,7 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn, plansSince, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn, reportsOff, plansSince, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
@@ -60,6 +61,8 @@ export default function createControlService(ctx) {
       messagesOn: saved.messagesOn === true,
       plansOn: saved.plansOn === true,
       globeOn: saved.globeOn === true,
+      // El botón «Esta pregunta está mal» (docs/AVISOS.md): encendido si no se dice otra cosa.
+      reportsOff: saved.reportsOff === true,
       // Cuándo se encendieron por última vez: lo que tocaba antes no sale con retraso
       plansSince: Number.isInteger(saved.plansSince) ? saved.plansSince : 0,
       updatedAt: Number.isInteger(saved.updatedAt) ? saved.updatedAt : null,
@@ -83,7 +86,7 @@ export default function createControlService(ctx) {
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn, reportsOff: state.reportsOff });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
   const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
@@ -101,6 +104,11 @@ export default function createControlService(ctx) {
   /** «Deberes que salen solos» y «El globo de la clase» (docs/DEBERES.md §11.1): apagados, ni corren ni se ven. */
   const isPlansOn = () => state.plansOn;
   const isGlobeOn = () => state.globeOn;
+  /** ¿Pueden avisar los alumnos de una pregunta mal hecha (docs/AVISOS.md)? El profe, siempre. */
+  const isReportsOn = () => !state.reportsOff;
+  function assertReports(user) {
+    if (state.reportsOff && !user.isTeacher) throw errors.locked(REPORT_TEXTS.off, { reason: 'reports_off' });
+  }
   function assertPlans() {
     if (!state.plansOn) throw offError('plans_off', {}, true);
   }
@@ -159,6 +167,7 @@ export default function createControlService(ctx) {
       messages: isMessagesOn(),
       plans: isPlansOn(),
       globe: isGlobeOn(),
+      reports: isReportsOn(),
       storePacks: ctx.services.customPacks?.storePacks(viewerId) ?? [],
       updatedAt: toIso(state.updatedAt),
       updatedBy: state.updatedBy === null ? null : users.getById(state.updatedBy)?.username ?? null,
@@ -190,6 +199,7 @@ export default function createControlService(ctx) {
       messages: v.boolean(body.messages, 'Mensajes escritos por los alumnos', { field: 'messages', default: isMessagesOn() }),
       plans: v.boolean(body.plans, 'Deberes que salen solos', { field: 'plans', default: isPlansOn() }),
       globe: v.boolean(body.globe, 'El globo de la clase', { field: 'globe', default: isGlobeOn() }),
+      reports: v.boolean(body.reports, 'Botón «Esta pregunta está mal»', { field: 'reports', default: isReportsOn() }),
     };
   }
 
@@ -203,7 +213,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean, plans?: boolean, globe?: boolean }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean, plans?: boolean, globe?: boolean, reports?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -213,7 +223,7 @@ export default function createControlService(ctx) {
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
     const soundsOff = !patch.sounds;
     if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff
-      && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn) return false;
+      && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn && patch.reports === isReportsOn()) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
     }
@@ -231,6 +241,7 @@ export default function createControlService(ctx) {
       messagesOn: patch.messages,
       plansOn: patch.plans,
       globeOn: patch.globe,
+      reportsOff: !patch.reports,
       plansSince: patch.plans && !state.plansOn ? now : state.plansSince,
       updatedAt: now,
       updatedBy: teacherId,
@@ -270,7 +281,7 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, isPlansOn, isGlobeOn, assertPlans, soundsOffError, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, isPlansOn, isGlobeOn, isReportsOn, assertPlans, assertReports, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
     /** Desde cuándo están encendidos los que salen solos (ms). */

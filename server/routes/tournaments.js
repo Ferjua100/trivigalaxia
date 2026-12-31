@@ -25,10 +25,12 @@ const minutesFor = (kind, pace) => legMinutes(kind, pace, 1) + (PACES[pace].legs
 export default function register(ctx) {
   const router = Router();
   const { access, control, customPacks, questions, tournamentRecords, users } = ctx.services;
-  /** 'planeta:nivel:límite' → cuántas cortas hay, con las de relleno. Los del juego no cambian con el servidor en marcha; los de profe se cuentan cada vez. */
+  /** 'planeta:nivel:límite' → cuántas cortas hay, con las de relleno. Los del juego solo cambian si el profe toca algo en su Panel; los de profe se cuentan cada vez. */
   const known = new Map();
+  let knownOf = 0;
 
   function shortsOf(packId, difficulty) {
+    if (control.version() !== knownOf) { known.clear(); knownOf = control.version(); }
     const fillOnly = control.difficultyLimit(), key = `${packId}:${difficulty}:${fillOnly ?? ''}`;
     if (known.has(key)) return known.get(key);
     const { length } = questions.pickQuestions({ packIds: [packId], difficulty, count: ALL, avoidSeen: false, fill: true, fillOnly, formats: 0, sounds: false, running: true });

@@ -7,6 +7,9 @@ import { toIso } from '../../lib/dates.js';
 import { canWalk } from './ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
 
+/** El id de verdad de una pregunta: en el repaso de los deberes lleva uno que solo vale allí. null: una cuenta o una palabra. */
+export const realIdOf = ({ homework }, id) => (homework?.review ? homework.items[id]?.question ?? null : id);
+
 /** null en el Repaso de siempre, si la pregunta es de unos deberes nuevos (assignments/play.js, hushed): ahí no se dice la dificultad. */
 const shownD = (q) => (q.hushed ? null : q.d);
 
@@ -189,6 +192,7 @@ export function answersView(state, getQuestion, questions) {
       timedOut: entry.timedOut,
       correctAnswer: entry.correctAnswer,
       explanation: q?.x ?? '',
+      ...(q && questions.reportFields(q, realIdOf(state, q.id))),
       ms: entry.ms,
       points: entry.points,
       // cómo se llaman los sitios del mapa (la que valía y la tocada), o con qué se explica el fallo al poner el reloj y al pagar

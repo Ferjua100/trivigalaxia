@@ -78,10 +78,10 @@ export function createReview(ctx, parts) {
     return table;
   }
 
-  /** ¿Se puede enseñar ahora? Existe, está encendida en el Panel, no lleva sonido y no le falta el mapa. */
+  /** ¿Se puede enseñar ahora? Existe, está encendida en el Panel (su planeta, su dificultad y ella misma), no lleva sonido y no le falta el mapa. */
   function isServable(q) {
     const { control, questions, sounds, maps } = ctx.services;
-    return Boolean(q) && !sounds.has(q) && !maps.isGone(q) && (questions.isProviderPack(q.packId) || (control.isPackOn(q.packId) && control.isDifficultyOn(q.d)));
+    return Boolean(q) && !questions.isOff(q.id) && !sounds.has(q) && !maps.isGone(q) && (questions.isProviderPack(q.packId) || (control.isPackOn(q.packId) && control.isDifficultyOn(q.d)));
   }
   /**
    * similar(id, { exclude }) → id | null: otra parecida, igual o más fácil. La usa también la pizarra.

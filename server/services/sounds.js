@@ -134,7 +134,7 @@ export default function createSoundsService(ctx) {
       for (const { ref, name, tags = [], cat } of loadSoundLibrary(ctx.config.CONTENT_DIR, ctx.log)) {
         if (catalog.has(ref)) library.set(ref, Object.freeze({ ref, ...resolve(ref), name, tags, cat }));
       }
-      for (const pack of ctx.services.packs.list()) {
+      for (const pack of ctx.services.packs.published()) { // una pregunta apagada no quita su sonido de la biblioteca
         for (const q of pack.questions) if (has(q) && !library.has(q.snd)) library.set(q.snd, Object.freeze({ ref: q.snd, ...resolve(q.snd), name: q.say, cat: pack.name }));
       }
     }

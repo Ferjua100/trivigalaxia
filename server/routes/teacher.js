@@ -5,8 +5,9 @@ import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { assertTeacher } from '../services/groups/common.js';
 
-const WRITE_LIMIT = { windowMs: 60_000, max: 120 }; // cambios por usuario y minuto
-const TEACHER_ONLY = 'El Panel del profe es para profes. La cuenta de profe se activa en la Zona de adultos.';
+/** También el de las rutas de routes/questionReports.js. */
+export const WRITE_LIMIT = { windowMs: 60_000, max: 120 }; // cambios por usuario y minuto
+export const TEACHER_ONLY = 'El Panel del profe es para profes. La cuenta de profe se activa en la Zona de adultos.';
 
 export default function register(ctx) {
   const router = Router();

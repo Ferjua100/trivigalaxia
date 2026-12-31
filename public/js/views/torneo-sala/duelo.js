@@ -8,6 +8,7 @@ import { rng } from '/js/art/core.js';
 import { icon } from '/js/art/index.js';
 import { Button, IconButton, showVerdict } from '/js/ui/index.js';
 import { puenteEl } from '/js/art/torneo/rondas.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { isNewFormat } from '/shared/formats.js';
 import { CHEERS, CUP_NAMES } from '/shared/torneo/online.js';
 import { Cara, Marcador, caraSvg, colorDeCopa, cuerda, emblemaEl, encogeNombre, lucesDe, nombreEl } from '/js/ui/torneo/piezas.js';
@@ -186,7 +187,7 @@ export function DuelScreen(env) {
     order: (q) => (q.options ? ownOrder(q.options.length, `${env.code}|${to.you?.id}|${q.id}`) : null),
     corrected(room) {
       const { round } = room;
-      return round && round.correctAnswer !== undefined ? { results: room.results.map((one) => ({ ...one, playerId: one.id })), correctAnswer: round.correctAnswer, texts: round.texts, explanation: round.explanation, say: round.say } : null;
+      return round && round.correctAnswer !== undefined ? { results: room.results.map((one) => ({ ...one, playerId: one.id })), correctAnswer: round.correctAnswer, texts: round.texts, explanation: round.explanation, say: round.say, reportRev: round.reportRev } : null;
     },
     asked(card) {
       const s = rc.snapshot, { room, you } = s, owner = room.duel.owners?.[room.round.index];
@@ -216,7 +217,7 @@ export function DuelScreen(env) {
       const title = mine?.correct ? '¡Eso es!' : chosen == null ? (timeUp || mine ? '¡Tiempo! Mira:' : 'Mira:') : you.near ? '¡Casi! Mira:' : 'Mira:';
       const explain = () => {
         const text = rev.explanation || (mine?.correct ? '¡Muy bien!' : 'Mira cuál era.');
-        card.showExplanation(text, { correct: verdict, title, say: rev.say });
+        card.showExplanation(text, { correct: verdict, title, say: rev.say, report: mine && !env.guest ? ReportButton({ ctx, questionId: room.round.question.id, packId: room.round.question.packId, rev: rev.reportRev }) : null });
         // en Fácil, quien aún no lee del todo la oye (solo si tiene puesta la voz)
         if (live && room.round.question.d === 1 && rev.explanation) ctx.tts.speak(rev.explanation);
       };

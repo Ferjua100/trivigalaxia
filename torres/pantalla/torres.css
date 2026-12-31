@@ -12,7 +12,7 @@
 .torres .tp-ico { width: 1.2em; height: 1.2em; display: block; }
 .torres .tp-ico.es-lleno path { fill: currentColor; }
 .torres .tp-ico.es-linea path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.torres .tp-boton { min-height: 2.75rem; padding: .3rem 1.1rem; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: var(--surface-2); border: 2px solid var(--line-strong); font: 600 var(--fs-md)/1.1 var(--font-display); }
+.torres .tp-boton { min-height: max(2.75rem, 44px); padding: .3rem 1.1rem; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: var(--surface-2); border: 2px solid var(--line-strong); font: 600 var(--fs-md)/1.1 var(--font-display); }
 .torres .tp-boton:hover { background: var(--brand); }
 
 /* ---------- El campo ---------- */
@@ -83,7 +83,7 @@
 .torres .tp-energia.es-aviso { animation: tp-no .4s linear; } .torres .es-aviso .tp-energia__tramos { border-color: var(--bad); }
 
 /* ---------- Consejo y primera vez ---------- */
-.torres .tp-consejo { font: 600 var(--fs-lg)/1.2 var(--font-display); text-align: center; text-wrap: balance; }
+.torres .tp-consejo { font: 600 var(--fs-lg)/1.2 var(--font-display); text-align: center; text-wrap: balance; height: 4rem; overflow: hidden; display: grid; align-content: center; }
 .torres .tp-guia { display: flex; align-items: center; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-radius: var(--r-lg); background: var(--paper); color: var(--ink); box-shadow: 0 0 0 4px var(--accent), var(--sh-2); }
 .torres .tp-guia p { flex: 1; font: var(--fs-md)/1.2 var(--font-display); } .torres .tp-guia b { font-weight: 600; }
 .torres .tp-guia .tp-boton { flex: none; background: var(--paper-2); border-color: var(--ink-dim); color: var(--ink); }
@@ -112,9 +112,9 @@
 .torres [data-fin] :is(.tp-op__reloj, .tp-op__titulo), .torres [data-fin='mal'] .es-otra { display: none; }
 
 /* ---------- Portátil: el campo a toda altura; el marcador y las cartas, pegados a él ---------- */
-.torres [data-forma='lados'] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.torres [data-forma='lados'] { grid-template-columns: minmax(0, 1fr) auto var(--derecha); }
 .torres [data-forma='lados'] .tp-lado { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem; min-height: 0; }
-.torres [data-forma='lados'] .tp-salir { align-self: flex-start; }
+.torres [data-forma='lados'] .tp-mandos { align-self: flex-start; flex: none; display: flex; gap: .6rem; } .torres .tp-sonido { width: max(2.75rem, 44px); padding: 0; font-size: 1.2rem; }
 .torres [data-forma='lados'] .tp-marcador { width: min(100%, 22rem); display: grid; gap: .8rem; padding: 1rem; border-radius: var(--r-xl); background: var(--surface); border: 2px solid var(--line); }
 .torres [data-forma='lados'] .tp-bando { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: .6rem .9rem; border-radius: var(--r-md); background: var(--surface-sunk); border-left: 6px solid var(--c); }
 .torres [data-forma='lados'] .tp-bando .tp-estrellas { grid-area: 1 / 2 / 3 / 3; }
@@ -125,20 +125,27 @@
 .torres .tp-teclas { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; color: var(--text-dim); font-size: var(--fs-sm); font-weight: 700; }
 .torres .tp-teclas span { display: inline-flex; align-items: center; gap: .25rem; }
 .torres [data-forma='lados'] .tp-mesa { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.1rem; padding: .6rem 1rem; --hueco: 1rem; }
-/* cada carta, tan alta como dejen dos filas, el consejo y la energía */
-.torres [data-forma='lados'] .tp-jugar { --alta: min(14.5rem, calc((var(--campo-alto) - 12.6rem) / 2)); --ancha: calc(var(--alta) * .75); display: grid; grid-template: auto auto / auto 6rem; gap: .9rem 1rem; }
+/* el ancho de cada carta (--ancha) lo pone mesa.js: lo que dejen dos filas, el consejo y la energía, y lo que quede al lado del campo */
+.torres [data-forma='lados'] .tp-jugar { display: grid; grid-template: auto auto / auto 6rem; gap: .9rem 1rem; }
 .torres [data-forma='lados'] .tp-diles { grid-column: 1 / -1; min-height: 4rem; width: 0; min-width: 100%; display: grid; align-items: center; }
 .torres [data-forma='lados'] .tp-mano { grid-template-columns: repeat(2, var(--ancha)); row-gap: 1rem; }
 .torres [data-forma='lados'] .tp-extra { display: flex; flex-direction: column; gap: 1rem; text-align: center; }
 .torres [data-forma='lados'] .tp-energia { width: min(100%, 27rem); }
 .torres .es-bajo .tp-jugar { grid-template-columns: auto 4.6rem; }
+/* el marcador en poco sitio: las estrellas, debajo del nombre */
+.torres .es-estrecho .tp-bando { grid-template-columns: 1fr; row-gap: .3rem; } .torres [data-forma='lados'].es-estrecho .tp-estrellas { grid-area: auto; }
+/* un móvil tumbado */
+.torres .es-enano .tp-lado { padding: .5rem; gap: .4rem; } .torres .es-enano .tp-marcador { padding: .4rem; gap: .3rem; } .torres .es-enano .tp-bando { padding: .2rem .4rem; } .torres .es-enano .tp-bando strong { font-size: var(--fs-sm); }
+.torres .es-enano .tp-bando .tp-estrellas { font-size: 1rem; gap: 0; } .torres .es-enano .tp-reloj b { font-size: 1.6rem; } .torres .es-enano :is(.tp-teclas, .tp-salir span, .tp-reloj span, .tp-racha p:last-child span:last-child) { display: none; }
+.torres .es-enano .tp-mesa { padding: .3rem .5rem; gap: .5rem; --hueco: .6rem; } .torres .es-enano .tp-jugar { grid-template-columns: auto 3.6rem; gap: .5rem .6rem; --letra-carta: .8rem; } .torres .es-enano .tp-mano { row-gap: .7rem; }
+.torres [data-forma='lados'].es-enano .tp-diles { min-height: 2.4rem; } .torres .es-enano .tp-consejo { font-size: var(--fs-sm); height: 2.4rem; } .torres .es-enano .tp-energia__n { font-size: 1.1rem; }
 @media (hover: none) { .torres kbd, .torres .tp-teclas { display: none; } }
 
 /* ---------- Móvil y tableta de pie: marcador arriba, campo, y todo lo de tocar abajo ---------- */
 .torres [data-forma='columna'] { grid-template-rows: auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
 .torres [data-forma='columna'] .tp-lado { display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; }
 .torres [data-forma='columna'] :is(.tp-racha, .tp-teclas, .tp-bando small, .tp-salir span) { display: none; }
-.torres [data-forma='columna'] .tp-salir { flex: none; width: 48px; height: 48px; padding: 0; font-size: 1.2rem; }
+.torres [data-forma='columna'] .tp-mandos { flex: none; display: flex; gap: .3rem; } .torres [data-forma='columna'] .tp-mandos .tp-boton { width: 48px; height: 48px; padding: 0; font-size: 1.2rem; }
 .torres [data-forma='columna'] .tp-marcador { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; }
 .torres [data-forma='columna'] .tp-bando { display: grid; justify-items: center; border-bottom: 4px solid var(--c); padding-bottom: .2rem; } .torres [data-forma='columna'] .tp-bando strong { font-size: var(--fs-sm); }
 .torres [data-forma='columna'] .tp-bando.es-mio { order: -1; } .torres [data-forma='columna'] .tp-bando.es-otro { order: 1; }
@@ -146,8 +153,8 @@
 .torres [data-forma='columna'] .tp-campo { align-self: start; }
 .torres [data-forma='columna'] .tp-mesa { width: min(100%, 38rem); justify-self: center; position: relative; padding: .35rem .7rem .6rem; display: grid; gap: .55rem; }
 .torres [data-forma='columna'] .tp-jugar { position: static; display: grid; grid-template-columns: 1fr 3.4rem; gap: .5rem .6rem; }
-.torres [data-forma='columna'] .tp-diles { grid-column: 1 / -1; min-height: 2.4em; display: grid; align-items: center; } .torres [data-forma='columna'] .tp-consejo { font-size: var(--fs-md); }
-.torres [data-forma='columna'] .tp-mano { grid-template-columns: repeat(4, 1fr); --letra-carta: .72rem; }
+.torres [data-forma='columna'] .tp-diles { grid-column: 1 / -1; display: grid; align-items: center; } .torres [data-forma='columna'] .tp-consejo { font-size: var(--fs-md); height: 2.6rem; }
+.torres [data-forma='columna'] .tp-mano { grid-template-columns: repeat(4, 1fr); --letra-carta: .72rem; } .torres [data-forma='columna'] .tp-carta__nombre { padding-top: .8rem; } .torres:is(html.large-text *) [data-forma='columna'] .tp-mano { --letra-carta: .64rem; }
 .torres [data-forma='columna'] .tp-carta__precio { font-size: .95rem; } .torres [data-forma='columna'] .tp-carta__op { font-size: .8rem; }
 .torres [data-forma='columna'] :is(.tp-carta, .tp-op) kbd { display: none; }
 .torres [data-forma='columna'] .tp-extra { text-align: center; } .torres [data-forma='columna'] .tp-poderes { position: absolute; right: 0; bottom: 0; width: 3.4rem; z-index: 2; }

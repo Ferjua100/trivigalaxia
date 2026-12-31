@@ -28,7 +28,7 @@ function dibujos(motor, config, torres) {
 }
 
 export async function montarPartida(el, o, datos, preguntas) {
-  const { content } = datos, config = configurar(datos, o), motor = empezar(config), st = motor.state, yo = motor.addController(createLocalPlayerController({ side: 0 }));
+  const { content, frases } = datos, config = configurar(datos, o), motor = empezar(config), st = motor.state, yo = motor.addController(createLocalPlayerController({ side: 0 }));
   // mis torres, siempre las azules de casa; las de la máquina, las del campo
   const torres = ['tower_aprendices', config.arena.towerSkin].map((id) => content.cosmeticsById[id]);
   let t = 0; await Promise.race([dibujos(motor, config, torres), new Promise((si) => { t = setTimeout(si, PRISA_MS); })]); clearTimeout(t);
@@ -40,7 +40,8 @@ export async function montarPartida(el, o, datos, preguntas) {
   const respuestas = [];
 
   const sonido = crearSonido(o.sonido, config.arena.theme?.ambience ?? null), sonar = (n) => sonido.play(n);
-  const mesa = crearMesa({ content, nivel: `Nivel ${NIVELES.find((n) => n.id === o.nivel)?.name ?? ''}`, luego, poder, salir: () => { sonar('click'); o.alSalir?.(); } });
+  const mesa = crearMesa({ content, nivel: `Nivel ${NIVELES.find((n) => n.id === o.nivel)?.name ?? ''}`, luego, poder, salir: () => { sonar('click'); o.alSalir?.(); }, callar: o.alSonido });
+  const suena = ({ efectos = 0, musica = 0 } = {}) => mesa.suena(efectos > 0 || musica > 0); suena(o.sonido);
   const contestadas = { pedir: (x) => preguntas.pedir(x), async contestar(id, valor) { const r = await preguntas.contestar(id, valor); respuestas.push({ id, valor }); return r; } };
   const op = crearOperacion({ preguntas: contestadas, sonar });
   mesa.colgar(op.el); mesa.raiz.classList.toggle('es-quieto', bajoMovimiento); el.replaceChildren(mesa.raiz);
@@ -59,7 +60,7 @@ export async function montarPartida(el, o, datos, preguntas) {
   const colocar = crearColocar({
     canvas: mesa.canvas, cartas: mesa.cartas, dibujo: () => dibujo, libre, mano: () => st.players[0].hand.map(defDe), echar,
     decir: (que) => { sonar('error'); decir(que === 'elige' ? 'Primero elige una carta' : 'Ahí no se puede. Prueba en tu lado del campo'); if (que === 'fuera') mesa.aviso('Ahí no se puede', 900, 'es-ojo'); },
-    cambio: (i) => { if (i != null) { sonar('tap'); dicho = ''; if (ensena?.paso === 0) guiar(1); } else if (ensena?.paso === 1) guiar(0); },
+    cambio: (i) => { if (i != null) { sonar('tap'); dicho = ''; } if (ensena) guiar(i == null ? 0 : 1, defDe(st.players[0].hand[i])); },
   });
 
   // ---------- Lo que hace quien juega ----------
@@ -95,14 +96,17 @@ export async function montarPartida(el, o, datos, preguntas) {
   }
 
   // ---------- La primera vez: tres frases, con la batalla parada hasta echar la primera carta ----------
-  function guiar(paso) {
+  function guiar(paso, d = null) {
     clearTimeout(ensena?.reloj); relojes.delete(ensena?.reloj);
     const fin = () => { ensena = null; mesa.guia(null); };
     if (paso == null) return fin();
     const saltar = () => { sonar('click'); fin(); if (!corre) salida(); };
     ensena = { paso };
+    const cara = !!d && d.cost > st.players[0].elixir + 1e-6;      // con la batalla parada, la energía no sube: hay que elegir otra
     if (paso === 2) { corre = true; ensena = null; mesa.guia({ texto: 'La energía se llena sola. ¡Derriba las torres de la máquina!', boton: 'Vale', mira: 'energia', pulsa: () => { sonar('click'); fin(); } }); luego(() => { if (!ensena) mesa.guia(null); }, 7000); return; }
-    mesa.guia(paso === 0 ? { texto: 'Elige una carta. El número dice cuánta energía gasta.', boton: 'Saltar', mira: 'mano', pulsa: saltar } : { texto: 'Ahora pulsa en tu lado del campo: la carta sale ahí.', boton: 'Saltar', mira: 'campo', pulsa: saltar });
+    mesa.guia({ boton: 'Saltar', pulsa: saltar, mira: paso === 0 || cara ? 'mano' : 'campo', texto: paso === 0 ? 'Elige una carta. El número dice cuánta energía gasta.'
+      : cara ? `Esa gasta ${d.cost} y ahora tienes ${Math.floor(st.players[0].elixir)} de energía. Elige otra carta.`
+        : d.mathGate ? 'Pulsa en tu lado del campo. Esta carta trae una operación: si aciertas, sale con más fuerza.' : 'Ahora pulsa en tu lado del campo: la carta sale ahí.' });
   }
   function salida() {
     const cuenta = ['3', '2', '1'];
@@ -146,9 +150,8 @@ export async function montarPartida(el, o, datos, preguntas) {
     if (performance.now() < decirHasta && dicho) return dicho;
     const d = colocar.elegida == null ? null : defDe(st.players[0].hand[colocar.elegida]);
     if (!d) return 'Elige una carta';
-    if (st.players[0].elixir + 1e-6 < d.cost) return 'Te falta energía. Espera un poco';
-    if (d.mathGate && conOperacion()) return 'Pulsa en el campo y acierta la operación: saldrá con más fuerza';
-    return d.type === 'spell' ? 'Pulsa en el campo donde quieras lanzarla' : 'Pulsa en tu lado del campo';
+    const ahora = st.players[0].elixir + 1e-6 < d.cost ? 'Te falta energía: espera un poco.' : d.mathGate && conOperacion() ? 'Acierta su operación y saldrá con más fuerza.' : d.type === 'spell' ? 'Pulsa donde quieras lanzarla.' : 'Pulsa en tu lado del campo.';
+    return `${frases[d.id] ?? ''} ${ahora}`.trim();
   }
   function fotograma(ahora) {
     if (suelto) return;
@@ -164,6 +167,8 @@ export async function montarPartida(el, o, datos, preguntas) {
   oye(document, 'visibilitychange', () => { oculta = document.hidden; sonido.parar(quieta()); });
   oye(window, 'keydown', (e) => {
     sonido.despertar();
+    // con algo de fuera delante (una ventana, un aviso), las teclas son suyas
+    if (el.closest('[inert]') || !(el.contains(e.target) || [document.body, document.documentElement].includes(e.target))) return;
     if (e.ctrlKey || e.altKey || e.metaKey || e.key === 'Tab' || quieta() || acabada) return;
     if (op.abierta ? op.tecla(e) : e.key === '5' ? (mesa.pulsaPoder(), true) : colocar.tecla(e)) { e.preventDefault(); e.stopPropagation(); }
   }, { capture: true });
@@ -173,7 +178,7 @@ export async function montarPartida(el, o, datos, preguntas) {
   let medida = '';
   function medir() {
     const { width, height } = el.getBoundingClientRect(); if (!width || !height) return;
-    mesa.reparte(width, height);
+    mesa.reparte(width, height); op.ajusta();
     const r = mesa.canvas.getBoundingClientRect(), nueva = `${r.width}x${r.height}x${devicePixelRatio}`; if (nueva !== medida) { medida = nueva; dibujo.resize(); }
   }
   const mira = new ResizeObserver(medir); mira.observe(el); mira.observe(mesa.abajo); medir();
@@ -190,7 +195,7 @@ export async function montarPartida(el, o, datos, preguntas) {
     pausar(si) { pausada = !!si; mesa.raiz.classList.toggle('es-pausa', pausada); sonido.parar(quieta()); if (!pausada) (op.abierta ? op.el.querySelector('.tp-op__cuenta') : mesa.canvas).focus({ preventScroll: true }); },
     ajustar({ sonido: s, menosMovimiento } = {}) {
       if (suelto) return;
-      if (s) sonido.ajustar(s);
+      if (s) { sonido.ajustar(s); suena(s); }
       if (menosMovimiento !== undefined && !!menosMovimiento !== bajoMovimiento) { bajoMovimiento = !!menosMovimiento; mesa.raiz.classList.toggle('es-quieto', bajoMovimiento); dibujar(); }
     },
   };

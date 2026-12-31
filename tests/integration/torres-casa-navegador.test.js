@@ -52,9 +52,11 @@ test('salir pregunta con la batalla en pausa; al acabar, el resultado y «Otra v
   await page.waitForSelector('.mentira'); await page.locator('.mentira').click();
   await page.locator('.modal .btn', { hasText: 'Seguir jugando' }).click(); await page.waitForFunction(() => T.pausas.length === 2);
   assert.deepEqual(await page.evaluate(() => T.pausas), [true, false]); assert.equal(await page.locator('.mentira').count(), 1);
+  assert.equal(await page.evaluate(async () => (await import('/js/online/global.js')).busyPlaying()), true, 'jugando no salen invitaciones');
   await page.evaluate((r) => T.o.alAcabar(r), FIN); await page.waitForSelector('.torres-fin');
+  assert.equal(await page.evaluate(async () => (await import('/js/online/global.js')).busyPlaying()), false, 'con el resultado puesto, sí');
   assert.match(await page.locator('.torres-fin').innerText(), /¡Has ganado![\s\S]*tú 2, la máquina 1[\s\S]*4 de 5/);
-  await page.keyboard.press('Enter'); await page.waitForSelector('.mentira'); assert.deepEqual(await page.evaluate(() => [T.montadas, T.sueltas]), [2, 1]);
+  await page.keyboard.press('Enter'); await page.waitForSelector('.mentira'); assert.deepEqual(await page.evaluate(() => [T.montadas, T.sueltas]), [2, 1]); assert.equal(await page.evaluate(async () => (await import('/js/online/global.js')).busyPlaying()), true);
   // el profe lo apaga: esta se acaba, y no hay otra
   await apagar(); await page.waitForTimeout(400); assert.equal(await page.locator('.mentira').count(), 1);
   await page.evaluate((r) => T.o.alAcabar({ ...r, motivo: 'towerHp', estrellas: 1, estrellasRival: 1 }), FIN); await page.waitForSelector('.torres-fin');

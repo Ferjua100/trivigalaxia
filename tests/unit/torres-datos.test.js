@@ -8,7 +8,7 @@ import { CAMPOS, MAZOS, PAQUETE, TOPES } from '../../shared/torres/contrato.js';
 import { crearPreguntas } from '../../shared/torres/pregunta.js';
 import { contenido } from '../../tools/torres/contenido.mjs';
 
-const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), { raw, mazos } = contenido();
+const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), { raw, mazos, frases } = contenido();
 const cartas = raw.cards.cards, criaturas = raw.tokens.tokens, por = new Map([...cartas, ...criaturas].map((c) => [c.id, c]));
 /** Todos los textos de un objeto. */
 const textos = (o) => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(textos) : []);
@@ -25,6 +25,8 @@ test('30 cartas, las criaturas que sacan, tres campos y cuatro mazos de ocho con
     for (const l of [suyas, rival]) { assert.equal(new Set(l).size, 8, id); for (const c of l) assert.ok(cartas.some((x) => x.id === c), `${id}: ${c} no está entre las 30`); }
     assert.ok(suyas.filter((c) => por.get(c).mathGate).length >= 3, `${id}: menos de 3 cartas con operación`);
   }
+  // de cada carta que se puede llevar se dice qué hace, corto: al elegirla sale en el consejo
+  assert.deepEqual(Object.keys(frases).sort(), [...new Set(Object.values(mazos).flatMap((m) => m.cartas))].sort()); for (const [id, f] of Object.entries(frases)) assert.ok(f.length <= 50 && f.endsWith('.'), `${id}: ${f}`);
   // todo lo que una carta saca al campo está
   for (const c of por.values()) for (const [, otra] of JSON.stringify([c.abilities, c.stats]).matchAll(/"(?:unit|into|spawn|summon|token)":"([a-z_]+)"/g)) assert.ok(por.has(otra), `${c.id} saca ${otra}`);
 });
@@ -48,7 +50,7 @@ test('ninguna carta sin su dibujo, y todos dentro de los topes', () => {
 });
 
 test('ninguna palabra prohibida, ningún emoji, ninguna dirección de fuera y nada de otro juego', () => {
-  for (const t of textos({ raw, mazos })) assert.ok(!PROHIBIDAS.test(t) && !EMOJI.test(t) && !/https?:|@/.test(t), t);
+  for (const t of textos({ raw, mazos, frases })) assert.ok(!PROHIBIDAS.test(t) && !EMOJI.test(t) && !/https?:|@/.test(t), t);
   const claves = JSON.stringify(raw);
   for (const k of ['artPrompt', 'emoji', 'upgradeGold', 'chestPool', 'Trophies', 'unlock', 'boss']) assert.ok(!claves.includes(k), `sobra ${k}`);
   for (const f of readdirSync(join(RAIZ, 'shared/torres/src'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile())) {

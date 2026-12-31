@@ -25,6 +25,7 @@ Las dos vistas y `torres.css` las ha dejado D funcionando con lo mínimo; desde 
 | `shared/torres/contrato.js` | Nombre visible, `CONTRATO`, `PAQUETE`, `MAZOS`, `CAMPOS`, `NIVELES`, `DE_SALIDA`, `eleccion()`, `cursoDe()`, `TOPES`. Sin imports |
 | `shared/torres/src/**` | Motor copiado, con el árbol de origen. Los cambios se hacen en `traer.mjs`, no a mano, y se comprueban con huellas |
 | `shared/torres/datos/*.json` | Cartas, criaturas que invocan, campos, rivales, reglas, torres. `mazos.json`: `{ [id de MAZOS]: { cartas: [8 ids], rival: [8 ids] } }` |
+| `shared/torres/datos/frases.json` | Qué hace cada carta que se puede llevar, en 50 letras como mucho. Sale en «Ver las cartas» y al elegirla en la batalla |
 | `shared/torres/pregunta.js` | Las operaciones y sus cuatro respuestas (§3.3) |
 | `torres/pantalla/entrada.js` | Entrada del paquete: exporta `CONTRATO` y `montar`. No se sirve |
 | `torres/pantalla/torres.css` | Estilos de la batalla, **todos** bajo `.torres`. No se sirve |
@@ -71,6 +72,7 @@ La vista lo pide con `import('/torres/torres.js?v=<versión>')` y pone ella `tor
 | `explicar` | Opcional. `true`: es su primera vez, y la batalla enseña a jugar en tres frases, parada hasta echar la primera carta. Se puede saltar |
 | `preguntas` | Opcional: `{ pedir, contestar }` (§3.3). Si falta, las del paquete: `crearPreguntas({ curso, semilla })`. En la entrega 2 la vista pasará unas que hablan con el servidor |
 | `alAcabar(resultado)` | Una sola vez, cuando la batalla ha terminado y se ha visto su final (como mucho 3 s después). No se llama si se desmonta antes |
+| `alSonido(si)` | Opcional. Se ha pulsado el botón del sonido: `true`, que suene. La vista cambia los ajustes de sonido de TriviGalaxia y se lo cuenta con `ajustar()`. Sin esto no sale el botón |
 | `alSalir()` | Se ha pulsado el botón de salir de la batalla. El paquete no pregunta nada: la vista cambia de pantalla y su guarda pregunta |
 
 `el` es un `div.torres` vacío que ocupa toda la ventana. El paquete solo toca lo que hay dentro: nada en `body`, `html` ni `location`, y nada de `localStorage`.
@@ -82,7 +84,7 @@ La vista lo pide con `import('/torres/torres.js?v=<versión>')` y pone ella `tor
 | | |
 |---|---|
 | `desmontar()` | Suelta todo: oyentes, relojes, animación, sonido. Se puede llamar dos veces |
-| `pausar(si)` | Para o sigue la batalla, el sonido y el reloj de la operación. La vista la usa al preguntar si se sale. Con la pestaña oculta el paquete se pausa solo |
+| `pausar(si)` | Para o sigue la batalla, el sonido y el reloj de la operación. La vista la usa cuando hay cualquier ventana delante. Con la pestaña oculta el paquete se pausa solo |
 | `ajustar({ sonido, menosMovimiento })` | Cambia lo que venga, sin parar |
 
 ### 3.3 La operación
@@ -138,13 +140,17 @@ Son solo las del lado 0 (quien juega), en orden de `tick`, que es un entero. Com
 
 | Ruta | Vista | |
 |---|---|---|
-| `#/torres` | `torres.js` | Elegir mazo, campo y nivel. Es la portada del juego, con su menú |
+| `#/torres` | `torres.js` | Elegir mazo, campo y nivel, y «Ver las cartas» del mazo (`torres/cartas.js`). Es la portada del juego, con su menú |
 | `#/torres/batalla?mazo=…&campo=…&nivel=…` | `torres-batalla.js` | Sin menú. Lo que no valga en la dirección se cambia por `DE_SALIDA` |
 
 - **Un solo nombre:** `TORRES_NAME`. Ningún otro archivo de código lo lleva escrito; hay una prueba. Por dentro todo es `torres`.
 - **Apagado por el profe** (`CONTROL.switchableModes`, `torres`): desaparece la puerta y no se empieza ninguna batalla, tampoco con la dirección escrita ni con «Otra vez». La que está en marcha se deja acabar, como en los demás juegos (`IN_PLAY`, `core/games.js`).
 - **Aviso en `GET /api/me`:** `notices.torres`, siempre `true`. El portal espera a tenerlo.
-- **Al salir a media batalla** se pregunta, con la batalla en pausa.
+- **Al salir a media batalla** se pregunta. **Al recargar o cerrar** lo pregunta el navegador (Safari del iPhone no lo hace). Una batalla recargada se pierde: empieza otra.
+- **Con cualquier ventana delante la batalla se para**: la vista mira si `#app` está inerte, que es lo que hacen `ui/modal.js` y `ui/rewards.js`. Las teclas son de la ventana.
+- **En la batalla no sale nada encima**: `torres-batalla` está en `IN_GAME` (`online/global.js`) y en `NOT_HERE` (`gifts.js`, `guide-news.js`, `emote-news.js`). Con el resultado puesto ya salen las invitaciones (`resultadoPuesto`); lo demás espera a salir. El aviso de «Sin conexión» no se enseña: la batalla no usa la red.
+- **La primera vez**, si se elige una carta que cuesta más de lo que hay, se dice que se elija otra: con la batalla parada la energía no sube.
+- **Las cartas nunca pisan el campo**: su tamaño sale del alto y del ancho que quedan (`reparte()`, `mesa.js`). Si a los lados no caben, el reparto es el de columna. La cuenta y el consejo encogen la letra antes que salirse o mover las cartas.
 - **Si se acaba con las mismas estrellas** y decide la vida de las torres (`motivo: 'towerHp'`), el resultado lo dice: sin eso no se entiende quién ha ganado.
 - **Si el paquete no llega:** aviso con «Volver» y «Probar otra vez». Cada intento usa otra dirección, porque algunos navegadores guardan el fallo.
 - `data-act` de la vista: `volver`, `otra-vez` (tras un fallo), `otra` (tras el final).
@@ -160,7 +166,7 @@ Solo en el equipo, por cuenta: lo último que se eligió y si ya se sabe jugar.
 localStorage['tg:torres'] = { [id de jugador]: { mazo, campo, nivel, sabe, t } }     // t: cuándo; se quedan los 40 últimos
 ```
 
-`sabe: true` se pone al acabar o salir de una batalla que haya durado 20 s o más; sin él, la vista pasa `explicar: true`.
+`sabe: true` se pone a los 20 s de batalla, aunque después se recargue o se cierre; sin él, la vista pasa `explicar: true`.
 
 Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de aciertos, resultados ni nombres. En el servidor, nada.
 
@@ -200,11 +206,15 @@ Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de acier
 | Dos cuentas en el mismo equipo no comparten nada | B y D |
 | Portal con cuatro puertas, apagado, aviso si no llega el paquete, versión, caché y compresión | D |
 | 19 entrando a la vez, ninguna respuesta sin comprimir | D |
+| En la batalla no sale nada encima, y con una ventana delante se para (`torres-avisos-navegador`) | D |
 | Prueba corta (`torres-corta-navegador`, unos 5 s): del portal a la batalla de verdad, con el servidor en producción. La primera que hay que pasar si se toca algo | B |
 | A mano, antes de publicar: un portátil de clase con panel táctil y un iPhone | El dueño |
 
 ## 8. Sin decidir o sin comprobar
 
 - Si «Fácil» es fácil para un niño de 8 años: solo se ha medido con la máquina jugando por él.
+- **Acertar cambia poco quién gana.** Con la máquina jugando por el niño (4 mazos × 3 campos × 3 semillas), fallando todas las operaciones o acertándolas todas gana 36 de 36 en Fácil y en Normal; en Difícil, 15 de 36 fallando y 24 acertando. Con ×1,5 de fuerza al acertar, 36 de 36 en Difícil. Lo decide el dueño.
 - Si 4-5 operaciones por batalla son bastantes.
+- Parecidos con otro juego comercial que decide el dueño: la corona pintada en las torres centrales, el campo con río y dos puentes, y los números de algunas cartas. En los comentarios del motor copiado quedan palabras del original; en pantalla, ninguna.
+- No hay botón de pausa: «Salir» la para mientras pregunta.
 - La ficha del profe en «Mis clases» y los premios son de la entrega 2; las cartas de los cofres y mejorarlas con monedas, de la 3.

@@ -1,6 +1,6 @@
 // Torres · lo que rodea al campo: marcador a un lado; cartas, energía y consejo al otro. En el móvil, arriba y abajo. Solo pinta; quien manda es partida.js.
 //
-//   const m = crearMesa({ content, nivel, salir, poder })      m.raiz, m.canvas, m.cartas (4 botones), m.colgar(op.el)
+//   const m = crearMesa({ content, nivel, salir, callar, poder })      m.raiz, m.canvas, m.cartas (4 botones), m.colgar(op.el)
 //   m.pinta(estado, { elegida, operacion })                    en cada fotograma: solo toca lo que cambia
 //   m.consejo(texto) · m.aviso(texto, ms, clase) · m.guia({ … } | null) · m.final(titulo, clase, mias, suyas)
 import { h, icono, anima } from './dom.js';
@@ -9,18 +9,20 @@ const reloj = (t) => { const s = Math.max(0, Math.ceil(t)); return `${Math.floor
 const estrellas = () => h('span.tp-estrellas', { role: 'img' }, [0, 1, 2].map(() => icono('estrella')));
 const encender = (el, n) => { [...el.children].forEach((x, i) => x.classList.toggle('es-si', i < n)); el.setAttribute('aria-label', `${n} de 3 estrellas`); };
 
-export function crearMesa({ content, nivel, salir, poder, luego }) {
+export function crearMesa({ content, nivel, salir, callar, poder, luego }) {
   const defDe = (id) => content.cardsById[id], maxima = 10;
   const canvas = h('canvas.tp-lienzo', { tabindex: '0', role: 'application', aria: { label: 'Campo de batalla. Elige una carta con las teclas 1 a 4, mueve el sitio con las flechas y colócala con Intro.' } });
   const avisos = h('div.tp-avisos', { 'aria-live': 'polite' }), campo = h('div.tp-campo', canvas, avisos);
 
   const suyas = estrellas(), mias = estrellas(), hora = h('b'), horaTexto = h('span', 'Tiempo'), tiempo = h('div.tp-reloj', { role: 'timer' }, horaTexto, hora);
   const aciertos = h('b', '0'), puntos = h('span.tp-puntos', { 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('i')));
+  const sonido = callar && h('button.tp-boton.tp-sonido', { type: 'button', aria: { label: 'Sonido' }, onclick: () => callar(sonido.getAttribute('aria-pressed') !== 'true') });
+  const racha = h('div.tp-racha', h('p', 'Operaciones bien: ', aciertos), h('p', puntos, h('span', 'Cada 3, energía de regalo')));
   const lado = h('aside.tp-lado',
-    h('button.tp-boton.tp-salir', { type: 'button', onclick: salir, aria: { label: 'Salir de la batalla' } }, icono('salir'), h('span', 'Salir')),
+    h('div.tp-mandos', h('button.tp-boton.tp-salir', { type: 'button', onclick: salir, aria: { label: 'Salir de la batalla' } }, icono('salir'), h('span', 'Salir')), sonido),
     h('div.tp-marcador',
       h('div.tp-bando.es-otro', h('strong', 'La máquina'), h('small', nivel), suyas), tiempo, h('div.tp-bando.es-mio', h('strong', 'Tú'), mias)),
-    h('div.tp-racha', h('p', 'Operaciones bien: ', aciertos), h('p', puntos, h('span', 'Cada 3, energía de regalo'))),
+    racha,
     h('p.tp-teclas', h('span', h('kbd', '1'), ' a ', h('kbd', '4'), ' carta'), h('span', h('kbd', '←'), h('kbd', '↑'), h('kbd', '↓'), h('kbd', '→'), ' mover'), h('span', h('kbd', 'Intro'), ' colocar')));
 
   const consejo = h('p.tp-consejo', { role: 'status' }), guia = h('div.tp-guia', { hidden: true, role: 'status' });
@@ -34,7 +36,7 @@ export function crearMesa({ content, nivel, salir, poder, luego }) {
   const raiz = h('div.tp', lado, campo, mesa);
 
   const dibujo = (d) => { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.onerror = () => img.remove(); img.src = d.art; return img; };
-  const nombre = (d) => h(`span.tp-carta__nombre${/\S{12}/.test(d.name) ? '.es-larga' : ''}`, d.name);
+  const nombre = (d) => h(`span.tp-carta__nombre${/\S{10}/.test(d.name) ? '.es-larga' : ''}`, d.name);
   function ponCarta(boton, d) {
     boton.replaceChildren(...(d ? [h('span.tp-carta__dibujo', dibujo(d)), h('span.tp-carta__falta'), h('span.tp-carta__precio', icono('rayo'), h('b', d.cost)), ...(d.mathGate ? [h('span.tp-carta__op', icono('operacion'))] : []), nombre(d), h('kbd', { 'aria-hidden': 'true' }, Number(boton.dataset.hueco) + 1)] : []));
     boton.setAttribute('aria-label', d ? `${d.name}. Cuesta ${d.cost} de energía${d.mathGate ? '. Trae una operación' : ''}` : 'Hueco vacío');
@@ -78,11 +80,14 @@ export function crearMesa({ content, nivel, salir, poder, luego }) {
     for (const [id, b] of botones) if (!vivos.has(id)) { b.remove(); botones.delete(id); }
   }
 
+  /** El consejo tiene un hueco fijo, para que las cartas no se muevan al elegir: si es largo, la letra encoge. */
+  function encaja() { consejo.style.fontSize = ''; for (let i = 0; i < 6 && consejo.scrollHeight > consejo.clientHeight + 1; i++) consejo.style.fontSize = `${parseFloat(getComputedStyle(consejo).fontSize) * 0.93}px`; }
+
   return {
     raiz, abajo: mesa, canvas, cartas, pinta,
     colgar(el) { jugar.append(el); },
     pulsaPoder() { [...botones.values()].find((b) => !b.disabled)?.click(); },
-    consejo(texto) { if (ya.consejo !== texto) { ya.consejo = texto; consejo.textContent = texto; } },
+    consejo(texto) { if (ya.consejo !== texto) { ya.consejo = texto; consejo.textContent = texto; encaja(); } },
     acierto(n) { aciertos.textContent = n; [...puntos.children].forEach((x, i) => x.classList.toggle('es-si', i < (n % 3 || (n ? 3 : 0)))); },
     faltaEnergia(i) { anima(energia, 'es-aviso'); if (cartas[i]) anima(cartas[i], 'es-no'); },
     aviso(texto, ms = 1600, clase = '') {
@@ -98,15 +103,26 @@ export function crearMesa({ content, nivel, salir, poder, luego }) {
       avisos.replaceChildren(); const a = estrellas(), b = estrellas(); encender(a, yo); encender(b, otro);
       avisos.append(h(`div.tp-final.${clase}`, h('b', titulo), h('p', h('span', 'Tú'), a), h('p', h('span', 'La máquina'), b)));
     },
-    /** El campo, lo más grande que quepa: a los lados si hay sitio; si no, arriba y abajo. */
+    /** El botón de callar todo: solo si la vista lo quiere. */
+    suena(si) { if (!sonido) return; sonido.replaceChildren(icono(si ? 'sonido' : 'callado')); sonido.setAttribute('aria-pressed', String(si)); sonido.title = si ? 'Quitar el sonido' : 'Poner el sonido'; },
+    /** El campo, lo más grande que quepa: con todo a los lados si hay sitio; si no, arriba y abajo. Las cartas, lo que dejen el alto y el ancho: nunca pisan el campo. */
     reparte(ancho, alto) {
-      const anchoDe = (altura) => Math.round((altura - 8) / 32 * 18 + 12), entero = anchoDe(alto), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const aLosLados = ancho - entero >= 2 * Math.min(17 * rem, ancho * 0.3);
-      raiz.dataset.forma = aLosLados ? 'lados' : 'columna'; raiz.classList.toggle('es-bajo', alto < 34 * rem && aLosLados);
-      if (aLosLados) { raiz.style.setProperty('--campo-ancho', `${entero}px`); raiz.style.setProperty('--campo-alto', `${alto}px`); return; }
-      raiz.style.setProperty('--campo-ancho', '0px'); raiz.style.setProperty('--campo-alto', '0px');
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, pon = (n, v) => raiz.style.setProperty(n, `${v}px`);
+      const anchoDe = (altura) => Math.round((altura - 8) / 32 * 18 + 12), entero = anchoDe(alto), sobra = ancho - entero, enano = alto < 26 * rem;      // enano: un móvil tumbado
+      const [marcador, fijo, encima] = (enano ? [9, 7, 7.4] : [12.5, 10, 12.6]).map((n) => n * rem);      // lo menos para el marcador; lo que no son cartas, a lo ancho y a lo alto
+      const aLosLados = sobra >= marcador + fijo + (enano ? 7 : 10) * rem;
+      raiz.dataset.forma = aLosLados ? 'lados' : 'columna'; raiz.classList.toggle('es-bajo', alto < 34 * rem && aLosLados); raiz.classList.toggle('es-enano', enano && aLosLados);
+      if (aLosLados) {
+        const carta = Math.min(14.5 * rem, (alto - encima) / 2) * 0.75, derecha = Math.min(sobra - marcador, Math.max(sobra / 2, fijo + 2 * carta));
+        pon('--campo-ancho', entero); pon('--campo-alto', alto); pon('--derecha', Math.floor(derecha)); pon('--ancha', Math.floor(Math.min(carta, (derecha - fijo) / 2)));
+        raiz.classList.toggle('es-estrecho', sobra - derecha < 19 * rem);
+        const sobran = [lado.lastChild, racha.lastChild, racha];      // con la letra grande puede no quedar sitio: se van por este orden
+        for (const e of sobran) e.hidden = false; for (const e of sobran) if (lado.scrollHeight > lado.clientHeight + 1) e.hidden = true;
+        return encaja();
+      }
+      pon('--campo-ancho', 0); pon('--campo-alto', 0);
       const libre = alto - lado.offsetHeight - mesa.offsetHeight, altura = Math.max(120, Math.min(libre, (ancho - 12) / 18 * 32 + 8));
-      raiz.style.setProperty('--campo-ancho', `${Math.min(ancho, anchoDe(altura))}px`); raiz.style.setProperty('--campo-alto', `${Math.floor(altura)}px`);
+      pon('--campo-ancho', Math.min(ancho, anchoDe(altura))); pon('--campo-alto', Math.floor(altura)); encaja();
     },
   };
 }

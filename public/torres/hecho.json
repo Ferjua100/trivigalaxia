@@ -6,6 +6,7 @@
   "shared/torres/datos/campos.json": "752b3f88add68eaf0bac420f64e71bbfef493347956b74d0619179b5058ef5cd",
   "shared/torres/datos/cartas.json": "c40846f9aa85797ce7b3e365eceef57a16aaddb2961c04cf4dfbd072bbb296dc",
   "shared/torres/datos/criaturas.json": "d491e3a28b61c4cba07996e71231fe3eaf13815562ba676c35807c3f12b3e185",
+  "shared/torres/datos/frases.json": "a29a399e3e1561eead590fc50540bcb0f30219ecdc694127103abb3f12402287",
   "shared/torres/datos/mazos.json": "9354974654b7520962ac1e427ed9570d6ab56b6b6a8c14b04841ba5bd2db25b8",
   "shared/torres/datos/reglas.json": "9e87c194ddbb5a50609ba204976df674d321fd034a920fd283915b70ffe5ffa0",
   "shared/torres/datos/rivales.json": "9af482b9e097e0f5ed95d41af54ea89f3262da4827ea994fb3886f927fcf9265",
@@ -45,20 +46,20 @@
   "shared/torres/src/core/registry.js": "9030d9246ac9bc30460256206f5de6244568df0fd67439bb792f220334b5e5ed",
   "shared/torres/src/core/rng.js": "0bfc681404e8ba2881bece249647bdea120fe54ab688983565311e8e72ffd10d",
   "shared/torres/src/core/util.js": "014ba2f611ceebfb568e9ad67e603746c0f63210292f02e1ee9f17e0ba7a620f",
-  "torres/pantalla/colocar.js": "066e24aa5516c48ec4efc9fadea3588a6f7af946ca098d088d60fe536da0cdd8",
-  "torres/pantalla/datos.js": "a6908ffeaeb6e82a880bd71181f9b0dacdcfbc12f37e3e9fdd0c00c328286129",
-  "torres/pantalla/dom.js": "69b445abad4663833dd69b996ea89d78316c475fa107a735cc555b502564625e",
+  "torres/pantalla/colocar.js": "e98e4b6082ffc92ab6a5d3dfc5b62235df2cda92c054ae667c718a011690a441",
+  "torres/pantalla/datos.js": "8bf6a86f1416692d84fb709c1b8dfd2742199ba0ce09464f7fca8acd6ae35637",
+  "torres/pantalla/dom.js": "5d83cf65fe913988f1b0aac3ca3c6e708791fc62cd3dfc4b52573ba1d6f0eef7",
   "torres/pantalla/entrada.js": "babb3953dfd9bb8729f1f6674f4cdda0b81cf9a74054e8c16050a444ea977a4e",
   "torres/pantalla/lienzo.js": "ef153a37215e5729a42581251dbf51c6b6a7c08643523cfacee1fb157cbc84c2",
-  "torres/pantalla/mesa.js": "3eea9894ebeb3419ab5784ad9a21685707e8e6aea599bcddd665f29fccc56336",
-  "torres/pantalla/operacion.js": "10bc32101289041161408d5ee8fd20889ec869fe374d8a8fdc246fb4015b6ed9",
-  "torres/pantalla/partida.js": "c65421b2768c316f8d31ca6cba8ba59d059c78b648d40579ad921c0fa3721e79",
+  "torres/pantalla/mesa.js": "9edeb84987a7f956055d043353b1a2130d4556733e4ec7c8b72d97298c82f9a6",
+  "torres/pantalla/operacion.js": "049e64acb72be9f3acefa99cd2f1f5037fbbf9cd60b6ccc9a6d6936e1686a37a",
+  "torres/pantalla/partida.js": "6c90908ee8a2134f26be944c7d1fede35c984488f4428ac6e51bdc7eef3f1e6f",
   "torres/pantalla/sonido.js": "9a8394f41007b501682994a53a0ef421ba56f586e120840916215e6768948ea8",
-  "torres/pantalla/torres.css": "d8cd15836eaf0f5b6af1ad77534c24ffeb30a6a9db3a69470db9b429c36f1841"
+  "torres/pantalla/torres.css": "750f4526ceba59ef3091b1b121e7864104742864a9f382ff498bb6d6ed3ad5b9"
  },
  "salidas": {
-  "contenido.json": "0f74e3cf00950d4b5a631185f5612ed63c5b98609fcb1f2cce3e851983060a00",
-  "contenido.json.br": "7ce2f666b4eef84491e4737c5224fbd189e497772468a92cfea49b9f93b51b75",
+  "contenido.json": "ebae1a41ab5040e0b39731bcd42fb07ca64a5b96cc643d86e2e3895a9ef8d837",
+  "contenido.json.br": "b38c358a7adbc141cac2147336b2b3ce284adae77d1656d0806d786257049104",
   "dibujos/v1/campos/bosque_encantado.webp": "6a6a2d7bd28a53f13802a0521287989b5c74ba6e71a2ad07bff775e606083435",
   "dibujos/v1/campos/reino_aprendices.webp": "4ec07f52adc2577f6c8d016a784a42d465a9a8638d3bb94061047662e2803b71",
   "dibujos/v1/campos/volcan_dragones.webp": "9aa4d97078f2a9bcf03c31f8e1c1090e2e764fd625822a589c8dd7ad7a9b9a5c",
@@ -158,9 +159,9 @@
   "dibujos/v1/tropas/trompetero_real_atras.webp": "00dab2b87eba952fd40e96f92bab722c286d40b18ef572d37936aeff297ef75a",
   "musica/v1/batalla_epica.ogg": "a3910372353c09a70778c60980d05620a9027728c98ef7a0c93b09ebf58eb5f7",
   "musica/v1/batalla_final.ogg": "f943879f8c339b77783d472f1fb5b889c96d37a39c64d6d135cd7bb3bc981fd9",
-  "torres.css": "96fc81794c362df9ee7daeb58f9953126e1dec7b5dbd89158cc08a1643b0801e",
-  "torres.css.br": "f61c86e76c8545619cc077fddb48dbbcc97686dae58d85d825fc571f5ff8b8a9",
-  "torres.js": "dbb00b639dceca3d6b26118ac9a4ef6b61409f14aab692d48c1b74169694d7db",
-  "torres.js.br": "5c7d5af59325bc44e2777a132d29b84e49b7efd7144ea4333c90a2d2511c392c"
+  "torres.css": "b4df0ac8c16a98eed00eda17634c0321cf1bc248dde3c7850a0be15527f1b989",
+  "torres.css.br": "5065448eb9f0e5a02de5b6427b92931ba8f4d0dcf1d475abefa44bb56a9d5ca6",
+  "torres.js": "efd5c343d8224e1eb6ffb30dff129d603e9988a95eb66ac9cbfaf018aadf4b27",
+  "torres.js.br": "c0a21657ce5ce05652f62fd834286ed12d6ab3a3152c85b665b3a7c276669523"
  }
 }

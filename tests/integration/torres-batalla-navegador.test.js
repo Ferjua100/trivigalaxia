@@ -52,6 +52,16 @@ async function jugar(page, echar, contestar, seguir) {
   }
   throw new Error('la batalla no se acaba');
 }
+/** Echa cartas hasta que sale una operación. */
+async function operacion(page, rato = () => page.waitForTimeout(300)) {
+  for (let n = 0; n < 60; n++) {
+    if (await page.locator('.tp-op:not([hidden]) .tp-op__opcion').count()) return;
+    const i = await page.evaluate(() => [...document.querySelectorAll('.tp-carta')].findIndex((b) => b.querySelector('.tp-carta__op') && !b.classList.contains('es-cara')));
+    if (i >= 0) { await page.keyboard.press(String(i + 1)); await page.keyboard.press('Enter'); }
+    await rato();
+  }
+  throw new Error('no sale ninguna operación');
+}
 const sinPrisa = { timeout: 1500 }, igual = () => {};      // si la operación se cierra sola mientras se va a pulsar, no pasa nada
 
 test('una batalla entera solo con clics cortos: resultado una vez, y con sus órdenes se repite igual', OPTS, async (t) => {
@@ -140,10 +150,10 @@ test('entrar y salir diez veces: ni nodos, ni oyentes, ni aparatos de sonido de 
 test('cabe todo: el campo entero, y nada encima del campo ni fuera de la pantalla', OPTS, async (t) => {
   const page = await entrar(t, PORTATIL); if (!page) return;
   await batalla(page);
-  for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1536, 730], [1920, 969], [390, 844], [820, 1180]]) {
+  for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1536, 730], [1920, 969], [1024, 768], [1080, 810], [1180, 820], [1280, 800], [1280, 720], [1100, 657], [844, 390], [390, 844], [820, 1180]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(250);
     const v = await page.evaluate(() => {
-      const caja = (e) => e.getBoundingClientRect(), campo = caja(document.querySelector('.tp-campo')), op = document.querySelector('.tp-op'), cosas = [...document.querySelectorAll('.tp-lado, .tp-mano, .tp-energia, .tp-consejo, .tp-salir, .tp-siguiente, .tp-teclas')].filter((e) => e.offsetParent);
+      const caja = (e) => e.getBoundingClientRect(), campo = caja(document.querySelector('.tp-campo')), op = document.querySelector('.tp-op'), cosas = [...document.querySelectorAll('.tp-lado, .tp-marcador, .tp-estrellas, .tp-carta, .tp-energia, .tp-consejo, .tp-salir, .tp-siguiente, .tp-teclas')].filter((e) => e.offsetParent);
       op.hidden = false; const pisa = [...cosas, op].filter((e) => { const r = caja(e); return r.width && r.left < campo.right - 1 && r.right > campo.left + 1 && r.top < campo.bottom - 1 && r.bottom > campo.top + 1; }), fuera = [...cosas, op].filter((e) => { const r = caja(e); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }); op.hidden = true;
       return { alto: campo.height / innerHeight, pisa: pisa.map((e) => e.className), fuera: fuera.map((e) => e.className), forma: document.querySelector('.tp').dataset.forma, salir: Math.min(caja(document.querySelector('.tp-salir')).height, caja(document.querySelector('.tp-salir')).width) };
     });
@@ -151,6 +161,55 @@ test('cabe todo: el campo entero, y nada encima del campo ni fuera de la pantall
     assert.deepEqual([v.pisa, v.fuera], [[], []], donde); assert.ok(v.salir >= 44, `${donde}: Salir, ${v.salir}`);
     assert.equal(v.forma, width > height ? 'lados' : 'columna', donde); if (width > height) assert.ok(v.alto > 0.99, `${donde}: el campo, a toda la altura (${v.alto})`); else assert.ok(v.alto > 0.6, `${donde}: ${v.alto}`);
   }
+});
+
+test('con la letra fácil y la grande a la vez, la cuenta cabe entera en una línea y el consejo no mueve las cartas', OPTS, async (t) => {
+  const page = await entrar(t, PORTATIL); if (!page) return;
+  await page.evaluate(() => document.documentElement.classList.add('large-text', 'dyslexia')); await batalla(page);
+  const arriba = () => page.evaluate(() => Math.round(document.querySelector('.tp-mano').getBoundingClientRect().top)), antes = await arriba();
+  for (const k of ['1', '2', '3', '4']) { await page.keyboard.press(k); await page.waitForTimeout(60); assert.equal(await arriba(), antes, `carta ${k}`); }
+  await page.keyboard.press('Escape');
+  await operacion(page);
+  for (const [width, height] of [[1366, 657], [1280, 585], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(200);
+    const m = await page.evaluate(() => { const q = document.querySelector('.tp-op__cuenta'); return [q.scrollWidth - q.clientWidth, q.textContent, parseFloat(getComputedStyle(q).fontSize)]; });
+    assert.ok(m[0] <= 0 && m[2] >= 18, `${width}×${height}: ${m}`);
+  }
+});
+
+test('con la operación abierta, Intro sobre «Salir» pregunta y la batalla se para; el sonido se quita y se pone; recargar avisa y no repite la explicación', OPTS, async (t) => {
+  const page = await entrar(t, PORTATIL); if (!page) return;
+  await page.clock.install(); await batalla(page, true); await page.locator('.tp-guia .tp-boton').click(); await page.clock.runFor(2600);
+  const suena = () => page.evaluate(async () => { const { settings } = await import('/js/core/settings.js'); return settings.get('sfxOn') || settings.get('musicOn'); });
+  await page.locator('.tp-sonido').click(); assert.equal(await suena(), false); assert.equal(await page.locator('.tp-sonido').getAttribute('aria-pressed'), 'false');
+  await page.locator('.tp-sonido').click(); assert.equal(await suena(), true);
+  await operacion(page, () => page.clock.runFor(400));
+  await page.locator('.tp-salir').focus(); await page.keyboard.press('Enter'); await page.locator('[role=alertdialog]').waitFor();
+  const hora = () => page.locator('.tp-reloj b').innerText(), antes = await hora(); await page.clock.runFor(9000); assert.equal(await hora(), antes, 'parada con la pregunta delante');
+  await page.keyboard.press('1'); assert.equal(await page.locator('.tp-op[data-fin]').count(), 0, 'la tecla no contesta la operación tapada');
+  await page.locator('.modal .btn', { hasText: 'Seguir jugando' }).click(); await page.clock.runFor(600);
+  await page.keyboard.press('1'); await page.clock.runFor(200); assert.equal(await page.locator('.tp-op[data-fin]').count(), 1);
+  await page.clock.runFor(12_000);
+  const avisos = []; page.on('dialog', (d) => { avisos.push(d.type()); d.accept(); });
+  await page.reload(); await page.waitForSelector('.tp'); assert.deepEqual(avisos, ['beforeunload']);
+  assert.equal(await page.locator('.tp-guia:not([hidden])').count(), 0);
+});
+
+test('la primera vez, con una carta que cuesta más de lo que hay, dice que se elija otra', OPTS, async (t) => {
+  const page = await entrar(t, PORTATIL); if (!page) return;
+  await page.evaluate(async () => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/torres/torres.css' }), el = document.createElement('div'); document.head.append(link);
+    el.className = 'torres'; for (const [k, v] of Object.entries({ position: 'fixed', inset: '0', 'z-index': '9999' })) el.style.setProperty(k, v); document.body.append(el);
+    const { montar } = await import('/torres/torres.js');
+    for (let semilla = 1; semilla < 40; semilla++) {
+      window.mando = await montar(el, { mazo: 'dragones', campo: 'reino_aprendices', nivel: 'facil', curso: 3, semilla, version: 'prueba', sonido: { efectos: 0, musica: 0 }, menosMovimiento: true, explicar: true, alAcabar() {}, alSalir() {} });
+      if ([...el.querySelectorAll('.tp-carta')].some((b) => /Reina/.test(b.getAttribute('aria-label')))) return; window.mando.desmontar();
+    }
+  });
+  const guia = page.locator('.tp-guia'); await page.locator('.tp-carta', { hasText: 'Reina' }).click(); assert.match(await guia.innerText(), /Esa gasta 6 y ahora tienes 5 de energía\. Elige otra/);
+  const r = await page.locator('.tp-lienzo').boundingBox(); await page.mouse.click(r.x + r.width * 0.8, r.y + r.height * 0.65); assert.match(await guia.innerText(), /Elige otra/);
+  await page.locator('.tp-carta:not(.es-cara)').first().click(); assert.match(await guia.innerText(), /tu lado del campo/);
+  await page.mouse.click(r.x + r.width * 0.8, r.y + r.height * 0.65); await page.waitForFunction(() => /energía se llena sola/.test(document.querySelector('.tp-guia').textContent));
 });
 
 test('en el móvil, con el dedo: elegir, colocar y contestar', OPTS, async (t) => {

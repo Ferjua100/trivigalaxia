@@ -1,5 +1,5 @@
 {
-  "version": "19",
+  "version": "20",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -182,7 +182,7 @@
     "/js/online/emote-news.js": ["emoteNews","initEmoteNews"],
     "/js/online/emote-wheel.js": ["myWheel","onWheel","saveWheel"],
     "/js/online/gifts.js": ["giftArrived","initGifts"],
-    "/js/online/global.js": ["busyPlaying","initOnlineGlobal","onBusy","studying"],
+    "/js/online/global.js": ["busyPlaying","initOnlineGlobal","onBusy","resultadoPuesto","studying"],
     "/js/online/guide-news.js": ["chooseGuide","guideNews","initGuideNews"],
     "/js/online/room-client.js": ["RoomError","default","roomClient"],
     "/js/online/room-path.js": ["roomRoute","roomTarget"],

@@ -6,6 +6,7 @@
 .torres-menu header p { color: var(--text-dim); font-weight: 700; }
 .torres-menu h2 { font-size: var(--fs-md); }
 .torres-menu__fila { display: grid; gap: .3rem; }
+.torres-menu__titulo { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .torres-menu .segmented { gap: .4rem; }
 .torres-menu .segmented__opt { padding: .4rem .5rem .5rem; white-space: normal; text-align: center; text-wrap: balance; gap: .2rem; }
 .torres-menu .segmented__icon { font-size: inherit; line-height: 0; }
@@ -19,7 +20,8 @@
 .torres-menu__linea { display: none; }
 .torres-menu > .btn { justify-self: center; position: sticky; bottom: 1rem; z-index: 2; }      /* siempre a la vista aunque haya que bajar */
 @media (min-width: 60rem) {
-  .torres-menu__fila { grid-template-columns: 6rem 1fr; align-items: center; gap: .8rem; }
+  .torres-menu__fila { grid-template-columns: 9rem 1fr; align-items: center; gap: .8rem; }
+  .torres-menu__titulo { flex-direction: column; align-items: flex-start; } .torres-menu__titulo .btn { white-space: nowrap; }
 }
 @media (min-width: 60rem) and (max-height: 40rem) { .torres-menu { --dib: 2.9rem; gap: .45rem; } .torres-menu header p { display: none; } }
 /* en el móvil no caben cuatro frases: solo la del mazo elegido; los campos, uno por línea con su paisaje al lado */
@@ -47,6 +49,15 @@
   :is(html.large-text, html.dyslexia) .torres-menu .segmented__opt { padding: .15rem .4rem .25rem; font-size: var(--fs-sm); }
 }
 
+/* las cartas del mazo */
+.torres-cartas ul { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .6rem; text-align: start; }
+.torres-cartas li { display: flex; align-items: center; gap: .8rem; padding: .4rem .7rem .4rem .4rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.torres-cartas p { margin: 0; line-height: 1.3; } .torres-cartas li p { font-size: var(--fs-sm); line-height: 1.25; } .torres-cartas strong { font: 600 var(--fs-md)/1.1 var(--font-display); }
+.torres-cartas small { font-weight: 800; color: var(--ok-hi); }
+.torres-cartas__dibujo { position: relative; flex: none; width: 3.6rem; } .torres-cartas__dibujo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-sm); }
+.torres-cartas__dibujo b { position: absolute; top: -.2rem; left: -.2rem; min-width: 1.6rem; padding: .15rem .3rem; text-align: center; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 1rem/1.1 var(--font-display); }
+
+html[data-route='torres-batalla'] .net-banner { display: none; }      /* la batalla no necesita red, y taparía el campo */
 .torres-pantalla { position: fixed; inset: 0; overflow: auto; }
 .torres-pantalla > .torres { position: absolute; inset: 0; overflow: hidden; }
 .torres-aviso { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem var(--gutter); text-align: center; }

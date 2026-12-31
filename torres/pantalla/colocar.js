@@ -77,7 +77,7 @@ export function crearColocar({ canvas, cartas, dibujo, mano, libre, echar, decir
     elegir, get elegida() { return elegida; },
     /** @returns {boolean} si la tecla era suya */
     tecla(e) {
-      if (/^[1-4]$/.test(e.key)) { if (!e.repeat && libre() && mano()[e.key - 1]) elegir(e.key - 1, { teclado: true }); return true; }
+      if (/^[1-4]$/.test(e.key)) { if (!e.repeat && libre() && mano()[e.key - 1]) { elegir(e.key - 1, { teclado: true }); canvas.focus({ preventScroll: true }); } return true; }      // el foco, al campo: si no, Intro sería del último botón pulsado
       if (e.key === 'Escape') { if (elegida == null) return false; elegir(null); return true; }
       const f = FLECHAS[e.key];
       if (f) {

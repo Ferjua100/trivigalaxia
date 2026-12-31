@@ -1,6 +1,6 @@
 // Torres · de los datos y lo elegido a una batalla lista: sin DOM, para poder repetirla también en las pruebas.
 //
-//   leer(json)                         contenido.json → { content, mazos }
+//   leer(json)                         contenido.json → { content, mazos, frases }
 //   configurar(datos, { mazo, campo, nivel, semilla })     lo que recibe el motor: cartas al mismo nivel en los dos lados
 //   repetir(datos, resultado)          vuelve a jugar un resultado con sus órdenes y devuelve cómo acaba
 import { buildContent } from '@motor/core/contentLoader.js';
@@ -10,7 +10,7 @@ import { setDeterministicMath } from '@motor/battle/detMath.js';
 export const NIVEL_MOTOR = { facil: 'easy', normal: 'normal', dificil: 'hard' };
 export const RESULTADO = { win: 'gana', lose: 'pierde', draw: 'empate' };
 
-export const leer = (json) => ({ content: buildContent(json.raw, json.manifest), mazos: json.mazos });
+export const leer = (json) => ({ content: buildContent(json.raw, json.manifest), mazos: json.mazos, frases: json.frases });
 
 export function configurar({ content, mazos }, { mazo, campo, nivel, semilla }) {
   setDeterministicMath(true);

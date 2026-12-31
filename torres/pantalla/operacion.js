@@ -3,7 +3,7 @@
 //   const op = crearOperacion({ preguntas, sonar })                 op.el: donde va
 //   await op.preguntar({ motivo, carta, titulo })  → { bien, cerrada }     bien: true | false | null (no ha podido salir: no cuenta)
 //   op.paso(dt)       el reloj, en segundos: lo mueve el bucle de la batalla, y así se para con ella
-//   op.tecla(e)       true si la tecla era suya         op.soltar()
+//   op.tecla(e)       true si la tecla era suya         op.ajusta()   que la cuenta quepa en su sitio         op.soltar()
 import { h, icono } from './dom.js';
 
 const ESPERA_MS = 2000, VER = { bien: 1.1, mal: 6 };
@@ -15,6 +15,11 @@ export function crearOperacion({ preguntas, sonar }) {
   const el = h('section.tp-op', { hidden: true, aria: { label: 'Operación' } }, titulo, cuenta, reloj, respuestas, final);
   let turno = 0, fase = null, quedan = 0, total = 1, elegir = null, cerrar = null, viendo = 0;
 
+  /** La cuenta, siempre en una línea y entera: con la letra fácil o la grande se encoge lo que haga falta. */
+  function ajusta() {
+    cuenta.style.fontSize = '';
+    for (let i = 0; i < 4 && cuenta.scrollWidth > cuenta.clientWidth; i++) cuenta.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(cuenta).fontSize) * cuenta.clientWidth / cuenta.scrollWidth) - 1}px`;
+  }
   function terminar() { if (!cerrar) return; const c = cerrar; cerrar = null; fase = null; el.hidden = true; c(); }
   async function preguntar({ motivo, carta, titulo: texto }) {
     const este = ++turno, cerrada = new Promise((si) => { cerrar = si; }), nada = { bien: null, cerrada };
@@ -23,7 +28,7 @@ export function crearOperacion({ preguntas, sonar }) {
     try {
       const p = await conPrisa(preguntas.pedir({ motivo, carta }));
       if (este !== turno) return nada;
-      cuenta.textContent = `${p.texto}${/^\p{L}/u.test(p.texto) ? '' : ' ='}`; cuenta.classList.toggle('es-larga', p.texto.length > 11);
+      cuenta.textContent = `${p.texto}${/^\p{L}/u.test(p.texto) ? '' : ' ='}`; cuenta.classList.toggle('es-larga', p.texto.length > 11); ajusta();
       const botones = p.opciones.map((valor, i) => h('button.tp-op__opcion', { type: 'button', dataset: { valor, tecla: i + 1 }, onclick: () => elegir?.(valor) }, h('kbd', { 'aria-hidden': 'true' }, i + 1), h('b', valor)));
       respuestas.replaceChildren(...botones); cuenta.focus({ preventScroll: true });
       total = quedan = Math.max(3, Number(p.segundos) || 20); fase = 'contesta';
@@ -38,7 +43,7 @@ export function crearOperacion({ preguntas, sonar }) {
       const seguir = r.bien ? null : h('button.tp-boton', { type: 'button', onclick: terminar }, 'Seguir');
       final.replaceChildren(h('p', icono(r.bien ? 'bien' : 'mal'), h('b', r.bien ? (motivo === 'poder' ? '¡Bien! Lanza su poder.' : '¡Bien! Sale con más fuerza.') : `${valor == null ? 'Se acabó el tiempo. ' : ''}Era ${r.resultado}. ${motivo === 'poder' ? 'Esta vez el poder no sale.' : 'Sale sin fuerza extra.'}`)),
         ...(r.bien ? [] : [r.truco ? h('p.tp-op__truco', r.truco) : null, seguir].filter(Boolean)));
-      seguir?.focus({ preventScroll: true });
+      seguir?.focus({ preventScroll: true }); ajusta();
       viendo = r.bien ? VER.bien : VER.mal; fase = 'fin';
       return { bien: r.bien, cerrada };
     } catch (error) {
@@ -47,7 +52,7 @@ export function crearOperacion({ preguntas, sonar }) {
     }
   }
   return {
-    el, preguntar,
+    el, preguntar, ajusta,
     get abierta() { return !!cerrar; },
     paso(dt) {
       if (fase === 'contesta') {
@@ -60,8 +65,11 @@ export function crearOperacion({ preguntas, sonar }) {
       const botones = [...respuestas.children], n = Number(e.key), aqui = botones.indexOf(document.activeElement), paso = { ArrowRight: 1, ArrowDown: 2, ArrowLeft: -1, ArrowUp: -2 }[e.key];
       if (fase === 'contesta' && n >= 1 && n <= botones.length) { if (!e.repeat) botones[n - 1].click(); return true; }
       if (fase === 'contesta' && paso) { botones[aqui < 0 ? 0 : (aqui + paso + botones.length) % botones.length].focus(); return true; }
-      // la tecla con la que se colocó la carta, aún pulsada, no contesta
-      return e.repeat || (!el.contains(document.activeElement) && ['Enter', ' '].includes(e.key));
+      if (!['Enter', ' '].includes(e.key)) return e.repeat;
+      if (e.repeat) return true;                                          // la tecla con la que se colocó la carta, aún pulsada, no contesta
+      if (document.activeElement?.closest('button')) return false;        // Intro sobre un botón («Salir», una respuesta) es de ese botón
+      if (el.dataset.fin === 'mal') terminar();
+      return true;
     },
     cancelar() { turno++; elegir?.(null); terminar(); },
     soltar() { this.cancelar(); el.remove(); },

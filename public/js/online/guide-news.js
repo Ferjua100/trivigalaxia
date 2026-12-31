@@ -23,7 +23,7 @@ import { line, loadLines } from '/js/art/guias/frases/index.js';
 import { findGuide } from '/shared/guides.js';
 import { busyPlaying } from './global.js';
 
-const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra']);
+const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra', 'torres-batalla']);
 const POLL_MS = 1500;
 const ART_MS = 4000;              // lo que se espera al dibujo
 const RETRY_MS = 15000;           // si no llega, o no hay conexión, se vuelve a probar pasado este rato

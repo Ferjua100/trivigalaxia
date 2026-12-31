@@ -150,3 +150,14 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Un móvil de campanillas al viento | [wind_chimes](https://freesound.org/s/217800/) | minian89 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Unos pasos | [running on gravel](https://freesound.org/s/174936/) | ABouch | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 <!-- fin grabaciones -->
+
+# Créditos del juego de torres
+
+Lo de `public/torres/` y `shared/torres/src/`. No lleva nada bajado de colecciones de otros.
+
+| Qué | De dónde | Licencia |
+| --- | --- | --- |
+| El motor de la batalla, las cartas y sus reglas | De un juego anterior del dueño de TriviGalaxia. Los trae y recorta `tools/torres/traer.mjs` | Los del proyecto |
+| `public/torres/dibujos/`: cartas, personajes, torres y campos | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes. Reducidas con `tools/torres/dibujos.mjs` | Los del proyecto |
+| `public/torres/musica/`: `batalla_epica.ogg` y `batalla_final.ogg` | Del mismo juego, creadas para él con una herramienta de inteligencia artificial, según su dueño | Los del proyecto |
+| Los efectos de sonido y la música de recambio | No son grabaciones: los hace el navegador al momento (`shared/torres/src/audio/`) | Los del proyecto |

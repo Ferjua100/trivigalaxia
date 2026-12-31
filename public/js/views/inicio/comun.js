@@ -115,7 +115,7 @@ export function installNavBadges() {
     try {
       const profe = store.get('me').isTeacher ? (Number(n.messageAlerts?.n) || 0) + (Number(n.messageAlerts?.waiting) || 0) : 0;       // mensajes de sus clases por revisar, y alumnos que esperan su visto bueno
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
-      // globo rojo de los deberes: en los tres juegos, que en los tres está su recuadro. Con más de 9, «9+»
+      // globo rojo de los deberes: en todos los juegos menos Torres, que en su inicio no lleva recuadros. Con más de 9, «9+»
       const deberes = store.get('me').isTeacher ? 0 : Number(n.homeworkPending) || 0, start = (sum) => chrome.nav.setBadge('inicio', deberes && sum + deberes > 9 ? '9+' : sum + deberes);
       if (currentGame().id === 'crosswords') {
         // en su inicio están los envíos y «Tus premios»; a los amigos se va desde el perfil; el del día tiene su pestaña
@@ -127,6 +127,7 @@ export function installNavBadges() {
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
       // viniendo del mapa, cada aviso en el sitio donde se recoge; lo de jugar ya lo dice «Hoy»
       if (currentGame().home === '/juegos') { start(0); chrome.nav.setBadge('tienda', Number(n.chests) || 0); return; }
+      if (currentGame().id === 'torres') { chrome.nav.setBadge('inicio', 0); return; }
       if (currentGame().id === 'classics') {
         // la ruleta está en el inicio del Trivial: aquí un punto rojo no llevaría a ninguna parte
         start((Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + profe);

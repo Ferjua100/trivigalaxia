@@ -1,21 +1,18 @@
 // El mapa de juegos (docs/MAPA-JUEGOS.md): qué juegos conoce, cómo se buscan y se filtran, y qué va en «Seguir jugando». Módulo puro: servidor y cliente.
-// Para añadir un juego: su entrada aquí, la de public/js/core/games.js (nombre, rutas y menú) y su interruptor en CONTROL.switchableModes.
-import { CONTROL } from './constants.js';
+// Para añadir un juego: su entrada aquí, la de public/js/core/games.js (nombre, rutas y menú), en el mismo orden, y su interruptor en CONTROL.switchableModes.
 
 /**
+ * Los dados de alta, en el orden del mapa.
  * `mode`: su interruptor del profe (null = siempre encendido). `base`: ya estaba al estrenar el mapa, así que nunca es «Nuevo».
  * `tags`: sus filtros. `inside`: lo que también encuentra la lupa, además del nombre.
  */
-const CATALOG = Object.freeze([
+export const MENU_GAMES = Object.freeze([
   { id: 'trivia', mode: null, base: true, tags: ['solo', 'amigos', 'preguntas'], inside: ['trivial', 'preguntas', 'planetas', 'campaña', 'reto diario', 'contrarreloj', 'supervivencia', 'escalera estelar', 'el gran viaje', 'torneo', 'repaso'] },
   { id: 'crosswords', mode: 'crosswords', base: true, tags: ['solo', 'amigos', 'palabras'], inside: ['palabras', 'mapas', 'crucigrama diario', 'mensajes secretos'] },
   { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'] },
-  // Se da de alta solo, cuando su rama añada el interruptor: hasta entonces, ni el servidor ni el mapa saben de él.
   { id: 'torres', mode: 'torres', base: false, tags: ['solo', 'calculo', 'estrategia'], inside: ['cartas', 'torres', 'cálculo mental', 'sumas', 'multiplicar'] },
 ].map(Object.freeze));
 
-/** Los dados de alta, en el orden del mapa. */
-export const MENU_GAMES = Object.freeze(CATALOG.filter(({ mode }) => mode === null || CONTROL.switchableModes.includes(mode)));
 export const menuGame = (id) => MENU_GAMES.find((game) => game.id === id) ?? null;
 
 export const MENU = Object.freeze({

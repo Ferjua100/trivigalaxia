@@ -9,7 +9,7 @@ import { fails, newGroup, newStudent, newTeacher, ok } from '../clases-kit.js';
 import { startSolo } from '../cruci-solo-kit.js';
 import { startTestServer } from '../helpers.js';
 
-const NONE = { favorites: [], last: null, fresh: [], crossword: null, featured: [] };
+const NONE = { favorites: [], last: null, fresh: ['torres'], crossword: null, featured: [] };
 const menuOf = async (who) => (await ok(who.client.get('/api/me'))).notices.gamesMenu;
 const fav = (who, gameId, on) => who.client.put('/api/games-menu/favorites', { gameId, on });
 const visit = (who, gameId) => who.client.post('/api/games-menu/visit', { gameId });

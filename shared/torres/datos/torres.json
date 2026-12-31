@@ -1,0 +1,82 @@
+{
+ "progression": {
+  "towers": {
+   "king": {
+    "hp": 2400,
+    "damage": 90,
+    "hitSpeed": 1,
+    "range": 7,
+    "radius": 1.6
+   },
+   "princess": {
+    "hp": 1400,
+    "damage": 55,
+    "hitSpeed": 0.8,
+    "range": 7.5,
+    "radius": 1.2
+   },
+   "scaling": {
+    "statMultiplier": 1.1,
+    "maxLevel": 12,
+    "playerLevelsPerTowerLevel": 3,
+    "aiTowerLevel": "arena.aiLevel"
+   }
+  },
+  "cardLevels": {
+   "max": 12,
+   "statMultiplier": 1.1
+  }
+ },
+ "tower_troops": {
+  "default": "arquera_vigia",
+  "maxLevel": 12,
+  "troops": [
+   {
+    "id": "arquera_vigia",
+    "name": "Arquera Vigía",
+    "color": "#43a047",
+    "role": "balanced",
+    "description": "Vigila desde lo alto y dispara flechas rápidas a un enemigo cada vez, ¡por tierra y por aire! Buena en todo.",
+    "order": 1,
+    "stats": {
+     "hpMult": 1,
+     "damageMult": 1,
+     "hitSpeed": 0.8,
+     "range": 7.5,
+     "splashRadius": 0,
+     "targets": [
+      "ground",
+      "air"
+     ],
+     "projectile": "arrow"
+    },
+    "abilities": [],
+    "artFront": "/torres/dibujos/v1/tropas/arquera_vigia.webp",
+    "artBack": "/torres/dibujos/v1/tropas/arquera_vigia_atras.webp"
+   }
+  ]
+ },
+ "torres": [
+  {
+   "id": "tower_aprendices",
+   "images": {
+    "king": "/torres/dibujos/v1/torres/tower_aprendices_central.webp",
+    "princess": "/torres/dibujos/v1/torres/tower_aprendices_lateral.webp"
+   }
+  },
+  {
+   "id": "tower_bosque",
+   "images": {
+    "king": "/torres/dibujos/v1/torres/tower_bosque_central.webp",
+    "princess": "/torres/dibujos/v1/torres/tower_bosque_lateral.webp"
+   }
+  },
+  {
+   "id": "tower_volcan",
+   "images": {
+    "king": "/torres/dibujos/v1/torres/tower_volcan_central.webp",
+    "princess": "/torres/dibujos/v1/torres/tower_volcan_lateral.webp"
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "valientes": {
+  "cartas": ["aprendiz_escudo", "arqueras_gemelas", "duendes_saltarines", "buhos_mensajeros", "canon_contador", "lluvia_flechas", "gigante_bonachon", "mago_chispas"],
+  "rival": ["duendes_lanceros", "aprendiz_escudo", "arqueras_gemelas", "jabali_trueno", "gigante_bonachon", "canon_contador", "salamandra_chispa", "lluvia_flechas"]
+ },
+ "fanfarria": {
+  "cartas": ["gigante_bonachon", "trompetero_real", "arqueras_gemelas", "abejas_zumbonas", "espantapajaros_guardian", "lluvia_flechas", "bola_fuego", "petardito"],
+  "rival": ["aprendiz_escudo", "salamandra_chispa", "bola_erizos", "hada_sanadora", "champinon_trampa", "tetera_sanadora", "lluvia_meteoritos", "duendes_lanceros"]
+ },
+ "bosque": {
+  "cartas": ["brote_bosque", "jabali_trueno", "hada_sanadora", "enredadera_atrapadora", "petardito", "champinon_trampa", "abejas_zumbonas", "nido_dragoncitos"],
+  "rival": ["aprendiz_escudo", "duendes_lanceros", "salamandra_chispa", "hada_sanadora", "canon_contador", "druida_raices", "tetera_sanadora", "lluvia_flechas"]
+ },
+ "dragones": {
+  "cartas": ["petardito", "salamandra_chispa", "dragoncito_brasa", "reina_dragona", "torre_lupa", "nido_dragoncitos", "bola_fuego", "buhos_mensajeros"],
+  "rival": ["buhos_mensajeros", "arqueras_gemelas", "mago_chispas", "jabali_trueno", "gigante_bonachon", "tocon_bellotines", "abejas_zumbonas", "lluvia_flechas"]
+ }
+}

@@ -1,21 +1,19 @@
-// «Nuevo» en el mapa de juegos (docs/MAPA-JUEGOS.md §2): el día en que llega un juego. Se da de alta Torres como lo hará su rama: con su interruptor.
+// «Nuevo» en el mapa de juegos (docs/MAPA-JUEGOS.md §2): el día en que llega un juego. El primero en llegar así es Torres.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONTROL } from '../../shared/constants.js';
+import { startTestServer } from '../helpers.js';
+import { MENU, MENU_GAMES } from '../../shared/games-menu.js';
 
-if (!CONTROL.switchableModes.includes('torres')) CONTROL.switchableModes.push('torres');      // antes de cargar nada que lo lea
-const { startTestServer } = await import('../helpers.js');
-const { MENU, MENU_GAMES } = await import('../../shared/games-menu.js');
 const menu = async (client, visit) => {
   const { status, body } = await (visit ? client.post('/api/games-menu/visit', { gameId: visit }) : client.get('/api/me'));
   assert.equal(status, 200);
   return (visit ? body : body.notices).gamesMenu;
 };
 
-test('con su interruptor, Torres queda dado de alta; «Nuevo» se quita al entrar, para esa cuenta, y a los 60 días para todas', async (t) => {
+test('Torres llega como «Nuevo»; la marca se quita al entrar, para esa cuenta, y a los 60 días para todas', async (t) => {
   assert.deepEqual(MENU_GAMES.map(({ id }) => id), ['trivia', 'crosswords', 'classics', 'torres']);
   const dir = mkdtempSync(join(tmpdir(), 'tg-mapa-')), config = { DATA_DIR: dir };
   t.after(() => rmSync(dir, { recursive: true, force: true }));

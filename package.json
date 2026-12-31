@@ -13,8 +13,12 @@
     "test": "node --test --test-concurrency=1 \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
     "validate:packs": "node tools/validate-packs.mjs",
     "validate:dibuja": "node tools/validar-dibuja.mjs",
+    "torres:juntar": "node tools/torres/juntar.mjs",
     "test:unit": "node --test --test-concurrency=1 \"tests/unit/*.test.js\"",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",

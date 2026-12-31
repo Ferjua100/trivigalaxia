@@ -13,8 +13,8 @@ const { GAMES } = await import('../../public/js/core/games.js');
 const DIR = new URL('../../public/img/mapa/', import.meta.url), SIZES = { '1366×657': [980, 500], '1366×600': [980, 445], '1280×585': [905, 435], '1536×730': [1130, 560], móvil: [360, 520], tableta: [736, 560] };
 const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 
-test('cada juego dado de alta, y Torres de la Galaxia cuando llegue, tiene su dibujo y una frase corta que se lee', () => {
-  for (const id of [...GAMES.map((g) => g.id), 'torres']) {
+test('cada juego dado de alta tiene su dibujo y una frase corta que se lee', () => {
+  for (const id of GAMES.map((g) => g.id)) {
     const { line, fill } = worldOf(id);
     assert.ok(existsSync(new URL(`${id}.svg`, DIR)), `falta public/img/mapa/${id}.svg`);
     assert.ok(line.length > 5 && line.length <= 32, `${id}: «${line}»`);

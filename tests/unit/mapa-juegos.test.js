@@ -14,7 +14,7 @@ const silent = { info() {}, warn() {}, error() {} };
 
 test('los juegos del mapa son los dados de alta en el cliente, con el mismo interruptor', () => {
   assert.deepEqual(MENU_GAMES.map(({ id, mode }) => [id, mode]), GAMES.map(({ id, mode }) => [id, mode]));
-  assert.equal(MENU_GAMES.some(({ id }) => id === 'torres'), CONTROL.switchableModes.includes('torres'), 'Torres, solo con su interruptor');
+  for (const { id, mode } of MENU_GAMES) assert.ok(mode === null || CONTROL.switchableModes.includes(mode), `${id}: el profe puede apagarlo`);
   for (const { tags } of MENU_GAMES) for (const tag of tags) assert.ok(MENU_TAGS.some(({ id }) => id === tag), tag);
 });
 

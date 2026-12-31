@@ -20,7 +20,7 @@ import { comoSeConsigue, findEmote } from '/shared/emotes.js';
 import { busyPlaying } from './global.js';
 
 /** Las de guide-news.js y, además, las del ajedrez y las pizarras. */
-const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra',
+const NOT_HERE = new Set(['deberes', 'partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala', 'clasicos-sala', 'clasicos-cola', 'torneo-sala', 'torneo-pizarra', 'torres-batalla',
   'ajedrez-leccion', 'ajedrez-retos', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra', 'pizarra-deberes', 'pizarra-crucigrama']);
 const POLL_MS = 1500;
 const ART_MS = 4000;              // lo que se espera a los dibujos

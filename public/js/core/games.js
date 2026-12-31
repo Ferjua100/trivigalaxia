@@ -5,7 +5,7 @@
 //   availableGames()     los que se pueden jugar ahora: ni apagados por el profe ni sin contenido en este servidor
 //   currentGame()        el juego en el que se está, o MAP si aún no se ha elegido: manda en el menú y en adónde vuelve «atrás» desde lo compartido
 //   setGame('trivia', { played })   lo pone app.js al abrir una ruta de un juego (o MAP.id, al abrir el mapa); las compartidas (tienda, perfil, logros…) no lo cambian
-//   gameHome()           '/inicio', '/crucigramas'… o '/juegos', si se viene del mapa
+//   gameHome()           '/inicio', '/crucigramas', '/clasicos', '/torres'… o '/juegos', si se viene del mapa
 //   playPath()           a dónde lleva «¡A jugar!» desde lo compartido ('#/jugar' o '#/crucigramas')
 //   entryPath()          adónde se va al entrar sin destino: a elegir juego, o al único que haya
 //   backPath('/inicio')  adónde lleva de verdad «volver al inicio» (o al online): al del juego en el que se está. Otras rutas, tal cual
@@ -13,6 +13,7 @@
 //   blockedPath(opts)    adónde ir en vez de a una pantalla de un juego que ahora no se puede jugar (null: se puede abrir)
 //   noticesReady()       ¿han llegado ya los avisos de GET /api/me? Recién entrado con la contraseña, todavía no
 
+import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
 import { NAV_ITEMS } from './routes.js';
 import { store } from './store.js';
 import { control } from './control.js';
@@ -35,6 +36,13 @@ export const GAMES = Object.freeze([
   { id: 'classics', name: 'Clásicos', home: '/clasicos', online: '/clasicos', mode: 'classics', notice: 'classics', nav: Object.freeze([
     { id: 'inicio', label: 'Jugar', href: '#/clasicos', icon: 'jugar' },
     { id: 'mias', label: 'Partidas', href: '#/clasicos/mias', icon: 'trofeo' },
+    { id: 'online', label: 'Amigos', href: '#/amigos', icon: 'amigos' },
+    { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
+    { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
+  ]) },
+  // docs/TORRES.md. `proper`: su nombre va tal cual en las frases, sin «los» ni minúsculas
+  { id: TORRES, name: TORRES_NAME, proper: true, home: '/torres', online: '/amigos', mode: TORRES, notice: TORRES, nav: Object.freeze([
+    { id: 'inicio', label: 'Jugar', href: '#/torres', icon: 'jugar' },
     { id: 'online', label: 'Amigos', href: '#/amigos', icon: 'amigos' },
     { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
     { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
@@ -97,10 +105,11 @@ export const backPath = (to) => (to === '/perfil' && fromMap() ? MAP.home : to =
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */
-const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra']);
+const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra', 'torres-batalla']);
 export const blockedPath = (opts) => (!opts?.game || IN_PLAY.has(opts.name) || gameAvailable(opts.game) ? null : GAMES[0].home);
 /** Lo que se le dice a quien se queda sin la pantalla que estaba viendo o a la que iba. */
 export const blockedText = (id) => {
   const game = gameById(id);
+  if (game?.proper) return control.modeOn(game.mode) ? `${game.name} no está disponible ahora.` : `Tu profe ha apagado ${game.name}.`;
   return game?.mode && !control.modeOn(game.mode) ? `Tu profe ha apagado los ${game.name.toLowerCase()}.` : `Los ${game?.name.toLowerCase() ?? 'juegos'} no están disponibles ahora.`;
 };

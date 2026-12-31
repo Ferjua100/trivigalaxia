@@ -7,7 +7,7 @@ import { newGroup, newTeacher, sendHomework } from '../clases-kit.js';
 import { abrir, OPTS } from '../navegador-kit.js';
 
 const FLAGS = JSON.stringify({ tutorialDone: true, onlineIntroSeen: true, classicsCardsSeen: true }), PC = { width: 1366, height: 657, serviceWorkers: 'block' };
-const MORE = Array.from({ length: 11 }, (_, i) => ({ id: `extra${i}`, name: ['Torres de la Galaxia', 'Uno de Muchos', 'Otro Más Largo'][i % 3], art: ['torres', 'trivia', 'crosswords', 'classics'][i % 4], tags: [['solo', 'calculo'], ['amigos', 'palabras']][i % 2] }));
+const MORE = Array.from({ length: 10 }, (_, i) => ({ id: `extra${i}`, name: ['Torres de la Galaxia', 'Uno de Muchos', 'Otro Más Largo'][i % 3], art: ['torres', 'trivia', 'crosswords', 'classics'][i % 4], tags: [['solo', 'calculo'], ['amigos', 'palabras']][i % 2] }));
 
 async function monta(t) {
   const srv = await startTableServer({ classics: 'real', crosswords: true, timings: { scale: 1 } }); t.after(() => srv.close());
@@ -16,11 +16,11 @@ async function monta(t) {
   assert.equal((await nora.client.post('/api/groups/join', { code: group.code })).status, 200);
   await sendHomework(srv, profe, group);
   /** Entra ya con el día nuevo visto, y con `n` juegos. */
-  const entra = async (who, ruta = '#/juegos', { n = 3, ...opts } = {}) => {
+  const entra = async (who, ruta = '#/juegos', { n = 4, ...opts } = {}) => {
     const page = await abrir(t, srv, who, '#/privacidad', { ...PC, ...opts }); if (!page) return null;
     page.setDefaultTimeout(20_000);
     await page.addInitScript((id) => { try { localStorage.setItem('tg:inicio:dia', JSON.stringify({ [id]: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()) })); } catch { /* about:blank */ } }, who.id);
-    if (n > 3) await conMas(page.context(), MORE.slice(0, n - 3));
+    if (n > 4) await conMas(page.context(), MORE.slice(0, n - 4));
     await page.goto('about:blank'); await page.goto(`${srv.url}/${ruta}`);
     page.mapa = async () => { await page.waitForFunction(() => document.querySelector('.mj-mundo') && !document.querySelector('#view[aria-busy]')); await page.waitForFunction(() => [...document.querySelectorAll('.mj-mundo__arte')].every((a) => a.firstChild)); await page.waitForTimeout(400); };
     page.foco = () => page.evaluate(() => document.activeElement?.dataset.focusKey);
@@ -57,9 +57,10 @@ const estorbos = (page) => page.evaluate(() => {
 });
 
 test('cabe entero y sin pisarse en los cuatro portátiles, la tableta y el móvil, con 3, 4 y 14 juegos', OPTS, async (t) => {
-  const { profe, group, nora, entra } = await monta(t);
+  const { srv, profe, group, nora, entra } = await monta(t);
   assert.equal((await profe.client.put(`/api/games-menu/featured/${group.id}`, { gameId: 'classics' })).status, 200);
   for (const n of [3, 4, 14]) {
+    srv.services.control.update(null, { modes: { torres: n > 3 } });
     const page = await entra(nora, '#/juegos', { n }); if (!page) return;
     assert.equal(await page.locator('.mj-mundo').count(), n);
     assert.equal(await page.locator('.mj-filtros').isVisible(), n === 14, 'los filtros, desde seis'); assert.equal(await page.getByRole('button', { name: 'Buscar' }).isVisible(), n === 14, 'la lupa, desde diez');

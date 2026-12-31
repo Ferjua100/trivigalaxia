@@ -45,7 +45,7 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 
 - `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador.
 - `fresh`: juegos que llegaron a este servidor después de estrenar el mapa y en los que esta cuenta no ha entrado. A los 60 días (`MENU.freshDays`) se
-  quita para todos. Trivial, Crucigramas y Clásicos nunca son nuevos. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
+  quita para todos. Trivial, Crucigramas y Clásicos nunca son nuevos; Torres, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
 - `featured`: lo que está en vigor en sus clases, lo último que se puso primero. A quien da clase le vienen sus propias clases.
 - Puede faltar `gamesMenu` (servidor anterior) o valer `null` (fallo suelto): vale como «nada». Las funciones de abajo ya lo admiten.
 
@@ -104,8 +104,8 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
   guardan de uno en uno: vale el último.
 - **Profe**: «Hoy jugamos a esto» → juego (los encendidos), clase (si solo hay una, ya elegida) y hasta cuándo: «Solo hoy», «Hasta mañana», «Una semana».
   Puesto, se ve cuál y «Quitar», también si el juego está apagado («Ahora está apagado: no lo ven»): al encenderlo volvería solo.
-- **Torres de la Galaxia**: su mundo se queda dibujado, pero sale por `availableGames()`, nunca por tener dibujo. Al juntar su rama, el interruptor
-  `torres` en `CONTROL.switchableModes` lo da de alta en `MENU_GAMES` sin tocar nada más. La prueba compara los dos registros.
+- **Los dos registros**, `MENU_GAMES` y `GAMES`, van en el mismo orden y con el mismo interruptor: lo compara una prueba. Un mundo sale por
+  `availableGames()`, nunca por tener dibujo.
 
 ## 6. La pantalla
 
@@ -117,8 +117,7 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 2. **Su línea** en `public/js/art/mapa/mundos.js`: `id: { line, edge, fill, lip }`. La frase, de 32 letras como mucho; `fill`, oscuro, porque la letra es blanca.
 3. **El alta**: `MENU_GAMES` (`shared/games-menu.js`) con sus etiquetas (`tags`) y lo que tiene dentro (`inside`), y `GAMES` (`public/js/core/games.js`), en el mismo orden.
 
-El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen solos. `tests/unit/mapa-pantalla.test.js` falla si falta algo. Torres de la
-Galaxia ya tiene hechos los pasos 1 y 2.
+El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen solos. `tests/unit/mapa-pantalla.test.js` falla si falta algo.
 
 ### Cómo se porta
 

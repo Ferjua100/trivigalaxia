@@ -1,7 +1,7 @@
 # TriviGalaxia
 
-**Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **tres juegos**: el **Trivial**
-(28 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
+**Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **cuatro juegos**: el **Trivial**
+(28 planetas), los **Crucigramas** (20 mundos), los **Clásicos** (juegos de mesa en línea) y **Torres de la Galaxia** (cartas, torres y cálculo mental). En el Trivial, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -65,7 +65,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 ## Capturas
 
-![Portal con los tres juegos: Trivial, Crucigramas y Clásicos](docs/capturas/portal.png)
+![Portal con los cuatro juegos: Trivial, Crucigramas, Clásicos y el de cartas y torres](docs/capturas/portal.png)
 _El portal: con la misma cuenta se elige a qué jugar._
 
 ![Una mesa de La Última Carta con cuatro jugadores](docs/capturas/ultima-carta.png)

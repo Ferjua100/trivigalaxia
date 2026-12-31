@@ -32,7 +32,8 @@ export function cacheControlFor(filePath, isProduction) {
   if (isProduction && /\/(?:(?:img|snd)\/q\/|maps\/[0-9a-f]{12}\.json$)/.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
-  if (FONT_EXTENSIONS.has(ext)) return 'public, max-age=2592000';
+  // Los dibujos y la música del juego de torres: si algo cambia, cambia su carpeta (v1, v2…), así que tampoco hace falta volver a preguntar (docs/TORRES.md §6).
+  if (FONT_EXTENSIONS.has(ext) || /\/torres\/(dibujos|musica)\/v\d+\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=2592000';
   return 'public, max-age=86400';
 }
 
@@ -145,6 +146,20 @@ function indexPage(config) {
   return () => page;
 }
 
+/**
+ * El paquete juntado del juego de torres (docs/TORRES.md §6) ya viene comprimido: junto a cada archivo está su `.br`. Se manda ese a quien lo
+ * entiende, y así una clase entera entrando a la vez no hace comprimir lo mismo 19 veces. A quien no, el de siempre, comprimido al vuelo.
+ */
+function mountPacked(app, config) {
+  app.get('/torres/:file', (req, res, next) => {
+    const { file } = req.params, packed = join(config.PUBLIC_DIR, 'torres', `${file}.br`);
+    if (!/^[a-z][a-z0-9-]*\.(js|css|json)$/.test(file) || !existsSync(packed)) return next();
+    res.vary('Accept-Encoding');
+    if (!req.acceptsEncodings('br')) return next();
+    return res.type(extname(file)).set({ 'Content-Encoding': 'br', 'Cache-Control': REVALIDATE }).sendFile(packed, { cacheControl: false }, (err) => { if (err && !res.headersSent) { res.removeHeader('Content-Encoding'); next(err); } });
+  });
+}
+
 /** Sirve public/ y, para las rutas de la SPA (sin extensión), index.html. */
 function mountStatic(app, config) {
   const page = indexPage(config);
@@ -159,6 +174,7 @@ function mountStatic(app, config) {
     if (req.query.v === VIEWS_VERSION || !existsSync(join(config.PUBLIC_DIR, 'js', 'views', `${req.params.file}.js`))) return next();
     return res.type('text/javascript').set('Cache-Control', REVALIDATE).send(OUTDATED_VIEW);
   });
+  mountPacked(app, config);
   app.get(['/', '/index.html'], sendIndex);
   app.use(express.static(config.PUBLIC_DIR, { index: false, setHeaders }));
   app.get('*', (req, res, next) => {

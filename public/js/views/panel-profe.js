@@ -26,6 +26,8 @@ import { icon, lumiEl, planetEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
+import { TORRES_NAME } from '/shared/torres/contrato.js';
+import { torreEl } from '/js/art/torres/portada.js';
 import { ladderIcon } from '/js/art/escalera.js';
 import { globoEl } from '/js/art/deberes.js';
 import { approveDialog, loadWaiting } from '/js/views/mis-clases/profe-visto-bueno.js';
@@ -49,6 +51,7 @@ const MODES = {
   cards: { name: 'La Última Carta', icon: 'juegos', on: 'Un juego de cartas para jugar entre 2 y 8, en salas con código.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   chess: { name: 'Ajedrez', icon: 'juegos', on: 'Partidas de dos con código, lecciones y retos.', off: 'No se pueden crear partidas; las empezadas terminan.' },
   draw: { name: 'Dibuja y adivina', icon: 'editar', on: 'Dibujar para que tu equipo lo adivine, solo con gente de su clase.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
+  torres: { name: TORRES_NAME, art: () => torreEl(), on: 'Cartas y torres contra la máquina, con operaciones de su curso. No da monedas y sus respuestas aún no salen en Mis clases.', off: 'No se puede empezar ninguna batalla. Quien esté en una puede acabarla.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. El premio de cada día sigue igual.' },
 };
 /** Los que tienen su propio recuadro. */

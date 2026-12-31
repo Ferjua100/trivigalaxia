@@ -474,6 +474,7 @@ Otras reglas del router:
 | `/juegos` | `juegos.js` | pantalla completa, sin menú: «¿A qué jugamos hoy?» (§4.10 quinquies) |
 | `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9; gigantes y nivel experto, §13.11. `/crucigramas/mapas/:map?nivel=experto` abre ese mapa en experto (si aún no lo tiene abierto, sale el normal). Los ocho últimos mapas tienen de fondo una imagen de `/img/crucigramas/`, que solo se pide al entrar en ellos (docs/CRUCIGRAMAS.md, «Arte») |
 | `/clasicos/…` | `clasicos*.js` | los juegos de mesa: docs/CLASICOS.md §2.2. `/clasicos` (menú), `/clasicos/mias`, `/clasicos/:juego/crear`, `/clasicos/:juego/rapida` y `/clasicos/mesa/:code` (espera, mesa y final; `?mirar=1`, sin sentarse) |
+| `/torres`, `/torres/batalla` | `torres.js`, `torres-batalla.js` | cartas y torres: docs/TORRES.md §4. La batalla baja su paquete, `/torres/torres.js`, solo al entrar |
 | `/inicio` | `inicio.js` | hub, el del Trivial |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
@@ -611,7 +612,7 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 `import { tournaments } from '/js/online/tournament-client.js'`: `tour`, `you` y `people` son lo último de `to_state` y `to_people`; se anuncia con `'state'`, `'people'`, `'pulse'`, `'moment'`… (la lista, en su cabecera). El duelo sigue en
 `room-client.js`: la pantalla mira los dos. Lo que se pinta igual en el móvil y en la pizarra sale de `ui/torneo/escenas.js` (`telon`, `cielo`, `sorteo`, `regla`, `copa` y `momento`; cada una devuelve `{ el, stop }`) y las piezas pequeñas, de
 `ui/torneo/piezas.js`. La pregunta es la de siempre, `views/sala/juego.js`, con `env.duel`; sin él, esa pantalla no cambia nada. `online/tournament-global.js` pone, en cualquier pantalla, las invitaciones y la banda para volver (`online/vuelta.js`, una sola para el torneo y las mesas de Clásicos).
-Los cinco archivos de avisos preguntan a `online/global.js`: `busyPlaying()` (¿está en algo que no se interrumpe?), `onBusy(fn)` (acaba de empezar: la invitación que hubiera puesta se guarda), sin repetir: si la misma persona te vuelve a invitar a la misma sala, mesa o torneo, solo queda la última (`dropOld`), porque el servidor anula la anterior y `studying(clave, sí)`, con lo que una pantalla
+Los archivos de avisos preguntan a `online/global.js`: `busyPlaying()` (¿está en algo que no se interrumpe?), `onBusy(fn)` (acaba de empezar: la invitación que hubiera puesta se guarda), sin repetir: si la misma persona te vuelve a invitar a la misma sala, mesa o torneo, solo queda la última (`dropOld`), porque el servidor anula la anterior y `studying(clave, sí)`, con lo que una pantalla
 que no es una partida, como una lección, pide lo mismo; quien lo pone tiene que quitarlo al salir.
 También lo miran los que esperan a una pantalla tranquila: los deberes nuevos (`views/deberes/avisos.js`, y su aviso ya puesto se quita con `onBusy`), los premios del profe (`gifts.js`), los guías nuevos (`guide-news.js`) y los emotes nuevos (`emote-news.js`).
 
@@ -693,9 +694,9 @@ hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero
 
 ### 4.10 quinquies `games.js` — los juegos de la aplicación
 
-Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, y lo de los Clásicos, docs/CLASICOS.md §2.
+Cuatro juegos (Trivial, Crucigramas, Clásicos y Torres de la Galaxia) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, lo de los Clásicos, docs/CLASICOS.md §2, y lo de Torres, docs/TORRES.md.
 
-- **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
+- **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics' | 'torres'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
 - **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.
 - **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
 - **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.

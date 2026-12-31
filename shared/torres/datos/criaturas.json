@@ -1,0 +1,165 @@
+{
+ "tokens": [
+  {
+   "id": "roble_ancestral",
+   "name": "Roble Ancestral",
+   "description": "El Brote del Bosque ya mayor: un roble enorme que golpea fuerte a todo lo que tiene alrededor.",
+   "rarity": "epic",
+   "category": "giant",
+   "type": "troop",
+   "movement": "ground",
+   "targets": [
+    "ground"
+   ],
+   "cost": 0,
+   "count": 1,
+   "stats": {
+    "hp": 2300,
+    "damage": 260,
+    "hitSpeed": 1.6,
+    "speed": "slow",
+    "range": 1.3,
+    "sightRange": 5.5,
+    "radius": 1.1,
+    "mass": 20,
+    "deployTime": 1,
+    "splashRadius": 1,
+    "projectile": null,
+    "lifetime": 0,
+    "spell": null
+   },
+   "abilities": [],
+   "spriteFacing": "left",
+   "color": "#2e7d32",
+   "since": "1.1.0",
+   "sprite": "/torres/dibujos/v1/tropas/roble_ancestral.webp",
+   "spriteBack": "/torres/dibujos/v1/tropas/roble_ancestral_atras.webp"
+  },
+  {
+   "id": "dragoncito_cria",
+   "name": "Cría de Dragón",
+   "description": "Una cría de dragón recién salida del cascarón que escupe bolitas de fuego.",
+   "rarity": "common",
+   "category": "dragon",
+   "type": "troop",
+   "movement": "air",
+   "targets": [
+    "ground",
+    "air"
+   ],
+   "cost": 0,
+   "count": 1,
+   "stats": {
+    "hp": 180,
+    "damage": 55,
+    "hitSpeed": 1.2,
+    "speed": "fast",
+    "range": 2.5,
+    "sightRange": 5.5,
+    "radius": 0.35,
+    "mass": 2,
+    "deployTime": 1,
+    "splashRadius": 0,
+    "projectile": "fireball",
+    "lifetime": 0,
+    "spell": null
+   },
+   "abilities": [
+    {
+     "id": "burn",
+     "params": {
+      "dps": 10,
+      "duration": 2
+     }
+    }
+   ],
+   "spriteFacing": "left",
+   "color": "#ff7043",
+   "since": "1.1.0",
+   "sprite": "/torres/dibujos/v1/tropas/dragoncito_cria.webp",
+   "spriteBack": "/torres/dibujos/v1/tropas/dragoncito_cria_atras.webp"
+  },
+  {
+   "id": "bellotin_lanzador",
+   "name": "Bellotín Lanzador",
+   "description": "Un duendecillo-bellota que lanza bellotas con su tirachinas.",
+   "rarity": "common",
+   "category": "archer",
+   "type": "troop",
+   "movement": "ground",
+   "targets": [
+    "ground",
+    "air"
+   ],
+   "cost": 0,
+   "count": 1,
+   "stats": {
+    "hp": 140,
+    "damage": 50,
+    "hitSpeed": 1.2,
+    "speed": "fast",
+    "range": 4.5,
+    "sightRange": 5.5,
+    "radius": 0.35,
+    "mass": 2,
+    "deployTime": 1,
+    "splashRadius": 0,
+    "projectile": "rock",
+    "lifetime": 0,
+    "spell": null
+   },
+   "abilities": [],
+   "spriteFacing": "left",
+   "color": "#a1887f",
+   "since": "2.0.0",
+   "anim": {
+    "spawn": "acornRoll",
+    "attack": "slingshotFlick"
+   },
+   "sound": "snd_acornPop",
+   "sprite": "/torres/dibujos/v1/tropas/bellotin_lanzador.webp",
+   "spriteBack": "/torres/dibujos/v1/tropas/bellotin_lanzador_atras.webp"
+  },
+  {
+   "id": "erizo_pinchito",
+   "name": "Erizo Pinchito",
+   "description": "Un erizo valiente que sale rodando de la Bola de Erizos y pincha con sus púas.",
+   "rarity": "common",
+   "category": "beast",
+   "type": "troop",
+   "movement": "ground",
+   "targets": [
+    "ground"
+   ],
+   "cost": 0,
+   "count": 1,
+   "stats": {
+    "hp": 140,
+    "damage": 70,
+    "hitSpeed": 1.1,
+    "speed": "fast",
+    "range": 0.8,
+    "sightRange": 5.5,
+    "radius": 0.35,
+    "mass": 1,
+    "deployTime": 0.5,
+    "splashRadius": 0,
+    "projectile": null,
+    "lifetime": 0,
+    "spell": null
+   },
+   "abilities": [],
+   "spriteFacing": "left",
+   "color": "#a1887f",
+   "since": "2.0.0",
+   "anim": {
+    "spawn": "hedgehogUncurl",
+    "move": "hedgehogWaddle",
+    "attack": "spinePoke"
+   },
+   "sound": "snd_hedgehogRoll",
+   "sprite": "/torres/dibujos/v1/tropas/erizo_pinchito.webp",
+   "spriteBack": "/torres/dibujos/v1/tropas/erizo_pinchito_atras.webp"
+  }
+ ]
+}

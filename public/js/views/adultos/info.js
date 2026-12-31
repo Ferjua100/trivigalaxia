@@ -9,7 +9,7 @@
 import { h, fx, fmtNumber, fmtSigned, plural } from '/js/core/dom.js';
 import { Panel, Button, Currency, ProgressBar, EmptyState, LinkButton } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
-import { CONTROL, ECONOMY, SOLO_MODES, ONLINE_MODES, CHESTS, POWERUPS } from '/shared/constants.js';
+import { GAME_NAME, CONTROL, ECONOMY, SOLO_MODES, ONLINE_MODES, CHESTS, POWERUPS } from '/shared/constants.js';
 import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { findItem } from '/shared/catalog.js';
 import { asPacks } from '/js/views/modos/comun.js';
@@ -48,7 +48,7 @@ export function walletReason(reason = '', packs = new Map()) {
 /* =================================================================== */
 export function Economia(ctx, z) {
   const body = h('div.adultos-sec__body');
-  const el = h('section.adultos-sec', SecHead({ icon: 'moneda', title: 'Monedas y contenido', text: 'Las monedas y gemas son del juego: se ganan jugando y solo sirven dentro de TriviGalaxia.' }), body);
+  const el = h('section.adultos-sec', SecHead({ icon: 'moneda', title: 'Monedas y contenido', text: `Las monedas y gemas son del juego: se ganan jugando y solo sirven dentro de ${GAME_NAME}.` }), body);
 
   el.load = async () => {
     body.replaceChildren(loadingBox(4, { label: 'Cargando monedas y contenido' }));
@@ -71,7 +71,7 @@ export function Economia(ctx, z) {
     const packNames = new Map([...packs, ...asPacks(teacherPacks)].map((p) => [p.id, p.name]));
 
     const money = Panel({ pad: 'md', class: 'adultos-money', title: 'Sin dinero real', icon: 'escudo' },
-      h('p.adultos-money__lead', 'En TriviGalaxia ', h('b', 'no se puede pagar con dinero real'), ': no hay compras dentro de la aplicación, ni anuncios, ni datos de pago. Nunca te pedirá una tarjeta.'),
+      h('p.adultos-money__lead', `En ${GAME_NAME} `, h('b', 'no se puede pagar con dinero real'), ': no hay compras dentro de la aplicación, ni anuncios, ni datos de pago. Nunca te pedirá una tarjeta.'),
       h('div.adultos-money__wallet',
         h('div', h('span.adultos-mini-title', 'Monedas'), Currency({ kind: 'coin', value: me.coins ?? 0, size: 'md' })),
         h('div', h('span.adultos-mini-title', 'Gemas'), Currency({ kind: 'gem', value: me.gems ?? 0, size: 'md' })),

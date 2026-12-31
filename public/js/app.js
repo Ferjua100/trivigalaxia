@@ -24,6 +24,7 @@ import { hyperspace, shake, flash, floatText } from './fx/screen.js';
 import { chrome } from './ui/chrome.js';
 import { toast } from './ui/toast.js';
 import { closeAllModals } from './ui/modal.js';
+import { GAME_NAME } from '/shared/constants.js';
 
 const $ = (id) => document.getElementById(id);
 let lastSessionTry = 0;
@@ -117,7 +118,7 @@ router.onChange((info) => {
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);
   announcer.textContent = '';
-  setTimeout(() => { announcer.textContent = document.title.replace(/ · TriviGalaxia$/, ''); }, 120);
+  setTimeout(() => { announcer.textContent = document.title.replace(` · ${GAME_NAME}`, ''); }, 120);
 });
 
 // en un panel táctil el dedo resbala al apretar: con 5 píxeles el navegador se ponía a arrastrar el enlace (o la imagen) y el clic se perdía

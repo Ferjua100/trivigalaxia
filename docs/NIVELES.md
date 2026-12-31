@@ -862,7 +862,7 @@ publicar. Los guiones, sus salidas y las bases de prueba están fuera del reposi
 3. **Sube la versión a GitHub** (GitHub Desktop: «Commit to main» y «Push origin»). **Render la despliega solo** en unos minutos;
    el juego se corta alrededor de un minuto. No hay que tocar ninguna variable ni ejecutar nada.
 4. **Comprueba que ha arrancado**: en Render, pestaña «Logs», tienen que salir `migración aplicada: 500_level_track` (solo esta
-   vez) y `TriviGalaxia escuchando`.
+   vez) y `MultiGalaxia escuchando`.
 5. **Entra con tu cuenta y recarga con Ctrl+F5** (en un Mac, Cmd+Mayús+R). Tienes que ver «¡Novedad! El Camino de niveles», la
    insignia de rango junto a tu nombre y, en Inicio, la tarjeta «Siguiente premio» junto a ¡JUGAR!.
 6. **Lo que verán los alumnos**:

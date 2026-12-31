@@ -8,7 +8,7 @@
 // administradora ve una nota que le pide revisarla y configurarlos.
 
 import { h, useCss, fx } from '../core/dom.js';
-import { GROUPS } from '/shared/constants.js';
+import { GAME_NAME, GROUPS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button } from '../ui/index.js';
 import { icon } from '../art/index.js';
 
@@ -38,7 +38,7 @@ export default async function privacidad(ctx) {
     icon('info', { size: 34 }),
     h('div',
       h('b', 'Nota para quien administra este juego (solo la ves tú)'),
-      h('p', 'Esta página describe lo que hace el programa TriviGalaxia tal como se entrega. Antes de abrir el juego a tu alumnado o al público, ',
+      h('p', `Esta página describe lo que hace el programa ${GAME_NAME} tal como se entrega. Antes de abrir el juego a tu alumnado o al público, `,
         b('revísala, adáptala a tu caso y configura tus datos de contacto'), ' en el servidor (variables PRIVACY_CONTROLLER y PRIVACY_CONTACT), además de lo que exija la normativa que te corresponda (por ejemplo, RGPD y LOPDGDD).')));
   fetch('/healthz', { signal: ctx.signal, headers: { accept: 'application/json' }, credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null))
@@ -148,7 +148,7 @@ export default async function privacidad(ctx) {
         Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
 
     bloque('corazon', 'Niños y niñas',
-      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y los mensajes escritos por los alumnos vienen apagados. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
+      p(`${GAME_NAME} está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y los mensajes escritos por los alumnos vienen apagados. Aun así, recomendamos que `, b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
   ];
 
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });

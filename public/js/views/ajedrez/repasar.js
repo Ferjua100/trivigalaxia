@@ -18,6 +18,7 @@ import { piezaEl } from '/js/art/clasicos/ajedrez.js';
 import { applyMove, checkers, startPosition } from '/shared/clasicos/ajedrez/reglas.js';
 import { toPgn } from '/shared/clasicos/ajedrez/notacion.js';
 import { ENDS } from '/shared/clasicos/ajedrez/opciones.js';
+import { GAME_NAME } from '/shared/constants.js';
 import { boardPrefs, mountBoard } from './tablero.js';
 import { chessSfx, soundOf } from './sonido.js';
 import { SEAT_COLORS, moveList, round } from './piezas.js';
@@ -77,7 +78,7 @@ export function Replay({ moves, white, black, sub = '', end = '', at = 0, flip =
   }
   function stop() { if (!timer) return; clearTimeout(timer); timer = 0; auto.setAttribute('aria-label', 'Verla sola'); auto.title = 'Verla sola'; auto.replaceChildren(icon('jugar', { size: null })); }
   async function copyMoves() {
-    const day = date ? new Date(date) : null, text = toPgn(result ? { ...game, end: { winner: result === '1-0' ? 'w' : result === '0-1' ? 'b' : null, reason: game.end?.reason ?? '' } } : game, { event: 'TriviGalaxia', white: white.name, black: black.name, ...(day && !Number.isNaN(day.getTime()) ? { date: `${day.getFullYear()}.${String(day.getMonth() + 1).padStart(2, '0')}.${String(day.getDate()).padStart(2, '0')}` } : {}) });
+    const day = date ? new Date(date) : null, text = toPgn(result ? { ...game, end: { winner: result === '1-0' ? 'w' : result === '0-1' ? 'b' : null, reason: game.end?.reason ?? '' } } : game, { event: GAME_NAME, white: white.name, black: black.name, ...(day && !Number.isNaN(day.getTime()) ? { date: `${day.getFullYear()}.${String(day.getMonth() + 1).padStart(2, '0')}.${String(day.getDate()).padStart(2, '0')}` } : {}) });
     try { await navigator.clipboard.writeText(text); toast.success('Jugadas copiadas. Ya las puedes pegar.', { id: 'copiar' }); }
     catch { toast.info('Este navegador no deja copiar desde aquí.', { id: 'copiar' }); }
   }

@@ -1,12 +1,13 @@
 // TriviGalaxia — de dónde sale cada emote: su apartado en «Mis emotes», el icono de ese juego y a dónde lleva «Ir a jugar» (docs/EMOTES.md §6).
 // Lo usan la mochila (coleccion/emotes.js) y la tienda. La frase de cómo se consigue la da shared/emotes.js; aquí no se repite.
+import { TRIVIA_NAME } from '/shared/constants.js';
 import { GRUPO } from '/shared/emotes.js';
 
 const VOLVER = { volver: '/coleccion' };
 const JUGAR = 'Ir a jugar';
 /** Los apartados, en el orden en que se ven: primero lo que se gana jugando; lo de entrada, que ya lo tiene cualquiera, detrás. */
 const APARTADOS = {
-  Trivial: { icon: 'jugar', to: '/jugar' },
+  [TRIVIA_NAME]: { icon: 'jugar', to: '/jugar' },
   Campaña: { icon: 'aventura', to: '/aventura' },
   Crucigramas: { icon: 'crucigrama', to: '/crucigramas/mapas' },
   'La Última Carta': { icon: 'juegos', to: '/clasicos' },
@@ -23,7 +24,7 @@ const APARTADOS = {
 };
 /** Los de un logro no dicen su apartado: [apartado, a dónde, si no es a la entrada de ese juego]. */
 const LOGROS = {
-  'escalera-peldanos': ['Trivial', '/jugar/ladder'], 'supervivencia-10': ['Trivial', '/jugar/survival'], 'contrarreloj-10': ['Trivial', '/jugar/timeattack'], 'repaso-limpio-10': ['Trivial', '/repaso'],
+  'escalera-peldanos': [TRIVIA_NAME, '/jugar/ladder'], 'supervivencia-10': [TRIVIA_NAME, '/jugar/survival'], 'contrarreloj-10': [TRIVIA_NAME, '/jugar/timeattack'], 'repaso-limpio-10': [TRIVIA_NAME, '/repaso'],
   'primer-nivel': ['Campaña'], 'primer-jefe': ['Campaña'], 'estrellas-30': ['Campaña'],
   'cruci-primero': ['Crucigramas'], 'cruci-hechos': ['Crucigramas'], 'cruci-secretas': ['Crucigramas'], 'cruci-enviar': ['Crucigramas', '/crucigramas/envios'], 'cruci-duo': ['Crucigramas', '/crucigramas/online'],
   'clasicos-domar': ['La Última Carta'], 'ajedrez-primera': ['Ajedrez'], 'ajedrez-lecciones': ['Ajedrez', '/ajedrez/aprender'], 'ajedrez-partidas': ['Ajedrez'],
@@ -32,7 +33,7 @@ const LOGROS = {
 
 /** @returns {{ grupo: string, icon: string, ir: { label: string, to: string, query?: object }|null }} de un emote de shared/emotes.js */
 export function origenDe({ id, obtain: [tipo, que] }) {
-  const [grupo, propia] = tipo === 'logro' ? LOGROS[que] ?? ['Trivial'] : tipo === 'cuenta' ? ['La Última Carta'] : [GRUPO[tipo]];
+  const [grupo, propia] = tipo === 'logro' ? LOGROS[que] ?? [TRIVIA_NAME] : tipo === 'cuenta' ? ['La Última Carta'] : [GRUPO[tipo]];
   const { icon, to, label = JUGAR } = APARTADOS[grupo];
   const query = tipo === 'nivel' ? { nivel: que, ...VOLVER } : tipo === 'tienda' ? { seccion: 'emotes', articulo: id } : undefined;
   return { grupo, icon, ir: to && { label, to: propia ?? to, query } };

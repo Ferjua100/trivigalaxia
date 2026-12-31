@@ -125,7 +125,7 @@ export const fraseVale = ({ solo } = {}) => !solo;
 
 const veces = (n, uno, varios) => (n === 1 ? uno : varios.replace('#', n));
 const LOGRO = {
-  'partidas-10': 'Juega 10 partidas del Trivial', 'aciertos-100': 'Acierta 100 preguntas', 'respuestas-250': 'Responde 250 preguntas, aciertes o no', 'aciertos-500': 'Acierta 500 preguntas',
+  'partidas-10': 'Juega 10 partidas de preguntas', 'aciertos-100': 'Acierta 100 preguntas', 'respuestas-250': 'Responde 250 preguntas, aciertes o no', 'aciertos-500': 'Acierta 500 preguntas',
   'perfecta-1': 'Termina una partida sin fallos', 'escalera-peldanos': 'Sube 5 peldaños de la Escalera en una partida', 'supervivencia-10': 'Acierta 10 en una partida de Supervivencia', 'contrarreloj-10': 'Acierta 10 en un Contrarreloj',
   'repaso-limpio-10': 'Supera en el Repaso 10 preguntas que habías fallado', 'primer-nivel': 'Supera tu primer nivel de la Campaña', 'primer-jefe': 'Vence a tu primer jefe de planeta', 'estrellas-30': 'Reúne 100 estrellas en la Campaña',
   'cruci-primero': 'Termina tu primer crucigrama de un mapa', 'cruci-hechos': 'Termina 10 crucigramas de los mapas', 'cruci-secretas': 'Adivina 5 palabras secretas antes de tiempo',

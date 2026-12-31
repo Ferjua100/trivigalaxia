@@ -26,7 +26,7 @@
 //   onCleanup(fn)        registra limpieza
 //   on(target, tipo, fn, opts)   addEventListener que se quita solo
 //   keys(mapa, opts)     atajos de teclado que se quitan solos (ver keys.js)
-//   setTitle(texto)      cambia el título del documento («texto · TriviGalaxia»)
+//   setTitle(texto)      cambia el título del documento («texto · MultiGalaxia»)
 //   setLeaveGuard(fn)    fn({ to }) → true/false (o promesa). false = no salir (p. ej. partida en curso)
 //   timeout(fn, ms) / interval(fn, ms)   temporizadores que se cancelan solos
 // }
@@ -36,6 +36,7 @@
 //             Las animaciones de ENTRADA no van aquí: la pantalla ya se ve y se vería dos veces. Llama a fx.stagger()/fx.enter()
 //             al construir la vista; el router las lanza en el mismo fotograma en que la monta.
 
+import { GAME_NAME } from '../../../shared/constants.js'; // así vale también en los tests de Node
 import { store } from './store.js';
 import { api } from './api.js';
 import { ws } from './ws.js';
@@ -44,7 +45,6 @@ import { tts } from './tts.js';
 import { listen } from './listen.js';
 import { animate, flushEntrances, reducedMotion } from './dom.js';
 
-const APP_NAME = 'TriviGalaxia';
 /** Con lo que se avisa a una pantalla de que se ha salido de ella. Siempre el mismo: uno nuevo recuerda desde dónde se creó y retiene un rato la pantalla que se va. */
 const GONE = new DOMException('Esta pantalla ya no está', 'AbortError');
 const MISSING_RE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|MIME type/i;
@@ -216,7 +216,7 @@ export function createRouter() {
       on(target, type, fn, opts) { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); },
       // Antes de verse, la ventana que haya abierta es de la pantalla que se va y se cierra al llegar: los atajos no pueden irse con ella
       keys(map, opts) { const off = keys.bind(map, current?.cleanups === cleanups ? opts : { ...opts, base: true }); cleanups.push(off); return off; },
-      setTitle(t) { document.title = t ? `${t} · ${APP_NAME}` : APP_NAME; },
+      setTitle(t) { document.title = t ? `${t} · ${GAME_NAME}` : GAME_NAME; },
       setLeaveGuard(fn) { viewRef.guard = typeof fn === 'function' ? fn : null; },
       timeout(fn, ms) { const t = setTimeout(fn, ms); cleanups.push(() => clearTimeout(t)); return t; },
       interval(fn, ms) { const t = setInterval(fn, ms); cleanups.push(() => clearInterval(t)); return t; },
@@ -362,7 +362,7 @@ export function createRouter() {
       swap.staged = el.nodeType === 1 && flushEntrances(el);
       outlet.classList.remove('is-loading');
       outlet.removeAttribute('aria-busy');
-      document.title = opts.title ? `${opts.title} · ${APP_NAME}` : APP_NAME;
+      document.title = opts.title ? `${opts.title} · ${GAME_NAME}` : GAME_NAME;
       emit(info);
       restoreFocusAndScroll(el, direction, key);
       return el;

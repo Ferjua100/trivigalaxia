@@ -14,7 +14,7 @@
 
 import { h, useCss, fx, wait, fmtNumber, plural, animate } from '/js/core/dom.js';
 import { applyTheme } from '/js/core/theme.js';
-import { ADVENTURE, ECONOMY } from '/shared/constants.js';
+import { ADVENTURE, ECONOMY, TRIVIA_NAME } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
 import {
   ScreenHeader, Stage, Tabs, Card, Button, LinkButton, Price, RarityTag, Chip, Skeleton, EmptyState, ProgressBar, Stepper,
@@ -309,7 +309,7 @@ export default async function tienda(ctx) {
     }
     if (s.kind === 'powerup') {
       return h('div.tienda-sec',
-        h('p.tienda-sec__intro', artIcon('rayo'), ' Los comodines son para las partidas del Trivial. Puedes usar hasta 3 en cada una.'),
+        h('p.tienda-sec__intro', artIcon('rayo'), ` Los comodines son para las partidas de ${TRIVIA_NAME}. Puedes usar hasta 3 en cada una.`),
         h('div.tienda-grid.tienda-grid--wide', lista.map(tarjeta)));
     }
     if (s.kind === 'chest') {
@@ -324,8 +324,8 @@ export default async function tienda(ctx) {
     }
     const intro = s.kind === 'guide' ? h('p.tienda-sec__intro', 'Te acompañan en lugar de Lumi. Los demás se consiguen jugando. ', h('a', { href: '#/guias' }, 'Ver todos los guías'))
       : s.kind === 'emote' ? h('p.tienda-sec__intro', 'Se mandan a los demás en las partidas. Toca uno para verlo moverse. ', h('a', { href: '#/coleccion?tipo=emotes' }, 'Ver mis emotes'), control.emotesOn() ? null : ' Ahora tu profe los tiene apagados en las partidas: lo que compres te espera.')
-      : s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en el Trivial, junto a los planetas.')
-      : s.kind === 'pack' ? h('p.tienda-sec__intro', artIcon('planeta'), ' Los planetas son del Trivial: cada uno trae sus preguntas.') : null;
+      : s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ` Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en ${TRIVIA_NAME}, junto a los planetas.`)
+      : s.kind === 'pack' ? h('p.tienda-sec__intro', artIcon('planeta'), ` Los planetas son de ${TRIVIA_NAME}: cada uno trae sus preguntas.`) : null;
     const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => grupoDe(a) === g.id).sort((a, b) => esNuevo(b) - esNuevo(a)) })).filter((g) => g.items.length);
     return h('div.tienda-sec', intro, grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
       h('h2.tienda-group__title', artIcon(g.icon), h('span', g.title), h('span.tienda-group__count', String(g.items.length))),

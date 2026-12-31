@@ -9,6 +9,7 @@
 import { featuredNow, halfDoneOf, keepPlaying } from '../../../../shared/games-menu.js';
 import { gameById } from '../../core/games.js';
 
+const TRIVIA = gameById('trivia').name;
 export const HALF_DONE = {
   classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', ladder: 'una Escalera estelar',
   adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes', assignment: 'unos deberes',
@@ -30,7 +31,7 @@ export function todayOf(notices, { modeOn = () => true, available = () => true, 
     chests > 0 && { id: 'chests', icon: 'cofre-madera', title: chests === 1 ? 'Tienes un cofre' : `Tienes ${chests} cofres`, text: '¡A ver qué hay!', go: 'Abrir', to: '/cofres' },
     missions > 0 && { id: 'missions', icon: 'misiones', title: 'Misiones', text: `${plural(missions, 'premio', 'premios')} por recoger`, go: 'Ver', to: '/misiones' },
     daily && { id: 'daily-crossword', icon: 'crucigrama', title: 'El crucigrama de hoy', text: c.nextChestIn === 1 ? '¡Hoy toca cofre!' : c.daily === 'todo' ? 'Uno nuevo cada día' : 'Lo tienes a medias', go: 'Ir', to: '/crucigramas/diario' },
-    n.dailyChallenge && modeOn('daily') && { id: 'daily-challenge', icon: 'calendario', title: 'Reto diario', text: 'Del Trivial', go: 'Ir', to: '/reto-diario' },
+    n.dailyChallenge && modeOn('daily') && { id: 'daily-challenge', icon: 'calendario', title: 'Reto diario', text: `De ${TRIVIA}`, go: 'Ir', to: '/reto-diario' },
   ].filter(Boolean);
 }
 
@@ -38,7 +39,7 @@ const TABLES = { cards: 'La Última Carta', chess: 'Ajedrez', draw: 'Dibuja y ad
 const HALF = {
   tournament: ({ code }) => ({ code, text: 'Tu torneo de ajedrez', to: `/ajedrez/torneo/${code}` }),
   table: ({ code, game }) => ({ code, text: `Tu mesa: ${TABLES[game] ?? 'Clásicos'}`, to: `/clasicos/mesa/${code}` }),
-  solo: ({ mode }) => ({ text: `Trivial · ${halfDone(mode).toLowerCase().replace('campaña', 'Campaña')}`, solo: true }),
+  solo: ({ mode }) => ({ text: `${TRIVIA} · ${halfDone(mode).toLowerCase().replace('campaña', 'Campaña')}`, solo: true }),
   crossword: ({ play, rowsDone, rows }) => ({ text: rows ? `Crucigramas · ${rowsDone} de ${rows} palabras` : 'Crucigramas · uno a medias', to: `/crucigramas/jugar/${play}` }),
 };
 /** Lo que va en el botón grande. Siempre hay algo: quien aún no ha jugado a nada empieza por lo que diga su profe o, si no, por el Trivial. */

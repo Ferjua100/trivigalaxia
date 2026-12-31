@@ -1,4 +1,4 @@
-# Cómo poner TriviGalaxia en marcha
+# Cómo poner MultiGalaxia en marcha
 
 Esta guía está escrita para alguien que **no es programador**. Sigue los pasos en orden y copia los
 comandos tal cual. Si algo no sale como dice la guía, mira el apartado [Si algo falla](#10-si-algo-falla).
@@ -21,11 +21,13 @@ comandos tal cual. Si algo no sale como dice la guía, mira el apartado [Si algo
 
 ## 1. Lo que hay que saber antes de empezar
 
-- TriviGalaxia es **un solo programa** (el «servidor») que se enciende en un ordenador. Los jugadores
+- MultiGalaxia es **un solo programa** (el «servidor») que se enciende en un ordenador. Los jugadores
   entran con el navegador (Chrome, Edge, Firefox, Safari); **no instalan nada**.
 - Todo lo que se guarda (cuentas, monedas, progreso, paquetes de preguntas propios) está en **un
   único archivo**: `trivigalaxia.db`, dentro de la «carpeta de datos». Si ese archivo se pierde, se
   pierde todo. Por eso existen las [copias de seguridad](#91-copias-de-seguridad).
+- El nombre se ve en todas las pantallas. Por dentro (la dirección, el repositorio, la carpeta, el archivo de datos y sus copias)
+  sigue poniendo `trivigalaxia`, que es como se llamaba antes: **no lo cambies**, o se dejaría de encontrar lo guardado.
 - Solo puede haber **un servidor encendido** por cada carpeta de datos. No actives «varias
   instancias» ni «autoescalado» en ninguna plataforma: las salas online viven en la memoria de ese
   único programa.
@@ -99,7 +101,7 @@ En la terminal, dentro de la carpeta del juego:
 npm start
 ```
 
-Cuando aparezca `TriviGalaxia escuchando en http://0.0.0.0:3000`, ya está. **No cierres esa ventana**:
+Cuando aparezca `MultiGalaxia escuchando en http://0.0.0.0:3000`, ya está. **No cierres esa ventana**:
 si se cierra, el juego se apaga (los datos no se pierden). Para apagarlo a propósito pulsa `Ctrl + C`.
 
 En ese mismo ordenador ya puedes jugar en <http://localhost:3000>.
@@ -190,7 +192,7 @@ Si el nombre `trivigalaxia` ya está cogido, Render añade letras al final; no p
 
 ### 4.3 Día a día en Render
 
-- **Ver si va bien**: pestaña **Logs** del servicio. Debe aparecer `TriviGalaxia escuchando...`.
+- **Ver si va bien**: pestaña **Logs** del servicio. Debe aparecer `MultiGalaxia escuchando...`.
 - **Actualizar el juego**: ver [9.2](#92-actualizar-el-juego).
 - **Ejecutar las herramientas** (copias, restablecer contraseñas...): pestaña **Shell** del servicio;
   ahí se escriben los comandos del apartado [9](#9-mantenimiento).
@@ -421,7 +423,7 @@ opciones y se puede hacer **con gente jugando**.
 - Una copia a la vez y 6 por hora como mucho. Si la descarga se corta, el archivo a medias no sirve: bórralo y pide otra.
 
 **Restaurar una copia.** No se puede desde la web, a propósito: subir una base de datos por el navegador sería una puerta
-peligrosa. Se hace con una herramienta que comprueba que el archivo está entero, que es de TriviGalaxia y que no es de una
+peligrosa. Se hace con una herramienta que comprueba que el archivo está entero, que es de MultiGalaxia y que no es de una
 versión más nueva que la instalada. Los datos que había **no se borran**: quedan al lado como
 `trivigalaxia-antes-de-restaurar-AAAAMMDD-HHMMSS.db`. Hazlo cuando no haya nadie jugando. Después, todos vuelven a entrar con
 la contraseña que tenían el día de la copia, y la contraseña de adultos también es la de ese día (si no la recuerdas,
@@ -628,7 +630,7 @@ cuenta esto:
 **Crucigramas y mensajes secretos** (docs/CRUCIGRAMAS.md). Antes de actualizar, descarga una copia de seguridad desde el panel. Al
 actualizar a la versión que los trae no hay que hacer nada más ni se toca nada de lo que ya había. Ten en cuenta esto:
 
-- Al entrar, todo el mundo ve «¿A qué jugamos hoy?», con el Trivial y Crucigramas. **Crucigramas nace encendido**, también para jugar
+- Al entrar, todo el mundo ve «¿A qué jugamos hoy?», con TriviGalaxia y Crucigramas. **Crucigramas nace encendido**, también para jugar
   con otros y para enviarse mensajes preparados entre amigos. Si no lo quieres todavía, apágalo en el Panel del profe.
 - **«Mensajes escritos por los alumnos» nace apagado.** Antes de encenderlo, mira en Mis clases que en cada clase estén solo tus
   alumnos y cierra la entrada.

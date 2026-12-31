@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import { createContext, closeContext } from './lib/context.js';
+import { GAME_NAME } from '../shared/constants.js';
 import { VIEWS_VERSION } from '../shared/version.js';
 import { AppError, errors, isAppError, toErrorResponse } from './lib/errors.js';
 import { toIso } from './lib/dates.js';
@@ -317,7 +318,7 @@ async function main() {
   process.on('SIGINT', () => shutdown('SIGINT'));
   try {
     const { port } = await srv.listen();
-    if (!stopping) srv.ctx.log.info(`TriviGalaxia escuchando en http://${srv.config.HOST}:${port} (${srv.config.NODE_ENV})`);
+    if (!stopping) srv.ctx.log.info(`${GAME_NAME} escuchando en http://${srv.config.HOST}:${port} (${srv.config.NODE_ENV})`);
   } catch (err) {
     await srv.close(); // el puerto está ocupado: las salas recuperadas se guardan otra vez
     throw err;
@@ -338,7 +339,7 @@ function isMainModule() {
 
 if (isMainModule()) {
   main().catch((err) => {
-    console.error('No se ha podido arrancar TriviGalaxia:', err);
+    console.error(`No se ha podido arrancar ${GAME_NAME}:`, err);
     process.exit(1);
   });
 }

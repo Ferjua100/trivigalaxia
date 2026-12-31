@@ -1,4 +1,8 @@
-# TriviGalaxia — Guía del cliente
+# MultiGalaxia — Guía del cliente
+
+> **El nombre.** La web es `GAME_NAME` (MultiGalaxia) y su juego de preguntas, `TRIVIA_NAME` (TriviGalaxia; en el registro de juegos, `gameById('trivia').name`). Los dos están en
+> `shared/constants.js` y no se escriben a mano en ninguna pantalla: lo vigila `tests/unit/nombre.test.js`, que también compara lo que no puede importarlos (`index.html`,
+> el manifiesto, `sw.js` y los iconos). Por dentro todo sigue siendo `trivigalaxia`: base de datos, copias, cachés, `healthz` y formatos de archivo.
 
 Referencia **única y definitiva** para construir todas las pantallas del juego con las piezas de `public/`:
 núcleo, sistema de diseño, componentes, arte, sonido y efectos.
@@ -195,7 +199,7 @@ export default async function view(ctx) {
 | `on(target, tipo, fn, opts)` | `addEventListener` que se quita solo |
 | `keys(mapa, opts)` | atajos de teclado que mueren con la vista (§4.5) |
 | `timeout(fn, ms)` / `interval(fn, ms)` | temporizadores que se cancelan solos |
-| `setTitle(texto)` | título del documento («texto · TriviGalaxia») |
+| `setTitle(texto)` | título del documento («texto · MultiGalaxia») |
 | `setLeaveGuard(fn)` | `fn({ to })` → `true`/`false` (o promesa). `false` = no salir (p. ej. partida en curso: pregunta con `confirmDialog`) |
 | `store`, `api`, `ws` | singletons del núcleo (§4) |
 | `session`, `settings`, `prefs` | sesión, ajustes y preferencias locales |
@@ -625,8 +629,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'18'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; y la Copa Galaxia, docs/TORNEO.md §24, `'18'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=17`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'20'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; y el nombre MultiGalaxia, `'20'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=20`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -694,7 +698,7 @@ hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero
 
 ### 4.10 quinquies `games.js` — los juegos de la aplicación
 
-Cuatro juegos (Trivial, Crucigramas, Clásicos y Torres de la Galaxia) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, lo de los Clásicos, docs/CLASICOS.md §2, y lo de Torres, docs/TORRES.md.
+Cuatro juegos (TriviGalaxia, Crucigramas, Clásicos y Torres de la Galaxia) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, lo de los Clásicos, docs/CLASICOS.md §2, y lo de Torres, docs/TORRES.md.
 
 - **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics' | 'torres'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
 - **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.
@@ -1659,11 +1663,11 @@ Las mismas para todas las salas. Se importan directamente, no salen por `ui/inde
 ### 9.5 Logotipo e icono de la app — `logo.js`
 
 ```js
-logoEl({ size = 480, variant = 'horizontal', animated = false, title = 'TriviGalaxia' }) → SVGSVGElement
-appIconEl({ size = 128, maskable = false, title })                                       → SVGSVGElement
+logoEl({ size = 480, variant = 'horizontal', animated = false, brand = 'multi', title }) → SVGSVGElement
+appIconEl({ size = 128, maskable = false, title })                                             → SVGSVGElement
 ```
 
-- `logoEl`: lettering propio dibujado con trazos (no depende de ninguna fuente). `variant: 'horizontal'` (≈ 4,4:1) o `'stacked'` (dos líneas, ≈ 1,7:1). `size` es el ANCHO. `animated`: las letras entran rebotando una a una y luego se mecen; la estrella destella y el planeta se balancea.
+- `logoEl`: lettering propio dibujado con trazos (no depende de ninguna fuente). `brand: 'multi'` es el de la web y `'trivi'`, el del juego de preguntas (lo lleva su menú); sin `title` dice su nombre. `variant: 'horizontal'` (≈ 4,8:1) o `'stacked'` (dos líneas, ≈ 1,7:1). `size` es el ANCHO. `animated`: las letras entran rebotando una a una y luego se mecen; la estrella destella y el planeta se balancea.
 - `appIconEl`: icono cuadrado (`viewBox 0 0 512 512`), Lumi como planeta con anillo. `maskable: true` → fondo a sangre y motivo dentro de la zona segura.
 - Archivos generados (definitivos) en `public/icons/`: `icon.svg` (favicon), `logo.svg` (logotipo horizontal estático: lo usa el telón de arranque de `index.html` como `<img>`), `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` y `apple-touch-icon.png` (180, sin transparencia). Se regeneran con `node tools/gen-art-icons.mjs [puerto]` (con `tools/dev-static.mjs` en marcha en ese puerto).
 

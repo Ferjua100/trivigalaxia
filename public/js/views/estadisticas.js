@@ -20,6 +20,7 @@ import { control } from '/js/core/control.js';
 import { playPath } from '/js/core/games.js';
 import { crosswordTiles } from '/js/views/perfil/crucigramas.js';
 import { loadPacks, failState, dayParts, fmtSeconds, modeIconEl } from '/js/views/perfil/social.js';
+import { TRIVIA_NAME } from '/shared/constants.js';
 
 const MAX_PLANETS = 5;        // planetas a la vista antes de «Ver todos»
 const pct = (n) => `${fmtNumber(n)} %`;
@@ -61,7 +62,7 @@ export default async function view(ctx) {
     const cross = crosswordTiles(st.crosswords);
     const crossEl = cross && Panel({ title: 'Crucigramas', icon: 'crucigrama', pad: 'sm', class: 'estad-panel estad-cross' }, h('div.estad-cross__tiles', { role: 'group', aria: { label: 'Tus crucigramas' } }, cross));
     if (!(t.answers > 0) && crossEl) {                      // solo ha jugado a los crucigramas
-      body.replaceChildren(h('div.estad__stack', crossEl, h('p.estad-note.estad-cross__more', 'Cuando juegues al Trivial, aquí verás también cómo vas en cada planeta.')));
+      body.replaceChildren(h('div.estad__stack', crossEl, h('p.estad-note.estad-cross__more', `Cuando juegues a ${TRIVIA_NAME}, aquí verás también cómo vas en cada planeta.`)));
       return;
     }
     if (!(t.answers > 0)) {

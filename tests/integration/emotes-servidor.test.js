@@ -221,7 +221,7 @@ test('la rueda: ocho suyos; lo retirado deja su hueco a uno de entrada', async (
   const srv = await startSolo(t);
   const ana = await srv.registerUser(), put = (ids) => ana.client.put('/api/emotes/wheel', { ids }), saved = () => srv.db.prepare('SELECT emote_wheel FROM users WHERE id = ?').pluck().get(ana.id);
   const others = DEFAULT_WHEEL.slice(1);
-  assert.match((await fails(put(['risa', ...others]), 403, 'locked')).message, /«¡Me parto!» todavía no es tuyo\. Juega 10 partidas del Trivial\./);
+  assert.match((await fails(put(['risa', ...others]), 403, 'locked')).message, /«¡Me parto!» todavía no es tuyo\. Juega 10 partidas de preguntas\./);
   await fails(put(['del-futuro', ...others]), 404, 'not_found');
   for (const ids of [[], others, INITIAL, ['hola', ...others], 'choca', [1, ...others], undefined]) await fails(put(ids), 400, 'validation');
   assert.equal(saved(), null);

@@ -5,6 +5,7 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { GAME_NAME } from '../shared/constants.js';
 
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
@@ -28,16 +29,16 @@ await shot('icon-512.png', 512, false);
 await shot('icon-maskable-512.png', 512, true);
 await shot('icon-maskable-192.png', 192, true);
 await shot('apple-touch-icon.png', 180, true);   // iOS no admite transparencia: versión a sangre
-const svg = await page.evaluate(async () => {
+const svg = await page.evaluate(async (name) => {
   const { appIconEl } = await import('/js/art/logo.js');
-  const s = appIconEl({ size: null, title: 'TriviGalaxia' });
+  const s = appIconEl({ size: null, title: name });
   s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.removeAttribute('class'); s.removeAttribute('focusable');
   return new XMLSerializer().serializeToString(s);
-});
+}, GAME_NAME);
 await writeFile(path.join(out, 'icon.svg'), svg + '\n');
 const logo = await page.evaluate(async () => {
   const { logoEl } = await import('/js/art/logo.js');
-  const s = logoEl({ size: null, variant: 'horizontal', title: 'TriviGalaxia' });
+  const s = logoEl({ size: null, variant: 'horizontal' });
   s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.removeAttribute('class'); s.removeAttribute('focusable');
   for (const n of s.querySelectorAll('[class]')) n.removeAttribute('class');
   return new XMLSerializer().serializeToString(s);

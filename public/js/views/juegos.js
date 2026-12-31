@@ -15,7 +15,6 @@ import { starfield } from '/js/fx/starfield.js';
 import { Badge, Button, toast } from '/js/ui/index.js';
 import { avatarEl, icon, logoEl } from '/js/art/index.js';
 import { draw, warm, worldOf } from '/js/art/mapa/mundos.js';
-import { GAME_NAME } from '/shared/constants.js';
 import { yaDicho } from '/js/online/vuelta.js';
 import { menuFilters, menuGame, menuSearchOn, featuredNow } from '../../../shared/games-menu.js';
 import { homeworkCss } from './inicio/deberes.js';
@@ -175,7 +174,7 @@ export default async function juegos(ctx) {
   }
   el.append(
     h('header.mj-arriba',
-      h('div.mj-marca', h('span.mj-logo', logoEl({ size: null, variant: 'horizontal', title: GAME_NAME })), h('h1', h('small', `¡Hola, ${me.username}!`), '¿A qué jugamos hoy?')),
+      h('div.mj-marca', h('span.mj-logo', logoEl({ size: null, variant: 'horizontal' })), h('h1', h('small', `¡Hola, ${me.username}!`), '¿A qué jugamos hoy?')),
       keepBtn,
       h('div.mj-acciones', searchBtn,
         me.isTeacher ? null : Button({ label: 'Código', ariaLabel: 'Tengo un código', icon: 'llave', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__code', onClick: () => ctx.navigate('/unirse'), attrs: { 'data-focus-key': 'juegos-codigo' } }),

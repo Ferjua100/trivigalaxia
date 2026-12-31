@@ -1,4 +1,4 @@
-// Torres dentro de TriviGalaxia: lo que es de la casa (docs/TORRES.md): nombre en un solo sitio, puerta, rutas, interruptor, lo guardado y lo que no se dice.
+// Torres dentro de la web: lo que es de la casa (docs/TORRES.md): nombre en un solo sitio, rutas, interruptor, lo guardado y lo que no se dice.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

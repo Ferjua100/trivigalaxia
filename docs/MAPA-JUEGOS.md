@@ -8,7 +8,7 @@ Cuándo sale `#/juegos`, cuándo no y qué hace un juego apagado no cambia: docs
 
 - **Los mundos**: `availableGames()` (`public/js/core/games.js`). Apagado por el profe o sin contenido, no sale. Con uno solo no hay mapa: se entra en él.
 - **«Seguir jugando»**, arriba y en grande: lo que quedó a medias; si no, el último juego; y quien aún no ha entrado en ninguno, «Empieza por aquí»: el
-  del profe o el Trivial.
+  del profe o TriviGalaxia.
 - **«Hoy»**, siempre a la vista en el portátil (en el móvil, detrás de un botón): «Hoy jugamos a esto», premio del día, deberes,
   crucigramas de amigos, cofres, misiones, el crucigrama de hoy y el reto diario, por ese orden. Lo que no cabe de alto se quita por abajo.
 - **Lo que es de todos los juegos**, abajo y con su texto: Perfil (nivel y logros por ver), Mi colección, Tienda (monedas y cofres por abrir) y Amigos
@@ -28,7 +28,7 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 | Qué | De dónde |
 |---|---|
 | Juegos encendidos | `control.modesOff` y `notices.<juego>` |
-| Partida del Trivial a medias | `notices.soloGame` (también si son deberes) |
+| Partida de TriviGalaxia a medias | `notices.soloGame` (también si son deberes) |
 | Mesa de Clásicos en marcha | `notices.classics.table` |
 | Torneo de ajedrez abierto | `notices.chessTournament` |
 | Crucigrama a medias | `notices.gamesMenu.crossword`, lo mismo que `resume` en `GET /api/crosswords` |
@@ -45,14 +45,14 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 
 - `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador.
 - `fresh`: juegos que llegaron a este servidor después de estrenar el mapa y en los que esta cuenta no ha entrado. A los 60 días (`MENU.freshDays`) se
-  quita para todos. Trivial, Crucigramas y Clásicos nunca son nuevos; Torres, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
+  quita para todos. TriviGalaxia, Crucigramas y Clásicos nunca son nuevos; Torres, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
 - `featured`: lo que está en vigor en sus clases, lo último que se puso primero. A quien da clase le vienen sus propias clases.
 - Puede faltar `gamesMenu` (servidor anterior) o valer `null` (fallo suelto): vale como «nada». Las funciones de abajo ya lo admiten.
 
 **Reglas comunes** (`shared/games-menu.js`; `available` es `gameAvailable`):
 
 - `keepPlaying(notices, available, lastGame())` → el botón grande, o `null`. `halfDoneOf(…)`, la lista entera. Primero lo que corre prisa: torneo, mesa,
-  partida del Trivial y crucigrama. `kind` dice adónde lleva:
+  partida de TriviGalaxia y crucigrama. `kind` dice adónde lleva:
 
 | `kind` | Adónde |
 |---|---|
@@ -129,12 +129,12 @@ El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen
   Con menos movimiento, no hay viaje. Tras entrar, durante 0,7 s un segundo clic en el mismo punto no hace nada, ni Intro mantenido: caerían en la pantalla nueva.
 - **Teclado**: el foco empieza en «Seguir jugando». Las flechas van a lo que se ve en esa dirección (`nextFrom`): abajo, el mundo de debajo; a la derecha del
   mapa, «Hoy»; más abajo, la barra. `Intro` entra, `F` marca favorito, `Escape` quita el filtro o cierra «Hoy» en el móvil. Con el tabulador, un mundo y su estrella.
-- **La banda «¡Tu partida sigue en marcha!»** no sale si lo dice «Seguir jugando» (`yaDicho()`, `online/vuelta.js`). Si es de otra cosa (una sala del Trivial), la
+- **La banda «¡Tu partida sigue en marcha!»** no sale si lo dice «Seguir jugando» (`yaDicho()`, `online/vuelta.js`). Si es de otra cosa (una sala de TriviGalaxia), la
   pantalla le deja sitio abajo y no tapa nada.
 - **Letra grande**: hasta 74 rem de ancho, lo de abajo lleva el dibujo encima del nombre. Con letra grande y para dislexia a la vez, los rótulos van sin frase.
 - **Lo de todos los juegos**: al abrir el mapa, el menú de arriba pasa a ser `MAP` (`core/games.js`): Mapa, Colección, Tienda, Amigos y Perfil, y volver lleva al
   mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. Desde logros, estadísticas o guías se vuelve al perfil. `lastGame()` no cambia por mirar el mapa ni Mis clases. En la Tienda, lo que solo sirve en
-  el Trivial lo dice.
+  TriviGalaxia lo dice.
 - **Mando del profe**: en Mis clases, el botón «Destacar un juego» de cada clase (`views/mis-clases/juego-hoy.js`), también dentro de la clase. Se abre, se toca el
   juego y ya está, «Solo hoy». «Hasta mañana» y «Una semana» se eligen antes de tocar el juego. Para quitarlo, el mismo botón y «Quitar».
 

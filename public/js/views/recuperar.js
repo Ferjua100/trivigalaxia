@@ -5,7 +5,7 @@
 // Acepta `?apodo=` (lo pasa #/entrar) y `?volver=`.
 
 import { h, useCss, animate } from '../core/dom.js';
-import { ACCOUNT } from '/shared/constants.js';
+import { ACCOUNT, GAME_NAME } from '/shared/constants.js';
 import { Button, LinkButton, TextField, alertDialog } from '../ui/index.js';
 import { artIcon } from '../ui/glyphs.js';
 import { AuthScene, cooldown, retrySeconds, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
@@ -46,10 +46,10 @@ export default async function recuperar(ctx) {
     onClick: () => alertDialog({
       title: '¿No encuentras tu código?', icon: 'llave', size: 'md', okLabel: 'Entendido',
       message: h('ul.registro-help',
-        h('li', 'Búscalo donde lo guardaste: un papel, una foto o un archivo llamado ', h('b', '«trivigalaxia-codigo-…»'), ' en la carpeta de descargas.'),
+        h('li', 'Búscalo donde lo guardaste: un papel, una foto o un archivo llamado ', h('b', '«multigalaxia-codigo-…»'), ' (o «trivigalaxia-codigo-…», si es de antes) en la carpeta de descargas.'),
         h('li', 'Si tu jugador sigue abierto en otro ordenador o tableta, una persona adulta puede crear un código nuevo en ', h('b', 'Ajustes › Zona de adultos'), '.'),
         h('li', 'Si juegas en el cole, díselo a tu ', h('b', 'profe'), ': puede ponerte una contraseña nueva.'),
-        h('li', 'TriviGalaxia no guarda correos ni teléfonos: sin contraseña y sin código solo puede ayudarte una persona adulta de tu cole o de tu familia.')),
+        h('li', `${GAME_NAME} no guarda correos ni teléfonos: sin contraseña y sin código solo puede ayudarte una persona adulta de tu cole o de tu familia.`)),
     }),
   });
 

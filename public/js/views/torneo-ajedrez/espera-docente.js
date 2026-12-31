@@ -6,6 +6,7 @@ import { Button, glyph } from '/js/ui/index.js';
 import { Cara } from '/js/ui/torneo/piezas.js';
 import { COLORES } from '/js/ui/torneo-ajedrez/piezas.js';
 import { CHESS_TOURNAMENT } from '/shared/clasicos/ajedrez/torneo-online.js';
+import { GAME_NAME } from '/shared/constants.js';
 import { Nombre, calendario, juntos, queViene, tocaHoy } from './barra.js';
 
 export function EsperaDocente(env) {
@@ -18,7 +19,7 @@ export function EsperaDocente(env) {
     mount(el, h('header.ta-mandos__cab', h('button.cla-volver.con-texto', { type: 'button', aria: { label: 'Volver: Salir' }, 'on:click': () => env.salir() }, glyph('back'), h('span', 'Salir')),
       h('div', h('h1', tour.title ? `Torneo de ${tour.title}` : 'Torneo de ajedrez'), h('p', h('b', `Hoy: ${toca}`), ` · ${c.hoy ? `${c.hoy.texto}, ` : ''}${hoy ? `unos ${hoy.minutes} minutos` : `${tour.minutes} minutos por persona`}`)),
       h('div.ta-mandos__b', Button({ label: 'Abrir la pizarra', icon: 'clase', variant: 'info', dataset: { act: 'pizarra' }, onClick: () => env.abrirPizarra() }), Button({ label: 'Una sola pantalla', icon: 'pantalla-completa', variant: 'secondary', dataset: { act: 'una-pantalla' }, onClick: () => env.aPizarra() }))),
-    h('div.ta-llegan__m', h('section.cla-panel', h('h2', h('b', String(estan.length)), estan.length === 1 ? ' ya está' : ' ya están'), estan.length ? h('ul.ta-llegan__l', { class: { 'tam-muchos': estan.length > 18 } }, estan.map((p) => h('li', Cara(p), Nombre(p)))) : h('p.tam-nadie', 'Todavía no ha entrado nadie. Diles que abran TriviGalaxia y toquen «Entrar».')),
+    h('div.ta-llegan__m', h('section.cla-panel', h('h2', h('b', String(estan.length)), estan.length === 1 ? ' ya está' : ' ya están'), estan.length ? h('ul.ta-llegan__l', { class: { 'tam-muchos': estan.length > 18 } }, estan.map((p) => h('li', Cara(p), Nombre(p)))) : h('p.tam-nadie', `Todavía no ha entrado nadie. Diles que abran ${GAME_NAME} y toquen «Entrar».`)),
       h('aside', h('section.cla-panel', h('h2', h('b', String(faltan.length)), faltan.length === 1 ? ' no ha entrado' : ' no han entrado'),
         faltan.length ? h('ul.ta-llegan__f', { class: { 'tam-muchos': faltan.length > 8 } }, faltan.map((p) => h('li', { class: { 'es-clave': clave.has(p.id) } }, Cara(p), Nombre(p), clave.has(p.id) ? h('small', final ? 'Juega la final' : tour.cup ? 'Juega una semifinal' : 'Puede llegar a semifinales') : null))) : null,
         h('p', !faltan.length ? '¡Estáis todos!' : claves.length ? `Espera un poco a ${juntos(claves.map((p) => p.name))}. Si no ${claves.length > 1 ? 'vienen' : 'viene'}, ${tour.cup ? 'al empezar te preguntamos qué hacer' : 'no pasa nada: sigue en juego'}.` : 'No hace falta esperar: si llegan en los 3 primeros minutos, juegan ya.')),

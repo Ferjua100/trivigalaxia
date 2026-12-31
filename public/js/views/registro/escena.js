@@ -12,6 +12,7 @@ import { h, fx, fmtTime, animate } from '../../core/dom.js';
 import { BackButton, IconButton, Panel, SpeechBubble, tooltip } from '../../ui/index.js';
 import { glyph } from '../../ui/glyphs.js';
 import { createMascot, logoEl, planetEl } from '../../art/index.js';
+import { GAME_NAME } from '/shared/constants.js';
 
 const DECO = [
   { id: 'lengua', colors: ['#FF9ECD', '#F0569A', '#FFE66D'], style: 'stripes' },
@@ -106,7 +107,7 @@ export function AuthScene(ctx, o = {}) {
   const bubble = SpeechBubble({ text: o.say ?? '', tail: 'left', class: 'registro-guide__bubble' });
 
   const back = o.back === false ? h('span.registro-top__gap') : BackButton({ onClick: o.back ?? (() => ctx.back('/')) });
-  const logo = h('a.registro-top__logo', { href: o.logoHref ?? '#/', aria: { label: 'TriviGalaxia: portada' } }, logoEl({ size: null, variant: 'horizontal', title: '' }));
+  const logo = h('a.registro-top__logo', { href: o.logoHref ?? '#/', aria: { label: `${GAME_NAME}: portada` } }, logoEl({ size: null, variant: 'horizontal', title: '' }));
   const ajustes = o.settings === false ? h('span.registro-top__gap') : IconButton({ icon: 'ajustes', label: 'Ajustes de sonido y accesibilidad', round: true, onClick: () => ctx.navigate('/ajustes') });
   if (o.settings !== false) tooltip(ajustes, 'Ajustes');
   const top = h('header.registro-top', back, logo, ajustes);

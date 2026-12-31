@@ -30,7 +30,7 @@
 // sus tres comodines): en cuanto se sabe que la partida es suya, esta pantalla se la entrega a views/escalera/juego.js.
 
 import { h, useCss, wait, fx, animate, reducedMotion, fmtNumber } from '/js/core/dom.js';
-import { POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
+import { TRIVIA_NAME, POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import {
@@ -57,7 +57,7 @@ import * as DT from './deberes/textos.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
-const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
+const FALLBACK_PACK = { id: 'galaxia', name: TRIVIA_NAME, colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
 const loadingTips = () => ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', `Si fallas, ${guideInfo(currentGuide()).name} te explica la respuesta.`, 'Al unir y al ordenar, cada acierto te da puntos.', 'En un mapa puedes cambiar de sitio hasta que pulses Comprobar.'];
 
 export default async function partida(ctx) {

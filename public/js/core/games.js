@@ -13,6 +13,7 @@
 //   blockedPath(opts)    adónde ir en vez de a una pantalla de un juego que ahora no se puede jugar (null: se puede abrir)
 //   noticesReady()       ¿han llegado ya los avisos de GET /api/me? Recién entrado con la contraseña, todavía no
 
+import { TRIVIA_NAME } from '../../../shared/constants.js'; // así vale también en los tests de Node
 import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
 import { NAV_ITEMS } from './routes.js';
 import { store } from './store.js';
@@ -23,7 +24,7 @@ const LAST_KEY = 'tg:juego:ultimo';   // en localStorage: { idDeJugador: juego }
 
 /** `mode`: su interruptor del profe (null = siempre encendido) · `notice`: su clave en `notices` de GET /api/me; sin ella, no hay juego. */
 export const GAMES = Object.freeze([
-  { id: 'trivia', name: 'Trivial', home: '/inicio', online: '/online', mode: null, notice: null, nav: NAV_ITEMS },
+  { id: 'trivia', name: TRIVIA_NAME, home: '/inicio', online: '/online', mode: null, notice: null, nav: NAV_ITEMS },
   { id: 'crosswords', name: 'Crucigramas', home: '/crucigramas', online: '/crucigramas/online', mode: 'crosswords', notice: 'crosswords', nav: Object.freeze([
     { id: 'inicio', label: 'Inicio', href: '#/crucigramas', icon: 'casa' },
     { id: 'mapas', label: 'Mapas', href: '#/crucigramas/mapas', icon: 'mapa' },

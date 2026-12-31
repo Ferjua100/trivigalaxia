@@ -9,7 +9,7 @@
 
 import { h, useCss, fx } from '../core/dom.js';
 import { control, onControl } from '/js/core/control.js';
-import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
+import { GAME_NAME, TRIVIA_NAME, CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
@@ -57,7 +57,9 @@ export default async function ayuda(ctx) {
   const crucigramas = conSesion ? gameAvailable('crosswords') : control.modeOn('crosswords');
   const clasicos = conSesion ? gameAvailable('classics') : control.modeOn('classics');
   const torres = conSesion ? gameAvailable(TORRES) : control.modeOn(TORRES);
-  const otros = [crucigramas ? ['los ', b('Crucigramas')] : null, clasicos ? ['los ', b('Clásicos')] : null, torres ? [b(TORRES_NAME)] : null].filter(Boolean);
+  /** Los juegos encendidos además del de preguntas, y una lista con comas y una «y» al final. */
+  const otros = [crucigramas && 'los Crucigramas', clasicos && 'los Clásicos', torres && TORRES_NAME].filter(Boolean);
+  const lista = (nombres) => nombres.map((nombre, i) => [i === 0 ? '' : i === nombres.length - 1 ? ' y ' : ', ', b(nombre)]);
   const SECCIONES = TODAS.filter((s) => (s.id !== 'crucigramas' || crucigramas) && (s.id !== 'clasicos' || clasicos));
   // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
   // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
@@ -76,9 +78,9 @@ export default async function ayuda(ctx) {
   /* ================================================================ */
   const CONTENIDO = {
     como: () => [
-      otros.length ? aviso('juegos', 'Aquí hay ', b(`${['dos', 'tres', 'cuatro'][otros.length - 1]} juegos`), ': el Trivial', otros.map((trozos, i) => [i === otros.length - 1 ? ' y ' : ', ', trozos]),
+      otros.length ? aviso('juegos', 'Aquí hay ', b(`${['dos', 'tres', 'cuatro'][otros.length - 1]} juegos`), ': ', lista([TRIVIA_NAME, ...otros]),
         '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), '. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en todos.') : null,
-      p('Jugar al Trivial es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
+      p(`Jugar a ${TRIVIA_NAME} es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:`),
       pasos(
         [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz. Si lleva un dibujo, tócalo para verlo más grande.'],
         [b('Toca la respuesta'), ' que creas correcta antes de que se acabe el tiempo. Con teclado, pulsa ', b('1, 2, 3 o 4'), '.'],
@@ -214,7 +216,7 @@ export default async function ayuda(ctx) {
     ],
 
     online: () => [
-      p('En TriviGalaxia puedes jugar con otras personas ', b('sin riesgos'), '. Así lo cuidamos:'),
+      p(`En ${GAME_NAME} puedes jugar con otras personas `, b('sin riesgos'), '. Así lo cuidamos:'),
       tarjetas(
         tarjeta('escudo', 'Sin chat libre', `En las partidas nadie puede escribirte. Solo hay emotes (dibujos que se mueven) y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
         tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); los días que has venido y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
@@ -242,7 +244,7 @@ export default async function ayuda(ctx) {
       pregunta('¿Puede acompañarme alguien que no sea Lumi?', p('¡Sí! Hay seis guías más: una dragona, un búho, un pulpo… Uno está en la ', b('Tienda'), ' y los demás se consiguen jugando. Se juega igual con todos: cambian el dibujo y lo que te dicen.'),
         h('div.ayuda-actions', conSesion ? enlace('Ver los guías', '/guias', 'amigos', 'secondary') : null)),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, venir más días o conseguir logros.')),
-      !crucigramas ? null : pregunta('¿Cómo cambio de juego?', p('Pulsa ', b('«Cambiar de juego»'), ': en el ordenador está al final del menú; en el móvil y la tableta, arriba, en el botón de los cuatro cuadrados de colores. Se abre el mapa de juegos: arriba está «Seguir jugando», y con la estrella guardas tus favoritos. Lo que tengas a medias se queda guardado.')),
+      !otros.length ? null : pregunta('¿Cómo cambio de juego?', p('Pulsa ', b('«Cambiar de juego»'), ': en el ordenador está al final del menú; en el móvil y la tableta, arriba, en el botón de los cuatro cuadrados de colores. Se abre el mapa de juegos: arriba está «Seguir jugando», y con la estrella guardas tus favoritos. Lo que tengas a medias se queda guardado.')),
       !crucigramas ? null : pregunta('¿Por qué se me ha abierto otro mapa de crucigramas?', p(`Cada ${CROSSWORDS.donePerMap} crucigramas de los mapas que terminas se abre un mapa nuevo. Y dentro de un mapa, con ${CROSSWORDS.donePerZone} hechos de una zona ya puedes pasar a la siguiente. Se abren jugando: no se compran.`)),
       !crucigramas ? null : pregunta('¿Tengo que hacer los gigantes y el nivel experto?', p('No, son ', b('para quien quiere más'), '. Los mapas se abren igual sin ellos, y puedes dejar uno a medias y seguir otro día. En experto no hay ayudas, pero si fallas, las letras buenas se quedan en su sitio.')),
       !crucigramas ? null : pregunta('No me sale una palabra. ¿Qué hago?', p('Déjala para luego y prueba con otra: cada palabra acertada destapa una letra de la secreta. También puedes pulsar ', b('«Otra pista»'), ', que es gratis, o gastar una ayuda.')),
@@ -285,11 +287,12 @@ export default async function ayuda(ctx) {
         p('Si tu profe deja repetirlos, puedes hacerlos otra vez para practicar. Al repetir ya no se ganan monedas. Y las que se te resistan se pueden ', b('repasar'), ' al acabar, si quieres.')),
       pregunta('¿Qué ve mi profe de mí?', p('Desde el día que entras en su clase, tu profe ve qué temas se te dan mejor o peor, las preguntas que más te cuestan, tus deberes y el último día que jugaste. Así sabe en qué ayudarte.'),
         p(b('No ve'), ' tus amigos ni la contraseña que hayas elegido tú (si te la dio tu profe, esa sí la puede ver: cámbiala en ', b('Ajustes'), ' si quieres una solo tuya). Tus compañeros no ven tus notas. Puedes salir de la clase cuando quieras y entonces tu profe ', b('deja de ver cómo vas'), '.')),
-      pregunta('¿Cuesta dinero?', p('No. En TriviGalaxia no se puede pagar con dinero real y no hay anuncios. Todo se consigue jugando.')),
+      pregunta('¿Cuesta dinero?', p(`No. En ${GAME_NAME} no se puede pagar con dinero real y no hay anuncios. Todo se consigue jugando.`)),
     ],
 
     familias: () => [
-      p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso y un cuarto, «Experto», para quien quiera retarse más allá de primaria. Sin correo electrónico, sin pedir el nombre real, sin publicidad y sin compras con dinero real.'),
+      p(b(`${GAME_NAME} es una web de juegos educativos para primaria`), ' (6-12 años), con una sola cuenta para todos. Sin correo electrónico, sin pedir el nombre real, sin publicidad y sin compras con dinero real.'),
+      p('El juego de preguntas es ', b(TRIVIA_NAME), ': planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso y un cuarto, «Experto», para quien quiera retarse más allá de primaria.', otros.length ? [' Además, ', lista(otros), '.'] : null),
       h('div.ayuda-adult',
         h('article.ayuda-adult__card', h('h3', icon('adultos', { size: 30 }), 'Control parental'),
           p('Está en ', b('Ajustes › Zona de adultos'), ' y se entra con la ', b('contraseña de adultos'), ' del juego. Es ', b('la misma para todas las cuentas'), ' de esta instalación: la pone quien gestiona el servidor y se cambia desde la propia zona (', b('Cuenta › Cambiar la contraseña de adultos'), '). Desde la zona se puede:'),
@@ -310,14 +313,14 @@ export default async function ayuda(ctx) {
           p('Para seguir a un grupo durante todo el curso. Hace falta una ', b('cuenta de profe'), ' (en «Modo clase» se explica cómo activarla):'),
           puntos(
             [`El profe crea la clase en `, b('Mis clases'), ` y reparte su código de ${GROUPS.codeLength} letras y números, un enlace o un QR. Caben hasta ${GROUPS.maxMembers} alumnos, `, b('cada uno con su cuenta'), '. Puede cambiar el código o cerrar la entrada.'],
-            !crucigramas && !clasicos ? null : [b('Destacar un juego'), ': en Mis clases, para que la clase lo vea en su mapa de juegos como «Hoy jugamos a». Vale solo ese día, hasta mañana o una semana, y se quita cuando quieras.'],
+            !otros.length ? null : [b('Destacar un juego'), ': en Mis clases, para que la clase lo vea en su mapa de juegos como «Hoy jugamos a». Vale solo ese día, hasta mañana o una semana, y se quita cuando quieras.'],
             [b('Deberes'), ': en ', b('Mandar deberes'), ' se elige qué (preguntas de un tema, cuentas o un crucigrama, hasta cinco paradas), a quién y para cuándo. Se ven algunas preguntas antes de mandar y hay un rato para deshacer. También se pueden repetir o guardar para otro día', control.plansOn() ? [' y, en «Más opciones», ', b('dejar puestos para cada semana'), ' o para un día: salen solos y se saltan las vacaciones'] : null, '. Se hacen sin reloj ni comodines, y se pueden dejar a medias.'],
             crucigramas ? [b('Crucigramas con tus palabras'), ': en «Crucigrama», elige ', b('Tus palabras'), ' y escribe de 4 a 12 con su pista, o pega una lista («meseta: llanura elevada»). El juego lo monta y, si se puede, esconde una palabra secreta. Se guarda en «Tus crucigramas» para otro día. En Mis clases, ', b('Un crucigrama en la pizarra'), ' lo abre para hacerlo juntos: ahí no se guarda nada.'] : null,
             [b('Resultados'), ': primero, qué le cuesta a la clase, sin nombres, para poder abrirlo delante de todos; dentro, cómo le ha ido a cada cual. ', b('Cuenta lo de la primera vez.'), ' Desde ahí se manda un refuerzo, se repasa en la pizarra o se dan más días. Se descargan en CSV, y de cada alumno se puede imprimir un informe para la familia.'],
             // «A medida» solo se cuenta a quien tiene cuenta docente: esta pantalla también la abren los alumnos.
             ctx.session.me?.isTeacher ? [b('A medida'), ' (solo lo lees tú, con tu cuenta): el juego da a cada persona preguntas más fáciles o más difíciles según lo que ha ido contestando. En «Quién lleva qué» lo ves y lo cambias. A los alumnos no se les dice, y monedas, puntos y pantallas son iguales. Si te preguntan: «El juego mezcla las preguntas y a cada cual le tocan las suyas».'] : null,
             ctx.session.me?.isTeacher ? [b('Hasta dónde llega que no se note'), ': quien mire la pantalla de al lado verá otra pregunta, y unos deberes que solo tiene una persona se notan si preguntan. Mejor a medida para toda la clase que unos aparte.'] : null,
-            [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en TriviGalaxia ', b('desde el día en que entra en la clase'), ', nunca lo de antes. Los crucigramas no salen aquí.'],
+            [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en ', TRIVIA_NAME, ' ', b('desde el día en que entra en la clase'), ', nunca lo de antes. Los crucigramas no salen aquí.'],
             [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.'],
             crucigramas ? [b('Ayudas de crucigramas'), `: también puede dar de ${CONTROL.helpMin} a ${CONTROL.helpMax} ayudas para los crucigramas, con un tope de ${CONTROL.helpPerStudentPerDay} al día por alumno.`] : null,
             [b('Monedas de premio'), `: el profe puede dar de ${CONTROL.giftMin} a ${CONTROL.giftMax} monedas a uno, a varios o a toda la clase, con su motivo. Cada alumno puede recibir hasta ${CONTROL.giftPerStudentPerDay.toLocaleString('es-ES', { useGrouping: 'always' })} al día.`]),
@@ -328,7 +331,7 @@ export default async function ayuda(ctx) {
           puntos(
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
             [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
-            [b('Crucigramas'), ': se puede apagar el juego entero, y entonces al entrar se va directo al Trivial, o solo sus partidas online.'],
+            [b('Crucigramas'), ': se puede apagar el juego entero, y entonces deja de salir al elegir juego, o solo sus partidas online.'],
             crucigramas ? [b('Mensajes escritos por los alumnos'), ': viene apagado. Al encenderlo, los amigos de una misma clase pueden mandarse mensajes cortos con sus palabras, y sus profes pueden leerlos. Cada alumno necesita antes ', b('el visto bueno de su profe'), ': se da en Mis clases, uno a uno o a todos, y quien entra después también lo espera. Todo lo demás de la clase funciona sin él.'] : null,
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],
@@ -341,7 +344,7 @@ export default async function ayuda(ctx) {
           p('Un segundo juego, con la misma cuenta, para trabajar ', b('vocabulario y ortografía'), '. Se elige al entrar.'),
           puntos(
             ['Cada palabra tiene ', b('dos pistas'), ': una fácil y otra de reto. Sale la del curso del alumno y se puede cambiar en ', b('Ajustes › Juego'), '.'],
-            ['Las palabras no son preguntas del Trivial y no necesitan tener ningún planeta.'],
+            [`Las palabras no son preguntas de ${TRIVIA_NAME} y no necesitan tener ningún planeta.`],
             [b('Mensajes secretos'), ': un amigo puede mandar a otro un mensaje preparado, escondido en un crucigrama. Con sus propias palabras (24 letras como mucho) solo pueden escribirse ', b('amigos de la misma clase, con el visto bueno del profe a los dos y si lo enciende'), ' en el Panel del profe; viene apagado. Los preparados de cariño, solo entre compañeros de clase. El filtro frena lo más directo, pero no todo: el profe puede leerlos en Mis clases. Si alguien pulsa «Esto no me ha gustado», no le llega nada más de esa persona hasta que el profe lo revise, y quien lo mandó no lo sabe.'],
             ['Los crucigramas ya hechos que se envían los amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
@@ -383,9 +386,9 @@ export default async function ayuda(ctx) {
             ['Quien creó paquetes con una cuenta de alumno antes de este cambio los conserva: puede verlos, descargarlos y borrarlos.']),
           h('div.ayuda-actions', ctx.session.me?.isTeacher ? enlace('Mis paquetes', '/paquetes', 'editar') : null)),
         h('article.ayuda-adult__card', h('h3', icon('descargar', { size: 30 }), 'Instalar como aplicación'),
-          p('TriviGalaxia funciona en el navegador sin instalar nada, pero también se puede añadir como aplicación (a pantalla completa y con su icono):'),
+          p(`${GAME_NAME} funciona en el navegador sin instalar nada, pero también se puede añadir como aplicación (a pantalla completa y con su icono):`),
           puntos(
-            [b('Ordenador (Chrome o Edge):'), ' icono «Instalar» en la barra de direcciones, o menú ⋮ › «Instalar TriviGalaxia».'],
+            [b('Ordenador (Chrome o Edge):'), ` icono «Instalar» en la barra de direcciones, o menú ⋮ › «Instalar ${GAME_NAME}».`],
             [b('iPad y iPhone (Safari):'), ' botón Compartir › «Añadir a pantalla de inicio».'],
             [b('Android (Chrome):'), ' menú ⋮ › «Instalar aplicación» o «Añadir a pantalla de inicio».']),
           p('Para jugar sigue haciendo falta conexión: las partidas y el progreso se guardan en el servidor.')),

@@ -3832,7 +3832,7 @@ respuestas, aciertos, `accuracy` y `avgMs`): el cliente debe pintar cada bloque 
 
 #### `GET /api/adults/export`
 
-Descarga **todos** los datos de la cuenta en JSON (`Content-Disposition: attachment; filename="trivigalaxia-datos-2026-12-20.json"`).
+Descarga **todos** los datos de la cuenta en JSON (`Content-Disposition: attachment; filename="multigalaxia-datos-2026-12-20.json"`).
 Como hay que enviar la cabecera `X-Adult-Token`, no vale un enlace normal: se pide con `fetch` y se
 guarda con un `Blob`.
 

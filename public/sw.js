@@ -95,7 +95,7 @@ async function networkFirst(request, { navigation = false } = {}) {
   } catch (err) {
     if (cached) { net.catch(() => {}); return cached; }
     if (navigation) {
-      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TriviGalaxia</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1030;color:#fff;font:700 1.2rem system-ui;text-align:center;padding:1rem"><p>Ahora no hay conexión con el juego.<br>En cuanto vuelva, seguimos solos.</p><script>setTimeout(() => location.reload(), 5000)</script>',
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MultiGalaxia</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1030;color:#fff;font:700 1.2rem system-ui;text-align:center;padding:1rem"><p>Ahora no hay conexión con el juego.<br>En cuanto vuelva, seguimos solos.</p><script>setTimeout(() => location.reload(), 5000)</script>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     throw err;

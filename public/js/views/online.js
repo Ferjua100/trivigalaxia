@@ -20,6 +20,7 @@ import { control, offReason, onControl } from '/js/core/control.js';
 import { ws } from '/js/core/ws.js';
 import { MODE_NAME, MODE_ICON, PLAYING, seatAvatar, leagueName } from './sala/comun.js';
 import { RankBadge } from '/js/ui/rank.js';
+import { TRIVIA_NAME } from '/shared/constants.js';
 
 const ADULT_HINT = 'Pide a un adulto que lo active en la Zona de adultos.';
 
@@ -263,7 +264,7 @@ export default async function online(ctx) {
       if (quiet && key === historyKey) return;      // repaso silencioso: solo repinta si hay novedades
       historyKey = key;
       if (!list.length) {
-        mount(historyBody, h('div.online-empty', guideEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online de Trivial. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
+        mount(historyBody, h('div.online-empty', guideEl({ size: 64, mood: 'point' }), h('p', `Aquí verás tus partidas online de ${TRIVIA_NAME}. ` + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
         return;
       }
       mount(historyBody, h('ul.online-rows', list.slice(0, 5).map((m) => {

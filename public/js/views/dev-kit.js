@@ -5,7 +5,7 @@
 
 import { h, fmtNumber, wait, pick } from '../core/dom.js';
 import { THEMES, AVATARS, FRAMES } from '/shared/catalog.js';
-import { POWERUPS, LEAGUES, ROOM, levelFromXp } from '/shared/constants.js';
+import { GAME_NAME, POWERUPS, LEAGUES, ROOM, levelFromXp } from '/shared/constants.js';
 import { applyTheme, currentTheme } from '../core/theme.js';
 import { settings } from '../core/settings.js';
 import { session } from '../core/session.js';
@@ -155,7 +155,7 @@ export default async function devKit(ctx) {
   if (logo) logo.classList.add('kit-hero__logo');
   const hero = h('header.kit-hero',
     h('div.kit-hero__brand',
-      logo ?? h('div.t-hero.t-gradient', 'TriviGalaxia'),
+      logo ?? h('div.t-hero.t-gradient', GAME_NAME),
       h('h1.kit-hero__title', 'Kit de componentes'),
       h('p.kit-hero__sub', 'Sistema de diseño, arte, sonido y efectos. Todo lo que ves aquí se importa de ', code('/js/ui/index.js'), ', ', code('/js/art/index.js'), ', ', code('/js/audio/*'), ' y ', code('/js/fx/*'), '. Guía: ', code('docs/CLIENT.md'), '.')),
     Panel({ variant: 'glass', pad: 'md', class: 'kit-hero__panel' },
@@ -617,7 +617,7 @@ export default async function devKit(ctx) {
   for (const s of sections) s.el.querySelector('h2').tabIndex = -1;
 
   const el = h('div.kit', hero, index, sFund, sArt, sBtn, sPanel, sModal, sForm, sProg, sTime, sTrivia, sScreen, sBadges, sBoard, sNav, sRew, sSound, sFx,
-    h('footer.kit-foot', 'TriviGalaxia · kit de componentes · ', h('a', { href: '#/' }, 'portada')));
+    h('footer.kit-foot', `${GAME_NAME} · kit de componentes · `, h('a', { href: '#/' }, 'portada')));
 
   // ?s=<sección> abre directamente en esa sección (útil para capturas)
   const jump = ctx.query.s ? sections.find((s) => s.id === ctx.query.s) : null;

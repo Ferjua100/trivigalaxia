@@ -12,6 +12,7 @@ import { h, plural } from '/js/core/dom.js';
 import { Button, Segmented, openModal, toast } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { printerIcon } from '/js/views/registro/codigo.js';
+import { GAME_NAME } from '/shared/constants.js';
 
 export const MAX_CARDS = 60;              // lo que admite el servidor en una sola petición
 const CREATE_TIMEOUT = 180_000;           // calcular 60 contraseñas en un servidor modesto puede tardar
@@ -26,7 +27,7 @@ const isLocal = () => /^(localhost|127\.|\[::1\])/.test(location.hostname);
 function Card(account) {
   const row = (label, value, className) => h('div.acceso__row', h('span.acceso__lbl', label), h('b', { class: ['acceso__val', className, { 'is-long': value.length > LONG }] }, value));
   return h('article.acceso',
-    h('div.acceso__head', h('span', 'TriviGalaxia'), account.alias ? h('b', account.alias) : null),
+    h('div.acceso__head', h('span', GAME_NAME), account.alias ? h('b', account.alias) : null),
     row('Entra en', location.host, 'acceso__val--web'),
     row('Usuario', account.username),
     row('Contraseña', account.password, 'acceso__val--pass'),

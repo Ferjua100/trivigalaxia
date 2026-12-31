@@ -21,6 +21,7 @@
 
 import { h, useCss, wait, fx, animate, reducedMotion } from '/js/core/dom.js';
 import { LADDER, SOLO_MODES, ladderTier, ladderCoins, ladderSafeStep } from '/shared/constants.js';
+import { gameById } from '/js/core/games.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, showVerdict, QuestionCard, AnswerGrid, IconButton, Button, Chip,
   confirmDialog, alertDialog, openModal, closeAllModals, toast, NewVersion, isOutdated, knowsQuestion, preloadPictures,
@@ -44,7 +45,7 @@ import {
   isStation, isSummit, payable, carriedLine, standingLine, stationKeep,
 } from './textos.js';
 
-const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
+const FALLBACK_PACK = { id: 'galaxia', name: gameById('trivia').name, colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
 const NUMBER_WORDS = ['Uno', 'Dos', 'Tres', 'Cuatro'];
 const GONE = ['already_answered', 'not_current', 'no_question', 'no_game'];
 const LADDER_NAME = SOLO_MODES.ladder.name;

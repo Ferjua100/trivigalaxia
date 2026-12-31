@@ -161,7 +161,7 @@ test('lo que va mal en clase: juego apagado con la partida en marcha, deberes qu
   // los deberes de mañana mandan en su recuadro: los que tiene a medias, para más tarde, los dice «Seguir jugando»
   const later = await sendHomework(srv, profe, group, { title: 'Para luego', dueIn: 6 }); await sendHomework(srv, profe, group, { title: 'Para mañana', dueIn: 1 });
   assert.equal((await nora.client.post('/api/games', { mode: 'homework', homeworkId: later.id })).status, 200);
-  await page.reload(); await page.mapa(); assert.match(await page.locator('.mj-seguir').innerText(), /Seguir jugando\s+Trivial · deberes a medias/);
+  await page.reload(); await page.mapa(); assert.match(await page.locator('.mj-seguir').innerText(), /Seguir jugando\s+TriviGalaxia · deberes a medias/);
   // una mesa en marcha y el profe apaga los Clásicos: el botón grande entra igual, y la banda no tapa la tienda
   await srv.connect(nora); await srv.connect(leo); const code = await srv.play(nora, [leo], { game: 'raya' });
   srv.services.control.update(null, { modes: { classics: false } });

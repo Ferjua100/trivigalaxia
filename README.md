@@ -1,7 +1,7 @@
-# TriviGalaxia
+# MultiGalaxia
 
-**Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **cuatro juegos**: el **Trivial**
-(28 planetas), los **Crucigramas** (20 mundos), los **Clásicos** (juegos de mesa en línea) y **Torres de la Galaxia** (cartas, torres y cálculo mental). En el Trivial, cada asignatura es un planeta:
+**Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **cuatro juegos**: **TriviGalaxia**
+(28 planetas de preguntas), los **Crucigramas** (20 mundos), los **Clásicos** (juegos de mesa en línea) y **Torres de la Galaxia** (cartas, torres y cálculo mental). En TriviGalaxia, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -59,14 +59,16 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 ## Qué hay de nuevo
 
+- **Se llama MultiGalaxia**, porque dentro ya hay varios juegos. TriviGalaxia, el nombre de antes, es ahora el del juego de preguntas. El nombre se ve en todas las pantallas. Por dentro (la dirección, el repositorio, la carpeta, el archivo de datos y sus copias)
+  sigue poniendo `trivigalaxia`, que es como se llamaba antes: **no lo cambies**, o se dejaría de encontrar lo guardado.
 - **Clásicos**, el tercer juego, con **«La Última Carta»**: normal o con cálculo mental de su curso. Sale encendido para todos; se apaga en el Panel del profe.
-- **Torneos del Trivial**, para toda la clase desde la pizarra o entre amigos con un código.
+- **Torneos de TriviGalaxia**, para toda la clase desde la pizarra o entre amigos con un código.
 - **El editor del profe, con los ocho tipos de pregunta**: ahora también tocar el mapa, poner el reloj y pagar con monedas.
 
 ## Capturas
 
-![Portal con los cuatro juegos: Trivial, Crucigramas, Clásicos y el de cartas y torres](docs/capturas/portal.png)
-_El portal: con la misma cuenta se elige a qué jugar._
+![El mapa con los cuatro juegos: TriviGalaxia, Crucigramas, Clásicos y el de cartas y torres](docs/capturas/portal.png)
+_El mapa de juegos: con la misma cuenta se elige a qué jugar._
 
 ![Una mesa de La Última Carta con cuatro jugadores](docs/capturas/ultima-carta.png)
 _Clásicos: una partida de «La Última Carta» entre cuatro._
@@ -327,7 +329,7 @@ Documentación:
 | [docs/CRUCIGRAMAS.md](docs/CRUCIGRAMAS.md) | los crucigramas: reglas, bancos de palabras, montaje, premios, online y envíos |
 | [docs/CLASICOS.md](docs/CLASICOS.md) | los clásicos: reglas de La Última Carta, cálculo mental, mesas en línea, premios y datos |
 | [docs/AJEDREZ.md](docs/AJEDREZ.md) | el ajedrez: mensajes, relojes, dejarla para otro día, premios, lecciones y retos |
-| [docs/TORNEO.md](docs/TORNEO.md) | el modo torneo del Trivial: rondas, copas, Gran Final, la pizarra, mensajes, premios y datos |
+| [docs/TORNEO.md](docs/TORNEO.md) | el modo torneo de TriviGalaxia: rondas, copas, Gran Final, la pizarra, mensajes, premios y datos |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | puesta en marcha, copias de seguridad y mantenimiento |
 
 ## Tests

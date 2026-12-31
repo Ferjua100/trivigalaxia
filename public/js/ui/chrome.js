@@ -102,7 +102,7 @@ function navFor(id) {
   tooltip(settingsBtn, 'Ajustes');
   const change = h('a.mainnav__games', { href: '#/juegos', 'data-focus-key': 'cambiar-de-juego-menu', 'on:click': () => sfx.play('nav') },
     h('span.mainnav__games-icon', { aria: { hidden: 'true' } }, safeArt('icon', 'juegos', { size: null })), h('span', 'Cambiar de juego'));
-  const logo = safeArt('logoEl', { size: null, variant: 'stacked' });
+  const logo = safeArt('logoEl', { size: null, variant: 'stacked', brand: game.id === 'trivia' ? 'trivi' : 'multi' });
   if (logo) { logo.style.width = '100%'; logo.style.height = 'auto'; }
   const el = MainNav({
     items: game.nav.map((it) => ({ id: it.id, label: it.label, href: it.href, icon: navIcon(it) })),

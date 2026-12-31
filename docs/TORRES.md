@@ -1,6 +1,6 @@
 # Torres de la Galaxia · contrato
 
-El juego de cartas y torres con cálculo mental, dentro de TriviGalaxia. **Este documento manda** entre las partes que lo hacen. Si algo no cuadra con el código, se avisa a D y se cambia aquí primero.
+El juego de cartas y torres con cálculo mental, dentro de MultiGalaxia. **Este documento manda** entre las partes que lo hacen. Si algo no cuadra con el código, se avisa a D y se cambia aquí primero.
 
 **Entrega 1:** contra la máquina. 4 mazos hechos, 3 campos, 3 niveles, operaciones de su curso, resultado, aciertos y «Otra vez». **Sin** monedas, XP, copas, cofres ni mazos propios, y sin nombrarlos en pantalla. El profe aún no ve estas respuestas en «Mis clases», y su panel lo dice.
 
@@ -12,7 +12,7 @@ Cada archivo tiene un solo dueño. Quien necesite algo de otro lo pide; no lo ed
 |---|---|
 | **A · Motor y datos** | `shared/torres/src/**`, `shared/torres/datos/**`, `shared/torres/pregunta.js`, `tools/torres/**`, `public/torres/**` (lo genera, no se escribe a mano), `docs/CREDITOS.md`, `tests/unit/torres-{motor,datos,junto}*` |
 | **B · Pantalla** | `torres/pantalla/**`, `public/js/views/torres.js`, `public/js/views/torres-batalla.js`, `public/js/views/torres/**`, `public/css/views/torres.css`, `tests/integration/torres-*-navegador*` |
-| **D · Casa y profe** | `shared/torres/contrato.js`, `docs/TORRES.md`, `public/js/art/torres/**`, `server/routes/torres.js` (en la entrega 2 pasa a C), `package.json` y su lock, todo lo que ya existía en TriviGalaxia, `tests/unit/torres-casa*`, `tests/integration/torres-casa*` |
+| **D · Casa y profe** | `shared/torres/contrato.js`, `docs/TORRES.md`, `public/js/art/torres/**`, `server/routes/torres.js` (en la entrega 2 pasa a C), `package.json` y su lock, todo lo que ya existía en la web, `tests/unit/torres-casa*`, `tests/integration/torres-casa*` |
 
 Las dos vistas y `torres.css` las ha dejado D funcionando con lo mínimo; desde aquí son de B. Las pruebas `torres-casa*` siguen siendo de D: si B cambia algo que vigilan (los `data-act` de §4), lo avisa.
 
@@ -72,7 +72,7 @@ La vista lo pide con `import('/torres/torres.js?v=<versión>')` y pone ella `tor
 | `explicar` | Opcional. `true`: es su primera vez, y la batalla enseña a jugar en tres frases, parada hasta echar la primera carta. Se puede saltar |
 | `preguntas` | Opcional: `{ pedir, contestar }` (§3.3). Si falta, las del paquete: `crearPreguntas({ curso, semilla })`. En la entrega 2 la vista pasará unas que hablan con el servidor |
 | `alAcabar(resultado)` | Una sola vez, cuando la batalla ha terminado y se ha visto su final (como mucho 3 s después). No se llama si se desmonta antes |
-| `alSonido(si)` | Opcional. Se ha pulsado el botón del sonido: `true`, que suene. La vista cambia los ajustes de sonido de TriviGalaxia y se lo cuenta con `ajustar()`. Sin esto no sale el botón |
+| `alSonido(si)` | Opcional. Se ha pulsado el botón del sonido: `true`, que suene. La vista cambia los ajustes de sonido de la web y se lo cuenta con `ajustar()`. Sin esto no sale el botón |
 | `alSalir()` | Se ha pulsado el botón de salir de la batalla. El paquete no pregunta nada: la vista cambia de pantalla y su guarda pregunta |
 
 `el` es un `div.torres` vacío que ocupa toda la ventana. El paquete solo toca lo que hay dentro: nada en `body`, `html` ni `location`, y nada de `localStorage`.

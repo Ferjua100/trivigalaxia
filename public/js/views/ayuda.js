@@ -18,6 +18,7 @@ import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 import { gameAvailable } from '/js/core/games.js';
 import { TORRES, TORRES_NAME } from '/shared/torres/contrato.js';
+import { BIRDS, BIRDS_NAME } from '/shared/birds/contrato.js';
 import { HelpArt } from '/js/ui/help-prize.js';
 import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { CROSSWORDS, CROSSWORD_MAPS, HELPS, HELP_RULES, HELP_SOURCES } from '/shared/crosswords.js';
@@ -57,8 +58,9 @@ export default async function ayuda(ctx) {
   const crucigramas = conSesion ? gameAvailable('crosswords') : control.modeOn('crosswords');
   const clasicos = conSesion ? gameAvailable('classics') : control.modeOn('classics');
   const torres = conSesion ? gameAvailable(TORRES) : control.modeOn(TORRES);
+  const birds = conSesion ? gameAvailable(BIRDS) : control.modeOn(BIRDS);
   /** Los juegos encendidos además del de preguntas, y una lista con comas y una «y» al final. */
-  const otros = [crucigramas && 'los Crucigramas', clasicos && 'los Clásicos', torres && TORRES_NAME].filter(Boolean);
+  const otros = [crucigramas && 'los Crucigramas', clasicos && 'los Clásicos', torres && TORRES_NAME, birds && BIRDS_NAME].filter(Boolean);
   const lista = (nombres) => nombres.map((nombre, i) => [i === 0 ? '' : i === nombres.length - 1 ? ' y ' : ', ', b(nombre)]);
   const SECCIONES = TODAS.filter((s) => (s.id !== 'crucigramas' || crucigramas) && (s.id !== 'clasicos' || clasicos));
   // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
@@ -71,7 +73,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on(TORRES) ? [] : TORRES_NAME, on('classics') ? [on('draw') ? [] : 'Dibuja y adivina', on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on(TORRES) ? [] : TORRES_NAME, on(BIRDS) ? [] : BIRDS_NAME, on('classics') ? [on('draw') ? [] : 'Dibuja y adivina', on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */

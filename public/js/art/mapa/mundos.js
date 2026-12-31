@@ -12,6 +12,7 @@ const WORLDS = {
   crosswords: { line: 'Palabras escondidas en mapas', edge: '#FFC25C', fill: '#17606A', lip: '#0A343B' },
   classics: { line: 'Dibujo, cartas y ajedrez', edge: '#FFAA98', fill: '#8A2148', lip: '#4A0C26' },
   torres: { line: 'Cartas, torres y cálculo', edge: '#7FE3D0', fill: '#14528A', lip: '#0A2F54' },
+  birds: { line: 'Tablas a golpe de tirachinas', edge: '#A9E86A', fill: '#7A3312', lip: '#421803' },
   /* más mundos */
 };
 export const worldOf = (id) => WORLDS[id] ?? { line: '', edge: '#C3C9F5', fill: '#2B2F8C', lip: '#15174E' };

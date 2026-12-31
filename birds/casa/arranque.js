@@ -1,0 +1,31 @@
+// Multiplica Birds en la web · se engancha al juego SIN tocarlo: por el aviso «qa:ready» que él mismo da al final de main.js.
+import EventBus from '../src/core/EventBus.js';
+import AudioManager from '../src/core/AudioManager.js';
+import { puente, volumen } from './puente.js';
+import { prepara, rutas } from './arte.js';
+
+window.__MB_INLINE_ASSETS = rutas;      // el juego ya sabe no pedir su manifest si se lo dan (core/AssetLoader.js, fetchManifest)
+
+const escenaDe = (game) => game.scene.getScenes(true).map((s) => s.scene.key).filter((k) => k !== 'Overlay').at(-1) ?? null;
+
+EventBus.on('qa:ready', ({ game }) => {
+  prepara(game);
+  let parado = false, antes = null;
+  /** Con una ventana de la web delante, o la pestaña escondida, no se mueve ni suena nada. */
+  function pausar(si) {
+    if (si === parado) return;
+    parado = si;
+    if (si) game.pause(); else game.resume();
+    const son = AudioManager.ctx;
+    if (son) (si ? son.suspend() : son.resume()).catch(() => {});
+  }
+  // un clic mientras está parado no vuelve a encender el sonido
+  const encender = AudioManager.unlock.bind(AudioManager);
+  AudioManager.unlock = () => { if (!parado) encender(); };
+  setInterval(() => { const ahora = escenaDe(game); if (ahora !== antes) puente.escena(antes = ahora); }, 200);
+  puente.listo({
+    pausar,
+    volumen(v) { Object.assign(volumen, v); AudioManager.applyVolumes(); },
+    escena: () => escenaDe(game),
+  });
+});

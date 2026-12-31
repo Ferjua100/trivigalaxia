@@ -11,6 +11,7 @@ export const MENU_GAMES = Object.freeze([
   { id: 'crosswords', mode: 'crosswords', base: true, tags: ['solo', 'amigos', 'palabras'], inside: ['palabras', 'mapas', 'crucigrama diario', 'mensajes secretos'] },
   { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'] },
   { id: 'torres', mode: 'torres', base: false, tags: ['solo', 'calculo', 'estrategia'], inside: ['cartas', 'torres', 'cálculo mental', 'sumas', 'multiplicar'] },
+  { id: 'birds', mode: 'birds', base: false, tags: ['solo', 'calculo'], inside: ['pájaros', 'tirachinas', 'tablas', 'multiplicar', 'cálculo mental'] },
 ].map(Object.freeze));
 
 export const menuGame = (id) => MENU_GAMES.find((game) => game.id === id) ?? null;

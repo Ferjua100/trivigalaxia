@@ -1,0 +1,12 @@
+/* Multiplica Birds (docs/BIRDS.md): el marco, por dónde volver al mapa y lo que se ve si no carga. Lo de dentro es de /birds/birds.css */
+.birds { position: relative; width: 100%; height: 100dvh; padding: 0; overflow: hidden; background: #1b2a49; }
+.birds__marco { display: block; width: 100%; height: 100%; border: 0; }
+/* en un portátil, en la franja que deja libre el juego a la izquierda; sin franja, sobre el cielo, donde su menú no tiene nada */
+.birds__mapa { position: absolute; left: max(.5rem, env(safe-area-inset-left)); top: 38%; z-index: 2; display: grid; justify-items: center; gap: .1rem; width: 5rem; padding: .55rem .3rem .45rem; border: 4px solid #5d3a1a; border-radius: 1.1rem; background: #fff6e5; color: #3a1d14; font: 700 1rem var(--font-title, 'Fredoka', sans-serif); cursor: pointer; box-shadow: 0 4px 0 #5d3a1a; }
+.birds__mapa .icon { width: 2.1rem; height: 2.1rem; }
+.birds__mapa:hover { background: #fff; }
+.birds__mapa:active { transform: translateY(3px); box-shadow: 0 1px 0 #5d3a1a; }
+.birds__mapa[hidden] { display: none; }
+.birds__aviso { display: grid; place-content: center; justify-items: center; gap: 1rem; height: 100%; padding: 1rem; text-align: center; color: #fff; }
+.birds__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+@media (max-width: 40rem) { .birds__mapa { width: 4rem; font-size: .85rem; } }

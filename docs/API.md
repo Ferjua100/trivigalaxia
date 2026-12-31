@@ -47,6 +47,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 29 | [Torneo de ajedrez](#29-torneo-de-ajedrez-apichess-tournaments-y-websocket) | `/api/chess-tournaments`: `mine`, `group/:id`, ver, cambiar y borrar; mensajes `ct_…` |
 | 30 | [Emotes](#30-emotes-apiemotes) | `GET /api/emotes`, `wheel`, `seen`; se compran por `/api/shop/buy`; mandarlos en una sala, §20.2.9 |
 | 31 | [Mapa de juegos](#31-mapa-de-juegos-apigames-menu) | `/api/games-menu`: `favorites`, `visit` y `featured` («Hoy jugamos a esto», profe); aviso WS `games_featured` |
+| 32 | [Multiplica Birds](#32-multiplica-birds-apibirds) | `/api/birds/save`: traer y guardar la partida |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -755,6 +756,7 @@ claves**:
 | `questionReports` | `null` o número | preguntas que tiene por mirar quien es de profe (avisadas, o que el juego trae cambiadas después de que las tocara); a los alumnos, siempre `null` (§28) | editarla, apagarla, «Está bien» o «Vale» |
 | `emotes` | `null` u objeto | lo mismo con los emotes: `{ "ids": ["risa", "globo"], "before": true }` (§30). Si al publicarlos ya tenía veinte ganados, vienen juntos: **una** ventana | `POST /api/emotes/seen` |
 | `gamesMenu` | objeto | lo suyo del mapa de juegos: favoritos, último juego, los nuevos, el crucigrama a medias y lo que destaca su profe (§31) | — |
+| `birds` | `true` | este servidor tiene Multiplica Birds (§32) | — |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -5931,3 +5933,8 @@ Errores: 400 `validation` si no son ocho o se repite alguno · 403 `locked` si a
 
 `PUT /favorites`, `POST /visit` y, para el profe, `GET /featured` y `PUT` · `DELETE /featured/:groupId`. Se lee en `notices.gamesMenu` de `GET /api/me`.
 Formas, errores y reglas: [`docs/MAPA-JUEGOS.md`](MAPA-JUEGOS.md) §2 y §4.
+
+## 32. Multiplica Birds (`/api/birds`)
+
+`GET /save` → `{ rev, save }` y `PUT /save?rev=&writer=&seq=` → `{ rev }`, con el guardado en el cuerpo (`application/octet-stream`, con gzip o sin él). Solo con sesión, y solo la propia.
+`400` si no tiene la forma de una partida, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después, `413` si no cabe. Reglas: [`docs/BIRDS.md`](BIRDS.md) §4.

@@ -36,7 +36,7 @@ const { tables } = await import('../../public/js/online/tables-client.js');
 const { RID } = await import('../../shared/clasicos/online.js');
 
 const NONE = { packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false };
-const meta = (classics, modesOff = []) => store.set('meta', { notices: { missions: 0, crosswords: { daily: 'todo', streak: 0, sends: 0 }, classics, torres: null }, control: { ...NONE, modesOff } });
+const meta = (classics, modesOff = []) => store.set('meta', { notices: { missions: 0, crosswords: { daily: 'todo', streak: 0, sends: 0 }, classics, torres: null, birds: null }, control: { ...NONE, modesOff } });
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); games.forgetGame(); store.set('me', { id: 7 }); });
 const wait = (ms = 5) => new Promise((ok) => { setTimeout(ok, ms); });
 

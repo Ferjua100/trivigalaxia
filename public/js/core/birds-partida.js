@@ -1,0 +1,119 @@
+// TriviGalaxia — LA PARTIDA DE MULTIPLICA BIRDS, del navegador a la cuenta (docs/BIRDS.md §4).
+//
+//   const partida = await abrir(uid);        // manda lo que quedara sin enviar de esta misma cuenta y trae la del servidor
+//   partida.texto                            // el guardado (JSON) con el que arranca el juego, o null
+//   partida.guardar(texto)                   // cada vez que el juego guarda (muchas veces por minuto): se agrupa y se manda
+//   partida.enviar()                         // ya, sin esperar (al acabar un nivel)
+//   await partida.cerrar()                   // al salir de la pantalla
+//   await despedir()                         // al cerrar la sesión: un último intento, y aquí no queda nada
+//   soloDe(uid)                              // al entrar alguien: lo que hubiera de otra cuenta, fuera
+//
+// En el ordenador solo hay algo escrito mientras queda algo por mandar: sin red, o al cerrar de golpe. Lleva el número de la cuenta y se borra al llegar.
+import { PARTIDA } from '../../../shared/birds/contrato.js';
+import { api } from './api.js';
+import { saving } from './session.js';
+
+const CLAVE = 'tg:birds:pendiente';
+const ESPERA_MS = 15_000, PREPARA_MS = 1500, REINTENTO_MS = [5000, 15_000, 30_000, 60_000], KEEPALIVE = 60_000;
+
+const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
+const olvidar = () => { try { localStorage.removeItem(CLAVE); } catch { /* sin almacén */ } };
+const apuntar = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin sitio: queda en la memoria */ } };
+export const soloDe = (uid) => { const p = leer(); if (p && p.uid !== uid) olvidar(); };
+
+const alAzar = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function comprimir(texto) {
+  const claro = new Blob([texto]);
+  if (typeof CompressionStream !== 'function') return claro;
+  return new Response(claro.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+const direccion = ({ rev, writer, seq }) => `/api/birds/save?rev=${rev}&writer=${writer}&seq=${seq}`;
+const TIPO = { 'Content-Type': 'application/octet-stream' };
+const mandar = async (p, zip) => (await api.request('PUT', direccion(p), { body: new Blob([zip ?? await comprimir(p.texto)], { type: TIPO['Content-Type'] }), headers: TIPO, timeout: 20_000, silent429: true })).rev;
+/** Con estos no sirve de nada insistir: el servidor lo ha entendido y no lo quiere. */
+const definitivo = (e) => [400, 404, 409, 413].includes(e?.status);
+
+/** Lo que se quedó sin mandar de esta cuenta. true: ya no queda nada pendiente. */
+async function ponerAlDia(uid) {
+  soloDe(uid);
+  const p = leer();
+  if (!p) return true;
+  try { await mandar(p); } catch (e) { if (!definitivo(e)) return false; }      // 409: hay otra más nueva, y manda esa
+  olvidar();
+  return true;
+}
+
+let abierta = null;
+
+/** `avisos`: { alPisar() → en otro ordenador se ha guardado después, alFallar(si) → no se está pudiendo guardar } */
+export async function abrir(uid, { alPisar = () => {}, alFallar = () => {} } = {}) {
+  await abierta?.cerrar();
+  await ponerAlDia(uid);
+  const { rev, save } = await api.get('/birds/save', { timeout: 20_000 });
+  const p = { uid, rev, writer: alAzar(), seq: 0, texto: null };
+  let mandado = null, zip = null, reloj = 0, prepara = 0, enVuelo = null, fallos = 0, cerrada = false;
+  const pendiente = () => p.texto !== null && p.texto !== mandado;
+
+  function dejarDicho() { if (pendiente()) apuntar({ ...p, seq: p.seq + 1 }); }
+  async function envia() {
+    clearTimeout(reloj); reloj = 0;
+    if (enVuelo) return enVuelo;
+    if (!pendiente()) return undefined;
+    const texto = p.texto; p.seq++;
+    const este = { ...p, texto };
+    enVuelo = (async () => {
+      try {
+        p.rev = await mandar(este, zip?.texto === texto ? zip.blob : null);
+        mandado = texto; if (fallos) alFallar(false); fallos = 0;
+        if (!pendiente()) olvidar(); else if (cerrada) dejarDicho();
+      } catch (e) {
+        if (e?.status === 409) { cerrada = true; p.texto = mandado = null; olvidar(); alPisar(); return; }
+        if (definitivo(e)) { console.error('[birds] el servidor no quiere esta partida:', e.message, e.details); mandado = texto; alFallar(true); return; }
+        dejarDicho();
+        if (++fallos === 2) alFallar(true);
+        if (!cerrada) reloj = setTimeout(envia, REINTENTO_MS[Math.min(fallos, REINTENTO_MS.length) - 1]);
+      }
+    })();
+    await enVuelo; enVuelo = null;
+    if (pendiente() && !reloj && !cerrada) reloj = setTimeout(envia, ESPERA_MS);
+    return undefined;
+  }
+  /** La página se va: no hay tiempo de nada. Queda escrito aquí y, si cabe, sale con la página ya cerrada. */
+  function deGolpe() {
+    if (!pendiente()) return;
+    dejarDicho();
+    const cuerpo = zip?.texto === p.texto ? zip.blob : null;
+    if (cuerpo && cuerpo.size < KEEPALIVE && !enVuelo) fetch(direccion({ ...p, seq: ++p.seq }), { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: TIPO, body: cuerpo }).then((r) => { if (r.ok) olvidar(); }, () => {});
+  }
+  const alEsconder = () => { if (document.visibilityState === 'hidden') { dejarDicho(); envia(); } }, conRed = () => { if (fallos) envia(); };
+  addEventListener('pagehide', deGolpe); document.addEventListener('visibilitychange', alEsconder); addEventListener('online', conRed);
+
+  abierta = {
+    texto: save ? JSON.stringify(save) : null,
+    guardar(texto) {
+      if (cerrada || texto.length > PARTIDA.maxBytes) return;
+      p.texto = texto;
+      clearTimeout(prepara); prepara = setTimeout(async () => { const t = p.texto; zip = { texto: t, blob: await comprimir(t) }; }, PREPARA_MS);
+      reloj ||= setTimeout(envia, ESPERA_MS);
+    },
+    enviar: envia,
+    async cerrar() {
+      if (this !== abierta) return;
+      abierta = null; saving.delete(CLAVE); clearTimeout(prepara);
+      removeEventListener('pagehide', deGolpe); document.removeEventListener('visibilitychange', alEsconder); removeEventListener('online', conRed);
+      dejarDicho();                       // por si no llega: se mandará al volver a entrar
+      if (enVuelo) await enVuelo;
+      cerrada = true;
+      await envia();
+      clearTimeout(reloj);
+    },
+  };
+  saving.add(CLAVE);
+  return abierta;
+}
+
+/** Antes de cerrar la sesión: lo que quede se manda si se puede, y en este ordenador no queda nada. */
+export async function despedir() {
+  await Promise.race([(async () => { await abierta?.cerrar(); const p = leer(); if (p) await mandar(p); })().catch(() => {}), new Promise((r) => { setTimeout(r, 6000); })]);
+  abierta = null; olvidar();
+}

@@ -16,11 +16,11 @@ async function monta(t) {
   assert.equal((await nora.client.post('/api/groups/join', { code: group.code })).status, 200);
   await sendHomework(srv, profe, group);
   /** Entra ya con el día nuevo visto, y con `n` juegos. */
-  const entra = async (who, ruta = '#/juegos', { n = 4, ...opts } = {}) => {
+  const entra = async (who, ruta = '#/juegos', { n = 5, ...opts } = {}) => {
     const page = await abrir(t, srv, who, '#/privacidad', { ...PC, ...opts }); if (!page) return null;
     page.setDefaultTimeout(20_000);
     await page.addInitScript((id) => { try { localStorage.setItem('tg:inicio:dia', JSON.stringify({ [id]: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()) })); } catch { /* about:blank */ } }, who.id);
-    if (n > 4) await conMas(page.context(), MORE.slice(0, n - 4));
+    if (n > 5) await conMas(page.context(), MORE.slice(0, n - 5));
     await page.goto('about:blank'); await page.goto(`${srv.url}/${ruta}`);
     page.mapa = async () => { await page.waitForFunction(() => document.querySelector('.mj-mundo') && !document.querySelector('#view[aria-busy]')); await page.waitForFunction(() => [...document.querySelectorAll('.mj-mundo__arte')].every((a) => a.firstChild)); await page.waitForTimeout(400); };
     page.foco = () => page.evaluate(() => document.activeElement?.dataset.focusKey);
@@ -56,11 +56,11 @@ const estorbos = (page) => page.evaluate(() => {
   return out;
 });
 
-test('cabe entero y sin pisarse en los cuatro portátiles, la tableta y el móvil, con 3, 4 y 14 juegos', OPTS, async (t) => {
+test('cabe entero y sin pisarse en los cuatro portátiles, la tableta y el móvil, con 3, 4, 5 y 14 juegos', { ...OPTS, timeout: 180_000 }, async (t) => {
   const { srv, profe, group, nora, entra } = await monta(t);
   assert.equal((await profe.client.put(`/api/games-menu/featured/${group.id}`, { gameId: 'classics' })).status, 200);
-  for (const n of [3, 4, 14]) {
-    srv.services.control.update(null, { modes: { torres: n > 3 } });
+  for (const n of [3, 4, 5, 14]) {
+    srv.services.control.update(null, { modes: { torres: n > 3, birds: n > 4 } });
     const page = await entra(nora, '#/juegos', { n }); if (!page) return;
     assert.equal(await page.locator('.mj-mundo').count(), n);
     assert.equal(await page.locator('.mj-filtros').isVisible(), n === 14, 'los filtros, desde seis'); assert.equal(await page.getByRole('button', { name: 'Buscar' }).isVisible(), n === 14, 'la lupa, desde diez');

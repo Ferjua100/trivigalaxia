@@ -237,7 +237,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | tiempo real | 300–399 |
 | extras | 400–499 |
 | Camino de niveles | 500–599 |
-| avisos y cambios de preguntas, mapa de juegos (680) | 600–699 |
+| avisos y cambios de preguntas, mapa de juegos (680), Multiplica Birds (690) | 600–699 |
 
 ## 5. Convenciones obligatorias
 
@@ -891,6 +891,12 @@ fuera de la tienda.
 | `class_featured_games` | `group_id` | «Hoy jugamos a esto»: `game_id`, `last_day` (incluido), `set_at` | `gamesMenu` |
 
 Lo de cada jugador va en `user_kv` (`games:menu`) y el día en que llega un juego, en `app_kv` (`games:arrived`).
+
+### Multiplica Birds (migración `690_birds`, `docs/BIRDS.md` §4)
+
+| Tabla | Clave | Contenido | Servicio |
+|---|---|---|---|
+| `birds_saves` | `user_id` | el guardado del juego: `save` (JSON) y su `version`; `rev`, `writer` y `seq`, para no pisar una partida más nueva | `birds` |
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 

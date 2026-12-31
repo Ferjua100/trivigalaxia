@@ -14,6 +14,8 @@
     "validate:packs": "node tools/validate-packs.mjs",
     "validate:dibuja": "node tools/validar-dibuja.mjs",
     "torres:juntar": "node tools/torres/juntar.mjs",
+    "birds:traer": "node tools/birds/traer.mjs",
+    "birds:juntar": "node tools/birds/juntar.mjs",
     "test:unit": "node --test --test-concurrency=1 \"tests/unit/*.test.js\"",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/*.test.js\""
   },

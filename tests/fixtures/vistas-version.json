@@ -1,5 +1,5 @@
 {
-  "version": "20",
+  "version": "21",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -149,6 +149,7 @@
     "/js/core/access.js": ["OPEN_BY_TEACHER","isMine","playablePacks"],
     "/js/core/api.js": ["ApiError","api","probe","request"],
     "/js/core/art.js": ["art","isArtIcon","loadArt","safeArt"],
+    "/js/core/birds-partida.js": ["abrir","despedir","soloDe"],
     "/js/core/control.js": ["control","offReason","onControl","onPacksChanged","packsChanged"],
     "/js/core/dom.js": ["EASE","animate","append","centerOf","clamp","clear","countUp","cx","flushEntrances","fmtCompact","fmtDuration","fmtNumber","fmtOrdinal","fmtPercent","fmtSigned","fmtTime","focusables","frag","fx","h","lerp","listText","mount","nextFrame","on","pick","plural","rand","reducedMotion","s","toNode","uid","useCss","wait"],
     "/js/core/fallback.js": ["errorView","notFoundView","placeholderView"],
@@ -159,7 +160,7 @@
     "/js/core/maps.js": ["isMapSrc","keepMap","loadMap","mapNow","preloadMaps"],
     "/js/core/router.js": ["createRouter","router"],
     "/js/core/routes.js": ["NAV_ITEMS","ROUTES","registerRoutes"],
-    "/js/core/session.js": ["session"],
+    "/js/core/session.js": ["saving","session"],
     "/js/core/settings.js": ["SETTING_KEYS","settings","soundsWanted"],
     "/js/core/sounds-wanted.js": ["soundsWanted"],
     "/js/core/store.js": ["PREF_DEFAULTS","createStore","prefs","store"],
@@ -241,6 +242,7 @@
     "/js/ui/viewer.js": ["closePicture","openViewer"],
     "/js/ui/write.js": ["WriteBox"],
     "/shared/assignments.js": ["ASSIGNMENTS","CALC_OPS","CONCEPTS","PUBLIC_FIELDS","SETTLED_DAYS","STOP_KINDS","SUBGROUP_NAMES","charsOf","conceptCounts","goalOf","isBlind","isBlindStop","isFast","isLoadedName","isPlural","minutesOf","placeOf","publicAssignment","questionSeconds","shortSubject","shownMinutes","stageOf","stopBlind","stopLabel","titleOf","whenOf"],
+    "/shared/birds/contrato.js": ["BIRDS","BIRDS_NAME","CONTRATO","FIJO","PAQUETE","PARTIDA","SECCIONES","TOPES","problema"],
     "/shared/card-order.js": ["cardOrder"],
     "/shared/catalog.js": ["AVATARS","CATALOG","DEFAULT_EQUIPPED","FRAMES","RARITIES","THEMES","TITLES","findItem"],
     "/shared/clasicos/ajedrez/aprender.js": ["STEP_KINDS","guardsOf","hintsOf","isMate","isStalemate","openStep","solves","tryStep"],

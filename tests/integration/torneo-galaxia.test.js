@@ -430,7 +430,9 @@ test('dos seguidas en blanco y sin tocar nada: su luz va con la del equipo hasta
     await until(() => seen().teams[0].marks.lead.length === i + 1, 'se corrige');
     assert.deepEqual([seen().waiting, seen().away, marksOf(room)[a.cup][0]], [waiting, [], lead], `la ${i + 1}`);
   }
-  await round(room, 3, (kid) => kid.t !== a.lead);
+  // A quien no se espera se le puede cerrar la pregunta si contesta después que el resto: aquí contesta en primer lugar
+  await answer(room, 3, (kid) => (kid.t === a.lead ? false : null));
+  await round(room, 3, (kid) => (kid.t === a.lead ? null : true));
   await until(() => seen().teams[0].marks.lead.length === 4, 'se corrige');
   assert.deepEqual([seen().waiting, marksOf(room)[a.cup][0]], [[], '0010']);
 });

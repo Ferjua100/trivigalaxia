@@ -3,6 +3,7 @@
 //   &vel=6      cuántas veces más deprisa (1, como de verdad)            &vueltas=3    cuántos torneos seguidos («Otro torneo» solo)
 //   &paso=ronda quieto en una pantalla; sin nombre bueno, sale la lista  &nombres=largos   todos de 16 letras
 //   &desde=semis  empieza ahí y sigue
+//   &galaxia=on|part|skip|people|cups|time   con la Copa Galaxia: sus pasos, y lo que dice de ella la barra. Sin eso, salen solo si se piden por su nombre
 //   &quieto=1 (menos movimiento) · &letra=grande · &contraste=alto · &voz=1 (sonido y voz) · &panel=1 la pestaña de crear
 // En la consola: guion.pasos, guion.ir('final'), guion.pedido (lo último que ha pedido el profe).
 import { h, mount } from '/js/core/dom.js';
@@ -34,9 +35,12 @@ function small(count) {
   const step = { kind: 'cup', n: 1, of: 2, name: 'semis', special: null, draw: null }, duels = fresh(cups.flatMap(({ id, semis }) => semis.map((duel) => ({ id: duel.id, who: duel.who, cup: id, passes: 1 })))), finals = cups.map(({ id, final }) => ({ id: 'gf', who: final, cup: id, passes: 1, over: false, won: null, how: null }));
   const stars = FIGURES.ballena.points.map(() => []); ids.forEach((id, i) => stars[(i * 7) % stars.length].push(id));
   const last = { cups: cupsAt(2), duels: finals };
+  // la Copa Galaxia (§24.2): con menos de ocho no hay; hasta once, dos equipos
+  const leads = cups.map(({ final }) => final[0]), rest = ids.filter((id) => !leads.includes(id)), teams = count < 8 ? null : cups.map(({ id }, i) => ({ cup: id, lead: leads[i], instead: null, who: rest.filter((_, k) => k % cups.length === i) }));
   return { people: { ...big.people, people: big.people.people.slice(0, count) }, league, finals: cups.map(({ id, final }) => ({ cup: id, who: final })),
+    teams,
     ending: { ...big.ending, stars, mentions: big.ending.mentions.slice(0, count), cups: cups.map(({ id, final }) => ({ cup: id, who: final[0], rivals: final.slice(1) })) },
-    phases: { ...phases, vs: { ...phases.vs, duels: fresh(league[1]) }, duels: { ...phases.duels, duels: fresh(league[0]) }, recap: { ...phases.recap, duels: league[1].map((duel) => ({ ...duel, over: true, won: null, how: null })) }, cups: { ...phases.cups, cups: cupsAt(0) }, semis: { ...phases.semis, step, duels, cups: cupsAt(1) }, 'cup-recap': { ...phases['cup-recap'], step, duels: duels.map((duel) => ({ ...duel, over: true, won: [duel.who[0]] })), cups: cupsAt(2) }, fans: { ...phases.fans, cups: cupsAt(2) }, 'final-vs': { ...phases['final-vs'], ...last }, final: { ...phases.final, ...last }, ceremony: { ...phases.ceremony, ...last } } };
+    phases: { ...phases, vs: { ...phases.vs, duels: fresh(league[1]) }, duels: { ...phases.duels, duels: fresh(league[0]) }, recap: { ...phases.recap, duels: league[1].map((duel) => ({ ...duel, over: true, won: null, how: null })) }, cups: { ...phases.cups, cups: cupsAt(0) }, semis: { ...phases.semis, step, duels, cups: cupsAt(1) }, 'cup-recap': { ...phases['cup-recap'], step, duels: duels.map((duel) => ({ ...duel, over: true, won: [duel.who[0]] })), cups: cupsAt(2) }, fans: { ...phases.fans, cups: cupsAt(2) }, 'final-vs': { ...phases['final-vs'], ...last }, final: { ...phases.final, ...last }, ceremony: { ...phases.ceremony, ...last }, teams: { ...phases.teams, galaxy: { teams } }, galaxy: { ...phases.galaxy, galaxy: { teams } } } };
 }
 const T = n < 16 ? small(n) : tournamentOf(n), P = T.phases, people = T.people.people.map((person, i) => (q.get('nombres') === 'largos' ? { ...person, name: LONG[i % LONG.length] } : person));
 const league = (r, special, draw = null) => ({ step: { ...P.vs.step, n: r, of: 3, special, draw }, sky: { ...P.vs.sky, points: r === 1 ? [] : P.recap.sky.points.slice(0, r * 4) }, duels: T.league[r - 1].map((duel) => ({ ...duel, over: false, won: null, how: null })) });
@@ -46,19 +50,21 @@ const round = (r, special, draw, id) => { const base = league(r, special, draw);
 const cupRound = (name, i, open, closed) => [[`vs-${name}`, { ...open, phase: 'vs', step: cupStep(name, i), duels: open.duels.map((duel) => ({ ...duel, over: false, won: null })) }, 6000], [name, { ...open, phase: 'duels', step: cupStep(name, i), duels: open.duels.map((duel) => ({ ...duel, over: false, won: null })) }, null], [`${name}-pasan`, { ...closed, step: cupStep(name, i), duels: over(open.duels) }, 10000]];
 const quarters = P.semis.cups.some((cup) => cup.rounds.length > 1), before = quarters ? P.semis.cups.map((cup) => ({ ...cup, rounds: cup.rounds.slice(0, 1) })) : null;
 const opened = before && { ...P.semis, cups: before.map((cup) => ({ ...cup, rounds: cup.rounds.map(({ name, duels }) => ({ name, duels: duels.map((duel) => ({ ...duel, won: null })) })) })), duels: before.flatMap((cup) => cup.rounds[0].duels.map((duel) => ({ id: duel.id, who: duel.who, cup: cup.id, passes: 1, over: false, won: null, how: null }))) };
-const E = T.ending, blank = { ...E, shape: null, stage: null, colors: [], stars: [], cups: [], mentions: [] }, drawn = { ...E, cups: [], mentions: [] };
-const pages = Math.ceil(E.mentions.length / 3), scenes = [['telon', 8000, blank], ['cielo', 22000, drawn], ...E.cups.map((_, i) => ['copa', 15000, { ...drawn, cups: E.cups.slice(0, i + 1) }, i]), ...Array.from({ length: pages }, (_, i) => ['momentos', 6000, { ...E, mentions: E.mentions.slice(0, 3 * (i + 1)) }, i]), ['aplauso', 10000, E]];
+const GALAXIA = ['equipos', 'copa-galaxia', 'galaxia'], teams = q.has('galaxia') || GALAXIA.includes(fixed) ? T.teams : null;      // sin pedirla, el torneo es el de siempre
+const E = teams ? { ...T.ending, galaxy: teams[0] } : T.ending, blank = { ...T.ending, shape: null, stage: null, colors: [], stars: [], cups: [], mentions: [] }, drawn = { ...T.ending, cups: [], mentions: [] };
+const pages = Math.ceil(E.mentions.length / 3), scenes = [['telon', 8000, blank], ['cielo', 22000, drawn], ...E.cups.map((_, i) => ['copa', 15000, { ...drawn, cups: E.cups.slice(0, i + 1) }, i]), ...(teams ? [['galaxia', 15000, { ...E, mentions: [] }]] : []), ...Array.from({ length: pages }, (_, i) => ['momentos', 6000, { ...E, mentions: E.mentions.slice(0, 3 * (i + 1)) }, i]), ['aplauso', 10000, E]];
 const steps = [['espera', { ...P.lobby, locked: false }, 12000], ['como', P.intro, 14000], ...round(1, null, null, ''), ...round(2, 'eclipse', { cards: CARDS, pick: 1 }, '-eclipse'), ...round(2, 'dos-rumbos', { cards: ['dos-rumbos', 'manos'], pick: 0 }, '-rumbos'), ...round(3, 'puente', null, '-puente'), ['reparto', { ...P.cups, phase: 'cups' }, 20000],
-  ...(opened ? cupRound('cuartos', 1, opened, { ...P.recap, cups: before }) : []), ...cupRound('semis', quarters ? 2 : 1, P.semis, P['cup-recap']), ['fans', P.fans, 12000], ['presenta', { ...P['final-vs'], duels: P['final-vs'].duels.map((duel, i) => ({ ...duel, how: Object.fromEntries(duel.who.map((id, k) => [id, ['comeback', 'tie', 'all-lights', 'steady'][(i + k) % 4]])) })) }, Math.max(6000, 3000 * T.finals.length + 1000)], ['final', P.final, null],
+  ...(opened ? cupRound('cuartos', 1, opened, { ...P.recap, cups: before }) : []), ...cupRound('semis', quarters ? 2 : 1, P.semis, P['cup-recap']), ['fans', P.fans, 12000], ['presenta', { ...P['final-vs'], duels: P['final-vs'].duels.map((duel, i) => ({ ...duel, how: Object.fromEntries(duel.who.map((id, k) => [id, ['comeback', 'tie', 'all-lights', 'steady'][(i + k) % 4]])) })) }, Math.max(6000, 3000 * T.finals.length + 1000)], ['final', P.final, null], ...(teams ? [['equipos', P.teams, 15000], ['copa-galaxia', P.galaxy, null]] : []),
   ...scenes.map(([id, ms, ending, page = 0], i) => [`${id === 'cielo' ? 'dibujo' : id}${page ? `-${page + 1}` : ''}`, { ...P.ceremony, cups: P.fans.cups, duels: P.final.duels, scene: { id, i, of: scenes.length, page }, ending }, ms]), ['fin', { ...P.ceremony, phase: 'finished', scene: null, ending: E }, 12000]];
 
 /* ------------------------------------------------------------------ */
 /* el cliente y el contexto, de mentira                                 */
 /* ------------------------------------------------------------------ */
 const heard = new Map(), emit = (type, ...args) => { for (const fn of heard.get(type) ?? []) fn(...args); }, names = new Map(people.map((person) => [person.id, person]));
+let galaxy = q.get('galaxia');
 let state = null, here = [], at = -1, timer = 0, lights = 0, seq = 1, turns = Number(q.get('vueltas') ?? 1), locked = false, until = null, pausedAt = null;
 const guion = window.guion = { pasos: steps.map(([id]) => id), pedido: null, ir: (id) => go(steps.findIndex((step) => step[0] === id)), get torneos() { return Number(q.get('vueltas') ?? 1) - turns; }, get acabado() { return turns <= 0; } };
-const mine = (id) => ({ id: null, userId: 90, role: 'host', status: 'idle', host: { needsHelp: id.startsWith('ronda') ? ['t2', 't4'] : [], endsAt: Date.now() + 17 * 60_000, until, suggest: id === 'cielo' ? 'shorter' : id === 'semis' ? 'final' : null, shorterEndsAt: /^(ronda|vs|cielo)$/.test(id) ? Date.now() + 14 * 60_000 : null, batches: 3, fill: id === 'espera' ? 3 : null, reportId: id === 'fin' ? 12 : null } });
+const mine = (id) => ({ id: null, userId: 90, role: 'host', status: 'idle', host: { needsHelp: id.startsWith('ronda') ? ['t2', 't4'] : [], endsAt: Date.now() + 17 * 60_000, until, suggest: id === 'cielo' ? 'shorter' : id === 'semis' ? 'final' : null, shorterEndsAt: /^(ronda|vs|cielo)$/.test(id) ? Date.now() + 14 * 60_000 : null, batches: 3, fill: id === 'espera' ? 3 : null, reportId: id === 'fin' ? 12 : null, ...(galaxy && { galaxy }) } });
 function put(change) { state = { ...state, seq: seq += 1, tour: { ...state.tour, ...change } }; emit('state', state, state); }
 const later = (fn, ms) => { timer = setTimeout(function run() { if (pausedAt !== null) { timer = setTimeout(run, 100); return; } fn(); }, ms); };
 function go(i) {
@@ -75,6 +81,7 @@ function go(i) {
   if (id === 'espera' && !still) { const each = span * 0.8 / people.length; const come = (k) => { if (k > people.length) { later(() => go(at + 1), span * 0.2); return; } here = people.slice(0, k); emit('people', here); later(() => come(k + 1), each); }; come(1); return; }
   if (tour.phase === 'duels') { duels(still); return; }
   if (id === 'final') { final(still); return; }
+  if (id === 'copa-galaxia') { final(still, teams); return; }
   if (!still) later(() => go(at + 1), span);
 }
 /** Los duelos avanzan cada uno a su paso; cada vez que acaba uno llega un estado, como de verdad. */
@@ -93,20 +100,21 @@ function duels(still) {
   };
   if (still) beat(); else later(beat, 3000 / speed);
 }
-/** La Gran Final: cinco preguntas y, si hay dos copas o más, un desempate. */
+/** La Gran Final o, con `teams`, la Copa Galaxia: cinco preguntas y, si hay dos copas o más, un desempate. Con &falta=1, quien lleva el segundo equipo no está. */
 const { room: SAMPLE } = EXAMPLES.messages.to_watch, FALSE = { t: 'truefalse', q: 'Las ballenas respiran por las branquias, como los peces.', options: null, packId: 'animales' };
-function final(still) {
-  const finals = T.finals, ids = finals.flatMap(({ who }) => who), seat = new Map(ids.map((id, i) => [id, `p${i + 1}`])), marks = Object.fromEntries(ids.map((id) => [seat.get(id), []]));
+function final(still, crews = null) {
+  const finals = T.finals, ids = crews ? crews.map(({ lead }) => lead) : finals.flatMap(({ who }) => who), crewMarks = crews?.map(() => []), seat = new Map(ids.map((id, i) => [id, `p${i + 1}`])), marks = Object.fromEntries(ids.map((id) => [seat.get(id), []]));
   const players = ids.map((id) => ({ id: seat.get(id), name: names.get(id).name, equipped: names.get(id).equipped, connected: true, answered: false }));
   const show = (phase, i, ms, tie = null) => {
     const now = Date.now(), question = i % 2 ? { ...SAMPLE.round.question, ...FALSE, id: `x${i}` } : { ...SAMPLE.round.question, id: `x${i}` }, reveal = phase === 'reveal', worth = (list) => list.reduce((sum, on, k) => sum + (on ? (k === 4 ? 2 : 1) : 0), 0);
     emit('watch', { t: 'to_watch', room: { ...SAMPLE, phase, phaseStartedAt: now, phaseEndsAt: now + (still ? ms : ms / speed), phaseDurationMs: still ? ms : ms / speed, paused: false, players,
       round: phase === 'countdown' ? null : { index: i, total: 5, question, answeredIds: [], ...(reveal && (i % 2 ? { correctAnswer: false, explanation: 'Las ballenas son mamíferos: suben a la superficie a respirar aire con sus pulmones.' } : { correctAnswer: 0, explanation: SAMPLE.round.explanation })) },
-      duel: { ...SAMPLE.duel, questions: 5, marks: structuredClone(marks), lights: Object.fromEntries(Object.entries(marks).map(([id, list]) => [id, worth(list)])), tie, finals: finals.map(({ cup, who }) => ({ cup, who: who.map((id) => seat.get(id)) })), crowd: reveal ? { lights: people.length - ids.length < 6 ? null : 9 * (i + 1), bar: 0.17 * (i + 1) } : null } } });
+      duel: { ...SAMPLE.duel, questions: 5, marks: structuredClone(marks), lights: Object.fromEntries(Object.entries(marks).map(([id, list]) => [id, worth(list)])), tie, finals: finals.map(({ cup, who }) => ({ cup, who: who.map((id) => seat.get(id)) })), crowd: reveal ? { lights: people.length - ids.length < 6 ? null : 9 * (i + 1), bar: 0.17 * (i + 1) } : null,
+        ...(crews && { id: 'cg', rule: 'galaxy', finals: null, crowd: null, team: null, ...(q.has('falta') && { away: ['p2'], waiting: ['p2'] }), teams: crews.map(({ cup }, k) => ({ cup, lead: `p${k + 1}`, marks: { lead: [...marks[`p${k + 1}`]], crew: [...crewMarks[k]] } })) }) } } });
   };
-  const light = (i) => ids.forEach((id, k) => marks[seat.get(id)].push(i === 0 ? 1 : (k + i) % 3 ? 1 : 0));
-  if (still) { const upTo = Number(q.get('pregunta') ?? 4); for (let i = 0; i < upTo - 1; i++) light(i); if (q.has('corregida')) light(upTo - 1); show(q.has('cuenta') ? 'countdown' : q.has('corregida') ? 'reveal' : 'question', upTo - 1, 20000, q.has('desempate') ? { n: 1, who: [seat.get(ids[0]), seat.get(ids[1])] } : null); return; }
-  const tie = { n: 1, who: [seat.get(ids[0]), seat.get(ids[1])] };
+  const light = (i) => { ids.forEach((id, k) => marks[seat.get(id)].push(i === 0 ? 1 : (k + i) % 3 ? 1 : 0)); crewMarks?.forEach((list, k) => list.push((k + 2 * i) % 4 ? 1 : 0)); };
+  if (still) { const upTo = Number(q.get('pregunta') ?? 4); for (let i = 0; i < upTo - 1; i++) light(i); if (q.has('corregida')) light(upTo - 1); show(q.has('cuenta') ? 'countdown' : q.has('corregida') ? 'reveal' : 'question', upTo - 1, 20000, q.has('desempate') ? { n: 1, who: ids.slice(0, q.has('tres') ? 3 : 2).map((id) => seat.get(id)) } : null); return; }
+  const tie = { n: 1, who: ids.slice(0, q.has('tres') ? 3 : 2).map((id) => seat.get(id)) };
   const ask = (i) => { show('question', i, 12000, i === 5 ? tie : null); later(() => { if (i < 5) light(i); show('reveal', i, 6000, i === 5 ? tie : null); later(() => (i === 5 ? go(at + 1) : ask(i + 1)), 6000 / speed); }, 12000 / speed); };
   show('countdown', 0, 3000); later(() => ask(0), 3000 / speed);
 }
@@ -123,6 +131,7 @@ const client = {
     if (action === 'start' || what === 'next' || what === 'final' || what === 'end') go(what === 'final' ? guion.pasos.indexOf('fans') : what === 'end' ? guion.pasos.indexOf('telon') : at + 1);
     else if (what === 'pause' || what === 'hush') { pausedAt = Date.now(); put({ paused: { by: what === 'pause' ? 'host' : 'hush', at: pausedAt } }); }
     else if (what === 'resume') { const ms = Date.now() - pausedAt; pausedAt = null; put({ paused: null, restart: null, phaseEndsAt: state.tour.phaseEndsAt && state.tour.phaseEndsAt + ms }); }
+    else if (what === 'galaxy') { galaxy = data.on ? 'on' : 'skip'; state.you = mine(steps[at][0]); put({}); }
     else if (what === 'lock') { locked = data.on; put({ locked }); }
     else if (what === 'until') { until = data.at; state.you = mine(steps[at][0]); put({}); }
     else if (action === 'again') { turns += 1; go(0); }

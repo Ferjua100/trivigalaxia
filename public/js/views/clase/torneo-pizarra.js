@@ -4,7 +4,8 @@
 // `to_host`. Aquí: conseguir el sitio (recarga, otra pestaña), qué pantalla toca, los mandos, la voz, la pausa, la reconexión y los avisos finales.
 //   clase/torneo/crear.js     la pestaña de crear y «Cambiar el torneo»        espera.js   la sala de espera
 //   rondas.js  copas.js       cómo va, carta, duelos, cielo · reparto, cuadro  final.js    presentación y Gran Final
-//   ceremonia.js              escenas, foto final y final                      barra.js    los mandos
+//   galaxia.js                los equipos y las preguntas de la Copa Galaxia   ceremonia.js  escenas, foto final y final
+//   barra.js                  los mandos
 // Los sorteos, las reglas y la ceremonia salen de ui/torneo/escenas.js con size: 'pizarra'.
 import { h, mount, fx, animate, useCss } from '/js/core/dom.js';
 import { prefs } from '/js/core/store.js';
@@ -23,6 +24,7 @@ import { silencioEl } from '/js/art/torneo/rondas.js';
 import { Carta, Cielo, ComoVa, Ronda } from './torneo/rondas.js';
 import { Cuadro, Fans, Reparto } from './torneo/copas.js';
 import { GranFinal, Presenta } from './torneo/final.js';
+import { CopaGalaxia, Equipos } from './torneo/galaxia.js';
 import { Ceremonia, Fin } from './torneo/ceremonia.js';
 import { conAspecto } from './torneo/comun.js';
 import { opcionesDe } from './torneo/crear.js';
@@ -30,7 +32,7 @@ import { opcionesDe } from './torneo/crear.js';
 const HOST_GRACE_MIN = TIMINGS.hostGoneMs / 60_000, TICK_MS = 200, FEW_DUELS = 2;
 const cleanCode = (text) => [...String(text ?? '').toUpperCase()].filter((letter) => ROOM.codeAlphabet.includes(letter)).join('').slice(0, ROOM.codeLength);
 const useBoard = () => Promise.all([useScenes(), ...['/css/views/clase.css', '/css/views/torneo-pizarra.css'].map(useCss)]).then(() => soloHoja('/css/views/torneo-pizarra.css'));
-const MUSIC = { lobby: 'menu', intro: 'menu', final: 'jefe', ceremony: 'victoria', finished: 'menu' };
+const MUSIC = { lobby: 'menu', intro: 'menu', final: 'jefe', galaxy: 'jefe', ceremony: 'victoria', finished: 'menu' };
 
 /** `client`: tournaments, o uno de mentira con lo mismo (public/dev/torneo-guion.js). */
 export function Pizarra(ctx, client = tournaments) {
@@ -115,6 +117,8 @@ export function Pizarra(ctx, client = tournaments) {
     if (phase === 'final') return ['final', GranFinal];
     if (phase === 'finished') return [`finished:${leg.n}`, Fin];
     if (phase === 'ceremony') return [`ceremony:${scene?.i}:${scene?.page}`, scene ? Ceremonia : null];
+    if (phase === 'teams') return [`teams:${leg.n}`, Equipos];         // antes que la final: `step` sigue siendo el suyo
+    if (phase === 'galaxy') return [`galaxy:${leg.n}`, CopaGalaxia];
     if (step.kind === 'final') return ['presenta', Presenta];
     // con pocos duelos en marcha, el cielo: así no se ve quién falta por acabar
     if ((phase === 'duels' && running() <= FEW_DUELS) || (phase === 'recap' && step.kind === 'league')) return [`sky:${round}:${sky.points.length}`, Cielo];
@@ -239,7 +243,7 @@ export function Pizarra(ctx, client = tournaments) {
     if (you.role !== 'host') { leaving = true; ctx.navigate('/torneo/:code', { params: { code }, replace: true }); return; }
     lost = null;
     const phase = `${tour.phase}:${tour.step?.kind}:${tour.step?.n}:${tour.step?.name}`;
-    if (phase !== phaseSeen) { phaseSeen = phase; live = null; if (tour.phase === 'final' || tour.phase === 'lobby') env.watched = null; if (tour.phase === 'lobby') env.memo = {}; ctx.music.play(MUSIC[tour.phase] ?? 'juego'); }
+    if (phase !== phaseSeen) { phaseSeen = phase; live = null; if (['final', 'teams', 'lobby'].includes(tour.phase)) env.watched = null; if (tour.phase === 'lobby') env.memo = {}; ctx.music.play(MUSIC[tour.phase] ?? 'juego'); }
     paint(); paintCover(); paintBack();
   }
   ctx.onCleanup(client.on('state', onState));

@@ -210,6 +210,18 @@ for (const name of ['trivial', 'crucigramas', 'viaje']) {
 const settings = (page, more) => page.evaluate(async (m) => { const { store } = await import('/js/core/store.js'); store.set('me', { ...store.get('me'), settings: { ...store.get('me').settings, ...m } }); }, more);
 const hears = (page) => page.evaluate(async () => { const { sfx } = await import('/js/audio/sfx.js'), play = sfx.play; window.suena = []; sfx.play = (id, o) => { if (id === 'emote') window.suena.push([o.em, o.volume]); return play.call(sfx, id, o); }; });
 
+test('en la espera, quien manda puede sacar a alguien: el botón de sus emotes no tapa el otro', OPTS, async (t) => {
+  for (const name of Object.keys(families)) {
+    const family = families[name], srv = await family.start(), people = await family.people(srv, 3), [leo] = people; t.after(() => srv.close());
+    const code = await family.open(srv, people), page = await enter(t, srv, leo, name, code); if (!page) return;
+    await page.waitForSelector('.emote-quien:visible');
+    const under = await page.evaluate(() => [...document.querySelectorAll(':has(> .emote-quien) :is(button, a[href])')].filter((b) => !b.matches('.emote-quien') && b.getClientRects().length)
+      .map((b) => { const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [b.getAttribute('aria-label'), b.contains(at)]; }));
+    assert.equal(under.length, 2, `${name}: ${JSON.stringify(under)}`); assert.ok(under.every(([, ok]) => ok), `${name}: ${JSON.stringify(under)}`);
+    await page.context().close(); await srv.close();
+  }
+});
+
 test('los ajustes: Quietos, No verlos y sin sonido. Lo mío se ve siempre', OPTS, async (t) => {
   const s = await stage(t, 'trivial', { how: 'open', opts: { reducedMotion: 'no-preference' } });
   if (!s) return;

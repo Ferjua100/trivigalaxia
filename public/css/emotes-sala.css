@@ -100,7 +100,7 @@
 
 /* ── no ver los de alguien: se toca su ficha entera; si ya no se ven, lo dice un altavoz tachado ── */
 .cruc-puesto, .tb-vic__row, .podium__col, .lboard__row { position: relative; }
-.emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; }
+.emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; } :has(> .emote-quien) :is(button, a[href]):not(.emote-quien) { z-index: 2; }      /* «Sacar» y lo demás de la ficha, por encima */
 .emote-quien:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } .emote-quien:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .emote-quien > i { position: absolute; right: -.2rem; bottom: -.2rem; display: none; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1D1747; box-shadow: 0 0 0 2px #fff; } .emote-quien.es-mudo > i { display: grid; }
 

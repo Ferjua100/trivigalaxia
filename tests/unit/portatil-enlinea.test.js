@@ -32,7 +32,7 @@ const hidden = (page, wanted) => page.evaluate((list) => {
     const nodes = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
     if (!nodes.length) bad.push(`${sel}: no está`);
     for (const e of nodes) {
-      const r = e.getBoundingClientRect(), what = `${sel} «${e.textContent.trim().slice(0, 24)}»`, at = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.bottom - Math.min(8, r.height / 2)));
+      const r = e.getBoundingClientRect(), what = `${sel} «${e.textContent.trim().slice(0, 24)}»`, at = document.elementsFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.bottom - Math.min(8, r.height / 2))).find((n) => !n.matches('.emote-quien'));      // el botón de «No ver los emotes de…» va encima, pero no se ve
       if (r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) bad.push(`${what}: fuera (${Math.round(r.top)}-${Math.round(r.bottom)} de ${innerHeight})`);
       else if (!at || !(e.contains(at) || at.contains(e))) bad.push(`${what}: tapado por ${at?.className}`);
     }

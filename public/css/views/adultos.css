@@ -225,8 +225,8 @@
 .adultos-facts--compact { gap: .6rem; }
 .adultos-facts--compact .adultos-facts__icon { width: 2.2rem; height: 2.2rem; }
 .adultos-facts--compact .adultos-facts__icon svg { width: 24px; height: 24px; }
-.adultos-emotes { display: inline-flex; flex-wrap: wrap; gap: .2rem; padding: .2rem .45rem; border-radius: var(--r-pill); background: var(--surface-sunk); }
-.adultos-emote { font-size: 1.25rem; line-height: 1.4; }
+.adultos-emotes { display: inline-flex; flex-wrap: wrap; gap: .2rem; padding: .2rem .45rem; border-radius: var(--r-lg); background: var(--surface-sunk); }
+.adultos-emote > .em-foto { display: block; }
 .adultos-phrase { padding: .2rem .6rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); font-size: var(--fs-xs); font-weight: 800; }
 
 /* ---------- RESUMEN ---------- */

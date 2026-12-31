@@ -20,6 +20,8 @@ import { line } from '/js/art/guias/frases/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
+import { emoteMovido } from '/js/views/coleccion/dibujo.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { cofreHonesto } from './tienda/piezas.js';
 import { CHEST_ORDER, chestName, pl, KIND_NAMES, snapshot, applyWallet, installNavBadges, loadError, guardModal } from './inicio/comun.js';
 
@@ -37,6 +39,7 @@ function mergeRewards(a, b) {
   const out = { ...a };
   for (const k of ['coins', 'gems', 'xp']) out[k] = (a[k] ?? 0) + (b?.[k] ?? 0);
   for (const k of ['levelUps', 'chests', 'items', 'packs', 'achievements', 'missions']) out[k] = [...(a[k] ?? []), ...(b?.[k] ?? [])];
+  if (a.emotes || b?.emotes) out.emotes = [...(a.emotes ?? []), ...(b?.emotes ?? [])];
   out.powerups = { ...(a.powerups ?? {}) };
   for (const [id, n] of Object.entries(b?.powerups ?? {})) out.powerups[id] = (out.powerups[id] ?? 0) + n;
   if (a.helps || b?.helps) { out.helps = { ...a.helps }; for (const [id, n] of Object.entries(b?.helps ?? {})) out.helps[id] = (out.helps[id] ?? 0) + n; }
@@ -182,6 +185,7 @@ export default async function cofres(ctx) {
   /* ================================================================ */
   /* Piezas del botín                                                   */
   /* ================================================================ */
+  let emoteVivo = null;            // el que haya salido: al cerrar la ventana o salir otro, deja de moverse
   function lootCard(c) {
     if (c.type === 'coins') return { node: RewardCard({ art: coinEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'moneda', 'monedas'), size: 'sm' }), sound: 'coin', power: 0.8 };
     if (c.type === 'gems') return { node: RewardCard({ art: gemEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'gema', 'gemas'), size: 'sm', class: 'cof-card--gem' }), sound: 'gem', power: 1 };
@@ -208,12 +212,16 @@ export default async function cofres(ctx) {
       return { node: RewardCard({ art, title: c.name ?? p?.name ?? 'Planeta', rarity: 'legendario', showRarity: false, isNew: true, sub: '¡Planeta nuevo!', size: 'sm', class: 'cof-card--new cof-card--pack' }), sound: 'levelUp', power: 2, big: true };
     }
     if (c.type === 'help') return { node: RewardCard({ art: HelpArt(c.id, { size: '100%' }), amount: `×${c.qty ?? 1}`, title: c.name, sub: 'Para crucigramas', size: 'sm' }), sound: 'pop', power: 0.8 };
+    if (c.type === 'emote') {
+      emoteVivo?.destroy(); emoteVivo = emoteMovido(c.id, { size: null });
+      return { node: RewardCard({ art: h('span.em-burbuja.cof-emote', emoteVivo), title: c.name, rarity: c.rarity, isNew: true, sub: '¡Emote nuevo!', size: 'sm', class: 'cof-card--new' }), sound: 'levelUp', power: 1.8, big: true };
+    }
     return { node: RewardCard({ art: 'regalo', title: 'Sorpresa', size: 'sm' }), sound: 'pop', power: 0.8 };
   }
   const lootLabel = (c) => (c.type === 'coins' ? plural(c.amount, 'moneda', 'monedas') : c.type === 'gems' ? plural(c.amount, 'gema', 'gemas')
     : c.type === 'powerup' ? `${c.qty ?? 1} × comodín ${POWERUPS[c.id]?.name ?? ''}`
       : c.type === 'item' ? (c.duplicate ? `${c.name} repetido: ${plural(c.coins ?? 0, 'moneda', 'monedas')} a cambio` : `${KIND_NAMES[c.kind] ?? 'Objeto'} nuevo: ${c.name}`)
-        : c.type === 'pack' ? `¡Planeta nuevo: ${c.name}!` : c.type === 'help' ? `${c.qty ?? 1} × ${c.name}, para los crucigramas` : 'Sorpresa');
+        : c.type === 'pack' ? `¡Planeta nuevo: ${c.name}!` : c.type === 'help' ? `${c.qty ?? 1} × ${c.name}, para los crucigramas` : c.type === 'emote' ? `¡Emote nuevo: ${c.name}!` : 'Sorpresa');
 
   /* ================================================================ */
   /* Sesión de apertura (uno o varios cofres seguidos)                  */
@@ -356,6 +364,7 @@ export default async function cofres(ctx) {
       await modal.closed;
     } finally {
       document.removeEventListener('keydown', onKey, true);
+      emoteVivo?.destroy(); emoteVivo = null;
       opening = false;
     }
     if (ctx.signal.aborted) { if (lastWallet) applyWallet(ctx, lastWallet); return; }
@@ -371,6 +380,7 @@ export default async function cofres(ctx) {
         packName: (id) => packs.get(id)?.name,
       });
     }
+    await emoteNews(total, { signal: ctx.signal });      // el que haya salido, con «Ponerlo en mi rueda»
     if (total) {
       if (lastWallet) applyWallet(ctx, lastWallet);
       await session.refresh().catch(() => {});

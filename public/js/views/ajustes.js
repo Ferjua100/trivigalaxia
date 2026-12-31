@@ -107,11 +107,13 @@ export default async function ajustes(ctx) {
   const pintaOir = () => { filaOir.querySelector('.setting-row__sub').textContent = control.soundsOn() ? 'Para jugar de oído' : 'Tu profe las ha apagado para todos'; };
   pintaOir();
   onControl(ctx, pintaOir);
+  // los de los emotes se guardan en la cuenta: quien juega sin ella los ve moverse y los oye (docs/EMOTES.md §7)
+  const filaEmotes = conSesion ? SettingRow({ icon: 'amigos', label: 'Sonido de los emotes', sub: 'Un sonidito corto con cada uno', control: Switch({ checked: session.me?.settings?.emoteSounds !== false, ariaLabel: 'Sonido de los emotes', onChange: (on) => guardar({ emoteSounds: on }) }) }) : null;
   const pSonido = Panel({ variant: 'glass', title: 'Sonido', icon: 'sonido-on', class: 'ajustes-panel' },
     SettingRow({ icon: 'rayo', label: 'Efectos', sub: 'Clics, aciertos y premios', control: sEfectos, stack: true, class: 'ajustes-row--slider' }),
     SettingRow({ icon: 'musica-on', label: 'Música', sub: 'La melodía de fondo', control: sMusica, stack: true, class: 'ajustes-row--slider' }),
     SettingRow({ icon: 'altavoz-voz', label: 'Leer en voz alta', sub: vozOk ? 'La voz del juego lee las preguntas' : 'Aquí no hay voz disponible', control: [probarVoz, swVoz] }),
-    filaOir);
+    filaOir, filaEmotes);
 
   /* ================================================================ */
   /* Accesibilidad                                                     */
@@ -193,10 +195,26 @@ export default async function ajustes(ctx) {
         }),
       }), info);
     };
+    /** «Emotes de los demás»: los propios no cambian. */
+    const emotes = () => {
+      const texto = { move: 'Salen y se mueven.', still: 'Salen, pero no se mueven.', off: 'No sale ninguno. Tú puedes seguir mandando los tuyos.' };
+      const info = h('p.ajustes-note', { role: 'status' }), valor = texto[session.me?.settings?.emotes] ? session.me.settings.emotes : 'move';
+      const pinta = (v) => info.replaceChildren(h('span', texto[v]));
+      pinta(valor);
+      return h('div.ajustes-game__item.ajustes-game__item--ancho', SettingRow({
+        icon: 'amigos', label: 'Emotes de los demás', sub: 'Los dibujos que te mandan en las partidas', stack: true,
+        control: Segmented({
+          label: 'Emotes de los demás', fill: true, value: valor,
+          options: [{ value: 'move', label: 'Moviéndose' }, { value: 'still', label: 'Quietos' }, { value: 'off', label: 'No verlos' }],
+          onChange: (v) => { pinta(v); guardar({ emotes: v }); },
+        }),
+      }), info);
+    };
     pJuego = Panel({ variant: 'glass', title: 'Juego', icon: 'jugar', class: 'ajustes-panel ajustes-panel--wide' },
       h('div.ajustes-game',
         h('div.ajustes-game__item', SettingRow({ icon: 'cerebro', label: 'Dificultad preferida', sub: 'Para tus partidas en solitario', control: dif, stack: true }), difInfo),
         h('div.ajustes-game__item', SettingRow({ icon: 'clase', label: 'Tu curso', sub: 'Ajusta el nivel de las preguntas', control: curso, stack: true }), cursoInfo),
+        emotes(),
         gameAvailable('crosswords') ? pistas() : null));
   }
 

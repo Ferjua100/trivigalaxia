@@ -21,6 +21,8 @@
 // Rendimiento: los 100 niveles se colocan con dos variables CSS cada uno; el dibujo de cada premio se crea solo cuando
 // su nivel se acerca a la pantalla (IntersectionObserver) y ninguno está animado. Solo se mueve el premio de arriba.
 
+import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
+import { levelEmote } from '/shared/emotes.js';
 import { h, s, fx, fmtNumber, plural, clamp } from '/js/core/dom.js';
 import {
   ScreenHeader, Button, IconButton, ProgressBar, RankMedal, PrizeArt, RarityTag, Chip, openModal, toast, tooltip, useLevelsCss, anyModalOpen,
@@ -106,7 +108,7 @@ export default async function niveles(ctx) {
         Button({ label: 'Jugar', icon: 'jugar', size: 'lg', class: 'niv-goal__play', sound: 'nav', onClick: () => ctx.navigate('/jugar') }));
       return;
     }
-    const extras = levelPrizes(info.level, { packs })?.extras ?? [];
+    const extras = levelPrizes(info.level, { packs })?.extras ?? [], emote = levelEmote(info.level);
     const art = h('button.niv-goal__art', { type: 'button', class: { 'niv-goal__art--rank': !!info.rank }, aria: { label: `Ver el premio del nivel ${info.level}: ${info.prize.text}` }, 'on:click': () => { sfx.play('click'); openPrize(info.level); } },
       PrizeArt(info.prize, { size: null, animated: true }));
     goalBox.replaceChildren(
@@ -116,6 +118,7 @@ export default async function niveles(ctx) {
         h('strong.niv-goal__name', { class: { 'is-long': info.prize.text.length > 22 } }, info.prize.text),
         info.rank ? h('span.niv-goal__rank', mute(RankMedal(info.level, { size: null })), `¡Y estrenas el rango ${info.rank.name}!`)
           : extras.length ? h('span.niv-goal__extras', `Y además: ${extras.map((x) => prizeLabel(x)).join(', ')}`) : null,
+        emote ? h('span.niv-goal__extras', `Y el emote «${emote.name}»`) : null,
         h('div.niv-goal__progress',
           ProgressBar({ value: info.ratio, color: 'xp', size: 'md', ariaLabel: 'Experiencia para el siguiente premio', animateIn: true }),
           h('span.niv-goal__left', `${cap(leftText(info.left))}`))),
@@ -261,7 +264,7 @@ export default async function niveles(ctx) {
       const left = level - mine;
       // lo que queda lejos no se cuenta en niveles («te faltan 99») : se dice dónde espera
       const status = st === 'now' ? 'Estás aquí' : st === 'done' ? 'Conseguido' : st === 'next' ? cap(leftText(Math.max(0, (u.xpToNext ?? 0) - (u.xpInLevel ?? 0)))) : farText(level, left);
-      n.btn.setAttribute('aria-label', level === 1 ? `Nivel 1: la salida. ${status}` : `Nivel ${level}: ${prize.text}${rankUpAt(level) ? ` y rango ${rankUpAt(level).name}` : ''}. ${status}`);
+      n.btn.setAttribute('aria-label', level === 1 ? `Nivel 1: la salida. ${status}` : `Nivel ${level}: ${prize.text}${rankUpAt(level) ? ` y rango ${rankUpAt(level).name}` : ''}${levelEmote(level) ? ` y el emote «${levelEmote(level).name}»` : ''}. ${status}`);
       // el dibujo ya creado solo se rehace si cambia el premio (el planeta, al llegar /api/packs)
       const key = level === 1 ? 'start' : `${prize.type}:${prize.id ?? prize.packId ?? prize.chest ?? prize.amount ?? prize.count ?? ''}`;
       if (n.drawn && n.drawn !== key) { n.drawn = ''; n.art.replaceChildren(); watch?.observe(n.li); }
@@ -277,6 +280,7 @@ export default async function niveles(ctx) {
     if (!n || n.drawn) return;
     n.drawn = n.key ?? 'x';
     n.art.replaceChildren(level === 1 ? rocketEl({ size: null, animated: false }) : PrizeArt(prizesOf(level).main, { size: null }));
+    if (levelEmote(level)) n.art.append(h('span.niv-node__emote', emoteQuieto(levelEmote(level).id, { size: null })));      // además de su premio (docs/EMOTES.md §6)
   }
 
   const pawn = h('span.niv-pawn', { aria: { hidden: 'true' } }, h('span.niv-pawn__face'), h('span.niv-pawn__you', 'Tú'));
@@ -460,7 +464,7 @@ export default async function niveles(ctx) {
       const refocus = !(had === prev || had === next) || had.disabled;
       cur = clamp(to, 1, MAX_LEVEL);
       const st = stateOf(cur), u = me(), rank = rankFor(cur), newRank = rankUpAt(cur);
-      const P = prizesOf(cur);
+      const P = prizesOf(cur), emote = levelEmote(cur);
       modal.setTitle(`Nivel ${cur}`);
       prev.setDisabled(cur <= 1); next.setDisabled(cur >= MAX_LEVEL);
       body.style.setProperty('--rk', rank.colors[0]);
@@ -495,8 +499,9 @@ export default async function niveles(ctx) {
         powerLines,
         newRank ? h('div.niv-detail__rank', { style: { '--rk': newRank.colors[0] } }, h('span.niv-detail__rank-badge', { aria: { hidden: 'true' } }, RankMedal(cur, { size: null, animated: true })),
           h('span', h('small', st === 'todo' || st === 'next' ? 'Al llegar estrenas el rango' : 'Con este nivel estrenaste el rango'), h('b', newRank.name))) : null,
-        P.extras.length ? h('div.niv-detail__extras', h('span.niv-detail__and', 'Y además'),
-          h('ul', P.extras.map((x) => h('li', h('span.niv-detail__extra-art', { aria: { hidden: 'true' } }, PrizeArt(x, { size: null })), h('span.niv-detail__extra-text', x.type === 'coins' ? prizeLabel(x) : x.text), extraEquip(x))))) : null,
+        P.extras.length || emote ? h('div.niv-detail__extras', h('span.niv-detail__and', 'Y además'),
+          h('ul', emote ? h('li', h('span.niv-detail__extra-art', { aria: { hidden: 'true' } }, emoteQuieto(emote.id, { size: null })), h('span.niv-detail__extra-text', `Emote «${emote.name}»`),
+            Button({ label: 'Verlo', size: 'sm', variant: 'secondary', ariaLabel: `Ver el emote «${emote.name}»`, onClick: () => { modal.close(); ctx.navigate('/coleccion', { query: { tipo: 'emotes', articulo: emote.id } }); } })) : null, P.extras.map((x) => h('li', h('span.niv-detail__extra-art', { aria: { hidden: 'true' } }, PrizeArt(x, { size: null })), h('span.niv-detail__extra-text', x.type === 'coins' ? prizeLabel(x) : x.text), extraEquip(x))))) : null,
         status);
       const done = st === 'done' || st === 'now';
       const wear = done ? equipControl(main, { onDone: () => show(cur) }) : null;

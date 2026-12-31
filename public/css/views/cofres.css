@@ -135,3 +135,4 @@
   .cof-empty__art { width: 5.6rem; }
   .cof-type.is-empty .cof-type__art { width: 4.4rem; }
 }
+.cof-emote { display: block; width: 100%; aspect-ratio: 1; } .cof-emote > svg { width: 100%; height: 100%; }      /* un emote que ha salido */

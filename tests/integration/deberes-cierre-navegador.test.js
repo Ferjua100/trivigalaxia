@@ -70,6 +70,9 @@ test('el alumno: sin cuenta atrás, y lo ganado se cuenta una vez, después del 
   for (let n = 0; n < 40 && await page.locator('.rewards').count(); n++) { await page.locator('.rewards button').last().click({ timeout: 300 }).catch(() => {}); await page.waitForTimeout(200); }
   await page.locator('.dbr-ademas').waitFor({ timeout: 15_000 });
   await page.locator('.dbr-ademas').getByRole('button', { name: /Genial/ }).click();
+  // los deberes hechos antes del último día dan un emote: detrás, en su ventana
+  await page.locator('.emote-nuevo').getByText('¡Deberes hechos!').waitFor({ timeout: 8000 });
+  await page.locator('.emote-nuevo [data-act=luego]').click();
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('.modal, .rewards').count(), 0, 'una sola vez');
   assert.deepEqual(page.fallos, []);

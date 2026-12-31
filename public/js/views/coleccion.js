@@ -1,9 +1,10 @@
-// TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title y ?articulo=<id>)
+// TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title|emotes y ?articulo=<id>)
 //
 //   ScreenHeader
 //   «Así te ven»        tarjeta de jugador en vivo (avatar + marco + título) y el tema · total de la colección
 //                       cuando pruebas algo distinto de lo que llevas: «Equipar» / «Deshacer»
 //   Tabs por tipo       contador (6/28) · filtro por rareza · «Los tienes» y «Te faltan» (en silueta, con cómo conseguirlos)
+//   «Mis emotes»        va aparte: ni se ponen ni salen en «Así te ven». Sus datos y su pantalla, en coleccion/emotes.js (docs/EMOTES.md §6)
 //
 // Probar es gratis y al instante: tocar algo tuyo lo enseña en la tarjeta (y el tema se aplica a toda la pantalla).
 // Solo se guarda al pulsar «Equipar» (POST /api/inventory/equip por cada cosa cambiada). Si sales sin confirmar,
@@ -22,6 +23,9 @@ import {
   CSS_PIEZAS, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
 import * as piezas from '/js/views/tienda/piezas.js';
+import { misEmotes } from '/js/views/coleccion/emotes.js';
+import { CSS_RUEDA } from '/js/views/coleccion/rueda.js';
+import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
 
 /** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
  *  tener ya en memoria su piezas.js, que no la trae (docs/CLIENT.md §4.10 quater). */
@@ -33,6 +37,7 @@ const TIPOS = [
   { kind: 'theme', label: 'Temas', icon: 'planeta', uno: 'tema', falta: 'Te faltan' },
   { kind: 'title', label: 'Títulos', icon: 'corona', uno: 'título', falta: 'Te faltan' },
 ];
+const EMOTES = 'emotes';
 const ALIAS_TIPO = { avatares: 'avatar', marcos: 'frame', temas: 'theme', titulos: 'title' };
 const RAREZAS = [
   { value: 'todas', label: 'Todas' },
@@ -44,17 +49,17 @@ const RAREZAS = [
 const NOMBRE_RAREZA = { comun: 'comunes', raro: 'raros', epico: 'épicos', legendario: 'legendarios' };
 
 export default async function coleccion(ctx) {
-  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss('/css/views/coleccion.css')]);
+  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss('/css/views/coleccion.css'), useCss(CSS_RUEDA)]);
 
   let inv = null;                      // GET /api/inventory
-  let tipo = ALIAS_TIPO[ctx.query.tipo] ?? (TIPOS.some((t) => t.kind === ctx.query.tipo) ? ctx.query.tipo : 'avatar');
+  let tipo = ALIAS_TIPO[ctx.query.tipo] ?? (ctx.query.tipo === EMOTES || TIPOS.some((t) => t.kind === ctx.query.tipo) ? ctx.query.tipo : 'avatar');
   let rareza = 'todas';
   let enfoque = ctx.query.articulo ?? null;
   let prueba = null;                   // lo que se está probando: { avatar, frame, theme, title }
   let guardando = false;
   let primera = true;
   let logrosP = null;
-  let tabs = null, jugador = null;
+  let tabs = null, jugador = null, emotes = null;
   const rejillas = {};                 // kind → contenedor de su rejilla
   const tarjetas = new Map();          // 'kind:id' → tarjeta
 
@@ -170,8 +175,9 @@ export default async function coleccion(ctx) {
     pintarLado();
     tabs = Tabs({
       label: 'Tipos de objetos', value: tipo, class: 'coleccion-tabs',
-      tabs: TIPOS.map((t) => ({ id: t.kind, label: t.label, icon: t.icon, badge: contador(t.kind), content: () => panelDe(t) })),
-      onChange: (id) => { tipo = id; recordar(); centrarPestana(); },
+      tabs: [...TIPOS.map((t) => ({ id: t.kind, label: t.label, icon: t.icon, badge: contador(t.kind), content: () => panelDe(t) })),
+        { id: EMOTES, label: 'Mis emotes', icon: emoteQuieto('risa', { size: null }), content: () => losEmotes().el }],
+      onChange: (id) => { tipo = id; recordar(); centrarPestana(); ajustarLado(); },
     });
     const filtro = h('div.coleccion-filter',
       h('span.coleccion-filter__label', { aria: { hidden: 'true' } }, 'Rareza'),
@@ -179,6 +185,7 @@ export default async function coleccion(ctx) {
     cuerpo.replaceChildren(tabs, filtro);
     tabs.querySelector('.tabs__list')?.after(filtro);          // el filtro, entre las pestañas y su contenido
     pintarPendiente();
+    ajustarLado();
     ctx.timeout(centrarPestana, 60); ctx.timeout(centrarPestana, 600);
     if (primera) {
       primera = false;
@@ -196,6 +203,17 @@ export default async function coleccion(ctx) {
     const id = enfoque; enfoque = null;
     ctx.timeout(() => enfocar(id), 240);
   }
+
+  /** Se piden la primera vez que se abre su pestaña, no antes. */
+  function losEmotes() {
+    if (!emotes) {
+      emotes = misEmotes(ctx);
+      emotes.cuenta.then((n) => { if (n) tabs.setBadge(EMOTES, h('span.coleccion-count', n)); });
+    }
+    return emotes;
+  }
+  /** Con los emotes no hay nada que ponerse: sobran «Así te ven» y la rareza, y la pestaña ocupa todo el ancho. */
+  function ajustarLado() { el.classList.toggle('es-emotes', tipo === EMOTES); }
 
   function centrarPestana() {
     const l = tabs?.querySelector('.tabs__list');
@@ -418,6 +436,7 @@ export default async function coleccion(ctx) {
 
   /** ?articulo=: va a su pestaña, lo deja a la vista y lo prueba (si es tuyo) o enseña cómo conseguirlo. */
   function enfocar(id) {
+    if (tipo === EMOTES) { losEmotes().mostrar(id); return; }
     const it = buscar(tipo, id) ?? TIPOS.map((t) => buscar(t.kind, id)).find(Boolean);
     if (!it) return;
     if (tabs.value !== it.kind) { tipo = it.kind; tabs.select(it.kind); recordar(); }

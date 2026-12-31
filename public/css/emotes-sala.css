@@ -50,14 +50,14 @@
 .sala-tray { position: relative; display: flex; align-items: center; gap: .6rem; min-width: 0; } .sala-tray[hidden] { display: none; }
 .sala-tray__emotes { position: relative; display: flex; gap: .4rem; } .sala-tray__emotes .emote-b { width: 54px; height: 54px; } .sala-tray__emotes .emote-b__d { width: 46px; height: 46px; }
 .sala-tray__body { position: absolute; z-index: var(--z-overlay); padding: .8rem; border-radius: 1.6rem; background: #1A1F62; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
-.sala-tray__body[hidden] { display: none; } .sala-tray__body:has(> .emote-rueda__caja:not([hidden]) > .emote-rueda:not(.es-fila)) { padding: 0; border-radius: 50%; box-shadow: 0 0 0 4px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
+.sala-tray__body[hidden] { display: none; } .sala-tray__body.es-redonda { padding: 0; border-radius: 50%; box-shadow: 0 0 0 4px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
 .sala-tray__body .emote-frases { width: min(21rem, calc(100vw - 3.2rem)); }
 .sala-tray--bar .sala-tray__body { bottom: calc(100% + .7rem); left: 0; transform-origin: 20% 100%; }
 .sala-tray--compact .sala-tray__body { bottom: calc(100% + .7rem); right: 0; transform-origin: 85% 100%; }
 /* en ancho, en una tira al lado del botón: así no tapa las respuestas, las pistas ni el mapa */
 @media (min-width: 48rem) {
   .sala-tray--compact .sala-tray__body { top: 50%; bottom: auto; right: calc(100% + .7rem); margin-top: -2.3rem; transform-origin: 100% 2.3rem; }
-  .sala-tray--compact .sala-tray__body.sala-tray__body:has(> .emote-rueda__caja:not([hidden])) { padding: .5rem .6rem; border-radius: 99px; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
+  .sala-tray--compact .sala-tray__body.es-rueda.es-rueda { padding: .5rem .6rem; border-radius: 99px; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.4rem rgba(3, 5, 25, .65); }
   .sala-tray--compact .emote-rueda:is(.emote-rueda, .es-fila) { display: flex; flex-wrap: nowrap; align-items: center; gap: .4rem; width: max-content; max-width: none; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; } .sala-tray--compact .emote-rueda > .emote-b { position: relative; left: auto; top: auto; width: 56px; height: 56px; }
   .sala-tray--compact .emote-rueda__c { position: static; translate: none; width: auto; height: 48px; margin-left: .2rem; padding: 0 1.1rem; border-radius: 99px; }
   .sala-tray--compact .emote-rueda__caja .emote-nombre { position: absolute; z-index: 2; left: var(--n, 50%); top: auto; bottom: calc(100% + .9rem); translate: -50% 0; display: block; width: max-content; height: auto; padding: .3rem .8rem .35rem; border-radius: 99px; background: #fff; color: #1D1747; font: 700 1.05rem/1.2 var(--font-display); box-shadow: 0 .3rem .8rem rgba(3, 5, 25, .5); }
@@ -76,7 +76,7 @@
 .emote-globo::after { content: ''; position: absolute; z-index: -1; width: 18px; height: 18px; margin: -9px; border-radius: 4px; background: #EEF0FF; rotate: 45deg; }
 .emote-globo[data-cola=abajo]::after { left: var(--punta); bottom: 0; margin-bottom: -7px; background: #DDE2FF; } .emote-globo[data-cola=arriba]::after { left: var(--punta); top: 0; margin-top: -7px; background: #fff; }
 .emote-globo[data-cola=izquierda]::after { top: var(--punta); left: 0; margin-left: -7px; } .emote-globo[data-cola=derecha]::after { top: var(--punta); right: 0; margin-right: -7px; } .emote-globo[data-cola=no]::after { content: none; }
-.emote-globo[data-cola=abajo]:has(.emote-chocala)::after { background: #5A3BE0; }
+.emote-globo.con-mano[data-cola=abajo]::after { background: #5A3BE0; }
 .emote-globo__quien, .emote-globo__pareja { margin: -.85rem 0 0; box-sizing: border-box; max-width: calc(var(--em) + 3.5rem); padding: .15rem .8rem .2rem; border-radius: 99px; background: #1D1747; color: #fff; font: 700 1rem/1.2 var(--font-display); text-align: center; }
 .emote-globo__quien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .emote-globo.con-cara .emote-globo__quien { display: none; }
 .emote-globo__pareja { max-width: max(15rem, calc(var(--em) + 5rem)); padding: .3rem .9rem .35rem; border-radius: 1rem; } .emote-globo__pareja b, .emote-globo__pareja small { display: block; font: inherit; } .emote-globo__pareja small { font-size: .92rem; color: #D5D0FF; }
@@ -100,7 +100,7 @@
 
 /* ── no ver los de alguien: se toca su ficha entera; si ya no se ven, lo dice un altavoz tachado ── */
 .cruc-puesto, .tb-vic__row, .podium__col, .lboard__row { position: relative; }
-.emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; } :has(> .emote-quien) :is(button, a[href]):not(.emote-quien) { z-index: 2; }      /* «Sacar» y lo demás de la ficha, por encima */
+.emote-quien { position: absolute; z-index: 1; inset: 0; min-height: 44px; margin: auto 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; touch-action: manipulation; } .emote-quien[hidden] { display: none; } .emote-quien ~ .btn, .emote-quien ~ .sala-seat__menu { z-index: 2; }      /* «Sacar» y lo demás de la ficha, por encima */
 .emote-quien:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } .emote-quien:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .emote-quien > i { position: absolute; right: -.2rem; bottom: -.2rem; display: none; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1D1747; box-shadow: 0 0 0 2px #fff; } .emote-quien.es-mudo > i { display: grid; }
 

@@ -170,7 +170,9 @@ export function EmoteWheel({ variant = 'bar', wheel, moment = null, now = () => 
   const spin = h('div.emote-rueda__caja', round, roundName), talkBox = h('div.emote-frases', phrases, toWheel);
   const rowSeen = () => Boolean(row?.getClientRects().length);
   /** 'rueda' o 'frases': en el mismo sitio, una o las otras. */
-  function face(which) { unlook(); spin.hidden = which !== 'rueda'; talkBox.hidden = which !== 'frases'; toWheel.hidden = rowSeen(); fit(); }
+  function face(which) { unlook(); spin.hidden = which !== 'rueda'; talkBox.hidden = which !== 'frases'; toWheel.hidden = rowSeen(); shape(); fit(); }
+  /** Lo que lleva dentro, dicho con clases: «:has» no lo entiende un Safari de iOS 15. */
+  const shape = () => { spin.parentElement?.classList.toggle('es-rueda', !spin.hidden); spin.parentElement?.classList.toggle('es-redonda', !spin.hidden && !round.classList.contains('es-fila')); };
 
   /** Los ocho. Donde solo valen ánimos (Dibuja y adivina), los suyos y los tres que tiene todo el mundo, en fila: los demás y las frases no van a volver mientras tanto. */
   function fill() {
@@ -182,7 +184,7 @@ export function EmoteWheel({ variant = 'bar', wheel, moment = null, now = () => 
     toPhrases.hidden = !talk;
     round.classList.toggle('es-fila', some.length !== 8); round.replaceChildren(...some.map((emote, i) => emoteButton(emote, i, roundName)), ...(talk ? [toPhrases] : []));
     phrases.replaceChildren(...(talk ? QUICK_PHRASES.map((text, i) => { const b = h('button.sala-tray__phrase', { type: 'button', dataset: { id: text }, 'on:click': () => send(b, onPhrase, i) }, text); return b; }) : []));
-    if (!talk) face('rueda');
+    if (!talk) face('rueda'); else shape();
     talkBox.replaceChildren(...(talk ? [phrases, toWheel] : []));
     if (had) list.find(([b]) => b.getClientRects().length)?.[0].focus({ preventScroll: true });
   }
@@ -377,7 +379,7 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
   function mountDrawn(bubble, art, tail) {
     if (!layer) document.body.append(layer = h('div.emote-capa'));
     bubble.art = art;
-    bubble.el = h('div', { class: ['emote-globo', `es-${bubble.em}`] }, h('div.em-burbuja.emote-globo__d', art), ...tail);
+    bubble.el = h('div', { class: ['emote-globo', `es-${bubble.em}`, bubble.hand && 'con-mano'] }, h('div.em-burbuja.emote-globo__d', art), ...tail);
     layer.append(bubble.el); lay(bubble);
     tending ||= setInterval(tend, LOOK_MS);
     if (!reducedMotion()) animate(bubble.el, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.06)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'out', fill: 'none' });
@@ -443,7 +445,7 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
   /** Las que no caben se cuentan en la última que ha salido: «y 12 más». */
   function count() {
     more++;
-    const host = [...live.values()].findLast((x) => x.el?.isConnected);
+    const host = [...live.values()].reverse().find((x) => x.el?.isConnected);
     if (!host) return;
     moreEl ??= h('span.emote-mas'); moreEl.textContent = `y ${more} más`;
     if (!moreEl.isConnected) host.el.append(moreEl);
@@ -454,6 +456,7 @@ export function emoteBubbles({ anchor = () => null, name = () => null, me = () =
     if (dead || live.get(key) !== bubble) { art?.destroy(); return; }
     if (!art) { plain(from, key, bubble, text, msg.kind); return; }
     const hand = msg.em === CLAP.id && canClap(from), who = name(from);
+    if (hand) bubble.hand = true;
     mountDrawn(bubble, art, [who ? h('b.emote-globo__quien', { aria: { hidden: 'true' } }, called(from)) : null, hand ? fiveButton(from) : null].filter(Boolean));
     if (more) { more--; count(); }
     bubble.timer = setTimeout(() => clear(key), hand ? EMOTE_TIMES.highFiveMs - LATE_MS - 300 : emoteMs(msg.em, { moving }));

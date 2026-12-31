@@ -547,6 +547,7 @@ control.modeOn('survival')     control.packOn('mates')     control.difficultyOn(
 control.difficulties()         // las que se pueden elegir, p. ej. [1, 2]
 control.effective(4)           // la encendida más alta que no la supere ('auto' se queda igual)
 control.reportsOn()            // ¿sale «Avisar» a los alumnos? Sin `reportsOff`, sí
+control.emotesOn()             // ¿hay emotes y frases en las partidas? Sin `emotesOff`, sí
 onControl(ctx, repintar);      // al cambiar DE VERDAD, una vez por tanda de clics; se quita sola con la vista
 onPacksChanged(ctx, recargar); // ha cambiado algo de los paquetes de la tienda (o se ha recuperado la conexión): volver a pedirlos
 offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | 'sounds_off' | 'reports_off' | null
@@ -1635,6 +1636,7 @@ Las mismas para todas las salas. Se importan directamente, no salen por `ui/inde
 - **Cuándo se puede mandar cada uno** lo dicen `valeAhora()` y `fraseVale()` (`shared/emotes.js`) con `you.moment`. La rueda no tiene reglas suyas: apaga con `aria-disabled` lo que ahora no vale y lo
   vuelve a encender sola al pasar `moment.hasta`. Sin `moment` (un servidor anterior) no apaga nada. Con `moment.solo`, en Dibuja y adivina, lo que no vale no sale.
 - **Llama a `destroy()`** al irte de la pantalla: tiene un temporizador y burbujas en marcha.
+- **Los ocho de cada cual**: `myWheel()` y `saveWheel(ids)`, de `online/emote-wheel.js`. Sin cuenta o con un servidor anterior, los de entrada.
 
 ### 9.5 Logotipo e icono de la app — `logo.js`
 

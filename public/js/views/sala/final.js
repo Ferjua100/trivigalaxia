@@ -16,6 +16,7 @@ import { ReportButton } from '/js/ui/question-report.js';      // de su archivo 
 import { createGuide, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { roomTray, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { GuideBeside, GuideSays } from '/js/ui/guides.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
 
@@ -273,7 +274,7 @@ export function FinalScreen(env) {
       if (destroyed) return;
       rewardsPending = false;
     }
-    if (firstTime && !env.guest) { await guideNews(out?.rewards, { signal: news.signal }); if (destroyed) return; }
+    if (firstTime && !env.guest) { await guideNews(out?.rewards, { signal: news.signal }); await emoteNews(out?.rewards, { signal: news.signal }); if (destroyed) return; }
     if (firstTime && tr?.leagueChanged) {
       const up = (tr.league.min ?? 0) > (tr.previousLeague?.min ?? 0);
       if (up) {

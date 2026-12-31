@@ -8,6 +8,7 @@ import { h, mount, listText } from '/js/core/dom.js';
 import { Button, RewardChips, iconNode, showRewards } from '/js/ui/index.js';
 import { icon, guideEl } from '/js/art/index.js';
 import { line } from '/js/art/guias/frases/index.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { isBigReward } from '/js/views/inicio/comun.js';
 import { cartaEl, reversoEl } from '/js/art/clasicos/cartas.js';
@@ -142,7 +143,7 @@ export function FinalScreen(env, { live = false } = {}) {
   ctx.timeout(async () => {
     if (dead || !rewards || !live) return;
     if (isBigReward(rewards)) await showRewards({ ...rewards, coins: 0, xp: 0 }, { signal: news.signal, title: '¡Y además…!', before: await walletBefore });
-    if (!dead && !news.signal.aborted) guideNews(rewards, { signal: news.signal });
+    if (!dead && !news.signal.aborted) { await guideNews(rewards, { signal: news.signal }); emoteNews(rewards, { signal: news.signal }); }
   }, 2600);
   // una vez, tras cinco seguidas: no impide nada
   const played = (env.streak = live ? (env.streak ?? 0) + 1 : env.streak ?? 1);

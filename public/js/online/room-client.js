@@ -46,7 +46,7 @@
 //   'queue'          (msg)       status: 'waiting' | 'matched' (code) | 'left' (reason: left|replaced|not_allowed|mode_off)
 //   'answered'       (msg)       { index, playerId, answeredCount, playerCount }
 //   'answer_ack'     (msg)       { index, ms, answer }
-//   'emote'          (msg)       { playerId, kind: 'emote'|'phrase', i }
+//   'emote'          (msg)       { playerId, kind: 'emote'|'phrase', i, em?, with? }
 //   'powerup_result' (msg)       { index, id, left, leftInGame, removed? | deadline?, freezeMs? }
 //   'invite'         (invite)    un amigo te invita        'invite_sent' / 'invite_result' (msg)
 //   'presence'       (mapa, msg | null)                    cambia la presencia de los amigos
@@ -74,7 +74,8 @@
 //   rc.giveHost(playerId)                  → snapshot
 //   rc.answer(index, answer)               → answer_ack         (si no hay conexión se encola y sale al volver)
 //   rc.usePowerup(index, id)               → powerup_result     id: 'fifty' | 'double' | 'freeze'
-//   rc.emote(i) / rc.phrase(i)             → boolean (salió)    sin promesa: los fallos llegan por 'error'
+//   rc.emote(i, { em, to }) / rc.phrase(i) → boolean (salió)    sin promesa: los fallos llegan por 'error'. i: el emoji de siempre, que va también con `em` (el emote); to: con quién se choca
+//   rc.mute(playerId, on)                  → snapshot           «No ver sus emotes»: quedan en you.muted. Un servidor anterior contesta 'unknown_type'
 //   rc.invite(userId)                      → invite_sent        rc.replyInvite(inviteId, accept) → snapshot | true
 //   rc.hostNext() · hostPause() · hostResume() · hostSkip() · hostEnd()   → snapshot (profesor del modo clase)
 //   rc.hostLock(cerrar = true)             → snapshot           cierra (o abre) la sala a gente nueva (room.locked)
@@ -99,6 +100,7 @@
 //   · Cierres 4001 / 1008: no se reconecta solo; 'status' → 'closed' con rc.closeInfo. rc.reconnect() reintenta.
 
 import { ws } from '/js/core/ws.js';
+import { MUTE_MESSAGES } from '/shared/emotes.js';
 import { api } from '/js/core/api.js';
 import { session as account } from '/js/core/session.js';
 
@@ -451,8 +453,9 @@ export const roomClient = {
   /* ----- partida ----- */
   answer: (index, answer) => request('answer', { index, answer }, (m) => m.t === 'answer_ack' && m.index === index, { queue: true, timeout: 20000 }),
   usePowerup: (index, id) => request('powerup', { index, id }, (m) => m.t === 'powerup_result' && m.index === index && m.id === id),
-  emote: (i) => ws.send('emote', { i, kind: 'emote' }, { queue: false }),
+  emote: (i, more) => ws.send('emote', { i, kind: 'emote', ...more }, { queue: false }),
   phrase: (i) => ws.send('emote', { i, kind: 'phrase' }, { queue: false }),
+  mute: (playerId, on = true) => request(MUTE_MESSAGES.online, { playerId, on }, isRoom).then(snap),
 
   /* ----- invitaciones ----- */
   invite: (userId) => request('invite_send', { userId }, (m) => m.t === 'invite_sent' && m.userId === userId),

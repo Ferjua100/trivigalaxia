@@ -4,6 +4,7 @@
 import { h, mount, animate, reducedMotion } from '/js/core/dom.js';
 import { Button, RewardChips, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { openRewards } from '/js/views/sala/comun.js';
 import { Cara, Estampa, Guia, colorDeCopa, confeti, copaEl, emblemaEl, encogeNombre, nombreEl, rayos } from '/js/ui/torneo/piezas.js';
@@ -114,13 +115,13 @@ export function EndScreen(env) {
       if (news && !sessionStorage.getItem(seen)) { sessionStorage.setItem(seen, '1'); setTimeout(() => celebrate(events, prizes.wallet), 2600); }
     }
   }
-  /** Niveles, logros, misiones y, si llega, un guía nuevo: lo mismo que tras cualquier partida. `events` ya trae el total de monedas y experiencia. */
+  /** Niveles, logros, misiones y, si llega, un guía o un emote nuevo: lo mismo que tras cualquier partida. `events` ya trae el total de monedas y experiencia. */
   async function celebrate(events, wallet) {
     if (!el.isConnected) return;
     rewards = openRewards(events, { before: before(events, wallet) });
     await rewards.done;
     rewards = null;
-    if (el.isConnected) await guideNews(events, { signal: leaving.signal });
+    if (el.isConnected) { await guideNews(events, { signal: leaving.signal }); await emoteNews(events, { signal: leaving.signal }); }
   }
   update();
   if (title) { ctx.sfx.play('win'); ctx.music.play('victoria', { then: 'menu' }); } else ctx.music.play('menu');

@@ -1,4 +1,4 @@
-// La rueda y la burbuja comunes a todas las salas (public/js/ui/emotes.js, docs/EMOTES.md §3 y §4).
+// La rueda y la burbuja comunes a todas las salas (public/js/ui/emotes.js, docs/EMOTES.md §3 y §4) y lo que mandan los cuatro clientes (docs/API.md §20.2.9).
 // En un navegador de verdad, sin servidor: sin Playwright se salta. En las salas, tests/integration/emotes-navegador.test.js y las pruebas de cada una.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -83,4 +83,22 @@ prueba('las burbujas: una por persona, la nueva quita la anterior, y se van sola
     return out;
   });
   assert.deepEqual(r, [[QUICK_PHRASES[1], `Leo: ${EMOJIS[0]}`], [false, false, false], [`Leo: ${EMOJIS[0]}`], [], ['🎉'], 0]);
+});
+
+prueba('los cuatro clientes mandan el emoji de siempre y, si hay emote, también su id; y «no ver sus emotes»', async () => {
+  const sent = await en(async () => {
+    const [{ ws }, { roomClient: rc }, { cruciRooms: cr }, { boardRooms: br }, { tables }] = await Promise.all(['core/ws', 'online/room-client', 'online/cruci-client', 'online/board-client', 'online/tables-client'].map((f) => import(`/js/${f}.js`)));
+    const out = []; ws.send = (t, data) => { const { rid, ...rest } = JSON.parse(JSON.stringify(data)); out.push([t, rest]); return true; };
+    const go = (promise) => { promise?.catch?.(() => {}); };
+    for (const c of [rc, cr]) { c.emote(0); c.emote(0, { em: 'choca', to: 'p2' }); c.phrase(3); go(c.mute('p2', true)); }
+    br.emote('emote', 0); br.emote('emote', 0, { em: 'choca', to: 'p2' }); br.emote('phrase', 3); go(br.mute('p2', false));
+    const { onEmote, onPhrase } = P.tableSends((...what) => go(tables.emote(...what)));
+    onEmote({ viejo: 0 }); onEmote({ viejo: 0, id: 'choca' }); onPhrase(3); go(tables.mute('p2'));
+    return out;
+  });
+  const three = (t) => [[t, { kind: 'emote', i: 0 }], [t, { kind: 'emote', i: 0, em: 'choca', to: 'p2' }], [t, { kind: 'phrase', i: 3 }]];
+  assert.deepEqual(sent, [
+    ...three('emote'), ['room_mute', { playerId: 'p2', on: true }], ...three('cw_emote'), ['cw_mute', { playerId: 'p2', on: true }], ...three('bd_emote'), ['bd_mute', { playerId: 'p2', on: false }],
+    ['tb_emote', { kind: 'emote', id: '👍' }], ['tb_emote', { kind: 'emote', id: '👍', em: 'choca' }], ['tb_emote', { kind: 'phrase', id: QUICK_PHRASES[3] }], ['tb_mute', { id: 'p2', on: true }],
+  ]);
 });

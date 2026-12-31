@@ -6,6 +6,7 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, RewardChips } from '/js/ui/index.js';
 import { guideEl } from '/js/art/index.js';
 import { GuideBeside, GuideSays } from '/js/ui/guides.js';
+import { emoteNews } from '/js/online/emote-news.js';
 import { guideNews } from '/js/online/guide-news.js';
 import { releaseSheet, victoryCeremony } from '/js/art/tablero.js';
 import { MENTIONS, UNPAID } from '/shared/tablero/online.js';
@@ -58,8 +59,8 @@ export function FinalScreen(env) {
     layer.classList.add('via-vic');
   });
   ctx.session.refresh?.();
-  // si con la partida llega un guía nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
-  if (rewards?.guides?.length) ctx.timeout(() => guideNews(rewards, { signal: news.signal }), 2600);
+  // si con la partida llega un guía o un emote nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
+  if (rewards?.guides?.length || rewards?.emotes?.length) ctx.timeout(async () => { await guideNews(rewards, { signal: news.signal }); emoteNews(rewards, { signal: news.signal }); }, 2600);
   return {
     el,
     update(next) { if (next) { if (next.room.phase !== 'finished') return; snap = next; } else over = true; paint(); },

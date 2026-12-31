@@ -1,0 +1,21 @@
+// TriviGalaxia — LA RUEDA de quien juega: los ocho emotes que ha puesto en «Mis emotes» (docs/EMOTES.md §3 y §6, API §30).
+//
+//   myWheel()        → Promise<ids>   Se pide una vez y se guarda. Quien juega sin cuenta, sin conexión o contra un servidor anterior tiene los de entrada: nunca falla
+//   saveWheel(ids)   → Promise<ids>   La cambia. Si el servidor no la acepta, falla con su error y se queda la de antes
+import { api } from '/js/core/api.js';
+import { session } from '/js/core/session.js';
+import { DEFAULT_WHEEL } from '/shared/emotes.js';
+
+let mine = { who: null, wheel: null };
+const keep = (who, wheel) => { mine = { who, wheel }; return wheel; };
+
+export async function myWheel() {
+  const who = session.me?.id ?? null;
+  if (who === null) return DEFAULT_WHEEL;
+  if (mine.who === who) return mine.wheel;
+  try { return keep(who, (await api.get('/emotes')).wheel); } catch { return DEFAULT_WHEEL; }
+}
+export async function saveWheel(ids) {
+  const who = session.me.id;
+  return keep(who, (await api.put('/emotes/wheel', { ids })).wheel);
+}

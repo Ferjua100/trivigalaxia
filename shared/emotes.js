@@ -101,6 +101,8 @@ export const EMOTE_TIMES = Object.freeze({ everyMs: 3_000, sameMs: 6_000, highFi
 export const EMOTE_VIEWS = Object.freeze(['move', 'still', 'off']);
 /** Los mensajes de «No ver sus emotes», { playerId, on }: contestan con la instantánea de quien lo pide, y en ella `you.muted` (si no hay nadie, no va). En Clásicos es `tb_mute`. */
 export const MUTE_MESSAGES = Object.freeze({ online: 'room_mute', crosswords: 'cw_mute', board: 'bd_mute' });
+/** Los errores que la pantalla no enseña: ahora no toca, no es suyo, ya no se puede chocar. */
+export const SILENT_ERRORS = Object.freeze(['emote_wait', 'emote_locked', 'emote_late']);
 /** Probabilidad de que en un cofre salga, además de lo de siempre, uno que le falte. */
 export const CHEST_EMOTE_CHANCE = Object.freeze({ wood: 0.04, silver: 0.10, gold: 0.25 });
 

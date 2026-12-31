@@ -313,7 +313,7 @@ CREATE TABLE IF NOT EXISTS owned_emotes (
 |---|---|---|
 | **1. Base** | Hecha | `shared/emotes.js`, migración 600, `services/emotes.js`, `routes/emotes.js` y `realtime/lib/emotes.js`, que usan las cuatro familias. En las mesas, además, `tables-lib/calm.js`. También cofres, tienda, premios, niveles, deberes, Panel, ajustes, «Descargar mis datos» y borrar la cuenta. Mensajes y respuestas, con ejemplos, en API §20.2.9 y §30 |
 | **2. Los 22 dibujos** | Hechos | `public/js/art/emotes/` (`index.js`, `kit.js`, `primeros.js`, `gente.js`, `juegos.js`) y `public/css/emotes.css`. Cómo se usan, en CLIENT §9.4 bis |
-| **3. Las pantallas** | A medias | Hecho: una sola rueda y una sola burbuja para todas las salas (`public/js/ui/emotes.js`, CLIENT §9.4 ter), todavía con los emojis. Falta ponerles los dibujos, chocar, la mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
+| **3. Las pantallas** | A medias | Hecho: una sola rueda y una sola burbuja para todas las salas (`public/js/ui/emotes.js`, CLIENT §9.4 ter), todavía con los emojis, y los cuatro clientes, que ya saben mandar `em` y `to` y no ver a alguien. Falta ponerles los dibujos, chocar, la mochila, tienda, cofres, ajustes y Panel. Encargo exacto: `K/plan/EMOTES-PANTALLAS.md` |
 | **4. Los otros 28**, en dos tandas | Falta | Primero los que se consiguen con lo que más se juega; la segunda, con lo que pidan los niños. Mientras no estén, no aparecen en la mochila: nada de «próximamente» |
 
 **Con los tres primeros se puede publicar**, sin esperar al clan. Con 22, en la tienda y en los cofres solo está «Qué sueñito»: quien ya lo tenga no verá emotes en los cofres hasta que se dibujen más.

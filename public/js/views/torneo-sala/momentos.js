@@ -9,7 +9,9 @@ import { line } from '/js/art/guias/frases/index.js';
 import { copaEl, chapaCopa, colorDeCopa, Cara, Guia, emblemaEl, encogeNombre, luces, nombreEl, rayos, RONDAS, tituloDe } from '/js/ui/torneo/piezas.js';
 import { sorteo, regla } from '/js/ui/torneo/escenas.js';
 import { CUP_NAMES, CUPS, HELLOS } from '/shared/torneo/online.js';
-import { Cuenta, Mayus, Planeta, corto, letra, miDuelo, persona, plural, repinta, yo } from './comun.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
+import { teamTotal } from '/shared/torneo/reglas.js';
+import { Cuenta, Mayus, Planeta, corto, letra, luz, miDuelo, persona, plural, repinta, yo } from './comun.js';
 
 const fit = (el) => { encogeNombre(el); document.fonts?.ready.then(() => { if (el.isConnected) encogeNombre(el); }); };
 export const STEP_NAMES = { cuartos: 'Cuartos', semis: 'Semifinal', final: 'Final' };
@@ -154,17 +156,41 @@ export function FinalIntroScreen(env) {
   return { el, onShow: () => fit(el), update, destroy: cuenta.destroy };
 }
 
-/** La Gran Final para quien no contesta: la pregunta y cómo van las copas, sin nada que tocar. */
+/**
+ * La Gran Final, o la Copa Galaxia, para quien no contesta: la pregunta y cómo van las copas o los equipos, sin nada que tocar. En un desempate de la
+ * Copa Galaxia que no es suyo, quien tiene sitio lo ve con su propia sala: a esa persona no le llega `to_watch`.
+ */
 export function WatchScreen(env, { room = null } = {}) {
-  const { to } = env, body = h('div.tor-mira__q'), el = h('section.tor-pant.tor-mira', h('h1', { tabindex: -1 }, 'La Gran Final'), body);
+  const { to, rc } = env, galaxy = ['teams', 'galaxy'].includes(to.tour.phase), look = to.tour.kind === 'class' ? 'Mira la pizarra: ahí se juega.' : 'Un momento…';
+  const title = h('h1', { tabindex: -1 }, galaxy ? `La ${GALAXY.name}` : 'La Gran Final'), body = h('div.tor-mira__q'), el = h('section.tor-pant.tor-mira', title, body);
+  let own = false, told = null;
+  const name = (id) => room.players.find((one) => one.id === id)?.name ?? '';
+  function strips(duel, now) {
+    if (!duel.teams) return h('ul.tor-mira__copas', duel.finals.map(({ cup, who }) => h('li', { style: colorDeCopa(cup) }, emblemaEl(cup, { size: null }), h('p', who.map((id) => { const p = room.players.find((one) => one.id === id); return h('span', Cara(p), h('b', nombreEl(p?.name)), luces({ marks: duel.marks[id] ?? [], total: duel.questions })); })))));
+    // siempre en el orden en que llegan, nunca por luces
+    return h('ul.tor-mira__copas.tor-mira__equipos', duel.teams.map(({ cup, lead, marks }) => h('li', { style: colorDeCopa(cup) }, h('div', { role: 'img', aria: { label: `Equipo de ${name(lead)}: ${luz(teamTotal(marks, duel.questions))}.` } }, Cara(room.players.find((one) => one.id === lead)), h('b', 'Equipo de ', nombreEl(name(lead))), h('p', luces({ marks: marks.lead, total: duel.questions, now }), luces({ marks: marks.crew, total: duel.questions, now }))))));
+  }
   function onWatch(view) {
     room = view;
-    const { round, duel } = room, right = round?.correctAnswer, options = round?.question.t === 'truefalse' ? ['Verdadero', 'Falso'] : round?.question.options ?? [], good = right === undefined ? -1 : right === true ? 0 : right === false ? 1 : right;
-    repinta(body, JSON.stringify([round?.index, right, duel.marks]), () => [
-      h('ul.tor-mira__copas', duel.finals.map(({ cup, who }) => h('li', { style: colorDeCopa(cup) }, emblemaEl(cup, { size: null }), h('p', who.map((id) => { const p = room.players.find((one) => one.id === id); return h('span', Cara(p), h('b', nombreEl(p?.name)), luces({ marks: duel.marks[id] ?? [], total: duel.questions })); }))))),
-      round ? h('div.tor-mira__p', h('h2', round.question.q), options.length ? h('ul', options.map((text, i) => h('li', { class: { 'is-good': i === good } }, i === good ? glyph('check') : null, text))) : null, right !== undefined && round.explanation ? h('p', round.explanation) : null) : h('p.tor-nota', 'Ahora empieza.'),
+    const { round, duel, phase } = room, right = round?.correctAnswer, options = round?.question.t === 'truefalse' ? ['Verdadero', 'Falso'] : round?.question.options ?? [], good = right === undefined ? -1 : right === true ? 0 : right === false ? 1 : right;
+    const tie = duel.teams && duel.tie ? listText(duel.tie.who.map(name)) : null, over = duel.teams && phase === 'finished';
+    if (tie && told !== duel.tie.n) { told = duel.tie.n; env.live(`Empate. Una pregunta más para ${tie}. Gana quien acierte antes.`); }
+    title.hidden = !!tie;
+    repinta(body, JSON.stringify([round?.index, right, duel.marks, duel.teams, tie, over]), () => [
+      tie ? h('div.tor-mira__empate', h('h2', '¡Empate!'), h('p', 'Una pregunta más, solo para ', nombreEl(tie), '. Gana quien acierte antes.')) : null,
+      strips(duel, phase === 'question' && !tie ? round?.index : null),
+      round ? h('div.tor-mira__p', h('h2', round.question.q), options.length ? h('ul', options.map((text, i) => h('li', { class: { 'is-good': i === good } }, i === good ? glyph('check') : null, text))) : null, right !== undefined && round.explanation ? h('p', round.explanation) : null) : over ? null : h('p.tor-nota', 'Ahora empieza.'),
+      over ? ended() : null,
     ]);
+    if (el.isConnected) encogeNombre(el);
   }
-  if (room) onWatch(room); else mount(body, h('p.tor-nota', to.tour.kind === 'class' ? 'Mira la pizarra: ahí se juega.' : 'Un momento…'));
-  return { el, update() {}, onWatch, destroy() {} };
+  const ended = () => h('p.tor-mira__fin', h('b', '¡Y ya está!'), ' Mira a la pizarra.');
+  function update() {
+    const view = rc.room;
+    if (!galaxy) return;
+    if (view?.mode === 'duel' && view.duel?.teams) { own = true; onWatch(view); } else if (own && !body.querySelector('.tor-mira__fin')) body.append(ended());
+  }
+  if (room) onWatch(room); else mount(body, h('p.tor-nota', look));
+  update();
+  return { el, onShow: () => fit(el), update, onWatch, destroy() {} };
 }

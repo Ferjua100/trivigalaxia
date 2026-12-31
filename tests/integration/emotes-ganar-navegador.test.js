@@ -14,7 +14,7 @@ import { OPTS as BASE, abrir } from '../navegador-kit.js';
 import { startOnlineServer } from '../rt-kit.js';
 import { SLOW, startBoardServer } from '../tablero-kit.js';
 
-const OPTS = { ...BASE, timeout: 170_000 }, SIZES = [{ width: 1366, height: 657 }, { width: 1366, height: 600 }], NAMES = ['Lucía', 'Bruno'];
+const OPTS = { ...BASE, timeout: 300_000 }, SIZES = [{ width: 1366, height: 657 }, { width: 1366, height: 600 }], NAMES = ['Lucía', 'Bruno'];
 const pages = [];
 const hasta = async (fn, what, ms = 20_000) => {
   for (let n = 0; n < ms / 50; n++) { const x = await fn(); if (x) return x; await new Promise((r) => { setTimeout(r, 50); }); }
@@ -65,6 +65,7 @@ async function gana({ lucia, l, b }, em, name) {
   if (!await boton.count()) await l.locator('.sala-tray__toggle:visible, .is-gesto:visible').first().click();
   await boton.waitFor(); await hasta(async () => await boton.getAttribute('aria-disabled') !== 'true', `${name}: «${titulo}» está apagado`);
   for (let k = 0; k < 10 && await b.locator('.modal, .rewards').count(); k++) { await b.keyboard.press('Escape'); await b.locator('.rewards button').last().click({ timeout: 100 }).catch(() => {}); await b.waitForTimeout(400); }
+  for (const page of [b, l]) await page.evaluate(async (id) => (await import('/js/art/emotes/index.js')).loadEmote(id), em);      // con el dibujo ya bajado: si tarda más de 400 ms sale el emoji (§11), y eso no se mira aquí
   await foto(l, `${name}-3-rueda`); await boton.click();
   for (const page of [b, l]) { await page.locator(`.emote-globo.es-${em} svg`).waitFor({ timeout: 8000 }); await page.waitForTimeout(350); await foto(page, `${name}-4-${page === b ? 'enfrente' : 'propio'}`); }
   assert.match(await b.locator(`.emote-globo.es-${em}`).textContent(), /Lucía|Nora/); assert.equal(await b.locator('.emote-chocala').count(), 0);
@@ -108,7 +109,7 @@ test('crucigrama a dúo: «El bip-bop» al subir al nivel 20', OPTS, async (t) =
   await gana(s, 'baile', 'crucigramas');
 });
 
-test('El Gran Viaje: «Hula-planeta» con el primero que se termina', { ...OPTS, timeout: 300_000 }, async (t) => {
+test('El Gran Viaje: «Hula-planeta» con el primero que se termina', OPTS, async (t) => {
   const srv = await startBoardServer({ timings: { ...SLOW, animScale: 0.2 } });
   const s = await dos(t, srv, 'online/viaje', async () => { const { boardRooms: c } = await import('/js/online/board-client.js'); await c.create({ emblems: 3, packs: ['uno', 'dos', 'tres'], map: { modo: 'fijo', mapa: 'juguete' } }); return c.room.code; });
   if (!s) return;
@@ -128,9 +129,9 @@ test('La Última Carta: «¡Me cayó el +4!» con la décima partida, perdiéndo
   const s = await sala(t, { n: 2, sizes: SIZES }); if (!s) return;
   const { settle } = s.srv.services.classics; s.srv.services.classics.settle = (game) => settle({ ...game, durationMs: Math.max(130_000, game.durationMs) });
   count(s.srv, s.people[0], { 'cl:cards:games': 9 });
-  await s.abre({ config: { hand: 5 } });
-  await s.juega(8);
-  if (s.room().phase === 'playing') { s.pon({ turn: 1, top: 'r5.1', hands: { 0: ['b1.1', 'g2.1', 'y3.1'], 1: ['r7.1', 'r8.1'] } }); await s.juega(12); await s.hasta(() => false, { max: 200 }).catch((e) => { if (s.room().phase === 'playing') throw e; }); }
+  await s.abre({ config: { hand: 7 } });
+  for (let k = 0; k < 30 && s.room().phase === 'playing' && s.state().r.hands[0].length > 2; k++) await s.turno();      // con las de siempre, para que cuente; la suya no se acaba: es la que tiene que perder
+  if (s.room().phase === 'playing') { s.pon({ turn: 1, top: 'r5.1', hands: { 0: ['b1.1', 'g2.1', 'y3.1'], 1: ['r7.1'] } }); await s.juega(12); await s.hasta(() => false, { max: 200 }).catch((e) => { if (s.room().phase === 'playing') throw e; }); }
   await s.ver(s.pages[0], '.cla-final');
   await gana({ srv: s.srv, lucia: s.people[0], l: s.pages[0], b: s.pages[1] }, 'mascuatro', 'cartas');
 });

@@ -36,6 +36,8 @@ export function openTable({ S, code, red, shown, names, teach, orders, onShown, 
       t.state && !over ? (p.pencil ? Twice({ label: 'Quitar lápiz', variant: 'info', size: 'sm', dataset: { k: `lapiz-${p.id}` }, onClick: () => teach('pencil', { code, id: p.id, on: false }) }) : Button({ label: 'Devolver lápiz', variant: 'success', size: 'sm', dataset: { k: `lapiz-${p.id}` }, onClick: () => teach('pencil', { code, id: p.id, on: true }) })) : null,
       Twice({ label: 'Sacar', variant: 'secondary', size: 'sm', dataset: { k: `sacar-${p.id}` }, onClick: () => teach('kick', { code, id: p.id }) }));
   };
+  /** Quien ha llegado tarde y es de esta mesa. */
+  const entran = (t) => { const list = t.watching.map(names).filter(Boolean); return list.length ? h('p.dib-sola__f', `${listText(list)} ${list.length > 1 ? 'miran y entran' : 'mira y entra'} en la siguiente`) : null; };
   function update() {
     const t = foto();
     if (!t) { m.close(); return; }
@@ -43,15 +45,15 @@ export function openTable({ S, code, red, shown, names, teach, orders, onShown, 
     host.hidden = over || lobby; hall.hidden = !(over || lobby); sheets.update(over || lobby ? [] : sheetsOf(t));
     word.hidden = !text; word.classList.toggle('es-tapada', !yes); word.setAttribute('aria-pressed', String(yes)); word.setAttribute('aria-label', yes ? `${text}. Tapar la palabra` : 'Ver la palabra');
     once('word', [yes, yes && text], word, () => (yes ? [h('b', text.toUpperCase())] : [icon('ojo', { size: null }), h('span', 'Ver palabra')]));
-    once('side', [people.map((p) => [p.id, p.name, p.avatar, p.frame, p.connected, p.pencil]), t.missing, over, lobby, t.state?.drawers, t.state?.teams.map((x) => x.seats)], side, () => [
-      people.length ? h('ul', people.map((p) => row(p, t, over))) : h('p', 'Todavía no ha entrado nadie.'), t.missing.length ? h('p.dib-sola__f', `Falta${t.missing.length > 1 ? 'n' : ''} ${listText(t.missing.map(names).filter(Boolean))}`) : null]);
+    once('side', [people.map((p) => [p.id, p.name, p.avatar, p.frame, p.connected, p.pencil]), t.missing, t.watching, over, lobby, t.state?.drawers, t.state?.teams.map((x) => x.seats)], side, () => [
+      people.length ? h('ul', people.map((p) => row(p, t, over))) : h('p', 'Todavía no ha entrado nadie.'), t.missing.length ? h('p.dib-sola__f', `Falta${t.missing.length > 1 ? 'n' : ''} ${listText(t.missing.map(names).filter(Boolean))}`) : null, entran(t)]);
     const several = !over && t.state?.drawers.length > 1;
-    once('acts', [over, lobby, people.length > 1, t.stopped, t.state?.bell, t.state?.halt, several, t.state?.n, t.state?.drawers], acts, () => (lobby ? [
-      Button({ label: '¡Empezar!', icon: 'jugar', size: 'md', variant: 'success', disabled: people.length < 2, dataset: { k: 'empezar' }, onClick: () => teach('start', { code }) }), Button({ label: 'Cambiar', icon: 'ajustes', size: 'md', variant: 'info', dataset: { k: 'cambiar' }, onClick: change })] : over ? [] : [
+    once('acts', [over, lobby, people.length > 1, t.stopped, t.enough, t.state?.halt, several, t.state?.n, t.state?.drawers], acts, () => (lobby ? [
+      Button({ label: '¡Empezar!', icon: 'jugar', size: 'md', variant: 'success', disabled: people.length < 2, dataset: { k: 'empezar' }, onClick: () => teach('start', { code }) }), Button({ label: 'Cambiar', icon: 'ajustes', size: 'md', variant: 'info', dataset: { k: 'cambiar' }, onClick: change })] : over ? [t.enough ? Button({ label: 'Que jueguen otra', icon: 'recargar', variant: 'info', size: 'sm', dataset: { k: 'otra' }, onClick: () => teach('more', { code }) }) : null] : [
       Twice({ label: 'Este no vale', variant: 'info', size: 'sm', disabled: t.state.halt === null, dataset: { k: 'no-vale' }, onClick: () => orders.onStop({ id: code, halt: t.state.halt }) }),
       ...(t.state.drawers.map((seat) => Twice({ label: several ? `Borrar el de ${t.people.find((p) => p.seat === seat)?.name ?? ''}` : 'Borrar', variant: 'info', size: 'sm', dataset: { k: `borrar-${seat}` }, onClick: () => teach('wipe', { code, sheet: sheetId(t.state.n, seat) }) }))),
       Button({ label: t.stopped ? 'Seguir' : 'Parar esta mesa', icon: t.stopped ? 'jugar' : 'pausa', variant: t.stopped ? 'success' : 'info', size: 'sm', dataset: { k: 'parar' }, onClick: () => teach(t.stopped ? 'resume' : 'pause', { code }) }),
-      t.state.bell ? null : Button({ label: 'Ir acabando', icon: 'reloj', variant: 'info', size: 'sm', dataset: { k: 'acabando' }, onClick: () => teach('bell', { code }) })]).concat(Button({ label: 'Cerrar la mesa', icon: 'salir', variant: 'secondary', size: lobby ? 'md' : 'sm', dataset: { k: 'cerrar' }, onClick: close })));
+      t.enough ? null : Button({ label: 'Ir acabando', icon: 'reloj', variant: 'info', size: 'sm', dataset: { k: 'acabando' }, onClick: () => teach('bell', { code }) })]).concat(Button({ label: 'Cerrar la mesa', icon: 'salir', variant: 'secondary', size: lobby ? 'md' : 'sm', dataset: { k: 'cerrar' }, onClick: close })));
     if (lobby) once('hall', ['lobby', t.config, people.length], hall, () => [h('h3', 'Van a jugar a esto'), h('ul.dib-sola__a', describe(t.config, Math.max(2, people.length + t.missing.length)).map((x) => h('li', x.text)))]);
     else if (over) gallery(t, yes);
     tick(code, secondsOf(t, (at) => tables.left(at)));

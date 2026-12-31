@@ -5,6 +5,7 @@ Contrato único, con el que se construyó por partes. Estado: **hecho y junto** 
 - **Clásicos** es el tercer juego del portal, junto a Trivial y Crucigramas: juegos de mesa de siempre, en línea y con amigos.
 - **La Última Carta** es el primero: la baraja clásica de 108 cartas con sus reglas de siempre, en versión **Normal** o **Con cálculo**
   (cada carta de número trae una operación; quien la echa la resuelve, y si falla roba 2).
+- Después vinieron el **Ajedrez** (docs/AJEDREZ.md) y **«Dibuja y adivina»** (docs/DIBUJA.md), sobre la misma base de mesas (§5). Lo suyo está en su documento.
 - Lo ha decidido el dueño: los dos nombres, el aviso «¡Última!», la baraja «Clásica» y que cada juego sea **igual que el de verdad**. No se discute.
 - **Lo que no se usa nunca**, ni en textos, ni en archivos, ni en rutas: el nombre comercial de los juegos que se venden, su logotipo, su grito y el
   dibujo de sus cartas (óvalo blanco inclinado, reverso con su logotipo). Los colores, los números y los signos corrientes, sí.
@@ -73,7 +74,7 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 ### 2.4 Interruptor
 `classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado; con solo `cards` apagado, los que únicamente se consiguen con las cartas (`modes` en `data/achievements.js`): quedan «A la mesa», «Barajar y repartir» y «¡Victoria!», que suman todos los juegos.
 La Ayuda, el portal y los avisos nombran solo los juegos encendidos.
-El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
+El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards`, `chess` (docs/AJEDREZ.md §10) o `draw` (docs/DIBUJA.md §12).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 
 ### 2.5 La primera vez
@@ -90,7 +91,7 @@ Cada pantalla vuelve **siempre al mismo sitio**, se haya entrado por el menú, p
 | Crear y buscar en el ajedrez · Aprender | `/ajedrez` |
 | Lección · retos · diploma | `/ajedrez/aprender` |
 | Repasar una guardada · seguirla | `/clasicos/mias` |
-| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles |
+| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles. Dibujando, tampoco saca del final ni de la mesa que ha repartido el profe |
 
 `volver(ctx, ruta)` (`views/clasicos/volver.js`): si es de donde se venía, es el «atrás» del navegador; si no, ocupa el sitio de la pantalla que se deja. Así el «atrás» del navegador no abre otra vez la sala o la búsqueda que se acaba de dejar. Aceptar una invitación desde una búsqueda o una espera también ocupa su sitio.
 Dos toques seguidos suben **una** pantalla: el segundo llega con la nueva ya puesta y, si cae en el mismo sitio, no cuenta. Pasado ese momento, otro toque sube otra.
@@ -803,7 +804,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`; «Dibuja y adivina», con `'15'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.
@@ -884,7 +885,7 @@ Contrato con los ejemplos · los 33, en los cinco tamaños, sin desbordes, con d
 Cuatro personas, cada una en su aparato, entran con un código, juegan una normal y una con cálculo, usan el +4, pillan a alguien, a una se le va internet y vuelve, dan a «¡Otra!», y nadie ha tenido que preguntar qué hacer.
 
 ## 18. Segunda versión
-1. **El profe reparte la clase en mesas de 4** con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
+1. **El profe reparte la clase en mesas de 4** (hecho en «Dibuja y adivina», docs/DIBUJA.md §8; falta en las cartas) con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
 2. **Que el profe elija el nivel de cálculo de cada cual**, y que quede fijo.
 3. Ajedrez (§19). 4. Acabados «Lisa» y «Noche» de la baraja, y tapetes. 5. Por parejas, de cuatro. 6. Descargar el cálculo de la clase. 7. Deberes de cálculo («20 operaciones de la tabla del 7»). 8. Solo, contra la máquina, para practicar sin nadie. 9. Mandar a un amigo «las que se me resisten». 10. Al bajar de peldaño, hacer más fácil una de las cartas viejas de la mano: hay que medirlo antes, porque cambia una carta que ya se estaba pensando.
 
@@ -893,7 +894,7 @@ Cada uno, **igual que el de verdad**, y al lado, si tiene sentido, su versión p
 
 | Juego | Qué usa de la base | Lo que tendría de educativo |
 |---|---|---|
-| **Ajedrez** (el siguiente) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
+| **Ajedrez** (hecho) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
 | **Parchís** | 2-4, dado en el servidor, tirar y mover | contar y sumar saltos; con cálculo: la ficha avanza si resuelves la suma del dado |
 | **Oca** | 2-6, dado | para 1.º: contar, números hasta el 63; casillas con pregunta |
 | **Dominó** | 2-4, fichas escondidas como las cartas | equivalencias: fracciones y dibujos, operación y resultado, palabra y traducción |

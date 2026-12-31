@@ -220,6 +220,7 @@ export default async function unirse(ctx) {
   function ofClass(r) {
     if (r.closed === 'login') { setStep('account'); return undefined; }
     setStep('blocked');
+    if (r.closed === 'other_table') { code.setError('No es tu mesa.'); showAlert('En esa mesa juega quien ha puesto tu profe. Pregúntale cuál es la tuya.'); scene.say('Tu profe sabe dónde te toca.', 'think', 0); return undefined; }
     code.setError('Es de otra clase.'); showAlert('Esa mesa es de otra clase. Pide el código a alguien de la tuya.');
     scene.say('Mira otra vez el código, letra a letra.', 'think', 0);
     return undefined;

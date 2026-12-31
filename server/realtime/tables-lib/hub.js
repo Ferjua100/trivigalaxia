@@ -193,7 +193,7 @@ export function createHub(ctx) {
   /** Una mesa vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, game, config, hostKey = null, quick = false, batch = null, reserved = [], group, sign = null }) => ({
     code, game, config, hostKey, quick, batch, reserved, ...(group && { group, sign }), phase: 'lobby', members: new Map(), nextNumber: 1, banned: new Set(), seq: 0, turnSeq: 0,
-    engine: null, gameId: null, variant: null, again: null, calmUntil: 0, activityAt: ctx.now(), closesAt: null, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
+    engine: null, gameId: null, variant: null, again: null, calmUntil: 0, activityAt: ctx.now(), closesAt: null, enough: false, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
     savedAt: null,                   // solo en las recuperadas tras una actualización, hasta que vuelva alguien (restart.js)
   });
   /** ¿Cabe otra mesa? Con todas ocupadas se cierran antes las acabadas sin nadie. `leaving`: quien va a dejar la suya; si se queda vacía, deja hueco. */
@@ -394,6 +394,7 @@ export function createHub(ctx) {
       Object.assign(member, { graceTimer: null, conn: null, connected: false, left: true, again: null, wants: false });
       hub.send(conn, { t: S2C.left, code: room.code, reason });
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
+      if (reason === 'left' && room.phase !== 'lobby') room.reserved = room.reserved.filter((id) => id !== member.userId);      // se ha ido porque ha querido: el profe le ve sin mesa, y le puede volver a poner
       if (playing) quiet(room, member);
       if (room.phase === 'lobby' || member.seat === null) room.members.delete(member.id);
       closeRanks(room);
@@ -409,6 +410,8 @@ export function createHub(ctx) {
   const notPlaying = (room) => { if (room.phase === 'playing') throw tableError('wrong_phase'); };
   /** En las mesas que reparte el profe, ni se echa a nadie, ni se cambian las opciones, ni se empieza sin él: que nadie se quede fuera por llegar el último. */
   const notTeachers = (room, by, message = 'Eso lo decide tu profe.') => { if (room.batch && !extra(room, 'boss', by)) throw tableError('not_host', { message }); };
+  /** Para cuántas personas tiene que valer: en los que se juegan de varias maneras, las que están; a quien se le ha ido la conexión se le guarda el sitio y, si no cabe, mira y entra en la siguiente. */
+  const countFor = (room) => { const list = seated(room).filter((m) => !m.left); return hub.gameOf(room).fits ? list.filter((m) => m.connected).length : list.length; };
   hub.kick = (room, id, by = null) => {
     notPlaying(room);
     notTeachers(room, by);
@@ -423,7 +426,7 @@ export function createHub(ctx) {
     notTeachers(room, by);
     const game = hub.gameOf(room), config = hub.configWith(game, room.config, patch), max = game.seats.max(config);
     hub.extras[room.game]?.check?.(hub, room, config, { by, before: room.config });
-    if (room.phase === 'lobby' && seated(room).length > max) throw errors.validation(`Así se juega hasta ${max} personas, y sois ${seated(room).length}.`, { field: Object.keys(patch ?? {})[0] ?? 'config' });
+    if (room.phase === 'lobby' && countFor(room) > max) throw errors.validation(`Así se juega hasta ${max} personas, y sois ${countFor(room)}.`, { field: Object.keys(patch ?? {})[0] ?? 'config' });
     hub.run(room, () => {
       // con el final a la vista: quien ya había dicho «¡Otra!» lo dijo de lo que había. Que lo vuelva a decir
       if (room.phase === 'finished' && JSON.stringify(config) !== JSON.stringify(room.config)) for (const m of seated(room)) if (m.key !== room.hostKey) m.again = null;
@@ -480,8 +483,8 @@ export function createHub(ctx) {
   /** Un motor recién repartido o, con `saved`, el que se guardó al apagar. */
   hub.engineFor = (room, opts) => createEngine(hub.gameOf(room), { ...hooks(room), ...opts });
 
-  /** Empieza a jugar esta gente, en este orden. `starter`: el asiento que empieza, o null al azar. */
-  hub.startWith = (room, players, starter = null, last = null) => {
+  /** Empieza a jugar esta gente, en este orden. `starter`: el asiento que empieza, o null al azar. `waits`: quienes no caben y entran en la siguiente. */
+  hub.startWith = (room, players, starter = null, last = null, waits = []) => {
     const { step, seat: seatFor } = hub.extras[room.game] ?? {}, users = new Map(players.map((m) => [m, ctx.services.users.getById(m.userId)])), month = new Date(ctx.now()).getMonth() + 1;
     const seats = players.map((m) => {
       const user = users.get(m), track = money()?.trackOf(user.id, user.grade) ?? null;
@@ -489,20 +492,20 @@ export function createHub(ctx) {
     });
     const before = { seq: room.seq, turnSeq: room.turnSeq };
     let engine;
-    try { engine = hub.engineFor(room, { config: room.config, seats, starter, before: last, given: extra(room, 'given') ?? null }); } catch (err) { Object.assign(room, before); throw err instanceof BrokenTable ? err.cause : err; }
+    try { engine = hub.engineFor(room, { config: extra(room, 'timed') ?? room.config, seats, starter, before: last, given: extra(room, 'given') ?? null }); } catch (err) { Object.assign(room, before); throw err instanceof BrokenTable ? err.cause : err; }
     hub.run(room, () => {
       room.againTimer?.cancel();
       room.closeTimer?.cancel();
       for (const member of [...room.members.values()]) {
         if (member.left) { room.members.delete(member.id); continue; }
         const seat = players.indexOf(member);
-        Object.assign(member, { seat: seat < 0 ? null : seat, again: null, wants: false, prize: null }, seat >= 0 && profileOf(users.get(member)));
+        Object.assign(member, { seat: seat < 0 ? null : seat, again: null, wants: seat < 0 && waits.includes(member), prize: null }, seat >= 0 && profileOf(users.get(member)));
         if (seat < 0) continue;
         member.graceTimer?.cancel();
         member.graceTimer = null;
         ctx.services.presence?.setPlaying(member.userId, { mode: CLASSICS_MODE, code: room.code });
       }
-      Object.assign(room, { engine, phase: 'playing', gameId: randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, calmUntil: 0 });
+      Object.assign(room, { engine, phase: 'playing', gameId: randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, enough: false, calmUntil: 0 });
       fixHost(room);
       hub.changed(room);
       for (const member of seated(room)) if (!member.connected) engine.drop(member.seat);
@@ -516,9 +519,10 @@ export function createHub(ctx) {
     assertOpen(room);
     if (room.phase === 'playing') throw tableError('wrong_phase');
     if (room.phase === 'finished') { rematch(room); return; }
-    const players = seated(room), game = hub.gameOf(room), here = players.filter((m) => m.connected).length, no = game.fits ? game.fits(room.config, here) : here < game.seats.min ? {} : null;
+    const all = seated(room), game = hub.gameOf(room), here = all.filter((m) => m.connected).length, no = game.fits ? game.fits(room.config, here) : here < game.seats.min ? {} : null;
     if (no) throw tableError('not_enough_players', no.message ? { message: no.message, details: { field: no.field, patch: no.patch, button: no.button } } : {});
-    hub.startWith(room, players);
+    const fit = all.length <= game.seats.max(room.config);      // si no caben todos, juegan los que están
+    hub.startWith(room, fit ? all : all.filter((m) => m.connected), null, null, fit ? [] : all.filter((m) => !m.connected));
   };
 
   // ───────── la revancha ─────────
@@ -540,13 +544,14 @@ export function createHub(ctx) {
   }
   /** Ha cambiado quién quiere otra: con dos, corren los segundos; si dejan de serlo, se paran. Si ya han dicho que sí todos los que están, corren menos. */
   function voted(room) {
-    const enough = willing(room).length >= hub.gameOf(room).seats.min, { stay } = hub.gameOf(room), all = enough && seated(room).every((m) => m.left || !m.connected || (stay ? m.again !== null : m.again)), { againAllMs, againMs, againStayMs } = hub.timings, ms = all ? Math.min(againAllMs, againMs) : stay ? againStayMs : againMs;
+    const enough = !room.enough && willing(room).length >= hub.gameOf(room).seats.min, { stay } = hub.gameOf(room), all = enough && seated(room).every((m) => m.left || !m.connected || (stay ? m.again !== null : m.again)), { againAllMs, againMs, againStayMs } = hub.timings, ms = all ? Math.min(againAllMs, againMs) : stay ? againStayMs : againMs;
     if (enough === Boolean(room.again) && !(all && room.again.endsAt > ctx.now() + ms)) return;
     room.againTimer?.cancel();
     Object.assign(room, enough ? { again: { endsAt: ctx.now() + ms, ms }, againTimer: hub.later(ms, () => { room.again = null; try { assertOpen(room); } catch { hub.closeRoom(room, 'mode_off'); return; } rematch(room); }, room) } : { again: null, againTimer: null });
   }
   hub.wantAgain = (room, member, yes) => {
     if (room.phase !== 'finished') throw tableError('wrong_phase', { message: 'Eso se elige al acabar la partida.' });
+    if (yes && room.enough) throw tableError('not_now', { message: '¡Hasta aquí por hoy! Mirad los dibujos.' });
     if (yes) assertOpen(room);
     hub.run(room, () => {
       if (member.seat === null) member.wants = yes; else member.again = yes;
@@ -554,6 +559,8 @@ export function createHub(ctx) {
       hub.changed(room);
     });
   };
+  /** «Hasta aquí» (el profe va cerrando), o al revés: que puedan jugar otra. Mientras se juega, vale para cuando acaben. */
+  hub.enough = (room, on) => { if (room.enough !== on) hub.run(room, () => { room.enough = on; if (room.phase === 'finished') voted(room); hub.changed(room); }); };
   function rematch(room) {
     const players = willing(room), { state, n } = room.engine.t, game = hub.gameOf(room);
     if (players.length < game.seats.min) throw tableError('not_enough_players');
@@ -604,6 +611,7 @@ export function createHub(ctx) {
     pay(room, here, end);
     for (const member of here) { if (end.winners.includes(member.seat)) member.wins += 1; quiet(room, member); }
     room.phase = 'finished';
+    if (extra(room, 'late')) room.enough = true;
     linger(room, room.quick ? quickFinishedMs : finishedMs);
     for (const member of people(room)) if (!member.connected && !member.graceTimer) hub.waitBack(room, member);
   }

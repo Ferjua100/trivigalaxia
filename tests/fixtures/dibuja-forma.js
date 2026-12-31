@@ -41,7 +41,7 @@ const STATE = {
     can: object({ ready: flag, claim: flag, undo: orNull(count), change: flag, guess: orNull(oneOf(['play', 'secret'])), roll: flag, pass: flag }),
   })),
   end: orNull(object({ winners: seats, reason: oneOf(Object.keys(ENDS)), team: orNull(team) })),
-  log: orNull(listOf(object({ n: count, w: text, type: text, all: flag, ok: flag, said: words, drawers: seats, tries: count, secs: orNull(count), mine: flag }))),
+  log: orNull(listOf(object({ n: count, w: text, type: text, all: flag, ok: flag, team: orNull(team), said: words, drawers: seats, tries: count, secs: orNull(count), mine: flag }))),
 };
 const moment = (v, at, bad) => (MOMENTS[v?.id] ? object({ id: text, n: count, ...(MOMENTS[v.id].own ? { seat } : { text, said: words }) })(v, at, bad) : bad(`${at}.id: no hay ningún momento «${v?.id}»`));
 const best = (v, at, bad) => (BEST[v?.id] ? object({ id: text, seat: orNull(seat), ...(v.id === 'mix' ? { word: text, said: words } : { n: count }) }, v.id === 'fast' ? { word: text } : {})(v, at, bad) : bad(`${at}.id: no hay ninguna frase «${v?.id}»`));
@@ -58,10 +58,10 @@ const ROOM = {
   watching: listOf(object({ id: personId, name: text, again: flag })), clock: CLOCK, windows: listOf(object({ key: is('una ventana', (v) => WINDOW.test(v)), seat: orNull(seat), from: time, until: time })), alarmAt: orNull(time),
   alone: orNull(object({ since: time, canFinishAt: time })), events: listOf(event), animMs: count, you: object({ id: personId, seat: orNull(seat), host: flag, calcLevel: is('null', (v) => v === null), muted: listOf(personId) }),
   state: orNull(object(STATE)), final: orNull(object(FINAL)),
-  draw: object({ group: orNull(object({ id: count, name: text })), sign: orNull(text), batch: flag, stopped: flag, you: object({ team: orNull(team), draws: flag, how: orNull(oneOf(['write', 'tiles'])), tells: count }) }),
+  draw: object({ group: orNull(object({ id: count, name: text })), sign: orNull(text), batch: flag, stopped: flag, enough: flag, you: object({ team: orNull(team), draws: flag, how: orNull(oneOf(['write', 'tiles'])), tiles: flag, tells: count }) }),
 };
 const TABLE = {
-  code: text, game: oneOf(['draw']), sign: orNull(text), batch: flag, phase: oneOf(ROOM_PHASES), stopped: flag, config, clock: CLOCK, notes: count, missing: listOf(count), state: orNull(object(STATE)),
+  code: text, game: oneOf(['draw']), sign: orNull(text), batch: flag, phase: oneOf(ROOM_PHASES), stopped: flag, config, clock: CLOCK, notes: count, missing: listOf(count), watching: listOf(count), enough: flag, state: orNull(object(STATE)),
   people: listOf(object({ id: personId, seat, userId: count, name: text, avatar: text, frame: text, connected: flag, left: flag, pencil: flag })),
 };
 const ALL = { t: oneOf([S2C.classAll]), now: time, group: orNull(count), stopped: flag, notes: count, tables: listOf(object(TABLE)), people: listOf(object({ id: count, name: text, allowed: flag, online: flag, table: orNull(text) })) };

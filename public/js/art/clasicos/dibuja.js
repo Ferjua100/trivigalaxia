@@ -11,7 +11,7 @@
 //   reglaEl('voz' | 'gestos' | 'letras')     lo que no vale mientras se dibuja
 //   queEl('dibuja' | 'adivina' | 'espera' | 'todos')   qué me toca hacer, en un dibujo: el lápiz, el bocadillo, el reloj de arena o los dos lápices
 //   puntaEl() · cabezaEl()                   las dos puntas del lápiz que se gasta: el reloj del dibujo (public/css/views/dibuja.css)
-//   confetiEl(seed)                          confeti quieto, para encima de la lámina cuando se acierta (y para quien no quiere movimiento)
+//   confetiEl(seed)                          confeti quieto, para encima de la lámina cuando se acierta
 //   celoEl()                                 un trozo de celo de colores, para sujetar una lámina
 //
 // El camino está en dibuja-camino.js y los marcos de la galería, en dibuja-marcos.js. Los botones de dibujar, en dibuja-utiles.js.

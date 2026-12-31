@@ -43,9 +43,9 @@ export function createGrid({ clase, S, look, teach, shown, onBack, onNotes, onMo
   const names = (id) => S.cls.people.find((p) => p.id === id)?.name ?? '', left = (at) => tables.left(at);
   const cardsNow = () => S.cls.tables.map((foto) => cardOf(foto, { names, left }));
 
-  /** Conectado, con permiso y sin mesa: ni sentado ni con sitio guardado. */
+  /** Conectado, con permiso y sin mesa: ni sentado, ni mirando (entra en la siguiente), ni con sitio guardado. */
   function loose() {
-    const busy = new Set(S.cls.tables.flatMap((t) => [...t.missing, ...t.people.filter((p) => !p.left).map((p) => p.userId)]));
+    const busy = new Set(S.cls.tables.flatMap((t) => [...t.missing, ...t.watching, ...t.people.filter((p) => !p.left).map((p) => p.userId)]));
     return S.cls.people.filter((p) => p.allowed && p.online && !busy.has(p.id)).map(({ id, name }) => ({ id, name }));
   }
   /** Las que piden atención suben, pero no mientras se está tocando algo. */
@@ -55,7 +55,7 @@ export function createGrid({ clase, S, look, teach, shown, onBack, onNotes, onMo
     return wanted;
   }
   function props() {
-    const cards = cardsNow(), free = loose(), playing = cards.some((c) => c.foto.state && !c.over && !c.foto.state.bell);
+    const cards = cardsNow(), free = loose(), playing = cards.some((c) => c.foto.state && !c.foto.enough);
     if (pick !== null && !free.some((p) => p.id === pick)) pick = null;
     const people = cards.reduce((n, c) => n + c.people, 0), all = people + cards.reduce((n, c) => n + c.foto.missing.length, 0);
     return { tables: sorted(cards), people, count: cards.every((c) => c.lobby) ? `Han entrado ${people} de ${all}` : null, paused: S.cls.stopped, notes: S.cls.notes, waiting: cards.some((c) => c.lobby?.ready), playing, loose: free, pick };
@@ -66,10 +66,11 @@ export function createGrid({ clase, S, look, teach, shown, onBack, onNotes, onMo
     onWipe: (t) => { for (const sheet of sheetsOf(t.foto)) teach('wipe', { code: t.id, sheet }); },
     onPencil: (t) => { if (t.member) teach('pencil', { code: t.id, id: t.member, on: !t.pencil }); },
     onStart: (t) => teach('start', { code: t.id }),
+    onAnother: (t) => teach('more', { code: t.id }),
     onOpen: (t) => { big = openTable({ S, code: t.id, red: live.get(t.id).red, shown, names, teach, orders, onShown: () => view.update({}), onClose: () => { big = null; update(); } }); },
     onPause: async () => { const on = !S.cls.stopped; if (await teach(on ? 'pause' : 'resume')) { S.cls.stopped = on; update(); } },
     onBegin: async () => { if (await teach('start')) look(); },
-    onEnding: async () => { if (await teach('bell')) toast('Última vuelta en todas las mesas.', { type: 'info', id: 'dib-profe', icon: 'reloj' }); },
+    onEnding: async () => { if (await teach('bell')) toast('Última vuelta en todas las mesas. Al acabar, verán sus dibujos.', { type: 'info', id: 'dib-profe', icon: 'reloj' }); },
     async onClose() {
       if (!(await confirmDialog({ title: '¿Cerrar todas las mesas?', message: 'Se acaba la partida en todas. Lo que llevan hecho cuenta.', confirmLabel: 'Cerrar', cancelLabel: 'Dejarlas', danger: true }))) return;
       if (await teach('close')) look();

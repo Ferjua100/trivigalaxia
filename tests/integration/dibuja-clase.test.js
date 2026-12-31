@@ -94,13 +94,13 @@ test('si se cambia con mesas abiertas: las que esperan se cierran, lo empezado t
 });
 
 test('«Mesas de tu clase»: las que esperan, con su dibujo y sin nombres; las que reparte el profe, no', async () => {
-  const teacher = await srv.player({ teacher: true }), [ana, leo, eva, nil] = await srv.players(4), id = clase(teacher, [ana, leo, eva, nil]);
+  const teacher = await srv.player({ teacher: true }), [ana, leo, eva, nil] = await srv.players(4), id = clase(teacher, [ana, leo, eva, nil]), [late] = await srv.players(1); srv.db.prepare("INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, '2026-12-26')").run(id, late.id, Date.now());
   const one = await abrir(ana, [leo]), two = await abrir(eva, [], { config: { mode: 'duo' } });
   assert.deepEqual(srv.hub.openIn(id).map(({ code, sign, people, max }) => ({ code, sign, people, max })), [{ code: one, sign: 'cohete', people: 2, max: 12 }, { code: two, sign: 'planeta', people: 1, max: 2 }]);
   assert.equal(JSON.stringify(srv.hub.openIn(id)).includes(ana.username), false);
   assert.equal(last(ana).draw.sign, 'cohete');
   await ok(nil, C2S.join, { code: two });
-  await ok(teacher, C2S.classDo, { group: id, do: 'open', tables: [[]] });
+  await ok(teacher, C2S.classDo, { group: id, do: 'open', tables: [[late.id]] });
   assert.deepEqual(srv.hub.openIn(id).map((t) => t.code), [one], 'la llena y la del profe no salen');
   assert.deepEqual(srv.hub.openIn(id + 1000), []);
 });

@@ -71,6 +71,7 @@ export function createRestart(hub) {
       members: new Map(members.map((member) => [member.id, { ...member, conn: null, graceTimer: null, connected: false }])),
     };
     if (engine) room.engine = hub.engineFor(room, { saved: engine });
+    hub.teacher.recovered(room);
     return room;
   }
   function drop(room) {

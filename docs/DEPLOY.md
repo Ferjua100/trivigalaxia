@@ -560,6 +560,16 @@ Una copia de seguridad de la versión nueva no se puede restaurar en la anterior
 cambias algo en el Panel del profe, al actualizar de nuevo mira si «Preguntas con sonido» sigue como lo tenías, porque vuelve a
 estar encendido.
 
+**Dibuja y adivina** (docs/DIBUJA.md). Si vuelves a la versión 14, la anterior a este juego, **borra antes los dibujos avisados**: aquella versión no los
+conoce y los pondría en «Descargar los datos» de quien dibujó y de quien avisó. Con el juego nuevo todavía puesto, míralos y pulsa «Visto. Borrar el aviso»
+en cada clase o, desde la terminal del servidor, y con el juego apagado:
+
+```
+node -e "new (require('better-sqlite3'))(process.argv[1]).exec('DELETE FROM draw_reports')" <carpeta de datos>/trivigalaxia.db
+```
+
+Las partidas de dibujar que estuvieran a medias se pierden, y se le dice a quien jugaba. Lo demás no cambia.
+
 **Camino de niveles** (docs/NIVELES.md). Al actualizar a la versión que lo trae no hay que hacer nada: la primera vez que entra
 cada cuenta que ya jugaba se le ajusta **una sola vez** (sube algún nivel, porque los niveles cuestan menos, y recibe lo que la
 tabla nueva de premios da de más por los niveles que ya tenía), y el juego se lo cuenta («¡Novedad! El Camino de niveles»). Queda

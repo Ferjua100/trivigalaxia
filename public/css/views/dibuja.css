@@ -78,6 +78,7 @@
 .dib-dicho li span:not(.dib-cara, .dib-cara *) { flex: none; max-width: calc(100% - 6.1rem); box-sizing: border-box; padding: .1rem .85rem .2rem; border-radius: 1rem 1rem 1rem .3rem; background: #fff; color: #1D1747; font: 700 1.3rem/1.15 var(--font-display); overflow-wrap: anywhere; } .dib-dicho li i { color: var(--text-dim); font: italic 700 1rem/1.2 var(--font-body); }
 .es-movil .dib-dicho { padding: .4rem .6rem .5rem; border-radius: 1.1rem; } .es-movil .dib-dicho h2 { font-size: .9rem; } .es-movil .dib-dicho .dib-cara { width: 2rem; } .es-movil .dib-dicho li span:not(.dib-cara, .dib-cara *) { font-size: 1.15rem; }
 
+.dib-dicho li span.es-larga:not(.dib-cara, .dib-cara *) { font-size: 1.05rem; }
 .dib-dicho li em { display: flex; align-items: center; gap: .35rem; padding: .1rem .85rem .2rem .5rem; border-radius: 99px; background: #0F7A41; color: #fff; font: 700 1.1rem/1.2 var(--font-display); } .dib-dicho li em svg { width: 1.3rem; height: 1.3rem; }
 /* sin equipos: la gente en fila, en el sitio del camino */
 .dib-corro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .15rem .8rem; padding: .4rem .5rem .45rem .7rem; border: 2px solid var(--line); border-radius: 1.3rem; background: rgba(16, 20, 72, .74); } .dib-corro ul { flex: 1; display: flex; gap: .45rem; min-width: 0; margin: 0; padding: 0; list-style: none; } .dib-corro li { position: relative; flex: 0 1 2.9rem; min-width: 0; } .dib-corro .dib-cara { width: 100%; } .dib-corro li i { position: absolute; right: -.3rem; bottom: -.25rem; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .3rem rgba(3, 5, 25, .5); } .dib-corro li i svg { width: 1.1rem; height: 1.1rem; } .dib-corro li.es-ya .dib-cara { background: #6FE9A6; }
@@ -114,7 +115,8 @@
 .dib-confeti { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
 
 .high-contrast .dib-turno.es-otro { background: #000; border-color: #fff; } .high-contrast .dib-tapete { background: #160733; border-color: #fff; } .high-contrast :is(.dib-dicho, .dib-tipo) { background: #000; border-color: #fff; } .high-contrast .dib-respuesta.es-no { background: #000; outline: 2px solid #fff; }
-.reduce-motion .dib-tarjeta > span { transition: none; }
+.dib-tarjeta.es-nueva { box-shadow: 0 0 0 5px var(--accent), 0 0 26px 8px var(--accent-glow); animation: dib-mira 1.1s ease-in-out infinite; } @keyframes dib-mira { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-.45rem); } } /* aún no la ha mirado, y el reloj ya corre */
+.reduce-motion .dib-tarjeta.es-nueva { animation: none; } .reduce-motion .dib-tarjeta > span { transition: none; }
 
 /* ═════════ antes, esperar y el dado ═════════ */
 .dib-nota { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .6rem .9rem; border-radius: 1.1rem; background: rgba(10, 13, 52, .72); font: 700 1rem/1.3 var(--font-body); } .dib-nota svg { flex: none; } @media (hover: none) { .dib-nota .es-teclado { display: none; } } .dib-nota kbd { padding: .02rem .5rem .1rem; border-radius: .4rem; background: #fff; color: #1D1747; font: 700 .95rem/1.2 var(--font-display); }

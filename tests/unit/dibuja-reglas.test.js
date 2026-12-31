@@ -39,6 +39,12 @@ function partida(n, { config = {}, seats = [], seed = 'a', starter = 0, words = 
 }
 const wrong = (word = null, verdict = 'no') => ({ verdict, word });
 
+describe('lo que se dice de la racha y de quién acertó', () => {
+  it('tras «Este no vale» ya no se dice que «la han acertado»; y en «¡Todos a la vez!» el dibujo recuerda qué equipo lo sacó', () => {
+    const g = partida(4); g.win(); assert.equal(g.view(0).run.team, g.s.turn, 'viene de acertar'); g.go(); g.halt(g.s.n); assert.equal(g.view(0).run, null); assert.equal(g.s.log[0].team, g.s.turn);
+  });
+});
+
 describe('por equipos, como siempre', () => {
   it('empieza un «¡Todos a la vez!»: una persona de cada equipo, la misma palabra, y quien antes acierta se lleva el turno', () => {
     const g = partida(4), { s } = g;
@@ -279,7 +285,13 @@ describe('todos contra todos', () => {
   it('a quien no contesta se le deja para el final; si se va quien faltaba por acertar, no se espera', () => {
     const g = all(4), [d] = g.s.drawers; g.window('absent'); assert.notEqual(g.s.drawers[0], d); assert.equal(g.s.todo.at(-1), d); g.go(); const [a, b, c] = others(g); g.act(a, 'guess', { verdict: 'right' }); g.act(b, 'guess', { verdict: 'right' }); g.leave(c); assert.equal(g.s.phase, 'show');
   });
-  it('si suena la última vuelta, se acaba con el dibujo que hay', () => { const g = all(8); g.ring(); g.fail(); assert.equal(g.end().reason, 'points'); });
+  it('si suena la última vuelta, uno más; y si acaban de empezar, hasta tres: que nadie se quede sin su partida', () => {
+    const g = all(8); g.ring(); assert.equal(g.view(0).left, 2); g.fail(); g.fail(); assert.equal(g.end(), null); g.fail(); assert.deepEqual([g.end().reason, g.s.log.length], ['points', 3]);
+    const later = all(8); for (let k = 0; k < 4; k++) later.fail(); later.ring(); later.fail(); assert.equal(later.end(), null); later.fail(); assert.deepEqual([later.end().reason, later.s.log.length], ['points', 6]);
+  });
+  it('«Este no vale» mientras alguien mira su palabra: otra, y no pierde la vez', () => {
+    const g = all(3), planned = g.s.todo.length, [d] = g.s.drawers, { w } = g.s.card; g.halt(g.s.n); assert.deepEqual([g.s.phase, g.s.drawers, g.s.todo.length], ['look', [d], planned]); assert.notEqual(g.s.card.w, w); assert.equal(g.t('halt').length, 1);
+  });
   it('si nadie quiere dibujar, les toca igual: la partida no se acaba sin un solo dibujo', () => {
     const g = partida(3, { config: { mode: 'all' }, seats: [{ draws: false }, { draws: false }, { draws: false }] }); assert.deepEqual([g.end(), g.s.n, g.s.drawers.length], [null, 1, 1]);
     const seen = [0, 0, 0]; while (!g.end()) { seen[g.s.drawers[0]] += 1; g.fail(); } assert.equal(new Set(seen).size, 1); assert.ok(seen[0] > 0);
@@ -288,6 +300,15 @@ describe('todos contra todos', () => {
 });
 
 describe('a dúo', () => {
+  it('«Este no vale» mientras se mira la tarjeta: otra palabra, y no se pierden los dos minutos', () => {
+    const g = partida(2, { config: { mode: 'duo' } }), [d] = g.s.drawers; g.halt(g.s.n); g.halt(g.s.n); assert.deepEqual([g.end(), g.s.phase, g.s.drawers, g.s.todo], [null, 'look', [d], [1 - d]]);
+    g.go().time().time(); assert.deepEqual(g.s.drawers, [1 - d]); g.halt(g.s.n); assert.equal(g.end(), null, 'tampoco a la segunda persona');
+  });
+  it('lo que se pasa no cuenta en el informe, y no echa de la galería a los acertados', () => {
+    const g = partida(2, { config: { mode: 'duo' } }); g.go().ink(); const good = g.s.card.w; g.act(1, 'guess', { verdict: 'right' });
+    for (let k = 0; k < 30; k++) g.act(0, 'pass'); assert.deepEqual(g.s.log.map((x) => x.w), [good], 'sin una raya, ni se apunta');
+    for (let k = 0; k < 60; k++) { g.ink(); g.act(0, 'pass'); } assert.equal(g.s.log.length, LIMITS.log); assert.ok(g.s.log.some((x) => x.w === good && x.ok)); assert.deepEqual(R.report(g.s).words.map((x) => [x.w, x.ok]), [[good, true]]);
+  });
   it('a quien su profe le ha quitado el lápiz no le toca dibujar, tampoco a dúo; si se lo devuelve a tiempo, sí', () => {
     const config = { config: { mode: 'duo' } }, one = partida(2, config), [d] = one.s.drawers; one.go().ink(); one.pencil(1 - d, false); one.time().time(); assert.equal(one.s.end?.reason, 'duo'); assert.ok(one.s.log.every((x) => x.drawers[0] === d));
     const two = partida(2, config), [e] = two.s.drawers; two.pencil(1 - e, false); two.pencil(1 - e, true); two.go().ink(); two.time().time(); assert.deepEqual([two.s.end, two.s.drawers], [null, [1 - e]]);

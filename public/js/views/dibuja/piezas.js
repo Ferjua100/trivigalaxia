@@ -115,7 +115,7 @@ export function equiposEl({ teams, people, turn = null, drawer = null, len, cort
 /** `w` null: no ha dicho una palabra de las nuestras, o es de las que no se repiten. `empty`: lo que se lee mientras nadie ha dicho nada; para quien dibuja, otra frase. */
 export function dichoEl({ said, people, tipo = null, title = 'Lo que va diciendo tu equipo', empty = 'Escribe lo que es: el juego te dice si aciertas.' }) {
   // la última, abajo. Va la primera en la lista porque la lista crece hacia arriba: así, lo que no cabe se quita entero, sin medias filas
-  const rows = [...said].reverse().map((x) => { const p = people[x.seat]; return h('li', { class: { 'es-nada': !x.w && !x.got } }, caraEl(p), h('b', p.name), x.got ? h('em', icon('check', { size: null }), '¡La tiene!') : x.w ? h('span', x.w) : h('i', 'lo está intentando')); });
+  const rows = [...said].reverse().map((x) => { const p = people[x.seat]; return h('li', { class: { 'es-nada': !x.w && !x.got } }, caraEl(p), h('b', p.name), x.got ? h('em', icon('check', { size: null }), '¡La tiene!') : x.w ? h('span', { class: { 'es-larga': x.w.split(/[ -]/).some((one) => one.length > 10) } }, x.w) : h('i', 'lo está intentando')); });
   return h('section.dib-dicho', { aria: { label: title } }, tipo ?? h('h2', title), rows.length ? h('ol', rows) : h('p', empty));
 }
 /** `drawer`: el sitio de quien dibuja · `got`: los sitios de quienes ya la tienen · `left`: los dibujos que quedan */

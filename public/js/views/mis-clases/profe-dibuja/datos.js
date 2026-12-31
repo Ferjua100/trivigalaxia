@@ -27,14 +27,14 @@ export function secondsOf({ clock, state }, left) {
 }
 function lineOf({ mode, left, hits }) {
   if (mode === 'duo' && hits) return `Llevan ${count(hits[0] + hits[1], 'palabra', 'palabras')}`;
-  return mode === 'all' ? `${left === 1 ? 'Queda' : 'Quedan'} ${count(left, 'dibujo', 'dibujos')}` : '';
+  return mode === 'all' ? !left ? 'El último dibujo' : `${left === 1 ? 'Queda' : 'Quedan'} ${count(left, 'dibujo', 'dibujos')}` : '';
 }
 /** @param {object} foto  la de `tb_class_all`      @param {(id:number) => string} o.names  cómo se llama quien falta */
 export function cardOf(foto, { names, left }) {
   const { state } = foto, seated = foto.people.filter((p) => !p.left), one = state && !state.all ? foto.people.find((p) => p.seat === state.drawers[0]) : null, over = isOver(foto);
   const team = one && state.teams.findIndex((t) => t.seats.includes(one.seat)), alive = state?.teams.map((t, i) => ({ id: TEAMS[i].id, name: TEAMS[i].name, at: t.at, out: t.out, i })).filter((t) => !t.out) ?? [], turn = alive.findIndex((t) => t.i === state?.turn);
   return {
-    id: foto.code, icon: SIGNS[foto.sign] ? foto.sign : ANY_SIGN, name: signName(foto.sign, foto.code), foto, phase: foto.phase, over, n: state?.n ?? 0,
+    id: foto.code, icon: SIGNS[foto.sign] ? foto.sign : ANY_SIGN, name: signName(foto.sign, foto.code), foto, phase: foto.phase, over, enough: over && foto.enough, n: state?.n ?? 0,
     word: over ? '' : wordOf(state?.word), type: state?.type ?? null, all: Boolean(state?.all) && !over, halt: state?.halt ?? null, left: secondsOf(foto, left), people: seated.length,
     drawer: one && !over ? { name: one.name, avatar: one.avatar, frame: one.frame, team: TEAMS[team]?.id ?? null } : null, member: one?.id ?? null, pencil: one ? one.pencil : true,
     ...(state?.len ? { path: { len: state.len, types: state.types, together: foto.config.together, teams: alive.map(({ id, name, at }) => ({ id, name, at })), turn: state.all ? 'all' : turn < 0 ? null : turn } } : { line: state && !over ? lineOf(state) : '' }),

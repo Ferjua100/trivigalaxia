@@ -117,9 +117,10 @@ export function LobbyScreen(env) {
   guessing.dataset.act = 'adivinar'; tiles.dataset.act = 'fichas';
   const mine = h('section.dib-mio', { aria: { label: 'Para ti' } }, guessing, tiles);
   function paintMine({ you, config, draw }) {
-    mine.hidden = you.seat === null;
+    mine.hidden = you.seat === null || (config.mode === 'duo' && (config.answer === 'voice' || !draw.you.tiles));
+    guessing.hidden = config.mode === 'duo';      // a dúo dibujan las dos personas
     guessing.setChecked(!draw.you.draws);
-    tiles.hidden = config.answer === 'voice' || config.help === 'off';
+    tiles.hidden = config.answer === 'voice' || !draw.you.tiles;
     tiles.setChecked(howFor(config, ctx.session.me?.isTeacher ? null : ctx.session.me?.grade, draw.you.how) === 'tiles');
   }
 

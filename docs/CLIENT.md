@@ -617,8 +617,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'14'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; y los deberes por paradas, docs/DEBERES.md, `'14'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=14`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'15'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; y «Dibuja y adivina», docs/DIBUJA.md, `'15'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=15`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -708,6 +708,8 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
 - En la mesa de ajedrez **nada de `:has()` que dependa de lo que hay dentro del tablero**: cada marca que se pone haría repasar los estilos de toda la sala. Se marca con una clase o un `data-` desde el código (`data-juego`, `.con-botones`).
 - Lo que se promete antes de salir o de terminar sale de `ifLeaves()` (`views/ajedrez/voz.js`), que echa la misma cuenta que el servidor. No se escribe a mano en otro sitio.
 - Muestra de la mesa de ajedrez: `/dev/ajedrez-mesa.html`, con los ejemplos de `dev/ajedrez-ejemplos.js`. Las direcciones que admite, en la cabecera de `dev/ajedrez-mesa.js`.
+- **Dibuja y adivina** (docs/DIBUJA.md §14): sus pantallas están en `views/dibuja/` y las del profe, en `views/mis-clases/profe-dibuja/`. La mesa la monta la sala común (`mountDibuja`), y la tinta va por fuera de `tb_room`, con
+  `createRed` (`views/dibuja/red.js`). La hoja no se mueve mientras se dibuja, y no hay ninguna palabra del banco en `public/` ni en `shared/`. Para mirarlo con una clase que juega sola: `node tests/dibuja-robots.mjs --libres 1`.
 - Muestras sin servidor: `/dev/clasicos.html` (las pantallas) y `/dev/clasicos-mesa.html` (la mesa, con los 33 ejemplos de `dev/clasicos-ejemplos.js`), con `node tools/dev-static.mjs`.
 
 ### 4.11 `art.js` y `fallback.js`

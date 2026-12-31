@@ -72,13 +72,14 @@ export default function createClassicsService(ctx) {
   let pairsDay = null;
 
   /** ¿Ha jugado de verdad? Dibujando bastan tres dibujos: en una partida corta no toca más. */
-  const played = ({ acts = 0 }, game) => acts >= (PRIZES[game]?.acts ?? PRIZES.real.acts);
+  /** `reason: 'duo'`: a dúo y hasta el final. Si no se acierta ninguna son solo dos dibujos, uno de cada cual: con haber hecho algo en los dos, vale. */
+  const played = ({ acts = 0 }, { game, reason = null }) => acts >= (game === 'draw' && reason === 'duo' ? PRIZES.draw.duoActs : PRIZES[game]?.acts ?? PRIZES.real.acts);
   const NOBODY = Object.freeze({ games: 0, ops: 0 });
   const togetherToday = (userId, rival, day) => (rival === null ? NOBODY : sql.together.get(userId, rival, day) ?? NOBODY);
   /** Con quién juega, si es como si fueran dos: la otra única persona que ha jugado de verdad o, si no la hay, la que más. null: ha jugado más gente. */
   function onlyRival(userId, table, game) {
     const others = table.filter((p) => p.userId !== userId && Number.isInteger(p.userId)).sort((a, b) => (b.acts ?? 0) - (a.acts ?? 0));
-    return others.length && !(others.length > 1 && played(others[1], game)) ? others[0].userId : null;
+    return others.length && !(others.length > 1 && played(others[1], { game })) ? others[0].userId : null;
   }
   /** Por sus operaciones, cada una según su curso. Si pasa de `max`, se pagan las mejores. */
   function calcPay(byLevel = [], max = PRIZES.calc.perGame) {
@@ -94,10 +95,10 @@ export default function createClassicsService(ctx) {
   /** Qué le toca de acabar y de ganar, y por qué no (clave de UNPAID). A quien se va no se le explica nada. */
   function deserves(person, match) {
     const { durationMs, winners, people, day } = match;
-    const won = !person.left && winners.includes(person.seat), others = people.filter((p) => p !== person && played(p, match.game)), minutes = durationMs / 60_000, none = { won, real: false, rival: null };
+    const won = !person.left && winners.includes(person.seat), others = people.filter((p) => p !== person && played(p, match)), minutes = durationMs / 60_000, none = { won, real: false, rival: null };
     if (person.left) return { ...none, paid: { play: false, win: false, why: null } };
     if (minutes < PRIZES.short.minutes) return { ...none, paid: { play: false, win: false, why: 'tiny' } };
-    if (!played(person, match.game)) return { ...none, paid: { play: false, win: false, why: match.game === 'draw' ? 'fewDraw' : 'few' } };
+    if (!played(person, match)) return { ...none, paid: { play: false, win: false, why: match.game === 'draw' ? 'fewDraw' : 'few' } };
     // si solo dos han jugado de verdad, sean cuantas sean las sentadas, cuenta lo que ya hayan cobrado hoy juntos. En ajedrez siempre son dos, aunque la otra persona apenas mueva
     // y dibujando a dúo, también es siempre la otra persona
     const pair = match.game === 'draw' && match.table.length === 2 ? match.table.find((p) => p.userId !== person.userId)?.userId ?? null : null;

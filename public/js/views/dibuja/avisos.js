@@ -48,6 +48,9 @@ export function puntaDe(v) {
 
 /* ═════════ a quién le toca ═════════ */
 
+/** Mirando: si tiene sitio para la siguiente, que lo sepa. */
+const mirando = (v) => (v.room.watching?.some((w) => w.id === v.room.you.id && w.again) ? 'Estás mirando. En la siguiente juegas.' : 'Estás mirando');
+
 const PAUSES = {
   teacher: { title: '¡Mirad al profe!', line: 'La partida os espera' },
   wait: { title: 'Un momento', line: 'Seguimos enseguida' },
@@ -62,18 +65,18 @@ export function turnoDe(v) {
   }
   if (s.phase === 'look') {
     if (v.drawing) return gold('dibuja', '¡Te toca dibujar!', s.all ? 'Todos a la vez: gana quien acierte antes' : v.teams ? 'Tu equipo lo tiene que adivinar' : v.duo ? `Lo tiene que adivinar ${name(1 - v.me)}` : 'Los demás lo tienen que adivinar');
-    if (s.all) return blue('¡Todos a la vez!', `Van a dibujar ${listText(s.drawers.map(name))}`, { que: 'todos', who: null });
-    if (!you) return blue(`Ahora dibuja ${name(first)}`, 'Estás mirando');
+    if (s.all) return blue('¡Todos a la vez!', `Dibujan ${s.drawers.length > 2 ? 'de todos los equipos' : listText(s.drawers.map(name))}.${!you ? ` ${mirando(v)}` : s.drawers.some((seat) => P[seat].k === v.mine) ? ' ¡Prepárate para adivinar!' : ''}`, { que: 'todos', who: null });
+    if (!you) return blue(`Ahora dibuja ${name(first)}`, mirando(v));
     if (!v.teams || s.turn === v.mine) return blue(`Ahora dibuja ${name(first)}`, you.pencil ? '¡Prepárate para adivinar!' : 'Tu profe te ha quitado el lápiz por ahora. Puedes adivinar.');
     return blue(`Le toca a ${name(first)}`, s.run?.team === s.turn ? `${T[s.turn].name} siguen: la han acertado` : `Juegan ${T[s.turn].name}`, { luego: puntaDe(v) });
   }
   if (s.phase === 'draw') {
     if (v.drawing) return gold('dibuja', '¡Dibuja!', v.duo ? `Adivina ${name(1 - v.me)}.${s.hits[0] + s.hits[1] ? ` ¡Lleváis ${s.hits[0] + s.hits[1]}!` : ''}` : v.teams ? `${v.mates.length > 1 ? 'Adivinan' : 'Adivina'} ${quienes(v, v.me, 'tu equipo')}` : 'Adivinan los demás');
-    if (!you) return s.all ? blue('¡Todos a la vez!', 'Estás mirando', { que: 'todos', who: null }) : blue(`Dibuja ${name(first)}`, 'Estás mirando');
+    if (!you) return s.all ? blue('¡Todos a la vez!', mirando(v), { que: 'todos', who: null }) : blue(`Dibuja ${name(first)}`, mirando(v));
     if (you.got) return blue('¡La tienes!', 'Ahora, sin dar pistas a nadie');
     if (you.knows) return blue(`Ahora dibuja ${name(d)}`, 'Tú ya sabes la palabra: sin dar pistas');
     const mine = v.guess === 'play' || (v.aloud && (!v.teams || s.drawers.some((seat) => P[seat].k === v.mine)));
-    if (mine && s.all) return gold('todos', '¡Todos a la vez!', `Dibuja ${name(d)}. ¡Dilo antes que ${v.alive.length > 2 ? 'nadie' : T.find((t) => !t.out && t.i !== v.mine)?.name ?? 'nadie'}!`);
+    if (mine && s.all) return gold('todos', '¡Todos a la vez!', `Adivina el de ${name(d)}, ¡antes que ${v.alive.length > 2 ? 'nadie' : T.find((t) => !t.out && t.i !== v.mine)?.name ?? 'nadie'}!`);
     if (mine) return gold('adivina', '¡Te toca adivinar!', v.aloud ? `Dibuja ${name(d)}. Dilo en voz alta` : v.teams ? `Dibuja ${name(d)}, de tu equipo` : `Dibuja ${name(d)}`);
     if (s.all) return blue('¡Todos a la vez!', 'Este lo juegan los demás equipos', { que: 'todos', who: null });
     const { k } = P[first];
@@ -88,7 +91,7 @@ export function turnoDe(v) {
     if (!v.teams) return s.left ? blue('Vamos a por otra', v.duo ? 'Ahora os cambiáis el lápiz' : s.left === 1 ? 'Queda un dibujo' : `Quedan ${s.left} dibujos`, { who: null }) : blue('¡Hasta aquí!', 'Era el último dibujo', { who: null });
     if (s.bell || s.tie) return blue('Vamos a por otra', 'Es la última vuelta', { who: null });
     const next = v.after(s.turn);
-    return next === v.mine ? gold('dibuja', 'Ahora, tu equipo', '¡Preparaos: os toca!') : blue(`Ahora, ${T[next].name}`, v.mine === null ? 'Estás mirando' : 'Les toca dibujar', { who: P[T[next].seats[0]], luego: puntaDe({ ...v, s: { ...s, all: false, turn: next } }) });
+    return next === v.mine ? gold('dibuja', 'Ahora, tu equipo', '¡Preparaos: os toca!') : blue(`Ahora, ${T[next].name}`, v.mine === null ? mirando(v) : 'Les toca dibujar', { who: P[T[next].seats[0]], luego: puntaDe({ ...v, s: { ...s, all: false, turn: next } }) });
   }
   return blue('¡Se acabó la partida!', 'Vamos a ver los dibujos', { who: null });
 }

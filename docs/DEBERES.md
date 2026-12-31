@@ -1098,7 +1098,7 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado, «Otra vez») sí se comprueba y, si falta algo, se para y lo dice: al abrirlo, en la parada que sea (`troubleOf`, con `others` y `can` de `Start`); si se apaga con la pantalla abierta, al mandar (`403 locked`, `details.reason` `pack_off`, `mode_off` o `difficulty_off`). Un planeta de otro docente que deja la tienda queda apagado, y quien lo use puede encenderlo en su Panel. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
-- `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
+- `VIEWS_VERSION` salió con `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
 - Una pestaña vieja ve los de antes, puede seguir mandando de los de antes y, al abrir otra pantalla, le sale «Hay una versión nueva del juego». Con una partida nueva a medias, `client_outdated`. El aviso de versión nueva sale al volver al camino, nunca a mitad de una parada.
 
 ### 19.3 Vuelta atrás a la versión anterior

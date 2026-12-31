@@ -18,7 +18,7 @@ export const PRIZES = freezeAll({
   // ajedrez (docs/AJEDREZ.md §9.1): sobre `play`, tantas monedas y tanta experiencia por cada jugada propia de hoy, hasta `maxActs` · la primera vez que se hace cada lección y cada reto
   chess: { perAct: 1, maxActs: 25, lesson: { coins: 15, xp: 15 }, puzzle: { coins: 3, xp: 5 } },
   // dibujar (docs/DIBUJA.md §11): «de verdad» son tres dibujos con algo hecho · sobre `play`, una moneda y un punto de experiencia por palabra que aciertas o que te aciertan, hasta `maxWords`
-  draw: { acts: 3, perWord: 1, maxWords: 15 },
+  draw: { acts: 3, duoActs: 2, perWord: 1, maxWords: 15 },
 });
 /** Una operación bien, de ese curso. Las monedas llevan decimales: se redondea el total, al final. */
 export const calcPrize = (level) => ({ coins: PRIZES.calc.coins[level - 1], xp: PRIZES.calc.xp[level - 1] });

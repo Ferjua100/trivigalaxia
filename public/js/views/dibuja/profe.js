@@ -33,10 +33,10 @@ function pieces() { const seen = new Map(); return (node, key, make) => { const 
  * @param {{ id:string, icon:string, name:string, word:string, type:string, all?:boolean, drawer:object|null, left:number|null, people:number, pencil?:boolean, phase:string,
  *   n?:number, halt?:number|null, path?:{ len:number, types:string[], teams:object[], turn:number }, line?:string, flags:{ note?:number, letters?:boolean, quiet?:boolean, paused?:boolean },
  *   lobby?:{ people:object[], missing:string[], ready:boolean }, over?:boolean }} t   Sin equipos no hay `path`: en su sitio, `line` («Quedan 4 dibujos», «Llevan 5 palabras»)
- *   `lobby`: aún no han empezado, quién ha entrado y quién falta · `over`: han acabado · `n`: el dibujo que tiene delante
+ *   `lobby`: aún no han empezado, quién ha entrado y quién falta · `over`: han acabado (`enough`: y ya no hay otra, salvo que el profe la dé) · `n`: el dibujo que tiene delante
  * @returns {{ el, host, paint, update(t), tick(segundos), busy }}
  */
-export function mesaProfeEl(t, { shown = new Set(), onShow, onOpen, onStop, onWipe, onPencil, onStart } = {}) {
+export function mesaProfeEl(t, { shown = new Set(), onShow, onOpen, onStop, onWipe, onPencil, onStart, onAnother } = {}) {
   const put = pieces(), host = h('div.dib-vista__h'), word = h('button.dib-vista__w', { type: 'button', 'on:click': () => { if (!shown.delete(t.id)) shown.add(t.id); paint(); onShow?.(); } });
   /** Tapada, tampoco se dice al lector de pantalla, ni se nota lo larga que es. */
   function paint() {
@@ -62,7 +62,8 @@ export function mesaProfeEl(t, { shown = new Set(), onShow, onOpen, onStop, onWi
     if (waits) put(hall, [t.lobby.people.map((p) => [p.name, p.avatar, p.frame]), t.lobby.missing], () => [t.lobby.people.length ? h('ul', t.lobby.people.map((p) => h('li', caraEl(p, { team: null }), h('b', p.name)))) : null, t.lobby.missing.length ? h('p', `Falta${t.lobby.missing.length > 1 ? 'n' : ''} ${listText(t.lobby.missing)}`) : null]);
     put(who, [waits, t.over, t.all, t.drawer && [t.drawer.name, t.drawer.avatar, t.drawer.frame, t.drawer.team]], () => (waits ? h('p.dib-vista__q', h('b', 'Aún no han empezado')) : t.over ? h('p.dib-vista__q', h('b', 'Han acabado')) : t.all ? h('p.dib-vista__q', h('b', '¡Todos a la vez!')) : t.drawer ? h('p.dib-vista__q', caraEl(t.drawer), h('span', h('b', { class: t.drawer.name.length > 9 ? 'es-larga' : '' }, t.drawer.name), h('small', 'dibuja'))) : null));
     put(tail, [t.path ?? null, t.line], () => (t.path ? tiraEl(t.path) : t.line ? h('small.dib-vista__n', t.line) : null));
-    put(orders, [waits, t.over, t.all, t.pencil === false], () => (waits ? Button({ label: '¡Empezar!', icon: 'jugar', size: 'sm', variant: 'success', block: true, onClick: () => onStart?.(t) }) : t.over ? Button({ label: 'Ver sus dibujos', icon: 'ojo', size: 'sm', variant: 'info', block: true, onClick: () => onOpen?.(t) }) : [
+    orders.classList.toggle('es-final', Boolean(t.over));
+    put(orders, [waits, t.over, t.enough, t.all, t.pencil === false], () => (waits ? Button({ label: '¡Empezar!', icon: 'jugar', size: 'sm', variant: 'success', block: true, onClick: () => onStart?.(t) }) : t.over ? [Button({ label: 'Ver sus dibujos', icon: 'ojo', size: 'sm', variant: 'info', block: true, onClick: () => onOpen?.(t) }), t.enough ? Button({ label: 'Que jueguen otra', icon: 'recargar', size: 'sm', variant: 'secondary', block: true, onClick: () => onAnother?.(t) }) : null] : [
       sure('Este no vale', reglaEl('dibujo'), () => onStop?.(t), 'es-no'),
       // con varias láminas a la vez hay que decir cuál, y a quién: se elige en grande
       t.all ? act('Borrar', toolEl('goma'), () => onOpen?.(t)) : sure('Borrar', toolEl('goma'), () => onWipe?.(t)),

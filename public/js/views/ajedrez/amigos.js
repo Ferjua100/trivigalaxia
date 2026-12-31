@@ -19,7 +19,7 @@ export function HalfBand(ctx) {
   };
   const text = h('small'), go = Button({ label: 'Volver', icon: 'jugar', variant: 'success', dataset: { act: 'seguir' }, onClick: () => ctx.navigate('/clasicos/mesa/:code', { params: { code: now()?.code } }) });
   const el = h('div.cla-sigue', { role: 'region', aria: { label: 'Tu partida a medias' }, hidden: true }, h('span', h('b', '¡Tu partida sigue en marcha!'), text), go);
-  const paint = () => { const t = now(); el.hidden = !t; text.textContent = t?.game === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.'; };
+  const paint = () => { const t = now(); el.hidden = !t; text.textContent = { chess: 'Te guardamos el sitio.', draw: 'Te guardamos el sitio y el dibujo.' }[t?.game] ?? 'Te guardamos el sitio y las cartas.'; };
   for (const off of [tables.on('session', paint), tables.on('room', paint)]) ctx.onCleanup(off);
   paint();
   return { el, paint };

@@ -243,8 +243,9 @@ export default async function view(ctx) {
     await tables.leave().catch(() => {});
     return true;
   });
-  // en la mesa, Escape es de sus paneles: para salir está su botón
-  ctx.keys({ Escape: () => { if (['lobby', 'final'].includes(kind)) { env.exit(); return undefined; } return false; } });
+  // en la mesa, Escape es de sus paneles: para salir está su botón. Dibujando, tampoco en el final (con esa tecla se cierran los dibujos de la galería, y una de más se llevaría «¡Otra!») ni en la mesa que ha repartido el profe
+  const stays = () => game === 'draw' && (kind === 'final' || Boolean(tables.room?.draw?.batch));
+  ctx.keys({ Escape: () => { if (['lobby', 'final'].includes(kind) && !stays()) { env.exit(); return undefined; } return false; } });
 
   if (tables.room?.code === code && rc.connected && !tables.updating) onRoom(tables.room); else acquire();
   return { el: root, onShow() { env.shown = true; screen?.onShow?.(); } };

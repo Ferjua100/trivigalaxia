@@ -271,6 +271,8 @@ function fillEveryTable(srv, user, friend) {
   homework(group(user.id));
   const friendGroup = group(friend.id);
   run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
+  // un dibujo suyo del que han avisado (docs/DIBUJA.md §9.4)
+  run("INSERT INTO draw_reports (group_id, user_id, by_id, game_id, sheet, word, log, created_at) VALUES (?, ?, NULL, ?, '1.0', 'sol', '~', ?)", friendGroup, user.id, `partida-${user.id}`, now);
   run("INSERT INTO homework_attempts (homework_id, user_id, number, total, started_at, updated_at, question_order) VALUES (?, ?, 1, 5, ?, ?, '[]')", homework(friendGroup), user.id, now, now);
   // Los deberes nuevos (migración 580)
   const sub = Number(run("INSERT INTO class_subgroups (group_id, name, created_at) VALUES (?, 'Cometa', ?)", friendGroup, now).lastInsertRowid);
@@ -336,8 +338,8 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   assert.deepEqual([body.user.id, body.user.username], [user.id, user.username]);
 
   // Todas las tablas con datos suyos están en el archivo...
-  // (salvo las tres que dirían si va a medida o en qué grupo está: docs/DEBERES.md §17)
-  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered'];
+  // (salvo las que dirían si va a medida o en qué grupo está, docs/DEBERES.md §17, y que alguien ha avisado de un dibujo suyo, docs/DIBUJA.md §9.4)
+  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered', 'draw_reports'];
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
   assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);

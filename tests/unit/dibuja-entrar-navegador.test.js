@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { C2S } from '../../shared/clasicos/online.js';
-import { O, clase, tocable } from './dibuja-entrar-navegador-kit.js';
+import { O, clase, desborda, tocable } from './dibuja-entrar-navegador-kit.js';
 
 const CREAR = '#/clasicos/dibuja/crear', text = (p, sel = '#view') => p.locator(sel).first().innerText();
 const see = (p, words, sel = '#view') => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, words], { timeout: 25_000 });
@@ -20,6 +20,7 @@ test('crear: con una clase, con tres, con la clase cerrada, sin ninguna y con el
   const { code } = await c.habla(leo, C2S.create, { game: 'draw', config: {} }); await c.habla(alma, C2S.join, { code });
   await see(p, 'Mesas de tu clase'); await see(p, '2 de 12', '.dib-mesas');
   assert.doesNotMatch(await text(p), /Leo|Alma/); assert.match(await text(p, '.dib-mesas'), /Mesa de/);
+  for (const width of [390, 820, 1366]) { await p.setViewportSize({ width, height: 657 }); assert.deepEqual(await desborda(p, '.dib-mesas li'), [], `las mesas, a ${width}`); }
 
   // lo elegido no se pierde al volver a mirar las mesas; y las de cada clase, con su clase
   await p.click('.dib-modo >> nth=2'); const two = c.otraClase('Teatro', [nora, vega], 'TEATRO'); c.otraClase('Coro', [nora], 'CORO22');

@@ -80,6 +80,7 @@ export function mountDibuja(host, live) {
   let halted = 0;                                           // hasta cuándo se ve «Este no vale»
   let told = new Set();                                     // las láminas de las que he avisado: tapadas, solo para mí
   let seenCard = '';                                        // la tarjeta que ya he mirado
+  let justDone = null;                                      // a dúo, la que nos acaban de adivinar: { n, word }, el dibujo que empieza
   let snooze = 0, guardUntil = 0, spoken = '', lastTurn = '', lastCartel = '', idleSaid = '', soundSeen = '';
   let typed = '';                                           // lo último que he dicho, como lo he escrito
   let held = null, heldTimer = 0;                           // la palabra que espera por ir demasiado deprisa
@@ -150,7 +151,7 @@ export function mountDibuja(host, live) {
         if (done && !still) { still = true; for (const x of laminas.values()) x.still(); }
         const key = cartel ? JSON.stringify([cartel.kind, cartel.word, cartel.line]) : '';
         if (key !== sign) { sign = key; t.pon(cartel ? cartelEl({ ...cartel, cara: cartel.who ? caraEl(cartel.who) : null, extra: cartel.also ? h('p.dib-cartel__q', cartel.also) : null }) : null); }
-        if (fiesta && !party && !many) { party = confetiEl(3); laminas.values().next().value.el.append(party); }
+        if (fiesta && !party && !many && !reducedMotion()) { party = confetiEl(3); laminas.values().next().value.el.append(party); }
         for (const { id } of sheets) {
           const on = told.has(id);
           if (on === covers.has(id)) continue;
@@ -162,13 +163,13 @@ export function mountDibuja(host, live) {
     function place(list) { sheets.forEach(({ id, seat }, i) => { const l = mountLamina(list[i], { log: logs[i], label: labelOf(seat) }); laminas.set(id, l); hosts.set(id, list[i]); stops.push(red.watch(id, l)); }); }
     return piece;
   }
-  /** Mirar la palabra: la tarjeta manda, y no se empieza sin haberla visto. */
+  /** Mirar la palabra: la tarjeta manda, y no se empieza sin haberla visto. «Sin hablar» y «Sin gestos», solo si están juntos: en voz alta o si reparte el profe. */
   function antesPieza() {
     const key = cardKey(), seen = seenCard === key, title = h('h2', seen ? 'Dibuja esto' : 'Mira tu palabra');
     const go = Button({ label: '¡A dibujar!', icon: 'editar', size: 'xl', shine: true, disabled: true, sound: null, dataset: { act: 'a-dibujar' }, onClick: () => { go.setDisabled(true); act('ready').then(() => pinta()); } });
     const swap = Button({ label: 'Cambiar palabra', icon: 'recargar', size: 'lg', variant: 'secondary', sound: null, dataset: { act: 'cambiar' }, onClick: () => { swap.setDisabled(true); act('change').then(() => pinta()); } });
     const card = tarjetaEl({ card: v.s.word, ...tipoDe(), big: true, onShow: () => { if (seenCard === key) return; seenCard = key; title.textContent = 'Dibuja esto'; voice.say(`Tu palabra: ${v.s.word.w}.`); pinta(); } });
-    const inner = h('div.dib-tapete__hueco', h('div.dib-antes', title, card.el, h('ul.dib-reglas', [['voz', 'Sin hablar'], ['gestos', 'Sin gestos'], ['letras', 'Sin letras ni números']].map(([id, text]) => h('li', reglaEl(id), text))), h('div.dib-antes__b', go, swap)));
+    const inner = h('div.dib-tapete__hueco', h('div.dib-antes', title, card.el, h('ul.dib-reglas', [...(v.aloud || v.room.draw?.batch ? [['voz', 'Sin hablar'], ['gestos', 'Sin gestos']] : []), ['letras', 'Sin letras ni números']].map(([id, text]) => h('li', reglaEl(id), text))), h('div.dib-antes__b', go, swap)));
     return { el: h('div.dib-tapete', inner), card, go, update() { const { can } = v.you, wait = !can.ready; go.setDisabled(wait || seenCard !== key || v.paused); const label = go.querySelector('.btn__label'); if (label) label.textContent = wait ? '¡Listo! Un momento…' : '¡A dibujar!'; swap.hidden = !can.change; if (can.change) swap.setDisabled(v.paused); }, destroy: () => card.destroy() };
   }
   const cardKey = () => `${v.s.n}:${v.s.word?.w}`;
@@ -267,7 +268,7 @@ export function mountDibuja(host, live) {
       medio.push(type);
       if (s.phase === 'draw') medio.push(equipos()); else medio.push([`corro-antes:${s.n}`, () => { const list = v.near.filter((p) => !s.drawers.includes(p.seat)); return h('section.dib-equipo-panel', { class: { 'es-muchos': list.length > 3 } }, h('h2', v.duo ? 'Lo adivina' : 'Lo van a adivinar'), h('ul', list.map((p) => h('li', caraEl(p), h('b', p.name))))); }]);
     } else if (one === 'dibuja') {
-      medio.push([`tarjeta:${cardKey()}`, () => { const c = tarjetaEl({ card: s.word, ...tipoDe() }); return { ...c, card: c }; }]);
+      medio.push([`tarjeta:${cardKey()}`, () => { const key = cardKey(), c = tarjetaEl({ card: s.word, ...tipoDe(), onShow: () => { if (seenCard === key) return; seenCard = key; voice.say(`Tu palabra: ${v.s.word.w}.`); pinta(); } }); return { ...c, card: c, update: () => c.el.classList.toggle('es-nueva', sinVer()) }; }]);
       if (!v.aloud) medio.push(dicho({ title: v.duo ? `Lo que va diciendo ${v.name(1 - me)}` : v.teams ? 'Lo que va diciendo tu equipo' : 'Lo que van diciendo', empty: 'Aquí sale lo que vayan diciendo.' }));
       if (v.aloud) pie.push(['tienen', () => { const l = latienenEl({ onYes: () => { areas.hoja.all()[0]?.lienzo?.flush(); act('claim').then((r) => { if (r?.ok === false) show('Primero, haz tu dibujo.'); }); }, onUndo: () => act('undo') }); return { el: l.el, yes: l.el.querySelector('[data-act="tienen"]'), update({ done, can }) { l.dicho(done); this.yes.disabled = !can; } }; }, { done: you.can.undo !== null && deshacer(), can: (you.can.claim || (areas.hoja.all()[0]?.inked && !s.claims.includes(me))) && !v.paused }]);
       if (v.duo) pie.push(['paso', () => { const b = Button({ label: 'Paso, otra', icon: 'siguiente', size: 'lg', variant: 'secondary', block: true, sound: null, dataset: { act: 'paso' }, onClick: () => { b.setDisabled(true); act('pass').then(() => pinta()); } }); return { el: b, update: ({ n, off }) => { if (b.dataset.n !== n) b.dataset.n = n; b.setDisabled(off); } }; }, { n: String(s.n), off: v.paused || !you.can.pass }]);
@@ -306,6 +307,8 @@ export function mountDibuja(host, live) {
 
   /* ═════════ las cortinas: solo tapan la lámina ═════════ */
 
+  /** Me toca dibujar y no he mirado la palabra: se me pasó el rato de mirarla, a dúo ha salido otra, o me han pasado el lápiz. */
+  const sinVer = () => v.drawing && v.s.phase === 'draw' && seenCard !== cardKey();
   let curtain = { key: '', el: null, on: null };
   function cortina() {
     const { room } = v;
@@ -314,6 +317,10 @@ export function mountDibuja(host, live) {
       const list = faltan(v), names = listText(list.map((p) => p.name)), can = v.you && room.alone && list.length && now() >= room.alone.canFinishAt && now() >= snooze;
       if (can) return [`solos:${names}`, () => cortinaEl({ art: icon('pausa', { size: null }), title: `${names} no ${list.length > 1 ? 'están' : 'está'}. ¿${list.length > 1 ? 'Les' : 'Le'} esperas?`, text: 'Lo que habéis hecho cuenta igual.', button: h('span.dib-solos', Button({ label: 'Esperar un poco más', size: 'md', sound: null, dataset: { act: 'esperar' }, onClick: () => { snooze = now() + TABLE_TIMES.aloneFinishMs; pinta(); } }), Button({ label: 'Terminar aquí', size: 'md', variant: 'info', sound: null, dataset: { act: 'terminar' }, onClick: () => Promise.resolve(live.finish()).catch(() => {}) })) })];
       return [`espera:${names}`, () => cortinaEl({ art: icon('pausa', { size: null }), title: list.length ? `Esperamos a ${names}` : 'Mesa en pausa', text: 'El reloj está parado. Seguimos enseguida.' })];
+    }
+    if (sinVer()) {
+      const done = justDone?.n === v.s.n ? `¡Sí! Era ${justDone.word.toUpperCase()}.` : '';
+      return [`mira:${cardKey()}`, () => cortinaEl({ art: icon('ojo', { size: null }), title: done || (v.duo && v.s.hits[0] + v.s.hits[1] ? '¡Otra palabra!' : 'Primero, mira tu palabra'), text: done ? 'Ahora, mira tu palabra nueva.' : 'Luego, ¡a dibujar!', button: Button({ label: 'Ver mi palabra', icon: 'ojo', size: 'xl', shine: true, sound: null, dataset: { act: 'ver-palabra' }, onClick: () => { tarjeta()?.show(); foco(true); } }) })];
     }
     if (now() < halted && !v.drawing && ['look', 'draw'].includes(v.s.phase)) return ['anulado', () => cortinaEl({ art: reglaEl('dibujo'), title: 'Este no vale. ¡Otro!', text: v.teams && v.s.turn !== null ? (v.s.turn === v.mine ? 'Sigue tu equipo, con otra palabra.' : `Siguen ${v.T[v.s.turn].name}, con otra palabra.`) : 'Seguimos con otra palabra.' })];
     return null;
@@ -424,7 +431,7 @@ export function mountDibuja(host, live) {
     const seated = Boolean(v.you), fail = (r) => { if (!r || r.ok === false) show('Ahora no se puede.'); };
     modal = abrirAyuda({
       v, sound: dibSfx.on, onSound: (on) => { dibSfx.set(on); dibSfx.play('toca'); }, onClose: () => { modal = null; foco(); },
-      tiles: v.you?.how === 'tiles', onTiles: seated && !v.aloud && (v.you.how === 'tiles' || v.s.clue || v.room.config.help === 'on' || (v.room.config.grade ?? 9) <= 2) ? (on) => act('how', { how: on ? 'tiles' : 'write' }).then(fail) : null,
+      tiles: v.you?.how === 'tiles', onTiles: seated && !v.aloud && (v.you.how === 'tiles' || v.room.draw?.you?.tiles) ? (on) => act('how', { how: on ? 'tiles' : 'write' }).then(fail) : null,
       draws: v.you?.draws, onDraws: seated && v.you.pencil && !v.duo ? (on) => act('draws', { on }).then(fail) : null,
     });
   }
@@ -465,7 +472,7 @@ export function mountDibuja(host, live) {
       if (v.s.phase === 'draw') for (const s of SPOKEN) if (left <= s && left > s - 3 && total > s * 2 && spoken !== `${v.s.n}:${s}`) { spoken = `${v.s.n}:${s}`; voice.say(`Quedan ${s} segundos.`); }
     }
     const idle = v.drawing && !v.paused && v.s.phase === 'draw' ? v.room.windows.find((w) => w.key.startsWith('idle') && w.seat === v.me) : null;
-    if (idle && idle.until - t < IDLE_WARN_MS && idle.until > t && idleSaid !== idle.key && !areas.hoja.all()[0]?.lienzo?.drawing.log) { idleSaid = idle.key; show('¡Empieza tu dibujo! Si no, el lápiz pasa a otra persona.', 6000); }
+    if (idle && idle.until - t < IDLE_WARN_MS && idle.until > t && idleSaid !== idle.key && !areas.hoja.all()[0]?.lienzo?.drawing.log) { idleSaid = idle.key; show(sinVer() ? 'Toca tu palabra para verla. Si no, el lápiz pasa a otra persona.' : '¡Empieza tu dibujo! Si no, el lápiz pasa a otra persona.', 6000); }
     if (v.room.alone && v.paused) tapa(cortina());
     const undo = areas.pie.get('tienen') ?? areas.pie.get('deshacer'); if (undo && v.you?.can.undo !== null && !deshacer() && !undo.gone) { undo.gone = true; pinta(); }
   }
@@ -498,7 +505,7 @@ export function mountDibuja(host, live) {
           if (e.seat === v.me && v.me !== null) { if (e.verdict) { contesta(e.why ?? e.verdict, typed); voice.say(fraseDe(answer)); } } else if (e.word) voice.say(`${v.name(e.seat)}: ${e.word}.`);
           break;
         case 'got': if (e.seat === v.me) { contesta('right', ''); dibSfx.play('acierto'); } else voice.say(`${v.name(e.seat)} ya la tiene.`); break;      // lo mío lo dice el turno: «¡La tienes!»
-        case 'right': dibSfx.play('acierto'); if (v.duo) show(`¡Sí! Era ${e.word}.`); break;
+        case 'right': dibSfx.play('acierto'); if (v.duo) { if (v.drawing) justDone = { n: v.s.n, word: e.word }; else show(`¡Sí! Era ${e.word}.`); } break;
         case 'show': if (!e.ok) dibSfx.play('tiempo'); break;
         case 'letters': flash = { key: `letras:${Date.now()}`, until: now() + LETTERS_MS, turno: { que: 'dibuja', title: '¡Sin letras!', line: 'Bórralas y sigue: solo dibujos', art: () => reglaEl('letras') } }; dibSfx.play('letras'); break;
         case 'roll': dibSfx.play('dado'); voice.say(`Ha salido un ${e.n}. ${v.T[e.team].name} ${e.to >= v.s.len ? 'están en el marco' : `van a la casilla ${e.to}`}.`); if (!calm()) anim = { die: e, until: now() + Math.max(v.room.animMs ?? 0, 900 + 180 * (e.to - e.from)) }; break;
@@ -517,6 +524,7 @@ export function mountDibuja(host, live) {
     skew = Math.max(skew, room.now - Date.now());
     const before = v, wasStopped = v?.stopped, n = v?.s.n;
     v = vista(room);
+    if (!before && v.drawing && v.s.phase === 'draw') seenCard = cardKey();      // ha recargado mientras dibujaba: su dibujo, sin nada delante
     for (const id of room.you.muted ?? []) muted.add(id);
     if (n !== v.s.n) { answer = null; flash = null; if (!v.duo) told = new Set(); }
     if (anim && v.s.phase === 'draw') anim = null;

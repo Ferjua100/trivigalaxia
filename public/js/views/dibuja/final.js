@@ -6,11 +6,9 @@
 // Se dice quién ha llegado y lo que ha hecho bien cada cual; nunca quién ha quedado detrás, ni de quién es un dibujo (a ti, «El tuyo»). Las láminas se piden de una en
 // una: la que ha parado el profe no llega, y la que ha borrado llega en blanco y no se cuelga. update(null): la sala se ha cerrado, y los resultados se quedan.
 import { h, mount, listText } from '/js/core/dom.js';
-import { Button, RewardChips, iconNode, openModal, showRewards, toast } from '/js/ui/index.js';
+import { Button, RewardChips, iconNode, openModal, toast } from '/js/ui/index.js';
 import { closeAllModals } from '/js/ui/modal.js';
-import { guideNews } from '/js/online/guide-news.js';
 import { ws } from '/js/core/ws.js';
-import { isBigReward } from '/js/views/inicio/comun.js';
 import { floatEmote } from '/js/views/sala/comun.js';
 import { EMOTES } from '/shared/constants.js';
 import { tables } from '/js/online/tables-client.js';
@@ -22,6 +20,7 @@ import { enterError } from '../clasicos/comun.js';
 import { abiertoEl, colgadoEl, finalEl } from './fuera.js';
 import { mountLamina } from './lamina.js';
 import { botonEl } from './piezas.js';
+import { enUnaLinea, guarda } from './premios.js';
 import { tapadaEl } from './profe.js';
 import { createRed } from './red.js';
 
@@ -52,9 +51,9 @@ export function headline(room) {
   const [title, more] = reason === 'tie' ? twoLines(ENDS.tie) : [fill(ENDS[reason], { team: teamName(state.end?.team ?? won[0]) }), ''], base = { title, team: won.map((i) => TEAMS[i].id), mine: mine || reason === 'together', people: face(teams[looks ? won[0] : ours]?.seats ?? []) };
   if (looks) return { ...base, line: again };
   if (mine) return { ...base, line: more || '¡Bien jugado, equipo!' };
-  // lo nuestro, y que sea verdad: en «¡Todos a la vez!» no siempre se sabe qué equipo lo ha sacado, y entonces no se dice ningún número
-  const right = (state.log ?? []).filter((x) => x.ok), sure = right.every((x) => !x.all || x.team !== undefined), n = right.filter((x) => (x.team === undefined ? teams[ours].seats.includes(x.drawers[0]) : x.team === ours)).length;
-  return { ...base, line: sure && n > 1 ? `Habéis acertado ${n}. ¿La revancha?` : REMATCH };
+  // lo nuestro: en «¡Todos a la vez!», `team` dice quién lo sacó; en los demás, lo sacó el equipo de quien dibujaba
+  const n = (state.log ?? []).filter((x) => x.ok && (x.all ? x.team === ours : teams[ours].seats.includes(x.drawers[0]))).length;
+  return { ...base, line: n > 1 ? `Habéis acertado ${n}. ¿La revancha?` : REMATCH };
 }
 
 /** Cuatro como mucho. Si ninguna es mía, la última deja sitio a la primera de las mías: nadie se queda sin la suya. → [{ who | icon, title, text }] */
@@ -78,7 +77,7 @@ export function noteOf({ ok, all, secs, tries }, { voice = false } = {}) {
 }
 
 export function DrawFinal(env, { live = false } = {}) {
-  const { ctx } = env, first = tables.room, { final, you, config } = first, voice = config.answer === 'voice', prize = final.you?.rewards, news = new AbortController();
+  const { ctx } = env, first = tables.room, { final, you, config } = first, voice = config.answer === 'voice', prize = final.you?.rewards;
   let room = first, over = false, dead = false, sending = false, open = null;
 
   /* ---------- lo que te llevas ---------- */
@@ -94,6 +93,7 @@ export function DrawFinal(env, { live = false } = {}) {
   tray.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(false); cheer.focus({ preventScroll: true }); } });
 
   /* ---------- ¡Otra! ---------- */
+  const enough = () => Boolean(room.draw?.enough);      // el profe va cerrando: se miran los dibujos, y ya está
   const status = h('p.dib-final__estado', { role: 'status' }), hollow = h('span.es-hueco');
   const again = Button({ label: '¡Otra!', icon: 'recargar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, onClick: () => { want(!wants()); } });
   const leave = Button({ label: 'Salir', size: 'lg', variant: 'secondary', sound: 'back', dataset: { act: 'salir' }, onClick: () => env.exit() });
@@ -106,9 +106,9 @@ export function DrawFinal(env, { live = false } = {}) {
   /** Con dos que quieran, juega toda la mesa: hasta que contesta, su pantalla dice que se va a por otra, y cuánto falta. */
   function paint() {
     const others = [...room.people, ...room.watching].filter((p) => p.id !== room.you.id && p.connected !== false), yes = others.filter((p) => p.again).map((p) => p.name), left = room.clock?.kind === 'again' ? Math.max(0, Math.ceil(tables.left(room.clock.endsAt) / 1000)) : null, on = wants(), no = mine() === false && you.seat !== null;
-    again.hidden = over; cheer.hidden = over || room.you.seat === null; if (cheer.hidden) tray.hidden = true;
+    again.hidden = over || enough(); cheer.hidden = over || room.you.seat === null; if (cheer.hidden) tray.hidden = true;
     if (again.dataset.on !== String(on)) { again.dataset.on = String(on); again.setLabel(on ? '¡Vale!' : '¡Otra!'); again.setAttribute('aria-pressed', String(on)); again.setAttribute('aria-label', on ? 'Otra: has dicho que sí. Toca para cambiarlo' : '¡Otra!'); }
-    const text = over ? 'Esta sala ya se ha cerrado.' : left !== null ? (no ? `Juegan otra sin ti. Empieza en ${left}` : on ? `Empieza en ${left}` : `Vamos a por otra: ${left}`) : !others.length ? 'Ya no queda nadie más en la sala.' : on ? 'Esperando a alguien más…' : yes.length ? `${listText(yes)} ${yes.length === 1 ? 'quiere' : 'quieren'} otra` : '';
+    const text = over ? 'Esta sala ya se ha cerrado.' : enough() ? '¡Hasta aquí por hoy! Mirad los dibujos.' : left !== null ? (no ? `Juegan otra sin ti. Empieza en ${left}` : on ? `Empieza en ${left}` : `Vamos a por otra: ${left}`) : !others.length ? 'Ya no queda nadie más en la sala.' : on ? 'Esperando a alguien más…' : yes.length ? `${listText(yes)} ${yes.length === 1 ? 'quiere' : 'quieren'} otra` : '';
     if (status.textContent !== text) status.textContent = text;
     status.hidden = !text;
     status.setAttribute('aria-live', left !== null && left < room.clock.ms / 1000 - 1 ? 'off' : 'polite');      // no se cantan los segundos
@@ -116,7 +116,10 @@ export function DrawFinal(env, { live = false } = {}) {
   const ticking = setInterval(() => { if (room.clock?.kind === 'again') paint(); }, 250);
 
   /* ---------- la galería ---------- */
-  const head = headline(first), el = finalEl({ ...head, best: bestOf(first), gain, why, cab: [botonEl('Salir de la partida', iconNode('back'), { onClick: () => { ctx.sfx.play('back'); env.exit(); } }), hollow, cheer, tray], actions: [again, leave] });
+  const head = headline(first), extra = live ? enUnaLinea(prize) : '', best = bestOf(first);
+  // una línea más, un premio menos: que quepa todo sin bajar. El mío no se quita nunca
+  for (const more of [extra, why]) if (more && best.length > 2) best.splice(best.findLastIndex((b) => b.seat !== you.seat), 1);
+  const el = finalEl({ ...head, line: enough() ? head.line.replace(/ ?¿[^?]*\?$/, '') || '¡Hasta la próxima!' : head.line, best, gain, news: extra, why, cab: [botonEl('Salir de la partida', iconNode('back'), { onClick: () => { ctx.sfx.play('back'); env.exit(); } }), hollow, cheer, tray], actions: [again, leave] });
   el.classList.toggle('sin-lo-mejor', !el.querySelector('.dib-mejor li') && !gain);
   // cuánto falta: arriba, donde no mueve nada; con el final en una columna, pegado a los botones, que son lo que se queda a la vista
   const wide = matchMedia('(min-width: 64rem)'), seat = () => { if (wide.matches) hollow.append(status); else el.querySelector('.dib-final__pie').prepend(status); };
@@ -162,14 +165,9 @@ export function DrawFinal(env, { live = false } = {}) {
   paint();
 
   /* ---------- ceremonia ---------- */
-  // lo que tenía antes de «¡Y además…!»: lo de acabar ya se ha visto arriba, y sin esto el contador saldría de cero
-  const before = Promise.resolve(ctx.session.refresh()).catch(() => null).then(() => { const { gems = 0, levelUps = [] } = prize ?? {}, up = (key) => levelUps.reduce((n, x) => n + (x.rewards?.[key] ?? 0), 0), { coins: c = 0, gems: g = 0 } = ctx.session.me ?? {}; return { coins: Math.max(0, c - up('coins')), gems: Math.max(0, g - gems - up('gems')) }; });
   if (live && head.mine && final.winners.length && you.seat !== null) ctx.timeout(() => { if (!dead) ctx.fx?.confetti?.(); }, 250);
-  ctx.timeout(async () => {
-    if (dead || !prize || !live) return;
-    if (isBigReward(prize)) await showRewards({ ...prize, coins: 0, xp: 0 }, { signal: news.signal, title: '¡Y además…!', before: await before });
-    if (!dead && !news.signal.aborted) guideNews(prize, { signal: news.signal });
-  }, 2600);
+  if (live) Promise.resolve(ctx.session.refresh()).catch(() => {});      // las monedas de arriba
+  if (live) guarda(prize);      // se celebra al salir de la mesa: aquí taparía la galería, los segundos de «¡Otra!» y «Tu mesa»
 
   return {
     el,
@@ -179,6 +177,6 @@ export function DrawFinal(env, { live = false } = {}) {
       floatEmote(from === you.id ? cheer : null, { kind, i: EMOTES.indexOf(id) }, p?.name);
       if (from !== you.id) ctx.sfx.play('emote');
     },
-    destroy() { dead = true; clearInterval(ticking); wide.removeEventListener?.('change', seat); document.removeEventListener('pointerdown', outside, true); news.abort(); red.destroy(); closeAllModals(); },
+    destroy() { dead = true; clearInterval(ticking); wide.removeEventListener?.('change', seat); document.removeEventListener('pointerdown', outside, true); red.destroy(); closeAllModals(); },
   };
 }

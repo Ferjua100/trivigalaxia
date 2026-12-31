@@ -31,7 +31,7 @@
 //   run       { team, n } la racha de ahora         die       { team, seat, n, from, to } la última tirada
 //   ringing, lap, tie     suena la última vuelta · equipos a los que les falta · equipos que desempatan
 //   solo      queda un solo equipo, con todo el mundo dentro          points, hits    puntos por asiento · aciertos de cada mitad, a dúo
-//   log       [{ n, w, type, all, ok, drawers, said }] los dibujos, para el final          stats · end { winners, reason, team }
+//   log       [{ n, w, type, all, ok, team, drawers, said, skip? }] los dibujos, para el final (team: el equipo que acertó en «¡Todos a la vez!» · skip: a dúo, «Paso, otra» con algo pintado)          stats · end { winners, reason, team }
 //   mark      cómo iba todo al empezar este dibujo: si el profe lo anula, aunque ya lo hubieran acertado, se vuelve ahí
 //   aside     [{ n, seat, w }] dibujos con tinta que ya no son de la partida (anulados, o de quien se ha quedado sin lápiz): solo los ve el profe, y se pueden avisar
 import { DIE, LIMITS, POINTS, helped, lenOf, paceFor, roundsOf, split, squareAt, teamsFor, timesOf } from './opciones.js';
@@ -228,7 +228,6 @@ function regroup(s, k, ev) {
 function later(s, seat) { if (!s.put.includes(seat)) { s.put.push(seat); s.todo.push(seat); } }
 /** Sin equipos: dibuja la persona siguiente. A dúo se espera a quien sea: si falta, la base para la mesa. */
 function nextPerson(s, rnd, ev) {
-  if (s.ringing && !isDuo(s)) s.todo = [];
   while (s.todo.length) {
     const seat = s.todo.shift(), p = s.people[seat], rests = !p.draws && s.people.some((x) => x.draws && x.pencil && !x.gone);      // si nadie quiere dibujar, les toca igual
     if (!p.pencil) continue;                               // se lo ha quitado su profe: tampoco a dúo
@@ -253,11 +252,12 @@ function finish(s, winners, reason, team, ev) {
 
 // ═════════════════════════ Cuándo acaba un dibujo ═════════════════════════
 /** Se apunta el dibujo. `said`: lo que se dijo por el camino, sin decir quién; es lo que hace gracia al final. */
-function note(s, ok) {
+function note(s, ok, skip = false) {
   // en voz alta el juego no oye a nadie: ha jugado quien estaba en un equipo de los que se la jugaban
   if (aloud(s)) for (const i of everyone(s)) if (here(s, i) && (isDuo(s) || playing(s).includes(teamOf(s, i)))) acted(s, i);
   const first = s.got[0] ?? null;
-  s.log = [...s.log, { n: s.n, w: s.card.w, type: s.type, all: s.all, ok, drawers: [...s.drawers], said: [...new Set(s.said.map((x) => x.w))].slice(0, 6), tries: first?.tries ?? s.tries.reduce((a, b) => a + b, 0), secs: first?.secs ?? s.claims[0]?.secs ?? null, by: first?.seat ?? null }].slice(-LIMITS.log);
+  s.log = [...s.log, { n: s.n, w: s.card.w, type: s.type, all: s.all, ok, team: s.all && ok ? s.turn : null, ...(skip && { skip }), drawers: [...s.drawers], said: [...new Set(s.said.map((x) => x.w))].slice(0, 6), tries: first?.tries ?? s.tries.reduce((a, b) => a + b, 0), secs: first?.secs ?? s.claims[0]?.secs ?? null, by: first?.seat ?? null }];
+  if (s.log.length > LIMITS.log) s.log.splice(Math.max(0, s.log.findIndex((x) => x.skip)), 1);      // antes que uno acertado, sobra uno que se pasó
   const right = s.got.map((x) => x.seat), total = guessers(s).filter((i) => here(s, i)).length;
   for (const seat of s.drawers) {
     const x = s.stats[seat], mine = byTeams(s) ? ok && teamOf(s, seat) === s.turn : ok;      // en «¡Todos a la vez!», `turn` ya es del equipo que ha acertado
@@ -390,10 +390,11 @@ function hand(s, seat, ev) {
   ev.push({ t: 'pencil', from: seat, to });
   return true;
 }
-/** La última vuelta: se acaba el dibujo que hay y cada equipo juega una vez más. Sin equipos, se acaba con el dibujo que hay. */
+/** La última vuelta: se acaba el dibujo que hay y cada equipo juega una vez más. Sin equipos, uno más; y si acaban de empezar, los que falten para tres: que nadie se quede sin su partida. */
 export function ring(state) {
   if (state.end || state.ringing || isDuo(state)) return still(state);
-  return { state: { ...state, ringing: true }, events: [{ t: 'bell' }] };
+  const done = state.log.length + (['look', 'draw'].includes(state.phase) ? 1 : 0);
+  return { state: { ...state, ringing: true, ...(!byTeams(state) && { todo: state.todo.slice(0, Math.max(1, 3 - done)) }) }, events: [{ t: 'bell' }] };
 }
 
 // ═════════════════════════ Lo que hace la gente ═════════════════════════
@@ -467,7 +468,7 @@ export function act(state, seat, move, rnd) {
     case 'pass': {
       if (!isDuo(state) || state.phase !== 'draw') return { error: 'late' };
       const s = draft(state), ev = [{ t: 'skip', seat, word: s.card.w }];
-      another(s, false, rnd, ev);
+      another(s, false, rnd, ev, true);
       return { state: s, events: ev };
     }
     case 'ink': {
@@ -506,8 +507,8 @@ export function act(state, seat, move, rnd) {
 const squareType = (s) => (byTeams(s) ? squareAt(s.teams[s.turn].at, { len: s.len, types: s.types, together: s.config.together }).type : null);
 /** A dúo, la siguiente sin parar el reloj: lámina nueva y otra palabra. */
 const blank = (s) => ({ ready: [], inked: [], tried: [], letters: [], got: [], said: [], claims: [], undo: null, tries: s.people.map(() => 0), hint: 0 });
-function another(s, ok, rnd, ev) {
-  note(s, ok);
+function another(s, ok, rnd, ev, skip = false) {
+  if (!skip || s.inked.length) note(s, ok, skip);      // lo que se pasa sin una raya no ha salido
   Object.assign(s, blank(s), { n: s.n + 1 });
   deal(s, null, rnd);
   ev.push({ t: 'draw', n: s.n });
@@ -586,6 +587,8 @@ export function halt(state, rnd, n = null) {
     ev.push({ t: 'draw', n: s.n });
     return { state: s, events: ev };
   }
+  // sin equipos, a quien miraba su palabra no se le quita la vez: otra palabra y otra vez el rato de mirarla
+  if (!byTeams(s) && state.phase === 'look' && which === state.n) { sheet(s, { drawers: [...s.drawers] }, rnd, ev); return { state: s, events: ev }; }
   next(s, 'again', rnd, ev);
   return { state: s, events: ev };
 }
@@ -659,6 +662,7 @@ const revealed = (s) => s.phase === 'roll' || s.phase === 'show' || s.phase === 
 export function viewOf(s, seat, { teacher = false } = {}) {
   const me = seat === null ? null : s.people[seat], drawing = me !== null && s.drawers.includes(seat), open = revealed(s), team = me && byTeams(s) ? teamOf(s, seat) : null;
   const got = me !== null && s.got.some((x) => x.seat === seat), secret = me !== null && s.quiet.includes(seat), knows = me !== null && s.knows.includes(seat), can = me !== null && s.phase === 'draw' && !drawing && !got && !secret && !me.gone && !knows;
+  const last = s.log.at(-1), hot = Boolean(last?.ok) && last.n >= s.n - 1;      // la racha se cuenta si viene del dibujo de antes: si lo han anulado, o el lápiz ha pasado de mano, no «la han acertado»
   const clue = can && !aloud(s) ? clueFor(s, me) : null;      // en voz alta no hay ayudas, tampoco para quien tiene puestas las fichas
   return {
     mode: s.config.mode, n: s.n, phase: s.phase, all: s.all, turn: s.teams[s.turn]?.out ? null : s.turn,      // en «¡Todos a la vez!» puede haberse ido entero el equipo que cayó en la casilla
@@ -668,14 +672,14 @@ export function viewOf(s, seat, { teacher = false } = {}) {
     word: s.card && (open || drawing || teacher || got || secret || knows) ? { ...s.card } : null,
     said: s.said.filter((x) => open || teacher || x.team === null || x.team === team).slice(-LIMITS.said).map(({ seat: who, w }) => ({ seat: who, w })),
     also: open ? [...s.quiet] : [], letters: teacher ? [...s.letters] : null, halt: teacher ? haltable(s) : null, aside: teacher ? s.aside.map((x) => ({ ...x })) : null, got: s.got.map((x) => x.seat), ready: [...s.ready], hint: s.hint, clue,
-    claims: s.claims.map((c) => c.seat), die: s.die && { ...s.die }, run: s.run && { ...s.run }, bell: s.ringing, tie: s.tie && [...s.tie], solo: s.solo, left: s.todo.length, hits: isDuo(s) ? [...s.hits] : null,
+    claims: s.claims.map((c) => c.seat), die: s.die && { ...s.die }, run: s.run && hot ? { ...s.run } : null, bell: s.ringing, tie: s.tie && [...s.tie], solo: s.solo, left: s.todo.length, hits: isDuo(s) ? [...s.hits] : null,
     you: me && {
       team, drawing, how: me.how, draws: me.draws, pencil: me.pencil, points: s.config.mode === 'all' ? s.points[seat] : null, got, secret, knows,
       can: { ready: drawing && s.phase === 'look' && !s.ready.includes(seat), claim: aloud(s) && drawing && s.phase === 'draw' && s.inked.includes(seat) && !s.claims.some((c) => c.seat === seat), undo: s.undo?.seat === seat ? s.undo.n : s.claims.some((c) => c.seat === seat && !c.ripe) ? s.n : null, change: drawing && s.phase === 'look' && !s.changed, guess: can && !aloud(s) ? (guessers(s).includes(seat) ? 'play' : 'secret') : null, roll: s.phase === 'roll' && team === s.turn, pass: isDuo(s) && s.phase === 'draw' },
     },
     end: s.end && { ...s.end, winners: [...s.end.winners] },
     // al final, los dibujos: sin decir de quién era cada uno (solo «el tuyo»), y con lo que se dijo por el camino
-    log: s.end ? s.log.map((x) => ({ n: x.n, w: x.w, type: x.type, all: x.all, ok: x.ok, said: [...x.said], drawers: [...x.drawers], tries: x.tries, secs: x.secs, mine: seat !== null && x.drawers.includes(seat) })) : null,
+    log: s.end ? s.log.map((x) => ({ n: x.n, w: x.w, type: x.type, all: x.all, ok: x.ok, team: x.team, said: [...x.said], drawers: [...x.drawers], tries: x.tries, secs: x.secs, mine: seat !== null && x.drawers.includes(seat) })) : null,
   };
 }
 /** Las ayudas de quien adivina: con fichas, los huecos y las letras desde el principio; con pistas, los huecos a mitad. A los tres cuartos, la primera letra. */
@@ -744,7 +748,7 @@ export function summary(s, seat) {
  * Para el profe de esa clase: qué palabras han salido y si se han entendido, y cuánto ha jugado cada cual. No dice de quién era ningún dibujo, ni quién no acierta.
  * `acts`: dibujos en los que ha hecho algo; es participación, no nota.
  */
-export const report = (s) => ({ words: s.log.map(({ w, type, ok }) => ({ w, type, ok })), acts: s.stats.map((x) => x.acts) });
+export const report = (s) => ({ words: s.log.filter((x) => !x.skip).map(({ w, type, ok }) => ({ w, type, ok })), acts: s.stats.map((x) => x.acts) });
 /** Quién empieza la revancha: el equipo (o la persona) que va detrás de quien empezó esta. */
 export function nextStarter(s) {
   const n = s.people.length, k = byTeams(s) ? teamOf(s, s.first) : null;

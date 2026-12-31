@@ -162,7 +162,8 @@ Une las reglas con la base (CL §5.1) y no decide nada: ni reloj, ni palabras, n
 - `orders`: `halt`, `pencil` y `bell`, lo que manda el profe. `sheetOf(estado, lámina)`: de qué palabra es una lámina que se avisa.
 - `stay: true`: la revancha es de toda la mesa (§6.1).
 - `ink`: `draws`, `sees` y `first` (§5.3). Un juego sin `ink` no gasta nada.
-- `alarmAt`: cuándo suena la última vuelta. Al sonar se acaba el dibujo que hay y cada equipo juega una vez más; si empatan arriba, un «¡Todos a la vez!» entre ellos.
+- `alarmAt`: cuándo suena la última vuelta. Al sonar se acaba el dibujo que hay y cada equipo juega una vez más; si empatan arriba, un «¡Todos a la vez!» entre ellos. Sin equipos, un dibujo más, y si acaban de empezar, los que falten para tres.
+- **Quién cabe al empezar**: si quienes están sentados no caben en la manera elegida, juegan los que están conectados; a quien se le ha ido la conexión se le guarda el sitio, mira y entra en la siguiente (`hub.start`, `waits`).
 - `rematch(config, personas)`: si para esa manera no llega, la que va con quienes son. Los equipos salen otra vez a suertes, y la partida empieza por las palabras que no han salido en esa mesa (`before.seen`, 120).
 
 ### 3.3 «En voz alta»
@@ -239,10 +240,10 @@ Los de CL §4, y estos. Todos llevan `rid` y se repiten sin hacer dos veces lo m
 | `change` | lo mismo, una vez por dibujo | otra palabra del mismo tipo, y otra vez el tiempo de mirarla | `ok`; ya cambiada, `not_now` |
 | `guess { text }` | quien puede adivinar | §3.4 | `ok, verdict, why` · `ok: false, why: 'fast', wait` si va demasiado seguido |
 | `roll` | cualquiera del equipo que ha acertado | tira el dado. Si nadie lo toca en 5 s, se tira solo | `ok` |
-| `pass` | a dúo, quien dibuja | «Paso, otra» | `ok` |
+| `pass` | a dúo, quien dibuja | «Paso, otra». Sin una raya, ni se apunta; con algo pintado sale en la galería, pero no cuenta en el informe ni quita sitio a los acertados | `ok` |
 | `letters` | quien no dibuja | «¡Sin letras!» a quien dibuja, una vez por dibujo. No se dice quién ha sido, y el profe ve la marca «Aa» | `ok` |
 | `draws { on }` | cualquiera, cuando sea | «Prefiero adivinar» | `ok, on` |
-| `how { how }` | cualquiera, cuando sea | dejar las fichas, siempre; pedirlas, si se juega con ayudas o se las ha puesto el profe | `ok, how` |
+| `how { how }` | cualquiera, cuando sea | dejar las fichas, siempre; pedirlas, si se juega con ayudas o se las ha puesto el profe. En la espera (`tb_me`), lo mismo: si no, `not_now` | `ok, how` |
 | `claim`, `undo` | quien dibuja, en voz alta | §3.3 | `ok` |
 
 `why` de `ok: false`: `late` (ese dibujo ya ha acabado: la pantalla no dice nada), `fast` (guarda lo escrito y lo manda al pasar `wait`), `not_now`.
@@ -273,7 +274,8 @@ clock: { seat, kind, endsAt, ms, bank: null }      // kind: 'look' ('look2' si h
 draw: {
   group: { id, name }, sign: 'cohete', batch: false,        // batch: la ha repartido el profe
   stopped: false,                                           // «¡Mirad al profe!»
-  you: { team, draws, how, tells }                          // lo que ha elegido, y cuántos avisos le quedan
+  enough: false,                                            // el profe va cerrando: al acabar no hay «¡Otra!» (§6.1)
+  you: { team, draws, how, tiles, tells }                   // lo que ha elegido, si puede pedir las fichas, y cuántos avisos le quedan
 }
 state: {                                                    // null en la espera
   mode: 'teams', n: 7, phase: 'draw',                       // look · draw · roll · show · end
@@ -285,13 +287,13 @@ state: {                                                    // null en la espera
   clue: { boxes: [8], tray: ['P', …], first: null },        // fichas y pistas, o null
   hint: 0, ready: [], claims: [],
   letters: null, halt: null, aside: [],                     // solo para el profe: «Aa» · el n que anula «Este no vale», o null · láminas apartadas
-  die: { team: 0, seat: 4, n: 4, from: 7, to: 11 }, run: { team: 0, n: 2 },
+  die: { team: 0, seat: 4, n: 4, from: 7, to: 11 }, run: { team: 0, n: 2 },      // run: null si no viene de acertar el dibujo de antes
   bell: false, tie: null, solo: false, left: 0, hits: null, // última vuelta · desempate · juntos · dibujos que quedan · a dúo, [1.ª persona, 2.ª]
   resting: [false, …], gone: [false, …],
   you: { team, drawing, how, draws, pencil, points, got, secret, knows,
          can: { ready, claim, undo, change, guess, roll, pass } },   // guess: 'play' · 'secret' · null · undo: el n que se puede deshacer, o null
   end: null,                                                // { winners, reason, team }
-  log: null                                                 // al final: [{ n, w, type, all, ok, said, drawers, tries, secs, mine }]
+  log: null                                                 // al final: [{ n, w, type, all, ok, team, said, drawers, tries, secs, mine }]; team: en «¡Todos a la vez!», el equipo que acertó; si no, null
 }
 final: { winners, reason, at, len, best: [{ id, seat, n, word?, said? }], moments: [{ id, n, seat, text?, said? }], you: { paid, rewards, calc: null } }
 ```
@@ -393,7 +395,7 @@ Es con los planetas de prueba: los de verdad ocupan más, pero no por esto.
 | Vuelve | `tb_session`, `tb_room` y la lámina entera (`tb_ink_get`, unos 150 ms). Quien dibujaba **no pierde nada**: `red.js` manda lo que no le habían confirmado |
 | No queda nadie conectado | la partida se para. A los 3 minutos se paga y se cierra. Si la ha parado el profe, no: espera hasta 10 |
 | Queda una persona sola | pausa «a solas»; a los 45 s puede acabarla (`tb_finish`), y a los 3 minutos se acaba sola |
-| Sale | se paga lo jugado si llega al mínimo (§11). La mesa sigue con quien queda |
+| Sale | se paga lo jugado si llega al mínimo (§11). La mesa sigue con quien queda. En una mesa repartida, si se va a mitad o al acabar deja su sitio: el profe le ve «Sin mesa» y le puede volver a poner. Quien se cae no lo pierde |
 | **Llega tarde** a una mesa empezada | si se puede mirar, mira; y entra en la siguiente al dar a «¡Otra!». El profe puede decirle su mesa en cualquier momento (`call`). Si era a dúo, la siguiente es todos contra todos, y juegan las tres personas |
 | Se actualiza el servidor | `classic_saved_tables` guarda estado, tinta, clase, dibujo de la mesa y a quién esperaba. Al volver, hasta 30 s para que entre todo el mundo; **misma palabra y mismo tiempo**, con 10 s de margen para quien dibuja. Visto: menos de 2 s y ningún dibujo distinto |
 | Dejó de ser de la clase mientras no estaba | al volver no entra: `tb_left { reason: 'class' }` |
@@ -405,6 +407,8 @@ Es con los planetas de prueba: los de verdad ocupan más, pero no por esto.
 
 Al acabar, cada cual está con la galería y tarda lo suyo. Con dos que digan que sí, **juega toda la mesa**: quien está conectado y no ha dicho que no. Empieza a los 30 s (`againStayMs`), o enseguida si ya ha contestado todo el mundo. La manera solo cambia (a dúo, todos contra todos) si de verdad no queda gente para la que era. Quien no quiera, «Salir». En las demás mesas de Clásicos sigue como estaba.
 Hasta que conteste, su pantalla dice «Vamos a por otra» y los segundos que faltan.
+
+**Cuando el profe va cerrando no hay otra** (`room.enough`): tras «Ir acabando», o si puso «Acabar todas a la vez» y al terminar quedan menos de 3 minutos. En el final, en vez de «¡Otra!», «¡Hasta aquí por hoy! Mirad los dibujos.», y si la piden, `not_now`. En su pantalla, esa mesa tiene «Que jueguen otra» (`more`). La hora de «Acabar todas a la vez» es una sola para la mesa (`room.until`, desde la primera partida): la segunda dura lo que queda, no otra vez los minutos enteros.
 
 ## 7. Quién juega con quién
 
@@ -418,7 +422,7 @@ La puerta está **en el servidor**, en `services/draw.js`, y se vuelve a mirar c
 | entrar con código, por invitación o a mirar | que sea de **esa** clase. En las repartidas por el profe, que le haya puesto ahí (`reserved`) | `other_class`, `other_table` |
 | invitar | que sean amigos **y** que la otra persona sea de esa clase | `not_friends`; «Solo puedes invitar a gente de tu clase.» |
 | volver, reconectar, o tras un reinicio | que siga en la clase. Cuándo se juega no se mira: quien ya jugaba, termina | `tb_left { reason: 'class' }` |
-| preguntar por un código (`GET /api/online/rooms/:code`) | lo mismo que al entrar | `closed: 'other_class'` o `'login'`: ni dueño, ni gente, ni opciones |
+| preguntar por un código (`GET /api/online/rooms/:code`) | lo mismo que al entrar | `closed: 'other_class'`, `'other_table'` (repartida, y no le ha puesto ahí) o `'login'`: ni dueño, ni gente, ni opciones |
 | empezar y «¡Otra!» | que la clase lo siga teniendo abierto | `class_wait`, `class_off` |
 | salir de la clase, que le saquen, que se borre la clase o la cuenta del profe | en ese momento, todas sus mesas | fuera, y se paga lo jugado |
 
@@ -450,7 +454,7 @@ Todo está en **una** página, `/mis-clases/:id/dibuja`. Se entra desde la clase
 |---|---|
 | 0-5 | elige, mira quién ha venido y reparte: 5, 5, 5 y 4. A cada cual le sale «Tu mesa» |
 | 5-38 | «¡Empezar!» a todas. Unos 10 minutos por partida; «¡Otra!» lo decide cada mesa |
-| 38 | «Ir acabando»: última vuelta en todas. La última acaba en unos 3 minutos |
+| 38 | «Ir acabando»: última vuelta en todas, y ninguna empieza otra. La última acaba en unos 3 minutos |
 | 41-45 | galería |
 
 ### 8.2 Repartir
@@ -469,12 +473,13 @@ En una mesa repartida **solo entra quien ha puesto el profe, y él empieza, camb
 
 ```js
 foto = { code, game, sign, batch, phase, stopped, config, clock, notes, missing: [userId],
+         watching: [userId], enough,                        // quien mira (si es de esa mesa, entra en la siguiente) · ya no hay «¡Otra!»
          people: [{ id, seat, userId, name, avatar, frame, connected, left, pencil }],
          state }                                            // el mismo de §4.4, con la palabra, `letters` y `you: null`
 ```
 
 - **No se sienta, no ocupa sitio, no entra en `watching`, y nadie nota que está.** La tinta le llega con el código de cada mesa: una `createRed(eyeOf(ws, código))` por mesa.
-- Marcas con texto, no solo color: «1 aviso», «Aa Letras», «Parada». Las que tienen algo suben solas, menos con las palabras tapadas: ahí no se mueve nada por un aviso.
+- Marcas con texto, no solo color: «1 aviso», «Aa Letras», «Parada». «Sin mesa» son los conectados que ni están, ni miran, ni tienen sitio guardado. Las que tienen algo suben solas, menos con las palabras tapadas: ahí no se mueve nada por un aviso.
 - **Las palabras salen siempre tapadas**, cada vez que se abre la página: el profe puede tener la pizarra encendida. «Ver palabra» en una mesa, o **«Enseñar palabras»** arriba, y ese botón pasa a «Tapar palabras». Lo que ha destapado (`shown`) vive en la página y en ningún otro sitio. Tapadas, no están en el DOM, ni en los títulos, ni en lo que lee el lector; y un aviso es solo una banderita gris con su número, sin marcar la mesa. Ya no hace falta `drawClassSeen`.
 
 ### 8.4 Lo que manda (`tb_class_do`)
@@ -485,15 +490,18 @@ foto = { code, game, sign, batch, phase, stopped, config, clock, notes, missing:
 | «Borrar» | `wipe { sheet }` | la lámina se queda en blanco en todas las pantallas, y no vuelve ni deshaciendo. El minuto sigue. Vale también en la galería | |
 | «Quitar lápiz» · «Devolver» | `pencil { id, on }` | sigue adivinando. Lo ve solo quien se ha quedado sin él: «Tu profe te ha quitado el lápiz por ahora. Puedes adivinar.» | |
 | «¡Mirad al profe!» · «¡Seguid!» | `pause` · `resume` | se para el tiempo y no se puede dibujar | sí; vale también para las mesas que empiecen después |
-| «Ir acabando» | `bell` | última vuelta | sí |
+| «Ir acabando» | `bell` | última vuelta y, al acabar, a mirar los dibujos: sin «¡Otra!». A dúo no hay vueltas: solo lo segundo | sí |
+| «Que jueguen otra» | `more` | vuelve a haber «¡Otra!» en esa mesa | |
 | (en la mesa) «Sacar» | `kick { id }` | fuera de esa mesa, y no vuelve hasta que la llame (`call`) o reparta otra vez | |
-| (en la mesa) «Cambiar» | `config { patch }` | solo en la espera, como el de quien la abre | |
+| (en la mesa) «Cambiar» | `config { patch }` | solo en la espera, como el de quien la abre. Tienen que caber también los que aún no han entrado | |
 | «Cerrar» | `close` | se paga lo jugado y se cierra | sí, con pregunta |
 | «¡Empezar!» | `start` | las que esperan | sí |
 | (tocar a quien no tiene mesa) | `call { user }` | «Tu mesa», a quien llega tarde. Si ya juegan, mira y entra en la siguiente. Con doce apuntadas, `room_full` | |
-| «¡Repartir!» | `open { config, tables }` | | → `{ ok, codes }` |
+| «¡Repartir!» | `open { config, tables }` | | → `{ ok, codes }`. Ni mesas vacías ni nadie dos veces: `validation` |
 
 «Este no vale», «Borrar» y «Quitar lápiz» piden **otro toque en el mismo botón** («¿Seguro?», 3 segundos): con seis mesas y prisa, el primero puede ser sin querer. Todas las órdenes, 40 cada 10 s.
+**Una orden no se hace dos veces**: el servidor recuerda las 8 últimas de cada profe por su `rid` y, si llega repetida tras un corte, contesta lo mismo. **«¡Mirad al profe!» a toda la clase aguanta un reinicio**: va apuntado en cada mesa (`classStop`).
+«Este no vale» mientras alguien mira su tarjeta, a dúo o todos contra todos, le da otra palabra a la misma persona: no pierde la vez.
 
 ### 8.5 Avisar
 
@@ -592,7 +600,7 @@ Como en todos los clásicos: **paga el servidor, una vez por persona y partida, 
 
 | | Monedas | Experiencia |
 |---|---|---|
-| Acabar una de verdad: 2 minutos o más y **3 dibujos** en los que has hecho algo (dibujar, o intentarlo) | 10 | 20 |
+| Acabar una de verdad: 2 minutos o más y **3 dibujos** en los que has hecho algo (dibujar, o intentarlo). A dúo y hasta el final, bastan 2 (`duoActs`): si no se acierta ninguna, no hay más | 10 | 20 |
 | Acabar una cortita: de 1 a 2 minutos | 4 | 8 |
 | Cada palabra que aciertas o que te aciertan, hasta 15 por partida | 1 | 1 |
 | Cada una que pillas en secreto, hasta 20 | 0 | 5 |
@@ -723,6 +731,7 @@ Todo sale de `state.phase`, `state.all` y `you.can`. `mesaEl({ papel, … })` y 
 - **El cuadro de escribir**: con el foco desde que empieza el dibujo y siempre que vuelva a poder; Intro lo manda y lo vacía; 60 letras; sin corrector, ni sugerencias, ni mayúsculas automáticas. Si el servidor dice `fast`, se guarda y se manda solo. No se borra nada a medio escribir porque llegue un `tb_room`.
 - **La hoja no se mueve mientras se dibuja**: ni un mensaje, ni un aviso, ni el teclado cambian su sitio. Los avisos van en huecos que ya están.
 - El último dibujo se ve entero antes del camino, del final o del turno siguiente (`animMs`).
+- **Quien dibuja y no ha mirado su palabra la tiene delante**: sobre la hoja, «Primero, mira tu palabra» y «Ver mi palabra». Pasa si se le va el rato de mirarla, si le llega el lápiz a mitad y, a dúo, con cada palabra nueva («¡Sí! Era PARAGUAS. Ahora, mira tu palabra nueva.»).
 - «Avisar», arriba, lo tiene todo el mundo menos quien dibuja: `avisarEl()` en una ventana. Después, `tapadaEl({ onShow })` sobre esa lámina, solo en su pantalla y hasta que toque «Volver a verlo» o empiece el dibujo siguiente. Lo demás no cambia.
 - **En 1.º y 2.º, menos botones**: `mountLienzo` con `shapes: []` y seis colores, y «Más» para los demás.
 
@@ -732,8 +741,9 @@ Todo sale de `state.phase`, `state.all` y `you.can`. `mesaEl({ papel, … })` y 
 - **«Mesas de tu clase»**, arriba y solo si hay alguna: «Mesa del cohete · 3 de 4 · Entrar». Con `class_wait`, en vez de las opciones: «Se juega cuando tu profe abre las mesas.» y esa tira. Al profe, ahí mismo: «¿Toda la clase? Repártela en mesas», que va a §8.
 - **Espera** (02b): los equipos como están (`people[i].team`), «Cambiarme aquí» (`tb_me { team }`), el código, en grande y lo primero («Dilo en clase»), y debajo, más pequeño, invitar (solo amistades de esa clase), «La partida» con «Cambiar», y «Así se juega» en tres dibujos. Debajo, lo de cada cual: «Prefiero adivinar» y, si puede, «Contestar con fichas». En una mesa repartida no hay código, ni invitar, ni «Cambiar»: «Empieza tu profe.»
 - Los equipos se llevan una persona de diferencia como mucho: si alguien se cambia y se descuadran, el servidor mueve a quien no había elegido (`place`). De cada uno se enseñan tres sitios como poco, y uno libre si aún cabe alguien. `advice` y `fits` ponen la frase y su botón.
-- **Final** (10): `finalEl` con el equipo (o las personas, o cuántas a dúo). En dorado, solo si ha ganado mi equipo o yo (`mine`); si no, en azul, con quién ha llegado y **lo nuestro, que es verdad**: «Habéis acertado 7. ¿La revancha?», con las caras de los míos (10-final-otro-equipo). Con 0 o 1 aciertos, «¡Vaya dibujos! ¿La revancha?». Después, «Lo mejor de la partida» (§3.6) y la galería. De cada frase de `BEST`, hasta el primer «!» o punto es el título, y lo demás el texto; la palabra, en mayúsculas; los números, en letra hasta diez. Las láminas se piden de una en una (`red.fetch`). Al tocar una, `abiertoEl`: se repite en grande, con «Avisar». «¡Otra!» y «Salir», como en los demás.
-- **«Tu mesa: la del cohete · Entrar»** (`tb_called`, `tb_session.called`): una banda arriba, en cualquier pantalla. Con `busyPlaying()` espera. Se quita al entrar o si esa mesa se cierra.
+- **Final** (10): `finalEl` con el equipo (o las personas, o cuántas a dúo). En dorado, solo si ha ganado mi equipo o yo (`mine`); si no, en azul, con quién ha llegado y **lo nuestro, que es verdad**: «Habéis acertado 7. ¿La revancha?», con las caras de los míos (10-final-otro-equipo). Con 0 o 1 aciertos, «¡Vaya dibujos! ¿La revancha?». Después, «Lo mejor de la partida» (§3.6) y la galería. **Los premios no tapan nada**: los logros y subir de nivel se dicen en una línea, y la fiesta sale al irse de la mesa, en una pantalla tranquila (`premios.js`). De cada frase de `BEST`, hasta el primer «!» o punto es el título, y lo demás el texto; la palabra, en mayúsculas; los números, en letra hasta diez. Las láminas se piden de una en una (`red.fetch`). Al tocar una, `abiertoEl`: se repite en grande, con «Avisar». «¡Otra!» y «Salir», como en los demás.
+- **Escape** no saca del final ni de una mesa repartida: con esa tecla se cierran los dibujos de la galería.
+- **«Tu mesa: la del cohete · Entrar»** (`tb_called`, `tb_session.called`): una banda arriba, en cualquier pantalla, con su propia hoja (`dibuja-tumesa.css`). Con `busyPlaying()` espera. Se quita al entrar o si esa mesa se cierra.
 - **Unirse con código**: si es de otra clase, «Esa mesa es de otra clase.» y nada más de ella.
 - **Ayuda** (`ayuda/dibuja.js`): cómo se juega en seis frases con sus dibujos, las tres maneras, con teclado, «En voz alta manda la confianza: dice la verdad quien dibuja» y «Si algo no está bien, toca "Avisar"».
 
@@ -760,6 +770,10 @@ Los de reglas, opciones, finales y respuestas están en `opciones.js`, `adivinar
 | Turnos | «Si fallan, os toca» · «¡Prepárate para adivinar!» · «Solo lo ves tú y no mueve la ficha.» · «Se ha salido el color: hay un hueco abierto. Pulsa Deshacer» · «Vamos a por otra» |
 | `moved` | «Tu profe te ha sacado de esta mesa. Mira si te ha puesto en otra.» |
 | Cuándo se juega | «Tu clase puede jugar: siempre · solo cuando yo abra mesas · nunca» |
+| Quien va cerrando | «¡Hasta aquí por hoy! Mirad los dibujos.» · «Que jueguen otra» · «Última vuelta en todas las mesas. Al acabar, verán sus dibujos.» |
+| Mirar la palabra | «Primero, mira tu palabra» · «Ver mi palabra» · «Ahora, mira tu palabra nueva.» |
+| Llegar tarde | «Estás mirando. En la siguiente juegas.» · «NORA mira y entra en la siguiente» |
+| Premios en el final | «Logro nuevo: Primer trazo. Lo celebras al salir.» |
 | Mis listas | «Mis listas» · «Pega aquí tus palabras, una por línea.» · «Traer de Tus crucigramas» · «Con pocas, se repetirán.» |
 
 Español de España, frases cortas, sin dar por hecho niño o niña ni reñir a nadie. El profe es «tu profe».
@@ -789,6 +803,7 @@ Vale para todas las pantallas, también las del profe: nada se arrastra · nada 
 - **`VIEWS_VERSION`** (`shared/version.js`): cambian vistas que ya estaban. Sube **una** vez, al cierre, a la siguiente de la que haya en ese momento, y se rehace la foto de `aula-version-vistas`.
 - La tinta no lleva versión: un dibujo vive lo que su mesa. Solo los avisados pueden ser de días antes: si el formato cambia alguna vez, esa migración vacía `draw_reports`.
 - Una mesa guardada antes de un reinicio que no se entienda después se cierra con `broken` y se paga lo jugado (CL §7).
+- **Si hay que volver a la versión 14, antes se borran los dibujos avisados**: `DELETE FROM draw_reports;`. Aquella versión no sabe que existen: los pondría en «Descargar los datos» de quien dibujó y de quien avisó, con el número de cuenta de quien avisó, los llevaría en las copias y no los borraría a los 15 días. Está en los pasos de docs/DEPLOY.md §9.2.
 
 ## 17. Reparto
 
@@ -838,6 +853,9 @@ Paso 0 → A, B, C y D a la vez → **cierre**, una persona:
 | Navegador | `lienzo-navegador`, `pantallas-navegador` | 39 |
 | Servidor | `partida`, `clase`, `clase-19`, `datos`, `forma`, `premios`, `reinicio`, `tinta-mesas`, `profe-motor`, `profe-red`, `profe-cliente`, `ejemplos` | 69 |
 | REST, avisos, informe y logros | `rest`, `avisos`, `informe`, `logros` | 24 |
+| Lo que salió al intentar romperlo | `cierre` | 11 |
+| Las pantallas, por partes | `mesa-navegador`, `entrar-navegador`, `-sala`, `-final`, `profe-navegador` | 54 |
+| La clase entera, con navegador | `clase-navegador` | 2 |
 
 Y a mano, porque tardan:
 - **Mil partidas al azar**, `node tests/dibuja-robots.mjs --partidas 100 --semilla k`: de las tres maneras y en voz alta, con gente que se cae, se va, vuelve y avisa, y un profe que para, borra, quita lápices, pausa y cierra. Mira la forma de cada mensaje y que la palabra no salga. 1.139 partidas (semillas 2 a 12) sin un fallo.

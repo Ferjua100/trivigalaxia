@@ -27,6 +27,7 @@ async function raya(page, { levanta = true } = {}) {
   for (let i = 1; i < 12; i += 1) await page.mouse.move(b.x + b.w * (0.3 + i * 0.03), b.y + b.h * (0.3 + (i % 4) * 0.05));
   if (levanta) await page.mouse.up();
 }
+const foto = async (page, name) => { if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${name}.png` }); };
 const RUIDO = [
   [{ said: [{ seat: 4, w: 'medusa', team: null }] }, [{ t: 'guess', seat: 4, word: 'medusa' }]], [{ said: [{ seat: 4, w: 'medusa', team: null }, { seat: 2, w: 'seta', team: null }] }, [{ t: 'guess', seat: 2, word: 'seta' }]],
   [{}, [{ t: 'left', seat: 5 }]], [{}, [{ t: 'bell' }]], [{ said: Array.from({ length: 8 }, (_, i) => ({ seat: i % 2 ? 2 : 4, w: 'rascacielos', team: null })) }, [{ t: 'wait', team: 1 }]], [{ hint: 2 }, []], [{}, [{ t: 'back', seat: 3 }]],
@@ -79,6 +80,9 @@ test('demasiado deprisa: se manda sola la última; si llega tarde, no se dice na
 test('la tarjeta, con Espacio y con clic mientras se dibuja con el panel; se tapa sola y la palabra no queda a la vista', O, async (t) => {
   const p = await abrir(t); if (!p) return;
   const { page, fallos } = p, vista = () => page.locator('.dib-tarjeta.es-vista').count();
+  const reglas = () => page.locator('.dib-reglas li').count();
+  await montar(page, { phase: 'look' }, 'NORA', { left: 9, ms: 10, draw: { batch: false } }); assert.equal(await reglas(), 1, 'si no están juntos, «Sin hablar» no va con nadie');
+  await montar(page, { phase: 'look', config: { answer: 'voice' } }, 'NORA', { left: 9, ms: 10, draw: { batch: false } }); assert.equal(await reglas(), 3, 'en voz alta, las tres');
   await montar(page, { phase: 'look' }, 'NORA', { left: 9, ms: 10 });
   assert.equal(await vista(), 0); assert.equal(await page.locator('[data-act="a-dibujar"]').isDisabled(), true, 'sin haberla visto no se empieza');
   await page.keyboard.press('Space'); assert.equal(await vista(), 1); await page.keyboard.press('Space'); assert.equal(await vista(), 0);
@@ -215,6 +219,7 @@ test('letra al 200 %, alto contraste y sin movimiento: lo que hay que tocar, a l
       await montar(page, partida, who, {}, { '7.0': await trazo(page) }); const b = await caja(page, sel); assert.ok(b && b.w > 60 && b.y >= 0 && b.y + b.h <= 658 && b.x >= 0 && b.x + b.w <= 1367, `${clase} ${sel}: ${JSON.stringify(b)}`);
       assert.equal(await page.locator('.dib-turno__t b').isVisible(), true);
     }
+    assert.equal(await page.locator('.dib-confeti').count(), clase === 'letra-doble' ? 1 : 0, 'con menos movimiento, sin confeti');
     assert.deepEqual(fallos, []);
   }
 });
@@ -225,4 +230,24 @@ test('al soltarla no queda nada: ni teclas, ni lienzo, ni avisos', O, async (t) 
   await montar(page, {}, 'NORA'); assert.equal(await page.evaluate(() => document.documentElement.classList.contains('sin-atras')), true, 'dibujando, dos dedos de lado no vuelven atrás');
   const m = await page.evaluate(async () => { window.kit.mesa.destroy(); const n = window.kit.mandado.length; window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); await new Promise((ok) => { setTimeout(ok, 1500); }); return { hijos: document.querySelector('.dib-sala').childElementCount, mandado: window.kit.mandado.length - n, atras: document.documentElement.classList.contains('sin-atras') }; });
   assert.deepEqual(m, { hijos: 0, mandado: 0, atras: false }); assert.deepEqual(fallos, []);
+});
+
+test('quien no ha mirado su palabra la tiene delante, y a dúo se dice que hay otra: hasta que la mira no hay nada más que hacer', O, async (t) => {
+  const o = await abrir(t); if (!o) return; const { page, fallos } = o;
+  await page.evaluate(() => { const p = window.p = kit.partida({ phase: 'look' }); return kit.montar(kit.sala(p, 'NORA')); });
+  await page.evaluate(() => { const p = window.p; p.s.phase = 'draw'; kit.llega(kit.sala(p, 'NORA')); return kit.pinta(); });
+  assert.match(await page.locator('.dib-tapada').innerText(), /Primero, mira tu palabra/); assert.equal(await page.locator('.dib-tarjeta.es-nueva').count(), 1); await foto(page, 'sin-mirar');
+  await page.keyboard.press('Space'); await page.evaluate(() => kit.pinta()); assert.equal(await page.locator('.dib-tapada').count(), 0); assert.equal(await page.locator('.dib-tarjeta.es-vista').count(), 1); assert.equal(await page.locator('.es-nueva').count(), 0);
+  // a dúo, acierta la otra persona y sale otra palabra
+  await page.evaluate(() => { const p = window.p = kit.partida({ mode: 'duo' }); return kit.montar(kit.sala(p, 'NORA')); }); assert.equal(await page.locator('.dib-tapada').count(), 0, 'al recargar mientras dibuja, su dibujo sin nada delante');
+  await page.evaluate(() => { const p = window.p; p.s.n += 1; p.s.card = { w: 'colador' }; p.s.hits = [1, 0]; kit.llega(kit.sala(p, 'NORA', { events: [{ t: 'right', seat: 1, n: p.s.n - 1, word: 'paraguas' }, { t: 'draw', n: p.s.n }] })); return kit.pinta(); });
+  const said = await page.locator('.dib-tapada').innerText(); assert.match(said, /¡Sí! Era PARAGUAS/); assert.match(said, /mira tu palabra nueva/); assert.doesNotMatch(said, /COLADOR/); await foto(page, 'duo-otra');
+  await page.click('[data-act=ver-palabra]'); await page.evaluate(() => kit.pinta()); assert.equal(await page.locator('.dib-tapada').count(), 0); assert.deepEqual(fallos, []);
+});
+
+test('lo que se lee: si has llegado tarde, que juegas en la siguiente; en «¡Todos a la vez!», que toca adivinar', O, async (t) => {
+  const o = await abrir(t); if (!o) return; const { page, fallos } = o, turno = () => page.locator('.dib-turno').innerText();
+  await page.evaluate(() => { const p = window.p = kit.partida({}); return kit.montar(kit.sala(p, null, { room: { watching: [{ id: 'p99', name: 'EVA', again: true }] } })); }); assert.match(await turno(), /En la siguiente juegas/);
+  for (const phase of ['look', 'draw']) { await page.evaluate((x) => { const p = kit.partida({ all: true, drawers: ['NORA', 'VEGA'], phase: x }); return kit.montar(kit.sala(p, 'LEO')); }, phase); assert.match(await turno(), phase === 'look' ? /Dibujan NORA y VEGA\. ¡Prepárate para adivinar!/ : /Adivina el de NORA, ¡antes que Los Rotus!/); await foto(page, `todos-${phase}`); }
+  assert.deepEqual(fallos, []);
 });

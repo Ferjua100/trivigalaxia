@@ -60,12 +60,12 @@ export const colgadoEl = (d, i, { wide = 260, onReplay = null } = {}) => cuadroE
  *   `mine`: ¿es de mi equipo, o soy yo? Entonces va en dorado; si no, en azul, con mi gente en `people` y algo verdadero de lo nuestro en `line`.
  *   `count`, a dúo, las palabras que lleváis. Sin ninguna, solo el título: no queda nadie o se ha estropeado la mesa
  */
-export function finalEl({ title, line = '', team = null, who = [], count = null, mine = true, people = [], best = [], drawings = [], actions = [], cab = null, gain = null, why = '', onReplay = null, wide = 260 }) {
+export function finalEl({ title, line = '', team = null, who = [], count = null, mine = true, people = [], best = [], drawings = [], actions = [], cab = null, gain = null, news = '', why = '', onReplay = null, wide = 260 }) {
   const won = [team ?? []].flat(), prize = won.length ? won.map((id) => equipoEl(id, { solo: true })) : who.length ? who.map((p) => caraEl(p, { team: null })) : count === null ? [] : [h('b.dib-gana__n', String(count))];
   return h('section.view--full.cla-sala.dib-final', { style: { '--pc': EQUIPOS[won[0]]?.color ?? '#B58CFF' } },
     h('div.dib-final__cab', cab),
     h('section.dib-gana', { class: { 'es-solo': !prize.length, 'es-otro': !mine } }, prize.length ? h('span.dib-gana__e', { dataset: { n: prize.length }, aria: { hidden: 'true' } }, prize) : null, h('div', h('h1', { tabindex: '-1' }, title), line ? h('p', line) : null, people.length ? h('span.dib-gana__g', people.map((p) => h('span', caraEl(p, won.length ? undefined : { team: null }), h('b', p.name)))) : null)),
-    h('section.dib-mejor', h('h2', 'Lo mejor de la partida'), gain, h('ul', best.map((b) => h('li', b.who ? caraEl(b.who) : icon(b.icon, { size: null }), h('span', h('b', b.title), b.text ? h('small', b.text) : null))), why ? h('li.es-nota', why) : null)),
+    h('section.dib-mejor', h('h2', 'Lo mejor de la partida'), gain, h('ul', best.map((b) => h('li', b.who ? caraEl(b.who) : icon(b.icon, { size: null }), h('span', h('b', b.title), b.text ? h('small', b.text) : null))), news ? h('li.es-nota.es-premio', icon('logros', { size: 22 }), news) : null, why ? h('li.es-nota', why) : null)),
     h('footer.dib-final__pie', actions), // antes que la galería: con el teclado, a «¡Otra!» se llega sin pasar por todos los dibujos
     h('section.dib-galeria', h('h2', 'La galería', h('small', 'Toca un dibujo y se vuelve a hacer')), h('div.dib-galeria__l', drawings.map((d, i) => colgadoEl(d, i, { wide, onReplay })))));
 }

@@ -1,11 +1,13 @@
 // Clásicos · Dibuja y adivina: LO QUE NO ES UNA REGLA (docs/DIBUJA.md §2.2): de qué clase es la mesa y quién puede estar, qué se mira antes de una jugada, y lo que se ve de más.
 import { errors } from '../../../lib/errors.js';
 import { tableError } from '../errors.js';
-import { teamsFor } from '../../../../shared/clasicos/dibuja/opciones.js';
+import { helped, teamsFor } from '../../../../shared/clasicos/dibuja/opciones.js';
 import { report } from '../../../../shared/clasicos/dibuja/reglas.js';
 import { SERVER } from './draw.js';
 
-const GUESS_MS = 1000, TEXT = 60, REPORTS = 3;
+const GUESS_MS = 1000, TEXT = 60, REPORTS = 3, MINUTE = 60_000;
+/** «Acabar todas a la vez»: si al acabar quedan menos minutos que estos, ya no da para otra. */
+const ENOUGH_MIN = 3;
 const draw = (hub) => hub.ctx.services.draw;
 const stateOf = (room) => (room.phase === 'playing' ? room.engine.t.state : null);
 /** Lo que lleva corrido el dibujo, sin las pausas. */
@@ -30,6 +32,10 @@ function place(room) {
   bands.forEach((band, team) => { for (const m of band) m.team = team; });
 }
 
+/** Las fichas dicen cuántas letras tiene y cuáles: solo en las partidas con ayudas de su curso, o si se las ha puesto su profe. */
+const maySpell = (hub, room, m) => helped(room.config, m.grade) || draw(hub).howOf(m.userId) === 'tiles';
+const howOf = (hub, room, m) => { const how = m.how ?? draw(hub).howOf(m.userId); return how === 'tiles' && !maySpell(hub, room, m) ? null : how; };
+
 export default Object.freeze({
   open(hub, user, asked) {
     const group = draw(hub).groupFor(user.id, asked.group);
@@ -43,21 +49,30 @@ export default Object.freeze({
   /** Tal y como lo tiene puesto ahora esa clase. Si no, lanza. */
   start: (hub, room) => draw(hub).assertStart(room, [...room.members.values()].filter((m) => !m.left).map((m) => m.userId)),
   info(hub, room, user, info) {
-    if (user && draw(hub).belongs(user.id, room.group)) return info;
-    return { code: info.code, game: info.game, hub: info.hub, phase: info.phase, closed: user ? 'other_class' : 'login' };
+    const mine = user && draw(hub).belongs(user.id, room.group), other = mine && room.batch && !mine.teacher && !room.reserved.includes(user.id);
+    if (mine && !other) return info;
+    return { code: info.code, game: info.game, hub: info.hub, phase: info.phase, closed: other ? 'other_table' : user ? 'other_class' : 'login' };
   },
   /** Lo que cada cual ha elegido en la espera. Se pide al empezar: los avisos vuelven a cero. */
   seat(hub, room, m) {
     m.told = 0;
     if (room.phase === 'lobby') place(room);
-    return { base: draw(hub).belongs(m.userId, room.group)?.teacher ? null : m.grade, how: m.how ?? draw(hub).howOf(m.userId), draws: m.draws !== false, team: room.phase === 'lobby' ? m.team ?? null : null };      // en la revancha, equipos nuevos a suertes
+    return { base: draw(hub).belongs(m.userId, room.group)?.teacher ? null : m.grade, how: howOf(hub, room, m), draws: m.draws !== false, team: room.phase === 'lobby' ? m.team ?? null : null };      // en la revancha, equipos nuevos a suertes
   },
   /** Ha acabado, como sea: lo que ha salido va a la cuenta de la clase, sin nombres. */
   ended(hub, room) { draw(hub).noteWords(room.group, room.config, report(room.engine.t.state).words); },
   given(hub, room) {
     const people = [...room.members.values()].filter((m) => m.seat !== null && !m.left);
-    return { deck: draw(hub).deck(room, people.map((m) => ({ userId: m.userId, grade: m.grade, how: m.how ?? draw(hub).howOf(m.userId) })), hub.rnd) };
+    return { deck: draw(hub).deck(room, people.map((m) => ({ userId: m.userId, grade: m.grade, how: howOf(hub, room, m) })), hub.rnd) };
   },
+  /** «Acabar todas a la vez», en las que reparte el profe: la hora es la misma para la mesa entera, jueguen las partidas que jueguen. → la configuración con lo que queda, o null */
+  timed(hub, room) {
+    if (!room.batch || !room.config.minutes) return null;
+    room.until ??= hub.ctx.now() + room.config.minutes * MINUTE;
+    return { ...room.config, minutes: Math.max(1, (room.until - hub.ctx.now()) / MINUTE) };
+  },
+  /** ¿Ya no da tiempo a otra? */
+  late: (hub, room) => Boolean(room.batch && room.config.minutes && room.until && room.until - hub.ctx.now() < ENOUGH_MIN * MINUTE),
   /** Quien dibuja o ha visto la palabra, ningún gesto; dibujando, al enseñar y en la galería, solo los amables. */
   mute(hub, room, member, { kind, id, calmOnes }) {
     const s = stateOf(room);
@@ -84,6 +99,7 @@ export default Object.freeze({
     if (room.phase === 'playing') throw tableError('wrong_phase');
     if (team !== undefined) { if (team !== null && ![0, 1, 2, 3].includes(team)) throw errors.validation('Ese equipo no está.', { field: 'team' }); Object.assign(member, { team, chose: team !== null }); }
     if (draws !== undefined) member.draws = Boolean(draws);
+    if (how === 'tiles' && !maySpell(hub, room, member)) throw tableError('not_now');
     if (how !== undefined) member.how = how === 'tiles' || how === 'write' ? how : null;
   },
   tell(hub, room, member, { sheet }) {
@@ -103,5 +119,6 @@ export default Object.freeze({
     place(room);
     return { team: room.config.mode === 'teams' ? m.team ?? null : null };
   },
-  room: (hub, room, m) => ({ draw: { group: draw(hub).nameOf(room.group), sign: room.sign ?? null, batch: Boolean(room.batch), stopped: Boolean(room.engine?.t.stopped), you: { team: m.team ?? null, draws: m.draws !== false, how: m.how ?? null, tells: REPORTS - (m.told ?? 0) } } }),
+  room: (hub, room, m) => ({ draw: { group: draw(hub).nameOf(room.group), sign: room.sign ?? null, batch: Boolean(room.batch), stopped: Boolean(room.engine?.t.stopped), enough: Boolean(room.enough),
+    you: { team: m.team ?? null, draws: m.draws !== false, how: room.phase === 'playing' ? m.how ?? null : howOf(hub, room, m), tiles: room.phase === 'playing' ? Boolean(room.engine.t.state.people[m.seat]?.help) : maySpell(hub, room, m), tells: REPORTS - (m.told ?? 0) } } }),
 });

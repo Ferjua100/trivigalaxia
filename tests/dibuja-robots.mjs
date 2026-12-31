@@ -53,7 +53,7 @@ export function situation(m) {
 }
 
 /** Quien juega solo. Cada cosa la hace una vez, pasado un rato. `srv.room()` le chiva la palabra. */
-function createRobot(srv, p, { speed, note }) {
+export function createRobot(srv, p, { speed, note }) {
   const plans = new Map();
   p.m = null; p.called = null; p.games = 0;
   const send = (t, data = {}) => p.ws.send({ t, rid: rid(), ...data }), act = (move) => send(C2S.act, { turnSeq: p.m.turnSeq, move });
@@ -84,7 +84,7 @@ function createRobot(srv, p, { speed, note }) {
     const { m } = p, mine = p.called?.code;
     if (mine && (!m || (m.code !== mine && m.phase !== 'playing'))) return once(`entra ${mine}`, between(500, 3000), () => send(C2S.join, { code: mine }));
     if (!m) return undefined;
-    if (m.phase === 'finished' && m.you.seat !== null) return once(`otra ${m.code} ${p.games}`, between(4000, 9000), () => send(C2S.again, { yes: true }));
+    if (m.phase === 'finished' && m.you.seat !== null && !m.draw.enough) return once(`otra ${m.code} ${p.games}`, between(4000, 9000), () => send(C2S.again, { yes: true }));
     const s = m.state, can = s?.you?.can;
     if (m.phase !== 'playing' || !can) return undefined;
     if (can.ready) once(`lista ${s.n}`, between(2000, 5000), () => act({ type: 'ready', n: s.n }));
@@ -296,6 +296,7 @@ async function examples(file) {
   const ends = () => Object.keys(found).filter((x) => x.startsWith('final')).length;
   for (let waited = 0; waited < 60_000 && ends() < 5; waited += 200) await sleep(200);
   order({ do: 'bell' }); for (let waited = 0; waited < 15_000 && ends() < 7; waited += 200) await sleep(200);
+  order({ do: 'more', code: own });                                             // «Ir acabando» deja la mesa en la galería: que jueguen otra
   for (let waited = 0; waited < 30_000 && !(host.m?.phase === 'playing' && host.m.state.phase === 'draw'); waited += 100) await sleep(100);
   for (const p of rest) p.ws.ws.terminate();                                    // se va todo el mundo menos quien la abrió: «a solas»
   for (let waited = 0; waited < 15_000 && !('pausa · a solas' in found); waited += 200) await sleep(200);

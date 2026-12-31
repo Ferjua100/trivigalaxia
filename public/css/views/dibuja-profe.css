@@ -107,3 +107,5 @@ html.dib-llena:root :is(#chrome-top, #chrome-nav) { display: none !important; } 
 /* letra grande o para dislexia, en un portátil: nombres enteros y «Ver palabra» sin partir */
 @media (min-width: 64rem) { :is(.large-text, .dyslexia) .dib-reparto__q ul { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); } :is(.large-text, .dyslexia) .dib-profe__m .dib-vista__w.es-tapada span { font-size: .8em; letter-spacing: 0; word-spacing: 0; line-height: 1.05; } }
 @media (max-width: 39.99rem) { .dib-reparto > header > .btn { flex: 0 0 auto; } }
+/* con «Sin mesa» a la vista hay menos alto: el camino deja sitio a los botones */
+@media (min-width: 75rem) and (max-height: 47rem) { .dib-profe.con-sueltos .dib-profe__m:not([data-n='1'], [data-n='2']) .dib-vista .dib-tira { display: none; } }

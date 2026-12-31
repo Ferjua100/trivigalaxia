@@ -114,18 +114,18 @@ async function askMine() {
 }
 async function showMesa() {
   if (!called || mesa || playing() || !session.authed || atTable(called.code)) return;
-  const [{ tuMesaEl }, { SIGNS }] = await Promise.all([import('/js/views/dibuja/fuera.js'), import('/shared/clasicos/dibuja/opciones.js'), useCss('/css/views/dibuja-fuera.css'), useCss('/css/views/dibuja-arte.css')]);
+  const [{ tuMesaEl }, { SIGNS }] = await Promise.all([import('/js/views/dibuja/fuera.js'), import('/shared/clasicos/dibuja/opciones.js'), useCss('/css/views/dibuja-tumesa.css')]);
   if (!called || mesa || playing() || atTable(called.code)) return;      // mientras se traía puede haber empezado algo
   const { code, sign } = called;
   mesa = tuMesaEl({ icon: SIGNS[sign] ? sign : 'juegos', name: SIGNS[sign] ?? code, onGo: () => { hideMesa(); router.navigate(TABLE, { params: { code }, replace: /^clasicos-(cola|sala)$/.test(router.current?.name) }); } });
   document.body.append(mesa); sfx.play('notify');
   looking = setInterval(askMine, LOOK);
 }
-/** Al cambiar de pantalla y al acabar otra partida: se pregunta antes de volver a enseñarla, por si ya no está. */
+/** Al cambiar de pantalla y al acabar otra partida se pregunta, esté puesta o no: si ya no hay mesa, se quita en el momento. */
 async function mesaAgain() {
   if (!called) return;
   if (atTable(called.code) || playing()) { hideMesa(); return; }
-  if (!mesa) { await askMine(); await showMesa(); }
+  await askMine(); await showMesa();
 }
 
 export function initClassicsGlobal() {

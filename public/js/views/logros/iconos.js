@@ -47,11 +47,14 @@ const POR_LOGRO = {
   // ajedrez
   'ajedrez-primera': 'juegos', 'ajedrez-partidas': 'recargar', 'ajedrez-mate': 'corona', 'ajedrez-enroque': 'escudo', 'ajedrez-coronar': 'flecha-arriba',
   'ajedrez-caballo': 'estrella', 'ajedrez-paso': 'rayo', 'ajedrez-lecciones': 'cerebro', 'ajedrez-retos': 'buscar', 'ajedrez-repasar': 'ojo',
+  // dibujar
+  'dibuja-primera': 'editar', 'dibuja-aciertos': 'cerebro', 'dibuja-claros': 'ojo', 'dibuja-todos': 'rayo', 'dibuja-marco': 'trofeo', 'dibuja-racha': 'fuego',
+  'dibuja-secreto': 'candado', 'dibuja-ingles': 'online', 'dibuja-clase': 'mochila', 'dibuja-duo': 'amigos', 'dibuja-tipos': 'cuadrado', 'dibuja-vuelta': 'recargar',
 };
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'calendario', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona',
+  coleccion: 'mochila', constancia: 'calendario', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona', dibuja: 'editar',
 };
 
 /** Nombre del icono del arte para un logro. */

@@ -178,7 +178,7 @@ test('sin los dibujos sale el emoji y se puede usar igual', OPTS, async (t) => {
   await page.waitForFunction(() => [...document.querySelectorAll('.mis-emotes .em-foto')].every((img) => img.src.startsWith('data:image/svg') && img.naturalWidth), null, { timeout: 20_000 });
   assert.match(decodeURIComponent(await page.locator('.em-card[data-emote=risa] .em-foto').getAttribute('src')), new RegExp(EMOJIS[EMOTES.find(({ id }) => id === 'risa').viejo]));
   await page.locator('.em-card[data-emote=risa]').click();
-  assert.match(await page.locator('.em-ficha__dibujo .em-foto').getAttribute('src'), /^data:/);
+  await page.locator('.em-ficha__dibujo .em-foto[src^="data:image/svg"]').waitFor({ timeout: 8000 });      // el emoji sale en cuanto se sabe que el dibujo no llega
   assert.deepEqual(page.fallos, []);
 });
 

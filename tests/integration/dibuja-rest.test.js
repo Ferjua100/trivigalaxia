@@ -45,7 +45,7 @@ test('GET /draw: a cada cual lo suyo, sin decirle a un alumno quién está en su
   // el profe la reparte: a cada cual, su mesa
   assert.equal((await teacher.client.get('/api/draw')).body.groups[0].teacher, true);
   await ok(leo, C2S.leave);
-  srv.services.tableRooms.createTable({ game: 'draw', config: srv.services.tableRooms.games.draw.config.defaults(), batch: 'b', reserved: [ana.id], group, sign: 'cohete' });
+  srv.services.tableRooms.createTable({ game: 'draw', config: srv.services.tableRooms.games.draw.config.defaults(), byTeacher: true, reserved: [ana.id], group, sign: 'cohete' });
   const [placed] = (await ana.client.get('/api/draw')).body.groups;
   assert.deepEqual([placed.open, placed.mine], [[], { code: srv.services.tableRooms.placeOf(ana.id).code, sign: 'cohete' }]);
   assert.equal((await leo.client.get('/api/draw')).body.groups[0].mine, null);

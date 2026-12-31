@@ -35,7 +35,7 @@ export default function createDraw(ctx) {
   const groupsOf = (userId) => sql.groups.all({ userId }).map((row) => ({ ...row, teacher: Boolean(row.teacher) }));
   const belongs = (userId, group) => groupsOf(userId).find((g) => g.id === group) ?? null;
   const playOf = (group) => sql.play.get(group) ?? 'always';
-  const closed = ({ play, teacher }, batch) => (teacher ? null : play === 'never' ? 'class_off' : play === 'tables' && !batch ? 'class_wait' : null);
+  const closed = ({ play, teacher }, byTeacher) => (teacher ? null : play === 'never' ? 'class_off' : play === 'tables' && !byTeacher ? 'class_wait' : null);
 
   function purge() { return { notes: notes.purge(), words: report.purge() }; }
   function init() {
@@ -71,18 +71,18 @@ export default function createDraw(ctx) {
       return group.id;
     },
     /** ¿Se puede empezar? Con «solo cuando yo abra mesas», las del profe y las que él juega. */
-    assertStart({ group, batch }, users) {
-      const no = closed({ play: playOf(group), teacher: false }, batch);
+    assertStart({ group, byTeacher }, users) {
+      const no = closed({ play: playOf(group), teacher: false }, byTeacher);
       if (no === 'class_off' || (no && !users.some((id) => belongs(id, group)?.teacher))) throw tableError(no);
     },
     /** ¿Puede estar en esa mesa? Lanza si no. `how`: 'invite' (a quien se invita) · 'back' (ya estaba: solo importa que siga en la clase). En las que reparte el profe, solo quien ha puesto él. */
-    assertIn(userId, { group, batch, reserved }, how = null) {
+    assertIn(userId, { group, byTeacher, reserved }, how = null) {
       const mine = belongs(userId, group);
       if (!mine) throw tableError(how === null && !groupsOf(userId).length ? 'no_class' : 'other_class', how === 'invite' ? { message: 'Solo puedes invitar a gente de tu clase.' } : {});
-      const no = closed(mine, batch);
+      const no = closed(mine, byTeacher);
       if (how === 'back') return;
       if (no === 'class_off') throw tableError(no);
-      if (batch && !mine.teacher && !reserved.includes(userId)) throw tableError('other_table', how === 'invite' ? { message: 'Eso lo decide tu profe.' } : {});
+      if (byTeacher && !mine.teacher && !reserved.includes(userId)) throw tableError('other_table', how === 'invite' ? { message: 'Eso lo decide tu profe.' } : {});
     },
     /** Una lista la pone solo el profe de esa clase, y de las suyas. Dejarla como estaba, cualquiera que lleve la mesa. */
     checkConfig(group, { list }, { by = null, before = null } = {}) {

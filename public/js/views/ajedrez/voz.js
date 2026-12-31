@@ -73,7 +73,7 @@ const ASKED = { draw: ['ofrece tablas', 'Es acabar en empate. Si mueves, es que 
 /** extra: { now, picked, note: { key, title, text, mood }, low, alone, waited: ya ha dicho que espera a quien tarda } */
 export function advice(room, juego, { picked = null, note = null, low = false, alone = false, waited = false, now = 0 } = {}) {
   const me = room.you.seat, { pos } = juego, turnSeat = seatOf(room, pos.turn), help = room.config.help, other = me === null ? null : 1 - me, foe = me === null ? '' : nameAt(room, other), s = room.state, foeHere = me === null || room.people.find((p) => p.seat === other)?.connected;
-  if (room.phase === 'paused') return { key: 'pausa', title: 'La mesa está en pausa', text: foeHere ? 'Seguimos enseguida. Los relojes están parados.' : `${foe} está volviendo… Los relojes están parados.`, mood: 'think' };
+  if (room.phase === 'paused') return { key: 'pausa', title: room.batch ? 'La partida está en pausa' : 'La mesa está en pausa', text: foeHere ? 'Seguimos enseguida. Los relojes están parados.' : `${foe} está volviendo… Los relojes están parados.`, mood: 'think' };
   if (me !== null && s.ask && s.ask.seat !== me) { const [what, more] = ASKED[s.ask.kind]; return { key: `propone:${s.ask.n}`, title: `${foe} ${what}`, text: more, mood: 'happy' }; }
   if (me !== null && s.late === me) return { key: 'late', title: '¿Sigues ahí?', text: `${foe} puede terminar la partida si no contestas.`, mood: 'think' };
   if (me !== null && s.late === other) return { key: 'no-contesta', title: `${foe} no contesta`, text: IF_ENDS[ifLeaves(room, juego, other)], mood: 'think' };

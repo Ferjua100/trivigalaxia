@@ -117,6 +117,7 @@ const handlers = {
     // otra pestaña de la misma cuenta ha vuelto antes: la mesa es de la que la estaba enseñando
     if (!fresh && room && m.table?.code === room.code) request(C2S.resume, { code: room.code }).catch(() => {});
     lastSession = m; fresh = true; clearTimeout(askTimer);
+    if (m.table?.batch) vuelta.deTorneo?.(m.table.code);      // una mesa de torneo: a ella se vuelve por el torneo (docs/TORNEO-AJEDREZ.md §7.1)
     invites.clear();
     for (const inv of m.invites ?? []) invites.set(inv.id, inv);
     if (!m.queue && queue) { queue = null; emit('queue', { state: 'out', reason: 'left' }); }
@@ -129,8 +130,9 @@ const handlers = {
   [S2C.room](m) {
     if (m.code === leaveLater) return;
     if (room?.code === m.code && m.seq < room.seq) return;
-    if (lastSession) lastSession = { ...lastSession, table: { code: m.code, game: m.game, phase: m.phase } };
+    if (lastSession) lastSession = { ...lastSession, table: { code: m.code, game: m.game, phase: m.phase, ...(m.batch && { batch: true }) } };
     queue = null;
+    if (m.batch) vuelta.deTorneo?.(m.code);
     endUpdating(() => setRoom(m));
   },
   [S2C.left](m) {

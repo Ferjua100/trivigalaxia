@@ -620,8 +620,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'16'`, «Dibuja y adivina» y avisar de una pregunta: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; y «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=16`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'17'`, «Dibuja y adivina» y avisar de una pregunta: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; y el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=17`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -2100,3 +2100,12 @@ return { el, onShow: () => ring.start(20000) };
 - Los PNG de 512 px pesan ≈ 300 kB (degradados); se pueden optimizar si hiciera falta.
 - Rendimiento medido en Chromium sin cabeza a 1366×768: 60 fps en las dos maquetas (también durante la secuencia de acierto) y
   56–60 fps en el kit entero (12.000 nodos). Conviene probar en un portátil escolar real.
+
+## 16. Torneo de ajedrez (`docs/TORNEO-AJEDREZ.md`)
+
+- **Rutas**: `/ajedrez/torneo/nuevo` (crear) · `/ajedrez/torneo/:code` (quien juega) · `/ajedrez/torneo/:code/mandos` (docente) · `/ajedrez/torneo/:code/pizarra` (pizarra; con `?sola=1`, una sola pantalla: entra como docente y lleva la barra que se esconde).
+- **Cliente**: `chessTournament` de `/js/online/chess-tournament-client.js` (estado, gente, tableros en pequeño con su reloj, y las peticiones `ct_…` como promesas). Los avisos globales («¡Empieza la ronda 3!», invitaciones y la banda de vuelta) son de `/js/online/chess-tournament-global.js`, que arranca `online/global.js`.
+- **Volver**: una mesa de torneo (`batch`) no sale nunca como «¡Tu partida sigue en marcha!»; sale «¡Tu torneo de ajedrez sigue en marcha!», que lleva a la pantalla del torneo. Al cargar en otra pantalla se sabe por `notices.chessTournament` de `GET /api/me`. `/clasicos/mesa/:code` de una mesa de torneo redirige a la pantalla del torneo.
+- **Versión**: `?ajedrez=1` en el WebSocket y en `/api/online` (`shared/clasicos/ajedrez/version.js`). `VIEWS_VERSION` es 17.
+- **Piezas comunes**: `/js/ui/torneo-ajedrez/piezas.js` (mini tablero, cuadro, medallas, calendario) y `/js/art/torneo/copa-ajedrez.js`. Lo que comparten la pizarra y los mandos (la sala, la barra, el calendario) está en `views/torneo-ajedrez/barra.js`: una pantalla de primer nivel no importa otra.
+- **Hoy** no se adivina: `tour.days[].today` lo dice el servidor, y las tarjetas usan el reloj del servidor (`ws.serverNow()`).

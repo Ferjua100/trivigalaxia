@@ -1,0 +1,75 @@
+/* Clásicos · AJEDREZ · TORNEO · sus piezas comunes (js/ui/torneo-ajedrez/piezas.js; docs/TORNEO-AJEDREZ.md §13). Se carga detrás de torneo-piezas.css (caras,
+   chapa, camino y rayos del torneo del Trivial) y de js/art/clasicos/ajedrez.css. Aquí solo va cada pieza por dentro: dónde se pone y a qué tamaño lo dice
+   la hoja de cada pantalla (el cuadro, con --u; el tablero pequeño, con su ancho; el reloj y el rey, con font-size).
+   Crema = blancas y noche = negras: el color de cada lado ya dice con qué juega. Verde esmeralda y oro = la Copa. */
+:root { --ta-w: #F3D7A6; --ta-w2: #DDB071; --ta-b: #37325E; --ta-b2: #1D1938; --ta-verde: #2FBF71; --ta-verde-lo: #0E7A45; --ta-tinta: #3B2308; }
+.ta-mini { position: relative; display: block; width: 100%; aspect-ratio: 1; background-size: 100% 100%; border-radius: 2.5%; }
+.ta-mini > i { position: absolute; display: block; }
+.ta-mini__p > svg { width: 100%; height: 100%; }
+.ta-mini__ult { background: rgba(255, 214, 40, .62); }
+.ta-mini__jaque { background: radial-gradient(circle, #FF3B4E 30%, rgba(255, 59, 78, .55) 70%, transparent); border-radius: 50%; scale: 1.15; }
+.ta-mini__jaque.es-mate { scale: 1.3; background: #FF3B4E; box-shadow: 0 0 0 .14em #fff, 0 0 .8em .2em rgba(255, 59, 78, .7); }
+.ta-rey { display: grid; place-items: center; border-radius: 50%; background: #B87A42; box-shadow: 0 0 0 .14em #fff; padding: .1em; box-sizing: border-box; }
+.ta-rey.es-b { background: var(--ta-w); }
+.ta-rey > svg { width: 100%; height: 100%; }
+.ta-reloj { display: inline-flex; align-items: center; justify-content: center; gap: .2em; flex: none; padding: .12em .5em; border-radius: .5em; background: #10123E; color: #C6CBF3; box-shadow: inset 0 0 0 .08em var(--line-strong); font: 600 1rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.ta-reloj.es-on { background: linear-gradient(#FFE39C, #FFD166); color: #3B2500; box-shadow: 0 .12em 0 #B47A0E, inset 0 0 0 .08em #fff; }
+.ta-reloj.es-poco { background: linear-gradient(#FFC48A, #FF9B45); box-shadow: 0 .12em 0 #A84E00, inset 0 0 0 .08em #fff; }
+.ta-arena { width: .9em; height: .9em; }
+
+/* ═════════ lo que ha hecho en su partida, y el calendario ═════════ */
+.ta-hechos { display: grid; gap: .6rem; width: 100%; } .ta-hechos li { display: flex; align-items: center; gap: .8rem; padding: .45rem .9rem .5rem .55rem; border-radius: 1.1rem; background: rgba(255, 211, 77, .16); box-shadow: inset 0 0 0 2px var(--tor-oro); } .ta-hechos li > span { flex: none; width: 2.7rem; height: 2.7rem; padding: .15rem; box-sizing: border-box; border-radius: 50%; background: #B87A42; box-shadow: 0 0 0 2px #fff; } .ta-hechos svg { display: block; width: 100%; height: 100%; } .ta-hechos b { text-align: left; font: 600 1.25rem/1.2 var(--font-display); }
+.ta-cal { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; } .ta-cal li { position: relative; display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .4rem .8rem .45rem .45rem; border-radius: 1.1rem; background: rgba(3, 30, 18, .55); } .ta-cal__d { flex: none; display: grid; justify-items: center; min-width: 3.9rem; padding: .1rem .3rem .2rem; border-radius: .8rem; background: rgba(255, 255, 255, .14); } .ta-cal__d small { font: 700 .9rem/1.2 var(--font-body); } .ta-cal__d b { font: 700 1.45rem/1.05 var(--font-display); } .ta-cal__q { font: 600 1.12rem/1.2 var(--font-display); }
+.ta-cal li > i { margin-left: auto; flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #2FBF71; } .ta-cal li > i svg { width: .95rem; height: .95rem; } .ta-cal .es-ahora { background: linear-gradient(#FFE39C, #FFC93C); color: #3B1D00; box-shadow: 0 .25rem 0 #B47A0E; } .ta-cal .es-ahora .ta-cal__d { background: #fff; } .ta-cal .es-final { box-shadow: inset 0 0 0 2px #FFD34D; } .ta-cal__copa { margin-left: auto; flex: none; width: 2rem; } .ta-cal__copa svg { display: block; width: 100%; height: auto; }
+
+/* ═════════ EL CUADRO ═════════
+   Todo en --u, para que sea el mismo en la pizarra, en el portátil y, de pie, en el móvil y en la columna del docente: tumbado, 92 × 41 u; de pie, 40 × 53 u.
+   Oro = por donde ha pasado quien ha ganado. */
+.ta-cuadro { --u: 1rem; position: relative; flex: none; width: calc(92 * var(--u)); height: calc(41 * var(--u)); color: #fff; text-align: center; }
+.ta-cuadro.es-alto { width: calc(40 * var(--u)); height: calc(53 * var(--u)); }
+.ta-cuadro > *, .ta-cuadro b, .ta-cuadro small { margin: 0; box-sizing: border-box; }
+.ta-cu__lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .ta-cu__lineas path { fill: none; stroke-linecap: round; } .ta-cu__lineas .es-oro { filter: drop-shadow(0 0 .5px #FFD34D); }
+.ta-cu__n { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; font: 700 calc(3.5 * var(--u))/1.15 var(--font-display); } .ta-cu__n wbr { display: none; }
+.ta-cu__c { position: relative; display: block; flex: none; } .ta-cu__c > .tor-cara, .ta-cu__campeon > .tor-cara { width: 100%; }
+/* las cuatro casillas */
+.ta-cu__p { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: calc(18 * var(--u)); height: calc(19 * var(--u)); padding: calc(.8 * var(--u)) calc(.7 * var(--u)) calc(.7 * var(--u)); border-radius: calc(2.4 * var(--u)); box-shadow: 0 calc(.45 * var(--u)) 0 rgba(3, 5, 25, .55); }
+.ta-cu__p.es-w { background: radial-gradient(75% 65% at 50% 38%, #FFF8E6, transparent), linear-gradient(150deg, #FFF1D3, var(--ta-w) 55%, var(--ta-w2)); color: var(--ta-tinta); } .ta-cu__p.es-b { background: radial-gradient(75% 65% at 50% 38%, #6A62A8, transparent), linear-gradient(210deg, #5A5390, var(--ta-b) 45%, var(--ta-b2)); }
+.ta-cu__p.es-00 { left: 0; top: 0; } .ta-cu__p.es-01 { left: 0; bottom: 0; } .ta-cu__p.es-10 { right: 0; top: 0; } .ta-cu__p.es-11 { right: 0; bottom: 0; }
+.ta-cu__p .ta-cu__c { width: calc(12.4 * var(--u)); } .ta-cu__p .ta-rey { position: absolute; right: calc(-1.9 * var(--u)); bottom: calc(-.2 * var(--u)); width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); font-size: calc(1.5 * var(--u)); }
+.ta-cu__p.es-gana { box-shadow: 0 0 0 calc(.5 * var(--u)) var(--oro, #FFD34D), 0 0 calc(3 * var(--u)) rgba(255, 211, 77, .55); }
+.ta-cu__yo { position: absolute; left: calc(.8 * var(--u)); top: calc(.8 * var(--u)); padding: calc(.1 * var(--u)) calc(1.1 * var(--u)) calc(.2 * var(--u)); border-radius: 99px; background: #fff; color: var(--ink); font: 700 max(calc(1.9 * var(--u)), .95rem)/1.25 var(--font-display); box-shadow: 0 calc(.2 * var(--u)) calc(.5 * var(--u)) rgba(3, 5, 25, .4); }
+/* aún por saber */
+.ta-cu__hueco { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #08331F; box-shadow: inset 0 0 0 calc(.35 * var(--u)) rgba(255, 211, 77, .85); color: var(--oro, #FFD34D); font: 700 calc(6.4 * var(--u))/1 var(--font-display); }
+.ta-cu__p.es-vacia { justify-content: center; background: rgba(8, 40, 25, .72); box-shadow: inset 0 0 0 calc(.25 * var(--u)) rgba(191, 232, 210, .55); }
+.ta-cu__s { position: absolute; top: 50%; translate: 0 -50%; width: calc(18 * var(--u)); font: 600 calc(1.9 * var(--u))/1.2 var(--font-display); color: #DFFFEB; } .ta-cu__s.es-0 { left: 0; } .ta-cu__s.es-1 { right: 0; }
+/* los dos puestos de la final */
+.ta-cu__f { position: absolute; top: calc(13.4 * var(--u)); width: calc(15 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(.5 * var(--u)); } .ta-cu__f.es-0 { left: calc(23.4 * var(--u)); } .ta-cu__f.es-1 { right: calc(23.4 * var(--u)); }
+.ta-cu__f .ta-cu__c { width: calc(14 * var(--u)); } .ta-cu__f .ta-cu__c:not(:has(.ta-cu__hueco))::before { content: ''; position: absolute; inset: calc(-.6 * var(--u)); border-radius: 50%; background: radial-gradient(circle, rgba(255, 211, 77, .75) 55%, transparent 72%); }
+.ta-cu__f.es-vacia .ta-cu__c { width: calc(11 * var(--u)); margin-top: calc(1.5 * var(--u)); } .ta-cu__f .ta-cu__n { text-shadow: 0 .06em 0 rgba(3, 5, 25, .6), 0 0 .4em rgba(4, 23, 14, .9); }
+/* la Copa */
+.ta-cu__m { position: absolute; left: 50%; top: calc(2.6 * var(--u)); translate: -50% 0; display: flex; flex-direction: column; align-items: center; width: calc(18 * var(--u)); } .ta-cuadro > .tor-rayos { top: calc(15 * var(--u)); width: calc(52 * var(--u)); } .ta-cuadro > .tor-rayos ~ * { position: absolute; }
+.ta-cu__copa { display: block; width: calc(21 * var(--u)); } .ta-cu__copa svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 calc(.5 * var(--u)) calc(.8 * var(--u)) rgba(3, 5, 25, .5)); }
+.ta-cu__cinta { position: relative; display: grid; justify-items: center; min-width: calc(17 * var(--u)); margin-top: calc(3.4 * var(--u)); padding: calc(.5 * var(--u)) calc(1.6 * var(--u)) calc(.8 * var(--u)); border-radius: calc(1.8 * var(--u)); background: linear-gradient(#FFE39C, #FFC93C); color: #3B1D00; box-shadow: 0 calc(.4 * var(--u)) 0 #B47A0E; } .ta-cu__cinta b { font: 700 calc(3.1 * var(--u))/1.15 var(--font-display); white-space: nowrap; } .ta-cu__cinta small { font: 700 max(calc(1.8 * var(--u)), .95rem)/1.2 var(--font-display); white-space: nowrap; }
+/* con la Copa ganada, el centro es de quien la gana */
+.es-copa .ta-cu__m { width: calc(27 * var(--u)); top: calc(.2 * var(--u)); z-index: 3; } .es-copa .ta-cu__campeon { display: block; width: calc(25 * var(--u)); } .es-copa .ta-cu__copa { position: absolute; right: calc(.6 * var(--u)); top: calc(12.6 * var(--u)); width: calc(13 * var(--u)); } .es-copa .ta-cu__cinta { min-width: calc(27 * var(--u)); margin-top: calc(4.6 * var(--u)); } .es-copa .ta-cu__cinta .ta-cu__n { width: auto; max-width: calc(23 * var(--u)); font-size: calc(5 * var(--u)); }
+.es-copa:not(.es-alto) .ta-cu__f { top: calc(15 * var(--u)); width: calc(11.6 * var(--u)); } .es-copa:not(.es-alto) .ta-cu__f.es-0 { left: calc(22.4 * var(--u)); } .es-copa:not(.es-alto) .ta-cu__f.es-1 { right: calc(22.4 * var(--u)); } .es-copa:not(.es-alto) .ta-cu__f .ta-cu__c { width: calc(10.6 * var(--u)); } .es-copa:not(.es-alto) .ta-cu__f .ta-cu__n { font-size: calc(2.8 * var(--u)); }
+
+/* ───── de pie ───── */
+.es-alto .ta-cu__n { font-size: calc(2.05 * var(--u)); }
+.es-alto .ta-cu__p { width: calc(9.4 * var(--u)); height: calc(12 * var(--u)); padding: calc(.6 * var(--u)) calc(.35 * var(--u)) calc(.5 * var(--u)); border-radius: calc(1.6 * var(--u)); bottom: auto; right: auto; top: 0; } .es-alto .ta-cu__p.es-00 { left: 0; } .es-alto .ta-cu__p.es-01 { left: calc(9.9 * var(--u)); } .es-alto .ta-cu__p.es-10 { left: calc(20.7 * var(--u)); } .es-alto .ta-cu__p.es-11 { left: calc(30.6 * var(--u)); }
+.es-alto .ta-cu__p .ta-cu__c { width: calc(7.6 * var(--u)); } .es-alto .ta-cu__p .ta-rey { width: calc(3 * var(--u)); height: calc(3 * var(--u)); right: calc(-.7 * var(--u)); font-size: calc(1 * var(--u)); } .es-alto .ta-cu__hueco { font-size: calc(4 * var(--u)); }
+.es-alto .ta-cu__s { display: none; } .es-alto .ta-cu__yo { left: calc(-.3 * var(--u)); top: calc(-.7 * var(--u)); }
+.es-alto .ta-cu__f, .es-alto .ta-cu__f.es-1 { top: calc(17.4 * var(--u)); width: calc(14 * var(--u)); right: auto; } .es-alto .ta-cu__f.es-0 { left: calc(2.65 * var(--u)); } .es-alto .ta-cu__f.es-1 { left: calc(23.35 * var(--u)); } .es-alto .ta-cu__f .ta-cu__c { width: calc(9.6 * var(--u)); } .es-alto .ta-cu__f.es-vacia .ta-cu__c { width: calc(8.4 * var(--u)); margin-top: calc(.9 * var(--u)); } .es-alto .ta-cu__f .ta-cu__n { font-size: calc(2.5 * var(--u)); }
+.es-alto .ta-cu__m { top: calc(32 * var(--u)); width: calc(24 * var(--u)); } .ta-cuadro.es-alto > .tor-rayos { top: calc(40 * var(--u)); width: calc(30 * var(--u)); } .es-alto .ta-cu__copa { width: calc(12 * var(--u)); } .es-alto .ta-cu__cinta { margin-top: calc(.6 * var(--u)); min-width: calc(16 * var(--u)); padding-block: calc(.3 * var(--u)) calc(.5 * var(--u)); } .es-alto .ta-cu__cinta b { font-size: calc(2.4 * var(--u)); }
+.es-alto.es-copa .ta-cu__m { top: calc(33.6 * var(--u)); } .es-alto.es-copa .ta-cu__campeon { width: calc(13 * var(--u)); } .es-alto.es-copa .ta-cu__copa { right: calc(2.4 * var(--u)); top: calc(4.4 * var(--u)); width: calc(7.6 * var(--u)); } .es-alto.es-copa .ta-cu__cinta { min-width: calc(18 * var(--u)); margin-top: calc(.5 * var(--u)); } .es-alto.es-copa .ta-cu__cinta .ta-cu__n { font-size: calc(3 * var(--u)); }
+
+/* ───── solo el dibujo ───── */
+.es-mini .ta-cu__cinta, .es-mini .ta-cu__s { display: none; } .es-mini .ta-cu__m { top: calc(6 * var(--u)); } .es-mini .ta-cu__hueco { box-shadow: inset 0 0 0 calc(.7 * var(--u)) rgba(255, 211, 77, .9); font-size: calc(8 * var(--u)); } .es-mini .ta-cu__p.es-vacia { box-shadow: inset 0 0 0 calc(.6 * var(--u)) rgba(191, 232, 210, .7); }
+
+/* ───── con 7 personas o menos: solo la partida del medio ───── */
+.es-solo .ta-cu__f, .es-solo .ta-cu__f.es-1 { top: calc(8 * var(--u)); width: calc(24 * var(--u)); } .es-solo .ta-cu__f.es-0 { left: calc(4 * var(--u)); } .es-solo .ta-cu__f.es-1 { right: calc(4 * var(--u)); } .es-solo .ta-cu__f .ta-cu__c { width: calc(21 * var(--u)); } .es-solo .ta-cu__f .ta-cu__n { font-size: calc(5 * var(--u)); }
+
+/* ───── con la Copa ganada: la Copa, delante de todo ───── */
+.es-copa .ta-cu__copa { z-index: 5; } .es-copa:not(.es-alto) .ta-cu__campeon { z-index: 1; translate: calc(-1.6 * var(--u)) 0; } .es-copa:not(.es-alto) .ta-cu__copa { right: calc(.4 * var(--u)); top: calc(9.6 * var(--u)); }
+/* mientras llega su cara, la casilla es una pregunta (anima) */
+.ta-cu__tapa { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #0B4A2D; box-shadow: inset 0 0 0 calc(.25 * var(--u)) rgba(191, 232, 210, .55); } .ta-cu__tapa > .ta-cu__hueco { width: 62%; }

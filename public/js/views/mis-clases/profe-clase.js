@@ -1,9 +1,10 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id: una clase.
 //
-//   ?ver=deberes | alumnos | seguimiento | mensajes | ajustes    pestaña (se guarda en la dirección)
+//   ?ver=deberes | torneos | alumnos | seguimiento | mensajes | ajustes    pestaña (se guarda en la dirección)
 //   ?alumno=<id>                                      dirección de antes de la ficha: lleva a #/mis-clases/:id/alumno/:uid
 //
 // La pestaña «Deberes» es de mis-clases/nuevos-lista.js: junta los de antes y los nuevos (docs/DEBERES.md §14.5).
+// La pestaña «Torneos» es de mis-clases/profe-torneos.js (docs/TORNEO-AJEDREZ.md §13): se carga al abrirla, con las piezas del torneo de ajedrez.
 //
 // Sin alumnos todavía, lo principal es cómo se unen (JoinCard en grande) y la pantalla mira sola si entra alguien.
 
@@ -24,7 +25,7 @@ import { gameAvailable } from '/js/core/games.js';
 import { control, onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 
-const TABS = ['deberes', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
+const TABS = ['deberes', 'torneos', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
 
 export function GroupView(ctx) {
@@ -131,6 +132,14 @@ export function GroupView(ctx) {
 
   const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged, WaitingList, reload: load, homeworkChanged: () => homework.load() };
   const students = StudentsTab(env), homework = HomeworkTab({ ...env, onSubgroups: (list) => students.setGroups(list) }), progress = ProgressTab(env), settings = SettingsTab(env), messages = MessagesTab(env, { onPending: paintAlerts });
+  /** «Torneos»: su archivo, y las piezas del torneo de ajedrez, solo se piden al abrir la pestaña. */
+  const tourHost = h('div.mcp-tab', SkeletonRows({ rows: 3 }));
+  let tours = null;
+  function openTours() {
+    tours ??= import('./profe-torneos.js').then(({ TournamentsTab }) => { const tab = TournamentsTab(env); mount(tourHost, tab.el); tab.load(); return tab; })
+      .catch((e) => { tours = null; if (!ctx.signal.aborted) mount(tourHost, failBox(ctx, e, () => { mount(tourHost, SkeletonRows({ rows: 3 })); openTours(); })); return null; });
+    return tourHost;
+  }
   function paintAlerts(a = S.alerts) {                                 // { n, help }: lo que hay sin ver en «Mensajes»; lo mira también la pestaña de ajustes
     const waiting = control.messagesOn() ? waitingOf(S.members).length : 0, n = a.n + waiting;       // apagados, sin meter prisa
     S.alerts = { ...a, waiting };
@@ -151,6 +160,7 @@ export function GroupView(ctx) {
         label: 'Apartados de la clase', class: 'mcp-tabs', value: TABS.includes(ctx.query.ver) ? ctx.query.ver : 'deberes',
         tabs: [
           { id: 'deberes', label: 'Deberes', icon: 'misiones', content: homework.el },
+          { id: 'torneos', label: 'Torneos', icon: 'trofeo', content: openTours },
           { id: 'alumnos', label: 'Alumnos', icon: 'amigos', content: students.el },
           { id: 'seguimiento', label: 'Seguimiento', icon: 'ranking', content: () => { progress.load(); return progress.el; } },
           { id: 'mensajes', label: 'Mensajes', icon: 'editar', content: messages.el },

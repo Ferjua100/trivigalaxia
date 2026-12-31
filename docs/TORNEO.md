@@ -377,7 +377,7 @@ engine.afterRosterChange(room);                      // tras cada `to_here`: vue
 
 `lib/shared-seats.js`, un solo sitio para todos los juegos con salas:
 ```js
-export const GAMES = ['online', 'crosswordRooms', 'boardRooms', 'tournaments', 'tableRooms'];   // un juego nuevo se apunta aquí y en ningún sitio más
+export const GAMES = ['online', 'crosswordRooms', 'boardRooms', 'tournaments', 'chessTournaments', 'tableRooms'];   // un juego nuevo se apunta aquí y en ningún sitio más. El torneo de ajedrez va DELANTE de las mesas: a quien intente entrar en otra sala le contesta el torneo (docs/TORNEO-AJEDREZ.md §7.2)
 export const codeTaken = (ctx, code) => GAMES.some((g) => ctx.services[g]?.rooms.has(code));
 export function newCode(ctx) {}                      // 50 intentos: ROOM.codeAlphabet, codeTaken, containsProfanity
 export function releaseElsewhere(ctx, key, me) {}    // suelta lo que esté en espera; si está jugando, already_in_room { code, game }.

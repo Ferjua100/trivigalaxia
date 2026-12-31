@@ -513,7 +513,7 @@ Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_l
   La tarjeta le sale en cualquier pantalla que no sea una partida, un reto o una lección; si está en una, al salir, si aún vale. A solas en una sala de espera (de Clásicos, de Crucigramas o de El Gran Viaje) también: si dos amigos se invitan a la vez, a los dos les sale, y al aceptar quedan juntos. En la espera de un torneo, no: sale al dejarla, si aún vale. Qué se ve: dice que no → «Leo ahora no puede. ¡Otra vez será!» y se puede repetir · no contesta en 60 s → se le quita, y a quien invitó «Leo no ha contestado. Puedes invitarle otra vez.» · sala llena → «La sala ya está llena. ¡Otra vez será!» · ya han empezado → entra a mirar, o se le dice que no se puede.
 - **Partida rápida**: una cola por juego. Se pide normal, con cálculo o **«me da igual»** (la que sale puesta: con poca gente, partir la cola hace que nadie se encuentre). Con cuatro, al momento; con dos o tres, a los 6 s. Opciones clásicas, sin mirar (`watch: false`). Si todos dicen «me da igual», normal.
   A los 20 s, si solo hay gente en la otra: «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?». Al minuto: «Ahora mismo no hay nadie más», con «Crear sala e invitar». Sin bots y sin fingir que se busca.
-- **En el aula, hueco hecho y sin construir**: `room.batch: string|null` y `room.reserved: [userId]` existen en el modelo y en lo guardado desde el primer día (`null` y `[]`), y `hub.createTable({ game, config, hostKey, batch, reserved })` está separado de `tb_create`. El reparto de la clase en mesas es de la segunda versión (§18).
+- **En el aula**: `room.byTeacher: boolean` (la ha repartido el profe) y `room.reserved: [userId]` (para quién es) existen en el modelo y en lo guardado, y `hub.createTable({ game, config, hostKey, byTeacher, reserved })` está separado de `tb_create`. Lo usa «Dibuja y adivina» (docs/DIBUJA.md §8); en las cartas, es de la segunda versión (§18). No es `room.batch`, que son las mesas de un torneo (§21).
 
 ## 8. Datos
 
@@ -885,7 +885,7 @@ Contrato con los ejemplos · los 33, en los cinco tamaños, sin desbordes, con d
 Cuatro personas, cada una en su aparato, entran con un código, juegan una normal y una con cálculo, usan el +4, pillan a alguien, a una se le va internet y vuelve, dan a «¡Otra!», y nadie ha tenido que preguntar qué hacer.
 
 ## 18. Segunda versión
-1. **El profe reparte la clase en mesas de 4** (hecho en «Dibuja y adivina», docs/DIBUJA.md §8; falta en las cartas) con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
+1. **El profe reparte la clase en mesas de 4** (hecho en «Dibuja y adivina», docs/DIBUJA.md §8; falta en las cartas) con un botón, lo ve todo en su pantalla y puede parar o acabar (`byTeacher` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
 2. **Que el profe elija el nivel de cálculo de cada cual**, y que quede fijo.
 3. Ajedrez (§19). 4. Acabados «Lisa» y «Noche» de la baraja, y tapetes. 5. Por parejas, de cuatro. 6. Descargar el cálculo de la clase. 7. Deberes de cálculo («20 operaciones de la tabla del 7»). 8. Solo, contra la máquina, para practicar sin nadie. 9. Mandar a un amigo «las que se me resisten». 10. Al bajar de peldaño, hacer más fácil una de las cartas viejas de la mano: hay que medirlo antes, porque cambia una carta que ya se estaba pensando.
 
@@ -1002,3 +1002,18 @@ Fácil · normal · la que cuesta, tal como sale en la carta. Sacado de `calculo
 | **7** | 67 + 74 · 270 + 270 · 267 + 199 | 120 − 47 · 200 − 77 · 487 − 198 | 50 × 7 · 27 × 6 · 70 × 60 | 350 : 7 · 105 : 7 · 630 : 70 | doble 97 · mitad 170 · doble 327 | 7 + 4 × 3 · (7 + 4) × 4 · 28 : 7 + 15 |
 | **8** | 68 + 73 · 280 + 270 · 268 + 199 | 120 − 48 · 200 − 78 · 488 − 198 | 50 × 8 · 28 × 6 · 80 × 60 | 400 : 8 · 120 : 8 · 720 : 80 | doble 98 · mitad 180 · doble 358 | 8 + 4 × 3 · (8 + 4) × 4 · 32 : 8 + 15 |
 | **9** | 69 + 71 · 290 + 270 · 269 + 199 | 120 − 49 · 200 − 79 · 489 − 198 | 50 × 9 · 29 × 6 · 90 × 60 | 450 : 9 · 135 : 9 · 810 : 90 | doble 99 · mitad 190 · doble 329 | 9 + 4 × 3 · (9 + 4) × 4 · 36 : 9 + 15 |
+
+## 21. Mesas de torneo (`batch`), para el torneo de ajedrez
+
+El torneo de ajedrez (`docs/TORNEO-AJEDREZ.md` §7.1) juega cada partida en una mesa de las de siempre, creada por lotes. Todo lo nuevo va detrás de `room.batch`: sin él, una mesa hace exactamente lo de antes.
+
+`ctx.services.tableRooms`, solo para mesas con `batch`:
+- `batches`: Map lote → `{ ended(room, { reason, won: 'w'|'b'|'draw', moves, bank, gameId }), moved(room), broken(room), tables?: n }`. El lote tiene que estar en el Map antes de `startBatch`; `tables` reserva sitio (cuenta como ocupado aunque la mesa aún no exista) y `batchFits(n)` dice si caben `n` más.
+- `startBatch({ batch, game: 'chess', config: { time, help? }, users: [blancas, negras], resume: null | { moves, bank: [ms, ms], acts: [n, n], playedMs, gameId, asked }, paused? })` → `{ code }`. Lanza `validation`, `already_in_room` (alguna de las dos personas está jugando otra mesa), `tables_full` o `server_restarting`.
+- `batchPause(code)` · `batchResume(code)` · `batchTime(code, ms)` · `batchEnd(code, 'w'|'b'|'draw')` → `true` si ha hecho algo. `batchTake(code)` → lo que pide `resume`, y cierra la mesa sin resultado ni pago; `batchPeek(code)` → lo mismo, sin cerrarla.
+- `glance(code)` → `{ b, t, l, c: [ms, ms], k, p, f? }` para los tableros en pequeño. `f: true` mientras dura el minuto aparte de la primera jugada (su reloj aún no corre).
+- `timings.batchFinishedMs` (15 s): lo que sigue abierta una mesa de lote ya acabada.
+
+En `tb_room` de una mesa de lote: `batch: true`, `host: null`, `pausedBy: 'host' | null`, `alone: null`, `state.can.later: false`, y `clock.kind: 'first'` solo en la primera jugada de la partida (60 s aparte; luego corre su reloj). `final.reason` puede ser `host` u `hostDraw`. En `tb_session.table`, `batch: true`.
+Una mesa de lote: no se encuentra por su código (`tb_join` y `tb_watch` de otra persona, `room_not_found`), no la guarda `restart.js`, `close()` ni la paga ni la apunta como `alone`, y rendirse o irse da siempre la victoria a la otra persona, también con 0 jugadas. **Una pestaña anterior (sin `?ajedrez=1`) no la recibe**: su `tb_session.table` va `null` y `tb_resume` y `tb_join` contestan `client_outdated`.
+`tests/clasicos-forma.js` no conoce estos campos: una mesa de torneo se valida con `tests/torneo-ajedrez-forma.js`.

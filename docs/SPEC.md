@@ -15,7 +15,7 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
 > **Clásicos**, juegos de mesa de siempre en línea. El primero es «La Última Carta», de 2 a 8 personas (de 2 a 6 con cálculo mental): docs/CLASICOS.md manda sobre sus reglas, premios
 > (§9), 15 logros, 10 reversos, 2 marcos y 3 títulos. Monedas, experiencia, nivel, amigos y el tope diario de monedas de jugar son los de todos.
 > El segundo es el **Ajedrez** de siempre, de dos en dos: con código, invitando o buscando rival, con reloj o sin él, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos,
-> que valen también sin permiso para jugar en línea. docs/AJEDREZ.md manda sobre sus reglas, tiempos, premios (§9), 10 logros, un marco y un título. En ningún sitio que vea otra persona se dice cuántas se ganan o se pierden.
+> que valen también sin permiso para jugar en línea. docs/AJEDREZ.md manda sobre sus reglas, tiempos, premios (§9), 10 logros, un marco y un título; su torneo por jornadas, para una clase o entre amigos, tiene su contrato (docs/TORNEO-AJEDREZ.md) y 2 logros más. En ningún sitio que vea otra persona se dice cuántas se ganan o se pierden.
 > El tercero es **«Dibuja y adivina»**, el de siempre por equipos y cada cual en su ordenador: solo con gente de la propia clase, y el profe puede repartirla en mesas, verlas todas y pararlas.
 > docs/DIBUJA.md manda sobre sus reglas, sus palabras, lo que ve el profe, premios (§11), 12 logros y un marco. Los dibujos no se guardan.
 > Al entrar se elige en «¿A qué jugamos hoy?». Monedas, nivel, amigos, logros, misiones, tienda y perfil son los mismos.

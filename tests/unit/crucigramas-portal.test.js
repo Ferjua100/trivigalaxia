@@ -93,6 +93,9 @@ test('una pantalla de un juego apagado lleva al Trivial; una partida en marcha s
   assert.equal(games.blockedPath({ name: 'cruci-mapas', game: 'crosswords' }), '/inicio');
   assert.equal(games.blockedPath({ name: 'cruci-partida', game: 'crosswords' }), null);
   assert.equal(games.blockedPath({ name: 'cruci-sala', game: 'crosswords' }), null);
+  meta(CW, ['crosswords', 'classics']);
+  assert.equal(games.blockedPath({ name: 'ajedrez', game: 'classics' }), '/inicio');
+  for (const name of ['clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra']) assert.equal(games.blockedPath({ name, game: 'classics' }), null, `${name}: la ronda empezada termina`);
   assert.equal(games.blockedPath({ name: 'tienda' }), null);
   assert.match(games.blockedText('crosswords'), /profe ha apagado los crucigramas/);
   meta(null);

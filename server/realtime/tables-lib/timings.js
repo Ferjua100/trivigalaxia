@@ -10,6 +10,7 @@ const FACTORS = ['gameScale', 'animScale'];
 export const TABLE_TIMINGS = Object.freeze({
   ...Object.fromEntries(Object.entries(TABLE_TIMES).filter(([key]) => key.endsWith('Ms'))),
   slowMs: 15 * 60_000,                // sin reloj, con la misma jugada aunque dé señales: a partir de ahí la otra persona puede guardarla sin pedir permiso
+  batchFinishedMs: 15_000,            // una mesa de torneo (`batch`) se cierra sola a los 15 s de acabar (docs/TORNEO-AJEDREZ.md §7.1)
   sweepMs: 30_000,                    // cada cuánto se buscan mesas olvidadas. No se cambia en marcha
   gameScale: 1, animScale: 1,
 });

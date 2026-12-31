@@ -3,7 +3,6 @@
 //
 //   look(conn, group|null)   empieza (o deja) de verlas: `tb_class_all`, y luego un `tb_class_one` por mesa que cambia, dos por segundo como mucho
 //   order(conn, msg)         lo que manda: una mesa (`code`) o todas · eyes(room) quién la está mirando · dealt/changed/gone(room) lo que cuenta el hub · callFor(conn) «Tu mesa»
-import { randomBytes } from 'node:crypto';
 import { SIGNS } from '../../../shared/clasicos/dibuja/opciones.js';
 import { LIMITS, RID, S2C } from '../../../shared/clasicos/online.js';
 import { errors } from '../../lib/errors.js';
@@ -41,7 +40,7 @@ export function createTeacher(hub) {
   function photo(room) {
     const { engine } = room, game = hub.gameOf(room), on = room.phase !== 'lobby' && engine, state = on ? engine.t.state : null, seen = on ? engine.view(null) : null, pencils = state ? game.pencils(state) : null;
     return {
-      code: room.code, game: room.game, sign: room.sign ?? null, batch: Boolean(room.batch), phase: room.phase === 'playing' ? engine.phase() : room.phase, stopped: Boolean(engine?.t.stopped), config: room.config,
+      code: room.code, game: room.game, sign: room.sign ?? null, batch: Boolean(room.byTeacher), phase: room.phase === 'playing' ? engine.phase() : room.phase, stopped: Boolean(engine?.t.stopped), config: room.config,
       clock: seen?.clock ?? null, notes: ctx.services.draw.notesOf(room.group, room.gameId ?? ''), missing: room.reserved.filter((id) => ![...room.members.values()].some((m) => m.userId === id && !m.left)), watching: watching(room).map((m) => m.userId).filter((id) => id !== null), enough: Boolean(room.enough),
       people: seated(room).filter((m) => m.userId !== null).map((m) => ({ id: m.id, seat: m.seat, userId: m.userId, name: m.name, avatar: m.avatar, frame: m.frame, connected: m.connected, left: m.left, pencil: pencils?.[m.seat] ?? true })),
       state: state && game.view(state, null, { teacher: true }),
@@ -120,7 +119,7 @@ export function createTeacher(hub) {
     kick(room, { id }) {
       const member = room.members.get(id);
       if (!member || member.left) throw errors.notFound('Esa persona ya no está en la mesa.');
-      if (room.batch) room.reserved = room.reserved.filter((one) => one !== member.userId); else room.banned.add(member.key);
+      if (room.byTeacher) room.reserved = room.reserved.filter((one) => one !== member.userId); else room.banned.add(member.key);
       hub.leave(room, member, 'moved');
     },
     /** Tiene que caber también quien aún no ha entrado. */
@@ -155,7 +154,7 @@ export function createTeacher(hub) {
   function open(conn, group, { config = {}, tables }) {
     hub.assertOn('draw');
     if (ctx.services.draw.playOf(group) === 'never') throw tableError('class_off', { message: 'En esta clase está apagado. Enciéndelo y vuelve a probar.' });
-    const list = v.array(tables, 'mesas', { field: 'tables', min: 1, max: TABLES_MAX }), mine = new Set(ctx.services.draw.membersOf(group).map((m) => m.id)), batch = randomBytes(6).toString('hex'), codes = [];
+    const list = v.array(tables, 'mesas', { field: 'tables', min: 1, max: TABLES_MAX }), mine = new Set(ctx.services.draw.membersOf(group).map((m) => m.id)), codes = [];
     if (tablesOf(group).length + list.length > TABLES_MAX) throw tableError('tables_full');
     for (const users of list) for (const id of v.array(users, 'alumnos', { field: 'tables', min: 1, max: 12 })) if (!mine.has(id)) throw errors.validation('Alguien ya no está en esta clase.', { field: 'tables' });
     if (new Set(list.flat()).size !== list.flat().length) throw errors.validation('Hay alguien en dos sitios a la vez. Mira las mesas y vuelve a probar.', { field: 'tables' });
@@ -164,7 +163,7 @@ export function createTeacher(hub) {
     hub.extras.draw.check(hub, { group }, merged, { by: conn.userId });
     free(group, list.flat());
     for (const users of list) {
-      const room = hub.createTable({ game: 'draw', config: roomFor(game, merged, users.length), batch, reserved: users, group, sign: signFor(group) });
+      const room = hub.createTable({ game: 'draw', config: roomFor(game, merged, users.length), byTeacher: true, reserved: users, group, sign: signFor(group) });
       codes.push(room.code);
       for (const id of users) ring(room, id);
       changed(room);

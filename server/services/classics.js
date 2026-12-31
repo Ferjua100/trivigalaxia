@@ -9,6 +9,7 @@
 //   noteSide(userId, ok) → { xp }        un «¿Y tú?»: lo que se le va a pagar por él (se cobra en settle)
 //   trackOf(userId, grade) → { base, level, step } | null · saveTrack(userId, track)     por dónde va; si ha cambiado de curso, null
 //   againOf(userId) → claves de las que se le resisten, la más reciente al final · backOf(userId) → id del dorso que enseña
+//   correct(userId, gameId, { won, reason })     el docente ha cambiado el resultado de una partida de su torneo de ajedrez: no mueve monedas
 // Para las pantallas: mine(user) · review(userId, { key, value }) · chooseBack(userId, id) · records(userId) (perfil y estadísticas)
 //
 // Quién suma qué: los contadores cl:calc:*, en noteCalc y noteSide; los demás —y cl:calc:clean, que es de partidas—, en settle, y solo si la partida ha
@@ -38,6 +39,7 @@ export default function createClassicsService(ctx) {
     addGame: db.prepare(`INSERT INTO classic_games (user_id, game_id, game, variant, day, ended_at, duration_ms, players, left_cards, points, won, reason, paid_win, coins, xp, calc_right, calc_total)
       VALUES (@userId, @gameId, @game, @variant, @day, @endedAt, @durationMs, @players, @leftCards, @points, @won, @reason, @paidWin, 0, 0, @calcRight, @calcTotal) ON CONFLICT (user_id, game_id) DO NOTHING`),
     paidGame: db.prepare('UPDATE classic_games SET coins = ?, xp = ? WHERE user_id = ? AND game_id = ?'),
+    correctGame: db.prepare(`UPDATE classic_games SET won = @won, reason = @reason WHERE user_id = @userId AND game_id = @gameId AND reason <> '${LEFT}'`),
     trimGames: db.prepare('DELETE FROM classic_games WHERE user_id = ? AND id <= (SELECT id FROM classic_games WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)'),
     winsToday: db.prepare('SELECT COUNT(*) FROM classic_games WHERE user_id = ? AND day = ? AND paid_win = 1').pluck(),
     lastGames: db.prepare(`SELECT ended_at AS endedAt, variant, players, won, left_cards AS leftCards, points, calc_right AS calcRight, calc_total AS calcTotal
@@ -168,6 +170,12 @@ export default function createClassicsService(ctx) {
     return out;
   }
 
+  /**
+   * Una partida ya apuntada cambia de resultado (services/chess.js → correct, para el torneo de ajedrez): solo si la ganó y por qué acabó. Ni `paid_win`, ni
+   * las monedas, ni los contadores: lo cobrado, cobrado está. A quien se fue a mitad no se le toca.
+   */
+  const correct = (userId, gameId, { won, reason }) => sql.correctGame.run({ userId, gameId, won: Number(Boolean(won)), reason }).changes > 0;
+
   // ───────── el cálculo, operación a operación ─────────
 
   const keepFor = (userId, rewards) => { if (rewards.achievements.length || rewards.levelUps.length || rewards.guides?.length) waiting.set(userId, mergeRewards(waiting.get(userId), rewards)); };
@@ -292,5 +300,5 @@ export default function createClassicsService(ctx) {
     key: v.string(body.key, 'operación', { min: 1, max: 40, field: 'key' }), value: v.int(body.value, 'resultado', { min: 0, max: VALUE_MAX, field: 'value' }),
   });
 
-  return { settle, noteCalc, noteSide, noteSecret, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
+  return { settle, correct, noteCalc, noteSide, noteSecret, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
 }

@@ -72,7 +72,8 @@ async function playAt(place) {
 }
 
 test('los cinco hubs están en la lista, y cada código, en uno solo', async () => {
-  assert.deepEqual([...GAMES].sort(), [...new Set(names.map((name) => PLACES[name].hub))].sort());
+  // el sexto, el torneo de ajedrez, aún no abre salas: su sitio único con los demás juegos lo prueba tests/integration/torneo-ajedrez-sitios*.test.js (docs/TORNEO-AJEDREZ.md §7.2)
+  assert.deepEqual([...GAMES].sort(), [...new Set(names.map((name) => PLACES[name].hub)), 'chessTournaments'].sort());
   const codes = [];
   for (const place of names) codes.push(await openAt(place, await person({ teacher: true })));
   assert.equal(new Set(codes).size, names.length);

@@ -233,7 +233,7 @@ export const SCENES = {
   'otra-empezada': ['La revancha: ahora llevo negras, y la cuenta va 1 a 0', escena({}, {}, async (m) => { await m.juega(OPERA); for (const who of [m.leo, m.nora]) await m.pide(who, C2S.again, { yes: true }); await m.pasa(3100); }), (m) => m.phase === 'playing' && m.state.white === 1 && m.people[0].wins === 1 && m.state.moves === ''],
 };
 /** Motivos que no llegan en un `tb_room`: con `alone` (se fueron las dos personas) la mesa ya no está al volver, y `tb_session` viene sin ella; con `broken` llega `tb_left`. */
-export const NO_ROOM = Object.freeze(['alone', 'broken']);
+export const NO_ROOM = Object.freeze(['alone', 'broken', 'host', 'hostDraw']);      // «host» y «hostDraw» solo salen en las mesas de un torneo (docs/TORNEO-AJEDREZ.md §7.1): sus ejemplos van con sus pruebas
 function comioLaUltima(g) { const list = movesOf(g.moves), before = replay(g.moves, { plies: list.length - 1 }); return before.taken.b.length < g.taken.b.length; }
 
 /** Uno: se juega y se comprueba. @returns {Promise<{ msg: object, all: object[] }>}  all: con `keep`, todo lo que ha mandado el servidor por el camino */

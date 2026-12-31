@@ -14,7 +14,7 @@ const SHOWN = 4;             // amigos a la vista: los demás, en «Amigos»
 export function HalfBand(ctx) {
   const now = () => {
     const t = tables.session?.table;
-    if (t) return t.phase === 'playing' || t.phase === 'paused' ? t : null;
+    if (t) return !t.batch && (t.phase === 'playing' || t.phase === 'paused') ? t : null;      // una mesa de torneo (`batch`) no sale aquí: se vuelve por el torneo (docs/TORNEO-AJEDREZ.md §7.1)
     return tables.session ? null : ctx.store.get('meta')?.notices?.classics?.table ?? null;
   };
   const text = h('small'), go = Button({ label: 'Volver', icon: 'jugar', variant: 'success', dataset: { act: 'seguir' }, onClick: () => ctx.navigate('/clasicos/mesa/:code', { params: { code: now()?.code } }) });

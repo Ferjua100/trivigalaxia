@@ -14,7 +14,11 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
   classic_pairs: ['rival_id'], chess_games: ['rival_id'],      // con quién ha jugado a los clásicos no es solo cosa suya
   // de unos deberes, lo que solo sabe su docente: qué le ha tocado y por qué, que no hacía falta que los hiciera o que se anuló un intento (docs/DEBERES.md §17)
   assignment_people: ['picks', 'excused_at'], assignment_work: ['void'],
-  question_reports: ['closed_at'] };      // qué ha hecho el profe con su aviso (docs/AVISOS.md §1)
+  question_reports: ['closed_at'],      // qué ha hecho el profe con su aviso (docs/AVISOS.md §1)
+  // de un torneo de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): el cuadro y lo que hay abierto llevan los números de cuenta de otras personas; `extra` es la partida a medio jugar
+  chess_tournaments: ['live', 'cup'], chess_tournament_games: ['extra'] };
+// Columnas con el número de cuenta de alguien: en la descarga solo sale el propio; el de la otra persona, null (como promete docs/AJEDREZ.md §8.3 de sus partidas).
+const OTHER_PEOPLE = { chess_tournament_games: ['white_id', 'black_id'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
 // Y los dibujos avisados (docs/DIBUJA.md §9.4): ni quien lo hizo ni quien avisó tienen que enterarse por aquí.
 // No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.
@@ -25,7 +29,8 @@ const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
 // En crossword_messages, los mensajes que ha escrito, no los que le han escrito a él. En crossword_message_quiet, de quién se ha quejado él, no quién de él.
 // En teacher_gifts y teacher_help_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
-const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user', crossword_message_quiet: 'user_id', classic_pairs: 'user_id', chess_games: 'user_id' };
+const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user', crossword_message_quiet: 'user_id', classic_pairs: 'user_id', chess_games: 'user_id',
+  chess_tournaments: 'host_user_id' };      // los torneos de ajedrez que ha montado; de los que ha jugado salen su fila de chess_tournament_players y sus partidas
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
 // `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
 // hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).
@@ -86,11 +91,12 @@ export default function createAccountDataService(ctx) {
   const countOf = ({ table, where, params }, userId) => db.prepare(`SELECT COUNT(*) AS n FROM ${quote(table)} WHERE ${where}`).get(...Array(params).fill(userId)).n;
 
   /** Quita secretos, pasa las fechas *_at a ISO y abre las columnas JSON para que el archivo se pueda leer. */
-  function readable(table, row) {
+  function readable(table, row, userId = null) {
     const out = {};
     for (const [column, value] of Object.entries(row)) {
       if (SECRET_COLUMN.test(column) || HIDDEN_COLUMNS[table]?.includes(column)) continue;
-      if (column.endsWith('_at') && Number.isInteger(value)) out[column] = toIso(value);
+      if (OTHER_PEOPLE[table]?.includes(column)) out[column] = value === userId ? value : null;
+      else if (column.endsWith('_at') && Number.isInteger(value)) out[column] = toIso(value);
       else if (typeof value === 'string' && /^[[{]/.test(value)) out[column] = parseOrKeep(value);
       else out[column] = value;
     }
@@ -116,7 +122,7 @@ export default function createAccountDataService(ctx) {
     for (const rule of userTables(db)) {
       if (rule.table === 'users' || NOT_EXPORTED.has(rule.table)) continue;
       const owner = OWNER_COLUMN[rule.table];
-      const rows = rowsOf(rule, userId).filter((row) => !owner || row[owner] === userId).map((row) => readable(rule.table, row));
+      const rows = rowsOf(rule, userId).filter((row) => !owner || row[owner] === userId).map((row) => readable(rule.table, row, userId));
       if (rows.length) tables[rule.table] = rows;
     }
     return {
@@ -155,6 +161,10 @@ export default function createAccountDataService(ctx) {
     db.prepare(`UPDATE online_matches SET config = json_set(config, '$.title', '')
       WHERE host_user_id = ? AND mode = 'class' AND json_valid(config) AND json_extract(config, '$.title') <> ''`).run(userId);
     db.prepare("UPDATE tournaments SET title = '' WHERE host_user_id = ?").run(userId);
+    // Sus torneos de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): sin título, y el que no había acabado ya no sigue. El que estaba abierto lo ha cerrado antes su hub
+    // (releaseLiveState). Quien jugó conserva su Copa y sus medallas: las filas de los demás no se tocan.
+    db.prepare(`UPDATE chess_tournaments SET title = '', live = NULL, updated_at = ?, state = CASE WHEN state IN ('waiting', 'playing') THEN 'stopped' ELSE state END
+      WHERE host_user_id = ?`).run(ctx.now(), userId);
   }
 
   function removeEmptyMatches(matchIds) {
@@ -188,6 +198,7 @@ export default function createAccountDataService(ctx) {
       ctx.services.online?.forgetUser?.(userId);
       ctx.services.crosswordRooms?.forgetUser(userId);
       ctx.services.boardRooms?.forgetUser(userId);
+      ctx.services.chessTournaments?.forgetUser?.(userId);      // antes que las mesas: sale del torneo y de su partida; si lo llevaba, se cierra y se paga
       ctx.services.tableRooms?.releaseUser(userId);
       if (ctx.services.games?.peek?.(userId)) ctx.services.games.abandon(userId);
     } catch (err) {

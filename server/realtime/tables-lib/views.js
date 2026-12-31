@@ -2,6 +2,8 @@
 // del adaptador, y aquí se pone la raíz: quién hay, los relojes y el final. Se escribe campo a campo, nunca copiando una mesa y quitándole cosas.
 //   roomFor(room, member, shared?)   su `tb_room`       sharedOf(room, news?)   lo que es igual para todos, para no repetirlo por cada uno
 //   sessionFor(conn)                 su `tb_session`    infoOf(room, { space, spaceToWatch })   GET /api/online/rooms/:code
+// Una mesa de torneo (`room.batch`, docs/TORNEO-AJEDREZ.md §7.1) es la de siempre con `batch: true` en su `tb_room` y en `tb_session.table`; nadie manda en
+// ella (`host: null`) y, si la ha parado quien lleva el torneo, `pausedBy: 'host'`. Sin `batch`, ninguno de esos campos va.
 import { S2C } from '../../../shared/clasicos/online.js';
 import { emptyRewards } from '../../services/rewards.js';
 
@@ -27,7 +29,7 @@ export function createViews(hub) {
   function sharedOf(room, news = NOTHING_NEW) {
     const people = seated(room), host = people.find((m) => m.key !== null && m.key === room.hostKey) ?? people[0];
     return {
-      news, host: host?.id ?? null, people: people.map((m) => personOf(room, m)), watching: watching(room).map((m) => ({ id: m.id, name: m.name, again: m.wants })),
+      news, host: room.batch ? null : host?.id ?? null, people: people.map((m) => personOf(room, m)), watching: watching(room).map((m) => ({ id: m.id, name: m.name, again: m.wants })),
     };
   }
   function finalOf(room, member) {
@@ -46,15 +48,17 @@ export function createViews(hub) {
       windows: now?.windows ?? [], alarmAt: now?.alarmAt ?? null, alone: now?.alone ?? null,
       events: shared.news.events.map((event) => show(event, member.seat)).filter(Boolean), animMs: shared.news.animMs,
       you: { id: member.id, seat: member.seat, host: member.id === shared.host, calcLevel: member.seat !== null && hub.levelsFor(room, member.grade) ? member.base : null, muted: people(room).filter((m) => member.muted.includes(m.key)).map((m) => m.id) },
-      state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null, ...hub.extra(room, 'room', member),
+      state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null,
+      ...(room.batch && { batch: true, pausedBy: phase === 'playing' ? engine.t.paused?.why ?? null : null }),
+      ...hub.extra(room, 'room', member),
     };
   }
   /** `mine`: el sitio lo lleva esta conexión, y no otra pestaña. */
   function sessionFor(conn) {
-    const seat = hub.seats.get(conn.key), phase = seat?.room.phase;
+    const own = hub.seats.get(conn.key), seat = own?.room.batch && !conn.chessTournament ? null : own, phase = seat?.room.phase;      // una pestaña anterior no sabe qué es una mesa de torneo: no se le enseña (§11)
     return {
       t: S2C.session, now: ctx.now(),
-      table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase, mine: seat.member.conn === conn && seat.member.seat !== null } : null,
+      table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase, mine: seat.member.conn === conn && seat.member.seat !== null, ...(seat.room.batch && { batch: true }) } : null,
       queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId, conn.tables), ...hub.teacher.callFor(conn),
     };
   }

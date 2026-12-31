@@ -7,6 +7,7 @@
 //   record(person, match)                  a «Partidas». A quien sale a secas le llega sola la suya, con `left` y antes de que acabe
 //   counts(person, match, paid) → { chess: { … } }     lo que suma en los logros una partida de verdad y acabada
 // Para las mesas: shared(userId, rivalId, moves)     ¿tienen las dos personas guardada esa partida, una con la otra?
+// Para el torneo (docs/TORNEO-AJEDREZ.md §6.4): correct({ gameId, white, black, won, reason? })     el docente ha cambiado un resultado: «ganada» o «perdida» en Partidas. Sin monedas
 // Para las pantallas (routes/chess.js):
 //   content() → texto JSON { groups, lessons, batch, mate, cometela }, o null si este servidor no lo tiene
 //   mine(user) · stats(userId) (también en el perfil) · game(userId, gameId) · review(userId, gameId) · learn(userId, item, answers)
@@ -61,6 +62,8 @@ export default function createChessService(ctx) {
     one: db.prepare(`SELECT g.game_id AS id, g.ended_at AS endedAt, g.rival_id AS rivalId, u.username AS rivalName, g.color, g.result, g.reason, g.time, g.help, g.plies, g.reviewed, g.moves
       FROM chess_games g LEFT JOIN users u ON u.id = g.rival_id WHERE g.user_id = ? AND g.game_id = ?`),
     review: db.prepare('UPDATE chess_games SET reviewed = 1 WHERE user_id = ? AND game_id = ? AND reviewed = 0'),
+    // una guardada para seguir no tiene resultado que corregir
+    correct: db.prepare("UPDATE chess_games SET result = @result, reason = @reason WHERE user_id = @userId AND game_id = @gameId AND result <> 'open' AND (result <> @result OR reason <> @reason)"),
     learned: db.prepare('SELECT item FROM chess_learned WHERE user_id = ? ORDER BY at, item').pluck(),
     learn: db.prepare('INSERT INTO chess_learned (user_id, item, at) VALUES (?, ?, ?) ON CONFLICT (user_id, item) DO NOTHING'),
     learnedInGroup: db.prepare('SELECT l.user_id AS userId, l.item FROM class_group_members m JOIN chess_learned l ON l.user_id = m.user_id AND l.at >= m.joined_at WHERE m.group_id = ?'),
@@ -105,6 +108,26 @@ export default function createChessService(ctx) {
     const chess = { mates: paid.win || paid.why === 'wins' ? did.mate ?? 0 : 0, castle: did.castle ?? 0, promos: did.promos ?? 0, minor: did.minor ?? 0, ep: did.ep ?? 0 };
     for (const [key, n] of Object.entries(chess)) if (n > 0) ctx.services.activity.incrCounter(userId, `cl:chess:${key}`, n);
     return { chess };
+  }
+
+  /**
+   * El docente ha cambiado el resultado de una partida de su torneo ya acabada (docs/TORNEO-AJEDREZ.md §6.4): «ganada», «perdida» o tablas en Partidas de
+   * las dos personas, y en classic_games. Las monedas, los contadores y los logros NO se tocan, ni para dar ni para quitar.
+   * @param {{ gameId: string, white: number|null, black: number|null, won: 'w'|'b'|'draw', reason?: string }} o reason: de serie, la de ENDS para un resultado puesto por el docente
+   * @returns {{ changed: number }} filas de Partidas cambiadas (0: no estaban guardadas, o ya decían eso)
+   */
+  function correct({ gameId, white, black, won, reason = won === 'draw' ? 'hostDraw' : 'host' }) {
+    if (typeof gameId !== 'string' || !gameId || !['w', 'b', 'draw'].includes(won) || !ENDS[reason]?.counts) throw errors.validation('Ese resultado no vale.', { field: 'won' });
+    return ctx.tx(() => {
+      let changed = 0;
+      for (const [userId, color] of [[white, 'w'], [black, 'b']]) {
+        if (!Number.isInteger(userId)) continue;
+        const result = won === 'draw' ? 'draw' : won === color ? 'won' : 'lost';
+        changed += sql.correct.run({ userId, gameId, result, reason }).changes;
+        ctx.services.classics.correct?.(userId, gameId, { won: result === 'won', reason });
+      }
+      return { changed };
+    });
   }
 
   // ───────── lo que ve cada cual ─────────
@@ -176,5 +199,5 @@ export default function createChessService(ctx) {
     };
   }
 
-  return { rivalOf, ended, record, counts, shared, content: () => text, mine, stats, game, review, learn, group };
+  return { rivalOf, ended, record, counts, correct, shared, content: () => text, mine, stats, game, review, learn, group };
 }

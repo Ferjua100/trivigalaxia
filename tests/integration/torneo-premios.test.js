@@ -41,14 +41,14 @@ async function setup(t) {
 
 test('«Mi vitrina»: copas y estampas, lo último primero, con la clase y el día; vacía, sin nada', async (t) => {
   const { srv, kids, play, mine } = await setup(t), [zoe, nandu, alvaro, bea] = kids;
-  assert.deepEqual(await mine(zoe), { cups: [], stamps: [], next: null });
+  assert.deepEqual(await mine(zoe), { cups: [], chess: [], stamps: [], next: null });      // `chess`: lo de los torneos de ajedrez (tests/**/torneo-ajedrez-datos*)
   assert.equal((await srv.client().get('/api/tournaments/mine')).status, 401);
   play();
   srv.advanceDays(1);
   play({ kind: 'friends', title: '', cup: 'cometa', shape: 'cohete', stage: 3 });
   const drawing = { shape: 'gato', stage: 2, colors: ['#17CFC0', '#FFD34D'], title: '4.º B', day: '13 de enero' }, second = { shape: 'cohete', stage: 3, colors: ['#17CFC0', '#FFD34D'], title: 'Con amigos', day: '14 de enero' };
   assert.deepEqual(await mine(zoe), {
-    cups: [{ cup: 'cometa', ...second }, { cup: 'luna', ...drawing }],
+    cups: [{ cup: 'cometa', ...second }, { cup: 'luna', ...drawing }], chess: [],
     stamps: [{ ...second, lights: 90, mention: 'Encendió la luz 100', seal: true, star: 0, cup: 'cometa' }, { ...drawing, lights: 90, mention: 'Encendió la luz 100', seal: true, star: 0, cup: 'luna' }], next: null,
   });
   const seen = await Promise.all([nandu, alvaro, bea].map(async (kid) => { const { cups, stamps } = await mine(kid); return [cups.length, stamps[1].mention, stamps[1].star]; }));

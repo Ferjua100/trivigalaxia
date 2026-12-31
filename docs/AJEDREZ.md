@@ -314,6 +314,7 @@ Quien no tiene permiso para jugar en línea sí puede hacer lecciones y retos: n
 Texto del panel: «Ajedrez — encendido: partidas de dos con código, lecciones y retos. Apagado: no se pueden crear partidas; las empezadas terminan.»
 
 ### 10.2 Seguimiento
+**Única excepción, el torneo de clase** (`docs/TORNEO-AJEDREZ.md` §9.2): el docente que lo monta ve las mesas, los resultados y los puntos de **ese** torneo, durante y después, en Mis clases › Torneos. Se dice al alumnado en el aviso de Mis clases. Seguimiento sigue igual.
 Un apartado «Ajedrez», solo si hay datos. Por alumno, **por orden alfabético**: lecciones (de 12), retos de mate (de 30), de cómetela (de 30) y partidas terminadas en esos días. Encima, para la clase: qué lección tiene menos gente hecha, para la pizarra. Con número además de barra.
 **No** se enseñan victorias, derrotas, con quién juega ni las partidas. Se dice al pie: «Aquí no salen los resultados: el ajedrez se aprende perdiendo». Permisos y fechas, los del seguimiento que ya hay; nada de antes de entrar en la clase.
 
@@ -526,3 +527,10 @@ Están en `tests/unit/ajedrez-*`, `tests/integration/ajedrez-*` y, para lanzar a
 3. **¿Qué tiempos se ofrecen?** Recomendado: **sin reloj, 5, 10 y 15 minutos; 10 de salida**, porque una partida cabe en media sesión de clase.
 4. **Si alguien se va o se le corta internet, ¿gana quien se queda?** Recomendado: **sí**, tras 45 segundos y si quien se queda quiere; también puede esperar o dejarla para otro día. Si no, bastaría irse para no perder.
 5. **¿Sale ya «Solo peones»**, la versión para empezar con 6 años? Recomendado: **en la segunda**. Las 12 lecciones ya enseñan los peones, y así la primera sale antes.
+
+## 21. El torneo de ajedrez (resumen; manda `docs/TORNEO-AJEDREZ.md`)
+
+- **§8, datos**: tres tablas nuevas (`chess_tournaments`, `chess_tournament_players`, `chess_tournament_games`, migración 640). Cada partida del torneo es además una partida normal en `chess_games` y `classic_games`, con tiempos `3+0` y `7+0` (`TIMES`, con `tour: true`: «Crear partida» los salta) y motivos `host` («El resultado lo ha puesto tu profe») y `hostDraw` (`ENDS`). Una partida guardada del torneo no sale en «Partidas» con «Seguir». Si el docente cambia un resultado, `ctx.services.chess.correct({ gameId, white, black, won })` corrige «ganada» o «perdida» de las dos personas; las monedas no se tocan.
+- **§9.3, logros**: dos más, hasta 12: `ajedrez-torneo` «De torneo en torneo» (terminar 1 · 3 · 10) y `ajedrez-copa` «Copa de Ajedrez» (ganar 1).
+- **§10.2**: la excepción de arriba.
+- **§19**: ya no es «después»: el torneo está construido. Lo que sigue sin saberse está en `TORNEO-AJEDREZ.md` §17.

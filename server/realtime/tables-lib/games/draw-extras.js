@@ -49,7 +49,7 @@ export default Object.freeze({
   /** Tal y como lo tiene puesto ahora esa clase. Si no, lanza. */
   start: (hub, room) => draw(hub).assertStart(room, [...room.members.values()].filter((m) => !m.left).map((m) => m.userId)),
   info(hub, room, user, info) {
-    const mine = user && draw(hub).belongs(user.id, room.group), other = mine && room.batch && !mine.teacher && !room.reserved.includes(user.id);
+    const mine = user && draw(hub).belongs(user.id, room.group), other = mine && room.byTeacher && !mine.teacher && !room.reserved.includes(user.id);
     if (mine && !other) return info;
     return { code: info.code, game: info.game, hub: info.hub, phase: info.phase, closed: other ? 'other_table' : user ? 'other_class' : 'login' };
   },
@@ -67,12 +67,12 @@ export default Object.freeze({
   },
   /** «Acabar todas a la vez», en las que reparte el profe: la hora es la misma para la mesa entera, jueguen las partidas que jueguen. → la configuración con lo que queda, o null */
   timed(hub, room) {
-    if (!room.batch || !room.config.minutes) return null;
+    if (!room.byTeacher || !room.config.minutes) return null;
     room.until ??= hub.ctx.now() + room.config.minutes * MINUTE;
     return { ...room.config, minutes: Math.max(1, (room.until - hub.ctx.now()) / MINUTE) };
   },
   /** ¿Ya no da tiempo a otra? */
-  late: (hub, room) => Boolean(room.batch && room.config.minutes && room.until && room.until - hub.ctx.now() < ENOUGH_MIN * MINUTE),
+  late: (hub, room) => Boolean(room.byTeacher && room.config.minutes && room.until && room.until - hub.ctx.now() < ENOUGH_MIN * MINUTE),
   /** Quien dibuja o ha visto la palabra, ningún gesto; dibujando, al enseñar y en la galería, solo los amables. */
   mute(hub, room, member, { kind, id, calmOnes }) {
     const s = stateOf(room);
@@ -119,6 +119,6 @@ export default Object.freeze({
     place(room);
     return { team: room.config.mode === 'teams' ? m.team ?? null : null };
   },
-  room: (hub, room, m) => ({ draw: { group: draw(hub).nameOf(room.group), sign: room.sign ?? null, batch: Boolean(room.batch), stopped: Boolean(room.engine?.t.stopped), enough: Boolean(room.enough),
+  room: (hub, room, m) => ({ draw: { group: draw(hub).nameOf(room.group), sign: room.sign ?? null, batch: Boolean(room.byTeacher), stopped: Boolean(room.engine?.t.stopped), enough: Boolean(room.enough),
     you: { team: m.team ?? null, draws: m.draws !== false, how: room.phase === 'playing' ? m.how ?? null : howOf(hub, room, m), tiles: room.phase === 'playing' ? Boolean(room.engine.t.state.people[m.seat]?.help) : maySpell(hub, room, m), tells: REPORTS - (m.told ?? 0) } } }),
 });

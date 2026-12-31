@@ -9,8 +9,23 @@
 //   closeWaiting()                 se apaga el juego: fuera la cola y las mesas en espera; lo empezado, termina
 //   roomInfo(code)                 lo que ve quien escribe el código, o null
 //   permissionChanged(userId)      un adulto le ha cambiado el permiso en línea
-//   createTable({ game, config, hostKey, batch, reserved })     una mesa en espera, sin nadie. `batch` y `reserved`: hueco para que el profe reparta la clase
+//   createTable({ game, config, hostKey, byTeacher, reserved })     una mesa en espera, sin nadie. `byTeacher`: la ha repartido el profe (docs/DIBUJA.md §8) · `reserved`: para quién es. No es un lote
 //   recover() · serving() · close() · setTimings(patch) · stats()
+//
+// LAS MESAS DE UN LOTE (`room.batch`: las de un torneo de ajedrez, docs/TORNEO-AJEDREZ.md §7.1 y §7.2). Son mesas de siempre que no abre una persona, sino
+// quien lleva el lote. Todo lo de abajo solo se nota en ellas: sin `batch`, este archivo hace lo mismo que antes.
+//   batches                        Map lote → { ended(room, { reason, won, moves, bank, gameId }), moved(room), broken(room), tables? }: a quién se avisa. `won`: 'w' | 'b' | 'draw',
+//                                  siempre. `tables`: cuántas mesas tiene reservadas ese lote (cuentan como ocupadas aunque aún no existan)
+//   startBatch({ batch, game, config: { time, help }, users: [blancas, negras], resume, paused }) → { code }      crea, sienta y empieza, sin sala de espera.
+//                                  resume: null | { moves, bank: [ms, ms], acts: [n, n], playedMs, gameId, asked }. Lanza si algo no vale: no deja nada a medias
+//   batchPause(code) · batchResume(code) · batchTime(code, ms) · batchEnd(code, 'w'|'b'|'draw')      → true si ha hecho algo
+//   batchTake(code) → lo que pide `resume`, y la cierra sin resultado y sin pagar (para otro día o para un reinicio). null si no se está jugando
+//   batchPeek(code) → lo mismo, sin cerrarla
+//   glance(code) → { b, t, l, c: [ms, ms], k, p }      el tablero en pequeño (§8.3); null si ya no existe
+//   batchFits(n)                   ¿caben `n` mesas reservadas más?
+// Una mesa de lote: no se encuentra por su código ni tiene mirones, invitaciones, revancha, opciones ni quien mande; se cierra a los 15 s de acabar; no la
+// guarda restart.js ni la paga close(); releaseOwn() calla (contesta el torneo, que va delante en GAMES) y no sale en tableOf().
+// Los avisos se dan cuando la mesa ya está como tiene que estar y contada a su gente; si quien los recibe falla, se apunta y la mesa sigue.
 //
 // Una mesa: { code, game, config, hostKey, phase: 'lobby'|'playing'|'finished', members, banned, seq, turnSeq, engine, gameId, … }. `phase` no dice nunca
 // 'paused': eso lo sabe el motor y sale en la vista. Una persona de la mesa está sentada (`seat`) o mirando (`seat: null`). Todo vive en memoria: lo
@@ -48,6 +63,8 @@ export function createHub(ctx) {
     /** @type {Map<string, { room: object, member: object }>} identidad ('u7') → sitio */
     seats: new Map(),
     timers: new Set(),
+    /** @type {Map<any, { ended?: Function, moved?: Function, broken?: Function, tables?: number }>} lote → a quién se avisa */
+    batches: new Map(),
   };
   const online = () => ctx.services.online;            // se carga después que este módulo: hay que mirarlo al usarlo
   const money = () => ctx.services.classics;           // premios, cálculo y reversos (services/classics.js)
@@ -136,19 +153,37 @@ export function createHub(ctx) {
    */
   hub.run = (room, fn) => {
     const seq = room.seq;
+    depth += 1;
     try { return fn(); } catch (err) {
       if (!(err instanceof BrokenTable)) throw err;
       breakRoom(room, err);
       return undefined;
-    } finally { after(room, seq); }
+    } finally {
+      try { after(room, seq); } finally { depth -= 1; if (!depth) flush(); }
+    }
   };
+  /** Avisos a quien lleva un lote, en orden. Salen cuando ya no se está tocando ninguna mesa. */
+  let depth = 0;
+  const notices = [];
+  function tell(room, what, data) {
+    if (!room.batch) return;
+    notices.push([room, what, data]);
+    if (!depth) flush();
+  }
+  function flush() {
+    while (notices.length) {
+      const [room, what, data] = notices.shift();
+      try { hub.batches.get(room.batch)?.[what]?.(room, data); } catch (err) { ctx.log.error(`Clásicos: fallo al avisar al lote de la mesa ${room.code} («${what}»):`, err); }
+    }
+  }
   function after(room, seq) {
     if (room.closed) return;
     try {
       const news = room.engine?.takeNews(), { calm } = hub.extras[room.game] ?? {};
       if (calm && news?.events.some(calm.after)) room.calmUntil = ctx.now() + hub.timings.calmMs;
+      if (room.batch && news?.events.some((event) => event.t === 'move')) tell(room, 'moved');
       if (room.phase === 'playing' && room.engine.over()) finish(room);
-      if (!hub.occupied(room) && !(room.batch && room.phase === 'lobby')) { hub.closeRoom(room, 'closed'); return; }      // las que ha abierto el profe esperan a su gente
+      if (!hub.occupied(room) && !(room.byTeacher && room.phase === 'lobby')) { hub.closeRoom(room, 'closed'); return; }      // las que ha abierto el profe esperan a su gente
       if (room.seq !== seq) { hub.broadcastRoom(room, news); hub.teacher.changed(room); }
     } catch (err) { breakRoom(room, err); return; }
     schedule(room);
@@ -191,20 +226,36 @@ export function createHub(ctx) {
   // ───────── mesas ─────────
 
   /** Una mesa vacía en espera, sin meterla en el hub. */
-  hub.blankRoom = ({ code, game, config, hostKey = null, quick = false, batch = null, reserved = [], group, sign = null }) => ({
-    code, game, config, hostKey, quick, batch, reserved, ...(group && { group, sign }), phase: 'lobby', members: new Map(), nextNumber: 1, banned: new Set(), seq: 0, turnSeq: 0,
+  hub.blankRoom = ({ code, game, config, hostKey = null, quick = false, batch = null, byTeacher = false, reserved = [], group, sign = null }) => ({
+    code, game, config, hostKey, quick, batch, byTeacher, reserved, ...(group && { group, sign }), phase: 'lobby', members: new Map(), nextNumber: 1, banned: new Set(), seq: 0, turnSeq: 0,
     engine: null, gameId: null, variant: null, again: null, calmUntil: 0, activityAt: ctx.now(), closesAt: null, enough: false, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
     savedAt: null,                   // solo en las recuperadas tras una actualización, hasta que vuelva alguien (restart.js)
   });
   /** ¿Cabe otra mesa? Con todas ocupadas se cierran antes las acabadas sin nadie. `leaving`: quien va a dejar la suya; si se queda vacía, deja hueco. */
   function assertSpace(leaving = null) {
+    if (hub.batches.size) { assertSpaceWithBatches(leaving); return; }
     if (hub.rooms.size >= LIMITS.tables) for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle');
     const own = leaving && hub.seats.get(leaving);
     if (hub.rooms.size - (own && !hub.occupied(own.room, own.member) ? 1 : 0) >= LIMITS.tables) throw tableError('tables_full');
   }
-  hub.createTable = ({ game, config, hostKey = null, quick = false, batch = null, reserved = [], group, sign }) => {
+  /** Con lotes: lo que tiene reservado cada uno cuenta como ocupado, exista ya la mesa o no. */
+  function taken() {
+    const live = new Map();
+    let n = 0;
+    for (const room of hub.rooms.values()) { if (room.batch !== null && hub.batches.has(room.batch)) live.set(room.batch, (live.get(room.batch) ?? 0) + 1); else n += 1; }
+    for (const [id, { tables = 0 }] of hub.batches) n += Math.max(Number.isInteger(tables) && tables > 0 ? tables : 0, live.get(id) ?? 0);
+    return n;
+  }
+  function assertSpaceWithBatches(leaving) {
+    if (taken() >= LIMITS.tables) for (const room of [...hub.rooms.values()]) if (room.phase === 'finished' && ![...room.members.values()].some((m) => m.connected)) hub.closeRoom(room, 'idle');
+    const own = leaving && hub.seats.get(leaving);
+    if (taken() - (own && !own.room.batch && !hub.occupied(own.room, own.member) ? 1 : 0) >= LIMITS.tables) throw tableError('tables_full');
+  }
+  /** ¿Caben `n` mesas reservadas más? Para quien va a abrir un lote. */
+  hub.batchFits = (n) => taken() + Math.max(0, n) <= LIMITS.tables;
+  hub.createTable = ({ game, config, hostKey = null, quick = false, byTeacher = false, reserved = [], group, sign }) => {
     assertSpace();
-    const room = hub.blankRoom({ code: newCode(ctx), game, config, hostKey, quick, batch, reserved, group, sign });
+    const room = hub.blankRoom({ code: newCode(ctx), game, config, hostKey, quick, byTeacher, reserved, group, sign });
     hub.rooms.set(room.code, room);
     return room;
   };
@@ -260,6 +311,7 @@ export function createHub(ctx) {
   const hostOf = (room) => seated(room).find((m) => m.key === room.hostKey && !m.left) ?? null;
   /** El mando es de quien esté: si quien lo tiene se ha ido o se le ha caído internet, pasa a quien lleve más tiempo sentado y esté conectado. */
   function fixHost(room) {
+    if (room.batch) return;                    // en una mesa de lote no manda nadie de la mesa
     const host = hostOf(room);
     if (host?.connected) return;
     const next = seated(room).filter((m) => !m.left && m.connected).sort((a, b) => a.number - b.number)[0] ?? (host ? null : seated(room).find((m) => !m.left));
@@ -282,6 +334,7 @@ export function createHub(ctx) {
   /** Suelta lo que tenga AQUÍ esa identidad (cola y mesa). Lanza si está jugando; mirar no es jugar. Lo llaman también los demás juegos. */
   hub.releaseOwn = (key, { except = null, keepQueue = false } = {}) => {
     const seat = hub.seats.get(key);
+    if (seat?.room.batch) { if (!keepQueue) hub.queue.leave(key); return; }      // está en un torneo: lo dice el torneo, que va delante (§7.2). Aquí no se suelta nada
     if (seat && seat.room !== except) {
       if (inGame(seat.room, seat.member)) {
         // Una pestaña de una versión anterior no sabría adónde ir: solo se le dice dónde está si todas las suyas conocen las mesas (§15)
@@ -325,7 +378,13 @@ export function createHub(ctx) {
    */
   hub.joinRoom = (conn, code, { watch = false } = {}) => {
     const room = hub.rooms.get(code), mine = room && people(room).find((m) => m.key === conn.key);
-    if (!room || (room.quick && !mine)) throw tableError('room_not_found');
+    if (!room || ((room.quick || room.batch) && !mine)) throw tableError('room_not_found');
+    if (room.batch && !conn.chessTournament) throw errors.clientOutdated();      // una pestaña anterior no sabe qué es una mesa de torneo (§11)
+    if (room.batch) {                          // su mesa del torneo: vuelve a su sitio, sin soltar nada (el torneo diría que ya está en una sala)
+      const own = hub.gameFor(room.game, conn);
+      if (mine.conn === conn) hub.send(conn, hub.views.roomFor(room, mine)); else hub.bind(room, mine, conn);
+      return { room, game: own };
+    }
     const game = hub.gameFor(room.game, conn), user = hub.freshUser(conn);
     hub.assertAllowed(user, 'room');
     extra(room, 'gate', user);
@@ -373,6 +432,7 @@ export function createHub(ctx) {
   hub.resume = (conn, code = null) => {
     const seat = hub.seats.get(conn.key);
     if (!seat || (code && seat.room.code !== code)) throw tableError('not_in_room');
+    if (seat.room.batch && !conn.chessTournament) throw errors.clientOutdated();
     hub.gameFor(seat.room.game, conn);            // una pestaña anterior no sabría pintarla
     if (outside(seat, conn)) throw tableError('not_in_room');
     if (seat.member.conn === conn) hub.send(conn, hub.views.roomFor(seat.room, seat.member)); else hub.bind(seat.room, seat.member, conn);
@@ -409,7 +469,7 @@ export function createHub(ctx) {
 
   const notPlaying = (room) => { if (room.phase === 'playing') throw tableError('wrong_phase'); };
   /** En las mesas que reparte el profe, ni se echa a nadie, ni se cambian las opciones, ni se empieza sin él: que nadie se quede fuera por llegar el último. */
-  const notTeachers = (room, by, message = 'Eso lo decide tu profe.') => { if (room.batch && !extra(room, 'boss', by)) throw tableError('not_host', { message }); };
+  const notTeachers = (room, by, message = 'Eso lo decide tu profe.') => { if (room.byTeacher && !extra(room, 'boss', by)) throw tableError('not_host', { message }); };
   /** Para cuántas personas tiene que valer: en los que se juegan de varias maneras, las que están; a quien se le ha ido la conexión se le guarda el sitio y, si no cabe, mira y entra en la siguiente. */
   const countFor = (room) => { const list = seated(room).filter((m) => !m.left); return hub.gameOf(room).fits ? list.filter((m) => m.connected).length : list.length; };
   hub.kick = (room, id, by = null) => {
@@ -479,12 +539,12 @@ export function createHub(ctx) {
 
   // ───────── una partida ─────────
 
-  const hooks = (room) => ({ count: room, rnd: hub.rnd, now: () => ctx.now(), times: () => hub.timings, notes: (list) => writeNotes(room, list) });
+  const hooks = (room) => ({ batch: Boolean(room.batch), count: room, rnd: hub.rnd, now: () => ctx.now(), times: () => hub.timings, notes: (list) => writeNotes(room, list) });
   /** Un motor recién repartido o, con `saved`, el que se guardó al apagar. */
   hub.engineFor = (room, opts) => createEngine(hub.gameOf(room), { ...hooks(room), ...opts });
 
-  /** Empieza a jugar esta gente, en este orden. `starter`: el asiento que empieza, o null al azar. `waits`: quienes no caben y entran en la siguiente. */
-  hub.startWith = (room, players, starter = null, last = null, waits = []) => {
+  /** Empieza a jugar esta gente, en este orden. `starter`: el asiento que empieza, o null al azar. `waits`: quienes no caben y entran en la siguiente. `resume`: solo en las de un lote, la partida que se sigue. */
+  hub.startWith = (room, players, starter = null, last = null, waits = [], resume = null) => {
     const { step, seat: seatFor } = hub.extras[room.game] ?? {}, users = new Map(players.map((m) => [m, ctx.services.users.getById(m.userId)])), month = new Date(ctx.now()).getMonth() + 1;
     const seats = players.map((m) => {
       const user = users.get(m), track = money()?.trackOf(user.id, user.grade) ?? null;
@@ -492,7 +552,7 @@ export function createHub(ctx) {
     });
     const before = { seq: room.seq, turnSeq: room.turnSeq };
     let engine;
-    try { engine = hub.engineFor(room, { config: extra(room, 'timed') ?? room.config, seats, starter, before: last, given: extra(room, 'given') ?? null }); } catch (err) { Object.assign(room, before); throw err instanceof BrokenTable ? err.cause : err; }
+    try { engine = hub.engineFor(room, { config: extra(room, 'timed') ?? room.config, seats, starter, before: last, given: extra(room, 'given') ?? null, resume }); } catch (err) { Object.assign(room, before); throw err instanceof BrokenTable ? err.cause : err; }
     hub.run(room, () => {
       room.againTimer?.cancel();
       room.closeTimer?.cancel();
@@ -505,7 +565,7 @@ export function createHub(ctx) {
         member.graceTimer = null;
         ctx.services.presence?.setPlaying(member.userId, { mode: CLASSICS_MODE, code: room.code });
       }
-      Object.assign(room, { engine, phase: 'playing', gameId: randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, enough: false, calmUntil: 0 });
+      Object.assign(room, { engine, phase: 'playing', gameId: resume?.gameId ?? randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, enough: false, calmUntil: 0 });
       fixHost(room);
       hub.changed(room);
       for (const member of seated(room)) if (!member.connected) engine.drop(member.seat);
@@ -540,10 +600,11 @@ export function createHub(ctx) {
     if (game.stay && yes.length >= game.seats.min) yes = here.filter((m) => (m.seat === null ? m.wants : m.again !== false));
     const list = [...yes.filter((m) => m.seat !== null).sort((a, b) => a.seat - b.seat), ...yes.filter((m) => m.seat === null)];
     // en las que reparte el profe, a quien mira lo ha puesto él: si así no caben, se juega de la manera en que sí
-    return list.slice(0, game.seats.max((room.batch && game.rematch?.(room.config, list.length)) || room.config));
+    return list.slice(0, game.seats.max((room.byTeacher && game.rematch?.(room.config, list.length)) || room.config));
   }
   /** Ha cambiado quién quiere otra: con dos, corren los segundos; si dejan de serlo, se paran. Si ya han dicho que sí todos los que están, corren menos. */
   function voted(room) {
+    if (room.batch) return;                    // sin revancha: la siguiente la pone el torneo
     const enough = !room.enough && willing(room).length >= hub.gameOf(room).seats.min, { stay } = hub.gameOf(room), all = enough && seated(room).every((m) => m.left || !m.connected || (stay ? m.again !== null : m.again)), { againAllMs, againMs, againStayMs } = hub.timings, ms = all ? Math.min(againAllMs, againMs) : stay ? againStayMs : againMs;
     if (enough === Boolean(room.again) && !(all && room.again.endsAt > ctx.now() + ms)) return;
     room.againTimer?.cancel();
@@ -551,6 +612,7 @@ export function createHub(ctx) {
   }
   hub.wantAgain = (room, member, yes) => {
     if (room.phase !== 'finished') throw tableError('wrong_phase', { message: 'Eso se elige al acabar la partida.' });
+    if (room.batch) throw tableError('not_now');
     if (yes && room.enough) throw tableError('not_now', { message: '¡Hasta aquí por hoy! Mirad los dibujos.' });
     if (yes) assertOpen(room);
     hub.run(room, () => {
@@ -612,13 +674,14 @@ export function createHub(ctx) {
     for (const member of here) { if (end.winners.includes(member.seat)) member.wins += 1; quiet(room, member); }
     room.phase = 'finished';
     if (extra(room, 'late')) room.enough = true;
-    linger(room, room.quick ? quickFinishedMs : finishedMs);
+    linger(room, room.batch ? hub.timings.batchFinishedMs : room.quick ? quickFinishedMs : finishedMs);
     for (const member of people(room)) if (!member.connected && !member.graceTimer) hub.waitBack(room, member);
+    if (room.batch) tell(room, 'ended', { reason: end.reason, won: lotOf(room).won(room.engine.t.state, end.winners), moves: lotOf(room).kept(room.engine.t.state).moves, bank: room.engine.snapshot().bank, gameId: room.gameId });
   }
   function linger(room, ms) {
     room.closeTimer?.cancel();
     room.closesAt = ctx.now() + ms;
-    room.closeTimer = hub.later(ms, () => hub.closeRoom(room, 'idle'), room);
+    room.closeTimer = hub.later(ms, () => hub.closeRoom(room, room.batch ? 'left' : 'idle'), room);      // la de un lote, sin decir nada: lo que viene lo cuenta el torneo
   }
   hub.linger = linger;
   /** Hace rato que no hay nadie: se paga lo hecho y se cierra, para que no ocupe sitio ni les impida jugar a otra cosa. */
@@ -630,7 +693,9 @@ export function createHub(ctx) {
   function breakRoom(room, err) {
     ctx.log.error(`Clásicos: se cierra la mesa ${room.code} (${room.game}), estropeada. Sus últimos cambios: ${JSON.stringify(room.engine?.t.trace ?? [])}`, err.cause ?? err);
     if (room.phase === 'playing') pay(room, seated(room).filter((m) => !m.left), { reason: 'broken', winners: [] });
+    const playing = room.phase === 'playing';
     hub.closeRoom(room, 'broken');
+    if (playing) tell(room, 'broken');
   }
 
   // ───────── conexiones ─────────
@@ -703,17 +768,17 @@ export function createHub(ctx) {
 
   hub.tableOf = (userId) => {
     const seat = hub.seats.get(`u${userId}`);
-    return seat && inGame(seat.room, seat.member) ? { code: seat.room.code, game: seat.room.game } : null;
+    return seat && !seat.room.batch && inGame(seat.room, seat.member) ? { code: seat.room.code, game: seat.room.game } : null;      // la de un torneo no sale como «Tu partida sigue en marcha»: sale el torneo
   };
   /** `user`: quién pregunta, o null. De una mesa de clase no se le dice nada a quien no es de ella. */
   hub.roomInfo = (code, user = null) => {
     const room = hub.rooms.get(code);
-    if (!room || room.quick) return null;
+    if (!room || room.quick || room.batch) return null;
     const info = hub.views.infoOf(room, { space: spaceIn(room), spaceToWatch: spaceToWatch(room) });
     return hub.extras[room.game]?.info ? extra(room, 'info', user, info) : info;
   };
   /** Las mesas de una clase a las que se puede entrar ahora, para quien es de ella: sin nombres, que un alumno no ve en ningún sitio quién más está en su clase. */
-  hub.openIn = (group) => [...hub.rooms.values()].filter((room) => room.group === group && !room.batch && room.phase === 'lobby' && !room.closed && hub.occupied(room) && spaceIn(room) > 0)
+  hub.openIn = (group) => [...hub.rooms.values()].filter((room) => room.group === group && !room.byTeacher && room.phase === 'lobby' && !room.closed && hub.occupied(room) && spaceIn(room) > 0)
     .map((room) => ({ code: room.code, game: room.game, sign: room.sign, people: seated(room).length, max: hub.gameOf(room).seats.max(room.config), config: room.config }));
   /** La mesa en la que su profe ha puesto a esa persona, o null. Primero la que espera; si ya se juega, también: llega tarde. `group`: solo las de esa clase. */
   hub.placeOf = (userId, group = null) => {
@@ -739,7 +804,7 @@ export function createHub(ctx) {
     const kept = hub.restart.save([...hub.rooms.values()]);
     for (const room of [...hub.rooms.values()]) {
       if (kept.has(room)) continue;
-      if (room.phase === 'playing') pay(room, seated(room).filter((m) => !m.left), { reason: 'alone', winners: [] });      // no se ha podido guardar: que al menos cobren lo hecho
+      if (room.phase === 'playing' && !room.batch) pay(room, seated(room).filter((m) => !m.left), { reason: 'alone', winners: [] });      // no se ha podido guardar: que al menos cobren lo hecho
       hub.closeRoom(room, 'closed');
     }
     hub.closed = true;
@@ -750,6 +815,83 @@ export function createHub(ctx) {
     hub.rooms.clear();
     hub.seats.clear();
   };
+  // ───────── las mesas de un lote (docs/TORNEO-AJEDREZ.md §7.1) ─────────
+
+  /** Lo que sabe de sus mesas de lote el adaptador del juego (`batch`): el hub no pregunta qué es un tablero. Hoy solo lo tiene el ajedrez. */
+  const lotOf = (room) => hub.gameOf(room).batch;
+  const batchRoom = (code) => { const room = hub.rooms.get(code); return room?.batch && !room.closed ? room : null; };
+  const batchPlaying = (code) => { const room = batchRoom(code); return room && room.phase === 'playing' && !room.engine.over() ? room : null; };
+  /** Lo que hace falta para seguirla tal cual: lo mismo que pide `resume`. */
+  function kept(room) {
+    const { moves, acts, asked } = lotOf(room).kept(room.engine.t.state), { bank, playedMs } = room.engine.snapshot();
+    return { moves, bank, acts, playedMs, gameId: room.gameId, asked };
+  }
+  /**
+   * Abre una mesa de un lote ya empezada: sin sala de espera, sin soltar lo que esa gente tenga en otros juegos (el torneo ya la tiene y se ocupa él) y sin
+   * pasar por las opciones que puede pedir una persona. `users`: [blancas, negras]. `paused`: empieza parada por quien lleva el lote.
+   */
+  hub.startBatch = ({ batch, game = 'chess', config = {}, users, resume = null, paused = false } = {}) => {
+    if (hub.closed) throw tableError('server_restarting');
+    const bad = (message, field) => errors.validation(message, { field });
+    if (batch === null || batch === undefined || !hub.batches.has(batch)) throw bad('Ese lote no existe.', 'batch');
+    const lote = typeof game === 'string' && Object.hasOwn(hub.games, game) ? hub.games[game].batch : null;
+    if (!lote) throw bad('Ese juego no existe.', 'game');
+    const options = config !== null && typeof config === 'object' && !Array.isArray(config) ? lote.config(config) : null;
+    if (!options) throw bad('Esas opciones no valen.', 'config');
+    if (!Array.isArray(users) || users.length !== 2 || users[0] === users[1]) throw bad('Hacen falta dos personas.', 'users');
+    const accounts = users.map((id) => (Number.isInteger(id) ? ctx.services.users.getById(id) : null));
+    if (accounts.some((user) => !user)) throw bad('Esa persona no existe.', 'users');
+    const problem = resume === null ? null : lote.problem(resume);
+    if (problem) throw bad(`Esa partida no se puede seguir (${problem}).`, 'resume');
+    // quien tenga aquí otra mesa: si la está jugando, no se le quita (no debería pasar: lo mira el torneo); si ya acabó o esperaba, la deja
+    const seats = users.map((id) => hub.seats.get(`u${id}`)).filter(Boolean);
+    if (seats.some((seat) => inGame(seat.room, seat.member))) throw tableError('already_in_room');
+    const live = [...hub.rooms.values()].filter((room) => room.batch === batch).length, { tables = 0 } = hub.batches.get(batch);
+    if (live >= tables) assertSpace();                               // dentro de lo reservado cabe siempre
+    for (const seat of seats) hub.leave(seat.room, seat.member, 'left');
+    for (const id of users) hub.queue.leave(`u${id}`);
+    const room = hub.blankRoom({ code: newCode(ctx), game, config: options, batch });
+    hub.rooms.set(room.code, room);
+    depth += 1;                                                       // los avisos, cuando la mesa ya esté entera
+    try {
+      const players = accounts.map((user) => addMember(room, user, `u${user.id}`, { sits: true }));
+      hub.startWith(room, players, 0, null, [], resume);
+      if (paused) hub.run(room, () => { if (room.engine.stop('host')) hub.changed(room); });
+    } catch (err) {
+      for (const [key, seat] of [...hub.seats]) if (seat.room === room) hub.seats.delete(key);
+      hub.closeRoom(room, 'closed');
+      throw err;
+    } finally { depth -= 1; if (!depth) flush(); }
+    return { code: room.code };
+  };
+  /** La para quien lleva el lote: no se quita porque vuelva la gente. */
+  hub.batchPause = (code) => { const room = batchPlaying(code); return Boolean(room) && Boolean(hub.run(room, () => room.engine.stop('host') && (hub.changed(room), true))); };
+  /** Sigue. A quien le toca le quedan, como poco, `resumeTurnMs`. */
+  hub.batchResume = (code) => { const room = batchPlaying(code); return Boolean(room) && Boolean(hub.run(room, () => room.engine.go() && (hub.changed(room), true))); };
+  /** Más reloj para las dos personas. `ms` de reloj, como los minutos de la partida: en las pruebas se acelera con `gameScale`. */
+  hub.batchTime = (code, ms) => { const room = batchPlaying(code); return Boolean(room) && Number.isFinite(ms) && ms > 0 && Boolean(hub.run(room, () => room.engine.addTime(Math.round(ms * hub.timings.gameScale)))); };
+  /** El resultado lo pone quien lleva el lote; la mesa acaba como cualquier otra (paga, se apunta y avisa con `ended`). */
+  hub.batchEnd = (code, result) => {
+    const room = batchPlaying(code);
+    if (!room || !['w', 'b', 'draw'].includes(result)) return false;
+    return Boolean(hub.run(room, () => room.engine.rule(result)));
+  };
+  hub.batchPeek = (code) => { const room = batchPlaying(code); return room ? kept(room) : null; };
+  hub.batchTake = (code) => {
+    const room = batchPlaying(code);
+    if (!room) return null;
+    const out = kept(room);
+    hub.closeRoom(room, 'left');                                      // sin resultado y sin pagar: la rehace quien lleva el lote
+    return out;
+  };
+  /** El tablero en pequeño. `c`: lo que le queda a cada reloj ahora; corren en quien lo pinta. */
+  hub.glance = (code) => {
+    const room = batchRoom(code);
+    if (!room?.engine) return null;
+    const { b, t, l, k, p, f } = lotOf(room).glance(room.engine.t.state);
+    return { b, t, l, c: room.engine.snapshot().bank, k, p, ...(f && { f: true }) };
+  };
+
   hub.recover = () => hub.restart.recover();
   hub.serving = () => hub.restart.serving();
 

@@ -36,7 +36,7 @@ test('la mesa vuelve entera, y con su clase', async () => {
   await start();
 
   const room = srv.room(code);
-  assert.deepEqual([room.group, room.sign, Boolean(room.batch), room.engine.t.state.card.w, room.ink.sheets[sheet].log], [id, 'cohete', true, card.w, ink]);
+  assert.deepEqual([room.group, room.sign, Boolean(room.byTeacher), room.engine.t.state.card.w, room.ink.sheets[sheet].log], [id, 'cohete', true, card.w, ink]);
   assert.deepEqual([srv.room(empty).sign, srv.room(empty).reserved], ['planeta', [late.id]]);
   for (const who of [teacher, late, ...people]) await srv.connect(who);
   assert.equal((await until(late, (m) => m.called, { t: S2C.session })).called.code, empty);

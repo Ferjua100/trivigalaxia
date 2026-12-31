@@ -1,7 +1,9 @@
 // REST auxiliar del juego online (el juego en sí va por WebSocket, docs/API.md §20.2):
-//   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso; con ?torneo=1, también el torneo)
+//   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso; con ?torneo=1, también el torneo, y con
+//                                    ?ajedrez=1, el torneo de ajedrez abierto en el que está: docs/TORNEO-AJEDREZ.md §8.4 y §11)
 //   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados). Con ?juegos=1, también las de crucigramas;
-//                                    con ?tablero=1, las de «El Gran Viaje»; con ?mesas=1, las mesas de «Clásicos», y con ?torneo=1, los torneos
+//                                    con ?tablero=1, las de «El Gran Viaje»; con ?mesas=1, las mesas de «Clásicos»; con ?torneo=1, los torneos, y con
+//                                    ?ajedrez=1, los torneos de ajedrez
 //   GET /api/online/history          historial de partidas online del jugador
 //   GET /api/online/presence         estado de mis amigos (offline / online / playing)
 import { Router } from 'express';
@@ -45,8 +47,10 @@ export default function register(ctx) {
 
   router.get('/', ctx.auth.requireAuth, (req, res) => {
     // `?torneo=1`: el cliente sabe lo que es un torneo. Una pestaña de antes lo tomaría por una sala del Trivial, que no existe
-    const knows = req.query.torneo === '1';
     const user = ctx.services.users.getById(req.user.id);
+    const knows = req.query.torneo === '1';
+    // `?ajedrez=1`: lo mismo con el torneo de ajedrez, que lleva su propio parámetro (el del torneo del Trivial no se toca)
+    const chess = /^[1-9]\d{0,3}$/.test(req.query.ajedrez ?? '') ? ctx.services.chessTournaments?.roomOf?.(`u${user.id}`) ?? null : null;
     const seat = hub()?.seatOfKey(`u${user.id}`) ?? null;
     const room = seat && !seat.room.duel ? { code: seat.room.code, mode: seat.room.mode, phase: seat.room.phase, role: seat.member.role } : null;
     res.json({
@@ -59,7 +63,7 @@ export default function register(ctx) {
       canClass: user.isTeacher && user.onlinePermission !== 'off',
       trophies: ctx.services.trophies.summary(user.id),
       // Quien está en un torneo vuelve al torneo ({ code, mode: 'tournament', kind, phase, role }), no a su duelo.
-      room: room ?? (knows ? ctx.services.tournaments?.roomOf(`u${user.id}`) : null) ?? null,
+      room: room ?? (knows ? ctx.services.tournaments?.roomOf(`u${user.id}`) : null) ?? chess ?? null,
       inQueue: Boolean(hub()?.matchmaking.statusOf(`u${user.id}`)),
       options: {
         modes: modesView(),
@@ -89,10 +93,11 @@ export default function register(ctx) {
     const board = info || crossword ? null : ctx.services.boardRooms?.roomInfo(code) ?? null;
     const table = info || crossword || board ? null : ctx.services.tableRooms?.roomInfo(code, req.user ?? null) ?? null;
     const tournament = info || crossword || board || table ? null : ctx.services.tournaments?.roomInfo(code) ?? null;
-    if (!info && !crossword && !board && !table && !tournament) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
-    // `?tablero=1`: además, «El Gran Viaje»; `?mesas=1`, los clásicos; `?torneo=1`, los torneos
-    if ((crossword && !both) || (board && req.query.tablero !== '1') || (table && req.query.mesas !== '1') || (tournament && req.query.torneo !== '1')) throw errors.clientOutdated();
-    res.json({ room: tournament ?? table ?? board ?? crossword ?? (both ? { ...info, game: 'trivia' } : info) });
+    const chess = info || crossword || board || table || tournament ? null : ctx.services.chessTournaments?.roomInfo?.(code) ?? null;
+    if (!info && !crossword && !board && !table && !tournament && !chess) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+    // `?tablero=1`: además, «El Gran Viaje»; `?mesas=1`, los clásicos; `?torneo=1`, los torneos; `?ajedrez=1`, los torneos de ajedrez
+    if ((crossword && !both) || (board && req.query.tablero !== '1') || (table && req.query.mesas !== '1') || (tournament && req.query.torneo !== '1') || (chess && !/^[1-9]\d{0,3}$/.test(req.query.ajedrez ?? ''))) throw errors.clientOutdated();
+    res.json({ room: chess ?? tournament ?? table ?? board ?? crossword ?? (both ? { ...info, game: 'trivia' } : info) });
   });
 
   router.get('/history', ctx.auth.requireAuth, (req, res) => {

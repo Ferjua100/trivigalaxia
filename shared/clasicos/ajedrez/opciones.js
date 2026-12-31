@@ -4,12 +4,17 @@
  *    white: el asiento que lleva blancas (0 es quien ha creado la sala); null, a suertes · from: las jugadas de una partida guardada, para seguirla (§6.4) */
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 
-/** Minutos por persona y segundos que se suman por jugada. En el orden en que se enseñan. */
+/**
+ * Minutos por persona y segundos que se suman por jugada. En el orden en que se enseñan. `tour`: solo en las mesas de un torneo (docs/TORNEO-AJEDREZ.md §7.1):
+ * no se ofrecen al crear una partida (views/ajedrez/crear.js se los salta). Las 3+0 son las cortitas de las semifinales y de la final.
+ */
 export const TIMES = freezeAll({
   none: { min: 0, inc: 0, name: 'Sin reloj', text: 'Con toda la calma' },
   '5+0': { min: 5, inc: 0, name: '5 minutos', text: 'Rápida: 10 minutos como mucho' },
   '10+0': { min: 10, inc: 0, name: '10 minutos', text: 'Normal: 20 minutos como mucho' },
   '15+10': { min: 15, inc: 10, name: '15 minutos', text: 'Larga: y 10 segundos más por jugada' },
+  '3+0': { min: 3, inc: 0, name: '3 minutos', text: 'Cortita: 6 minutos como mucho', tour: true },
+  '7+0': { min: 7, inc: 0, name: '7 minutos', text: 'De torneo: 14 minutos como mucho', tour: true },
 });
 export const defaultConfig = () => ({ time: '10+0', help: true, white: null, watch: true, from: null });
 /** La partida rápida: sin preguntar nada, y sin que la mire nadie. */
@@ -49,6 +54,8 @@ export const ENDS = freezeAll({
   resignMaterial: { counts: true, text: '{name} se ha rendido, pero no se podía dar mate' },
   leftMaterial: { counts: true, text: '{name} se ha ido, pero no se podía dar mate' },
   long: { counts: true, text: '300 jugadas por persona. ¡Es el tope!' },
+  host: { won: true, counts: true, text: 'El resultado lo ha puesto tu profe' },        // solo en las mesas de un torneo (docs/TORNEO-AJEDREZ.md §6.4): gana quien diga
+  hostDraw: { counts: true, text: 'El resultado lo ha puesto tu profe' },               // … o tablas
   adjourned: { again: true, text: 'Guardada. Podéis seguirla otro día desde Partidas' },
   nostart: { text: 'No ha llegado a empezar' },
   alone: { again: true, text: 'No quedaba nadie en la mesa. La partida está guardada' },

@@ -5783,3 +5783,22 @@ cambios de §22.
 ```json
 {"error":{"code":"locked","message":"Ahora no se puede avisar desde aquí. Si algo está mal, díselo a tu profe.","details":{"reason":"reports_off"}}}
 ```
+
+## 29. Torneo de ajedrez (`/api/chess-tournaments` y WebSocket)
+
+Contrato entero: `docs/TORNEO-AJEDREZ.md` (§8, mensajes `ct_…`; la forma exacta de `ct_state` y `ct_boards`, en `tests/torneo-ajedrez-forma.js`). Todo con sesión; sin invitados.
+
+| | |
+|---|---|
+| `GET /api/chess-tournaments/mine` | `{ tournaments: [Tarjeta], people }`: los míos sin acabar (creados, apuntado, o de una de mis clases) |
+| `GET /api/chess-tournaments/group/:id` | `{ running: [Tarjeta], finished: [Acabado], people }`; solo el docente de esa clase (si no, 404) |
+| `GET /api/chess-tournaments/:id` | `{ tournament, rounds, table, people }`; solo el docente que lo creó, y torneo de clase |
+| `PATCH /api/chess-tournaments/:id` | `{ days?, perDay?, lesson?, minutes?, title? }` → `{ tournament }`. 400 con `details.field`; 409 si ya acabó. Con el torneo abierto, vale desde la ronda siguiente |
+| `DELETE /api/chess-tournaments/:id` | `{ removed: true }`; 409 con `details.reason: 'open'`. Uno con Copa o medallas dadas no se borra de las vitrinas: se suelta de su docente y de su clase |
+
+Las formas de `Tarjeta`, `Acabado` y del detalle están en la cabecera de `server/routes/chessTournaments.js`. La tarjeta lleva `played: [{ day, rounds, semis, final }]`, los días ya jugados con su fecha.
+- `GET /api/tournaments/mine` suma `chess: [{ place: 1|2|3, at, month, title }]`, y la Copa va también en `cups` como `{ cup: 'ajedrez', title, day }`. `GET /api/profile/:username` → `tournamentCups` con `{ cup: 'ajedrez', month }`.
+- `GET /api/online` y `GET /api/online/rooms/:code` cuentan el torneo de ajedrez solo con `?ajedrez=1` (`room.game: 'chessTournament'`); sin él, `client_outdated`.
+- `GET /api/me` → `notices.chessTournament`: `{ code, phase, role }` del torneo abierto en el que está, o `null`.
+- `DELETE /api/groups/:id` termina (sin Copa) los torneos de ajedrez sin acabar de esa clase.
+- WebSocket: `ct_create` → `ct_made { id }` · `ct_open { id }` · `ct_join { id } | { code }` · `ct_board` · `ct_resume` · `ct_leave` · `ct_start` · `ct_do` · `ct_table` · `ct_missing` · `ct_look` → `ct_boards` · `ct_invite`. Sin pedir: `ct_state`, `ct_boards`, `ct_left { code, reason }`, `ct_opened { id, code, kind, title, round, stage }` (`round`: la que empieza) y `ct_invite`.

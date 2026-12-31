@@ -124,6 +124,10 @@ const chessAchievements = [
   chessGame('lecciones', '🎓', 'Ya sé jugar', 'lessons', [tier(4, 40), tier(8, 150, 1), tier(12, 400, 4)], (n) => `Termina ${n} lecciones de ajedrez.`),
   chessGame('retos', '🎯', 'Buen ojo', 'puzzles', [tier(10, 50), tier(30, 150, 1), tier(60, 400, 4)], (n) => `Resuelve ${n} retos de ajedrez.`),
   chessGame('repasar', '⏪', 'Mirar atrás', 'reviewed', [tier(1, 30), tier(10, 150, 1), tier(30, 400, 4)], (n) => `Repasa ${partidas(n)} de ajedrez hasta el final.`),
+  // El torneo (docs/TORNEO-AJEDREZ.md §12; sus ids, en ACHIEVEMENTS de shared/clasicos/ajedrez/torneo-online.js). Los contadores los suma
+  // realtime/tournament-chess-lib/prizes.js al pagar: `tours`, cada torneo terminado y cobrado; `cups`, cada Copa ganada en un torneo de verdad.
+  chessGame('torneo', '🎪', 'De torneo en torneo', 'tours', [tier(1, 60), tier(3, 150, 1), tier(10, 400, 4)], (n) => (n === 1 ? 'Termina un torneo de ajedrez.' : `Termina ${n} torneos de ajedrez.`)),
+  chessGame('copa', '🏆', 'Copa de Ajedrez', 'cups', [tier(1, 100, 1)], () => 'Gana la Copa de un torneo de ajedrez.'),
 ];
 
 // Dibuja y adivina (docs/DIBUJA.md §11.3): la otra categoría de un solo juego. Los contadores 'cl:draw:…' los llevan services/classics.js y services/draw/logros.js: solo partidas de verdad y acabadas, y los de

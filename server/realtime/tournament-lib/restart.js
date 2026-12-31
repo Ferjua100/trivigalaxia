@@ -86,7 +86,7 @@ export function createRestart(hub) {
    * (§9.1, 2 y 3). El torneo no se cae por un duelo.
    */
   function reconcile(tour) {
-    if (!['duels', 'final'].includes(tour.phase)) return;
+    if (!['duels', 'final', 'galaxy'].includes(tour.phase)) return;
     hub.flow.guard(tour, 'recover', () => hub.duels.recover(tour));
     for (const duel of tour.duels) if (!duel.over && hub.flow.roomOf(tour, duel.id)) hub.flow.learnSeats(tour, duel);
     if (tour.duels.some(({ id, over }) => !over && !hub.flow.roomOf(tour, id))) hub.flow.loseDuels(tour);

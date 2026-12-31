@@ -21,7 +21,7 @@
 //   people Map 't4' → persona               host   { …, role: 'host' } en clase; con amigos manda hostId
 // LA PERSONA: { id, key, userId, name, guestName, guest, grade, equipped, hello, conn, here (conectada y sin estar muda), awayAt, left, idle, late,
 //   touchedAt, picked, guess, fan, done, extra, answers, … }
-import { TIMINGS, TOURNAMENT_CONFIG, TOURNAMENT_MODE, TOURNAMENT_ERRORS, BUSY_MESSAGE, IDLE, LIMITS, S2C, TITLES_FALLBACK, mergeConfig, PACES } from '../../../shared/torneo/online.js';
+import { TIMINGS, TOURNAMENT_CONFIG, TOURNAMENT_MODE, TOURNAMENT_ERRORS, BUSY_MESSAGE, IDLE, GALAXY, LIMITS, S2C, TITLES_FALLBACK, mergeConfig, PACES } from '../../../shared/torneo/online.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
 import { errors } from '../../lib/errors.js';
 import { isBadName } from '../../lib/names.js';
@@ -42,6 +42,8 @@ import { createViews } from './views.js';
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
 const DELETED_PLAYER_NAME = 'Jugador eliminado';     // el mismo texto que en las otras salas
 const SOON_MS = 150;                                 // para juntar en un envío los cambios de toda una clase que vuelve a la vez
+/** Las fases en que toda la clase está en la misma sala: quien llega entra en ella, o la mira. */
+const IN_ONE_ROOM = Object.freeze(['final', 'galaxy']);
 const { class: CLASS, friends: FRIENDS } = { class: 'class', friends: 'friends' };
 
 const MESSAGES = Object.freeze({
@@ -50,6 +52,7 @@ const MESSAGES = Object.freeze({
   banned: 'Quien manda en el torneo te ha sacado.',
   busy: 'Estás en un torneo. Termínalo o sal de él antes de entrar en otra partida.',
   lobbyOnly: 'Eso solo se cambia mientras se espera.',
+  oldScreens: 'Alguna pantalla está abierta desde antes de la actualización. Que recarguen la página y podrás ponerla.',
 });
 
 /** Multiplica todos los tiempos, también los de dentro (1 ms como mínimo). */
@@ -162,6 +165,9 @@ export function createHub(ctx) {
   hub.userOf = (person) => (person.userId === null ? null : users.getById(person.userId));
   hub.isOn = () => control.isModeOn(TOURNAMENT_MODE.id);
   hub.assertOn = (kind) => { if (kind === FRIENDS) control.assertMode(TOURNAMENT_MODE.id); };
+  /** ¿Sabe esa pantalla pintar un torneo así? El que lleva la Copa Galaxia pide una más nueva (§24.9). */
+  const knows = (conn, config) => !config.galaxy || conn.tournament >= GALAXY.client;
+  const assertKnows = (conn, config) => { if (!knows(conn, config)) throw errors.clientOutdated(); };
   hub.assertAllowed = (user) => online().assertAllowed(user, 'room');
   /** De quién son los permisos sobre los planetas: de quien lo ha creado. */
   hub.ownerOf = (tour) => (tour.kind === CLASS ? tour.host?.userId : tour.people.get(tour.hostId)?.userId) ?? null;
@@ -270,10 +276,10 @@ export function createHub(ctx) {
     hub.flow.returned(tour, member);
     hub.tell(tour, [member]);
     if (member.role === 'player') {
-      if (tour.phase === 'final' && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
+      if (IN_ONE_ROOM.includes(tour.phase) && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
       else hub.flow.guard(tour, 'rebind', () => hub.duels.rebind(tour, member, conn));
-      if (tour.phase === 'final') hub.flow.watchFinal(tour, [member]);
-    } else if (tour.phase === 'final') hub.flow.watchFinal(tour, [member]);
+      if (IN_ONE_ROOM.includes(tour.phase)) hub.flow.watchFinal(tour, [member]);
+    } else if (IN_ONE_ROOM.includes(tour.phase)) hub.flow.watchFinal(tour, [member]);
     if (!wasHere || previous === null) hub.tellPeople(tour);
     if (member.role === 'host' || tour.phase === 'lobby') hub.tellSoon(tour);
   }
@@ -300,6 +306,7 @@ export function createHub(ctx) {
     hub.assertOn(kind);
     if (hub.rooms.size >= LIMITS.tournaments) throw rtError(TOURNAMENT_ERRORS.busy, BUSY_MESSAGE, 503);
     const config = hub.configFrom(kind, user.id, null, patch);
+    assertKnows(conn, config);
     releaseSeat(conn.key);
     const tour = hub.blank({ code: newCode(ctx), kind, config });
     hub.rooms.set(tour.code, tour);
@@ -367,6 +374,7 @@ export function createHub(ctx) {
     const user = online().freshUser(conn);
     hub.assertAllowed(user);
     if (tour.banned.has(conn.key)) throw rtError('banned', MESSAGES.banned, 403);
+    assertKnows(conn, tour.config);
     if (conn.isGuest && tour.kind !== CLASS) throw rtError('guests_not_allowed', 'Para entrar en este torneo necesitas tu cuenta.', 403);
     let member = tour.host?.key === conn.key ? tour.host : [...tour.people.values()].find((person) => person.key === conn.key) ?? null;
     const guestName = !member && conn.isGuest ? parseGuestName(name) : null;
@@ -385,22 +393,27 @@ export function createHub(ctx) {
       hub.seats.set(conn.key, { room: tour, member });
       if (hub.isPlaying(tour)) presence(tour, member, true);
     }
+    count(tour);
     sit(tour, member, conn);
     return tour;
   };
+  /** Con la Copa Galaxia, la espera se vuelve a contar con cada persona: desde cuántas se juega lo dice la barra (§24.2). */
+  const count = (tour) => { if (tour.phase === 'lobby' && tour.config.galaxy) hub.flow.remember(tour); };
 
   /** Vuelve a su sitio con esta conexión; también es el botón «Seguir aquí». */
   hub.resume = (conn) => {
     const seat = hub.seats.get(conn.key);
     if (!seat) throw rtError('not_in_room', MESSAGES.notIn, 409);
+    assertKnows(conn, seat.room.config);
     sit(seat.room, seat.member, conn);
   };
 
   hub.configure = (tour, patch) => {
     hub.inLobby(tour);
     hub.assertTeacher(tour);
-    const pace = tour.config.pace;
-    tour.config = hub.configFrom(tour.kind, hub.ownerOf(tour), tour.config, patch);
+    const pace = tour.config.pace, config = hub.configFrom(tour.kind, hub.ownerOf(tour), tour.config, patch);
+    if (wired(tour).some(({ conn }) => !knows(conn, config))) throw errors.validation(MESSAGES.oldScreens, { field: 'galaxy' });
+    tour.config = config;
     if (pace !== tour.config.pace) tour.leg = { n: 1, of: PACES[tour.config.pace].legs ?? 1 };
     tour.activityAt = ctx.now();
     hub.flow.remember(tour);
@@ -436,7 +449,7 @@ export function createHub(ctx) {
       return;
     }
     if (tour.closed) return;
-    if (waits) tour.people.delete(member.id);
+    if (waits) { tour.people.delete(member.id); count(tour); }
     if (tour.hostId === member.id) hub.passOn(tour);
     if (!hub.peopleOf(tour).length && (tour.kind === FRIENDS || !hub.membersOf(tour).length)) { hub.flow.abandon(tour); return; }
     hub.tellPeople(tour);
@@ -459,6 +472,7 @@ export function createHub(ctx) {
     tour.banned.add(person.key);
     if (person.guest) for (const name of [person.name, person.guestName]) tour.bannedNames.add(lookKey(name));
     if (!person.left) hub.leave(tour, person, 'kicked');
+    else if (['teams', 'galaxy'].includes(tour.phase)) { person.kicked = true; hub.flow.outOfDuel(tour, person); hub.tellSoon(tour); }     // ya se había ido, y puede llevar un equipo: su cara no sigue en la pizarra
   };
 
   /** Cierra un torneo: avisa, suelta los sitios y los duelos y cancela sus temporizadores. Lo jugado ya se ha tenido que pagar (flow.abandon). */
@@ -495,7 +509,7 @@ export function createHub(ctx) {
     if (hub.closed || !conn.tournament) return;
     takeSeatBack(conn);
     const seat = hub.seats.get(conn.key);
-    if (seat && !(seat.member.conn?.open && !seat.member.conn.muted && seat.member.conn !== conn)) {
+    if (seat && knows(conn, seat.room.config) && !(seat.member.conn?.open && !seat.member.conn.muted && seat.member.conn !== conn)) {
       sit(seat.room, seat.member, conn);
       return;
     }
@@ -523,7 +537,7 @@ export function createHub(ctx) {
     setHere(tour, member, true);
     hub.flow.returned(tour, member);
     hub.tell(tour, [member]);                        // pudo perderse un cambio de fase
-    if (member.role === 'player' && tour.phase === 'final' && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
+    if (member.role === 'player' && IN_ONE_ROOM.includes(tour.phase) && !hub.flow.duelOf(tour, member.id)) hub.flow.joinFinal(tour, member);
     hub.tellPeople(tour);
     if (member.role === 'host' || tour.phase === 'lobby') hub.tellSoon(tour);
   };

@@ -63,6 +63,8 @@ export function createQuestions(hub) {
   /** Cortas de una ronda normal y de la Gran Final. */
   const perRound = (questions, batches) => batches * questions + BATCHES.spare;
   const forFinal = (questions) => questions + BATCHES.spare;
+  /** Lo que se guarda para el final: la Gran Final y, si el torneo la lleva y es su última parte, la Copa Galaxia. */
+  const atTheEnd = (tour, { questions }) => forFinal(questions) * (tour.config.galaxy && tour.leg.n >= tour.leg.of ? 2 : 1);
   /** Rondas que quedan sin contar la Gran Final. */
   const roundsIn = (plan) => plan.roundsLeague + plan.roundsCup - 1;
 
@@ -75,7 +77,7 @@ export function createQuestions(hub) {
     const { packIds } = tour.config;
     if (!packIds.length) return { batches: 0, fill: null, longs: 0 };
     const lowest = tour.ownLevel && people?.length ? Math.min(...people.map((person) => levelOf(tour, person))) : difficulty, options = { packIds, difficulty: lowest };
-    const need = (batches) => roundsIn(plan) * perRound(plan.questions, batches) + forFinal(plan.questions), { count } = countOf(options);
+    const need = (batches) => roundsIn(plan) * perRound(plan.questions, batches) + atTheEnd(tour, plan), { count } = countOf(options);
     let batches = BATCHES[tour.kind], fill = null;
     while (batches > 0 && need(batches) > count) batches--;
     if (!batches) {
@@ -142,7 +144,7 @@ export function createQuestions(hub) {
 
   /** Cortas aparte para Cazaluces: las que sobren después de contar todo el torneo. */
   function huntOf(tour, choose, batches) {
-    const { plan, kind } = tour, want = kind === 'class' ? HUNT.apartClass : HUNT.apartFriends, spare = choose.left() - roundsIn(plan) * perRound(plan.questions, batches) - forFinal(plan.questions);
+    const { plan, kind } = tour, want = kind === 'class' ? HUNT.apartClass : HUNT.apartFriends, spare = choose.left() - roundsIn(plan) * perRound(plan.questions, batches) - atTheEnd(tour, plan);
     const out = {};
     for (const slot of choose.slots(Math.max(0, Math.min(want, spare)), { fill: false })) for (const level of levelsOf(tour)) (out[level] ??= []).push(slot.by?.[level] ?? slot.q);
     return out;
@@ -160,7 +162,7 @@ export function createQuestions(hub) {
     }
     const special = SPECIALS.includes(step.special) ? step.special : null, later = Math.max(0, roundsIn(plan) - (tour.round ?? 1));
     let batches = Math.max(1, Math.min(BATCHES[tour.kind], tour.capacity?.batches || 1));
-    const left = choose.left(), fits = (n) => left >= (later + 1) * perRound(questions, n) + forFinal(questions);
+    const left = choose.left(), fits = (n) => left >= (later + 1) * perRound(questions, n) + atTheEnd(tour, plan);
     while (batches > 1 && !fits(batches)) batches--;
     bank.hunt ??= huntOf(tour, choose, batches);
     if (special === 'dos-rumbos') {

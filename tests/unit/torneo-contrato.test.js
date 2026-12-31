@@ -27,7 +27,7 @@ test('las constantes: el modo, su interruptor, sus rutas y los tipos de los mens
   assert.ok(CONTROL.switchableModes.includes(TOURNAMENT_MODE.id));
   assert.equal(online.DUEL_MODE, DUEL);
   assert.ok(!Object.keys(ONLINE_MODES).includes(DUEL) && modeOf(DUEL), 'el duelo es un modo interno: el motor lo conoce y no sale en ninguna lista');
-  assert.deepEqual(ROUTES.filter(([, file]) => file.includes('torneo')).map(([pattern]) => pattern), ['/torneo', '/torneo/:code', '/clase/torneo/:code']);
+  assert.deepEqual(ROUTES.filter(([, file]) => file.includes('torneo') && !file.startsWith('torneo-ajedrez')).map(([pattern]) => pattern), ['/torneo', '/torneo/:code', '/clase/torneo/:code']);      // las del torneo de ajedrez, en torneo-ajedrez-contrato.test.js
   assert.deepEqual(roomTarget({ code: 'KM7RT', game: 'tournament' }), ['/torneo/:code', { params: { code: 'KM7RT' } }]);
   // la sala de un duelo, tal como viene en `session` o en una instantánea, lleva a su torneo; las demás, donde siempre
   assert.deepEqual(roomTarget(EXAMPLES.rooms.question.room), ['/torneo/:code', { params: { code: 'KM7RT' } }]);

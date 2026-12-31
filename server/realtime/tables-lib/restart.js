@@ -38,6 +38,7 @@ export function createRestart(hub) {
     const now = ctx.now(), kept = new Set(), rows = [], queue = hub.queue.pack(now);
     if (inMemory || (!rooms.length && !queue.length)) return kept;
     for (const room of rooms) {
+      if (room.batch) continue;                // las de un torneo no se guardan aquí: las rehace él (docs/TORNEO-AJEDREZ.md §10)
       try {
         // Si desde el arranque no ha vuelto nadie, cuenta la hora del primer guardado: una mesa vacía no vive de reinicio en reinicio.
         rows.push([SAVE_VERSION, room.savedAt ?? now, JSON.stringify({ room: pack(room, now) }, plainOnly)]);
@@ -63,7 +64,7 @@ export function createRestart(hub) {
   /** Lanza si lo guardado no se puede seguir jugando. */
   function unpack({ members, banned, lingerMs, engine, ...plain }, savedAt) {
     const game = Object.hasOwn(hub.games, plain.game) ? hub.games[plain.game] : null;
-    if (String(plain.code).length !== ROOM.codeLength || codeTaken(ctx, plain.code)) throw new Error('mesa no válida');
+    if (String(plain.code).length !== ROOM.codeLength || codeTaken(ctx, plain.code) || plain.batch) throw new Error('mesa no válida');
     if (!game || !['lobby', 'playing', 'finished'].includes(plain.phase) || game.config.merge(plain.config, {}).problem) throw new Error('juego, fase u opciones no válidos');
     if (plain.phase !== 'lobby' && !engine) throw new Error('falta la partida');
     const room = {

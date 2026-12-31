@@ -183,7 +183,7 @@ test('aprender: si se corta al pagar, no queda apuntado; y las 12 lecciones y lo
 test('los logros: todos se pueden conseguir, y con ellos el marco y el título', async (t) => {
   const { classics, chess, db, services, ctx, advanceDays, people: [ana, leo] } = await start(t), defs = ACHIEVEMENTS.filter(({ id }) => id.startsWith('ajedrez-'));
   const all = () => services.achievements.list(ana.id).achievements.filter(({ id }) => id.startsWith('ajedrez-'));
-  assert.deepEqual(defs.map(({ id }) => id.slice(8)), ['primera', 'partidas', 'mate', 'enroque', 'coronar', 'caballo', 'paso', 'lecciones', 'retos', 'repasar']);
+  assert.deepEqual(defs.map(({ id }) => id.slice(8)), ['primera', 'partidas', 'mate', 'enroque', 'coronar', 'caballo', 'paso', 'lecciones', 'retos', 'repasar', 'torneo', 'copa']);
   assert.deepEqual(all().filter((a) => a.tier > 0), []);
   // en el momento: el cuarto de las lecciones y el décimo de los retos llegan con su premio
   const answers = allAnswers(JSON.parse(chess.content())), got = [];
@@ -196,7 +196,8 @@ test('los logros: todos se pueden conseguir, y con ellos el marco y el título',
     if (i === 0) assert.deepEqual(paid.rewards.achievements.map(({ id }) => id).filter((id) => id.startsWith('ajedrez')).sort(), ['ajedrez-caballo', 'ajedrez-coronar', 'ajedrez-enroque', 'ajedrez-mate', 'ajedrez-paso', 'ajedrez-primera']);
     if (i < 30) chess.review(ana.id, game.gameId);
   }
-  assert.deepEqual(all().filter((a) => !a.completed).map((a) => [a.id, a.progress, a.target]), []);
+  // los dos del torneo (docs/TORNEO-AJEDREZ.md §12) se consiguen acabando torneos: tests/unit/torneo-ajedrez-datos.test.js
+  assert.deepEqual(all().filter((a) => !a.completed).map((a) => [a.id, a.progress, a.target]), [['ajedrez-torneo', 0, 1], ['ajedrez-copa', 0, 1]]);
   const owned = (kind, id) => db.prepare('SELECT COUNT(*) FROM owned_items WHERE user_id = ? AND kind = ? AND item_id = ?').pluck().get(ana.id, kind, id);
   assert.deepEqual([owned('frame', 'escaques'), owned('title', 'buen-ojo')], [1, 1]);
   assert.equal(Object.values(CATALOG).flat().filter(({ obtain }) => String(obtain.value).startsWith('ajedrez-')).length, 2);
@@ -218,20 +219,20 @@ test('los logros no cuentan cuando no debe: guardada, sin empezar, estropeada, c
   assert.deepEqual(Object.fromEntries(counters()), { 'cl:chess:ended': 3, 'cl:games': 1, 'cl:wins': 1, 'cl:chess:games': 1, 'cl:chess:wins': 1, 'cl:chess:mates': 1, 'cl:chess:castle': 1, 'cl:chess:promos': 1, 'cl:chess:minor': 1, 'cl:chess:ep': 1 });
 });
 
-test('con el ajedrez apagado, o con todos los Clásicos, sus 10 logros ni salen ni cuentan en el resumen del perfil', async (t) => {
+test('con el ajedrez apagado, o con todos los Clásicos, sus 12 logros ni salen ni cuentan en el resumen del perfil', async (t) => {
   const { classics, services: { achievements, control }, people: [ana, leo] } = await start(t);
   classics.settle(chessMatch([player(ana, 'w'), player(leo, 'b')], { reason: 'mate', winners: [0] }));
   const seen = () => { const { unlocked, total } = achievements.summary(ana.id), ids = achievements.list(ana.id).achievements.map(({ id }) => id); return { unlocked, total, chess: ids.filter((id) => id.startsWith('ajedrez-')).length, classics: ids.filter((id) => id.startsWith('clasicos-')).length, all: ids.length }; };
-  const on = seen(); assert.equal(on.chess, 10); assert.equal(on.total, on.all);
+  const on = seen(); assert.equal(on.chess, 12); assert.equal(on.total, on.all);
   for (const [modes, classicsLeft] of [[{ classics: true, chess: false }, on.classics], [{ classics: false, chess: true }, 0], [{ classics: false, chess: false }, 0]]) {
     control.update(ana.id, { modes }); const now = seen();
-    assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 10 - (on.classics - classicsLeft), now.total], JSON.stringify(modes));
+    assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 12 - (on.classics - classicsLeft), now.total], JSON.stringify(modes));
     assert.ok(achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('ajedrez-')));
   }
   // con solo las cartas apagadas, los que únicamente se consiguen con ellas; los que suman todos los juegos se quedan
   control.update(ana.id, { modes: { classics: true, chess: true, cards: false } });
   assert.deepEqual(achievements.list(ana.id).achievements.map(({ id }) => id).filter((id) => id.startsWith('clasicos-')), ['clasicos-primera', 'clasicos-partidas', 'clasicos-ganar']);
-  assert.deepEqual([seen().chess, seen().total], [10, on.total - 12]);
+  assert.deepEqual([seen().chess, seen().total], [12, on.total - 12]);
   control.update(ana.id, { modes: { classics: true, chess: true, cards: true } }); assert.deepEqual(seen(), on, 'y al encender vuelven');
 });
 

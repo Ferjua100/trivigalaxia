@@ -22,6 +22,7 @@ import { icon } from '/js/art/index.js';
 import { AuthScene } from '/js/views/registro/escena.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
+import { CHESS_TOURNAMENT_CLIENT } from '/shared/clasicos/ajedrez/version.js';
 
 const NAME_KEY = 'tg:online:guest-name';
 const MODE = {
@@ -34,6 +35,7 @@ const MODE = {
   cards: { name: 'La Última Carta', icon: 'amigos' },
   chess: { name: 'Ajedrez', icon: 'amigos' },
   tournament: { name: 'Torneo', icon: 'bandera' },
+  chessTournament: { name: 'Torneo de ajedrez', icon: 'bandera' },      // docs/TORNEO-AJEDREZ.md §5: con código, siempre con cuenta
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -165,14 +167,14 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&mesas=1&torneo=1`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1&mesas=1&torneo=1&ajedrez=${CHESS_TOURNAMENT_CLIENT}`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
       if (room.hub === 'tables') return classicTable(room);
-      if (room.game === 'crosswords' || room.game === 'board' || (isTour(room) && (authed() || !room.guestsAllowed))) return otherGame(room);
+      if (room.game === 'crosswords' || room.game === 'board' || room.game === 'chessTournament' || (isTour(room) && (authed() || !room.guestsAllowed))) return otherGame(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
       if (await seatedAlready(room)) return go(room);
       // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
@@ -209,7 +211,7 @@ export default async function unirse(ctx) {
   function otherGame(r) {
     if (!authed()) { setStep('account'); return undefined; }
     entering = true;
-    scene.say(r.game === 'board' ? '¡Buen viaje!' : r.game === 'tournament' ? '¡A por el torneo!' : '¡A por ese crucigrama!', 'celebrate', 0);
+    scene.say(r.game === 'board' ? '¡Buen viaje!' : ['tournament', 'chessTournament'].includes(r.game) ? '¡A por el torneo!' : '¡A por ese crucigrama!', 'celebrate', 0);
     const [path, to] = roomTarget(r);
     return ctx.navigate(path, { ...to, replace: true });
   }

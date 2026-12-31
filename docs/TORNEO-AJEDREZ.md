@@ -504,7 +504,7 @@ CREATE INDEX IF NOT EXISTS idx_chess_tournament_games_black ON chess_tournament_
 | `AJEDREZ.md` §10.2 | sigue igual: Seguimiento no enseña victorias ni con quién se juega. El torneo es la única excepción, porque lo ha montado y está delante |
 | Borrar cuenta | sale de su mesa y del torneo; sus partidas quedan sin nombre («Jugador eliminado») y el punto del rival se conserva |
 | Borrar la de quien lo creó | título vacío; si estaba abierto, se cierra y paga; si no, `stopped` |
-| Borrar la clase | el torneo queda sin clase; quien jugó conserva copa y medallas |
+| Borrar la clase | sus torneos sin acabar **se terminan** (sin Copa; quien jugó cobra lo suyo): sin clase, cualquiera con el código entraría y vería los nombres. Los acabados quedan sin clase; quien jugó conserva copa y medallas (§21) |
 | Exportar | las tres tablas salen por sus claves; `OWNER_COLUMN` lleva `chess_tournaments: 'host_user_id'`. En `chess_tournament_games`, **el identificador de la otra persona sale `null`** (tal cual saldría su número de cuenta **[medido]**), como promete `AJEDREZ.md` §8.3 |
 | Copias de seguridad | las tres, sí. No hay nada en `saved_rooms` |
 
@@ -658,3 +658,32 @@ El dueño, al ver las láminas: «¿El torneo tendrá cuadro de torneo?» y «Co
 - *Una meta de clase* («Entre todos, 10 jaques mate»): si no se llega, es un fallo de toda la clase por algo que no depende de querer. Se queda el número, que solo sube.
 - *Quitar el medio punto por faltar*: lo pidió el dueño. Se le cuenta su precio (§4.1).
 **Decidido aquí y sin preguntar al dueño**: 45 minutos de clase como punto de partida · el bronce de quien no pudo venir · que se diga el empate a quien no entra · que quien descansa pueda presentar.
+
+## 21. Lo que se cambió al cerrar la obra (31-dic)
+Dos personas intentaron romperlo: una jugando una clase entera de crear a la Copa, y otra atacando el código. Lo que cambia respecto a lo escrito arriba:
+
+**Forma de los mensajes** (`tests/torneo-ajedrez-forma.js` manda):
+- `tour.days[].today: true` en el día de hoy: las pantallas no adivinan «hoy» por lo que se juega ni por la fecha del portátil. Unas semifinales empezadas otro día y que se acaban hoy salen también en el día de hoy, y la final va ese mismo día si se juega.
+- **La Copa también es de toda la clase a la vez**: en `ceremony`, mientras la pizarra repite las últimas jugadas (12 s), a los portátiles va `reveal: true` sin `cup`, `champion`, `medals` ni `you.prize`, y leen «¡Mira la pizarra!». Como con el cuadro, cuenta como pizarra una conexión `ct_board` **o el docente conectado** (una sola pantalla). Con amigos no se retiene nada.
+- `host.last: [{ n, white, black, won, reason, cup }]` en `between`, `dayend` y `cup`: la ronda recién cerrada, para «Resultados de la ronda» y su «Cambiar» (§6.4). Solo al docente.
+- **Con amigos, `host` va recortado**: `all: [{ id, here }]` sin `half`, `results: []`, `cut: null`. Quien lo lleva juega, y no ve los puntos de nadie (§9.2).
+- En la sala de espera del primer día, `tour.total` es la clase entera y el docente recibe en `host.all` (y en su `people`) a quien aún no ha entrado nunca: «Ya estáis 17 de 19», con los nombres de quienes faltan.
+- `ct_opened.round` es la ronda que empieza (el cliente no suma otra vez); en la ronda 1 se lee «¡Empieza el torneo de ajedrez!».
+- `ct_boards[].f: true` mientras dura el minuto aparte de la primera jugada; al acabarse, el tablero se manda otra vez y su reloj corre.
+- `GET /api/me` → `notices.chessTournament` (§11 decía que al arrancar no se carga nada: sigue sin cargarse código; es un dato más de una respuesta que ya se pedía).
+
+**Reglas y momentos**:
+- Salir a propósito en «¿Con quién te toca?» o en el aviso de la cortita: al abrirse la mesa gana la otra persona, sin esperar a ningún reloj.
+- «Terminar sin final» se rechaza (`wrong_phase`) con la Copa ya dada. Un torneo con algún puesto apuntado no se borra de las vitrinas aunque esté `stopped`.
+- La pausa por corte de internet cuenta **personas distintas** que siguen fuera, no caídas. Con amigos, «Seguir» no quita esa pausa.
+- Tras un reinicio mientras se decidía qué hacer con una semifinal guardada, la pregunta se rehace.
+- En la última ronda sin semifinales, no juegan entre sí quienes pueden ser finalistas, **empatados incluidos** (§4.4).
+- Una cuenta borrada no sale en el podio (puede quedar un solo bronce).
+- `ct_resume { code }` de quien no tiene sitio pasa por el tope y el contador de códigos fallados de `ct_join`.
+- Una pestaña anterior no recibe la mesa de torneo ni puede pedirla (`client_outdated`).
+- Un torneo acabado que sigue a la vista (la Copa en la pizarra) no cuenta como abierto: se cierra al abrir otro.
+- El PATCH de un torneo abierto le llega (`hub.refresh`), y cambiar un resultado corrige «Partidas» (`chess.correct`).
+
+**Pantallas**: la banda «¡Tu partida sigue en marcha!» no sale para mesas de torneo, y `/clasicos/mesa/:code` de una de ellas lleva al torneo · «¡Ha llegado Nube! Te toca», 5 s, a quien descansaba · «Resultados de la ronda» en los mandos · la pizarra recuerda quién ganó cada mesa toda la ronda · «¡Ya hay finalistas!» solo con las dos semifinales acabadas · «La partida está en pausa» · la cortita de la final dice «la Copa es para…» · la pizarra cerrada no enseña «Ir a Mis clases».
+
+**No se ha hecho, y por qué**: las muestras de `public/dev/torneo-ajedrez.*` siguen ahí (las demás muestras del proyecto también; los ejemplos los usan las pruebas) · el reto de la sala de espera es siempre el primero · el calendario de la sala de espera del alumno solo dice hoy y la final · «Volver a mi partida» hacia un torneo en ceremonia no reintenta sola · con una sola pantalla, la barra del docente tapa el pie de la pizarra mientras está a la vista.

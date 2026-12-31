@@ -5722,3 +5722,22 @@ Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a l
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` encuentra también estas mesas (`{ game: "cards", hub: "tables", phase, seats, max, watch, name }`); sin `mesas=1`, una de ellas responde
 `409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, y `chess: { games, lessons, mates, takes }` si hay algo de ajedrez) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
 `classics`. Marcas de `POST /api/me/flags`: `classicsCardsSeen` y `classicsCalcSeen`. En los ajustes, `classicsBack`.
+
+## 28. Torneo de ajedrez (`/api/chess-tournaments` y WebSocket)
+
+Contrato entero: `docs/TORNEO-AJEDREZ.md` (§8, mensajes `ct_…`; la forma exacta de `ct_state` y `ct_boards`, en `tests/torneo-ajedrez-forma.js`). Todo con sesión; sin invitados.
+
+| | |
+|---|---|
+| `GET /api/chess-tournaments/mine` | `{ tournaments: [Tarjeta], people }`: los míos sin acabar (creados, apuntado, o de una de mis clases) |
+| `GET /api/chess-tournaments/group/:id` | `{ running: [Tarjeta], finished: [Acabado], people }`; solo el docente de esa clase (si no, 404) |
+| `GET /api/chess-tournaments/:id` | `{ tournament, rounds, table, people }`; solo el docente que lo creó, y torneo de clase |
+| `PATCH /api/chess-tournaments/:id` | `{ days?, perDay?, lesson?, minutes?, title? }` → `{ tournament }`. 400 con `details.field`; 409 si ya acabó. Con el torneo abierto, vale desde la ronda siguiente |
+| `DELETE /api/chess-tournaments/:id` | `{ removed: true }`; 409 con `details.reason: 'open'`. Uno con Copa o medallas dadas no se borra de las vitrinas: se suelta de su docente y de su clase |
+
+Las formas de `Tarjeta`, `Acabado` y del detalle están en la cabecera de `server/routes/chessTournaments.js`. La tarjeta lleva `played: [{ day, rounds, semis, final }]`, los días ya jugados con su fecha.
+- `GET /api/tournaments/mine` suma `chess: [{ place: 1|2|3, at, month, title }]`, y la Copa va también en `cups` como `{ cup: 'ajedrez', title, day }`. `GET /api/profile/:username` → `tournamentCups` con `{ cup: 'ajedrez', month }`.
+- `GET /api/online` y `GET /api/online/rooms/:code` cuentan el torneo de ajedrez solo con `?ajedrez=1` (`room.game: 'chessTournament'`); sin él, `client_outdated`.
+- `GET /api/me` → `notices.chessTournament`: `{ code, phase, role }` del torneo abierto en el que está, o `null`.
+- `DELETE /api/groups/:id` termina (sin Copa) los torneos de ajedrez sin acabar de esa clase.
+- WebSocket: `ct_create` → `ct_made { id }` · `ct_open { id }` · `ct_join { id } | { code }` · `ct_board` · `ct_resume` · `ct_leave` · `ct_start` · `ct_do` · `ct_table` · `ct_missing` · `ct_look` → `ct_boards` · `ct_invite`. Sin pedir: `ct_state`, `ct_boards`, `ct_left { code, reason }`, `ct_opened { id, code, kind, title, round, stage }` (`round`: la que empieza) y `ct_invite`.

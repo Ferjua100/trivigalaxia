@@ -40,6 +40,7 @@ export default function createProfileService(ctx) {
         featured: achievements?.featured(user.id, FEATURED_ACHIEVEMENTS) ?? [],
       },
       // Las copas de sus torneos, a la vista de cualquiera: cuál y en qué mes. La clase y el día no salen de aquí (docs/TORNEO.md §10.3).
+      // Entre ellas va la Copa de Ajedrez (`cup: 'ajedrez'`, docs/TORNEO-AJEDREZ.md §12): la junta tournamentRecords.publicCups. Las medallas no se enseñan a nadie más.
       tournamentCups: tournamentRecords?.publicCups(user.id) ?? [],
       crosswords: close ? crosswords?.records(user.id) ?? null : null,
       classics: close ? classics?.records(user.id) ?? null : null,

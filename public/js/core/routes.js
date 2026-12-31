@@ -112,6 +112,11 @@ export const ROUTES = [
   ['/ajedrez/retos/:kind',      'ajedrez-retos',    { title: 'Retos de ajedrez', game: 'classics' }],
   ['/ajedrez/repasar/:id',      'ajedrez-repasar',  { title: 'Repasar la partida', game: 'classics' }],
   ['/ajedrez/diploma',          'ajedrez-diploma',  { title: 'Diploma de ajedrez', game: 'classics' }],
+  // el torneo de ajedrez (docs/TORNEO-AJEDREZ.md §13): crear, la sala de quien juega, los mandos del docente y la pizarra. «nuevo» va antes que «:code»
+  ['/ajedrez/torneo/nuevo',         'torneo-ajedrez-nuevo',   { title: 'Crear torneo de ajedrez', game: 'classics' }],
+  ['/ajedrez/torneo/:code',         'torneo-ajedrez',         { title: 'Torneo de ajedrez', music: false, game: 'classics' }],
+  ['/ajedrez/torneo/:code/mandos',  'torneo-ajedrez-mandos',  { title: 'Torneo de ajedrez: los mandos', music: false, game: 'classics' }],
+  ['/ajedrez/torneo/:code/pizarra', 'torneo-ajedrez-pizarra', { title: 'Torneo de ajedrez: la pizarra', music: false, game: 'classics' }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

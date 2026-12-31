@@ -283,3 +283,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
   La hoja se imprime desde una copia colgada de `<body>` que se quita al cerrarla; en la página no queda ninguna contraseña.
 - Ayuda, Privacidad y textos de adultos al día (qué controla el profe, premios, paquetes del profe).
 - Regla de entrada de docs/CLIENT.md §3.2: nada visible se vuelve a ocultar para animarlo.
+
+## 6. Torneo de ajedrez
+
+Sin interruptor propio (`docs/TORNEO-AJEDREZ.md` §5): un torneo de clase necesita `classics` y `chess`; uno con amigos, además `tournament`. Al apagar uno de ellos no se crean ni se abren torneos, la ronda empezada termina y el torneo se guarda; se lee «El ajedrez está descansando».

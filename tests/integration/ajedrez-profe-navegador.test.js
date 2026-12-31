@@ -75,7 +75,7 @@ test('Logros: los del ajedrez, en su pestaña y con su botón; apagado, ni salen
   if (!page) return;
   const cards = page.locator('[role=tabpanel]:not([hidden]) .logros-card');
   await cards.first().waitFor({ timeout: 20_000 });
-  assert.equal(await cards.count(), 10);
+  assert.equal(await cards.count(), 12);      // los 10 de siempre y los dos del torneo de ajedrez (docs/TORNEO-AJEDREZ.md §12)
   await page.waitForTimeout(500);
   await shot(page, 'logros-ajedrez');
   const total = achievements.list(ana.id).summary.total, shown = () => page.locator('.logros-hero__of').innerText();

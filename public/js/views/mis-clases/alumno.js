@@ -6,10 +6,10 @@
 //   .mis-clases
 //     ScreenHeader
 //     .mis-clases__grid
-//       .mis-clases__main   la agenda (deberes/agenda.js)
+//       .mis-clases__main   la tarjeta del torneo de ajedrez de su clase, si hay uno en marcha (docs/TORNEO-AJEDREZ.md §13) · la agenda (deberes/agenda.js)
 //       .mis-clases__side   Lumi con una frase · «Mis clases» (GroupRow) · unirse a otra
 //
-// Datos: GET /api/groups/mine y GET /api/assignments/mine. Se vuelven a pedir solos al llegar deberes nuevos (WebSocket) y al volver a la
+// Datos: GET /api/groups/mine, GET /api/assignments/mine y, aparte y sin esperar por él, GET /api/chess-tournaments/mine. Se vuelven a pedir solos al llegar deberes nuevos (WebSocket) y al volver a la
 // pestaña; si nada ha cambiado, no se repinta.
 
 import { h, fx } from '/js/core/dom.js';
@@ -37,6 +37,19 @@ export function StudentView(ctx) {
   const body = h('div.mis-clases__body', data ? null : skeleton());
   const agenda = Agenda(ctx, { head: false, colorOf: (card) => data?.groups.find((g) => g.id === card.homework?.groupId)?.color ?? 'var(--accent)' });
   const el = h('section.view--wide.mis-clases', ScreenHeader({ title: 'Mis clases', icon: 'clase', back: '/inicio' }), body);
+  /** El torneo de ajedrez de la clase: «Ronda 3 y semifinales: el martes · Llevas 1 punto». Es un extra: sus piezas solo se cargan si hay alguno. */
+  const tours = h('div.ta-tarjetas', { hidden: true });
+  let tourList = '';
+  async function loadTours() {
+    try {
+      const { tournaments = [] } = await ctx.api.get('/chess-tournaments/mine', { signal: ctx.signal, retries: 0 }), mine = tournaments.filter((t) => t.kind === 'class'), json = JSON.stringify(mine);
+      if (json === tourList) return;
+      tourList = json;
+      if (!mine.length) { tours.hidden = true; tours.replaceChildren(); return; }
+      const { pintaTarjetas } = await import('../torneo-ajedrez/tarjeta.js');
+      await pintaTarjetas(ctx, tours, mine);
+    } catch { /* sin torneos, o sin conexión: Mis clases sigue igual */ }
+  }
 
   function skeleton() {
     return h('div.mis-clases__grid', { aria: { busy: 'true', label: 'Cargando tus deberes' } },
@@ -101,13 +114,13 @@ export function StudentView(ctx) {
     lumiSays();
     lumi.setMood('point', 2600);
     return h('div.mis-clases__grid',
-      h('div.mis-clases__main', agenda.el),
+      h('div.mis-clases__main', tours, agenda.el),
       h('aside.mis-clases__side',
         Stage({ class: 'mis-clases-lumi', tag: 'div' }, h('div.mis-clases-lumi__art', lumi.el), bubble),
         Section({ title: data.groups.length === 1 ? 'Mi clase' : 'Mis clases', icon: 'clase' },
           h('ul.mis-clases__groups', data.groups.map(GroupRow)),
           data.groups.length < GROUPS.maxPerStudent ? joinButton() : null,
-          h('p.mis-clases-see', icon('ojo', { size: 20 }), h('span', 'Tu profe ve tus deberes, qué temas se te dan mejor o peor y qué día jugaste por última vez.')))));
+          h('p.mis-clases-see', icon('ojo', { size: 20 }), h('span', 'Tu profe ve tus deberes, qué temas se te dan mejor o peor, qué día jugaste por última vez y tus partidas de los torneos de clase.')))));
   }
 
   async function load() {
@@ -125,9 +138,9 @@ export function StudentView(ctx) {
   }
 
   for (const t of ['homework_new', 'class_approved']) ctx.onCleanup(rc.on(t, () => load()));
-  ctx.on(document, 'visibilitychange', () => { if (!document.hidden) load(); });
+  ctx.on(document, 'visibilitychange', () => { if (!document.hidden) { load(); loadTours(); } });
   if (data) paint();
   fx.enter(body, 'fadeIn', { duration: 260 });
-  load();
+  load(); loadTours();
   return el;
 }

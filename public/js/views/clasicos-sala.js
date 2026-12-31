@@ -12,6 +12,7 @@ import { roomTarget } from '/js/online/room-path.js';
 import { tables } from '/js/online/tables-client.js';
 import { UPDATING, cleanCode } from '/js/views/sala/comun.js';
 import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, LEFT } from '/shared/clasicos/online.js';
+import { CHESS_TOURNAMENT_CLIENT } from '/shared/clasicos/ajedrez/version.js';
 import { NO_WIFI, claCss, enterError } from './clasicos/comun.js';
 import { volver } from './clasicos/volver.js';
 
@@ -119,6 +120,12 @@ export default async function view(ctx) {
     try {
       const s = await tables.connect();
       if (leaving) return;
+      // una mesa de torneo de ajedrez no se juega aquí: se va a la pantalla del torneo, que es quien pide el sitio y sabe qué viene después (docs/TORNEO-AJEDREZ.md §7.1)
+      if ((s.table?.code === code && s.table.batch) || (tables.room?.code === code && tables.room.batch)) {
+        const { room } = await ctx.api.get('/online', { query: { ajedrez: CHESS_TOURNAMENT_CLIENT }, signal: ctx.signal, retries: 1 }).catch(() => ({ room: null }));
+        if (leaving) return;
+        if (room?.game === 'chessTournament') { await go('/ajedrez/torneo/:code', { params: { code: room.code }, replace: true }); return; }
+      }
       if (tables.room?.code === code) onRoom(tables.room);
       else if (s.table?.code === code) await tables.resume(code); else if (ctx.query.mirar) await tables.watch(code); else await tables.join(code);
       if (!leaving && tables.room?.code === code && kind === 'loading') onRoom(tables.room);

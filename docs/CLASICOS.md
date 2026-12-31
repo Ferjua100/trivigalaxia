@@ -1001,3 +1001,18 @@ Fácil · normal · la que cuesta, tal como sale en la carta. Sacado de `calculo
 | **7** | 67 + 74 · 270 + 270 · 267 + 199 | 120 − 47 · 200 − 77 · 487 − 198 | 50 × 7 · 27 × 6 · 70 × 60 | 350 : 7 · 105 : 7 · 630 : 70 | doble 97 · mitad 170 · doble 327 | 7 + 4 × 3 · (7 + 4) × 4 · 28 : 7 + 15 |
 | **8** | 68 + 73 · 280 + 270 · 268 + 199 | 120 − 48 · 200 − 78 · 488 − 198 | 50 × 8 · 28 × 6 · 80 × 60 | 400 : 8 · 120 : 8 · 720 : 80 | doble 98 · mitad 180 · doble 358 | 8 + 4 × 3 · (8 + 4) × 4 · 32 : 8 + 15 |
 | **9** | 69 + 71 · 290 + 270 · 269 + 199 | 120 − 49 · 200 − 79 · 489 − 198 | 50 × 9 · 29 × 6 · 90 × 60 | 450 : 9 · 135 : 9 · 810 : 90 | doble 99 · mitad 190 · doble 329 | 9 + 4 × 3 · (9 + 4) × 4 · 36 : 9 + 15 |
+
+## 21. Mesas de torneo (`batch`), para el torneo de ajedrez
+
+El torneo de ajedrez (`docs/TORNEO-AJEDREZ.md` §7.1) juega cada partida en una mesa de las de siempre, creada por lotes. Todo lo nuevo va detrás de `room.batch`: sin él, una mesa hace exactamente lo de antes.
+
+`ctx.services.tableRooms`, solo para mesas con `batch`:
+- `batches`: Map lote → `{ ended(room, { reason, won: 'w'|'b'|'draw', moves, bank, gameId }), moved(room), broken(room), tables?: n }`. El lote tiene que estar en el Map antes de `startBatch`; `tables` reserva sitio (cuenta como ocupado aunque la mesa aún no exista) y `batchFits(n)` dice si caben `n` más.
+- `startBatch({ batch, game: 'chess', config: { time, help? }, users: [blancas, negras], resume: null | { moves, bank: [ms, ms], acts: [n, n], playedMs, gameId, asked }, paused? })` → `{ code }`. Lanza `validation`, `already_in_room` (alguna de las dos personas está jugando otra mesa), `tables_full` o `server_restarting`.
+- `batchPause(code)` · `batchResume(code)` · `batchTime(code, ms)` · `batchEnd(code, 'w'|'b'|'draw')` → `true` si ha hecho algo. `batchTake(code)` → lo que pide `resume`, y cierra la mesa sin resultado ni pago; `batchPeek(code)` → lo mismo, sin cerrarla.
+- `glance(code)` → `{ b, t, l, c: [ms, ms], k, p, f? }` para los tableros en pequeño. `f: true` mientras dura el minuto aparte de la primera jugada (su reloj aún no corre).
+- `timings.batchFinishedMs` (15 s): lo que sigue abierta una mesa de lote ya acabada.
+
+En `tb_room` de una mesa de lote: `batch: true`, `host: null`, `pausedBy: 'host' | null`, `alone: null`, `state.can.later: false`, y `clock.kind: 'first'` solo en la primera jugada de la partida (60 s aparte; luego corre su reloj). `final.reason` puede ser `host` u `hostDraw`. En `tb_session.table`, `batch: true`.
+Una mesa de lote: no se encuentra por su código (`tb_join` y `tb_watch` de otra persona, `room_not_found`), no la guarda `restart.js`, `close()` ni la paga ni la apunta como `alone`, y rendirse o irse da siempre la victoria a la otra persona, también con 0 jugadas. **Una pestaña anterior (sin `?ajedrez=1`) no la recibe**: su `tb_session.table` va `null` y `tb_resume` y `tb_join` contestan `client_outdated`.
+`tests/clasicos-forma.js` no conoce estos campos: una mesa de torneo se valida con `tests/torneo-ajedrez-forma.js`.

@@ -4,6 +4,7 @@
 //   volver('classics', { code, title, text, path, there })   hay un sitio guardado · path: argumentos de navigate() · there: rutas que ya lo cuentan · back: cómo se llama su botón · go: cómo se va, si no es con navigate()
 //   volver('classics', null)                                 ya no lo hay
 //   olvida(code)                                             ha salido de esa partida sin conexión: el servidor aún no lo sabe, y no se le ofrece volver
+//   deTorneo(code)                                           esa mesa es de un torneo de ajedrez (`batch`): no sale como «Tu partida sigue en marcha»; sale el torneo (docs/TORNEO-AJEDREZ.md §7.1)
 import { h, useCss } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
@@ -12,8 +13,9 @@ import { busyPlaying } from './global.js';
 
 const places = new Map();                                    // juego → lo que ha dicho
 let band = null, shown = null, hushed = null, watching = false, size = null;      // hushed: el código cuya banda ya se ha cerrado
+const batch = new Set();                                     // mesas de torneo: a ellas se vuelve por el torneo
 
-const pick = () => (!session.authed || busyPlaying(false) ? null : [...places.values()].find(({ code, there }) => code !== hushed && !there?.test(router.current?.path ?? '')) ?? null);
+const pick = () => (!session.authed || busyPlaying(false) ? null : [...places.values()].find(({ code, there }) => code !== hushed && !batch.has(code) && !there?.test(router.current?.path ?? '')) ?? null);
 function hide() { size?.disconnect(); band?.remove(); band = shown = null; document.documentElement.style.removeProperty('--vuelta'); delete document.documentElement.dataset.vuelta; }
 async function paint() {
   if (!pick()) { hide(); return; }
@@ -34,6 +36,7 @@ async function paint() {
 }
 
 export function olvida(code) { hushed = code; paint(); }
+export function deTorneo(code) { if (!code || batch.has(code)) return; if (batch.size > 40) batch.clear(); batch.add(code); paint(); }
 export function volver(game, place) {
   if (!watching) { watching = true; router.onChange(paint); }
   if (place) places.set(game, place); else places.delete(game);

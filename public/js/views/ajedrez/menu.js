@@ -1,8 +1,9 @@
 // Clásicos · AJEDREZ · SU MENÚ · #/ajedrez (docs/AJEDREZ.md §12): crear, buscar rival o entrar con un código; arriba, sus deberes si los hay; al lado, aprender y los amigos conectados.
-import { h, mount } from '/js/core/dom.js';
+// Y el torneo (docs/TORNEO-AJEDREZ.md §13): «Crear torneo» junto a «Crear partida» y, si hay uno en marcha, su tarjeta arriba, con el próximo día.
+import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, NewVersion, isOutdated } from '/js/ui/index.js';
 import { icon, guideEl } from '/js/art/index.js';
-import { onControl } from '/js/core/control.js';
+import { control, onControl } from '/js/core/control.js';
 import { rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
 import { tables } from '/js/online/tables-client.js';
 import { ERRORS } from '/shared/clasicos/online.js';
@@ -15,10 +16,11 @@ import { SLUG, bodegon, chessCss, chessMe, chessOn, openChess, resting } from '.
 
 export default async function view(ctx) {
   await Promise.all([chessCss(), hw.homeworkCss?.()]);
+  await useCss('/css/views/torneo-ajedrez-crear.css');          // detrás de las del ajedrez: recoloca los botones para que quepa «Crear torneo»
   ctx.keys({ Escape: () => { ctx.sfx.play('back'); volver(ctx, '/clasicos'); } });
   // el profe lo apaga o lo enciende con el menú abierto: se pinta de nuevo
-  const on = chessOn();
-  onControl(ctx, () => { if (chessOn() !== on && !ctx.leaving) ctx.navigate('/ajedrez', { replace: true, force: true }); });
+  const on = chessOn(), tours = control.modeOn('tournament');
+  onControl(ctx, () => { if ((chessOn() !== on || control.modeOn('tournament') !== tours) && !ctx.leaving) ctx.navigate('/ajedrez', { replace: true, force: true }); });
   if (!on) return resting(ctx);
   let busy = false;
   const { session, store } = ctx, online = () => session.me?.permissions?.online ?? 'all';
@@ -27,9 +29,14 @@ export default async function view(ctx) {
   const create = Button({ label: 'Crear partida', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) });
   const quick = Button({ label: 'Buscar rival', icon: 'rayo', variant: 'info', dataset: { act: 'rapida' }, onClick: () => ctx.navigate('/clasicos/:juego/rapida', { params: { juego: SLUG } }) });
   const code = Button({ label: 'Tengo un código', icon: 'llave', variant: 'info', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
+  // el torneo: el docente lo monta para su clase (no juega, y no le hace falta permiso para jugar en línea); cualquier otra cuenta, con sus amigos, si los torneos están encendidos
+  const teacher = Boolean(session.me?.isTeacher), tourOn = teacher || control.modeOn('tournament');
+  const tour = Button({ label: 'Crear torneo', icon: 'corona', variant: 'success', dataset: { act: 'torneo' }, onClick: () => ctx.navigate('/ajedrez/torneo/nuevo') });
+  tour.hidden = !tourOn;
+  const cards = h('div.ta-tarjetas', { hidden: true });
   const why = h('p.cla-hero__porque', { role: 'status', hidden: true });
   const hero = h('section.cla-hero.es-ajedrez', { aria: { label: 'Ajedrez' } },
-    h('div.cla-hero__texto', h('h1.cla-hero__rotulo', rotuloAjedrezEl()), h('p', 'Atrapa al rey y ganas. ¡Piensa antes de mover!'), h('div.cla-hero__b', create, h('span.cla-hero__dos', quick, code)), why,
+    h('div.cla-hero__texto', h('h1.cla-hero__rotulo', rotuloAjedrezEl()), h('p', 'Atrapa al rey y ganas. ¡Piensa antes de mover!'), h('div.cla-hero__b', create, h('span.cla-hero__dos', tour, quick, code)), why,
       h('ul.cla-chips', h('li', icon('amigos', { size: 20 }), '2 personas'), h('li', icon('reloj', { size: 20 }), 'Con reloj o sin él'))),
     h('div.cla-hero__dibujo', { aria: { hidden: 'true' } }, bodegon()));
 
@@ -53,16 +60,23 @@ export default async function view(ctx) {
   function paintOnline() {
     const mode = online();
     for (const b of [create, code]) b.setDisabled(mode === 'off');
+    tour.setDisabled(mode === 'off' && !teacher);
     quick.setDisabled(mode !== 'all');
     why.hidden = mode === 'all';
     why.textContent = mode === 'off' ? `${ERRORS.online_off} Aprender y los retos sí puedes.` : 'Buscar rival está apagado para ti. Con código y con tus amigos sí puedes.';
     friends.paint();
   }
-  const el = h('section.view.view--wide.cla-menu.ma', BackTo(ctx, '/clasicos', 'Juegos clásicos', { ariaLabel: 'Volver a los juegos clásicos' }), band.el, deberes.el, h('div.cla-menu__arriba', h('div.ma-izq', hero, saved), h('aside.cla-lado', learn, friends.el)));
+  const el = h('section.view.view--wide.cla-menu.ma', { class: { 'con-torneo': tourOn } }, BackTo(ctx, '/clasicos', 'Juegos clásicos', { ariaLabel: 'Volver a los juegos clásicos' }), band.el, deberes.el, cards, h('div.cla-menu__arriba', h('div.ma-izq', hero, saved), h('aside.cla-lado', learn, friends.el)));
 
   tables.connect().then(band.paint).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar al ajedrez.' })); });
   ctx.onCleanup(store.subscribe('me', (me) => { if (me) paintOnline(); }));
   paintOnline();
   deberes.paint(); deberes.load().catch(() => {});       // sin conexión se queda con lo que se sabía
+  // el torneo en marcha: es un extra. Sus piezas solo se cargan si hay alguno
+  ctx.api.get('/chess-tournaments/mine', { signal: ctx.signal, retries: 0 }).then(async ({ tournaments = [] } = {}) => {
+    if (!tournaments.length) return;
+    const { pintaTarjetas } = await import('../torneo-ajedrez/tarjeta.js');
+    await pintaTarjetas(ctx, cards, tournaments, { tira: true });
+  }).catch(() => {});
   return el;
 }

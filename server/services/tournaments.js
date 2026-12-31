@@ -6,14 +6,15 @@
 //   open(tournament, players)        apunta el torneo, una sola vez → { id, fresh }        (tournament-lib/prizes.js)
 //   add(id, userId, row)             la fila de una persona; false si ya la tenía: no se cobra dos veces
 //   paidToday(userId, kind)          lo que ha cobrado hoy → { finished, cups }
-//   showcase(userId, before)         GET /api/tournaments/mine: su vitrina, con la clase y el día
-//   publicCups(userId)               GET /api/profile/:username: solo la copa y el mes, y nada que diga la clase
+//   showcase(userId, before)         GET /api/tournaments/mine: su vitrina, con la clase y el día; con la Copa de Ajedrez entre las copas y, en `chess`, lo de los torneos de ajedrez (services/chessTournaments.js)
+//   publicCups(userId)               GET /api/profile/:username: solo la copa y el mes, y nada que diga la clase. Con la Copa de Ajedrez, si la tiene
 //   past(hostId, title)              los tres últimos cielos de esa clase, para la espera (`tour.past`)
 //   lastShapes(hostId, n)            las últimas figuras de quien crea, para no repetirlas en el sorteo (§4.8)
 import { parseJson } from '../db/index.js';
 import { gameDay } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
 import { MENTIONS, TITLES_FALLBACK } from '../../shared/torneo/online.js';
+import { PUBLIC_CUP as CHESS_CUP } from './chessTournaments.js';
 
 export const PAGE = 24;                              // estampas de una vez
 const PUBLIC_CUPS = 12, PAST_SKIES = 3, RECENT_MS = 30 * 3_600_000;   // más de un día natural, también en los cambios de hora
@@ -97,14 +98,21 @@ export default function createTournamentRecordsService(ctx) {
     const from = before === null ? [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER] : /^\d{1,15}-\d{1,15}$/.test(before) ? before.split('-').map(Number) : null;
     if (!from) throw errors.validation('Esa página de la vitrina no existe.', { field: 'before' });
     const rows = sql.stamps.all({ userId, at: from[0], id: from[1], limit: PAGE + 1 }), page = rows.slice(0, PAGE), last = page.at(-1);
+    // Lo de los torneos de ajedrez (docs/TORNEO-AJEDREZ.md §8.4 y §12), entero en la primera página: en `chess`, la Copa y las medallas; y la Copa, además,
+    // entre las demás copas y por fecha, con `cup: 'ajedrez'`, su clase y el mes. Una pestaña anterior no conoce esa copa y no la pinta.
+    const chess = before === null ? ctx.services.chessTournamentRecords?.showcase(userId) ?? [] : [];
+    const cups = before === null ? [...sql.cups.all(userId).map((row) => [row.at, { cup: row.cup, ...drawing(row), ...when(row) }]),
+      ...chess.filter(({ place }) => place === 1).map(({ at, title, month }) => [Date.parse(at), { cup: CHESS_CUP, title, day: month }])].sort((a, b) => b[0] - a[0]).map(([, cup]) => cup) : [];
     return {
-      cups: before === null ? sql.cups.all(userId).map((row) => ({ cup: row.cup, ...drawing(row), ...when(row) })) : [],
+      cups, chess,
       stamps: page.map((row) => ({ ...drawing(row), lights: row.lights, mention: mentionText(row.mention), seal: row.seal === 1, star: row.star < 0 ? null : row.star, cup: row.cup, ...when(row) })),
       next: rows.length > PAGE ? `${last.at}-${last.id}` : null,
     };
   }
 
-  const publicCups = (userId) => sql.publicCups.all(userId, PUBLIC_CUPS).map(({ cup, at }) => ({ cup, month: monthName(at) }));
+  /** Con la Copa de Ajedrez entre las demás (`cup: 'ajedrez'`), por fecha. Sus medallas no salen de aquí. */
+  const publicCups = (userId) => [...sql.publicCups.all(userId, PUBLIC_CUPS), ...(ctx.services.chessTournamentRecords?.publicCups(userId, PUBLIC_CUPS) ?? [])]
+    .sort((a, b) => b.at - a.at).slice(0, PUBLIC_CUPS).map(({ cup, at }) => ({ cup, month: monthName(at) }));
   const past = (hostId, title) => sql.past.all(hostId, title, PAST_SKIES).map((row) => ({ ...drawing(row), day: longDay(row.at, ctx.now()) }));
   const lastShapes = (hostId, n = 4) => sql.shapes.all(hostId, n);
 

@@ -139,6 +139,8 @@ export default function createGroupsService(ctx) {
 
   /** Borra el grupo con sus deberes e intentos (en cascada). Lo ganado por los alumnos se conserva. */
   function remove(teacherId, groupId) {
+    requireOwned(teacherId, groupId);
+    ctx.services.chessTournamentRecords?.groupRemoved?.(groupId);      // sus torneos de ajedrez sin acabar se terminan: sin clase, cualquiera con el código podría entrar
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
     classmatesGone();
   }

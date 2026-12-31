@@ -304,6 +304,10 @@ function fillEveryTable(srv, user, friend) {
   const tournament = Number(run(`INSERT INTO tournaments (kind, host_user_id, title, pack_ids, difficulty, pace, players, lights, shape, colors, started_at, finished_at)
     VALUES ('friends', ?, ?, '["alfa"]', '1', 'corto', 4, 30, 'gato', '[]', ?, ?)`, user.id, `Torneo de ${user.username}`, now, now).lastInsertRowid);
   for (const id of [user.id, friend.id]) run("INSERT INTO tournament_players (tournament_id, user_id, cup, mention, duels, lights, finished_at) VALUES (?, ?, 'luna', 'racha', 4, 9, ?)", tournament, id, now);
+  // Torneo de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): uno que creó él, en el que jugó con el amigo, que conserva su medalla.
+  const chess = Number(run("INSERT INTO chess_tournaments (kind, host_user_id, title, mode, minutes, state, round, created_at, updated_at) VALUES ('friends', ?, '', 'today', 5, 'done', 1, ?, ?)", user.id, now, now).lastInsertRowid);
+  for (const [id, place] of [[user.id, 1], [friend.id, 2]]) run('INSERT INTO chess_tournament_players (tournament_id, user_id, luck, place, paid, finished_at) VALUES (?, ?, ?, ?, 1, ?)', chess, id, id, place, now);
+  run("INSERT INTO chess_tournament_games (tournament_id, round, n, cup, white_id, black_id, state, result, reason, moves) VALUES (?, 1, 1, 'final', ?, ?, 'done', 'w', 'mate', 'e2e4e7e5')", chess, user.id, friend.id);
   return { pack, shared, alone, ownReport, friendReport };
 }
 

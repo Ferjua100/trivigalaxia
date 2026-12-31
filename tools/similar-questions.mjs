@@ -25,7 +25,7 @@ const ONLY_TWINS = new Set(['dinero']);
  * @type {Array<[string, string]>}
  */
 export const REJECTED = [
-  ['geo-mundo-4-021', 'geo-mundo-4-218'], ['mapas-3-217', 'mapas-3-209'], ['naturaleza-1-038', 'naturaleza-1-138'], ['ecologia-2-212', 'ecologia-1-201'], ['banderas-4-043', 'banderas-2-038'],
+  ['laboratorio-2-127', 'laboratorio-1-098'], ['geo-mundo-4-021', 'geo-mundo-4-218'], ['mapas-3-217', 'mapas-3-209'], ['naturaleza-1-038', 'naturaleza-1-138'], ['ecologia-2-212', 'ecologia-1-201'], ['banderas-4-043', 'banderas-2-038'],
   ['mapas-3-037', 'mapas-1-213'], ['alimentacion-1-015', 'alimentacion-1-081'], ['arte-musica-1-060', 'arte-musica-1-310'], ['mitologia-2-061', 'mitologia-2-116'], ['relojes-4-145', 'relojes-3-088'],
   ['ingles-2-107', 'ingles-1-131'], ['geo-mundo-1-304', 'geo-mundo-1-041'], ['arte-musica-1-036', 'arte-musica-1-101'], ['geometria-1-063', 'geometria-1-064'], ['geo-mundo-2-005', 'geo-mundo-2-098'],
   ['deportes-4-059', 'deportes-2-215'], ['geo-espana-4-058', 'geo-espana-3-057'],

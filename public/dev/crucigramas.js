@@ -1,5 +1,5 @@
 // Muestra del arte de Crucigramas. Sin parámetros, el índice; con ?ver=…, cada pantalla a tamaño real:
-//   portal (&n=2|3|4) · atlas (&hechos=130) · mapa (&id=pirata&hechos=7) · tablero (&id=pirata&filas=9&estado=jugando|elegir) · secreta (&id=…) · diario (&mes=1…12) · postal
+//   atlas (&hechos=130) · mapa (&id=pirata&hechos=7) · tablero (&id=pirata&filas=9&estado=jugando|elegir) · secreta (&id=…) · diario (&mes=1…12) · postal
 //   lamina (&id=…): solo la ilustración · estampas · iconos
 // Ajustes para mirar: &letra=grande · &contraste=alto · &quieto=1. Datos inventados: aquí no se habla con el servidor.
 import { h } from '/js/core/dom.js';
@@ -9,7 +9,6 @@ import { MAPS, mapInfo, applyMapPalette, mapSceneEl, mapStampEl } from '/js/art/
 import { boardArt, clueArt, helpsArt, helpBarArt, keyboardArt, stageEl, secretRevealArt, tileEl } from '/js/art/crucigramas/tablero.js';
 import { albumArt, mapArt, mapTitleArt } from '/js/art/crucigramas/atlas.js';
 import { calendarArt, dailyChestArt, sendCardArt } from '/js/art/crucigramas/diario.js';
-import { portalArt } from '/js/art/crucigramas/portal.js';
 import { mapIconEl, helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
 
 const q = new URLSearchParams(location.search), main = document.getElementById('cru-dev'), raiz = document.documentElement;
@@ -38,11 +37,6 @@ const VER = {
   estampas: async () => { main.className = 'dev-estampas'; for (const m of MAPS) main.append(await mapStampEl(m.id, { title: m.name })); },
   iconos: () => { main.className = 'dev-iconos'; main.append(h('div', MAPS.map((m) => h('figure', mapIconEl(m.id, { size: '4rem' }), h('figcaption', m.name)))), h('div', ['letter', 'column', 'sweep', 'word', 'secret', 'send', 'clue'].map((k) => h('figure', helpIconEl(k, { size: '4rem' }), h('figcaption', k)))),
     h('div', MAPS.map((m) => h('figure', lumiMapEl(m.id, { size: 130, mood: 'happy' }), h('figcaption', m.name)))), h('div', { style: { '--celda': '4rem' } }, [['A', 'puesta', 'tecleada'], ['B', 'pista', 'destapada'], ['C', 'bien', 'acertada'], ['Ñ', 'lumi', 'la dijo Lumi'], ['D', 'mal', 'mal'], ['E', 'secreta', 'secreta']].map(([l, e, t]) => h('figure', tileEl(l, e), h('figcaption', t)))), h('div', h('div.dev-barra', helpBarArt({ at: 2, every: 3, next: 'column' })))); },
-  portal: () => { main.className = 'dev-pantalla'; main.append(portalArt([
-    { id: 'trivia', name: 'Trivial', line: 'Preguntas de todas las asignaturas', pending: [{ icon: 'regalo', text: 'Recompensa del día' }, { icon: 'calendario', text: 'Reto diario' }] },
-    { id: 'crosswords', name: 'Crucigramas', line: 'Veinte mapas y una palabra secreta', last: true, pending: [{ icon: 'calendario', text: 'El de hoy' }, { icon: 'cofre-plata', text: '¡Hoy toca cofre!' }, { icon: 'amigos', text: 'Nora te ha enviado uno' }] },
-    ...Array.from({ length: Number(q.get('n') ?? 2) - 2 }, (_, i) => ({ id: `pronto${i}`, name: 'Otro juego', line: 'Lumi lo está preparando', soon: true })),
-  ], { hello: '¡Hola, Leo!' })); },
   atlas: () => { main.className = 'dev-album'; main.append(h('header.dev-barra', h('h1', 'Mapas'), h('span.cru-chapa', '40 de 400 hechos')), albumArt(mapas(q.has('hechos') ? MAPS.map((_, i) => Math.max(0, Math.min(20, Number(q.get('hechos')) - i * 20))) : [20, 12, 7, 1]), { current: q.has('hechos') ? MAPS[Math.min(19, Math.floor(Number(q.get('hechos')) / 20))].id : 'campamento' })); },
   mapa: () => { main.className = 'dev-pantalla dev-mapa'; const id = q.get('id') ?? 'barrio', hechos = Number(q.get('hechos') ?? 7), ls = niveles(hechos), m = mapArt({ map: id, levels: ls, onOpen: (n) => m.pop(n), animated: !q.has('quieto') });
     main.append(h('header.dev-barra', { style: { background: mapInfo(id).c.fondo } }, mapTitleArt({ map: id, done: hechos, stars: ls.reduce((a, l) => a + l.stars, 0) })), m.el); m.center(); },
@@ -73,7 +67,7 @@ const postalPara = () => sendCardArt({ map: 'pirata', title: 'La isla pirata · 
 const ver = q.get('ver');
 if (VER[ver]) await VER[ver]();
 else {
-  const casos = [['El portal', 'portal'], ['El portal con cuatro juegos', 'portal&n=4'], ['El atlas', 'atlas'], ...MAPS.map((m, i) => [`Mapa: ${m.name}`, `mapa&id=${m.id}&hechos=${[7, 12, 4, 9, 16, 6, 11, 3, 14, 8, 19, 20][i % 12]}`]), ['Tablero', 'tablero'], ['La palabra secreta', 'secreta'], ['El diario', 'diario'], ['Postales', 'postal'], ['Estampas', 'estampas'], ['Emblemas, ayudas, gorros y fichas', 'iconos']];
+  const casos = [['El atlas', 'atlas'], ...MAPS.map((m, i) => [`Mapa: ${m.name}`, `mapa&id=${m.id}&hechos=${[7, 12, 4, 9, 16, 6, 11, 3, 14, 8, 19, 20][i % 12]}`]), ['Tablero', 'tablero'], ['La palabra secreta', 'secreta'], ['El diario', 'diario'], ['Postales', 'postal'], ['Estampas', 'estampas'], ['Emblemas, ayudas, gorros y fichas', 'iconos']];
   main.className = 'dev-indice';
   main.append(h('h1', 'Arte de los crucigramas'), h('p', 'Muestra con datos inventados. En el tablero, desde la consola: muestra.bien(), muestra.mal() y muestra.secreta().'), h('nav', casos.map(([t, v]) => h('a', { href: `?ver=${v}` }, t))));
 }

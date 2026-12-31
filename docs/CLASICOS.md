@@ -860,7 +860,7 @@ Antes de tocar un archivo que ya existe se lee su cabecera: dice qué hace y qu�
 | `routes/online.js` | `?mesas=1` | A |
 | `services/users.js` | `CLIENT_FLAGS`, `SETTINGS_SCHEMA` | C |
 | `services/accountData.js`, `lib/dbCopy.js` | soltar la mesa, `OWNER_COLUMN`, `fullRoomTables` | C |
-| `public/js/core/{games,routes,ws}.js`, `online/{global,room-path,guide-news,gifts}.js`, `views/unirse.js`, `views/inicio/comun.js`, `views/juegos.js`, `views/juegos/pendiente.js`, `art/crucigramas/portal.js` | §2 | D |
+| `public/js/core/{games,routes,ws}.js`, `online/{global,room-path,guide-news,gifts}.js`, `views/unirse.js`, `views/inicio/comun.js`, `views/juegos.js`, `views/juegos/pendiente.js` | §2 | D |
 | `shared/version.js`, foto de vistas, SPEC, API, CLIENT, CONTROL, AULA, GUIAS | al final | quien integra |
 
 A cada hub se le añade **una** línea con `?.`, y sus pruebas de siempre pasan **sin cambiarlas**. Si alguien necesita tocar un archivo que no es suyo, lo pide a su dueño.

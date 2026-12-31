@@ -485,7 +485,7 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
 Qué enseña `#/juegos` y de dónde sale: docs/MAPA-JUEGOS.md. Aquí, cuándo sale, el registro y de quién es cada ruta.
 
 - **Registro**: `public/js/core/games.js` (hecho). Otro juego = una entrada, sus rutas con `game`, su interruptor y su `notices.<id>`. La pantalla, el menú y «Cambiar de juego» salen solos de ahí.
-- **Ruta** `#/juegos`, a pantalla completa: «¿A qué jugamos hoy?», una tarjeta grande por juego con su dibujo, **lo pendiente** de cada uno (Trivial: recompensa y Reto diarios, deberes; Crucigramas: el del día, si toca cofre, los envíos por ver) y el último marcado. Con teclado, flechas e Intro.
+- **Ruta** `#/juegos`, a pantalla completa: «¿A qué jugamos hoy?», el mapa de juegos (docs/MAPA-JUEGOS.md).
 - **Cuándo sale** (`entryPath()`): al entrar con la contraseña, al registrarse (tras el código secreto) o recuperarla, y al abrir la aplicación con la sesión puesta y sin dirección (`#/`). `userHome` del router pasa a ser una función.
 - **Cuándo no**: con `volver`, un código pendiente, una invitación o cualquier dirección concreta (también `#/inicio`: **sigue siendo el Inicio del Trivial**), al recargar, y si solo hay un juego (apagado por el profe, sin contenido): directo a su inicio. Los invitados con código no la ven nunca.
 - **Tutorial**: el de ahora es del Trivial. Tras registrarse se va a `#/juegos`; la tarjeta del Trivial lleva a `#/tutorial` si no lo ha hecho, y de ahí a `#/inicio`. La primera vez en Crucigramas, tres pasos de Lumi sobre `barrio-01` (los pone la partida).
@@ -736,7 +736,6 @@ Se cargan con `useCss()`; además hace falta `/js/art/art.css`, como para cualqu
 | `CRU_ATLAS_CSS` | `atlas.js` | atlas, mapa y el matasellos de las postales |
 | `CRU_BOARD_CSS` | `tablero.js` | tablero, pista, ayudas, teclado, palabra secreta, `.cru-chapa` |
 | `CRU_DAILY_CSS` | `diario.js` | calendario, pasos hasta el cofre, postal de envío (pide también las tres anteriores) |
-| `CRU_PORTAL_CSS` | `portal.js` | el portal (no usa las otras) |
 
 ### Mapas (`mapas.js`)
 - `MAPS` (los veinte, en orden) y `mapInfo(id)` → `{ id, name, zones: [4 nombres], c: { fondo, fondo2, bandeja, tono, toque }, points: [[x %, y %] × 20] }`. `points[n - 1]` es el centro del nivel `n`. `MAP_SIZE` → `{ w: 2400, h: 1240, levels: 20, zones: 4 }`.
@@ -791,12 +790,6 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 - `dailyChestArt({ total, left, every, text })`: los pasos hasta el cofre. `left`: los que faltan (0: lo ha ganado hoy); `text`: lo mismo, dicho (`cofreDiario()` de `cruci-partida/textos.js`).
 - `sendCardArt({ map, title, friend: { name, avatar }, side, state, mine, theirs, gesture, note, rows, at, actions })`: `side` `from` (de parte de) o `to` (para); `state` como `status` de §6.7; `rows` y `at` son los de cada envío, para el crucigrama en miniatura (sin ellos sale uno de adorno). `miniCrosswordEl(rows, at)` da solo la miniatura; la usa la ventana de enviar.
 
-### Portal (`portal.js`)
-
-> La pantalla `#/juegos` ya no lo usa (docs/MAPA-JUEGOS.md). Queda para las muestras de `public/dev/`.
-`portalArt(games, { title, hello, onOpen(id) })`, con `games`: `{ id, name, line, pending: [{ icon, text }], last, soon, action }`. Con uno o dos, tarjetas grandes; con tres, tres columnas; con cuatro, dos por dos (en el móvil, con el dibujo al lado).
-Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sale el paquete de «Muy pronto». `gameArtEl(id)` da solo el dibujo.
-
 ### Arte de los gigantes y del nivel experto (25-dic, §13)
 - **Marcos** (`art/marcos-gigantes.js` y `art/marcos-ilustrados.js`): los veinte `style` de `shared/catalog.js`; los doce primeros van con `avatars.js` (`GIANT_FRAMES[style]`) y los ocho últimos están en `art/marcos-ilustrados.js`, que se baja al pintar el primero (mientras, un anillo de sus colores): la primera carga no crece. Lo que sobresale va por fuera del círculo de la cara: ninguno tapa a ningún avatar.
 - **El gigante de cada mapa** (`gigantes.js`, `CRU_GIANT_CSS`): un hito con las casillas en blanco, nunca con letras: quiosco de música, casa del árbol, carpa, tortuga, casa de muñecas, tarta, piano, caja fuerte, submarino, invernadero, jirafa y robot; en los ilustrados, trono, casa de jengibre, muñeco de nieve, depósito de agua, baúl, globo, caldero y espantapájaros. El dibujo está en `gigantes/<mapa>.js` (`silueta` y `hito(k)`) y se pide al pintarlo. En los ilustrados, `hito` es `foto(id, caja)` (`gigantes/piezas.js`) y la silueta se sacó de la transparencia de la imagen. `enElAire = true` (el globo) quita la sombra del suelo.
@@ -820,7 +813,7 @@ Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sal
   - Medido con 300 ms por paso: el gigante, de 3,0 a 1,4 s; el tablero, de nueve peticiones a una. Lo vigila `tests/integration/crucigramas-adelantar-navegador.test.js`.
 
 ### La muestra
-`/dev/crucigramas.html?ver=` `portal` (`&n=3`) · `atlas` (`&hechos=0…400`) · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
+`/dev/crucigramas.html?ver=` `atlas` (`&hechos=0…400`) · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
 En el tablero, desde la consola: `muestra.bien()`, `muestra.mal()`, `muestra.ayuda()` y `muestra.secreta()`.
 
 ## 12. Mensajes secretos (24-dic, decisión del dueño)
@@ -1326,7 +1319,7 @@ Lo único que falla es abrir un **mensaje secreto con fondo de un mapa nuevo**: 
 |---|---|
 | **Contrato** (hecho) | `shared/{crosswords,catalog,version}.js`, `server/{data/achievements,lib/crosswordContent,lib/messagePuzzle,services/crosswordMessages}.js`, `tools/crosswords/*`, `tools/validate-packs.mjs`, los textos de `views/`, los tests y este § |
 | **Escribir** (cuatro, dos mapas cada uno) | `content/crosswords/<mapa>.json` y `tools/crosswords/temas/<mapa>.json` de los suyos. `excepciones.json`, solo con `reservas.mjs` |
-| **Dibujos** | `public/js/art/crucigramas/{mapas,puntos,gigantes,experto,iconos,atlas,portal}.js`, `{estampa,imagen,vida}.js`, `mapas/<mapa>.js`, `gigantes/<mapa>.js`, `public/img/crucigramas/`, `art/marcos-{gigantes,ilustrados}.js`, `art/guias/{gorros,<guía>}.js`, `public/dev/*` y el apartado «Arte» |
+| **Dibujos** | `public/js/art/crucigramas/{mapas,puntos,gigantes,experto,iconos,atlas}.js`, `{estampa,imagen,vida}.js`, `mapas/<mapa>.js`, `gigantes/<mapa>.js`, `public/img/crucigramas/`, `art/marcos-{gigantes,ilustrados}.js`, `art/guias/{gorros,<guía>}.js`, `public/dev/*` y el apartado «Arte» |
 | **Quien une** | `content/crosswords.{puzzles,giants}.json` (con `build.mjs`), la foto de vistas y todos los tests |
 
 Un mapa montado sin sus dibujos rompe la pantalla de mapas: `tests/unit/crucigramas-pantallas.test.js` lo dice.

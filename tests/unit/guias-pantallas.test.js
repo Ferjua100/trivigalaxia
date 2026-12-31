@@ -27,7 +27,7 @@ test('ahí, también en las ilustraciones y en la tarjeta de pregunta', () => {
 
 test('donde se juega, el guía elegido y no Lumi a mano', () => {
   const juego = de('views/inicio', 'views/modos', 'views/partida', 'views/resultados', 'views/reto-diario', 'views/repaso', 'views/escalera/pausa', 'ui/trivia', 'ui/progress', 'ui/rewards', 'ui/resting',
-    'ui/cruci-board', 'art/crucigramas/tablero', 'art/crucigramas/atlas', 'art/crucigramas/portal', 'views/cruci-inicio', 'views/cruci-diario', 'views/cruci-envios', 'views/cruci-mensaje', 'views/cruci-online', 'views/cruci-cola',
+    'ui/cruci-board', 'art/crucigramas/tablero', 'art/crucigramas/atlas', 'views/cruci-inicio', 'views/cruci-diario', 'views/cruci-envios', 'views/cruci-mensaje', 'views/cruci-online', 'views/cruci-cola',
     'views/cruci-partida', 'views/cruci-sala/juego', 'views/cruci-sala/espera', 'views/cruci-sala/final', 'views/online', 'views/cola', 'views/sala/lobby', 'views/sala/juego', 'views/sala/final', 'views/amigos', 'online/gifts',
     'views/recompensa-diaria', 'views/misiones', 'views/logros', 'views/estadisticas', 'views/cofres', 'views/ruleta', 'views/tienda', 'views/niveles/comun', 'views/perfil', 'views/mis-clases/alumno',
     'views/viaje', 'views/viaje-sala/espera', 'views/viaje-sala/juego', 'views/viaje-sala/sucesos', 'views/viaje-sala/final', 'views/viaje-minis').filter((f) => f !== 'views/cruci-partida/tutorial.js');

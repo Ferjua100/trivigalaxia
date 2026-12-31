@@ -83,7 +83,7 @@ test('repartir a 19 con dos que faltan, solo con el teclado; entran, empieza, y 
   await page.locator('[data-k=empezar]').click();
   const words = await until(() => { const all = codes.map((c) => srv.room(c).engine.t.state).filter((s) => s?.card).map((s) => s.card.w); return all.length === 4 && all; }, 'empiezan las cuatro');
   await page.waitForFunction(() => document.querySelectorAll('.dib-vista canvas').length >= 4);
-  const leaks = async () => { const html = (await page.content()).toLowerCase(); return words.filter((w) => html.includes(w.toLowerCase())); };
+  const leaks = async () => { const html = (await page.content()).toLowerCase(); return words.filter((w) => new RegExp(`(?<!\\p{L})${w.toLowerCase()}(?!\\p{L})`, 'u').test(html)); };      // enteras: «diente» está dentro de «pendiente»
   assert.deepEqual(await leaks(), [], 'ni en el texto, ni en title, ni en aria-label');
   assert.deepEqual(await inside(page, '.dib-profe button'), []);
   await page.locator('.dib-profe__v').click();

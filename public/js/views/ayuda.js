@@ -327,7 +327,7 @@ export default async function ayuda(ctx) {
           puntos(
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
             [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
-            [b('Crucigramas'), `: se puede apagar el juego entero, y entonces al entrar se va directo a ${TRIVIA_NAME}, o solo sus partidas online.`],
+            [b('Crucigramas'), ': se puede apagar el juego entero, y entonces deja de salir al elegir juego, o solo sus partidas online.'],
             crucigramas ? [b('Mensajes escritos por los alumnos'), ': viene apagado. Al encenderlo, los amigos de una misma clase pueden mandarse mensajes cortos con sus palabras, y sus profes pueden leerlos. Cada alumno necesita antes ', b('el visto bueno de su profe'), ': se da en Mis clases, uno a uno o a todos, y quien entra después también lo espera. Todo lo demás de la clase funciona sin él.'] : null,
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],

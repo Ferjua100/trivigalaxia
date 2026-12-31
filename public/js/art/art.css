@@ -333,6 +333,7 @@
 .tga-lg9 { animation-delay: 0.495s, 2.26s; }
 .tga-lg10 { animation-delay: 0.550s, 2.40s; }
 .tga-lg11 { animation-delay: 0.605s, 2.54s; }
+.tga-logo { overflow: visible; }      /* la sombra de las letras asoma un pelo por debajo del dibujo */
 .tga-logo-star { transform-box: fill-box; transform-origin: 50% 50%; animation: tga-logo-star 2.2s ease-in-out infinite; }
 @keyframes tga-logo-star { 0%, 100% { transform: scale(0.92) rotate(-8deg); } 50% { transform: scale(1.16) rotate(10deg); } }
 .tga-logo-planet { transform-box: fill-box; transform-origin: 50% 50%; animation: tga-logo-planet 4.2s ease-in-out infinite; }

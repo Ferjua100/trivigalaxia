@@ -1,10 +1,11 @@
 // La pizarra «Repasamos juntos» (docs/DEBERES.md §13.5): lo que más se ha resistido, para verlo toda la clase a la vez. Parte 3. No guarda nada.
 // Se proyecta: aquí no viaja NI quién NI cuántos lo fallaron, ni el título de los deberes.
-import { bank, KIND_IDS, TABLES, trick } from '../../../shared/clasicos/calculo.js';
+import { bank, KIND_IDS, TABLES } from '../../../shared/clasicos/calculo.js';
 import { ASSIGNMENTS } from '../../../shared/assignments.js';
 import { errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
 import { reasonError } from '../groups/common.js';
+import { calcTrick } from './common.js';
 import { shownSays } from './insight.js';
 
 const EMPTY = { question: null, op: null, word: null, trick: '', steps: null, hasSimilar: false };
@@ -12,7 +13,7 @@ const EMPTY = { question: null, op: null, word: null, trick: '', steps: null, ha
 /** @param {object} ctx  @param {object} parts las demás piezas (services/assignments.js). Se usan al llamar, no al crear. */
 export function createBoard(ctx, parts) {
   const similarTo = (id) => ctx.services.assignments.similar(id, { exclude: [] });
-  const calcItem = (op) => ({ ...EMPTY, type: 'calc', op: { text: op.text, result: op.result, kind: op.kind, level: op.level, step: op.step, table: op.table ?? null }, trick: trick(op), steps: parts.calc.stepsOf(op), hasSimilar: true });
+  const calcItem = (op) => ({ ...EMPTY, type: 'calc', op: { text: op.text, result: op.result, kind: op.kind, level: op.level, step: op.step, table: op.table ?? null }, trick: calcTrick(op), steps: parts.calc.stepsOf(op), hasSimilar: true });
   const questionItem = (question, hasSimilar) => ({ ...EMPTY, type: 'question', question, trick: question.x ?? '', hasSimilar });
 
   /** De más a menos falladas, solo con 5 respuestas o más y 3 fallos o más; si se llega desde una frase, las suyas primero. @returns {{ groupId: number, items: object[] }} groupId: salir lleva a la clase */

@@ -1,5 +1,6 @@
 // «El Gran Viaje» en línea: los seis minijuegos dentro de una partida de verdad (servidor, sala y WebSocket), con el contenido de verdad.
-// Se juega muy deprisa. Lo que se vigila: que cada uno empieza, se puede jugar y acaba; que nada de lo que viaja mientras se juega trae la solución.
+// Se juega muy deprisa. Lo que se vigila: que cada uno empieza, se puede jugar y acaba; que nada de lo que viaja mientras se juega trae la solución; y que solo elige objeto
+// quien lo ha superado.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +50,7 @@ function robot(ws, seen) {
     if (game.phase === 'mini-objeto' && you.mini?.cards?.length > 1 && !you.mini.card) go('bd_card', { id: you.mini.cards[0] });
     else if (game.phase === 'turno' && mine) go('bd_roll');
     else if (game.phase === 'destino' && mine) go('bd_go', { to: game.now.options[0].id });
-    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(game.phase) && you.question && !you.question.taken && you.question.answer === null) {
+    else if (['pregunta', 'ballena-pregunta', 'ballena-segunda'].includes(game.phase) && (mine || game.turn === null) && you.question && !you.question.taken) {
       const { q } = you.question;
       go('bd_answer', { answer: q.t === 'truefalse' ? true : q.t === 'write' ? '3' : q.t === 'order' ? range(q.items.length) : q.t === 'match' ? range(q.left.length) : 0 });
     } else if (game.phase === 'solucion' && mine) go('bd_next');
@@ -76,6 +77,7 @@ test('los seis, en partidas de dos y de seis: empiezan, se juegan, acaban y no e
       const robotic = robot(ws, (mini, mine) => {
         (stages[mini.id] ??= new Set()).add(mini.stage);
         if (mini.stage === 'explica' || mini.stage === 'juega') assert.doesNotMatch(JSON.stringify([mini, mine]), /"(reveal|explanation|asks)"|"solution":(?!null)|"well":(?!null)/, `${mini.id} ${mini.stage}`);
+        if (mini.stage === 'objeto') assert.equal(Boolean(mine.cards), mine.well === true, `${mini.id}: elige quien lo ha superado, y nadie más`);
         if (mini.stage === 'solucion' && mine?.solution) for (const one of mine.solution) assert.ok(one.reveal && one.question.q && 'mine' in one, mini.id);
       });
       ws.ws.on('message', (data) => { const msg = JSON.parse(String(data)); if (msg.t === 'error') errors.push(`${msg.code}: ${msg.message}`); });
@@ -92,7 +94,7 @@ test('los seis, en partidas de dos y de seis: empiezan, se juegan, acaban y no e
       const mini = room.game?.mini;
       // aquí se juegan muchas más rondas que en una partida: sin esto, a veces se gastaban las preguntas de ordenar de sus tres planetas y «Todos en fila» ya no salía
       if (room.game?.phase === 'turno') room.game.asked.length = 0;
-      if (mini && mini.stage === 'objeto' && mini !== last) { last = mini; played.add(mini.id); if (left.includes(mini.id)) left.splice(left.indexOf(mini.id), 1); }
+      if (mini && mini.stage === 'solucion' && mini !== last) { last = mini; played.add(mini.id); if (left.includes(mini.id)) left.splice(left.indexOf(mini.id), 1); }
       if (room.phase === 'finished') { people[0].ws.send({ t: 'bd_again', rid: 'a' }); await new Promise((r) => setTimeout(r, 60)); people[0].ws.send({ t: 'bd_start', rid: 's2' }); }
       await new Promise((r) => setTimeout(r, 5));
     }
@@ -100,7 +102,7 @@ test('los seis, en partidas de dos y de seis: empiezan, se juegan, acaban y no e
     for (const p of people) { p.ws.send({ t: 'bd_room_leave', rid: 'l' }); await p.ws.close(); }
   }
   assert.deepEqual([...played].sort(), [...IDS].sort());
-  for (const id of IDS) for (const stage of ['explica', 'juega', 'solucion', 'objeto']) assert.ok(stages[id].has(stage), `${id}: ${stage}`);
+  for (const id of IDS) for (const stage of ['explica', 'juega', 'solucion']) assert.ok(stages[id].has(stage), `${id}: ${stage}`);
   const odd = errors.filter((text) => !/^(stale|wrong_phase|not_your_turn|rate_limited)/.test(text));
   assert.deepEqual([...new Set(odd)], []);
 });

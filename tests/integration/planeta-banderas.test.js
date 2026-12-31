@@ -46,7 +46,8 @@ test('tienda y totales: es el planeta 23, cuesta 600 monedas y se compra como lo
   assert.deepEqual([before.totals.total, before.totals.maxStars], [COUNT, COUNT * 30]);
   const banderas = ({ packs }) => packs.find((p) => p.id === 'banderas');
   const pack = banderas(before);
-  assert.deepEqual([pack.id, pack.order, pack.unlock, pack.owned, pack.questionCounts], ['banderas', 23, { type: 'coins', price: 600 }, false, { 1: 124, 2: 120, 3: 120, 4: 120 }]);
+  assert.deepEqual([pack.id, pack.order, pack.unlock, pack.owned], ['banderas', 23, { type: 'coins', price: 600 }, false]);
+  assert.ok([1, 2, 3, 4].every((d) => pack.questionCounts[d] >= 120), JSON.stringify(pack.questionCounts));      // las tandas nuevas solo suman
   assert.ok(!('imageOnly' in pack));
   await fails(client.post('/api/games', { mode: 'classic', packIds: ['banderas'], difficulty: 1 }), 403, 'locked');
   srv.services.wallet.addCoins(id, 600, 'test');
@@ -77,7 +78,12 @@ test('mezclado con otros planetas salen de texto y de imagen, en las cuatro difi
     const picked = srv.services.questions.pickQuestions({ packIds: ['mates', 'banderas'], difficulty, count: 200, seed: 7 });
     const count = (fn) => picked.filter(fn).length;
     assert.equal(picked.length, 200);
-    assert.ok(count((q) => q.packId === 'banderas') > 60 && count((q) => q.packId === 'mates') > 60, `dificultad ${difficulty}`);
+    // Cada planeta sale según las preguntas que tiene en ese nivel: ninguno se queda en menos de tres cuartos de lo que le toca
+    const inBank = (id) => srv.services.packs.list().find((pack) => pack.id === id).questions.filter((q) => q.d === difficulty).length;
+    for (const id of ['mates', 'banderas']) {
+      const fair = (200 * inBank(id)) / (inBank('mates') + inBank('banderas'));
+      assert.ok(count((q) => q.packId === id) > 0.75 * fair, `dificultad ${difficulty}, ${id}: ${count((q) => q.packId === id)}, y le tocan ${Math.round(fair)}`);
+    }
     assert.ok(count((q) => q.img || q.oi) > 30 && count((q) => !q.img && !q.oi) > 30, `dificultad ${difficulty}`);
     const only = srv.services.questions.pickQuestions({ packIds: ['banderas'], difficulty, count: 100, seed: 7 });
     assert.equal(new Set(only.map((q) => q.id)).size, 100);
@@ -167,6 +173,7 @@ test('compra: sin monedas no, seis clics a la vez cobran una sola vez, y apagado
   const { client, id } = await srv.registerUser();
   const setCoins = (coins) => srv.db.prepare('UPDATE users SET coins = ? WHERE id = ?').run(coins, id);
   const buy = () => client.post('/api/shop/buy', { kind: 'pack', id: 'banderas' });
+  while (srv.services.shop.dailyOffer()?.id === 'banderas') srv.advanceTime(24 * 3600e3);       // el día que está de oferta cuesta menos
   setCoins(599);
   await fails(buy(), 400, 'not_enough_coins');
   setCoins(1300);

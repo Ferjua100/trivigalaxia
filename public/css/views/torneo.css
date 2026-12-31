@@ -123,9 +123,9 @@
 .tor-duelo-sitio::before { content: ''; position: fixed; inset: 0; z-index: 0; background: rgba(4, 6, 24, 0); pointer-events: none; transition: background var(--t-slow) var(--e-out); }
 .tor-duelo-sitio.is-last::before { background: rgba(4, 6, 24, .6); } .tor-duelo-sitio.is-tie::before { background: radial-gradient(80% 60% at 50% 45%, rgba(185, 118, 10, .75), transparent); }
 .tor-duelo-sitio > .tor-duelo { position: relative; z-index: 1; }
-.tor-duelo .gplay__stage.gplay__stage { align-items: center; padding-top: 1rem; }
+.tor-duelo .gplay__stage.gplay__stage { align-items: center; padding-top: min(1rem, var(--g-top, 1rem)); }
 .tor-duelo .gplay__bottom.gplay__bottom { min-height: 0; }
-.tor-duelo:not(.has-format, .has-media) .gplay__stage.gplay__stage { padding-bottom: .8rem; }
+.tor-duelo:not(.has-format, .has-media) .gplay__stage.gplay__stage { padding-bottom: var(--g-low, .8rem); }
 .tor-hud { position: relative; z-index: 3; }
 .tor-finh { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0; padding: .4rem .6rem .1rem; background: #14184A; color: var(--ch); font: 700 1.05rem/1.2 var(--font-display); } .tor-finh svg { width: 1.5rem; height: 1.5rem; }
 .tor-emp { position: relative; z-index: 4; width: max-content; margin: -.7rem auto -.6rem; padding: .2rem 1.2rem; border-radius: 99px; background: var(--tor-oro); color: #4A2B00; font: 700 1.1rem/1.3 var(--font-display); }
@@ -133,7 +133,7 @@
 .tor-hudp, .tor-gradam { padding: .5rem .8rem .3rem; border-radius: 0 0 var(--r-xl) var(--r-xl); background: linear-gradient(180deg, #4A3FB0, #1D2166); box-shadow: 0 .25rem 1rem rgba(3, 5, 25, .4); }
 .tor-hudp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .6rem; } .tor-hudp__t b { display: block; color: var(--tor-oro); font: 700 1.15rem/1.15 var(--font-display); } .tor-hudp__t span { font-size: .92rem; line-height: 1.2; }
 .tor-hudp > svg { grid-column: 1 / -1; width: 100%; max-width: 30rem; height: auto; max-height: 6.4rem; margin: -.5rem auto 0; }
-.tor-gradam__t { display: flex; align-items: center; gap: .6rem; } .tor-gradam__t > svg { flex: none; width: 2.3rem; height: 2.3rem; } .tor-gradam__t b { display: block; font: 700 1.2rem/1.1 var(--font-display); } .tor-gradam__t span { font-size: .95rem; line-height: 1.2; } .tor-gradam__r { margin-left: auto; }
+.tor-gradam__t { display: flex; align-items: center; gap: .6rem; } .tor-gradam__t > svg { flex: none; width: 2.3rem; height: 2.3rem; } .tor-gradam__t b { display: block; font: 700 1.2rem/1.1 var(--font-display); } .tor-gradam__t > div:not(.tor-gradam__r) span { font-size: .95rem; line-height: 1.2; } .tor-gradam__r { margin-left: auto; }
 .tor-gradam__b { height: .7rem; margin: .35rem 0 .4rem; border-radius: 99px; background: rgba(3, 5, 25, .55); overflow: hidden; } .tor-gradam__b i { display: block; width: calc(var(--bar) * 100%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #FFE08A, var(--tor-oro)); transition: width .8s var(--e-out); }
 .tor-gradam ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .8rem; margin: 0; padding: 0; list-style: none; } .tor-gradam li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); align-items: center; gap: .4rem; } .tor-gradam li > svg { width: 1.5rem; height: 1.5rem; } .tor-gradam__caras { display: flex; gap: .2rem; } .tor-gradam__caras .tor-cara { width: 1.7rem; }
 .tor-duenno { padding: .2rem .7rem; border-radius: 99px; background: var(--surface-2); font: 700 .9rem/1.25 var(--font-display); } .tor-duenno.is-mine { background: var(--la-lo); color: #fff; } .tor-duenno.is-theirs { background: var(--lb-lo); color: #fff; }
@@ -150,6 +150,7 @@
 .tor-duelo.is-snug :is(.fmt--order, .fmt--match) .fmt__hint { display: none; } .tor-duelo.gplay.has-format.is-snug .gplay__stage { padding-top: .6rem; }
 .tor-duelo.is-snug .gplay__bottom:not(:has(.sala-tray)):has(.tor-duelo__dice[hidden]) .is-asking { width: 0; height: 0; overflow: visible; margin: 0; } .tor-duelo.is-snug .gplay__bottom:not(:has(.sala-tray)):has(.tor-duelo__dice[hidden]) .is-asking > .btn--icon { position: absolute; left: 0; bottom: .9rem; }
 .tor-duelo.is-snug .is-asking:has(.tor-duelo__dice[hidden]):not(:has(.sala-tray))::after { content: none; }
+@media (min-width: 56rem) { .tor-duelo.is-snug:is(.is-hands, [data-format='tap']) .gplay__bottom:not(:has(.sala-tray)):has(.tor-duelo__dice[hidden]) .is-asking { width: 100%; height: auto; } .tor-duelo.is-snug:is(.is-hands, [data-format='tap']) .gplay__bottom:not(:has(.sala-tray)):has(.tor-duelo__dice[hidden]) .is-asking > .btn--icon { position: static; } }      /* con «Comprobar» en la columna de la pregunta: debajo */
 @media (max-width: 47.49em) { .tor-duelo.is-snug .gplay__bottom:not(:has(.sala-tray)):has(.tor-duelo__dice[hidden]) .fmt__actions { padding-left: 3.1rem; } }
 .tor-duelo__pie.is-empty { visibility: hidden; } .tor-duelo__pie.is-empty .sala-tray { visibility: visible; }
 .tor-duelo__pie.is-asking > .sala-tray { margin-left: auto; }
@@ -260,7 +261,7 @@
 .tor-mia h1 { position: relative; color: var(--tor-oro); font-size: 2.2rem; line-height: 1.1; text-wrap: balance; } .tor-mia > p:not(.tor-nota) { font: 600 1.2rem/1.3 var(--font-display); } .tor-mia .tor-mia__ojo { padding: .45rem 1.2rem; border-radius: 1.4rem; background: var(--ok-lo); color: #fff; }
 
 /* ───── lo que te llevas ───── */
-.tor-res { align-items: center; text-align: center; gap: .6rem; overflow: hidden; } .tor-res > :not(.tor-confeti) { position: relative; z-index: 1; } .tor-res > .tor-confeti { position: fixed; z-index: 0; }
+.tor-res { align-items: center; text-align: center; gap: .6rem; overflow: clip; } .tor-res > :not(.tor-confeti) { position: relative; z-index: 1; } .tor-res > .tor-confeti { position: fixed; z-index: 0; }
 .tor-res__top { display: flex; justify-content: center; align-items: flex-end; margin-top: auto; } .tor-res__top > .tor-cara { width: min(8rem, 16dvh); } .tor-res__copa { width: min(8.6rem, 18dvh); } .tor-res__copa svg { display: block; width: 100%; height: auto; } .tor-res__copa + .tor-cara { width: min(6.6rem, 13dvh); margin-left: -1.4rem; } .tor-res__guia { width: min(5rem, 10dvh); margin-left: -1.2rem; }
 .tor-res h1 { max-width: 100%; font-size: 1.8rem; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .tor-res__est { display: grid; grid-template-columns: 7.8rem minmax(0, 1fr); align-items: center; gap: .9rem; width: 100%; text-align: left; } .tor-res__est .tor-estampa { transform: rotate(-3deg); } .tor-res__est h2 { font: 600 1.2rem/1.2 var(--font-display); } .tor-res__est p { color: var(--text-dim); font-size: .98rem; line-height: 1.25; }
@@ -337,8 +338,12 @@
 /* portátil bajo (1366×768) */
 @media (min-width: 47.5em) and (max-height: 50em) {
   .tor-esp { gap: .8rem; padding-block: 1rem; }
-  .tor-res { gap: .55rem; padding-block: .6rem; } .tor-res h1 { font-size: 2.1rem; } .tor-res__top > .tor-cara { width: 5.2rem; } .tor-res__est { grid-template-columns: 9rem minmax(0, 1fr); } .tor-res__casa { padding: .7rem 1rem; } .tor-pie--res > .btn { --btn-h: 3.4rem; }
-  .is-bridge.is-reveal .tor-hudp { grid-template-columns: minmax(0, 1fr) 14rem auto; } .is-bridge.is-reveal .tor-hudp > svg { grid-column: 2; grid-row: 1; margin: 0; max-height: 4.2rem; }
+  .tor-camino__t { font-size: 18px; } .tor-camino__t.is-now { font-size: 19px; } .tor-camino__n { font-size: 18px; }      /* el dibujo se encoge por el alto: con 13 se quedaba en 8 px */
+  .is-bridge .tor-hudp { grid-template-columns: minmax(0, 1fr) 14rem auto; padding-block: .25rem; } .is-bridge .tor-hudp > svg { grid-column: 2; grid-row: 1; margin: 0; max-height: 4.2rem; }
+  .tor-duelo .tor-marcador { padding-block: .3rem .35rem; row-gap: .1rem; }
+  .tor-toca__copa { width: 21dvh; } .tor-toca h1 { font-size: 2.6rem; } .tor-toca__con { margin-top: .4rem; padding: .5rem .6rem; } .tor-toca__con h2 { margin-bottom: .3rem; }
+  /* el botón de cada pantalla, siempre a la vista */
+  .tor-esp:has(.tor-codigo) > .tor-pie, .tor-res > .tor-pie--res, .tor-ami > .tor-pie { position: sticky; bottom: .3rem; z-index: 5; padding: .25rem; border-radius: var(--r-xl); background: rgba(11, 16, 48, .92); } .tor-pie > .btn--xl { --btn-h: 3.4rem; }
   .is-reveal .tor-duelo .gplay__stage.gplay__stage { padding-block: .4rem; } .is-reveal .tor-duelo :is(.gplay__col, .sala-play) { gap: .6rem; } .is-reveal .tor-duelo .gplay__bottom { gap: .3rem; padding-bottom: .4rem; } .is-reveal .tor-duelo__pie { padding-block: .2rem; } .is-reveal .tor-duelo__pie .btn { --btn-h: 3.3rem; }
 }
 /* tableta de pie: con Cazaluces encima de los ánimos, todo más junto; si la pregunta lleva dibujo, el camino espera a la siguiente */
@@ -350,6 +355,25 @@
   .tor-tira { grid-area: tira; } .tor-entre__h { grid-area: cab; } .tor-entre__camino { grid-area: camino; } .tor-extra { grid-area: extra; } .tor-entre__dice { grid-area: dice; } .tor-grada { grid-area: grada; } .tor-entre__pie { grid-area: animo; margin: 0; }
   .tor-res { max-width: 56rem; gap: .7rem; padding-block: 1rem; } .tor-res__est { grid-template-columns: 10.5rem minmax(0, 1fr); }
   .tor-ami { max-width: 72rem; } .tor-ami__cuerpo { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.6rem; margin-block: auto; } .tor-ami__campos { gap: 1.1rem; } .tor-ami__copas > span:not(.tor-rayos) { width: 30%; } .tor-ami > .tor-pie { width: 34rem; max-width: 100%; margin: 0 auto auto; }
+}
+/* portátil del cole: la espera con amigos, en dos columnas; lo que te llevas y crear, más juntos */
+@media (min-width: 60em) and (max-height: 50em) {
+  .tor-esp:has(.tor-codigo) { max-width: 72rem; display: grid; grid-template: 'cab codigo' auto 'sala saludo' auto 'sala dice' 1fr 'sala ya' auto 'pie pie' auto / minmax(0, 1fr) minmax(0, 1.15fr); gap: .8rem 1.6rem; padding-block: .6rem; }
+  .tor-esp__sala li > span:not(.tor-cara) { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }
+  .tor-esp > .tor-barra { grid-area: cab; } .tor-esp > .tor-codigo { grid-area: codigo; } .tor-esp > .tor-esp__sala { grid-area: sala; } .tor-esp > .tor-esp__saludo { grid-area: saludo; } .tor-esp > .tor-esp__dice { grid-area: dice; align-self: start; } .tor-esp > .tor-ya { grid-area: ya; } .tor-esp > .tor-pie { grid-area: pie; }
+  .tor-esp > .tor-esp__saludo .tor-saludos { grid-template-columns: 1fr 1fr; }
+  .tor-esp .tor-codigo__fichas > span { width: 2.3rem; height: 2.7rem; font-size: 1.7rem; } .tor-esp .tor-codigo__b { flex: 1 1 15rem; }
+  .tor-res { gap: .45rem; padding-block: .5rem; } .tor-res h1 { font-size: 1.9rem; } .tor-res__top > .tor-cara { width: 4.6rem; } .tor-res__est { grid-template-columns: 8rem minmax(0, 1fr); } .tor-res__casa { padding: .5rem 1rem; } .tor-pie--res > .btn { width: auto; --btn-h: 3.2rem; }
+  .tor-ami { gap: .5rem; padding-block: .5rem; } .tor-ami__campos { gap: .7rem; }
+  .tor-mira { max-width: 72rem; } .tor-mira__q:has(> .tor-mira__p) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 1.2rem; }
+}
+/* y en los más bajos (585 y 600 px), que no se quede fuera el último renglón */
+@media (min-width: 47.5em) and (max-height: 40em) {
+  .tor-luz { gap: .5rem; } .tor-luz__yo { width: 20dvh; } .tor-luz .tor-saludos button { min-height: 2.75rem; }
+  .tor-como { gap: .5rem; } .tor-como ol { gap: .55rem; } .tor-como h1 { font-size: 1.9rem; } .tor-como li { padding-block: .55rem; }
+  .tor-gran { gap: .5rem; } .tor-gran h1 { font-size: 2.6rem; } .tor-gran li { padding-block: .45rem; }
+  .tor-sera { gap: .4rem; } .tor-sera__c svg { max-height: 26dvh; } .tor-sera h1 { font-size: 1.7rem; }
+  .tor-res__copa { width: 11dvh; } .tor-res > .tor-res__top > .tor-cara { width: 3.6rem; } .tor-res__guia { width: 2.8rem; }
 }
 @media (min-width: 60em) and (max-height: 50em) { .tor-entre { gap: .6rem 1.3rem; padding-block: .6rem; } .tor-entre.has-extra .tor-entre__camino .tor-camino { max-height: 8.5rem; } .tor-entre.has-extra .tor-grada ul { max-height: 19rem; } .tor-extra { gap: .4rem; } }
 @media (min-width: 60em) and (max-height: 50em) { .tor-entre.has-extra:has(.tor-extra__pic) { grid-template: 'tira tira' auto 'cab cab' auto 'extra grada' 1fr 'extra animo' auto / minmax(0, 1.15fr) minmax(0, 1fr); } .tor-entre.has-extra:has(.tor-extra__pic) .tor-entre__camino { display: none; } }      /* con dibujo, el camino espera a la siguiente */

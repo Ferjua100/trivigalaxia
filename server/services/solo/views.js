@@ -7,6 +7,9 @@ import { toIso } from '../../lib/dates.js';
 import { canWalk } from './ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
 
+/** El id de verdad de una pregunta: en el repaso de los deberes lleva uno que solo vale allí. null: una cuenta o una palabra. */
+export const realIdOf = ({ homework }, id) => (homework?.review ? homework.items[id]?.question ?? null : id);
+
 /** null en el Repaso de siempre, si la pregunta es de unos deberes nuevos (assignments/play.js, hushed): ahí no se dice la dificultad. */
 const shownD = (q) => (q.hushed ? null : q.d);
 
@@ -19,7 +22,7 @@ const shownD = (q) => (q.hushed ? null : q.d);
 export function lastQuestionView(state, getQuestion, questions) {
   const entry = state.answers.at(-1);
   const q = entry ? getQuestion(entry.id) : null;
-  if (!q) return null;
+  if (!q || isReplaced(entry, q, questions)) return null;
   return {
     number: entry.index + 1, id: q.id, packId: q.packId, d: shownD(q), t: q.t, q: q.q, ...questions.face(q, entry.order, { solved: true }),
     // Escalera estelar: las respuestas que tacharon sus comodines, para repintarla igual en otro dispositivo
@@ -163,18 +166,21 @@ export function gameView(state, now, inventory, extra = {}) {
 /** Tipo de una pregunta contestada, aunque ya no exista. Las respuestas guardadas antes de los formatos nuevos no lo llevan. */
 const typeOf = (entry, q) => q?.t ?? entry.t ?? (entry.order ? 'multiple' : 'truefalse');
 export const shareOf = (entry) => entry.share ?? (entry.correct ? 1 : 0);
+/** Una actualización ha puesto otra pregunta en ese id: con la de ahora, lo que se contestó no se entendería. */
+const isReplaced = (entry, q, questions) => Boolean(q) && !questions.fitsKey(q, { t: typeOf(entry), order: entry.order, correct: entry.correctAnswer });
 
 /**
  * Lista de preguntas ya contestadas para la pantalla de repaso del final (aquí SÍ va la respuesta
- * correcta: todas están ya respondidas).
+ * correcta: todas están ya respondidas). Las que una actualización ha cambiado por otras a media partida no salen.
  * @param {import('../soloEngine.js').SoloState} state
  * @param {(id: string) => object|null} getQuestion
  * @param {object} questions
  */
 export function answersView(state, getQuestion, questions) {
-  return state.answers.map((entry) => {
+  return state.answers.flatMap((entry) => {
     const q = getQuestion(entry.id);
-    return {
+    if (isReplaced(entry, q, questions)) return [];
+    return [{
       number: entry.index + 1,
       id: entry.id,
       packId: entry.packId,
@@ -189,12 +195,13 @@ export function answersView(state, getQuestion, questions) {
       timedOut: entry.timedOut,
       correctAnswer: entry.correctAnswer,
       explanation: q?.x ?? '',
+      ...(q && questions.reportFields(q, realIdOf(state, q.id))),
       ms: entry.ms,
       points: entry.points,
       // cómo se llaman los sitios del mapa (la que valía y la tocada), o con qué se explica el fallo al poner el reloj y al pagar
       ...((q?.t === 'tap' || isHands(q)) && { texts: questions.solvedTexts(q, entry.order, [entry.answer]) }),
       powerup: entry.powerup,
       secondChance: entry.secondChance,
-    };
+    }];
   });
 }

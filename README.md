@@ -1,7 +1,7 @@
 # TriviGalaxia
 
 **Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **tres juegos**: el **Trivial**
-(26 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
+(28 planetas), los **Crucigramas** (20 mundos) y los **Clásicos** (juegos de mesa en línea). En el Trivial, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 
@@ -14,7 +14,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 26 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 28 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **Torneos**: duelos de uno contra uno a la vez, tres copas y una gran final en la que contestan todos, con la clase entera (de 4 a 40, dirigido desde la pizarra)
   o entre 4 y 16 amigos con un código. Nadie queda eliminado y en ningún sitio sale quién va último. Contrato: `docs/TORNEO.md`.
@@ -22,7 +22,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
   seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
 - **Crucigramas, un segundo juego con la misma cuenta**: al entrar se elige a qué jugar. Se escriben las palabras de cada pista y una columna
-  dorada descubre la palabra secreta. Hay **20 mundos con 20 crucigramas cada uno** (400), **uno nuevo cada día** con su racha y su calendario,
+  dorada descubre la palabra secreta. Hay **20 mundos con 20 crucigramas cada uno** (400), **uno nuevo cada día** con su cofre y su calendario,
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Al completar un mapa se abren su **crucigrama gigante**
   (dos hojas, una frase en la columna y un marco de premio) y su **nivel experto** (las mismas palabras con pistas más difíciles, sin ayudas y
@@ -32,21 +32,16 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
   El segundo es el **Ajedrez** de siempre, de dos en dos y entre dos aparatos: con reloj o sin él, con ayudas o como en un torneo, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos.
-- **26 planetas** y **16.132 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad (y 190 más
-  en Mates y Lengua, para los contenidos con pocas), y además 2.616 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
-  relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
-  imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que se contesta **tocando
-  el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
-  precios, cambios y ahorro). Y en todos, 84 más (115 en Mates, 114 en Lengua y 80 en Brújula, Tictac y Hucha; 2.233) de **unir
-  parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En Tictac y en Hucha hay 200 más en las que
-  se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 15 planetas hay además 493
-  **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
+- **28 planetas** y **27.764 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
+  muchas **con un dibujo**; de **unir parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada; de **tocar el mapa** (Planeta Atlas y
+  Planeta Brújula); de contestar **haciendo**, poniendo el reloj o pagando con monedas (Planeta Tictac y Planeta Hucha); y **con sonido** (voces en inglés, música,
+  animales…): el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Al mezclar planetas, sale el mismo número de preguntas de cada uno.
   Dificultades: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º),
   además de la dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con
   una explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
-  Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (39 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
+  Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (81 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
   y llevar sonido (uno del juego, la voz del profe o un archivo suyo).
 - **Deberes**: el docente los manda en tres toques (preguntas, cálculo, crucigramas, también con sus propias palabras, o los fallos de cada cual), iguales para toda la clase o a medida sin que se note, y
   ve qué se les resiste, con refuerzo, repaso en la pizarra e informe para tutoría. El alumno sigue un camino de islas con un cofre al final. «Deberes que salen solos» y «El globo de la clase» vienen apagados y
@@ -393,8 +388,8 @@ El `id` va en minúsculas, sin espacios ni tildes (por ejemplo `volcanes`).
 
 Reglas que comprueba el validador:
 
-- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4), del 001 al 100. Si luego hacen falta más de texto (en Mates y Lengua, para
-  los contenidos con pocas), van en el mismo archivo desde el 601, sin tope.
+- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4), del 001 al 100. Las demás de texto (las llevan casi todos los planetas) van en el
+  mismo archivo desde el 601, sin tope.
 - En cada dificultad, **entre el 12 y el 28 %** son de verdadero o falso (de 100: entre 12 y 28),
   mezclando verdaderas y falsas.
 - Sin preguntas repetidas, sin opciones repetidas y sin «todas las anteriores» o «ninguna de las
@@ -430,7 +425,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 27, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 29, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }
@@ -451,7 +446,7 @@ Añade un elemento a la lista `packs`:
 | `{ "type": "gems", "price": 40 }` | se compra con gemas |
 | `{ "type": "level", "value": 8 }` | al llegar a ese nivel |
 | `{ "type": "stars", "value": 60 }` | al reunir esas estrellas de Campaña |
-| `{ "type": "streak", "value": 7 }` | al entrar esos días seguidos |
+| `{ "type": "streak", "value": 7 }` | al haber venido esos días, seguidos o no |
 | `{ "type": "achievement", "value": "<id del logro>" }` | al conseguir ese logro |
 
 ### 3. Validar y probar

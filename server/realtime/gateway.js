@@ -14,6 +14,7 @@
 //   - ?formats=N en la dirección: qué formatos nuevos sabe enseñar el cliente (shared/formats.js). 1 = unir, ordenar y escribir
 //     (docs/FORMATOS.md §4); 2 = además, tocar el mapa (docs/MAPAS.md §9); 3 = además, poner el reloj y pagar (docs/HACER.md §11).
 //   - ?sounds=1: sabe reproducir las preguntas con sonido y el jugador las quiere; ?sounds=0: sabe, pero no las quiere (docs/SONIDO.md §3).
+//   - ?ajedrez=N: sabe enseñar el torneo de ajedrez (docs/TORNEO-AJEDREZ.md §11). Sin él, `client_outdated` al entrar en uno, y no recibe sus avisos.
 //   - ?torneo=N: sabe enseñar el modo torneo. A estas se les pregunta cada 5 s, y a los 10 sin señales se avisa con onMute (docs/TORNEO.md §9).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).
@@ -72,6 +73,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {number} board              qué versión de «El Gran Viaje» sabe enseñar (?board=1); 0 = ninguna (docs/TABLERO-ONLINE.md §4.1)
  * @property {number} tables             qué versión de las mesas de «Clásicos» sabe enseñar (?mesas=1); 0 = ninguna (docs/CLASICOS.md §15)
  * @property {number} tournament         qué versión del modo torneo sabe enseñar (?torneo=1); 0 = ninguna (docs/TORNEO.md §9.2)
+ * @property {number} chessTournament    qué versión del torneo de ajedrez sabe enseñar (?ajedrez=1); 0 = ninguna (docs/TORNEO-AJEDREZ.md §11)
  * @property {boolean} muted              lleva un rato sin dar señales (solo se mira con ?torneo=N); la conexión sigue abierta
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
  * @property {(msg: object) => boolean} send   envía un mensaje JSON; false si la conexión ya no está abierta
@@ -236,7 +238,7 @@ export function createGateway(ctx) {
       sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
-      ...capabilities, // formats, sounds, knowsSounds, board, tables, tournament
+      ...capabilities, // formats, sounds, knowsSounds, board, tables, tournament, chessTournament
       data: {},
       alive: true,
       muted: false,
@@ -347,7 +349,7 @@ export function createGateway(ctx) {
 
   const versionOf = (value) => (/^[1-9]\d{0,3}$/.test(value ?? '') ? Number(value) : 0);
   /** Lo que el cliente dice que sabe enseñar. */
-  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: versionOf(query.get('board')), tables: versionOf(query.get('mesas')), tournament: versionOf(query.get('torneo')) });
+  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')), board: versionOf(query.get('board')), tables: versionOf(query.get('mesas')), tournament: versionOf(query.get('torneo')), chessTournament: versionOf(query.get('ajedrez')) });
 
   function handleUpgrade(req, socket, head) {
     let url;

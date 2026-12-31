@@ -37,7 +37,7 @@ export function monthArtEl(month) {
 
 /**
  * Calendario del mes, como un taco de pared.
- * @param {{ today: string, month: string, days: Array<{ day, map, stars, onTime, started }>, streak?: { current, best }, prev?: string|null, next?: string|null }} data   la respuesta de GET /api/crosswords/daily
+ * @param {{ today: string, month: string, days: Array<{ day, map, stars, onTime, started }>, prev?: string|null, next?: string|null }} data   la respuesta de GET /api/crosswords/daily
  * @param {{ onOpen?: (day) => void, onMonth?: (month) => void }} [o]
  */
 export function calendarArt(data, { onOpen, onMonth } = {}) {
@@ -62,13 +62,13 @@ export function calendarArt(data, { onOpen, onMonth } = {}) {
     h('p.cru-mes__pie', h('b', `${hechos} de ${total}`), ' este mes'));
 }
 
-/** Tira de la racha del diario: los siete pasos hasta el cofre. */
-export function streakArt({ current = 0, best = 0, nextChestIn = 0, every = 7 }) {
-  const hecho = every - nextChestIn;
-  return h('section.cru-racha', { aria: { label: `Racha de ${current} ${current === 1 ? 'día' : 'días'}. Tu mejor racha: ${best}. ${nextChestIn === 1 ? 'Falta 1 día' : `Faltan ${nextChestIn} días`} para el cofre` } },
-    h('div.cru-racha__llama', { aria: { hidden: 'true' } }, icon('racha', { size: null }), h('b', String(current))),
-    h('div.cru-racha__texto', h('b', current === 1 ? '1 día seguido' : `${current} días seguidos`), h('span', `Tu mejor racha: ${best}`)),
-    h('div.cru-racha__pasos', { aria: { hidden: 'true' } }, Array.from({ length: every }, (_, i) => h('span', { class: { 'es-hecho': i < hecho, 'es-cofre': i === every - 1 } }, i === every - 1 ? icon('cofre-plata', { size: null }) : ''))));
+/** Los pasos hasta el cofre del diario. `total`: los que ha hecho en su día · `left`: los que faltan (0: lo ha ganado hoy) · `text`: lo mismo, dicho. */
+export function dailyChestArt({ total = 0, left = 7, every = 7, text }) {
+  const hecho = every - left;
+  return h('section.cru-pasos',
+    h('div.cru-pasos__dibujo', { aria: { hidden: 'true' } }, icon('calendario', { size: null })),
+    h('div.cru-pasos__texto', h('b', total ? `${total} ${total === 1 ? 'crucigrama' : 'crucigramas'} del día` : '¡A por el primero!'), h('span', text)),
+    h('div.cru-pasos__fila', { aria: { hidden: 'true' } }, Array.from({ length: every }, (_, i) => h('span', { class: { 'es-hecho': i < hecho, 'es-cofre': i === every - 1 } }, i === every - 1 ? icon('cofre-plata', { size: null }) : ''))));
 }
 
 /** Un crucigrama en miniatura. @param {number[]} rows largo de cada fila @param {number[]} at casilla de cada fila que cae en la columna secreta */

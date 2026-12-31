@@ -44,6 +44,7 @@ import { perchGuide } from '/js/ui/guides.js';
 import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { introFor, cheer, cheerWrong, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
@@ -762,7 +763,7 @@ export default async function partida(ctx) {
   /** La explicación; tras fallar una cuenta de los deberes, además, los bloques y los pasos (§15.4). */
   function explain(r, q) {
     const again = G.assignment?.review && !r.correct, steps = isDbr() && !r.correct ? Truco(r.steps) : null;
-    ui.card.showExplanation(steps ? null : r.explanation, { correct: r.correct, title: again ? DT.FIX_WRONG : G.assignment?.review ? DT.FIX_RIGHT : explainTitle(r, q, { calm: isHw() }), say: r.say });
+    ui.card.showExplanation(steps ? null : r.explanation, { correct: r.correct, title: again ? DT.FIX_WRONG : G.assignment?.review ? DT.FIX_RIGHT : explainTitle(r, q, { calm: isHw() }), say: r.say, report: isTA() ? null : ReportButton({ ctx, questionId: r.reportId ?? q.id, packId: q.packId, rev: r.reportRev }) });
     if (steps) ui.card.querySelector('.qcard__explain')?.append(h('div.partida-truco', h('p.partida-truco__op', q.q, ' = ', h('b', String(r.correctAnswer ?? ''))), steps));
   }
 
@@ -785,13 +786,18 @@ export default async function partida(ctx) {
     root.classList.add('is-next');
     fx.popIn(ui.nextBtn, { duration: 380 });
     ui.nextBtn.focus({ preventScroll: true });
-    // Si la explicación empuja el botón fuera de la pantalla (portátil con texto grande), se acerca solo lo justo.
+    // Lo corregido se tiene que ver: cuál era la buena, por qué, y «Siguiente». Casi siempre cabe, porque la pantalla se recoge sola (css/hub.css,
+    // «Pantallas bajas»); si aun así no, baja lo justo: hasta el botón o, si va pegado abajo, hasta que no tape la buena ni la explicación.
     requestAnimationFrame(() => {
       const bottom = ui?.nextBtn.parentElement;
       if (!bottom || ui.nextBtn.hidden) return;
+      ui.layout.fit();
       root.classList.toggle('is-long', document.documentElement.scrollHeight > window.innerHeight + 8);   // el velo tras el botón solo hace falta si hay que desplazarse
-      if (getComputedStyle(bottom).position === 'sticky') return;
-      const over = ui.nextBtn.getBoundingClientRect().bottom + 12 - window.innerHeight;
+      const box = (node) => node.getBoundingClientRect(), stuck = getComputedStyle(bottom).position === 'sticky';
+      const shown = stuck ? [...root.querySelectorAll('.answer.is-correct, .qcard__explain:not([hidden])')] : [ui.nextBtn];
+      // Una respuesta con dibujo aún viene deslizándose a su sitio (ui/picture.js, glide): cuenta dónde va a quedar, no dónde se pinta en ese instante
+      const rest = (node) => { let y = node.offsetHeight - window.scrollY; for (let n = node; n; n = n.offsetParent) y += n.offsetTop; return y; };
+      const over = Math.max(0, ...shown.map((node) => (stuck ? rest(node) : box(node).bottom))) - (stuck ? box(bottom).top - 10 : window.innerHeight - 12);      // lo oculto mide 0
       if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
   }
@@ -872,7 +878,7 @@ export default async function partida(ctx) {
       ui.layout.setMedia(null);
       ui.card.setQuestion({ text: isDbr() ? DT.resumeText(G.assignment) : '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
       ui.answers.hidden = true; ui.fmt.actions.hidden = true; ui.grid.lock();
-      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say });
+      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say, report: isTA() ? null : ReportButton({ ctx, questionId: r.reportId ?? r.questionId, rev: r.reportRev }) });
     }
     refreshPowerups();
     showNext(false);

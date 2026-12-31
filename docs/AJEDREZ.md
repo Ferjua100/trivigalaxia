@@ -314,6 +314,7 @@ Quien no tiene permiso para jugar en línea sí puede hacer lecciones y retos: n
 Texto del panel: «Ajedrez — encendido: partidas de dos con código, lecciones y retos. Apagado: no se pueden crear partidas; las empezadas terminan.»
 
 ### 10.2 Seguimiento
+**Única excepción, el torneo de clase** (`docs/TORNEO-AJEDREZ.md` §9.2): el docente que lo monta ve las mesas, los resultados y los puntos de **ese** torneo, durante y después, en Mis clases › Torneos. Se dice al alumnado en el aviso de Mis clases. Seguimiento sigue igual.
 Un apartado «Ajedrez», solo si hay datos. Por alumno, **por orden alfabético**: lecciones (de 12), retos de mate (de 30), de cómetela (de 30) y partidas terminadas en esos días. Encima, para la clase: qué lección tiene menos gente hecha, para la pizarra. Con número además de barra.
 **No** se enseñan victorias, derrotas, con quién juega ni las partidas. Se dice al pie: «Aquí no salen los resultados: el ajedrez se aprende perdiendo». Permisos y fechas, los del seguimiento que ya hay; nada de antes de entrar en la clase.
 
@@ -346,7 +347,7 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 | Menú de Clásicos, su tarjeta | «El de siempre. Y si no sabes, te enseña» · Jugar |
 | Menú del ajedrez, arriba | El recuadro de deberes de los otros menús, si está en una clase (docs/DEBERES.md §15.1) |
 | Menú del ajedrez | Arriba, «Juegos clásicos», para volver · «Atrapa al rey y ganas. ¡Piensa antes de mover!» · **Crear partida** · Buscar rival · Tengo un código · «¿No sabes? ¡Te enseño!»: Aprender · Retos |
-| «Invitar a un amigo» | En crear partida, debajo de «¡Crear sala!»; en la espera, en grande bajo las sillas, y en la silla libre (docs/CLASICOS.md §7). El botón y el código se ven sin bajar: con el móvil tumbado o con letra grande, las sillas van en tira, sin los reyes. En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
+| «Invitar a un amigo» | En crear partida, al lado de «¡Crear sala!»; en la espera, en grande bajo las sillas, y en la silla libre (docs/CLASICOS.md §7). El botón y el código se ven sin bajar: con el móvil tumbado o con letra grande, las sillas van en tira, sin los reyes. En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
 | Primera vez, al crear o buscar | «¿Sabes mover las piezas?» → Sí, a jugar · Enséñame |
 | Crear | «Cómo jugáis»: Con ayudas / Como en un torneo · «Cuánto tiempo»: los nombres de `TIMES` · «Con qué juegas»: A suertes / Blancas / Negras · «Se puede mirar» |
 | Turno | En las fichas: «Tú» y «Leo», «blancas» o «negras», y el letrero «Te toca» o «Le toca». Un momento, en grande: «¡Te toca!» (al entrar, con «Juegas con blancas»; con jaque, «¡Jaque! Te toca»). La guía: «¡Te toca!» · «Le toca a Leo» · al empezar sin ser mi turno, «Juegas con negras: empiezan las blancas» · si mi jugada tarda, «Enviando tu jugada…». Si toco una pieza mía cuando no me toca: «Ahora le toca a Leo. En cuanto mueva, vas tú» |
@@ -416,6 +417,8 @@ Capturas de referencia en `A/capturas/`. Direcciones, todas con `game: 'classics
 
 En `public/js/views/` solo hay un archivo de una línea por dirección (`ajedrez.js`, `ajedrez-leccion.js`…), que abre el suyo de `views/ajedrez/`: el servidor avisa a una pestaña anterior con los que cuelgan directamente de `views/`, y ningún otro módulo puede importarlos.
 Las propias cuelgan de `/ajedrez` porque la prueba de contrato de la base compara, una por una, las que empiezan por `/clasicos`.
+
+En un portátil con la barra del navegador puesta (desde 64rem de ancho y hasta 47rem de alto) aprender, el diploma, crear y la espera se recogen para verse enteros: el bloque está en `ajedrez.css`, en «lo que cabe en cada pantalla». Al repasar, cada nombre tiene media columna y pasa a dos renglones si hace falta.
 
 ### 14.1 El tablero (`public/js/views/ajedrez/tablero.js`), de todos
 ```js
@@ -524,3 +527,10 @@ Están en `tests/unit/ajedrez-*`, `tests/integration/ajedrez-*` y, para lanzar a
 3. **¿Qué tiempos se ofrecen?** Recomendado: **sin reloj, 5, 10 y 15 minutos; 10 de salida**, porque una partida cabe en media sesión de clase.
 4. **Si alguien se va o se le corta internet, ¿gana quien se queda?** Recomendado: **sí**, tras 45 segundos y si quien se queda quiere; también puede esperar o dejarla para otro día. Si no, bastaría irse para no perder.
 5. **¿Sale ya «Solo peones»**, la versión para empezar con 6 años? Recomendado: **en la segunda**. Las 12 lecciones ya enseñan los peones, y así la primera sale antes.
+
+## 21. El torneo de ajedrez (resumen; manda `docs/TORNEO-AJEDREZ.md`)
+
+- **§8, datos**: tres tablas nuevas (`chess_tournaments`, `chess_tournament_players`, `chess_tournament_games`, migración 640). Cada partida del torneo es además una partida normal en `chess_games` y `classic_games`, con tiempos `3+0` y `7+0` (`TIMES`, con `tour: true`: «Crear partida» los salta) y motivos `host` («El resultado lo ha puesto tu profe») y `hostDraw` (`ENDS`). Una partida guardada del torneo no sale en «Partidas» con «Seguir». Si el docente cambia un resultado, `ctx.services.chess.correct({ gameId, white, black, won })` corrige «ganada» o «perdida» de las dos personas; las monedas no se tocan.
+- **§9.3, logros**: dos más, hasta 12: `ajedrez-torneo` «De torneo en torneo» (terminar 1 · 3 · 10) y `ajedrez-copa` «Copa de Ajedrez» (ganar 1).
+- **§10.2**: la excepción de arriba.
+- **§19**: ya no es «después»: el torneo está construido. Lo que sigue sin saberse está en `TORNEO-AJEDREZ.md` §17.

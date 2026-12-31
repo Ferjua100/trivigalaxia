@@ -34,6 +34,7 @@ body {
   overscroll-behavior-y: none;
   touch-action: manipulation;
 }
+.sin-atras, .sin-atras body { overscroll-behavior: none; }      /* mientras se dibuja: dos dedos de lado en el panel táctil volvían a la página anterior */
 img, picture, svg, canvas, video { display: block; max-width: 100%; }
 svg { flex-shrink: 0; }
 input, button, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }

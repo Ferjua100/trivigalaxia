@@ -10,3 +10,9 @@
 .ts__map { width: min(100cqw, 100cqh * var(--ts-ratio, 1.389)); }
 .ts__say { position: absolute; left: 50%; bottom: .4rem; transform: translateX(-50%); max-width: 92%; padding: .35rem 1rem; border-radius: 1rem; background: rgba(11, 14, 51, .92); border: 2px solid #FFD23F; color: #fff; font: 600 1.05rem/1.25 var(--font-display); text-align: center; }
 .ts__say:empty { display: none; }
+.ts__stage.is-zoom { overflow: hidden; }
+.ts__elige { position: absolute; right: .5rem; top: .5rem; z-index: 23; display: grid; gap: .5rem; width: min(24rem, 100% - 1rem); padding: .7rem; border-radius: 1.1rem; background: #FFF9E8; color: #1D1747; font: 600 1.05rem/1.15 var(--font-display); text-align: center; }
+.ts__elige button { display: grid; grid-template-columns: 6.2rem 1fr; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 3px solid #E39A00; border-radius: .9rem; background: #fff; color: inherit; font: inherit; text-align: start; }
+.ts__elige button:is(:hover, :focus-visible) { background: #FFE9A8; }
+.ts__elige svg { width: 100%; height: auto; } .ts__elige button > span { display: grid; gap: .3rem; }
+@media (max-width: 640px) { .ts__bar { flex-wrap: nowrap; overflow-x: auto; } .ts__bar > * { flex: none; } }      /* en el móvil, los botones en una fila que se desliza */

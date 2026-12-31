@@ -271,6 +271,8 @@ function fillEveryTable(srv, user, friend) {
   homework(group(user.id));
   const friendGroup = group(friend.id);
   run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
+  // un dibujo suyo del que han avisado (docs/DIBUJA.md §9.4)
+  run("INSERT INTO draw_reports (group_id, user_id, by_id, game_id, sheet, word, log, created_at) VALUES (?, ?, NULL, ?, '1.0', 'sol', '~', ?)", friendGroup, user.id, `partida-${user.id}`, now);
   run("INSERT INTO homework_attempts (homework_id, user_id, number, total, started_at, updated_at, question_order) VALUES (?, ?, 1, 5, ?, ?, '[]')", homework(friendGroup), user.id, now, now);
   // Los deberes nuevos (migración 580)
   const sub = Number(run("INSERT INTO class_subgroups (group_id, name, created_at) VALUES (?, 'Cometa', ?)", friendGroup, now).lastInsertRowid);
@@ -284,6 +286,8 @@ function fillEveryTable(srv, user, friend) {
   run('INSERT INTO assignment_people (assignment_id, user_id) VALUES (?, ?)', sent, user.id);
   run('INSERT INTO assignment_work (task_id, user_id, number, total, started_at, updated_at) VALUES (?, ?, 1, 5, ?, ?)', stop, user.id, now, now);
   run('INSERT INTO assignment_answered (user_id, question_id) VALUES (?, ?)', user.id, 'mates-1-001');
+  run("INSERT INTO question_reports (user_id, question_id, pack_id, reason, content_hash, day, created_at) VALUES (?, 'mates-1-001', 'mates', 'otra', 'x', ?, ?)", user.id, day, now);
+  run("INSERT INTO question_fixes (question_id, pack_id, base_hash, off, updated_by, created_at, updated_at) VALUES (?, 'mates', 'x', 1, ?, ?, ?)", `mates-1-${user.id}`, user.id, now, now);
   run('INSERT INTO assignment_levels (user_id, difficulty, answers, correct) VALUES (?, 1, 5, 4)', user.id);
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
@@ -304,6 +308,10 @@ function fillEveryTable(srv, user, friend) {
   const tournament = Number(run(`INSERT INTO tournaments (kind, host_user_id, title, pack_ids, difficulty, pace, players, lights, shape, colors, started_at, finished_at)
     VALUES ('friends', ?, ?, '["alfa"]', '1', 'corto', 4, 30, 'gato', '[]', ?, ?)`, user.id, `Torneo de ${user.username}`, now, now).lastInsertRowid);
   for (const id of [user.id, friend.id]) run("INSERT INTO tournament_players (tournament_id, user_id, cup, mention, duels, lights, finished_at) VALUES (?, ?, 'luna', 'racha', 4, 9, ?)", tournament, id, now);
+  // Torneo de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): uno que creó él, en el que jugó con el amigo, que conserva su medalla.
+  const chess = Number(run("INSERT INTO chess_tournaments (kind, host_user_id, title, mode, minutes, state, round, created_at, updated_at) VALUES ('friends', ?, '', 'today', 5, 'done', 1, ?, ?)", user.id, now, now).lastInsertRowid);
+  for (const [id, place] of [[user.id, 1], [friend.id, 2]]) run('INSERT INTO chess_tournament_players (tournament_id, user_id, luck, place, paid, finished_at) VALUES (?, ?, ?, ?, 1, ?)', chess, id, id, place, now);
+  run("INSERT INTO chess_tournament_games (tournament_id, round, n, cup, white_id, black_id, state, result, reason, moves) VALUES (?, 1, 1, 'final', ?, ?, 'done', 'w', 'mate', 'e2e4e7e5')", chess, user.id, friend.id);
   return { pack, shared, alone, ownReport, friendReport };
 }
 
@@ -336,8 +344,8 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   assert.deepEqual([body.user.id, body.user.username], [user.id, user.username]);
 
   // Todas las tablas con datos suyos están en el archivo...
-  // (salvo las tres que dirían si va a medida o en qué grupo está: docs/DEBERES.md §17)
-  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered'];
+  // (salvo las que dirían si va a medida o en qué grupo está, docs/DEBERES.md §17, y que alguien ha avisado de un dibujo suyo, docs/DIBUJA.md §9.4)
+  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered', 'draw_reports'];
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
   assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);

@@ -15,7 +15,9 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
 > **Clásicos**, juegos de mesa de siempre en línea. El primero es «La Última Carta», de 2 a 8 personas (de 2 a 6 con cálculo mental): docs/CLASICOS.md manda sobre sus reglas, premios
 > (§9), 15 logros, 10 reversos, 2 marcos y 3 títulos. Monedas, experiencia, nivel, amigos y el tope diario de monedas de jugar son los de todos.
 > El segundo es el **Ajedrez** de siempre, de dos en dos: con código, invitando o buscando rival, con reloj o sin él, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos,
-> que valen también sin permiso para jugar en línea. docs/AJEDREZ.md manda sobre sus reglas, tiempos, premios (§9), 10 logros, un marco y un título. En ningún sitio que vea otra persona se dice cuántas se ganan o se pierden.
+> que valen también sin permiso para jugar en línea. docs/AJEDREZ.md manda sobre sus reglas, tiempos, premios (§9), 10 logros, un marco y un título; su torneo por jornadas, para una clase o entre amigos, tiene su contrato (docs/TORNEO-AJEDREZ.md) y 2 logros más. En ningún sitio que vea otra persona se dice cuántas se ganan o se pierden.
+> El tercero es **«Dibuja y adivina»**, el de siempre por equipos y cada cual en su ordenador: solo con gente de la propia clase, y el profe puede repartirla en mesas, verlas todas y pararlas.
+> docs/DIBUJA.md manda sobre sus reglas, sus palabras, lo que ve el profe, premios (§11), 12 logros y un marco. Los dibujos no se guardan.
 > Al entrar se elige en «¿A qué jugamos hoy?». Monedas, nivel, amigos, logros, misiones, tienda y perfil son los mismos.
 
 ## 1. Principios
@@ -63,7 +65,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 26 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 28 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -73,7 +75,7 @@ colores, estilo visual, `unlock`). Tipos de desbloqueo:
 | `gems`        | Se compra con gemas (`price`)                                 |
 | `level`       | Se desbloquea solo al llegar al nivel `value`                 |
 | `stars`       | Al reunir `value` estrellas de Campaña                       |
-| `streak`      | Al alcanzar una racha de `value` días seguidos entrando       |
+| `streak`      | Al haber venido `value` días, seguidos o no                   |
 | `achievement` | Al conseguir el logro `value`                                 |
 
 Además, un planeta puede salir como premio en cofres de oro (raro) y se puede **probar gratis** una
@@ -86,23 +88,54 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   { "id": "animales-1-002", "d": 1, "t": "truefalse", "q": "Los peces respiran por branquias.", "a": true, "x": "Las branquias les permiten tomar el oxígeno del agua." }
 ] }
 ```
-- `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **100 preguntas por dificultad = 400 por planeta**
-  (9.600 en los 24 planetas de texto), del 001 al 100. `mates` y `lengua` llevan 190 más desde el 601, para los contenidos con pocas (docs/DEBERES.md §23.1). En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
-- **Con imagen** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): 2.616 más, numeradas desde el 101. Son 100 por planeta
-  (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `relojes` y `dinero` (200: 50 por dificultad), `mates` (109: 45/34/20/10), `naturaleza` (101: 40/30/20/11), `animales` (102: 40/31/21/10) y
-  `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
-  `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
-  El 24, `mapas` («Planeta Brújula», 600 monedas, `"imageOnly": true, "maps": true`), lleva aquí 200 (50 por dificultad, desde el 001).
-- **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): 200, todas en `mapas`, 50 por dificultad, numeradas desde el 401.
-- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.080 más, 80 por planeta (20 por
-  dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
-  el minijuego «A todo motor» de «El Gran Viaje». En `mates` y `lengua`, 60 más de las tres clases para los contenidos con pocas.
-- **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): 200 más, 100 de poner el reloj en `relojes` y 100 de pagar en
-  `dinero`, 25 por dificultad, numeradas desde el 501. Los dos planetas llevan `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
-- **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 493 más, en 15 planetas, numeradas desde el 301. En total,
-  **16.132 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
-- `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
-  las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
+- `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **Mínimo, 100 preguntas de texto por dificultad**, del 001 al 100; las demás, desde el 601, sin tope.
+  En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
+- **Con dibujo** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): desde el 101. Más en Fácil y Media. `banderas` («Planeta Banderas», `"imageOnly": true`) y
+  `mapas` («Planeta Brújula», `"imageOnly": true, "maps": true`) no tienen fichero en `content/packs/`: las suyas están aquí, numeradas desde el 001, casi todas con imagen.
+- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): desde el 201. **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): desde el 301, donde
+  el sonido es la gracia de la pregunta. **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): desde el 401, en `mapas` y `geo-mundo`.
+- **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): desde el 501; en `relojes`, poner el reloj, y en `dinero`, pagar. Los dos planetas llevan
+  `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
+- Las preguntas sobre banderas de países van solo en `banderas`.
+- **Cuántas hay**. Es la única tabla con los números por planeta: la escribe `node tools/count-questions.mjs --write` y los demás documentos remiten aquí.
+
+<!-- recuento: lo escribe tools/count-questions.mjs --write -->
+| Planeta | Preguntas | Texto | Con dibujo | Unir, ordenar y escribir | Tocar el mapa | Reloj y monedas | Con sonido | Fácil | Media | Difícil | Experto |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Planeta Númerix (`mates`) | 1.128 | 719 | 209 | 175 |  |  | 25 | 275 | 347 | 299 | 207 |
+| Planeta Letralia (`lengua`) | 1.189 | 751 | 200 | 174 |  |  | 64 | 320 | 359 | 298 | 212 |
+| Planeta Vivaria (`naturaleza`) | 1.000 | 640 | 201 | 144 |  |  | 15 | 259 | 290 | 243 | 208 |
+| Planeta Curiosix (`cultura`) | 1.002 | 640 | 200 | 144 |  |  | 18 | 261 | 291 | 243 | 207 |
+| Planeta Fauna (`animales`) | 1.011 | 640 | 202 | 144 |  |  | 25 | 264 | 294 | 245 | 208 |
+| Planeta Cosmos (`espacio`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Vital (`cuerpo`) | 1.005 | 640 | 200 | 144 |  |  | 21 | 263 | 291 | 244 | 207 |
+| Planeta Iberia (`geo-espana`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planet English (`ingles`) | 1.084 | 640 | 200 | 144 |  |  | 100 | 294 | 319 | 258 | 213 |
+| Planeta Olimpia (`deportes`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Atlas (`geo-mundo`) | 1.008 | 500 | 160 | 124 | 200 |  | 24 | 262 | 288 | 245 | 213 |
+| Planeta Armonía (`arte-musica`) | 1.064 | 640 | 200 | 144 |  |  | 80 | 282 | 311 | 255 | 216 |
+| Planeta Poligonia (`geometria`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Cronos (`historia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Verde (`ecologia`) | 999 | 640 | 200 | 144 |  |  | 15 | 259 | 290 | 243 | 207 |
+| Planeta Ingenio (`tecnologia`) | 1.008 | 640 | 200 | 144 |  |  | 24 | 263 | 293 | 245 | 207 |
+| Planeta Rex (`dinosaurios`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Mito (`mitologia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Abisal (`oceanos`) | 1.000 | 640 | 204 | 144 |  |  | 12 | 258 | 291 | 244 | 207 |
+| Planeta Enigma (`logica`) | 1.006 | 640 | 200 | 144 |  |  | 22 | 262 | 292 | 245 | 207 |
+| Planeta Sabor (`alimentacion`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Récord (`records`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
+| Planeta Banderas (`banderas`) | 884 |  | 715 | 169 |  |  |  | 214 | 255 | 220 | 195 |
+| Planeta Brújula (`mapas`) | 880 |  | 350 | 130 | 400 |  |  | 215 | 230 | 225 | 210 |
+| Planeta Tictac (`relojes`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
+| Planeta Hucha (`dinero`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
+| Planeta Probeta (`laboratorio`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **28 planetas** | **27.764** | 16.070 | 6.251 | 3.948 | 600 | 370 | 525 | 7.127 | 7.986 | 6.822 | 5.829 |
+<!-- /recuento -->
+
+- `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y
+  las estadísticas apuntan a él). Su pregunta sí se puede cambiar por otra, como las más de 1.100 que estaban repetidas: los deberes y las salas llevan su copia, el
+  repaso pregunta la nueva, y una partida individual a medias la sirve otra vez si su clave guardada ya no vale (`fitsKey` en services/questions.js). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya
   existían y valida antes de escribir.
 - `a`: índice (0-3) de la opción correcta en `o`, o booleano en `truefalse`. El servidor **baraja** las opciones al servirlas.
@@ -146,7 +179,8 @@ progreso de misiones/logros, subida de nivel, cofres.
 
 **Dificultad**: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º), **Experto** o **Automática** (adaptativa, empieza
 en la del curso del jugador; ver `ADAPTIVE`). Se elige antes de cada partida y se recuerda. Afecta a las
-preguntas, al tiempo por pregunta y al multiplicador de recompensas (`DIFFICULTIES`: 25/20/15/20 s y ×1/×1,5/×2/×2,5).
+preguntas, al tiempo por pregunta y al multiplicador de recompensas (`DIFFICULTIES`: 25/20/20/20 s y ×1/×1,5/×2/×2,5). Ninguna baja de
+20 s: Difícil tuvo 15 y, medido con el panel táctil de un portátil, casi todo se iba en leer.
 
 **Experto** (`d = 4`, decisión del dueño): preguntas «para retarse», más allá de 6.º (11+ y adultos), de pensar y nunca de
 trampa. Icono y color propios (cuatro barras violetas). Reglas:
@@ -154,7 +188,7 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
   de dificultad (partidas individuales de todos los modos que la eligen, Campaña, salas privadas, modo clase y Ajustes).
 - La **Automática** solo puede subir hasta Experto en **5.º y 6.º** (3 aciertos seguidos estando en Difícil) y bajar de él
   (2 fallos seguidos). De 1.º a 4.º el tope es Difícil (`autoMaxDifficulty`, decisión del dueño).
-- 20 s por pregunta (más que Difícil: son preguntas de pensar, de varios pasos y algo más largas; el reto está en la
+- 20 s por pregunta (son preguntas de pensar, de varios pasos y algo más largas; el reto está en la
   pregunta, no en leer deprisa; el bonus de velocidad sigue topado en +50 %) y multiplicador ×2,5 en puntos, monedas y XP.
 - **Supervivencia** sube cada 5 aciertos con el mismo tope: hasta Experto en 5.º-6.º y hasta Difícil de 1.º a 4.º, salvo que
   se haya elegido Experto a mano. El **jefe** de la Campaña solo tiene preguntas de Experto si se
@@ -230,8 +264,11 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   botón «Recargar» al abrir una pantalla que aún no había visitado; al pulsarlo sigue en esa pantalla con el juego nuevo (sin
   perder la partida, la sala ni los premios sin ver). Las pantallas que ya tenía abiertas, una partida o una clase en marcha,
   siguen como estaban (`docs/CLIENT.md` §4.10 quater).
-- **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
-  Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
+- **Días que ha venido**: cada día de juego en que alguien entra suma 1, a cualquier juego que venga. No baja nunca ni vuelve a
+  empezar: en el cole se juega uno o dos días por semana, y contar días seguidos dejaba a casi todos en el primero. Se ve con un
+  calendario; la llama es de los aciertos seguidos. De los días que ha venido salen el Planeta Sabor (7) y los logros de constancia.
+- **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): un calendario de 7 premios que avanza una casilla cada vez que se **recoge** uno, y
+  después del 7 empieza otra vez. Uno por día como mucho. Si no se recoge, la próxima vez espera el mismo: sin cuentas atrás ni prisa.
 - **Ruleta diaria**: 1 tirada gratis al día. Los 8 premios **cambian cada día** y son los mismos para todos: tres de monedas, dos comodines, una ayuda
   de crucigramas (si están encendidos; si no, otro comodín), gemas o cofre de madera, y el **premio estrella** (6 %, sector dorado), que va rotando: 300 o 400 monedas,
   Susurro, cofre de plata, 5 gemas o 3 comodines.
@@ -241,7 +278,7 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   diarias da un cofre de madera. Si el profe apaga lo que una misión necesita, se cambia por otra que sí se pueda hacer.
 - **Logros** (≥ 40, con icono y niveles bronce/plata/oro donde tenga sentido): aciertos totales, combos,
   respuestas rápidas, partidas perfectas, estrellas de campaña, jefes vencidos, planetas conseguidos,
-  rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
+  días que ha venido, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
   existir, como mínimo, los ids referenciados en `shared/catalog.js` y en el manifiesto:
   `aciertos-500`, `rapido-50`, `combo-15`, `aventura-5-jefes`, `aventura-completa`, `planetas-10`, `racha-30-dias`.
 - **Torneos** (`TOURNAMENT_PRIZES`, `docs/TORNEO.md` §11): lo de cada acierto, 40 monedas y 60 XP por terminar (tres veces al día) y 40 monedas más por ganar una copa (una al día con amigos, dos en clase).
@@ -271,7 +308,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 Áreas (cada una en su router):
 - `auth`: registro (de alumno, o de profe con la contraseña de adultos), opciones del registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
 - `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
-  racha, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
+  días que ha venido, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
 - `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de campaña).
 - `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre.
 - `inventory`: cosméticos, comodines, cofres; equipar; abrir cofre.

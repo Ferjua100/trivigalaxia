@@ -22,6 +22,7 @@ const REQUEST_TIMEOUT = 9000;
 const listeners = new Map(), pending = new Map(), invites = new Map(), faces = new Map();
 let state = null, people = null, session = null, ridN = 0, waiters = [];
 let fresh = false, asked = false;                    // ¿ha llegado `to_session` en ESTA conexión? ¿Y se ha pedido?
+let recalling = false;                               // se ha vuelto a pedir el sitio porque faltaba la lista de la gente
 const seqs = { people: 0, state: 0 };
 
 function emit(event, ...args) { for (const fn of [...(listeners.get(event) ?? [])]) { try { fn(...args); } catch (e) { console.error('[Torneo]', event, e); } } }
@@ -67,6 +68,12 @@ const handlers = {
     emit('people', people);
   },
   [S2C.state](msg) {
+    // al recargar con la conexión ya abierta, este módulo puede llegar después de `to_people`: sin la lista no se pinta (todos salían «…») y se vuelve
+    // a pedir el sitio, que trae las dos cosas en orden
+    if (!people && !msg.rid) {
+      if (!recalling) { recalling = true; request(C2S.resume).catch(() => {}).finally(() => { recalling = false; }); }
+      return;
+    }
     if (state?.tour.code === msg.tour.code && msg.seq < seqs.state) return;
     seqs.state = msg.seq;
     if (session) session = { ...session, room: { code: msg.tour.code, kind: msg.tour.kind, phase: msg.tour.phase, role: msg.you.role, here: true } };

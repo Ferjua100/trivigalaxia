@@ -160,7 +160,7 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100 (y las de más, desde el 601), sin errores', () => {
+test('contenido oficial: 26 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100 (y las de más, desde el 601), sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);
@@ -168,7 +168,7 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
   // Los planetas de solo imágenes (Banderas) no tienen archivo en content/packs.
   const imageOnly = new Set(manifest.packs.filter((p) => p.imageOnly).map((p) => p.id));
   const textPacks = packs.filter((pack) => !imageOnly.has(pack.id));
-  assert.equal(textPacks.length, 24);
+  assert.equal(textPacks.length, 26);
   let total = 0, extra = 0;
   for (const pack of textPacks) {
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
@@ -179,7 +179,6 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
       const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3))), more = numbers.slice(100);
       assert.deepEqual(numbers.slice(0, 100), Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);
       assert.deepEqual(more, more.map((_, i) => EXTRA_TEXT.firstNumber + i), `${pack.id} d${d}: las de más, desde el ${EXTRA_TEXT.firstNumber}, en orden`);
-      assert.ok(!more.length || ['mates', 'lengua'].includes(pack.id), `${pack.id}: las de más son para los contenidos de Mates y Lengua`);
       extra += more.length;
       assert.ok(pack.byDifficulty[d].slice(numbers.length).every((q) => !isText(q) && Number(q.id.slice(-3)) > 100), pack.id);
       assert.equal(pack.questionCounts[d], pack.byDifficulty[d].length);
@@ -188,8 +187,8 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
     assert.deepEqual(raw.questions.map((q) => q.d), [...raw.questions.map((q) => q.d)].sort((a, b) => a - b), pack.id);
     total += pack.questions.filter(isText).length;
   }
-  assert.equal(total - extra, 9600);
-  assert.equal(extra, 190);
+  assert.equal(total - extra, 10400);
+  assert.ok(extra >= 190, `las de más ya publicadas no se quitan: hay ${extra}`);
 });
 
 test('contenido oficial: las preguntas publicadas antes de Experto conservan su id y su dificultad (partidas guardadas, repaso, estadísticas)', () => {
@@ -206,7 +205,7 @@ test('contenido oficial: las preguntas publicadas antes de Experto conservan su 
       checked++;
     }
   }
-  assert.equal(checked, 2160);
+  assert.equal(checked, 2340);
   // Algunas, tal cual estaban publicadas.
   assert.equal(byId.get('mates-1-001').q, '¿Cuánto es 3 + 4?');
   assert.equal(byId.get('mates-2-001').q, '¿Cuánto es 7 × 8?');

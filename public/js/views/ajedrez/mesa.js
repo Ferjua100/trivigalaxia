@@ -154,7 +154,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const why = (kind) => (s.can?.[kind] ? null : (s.left?.[kind] ?? 0) <= 0 ? `Ya lo has propuesto ${ASKS[kind].max} veces.` : s.ask ? 'Hay una propuesta sin contestar.' : own < ASKS[kind].from ? `Desde tu ${ASKS[kind].from}.ª jugada.` : 'Dentro de unas jugadas podrás volver a proponerlo.');
     open('acabar', { label: '¿Acabar antes?', guard: GUARD_MS }, (close) => [h('h2', '¿Acabar antes?'),
       option(h('b.aj-igual', '='), 'Ofrecer tablas', `Es acabar en empate. ${f} tiene que decir que sí.`, () => { close(); send({ type: 'ask', kind: 'draw' }); }, { off: why('draw'), act: 'tablas' }),
-      option(icon('calendario', { size: null }), 'Dejarla para otro día', isSlow(room) ? 'Se guarda como está, y no gana nadie.' : `Se guarda como está. ${f} tiene que decir que sí.`, () => { close(); send({ type: 'ask', kind: 'later' }); }, { off: why('later'), act: 'otro-dia' }),
+      room.batch ? null : option(icon('calendario', { size: null }), 'Dejarla para otro día', isSlow(room) ? 'Se guarda como está, y no gana nadie.' : `Se guarda como está. ${f} tiene que decir que sí.`, () => { close(); send({ type: 'ask', kind: 'later' }); }, { off: why('later'), act: 'otro-dia' }),
       own >= LIMITS.resignFrom ? option(icon('bandera', { size: null }), 'Rendirme', `Gana ${f}. Antes te preguntamos otra vez.`, () => { close(); openResign(); }, { act: 'rendirme' }) : null,
       big('Seguir jugando', close, { icon: 'jugar', attrs: { 'data-autofocus': '' }, dataset: { act: 'seguir' } })]);
   }
@@ -221,16 +221,18 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const { ask, late } = room.state;
     if (ask && ask.seat !== me()) return answered === ask.n ? null : two('no', 'No, sigo', () => answer('no'), 'si', ask.kind === 'draw' ? 'Vale, empate' : 'Vale, otro día', () => answer('yes'), { variant: 'info' });
     if (late === me()) return [a.key, () => [Button({ label: 'Sigo aquí', dataset: { act: 'sigo' }, onClick: () => send({ type: 'still' }) })]];
-    if (late === foe()) return snooze > now() ? null : two('esperar', 'Esperar', () => { snooze = now() + WAIT_MS; paintAdvice(); }, 'terminar', 'Terminar aquí', () => send({ type: 'close' }), { variant: 'info' });
-    if (a.key === 'tarda') return two('esperar', 'Esperar', () => { patience = now() + PATIENCE_MS; paintAdvice(); }, 'guardar', 'Guardarla', () => send({ type: 'ask', kind: 'later' }), { variant: 'info' });
+    const free = !room.batch;                         // en una mesa de torneo decide quien lo lleva: ni «Terminar aquí» ni guardarla (docs/TORNEO-AJEDREZ.md §7.1)
+    if (late === foe()) return !free || snooze > now() ? null : two('esperar', 'Esperar', () => { snooze = now() + WAIT_MS; paintAdvice(); }, 'terminar', 'Terminar aquí', () => send({ type: 'close' }), { variant: 'info' });
+    if (a.key === 'tarda') return !free ? null : two('esperar', 'Esperar', () => { patience = now() + PATIENCE_MS; paintAdvice(); }, 'guardar', 'Guardarla', () => send({ type: 'ask', kind: 'later' }), { variant: 'info' });
     if (a.key === 'sigues') return [a.key, () => [Button({ label: 'Sí, estoy pensando', dataset: { act: 'pensando' }, onClick: () => { lastHere = Date.now(); return Promise.resolve(here()).then((r) => { if (r?.t === 'tb_room' && !dead) update(r); }, () => {}); } })]];
-    if (a.key.startsWith('sola') && room.alone && now() >= room.alone.canFinishAt && now() >= snooze) return two('esperar', 'Esperar', () => { snooze = now() + WAIT_MS; paintAdvice(); }, 'terminar', 'Terminar aquí', () => Promise.resolve(finish()).catch((e) => e?.message && say(e.message)), { variant: 'info' });
+    if (free && a.key.startsWith('sola') && room.alone && now() >= room.alone.canFinishAt && now() >= snooze) return two('esperar', 'Esperar', () => { snooze = now() + WAIT_MS; paintAdvice(); }, 'terminar', 'Terminar aquí', () => Promise.resolve(finish()).catch((e) => e?.message && say(e.message)), { variant: 'info' });
     return null;
   }
   function paintAdvice() {
     if (!room || dead) return;
     const low = isLow() && !juego.checkers.length;
     let a = asking ? { key: `pone:${asking.move.from}${asking.move.to}`, title: askMove(juego.pos, asking.move), text: '', mood: 'happy' } : advice(room, juego, { picked, note, low, alone: isAlone(), waited: now() < patience, now: now() });
+    if (room.batch && a.key.startsWith('sola')) a = { ...a, key: 'sola:torneo', title: 'Se le ha ido internet', text: 'Su reloj sigue.' };      // §10: pararlo sería un truco
     if (a.key === 'empieza' && !hurried && !ended) { hurried = true; sound('poco'); voice.say(`${a.title} ${a.text}`); if (settings?.voice !== false) voice.read(`${a.title} ${a.text}`); }
     if (ended) { const f = ending(room, juego); a = { key: 'fin', title: f.mate ? '¡Jaque mate!' : f.draw ? 'Tablas: es un empate' : f.saved ? 'Guardada' : f.title, text: f.mate ? `${f.sub}.` : `${f.sub}${/[.!?]$/.test(f.sub) ? '' : '.'}`, mood: f.won ? 'celebrate' : 'happy' }; }
     else if (sending && !asking) a = { key: 'mandada', title: slow ? 'Enviando tu jugada…' : `Le toca a ${nameAt(room, foe())}`, text: '', mood: 'idle' };
@@ -325,7 +327,9 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const name = room.config.help ? 'Con ayudas' : 'Como en un torneo';
     root.classList.remove('es-vacia'); root.dataset.fase = ended ? 'final' : room.phase; root.classList.toggle('es-mirando', me() === null);
     if (mode.textContent !== name) mode.textContent = name;
-    if (code.textContent !== room.code) code.textContent = room.code;
+    const shown = room.batch ? '' : room.code;        // la mesa de un torneo no se encuentra por su código: no se enseña
+    if (code.textContent !== shown) code.textContent = shown;
+    code.hidden = !shown;
     gestures.hidden = endBtn.hidden = me() === null || ended;
     const n = room.watching.length; watchers.hidden = !n; if (n) { watchers.lastChild.textContent = String(n); watchers.setAttribute('aria-label', n === 1 ? 'Mira una persona' : `Miran ${n} personas`); }
     board.option({ flip: flip(), help: room.config.help });
@@ -388,7 +392,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   (function loop() { beat = setTimeout(() => { if (dead) return; if (room && !document.hidden) tick(); loop(); }, room && !ended && fastClock() ? 100 : 250); }());
   function fastClock() { const c = room.clock; return c?.bank && c.endsAt && c.kind !== 'first' && c.endsAt - now() < 21_000; }
   function focusBoard() { if (anyModalOpen() || panel) return; board.focus(juego?.last?.to ?? (flip() ? 'e7' : 'e2')); }
-  const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } });
+  const offKeys = keys.bind({ t: () => { if (!room || panel || ended) return false; tellTime(); } }, { base: true });
   const offSeen = on(document, 'visibilitychange', () => { if (document.hidden || !room) return; tick(); signAgain(); });
 
   return {

@@ -8,7 +8,7 @@ import { icon } from '/js/art/index.js';
 import { MAPS, mapInfo, applyMapPalette, mapSceneEl, mapStampEl } from '/js/art/crucigramas/mapas.js';
 import { boardArt, clueArt, helpsArt, helpBarArt, keyboardArt, stageEl, secretRevealArt, tileEl } from '/js/art/crucigramas/tablero.js';
 import { albumArt, mapArt, mapTitleArt } from '/js/art/crucigramas/atlas.js';
-import { calendarArt, streakArt, sendCardArt } from '/js/art/crucigramas/diario.js';
+import { calendarArt, dailyChestArt, sendCardArt } from '/js/art/crucigramas/diario.js';
 import { portalArt } from '/js/art/crucigramas/portal.js';
 import { mapIconEl, helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
 
@@ -40,7 +40,7 @@ const VER = {
     h('div', MAPS.map((m) => h('figure', lumiMapEl(m.id, { size: 130, mood: 'happy' }), h('figcaption', m.name)))), h('div', { style: { '--celda': '4rem' } }, [['A', 'puesta', 'tecleada'], ['B', 'pista', 'destapada'], ['C', 'bien', 'acertada'], ['Ñ', 'lumi', 'la dijo Lumi'], ['D', 'mal', 'mal'], ['E', 'secreta', 'secreta']].map(([l, e, t]) => h('figure', tileEl(l, e), h('figcaption', t)))), h('div', h('div.dev-barra', helpBarArt({ at: 2, every: 3, next: 'column' })))); },
   portal: () => { main.className = 'dev-pantalla'; main.append(portalArt([
     { id: 'trivia', name: 'Trivial', line: 'Preguntas de todas las asignaturas', pending: [{ icon: 'regalo', text: 'Recompensa del día' }, { icon: 'calendario', text: 'Reto diario' }] },
-    { id: 'crosswords', name: 'Crucigramas', line: 'Veinte mapas y una palabra secreta', last: true, pending: [{ icon: 'calendario', text: 'El de hoy' }, { icon: 'racha', text: 'Racha: 4 días' }, { icon: 'amigos', text: 'Nora te ha enviado uno' }] },
+    { id: 'crosswords', name: 'Crucigramas', line: 'Veinte mapas y una palabra secreta', last: true, pending: [{ icon: 'calendario', text: 'El de hoy' }, { icon: 'cofre-plata', text: '¡Hoy toca cofre!' }, { icon: 'amigos', text: 'Nora te ha enviado uno' }] },
     ...Array.from({ length: Number(q.get('n') ?? 2) - 2 }, (_, i) => ({ id: `pronto${i}`, name: 'Otro juego', line: 'Lumi lo está preparando', soon: true })),
   ], { hello: '¡Hola, Leo!' })); },
   atlas: () => { main.className = 'dev-album'; main.append(h('header.dev-barra', h('h1', 'Mapas'), h('span.cru-chapa', '40 de 400 hechos')), albumArt(mapas(q.has('hechos') ? MAPS.map((_, i) => Math.max(0, Math.min(20, Number(q.get('hechos')) - i * 20))) : [20, 12, 7, 1]), { current: q.has('hechos') ? MAPS[Math.min(19, Math.floor(Number(q.get('hechos')) / 20))].id : 'campamento' })); },
@@ -63,7 +63,7 @@ const VER = {
   diario: () => {
     main.className = 'dev-diario'; const mes = Number(q.get('mes') ?? 1), month = `2027-${String(mes).padStart(2, '0')}`, hoy = 15;
     const days = Array.from({ length: hoy }, (_, i) => ({ day: `${month}-${String(i + 1).padStart(2, '0')}`, map: MAPS[(i * 7 + 3) % MAPS.length].id, stars: [0, 3, 2, 3, 0, 1, 0, 3, 3, 2, 0, 3, 3, 3, 0][i], onTime: i !== 5, started: i === 4 }));
-    main.append(h('header.dev-barra', h('h1', 'El de cada día')), h('div.dev-diario__lados', calendarArt({ today: `${month}-15`, month, days, prev: '2026-12', next: null }), h('aside', streakArt({ current: 3, best: 9, nextChestIn: 4 }), postalPara())));
+    main.append(h('header.dev-barra', h('h1', 'El de cada día')), h('div.dev-diario__lados', calendarArt({ today: `${month}-15`, month, days, prev: '2026-12', next: null }), h('aside', dailyChestArt({ total: 10, left: 4, text: 'Te faltan 4 para el cofre' }), postalPara())));
   },
   postal: () => { main.className = 'dev-postales'; main.append(postalPara(), sendCardArt({ map: 'jardin', title: 'El jardín secreto · Nivel 4', friend: { name: 'Nora', avatar: 'buho' }, side: 'from', state: 'started', note: 'Lo tienes a medias. Caduca en 3 días', actions: [boton('Seguir')] }),
     sendCardArt({ map: 'robots', title: 'El de hoy, 15 de enero', friend: { name: 'Hugo', avatar: 'robot' }, side: 'to', state: 'done', mine: { stars: 3, helps: 0 }, theirs: { stars: 2, helps: 4 }, gesture: '¡Qué difícil!' }), sendCardArt({ map: 'hotel', title: 'El Gran Hotel · Nivel 12', friend: { name: 'Maximiliano', avatar: 'dragon' }, side: 'to', state: 'pending', note: 'Aún no lo ha abierto' })); },

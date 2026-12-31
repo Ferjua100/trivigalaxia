@@ -1,26 +1,24 @@
 // TriviGalaxia — RECOMPENSA DIARIA · #/recompensa-diaria
 //
-// El calendario de 7 días: qué da cada día, cuáles llevas, el de hoy destacado y el botón de recoger.
+// El calendario de 7 premios: qué da cada uno, cuáles lleva, el de hoy destacado y el botón de recoger. Avanza una casilla cada
+// vez que se recoge, venga el día que venga: aquí no hay prisa ni cuenta atrás.
 // Composición (css/views/recompensa-diaria.css):
 //
-//   .rd
+//   .rd-premio
 //     ScreenHeader
 //     .rd__grid
-//       Stage.rd-top                  Lumi + frase · racha actual (número grande) · mejor racha · protector de racha
-//       Panel.rd-week                  «Tu semana de premios»: 7 casillas (.rd-day) + zona de acción (.rd-action: recoger / cuenta atrás)
+//       Stage.rd-top                  Lumi + frase · los días que ha venido (número grande) · cuánto falta para el premio gordo
+//       Panel.rd-week                  «Tus 7 premios»: 7 casillas (.rd-day) + zona de acción (.rd-action: recoger / recogido), con el que viene después
 //       .rd-info                       «¿Y si un día no entro?» (en escritorio, bajo el héroe)
 //
 // Datos: GET /api/daily (loginReward, nextDayInMs) · POST /api/daily/claim. El premio lo decide y lo entrega el servidor.
 
 import { h, useCss, fx, wait, fmtNumber, plural, animate, countUp, reducedMotion } from '/js/core/dom.js';
-import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, StatTile, Skeleton, showRewards } from '/js/ui/index.js';
+import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { createGuide, icon, chestEl } from '/js/art/index.js';
 import { line } from '/js/art/guias/frases/index.js';
-import { pl, fmtClock, Countdown, snapshot, applyWallet, dayRewardText, installNavBadges, loadError, actionError, powerupName, chestName } from './inicio/comun.js';
-
-/** «Día 3 · hoy» de la casilla de hoy ya recogida; en móvil solo se ve «hoy» (css: .rd-day__dayn) para que la ✓ no lo tape. */
-const todayDoneLabel = (n) => [h('span.rd-day__dayn', `Día ${n} ·`), ' hoy'];
+import { pl, snapshot, applyWallet, dayRewardText, installNavBadges, loadError, actionError, powerupName, chestName } from './inicio/comun.js';
 
 export default async function recompensaDiaria(ctx) {
   await useCss('/css/views/recompensa-diaria.css');
@@ -30,12 +28,13 @@ export default async function recompensaDiaria(ctx) {
 
   let D = null;            // respuesta de GET /api/daily
   let busy = false;        // hay una recogida en marcha
+  let midnight = 0;        // al cambiar el día se vuelve a pedir
   const lumi = createGuide({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
 
   const head = ScreenHeader({ title: 'Recompensa diaria', icon: 'calendario', back: '/inicio' });
   const body = h('div.rd__body', skeleton());
-  const el = h('section.view--wide.rd', head, body);
+  const el = h('section.view--wide.rd-premio', head, body);
 
   function skeleton() {
     return h('div.rd__grid', { aria: { busy: 'true', label: 'Cargando tu calendario' } },
@@ -43,7 +42,7 @@ export default async function recompensaDiaria(ctx) {
   }
 
   /* ================================================================ */
-  /* Casilla de un día                                                  */
+  /* Casilla de un premio                                               */
   /* ================================================================ */
   function dayCard(d, r) {
     const today = d.day === r.cycleDay;
@@ -57,9 +56,9 @@ export default async function recompensaDiaria(ctx) {
     const li = h('li.rd-day', {
       class: { 'rd-day--today': today, 'rd-day--done': done, 'rd-day--big': big },
       dataset: { state: d.state, day: d.day },
-      aria: { label: `Día ${d.day}: ${dayRewardText(d)}${done ? ' (recogido)' : today ? ' (hoy)' : ''}`, current: today ? 'date' : undefined },
+      aria: { label: `Premio ${d.day}: ${dayRewardText(d)}${done ? ' (recogido)' : today ? ' (hoy)' : ''}`, current: today ? 'date' : undefined },
     },
-    h('span.rd-day__label', today ? (done ? todayDoneLabel(d.day) : '¡Hoy!') : `Día ${d.day}`),
+    h('span.rd-day__label', today ? (done ? 'Hoy' : '¡Hoy!') : d.day === 7 ? '7 · Premio gordo' : String(d.day)),
     h('span.rd-day__art', { aria: { hidden: 'true' } }, art),
     h('span.rd-day__text',
       h('strong.rd-day__amount', d.chest ? chestName(d.chest) : `+${fmtNumber(d.coins)}`),
@@ -71,45 +70,37 @@ export default async function recompensaDiaria(ctx) {
   /* ================================================================ */
   /* Pintar                                                             */
   /* ================================================================ */
-  let todayCard = null, claimBtn = null, bubble = null, action = null;
+  let todayCard = null, claimBtn = null, bubble = null, bigText = null, action = null;
 
   function paint() {
     const r = D.loginReward, cal = r.calendar ?? [];
-    const today = cal[r.cycleDay - 1] ?? cal[0];
-    const next = cal[r.cycleDay % cal.length];
 
-    /* ---- héroe: Lumi, racha y protector ---- */
-    bubble = SpeechBubble({ text: sayFor(r, today, next), tail: 'left' });
-    const num = h('strong.rd-streak__num', fmtNumber(r.streak));
-    const streak = h('div.rd-streak', { role: 'img', aria: { label: `Llevas ${plural(r.streak, 'día seguido', 'días seguidos')}` } },
-      h('span.rd-streak__flame', icon('fuego', { size: null })),
-      h('span.rd-streak__count', num, h('span.rd-streak__unit', pl(r.streak, 'día seguido', 'días seguidos'))));
-    const hero = Stage({ class: 'rd-top', aria: { label: 'Tu racha' } },
-      h('div.rd-top__lumi', lumi.el), h('div.rd-top__bubble', bubble), streak,
-      h('div.rd-top__stats',
-        StatTile({ icon: 'trofeo', value: r.bestStreak, label: 'Mejor racha', tone: 'accent' }),
-        StatTile({ icon: 'escudo', value: r.shieldAvailable ? 'Listo' : 'Usado', label: 'Protector', tone: r.shieldAvailable ? 'ok' : 'info', class: r.shieldAvailable ? null : 'rd-stat--off' })));
+    /* ---- héroe: Lumi, los días que ha venido y el premio gordo ---- */
+    bubble = SpeechBubble({ text: sayFor(), tail: 'left' });
+    bigText = h('span', bigFor());
+    const num = h('strong.rd-days__num', fmtNumber(r.streak));
+    const days = h('div.rd-days', { role: 'img', aria: { label: `Has venido ${plural(r.streak, 'día', 'días')}` } },
+      h('span.rd-days__icon', icon('calendario', { size: null })),
+      h('span.rd-days__text', 'Has venido', h('span.rd-days__count', num, ` ${pl(r.streak, 'día', 'días')}`)));
+    const hero = Stage({ class: 'rd-top', aria: { label: 'Los días que has venido' } },
+      h('div.rd-top__lumi', lumi.el), h('div.rd-top__bubble', bubble), days,
+      h('p.rd-big', h('span.rd-big__art', { aria: { hidden: 'true' } }, chestEl(cal.at(-1)?.chest ?? 'gold', { size: null })), h('span.rd-big__text', h('strong', 'El premio gordo'), bigText)));
 
     /* ---- calendario ---- */
     const cards = cal.map((d) => dayCard(d, r));
     todayCard = cards[r.cycleDay - 1] ?? null;
-    const list = h('ol.rd-cal', { aria: { label: 'Calendario de premios de 7 días' } }, cards);
+    const list = h('ol.rd-cal', { aria: { label: 'Calendario de 7 premios' } }, cards);
     action = h('div.rd-action', { aria: { live: 'polite' } });
     paintAction();
     const week = Panel({
-      title: 'Tu semana de premios', icon: 'regalo', class: 'rd-week',
-      actions: Chip({ icon: 'fuego', label: `Día ${r.cycleDay} de ${cal.length}`, variant: 'accent' }),
+      title: 'Tus 7 premios', icon: 'regalo', class: 'rd-week',
+      actions: Chip({ label: `Premio ${r.cycleDay} de ${cal.length}`, variant: 'accent' }),
     }, list, action);
 
     /* ---- qué pasa si faltas ---- */
-    const info = h('aside.rd-info', { aria: { label: 'Qué pasa si faltas un día' } },
-      h('span.rd-info__icon', { aria: { hidden: 'true' } }, icon('escudo', { size: null })),
-      h('div.rd-info__text',
-        h('h2.rd-info__title', '¿Y si un día no entro?'),
-        h('p', 'Tu racha y el calendario vuelven al día 1. Pero una vez al mes tu ',
-          h('strong', 'protector de racha'), ' te la guarda si faltas un solo día.'),
-        h('p.rd-info__state', { class: { 'is-ok': r.shieldAvailable } },
-          r.shieldAvailable ? [glyph('check'), h('span', 'Protector de este mes: ¡listo!')] : 'Este mes ya lo has usado. ¡El mes que viene, otro!')));
+    const info = h('aside.rd-info', { aria: { label: 'Qué pasa si un día no entras' } },
+      h('h2.rd-info__title', '¿Y si un día no entro?'),
+      h('p', 'No pasa nada: tu premio te espera, y los días que has venido no se borran nunca.'));
 
     const grid = h('div.rd__grid', hero, week, info);
     body.replaceChildren(grid);
@@ -120,35 +111,36 @@ export default async function recompensaDiaria(ctx) {
     if (r.available) claimBtn?.focus({ preventScroll: true });
   }
 
-  function sayFor(r, today, next) {
-    if (r.available) {
-      if (today?.chest) return `¡Día ${today.day}! Hoy te llevas el premio gordo: ${dayRewardText(today)}.`;
-      return `${line('reward', '¡Hoy te toca premio!')} Recoge tus ${dayRewardText(today)}.`;
-    }
-    if (r.cycleDay >= (r.calendar?.length ?? 7)) return '¡Semana completa! Mañana el calendario vuelve a empezar con más premios.';
-    return `¡Premio recogido! Vuelve mañana a por el siguiente: ${dayRewardText(next)}.`;
+  /** El premio de hoy y el que viene después, que tras el último vuelve a ser el primero. */
+  const todayAndNext = () => { const { calendar: cal, cycleDay } = D.loginReward; return [cal[cycleDay - 1], cal[cycleDay % cal.length]]; };
+
+  function sayFor() {
+    const { available, cycleDay, calendar } = D.loginReward, [today] = todayAndNext();
+    if (available) return today.chest ? `¡Hoy te llevas el premio gordo! ${dayRewardText(today)}.` : `${line('reward', '¡Hoy te toca premio!')} Recoge tus ${dayRewardText(today)}.`;
+    return cycleDay === calendar.length ? '¡Ya tienes los 7 premios! El próximo día que entres empezamos otra vez.' : `¡Bien! Ya has recogido ${cycleDay} de los ${calendar.length} premios.`;
+  }
+
+  /** Cuántas veces más tiene que entrar para el último premio. */
+  function bigFor() {
+    const { available, cycleDay, calendar } = D.loginReward, chest = chestName(calendar.at(-1).chest).toLowerCase();
+    if (cycleDay < calendar.length) return `Entra ${plural(calendar.length - cycleDay, 'día', 'días')} más y te llevas el ${chest}.`;
+    return available ? `¡Hoy te llevas el ${chest}!` : `¡Conseguido! Entra ${plural(calendar.length, 'día', 'días')} más y te llevas otro.`;
   }
 
   function paintAction() {
-    const r = D.loginReward, cal = r.calendar ?? [];
-    const today = cal[r.cycleDay - 1] ?? cal[0];
-    const next = cal[r.cycleDay % cal.length];
+    const [today, next] = todayAndNext();
     claimBtn = null;
-    if (r.available) {
+    if (D.loginReward.available) {
       claimBtn = Button({
         label: '¡Recoger premio!', sub: dayRewardText(today), icon: 'regalo', size: 'lg', shine: true, sound: 'clickBig', class: 'rd-action__btn',
         attrs: { 'data-autofocus': '', 'data-focus-key': 'rd-recoger' }, onClick: claim,
       });
-      action.replaceChildren(claimBtn, h('p.rd-action__hint', icon('reloj', { size: 16, mono: true }), h('span', 'Solo hoy: te quedan ', Countdown(ctx, D.nextDayInMs, { onEnd: () => ctx.timeout(load, 1500) }))));
+      action.replaceChildren(claimBtn, h('p.rd-action__hint', 'Y el próximo día que entres: ', h('b', dayRewardText(next))));
       return;
     }
-    const clock = Countdown(ctx, D.nextDayInMs, { format: fmtClock, class: 'rd-next__clock', onEnd: () => ctx.timeout(load, 1500) });
     action.replaceChildren(h('div.rd-next',
       h('span.rd-next__check', { aria: { hidden: 'true' } }, glyph('check')),
-      h('div.rd-next__text',
-        h('strong', '¡Premio de hoy recogido!'),
-        h('span', r.cycleDay >= cal.length ? 'Mañana empieza una semana nueva: ' : 'Mañana te espera: ', h('b', dayRewardText(next)))),
-      h('div.rd-next__timer', { role: 'timer', aria: { label: 'Tiempo que falta para el siguiente premio' } }, h('span.rd-next__label', 'Siguiente premio en'), clock)));
+      h('div.rd-next__text', h('strong', '¡Premio de hoy recogido!'), h('span', 'El próximo día que entres te espera: ', h('b', dayRewardText(next))))));
   }
 
   /* ================================================================ */
@@ -186,9 +178,9 @@ export default async function recompensaDiaria(ctx) {
       applyWallet(ctx, res.wallet);
       if (ctx.signal.aborted) return;
       paintAction();
-      const cal = r.calendar ?? [];
-      bubble?.setText(sayFor(r, cal[r.cycleDay - 1], cal[r.cycleDay % cal.length]));
-      const lbl = todayCard?.querySelector('.rd-day__label'); if (lbl) lbl.replaceChildren(...todayDoneLabel(r.cycleDay));
+      bubble?.setText(sayFor());
+      bigText?.replaceChildren(bigFor());
+      const lbl = todayCard?.querySelector('.rd-day__label'); if (lbl) lbl.textContent = 'Hoy';
       fx.popIn(action.firstElementChild, { duration: 380 });
       await session.refresh().catch(() => {});
     } finally { busy = false; }
@@ -200,6 +192,8 @@ export default async function recompensaDiaria(ctx) {
   async function load() {
     try {
       D = await api.get('/daily', { signal: ctx.signal });
+      clearTimeout(midnight);
+      midnight = ctx.timeout(load, D.nextDayInMs + 1500);
       paint();
     } catch (e) {
       if (e?.name === 'AbortError') return;

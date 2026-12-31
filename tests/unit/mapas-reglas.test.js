@@ -5,7 +5,7 @@ import { FORMATS_VERSION, FORMAT_NAMES, NEW_FORMATS, TEACHER_FORMATS, answerText
 import {
   DIRECTIONS, distanceTo, layerErrors, linkZones, mapFileErrors, mapPairErrors, mapQuestionErrors, namesOf, parseOutline, pinPlace, placeOf, readingOrder, readyMap, sayZone, tapShare, touchAt, verdictText, wantsTap, zoneKey, zoneNumber,
 } from '../../shared/maps.js';
-import { kindOfPack, validateFormatPack, validateMapPack, validateSoundPack } from '../../tools/validate-packs.mjs';
+import { kindOfPack, validateFormatPack, validateImagePack, validateMapPack, validateSoundPack } from '../../tools/validate-packs.mjs';
 import { checkTap } from '../../server/services/custom/maps.js';
 import { validateQuestion } from '../../server/services/custom/validate.js';
 import { MAPS, slug } from '../../tools/images/maps/claves.mjs';
@@ -151,7 +151,9 @@ test('validador: las de tocar van en su archivo y con su mapa', () => {
   const ok = validateMapPack(pack, 'alfa', mapOf);
   assert.deepEqual(ok.errors, []);
   assert.equal(ok.valid.length, 40);
-  assert.match(validateMapPack(pack, 'alfa', mapOf, { maps: true }).errors[0], /deben ser 50/);
+  assert.match(validateMapPack(pack, 'alfa', mapOf, { maps: true }).errors[0], /hay 10 de tocar, el mínimo es 50/);
+  const amount = (n) => validateMapPack({ id: 'alfa', questions: makeMapQuestions('alfa', { 1: n, 2: n, 3: n, 4: n }) }, 'alfa', mapOf, { maps: true }).errors.filter((error) => error.includes('mínimo')).length;
+  assert.deepEqual([49, 50, 51, 99].map(amount), [4, 0, 0, 0], 'en un planeta de mapas, 50 por dificultad es el mínimo, no el tope');
   const bad = (change) => validateMapPack({ id: 'alfa', questions: [{ ...makeMapQuestions('alfa', { 1: 1 })[0], ...change }] }, 'alfa', mapOf);
   for (const change of [{ map: 'otro' }, { a: ['mar'] }, { id: 'alfa-1-301' }, { t: 'multiple' }, { img: 'dibujo:gato' }, { x: '' }, { d: 2 }]) {
     const { errors, valid } = bad(change);
@@ -162,6 +164,13 @@ test('validador: las de tocar van en su archivo y con su mapa', () => {
   assert.ok(validateFormatPack(pack, 'alfa', () => true).valid.length === 0 && validateSoundPack(pack, 'alfa', () => true, () => true).valid.length === 0);
 });
 
+test('validador: en un planeta de mapas las de elegir también son 50 como mínimo; en Banderas siguen siendo 100 justas', () => {
+  const pack = (n) => ({ id: 'alfa', questions: [1, 2, 3, 4].flatMap((d) => Array.from({ length: n }, (_, i) => ({ id: `alfa-${d}-${String(i + 1).padStart(3, '0')}`, d, t: 'multiple', q: `¿Qué se ve en el plano número ${i + 1}?`, img: `plano:${d}-${i}`, alt: 'Un plano con cuatro letras.', o: ['La A', 'La B', 'La C', 'La D'], a: i % 4, x: 'Hay que mirar el plano despacio.' }))) });
+  const errors = (n, options) => validateImagePack(pack(n), 'alfa', () => true, options).errors.length;
+  assert.deepEqual([49, 50, 100].map((n) => errors(n, { imageOnly: true, maps: true })), [4, 0, 0]);
+  assert.deepEqual([50, 99, 100].map((n) => errors(n, { imageOnly: true })), [4, 4, 0]);
+});
+
 test('un paquete de profe con una de tocar se valida con los mapas que hay; sin mapas, lo dice', () => {
   const catalog = new Map([[MAP_ID, { ...entry, src: 'x' }]]);
   const result = validateQuestion({ ...good(), o: null }, undefined, undefined, (raw, errors) => checkTap(raw, catalog, errors));
@@ -170,7 +179,7 @@ test('un paquete de profe con una de tocar se valida con los mapas que hay; sin 
 });
 
 test('lista cerrada de mapas: claves limpias, nombres y dificultades', () => {
-  assert.ok(Object.keys(MAPS).length >= 30);
+  assert.ok(Object.keys(MAPS).length >= 81);
   for (const [id, m] of Object.entries(MAPS)) {
     assert.equal(id, slug(id));
     const keys = Object.keys(m.zones);

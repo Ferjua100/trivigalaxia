@@ -274,7 +274,7 @@ test('requireAdmin solo deja pasar a los apodos de ADMIN_USERS', async (t) => {
   assert.equal((await admin.client.get('/api/me')).body.user.isAdmin, true);
 });
 
-test('login en un día nuevo: newDay con la racha y lo desbloqueado', async (t) => {
+test('login en un día nuevo: newDay con los días que ha venido y lo desbloqueado', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
   const { username } = await srv.registerUser();

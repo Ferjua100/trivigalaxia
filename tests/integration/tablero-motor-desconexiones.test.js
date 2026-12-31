@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { GAME_PHASES } from '../../shared/tablero/online.js';
+import { correctAnswerFor } from '../helpers.js';
 import { act, ask, eventsOf, fails, inspectAll, last, ok, onTurn, phaseIs, reach, rig, robot, sleep, startBoardServer, startMatch, until, SLOW } from '../tablero-kit.js';
 
 const PHASES = Object.keys(GAME_PHASES).filter((phase) => phase !== 'fin');
@@ -72,6 +73,44 @@ describe('se va del todo en cada fase', () => {
   const before = (msg, id) => msg.game.players.findIndex((p) => p.id === id);
 });
 
+describe('a media pregunta de su turno', () => {
+  /** Hasta la primera pregunta, con el reloj bien largo. */
+  async function asked(t, timings = {}) {
+    const srv = await setup(t, { timings: { ...SLOW, ...timings } }), people = await srv.players(3), code = await startMatch(people[0], people.slice(1));
+    await rig(srv, code, (game) => { game.now = { ...game.now, retry: 'uno' }; });
+    const who = onTurn(people);
+    await act(who, 'bd_retry');
+    await Promise.all(people.map((one) => until(one, phaseIs('pregunta'))));
+    return { srv, who, other: people.find((one) => one !== who), people, seq: last(who).game.seq };
+  }
+  it('se le cae la conexión: el reloj sigue, y si vuelve a tiempo la contesta', async (t) => {
+    const { srv, who, other, people, seq } = await asked(t), { endsAt } = last(other).game;
+    await who.ws.close();
+    await sleep(400);                                                             // más de lo que se tarda en dejar de esperarle (disconnectHoldMs)
+    assert.deepEqual([last(other).game.seq, last(other).game.endsAt], [seq, endsAt]);
+    await srv.connect(who);
+    const { you } = await until(who, phaseIs('pregunta'));
+    await act(who, 'bd_answer', { answer: correctAnswerFor(you.question.q) });
+    assert.equal((await until(other, phaseIs('solucion'))).game.question.right, true);
+    inspectAll(people);
+  });
+  it('no vuelve: al pasar a descansar se ve la solución y se sigue', async (t) => {
+    const { who, other, people } = await asked(t, { solucionMs: 300 });
+    await who.ws.close();
+    const { game, you } = await until(other, phaseIs('solucion'));
+    assert.deepEqual([game.question.right, game.question.next, you.question.taken, Boolean(you.question.solution)], [false, null, false, true]);
+    await until(other, (msg) => msg.game.phase === 'turno' && msg.game.players[msg.game.turn].id === last(other).you.id || msg.game.turn !== game.turn);
+    inspectAll(people);
+  });
+  it('se va: nadie se queda esperando al reloj', async (t) => {
+    const { who, other, people } = await asked(t, { solucionMs: 300 }), { turn } = last(other).game;
+    await ok(who, 'bd_room_leave');
+    assert.equal((await until(other, phaseIs('solucion'))).game.question.right, false);
+    await until(other, (msg) => msg.game.phase === 'turno' && msg.game.turn !== turn);
+    inspectAll(people);
+  });
+});
+
 describe('descansar, quedarse solo y no estar nadie', () => {
   it('dos turnos seguidos sin tocar nada y descansa; con «Aquí estoy» vuelve; si descansan todos, la partida se para', { timeout: 40_000 }, async (t) => {
     const srv = await setup(t), people = await srv.players(2);
@@ -139,7 +178,7 @@ describe('descansar, quedarse solo y no estar nadie', () => {
     await fails(leo, 'bd_room_join', { code }, 'banned');
   });
   it('si algo falla por dentro, se pasa al turno siguiente: nunca se queda colgada', async (t) => {
-    const srv = await setup(t, { timings: { ...SLOW, destinoMs: 60 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]]);
+    const srv = await setup(t, { timings: { ...SLOW, decideMs: 60 } }), people = await srv.players(2), code = await startMatch(people[0], [people[1]]);
     await rig(srv, code, (game) => { game.players[0].item = 'empujon'; });         // con Empujón, siempre hay que elegir
     srv.room(code).game.players[0].cell = 3;
     await act(onTurn(people), 'bd_roll');

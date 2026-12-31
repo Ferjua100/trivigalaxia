@@ -79,7 +79,7 @@ test('la respuesta en palabras, con la pregunta interna y con la pública', () =
 });
 
 test('tiempo, puntos por la parte acertada y capacidad del cliente', () => {
-  assert.deepEqual(['multiple', 'truefalse', 'match', 'order', 'write'].map(timeFactor), [1, 1, 2, 2, 1.5]);
+  assert.deepEqual(['multiple', 'truefalse', 'match', 'order', 'write'].map(timeFactor), [1, 1, 2.5, 2, 1.5]);
   assert.equal(partialPoints({ difficulty: 1, share: 0.5 }), 50);
   assert.equal(partialPoints({ difficulty: 2, share: 1 / 3 }), 50);
   assert.equal(partialPoints({ difficulty: 4, share: 0.75, doublePoints: true }), 376);

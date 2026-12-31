@@ -54,12 +54,15 @@ export const ROUTES = [
   ['/paquetes/:id',     'paquete-editor',   { title: 'Editar paquete', game: 'trivia' }],
   // Mis clases (docs/CLASES.md): grupos del profe, deberes y seguimiento; «unirse» va antes que «:id»
   ['/panel',            'panel-profe',      { title: 'Panel del profe', chrome: 'hub', nav: 'inicio' }],
+  ['/panel/preguntas',  'avisos-profe',     { title: 'Preguntas avisadas', chrome: 'hub', nav: 'inicio' }],   // docs/AVISOS.md §8
   ['/mis-clases',              'mis-clases', { title: 'Mis clases', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/unirse',       'mis-clases', { title: 'Unirme a una clase', game: 'trivia' }],
   ['/mis-clases/unirse/:code', 'mis-clases', { title: 'Unirme a una clase', game: 'trivia' }],
   ['/mis-clases/:id',          'mis-clases', { title: 'Clase', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/nuevo', 'mis-clases', { title: 'Nuevos deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/crucigrama',    'mis-clases', { title: 'Crucigrama', chrome: 'hub', nav: 'inicio', game: 'trivia' }],      // con tus palabras, para la pizarra (docs/DEBERES.md §13.7)
+  // trivia, como todo «Mis clases»: con los Clásicos apagados, el profe tiene que poder mirar los avisos (docs/DIBUJA.md §12)
+  ['/mis-clases/:id/dibuja',        'mis-clases', { title: 'Dibuja y adivina', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/:hid',  'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   // los deberes nuevos (docs/DEBERES.md §14 y §15): resultados y ficha para el profe; la agenda y el camino, de quien los hace (sirven a los tres juegos)
   ['/mis-clases/:id/deberes/n/:aid', 'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
@@ -112,6 +115,11 @@ export const ROUTES = [
   ['/ajedrez/retos/:kind',      'ajedrez-retos',    { title: 'Retos de ajedrez', game: 'classics' }],
   ['/ajedrez/repasar/:id',      'ajedrez-repasar',  { title: 'Repasar la partida', game: 'classics' }],
   ['/ajedrez/diploma',          'ajedrez-diploma',  { title: 'Diploma de ajedrez', game: 'classics' }],
+  // el torneo de ajedrez (docs/TORNEO-AJEDREZ.md §13): crear, la sala de quien juega, los mandos del docente y la pizarra. «nuevo» va antes que «:code»
+  ['/ajedrez/torneo/nuevo',         'torneo-ajedrez-nuevo',   { title: 'Crear torneo de ajedrez', game: 'classics' }],
+  ['/ajedrez/torneo/:code',         'torneo-ajedrez',         { title: 'Torneo de ajedrez', music: false, game: 'classics' }],
+  ['/ajedrez/torneo/:code/mandos',  'torneo-ajedrez-mandos',  { title: 'Torneo de ajedrez: los mandos', music: false, game: 'classics' }],
+  ['/ajedrez/torneo/:code/pizarra', 'torneo-ajedrez-pizarra', { title: 'Torneo de ajedrez: la pizarra', music: false, game: 'classics' }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

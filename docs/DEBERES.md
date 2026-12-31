@@ -594,7 +594,7 @@ ClassBoard = { map, cols: 13, col: 4 | null, secret: 'LIBÉLULA' | '', sheets?: 
 ```js
 Say = { id: 'calc:resta-llevando', kind: 'soon'|'calc'|'question'|'pack'|'word'|'few'|'fine', text: 'A 9 les cuesta restar llevando', count: 9, action: 'reinforce'|'board'|'challenge'|null,
         why: null | 'Casi siempre olvidan quitar la decena que abrieron.', sample: null | { text: '42 − 17', put: '35', is: '25' } }
-Person = { userId, alias, username, avatar, status: 'todo'|'half'|'done', late, dueDay, extended, tailored: false, feedback: '', feedbackSeen, excused: false, fast: false /* «muy deprisa» */, blind: null | [6, 10],
+Person = { userId, alias /* su «nombre en clase» o, si no lo tiene, su apodo: nunca null; también en la hoja de cálculo y en los avisos */, username, avatar, status: 'todo'|'half'|'done', late, dueDay, extended, tailored: false, feedback: '', feedbackSeen, excused: false, fast: false /* «muy deprisa» */, blind: null | [6, 10],
         first: null | { right: 12, total: 15 }, best: null | { right, total, times: 2 }, fixed: null | [3, 5],
         stops: { '71': { status, right, total, stars: null, helps: null, told: null, counts: null | [7,3,0,0] } } }
 StopReport = { id, kind, label, finished: 22,
@@ -718,8 +718,8 @@ El primer intento sin anular (el `number` más bajo con `void = 0`) se cierra al
 | Una pregunta sin parecida | **la misma, con las respuestas en otro orden** | al final de todas y **sin enseñarla antes**; se dice que es la misma |
 | Palabra de crucigrama | la palabra, para escribir, con **la otra pista** (en 1.º-2.º, la fácil y la primera letra puesta) | sin enseñarla antes |
 
-- **No se promete «otra parecida»**: solo la tiene el 19 % de las preguntas (22 % contando las más difíciles, que no se usan) [medido]. Mates 46 %, Inglés 41 %, Lengua 21 %, Historia 11 %.
-- `content/parecidas.json` = `{ v: 1, similar: { 'mates-1-018': ['mates-1-044', …] } }`, hasta 3 por pregunta, unos 160 KB. Lo genera `tools/similar-questions.mjs` con el criterio de `plan/parecidas/buscar.mjs` (solo «mismo tipo» y «misma idea», quitando «Completa: …» y «Adivina…», y solo dificultad igual o menor). Se publica la lista automática limpia; juzgada a mano sobre 50, sirve el 84 %. **Quien la genere lee 100 al azar y quita las malas.** La pizarra usa la misma lista. En paquetes propios se busca al vuelo dentro del paquete.
+- **No se promete «otra parecida»**: solo la tiene el 17 % de las preguntas [medido; lo dice `node tools/similar-questions.mjs --check`]. Mates 36 %, Inglés 27 %, Lengua 18 %, Historia 10 %.
+- `content/parecidas.json` = `{ v: 1, similar: { 'mates-1-018': ['mates-1-044', …] } }`, hasta 3 por pregunta, unos 215 KB. Lo genera `tools/similar-questions.mjs` con el criterio de `plan/parecidas/buscar.mjs` (solo «mismo tipo» y «misma idea», quitando «Completa: …» y «Adivina…», y solo dificultad igual o menor). Se publica la lista automática limpia; juzgada a mano sobre 50, sirve el 84 %. **Quien la genere lee 100 al azar y quita las malas.** La pizarra usa la misma lista. En paquetes propios se busca al vuelo dentro del paquete.
 - Las parecidas de paquetes propios, solo de paquetes de quien los manda.
 - Se excluye lo que esté en cualquier parada de estos deberes o de otros pendientes suyos, y lo apagado en el Panel.
 - Se guarda en `people.fixes`. **No toca la nota a la primera.** Los fallos arreglados salen del «Repaso» de siempre. En estadísticas cuentan como cualquier respuesta (cuentas, por `noteCalc`).
@@ -804,7 +804,7 @@ De **la clase**: 3 personas o más que además sean el 20 % de quienes tienen da
 
 [ejecutado, `pruebas/cierre/umbral.mjs`] Con cuentas: a quien acierta 65 de cada 100 se le señala por azar el 5,6 % de las veces como mucho; la frase de la clase (3 de 24 iguales) sale por azar el 4,2 %, y el 0,6 % si aciertan 70. Encuentra al 74-88 % de quienes de verdad no saben. Con un planeta entero, la frase sale por azar menos del 2 %. La regla anterior (4 respuestas y 40 %) señalaba al 12,6 % y sacaba la frase el 60 % de las veces.
 
-**«Restar llevando» solo se dice con una parada de Cálculo.** Ninguna de las 15.873 preguntas lleva etiqueta de contenido [medido]. `calc.conceptOf(op)` → `{ id, label }`: `suma-llevando` «sumar llevando», `resta-llevando` «restar llevando» (en 1.º, «sumar / restar pasando por el 10»), `suma` «sumar», `resta` «restar», `tabla-7` «la tabla del 7», `division-7` «dividir entre 7», `dobles` «dobles y mitades», `retos` «las cuentas de reto». Se deduce de las cifras.
+**«Restar llevando» solo se dice con una parada de Cálculo.** Ninguna pregunta lleva etiqueta de contenido [medido]. `calc.conceptOf(op)` → `{ id, label }`: `suma-llevando` «sumar llevando», `resta-llevando` «restar llevando» (en 1.º, «sumar / restar pasando por el 10»), `suma` «sumar», `resta` «restar», `tabla-7` «la tabla del 7», `division-7` «dividir entre 7», `dobles` «dobles y mitades», `retos` «las cuentas de reto». Se deduce de las cifras.
 
 ### 13.2 La frase (`services/assignments/insight.js`, pura): la primera que se cumpla
 
@@ -901,11 +901,12 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Otra vez | «Otra vez» + los 3 últimos y los que guarda |
 | Tras poner algo | «Qué mandas» · la parada con − 10 + y × · **«De todo» ▾** (de qué contenido) y **«Media · la de 3.º» ▾**, dos botones · «Poner otra» |
 | Preguntas | bajo la parada, **3 de las 10 en pequeño, sin ningún toque**, y el enlace «Ver las 10 o cambiar alguna» |
-| Lado derecho | «Así lo verán» (el camino en pequeño) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
+| Lado derecho | «Así lo verán» (el camino en pequeño; en ordenador, con más de 800 px de alto y sin la oferta de «A medida» delante) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
 | A medida | «A medida» · «Cada cual, preguntas de su nivel. Solo lo sabes tú.» Encendida: «6 con más fáciles · 13 como su curso · 5 con más difíciles» · **Ver quién lleva qué** |
 | La primera vez | «¿Pruebas «A medida»? Cada cual recibe lo que le viene bien. No se nota.» · **Encender** · **Ahora no** (una vez) |
 | Más opciones | «Una nota tuya» (la ve toda la clase) · «Título» · «¿Cuándo salen?» · «El globo de la clase: Se llena con lo que hace toda la clase. Premio para cada persona al llenarlo.» · «Repasar los fallos al acabar: Otra pregunta parecida, si la hay. No cambia lo que sacaron a la primera.» · «Se pueden repetir: Cuenta la primera vez; las demás las ves al lado.» |
 | Botón | «Mandar a 3.º B» / «Mandar al grupo» / «Mandar a Vega» / «Programar todos los lunes» + **siempre la fecha**: «Para el viernes 15 · 24 personas». Los minutos van arriba: «Qué mandas · unos 6 minutos». Sin paradas, apagado: «Pon algo primero» |
+| Portátil con la barra del navegador (hasta 736 px de alto) | todo más junto, para que se vea sin bajar, y sin «Así lo verán»: el botón, en un renglón si cabe. En «Tus palabras», el botón va bajo «Así queda» y las «Pistas», con lo que se elige |
 | Sin mandar | «Aún sin mandar. Si sales, te espera aquí.» Sin marca verde (§2.5) |
 | Otro día | «Hoy, en clase», lo primero · el calendario, con las fiestas en gris |
 | Al programar | «No salen en Navidad, Semana Santa ni fiestas. **Añade las de tu cole**.» · para un grupo: «Esto sale solo para Cometa.» |
@@ -990,6 +991,7 @@ Islas flotantes con piedras de luz y un cofre arriba (`escenaEl` de `maquetas/ar
 | Arriba | título · «Para mañana» · en pequeño, **«Aquí cada cual va a lo suyo.»** |
 | Nota | «Tu profe os dice:» + nota + **Escuchar** |
 | Bajo la isla | «5 preguntas» · «6 palabras» · «10 cuentas» · «Te toca» · «A medias» · «¡Hecha!» · Repaso: «Preguntas para afianzar» |
+| Con poco alto (hasta 704 px) | las paradas en lista, en dos columnas si hay ancho; la nota, plegada en «Tu profe os dice…» |
 | Botón | «¡Vamos!» · «Seguir» · «Siguiente parada» · «Abrir el cofre» |
 | La primera vez | Lumi, con voz: «Cada isla es una parada. ¡Toca el botón grande!» · debajo: «Hazlas en el orden que quieras. Todo se guarda.» |
 | Tras 14 días o más sin deberes | «¡Qué bien verte! Empezamos por una cortita.» Brilla la más corta |
@@ -1079,7 +1081,7 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 ## 18. Accesibilidad
 
 - **La voz, en clases de 1.º y 2.º, viene puesta dentro de los deberes** (`aloud: true`): lee la nota, el enunciado, las respuestas y a Lumi. Hoy la voz del juego viene apagada para todos [visto en el código]. El botón grande **repite**; al lado, uno más pequeño con el altavoz tachado la calla; si se quita, se recuerda. Las respuestas se leen con la forma de su botón («Triángulo: 306»), no con un número. **No cambia** el ajuste general de su cuenta. Desde 3.º, manda el ajuste general. Si el aparato no tiene voz, el botón no sale.
-- **Tamaños**: botón principal, islas y Escuchar, 56 px; lo demás, 44 (en px, no en rem: la raíz del móvil es 15 px). Entre dianas, 8 px. Se comprueba en 360×640, 390×844, 820×1180, 1024×768 y 1366×768, sin desbordes a lo ancho.
+- **Tamaños**: botón principal, islas y Escuchar, 56 px; lo demás, 44 (en px, no en rem: la raíz del móvil es 15 px). Entre dianas, 8 px. Se comprueba en 360×640, 390×844, 820×1180, 1024×768, 1366×768 y, con la barra del navegador puesta, 1366×657, 1366×600 y 1280×585, sin desbordes a lo ancho.
 - **Letra grande**: el camino pasa a lista vertical si no cabe; los botones pierden el icono, nunca la palabra, y parten en dos líneas.
 - **Los nombres de las islas son botones de verdad encima del dibujo**, no texto dentro del SVG.
 - **Teclado**: el foco cae en el botón grande; flechas entre paradas, Intro abre, Escape vuelve; al cerrar una parada, a «Siguiente parada». 1-4 siguen siendo respuestas. Ordenar paradas del docente: además de arrastrar, botones Subir y Bajar.
@@ -1096,7 +1098,7 @@ El globo rojo del menú: los de antes como hoy, más los nuevos en fecha o pasad
 Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado, «Otra vez») sí se comprueba y, si falta algo, se para y lo dice: al abrirlo, en la parada que sea (`troubleOf`, con `others` y `can` de `Start`); si se apaga con la pantalla abierta, al mandar (`403 locked`, `details.reason` `pack_off`, `mode_off` o `difficulty_off`). Un planeta de otro docente que deja la tienda queda apagado, y quien lo use puede encenderlo en su Panel. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
-- `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
+- `VIEWS_VERSION` salió con `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
 - Una pestaña vieja ve los de antes, puede seguir mandando de los de antes y, al abrir otra pantalla, le sale «Hay una versión nueva del juego». Con una partida nueva a medias, `client_outdated`. El aviso de versión nueva sale al volver al camino, nunca a mitad de una parada.
 
 ### 19.3 Vuelta atrás a la versión anterior
@@ -1227,7 +1229,7 @@ assignments.calc = { available(), pick({ ops, tables, carry, grade, step, count,
 - **La frase**: hacen falta 3 personas y el **20 %** (era el 15 %) (§13.1). Los contenidos de Mates y Lengua piden **8 respuestas** por persona, no 5: con 5 salía por azar hasta el 11,5 % de las veces [simulado].
 - **El error de «ya tienes una partida»** es `game_in_progress`, el de hoy, no `active_game`.
 - **Palabra secreta de varias palabras**: `sheets` va en la lista cerrada (solo longitudes), para saber por dónde se parte.
-- **Inicio de quien da clase**: la ventana de la racha no sale sola (sumaba un toque a los 3 de §1). Los premios de racha y el del día siguen donde estaban.
+- **Inicio de quien da clase**: la ventana del día nuevo no sale sola (sumaba un toque a los 3 de §1). Los premios por los días que ha venido y el del día siguen donde estaban.
 - **Archivos que no estaban en §22.2**: `services/assignments/facts.js`; `views/deberes/{datos,comun,avisos,premios}.js`, `views/mis-clases/de-antes.js`, `views/cruci-partida/deberes.js`; `views/mis-clases/mandar/{comun,curso}.js`, `views/mis-clases/nuevos-piezas.js`; `css/nota.css`; en `tests/`, `deberes-jugar.js`, `integration/deberes-resultados-kit.js` e `integration/deberes-peticiones.test.js`. `mandar/cuentas.js` se llama así, y no `calculo.js`, porque una prueba vigila que `shared/clasicos/calculo.js` no llegue al navegador.
 - **Cambiar las paradas de unos ya mandados** cambia también el título, si lo había puesto el juego. El escrito a mano se queda.
 - **La Ayuda** cuenta lo de «a medida» y hasta dónde llega que no se note (§3.3) **solo a las cuentas docentes**: esa pantalla también la abren los alumnos.
@@ -1253,7 +1255,7 @@ Tras usarlos como un cole durante un curso simulado y buscarles las vueltas. Cad
 Las tres partes aprobadas entran enteras en la primera. Esto queda para después, en este orden:
 
 1. **Etiquetar por contenidos** 4.134 preguntas (Mates, Lengua, Inglés, Geometría, Relojes, Dinero): permite elegir «Mates › Fracciones» y decir la frase también con preguntas. Es trabajo de contenido con repaso humano y no bloquea nada. **Conviene empezarlo ya, a la vez y aparte, por Mates y Lengua** (§26.2): hasta entonces «10 de Matemáticas» es de todo un poco. Hueco: `content/conceptos/<tema>.json`.
-2. **Ampliar las parecidas** a mano, del 19 % a un 40-45 % (cálculo sobre muestras pequeñas).
+2. **Ampliar las parecidas** a mano, del 17 % a un 40-45 % (cálculo sobre muestras pequeñas).
 3. **Afinar con datos reales**, a los dos meses: los valores de §3.2 con las sumas de `answer_stats` y los minutos con lo que tardan de verdad. Hoy son supuestos.
 4. **Repasar en la pizarra con aparatos** (Modo clase con esas preguntas). Toca salas y tiempo real, que cambia el torneo.
 5. **Parada «del cuaderno»** («Página 34») que el alumno marca como hecha. No se ha pedido y no se puede comprobar.
@@ -1265,7 +1267,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 ### 23.1 Contenidos de Mates y Lengua: hecho y enchufado
 
-**Archivos**: `content/conceptos/mates.json` (728) y `lengua.json` (789). Son 1.517 de las 4.393; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
+**Archivos**: `content/conceptos/mates.json` (1.128) y `lengua.json` (1.189). Son 2.317 de las 5.193; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
 
 ```js
 { concepts: [{ id: 'fracciones', label: 'Fracciones', short: 'las fracciones', from: 3 }, …],   // from: desde qué curso
@@ -1276,35 +1278,35 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 | Mates | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Leer y escribir números | 34 | 23 | 11 |
-| Comparar, ordenar y seguir series | 29 | 10 | 11 |
-| Sumas y restas | 62 | 15 | 11 |
-| Multiplicaciones y tablas | 11, desde 2.º | 37 | 11 |
-| Divisiones y repartos | no (4) | 19 | 12 |
-| Problemas | 19 | 22 | 14 |
-| Fracciones | no (3) | 19 | 23 |
-| Decimales | no (0) | 13, desde 4.º | 23 |
-| Porcentajes y proporciones | no (0) | no (10, para «a medida») | 14 |
-| Múltiplos, divisores y primos | no (0) | no (10, para «a medida») | 22 |
-| Potencias y raíces | no (0) | no (11, para «a medida») | 10 |
-| Negativos y operaciones combinadas | no (0) | no (0) | 16 |
-| Gráficos, medias y probabilidad | 13 | 14 | 15 |
+| Leer y escribir números | 44 | 33 | 16 |
+| Comparar, ordenar y seguir series | 44 | 24 | 16 |
+| Sumas y restas | 75 | 34 | 14 |
+| Multiplicaciones y tablas | 20, desde 2.º | 52 | 19 |
+| Divisiones y repartos | no (15) | 41 | 21 |
+| Problemas | 34 | 40 | 21 |
+| Fracciones | no (9) | 35 | 31 |
+| Decimales | no (0) | 21, desde 4.º | 32 |
+| Porcentajes y proporciones | no (0) | no (12, para «a medida») | 27 |
+| Múltiplos, divisores y primos | no (0) | no (12, para «a medida») | 30 |
+| Potencias y raíces | no (0) | no (11, para «a medida») | 18 |
+| Negativos y operaciones combinadas | no (0) | no (0) | 29 |
+| Gráficos, medias y probabilidad | 24 | 23 | 19 |
 
 | Lengua | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Letras, sonidos y rimas | 60 | 12 | no (2) |
-| Sílabas, diptongos e hiatos | 19 | 12 | 12 |
-| Sílaba tónica y tildes | no (1) | 12 | 15 |
-| Ortografía y puntuación | 19 | 36 | 19 |
-| Masculino y femenino, singular y plural | 17 | 10 | 11 |
-| Sustantivos, adjetivos y otras clases | 11, desde 2.º | 10 | 14 |
-| Verbos | no (1) | 14 | 14 |
-| La oración | 12 | 13 | 15 |
-| Sinónimos y contrarios | 18 | 15 | 11 |
-| Familias, prefijos y sufijos | 12, desde 2.º | 21 | 13 |
-| Vocabulario, refranes y frases hechas | 11, desde 2.º | 21 | 19 |
-| Comprensión: leer y escuchar | 13 | 13 | 13 |
-| Textos, poesía y libros | 12 | 13 | 24 |
+| Letras, sonidos y rimas | 69 | 18 | no (4) |
+| Sílabas, diptongos e hiatos | 25 | 19 | 17 |
+| Sílaba tónica y tildes | no (1) | 22 | 23 |
+| Ortografía y puntuación | 31 | 52 | 27 |
+| Masculino y femenino, singular y plural | 28 | 23 | 19 |
+| Sustantivos, adjetivos y otras clases | 20, desde 2.º | 24 | 25 |
+| Verbos | no (3) | 27 | 27 |
+| La oración | 20 | 24 | 23 |
+| Sinónimos y contrarios | 22 | 23 | 17 |
+| Familias, prefijos y sufijos | 18, desde 2.º | 30 | 23 |
+| Vocabulario, refranes y frases hechas | 19, desde 2.º | 33 | 28 |
+| Comprensión: leer y escuchar | 22 | 21 | 19 |
+| Textos, poesía y libros | 18 | 20 | 30 |
 
 - **Los huecos** se han llenado con 259 preguntas nuevas: 190 de texto (desde el 601, en `content/packs/`), 60 de unir, ordenar y escribir y 9 con un gráfico. Todo lo que se da en un curso llega a 10 sin contar las de sonido. Lo que sigue en «no» es lo que no se da en ese curso.
 - Con menos de 20, unos segundos deberes de 10 repiten preguntas.

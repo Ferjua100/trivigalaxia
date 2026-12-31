@@ -4,7 +4,7 @@
 import { FORMAT_LIMITS, formatErrors } from '../../../shared/formats.js';
 import { isHands } from '../../../shared/hands.js';
 import { tidyHands } from '../../../shared/teacher-formats.js';
-import { cleanText, fail, fillNames, findBadWord, shownName } from './text.js';
+import { cleanText, fail, failFiltered, fillNames, findBadWord, shownName } from './text.js';
 
 /** Las columnas de tarjetas de cada tipo: dónde va el texto, dónde la imagen y cuánto cabe. */
 const COLUMNS = {
@@ -78,7 +78,7 @@ export function checkFormat(raw, checkImage, errors, checkMap) {
     [content[field]].flat().forEach((text, i) => {
       const at = Array.isArray(content[field]) ? `${field}[${i}]` : field;
       if (failed.has(at) || given[field]?.has(text) || !findBadWord(text)) return;
-      errors.push(fail(at, `${name} tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!`));
+      errors.push(failFiltered(at, `${name} tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!`));
     });
   }
   return content;

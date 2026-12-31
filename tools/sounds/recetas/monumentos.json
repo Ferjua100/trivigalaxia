@@ -1,0 +1,18 @@
+{
+ "voz-es:mon-desierto": {"tipo": "voz", "voz": "dora", "texto": "Vivo en el desierto. Soy de piedra, por abajo soy cuadrada y por arriba acabo en punta."},
+ "voz-es:mon-aspas": {"tipo": "voz", "voz": "alex", "texto": "Tengo cuatro aspas muy grandes. Cuando sopla el viento, giran, y dentro se muele el trigo."},
+ "voz-es:mon-antorcha": {"tipo": "voz", "voz": "dora", "texto": "Soy altísima y de color verde. Llevo una corona con picos y levanto una antorcha."},
+ "voz-es:mon-patas-de-piedra": {"tipo": "voz", "voz": "alex", "texto": "Soy una casita con patas de piedra. Dentro guardan el maíz, y los ratones no pueden subir."},
+ "voz-es:mon-perro-de-flores": {"tipo": "voz", "voz": "dora", "texto": "A la izquierda, un museo con paredes de metal que brillan. En la puerta, un perro gigante hecho de flores."},
+ "voz-es:mon-reloj-y-campana": {"tipo": "voz", "voz": "alex", "texto": "Esta torre tiene un reloj en cada lado. Su campana más grande pesa más que dos elefantes."},
+ "voz-es:mon-cinco-pasos": {"tipo": "voz", "voz": "dora", "texto": "La Puerta de Alcalá tiene cinco pasos. Tres acaban en arco y los demás, en línea recta."},
+ "voz-es:mon-gigantes": {"tipo": "voz", "voz": "alex", "texto": "Somos cientos de gigantes de piedra en una isla. Casi todos damos la espalda al mar."},
+ "voz-es:mon-pozo": {"tipo": "voz", "voz": "dora", "texto": "Unos campesinos cavaban un pozo y salió un soldado de barro. Debajo había miles, con caras distintas."},
+ "voz-es:mon-pueblo": {"tipo": "voz", "voz": "alex", "texto": "Cuando hicieron la iglesia, el puente ya estaba. Y la torre es todavía más vieja que el puente."},
+ "voz-es:mon-gallo": {"tipo": "voz", "voz": "dora", "texto": "Si oyes cantar un gallo, no te asustes. Aquí dentro vive uno de verdad, con su gallina, por una leyenda."},
+ "voz-es:mon-serpiente-de-sombra": {"tipo": "voz", "voz": "alex", "texto": "Dos veces al año, al caer la tarde, la sombra dibuja una serpiente que baja por la escalera."},
+ "voz-es:mon-muros-curvos": {"tipo": "voz", "voz": "dora", "texto": "Una ciudad de África con muros curvos de granito, hechos sin cemento. Un país tomó de ella su nombre."},
+ "voz-es:mon-roca": {"tipo": "voz", "voz": "alex", "texto": "Este monasterio se esconde bajo una roca enorme, que le hace de tejado. Allí descansan reyes de Aragón."},
+ "voz-es:mon-cara-al-cielo": {"tipo": "voz", "voz": "dora", "texto": "Tiene más de cinco mil años. Su entrada apunta a una montaña que parece una cara mirando al cielo."},
+ "voz-es:mon-tres-partes": {"tipo": "voz", "voz": "alex", "texto": "La primera sujeta la pared desde fuera. La segunda cierra el arco por arriba. La tercera echa lejos el agua de lluvia."}
+}

@@ -1,19 +1,16 @@
-// Recompensa diaria (ciclo de 7 días ligado a la racha de entradas) y ruleta diaria.
-// La racha y el protector mensual los calcula la base al contar el día (users.registerLoginDay,
-// que emite 'login_day'); aquí solo se decide qué premio toca hoy y se entrega una vez.
+// Recompensa diaria (siete premios, uno por día que se recoge) y ruleta diaria.
+// El calendario no mira qué días se ha entrado: avanza una casilla cada vez que se recoge, así que a quien viene un día por
+// semana, o se le olvida recogerlo, le espera el que le tocaba.
 import { DAILY_LOGIN_REWARDS } from '../../shared/constants.js';
 import { HELPS } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
-import { gameDay, msUntilNextGameDay, shieldAvailable } from '../lib/dates.js';
+import { gameDay, msUntilNextGameDay } from '../lib/dates.js';
 import { createRng } from '../lib/rng.js';
 import { WHEEL, publicSector, spinWheel, wheelSectors } from '../data/loot.js';
 import { mergeRewards } from './rewards.js';
 
 const CYCLE = DAILY_LOGIN_REWARDS.length;
-
-/** Día del ciclo (1-7) que corresponde a una racha de `streak` días seguidos. */
-export const cycleDayFor = (streak) => ((Math.max(1, streak) - 1) % CYCLE) + 1;
 
 /** Lote de rewards.grant para una entrada de DAILY_LOGIN_REWARDS. */
 export function loginRewardBundle(def) {
@@ -35,6 +32,7 @@ export default function createDailyService(ctx) {
   const sql = {
     ensure: db.prepare('INSERT INTO daily_state (user_id, day) VALUES (?, ?) ON CONFLICT DO NOTHING'),
     get: db.prepare('SELECT login_reward_day AS rewardDay, wheel_spins AS spins, wheel_result AS wheelResult FROM daily_state WHERE user_id = ? AND day = ?'),
+    lastReward: db.prepare('SELECT login_reward_day FROM daily_state WHERE user_id = ? AND login_reward_day > 0 ORDER BY day DESC LIMIT 1').pluck(),
     claim: db.prepare('UPDATE daily_state SET login_reward_day = ? WHERE user_id = ? AND day = ? AND login_reward_day = 0'),
     spin: db.prepare('UPDATE daily_state SET wheel_spins = wheel_spins + 1, wheel_result = ? WHERE user_id = ? AND day = ? AND wheel_spins < ?'),
   };
@@ -42,16 +40,18 @@ export default function createDailyService(ctx) {
   const today = () => gameDay(ctx.now());
   const todayRow = (userId, day = today()) => sql.get.get(userId, day) ?? { rewardDay: 0, spins: 0, wheelResult: null };
 
-  function loginRewardState(user, row, day) {
-    const cycleDay = row.rewardDay || cycleDayFor(user.loginStreak);
+  /** La casilla (1-7) que le espera: la siguiente a la última que recogió, y después de la 7, otra vez la 1. */
+  const nextReward = (userId) => ((sql.lastReward.get(userId) ?? 0) % CYCLE) + 1;
+
+  function loginRewardState(user, row) {
+    const cycleDay = row.rewardDay || nextReward(user.id);
     const claimed = row.rewardDay > 0;
     return {
       available: !claimed,
       claimedToday: claimed,
       cycleDay,
-      streak: user.loginStreak,
-      bestStreak: user.bestLoginStreak,
-      shieldAvailable: shieldAvailable(user.streakShieldMonth, day),
+      streak: user.loginDays,                                   // los días que ha venido
+      bestStreak: user.loginDays, shieldAvailable: true,        // para las pestañas de la versión 13
       calendar: DAILY_LOGIN_REWARDS.map((def) => ({
         ...rewardView(def),
         state: def.day < cycleDay ? 'past' : def.day > cycleDay ? 'upcoming' : claimed ? 'claimed' : 'available',
@@ -90,12 +90,11 @@ export default function createDailyService(ctx) {
   function state(user) {
     const day = today();
     const row = todayRow(user.id, day);
-    return { day, nextDayInMs: msUntilNextGameDay(ctx.now()), loginReward: loginRewardState(user, row, day), wheel: wheelState(row, day) };
+    return { day, nextDayInMs: msUntilNextGameDay(ctx.now()), loginReward: loginRewardState(user, row), wheel: wheelState(row, day) };
   }
 
   /**
-   * Recoge la recompensa de hoy (una vez por día de juego). El premio es el del día del ciclo que
-   * marca la racha actual; si la racha se rompió, vuelve a ser el del día 1.
+   * Recoge la recompensa de hoy (una por día de juego, como mucho): la casilla siguiente a la última que recogió.
    * Lanza 'conflict' si ya se recogió hoy.
    */
   function claim(userId) {
@@ -103,15 +102,15 @@ export default function createDailyService(ctx) {
     return ctx.tx(() => {
       const user = users.requireById(userId);
       const day = today();
-      const cycleDay = cycleDayFor(user.loginStreak);
+      const cycleDay = nextReward(userId);
       sql.ensure.run(userId, day);
-      if (!sql.claim.run(cycleDay, userId, day).changes) throw errors.conflict('Ya has recogido la recompensa de hoy. ¡Vuelve mañana a por la siguiente!');
+      if (!sql.claim.run(cycleDay, userId, day).changes) throw errors.conflict('Ya has recogido la recompensa de hoy. ¡El próximo día que entres te espera otra!');
       const def = DAILY_LOGIN_REWARDS[cycleDay - 1];
       const granted = rewards.grant(userId, loginRewardBundle(def), { reason: 'daily_reward' });
       return {
         day,
         cycleDay,
-        streak: user.loginStreak,
+        streak: user.loginDays,
         reward: rewardView(def),
         rewards: mergeRewards(granted, achievements?.track(userId, 'daily_rewards')),
         wallet: users.getWallet(userId),

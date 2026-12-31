@@ -137,7 +137,7 @@ export function comoSeConsigue(regla, volver = null) {
       ir: RUTA_CAMINO ? { label: 'Verlo en el Camino', icon: 'bandera', to: RUTA_CAMINO, query: { nivel: regla.value, ...(volver ? { volver } : {}) } } : { label: '¡A jugar!', icon: 'jugar', to: '/jugar' },
     };
     case 'stars': return { corto: `${regla.value} estrellas`, icono: 'estrella', ir: { label: 'Ir a la Campaña', icon: 'aventura', to: '/aventura' } };
-    case 'streak': return { corto: `${regla.value} días seguidos`, icono: 'fuego', ir: { label: 'Ver mi racha', icon: 'calendario', to: '/recompensa-diaria' } };
+    case 'streak': return { corto: `Ven ${regla.value} días`, icono: 'calendario', ir: { label: 'Ver mi calendario', icon: 'calendario', to: '/recompensa-diaria' } };
     case 'achievement': return { corto: 'Con un logro', icono: 'logros', ir: { label: 'Ver logros', icon: 'logros', to: '/logros' } };
     case 'league': return { corto: `Liga ${LEAGUES.find((l) => l.id === regla.value)?.name ?? ''}`.trim(), icono: 'trofeo', ir: { label: 'Jugar online', icon: 'online', to: '/online' } };
     case 'giant': return { corto: `Gigante ${DE_MAPA[regla.value] ?? 'de un mapa'}`, icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };

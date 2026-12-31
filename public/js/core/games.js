@@ -83,7 +83,7 @@ export const backPath = (to) => (to === GAMES[0].home ? gameHome() : to === GAME
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */
-const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala']);
+const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra']);
 export const blockedPath = (opts) => (!opts?.game || IN_PLAY.has(opts.name) || gameAvailable(opts.game) ? null : GAMES[0].home);
 /** Lo que se le dice a quien se queda sin la pantalla que estaba viendo o a la que iba. */
 export const blockedText = (id) => {

@@ -121,9 +121,10 @@ export const BUSY_MESSAGE = 'Ahora hay muchos torneos. Prueba en un rato.';
 // ═════════════════════════ Cuentas ═════════════════════════
 /** Lo que enseña la pantalla: «unos N minutos». roundsLeague y roundsCup salen de plan(). */
 const PER_ROUND = freezeAll({ 5: [2.5, 2.9, 3.05], 3: [1.75, 2.05, 2.2] });     // menos de 12 personas · menos de 24 · 24 o más
+const CALM_CLASS = 1.45;        // en clase, con calma: lo que tardan contestando con el panel táctil de un portátil (docs/TORNEO.md §4.3)
 export function minutesOf({ people, roundsLeague, roundsCup, questions, difficulty = 2, calm = false, short = false, friends = false, galaxy = false }) {
   const size = people < 12 ? 0 : people < 24 ? 1 : 2;
-  const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (calm ? 1.03 : 1);
+  const round = PER_ROUND[questions][size] * (difficulty === 1 ? 1.19 : 1) * (!calm ? 1 : friends ? 1.03 : CALM_CLASS);
   return Math.round((roundsLeague + roundsCup - 1) * round + (short ? 2.9 : friends ? 3.2 : 4.4) + (galaxy ? galaxyMinutes({ questions, difficulty, calm, short }) : 0));
 }
 

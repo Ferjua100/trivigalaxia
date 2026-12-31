@@ -114,14 +114,14 @@ test('sin permiso, con el modo apagado y sin Clásicos en el servidor', OPTS, as
 });
 
 test('los juegos que vendrán: en filas parejas, con el texto dentro de su tarjeta y sin nada que tocar', OPTS, async (t) => {
-  for (const [size, letra, perRow] of [[[360, 640], 'grande', 2], [[390, 844], '', 2], [[430, 932], '', 2], [[844, 390], '', 4], [[820, 1180], '', 4], [[1366, 768], '', 4]]) {
+  for (const [size, letra, perRow] of [[[360, 640], 'grande', 2], [[390, 844], '', 2], [[430, 932], '', 2], [[844, 390], '', 3], [[820, 1180], '', 3], [[1366, 768], '', 3]]) {
     const p = await page(t, size); if (!p) return;
     await p.go(`ver=menu${letra ? `&letra=${letra}` : ''}`, '.cla-pronto');
     const cards = await p.locator('.cla-pronto li').evaluateAll((list) => list.map((li) => {
       const c = li.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(li); const t = range.getBoundingClientRect();
       return { name: li.querySelector('b').textContent, soon: li.querySelector('small').textContent, top: Math.round(c.top), inside: t.left >= c.left && t.right <= c.right && t.top >= c.top && t.bottom <= c.bottom };
     }));
-    assert.deepEqual(cards.map((c) => c.name), ['Dibuja y adivina', 'Letras cruzadas', 'Parchís', 'Dominó']);
+    assert.deepEqual(cards.map((c) => c.name), ['Letras cruzadas', 'Parchís', 'Dominó']);
     for (const c of cards) { assert.equal(c.soon, 'Próximamente'); assert.ok(c.inside, `${c.name} se sale de su tarjeta a ${size.join('×')}`); }
     assert.equal(cards.filter((c) => c.top === cards[0].top).length, perRow, `${size.join('×')}: ${perRow} por fila`);
     assert.equal(await p.locator('.cla-pronto :is(button, a, [tabindex])').count(), 0);

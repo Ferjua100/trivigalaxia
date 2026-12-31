@@ -9,6 +9,7 @@
 
 import { h, mount, animate, fx, plural, reducedMotion } from '/js/core/dom.js';
 import { ROOM, DIFFICULTIES, DIFFICULTY_IDS } from '/shared/constants.js';
+import { isRushed, secondsHint } from '/shared/tiempos.js';
 import {
   Button, IconButton, Panel, Stage, Segmented, Switch, DifficultyIcon, openModal, confirmDialog, toast,
   SkeletonRows, EmptyState, SpeechBubble, glyph,
@@ -255,18 +256,21 @@ function PrivateLobby(env) {
     const e = {
       packs, packBtns, packHint, packKey: '',
       count: Segmented({ options: counts.map((n) => ({ value: n, label: String(n) })), value: cfg.questionCount, label: 'Número de preguntas', size: 'sm', fill: true, onChange: (v) => send({ questionCount: v }) }),
-      seconds: Segmented({ options: secs.map((n) => ({ value: n, label: `${n} s` })), value: cfg.seconds, label: 'Segundos por pregunta', size: 'sm', fill: true, onChange: (v) => send({ seconds: v }) }),
+      seconds: Segmented({ options: secs.map((n) => ({ value: n, label: `${n} s` })), value: cfg.seconds, label: 'Segundos por pregunta', size: 'sm', fill: true, onChange: (v) => { e.paintSeconds(v); send({ seconds: v }); } }),
       difficulty: Segmented({ options: ['auto', ...control.difficulties()].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
       powerups: Switch({ checked: cfg.powerups, label: 'Comodines', ariaLabel: 'Comodines: cada uno usa los suyos', onChange: (v) => send({ powerups: v }) }),
       teams: Switch({ checked: cfg.teams, label: 'Por equipos', ariaLabel: 'Por equipos: se reparten al empezar', onChange: (v) => send({ teams: v }) }),
       teamCount: Segmented({ options: teamCounts.map((n) => ({ value: n, label: `${n} equipos` })), value: cfg.teamCount, label: 'Número de equipos', size: 'sm', fill: true, onChange: (v) => send({ teamCount: v }) }),
       emotes: Switch({ checked: cfg.emotes, label: 'Emotes y frases', ariaLabel: 'Emoticonos y frases rápidas', onChange: (v) => send({ emotes: v }) }),
     };
+    e.secondsHint = h('p.sala-field__note');
+    e.paintSeconds = (n) => { e.secondsHint.textContent = secondsHint(n); e.secondsHint.classList.toggle('is-rushed', isRushed(n)); };
+    e.paintSeconds(cfg.seconds);
     e.teamRow = h('div.sala-field.sala-field--sub', e.teamCount);
     e.el = h('div.sala-config__form',
       h('div.sala-field', h('span.sala-field__label', icon('planeta', { size: 20 }), 'Planetas', packHint), packs),
       h('div.sala-field', h('span.sala-field__label', icon('misiones', { size: 20 }), 'Preguntas'), e.count),
-      h('div.sala-field', h('span.sala-field__label', icon('cronometro', { size: 20 }), 'Tiempo por pregunta'), e.seconds),
+      h('div.sala-field', h('span.sala-field__label', icon('cronometro', { size: 20 }), 'Tiempo por pregunta'), e.seconds, e.secondsHint),
       h('div.sala-field', h('span.sala-field__label', icon('cerebro', { size: 20 }), 'Dificultad'), e.difficulty),
       h('div.sala-switches', e.powerups, e.emotes, e.teams),
       e.teamRow);
@@ -323,6 +327,7 @@ function PrivateLobby(env) {
       paintPacks(editor, cfg);
       if (editor.count.value !== cfg.questionCount) editor.count.setValue(cfg.questionCount);
       if (editor.seconds.value !== cfg.seconds) editor.seconds.setValue(cfg.seconds);
+      editor.paintSeconds(cfg.seconds);
       if (editor.difficulty.value !== cfg.difficulty) editor.difficulty.setValue(cfg.difficulty);
       editor.powerups.setChecked(cfg.powerups); editor.teams.setChecked(cfg.teams); editor.emotes.setChecked(cfg.emotes);
       if (editor.teamCount.value !== cfg.teamCount) editor.teamCount.setValue(cfg.teamCount);

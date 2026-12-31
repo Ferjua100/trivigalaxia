@@ -69,13 +69,13 @@ export default async function inicio(ctx) {
   const me = () => session.me ?? me0;
 
   /* ================================================================ */
-  /* Barra superior: racha y misiones                                   */
+  /* Barra superior: los días que ha venido y misiones                  */
   /* ================================================================ */
-  const racha = Currency({ kind: 'streak', value: me0.streak?.current ?? 1, size: 'sm', label: 'Días seguidos' });
-  tooltip(racha, 'Días seguidos jugando');
+  const dias = Currency({ kind: 'streak', value: me0.streak?.current ?? 1, size: 'sm' });
+  tooltip(dias, 'Días que has venido');
   const avisoBadge = Badge({ count: 0 });
   const avisoMisiones = IconButton({ icon: 'misiones', label: 'Misiones', size: 'sm', round: true, badge: avisoBadge, class: 'hide-narrow', onClick: () => ctx.navigate('/misiones') });
-  ctx.chrome.setExtra([racha, avisoMisiones]);
+  ctx.chrome.setExtra([dias, avisoMisiones]);
   ctx.onCleanup(() => ctx.chrome.setExtra([]));
 
   /* ================================================================ */
@@ -131,8 +131,8 @@ export default async function inicio(ctx) {
     if (unlock) push(unlock.text, 'think', unlock.to, { go: unlock.go });
     if (n.dailyChallenge && control.modeOn('daily')) push('Hoy hay reto diario nuevo: las mismas 10 preguntas para todos. ¿Te atreves?', 'happy', '/reto-diario', { go: 'Al reto' });
     if (n.review >= 5 && control.modeOn('review')) push(`Tienes ${n.review} preguntas para repasar. ¡Seguro que ahora te salen!`, 'think', '/repaso', { go: 'Repasar' });
-    const streak = u.streak?.current ?? 1;
-    if (streak >= 2) push(`¡Llevas ${streak} días seguidos! Vuelve mañana para seguir la racha.`, 'happy', '/recompensa-diaria', { go: 'Calendario' });
+    const days = u.streak?.current ?? 1;
+    if (days >= 2) push(`¡Ya has venido ${fmtNumber(days)} días! Cada día que entras, un premio más.`, 'happy', '/recompensa-diaria', { go: 'Calendario' });
     const coming = Camino?.nextPrizeInfo(u, levelPacks());
     // «¡Una partida más!» solo cuando de verdad queda cerca (una partida típica da unas 140 de experiencia)
     if (coming && coming.left <= 250) push(`Te faltan ${fmtNumber(coming.left)} de experiencia para tu siguiente premio: ${coming.prize.text}. ¡Una partida más!`, 'cheer', '/niveles', { go: 'Ver el Camino' });
@@ -157,7 +157,7 @@ export default async function inicio(ctx) {
     }
     if (up.type === 'stars') return { text: `Te ${left === 1 ? 'falta 1 estrella' : `faltan ${fmtNumber(left)} estrellas`} de Campaña para abrir ${name}.`, to: '/aventura', go: 'A la Campaña' };
     if (up.type === 'level') return { text: `Cuando llegues al nivel ${up.target} se abrirá ${name}. ¡Vas por el ${u.level}!` };
-    if (up.type === 'streak') return { text: `Con una racha de ${up.target} días se abrirá ${name}. ¡Llevas ${u.streak?.current ?? 1}!`, to: '/recompensa-diaria', go: 'Mi racha' };
+    if (up.type === 'streak') return { text: `Cuando hayas venido ${up.target} días se abrirá ${name}. ¡Ya llevas ${up.current}!`, to: '/recompensa-diaria', go: 'Calendario' };
     return null;
   }
   function refreshMessages() {
@@ -342,14 +342,14 @@ export default async function inicio(ctx) {
       StatTile({ icon: 'estrella', value: `Nivel ${u.level}`, label: u.xpToNext > 0 ? `${fmtNumber(u.xpInLevel)} / ${fmtNumber(u.xpToNext)} XP` : 'Nivel máximo', tone: 'xp' }),
       StatTile({ icon: 'planeta', value: u.ownedPacks?.length ?? 0, label: pl(u.ownedPacks?.length ?? 0, 'planeta', 'planetas'), tone: 'info' }),
       StatTile({ icon: trophyEl(L.id, { size: null }), value: u.trophies ?? 0, label: `${pl(u.trophies ?? 0, 'trofeo', 'trofeos')} · ${L.name}`, tone: 'accent' }),
-      StatTile({ icon: 'fuego', value: u.streak?.best ?? 1, label: 'Mejor racha', tone: 'bad' }));
+      StatTile({ icon: 'calendario', value: plural(u.streak?.current ?? 1, 'día', 'días'), label: 'que has venido', tone: 'bad' }));
   }
 
   /* ================================================================ */
   /* Recompensa diaria                                                  */
   /* ================================================================ */
-  const dailyChip = Chip({ icon: 'fuego', label: `Día ${(((me0.streak?.current ?? 1) - 1) % 7) + 1}`, variant: 'accent' });
-  const dailyMore = h('a.inicio-daily__more', { href: '#/recompensa-diaria', aria: { label: 'Ver el calendario de premios' }, 'data-focus-key': 'inicio-calendario', 'on:click': () => sfx.play('click') }, dailyChip, glyph('next'));
+  const dailyChip = Chip({ label: '', variant: 'accent' });
+  const dailyMore = h('a.inicio-daily__more', { href: '#/recompensa-diaria', 'data-focus-key': 'inicio-calendario', 'on:click': () => sfx.play('click') }, dailyChip, glyph('next'));
   tooltip(dailyMore, 'Ver el calendario de premios');
   const dailyBody = h('div.inicio-daily__body', Skeleton({ variant: 'block', height: '5.2rem' }));
   const dailyNote = h('p.inicio-note', { role: 'status' }, ' ');
@@ -357,6 +357,13 @@ export default async function inicio(ctx) {
     title: 'Recompensa diaria', icon: 'calendario', pad: 'sm', class: 'inicio-daily',
     actions: dailyMore,
   }, dailyBody, dailyNote);
+  /** Los días que ha venido: arriba, en la barra, y en la recompensa diaria. */
+  function paintDays() {
+    const days = me().streak?.current ?? 1, text = plural(days, 'día', 'días');
+    dias.setValue(days, { animate: shown });
+    dailyChip.replaceChildren(text);
+    dailyMore.setAttribute('aria-label', `Has venido ${text}. Ver el calendario de premios`);
+  }
   let strip = null;
   const focusToday = () => { if (strip?.todayEl && !strip.claimed) { strip.todayEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); strip.todayEl.focus({ preventScroll: true }); fx.bump(strip.todayEl); } else ctx.navigate('/recompensa-diaria'); };
 
@@ -370,13 +377,11 @@ export default async function inicio(ctx) {
     const r = S.daily?.loginReward;
     if (!r) return;
     const cal = r.calendar ?? [];
-    dailyChip.replaceChildren(icon('fuego', { size: null }), `Día ${r.cycleDay}`);
-    dailyMore.setAttribute('aria-label', `Ver el calendario de premios. Hoy es el día ${r.cycleDay} de 7`);
     strip = DailyStrip({
       days: cal.map((d) => ({ coins: d.coins, gems: d.gems, chest: d.chest, art: dayArt(d), label: d.chest ? 'Cofre' : `+${fmtNumber(d.coins)}` })),
       today: r.cycleDay - 1, claimed: r.claimedToday, onClaim: claimDaily,
     });
-    cal.forEach((d, i) => { const c = strip.children[i]; if (c && i !== r.cycleDay - 1) c.setAttribute('aria-label', `Día ${d.day}: ${dayRewardText(d)}${i < r.cycleDay - 1 ? ' (recogido)' : ''}`); });
+    cal.forEach((d, i) => { const c = strip.children[i]; if (c && i !== r.cycleDay - 1) c.setAttribute('aria-label', `Premio ${d.day}: ${dayRewardText(d)}${i < r.cycleDay - 1 ? ' (recogido)' : ''}`); });
     if (strip.todayEl) strip.todayEl.setAttribute('data-focus-key', 'inicio-hoy');
     dailyBody.replaceChildren(strip);
     paintDailyNote();
@@ -387,7 +392,7 @@ export default async function inicio(ctx) {
     const cal = r.calendar ?? [];
     if (!r.claimedToday) { dailyNote.replaceChildren(icon('regalo', { size: 16 }), ' Toca el día dorado para recoger tu premio'); return; }
     const next = cal[r.cycleDay % cal.length];
-    dailyNote.replaceChildren(icon('check', { size: 16 }), h('span', `¡Recogida! Mañana: ${next.chest ? `¡${chestName(next.chest).toLowerCase()}!` : dayRewardText(next)}`));
+    dailyNote.replaceChildren(icon('check', { size: 16 }), h('span', `El próximo día: ${next.chest ? `¡${chestName(next.chest).toLowerCase()}!` : dayRewardText(next)}`));
   }
   async function claimDaily(_i, cell) {
     const before = snapshot(me());
@@ -440,7 +445,7 @@ export default async function inicio(ctx) {
     const mis = Number(n.missions) || 0;
     avisoBadge.set(mis);
     avisoMisiones.setAttribute('aria-label', mis ? `Misiones: ${plural(mis, 'lista', 'listas')} para recoger` : 'Misiones');
-    racha.setValue(me().streak?.current ?? 1, { animate: shown });
+    paintDays();
     paintBand();
     deberes.paint();
     profe.paint();
@@ -563,8 +568,8 @@ export default async function inicio(ctx) {
     if (ctx.signal.aborted || anyModalOpen()) return undefined;
     let choice;
     if (!newDay.celebrated) {
-      racha.bump?.();
-      const shownModal = showNewDay(ctx, nd, { reward: S.daily?.loginReward ?? null, best: me().streak?.best });
+      dias.bump?.();
+      const shownModal = showNewDay(ctx, nd, { reward: S.daily?.loginReward ?? null });
       markNewDay(me0, newDay, prizes);          // ya se está viendo: no se repite (los premios, hasta enseñarlos)
       choice = await shownModal;
       if (ctx.signal.aborted) return undefined;
@@ -574,7 +579,7 @@ export default async function inicio(ctx) {
       const packs = new Map((S.packs?.packs ?? S.adventure?.planets ?? []).map((p) => [p.id ?? p.packId, p]));
       markNewDay(me0, newDay);
       await showRewards(prizes, {
-        before: snapshot(me()), title: 'Premios de tu racha',
+        before: snapshot(me()), title: 'Por los días que has venido',
         render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) },
         packName: (id) => packs.get(id)?.name,
       });

@@ -13,7 +13,8 @@ const NOT_A_PHONE = new RegExp(`^(?:${DAY}${MONTH}(?:\\d\\d|${YEAR})|${YEAR}${MO
 const hasPhone = (name) => (name.match(PHONE) ?? []).some((digits) => !NOT_A_PHONE.test(digits.replace(/\D/g, '')));
 /** Las palabras de un apodo: «VenSolaAlParque7» → «Ven Sola Al Parque». */
 const wordsOf = (name) => name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2').replace(/[^\p{L}]+/gu, ' ').trim();
-const SURNAMES = /^cabez[oó]n$/i;
+/** Dichos a otra persona serían un insulto; como apodo son un apellido o un animal. */
+const HARMLESS = /^(?:cabez[oó]n|zorrito)$/i;
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
 
 /** ¿Hay que rechazar este apodo o nombre? @param {string} name */
@@ -22,7 +23,7 @@ export function isBadName(name) {
   return [name, name.replace(/[013457]/g, (digit) => LEET[digit])].some((reading) => {
     const text = wordsOf(reading).replace(/^hola (?=\p{L}+$)/iu, '');      // «HolaZorro» saluda; no le llama zorro a nadie
     // Una sola palabra corta ya la ha mirado lib/profanity.js, y puede ser un apellido: Calvo, Mora.
-    if (text.length <= 5 || SURNAMES.test(text)) return false;
+    if (text.length <= 5 || HARMLESS.test(text)) return false;
     const { reason } = checkMessage(text, { ideas: false });
     return NOT_A_NAME.has(reason) && (reason !== 'help' || text.includes(' '));      // Socorro es también un nombre
   });

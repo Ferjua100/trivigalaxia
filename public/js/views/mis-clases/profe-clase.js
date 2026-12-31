@@ -1,9 +1,10 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id: una clase.
 //
-//   ?ver=deberes | alumnos | seguimiento | mensajes | ajustes    pestaña (se guarda en la dirección)
+//   ?ver=deberes | torneos | alumnos | seguimiento | mensajes | ajustes    pestaña (se guarda en la dirección)
 //   ?alumno=<id>                                      dirección de antes de la ficha: lleva a #/mis-clases/:id/alumno/:uid
 //
 // La pestaña «Deberes» es de mis-clases/nuevos-lista.js: junta los de antes y los nuevos (docs/DEBERES.md §14.5).
+// La pestaña «Torneos» es de mis-clases/profe-torneos.js (docs/TORNEO-AJEDREZ.md §13): se carga al abrirla, con las piezas del torneo de ajedrez.
 //
 // Sin alumnos todavía, lo principal es cómo se unen (JoinCard en grande) y la pantalla mira sola si entra alguien.
 
@@ -24,7 +25,7 @@ import { gameAvailable } from '/js/core/games.js';
 import { control, onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 
-const TABS = ['deberes', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
+const TABS = ['deberes', 'torneos', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
 
 export function GroupView(ctx) {
@@ -37,8 +38,19 @@ export function GroupView(ctx) {
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
   const sendBtn = Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl, dataset: { act: 'mandar' } });
   const giftBtn = Button({ ...(gameAvailable('crosswords') ? { label: 'Dar un premio', icon: 'regalo' } : { label: 'Dar monedas', icon: 'moneda' }), variant: 'secondary', dataset: { act: 'monedas' }, onClick: () => giveCoins() });
+  // «Dibuja y adivina»: el número son los avisos sin mirar. Con el juego apagado, solo si queda alguno
+  const drawBtn = Button({ label: 'Dibuja y adivina', icon: 'editar', variant: 'secondary', dataset: { act: 'dibuja' }, onClick: () => ctx.navigate(`/mis-clases/${id}/dibuja`) }), drawCount = h('span.chip', { hidden: true });
+  drawBtn.append(drawCount); drawBtn.hidden = true;
+  let drawNotes = 0;
+  function paintDraw() {
+    drawBtn.hidden = !drawNotes && !(gameAvailable('classics') && control.modeOn('draw'));
+    // cuatro botones no caben al lado del nombre en un portátil: con este, todos un poco más pequeños
+    for (const b of actions.querySelectorAll('.btn')) { b.classList.toggle('btn--sm', !drawBtn.hidden); b.classList.toggle('btn--md', drawBtn.hidden); }
+    drawCount.hidden = !drawNotes; drawCount.textContent = String(drawNotes);
+    if (drawNotes) drawBtn.setAttribute('aria-label', `Dibuja y adivina, ${plural(drawNotes, 'aviso', 'avisos')}`); else drawBtn.removeAttribute('aria-label');
+  }
   const actions = h('div.mcp-actions',
-    giftBtn,
+    giftBtn, drawBtn,
     Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase', { query: { nombre: S.group.name } }) }),
     sendBtn);
   actions.hidden = true;
@@ -76,7 +88,9 @@ export function GroupView(ctx) {
     if (wasEmpty) paintJoin();
     paintHead(); students.refreshSoft(); messages.refreshWaiting(); paintAlerts();
   }));
-  onControl(ctx, () => { if (tabs) { students.refreshWaiting(); messages.load(); } });
+  onControl(ctx, () => { paintDraw(); if (tabs) { students.refreshWaiting(); messages.load(); } });
+  paintDraw();
+  ctx.api.get(`/draw/groups/${id}`, { signal: ctx.signal, retries: 0 }).then((r) => { drawNotes = r.notes; paintDraw(); }, () => {});
 
   /* ---------- pintar ---------- */
   function paintHead() {
@@ -118,6 +132,14 @@ export function GroupView(ctx) {
 
   const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged, WaitingList, reload: load, homeworkChanged: () => homework.load() };
   const students = StudentsTab(env), homework = HomeworkTab({ ...env, onSubgroups: (list) => students.setGroups(list) }), progress = ProgressTab(env), settings = SettingsTab(env), messages = MessagesTab(env, { onPending: paintAlerts });
+  /** «Torneos»: su archivo, y las piezas del torneo de ajedrez, solo se piden al abrir la pestaña. */
+  const tourHost = h('div.mcp-tab', SkeletonRows({ rows: 3 }));
+  let tours = null;
+  function openTours() {
+    tours ??= import('./profe-torneos.js').then(({ TournamentsTab }) => { const tab = TournamentsTab(env); mount(tourHost, tab.el); tab.load(); return tab; })
+      .catch((e) => { tours = null; if (!ctx.signal.aborted) mount(tourHost, failBox(ctx, e, () => { mount(tourHost, SkeletonRows({ rows: 3 })); openTours(); })); return null; });
+    return tourHost;
+  }
   function paintAlerts(a = S.alerts) {                                 // { n, help }: lo que hay sin ver en «Mensajes»; lo mira también la pestaña de ajustes
     const waiting = control.messagesOn() ? waitingOf(S.members).length : 0, n = a.n + waiting;       // apagados, sin meter prisa
     S.alerts = { ...a, waiting };
@@ -138,6 +160,7 @@ export function GroupView(ctx) {
         label: 'Apartados de la clase', class: 'mcp-tabs', value: TABS.includes(ctx.query.ver) ? ctx.query.ver : 'deberes',
         tabs: [
           { id: 'deberes', label: 'Deberes', icon: 'misiones', content: homework.el },
+          { id: 'torneos', label: 'Torneos', icon: 'trofeo', content: openTours },
           { id: 'alumnos', label: 'Alumnos', icon: 'amigos', content: students.el },
           { id: 'seguimiento', label: 'Seguimiento', icon: 'ranking', content: () => { progress.load(); return progress.el; } },
           { id: 'mensajes', label: 'Mensajes', icon: 'editar', content: messages.el },

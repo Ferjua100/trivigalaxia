@@ -35,7 +35,7 @@ Público: primaria (6-12 años), español de España. El dueño aprobó una maqu
 - `q` ≤ 110 caracteres en `match` y `order`, 150 en `write`. `x` ≤ 180 y obligatoria.
 
 **Contenido oficial**: `content/format-questions/<planeta>.json` = `{ "id", "questions": [...] }`, ids `<planeta>-<d>-<NNN>` desde **201**. Los otros ficheros no se tocan.
-Por planeta: **40 de unir** (10 por dificultad) y **40 entre ordenar y escribir** (10 por dificultad; el reparto según el tema, mínimo 8 de cada en total salvo que el tema no dé para ello).
+Como mínimo, por planeta (cuántas hay: docs/SPEC.md §3): **40 de unir** (10 por dificultad) y **40 entre ordenar y escribir** (10 por dificultad; el reparto según el tema, mínimo 8 de cada en total salvo que el tema no dé para ello).
 En Fácil, al menos 7 de las 10 de unir llevan dibujos. Que falte el fichero de un planeta no es un error.
 
 ## 2. `shared/formats.js` (servidor y cliente)
@@ -52,8 +52,9 @@ Módulo puro, la ÚNICA fuente de estas reglas: `NEW_FORMATS`, `FORMAT_NAMES`, l
 ## 3. Lo que viaja
 
 **Pregunta pública** (además de `id, packId, d, t, q, image…`; `options: null`):
-- `match`: `left: [{ text, image|null }]`, `right: [...]`. Las dos columnas barajadas por separado.
+- `match`: `left: [{ text, image|null }]`, `right: [...]`. Las dos columnas barajadas por separado, con una pareja enfrente como mucho.
 - `order`: `items: [{ text, image|null }]` barajados, nunca servidos ya en orden; `ends`.
+- Las dos reglas están en `shared/card-order.js` (`cardOrder`), igual para el servidor, «Probar paquete» y la vista previa del editor.
 - `write`: `kind`, `unit`, `maxLength` (fijo: 12 o 30; no delata la longitud).
 Con imagen, `text` de la tarjeta sale antes de corregir solo si no delata la respuesta: si el nombre de un dibujo la da, va «Dibujo 1», «Dibujo 2»… y los
 de verdad llegan con la corrección, en `texts` (§7, «Nombres de los dibujos»).
@@ -71,7 +72,7 @@ de verdad llegan con la corrección, en `texts` (§7, «Nombres de los dibujos»
 
 - **Acierto = todo bien.** Si no, es fallo a todos los efectos: racha, vidas, repaso, misiones, deberes, monedas y XP.
 - **Puntos por lo que está bien**: con `share` > 0 en `match`/`order` sin acertarlo todo, `round(base × mult × share)`, sin bono de rapidez ni de racha (el comodín Doble sí). Se enseña: «2 de 4 parejas: +50». `write` no da parte.
-- **Tiempo**: `match` y `order` ×2, `write` ×1,5 sobre el normal de la dificultad (o los segundos de la sala). Las de siempre, igual.
+- **Tiempo**: `match` ×2,5, `order` ×2 y `write` ×1,5 sobre el normal de la dificultad (o los segundos de la sala). Las de siempre, igual. Unir lleva más porque cuatro parejas y «Comprobar» son nueve pulsaciones, y con el panel táctil de un portátil solo apuntar se lleva unos 18 segundos.
 - **Contrarreloj**: no salen (el reloj es corto y son lentas). En todos los demás modos sí, también en paquetes de profe, reto diario, jefes, batalla rápida, salas, clase, deberes y repaso.
 - **Mezcla**: que en una partida de 10 no salgan más de 3 de formato nuevo ni dos seguidas si se puede evitar. En una partida de un paquete de profe no hay tope: manda lo que haya.
 - **Comodines**: el 50/50 no vale (como en verdadero o falso, con su explicación). Escudo: segunda oportunidad empezando de cero, sin decir qué estaba bien. Los demás, igual.
@@ -149,7 +150,7 @@ que no conoce, enseña «Hay una versión nueva del juego» con un botón para r
 - **Pantalla de juego**: «Comprobar» va en la fila de los comodines en pantallas anchas y encima de ellos en móvil, siempre a la vista. En pantallas muy
   bajas (1366×650) y con imagen en la pregunta, el enunciado va a la izquierda y las tarjetas a la derecha.
 - **Cuando no cabe** (barras del navegador, letra grande, jefe): `GameLayout` mide y recoge la pantalla (`is-snug`: sin etiquetas, menos aire, teclado
-  en tres filas o al lado). Si ni así cabe, el pie se vuelve opaco (`is-cut`): se ve que hay algo debajo y nunca se pulsa «Comprobar» a través de una tecla.
+  en tres filas o al lado; y si no basta, `is-tight`: letra y teclas al mínimo). Lo que mide cada cosa, en `css/hub.css`, «Pantallas bajas». Si ni así cabe, el pie se vuelve opaco (`is-cut`): se ve que hay algo debajo y nunca se pulsa «Comprobar» a través de una tecla.
 - **Móvil tumbado**: el enunciado y «Comprobar» a la izquierda, y las tarjetas o el teclado a la derecha. Sin etiquetas ni barra del jefe.
 - **Letra de las tarjetas**: baja sola hasta que quepa entera la palabra más larga (`--long`).
 - **«Comprobar» sin terminar** no manda nada: se menean las tarjetas que faltan. Lo que está a medias solo se manda al agotarse el tiempo.

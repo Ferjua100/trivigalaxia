@@ -1,0 +1,45 @@
+/* «Avisar»: el botón de avisar de una pregunta y su recuadro (js/ui/question-report.js, docs/AVISOS.md §7). */
+
+/* El título de la explicación y, a la derecha, el botón. Se pinta fino y se toca en 44 px (::after): no añade alto al renglón del título. */
+.qcard__explain > div:has(> .qcard__explain-head) { flex: 1 1 0; min-width: 0; }
+.qcard__explain-head { display: flex; align-items: flex-start; gap: .6rem; }
+.qcard__explain-head > b { flex: 1 1 auto; min-width: 0; }
+.report-btn {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: .3rem; height: 1.7rem; padding: 0 .6rem 0 .45rem; border: 0; border-radius: 99px;
+  background: rgba(255, 255, 255, .85); color: #3D3570; box-shadow: inset 0 0 0 1.5px rgba(61, 53, 112, .45); font: 700 .9rem/1 var(--font-body); white-space: nowrap; cursor: pointer;
+}
+.report-btn::after { content: ''; position: absolute; inset: 50% -.3rem auto; height: max(100%, 44px); transform: translateY(-50%); }
+.report-btn > svg { flex: none; width: 1rem; height: 1rem; }
+.report-btn:hover { background: #fff; } .report-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.report-btn[aria-disabled] { cursor: default; background: transparent; box-shadow: none; } .report-btn.is-corner[aria-disabled] { background: #fff; }
+.report-btn.is-compact { width: 1.9rem; padding: 0; justify-content: center; }
+.report-btn.is-compact::after { inset-inline: 50% auto; width: 44px; transform: translate(-50%, -50%); }
+.report-btn.is-compact .report-btn__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.qcard__explain-head > .report-btn { margin-block: -.15rem; }
+.qcard__explain:has(.is-corner) { position: relative; } .report-btn.is-corner { position: absolute; bottom: -1.25rem; right: 3.2rem; background: #fff; }
+.report-btn.is-corner::after { inset: auto -.3rem 0; transform: none; }      /* los 44 px, hacia arriba: debajo ya empieza la respuesta */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) { .gplay.is-tight.has-format .qcard__explain-head:not(:has(.is-corner)) { padding-right: 2.1rem; } }      /* el guía pequeño está en esa esquina (hub.css) */
+.reports-off :is(.report-btn:not(.is-teacher), .report-box__reasons) { display: none; }
+
+/* En las listas del final va en el renglón de la explicación o, si no la hay, en uno suyo a la derecha */
+.report-row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; } .report-row:empty { display: none; }
+.report-row > :first-child:not(.report-btn) { flex: 1 1 auto; min-width: 0; }
+.report-row > .report-btn, .resultados__q-why > .report-btn { margin-left: auto; }
+
+.report-box {
+  position: fixed; z-index: var(--z-modal); left: 0; top: 0; width: min(17rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: .7rem; border-radius: var(--r-lg);
+  background: #fff; color: var(--ink); box-shadow: 0 0 0 2px rgba(61, 53, 112, .25), 0 1rem 2.4rem rgba(3, 5, 25, .5); font: 700 var(--fs-md)/1.3 var(--font-body);
+}
+.report-box:focus { outline: none; }
+.report-box p { margin: 0; }
+.report-box__title { padding: .1rem .3rem .5rem; font: 600 var(--fs-md)/1.25 var(--font-display); }
+.report-box__note { padding: .5rem .3rem .3rem; font-size: var(--fs-sm); color: var(--ink-dim); }
+.report-box__error:empty { display: none; } .report-box__error { margin-bottom: .5rem !important; padding: .45rem .6rem; border-radius: var(--r-md); background: #FFE7EC; color: #5E0E22; font-size: var(--fs-sm); }
+.report-box__reasons, .report-box__acts { display: grid; gap: .4rem; }
+.report-box__item {
+  display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: .4rem .8rem; border: 0; border-radius: var(--r-md); background: #ECEAFB; color: #2C2352;
+  font: 700 var(--fs-md)/1.2 var(--font-body); text-align: left; text-decoration: none; cursor: pointer;
+}
+.report-box__item:hover { background: #DEDAF8; } .report-box__item:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.report-box__item.is-main { background: #4B36B8; color: #fff; }
+.report-box[aria-busy] .report-box__item { opacity: .6; }

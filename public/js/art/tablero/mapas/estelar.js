@@ -167,7 +167,7 @@ function constellation(x, y, s, [pts, edges], name, rot = 0) {
   return g({ transform: `translate(${f(x)} ${f(y)}) rotate(${rot}) scale(${s})`, opacity: 0.62 }, [
     P(edges.map(([a, b]) => `M${pts[a][0]} ${pts[a][1]}L${pts[b][0]} ${pts[b][1]}`).join(''), null, stroke('#C9D4FF', 1.4 / s, { opacity: 0.55, 'stroke-dasharray': `${f(5 / s)} ${f(4 / s)}` })),
     P(pts.map((p, i) => (i % 3 === 0 ? sparkD(p[0], p[1], 6 / s) : circleD(p[0], p[1], 2.6 / s))).join(''), '#FFFFFF'),
-    name ? italic(name[1], name[2], name[0], f(13 / s), { opacity: 0.85, transform: `rotate(${-rot} ${name[1]} ${name[2]})` }) : null,
+    name ? italic(name[1], name[2], name[0], f(24 / s), { opacity: 0.85, transform: `rotate(${-rot} ${name[1]} ${name[2]})` }) : null,
   ]);
 }
 const CONSTEL = {
@@ -263,7 +263,7 @@ const LANDMARKS = [
  * su dibujo ni su rótulo tocan ninguna casilla ni se salen del mapa. Devuelve { x, y, s, label: {x, y} }.
  */
 function landmarkSpot(L, lm, sp, taken) {
-  const k = L.k, c = sp.cell, dx = sp.x - c.x, dy = sp.y - c.y, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, fs = 19 * k, lw = textW(lm.name, fs) * 1.04 + 16;
+  const k = L.k, c = sp.cell, dx = sp.x - c.x, dy = sp.y - c.y, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, fs = 24 * k, lw = textW(lm.name, fs) * 1.04 + 16;
   let best = null;
   for (const s of [lm.s, lm.s * 0.88, lm.s * 0.76, lm.s * 0.66, lm.s * 0.56]) {
     for (const more of [0, 24, 48, 76, 104, 136]) {
@@ -290,7 +290,7 @@ function decor(K, L) {
   /** ¿Cabe algo de radio r en (x, y) sin tocar casillas, planetas ni parajes? (los adornos pequeños que estorban no se pintan) */
   const taken = [];
   const clear = (x, y, r) => L.cells.every((c) => Math.hypot(c.x - x, c.y - y) > c.r + r) && L.stations.every((st) => Math.hypot(st.planet.x - x, st.planet.y - y) > bodyR(st.pack, st.planet.size) + r * 0.7 && !boxHit(boxAt(x, y, r * 2, r * 2), st.label.box)) && taken.every((t) => !boxHit(boxAt(x, y, r * 2, r * 2), t));
-  fixed.push(co('gato', 470, 30, 0.6, ['El Gato', 46, 92]), co('corona', 990, 26, 0.56, ['La Corona', 46, 92]), co('pez', 450, 1002, 0.6, ['El Pez', 49, 80]), co('carro', 990, 1004, 0.56, ['El Carro', 56, 84]));
+  fixed.push(co('gato', 470, 30, 0.6, ['El Gato', 46, 107]), co('corona', 990, 26, 0.56, ['La Corona', 46, 105]), co('pez', 450, 1002, 0.6, ['El Pez', 49, 92]), co('carro', 990, 1004, 0.56, ['El Carro', 56, 98]));
   // los personajes grandes: en su rincón o, si hay parajes sin planeta (partidas a 3 y 4), allí y a lo grande, con su nombre
   const spares = [...(L.spares ?? [])]; let home = null;      // home: el rincón de la ballena, de donde sale a buscar a la gente (../sorpresas/ballena.js)
   LANDMARKS.forEach((lm, i) => {
@@ -298,23 +298,23 @@ function decor(K, L) {
     if (sp) {
       const spot = landmarkSpot(L, lm, sp, taken);
       live.push(g({ transform: tr(spot.x, spot.y, spot.s * k), class: 'tb-landmark' }, [lm.bob ? g({ class: lm.bob }, lm.make(K)) : lm.make(K)])); if (!i) home = { node: live.at(-1), x: spot.x, y: spot.y, s: spot.s * k };
-      live.push(outlined(spot.label.x, spot.label.y, lm.name, 19 * k, '#E4E8FF', '#141A5C', 5, { 'font-family': FONT_BODY, 'font-style': 'italic', 'font-weight': 800 }));
+      live.push(outlined(spot.label.x, spot.label.y, lm.name, 24 * k, '#E4E8FF', '#141A5C', 5, { 'font-family': FONT_BODY, 'font-style': 'italic', 'font-weight': 800 }));
     } else if (lm.home) { const [hx, hy] = place(lm.home[0], lm.home[1]); if (clear(hx, hy, 52 * lm.home[2] * k)) { live.push(at(lm.home[0], lm.home[1], lm.make(K), lm.home[2], lm.bob)); if (!i) home = { node: live.at(-1), x: hx, y: hy, s: lm.home[2] * k }; } }
   });
   { // la luna dormilona y el rótulo de su nebulosa: donde no haya casillas
     const [nx, ny] = place(904, 792);
     if (clear(nx, ny, 50 * k)) {
       live.push(at(904, 792, sleepyMoon(K), 1.25, 'tb-bob tb-bob--slow'));
-      const fits = (dy) => L.cells.every((c) => circleHit(boxAt(nx, ny + dy * k - 5 * k, 200 * k, 24 * k), c.x, c.y, c.r) === 0), dy = [-68, 82].find(fits);
-      if (dy != null) fixed.push(italic(nx, ny + dy * k, 'Nebulosa de Algodón', 14 * k, { 'letter-spacing': 1.5, opacity: 0.55 }));
+      const fits = (dy) => L.cells.every((c) => circleHit(boxAt(nx, ny + dy * k - 7 * k, 270 * k, 32 * k), c.x, c.y, c.r) === 0), dy = [-68, 82].find(fits);
+      if (dy != null) fixed.push(italic(nx, ny + dy * k, 'Nebulosa de Algodón', 24 * k, { opacity: 0.55 }));
     }
   }
   fixed.push(at(100, 986, compass(K), 0.82));
   for (const [x, y, col, s, cls] of [[78, 760, '#FF8FD0', 1, 'tb-bob'], [1426, 330, '#7CF5C4', 0.86, 'tb-bob tb-bob--b']]) { const [jx, jy] = place(x, y); if (clear(jx, jy, 30 * k)) live.push(at(x, y, jelly(K, col), s, cls)); }
-  const [sx0, sy] = place(1396, 1026), sx = Math.min(sx0, L.W - 84);
+  const [sx0, sy] = place(1396, 1026), sx = Math.min(sx0, L.W - 128);
   fixed.push(g({ transform: tr(sx, sy), opacity: 0.75 }, [   // escala del mapa
     P('M-56 0H56M-56 -6V6M-28 -4V4M0 -6V6M28 -4V4M56 -6V6', null, stroke('#C9D4FF', 1.8)), P('M-56 -3h28v6h-28ZM0 -3h28v6h-28Z', '#C9D4FF'),
-    italic(0, 24, '1 salto = 1 casilla', 13),
+    italic(0, 32, '1 salto = 1 casilla', 24),
   ]));
   // destellos y estrellas fugaces
   const rnd = rng('destellos-gran-viaje');

@@ -1,5 +1,5 @@
 // TriviGalaxia — el saludo del DÍA NUEVO para quien abre otro juego sin pasar por el inicio del Trivial (docs/CRUCIGRAMAS.md §6.8).
-// La racha y sus premios son de la cuenta, no de un juego: quien solo hace crucigramas también los ve. Lo llama online/global.js.
+// Los días que ha venido y sus premios son de la cuenta, no de un juego: quien solo hace crucigramas también los ve. Lo llama online/global.js.
 import { api } from '/js/core/api.js';
 import { useCss, wait } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
@@ -49,13 +49,13 @@ export async function greetDay(name) {
     const prizes = entry.nd.rewards && !rewardsEmpty(entry.nd.rewards) ? entry.nd.rewards : null;
     let choice = null;
     if (!entry.celebrated) {
-      const shown = showNewDay({ sfx, particles }, entry.nd, { reward: daily?.loginReward ?? null, best: me.streak?.best });
+      const shown = showNewDay({ sfx, particles }, entry.nd, { reward: daily?.loginReward ?? null });
       markNewDay(me, entry, prizes);
       choice = await shown;
     }
     if (prizes && here()) {
       markNewDay(me, entry);
-      await showRewards(prizes, { before: snapshot(session.me), title: 'Premios de tu racha' });
+      await showRewards(prizes, { before: snapshot(session.me), title: 'Por los días que has venido' });
       session.refresh().catch(() => {});
     }
     if (choice === 'claim') await claimHere();

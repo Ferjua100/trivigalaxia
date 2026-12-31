@@ -1,9 +1,10 @@
-// Lo que paga un crucigrama (docs/CRUCIGRAMAS.md §6.5): una sola vez, repetir, dobles clics, zonas y mapas, diario con su racha y
+// Lo que paga un crucigrama (docs/CRUCIGRAMAS.md §6.5): una sola vez, repetir, dobles clics, zonas y mapas, diario con su cofre y
 // calendario, tope del día, misiones y logros.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CROSSWORDS, CROSSWORD_PRIZES } from '../../shared/crosswords.js';
 import { MISSIONS, MISSIONS_BY_ID, isCrossword, pickMissions, pickReplacement } from '../../server/data/missions.js';
+import { gameDay } from '../../server/lib/dates.js';
 import { MONDAY, range, startSolo } from '../cruci-solo-kit.js';
 
 const DAY = 86_400_000;
@@ -115,17 +116,17 @@ test('las monedas por filas y estrellas entran en el tope diario del juego; las 
   assert.equal(solo.log(ana, 'crossword_daily'), 60);
 });
 
-test('diario: el de hoy paga 60 y cuenta para la racha; los atrasados, como uno normal; el de mañana no se abre', async (t) => {
+test('diario: el de hoy paga 60 y cuenta para el cofre; los atrasados, como uno normal; el de mañana no se abre', async (t) => {
   const solo = await startSolo(t);
   const ana = await solo.registerUser();
   const today = await solo.finish(ana, day(12));
-  assert.deepEqual(today.finished.daily, { onTime: true, streak: 1, chest: null });
+  assert.deepEqual(today.finished.daily, { onTime: true, nextChestIn: 6, streak: 1, chest: null });
   assert.deepEqual([today.finished.parts.daily, solo.log(ana, 'crossword_daily')], [60, 60]);
   const late = await solo.finish(ana, day(11));
-  assert.deepEqual([late.finished.daily, late.finished.parts.daily, late.finished.parts.stars], [{ onTime: false, streak: 1, chest: null }, 0, 30]);
+  assert.deepEqual([late.finished.daily, late.finished.parts.daily, late.finished.parts.stars], [{ onTime: false, nextChestIn: 6, streak: 1, chest: null }, 0, 30]);
   assert.equal((await solo.fails(ana.client.post('/api/crosswords/plays', { play: day(13) }), 403, 'locked')).details.reason, 'not_yet');
   const { crosswords } = (await ana.client.get('/api/me')).body.notices;
-  assert.deepEqual(crosswords, { daily: 'done', streak: 1, sends: 0 });
+  assert.deepEqual(crosswords, { daily: 'done', nextChestIn: 6, streak: 1, sends: 0 });
 });
 
 test('diario empezado hoy y terminado mañana: ya no es a tiempo', async (t) => {
@@ -139,24 +140,69 @@ test('diario empezado hoy y terminado mañana: ya no es a tiempo', async (t) => 
   assert.equal((await solo.ok(ana.client.get('/api/crosswords/daily'))).streak.current, 0);
 });
 
-test('racha del diario: siete seguidos dan cofre; saltarse uno la corta, y la mejor se recuerda', async (t) => {
+/** Lo que dice el menú del diario: [cómo está el de hoy, los que lleva en su día, los que faltan para el cofre, los seguidos]. */
+const dailyOf = async (solo, who) => { const { daily } = await solo.ok(who.client.get('/api/crosswords')); return [daily.status, daily.total, daily.nextChestIn, daily.streak.current]; };
+/** Diarios ya hechos en su día (o tarde), sin jugarlos. `chests`: en cuáles cobró el cofre, con la ayuda que lo apunta. */
+function pastDailies(solo, who, days, { onTime = 1, chests = [] } = {}) {
+  for (const d of days) solo.db.prepare("INSERT INTO crossword_plays (user_id, play, puzzle, stars, on_time, times_done, created_at, updated_at) VALUES (?, ?, ?, 3, ?, 1, 1, 1)").run(who.id, `d-${d}`, `d-${d}`, onTime);
+  for (const d of chests) solo.services.crosswordHelps.grant(who.id, 'streak', `d-${d}`);
+}
+
+test('cofre del diario: uno cada siete hechos en su día, aunque sean dos por semana; los atrasados no suman', async (t) => {
   const solo = await startSolo(t);
   const ana = await solo.registerUser();
-  for (let i = 0; i < 7; i += 1) {
+  for (const [i, offset] of [0, 3, 7, 10, 14, 17, 21, 24].entries()) {      // lunes y jueves
+    solo.setNow(MONDAY + offset * DAY);
+    assert.deepEqual(await dailyOf(solo, ana), ['todo', i, i < 7 ? 7 - i : 7, 0]);
+    const { finished } = await solo.finish(ana, `d-${gameDay(MONDAY + offset * DAY)}`);
+    assert.deepEqual(finished.daily, { onTime: true, nextChestIn: i < 6 ? 6 - i : i === 6 ? 7 : 6, streak: 1, chest: i === 6 ? 'silver' : null });
+    assert.equal(finished.helpsWon.some((won) => won.source === 'streak' && won.lot.word === 1), i === 6, 'y con el cofre, su ayuda');
+    assert.deepEqual(finished.rewards.achievements.filter(({ id }) => id === 'cruci-diario').map(({ tierName }) => tierName), { 2: ['bronce'], 6: ['plata'] }[i] ?? [], '«Cita diaria» cuenta los mismos');
+    if (i === 3) {
+      const late = (await solo.finish(ana, day(13))).finished;
+      assert.deepEqual([late.daily, late.rewards.chests], [{ onTime: false, nextChestIn: 3, streak: 1, chest: null }, []]);
+      assert.deepEqual(await dailyOf(solo, ana), ['done', 4, 3, 1]);
+    }
+  }
+  const { total, nextChestIn, streak, days } = await solo.ok(ana.client.get('/api/crosswords/daily'));
+  assert.deepEqual([total, nextChestIn, streak, days.length], [8, 6, { current: 1, best: 1 }, 5]);
+  assert.equal(solo.services.inventory.listChests(ana.id).filter(({ type }) => type === 'silver').length, 1);
+});
+
+test('cofre del diario, siete días seguidos: igual que siempre, y al octavo vuelve a contar', async (t) => {
+  const solo = await startSolo(t);
+  const ana = await solo.registerUser();
+  for (let i = 0; i < 8; i += 1) {
     solo.setNow(MONDAY + i * DAY);
     const { finished } = await solo.finish(ana, day(12 + i));
-    assert.deepEqual([finished.daily.streak, finished.daily.chest], [i + 1, i === 6 ? 'silver' : null]);
-    if (i === 6) assert.ok(finished.helpsWon.some((won) => won.source === 'streak' && won.lot.word === 1));
+    assert.deepEqual(finished.daily, { onTime: true, nextChestIn: i < 6 ? 6 - i : i === 6 ? 7 : 6, streak: i + 1, chest: i === 6 ? 'silver' : null });
   }
-  solo.setNow(MONDAY + 7 * DAY);
-  const pending = (await solo.ok(ana.client.get('/api/crosswords'))).daily;
-  assert.deepEqual([pending.status, pending.streak.current, pending.nextChestIn], ['todo', 7, 7], 'sin hacer el de hoy, la racha aún está viva');
-  solo.setNow(MONDAY + 8 * DAY);
-  assert.deepEqual((await solo.ok(ana.client.get('/api/crosswords/daily'))).streak, { current: 0, best: 7 });
-  const back = await solo.finish(ana, day(20));
-  assert.equal(back.finished.daily.streak, 1);
-  await solo.finish(ana, day(19));
-  assert.equal((await solo.ok(ana.client.get('/api/crosswords/daily'))).streak.current, 1, 'ponerse al día con uno atrasado no arregla la racha');
+  assert.deepEqual(await dailyOf(solo, ana), ['done', 8, 6, 8]);
+  solo.setNow(MONDAY + 35 * DAY);
+  assert.deepEqual(await dailyOf(solo, ana), ['todo', 8, 6, 0], 'cuatro semanas después, lo que llevaba sigue ahí');
+  assert.deepEqual((await solo.ok(ana.client.get('/api/crosswords/daily'))).streak, { current: 0, best: 8 });
+});
+
+test('cofre del diario, quien venía de contar días seguidos: ni más lejos que antes, ni lo cobra dos veces', async (t) => {
+  const solo = await startSolo(t);
+  const who = {}, january = (from, n) => Array.from({ length: n }, (_, i) => gameDay(MONDAY + (from - 12 + i) * DAY));
+  for (const name of ['five', 'paid', 'ten', 'loose', 'late']) who[name] = await solo.registerUser();
+  pastDailies(solo, who.five, january(7, 5));                                              // iba 5 seguidos: le faltaban 2
+  pastDailies(solo, who.paid, january(5, 7), { chests: january(11, 1) });                  // ayer cobró el de los 7
+  pastDailies(solo, who.ten, january(2, 10), { chests: january(8, 1) });                   // iba 10 seguidos: cobró el de los 7 y le faltaban 4
+  pastDailies(solo, who.loose, [...january(1, 6), ...january(8, 3), ...january(11, 1)]);   // diez sueltos y ningún cofre
+  pastDailies(solo, who.late, january(1, 9), { onTime: 0 });                               // hechos otro día: no cuentan, como siempre
+  const now = async () => Object.fromEntries(await Promise.all(Object.entries(who).map(async ([name, one]) => [name, (await dailyOf(solo, one)).slice(1, 3)])));
+  assert.deepEqual(await now(), { five: [5, 2], paid: [7, 7], ten: [10, 4], loose: [10, 1], late: [0, 7] });
+  const chest = async (one, offset) => { solo.setNow(MONDAY + offset * DAY); return (await solo.finish(one, `d-${gameDay(MONDAY + offset * DAY)}`)).finished.daily.chest; };
+  assert.deepEqual([await chest(who.five, 0), await chest(who.five, 3)], [null, 'silver'], 'dos días sueltos, y llega');
+  assert.deepEqual([await chest(who.loose, 3), (await dailyOf(solo, who.loose)).slice(1, 3)], ['silver', [11, 3]], 'los que ya tenía le valen, y los que sobran, para el siguiente');
+  for (const offset of [4, 5, 6, 7, 8, 9]) assert.equal(await chest(who.paid, offset), null);
+  assert.equal(await chest(who.paid, 10), 'silver');
+  // Repetir el del día, o que lleguen dos últimas filas a la vez, no da otro
+  solo.setNow(MONDAY + 10 * DAY);
+  const again = await solo.finish(who.paid, `d-${gameDay(MONDAY + 10 * DAY)}`, { again: true });
+  assert.deepEqual([again.finished.daily, solo.services.inventory.listChests(who.paid.id).filter(({ type }) => type === 'silver').length], [{ onTime: false, nextChestIn: 7, streak: 7, chest: null }, 1]);
 });
 
 test('calendario: hasta hoy, con lo hecho y a tiempo; meses sin diarios o por llegar, no', async (t) => {

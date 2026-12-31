@@ -41,7 +41,7 @@ export function ChessOptions({ config, seat = 0, onChange = () => {} }) {
     const king = (one) => piezaEl(one, { title: false });
     const art = (help) => (help ? trozo(3, 3, { '1,2': '!wN', '0,0': '.', '2,0': 'xbP' }) : h('span.cr-reloj', { aria: { hidden: 'true' } }, relojDobleEl(), king('bK')));
     mount(el, group('Cómo jugáis', 'cr-modos', () => value.help, (help) => pick({ help }), HELPS.map(([v, name, sub]) => [v, 'cla-version', h('span.cla-version__d', art(v)), h('span.cla-version__t', h('b', name), h('small', sub)), h('i', iconNode('check'))])),
-      h('div.cr-dos', h('section.cla-panel', h('h2', 'Cuánto tiempo'), group('Cuánto tiempo', 'cr-tiempos', () => value.time, (time) => pick({ time }), Object.entries(TIMES).map(([id, t]) => [id, 'cla-op', h('b', t.name), h('small', t.text)]))),
+      h('div.cr-dos', h('section.cla-panel', h('h2', 'Cuánto tiempo'), group('Cuánto tiempo', 'cr-tiempos', () => value.time, (time) => pick({ time }), Object.entries(TIMES).filter(([, t]) => !t.tour).map(([id, t]) => [id, 'cla-op', h('b', t.name), h('small', t.text)]))),
         h('section.cla-panel', h('h2', 'Con qué juegas'), value.from ? h('p.cla-fino', `Cada cual sigue con su color. El tuyo: ${value.white === seat ? 'blancas' : 'negras'}.`)
           : [group('Con qué juegas', 'cr-colores', colorOf, (c) => pick({ white: c === 'suerte' ? null : c === 'w' ? seat : 1 - seat }), COLORS.map(([v, name, kings]) => [v, `cla-op cr-color es-${v}`, h('span', { aria: { hidden: 'true' } }, kings.map(king)), h('b', name)])), h('p.cla-fino', 'En la revancha se cambian los colores.')], watch)));
   }
@@ -92,7 +92,7 @@ export default async function view(ctx) {
     if (saved && !game) { foot.hidden = true; load(); return; }
     options ??= ChessOptions({ config: { ...savedChess(), ...(game && { from: game.moves, white: game.color === 'w' ? 0 : 1 }) }, onChange: () => saveChess(options.value) });
     mount(body, game ? h('p.cr-guardada', icon('recargar', { size: 26 }), h('span', h('b', 'Seguís una partida guardada'), ` ${game.rival ? `Con ${game.rival.name}. ` : ''}El tiempo se elige otra vez, entero.`)) : null, options.el);
-    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), go, game ? null : ask); foot.hidden = false;
+    mount(foot, h('p', icon('amigos', { size: 22 }), 'Para 2. Invitas a alguien o le pasas el código.'), h('div.cla-pie__b', go, game ? null : ask)); foot.hidden = false;
   }
   render();
   let was = chessOn();

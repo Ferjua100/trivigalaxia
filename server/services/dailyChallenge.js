@@ -2,12 +2,12 @@
 // con puntuación para la clasificación diaria (tabla daily_challenge_scores).
 //
 // «Día» del reto = día de juego del servidor (Europe/Madrid, lib/dates.js gameDay), el mismo que usan
-// la racha, las misiones y daily_state: así el reto, su marca de «jugado» y su clasificación cambian
+// los días que ha venido, las misiones y daily_state: así el reto, su marca de «jugado» y su clasificación cambian
 // todos a la vez, a medianoche de Madrid.
 //
 // Las preguntas de cada día se FIJAN la primera vez que alguien las pide y se guardan en app_kv: así son las mismas
 // para todos aunque el profe apague o encienda planetas y dificultades (el cambio se nota al día siguiente) o se
-// reinicie el servidor.
+// reinicie el servidor. Solo se cambia una pregunta fijada si el profe la apaga (docs/AVISOS.md §5): entra otra de su dificultad, también igual para todos.
 import { ECONOMY, SOLO_MODES } from '../../shared/constants.js';
 import { FORMATS_VERSION } from '../../shared/formats.js';
 import { parseJson } from '../db/index.js';
@@ -66,19 +66,33 @@ export default function createDailyChallengeService(ctx) {
     return saved.ids.every((id) => ctx.services.questions.getQuestion(id)) ? saved.ids : null;
   }
 
+  /** Las apagadas, por otras de la misma dificultad en el mismo sitio. Con semilla: la misma para todos. Si no hay otra, el reto es más corto. */
+  function withoutOff(day, ids) {
+    const { control, questions } = ctx.services, out = [...ids];
+    ids.forEach((id, i) => {
+      if (!questions.isOff(id)) return;
+      const [other] = questions.pickQuestions({ packIds: control.activeFreeIds(), difficulty: questions.getQuestion(id).d, count: 1, seed: `daily:${day}:${id}`, excludeIds: out.filter(Boolean), fill: true, fillOnly: control.difficultyLimit() });
+      out[i] = other?.id ?? null;
+    });
+    return out.filter(Boolean);
+  }
+
+  const save = (day, ids) => sql.store.run(QUESTIONS_KEY, JSON.stringify({ day, ids }), ctx.now());
+
   /** Solo se guarda el día en curso: el de cualquier otro se calcula sin dejar rastro. */
   function idsFor(day) {
     if (day !== today()) return pickForDay(day);
     const stored = storedIds(day);
-    if (stored) return stored;
-    const ids = pickForDay(day);
-    if (ids.length) sql.store.run(QUESTIONS_KEY, JSON.stringify({ day, ids }), ctx.now());
+    const kept = stored?.some(ctx.services.questions.isOff) ? withoutOff(day, stored) : stored;
+    if (kept?.length && kept === stored) return stored;
+    const ids = kept?.length ? kept : pickForDay(day);
+    if (ids.length) save(day, ids);
     return ids;
   }
 
   /** Preguntas internas del reto de un día, en orden (de fácil a difícil). Las mismas para todos. */
   function questionsFor(day = today()) {
-    if (cache.day !== day) cache = { day, ids: idsFor(day) };
+    if (cache.day !== day || cache.ids.some(ctx.services.questions.isOff)) cache = { day, ids: idsFor(day) };
     return cache.ids.map((id) => ctx.services.questions.getQuestion(id)).filter(Boolean);
   }
 

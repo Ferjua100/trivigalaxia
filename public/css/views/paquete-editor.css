@@ -78,6 +78,8 @@
   .pqe-body { grid-template-columns: minmax(16rem, 18.5rem) minmax(0, 1fr) minmax(20rem, 24rem); }
   .pqe-col--prev { display: flex; grid-column: 3; overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: -4px; }
 }
+/* con la letra grande, la columna de escribir es la que necesita el sitio */
+@media (min-width: 78rem) and (max-width: 109.99rem) { .large-text .pqe-body { grid-template-columns: 15rem minmax(0, 1fr) 17rem; gap: var(--sp-3); } }
 @media (min-width: 110rem) {
   .pqe-body { grid-template-columns: 25rem minmax(0, 1fr) 34rem; gap: var(--sp-5); padding-top: var(--sp-5); }
   .pqe-col--form > * { width: 100%; max-width: 54rem; margin-inline: auto; }
@@ -131,6 +133,10 @@ span.pqe-ready__store { flex-wrap: nowrap; }
 .pqe-list__note[hidden] { display: none; }
 .pqe-list__scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
 @media (min-width: 44rem) { .pqe-list__scroll { overflow-y: auto; overscroll-behavior: contain; margin: 0 -.35rem -.3rem; padding: .25rem .35rem .3rem; scrollbar-width: thin; } }
+@media (min-width: 78rem) and (max-height: 49rem) {      /* un portátil con la barra del navegador: el sitio es para las preguntas, no para los avisos y los filtros */
+  .pqe-ready { flex-wrap: nowrap; justify-content: space-between; gap: .4rem; } .pqe-ready__store { flex: 0 1 auto; min-width: 0; } .pqe-ready__store .btn { --btn-px: .6rem; --btn-fs: .85rem; max-width: 100%; } .pqe-ready__store .btn__label { white-space: normal; line-height: 1.05; } .pqe-ready__store .btn__icon, .pqe-ready__text { display: none; }
+  .pqe-list { gap: .45rem; padding-block: .6rem .5rem; } .pqe-filters { flex-wrap: nowrap; } .pqe-filter { padding-inline: .15rem; font-size: .7rem; letter-spacing: 0; } .pqe-filter__dot { display: none; }
+}
 .pqe-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; overflow-anchor: none; }
 .pqe-row { position: relative; display: grid; grid-template-columns: max(2.75rem, 44px) minmax(0, 1fr); border-radius: var(--r-md); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--t-fast), box-shadow var(--t-fast); }
 .pqe-row:hover { background: rgba(255, 255, 255, .12); }
@@ -300,8 +306,12 @@ span.pqe-ready__store { flex-wrap: nowrap; }
     .pqe-form__foot .btn .btn__icon { display: none; }
     .pqe-form__discard { --btn-fs: var(--fs-sm); --btn-px: .7rem; }
   }
+  @container (max-width: 29.5rem) { .pqe-form__foot { gap: .35rem; padding-inline: .6rem; } .pqe-form__foot .btn { --btn-px: .6rem; } .pqe-form__foot-gap { display: none; } }
 }
+/* Lo que recibe el foco queda por encima de la barra de guardar. El hueco es de quien se desliza (al escribir, el navegador solo mira ese): en el móvil,
+   la página; en una tableta, .pqe-body; y en un ordenador, la columna */
 .pqe-form__fields > * { scroll-margin: 1rem 0 7rem; }
+@media (min-width: 44rem) { .pqe-form__fields > * { scroll-margin: 0; } .pqe-body, .pqe-col--form { scroll-padding: 1rem 0 7.5rem; } }
 /* El doble clic en un botón no debe seleccionar textos de la interfaz */
 .pqe-bar, .pqe-col--list, .pqe-col--prev, .pqe-form__foot, .pqe-form__head { -webkit-user-select: none; user-select: none; }
 .pqe input, .pqe textarea { -webkit-user-select: text; user-select: text; }

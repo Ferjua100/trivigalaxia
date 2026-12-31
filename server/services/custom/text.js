@@ -5,6 +5,15 @@ export { findBadWord };
 
 export const fail = (field, message) => ({ field, message });
 
+const filtered = new WeakSet();
+/** Como fail(), para lo que para el filtro de palabras: isFiltered() lo distingue de los demás fallos. */
+export function failFiltered(field, message) {
+  const failure = fail(field, message);
+  filtered.add(failure);
+  return failure;
+}
+export const isFiltered = (failure) => filtered.has(failure);
+
 /**
  * Clave para detectar textos repetidos: sin mayúsculas ni tildes (la ñ se conserva). Los signos SÍ
  * cuentan: en un paquete de mates «2+2» y «2-2», o «+5» y «-5», son cosas distintas.
@@ -29,7 +38,7 @@ export function checkText(value, field, label, { min = 0, max }) {
   const text = cleanText(value);
   if (text.length < min) return { error: fail(field, text.length === 0 ? `Falta «${label}».` : `«${label}» es demasiado corto (mínimo ${min} letras).`) };
   if (text.length > max) return { error: fail(field, `«${label}» es demasiado largo: tiene ${text.length} letras y el máximo son ${max}.`) };
-  if (findBadWord(text)) return { error: fail(field, `«${label}» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!`) };
+  if (findBadWord(text)) return { error: failFiltered(field, `«${label}» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!`) };
   return { value: text };
 }
 

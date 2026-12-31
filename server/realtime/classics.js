@@ -5,6 +5,7 @@
 // usarlos, no al registrar. El hub queda en ctx.services.tableRooms, para las rutas, los otros hubs y los tests:
 //   srv.services.tableRooms.setTimings({ scale: 0.01 })
 import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
+import { WIRE } from '../../shared/clasicos/dibuja/tinta.js';
 import { C2S, CALM_EMOTES, RATES, S2C } from '../../shared/clasicos/online.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
@@ -46,7 +47,7 @@ export default function register(ctx) {
 
   on(C2S.create, S2C.room, (conn, msg) => {
     limit(conn, 'create', 'Has creado muchas salas seguidas. Espera un poquito.');
-    hub.createRoom(conn, msg.game, msg.config);
+    hub.createRoom(conn, msg.game, msg.config, { group: msg.group });
   });
   function enter(conn, msg, how) {
     limit(conn, 'join', JOIN_MISS_MESSAGE);
@@ -55,7 +56,7 @@ export default function register(ctx) {
     try {
       hub.joinRoom(conn, code, how);
     } catch (err) {
-      if (err?.code === 'room_not_found') ctx.limiter.hit('rt-join-miss', conn.ip, JOIN_MISSES_PER_IP);
+      if (err?.code === 'room_not_found' || err?.code === 'other_class') ctx.limiter.hit('rt-join-miss', conn.ip, JOIN_MISSES_PER_IP);
       throw err;
     }
   }
@@ -72,15 +73,15 @@ export default function register(ctx) {
   on(C2S.config, S2C.room, (conn, msg) => {
     const { room } = hub.hostSeatOf(conn);
     limit(conn, 'config');
-    hub.configure(room, msg.patch);
+    hub.configure(room, msg.patch, conn.userId);
   });
   on(C2S.level, S2C.room, (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
     limit(conn, 'config');
     hub.setLevel(room, member, msg.level);
   });
-  on(C2S.start, S2C.room, (conn) => hub.start(hub.hostSeatOf(conn).room));
-  on(C2S.kick, S2C.room, (conn, msg) => hub.kick(hub.hostSeatOf(conn).room, personId(msg)));
+  on(C2S.start, S2C.room, (conn) => hub.start(hub.hostSeatOf(conn).room, conn.userId));
+  on(C2S.kick, S2C.room, (conn, msg) => hub.kick(hub.hostSeatOf(conn).room, personId(msg), conn.userId));
   on(C2S.again, S2C.room, (conn, msg) => {
     const { room, member } = hub.memberOf(conn);
     limit(conn, 'config');
@@ -118,6 +119,23 @@ export default function register(ctx) {
     return did(conn, { ok: true });
   });
 
+  // ───────── lo de cada cual en la espera, avisar y el profe ─────────
+
+  on(C2S.me, S2C.room, (conn, msg) => {
+    const { room, member } = hub.seatOf(conn);
+    limit(conn, 'config');
+    if (!hub.extras[room.game]?.me) throw tableError('not_now');
+    hub.run(room, () => { hub.extra(room, 'me', member, msg); hub.changed(room); });
+  });
+  on(C2S.tell, S2C.did, (conn, msg) => {
+    const { room, member } = hub.memberOf(conn);
+    limit(conn, 'config');
+    if (!hub.extras[room.game]?.tell) throw tableError('not_now');
+    return did(conn, hub.extra(room, 'tell', member, msg));
+  });
+  on(C2S.class, S2C.classAll, (conn, msg) => { limit(conn, 'class'); hub.teacher.look(conn, msg.group ?? null); }, false);
+  on(C2S.classDo, S2C.did, (conn, msg) => { limit(conn, 'class'); return did(conn, hub.teacher.order(conn, msg)); }, false);
+
   // ───────── partida ─────────
 
   on(C2S.here, S2C.room, (conn) => {
@@ -137,7 +155,14 @@ export default function register(ctx) {
     const loose = hub.gameOf(room).loose?.includes(move.type) ?? false;
     if (loose) hub.replyWith(S2C.did);
     if (loose && room.phase !== 'playing') return did(conn, { ok: false, why: move.window === undefined ? 'not_now' : 'late' });       // llegar tarde no es un error
-    const result = hub.play(room, () => room.engine.act(member.seat, move, msg.turnSeq));
-    return loose ? did(conn, result ?? { ok: false, why: 'not_now' }) : undefined;
+    const ready = loose ? hub.extra(room, 'move', member, move) ?? move : move;                 // lo que el juego mira antes de hacer caso: ni reloj ni ritmo son cosa de sus reglas
+    if (ready.ok === false) return did(conn, ready);
+    const result = hub.play(room, () => room.engine.act(member.seat, ready, msg.turnSeq));
+    return loose ? did(conn, result ? { ...result, ...(result.ok && ready.answer) } : { ok: false, why: 'not_now' }) : undefined;
   });
+
+  // ───────── la tinta (docs/DIBUJA.md): por fuera de la mesa, sin `rid` ─────────
+
+  gateway.on(WIRE.put, hub.ink.put);
+  gateway.on(WIRE.get, hub.ink.get);
 }

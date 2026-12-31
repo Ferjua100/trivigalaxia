@@ -1,0 +1,298 @@
+/* Clásicos · AJEDREZ · TORNEO · LOS MANDOS DEL DOCENTE, en su portátil (docs/TORNEO-AJEDREZ.md §6.3 y §6.4): 1366×657, 1366×600 y 1280×585 sin bajar, botones de
+   44 px. Va detrás de las hojas del ajedrez, torneo-piezas.css y torneo-ajedrez-piezas.css. La primera parte es la de las muestras aprobadas
+   (public/dev/torneo-ajedrez.css y .cuadro.css), tal cual; al final, lo que ha hecho falta al construir (tam-). */
+.ta-mira__c { position: relative; grid-row: 1 / 3; width: 4rem; }
+.ta-mira__c .ta-rey { position: absolute; right: -.4rem; bottom: -.2rem; width: 1.8rem; height: 1.8rem; font-size: .95rem; }
+.ta-crear :is(h1, h2, p, ul, ol), .ta-mandos :is(h1, p), .ta-falta :is(h1, h2, p) { margin: 0; padding: 0; list-style: none; }
+.ta-cuando { flex: none; width: 4.2rem; }
+.ta-cuando svg { display: block; width: 100%; height: auto; }
+.ta-mandos, .ta-falta { display: flex; flex-direction: column; gap: .8rem; box-sizing: border-box; min-height: 100dvh; padding: .8rem 1.1rem; --cla-panel: rgba(34, 38, 112, .9); }
+.ta-mandos__cab { display: flex; align-items: center; gap: 1rem; }
+.ta-mandos__cab > div:first-of-type { flex: 1; min-width: 0; }
+.ta-mandos__cab h1 { font: 700 1.7rem/1.1 var(--font-display); }
+.ta-mandos__cab p { font: 700 1.05rem/1.3 var(--font-body); color: var(--text-dim); }
+.ta-mandos__cab p b { color: var(--tor-oro); }
+.ta-mandos__b { display: flex; gap: .7rem; }
+.ta-mandos__m { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: .7rem; }
+.ta-mm { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .3rem; min-width: 0; padding: .4rem .55rem .5rem; border: 2px solid var(--line-strong); border-radius: 1.2rem; background: linear-gradient(180deg, #2C3288, #1B2064); box-shadow: 0 .25rem 0 #0A0C2E; color: #fff; cursor: pointer; }
+button.ta-mm:hover { border-color: #fff; }
+.ta-mm:focus-visible, .ta-res:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ta-mm__n { display: flex; align-items: center; justify-content: space-between; gap: .4rem; width: 100%; font: 600 1rem/1.3 var(--font-display); }
+.ta-mm__n b { font-weight: 600; white-space: nowrap; }
+.ta-mm__n em { display: inline-flex; align-items: center; gap: .25rem; padding: 0 .55rem .05rem; border-radius: 99px; background: rgba(3, 30, 18, .6); color: #C9FFDF; font: 600 .92rem/1.45 var(--font-display); white-space: nowrap; }
+.ta-mm__n em.es-ojo { background: #FFD166; color: #3B2500; }
+.ta-mm > .ta-mini { width: min(100%, calc((100dvh - 23.5rem) / 2)); }
+.ta-mm__x { display: grid; gap: .15rem; width: 100%; }
+.ta-mm__p { display: flex; align-items: center; gap: .35rem; min-width: 0; height: 1.6rem; }
+.ta-mm__p > b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-align: left; font: 600 1.08rem/1.2 var(--font-display); }
+.ta-mm .ta-rey { flex: none; width: 1.35rem; height: 1.35rem; font-size: .8rem; box-shadow: none; }
+.ta-mm .ta-reloj { font-size: 1rem; }
+.ta-mm__p > i { padding: 0 .5rem; border-radius: 99px; background: var(--tor-oro); color: #3B1D00; font: 700 1rem/1.35 var(--font-display); }
+.ta-mm.es-fin { background: linear-gradient(180deg, #17774A, #0B4A2D); }
+.ta-mm.es-fin .ta-mini { filter: brightness(.75) saturate(.8); }
+.ta-mm.es-ojo { border-color: #FFD166; }
+.ta-mm.es-libra { justify-content: center; gap: .35rem; background: linear-gradient(160deg, #17965A, var(--ta-verde-lo)); box-shadow: none; cursor: default; text-align: center; }
+.ta-mm__c { width: 5rem; }
+.es-libra b { font: 700 1.35rem/1.15 var(--font-display); }
+.es-libra span { font: 700 1rem/1.25 var(--font-body); }
+.es-libra i { padding: .05rem .8rem .1rem; border-radius: 99px; background: var(--tor-oro); color: #3B1D00; font: 700 1.05rem/1.35 var(--font-display); }
+.ta-mandos__pie { display: flex; align-items: center; gap: .7rem; font: 700 1.05rem/1.3 var(--font-body); }
+.ta-mandos__pie p { flex: 1; }
+.ta-mandos__pie > span, .ta-falta__s { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .9rem .25rem; border-radius: 99px; background: rgba(6, 9, 34, .55); color: var(--text-dim); font: 600 1rem/1.3 var(--font-display); }
+.ta-una { --cla-panel: rgba(34, 38, 112, .9); }
+.ta-una__in { display: grid; grid-template-columns: min(calc(100dvh - 17.5rem), 25rem) minmax(0, 1fr); align-items: center; gap: 1.6rem; color: var(--text); text-align: left; }
+.ta-una__in :is(h3, p) { margin: 0; }
+.ta-una__iz { display: grid; gap: .5rem; min-width: 0; }
+.ta-una__p { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.ta-una__p .ta-mira__c { flex: none; width: 2.9rem; }
+.ta-una__p .ta-mira__c .ta-rey { width: 1.5rem; height: 1.5rem; font-size: .8rem; }
+.ta-una__p b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font: 600 1.3rem/1.2 var(--font-display); }
+.ta-una__p .ta-reloj { font-size: 1.35rem; }
+.ta-una__de { display: grid; gap: 1.3rem; }
+.ta-una__de section { display: grid; gap: .7rem; }
+.ta-una__de h3 { font: 700 1.35rem/1.2 var(--font-display); }
+.ta-una__de p { font: 700 1.02rem/1.35 var(--font-body); color: var(--text-dim); }
+.ta-una__b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.ta-una__b > :last-child { grid-column: 1 / -1; }
+.ta-una__r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr); gap: .7rem; }
+.ta-res { display: flex; align-items: center; justify-content: center; gap: .6rem; min-width: 0; min-height: 5rem; padding: .5rem .7rem; border: 0; border-radius: 1.2rem; font: inherit; cursor: pointer; }
+.ta-res.es-w { background: linear-gradient(120deg, #FFF1D3, var(--ta-w) 55%, var(--ta-w2)); color: var(--ta-tinta); box-shadow: 0 .3rem 0 #8E6431; }
+.ta-res.es-b { background: linear-gradient(240deg, #5A5390, var(--ta-b) 45%, var(--ta-b2)); color: #fff; box-shadow: 0 .3rem 0 #0E0B22, inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.ta-res.es-tablas { background: #454BB4; color: #fff; box-shadow: 0 .3rem 0 #20246B; }
+.ta-res .ta-rey { flex: none; width: 2.6rem; height: 2.6rem; }
+.ta-res > span:last-child { min-width: 0; display: grid; }
+.ta-res b { overflow: hidden; white-space: nowrap; font: 700 1.35rem/1.2 var(--font-display); }
+.ta-res small { font: 700 1rem/1.2 var(--font-body); }
+.ta-falta__s { font-size: 1.05rem; }
+.ta-falta__c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; }
+.ta-falta h2 { font: 700 2rem/1.15 var(--font-display); text-align: center; text-wrap: balance; }
+.ta-falta__v { display: grid; grid-template-columns: 11rem 6.5rem 11rem; align-items: center; gap: 1.6rem; }
+.ta-falta__v > span { display: grid; justify-items: center; text-align: center; }
+.ta-falta__v .tor-cara { width: 6.6rem; }
+.ta-falta__v b { font: 700 1.6rem/1.2 var(--font-display); }
+.ta-falta__v small { font: 700 1.05rem/1.2 var(--font-body); color: var(--text-dim); }
+.ta-falta__v .es-no .tor-cara { opacity: .5; filter: grayscale(.7); }
+.ta-falta__copa svg { width: 100%; height: auto; }
+.ta-falta__o { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; width: min(100%, 60rem); }
+.ta-falta__a { flex: none; width: 4.6rem; }
+.ta-falta__a > * { display: block; width: 100%; height: auto; }
+.ta-falta .cla-version b { font-size: 1.5rem; }
+.ta-falta__b { display: flex; gap: 1rem; }
+@media (min-width: 64rem) {
+  .ta-cuando { width: 3.4rem; }
+}
+.ta-falta__b { align-items: center; }
+.ta-falta__b p { font: 700 1.1rem/1.3 var(--font-body); color: var(--text-dim); }
+.ta-duo { flex: none; display: flex; width: 5.6rem; }
+.ta-duo .tor-cara { width: 3.1rem; }
+.ta-duo .tor-cara + .tor-cara { margin-left: -.6rem; }
+@media (max-width: 47.49em) {
+  .ta-crear__dos, .ta-crear__cajas, .ta-sala__dos, .ta-sala__dos.es-mira, .ta-reto, .ta-mira, .ta-una__in, .ta-falta__o, .ta-prof__dos, .ta-fin, .ta-mias { grid-template-columns: minmax(0, 1fr); }
+  .ta-mandos__cab { flex-wrap: wrap; }
+  .ta-mandos__cab > div:first-of-type { flex: 1 1 60%; }
+  .ta-mandos__b { width: 100%; flex-wrap: wrap; }
+  .ta-mandos__b .btn { flex: 1 1 9rem; }
+  .ta-mandos__m { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-mm > .ta-mini { width: 78%; }
+  .ta-mm__n { flex-wrap: wrap; }
+  .ta-mandos__pie { flex-wrap: wrap; }
+  .ta-mandos__pie p { flex: 1 1 70%; }
+  .ta-una__b, .ta-una__r { gap: .5rem; }
+  .ta-res { flex-direction: column; gap: .2rem; }
+  .ta-falta__v { grid-template-columns: 1fr 4rem 1fr; gap: .5rem; }
+  .ta-falta__v .tor-cara { width: 5rem; }
+  .ta-falta h2 { font-size: 1.5rem; }
+  .ta-falta__b { flex-direction: column; text-align: center; }
+}
+@media (min-width: 64rem) and (max-height: 39rem) {
+  .ta-cuando { width: 2.9rem; }
+  .ta-falta__c { gap: .8rem; }
+  .ta-falta__v .tor-cara { width: 5.4rem; }
+}
+.ta-mm__n { white-space: nowrap; }
+.dyslexia .ta-mm__n em { padding-inline: .35rem; font-size: .78rem; letter-spacing: 0; word-spacing: 0; }
+.dyslexia .ta-mm__n em svg { display: none; }
+.dyslexia .ta-mm__p b { word-break: keep-all; overflow-wrap: normal; }
+.dyslexia .ta-mm__p wbr { display: none; }
+.ta-acabar p { margin: 0 0 .9rem; font: 700 1.15rem/1.35 var(--font-body); }
+.ta-acabar__o { display: grid; gap: .8rem; text-align: left; }
+.ta-una__s { display: flex; gap: .7rem; flex-wrap: wrap; }
+.ta-llegan h2 { margin: 0; font: 600 1.35rem/1.2 var(--font-display); }
+.ta-llegan h2 b { color: var(--tor-oro); font-size: 1.9rem; }
+.ta-llegan__m { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1rem; }
+.ta-llegan__m > .cla-panel { display: flex; flex-direction: column; }
+.ta-llegan ul { margin: 0; padding: 0; list-style: none; }
+.ta-llegan__l { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: space-evenly; gap: .6rem; }
+.ta-llegan__l li { display: grid; justify-items: center; min-width: 0; }
+.ta-llegan__l .tor-cara { width: 4.3rem; }
+.ta-llegan li b { max-width: 100%; overflow: hidden; white-space: nowrap; font: 600 1.1rem/1.25 var(--font-display); }
+.ta-llegan aside { display: grid; gap: 1rem; }
+.ta-llegan aside .cla-panel { display: flex; flex-direction: column; justify-content: center; gap: .7rem; padding: .9rem 1.1rem; }
+.ta-llegan__f { display: grid; gap: .5rem; }
+.ta-llegan__f li { display: flex; align-items: center; gap: .8rem; padding: .35rem .8rem; border-radius: 1.1rem; background: rgba(8, 10, 45, .5); }
+.ta-llegan__f .tor-cara { width: 2.9rem; opacity: .6; }
+.ta-llegan aside p { font: 700 1.05rem/1.35 var(--font-body); }
+.ta-llegan__a { display: flex; align-items: center; gap: .9rem; }
+.ta-llegan__pie { display: flex; justify-content: center; }
+@media (max-width: 47.49em) {
+  .ta-guarda__m, .ta-llegan__m, .ta-sala__dos.es-pierde { grid-template-columns: minmax(0, 1fr); }
+  .ta-llegan__l { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ta-llegan__l .tor-cara { width: 3.4rem; }
+}
+.ta-llegan__m > .cla-panel, .ta-llegan aside .cla-panel { padding-block: .75rem; }
+.ta-llegan__l .tor-cara { width: 4rem; }
+.ta-llegan__f { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ta-llegan__f li { gap: .5rem; padding: .35rem .5rem; }
+.large-text .ta-mandos__b .btn { font-size: 1.05rem; }
+.large-text .ta-mandos__cab > div:not(.ta-mandos__b) { min-width: 13rem; }
+.large-text .ta-mandos__b .btn :is(.icon, svg) { display: none; }
+.large-text .ta-mandos__b { gap: .5rem; }
+.large-text .ta-mandos__cab h1 { font-size: 1.4rem; }
+.large-text .ta-mm__n em { font-size: .8rem; padding-inline: .4rem; }
+@media (min-width: 64rem) and (max-height: 39rem) {
+  .ta-llegan__l .tor-cara { width: 3.4rem; }
+  .ta-llegan { gap: .5rem; }
+  .ta-llegan aside { gap: .6rem; }
+  .ta-llegan aside .cla-panel { gap: .45rem; padding-block: .5rem; }
+  .ta-llegan__pie .btn { min-height: 0; padding-block: .5rem; font-size: 1.8rem; }
+  .ta-llegan__pie .btn .icon { width: 2.4rem; height: 2.4rem; }
+}
+.ta-mandos__dos { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem; }
+.ta-mandos__cuadro { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .4rem; padding: .7rem .9rem .8rem !important; background: radial-gradient(80% 60% at 50% 60%, #17774A, transparent), linear-gradient(180deg, #0B4A2D, #07331F) !important; box-shadow: inset 0 0 0 2px var(--cc); }
+.ta-mandos__cuadro h2 { margin: 0; font: 700 1.35rem/1.2 var(--font-display); }
+.ta-mandos__cuadro .ta-cuadro { --u: min(.6rem, calc((100dvh - 12.9rem) / 53)); }
+.ta-mandos__cuadro p { max-width: 21rem; text-align: center; font: 700 1rem/1.3 var(--font-body); }
+.es-semis .ta-mm > .ta-mini { width: min(92%, calc((100dvh - 19.6rem) / 2)); }
+.es-semis .ta-mm { padding-inline: .45rem; }
+.ta-mm.es-semi { border-color: var(--tor-oro); background: linear-gradient(180deg, #1C8F57, #0B4A2D); }
+.ta-mm.es-semi .ta-mm__n { justify-content: center; }
+.ta-mm.es-semi .ta-mm__n b { padding: 0 .9rem .05rem; border-radius: 99px; background: var(--tor-oro); color: #3B1D00; font-weight: 700; }
+@media (max-width: 47.49em) {
+  .ta-mandos__dos { grid-template-columns: minmax(0, 1fr); }
+  .ta-mandos__cuadro .ta-cuadro { --u: calc((100vw - 4.4rem) / 40); }
+}
+.large-text .ta-mandos__cuadro .ta-cuadro { --u: min(.44rem, calc((100dvh - 14rem) / 53)); }
+.large-text .ta-mandos__cuadro p { max-width: 16rem; }
+.large-text .es-semis .ta-mm__p .ta-rey { display: none; }
+.large-text .es-semis .ta-mm__p > b { font-size: .92rem; }
+.large-text .es-semis .ta-mm__p .ta-reloj { font-size: .86rem; padding-inline: .3em; min-width: 0; }
+.large-text .es-semis .ta-mm { padding-inline: .35rem; }
+.dyslexia .ta-mandos__cuadro .ta-cuadro { --u: min(.44rem, calc((100dvh - 14rem) / 53)); }
+.dyslexia .ta-mandos__cuadro p { max-width: 16rem; }
+.dyslexia .es-semis .ta-mm__p .ta-rey { display: none; }
+.dyslexia .es-semis .ta-mm__p > b { font-size: .84rem; }
+.dyslexia .es-semis .ta-mm__p .ta-reloj { font-size: .86rem; padding-inline: .3em; min-width: 0; }
+.dyslexia .es-semis .ta-mm { padding-inline: .35rem; }
+.dyslexia .es-semis .ta-mandos__cab h1 { font-size: 1.25rem; white-space: nowrap; }
+.dyslexia .es-semis .ta-mandos__cab p { white-space: nowrap; font-size: .92rem; }
+.dyslexia .es-semis .ta-mandos__b .btn :is(.icon, svg) { display: none; }
+.ta-falta__v.es-4 { grid-template-columns: repeat(4, minmax(0, 9.5rem)); gap: 1rem; }
+@media (max-width: 47.49em) {
+  .ta-falta__v.es-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+  .ta-falta__v.es-4 b { font-size: 1.05rem; }
+  .ta-falta__v.es-4 small { font-size: .95rem; }
+}
+@media (min-width: 47.5em) and (max-width: 84em) {
+  .es-semis .ta-mm { padding-inline: .3rem; }
+  .es-semis .ta-mm__p { gap: .25rem; }
+  .es-semis .ta-mm__p .ta-reloj { padding-inline: .3em; min-width: 0; }
+}
+.ta-porque h3 { margin: .9rem 0 .4rem; font: 700 1.2rem/1.2 var(--font-display); }
+.ta-porque p { font-size: 1.15rem; line-height: 1.4; }
+.ta-porque ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.ta-porque li { display: flex; align-items: center; gap: .9rem; padding: .5rem 1.1rem .5rem .7rem; border-radius: 1.1rem; background: rgba(6, 9, 34, .45); }
+.ta-porque li.es-si { background: linear-gradient(160deg, #17774A, #0B4A2D); }
+.ta-porque li .tor-cara { width: 3rem; }
+.ta-porque li span:has(small) { flex: 1; min-width: 0; }
+.ta-porque li span b, .ta-porque li small { display: block; }
+.ta-porque li span b { font: 700 1.25rem/1.2 var(--font-display); }
+.ta-porque li small { font-size: 1rem; }
+.ta-porque li > b { font: 700 1.5rem/1 var(--font-display); color: var(--tor-oro, #FFD34D); }
+.ta-porque__d { display: flex; align-items: center; gap: .7rem; margin-top: .9rem; }
+.ta-porque__d svg { flex: none; }
+.ta-porque .modal__body > div > p { margin-top: 0; }
+.ta-llegan__t { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .5rem; font: 700 1rem/1.2 var(--font-body); }
+.ta-llegan__f li.es-clave { background: linear-gradient(#FFE39C, #FFC93C); color: #3B1D00; flex-wrap: wrap; }
+.ta-llegan__f li.es-clave small { font: 700 1rem/1.2 var(--font-body); }
+.ta-mandos__cuadro .ta-cuadro { --u: min(.6rem, calc((100dvh - 16.6rem) / 53)); }
+.ta-mandos__cuadro .btn { --btn-h: 44px; white-space: nowrap; }
+.es-semis .ta-mm__p > b { font-size: 1rem; white-space: nowrap; }
+.es-semis .ta-mm .ta-rey { width: 1.05rem; height: 1.05rem; font-size: .62rem; }
+.es-semis .ta-mm .ta-reloj { font-size: .94rem; padding-inline: .28em; min-width: 0; }
+.es-semis .ta-mm__p { gap: .22rem; }
+.ta-porque :is(p, li, h3) { text-align: left; }
+@media (min-width: 64rem) and (max-height: 44rem) {
+  .ta-mandos__cuadro p { display: none; }
+  .ta-mandos__cuadro .ta-cuadro { --u: min(.6rem, calc((100dvh - 13.4rem) / 53)); }
+}
+@media (min-width: 64rem) and (max-height: 39rem) {
+  .ta-llegan__a .ta-duo { display: none; }
+  .ta-llegan__t { margin-top: .2rem; }
+}
+
+/* ═════════ lo que ha hecho falta al construir ═════════ */
+.ta-sala-docente > .tor-pizarra__sitio { position: static; } .ta-sala-docente .tor-pizarra__centro { min-height: 100dvh; }
+.ta-sala-docente :is(ul, ol) { list-style: none; margin: 0; padding: 0; } .ta-sala-docente :is(h1, h2, p) { margin: 0; }
+.ta-mini.es-vacio { background: rgba(6, 9, 34, .55); }
+.tam-medio { flex: 1; min-height: 0; display: flex; flex-direction: column; } .tam-medio > * { flex: 1; }
+/* la rejilla, con la gente que haya: hasta 10, dos filas; con más, tarjetas tumbadas */
+.ta-mandos__m { grid-template: repeat(var(--rows, 2), minmax(0, 1fr)) / repeat(var(--cols, 5), minmax(0, 1fr)); }
+.ta-mandos__m.tam-muchas { gap: .4rem .6rem; }
+.tam-muchas .ta-mm { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 0 .6rem; padding: .25rem .6rem .3rem .35rem; border-radius: .9rem; }
+.tam-muchas .ta-mm > .ta-mini { grid-row: 1 / 3; width: auto; height: min(100%, calc((100dvh - 9.5rem) / var(--rows) - 1rem)); min-height: 2.6rem; }
+.tam-muchas .ta-mm__n { justify-content: flex-start; gap: .5rem; } .tam-muchas .ta-mm__n b { font-size: .95rem; } .tam-muchas .ta-mm__x { gap: 0; } .tam-muchas .ta-mm__p > b { font-size: 1rem; } .tam-muchas .ta-mm .ta-reloj { font-size: .9rem; }
+.tam-muchas .ta-mm.es-libra { display: flex; flex-direction: row; gap: .5rem; } .tam-muchas .ta-mm__c { width: 2.6rem; } .tam-muchas .es-libra b { font-size: 1.05rem; } .tam-muchas .es-libra span { font-size: .9rem; }
+/* entre rondas: qué pasa ahora y el botón de lo que viene */
+.tam-ahora { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1.2rem 1.6rem; text-align: center; }
+.tam-ahora h2 { font: 700 2.2rem/1.1 var(--font-display); } .tam-ahora p { max-width: 38rem; font: 700 1.2rem/1.4 var(--font-body); color: var(--text-dim); } .tam-ahora p b { color: var(--tor-oro); font-family: var(--font-display); font-size: 1.15em; }
+.tam-ahora__a { width: 5.2rem; color: var(--tor-oro); } .tam-ahora__a svg { display: block; width: 100%; height: auto; }
+.tam-ahora__b { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+.ta-mandos__pie .ta-llegan__t { margin: 0; gap: .6rem; }
+/* la sala de espera con mucha gente */
+.ta-llegan__l.tam-muchos { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .3rem .25rem; align-content: start; } .ta-llegan__l.tam-muchos .tor-cara { width: min(2.9rem, calc((100dvh - 19rem) / 5 - 1.6rem)); } .ta-llegan__l.tam-muchos li b { font-size: .95rem; }
+.ta-llegan__f.tam-muchos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .tam-nadie { font: 700 1.1rem/1.4 var(--font-body); color: var(--text-dim); }
+.ta-llegan__pie p { font: 700 1.05rem/1.3 var(--font-body); color: var(--text-dim); }
+.ta-llegan__t small { font: 700 .95rem/1.25 var(--font-body); color: var(--text-dim); text-align: right; }
+/* «Más» y «Las partidas» */
+.ta-mas__l { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; } .ta-mas__l .btn { --btn-h: 56px; justify-content: flex-start; text-align: left; }
+.ta-partidas { display: flex; flex-direction: column; gap: .6rem; } .ta-partidas .ta-mandos__m { grid-template-rows: none; grid-auto-rows: auto; } .ta-partidas .ta-mm > .ta-mini { width: min(100%, 8.6rem, calc((100dvh / var(--ta-ventana, 1) - 26rem) / 2)); } .ta-partidas .tam-muchas .ta-mm > .ta-mini { width: 3.6rem; height: auto; }
+.ta-partidas__pie { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .ta-partidas__pie p { margin: 0; font: 700 1.05rem/1.3 var(--font-body); color: var(--text-dim); }
+.ta-una__r.tam-sin-tablas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ta-falta.ta-falta--ventana { height: auto; min-height: 0; padding: 0; } .ta-falta--ventana .ta-falta__c { gap: .7rem; } .ta-falta--ventana h2 { font-size: 1.6rem; }
+.ta-sala-docente :is(.ta-mandos, .ta-falta) { height: 100dvh; min-height: 0; }
+.ta-mandos.es-semis > .ta-mandos__pie { display: none; }
+.ta-falta h2:focus { outline: none; }
+/* con una sola pantalla: las ventanas, a su tamaño de portátil */
+.es-pizarra-torneo #overlay-root .modal { zoom: var(--ta-ventana, 1); max-height: calc((100dvh - 1.5rem) / var(--ta-ventana, 1)); } .es-pizarra-torneo #overlay-root .modal__body { min-height: 0; overflow-y: auto; }
+.modal.ta-partidas-modal { width: min(100%, 68rem); max-width: none; }
+:is(.ta-sala-docente, .modal) [data-fit].is-dos { white-space: normal; overflow-wrap: anywhere; line-height: 1; }
+@media (max-height: 39rem) { .large-text .ta-falta { gap: .4rem; padding-block: .5rem; } .large-text .ta-falta__c { gap: .5rem; } .large-text .ta-falta__v .tor-cara { width: 4.2rem; } .large-text .ta-falta h2 { font-size: 1.6rem; } }
+.ta-sala-docente { position: relative; } .ta-sala-docente > .sr-only { top: 0; left: 0; }
+
+/* ---------- los resultados de la ronda recién acabada, con «Cambiar» (docs/TORNEO-AJEDREZ.md §6.4) ---------- */
+.modal.ta-resultados-modal { width: min(100%, 46rem); max-width: none; }
+.ta-resultados { display: flex; flex-direction: column; gap: .6rem; } .ta-resultados > p { margin: 0; font: 700 1rem/1.35 var(--font-body); color: var(--text-dim); }
+.ta-resultados__l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; max-height: min(60vh, 26rem); overflow-y: auto; }
+.ta-resultados__l li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem .8rem; min-height: 2.9rem; padding: .3rem .7rem; border-radius: .8rem; background: color-mix(in srgb, var(--surface-2, #1c2340) 70%, transparent); }
+.ta-resultados__l li.es-abierta { grid-template-columns: minmax(0, 1fr) auto; } .ta-resultados__l li.es-abierta em { display: none; }
+.ta-resultados__q { display: flex; flex-direction: column; min-width: 0; } .ta-resultados__q b { font: 700 .85rem/1.1 var(--font-display); color: var(--text-dim); } .ta-resultados__q span { font: 700 1.05rem/1.2 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-resultados__l em { font: 700 1rem/1.2 var(--font-display); font-style: normal; color: var(--tor-oro, #FFD34D); white-space: nowrap; }
+.ta-resultados__o { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; } .ta-resultados .btn { min-height: 2.75rem; }
+.tam-ahora__r { display: flex; justify-content: center; }
+
+/* la sala de espera con mucha gente por entrar (el segundo día, recién abierto): la lista baja sola dentro de su caja, y el botón de empezar no tapa nada */
+.ta-llegan aside { min-height: 0; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; } .ta-llegan aside .cla-panel:first-child { min-height: 0; justify-content: flex-start; }
+.ta-llegan__f { min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.ta-llegan__f.tam-muchos li { padding-block: .15rem; } .ta-llegan__f.tam-muchos .tor-cara { width: 2.1rem; } .ta-llegan__f.tam-muchos li b { font-size: .95rem; }
+.ta-llegan__f.tam-muchos li.es-clave small { font-size: .82rem; line-height: 1.1; }
+
+/* en el móvil: tableros de dos en dos y la página baja, en vez de aplastarse para caber */
+@media (max-width: 47.49em) {
+  .ta-sala-docente :is(.ta-mandos, .ta-falta) { height: auto; min-height: 100vh; min-height: 100dvh; }
+  .ta-mandos__m, .ta-mandos__m.tam-muchas { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: .6rem; }
+  .ta-mm > .ta-mini, .es-semis .ta-mm > .ta-mini { width: min(78%, 9rem); }
+  .tam-muchas .ta-mm { display: flex; } .tam-muchas .ta-mm > .ta-mini { width: min(78%, 9rem); height: auto; } .tam-muchas .ta-mm__n { justify-content: space-between; } .tam-muchas .ta-mm.es-libra { flex-direction: column; }
+  .ta-mandos__cuadro .ta-cuadro { --u: calc((100vw - 4.8rem) / 43); }
+  .ta-llegan__m { flex: none; } .ta-llegan aside { grid-template-rows: none; } .ta-llegan__f { overflow: visible; }
+  .ta-llegan__l li b { font-size: .95rem; }
+}

@@ -348,7 +348,7 @@ export function Cuentas(ctx, z) {
       },
     });
     const m = openModal({
-      title: `¿Borrar ${plural(chosen.length, 'cuenta', 'cuentas')} para siempre?`, size: 'md', align: 'left', class: 'adultos-del adultos-cuentas-del',
+      title: `¿Borrar ${plural(chosen.length, 'cuenta', 'cuentas')} para siempre?`, size: 'lg', align: 'left', class: 'adultos-del adultos-cuentas-del',
       hero: h('span.adultos-del__hero', icon('borrar', { size: 60 })),
       content: [
         h('p', 'Se borrará ', h('b', 'todo'), ' de estas cuentas: progreso, monedas, planetas, amigos, paquetes propios y estadísticas. Se cerrarán sus sesiones abiertas y sus nombres de usuario quedarán libres. ', h('b', 'No se puede deshacer.')),

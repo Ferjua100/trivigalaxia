@@ -31,8 +31,8 @@ seis colores de categoría, ni su nombre o tipografía.
   tantas veces como falle, una por turno. En las casillas normales no hay reintento; en la Gran Estrella se repite la pregunta final.
 - **Gana** quien reúne los emblemas y llega a la **Gran Estrella**, en el centro, donde contesta la pregunta final.
 - **Casillas especiales**: cometa (tiras otra vez), agujero de gusano (atajo entre zonas del tablero), Lumi (eliges el planeta).
-- **Nadie espera sin hacer nada**: mientras uno juega su turno, los demás contestan la misma pregunta en su pantalla y suman un
-  poco.
+- **En cada turno contesta solo quien juega** (27-dic-2026): los demás miran la misma pregunta, la pueden pensar y al acabar ven la solución. No hay puntos.
+  La ballena y los minijuegos sí son de todos a la vez.
 - **Cada uno recibe preguntas de su curso.**
 - **Partidas a 3, 4 o 6 emblemas** (se prometen unos 30, 35 y 45 minutos con 4 jugadores; medido por simulación: 26, 30 y 39). Los planetas los elige quien crea la sala, entre los que hay.
 - **Dónde**: salas privadas (2-6), en clase por mesas (cada mesa, una ficha en la pizarra) y en un solo ordenador pasándose el
@@ -51,7 +51,7 @@ llevan el avatar real del jugador).
 
 Qué hay que diseñar:
 - **El tablero**: fondo (nebulosas, estrellas, profundidad), el camino y sus casillas, las estaciones de cada planeta, los
-  atajos, la Gran Estrella. Con vida: cosas que se mueven despacio. Tiene que valer para 3, 4 o 6 planetas cualesquiera de los 26.
+  atajos, la Gran Estrella. Con vida: cosas que se mueven despacio. Tiene que valer para 3, 4 o 6 planetas cualesquiera de los 28.
 - **Las fichas**: el avatar del jugador montado en algo (una nave, una cápsula, una peana…), distinguibles a golpe de vista
   entre 6 jugadores, también cuando dos comparten casilla y en una pizarra vista desde el fondo del aula.
 - **El dado**: grande, con su tirada animada y el resultado clarísimo.
@@ -161,7 +161,7 @@ await loadMap(mapa);                               // 'estelar' | 'solar' | 'jug
 const spec = boardSpec(boardLayout({ mapa, vertical: esMovil, planets: packs.length }), packs);   // packs: 3, 4 o 6 del manifiesto
 const board = boardEl(spec);                       // sabe qué mapa es por spec.mapa
 mapa.replaceChildren(board);                       // mapa: una caja con el ancho que se quiera; el tablero guarda su proporción
-board.setTokens(players).setTurn(0);               // players: [{ name, avatar, color, shape, cell, emblems, points }]
+board.setTokens(players).setTurn(0);               // players: [{ name, avatar, color, shape, cell, emblems }]
 const pases = players.map((p) => passportEl(p, spec.packs));
 
 const empieza = turnStart(spec, players[0].cell, players[0]);     // ¿tirar?, ¿volver a intentar la estación que falló?, ¿pregunta final?
@@ -243,7 +243,7 @@ El contrato del motor está en **docs/TABLERO-ONLINE.md**; si algo de aquí no c
 
 - **Mudar la geometría a `shared/`**: hecho.
 - **La vista real** (`public/js/views/`, id `board`) con el guion de `public/dev/tablero.js`: salas, turnos por red, que los
-  demás contesten a la vez en su pantalla, preguntas de cada curso, premios, interruptor del profe y reconexión. La vista debe
+  demás vean la pregunta en su pantalla, preguntas de cada curso, premios, interruptor del profe y reconexión. La vista debe
   llamar a `destroy()` y `releaseSheet()` al salir, como hace la demo.
 - **Turno.** Al empezar, `turnStart()`; al tirar, `reachable()` con los emblemas del jugador; al caer, `landing()`. El servidor **no necesita guardar
   que alguien falló**: se deduce de dónde está su ficha. Sí tiene que dar **otra** pregunta del planeta (no repetir las ya hechas en la partida) y

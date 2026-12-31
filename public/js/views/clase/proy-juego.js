@@ -13,6 +13,7 @@
 import { h, mount, animate, fx, reducedMotion, fmtNumber, plural } from '/js/core/dom.js';
 import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast, setMedia, preloadPictures, FormatBoard, NewVersion, isNewFormat, knowsQuestion } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, UPDATING, backText, seatAvatar } from '/js/views/sala/comun.js';
 import { LETTERS } from './comun.js';
@@ -325,6 +326,8 @@ export function GameScreen(env) {
     const right = counts[rightIdx] ?? 0;
     const max = Math.max(1, ...counts);
 
+    // se proyecta: solo con la cuenta de profe, en pequeño, y sin decir quién ha avisado ni cuántos
+    const explain = () => card.showExplanation(rev.explanation, { correct: null, title: '¿Sabías que…?', say: rev.say, report: ReportButton({ ctx, questionId: r.question.id, packId: r.question.packId, rev: rev.reportRev, compact: true, onlyTeacher: true }) });
     const doReveal = () => {
       if (destroyed || shownIndex !== r.index) return;      // si el profe ya ha pasado a otra pregunta, esta solución no es la suya
       if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, votes: r.question.t === 'tap' ? rev.distribution?.zones ?? {} : isHands(r.question) ? rev.distribution : null, total: players, animate: live2 });
@@ -354,8 +357,8 @@ export function GameScreen(env) {
         sfx.play(good ? 'correct' : 'pop', good ? { combo: 2 } : undefined);
         lumi.setMood(good ? 'cheer' : 'point', 2400);
         if (good && players >= 3 && right === players) { lumi.say('¡Toda la clase lo ha acertado!', 2600); if (!reducedMotion()) ctx.particles.confetti({ count: 70 }); }
-        later(() => { if (revealedIndex === r.index && boardIndex !== r.index) card.showExplanation(rev.explanation, { correct: null, title: '¿Sabías que…?', say: rev.say }); }, 650);
-      } else card.showExplanation(rev.explanation, { correct: null, title: '¿Sabías que…?', say: rev.say });
+        later(() => { if (revealedIndex === r.index && boardIndex !== r.index) explain(); }, 650);
+      } else explain();
     };
     if (live2) { sfx.play('reveal'); later(doReveal, 420); } else doReveal();
     paintControls(room);

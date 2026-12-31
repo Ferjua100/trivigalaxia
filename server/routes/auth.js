@@ -20,7 +20,7 @@ export default function register(ctx) {
 
   /**
    * Abre sesión y cuenta el día de entrada. Devuelve { user, newDay }: si es la primera vez que entra
-   * hoy, `newDay` trae la racha y lo desbloqueado (igual que en GET /api/me); si no, null.
+   * hoy, `newDay` trae los días que ha venido y lo desbloqueado (igual que en GET /api/me); si no, null.
    */
   function startSession(res, userId) {
     sessions.setCookie(res, sessions.create(userId));

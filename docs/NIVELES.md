@@ -389,7 +389,7 @@ rango y al Camino se entra desde Inicio y desde el perfil.
 
 Tras la revisión (§6): la ventana del premio nunca es más alta que la pantalla y sus botones están siempre a la vista (en un
 portátil, el dibujo a un lado y el texto al otro); el Camino cabe entero sin desplazar la página desde 657 px de alto (la
-ventana de un navegador en un portátil de 1366×768), con una parte de arriba más compacta por debajo de 736 px; en el móvil hay
+ventana de un navegador en un portátil de 1366×768), con una parte de arriba más compacta hasta 784 px (así vale también a pantalla completa en 1366×768); en el móvil hay
 un botón fijo para volver arriba; lo que queda a más de cinco niveles no se cuenta («Te espera en el rango Leyenda»); y la
 novedad se da por vista al cerrarla, no al aparecer.
 
@@ -454,7 +454,7 @@ Para llegar al 100 hacen falta 121 860 XP (antes, 252 450): unas 870 partidas en
 Con la XP que ya tienen, las cuentas de hoy suben: del 5 al 6, del 10 al 11, del 20 al 22, del 30 al 34, del 50 al 61.
 
 El Camino entero reparte 9875 monedas (antes 4950), 199 gemas (antes 99), 78 comodines (antes ninguno) y 29 cofres
-(10 de madera, 9 de plata y 10 de oro; antes 20 de madera). Todos los planetas de monedas juntos cuestan 11 200; ningún
+(10 de madera, 9 de plata y 10 de oro; antes 20 de madera). Todos los planetas de monedas juntos cuestan 12 300; ningún
 nivel, salvo el 100, da en mano más monedas que el planeta más barato (500), ni tantas gemas como cuesta un cofre de oro (15).
 
 **Contando lo que llevan dentro los cofres.** Esas cifras son lo que el nivel da en mano. Un revisor abrió 100 000 cofres de

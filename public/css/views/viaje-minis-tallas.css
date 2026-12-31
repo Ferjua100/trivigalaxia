@@ -32,6 +32,12 @@ button.vm-comet-box { all: unset; box-sizing: border-box; position: relative; mi
 /* en lo bajo, la tarjeta al lado del cometa: así caben las dos cosas grandes */
 @container vm (max-height: 27rem) and (orientation: landscape) { .vm-lane .vm-comet-box, .vm-lane.has-pics .vm-comet-box { grid-template: minmax(0, 1fr) / minmax(0, .7fr) minmax(0, 1.2fr); align-items: center; width: min(86%, 27rem); padding-block: .1rem; } .vm-lane .vm-plate { margin: 0 0 0 -.5rem; } .vm-lane .vm-tail { left: 22%; width: 60%; top: 26%; } }
 
+/* ---------- portátil: las cuatro soluciones, enteras y sin bajar ---------- */
+@container vm (min-width: 52rem) and (max-height: 40rem) {
+  .vm-end { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); } .vm-end__paper { gap: .45rem; padding: .7rem .9rem; } .vm-end__title { font-size: 1.5rem; } .vm-end__mine { margin-top: .2rem; font-size: 1.05rem; }
+  .vm-sol { gap: .35rem; } .vm-sol__item, .vm-sol.is-many .vm-sol__item { padding: .35rem .8rem; } .vm-sol__q { font-size: 1rem; line-height: 1.2; } .vm-sol__ok { margin-top: .1rem; font-size: 1.05rem; } .vm-sol__ok > svg { width: 1.1rem; height: 1.1rem; } .vm-sol__mine, .vm-sol__why { margin-top: .1rem; font-size: 1rem; line-height: 1.22; }
+}
+
 /* ---------- móvil: el dibujo encima del texto (al lado no cabían ni dos palabras), el nombre entero y las caritas a la vista ---------- */
 @container vm (orientation: portrait) and (max-width: 480px) {
   .vm-g--cielo .vm-q.has-pic { padding: .6rem 1rem; } .vm-g--cielo .vm-q.has-pic .vm-q__body { flex-direction: column; gap: .4rem; } .vm-g--cielo .vm-q__pic { height: clamp(4.4rem, 14cqh, 8rem); max-width: 56cqw; } .vm-g--cielo .vm-q.has-pic .vm-speak { top: .5rem; right: .5rem; translate: none; }

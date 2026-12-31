@@ -82,11 +82,13 @@
   position: absolute; right: -.6rem; top: -.6rem; z-index: 1; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 50%;
   background: var(--brand); color: #fff; box-shadow: 0 0 0 3px #fff, 0 .25rem .6rem rgba(3, 5, 25, .35); transition: transform var(--t-med) var(--e-spring);
 }
-/* la lupa se aparta del dibujo todo lo que deje el hueco que sobra a un lado (altos) o encima (alargados): no tapa cifras ni letras */
+/* la lupa se aparta del dibujo todo lo que deje el hueco que sobra a un lado (altos) o encima (alargados): no tapa cifras ni letras. Y si se
+   aparta a un lado, baja a la altura del marco: encima está el último renglón del enunciado */
 @supports (width: 1cqh) {
   .qcard__loupe {
-    right: calc(-.6rem - min(1.8rem, (100cqw - min(100cqw, 100cqh * var(--pic-ar))) / 2));
-    top: calc(-.6rem - min(1.8rem, (100cqh - min(100cqh, 100cqw / var(--pic-ar))) / 2));
+    --aside: min(1.8rem, (100cqw - min(100cqw, 100cqh * var(--pic-ar))) / 2);
+    right: calc(-.6rem - var(--aside));
+    top: calc(-.6rem + var(--aside) * .45 - min(1.8rem, (100cqh - min(100cqh, 100cqw / var(--pic-ar))) / 2));
   }
 }
 .qcard__loupe > svg { width: 1.3rem; height: 1.3rem; }
@@ -121,23 +123,23 @@
 /* ------------------------------------------------------------------ */
 /* Partida (GameLayout + setMedia): el alto que sobra es para la imagen */
 /* ------------------------------------------------------------------ */
-.gplay.has-media .gplay__stage { align-items: stretch; padding-bottom: var(--sp-3); }
+.gplay.has-media .gplay__stage { align-items: stretch; padding-bottom: var(--g-low, var(--sp-3)); }
 .gplay.has-media .gplay__col { justify-content: center; }
 .gplay.has-media .gplay__bottom { flex: none; }
 .has-media .sala-play:not([hidden]) { flex: 1 1 auto; justify-content: center; }
 .has-qimg .qcard { flex: 1 1 auto; max-height: 52rem; }
-.has-qimg .qcard__pic { --qpic: 9rem; }
-.has-media .qcard { gap: .65rem; padding-block: clamp(.7rem, 2vh, 1.6rem) clamp(.9rem, 2.2vh, 1.7rem); }
-.has-media .qcard__text { min-height: 1.3em; font-size: clamp(1.3rem, 1rem + 1.2vw, 2.1rem); }
+.has-qimg .qcard__pic { --qpic: var(--g-pic, 9rem); }
+.has-media .qcard { gap: var(--g-in, .65rem); padding-block: var(--g-card, clamp(.7rem, 2vh, 1.6rem) clamp(.9rem, 2.2vh, 1.7rem)); }
+.has-media .qcard__text { min-height: var(--g-ask-h, 1.3em); font-size: var(--g-ask, clamp(1.3rem, 1rem + 1.2vw, 2.1rem)); }
 .has-qimg .partida-answers, .has-qimg .sala-answers { flex: none; }
 /* respuestas de texto con la imagen arriba: algo más bajas */
-.has-qimg .answers:not(.answers--img) { gap: .6rem clamp(.7rem, .4rem + 1.2vw, 1.2rem); }
-.has-qimg .answers:not(.answers--img) .answer__face { min-height: clamp(3.3rem, 2.3rem + 2.4vh, 4.8rem); padding-block: .3rem; }
+.has-qimg .answers:not(.answers--img) { gap: var(--g-row, .6rem) clamp(.7rem, .4rem + 1.2vw, 1.2rem); }
+.has-qimg .answers:not(.answers--img) .answer__face { min-height: var(--g-face, clamp(3.3rem, 2.3rem + 2.4vh, 4.8rem)); padding-block: .3rem; }
 .has-qimg .answers:not(.answers--img) .answer__shape { width: clamp(2.2rem, 1.8rem + .9vw, 2.9rem); }
-.has-qimg .truefalse .answer__face { flex-direction: row; min-height: clamp(4rem, 2.6rem + 3.4vh, 6rem); padding: .4rem .8rem; }
+.has-qimg .truefalse .answer__face { flex-direction: row; min-height: min(var(--g-tf, 6rem), clamp(4rem, 2.6rem + 3.4vh, 6rem)); padding: .4rem .8rem; }
 .has-qimg .truefalse .answer__shape { width: 2.6rem; }
 /* tras responder entra también la explicación: la imagen cede lo que haga falta */
-.has-qimg .qcard.is-explained .qcard__pic { --qpic: 6rem; }
+.has-qimg .qcard.is-explained .qcard__pic { --qpic: var(--g-pic, 6rem); }
 .has-oimg .qcard.is-explained ~ * .answer--img { --opic: 4rem; }
 /* el altavoz asoma por abajo: que no pise la última línea del enunciado */
 .has-oimg:not(.has-qimg) .qcard:not(.is-explained) { padding-bottom: 1.65rem; }
@@ -224,13 +226,9 @@
   html:not(.large-text, .dyslexia) .gplay.has-text.has-short:not(.is-board) .answers:not(.is-revealed) .answer__face { min-height: 4.6rem; }
 }
 
-/* portátil con la barra del navegador a la vista (unos 650 px de alto): cada respuesta ocupa lo justo y sobra menos aire */
+/* portátil con la barra del navegador a la vista: cada respuesta ocupa lo justo (lo demás, en la tabla de css/hub.css) */
 @media (min-width: 56rem) and (max-height: 46.5rem) {
-  .gplay.has-media .gplay__stage { padding-top: 2.4rem; }
-  .gplay.has-qimg .answers:not(.answers--img) { grid-auto-rows: auto; row-gap: .45rem; }
-  .has-media .qcard { gap: .45rem; padding-block: .7rem .9rem; }
-  .has-media .qcard__text { font-size: clamp(1.2rem, .9rem + 1vw, 1.7rem); }
-  .has-qimg .qcard.is-explained .qcard__pic { --qpic: 5rem; }
+  .gplay.has-qimg .answers:not(.answers--img) { grid-auto-rows: auto; }
   /* al corregir, la forma va al lado del dibujo para dejar sitio a su pie y a la explicación */
   .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img { --opic: 3.6rem; }
   .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img .answer__face { grid-template-columns: 1.8rem minmax(0, 1fr); grid-template-rows: minmax(var(--opic), 1fr) auto; grid-template-areas: 'shape pic' 'text text'; }

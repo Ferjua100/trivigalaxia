@@ -11,8 +11,10 @@ import { firstStep } from '../../../shared/clasicos/calculo.js';
 import { levelsFor } from '../../../shared/clasicos/opciones.js';
 import cards from './games/cards.js';
 import chess, { QUICK } from './games/chess.js';
+import draw from './games/draw.js';
+import drawExtras from './games/draw-extras.js';
 
-export const GAMES = Object.freeze({ cards, chess });
+export const GAMES = Object.freeze({ cards, chess, draw });
 export const EXTRAS = Object.freeze({
   cards: Object.freeze({
     levels: (config, grade) => (config.calc ? levelsFor(grade) : null),
@@ -25,4 +27,5 @@ export const EXTRAS = Object.freeze({
     /** Las dos personas han dado a «Seguir» en la misma partida guardada (§6.4). */
     meet: (ctx, { user, other, config, theirs }) => Boolean(config.from) && config.from === theirs.from && ctx.services.chess.shared(user, other, config.from),
   }),
+  draw: drawExtras,
 });

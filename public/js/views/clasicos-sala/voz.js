@@ -1,7 +1,6 @@
 // Clásicos · LO QUE DICE LA MESA: la línea de estado, los carteles y lo que oye quien usa un lector de pantalla o tiene la voz puesta
 // (contrato: docs/CLASICOS.md §11 y §12). Todo sale del `tb_room`; aquí no se decide nada de la partida.
 //
-//   turnOf(room)             → asiento o null              a quién le toca ahora. En pausa y entre rondas, a nadie
 //   status(room, { chosen }) → { title, line, mood }       lo que pone junto a la cara de quien juega. `line`: trozos de texto, { color } (chapa del color), { sign } (chapa blanca) y { soon, then } (después voy yo)
 //   poster(evento, room)     → null | { text, kind }       el cartel de un suceso
 //   spoken(room, { chosen }) → { text, mine }              el aviso de cada cambio: uno solo. `mine`: va con prisa
@@ -10,6 +9,7 @@
 import { COLOR_NAMES, card, nextSeat, whyNot } from '/shared/clasicos/cartas.js';
 import { roundFromView } from '/shared/clasicos/opciones.js';
 import { tts } from '/js/core/tts.js';
+import { turnOf } from './turno.js';
 
 const SIGNS = { skip: 'salta', turn: 'cambio de sentido', '+2': 'más dos', wild: 'cambia color', '+4': 'cambia color y más cuatro' };
 const SAME = { skip: 'un salta', turn: 'un cambio de sentido', '+2': 'un +2' };
@@ -41,7 +41,6 @@ export function sayWhy(room, id) {
 
 /* ───────── la línea de estado ───────── */
 const mine = (room) => room.you.seat !== null && room.clock?.seat === room.you.seat;
-export const turnOf = (room) => (room.phase === 'playing' && room.state.phase !== 'end' ? room.clock?.seat ?? room.state.turn : null);
 /** ¿Voy justo después de quien juega? Con dos personas no hace falta decirlo, y en una duda o al elegir color aún puede cambiar. */
 function soonMine(room) {
   const { state: s, you } = room, at = turnOf(room);
@@ -124,7 +123,10 @@ function told(e, room) {
   }
 }
 export function spoken(room, { chosen = null } = {}) {
-  const { state: s, you } = room, events = room.events.map((e) => told(e, room)).filter(Boolean), turn = mine(room), now = status(room, { chosen });
+  // «¡Era un farol! Leo roba 4. Te toca»: el robo ya está dicho, y que me toca lo dice el final
+  const twice = room.events.some((e) => ['doubted', 'caught'].includes(e.t) && /robas? \d/.test(told(e, room)?.replace(/\u00a0/g, ' ') ?? ''));
+  const { state: s, you } = room, events = room.events.filter((e) => !(twice && e.t === 'draw' && ['doubt', 'bluff', 'late'].includes(e.why))).map((e) => told(e, room)?.replace(/ Te toca\.$/, '')).filter(Boolean);
+  const turn = mine(room), now = status(room, { chosen });
   let last = `${now.title}. ${lineText(now.line)}.`;
   if (room.phase === 'playing' && turn && s.phase === 'play' && s.you) last = `Te toca. En la mesa, ${sayCard(s.top)}${card(s.top).wild && s.color ? `, color ${COLOR_NAMES[s.color]}` : ''}. ${s.debt ? lineText(now.line) : s.you.can.length ? `Puedes echar ${s.you.can.length}` : 'No tienes ninguna: roba una'}${s.you.canCall ? '. Te quedan 2: echa una y dilo' : ''}.`;
   else if (turn && s.phase === 'drawn') last = `Has robado ${sayCard(s.you.drawn, s.you.hand.find((c) => c.id === s.you.drawn)?.op)}. Vale: puedes echarla o quedártela.`;

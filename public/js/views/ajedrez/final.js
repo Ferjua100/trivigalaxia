@@ -47,6 +47,8 @@ export function ChessFinal(env, { live = false } = {}) {
   let room = first, over = false, dead = false, sending = false, layer = null;
   const person = (s) => people.find((p) => p.seat === s), moves = juego.hist.length;
   const lost = seat !== null && final.winners.length > 0 && !won;
+  // en el torneo, quien no gana lee lo mismo que en su sala: «¡Bien jugado!», y debajo quién ha ganado (docs/TORNEO-AJEDREZ.md §6.5)
+  const head = first.batch && lost ? '¡Bien jugado!' : title, under = first.batch && lost ? [title, sub].filter(Boolean).join('. ') : sub;
 
   /* ---------- quién gana ---------- */
   const tallyEl = h('p.fi-cuenta', { hidden: true }), faces = final.winners.length ? final.winners.map(person) : draw ? [person(0), person(1)] : [];
@@ -54,7 +56,7 @@ export function ChessFinal(env, { live = false } = {}) {
 
   /* ---------- lo que te llevas y lo que dice la guía ---------- */
   const said = h('div.cla-premio__dice'), rewards = mine?.rewards, any = rewards && (rewards.coins || rewards.gems || rewards.xp), why = mine?.paid?.why ? UNPAID[mine.paid.why] : '';
-  const words = !mine ? '¡Qué partida! ¿Te sientas en la siguiente?' : won ? line('win', '¡Qué final! Enhorabuena.') : lost && mate ? `¡Buena partida! ¿Buscas el mate de ${nameAt(first, final.winners[0])}?` : draw ? '¡Qué cerca! Nadie gana y nadie pierde.' : over$.saved ? 'La tenéis en Partidas. ¡Hasta la próxima!' : final.reason === 'nostart' ? '¿Lo intentáis otra vez?' : line('end', '¡Vaya partida! ¿Otra?');
+  const words = !mine ? '¡Qué partida! ¿Te sientas en la siguiente?' : won ? line('win', '¡Qué final! Enhorabuena.') : lost && mate ? `¡Buena partida! ¿Buscas el mate de ${nameAt(first, final.winners[0])}?` : draw ? '¡Qué cerca! Nadie gana y nadie pierde.' : over$.saved ? 'La tenéis en Partidas. ¡Hasta la próxima!' : final.reason === 'nostart' ? '¿Lo intentáis otra vez?' : first.batch ? '¡Vaya partida!' : line('end', '¡Vaya partida! ¿Otra?');
   mount(said, Bubble(words));
   const find = lost && mate ? Button({ label: 'Haz tú el mate', icon: 'cerebro', variant: 'success', dataset: { act: 'mate' }, onClick: () => { if (!layer) layer = openMate(juego.moves, { host: el, under: inside, onClose: () => { layer = null; } }); } }) : null;
   const prize = h('section.cla-panel.cla-premio.fi-premio', { aria: { label: 'Lo que te llevas' } }, h('span.cla-premio__guia', { aria: { hidden: 'true' } }, guideEl({ size: null, mood: won ? 'celebrate' : 'happy', animated: true })),
@@ -74,8 +76,13 @@ export function ChessFinal(env, { live = false } = {}) {
 
   /* ---------- ¡Otra! ---------- */
   const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => el.querySelector(`.cla-podio, [data-id="${id}"]`) });
-  const again = Button({ label: '¡Otra!', icon: 'recargar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, attrs: { 'data-autofocus': '' }, onClick: () => { want(!wants()); } });
+  // En una mesa de torneo (`room.batch`, docs/TORNEO-AJEDREZ.md §7.1) no hay «¡Otra!»: en su sitio va lo que ha sacado («+1 punto»; con el cuadro hecho, `env.batch.wins`: «3 partidas
+  // ganadas») y se sigue con el torneo (`env.batch.go`, o salir). env.batch: { wins?: number, go?: () => void }
+  const batch = first.batch ? env.batch ?? {} : null, got = !batch ? '' : Number.isInteger(batch.wins) ? `${batch.wins} ${batch.wins === 1 ? 'partida ganada' : 'partidas ganadas'}` : won ? '+1 punto' : draw ? '+½ punto' : '';
+  const again = batch ? Button({ label: 'Seguir', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'seguir' }, attrs: { 'data-autofocus': '' }, onClick: () => (batch.go ? batch.go() : env.exit()) })
+    : Button({ label: '¡Otra!', icon: 'recargar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, attrs: { 'data-autofocus': '' }, onClick: () => { want(!wants()); } });
   const leave = Button({ label: 'Salir', variant: 'secondary', size: 'lg', sound: 'back', dataset: { act: 'salir' }, onClick: () => env.exit() });
+  if (first.batch) leave.hidden = Boolean(env.batch?.go);      // en el torneo se sigue; salir de él está en su pantalla
   const wants = () => [...room.people, ...room.watching].some((p) => p.id === room.you.id && p.again);
   async function want(yes) {
     if (sending || over) return;
@@ -83,6 +90,7 @@ export function ChessFinal(env, { live = false } = {}) {
     try { await tables.again(yes); } catch (e) { enterError(ctx, e, env.go); } finally { sending = false; if (!dead) paint(); }
   }
   function paint() {
+    if (batch) { emotes.el.hidden = over || room.you.seat === null; if (status.textContent !== got) status.textContent = got; return; }
     const here = [...room.people, ...room.watching].filter((p) => p.id !== room.you.id && p.connected !== false), yes = here.filter((p) => p.again).map((p) => p.name), left = room.clock?.kind === 'again' ? Math.ceil(tables.left(room.clock.endsAt) / 1000) : null, on = wants();
     again.hidden = over; emotes.el.hidden = over || room.you.seat === null;
     if (again.dataset.on !== String(on)) { again.dataset.on = String(on); again.setLabel(on ? '¡Vale!' : '¡Otra!'); again.setAttribute('aria-pressed', String(on)); again.setAttribute('aria-label', on ? 'Otra: has dicho que sí. Toca para cambiarlo' : '¡Otra!'); }
@@ -96,7 +104,7 @@ export function ChessFinal(env, { live = false } = {}) {
   const ticking = setInterval(() => { if (room.clock?.kind === 'again') paint(); }, 250);
 
   const inside = [h('div.cla-final__in',
-    h('div.cla-final__podio', h('h1', { tabindex: '-1' }, title), sub ? h('p.cla-final__sub', sub) : null, podium, tallyEl, mine || !recap ? prize : h('section.cla-panel.cla-premio.fi-premio', h('span.cla-premio__guia', { aria: { hidden: 'true' } }, guideEl({ size: null, mood: 'happy', animated: true })), h('div', said))),
+    h('div.cla-final__podio', h('h1', { tabindex: '-1' }, head), under ? h('p.cla-final__sub', under) : null, podium, tallyEl, mine || !recap ? prize : h('section.cla-panel.cla-premio.fi-premio', h('span.cla-premio__guia', { aria: { hidden: 'true' } }, guideEl({ size: null, mood: 'happy', animated: true })), h('div', said))),
     recap ? h('div.cla-final__lado', recap) : null),
   h('footer.cla-pie', emotes.el, status, leave, again)];
   const el = h('div.cla-final.fi', { class: { 'es-ganar': won, 'es-corta': !recap, 'con-mate': !!find } }, h('span.cla-final__rayos', { aria: { hidden: 'true' } }), inside);

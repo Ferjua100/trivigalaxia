@@ -1,7 +1,7 @@
 // TriviGalaxia — ¿A QUÉ JUGAMOS HOY? · #/juegos (docs/CRUCIGRAMAS.md §6.8)
 //
 // Una tarjeta grande por juego (el registro es core/games.js; el dibujo, art/crucigramas/portal.js) con lo pendiente de cada uno
-// y el último marcado. Sale al entrar sin destino y desde «Cambiar de juego». Encima de las tarjetas, lo que no puede costar un
+// y el último marcado. Al entrar cada día, antes de elegir, el día nuevo y su premio (juegos/dia-nuevo.js). Sale al entrar sin destino y desde «Cambiar de juego». Encima de las tarjetas, lo que no puede costar un
 // toque más por haber dos juegos: la partida a medias, los deberes del alumno y los accesos del profe. En la cabecera, los
 // códigos (sala o clase) y los ajustes, por donde se llega a la Zona de adultos.
 // Con un solo juego (el profe ha apagado los demás, o no hay otro) no hay nada que elegir: se sigue hasta su inicio.
@@ -19,14 +19,15 @@ import { CRU_PORTAL_CSS, portalArt } from '/js/art/crucigramas/portal.js';
 import { HomeworkStrip } from './inicio/deberes.js';
 import { TeacherStrip } from './inicio/clases-profe.js';
 import { installNavBadges } from './inicio/comun.js';
-import { keepNewDay } from './inicio/dia-pendiente.js';
+import { greetNewDay } from './juegos/dia-nuevo.js';
 import { halfDone, openPath, pendingOf } from './juegos/pendiente.js';
 
 const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas' };
 /** La de Clásicos, según los juegos que tenga encendidos. */
 function lineOf(id) {
   if (id !== 'classics') return LINES[id] ?? '';
-  const [cards, chess] = ['cards', 'chess'].map((mode) => control.modeOn(mode));
+  const [draw, cards, chess] = ['draw', 'cards', 'chess'].map((mode) => control.modeOn(mode)), mesa = cards && chess ? 'cartas y ajedrez' : cards ? 'La Última Carta' : chess ? 'ajedrez' : '';
+  if (draw) return `Dibuja y adivina${mesa ? `, ${mesa}` : ', con tu clase'}`;
   return `${cards && chess ? 'La Última Carta y ajedrez' : cards ? 'La Última Carta' : chess ? 'Ajedrez' : 'Juegos de mesa'}, con tus amigos`;
 }
 
@@ -44,7 +45,6 @@ export default async function juegos(ctx) {
     ctx.navigate(openPath(availableGames()[0].id, session.me), { replace: true });
     return h('div');
   }
-  keepNewDay(store, session.me);
   installNavBadges();
 
   const notices = () => store.get('meta')?.notices ?? {};
@@ -132,7 +132,10 @@ export default async function juegos(ctx) {
     list[(i < 0 ? 0 : i + step + list.length) % list.length]?.focus();
   };
   ctx.keys({ ArrowRight: () => move(1), ArrowDown: () => move(1), ArrowLeft: () => move(-1), ArrowUp: () => move(-1) });
-  return { el };
+  // lo primero del día, antes de elegir: los días que ha venido y su premio
+  // y al acabar (los premios no devuelven el foco), otra vez en su tarjeta: Intro abre el juego
+  const backToCard = () => { if (!ctx.signal.aborted && document.activeElement === document.body) portal.querySelector('[data-autofocus]')?.focus({ preventScroll: true }); };
+  return { el, onShow: () => { greetNewDay(ctx).catch(() => {}).then(backToCard); } };
 }
 
 /** Mientras se esperaba a los avisos, quizá ya se iba a otra parte (`?volver=`, un código pendiente…). */

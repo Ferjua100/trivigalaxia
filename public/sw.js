@@ -1,7 +1,7 @@
 // TriviGalaxia — service worker.
 // Estrategia: SIEMPRE red primero (revalidando con el servidor: `cache: 'no-cache'`), y la caché solo como
 // respaldo cuando no hay conexión. Así la app nunca se queda atascada en una versión vieja:
-//   · cada respuesta buena de la red sustituye a la copia guardada;
+//   · cada respuesta buena de la red sustituye a la copia guardada, si ha cambiado (lo dice su ETag);
 //   · al publicar un SW nuevo (cambia VERSION o cualquier byte de este archivo) se activa al momento
 //     (skipWaiting + clients.claim) y se borran las cachés de versiones anteriores;
 //   · /api, /ws y /healthz jamás pasan por la caché;
@@ -11,14 +11,14 @@
 
 const VERSION = 'v2';
 const CACHE = `trivigalaxia-${VERSION}`;
-const SHELL = ['/', '/index.html'];
+const PAGE = '/index.html?precarga=1';      // la página, con la lista de todo lo que hace falta para arrancar (server/lib/preloads.js)
 const NET_TIMEOUT_MS = 6000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     try {
-      const cache = await caches.open(CACHE);
-      await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
+      const page = await fetch(PAGE, { cache: 'reload' });
+      if (page.ok) await (await caches.open(CACHE)).put('/index.html', page);
     } catch { /* sin red al instalar: se llenará con el uso */ }
     await self.skipWaiting();
   })());
@@ -55,27 +55,43 @@ async function keep(urls) {
   }).map((saved) => saved.catch(() => {})));
 }
 
-function withTimeout(promise, ms) {
+let lastNews = 0;      // la última vez que la red ha contestado a algo
+
+/**
+ * Espera a `promise` mientras la red dé señales de vida: se rinde tras `ms` sin que llegue NADA. Al abrir, el juego pide más de cien
+ * archivos a la vez; con la red lenta, los últimos esperan su turno, y darles la copia de antes mezclaría dos versiones al actualizar.
+ */
+function whileAlive(promise, ms) {
+  const asked = Date.now();
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), ms);
-    promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+    let timer;
+    const check = () => {
+      const left = Math.max(asked, lastNews) + ms - Date.now();
+      if (left > 0) timer = setTimeout(check, left); else reject(new Error('timeout'));
+    };
+    check();
+    promise.finally(() => clearTimeout(timer)).then(resolve, reject);
   });
 }
+
+/** ¿Es lo mismo que ya está guardado? Volver a escribirlo todo en cada visita era casi la mitad del trabajo de este archivo. */
+const unchanged = (res, copy) => !!copy && !!res.headers.get('etag') && res.headers.get('etag') === copy.headers.get('etag');
 
 async function networkFirst(request, { navigation = false } = {}) {
   const cache = await caches.open(CACHE);
   const key = navigation ? '/index.html' : request;
   let cached = await cache.match(key, { ignoreSearch: navigation });
   if (navigation && !await cache.match('/js/app.js')) cached = undefined;   // la página sola, sin el programa, no sirve de copia
-  const net = fetch(navigation ? new Request('/index.html', { cache: 'no-cache', credentials: 'same-origin' }) : new Request(request, { cache: 'no-cache' }))
+  const net = fetch(navigation ? new Request(PAGE, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(request, { cache: 'no-cache' }))
     .then((res) => {
+      lastNews = Date.now();
       // solo se guardan respuestas completas y correctas del propio origen
-      if (res && res.ok && res.status === 200 && res.type === 'basic') cache.put(key, res.clone()).catch(() => {});
+      if (res && res.ok && res.status === 200 && res.type === 'basic' && !unchanged(res, cached)) cache.put(key, res.clone()).catch(() => {});
       return res;
     });
   try {
-    // con copia de respaldo no esperamos eternamente a una red moribunda; sin copia, lo que tarde
-    return await (cached ? withTimeout(net, NET_TIMEOUT_MS) : net);
+    // con copia de respaldo no esperamos eternamente a una red muda; sin copia, lo que tarde
+    return await (cached ? whileAlive(net, NET_TIMEOUT_MS) : net);
   } catch (err) {
     if (cached) { net.catch(() => {}); return cached; }
     if (navigation) {

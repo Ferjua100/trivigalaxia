@@ -3,6 +3,7 @@
 //
 //   const profe = TeacherStrip(ctx);
 //   main.append(profe.el);  profe.load();  profe.paint();       // load: GET /groups y /assignments/start · paint: con lo apagado de /api/me
+// Si hay preguntas avisadas por mirar (docs/AVISOS.md §8), «Panel del profe» lleva su número.
 //
 // Con clase y alumnos, delante va el botón amarillo «Mandar deberes» (docs/DEBERES.md §14.1): a la última clase usada. Con él van «Sigue donde lo
 // dejaste: Lengua», si quedó algo sin mandar, y una línea en ámbar si unos que se mandan solos están parados.
@@ -12,6 +13,7 @@ import { store } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 import { glyph } from '/js/ui/glyphs.js';
+import { Badge } from '/js/ui/status.js';
 import { porRevisar, sumarAvisos } from '../mis-clases/avisos.js';
 
 /** «3 clases · 30 alumnos · 2 deberes abiertos» */
@@ -23,6 +25,7 @@ function summary(groups, alerts) {
   return [plural(groups.length, 'clase', 'clases'), plural(sum('memberCount'), 'alumno', 'alumnos'), open ? `${open} deberes abiertos` : null].filter(Boolean).join(' · ');
 }
 
+const reported = () => Number(store.get('meta')?.notices?.questionReports) || 0;
 /** Qué hay apagado en el juego, en una línea corta: «Apagado: 3 planetas», «5 cosas apagadas», o que está todo encendido. */
 function offSummary() {
   const c = store.get('meta')?.control;
@@ -35,10 +38,10 @@ function offSummary() {
   return `Apagado: ${plural(list.length, one, many)}`;
 }
 
-function tile(id, iconName, title, href, sub) {
+function tile(id, iconName, title, href, sub, badge = null) {
   return h('a.inicio-hw', { href, 'data-focus-key': `inicio-${id}`, 'on:click': () => sfx.play('click') },
     h('span.inicio-hw__icon', { aria: { hidden: 'true' } }, icon(iconName, { size: null })),
-    h('span.inicio-hw__text', h('strong', title), sub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
+    h('span.inicio-hw__text', h('strong', title), sub), badge, h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
 }
 
 /** El botón de mandar, con la clase puesta; debajo, lo que quedó a medias y lo que está parado. */
@@ -54,11 +57,13 @@ function sendBox({ group, draft }, stuck) {
 export function TeacherStrip(ctx) {
   const visible = !!ctx.session.me?.isTeacher;
   const classes = h('span', 'Tus grupos, sus deberes y cómo van');
-  const panel = h('span', offSummary());
+  const panel = h('span'), badge = Badge({ count: 0 });
+  function paint() { const n = reported(); badge.set(n); panel.textContent = n ? plural(n, 'pregunta por mirar', 'preguntas por mirar') : offSummary(); }
+  paint();
   const send = h('div.inicio-profe__manda', { hidden: true });
   const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } }, send,
     tile('mis-clases', 'clase', 'Mis clases', '#/mis-clases', classes),
-    tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel));
+    tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel, badge));
   async function load() {
     if (!visible) return;
     const { groups, messageAlerts = {} } = await ctx.api.get('/groups', { signal: ctx.signal });
@@ -70,5 +75,5 @@ export function TeacherStrip(ctx) {
     mount(send, sendBox(start.value, (plans.value?.plans ?? []).find((p) => p.kind === 'schedule' && p.state === 'stuck')));
     send.hidden = false;
   }
-  return { el, load, visible, paint() { panel.textContent = offSummary(); } };
+  return { el, load, visible, paint };
 }

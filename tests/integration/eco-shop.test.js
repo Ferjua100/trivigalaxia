@@ -58,7 +58,7 @@ test('tienda: el catálogo trae planetas, cosméticos, comodines y cofres con su
   assert.deepEqual([pack('nivel').state, pack('nivel').price, pack('nivel').canAfford], ['locked', null, false]);
   assert.equal(pack('nivel').howTo, 'Se consigue al llegar al nivel 2.');
   assert.equal(pack('estrellas').howTo, 'Se consigue al reunir 3 estrellas en la Campaña.');
-  assert.equal(pack('racha').howTo, 'Se consigue al entrar 2 días seguidos.');
+  assert.equal(pack('racha').howTo, 'Se abre cuando hayas venido 2 días.');
   assert.equal(pack('logro').howTo, 'Se consigue con el logro «Cerebrito».');
   assert.equal(pack('gamma').questions, undefined, 'la tienda nunca sirve preguntas');
 

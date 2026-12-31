@@ -2,6 +2,7 @@
 // escribe la hora. Con «Contar minutos», ese reloj marca la hora de salida y la respuesta se calcula sola.
 //
 //   const box = ClockBox(ctx, { draft: () => borrador, onChange(), onNext() });      // métodos, como los de paquetes/escribir.js
+// `fixed: true` (editar una pregunta del juego): solo la hora; el reloj, su salto y dónde empieza no se cambian.
 
 import { h } from '/js/core/dom.js';
 import { Button, IconButton, Segmented } from '/js/ui/index.js';
@@ -42,6 +43,7 @@ export function ClockBox(ctx, o) {
   let shown = '';
   /** Escribiendo 4:12, o contando 7 minutos, con saltos de 5 no se llegaría: se baja el salto y se dice. */
   function reach() {
+    if (o.fixed) return;
     const { cuenta, ha, shift: gone, from: start } = d(), times = [main(), ...(cuenta ? [] : ha.slice(1)), start].map(readHour).filter((n) => n !== null);
     if (cuenta) times.push(Number(/^\s*[+−-]?\s*(\d{1,3})\s*$/.exec(gone)?.[1] ?? 0));       // lo que pasa, desde una hora a la que se llega
     if (!times.length) return;
@@ -94,7 +96,7 @@ export function ClockBox(ctx, o) {
   /* ---------- avisos ---------- */
   const note = Note();
   /** Aquí hacia dónde se cuenta se dice con un botón, no con el signo. */
-  const told = (message) => message.replace(/, con un menos delante si se va hacia atrás: .*|: 50, o -20 si se va hacia atrás\./, '.');
+  const told = (message) => (o.fixed ? message.replace(/ Pon saltos de \d+\.$/, ' Pon otra hora.').replace(/ Elige otra hora de salida\.$/, ' Pon otra hora.') : message).replace(/, con un menos delante si se va hacia atrás: .*|: 50, o -20 si se va hacia atrás\./, '.');
   function paintResult() {
     const { value, errors } = tidyDraft(d()), { cuenta } = d(), n = readHour(main());
     if (!cuenta) words.textContent = n === null ? '' : capital(isDigital(d().face) ? `${timeText(n, d().face)}: ${timeWords(n)}.` : `${timeWords(n)}.`);
@@ -107,10 +109,10 @@ export function ClockBox(ctx, o) {
 
   const err = h('p.pqe-form__err', { role: 'alert', hidden: true });
   const legend = h('legend.pqe-form__legend');
-  const box = h('fieldset.pqe-form__opts.pqh', legend, mode,
+  const box = h('fieldset.pqe-form__opts.pqh', legend, o.fixed ? null : mode,
     h('div.pqh-stage', h('div.pqh-clock', board), h('div.pqh-side', hour, shiftBox, words, others, add)),
-    h('div.pqh-look', h('div.pqh-set', h('span.pqe-form__label', 'Reloj'), faceSel), h('div.pqh-set', h('span.pqe-form__label', 'Va de'), stepSel)),
-    more, note, err);
+    o.fixed ? null : h('div.pqh-look', h('div.pqh-set', h('span.pqe-form__label', 'Reloj'), faceSel), h('div.pqh-set', h('span.pqe-form__label', 'Va de'), stepSel)),
+    o.fixed ? null : more, note, err);
 
   box.paint = () => {
     const { cuenta, antes, face, step } = d();
@@ -122,6 +124,7 @@ export function ClockBox(ctx, o) {
   box.clear = () => { err.hidden = true; box.classList.remove('is-error'); for (const f of [hour, shift, from, ...fields]) f.clearState(); };
   box.place = (field, i, message, opts = {}) => {
     note.say('');                                        // lo mismo ya sale en su campo
+    if (o.fixed) { hour.setError(told(message), opts); return hour; }
     if (field === 'face' || field === 'step') { err.textContent = message; err.hidden = false; return (field === 'face' ? faceSel : stepSel).querySelector('[tabindex="0"]'); }
     if (field === 'from') more.open = true;
     // las horas en blanco no se mandan: el índice es el de las escritas

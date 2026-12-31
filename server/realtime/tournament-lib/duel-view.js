@@ -36,7 +36,7 @@ export function viewOf(room, member) {
       config: { seconds: room.config.seconds, emotes: Boolean(room.config.emotes) }, preload: last ? [...new Set([...(room.preload ?? []), ...view.pictures])] : room.preload ?? [],
       round: open ? {
         index: round.index, total: room.match.total, question: member ? mine.question : forBoard(mine.question), answeredIds: shown.filter(answered).map(({ id }) => id),
-        ...(reveal && { correctAnswer: reveal.correctAnswer, texts: textsFor(reveal, mine.question.t, did?.answer), explanation: reveal.explanation, say: reveal.say ?? null }),
+        ...(reveal && { correctAnswer: reveal.correctAnswer, texts: textsFor(reveal, mine.question.t, did?.answer), explanation: reveal.explanation, say: reveal.say ?? null, ...(reveal.reportRev && { reportRev: reveal.reportRev }) }),
       } : null,
       players: shown.map((player) => ({ id: player.id, name: player.name, equipped: face(view.faces[player.id] ?? player.equipped), connected: !gone(player), answered: answered(player) })),
       results: solved && did ? [{ id: me, correct: Boolean(did.correct), answer: did.answer ?? null }] : [],

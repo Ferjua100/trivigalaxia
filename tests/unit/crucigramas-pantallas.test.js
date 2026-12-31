@@ -63,6 +63,12 @@ test('las ayudas ganadas salen juntas, sumadas y con todos sus porqués', () => 
   for (const s of Object.keys(HELP_SOURCES)) assert.notEqual(c.ayudasGanadas([{ source: s, lot: { letter: 1 } }]).why, '¡Para ti!', `falta decir de dónde sale «${s}»`);
 });
 
+test('lo que falta para el cofre del crucigrama del día, con el de hoy hecho y sin hacer', () => {
+  assert.deepEqual([7, 2, 1].map((faltan) => c.cofreDiario(faltan, false)), ['Te faltan 7 para el cofre', 'Te faltan 2 para el cofre', '¡Hoy toca cofre!']);
+  assert.deepEqual([7, 6, 1].map((faltan) => c.cofreDiario(faltan, true)), ['¡Cofre conseguido!', 'Te faltan 6 para el cofre', 'Te falta 1 para el cofre']);
+  assert.equal(c.ayudasGanadas([{ source: 'streak', lot: { word: 1 } }]).why, 'Por tus 7 crucigramas del día');
+});
+
 test('los lotes de ayudas y los días se leen como frases', () => {
   assert.deepEqual(['El barrio', 'La isla pirata', 'El Gran Hotel'].flatMap((m) => [c.enMapa(m), c.alMapa(m)]), ['en el barrio', 'al barrio', 'en la isla pirata', 'a la isla pirata', 'en el Gran Hotel', 'al Gran Hotel']);
   assert.equal(c.lotText({ letter: 1 }), 'una Linterna');

@@ -31,7 +31,7 @@ const POR_LOGRO = {
   'primer-planeta': 'planeta', 'planetas-10': 'planeta', 'coleccion-15': 'mochila', 'cofres-1': 'cofre-madera',
   'primera-compra': 'tienda', 'ruleta-1': 'ruleta',
   // constancia
-  'racha-3-dias': 'fuego', 'racha-7-dias': 'calendario', 'racha-30-dias': 'fuego', 'nivel-5': 'flecha-arriba', 'nivel-50': 'estrella',
+  'racha-3-dias': 'calendario', 'racha-7-dias': 'calendario', 'racha-30-dias': 'calendario', 'nivel-5': 'flecha-arriba', 'nivel-50': 'estrella',
   'misiones-5': 'misiones', 'dia-completo-1': 'misiones', 'recompensas-7': 'regalo',
   // amigos
   'primer-amigo': 'amigos', 'amigos-5': 'amigos',
@@ -47,11 +47,14 @@ const POR_LOGRO = {
   // ajedrez
   'ajedrez-primera': 'juegos', 'ajedrez-partidas': 'recargar', 'ajedrez-mate': 'corona', 'ajedrez-enroque': 'escudo', 'ajedrez-coronar': 'flecha-arriba',
   'ajedrez-caballo': 'estrella', 'ajedrez-paso': 'rayo', 'ajedrez-lecciones': 'cerebro', 'ajedrez-retos': 'buscar', 'ajedrez-repasar': 'ojo',
+  // dibujar
+  'dibuja-primera': 'editar', 'dibuja-aciertos': 'cerebro', 'dibuja-claros': 'ojo', 'dibuja-todos': 'rayo', 'dibuja-marco': 'trofeo', 'dibuja-racha': 'fuego',
+  'dibuja-secreto': 'candado', 'dibuja-ingles': 'online', 'dibuja-clase': 'mochila', 'dibuja-duo': 'amigos', 'dibuja-tipos': 'cuadrado', 'dibuja-vuelta': 'recargar',
 };
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona',
+  coleccion: 'mochila', constancia: 'calendario', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona', dibuja: 'editar',
 };
 
 /** Nombre del icono del arte para un logro. */

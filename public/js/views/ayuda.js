@@ -61,7 +61,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('tournament') ? [] : 'Torneo', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas', on('classics') ? [on('draw') ? [] : 'Dibuja y adivina', on('cards') ? [] : 'La Última Carta', on('chess') ? [] : 'Ajedrez'].flat() : 'Clásicos');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
@@ -123,7 +123,7 @@ export default async function ayuda(ctx) {
       modos(
         ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
         ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
-        ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! Cuando no te toca, también contestas. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Si sois cinco o seis, hay un reloj de 30 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
+        ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! En cada turno contesta quien tira y los demás miran; con la ballena y en los minijuegos jugáis todos a la vez. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado. Quien supera un minijuego elige otro truco. Si sois cinco o seis, hay un reloj de 40 minutos: al acabarse, ganan quienes tienen más emblemas. Quien crea la sala puede quitarlo.'],
         ['tournament', 'bandera', TOURNAMENT_MODE.name, `Para ${TOURNAMENT_MODE.minPlayers} a ${TOURNAMENT_MODE.maxPlayers} amigos, con código. Duelos a la vez, copas y una gran final. Se juega hasta el final: cada acierto enciende una luz en el cielo de todos.`],
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
@@ -141,7 +141,7 @@ export default async function ayuda(ctx) {
         tarjeta('aventura', 'Mapas', `${CROSSWORD_MAPS.length} lugares con ${CROSSWORDS.perMap} crucigramas cada uno: ${CROSSWORD_MAPS[0].name.toLowerCase()}, ${CROSSWORD_MAPS[3].name.toLowerCase()}, ${CROSSWORD_MAPS[7].name.toLowerCase()}… Empiezas con ${CROSSWORDS.mapsOpen} abiertos y los demás se abren jugando.`),
         tarjeta('escudo', 'Gigantes', `Hay uno al final de cada mapa y se abre al hacer sus ${CROSSWORDS.perMap} crucigramas. Es enorme: va en dos hojas y en la columna dorada se esconde una frase entera. El premio es un marco para tu avatar, distinto en cada mapa.`),
         tarjeta('corona', 'Nivel experto', `También se abre al completar un mapa: sus ${CROSSWORDS.perMap} crucigramas otra vez, con pistas más difíciles y sin ayudas. Por cada uno ganas una corona.`),
-        tarjeta('calendario', 'El crucigrama del día', `El mismo para todo el mundo. Cada ${CROSSWORDS.dailyStreakEvery} días seguidos ganas un cofre. ¿Te has saltado uno? Está en el calendario.`),
+        tarjeta('calendario', 'El crucigrama del día', `El mismo para todo el mundo. Cada ${CROSSWORDS.dailyStreakEvery} que haces en su día, ganas un cofre. ¿Te has saltado uno? Está en el calendario.`),
         tarjeta('compartir', 'Enviar a un amigo', `Al terminar un crucigrama se lo puedes mandar a un amigo. Tiene ${CROSSWORDS.sendDays} días para hacerlo y luego veis cómo os ha salido a los dos.`),
         tarjeta('editar', 'Mensajes secretos', 'Elige un mensaje para un amigo y viaja escondido en la columna dorada de un crucigrama. No lo ve hasta que lo resuelve. Con gente de tu clase, si tu profe lo enciende y os da el visto bueno, también puedes escribir el tuyo: tu profe puede leerlo. ¿Te llega uno que no te gusta? Pulsa «Esto no me ha gustado» y no te llegará nada más de esa persona.'),
         on('crosswords-online') ? tarjeta('online', 'Online', 'Carreras, a ver quién lo termina antes, y crucigramas a dúo, entre dos y en el mismo tablero. Cada uno, desde su ordenador o su tableta.') : null),
@@ -165,15 +165,19 @@ export default async function ayuda(ctx) {
       const box = h('div.ayuda-section');
       import('./ayuda/clasicos.js').then((m) => box.append(...m.classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir a Clásicos', '/clasicos', 'juegos', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary'),
-        cards: on('cards'), chess: on('chess'),
+        cards: on('cards'), chess: on('chess'), draw: on('draw'),
         tutorial: conSesion ? () => import('./clasicos-sala/tutorial.js').then((t) => t.openTutorial('all', { specials: true })) : null,
       }).filter(Boolean))).catch(() => box.append(p('No se ha podido cargar. Comprueba la conexión y vuelve a abrir este apartado.')));
+      const draw = h('div.ayuda-section');
+      if (on('draw')) import('./ayuda/dibuja.js').then((m) => draw.append(...m.drawChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
+        link: conSesion ? enlace('Ir a Dibuja y adivina', '/clasicos/dibuja/crear', 'juegos', 'primary') : null,
+      }).filter(Boolean))).catch(() => {});
       // el ajedrez, debajo y solo si está encendido
       const chess = h('div.ayuda-section');
       if (on('chess')) import('./ayuda/ajedrez.js').then((m) => chess.append(...m.chessChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, {
         link: conSesion ? enlace('Ir al ajedrez', '/ajedrez', 'juegos', 'primary') : null, learn: conSesion ? enlace('Aprender ajedrez', '/ajedrez/aprender', 'cerebro', 'secondary') : null,
       }).filter(Boolean))).catch(() => {});
-      return [box, chess];
+      return [box, draw, chess];
     },
 
     premios: () => [
@@ -184,7 +188,7 @@ export default async function ayuda(ctx) {
           ? tarjeta('estrella', 'Niveles y rangos', `Cada partida${crucigramas ? ' y cada crucigrama' : ''} te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
           : tarjeta('estrella', 'Experiencia y niveles', 'Cada partida te da experiencia (XP). Al subir de nivel recibes premios: monedas, gemas, cofres…'),
         tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
-        tarjeta('fuego', 'Racha de días', `Entra a jugar cada día y recoge tu regalo: son ${DAILY_LOGIN_REWARDS.length} días seguidos de premios, cada vez mejores. Una vez al mes, si faltas un día, tu racha se salva sola.`),
+        tarjeta('calendario', 'Un premio cada día que entras', `Son ${DAILY_LOGIN_REWARDS.length} regalos, cada vez mejores, y luego empiezan otra vez. ¿Un día no entras? No pasa nada: el que te toca te espera. Y al venir más días se abren un planeta y varios logros.`),
         tarjeta('misiones', 'Misiones y logros', 'Cada día tienes misiones nuevas («Acierta 20 preguntas», «Juega en 3 planetas»…). Y los logros premian tus grandes hazañas.')),
       aviso('escudo', b('Aquí no hay dinero de verdad.'), ' Todo se consigue jugando: no se puede comprar nada con dinero real y no hay anuncios.'),
     ],
@@ -204,7 +208,7 @@ export default async function ayuda(ctx) {
       p('En TriviGalaxia puedes jugar con otras personas ', b('sin riesgos'), '. Así lo cuidamos:'),
       tarjetas(
         tarjeta('escudo', 'Sin chat libre', `En las partidas nadie puede escribirte. Solo hay emojis y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
-        tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); tu racha y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
+        tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); los días que has venido y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
         tarjeta('sala', 'Salas con código', `A una sala privada solo entra quien tiene su código de ${ROOM.codeLength} letras. Quien crea la sala puede echar a quien se porte mal.`),
         tarjeta('online', 'Siempre personas', 'En la Batalla rápida juegas contra otros jugadores de verdad, de 2 a 4. Nunca hay robots.'),
         tarjeta('amigos', 'Amigos con permiso', 'Para ser amigos hay que pedirlo por apodo y que la otra persona acepte. Quien no es tu amigo no te puede mandar nada.'),
@@ -228,7 +232,7 @@ export default async function ayuda(ctx) {
         h('div.ayuda-actions', conSesion ? enlace('Ver mi Camino', '/niveles', 'bandera', 'secondary', { volver: '/ayuda' }) : null)),
       pregunta('¿Puede acompañarme alguien que no sea Lumi?', p('¡Sí! Hay seis guías más: una dragona, un búho, un pulpo… Uno está en la ', b('Tienda'), ' y los demás se consiguen jugando. Se juega igual con todos: cambian el dibujo y lo que te dicen.'),
         h('div.ayuda-actions', conSesion ? enlace('Ver los guías', '/guias', 'amigos', 'secondary') : null)),
-      pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
+      pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, venir más días o conseguir logros.')),
       !crucigramas ? null : pregunta('¿Cómo cambio de juego?', p('Pulsa ', b('«Cambiar de juego»'), ': en el ordenador está al final del menú; en el móvil y la tableta, arriba, en el botón de los cuatro cuadrados de colores. Lo que tengas a medias se queda guardado.')),
       !crucigramas ? null : pregunta('¿Por qué se me ha abierto otro mapa de crucigramas?', p(`Cada ${CROSSWORDS.donePerMap} crucigramas de los mapas que terminas se abre un mapa nuevo. Y dentro de un mapa, con ${CROSSWORDS.donePerZone} hechos de una zona ya puedes pasar a la siguiente. Se abren jugando: no se compran.`)),
       !crucigramas ? null : pregunta('¿Tengo que hacer los gigantes y el nivel experto?', p('No, son ', b('para quien quiere más'), '. Los mapas se abren igual sin ellos, y puedes dejar uno a medias y seguir otro día. En experto no hay ayudas, pero si fallas, las letras buenas se quedan en su sitio.')),
@@ -243,6 +247,9 @@ export default async function ayuda(ctx) {
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.'),
         p('Para unir parejas, pulsa el número de la tarjeta de la izquierda y la letra de su pareja. Para ordenar, pulsa las letras en su orden. Y para escribir, ¡escribe! Con ', b('Enter'), ' lo compruebas.')),
       pregunta('¿Qué pasa si se acaba el tiempo al unir u ordenar?', p('Cuenta lo que hayas hecho hasta ese momento, así que no dejes de intentarlo. En ', b('Contrarreloj'), ' no salen preguntas de unir, ordenar, escribir, tocar el mapa, poner el reloj ni pagar.')),
+      pregunta('¿Y si una pregunta está mal?', control.reportsOn()
+        ? p('Al ver la solución, toca ', b('«Avisar»'), ' y se lo decimos a tu profe. No pierdes ni ganas nada.')
+        : p('Díselo a tu profe: puede arreglarla.')),
       pregunta('¿Cómo se contesta en un mapa?', p('Toca el sitio que creas y se levantará. Puedes cambiar las veces que quieras: solo cuenta cuando pulsas ', b('«Comprobar»'), '.'),
         p('Si el sitio es muy pequeño, el mapa ', b('se acerca solo'), ' para que apuntes mejor. También puedes acercarlo con dos dedos o con la lupa, y volver con ', b('«Ver todo»'), '. Con el teclado, muévete con las flechas y pulsa ', b('Enter'), '.')),
       pregunta('¿Cómo se pone el reloj?', p('Arrastra las agujas por el círculo que llevan. La ', b('corta'), ' es la de las horas y la ', b('larga'), ', la de los minutos: al mover la larga, la corta también avanza, como en un reloj de verdad. Si te cuesta arrastrar, elige una aguja y toca el sitio, o usa los botones ', b('−'), ' y ', b('+'), '.'),
@@ -329,10 +336,12 @@ export default async function ayuda(ctx) {
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
         !clasicos ? null : h('article.ayuda-adult__card', h('h3', icon('juegos', { size: 30 }), 'Clásicos'),
-          p('Juegos de mesa para jugar con amigos, con la misma cuenta', !on('cards') && !on('chess') ? null : ': ', on('cards') ? [b('La Última Carta'), ', de cartas'] : null, on('cards') && on('chess') ? ', y ' : null, on('chess') ? ['el ', b('Ajedrez')] : null, '. Se elige al entrar.'),
+          p('Juegos de mesa para jugar con amigos, con la misma cuenta', ...[on('draw') ? [b('Dibuja y adivina')] : null, on('cards') ? [b('La Última Carta'), ', de cartas'] : null, on('chess') ? ['el ', b('Ajedrez')] : null].filter(Boolean).flatMap((one, i, all) => [i === 0 ? ': ' : i === all.length - 1 ? ', y ' : ', ', ...one]), '. Se elige al entrar.'),
           puntos(
+            !on('draw') ? null : [b('Dibuja y adivina'), ': solo se juega con gente de la misma clase. En ', b('Mis clases'), ', el profe reparte la clase en mesas y las ve todas; puede anular un dibujo, pausar, o decidir que solo se juegue cuando él abra las mesas. Los dibujos no se guardan: solo se queda, para que lo mire el profe, el que alguien avisa.'],
             !on('cards') ? null : [b('Con cálculo'), ': cada número trae una operación y hay que resolverla para echar la carta. A cada alumno le salen las de su curso, y el juego las adapta según acierta o falla. Los demás no ven su nivel.'],
             !on('chess') ? null : [b('Ajedrez'), ': el de siempre, de dos en dos, con reloj o sin él. Para quien no sabe hay 12 lecciones de un minuto y 60 retos, que se hacen sin nadie más y sin permiso de juego online. Una partida se puede guardar y seguir otro día.'],
+            !on('chess') ? null : [b('Torneo de ajedrez'), ': un profe lo monta para su clase desde el menú del Ajedrez, y lleva la cuenta en ', b('Mis clases › Torneos'), '. Unas rondas en las que juega toda la clase, cada cual con quien va parecido; después, semifinales con las cuatro personas que más puntos tengan (con 8 o más) y la Gran Final. ', b('Nadie queda eliminado'), ' y hay una sola Copa. Se puede jugar un poco cada día de clase: quien falta un día sigue al otro. Con amigos también se puede, con un código, si los torneos están encendidos.'],
             ['No hay chat: solo emoticonos y frases ya preparadas, y a cualquiera se le puede silenciar en la mesa.'],
             ['Se juega siempre con personas, nunca con jugadores de mentira. Vale el mismo permiso de juego online que en lo demás.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los clásicos', '/clasicos', 'juegos') : null)),

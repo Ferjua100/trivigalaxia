@@ -139,8 +139,10 @@ export default function createGroupsService(ctx) {
 
   /** Borra el grupo con sus deberes e intentos (en cascada). Lo ganado por los alumnos se conserva. */
   function remove(teacherId, groupId) {
+    requireOwned(teacherId, groupId);
+    ctx.services.chessTournamentRecords?.groupRemoved?.(groupId);      // sus torneos de ajedrez sin acabar se terminan: sin clase, cualquiera con el código podría entrar
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
-    classmatesGone();
+    classmatesGone(groupId);
   }
 
   // ───────────────────────── alumnos (profe) ─────────────────────────
@@ -192,7 +194,7 @@ export default function createGroupsService(ctx) {
       if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
       ctx.services.assignments?.leave(groupId, userId);
     });
-    classmatesGone();
+    classmatesGone(groupId);
   }
 
   // ───────────────────────── visto bueno (docs/CRUCIGRAMAS.md §12.1) ─────────────────────────
@@ -200,7 +202,7 @@ export default function createGroupsService(ctx) {
   // reconoce. Va en su fila de la clase, así que salir y volver a entrar lo pierde.
 
   /** Alguien ha dejado de compartir clase: los mensajes sin abrir que solo valen entre compañeros se retiran. */
-  const classmatesGone = () => ctx.services.crosswordMessages?.takeBackApart();
+  const classmatesGone = (groupId) => { ctx.services.crosswordMessages?.takeBackApart(); ctx.services.tableRooms?.groupChanged(groupId); };
   const messagesOn = () => ctx.services.control.isMessagesOn();
 
   /**
@@ -287,7 +289,7 @@ export default function createGroupsService(ctx) {
       if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('No estás en esa clase.');
       ctx.services.assignments?.leave(groupId, userId);
     });
-    classmatesGone();
+    classmatesGone(groupId);
   }
 
   /** `waiting`: aún no tiene el visto bueno para escribir con sus palabras. Con los mensajes apagados no se le dice nada: no hay qué esperar. */

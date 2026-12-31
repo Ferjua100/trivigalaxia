@@ -18,6 +18,7 @@ import {
   FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
+import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { guideEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { GuideSays } from '/js/ui/guides.js';
@@ -258,8 +259,8 @@ export default async function resultados(ctx) {
     /* ---------- repaso de las preguntas ---------- */
     const review = buildReview(s);
 
-    // Con varias misiones por recoger, los botones bajan junto al marcador para que todo quepa en un portátil.
-    const many = missionRows.length >= 2;
+    // Con misiones por recoger, los premios ya llenan su columna: los botones bajan junto al marcador para que todo quepa en un portátil.
+    const many = missionRows.length > 0;
     root.replaceChildren(top, many
       ? h('div.resultados__main.resultados__main--many', h('div.resultados__lead', hero, actions), h('div.resultados__side', prizes, nextPrize, missionsPanel))
       : h('div.resultados__main', hero, h('div.resultados__side', prizes, nextPrize, missionsPanel, actions)), review);
@@ -422,8 +423,9 @@ export default async function resultados(ctx) {
                 h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), noAnswer] : [glyph('cross'), pic(x, x.answer), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
                 h('span.resultados__q-ans.is-ok', glyph('check'), pic(x, x.correctAnswer), h('span', h('span.resultados__q-tag', 'La correcta: '), good ?? '')),
               ]),
-          x.explanation ? h('p.resultados__q-why', guideEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation)) : null));
+          x.explanation ? h('p.resultados__q-why', guideEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation), report(x)) : report(x) ? h('div.report-row', report(x)) : null));
     };
+    const report = (x) => ReportButton({ ctx, questionId: x.reportId ?? x.id, packId: x.packId, rev: x.reportRev, compact: true });
     const list = (arr) => h('ol.resultados__qs', arr.map(item));
     const allGood = h('div.resultados__allgood', guideEl({ size: 90, mood: 'celebrate', animated: true }), h('p', '¡Ni un solo fallo! Aquí no hay nada que repasar.'));
     const tabs = Tabs({

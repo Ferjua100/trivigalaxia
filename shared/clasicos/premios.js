@@ -17,6 +17,8 @@ export const PRIZES = freezeAll({
   pair: { playPerDay: 5, winPerDay: 3, calcPerDay: 60 },         // si solo dos han jugado de verdad: cuántas al día con la misma persona (las cortitas también cuentan), y cuántas operaciones
   // ajedrez (docs/AJEDREZ.md §9.1): sobre `play`, tantas monedas y tanta experiencia por cada jugada propia de hoy, hasta `maxActs` · la primera vez que se hace cada lección y cada reto
   chess: { perAct: 1, maxActs: 25, lesson: { coins: 15, xp: 15 }, puzzle: { coins: 3, xp: 5 } },
+  // dibujar (docs/DIBUJA.md §11): «de verdad» son tres dibujos con algo hecho · sobre `play`, una moneda y un punto de experiencia por palabra que aciertas o que te aciertan, hasta `maxWords`
+  draw: { acts: 3, duoActs: 2, perWord: 1, maxWords: 15 },
 });
 /** Una operación bien, de ese curso. Las monedas llevan decimales: se redondea el total, al final. */
 export const calcPrize = (level) => ({ coins: PRIZES.calc.coins[level - 1], xp: PRIZES.calc.xp[level - 1] });
@@ -26,6 +28,7 @@ export const UNPAID = freezeAll({
   short: 'Ha sido una partida cortita. A partir de los 2 minutos, el premio de acabar es más grande.',
   tiny: 'Ha sido una partida rapidísima: el premio de acabar llega a partir del minuto.',
   few: 'El premio de acabar llega cuando juegas unas cuantas cartas. ¡En la próxima!',
+  fewDraw: 'El premio de acabar llega cuando dibujas o adivinas en tres dibujos. ¡En la próxima!',
   wins: 'Hoy ya has cobrado tus cinco victorias. ¡Seguid jugando por gusto!',
   rival: 'Las monedas de ganar llegan cuando otra persona también juega.',
   pair: 'Hoy ya habéis sumado juntos lo que se puede. ¡Seguid jugando por gusto!',

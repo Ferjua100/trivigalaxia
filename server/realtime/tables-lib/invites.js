@@ -27,11 +27,13 @@ export function createInvites(hub) {
     hub.assertAllowed(hub.freshUser(conn), 'room');
     const target = users.getById(to);
     if (!target || !friends.areFriends(member.userId, to)) throw tableError('not_friends');
+    hub.extra(room, 'gate', target, 'invite');
     if (target.onlinePermission === 'off') throw tableError('friend_unavailable');
     if (!ctx.gateway.isUserOnline(to)) throw tableError('friend_offline');
     const tabs = ctx.gateway.connectionsOfUser(to).filter((other) => other.tables >= game.client);
     if (!tabs.length) throw tableError('friend_unavailable', { message: 'Dile que recargue la página.' });
     if (hub.seatOfKey(`u${to}`)?.room === room) throw tableError('already_in_room', { message: 'Ya está en tu sala.', details: { code: room.code, game: CLASSICS_MODE } });
+    if (room.banned.has(`u${to}`)) throw tableError('banned', { message: `${target.username} no puede volver a entrar en esta sala.` });      // no se avisa a quien luego no podría pasar
     if (seated(room).length >= game.seats.max(room.config)) throw tableError('room_full', { message: 'La sala está llena.' });
     const mine = list().filter((invite) => invite.from === member.userId), again = mine.filter((invite) => invite.to === to && invite.code === room.code);
     if (mine.length - again.length >= LIMITS.invites) throw errors.rateLimited('Has enviado muchas invitaciones. Espera a que te contesten.');

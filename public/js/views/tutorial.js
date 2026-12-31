@@ -30,7 +30,7 @@ const COMO_SE_ABRE = {
   gems: (u) => ['gema', `Se consigue con ${fmtNumber(u.price)} gemas`],
   level: (u) => ['estrella', `Se abre al llegar al nivel ${u.value}`],
   stars: (u) => ['estrella', `Se abre con ${u.value} estrellas de Campaña`],
-  streak: (u) => ['fuego', `Se abre con una racha de ${u.value} días`],
+  streak: (u) => ['calendario', `Se abre cuando hayas venido ${u.value} días`],
   achievement: () => ['logros', 'Se abre con un logro especial'],
 };
 
@@ -154,7 +154,7 @@ export default async function tutorial(ctx) {
       vale,
       h('ul.tutorial-facts',
         dato('fuego', h('b', `${SCORING.comboStart} aciertos seguidos`), ' encienden la racha. ¡Pulsa «¡Acierto!» varias veces!'),
-        dato('calendario', 'También hay ', h('b', 'racha de días'), ': entra a jugar cada día y tu regalo diario será cada vez mejor.')));
+        dato('calendario', h('b', 'Cada día que entras'), ' te espera un regalo. ¡El séptimo es el gordo!')));
     return { el };
   }
 

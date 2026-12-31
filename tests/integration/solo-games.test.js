@@ -2,11 +2,11 @@
 // creación, reanudar, trampas, abandonar, prueba del día, tope de monedas y reinicio del servidor.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ECONOMY } from '../../shared/constants.js';
-import { startTestServer, correctAnswerFor } from '../helpers.js';
+import { startTestServer, correctAnswerFor, makeQuestions, writeContentDir } from '../helpers.js';
 import { assertNoLeak, captureEvents, fails, installFakeClock, ok, playToEnd, sendAnswer, startGame } from '../solo-kit.js';
 
 const DAY_MS = 86_400_000;
@@ -366,4 +366,55 @@ test('una partida a medias sobrevive a un reinicio del servidor', async (t) => {
   assert.deepEqual(resumed.question.options, answered.question.options);
   const { end } = await playToEnd(again, resumed.question);
   assert.equal(end.summary.correct, 10);
+});
+
+test('una actualización pone otra pregunta en el id de la que estaba en juego: se sirve entera otra vez y quien acierta, acierta', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-solo-otra-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const content = writeContentDir(join(dir, 'content'), [{ id: 'alfa', unlock: { type: 'free' } }]), config = { DATA_DIR: join(dir, 'data'), CONTENT_DIR: content };
+  const first = await startTestServer({ config });
+  const start = async (body) => { const user = await first.registerUser(); return { ...user, body: await startGame(user.client, { packIds: ['alfa'], difficulty: 1, ...body }) }; };
+  const plain = await start({ mode: 'classic' }), ladder = await start({ mode: 'ladder' }), half = await start({ mode: 'classic' }), done = await start({ mode: 'classic' });
+  plain.body = await ok(sendAnswer(plain.client, plain.body.question, true, { advance: true }));
+  ladder.body = await ok(ladder.client.post('/api/games/current/lifeline', { lifeline: 'half', seq: ladder.body.question.seq }));
+  while (half.body.question.t !== 'multiple') half.body = await ok(sendAnswer(half.client, half.body.question, true, { advance: true }));
+  first.services.inventory.addPowerup(half.id, 'fifty', 1);
+  half.body = await ok(half.client.post('/api/games/current/powerup', { powerup: 'fifty', seq: half.body.question.seq }));
+  await ok(sendAnswer(done.client, done.body.question));
+  await first.close();
+
+  // Otra pregunta en cada id: la buena cambia de sitio y lo verdadero pasa a ser falso.
+  const swap = (q) => ({ ...q, q: `[otra] ${q.t === 'multiple' ? q.q : q.q.replace(/verdadera|falsa/, (word) => (word === 'falsa' ? 'verdadera' : 'falsa'))}`, ...(q.t === 'multiple' ? { o: [...q.o.slice(1), q.o[0]], a: (q.a + 3) % 4 } : { a: !q.a }) });
+  writeFileSync(join(content, 'packs', 'alfa.json'), JSON.stringify({ id: 'alfa', questions: makeQuestions('alfa').map(swap) }));
+  const second = await startTestServer({ config });
+  t.after(() => second.close());
+  const back = ({ client }) => second.client({ headers: { cookie: client.cookieHeader() } });
+  const resume = async (one) => {
+    const client = back(one), old = one.body.question;
+    assert.equal((await fails(sendAnswer(client, old), 409, 'conflict')).details.reason, 'not_current', 'lo que se conteste a la de antes no cuenta');
+    const { question } = await ok(client.get('/api/games/current?views=99'));
+    assert.deepEqual([question.id, question.number, question.q.startsWith('[otra]')], [old.id, old.number, true]);
+    assert.deepEqual((await ok(client.get('/api/games/current?views=99'))).question.seq, question.seq, 'solo se sirve otra vez una');
+    return { client, question };
+  };
+
+  let { client, question } = await resume(plain);
+  const { end } = await playToEnd(client, question);
+  assert.deepEqual([end.summary.correct, end.summary.answers.length], [10, 9], 'la contestada antes cuenta, pero no se enseña con el texto de la otra');
+  assert.deepEqual((await ok(client.get('/api/games/last'))).result.summary.answers.map((answer) => answer.options), end.summary.answers.map((answer) => answer.options));
+
+  ({ client, question } = await resume(ladder));
+  assert.deepEqual([question.eliminated, question.lifelines], [[], []]);
+  await ok(client.post('/api/games/current/lifeline', { lifeline: 'half', seq: question.seq }));
+  assert.equal((await ok(sendAnswer(client, question))).result.correct, true);
+
+  ({ client, question } = await resume(half));
+  assert.deepEqual([question.powerup, question.eliminated.length, question.eliminated.includes(correctAnswerFor(question))], ['fifty', 2, false]);
+  assert.equal((await ok(sendAnswer(client, question))).result.correct, true);
+
+  // Ya corregida, esperando «Siguiente»: se ve lo que salió, sin la pregunta que hay ahora en su sitio, y se sigue.
+  client = back(done);
+  const waiting = await ok(client.get('/api/games/current?views=99'));
+  assert.deepEqual([waiting.game.phase, waiting.result.correct, waiting.lastQuestion], ['feedback', true, null]);
+  await playToEnd(client, (await ok(client.post('/api/games/current/next'))).question);
 });

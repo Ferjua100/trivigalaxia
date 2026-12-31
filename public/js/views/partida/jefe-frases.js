@@ -13,6 +13,16 @@ const BOSS_LINES = {
     won: () => '¡Me has dejado sin una sola pregunta! Cuida bien de Hucha, que vale un tesoro.',
     none: () => '¡Clin, clin! Sigo llena de preguntas. Guarda fuerzas y vuelve cuando quieras.',
   },
+  laboratorio: {
+    intro: (n) => `¡Blup, blup! Todo listo para el experimento: ${n} preguntas burbujeando. ¿Qué crees que pasará?`,
+    won: () => '¡Experimento terminado, y yo sin una gota! Probeta se queda en las mejores manos.',
+    none: () => '¡Blup! A la primera no sale ni el mejor experimento. Piensa qué cambiarías y vuelve a probar.',
+  },
+  monumentos: {
+    intro: (n) => `¡Alto ahí! Llevo siglos en pie y nadie cruza mi puerta sin contestar ${n} preguntas.`,
+    won: () => '¡Puertas abiertas! Toma la llave de Maravilla y cuídala bien: lo antiguo es de todo el mundo.',
+    none: () => '¡No se me ha movido ni una piedra! Las grandes obras se hacen poco a poco: vuelve cuando quieras.',
+  },
 };
 /** @param {'intro'|'won'|'none'} when al entrar, al ganarle o si no se le ha dado ni un golpe @returns {string|undefined} */
 export const bossLine = (pack, when, { total } = {}) => BOSS_LINES[pack?.id]?.[when]?.(total);

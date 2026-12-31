@@ -1,6 +1,6 @@
 // Clásicos · PARTIDA RÁPIDA · #/clasicos/cartas/rapida (contrato: docs/CLASICOS.md §7)
 //
-// La de La Última Carta; la del ajedrez (#/clasicos/ajedrez/rapida) es ajedrez/cola.js, y se abre desde aquí.
+// La de La Última Carta; la del ajedrez (#/clasicos/ajedrez/rapida) es ajedrez/cola.js, y se abre desde aquí. Dibuja y adivina no tiene: lleva a crear.
 // Se busca con gente de verdad: ni bots ni fingir que se busca. Sale puesto «Me da igual», porque con poca gente partir la cola hace que nadie se
 // encuentre. A los 20 s, si solo hay gente en la otra, se ofrece; al minuto sin nadie, crear una sala e invitar. Salir de aquí saca de la cola.
 import { h, mount, fmtTime } from '/js/core/dom.js';
@@ -26,6 +26,7 @@ export default async function view(ctx) {
   const game = gameBySlug(ctx.params.juego)?.id;
   if (!game) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
   if (game === 'chess') return (await import('./ajedrez/cola.js')).default(ctx);
+  if (game === 'draw') { ctx.navigate('/clasicos/:juego/crear', { params: { juego: ctx.params.juego }, replace: true }); return h('div'); }      // solo se juega con gente de tu clase: no hay cola
   await claCss();
   const me = ctx.session.me ?? {};
   let want = remembered(), state = 'connecting', leaving = false, joining = false, queued = false, offer = '', since = 0, tip = Math.floor(Math.random() * TIPS.length), lumi = null;
@@ -121,7 +122,7 @@ export default async function view(ctx) {
   async function room() {
     if (leaving) return;
     leaving = true;
-    try { await openRoom(ctx, { ...defaultConfig(), calc: want === 'calc' }, { replace: true }); } catch (e) { leaving = false; enterError(ctx, e, (path, o) => { leaving = true; return ctx.navigate(path, { ...o, replace: true }); }); }
+    try { await openRoom(ctx, { ...defaultConfig(), calc: want === 'calc' }, { ask: true, replace: true }); } catch (e) { leaving = false; enterError(ctx, e, (path, o) => { leaving = true; return ctx.navigate(path, { ...o, replace: true }); }); }
   }
 
   const offs = [

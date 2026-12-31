@@ -42,19 +42,21 @@ const DESTINO = {
   crucigramas: { label: 'Ir a Crucigramas', icon: 'crucigrama', to: '/crucigramas' },
   clasicos: { label: 'Ir a Clásicos', icon: 'juegos', to: '/clasicos' },
   ajedrez: { label: 'Ir a Ajedrez', icon: 'juegos', to: '/ajedrez' },
+  dibuja: { label: 'Ir a Clásicos', icon: 'juegos', to: '/clasicos' },
 };
 
 // si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
-const sinAjedrez = () => !gameAvailable('classics') || !control.modeOn('chess');
-const apagado = { crucigramas: () => !gameAvailable('crosswords'), clasicos: () => !gameAvailable('classics'), ajedrez: sinAjedrez, campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
+const sinAjedrez = () => !gameAvailable('classics') || !control.modeOn('chess'), sinDibuja = () => !gameAvailable('classics') || !control.modeOn('draw');
+const apagado = { crucigramas: () => !gameAvailable('crosswords'), clasicos: () => !gameAvailable('classics'), ajedrez: sinAjedrez, dibuja: sinDibuja, campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
 const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
 
-/** Con el ajedrez apagado sus logros se guardan, pero no se enseñan ni se cuentan. */
+/** Con el ajedrez apagado sus logros se guardan, pero no se enseñan ni se cuentan. Con «Dibuja y adivina» apagado, los ganados sí se ven (docs/DIBUJA.md §12). */
 function sinLosApagados(res) {
-  if (!sinAjedrez()) return res;
-  const lista = (res.achievements ?? []).filter((a) => a.category !== 'ajedrez');
+  const ajedrez = sinAjedrez(), dibuja = sinDibuja();
+  if (!ajedrez && !dibuja) return res;
+  const lista = (res.achievements ?? []).filter((a) => !(ajedrez && a.category === 'ajedrez') && !(dibuja && a.category === 'dibuja' && !a.tier));
   return {
-    ...res, achievements: lista, categories: (res.categories ?? []).filter((c) => c.id !== 'ajedrez'),
+    ...res, achievements: lista, categories: (res.categories ?? []).filter((c) => !(ajedrez && c.id === 'ajedrez') && !(dibuja && c.id === 'dibuja' && !lista.some((a) => a.category === 'dibuja'))),
     summary: {
       ...res.summary, total: lista.length, unlocked: lista.filter((a) => a.tier > 0).length, completed: lista.filter((a) => a.completed).length,
       tiersTotal: lista.reduce((n, a) => n + a.maxTier, 0), tiersUnlocked: lista.reduce((n, a) => n + a.tier, 0),

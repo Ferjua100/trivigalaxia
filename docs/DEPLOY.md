@@ -560,6 +560,16 @@ Una copia de seguridad de la versión nueva no se puede restaurar en la anterior
 cambias algo en el Panel del profe, al actualizar de nuevo mira si «Preguntas con sonido» sigue como lo tenías, porque vuelve a
 estar encendido.
 
+**Dibuja y adivina** (docs/DIBUJA.md). Si vuelves a la versión 14, la anterior a este juego, **borra antes los dibujos avisados**: aquella versión no los
+conoce y los pondría en «Descargar los datos» de quien dibujó y de quien avisó. Con el juego nuevo todavía puesto, míralos y pulsa «Visto. Borrar el aviso»
+en cada clase o, desde la terminal del servidor, y con el juego apagado:
+
+```
+node -e "new (require('better-sqlite3'))(process.argv[1]).exec('DELETE FROM draw_reports')" <carpeta de datos>/trivigalaxia.db
+```
+
+Las partidas de dibujar que estuvieran a medias se pierden, y se le dice a quien jugaba. Lo demás no cambia.
+
 **Camino de niveles** (docs/NIVELES.md). Al actualizar a la versión que lo trae no hay que hacer nada: la primera vez que entra
 cada cuenta que ya jugaba se le ajusta **una sola vez** (sube algún nivel, porque los niveles cuestan menos, y recibe lo que la
 tabla nueva de premios da de más por los niveles que ya tenía), y el juego se lo cuenta («¡Novedad! El Camino de niveles»). Queda
@@ -687,6 +697,13 @@ Si vuelves a una versión anterior a la que los trae, no se pierde nada, pero al
 - Si allí se borra una cuenta, se borran también sus deberes nuevos y su ajedrez.
 - Una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior. Haz una antes de actualizar.
 
+**Los días que has venido** (docs/SPEC.md §6). Al actualizar no hay que hacer nada (migración 585): ya no se cuentan los días seguidos, sino los días que se ha venido, y cada cuenta empieza con el mayor de su racha, su mejor racha y los días en que consta que jugó. Nadie pierde nada.
+El primer día que entren, muchos cobrarán de golpe lo que ya tenían ganado por esos días (el planeta, los logros). El premio de hoy sale solo al entrar, antes de elegir juego; a las cuentas de profe no les sale.
+Si vuelves a la versión anterior, allí se sigue contando desde ese número, y al actualizar de nuevo manda el mayor de los dos.
+
+**El Gran Viaje: solo contesta quien tira, y un minuto para decidir** (docs/TABLERO-ONLINE.md §13). Al actualizar no hay que hacer nada y las salas a medias siguen. **Mejor actualizar sin nadie en una partida del tablero**: a quien le pille dentro, su pantalla de antes le sigue invitando
+a contestar en el turno de los demás y, al tocar, le dice «Ahora juega otra persona.». En su turno juega bien, y se le pasa al recargar la página (F5).
+
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 
@@ -707,6 +724,8 @@ Si vuelves a una versión anterior a la del Planeta Brújula (la de los mapas), 
 Si vuelves a la versión de antes, dejan de salir y siguen siendo de quien los compró. Una partida suelta parada en una pregunta suya hay que
 abandonarla, y vale lo dicho arriba para las salas de El Gran Viaje que los lleven. Los deberes ya puestos con sus preguntas se pueden seguir
 haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
+
+**Planetas Probeta y Maravilla.** Igual que Tictac y Hucha, a 500 y a 600 monedas, también si vuelves a la versión de antes.
 
 **Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
 sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.

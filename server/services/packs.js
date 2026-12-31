@@ -1,12 +1,16 @@
 // Planetas (paquetes de preguntas oficiales): carga desde CONTENT_DIR, propiedad por usuario y
 // desbloqueos. Los paquetes se cargan UNA vez al arrancar y quedan en memoria, congelados.
+// Encima de lo publicado van los cambios del profe (docs/AVISOS.md §2): este es el ÚNICO sitio que los aplica. list() y get() sirven los planetas ya
+// compuestos: con las preguntas cambiadas y sin las apagadas.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADVENTURE, DIFFICULTY_IDS, levelFromXp } from '../../shared/constants.js';
 import { validateFormatPack, validateHandsPack, validateImagePack, validateMapPack, validatePack, validateSoundPack } from '../../tools/validate-packs.mjs';
 import { errors } from '../lib/errors.js';
+import { composeQuestions, judgeFix } from '../lib/questionFixes.js';
 import { gameDay } from '../lib/dates.js';
+import { checkTap } from './custom/maps.js';
 import { loadCatalog } from './images.js';
 import { loadMapCatalog } from './maps.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
@@ -144,7 +148,7 @@ function loadTextQuestions(contentDir, id) {
  * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen, de formatos nuevos, con sonido, de tocar el mapa y de contestar
  * haciendo detrás de las de texto. Los que falten o no pasen validatePack se omiten con aviso.
  * @param {string} contentDir @param {any} [log] @param {string} [publicDir] donde tienen que estar los archivos de los mapas
- * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }> }}
+ * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }>, rules?: object }} rules: con qué se comprueba una pregunta suelta (lib/questionFixes.js)
  */
 export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
   const skipped = [];
@@ -202,7 +206,8 @@ export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
     }));
   }
   packs.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-  return { packs, skipped };
+  const rules = { hasImage: (ref) => catalog.has(ref), hasSound: (ref) => sounds.has(ref), mapOf: (map) => mapCatalog.get(map) ?? null, checkMap: (raw, found) => checkTap(raw, mapCatalog, found) };
+  return { packs, skipped, rules };
 }
 
 /**
@@ -212,7 +217,13 @@ export default function createPacksService(ctx) {
   const { db } = ctx;
   const loaded = loadPacks(ctx.config.CONTENT_DIR, ctx.log, ctx.config.PUBLIC_DIR);
   /** @type {Map<string, Pack>} */
-  const byId = new Map(loaded.packs.map((p) => [p.id, p]));
+  const published = new Map(loaded.packs.map((p) => [p.id, p]));
+  const publishedQuestions = new Map(loaded.packs.flatMap((p) => p.questions.map((q) => [q.id, q])));
+  /** Lo que se sirve: lo publicado con los cambios del profe. @type {{ list: Pack[], byId: Map<string, Pack>, made: Map<string, string> }} */
+  let served = { list: loaded.packs, byId: published, made: new Map() };
+  /** Los cambios guardados de preguntas que existen, por su id (judgeFix). @type {Map<string, object>} */
+  let fixes = new Map();
+  let revision = 0;
   const freeIds = loaded.packs.filter((p) => p.unlock.type === 'free').map((p) => p.id);
   ctx.log.info(`planetas cargados: ${loaded.packs.length} (${loaded.packs.map((p) => p.id).join(', ') || 'ninguno'})`);
 
@@ -225,15 +236,53 @@ export default function createPacksService(ctx) {
     trial: db.prepare('SELECT trial_pack_id AS packId FROM daily_state WHERE user_id = ? AND day = ?'),
   };
 
+  /**
+   * Pone los cambios del profe encima de lo publicado (filas de question_fixes). Solo se rehacen los planetas que cambian. Lo que no se puede aplicar
+   * (la publicada ya es otra, o el cambio ya no vale) no se borra: sale la publicada y se dice (`stale`).
+   * @param {Array<{ questionId: string, baseHash: string, off: number, changes: string|null, updatedAt: number }>} rows
+   */
+  function setFixes(rows) {
+    const next = new Map();
+    for (const row of [...rows].sort((a, b) => a.updatedAt - b.updatedAt || (a.questionId < b.questionId ? -1 : 1))) {
+      const original = publishedQuestions.get(row.questionId);
+      if (original) next.set(row.questionId, judgeFix(original, row, loaded.rules, fixes.get(row.questionId)));
+    }
+    const byPack = Map.groupBy(next.values(), ({ original }) => original.packId), made = new Map();
+    const list = loaded.packs.map((pack) => {
+      const own = byPack.get(pack.id) ?? [];
+      if (!own.length) return pack;
+      const kept = composeQuestions(pack, own);
+      for (const { original } of kept.refused) ctx.log.warn(`pregunta «${original.id}»: el profe la apagó, pero sigue encendida: a su planeta le quedarían muy pocas`);
+      const recipe = JSON.stringify(own.map(({ original, row, off, stale }) => [original.id, off, stale ? null : row.changes]));
+      made.set(pack.id, recipe);
+      if (served.made.get(pack.id) === recipe) return served.byId.get(pack.id);
+      const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, kept.questions.filter((q) => q.d === d)]));
+      return deepFreeze({ ...pack, questions: kept.questions, byDifficulty, questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])) });
+    });
+    fixes = next;
+    served = { list, byId: new Map(list.map((pack) => [pack.id, pack])), made };
+    revision += 1;
+  }
+  // Ya al construirse: ningún servicio llega a ver lo publicado sin los cambios.
+  setFixes(db.prepare('SELECT question_id AS questionId, base_hash AS baseHash, off, changes, updated_at AS updatedAt FROM question_fixes').all());
+  const stale = [...fixes.values()].filter((fix) => fix.stale).length;
+  if (fixes.size) ctx.log.info(`preguntas cambiadas o apagadas por el profe: ${fixes.size}${stale ? ` (${stale} sin aplicar: el juego trae otra)` : ''}`);
+
+  /** La pregunta tal como se publicó, o null. */
+  const original = (questionId) => publishedQuestions.get(questionId) ?? null;
+  /** La de ahora, con el cambio del profe; también si está apagada: puede haber partidas en marcha con ella. Quien ELIGE por id mira además isQuestionOff. */
+  const current = (questionId) => fixes.get(questionId)?.current ?? original(questionId);
+  const isQuestionOff = (questionId) => fixes.get(questionId)?.off === true;
+
   /** Todos los planetas disponibles (cargados y válidos), en el orden del manifiesto. @returns {Pack[]} */
-  const list = () => loaded.packs;
+  const list = () => served.list;
 
   /** Un planeta por id, o null si no existe o no se pudo cargar. @returns {Pack|null} */
-  const get = (packId) => byId.get(packId) ?? null;
+  const get = (packId) => served.byId.get(packId) ?? null;
 
   /** Como get() pero lanza 'not_found'. @returns {Pack} */
   function getOrThrow(packId) {
-    const pack = byId.get(packId);
+    const pack = get(packId);
     if (!pack) throw errors.notFound('Ese planeta no existe.');
     return pack;
   }
@@ -250,13 +299,13 @@ export default function createPacksService(ctx) {
    */
   function ownedIds(userId) {
     const owned = new Set(freeIds);
-    for (const row of sql.owned.all(userId)) if (byId.has(row.id)) owned.add(row.id);
+    for (const row of sql.owned.all(userId)) if (published.has(row.id)) owned.add(row.id);
     return loaded.packs.filter((p) => owned.has(p.id)).map((p) => p.id);
   }
 
   /** ¿El planeta es del usuario? (los gratuitos siempre). */
   function owns(userId, packId) {
-    const pack = byId.get(packId);
+    const pack = published.get(packId);
     if (!pack) return false;
     return pack.unlock.type === 'free' || Boolean(sql.owns.get(userId, packId));
   }
@@ -283,7 +332,7 @@ export default function createPacksService(ctx) {
       user,
       level: levelFromXp(user.xp).level,
       stars: progression.totalStars(user.id),
-      streak: Math.max(user.loginStreak, user.bestLoginStreak),
+      streak: user.loginDays,
       achievements: progression.achievementIds(user.id),
       owned: new Set(ownedIds(user.id)),
     };
@@ -296,7 +345,7 @@ export default function createPacksService(ctx) {
    * - coins/gems:  current = saldo del jugador, target = price, done = le llega para comprarlo
    * - level:       current = nivel, target = value
    * - stars:       current = estrellas de Aventura, target = value
-   * - streak:      current = mejor racha de días, target = value
+   * - streak:      current = días que ha venido (seguidos o no), target = value
    * - achievement: current = 0|1, target = 1, value = id del logro
    * `done` significa «cumple el requisito» (en coins/gems todavía hay que comprarlo).
    * @param {object} user  User interno
@@ -361,7 +410,7 @@ export default function createPacksService(ctx) {
     const adventure = adventureSummary(user.id);
     const { access } = ctx.services, all = access.opensAll(user);
     const maxStars = ADVENTURE.levelsPerPlanet * 3;
-    return loaded.packs.map((pack) => {
+    return list().map((pack) => {
       const progress = adventure.get(pack.id) ?? { stars: 0, levelsCleared: 0, maxLevel: 0 };
       return {
         ...toPublic(pack),
@@ -385,6 +434,19 @@ export default function createPacksService(ctx) {
   return {
     list, get, getOrThrow, toPublic, ownedIds, owns, addOwned, unlockContext, unlockProgress, checkAutoUnlocks,
     adventureSummary, listForUser, trialPackToday,
+    setFixes, original, current, isQuestionOff,
+    /** Cómo está el cambio guardado de una pregunta ({ row, current, off, stale… }, lib/questionFixes.js), o null si no lo hay. */
+    fixOf: (questionId) => fixes.get(questionId) ?? null,
+    /** Las que se tocaron y ahora vienen publicadas de otra manera. */
+    staleIds: () => [...fixes.values()].filter((fix) => fix.stale).map(({ original: { id } }) => id),
+    /** ¿Hay alguna apagada? */
+    anyQuestionOff: () => [...fixes.values()].some((fix) => fix.off),
+    /** Sube con cada setFixes(). */
+    revision: () => revision,
+    /** Los planetas tal como se publicaron, sin los cambios del profe: para lo que no va de jugar (la biblioteca de sonidos). */
+    published: () => loaded.packs,
+    /** Con qué se comprueba una pregunta suelta. */
+    rules: loaded.rules,
     /** ids de los planetas gratuitos cargados. */
     freeIds: () => [...freeIds],
     /** Planetas del manifiesto que no se pudieron cargar: [{ id, reason }]. */

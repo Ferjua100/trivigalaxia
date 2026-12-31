@@ -32,14 +32,15 @@ test('esperando en una sala, al apagar solo su juego no se dice que estén apaga
 
 test('la Ayuda y el portal hablan solo de los juegos encendidos', OPTS, async (t) => {
   const { page, go, says, text, modes } = await setup(t, '#/clasicos'); if (!page) return;
-  const CARDS = /La Última Carta|\+4|mazo/, CHESS = /[Aa]jedrez|jaque/;
-  for (const [off, help, yes, no] of [[{}, /Hay dos: La Última Carta, de cartas, y el Ajedrez/, [CARDS, CHESS], []], [{ chess: false }, /Ahora está La Última Carta/, [CARDS], [CHESS]], [{ cards: false }, /Ahora está el Ajedrez/, [CHESS], [CARDS]], [{ cards: false, chess: false }, /Ahora mismo están descansando/, [], [CARDS, CHESS]]]) {
+  const CARDS = /La Última Carta|\+4|mazo/, CHESS = /[Aa]jedrez|jaque/, DRAW = /Dibuja y adivina/;
+  for (const [off, help, yes, no] of [[{}, /Hay tres: Dibuja y adivina, La Última Carta y el Ajedrez/, [CARDS, CHESS, DRAW], []], [{ cards: false, chess: false }, /Ahora está Dibuja y adivina/, [DRAW], [CARDS, CHESS]],
+    [{ draw: false }, /Hay dos: La Última Carta, de cartas, y el Ajedrez/, [CARDS, CHESS], [DRAW]], [{ draw: false, chess: false }, /Ahora está La Última Carta/, [CARDS], [CHESS, DRAW]], [{ draw: false, cards: false }, /Ahora está el Ajedrez/, [CHESS], [CARDS, DRAW]], [{ draw: false, cards: false, chess: false }, /Ahora mismo están descansando/, [], [CARDS, CHESS, DRAW]]]) {
     modes(off); await go('#/ayuda?seccion=clasicos'); await says(help); if (yes.includes(CHESS)) await says(/jaque/); else await page.waitForTimeout(500);
     const chapter = await page.locator('.ayuda-body').innerText(); for (const re of yes) assert.match(chapter, re); for (const re of no) assert.doesNotMatch(chapter, re);
     await page.locator('#ayuda-tab-familias').click(); const card = await page.locator('.ayuda-adult__card', { has: page.locator('h3', { hasText: /^Clásicos$/ }) }).innerText();
     for (const re of yes) assert.match(card, re); for (const re of no) assert.doesNotMatch(card, re); assert.equal(/Con cálculo/.test(card), yes.includes(CARDS)); assert.doesNotMatch(card, /null|undefined| ,|: \./);
     await go('#/juegos'); await page.locator('.cru-juego').first().waitFor(); const portal = await text();
-    assert.match(portal, yes.length === 2 ? /La Última Carta y ajedrez, con tus amigos/ : yes[0] === CARDS ? /La Última Carta, con tus amigos/ : yes[0] === CHESS ? /Ajedrez, con tus amigos/ : /Juegos de mesa, con tus amigos/);
+    assert.match(portal, yes.includes(DRAW) ? (yes.length === 3 ? /Dibuja y adivina, cartas y ajedrez/ : /Dibuja y adivina, con tu clase/) : yes.length === 2 ? /La Última Carta y ajedrez, con tus amigos/ : yes[0] === CARDS ? /La Última Carta, con tus amigos/ : yes[0] === CHESS ? /Ajedrez, con tus amigos/ : /Juegos de mesa, con tus amigos/);
   }
   modes({ cards: false }); await go('#/logros?categoria=clasicos'); await page.locator('.logros-card').first().waitFor();
   assert.deepEqual((await page.locator('.logros-card[data-logro^=clasicos]').evaluateAll((all) => all.map((x) => x.dataset.logro))).sort(), ['clasicos-ganar', 'clasicos-partidas', 'clasicos-primera']);

@@ -1,5 +1,5 @@
 // «El Gran Viaje» en línea · MINIJUEGO «Luces falsas» (cada uno). Encargo B. Interfaz: ./index.js · Vistas y jugadas exactas: docs/TABLERO-ONLINE.md §8.2
-//   Dos rondas de 14 s; en Fácil, una de 28 (la sala entera sigue al más pequeño solo en el reloj: cada uno, sus rondas).
+//   Dos rondas de 18 s; en Fácil, una que dura las dos, o de 28 s si todos están en Fácil (la sala entera sigue al más pequeño solo en el reloj: cada uno, sus rondas).
 //   Si se apaga la buena, esa ronda no cuenta; en Fácil, la primera vez se perdona. Bien: 3 de 6 (Fácil, 2 de 3).
 //   Jugadas: { do:'off', i } · { do:'stop' }
 import { MINIS } from '../../../../shared/tablero/online.js';

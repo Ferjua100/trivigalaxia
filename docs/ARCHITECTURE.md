@@ -73,7 +73,7 @@ cierra ordenadamente (deja de escuchar → tareas de cierre de las áreas, con l
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
 (JSON máx. 100 kB; las fotos de `/api/custom-images` y los sonidos de `/api/custom-sounds` los lee su ruta con `readBinary`, máx. 150 y 380 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
-`GET /img/foto/:id` y `GET /snd/audio/:id` (fotos y sonidos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
+`GET /img/foto/:id` y `GET /snd/audio/:id` (fotos y sonidos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión; sale con la lista de los módulos del arranque, `lib/preloads.js`, docs/CLIENT.md §14) → 404 →
 manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
 
 ### Configuración (`server/config.js`)
@@ -237,6 +237,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | tiempo real | 300–399 |
 | extras | 400–499 |
 | Camino de niveles | 500–599 |
+| avisos y cambios de preguntas | 600–699 |
 
 ## 5. Convenciones obligatorias
 
@@ -317,7 +318,7 @@ const result = ctx.tx(() => {
 | `calc_answer` | `{ ok, skill, level }` | `classics.noteCalc`, cada operación de tu turno. No emite `answer`: el cálculo no entra en las estadísticas del Trivial |
 | `answer` | `{ packId, difficulty, correct, ms, streak, mode, online }` | **base**: `activity.recordAnswer` |
 | `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won, expired? }` (`expired`: la ha cerrado el servidor por caducada) | **base**: `activity.recordGame` |
-| `login_day` | `{ streak }` | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
+| `login_day` | `{ days }` (los días que ha venido, contando hoy) | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
 | `pack_owned` | `{ packId, totalOwned }` | **base**: `rewards.grant` al conceder un planeta nuevo |
 | `level_up` | `{ level }` | **base**: `progression.addXp`, una vez por nivel |
 | `trophies` | `{ trophies, leagueId }` | **base**: `progression.addTrophies` |
@@ -354,8 +355,7 @@ Todos documentados con JSDoc en su archivo. Resumen de la API estable:
 
 `User` interno (lo que hay en `req.user`; nunca lleva hashes): `{ id, username, usernameNorm, grade,
 coins, gems, xp, trophies, bestTrophies, equipped: { avatar, frame, theme, title }, settings, flags,
-onlinePermission, isTeacher, breakMinutes, loginStreak, bestLoginStreak, lastLoginDay,
-streakShieldMonth, createdAt, lastSeenAt }`.
+onlinePermission, isTeacher, breakMinutes, loginDays, lastLoginDay, createdAt, lastSeenAt }`.
 
 | Función | Devuelve / hace |
 |---|---|
@@ -366,7 +366,7 @@ streakShieldMonth, createdAt, lastSeenAt }`.
 | `updateSettings(id, patch)` | mezcla parcial validada con `SETTINGS_SCHEMA`; devuelve los ajustes completos |
 | `setGrade(id, 1..6)`, `setFlag(id, key, value)` | `value` nulo borra la marca |
 | `setOnlinePermission(id, 'all'\|'private-only'\|'off')`, `setBreakMinutes(id, 0..240)`, `setTeacher(id, bool)` | para la zona de adultos |
-| `registerLoginDay(id)` | cuenta el día (racha + protector mensual), emite `login_day`. Lo llama el middleware; no hace falta llamarla |
+| `registerLoginDay(id)` | suma el día a los que ha venido y emite `login_day`. Lo llama el middleware; no hace falta llamarla |
 | `getWallet(id)` | `{ coins, gems, xp, level, xpInLevel, xpToNext, trophies }` |
 | `toPublic(user)` | perfil visible por otros: `{ id, username, level, equipped, trophies, league }` |
 | `toMe(user)` | vista completa de `GET /api/me → user` |
@@ -455,7 +455,7 @@ partida lo dice siempre `questions.mixOf(packIds, formats)`: la regla de siempre
 
 **Se guarda con claves (`aragon`) y se manda con números (`8`)**; `services/maps.js` es el único sitio que pasa de una cosa a la otra y el único que sabe los nombres.
 `content/maps.json` no se publica nunca: con él se saben todas las respuestas. En la base (última partida, deberes, informes, salas guardadas) van la clave del mapa y las
-de las zonas, así que redibujar un mapa no estropea nada: los números de zona publicados no cambian. Los 39 mapas ocupan medio MB de memoria: los archivos de `public/maps/` no se cargan, solo se mira que estén.
+de las zonas, así que redibujar un mapa no estropea nada: los números de zona publicados no cambian. Los 81 mapas ocupan medio MB de memoria: los archivos de `public/maps/` no se cargan, solo se mira que estén.
 
 - `fields(q)` → `{ map }`, lo que viaja con la pregunta; `texts(q, answers)` → número → nombre, **solo para corregir**; `isGone(q)` → su mapa o sus zonas ya no están: esa pregunta no se sirve.
 - `keyOf` / `numberOf` y `distribution(q, answers)` para lo guardado y para los repartos del profe.
@@ -552,13 +552,24 @@ logros, informes) no, porque apagar no quita nada.
 | `effectiveDifficulty(d)` | la encendida más alta que no supera `d`: para las dificultades que pone el juego |
 | `difficultyLimit()` | dificultades encendidas, o `null` si lo están todas; va en `fillOnly` de `pickQuestions` y en `difficulties` de `soloEngine.newState` |
 | `isPackVisible(user, id, owned)` | ¿sale en listas y mapas? |
-| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff, soundsOff }`; si hay algo apagado; número que cambia con cada cambio |
+| `isReportsOn()`, `assertReports(user)` | ¿tienen los alumnos el botón «Esta pregunta está mal»?; 403 `reports_off` si no, salvo a un profe |
+| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff, soundsOff, reportsOff }`; si hay algo apagado; número que cambia con cada cambio |
 | `onChange(fn)`, `announce()`, `applyChange()` | reaccionar a un cambio (así se entera `realtime/online`); aplicarlo y avisar a todos (`control_changed`); aplicarlo solo a las salas en espera y a la cola, sin avisar (se borra un paquete que ningún alumno veía) |
 | `panel(viewerId)`, `update(teacherId, patch)` | lo que usa `/api/teacher/control` |
 
 Una partida individual guarda en su estado las dificultades que había al crearla (`state.difficulties`), así que termina como empezó.
 Los desbloqueos automáticos de un planeta apagado esperan: `packs.checkAutoUnlocks` se los salta y, el día que se vuelve a encender, se
 repasan también al acabar una partida (`unlocksPending()`); los demás días basta con la entrada diaria.
+
+**Los cambios del profe** (docs/AVISOS.md §2) van encima de lo publicado, y solo aquí: `list()` y `get()` dan ya los planetas con las preguntas cambiadas y sin las apagadas. No guardes un planeta ni sus preguntas
+de una petición a otra; si guardas una cuenta, ponle `control.version()` en la clave.
+
+| Método de `packs` | Para qué |
+|---|---|
+| `setFixes(filas)` | rehace los planetas tocados con las filas de `question_fixes`. Solo lo llama `services/questionReports.js` |
+| `original(id)`, `current(id)`, `isQuestionOff(id)` | la publicada; la de ahora, también si está apagada; si lo está |
+| `fixOf(id)`, `anyQuestionOff()`, `revision()`, `rules` | cómo está su cambio; si hay alguna apagada; número que sube con cada cambio; con qué se comprueba una pregunta (`lib/questionFixes.js`) |
+| `published()` | los planetas sin los cambios: para lo que no es jugar (la biblioteca de sonidos) |
 
 ### `questions` — selección y corrección
 
@@ -573,6 +584,8 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
   devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades
   (`fillMax` pone el tope y `fillOnly` las limita a las encendidas, `control.difficultyLimit()`). No marca nada como visto.
+  **De varios planetas, por igual**, tengan las preguntas que tengan: por turnos (`takeTurns`, en el mismo archivo). Lo usan también lo que no pasa por aquí:
+  los deberes de tipo Preguntas y los minijuegos del tablero. En una lista corta la diferencia entre dos planetas es de una; si las preguntas se piden de una en una, manda `excludeIds`.
   Las de unir, ordenar y escribir solo salen con `formats: true`, y las que llevan sonido, con `sounds: true`: como mucho 3 y 2 de cada 10, y sin dos
   especiales seguidas si se puede evitar. Si solo hay paquetes de profe no hay topes.
 - `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options, image, optionImages, sound }, key: { id, t, order, correct } }`.
@@ -582,9 +595,12 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   verdadero/falso, o `null`/`undefined` si se acabó el tiempo (fallo). Lanza `validation` si el
   tipo no cuadra. `correctAnswer` también está en términos de las opciones servidas.
 - `reveal(q, key)` → `{ correctAnswer, explanation, texts?, say? }` (`texts`: nombres de dibujos que iban escondidos; `say`: qué se oía); `isValidAnswer(key, answer)`.
+- `fitsKey(q, key)` → si una clave guardada sigue siendo la de esa pregunta (no, si una actualización ha puesto otra en el mismo id).
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
-- `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
+- `getQuestion(id)`: con lo que haya cambiado el profe, y **también si está apagada**: puede haber partidas en marcha con ella. Quien **elige** por id (en vez de con `pickQuestions`) tiene que
+  preguntar además `isOff(id)` (docs/AVISOS.md §2).
+- `markSeen(userId, ids)` (historial de las últimas 600).
 - `registerProvider('custom', { getQuestions(packId, { userId, running }), getQuestion?(questionId) })`:
   para paquetes de profe. Todo `packId` con forma `custom:<algo>` se le pide al proveedor, que
   devuelve preguntas internas con ids del mismo prefijo (p. ej. `custom:12:345`) o `null` si no
@@ -689,7 +705,7 @@ repaso, clasificación semanal, misiones y logros.
   Misma semilla (cadena o número) → misma secuencia. Sin semilla, aleatorio.
 - `dates.js`: `gameDay(ms)`, `addDays(day, n)`, `dayDiff(a, b)`, `isoWeek(day)`, `gameWeek(ms)`,
   `weekStart(day)`, `weekdayOf(day)` (1 = lunes … 7 = domingo), `monthOf(day)`,
-  `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`, `computeStreak(...)`, `shieldAvailable(...)`.
+  `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`.
 - `profanity.js`: `containsProfanity(texto)`, `findProfanity(texto)`, `findSplitProfanity(palabras)`,
   `normalizeUsername(apodo)`. `findProfanity` también lee letras tapadas con `*` («p*ta»);
   `findSplitProfanity` busca palabrotas partidas entre dos palabras seguidas («mi erda») y es la
@@ -757,7 +773,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak` y `best_login_streak` (los días que ha venido, las dos lo mismo desde la migración `585_login_days`; el nombre se queda por si hay que volver a la versión anterior), `last_login_day`, `streak_shield_month` (sin uso desde esa migración), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |
@@ -860,6 +876,13 @@ fuera de la tienda.
 | `owned_custom_packs` | `(user_id, pack_id)` | paquetes de profe comprados: `price_paid` (lo que se devuelve si se borra), `acquired_at` | extras |
 | `adult_set_passwords` | `user_id` | copia cifrada (`sealed`, `key_id`, `created_at`) de la contraseña que puso un adulto desde Cuentas; dos disparadores la borran al cambiar `users.password_hash` o al pasar a profe (CONTROL §3) | extras |
 | `teacher_gifts` | `id` | monedas de premio, una fila por alumno: `teacher_id`, `user_id`, `group_id`, `coins`, `reason`, `request_id` (único con profe y alumno: un doble clic no paga dos veces), `day`, `seen` | extras |
+
+### Avisos y cambios de preguntas (migración `645_question_reports`, `docs/AVISOS.md` §3)
+
+| Tabla | Clave | Contenido | Servicio |
+|---|---|---|---|
+| `question_reports` | `(user_id, question_id)` | quién ha avisado de qué pregunta: `reason`, `content_hash` (la que salía), `day`, `closed_at` (vista por el profe; no sale en la descarga de datos) | `questionReports` |
+| `question_fixes` | `question_id` | lo que ha apagado o cambiado un profe: `base_hash` (la publicada), `off`, `changes` (JSON, solo los campos cambiados), `updated_by` | `questionReports` escribe, `packs` lee |
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 
@@ -1056,6 +1079,7 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 | `services/presence.init` | `services.friends.setPresenceProvider` | la lista de amigos enseña quién está conectado |
 | `services/customPacks` | `services.questions` (proveedor `custom`), `services/games`, `services/homework` y `realtime/lib/config` | quién puede poner un paquete en una partida lo decide un solo sitio, `accessOf()`: el autor siempre, otro profe si está encendido, un alumno si lo ha comprado y está encendido |
 | `services/customPacks` (editar o borrar) | `services.games.keepPackQuestions(packId, preguntas)` | antes de cambiar preguntas, las partidas individuales en marcha con ese paquete guardan su copia y terminan igual (las online ya llevan las suyas) |
+| `services/questionReports` (editar o apagar una pregunta del juego) | `services.games.keepQuestion(q)`, `services.packs.setFixes(filas)`, `services.control.applyChange()` | en ese orden: las partidas en marcha se quedan con la de antes, los planetas se rehacen y se olvidan las cuentas guardadas |
 | `services/shop.buy` | `services.customPacks.requireBuyable` y `addOwner` | comprar un paquete de profe dentro de la misma transacción que cobra; se apunta lo pagado, que es lo que se devuelve |
 | `services/accountData.deleteUser` | `services.customPacks.removeAllOf(userId)` | devolver las monedas a quien compró los paquetes de esa cuenta **antes** de la cascada |
 | `services/customPacks`, `services/adults.setTeacher` | `services.control.announce()` | los alumnos se enteran (`control_changed`) de que un paquete se enciende, se apaga, cambia o desaparece |

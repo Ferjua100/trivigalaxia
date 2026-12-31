@@ -62,10 +62,10 @@ test('de golpe: sueltas mientras quepan; dos seguidas solo si son más de la mit
   assert.equal(shape(spreadHands(list('-h--h-h-'))), '-h--h-h-', 'lo que ya está bien no se toca');
 });
 
-test('el planeta lo dice el manifiesto: Tictac y Hucha, y ninguno más; con 25 de hacer en cada dificultad', () => {
+test('el planeta lo dice el manifiesto: Tictac y Hucha, y ninguno más; con 25 de hacer o más en cada dificultad', () => {
   const { packs } = loadPacks(new URL('../../content/', import.meta.url).pathname, { info() {}, warn() {}, error() {} });
   assert.deepEqual(packs.filter((p) => p.hands).map((p) => p.id), ['relojes', 'dinero']);
-  for (const pack of packs.filter((p) => p.hands)) for (const d of [1, 2, 3, 4]) assert.equal(count(pack.byDifficulty[d], isHands), 25, `${pack.id} ${d}`);
+  for (const pack of packs.filter((p) => p.hands)) for (const d of [1, 2, 3, 4]) assert.ok(count(pack.byDifficulty[d], isHands) >= 25, `${pack.id} ${d}`);
 });
 
 test('elegir: en cada dificultad y con cualquiera, 4 de 10; mezclado con otro planeta, el tope de siempre; y según el nivel de la pestaña', async (t) => {

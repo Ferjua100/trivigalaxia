@@ -5,7 +5,7 @@ import { cieloEl, faceSpots } from '/js/art/torneo/cielo.js';
 import { cielo, copa, momento, telon } from '/js/ui/torneo/escenas.js';
 import { Cara, caraSvg } from '/js/ui/torneo/piezas.js';
 import { FIGURES } from '/shared/torneo/figuras.js';
-import { ajustaNombres, enLetra, fraseDe, nombreDeCopa } from './comun.js';
+import { ajustaNombres, alMedir, enLetra, fraseDe, nombreDeCopa } from './comun.js';
 
 const titleOfCups = (n) => (n === 1 ? '¡La copa ya tiene nombre!' : `¡Las ${enLetra(n)} copas ya tienen nombre!`);
 const figureOf = (shape) => FIGURES[shape].un;                // «una ballena»
@@ -58,7 +58,7 @@ export function Ceremonia(env) {
       });
     });
   }
-  requestAnimationFrame(() => { if (el.isConnected) ajustaNombres(el); });
+  done.push(alMedir(el, () => ajustaNombres(el)));       // también al ponerla a pantalla completa
   if (words.length) env.read(words);
   return { el, update() {}, lee: () => words, destroy() { playing?.stop(); done.forEach((fn) => fn()); } };
 }

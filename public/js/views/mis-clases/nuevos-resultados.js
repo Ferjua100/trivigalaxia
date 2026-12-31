@@ -15,6 +15,7 @@ import { questionLines } from '/js/views/clase/lineas.js';
 import { withPicture } from '/js/views/clase/dibujo.js';
 import { actionFailed, classExit, failBox, today } from './profe-comun.js';
 import { Face, Rows, Section, SideSheet, bold, dayChoices, dayName, dot, loadStyles, names, sendSheet, undoBar } from './nuevos-piezas.js';
+import { nombrePartido } from './nombre-partido.js';
 
 const WATCH_MS = 15_000;
 const BOARD_FROM = 5;                         // con menos personas todavía no hay nada que repasar en la pizarra
@@ -219,7 +220,7 @@ export async function ResultsView(ctx) {
     const done = one.status === 'done', more = [one.fast ? 'muy deprisa' : null, one.late ? 'fuera de plazo' : null, data.assignment.tailored && done ? countsText(one) : null, one.best?.times > 1 && one.first && one.best.right > one.first.right ? `luego, ${one.best.right} de ${one.best.total}` : null, one.fixed ? `arregló ${one.fixed[0]} de ${one.fixed[1]}` : null, one.extended && !done ? `hasta ${dayName(one.dueDay)}` : null].filter(Boolean);
     const mini = (label, name, act, onClick, on = false) => h('button.dp-bien', { type: 'button', class: { 'es-on': on }, dataset: { act, k: `boton-${one.userId}` }, aria: { label: `${label}: ${one.alias}` }, 'on:click': onClick }, icon(name, { size: 20 }), h('span', label));
     const open = () => openPerson(one.userId);
-    return h('li', { dataset: { id: one.userId } }, Face(one.avatar), h('span.dp-fila__n', h('b', one.alias), more.length ? h('small', more.join(' · ')) : null),
+    return h('li', { dataset: { id: one.userId } }, Face(one.avatar), h('span.dp-fila__n', h('b', nombrePartido(one.alias)), more.length ? h('small', more.join(' · ')) : null),
       h('span.dp-fila__p', one.excused ? 'No hace falta' : done && one.first ? [h('b', String(one.first.right)), ` de ${one.first.total}`] : one.status === 'half' ? 'A medias' : 'Aún no'),
       one.excused ? mini('Que los haga', 'volver', 'que-los-haga', () => patch(one, { excused: false }, `${one.alias} los tiene otra vez.`)) : done && one.fast ? mini('Otra vez', 'recargar', 'otra-vez', () => again(one))
         : done ? mini(one.feedback ? 'Dicho' : '¡Bien!', 'estrella', 'bien', () => (one.feedback ? open() : tell([one.userId], SEALS[0], `Le has dicho «${SEALS[0]}» a ${one.alias}.`).catch((e) => actionFailed(ctx, e))), !!one.feedback) : mini('Más días', 'calendario', 'mas-dias', open),

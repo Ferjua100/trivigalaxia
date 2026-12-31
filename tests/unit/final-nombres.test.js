@@ -60,7 +60,7 @@ test('un apodo no sirve para mandar un mensaje a un niño: ni amenazas, ni citas
     assert.equal(checkUsername(name).ok, true, name);
   }
   // Un equipo, un nombre de pila que también es un grito, un apellido, un saludo, y fechas o números redondos: ningún teléfono empieza así.
-  for (const name of ['FCBarcelona7', 'FCSevilla', 'Socorro', 'Cabezon', 'HolaZorro', 'HolaMono', 'Leo120315', 'Izan10102015', 'Vera20151010', 'Lucas20152016', 'Nora100000', 'Leo_12_03_15']) {
+  for (const name of ['FCBarcelona7', 'FCSevilla', 'Socorro', 'Cabezon', 'HolaZorro', 'Zorrito', 'Zorrito7', 'HolaMono', 'Leo120315', 'Izan10102015', 'Vera20151010', 'Lucas20152016', 'Nora100000', 'Leo_12_03_15']) {
     assert.equal(checkUsername(name).ok, true, name);
   }
   for (const name of ['Leo612034', 'Leo1203156', 'Vega987654', 'Leo_61_20_34', 'Leo320115', 'HolaApestosa', 'HolaTeOdio', 'AyudaPorFavor', 'MePegan']) assert.equal(checkUsername(name).reason, 'bad_word', name);

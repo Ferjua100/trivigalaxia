@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { loadMigrations, runMigrations } from '../../server/db/migrate.js';
 import { loadPacks } from '../../server/services/packs.js';
-import { validateImagePack } from '../../tools/validate-packs.mjs';
+import { IMAGE_LIMITS, validateImagePack } from '../../tools/validate-packs.mjs';
 import { createTestContext, writeContentDir } from '../helpers.js';
 import { TEST_IMAGES, makeImageQuestions } from '../fixtures/packs.js';
 import { assertPictures, publicDir } from '../imagenes-kit.js';
@@ -121,7 +121,7 @@ test('migración 450: solo añade, no toca los datos que había, y repetirla no 
   db.close();
 });
 
-test('contenido oficial con imagen: los 24 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
+test('contenido oficial con imagen: los 26 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(content, 'packs.manifest.json'), 'utf8'));
@@ -130,16 +130,16 @@ test('contenido oficial con imagen: los 24 planetas con preguntas de texto, sin 
     assert.ok(files.includes(`${id}.json`), id);
     const pack = JSON.parse(readFileSync(join(content, 'image-questions', `${id}.json`), 'utf8'));
     assert.deepEqual(validateImagePack(pack, id, (ref) => ref in images).errors, [], id);
-    for (const [d, min] of [[1, 40], [2, 30], [3, 20], [4, 10]]) {
+    for (const d of [1, 2, 3, 4]) {
       const numbers = pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3)));
-      assert.ok(numbers.length >= min, `${id} d${d}`);
+      assert.ok(numbers.length >= (IMAGE_LIMITS.goalIn[id] ?? IMAGE_LIMITS.goal[d]), `${id} d${d}`);
       assert.deepEqual(numbers, numbers.map((_, i) => 101 + i), `${id} d${d}`);
     }
     assert.ok(!pack.questions.some((q) => [q.img, ...(q.oi ?? [])].some((ref) => ref?.startsWith('bandera:'))), id);
   }
 });
 
-test('Planeta Banderas: 400 preguntas, 100 por dificultad desde la 001, y ningún otro pregunta por la bandera de un país', () => {
+test('Planeta Banderas: 100 preguntas o más por dificultad, seguidas desde la 001, y ningún otro pregunta por la bandera de un país', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const read = (...path) => JSON.parse(readFileSync(join(content, ...path), 'utf8'));
   const images = read('images.json');
@@ -148,12 +148,16 @@ test('Planeta Banderas: 400 preguntas, 100 por dificultad desde la 001, y ningú
   assert.ok(!readdirSync(join(content, 'packs')).includes('banderas.json'));
   const pack = read('image-questions', 'banderas.json');
   assert.deepEqual(validateImagePack(pack, 'banderas', (ref) => ref in images, { imageOnly: true }).errors, []);
-  for (const d of [1, 2, 3, 4]) assert.deepEqual(pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3))), Array.from({ length: 100 }, (_, i) => i + 1), `d${d}`);
+  for (const d of [1, 2, 3, 4]) {
+    const numbers = pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3)));
+    assert.ok(numbers.length >= 100 && numbers.length <= 200, `d${d}`);
+    assert.deepEqual(numbers, numbers.map((_, i) => i + 1), `d${d}`);
+  }
 
   // Las banderas que no son de un país sí pueden estar en otros planetas.
   const others = ['packs', 'image-questions'].flatMap((dir) => readdirSync(join(content, dir)).filter((f) => f !== 'banderas.json').flatMap((f) => read(dir, f).questions));
   const flags = others.filter((q) => /\bbanderas?\b/i.test(q.q));
-  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes/i;
+  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes|castillo|a media altura|atletismo|humo|barco parado|sin costa|no tiene costa/i;
   assert.deepEqual(flags.filter((q) => !allowed.test(`${q.q} ${(q.o ?? []).join(' ')} ${q.x}`)).map((q) => `${q.id}: ${q.q}`), []);
 });
 

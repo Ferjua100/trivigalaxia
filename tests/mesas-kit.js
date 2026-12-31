@@ -86,7 +86,7 @@ export function fakeClassics() {
  * startTestServer con las mesas a mano: `hub`, player(), players(n), connect(), room(code), befriend() y `warnings` (los fallos registrados).
  * `classics`: 'fake' (los premios de mentira), 'real' (services/classics.js) o un objeto.
  */
-export async function startTableServer({ timings = FAST, classics = 'fake', games = {}, ...opts } = {}) {
+export async function startTableServer({ timings = FAST, classics = 'fake', games = {}, extras = {}, ...opts } = {}) {
   const warnings = [];
   const prepare = (created) => {
     const { error } = created.ctx.log, hub = created.services.tableRooms;
@@ -94,6 +94,7 @@ export async function startTableServer({ timings = FAST, classics = 'fake', game
     // la migración 565 es de la parte C: mientras no esté, su tabla
     created.ctx.db.exec('CREATE TABLE IF NOT EXISTS classic_saved_tables (id INTEGER PRIMARY KEY, version INTEGER NOT NULL, saved_at INTEGER NOT NULL, state TEXT NOT NULL)');
     Object.assign(hub.games, { raya }, games);
+    Object.assign(hub.extras, extras);
     if (classics !== 'real') created.services.classics = classics === 'fake' ? fakeClassics() : classics;
     hub.setTimings(timings);
   };

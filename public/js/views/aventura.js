@@ -1,6 +1,6 @@
 // TriviGalaxia — #/aventura · CAMPAÑA: MAPA GALÁCTICO
 //
-// Los 26 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
+// Los 28 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
 // es tuyo, el candado con el motivo. Se destaca el siguiente destino recomendado. El mapa se recorre arrastrando
 // (ratón), con el dedo (scroll nativo), con la rueda, con las flechas del teclado o con los botones de los lados.
 // Datos: GET /api/adventure (+ GET /api/packs para saber cómo se consigue cada planeta).
@@ -102,7 +102,7 @@ export default async function view(ctx) {
   /* ---------------------------------------------------------------- */
   function lockShort(p) {
     const info = unlockInfo(packs?.find((x) => x.id === p.packId), achievements);
-    const corto = info.type === 'achievement' ? 'Un logro' : info.type === 'coins' || info.type === 'gems' || info.type === 'stars' ? info.short.split(' ')[0] : info.type === 'streak' ? info.short.replace(' seguidos', '') : info.short;
+    const corto = info.type === 'achievement' ? 'Un logro' : info.type === 'coins' || info.type === 'gems' || info.type === 'stars' ? info.short.split(' ')[0] : info.short;
     return { info, corto };
   }
 
@@ -251,13 +251,13 @@ export default async function view(ctx) {
     map.scrollLeft += ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
   }, { passive: false });
 
-  // arrastrar con el ratón
+  // arrastrar con el ratón: solo desde 18 px, que en un panel táctil el puntero se va unos cuantos al apretar y eso es un clic
   let drag = null, suppressClick = false;
   ctx.on(map, 'pointerdown', (ev) => { if (ev.pointerType !== 'mouse' || ev.button !== 0 || !horizontal) return; drag = { x: ev.clientX, left: map.scrollLeft, moved: false }; });
   ctx.on(window, 'pointermove', (ev) => {
     if (!drag) return;
     const dx = ev.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; map.classList.add('is-dragging'); }
+    if (!drag.moved && Math.abs(dx) > 18) { drag.moved = true; map.classList.add('is-dragging'); }
     if (drag.moved) map.scrollLeft = drag.left - dx;
   });
   const endDrag = () => {

@@ -9,8 +9,12 @@ import { ROOM } from '../../../shared/constants.js';
 import { errors } from '../../lib/errors.js';
 import { containsProfanity } from '../../lib/profanity.js';
 
-/** Los servicios que son un hub de salas. Un juego nuevo se apunta aquí y en ningún sitio más. */
-export const GAMES = Object.freeze(['online', 'crosswordRooms', 'boardRooms', 'tournaments', 'tableRooms']);
+/**
+ * Los servicios que son un hub de salas. Un juego nuevo se apunta aquí y en ningún sitio más.
+ * El torneo de ajedrez va DELANTE de las mesas: quien juega en él tiene sitio en el torneo y en su mesa, y a quien intente entrar en otra sala tiene
+ * que contestarle el torneo («estás en un torneo»), no la mesa (docs/TORNEO-AJEDREZ.md §7.2).
+ */
+export const GAMES = Object.freeze(['online', 'crosswordRooms', 'boardRooms', 'tournaments', 'chessTournaments', 'tableRooms']);
 const CODE_ATTEMPTS = 50;
 
 /** ¿Hay ya una sala con ese código en algún juego? */

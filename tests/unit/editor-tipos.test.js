@@ -62,9 +62,9 @@ test('pagar: el monedero sale solo, siempre se puede pagar con él y casi nunca 
   assert.deepEqual([fails('pay', {}), fails('pay', { a: 340, purse: '1e' }), fails('pay', { a: 3, pieces: 5 }), fails('pay', { a: 1, same: true }), fails('pay', { a: 501, cost: 2 }), fails('pay', { a: 5, same: 'sí' })], [['a'], ['purse'], ['pieces'], ['same'], ['paid'], ['same']]);
 });
 
-test('las 200 del juego se guardan tal cual, y las de tocar también', () => {
+test('las del juego se guardan tal cual (el monedero, de mayor a menor), y las de tocar también', () => {
   for (const q of [...official('hands-questions/relojes'), ...official('hands-questions/dinero')]) {
-    const own = Object.fromEntries(HANDS_KEYS[q.t].filter((key) => q[key] !== undefined).map((key) => [key, q[key]]));
+    const own = Object.fromEntries(HANDS_KEYS[q.t].filter((key) => q[key] !== undefined).map((key) => [key, key === 'purse' ? purseText(parsePurse(q.purse)) : q[key]]));
     assert.deepEqual(tidy(q.t, q), own, q.id);
     assert.ok(Array.isArray(handsAdvice({ ...q, ...own })));
   }
@@ -101,7 +101,7 @@ test('todos los mapas del juego tienen su familia, sus sitios y nombres para per
     }
     for (const { key, name } of map.points) assert.equal(checkTap({ map: map.id, a: map.zones[0].key, pin: name }, catalog, []).pin, key);
   }
-  assert.ok(JSON.stringify({ families, maps }).length < 90_000);
+  assert.ok(JSON.stringify({ families, maps }).length < 130_000);   // 111 KB con 81 mapas (27 comprimidos), y solo la pide el editor del profe
 });
 
 test('tocar: por clave o por nombre, con pistas si no se encuentra', () => {
@@ -110,6 +110,14 @@ test('tocar: por clave o por nombre, con pistas si no se encuentra', () => {
   assert.match(spain({ a: 'Aragin' })[1], /^a: .*¿Será «Aragón»\?/);
   assert.match(spain({ a: 'Marte' })[1], /lista de mapas/);
   assert.match(spain({ a: 'aragon', map: 'comunidades' })[1], /¿Será «espana-comunidades»/);
+});
+
+test('husos: el más y el menos no se confunden, se escriban como se escriban', () => {
+  const zone = (a) => { const errors = []; return checkTap({ map: 'mundo-husos', a }, catalog, errors).a?.[0] ?? errors[0].field; };
+  for (const a of ['mas-1', 'más 1', '+1', ' +1 ', 'huso +1', 'El huso + 1']) assert.equal(zone(a), 'mas-1', a);
+  for (const a of ['menos-1', 'Menos 1', '-1', '−1', '–1', 'huso -1', 'el huso −1']) assert.equal(zone(a), 'menos-1', a);
+  for (const a of ['cero', 'huso 0', 'el huso 0']) assert.equal(zone(a), 'cero', a);
+  assert.deepEqual([zone('+12'), zone('-11'), zone('-12'), zone('huso 5')], ['mas-12', 'menos-11', 'a', 'a'], 'sin signo no se adivina');
 });
 
 test('cosas raras en cualquier campo: error, nunca una excepción', () => {

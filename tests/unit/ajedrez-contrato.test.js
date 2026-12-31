@@ -28,7 +28,7 @@ test('las constantes, los premios y las direcciones', () => {
   assert.equal(gameBySlug('ajedrez'), chess);
   assert.ok(chess.client <= TABLES_CLIENT && CONTROL.switchableModes.includes(chess.mode));
   assert.deepEqual(PRIZES.chess, { perAct: 1, maxActs: 25, lesson: { coins: 15, xp: 15 }, puzzle: { coins: 3, xp: 5 } });
-  const mine = ROUTES.filter(([path]) => path.startsWith('/ajedrez'));
+  const mine = ROUTES.filter(([path]) => path.startsWith('/ajedrez') && !path.startsWith('/ajedrez/torneo'));      // las del torneo, en torneo-ajedrez-contrato.test.js
   assert.deepEqual(mine.map(([path]) => path).sort(), ['/ajedrez', '/ajedrez/aprender', '/ajedrez/diploma', '/ajedrez/leccion/:id', '/ajedrez/repasar/:id', '/ajedrez/retos/:kind']);
   for (const [path, file, o] of mine) { assert.equal(o.game, 'classics', path); assert.ok(existsSync(new URL(`../../public/js/views/${file}.js`, import.meta.url)), file); }
 });

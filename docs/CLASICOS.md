@@ -5,6 +5,7 @@ Contrato único, con el que se construyó por partes. Estado: **hecho y junto** 
 - **Clásicos** es el tercer juego del portal, junto a Trivial y Crucigramas: juegos de mesa de siempre, en línea y con amigos.
 - **La Última Carta** es el primero: la baraja clásica de 108 cartas con sus reglas de siempre, en versión **Normal** o **Con cálculo**
   (cada carta de número trae una operación; quien la echa la resuelve, y si falla roba 2).
+- Después vinieron el **Ajedrez** (docs/AJEDREZ.md) y **«Dibuja y adivina»** (docs/DIBUJA.md), sobre la misma base de mesas (§5). Lo suyo está en su documento.
 - Lo ha decidido el dueño: los dos nombres, el aviso «¡Última!», la baraja «Clásica» y que cada juego sea **igual que el de verdad**. No se discute.
 - **Lo que no se usa nunca**, ni en textos, ni en archivos, ni en rutas: el nombre comercial de los juegos que se venden, su logotipo, su grito y el
   dibujo de sus cartas (óvalo blanco inclinado, reverso con su logotipo). Los colores, los números y los signos corrientes, sí.
@@ -64,7 +65,7 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 
 ### 2.3 Lo demás que hay que enganchar
 - `views/juegos.js` (`lineOf`: «La Última Carta y ajedrez, con tus amigos», o solo el que esté encendido), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
-- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones). Una tarjeta que ya estuviera puesta al entrar en la mesa se quita y, si al acabar aún vale, vuelve (`onBusy`, igual en los cinco archivos de avisos); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
+- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada, o a solas en la espera, no cuenta: se ven las invitaciones). Una tarjeta que ya estuviera puesta al entrar en la mesa se quita y, si al acabar aún vale, vuelve (`onBusy`, igual en los cinco archivos de avisos); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
 - Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
 - `views/unirse.js` (`MODE.cards`, `otherGame`): si el código es de una mesa, dos botones, **«Sentarme»** y **«Mirar»**. Con la partida empezada, solo «Mirar» (si se deja); llena, igual. Lo que contesta el servidor, en §7.
@@ -73,7 +74,7 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 ### 2.4 Interruptor
 `classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado; con solo `cards` apagado, los que únicamente se consiguen con las cartas (`modes` en `data/achievements.js`): quedan «A la mesa», «Barajar y repartir» y «¡Victoria!», que suman todos los juegos.
 La Ayuda, el portal y los avisos nombran solo los juegos encendidos.
-El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
+El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards`, `chess` (docs/AJEDREZ.md §10) o `draw` (docs/DIBUJA.md §12).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 
 ### 2.5 La primera vez
@@ -90,9 +91,10 @@ Cada pantalla vuelve **siempre al mismo sitio**, se haya entrado por el menú, p
 | Crear y buscar en el ajedrez · Aprender | `/ajedrez` |
 | Lección · retos · diploma | `/ajedrez/aprender` |
 | Repasar una guardada · seguirla | `/clasicos/mias` |
-| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles |
+| Sala, final y sus avisos | el menú de su juego: `/clasicos` o `/ajedrez`. Con alguien más en la espera, o a media partida, pregunta antes; en la mesa, `Escape` es de sus paneles. Dibujando, tampoco saca del final ni de la mesa que ha repartido el profe |
 
-`volver(ctx, ruta)` (`views/clasicos/volver.js`): si es de donde se venía, es el «atrás» del navegador; si no, ocupa el sitio de la pantalla que se deja. Así el «atrás» del navegador no abre otra vez la sala o la búsqueda que se acaba de dejar.
+`volver(ctx, ruta)` (`views/clasicos/volver.js`): si es de donde se venía, es el «atrás» del navegador; si no, ocupa el sitio de la pantalla que se deja. Así el «atrás» del navegador no abre otra vez la sala o la búsqueda que se acaba de dejar. Aceptar una invitación desde una búsqueda o una espera también ocupa su sitio.
+Dos toques seguidos suben **una** pantalla: el segundo llega con la nueva ya puesta y, si cae en el mismo sitio, no cuenta. Pasado ese momento, otro toque sube otra.
 
 ## 3. Reglas de La Última Carta
 
@@ -391,7 +393,7 @@ Prefijo `tb_`, en `{ t, … }` como todos. Los nombres y los números están en 
 ### 6.1 Del cliente
 | Mensaje | Lleva | Contesta |
 |---|---|---|
-| `tb_session_get` | — | `tb_session { table: { code, game, phase } \| null, queue: { game } \| null, invites }` |
+| `tb_session_get` | — | `tb_session { table: { code, game, phase, mine } \| null, queue: { game } \| null, invites }`. `mine`: el sitio lo lleva esta conexión, y no otra pestaña |
 | `tb_create` | `game, config` | `tb_room` |
 | `tb_join` · `tb_watch` · `tb_resume` | `code` | `tb_room` (mirando, `you.seat: null`) |
 | `tb_leave` | — | `tb_left { reason: 'left' }` |
@@ -506,12 +508,12 @@ Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_l
 ## 7. Juntarse a jugar
 
 - **Con código**: el de siempre, cinco signos, único entre los **cinco** hubs (Trivial, Crucigramas, El Gran Viaje, el torneo y las mesas: `realtime/lib/shared-seats.js`). `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
-- **Invitar amigos**: amistad, permiso, conectado y pestaña nueva (`conn.tables >= 1`); dura 60 s y hasta 8 a la vez. Pestaña vieja: «Dile que recargue la página».
-  En la pantalla no hay que buscarlo: «Invitar a un amigo» está en crear partida (hace la sala y abre la ventana: `?invitar=1`), en lo alto de la espera junto al código, sin bajar ni en 360×640, y en cada sitio libre. La ventana (`openInvite`, `views/clasicos/comun.js`) enseña primero a quien está conectado, con su botón; luego el código, para quien no está; y debajo, quién no está. Sin amigos: el código y «Buscar amigos», que **no deja la sala**: una banda («Tu sala sigue abierta») trae de vuelta (`salaAparte`, `views/clasicos/volver.js`).
-  La tarjeta le sale en cualquier pantalla que no sea una partida, un reto o una lección; si está en una, al salir, si aún vale. Qué se ve: dice que no → «Leo ahora no puede. ¡Otra vez será!» y se puede repetir · no contesta en 60 s → se le quita, y a quien invitó «Leo no ha contestado. Puedes invitarle otra vez.» · sala llena → «La sala ya está llena. ¡Otra vez será!» · ya han empezado → entra a mirar, o se le dice que no se puede.
+- **Invitar amigos**: amistad, permiso, conectado y pestaña nueva (`conn.tables >= 1`); dura 60 s y hasta 8 a la vez. Pestaña vieja: «Dile que recargue la página». A quien se ha sacado de la sala, ni se le avisa: «Leo no puede volver a entrar en esta sala.»
+  En la pantalla no hay que buscarlo: «Invitar a un amigo» está en crear partida (hace la sala y abre la ventana, una sola vez: al recargar no sale otra), al buscar rival («Crear sala e invitar»), en lo alto de la espera junto al código, sin bajar ni en 360×640, y en cada sitio libre. Quien solo mira no lo ve. La ventana (`openInvite`, `views/clasicos/comun.js`) enseña primero a quien está conectado, con su botón; luego el código, para quien no está; y debajo, quién no está. Con ella abierta solo cambia la fila de quien cambia, y quien se conecta se pone al final: ni se pierde el foco ni se mueve lo que se iba a tocar. Sin amigos: el código y «Buscar amigos», que **no deja la sala**: una banda («Tu sala sigue abierta») trae de vuelta (`salaAparte`, `views/clasicos/volver.js`). Sale también si se recarga la página en otra pantalla, y aunque se dijera «Ahora no» vuelve en cuanto entra alguien: «¡Ya hay alguien en tu sala!».
+  La tarjeta le sale en cualquier pantalla que no sea una partida, un reto o una lección; si está en una, al salir, si aún vale. A solas en una sala de espera (de Clásicos, de Crucigramas o de El Gran Viaje) también: si dos amigos se invitan a la vez, a los dos les sale, y al aceptar quedan juntos. En la espera de un torneo, no: sale al dejarla, si aún vale. Qué se ve: dice que no → «Leo ahora no puede. ¡Otra vez será!» y se puede repetir · no contesta en 60 s → se le quita, y a quien invitó «Leo no ha contestado. Puedes invitarle otra vez.» · sala llena → «La sala ya está llena. ¡Otra vez será!» · ya han empezado → entra a mirar, o se le dice que no se puede.
 - **Partida rápida**: una cola por juego. Se pide normal, con cálculo o **«me da igual»** (la que sale puesta: con poca gente, partir la cola hace que nadie se encuentre). Con cuatro, al momento; con dos o tres, a los 6 s. Opciones clásicas, sin mirar (`watch: false`). Si todos dicen «me da igual», normal.
   A los 20 s, si solo hay gente en la otra: «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?». Al minuto: «Ahora mismo no hay nadie más», con «Crear sala e invitar». Sin bots y sin fingir que se busca.
-- **En el aula, hueco hecho y sin construir**: `room.batch: string|null` y `room.reserved: [userId]` existen en el modelo y en lo guardado desde el primer día (`null` y `[]`), y `hub.createTable({ game, config, hostKey, batch, reserved })` está separado de `tb_create`. El reparto de la clase en mesas es de la segunda versión (§18).
+- **En el aula**: `room.byTeacher: boolean` (la ha repartido el profe) y `room.reserved: [userId]` (para quién es) existen en el modelo y en lo guardado, y `hub.createTable({ game, config, hostKey, byTeacher, reserved })` está separado de `tb_create`. Lo usa «Dibuja y adivina» (docs/DIBUJA.md §8); en las cartas, es de la segunda versión (§18). No es `room.batch`, que son las mesas de un torneo (§21).
 
 ## 8. Datos
 
@@ -647,8 +649,10 @@ Con 12 cartas a 360 px una operación larga baja de 13 px: por eso **mantener pu
 Arriba, en el móvil, «Cambiar de juego» (§2.6). La Última Carta en grande con «Jugar» y «Partida rápida», y el Ajedrez, que lleva a su menú; debajo, «Tengo un código». Al lado, amigos conectados con «Invitar» (pregunta a cuál, crea la sala normal y le invita) y mis números. Abajo, **«Más juegos de siempre»** («Dibuja y adivina», «Letras cruzadas», Parchís y Dominó), con «Próximamente»: son dibujos, no botones, cuatro en fila o dos y dos. Los dos primeros son juegos propios: ni el nombre, ni el tablero, ni las fichas de los que hay en las tiendas. Con partida a medias, su banda va lo primero.
 
 ### 10.3 Crear y espera (`13-`, `14-`, `15-`)
-Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» y, debajo o al lado, «Invitar a un amigo» (§7), pegados abajo. Se recuerda lo último elegido en ese aparato.
+Crear: dos tarjetas grandes, Normal y Con cálculo; con cálculo, las operaciones; luego duración, cartas y ritmo; plegado, «Como en mi casa». «¡Crear sala!» y, al lado, «Invitar a un amigo» (§7), pegados abajo, también con letra grande. Se recuerda lo último elegido en ese aparato.
 Espera: «Invitar a un amigo» en grande y el código enorme, a la vista sin bajar también al cerrar «Cómo se juega» la primera vez; copiar código y enlace, quién juega con su guía (un sitio libre es un botón que invita; con teclado y lector, solo el primero), resumen de las opciones, gestos y «¡Repartir!» (encendido con dos). Con cálculo, «Mi nivel: 3.º» con dos flechas, solo mío. Junto a «¡Repartir!», para quien manda, el consejo de las 5 cartas (§3.8). «Cambiar» y «Sacar», solo para quien manda.
+
+En un portátil con la barra del navegador puesta (desde 64rem de ancho y hasta 47rem de alto), la espera va en tres columnas: el código, la partida con «Mi nivel» y quién juega. Crear, la cola y el final se recogen, y el tutorial va a lo ancho. Lo vigila `tests/unit/portatil-viaje.test.js`.
 
 ### 10.4 La mesa (`20-` a `44-`)
 `mountTable(el, { act, emote, sfx, settings }) → { update(room), destroy() }`. La colocación se **calcula** con el ancho, el alto, cuánta gente hay y cuántas cartas se tienen. Tres formas: tumbada (alto < 520 y más ancha que alta), ancha (≥ 1000) y vertical (lo demás). La mesa no se desplaza en ningún tamaño.
@@ -656,27 +660,31 @@ Espera: «Invitar a un amigo» en grande y el código enorme, a la vista sin baj
 - **Centro**: mazo y montón. Se roba tocando el mazo; cuando no hay otra cosa que hacer, brilla. La mesa cambia de color con el color que manda, y debajo del montón lo dice una chapa con su forma y su nombre.
 - **Sentido**: flechas quietas alrededor de las pilas y una luz que da la vuelta.
 - **Sitios**: en el sentido de las agujas, yo abajo; «el siguiente» de salida es el de mi izquierda. Cada uno: dorsos (hasta 7), cara, nombre y **cuántas le quedan**.
+  En la mesa ancha, la placa llega a 2,8 veces la cara para que quepa el nombre. Con más de cinco personas, si mi mano va en dos filas, el arco se abre a 250 grados. A la derecha, el de más arriba va delante (`--z`, en `sitios.js`), para que se vea el nombre de todos.
+- **Con teclado**, al echar una carta el foco pasa a la de al lado.
 - **A quién le toca** se ve sin leer y sin distinguir colores: por tamaño, sitio y forma.
-  - **Le toca a otra persona**: su cara crece y lleva el aro que se gasta y, bajo el nombre, la etiqueta «Le toca»; un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`, en `colocar.js`: no tapa su cara ni enseña media punta si hay una pila delante). Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas, y sobre ellas hay un velo. Las que se pueden dejar elegidas, y la elegida, no lo llevan.
-  - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s, entre las pilas y mi franja, sin tapar nada ni recoger toques; la franja entera se enciende, con la barra del tiempo, y sale luz de detrás de mi mano; el haz apunta hacia mí. Si hay cartel de lo que ha pasado («+2 para Leo»), va primero, y el mío detrás; si ese ya dice «Te toca», basta con él. Se quita al jugar. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
+  - **Le toca a otra persona**: su cara crece, con el aro que se gasta alrededor, y su placa lleva la etiqueta «Le toca»: encima del nombre o, si hay ancho, en el mismo renglón, para no llegar a las pilas. Lo que sube la cara, lo que baja la placa y su ancho salen de `layout()` (`seats[i].turn`): nada se sale de la pantalla ni pisa pilas, chapas ni franja. Un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`); si no hay sitio para la punta, no se pinta. Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas (con «¿Y tú?», dentro de ese botón), y sobre ellas hay un velo. Las que se pueden dejar elegidas llevan medio, y la elegida, ninguno.
+  - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s. En tableta y ordenador, en la mesa, entre las pilas y mi franja; en un móvil (o si ahí no llega a 30 px) lo dice **la franja**, a su tamaño, y luego deja paso a la instrucción. Nunca tapa nada ni recoge toques. La franja entera se enciende, con la barra del tiempo, sale luz de detrás de mi mano y el haz apunta hacia mí. El cartel de lo que ha pasado («+2 para Leo») va en la mesa: en un móvil, a la vez; en los demás, primero ese y luego el mío, y si ya dice «Te toca» basta con él. Se quita al jugar, y no se gasta sin verse: si pasa algo suelto («Vega: ¡Última!») vuelve a salir detrás, y con un panel delante o la página escondida espera a que se pueda ver. También sale al volver de un corte en otro turno mío. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
+  - **En cuanto juego** deja de tocarme: lo que quedara por moverse de antes se corta (`soon()`, en `animar.js`), y la mesa cambia en cuanto cae mi carta.
   - **Voy después**: la franja lo dice en una chapa clara, «Después vas tú». Con dos personas no se pone: es siempre así.
-  - **En el cálculo**, le toca a quien calcula; en la duda del +4, a quien decide. En pausa y entre rondas, a nadie: ni haz, ni etiqueta, ni velo sobre los demás. Mirando es igual, sin mi cara.
+  - **El dorado es solo para «ahora»**: la placa y el aro de quien juega, mi franja y mi aviso. Lo de «luego» («¿Y tú?», su panel, «Elegida» mientras espero) va en blanco o lavanda; «¡Te pillé!», en morado; «Echarla», en verde; «¡Última!», en rojo, y el cartel del amarillo, oscuro con la letra amarilla.
+  - **En el cálculo**, le toca a quien calcula; en la duda del +4, a quien decide. En pausa y entre rondas, a nadie: ni haz, ni etiqueta, ni velo sobre los demás. Mirando es igual, sin mi cara. Mientras descanso, la franja habla de mí: sin la cara de nadie más.
 - **Mi mano**: por color y, dentro, por número; especiales al final y comodines a la derecha. Normal: abanico si asoman 44 px de cada carta (38 tumbada); si no, 2 o 3 filas. Con cálculo, **nunca se pisan**: 1 a 3 filas.
 - **Muchas cartas**: si con tres filas cada carta bajaría de 44 px de ancho (hacia las 20), las tres filas se deslizan de lado juntas, con flechas de 44 px a los lados, las que valen primero y «21 cartas» a la vista.
 - **Un toque echa la carta.** Las que no valen se ven apagadas pero se leen; tocadas, tiemblan un poco y dicen por qué.
 
 | Estado | Captura | Qué se ve |
 |---|---|---|
-| Mi turno | `20-` | «¡Te toca!» un momento; la franja encendida; las que valen suben y brillan; «Echa rojo o un 5» |
-| Turno ajeno | `21-` | su sitio destacado, con el haz y «Le toca»; su cara en la franja; mi mano, con un velo |
+| Mi turno | `20-` | «¡Te toca!» un momento (en un móvil, en la franja); la franja encendida; las que valen suben y brillan; «Echa rojo o un 5» |
+| Turno ajeno | `21-` | su sitio destacado, con «Le toca» y, si cabe, el haz; su cara en la franja; mi mano, con un velo |
 | Elegida por adelantado | `36-` | sube con la chapa «Elegida»; se cambia tocando otra |
 | Elegir color | `30-` | cuatro botones con forma, nombre y «Tienes 2». Con un +4 de farol, el aviso de §3.4 |
 | **¿Te crees el +4?** | `38-` | la carta, el color de antes, y «Me lo creo» / «¡No me lo creo!» **con dibujo**: «4 cartas → mi cara»; una lupa con «4 → Hugo» y «6 → mi cara». Los demás: «Leo se lo piensa…» |
 | No tengo | `31-` | la franja encendida, mano apagada y mazo brillando |
-| Robada que vale | `32-` | «Echarla» · «Me la quedo» |
+| Robada que vale | `32-` | «Echarla», en verde · «Me la quedo» |
 | Me quedan dos | `33-` | botón rojo grande «¡Última!» |
 | Cambio de sentido · +2 | `34-` `35-` | cartel corto y flechas; cartas que vuelan y «Pierde turno» |
-| Pillar | `37-` | «¡Te pillé!» encima de la placa de quien tiene una y no lleva la etiqueta |
+| Pillar | `37-` | «¡Te pillé!» encima de la placa de quien tiene una y no lleva la etiqueta; si es quien juega, a un lado o debajo, sin tapar «Le toca» |
 | **A solas** | `39-` | «Leo no está. ¿Le esperas?», con la mesa en pausa |
 | Calcular | `40-` | operación, casilla, teclado y barra de tiempo |
 | Calcular la penúltima | `43-` `44-` | lo mismo, con «¡Última!» dentro del panel; al acertar, se quita el teclado y el botón **sigue** |
@@ -708,7 +716,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos
 
 - **La mesa se pinta ya con el estado nuevo**; lo que vuela es una copia en una capa aparte. Si se pierde un fotograma o se cambia de pestaña, la mesa está bien.
 - **Cada carta se crea una vez y se recoloca.** Prohibido copiar el repintado entero de la maqueta: medido con el procesador frenado cuatro veces, 33-50 ms por fotograma y tirones de hasta 417. Los dorsos, como imagen guardada una vez por reverso (con `<use>`, cada copia clonaba unas 200 piezas). Solo se animan `transform` y `opacity`.
-- Una instantánea que llega mientras algo vuela se pone en cola de una: si llega otra, la anterior se pinta sin animar.
+- Una instantánea que llega mientras algo vuela se pone en cola de una: si llega otra, la anterior se pinta sin animar. En cuanto juego, la espera se acorta a lo que tarda en caer mi carta.
 - Nada que se reutilice se deja escondido con `fill: both`: las salidas se hacen con una clase que se quita (lección de El Gran Viaje).
 - Sonidos (`audio/clasicos.js`, sintetizados como los demás): roce al repartir y robar, golpe suave al caer, uno por especial, campana en «¡Última!» y «¡Última vuelta!». Fallar no suena mal. Respetan los ajustes de siempre.
 - Una jugada que llega tarde de verdad (`stale`): la carta vuelve a la mano en 200 ms, sin cartel ni sonido.
@@ -719,7 +727,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos
 
 - **Color**: nunca solo. Forma en cada carta, chapa con forma y nombre («Rojo»), botones con forma. Prueba: toda la partida se entiende en blanco y negro.
 - **Teclado**: la mano es un grupo con foco que se mueve (← → entre cartas, ↑ ↓ entre filas, Inicio y Fin); Intro echa; **R** roba; **U** «¡Última!»; **P** «¡Te pillé!» (si hay varias, abre la lista); Esc cierra un panel que se pueda cerrar. Calcular: cifras, Retroceso e Intro. Todo lo que se hace con el dedo se hace así. Las letras no actúan si se está escribiendo.
-- **Lector de pantalla**: un solo aviso en voz cada vez (`aria-live="polite"`), y lo mío con `assertive`: «Te toca. En la mesa, 5 rojo. Puedes echar 3». Cada carta: «7 rojo, operación 7 por 8, vale» o «…, no vale: tiene que ser de color rojo o tener un 5». Los signos se dicen con palabras («por», «entre», «la mitad de»). Los sitios: «Leo, 5 cartas, descansando». El dibujo de la mesa, escondido al lector.
+- **Lector de pantalla**: un solo aviso en voz cada vez (`aria-live="polite"`), y lo mío con `assertive`: «Te toca. En la mesa, 5 rojo. Puedes echar 3». Nada se dice dos veces: tras cazar un farol, el robo y que me toca van una sola vez, y el «¡Te toca!» grande no se lee. Cada carta: «7 rojo, operación 7 por 8, vale» o «…, no vale: tiene que ser de color rojo o tener un 5». Los signos se dicen con palabras («por», «entre», «la mitad de»). Los sitios: «Leo, 5 cartas, descansando». El dibujo de la mesa, escondido al lector.
 - **Foco**: al abrir un panel va a él y se queda dentro; al cerrarse vuelve a la mano. Nunca se pierde al llegar una instantánea.
 - **Letra grande y dislexia**: con sus ajustes, a 360 px, nada se corta ni se sale; si no cabe, las cartas pasan a más filas antes que achicar la letra. **Contraste alto**: borde de 3 px en las que valen, y no solo brillo.
 - **Menos movimiento**: no vuela nada; lo que cambia se funde o cambia de golpe. La partida llega al final igual.
@@ -796,7 +804,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`; «Dibuja y adivina», con `'15'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.
@@ -827,7 +835,7 @@ Antes de tocar un archivo que ya existe se lee su cabecera: dice qué hace y qu�
 | **B · Cartas** (reglas) | `shared/clasicos/{cartas,calculo}.js`; `tables-lib/games/cards.js`; sus pruebas | sin servidor: miles de partidas con semilla, 108 cartas siempre, nada ajeno en ninguna vista, igual tras JSON |
 | **C · Datos y profe** | `migrations/565_classics.js`; `services/classics.js`; `services/groupCalc.js` (lo del profe); `routes/classics.js`; `routes/groups.js` (cálculo); `services/{events,guides,achievements,stats,users,accountData,profile}.js`; `data/achievements.js`; `lib/dbCopy.js`; `shared/catalog.js` (marcos y títulos) y su dibujo en `art/avatars.js`; vistas `panel-profe.js`, `logros.js`, `mis-clases/profe-cuentas.js` y su enganche en `profe-seguimiento.js` y `profe-ficha.js` | llamando a `settle` y `noteCalc` con mesas inventadas |
 | **D · Portal y espera** (cliente) | `views/clasicos.js`, `clasicos-crear.js`, `clasicos-cola.js`, `clasicos-mias.js`, `clasicos-sala.js` (armazón), `clasicos-sala/{espera,final}.js`; `online/{tables-client,clasicos-global}.js`; `art/clasicos/{rotulo,portada,reversos}.js`; `css/views/clasicos*.css` menos la mesa; portal, rutas, `unirse.js`, `views/inicio/comun.js` (puntos rojos), Perfil, Ayuda y Privacidad; `public/dev/clasicos.html` | con los ejemplos, sin servidor |
-| **E · La mesa** (cliente) | `clasicos-sala/{mesa,colocar,mano,paneles,teclado,ultima,animar,voz,tutorial,repasar}.js`; `art/clasicos/{cartas,mesa}.js`; `audio/clasicos.js`; `css/views/clasicos-mesa.css`; `public/dev/clasicos-mesa.html` | con los ejemplos y una «cinta» de 60 instantáneas seguidas que se reproduce como una partida |
+| **E · La mesa** (cliente) | `clasicos-sala/{mesa,colocar,turno,mano,paneles,teclado,ultima,animar,voz,tutorial,repasar}.js`; `art/clasicos/{cartas,mesa}.js`; `audio/clasicos.js`; `css/views/clasicos-mesa.css`; `public/dev/clasicos-mesa.html` | con los ejemplos y una «cinta» de 60 instantáneas seguidas que se reproduce como una partida |
 
 **Lo que se dan unos a otros**
 - C → A: `services.classics.settle({ gameId, game, variant, endedAt, durationMs, reason, winners, people: [{ userId, seat, acts, left, leftCards, points, calc, counts }], table: [{ userId, acts }] }) → Map(userId → { paid, rewards })`; `noteCalc`, `noteSide`, `trackOf(userId, grade)`, `saveTrack`, `againOf(userId)`, `backOf(userId)`. `gameId` es al azar, uno por partida (la revancha, otro), y se guarda con la mesa. `settle` se puede llamar con **una** persona cuando se va a mitad y con el resto al acabar: dos veces con la misma persona y el mismo `gameId` no paga dos veces.
@@ -877,7 +885,7 @@ Contrato con los ejemplos · los 33, en los cinco tamaños, sin desbordes, con d
 Cuatro personas, cada una en su aparato, entran con un código, juegan una normal y una con cálculo, usan el +4, pillan a alguien, a una se le va internet y vuelve, dan a «¡Otra!», y nadie ha tenido que preguntar qué hacer.
 
 ## 18. Segunda versión
-1. **El profe reparte la clase en mesas de 4** con un botón, lo ve todo en su pantalla y puede parar o acabar (`batch` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
+1. **El profe reparte la clase en mesas de 4** (hecho en «Dibuja y adivina», docs/DIBUJA.md §8; falta en las cartas) con un botón, lo ve todo en su pantalla y puede parar o acabar (`byTeacher` y `reserved` ya están). `POST /api/groups/:id/tables`; 25 alumnos: 4+4+4+4+3+3+3.
 2. **Que el profe elija el nivel de cálculo de cada cual**, y que quede fijo.
 3. Ajedrez (§19). 4. Acabados «Lisa» y «Noche» de la baraja, y tapetes. 5. Por parejas, de cuatro. 6. Descargar el cálculo de la clase. 7. Deberes de cálculo («20 operaciones de la tabla del 7»). 8. Solo, contra la máquina, para practicar sin nadie. 9. Mandar a un amigo «las que se me resisten». 10. Al bajar de peldaño, hacer más fácil una de las cartas viejas de la mano: hay que medirlo antes, porque cambia una carta que ya se estaba pensando.
 
@@ -886,7 +894,7 @@ Cada uno, **igual que el de verdad**, y al lado, si tiene sentido, su versión p
 
 | Juego | Qué usa de la base | Lo que tendría de educativo |
 |---|---|---|
-| **Ajedrez** (el siguiente) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
+| **Ajedrez** (hecho) | 2 asientos, reloj por persona o sin él, todo a la vista, rendirse y tablas, colores cambiados, gente mirando. Reglas completas: enroque, al paso, coronación, y tablas por ahogado, triple repetición, 50 jugadas y material insuficiente | pensar antes de mover; «mate en uno», «¿qué pieza está en peligro?», coordenadas (e4) |
 | **Parchís** | 2-4, dado en el servidor, tirar y mover | contar y sumar saltos; con cálculo: la ficha avanza si resuelves la suma del dado |
 | **Oca** | 2-6, dado | para 1.º: contar, números hasta el 63; casillas con pregunta |
 | **Dominó** | 2-4, fichas escondidas como las cartas | equivalencias: fracciones y dibujos, operación y resultado, palabra y traducción |
@@ -994,3 +1002,18 @@ Fácil · normal · la que cuesta, tal como sale en la carta. Sacado de `calculo
 | **7** | 67 + 74 · 270 + 270 · 267 + 199 | 120 − 47 · 200 − 77 · 487 − 198 | 50 × 7 · 27 × 6 · 70 × 60 | 350 : 7 · 105 : 7 · 630 : 70 | doble 97 · mitad 170 · doble 327 | 7 + 4 × 3 · (7 + 4) × 4 · 28 : 7 + 15 |
 | **8** | 68 + 73 · 280 + 270 · 268 + 199 | 120 − 48 · 200 − 78 · 488 − 198 | 50 × 8 · 28 × 6 · 80 × 60 | 400 : 8 · 120 : 8 · 720 : 80 | doble 98 · mitad 180 · doble 358 | 8 + 4 × 3 · (8 + 4) × 4 · 32 : 8 + 15 |
 | **9** | 69 + 71 · 290 + 270 · 269 + 199 | 120 − 49 · 200 − 79 · 489 − 198 | 50 × 9 · 29 × 6 · 90 × 60 | 450 : 9 · 135 : 9 · 810 : 90 | doble 99 · mitad 190 · doble 329 | 9 + 4 × 3 · (9 + 4) × 4 · 36 : 9 + 15 |
+
+## 21. Mesas de torneo (`batch`), para el torneo de ajedrez
+
+El torneo de ajedrez (`docs/TORNEO-AJEDREZ.md` §7.1) juega cada partida en una mesa de las de siempre, creada por lotes. Todo lo nuevo va detrás de `room.batch`: sin él, una mesa hace exactamente lo de antes.
+
+`ctx.services.tableRooms`, solo para mesas con `batch`:
+- `batches`: Map lote → `{ ended(room, { reason, won: 'w'|'b'|'draw', moves, bank, gameId }), moved(room), broken(room), tables?: n }`. El lote tiene que estar en el Map antes de `startBatch`; `tables` reserva sitio (cuenta como ocupado aunque la mesa aún no exista) y `batchFits(n)` dice si caben `n` más.
+- `startBatch({ batch, game: 'chess', config: { time, help? }, users: [blancas, negras], resume: null | { moves, bank: [ms, ms], acts: [n, n], playedMs, gameId, asked }, paused? })` → `{ code }`. Lanza `validation`, `already_in_room` (alguna de las dos personas está jugando otra mesa), `tables_full` o `server_restarting`.
+- `batchPause(code)` · `batchResume(code)` · `batchTime(code, ms)` · `batchEnd(code, 'w'|'b'|'draw')` → `true` si ha hecho algo. `batchTake(code)` → lo que pide `resume`, y cierra la mesa sin resultado ni pago; `batchPeek(code)` → lo mismo, sin cerrarla.
+- `glance(code)` → `{ b, t, l, c: [ms, ms], k, p, f? }` para los tableros en pequeño. `f: true` mientras dura el minuto aparte de la primera jugada (su reloj aún no corre).
+- `timings.batchFinishedMs` (15 s): lo que sigue abierta una mesa de lote ya acabada.
+
+En `tb_room` de una mesa de lote: `batch: true`, `host: null`, `pausedBy: 'host' | null`, `alone: null`, `state.can.later: false`, y `clock.kind: 'first'` solo en la primera jugada de la partida (60 s aparte; luego corre su reloj). `final.reason` puede ser `host` u `hostDraw`. En `tb_session.table`, `batch: true`.
+Una mesa de lote: no se encuentra por su código (`tb_join` y `tb_watch` de otra persona, `room_not_found`), no la guarda `restart.js`, `close()` ni la paga ni la apunta como `alone`, y rendirse o irse da siempre la victoria a la otra persona, también con 0 jugadas. **Una pestaña anterior (sin `?ajedrez=1`) no la recibe**: su `tb_session.table` va `null` y `tb_resume` y `tb_join` contestan `client_outdated`.
+`tests/clasicos-forma.js` no conoce estos campos: una mesa de torneo se valida con `tests/torneo-ajedrez-forma.js`.

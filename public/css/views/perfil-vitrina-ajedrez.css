@@ -1,0 +1,23 @@
+/* TriviGalaxia — «Mi vitrina»: las medallas de los torneos de ajedrez (views/perfil/vitrina.js, docs/TORNEO-AJEDREZ.md §12). La Copa de Ajedrez va en la
+   balda con las demás copas y usa lo de perfil-vitrina.css; esto es solo lo de debajo. Prefijo .perfil-vit, como aquella. */
+.perfil-vit__medallas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem .6rem; }
+.perfil-vit__medalla { min-width: 0; display: flex; align-items: center; gap: .55rem; padding: .45rem .7rem .45rem .45rem; border-radius: var(--r-lg); outline: none;
+  background: linear-gradient(180deg, #2E2A80, #1A1C5C); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), 0 .25rem 0 #10123F; }
+.perfil-vit__medalla:focus-visible { box-shadow: var(--focus-ring); }
+.perfil-vit__metal { flex: none; width: 3.1rem; }
+.perfil-vit__metal > svg { display: block; width: 100%; height: auto; }
+.perfil-vit__de { min-width: 0; display: grid; gap: .05rem; }
+.perfil-vit__de > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perfil-vit__de b { font: 600 1rem/1.25rem var(--font-display); color: #fff; }
+.perfil-vit__de small { font: 700 .86rem/1.15rem var(--font-body); color: #C9CCF5; }
+
+@media (min-width: 44rem) {
+  .perfil-vit__medallas { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); gap: .8rem; }
+  .perfil-vit__metal { width: 3.5rem; }
+}
+@media (max-width: 30rem) {
+  .perfil-vit__medallas { grid-template-columns: minmax(0, 1fr); }
+  html.large-text .perfil-vit__de > *, html.dyslexia .perfil-vit__de > * { white-space: normal; overflow-wrap: anywhere; }
+}
+.high-contrast .perfil-vit__medalla { background: #05071F; box-shadow: inset 0 0 0 2px #fff; }
+.high-contrast .perfil-vit__de small { color: #fff; }

@@ -35,7 +35,7 @@ import { guideNews } from '/js/online/guide-news.js';
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 /** Los planetas que estrena esta versión: salen los primeros de su grupo y con su cinta, hasta que son suyos. Se cambia al añadir otros. */
-const NUEVOS = ['relojes', 'dinero'];
+const NUEVOS = ['laboratorio', 'monumentos'];
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
 const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // docs/GUIAS.md: siempre «el guía Tuerca», que hay un avatar con ese nombre
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
@@ -364,7 +364,7 @@ export default async function tienda(ctx) {
     if (a.regla?.type === 'achievement') return progresoLogro(a.regla.value);
     return null;
   }
-  const unidad = (a) => ({ level: 'nivel', stars: 'estrellas', streak: 'días seguidos', league: 'trofeos' }[a.regla?.type] ?? '');
+  const unidad = (a) => ({ level: 'nivel', stars: 'estrellas', streak: 'días', league: 'trofeos' }[a.regla?.type] ?? '');
 
   /** Precio de algo: en los paquetes de profe, 0 monedas es «Gratis». */
   const precio = (a, o = {}) => (a.price.amount === 0 ? h('span.tienda-free', 'Gratis') : Price({ kind: MONEDA[a.price.currency].kind, amount: a.price.amount, ...o }));
@@ -613,7 +613,7 @@ export default async function tienda(ctx) {
       h('span.tienda-way__go', { aria: { hidden: 'true' } }, icon('flecha-derecha', { size: null, mono: true })));
     const vias = m0.kind === 'gem'
       ? [
-        via({ href: '#/recompensa-diaria', icon: 'calendario', title: 'Recompensa diaria', text: 'Entra cada día: hay gemas en el camino.' }),
+        via({ href: '#/recompensa-diaria', icon: 'calendario', title: 'Recompensa diaria', text: 'Cada día que entras, un premio más: en el camino hay gemas.' }),
         via({ href: RUTA_CAMINO ? `#${RUTA_CAMINO}?volver=/tienda` : '#/jugar', icon: 'flecha-arriba', title: 'Sube de nivel', text: 'Cada nivel nuevo trae gemas y un premio. ¡Míralos en el Camino!' }),
         via({ href: '#/aventura', icon: 'aventura', title: 'Campaña', text: `Vence a un jefe por primera vez: ${plural(ECONOMY.gemsBossFirstWin, 'gema', 'gemas')}.` }),
       ]

@@ -71,29 +71,25 @@ test('avisos de /api/me: cada área aporta los suyos con ctx.registry.addMeNotic
   assert.deepEqual(res.body.notices, { chests: 0, levelNews: null, dailyReward: true, missions: 3, roto: null, vacio: null });
 });
 
-test('primer /api/me de un día nuevo: newDay con la racha y lo desbloqueado', async (t) => {
+test('primer /api/me de un día nuevo: newDay con los días que ha venido y lo desbloqueado', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
   srv.setNow('2026-05-04T08:00:00Z');
   const { client } = await srv.registerUser();
   srv.advanceDays(1);
   const res = await client.get('/api/me');
-  assert.equal(res.body.newDay.streak, 2);
-  assert.equal(res.body.newDay.previousStreak, 1);
-  assert.equal(res.body.newDay.shieldUsed, false);
-  assert.equal(res.body.newDay.streakLost, false);
-  assert.deepEqual(res.body.newDay.rewards.packs, ['racha'], 'la racha de 2 días desbloquea su planeta');
+  assert.deepEqual({ ...res.body.newDay, rewards: null }, { streak: 2, previousStreak: 1, shieldUsed: false, streakLost: false, rewards: null });
+  assert.deepEqual(res.body.newDay.rewards.packs, ['racha'], 'venir dos días desbloquea su planeta');
   assert.deepEqual(res.body.user.streak, { current: 2, best: 2, lastDay: '2026-05-05', shieldAvailable: true });
   assert.ok(res.body.user.ownedPacks.includes('racha'));
   assert.equal((await client.get('/api/me')).body.newDay, null, 'solo la primera vez del día');
-  srv.advanceDays(2);
-  const shielded = (await client.get('/api/me')).body;
-  assert.deepEqual([shielded.newDay.streak, shielded.newDay.shieldUsed], [3, true]);
-  assert.equal(shielded.user.streak.shieldAvailable, false);
-  srv.advanceDays(5);
-  const lost = (await client.get('/api/me')).body;
-  assert.deepEqual([lost.newDay.streak, lost.newDay.streakLost, lost.user.streak.best], [1, true, 3]);
-  assert.equal(lost.day, gameDay(srv.ctx.now()));
+  for (const [gap, days] of [[2, 3], [7, 4], [28, 5]]) {
+    srv.advanceDays(gap);
+    const { newDay, user, day } = (await client.get('/api/me')).body;
+    assert.deepEqual([newDay.streak, newDay.previousStreak, newDay.shieldUsed, newDay.streakLost], [days, days - 1, false, false], `${gap} días después`);
+    assert.deepEqual(user.streak, { current: days, best: days, lastDay: day, shieldAvailable: true });
+    assert.equal(day, gameDay(srv.ctx.now()));
+  }
 });
 
 test('PATCH /api/me/settings: mezcla parcial con lista blanca', async (t) => {

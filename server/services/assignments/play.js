@@ -6,7 +6,6 @@
 import { ASSIGNMENTS, charsOf, isBlind, isFast } from '../../../shared/assignments.js';
 import { DIFFICULTIES, ECONOMY, gradeToDifficulty } from '../../../shared/constants.js';
 import { clueLevel } from '../../../shared/crosswords.js';
-import { trick } from '../../../shared/clasicos/calculo.js';
 import { parseJson } from '../../db/index.js';
 import { addDays, gameDay } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
@@ -15,7 +14,7 @@ import { createRng } from '../../lib/rng.js';
 import { createAttempts } from '../groups/attempts.js';
 import { emptyRewards, mergeRewards } from '../rewards.js';
 import { SOLO_RULES } from '../solo/rules.js';
-import { NOT_FOUND_MESSAGE, REACHABLE_SQL, reasonError } from './common.js';
+import { calcTrick, NOT_FOUND_MESSAGE, REACHABLE_SQL, reasonError } from './common.js';
 
 export const CALC_PACK = 'calculo';
 const XP_KEY = 'homework:xp';                    // en sus datos: { day, xp }, la experiencia ganada hoy en estos deberes
@@ -23,7 +22,7 @@ const XP_KEY = 'homework:xp';                    // en sus datos: { day, xp }, l
 const tierOf = (grade) => Math.floor((Math.min(6, Math.max(1, grade)) - 1) / 2);
 
 /** Una cuenta como pregunta de escribir un número. El id lleva la POSICIÓN: 7 × 8 y 8 × 7 tienen la misma clave y son dos preguntas. */
-export const calcQuestion = (id, op, pay) => ({ id, packId: CALC_PACK, d: pay, t: 'write', kind: 'number', q: op.text, a: String(op.result), x: trick(op), op });
+export const calcQuestion = (id, op, pay) => ({ id, packId: CALC_PACK, d: pay, t: 'write', kind: 'number', q: op.text, a: String(op.result), x: calcTrick(op), op });
 
 /** Playing (§7.3): por dónde va. Va en `game.assignment` y, en el crucigrama, en `assignment`. */
 export const playingView = ({ assignmentId, taskId, title, label, stop, pos, stops }, { answered, total, review = null }) => ({ id: assignmentId, taskId, title, label, kind: stop, pos, stops, answered, total, review });

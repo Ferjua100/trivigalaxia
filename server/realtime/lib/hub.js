@@ -693,6 +693,7 @@ export function createHub(ctx) {
     ctx.services.boardRooms?.permissionChanged(userId);
     ctx.services.tableRooms?.permissionChanged(userId);
     ctx.services.tournaments?.permissionChanged(userId);
+    ctx.services.chessTournaments?.permissionChanged(userId);
   };
 
   /**

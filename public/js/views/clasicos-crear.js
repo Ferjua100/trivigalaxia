@@ -1,6 +1,6 @@
 // Clásicos · CREAR PARTIDA · #/clasicos/cartas/crear (contrato: docs/CLASICOS.md §3.8 y §10.3)
 //
-// La de La Última Carta; la del ajedrez (#/clasicos/ajedrez/crear) es ajedrez/crear.js, y se abre desde aquí.
+// La de La Última Carta. La del ajedrez (#/clasicos/ajedrez/crear) es ajedrez/crear.js y la de Dibuja y adivina (#/clasicos/dibuja/crear), dibuja/crear.js: se abren desde aquí.
 // Las opciones están en clasicos-sala/opciones.js, que también las enseña en «Cambiar». Se recuerda lo último que se eligió en este aparato.
 import { h, mount } from '/js/core/dom.js';
 import { Button } from '/js/ui/index.js';
@@ -17,6 +17,7 @@ export default async function view(ctx) {
   const game = gameBySlug(ctx.params.juego)?.id;
   if (!game) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
   if (game === 'chess') return (await import('./ajedrez/crear.js')).default(ctx);
+  if (game === 'draw') return (await import('./dibuja/crear.js')).default(ctx);
   const isOn = () => control.modeOn(CLASSICS_MODE) && control.modeOn(CLASSIC_GAMES[GAME].mode);
   await claCss();
   ctx.setTitle('Crear partida');
@@ -41,7 +42,7 @@ export default async function view(ctx) {
     if (off) mount(body, RestingState(ctx, control.modeOn(CLASSICS_MODE) ? { title: 'La Última Carta está descansando', text: 'Tu profe la ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/clasicos' })] }
       : { title: 'Los clásicos están descansando', text: 'Tu profe los ha apagado por ahora. ¡Hay más juegos!', actions: [Button({ label: 'Ver a qué jugar', icon: 'jugar', href: '#/juegos' })] }));
     else if (online === 'off') mount(body, RestingState(ctx, { title: 'Ahora no puedes jugar en línea', text: ERRORS.online_off, actions: leave() }));
-    else { mount(body, options.el); mount(foot, people, go, ask); paint(); }
+    else { mount(body, options.el); mount(foot, people, h('div.cla-pie__b', go, ask)); paint(); }
   }
   render();
   let was = isOn();

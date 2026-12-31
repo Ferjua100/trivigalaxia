@@ -19,7 +19,7 @@ const FORMAS = {
   welcome: () => ({ icon: 'regalo', text: 'Termina tu primer crucigrama' }),
   bar: (w) => ({ icon: 'mochila', text: w.left === 1 ? 'Termina 1 crucigrama más' : `Termina ${w.left} crucigramas más` }),
   daily: (w) => ({ icon: 'calendario', text: w.done ? 'Esta semana ya la has ganado con el del día' : 'Haz el crucigrama de hoy', href: '#/crucigramas/diario' }),
-  streak: (w) => ({ icon: 'racha', text: w.left === 1 ? 'Haz el del día: 1 día más y premio de racha' : `Haz el del día ${w.left} días seguidos más`, href: '#/crucigramas/diario' }),
+  streak: (w) => ({ icon: 'cofre-plata', text: `Haz ${w.left === 1 ? 'un crucigrama del día más' : `${w.left} crucigramas del día`} y te llevas también un cofre`, href: '#/crucigramas/diario' }),
   secret: (w) => ({ icon: 'estrella', text: w.done ? 'Esta semana ya la has ganado por adivinar' : 'Adivina la palabra secreta antes de destaparla' }),
   zone: (w) => ({ icon: 'bandera', text: `Completa «${mapInfo(w.map)?.zones[w.zone - 1] ?? 'una zona'}»: ${faltan(w.left, 'nivel', 'niveles')}`, href: `#/crucigramas/mapas/${w.map}` }),
   map: (w) => ({ icon: 'trofeo', text: `Completa el mapa «${mapInfo(w.map)?.name ?? ''}»: ${faltan(w.left, 'nivel', 'niveles')}`, href: `#/crucigramas/mapas/${w.map}` }),

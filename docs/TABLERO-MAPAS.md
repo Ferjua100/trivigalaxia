@@ -64,7 +64,7 @@ descripción y el artículo se escriben **una sola vez**, en los datos del mapa.
 | `public/css/tablero.css` | Estilos comunes y los del mapa estelar. | No |
 | `public/dev/tablero.html` + `tablero.js` | Demo jugable: `?mapa=estelar\|solar\|juguete` va directo a ese mapa, `?semilla=N` fija el azar. Sin `?mapa=`, antes va la elección de mapa (ver «Elegir mapa»). | No |
 | `public/dev/tablero-mapas.html` + `tablero-mapas.js` | Los mapas uno al lado de otro: miniatura a 160 px, enlace a su sorpresa, **comprobación del contrato** (`checkSpec` con 3, 4 y 6 planetas, apaisado y de pie) y nodos. Deja el resultado en `globalThis.__tableroMapas`. | No |
-| `public/dev/tablero-sorpresas.html` + `tablero-sorpresas.js` | Las tres sorpresas con un botón para verlas, saltarlas y pararlas: `?mapa=`, `?planetas=3\|4\|6`, `?jugadores=2..6`, `?pie=1`, `?calma=1`, `?casillas=`, `?giro=0-7`, `?tren=`… | No |
+| `public/dev/tablero-sorpresas.html` + `tablero-sorpresas.js` | Las tres sorpresas con un botón para verlas, saltarlas y pararlas: `?mapa=`, `?planetas=3\|4\|6`, `?jugadores=2..6`, `?pie=1`, `?calma=1`, `?casillas=`, `?giro=0-7` y, para el tren, `?palanca=derecha`, `?jugado=` (cuántos han jugado ya), `?ultima=1`… | No |
 
 Si a un mapa le falta algo de lo común (otra marca de remolino, un gancho nuevo), **no se parchea el núcleo desde el mapa**:
 se pide. Así dos mapas se pueden hacer a la vez sin pisarse.
@@ -141,7 +141,7 @@ apaisado y 1,07 de pie): el núcleo la usa para el tamaño de las pistas, el dad
 | `pack` | El planeta, en `'planet'` y `'station'` (uno de los de la partida). |
 | `pair`, `mate` | En `'worm'`: la pareja (`'a'`, `'b'` o `'c'`: color, marca y nombre son comunes, ver `WORM_COLORS`, `WORM_NAMES`, `wormMark`) y el id del remolino por el que se sale. |
 
-**`spec(layout, packs)`** reparte la partida. `packs` son 3, 4 o 6 planetas **cualesquiera** de los 26, ya pasados por
+**`spec(layout, packs)`** reparte la partida. `packs` son 3, 4 o 6 planetas **cualesquiera** de los 28, ya pasados por
 `tripPacks()` (cada uno con `id`, `name`, `style`, tres `colors` y su `seal`). Devuelve `{ ...layout, packs, stations, … }`:
 
 | Campo | Qué es |
@@ -252,7 +252,7 @@ contraste, «texto grande») y la limpieza al salir (`board.destroy()`, `camera.
   ninguna en el lienzo fijo.
 - Cinco disposiciones: 1366×768, 1920×1080, 820×1180, 390×844 y 360×640, y 844×390.
 - Sin errores de consola, tampoco con `node tools/dev-static.mjs <puerto> --strict-csp`.
-- Vale para 3, 4 o 6 planetas cualesquiera de los 26 (nombres largos, estilos repetidos, planetas sin colores).
+- Vale para 3, 4 o 6 planetas cualesquiera de los 28 (nombres largos, estilos repetidos, planetas sin colores).
 - Nada del aspecto de ningún juego de mesa comercial (ni rueda con radios, ni porciones que se encajan, ni sus colores).
 - Los otros mapas no cambian: sus capturas de referencia siguen saliendo idénticas.
 
@@ -430,8 +430,8 @@ por tirada (dado, elegir, mover) y 18 s por pregunta; volver a intentarlo son so
 **Los tres mapas duran parecido**, salvo el solar a 3 emblemas, que es de un 18 a un 23 % más corto que el estelar.
 
 **Ventaja de salir primero.** Gana quien acierta antes la pregunta final, sin completar la ronda. Con 4 jugadores el primero gana un 27 % de las veces y el
-último, un 23 % (lo justo: 25 %); con 6, un 19 % y un 15 % (lo justo: 16,7 %). Es pequeña; si se quiere quitar, se completa la ronda y se
-desempata por puntos. **Sin decidir.**
+último, un 23 % (lo justo: 25 %); con 6, un 19 % y un 15 % (lo justo: 16,7 %). Es pequeña; se quitó completando la ronda: si llegan
+varios, ganan juntos (docs/TABLERO-ONLINE.md §1).
 
 **Lo que se miró y no se hizo** (con las reglas de antes): dar otra tirada al acertar no acorta la partida (menos turnos, pero más largos); tres cometas más casi no
 se notan; y ganar el emblema también desde las casillas vecinas la dejaba parecida a poder pararse, con una regla más que explicar.
@@ -457,11 +457,80 @@ Hecho (datos, aspecto, estilos y miniatura). Archivos: `public/js/art/tablero/ma
   Así casi siempre hay dos destinos justos, como en el mapa estelar, y cuatro solo desde el cruce; las paradas en estaciones suman (seis como mucho). La ayuda del mapa lo explica
   (`legend`, con el icono `'hub'`).
 - **Duración.** Ver «Cuánto dura una partida»: entre igual y un 12 % menos que el estelar.
+- **El tren** es su sorpresa: ver «El tren del circuito», aquí debajo.
 - **Al empezar**, 4 o más fichas se colocan en dos filas hacia el lazo del dado (`crowd`), para no tapar la Gran Estrella.
 - **Túneles.** Exporta `tunnelD()`: el arco entre dos peonzas salta por fuera del circuito, más alto cuanto más lejos.
 - **Peso.** Tablero recién pintado, sin fichas: de 1.256 a 1.347 nodos; miniatura, 31. En reposo, unas 36 animaciones
   en el tablero, solo `transform` y `opacity`, ninguna en el lienzo fijo; las coronas de las estaciones que ya ha ganado
   quien juega se paran.
+
+### El tren del circuito
+
+> **«Cada dos rondas, el tren recorre la vía encendida y lleva a cada uno a su próxima estación.»**
+> La palanca: **«Si pasas por el cruce, tú eliges qué vía se enciende.»**
+
+Cambiado el 27-dic-2026: el de antes salía después de cada turno, avanzaba 3 casillas y solo recogía a quien pillaba y le faltaba la próxima estación. No se
+entendía. Las reglas exactas son funciones puras en `shared/tablero/mecanicas.js` («Juguete: el tren»).
+
+- **Dos vías**, los dos lazos del ocho, que se juntan en el cruce. Hay siempre UNA encendida (`trip.train.lever`; al empezar, la izquierda). El tren espera en una
+  estación de esa vía, la 21 o la 6 (`TRAIN_HOME`; lo son con 3, 4 y 6 emblemas), y va siempre en el mismo sentido: 1 → 15 → cruce, o 16 → 30 → cruce.
+- **Sale cada dos rondas**, al acabar la 2, la 4, la 6… El número es `RULES.train.every`, y de él sale todo lo demás, también las frases; `trainRound(ronda)` dice en cuál sale el próximo. Da **una vuelta entera** (`trainPath()`, 16 pasos) y acaba donde empezó. Como sale de una estación y termina en ella, en
+  esa vuelta cabe el viaje de cualquiera, suba donde suba: no hay segundas vueltas ni nadie se queda a medias.
+- **Lleva a todo el que está en la vía encendida** hasta la estación que tiene delante (`trainStop()`), le falte ese emblema o no. No pregunta ni da nada: si le falta el emblema, en su próximo
+  turno se lo puede jugar sin tirar, como siempre que se empieza en una estación (`turnStart()`).
+- **La palanca** la mueve quien pasa por el cruce o cae en él (`crossesSwitch()`), nada más llegar y antes de su pregunta, viendo a quién se llevaría cada vía (`leverSides()`). Se pregunta siempre,
+  salvo en la última ronda; en una ronda en la que no sale el tren aún no se sabe a quién llevará, y los botones dicen por qué estaciones pasa cada vía (`leverWait()`). Vale la última que se ponga antes de que salga el tren.
+- **Billetes** (`trainRides()`): solo en la ronda en que sale. Los tienen quienes ya han jugado esta ronda y están en la vía encendida. A quien aún no ha tirado no se le pone: se va a mover.
+  Mientras alguien elige vía mandan los de `leverSides()`: esa persona puede estar de paso, en un remolino o un cometa. Quien ya ha saltado por un remolino lleva el de donde está.
+
+| Los bordes | Qué pasa |
+|---|---|
+| Está en el cruce | Es de las dos vías: lo lleva siempre, a la primera estación de la encendida |
+| Está en una estación, suya o no | Se queda |
+| Acaba de pasar una estación | A la siguiente de su vía; pasada la última, da la vuelta por el cruce hasta la primera **del mismo lazo** |
+| Varios en la misma casilla | Van juntos |
+| Descansa o se le ha caído la conexión | Lo lleva igual (como la órbita) y, si vuelve, sigue desde ahí. A quien se ha ido de la sala, no |
+| Tiene todos los emblemas | Sube como los demás, y la **puerta dorada** es también una parada: ahí se baja, y si ya está en ella se queda |
+| Está en la rampa dorada o en la Gran Estrella | Por ahí no pasa el tren |
+| Cae en un remolino | Cuenta la casilla a la que salta (`restsAt()`) |
+| Última ronda (alguien ha ganado o se ha acabado el reloj) | Ya no sale, como la órbita y la ballena. Quien pasa por el cruce no elige |
+| Al acabar la ronda toca también minijuego | Primero el tren, luego el minijuego |
+| Nadie en la vía encendida | Da la vuelta vacío, más deprisa |
+
+**Qué se ve** (`art/tablero/sorpresas/tren.js`; los dibujos, en `tren-piezas.js`). Con solo mirar el mapa se sabe qué vía está encendida, a quién llevará el tren, a dónde y cuándo sale:
+
+- **La vía encendida** tiene los dos bordes dorados y con bombillas; la apagada, la madera en sombra y las bombillas sin luz (en alto contraste, solo la encendida lleva borde). La palanca, junto
+  al cruce, tiene una flecha que se ilumina hacia ella.
+- **El andén**, dentro de cada lazo: ahí espera el tren, y su cartel dice cuándo sale («Sale en la ronda 4»; en esa ronda, «Sale en 3 turnos», «Falta 1 turno», «¡Ya sale!»; en la última ronda, «Ya no sale»). Con la sorpresa
+  encendida, el mapa deja ese hueco sin juguete.
+- **El billete**, en la ronda en que sale, encima de cada ficha que va a viajar, con el planeta de su estación, y un camino de puntos hasta ella: uno por estación, aunque vayan varios. Mientras se elige destino se esconde.
+- **El viaje** (8 s; vacío, 2,6): silbato y la otra mitad del mapa en penumbra · la vuelta entera, despacio donde lleva gente y ligera donde no · cada cual sube de un salto al pasar y baja en su
+  estación · el tren vuelve al andén y un cartel dice «Naira → Cronos · Leo → Vital». Sin nadie: una vuelta a toda prisa, un guiño y «¡Nadie a bordo!».
+- **La primera vez** (3,4 s más), antes de salir, un dibujo que se mueve con la regla de arriba, que es la única frase (`TRAIN_RULE`).
+- **Los dos botones de la palanca**: el ocho con ese lazo encendido (`leverEl`) y las caras de quienes se llevaría con su estación (`ridesEl`). Al mirar uno, el mapa entero lo enseña (`aim`).
+- **Con «menos movimiento»** nada viaja: el dibujo de la primera vez está quieto, las fichas aparecen en su estación con un aro y el cartel se queda todo el tiempo.
+
+**Medido** (27-dic; simulación con las reglas de verdad: número justo, solo contesta quien tira, 70 % de aciertos y la mitad de las veces eligiendo lo mejor; 1.200 partidas por caso con 2 y 4
+personas y 700 con 6). En cada celda, 3 · 4 · 6 emblemas. Los minutos usan los supuestos de siempre (12 s por tirada, 18 s por pregunta) y 7 s por viaje: sirven para comparar, no para prometer.
+
+| | Rondas | Minutos | Viajes por persona | Emblemas ganados tras llegar en tren |
+|---|---|---|---|---|
+| 2 personas · el tren de antes | 14,0 · 16,3 · 21,1 | 19 · 22 · 29 | 1,3 · 1,3 · 1,6 | 38 · 31 · 24 % |
+| 2 personas · cada ronda | 12,6 · 14,7 · 18,6 | 17 · 19 · 25 | 4,9 · 5,3 · 6,0 | 68 · 48 · 44 % |
+| **2 personas · cada dos rondas** | **13,4 · 15,6 · 20,3** | **18 · 20 · 27** | **2,8 · 3,0 · 3,5** | **48 · 35 · 29 %** |
+| 4 personas · sin tren | 13,7 · 16,1 · 20,8 | 32 · 37 · 49 | 0 | 0 |
+| 4 personas · el tren de antes | 10,9 · 13,2 · 17,3 | 26 · 32 · 42 | 1,8 · 1,9 · 2,4 | 59 · 46 · 38 % |
+| 4 personas · cada ronda | 10,6 · 12,6 · 16,4 | 25 · 29 · 39 | 3,9 · 4,4 · 5,1 | 68 · 51 · 45 % |
+| **4 personas · cada dos rondas** | **11,6 · 13,4 · 18,0** | **27 · 31 · 43** | **2,3 · 2,5 · 3,0** | **46 · 36 · 29 %** |
+| 4 personas · rondas 2, 5, 8… | 11,8 · 13,9 · 18,6 | 28 · 32 · 44 | 1,6 · 1,9 · 2,3 | 37 · 28 · 22 % |
+| 6 personas · el tren de antes | 9,7 · 11,7 · 15,9 | 34 · 40 · 56 | 2,0 · 2,2 · 2,7 | 65 · 53 · 43 % |
+| 6 personas · cada ronda | 9,8 · 11,7 · 15,6 | 33 · 39 · 52 | 3,5 · 4,0 · 4,8 | 68 · 53 · 45 % |
+| **6 personas · cada dos rondas** | **10,6 · 12,6 · 16,8** | **36 · 42 · 57** | **2,1 · 2,3 · 2,8** | **46 · 37 · 29 %** |
+
+- **Sale cada dos rondas** para que siga mandando el dado: en cada ronda, con 3 emblemas, 68 de cada 100 emblemas se ganaban tras llegar en tren; cada dos, de 46 a 48. La partida dura un poco más. A cambio hay que mirar en qué ronda sale: por eso lo dicen el cartel y la palanca.
+- **El reparto no cambia** (medido cada ronda). Quien acierta el 50, el 70 y el 90 % gana 15/25/34 de cada 100 a 4 emblemas (con el tren de antes, 16/26/33). El orden de salida, tampoco: con 4 personas el primero gana el 23 % y el último, el 25 o el 26 % (lo justo, 25).
+- **Lo que cuesta.** Como lleva a todos sin mirar si les conviene, de 2 a 3 viajes y medio de cada 10 dejan a alguien más lejos de lo que busca, unos 3 pasos.
+- **La puerta como parada**: sin ella, a quien ya los tiene todos el tren lo sacaba de delante de la rampa.
 
 ## El mapa «solar»: Sistema solar
 

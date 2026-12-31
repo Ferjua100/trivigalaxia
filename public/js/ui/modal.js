@@ -86,6 +86,8 @@ export function Modal(o = {}) {
     if (open && stack.at(-1) === api && (document.activeElement === document.body || !document.activeElement)) dialog.focus({ preventScroll: true });
   }
   const watcher = new MutationObserver(keepFocus);
+  /** El alto del pie, que en una ventana alta se queda abajo: así lo que recibe el foco no nace debajo de los botones (components.css). */
+  const foot = typeof ResizeObserver === 'function' ? new ResizeObserver(() => backdrop.style.setProperty('--modal-pie', `${actions.offsetHeight}px`)) : null;
 
   api = {
     el: dialog, backdrop, body, closed,
@@ -99,8 +101,10 @@ export function Modal(o = {}) {
       else stack[stack.length - 1].backdrop.setAttribute('inert', '');
       stack.push(api);
       popLayer = keys.pushLayer();
+      keys.bind({ Escape: () => (dismissible ? api.close() : false) });      // con el foco fuera (se quitó lo que lo tenía, encima de la ventana), Escape también la cierra
       root().appendChild(backdrop);
       watcher.observe(dialog, { childList: true, subtree: true });
+      foot?.observe(actions);
       if (o.sound !== false) sfx.play('modalOpen');
       animate(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       animate(dialog, [{ opacity: 0, transform: 'translateY(40px) scale(.82)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'spring' });
@@ -112,7 +116,7 @@ export function Modal(o = {}) {
     async close(result) {
       if (!open) return;
       open = false;
-      watcher.disconnect();
+      watcher.disconnect(); foot?.disconnect();
       if (o.sound !== false) sfx.play('modalClose');
       popLayer?.(); popLayer = null;
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
@@ -145,7 +149,7 @@ export const anyModalOpen = () => stack.length > 0;
 /**
  * Diálogo de confirmación. Resuelve true (confirmar) o false (cancelar / Escape / clic fuera).
  * o: { title, message (cadena o nodo), confirmLabel='Sí', cancelLabel='No', danger=false, hero, icon, size='sm',
- *      focus ('cancel': el foco nace en cancelar sin pintar el aviso de peligro, para lo que no se puede deshacer) }
+ *      signal (AbortSignal: si ya no viene a cuento, se cierra sola, y es que no), focus ('cancel': el foco nace en cancelar sin pintar el aviso de peligro, para lo que no se puede deshacer) }
  */
 export function confirmDialog(o = {}) {
   return new Promise((resolve) => {
@@ -160,6 +164,7 @@ export function confirmDialog(o = {}) {
       actions: [cancel, ok], closeButton: false,
       onClose: (r) => resolve(r === true),
     }).open();
+    if (o.signal?.aborted) m.close(false); else o.signal?.addEventListener('abort', () => m.close(false), { once: true });
   });
 }
 

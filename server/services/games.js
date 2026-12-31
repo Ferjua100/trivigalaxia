@@ -24,7 +24,7 @@ import { isEmptyRewards, mergeRewards } from './rewards.js';
 import { applyLifeline, canWalk, ladderPlan, settleLadder, sustainedTable } from './solo/ladder.js';
 import { CHOSEN_MODE_IDS, MODE_RULES, PHASES, SOLO_MODE_IDS, SOLO_RULES } from './solo/rules.js';
 import { createGameStore } from './solo/store.js';
-import { answersView, gameView, lastQuestionView, questionView, shareOf } from './solo/views.js';
+import { answersView, gameView, lastQuestionView, questionView, realIdOf, shareOf } from './solo/views.js';
 import { createSoloEngine } from './soloEngine.js';
 
 const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
@@ -70,7 +70,7 @@ export default function createGamesService(ctx) {
     const state = store.get(userId);
     if (!state) return null;
     const undone = isAssignment(state) && assignments().isVoid(state); // le han puesto «Que los haga otra vez»: esta partida se cierra sin contar
-    if (state.expiresAt > ctx.now() && !undone) return state;
+    if (state.expiresAt > ctx.now() && !undone) return engine.isOutdated(state) ? play(state, engine.serveAgain).draft : state;
     expire(state);
     return null;
   }
@@ -183,6 +183,7 @@ export default function createGamesService(ctx) {
       retry: false,
       correctAnswer: entry.correctAnswer,
       explanation: outcome.explanation,
+      ...questions.reportFields(outcome.question, realIdOf(state, entry.id)),
       ...(isAssignment(state) && assignments().stepsFor(outcome.question, entry.correct)),
       ...(texts && { texts }),
       ...(sounds.has(outcome.question) && { say: outcome.question.say ?? '' }), // lo que se oía
@@ -659,6 +660,21 @@ export default function createGamesService(ctx) {
   }
 
   /**
+   * El profe va a cambiar o a apagar una pregunta del juego (docs/AVISOS.md §5): las partidas en marcha que ya la han sacado, o que la tienen decidida, se quedan con
+   * una copia de la de ahora. Las que se saquen al azar más adelante son ya las nuevas. Llamar DENTRO de la transacción del cambio y antes de aplicarlo.
+   * @param {object} q pregunta interna, tal como está ahora
+   */
+  function keepQuestion(q) {
+    for (const state of store.values()) {
+      if (!state.plan?.includes(q.id) && !state.usedIds.includes(q.id) && !state.answers.some((entry) => entry.id === q.id)) continue;
+      // Como en keepPackQuestions: un objeto nuevo, y si ya tenía su copia se vuelve a guardar por si el cambio de entonces se deshizo.
+      const kept = state.frozen?.[q.id] ? state : { ...state, frozen: { ...state.frozen, [q.id]: q } };
+      store.persist(kept);
+      store.remember(kept);
+    }
+  }
+
+  /**
    * Termina la partida ahora mismo. En la Escalera estelar, con algún peldaño superado, eso es plantarse (`outcome`:
    * 'walked' si lo ha pedido, 'left' si ha salido o ha caducado): cobra el último peldaño superado.
    * @returns {boolean} si ha sido plantarse
@@ -819,9 +835,9 @@ export default function createGamesService(ctx) {
   }
 
   /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */
-  const savedAnswers = (state, answers) => answers.map((answer, i) => {
+  const savedAnswers = (state, answers) => answers.map((answer) => {
     const q = engine.questionOf(state, answer.id);
-    return sounds.stored(images.stored(answer, q, state.answers[i].order), q);
+    return sounds.stored(images.stored(answer, q, state.answers[answer.number - 1].order), q);
   });
 
   /**
@@ -1092,7 +1108,7 @@ export default function createGamesService(ctx) {
   }
 
   return {
-    create, getCurrent, peek, next, answer, usePowerup, useLifeline, skipSound, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
+    create, getCurrent, peek, next, answer, usePowerup, useLifeline, skipSound, finish, abandon, keepPackQuestions, keepQuestion, lastResult, records, overview, sweep, init,
     /** El servidor ya escucha (lo llama index.js): al apagarse sí le toca apartar las partidas de los modos nuevos. */
     serving() { open = true; },
     /** Nº de partidas individuales en curso (para estadísticas del servidor). */

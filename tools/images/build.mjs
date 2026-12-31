@@ -4,6 +4,7 @@
 //   node build.mjs --sheet bandera hoja.png [texto] hoja de contacto de una familia (o solo las refs que contengan «texto»)
 //   node build.mjs --refs lista.txt hoja.png        hoja de contacto con las referencias de un fichero, una por línea
 //   node build.mjs --catalogo                       solo CATALOGO.md
+//   node build.mjs --ensayo [segundos] [--desde n]  como si se construyera, sin tocar nada más que la caché: errores y peso. Con tiempo se para y dice por dónde seguir
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -109,13 +110,16 @@ const puesto = (f) => (ORDEN.indexOf(f.id) + 1 || ORDEN.length + 1);
 export const biblioteca = (familias) => [...familias.values()].sort((a, b) => puesto(a) - puesto(b)).flatMap((f) => (f.library?.() ?? []).map(({ params, ...x }) => ({ ref: `${f.id}:${params}`, ...x })));
 
 // ---------- Órdenes ----------
-async function construir(familias) {
+async function construir(familias, { ensayo = false, segundos = Infinity, desde = 0 } = {}) {
   const lib = biblioteca(familias), usadas = refsUsadas();
   const refs = [...new Set([...lib.map((x) => x.ref), ...usadas.keys()])].sort();
-  mkdirSync(SALIDA, { recursive: true });
+  const fin = performance.now() + segundos * 1000;
+  if (!ensayo) mkdirSync(SALIDA, { recursive: true });
   const indice = {}, vivos = new Set(), errores = [], pesados = [];
   let total = 0, webp = 0;
-  for (const ref of refs) {
+  for (const [n, ref] of refs.entries()) {
+    if (performance.now() > fin) { console.log(`De la ${desde} a la ${n} de ${refs.length}: ${(total / 1048576).toFixed(1)} MB, ${errores.length} con error${errores.map((e) => `\n - ${e}`).join('')}\nSigue con --desde ${n}`); return; }
+    if (n < desde) continue;
     try {
       const dib = dibujar(familias, ref);
       const { datos, ext } = await fichero(dib);
@@ -123,7 +127,7 @@ async function construir(familias) {
       if (!vivos.has(f)) {
         vivos.add(f); total += datos.length; webp += ext === 'webp';
         if (datos.length > PESO_MAX) pesados.push(`${ref} (${Math.round(datos.length / 1024)} KB)`);
-        if (!existsSync(path.join(SALIDA, f))) writeFileSync(path.join(SALIDA, f), datos);
+        if (!ensayo && !existsSync(path.join(SALIDA, f))) writeFileSync(path.join(SALIDA, f), datos);
       }
       indice[ref] = { f, w: dib.w, h: dib.h };
     } catch (err) { errores.push(`${err.message.startsWith('«') ? '' : `«${ref}»: `}${err.message}${usadas.has(ref) ? `  [${usadas.get(ref).slice(0, 3).join(', ')}]` : ''}`); }
@@ -133,6 +137,9 @@ async function construir(familias) {
     process.exitCode = 1;
     return;
   }
+  const cuenta = `${refs.length} referencias (${usadas.size} en preguntas, ${lib.length} en la biblioteca) → ${vivos.size} ficheros, ${webp} en WebP, ${(total / 1048576).toFixed(1)} MB`;
+  if (pesados.length) console.warn(`Pasan de 45 KB: ${pesados.join(', ')}`);
+  if (ensayo) { console.log(`Ensayo${desde ? ` desde la ${desde}` : ' entero'}: ${cuenta}. No se ha escrito nada.`); return; }
   const lineas = Object.entries(indice).map(([ref, x]) => `  ${JSON.stringify(ref)}: ${JSON.stringify(x)}`);
   writeFileSync(path.join(RAIZ, 'content', 'images.json'), `{\n${lineas.join(',\n')}\n}\n`);
   // En content/ y no en public/: el nombre de cada dibujo daría la respuesta de muchas preguntas (GET /api/custom-images/library).
@@ -141,8 +148,7 @@ async function construir(familias) {
   let borrados = 0;
   for (const f of readdirSync(SALIDA)) if (!vivos.has(f)) { rmSync(path.join(SALIDA, f)); borrados++; }
   catalogo(familias);
-  console.log(`${refs.length} referencias (${usadas.size} en preguntas, ${lib.length} en la biblioteca) → ${vivos.size} ficheros, ${webp} en WebP, ${(total / 1048576).toFixed(1)} MB; ${borrados} borrados.`);
-  if (pesados.length) console.warn(`Pasan de 45 KB: ${pesados.join(', ')}`);
+  console.log(`${cuenta}; ${borrados} borrados.`);
 }
 
 function catalogo(familias) {
@@ -213,5 +219,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const opciones = op('--px') ? { lado: Number(op('--px')), columnas: Number(op('--cols') ?? 10), filas: Number(op('--filas') ?? 8) } : {};
     console.log((await hoja(familias, refs, ruta, opciones)).join('\n'));
   } else if (args.includes('--catalogo')) catalogo(familias);
-  else await construir(familias);
+  else await construir(familias, args.includes('--ensayo') ? { ensayo: true, segundos: Number(op('--ensayo')) || Infinity, desde: Number(op('--desde')) || 0 } : {});
 }

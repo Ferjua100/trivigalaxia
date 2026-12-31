@@ -1,0 +1,82 @@
+{
+ "voz-es:lab-lago": {
+  "f": "54aa3e930f1e397b7eb4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Han caído al lagun tronco muy grande una moneda y una llave.»"
+ },
+ "musica:lab-gotas-5": {
+  "f": "f544d742e826849e6cb0.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "voz-es:lab-macetas": {
+  "f": "c7ed1c9b6f14d37cf0f8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En las dos macetas hay una semilla, riego la roja, la azul se me olvida.»"
+ },
+ "voz-es:lab-linterna": {
+  "f": "ccbbc6fdf12ec5baed77.mp3",
+  "estado": "bien",
+  "nota": "se entiende «delante de la linterna pongo mijirafa de juguetes.»"
+ },
+ "ritmo:lab-rueda-10": {
+  "f": "94a4f6d2797ffd22f676.mp3",
+  "estado": "bien",
+  "nota": "10 golpes, a su tiempo"
+ },
+ "musica:lab-vaso-se-llena": {
+  "f": "7ab2b08ffae3135d9712.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "voz-es:lab-cajas": {
+  "f": "e637acbf58844f7401c9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La caja roja tiene azúcar, la azul, piedrecitas y la verde, trozos de corcho.»"
+ },
+ "voz-es:lab-vasos-grados": {
+  "f": "ca39e813f73e37abb48b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El vaso rojo está 5 grados, el azul 40 y el verde 20.»"
+ },
+ "ritmo:lab-eco-dos-paredes": {
+  "f": "d7a6f6e3ad2ad15be22a.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "voz-es:lab-mezcla-agua": {
+  "f": "953d239a23e5076f0ba7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «He hecho un litro de agua a 10 grados y otro litro a 40.»"
+ },
+ "voz-es:lab-rampas": {
+  "f": "84b71bac883c7a9ae36e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Quiero saber que rampa lleva más lejos, suelta un coche por la alta y un camión por la baja.»"
+ },
+ "voz-es:lab-probeta-piedra": {
+  "f": "6d94a8b31fec6a06587f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La proveta marca 40 mililitros, metó una piedra y el agua sube hasta 55.»"
+ },
+ "musica:lab-botella-trago": {
+  "f": "3e170a30e6b073c61ae4.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "ritmo:lab-pendulos": {
+  "f": "8d2958cbb748061d1fa8.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "musica:lab-gotas-10": {
+  "f": "f40bc1e1cf18449455be.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "voz-es:lab-plantas-musica": {
+  "f": "d105c1c2c1c659479044.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Con música crecieron 8, 12 y 10 centímetros sin música 11, 9 y 10.»"
+ }
+}

@@ -76,7 +76,7 @@ export const FRAMES = [
   { id: 'estrellas', name: 'Estrellado',    style: 'stars',    colors: ['#FFD166', '#FFFFFF'],      rarity: 'raro',  obtain: level(7) },
   { id: 'arcoiris',  name: 'Arcoíris',      style: 'rainbow',  colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93'], rarity: 'epico', obtain: gems(25) },
   { id: 'neon',      name: 'Neón',          style: 'neon',     colors: ['#F72585', '#4CC9F0'],      rarity: 'epico', obtain: gems(25) },
-  { id: 'racha',     name: 'Racha de fuego', style: 'flames',  colors: ['#FFEA00', '#FF7B00'],      rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
+  { id: 'racha',     name: 'Fuego del Sol', style: 'flames',   colors: ['#FFEA00', '#FF7B00'],      rarity: 'epico', obtain: { type: 'achievement', value: 'racha-30-dias' } },
   { id: 'oro',       name: 'Oro puro',      style: 'laurel',   colors: ['#FFD700', '#B8860B'],      rarity: 'legendario', obtain: { type: 'league', value: 'oro' } },
   { id: 'diamante',  name: 'Diamante',      style: 'crystals', colors: ['#A29BFE', '#E0FBFC'],      rarity: 'legendario', obtain: { type: 'league', value: 'diamante' } },
   { id: 'cosmico',   name: 'Cósmico',       style: 'orbit',    colors: ['#7209B7', '#4CC9F0', '#FFD166'], rarity: 'legendario', obtain: chest },
@@ -117,6 +117,8 @@ export const FRAMES = [
   { id: 'cuentas',   name: 'Cuentas claras', style: 'abacus',    colors: ['#C98A4B', '#7A4A1E', '#FF6B6B', '#FFD166', '#4CC9F0'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-calculo' } },
   // Ajedrez (docs/AJEDREZ.md §9.3)
   { id: 'escaques',  name: 'Escaques',      style: 'chess',     colors: ['#B87A42', '#5B3010', '#F3D7A6', '#FFD166'], rarity: 'raro', obtain: { type: 'achievement', value: 'ajedrez-partidas' } },
+  // Dibuja y adivina (docs/DIBUJA.md §11.3)
+  { id: 'a-lapiz',   name: 'A lápiz',       style: 'pencil',    colors: ['#E3263B', '#FFD21A', '#27A648', '#2557D6', '#7C3FCB'], rarity: 'raro', obtain: { type: 'achievement', value: 'dibuja-claros' } },
   // Modo torneo (docs/TORNEO.md §11.2): con el primer nivel de su logro. Ni se venden ni salen en cofres.
   { id: 'cuerda',       name: 'Cuerda de luz',   style: 'cord',     colors: ['#4CC9F0', '#FF9F43', '#FFD34D'], rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-duelos' } },
   { id: 'cielo-luces',  name: 'Cielo de luces',  style: 'sky',      colors: ['#2B2A7C', '#7C4DFF', '#FFD34D', '#7CF5C4'], rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-cielos' } },

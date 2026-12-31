@@ -3,6 +3,7 @@
 //   const box = WriteBox(ctx, { draft: () => borrador, onChange(), onNext() });
 //   box.paint() · box.place(campo, índice, mensaje, opts) → nodo o null · box.clear() · box.focusFirst()   (como paquetes/tarjetas.js)
 //
+// `fixed: true` (editar una pregunta del juego): no se puede pasar de número a palabra.
 // Número (con su unidad, que se enseña al lado y no hay que escribir) o palabra, y «También vale…» para otras respuestas buenas.
 
 import { h } from '/js/core/dom.js';
@@ -59,7 +60,7 @@ export function WriteBox(ctx, o) {
 
   const err = h('p.pqe-form__err', { role: 'alert', hidden: true });
   const tip = h('p.pqe-write__tip');
-  const box = h('fieldset.pqe-form__opts.pqe-write', h('legend.pqe-form__legend', 'Hay que escribir…'), kindSel, h('div.pqe-write__row', answer, unit), tip, others, add, note, err);
+  const box = h('fieldset.pqe-form__opts.pqe-write', h('legend.pqe-form__legend', o.fixed ? 'Respuesta' : 'Hay que escribir…'), o.fixed ? null : kindSel, h('div.pqe-write__row', answer, unit), tip, others, add, note, err);
 
   box.paint = () => {
     const { kind, w } = d(), isNumber = kind === 'number';

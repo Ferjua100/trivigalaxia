@@ -32,7 +32,7 @@ export const CROSSWORDS = Object.freeze({
   // adivinar la palabra secreta antes de tiempo
   secretTries: 3,
   // diario
-  dailyStreakEvery: 7,      // cada tantos días seguidos, un cofre
+  dailyStreakEvery: 7,      // cada tantos hechos en su día, sean o no días seguidos, un cofre
   // enviar a un amigo
   sendsPerDay: 10, sendsPerFriendPerDay: 3, sendsPending: 20, sendDays: 7, sentPaidPerDay: 3,
 });
@@ -151,7 +151,7 @@ export const HELP_SOURCES = Object.freeze({
   bar: Object.freeze({ every: 3, cycle: Object.freeze(['letter', 'sweep', 'column', 'letter', 'sweep', 'word']) }),   // cada 3 terminados por primera vez, la siguiente de la rueda
   secret: Object.freeze({ lot: Object.freeze({ sweep: 1 }), perWeek: 1, minHidden: 2 }),         // adivinar la secreta con 2 letras o más sin destapar
   daily: Object.freeze({ lot: Object.freeze({ letter: 1 }), perWeek: 1 }),                       // el de hoy, hecho hoy: el primero de la semana
-  streak: Object.freeze({ lot: Object.freeze({ word: 1 }) }),                                    // cada CROSSWORDS.dailyStreakEvery días seguidos, con el cofre
+  streak: Object.freeze({ lot: Object.freeze({ word: 1 }) }),                                    // cada CROSSWORDS.dailyStreakEvery del diario hechos en su día, con el cofre
   map: Object.freeze({ lot: Object.freeze({ word: 1 }) }),                                       // un mapa entero, la primera vez
   online: Object.freeze({ lot: Object.freeze({ sweep: 1 }), perWeek: 1 }),                       // terminar una partida en línea que da premio
   sent: Object.freeze({ lot: Object.freeze({ letter: 1 }), perWeek: 1 }),                         // un envío terminado: gana quien lo envió y quien lo jugó
@@ -190,7 +190,7 @@ export const CROSSWORD_PRIZES = Object.freeze({
   zoneCoins: 25,              // terminar las 5 de una zona
   mapCoins: 100, mapGems: 3, mapChest: 'silver',
   dailyCoins: 60,             // el de hoy, hecho hoy (como el Reto diario)
-  dailyChest: 'silver',       // cada CROSSWORDS.dailyStreakEvery días seguidos
+  dailyChest: 'silver',       // cada CROSSWORDS.dailyStreakEvery hechos en su día
   sentCoins: 10, sentXp: 40,  // uno que te envía un amigo (los sentPaidPerDay primeros del día)
   onlinePlay: 10, onlineWin: 40,
   onlineRowXp: 14,

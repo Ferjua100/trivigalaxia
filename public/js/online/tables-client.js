@@ -9,11 +9,14 @@
 //   tables.onRoom(fn)           fn(room | null, anterior). Devuelve la cancelación
 //   tables.on(evento, fn)       'room' · 'left' (msg) · 'session' (msg) · 'queue' (msg) · 'emote' (msg) · 'invite' (invitación) · 'invite_result' (msg)
 //                               'updating' (info | null) · 'error' (msg) · 'status' (estado, anterior, info)
-//   Sala:     create(juego, config) · join(código) · watch(código) · resume(código) · leave() · config(parche) · start() · kick(id) · level(n)
+//                               'called' ({ code, sign }): el profe te ha puesto en una mesa · 'class' (tb_class_all) y 'table' (tb_class_one): solo para el profe
+//   Sala:     create(juego, config, { group }) · join(código) · watch(código) · resume(código) · leave() · config(parche) · start() · kick(id) · level(n)
 //             again(sí) · here() · finish() · mute(id, sí) · invite(userId) · replyInvite(id, sí)
 //   Cola:     queueJoin(juego, variantes) · queueLeave()
 //   Partida:  act(jugada) → `tb_room` o `tb_did`; pone solo el `turnSeq`. Un `stale` no es un fallo: null, y se pinta lo que llegue
 //             emote('emote' | 'phrase', id)
+//   De clase (docs/DIBUJA.md): me({ team, draws, how }) en la espera · tell(lámina) avisa al profe
+//             El profe: look(clase | null) empieza o deja de ver sus mesas, y al volver de un corte se pide solo · teach(clase, orden, más) manda en ellas
 //
 // Las promesas se rechazan con un RoomError (room-client.js); si es por la conexión, con `isNetwork: true`.
 // Orden: un `tb_room` con un `seq` menor que el que ya se tiene de ESA mesa se tira. Un corte no pierde lo que se estaba pidiendo: al volver se
@@ -34,6 +37,7 @@ let asked = false;                    // …¿y se ha pedido?
 let waiters = [];
 let askTimer = 0;                     // lo que se espera el `tb_session` tras una actualización
 let leaveLater = null;                // código de la mesa de la que se salió con la conexión cortada
+let looking = null;                   // la clase cuyas mesas está viendo el profe
 
 function emit(event, ...args) {
   for (const fn of [...(listeners.get(event) ?? [])]) { try { fn(...args); } catch (e) { console.error('[Clásicos]', event, e); } }
@@ -103,6 +107,8 @@ const handlers = {
     // quien no tiene nada entre manos no pregunta: si le espera una mesa o una invitación, el servidor lo dice él solo
     if (room || queue || updating || leaveLater || waiters.length) ask();
     for (const rid of [...pending.keys()]) put(rid);
+    // ver las mesas de una clase va con la conexión: con una nueva, se vuelve a pedir
+    if (looking !== null && ![...pending.values()].some((p) => p.type === C2S.class)) request(C2S.class, { group: looking }).catch(() => {});
   },
   server_restarting() { startUpdating(); },
   [S2C.session](msg) {
@@ -111,19 +117,22 @@ const handlers = {
     // otra pestaña de la misma cuenta ha vuelto antes: la mesa es de la que la estaba enseñando
     if (!fresh && room && m.table?.code === room.code) request(C2S.resume, { code: room.code }).catch(() => {});
     lastSession = m; fresh = true; clearTimeout(askTimer);
+    if (m.table?.batch) vuelta.deTorneo?.(m.table.code);      // una mesa de torneo: a ella se vuelve por el torneo (docs/TORNEO-AJEDREZ.md §7.1)
     invites.clear();
     for (const inv of m.invites ?? []) invites.set(inv.id, inv);
     if (!m.queue && queue) { queue = null; emit('queue', { state: 'out', reason: 'left' }); }
     if (!m.table) endUpdating(() => { if (room) setRoom(null); });
     emit('session', m);
     for (const inv of invites.values()) emit('invite', inv);
+    if (m.called) emit('called', m.called);
     for (const w of waiters.splice(0)) { clearTimeout(w.timer); w.resolve(m); }
   },
   [S2C.room](m) {
     if (m.code === leaveLater) return;
     if (room?.code === m.code && m.seq < room.seq) return;
-    if (lastSession) lastSession = { ...lastSession, table: { code: m.code, game: m.game, phase: m.phase } };
+    if (lastSession) lastSession = { ...lastSession, table: { code: m.code, game: m.game, phase: m.phase, ...(m.batch && { batch: true }) } };
     queue = null;
+    if (m.batch) vuelta.deTorneo?.(m.code);
     endUpdating(() => setRoom(m));
   },
   [S2C.left](m) {
@@ -136,6 +145,9 @@ const handlers = {
   [S2C.emote](m) { emit('emote', m); },
   [S2C.invite](m) { invites.set(m.invite.id, m.invite); emit('invite', m.invite); },
   [S2C.inviteResult](m) { emit('invite_result', m); },
+  [S2C.called](m) { emit('called', m.called); },
+  [S2C.classAll](m) { emit('class', m); },
+  [S2C.classOne](m) { emit('table', m); },
 };
 
 ws.on('*', (m) => {
@@ -161,7 +173,7 @@ ws.onStatus((status, prev, info) => {
     rejectAll('offline');
     updating = null; failWaiters('offline');
     // cierre limpio: ha salido de su cuenta
-    if (info?.code === 1000 || !info?.code) { lastSession = null; queue = null; invites.clear(); leaveLater = null; if (room) setRoom(null); }
+    if (info?.code === 1000 || !info?.code) { lastSession = null; queue = null; looking = null; invites.clear(); leaveLater = null; if (room) setRoom(null); }
   }
   emit('status', status, prev, info);
 });
@@ -197,7 +209,7 @@ export const tables = {
     });
   },
 
-  create: (game, config = {}) => roomOf(request(C2S.create, { game, config })),
+  create: (game, config = {}, { group = null } = {}) => roomOf(request(C2S.create, { game, config, ...(group && { group }) })),
   join: (code) => roomOf(request(C2S.join, { code })),
   watch: (code) => roomOf(request(C2S.watch, { code })),
   resume: (code) => roomOf(request(C2S.resume, code ? { code } : {})),
@@ -215,6 +227,10 @@ export const tables = {
   here: () => roomOf(request(C2S.here)),
   finish: () => roomOf(request(C2S.finish)),
   mute: (id, on = true) => request(C2S.mute, { id, on }),
+  me: (patch) => roomOf(request(C2S.me, patch)),
+  tell: (sheet) => request(C2S.tell, { sheet }),
+  look(group) { looking = group; return request(C2S.class, { group }); },
+  teach: (group, what, more = {}) => request(C2S.classDo, { group, do: what, ...more }),
   invite: (userId) => request(C2S.invite, { userId }),
   replyInvite(id, accept) {
     invites.delete(id);

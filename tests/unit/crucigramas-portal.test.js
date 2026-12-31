@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'localStorage', { value: box(), configurable: 
 const { store } = await import('../../public/js/core/store.js');
 const games = await import('../../public/js/core/games.js');
 const { ROUTES, NAV_ITEMS } = await import('../../public/js/core/routes.js');
-const { pendingOf, openPath } = await import('../../public/js/views/juegos/pendiente.js');
+const { keepOf, openPath, todayOf } = await import('../../public/js/views/juegos/pendiente.js');
 const { CONTROL } = await import('../../shared/constants.js');
 
 const NONE = { packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false };
@@ -56,7 +56,20 @@ test('se entra a elegir solo si hay más de un juego', () => {
   assert.equal(games.entryPath(), '/juegos', 'solo se apaga el online');
 });
 
+test('sin haber elegido juego, lo compartido lleva el menú del mapa y vuelve a él', () => {
+  assert.equal(games.currentGame(), games.MAP);
+  for (const to of ['/inicio', '/online', '/perfil']) assert.equal(games.backPath(to), '/juegos', to);
+  assert.equal(games.playPath(), '#/juegos');
+  for (const item of games.MAP.nav) { const r = routes.find((x) => `#${x.path}` === item.href); assert.ok(r && !r.game, `${item.href}: el menú del mapa lleva solo lo que es de todos`); assert.ok(r.name === item.id || r.nav === item.id || r.name === 'juegos', item.href); }
+  games.setGame('trivia'); games.setGame(games.MAP.id);
+  assert.equal(games.currentGame(), games.MAP, 'al volver al mapa, otra vez el suyo');
+  assert.equal(games.lastGame(), 'trivia', 'y el último juego sigue siendo el que era');
+  meta(CW, ['crosswords']);
+  assert.equal(games.currentGame().id, 'trivia', 'con un solo juego no hay mapa');
+});
+
 test('desde lo compartido se vuelve al juego en el que se estaba, y lo demás va a donde iba', () => {
+  games.setGame('trivia');
   assert.equal(games.backPath('/inicio'), '/inicio');
   assert.equal(games.backPath('/online'), '/online');
   assert.equal(games.playPath(), '#/jugar');
@@ -80,7 +93,7 @@ test('el último juego se recuerda por jugador; al cerrar la sesión, el siguien
   games.forgetGame();
   store.set('me', { id: 8 });
   assert.equal(games.lastGame(), null);
-  assert.equal(games.currentGame().id, 'trivia');
+  assert.equal(games.currentGame(), games.MAP);
   store.set('me', { id: 7 });
   assert.equal(games.lastGame(), 'crosswords');
   localStorage.setItem('tg:juego:ultimo', '{roto');
@@ -102,18 +115,27 @@ test('una pantalla de un juego apagado lleva al Trivial; una partida en marcha s
   assert.match(games.blockedText('crosswords'), /no están disponibles/);
 });
 
-test('lo pendiente de cada tarjeta', () => {
-  const texts = (...a) => pendingOf(...a).map((p) => p.text);
-  assert.deepEqual(texts('trivia', { soloGame: { mode: 'adventure' }, homeworkPending: 2, dailyReward: true, dailyChallenge: true }), ['Nivel de la Campaña a medias', '2 deberes por hacer', 'Tu premio de hoy', 'Reto diario']);
-  assert.deepEqual(texts('trivia', { homeworkPending: 1, dailyChallenge: true }, { modeOn: () => false }), ['Deberes por hacer']);
-  assert.deepEqual(texts('trivia', { homeworkPending: 3 }, { isTeacher: true }), []);
-  assert.deepEqual(texts('trivia', { soloGame: { mode: 'classic' }, homeworkPending: 2, dailyReward: true }, { strips: true }), ['Tu premio de hoy'], 'lo que ya se ve encima no se repite');
-  assert.deepEqual(texts('trivia', { soloGame: { mode: 'homework' }, homeworkPending: 1 }), ['Deberes a medias'], 'los deberes a medias no salen dos veces');
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'todo', nextChestIn: 1, streak: 1, sends: 1 } }), ['1 de un amigo', 'El de hoy', '¡Hoy toca cofre!']);
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'started', nextChestIn: 4, streak: 3, sends: 3 } }), ['3 de tus amigos', 'El de hoy, a medias']);
-  assert.deepEqual(texts('crosswords', { crosswords: { daily: 'done', nextChestIn: 1, streak: 6, sends: 0 } }), [], 'hecho el de hoy, el cofre es de otro día');
-  assert.deepEqual(pendingOf('trivia', undefined), []);
-  assert.deepEqual(pendingOf('crosswords', {}), []);
+test('«Hoy»: de lo que más importa a lo que menos, y solo lo que hay', () => {
+  const ids = (...a) => todayOf(...a).map((r) => r.id), full = { dailyReward: true, dailyChallenge: true, chests: 2, missions: 1, crosswords: { daily: 'todo', nextChestIn: 1, sends: 1 }, gamesMenu: { featured: [{ gameId: 'classics' }] } };
+  assert.deepEqual(ids(full), ['featured', 'prize', 'sends', 'chests', 'missions', 'daily-crossword', 'daily-challenge']);
+  assert.deepEqual(ids(full, { isTeacher: true }).slice(0, 1), ['prize'], 'a quien da clase no se le destaca lo suyo');
+  assert.deepEqual(ids(full, { available: (id) => id === 'trivia', modeOn: () => false }), ['prize', 'chests', 'missions'], 'nada de juegos ni modos apagados');
+  const text = (n, id) => todayOf(n).find((r) => r.id === id)?.text;
+  assert.equal(text(full, 'sends'), '1 crucigrama'); assert.equal(text(full, 'daily-crossword'), '¡Hoy toca cofre!');
+  assert.equal(text({ crosswords: { daily: 'started', nextChestIn: 4 } }, 'daily-crossword'), 'Lo tienes a medias');
+  assert.deepEqual(ids({ crosswords: { daily: 'done', nextChestIn: 1, sends: 0 } }), ['prize'], 'hecho el de hoy, el cofre es de otro día');
+  assert.equal(todayOf({})[0].done, true, 'el premio recogido se ve recogido');
+  assert.deepEqual(ids(undefined), ['prize']);
+});
+
+test('«Seguir jugando»: lo que hay a medias, el último juego o por dónde empezar', () => {
+  assert.deepEqual(keepOf({ soloGame: { mode: 'adventure' } }), { gameId: 'trivia', title: 'Seguir jugando', text: 'Trivial · nivel de la Campaña a medias', solo: true });
+  assert.equal(keepOf({ soloGame: { mode: 'homework' }, gamesMenu: { last: 'crosswords' } }, { told: true }).gameId, 'crosswords', 'los deberes a medias ya los dice su recuadro');
+  assert.deepEqual(keepOf({ gamesMenu: { crossword: { play: 'p1', kind: 'daily', rowsDone: 3, rows: 8 } } }), { gameId: 'crosswords', title: 'Seguir jugando', text: 'Crucigramas · 3 de 8 palabras', to: '/crucigramas/jugar/p1' });
+  assert.equal(keepOf({ chessTournament: { code: 'ABC' }, soloGame: { mode: 'classic' } }).to, '/ajedrez/torneo/ABC');
+  assert.deepEqual(keepOf({}, { last: 'crosswords' }), { gameId: 'crosswords', title: 'Seguir jugando', text: 'Crucigramas' });
+  assert.deepEqual(keepOf({}), { gameId: 'trivia', title: 'Empieza por aquí', text: 'Trivial' });
+  assert.equal(keepOf({ gamesMenu: { last: 'crosswords', featured: [{ gameId: 'classics' }] } }, { available: (id) => id !== 'crosswords' }).gameId, 'classics', 'el último está apagado: por lo del profe');
 });
 
 test('el tutorial, solo a quien estrena el Trivial', () => {

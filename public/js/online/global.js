@@ -155,6 +155,12 @@ function dropOld({ code, from }) {
   for (const [id, old] of waiting) if (same(old)) waiting.delete(id);
   if (card && !card.accepted && same(card.inv)) closeCard('gone');
 }
+/** El profe ha puesto o quitado «Hoy jugamos a esto» (docs/MAPA-JUEGOS.md §4): se cambia en el mapa, sin sacar a nadie de donde esté. */
+function onFeatured({ featured }) {
+  const { notices } = store.get('meta') ?? {};
+  if (notices?.gamesMenu && Array.isArray(featured)) store.patch('meta', { notices: { ...notices, gamesMenu: { ...notices.gamesMenu, featured } } });
+}
+
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
   seen.add(inv.id);
@@ -246,6 +252,7 @@ export function initOnlineGlobal() {
   rc.on('homework_new', onHomework);
   rc.on('gift_new', giftArrived);
   rc.on('help_gift_new', giftArrived);
+  rc.on('games_featured', onFeatured);
   rc.on('control_changed', onControlChanged);
   // al volver de un corte de red pudo perderse algún aviso
   rc.on('status', (status, prev) => { if (status === 'open' && prev === 'reconnecting' && session.authed) { session.refresh(); packsChanged(); } });

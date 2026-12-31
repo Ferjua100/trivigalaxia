@@ -3,9 +3,9 @@
 //
 //   import { GAMES, gameById, availableGames, currentGame, setGame, gameHome, entryPath } from '/js/core/games.js';
 //   availableGames()     los que se pueden jugar ahora: ni apagados por el profe ni sin contenido en este servidor
-//   currentGame()        el juego en el que se está: manda en el menú y en adónde vuelve «atrás» desde lo compartido
-//   setGame('trivia')    lo pone app.js al abrir una ruta de un juego; las compartidas (tienda, perfil, logros…) no lo cambian
-//   gameHome()           '/inicio' o '/crucigramas'
+//   currentGame()        el juego en el que se está, o MAP si aún no se ha elegido: manda en el menú y en adónde vuelve «atrás» desde lo compartido
+//   setGame('trivia')    lo pone app.js al abrir una ruta de un juego (o MAP.id, al abrir el mapa); las compartidas (tienda, perfil, logros…) no lo cambian
+//   gameHome()           '/inicio', '/crucigramas'… o '/juegos', si se viene del mapa
 //   playPath()           a dónde lleva «¡A jugar!» desde lo compartido ('#/jugar' o '#/crucigramas')
 //   entryPath()          adónde se va al entrar sin destino: a elegir juego, o al único que haya
 //   backPath('/inicio')  adónde lleva de verdad «volver al inicio» (o al online): al del juego en el que se está. Otras rutas, tal cual
@@ -41,6 +41,15 @@ export const GAMES = Object.freeze([
   ]) },
 ].map(Object.freeze));
 
+/** El mapa de juegos (docs/MAPA-JUEGOS.md §7). No es un juego: es donde se está antes de elegir, y su menú lleva solo lo que es de todos. */
+export const MAP = Object.freeze({ id: 'mapa', name: 'todos los juegos', home: '/juegos', online: '/juegos', nav: Object.freeze([
+  { id: 'inicio', label: 'Mapa', href: '#/juegos', icon: 'juegos' },
+  { id: 'coleccion', label: 'Colección', href: '#/coleccion', icon: 'mochila' },
+  { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
+  { id: 'online', label: 'Amigos', href: '#/amigos', icon: 'amigos' },
+  { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
+]) });
+
 export const gameById = (id) => GAMES.find((game) => game.id === id) ?? null;
 export const gameAvailable = (id) => {
   const game = gameById(id);
@@ -50,13 +59,15 @@ export const availableGames = () => GAMES.filter((game) => gameAvailable(game.id
 
 let current = null;
 export function currentGame() {
-  if (!current) { try { current = gameById(sessionStorage.getItem(KEY)); } catch { /* modo privado */ } }
-  return current && gameAvailable(current.id) ? current : GAMES[0];
+  if (!current) { try { current = placeById(sessionStorage.getItem(KEY)); } catch { /* modo privado */ } }
+  if (current && current !== MAP && gameAvailable(current.id)) return current;
+  return availableGames().length > 1 ? MAP : GAMES[0];      // con un solo juego no hay mapa
 }
+const placeById = (id) => (id === MAP.id ? MAP : gameById(id));
 export function setGame(id) {
-  const game = gameById(id);
+  const game = placeById(id);
   if (!game) return;
-  remember(id);
+  if (game !== MAP) remember(id);
   if (game === current) return;
   current = game;
   try { sessionStorage.setItem(KEY, id); } catch { /* modo privado */ }
@@ -79,7 +90,7 @@ export const gameHome = () => currentGame().home;
 /** A dónde lleva un «¡A jugar!» desde lo compartido (misiones, logros…): a jugar al juego en el que se está. */
 export const playPath = () => (currentGame() === GAMES[0] ? '#/jugar' : `#${gameHome()}`);
 export const entryPath = () => { const list = availableGames(); return list.length > 1 ? '/juegos' : list[0].home; };
-export const backPath = (to) => (to === GAMES[0].home ? gameHome() : to === GAMES[0].online ? currentGame().online : to);
+export const backPath = (to) => (to === '/perfil' && currentGame() === MAP ? MAP.home : to === GAMES[0].home ? gameHome() : to === GAMES[0].online ? currentGame().online : to);
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */

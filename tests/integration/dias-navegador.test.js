@@ -118,7 +118,7 @@ test('al entrar cada día, antes de elegir juego: los días que ha venido y el p
 
   const page = await abrir(t, srv, ana, '#/juegos', { height: 657 }); if (!page) return;
   await page.waitForSelector('.inicio-nd', { timeout: 30_000 });
-  assert.ok(await page.locator('.cru-juego').count() > 1, 'detrás, los juegos para elegir');
+  assert.ok(await page.locator('.mj-mundo').count() > 1, 'detrás, los juegos para elegir');
   await inSight(page, ['.inicio-nd__counter', '.inicio-nd__prize', '.inicio-nd__next', '.inicio-nd .btn']);
   assert.equal(await words(page, '.inicio-nd__counter'), 'Has venido 12 días');
   assert.match(await words(page, '.inicio-nd__prize'), /^Tu premio de hoy 150 monedas \+ 2 gemas$/i);
@@ -130,7 +130,7 @@ test('al entrar cada día, antes de elegir juego: los días que ha venido y el p
   for (const ruta of ['juegos', 'inicio']) {
     await page.goto('about:blank');
     await page.goto(`${srv.url}/#/${ruta}`);
-    await page.waitForSelector(ruta === 'juegos' ? '.cru-juego' : '.inicio-daily', { timeout: 30_000 });
+    await page.waitForSelector(ruta === 'juegos' ? '.mj-mundo' : '.inicio-daily', { timeout: 30_000 });
     await page.waitForTimeout(1500);
     assert.equal(await page.locator('.inicio-nd').count(), 0, ruta);
   }

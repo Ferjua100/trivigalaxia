@@ -210,10 +210,11 @@ function frame(now) {
 let pendingDt = 0;
 
 function play() {
-  if (running || !canvas || reduced || document.hidden) return;
+  if (running || !canvas || reduced || held || document.hidden) return;
   running = true; lastT = performance.now();
   raf = requestAnimationFrame(frame);
 }
+let held = false;
 function pause() { running = false; cancelAnimationFrame(raf); }
 
 function onMove(e) {
@@ -249,6 +250,8 @@ export const starfield = {
     play();
     return this;
   },
+  /** Parado mientras una pantalla lo tapa entero (el mapa de juegos): dibujar lo que no se ve cuesta igual. `hold(false)`, y sigue. */
+  hold(on) { held = Boolean(on); if (held) pause(); else play(); },
   stop() {
     pause();
     window.removeEventListener('resize', onResize);

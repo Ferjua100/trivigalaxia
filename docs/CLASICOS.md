@@ -64,7 +64,7 @@ La ruta lleva el juego como `:juego` (`cartas` para las personas, `cards` en el 
 Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva allí.
 
 ### 2.3 Lo demás que hay que enganchar
-- `views/juegos.js` (`lineOf`: «La Última Carta y ajedrez, con tus amigos», o solo el que esté encendido), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
+- En el mapa de juegos (docs/MAPA-JUEGOS.md), la frase de su mundo nombra solo lo que esté encendido («Dibujo, cartas y ajedrez») y «Seguir jugando» lleva a la mesa si hay `notices.classics.table`. `IN_PLAY` + `clasicos-sala`.
 - `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada, o a solas en la espera, no cuenta: se ven las invitaciones). Una tarjeta que ya estuviera puesta al entrar en la mesa se quita y, si al acabar aún vale, vuelve (`onBusy`, igual en los cinco archivos de avisos); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
 - Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.

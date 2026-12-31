@@ -125,6 +125,8 @@ export function installNavBadges() {
         return;
       }
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
+      // viniendo del mapa, cada aviso en el sitio donde se recoge; lo de jugar ya lo dice «Hoy»
+      if (currentGame().home === '/juegos') { start(0); chrome.nav.setBadge('tienda', Number(n.chests) || 0); return; }
       if (currentGame().id === 'classics') {
         // la ruleta está en el inicio del Trivial: aquí un punto rojo no llevaría a ninguna parte
         start((Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + profe);

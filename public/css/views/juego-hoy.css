@@ -1,0 +1,19 @@
+/* TriviGalaxia — «Hoy jugamos a…» en Mis clases (js/views/mis-clases/juego-hoy.js): el botón de cada clase y la ventana con los mundos. */
+.jh-boton { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 3.3rem; padding: .3rem .7rem; border: 0; border-radius: 1.1rem; background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--line-strong); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.jh-boton[hidden] { display: none; }
+.jh-boton:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.jh-boton.esta-puesto { box-shadow: inset 0 0 0 2px var(--accent); }
+.jh-boton__dibujo { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.6rem; } .jh-boton__dibujo svg { max-width: 100%; max-height: 100%; } .jh-boton:not(.esta-puesto) .jh-boton__dibujo svg { width: 1.9rem; }
+.jh-boton__texto { flex: 1; min-width: 0; } .jh-boton__texto b { display: block; font: 600 var(--fs-md)/1.15 var(--font-display); } .jh-boton__texto span { display: block; font: 700 var(--fs-sm)/1.25 var(--font-body); color: var(--text-dim); }
+.jh-boton__va { flex: none; padding: .4rem .7rem .45rem; border-radius: .8rem; background: var(--accent); color: var(--accent-ink); font: 600 .98rem/1 var(--font-display); } .esta-puesto .jh-boton__va { background: rgba(255, 255, 255, .14); color: var(--text); }
+.mcp-groups__cell:has(> .jh-boton) { grid-template-rows: 1fr auto; gap: .5rem; }
+.jh-lema { margin: 0 0 .8rem; text-wrap: balance; }
+.jh-juegos { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .8rem; margin-top: .9rem; }
+.jh-juego { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .7rem .4rem .8rem; border: 3px solid transparent; border-radius: 1.3rem; background: rgba(12, 14, 52, .55); color: #fff; font: inherit; cursor: pointer; }
+.jh-juego span { width: min(100%, 9.5rem); aspect-ratio: 260 / 240; } .jh-juego svg { display: block; width: 100%; height: auto; }
+.jh-juego b { max-width: 100%; padding: .2rem .8rem .3rem; border: 2px solid var(--borde); border-radius: .9rem; background: var(--fondo); font: 600 1.05rem/1.1 var(--font-display); }
+.jh-juego:hover { border-color: var(--borde); } .jh-juego[aria-pressed=true] { border-color: var(--accent); background: rgba(255, 209, 102, .16); }
+/* en la página de la clase, al lado del código; con el código abierto en grande, debajo */
+.mcp-codigo-y-hoy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.mcp-codigo-y-hoy > .jh-boton { flex: 0 1 25rem; }
+.mcp-codigo-y-hoy > .mcp-join-host:has(.mcp-join:not([hidden]), .mcp-start) { flex: 1 1 100%; }

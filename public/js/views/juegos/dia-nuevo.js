@@ -1,6 +1,7 @@
 // TriviGalaxia — el DÍA NUEVO al entrar, antes de elegir juego: los días que ha venido (sean o no seguidos) y el premio de hoy,
 // que se recoge aquí mismo. Quien cierra sin recogerlo lo sigue teniendo en «Tu premio de hoy».
 //
+//   await claimToday(ctx)         recoge el premio de hoy y lo celebra; lo usa también la fila «Tu premio de hoy» del mapa
 //   await greetNewDay(ctx)        una vez al día por dispositivo (inicio/dia-pendiente.js); a quien da clase no le tapa la pantalla
 
 import { api } from '/js/core/api.js';
@@ -9,6 +10,17 @@ import { showRewards, anyModalOpen, rewardsEmpty } from '/js/ui/index.js';
 import { snapshot, applyWallet, actionError } from '../inicio/comun.js';
 import { peekNewDay, markNewDay } from '../inicio/dia-pendiente.js';
 import { showNewDay } from '../inicio/nuevo-dia.js';
+
+export async function claimToday(ctx) {
+  const before = snapshot(ctx.session.me);
+  try {
+    const res = await api.post('/daily/claim');
+    ctx.sfx.play('achievement');
+    await showRewards(res.rewards, { before, title: 'Recompensa diaria', signal: ctx.signal });
+    applyWallet(ctx, res.wallet);
+  } catch (e) { if (!actionError(ctx, e)) return; }      // «ya estaba recogido»: se pone al día igual
+  await ctx.session.refresh();
+}
 
 export async function greetNewDay(ctx) {
   const { session, store, signal } = ctx, me = session.me;
@@ -26,16 +38,7 @@ export async function greetNewDay(ctx) {
     if (!entry.celebrated) {
       const shown = showNewDay(ctx, entry.nd, { reward: daily?.loginReward ?? null });
       markNewDay(me, entry, prizes);            // ya se está viendo: no se repite
-      if (await shown === 'claim' && !signal.aborted) {
-        const before = snapshot(session.me);
-        try {
-          const res = await api.post('/daily/claim');
-          ctx.sfx.play('achievement');
-          await showRewards(res.rewards, { before, title: 'Recompensa diaria', signal });
-          applyWallet(ctx, res.wallet);
-          await session.refresh();
-        } catch (e) { actionError(ctx, e); }
-      }
+      if (await shown === 'claim' && !signal.aborted) await claimToday(ctx);
     }
     if (!prizes || signal.aborted || anyModalOpen()) return;
     markNewDay(me, entry);

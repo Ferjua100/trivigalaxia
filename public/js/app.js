@@ -13,7 +13,7 @@ import { applyTheme } from './core/theme.js';
 import { router } from './core/router.js';
 import { registerRoutes } from './core/routes.js';
 import { session } from './core/session.js';
-import { backPath, blockedPath, blockedText, entryPath, forgetGame, noticesReady, setGame } from './core/games.js';
+import { MAP, backPath, blockedPath, blockedText, entryPath, forgetGame, noticesReady, setGame } from './core/games.js';
 import { placeholderView, notFoundView, errorView } from './core/fallback.js';
 import { audio } from './audio/engine.js';
 import { sfx } from './audio/sfx.js';
@@ -101,9 +101,18 @@ audio.onUnlock(() => { if (wantedMusic && music.current !== wantedMusic) music.p
 const announcer = h('div.sr-only', { id: 'route-announcer', role: 'status', aria: { live: 'polite', atomic: 'true' } });
 document.body.appendChild(announcer);
 
+/** Ha entrado en un juego: el servidor lo recuerda como el último y le quita lo de «Nuevo» (docs/MAPA-JUEGOS.md §5). Si falla, da igual. */
+const CLASSROOM = /^\/(mis-clases|pizarra|clase)\b/;      // cosas del profe que van en el menú del Trivial: no es jugar
+function noteVisit({ path, route: { game } }) {
+  const { notices } = store.get('meta') ?? {}, menu = notices?.gamesMenu;
+  if (!game || !menu || CLASSROOM.test(path) || (menu.last === game && !menu.fresh.includes(game))) return;
+  store.patch('meta', { notices: { ...notices, gamesMenu: { ...menu, last: game, fresh: menu.fresh.filter((id) => id !== game) } } });
+  api.post('/games-menu/visit', { gameId: game }).catch(() => {});
+}
+
 router.onChange((info) => {
   closeAllModals();
-  if (session.authed) setGame(info.route.game);   // antes que el menú, que es el de ese juego
+  if (session.authed) { setGame(info.name === 'juegos' ? MAP.id : info.route.game); noteVisit(info); }   // antes que el menú, que es el de ese juego
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);

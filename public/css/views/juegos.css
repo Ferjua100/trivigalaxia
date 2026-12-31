@@ -1,51 +1,179 @@
-/* TriviGalaxia — ¿A qué jugamos hoy? (js/views/juegos.js). Las tarjetas y el cielo son de /js/art/crucigramas/portal.css; aquí, lo
-   que las rodea: cabecera con el código y los ajustes, y las tiras de la partida a medias, los deberes y el profe. */
-.view.juegos { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 100%; max-width: none; padding: 0; }
-.juegos .cru-portal { flex: 1 1 auto; min-height: 100dvh; padding-top: calc(var(--safe-t) + 4.4rem); padding-bottom: calc(var(--safe-b) + clamp(1rem, 3vh, 2rem) + .9rem); grid-template-rows: auto minmax(0, 1fr); }
-.juegos .cru-portal:has(.juegos__strips:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
-.juegos__top {
-  position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
-  padding: calc(var(--safe-t) + .7rem) var(--gutter) 0;
+/* TriviGalaxia — el mapa de juegos (js/views/juegos.js, docs/MAPA-JUEGOS.md). Una pantalla entera sin desplazarse: arriba «Seguir jugando», en medio el
+   mapa y «Hoy», abajo lo que es de todos los juegos. El tamaño de los mundos lo pone juegos/mapa.js: --lado, --pie (el rótulo), --celda y --nave. */
+.view.juegos {
+  position: relative; isolation: isolate; flex: 1 1 auto; display: grid; grid-template: auto minmax(13rem, 1fr) auto / minmax(0, 1fr); gap: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; padding: 0;
+  overflow: hidden auto;
+  background: radial-gradient(70% 75% at 10% 8%, rgba(120, 82, 235, .62), transparent 70%), radial-gradient(60% 70% at 62% 104%, rgba(30, 128, 190, .5), transparent 72%), radial-gradient(45% 60% at 100% 30%, rgba(170, 60, 130, .3), transparent 70%), linear-gradient(160deg, #211a6b, #182a72 55%, #123a63);
 }
-.juegos__logo { width: clamp(7.5rem, 26vw, 12rem); flex: 0 1 auto; min-width: 0; line-height: 0; }
-.juegos__logo > svg { display: block; width: 100%; height: auto; }
-.juegos__actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+/* las estrellas: un dibujo pequeño que se repite, sin animar */
+.view.juegos::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background-size: 340px 300px;
+  background-image: radial-gradient(1.6px 1.6px at 24px 38px, #fff, transparent), radial-gradient(1.1px 1.1px at 92px 120px, #CFE0FF, transparent), radial-gradient(1.3px 1.3px at 168px 22px, #CFE0FF, transparent), radial-gradient(2px 2px at 228px 176px, #FFF3C9, transparent), radial-gradient(1.1px 1.1px at 300px 74px, #fff, transparent), radial-gradient(1.2px 1.2px at 58px 224px, #fff, transparent), radial-gradient(1.6px 1.6px at 316px 262px, #CFE0FF, transparent), radial-gradient(1px 1px at 140px 266px, #fff, transparent);
+}
 
-.juegos__strips { display: grid; gap: .7rem; width: 100%; max-width: 84rem; margin: 0 auto; }
-.juegos__strips[hidden] { display: none; }
-.juegos__strips .inicio-hw, .juegos__strips .inicio-profe { margin: 0; }
-/* sobre el cielo del portal, fondo propio: se lee igual con cualquier tema */
-.juegos__strips .inicio-hw { background: #23306B; color: #fff; }
-.juegos__strips .inicio-hw__text span { color: #D3DBFF; }
-.juegos__strips .inicio-hw.has-work { background: linear-gradient(90deg, #5A4A22, #3B3A5C); }
-.juegos__half { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
-.juegos__strips .inicio-hw:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+/* ---------- arriba ---------- */
+.mj-arriba { z-index: 5; display: grid; grid-template-columns: 1fr minmax(0, 27rem) 1fr; align-items: center; gap: .9rem; padding: calc(var(--safe-t) + .45rem) 1.25rem .15rem; }
+.mj-marca { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.mj-logo { flex: none; width: 10.6rem; line-height: 0; } .mj-logo > svg { display: block; width: 100%; height: auto; }
+.mj-marca h1 { margin: 0; min-width: 0; white-space: nowrap; font: 600 1.16rem/1.12 var(--font-display); text-shadow: 0 2px 0 rgba(3, 5, 25, .5); }
+.mj-marca h1 small { display: block; overflow: hidden; font: 700 .92rem/1.25 var(--font-body); color: #CFE9F2; text-overflow: ellipsis; white-space: nowrap; }
+.mj-acciones { display: flex; justify-content: flex-end; gap: .6rem; }
+.mj-boton { --btn-h: max(2.9rem, 45px); --btn-px: .85rem; --btn-fs: 1rem; }
+.mj-seguir { --btn-h: 3.7rem; --btn-px: .85rem; --btn-r: 1.35rem; width: 100%; text-align: left; }
+.mj-seguir .btn__face > * { position: relative; } .mj-seguir .btn__face { justify-content: flex-start; gap: .7rem; padding-block: .1rem; }
+.mj-seguir__mundo { flex: none; width: 4rem; margin-block: -.4rem; } .mj-seguir__mundo svg { display: block; width: 100%; height: auto; aspect-ratio: 260 / 240; }
+.mj-seguir__texto { flex: 1; min-width: 0; } .mj-seguir__texto b { display: block; font: 600 1.4rem/1.05 var(--font-display); }
+.mj-seguir__texto span { display: block; overflow: hidden; margin-top: .1rem; font: 800 .95rem/1.2 var(--font-body); text-overflow: ellipsis; white-space: nowrap; }
+.mj-seguir__play { flex: none; width: 2.6rem; line-height: 0; } .mj-seguir__play svg { width: 100%; height: auto; }
 
-@media (min-width: 52rem) {
-  /* dos tiras (la partida a medias y los deberes), una al lado de la otra */
-  .juegos__strips:has(> .juegos__half:not([hidden])):has(> a.inicio-hw:not([hidden]), > .inicio-profe:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* ---------- el mapa ---------- */
+.mj-centro { display: grid; grid-template-columns: minmax(0, 1fr) 18.5rem; gap: .9rem; min-height: 0; padding: .35rem 1.25rem .2rem; }
+.mj-juegos { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mj-mapa { position: relative; flex: 1 1 auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #8F78FF transparent; }
+.mj-mapa.corre { margin-inline: -1rem; overflow: hidden auto; scroll-padding: 1.5rem 0; -webkit-mask: linear-gradient(transparent, #000 .7rem calc(100% - 1rem), transparent); mask: linear-gradient(transparent, #000 .7rem calc(100% - 1rem), transparent); }
+.mj-lienzo { position: relative; } .corre > .mj-lienzo { margin-inline: 1rem; }
+.mj-rutas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mj-camino { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: .1 13; opacity: .55; }
+.mj-mundos { margin: 0; padding: 0; list-style: none; }
+.mj-mundo { position: absolute; left: 0; top: 0; width: var(--lado); transition: opacity .2s; }
+.mj-mundo:hover, .mj-mundo:focus-within { z-index: 3; }
+.mj-mundo__ir { display: block; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: center; cursor: pointer; }
+.mj-mundo__arte { position: relative; display: block; width: 100%; height: calc(var(--lado) * .88); transition: transform .22s var(--ease-back, cubic-bezier(.34, 1.56, .64, 1)); }
+.mj-mundo__arte svg { position: absolute; left: 0; bottom: -1%; width: 100%; height: auto; overflow: visible; }
+.mj-mundo__pie { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: var(--celda); margin-left: calc((var(--lado) - var(--celda)) / 2); }
+.mj-rotulo { position: relative; max-width: 100%; min-width: 6rem; padding: .2rem .8rem .3rem; border: 2.5px solid var(--borde); border-radius: 1rem; background: var(--fondo); box-shadow: 0 4px 0 var(--canto); }
+.mj-rotulo b { display: block; font: 600 1.02rem/1.1 var(--font-display); text-wrap: balance; }
+.mj-mapa:not(.es-grande) .mj-rotulo { min-width: 5rem; padding-inline: .6rem; }
+.es-grande .mj-rotulo b { font-size: 1.38rem; }
+.mj-rotulo__frase { display: none; font: 700 .94rem/1.2 var(--font-body); color: #F0F2FF; text-wrap: balance; }
+.es-grande .mj-rotulo__frase { display: block; }
+.mj-nuevo { position: absolute; left: -1.3rem; top: -1.15rem; padding: .15rem .6rem .25rem; border-radius: .6rem; background: #D42A6E; box-shadow: 0 3px 0 #8A0F43; font: 600 .95rem/1.1 var(--font-display); transform: rotate(-9deg); }
+.mj-cinta { display: flex; align-items: center; gap: .3rem; max-width: 100%; margin-top: 3px; padding: .12rem .75rem .2rem .45rem; border-radius: 0 0 .85rem .85rem; background: var(--accent); color: #3B2500; font: 600 .95rem/1.2 var(--font-display); white-space: nowrap; }
+.mj-cinta i { flex: none; width: 1.15rem; } .mj-cinta i svg { display: block; width: 100%; height: auto; }
+.mj-nuevo[hidden], .mj-cinta[hidden] { display: none; }
+.es-hoy .mj-mundo__arte::before { content: ''; position: absolute; inset: -8% -6%; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 224, 130, .42) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent); }
+.mj-estrella { position: absolute; top: -.4rem; right: -.2rem; width: max(2.9rem, 45px); height: max(2.9rem, 45px); padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(16, 16, 58, .8) 0 1.2rem, transparent 1.26rem); cursor: pointer; }
+.mj-mapa:not(.es-grande) .mj-estrella { top: -.95rem; right: -.75rem; background: radial-gradient(circle, rgba(16, 16, 58, .72) 0 .98rem, transparent 1.04rem); } .mj-mapa:not(.es-grande) .mj-estrella svg { width: 1.3rem; height: 1.3rem; }
+.mj-estrella svg { display: block; width: 1.55rem; height: 1.55rem; margin: auto; overflow: visible; transition: transform .16s; }
+.mj-estrella path { fill: rgba(16, 16, 58, .6); stroke: #E6E9FF; stroke-width: 2.4; stroke-linejoin: round; }
+.mj-estrella[aria-pressed=true] path { fill: #FFD23F; stroke: #8A5A00; }
+.mj-estrella:hover svg { transform: scale(1.2); }
+
+/* el que se mira: crece un poco y se mueve por dentro. Los demás están quietos: así no cuesta nada en un portátil modesto */
+.mj-mundo__ir:hover .mj-mundo__arte, .mj-mundo__ir:focus-visible .mj-mundo__arte, .es-destino .mj-mundo__arte { transform: translateY(-2%) scale(1.06); }
+.mj-mundo__ir:active .mj-mundo__arte { transform: scale(.97); }
+.mj-mundo__ir:focus-visible { outline: none; }
+.mj-mundo__ir:focus-visible .mj-rotulo { outline: 4px solid #fff; outline-offset: 3px; }
+.es-destino .mj-rotulo { border-color: #fff; }
+.salta .mj-mundo__arte { transform: translateY(-8%) scale(1.12); } .salta .mj-rotulo { background: var(--accent); color: #3B2500; } .salta .mj-rotulo__frase { color: inherit; }
+.es-gris { opacity: .3; } .es-gris:hover, .es-gris:focus-within { opacity: 1; }
+.mj-late, .mj-mece, .mj-flota { transform-box: fill-box; transform-origin: 50% 100%; }
+.mj-mundo__ir:is(:hover, :focus-visible) .mj-late { animation: mj-late 1.4s ease-in-out infinite; }
+.mj-mundo__ir:is(:hover, :focus-visible) .mj-mece { animation: mj-mece 1.4s ease-in-out infinite; }
+.mj-mundo__ir:is(:hover, :focus-visible) .mj-flota { animation: mj-flota 1.6s ease-in-out infinite; }
+@keyframes mj-late { 50% { transform: scale(1.07); } }
+@keyframes mj-mece { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes mj-flota { 50% { transform: translateY(-9%); } }
+
+.mj-nave { position: absolute; z-index: 2; left: 0; top: 0; width: var(--nave); pointer-events: none; opacity: 0; } .mj-nave.hay { opacity: 1; } .mj-nave[hidden] { display: none; }
+.mj-nave.vuela { z-index: 4; will-change: transform; }
+.mj-nave__vuela, .mj-nave__quieta { display: block; } .mj-nave svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mj-fuego { opacity: .55; } .vuela .mj-fuego { opacity: 1; }
+
+/* ---------- filtros ---------- */
+.mj-filtros { flex: none; display: flex; justify-content: center; gap: .4rem; padding-bottom: .8rem; } .mj-filtros[hidden] { display: none; }
+.mj-filtro { display: flex; align-items: center; gap: .35rem; min-height: max(2.9rem, 45px); padding: .15rem .6rem .15rem .35rem; border: 2.5px solid transparent; border-radius: 1rem; background: rgba(12, 14, 52, .78); color: #fff; font: 600 .98rem/1.05 var(--font-display); white-space: nowrap; cursor: pointer; }
+.mj-filtro span { flex: none; width: 2rem; line-height: 0; } .mj-filtro svg { width: 100%; height: auto; }
+.mj-filtro:hover { background: #2B3283; } .mj-filtro[aria-pressed=true] { border-color: var(--accent); background: #fff; color: #1D1747; }
+
+/* ---------- «Hoy» ---------- */
+.mj-hoy { position: relative; align-self: start; max-height: 100%; display: flex; flex-direction: column; min-height: 0; padding: .7rem; border-radius: 1.5rem; background: rgba(14, 17, 62, .82); box-shadow: inset 0 0 0 2px rgba(159, 172, 255, .34); }
+.mj-hoy:focus { outline: none; }
+.mj-hoy h2 { flex: none; display: flex; align-items: center; gap: .5rem; margin: 0 0 .55rem .15rem; font: 600 1.45rem/1.1 var(--font-display); }
+.mj-hoy__dibujo { width: 2.1rem; line-height: 0; } .mj-hoy__dibujo svg { width: 100%; height: auto; }
+.mj-hoy__cuerpo { flex: 1 1 auto; display: flex; flex-direction: column; gap: .5rem; min-height: 0; margin: -4px; padding: 4px; overflow: hidden auto; scrollbar-width: thin; }
+.mj-hoy__cuerpo > * { flex: none; }
+.mj-filas { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; } .mj-filas:empty { display: none; } .mj-filas > [hidden] { display: none; }
+.mj-fila { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 3.6rem; padding: .35rem .5rem; border: 0; border-radius: 1.05rem; background: #2A3180; color: #fff; text-align: left; font: inherit; }
+button.mj-fila { cursor: pointer; } button.mj-fila:hover { background: #38419B; }
+.mj-fila__dibujo { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; } .mj-fila__dibujo svg { display: block; width: 100%; height: 100%; }
+.mj-fila__texto { flex: 1; min-width: 0; } .mj-fila__texto b { display: block; font: 600 1.06rem/1.12 var(--font-display); } .mj-fila__texto span { display: block; font: 700 .9rem/1.22 var(--font-body); color: #D3DBFF; }
+.mj-fila__va { flex: none; padding: .42rem .6rem .48rem; border-radius: .8rem; background: var(--accent); box-shadow: 0 3px 0 var(--accent-lo); color: var(--accent-ink); font: 600 .98rem/1 var(--font-display); }
+.es-del-profe { background: linear-gradient(180deg, #7A5A16, #5C4110); } button.es-del-profe:hover { background: linear-gradient(180deg, #8E6A1D, #6B4C13); } .es-del-profe .mj-fila__texto span { color: #FFEBB8; }
+.esta-hecha { background: rgba(255, 255, 255, .07); } .esta-hecha .mj-fila__va { padding: 0 .3rem; background: none; box-shadow: none; color: #6FE9A6; font-size: 1.5rem; line-height: 0; }
+.mj-hoy__cerrar { display: none; position: absolute; top: .45rem; right: .45rem; width: max(2.9rem, 45px); height: max(2.9rem, 45px); border: 0; border-radius: .9rem; background: none; color: #fff; font-size: 1.5rem; line-height: 0; cursor: pointer; }
+/* los deberes y lo del profe son piezas de otras pantallas: aquí, en una columna */
+.mj-hoy .inicio-hw { margin: 0; min-height: 3.6rem; gap: .55rem; padding: .4rem .5rem; border-radius: 1.05rem; background: #2A3180; color: #fff; }
+.mj-hoy .inicio-hw__text > * { white-space: normal; } .mj-hoy .inicio-hw__text strong { font-size: 1.06rem; line-height: 1.12; } .mj-hoy .inicio-hw__text span { color: #D3DBFF; font-size: .9rem; line-height: 1.22; }
+.mj-hoy .inicio-hw.has-work { background: linear-gradient(180deg, #5A4A2A, #463A34); }
+.mj-hoy .inicio-hw__go { display: none; }
+.mj-hoy .dbr-recuadro { flex-wrap: nowrap; } .mj-hoy .dbr-recuadro__yo small { display: none; } .mj-hoy .dbr-recuadro__cara { width: 2.6rem; height: 2.6rem; } .mj-hoy .dbr-recuadro__isla { display: none; }
+.mj-hoy .dbr-recuadro__ir { min-width: 0; min-height: 0; padding: .42rem .6rem .48rem; border-radius: .8rem; font: 600 .98rem/1 var(--font-display); }
+.mj-hoy .inicio-manda { min-height: 3.7rem; padding-block: .4rem; } .mj-hoy .inicio-manda strong { font-size: 1.25rem; }
+.mj-hoy .inicio-profe { grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0; } .mj-hoy .inicio-profe > * { grid-column: 1 / -1; }
+
+/* ---------- abajo: lo que es de todos los juegos ---------- */
+.mj-abajo { z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: .9rem; padding: .3rem 1.25rem calc(var(--safe-b) + .6rem); }
+.mj-comun { display: flex; gap: .5rem; min-width: 0; }
+.mj-comun__uno { position: relative; display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 3.2rem; padding: .2rem 1.1rem .2rem .55rem; border: 0; border-radius: 1.1rem; background: rgba(12, 14, 52, .8); box-shadow: inset 0 0 0 2px rgba(159, 172, 255, .3); color: #fff; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.mj-comun__uno:hover { background: #2B3283; }
+.mj-comun__dibujo { position: relative; flex: none; width: 2.5rem; height: 2.5rem; } .mj-comun__dibujo svg, .mj-cara { display: block; width: 100%; height: 100%; }
+.mj-comun__dibujo .badge { position: absolute; top: -.55rem; right: -.35rem; }
+.mj-comun__texto { min-width: 0; } .mj-comun__uno b { display: block; overflow: hidden; font: 600 1.06rem/1.15 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+.mj-comun__texto > span { display: flex; align-items: center; gap: .25rem; font: 700 .9rem/1.2 var(--font-body); color: #D3DBFF; white-space: nowrap; } .mj-comun__texto > span:empty { display: none; } .mj-comun__texto i { width: 1.05rem; line-height: 0; }
+.mj-comun__uno[data-comun=perfil] { max-width: 15rem; }
+.mj-comun__hoy, .mj-corto { display: none; }
+.mj-sorpresa { --btn-bg: #D42A6E; --btn-hi: #F765A0; --btn-lo: #8A0F43; --btn-h: 3.05rem; --btn-px: 1rem; --btn-fs: 1.12rem; flex: none; }
+.mj-sorpresa__dibujo { width: 2.2rem; line-height: 0; } .mj-sorpresa__dibujo svg { width: 100%; height: auto; }
+
+.juegos :is(.mj-fila, .mj-comun__uno, .mj-filtro, .mj-estrella, .mj-hoy__cerrar, .inicio-hw, .inicio-manda):focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+
+/* ---------- portátil bajito ---------- */
+@media (min-width: 60rem) and (max-height: 39rem) {
+  .mj-arriba { padding-top: calc(var(--safe-t) + .3rem); } .mj-seguir { --btn-h: 3.35rem; } .mj-abajo { padding-bottom: calc(var(--safe-b) + .4rem); } .mj-comun__uno { min-height: max(2.95rem, 45px); } .mj-sorpresa { --btn-h: max(2.8rem, 45px); }
+  .mj-hoy { padding: .55rem; } .mj-hoy h2 { margin-bottom: .4rem; font-size: 1.3rem; } .mj-hoy__dibujo { width: 1.8rem; } .mj-hoy__cuerpo, .mj-filas { gap: .4rem; } .mj-filtro { min-height: max(2.75rem, 45px); }
 }
-@media (max-width: 51.99rem) {
-  .juegos__strips { max-width: 38rem; }
-  .juegos .cru-portal { gap: .8rem; padding-top: calc(var(--safe-t) + 4rem); }
-  .juegos .cru-portal__hola { display: none; }
-  .juegos .cru-portal[data-n='2'] .cru-juego { min-height: 15.5rem; }
+@media (min-width: 60rem) and (max-width: 82rem) { .mj-logo { width: 9.4rem; } .mj-marca { gap: .7rem; } .mj-arriba { grid-template-columns: 1fr minmax(0, 25rem) 1fr; } .mj-boton { --btn-px: .7rem; } .mj-filtros { gap: .3rem; } .mj-filtro { gap: .25rem; padding-inline: .25rem .45rem; font-size: .93rem; } }
+@media (min-width: 60rem) and (max-width: 74rem) { .con-lupa .mj-boton .btn__label { display: none; } .mj-filtro { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: .05rem; padding: .2rem .2rem .3rem; } .mj-filtro span { width: 1.6rem; } .mj-marca h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 100rem) { :is(.large-text, .dyslexia) .mj-marca h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 60rem) and (max-width: 100rem) {
+  /* con la letra grande, lo de arriba en iconos y los filtros con el dibujo encima */
+  :is(.large-text, .dyslexia) .con-lupa .mj-boton .btn__label { display: none; }
+  :is(.large-text, .dyslexia) .mj-largo { display: none; } :is(.large-text, .dyslexia) .mj-corto { display: inline; }
+  :is(.large-text, .dyslexia) .mj-filtros { gap: .25rem; } :is(.large-text, .dyslexia) .mj-filtro { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: .05rem; min-height: 0; padding: .15rem .3rem .2rem; font-size: .84rem; letter-spacing: 0; word-spacing: 0; } :is(.large-text, .dyslexia) .mj-filtro span { width: 1.6rem; }
 }
-@media (max-width: 26rem) { .juegos__settings .btn__label { display: none; } .juegos__logo { width: 6.6rem; } }
-/* portátil del colegio y móvil tumbado: las dos tarjetas enteras, sin desplazarse */
-@media (min-width: 52rem) and (max-height: 50rem) {
-  .juegos .cru-portal { padding-top: calc(var(--safe-t) + .7rem); gap: .8rem; }
-  .juegos .cru-portal__cabecera { padding-inline: 14rem; min-height: 3.2rem; }
-  .juegos .cru-portal__titulo { font-size: clamp(1.7rem, 2.6vw, 2.5rem); }
-  .juegos .cru-juego { min-height: 14rem; }
+/* ---------- tableta: «Hoy» debajo del mapa, a dos columnas ---------- */
+@media (max-width: 59.99rem) {
+  .mj-arriba { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 1rem; } .mj-seguir { grid-row: 2; grid-column: 1 / -1; }
+  .mj-centro { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: 1.3rem 1rem .2rem; }
+  .mj-filtros { justify-content: space-between; } .mj-filtro { flex: 1 1 0; flex-direction: column; gap: .15rem; justify-content: center; padding: .3rem .1rem; font-size: .92rem; }
+  .mj-hoy__cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .mj-filas { display: contents; } .mj-hoy .inicio-profe:not([hidden]) { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mj-largo { display: none; } .mj-corto { display: inline; }
+  .mj-abajo { gap: .5rem; padding-inline: 1rem; } .mj-comun { flex: 1; } .mj-comun__uno { flex: 1 1 auto; gap: .4rem; padding-inline: .45rem .6rem; } .mj-sorpresa { --btn-px: .7rem; --btn-fs: 1rem; }
 }
-.high-contrast .juegos .cru-portal { background: #000; }
-.high-contrast .juegos__strips .inicio-hw { background: #000; box-shadow: inset 0 0 0 3px #fff; }
-/* móvil tumbado: el título, en el hueco entre el nombre del juego y los botones */
+/* ---------- móvil: abajo, la barra; «Hoy» es una hoja que se abre ---------- */
+@media (max-width: 39.99rem), (max-height: 30rem) {
+  .mj-marca h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mj-logo { width: 8rem; } .mj-acciones { gap: .45rem; } .mj-acciones .btn__label { display: none; } .mj-boton { --btn-px: .7rem; }
+  .mj-centro { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding-top: .9rem; }
+  .mj-filtros { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; } .mj-filtro { flex: none; flex-direction: row; padding: .15rem .7rem .15rem .35rem; }
+  .mj-hoy { position: absolute; z-index: 20; inset: auto .6rem calc(var(--safe-b) + 5.2rem); display: none; max-height: calc(100% - 9rem); background: #171B57; box-shadow: inset 0 0 0 3px #8F78FF, 0 1rem 2.5rem rgba(0, 0, 0, .6); }
+  .mj-hoy.esta-abierta { display: flex; } .mj-hoy__cerrar { display: block; } .mj-hoy__cuerpo { display: flex; align-items: stretch; } .mj-filas { display: grid; } .mj-hoy .inicio-profe:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .mj-abajo { display: contents; }
+  .mj-arriba { grid-area: 1 / 1; } .view.juegos > .mj-centro { grid-area: 2 / 1; }
+  .mj-comun { z-index: 5; grid-area: 4 / 1; gap: .3rem; padding: .3rem .5rem calc(var(--safe-b) + .45rem); background: rgba(12, 14, 52, .86); }
+  .mj-comun__uno, .mj-comun__hoy { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: .05rem; min-height: 3.7rem; padding: .25rem .1rem; background: none; box-shadow: none; text-align: center; }
+  .mj-comun__dibujo { width: 2rem; height: 2rem; } .mj-comun__uno b { max-width: 100%; font-size: .88rem; } .mj-comun__texto { max-width: 100%; } .mj-comun__texto > span { display: none; } .mj-comun__uno[data-comun=tienda] .mj-comun__texto > span { display: flex; justify-content: center; font-size: .82rem; } .mj-comun__uno[data-comun=tienda] b { display: none; }
+  .mj-sorpresa { grid-area: 3 / 1; justify-self: center; --btn-h: max(2.8rem, 45px); margin-bottom: .4rem; }
+  .view.juegos { grid-template-rows: auto minmax(13rem, 1fr) auto auto; }
+}
+/* móvil tumbado: todo en una franja */
 @media (min-width: 40rem) and (max-height: 30rem) {
-  .juegos .cru-portal__hola { display: none; }
-  .juegos .cru-portal__cabecera { padding-inline: 11rem 18rem; min-height: 2.8rem; }
-  .juegos .cru-portal__titulo { font-size: 1.35rem; padding-top: .35rem; }
-  .juegos__logo { width: 8.5rem; }
-  .dyslexia .juegos .cru-portal__cabecera { padding-inline: 10rem 23rem; } .dyslexia .juegos .cru-portal__titulo { font-size: 1rem; letter-spacing: 0; }
+  .mj-arriba { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: .2rem 0; } .mj-seguir { grid-row: 1; grid-column: 2; --btn-h: max(2.8rem, 45px); }
+  .view.juegos { grid-template-rows: auto minmax(11rem, 1fr) auto; } .mj-centro { padding-top: .2rem; } .mj-comun { grid-area: 3 / 1; padding-right: 11.5rem; padding-block: .1rem .2rem; } .mj-comun__uno, .mj-comun__hoy { flex-direction: row; gap: .3rem; min-height: max(2.9rem, 45px); } .mj-sorpresa { grid-area: 3 / 1; justify-self: end; align-self: center; z-index: 6; margin: 0 .6rem 0 0; } .mj-hoy { bottom: 3.6rem; max-height: calc(100% - 4rem); }
 }
+
+.high-contrast .view.juegos { background: #000; } .high-contrast .view.juegos::before, .high-contrast .mj-rutas circle { display: none; }
+.high-contrast :is(.mj-hoy, .mj-fila, .mj-comun__uno, .mj-filtro, .mj-hoy .inicio-hw) { background: #000; box-shadow: inset 0 0 0 3px #fff; } .high-contrast .mj-filtro[aria-pressed=true] { background: #fff; color: #000; }
+.high-contrast .mj-rotulo { background: #000; border-color: #fff; } .high-contrast .mj-camino { opacity: 1; } .high-contrast .es-gris { opacity: .55; }
+.reduce-motion .juegos :is(.mj-late, .mj-mece, .mj-flota) { animation: none; }

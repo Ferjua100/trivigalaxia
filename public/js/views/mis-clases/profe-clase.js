@@ -11,6 +11,7 @@
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, ScreenHeader, Skeleton, SkeletonRows, Tabs } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { FeaturedGame } from './juego-hoy.js';
 import { ClassEmblem, actionFailed, failBox, gradeText } from './profe-comun.js';
 import { porRevisar } from './avisos.js';
 import { JoinCard } from './profe-codigo.js';
@@ -58,7 +59,8 @@ export function GroupView(ctx) {
   const joinHost = h('div.mcp-join-host', Skeleton({ variant: 'card', height: '6rem' }));
   const tabsHost = h('div.mcp-tabs-host', SkeletonRows({ rows: 4 }));
   const alertHost = h('div.mcp-msg-alerta', { hidden: true, role: 'status' });       // quejas y peticiones de ayuda sin ver: nada más entrar
-  const el = h('section.view--wide.mcp.mcp-class', header, alertHost, joinHost, tabsHost);
+  const today = FeaturedGame(ctx);
+  const el = h('section.view--wide.mcp.mcp-class', header, alertHost, h('div.mcp-codigo-y-hoy', joinHost, today.button({ id, get name() { return S.group.name; } })), tabsHost);
   let tabs = null;
 
   /* ---------- cuántos hay: para ver cómo van entrando ---------- */

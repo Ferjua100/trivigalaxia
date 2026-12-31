@@ -154,7 +154,7 @@ test('una jugada hecha mientras el servidor se reinicia no se pierde: al volver 
 test('por fuera: la banda no tapa «¡Crear sala!» ni sale al encontrar rival; perder con «Haz tú el mate» a la vista; el diploma, centrado; y personas, no jugadores', OPTS, async (t) => {
   const s = await monta(t, { people: ['Nora', 'Leo', 'Sara', 'Profe'], sizes: [PHONE, SMALL, PORTRAIT, LAPTOP], teacher: 'Profe' }); if (!s) return;
   const [nora, leo, sara, profe] = s.pages, trio = s.pages.splice(0, 4, nora, leo); void trio;
-  await nora.ir('/juegos', '.cru-juego'); assert.match(await nora.locator('#view').innerText(), /Dibuja y adivina, cartas y ajedrez/);
+  await nora.ir('/juegos', '.mj-mundo'); assert.match(await nora.locator('#view').innerText(), /Dibujo, cartas y ajedrez/);
   await s.abre();
   // con la partida en marcha, crear otra
   for (const [page, i] of [[nora, 0]]) { await page.evaluate(() => { location.hash = '#/juegos'; }); await page.toca('.modal [data-act=seguir]').catch(() => {}); assert.equal(i, 0); }

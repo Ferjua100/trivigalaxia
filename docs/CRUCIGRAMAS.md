@@ -615,7 +615,7 @@ Con los servicios de verdad y los tableros de prueba: 20 niños por perfil, 30 d
 
 La guía para quien programa está en docs/CLIENT.md §4.10 quinquies. Aquí, lo que cambia o concreta §6.8.
 
-- **`#/juegos` lleva más que las tarjetas**: la partida a medias, los deberes y los accesos del profe van encima, y se abren con un toque. Lo que sale ahí no se repite en la tarjeta. «Tengo un código» y Ajustes (por donde se llega a la Zona de adultos), arriba.
+- **`#/juegos` es ahora el mapa de juegos**: docs/MAPA-JUEGOS.md. «Tengo un código» y Ajustes (por donde se llega a la Zona de adultos), arriba.
 - **Con un solo juego** no hay portal, ni «Cambiar de juego», ni menciones a crucigramas en ajustes, ayuda, panel ni premios.
 - **Tutorial del Trivial**: solo a quien lo estrena. Quien ya jugaba y se lo saltó no lo encuentra en medio.
 - **Globos del menú de Crucigramas**: `inicio` = misiones + cofres + premio de hoy + envíos por ver (los cuatro tienen su sitio en esa pantalla); `diario` = 1 si está por hacer; `perfil` = logros + solicitudes de amistad.
@@ -792,6 +792,8 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 - `sendCardArt({ map, title, friend: { name, avatar }, side, state, mine, theirs, gesture, note, rows, at, actions })`: `side` `from` (de parte de) o `to` (para); `state` como `status` de §6.7; `rows` y `at` son los de cada envío, para el crucigrama en miniatura (sin ellos sale uno de adorno). `miniCrosswordEl(rows, at)` da solo la miniatura; la usa la ventana de enviar.
 
 ### Portal (`portal.js`)
+
+> La pantalla `#/juegos` ya no lo usa (docs/MAPA-JUEGOS.md). Queda para las muestras de `public/dev/`.
 `portalArt(games, { title, hello, onOpen(id) })`, con `games`: `{ id, name, line, pending: [{ icon, text }], last, soon, action }`. Con uno o dos, tarjetas grandes; con tres, tres columnas; con cuatro, dos por dos (en el móvil, con el dibujo al lado).
 Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sale el paquete de «Muy pronto». `gameArtEl(id)` da solo el dibujo.
 

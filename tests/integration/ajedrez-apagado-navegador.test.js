@@ -39,8 +39,9 @@ test('la Ayuda y el portal hablan solo de los juegos encendidos', OPTS, async (t
     const chapter = await page.locator('.ayuda-body').innerText(); for (const re of yes) assert.match(chapter, re); for (const re of no) assert.doesNotMatch(chapter, re);
     await page.locator('#ayuda-tab-familias').click(); const card = await page.locator('.ayuda-adult__card', { has: page.locator('h3', { hasText: /^Clásicos$/ }) }).innerText();
     for (const re of yes) assert.match(card, re); for (const re of no) assert.doesNotMatch(card, re); assert.equal(/Con cálculo/.test(card), yes.includes(CARDS)); assert.doesNotMatch(card, /null|undefined| ,|: \./);
-    await go('#/juegos'); await page.locator('.cru-juego').first().waitFor(); const portal = await text();
-    assert.match(portal, yes.includes(DRAW) ? (yes.length === 3 ? /Dibuja y adivina, cartas y ajedrez/ : /Dibuja y adivina, con tu clase/) : yes.length === 2 ? /La Última Carta y ajedrez, con tus amigos/ : yes[0] === CARDS ? /La Última Carta, con tus amigos/ : yes[0] === CHESS ? /Ajedrez, con tus amigos/ : /Juegos de mesa, con tus amigos/);
+    await go('#/juegos'); await page.locator('.mj-mundo').first().waitFor(); const portal = await text();
+    const inside = [[DRAW, 'dibujo'], [CARDS, 'cartas'], [CHESS, 'ajedrez']].filter(([re]) => yes.includes(re)).map(([, name]) => name).join(', ').replace(/, (\w+)$/, ' y $1');
+    assert.match(portal, new RegExp(`Clásicos\\s+${inside}\\b`, 'i')); for (const re of no) assert.doesNotMatch(portal, re);
   }
   modes({ cards: false }); await go('#/logros?categoria=clasicos'); await page.locator('.logros-card').first().waitFor();
   assert.deepEqual((await page.locator('.logros-card[data-logro^=clasicos]').evaluateAll((all) => all.map((x) => x.dataset.logro))).sort(), ['clasicos-ganar', 'clasicos-partidas', 'clasicos-primera']);

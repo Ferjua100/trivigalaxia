@@ -27,7 +27,7 @@ globalThis.window ??= { addEventListener() {}, removeEventListener() {}, matchMe
 const { store } = await import('../../public/js/core/store.js');
 const games = await import('../../public/js/core/games.js');
 const { roomTarget } = await import('../../public/js/online/room-path.js');
-const { pendingOf } = await import('../../public/js/views/juegos/pendiente.js');
+const { keepOf } = await import('../../public/js/views/juegos/pendiente.js');
 const { headline, tally } = await import('../../public/js/views/clasicos-sala/final.js');
 const { youngerNote } = await import('../../public/js/views/clasicos/opciones.js');
 const C = await import('../../shared/clasicos/calculo.js');
@@ -49,10 +49,10 @@ test('Clásicos sale en el portal solo si el servidor lo tiene y nadie lo ha apa
   store.set('meta', { notices: { missions: 0, crosswords: null }, control: NONE }); assert.equal(games.noticesReady(), false, 'sin la clave, aún se está cargando');
 });
 
-test('su tarjeta enseña la partida a medias, y se vuelve a ella', () => {
-  assert.deepEqual(pendingOf('classics', { classics: null }), []);
-  assert.deepEqual(pendingOf('classics', { classics: { games: ['cards'], table: null } }), []);
-  assert.deepEqual(pendingOf('classics', { classics: { games: ['cards'], table: { code: 'KM7RT', game: 'cards' } } }), [{ icon: 'jugar', text: 'Vuelve a tu mesa' }]);
+test('«Seguir jugando» enseña la mesa a medias, y se vuelve a ella', () => {
+  assert.equal(keepOf({ classics: null }).gameId, 'trivia');
+  assert.equal(keepOf({ classics: { games: ['cards'], table: null } }).gameId, 'trivia');
+  assert.deepEqual(keepOf({ classics: { games: ['cards'], table: { code: 'KM7RT', game: 'cards' } } }), { gameId: 'classics', title: 'Seguir jugando', text: 'Tu mesa: La Última Carta', to: '/clasicos/mesa/KM7RT' });
   assert.deepEqual(roomTarget({ code: 'KM7RT', game: 'classics' }), ['/clasicos/mesa/:code', { params: { code: 'KM7RT' } }]);
 });
 

@@ -7,8 +7,12 @@ Cuándo sale `#/juegos`, cuándo no y qué hace un juego apagado no cambia: docs
 ## 1. Qué enseña
 
 - **Los mundos**: `availableGames()` (`public/js/core/games.js`). Apagado por el profe o sin contenido, no sale. Con uno solo no hay mapa: se entra en él.
-- **«Seguir jugando»**, arriba y en grande: lo que quedó a medias o, si no hay nada, el último juego.
-- **«Hoy»**, siempre a la vista en el portátil (en el móvil, detrás de un botón): premio del día, deberes y «Hoy jugamos a esto».
+- **«Seguir jugando»**, arriba y en grande: lo que quedó a medias; si no, el último juego; y quien aún no ha entrado en ninguno, «Empieza por aquí»: el
+  del profe o el Trivial.
+- **«Hoy»**, siempre a la vista en el portátil (en el móvil, detrás de un botón): «Hoy jugamos a esto», premio del día, deberes,
+  crucigramas de amigos, cofres, misiones, el crucigrama de hoy y el reto diario, por ese orden. Lo que no cabe de alto se quita por abajo.
+- **Lo que es de todos los juegos**, abajo y con su texto: Perfil (nivel y logros por ver), Mi colección, Tienda (monedas y cofres por abrir) y Amigos
+  (peticiones). No parecen mundos ni compiten con «Seguir jugando». Y «¡Sorpréndeme!», que elige por ti.
 - **Estrella de favorito** en cada mundo y marca **«Nuevo»**, que se quita al entrar.
 - **Filtros**: desde 6 juegos a la vista, y solo los que dejan alguno y quitan alguno. **Lupa**: desde 10. Con 3 o 4 se ven todos de una vez y sobran.
   Los números, en `MENU`; lo que toca enseñar, `menuFilters(ids)` y `menuSearchOn(ids)`.
@@ -101,10 +105,52 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 - **Torres de la Galaxia**: su mundo se queda dibujado, pero sale por `availableGames()`, nunca por tener dibujo. Al juntar su rama, el interruptor
   `torres` en `CONTROL.switchableModes` lo da de alta en `MENU_GAMES` sin tocar nada más. La prueba compara los dos registros.
 
-## 6. Archivos
+## 6. La pantalla
+
+### Añadir un juego
+
+1. **El dibujo**: `public/img/mapa/<id>.svg`, de 260 × 240, con el juego centrado y el suelo hacia el 90 % del alto. Contorno `#3A1D14` de unos 4 px, sin
+   letras pequeñas (con 14 juegos se ve a unos 110 px), sin `style` ni `<style>` (la CSP los quita) y por debajo de 16 KB. Lo que lleve la clase
+   `mj-late`, `mj-mece` o `mj-flota` se mueve al mirar ese mundo.
+2. **Su línea** en `public/js/art/mapa/mundos.js`: `id: { line, edge, fill, lip }`. La frase, de 32 letras como mucho; `fill`, oscuro, porque la letra es blanca.
+3. **El alta**: `MENU_GAMES` (`shared/games-menu.js`) con sus etiquetas (`tags`) y lo que tiene dentro (`inside`), y `GAMES` (`public/js/core/games.js`), en el mismo orden.
+
+El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen solos. `tests/unit/mapa-pantalla.test.js` falla si falta algo. Torres de la
+Galaxia ya tiene hechos los pasos 1 y 2.
+
+### Cómo se porta
+
+- **Sitios**: `placeWorlds()` (`views/juegos/sitios.js`), una cuenta sin DOM. Prueba todas las filas posibles y se queda con los mundos más grandes; con 3
+  o 4 los sube y los baja. Solo si no caben a un tamaño que se lea, se desplaza el mapa (nunca la página). En los portátiles caben 14 con la letra normal.
+- **Dibujos**: se piden al abrir y la pantalla los espera 150 ms como mucho; lo que tarde más aparece después en su hueco. Sin red, el rótulo y el clic valen igual.
+  El fondo de estrellas animado se para aquí (`starfield.hold`): el cielo del mapa es CSS y no gasta.
+- **Viaje**: unas seis décimas. Mientras, la pantalla del juego ya se está bajando. Cualquier clic o tecla lo acaba, y ese clic no abre lo que hubiera debajo.
+  Con menos movimiento, no hay viaje.
+- **Teclado**: el foco empieza en «Seguir jugando». Las flechas van a lo que se ve en esa dirección (`nextFrom`): abajo, el mundo de debajo; a la derecha del
+  mapa, «Hoy»; más abajo, la barra. `Intro` entra, `F` marca favorito, `Escape` quita el filtro o cierra «Hoy» en el móvil. Con el tabulador, un mundo y su estrella.
+- **Lo de todos los juegos**: al abrir el mapa, el menú de arriba pasa a ser `MAP` (`core/games.js`): Mapa, Colección, Tienda, Amigos y Perfil, y volver lleva al
+  mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. `lastGame()` no cambia por mirar el mapa. En la Tienda, lo que solo sirve en
+  el Trivial lo dice.
+- **Mando del profe**: en Mis clases, el botón «Destacar un juego» de cada clase (`views/mis-clases/juego-hoy.js`), también dentro de la clase. Se abre, se toca el
+  juego y ya está, «Solo hoy». «Hasta mañana» y «Una semana» se eligen antes de tocar el juego. Para quitarlo, el mismo botón y «Quitar».
+
+### Medidas
+
+Chromium a 1366×657 con el procesador ×4 más lento, medias de 9 entradas alternadas con las puertas de antes, en una máquina con más cosas en marcha:
+
+| | Puertas | Mapa |
+|---|---|---|
+| De abrir la página a poder tocar | 2595 ms | 2356 ms |
+| … y con los dibujos puestos | 3046 ms | 2464 ms |
+| Fotogramas por segundo, quieto | 53 | 60 |
+| … moviéndose con las flechas | 47 | 54 |
+| … al entrar en un juego | 25 | 19-27 |
+
+## 7. Archivos
 
 - **Servidor y contrato**: `shared/games-menu.js`, `server/services/gamesMenu.js`, `server/routes/gamesMenu.js`, `server/db/migrations/680_games_menu.js` y
   `halfDone` en `server/services/crosswords.js`.
-- **Pantalla**: `public/js/views/juegos.js` y lo que cuelga de `views/juegos/`; el registro de juegos, `public/js/core/games.js`.
-- **Pruebas**: `tests/unit/mapa-juegos.test.js`, `tests/integration/mapa-juegos.test.js` (con `TG_PUBLICADA`, ida y vuelta a la publicada) y
-  `tests/integration/mapa-juegos-nuevo.test.js`.
+- **Pantalla**: `public/js/views/juegos.js`, con `views/juegos/{mapa,sitios,hoy,buscar,pendiente,dia-nuevo}.js`; `css/views/juegos.css`; `art/mapa/mundos.js` e
+  `img/mapa/`; el registro y el menú del mapa, `core/games.js`; el mando del profe, `views/mis-clases/juego-hoy.js` y `css/views/juego-hoy.css`.
+- **Pruebas**: `tests/unit/mapa-juegos.test.js`, `tests/integration/mapa-juegos.test.js` (con `TG_PUBLICADA`, ida y vuelta a la publicada),
+  `tests/integration/mapa-juegos-nuevo.test.js`, `tests/unit/mapa-pantalla.test.js` y `tests/integration/mapa-pantalla-navegador.test.js` (los 14 juegos, solo ahí).

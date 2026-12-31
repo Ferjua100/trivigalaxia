@@ -6,6 +6,7 @@ import { Button, Card, ScreenHeader, Skeleton, Stage, openModal, toast } from '/
 import { icon, lumiEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { porRevisar } from './avisos.js';
+import { FeaturedGame } from './juego-hoy.js';
 import { ClassEmblem, actionFailed, classForm, failBox, gradeText } from './profe-comun.js';
 
 /** Deberes abiertos: los de antes más los nuevos. */
@@ -19,6 +20,7 @@ const STEPS = [
 ];
 
 export function GroupsView(ctx) {
+  const today = FeaturedGame(ctx);
   let groups = [], alerts = {};                                  // alerts: mensajes por revisar y quién espera el visto bueno, por clase (docs/CRUCIGRAMAS.md §12.4)
   const newBtn = Button({ label: 'Nueva clase', icon: 'anadir', dataset: { act: 'nueva' }, onClick: () => createDialog() });
   const header = ScreenHeader({
@@ -51,7 +53,7 @@ export function GroupsView(ctx) {
     if (!groups.length) { mount(body, welcome()); return; }
     const cards = groups.map(groupCard);
     if (groups.length < GROUPS.maxPerTeacher) cards.push(newCard());
-    mount(body, h('div.mcp-groups', { role: 'list', aria: { label: 'Tus clases' } }, cards.map((card) => h('div.mcp-groups__cell', { role: 'listitem' }, card))));
+    mount(body, h('div.mcp-groups', { role: 'list', aria: { label: 'Tus clases' } }, cards.map((card, i) => h('div.mcp-groups__cell', { role: 'listitem' }, card, groups[i] ? today.button(groups[i]) : null))));
     fx.stagger(cards, { step: 50 });
   }
 

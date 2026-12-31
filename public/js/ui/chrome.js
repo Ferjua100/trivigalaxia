@@ -14,11 +14,12 @@
 // En las vistas también llega como ctx.chrome.
 // El menú es el del juego en el que se está (core/games.js): se monta uno por juego y se cambia al pasar de uno a otro. Con más
 // de un juego, «Cambiar de juego» está siempre a la vista: al pie del menú en el ordenador y arriba en el móvil y la tableta.
+// A quien viene del mapa sin haber elegido le sale el del mapa (MAP): lo de todos y volver; el botón sobra.
 
 import { h } from '../core/dom.js';
 import { store } from '../core/store.js';
 import { art, loadArt, safeArt } from '../core/art.js';
-import { GAMES, availableGames, currentGame } from '../core/games.js';
+import { GAMES, MAP, availableGames, currentGame } from '../core/games.js';
 import { control } from '../core/control.js';
 import { TopBar, MainNav } from './layout.js';
 import { IconButton } from './button.js';
@@ -96,7 +97,7 @@ function build() {
 /** El menú de un juego (se monta la primera vez que hace falta). */
 function navFor(id) {
   if (navs.has(id)) return navs.get(id);
-  const game = GAMES.find((g) => g.id === id);
+  const game = [...GAMES, MAP].find((g) => g.id === id);
   const settingsBtn = IconButton({ icon: safeArt('icon', 'ajustes', { size: null }) ?? 'gear', label: 'Ajustes', size: 'sm', round: true, onClick: () => navigateFn('/ajustes') });
   tooltip(settingsBtn, 'Ajustes');
   const change = h('a.mainnav__games', { href: '#/juegos', 'data-focus-key': 'cambiar-de-juego-menu', 'on:click': () => sfx.play('nav') },
@@ -113,13 +114,13 @@ function navFor(id) {
   return el;
 }
 
-let activeId = null;
+let activeId = null, activeName = null;
 /** Pone el menú del juego de ahora y enseña «Cambiar de juego» solo si hay entre qué elegir. */
 function showNav() {
   const next = navFor(currentGame().id);
   if (next !== nav) { nav = next; side?.replaceChildren(nav); }
-  nav.setActive(activeId);
-  const several = availableGames().length > 1;
+  nav.setActive(nav === navs.get(MAP.id) && MAP.nav.some((it) => it.id === activeName) ? activeName : activeId);      // «Colección» tiene su sitio solo en el del mapa
+  const several = availableGames().length > 1 && currentGame() !== MAP;
   nav.changeGame.hidden = !several;
   switcher.hidden = !several;
   topbar.classList.toggle('topbar--games', several);
@@ -138,7 +139,7 @@ export const chrome = {
     const hub = route.chrome === 'hub' && !!store.get('me');
     if (hub) build();
     document.documentElement.dataset.chrome = hub ? 'hub' : 'none';
-    if (hub) { activeId = route.nav ?? null; showNav(); }
+    if (hub) { activeId = route.nav ?? null; activeName = route.name ?? null; showNav(); }
   },
   get visible() { return document.documentElement.dataset.chrome === 'hub'; },
   get topbar() { build(); return topbar; },

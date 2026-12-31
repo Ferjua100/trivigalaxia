@@ -333,7 +333,7 @@ test('en una mesa de la clase abierta por ellos, a quien echa el profe no vuelve
 
 test('«Este no vale», cuando ya lo han acertado: la ficha no se queda donde estaba; y si el profe llega tarde, se le dice y no paga el siguiente', async () => {
   const { teacher, people, id, code, at, dibujar } = await jugando();
-  const s = await dibujar(), who = people.find((p) => last(p).state.you.can.guess === 'play'), sheet = `${s.n}.${s.drawers[0]}`, pen = createWriter(), halt = (n) => ok(teacher, C2S.classDo, { group: id, code, do: 'halt', n });
+  const s = await dibujar(), who = people.find((p) => last(p).state.you.can.guess === 'play' && s.teams.some((t) => t.queue.includes(last(p).you.seat) && t.queue.includes(s.drawers[0]))), sheet = `${s.n}.${s.drawers[0]}`, pen = createWriter(), halt = (n) => ok(teacher, C2S.classDo, { group: id, code, do: 'halt', n });
   at(s.drawers[0]).ws.send({ t: 'tb_ink', sheet, at: 0, d: pen.begin(0, 0, 100, 100) });
   await until(who, (m) => m.sheet === sheet, { t: 'tb_ink' });
   await act(who, { type: 'guess', n: s.n, text: s.card.w });

@@ -918,7 +918,12 @@ fuera de la tienda.
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |
 | `board_saved_rooms` | `id` | salas de «El Gran Viaje» entre un apagado ordenado y el arranque siguiente (migración 540): `version`, `saved_at`, `state` JSON con las claves de las preguntas en juego. Vacía con el juego encendido; no va en las copias | tiempo real |
 | `tournaments` | `id` | torneos terminados (migración 560): quién lo lanzó, título, planetas, luces y figura del cielo. El título se vacía al borrar la cuenta del profe. El que está en marcha va en `saved_rooms`, con `mode: 'tournament'` | `tournamentRecords` |
-| `tournament_players` | `(tournament_id, user_id)` | la vitrina: copa, mención, estrella, luces y si cobró. Solo cuentas, nunca invitados | `tournamentRecords` |
+| `tournament_players` | `(tournament_id, user_id)` | la vitrina: copa, mención, estrella, luces y si cobró. Solo cuentas, nunca invitados. De la Copa Galaxia (migración 587): `galaxy` (0, no; 1, era del equipo que la ganó; 2, lo llevaba, y es quien la guarda) y `galaxy_paid` (1, ha cobrado lo del equipo: una vez al día) | `tournamentRecords` |
+
+Un torneo en marcha vive en `realtime/tournament-lib/`: `hub.js` (quién está), `flow.js` (las fases: … `final` → `teams` → `galaxy` → `ceremony`; las dos de en medio, solo con la Copa Galaxia), `duels.js` y `duel-view.js` (sus salas del
+Trivial y lo que se ve de ellas), `views.js` (los mensajes `to_…`), `questions.js`, `prizes.js` y `restart.js`. Sus salas son del motor de siempre, que le pregunta por los ganchos de `online.duels` (`realtime/lib/hub.js`): `scored`, `extra`,
+`finished`, `sent`, `view`, `waits` y `plays`. `plays(room, player)` dice si la pregunta que se abre es para esa persona; con `false` ni se la espera ni se le apunta nada, y contestar da `wrong_phase` (el desempate de la Copa Galaxia, que solo juegan
+quienes llevan esos equipos). En las demás salas nadie los pone, y todo va como siempre.
 
 ### Clásicos (migración `565_classics`, `docs/CLASICOS.md` §8)
 

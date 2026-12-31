@@ -2865,7 +2865,7 @@ Visto por un amigo:
 | `streak` | `current`: los días que ha venido (`best`, lo mismo, es para la versión 13); `null` si no es amigo |
 | `achievements` | `unlocked`/`total` y `featured`: hasta 6 logros destacados (los de mayor nivel y más recientes) con `id`, `name`, `icon`, `tier`, `tierName`, `maxTier` |
 | `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas; `null` si no es amigo |
-| `tournamentCups` | sus copas de torneo, 12 como mucho y lo último primero: `{ cup: "cometa"\|"estrella"\|"luna", month: "2027-01" }`. Sin la clase ni el día: no salen del servidor (§26) |
+| `tournamentCups` | sus copas de torneo, 12 como mucho y lo último primero: `{ cup: "cometa"\|"estrella"\|"luna"\|"galaxia", month: "enero" }`. `galaxia`, la Copa Galaxia, solo quien llevaba el equipo que la ganó. Sin la clase ni el día: no salen del servidor (§26) |
 | `relation` | `"self"`, `"friend"`, `"incoming"` (me ha enviado solicitud), `"outgoing"` (se la he enviado yo) o `"none"` |
 | `friends` | cuántos amigos tiene; `null` si no es amigo |
 | `online` | `true`/`false` solo si es amigo mío o soy yo; `null` para los demás (no se enseña) |
@@ -5674,7 +5674,7 @@ preguntas de elegir y de verdadero o falso tienen, que son las que cuentan, y `e
 ### `GET /api/tournaments/mine?before=`
 
 «Mi vitrina», solo la propia: `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`. Las copas llegan todas con la primera
-página; las estampas, de 24 en 24 (`before` = el `next` anterior). `mention` llega ya en palabras y sin el nombre de nadie. De otra persona, sus copas van en su perfil (§15).
+página, y la Copa Galaxia entre ellas (`cup: "galaxia"`), delante de la de su mismo torneo; las estampas, de 24 en 24 (`before` = el `next` anterior). `mention` llega ya en palabras y sin el nombre de nadie. De otra persona, sus copas van en su perfil (§15).
 
 ### Por WebSocket
 
@@ -5682,6 +5682,10 @@ Mensajes `to_…` por el mismo `/ws` (§20), con la conexión abierta con `torne
 cada cual), `to_people`, `to_pulse` y `to_moment`. El duelo es una sala del Trivial con `room.mode: "duel"`: llega como `room`, por lista blanca (sin puntos, puestos, nivel ni lo que ha contestado el rival), y se contesta con el `answer`
 de siempre. Cualquier otro mensaje de sala sobre un duelo (`room_leave`, `powerup`, `host_…`) da `wrong_phase`. Errores propios: `bad_name` (un invitado no puede llamarse como el profe ni empezar por «profe»), `not_enough_questions` y `tournaments_busy`. `tour.plan` (`{ duels, cups }`) dice cuántas
 rondas de clasificación y copas va a haber; `tour.duels` va en un orden al azar, que no dice nada.
+**La Copa Galaxia** (docs/TORNEO.md §24), solo en los de clase y con `config.galaxy: true`. Tras `final` puede haber dos fases más, `teams` (los equipos) y `galaxy` (sus preguntas, en una sala con `room.duel.id: "cg"`), con `tour.galaxy` y `room.duel.teams`; en
+la ceremonia, la escena `galaxia` y `tour.ending.galaxy`; y en `you`, `host.galaxy` (si se va a jugar o por qué no, solo al profe) y `prizes.galaxy`. Sin la opción, ninguna de esas claves existe. El profe la quita o la pone con
+`to_host { do: "galaxy", on: true|false }`, desde la presentación hasta que acaba la Gran Final (fuera de ahí, o sin la opción, `wrong_phase`). Pide pestañas con `torneo=2`: con `torneo=1`, `to_create`, `to_join` y `to_resume` de un
+torneo que la lleve responden `client_outdated`, y no se vuelve solo al sitio; si se pone en la espera con alguna pestaña así dentro, `validation` con `field: "galaxy"`.
 A estas conexiones se les pregunta cada 5 s, y a los 10 sin contestar se las da por ausentes, sin cerrarlas.
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` encuentra también los torneos (`game: "tournament"`, con `kind` y `title`); sin `torneo=1`, `409 client_outdated`. `already_in_room` lleva

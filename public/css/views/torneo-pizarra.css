@@ -341,7 +341,8 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 
 /* --- ceremonia, foto y final --- */
 .tor-ceremonia__titulo { position: absolute; z-index: 3; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 3.6rem !important; }
-.tor-ceremonia[data-scene='copa'] .tor-esc { padding-top: calc(6 * var(--u)); }
+.tor-ceremonia:is([data-scene='copa'], [data-scene='galaxia']) .tor-esc { padding-top: calc(6 * var(--u)); }
+.tor-ceremonia[data-scene='galaxia'] .tor-ceremonia__titulo { padding-inline: 3rem; line-height: 1; text-wrap: balance; }
 .tor-ceremonia__cielo { flex: none; height: 17rem; display: grid; justify-items: center; background: linear-gradient(180deg, transparent, rgba(5, 7, 30, .7)); }
 .tor-ceremonia__cielo svg { height: 100%; width: auto; }
 .tor-ceremonia > .tor-vuelo { position: absolute; left: 0; top: 0; z-index: 6; transform-origin: center; }
@@ -371,6 +372,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-barra__codigo b { color: #fff; letter-spacing: .12em; font-size: 1.5rem; }
 .tor-barra__hora { display: flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: .3rem 1rem .3rem .5rem; border-radius: 99px; background: var(--surface); color: var(--text); font: 600 1.35rem/1.2 var(--font-display); }
 .tor-barra__hora svg { width: 1.8rem; height: 1.8rem; }
+.tor-barra__galaxia { color: var(--oro); font: 600 1.35rem/1.2 var(--font-display); }
 .tor-barra__consejo { display: flex; align-items: center; gap: .9rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1.2rem; background: rgba(255, 211, 77, .16); font-size: 1.35rem; }
 .tor-barra__copas { font-size: 1.2rem; margin-left: auto; }
 .tor-barra__respuesta { font-weight: 700; }
@@ -381,6 +383,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-barra__boton:focus-visible, .tor-barra__hora:focus-visible { outline: .3rem solid var(--oro); outline-offset: .1rem; }
 .tor-barra__icono svg { display: block; width: 2.2rem; height: 2.2rem; }
 .tor-barra__letra { text-wrap: balance; }
+.tor-barra__boton[data-act='copa-galaxia'] { padding-inline: 0; font-size: 1.15rem; }
 .tor-barra__punto { position: absolute; top: .3rem; right: .4rem; min-width: 1.9rem; height: 1.9rem; padding: 0 .4rem; display: grid; place-items: center; border-radius: 99px; background: var(--oro); color: #4A2B00; font: 700 1.25rem/1 var(--font-display); }
 .tor-barra__punto[hidden] { display: none; }
 .tor-gente ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1.2rem; }

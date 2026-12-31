@@ -29,7 +29,8 @@ export function planDe(tour, { people, until = null, now = Date.now() }) {
   const { pace, difficulty, rounds, questions, calm } = tour.config;
   return plan({ people: Math.max(4, people), pace, difficulty: difficulty === 'auto' ? 2 : difficulty, rounds, questions, calm, leg: tour.leg, msLeft: until === null ? null : until - now });
 }
-export const minutosDe = (one, { people, pace, difficulty, calm }) => minutesOf({ ...one, people, difficulty: difficulty === 'auto' ? 2 : difficulty, calm, short: pace === 'corto' });
+/** `galaxy`: contando la Copa Galaxia. */
+export const minutosDe = (one, { people, pace, difficulty, calm, galaxy = false }) => minutesOf({ ...one, galaxy, people, difficulty: difficulty === 'auto' ? 2 : difficulty, calm, short: pace === 'corto' });
 
 /** ¿Puede tocar pagar? Solo lo hay en el planeta de las monedas. */
 export const conMonedas = (tour) => tour.config.packs.some((pack) => pack.id === 'dinero');

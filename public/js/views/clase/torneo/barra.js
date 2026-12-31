@@ -8,6 +8,7 @@ import { icon } from '/js/art/index.js';
 import { silencioEl } from '/js/art/torneo/rondas.js';
 import { prefs } from '/js/core/store.js';
 import { Cara, nombreEl } from '/js/ui/torneo/piezas.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 import { joinAddress } from '../comun.js';
 import { hora } from './comun.js';
 import { Hasta } from './crear.js';
@@ -15,8 +16,13 @@ import { Hasta } from './crear.js';
 const HIDE_MS = 4000;
 /** Con el teclado, o leyendo la respuesta de «¿Qué copa es mejor?», algo más. */
 const SLOW_MS = 8000;
-const PLAYING = ['draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final'];
+const PLAYING = ['draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans', 'final', 'teams', 'galaxy'];
 const LEAGUE_ON = ['draw', 'vs', 'pick', 'duels', 'recap', 'cups', 'fans'];
+/** Lo que pasará con la Copa Galaxia (§24.2), en cualquier momento en que lo diga el servidor; también en la ceremonia, si no se ha jugado. */
+const GALAXY_SAYS = {
+  on: () => `Al final, la ${GALAXY.name}.`, part: () => `La ${GALAXY.name}, al acabar la segunda parte.`, skip: () => `Sin ${GALAXY.name}.`, people: () => `Sin ${GALAXY.name}: hacen falta más personas.`,
+  cups: () => `Sin ${GALAXY.name}: hacen falta dos copas con quien las ha ganado.`, time: (until) => `Sin ${GALAXY.name}: no da tiempo${until ? ` antes de las ${hora(until)}` : ''}.`,
+};
 export const suena = () => prefs.get('sfxOn') || prefs.get('musicOn');
 
 export function Barra(env) {
@@ -29,24 +35,25 @@ export function Barra(env) {
   /* lo que pide confirmación */
   async function next() {
     if (env.tour.phase === 'duels' && running() && !await confirmDialog({ title: '¿Pasamos ya?', message: 'Aún hay duelos en marcha. Se cierran con las luces que lleven y se quedan todas en el cielo.', confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
-    if (env.tour.phase === 'final' && !await confirmDialog({ title: '¿Pasamos a la ceremonia?', message: 'La Gran Final se cierra con las luces que haya ahora.', confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
+    if (env.tour.phase === 'final' && !await confirmDialog({ title: env.you.host.galaxy === 'on' ? `¿Pasamos a la ${GALAXY.name}?` : '¿Pasamos a la ceremonia?', message: 'La Gran Final se cierra con las luces que haya ahora.', confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
+    if (env.tour.phase === 'galaxy' && !await confirmDialog({ title: '¿Pasamos a la ceremonia?', message: `La ${GALAXY.name} se cierra con las luces que haya ahora. Las copas ya ganadas no cambian.`, confirmLabel: 'Pasar', cancelLabel: 'Esperar' })) return;
     env.host('next');
   }
   async function shorter() {
     const at = env.you.host.shorterEndsAt;
     if (at !== null && await env.host('shorter')) toast.info(`Quitamos una ronda. Acabaríais sobre las ${hora(env.toLocal(at))}.`, { id: 'torneo-barra' });
   }
-  async function toFinal() { if (await confirmDialog({ title: '¡Directos a la Gran Final!', message: 'Se cierran los duelos en marcha y de cada copa pasan los mejores con lo jugado. Todo el mundo conserva sus luces.', confirmLabel: 'Ir a la Gran Final', cancelLabel: 'Ahora no' })) env.host('final'); }
-  async function end() { if (await confirmDialog({ title: '¿Acabar el torneo ya?', message: 'Sin Gran Final ni copas: veréis el cielo y los momentos de cada persona. Lo jugado cuenta.', confirmLabel: 'Acabar', cancelLabel: 'Seguir jugando', danger: true })) env.host('end'); }
+  async function toFinal() { if (await confirmDialog({ title: '¡Directos a la Gran Final!', message: `Se cierran los duelos en marcha y de cada copa pasan los mejores con lo jugado. Todo el mundo conserva sus luces.${env.you.host.galaxy === 'on' ? ` La ${GALAXY.name} no se juega; puedes volver a ponerla en la barra.` : ''}`, confirmLabel: 'Ir a la Gran Final', cancelLabel: 'Ahora no' })) env.host('final'); }
+  async function end() { if (await confirmDialog({ title: '¿Acabar el torneo ya?', message: ['teams', 'galaxy'].includes(env.tour.phase) ? `Sin ${GALAXY.name}: iréis directos a la ceremonia, con las copas que ya se han ganado. Lo jugado cuenta.` : 'Sin Gran Final ni copas: veréis el cielo y los momentos de cada persona. Lo jugado cuenta.', confirmLabel: 'Acabar', cancelLabel: 'Seguir jugando', danger: true })) env.host('end'); }
 
   const pause = tool('pausa', 'pausa', 'Pausa', env.togglePause), hush = tool('silencio', silencioEl(), 'Silencio', () => env.host('hush')), forward = tool('siguiente', 'siguiente', 'Siguiente', next);
-  const less = tool('una-menos', 'saltar', 'Una ronda menos', shorter), final = tool('final', 'bandera', 'Ir ya a la Gran Final', toFinal), fast = tool('deprisa', 'rayo', 'Deprisa', () => env.host('fast'));
+  const less = tool('una-menos', 'saltar', 'Una ronda menos', shorter), final = tool('final', 'bandera', 'Ir ya a la Gran Final', toFinal), galaxy = tool('copa-galaxia', 'planeta', `Quitar la ${GALAXY.name}`, () => env.host('galaxy', { on: env.you.host.galaxy !== 'on' })), fast = tool('deprisa', 'rayo', 'Deprisa', () => env.host('fast'));
   const lock = tool('entrada', 'candado-abierto', 'Entrada abierta', () => env.host('lock', { on: !env.tour.locked })), sound = tool('sonido', 'sonido-on', 'Sonido', env.toggleSound), again = tool('leer', 'altavoz-voz', 'Leer otra vez', () => env.readAgain());
   const badge = h('i.tor-barra__punto'), group = tool('gente', 'amigos', 'Quiénes están', openPeople), stop = tool('acabar', 'salir', 'Acabar', end);
   group.append(badge);
-  const code = h('span.tor-barra__codigo'), time = h('button.tor-barra__hora', { type: 'button', title: 'Cambiar la hora', dataset: { act: 'hora' }, 'on:click': () => { ctx.sfx.play('click'); openTime(); } }), advice = h('div.tor-barra__consejo'), question = h('button.link-btn.tor-barra__copas', { type: 'button', dataset: { act: 'copas' }, 'on:click': () => { answer.hidden = !answer.hidden; show(SLOW_MS); } }, '¿Qué copa es mejor?'), answer = h('span.tor-barra__respuesta', { role: 'status' }, '«Ninguna es mejor: el nombre se sortea.»');
+  const code = h('span.tor-barra__codigo'), time = h('button.tor-barra__hora', { type: 'button', title: 'Cambiar la hora', dataset: { act: 'hora' }, 'on:click': () => { ctx.sfx.play('click'); openTime(); } }), advice = h('div.tor-barra__consejo'), says = h('span.tor-barra__galaxia', { role: 'status' }), question = h('button.link-btn.tor-barra__copas', { type: 'button', dataset: { act: 'copas' }, 'on:click': () => { answer.hidden = !answer.hidden; show(SLOW_MS); } }, '¿Qué copa es mejor?'), answer = h('span.tor-barra__respuesta', { role: 'status' }, '«Ninguna es mejor: el nombre se sortea.»');
   answer.hidden = true;
-  const el = h('div.tor-barra', { role: 'toolbar', aria: { label: 'Mandos del profe' } }, h('div.tor-barra__arriba', code, time, advice, question, answer), h('div.tor-barra__botones', pause, hush, forward, less, final, fast, lock, sound, again, group, stop));
+  const el = h('div.tor-barra', { role: 'toolbar', aria: { label: 'Mandos del profe' } }, h('div.tor-barra__arriba', code, time, says, advice, question, answer), h('div.tor-barra__botones', pause, hush, forward, less, final, galaxy, fast, lock, sound, again, group, stop));
 
   /* la hora de acabar */
   function openTime() {
@@ -73,6 +80,9 @@ export function Barra(env) {
     pause.write(paused ? 'jugar' : 'pausa', paused ? 'Seguir' : 'Pausa'); hush.hidden = Boolean(paused); lock.write(tour.locked ? 'candado' : 'candado-abierto', tour.locked ? 'Entrada cerrada' : 'Entrada abierta'); lock.hidden = phase === 'ceremony';
     lock.setAttribute('aria-pressed', String(tour.locked)); sound.write(suena() ? 'sonido-on' : 'sonido-off', suena() ? 'Con sonido' : 'Sin sonido');
     less.hidden = shorterEndsAt === null || suggest === 'shorter'; final.hidden = !LEAGUE_ON.includes(phase) || step?.kind === 'final' || suggest === 'final'; fast.hidden = phase !== 'ceremony' || tour.scene?.id === 'aplauso'; stop.hidden = !playing && phase !== 'intro';
+    const cup = you.host.galaxy;
+    says.textContent = cup ? GALAXY_SAYS[cup]?.(until) ?? '' : ''; says.hidden = !says.textContent;
+    galaxy.hidden = !['on', 'skip'].includes(cup) || ['lobby', 'teams', 'galaxy', 'ceremony', 'finished'].includes(phase); galaxy.write(cup === 'on' ? 'cruz' : 'planeta', `${cup === 'on' ? 'Quitar' : 'Poner'} la ${GALAXY.name}`);
     badge.hidden = !needsHelp.length; badge.textContent = String(needsHelp.length); group.setAttribute('aria-label', needsHelp.length ? `Quiénes están. ${needsHelp.length === 1 ? 'Puede que alguien necesite ayuda' : `Puede que ${needsHelp.length} personas necesiten ayuda`}` : 'Quiénes están');
     time.hidden = !playing && phase !== 'intro';
     time.replaceChildren(icon('reloj', { size: null }), h('span', [endsAt ? `Acaba sobre las ${hora(env.toLocal(endsAt))}` : null, until ? `Tenéis hasta las ${hora(until)}` : 'Poner hora de acabar'].filter(Boolean).join(' · ')));

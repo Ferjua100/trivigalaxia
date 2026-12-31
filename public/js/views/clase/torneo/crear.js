@@ -9,6 +9,8 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { tournaments } from '/js/online/tournament-client.js';
 import { CALM, CUPS, PACES, SECONDS, TOURNAMENT_CONFIG } from '/shared/torneo/online.js';
 import { shortsWarning } from '/shared/torneo/reglas.js';
+import { GALAXY, galaxyMinutes } from '/shared/torneo/galaxia.js';      // de aquí y no de online.js: docs/CLIENT.md §4.10 quater
+import { TOURNAMENT_CLIENT } from '/shared/torneo/version.js';
 import { DIFF_GRADES, diffChoices, shortPack } from '../comun.js';
 import { cuenta, hora, minutosDe, planDe } from './comun.js';
 
@@ -67,9 +69,12 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
   const legsOf = () => leg ?? { n: 1, of: PACES[cfg.pace].legs ?? 1 };
   /** Lo que duraría cada rato con lo elegido, y lo que cabe si hay hora de acabar. */
   const planned = (pace, until) => planDe({ config: { ...cfg, pace }, leg: pace === cfg.pace ? legsOf() : { n: 1, of: PACES[pace].legs ?? 1 } }, { people, until });
-  const minutes = (pace, one = planned(pace, null)) => {
-    const more = { people, pace, difficulty: cfg.difficulty, calm: cfg.calm }, first = minutosDe(one, more), two = (pace === cfg.pace ? legsOf() : { n: 1, of: PACES[pace].legs ?? 1 });
-    return two.n >= two.of ? first : first + BETWEEN_LEGS_MIN + minutosDe(planDe({ config: { ...cfg, pace }, leg: { n: 2, of: 2 } }, { people }), more);
+  /** `galaxy`: contando la Copa Galaxia, que en una Sesión se juega solo en la segunda parte. `until`: con hora, la segunda parte es la que quepa. */
+  const minutes = (pace, one = planned(pace, null), { galaxy = cfg.galaxy, until = null } = {}) => {
+    const more = { people, pace, difficulty: cfg.difficulty, calm: cfg.calm }, two = (pace === cfg.pace ? legsOf() : { n: 1, of: PACES[pace].legs ?? 1 });
+    if (two.n >= two.of) return minutosDe(one, { ...more, galaxy });
+    const first = minutosDe(one, more) + BETWEEN_LEGS_MIN;
+    return first + minutosDe(planDe({ config: { ...cfg, pace }, leg: { n: 2, of: 2 } }, { people, until: until && until - first * MIN }), { ...more, galaxy });
   };
 
   const field = (label, iconName, control_, ...hints) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control_, hints);
@@ -100,6 +105,9 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
     flag('surprises', 'Rondas sorpresa', 'Eclipse, Dos rumbos, Manos a la obra y Puente'), flag('cheers', 'Ánimos de la grada'), flag('fans', '«¿Con quién vas?»'), flag('crowd', 'La grada contesta en la final'),
     flag('slowMentions', 'Momentos despacio', 'De tres en tres. Si no, doce a la vez')));
 
+  // la Copa Galaxia, solo si esta pestaña ya sabe pintarla
+  const galaxySwitch = flag('galaxy', GALAXY.name, ' '), galaxyHint = h('p.clase-field__hint.tor-crear__aviso', { role: 'status' }), galaxy = TOURNAMENT_CLIENT >= GALAXY.client ? h('div.clase-field', galaxySwitch, galaxyHint) : null;
+
   const preview = h('div.tor-asi');
   let problem = null, lasts = '';
   function paint() {
@@ -112,16 +120,19 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
     lasts = fit?.fits ? `Hasta las ${hora(cfg.until)}` : `Unos ${total} minutos`;
     untilHint.classList.toggle('is-mal', Boolean(fit && !fit.fits));
     const changed = fit?.fits && ['roundsLeague', 'roundsCup', 'questions'].some((key) => fit[key] !== one[key]);
-    untilHint.textContent = !fit ? '' : !fit.fits ? `En ese rato no cabe un torneo. Hacen falta unos ${minutes(cfg.pace, fit)} minutos.` : changed ? `Para acabar a las ${hora(cfg.until)}: ${cuenta(fit.roundsLeague, 'ronda', 'rondas')} y copas${fit.questions !== one.questions ? `, a ${cuenta(fit.questions, 'pregunta', 'preguntas')}` : ''}.` : `Acabaréis a tiempo para las ${hora(cfg.until)}.`;
+    untilHint.textContent = !fit ? '' : !fit.fits ? `En ese rato no cabe un torneo. Hacen falta unos ${minutes(cfg.pace, fit, { galaxy: false })} minutos.` : changed ? `Para acabar a las ${hora(cfg.until)}: ${cuenta(fit.roundsLeague, 'ronda', 'rondas')} y copas${fit.questions !== one.questions ? `, a ${cuenta(fit.questions, 'pregunta', 'preguntas')}` : ''}.` : `Acabaréis a tiempo para las ${hora(cfg.until)}.`;
     packCount.textContent = `${picked.size} de ${options.limits.maxPacks}`; packCount.classList.toggle('is-empty', !picked.size);
     const chosen = options.packs.filter((pack) => picked.has(pack.id)), few = (plan) => shortsWarning({ packs: chosen, level, plan });
+    galaxySwitch.querySelector('.switch__sub').textContent = `Al acabar, una final por equipos para toda la clase. Unos ${Math.round(galaxyMinutes({ questions: final.questions, difficulty: level, calm: cfg.calm, short: cfg.pace === 'corto' }))} minutos más. Hacen falta ocho personas.`;
+    galaxyHint.textContent = cfg.galaxy && fit && minutes(cfg.pace, fit, { until: cfg.until }) * MIN > cfg.until - now ? 'Con esa hora no da tiempo a jugarla.' : '';
     // el aviso sale con la gente que se espera; que no se pueda crear, solo si ni con el grupo más pequeño llegaría
     problem = !picked.size ? 'Elige al menos un planeta.' : few(planDe({ config: cfg, leg: legsOf() }, { people: options.limits.minPlayers, until: cfg.until }));
-    packHint.textContent = problem ?? few(final) ?? '';
+    packHint.textContent = problem ?? few({ ...final, galaxy: cfg.galaxy }) ?? '';
     const line = (iconName, title, text) => h('li', icon(iconName, { size: 34 }), h('span', h('b', title), h('span', text)));
     preview.replaceChildren(h('div.tor-asi__copas', { aria: { hidden: 'true' } }, CUPS.ids.slice(0, final.cups).map((id) => copaEl(id, { size: null }))),
       h('ol', line('rayo', plural(final.roundsLeague, 'duelo por persona', 'duelos por persona'), `De ${cuenta(final.questions, 'pregunta', 'preguntas')}. Todo el mundo juega a la vez.`),
         line('bandera', plural(final.cups, 'copa', 'copas'), `${final.roundsCup === 3 ? 'Cuartos, semifinales' : 'Semifinales'} y final. Nadie se queda sin jugar.`), line('estrella', 'La Gran Final y el cielo', cfg.crowd ? 'Contesta toda la clase, y entre todos encendéis un dibujo.' : 'La clase mira, y entre todos encendéis un dibujo.'),
+        cfg.galaxy ? line('planeta', `La ${GALAXY.name}`, `Por equipos: juega toda la clase.${cfg.until ? ' Solo si da tiempo.' : ''}`) : null,
         cfg.pace === 'sesion' ? line('recargar', 'Y otra vez', 'Otras parejas, otro cielo, un poco más corto.') : null),
       h('p.tor-asi__total', h('b', lasts), h('span', fit?.fits ? 'como mucho' : `Si empezáis ya, acabaréis hacia las ${hora(now + total * MIN)}.`)), h('p.tor-asi__gente', `Cuentas hechas con ${people} personas. Caben de ${options.limits.minPlayers} a ${options.limits.maxPlayers}.`));
     onChange?.();
@@ -129,11 +140,11 @@ function Formulario(ctx, { options, value, people, leg = null, onChange }) {
   const el = h('div.tor-crear-clase', h('div.tor-crear-clase__form',
     h('div.tor-crear-clase__dos', field('Cuánto rato', 'reloj', paces, paceHint), field('Tenemos hasta las…', 'cronometro', until, untilHint)),
     h('div.clase-field', h('span.clase-field__label', icon('planeta', { size: 20 }), 'Planetas', packCount), packs, packHint),
-    h('div.tor-crear-clase__dos', field('Dificultad', 'cerebro', difficulty, diffHint), titleField), calm, more), h('aside.tor-crear-clase__lado', h('h3', 'Así será'), preview));
+    h('div.tor-crear-clase__dos', field('Dificultad', 'cerebro', difficulty, diffHint), titleField), calm, galaxy, more), h('aside.tor-crear-clase__lado', h('h3', 'Así será'), preview));
   paint();
   return { el, titleField, value: () => ({ ...cfg, title: (cfg.title ?? '').trim().replace(/\s+/g, ' ') }), problem: () => problem, lasts: () => lasts };
 }
-const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', rounds: null, questions: null, calm: true, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, title: '', ...o, until: null });
+const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', rounds: null, questions: null, calm: true, surprises: true, cheers: true, fans: true, crowd: true, slowMentions: true, title: '', ...o, until: null, galaxy: false });      // ni la hora ni la Copa Galaxia se quedan puestas de un día para otro
 
 /* ------------------------------------------------------------------ */
 /* «Cambiar el torneo», en la espera                                    */
@@ -141,7 +152,7 @@ const fresh = (o = {}) => ({ pace: 'normal', packIds: [], difficulty: 'auto', ro
 /** @returns {{ el, changes(): object|null, destroy() }}  changes: solo lo que ha cambiado; null si aún no se puede guardar */
 export function Ajustes(ctx, { tour, until, people }) {
   const el = h('div.tor-ajustes__dentro', Skeleton({ variant: 'card', height: '16rem' }));
-  const { packs, ...rest } = tour.config, before = { ...rest, packIds: packs.map(({ id }) => id), title: tour.title ?? '', until: until ?? null };
+  const { packs, ...rest } = tour.config, before = { ...rest, packIds: packs.map(({ id }) => id), title: tour.title ?? '', until: until ?? null, galaxy: rest.galaxy === true };
   if (before.questions === PACES[before.pace].questions) before.questions = null;
   let form = null, dead = false;
   opcionesDe(ctx).then((options) => { if (dead) return; form = Formulario(ctx, { options, value: before, people: Math.max(people, options.limits.minPlayers), leg: tour.leg }); mount(el, form.el); })
@@ -189,7 +200,7 @@ export function CrearTorneo(ctx, { onGate }) {
   async function create() {
     if (!form) return;
     if (form.problem()) { ctx.sfx.play('error'); toast.info(form.problem(), { id: 'torneo-crear', icon: 'planeta' }); return; }
-    const config = form.value(), { until, ...keep } = config;
+    const { galaxy, ...rest } = form.value(), config = galaxy ? { ...rest, galaxy } : rest, { until, ...keep } = rest;
     keepConfig(keep);
     try {
       const { room: open } = await tournaments.connect();

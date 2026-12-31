@@ -329,8 +329,8 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-equipos [data-size='20'] li { flex-basis: 33.33%; }
 .tor-galaxia .tor-cab { min-height: 7.2rem; }
 .tor-galaxia.is-empate .tor-cab p { font-size: 2.1rem; }
-.tor-tiras-gx > article { display: grid; align-content: center; gap: .5rem; padding: .7rem 1.6rem .8rem; }
-.tor-tiras-gx h2 > span { flex: 0 1 auto; }
+.tor-tiras-gx > article { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: .5rem; padding: .7rem 1.6rem .8rem; }
+.tor-tiras-gx h2 > span { flex: 0 1 auto; min-width: 0; }
 .tor-gx__fila { display: grid; grid-template-columns: 6.4rem auto minmax(0, 1fr); align-items: center; gap: 1rem; min-height: 4.6rem; }
 .tor-gx__fila > .tor-cara { width: 4.6rem; justify-self: center; }
 .tor-gx__fila .tor-luces { font-size: 1.7rem; }

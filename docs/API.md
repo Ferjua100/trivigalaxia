@@ -750,6 +750,7 @@ claves**:
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "nextChestIn": 3, "streak": 1, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`; `nextChestIn`: los del día que faltan para su cofre, §23; `streak`: los seguidos, para las pestañas de la versión 13) | jugar el del día y mirar los envíos (§23) |
 | `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess", "draw"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
+| `drawReports` | `null` u objeto | dibujos avisados sin mirar en las clases de quien es de profe: `{ "total": 2, "group": { "id": 1, "name": "3.º A" } }`, con la clase del más nuevo; `null` si no hay ninguno y a los alumnos (docs/DIBUJA.md §8.5) | «Visto. Borrar el aviso», o a los 15 días |
 | `questionReports` | `null` o número | preguntas que tiene por mirar quien es de profe (avisadas, o que el juego trae cambiadas después de que las tocara); a los alumnos, siempre `null` (§28) | editarla, apagarla, «Está bien» o «Vale» |
 | `emotes` | `null` u objeto | lo mismo con los emotes: `{ "ids": ["risa", "globo"], "before": true }` (§30). Si al publicarlos ya tenía veinte ganados, vienen juntos: **una** ventana | `POST /api/emotes/seen` |
 

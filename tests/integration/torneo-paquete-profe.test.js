@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAP_PACKS, TYPES, assertClosed, packOf, questionsOf, rightFor, sources } from '../editor-kit.js';
 import { makeQuestions } from '../helpers.js';
-import { ask, classroom, fails, last } from '../torneo-aula.js';
+import { ask, classroom, fails, last, until } from '../torneo-aula.js';
 import { C2S } from '../../shared/torneo/online.js';
 
 const isOwn = ({ packId }) => packId.startsWith('custom:');
@@ -40,11 +40,14 @@ test('las preguntas del editor se juegan en un torneo; un paquete que solo tenga
       }
     });
   }
+  // el tipo de las largas se sortea en cada ronda, sin repetir el de la anterior: aquí, «tocar» sale siempre que puede, y nunca falta
+  const { rng } = room.srv.services.tournaments, pick = rng.pick;
+  rng.pick = (list) => list.find((one) => one?.type === 'tap') ?? pick(list);
   await room.start();
   await room.phase('finished', null, 60_000);
   assert.ok(seen.size >= 2 && [...seen.keys()].every((type) => TYPES.includes(type)), `han salido: ${[...seen.keys()]}`);
   assert.ok([...seen.values()].every((correct) => correct === true), JSON.stringify([...seen]).slice(0, 400));
-  assert.equal(last(host).tour.phase, 'finished');
+  assert.ok(await until(() => last(host).tour.phase === 'finished', 'el final le llega al profe'));
   // y el informe se abre, con las zonas del mapa por su nombre
   const { reports: [{ id: reportId }] } = (await host.client.get('/api/class-reports')).body, report = await host.client.get(`/api/class-reports/${reportId}`), csv = await host.client.get(`/api/class-reports/${reportId}/csv`);
   assert.deepEqual([report.status, csv.status], [200, 200], `${report.text.slice(0, 200)} ${csv.text.slice(0, 200)}`);

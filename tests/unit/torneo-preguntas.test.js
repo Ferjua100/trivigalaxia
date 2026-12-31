@@ -104,6 +104,23 @@ test('cuántas tandas caben en todo el torneo, contando sin relleno, y con qué 
   assert.equal(friends.tour.bank.hunt[2].length, 12);
 });
 
+test('la Copa Galaxia pide lo de otra Gran Final: cabe o no cabe, y son otras preguntas; en una Sesión, solo la segunda parte', async (t) => {
+  // cinco rondas, la final y la Copa: con 3 tandas, 5 × 17 + 7 + 7 = 99; con 2, 74; con 1, 49
+  for (const [count, batches, fill] of [[99, 3, null], [98, 2, null], [74, 2, null], [73, 1, null], [49, 1, null], [48, 1, 1]]) {
+    const { tour, capacity } = await setup(t, { few: small({ 1: 100, 2: count }) }), of = (galaxy, leg) => { const { batches: got, fill: from } = capacity({ ...tour, leg, config: { ...tour.config, galaxy } }, { people: [...tour.people.values()], plan: tour.plan, difficulty: 2 }); return [got, from]; };
+    assert.deepEqual(of(true, { n: 1, of: 1 }), [batches, fill], `${count} cortas`);
+    assert.deepEqual([of(true, { n: 1, of: 2 }), of(undefined, { n: 1, of: 1 })], [[tour.capacity.batches, tour.capacity.fill], [tour.capacity.batches, tour.capacity.fill]], 'sin ella, lo de siempre');
+    assert.deepEqual(of(true, { n: 2, of: 2 }), [batches, fill]);
+  }
+  const { tour, round, ids } = await setup(t, { few: small({ 1: 100, 2: 99 }) });
+  Object.assign(tour, { leg: { n: 1, of: 1 }, capacity: { batches: 3, fill: null, longs: 0 } });
+  tour.config.galaxy = true;
+  const all = [...Array.from({ length: 5 }, () => round()), round({ kind: 'final' }), round({ kind: 'final' })];
+  assert.deepEqual(all.map(({ batches }) => batches.length), [3, 3, 3, 3, 3, 1, 1], 'ninguna ronda pierde una tanda');
+  const seen = all.flatMap((one) => ids(slotsOf(one)));
+  assert.deepEqual([new Set(seen).size, seen.length], [99, 99], 'ninguna repetida');
+});
+
 test('dificultad apagada en el Panel: no sale ni de relleno', async (t) => {
   const game = await setup(t, { few: small({ 1: 100, 2: 30, 3: 100 }) });
   const { control } = game.services, teacher = game.createUser({ teacher: true });

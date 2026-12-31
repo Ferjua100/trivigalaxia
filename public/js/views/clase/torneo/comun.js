@@ -11,6 +11,7 @@ import { planetEl, icon } from '/js/art/index.js';
 import { Cara, colorDeCopa, nombreEl } from '/js/ui/torneo/piezas.js';
 import { CUP_NAMES, MENTIONS, minutesOf } from '/shared/torneo/online.js';
 import { plan } from '/shared/torneo/reglas.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 
 const WORDS = ['ninguna', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 /** «cinco», «Tres»: para frases en femenino (preguntas, copas, rondas). */
@@ -28,7 +29,8 @@ export function planDe(tour, { people, until = null, now = Date.now() }) {
   const { pace, difficulty, rounds, questions, calm } = tour.config;
   return plan({ people: Math.max(4, people), pace, difficulty: difficulty === 'auto' ? 2 : difficulty, rounds, questions, calm, leg: tour.leg, msLeft: until === null ? null : until - now });
 }
-export const minutosDe = (one, { people, pace, difficulty, calm }) => minutesOf({ ...one, people, difficulty: difficulty === 'auto' ? 2 : difficulty, calm, short: pace === 'corto' });
+/** `galaxy`: contando la Copa Galaxia. */
+export const minutosDe = (one, { people, pace, difficulty, calm, galaxy = false }) => minutesOf({ ...one, galaxy, people, difficulty: difficulty === 'auto' ? 2 : difficulty, calm, short: pace === 'corto' });
 
 /** ¿Puede tocar pagar? Solo lo hay en el planeta de las monedas. */
 export const conMonedas = (tour) => tour.config.packs.some((pack) => pack.id === 'dinero');
@@ -39,7 +41,7 @@ export function fraseDe({ id, arg }, { packs, person }) {
   return text.replace('{n}', () => fmtNumber(arg)).replace('{planeta}', () => packs.find((pack) => pack.id === arg)?.name ?? 'su planeta').replace('{nombre}', () => person(arg)?.name ?? 'su rival');
 }
 export const coloresDe = (cup) => (cup ? colorDeCopa(cup) : {});
-export const nombreDeCopa = (cup) => CUP_NAMES[cup];
+export const nombreDeCopa = (cup) => (cup === GALAXY.id ? GALAXY.name : CUP_NAMES[cup]);
 /** El color y la forma de cada planeta no viajan con el torneo: salen de GET /tournaments/options. */
 const looks = new Map();
 export const conAspecto = (packs) => packs.forEach((pack) => looks.set(pack.id, pack));

@@ -11,9 +11,10 @@ import { puenteEl } from '/js/art/torneo/rondas.js';
 import { ReportButton } from '/js/ui/question-report.js';      // de su archivo y no de ui/index.js (docs/CLIENT.md §4.10 quater)
 import { isNewFormat } from '/shared/formats.js';
 import { CHEERS, CUP_NAMES } from '/shared/torneo/online.js';
-import { Cara, Marcador, caraSvg, colorDeCopa, cuerda, emblemaEl, encogeNombre, lucesDe, nombreEl } from '/js/ui/torneo/piezas.js';
+import { Cara, Marcador, caraSvg, colorDeCopa, cuerda, emblemaEl, encogeNombre, luces, lucesDe, nombreEl } from '/js/ui/torneo/piezas.js';
 import { GameScreen } from '/js/views/sala/juego.js';
 import { clearMemo, loadMemo, saveMemo } from '/js/views/sala/comun.js';
+import { teamTotal } from '/shared/torneo/reglas.js';
 import { luz } from './comun.js';
 
 const SUSPENSE_MS = 2000, LIGHT_MS = 420, QUICK = 0.2, TIE_POSTER_MS = 3000;
@@ -34,6 +35,7 @@ export function DuelScreen(env) {
   const root = h('div.tor-duelo-sitio');
   let ring = null, marcador = null, hudKey = '', noted = null, sent = -1, answeredAt = null, poster = null, posterFor = null, dead = false;
   let lights = null;                  // Eclipse, al final: las luces que ya se ven, { p1: 2, p2: 5 }; null, todas
+  let galaxy = false;                 // la sala es la de la Copa Galaxia
   let hearing = -1;                   // la corrección que ya se ha contado en la zona viva
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (!dead) fn(); }, ms); timers.add(t); };
@@ -42,12 +44,18 @@ export function DuelScreen(env) {
   const byId = (room, id) => room.players.find((p) => p.id === id);
   /** Mi lado y los de enfrente. En la Gran Final, solo los de mi copa; en la grada, null. */
   function sidesOf({ room, you }) {
-    const { finals } = room.duel;
+    const { finals, teams } = room.duel;
+    if (teams) return [you.id];                  // Copa Galaxia: aquí no hay rivales ni se nombra a los otros equipos (§24.7)
     if (!finals) return [you.id, ...room.players.filter((p) => p.id !== you.id).map((p) => p.id)];
     const mine = finals.find(({ who }) => who.includes(you.id));
     return mine ? [you.id, ...mine.who.filter((id) => id !== you.id)] : null;
   }
   const rivalsOf = (s) => (sidesOf(s) ?? [s.you.id]).slice(1).map((id) => byId(s.room, id)).filter(Boolean);
+  /** Copa Galaxia: mi equipo, con sus luces, quien lo lleva y si soy yo. En lo demás, null. */
+  function teamOf({ room: { duel, players }, you }) {
+    const team = duel.teams?.find(({ cup }) => cup === duel.team);
+    return team ? { ...team, mine: team.lead === you.id, person: players.find(({ id }) => id === team.lead) } : null;
+  }
   const isLast = (room) => !room.duel.tie && room.round?.index === room.duel.questions - 1;
 
   /* ---------- cabecera ---------- */
@@ -60,6 +68,7 @@ export function DuelScreen(env) {
 
   function paintHud(s, hold) {
     const { room, you } = s, { duel, round } = room, sides = sidesOf(s), total = duel.questions, asking = room.phase === 'question' || hold;
+    if (duel.teams) { paintTeam(s, hold, asking && round.index < total ? round.index : null); return; }
     const now = asking && round && round.index < total ? round.index : null;
     const view = { sides: sides?.map((id) => [id, marksOf(s, id, hold), asking && id !== you.id && round?.answeredIds?.includes(id), duel.away.includes(id)]), now, tie: duel.tie?.who ?? null, cov: covered(s, hold), bridge: duel.bridge && [hold ? sum(s, true) : duel.bridge.planks, duel.bridge.goal],
       crowd: sides ? null : duel.finals.map(({ who }) => who.map((id) => lucesDe(marksOf(s, id, hold), total))), bar: hold ? null : duel.crowd };
@@ -73,6 +82,19 @@ export function DuelScreen(env) {
     if (!marcador) { marcador = Marcador(board); mount(hudEl); } else marcador.set(board);
     mount(hudEl, cup ? h('p.tor-finh', { style: colorDeCopa(cup) }, emblemaEl(cup, { size: null }), `Final de la ${CUP_NAMES[cup]}`) : null, marcador, duel.tie ? h('p.tor-emp', playing ? 'Quien acierte' : 'Contesta por el cielo') : null);
     encogeNombre(hudEl);
+  }
+  /** Las dos filas de luces de mi equipo. En el suspense de la última, tampoco enseñan esa todavía. */
+  function paintTeam(s, hold, now) {
+    const { duel, round } = s.room, total = duel.questions, team = teamOf(s);
+    if (!team) return;
+    const row = (marks) => (hold ? marks.slice(0, round.index) : marks), lead = row(team.marks.lead), crew = row(team.marks.crew), { name } = team.person, away = duel.away.includes(team.lead), key = JSON.stringify([team.cup, name, team.mine, lead, crew, now, away]);
+    if (key === hudKey) return;
+    hudKey = key;
+    const line = (label, marks) => h('p', h('b', { dataset: { fit: '' } }, label), luces({ marks, total, now }));
+    mount(hudEl, h('header.tor-hudg', { style: colorDeCopa(team.cup) },
+      h('div.tor-hudg__t', { role: 'img', aria: { label: `Equipo de ${name}: ${luz(teamTotal({ lead, crew }, total))}.` } }, h('span.tor-hudg__cara', { class: { 'is-lejos': away } }, Cara(team.person), h('i', emblemaEl(team.cup, { size: null }))), h('h2', { dataset: { fit: '' } }, 'Equipo de ', nombreEl(name)), h('div.tor-hudg__l', line(team.mine ? 'Tú' : nombreEl(name), lead), line('Equipo', crew))),
+      h('div.tor-hudg__r', ring)));
+    if (hudEl.isConnected) encogeNombre(hudEl);
   }
   const sum = ({ room }, hold) => room.players.reduce((n, p) => n + lucesDe((room.duel.marks[p.id] ?? []).slice(0, hold ? room.round.index : undefined), room.duel.questions), 0);
   function paintBridge(s, { bridge: [planks, goal] }) {
@@ -92,7 +114,7 @@ export function DuelScreen(env) {
   const names = (list) => listText(list.map((p) => p.name));
   function lastText(s) {
     const { duel } = s.room;
-    if (!sidesOf(s) || duel.bridge || duel.special === 'eclipse') return ' Vale doble.';
+    if (!sidesOf(s) || duel.teams || duel.bridge || duel.special === 'eclipse') return ' Vale doble.';
     const all = Object.fromEntries(sidesOf(s).map((id) => [id, lucesDe(duel.marks[id] ?? [], duel.questions)])), mine = all[s.you.id];
     const others = sidesOf(s).slice(1).map((id) => all[id]).sort((a, b) => b - a), beat = others[duel.finals ? 0 : Math.min(duel.passes, others.length) - 1], gap = mine - beat;
     if (Math.abs(gap) > 2) return ' Dos luces para vuestro cielo.';
@@ -106,7 +128,10 @@ export function DuelScreen(env) {
     if (timeUp) return ['¡Tiempo! Vamos a ver la respuesta…'];
     if (out.length) return [h('b', nombreEl(names(out))), out.length === 1 ? ' se ha quedado sin conexión. Sigue tú: cada acierto cuenta.' : ' se han quedado sin conexión. Sigue tú: cada acierto cuenta.'];
     if (duel.tie) return duel.tie.who.includes(you.id) ? ['Si acertáis ', duel.tie.who.length === 2 ? 'los dos' : 'varios', ', gana quien haya contestado antes.'] : ['Desempate. Cada acierto cuenta para el cielo.'];
-    if (isLast(room)) return ['is-ult', h('b', 'Última pregunta.'), lastText(s)];
+    const team = teamOf(s), alone = team && !team.mine && duel.waiting.includes(team.lead) ? ['La luz de ', nombreEl(team.person.name), ' va con la del equipo hasta que vuelva.'] : null;
+    if (isLast(room)) return ['is-ult', h('b', 'Última pregunta.'), lastText(s), ...(alone ? [' ', ...alone] : [])];
+    if (alone) return alone;
+    if (team && round.index === 0) return [team.mine ? 'Respira. Es una pregunta como las demás.' : 'Tu respuesta cuenta para el equipo. En silencio: ¡que no se oiga!'];
     if (done.length) return [h('b', nombreEl(names(done))), done.length === 1 ? ' ya está. Tú, a tu ritmo.' : ' ya están. Tú, a tu ritmo.'];
     if (duel.finals && round.index === 0) return [sidesOf(s) ? 'Respira. Es una pregunta como las demás.' : 'Tú también contestas. En silencio: ¡que no se oiga!'];
     return isNewFormat(round.question.t) ? [] : ['Elige una respuesta'];
@@ -116,6 +141,8 @@ export function DuelScreen(env) {
     if (!sidesOf(s) && duel.crowd?.lights != null) return ['La grada enciende ', h('b', luz(duel.crowd.lights)), '.'];
     if (lights && lights.done !== true) return [h('b', 'Vuelve la luz…')];
     if (!mine?.correct) return [];
+    const team = teamOf(s);
+    if (team) return duel.tie ? [] : team.mine ? ['is-ok', h('b', isLast(room) ? '¡+2 luces' : '+1 luz'), ` para tu equipo${isLast(room) ? '!' : '.'}`] : ['is-ok', h('b', '¡Eso es!'), ` ${isLast(room) ? 'Dos luces' : 'Una luz'} para vuestro cielo.`];
     const two = isLast(room), quick = answeredAt?.index === room.round.index && answeredAt.share < QUICK;
     return ['is-ok', h('b', two ? '¡+2 luces!' : '+1 luz'), duel.rule === 'light' ? ' ¡Dos para el cielo!' : two ? ' ¡La última valía doble!' : quick ? ' ¡Lo has visto en un momento!' : null];
   }
@@ -134,7 +161,7 @@ export function DuelScreen(env) {
     foot.classList.toggle('is-reveal', corr); foot.classList.toggle('is-asking', !corr);
     pill.className = `tor-duelo__dice ${cls}`; pill.hidden = !text; mount(pill, parts);
     exit.hidden = corr;
-    ready.hidden = !corr || !!room.duel.finals || isLast(room) || !!room.duel.tie;      // la última, los desempates y la Gran Final pasan solos (§4.1, 8)
+    ready.hidden = !corr || !!room.duel.finals || !!room.duel.teams || isLast(room) || !!room.duel.tie;      // la última, los desempates y la Gran Final pasan solos (§4.1, 8)
     foot.classList.toggle('is-empty', corr && pill.hidden && ready.hidden);
     ready.setDisabled(waiting); ready.setLabel(waiting ? (wait.length ? `Esperando a ${names(wait)}` : '¡Vamos!') : '¡Listo!'); ready.classList.toggle('is-waiting', !!waiting);
   }
@@ -158,6 +185,7 @@ export function DuelScreen(env) {
       h('p', tie.who.includes(you.id) ? `Una más. Si acertáis ${faces.length > 2 ? 'varios' : 'los dos'}, gana quien haya contestado antes.` : 'Una más. Contesta por el cielo.'));
     root.append(poster);
     ctx.sfx.play('draw');
+    if (room.duel.teams) env.live(`Empate. Una pregunta más para ${names(tie.who.map((id) => byId(room, id)).filter(Boolean))}. Gana quien acierte antes.`);
     if (!reducedMotion()) animate(poster, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'out' });
     const mine = poster; later(() => { mine.remove(); if (poster === mine) poster = null; }, TIE_POSTER_MS);
   }
@@ -223,7 +251,7 @@ export function DuelScreen(env) {
       };
       if (live && mine?.correct) {
         ctx.sfx.play('correct');
-        showVerdict(true, { points: two ? '+2 luces' : '+1 luz', at: card });
+        showVerdict(true, { points: room.duel.teams && room.duel.tie ? null : two ? '+2 luces' : '+1 luz', at: card });      // en el desempate de la Copa Galaxia no hay luz: gana quien acierte antes
       }
       if (live) later(() => { if (rc.room?.round?.index === room.round.index) explain(); }, mine?.correct ? 700 : 150); else explain();
       if (eclipse && live && room.players.every((p) => room.duel.marks[p.id])) lightsBack(s); else lights = null;
@@ -248,7 +276,8 @@ export function DuelScreen(env) {
     if (hearing === round.index) return;
     hearing = round.index;
     const total = (id) => lucesDe(d.marks[id] ?? [], d.questions), rivals = rivalsOf(s);
-    const how = mine?.correct ? 'Has acertado.' : 'Esta vez no.';
+    const how = mine?.correct ? 'Has acertado.' : 'Esta vez no.', team = teamOf(s);
+    if (team) { env.live(`${how} Tu equipo lleva ${luz(teamTotal(team.marks, d.questions))}.`); return; }
     env.live(d.bridge ? `${how} Lleváis ${d.bridge.planks} ${d.bridge.planks === 1 ? 'tabla' : 'tablas'} de ${d.bridge.goal}.` : !sidesOf(s) ? how : `${how} Llevas ${luz(total(you.id))}${rivals.map((p) => (d.marks[p.id] ? `, ${p.name} lleva ${total(p.id)}` : `. Lo de ${p.name} está tapado`)).join('')}.`);
   }
 
@@ -258,7 +287,12 @@ export function DuelScreen(env) {
   return {
     el: root, code,
     onShow() { game.onShow?.(); encogeNombre(hudEl); },
-    update() { const s = rc.snapshot; if (s?.room.code === code && ['question', 'reveal', 'scoreboard'].includes(s.room.phase)) game.update(s); },
+    update() {
+      const s = rc.snapshot;
+      if (s?.room.code === code && ['question', 'reveal', 'scoreboard'].includes(s.room.phase)) { galaxy = !!s.room.duel?.teams; game.update(s); }
+      // la Copa Galaxia se cierra sin decir aquí quién la gana: eso, en la pizarra
+      else if (galaxy) { footKey = ''; pill.className = 'tor-duelo__dice is-ult'; pill.hidden = false; mount(pill, h('b', '¡Y ya está!'), ' Mira a la pizarra.'); ready.hidden = true; foot.classList.remove('is-empty'); }
+    },
     hold() { game.hold(); },
     onAnswered(m) { game.onAnswered(m); },
     onEmote(m) { game.onEmote?.(m); },

@@ -193,6 +193,61 @@ test('con quince o con diecinueve, el duelo de tres enseña sus tres nombres', O
   assert.deepEqual(fallos, []);
 });
 
+/* ───── la Copa Galaxia (docs/TORNEO.md §24), con el guion: de 8 personas (equipos de 3) a 40 (de 12 y 13) ───── */
+for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1920, 1080]]) test(`la Copa Galaxia cabe y se lee en la pizarra a ${width}×${height}, sin números de luces`, OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t, { width, height }) ?? {}; if (!page) return;
+  for (const n of [8, 11, 12, 19, 25, 28, 40]) for (const paso of ['equipos', 'equipos&falta=1', 'copa-galaxia', 'copa-galaxia&pregunta=5&corregida', 'copa-galaxia&desempate', 'galaxia']) {
+    await page.goto(new URL(`/dev/torneo-pizarra.html?n=${n}&paso=${paso}&galaxia=on&nombres=largos&quieto=1`, url).href);
+    await page.locator('.tor-equipos, .tor-galaxia, .tor-ceremonia[data-scene=galaxia] .tor-podio__crew').first().waitFor({ timeout: 20_000 });
+    let bad = []; for (let k = 0; k < 8; k++) { await page.waitForTimeout(200); bad = await page.evaluate(`(${mira})()`); if (!bad.length) break; }
+    assert.deepEqual(bad, [], `${n} ${paso}`);
+    if (paso.startsWith('copa')) {
+      const strips = await page.locator('.tor-tiras-gx > article').evaluateAll((all) => all.map((one) => [one.innerText.replace('×2', ''), one.getAttribute('role'), one.getAttribute('aria-label')]));
+      assert.equal(strips.length, n < 12 ? 2 : 3);
+      for (const [text, role, label] of strips) { assert.doesNotMatch(text.replaceAll('×2', ''), /\d/, 'ni un número'); assert.equal(role, 'img'); assert.match(label, /^Equipo de .+: \d+ (luz|luces)\.$/); }
+    }
+  }
+  assert.deepEqual(fallos, []);
+});
+
+test('la barra con la Copa Galaxia: once botones en una fila, su estado y sus confirmaciones; apagada, como siempre', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t, { width: 1280, height: 585 }) ?? {}; if (!page) return;
+  const ve = async (query) => { await page.goto(new URL(`/dev/torneo-pizarra.html?n=19&quieto=1&${query}`, url).href); await page.locator('.tor-piz').first().waitFor({ timeout: 20_000 }); await page.waitForTimeout(400); await page.keyboard.press('Tab'); await page.waitForTimeout(300); };
+  const botones = () => page.locator('.tor-barra__boton').evaluateAll((all) => all.filter((one) => one.offsetParent).map((one) => { const { y, width, height } = one.getBoundingClientRect(); return { act: one.dataset.act, y: Math.round(y), chico: width < 44 || height < 44, corta: one.scrollWidth > one.clientWidth + 1 || one.scrollHeight > one.clientHeight + 1 }; }));
+  for (const [width, height] of [[1280, 585], [1366, 600], [1366, 657], [1920, 1080]]) {
+    await page.setViewportSize({ width, height }); await ve('paso=ronda&galaxia=on');
+    const all = await botones(); assert.equal(all.length, 11); assert.equal(new Set(all.map(({ y }) => y)).size, 1, 'en una fila'); assert.deepEqual(all.filter(({ chico, corta }) => chico || corta), [], `${width}×${height}`);
+  }
+  for (const [state, text, button] of [['on', 'Al final, la Copa Galaxia.', 'Quitar la Copa Galaxia'], ['skip', 'Sin Copa Galaxia.', 'Poner la Copa Galaxia'], ['people', 'Sin Copa Galaxia: hacen falta más personas.'], ['cups', 'Sin Copa Galaxia: hacen falta dos copas con quien las ha ganado.'], ['time', 'Sin Copa Galaxia: no da tiempo.'], ['part', 'La Copa Galaxia, al acabar la segunda parte.']]) {
+    await ve(`paso=ronda&galaxia=${state}`);
+    assert.equal(await page.locator('.tor-barra__galaxia').innerText(), text);
+    if (button) assert.equal(await page.locator('[data-act=copa-galaxia]').innerText(), button); else assert.equal(await page.locator('[data-act=copa-galaxia]').isVisible(), false, state);
+  }
+  await ve('paso=ronda&galaxia=on'); await page.locator('[data-act=copa-galaxia]').press('Enter');
+  assert.deepEqual(await page.evaluate(() => window.guion.pedido), ['host', { do: 'galaxy', on: false }]);
+  for (const [paso, act, title, text] of [['final', 'siguiente', '¿Pasamos a la Copa Galaxia?', 'La Gran Final se cierra con las luces que haya ahora.'], ['copa-galaxia', 'siguiente', '¿Pasamos a la ceremonia?', 'Las copas ya ganadas no cambian.'], ['ronda', 'final', '¡Directos a la Gran Final!', 'La Copa Galaxia no se juega; puedes volver a ponerla en la barra.'], ['equipos', 'acabar', '¿Acabar el torneo ya?', 'Sin Copa Galaxia: iréis directos a la ceremonia, con las copas que ya se han ganado. Lo jugado cuenta.']]) {
+    await ve(`paso=${paso}&galaxia=on`); await page.locator(`.tor-barra [data-act=${act}]`).press('Enter');
+    const said = await page.locator('.modal').innerText(); assert.ok(said.includes(title) && said.includes(text), `${paso}: ${said}`);
+  }
+  await ve('paso=ronda'); assert.equal((await botones()).length, 10); assert.equal(await page.locator('.tor-barra__galaxia:visible').count(), 0);
+  assert.deepEqual(fallos, []);
+});
+
+test('al crear, la Copa Galaxia sale apagada y a la vista; puesta, cuenta sus minutos y dice cuándo no cabe', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t, { width: 1366, height: 657 }) ?? {}; if (!page) return;
+  await page.goto(new URL('/dev/torneo-pizarra.html?panel=1&quieto=1', url).href);
+  const sw = page.getByRole('switch', { name: /^Copa Galaxia/ }); await sw.waitFor({ timeout: 20_000 });
+  const minutos = async () => Number((await page.locator('.tor-asi').innerText()).match(/Unos (\d+) minutos/)[1]);
+  assert.equal(await sw.getAttribute('aria-checked'), 'false'); assert.doesNotMatch(await page.locator('.tor-asi').innerText(), /Galaxia/);
+  assert.match(await sw.innerText(), /Al acabar, una final por equipos para toda la clase\. Unos \d minutos más\. Hacen falta ocho personas\./);
+  const before = await minutos(); await sw.press('Space');
+  assert.equal(await sw.getAttribute('aria-checked'), 'true'); assert.match(await page.locator('.tor-asi').innerText(), /La Copa Galaxia\nPor equipos: juega toda la clase\./);
+  assert.ok(await minutos() - before >= 2, 'los minutos de la Copa entran en la cuenta');
+  await page.goto(new URL('/dev/torneo-pizarra.html?n=19&paso=espera&quieto=1', url).href); await page.locator('[data-act=ajustes]').click(); await sw.waitFor(); await sw.press('Space'); await page.locator('[data-act=guardar]').click();
+  assert.deepEqual(await page.evaluate(() => window.guion.pedido), ['config', { config: { galaxy: true } }]);
+  assert.deepEqual(fallos, []);
+});
+
 test('de la pizarra a un torneo con amigos, y al revés, sin recargar: cada pantalla con su hoja de estilo', OPTS, async (t) => {
   const srv = await startTournamentServer(); t.after(() => srv.close());
   const profe = await srv.registerUser(); srv.services.users.setTeacher(profe.id, true);

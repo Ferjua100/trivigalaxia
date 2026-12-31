@@ -19,6 +19,7 @@ import { puenteEl, rondaEl } from '/js/art/torneo/rondas.js';
 import { findItem } from '/shared/catalog.js';
 import { CUP_NAMES, CUPS } from '/shared/torneo/online.js';
 import { FIGURES } from '/shared/torneo/figuras.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 
 export const PIECES_CSS = '/css/views/torneo-piezas.css';
 
@@ -105,7 +106,7 @@ export function Marcador(o) {
 /* ------------------------------------------------------------------ */
 /** Los colores de una copa, como variables CSS (--cc color, --ch claro, --cl oscuro, --ct tinta). */
 export const colorDeCopa = (id) => { const { c, hi, lo, ink } = CUP_ART[id]; return { '--cc': c, '--ch': hi, '--cl': lo, '--ct': ink }; };
-export const chapaCopa = (id, text) => h('span.tor-chapa', { style: colorDeCopa(id) }, emblemaEl(id, { size: null }), h('span', text ?? CUP_NAMES[id]));
+export const chapaCopa = (id, text) => h('span.tor-chapa', { style: colorDeCopa(id) }, emblemaEl(id, { size: null }), h('span', text ?? (id === GALAXY.id ? GALAXY.name : CUP_NAMES[id])));
 
 const nest = (host, node, x, y, w, height = w) => { for (const [k, v] of Object.entries({ x: f(x), y: f(y), width: f(w), height: f(height) })) node.setAttribute(k, v); host.append(node); };
 /** Las tres copas en sombra: aún no se sabe cuál toca. Son iguales de grandes. */

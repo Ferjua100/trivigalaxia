@@ -298,9 +298,51 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-gran__cuerda > span svg { width: 3.4rem; height: 3.4rem; display: block; }
 .tor-gran__cuerda .tor-cuerda { flex: 1; }
 
+/* --- la Copa Galaxia: los equipos y sus preguntas (§24.12) --- */
+.tor-cab--galaxia { gap: 1.6rem; }
+.tor-cab--galaxia > .tor-copa { flex: none; width: 6rem; height: 7.2rem; }
+.tor-cab--galaxia > div:first-of-type { flex: 1; min-width: 0; }
+.tor-equipos { gap: 1.2rem; }
+.tor-equipos .tor-cab h1 { font-size: 4rem; }
+.tor-equipos .tor-cab p { color: var(--oro); font: 600 1.9rem/1.2 var(--font-display); }
+.tor-equipos .tor-cab .tor-equipos__regla { margin-top: .2rem; color: var(--text); font: 700 1.55rem/1.25 var(--font-body); }
+.tor-equipos__sitio { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; }
+.tor-equipos__sitio[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 40rem)); justify-content: center; }
+.tor-equipos article { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; padding: 1.2rem 1.4rem; border-radius: 2rem; text-align: center; background: radial-gradient(90% 60% at 50% 0, var(--cl), transparent), linear-gradient(180deg, color-mix(in srgb, var(--cl) 55%, #0B1030), color-mix(in srgb, var(--ct) 80%, #0B1030)); box-shadow: inset 0 0 0 .24rem var(--cc); }
+.tor-equipos__lleva { position: relative; flex: none; width: var(--lleva, 13.5rem); }
+.tor-equipos__lleva > .tor-cara { width: 100%; }
+.tor-equipos__lleva > i { position: absolute; right: -2rem; top: -.4rem; width: 5rem; }
+.tor-equipos__lleva svg, .tor-gx__caras svg { display: block; width: 100%; height: auto; }
+.tor-equipos h2 { width: 100%; font: 700 2.7rem/1.1 var(--font-display); text-shadow: 0 .06em 0 var(--ct); }
+.tor-equipos article > p { width: 100%; font: 600 1.5rem/1.2 var(--font-display); color: var(--ch); }
+.tor-equipos ul { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem 0; margin-top: .5rem; }
+.tor-equipos li { flex: 0 0 33.33%; min-width: 0; display: grid; justify-items: center; align-content: start; gap: .2rem; padding-inline: .4rem; }
+.tor-equipos li .tor-cara { width: 5.6rem; }
+.tor-equipos li b { width: 100%; font: 600 1.6rem/1.15 var(--font-display); }
+.tor-equipos [data-size='9'] { --lleva: 12rem; }
+.tor-equipos [data-size='9'] li .tor-cara { width: 4.2rem; }
+.tor-equipos [data-size='9'] ul { gap: .5rem 0; }
+.tor-equipos :is([data-size='13'], [data-size='20']) { --lleva: 9rem; }
+.tor-equipos :is([data-size='13'], [data-size='20']) ul { justify-content: flex-start; gap: .45rem 0; }
+.tor-equipos :is([data-size='13'], [data-size='20']) li { flex-basis: 50%; grid-template-columns: 2.8rem minmax(0, 1fr); align-items: center; gap: .6rem; text-align: left; }
+.tor-equipos :is([data-size='13'], [data-size='20']) li .tor-cara { width: 100%; }
+.tor-equipos [data-size='20'] li { flex-basis: 33.33%; }
+.tor-galaxia .tor-cab { min-height: 7.2rem; }
+.tor-galaxia.is-empate .tor-cab p { font-size: 2.1rem; }
+.tor-tiras-gx > article { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: .5rem; padding: .7rem 1.6rem .8rem; }
+.tor-tiras-gx h2 > span { flex: 0 1 auto; min-width: 0; }
+.tor-gx__fila { display: grid; grid-template-columns: 6.4rem auto minmax(0, 1fr); align-items: center; gap: 1rem; min-height: 4.6rem; }
+.tor-gx__fila > .tor-cara { width: 4.6rem; justify-self: center; }
+.tor-gx__fila .tor-luces { font-size: 1.7rem; }
+.tor-gx__fila b { font: 600 1.7rem/1.15 var(--font-display); }
+.tor-gx__caras { display: flex; justify-content: center; }
+.tor-gx__caras .tor-cara { width: 2.9rem; }
+.tor-gx__caras .tor-cara + .tor-cara { margin-left: -1rem; }
+
 /* --- ceremonia, foto y final --- */
 .tor-ceremonia__titulo { position: absolute; z-index: 3; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 3.6rem !important; }
-.tor-ceremonia[data-scene='copa'] .tor-esc { padding-top: calc(6 * var(--u)); }
+.tor-ceremonia:is([data-scene='copa'], [data-scene='galaxia']) .tor-esc { padding-top: calc(6 * var(--u)); }
+.tor-ceremonia[data-scene='galaxia'] .tor-ceremonia__titulo { padding-inline: 3rem; line-height: 1; text-wrap: balance; }
 .tor-ceremonia__cielo { flex: none; height: 17rem; display: grid; justify-items: center; background: linear-gradient(180deg, transparent, rgba(5, 7, 30, .7)); }
 .tor-ceremonia__cielo svg { height: 100%; width: auto; }
 .tor-ceremonia > .tor-vuelo { position: absolute; left: 0; top: 0; z-index: 6; transform-origin: center; }
@@ -330,6 +372,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-barra__codigo b { color: #fff; letter-spacing: .12em; font-size: 1.5rem; }
 .tor-barra__hora { display: flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: .3rem 1rem .3rem .5rem; border-radius: 99px; background: var(--surface); color: var(--text); font: 600 1.35rem/1.2 var(--font-display); }
 .tor-barra__hora svg { width: 1.8rem; height: 1.8rem; }
+.tor-barra__galaxia { color: var(--oro); font: 600 1.35rem/1.2 var(--font-display); }
 .tor-barra__consejo { display: flex; align-items: center; gap: .9rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1.2rem; background: rgba(255, 211, 77, .16); font-size: 1.35rem; }
 .tor-barra__copas { font-size: 1.2rem; margin-left: auto; }
 .tor-barra__respuesta { font-weight: 700; }
@@ -340,6 +383,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-barra__boton:focus-visible, .tor-barra__hora:focus-visible { outline: .3rem solid var(--oro); outline-offset: .1rem; }
 .tor-barra__icono svg { display: block; width: 2.2rem; height: 2.2rem; }
 .tor-barra__letra { text-wrap: balance; }
+.tor-barra__boton[data-act='copa-galaxia'] { padding-inline: 0; font-size: 1.15rem; }
 .tor-barra__punto { position: absolute; top: .3rem; right: .4rem; min-width: 1.9rem; height: 1.9rem; padding: 0 .4rem; display: grid; place-items: center; border-radius: 99px; background: var(--oro); color: #4A2B00; font: 700 1.25rem/1 var(--font-display); }
 .tor-barra__punto[hidden] { display: none; }
 .tor-gente ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1.2rem; }
@@ -398,5 +442,5 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-asi__total span { font: 700 var(--fs-xs)/1.35 var(--font-body); }
 .tor-asi__gente { margin: .5rem 0 0; font: 700 var(--fs-2xs)/1.35 var(--font-body); color: var(--text-dim); text-align: center; }
 
-.high-contrast .tor-duelo, .high-contrast .tor-cruce, .high-contrast .tor-gran__ops li { outline: .16rem solid #fff; outline-offset: -.16rem; }
+.high-contrast .tor-equipos article, .high-contrast .tor-duelo, .high-contrast .tor-cruce, .high-contrast .tor-gran__ops li { outline: .16rem solid #fff; outline-offset: -.16rem; }
 .high-contrast .tor-gran__ops .is-buena { outline-width: .4rem; color: #fff; }

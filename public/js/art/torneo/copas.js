@@ -1,8 +1,9 @@
-// TriviGalaxia · Arte — LAS COPAS DEL TORNEO (docs/TORNEO.md §12.1). Mismo pie, mismo tamaño y mismo detalle en las tres: solo cambian la figura y el
-// color de la gema, turquesa, coral o violeta. Ninguna es de oro, plata ni bronce: así ninguna parece mejor que otra.
+// TriviGalaxia · Arte — LAS COPAS DEL TORNEO (docs/TORNEO.md §12.1). Mismo pie, mismo tamaño y mismo detalle en todas. En las tres que se ganan
+// en su final solo cambian la figura y el color de la gema, turquesa, coral o violeta: ninguna es de oro, plata ni bronce, y así ninguna parece mejor que
+// otra. La Copa Galaxia (§24) sí es dorada, porque no compite con ellas: es de toda la clase, por equipos.
 //
 //   import { copaEl, emblemaEl, CUP_ART } from '/js/art/torneo/copas.js';
-//   copaEl('cometa' | 'estrella' | 'luna', { size, animated, title, hollow })   la copa entera (proporción 1:1,2). hollow: solo su sombra
+//   copaEl('cometa' | 'estrella' | 'luna' | 'galaxia', { size, animated, title, hollow })   la copa entera (proporción 1:1,2). hollow: solo su sombra
 //                                                                               (la pinta css/views/torneo-piezas.css)
 //   emblemaEl(id, { size, title })                                              su chapa redonda, que se lee desde 22 px
 //   CUP_ART[id]                                                                 { c, hi, lo, ink }: sus colores, para el CSS de quien la enseña
@@ -13,6 +14,7 @@ export const CUP_ART = Object.freeze({
   cometa: { c: '#17CFC0', hi: '#A8FFF1', lo: '#0A7F8C', ink: '#043B45' },
   estrella: { c: '#FF6B8B', hi: '#FFD0DA', lo: '#C42A5E', ink: '#570C2C' },
   luna: { c: '#9A7BFF', hi: '#E2D8FF', lo: '#5A3BD0', ink: '#24125F' },
+  galaxia: { c: '#FFD34D', hi: '#FFF6C9', lo: '#B86A00', ink: '#4A2B00' },
 });
 const ORO = ['#FFF6C9', '#FFD34D', '#E8920C'], OI = '#7A4600';
 const brillo = (d, w, op = 0.8) => P(d, null, stroke('#FFFFFF', w, { opacity: op }));
@@ -93,6 +95,22 @@ const DIBUJO = {
       spark(202, 40, 11, '#FFF6C9', { ...stroke(OI, 2), class: tw(a) }), spark(30, 40, 8, '#FFFFFF', { class: tw(a, 'tga-d3') }), spark(208, 146, 9, K.hi, { class: tw(a, 'tga-d2') }), C(184, 14, 3.4, '#FFFFFF'), C(26, 196, 4, '#FFF6C9'),
     ];
   },
+  // Galaxia: un planeta con los colores de las otras tres, su anillo de oro y una copa grande que lo sostiene.
+  galaxia(d, K, oro, a) {
+    const noche = '#24125F', gema = d.rad([[0, '#E9E1FF'], [0.35, '#9A7BFF'], [0.7, '#4B63E0'], [1, '#17CFC0']], 0.35, 0.3, 0.8), giro = { transform: 'rotate(-14 120 88)' };
+    const detras = 'M22 88A98 22 0 0 1 218 88', delante = 'M22 88A98 22 0 0 0 218 88';
+    return [
+      P('M108 182H132L138 232H102Z', oro, stroke(OI, 4)), E(120, 206, 21, 7.5, oro, stroke(OI, 3.4)), brillo('M110 214L108 226', 3),
+      P('M44 118C44 168 80 192 120 192S196 168 196 118Z', oro, stroke(OI, 4.4)), brillo('M64 136C70 160 86 174 104 180', 5, 0.7),
+      g({ class: a ? 'tga-pulse-soft' : null }, [C(120, 82, 84, d.rad([[0, '#FFFFFF', 0.6], [0.6, K.c, 0.25], [1, K.c, 0]], 0.5, 0.5, 0.5))]),
+      g(giro, [P(detras, null, stroke(OI, 13)), P(detras, null, stroke(oro, 7.6))]),
+      C(120, 82, 58, gema, stroke(noche, 4.4)), C(150, 104, 7, noche, { opacity: 0.18 }), C(92, 116, 5, noche, { opacity: 0.18 }), C(156, 52, 4.4, noche, { opacity: 0.16 }),
+      P('M84 62Q96 40 118 36', null, stroke('#FFFFFF', 6, { opacity: 0.9 })), C(78, 76, 3.3, '#FFFFFF', { opacity: 0.9 }),
+      cara(120, 68, 13, { ink: noche }, 'happy'),
+      g(giro, [P(delante, null, stroke(OI, 13)), P(delante, null, stroke(oro, 7.6)), P('M44 100A98 22 0 0 0 112 109.500', null, stroke('#FFFFFF', 2.4, { opacity: 0.8 }))]),
+      spark(206, 44, 13, '#FFF6C9', { ...stroke(OI, 2), class: tw(a) }), spark(32, 44, 9, '#FFFFFF', { class: tw(a, 'tga-d3') }), spark(214, 150, 9, K.hi, { class: tw(a, 'tga-d2') }), C(24, 150, 4, '#FFF6C9'), C(184, 14, 3.4, '#FFFFFF'),
+    ];
+  },
 };
 
 const artOf = (id) => CUP_ART[id] ?? CUP_ART.cometa;
@@ -114,6 +132,7 @@ export function emblemaEl(id, { size = 32, title } = {}) {
     C(24, 24, 21.6, d.lin([[0, tint(K.c, 0.35)], [0.5, K.c], [1, K.lo]]), stroke(K.ink, 2.8)), C(24, 24, 18.4, null, { stroke: '#FFD34D', 'stroke-width': 2.2 }),
     id === 'estrella' ? P(starD(24, 24.8, 11, 6), m, stroke(m, 3.4))
       : id === 'luna' ? P('M27 11.500C18 10.500 11.500 17 11.500 24.500C11.500 33 19 38.500 27 37C30 36.400 32.500 35 34 33C27 33 22.500 29 22.500 23.500C22.500 18.500 25.500 15.500 29 14C30.500 13.200 29 11.700 27 11.500Z', m, stroke(m, 1.6))
+        : id === 'galaxia' ? [C(24, 24, 8.6, m), E(24, 24, 15.6, 4, null, { ...stroke(K.ink, 5.4), transform: 'rotate(-16 24 24)' }), E(24, 24, 15.6, 4, null, { ...stroke(m, 2.6), transform: 'rotate(-16 24 24)' }), P('M15.500 23.500A8.600 8.600 0 0 1 32.200 21', m)]
         : [P('M23 16L9.500 32.500L20 27L15 37.500L33 27Z', m, stroke(m, 2)), C(29, 19, 8.4, m), C(29, 19, 4.2, K.c)],
   ]));
   return s;

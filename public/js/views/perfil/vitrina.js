@@ -10,13 +10,14 @@ import { Button, SkeletonRows, toast } from '/js/ui/index.js';
 import { guideEl } from '/js/art/index.js';
 import { Estampa, colorDeCopa, copaEl, encogeNombre, rayos, PIECES_CSS } from '/js/ui/torneo/piezas.js';
 import { CUP_NAMES } from '/shared/torneo/online.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 
 const CSS = '/css/views/perfil-vitrina.css', CHESS_CSS = '/css/views/perfil-vitrina-ajedrez.css';
 const FIRST_CUPS = 6;                                  // dos baldas en el móvil, una en el portátil
 const FIRST_MEDALS = 8;
 /** La Copa de Ajedrez entre las copas: con este nombre viene en `tournamentCups` (services/chessTournaments.js). */
 const CHESS = 'ajedrez';
-const known = ({ cup }) => cup === CHESS || Object.hasOwn(CUP_NAMES, cup);
+const known = ({ cup }) => cup === CHESS || cup === GALAXY.id || Object.hasOwn(CUP_NAMES, cup);
 const MEDALS = [2, 3];                                 // plata y bronce. La Copa (1) ya viene entre las copas
 /** Lo de ajedrez: art/torneo/copa-ajedrez.js, cuando ha hecho falta. Hasta entonces, null. */
 let art = null, asked = null;
@@ -24,7 +25,7 @@ const chessReady = () => (asked ??= Promise.all([import('/js/art/torneo/copa-aje
 
 /** Una copa en su sitio. `lines`: la clase y el día (la de ajedrez, el mes), o solo el mes. */
 const piece = ({ cup }, lines) => h('li.perfil-vit__copa', { style: cup === CHESS ? art.COLORES : colorDeCopa(cup) },
-  h('b', { dataset: { fit: '' } }, cup === CHESS ? art.NOMBRE_COPA : CUP_NAMES[cup]), lines.map((text) => h('small', { dataset: { fit: '' } }, text)),
+  h('b', { dataset: { fit: '' } }, cup === CHESS ? art.NOMBRE_COPA : cup === GALAXY.id ? GALAXY.name : CUP_NAMES[cup]), lines.map((text) => h('small', { dataset: { fit: '' } }, text)),
   h('span.perfil-vit__art', { aria: { hidden: 'true' } }, rayos('var(--cc)'), cup === CHESS ? art.copaAjedrez({ animated: true }) : copaEl(cup, { size: null, animated: true })));
 /** Una medalla, con dónde se ganó y cuándo. No se llama ganar ni dice un puesto: «Medalla de plata», «Medalla de bronce». */
 const medal = ({ place, title, month }) => h('li.perfil-vit__medalla', h('span.perfil-vit__metal', { aria: { hidden: 'true' } }, art.medalla(place)),

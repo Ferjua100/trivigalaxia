@@ -1,5 +1,5 @@
 {
-  "version": "17",
+  "version": "18",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -281,8 +281,9 @@
     "/shared/teacher-formats.js": ["autoPurse","handsAdvice","purseText","readHour","readMoney","readPurse","tidyHands"],
     "/shared/tiempos.js": ["isRushed","secondsHint"],
     "/shared/torneo/figuras.js": ["DRAWN_SHAPES","FIGURES","SKY_BOX"],
-    "/shared/torneo/online.js": ["BATCHES","BRIDGE","BUSY_MESSAGE","C2S","CALM","CHEERS","CONFIG_KEYS","CROWD","CUPS","CUP_NAMES","DUEL_MODE","HELLOS","HOST_DOES","HUNT","IDLE","KINDS","LEAGUE","LIMITS","MENTIONS","MIXED","PACES","PAIRING","PHASES","S2C","SCENES","SECONDS","SHAPES","SKY","SPECIALS","TIE","TIMINGS","TITLES_FALLBACK","TOURNAMENT_CLIENT","TOURNAMENT_CONFIG","TOURNAMENT_ERRORS","TOURNAMENT_MODE","TOURNAMENT_PRIZES","defaultConfig","mergeConfig","minutesOf","pacesOf"],
-    "/shared/torneo/reglas.js": ["addToHistory","advance","bracket","bridgeGoal","cupRound","cupsPlan","cutToFinal","drawSpecial","duelRank","haveMet","lightsOf","linesOf","makeCups","maxLights","mentionsFor","newHistory","orderOf","pairUp","passesOf","plan","roundLight","scoreOf","scoresOf","shortsNeeded","shortsWarning","skyOf","specialsFor","summaryOf","tallyOf"],
+    "/shared/torneo/galaxia.js": ["GALAXY","galaxyMinutes"],
+    "/shared/torneo/online.js": ["BATCHES","BRIDGE","BUSY_MESSAGE","C2S","CALM","CHEERS","CONFIG_KEYS","CROWD","CUPS","CUP_NAMES","DUEL_MODE","EXTRA_KEYS","GALAXY","HELLOS","HOST_DOES","HUNT","IDLE","KINDS","LEAGUE","LIMITS","MENTIONS","MIXED","PACES","PAIRING","PHASES","S2C","SCENES","SECONDS","SHAPES","SKY","SPECIALS","TIE","TIMINGS","TITLES_FALLBACK","TOURNAMENT_CLIENT","TOURNAMENT_CONFIG","TOURNAMENT_ERRORS","TOURNAMENT_MODE","TOURNAMENT_PRIZES","defaultConfig","galaxyMinutes","mergeConfig","minutesOf","pacesOf"],
+    "/shared/torneo/reglas.js": ["addToHistory","advance","bracket","bridgeGoal","cupRound","cupsPlan","cutToFinal","drawSpecial","duelRank","galaxyWhy","halfOf","haveMet","lightsOf","linesOf","makeCups","makeTeams","maxLights","mentionsFor","newHistory","orderOf","pairUp","passesOf","plan","roundLight","scoreOf","scoresOf","shortsNeeded","shortsWarning","skyOf","specialsFor","summaryOf","tallyOf","teamCount","teamFor","teamLeads","teamLights","teamRank","teamTotal"],
     "/shared/torneo/version.js": ["TOURNAMENT_CLIENT"],
     "/shared/version.js": ["VIEWS_VERSION"]
   }

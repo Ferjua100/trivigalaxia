@@ -24,6 +24,7 @@ import { miDuelo } from './torneo-sala/comun.js';
 import { DuelScreen } from './torneo-sala/duelo.js';
 import { LobbyScreen } from './torneo-sala/espera.js';
 import { CeremonyScreen, EndScreen } from './torneo-sala/fin.js';
+import { TeamsScreen, miEquipo } from './torneo-sala/galaxia.js';
 import { GuessScreen, ResultScreen, StandScreen, rumbosText } from './torneo-sala/grada.js';
 import { CupScreen, DrawScreen, FansScreen, FinalIntroScreen, IntroScreen, PickScreen, VersusScreen, WatchScreen } from './torneo-sala/momentos.js';
 
@@ -96,6 +97,13 @@ export default async function view(ctx) {
         if (asking) return duel;
         if (room?.phase === 'countdown') return mine ? ['vs|gf', () => VersusScreen(env)] : ['gran', () => FinalIntroScreen(env)];
         return String(kind).startsWith('duel|') ? [kind] : ['watch', () => WatchScreen(env, { room: watch })];
+      case 'teams': return miEquipo(env) ? ['teams', () => TeamsScreen(env)] : ['watch', () => WatchScreen(env)];
+      case 'galaxy':
+        // en un desempate que no es suyo, mira con su propia sala
+        if (asking) return room.duel.tie && !room.duel.tie.who.includes(rc.snapshot.you.id) ? ['watch', () => WatchScreen(env, { room })] : duel;
+        // al cerrarse la sala se queda lo que hubiera, con «¡Y ya está!»
+        if (room?.phase !== 'countdown' && (kind === 'watch' || String(kind).startsWith('duel|'))) return [kind];
+        return you.duel && miEquipo(env) && room?.phase !== 'finished' ? ['teams', () => TeamsScreen(env)] : ['watch', () => WatchScreen(env, { room: room ?? watch })];
       case 'ceremony': return ['ceremony', () => CeremonyScreen(env)];
       default: return ['finished', () => EndScreen(env)];
     }

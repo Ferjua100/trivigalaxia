@@ -12,7 +12,7 @@ main.removeAttribute('id');           // aquí se desplaza la página, como en e
 root.classList.toggle('large-text', q.get('letra') === 'grande'); root.classList.toggle('high-contrast', q.get('contraste') === 'alto');
 root.classList.toggle('reduce-motion', q.has('quieto') || matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-const { player, crowd, scenes, friends, paused, back, rooms, specials, finals, messages, people, peopleFriends } = EXAMPLES, clone = (x) => structuredClone(x);
+const { player, crowd, scenes, friends, paused, back, rooms, specials, finals, galaxy, messages, people, peopleFriends } = EXAMPLES, clone = (x) => structuredClone(x);
 const LONG = ['Mandarina_Lunar_', 'Wolframio_Wonder', 'MMMMMMMMMMMMMMMM', 'Rinoceronte_Azul', 'Superchocolatina', 'Capitana_Tormen_'];
 const rename = (list) => (q.get('nombres') === 'largos' ? list.map((one, i) => ({ ...one, name: LONG[i % LONG.length] })) : list);
 
@@ -31,8 +31,8 @@ const MORE = {
   escribir: [{ id: 'animales-1-218', packId: 'animales', d: 1, t: 'write', q: 'Un conejo tiene 2 orejas. ¿Cuántas orejas tienen 3 conejos?', ...BASE, kind: 'number', unit: null, maxLength: 12 }, { correctAnswer: '6', explanation: '2 + 2 + 2 = 6 orejas. Con ellas tan largas, los conejos oyen llegar el peligro.', texts: null }, '5'],
 };
 /** La sala de un duelo con otra pregunta y, si `solved`, ya corregida. */
-function asks(id, solved = false) {
-  const msg = clone(solved ? rooms.missed : rooms.question), [question, solution, mine] = MORE[id];
+function asks(id, solved = false, base = solved ? rooms.missed : rooms.question) {
+  const msg = clone(base), [question, solution, mine] = MORE[id];
   Object.assign(msg.room.round, { question }, solved && solution);
   if (solved) { msg.room.results[0].answer = mine; msg.you.answer = mine; }
   return msg;
@@ -42,6 +42,11 @@ const inDuel = (sample, state = player.duels) => { const room = { ...sample, roo
 const special = (id) => inDuel(specials[id], mix(player.duels, { step: { ...player.vs.tour.step, special: id } })), finalists = player.final.tour.duels.flatMap(({ who }) => who), aside = people.people.find(({ id }) => !finalists.includes(id)).id, away = (state, mine = {}) => mix(state, {}, { id: aside, ...mine });
 /** La Gran Final, vista desde el sitio que lleva `sample`: el de alguien que la juega o el de alguien de la grada. */
 const final = (sample, state = player.final) => { const seats = Object.fromEntries(sample.room.players.map(({ id, name }) => [id, people.people.find((one) => one.name === name).id])), id = seats[sample.you.id]; return [mix(state, {}, { id, cup: state.tour.duels.find(({ who }) => who.includes(id))?.cup ?? 'luna', duel: { id: 'gf', code: 'QF7KM', seats, met: false } }), sample]; };
+/** La Copa Galaxia, vista desde el sitio de `sample`, con `phase` si no es la suya. `&equipo=3…14`: con esa gente además de quien lo lleva. */
+const crews = (state) => { const n = Number(q.get('equipo')); if (!n || !state.tour.galaxy) return state; const more = clone(state), me = state.you.id, { teams } = more.tour.galaxy, mine = teams.find(({ lead, who }) => lead === me || who.includes(me)), taken = new Set(teams.map(({ lead }) => lead)); mine.who = [...(mine.lead === me ? [] : [me]), ...people.people.map(({ id }) => id).filter((id) => id !== me && !taken.has(id))].slice(0, n); return more; };
+const cup = (sample) => { const seats = Object.fromEntries(sample.room.players.map(({ id, name }, i) => [id, people.people.find((one) => one.name === name)?.id ?? `t${i + 1}`])), id = seats[sample.you.id]; return [crews(mix((sample.you.id === 'p4' ? crowd : player).galaxy, {}, { id, duel: { id: 'cg', code: 'QF7KM', seats, met: false } })), sample]; };
+/** Quien lleva el equipo, sustituido o no conectado: lo que pide `waiting`, en la sala de quien va en ese equipo. */
+const without = (sample, away, waiting) => ({ ...sample, room: { ...sample.room, duel: { ...sample.room.duel, away: away ? ['p1'] : [], waiting: waiting ? ['p1'] : [] } } });
 const done = player.finished.you.done, resting = (extra, more = {}) => [mix(player.duels, { duels: player.duels.tour.duels.map((duel, i) => ({ ...duel, over: i > 4 })) }, { status: 'resting', duel: null, done: done.slice(0, 1), sky: 4, extra, ...more })];
 const pals = (state) => [state, null, peopleFriends];
 
@@ -59,6 +64,11 @@ const SHOW = {
   resultado: resting(null), grada: resting(null), desquite: resting(player.recap.you.extra), cazaluces: [crowd.duels], 'cazaluces-figura': [mix(crowd.duels, {}, { extra: { ...crowd.duels.you.extra, question: { ...crowd.duels.you.extra.question, image: { src: '/icons/icon-192.png', w: 400, h: 400 } } } })], 'cazaluces-dibujos': [mix(crowd.duels, {}, { extra: { ...crowd.duels.you.extra, question: { ...crowd.duels.you.extra.question, q: '¿De qué planta nos comemos las hojas?', options: ['Lechuga', 'Pimiento', 'Tomate', 'Brócoli'], optionImages: Array.from({ length: 4 }, () => ({ src: '/icons/icon-192.png', w: 192, h: 192 })) } } })], 'grada-copa': [mix(crowd.duels, {}, { extra: null })], 'llegar-tarde': [mix(lone, {}, { status: 'ready', done: [], sky: 0 })],
   sera: [player.recap], 'sera-elegido': [crowd.recap], tocopa: [player.cups], pronostico: [away(crowd.fans)], 'pronostico-elegido': [away(crowd.fans, { fan: crowd.vs.you.fan })], finalista: [player.fans], 'final-vs': [mix(crowd.vs, {}, { id: 't1', fan: null, alive: true, done: done.slice(0, 5) })], 'final-presenta': [away(crowd.vs)],
   final: final(finals.finalist), 'final-desempate': final(finals.tie), 'final-grada': final(finals.crowd, crowd.final), 'final-grada-bien': final(finals.reveal, crowd.final), 'final-mira': [away(crowd.final, { duel: null, status: 'resting' })],
+  'equipos-llevo': [crews(player.teams)], 'equipos-voy': [crews(crowd.teams)], 'equipos-sustituye': [crews(mix(galaxy.states['instead-lead'], {}, { id: galaxy.states['instead-lead'].tour.galaxy.teams.find(({ instead }) => instead).who[0] }))], 'equipos-llevo-sustituye': [crews(galaxy.states['instead-lead'])],
+  'copa-cuenta': cup(galaxy.rooms.countdown), 'copa-llevo': cup(galaxy.rooms.lead), 'copa-voy': cup(galaxy.rooms.crew), 'copa-contestada': cup(galaxy.rooms.answered), 'copa-se-cae': cup(without(galaxy.rooms.crew, true, false)), 'copa-sin-conexion': cup(without(galaxy.rooms.crew, true, true)), 'copa-bien': cup(galaxy.rooms.reveal), 'copa-casi': cup(galaxy.rooms.missed), 'copa-ultima': cup(galaxy.rooms.last),
+  'copa-empate': cup(galaxy.rooms.tie), 'copa-empate-mira': cup(galaxy.rooms['tie-watch']), 'copa-acaba': cup(galaxy.rooms.reveal), 'copa-mira': [mix(crowd.galaxy, {}, { duel: null, status: 'resting' })],
+  ...Object.fromEntries(Object.keys(MORE).flatMap((id) => [[`copa-${id}`, cup(asks(id, false, galaxy.rooms.crew))], [`copa-${id}-casi`, cup(asks(id, true, galaxy.rooms.missed))]])),
+  'ceremonia-galaxia': [mix(galaxy.states.lead, { ...galaxy.states.ceremony.tour }, { prizes: null })], 'ceremonia-equipo': [mix(galaxy.states.ceremony, { ending: { ...galaxy.states.ceremony.tour.ending, mentions: [] } })], 'fin-galaxia': [galaxy.states.lead], 'fin-equipo': [galaxy.states.crew], 'fin-equipo-ya': [galaxy.states.capped], 'fin-equipo-poco': [galaxy.states.few], 'fin-equipo-invitado': [galaxy.states.guest], 'fin-otros': [galaxy.states.others],
   telon: [{ ...scenes.telon, you: player.ceremony.you }], ceremonia: [{ ...scenes.copa, you: player.ceremony.you }], mencion: [crowd.ceremony], 'ceremonia-amigos': [mix(friends.finished, { phase: 'ceremony', phaseEndsAt: NOW + 15_000, scene: { id: 'copa', i: 2, of: 4, page: 0 } }), null, peopleFriends], ...Object.fromEntries(['cielo', 'momentos', 'cierre'].map((id, i) => [`${id}-amigos`, [mix(friends.finished, { phase: 'ceremony', phaseEndsAt: NOW + 15_000, scene: { id, i, of: 4, page: 0 } }), null, peopleFriends]])),
   fin: [player.finished], 'fin-invitado': [crowd.finished], 'fin-amigos': pals(friends.finished),
   pausa: [mix(player.duels, paused.host.tour, { ...player.duels.you }), rooms.paused], silencio: [mix(player.duels, paused.hush.tour, { ...player.duels.you }), rooms.paused], reinicio: [mix(player.duels, paused.restart.tour, { ...player.duels.you }), rooms.restarted], dormido: [mix(player.recap, {}, { status: 'idle' })], vuelve: [back, rooms.back],
@@ -153,6 +163,8 @@ else {
   put(...SHOW[first]); wire.at = first;
   await open('/js/views/torneo-sala.js', state.tour.code);
   if (wanted === 'final-mira') setTimeout(() => wire.di(today(messages.to_watch, Date.now() - NOW)), 100);
+  if (wanted === 'copa-mira') setTimeout(() => wire.di(today(galaxy.watch, Date.now() - NOW)), 100);
+  if (wanted === 'copa-acaba') setTimeout(() => { const [state0, last] = SHOW['copa-acaba']; put(state0, { ...galaxy.rooms.over, you: last.you }); }, 1500);
   if (wanted === 'resultado') setTimeout(() => put(...SHOW.resultado), 400);
   const moment = { remontada: { kind: 'comeback', who: ['t9'], n: null }, 100: { kind: 'round-light', who: ['t3'], n: 100 }, todas: { kind: 'all-lights', who: ['t9'], n: null }, ultimos: { kind: 'last', who: ['t2', 't3'], n: null } }[q.get('aviso')];
   if (moment) setTimeout(() => wire.di({ t: 'to_moment', ...moment }), 500);

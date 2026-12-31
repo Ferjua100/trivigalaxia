@@ -69,6 +69,24 @@
 .tor-esc--movil .tor-podio__base .tor-chapa { font-size: calc(1.1 * var(--t)); }
 .tor-esc--movil .tor-podio__rivals { font-size: calc(1.15 * var(--t)); }
 .tor-esc--movil .tor-podio__rivals .tor-cara { width: calc(3.2 * var(--u)); }
+/* la Copa Galaxia: a un lado quien lleva el equipo, y al otro, su equipo entero (hasta 9, en tres columnas; con más, cada cara al lado de su nombre) */
+.tor-esc.con-equipo.tor-esc--pizarra { flex-direction: row; gap: calc(9 * var(--u)); }
+.con-equipo .tor-podio { flex: none; }
+.con-equipo.tor-esc--pizarra .tor-podio { width: calc(30 * var(--u)); margin-left: calc(6 * var(--u)); }
+.con-equipo.tor-esc--pizarra .tor-podio__top { width: calc(20 * var(--u)); }
+.con-equipo .tor-podio__name { color: var(--ct); text-shadow: none; }
+.tor-podio__crew { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(1.4 * var(--u)) 0; width: calc(42 * var(--u)); padding: calc(1.4 * var(--u)) calc(.8 * var(--u)); border-radius: calc(2 * var(--u)); background: rgba(11, 16, 48, .82); }
+.tor-podio__crew li { flex: 0 0 33.33%; padding-inline: calc(.5 * var(--u)); display: grid; justify-items: center; align-content: start; gap: calc(.3 * var(--u)); min-width: 0; }
+.tor-podio__crew .tor-cara { width: calc(8.6 * var(--u)); }
+.tor-podio__crew b { width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; font: 600 calc(2 * var(--t))/1.15 var(--font-display); }
+.tor-podio__crew:not([data-n='9']) { justify-content: flex-start; gap: calc(.8 * var(--u)) 0; }
+.tor-podio__crew:not([data-n='9']) li { flex-basis: 50%; grid-template-columns: calc(4.4 * var(--u)) minmax(0, 1fr); align-items: center; gap: calc(.7 * var(--u)); text-align: left; }
+.tor-podio__crew:not([data-n='9']) .tor-cara { width: 100%; }
+.tor-podio__crew[data-n='20'] li { grid-template-columns: calc(3.4 * var(--u)) minmax(0, 1fr); }
+.tor-podio__crew[data-n='20'] { gap: calc(.4 * var(--u)) 0; }
+.tor-esc--movil .tor-podio__crew { width: 100%; }
+.tor-esc--movil .tor-podio__crew .tor-cara { width: calc(2.6 * var(--u)); }
+.tor-esc--movil .tor-podio__crew b { font-size: calc(.85 * var(--t)); }
 
 /* momentos: 1, 3, 6 o 12. Los nombres, nunca por debajo de 24 px en la pizarra */
 .tor-momentos { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; align-items: start; gap: calc(2 * var(--u)); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); --cols: 3; --face: calc(18.5 * var(--u)); --name: calc(3 * var(--t)); --text: calc(2 * var(--t)); }

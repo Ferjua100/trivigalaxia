@@ -15,6 +15,7 @@
 //   sorteo({ size, cards, pick, pay })                                 las cartas se mezclan y se gira la `pick`
 //   regla({ size, special, goal, pay })                                la carta entera, con su dibujo en movimiento
 //   copa({ size, cup, who, rivals })                                   quien gana, con su copa, su guía y su rival al lado
+//        copa({ size, cup: 'galaxia', who, crew })                     la Copa Galaxia: quien lleva el equipo y, a su lado, todo su equipo con sus nombres
 //   momento({ size, items: [{ who, text }] })                          1, 3, 6 o 12 a la vez
 import { h, useCss, animate, reducedMotion, listText, fmtNumber } from '/js/core/dom.js';
 import { g, P, C, polar, root, spark, stroke, rng } from '/js/art/core.js';
@@ -22,6 +23,7 @@ import { rondaEl } from '/js/art/torneo/rondas.js';
 import { cieloEl } from '/js/art/torneo/cielo.js';
 import { CUP_NAMES } from '/shared/torneo/online.js';
 import { FIGURES } from '/shared/torneo/figuras.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 import { Cara, Guia, PIECES_CSS, RONDAS, caraSvg, chapaCopa, colorDeCopa, confeti, copaEl, encogeNombre, nombreEl, rayos } from './piezas.js';
 
 export const SCENES_CSS = '/css/views/torneo-escenas.css';
@@ -115,16 +117,19 @@ export function regla({ size, special, goal = null, pay = false }) {
 /* ------------------------------------------------------------------ */
 /* copa y momentos                                                      */
 /* ------------------------------------------------------------------ */
-export function copa({ size, cup, who, rivals = [] }) {
+export function copa({ size, cup, who, rivals = [], crew = null }) {
   const cupArt = h('span.tor-podio__cup', copaEl(cup, { size: null, animated: true })), guide = h('span.tor-podio__guide', Guia(who, 'celebrate', { animated: true })), face = h('div.tor-podio__face', Cara(who, { animated: true }));
   const name = h('b.tor-podio__name', { dataset: { fit: '' } }, nombreEl(who.name));
   const rival = rivals.length ? h('div.tor-podio__rivals', rivals.map((person) => Cara(person)), h('p', `¡Y qué final con ${listText(rivals.map((person) => person.name))}!`)) : null;
-  const s = scene('copa', size, confeti(size === 'pizarra' ? { n: 130, seed: cup } : { n: 60, width: 390, height: 844, seed: cup }), h('article.tor-podio', { style: colorDeCopa(cup) }, rayos(colorDeCopa(cup)['--cc']), h('div.tor-podio__top', face, guide, cupArt), h('div.tor-podio__base', name, chapaCopa(cup, CUP_NAMES[cup]))), rival);
+  const mates = crew?.map((person) => h('li', Cara(person), h('b', { dataset: { fit: '' } }, nombreEl(person.name)))), team = mates && h('ul.tor-podio__crew', { dataset: { n: mates.length <= 9 ? 9 : mates.length <= 14 ? 14 : 20 }, aria: { label: 'Su equipo' } }, mates);
+  const s = scene('copa', size, confeti(size === 'pizarra' ? { n: 130, seed: cup } : { n: 60, width: 390, height: 844, seed: cup }), h('article.tor-podio', { style: colorDeCopa(cup) }, rayos(colorDeCopa(cup)['--cc']), h('div.tor-podio__top', face, guide, cupArt), h('div.tor-podio__base', name, chapaCopa(cup, cup === GALAXY.id ? GALAXY.name : CUP_NAMES[cup]))), rival, team);
+  if (team) s.el.classList.add('con-equipo');
   s.move(cupArt, [{ opacity: 0, transform: 'translateY(-60%)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'back' });
   s.move(face, POP, { duration: 700, delay: 1100, easing: 'back' });
   s.move(guide, POP, { duration: 520, delay: 1700, easing: 'back' });
   s.move(name, RISE, { duration: 520, delay: 1300 });
   s.move(rival, RISE, { duration: 520, delay: 2600 });
+  mates?.forEach((mate, i) => s.move(mate, POP, { duration: 420, delay: 1900 + i * 110, easing: 'back' }));
   return s.api;
 }
 

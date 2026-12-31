@@ -83,8 +83,10 @@ El contrato es docs/TORNEO.md (§15, en el aula; §9, caídas y reinicios). Lo q
 - **La pizarra es la conexión del profe.** Si se cae, el torneo sigue solo; se para únicamente en la espera y en la ceremonia, y a los 3 minutos sin nadie la ceremonia también termina.
 - **Una tableta que se apaga**: en 10 segundos se la da por ausente y su rival sigue. Con cuenta, basta entrar en otra. Sin cuenta, el código y **el mismo nombre**.
 - **Quien llega tarde** entra en la ronda siguiente. Si las copas ya han empezado, juega por el cielo de la clase.
-- **La barra de abajo** (se esconde sola): pausa (`Espacio`), siguiente (`→`), silencio (`S`), leer otra vez (`L`), una ronda menos, ir ya a la Gran Final, cerrar la entrada, quiénes están y acabar.
+- **La barra de abajo** (se esconde sola): pausa (`Espacio`), siguiente (`→`), silencio (`S`), leer otra vez (`L`), una ronda menos, ir ya a la Gran Final, cerrar la entrada, quiénes están y acabar. Si el torneo lleva la Copa Galaxia, también quitarla o ponerla.
   Si alguien puede necesitar ayuda sale un punto con un número; el nombre, solo al abrirlo.
 - **Suena el timbre**: «Ir ya a la Gran Final» (unos 4 minutos) o «Acabar ya» (1 minuto). Siempre hay cielo y se cobra lo jugado.
+- **La Copa Galaxia** es una final por equipos, después de la Gran Final. Se pone al crear el torneo, con su interruptor; de salida está apagada, y hacen falta ocho personas. Quien ha ganado cada copa lleva un equipo, y el resto de la clase se reparte. En cada pregunta hay dos luces: una si acierta quien lleva el equipo y otra si acierta al menos la mitad del equipo. La última vale doble. El juego hace los equipos para que estén igualados.
+  Alarga el torneo unos 3 minutos. Se quita y se pone en la barra. Con hora de acabar, es lo primero que se cae si no da tiempo; la barra lo dice.
 - **El informe** va por orden alfabético, con aciertos y luces, sin puestos. Si alguien pregunta qué copa es mejor: ninguna, el nombre se sortea.
 - **Al actualizar el juego** a mitad, el torneo vuelve en pausa, con «Han vuelto 18 de 25» y «Seguir», igual que una clase (§4).

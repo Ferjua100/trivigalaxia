@@ -5,6 +5,7 @@ import { cieloEl, faceSpots } from '/js/art/torneo/cielo.js';
 import { cielo, copa, momento, telon } from '/js/ui/torneo/escenas.js';
 import { Cara, caraSvg } from '/js/ui/torneo/piezas.js';
 import { FIGURES } from '/shared/torneo/figuras.js';
+import { GALAXY } from '/shared/torneo/galaxia.js';
 import { ajustaNombres, alMedir, enLetra, fraseDe, nombreDeCopa } from './comun.js';
 
 const titleOfCups = (n) => (n === 1 ? '¡La copa ya tiene nombre!' : `¡Las ${enLetra(n)} copas ya tienen nombre!`);
@@ -29,6 +30,12 @@ export function Ceremonia(env) {
     if (winner) {
       put(copa({ size: 'pizarra', cup, who: winner, rivals: others }), h('h1.tor-ceremonia__titulo', { tabindex: '-1' }, titleOfCups(cups?.length ?? 1)));
       words = [`${nombreDeCopa(cup)}: ${winner.name}.`]; env.ctx.sfx.play('win');
+    }
+  } else if (scene.id === GALAXY.id && ending?.galaxy) {
+    const { lead, who } = ending.galaxy, winner = env.person(lead);
+    if (winner) {
+      put(copa({ size: 'pizarra', cup: GALAXY.id, who: winner, crew: who.map(env.person).filter(Boolean) }), h('h1.tor-ceremonia__titulo', { tabindex: '-1' }, `¡La ${GALAXY.name} es para el equipo de ${winner.name}!`));
+      words = [`${GALAXY.name}: el equipo de ${winner.name}.`]; env.ctx.sfx.play('win');
     }
   } else if (scene.id === 'momentos') Momentos();
   else if (scene.id === 'aplauso') { el.append(Foto(env)); env.ctx.sfx.play('achievement'); }

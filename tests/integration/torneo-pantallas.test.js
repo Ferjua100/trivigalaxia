@@ -181,6 +181,100 @@ test('se corta la conexión y vuelve; otra pantalla se queda con el sitio y se r
   assert.deepEqual(page.fallos, []);
 });
 
+/* ───── la Copa Galaxia (docs/TORNEO.md §24) ───── */
+const COPA = ['equipos-llevo', 'equipos-voy', 'equipos-sustituye', 'equipos-llevo-sustituye', 'copa-cuenta', 'copa-llevo', 'copa-voy', 'copa-contestada', 'copa-se-cae', 'copa-sin-conexion', 'copa-bien', 'copa-casi', 'copa-ultima', 'copa-empate', 'copa-empate-mira', 'copa-acaba', 'copa-mira', 'ceremonia-galaxia', 'ceremonia-equipo', 'fin-galaxia', 'fin-equipo', 'fin-equipo-ya', 'fin-equipo-poco', 'fin-equipo-invitado'];
+/** Las palabras de §3 que no se dicen a nadie, y las que el dueño no quiere en la Copa. */
+const NUNCA = /elimin|perd(?:er|ido|edor)|derrot|último puesto|capit[aá]n(?!a_)|campe[oó]n|\bniñ[oa]s?\b|igualad/i;
+
+for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [360, 640], [390, 844], [820, 1180], [1920, 1080]]) test(`la Copa Galaxia cabe entera a ${width}×${height}, con nombres de 16 letras y equipos de 3 a 14`, OPTS, async (t) => {
+  const s = await muestra(t, { width, height }); if (!s) return;
+  const bad = [];
+  for (const paso of [...COPA, ...['equipos-llevo', 'equipos-voy', 'equipos-llevo-sustituye'].flatMap((id) => [`${id}&equipo=3`, `${id}&equipo=9`, `${id}&equipo=14`])]) {
+    await s.ve(paso, '&nombres=largos');
+    if (/bien|casi|acaba/.test(paso)) await s.page.waitForTimeout(1200);          // con la explicación ya puesta
+    for (const one of await apuros(s.page, false)) bad.push(`${paso}: ${one}`);
+    const [top, text] = await s.page.evaluate(() => [document.querySelector('.tor-hudg')?.getBoundingClientRect().height ?? 0, document.querySelector('.tor-sala').innerText]);
+    if (top > 110.5) bad.push(`${paso}: la cabecera mide ${top}`);
+    if (NUNCA.test(text)) bad.push(`${paso}: ${text.match(NUNCA)[0]}`);
+  }
+  assert.deepEqual(bad, []);
+  assert.deepEqual(s.page.fallos, []);
+});
+
+test('la Copa Galaxia de principio a fin: qué lee y qué oye quien va en un equipo, sin nombrar a los demás ni decir quién gana', OPTS, async (t) => {
+  const s = await muestra(t, { width: 1366, height: 657 }); if (!s) return;
+  const { page, ve, pide } = s, ir = (id) => page.evaluate((one) => window.movil.ir(one), id), oye = (text) => page.waitForFunction((one) => document.querySelector('.tor-sala > .sr-only').textContent === one, text, { timeout: 5000 });
+  await ve('equipos-voy');
+  assert.equal(await texto(page, '.tor-equipo h1'), 'Vas en el equipo de Trasto.'); assert.equal(await texto(page, '.tor-equipo__regla'), 'Una luz si acierta Trasto. Otra si acierta al menos la mitad del equipo.');
+  assert.equal(await texto(page, '.tor-equipo li.is-yo'), 'Galleta'); assert.equal(await page.locator('.tor-equipo [aria-current=true]').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1', 'el foco, en el título'); await oye('Vas en el equipo de Trasto');
+  // con la cuenta, la misma pantalla: no se vuelve a hacer
+  await page.evaluate(() => { document.querySelector('.tor-equipo').dataset.misma = '1'; });
+  await ir('copa-cuenta'); await page.waitForFunction(() => /Empieza en [123]$/.test(document.querySelector('.tor-cuenta').textContent));
+  assert.equal(await page.locator('.tor-equipo[data-misma]').count(), 1);
+  // la pregunta: solo mi equipo
+  await ir('copa-voy'); await page.locator('.tor-duelo .answer:not(:disabled)').first().waitFor();
+  const arriba = page.locator('.tor-hudg [role=img][aria-label^="Equipo"]');
+  assert.equal(await arriba.getAttribute('aria-label'), 'Equipo de Trasto: 4 luces.'); assert.equal((await page.locator('.tor-hudg__l').innerText()).replace(/\s+/g, ' ').replaceAll(' ×2', ''), 'Trasto Equipo');
+  assert.equal(await page.locator('.tor-hudg .tor-luces').count(), 2); assert.doesNotMatch(await texto(page, '.tor-duelo'), /Quasar|Pixelina|Esperando/);
+  assert.equal(await page.locator('[data-act=listo]').isVisible(), false);
+  await page.keyboard.press('1'); await page.waitForFunction(() => window.movil.pide.some(({ t }) => t === 'answer')); assert.equal((await pide('answer')).length, 1);
+  assert.equal(await texto(page, '.tor-duelo__dice'), '¡Enviada! Ahora lo vemos.');
+  await ir('copa-bien'); await page.waitForFunction(() => /vuestro cielo/.test(document.querySelector('.tor-duelo__dice').textContent));
+  assert.equal(await texto(page, '.tor-duelo__dice'), '¡Eso es! Una luz para vuestro cielo.'); await oye('Has acertado. Tu equipo lleva 6 luces.');
+  assert.equal(await page.locator('[data-act=listo]').isVisible(), false, 'pasa sola, como la Gran Final');
+  // el desempate de otras dos personas: mirar, sin nada que tocar
+  await ir('copa-empate-mira'); await page.locator('.tor-mira__empate').waitFor();
+  assert.equal((await texto(page, '.tor-mira__empate')).replace(/\s+/g, ' '), '¡Empate! Una pregunta más, solo para Trasto y Quasar. Gana quien acierte antes.'); await oye('Empate. Una pregunta más para Trasto y Quasar. Gana quien acierte antes.');
+  assert.equal(await page.locator('.tor-mira button').count(), 0);
+  assert.deepEqual(await page.locator('.tor-mira__equipos [role=img][aria-label^="Equipo"]').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label').split(':')[0])), ['Equipo de Trasto', 'Equipo de Quasar', 'Equipo de Pixelina'], 'en el orden en que llegan, no por luces');
+  // se cierra la sala: se queda lo que había
+  await page.evaluate(() => window.movil.di({ t: 'room_closed', code: 'QF7KM', reason: 'duel_over' })); await page.locator('.tor-mira__fin').waitFor();
+  assert.equal(await texto(page, '.tor-mira__fin'), '¡Y ya está! Mira a la pizarra.');
+  await ir('ceremonia-equipo'); await page.locator('.tor-mia').waitFor(); assert.match((await texto(page, '.tor-mia')).replace(/\s+/g, ' '), /¡Tu equipo gana la Copa Galaxia! El equipo de Trasto\./); await oye('¡Tu equipo gana la Copa Galaxia!');
+  assert.deepEqual(page.fallos, []);
+});
+
+test('la Copa Galaxia: las frases de cada momento, letra por letra, y a quien no la gana no se le dice nada', OPTS, async (t) => {
+  const s = await muestra(t, { width: 1366, height: 600 }); if (!s) return;
+  const { page, ve } = s, dice = async (paso, sel, text) => { await ve(paso); await page.waitForFunction(([where, want]) => document.querySelector(where)?.innerText.replace(/\s+/g, ' ').trim() === want, [sel, text], { timeout: 4000 }).catch(() => {}); assert.equal((await texto(page, sel)).replace(/\s+/g, ' ').trim(), text, paso); };
+  const nota = '.tor-res__galaxia';
+  await dice('equipos-llevo', '.tor-equipo h1', '¡Llevas un equipo!'); assert.equal(await texto(page, '.tor-equipo__regla'), 'Una luz si aciertas tú. Otra si acierta al menos la mitad del equipo.');
+  assert.match(await page.locator('.tor-sala > .sr-only').textContent(), /^Llevas un equipo: .+ y /);
+  await dice('equipos-llevo-sustituye', '.tor-equipo__por', 'Llevas el equipo de la Copa Luna: Pixelina no está.');
+  await ve('equipos-sustituye'); assert.equal(await page.locator('.tor-equipo__por').count(), 0, 'eso solo se le dice a quien lo lleva');
+  await dice('copa-llevo', '.tor-hudg h2', 'Equipo de Pixelina'); assert.match(await texto(page, '.tor-hudg__l'), /^Tú/);
+  await dice('copa-sin-conexion', '.tor-duelo__dice', 'La luz de Trasto va con la del equipo hasta que vuelva.');
+  assert.equal(await page.locator('.tor-hudg__cara.is-lejos').count(), 1);
+  await dice('copa-se-cae', '.tor-duelo__dice', 'Elige una respuesta'); assert.equal(await page.locator('.tor-hudg__cara.is-lejos').count(), 1, 'si acaba de caerse, su cara se apaga, pero su luz aún es suya');
+  await dice('copa-ultima', '.tor-duelo__dice', 'Última pregunta. Vale doble.');
+  await dice('copa-empate', '.tor-empate p', 'Una más. Si acertáis los dos, gana quien haya contestado antes.');
+  await dice('copa-acaba', '.tor-duelo__dice.is-ult', '¡Y ya está! Mira a la pizarra.').catch(async () => { await page.waitForTimeout(1500); assert.equal(await texto(page, '.tor-duelo__dice'), '¡Y ya está! Mira a la pizarra.'); });
+  assert.equal(await page.locator('.tor-sala[data-screen=duel]').count(), 1, 'la última corrección no se quita');
+  await ve('copa-casi'); await page.waitForTimeout(1200); assert.equal(await page.locator('.tor-duelo__dice').isVisible(), false, 'de quien no acierta no se dice nada: la buena y la explicación');
+  await dice('ceremonia-galaxia', '.tor-mia h1', '¡La Copa Galaxia es tuya!'); assert.match(await texto(page, '.tor-mia'), /Y la Copa Cometa también\./);
+  await dice('fin-galaxia', '.tor-res h1', '¡La Copa Cometa y la Copa Galaxia son tuyas!'); assert.equal(await texto(page, nota), 'La Copa Galaxia va a tu vitrina. Y 20 monedas para ti.'); assert.equal(await page.locator('.tor-res__copa').count(), 2);
+  await dice('fin-equipo', nota, 'Tu equipo ha ganado la Copa Galaxia: 20 monedas para ti.');
+  await dice('fin-equipo-ya', nota, 'Tu equipo ha ganado la Copa Galaxia. Sus monedas de hoy ya las tienes.');
+  await dice('fin-equipo-poco', nota, 'Tu equipo ha ganado la Copa Galaxia. Sus monedas son para quien contesta la mitad o más.');
+  await dice('fin-equipo-invitado', nota, 'Tu equipo ha ganado la Copa Galaxia.'); assert.match(await texto(page, '.tor-res'), /Con una cuenta, tu estampa se queda guardada\./);
+  await dice('fin-otros', '.tor-res h1', '¡La Copa Luna es tuya!'); assert.doesNotMatch(await texto(page, '.tor-sala'), /Galaxia/);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('la Copa Galaxia con letra grande y alto contraste; y una luz encendida se distingue por la forma', OPTS, async (t) => {
+  const s = await muestra(t, { width: 1366, height: 657 }); if (!s) return;
+  for (const extra of ['&letra=grande&nombres=largos', '&contraste=alto&nombres=largos']) for (const paso of ['equipos-voy', 'copa-voy', 'copa-bien', 'copa-empate-mira', 'fin-equipo']) {
+    await s.ve(paso, extra);
+    assert.deepEqual((await apuros(s.page, true)), [], `${paso}${extra}`);
+  }
+  await s.ve('copa-voy', '&contraste=alto');
+  // la encendida va llena de color; la apagada es un aro: el fondo de dentro es otro
+  const [on, off] = await s.page.evaluate(() => ['.is-on', '.is-off'].map((sel) => getComputedStyle(document.querySelector(`.tor-hudg .tor-luces > ${sel}`)).backgroundImage));
+  assert.match(on, /gradient/); assert.equal(off, 'none');
+  assert.deepEqual(s.page.fallos, []);
+});
+
 test('un torneo de amigos entero desde las pantallas: crear, invitar, aceptar, jugar, recargar y otro más', { ...OPTS, timeout: 180_000 }, async (t) => {
   const room = await classroom(t, { people: 3, kind: 'friends', scale: 0.12, start: false, config: { pace: 'corto' } }), { srv } = room;
   const ana = await srv.registerUser(), leo = await srv.registerUser();

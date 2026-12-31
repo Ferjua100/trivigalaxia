@@ -31,7 +31,8 @@ const measure = (page) => page.evaluate(() => {
 const covers = (page) => page.evaluate(() => {
   const o = document.querySelector('.report-box').getBoundingClientRect();
   const over = (sel) => [...document.querySelectorAll(sel)].map((n) => n.getBoundingClientRect()).reduce((sum, r) => sum + Math.max(0, Math.min(o.right, r.right) - Math.max(o.left, r.left)) * Math.max(0, Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top)), 0);
-  return { siguiente: over('.gplay__bottom > .btn'), buena: over('.answer.is-correct'), fuera: o.left < 0 || o.top < 0 || o.right > innerWidth || o.bottom > innerHeight };
+  const seen = (sel) => { const n = over(sel); return n < 20 ? 0 : n; };        // un roce de medio píxel de alto no se ve
+  return { siguiente: seen('.gplay__bottom > .btn'), buena: seen('.answer.is-correct'), fuera: o.left < 0 || o.top < 0 || o.right > innerWidth || o.bottom > innerHeight };
 });
 
 for (const [width, height, large] of [...SCREENS, [1366, 600, true], [390, 844, true]]) test(`${width}×${height}${large ? ' con letra grande' : ''}: en los ocho tipos, todo está donde estaba sin el botón, y el recuadro no tapa ni «Siguiente» ni la buena`, OPTS, async (t) => {

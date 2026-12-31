@@ -107,7 +107,7 @@ function place(box, btn) {
   const tryAt = (left, top) => {
     const r = { left, top, right: left + w, bottom: top + height };
     const far = Math.hypot(Math.max(0, at.left - r.right, r.left - at.right), Math.max(0, at.top - r.bottom, r.top - at.bottom));
-    const cost = never.reduce((sum, one) => sum + overlap(r, one), 0) + rather.reduce((sum, one) => sum + overlap(r, one) * 0.05, 0) + Math.abs(far - GAP) * 20 + Math.abs(r.right - at.right) * 0.5;
+    const cost = never.reduce((sum, one) => sum + overlap(r, one), 0) * 50 + rather.reduce((sum, one) => sum + overlap(r, one) * 0.05, 0) + Math.abs(far - GAP) * 20 + Math.abs(r.right - at.right) * 0.5;
     if (!best || cost < best.cost) best = { cost, left, top };
   };
   const maxLeft = Math.max(EDGE, innerWidth - w - EDGE), maxTop = Math.max(EDGE, innerHeight - height - EDGE), lefts = [at.right - w, at.left, at.left - w - GAP, at.right + GAP], tops = [at.top - height - GAP, at.bottom + GAP];

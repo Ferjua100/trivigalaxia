@@ -62,6 +62,7 @@ export function createHub(ctx) {
       sent(room, view) {},                  // lo que se acaba de mandar a la sala, tal como lo ve la pizarra
       view: (room, member) => null,         // el mensaje `room` entero de esa persona, hecho por lista blanca; member null: la pizarra
       waits: (room, player) => true,        // ¿se espera a que conteste?
+      plays: (room, player) => true,        // ¿es suya la pregunta que se abre? Si no, la mira: ni contesta, ni se le apunta nada
     },
   };
 
@@ -180,13 +181,14 @@ export function createHub(ctx) {
   };
   /**
    * Alguien ha contestado en un duelo. En la Gran Final contesta toda la clase: solo se dice de los finalistas, que son los que se ven
-   * (`finals` en lo que el torneo guarda de la sala). De los demás, nada: ni quién ni cuántos.
+   * (`finals` en lo que el torneo guarda de la sala). En la Copa Galaxia, igual, de quienes llevan un equipo (`teams`). De los demás, nada: ni quién ni cuántos.
    */
   hub.tellAnswered = (room, player, index) => {
-    const finals = room.duel.view?.finals;
+    const { finals, teams } = room.duel.view ?? {};
     if (finals && !finals.some(({ who }) => who.includes(player.id))) return;
+    if (teams && !teams.some(({ lead }) => lead === player.id)) return;
     hub.broadcast(room, { t: 'answered', index, playerId: player.id });
-    if (finals) hub.tellBoard(room);
+    if (finals || teams) hub.tellBoard(room);
   };
 
   // ───────── salas ─────────

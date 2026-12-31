@@ -315,7 +315,7 @@ export function createEngine(hub) {
     const durationMs = Math.round(room.config.seconds * hub.timings.secondMs * timeFactor(q.t));
     const round = { index: match.index, q, question, key, startedAt, endsAt: startedAt + durationMs, durationMs, leadMs, reveal: null, ...(by && { by }) };
     match.round = round;
-    for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
+    for (const player of activePlayers(room)) if (!room.duel || hub.duel('plays', true, room, player)) player.round = { index: round.index, deadline: round.endsAt };
     setPhase(room, 'question', leadMs + durationMs, hub.timings.answerGraceMs);
     hub.broadcastRoom(room);
     if (room.duel) afterRosterChange(room); // quizá no hay nadie a quien esperar

@@ -98,7 +98,7 @@ export function GameScreen(env) {
   const play = h('div.sala-play', card, h('div.sala-answers', grid, tf, fmt));
 
   /* ---------- clasificación ---------- */
-  const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo' });
+  const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo', tap: (id) => emotes.tap(id) });
   const teamChip = h('p.sala-rankbox__team'); teamChip.hidden = true;
   const answeredInfo = h('p.sala-rankbox__count', { aria: { hidden: 'true' } }); answeredInfo.hidden = true;
   const rankBox = h('aside.sala-rankbox', { aria: { label: 'Clasificación' } }, h('h2.sala-rankbox__title', icon('ranking', { size: 22 }), 'Clasificación'), teamChip, rank, answeredInfo);
@@ -118,7 +118,7 @@ export function GameScreen(env) {
     pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
   }
   const anchorOf = (id) => (duel ? duel.anchorOf(id) : boardEl.hidden ? rank.anchorOf(id) : boardRank.anchorOf(id) ?? rank.anchorOf(id));
-  const emotes = roomTray(rc, { variant: 'compact', anchor: anchorOf }), tray = rc.room?.config.emotes ? emotes.el : null;
+  const emotes = roomTray(rc, { variant: 'compact', anchor: anchorOf, avoid: '.qcard, .sala-answers > *, .timer-ring, .tor-hud, .sala-statusbox', quiet: () => inClass || Boolean(rc.room?.round?.question?.sound) }), tray = rc.room?.config.emotes ? emotes.el : null;
   if (duel && tray) duel.foot.append(tray);      // en un duelo, los emoticonos van en la fila de «Salir»: así no ocupan otra
   const lumi = duel ? { el: null, setMood() {}, say() {}, destroy() {} } : createGuide({ size: 150, mood: 'idle', bubble: 'top' });
 

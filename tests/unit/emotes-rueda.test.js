@@ -8,6 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EMOTES as EMOJIS, QUICK_PHRASES } from '../../shared/constants.js';
+import { DEFAULT_WHEEL, findEmote } from '../../shared/emotes.js';
 import { OPTS } from '../navegador-kit.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -29,8 +30,8 @@ before(async () => {
     let rueda = null;
     window.P = {
       hora: 1000, sale: [], emoteBubbles, tableSends,
-      pon(o) { rueda?.destroy(); P.sale.length = 0; document.body.replaceChildren(rueda = EmoteWheel({ variant: 'panel', now: () => P.hora, onEmote: (e) => P.sale.push(e.id ?? e.viejo), onPhrase: (i) => P.sale.push(`frase ${i}`), ...o })); return P.ve(); },
-      ve() { const b = [...rueda.querySelectorAll('.emote-b')]; return { hay: b.length, apagados: b.flatMap((x, i) => (x.getAttribute('aria-disabled') === 'true' ? [i] : [])), sinTocar: b.filter((x) => x.disabled).length, frases: [...rueda.querySelectorAll('.sala-tray__phrase')].filter((x) => x.getClientRects().length).length }; },
+      pon(o) { rueda?.destroy(); P.sale.length = 0; document.body.replaceChildren(rueda = EmoteWheel({ variant: 'panel', wheel: null, now: () => P.hora, onEmote: (e) => P.sale.push(e.id ?? e.viejo), onPhrase: (i) => P.sale.push(`frase ${i}`), ...o })); return P.ve(); },
+      ve() { const b = [...rueda.querySelectorAll('.emote-b')]; return { hay: b.length, apagados: b.flatMap((x, i) => (x.getAttribute('aria-disabled') === 'true' ? [i] : [])), sinTocar: b.filter((x) => x.disabled).length, frases: rueda.querySelectorAll('.sala-tray__phrase').length }; },
       cambia(o) { rueda.update(o); return P.ve(); },
       toca(i) { rueda.querySelectorAll('.emote-b, .sala-tray__phrase')[i].click(); return [...P.sale]; },
       get rueda() { return rueda; },
@@ -47,6 +48,25 @@ prueba('salen siempre los ocho y las frases, y se apaga lo que diga el momento',
   assert.deepEqual(await en(() => P.pon({ moment: { calma: true } })), { ...TODO, apagados: [RISA] }, 'de los emojis de siempre, en la calma solo se para la risa');
   assert.deepEqual(await en(() => P.cambia({ moment: {} })), TODO, 'y vuelve con la instantánea siguiente');
   assert.deepEqual(await en(() => P.pon({ moment: { delante: true }, wheel: ['choca', 'risa', 'llanto', 'jaque', 'hola', 'mascuatro', 'sueno', 'encanta'] })), { ...TODO, apagados: [1, 2, 3, 5, 6] }, 'con los emotes de la rueda, los que pican');
+});
+
+prueba('las frases, detrás del botón del centro y con su vuelta: el foco no se pierde', async () => {
+  const ves = () => en(() => ['.emote-rueda', '.sala-tray__phrases'].map((x) => P.rueda.querySelector(x).getClientRects().length > 0));
+  await en(() => P.pon({ wheel: undefined })); await page.waitForFunction(() => P.rueda.querySelector('.emote-b').dataset.em === 'choca');
+  assert.deepEqual(await en(() => [...P.rueda.querySelectorAll('.emote-b')].map((b) => b.getAttribute('aria-label'))), DEFAULT_WHEEL.map((id) => findEmote(id).name), 'sin decir cuáles, los de quien juega; y cada botón dice su nombre');
+  assert.deepEqual(await ves(), [true, false]);
+  await page.click('.emote-rueda__c'); assert.deepEqual(await ves(), [false, true]); assert.equal(await en(() => document.activeElement.className), 'sala-tray__phrase');
+  await page.click('.emote-volver'); assert.deepEqual(await ves(), [true, false]); assert.ok(await en(() => document.activeElement.matches('.emote-b')));
+});
+
+prueba('con el teclado: las flechas dan la vuelta, el señalado se mueve y dice su nombre, y al dejarlo se para', async () => {
+  await en(() => { P.pon({ wheel: ['choca', 'risa', 'llanto', 'jaque', 'hola', 'mascuatro', 'sueno', 'encanta'] }); }); await page.mouse.move(1300, 640); await page.keyboard.press('Tab'); await en(() => P.rueda.querySelector('.emote-b').focus());
+  const mira = () => en(() => [document.activeElement.dataset.em, document.querySelector('.emote-nombre.se-ve')?.textContent, document.querySelectorAll('.emote-b.es-vivo').length]);
+  const vivo = () => page.waitForFunction(() => document.activeElement.matches('.es-vivo'));
+  await vivo(); assert.deepEqual(await mira(), ['choca', findEmote('choca').name, 1]);
+  await page.keyboard.press('ArrowRight'); await vivo(); assert.deepEqual(await mira(), ['risa', findEmote('risa').name, 1], 'uno solo cada vez');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await vivo(); assert.deepEqual(await mira(), ['encanta', findEmote('encanta').name, 1]);
+  await page.keyboard.press('Enter'); assert.deepEqual(await en(() => P.sale), ['encanta']);
 });
 
 prueba('la calma con hora se acaba sola, sin que llegue nada', async () => {
@@ -70,6 +90,8 @@ prueba('en «Dibuja y adivina», solo los ánimos y ninguna frase', async () => 
   assert.deepEqual(await en(() => [...P.rueda.querySelectorAll('.emote-b')].map((b) => b.dataset.id)), ['👍', '💪', '❤️']);
   assert.deepEqual(await en(() => P.cambia({ moment: {} })), TODO, 'al tirar el dado vuelven todos');
   assert.equal((await en(() => P.pon({ moment: { solo: 'nada' } }))).hay, 0);
+  await en(() => P.pon({ moment: { solo: 'animos' }, wheel: ['risa', 'llanto', 'jaque', 'hola', 'mascuatro', 'sueno', 'baile', 'aplauso'] }));
+  assert.deepEqual(await en(() => [...P.rueda.querySelectorAll('.emote-b')].map((b) => b.dataset.em)), ['choca', 'animo', 'encanta'], 'aunque en su rueda no haya ninguno, salen los que tiene todo el mundo');
 });
 
 prueba('las burbujas: una por persona, la nueva quita la anterior, y se van solas', async () => {
@@ -79,7 +101,7 @@ prueba('las burbujas: una por persona, la nueva quita la anterior, y se van sola
     flota.show({ playerId: 'p1', kind: 'emote', i: 2 }); flota.show({ playerId: 'p1', kind: 'phrase', i: 1 }); flota.show({ playerId: 'p2', kind: 'emote', i: 0 }); out.push(see());
     out.push([flota.show({ playerId: 'p9', kind: 'emote', i: 0 }), flota.show({ playerId: 'p3', kind: 'emote', i: 99 }), flota.show({ playerId: 'p3', kind: 'texto', i: 0 })]);
     flota.clear('p1'); out.push(see()); flota.destroy(); out.push(see());
-    const dentro = P.emoteBubbles({ look: 'cartas', anchor: () => box, ms: 120 }); dentro.show({ from: 'p1', kind: 'emote', id: '😮' }); dentro.show({ from: 'p1', kind: 'emote', id: '🎉', em: 'fiesta' });
+    const dentro = P.emoteBubbles({ look: 'cartas', anchor: () => box, ms: 120 }); dentro.show({ from: 'p1', kind: 'emote', id: '😮' }); dentro.show({ from: 'p1', kind: 'emote', id: '🎉', em: 'uno-que-no-existe' });
     out.push([...box.querySelectorAll('.cme__gesto.is-emoji')].map((x) => x.textContent)); await new Promise((ok) => { setTimeout(ok, 250); }); out.push(box.children.length);
     return out;
   });

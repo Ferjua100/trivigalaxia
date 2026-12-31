@@ -138,7 +138,7 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- empezar ---------- */
-  const emotes = emoteBar(ctx, { anchor: (id) => chairs.find((c) => c.dataset.id === id)?.querySelector('.es-silla__cara') });
+  const emotes = emoteBar(ctx, { anchor: (id) => chairs.find((c) => c.dataset.id === id)?.querySelector('.es-silla__cara'), avoid: '.es-silla__cara' });
   const hint = h('p.cla-pie__fino', { role: 'status' });
   const begin = Button({ label: '¡Empezar!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'empezar' }, onClick: start });
   const sit = Button({ label: 'Sentarme', icon: 'jugar', size: 'lg', dataset: { act: 'sentarme' }, onClick: () => tables.join(code).catch(fail) });

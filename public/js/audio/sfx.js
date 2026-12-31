@@ -102,6 +102,14 @@ function whoosh(G, t, { g = 0.08, d = 0.32, from = 500, to = 3200, rev = 0.2 } =
 /* ---------- la paleta ---------- */
 const N = { C4: hz('C4'), D4: hz('D4'), E4: hz('E4'), G4: hz('G4'), A4: hz('A4'), C5: hz('C5'), D5: hz('D5'), E5: hz('E5'), G5: hz('G5'), A5: hz('A5'), C6: hz('C6'), D6: hz('D6'), E6: hz('E6'), G6: hz('G6'), A6: hz('A6'), C7: hz('C7') };
 
+/** Lo que suena con cada emote (docs/EMOTES.md §7): de dos a cuatro notas, medio segundo como mucho. */
+const EMOTE_TUNES = {
+  choca: ['mallet', N.C5, N.G5], chocados: ['bell', N.C6, N.G6], hola: ['mallet', N.E5, N.G5, N.E5], ostras: ['slide', 330, 660, 990], uf: ['slide', 560, 420, 210], pienso: ['mallet', N.E4, N.G4, N.E4],
+  aplauso: ['clap', 1900, 2300, 2000], animo: ['mallet', N.C5, N.E5, N.G5], encanta: ['bell', N.E5, N.A5], calma: ['mallet', N.G4, N.E4, N.C4], risa: ['mallet', N.E5, N.G5, N.E5, N.G5], llanto: ['slide', 520, 392, 294, 220],
+  baile: ['mallet', N.G4, N.C5, N.G4, N.E5], piedra: ['mallet', N.D4, N.C4], sueno: ['mallet', N.E4, N.C4], fiesta: ['bell', N.E5, N.G5, N.C6], jaque: ['mallet', N.D5, N.A4, N.D4], mascuatro: ['slide', 440, 300, 110],
+  lapiz: ['mallet', N.A5, N.G5, N.A5, N.C6], despegue: ['slide', 180, 360, 720], hula: ['mallet', N.C5, N.E5, N.C5, N.E5], escalera: ['mallet', N.C5, N.D5, N.E5, N.G5], globo: ['slide', 392, 587, 880],
+};
+
 const FX = {
   /* --- interfaz --- */
   click(G, t) {
@@ -187,7 +195,12 @@ const FX = {
     noise(G, { t, g: 0.04, d: 0.5, f: 8000, filter: 'highpass', q: 0.4, rev: 0.5 });
   },
   shield(G, t) { tone(G, { f: 196, f2: 392, t, g: 0.16, d: 0.3, a: 0.02, glide: 0.2, rev: 0.3 }); bell(G, N.G5, t + 0.12, 0.08, 0.5); },
-  emote(G, t) { tone(G, { f: 620, f2: 930, t, g: 0.13, d: 0.08, a: 0.004, glide: 0.07 }); tone(G, { f: 930, f2: 1240, t: t + 0.09, g: 0.1, d: 0.09, a: 0.004, glide: 0.07 }); },
+  emote(G, t, o) { // el de cada dibujo, con sus notas; sin dibujo, el «plip» de siempre. `volume`: el de los demás, a la mitad
+    const v = o.volume ?? 1, [play, ...notes] = EMOTE_TUNES[o.em] ?? ['slide', 620, 930];
+    if (play === 'clap') notes.forEach((f, i) => noise(G, { t: t + i * 0.13, g: 0.2 * v, d: 0.05, a: 0.001, f, q: 1.1 }));
+    else if (play === 'slide') notes.forEach((f, i) => tone(G, { f, f2: notes[i + 1] ?? f * 1.33, t: t + i * 0.09, g: (0.13 - i * 0.03) * v, d: 0.09, a: 0.004, glide: 0.07 }));
+    else notes.forEach((f, i) => (play === 'bell' ? bell : mallet)(G, f, t + i * 0.09, (play === 'bell' ? 0.1 : 0.17) * v, 0.16, 0.08));
+  },
   rival(G, t) { tone(G, { f: 520, t, g: 0.07, d: 0.06, a: 0.003 }); tone(G, { f: 390, t: t + 0.03, g: 0.04, d: 0.07, a: 0.003 }); },
   heartLose(G, t) { tone(G, { f: 440, f2: 220, t, g: 0.16, d: 0.22, a: 0.005, glide: 0.2 }); noise(G, { t, g: 0.04, d: 0.08, f: 1200, q: 1 }); },
   combo(G, t, { level = 1 } = {}) { // la llama sube de nivel
@@ -309,8 +322,8 @@ export const sfx = {
   /** Nombres de todos los efectos disponibles. */
   names: Object.keys(FX),
   /**
-   * Reproduce un efecto. opts depende del efecto ({ combo }, { index }, { n }, { pitch }, { level }, { ratio })
-   * más { delay: segundos, volume: 0..1 }. Devuelve true si se programó.
+   * Reproduce un efecto. opts depende del efecto ({ combo }, { index }, { n }, { pitch }, { level }, { ratio }, { em, volume })
+   * más { delay: segundos }. Devuelve true si se programó.
    */
   play(name, opts = {}) {
     const fn = FX[name];

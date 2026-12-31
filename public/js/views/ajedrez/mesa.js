@@ -20,7 +20,7 @@ import { Button, Switch, iconNode } from '/js/ui/index.js';
 import { anyModalOpen } from '/js/ui/modal.js';
 import { createGuide, icon } from '/js/art/index.js';
 import { TEMAS, piezaEl } from '/js/art/clasicos/ajedrez.js';
-import { EmoteWheel, emoteBubbles, tableSends } from '/js/ui/emotes.js';
+import { CLAP, EmoteWheel, emoteBubbles, emotesSwitch, tableSends } from '/js/ui/emotes.js';
 import { ASKS, LIMITS } from '/shared/clasicos/ajedrez/opciones.js';
 import { whyNot } from '/shared/clasicos/ajedrez/porque.js';
 import { colorOf, legalMoves, pieceAt } from '/shared/clasicos/ajedrez/reglas.js';
@@ -48,7 +48,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
 
   /* ═════════ piezas fijas ═════════ */
   const mode = h('b'), code = h('small'), watchers = h('button.aj-mirones', { type: 'button', hidden: true, dataset: { act: 'mirones' }, 'on:click': () => openWatchers() }, iconNode('ojo'), h('span'));
-  const gestures = round('Gestos y frases', h('span.emoji', '😄'), 'es-gesto', () => openGestures());
+  const gestures = round('Emotes y frases', h('span.emoji', '😄'), 'es-gesto', () => openGestures());
   const head = h('header.aj-cab', leave ? round('Salir de la partida', iconNode('back'), 'es-salir', () => leave()) : null, h('span.aj-cab__t', mode, code), watchers, round('Cómo se juega', h('span.aj-inter', { aria: { hidden: 'true' } }, '?'), 'es-ayuda', () => openHelp()), gestures);
   const up = h('div.aj-arriba'), down = h('div.aj-abajo'), site = h('div.aj-sitio'), advise = h('div.aj-aviso'), list = moveList();
   const endBtn = Button({ label: 'Acabar antes', icon: 'bandera', variant: 'secondary', size: 'sm', dataset: { act: 'acabar' }, ariaLabel: 'Acabar antes', title: 'Acabar antes', onClick: () => { openEnd(); } }), setBtn = Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', dataset: { act: 'ajustes' }, ariaLabel: 'Ajustes', title: 'Ajustes', onClick: () => { openSettings(); } });
@@ -58,7 +58,11 @@ export function mountChess(host, { act = async () => null, emote = async () => {
   host.replaceChildren(root);
   const voice = createVoice(root);
   let persons = new Map(), guide = null, guideId;
-  const bubbles = emoteBubbles({ look: 'ajedrez', muted: (id) => muted.has(id), anchor: (id) => persons.get(room.people.find((p) => p.id === id)?.seat)?.el });
+  const bubbles = emoteBubbles({
+    look: 'ajedrez', muted: (id) => muted.has(id), me: () => room?.you.id, name: (id) => room.people.find((p) => p.id === id)?.name, moment: () => room.you.moment, clap: (to) => tableSends(sendEmote).onEmote({ ...CLAP, to }),
+    avoid: '.aj-sitio, .aj-persona, .aj-aviso, .aj-letrero, .aj-panel', anchor: (id) => persons.get(room.people.find((p) => p.id === id)?.seat)?.el,
+  });
+  const offEmotes = emotesSwitch((yes) => { gestures.classList.toggle('es-apagado', !yes); if (!yes && panel?.key === 'gestos') shut(); });
   const guideBox = h('span.aj-aviso__guia', { aria: { hidden: 'true' } }), tTitle = h('b'), tText = h('p'), tButtons = h('div.aj-aviso__b', { hidden: true });
   const listen = h('button.aj-oir', { type: 'button', hidden: !tts.supported, aria: { label: 'Escuchar' }, title: 'Escuchar', dataset: { act: 'escuchar' }, 'on:click': () => voice.read(spokenNow, { force: true }) }, icon('altavoz-voz', { size: null }));
   const bubble = h('div.aj-aviso__t', tTitle, tText, tButtons, listen);
@@ -187,10 +191,11 @@ export function mountChess(host, { act = async () => null, emote = async () => {
       h('p.aj-panel__p.es-enroque', 'Para enrocar, mueve el rey dos casillas. Si un peón llega al final, se convierte en otra pieza.'),
       big('¡Vale!', close, { attrs: { 'data-autofocus': '' }, dataset: { act: 'vale' } })]);
   }
+  function sendEmote(...what) { Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); }
   function openGestures() {
     let wheel = null;
-    open('gestos', { label: 'Gestos y frases', cls: 'aj-gestos', onClose: () => wheel.destroy() }, () => {
-      wheel = EmoteWheel({ variant: 'panel', look: 'ajedrez', moment: room.you.moment, now, ...tableSends((...what) => { shut(); Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); }) });
+    open('gestos', { label: 'Emotes y frases', cls: 'aj-gestos', onClose: () => wheel.destroy() }, () => {
+      wheel = EmoteWheel({ variant: 'panel', moment: room.you.moment, now, ...tableSends((...what) => { shut(); sendEmote(...what); }) });
       wheel.querySelector('button').setAttribute('data-autofocus', '');
       return wheel;
     });
@@ -200,7 +205,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
     const p = room.people.find((x) => x.id === id); if (!p || me() === null) return;
     const off = muted.has(id);
     open(`persona:${id}`, { label: p.name }, (close) => [h('h2', p.name), p.level ? h('p.aj-panel__p', `Nivel ${p.level}`) : null,
-      Button({ label: off ? `Volver a ver los gestos de ${p.name}` : `No ver los gestos de ${p.name}`, icon: off ? 'sound' : 'mute', variant: 'secondary', block: true, dataset: { act: 'silenciar' }, onClick: () => { if (off) muted.delete(id); else muted.add(id); close(); Promise.resolve(mute(id, !off)).catch(() => {}); say(off ? `Volverás a ver los gestos de ${p.name}.` : `No verás los gestos de ${p.name}.`); } }),
+      Button({ label: off ? `Volver a ver los emotes de ${p.name}` : `No ver los emotes de ${p.name}`, icon: off ? 'sound' : 'mute', variant: 'secondary', block: true, dataset: { act: 'silenciar' }, onClick: () => { if (off) muted.delete(id); else { muted.add(id); bubbles.clear(id); } close(); Promise.resolve(mute(id, !off)).catch(() => {}); say(off ? `Volverás a ver los emotes de ${p.name}.` : `No verás los emotes de ${p.name}.`); } }),
       Button({ label: 'Cerrar', block: true, onClick: () => { close(); } })]);
   }
   function openWatchers() {
@@ -418,7 +423,7 @@ export function mountChess(host, { act = async () => null, emote = async () => {
       if (dead) return;
       shut(); dead = true;
       for (const t of [beat, slowTimer, noteTimer, signTimer]) clearTimeout(t);
-      bubbles.destroy();
+      bubbles.destroy(); offEmotes();
       board.destroy(); list.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen();
       host.replaceChildren();
     },

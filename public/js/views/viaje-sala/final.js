@@ -41,7 +41,7 @@ export function FinalScreen(env) {
   const beside = (p) => GuideBeside(p.guide, { class: 'via-final__suyo', mood: final.winners.includes(p.id) ? 'cheer' : 'happy' });
 
   /* ---------- botones ---------- */
-  const status = h('p.via-final__estado', { role: 'status' }), emotes = EmoteBar(env, { anchor: (id) => { const i = people.findIndex((p) => p.id === id); return layer?.querySelectorAll('.tb-vic__row')[i]?.querySelector('.tb-vic__rav'); } });
+  const status = h('p.via-final__estado', { role: 'status' }), rowOf = (id) => layer?.querySelectorAll('.tb-vic__row')[people.findIndex((p) => p.id === id)], emotes = EmoteBar(env, { anchor: (id) => rowOf(id)?.querySelector('.tb-vic__rav'), avoid: '.tb-vic__who, .tb-vic__title' });
   const again = Button({ label: '¡Otra!', icon: 'recargar', size: 'lg', dataset: { act: 'otra' }, onClick: async () => { if (busy) return; busy = true; try { await br.again(); } catch (e) { enterError(ctx, e, env.go); } finally { busy = false; } } });
   const leave = Button({ label: 'Salir', variant: 'secondary', size: 'lg', sound: 'back', dataset: { act: 'salir' }, onClick: () => exit() });
   function paint() {
@@ -57,6 +57,7 @@ export function FinalScreen(env) {
     if (dead) return;
     layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, beside, extra: h('div.via-final__extra', mine, prizes), buttons: [emotes.el, status, again, leave] });
     layer.classList.add('via-vic');
+    for (const p of people) rowOf(p.id)?.append(emotes.tap(p.id));
   });
   ctx.session.refresh?.();
   // si con la partida llega un guía o un emote nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde

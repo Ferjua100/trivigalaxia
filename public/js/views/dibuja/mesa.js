@@ -20,7 +20,7 @@ import { confetiEl, dadoEl, reglaEl, tallerEl } from '/js/art/clasicos/dibuja.js
 import { caminoAlto, caminoEl, tiraEl } from '/js/art/clasicos/dibuja-camino.js';
 import { COLORS, sheetId } from '/shared/clasicos/dibuja/tinta.js';
 import { TABLE_TIMES } from '/shared/clasicos/online.js';
-import { emoteBubbles } from '/js/ui/emotes.js';
+import { CLAP, emoteBubbles, emotesSwitch, tableSends } from '/js/ui/emotes.js';
 import { MATERIAS, abrirAvisar, abrirAyuda, cartelDe, createAviso, createVoice, faltan, gestosEl, globoEl, leer, sucesoDe, turnoDe } from './avisos.js';
 import { mountLamina } from './lamina.js';
 import { mountLienzo } from './lienzo.js';
@@ -222,12 +222,12 @@ export function mountDibuja(host, live) {
     for (const [cls, yes] of [['es-antes', one === 'antes'], ['es-voz', v.aloud && one === 'dibuja'], ['es-duo', v.duo && one === 'dibuja'], ['es-fichas', tiles], ['es-pausa', v.paused]]) el.classList.toggle(cls, yes);
 
     /* arriba */
-    const others = visibles(), moment = momento(), emotes = moment.solo !== 'nada';
+    const others = visibles(), moment = momento(), emotes = emotesOn && moment.solo !== 'nada';
     areas.cab.set([
       ['salir', () => botonEl('Salir de la partida', iconNode('back'), { onClick: () => live.leave() })], ['hueco', () => globo],
       others.length ? ['avisar', () => botonEl('Avisar de este dibujo', [icon('bandera', { size: null }), 'Avisar'], { cls: 'con-texto', onClick: avisar })] : null,
       ['ayuda', () => botonEl('Cómo se juega', '?', { onClick: ayuda })],
-      emotes ? [`gestos:${moment.solo ?? ''}`, () => { const b = botonEl(moment.solo ? 'Dar ánimos' : 'Gestos y frases', h('span.emoji', '😄'), { cls: 'es-gesto', onClick: gestos }); b.setAttribute('aria-expanded', 'false'); return b; }] : null,
+      emotes ? [`gestos:${moment.solo ?? ''}`, () => { const b = botonEl(moment.solo ? 'Dar ánimos' : 'Emotes y frases', h('span.emoji', '😄'), { cls: 'es-gesto', onClick: gestos }); b.setAttribute('aria-expanded', 'false'); return b; }] : null,
     ]);
     if (emotes) panel?.el.update(moment); else cierraPanel();
     const { who, ...plain } = turno;
@@ -445,10 +445,11 @@ export function mountDibuja(host, live) {
     if (!you || you.secret && knows) return { solo: 'nada' };
     return v.room.you.moment ?? (v.drawing || knows ? { solo: 'nada' } : phase === 'roll' ? {} : { solo: 'animos' });
   }
+  const mandaEmote = (...what) => { Promise.resolve(live.emote(...what)).catch((err) => err?.message && show(err.message)); };
   function gestos(e) {
     if (panel) { cierraPanel(); return; }
     const button = e.currentTarget, people = v.near.filter((p) => p.seat !== v.me);
-    panel = { button, el: gestosEl({ moment: momento(), now, people, muted, emote: (...what) => { cierraPanel(); Promise.resolve(live.emote(...what)).catch((err) => err?.message && show(err.message)); }, onMute: (p, on) => { if (on) muted.add(p.id); else muted.delete(p.id); Promise.resolve(live.mute(p.id, on)).catch(() => {}); } }) };
+    panel = { button, el: gestosEl({ moment: momento(), now, people, muted, emote: (...what) => { cierraPanel(); mandaEmote(...what); }, onMute: (p, on) => { if (on) { muted.add(p.id); globos.clearAll(); } else muted.delete(p.id); Promise.resolve(live.mute(p.id, on)).catch(() => {}); } }) };
     button.setAttribute('aria-expanded', 'true');
     el.append(panel.el); panel.el.querySelector('button').focus({ preventScroll: true });
   }
@@ -462,7 +463,12 @@ export function mountDibuja(host, live) {
   offs.push(on(document, 'pointerdown', (e) => { if (panel && !panel.el.contains(e.target) && !panel.button.contains(e.target)) cierraPanel(); }));
 
   const quien = (id) => { const p = v?.room.people.find((x) => x.id === id) ?? v?.room.watching?.find?.((x) => x.id === id); return v?.P[p?.seat] ?? p; };
-  const globos = emoteBubbles({ one: true, ms: GLOBO_MS, muted: (id) => !quien(id) || muted.has(id), anchor: () => globo, make: (text, kind, id) => globoEl(quien(id), text, kind) });
+  const globos = emoteBubbles({
+    one: true, named: true, ms: GLOBO_MS, muted: (id) => !quien(id) || muted.has(id), me: () => v?.room.you.id, name: (id) => quien(id)?.name, moment: () => (v?.you ? momento() : null), clap: (to) => tableSends(mandaEmote).onEmote({ ...CLAP, to }),
+    avoid: '.dib__hoja, .dib__turno, .dib__medio > *, .dib__pie, .dib-gestos', anchor: () => globo, make: (text, kind, id) => globoEl(quien(id), text, kind),
+  });
+  let emotesOn = true;
+  offs.push(emotesSwitch((yes) => { emotesOn = yes; if (v) pinta(); }));
 
   /* ═════════ el reloj ═════════ */
 

@@ -9,7 +9,7 @@ import { h, mount, listText } from '/js/core/dom.js';
 import { Button, RewardChips, iconNode, openModal, toast } from '/js/ui/index.js';
 import { closeAllModals } from '/js/ui/modal.js';
 import { ws } from '/js/core/ws.js';
-import { EmoteWheel, emoteBubbles, tableSends } from '/js/ui/emotes.js';
+import { CLAP, EmoteWheel, emoteBubbles, emotesSwitch, tableSends } from '/js/ui/emotes.js';
 import { tables } from '/js/online/tables-client.js';
 import { UNPAID } from '/shared/clasicos/premios.js';
 import { BEST, ENDS, MOMENTS, TEAMS } from '/shared/clasicos/dibuja/opciones.js';
@@ -84,9 +84,11 @@ export function DrawFinal(env, { live = false } = {}) {
 
   /* ---------- dar ánimos: solo los amables ---------- */
   const cheer = botonEl('Dar ánimos', h('span.emoji', '😄'), { cls: 'es-gesto', onClick: () => { shut(tray.hidden); } });
-  const wheel = EmoteWheel({ variant: 'panel', look: 'animos', moment: { solo: 'animos', ...you.moment }, ...tableSends((...what) => { shut(false); cheer.focus({ preventScroll: true }); tables.emote(...what).catch((err) => enterError(ctx, err, env.go)); }) });
+  const calmly = () => ({ solo: 'animos', ...room.you.moment }), send = (...what) => { tables.emote(...what).catch((err) => enterError(ctx, err, env.go)); };
+  const wheel = EmoteWheel({ variant: 'panel', moment: calmly(), ...tableSends((...what) => { shut(false); cheer.focus({ preventScroll: true }); send(...what); }) });
   const tray = h('div.dib-animos', { role: 'group', aria: { label: 'Dar ánimos' }, hidden: true }, wheel);
-  const bubbles = emoteBubbles({ anchor: (id) => (id === you.id ? cheer : null), name: (id) => room.people.find((p) => p.id === id)?.name });
+  const bubbles = emoteBubbles({ big: true, me: () => you.id, muted: (id) => room.you.muted?.includes(id), moment: calmly, clap: (to) => tableSends(send).onEmote({ ...CLAP, to }), anchor: (id) => (id === you.id ? cheer : null), name: (id) => room.people.find((p) => p.id === id)?.name, avoid: '.dib-galeria__l > *, .dib-final h1, .dib-mejor' });
+  const offEmotes = emotesSwitch((yes) => { cheer.classList.toggle('es-apagado', !yes); if (!yes) shut(false); });
   function shut(show) { tray.hidden = !show; cheer.setAttribute('aria-expanded', String(show)); if (show) tray.querySelector('button').focus({ preventScroll: true }); }
   const outside = (e) => { if (!tray.hidden && !e.target.closest?.('.dib-final__cab')) shut(false); };
   document.addEventListener('pointerdown', outside, true);
@@ -172,7 +174,7 @@ export function DrawFinal(env, { live = false } = {}) {
   return {
     el,
     update(next) { if (next) room = next; else over = true; paint(); },
-    onEmote(msg) { if (bubbles.show(msg) && msg.from !== you.id) ctx.sfx.play('emote'); },
-    destroy() { dead = true; clearInterval(ticking); wide.removeEventListener?.('change', seat); document.removeEventListener('pointerdown', outside, true); wheel.destroy(); bubbles.destroy(); red.destroy(); closeAllModals(); },
+    onEmote(msg) { bubbles.show(msg); },
+    destroy() { dead = true; clearInterval(ticking); wide.removeEventListener?.('change', seat); document.removeEventListener('pointerdown', outside, true); wheel.destroy(); bubbles.destroy(); offEmotes(); red.destroy(); closeAllModals(); },
   };
 }

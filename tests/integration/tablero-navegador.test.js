@@ -76,9 +76,10 @@ test('en el móvil, la barra del tiempo no pisa las opciones, tampoco si la anim
   }
 });
 
+// Los emotes de la rueda llevan a otros guías y piden los suyos: aquí se cortan, que se mira lo que pide el tablero
 test('acompaña el guía elegido, y solo se baja el suyo; con Lumi, ninguno', OPTS, async (t) => {
   for (const guia of ['lumi', 'olmo']) {
-    const pedidos = [], m = await muestra(t, { extra: `&guia=${guia}`, before: (page) => page.on('request', (r) => { const id = r.url().match(/\/guias\/(?:frases\/)?(\w+)\.(?:js|css)/)?.[1]; if (id) pedidos.push(id); }) }); if (!m) return;
+    const pedidos = [], m = await muestra(t, { extra: `&guia=${guia}`, before: async (page) => { await page.route(/\/js\/art\/emotes\/(?!index\.js)/, (r) => r.abort()); page.on('request', (r) => { const id = r.url().match(/\/guias\/(?:frases\/)?(\w+)\.(?:js|css)/)?.[1]; if (id) pedidos.push(id); }); } }); if (!m) return;
     const { page, fallos, pon } = m, quien = (sitio) => page.waitForSelector(`${sitio} svg${guia === 'lumi' ? '.tg-lumi:not(.tg-guia)' : `.tg-guia--${guia}`}`, { state: 'attached', timeout: 15_000 });
     await quien('.via-aviso');
     await pon('mini-explica', 400); await quien('.via-mini');
@@ -153,7 +154,7 @@ test('dos personas: contesta quien tira, y quien mira ve la misma pregunta sin p
   await mira.locator('.via-mientras .via-adivina button').nth(2).click();
   await mira.waitForSelector('.via-adivina [data-n="3"][aria-pressed=true]');
   await mira.locator('.via-mientras .sala-tray__toggle').click();
-  await mira.locator('.via-mientras .sala-tray__emote').first().click();
+  await mira.locator('.via-mientras .emote-b:visible').first().click();
   assert.equal(srv.room(stage.code).game.phase, 'pregunta', 'y no ha contestado por nadie');
   await juega.locator('.via-q .answer').nth(1).click();
   await Promise.all([juega, mira].map((page) => page.waitForSelector('.via-q .qcard.is-explained', { timeout: 15_000 })));

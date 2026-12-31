@@ -1374,7 +1374,7 @@ sfx.names                                    // todos los nombres
 | Grupo | Efectos |
 |---|---|
 | Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `silbato`, `hyperspace` |
-| Partida | `correct` (`{ combo }`), `wrong` (suave, nunca humillante), `reveal`, `tick`, `tickUrgent`, `timeUp`, `countdown` (`{ n }`), `combo` (`{ level }`), `heartLose`, `rival` (el rival responde), `emote`, `join`, `leave` |
+| Partida | `correct` (`{ combo }`), `wrong` (suave, nunca humillante), `reveal`, `tick`, `tickUrgent`, `timeUp`, `countdown` (`{ n }`), `combo` (`{ level }`), `heartLose`, `rival` (el rival responde), `emote` (`{ em, volume }`: cada emote tiene sus notas, `EMOTE_TUNES`; sin `em`, un «pop»), `join`, `leave` |
 | Comodines | `powerup`, `freeze`, `shield` |
 | Premios | `coin` (`{ pitch }`), `coinRain`, `gem`, `xp`, `xpFill` (`{ ratio }`), `levelUp`, `star` (`{ index }`), `chestDrum` (redoble), `chestOpen` (destello), `wheelTick`, `wheelStop`, `achievement`, `buy`, `unlock` |
 | Final | `win`, `lose` (amable), `draw` |
@@ -1401,7 +1401,8 @@ Opciones comunes: `{ delay: segundos, volume: 0..1 }`. El mismo efecto no se rep
 | 3, 2, 1, ¡YA! | `countdown` `{ n }` | ✔ `countdown321()` |
 | Pierde una vida | `heartLose` | ✔ `Hearts.set` |
 | Usar comodín · congelar · escudo | `powerup` · `freeze` · `shield` | ✔ `PowerupButton.use()` |
-| Un rival responde · emoticono · alguien entra / sale de la sala | `rival` · `emote` · `join` / `leave` | tú, al llegar el mensaje del WebSocket |
+| Un rival responde · alguien entra / sale de la sala | `rival` · `join` / `leave` | tú, al llegar el mensaje del WebSocket |
+| Emotes: el propio y los de los demás | `emote` `{ em, volume }` | ✔ `ui/emotes.js` (§9.4 ter): el suyo entero, los demás a la mitad y uno cada 2 s |
 | Monedas que llegan al contador · lluvia de monedas · gema | `coin` · `coinRain` · `gem` | ✔ `Currency.collect` · tú con `particles.coinRain()` · ✔ `showRewards` |
 | XP · barra de XP llenándose · subida de nivel | `xp` · `xpFill` · `levelUp` | ✔ `XpBar.animateTo` y `showRewards` (`xp`, `levelUp`); `xpFill` es para una barra tuya que se llena despacio |
 | Estrellas de fin de nivel (1.ª, 2.ª, 3.ª) | `star` `{ index }` | ✔ `Stars.reveal` |
@@ -1627,15 +1628,24 @@ Las mismas para todas las salas. Se importan directamente, no salen por `ui/inde
 
 | | |
 |---|---|
-| `roomEmotes(sala, { variant, anchor, sound })` | las dos, enganchadas a una sala: `{ el, show(msg), destroy() }`. Es lo que hay dentro de `roomTray` (Trivial, duelos y crucigramas, `views/sala/comun.js`), `EmoteBar` (`views/viaje-sala/comun.js`) y `emoteBar` (Clásicos, `views/clasicos/comun.js`). `sala`: `{ you, people(), emote(emote), phrase(i), on(fn) → quitar }` |
-| `EmoteWheel({ variant, look, wheel, moment, now, onEmote, onPhrase })` | solo la rueda: un nodo con `.update({ wheel, moment })`, `.close()` y `.destroy()`. `variant`: `full`, `bar`, `compact` o `panel` (solo los botones, para la ventana que pone cada mesa, con el `look` de la suya). `wheel`: los ocho ids; con `null`, los emojis de siempre. `onEmote(emote)` recibe `{ viejo, id }`, y con los emojis no hay `id` |
-| `emoteBubbles({ anchor(id), name(id), muted(id), look, make, one })` | solo las burbujas: `{ show(msg), clear(id), destroy() }`. Una por persona, y la nueva quita la anterior. `show` recibe el mensaje tal cual llega y dice si lo ha enseñado |
+| `roomEmotes(sala, { variant, anchor, avoid, quiet, faceOf })` | las dos, enganchadas a una sala: `{ el, show(msg), tap(id), muteButton(id), destroy() }`. Es lo que hay dentro de `roomTray` (Trivial, duelos y crucigramas, `views/sala/comun.js`), `EmoteBar` (`views/viaje-sala/comun.js`) y `emoteBar` (Clásicos, `views/clasicos/comun.js`). `sala`: `{ you, people(), emote({ viejo, id, to }), phrase(i), mute(id, sí), on(fn) → quitar }` |
+| `EmoteWheel({ variant, wheel, moment, now, quiet, onEmote, onPhrase })` | solo la rueda: un nodo con `.update({ wheel, moment })`, `.close()` y `.destroy()`. `variant`: `bar` (los ocho en fila y «Frases»), `compact` (un botón redondo que la abre) o `panel` (sin botón, para la ventana que pone cada mesa). Sin `wheel`, los de quien juega; con `null`, los emojis de siempre. `onEmote(emote)` recibe `{ viejo, id }`, y con los emojis no hay `id` |
+| `emoteBubbles({ anchor(id), name(id), me(), muted(id), avoid, quiet, moment(), clap(id), big, look, make, one })` | solo las burbujas: `{ show(msg), clear(id), destroy() }`. Una por persona, y la nueva quita la anterior. `show` recibe el mensaje tal cual llega y dice si lo ha enseñado |
+| `emotesSwitch(fn)` | `fn(encendidos)` ahora y cada vez que cambia el interruptor del Panel → quitar. Las tres de arriba ya lo usan; es para el botón que ponga cada mesa |
+| `prepareEmotes()` | va pidiendo los dibujos en un momento tranquilo. Lo llaman las burbujas al nacer |
 | `tableSends(emote)` | `{ onEmote, onPhrase }` para las mesas de Clásicos, que mandan el emoji o la frase tal cual |
 | `emoteText(msg)` | el emoji o la frase de un mensaje, o `null` |
 
 - **Cuándo se puede mandar cada uno** lo dicen `valeAhora()` y `fraseVale()` (`shared/emotes.js`) con `you.moment`. La rueda no tiene reglas suyas: apaga con `aria-disabled` lo que ahora no vale y lo
-  vuelve a encender sola al pasar `moment.hasta`. Sin `moment` (un servidor anterior) no apaga nada. Con `moment.solo`, en Dibuja y adivina, lo que no vale no sale.
+  vuelve a encender sola al pasar `moment.hasta`. Sin `moment` (un servidor anterior) no apaga nada. Con `moment.solo`, en Dibuja y adivina, lo que no vale no sale, y se añaden los tres ánimos que tiene todo el mundo.
+- **Dónde va la burbuja.** Pegada a `anchor(id)`, que es **la cara, no la ficha entera**. Nunca encima de un botón, un campo o lo que diga `avoid`: selectores de lo que hace falta para jugar (o una función que los da, si
+  cambia con la pantalla). Si junto a la cara no cabe, va a un hueco cercano y con el nombre; si no hay ninguno, encoge, se tumba y tapa lo menos posible. Mira cada 0,4 s si ha cambiado lo de debajo. **Al hacer una pantalla nueva, pon en `avoid` la pregunta, el tablero, la mano y el reloj.**
+- **El dibujo tiene 0,4 s para llegar.** Si no llega, sale el emoji que trae el mensaje, y también si `em` no se conoce o no viene.
+- **`quiet()`**: `true` donde no puede sonar (la sala de clase, una pregunta con sonido). Lo de no pisar la lectura en voz alta ya lo mira.
+- **`tap(id)`** es un botón invisible que va dentro de la ficha de una persona (con `position: relative`) y abre «No ver los emotes de…». `muteButton(id)`, el mismo botón para una ventana que ya exista, como la de echar.
+  Si el servidor no conoce el mensaje, desaparecen los dos.
 - **Llama a `destroy()`** al irte de la pantalla: tiene un temporizador y burbujas en marcha.
+- **Medidas**: `.sala-tray--compact` es una tira junto al botón desde 48 rem, para no tapar las respuestas en los portátiles, y el círculo por debajo. Si tu botón está en otra esquina, cambia el sitio de `.sala-tray__body` en la hoja de tu sala, con la misma especificidad.
 - **Los ocho de cada cual**: `myWheel()` y `saveWheel(ids)`, de `online/emote-wheel.js`. Sin cuenta o con un servidor anterior, los de entrada.
 
 ### 9.5 Logotipo e icono de la app — `logo.js`

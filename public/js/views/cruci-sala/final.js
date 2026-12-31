@@ -88,7 +88,8 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
   }
 
   /* ---------- la capa de la palabra ---------- */
-  const emotes = roomTray(cr, { anchor: (id) => faces.get(id) }), tray = emotes.el;
+  const emotes = roomTray(cr, { anchor: (id) => faces.get(id), avoid: '.cruc-puesto, .cru-secreta__palabra' }), tray = emotes.el;
+  for (const li of ranking.children) li.append(emotes.tap(li.dataset.id));
   const panel = h('div.cruc-final', ranking, prizes.length ? h('div.cruc-premios', prizes) : null,
     result.ended === 'abandoned' ? h('p.cruc-final__nota', 'Esta carrera no cuenta, pero la experiencia de tus filas es tuya.') : !duo && alone(mine) ? h('p.cruc-final__nota', 'Para ganar la carrera, alguien más tiene que sacar al menos dos filas.') : null, status);
   const extras = h('div.cruc-final__extras', tray, Button({ label: 'Ver el tablero', size: 'sm', variant: 'ghost', icon: 'zoom', dataset: { act: 'tablero' }, onClick: () => showBoard() }));

@@ -41,16 +41,17 @@ export function seatSub(p) {
 /* ------------------------------------------------------------------ */
 
 /**
- * La rueda y las burbujas (ui/emotes.js) de una sala del Trivial o de crucigramas → { el, show(msg), destroy() }.
- * `client`: roomClient o cruciRooms. o: { variant, anchor(playerId), sound }
+ * La rueda y las burbujas (ui/emotes.js) de una sala del Trivial o de crucigramas → { el, show(msg), tap(id), muteButton(id, done), destroy() }.
+ * `client`: roomClient o cruciRooms. o: { variant, anchor(playerId), avoid, quiet, faceOf }
  */
 export const roomTray = (client, o) => roomEmotes({
   get you() { return client.you; },
   people: () => client.room?.players ?? [],
-  emote: ({ viejo, id }) => client.emote(viejo, id && { em: id }),
+  emote: ({ viejo, id, to }) => client.emote(viejo, id && { em: id, ...(to && { to }) }),
   phrase: (i) => client.phrase(i),
+  mute: client.mute,
   on(fn) { const offs = [client.on('room', fn), client.on('board', fn)]; return () => offs.forEach((off) => off()); },
-}, o);
+}, { faceOf: (p) => seatAvatar(p, 96), ...o });
 
 /* ------------------------------------------------------------------ */
 /* Lista de puestos que se reordena con animación                      */
@@ -71,7 +72,7 @@ export function answerBadge(answer) {
 /**
  * Clasificación viva de la sala. Una fila por jugador (clave = id de asiento); al cambiar el orden las filas se
  * deslizan a su sitio (FLIP, solo transform) y los puntos cuentan hacia arriba.
- * o: { meId, variant: 'side' (columna estrecha / tira en móvil) | 'board' (clasificación grande), label }
+ * o: { meId, variant: 'side' (columna estrecha / tira en móvil) | 'board' (clasificación grande), label, tap(id) (lo que va encima de la fila de otra persona) }
  * Métodos: set(players, { phase, reveal (round.reveal | null), animate = true }), anchorOf(playerId) → nodo del avatar
  */
 export function RankList(o = {}) {
@@ -102,7 +103,7 @@ export function RankList(o = {}) {
     const results = new Map((reveal?.results ?? []).map((x) => [x.playerId, x]));
     sorted.forEach((p, i) => {
       let r = rows.get(p.id);
-      if (!r) { r = make(p); rows.set(p.id, r); }
+      if (!r) { r = make(p); rows.set(p.id, r); if (o.tap && p.id !== o.meId) r.el.append(o.tap(p.id)); }
       if (list.children[i] !== r.el) list.insertBefore(r.el, list.children[i] ?? null);
       r.el.classList.toggle('is-me', p.id === o.meId);
       r.el.classList.toggle('is-off', p.connected === false && !p.left);

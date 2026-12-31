@@ -20,7 +20,7 @@ import { avatarWithFrame, createGuide } from '/js/art/index.js';
 import { COLOR_NAMES, TIMES, bestColor, card } from '/shared/clasicos/cartas.js';
 import { ANIM, TABLE_TIMES, eventMs } from '/shared/clasicos/online.js';
 import { roundFromView } from '/shared/clasicos/opciones.js';
-import { emoteBubbles } from '/js/ui/emotes.js';
+import { CLAP, emoteBubbles, emotesSwitch, tableSends } from '/js/ui/emotes.js';
 import { cardSfx } from '/js/audio/clasicos.js';
 import { cartaEl, formaEl, reversoEl } from '/js/art/clasicos/cartas.js';
 import { SEAT_COLORS } from '/js/art/clasicos/mesa.js';
@@ -61,7 +61,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   const round = (label, inside, cls, onClick) => h('button', { type: 'button', class: ['cme__b', cls], aria: { label }, 'on:click': onClick }, inside);
   const code = h('small'), lap = h('span.cme__vuelta', { hidden: true }, 'Última vuelta'), solved = h('p.cme__recuerda', { hidden: true });
   const mode = h('span.cme__modo', h('b'), code);
-  const gestures = round('Gestos y frases', h('span.emoji', '😄'), 'is-gesto', () => openGestures());
+  const gestures = round('Emotes y frases', h('span.emoji', '😄'), 'is-gesto', () => openGestures());
   const head = h('header.cme__cab', leave ? round('Salir de la partida', iconNode('back'), 'is-salir', () => leave()) : null, mode, h('span.cme__hueco'), lap, round('Cómo se juega', h('b.cme__inter', '?'), 'is-ayuda', () => help()), gestures);
   const cloth = h('div.cme__tapete', { aria: { hidden: 'true' } }, ['red', 'yellow', 'green', 'blue'].map((c) => h('i', { class: `is-${c}` })), h('span.cme__hilo'));
   const beam = h('div.cme__haz', { aria: { hidden: 'true' }, hidden: true }, h('i'), h('b'));            // señala a quien le toca, desde el centro
@@ -165,11 +165,12 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   }
   function openGestures() {
     if (local?.key === 'gestos') return closeLocal();
-    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); } }), cancel: closeLocal }));
+    openLocal('gestos', () => ({ ...gesturePanel({ moment: room.you.moment, now, emote: (...what) => { closeLocal(); sendEmote(...what); } }), cancel: closeLocal, from: gestures }));
   }
+  const sendEmote = (...what) => { Promise.resolve(emote(...what)).catch((e) => e?.message && say(e.message)); };
   function openPerson(id) {
     const p = room.people.find((x) => x.id === id); if (!p || me() === null) return;
-    openLocal(`persona:${id}`, () => ({ el: mutePanel({ person: p, muted: muted.has(id), onMute: () => { const off = !muted.has(id); if (off) muted.add(id); else muted.delete(id); closeLocal(); Promise.resolve(mute(id, off)).catch(() => {}); say(off ? `No verás los gestos de ${p.name}` : `Volverás a ver los gestos de ${p.name}`); } }), cancel: closeLocal }));
+    openLocal(`persona:${id}`, () => ({ el: mutePanel({ person: p, muted: muted.has(id), onMute: () => { const off = !muted.has(id); if (off) muted.add(id); else muted.delete(id); closeLocal(); Promise.resolve(mute(id, off)).catch(() => {}); if (off) bubbles.clear(id); say(off ? `No verás los emotes de ${p.name}` : `Volverás a ver los emotes de ${p.name}`); } }), cancel: closeLocal }));
   }
   function help() { openTutorial(room?.config.calc ? 'all' : 'cards', { back: deckBack(), specials: true }); }
   const deckBack = () => room?.people.find((p) => p.id === room.host)?.back ?? 'galaxia';
@@ -396,7 +397,11 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   const announce = (t) => voice.say(t, true);
   function why(id) { const t = sayWhy(room, id); if (t) say(t); }
   const seatOf = (id) => room.people.find((p) => p.id === id)?.seat ?? null;
-  const bubbles = emoteBubbles({ look: 'cartas', muted: (id) => muted.has(id), anchor: (id) => { const seat = seatOf(id); return seat === null ? null : seat === me() ? faceBox : seats.box(seat); } });
+  const bubbles = emoteBubbles({
+    look: 'cartas', muted: (id) => muted.has(id), me: () => room?.you.id, name: (id) => room.people.find((p) => p.id === id)?.name, moment: () => room.you.moment, clap: (to) => tableSends(sendEmote).onEmote({ ...CLAP, to }),
+    avoid: '.cme__mano, .cme__centro, .cme__sitio, .cme__yo, .cmp, .cme__cartel, .cme__dice', anchor: (id) => { const seat = seatOf(id); return seat === null ? null : seat === me() ? faceBox : seats.box(seat); },
+  });
+  const offEmotes = emotesSwitch((yes) => { gestures.classList.toggle('es-apagado', !yes); if (!yes && local?.key === 'gestos') closeLocal(); });
 
   /* ═════════ lo que ha pasado ═════════ */
   /** Mueve lo que cuentan los sucesos. La mesa ya está pintada. Devuelve cuánto dura. */
@@ -583,7 +588,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
       if (dead) return;
       dead = true;
       clearInterval(beat); for (const t of [autoTimer, windowTimer, signTimer, callTimer, bubbleTimer, skipTimer]) clearTimeout(t);
-      queue.clear(); flights.clear(); panels.clear(); bubbles.destroy(); bar?.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen(); ro.disconnect(); mo.disconnect();
+      queue.clear(); flights.clear(); panels.clear(); bubbles.destroy(); offEmotes(); bar?.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen(); ro.disconnect(); mo.disconnect();
       host.replaceChildren();
     },
   };

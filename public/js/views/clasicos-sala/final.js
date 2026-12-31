@@ -104,7 +104,8 @@ export function FinalScreen(env, { live = false } = {}) {
   const best = !calc && moments.length ? h('section.cla-panel.cla-momentos', h('h2', 'Lo mejor de la partida'), h('ul', moments.map((m) => momentRow(m, back)))) : null;
 
   /* ---------- ¡Otra! ---------- */
-  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => rows.get(id)?.querySelector('.cla-cara') });
+  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => rows.get(id)?.querySelector('.cla-cara'), avoid: '.cla-lista b, .cla-final h1, .cla-podio, .cla-premio__dice' });
+  for (const [id, row] of rows) row.prepend(emotes.tap(id));
   const again = Button({ label: '¡Otra!', icon: 'recargar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, attrs: { 'data-autofocus': '' }, onClick: () => { want(!wants()); } });
   const leave = Button({ label: 'Salir', variant: 'secondary', size: 'lg', sound: 'back', dataset: { act: 'salir' }, onClick: () => env.exit() });
   /** Los que están y quieren otra, jugaran o miraran. Quien ha llegado con la partida empezada ya cuenta: su botón sale marcado. */

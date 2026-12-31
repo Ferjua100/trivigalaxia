@@ -174,7 +174,8 @@ export function FinalScreen(env) {
     : null;
 
   /* ---------- pie ---------- */
-  const emotes = roomTray(rc, { anchor: (id) => (id === you.id ? el.querySelector('.lboard__row.is-me .lboard__avatar, .podium__col.is-me .podium__avatar') : null) }), tray = room.config.emotes ? emotes.el : h('span');
+  const faces = new Map(entries.map((e) => [e.id, e.avatar.parentElement])), emotes = roomTray(rc, { anchor: (id) => faces.get(id), quiet: () => mode === 'class', avoid: '.podium__name, .lboard__name, .sala-final__title' }), tray = room.config.emotes ? emotes.el : h('span');
+  for (const [id, face] of faces) if (id !== you.id) face?.closest('.lboard__row, .podium__col').append(emotes.tap(id));
   const status = h('p.sala-foot__status', { role: 'status' });
   const actions = h('div.sala-final__actions');
   const foot = h('footer.sala-foot.sala-foot--final', tray, h('div.sala-foot__go', status, actions));

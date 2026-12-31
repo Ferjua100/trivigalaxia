@@ -45,9 +45,9 @@ Las dos vistas y `torres.css` las ha dejado D funcionando con lo mínimo; desde 
 | `valientes` | aprendiz_escudo, arqueras_gemelas, duendes_saltarines, buhos_mensajeros, canon_contador, lluvia_flechas, gigante_bonachon, mago_chispas |
 | `fanfarria` | gigante_bonachon, trompetero_real, arqueras_gemelas, abejas_zumbonas, espantapajaros_guardian, lluvia_flechas, bola_fuego, petardito |
 | `bosque` | brote_bosque, jabali_trueno, hada_sanadora, enredadera_atrapadora, petardito, champinon_trampa, abejas_zumbonas, nido_dragoncitos |
-| `dragones` | petardito, salamandra_chispa, dragoncito_brasa, reina_dragona, torre_lupa, bola_fuego, duendes_lanceros, arqueras_gemelas. **Propuesto, sin probar:** A puede cambiar cartas; el id y el nombre no |
+| `dragones` | petardito, salamandra_chispa, dragoncito_brasa, reina_dragona, torre_lupa, nido_dragoncitos, bola_fuego, buhos_mensajeros |
 
-El mazo de la máquina (`rival`) lo pone A a mano con esas 30. Lo elige `campo`+`mazo` con la semilla, o es siempre el mismo: lo que A vea más parejo.
+Las cartas de verdad son las de `shared/torres/datos/mazos.json`. Ahí está también el mazo de la máquina (`rival`), hecho a mano y siempre el mismo para cada mazo de quien juega.
 
 ## 3. El paquete
 
@@ -68,6 +68,7 @@ La vista lo pide con `import('/torres/torres.js?v=<versión>')` y pone ella `tor
 | `version` | Texto que se añade como `?v=` a `contenido.json`. A dibujos y música, **no** |
 | `sonido` | `{ efectos, musica }`, de 0 a 1. 0 es callado: ni se descarga la música |
 | `menosMovimiento` | Sin temblores, destellos ni cámara lenta |
+| `explicar` | Opcional. `true`: es su primera vez, y la batalla enseña a jugar en tres frases, parada hasta echar la primera carta. Se puede saltar |
 | `preguntas` | Opcional: `{ pedir, contestar }` (§3.3). Si falta, las del paquete: `crearPreguntas({ curso, semilla })`. En la entrega 2 la vista pasará unas que hablan con el servidor |
 | `alAcabar(resultado)` | Una sola vez, cuando la batalla ha terminado y se ha visto su final (como mucho 3 s después). No se llama si se desmonta antes |
 | `alSalir()` | Se ha pulsado el botón de salir de la batalla. El paquete no pregunta nada: la vista cambia de pantalla y su guarda pregunta |
@@ -144,6 +145,7 @@ Son solo las del lado 0 (quien juega), en orden de `tick`, que es un entero. Com
 - **Apagado por el profe** (`CONTROL.switchableModes`, `torres`): desaparece la puerta y no se empieza ninguna batalla, tampoco con la dirección escrita ni con «Otra vez». La que está en marcha se deja acabar, como en los demás juegos (`IN_PLAY`, `core/games.js`).
 - **Aviso en `GET /api/me`:** `notices.torres`, siempre `true`. El portal espera a tenerlo.
 - **Al salir a media batalla** se pregunta, con la batalla en pausa.
+- **Si se acaba con las mismas estrellas** y decide la vida de las torres (`motivo: 'towerHp'`), el resultado lo dice: sin eso no se entiende quién ha ganado.
 - **Si el paquete no llega:** aviso con «Volver» y «Probar otra vez». Cada intento usa otra dirección, porque algunos navegadores guardan el fallo.
 - `data-act` de la vista: `volver`, `otra-vez` (tras un fallo), `otra` (tras el final).
 - Sin ratón: todo con clics cortos **y** con teclado, sin arrastrar. Una carta soltada fuera del campo se queda elegida. Zonas de 44 px o más.
@@ -152,11 +154,13 @@ Son solo las del lado 0 (quien juega), en orden de `tick`, que es un entero. Com
 
 ## 5. Qué se guarda
 
-Solo en el equipo, por cuenta, y solo lo último que se eligió:
+Solo en el equipo, por cuenta: lo último que se eligió y si ya se sabe jugar.
 
 ```js
-localStorage['tg:torres'] = { [id de jugador]: { mazo, campo, nivel, t } }     // t: cuándo; se quedan los 40 últimos
+localStorage['tg:torres'] = { [id de jugador]: { mazo, campo, nivel, sabe, t } }     // t: cuándo; se quedan los 40 últimos
 ```
+
+`sabe: true` se pone al acabar o salir de una batalla que haya durado 20 s o más; sin él, la vista pasa `explicar: true`.
 
 Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de aciertos, resultados ni nombres. En el servidor, nada.
 
@@ -195,7 +199,8 @@ Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de acier
 | `alAcabar` una sola vez; con el resultado se repite la batalla y sale igual | B |
 | Dos cuentas en el mismo equipo no comparten nada | B y D |
 | Portal con cuatro puertas, apagado, aviso si no llega el paquete, versión, caché y compresión | D |
-| 19 entrando a la vez, ninguna respuesta sin comprimir | D, cuando esté el paquete |
+| 19 entrando a la vez, ninguna respuesta sin comprimir | D |
+| Prueba corta (`torres-corta-navegador`, unos 5 s): del portal a la batalla de verdad, con el servidor en producción. La primera que hay que pasar si se toca algo | B |
 | A mano, antes de publicar: un portátil de clase con panel táctil y un iPhone | El dueño |
 
 ## 8. Sin decidir o sin comprobar

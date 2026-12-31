@@ -57,7 +57,8 @@ test('salir pregunta con la batalla en pausa; al acabar, el resultado y «Otra v
   await page.keyboard.press('Enter'); await page.waitForSelector('.mentira'); assert.deepEqual(await page.evaluate(() => [T.montadas, T.sueltas]), [2, 1]);
   // el profe lo apaga: esta se acaba, y no hay otra
   await apagar(); await page.waitForTimeout(400); assert.equal(await page.locator('.mentira').count(), 1);
-  await page.evaluate((r) => T.o.alAcabar(r), FIN); await page.waitForSelector('.torres-fin');
+  await page.evaluate((r) => T.o.alAcabar({ ...r, motivo: 'towerHp', estrellas: 1, estrellasRival: 1 }), FIN); await page.waitForSelector('.torres-fin');
+  assert.match(await page.locator('.torres-fin').innerText(), /Mismas estrellas, pero a tus torres les quedaba más vida/);
   assert.equal(await page.locator('[data-act=otra]').count(), 0);
   await page.locator('[data-act=volver]').click(); await page.waitForFunction(() => !location.hash.includes('torres'));
   await page.evaluate((r) => { location.hash = r; }, batalla); await page.waitForTimeout(1200);

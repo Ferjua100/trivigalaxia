@@ -1,35 +1,63 @@
 /* Torres (docs/TORRES.md): el menú y lo que rodea a la batalla. Lo de dentro de la batalla es de /torres/torres.css, todo bajo .torres */
-.torres-menu { display: grid; gap: .8rem; max-width: 64rem; margin-inline: auto; }
-.torres-menu h1, .torres-menu h2, .torres-menu p { margin: 0; }
-.torres-menu h2 { font-size: var(--fs-md); margin-bottom: .3rem; }
-.torres-menu > .btn { justify-self: center; }
+.torres-menu { display: grid; align-content: center; gap: clamp(.5rem, 1.8vh, 1rem); max-width: 68rem; margin-inline: auto; --dib: clamp(3rem, 11vh, 6rem); }
+.torres-menu :is(h1, h2, p) { margin: 0; }
+.torres-menu header { text-align: center; }
+.torres-menu h1 { font-size: clamp(1.8rem, 5.4vh, 2.8rem); line-height: 1.1; }
+.torres-menu header p { color: var(--text-dim); font-weight: 700; }
+.torres-menu h2 { font-size: var(--fs-md); }
+.torres-menu__fila { display: grid; gap: .3rem; }
+.torres-menu .segmented { gap: .4rem; }
+.torres-menu .segmented__opt { padding: .4rem .5rem .5rem; white-space: normal; text-align: center; text-wrap: balance; gap: .2rem; }
+.torres-menu .segmented__icon { font-size: inherit; line-height: 0; }
+.torres-menu .torres-dib { display: block; height: var(--dib); width: auto; }
+.torres-menu .segmented__sub { font-size: var(--fs-xs); font-weight: 700; }
+.torres-menu [data-fila='campo'] .segmented__opt { padding: .3rem .3rem .45rem; }
+.torres-menu [data-fila='campo'] .segmented__icon { width: 100%; border-radius: var(--r-md); overflow: hidden; }
+.torres-menu [data-fila='campo'] .torres-dib { width: 100%; height: calc(var(--dib) * 1.05); object-fit: cover; }
+.torres-menu [data-fila='nivel'] { --dib: 1.7rem; }
+.torres-menu [data-fila='nivel'] .segmented__opt { flex-flow: row wrap; column-gap: .7rem; align-items: center; } .torres-menu [data-fila='nivel'] .segmented__sub { flex-basis: 100%; }
+.torres-menu__linea { display: none; }
+.torres-menu > .btn { justify-self: center; position: sticky; bottom: 1rem; z-index: 2; }      /* siempre a la vista aunque haya que bajar */
+@media (min-width: 60rem) {
+  .torres-menu__fila { grid-template-columns: 6rem 1fr; align-items: center; gap: .8rem; }
+}
+@media (min-width: 60rem) and (max-height: 40rem) { .torres-menu { --dib: 2.9rem; gap: .45rem; } .torres-menu header p { display: none; } }
+/* en el móvil no caben cuatro frases: solo la del mazo elegido; los campos, uno por línea con su paisaje al lado */
+@media (max-width: 40rem) {
+  .torres-menu { align-content: start; --dib: 2.6rem; }
+  .torres-menu header p, .torres-menu .segmented__sub { display: none; }
+  .torres-menu__linea { display: block; text-align: center; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); }
+  .torres-menu :is([data-fila='mazo'], [data-fila='campo']) .segmented { grid-auto-flow: row; }
+  .torres-menu :is([data-fila='mazo'], [data-fila='campo']) .segmented__thumb { display: none; }
+  .torres-menu :is([data-fila='mazo'], [data-fila='campo']) .segmented__opt[aria-checked='true'] { background: var(--accent); }
+  .torres-menu [data-fila='mazo'] .segmented { grid-template-columns: 1fr 1fr; }
+  .torres-menu [data-fila='mazo'] .segmented__opt { flex-direction: row; justify-content: start; text-align: start; gap: .5rem; }
+  .torres-menu [data-fila='campo'] .segmented__opt { flex-direction: row; justify-content: start; gap: .8rem; padding: .25rem; }
+  .torres-menu [data-fila='campo'] .segmented__icon { width: 5.2rem; flex: none; } .torres-menu [data-fila='campo'] .torres-dib { height: 2.4rem; }
+  .torres-menu [data-fila='nivel'] { --dib: 1.2rem; }
+  .torres-menu > .btn { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + .8rem); }
+}
+/* con letra grande el botón pegado taparía el nivel: va en su sitio, y en portátil se ahorran las frases para que quepa */
+:is(html.large-text, html.dyslexia) .torres-menu > .btn { position: static; }
+@media (min-width: 60rem) and (max-height: 46rem) {
+  :is(html.large-text, html.dyslexia) .torres-menu :is(header p, .segmented__sub) { display: none; }
+  :is(html.large-text, html.dyslexia) .torres-menu { --dib: 2.3rem; gap: .4rem; }
+  :is(html.large-text, html.dyslexia) .torres-menu [data-fila='nivel'] { --dib: 1.3rem; }
+  :is(html.large-text, html.dyslexia) .torres-menu h1 { font-size: 1.5rem; }
+  :is(html.large-text, html.dyslexia) .torres-menu .segmented__opt { padding: .15rem .4rem .25rem; font-size: var(--fs-sm); }
+}
+
 .torres-pantalla { position: fixed; inset: 0; overflow: auto; }
 .torres-pantalla > .torres { position: absolute; inset: 0; overflow: hidden; }
 .torres-aviso { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem var(--gutter); text-align: center; }
-.torres-aviso p { margin: 0; font-size: var(--fs-lg); }
-.torres-aviso h1 { margin: 0; }
+.torres-aviso :is(h1, p) { margin: 0; }
+.torres-aviso p { font-size: var(--fs-lg); }
 .torres-aviso__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
-/* «¡A jugar!», siempre a la vista aunque haya que bajar */
-.torres-menu > .btn { position: sticky; bottom: 1rem; z-index: 2; }
-@media (min-width: 60rem) {
-  .torres-menu__fila { display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .8rem; }
-  .torres-menu h2 { margin: 0; }
-  .torres-menu p.torres-menu__linea { margin-inline-start: 8.8rem; }
-}
-@media (max-height: 44rem) { .torres-menu { gap: .55rem; } }
-/* en el móvil no caben cuatro nombres largos en fila: los mazos, de dos en dos, y los campos, uno por línea */
-@media (max-width: 40rem) {
-  .torres-menu__fila:not(:last-of-type) .segmented { grid-auto-flow: row; }
-  .torres-menu__fila:first-of-type .segmented { grid-template-columns: 1fr 1fr; }
-  .torres-menu__fila:not(:last-of-type) .segmented__thumb { display: none; }
-  .torres-menu__fila:not(:last-of-type) .segmented__opt[aria-checked='true'] { background: var(--accent); }
-  .torres-menu .segmented__opt { min-height: 44px; }
-  .torres-menu > .btn { bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + .8rem); }
-}
-:is(html.large-text, html.dyslexia) .torres-menu .segmented__opt { white-space: normal; }
-/* con letra grande el botón pegado taparía el nivel: va en su sitio, y en portátil se ahorra la explicación para que quepa */
-:is(html.large-text, html.dyslexia) .torres-menu > .btn { position: static; }
-@media (min-width: 60rem) and (max-height: 46rem) {
-  :is(html.large-text, html.dyslexia) .torres-menu header p { display: none; }
-  :is(html.large-text, html.dyslexia) .torres-menu h1 { font-size: 1.8rem; }
-}
+
+.torres-fin { width: min(100%, 38rem); display: grid; justify-items: center; gap: .7rem; padding: 1rem 1.4rem 1.5rem; border-radius: var(--r-xl); background: var(--surface); border: 3px solid var(--line-strong); box-shadow: var(--sh-3); }
+.torres-fin[data-como='gana'] { border-color: var(--accent); } .torres-fin[data-como='gana'] h1 { color: var(--accent); }
+.torres-fin h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.1; text-wrap: balance; }
+.torres-fin p.torres-fin__donde { color: var(--text-dim); font-size: var(--fs-md); font-weight: 700; }
+.torres-fin__marcador { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.torres-fin__bando { display: grid; justify-items: center; gap: .4rem; padding: .7rem .5rem; border-radius: var(--r-lg); background: var(--surface-sunk); border-bottom: 5px solid #FF4D5E; } .torres-fin__bando.es-mio { border-color: #3A8DFF; }
+.torres-fin__bando strong { font: 700 var(--fs-lg)/1.1 var(--font-display); } .torres-fin__bando .torres-dib { width: min(100%, 9rem); }

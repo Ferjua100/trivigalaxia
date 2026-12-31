@@ -65,7 +65,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 ## Capturas
 
-![Portal con los tres juegos: Trivial, Crucigramas y Clásicos](docs/capturas/portal.png)
+![Portal con los cuatro juegos: Trivial, Crucigramas, Clásicos y el de cartas y torres](docs/capturas/portal.png)
 _El portal: con la misma cuenta se elige a qué jugar._
 
 ![Una mesa de La Última Carta con cuatro jugadores](docs/capturas/ultima-carta.png)

@@ -6,12 +6,16 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, EmptyState, NewVersion, Spinner, confirmDialog, toast } from '/js/ui/index.js';
 import { blockedText, gameAvailable, gameHome, noticesReady } from '/js/core/games.js';
 import { VIEWS_VERSION } from '/shared/version.js';
-import { CONTRATO, PAQUETE, TORRES, cursoDe, eleccion } from '/shared/torres/contrato.js';
+import { CAMPOS, CONTRATO, NIVELES, PAQUETE, TORRES, cursoDe, eleccion } from '/shared/torres/contrato.js';
+import { guideEl } from '/js/art/index.js';
+import { estrellas } from './torres/dibujos.js';
+import { aprende, yaSabe } from './torres/guardado.js';
 
-const ESPERA_MS = 30_000;
+const ESPERA_MS = 30_000, SABE_MS = 20_000;
 let vuelta = 0;        // un import() que ha fallado se queda fallado en algunos navegadores: cada intento, con otra dirección
 const seAcaba = (promesa, ms) => { let t; return Promise.race([promesa, new Promise((_, no) => { t = setTimeout(() => no(new Error('ha tardado demasiado')), ms); })]).finally(() => clearTimeout(t)); };
 const traer = () => import(`${PAQUETE.programa}?v=${VIEWS_VERSION}${vuelta ? `&intento=${vuelta}` : ''}`);
+const quieto = () => document.documentElement.classList.contains('reduce-motion');
 const volumenes = (p) => ({ efectos: p.sfxOn ? p.sfxVolume : 0, musica: p.musicOn ? p.musicVolume : 0 });
 
 export default async function torresBatalla(ctx) {
@@ -20,8 +24,8 @@ export default async function torresBatalla(ctx) {
   const menu = () => ctx.navigate(gameAvailable(TORRES) ? '/torres' : '/inicio', { replace: true });
   if (!gameAvailable(TORRES)) { toast(blockedText(TORRES), { type: 'info', id: 'juego-apagado', duration: 6000 }); ctx.navigate(gameHome(), { replace: true }); return h('div'); }
 
-  const elegido = eleccion(ctx.query), el = h('section.torres-pantalla');
-  let mando = null, jugando = false, turno = 0;
+  const elegido = eleccion(ctx.query), el = h('section.view--full.torres-pantalla'), yo = ctx.session.me?.id;
+  let mando = null, jugando = false, turno = 0, desde = 0;
 
   const cargando = () => mount(el, h('div.torres-aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando la batalla…')));
   function fallo(error) {
@@ -36,6 +40,8 @@ export default async function torresBatalla(ctx) {
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
   function soltar() {
+    // con un rato de batalla ya se sabe jugar: la explicación no vuelve a salir
+    if (jugando && performance.now() - desde > SABE_MS) aprende(yo);
     jugando = false;
     const viejo = mando; mando = null;
     try { viejo?.desmontar(); } catch (e) { console.error('[torres] al desmontar', e); }
@@ -53,23 +59,31 @@ export default async function torresBatalla(ctx) {
       mount(el, hueco);
       const nuevo = await seAcaba(paquete.montar(hueco, {
         ...elegido, curso: cursoDe(ctx.session.me?.grade), semilla: crypto.getRandomValues(new Uint32Array(1))[0],
-        version: VIEWS_VERSION, sonido: volumenes(ctx.settings.all()), menosMovimiento: document.documentElement.classList.contains('reduce-motion'),
+        version: VIEWS_VERSION, sonido: volumenes(ctx.settings.all()), menosMovimiento: quieto(), explicar: !yaSabe(yo),
         alAcabar: (r) => { if (sigue()) acabar(r); }, alSalir: () => { if (sigue()) menu(); },
       }).then((m) => { if (!sigue()) m.desmontar(); return m; }), ESPERA_MS);
       if (!sigue()) return;
-      mando = nuevo; jugando = true;
+      mando = nuevo; jugando = true; desde = performance.now();
     } catch (error) { if (sigue()) { turno++; fallo(error); } }
   }
 
   /** Lo justo: cómo ha quedado, los aciertos y otra. */
   function acabar(r) {
     soltar();
-    const { bien = 0, mal = 0 } = r?.preguntas ?? {}, puede = gameAvailable(TORRES);
-    const titulo = { gana: '¡Has ganado!', pierde: 'Esta vez ha ganado la máquina', empate: '¡Empate!' }[r?.resultado] ?? 'Fin de la batalla';
-    mount(el, h('div.torres-aviso.torres-fin', h('h1', titulo), h('p.torres-fin__marcador', `Estrellas: tú ${r?.estrellas ?? 0}, la máquina ${r?.estrellasRival ?? 0}`),
-      h('p', bien + mal ? `Has acertado ${bien} de ${bien + mal} operaciones.` : 'En esta batalla no ha salido ninguna operación.'), puede ? null : h('p', blockedText(TORRES)),
+    const { bien = 0, mal = 0 } = r?.preguntas ?? {}, puede = gameAvailable(TORRES), como = r?.resultado ?? 'fin';
+    const titulo = { gana: '¡Has ganado!', pierde: 'Esta vez ha ganado la máquina', empate: '¡Empate!' }[como] ?? 'Fin de la batalla', de = (lista, id) => lista.find((x) => x.id === id).name;
+    // con las mismas estrellas no se entiende quién gana si no se dice por qué
+    const porVida = r?.motivo === 'towerHp' && { gana: 'Mismas estrellas, pero a tus torres les quedaba más vida.', pierde: 'Mismas estrellas, pero a sus torres les quedaba más vida.' }[como];
+    const bando = (cls, nombre, n) => h(`div.torres-fin__bando.${cls}`, h('strong', nombre), estrellas(n));
+    mount(el, h('div.torres-aviso', h('div.torres-fin', { dataset: { como } },
+      guideEl({ size: 116, mood: como === 'gana' ? 'cheer' : 'happy' }),
+      h('h1', titulo), h('p.torres-fin__donde', `${de(CAMPOS, elegido.campo)} · ${de(NIVELES, elegido.nivel)}`),
+      h('p.sr-only', `Estrellas: tú ${r?.estrellas ?? 0}, la máquina ${r?.estrellasRival ?? 0}`),
+      h('div.torres-fin__marcador', { 'aria-hidden': 'true' }, bando('es-mio', 'Tú', r?.estrellas ?? 0), bando('es-otro', 'La máquina', r?.estrellasRival ?? 0)),
+      porVida ? h('p.torres-fin__vida', porVida) : null,
+      h('p.torres-fin__aciertos', bien + mal ? `Has acertado ${bien} de ${bien + mal} operaciones.` : 'En esta batalla no ha salido ninguna operación.'), puede ? null : h('p', blockedText(TORRES)),
       h('div.torres-aviso__botones', Button({ label: 'Volver', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: menu }),
-        puede ? Button({ label: 'Otra vez', icon: 'recargar', dataset: { act: 'otra' }, onClick: empezar }) : null)));
+        puede ? Button({ label: 'Otra vez', icon: 'recargar', dataset: { act: 'otra' }, onClick: empezar }) : null))));
     el.querySelector('.torres-aviso__botones .btn:last-child').focus({ preventScroll: true });
   }
 
@@ -80,7 +94,7 @@ export default async function torresBatalla(ctx) {
     if (!si) mando?.pausar(false);
     return si;
   });
-  ctx.onCleanup(ctx.settings.subscribe((todos) => mando?.ajustar({ sonido: volumenes(todos) })));
+  ctx.onCleanup(ctx.settings.subscribe((todos) => mando?.ajustar({ sonido: volumenes(todos), menosMovimiento: quieto() })));
   ctx.onCleanup(() => { turno++; soltar(); });
   ctx.music.stop();
   cargando();

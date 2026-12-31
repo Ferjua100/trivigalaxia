@@ -8,7 +8,7 @@
 //   toMine(ctx, table)                    lo mismo, si se ha visto antes de pedir nada
 //   openRoom(ctx, config, { invite, ask, replace, game, group })   crea la sala y va a ella. invite: a quién se invita ya · ask: que se abra la ventana de invitar · game: 'cards' si no se dice · group: de qué clase, si el juego es de clase
 //   friendsOf(ctx) · stateOf(f) · STATE   los amigos, de más a menos disponibles · openInvite(env)   la ventana de invitar de la sala; con `env.mates`, solo esas amistades (en un juego de clase, las de esa clase)
-//   emoteBar(ctx, { variant, anchor })    gestos y frases → { el, show(msg), destroy() }
+//   emoteBar(ctx, { variant, anchor, avoid })   emotes y frases: la rueda y las burbujas de ui/emotes.js
 //   seeTutorial(ctx, kind, { specials })  abre «Cómo se juega» y apunta que ya lo ha visto. specials: también las cartas especiales
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, SkeletonRows, openModal, toast } from '/js/ui/index.js';
@@ -176,14 +176,15 @@ export async function seeTutorial(ctx, kind, { specials = false } = {}) {
   for (const key of fresh) await ctx.api.post('/me/flags', { key, value: true }).catch(() => {});
 }
 
-/* ---------- gestos y frases (no hay chat) ---------- */
-/** @param {(id: string) => Element|null} anchor  dónde sale el de cada persona */
-export function emoteBar(ctx, { variant, anchor } = {}) {
+/* ---------- emotes y frases (no hay chat) ---------- */
+/** @param {object} [o]  variant, anchor y avoid, como en roomEmotes() */
+export function emoteBar(ctx, o) {
   const { onEmote, onPhrase } = tableSends((...what) => tables.emote(...what).catch((e) => enterError(ctx, e)));
   return roomEmotes({
     get you() { return tables.room?.you; },
     people: () => tables.room?.people ?? [],
     emote: onEmote, phrase: onPhrase,
+    mute: tables.mute,
     on: (fn) => tables.onRoom(fn),
-  }, { variant, anchor });
+  }, { faceOf: avatarOf, ...o });
 }

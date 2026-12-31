@@ -72,7 +72,8 @@
 @media (min-width: 1001px) and (max-width: 1365px) { .via-cabecera .tb-tool--help { padding: 0; border-radius: 50%; } .via-cabecera .tb-tool--help .tb-tool__txt { display: none; } .via-ronda__aviso { padding-inline: .35em; } }
 .via-cabecera .sala-tray { position: relative; }
 .via-cabecera .sala-tray__toggle { --btn-h: max(44px, 2.75rem); }
-.via-cabecera .sala-tray__body { position: absolute; right: 0; top: calc(100% + .4rem); bottom: auto; z-index: 60; width: min(20rem, 88vw); }
+.via-cabecera .sala-tray--compact .sala-tray__body { position: absolute; right: 0; top: calc(100% + .7rem); bottom: auto; z-index: 60; margin: 0; }
+.via-mientras .sala-tray__body { width: fit-content; }      /* mientras contesta otra persona, centrada sobre el pie (viaje-metas.css) */
 .via-capa { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
 .via-capa > * { pointer-events: auto; }
 .via-mini { position: absolute; inset: 0; overflow: auto; background: linear-gradient(180deg, #1A1F66, #0B1030); }
@@ -176,7 +177,7 @@
 @container (min-width: 641px) and (min-height: 700px) { .via-vic .tb-vic__box:not(:has(.tb-vic__rest > :nth-child(5))) .tb-vic__btns { background: none; } }
 /* en el móvil, lo primero lo tuyo: el premio, y luego quién ha viajado */
 @container (max-width: 640px) { .via-vic .tb-vic__rest { order: 1; } .via-vic .tb-vic__btns { order: 2; } }
-.via-vic .sala-tray__body { top: auto; bottom: calc(100% + .5rem); left: 0; right: auto; transform-origin: 0 100%; }
+.via-vic .sala-tray--compact .sala-tray__body { top: auto; bottom: calc(100% + .5rem); left: 0; right: auto; margin: 0; transform-origin: 0 100%; }
 @container (max-height: 800px) { .via-vic .tb-vic__hero { width: min(21cqh, 40cqw); margin-bottom: 6cqh; } .via-vic .tb-vic__box { padding-top: 2cqh; padding-bottom: 0; } .via-vic .tb-vic__btns { padding: .6rem 0 .45rem; } }
 /* móvil apaisado: la fiesta a la izquierda; quién ha viajado, los premios y los botones, a la derecha */
 @container (max-height: 520px) and (min-width: 641px) {

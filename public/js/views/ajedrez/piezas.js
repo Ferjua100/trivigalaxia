@@ -54,7 +54,7 @@ export function takenEl(list, lead = 0) {
 export function personEl({ person, color, me = false, onFace = null, onClock = null }) {
   const side = color === 'w' ? 'blancas' : 'negras', called = me ? 'Tú' : person.name;
   const face = [avatarWithFrame(person.avatar, person.frame ?? null, { size: null }), h('i.aj-cara__color', { class: `es-${color}` }, piezaEl(`${color}K`, { title: false }))];
-  const cara = onFace ? h('button.aj-cara', { type: 'button', aria: { label: `${person.name}, con ${side}. Sus gestos` }, dataset: { act: 'persona' }, 'on:click': onFace }, face) : h('span.aj-cara', { aria: { hidden: 'true' } }, face);
+  const cara = onFace ? h('button.aj-cara', { type: 'button', aria: { label: `${person.name}, con ${side}. Sus emotes` }, dataset: { act: 'persona' }, 'on:click': onFace }, face) : h('span.aj-cara', { aria: { hidden: 'true' } }, face);
   cara.style.setProperty('--pc', SEAT_COLORS[person.seat] ?? '#fff');
   const name = h('span.aj-nombre', { class: { 'es-largo': called.length > 9 } }, h('b', called), h('small', side)), toca = h('span.aj-toca', me ? 'Te toca' : 'Le toca'), line = h('span.aj-persona__l'), clock = clockEl({ onClick: onClock });
   const el = h('div.aj-persona', { class: { 'es-yo': me }, role: 'group', aria: { label: `${called}, con ${side}` } }, cara, h('span.aj-persona__t', h('span.aj-quien', name, toca), line), clock.el);

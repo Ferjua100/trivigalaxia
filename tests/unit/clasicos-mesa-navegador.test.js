@@ -346,11 +346,14 @@ test('descansar, quedarse a solas, duda, gestos y no ver a alguien', O, async (t
   assert.match(await page.innerText('.cmp-solos'), /no está. ¿Le esperas\?[\s\S]*No se pierde nada/); await page.click('[data-act=esperar]'); assert.equal(await page.isVisible('.cmp-solos'), false);
   await ver('turno-ajeno'); await ver('a-solas'); await poner(page, alone); await page.click('[data-act=terminar]'); assert.equal((await did('finish')).length, 1);
   await ver('me-echan-mas4'); await page.click('[data-act=no]'); assert.deepEqual(await hecho(page), [{ type: 'doubt' }]);
-  await ver('turno-ajeno'); await page.click('.is-gesto'); await page.click('.cmp-gestos__f >> nth=0'); assert.deepEqual(await did('emote'), [['emote', 'phrase', '¡Hola!']]); assert.equal(await page.isVisible('.cmp-gestos'), false);
+  await ver('turno-ajeno'); await page.click('.is-gesto'); assert.equal(await page.locator('.cmp-gestos .emote-rueda .emote-b:visible').count(), 8); await page.click('.emote-rueda__c'); await page.click('.sala-tray__phrase >> nth=0'); assert.deepEqual(await did('emote'), [['emote', 'phrase', '¡Hola!']]); assert.equal(await page.isVisible('.cmp-gestos'), false);
   const leo = EXAMPLES['turno-ajeno'].people[1], show = () => page.evaluate((id) => window.muestra.mesa.emote({ from: id, kind: 'phrase', id: '¡Suerte!' }), leo.id);
   await show(); assert.equal(await page.locator('.cme__gesto').count(), 1); await page.evaluate(() => document.querySelector('.cme__gesto').remove());
   await page.click(`[data-person="${leo.id}"]`); await page.click('[data-act=silenciar]'); assert.deepEqual(await did('mute'), [['mute', leo.id, true]]); await show(); assert.equal(await page.locator('.cme__gesto').count(), 0);
-  await ver('calcula-otra'); await page.click('.is-gesto'); assert.equal(await page.locator('.cmp-gestos__f:visible').count(), 8, 'mientras alguien calcula salen también las frases'); assert.deepEqual(await page.locator('.cmp-gestos__e:visible').evaluateAll((all) => all.map((b) => [b.dataset.id, b.getAttribute('aria-disabled') === 'true']).filter(([, off]) => off).map(([id]) => id)), ['😄'], 'y solo se apaga la risa'); await page.keyboard.press('Escape'); assert.equal(await page.isVisible('.cmp-gestos'), false);
+  // con una rueda que lleva la risa y otro de los que pican
+  await page.route('**/api/emotes', (route) => route.fulfill({ json: { wheel: ['choca', 'risa', 'ostras', 'jaque', 'animo', 'uf', 'aplauso', 'encanta'] } })); await page.evaluate(async () => { (await import('/js/core/store.js')).store.set('me', { id: 7, settings: {} }); });
+  await ver('calcula-otra'); await page.click('.is-gesto'); await page.waitForSelector('.cmp-gestos .emote-b[data-em=risa]'); assert.deepEqual(await page.locator('.cmp-gestos .emote-b:visible').evaluateAll((all) => [all.length, ...all.filter((b) => b.getAttribute('aria-disabled') === 'true').map((b) => b.dataset.em)]), [8, 'risa', 'jaque'], 'y solo se apagan la risa y los que pican');
+  await page.click('.emote-rueda__c'); assert.equal(await page.locator('.sala-tray__phrase:visible').count(), 8, 'mientras alguien calcula salen también las frases'); await page.keyboard.press('Escape'); assert.equal(await page.isVisible('.cmp-gestos'), false);
   assert.deepEqual(page.fallos, []);
 });
 test('al acabar se ve la última carta, y luego avisa de que ya se puede pasar al final', O, async (t) => {

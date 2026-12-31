@@ -64,7 +64,7 @@ export function LobbyScreen(env) {
         card.key = key;
         card.el.classList.toggle('es-ausente', !p.connected); card.el.style.setProperty('--pc', SEAT_COLORS[p.seat % SEAT_COLORS.length]);
         mount(card.el, h('span.cla-silla__cara', avatarOf(p), RankBadge(p.level, { pin: true })), GuideBeside(p.guide, { class: 'cla-silla__guia' }), h('b', { class: { 'es-largo': p.name.length > 9 } }, p.name), h('small', !p.connected ? 'Volviendo…' : host ? 'Manda en la sala' : '¡Ya está aquí!'),
-          mine ? h('i.cla-tu', 'Tú') : null, you.host && !mine ? IconButton({ icon: 'cross', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cla-silla__x', dataset: { act: 'sacar' }, onClick: () => { kick(p); } }) : null);
+          mine ? h('i.cla-tu', 'Tú') : null, emotes.tap(p.id), you.host && !mine ? IconButton({ icon: 'cross', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cla-silla__x', dataset: { act: 'sacar' }, onClick: () => { kick(p); } }) : null);
       }
       if (fresh && now) { ctx.sfx.play('join'); bump(card.el); news.textContent = `${p.name} ha entrado.`; }
       if (list.children[i] !== card.el) list.insertBefore(card.el, list.children[i] ?? null);
@@ -133,7 +133,7 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- repartir ---------- */
-  const emotes = emoteBar(ctx, { anchor: (id) => cards.get(id)?.el.querySelector('.cla-silla__cara') });
+  const emotes = emoteBar(ctx, { anchor: (id) => cards.get(id)?.el.querySelector('.cla-silla__cara'), avoid: '.cla-silla__cara' });
   const hint = h('p.cla-pie__fino', { role: 'status' }), tipText = h('span'), tipBtn = Button({ label: '', size: 'sm', variant: 'info', dataset: { act: 'consejo' }, onClick: () => { const a = tables.room && advice(tables.room.config, tables.room.people.length); if (a) return tables.config(a.patch).then(() => saveConfig(tables.room.config)).catch(fail); return undefined; } });
   const tip = h('div.cla-consejo', { hidden: true }, tipText, tipBtn);
   const deal = Button({ label: '¡Repartir!', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'repartir' }, onClick: start });

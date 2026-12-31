@@ -45,7 +45,7 @@ export function LobbyScreen(env) {
       if (s.key !== key) {
         s.key = key; s.el.classList.toggle('es-ausente', !p.connected); s.el.style.setProperty('--pc', styled(p, i).color);
         mount(s.el, h('span.via-sitio__cara', faceOf(p, { i }), RankBadge(p.level, { pin: true }), GuideBeside(p.guide, { class: 'via-sitio__guia' })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : '¡Ya está aquí!'),
-          mine ? h('span.via-sitio__tu', 'Tú') : null,
+          mine ? h('span.via-sitio__tu', 'Tú') : null, emotes.tap(p.id),
           you.isHost && !mine ? IconButton({ icon: 'cruz', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'via-sitio__sacar', dataset: { act: 'sacar' }, onClick: () => kick(p) }) : null);
       }
       if (fresh && seats.size > 1) { ctx.sfx.play('join'); bump(s.el); }
@@ -88,7 +88,7 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- pie ---------- */
-  const emotes = EmoteBar(env, { variant: 'bar', anchor: (id) => seats.get(id)?.el.querySelector('.via-sitio__cara') });
+  const emotes = EmoteBar(env, { variant: 'bar', anchor: (id) => seats.get(id)?.el.querySelector('.via-sitio__cara'), avoid: '.via-letras, .via-sitio__cara' });
   const hint = h('p.via-pie__aviso', { role: 'status' }), action = h('div.via-pie__boton'), startBtn = Button({ label: '¡Despegar!', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'despegar' }, onClick: start });
   function paintFoot({ room, you }) {
     const here = room.players.filter((p) => p.connected).length, enough = here >= BOARD_MODE.minPlayers;

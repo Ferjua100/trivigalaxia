@@ -97,8 +97,9 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 
 ## 3. La rueda
 
-- **8 huecos** en círculo de 264 px en el móvil: cada botón mide 62 px y el dibujo 48. En el centro, «Frases». Se abre con el botón de hoy y se cierra al elegir, al tocar fuera o con Escape.
-- En las salas de espera, donde hoy hay una fila a la vista, los mismos ocho van en fila.
+- **8 huecos** en círculo de 264 px en el móvil: cada botón mide 62 px y el dibujo 48. En el centro, «Frases». Se abre con el botón de hoy y se cierra al elegir, al tocar fuera o con Escape, que devuelve el sitio al botón.
+- **En los portátiles, durante la partida, es una tira junto al botón**: el círculo tapaba una respuesta. En las ventanas de las mesas de Clásicos sigue siendo el círculo.
+- En las salas de espera, donde hoy hay una fila a la vista, los mismos ocho van en fila. En pantallas estrechas o con letra grande, detrás del botón.
 - De entrada lleva los ocho primeros de la tabla, uno por cada emoji de antes: nadie nota que le falte algo.
 - **En la rueda están quietos**, en su postura clave, dibujada a propósito para que se entienda a 48 px. Al pasar el ratón o el foco se mueve ese **y sale su nombre**: alguno, como «Hula-planeta», no se entiende solo con el dibujo.
 - El botón **recorta en redondo**: el dibujo es cuadrado y a «El bip-bop» le asoman las esquinas del suelo.
@@ -106,7 +107,7 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 - **La rueda no cambia durante la partida.** Los que pican se ven apagados los segundos en que no se pueden mandar (§8), sin decir por qué, y vuelven solos.
 - Teclado: flechas para girar y Enter para mandar. En voz: «Lucía manda: Lloro a mares». Los alumnos juegan en portátiles con panel táctil: nada que obligue a arrastrar ni a mantener pulsado.
 
-**Una rueda y una burbuja para todas las pantallas**: `public/js/ui/emotes.js` (CLIENT §9.4 ter). Antes había una en las salas y otra en cada mesa. Ahora cada mesa pone solo su ventana y sus colores (`look`).
+**Una rueda y una burbuja para todas las pantallas**: `public/js/ui/emotes.js` (CLIENT §9.4 ter). Antes había una en las salas y otra en cada mesa. Ahora cada mesa pone solo su ventana.
 
 ---
 
@@ -115,15 +116,17 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 - Burbuja de 130 px pegada a la cara de quien lo manda (110 en pantallas bajas). Está lo que diga `emoteMs(id)`, vueltas enteras de 2,8 a 5 segundos, y se va.
 - **Recorta la burbuja, con sus esquinas redondas, y no el dibujo**: la clase `em-burbuja`, en `emotes.css`. Si no, lo que se asoma un instante (la goma del lápiz, la cola de Brasa, un pompón) se ve cortado en línea recta antes de llegar al borde.
 - Uno por persona: si manda otro, sustituye al anterior. Y pocos a la vez en pantalla, aunque manden muchos (§10).
-- No tapa la mano de cartas, el tablero, la pregunta ni los botones, y no se puede tocar, salvo «¡Chócala!». Si no cabe junto a la cara, va al borde, con el nombre.
+- No tapa la mano de cartas, el tablero, la pregunta ni los botones, y no se puede tocar, salvo «¡Chócala!». Si no cabe junto a la cara, va al hueco libre más cercano, con el nombre; si no hay hueco, más pequeña y tumbada. Se aparta si cambia lo de debajo.
+- A la vez, cuatro como mucho (tres en pantallas pequeñas). Las demás se cuentan en la última: «y 12 más».
+- Si el dibujo no llega en 0,4 s, o no se conoce, sale el emoji de siempre.
 - **Para no cansar**: uno cada 3 s, el mismo no más de una vez cada 6 s, dentro del tope de hoy (5 cada 10 s, contando frases). Son de la cuenta: otra pestaña no los quita. El servidor perdona medio segundo, por la red, y el que no sale no gasta. El botón enseña la espera con un aro, que empieza cuando vuelve el propio; no hay mensaje de error.
-- **«No ver sus emotes»**: tocar a una persona, en cualquier sala (`room_mute`, `cw_mute`, `bd_mute` y, en Clásicos, `tb_mute`). La otra persona no se entera. **Dura un día**, aunque se salga, se entre en otra sala o el juego se actualice a mitad de partida, o hasta que se quite. Es por cuenta; con invitados de clase, por su navegador, así que salir y volver a entrar no lo quita.
+- **«No ver los emotes de…»**: tocar a una persona, en cualquier sala (`room_mute`, `cw_mute`, `bd_mute` y, en Clásicos, `tb_mute`). La otra persona no se entera. **Dura un día**, aunque se salga, se entre en otra sala o el juego se actualice a mitad de partida, o hasta que se quite. Es por cuenta; con invitados de clase, por su navegador, así que salir y volver a entrar no lo quita.
 
 ---
 
 ## 5. Chocar entre dos
 
-«¡Choca esos cinco!» enseña en la burbuja de los demás un botón grande, **«¡Chócala!»**. Quien lo toca contesta, **aunque no tenga ese emote**. Hay 12 s. Los dos personajes saltan y chocan con un estallido (dibujado: `chocados`), en el centro y con los dos nombres debajo; en mitad de un turno, pequeño y entre las dos caras.
+«¡Choca esos cinco!» enseña en la burbuja de los demás un botón grande, **«¡Chócala!»**. Quien lo toca contesta, **aunque no tenga ese emote**. Hay 12 s, y el botón se va un poco antes para que nadie llegue tarde. Los dos personajes saltan y chocan con un estallido (dibujado: `chocados`), en el centro y con los dos nombres debajo; en mitad de un turno, pequeño y entre las dos caras.
 
 Pueden contestar varias personas, una vez cada una. **En pantalla sale un solo choque** y los demás se suman debajo («Vega y 26 más»): en una clase de 28, si no, serían 27 seguidos. El 👍 de una pestaña antigua es un 👍 y nada más: no levanta la mano.
 
@@ -150,7 +153,7 @@ Si nadie contesta, el dibujo termina contento y ya está: ni «te han ignorado»
 ## 7. Movimiento, sonido y ajustes
 
 - **«Menos movimiento»** (el ajuste o el del sistema): la postura quieta, sin rebote, 2,5 s. Se entiende igual.
-- **Sonido**: de 0,2 a 0,5 s, de dos a cuatro notas con el motor que ya hay (`audio/sfx.js`, sin archivos). Quien recibe lo oye a la mitad, y como mucho uno cada 2 s. Nunca en la sala de clase, en preguntas con sonido ni mientras el juego lee en voz alta.
+- **Sonido**: de 0,2 a 0,5 s, de dos a cuatro notas con el motor que ya hay (`audio/sfx.js`, sin archivos). Cada emote tiene las suyas (`EMOTE_TUNES`). Quien recibe lo oye a la mitad, y como mucho uno cada 2 s. Nunca en la sala de clase, en preguntas con sonido ni mientras el juego lee en voz alta.
 - **Ajustes, «Emotes de los demás»**: Moviéndose · Quietos · No verlos. Y «Sonido de los emotes».
 - **Panel del profe**: «Emotes y frases en las partidas», encendido de fábrica. En las salas de clase siguen apagados, como ahora (`config.emotes`). Los del chat del clan van con el chat.
 

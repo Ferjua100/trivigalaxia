@@ -194,14 +194,14 @@ export function abrirAyuda({ v, sound, onSound, tiles, onTiles, draws, onDraws, 
   return m;
 }
 
-/** Los gestos: dibujando, solo ánimos (lo dice `moment`). Debajo, de quién no se quieren ver. */
+/** Los emotes: dibujando, solo ánimos (lo dice `moment`). Debajo, de quién no se quieren ver. */
 export function gestosEl({ moment, now, people, muted, emote, onMute }) {
-  const wheel = EmoteWheel({ variant: 'panel', look: 'dibuja', moment, now, ...tableSends(emote) });
-  const el = h('div.dib-gestos', { role: 'dialog', aria: { label: moment.solo ? 'Dar ánimos' : 'Gestos y frases' }, tabindex: '-1' }, wheel,
-    people.length ? h('div.dib-gestos__q', h('small', 'No ver los gestos de…'), h('span', people.map((p) => { const b = h('button', { type: 'button', aria: { pressed: String(muted.has(p.id)), label: `No ver los gestos de ${p.name}` }, 'on:click': () => { const on = !muted.has(p.id); onMute(p, on); b.setAttribute('aria-pressed', String(on)); } }, caraEl(p), h('b', p.name)); return b; }))) : null);
+  const wheel = EmoteWheel({ variant: 'panel', moment, now, ...tableSends(emote) });
+  const el = h('div.dib-gestos', { role: 'dialog', aria: { label: moment.solo ? 'Dar ánimos' : 'Emotes y frases' }, tabindex: '-1' }, wheel,
+    people.length ? h('div.dib-gestos__q', h('small', 'No ver los emotes de…'), h('span', people.map((p) => { const b = h('button', { type: 'button', aria: { pressed: String(muted.has(p.id)), label: `No ver los emotes de ${p.name}` }, 'on:click': () => { const on = !muted.has(p.id); onMute(p, on); b.setAttribute('aria-pressed', String(on)); } }, caraEl(p), h('b', p.name)); return b; }))) : null);
   return Object.assign(el, { update: (next) => wheel.update({ moment: next }), destroy() { wheel.destroy(); el.remove(); } });
 }
-/** Lo que manda otra persona: su cara y el gesto, arriba, en el hueco de la cabecera. */
+/** Lo que manda otra persona: su cara y el emoji o la frase, arriba, en el hueco de la cabecera. */
 export const globoEl = (p, text, kind) => h('span.dib-globo', { class: kind === 'phrase' ? 'es-frase' : '', role: 'img', aria: { label: `${p.name}: ${text}` } }, caraEl(p), kind === 'phrase' ? h('b', text) : h('span.emoji', text));
 
 /** Las materias de las palabras de clase, como en content/dibuja/clase.json: de ahí a la pantalla solo llega su `id`. */

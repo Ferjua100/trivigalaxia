@@ -27,7 +27,7 @@ export function createPanels(layer, { back = () => {} } = {}) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   layer.addEventListener('click', (e) => { if (e.target === layer) now?.cancel?.(); });
-  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; now.cancel(); } }, { base: true });
+  const off = keys.bind({ Escape: () => { if (!now?.cancel) return false; const { cancel, from } = now; cancel(); from?.focus({ preventScroll: true }); } }, { base: true });
   return {
     get key() { return key; },
     get open() { return now !== null; },
@@ -135,13 +135,13 @@ export function roundPanel({ room, bar }) {
   return { el, focus: el };
 }
 
-/* ───────── gestos ───────── */
+/* ───────── emotes ───────── */
 /** @param {{ moment?: object, now: () => number, emote: (kind: string, id: string, more?: object) => void }} o  moment: `you.moment` · now: la hora del servidor */
 export function gesturePanel({ moment, now, emote }) {
-  const wheel = EmoteWheel({ variant: 'panel', look: 'cartas', moment, now, ...tableSends(emote) });
-  return { el: panel('cmp-gestos', 'Gestos y frases', wheel), focus: wheel.querySelector('button'), update: (room) => wheel.update({ moment: room.you.moment }), destroy: () => wheel.destroy() };
+  const wheel = EmoteWheel({ variant: 'panel', moment, now, ...tableSends(emote) });
+  return { el: panel('cmp-gestos', 'Emotes y frases', wheel), focus: wheel.querySelector('button'), update: (room) => wheel.update({ moment: room.you.moment }), destroy: () => wheel.destroy() };
 }
 export function mutePanel({ person, muted, onMute }) {
   return panel('cmp-persona', person.name, face(person, 'is-grande'), h('h2', person.name), person.level ? h('p', `Nivel ${person.level}`) : null,
-    Button({ label: muted ? `Volver a ver los gestos de ${person.name}` : `No ver los gestos de ${person.name}`, icon: muted ? 'sound' : 'mute', variant: 'secondary', block: true, onClick: onMute, attrs: { 'data-act': 'silenciar' } }));
+    Button({ label: muted ? `Volver a ver los emotes de ${person.name}` : `No ver los emotes de ${person.name}`, icon: muted ? 'sound' : 'mute', variant: 'secondary', block: true, onClick: onMute, attrs: { 'data-act': 'silenciar' } }));
 }

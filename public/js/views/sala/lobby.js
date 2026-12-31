@@ -76,7 +76,7 @@ function PrivateLobby(env) {
     const sub = h('span.sala-seat__sub');
     const tags = h('span.sala-seat__tags');
     const menu = h('span.sala-seat__menu');
-    el.append(avatar, h('span.sala-seat__who', name, sub), tags, menu);
+    el.append(avatar, h('span.sala-seat__who', name, sub), tags, emotes.tap(p.id), menu);
     return { el, avatar, name, sub, tags, menu, key: '' };
   }
   function paintSeat(s, p, you) {
@@ -140,6 +140,7 @@ function PrivateLobby(env) {
       content: h('p.t-dim.t-center', p.connected === false ? 'Se le ha ido la conexión. Si vuelve pronto, recupera su sitio.' : '¿Qué quieres hacer?'),
       actions: [
         p.connected !== false ? Button({ label: 'Pasar el mando', icon: 'corona', variant: 'secondary', block: true, dataset: { act: 'dar-mando' }, onClick: () => m.close('host') }) : null,
+        emotes.muteButton(id, () => m.close()),
         Button({ label: 'Sacar de la sala', icon: 'salir', variant: 'danger', block: true, dataset: { act: 'expulsar' }, onClick: () => m.close('kick') }),
       ].filter(Boolean),
     });
@@ -354,7 +355,7 @@ function PrivateLobby(env) {
   }
 
   /* ---------- pie: emotes y botón principal ---------- */
-  const emotes = roomTray(rc, { anchor: (id) => seats.get(id)?.avatar }), tray = emotes.el;
+  const emotes = roomTray(rc, { anchor: (id) => seats.get(id)?.avatar, avoid: '.sala-code, .sala-seat[data-id] .sala-seat__avatar' }), tray = emotes.el;
   const status = h('p.sala-foot__status', { role: 'status', aria: { live: 'polite' } });
   const readyBtn = Button({ label: '¡Ya estoy!', icon: 'check', size: 'lg', variant: 'success', sound: 'clickBig', class: 'sala-foot__main', dataset: { act: 'listo' },
     onClick: async () => { try { await rc.setReady(!rc.room?.players.find((p) => p.id === rc.you?.id)?.ready); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } } });
@@ -437,7 +438,7 @@ function ClassLobby(env) {
   const mates = h('ul.sala-class__mates', { aria: { label: 'Compañeros que ya han entrado' } });
   const matesCount = h('p.sala-class__count', { role: 'status' });
   const teacher = h('p.sala-class__teacher');
-  const emotes = roomTray(rc, { anchor: (id) => (id === rc.you?.id ? meBox : shown.get(id)?.firstChild), sound: false }), tray = emotes.el;
+  const emotes = roomTray(rc, { anchor: (id) => (id === rc.you?.id ? meBox : shown.get(id)?.firstChild), quiet: () => true }), tray = emotes.el;
   const top = h('header.sala-top',
     IconButton({ icon: 'salir', label: 'Salir de la clase', round: true, size: 'sm', variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() }),
     h('h1.sala-top__title', icon('clase', { size: 30 }), h('span', 'Modo clase')),
@@ -465,7 +466,7 @@ function ClassLobby(env) {
     others.slice(0, MAX).forEach((p) => {
       let node = shown.get(p.id);
       if (!node) {
-        node = h('li.sala-class__mate', { dataset: { id: p.id } }, h('span.sala-class__mate-avatar', seatAvatar(p, 44), RankBadge(p.level, { pin: true })), h('span.sala-class__mate-name', p.name));
+        node = h('li.sala-class__mate', { dataset: { id: p.id } }, h('span.sala-class__mate-avatar', seatAvatar(p, 44), RankBadge(p.level, { pin: true })), h('span.sala-class__mate-name', p.name), emotes.tap(p.id));
         shown.set(p.id, node); mates.insertBefore(node, mates.querySelector('.sala-class__more'));
         if (said) { ctx.sfx.play('join'); fx.popIn(node); }
       }

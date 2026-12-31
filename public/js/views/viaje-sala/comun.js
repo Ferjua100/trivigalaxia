@@ -5,7 +5,7 @@
 //   styled(player, i)                 el jugador con lo que piden las piezas del tablero: { …player, color, shape }
 //   enterError(ctx, error, go)        el aviso que toca, o le lleva a la sala en la que ya está
 //   Clock({ label, urgent, soon })    barra y segundos de una fase → { el, set({ endsAt, ms } | null), destroy() }
-//   EmoteBar(env, { variant, anchor }) gestos y frases (no hay chat) → { el, show(msg), destroy() }
+//   EmoteBar(env, { variant, anchor, avoid }) emotes y frases (no hay chat): la rueda y las burbujas de ui/emotes.js
 //   openInvite(env)                   ventana con los amigos conectados
 import { h, mount, listText, reducedMotion } from '/js/core/dom.js';
 import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';
@@ -74,13 +74,14 @@ export function Clock({ label = 'Tiempo', urgent = null, soon = null } = {}) {
   return api;
 }
 
-export const EmoteBar = ({ br }, { variant = 'compact', anchor } = {}) => roomEmotes({
+export const EmoteBar = ({ br }, { variant = 'compact', ...o } = {}) => roomEmotes({
   get you() { return br.you; },
   people: () => br.room?.players ?? [],
-  emote: ({ viejo, id }) => br.emote('emote', viejo, id && { em: id }),
+  emote: ({ viejo, id, to }) => br.emote('emote', viejo, id && { em: id, ...(to && { to }) }),
   phrase: (i) => br.emote('phrase', i),
+  mute: br.mute,
   on: (fn) => br.on('room', fn),
-}, { variant, anchor });
+}, { variant, faceOf: (p) => faceOf(p), ...o });
 
 /* ---------- invitar ---------- */
 const inviteError = (e, name) => ({

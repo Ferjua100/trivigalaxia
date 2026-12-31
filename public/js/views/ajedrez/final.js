@@ -76,7 +76,7 @@ export function ChessFinal(env, { live = false } = {}) {
   const recap = moves ? h('section.cla-panel.fi-repaso', site, h('div.fi-t', h('h2', seat === null ? 'La partida' : 'Tu partida'), good.length ? h('ul', good.map((x) => h('li', h('span', { aria: { hidden: 'true' } }, piezaEl(x.piece, { title: false })), h('b', x.text)))) : h('p.cla-fino', 'Se puede ver paso a paso.')), h('div.fi-b', see)) : null;
 
   /* ---------- ¡Otra! ---------- */
-  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => el.querySelector(`.cla-podio, [data-id="${id}"]`) });
+  const status = h('p.cla-final__estado', { role: 'status' }), emotes = emoteBar(ctx, { variant: 'compact', anchor: (id) => (final.winners.some((s) => person(s)?.id === id) ? podium : null), avoid: '.cla-final h1, .fi-tab, .cla-premio__dice' });
   // En una mesa de torneo (`room.batch`, docs/TORNEO-AJEDREZ.md §7.1) no hay «¡Otra!»: en su sitio va lo que ha sacado («+1 punto»; con el cuadro hecho, `env.batch.wins`: «3 partidas
   // ganadas») y se sigue con el torneo (`env.batch.go`, o salir). env.batch: { wins?: number, go?: () => void }
   const batch = first.batch ? env.batch ?? {} : null, got = !batch ? '' : Number.isInteger(batch.wins) ? `${batch.wins} ${batch.wins === 1 ? 'partida ganada' : 'partidas ganadas'}` : won ? '+1 punto' : draw ? '+½ punto' : '';

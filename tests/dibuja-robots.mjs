@@ -277,7 +277,7 @@ async function many() {
 /** Mesas de todas las maneras a la vez, muy deprisa, hasta que salen todas las situaciones. */
 async function examples(file) {
   const speed = 20, found = {}, { srv, teacher, people, group } = await openClass({ people: 41, speed, timings: { finishedMs: 60_000 } });
-  const note = (p, m) => { const name = m.t === S2C.room ? situation(m) : m.t === S2C.called ? 'tu mesa' : null; if (name && (!(name in found) || (m.phase === 'lobby' && m.people.length > found[name].people.length))) found[name] = m; };
+  const note = (p, m) => { const name = m.t === S2C.room ? situation(m) : m.t === S2C.called ? 'tu mesa' : null; if (name && (!(name in found) || (m.phase === 'lobby' && m.people.length > found[name].people.length) || (m.phase === 'finished' && m.you.seat === 0 && found[name].you.seat))) found[name] = m; };     // los finales, a ser posible, los de quien se sienta en el primer sitio: con ese cuentan las pruebas de la pantalla
   const robots = []; for (const p of people) robots.push(createRobot(srv, await srv.connect(p), { speed, note }));
   await srv.connect(teacher);
   const order = (data) => teacher.ws.send({ t: C2S.classDo, rid: rid(), group, ...data }), look = () => teacher.ws.send({ t: C2S.class, rid: rid(), group }), ids = (a, b) => people.slice(a, b).map((p) => p.id);
@@ -294,7 +294,8 @@ async function examples(file) {
   await sleep(1500); order({ do: 'start' }); send(host, C2S.start, {});
   await sleep(3000); order({ do: 'pause' }); await sleep(500); look(); await sleep(200); order({ do: 'resume' });
   const ends = () => Object.keys(found).filter((x) => x.startsWith('final')).length;
-  for (let waited = 0; waited < 60_000 && ends() < 5; waited += 200) await sleep(200);
+  const rare = ['draw · por equipos, en voz alta · dibujo yo', 'draw · por equipos, en voz alta · miro', 'draw · por equipos, en voz alta · he dicho que la tienen'];      // en voz alta hay una sola mesa: puede hacer falta otra partida
+  for (let waited = 0; waited < 120_000 && !(ends() >= 5 && rare.every((x) => x in found)); waited += 200) await sleep(200);
   order({ do: 'bell' }); for (let waited = 0; waited < 15_000 && ends() < 7; waited += 200) await sleep(200);
   order({ do: 'more', code: own });                                             // «Ir acabando» deja la mesa en la galería: que jueguen otra
   for (let waited = 0; waited < 30_000 && !(host.m?.phase === 'playing' && host.m.state.phase === 'draw'); waited += 100) await sleep(100);

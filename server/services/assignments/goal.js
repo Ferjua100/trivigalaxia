@@ -50,6 +50,7 @@ export function createGoal(ctx) {
       // Cuántos lleva esta semana lo guarda cada cual: borrar los deberes no hace que se cobren más
       const saved = users.getData(userId, REASON, null), { count } = saved?.week >= week ? saved : { count: 0 }, pays = count < ASSIGNMENTS.goalCoinsPerWeek;
       sql.paid.run({ at: pays ? now : 0, assignmentId, userId });
+      ctx.services.emotes?.earned(userId, 'globo');        // aunque esta semana ya no haya más monedas
       if (!pays) continue;
       users.setData(userId, REASON, { week: saved?.week >= week ? saved.week : week, count: count + 1 });
       ctx.services.rewards.grant(userId, { coins: ASSIGNMENTS.goalCoins }, { reason: REASON }); // no es dinero de jugar: no gasta el tope del día

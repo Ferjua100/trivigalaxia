@@ -222,6 +222,7 @@ function fillEveryTable(srv, user, friend) {
   services.rewards.grant(user.id, { coins: 50, packs: ['gamma'], items: [{ kind: 'avatar', id: 'rayo' }], powerups: { skip: 1 } }, { reason: 'test' });
   services.inventory.addChest(user.id, 'wood', 'test');
   services.guides.grant(user.id, 'olmo', 'maps');
+  srv.services.emotes.grant(user.id, 'risa', 'logro');
   // los clásicos, con una operación fallada y una partida de dos (docs/CLASICOS.md §8)
   services.classics.noteCalc(user.id, { skill: 'tablas', key: '7x8', fact: '7x8', level: 3, op: { kind: 'tablas', skill: 'tablas', a: 7, b: 8, text: '7 × 8', result: 56, key: '7x8', n: 6 }, ok: false, late: false, ms: 900 });
   services.classics.saveTrack(user.id, { base: 3, level: 3, step: 2 });

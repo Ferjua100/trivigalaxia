@@ -14,6 +14,7 @@ import { normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
 import { DUEL, applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, modeOf, parseGuestName, rtError } from './config.js';
+import { reaches } from './emotes.js';
 import { activePlayers, isPlaying, roomSummary, roomView, snapshotFor } from './views.js';
 import { createEngine, questionsIn } from './engine.js';
 import { createResults } from './results.js';
@@ -160,9 +161,9 @@ export function createHub(ctx) {
 
   /** Envía un mensaje corto a todos los de la sala. */
   hub.broadcast = (room, msg) => ctx.gateway.broadcast(hub.connectedMembers(room).map((member) => member.conn), msg);
-  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
+  /** Un emote o una frase de `from`: no le sale a quien no quiere ver los suyos. Quien lo manda no lo nota. */
   hub.broadcastFrom = (room, from, msg) => ctx.gateway.broadcast(hub.connectedMembers(room)
-    .filter((member) => !from || !member.userId || !ctx.services.crosswordMessages?.isQuiet(from, member.userId)).map((member) => member.conn), msg);
+    .filter((member) => reaches(ctx, member, from, room.players.get(msg.with))).map((member) => member.conn), msg);
 
   /** Preguntas de las partidas en marcha (services/images.js y sounds.js: sus fotos y sonidos no se pueden borrar todavía). */
   hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []).flatMap(questionsIn);
@@ -201,7 +202,7 @@ export function createHub(ctx) {
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
       paused: null, timer: null, idleTimer: null, idleEndsAt: null, lingerTimer: null, soonTimer: null, preload: [], preloadSounds: [],
-      match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
+      match: null, results: null, ended: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
       // Solo en las recuperadas tras un reinicio (restart.js): la espera a los que vuelven, hasta cuándo se les guarda el sitio y,
       // mientras no vuelva nadie, cuándo se apagó el servidor.
       restart: null, seatsUntil: 0, savedAt: null,
@@ -257,6 +258,7 @@ export function createHub(ctx) {
       conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ownerKey: null, // invitados: de quién era este sitio (takeSeatBack)
+      muted: ctx.services.emotes.hiddenFrom(key),
       ...hub.engine.freshStats(),
     };
     room.players.set(player.id, player);

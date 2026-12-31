@@ -75,7 +75,7 @@ Los números de línea son los de la rama `dibuja`. Si algún trozo no entra, se
 | `tests/mesas-kit.js:89, :97` | `extras`, para probar un juego sin lo suyo |
 | `tests/unit/clasicos-contrato.test.js:21, :34`, `clasicos-portal.test.js:102`, `clasicos-portal-navegador.test.js:117, :124`, `integration/clasicos-profe.test.js:92` | leen también este documento; la versión 3; un juego más en la lista, y uno menos en «Próximamente» |
 
-**Quien junte otra rama que toque las mesas** (la de los gestos nuevos cambia `emote` en `classics.js`, `hub.js`, `views.js` y `games.js`): los dos cambios se quieren. La regla que hay que conservar es la de `mute` (§2.2).
+La rama de los emotes ya está junta: lo de `mute` (§2.2) vale igual para los dibujos animados, los emojis y las frases.
 
 ### 2.2 Lo de este juego que no es una regla (`EXTRAS.draw`, en `draw-extras.js`)
 
@@ -91,7 +91,7 @@ Todo es opcional: el juego que no lo tiene sigue como siempre.
 | `info(hub, mesa, quién, info)` | al preguntar por un código | a quien no es de la clase, solo `closed: 'other_class'` o `'login'` |
 | `seat`, `given` | al empezar | curso, cómo contesta, si dibuja, su equipo; y las tarjetas |
 | `move(hub, mesa, persona, jugada)` | antes de cada jugada | juzga el intento: lo decide **el servidor**; uno por segundo |
-| `mute(hub, mesa, persona, gesto)` | antes de cada gesto | quien dibuja o sabe la palabra (la ha visto, la ha acertado o la ha pillado en secreto), ninguno; mirando la tarjeta, dibujando, al enseñar y en la galería, solo los amables |
+| `mute(hub, mesa, persona)` → `{ solo, why }` o `null` | antes de cada emote o frase, y en cada `tb_room` (`you.moment.solo`, docs/EMOTES.md §8) | quien dibuja o sabe la palabra (la ha visto, la ha acertado o la ha pillado en secreto), ninguno (`'nada'`); mirando la tarjeta, dibujando, al enseñar, en la galería y en el final, solo los amables (`'animos'`) |
 | `me`, `tell` | `tb_me`, `tb_tell` | lo que cada cual elige en la espera; avisar |
 | `person`, `room` | en cada `tb_room` | el equipo en la espera; `draw` (§4.4) |
 | `ended` | al acabar | la cuenta de palabras de la clase, sin nombres |

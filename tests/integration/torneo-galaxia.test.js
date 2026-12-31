@@ -57,7 +57,7 @@ const marksOf = (room) => Object.fromEntries(viewIn(room).teams.map(({ cup, mark
 
 // ───────── la forma de los mensajes ─────────
 
-const BY_ID = new Set(['seats', 'marks', 'lights', 'texts', 'how']), ANY = new Set(['events', 'wallet', 'question', 'correctAnswer', 'answer', 'arg']);
+const BY_ID = new Set(['seats', 'marks', 'lights', 'texts', 'how']), ANY = new Set(['events', 'wallet', 'question', 'correctAnswer', 'answer', 'arg', 'moment']);      // `you.moment` solo lleva lo que pasa: se mira aparte
 /** Los mismos campos que el ejemplo, ni uno más ni uno menos; de una lista, los de cada elemento. */
 function sameShape(real, example, at) {
   if (Array.isArray(example)) { if (Array.isArray(real) && example.length) real.forEach((one, i) => sameShape(one, example[Math.min(i, example.length - 1)], `${at}[${i}]`)); return; }
@@ -131,7 +131,7 @@ test('cada mensaje de verdad tiene los mismos campos que su ejemplo', async (t) 
       if (msg.t === S2C.state && role && ['lobby', 'recap'].includes(msg.tour.phase)) check(`barra ${msg.tour.phase}`, msg, msg.tour.phase === 'lobby' ? states.lobby : bar.on);
       if (msg.t === S2C.state && !role && msg.tour.phase === 'finished' && msg.you.prizes) check(msg.you.prizes.galaxy ? 'premios del equipo' : 'premios', msg, msg.you.prizes.galaxy ? (msg.you.prizes.galaxy.lead ? states.lead : states.crew) : { ...states.crew, you: { ...states.crew.you, prizes: (({ galaxy: _none, ...rest }) => rest)(states.crew.you.prizes) } });
       if (msg.t === S2C.watch && msg.room.duel.id === 'cg') check(`pizarra ${msg.room.phase}`, msg, msg.room.phase === 'reveal' ? watch : { ...watch, room: { ...watch.room, round: msg.room.round && rooms.crew.room.round } });
-      if (msg.t === 'room' && msg.room.duel.id === 'cg') { const { phase, duel } = msg.room, lead = duel.teams.some((team) => team.lead === msg.you.id); check(`sala ${phase}`, msg, phase === 'countdown' ? rooms.countdown : phase === 'reveal' ? rooms.reveal : phase === 'finished' ? rooms.over : duel.tie ? (lead ? rooms.tie : rooms['tie-watch']) : lead ? rooms.lead : rooms.crew); }
+      if (msg.t === 'room' && msg.room.duel.id === 'cg') { const { phase, duel } = msg.room, lead = duel.teams.some((team) => team.lead === msg.you.id); assert.deepEqual(msg.you.moment, ['reveal', 'scoreboard'].includes(phase) ? { calma: true } : {}, `${phase}: aciertan todos, y su rueda dice lo mismo que si no`); check(`sala ${phase}`, msg, phase === 'countdown' ? rooms.countdown : phase === 'reveal' ? rooms.reveal : phase === 'finished' ? rooms.over : duel.tie ? (lead ? rooms.tie : rooms['tie-watch']) : lead ? rooms.lead : rooms.crew); }
     }
   }
   for (const name of ['player teams', 'player galaxy', 'host teams', 'host galaxy', 'host galaxia', 'barra lobby', 'barra recap', 'premios', 'premios del equipo', 'sala countdown', 'sala question', 'sala reveal', 'sala finished', 'pizarra question', 'pizarra reveal', 'pizarra finished']) assert.ok(seen.has(name), `se ha visto «${name}»: ${[...seen]}`);

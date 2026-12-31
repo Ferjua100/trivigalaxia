@@ -58,11 +58,14 @@ export default function createChestsService(ctx) {
       // A quien juega a los crucigramas, además alguna ayuda (docs/CRUCIGRAMAS.md §6.12). Se sortea al final: lo de siempre no cambia.
       const helps = crosswordHelps?.fromChest(userId, chest, rng);
       for (const [id, qty] of Object.entries(helps ?? {})) contents.push({ type: 'help', id, qty, name: HELPS[id].name });
+      // Y después, a veces, un emote que le falte (docs/EMOTES.md §6): con los mismos dados, cuando ya ha salido todo lo demás.
+      const emote = ctx.services.emotes?.fromChest(userId, chest, rng);
+      if (emote) contents.push({ type: 'emote', id: emote.id, name: emote.name, rarity: emote.rarity });
       const fromEvent = events.emit('chest_opened', userId, { chestId: chest.type, type: chest.type });
       return {
         chest: { id: chest.id, type: chest.type, name: CHESTS[chest.type].name, icon: CHESTS[chest.type].icon },
         contents: contents.map(describeContent),
-        rewards: mergeRewards(granted, helps && { helps }, fromEvent),
+        rewards: mergeRewards(granted, helps && { helps }, emote && { emotes: [emote.id] }, fromEvent),
         wallet: users.getWallet(userId),
       };
     });

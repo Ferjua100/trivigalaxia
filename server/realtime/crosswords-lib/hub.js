@@ -9,6 +9,7 @@ import { CROSSWORD_ONLINE } from '../../../shared/crosswords.js';
 import { errors } from '../../lib/errors.js';
 import { createRng } from '../../lib/rng.js';
 import { rtError } from '../lib/config.js';
+import { reaches } from '../lib/emotes.js';
 import { newCode, releaseElsewhere } from '../lib/shared-seats.js';
 import { createEngine } from './engine.js';
 import { createInvites } from './invites.js';
@@ -75,8 +76,8 @@ export function createHub(ctx) {
     for (const member of activePlayers(room)) hub.send(member.conn, snapshotFor(ctx, room, member, shared));
   };
   hub.broadcast = (room, msg) => { for (const member of activePlayers(room)) hub.send(member.conn, msg); };
-  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
-  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (!ctx.services.crosswordMessages?.isQuiet(from, member.userId)) hub.send(member.conn, msg); };
+  /** Un emote o una frase de `from`: no le sale a quien no quiere ver los suyos. Quien lo manda no lo nota. */
+  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (reaches(ctx, member, from, room.players.get(msg.with))) hub.send(member.conn, msg); };
 
   // ───────── permisos ─────────
 
@@ -90,7 +91,7 @@ export function createHub(ctx) {
 
   /** Una sala vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, mode, level, quick = false, hostKey = null }) => ({
-    code, mode, level, quick, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), used: [], match: null,
+    code, mode, level, quick, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), used: [], match: null, ended: null, hurt: {},
     timers: new Set(), timer: null, activityAt: ctx.now(), closed: false,
     // solo en las recuperadas tras una actualización (restart.js)
     restart: null, seatsUntil: 0, savedAt: null, leftMs: null,
@@ -106,7 +107,7 @@ export function createHub(ctx) {
     const player = {
       id: `p${number}`, number, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, level: levelFromXp(user.xp).level,
       clues: hub.engine.cluesOf(user), conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null, ready: false, left: false,
-      board: null, finishedAt: null, rowAt: null, focus: 0, prize: null,
+      board: null, finishedAt: null, rowAt: null, focus: 0, prize: null, muted: ctx.services.emotes.hiddenFrom(key),
     };
     room.players.set(player.id, player);
     hub.seats.set(key, { room, member: player });

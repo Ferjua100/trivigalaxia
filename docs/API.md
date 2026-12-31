@@ -44,6 +44,8 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 26 | [Modo torneo](#26-modo-torneo-apitournaments-y-websocket) | `GET /api/tournaments/options`, `mine`; mensajes `to_…` |
 | 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; `/api/draw` («Dibuja y adivina»); mensajes `tb_…` |
 | 28 | [Avisos de preguntas](#28-avisos-de-preguntas-apiquestion-reports-y-apiteacherquestions) | `POST /api/question-reports`; `/api/teacher/questions`: lista, editar, apagar, volver a la original y «Está bien» |
+| 29 | [Torneo de ajedrez](#29-torneo-de-ajedrez-apichess-tournaments-y-websocket) | `/api/chess-tournaments`: `mine`, `group/:id`, ver, cambiar y borrar; mensajes `ct_…` |
+| 30 | [Emotes](#30-emotes-apiemotes) | `GET /api/emotes`, `wheel`, `seen`; se compran por `/api/shop/buy`; mandarlos en una sala, §20.2.9 |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -163,7 +165,7 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
 ### G. Tienda, colección y cofres (§5, §6)
 
 - Tienda: `GET /api/shop` (todo el catálogo con `state`, `price`, `canAfford`, `howTo`, y la
-  oferta del día) → `POST /api/shop/buy` `{ kind: "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest", id, qty? }`
+  oferta del día) → `POST /api/shop/buy` `{ kind: "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest"|"guide"|"emote", id, qty? }`
   → `purchase`, `rewards`, `wallet`.
 - Colección: `GET /api/inventory` → `POST /api/inventory/equip` `{ kind, id }`.
 - Cofres: `inventory.chests[]` → `POST /api/inventory/chests/:id/open` → `contents` (para la
@@ -321,6 +323,7 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 | `achievements` | logros conseguidos `{ id, name, icon, tier }` (ver §9) |
 | `missions` | misiones completadas `{ id, ... }` (ver §8) |
 | `guides` | solo aparece si ha conseguido alguno: `["olmo"]` (§24). Una respuesta guardada puede repetirlo: lo que falta por celebrar lo dice `notices.guides` |
+| `emotes` | igual, con los emotes: `["risa"]` (§30). Lo que falta por celebrar lo dice `notices.emotes` |
 | `coinsCapped` | solo aparece (`true`) si el tope diario de monedas por partidas recortó el premio |
 
 ### 0.3 El objeto `wallet`
@@ -700,7 +703,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[],"levelNews":null},
- "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false,"messagesOn":false},
+ "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false,"emotesOff":false,"messagesOn":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -748,6 +751,7 @@ claves**:
 | `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess", "draw"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 | `questionReports` | `null` o número | preguntas que tiene por mirar quien es de profe (avisadas, o que el juego trae cambiadas después de que las tocara); a los alumnos, siempre `null` (§28) | editarla, apagarla, «Está bien» o «Vale» |
+| `emotes` | `null` u objeto | lo mismo con los emotes: `{ "ids": ["risa", "globo"], "before": true }` (§30). Si al publicarlos ya tenía veinte ganados, vienen juntos: **una** ventana | `POST /api/emotes/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -786,6 +790,8 @@ Cuerpo (todas las claves opcionales):
 | `sfxVolume`, `musicVolume` | entero 0–100 | `80`, `50` |
 | `voice` | booleano | `false` (leer preguntas en voz alta) |
 | `questionSounds` | booleano | `true` (que le salgan preguntas con sonido, §0.6) |
+| `emotes` | `"move"`, `"still"` o `"off"` | `"move"` («Emotes de los demás»: moviéndose, quietos o no verlos. Lo aplica la pantalla; el servidor los manda igual) |
+| `emoteSounds` | booleano | `true` («Sonido de los emotes») |
 | `reduceMotion` | booleano | `false` |
 | `dyslexiaFont` | booleano | `false` |
 | `highContrast` | booleano | `false` |
@@ -995,7 +1001,8 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
 | `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres. Los doce marcos de los gigantes (`obtain: { type: "giant", value: "pirata" }`, `howTo` «Completa el gigante de la isla pirata.»), igual, y sin `progress`; el de un mapa cuyo gigante no está todavía en el servidor no sale, salvo a quien ya lo tenga |
 | `guides[]` | los guías que se venden (Tuerca), con la forma de `GET /api/guides` (§24). Nunca en la oferta del día ni en cofres |
-| `byTeacher` | en `packs[]`, `items.<kind>[]`, `guides[]` y `offer`: igual que en §4. Va con `owned: true`, `state: "owned"` y `canAfford: false`: en lugar del botón de comprar, «Abierto por ser profe» |
+| `emotes[]` | los emotes que se venden: `{ name, rarity, id, owned, price: { currency: "coins", amount }, canAfford }`, y `byTeacher` si procede (§30). Los que aún no están dibujados no salen. Nunca en la oferta del día |
+| `byTeacher` | en `packs[]`, `items.<kind>[]`, `guides[]`, `emotes[]` y `offer`: igual que en §4. Va con `owned: true`, `state: "owned"` y `canAfford: false`: en lugar del botón de comprar, «Abierto por ser profe» |
 | `state` | `"owned"` (ya es suyo, o abierto por ser profe) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
 | `canAfford` | es comprable y el saldo actual llega para una unidad |
@@ -1006,9 +1013,9 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 
 ### `POST /api/shop/buy`
 
-Cuerpo: `{ "kind": "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest"|"guide", "id": "<id>", "qty": 1 }`.
+Cuerpo: `{ "kind": "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest"|"guide"|"emote", "id": "<id>", "qty": 1 }`.
 `qty` es opcional (por defecto 1): entero 1–10 para comodines, 1–5 para cofres (`silver`, `gold`) y
-solo 1 para planetas, cosméticos y guías. El precio lo pone el servidor (con la oferta del día si toca).
+solo 1 para planetas, cosméticos, guías y emotes. El precio lo pone el servidor (con la oferta del día si toca).
 
 ```json
 {"kind":"powerup","id":"fifty","qty":2}
@@ -1054,7 +1061,7 @@ Errores (reales):
 | 400 | `not_enough_coins` / `not_enough_gems` | no llega el saldo (no se cobra nada) |
 | 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, días que ha venido, logro, liga o cofre; el cofre de madera); o planeta o paquete de profe apagado (`reason: "pack_off"`, §22) |
 | 404 | `not_found` | ese planeta, objeto, comodín o cofre no existe; o ese paquete de profe nunca se ha puesto en la tienda |
-| 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta (planetas, cosméticos y guías: `reason: "by_teacher"`, «Ya lo tienes abierto por ser profe: no te hace falta comprarlo.»). No se cobra |
+| 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta (planetas, cosméticos, guías y emotes: `reason: "by_teacher"`, «Ya lo tienes abierto por ser profe: no te hace falta comprarlo.»). No se cobra |
 | 409 | `conflict` | no caben más comodines de ese tipo (tope 99) |
 
 ## 6. Inventario y cofres (`/api/inventory`)
@@ -1134,6 +1141,7 @@ Un cofre de oro en el que el objeto ha salido **repetido** (se convierte en mone
 | `powerup` | `id`, `qty` | comodines (`id` de `POWERUPS`) |
 | `item` | `kind`, `id`, `name`, `rarity`, `duplicate`, `coins` | cosmético. Si `duplicate` es `true` ya lo tenía y recibe `coins` a cambio (común 60, raro 150, épico 300, legendario 600); si es `false`, `coins` vale 0 y el objeto es nuevo |
 | `pack` | `id`, `name`, `emoji` | ¡un planeta nuevo! (solo cofre de oro, de entre los de pago que aún no tiene) |
+| `emote` | `id`, `name`, `rarity` | un emote que le faltaba (§30), siempre el último de la lista. Una pestaña anterior pinta un regalo que pone «Sorpresa»; al recargar lo ve en `notices.emotes` |
 
 `rewards` es la suma de todo lo anterior (más los logros que haya provocado abrirlo) y `wallet` el
 saldo resultante.
@@ -1145,6 +1153,9 @@ Qué puede salir:
 | `wood` | 40–120 monedas; 30 % de 1 comodín |
 | `silver` | 120–300 monedas; 1–2 comodines; 20 % de 1–3 gemas; 15 % de un objeto común o raro |
 | `gold` | 300–600 monedas; 2–3 comodines; 3–8 gemas; un objeto legendario (8 %) o raro/épico (40 %); 4 % de un planeta de pago nuevo |
+
+Además, en un sorteo **aparte y al final**, que no cambia nada de lo de arriba: un emote de los que le falten, con un 4 % en el de madera, un 10 % en el de plata y un 25 % en el de oro
+(`CHEST_EMOTE_CHANCE`, `shared/emotes.js`). Nunca sale uno repetido; cuando los tiene todos, no se sortea. No está en `loot`: se dice en la ayuda.
 
 Errores: `400 validation` (`:id` no es un número entero positivo) y `404 not_found` si el cofre no
 existe, es de otro jugador o ya se abrió:
@@ -3835,6 +3846,7 @@ Ejemplo real recortado a una fila por tabla:
 - «Mis clases» (§21): el alumno recibe sus clases (`class_group_members`, con el «nombre en clase» que le puso el profe) y sus intentos
   (`homework_attempts`); el profe, sus clases (`class_groups`) y deberes (`homework`). Ni uno ni otro reciben datos de otros alumnos.
 - `custom_images` y `custom_sounds` traen los datos de cada foto y de cada sonido subidos y su dirección (`url`), no el archivo.
+- `owned_emotes`: los emotes que ha conseguido, cómo y cuándo (§30); los de entrada no se guardan. Su rueda, en `user.emote_wheel`.
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
@@ -4259,6 +4271,8 @@ Con sonido (real): la fase empieza en `…906192` y el reloj, 5,5 s después. Se
 | `deadline` | **tu** hora límite para contestar (normalmente `round.endsAt`; más tarde si usas «Congelar»). Usa este campo para tu reloj |
 | `powerups` | `null` si no hay comodines en la sala (o eres invitado); si los hay: `{ allowed, inventory, usedInGame, leftInGame, usedThisQuestion, removed, double, frozenUntil }` (§20.2.7) |
 | `outcome` | en `finished`: tu resultado y tus recompensas (§20.2.5); `null` para invitados |
+| `muted` | ids de los jugadores cuyos emotes y frases no quieres ver (`room_mute`, §20.2.9). Si no hay ninguno, no viene. Los demás no lo saben |
+| `moment` | qué emotes puedes mandar ahora (§20.2.9). Quien no juega no lo tiene |
 
 La vista del profesor es más corta: `{ "role":"host", "id":"host", "isHost":true, "reportId":null }`
 (`reportId` = id del informe cuando la partida termina).
@@ -4459,7 +4473,7 @@ de espera con `room_config` (solo el anfitrión; mismas claves, también parcial
 | `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
 | `powerups` | booleano | `true` (clase: siempre `false`) | comodines personales |
 | `teams`, `teamCount` | booleano; 2, 3 o 4 | `false`, 2 | reparto automático equilibrado al empezar |
-| `emotes` | booleano | `true` (clase: `false`) | emotes y frases rápidas |
+| `emotes` | booleano | `true` (clase: `false`) | emotes y frases rápidas. Con el interruptor del Panel apagado (§22) tampoco salen |
 | `pace` | `"auto"`, `"manual"` | `"auto"` | solo modo clase |
 | `title` | texto ≤ 40 | `""` | solo modo clase (pasa el filtro de palabras) |
 
@@ -4718,17 +4732,57 @@ Ejemplos reales de una clase (lo que manda Marcos, su `answer_ack`, la revelaci�
 "you": {"role":"player","id":"p2","isHost":false,"team":null,"answered":true,"answer":"perrro","near":true,"deadline":null,"powerups":null,"outcome":null}
 ```
 
-**Emotes y frases** (si `config.emotes`): solo índices de `EMOTES` y `QUICK_PHRASES` de
-`shared/constants.js`, nunca texto libre. Máximo 5 cada 10 s por jugador (`rate_limited`).
+**Emotes y frases** (si `config.emotes`, y si no están apagados en el Panel, §22): un emote de `shared/emotes.js` o una frase de `QUICK_PHRASES`, nunca texto libre.
+Las reglas y sus porqués, en [`docs/EMOTES.md`](EMOTES.md) §4, §5 y §8.
 
 ```json
-{"t":"emote","i":1}
-{"t":"emote","playerId":"p1","kind":"emote","i":1}
+{"t":"emote","kind":"emote","i":1,"em":"risa"}
+{"t":"emote","playerId":"p1","kind":"emote","i":1,"em":"risa"}
 {"t":"emote","kind":"phrase","i":1}
 {"t":"emote","playerId":"p1","kind":"phrase","i":1}
 ```
 
-Lo reciben todos los de la sala, incluido quien lo envía.
+- `em` es el emote. `i`, el emoji de siempre (índice de `EMOTES` de `shared/constants.js`): es lo único que entiende una pestaña o un servidor anterior. **Manda siempre los dos**; al repartirlo,
+  la `i` la pone el servidor a partir de `em` (`viejo` en el catálogo). Un mensaje sin `em` vale como siempre: píntalo con ese emoji, pequeño, y no con un emote. A esos
+  solo se les aplica el tope de siempre y, en la calma, que no sean el 😄: pintados en grande se saltarían los demás frenos.
+- Lo reciben todos los de la sala, incluido quien lo envía, menos quien no quiere ver los suyos.
+- **Cuáles**: los suyos (§30); un invitado, los de entrada; una cuenta de profe, todos. Si no es suyo, `emote_locked`.
+- **Cuándo**: siempre, menos los seis que llevan `pica` en el catálogo, que no valen en la calma ni yendo por delante. Lo dice `valeAhora(emote, you.moment, horaDelServidor)`, de `shared/emotes.js`: apaga los que
+  no valgan; el servidor lo comprueba con la misma función (`emote_wait`). Las frases, siempre, menos en Dibuja y adivina.
+
+| `you.moment` | |
+|---|---|
+| `calma` | `true` si a otra persona le acaba de ir mal: en `reveal` y `scoreboard`, si ha fallado o no ha contestado alguien que sigue en la sala, y no eres tú. Con `hasta` (hora del servidor), se acaba a esa hora sin que llegue otra instantánea; aquí nunca lo lleva |
+| `delante` | `true` si la partida ha acabado (o se está viendo la solución de la última) y alguien que sigue en la sala ha quedado por detrás; con equipos, cuenta el equipo. Sigue puesto en la sala de espera, hasta que empieza otra partida |
+| `solo` | únicamente en Dibuja y adivina: `'animos'`, solo valen los que dan ánimos y ninguna frase; `'nada'`, ni eso (docs/EMOTES.md §8). Las frases las dice `fraseVale(you.moment)` |
+
+  Lo que no pasa no viene. Reales: mientras contestan, para quien ha acertado cuando otra persona falla y para quien queda por delante de alguien al terminar:
+
+```json
+"moment": {}
+"moment": {"calma":true}
+"moment": {"delante":true}
+```
+
+- **Frenos**: uno cada 3 s, el mismo cada 6 s (`EMOTE_TIMES`; el servidor perdona medio segundo, por la red) y, como siempre, 5 en 10 s contando las frases. `rate_limited`, con
+  `details.retryAfterMs` si el mensaje llevaba `em`. Los que no lo llevan solo tienen el último. Uno que no sale no gasta.
+- **Chocar**: `choca` se contesta con el mismo mensaje y `to`, y se reparte como `chocados`, con los dos:
+
+```json
+{"t":"emote","kind":"emote","i":0,"em":"choca","to":"p1"}
+{"t":"emote","playerId":"p2","kind":"emote","i":0,"em":"chocados","with":"p1"}
+```
+
+  Hay 12 s desde que `p1` levantó la mano (su 👍 sin `em` no la levanta). Puede contestar cualquiera, una vez, aunque no tenga ese emote y sin esperar sus 3 s. Si no, `emote_late`. Pueden llegar muchos
+  seguidos, uno por persona: enseña un choque y junta los demás.
+- **«No ver sus emotes»**: `{"t":"room_mute","playerId":"p2","on":true}` → tu instantánea `room`, con `you.muted: ["p2"]`. Desde entonces no te llegan los suyos, ni sus frases, ni sus choques. Sigue puesto
+  si cualquiera de los dos sale y vuelve a entrar, en las demás salas durante un día (también en crucigramas, El Gran Viaje y Clásicos), y en esta si el juego se actualiza. Va por la cuenta o, en los invitados de una
+  clase, por su navegador. A la otra persona no se le dice nada, y ella los sigue viendo como siempre. `on: false` lo quita. Un servidor anterior contesta `unknown_type`.
+
+**En las otras salas**, igual, con sus nombres: crucigramas (`cw_emote`, `cw_mute`) y El Gran Viaje (`bd_emote`, `bd_mute`) llevan `i`; las mesas de Clásicos (`tb_emote`), el emoji en `id` y quién lo manda en `from`.
+Allí ya estaba `tb_mute { id, on }`. Todas llevan `you.moment` en su instantánea, y `cw_board` lo lleva también, en `moment`: en la carrera cambia a mitad de partida. Quien mira una mesa no lo tiene. Cuándo hay calma y qué
+es ir por delante en cada una, en docs/EMOTES.md §8. En los crucigramas a dúo y en las mesas, `calma` va con `hasta` cuando es un rato después de que a alguien le pase algo, y sin él mientras alguien calcula o decide:
+`{"calma":true,"hasta":1798309862679}`. Los duelos del torneo son salas de estas; la grada sigue con sus ánimos (`to_cheer`).
 
 #### 20.2.10 Presencia
 
@@ -4803,7 +4857,8 @@ los demás.
 | `room_host` | `playerId` | anfitrión de sala privada | `room` |
 | `answer` 🧑‍🎓 | `index`, `answer` | jugador, en `question` | `answer_ack` + `answered` a todos |
 | `powerup` | `index`, `id` (`fifty`\|`double`\|`freeze`) | jugador con cuenta, sala con comodines | `powerup_result` |
-| `emote` 🧑‍🎓 | `i`, `kind?` (`emote`\|`phrase`; por defecto `emote`) | jugador, sala con emotes | `emote` a todos |
+| `emote` 🧑‍🎓 | `i`, `kind?` (`emote`\|`phrase`; por defecto `emote`), `em?`, `to?` (al chocar) | jugador, sala con emotes | `emote` a todos |
+| `room_mute` 🧑‍🎓 | `playerId`, `on` | jugador; en cualquier fase | `room`, solo a quien lo pide |
 | `host_next`, `host_pause`, `host_resume`, `host_skip`, `host_end` | — | profesor, partida en marcha | `room` |
 | `host_lock` | `locked?` (booleano; por defecto `true`) | anfitrión (clase o privada), cualquier fase | `room` (con `room.locked`) |
 | `invite_send` | `userId` | jugador de una sala privada en espera | `invite_sent` (+ `invite` al amigo) |
@@ -4823,7 +4878,7 @@ los demás.
 | `answered` | `index, playerId, answeredCount, playerCount` | alguien ha contestado |
 | `answer_ack` | `index, ms, answer` | tu respuesta cuenta (o, con `answer: null`, consta que no has contestado) |
 | `powerup_result` | `index, id, left, leftInGame` + (`removed` \| `deadline, freezeMs`) | tu comodín se ha aplicado |
-| `emote` | `playerId, kind, i` | emote o frase de un jugador |
+| `emote` | `playerId, kind, i`, y `em` si es un emote nuestro, con `with` si es un choque | emote o frase de un jugador |
 | `presence_list` | `now, friends: [{ id, status }]` | respuesta a `presence_get` |
 | `presence` | `userId, status` | un amigo cambia de estado |
 | `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
@@ -4865,7 +4920,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `guests_not_allowed` | un invitado intenta entrar en una sala que no es de clase |
 | `bad_name`, `name_taken` | nombre de invitado no válido / repetido (`details.field: "name"`) |
 | `not_host` | solo el anfitrión (o el profesor) puede hacerlo |
-| `not_player` | el profesor no juega (`answer`, `room_ready`, `emote`, `powerup`) |
+| `not_player` | el profesor no juega (`answer`, `room_ready`, `emote`, `room_mute`, `powerup`) |
 | `not_enough_players` | faltan jugadores para empezar |
 | `not_ready` | hay jugadores sin marcar «listo» (`details.players`) |
 | `client_outdated` | esta pestaña es de una versión anterior y no sabe enseñar las preguntas de esa partida: pedir que recargue (§20.2.9) |
@@ -4880,7 +4935,10 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `powerups_off` | la sala no tiene comodines (o eres invitado) |
 | `powerup_limit` | ya usaste uno en esta pregunta, o los 3 de la partida |
 | `conflict` | no te quedan unidades de ese comodín |
-| `emotes_off` | la sala no admite emotes |
+| `emotes_off` | la sala no admite emotes, o el profe los ha apagado en todas las partidas (§22) |
+| `emote_locked` | ese emote no es suyo, no existe o aún no está dibujado. No lo enseñes: es que la rueda se ha quedado vieja |
+| `emote_wait` | es de los que pican, y en este momento no toca («Ese emote ahora no toca.») |
+| `emote_late` | ya no se puede chocar: han pasado los 12 s, esa persona no ha levantado la mano o ya has chocado con ella |
 | `online_off` | control parental: juego online desactivado |
 | `online_private_only` | control parental: solo salas con código, no la cola |
 | `teacher_required` | (403) crear una clase sin cuenta de profe; o configurar, empezar u otra ronda (`room_again`) de una clase cuando la cuenta ha dejado de ser de profe. Mensaje: «El modo clase es para profes. Se activa en la Zona de adultos.» |
@@ -4889,7 +4947,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos). Con `details.reason` (`mode_off`, `pack_off`, `difficulty_off`, `sounds_off`): apagado por el profe (§22) |
 | `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
 | `validation` | campo que falta o no válido (`details.field`) |
-| `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min) o emotes (5/10 s). `details.retryAfterSeconds` |
+| `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min), emotes (5/10 s, y los frenos de §20.2.9) o `room_mute` (20/10 s). `details.retryAfterSeconds` |
 | `unauthorized` | un invitado envía un mensaje reservado a cuentas |
 
 #### 20.2.14 REST auxiliar: `/api/online`
@@ -5221,7 +5279,7 @@ guarda su informe y sus premios). A quien estaba dentro, si vuelve en 3 minutos,
 
 Lo que haya cambiado entre tanto se aplica al volver: una cuenta borrada o sin permiso online ya no está en la sala, y las salas en espera
 pierden los planetas apagados o borrados (o se cierran con `mode_off`). Lo que ya se estaba jugando termina con sus preguntas. Las invitaciones
-(duran 1 minuto) y los emotes no se guardan.
+(duran 1 minuto) y los emotes ya mandados no se guardan; de quién no quiere verlos cada cual, sí.
 
 **Para la pantalla**:
 
@@ -5403,7 +5461,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
   {"id":"dinosaurios","name":"Planeta Rex","subject":"Dinosaurios y prehistoria","emoji":"🦖","colors":["#A7C957","#6A994E","#BC4749"],"style":"lava","unlock":{"type":"gems","price":40},"free":false,"on":false,"owners":0}],
  "modes":[{"id":"timeattack","on":false},{"id":"survival","on":true},{"id":"adventure","on":true},{"id":"daily","on":true},{"id":"review","on":true},{"id":"quick","on":true},{"id":"private","on":true},{"id":"wheel","on":true}],
  "difficulties":[{"d":1,"on":true,"locked":true},{"d":2,"on":true,"locked":false},{"d":3,"on":true,"locked":false},{"d":4,"on":false,"locked":false}],
- "sounds":true,"messages":false,"plans":false,"globe":false,"reports":true,
+ "sounds":true,"emotes":true,"messages":false,"plans":false,"globe":false,"reports":true,
  "storePacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"owners":1,"author":"ProfePrueba","mine":true}],
  "updatedAt":"2026-12-22T19:13:59.218Z","updatedBy":"ProfePrueba"}
 ```
@@ -5416,6 +5474,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
 | `modes[]` | los modos que se pueden apagar (`CONTROL.switchableModes`); `wheel` es la ruleta. Partida rápida, deberes y modo clase no se apagan |
 | `difficulties[]` | `locked: true` en Fácil: siempre está encendida |
 | `sounds` | `true` = las preguntas con sonido están encendidas (por defecto). Se cambia con `{"sounds": false}` |
+| `emotes` | «Emotes y frases en las partidas», encendido de fábrica (docs/EMOTES.md §7). Apagado, en ninguna sala salen ni unos ni otras (`emotes_off`); se siguen consiguiendo, y su rueda y su tienda no cambian. En las salas de clase, además, los enciende quien la crea (`config.emotes`) |
 | `messages`, `plans`, `globe` | nacen apagados: mensajes escritos por los alumnos · «Deberes que salen solos» · «El globo de la clase» (docs/DEBERES.md §11.1) |
 | `reports` | `true` = los alumnos ven el botón «Esta pregunta está mal» (por defecto; docs/AVISOS.md) |
 | `storePacks[]` | paquetes de todos los profes que están o han estado en la tienda (CONTROL.md §1.3), del primero que se publicó al último: `on`, `price`, `owners` (alumnos que lo tienen), `author` y `mine` (es de quien pregunta) |
@@ -5423,7 +5482,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
 
 ### `PATCH /api/teacher/control`
 
-Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?, "messages"?, "plans"?, "globe"?, "reports"?: true|false }`. Solo cambia
+Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?, "emotes"?, "messages"?, "plans"?, "globe"?, "reports"?: true|false }`. Solo cambia
 las claves enviadas (dos profes a la vez no se pisan), **todo o nada**, y devuelve lo mismo que el `GET`. Si nada cambia de verdad,
 responde 200 igualmente y no avisa a nadie.
 
@@ -5485,8 +5544,8 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
 
 ### Lo que nota el resto del juego
 
-- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, reportsOff: bool }` (también sin sesión, con `?optional=1`).
-- WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4],"soundsOff":true}}` a **todos** los conectados, después de cada
+- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, emotesOff: bool, reportsOff: bool }` (también sin sesión, con `?optional=1`).
+- WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4],"soundsOff":true,"emotesOff":false}}` a **todos** los conectados, después de cada
   cambio, también al encender, apagar, cambiar o borrar un paquete de la tienda (entonces `control` puede venir igual). Llega cuando la cola y las salas ya están al día: es el momento de volver a pedir los datos de la pantalla.
 - Empezar, comprar o configurar algo apagado da `403 locked` con `details.reason`, y vale para todos, también para el profe:
 
@@ -5807,3 +5866,59 @@ Las formas de `Tarjeta`, `Acabado` y del detalle están en la cabecera de `serve
 - `GET /api/me` → `notices.chessTournament`: `{ code, phase, role }` del torneo abierto en el que está, o `null`.
 - `DELETE /api/groups/:id` termina (sin Copa) los torneos de ajedrez sin acabar de esa clase.
 - WebSocket: `ct_create` → `ct_made { id }` · `ct_open { id }` · `ct_join { id } | { code }` · `ct_board` · `ct_resume` · `ct_leave` · `ct_start` · `ct_do` · `ct_table` · `ct_missing` · `ct_look` → `ct_boards` · `ct_invite`. Sin pedir: `ct_state`, `ct_boards`, `ct_left { code, reason }`, `ct_opened { id, code, kind, title, round, stage }` (`round`: la que empieza) y `ct_invite`.
+
+## 30. Emotes (`/api/emotes`)
+
+Los dibujos animados que se mandan en las partidas ([`docs/EMOTES.md`](EMOTES.md)). Qué es cada uno (nombre, rareza, cómo se consigue, si pica) está en `shared/emotes.js`, que lee también el cliente; aquí, solo lo de cada
+persona. Todas requieren sesión. Mandarlos en una sala, §20.2.9.
+
+**Los que aún no están dibujados no existen** para nadie: no salen aquí, ni en la tienda, ni en los cofres, y no se dan. Al dibujar uno (`dibujo` en su fila del catálogo) lo recibe al entrar quien ya cumpla. Los
+del clan esperan además a que haya clan.
+
+### `GET /api/emotes`
+
+Lo que hace falta para «Mis emotes». De paso le da los que ya tuviera ganados.
+
+```json
+{"wheel":["choca","hola","ostras","uf","pienso","aplauso","animo","encanta"],
+ "emotes":[
+  {"id":"choca","owned":true},
+  {"id":"risa","owned":true},
+  {"id":"piedra","owned":false,"progress":{"current":0,"target":500,"text":"0 de 500"}},
+  {"id":"baile","owned":false,"progress":{"current":1,"target":20,"text":"Nivel 1 de 20"}},
+  {"id":"hula","owned":false,"progress":{"current":0,"target":1,"text":"0 de 1"},"blocked":{"reason":"board_off","message":"Ahora no se puede: tu profe ha apagado El Gran Viaje."}},
+  {"id":"sueno","owned":false,"price":{"currency":"coins","amount":350},"canAfford":false}],
+ "nearest":"despegue",
+ "pending":{"ids":["risa"],"before":false},
+ "count":{"owned":10,"total":21}}
+```
+
+(Recortado: vienen todos los dibujados, en el orden de la mochila.)
+
+| Campo | Significado |
+|---|---|
+| `wheel` | los ocho de su rueda, en orden. Siempre ocho y siempre suyos: el que se retire deja su hueco a uno de entrada |
+| `emotes[]` | los de entrada, `owned: true`. Los de la clase (`clase` en el catálogo) solo vienen si está en alguna, es profe o ya los tiene |
+| `byTeacher` | solo si `owned` es `true` por ser cuenta de profe (como en §4). El que no es suyo de verdad conserva su `progress` |
+| `progress` | solo en los que faltan y se ganan jugando: `current` de `target` para la barra, y `text` ya escrito |
+| `price`, `canAfford` | solo los de la tienda |
+| `blocked` | solo si ahora no se puede conseguir porque el profe ha apagado ese modo: `<modo>_off` (`globe_off` si es el globo), con su frase |
+| `nearest` | «El que tienes más cerca»: el que va más adelantado de los que se pueden ganar ahora jugando; `null` si no queda ninguno |
+| `pending` | lo mismo que `notices.emotes` (§3): los que aún no se le han celebrado, o `null`. `before`: alguno ya lo tenía ganado antes de entrar |
+| `count` | «Tienes 10 de 21», sin contar los de la clase ni los que solo tiene abiertos por ser profe |
+
+### `PUT /api/emotes/wheel`
+
+`{ "ids": [8] }`, en orden y sin repetir → `{ "wheel": [8] }`.
+Errores: 400 `validation` si no son ocho o se repite alguno · 403 `locked` si alguno no es suyo (con cómo se consigue) · 404 `not_found` si no existe.
+
+### `POST /api/emotes/seen`
+
+`{ "ids": ["risa"] }` cuando se le han celebrado → `{ "pending": null }` (o lo que quede). Repetirlo, o decir uno que no tiene, no hace nada.
+
+### Conseguirlos
+
+- **Jugando**: llegan en `rewards.emotes` de lo que se acaba de hacer (§0.2). Lo que no devuelve premios (un premio del profe, un envío que termina un amigo) lo dice `notices.emotes` al volver a pedir `GET /api/me`.
+- **En la tienda**: `POST /api/shop/buy` `{ "kind": "emote", "id": "sueno" }` (§5), solo con monedas: trae `rewards.emotes: ["sueno"]`. 409 `already_owned` si ya lo tiene (no se cobra) · 403 `locked` si ese no se vende ·
+  400 `not_enough_coins` · 404 `not_found` si no existe.
+- **En los cofres**: §6.

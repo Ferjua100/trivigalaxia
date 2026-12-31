@@ -2,11 +2,13 @@
 //   lobby → countdown → playing → finished            paused: tras una actualización, hasta que vuelven (restart.js)
 // Carrera (race): cada uno en su tablero. A dúo (duo): un tablero para los dos (room.match.board).
 import { CROSSWORD_ONLINE, CROSSWORD_PRIZES, clueLevel } from '../../../shared/crosswords.js';
+import { EMOTE_TIMES } from '../../../shared/emotes.js';
 import { boardDone, helpBlocked, newBoard, ownRows, tryWord, trySecret, useHelp } from '../../lib/crosswordBoard.js';
 import { errors } from '../../lib/errors.js';
 import { rtError } from '../lib/config.js';
+import { rankEnded } from '../lib/emotes.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
-import { activePlayers, boardFor, boardOf, doneRows, helpsLeft, isOpen, isPlaying } from './views.js';
+import { activePlayers, boardFor, boardOf, doneRows, emoteMoment, helpsLeft, isOpen, isPlaying } from './views.js';
 
 const RECENT = 20;             // crucigramas que no se repiten, por sala y por jugador
 const RECENT_KEY = 'cw:recent';
@@ -46,6 +48,7 @@ export function createEngine(hub) {
     room.used = [...room.used, puzzle.id].slice(-RECENT);
     for (const player of players) users.setData(player.userId, RECENT_KEY, [...users.getData(player.userId, RECENT_KEY, []).filter((id) => id !== puzzle.id), puzzle.id].slice(-RECENT));
     room.match = { puzzle: puzzle.id, rev: puzzle.rev, rows: puzzle.rows.length, board: room.mode === 'duo' ? newBoard(puzzle) : null, startsAt: 0, endsAt: 0, lastCallAt: null, result: null };
+    Object.assign(room, { ended: null, hurt: {} });
     for (const player of players) {
       Object.assign(player, { board: room.mode === 'race' ? newBoard(puzzle) : null, finishedAt: null, rowAt: null, focus: 0, ready: false, prize: null });
       const user = users.getById(player.userId);
@@ -157,6 +160,7 @@ export function createEngine(hub) {
     const changed = ['right', 'used', 'wrong'].includes(outcome.status);
     if (changed) room.activityAt = now;
     if (doneRows(board) > before) player.rowAt = now;
+    if (outcome.status === 'wrong' && room.mode === 'duo') room.hurt = { [player.id]: now + EMOTE_TIMES.calmMs };      // solo lo último
     const done = boardDone(board) && player.finishedAt === null;
     if (done && room.mode === 'race') {
       player.finishedAt = now;
@@ -164,8 +168,9 @@ export function createEngine(hub) {
         match.lastCallAt = now;
         endAt(room, Math.min(match.endsAt, now + hub.timings.lastCallMs));
       }
+      rankEnded(room, activePlayers(room).map((other) => [other, other.finishedAt === null ? 2 : 1]));      // ya va por delante de quien sigue corriendo
     } else if (done) for (const other of activePlayers(room)) other.finishedAt = now;
-    const answer = (who) => hub.send(who.conn, { t: 'cw_board', by: player.id, outcome, board: boardFor(ctx, room, who), helpsLeft: helpsLeft(room, who), endsAt: match.endsAt, lastCallAt: match.lastCallAt });
+    const answer = (who) => hub.send(who.conn, { t: 'cw_board', by: player.id, outcome, board: boardFor(ctx, room, who), helpsLeft: helpsLeft(room, who), endsAt: match.endsAt, lastCallAt: match.lastCallAt, moment: emoteMoment(ctx, room, who) });
     answer(player);
     if (changed && room.mode === 'duo') for (const other of activePlayers(room)) if (other !== player) answer(other);
     if (changed && room.mode === 'race') sendProgress(room, player);
@@ -229,6 +234,7 @@ export function createEngine(hub) {
       return { player, own, took, line: { playerId: player.id, place: room.mode === 'duo' ? 1 : i + 1, rows, own, finishedAt: player.finishedAt, won: !quit(player) && took && wins, left: player.left } };
     });
     room.match.result = { ended, ranking: lines.map(({ line }) => line) };
+    rankEnded(room, lines.map(({ player, line }) => [player, line.place]));
     room.phase = 'finished';
     room.restart = null;
     room.activityAt = ctx.now();

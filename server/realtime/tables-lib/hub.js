@@ -34,7 +34,9 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { levelFromXp } from '../../../shared/constants.js';
 import { ALREADY_ELSEWHERE, CLASSICS_MODE, CLASSIC_GAMES, LEVEL_TOO_LOW, LIMITS, RID, S2C } from '../../../shared/clasicos/online.js';
 import { AppError, errors } from '../../lib/errors.js';
+import { reaches, setMuted } from '../lib/emotes.js';
 import { newCode, releaseElsewhere, sitsElsewhere } from '../lib/shared-seats.js';
+import { noteCalm, tableMoment } from './calm.js';
 import { BrokenTable, createEngine } from './engine.js';
 import { tableError } from './errors.js';
 import { EXTRAS, GAMES } from './games.js';
@@ -152,14 +154,14 @@ export function createHub(ctx) {
    * Un juego que falla estropea solo su mesa.
    */
   hub.run = (room, fn) => {
-    const seq = room.seq;
+    const before = { seq: room.seq, state: room.engine?.t.state ?? null };
     depth += 1;
     try { return fn(); } catch (err) {
       if (!(err instanceof BrokenTable)) throw err;
       breakRoom(room, err);
       return undefined;
     } finally {
-      try { after(room, seq); } finally { depth -= 1; if (!depth) flush(); }
+      try { after(room, before); } finally { depth -= 1; if (!depth) flush(); }
     }
   };
   /** Avisos a quien lleva un lote, en orden. Salen cuando ya no se está tocando ninguna mesa. */
@@ -176,15 +178,16 @@ export function createHub(ctx) {
       try { hub.batches.get(room.batch)?.[what]?.(room, data); } catch (err) { ctx.log.error(`Clásicos: fallo al avisar al lote de la mesa ${room.code} («${what}»):`, err); }
     }
   }
-  function after(room, seq) {
+  function after(room, before) {
     if (room.closed) return;
     try {
-      const news = room.engine?.takeNews(), { calm } = hub.extras[room.game] ?? {};
-      if (calm && news?.events.some(calm.after)) room.calmUntil = ctx.now() + hub.timings.calmMs;
+      const news = room.engine?.takeNews();
+      // la calma se cuenta desde que se acaba de ver lo que ha pasado
+      if (news) noteCalm(room, hub.extras[room.game]?.calm, seated(room), news.events, before.state, Math.max(ctx.now(), room.engine.t.lockUntil) + hub.timings.calmMs);
       if (room.batch && news?.events.some((event) => event.t === 'move')) tell(room, 'moved');
       if (room.phase === 'playing' && room.engine.over()) finish(room);
       if (!hub.occupied(room) && !(room.byTeacher && room.phase === 'lobby')) { hub.closeRoom(room, 'closed'); return; }      // las que ha abierto el profe esperan a su gente
-      if (room.seq !== seq) { hub.broadcastRoom(room, news); hub.teacher.changed(room); }
+      if (room.seq !== before.seq) { hub.broadcastRoom(room, news); hub.teacher.changed(room); }
     } catch (err) { breakRoom(room, err); return; }
     schedule(room);
   }
@@ -228,7 +231,7 @@ export function createHub(ctx) {
   /** Una mesa vacía en espera, sin meterla en el hub. */
   hub.blankRoom = ({ code, game, config, hostKey = null, quick = false, batch = null, byTeacher = false, reserved = [], group, sign = null }) => ({
     code, game, config, hostKey, quick, batch, byTeacher, reserved, ...(group && { group, sign }), phase: 'lobby', members: new Map(), nextNumber: 1, banned: new Set(), seq: 0, turnSeq: 0,
-    engine: null, gameId: null, variant: null, again: null, calmUntil: 0, activityAt: ctx.now(), closesAt: null, enough: false, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
+    engine: null, gameId: null, variant: null, again: null, hurt: {}, ended: null, activityAt: ctx.now(), closesAt: null, enough: false, timers: new Set(), tick: null, againTimer: null, closeTimer: null, closed: false,
     savedAt: null,                   // solo en las recuperadas tras una actualización, hasta que vuelva alguien (restart.js)
   });
   /** ¿Cabe otra mesa? Con todas ocupadas se cierran antes las acabadas sin nadie. `leaving`: quien va a dejar la suya; si se queda vacía, deja hueco. */
@@ -282,7 +285,7 @@ export function createHub(ctx) {
   function addMember(room, user, key, { sits }) {
     const number = room.nextNumber++, member = {
       id: `p${number}`, number, key, userId: user.id, ...profileOf(user), base: levelOf(user), seat: sits ? seated(room).length : null, wants: false,
-      conn: null, connected: false, graceTimer: null, left: false, again: null, wins: 0, rids: [], muted: [], prize: null,
+      conn: null, connected: false, graceTimer: null, left: false, again: null, wins: 0, rids: [], muted: ctx.services.emotes.hiddenFrom(key), prize: null,
     };
     room.members.set(member.id, member);
     hub.seats.set(key, { room, member });
@@ -515,16 +518,16 @@ export function createHub(ctx) {
   hub.mute = (member, room, id, on) => {
     const target = room.members.get(id);
     if (!target?.key || target === member) throw errors.validation('Esa persona no está en la sala.', { field: 'id' });
-    // por su cuenta, no por su id de la mesa: al salir y volver a entrar estrena id. A la pantalla solo llegan ids (`you.muted`)
-    member.muted = [...member.muted.filter((key) => key !== target.key), ...(on ? [target.key] : [])];
+    setMuted(ctx, member, target, on);
   };
-  /** Un gesto o una frase. Mientras alguien calcula, y un poco después de un fallo, solo ánimos: que nadie se burle. */
-  hub.emote = (room, member, { kind, id, calmOnes }) => {
-    const { calm } = hub.extras[room.game] ?? {}, clock = room.phase === 'playing' ? room.engine.t.clock : null;
-    if (calm && (calm.during(clock) || ctx.now() < room.calmUntil) && !(kind === 'emote' && calmOnes.includes(id))) throw tableError('emote_wait');
-    const no = extra(room, 'mute', member, { kind, id, calmOnes });
-    if (no) throw tableError('emote_wait', { message: no });
-    for (const other of people(room)) if (other.conn && !other.muted.includes(member.key)) hub.send(other.conn, { t: S2C.emote, from: member.id, kind, id });
+  /** El momento de quien está sentado, para los emotes. Lo que el juego no deje mandar (`mute`, en sus extras) va en `solo`. */
+  hub.emoteMoment = (room, member) => {
+    const { solo } = extra(room, 'mute', member) ?? {};
+    return { ...tableMoment(room, hub.extras[room.game]?.calm, seated(room).filter((m) => !m.left), member, ctx.now()), ...(solo && { solo }) };
+  };
+  hub.whyNotEmote = (room, member) => extra(room, 'mute', member)?.why;
+  hub.emote = (room, member, what) => {
+    for (const other of people(room)) if (other.conn && reaches(ctx, other, member, room.members.get(what.with))) hub.send(other.conn, { t: S2C.emote, from: member.id, ...what });
   };
 
   /** Cierra una mesa: avisa a quien quede, suelta los sitios y cancela sus temporizadores. */
@@ -570,7 +573,7 @@ export function createHub(ctx) {
         member.graceTimer = null;
         ctx.services.presence?.setPlaying(member.userId, { mode: CLASSICS_MODE, code: room.code });
       }
-      Object.assign(room, { engine, phase: 'playing', gameId: resume?.gameId ?? randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, enough: false, calmUntil: 0 });
+      Object.assign(room, { engine, phase: 'playing', gameId: resume?.gameId ?? randomBytes(12).toString('hex'), variant: hub.gameOf(room).variantOf(room.config), again: null, againTimer: null, closeTimer: null, closesAt: null, enough: false, hurt: {}, ended: null });
       fixHost(room);
       hub.changed(room);
       for (const member of seated(room)) if (!member.connected) engine.drop(member.seat);

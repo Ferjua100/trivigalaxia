@@ -26,7 +26,7 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
    transiciones, partículas, mascota expresiva. Nada debe parecer un formulario web.
 2. **Para niños**: textos cortos, botones grandes, mucho refuerzo positivo, nunca humillar por fallar
    (un fallo enseña: siempre se muestra la explicación). Español de España. Tuteo.
-3. **Seguro para menores**: sin email, sin datos personales, sin chat libre (solo emojis y frases
+3. **Seguro para menores**: sin email, sin datos personales, sin chat libre (solo emotes nuestros y frases
    predefinidas; los mensajes secretos de los crucigramas, con sus límites, en docs/CRUCIGRAMAS.md §12), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
 4. **El servidor manda**: el cliente nunca recibe la respuesta correcta antes de contestar; puntos,
    monedas y tiempo se calculan en el servidor.
@@ -199,13 +199,14 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
   difícil» cuenta los aciertos de Difícil y de Experto.
 
 **La cuenta de profe lo tiene todo abierto** (decisión del dueño, para poder enseñarlo; `docs/CONTROL.md` §1.6): todos los planetas, los niveles y jefes de la
-Campaña, los mapas, gigantes y expertos de Crucigramas, los guías, avatares, marcos, temas y títulos. Es un permiso, no un regalo: no se guarda como suyo, no gasta
+Campaña, los mapas, gigantes y expertos de Crucigramas, los guías, los emotes, avatares, marcos, temas y títulos. Es un permiso, no un regalo: no se guarda como suyo, no gasta
 monedas y no cuenta para el nivel, los logros, la colección ni las estadísticas. Al dejar de ser profe vuelve a tener solo lo suyo. Lo que un profe ha apagado en el
 Panel sigue apagado, y a los alumnos no les cambia nada.
 
 **Interruptores del profe** (decisión del dueño; `docs/CONTROL.md`): una cuenta de profe puede apagar y encender, para todo el juego,
 cualquier planeta (siempre queda al menos uno gratis), los modos Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla
-rápida, Sala privada y la ruleta, y las dificultades Media, Difícil y Experto. Partida rápida, deberes, modo clase y Fácil no se
+rápida, Sala privada y la ruleta, y las dificultades Media, Difícil y Experto. También los emotes y las frases
+de las partidas (`docs/EMOTES.md` §7). Partida rápida, deberes, modo clase y Fácil no se
 apagan. Apagar no quita nada a nadie: lo conseguido se conserva y vuelve igual al encenderlo, y lo que ya está en marcha se termina.
 
 ### Individuales (REST, sesión de partida en el servidor)
@@ -240,8 +241,8 @@ cada jugador responde una vez → al responder todos o acabar el tiempo: **revel
 quién acertó, puntos, explicación) → clasificación parcial → siguiente → resultados finales y recompensas.
 Reconexión: si un jugador se cae tiene `ROOM.reconnectGraceMs` para volver a su sitio (misma sesión).
 Si el anfitrión se va de una sala privada, el mando pasa a otro jugador; en modo clase la sala se pausa
-y se cierra si el profesor no vuelve. Emotes y frases predefinidas (`EMOTES`, `QUICK_PHRASES`) con límite
-de frecuencia. El anfitrión puede expulsar. Nada de texto libre en las salas.
+y se cierra si el profesor no vuelve. Emotes (§6) y frases predefinidas (`QUICK_PHRASES`), con límite
+de frecuencia: el servidor comprueba que el emote es suyo y que toca en ese momento. **Que nadie se burle**: seis emotes que pican no los puede mandar otra persona cuando a alguien le acaba de ir mal, ni quien va por delante al acabar; lo demás, libre (`docs/EMOTES.md` §8). Cada cual puede no ver los de otra persona. El anfitrión puede expulsar. Nada de texto libre en las salas.
 
 Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas con código), `off`.
 
@@ -287,10 +288,13 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   día 7). Botín orientativo — madera: 40-120 monedas + 30 % un comodín; plata: 120-300 monedas + 1-2
   comodines + 15 % cosmético común/raro + 20 % 1-3 gemas; oro: 300-600 monedas + 2-3 comodines + 3-8
   gemas + 40 % cosmético raro/épico + 8 % legendario + 4 % un planeta de pago que no tengas.
-  Los cosméticos repetidos se convierten en monedas. Los cofres ganados se guardan y se abren con animación.
-- **Tienda**: planetas, avatares, marcos, temas, comodines, cofres. Oferta del día (un artículo al −30 %,
-  por semilla de fecha). Todo comprable solo con moneda del juego.
+  Los cosméticos repetidos se convierten en monedas. Aparte y al final, un emote que le falte: 4 %, 10 % y 25 %. Los cofres ganados se guardan y se abren con animación.
+- **Tienda**: planetas, avatares, marcos, temas, comodines, cofres, emotes. Oferta del día (un artículo al −30 %,
+  por semilla de fecha; nunca un emote). Todo comprable solo con moneda del juego.
 - **Colección / personalización**: equipar avatar, marco, tema y título.
+- **Emotes** (`shared/emotes.js`, contrato en `docs/EMOTES.md`): dibujos animados propios para mandar en las partidas en línea. Son 50: 9 los tiene todo el mundo y los demás se
+  ganan jugando, terminando, aprendiendo o ayudando, salvo 4 de la tienda (monedas) y 1 de los cofres. Ninguno pide ganar a otra persona, ninguno caduca y lo ya hecho cuenta. Se sale con los 22 que
+  están dibujados: los demás no se enseñan hasta que lo estén. Cada cual lleva 8 en su rueda. No dan ventaja, monedas ni logros.
 - **Clasificaciones**: global por XP, semanal por puntos (se reinicia el lunes), trofeos (liga), reto diario,
   y «solo mis amigos». Siempre se muestra tu posición.
 - **Amigos**: se añaden por apodo (solicitud → aceptar). Ver su perfil, nivel, liga; invitarlos a tu sala
@@ -310,8 +314,9 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
   días que ha venido, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
 - `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de campaña).
-- `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre.
+- `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre/guía/emote.
 - `inventory`: cosméticos, comodines, cofres; equipar; abrir cofre.
+- `emotes`: los que tiene, lo que lleva para los demás y su rueda.
 - `daily`: estado y reclamación de la recompensa diaria; ruleta.
 - `missions`, `achievements`: listar, reclamar.
 - `games` (individual): crear partida, pedir/enviar respuesta, usar comodín, terminar/abandonar, resultado.
@@ -321,12 +326,12 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `profile/:username`: perfil público (nada sensible).
 - `custom-packs`: paquetes de los profes: CRUD, importar/exportar JSON y CSV, precio y ponerlos en la tienda.
 - `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
-- `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades y paquetes de la tienda; monedas de premio (§9 bis).
+- `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades, emotes y paquetes de la tienda; monedas de premio (§9 bis).
 - `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí e imprimir tarjetas de acceso), copia de seguridad de todo el juego (solo profes).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
-`{ coins, gems, xp, levelUps: [{level, rewards}], powerups: {id: n}, chests: [id], items: [{kind,id}], packs: [id], achievements: [{id,name,icon,tier}], missions: [{id,...}] }` (claves ausentes = 0/vacío).
+`{ coins, gems, xp, levelUps: [{level, rewards}], powerups: {id: n}, chests: [id], items: [{kind,id}], packs: [id], achievements: [{id,name,icon,tier}], missions: [{id,...}] }` (claves ausentes = 0/vacío), y `guides` y `emotes` solo cuando los hay.
 
 ## 8. WebSocket (`/ws`)
 
@@ -335,7 +340,7 @@ completas cuando cambia algo relevante (más simple y robusto que parches). Lím
 frecuencia por conexión, ping/pong con cierre de conexiones muertas. El protocolo exacto (tipos y campos
 de cliente→servidor y servidor→cliente) lo define y documenta el servidor en `docs/API.md §WebSocket`.
 Debe cubrir: hola/estado de sesión, presencia de amigos e invitaciones, emparejamiento (entrar/salir de
-cola; solo entre personas, sin bots, con la hora de inicio cuando ya hay 2 o más: decisión del dueño), crear/unirse/salir de sala, configurar, listo, empezar, responder, usar comodín, emote/frase,
+cola; solo entre personas, sin bots, con la hora de inicio cuando ya hay 2 o más: decisión del dueño), crear/unirse/salir de sala, configurar, listo, empezar, responder, usar comodín, emote/frase, no ver los de alguien,
 expulsar, siguiente (clase), reconexión con reanudación de estado, errores con código.
 La hora límite de cada pregunta se envía como duración + marca de tiempo del servidor, y el cliente
 corrige el desfase de reloj (mensaje de sincronización).

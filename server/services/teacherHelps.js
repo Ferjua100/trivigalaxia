@@ -61,6 +61,7 @@ export default function createTeacherHelpsService(ctx) {
       for (const userId of receivers) {
         const id = Number(sql.insert.run({ teacherId, userId, groupId: gift.groupId, help: gift.help, amount: gift.amount, reason: gift.reason, requestId: gift.requestId, day, now }).lastInsertRowid);
         crosswordHelps.grant(userId, 'teacher', id, { [gift.help]: gift.amount });
+        ctx.services.emotes?.earned(userId, 'ayudar');
         sent.push({ userId, id });
       }
       return { given: receivers.length, help: gift.help, amount: gift.amount, total: receivers.length * gift.amount };

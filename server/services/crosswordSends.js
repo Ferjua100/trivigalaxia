@@ -247,6 +247,7 @@ export default function createCrosswordSendsService(ctx) {
       sql.done.run({ result: JSON.stringify(result), now: ctx.now(), quiet: silent ? 1 : 0, id: row.id });
       if (messageOf(row)) ctx.services.crosswordMessages?.markSolved(messageOf(row));
       if (first) ctx.services.activity.incrCounter(row.fromUser, 'cw:sent_done');   // uno que su amigo ya había hecho no cuenta otra vez
+      ctx.services.emotes?.earned(row.fromUser, 'crossword_sent');
       if (!row.toHidden) ctx.services.crosswordHelps?.grant(userId, 'sent', row.id);
       const lot = ctx.services.crosswordHelps?.grant(row.fromUser, 'sent', row.id) ?? null;
       if (!silent) setImmediate(() => tellDone(row, lot));

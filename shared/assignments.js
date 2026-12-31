@@ -206,7 +206,7 @@ const SOLVED = { ...only('answer correct share near timedOut correctAnswer expla
 const POWERUPS = only('fifty freeze double shield skip'), HELPS = only('letter column sweep word');
 const LOT = { ...only('coins gems chests packs guides xp'), powerups: POWERUPS, helps: HELPS, items: only('kind id') };
 const REWARDS = {
-  ...LOT, ...only('coinsCapped'), levelUps: { ...only('level'), rewards: LOT },
+  ...LOT, ...only('coinsCapped emotes'), levelUps: { ...only('level'), rewards: LOT },
   achievements: { ...only('id name icon tier tierName description'), reward: LOT },
   missions: { ...only('id period slot icon name progress target completed claimed claimable completedAt'), reward: LOT },
 };

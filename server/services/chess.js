@@ -172,11 +172,11 @@ export default function createChessService(ctx) {
     if (!solved(what.steps, answers)) throw errors.validation('Todavía no está resuelto. ¡Prueba otra vez!', { field: 'answers' });
     return ctx.tx(() => {
       if (!sql.learn.run(userId, item, ctx.now()).changes) return { first: false, rewards: emptyRewards() };
-      const { lesson, mate, cometela } = howMany(sql.learned.all(userId)), { activity, achievements, rewards } = ctx.services;
+      const { lesson, mate, cometela } = howMany(sql.learned.all(userId)), { activity, achievements, rewards, emotes } = ctx.services;
       const paid = rewards.grant(userId, { ...(what.kind === 'lesson' ? PRIZES.chess.lesson : PRIZES.chess.puzzle) }, { reason: REASON, gameCoins: true });
       activity.maxCounter(userId, 'cl:chess:lessons', lesson);
       activity.maxCounter(userId, 'cl:chess:puzzles', mate + cometela);
-      return { first: true, rewards: mergeRewards(paid, achievements?.evaluateAll(userId)) };
+      return { first: true, rewards: mergeRewards(paid, achievements?.evaluateAll(userId), emotes?.earned(userId)) };
     });
   }
 

@@ -52,11 +52,14 @@ const any = () => {}, FINAL = {
 const config = (v, at, bad) => { const { problem } = mergeConfig(defaultConfig(), v ?? 0); if (problem) bad(`${at}: ${problem.message}`); object(Object.fromEntries(Object.keys(defaultConfig()).map((key) => [key, any])))(v, at, bad); };
 const CLOCK = orNull(object({ seat: orNull(seat), kind: is('un reloj', (v) => [...PHASES, ...PAUSE_KINDS, 'teacher', 'again'].includes(v) || /^look\d$/.test(v)), endsAt: orNull(time), ms: count, bank: is('null', (v) => v === null) }));
 const WINDOW = /^(absent:\d+:\d+:\d+|(half|late):\d+|(idle|claim|undo):\d+:\d+)$/;
+/** `you.moment`: qué emotes y frases puede mandar (docs/EMOTES.md §8). Lo lleva quien está sentado; quien mira, no. Lo que no pasa no viaja. */
+const emotes = object({}, { delante: is('sí, o nada', (v) => v === true), solo: oneOf(['animos', 'nada']) });
+const you = (v, at, bad) => object({ id: personId, seat: orNull(seat), host: flag, calcLevel: is('null', (x) => x === null), muted: listOf(personId), ...(v?.seat !== null && { moment: emotes }) })(v, at, bad);
 const ROOM = {
   t: oneOf([S2C.room]), now: time, code: is('un código', (v) => /^[A-HJ-NP-Z2-9]{5}$/.test(v)), game: oneOf(['draw']), phase: oneOf(ROOM_PHASES), seq: count, turnSeq: count, quick: is('no', (v) => v === false), config, host: personId,
   people: listOf(object({ id: personId, seat, name: text, avatar: text, frame: text, guide: text, back: text, level: count, connected: flag, resting: flag, again: orNull(flag), wins: count }, { team: orNull(team) })),
   watching: listOf(object({ id: personId, name: text, again: flag })), clock: CLOCK, windows: listOf(object({ key: is('una ventana', (v) => WINDOW.test(v)), seat: orNull(seat), from: time, until: time })), alarmAt: orNull(time),
-  alone: orNull(object({ since: time, canFinishAt: time })), events: listOf(event), animMs: count, you: object({ id: personId, seat: orNull(seat), host: flag, calcLevel: is('null', (v) => v === null), muted: listOf(personId) }),
+  alone: orNull(object({ since: time, canFinishAt: time })), events: listOf(event), animMs: count, you,
   state: orNull(object(STATE)), final: orNull(object(FINAL)),
   draw: object({ group: orNull(object({ id: count, name: text })), sign: orNull(text), batch: flag, stopped: flag, enough: flag, you: object({ team: orNull(team), draws: flag, how: orNull(oneOf(['write', 'tiles'])), tiles: flag, tells: count }) }),
 };
@@ -76,6 +79,10 @@ export function roomProblems(msg) {
   must((state !== null) === (phase !== 'lobby'), 'state: lo hay siempre, menos en la espera'); must((final !== null) === (phase === 'finished'), 'final: solo en `finished`');
   must(people.every((p) => ('team' in p) === (phase === 'lobby')), 'people.team: solo en la espera'); must(phase !== 'paused' || clock?.endsAt === null, 'clock.endsAt: en pausa está parado');
   must(!draw.stopped || phase === 'paused' || phase === 'finished', 'draw.stopped: solo en pausa');
+  if (you.seat !== null) {
+    const own = state?.you, hush = ['look', 'draw'].includes(state?.phase) && (own.drawing || own.got || own.secret || own.knows) ? 'nada' : state && (phase === 'finished' || state.phase !== 'roll') ? 'animos' : undefined;
+    must(you.moment.solo === hush, `you.moment.solo: ${you.moment.solo} y tocaba ${hush}`);
+  }
   if (!state) return out;
   must((state.you !== null) === (you.seat !== null), 'state.you: solo quien está sentado'); must((state.log !== null) === (state.end !== null), 'state.log: solo al acabar');
   must(!state.clue || (state.you?.can.guess && !state.word), 'state.clue: solo a quien puede adivinar'); must(state.letters === null && state.halt === null && state.aside === null, 'state.letters, halt y aside: son del profe');

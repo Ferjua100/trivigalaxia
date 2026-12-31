@@ -15,6 +15,7 @@ import { releaseElsewhere } from '../../server/realtime/lib/shared-seats.js';
 import { BrokenTable } from '../../server/realtime/tables-lib/engine.js';
 import { tableError } from '../../server/realtime/tables-lib/errors.js';
 import { SLOW, act, ask, fails, last, ok, sleep, startTableServer, until } from '../mesas-kit.js';
+import { give } from '../emotes-kit.js';
 import { boardsProblems } from '../torneo-ajedrez-forma.js';
 
 const mv = (text) => ({ type: 'move', from: text.slice(0, 2), to: text.slice(2, 4), promo: text[4]?.toLowerCase() ?? null });
@@ -58,6 +59,19 @@ describe('torneo de ajedrez: las mesas por lotes', () => {
   const waitEnd = async (batch, code) => { for (let t = 0; t < 5000 && !ended(batch, code); t += 5) await sleep(5); assert.ok(ended(batch, code), 'tenía que haber avisado de que ha acabado'); return ended(batch, code); };
   const settled = (code) => srv.classics.calls.settle.filter((x) => x.gameId === code);
 
+  it('los emotes, como en cualquier partida de ajedrez: calma al comer una pieza y para quien gana, también en una partida que sigue de otro día', async () => {
+    const batch = lot(), players = await srv.players(2), [ana, leo] = players, saved = { moves: 'e2e4d7d5', bank: [170_000, 180_000], acts: [0, 0], playedMs: 0, gameId: 'cd'.repeat(12), asked: { draw: [0, 0], last: [null, null] } };
+    give(srv, ana, 'risa', 'baile'); give(srv, leo, 'jaque');
+    const code = await table(batch, players, { resume: saved }), room = hub.rooms.get(code), see = () => Promise.all(players.map((who) => until(who, (m) => m.seq === room.seq)));
+    assert.deepEqual(players.map((who) => last(who).you.moment), [{}, {}]);
+    await play(players, 'e4d5'); await see();
+    assert.deepEqual([last(ana).you.moment.calma, last(ana).you.moment.hasta > srv.ctx.now(), last(leo).you.moment], [true, true, {}]);
+    await fails(ana, C2S.emote, { kind: 'emote', em: 'risa' }, 'emote_wait');
+    await ok(ana, C2S.emote, { kind: 'emote', em: 'baile' }); await ok(leo, C2S.emote, { kind: 'emote', em: 'jaque' });
+    await ask(leo, C2S.act, { move: { type: 'resign' } });
+    await waitEnd(batch, code); await see();
+    assert.deepEqual(players.map((who) => Boolean(last(who).you.moment.delante)), [true, false]);
+  });
   it('rendirse con 0 jugadas, irse con 0 jugadas y rendirse nada más seguir una guardada: gana siempre la otra persona', async () => {
     const batch = lot(), [ana, leo, eva, nil] = await srv.players(4);
     // rendirse sin haber movido nadie

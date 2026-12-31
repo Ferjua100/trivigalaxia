@@ -284,14 +284,14 @@ export const LEGENDARIOS = fijo([
   { id: 'legend_boss_time', nombre: 'Contrarreloj legendario' },
 ]);
 
-/** Las guaridas: el identificador es el del jefe. */
+/** Las guaridas: el identificador es el del jefe · `trasMundo`: el que hay que completar antes. */
 export const GUARIDAS = fijo([
-  { id: 'spiderQueen', nombre: 'El Telar de Seda' },
-  { id: 'colossus', nombre: 'La Fortaleza de Engranajes' },
-  { id: 'darkPhoenix', nombre: 'El Nido de Ceniza' },
-  { id: 'kraken', nombre: 'La Laguna de Cristal' },
-  { id: 'skeletonKing', nombre: 'La Cripta del Rey' },
-  { id: 'meteorEater', nombre: 'El Cinturón de Asteroides' },
+  { id: 'spiderQueen', nombre: 'El Telar de Seda', trasMundo: 9 },
+  { id: 'colossus', nombre: 'La Fortaleza de Engranajes', trasMundo: 9 },
+  { id: 'darkPhoenix', nombre: 'El Nido de Ceniza', trasMundo: 10 },
+  { id: 'kraken', nombre: 'La Laguna de Cristal', trasMundo: 10 },
+  { id: 'skeletonKing', nombre: 'La Cripta del Rey', trasMundo: 11 },
+  { id: 'meteorEater', nombre: 'El Cinturón de Asteroides', trasMundo: 11 },
 ]);
 
 /** Llaves escondidas que hay en todo el juego. */

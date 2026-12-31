@@ -87,9 +87,10 @@ export function abrirCofre(antes, cofre, rnd) {
   if (adorno) armario = { ...armario, tengo: [...armario.tengo, adorno] };
   let ayuda = null;
   if (!habia) { ayuda = unoDe(ayudasQueCaben(armario.ayudas), rnd); if (ayuda) armario.ayudas = { ...armario.ayudas, [ayuda]: armario.ayudas[ayuda] + 1 }; }
-  const quedan = adornosLibres(armario).map((x) => x.id);
-  if (!quedan.includes(armario.busca)) armario = { ...armario, busca: unoDe(quedan, rnd) };      // si no ha elegido, se elige solo
-  const r = juntar({ ...armario, trozos: armario.trozos + TROZOS_COFRE });
+  // Si no había elegido, o el que buscaba acaba de salir, se elige solo; pero no se gastan trozos en él hasta el cofre siguiente: puede querer otro.
+  const quedan = adornosLibres(armario).map((x) => x.id), elegido = quedan.includes(armario.busca);
+  armario = { ...armario, trozos: armario.trozos + TROZOS_COFRE, busca: elegido ? armario.busca : unoDe(quedan, rnd) };
+  const r = elegido ? juntar(armario) : { armario, junto: null };
   return { armario: r.armario, sale: { adorno, trozos: TROZOS_COFRE, junto: r.junto, ayuda } };
 }
 

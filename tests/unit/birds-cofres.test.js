@@ -86,6 +86,16 @@ test('trozos: se juntan para el que busca, cambiar no los pierde y los que sobra
   assert.notEqual(abrirCofre(ARMARIO, { clase: NORMAL }, nunca).armario.busca, null, 'si no elige, se elige solo');
 });
 
+test('los trozos no se gastan en un adorno que se acaba de elegir solo', () => {
+  for (let i = 0; i < 200; i++) for (const busca of [null, 'red_sunset']) {
+    // en el segundo caso el que busca sale en el propio cofre
+    const { sale, armario } = abrirCofre({ ...ARMARIO, trozos: 60, busca, tengo: busca ? [] : ['red_sunset'] }, busca ? { clase: GRAN, seguro: busca } : { clase: GRAN }, createRng(`solo-${i}`));
+    assert.deepEqual([sale.junto, armario.trozos], [null, 64]);
+    assert.ok(armario.busca && !armario.tengo.includes(armario.busca));
+    assert.equal(abrirCofre(armario, { clase: NORMAL }, () => 0.5).sale.junto, armario.busca, 'en el siguiente, sí');
+  }
+});
+
 test('sin adornos por salir da una ayuda; con todo, no hay cofre vacío', () => {
   const sinSalir = { ...ARMARIO, tengo: LIBRES.filter((id) => !adornoPorId(id).espera), trozos: 6, ayudas: { pista: 20, pajaro: 19, escudo: 20 } };
   const r = abrirCofre(sinSalir, { clase: GRAN }, createRng('a'));

@@ -29,11 +29,12 @@ export function nivelAbierto(id, estrellas) {
   const previo = anteriores.slice(0, i).findLast((x) => !x.opcional);
   return !previo || hecho(estrellas, previo.id);
 }
-/** `ganados`: { [id de desafío]: medalla 1-3 }. Los legendarios y las guaridas se abren al completar el mundo 8. */
+/** `ganados`: { [id de desafío]: medalla 1-3 }. Los legendarios se abren al completar el mundo 8; cada guarida, al completar el suyo. */
 export function retoAbierto(id, estrellas, ganados = {}) {
   const d = DESAFIOS.find((x) => x.id === id);
   if (d) return !d.tras || hecho(ganados, d.tras);
-  return [...LEGENDARIOS, ...GUARIDAS].some((x) => x.id === id) && mundoCompleto(8, estrellas);
+  const g = GUARIDAS.find((x) => x.id === id);
+  return g ? mundoCompleto(g.trasMundo, estrellas) : LEGENDARIOS.some((x) => x.id === id) && mundoCompleto(8, estrellas);
 }
 
 // ---------- Multiplicaciones ----------

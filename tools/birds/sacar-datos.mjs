@@ -21,8 +21,8 @@ globalThis.window = globalThis;
 class Emisor { on() { return this; } once() { return this; } off() { return this; } emit() { return false; } removeAllListeners() { return this; } }
 globalThis.Phaser = { Events: { EventEmitter: Emisor }, Scene: class {}, GameObjects: { Container: class {} }, Math: {} };
 const trae = (f) => import(pathToFileURL(join(SRC, f)).href);
-const [C, TIENDA, ALBUM, PERFIL, COLECCION, EXPLORA, L, MUNDOS, J, FINAL, RETOS, LEYENDA] = await Promise.all(['data/cosmetics.js', 'data/shop.js', 'data/album.js', 'data/profile.js', 'data/collections.js',
-  'data/exploration.js', 'data/levels/index.js', 'data/worlds.js', 'entities/bosses/index.js', 'data/endgameBosses.js', 'data/challenges.js', 'data/legendary.js'].map(trae));
+const [C, TIENDA, ALBUM, PERFIL, COLECCION, EXPLORA, L, MUNDOS, J, FINAL, RETOS, LEYENDA, ENDGAME] = await Promise.all(['data/cosmetics.js', 'data/shop.js', 'data/album.js', 'data/profile.js', 'data/collections.js',
+  'data/exploration.js', 'data/levels/index.js', 'data/worlds.js', 'entities/bosses/index.js', 'data/endgameBosses.js', 'data/challenges.js', 'data/legendary.js', 'progression/Endgame.js'].map(trae));
 
 // ---------- Adornos ----------
 const alas = (id) => PERFIL.RANKS.findIndex((r) => r.id === id) + 1, espera = new Map(Object.entries(TIENDA.WORLD_EXCLUSIVES).flatMap(([m, ids]) => ids.map((id) => [id, Number(m)])));
@@ -52,7 +52,7 @@ function camino(x) {
   }
   return fin(`${x.id}: no sé contar cómo se gana (${JSON.stringify(e)})`);
 }
-const DICHO = { alas: (c) => `Consigue ${c.n} alas del Multiverso`, descubrimientos: (c) => `Haz ${c.n} descubrimientos`, sello: (c) => (c.n >= EXPLORA.ARTIFACT.total ? 'Completa el Sello del Fénix' : `Reúne ${c.n} piezas del Sello del Fénix`), cofres: (c) => `Abre ${c.n} cofres escondidos en los niveles` };
+const DICHO = { alas: (c) => `Consigue ${c.n} alas en ENDGAME`, descubrimientos: (c) => `Haz ${c.n} descubrimientos`, sello: (c) => (c.n >= EXPLORA.ARTIFACT.total ? 'Completa el Sello del Fénix' : `Reúne ${c.n} piezas del Sello del Fénix`), cofres: (c) => `Abre ${c.n} cofres escondidos en los niveles` };
 const nombreMundo = (m) => MUNDOS.getWorld(m).name;
 const adornos = C.COSMETICS.map((x) => {
   const o = { id: x.id, nombre: x.name, ranura: x.slot, rareza: x.rarity };
@@ -112,7 +112,7 @@ const desafios = RETOS.CHALLENGES.map((c) => {
 });
 for (const d of desafios) if (d.adorno && !deLaVenta.has(d.adorno)) fin(`${d.id}: su adorno se gana por otro lado`);
 const legendarios = LEYENDA.LEGENDARY_CHALLENGES.map((c) => ({ id: c.id, nombre: c.name }));
-const guaridas = FINAL.LAIR_BOSS_IDS.map((id) => ({ id, nombre: FINAL.getLairBossInfo(id).lair }));
+const guaridas = FINAL.LAIR_BOSS_IDS.map((id) => ({ id, nombre: FINAL.getLairBossInfo(id).lair, trasMundo: ENDGAME.LAIR_REQUIRES[id] ?? fin(`${id}: no sé qué mundo abre su guarida`) }));
 const objetos = [...Object.values(L.LEVELS_BY_WORLD).flat(), ...L.SECRET_LEVELS].flatMap((l) => (l.pickups ?? []).flatMap((p) => [p, ...(p.contains ?? [])]));
 const llaves = objetos.filter((p) => p.type === 'key').length;
 
@@ -130,7 +130,7 @@ export const adornoPorId = (id) => por.get(id) ?? null;
 ${lista('NIVELES', '`refuerzos`: pájaros de más que pueden llegar · `factor`: menor y mayor del otro número, si el nivel los cambia · `granCofre`: lo da al superarlo · los ascendidos llevan una A delante.', niveles)}
 ${lista('DESAFIOS', '`tras`: el que hay que ganar antes · `adorno`: el que viene dentro del Gran cofre de la medalla de oro.', desafios)}
 ${lista('LEGENDARIOS', 'Los desafíos legendarios.', legendarios)}
-${lista('GUARIDAS', 'Las guaridas: el identificador es el del jefe.', guaridas)}
+${lista('GUARIDAS', 'Las guaridas: el identificador es el del jefe · `trasMundo`: el que hay que completar antes.', guaridas)}
 /** Llaves escondidas que hay en todo el juego. */
 export const LLAVES = ${llaves};
 

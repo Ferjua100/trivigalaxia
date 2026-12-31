@@ -65,9 +65,9 @@ Los límites propios de cada juego se resuelven **antes** de llamar (por ejemplo
 | Sin fin | 1 por multiplicación | 5 por multiplicación | no |
 | Entrenar | – | – | no |
 
-**Topes del día:** 400 monedas y 800 de experiencia; dentro, 60 y 150 por lo repetido. Lo que corta un tope no se paga otro día, y la estrella queda cobrada.
+**Topes del día:** 400 monedas y 800 de experiencia; dentro, 60 y 150 por lo repetido. Lo que corta un tope no se paga otro día, y la estrella queda cobrada. `tope` dice cuál ha sido y `FRASES_TOPE` cómo contarlo. El día es el de Madrid en que **termina** la partida: `hoyDe(guardado, gameDay())`.
 
-**Un cofre** trae 4 trozos y quizá un adorno. Con los trozos justos, el adorno que busca es suyo; los que sobran se guardan. Si no ha elegido ninguno, se elige solo al abrir el siguiente cofre. Nunca trae monedas ni gemas. Si ya lo tiene todo, `abrirCofre` devuelve `null` y no se da.
+**Un cofre** trae 4 trozos y quizá un adorno. Con los trozos justos, el adorno que busca es suyo; los que sobran se guardan. Si no ha elegido ninguno, o le acaba de salir, se elige solo; no se gastan trozos en ese hasta el cofre siguiente, para que pueda cambiarlo. Nunca trae monedas ni gemas. Si ya lo tiene todo, `abrirCofre` devuelve `null` y no se da.
 
 **Los 58 adornos de jugar** llevan `camino` y no salen en cofres ni en la tienda:
 

@@ -47,7 +47,7 @@ export function JoinCard(ctx, group, { big = false, onOpenJoin, live }) {
   const count = locked ? null : LiveCount(ctx, live);
   const stage = Stage({ tone: 'aurora', pad: 'lg', class: `mcp-start${locked ? ' is-locked' : ''}`, aria: { label: 'Cómo se unen tus alumnos' } },
     h('div.mcp-start__steps',
-      h('h2.mcp-start__title', 'Que entren tus alumnos'),
+      h('div.mcp-start__cabeza', h('h2.mcp-start__title', 'Que entren tus alumnos'), Button({ label: 'Crear sus cuentas', icon: 'anadir', size: 'sm', variant: 'secondary', href: `#/adultos?seccion=cuentas&clase=${group.id}&crear=1`, title: '¿Aún no tienen cuenta? Créalas tú, todas de una vez', dataset: { act: 'crear-cuentas' } })),
       h('ol.mcp-start__list',
         h('li', h('span', 'Cada uno abre el juego ', h('b', 'con su cuenta'), ' y va a'), h('b.mcp-start__url', joinAddressParts())),
         h('li', h('span', 'Escribe este código:'), codeTiles(group.code, 'mcp-code--big')),

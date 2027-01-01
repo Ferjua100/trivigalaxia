@@ -5,6 +5,7 @@
 // (ctx.auth.adultPassword): siembra desde ADULT_PASSWORD, comprobación con límites de fallos por cuenta, IP y total,
 // y cambio. Aquí están la sesión de adulto, los ajustes de la cuenta y la pestaña «Cuentas» (lista y borrado de
 // cuentas de alumno de la instalación, y sus contraseñas: poner, ver las que ha puesto un adulto y crearlas en bloque).
+// Crear las cuentas de una clase de una vez está en adults/newAccounts.js.
 //
 // La sesión de adulto es un token aleatorio que el cliente envía en la cabecera X-Adult-Token. Vale 10 minutos, solo
 // para ese usuario y esa sesión de navegador. En el servidor se guarda su SHA-256, en memoria (reiniciar el servidor
@@ -14,7 +15,9 @@ import { DIFFICULTIES, ONLINE_PERMISSIONS, levelFromXp } from '../../shared/cons
 import { proposePassword } from '../../shared/passwords.js';
 import { AppError, errors } from '../lib/errors.js';
 import { addDays, gameDay, toIso } from '../lib/dates.js';
+import { lastPlayedSql } from '../lib/lastPlayed.js';
 import { normalizeUsername } from '../lib/profanity.js';
+import { createNewAccounts } from './adults/newAccounts.js';
 import { assertTeacher } from './groups/common.js';
 
 export const ADULT_TOKEN_HEADER = 'x-adult-token';
@@ -212,7 +215,6 @@ export default function createAdultsService(ctx) {
 
   // ───────────────────────── pestaña «Cuentas» ─────────────────────────
 
-  const lastPlayed = '(SELECT MAX(g.finished_at) FROM game_history g WHERE g.user_id = u.id)';
   const escapeLike = (text) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
   /**
@@ -244,7 +246,7 @@ export default function createAdultsService(ctx) {
     const current = Math.min(Math.max(1, page), pages);
     const order = `${ACCOUNT_SORTS[sort] ?? ACCOUNT_SORTS.name} ${dir === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, u.id ${dir === 'desc' ? 'DESC' : 'ASC'}`;
     const rows = ctx.db.prepare(`SELECT u.id, u.username, u.username_norm, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
-        u.created_at, u.last_seen_at, ${lastPlayed} AS last_played_at
+        u.created_at, u.last_seen_at, ${lastPlayedSql('u.id')} AS last_played_at
       FROM users u WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...params, pageSize, (current - 1) * pageSize);
     const toAccount = (row) => {
       const locked = row.id === user.id || users().isAdmin({ usernameNorm: row.username_norm });
@@ -335,6 +337,13 @@ export default function createAdultsService(ctx) {
     return saved;
   }
 
+  /** Una contraseña que se va a leer en la lista o en la tarjeta: un espacio en la punta no se vería, y el alumno no podría entrar. */
+  function parseVisible(value, name = 'contraseña') {
+    const parsed = ctx.auth.parsePassword(value, name, 'newPassword');
+    if (parsed !== parsed.trim()) throw errors.validation('La contraseña no puede empezar ni acabar con un espacio.', { field: 'newPassword' });
+    return parsed;
+  }
+
   /**
    * Pone una contraseña nueva a un alumno: cierra todas sus sesiones y sus WebSockets. Su código de recuperación sigue
    * valiendo. La contraseña no se devuelve ni va al log, y tampoco de quién era.
@@ -344,9 +353,7 @@ export default function createAdultsService(ctx) {
    */
   async function resetPassword(user, accountId, newPassword, { ip = '', alive = () => true } = {}) {
     requireResettable(user, accountId);
-    const parsed = ctx.auth.parsePassword(newPassword, 'contraseña nueva', 'newPassword');
-    // Un espacio en la punta no se ve en la lista ni en la tarjeta: el alumno no podría entrar con lo que lee.
-    if (parsed !== parsed.trim()) throw errors.validation('La contraseña no puede empezar ni acabar con un espacio.', { field: 'newPassword' });
+    const parsed = parseVisible(newPassword, 'contraseña nueva');
     const hash = await ctx.auth.passwords.hash(parsed);
     // Calcular el hash tarda: mientras tanto la cuenta puede haberse borrado o haber pasado a ser de profe.
     if (!alive()) throw adultRequired('invalid');
@@ -433,6 +440,8 @@ export default function createAdultsService(ctx) {
     return { created, kept, failed };
   }
 
+  const newAccounts = createNewAccounts(ctx, { inTurn, parsePassword: parseVisible, adultRequired });
+
   /** Al arrancar: una cuenta que ahora es de administración (ADMIN_USERS) no conserva ninguna copia legible. */
   function init() {
     for (const { id } of ctx.db.prepare('SELECT user_id AS id FROM adult_set_passwords').all()) {
@@ -510,7 +519,7 @@ export default function createAdultsService(ctx) {
   return {
     unlock, changePassword, status,
     requireSession, closeSession, forgetUser,
-    init, listAccounts, deleteAccounts, resetPassword, readPasswords, createPasswords,
+    init, listAccounts, deleteAccounts, resetPassword, readPasswords, createPasswords, newAccounts,
     overview, updateSettings, setTeacher, learning,
     RULES: ADULT_RULES,
   };

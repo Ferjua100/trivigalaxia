@@ -13,6 +13,8 @@
 //   «Contraseña nueva» en cada alumno (adultos/clave.js). Si se llega con `zona.wantedAccount` (#/adultos?seccion=cuentas&alumno=…,
 //   desde la ficha de «Mis clases»), se busca esa cuenta y se enseña su contraseña o, si no se puede ver, se abre la contraseña
 //   nueva. Con `zona.wantedGroup` (…&clase=…), la lista sale ya con esa clase.
+//   «Crear cuentas» (solo profes; adultos/nuevas.js): las de toda una clase. Al acabar, la lista sale con esa clase, las nuevas
+//   marcadas y sus tarjetas abiertas. Con `zona.wantedNew` (…&crear=1, desde «Mis clases») se abre nada más llegar.
 
 import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, TextField, Segmented, EmptyState, openModal, toast } from '/js/ui/index.js';
@@ -20,8 +22,9 @@ import { glyph } from '/js/ui/glyphs.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { printerIcon } from '/js/views/registro/codigo.js';
 import { openPasswordDialog } from './clave.js';
+import { openNewAccounts } from './nuevas.js';
 import { MAX_CARDS, openCards } from './tarjetas.js';
-import { SecHead, failBox, loadingBox, fmtDate, gradeName } from './comun.js';
+import { SecHead, failBox, gameDayOf, loadingBox, fmtDate, gradeName } from './comun.js';
 
 const PAGE_SIZE = 25;
 const GROUP_PAGE_SIZE = 60;            // una clase entera en la misma página: se marca de un toque
@@ -41,7 +44,7 @@ const SORTS = [
 /** «hace 3 días», «hoy», «nunca». */
 function lastPlayed(iso) {
   if (!iso) return 'Todavía no ha jugado';
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  const days = Math.round((Date.parse(gameDayOf(new Date())) - Date.parse(gameDayOf(iso))) / 86_400_000);      // días de calendario: lo de anoche es «Ayer»
   if (days <= 0) return 'Hoy';
   if (days === 1) return 'Ayer';
   if (days < 30) return `Hace ${days} días`;
@@ -72,13 +75,14 @@ export function Cuentas(ctx, z) {
   const hideAll = () => { for (const hide of [...shown]) hide(); };
 
   const body = h('div.adultos-sec__body.adultos-cuentas');
+  const teacher = Boolean(ctx.session.me?.isTeacher);          // solo un profe pone «nombres en clase», y solo ve los suyos
   const el = h('section.adultos-sec', SecHead({
     icon: 'clase', title: 'Cuentas de alumno',
+    action: teacher ? Button({ label: 'Crear cuentas', icon: 'anadir', dataset: { act: 'crear-de-golpe' }, onClick: () => { createMany(); } }) : null,
     text: 'Todas las cuentas de alumno de este juego (las de profe no salen aquí). Si a alguien se le olvida, aquí ves su usuario y la contraseña que le hayas puesto. Las que eligen ellos no se pueden ver: ponles una nueva.',
   }), body);
 
   /* ---------------- herramientas: buscar, curso y orden ---------------- */
-  const teacher = Boolean(ctx.session.me?.isTeacher);          // solo un profe pone «nombres en clase», y solo ve los suyos
   const search = TextField({
     ariaLabel: teacher ? 'Buscar por usuario o nombre en clase' : 'Buscar por usuario', name: 'buscar-cuenta', value: state.q, icon: 'buscar',
     placeholder: teacher ? 'Usuario o nombre en clase' : 'Buscar por usuario', maxLength: 40, class: 'adultos-cuentas__search',
@@ -124,6 +128,7 @@ export function Cuentas(ctx, z) {
     paintDir();
     await loadGroups();
     await fetchPage({ skeleton: !data });
+    if (z.wantedNew && groups) { z.wantedNew = false; createMany(); }
   };
 
   el.leave = hideAll;
@@ -133,8 +138,8 @@ export function Cuentas(ctx, z) {
   ctx.onCleanup(() => { hideAll(); offAdult(); document.removeEventListener('visibilitychange', onHide); });
 
   /** Las clases de «Mis clases» de este profe, para filtrar. Sin ellas (o si no cargan) la lista funciona igual. */
-  async function loadGroups() {
-    if (groups || !ctx.session.me?.isTeacher) { if (!groups) state.groupId = null; return; }
+  async function loadGroups({ fresh = false } = {}) {
+    if ((groups && !fresh) || !ctx.session.me?.isTeacher) { if (!groups) state.groupId = null; return; }
     try { ({ groups } = await ctx.api.get('/groups', { signal: ctx.signal })); } catch (e) { if (e?.name === 'AbortError') throw e; state.groupId = null; return; }
     if (!groups.some((g) => g.id === state.groupId)) state.groupId = null;
     groupSel.replaceChildren(h('option', { value: '' }, 'Todas'), ...groups.map((g) => h('option', { value: String(g.id) }, `${g.name} (${g.memberCount})`)));
@@ -299,6 +304,24 @@ export function Cuentas(ctx, z) {
     if (chosen.length > MAX_CARDS) { toast.warn(`Se pueden preparar como mucho ${MAX_CARDS} tarjetas de una vez. Quita algunos de la selección.`, { id: 'adultos-cuentas' }); return; }
     hideAll();
     if (await openCards(ctx, z, chosen)) await fetchPage();
+  }
+
+  /** Las cuentas de toda una clase. Al acabar quedan en la lista, marcadas, y se abren sus tarjetas. */
+  async function createMany() {
+    hideAll();
+    await loadGroups({ fresh: true });
+    if (!groups) { toast.error('No se han podido cargar tus clases. Inténtalo de nuevo.', { id: 'adultos-cuentas' }); return; }
+    const made = await openNewAccounts(ctx, z, { groups, groupId: state.groupId });
+    if (!made) return;
+    toast.success(`${made.userIds.length === 1 ? 'Se ha creado 1 cuenta' : `Se han creado ${made.userIds.length} cuentas`}.`, { id: 'adultos-cuentas' });
+    Object.assign(state, { q: '', grade: null, groupId: made.groupId, page: 1 });
+    search.value = ''; gradeSel.setValue(0);
+    await loadGroups({ fresh: true });
+    await fetchPage();
+    selected.clear();
+    for (const a of data.accounts) if (made.userIds.includes(a.id)) selected.set(a.id, a);
+    paintRows();
+    await cards();
   }
 
   function selectPage(on) {

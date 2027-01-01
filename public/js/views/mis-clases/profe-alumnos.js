@@ -103,7 +103,7 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   function refresh() {
     waiting.refresh();
     if (!S.members.length) {
-      mount(el, EmptyState({ guide: 'lumi', kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }), gifts.el);
+      mount(el, EmptyState({ guide: 'lumi', kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba o crea tú sus cuentas. En cuanto haya alguien, aparecerá aquí.' }), gifts.el);
       return;
     }
     const head = ['Alumno', 'Nombre en clase', 'Última vez', 'Esta semana', 'Deberes', ''].map((text) => h('th', { scope: 'col', role: 'columnheader' }, text || h('span.sr-only', 'Acciones')));
@@ -111,6 +111,7 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
     mount(el, waiting.el, idle.el, groups.el, h('h2.mcp-block__title', 'Todos'),
       h('div.mcp-tools',
         Note('escudo', h('b', '«Nombre en clase»: '), 'solo lo ves tú. Pon el nombre de pila o el número de lista, sin apellidos.'),
+        Button({ label: 'Crear cuentas', icon: 'anadir', variant: 'secondary', size: 'sm', href: `#/adultos?seccion=cuentas&clase=${id}&crear=1`, title: 'Las de varios alumnos de una vez, en la Zona de adultos', dataset: { act: 'crear-cuentas' } }),
         Button({ label: 'Usuarios y contraseñas', icon: printerIcon(), variant: 'secondary', size: 'sm', href: `#/adultos?seccion=cuentas&clase=${id}`, title: 'Verlos o imprimir tarjetas, en la Zona de adultos', dataset: { act: 'claves' } }),
         Segmented({ size: 'sm', label: 'Orden de los alumnos', value: sort, options: Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => { sort = v; paintRows(); } })),
       h('table.mcp-table', { role: 'table', aria: { label: 'Alumnos de la clase' } }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, head)), body),

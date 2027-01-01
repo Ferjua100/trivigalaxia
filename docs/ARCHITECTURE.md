@@ -1110,6 +1110,7 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 | `services/customPacks`, `services/adults.setTeacher` | `services.control.announce()` | los alumnos se enteran (`control_changed`) de que un paquete se enciende, se apaga, cambia o desaparece |
 | `services/teacherGifts` | `wallet.addCoins`, `registry.addMeNotice('gifts')` y `gateway.sendToUser` | monedas de premio: fuera del tope por jugar, sin eventos de juego, con aviso al momento y al entrar |
 | `services/adults.resetPassword` y `createPasswords` | `auth.sessions.destroyAllForUser` | contraseña nueva de un alumno: fuera sus sesiones y sus WebSockets |
+| `services/adults/newAccounts` | `services.users.create`, `services.groups.addNew` y `auth.visiblePasswords` | las cuentas de una clase, su sitio en ella y la copia visible de su contraseña, en una sola transacción |
 | `services/adults.learning` | `services.stats.forUser` | el resumen para las familias usa las mismas estadísticas que `/api/stats` (`source: "stats"`) |
 | `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga. Sin ninguna pregunta jugada no se llama a `applyBattleResult` (trofeos sin cambios); los abandonos usan `applyBattleResult(id, { players, place, gain: false })`, que nunca suma |
 

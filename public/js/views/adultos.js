@@ -15,6 +15,7 @@
 //   ?seccion=<id>            abre esa sección después de poner la contraseña de adultos
 //   ?seccion=cuentas&alumno=<apodo>   … y la contraseña de ese alumno (enlace de la ficha de «Mis clases»)
 //   ?seccion=cuentas&clase=<id>       … solo con los alumnos de esa clase (enlace de la clase)
+//   … &crear=1                         … y «Crear cuentas» abierto para esa clase
 
 import { h, useCss, fx } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog } from '/js/ui/index.js';
@@ -139,6 +140,7 @@ export default async function view(ctx) {
       adult,
       wantedAccount: ctx.query.alumno ?? '',
       wantedGroup: Number(ctx.query.clase) || null,
+      wantedNew: ctx.query.crear === '1',
       get account() { return overviewCache?.account ?? null; },
       async overview({ fresh = false } = {}) {
         if (!overviewCache || fresh) overviewCache = await adult.get('/adults/overview');

@@ -111,6 +111,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 
 - `Group { id, name, grade, color, code, joinOpen, memberCount, homeworkOpen, createdAt }`
 - `Member { userId, username, alias, avatar, frame, grade, level, joinedAt, approved, lastPlayedDay, week: { answers, correct, accuracy }, homework: { done, total } }`
+- `lastPlayedDay`: último día que jugó a cualquier juego desde que entró en la clase, o `null` (docs/CONTROL.md §1.5). Crear las cuentas de toda la clase: docs/CONTROL.md §1.5 bis.
 - `homeworkOpen` = deberes sin cerrar y dentro de plazo. `week` = los últimos 7 días (hoy incluido).
 - `HomeworkRow { id, groupId, title, packIds, packs: [{ id, name, emoji?, colors?, style?, custom }], difficulty, questionCount, dueDay, repeatable, closed, overdue, createdAt, memberCount, doneCount, openCount, avgBestPct }`
 - `PreviewQuestion { id, packId, packName, d, t, q, o|null, a, x }` (solo para el profe; en múltiple la correcta es `o[a]`)

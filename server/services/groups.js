@@ -8,6 +8,7 @@ import { randomInt } from 'node:crypto';
 import { GROUPS, ROOM, levelFromXp } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { addDays, gameDay, toIso } from '../lib/dates.js';
+import { lastPlayedSql } from '../lib/lastPlayed.js';
 import { containsProfanity, nameHasProfanity } from '../lib/profanity.js';
 import { v } from '../lib/validate.js';
 import { cleanText } from './custom/validate.js';
@@ -44,8 +45,7 @@ export default function createGroupsService(ctx) {
     // La semana sale del índice (user_id, day): barata aunque haya años de respuestas guardadas.
     members: db.prepare(`SELECT m.user_id AS userId, m.alias, m.joined_at AS joinedAt, m.joined_day AS joinedDay, m.message_ok_at AS messageOkAt,
         u.username, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
-        (SELECT MAX(s.day) FROM answer_stats s WHERE s.user_id = m.user_id AND s.day >= m.joined_day) AS lastAnswerDay,
-        (SELECT MAX(gh.day) FROM game_history gh WHERE gh.user_id = m.user_id AND gh.day >= m.joined_day) AS lastGameDay,
+        ${lastPlayedSql('m.user_id')} AS lastPlayedAt,
         COALESCE(w.answers, 0) AS answers, COALESCE(w.correct, 0) AS correct
       FROM class_group_members m JOIN users u ON u.id = m.user_id
       LEFT JOIN (SELECT s.user_id, SUM(s.answers) AS answers, SUM(s.correct) AS correct
@@ -151,6 +151,9 @@ export default function createGroupsService(ctx) {
 
   // ───────────────────────── alumnos (profe) ─────────────────────────
 
+  /** El día en que jugó por última vez, a lo que sea; null si fue antes de entrar en la clase. */
+  const playedSince = (at, joinedDay) => { const day = at === null ? null : gameDay(at); return day !== null && day >= joinedDay ? day : null; };
+
   /** Alumnos del grupo en orden de lista. Dos consultas, sea cual sea el número de alumnos y de deberes. */
   function members(groupId) {
     const homework = new Map(sql.homeworkByMember.all({ groupId }).map((row) => [row.userId, row]));
@@ -164,7 +167,7 @@ export default function createGroupsService(ctx) {
       level: levelFromXp(row.xp).level,
       joinedAt: toIso(row.joinedAt),
       approved: row.messageOkAt !== null,
-      lastPlayedDay: [row.lastAnswerDay, row.lastGameDay].filter(Boolean).sort().at(-1) ?? null,
+      lastPlayedDay: playedSince(row.lastPlayedAt, row.joinedDay),
       week: { answers: row.answers, correct: row.correct, accuracy: percent(row.correct, row.answers) },
       homework: { done: homework.get(row.userId)?.done ?? 0, total: homework.get(row.userId)?.total ?? 0 },
     })).sort(byName);
@@ -275,13 +278,27 @@ export default function createGroupsService(ctx) {
     return { group: visibleOf(row), alreadyMember: Boolean(row.isMember) };
   }
 
+  function enter(groupId, userId, now) {
+    sql.addMember.run(groupId, userId, now, gameDay(now));
+    ctx.services.assignments?.enroll(groupId, userId);      // los deberes nuevos que sigan en plazo (docs/DEBERES.md §5)
+  }
+
+  /** Mete en la clase las cuentas que el profe acaba de crear (adults/newAccounts.js), con su «nombre en clase». Dentro de una transacción. */
+  function addNew(teacherId, groupId, students) {
+    requireOwned(teacherId, groupId);
+    const now = ctx.now();
+    for (const { userId, alias } of students) {
+      enter(groupId, userId, now);
+      sql.setAlias.run(parseAlias(alias), groupId, userId);
+    }
+  }
+
   function join(user, code, ip) {
     const { teacherId, ...group } = ctx.tx(() => {
       const row = findByCode(user, code, ip);
       if (row.isMember) throw conflict('already_member', '¡Ya estás en esta clase!');
       const now = ctx.now();
-      sql.addMember.run(row.id, user.id, now, gameDay(now));
-      ctx.services.assignments?.enroll(row.id, user.id);      // los deberes nuevos que sigan en plazo (docs/DEBERES.md §5)
+      enter(row.id, user.id, now);
       return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: messagesOn() };
     });
     if (messagesOn()) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
@@ -304,7 +321,7 @@ export default function createGroupsService(ctx) {
 
   return {
     list, create, update, renewCode, remove, requireOwned,
-    members, requireMember, setAlias, removeMember, approve, waiting,
+    members, requireMember, parseAlias, setAlias, addNew, removeMember, approve, waiting,
     memberIds,
     previewJoin, join, leave, ofStudent,
   };

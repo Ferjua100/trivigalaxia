@@ -336,7 +336,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `custom-packs`: paquetes de los profes: CRUD, importar/exportar JSON y CSV, precio y ponerlos en la tienda.
 - `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
 - `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades, emotes y paquetes de la tienda; monedas de premio (§9 bis).
-- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí e imprimir tarjetas de acceso), copia de seguridad de todo el juego (solo profes).
+- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí, imprimir tarjetas de acceso y crear las de toda una clase), copia de seguridad de todo el juego (solo profes).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:

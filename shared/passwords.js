@@ -20,9 +20,9 @@ function random(n) {
 }
 const pick = (list) => list[random(list.length)];
 
-/** Una contraseña al azar que no esté en `taken`. @param {Set<string>} [taken] */
-export function proposePassword(taken = new Set()) {
+/** Una contraseña al azar que no esté en `taken`. @param {Set<string>} [taken] @param {number} [max] letras como mucho (con 15 quedan 64.000) */
+export function proposePassword(taken = new Set(), max = Infinity) {
   let password;
-  do password = `${pick(PASSWORD_NOUNS)}-${pick(PASSWORD_ADJECTIVES)}-${pick(DIGITS)}${pick(DIGITS)}`; while (taken.has(password));
+  do password = `${pick(PASSWORD_NOUNS)}-${pick(PASSWORD_ADJECTIVES)}-${pick(DIGITS)}${pick(DIGITS)}`; while (taken.has(password) || password.length > max);
   return password;
 }

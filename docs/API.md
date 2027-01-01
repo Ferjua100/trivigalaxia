@@ -30,7 +30,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
 | 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda; `/api/custom-images` y `/img/foto/<id>`: fotos; `/api/custom-sounds` y `/snd/audio/<id>`: sonidos |
-| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account`, `backup` (retiradas: `gate`, `pin`…, 410) |
+| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/new`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account`, `backup` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
 | 20 | [WebSocket](#20-websocket-ws) | `/ws` |
@@ -229,7 +229,7 @@ juegan con ese mismo id en `packIds`: Partida rápida, Contrarreloj, Supervivenc
 servidor» (la pone quien gestiona el servidor en `ADULT_PASSWORD`); si hay `lockedUntil`, la cuenta atrás; si no,
 pedir la **contraseña de adultos de la instalación** → `POST /api/adults/unlock` `{ password }` → `adultToken`
 (10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a `overview`, `settings`,
-`teacher` (cuenta de profe), `adult-password` (cambiarla para todos), `accounts`, `accounts/:id/password` y
+`teacher` (cuenta de profe), `adult-password` (cambiarla para todos), `accounts`, `accounts/:id/password`, `accounts/new` y
 `accounts/delete` (pestaña «Cuentas»), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
 la cola o de la sala y recibe un `session` nuevo por el WebSocket).
@@ -3699,7 +3699,7 @@ Ejemplo real (`?sort=level&dir=desc&pageSize=2`):
 ```
 
 - `avatar`/`frame`: lo que tiene equipado. `level`: nivel (de su experiencia). `createdAt`: alta.
-  `lastPlayedAt`: última partida terminada (`null` si nunca ha jugado). `lastSeenAt`: último día que entró.
+  `lastPlayedAt`: última vez que jugó a cualquier juego (`null` si no consta ninguna; `server/lib/lastPlayed.js`, docs/CONTROL.md §1.5). `lastSeenAt`: último día que entró.
 - `total`: las que cumplen la búsqueda; `totalStudents`: todas las de alumno.
 - `password`: estado de la contraseña, **nunca la contraseña**. `visible`: la puso un adulto desde aquí y se puede ver (`POST …/passwords/view`);
   `own`: la eligió el alumno (o no se puso desde aquí); `unreadable`: la puso un adulto, pero este servidor ya no tiene la clave con la que se
@@ -3766,6 +3766,25 @@ cierra la sesión de adulto a propósito (se sale de la zona, se cambia la contr
 
 Errores de las dos: `400 validation` (`details.field: "userIds"`), `403 adult_required`, `429 rate_limited`; al crear, además, `409 conflict` con
 `details.reason: "no_password_key"` si el servidor no ha podido leer ni crear su clave (no cambia ninguna).
+
+#### `POST /api/adults/accounts/new/check` y `POST /api/adults/accounts/new`
+
+Crear las cuentas de una clase (docs/CONTROL.md §1.5 bis). Solo cuentas de profe y en una clase suya. La primera **no crea nada**: propone y avisa.
+Cuerpo: `{"groupId":4,"text":"Lucía\nHugo"}`, o `{"groupId":4,"accounts":[{"alias":"Lucía","username":"","password":""}]}` para volver a mirar lo
+corregido (lo vacío se propone). Respuesta, con `Cache-Control: no-store`:
+
+```json
+{"accounts":[{"alias":"Lucía Pérez","username":"lucia","password":"luna-azul-47","short":"Lucía","issues":[{"field":"alias","level":"warn","reason":"surname","message":"…"}]}],"skipped":["Hugo"]}
+```
+
+- `short`: el nombre sin apellidos, o `null`. `skipped`: los de la lista que ya están en la clase con ese nombre.
+- `issues`: `field` es `alias`, `username` o `password`. Con `level: "error"` (`invalid`, `taken`, `repeated`) no se puede crear; con `"warn"` (`surname`, `repeated`, `in_class`) sí.
+
+La segunda las crea: `{"groupId":4,"grade":3,"accounts":[{"alias":"Lucía","username":"lucia","password":"luna-azul-47"}]}` → `{"userIds":[31]}`. `grade` solo
+hace falta si la clase no tiene curso. O todas o ninguna; repetir la misma petición devuelve los mismos ids. Calcula las contraseñas de una en una, como las de arriba.
+
+Errores: `400 validation` (`details.field`: `text`, `grade` o `accounts`; este último con `reason: "accounts"` si alguna tiene un error), `403 adult_required`,
+`403 teacher_required`, `404 not_found`, `409 conflict` (`reason`: `group_full` o `no_password_key`) y `429`. Límites por usuario cada 10 minutos: 300 para mirar y 20 para crear.
 
 #### `POST /api/adults/accounts/delete`
 

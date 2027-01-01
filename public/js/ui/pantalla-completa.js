@@ -10,17 +10,23 @@
 // Girar lo hace la hoja de estilos con `html.pc-grande` y el móvil de pie: al tumbarlo se endereza sola, y el toque cae donde se ve porque lo traduce el navegador.
 import { h } from '/js/core/dom.js';
 import { Button } from '/js/ui/button.js';
-import { icon } from '/js/art/index.js';
 
 const VISTO = 'tg:pantalla-inicio';
 const DIBUJO = { entrar: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', salir: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' };
 const visto = () => { try { return !!localStorage.getItem(VISTO); } catch { return true; } };
-/** Algunos móviles no contestan nunca a lo de tumbarse. */
-const tumba = () => Promise.race([Promise.resolve(screen.orientation?.lock?.('landscape')).catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]);
+const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 export function pantallaCompleta(ctx, { alCambiar = () => {} } = {}) {
   const raiz = document.documentElement, pide = raiz.requestFullscreen ?? raiz.webkitRequestFullscreen, deja = document.exitFullscreen ?? document.webkitExitFullscreen;
   const puesta = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement);
+  /** Pide la pantalla completa, tumbada, y dice si se ha puesto. No basta con la promesa: antes de iPadOS 16.4 no la hay, y algunos navegadores no contestan nunca, ni a esto ni a lo de tumbarse. */
+  async function llena() {
+    try { await Promise.race([pide.call(raiz, { navigationUI: 'hide' }), espera(1500)]); } catch { return false; }
+    for (let n = 0; n < 15 && !puesta(); n++) await espera(100);
+    if (!puesta()) return false;
+    await Promise.race([Promise.resolve(screen.orientation?.lock?.('landscape')).catch(() => {}), espera(1500)]);
+    return true;
+  }
   let puede = !!pide && !!(document.fullscreenEnabled ?? document.webkitFullscreenEnabled), grande = false, pidiendo = false, aviso = null;
   // Phaser escucha también en la página: sin esto, tocar un botón de fuera (o de una ventana) le llega al juego, y en otro sitio
   for (const tipo of ['touchstart', 'touchend', 'mousedown', 'mouseup']) ctx.on(document, tipo, (e) => e.stopPropagation());
@@ -40,7 +46,7 @@ export function pantallaCompleta(ctx, { alCambiar = () => {} } = {}) {
     if (grande) { pon(false); sal(); alCambiar(); return; }
     if (puede) {
       pidiendo = true;
-      try { await pide.call(raiz, { navigationUI: 'hide' }); await tumba(); } catch { puede = false; }      // ha dicho que no: se gira, como donde no se puede
+      puede = await llena();      // si no deja, se gira, como donde no se puede
       pidiendo = false;
       if (ctx.signal.aborted) { sal(); return; }
       if (puede && !puesta()) { alCambiar(); return; }      // ha salido mientras tanto
@@ -57,7 +63,7 @@ export function pantallaCompleta(ctx, { alCambiar = () => {} } = {}) {
   function consejo(sitio) {
     if (puede || aviso || navigator.standalone !== false || visto()) return;
     try { localStorage.setItem(VISTO, '1'); } catch { /* sin almacén */ }
-    aviso = h('div.pc__consejo', { role: 'status' }, icon('compartir', { size: 34 }),
+    aviso = h('div.pc__consejo', { role: 'status' },
       h('p', 'Para jugar sin las barras del navegador: pulsa ', h('b', 'Compartir'), ', elige ', h('b', '«Añadir a pantalla de inicio»'), ' y abre MultiGalaxia desde ahí.'),
       Button({ label: 'Entendido', size: 'sm', onClick: () => { quitaConsejo(); alCambiar(); } }));
     sitio.append(aviso);

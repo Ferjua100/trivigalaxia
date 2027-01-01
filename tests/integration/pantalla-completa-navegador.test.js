@@ -81,6 +81,7 @@ test('iPhone en el navegador: enseña una sola vez a añadirla a la pantalla de 
   const x = await entra(t, srv, { aparato: IPHONE, con: false, opts: { height: 664 } }); if (!x) return; const { page } = x;
   const aviso = page.locator('.pc__consejo'); await aviso.waitFor(); assert.match(await aviso.innerText(), /Compartir.*Añadir a pantalla de inicio/s);
   const a = await aviso.boundingBox(), c = await donde(page, x.f, { x: 0, y: 0 }); assert.ok(a.y + a.height <= c.y, 'no tapa el juego');
+  await x.boton.tap(); await page.waitForTimeout(400); const g = await aviso.boundingBox(), jugar = await donde(page, x.f, { x: 800, y: 345 }); assert.ok(g.x >= jugar.x, 'agrandado, tapa el título y ningún botón'); await x.boton.tap();
   await aviso.getByRole('button').tap(); await aviso.waitFor({ state: 'detached' });
   await page.reload(); await escena(await (await page.waitForSelector('.birds__marco')).contentFrame(), 'Menu'); await page.waitForTimeout(800); assert.equal(await aviso.count(), 0);
 });
@@ -95,6 +96,9 @@ test('donde se puede: pantalla completa de verdad y tumbada, y se sale con el bo
   await boton.tap(); await dice('Hacer pequeño'); await page.evaluate(() => document.exitFullscreen()); await dice('Pantalla completa'); assert.equal(await girada(page), false); assert.equal(await f.evaluate(() => __MB.state().scene), 'Menu', 'el botón atrás solo quita la pantalla completa');
   await boton.tap(); await dice('Hacer pequeño'); await page.locator('.birds__mapa').tap(); await page.waitForSelector('.birds__marco', { state: 'detached' });
   await hasta(async () => !(await llena()) && !(await girada(page)), 'el mapa se ha quedado a pantalla completa');
+  // iPad de antes de 16.4: no da una promesa, y la pantalla completa llega después
+  await page.evaluate(() => { const { requestFullscreen: pide } = Element.prototype; window.__pide = pide; Element.prototype.requestFullscreen = function () { setTimeout(() => pide.call(this), 400); }; location.hash = '#/birds'; }); await page.waitForSelector('.birds__marco');
+  await boton.tap(); await dice('Hacer pequeño'); assert.equal(await llena(), true); await boton.tap(); await hasta(async () => !(await llena()), 'no ha salido'); await page.locator('.birds__mapa').tap(); await page.waitForSelector('.birds__marco', { state: 'detached' });
   // el navegador dice que puede y luego no deja: se gira, como en el iPhone
   await page.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('no')); location.hash = '#/birds'; }); await page.waitForSelector('.birds__marco'); await boton.tap(); await dice('Hacer pequeño'); assert.equal(await girada(page), true);
   // los premios, en la página girada: enteros

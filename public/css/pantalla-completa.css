@@ -4,14 +4,14 @@
 .pc:has(> .pc__barra) { grid-template-rows: auto minmax(0, 1fr); }
 .pc__juego { position: relative; min-width: 0; min-height: 0; }
 .pc__barra { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .3rem; }
-.pc__barra > button { position: static; display: flex; width: auto; box-shadow: none; align-items: center; justify-content: center; gap: .4rem; min-width: 2.75rem; min-height: 2.75rem; padding: .2rem .8rem; border: 3px solid #5d3a1a; border-radius: .9rem; background: #fff6e5; color: #3a1d14; font: 700 1rem/1.05 var(--font-title, 'Fredoka', sans-serif); text-align: center; cursor: pointer; touch-action: manipulation; }
+.pc__barra > button { position: static; display: flex; width: auto; box-shadow: none; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; min-height: 44px; padding: .2rem .8rem; border: 3px solid #5d3a1a; border-radius: .9rem; background: #fff6e5; color: #3a1d14; font: 700 1rem/1.05 var(--font-title, 'Fredoka', sans-serif); text-align: center; letter-spacing: 0; word-spacing: 0; cursor: pointer; touch-action: manipulation; }
 .pc__barra > button:active { background: #ffe2ad; }
 .pc__barra svg { flex: none; width: 1.7rem; height: 1.7rem; }
 .pc__boton svg { fill: none; stroke: #c2540a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.pc__consejo { position: absolute; left: 50%; bottom: .6rem; z-index: 2; display: flex; align-items: center; gap: .7rem; width: min(34rem, 100% - 1rem); padding: .7rem .8rem; transform: translateX(-50%); border: 3px solid #5d3a1a; border-radius: 1.1rem; background: #fff6e5; color: #3a1d14; font-size: .95rem; line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
-.pc__consejo > svg, .pc__consejo > .btn { flex: none; }
+.pc__consejo { position: absolute; left: 50%; top: 12%; z-index: 2; display: flex; align-items: center; gap: .7rem; width: min(30rem, 100% - 1rem); padding: .4rem .7rem; transform: translateX(-50%); border: 3px solid #5d3a1a; border-radius: 1.1rem; background: #fff6e5; color: #3a1d14; font-size: .85rem; line-height: 1.25; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.pc__consejo > .btn { flex: none; }
 
-@media (orientation: portrait) { html:not(.pc-grande) .pc__consejo { top: .6rem; bottom: auto; } }
+@media (orientation: portrait) { html:not(.pc-grande) .pc__consejo { top: .4rem; } }      /* de pie, en el hueco de encima del juego; si no lo hay, tapa solo el título de su menú */
 @media (orientation: landscape) { .pc__boton--gira { display: none !important; } }      /* donde solo se puede girar, tumbado ya está lleno */
 
 /* alargada y tumbada: la barra, a la izquierda */

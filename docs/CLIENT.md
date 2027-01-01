@@ -1380,7 +1380,7 @@ const el = h('section.view--full.pc.mijuego', pantalla.barra, h('div.pc__juego',
 - **Se mira qué sabe hacer el navegador, no qué aparato es.** Si hay `requestFullscreen`: pantalla completa de verdad y `orientation.lock('landscape')`; si no se puede tumbar, se gira la página. Si no hay, o la rechaza: solo se gira, y tumbado no sale el botón, porque no haría nada.
 - **Girar** es `html.pc-grande` con el móvil de pie: `body` entero a 90°, con sus ventanas, sus avisos y los márgenes `--safe-*`. Dentro del marco, el navegador da el toque ya traducido. En una página girada, `getBoundingClientRect()` sigue siendo de la pantalla.
 - **Se sale** con el botón, con el gesto o el botón atrás del aparato (el juego sigue) y al irse a otra pantalla.
-- **`consejo(sitio)`** enseña «Compartir › Añadir a pantalla de inicio» una vez por aparato (`tg:pantalla-inicio`), solo si el navegador no deja y no se ha abierto ya desde ahí. Llámalo en un menú, y `quitaConsejo()` al pasar a otra cosa.
+- **`consejo(sitio)`** enseña «Compartir › Añadir a pantalla de inicio» una vez por aparato (`tg:pantalla-inicio`), solo si el navegador no deja y no se ha abierto ya desde ahí. De pie va encima del juego; tumbado, donde está el título (al 12 % del alto), para no tapar botones. Llámalo en un menú, y `quitaConsejo()` al pasar a otra cosa.
 - Corta en `document` `touchstart`, `touchend`, `mousedown` y `mouseup`: Phaser los escucha en la página y tomaría un toque en un botón o una ventana por uno en el juego. Los eventos `pointer*` y `click` no se tocan.
 
 | Navegador | Qué hay (datos de MDN y código de WebKit, 1-1-2027) |

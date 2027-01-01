@@ -227,6 +227,8 @@ Arrastrar funciona como siempre. `punteria.js` añade, sin tocar el juego:
 | **Espacio** | Lanza; en el aire, usa el poder; se salta el paseo del principio y pasa la explicación de un fallo |
 | **1 a 4, Escape** | Del juego: responder y la pausa. Con la pausa, el pájaro cogido con dos clics vuelve a la goma |
 
+**La pausa**: `punteria.js` quita de las animaciones que el juego reanuda las que ya no existen. Sin eso, al parar con el botón, «Continuar» dejaba el menú puesto y no se podía seguir (pasaba también con ratón).
+
 Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: misma física, fuerza y línea de puntos. Hay dos pistas, una vez por cuenta (`web.pistas` en el guardado): en la primera pregunta y en el primer tiro.
 
 ## 8. Pruebas

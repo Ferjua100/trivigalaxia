@@ -1,0 +1,34 @@
+{
+  "_doc": "Guerras de clanes (design/clan_wars). Una guerra por semana (lunes a viernes UTC), 4 batallas al día con 4 mazos de guerra distintos, solo contra otros clanes de la clase y con los niveles reales de cada jugador. Los números marcados en las reglas (tools/rules/clanWars.mjs) tienen que coincidir: tools/validate_content.mjs lo comprueba.",
+  "decks": 4,
+  "deckSize": 8,
+  "battlesPerDay": 4,
+  "battleDays": 5,
+  "graceMinutes": 15,
+  "points": { "win": 200, "draw": 150, "loss": 100, "leave": 0 },
+  "minBattlesForChest": 1,
+  "rewards": [
+    { "rank": 1, "gold": 1000, "gems": 20, "chest": "epic" },
+    { "rank": 2, "gold": 600, "gems": 10, "chest": "magic" },
+    { "rank": 3, "gold": 400, "gems": 5 }
+  ],
+  "restReward": { "gold": 250 },
+  "claimLookbackWeeks": 4,
+  "winsLookbackWeeks": 52,
+  "search": { "lonelyAfterSec": 60 },
+  "_docLeagues": "Ligas de guerra (design/war_leagues/SPEC.md). Puntos de liga de un clan = todos los puntos de guerra que han ganado sus miembros con él, de todas las semanas: nunca bajan. points = puntos para entrar en la liga (la primera 0, siempre crecientes). chestBonusPct = % de oro de más en el cofre de guerra de la semana. Emblema: assets/clanwar/leagues/<id>.webp.",
+  "leagues": [
+    { "id": "bronce_1", "name": "Bronce 1", "points": 0, "chestBonusPct": 0 },
+    { "id": "bronce_2", "name": "Bronce 2", "points": 2000, "chestBonusPct": 10 },
+    { "id": "bronce_3", "name": "Bronce 3", "points": 5000, "chestBonusPct": 20 },
+    { "id": "plata_1", "name": "Plata 1", "points": 9000, "chestBonusPct": 30 },
+    { "id": "plata_2", "name": "Plata 2", "points": 14000, "chestBonusPct": 40 },
+    { "id": "plata_3", "name": "Plata 3", "points": 20000, "chestBonusPct": 50 },
+    { "id": "oro_1", "name": "Oro 1", "points": 27000, "chestBonusPct": 60 },
+    { "id": "oro_2", "name": "Oro 2", "points": 35000, "chestBonusPct": 70 },
+    { "id": "oro_3", "name": "Oro 3", "points": 45000, "chestBonusPct": 80 },
+    { "id": "leyenda_1", "name": "Leyenda 1", "points": 57000, "chestBonusPct": 90 },
+    { "id": "leyenda_2", "name": "Leyenda 2", "points": 72000, "chestBonusPct": 100 },
+    { "id": "leyenda_3", "name": "Leyenda 3", "points": 90000, "chestBonusPct": 110 }
+  ]
+}

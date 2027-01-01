@@ -1,0 +1,66 @@
+{
+  "_doc": "Clanes (design/clans/ARCHITECTURE.md): equipos de compañeros en el servidor del profe. Sin guerras de clanes y sin compras con dinero. Los números marcados en las reglas (database.rules.json, generado por tools/rules/clans.mjs) tienen que coincidir: tools/validate_content.mjs lo comprueba.",
+  "maxMembers": 50,
+  "name": { "minLen": 3, "maxLen": 16, "maxDigits": 3 },
+  "descMaxLen": 60,
+  "createCost": { "gold": 0 },
+  "maxSentRequests": 3,
+  "minTrophyOptions": [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000],
+  "leaderTakeoverDays": 7,
+  "heartbeatSec": 60,
+  "onlineWindowSec": 150,
+  "playerStaleDays": 180,
+  "requests": {
+    "cooldownHours": 8,
+    "openHours": 24,
+    "byRarity": {
+      "common": { "max": 10, "perDonor": 4, "gold": 5, "xp": 1 },
+      "special": { "max": 3, "perDonor": 1, "gold": 40, "xp": 4 },
+      "epic": { "max": 1, "perDonor": 1, "gold": 120, "xp": 10 }
+    }
+  },
+  "donations": { "perDay": 20, "logKeepDays": 14 },
+  "badges": [
+    { "id": "b01", "name": "Escudo del Por", "shape": "shield", "color": "#2f6fd6", "accent": "#f5c542", "symbol": "times" },
+    { "id": "b02", "name": "Estrella Roja", "shape": "shield", "color": "#d63a3a", "accent": "#ffffff", "symbol": "star" },
+    { "id": "b03", "name": "Sol de la Suma", "shape": "circle", "color": "#2f9e4f", "accent": "#f5c542", "symbol": "plus" },
+    { "id": "b04", "name": "Hexágono Igual", "shape": "hexagon", "color": "#7b46c9", "accent": "#d9dde3", "symbol": "equals" },
+    { "id": "b05", "name": "Rayo Naranja", "shape": "diamond", "color": "#f08a24", "accent": "#ffffff", "symbol": "bolt" },
+    { "id": "b06", "name": "Ola Turquesa", "shape": "flag", "color": "#1fb5ad", "accent": "#ffffff", "symbol": "wave" },
+    { "id": "b07", "name": "Hoja del Bosque", "shape": "shield", "color": "#22262b", "accent": "#5fd068", "symbol": "leaf" },
+    { "id": "b08", "name": "Corona de Sol", "shape": "circle", "color": "#f2c230", "accent": "#7a4a1d", "symbol": "crown" },
+    { "id": "b09", "name": "Copo de Hielo", "shape": "hexagon", "color": "#1d3a6e", "accent": "#5fe0f0", "symbol": "snow" },
+    { "id": "b10", "name": "Corazón Valiente", "shape": "diamond", "color": "#e75a9b", "accent": "#ffffff", "symbol": "heart" },
+    { "id": "b11", "name": "Llama de Dragón", "shape": "flag", "color": "#c42a2a", "accent": "#f5c542", "symbol": "flame" },
+    { "id": "b12", "name": "Engranaje Robot", "shape": "shield", "color": "#6b7280", "accent": "#f08a24", "symbol": "gear" }
+  ],
+  "chat": {
+    "maxLen": 80,
+    "minIntervalSec": 3,
+    "perMinute": 15,
+    "keep": 100,
+    "keepMinHours": 24,
+    "maxAgeDays": 7,
+    "quickPhrases": [
+      { "id": "q1", "text": "¡Hola!" },
+      { "id": "q2", "text": "¡Gracias!" },
+      { "id": "q3", "text": "¡Buena partida!" },
+      { "id": "q4", "text": "¿Me das una carta?" },
+      { "id": "q5", "text": "¡Ahora te dono!" },
+      { "id": "q6", "text": "¡Vamos, equipo!" },
+      { "id": "q7", "text": "¡Bien hecho!" },
+      { "id": "q8", "text": "¡Hasta mañana!" },
+      { "id": "q9", "text": "¡Perdón!" },
+      { "id": "q10", "text": "¡Ánimo!" },
+      { "id": "q11", "text": "¿Jugamos online?" },
+      { "id": "q12", "text": "¡Felicidades!" },
+      { "id": "q13", "text": "¡Bienvenido al clan!" },
+      { "id": "q14", "text": "¡Qué divertido!" },
+      { "id": "q15", "text": "¡Ya casi subo de nivel!" },
+      { "id": "q16", "text": "¡Ahora vuelvo!" }
+    ],
+    "blocklist": ["tonto", "tonta", "tontos", "idiota", "imbecil", "estupido", "estupida", "gilipollas", "mierda", "puta", "puto", "joder", "jodete", "coño", "polla", "cabron", "cabrona", "subnormal", "retrasado", "retrasada", "maricon", "marica", "zorra", "pene", "teta", "tetas", "nazi", "hitler", "sexo", "porno", "follar", "folla", "chupala", "capullo", "capulla", "mamon", "mamona", "pringado", "pringada", "inutil", "cerdo", "cerda", "gordo asqueroso", "feo", "fea", "bobo", "boba", "memo", "mema", "lerdo", "lerda", "cretino", "cretina", "payaso", "paleto", "hdp", "hijoputa", "hijo de puta", "malparido", "pendejo", "pendeja", "culero", "verga", "chingar", "chingada", "cagon", "cagar", "caca", "culo", "pedo", "mear", "meon", "pis", "mocos", "matate", "suicidate", "muerete", "te voy a matar", "te mato", "asqueroso", "asquerosa", "perdedor", "perdedora", "loser", "noob", "manco", "manca", "callate", "puta madre", "fuck", "shit", "bitch", "dick", "stupid", "idiot", "kill yourself", "kys", "merda", "fill de puta", "collons", "cony", "gilipolles", "carallo", "hostia", "ostia", "pollas", "negrata", "moro de mierda", "panchito", "sudaca", "gitano de mierda", "bollera", "travelo", "puton", "putita", "guarra", "guarro", "zorron", "comemierda", "soplapollas", "lameculos", "tontolaba", "tontopollas", "mongolo", "mongola", "anormal", "gordo", "gorda", "gordit", "gordinflon", "mrd", "ctm", "wtf", "cbrn", "te odio"],
+    "allow": ["computadora", "computador", "disputa", "disputar", "cuchara", "cucharada", "penelope", "escupir", "rebeca", "repuesto", "pubertad", "tetera", "peonza", "pedorreta", "pisar", "piscina", "pista", "piso", "pistacho", "asqueado", "cascada", "ampolla", "paranormal", "anormalidad", "engordar", "engordo", "engorda", "engordado"],
+    "personal": ["donde vives", "tu direccion", "mi direccion", "mi calle", "tu calle", "como te llamas de verdad", "tu apellido", "mi apellido", "tu telefono", "mi telefono", "tu movil", "mi movil", "tu numero", "mi numero", "quedamos en", "nos vemos en", "manda foto", "foto tuya", "cuantos anos tienes", "contrasena", "password", "clave", "mi casa esta", "vivo en", "mi colegio es", "en que colegio", "que colegio", "que cole", "tu colegio", "tu cole", "manda una foto", "mandame una foto", "mandame foto", "pasame una foto", "pasame foto", "enviame una foto", "una foto tuya", "tu foto", "madre se llama", "padre se llama", "mama se llama", "papa se llama", "hermano se llama", "hermana se llama", "mi user", "mi usuario", "tu usuario", "mi id", "tu id", "mi nick es", "buscame en", "anademe", "agregame", "sigueme"]
+  }
+}

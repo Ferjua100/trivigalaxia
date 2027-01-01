@@ -1,0 +1,64 @@
+@@ -23,3 +23,2 @@
+       current = screen; currentId = id; currentParams = params;
+-      syncBrowserHistory(replace || !history.length);
+       onChange?.(screen, params);
+@@ -45,39 +44,22 @@
+   // ---- Botón «Atrás» del navegador / gesto de volver de la tableta ----
+-  // Cada pantalla nueva añade una entrada al historial del navegador; al pulsar Atrás se vuelve a la pantalla
+-  // anterior del juego (en vez de salir de la página). Durante un combate se ignora (para salir está 🏳️).
+-  const hasHistoryApi = typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function';
+-  let browserDepth = 0;
+-  function syncBrowserHistory(replace) {
+-    if (!hasHistoryApi) return;
+-    try {
+-      if (replace) window.history.replaceState({ mr: browserDepth }, '');
+-      else window.history.pushState({ mr: ++browserDepth }, '');
+-    } catch { /* nada */ }
+-  }
+-  if (hasHistoryApi) {
+-    window.addEventListener('popstate', () => {
+-      browserDepth = Math.max(0, browserDepth - 1);
+-      // Hay una ventana abierta: Atrás la cierra (como Escape).
+-      if ((ctx.ui?.modal?.count || 0) > 0) {
+-        window.history.pushState({ mr: ++browserDepth }, '');
+-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+-        return;
+-      }
+-      // Una pregunta de mates flotante: Atrás equivale a cerrarla (si se puede cerrar), nunca a cambiar de pantalla debajo.
+-      if (document.querySelector('.mp-overlay:not(.closing)') && currentId !== 'battle') {
+-        window.history.pushState({ mr: ++browserDepth }, '');
+-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+-        return;
+-      }
+-      if (current?.blockBack || currentId === 'battle') {
+-        window.history.pushState({ mr: ++browserDepth }, '');
+-        ctx.ui?.toast?.show?.('Para salir del combate, pulsa 🏳️ (rendirse).', { icon: '⚔️', type: 'info', duration: 2500 });
+-        return;
+-      }
+-      const prev = history.pop();
+-      if (prev) router.go(prev.id, prev.params, { replace: true });
+-      else if (currentId !== 'home') router.go('home', {}, { replace: true });
+-      else window.history.back(); // ya en el inicio y sin historial: el navegador sale de la página
+-    });
+-  }
++  // [web] El historial lo lleva la página: antes de salir pregunta aquí. true: lo ha gastado el juego, que vuelve a la pantalla anterior.
++  router.atras = () => {
++    const ventanas = ctx.ui?.modal?.count || 0;
++    // Hay una ventana abierta: Atrás la cierra (como Escape). Si no se deja cerrar (la bienvenida), se sale al mapa.
++    if (ventanas > 0) {
++      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
++      return ctx.ui.modal.count < ventanas;
++    }
++    // Una pregunta de mates flotante: Atrás equivale a cerrarla (si se puede cerrar), nunca a cambiar de pantalla debajo.
++    if (document.querySelector('.mp-overlay:not(.closing)') && currentId !== 'battle') {
++      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
++      return true;
++    }
++    if (current?.blockBack || currentId === 'battle') return false;   // la página pregunta si se quiere dejar el combate
++    const prev = history.pop();
++    if (prev) router.go(prev.id, prev.params, { replace: true });
++    else if (currentId !== 'home') router.go('home', {}, { replace: true });
++    else return false;
++    return true;
++  };
+   return router;

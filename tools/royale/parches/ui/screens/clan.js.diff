@@ -1,0 +1,17 @@
+@@ -29,3 +29,3 @@
+ import { RARITY_LABEL } from '../../core/util.js';
+-import { TEACHER_STEPS } from './online.js';
++import { comingSoon } from './online.js';
+ import { classNoticeText } from './accountView.js';
+@@ -165,10 +165,3 @@
+     this.setState('noconfig');
+-    this.frame('Clanes', 'Equipos de compañeros de tu clase', h('div.ol-card.ol-noconfig.cl-noconfig', {},
+-      h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🛠️'),
+-      h('h2', {}, 'Los clanes todavía no están activados'),
+-      h('p', {}, 'Tu profe tiene que preparar el servidor de la clase (es gratis y se hace una vez). Estos son los pasos:'),
+-      h('ol.ol-steps', {}, TEACHER_STEPS.map((t) => h('li', {}, t))),
+-      h('div.ol-actions', {},
+-        h('button.btn.btn-purple.cl-teacher-btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('teacher'); } }, '🎓 Soy el profe: ir a la Zona del profesor'),
+-        h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
++    this.frame('Clanes', 'Equipos de compañeros de tu clase', comingSoon(ctx, 'Aquí harás equipo con tus compañeros de clase. Lo estamos preparando.'));
+   },

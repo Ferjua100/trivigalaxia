@@ -1,0 +1,137 @@
+{
+  "version": "2.0.0",
+  "category": "celebration",
+  "_doc": "Cosméticos «celebration» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_celebrations_new.json.",
+  "cosmetics": [
+    {
+      "id": "celebration_fenix_renace",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "El Fénix Renace",
+      "description": "Un huevo de fuego se abre y un fénix vuela a tu alrededor. Exclusivo.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "🐦",
+      "animated": true,
+      "data": {
+        "animation": "fenix_renace",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Un huevo dorado cae bajo el avatar y late 3 veces (escala 1↔1.1, 300 ms).",
+          "Se abre con flash naranja; el fénix (sprite) sale y da 2 vueltas alrededor del avatar dejando fx_ember.",
+          "Se posa arriba y abre las alas (escala 1→1.15) con lluvia de plumas fx_feather."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fenix_renace_egg.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fenix_renace_bird.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 6750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "celebration_calaveritas_banda",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "La Banda de Calaveritas",
+      "description": "Tres calaveritas músicas te dan un concierto.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🎺",
+      "animated": true,
+      "data": {
+        "animation": "calaveritas_banda",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "3 calaveritas (mismo sprite, guitarra/maracas/trompeta por tinte) entran bailando desde la izquierda.",
+          "Tocan 4 compases (notas ♪ en canvas), saltos sincronizados cada 2 tiempos.",
+          "Pétalos fx_petal al final."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_calaverita_musico.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "celebration_trono_campeones",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Coronación del Campeón",
+      "description": "Te coronan en el Trono de los Campeones con fuegos artificiales. Exclusivo.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "👑",
+      "animated": true,
+      "data": {
+        "animation": "trono_campeones",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Una alfombra roja se despliega bajo el avatar (clip-path 0→100 %, 500 ms).",
+          "Una corona dorada baja del cielo y se posa sobre el avatar con destello.",
+          "Fuegos artificiales (canvas) en 3 colores + confeti fx_confetti durante 2 s."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_trono_corona.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 10000
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    }
+  ]
+}

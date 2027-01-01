@@ -1,0 +1,1306 @@
+{
+  "version": "2.0.0",
+  "category": "competitive",
+  "_doc": "Cosméticos de liga del Competitivo (2.0): unlock.type \"competitive\" con value = id de la liga. Nunca en cofres ni en la tienda. Se conceden al alcanzar la liga por primera vez.",
+  "cosmetics": [
+    {
+      "id": "frame_liga_bronce",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Bronce",
+      "description": "Competitivo: alcanza la liga Bronce.",
+      "rarity": "common",
+      "source": "competitive",
+      "css": "conic-gradient(#a1665e,#d7a98c,#a1665e)",
+      "data": {
+        "glow": "#d7a98c",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_liga_bronce.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_bronce.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "bronce"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_plata",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Plata",
+      "description": "Competitivo: alcanza la liga Plata.",
+      "rarity": "special",
+      "source": "competitive",
+      "css": "conic-gradient(#9e9e9e,#eeeeee,#9e9e9e)",
+      "data": {
+        "glow": "#eeeeee",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_liga_plata.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_plata.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "plata"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_oro",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Oro",
+      "description": "Competitivo: alcanza la liga Oro.",
+      "rarity": "special",
+      "source": "competitive",
+      "css": "conic-gradient(#ffb300,#fff176,#ffb300)",
+      "data": {
+        "glow": "#fff176",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_liga_oro.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_oro.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "oro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_platino",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Platino",
+      "description": "Competitivo: alcanza la liga Platino.",
+      "rarity": "epic",
+      "source": "competitive",
+      "css": "conic-gradient(#26a69a,#b2dfdb,#26a69a)",
+      "data": {
+        "glow": "#b2dfdb",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_platino.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_platino.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "platino"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_diamante",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Diamante",
+      "description": "Competitivo: alcanza la liga Diamante.",
+      "rarity": "epic",
+      "source": "competitive",
+      "css": "conic-gradient(#29b6f6,#e1f5fe,#29b6f6)",
+      "data": {
+        "glow": "#e1f5fe",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_diamante.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_diamante.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "diamante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_maestro",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Maestro",
+      "description": "Competitivo: alcanza la liga Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "css": "conic-gradient(#7e57c2,#d1c4e9,#7e57c2)",
+      "data": {
+        "glow": "#d1c4e9",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_maestro.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_maestro.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_gran_maestro",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Gran Maestro",
+      "description": "Competitivo: alcanza la liga Gran Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "css": "conic-gradient(#e53935,#ffcdd2,#e53935)",
+      "data": {
+        "glow": "#ffcdd2",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_gran_maestro.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_gran_maestro.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "gran_maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_campeon",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Campeón",
+      "description": "Competitivo: alcanza la liga Campeón.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "css": "conic-gradient(#ffd700,#fff8e1,#ffd700)",
+      "data": {
+        "glow": "#fff8e1",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_campeon.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_campeon.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "campeon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_liga_leyenda",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Liga Leyenda",
+      "description": "Competitivo: alcanza la liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "css": "conic-gradient(#e040fb,#f8bbd0,#e040fb)",
+      "data": {
+        "glow": "#f8bbd0",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_liga_leyenda.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_liga_leyenda.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_aspirante",
+      "type": "title",
+      "category": "title",
+      "name": "Aspirante a Campeón",
+      "description": "Competitivo: alcanza la liga Aspirante.",
+      "rarity": "common",
+      "source": "competitive",
+      "data": {
+        "text": "Aspirante a Campeón",
+        "badge": "🌱",
+        "ribbon": {
+          "style": "ribbon-common",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "aspirante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_bronce",
+      "type": "title",
+      "category": "title",
+      "name": "Bronce del Competitivo",
+      "description": "Competitivo: alcanza la liga Bronce.",
+      "rarity": "common",
+      "source": "competitive",
+      "data": {
+        "text": "Bronce del Competitivo",
+        "badge": "🥉",
+        "ribbon": {
+          "style": "ribbon-common",
+          "colors": [
+            "#d7a98c",
+            "#a1665e"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "bronce"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_plata",
+      "type": "title",
+      "category": "title",
+      "name": "Plata del Competitivo",
+      "description": "Competitivo: alcanza la liga Plata.",
+      "rarity": "special",
+      "source": "competitive",
+      "data": {
+        "text": "Plata del Competitivo",
+        "badge": "🥈",
+        "ribbon": {
+          "style": "ribbon-special",
+          "colors": [
+            "#eeeeee",
+            "#9e9e9e"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "plata"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_oro",
+      "type": "title",
+      "category": "title",
+      "name": "Oro del Competitivo",
+      "description": "Competitivo: alcanza la liga Oro.",
+      "rarity": "special",
+      "source": "competitive",
+      "data": {
+        "text": "Oro del Competitivo",
+        "badge": "🥇",
+        "ribbon": {
+          "style": "ribbon-special",
+          "colors": [
+            "#fff176",
+            "#ffb300"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "oro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_platino",
+      "type": "title",
+      "category": "title",
+      "name": "Platino del Competitivo",
+      "description": "Competitivo: alcanza la liga Platino.",
+      "rarity": "epic",
+      "source": "competitive",
+      "data": {
+        "text": "Platino del Competitivo",
+        "badge": "💠",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#b2dfdb",
+            "#26a69a"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "platino"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_diamante",
+      "type": "title",
+      "category": "title",
+      "name": "Diamante del Competitivo",
+      "description": "Competitivo: alcanza la liga Diamante.",
+      "rarity": "epic",
+      "source": "competitive",
+      "data": {
+        "text": "Diamante del Competitivo",
+        "badge": "💎",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#e1f5fe",
+            "#29b6f6"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "diamante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_maestro",
+      "type": "title",
+      "category": "title",
+      "name": "Maestro del Competitivo",
+      "description": "Competitivo: alcanza la liga Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "data": {
+        "text": "Maestro del Competitivo",
+        "badge": "🔮",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#d1c4e9",
+            "#7e57c2"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_gran_maestro",
+      "type": "title",
+      "category": "title",
+      "name": "Gran Maestro del Competitivo",
+      "description": "Competitivo: alcanza la liga Gran Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "data": {
+        "text": "Gran Maestro del Competitivo",
+        "badge": "🔥",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#ffcdd2",
+            "#e53935"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "gran_maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_campeon",
+      "type": "title",
+      "category": "title",
+      "name": "Campeón del Competitivo",
+      "description": "Competitivo: alcanza la liga Campeón.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "data": {
+        "text": "Campeón del Competitivo",
+        "badge": "🏆",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#fff8e1",
+            "#ffd700"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "campeon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_liga_leyenda",
+      "type": "title",
+      "category": "title",
+      "name": "Leyenda del Competitivo",
+      "description": "Competitivo: alcanza la liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "data": {
+        "text": "Leyenda del Competitivo",
+        "badge": "🌟",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#f8bbd0",
+            "#e040fb"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_liga_oro",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Escudero de Oro",
+      "description": "Competitivo: liga Oro.",
+      "rarity": "epic",
+      "source": "competitive",
+      "emoji": "🥇",
+      "image": "assets/cosmetics/avatars/avatar_liga_oro.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_liga_oro.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a proud young squire in shiny gold armor holding a small golden shield with a ×",
+      "unlock": {
+        "type": "competitive",
+        "value": "oro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_liga_diamante",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Guardiana de Diamante",
+      "description": "Competitivo: liga Diamante.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "emoji": "💎",
+      "image": "assets/cosmetics/avatars/avatar_liga_diamante.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_liga_diamante.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a brave young guardian girl in sparkling diamond crystal armor with a crystal spear",
+      "unlock": {
+        "type": "competitive",
+        "value": "diamante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_liga_maestro",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Sabio Maestro",
+      "description": "Competitivo: liga Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "emoji": "🔮",
+      "image": "assets/cosmetics/avatars/avatar_liga_maestro.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_liga_maestro.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a cheerful wise young wizard with an amethyst staff and a cape full of numbers",
+      "unlock": {
+        "type": "competitive",
+        "value": "maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_liga_campeon",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Campeona Dorada",
+      "description": "Competitivo: liga Campeón.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "emoji": "🏆",
+      "image": "assets/cosmetics/avatars/avatar_liga_campeon.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_liga_campeon.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a heroic young champion girl in gold armor raising a shining trophy",
+      "unlock": {
+        "type": "competitive",
+        "value": "campeon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_liga_leyenda",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Leyenda Estelar",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "emoji": "🌟",
+      "image": "assets/cosmetics/avatars/avatar_liga_leyenda.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_liga_leyenda.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a legendary young hero with a cape of galaxies, a star crown and a glowing golden ×",
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bg_liga_platino",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Estadio de Platino",
+      "description": "Competitivo: liga Platino.",
+      "rarity": "epic",
+      "source": "competitive",
+      "css": "linear-gradient(180deg, #1b1f4a, #26a69a)",
+      "image": "assets/cosmetics/backgrounds/bg_liga_platino.webp",
+      "data": {
+        "accent": "#26a69a"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_sparkle",
+        "count": 16,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_liga_platino.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "platino"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bg_liga_gran_maestro",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Coliseo de Rubí",
+      "description": "Competitivo: liga Gran Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "css": "linear-gradient(180deg, #1b1f4a, #e53935)",
+      "image": "assets/cosmetics/backgrounds/bg_liga_gran_maestro.webp",
+      "data": {
+        "accent": "#e53935"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_ember",
+        "count": 16,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_liga_gran_maestro.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "gran_maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bg_liga_leyenda",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Galaxia de las Leyendas",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "css": "linear-gradient(180deg, #1b1f4a, #e040fb)",
+      "image": "assets/cosmetics/backgrounds/bg_liga_leyenda.webp",
+      "data": {
+        "accent": "#e040fb"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_star",
+        "count": 16,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_liga_leyenda.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_liga_plata",
+      "type": "emote",
+      "category": "emote",
+      "name": "Liga: ¡A por todas!",
+      "description": "Competitivo: liga Plata.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "text": "¡A por todas!",
+      "emoteCategory": "competitivas",
+      "character": "competitivo",
+      "emoji": "💪",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_liga_plata.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "plata"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_liga_diamante",
+      "type": "emote",
+      "category": "emote",
+      "name": "Liga: ¡Brillante!",
+      "description": "Competitivo: liga Diamante.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "text": "¡Brillante jugada!",
+      "emoteCategory": "alegria",
+      "character": "competitivo",
+      "emoji": "💎",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_liga_diamante.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "diamante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_liga_campeon",
+      "type": "emote",
+      "category": "emote",
+      "name": "Liga: ¡Campeón!",
+      "description": "Competitivo: liga Campeón.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "text": "¡Soy campeón!",
+      "emoteCategory": "competitivas",
+      "character": "competitivo",
+      "emoji": "🏆",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_liga_campeon.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "campeon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_liga_leyenda",
+      "type": "emote",
+      "category": "emote",
+      "name": "Liga: Leyenda",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "text": "¡Leyenda!",
+      "emoteCategory": "especiales",
+      "character": "competitivo",
+      "emoji": "🌟",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_liga_leyenda.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_liga_oro",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Carta Liga Oro",
+      "description": "Competitivo: liga Oro.",
+      "rarity": "epic",
+      "source": "competitive",
+      "css": "linear-gradient(135deg,#fff176,#ffb300)",
+      "data": {
+        "glow": "#fff176",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_liga_oro.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_liga_oro.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "oro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_liga_maestro",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Carta Liga Maestro",
+      "description": "Competitivo: liga Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "css": "linear-gradient(135deg,#d1c4e9,#7e57c2)",
+      "data": {
+        "glow": "#b39ddb",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_liga_maestro.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_liga_maestro.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_liga_leyenda",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Carta Liga Leyenda",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "css": "linear-gradient(135deg,#e040fb,#7c4dff,#00e5ff)",
+      "data": {
+        "glow": "#e040fb",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_liga_leyenda.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_liga_leyenda.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "victory_liga_gran_maestro",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Llamarada de Rubí",
+      "description": "Competitivo: liga Gran Maestro.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "emoji": "🔥",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_liga_gran_maestro",
+        "durationMs": 3600,
+        "uses": [
+          "fx_golden_flame",
+          "fx_ember"
+        ]
+      },
+      "animation": {
+        "durationMs": 3600,
+        "renderer": "canvas",
+        "steps": [
+          "Un anillo de llamas doradas fx_golden_flame se expande desde el centro (0-800 ms).",
+          "30 fx_ember suben girando 2 s.",
+          "reducedMotion: solo el anillo."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_liga_gran_maestro_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "gran_maestro"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "victory_liga_leyenda",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Supernova Legendaria",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "emoji": "🌟",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_liga_leyenda",
+        "durationMs": 3600,
+        "uses": [
+          "fx_star",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 3600,
+        "renderer": "canvas",
+        "steps": [
+          "Una estrella aparece en el centro y crece (0-600 ms).",
+          "Estalla en 60 fx_star en espiral arcoíris (600-2600 ms).",
+          "Deja un anillo brillante que se desvanece. reducedMotion: estrella + fade."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_liga_leyenda_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_liga_diamante",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Diamante",
+      "description": "Competitivo: liga Diamante.",
+      "rarity": "legendary",
+      "source": "competitive",
+      "image": "assets/towers/tower_liga_diamante_king.webp",
+      "images": {
+        "king": "assets/towers/tower_liga_diamante_king.webp",
+        "princess": "assets/towers/tower_liga_diamante_princess.webp"
+      },
+      "data": {
+        "color": "#29b6f6"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_crystal",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "starBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_liga_diamante_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_liga_diamante_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a tower of sparkling diamond crystal and white marble with ice-blue banners and a diamond on top",
+      "unlock": {
+        "type": "competitive",
+        "value": "diamante"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_liga_campeon",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Campeón",
+      "description": "Competitivo: liga Campeón.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "image": "assets/towers/tower_liga_campeon_king.webp",
+      "images": {
+        "king": "assets/towers/tower_liga_campeon_king.webp",
+        "princess": "assets/towers/tower_liga_campeon_princess.webp"
+      },
+      "data": {
+        "color": "#ffd700"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "starBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_liga_campeon_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_liga_campeon_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a tower of gold and crimson stone with laurel wreaths, a trophy ornament and champion banners",
+      "unlock": {
+        "type": "competitive",
+        "value": "campeon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_liga_leyenda",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Leyenda",
+      "description": "Competitivo: liga Leyenda.",
+      "rarity": "mythic",
+      "source": "competitive",
+      "image": "assets/towers/tower_liga_leyenda_king.webp",
+      "images": {
+        "king": "assets/towers/tower_liga_leyenda_king.webp",
+        "princess": "assets/towers/tower_liga_leyenda_princess.webp"
+      },
+      "data": {
+        "color": "#e040fb"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "starBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_liga_leyenda_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_liga_leyenda_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a tower of starry violet crystal and gold with floating stars and a glowing crown",
+      "unlock": {
+        "type": "competitive",
+        "value": "leyenda"
+      },
+      "since": "2.0.0"
+    }
+  ]
+}

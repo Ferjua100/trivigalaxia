@@ -1,0 +1,397 @@
+{
+  "rotationHours": 24,
+  "slots": {
+    "daily": 2,
+    "cards": 3,
+    "cosmetics": 4,
+    "chests": 2
+  },
+  "sections": [
+    {
+      "id": "daily",
+      "title": "Ofertas del día",
+      "icon": "🌞"
+    },
+    {
+      "id": "event",
+      "title": "Evento",
+      "icon": "🎉"
+    },
+    {
+      "id": "cards",
+      "title": "Cartas",
+      "icon": "🃏"
+    },
+    {
+      "id": "chests",
+      "title": "Cofres",
+      "icon": "🎁"
+    },
+    {
+      "id": "cosmetics",
+      "title": "Personalización",
+      "icon": "🎨"
+    },
+    {
+      "id": "gems",
+      "title": "Cambio de gemas",
+      "icon": "💎"
+    }
+  ],
+  "fixedOffers": [
+    {
+      "id": "gift_daily",
+      "section": "daily",
+      "kind": "reward",
+      "item": {
+        "gold": 50,
+        "gems": 1
+      },
+      "title": "Regalo diario",
+      "price": {},
+      "stock": 1,
+      "icon": "🎁"
+    },
+    {
+      "id": "gems_gold_s",
+      "section": "gems",
+      "kind": "gold",
+      "item": {
+        "gold": 400
+      },
+      "title": "Bolsa de oro",
+      "price": {
+        "gems": 20
+      },
+      "stock": 3,
+      "icon": "💰"
+    },
+    {
+      "id": "gems_gold_m",
+      "section": "gems",
+      "kind": "gold",
+      "item": {
+        "gold": 1100
+      },
+      "title": "Cofre de monedas",
+      "price": {
+        "gems": 50
+      },
+      "stock": 2,
+      "icon": "💰"
+    },
+    {
+      "id": "gems_gold_l",
+      "section": "gems",
+      "kind": "gold",
+      "item": {
+        "gold": 2400
+      },
+      "title": "Carreta de oro",
+      "price": {
+        "gems": 100
+      },
+      "stock": 1,
+      "icon": "💰"
+    },
+    {
+      "id": "chest_gold_gems",
+      "section": "chests",
+      "kind": "chest",
+      "item": {
+        "chestId": "gold"
+      },
+      "title": "Cofre de oro",
+      "price": {
+        "gems": 40
+      },
+      "stock": 2
+    },
+    {
+      "id": "chest_magic_gems",
+      "section": "chests",
+      "kind": "chest",
+      "item": {
+        "chestId": "magic"
+      },
+      "title": "Cofre mágico",
+      "price": {
+        "gems": 90
+      },
+      "stock": 1
+    }
+  ],
+  "pools": {
+    "daily": [
+      {
+        "id": "deal_shards_common",
+        "kind": "cardShards",
+        "item": {
+          "rarity": "common",
+          "amount": 40
+        },
+        "title": "Lote de fragmentos comunes",
+        "price": {
+          "gold": 300
+        }
+      },
+      {
+        "id": "deal_shards_special",
+        "kind": "cardShards",
+        "item": {
+          "rarity": "special",
+          "amount": 12
+        },
+        "title": "Lote de fragmentos especiales",
+        "price": {
+          "gold": 600
+        }
+      },
+      {
+        "id": "deal_shards_epic",
+        "kind": "cardShards",
+        "item": {
+          "rarity": "epic",
+          "amount": 4
+        },
+        "title": "Fragmentos épicos",
+        "price": {
+          "gems": 30
+        }
+      },
+      {
+        "id": "deal_chest_silver",
+        "kind": "chest",
+        "item": {
+          "chestId": "silver"
+        },
+        "title": "Cofre de plata en oferta",
+        "price": {
+          "gold": 250
+        }
+      },
+      {
+        "id": "deal_gold_bonus",
+        "kind": "gold",
+        "item": {
+          "gold": 600
+        },
+        "title": "Oro con descuento",
+        "price": {
+          "gems": 25
+        }
+      }
+    ],
+    "cards": {
+      "fromUnlockedArenas": true,
+      "rarityWeights": {
+        "common": 50,
+        "special": 32,
+        "epic": 14,
+        "legendary": 3,
+        "mythic": 1
+      },
+      "shardsByRarity": {
+        "common": 20,
+        "special": 8,
+        "epic": 2,
+        "legendary": 1,
+        "mythic": 1
+      },
+      "priceByRarity": {
+        "common": {
+          "gold": 200
+        },
+        "special": {
+          "gold": 480
+        },
+        "epic": {
+          "gold": 1000
+        },
+        "legendary": {
+          "gems": 150
+        },
+        "mythic": {
+          "gems": 250
+        }
+      },
+      "stock": 1
+    },
+    "chests": [
+      {
+        "chestId": "wood",
+        "price": {
+          "gold": 120
+        }
+      },
+      {
+        "chestId": "silver",
+        "price": {
+          "gold": 300
+        }
+      },
+      {
+        "chestId": "gold",
+        "price": {
+          "gold": 900
+        }
+      },
+      {
+        "chestId": "magic",
+        "price": {
+          "gems": 90
+        }
+      },
+      {
+        "chestId": "epic",
+        "price": {
+          "gems": 160
+        }
+      },
+      {
+        "chestId": "legendary",
+        "price": {
+          "gems": 400
+        }
+      }
+    ],
+    "cosmetics": {
+      "source": "cosmetics.unlock.type=shop",
+      "priceByRarity": {
+        "common": {
+          "gold": 500
+        },
+        "special": {
+          "gold": 1500
+        },
+        "epic": {
+          "gems": 80
+        },
+        "legendary": {
+          "gems": 150
+        },
+        "mythic": {
+          "gems": 250
+        }
+      },
+      "stock": 1,
+      "gemPriceModel": {
+        "baseByRarity": {
+          "common": 25,
+          "special": 50,
+          "epic": 90,
+          "legendary": 160,
+          "mythic": 280
+        },
+        "categoryMult": {
+          "avatar": 1.0,
+          "profileFrame": 1.0,
+          "profileBackground": 1.0,
+          "towerSkin": 1.3,
+          "cardFrame": 1.1,
+          "emote": 0.8,
+          "victoryEffect": 1.1,
+          "celebration": 1.2,
+          "title": 1.0,
+          "tdScoreEffect": 1.1,
+          "tdStadiumSkin": 1.3
+        },
+        "rounding": 5,
+        "chestItemMarkup": 1.25,
+        "_doc": "price = round5(base[rarity] × categoryMult[type]); objetos de cofre (shopEligible) × 1.25 para que el cofre siga siendo la vía principal."
+      },
+      "rotation": {
+        "periodHours": 24,
+        "resetLocalTime": "00:00",
+        "seed": "dayIndex + saveSeed",
+        "slots": [
+          {
+            "id": "featured",
+            "title": "Destacado del Festival",
+            "count": 1,
+            "rarities": [
+              "epic",
+              "legendary",
+              "mythic"
+            ],
+            "pool": "shopOnly",
+            "badge": "🌟"
+          },
+          {
+            "id": "standard",
+            "title": "Personalización",
+            "count": 2,
+            "rarities": [
+              "common",
+              "special",
+              "epic",
+              "legendary"
+            ],
+            "pool": "shopOnly+shopEligible"
+          },
+          {
+            "id": "emote",
+            "title": "Emote del día",
+            "count": 1,
+            "rarities": [
+              "common",
+              "special",
+              "epic",
+              "legendary"
+            ],
+            "categories": [
+              "emote"
+            ],
+            "pool": "shopOnly+shopEligible"
+          }
+        ],
+        "noRepeatDays": 3,
+        "fallback": "Si no quedan objetos elegibles para un hueco, se muestra un paquete de oro por gemas (shop.json fixedOffers)."
+      },
+      "weeklyBundle": {
+        "periodDays": 7,
+        "title": "Lote del Festival",
+        "discountPct": 25,
+        "rule": "3 objetos del mismo tema (avatar + marco + fondo o torre + marco de carta) que el jugador no tenga; precio = suma × 0.75 redondeado a 5.",
+        "themes": [
+          [
+            "avatar_reina_hielo",
+            "frame_congelado",
+            "bg_reino_helado"
+          ],
+          [
+            "avatar_rey_dragon",
+            "frame_dragon",
+            "bg_reino_dragones"
+          ],
+          [
+            "avatar_maga_estelar",
+            "frame_galactico",
+            "bg_espacio_exterior"
+          ],
+          [
+            "tower_pirata",
+            "cardframe_real",
+            "avatar_pirata_legendario"
+          ],
+          [
+            "tower_chocolate",
+            "cardframe_flores",
+            "frame_flores"
+          ],
+          [
+            "avatar_dragon_esmeralda",
+            "frame_esmeralda",
+            "cardframe_esmeralda"
+          ]
+        ]
+      },
+      "limits": {
+        "maxPurchasesPerDay": 3,
+        "confirmDialog": true,
+        "_doc": "Confirmación doble para compras > 150 gemas (niños de 8-9 años)."
+      },
+      "_doc": "Rotación de cosméticos por GEMAS (moneda del juego; nunca dinero real). Nunca se ofrecen objetos ya conseguidos ni exclusivos (Camino de trofeos, logros, eventos). Los cosméticos antiguos de tienda mantienen su precio (price)."
+    }
+  }
+}

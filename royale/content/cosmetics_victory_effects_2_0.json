@@ -1,0 +1,94 @@
+{
+  "version": "2.0.0",
+  "category": "victoryEffect",
+  "_doc": "Cosméticos «victoryEffect» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_victory_effects_new.json.",
+  "cosmetics": [
+    {
+      "id": "victory_tormenta_rayos",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Tormenta de Victoria",
+      "description": "Rayos dorados caen alrededor de las torres. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "⚡",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_tormenta_rayos",
+        "durationMs": 3600,
+        "uses": [
+          "fx_lightning",
+          "fx_spark"
+        ]
+      },
+      "animation": {
+        "durationMs": 3600,
+        "renderer": "canvas",
+        "steps": [
+          "0-400 ms: el cielo se oscurece (overlay #1a237e alpha .35).",
+          "400-2600 ms: 8 rayos fx_lightning caen sobre posiciones fijas alrededor de las torres enemigas con flash y 10 fx_spark cada uno.",
+          "2600-3600 ms: se despeja y cae una lluvia dorada suave. reducedMotion: solo 2 rayos y fade."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_tormenta_rayos_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 4750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "victory_lluvia_cristales",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Lluvia de Cristales",
+      "description": "Cristales de colores llueven y tintinean.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "💎",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_lluvia_cristales",
+        "durationMs": 3600,
+        "uses": [
+          "fx_crystal",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 3600,
+        "renderer": "canvas",
+        "steps": [
+          "40 fx_crystal caen girando con tintes arcoíris (hue-rotate por partícula).",
+          "Al tocar el suelo rebotan una vez y se deshacen en fx_sparkle.",
+          "reducedMotion: 10 cristales sin rotación."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_lluvia_cristales_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+@@ -9,3 +9,3 @@
+ import { onlinePrizeCount } from '../onlineHub.js';
+-import { homeChip } from './accountView.js';
++import { puente } from '../../../casa/puente.js';
+ 
+@@ -539,4 +539,3 @@
+   h('span.lb-square-icon', { 'aria-hidden': 'true' }, l.emoji), h('span.lb-square-label', {}, l.label), l.badge ? dot(badges[l.badge] || 0) : null)));
+-  const acct = accountSquare(ctx);
+-  if (acct) sq.appendChild(acct);
++  sq.appendChild(mapSquare(ctx));
+   return h('div.lb-side-top', {}, sq, dailyPlaque(ctx));
+@@ -544,12 +543,6 @@
+ 
+-/** Cuenta (apodo + PIN): tercer botón cuadrado junto al perfil, con el estado del guardado en la nube (✔ ↻ ⚠). */
+-function accountSquare(ctx) {
+-  const acc = ctx.account;
+-  if (!acc || !(ctx.router?.has?.('account') ?? true)) return null;
+-  const chip = homeChip(acc.state, acc.info, acc.cloudStatus, { hint: acc.hint });
+-  return h(`button.lb-square.is-account.hm-account.is-${chip.kind}`, { dataset: { nav: 'account', cloud: acc.state === 'signed' ? acc.cloudStatus : 'none' }, 'aria-label': chip.aria, title: chip.aria,
+-    onclick: () => go(ctx, 'account') },
+-  h('span.lb-square-icon', { 'aria-hidden': 'true' }, '☁️'), h('span.lb-square-label', {}, chip.label),
+-  chip.mark ? h('span.hm-account-mark', { 'aria-hidden': 'true' }, chip.mark) : null,
+-  chip.dot ? h('span.notification-dot.is-empty.hm-account-dot', { 'aria-label': 'Nuevo' }) : null);
++/** [web] Tercer botón cuadrado junto al perfil: volver al mapa de juegos de MultiGalaxia. */
++function mapSquare(ctx) {
++  return h('button.lb-square.is-account.hm-account', { dataset: { nav: 'mapa' }, 'aria-label': 'Volver al mapa de juegos', title: 'Volver al mapa de juegos', onclick: () => { sfx(ctx, 'tap'); puente.mapa(); } },
++    h('span.lb-square-icon', { 'aria-hidden': 'true' }, '🗺️'), h('span.lb-square-label', {}, 'Mapa'));
+ }

@@ -1,0 +1,1972 @@
+{
+  "enemies": [
+    {
+      "id": "goblin_travieso",
+      "name": "Trasgo Travieso",
+      "arena": "reino_aprendices",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 2,
+      "stats": {
+        "hp": 200,
+        "damage": 75,
+        "hitSpeed": 1.1,
+        "speed": "veryFast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Un trasgo que corre muchísimo y se ríe todo el rato.",
+      "sprite": "assets/sprites/goblin_travieso.webp",
+      "spriteFacing": "right",
+      "emoji": "👺",
+      "color": "#9ccc65",
+      "artPrompt": "a small goofy goblin with big floppy ears, patchy brown tunic, running with a wooden spoon as a weapon, tongue sticking out, mischievous laugh",
+      "since": "1.0.0"
+    },
+    {
+      "id": "gelatina_gigante",
+      "name": "Gelatina Gigante",
+      "arena": "reino_aprendices",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 1500,
+        "damage": 90,
+        "hitSpeed": 1.5,
+        "speed": "slow",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.8,
+        "mass": 10,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawn_on_death",
+          "params": {
+            "unit": "goblin_travieso",
+            "count": 1
+          }
+        }
+      ],
+      "description": "Una gelatina enorme y temblorosa. ¡Dentro lleva un trasgo escondido!",
+      "sprite": "assets/sprites/gelatina_gigante.webp",
+      "spriteFacing": "right",
+      "emoji": "🟢",
+      "color": "#66bb6a",
+      "artPrompt": "a huge wobbly lime-green jelly blob with a silly face, a tiny goblin visible giggling inside it, bubbles, glossy and translucent",
+      "since": "1.0.0"
+    },
+    {
+      "id": "seta_saltarina",
+      "name": "Seta Saltarina",
+      "arena": "bosque_encantado",
+      "behavior": "explosive",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 1,
+      "stats": {
+        "hp": 300,
+        "damage": 60,
+        "hitSpeed": 1,
+        "speed": "fast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.4,
+        "mass": 2,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 2,
+            "damage": 180
+          }
+        }
+      ],
+      "description": "Una seta que salta y, al caer, suelta una nube de esporas que hace daño.",
+      "sprite": "assets/sprites/seta_saltarina.webp",
+      "spriteFacing": "right",
+      "emoji": "🍄",
+      "color": "#e53935",
+      "artPrompt": "a bouncy red-capped mushroom creature with white spots, tiny legs, puffing cheeks about to burst into a sparkly spore cloud, cheeky grin",
+      "since": "1.0.0"
+    },
+    {
+      "id": "polilla_brillante",
+      "name": "Polilla Brillante",
+      "arena": "bosque_encantado",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 2,
+      "stats": {
+        "hp": 280,
+        "damage": 70,
+        "hitSpeed": 1.1,
+        "speed": "fast",
+        "range": 2,
+        "sightRange": 5.5,
+        "radius": 0.4,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "magic",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Polillas que brillan en la oscuridad del bosque y lanzan polvo mágico.",
+      "sprite": "assets/sprites/polilla_brillante.webp",
+      "spriteFacing": "right",
+      "emoji": "🦋",
+      "color": "#ba68c8",
+      "artPrompt": "a glowing fluffy moth with lilac and teal wings covered in luminous dot patterns, big round antennae, sleepy happy face, sprinkling glittering dust",
+      "since": "1.0.0"
+    },
+    {
+      "id": "hongo_curandero",
+      "name": "Hongo Curandero",
+      "arena": "bosque_encantado",
+      "behavior": "healer",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 550,
+        "damage": 45,
+        "hitSpeed": 1.5,
+        "speed": "medium",
+        "range": 3,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "heal",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "heal_aura",
+          "params": {
+            "radius": 3,
+            "healPerSec": 45
+          }
+        }
+      ],
+      "description": "Un hongo abuelito que cura a sus amigos del bosque.",
+      "sprite": "assets/sprites/hongo_curandero.webp",
+      "spriteFacing": "left",
+      "emoji": "🌰",
+      "color": "#a1887f",
+      "artPrompt": "an elderly mushroom grandpa with a brown cap, long white mossy beard, leaning on a twig cane, glowing green healing spores floating around, kind smile",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diablillo_lava",
+      "name": "Diablillo de Lava",
+      "arena": "volcan_dragones",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 3,
+      "stats": {
+        "hp": 170,
+        "damage": 80,
+        "hitSpeed": 1,
+        "speed": "veryFast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "burn",
+          "params": {
+            "dps": 15,
+            "duration": 2
+          }
+        }
+      ],
+      "description": "Pequeños diablillos de magma que corren a toda velocidad.",
+      "sprite": "assets/sprites/diablillo_lava.webp",
+      "spriteFacing": "right",
+      "emoji": "😈",
+      "color": "#ff5722",
+      "artPrompt": "a tiny impish creature made of glowing magma with stubby horns, flame tuft hair, running with a cheeky grin, ember trail",
+      "since": "1.0.0"
+    },
+    {
+      "id": "dragoncete_infernal",
+      "name": "Dragoncete Infernal",
+      "arena": "volcan_dragones",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 45,
+        "hitSpeed": 0.4,
+        "speed": "medium",
+        "range": 3,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "fireball",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "inferno_ramp",
+          "params": {
+            "rampPerSec": 0.6,
+            "maxMult": 3
+          }
+        }
+      ],
+      "description": "Su llamarada se hace más fuerte cuanto más tiempo apunta al mismo objetivo.",
+      "sprite": "assets/sprites/dragoncete_infernal.webp",
+      "spriteFacing": "right",
+      "emoji": "🦖",
+      "color": "#d84315",
+      "artPrompt": "a chubby flying dragonling with charcoal scales and glowing orange cracks, breathing a continuous thin beam of fire, determined squinting eyes",
+      "since": "1.0.0"
+    },
+    {
+      "id": "roca_bomba",
+      "name": "Roca Bomba",
+      "arena": "volcan_dragones",
+      "behavior": "explosive",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 700,
+        "damage": 50,
+        "hitSpeed": 1.5,
+        "speed": "medium",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 6,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 2.5,
+            "damage": 400
+          }
+        }
+      ],
+      "description": "Una roca con mecha que rueda hacia tus torres. ¡Destrúyela antes de que llegue!",
+      "sprite": "assets/sprites/roca_bomba.webp",
+      "spriteFacing": "right",
+      "emoji": "⛰️",
+      "color": "#5d4037",
+      "artPrompt": "a round rolling boulder creature with a lit fuse on top, cracked surface glowing red, nervous funny face, sparks flying",
+      "since": "1.0.0"
+    },
+    {
+      "id": "muneco_nieve",
+      "name": "Muñeco Lanzabolas",
+      "arena": "reino_hielo",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 450,
+        "damage": 95,
+        "hitSpeed": 1.3,
+        "speed": "medium",
+        "range": 5,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "ice",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "freeze_hit",
+          "params": {
+            "every": 4,
+            "duration": 0.5
+          }
+        }
+      ],
+      "description": "Un muñeco de nieve que lanza bolas heladas desde lejos.",
+      "sprite": "assets/sprites/muneco_nieve.webp",
+      "spriteFacing": "right",
+      "emoji": "⛄",
+      "color": "#e1f5fe",
+      "artPrompt": "a jolly snowman with a carrot nose, red earmuffs and stick arms throwing a snowball, pile of snowballs at his feet, coal-button smile",
+      "since": "1.0.0"
+    },
+    {
+      "id": "yeti_dormilon",
+      "name": "Yeti Dormilón",
+      "arena": "reino_hielo",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 2800,
+        "damage": 180,
+        "hitSpeed": 1.8,
+        "speed": "slow",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.9,
+        "mass": 14,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "knockback",
+          "params": {
+            "every": 2,
+            "distance": 1
+          }
+        }
+      ],
+      "description": "Un yeti enorme que camina medio dormido. ¡Cuidado con sus bostezos!",
+      "sprite": "assets/sprites/yeti_dormilon.webp",
+      "spriteFacing": "left",
+      "emoji": "🦍",
+      "color": "#cfd8dc",
+      "artPrompt": "a giant shaggy white yeti in striped pajamas and nightcap, yawning widely, holding a teddy bear, icy blue horns, sleepy eyes",
+      "since": "1.0.0"
+    },
+    {
+      "id": "tuerquitas",
+      "name": "Tuerquitas",
+      "arena": "ciudad_robots",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 3,
+      "stats": {
+        "hp": 190,
+        "damage": 60,
+        "hitSpeed": 0.9,
+        "speed": "veryFast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.3,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Robotitos del tamaño de una tuerca que corren en grupo.",
+      "sprite": "assets/sprites/tuerquitas.webp",
+      "spriteFacing": "right",
+      "emoji": "🔩",
+      "color": "#90a4ae",
+      "artPrompt": "a tiny round robot shaped like a hex nut with springy legs and a single big blue eye, running excitedly, little antenna",
+      "since": "1.0.0"
+    },
+    {
+      "id": "robot_constructor",
+      "name": "Robot Constructor",
+      "arena": "ciudad_robots",
+      "behavior": "summoner",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 1400,
+        "damage": 80,
+        "hitSpeed": 1.5,
+        "speed": "slow",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.7,
+        "mass": 8,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawner",
+          "params": {
+            "unit": "tuerquitas",
+            "count": 1,
+            "every": 6
+          }
+        }
+      ],
+      "description": "Construye Tuerquitas sin parar mientras avanza.",
+      "sprite": "assets/sprites/robot_constructor.webp",
+      "spriteFacing": "right",
+      "emoji": "🦾",
+      "color": "#ffb300",
+      "artPrompt": "a sturdy yellow construction robot with a hard hat, crane arm and a tiny assembly line on its back producing little nut robots, cheerful whistle face",
+      "since": "1.0.0"
+    },
+    {
+      "id": "robot_lanzador",
+      "name": "Robot Lanzaláser",
+      "arena": "ciudad_robots",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 650,
+        "damage": 130,
+        "hitSpeed": 1.4,
+        "speed": "medium",
+        "range": 6,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "laser",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Un robot francotirador que dispara láseres muy precisos desde lejos.",
+      "sprite": "assets/sprites/robot_lanzador.webp",
+      "spriteFacing": "right",
+      "emoji": "🔫",
+      "color": "#e53935",
+      "artPrompt": "a tall slim red robot with a long laser cannon arm and a targeting monocle eye, standing on tiptoe wheels, focused expression",
+      "since": "1.0.0"
+    },
+    {
+      "id": "escriba_invocador",
+      "name": "Escriba Invocador",
+      "arena": "templo_matematicas",
+      "behavior": "summoner",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 90,
+        "hitSpeed": 1.4,
+        "speed": "medium",
+        "range": 4,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "magic",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawner",
+          "params": {
+            "unit": "escarabajos_dorados",
+            "count": 1,
+            "every": 8
+          }
+        }
+      ],
+      "description": "Dibuja jeroglíficos que cobran vida en forma de escarabajos.",
+      "sprite": "assets/sprites/escriba_invocador.webp",
+      "spriteFacing": "right",
+      "emoji": "📜",
+      "color": "#ffd54f",
+      "artPrompt": "a temple scribe with a papyrus scroll and reed pen drawing glowing hieroglyph beetles that come alive, kohl eyes, golden collar, cheeky smile",
+      "since": "1.0.0"
+    },
+    {
+      "id": "monje_restaurador",
+      "name": "Monje Restaurador",
+      "arena": "templo_matematicas",
+      "behavior": "healer",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 750,
+        "damage": 60,
+        "hitSpeed": 1.4,
+        "speed": "medium",
+        "range": 3.5,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "heal",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "heal_aura",
+          "params": {
+            "radius": 3.5,
+            "healPerSec": 60
+          }
+        },
+        {
+          "id": "shield_aura",
+          "params": {
+            "radius": 3,
+            "shieldHp": 120,
+            "every": 12
+          }
+        }
+      ],
+      "description": "Un monje que repara y protege a sus compañeros del templo.",
+      "sprite": "assets/sprites/monje_restaurador.webp",
+      "spriteFacing": "right",
+      "emoji": "🧘",
+      "color": "#ffcc80",
+      "artPrompt": "a calm bald monk in orange robes meditating while floating, glowing abacus beads orbiting him, healing aura, serene smile",
+      "since": "1.0.0"
+    },
+    {
+      "id": "fantasma_risueno",
+      "name": "Fantasma Risueño",
+      "arena": "reino_sombras",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 2,
+      "stats": {
+        "hp": 350,
+        "damage": 85,
+        "hitSpeed": 1.2,
+        "speed": "fast",
+        "range": 1.5,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "slow_aura",
+          "params": {
+            "radius": 2,
+            "slowPct": 0.2
+          }
+        }
+      ],
+      "description": "Fantasmas bromistas que flotan y te hacen cosquillas. ¡Dan más risa que miedo!",
+      "sprite": "assets/sprites/fantasma_risueno.webp",
+      "spriteFacing": "left",
+      "emoji": "👻",
+      "color": "#b39ddb",
+      "artPrompt": "a cute round little ghost with a wavy sheet body, blushing cheeks, giggling, wearing a tiny top hat, floating with violet sparkles",
+      "since": "1.0.0"
+    },
+    {
+      "id": "calabaza_explosiva",
+      "name": "Calabaza Explosiva",
+      "arena": "reino_sombras",
+      "behavior": "explosive",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 60,
+        "hitSpeed": 1.5,
+        "speed": "medium",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 6,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 2.5,
+            "damage": 450
+          }
+        },
+        {
+          "id": "splash_on_death",
+          "params": {
+            "radius": 2.5,
+            "damage": 0,
+            "effect": "slow",
+            "duration": 3
+          }
+        }
+      ],
+      "description": "Una calabaza llena de confeti mágico que estalla al llegar a tus torres.",
+      "sprite": "assets/sprites/calabaza_explosiva.webp",
+      "spriteFacing": "right",
+      "emoji": "🎃",
+      "color": "#ff9800",
+      "artPrompt": "a bouncy carved pumpkin with a goofy grin, a lit candle fuse sticking out of its top, confetti leaking from the cracks, purple vines",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sombra_arquera",
+      "name": "Arquera Sombría",
+      "arena": "reino_sombras",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 420,
+        "damage": 110,
+        "hitSpeed": 1.1,
+        "speed": "medium",
+        "range": 6,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "arrow",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Una arquera hecha de sombras que dispara flechas moradas desde muy lejos.",
+      "sprite": "assets/sprites/sombra_arquera.webp",
+      "spriteFacing": "right",
+      "emoji": "🏹",
+      "color": "#4527a0",
+      "artPrompt": "a mysterious shadow archer girl made of purple smoke with glowing lilac eyes, crescent moon bow, star-tipped arrows, playful smirk",
+      "since": "1.0.0"
+    },
+    {
+      "id": "querubin_curandero",
+      "name": "Querubín Curandero",
+      "arena": "ciudad_celestial",
+      "behavior": "healer",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 700,
+        "damage": 70,
+        "hitSpeed": 1.2,
+        "speed": "medium",
+        "range": 3.5,
+        "sightRange": 5.5,
+        "radius": 0.4,
+        "mass": 2,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "heal",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "heal_aura",
+          "params": {
+            "radius": 4,
+            "healPerSec": 70
+          }
+        }
+      ],
+      "description": "Un pequeño ser alado que cura a todos sus aliados desde el aire.",
+      "sprite": "assets/sprites/querubin_curandero.webp",
+      "spriteFacing": "right",
+      "emoji": "👼",
+      "color": "#fff59d",
+      "artPrompt": "a chubby cherub with fluffy white wings, golden curls, a harp made of light, sprinkling golden healing glitter, cloud underfoot",
+      "since": "1.0.0"
+    },
+    {
+      "id": "grifo_tormenta",
+      "name": "Grifo de Tormenta",
+      "arena": "ciudad_celestial",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 1300,
+        "damage": 170,
+        "hitSpeed": 1.3,
+        "speed": "fast",
+        "range": 1.5,
+        "sightRange": 5.5,
+        "radius": 0.8,
+        "mass": 8,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "chain_lightning",
+          "params": {
+            "chains": 2,
+            "range": 2.5,
+            "damagePct": 0.5
+          }
+        }
+      ],
+      "description": "Mitad águila, mitad león. Sus garras sueltan pequeños rayos.",
+      "sprite": "assets/sprites/grifo_tormenta.webp",
+      "spriteFacing": "right",
+      "emoji": "🦅",
+      "color": "#5c6bc0",
+      "artPrompt": "a proud griffin with storm-grey feathers and a white lion body, crackling blue lightning on its wingtips, fierce but friendly eyes, thunderclouds",
+      "since": "1.0.0"
+    },
+    {
+      "id": "golem_estrella",
+      "name": "Gólem Estelar",
+      "arena": "ciudad_celestial",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 7,
+      "count": 1,
+      "stats": {
+        "hp": 4000,
+        "damage": 260,
+        "hitSpeed": 1.7,
+        "speed": "slow",
+        "range": 1.2,
+        "sightRange": 5.5,
+        "radius": 1.1,
+        "mass": 20,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 3,
+            "damage": 250
+          }
+        }
+      ],
+      "description": "Un gólem hecho de estrellas que camina despacio hacia tus torres.",
+      "sprite": "assets/sprites/golem_estrella.webp",
+      "spriteFacing": "left",
+      "emoji": "⭐",
+      "color": "#283593",
+      "artPrompt": "a giant golem made of dark blue starry crystal with glowing golden star joints, constellations on its chest, slow heavy steps, gentle humming face",
+      "since": "1.0.0"
+    },
+    {
+      "id": "rana_brujilla",
+      "name": "Rana Brujilla",
+      "arena": "pantano_maldito",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 520,
+        "damage": 90,
+        "hitSpeed": 1.4,
+        "speed": "medium",
+        "range": 5,
+        "sightRange": 5.5,
+        "radius": 0.5,
+        "mass": 5,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "magic",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "slow_hit",
+          "params": {
+            "pct": 0.25,
+            "duration": 1.5
+          }
+        }
+      ],
+      "description": "Una rana con sombrero de bruja que lanza burbujas pegajosas que frenan.",
+      "sprite": "assets/sprites/rana_brujilla.webp",
+      "spriteFacing": "left",
+      "emoji": "🐸",
+      "color": "#8bc34a",
+      "artPrompt": "a small frog witch with a crooked pointy hat and a twig wand, shooting sticky green bubbles, cheeky grin",
+      "since": "2.0.0"
+    },
+    {
+      "id": "fuego_fatuo",
+      "name": "Fuego Fatuo",
+      "arena": "pantano_maldito",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 2,
+      "count": 2,
+      "stats": {
+        "hp": 200,
+        "damage": 55,
+        "hitSpeed": 1,
+        "speed": "fast",
+        "range": 2,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "magic",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "cloak",
+          "params": {
+            "hiddenAfter": 2,
+            "revealFor": 1.5
+          }
+        }
+      ],
+      "description": "Lucecitas traviesas del pantano que aparecen y desaparecen.",
+      "sprite": "assets/sprites/fuego_fatuo.webp",
+      "spriteFacing": "left",
+      "emoji": "💡",
+      "color": "#c6ff00",
+      "artPrompt": "a pair of tiny floating wisp spirits of glowing lime-green light with sleepy cute faces and flickering tails",
+      "since": "2.0.0"
+    },
+    {
+      "id": "momia_risuena",
+      "name": "Momia Risueña",
+      "arena": "desierto_titanes",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 2600,
+        "damage": 170,
+        "hitSpeed": 1.6,
+        "speed": "slow",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.8,
+        "mass": 14,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "shield_block",
+          "params": {
+            "blockEvery": 4
+          }
+        }
+      ],
+      "description": "Una momia que no para de reírse porque sus vendas le hacen cosquillas.",
+      "sprite": "assets/sprites/momia_risuena.webp",
+      "spriteFacing": "left",
+      "emoji": "🤕",
+      "color": "#d7ccc8",
+      "artPrompt": "a giggling mummy wrapped in loose cream bandages with tickled happy eyes, carrying a golden shield with hieroglyph numbers",
+      "since": "2.0.0"
+    },
+    {
+      "id": "escarabajo_arena",
+      "name": "Escarabajo de Arena",
+      "arena": "desierto_titanes",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 3,
+      "stats": {
+        "hp": 160,
+        "damage": 60,
+        "hitSpeed": 0.9,
+        "speed": "veryFast",
+        "range": 0.7,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Tres escarabajos dorados que corren por la arena a toda velocidad.",
+      "sprite": "assets/sprites/escarabajo_arena.webp",
+      "spriteFacing": "left",
+      "emoji": "🐞",
+      "color": "#ffb300",
+      "artPrompt": "three tiny shiny golden scarab beetles with turquoise wing cases, scurrying fast with determined faces",
+      "since": "2.0.0"
+    },
+    {
+      "id": "grumete_pirata",
+      "name": "Grumete Pirata",
+      "arena": "reino_pirata",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 3,
+      "count": 2,
+      "stats": {
+        "hp": 340,
+        "damage": 85,
+        "hitSpeed": 1,
+        "speed": "fast",
+        "range": 0.9,
+        "sightRange": 5.5,
+        "radius": 0.4,
+        "mass": 3,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "dash",
+          "params": {
+            "maxRange": 3.5,
+            "damageMult": 1.5,
+            "cooldown": 6
+          }
+        }
+      ],
+      "description": "Dos grumetes que saltan de cubierta con su espada de madera.",
+      "sprite": "assets/sprites/grumete_pirata.webp",
+      "spriteFacing": "left",
+      "emoji": "🏴‍☠️",
+      "color": "#5d4037",
+      "artPrompt": "two young cheerful pirate deckhands with striped shirts and bandanas swinging wooden swords",
+      "since": "2.0.0"
+    },
+    {
+      "id": "cangrejo_canonero",
+      "name": "Cangrejo Cañonero",
+      "arena": "reino_pirata",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 130,
+        "hitSpeed": 1.6,
+        "speed": "slow",
+        "range": 5.5,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 7,
+        "deployTime": 1,
+        "splashRadius": 0.8,
+        "projectile": "rock",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [],
+      "description": "Un cangrejo con un cañoncito en la espalda. ¡Pum, clac, pum!",
+      "sprite": "assets/sprites/cangrejo_canonero.webp",
+      "spriteFacing": "left",
+      "emoji": "🦀",
+      "color": "#e64a19",
+      "artPrompt": "a red crab with a tiny brass cannon strapped on its back, a pirate hat, clacking claws, proud grin",
+      "since": "2.0.0"
+    },
+    {
+      "id": "aguilucho_trueno",
+      "name": "Aguilucho del Trueno",
+      "arena": "cumbres_trueno",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 520,
+        "damage": 95,
+        "hitSpeed": 1.2,
+        "speed": "fast",
+        "range": 1.2,
+        "sightRange": 5.5,
+        "radius": 0.5,
+        "mass": 3,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "stun_hit",
+          "params": {
+            "every": 3,
+            "duration": 0.4
+          }
+        }
+      ],
+      "description": "Un aguilucho que chisporrotea con cada aleteo.",
+      "sprite": "assets/sprites/aguilucho_trueno.webp",
+      "spriteFacing": "left",
+      "emoji": "🦅",
+      "color": "#fbc02d",
+      "artPrompt": "a young eagle with crackling golden lightning feathers, fluffy chick tufts, brave little scowl",
+      "since": "2.0.0"
+    },
+    {
+      "id": "golem_tronador",
+      "name": "Gólem Tronador",
+      "arena": "cumbres_trueno",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 6,
+      "count": 1,
+      "stats": {
+        "hp": 3200,
+        "damage": 220,
+        "hitSpeed": 1.8,
+        "speed": "slow",
+        "range": 1.2,
+        "sightRange": 5.5,
+        "radius": 1,
+        "mass": 18,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 2.5,
+            "damage": 200
+          }
+        }
+      ],
+      "description": "Un gólem de roca de montaña con una nube eléctrica encima.",
+      "sprite": "assets/sprites/golem_tronador.webp",
+      "spriteFacing": "left",
+      "emoji": "⛰️",
+      "color": "#78909c",
+      "artPrompt": "a big grey mountain-rock golem with a small storm cloud hovering over its head, glowing yellow cracks, calm smile",
+      "since": "2.0.0"
+    },
+    {
+      "id": "guardia_cristal",
+      "name": "Guardia de Cristal",
+      "arena": "imperio_cristal",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 1700,
+        "damage": 120,
+        "hitSpeed": 1.3,
+        "speed": "slow",
+        "range": 1.1,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 9,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "reflect",
+          "params": {
+            "pct": 0.2
+          }
+        }
+      ],
+      "description": "Un guardia de cristal que devuelve parte de los golpes.",
+      "sprite": "assets/sprites/guardia_cristal.webp",
+      "spriteFacing": "left",
+      "emoji": "🔷",
+      "color": "#9fa8da",
+      "artPrompt": "a sturdy palace guard made of faceted lavender crystal with a mirror shield, polite serious face",
+      "since": "2.0.0"
+    },
+    {
+      "id": "hada_prisma",
+      "name": "Hada Prisma",
+      "arena": "imperio_cristal",
+      "behavior": "healer",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 420,
+        "damage": 40,
+        "hitSpeed": 1.2,
+        "speed": "medium",
+        "range": 3.5,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "heal",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "heal_aura",
+          "params": {
+            "radius": 3,
+            "healPerSec": 35
+          }
+        }
+      ],
+      "description": "Un hada de luz que cura a sus amigos con rayos de colores.",
+      "sprite": "assets/sprites/hada_prisma.webp",
+      "spriteFacing": "left",
+      "emoji": "🧚",
+      "color": "#f8bbd0",
+      "artPrompt": "a tiny fairy with prism crystal wings scattering rainbow light, a wand tipped with a gem, kind smile",
+      "since": "2.0.0"
+    },
+    {
+      "id": "esqueleto_tamborilero",
+      "name": "Esqueleto Tamborilero",
+      "arena": "necropolis",
+      "behavior": "summoner",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 950,
+        "damage": 70,
+        "hitSpeed": 1.4,
+        "speed": "slow",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.5,
+        "mass": 6,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawner",
+          "params": {
+            "unit": "calaverita_bailona",
+            "count": 1,
+            "every": 7
+          }
+        }
+      ],
+      "description": "Toca el tambor y llama a calaveritas bailonas a la fiesta.",
+      "sprite": "assets/sprites/esqueleto_tamborilero.webp",
+      "spriteFacing": "left",
+      "emoji": "🥁",
+      "color": "#ff7043",
+      "artPrompt": "a cheerful skeleton drummer with a sugar-skull painted face, a marigold sombrero and a big festive drum",
+      "since": "2.0.0"
+    },
+    {
+      "id": "fantasma_farolero",
+      "name": "Fantasma Farolero",
+      "arena": "necropolis",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 480,
+        "damage": 80,
+        "hitSpeed": 1.3,
+        "speed": "medium",
+        "range": 3,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 2,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "fireball",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "burn",
+          "params": {
+            "dps": 12,
+            "duration": 2
+          }
+        }
+      ],
+      "description": "Un fantasmita con farol que lanza chispas naranjas.",
+      "sprite": "assets/sprites/fantasma_farolero.webp",
+      "spriteFacing": "left",
+      "emoji": "🏮",
+      "color": "#ffcc80",
+      "artPrompt": "a sweet little ghost carrying an orange paper lantern that throws warm sparks, marigold flower on its head",
+      "since": "2.0.0"
+    },
+    {
+      "id": "guardian_ascuas",
+      "name": "Guardián de Ascuas",
+      "arena": "reino_fenix",
+      "behavior": "explosive",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 700,
+        "damage": 400,
+        "hitSpeed": 1,
+        "speed": "fast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.5,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "kamikaze",
+          "params": {
+            "radius": 2,
+            "towerDamagePct": 0.5
+          }
+        }
+      ],
+      "description": "Una brasa con casco que corre hacia las torres y estalla en chispas.",
+      "sprite": "assets/sprites/guardian_ascuas.webp",
+      "spriteFacing": "left",
+      "emoji": "🧨",
+      "color": "#ff5722",
+      "artPrompt": "a round glowing ember creature wearing a tiny golden helmet, running with determination, sparks flying, funny face",
+      "since": "2.0.0"
+    },
+    {
+      "id": "aguila_fenix",
+      "name": "Águila Fénix",
+      "arena": "reino_fenix",
+      "behavior": "flying",
+      "type": "troop",
+      "movement": "air",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 800,
+        "damage": 110,
+        "hitSpeed": 1.3,
+        "speed": "fast",
+        "range": 3,
+        "sightRange": 5.5,
+        "radius": 0.55,
+        "mass": 4,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "fireball",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "burn",
+          "params": {
+            "dps": 18,
+            "duration": 2
+          }
+        }
+      ],
+      "description": "Un águila de plumas de fuego que deja estelas brillantes.",
+      "sprite": "assets/sprites/aguila_fenix.webp",
+      "spriteFacing": "left",
+      "emoji": "🦅",
+      "color": "#ff8f00",
+      "artPrompt": "an eagle with flame-tipped orange and gold feathers leaving a sparkly trail, proud and friendly",
+      "since": "2.0.0"
+    },
+    {
+      "id": "robot_cuantico",
+      "name": "Robot Cuántico",
+      "arena": "dimension_cuantica",
+      "behavior": "summoner",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 1300,
+        "damage": 90,
+        "hitSpeed": 1.4,
+        "speed": "slow",
+        "range": 4,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 8,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "laser",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawner",
+          "params": {
+            "unit": "quark_saltarin",
+            "count": 1,
+            "every": 8
+          }
+        }
+      ],
+      "description": "Un robot de laboratorio que fabrica quarks saltarines.",
+      "sprite": "assets/sprites/robot_cuantico.webp",
+      "spriteFacing": "left",
+      "emoji": "🤖",
+      "color": "#18ffff",
+      "artPrompt": "a round lab robot with a glass dome full of spinning particles, little antenna, beeping happy screen face",
+      "since": "2.0.0"
+    },
+    {
+      "id": "quark_saltarin",
+      "name": "Quark Saltarín",
+      "arena": "dimension_cuantica",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 2,
+      "count": 1,
+      "stats": {
+        "hp": 300,
+        "damage": 75,
+        "hitSpeed": 0.9,
+        "speed": "veryFast",
+        "range": 0.8,
+        "sightRange": 5.5,
+        "radius": 0.35,
+        "mass": 1,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "blink",
+          "params": {
+            "cooldown": 5,
+            "distance": 3
+          }
+        }
+      ],
+      "description": "Una partícula juguetona que se teletransporta a saltitos.",
+      "sprite": "assets/sprites/quark_saltarin.webp",
+      "spriteFacing": "left",
+      "emoji": "🔵",
+      "color": "#7c4dff",
+      "artPrompt": "a tiny glowing violet particle creature with big eyes and spring-like legs, teleport sparkles around it",
+      "since": "2.0.0"
+    },
+    {
+      "id": "gladiador_bronce",
+      "name": "Gladiador de Bronce",
+      "arena": "imperio_colosos",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 2000,
+        "damage": 160,
+        "hitSpeed": 1.4,
+        "speed": "medium",
+        "range": 1.1,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 10,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "shield_block",
+          "params": {
+            "blockEvery": 3
+          }
+        }
+      ],
+      "description": "Un gladiador de bronce con un escudo enorme.",
+      "sprite": "assets/sprites/gladiador_bronce.webp",
+      "spriteFacing": "left",
+      "emoji": "🛡️",
+      "color": "#a1887f",
+      "artPrompt": "a bronze armored gladiator with a crested helmet and a big round shield with a lion emblem, sporty friendly grin",
+      "since": "2.0.0"
+    },
+    {
+      "id": "arquero_coloso",
+      "name": "Arquero Coloso",
+      "arena": "imperio_colosos",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 750,
+        "damage": 140,
+        "hitSpeed": 1.6,
+        "speed": "slow",
+        "range": 6.5,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 7,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "arrow",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "pierce",
+          "params": {
+            "width": 0.5,
+            "maxTargets": 3
+          }
+        }
+      ],
+      "description": "Un arquero de bronce cuyas flechas atraviesan a varios enemigos.",
+      "sprite": "assets/sprites/arquero_coloso.webp",
+      "spriteFacing": "left",
+      "emoji": "🏹",
+      "color": "#8d6e63",
+      "artPrompt": "a tall bronze archer with a crested helmet and a big bow, golden arrows, focused calm face",
+      "since": "2.0.0"
+    },
+    {
+      "id": "centinela_dorado",
+      "name": "Centinela Dorado",
+      "arena": "reino_dioses",
+      "behavior": "ranged",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 120,
+        "hitSpeed": 1.4,
+        "speed": "slow",
+        "range": 5.5,
+        "sightRange": 5.5,
+        "radius": 0.55,
+        "mass": 8,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "laser",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "stun_hit",
+          "params": {
+            "every": 4,
+            "duration": 0.5
+          }
+        }
+      ],
+      "description": "Una estatua dorada que dispara rayos de luz desde los ojos.",
+      "sprite": "assets/sprites/centinela_dorado.webp",
+      "spriteFacing": "left",
+      "emoji": "🗽",
+      "color": "#ffd54f",
+      "artPrompt": "a golden marble temple sentinel statue with glowing kind eyes shooting light beams, laurel crown",
+      "since": "2.0.0"
+    },
+    {
+      "id": "musa_lira",
+      "name": "Musa de la Lira",
+      "arena": "reino_dioses",
+      "behavior": "healer",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 4,
+      "count": 1,
+      "stats": {
+        "hp": 650,
+        "damage": 50,
+        "hitSpeed": 1.2,
+        "speed": "medium",
+        "range": 4,
+        "sightRange": 5.5,
+        "radius": 0.45,
+        "mass": 3,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "heal",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "heal_aura",
+          "params": {
+            "radius": 3.5,
+            "healPerSec": 40
+          }
+        }
+      ],
+      "description": "Toca la lira y sus notas curan a sus compañeros.",
+      "sprite": "assets/sprites/musa_lira.webp",
+      "spriteFacing": "left",
+      "emoji": "🎼",
+      "color": "#fff59d",
+      "artPrompt": "a graceful young muse in a white and gold tunic playing a golden lyre, glowing musical notes floating",
+      "since": "2.0.0"
+    },
+    {
+      "id": "anguila_chispa",
+      "name": "Anguila Chispa",
+      "arena": "abismo_eterno",
+      "behavior": "fast",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 3,
+      "count": 1,
+      "stats": {
+        "hp": 450,
+        "damage": 90,
+        "hitSpeed": 1,
+        "speed": "veryFast",
+        "range": 1,
+        "sightRange": 5.5,
+        "radius": 0.4,
+        "mass": 3,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "chain_lightning",
+          "params": {
+            "chains": 2,
+            "range": 3,
+            "damagePct": 0.5
+          }
+        }
+      ],
+      "description": "Una anguila eléctrica que salta de enemigo en enemigo.",
+      "sprite": "assets/sprites/anguila_chispa.webp",
+      "spriteFacing": "left",
+      "emoji": "🐍",
+      "color": "#4dd0e1",
+      "artPrompt": "a sleek blue eel with glowing yellow electric stripes, zippy and grinning, sparks around",
+      "since": "2.0.0"
+    },
+    {
+      "id": "cangrejo_gigante",
+      "name": "Cangrejo Gigante",
+      "arena": "abismo_eterno",
+      "behavior": "explosive",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "buildings"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 2200,
+        "damage": 180,
+        "hitSpeed": 1.6,
+        "speed": "slow",
+        "range": 1.2,
+        "sightRange": 5.5,
+        "radius": 1,
+        "mass": 16,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "death_damage",
+          "params": {
+            "radius": 3,
+            "damage": 300
+          }
+        }
+      ],
+      "description": "Un cangrejo enorme. Al caer explota en una nube de burbujas que hace daño.",
+      "sprite": "assets/sprites/cangrejo_gigante.webp",
+      "spriteFacing": "left",
+      "emoji": "🦞",
+      "color": "#d84315",
+      "artPrompt": "a huge friendly deep-sea crab with barnacles and glowing blue spots, big pincers, sleepy content face",
+      "since": "2.0.0"
+    },
+    {
+      "id": "caballero_campeon",
+      "name": "Caballero Campeón",
+      "arena": "trono_campeones",
+      "behavior": "tank",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 2100,
+        "damage": 170,
+        "hitSpeed": 1.3,
+        "speed": "medium",
+        "range": 1.2,
+        "sightRange": 5.5,
+        "radius": 0.6,
+        "mass": 10,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": null,
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "charge",
+          "params": {
+            "distance": 3,
+            "damageMult": 2
+          }
+        }
+      ],
+      "description": "Un caballero con armadura de campeón que embiste con su lanza.",
+      "sprite": "assets/sprites/caballero_campeon.webp",
+      "spriteFacing": "left",
+      "emoji": "🏇",
+      "color": "#c62828",
+      "artPrompt": "a champion knight in red and gold armor with a trophy-shaped helmet crest and a lance, confident heroic smile",
+      "since": "2.0.0"
+    },
+    {
+      "id": "hechicera_campeona",
+      "name": "Hechicera Campeona",
+      "arena": "trono_campeones",
+      "behavior": "summoner",
+      "type": "troop",
+      "movement": "ground",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "cost": 5,
+      "count": 1,
+      "stats": {
+        "hp": 900,
+        "damage": 110,
+        "hitSpeed": 1.5,
+        "speed": "medium",
+        "range": 5,
+        "sightRange": 5.5,
+        "radius": 0.5,
+        "mass": 5,
+        "deployTime": 1,
+        "splashRadius": 0,
+        "projectile": "magic",
+        "lifetime": 0,
+        "spell": null
+      },
+      "abilities": [
+        {
+          "id": "spawner",
+          "params": {
+            "unit": "marinero_fantasma",
+            "count": 2,
+            "every": 10
+          }
+        }
+      ],
+      "description": "Una hechicera que invoca ayudantes con su varita de trofeo.",
+      "sprite": "assets/sprites/hechicera_campeona.webp",
+      "spriteFacing": "left",
+      "emoji": "🧙",
+      "color": "#7b1fa2",
+      "artPrompt": "a sorceress in a royal purple and gold robe with a wand shaped like a trophy, summoning sparkly helpers, playful smirk",
+      "since": "2.0.0"
+    }
+  ]
+}

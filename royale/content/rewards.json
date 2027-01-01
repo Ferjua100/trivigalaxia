@@ -1,0 +1,822 @@
+{
+  "chests": [
+    {
+      "id": "wood",
+      "name": "Cofre de madera",
+      "order": 1,
+      "color": "#a1887f",
+      "rarity": "common",
+      "cards": {
+        "count": [
+          3,
+          4
+        ],
+        "rarityWeights": {
+          "common": 85,
+          "special": 15
+        }
+      },
+      "gold": [
+        20,
+        40
+      ],
+      "gems": [
+        0,
+        0
+      ],
+      "shardsPerCard": [
+        3,
+        6
+      ],
+      "shardsByRarity": {
+        "common": [
+          3,
+          6
+        ],
+        "special": [
+          1,
+          3
+        ]
+      },
+      "cosmeticChance": 0,
+      "mathLock": null,
+      "unlockSeconds": 900,
+      "description": "Un cofre sencillo con algunas cartas comunes.",
+      "artPrompt": "a small sturdy wooden treasure chest with iron bands, a little brass lock shaped like a plus sign, slightly open with golden light peeking out",
+      "image": "assets/chests/wood.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.02
+          }
+        ],
+        "expectedPerChest": 0.02,
+        "rarityWeights": {
+          "common": 75,
+          "special": 22,
+          "epic": 3
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 13,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 7,
+          "victoryEffect": 8,
+          "celebration": 8
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "silver",
+      "name": "Cofre de plata",
+      "order": 2,
+      "color": "#b0bec5",
+      "rarity": "common",
+      "cards": {
+        "count": [
+          4,
+          5
+        ],
+        "rarityWeights": {
+          "common": 72,
+          "special": 25,
+          "epic": 3
+        }
+      },
+      "gold": [
+        40,
+        80
+      ],
+      "gems": [
+        0,
+        2
+      ],
+      "shardsPerCard": [
+        4,
+        8
+      ],
+      "shardsByRarity": {
+        "common": [
+          4,
+          8
+        ],
+        "special": [
+          2,
+          4
+        ],
+        "epic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0,
+      "mathLock": null,
+      "unlockSeconds": 3600,
+      "description": "Un cofre brillante con más cartas y algo de oro.",
+      "artPrompt": "a shiny silver treasure chest with blue gem studs and engraved number patterns, lid slightly open with sparkles",
+      "image": "assets/chests/silver.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.04
+          }
+        ],
+        "expectedPerChest": 0.04,
+        "rarityWeights": {
+          "common": 62,
+          "special": 30,
+          "epic": 7,
+          "legendary": 1
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 13,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 7,
+          "victoryEffect": 8,
+          "celebration": 8
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "gold",
+      "name": "Cofre de oro",
+      "order": 3,
+      "color": "#ffca28",
+      "rarity": "special",
+      "cards": {
+        "count": [
+          5,
+          7
+        ],
+        "rarityWeights": {
+          "common": 60,
+          "special": 32,
+          "epic": 7,
+          "legendary": 1
+        }
+      },
+      "gold": [
+        100,
+        180
+      ],
+      "gems": [
+        2,
+        5
+      ],
+      "shardsPerCard": [
+        6,
+        12
+      ],
+      "shardsByRarity": {
+        "common": [
+          6,
+          12
+        ],
+        "special": [
+          3,
+          6
+        ],
+        "epic": [
+          1,
+          2
+        ],
+        "legendary": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0.03,
+      "mathLock": null,
+      "unlockSeconds": 10800,
+      "description": "¡Mucho oro y una buena pila de cartas!",
+      "artPrompt": "a gleaming golden treasure chest with ruby ornaments and a crown-shaped lock, overflowing with golden coins, radiant glow",
+      "image": "assets/chests/gold.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.1
+          }
+        ],
+        "expectedPerChest": 0.1,
+        "rarityWeights": {
+          "common": 45,
+          "special": 35,
+          "epic": 16,
+          "legendary": 4
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 13,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 7,
+          "victoryEffect": 8,
+          "celebration": 8
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "magic",
+      "name": "Cofre mágico",
+      "order": 4,
+      "color": "#ab47bc",
+      "rarity": "epic",
+      "cards": {
+        "count": [
+          6,
+          8
+        ],
+        "rarityWeights": {
+          "common": 45,
+          "special": 38,
+          "epic": 14,
+          "legendary": 2.5,
+          "mythic": 0.5
+        },
+        "guaranteed": {
+          "rarity": "special",
+          "count": 1
+        }
+      },
+      "gold": [
+        180,
+        300
+      ],
+      "gems": [
+        5,
+        10
+      ],
+      "shardsPerCard": [
+        8,
+        15
+      ],
+      "shardsByRarity": {
+        "common": [
+          8,
+          15
+        ],
+        "special": [
+          4,
+          8
+        ],
+        "epic": [
+          2,
+          3
+        ],
+        "legendary": [
+          1,
+          1
+        ],
+        "mythic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0.08,
+      "mathLock": {
+        "questions": 3,
+        "minCorrect": 2
+      },
+      "unlockSeconds": 21600,
+      "description": "Un cofre encantado. Resuelve su acertijo de 3 operaciones para abrirlo.",
+      "artPrompt": "a mystical purple treasure chest floating slightly, glowing violet runes forming multiplication signs, swirling magic stars around it, crystal lock",
+      "image": "assets/chests/magic.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.18
+          }
+        ],
+        "expectedPerChest": 0.18,
+        "rarityWeights": {
+          "common": 25,
+          "special": 38,
+          "epic": 28,
+          "legendary": 8,
+          "mythic": 1
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 13,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 7,
+          "victoryEffect": 8,
+          "celebration": 8
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "epic",
+      "name": "Cofre épico",
+      "order": 5,
+      "color": "#7b1fa2",
+      "rarity": "epic",
+      "cards": {
+        "count": [
+          6,
+          8
+        ],
+        "rarityWeights": {
+          "common": 30,
+          "special": 40,
+          "epic": 25,
+          "legendary": 4,
+          "mythic": 1
+        },
+        "guaranteed": {
+          "rarity": "epic",
+          "count": 1
+        }
+      },
+      "gold": [
+        250,
+        400
+      ],
+      "gems": [
+        8,
+        15
+      ],
+      "shardsPerCard": [
+        10,
+        18
+      ],
+      "shardsByRarity": {
+        "common": [
+          10,
+          18
+        ],
+        "special": [
+          5,
+          10
+        ],
+        "epic": [
+          2,
+          4
+        ],
+        "legendary": [
+          1,
+          2
+        ],
+        "mythic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0.12,
+      "mathLock": {
+        "questions": 3,
+        "minCorrect": 2
+      },
+      "unlockSeconds": 28800,
+      "description": "¡Siempre trae al menos una carta épica!",
+      "artPrompt": "a large ornate deep-purple and gold treasure chest with a glowing amethyst crystal on the lid, lightning sparks, epic magical aura",
+      "image": "assets/chests/epic.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.32
+          }
+        ],
+        "expectedPerChest": 0.32,
+        "rarityWeights": {
+          "special": 35,
+          "epic": 45,
+          "legendary": 17,
+          "mythic": 3
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 13,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 7,
+          "victoryEffect": 8,
+          "celebration": 8
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "legendary",
+      "name": "Cofre legendario",
+      "order": 6,
+      "color": "#ff8f00",
+      "rarity": "legendary",
+      "cards": {
+        "count": [
+          7,
+          9
+        ],
+        "rarityWeights": {
+          "common": 20,
+          "special": 35,
+          "epic": 30,
+          "legendary": 12,
+          "mythic": 3
+        },
+        "guaranteed": {
+          "rarity": "legendary",
+          "count": 1
+        }
+      },
+      "gold": [
+        400,
+        700
+      ],
+      "gems": [
+        15,
+        25
+      ],
+      "shardsPerCard": [
+        12,
+        20
+      ],
+      "shardsByRarity": {
+        "common": [
+          12,
+          20
+        ],
+        "special": [
+          6,
+          12
+        ],
+        "epic": [
+          3,
+          5
+        ],
+        "legendary": [
+          1,
+          2
+        ],
+        "mythic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0.2,
+      "mathLock": {
+        "questions": 4,
+        "minCorrect": 3
+      },
+      "unlockSeconds": 43200,
+      "description": "Un tesoro de leyenda: ¡incluye una carta legendaria seguro!",
+      "artPrompt": "a magnificent orange and gold legendary treasure chest with dragon wing ornaments, a blazing sun emblem lock, beams of golden light bursting out",
+      "image": "assets/chests/legendary.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 0.65
+          },
+          {
+            "chance": 0.15
+          }
+        ],
+        "expectedPerChest": 0.8,
+        "rarityWeights": {
+          "special": 12,
+          "epic": 40,
+          "legendary": 40,
+          "mythic": 8
+        },
+        "categoryWeights": {
+          "emote": 24,
+          "avatar": 12,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 12,
+          "victoryEffect": 9,
+          "celebration": 9
+        },
+        "additive": true
+      }
+    },
+    {
+      "id": "mythic",
+      "name": "Cofre mítico",
+      "order": 7,
+      "color": "#e040fb",
+      "rarity": "mythic",
+      "cards": {
+        "count": [
+          8,
+          10
+        ],
+        "rarityWeights": {
+          "common": 10,
+          "special": 30,
+          "epic": 35,
+          "legendary": 18,
+          "mythic": 7
+        },
+        "guaranteed": {
+          "rarity": "mythic",
+          "count": 1
+        }
+      },
+      "gold": [
+        600,
+        1000
+      ],
+      "gems": [
+        25,
+        40
+      ],
+      "shardsPerCard": [
+        15,
+        25
+      ],
+      "shardsByRarity": {
+        "common": [
+          15,
+          25
+        ],
+        "special": [
+          8,
+          14
+        ],
+        "epic": [
+          4,
+          6
+        ],
+        "legendary": [
+          2,
+          3
+        ],
+        "mythic": [
+          1,
+          2
+        ]
+      },
+      "cosmeticChance": 0.35,
+      "mathLock": {
+        "questions": 5,
+        "minCorrect": 4
+      },
+      "unlockSeconds": 86400,
+      "description": "El cofre más raro de todos. ¡Contiene una carta mítica!",
+      "artPrompt": "a cosmic iridescent treasure chest made of rainbow crystal and starlight, an infinity symbol lock, galaxies swirling inside, floating with prismatic glow",
+      "image": "assets/chests/mythic.webp",
+      "cosmetics": {
+        "rolls": [
+          {
+            "chance": 1.0
+          },
+          {
+            "chance": 0.4
+          }
+        ],
+        "expectedPerChest": 1.4,
+        "rarityWeights": {
+          "epic": 30,
+          "legendary": 50,
+          "mythic": 20
+        },
+        "categoryWeights": {
+          "emote": 24,
+          "avatar": 12,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "cardFrame": 12,
+          "towerSkin": 12,
+          "victoryEffect": 9,
+          "celebration": 9
+        },
+        "additive": true
+      }
+    }
+  ],
+  "tables": {
+    "battle_win": {
+      "gold": [
+        25,
+        40
+      ],
+      "xp": 20,
+      "chestChance": 0.75,
+      "chestFrom": "arena",
+      "description": "Victoria en la Subida de trofeos (los trofeos los calcula src/battle/ladder.js)."
+    },
+    "battle_lose": {
+      "gold": [
+        8,
+        15
+      ],
+      "xp": 8,
+      "chestChance": 0,
+      "description": "Derrota: un pequeño premio por intentarlo."
+    },
+    "battle_draw": {
+      "gold": [
+        15,
+        25
+      ],
+      "xp": 12,
+      "chestChance": 0.25,
+      "chestFrom": "arena",
+      "description": "Empate."
+    },
+    "friendly_win": {
+      "gold": [
+        18,
+        30
+      ],
+      "xp": 15,
+      "chestChance": 0.5,
+      "chestFrom": "arena",
+      "description": "Victoria en Batalla libre (sin trofeos; un poco menos de premio que la Subida de trofeos)."
+    },
+    "friendly_lose": {
+      "gold": [
+        5,
+        10
+      ],
+      "xp": 6,
+      "chestChance": 0,
+      "description": "Derrota en Batalla libre."
+    },
+    "friendly_draw": {
+      "gold": [
+        10,
+        18
+      ],
+      "xp": 8,
+      "chestChance": 0,
+      "description": "Empate en Batalla libre."
+    },
+    "boss_win": {
+      "gold": [
+        150,
+        250
+      ],
+      "gems": [
+        5,
+        10
+      ],
+      "xp": 80,
+      "chestChance": 1,
+      "chestFrom": "boss",
+      "description": "Victoria contra un jefe (el cofre del jefe está en bosses.json → rewards)."
+    },
+    "survival_wave": {
+      "gold": [
+        6,
+        10
+      ],
+      "xp": 4,
+      "perWave": true,
+      "chestEvery": 5,
+      "chest": "silver",
+      "bigChestEvery": 10,
+      "bigChest": "gold",
+      "description": "Por cada oleada superada."
+    },
+    "challenge_complete": {
+      "gold": [
+        30,
+        50
+      ],
+      "xp": 25,
+      "gems": [
+        0,
+        1
+      ],
+      "description": "Reto matemático completado."
+    },
+    "training_session": {
+      "gold": [
+        15,
+        25
+      ],
+      "xp": 15,
+      "dailyCap": 5,
+      "description": "Sesión de entrenamiento (máx. 5 premiadas al día)."
+    },
+    "daily_complete": {
+      "gold": [
+        40,
+        60
+      ],
+      "xp": 25,
+      "description": "Desafío diario completado (además del premio del propio desafío)."
+    },
+    "race_stage": {
+      "gold": [
+        40,
+        70
+      ],
+      "xp": 25,
+      "chestChance": 0.3,
+      "chestFrom": "arena",
+      "description": "Etapa de carrera superada."
+    },
+    "race_complete": {
+      "gold": [
+        200,
+        300
+      ],
+      "gems": [
+        10,
+        20
+      ],
+      "xp": 120,
+      "chestFrom": "race",
+      "description": "Carrera completada: más el cofre de race.reward de la arena."
+    },
+    "math_correct": {
+      "gold": 1,
+      "xp": 1,
+      "description": "Bonus por cada respuesta correcta."
+    }
+  },
+  "cosmeticPool": {
+    "eligibleSources": [
+      "chest"
+    ],
+    "alsoIncludeLegacy": [
+      "avatar_unicornio",
+      "cardframe_cristal"
+    ],
+    "neverInChests": [
+      "trophyRoad",
+      "achievement",
+      "event",
+      "default",
+      "level",
+      "arena"
+    ],
+    "shopItemsInChests": false
+  },
+  "pity": {
+    "chestsCounted": [
+      "gold",
+      "magic",
+      "epic",
+      "legendary",
+      "mythic"
+    ],
+    "guaranteeAfter": 12,
+    "guaranteedMinRarity": "special",
+    "_doc": "Si se abren 12 cofres contados seguidos sin cosmético, el siguiente cofre contado incluye 1 cosmético garantizado (rareza mínima especial). El contador se reinicia al recibir cualquier cosmético de cofre."
+  },
+  "duplicateCompensation": {
+    "common": {
+      "gold": 60,
+      "shards": {
+        "rarity": "common",
+        "amount": 10
+      }
+    },
+    "special": {
+      "gold": 150,
+      "shards": {
+        "rarity": "special",
+        "amount": 4
+      }
+    },
+    "epic": {
+      "gold": 400,
+      "shards": {
+        "rarity": "epic",
+        "amount": 1
+      }
+    },
+    "legendary": {
+      "gold": 900,
+      "gems": 10,
+      "shards": {
+        "rarity": "legendary",
+        "amount": 1
+      }
+    },
+    "mythic": {
+      "gold": 1500,
+      "gems": 25,
+      "shards": {
+        "rarity": "mythic",
+        "amount": 1
+      }
+    }
+  },
+  "newCardsBoost": {
+    "since": "2.0.0",
+    "weightMult": 1.5,
+    "durationDays": 14,
+    "startKey": "update2At",
+    "_doc": "Durante 14 días desde la llegada de la 2.0 (save.meta.update2At), las cartas y cosméticos con since=2.0.0 pesan ×1.5 dentro de su rareza en los cofres. (1.1.0 usaba since=1.1.0 y meta.festivalAt.)"
+  },
+  "_cosmeticsDoc": "Cada cofre tiene un bloque cosmetics con tiradas EXTRA (nunca sustituyen cartas/oro/gemas). cosmeticChance es el valor antiguo y se ignora si existe cosmetics. Ver design/expansion_1_0/README.md §3."
+}

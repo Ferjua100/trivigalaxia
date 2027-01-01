@@ -1,0 +1,185 @@
+{
+  "version": "2.0.0",
+  "category": "profileFrame",
+  "_doc": "Cosméticos «profileFrame» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_frames_new.json.",
+  "cosmetics": [
+    {
+      "id": "frame_tentaculos_abismo",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Tentáculos",
+      "description": "Unos tentáculos amistosos abrazan tu avatar.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#00897b,#80deea,#00897b)",
+      "data": {
+        "glow": "#80deea",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_tentaculos_abismo.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_tentaculos_abismo.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_rayos_cumbres",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Rayos",
+      "description": "Rayos dorados que chisporrotean.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#3949ab,#fdd835,#3949ab)",
+      "data": {
+        "glow": "#fdd835",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_rayos_cumbres.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_rayos_cumbres.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_fiesta_cempasuchil",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de la Fiesta",
+      "description": "Flores naranjas y velitas encendidas.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "conic-gradient(#ff9800,#ffcc80,#ff9800)",
+      "data": {
+        "glow": "#ffb74d",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_fiesta_cempasuchil.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_fiesta_cempasuchil.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_doce_reinos",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de los Doce Reinos",
+      "description": "Logro: llega a 12 arenas.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "css": "conic-gradient(#ffd54f,#7e57c2,#26c6da,#ffd54f)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_doce_reinos.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_doce_reinos.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_arenas_12"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "frame_trono_campeones",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco del Trono",
+      "description": "Exclusivo: solo para quien llega al Trono de los Campeones.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "css": "conic-gradient(#ffd700,#c62828,#ffd700)",
+      "data": {
+        "glow": "#ffd700",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_trono_campeones.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_trono_campeones.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 10000
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    }
+  ]
+}

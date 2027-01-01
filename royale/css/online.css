@@ -1,0 +1,308 @@
+/* Online: jugar en directo contra compañeros de clase. Prefijos .ol-* (sala), .ob-* (combate) y .te-online-* (profe). */
+.ol-root { overflow-y: auto; }
+.ol-page { max-width: 760px; margin: 0 auto; padding: 12px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+.ol-head { display: flex; align-items: center; gap: 12px; }
+.ol-head-text { min-width: 0; }
+.ol-title { font: 400 clamp(24px, 6vw, 34px) var(--font-display); margin: 0; line-height: 1.05; }
+.ol-sub { margin: 2px 0 0; color: var(--text-dim); font-weight: 700; }
+.ol-back { flex: none; }
+.ol-card { background: var(--panel); border: 2px solid var(--panel-border, rgba(255,255,255,.12)); border-radius: var(--radius-l, 18px); padding: 16px;
+  box-shadow: var(--shadow-s); display: flex; flex-direction: column; gap: 12px; }
+.ol-card h2 { margin: 0; font: 400 22px var(--font-display); }
+.ol-card p { margin: 0; }
+.ol-dim { color: var(--text-dim); font-size: 14px; }
+.ol-big-icon { font-size: 54px; text-align: center; line-height: 1; }
+.ol-noconfig, .ol-error, .ol-rejoin-card { text-align: center; align-items: center; }
+.ol-steps { text-align: left; margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.ol-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.ol-error-text { color: #ffcdd2; font-weight: 700; }
+.ol-notice { background: rgba(255, 193, 7, .18); border: 2px solid rgba(255, 193, 7, .5); border-radius: var(--radius); padding: 10px 14px; font-weight: 800; }
+
+/* Conectando */
+.ol-connecting { align-items: center; text-align: center; }
+.ol-spinner { width: 54px; height: 54px; border-radius: 50%; border: 6px solid rgba(255,255,255,.18); border-top-color: var(--gold); animation: ol-spin .9s linear infinite; }
+@keyframes ol-spin { to { transform: rotate(360deg); } }
+
+/* Unirse */
+.ol-join { align-items: stretch; }
+.ol-join-me { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ol-field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
+.ol-input { font: 400 24px var(--font-display); padding: 10px 14px; border-radius: var(--radius); border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.28); color: #fff; width: 100%; box-sizing: border-box; }
+.ol-input:focus { outline: none; border-color: var(--gold); }
+.ol-code { letter-spacing: .25em; text-transform: uppercase; text-align: center; }
+.ol-field-msg { font-size: 13px; color: var(--text-dim); font-weight: 700; min-height: 1em; }
+.ol-field-msg.ko, .ol-msg.ko { color: #ff8a80; }
+.ol-msg:empty { display: none; }
+.ol-privacy { font-size: 13px; color: var(--text-dim); text-align: center; }
+
+/* Avatares */
+.ol-avatar { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; background: rgba(58,141,255,.25); display: grid; place-items: center; }
+.ol-avatar .img-fallback-wrap, .ol-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ol-avatar .img-fallback { font-size: 24px; }
+.ol-avatar.ol-avatar-big { width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); }
+.ol-avatar.ol-avatar-big .img-fallback { font-size: 44px; }
+
+/* Sala */
+.ol-classbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ol-classcode { font: 400 20px var(--font-display); letter-spacing: .08em; background: rgba(0,0,0,.28); padding: 4px 12px; border-radius: 10px; }
+.ol-me { font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ol-mode { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: var(--radius); cursor: pointer; color: #fff;
+  background: rgba(0,0,0,.25); border: 3px solid rgba(255,255,255,.15); font-weight: 800; transition: transform .12s, border-color .12s; }
+.ol-mode.on { border-color: var(--gold); background: rgba(255, 193, 7, .18); transform: translateY(-2px); }
+.ol-mode-icon { font-size: 32px; line-height: 1; }
+.ol-mode-name { font: 400 20px var(--font-display); }
+.ol-fair { font-size: 14px; font-weight: 700; color: var(--text-dim); }
+.ol-search { align-self: stretch; }
+.ol-stats { font-weight: 800; text-align: center; }
+.ol-history { display: flex; flex-direction: column; gap: 4px; }
+.ol-history-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ol-hist { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.25); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-hist.is-win { background: rgba(76, 175, 80, .35); }
+.ol-hist.is-lose { background: rgba(244, 67, 54, .3); }
+.ol-list { display: flex; flex-direction: column; gap: 8px; }
+.ol-empty { color: var(--text-dim); font-weight: 700; }
+.ol-mate { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border-radius: var(--radius); padding: 8px 10px; }
+.ol-mate.is-other { opacity: .6; }
+.ol-mate-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ol-mate-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-mate-info small { color: var(--text-dim); font-weight: 700; }
+
+/* Buscando */
+.ol-searching, .ol-found { align-items: center; text-align: center; }
+.ol-radar { position: relative; width: 170px; height: 170px; display: grid; place-items: center; }
+.ol-radar i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(58, 141, 255, .7); animation: ol-ping 2.4s ease-out infinite; }
+.ol-radar i:nth-child(2) { animation-delay: .8s; }
+.ol-radar i:nth-child(3) { animation-delay: 1.6s; }
+.ol-radar-me { position: relative; z-index: 1; }
+.ol-radar-me .ol-avatar { width: 76px; height: 76px; border: 3px solid #fff; }
+@keyframes ol-ping { 0% { transform: scale(.35); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ol-radar i, .ol-spinner { animation-duration: 6s; } }
+.ol-wait-text { font: 400 20px var(--font-display); }
+.ol-lonely { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ol-lonely:empty { display: none; }
+.ol-lonely-text { font-weight: 800; }
+
+/* Rival encontrado */
+.ol-versus { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.ol-vs-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+.ol-vs-side b { font: 400 22px var(--font-display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-vs-side small { color: var(--text-dim); font-weight: 800; }
+.ol-vs-mid { font: 400 34px var(--font-display); color: var(--gold); }
+
+/* Reto recibido */
+.ol-challenge-in { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+
+/* Pantalla horizontal: dos columnas en la sala */
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .ol-page { max-width: 1000px; display: grid; grid-template-columns: 1.2fr 1fr; align-items: start; }
+  .ol-page > .ol-head, .ol-page > .ol-notice { grid-column: 1 / -1; }
+  .ol-page > .ol-card:only-of-type { grid-column: 1 / -1; max-width: 640px; justify-self: center; width: 100%; box-sizing: border-box; }
+}
+
+/* ---------- Combate online ---------- */
+.ob-net { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: 8px;
+  background: rgba(15, 20, 50, .88); color: #fff; font-weight: 900; padding: 8px 16px; border-radius: 99px; border: 2px solid rgba(255,255,255,.35);
+  pointer-events: none; white-space: nowrap; }
+.ob-net.show { display: flex; }
+.ob-conn { top: 20%; background: rgba(120, 20, 20, .9); }
+.ob-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); animation: ob-blink 1s ease-in-out infinite; }
+@keyframes ob-blink { 50% { opacity: .2; } }
+
+/* Amistosa (sin trofeos): etiqueta fija en el combate, chips en la sala, el reto y los resultados */
+.ob-friendly { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 25; pointer-events: none; white-space: nowrap;
+  background: rgba(46, 125, 50, .88); color: #fff; font-weight: 900; font-size: 13px; padding: 4px 10px; border-radius: 99px;
+  border: 2px solid rgba(255,255,255,.5); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.ol-kind-chip { display: inline-block; font-weight: 900; padding: 4px 12px; border-radius: 99px; background: rgba(255, 193, 7, .25); border: 2px solid rgba(255, 193, 7, .6); }
+.ol-kind-chip.is-friendly { background: rgba(76, 175, 80, .3); border-color: rgba(129, 199, 132, .8); }
+.ol-kind { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.ol-kind p { margin: 0; }
+.ol-kind-list { margin: 0; padding-left: 20px; text-align: left; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.ol-kind-line { font-weight: 900; padding: 6px 10px; border-radius: var(--radius); background: rgba(255, 193, 7, .18); }
+.ol-kind-line.is-friendly { background: rgba(76, 175, 80, .3); }
+.ol-hist.is-friendly { outline: 2px solid rgba(129, 199, 132, .7); }
+.ol-friendly-stats[hidden] { display: none; }
+.rs-friendly-chip { display: inline-block; align-self: center; margin-top: 4px; color: #fff; font-weight: 900; padding: 4px 12px; border-radius: 99px;
+  background: rgba(76, 175, 80, .45); border: 2px solid rgba(129, 199, 132, .9); }
+.td-res-chip.td-res-friendly { background: rgba(76, 175, 80, .55); }
+.cl-friendly { flex: none; }
+
+/* ---------- Zona del profesor › Online ---------- */
+.te-online-status { font-weight: 800; }
+.te-online-paste { width: 100%; min-height: 140px; box-sizing: border-box; font: 13px/1.35 ui-monospace, monospace; background: rgba(0,0,0,.3); color: #fff;
+  border: 2px solid rgba(255,255,255,.2); border-radius: var(--radius); padding: 10px; }
+.te-online-code, .te-online-conn { font: 12px ui-monospace, monospace; word-break: break-all; background: rgba(0,0,0,.3); padding: 8px; border-radius: 8px; }
+.te-online-label { font: 400 18px var(--font-display); padding: 8px 12px; border-radius: var(--radius); border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.28); color: #fff; }
+.te-online-created { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.te-online-bigcode { font: 400 clamp(40px, 12vw, 72px) var(--font-display); letter-spacing: .18em; color: var(--gold); }
+.te-online-classes { display: flex; flex-direction: column; gap: 6px; }
+.te-online-class { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: rgba(0,0,0,.2); padding: 8px 10px; border-radius: var(--radius); }
+.te-online-msg { font-weight: 800; }
+.te-online-privacy { font-size: 13px; color: var(--text-dim); }
+.ol-nick-row { display: flex; gap: 8px; align-items: stretch; }
+.ol-nick-row .ol-input { flex: 1 1 auto; min-width: 0; }
+.ol-nick-row .ol-dice { flex: 0 0 auto; white-space: nowrap; }
+.ol-field > label { font-weight: 800; }
+/* Campos de texto normales (no los de código de 4 cifras de .te-input): sin espaciado ancho, legibles y completos. */
+.te-input.te-online-conn { flex: 1 1 260px; width: auto; min-width: 0; letter-spacing: 0; text-align: left; font: 13px ui-monospace, monospace; }
+.te-input.te-online-label { width: 220px; letter-spacing: 0; font-size: 20px; }
+
+/* ---------- ELECCIÓN online (design/draft/SPEC.md §3): variante amistosa de Clásico y Touchdown ---------- */
+.ol-search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.ol-search-row > .btn { flex: 1 1 200px; min-width: 0; }
+.ol-search-draft { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.15; }
+.ol-search-draft .ol-draft-sub { font-size: 12px; font-weight: 800; opacity: .9; }
+.ol-search-draft.is-locked, .ol-kind-draft.is-locked { filter: saturate(.35); opacity: .8; }
+.ol-kind-chip.is-draft { background: rgba(58, 141, 255, .32); border-color: rgba(130, 185, 255, .9); }
+.ol-kind-line.is-draft { background: rgba(58, 141, 255, .25); }
+.ol-hist.is-draft { outline: 2px solid rgba(130, 185, 255, .9); }
+.ol-mate.is-other { cursor: pointer; }
+.ol-kind-modal .ol-kind-list li { line-height: 1.25; }
+.ol-root.ol-draft-on { overflow-x: hidden; overflow-y: auto; }
+.ol-draft { min-height: 100%; display: flex; flex-direction: column; }
+.ol-draft > .dv { flex: 1 1 auto; }
+.ob-friendly.ob-draft { background: rgba(33, 99, 201, .92); }
+
+/* Reto recibido con el móvil tumbado: avatar a la izquierda para que se lea entero «Elección… Amistosa: no se ganan ni se
+   pierden trofeos» sin desplazar. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ol-challenge-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 5px; text-align: left; justify-items: start; align-items: center; }
+  .ol-challenge-in > .ol-avatar-big { grid-column: 1; grid-row: 1 / span 4; width: 68px; height: 68px; }
+  .ol-challenge-in > :not(.ol-avatar-big) { grid-column: 2; margin: 0; }
+  .ol-challenge-in .ol-kind-line { padding: 4px 8px; font-size: 14px; }
+}
+
+/* ---------- MENÚ ONLINE ORDENADO (design/online_menu): «⚔️ Jugar · 🎁 Premios · 🛡️ Clan» ----------
+   Vertical: barra de secciones abajo (como la del Inicio). Horizontal y escritorio: riel a la izquierda. La sala y el clan
+   la llevan; los demás estados (buscar, retar, formularios…) no. Nunca desplazamiento horizontal. */
+.ol-root.ol-hub-on, .cl-root.ol-hub-on { display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+.ol-hub-on > .is-hub { flex: 1 0 auto; width: 100%; box-sizing: border-box; min-width: 0; }
+.ol-hub-on > .cl-page-clan.is-hub { flex: 1 1 0; height: auto; max-height: none; min-height: 0; }
+.ol-hub { position: sticky; bottom: 0; z-index: 15; flex: none; margin-top: auto; display: flex; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #2a5fc8, #1a409a 70%, #15357f); border-top: 3px solid var(--lb-ink, #0b1736); box-shadow: 0 -4px 14px rgba(0,0,0,.35); }
+.ol-hub-btn { position: relative; flex: 1 1 0; min-width: 0; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 14px; border: 3px solid transparent; background: rgba(0,0,0,.2); color: #d3e2ff; font: 400 15px var(--font-display); cursor: pointer; padding: 4px 2px; }
+.ol-hub-btn:hover:not(.on) { background: rgba(255,255,255,.08); }
+.ol-hub-btn.on { color: var(--text-dark); background: linear-gradient(180deg, #ffe58a, var(--gold) 55%, var(--gold-dark)); border-color: var(--lb-ink, #0b1736);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.5); }
+.ol-hub-icon { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(11,23,54,.6)); }
+.ol-hub-label { white-space: nowrap; letter-spacing: .3px; }
+.ol-hub-badge { position: absolute; top: 2px; right: calc(50% - 40px); }
+.ol-hub-dot { position: absolute; top: 4px; right: calc(50% - 32px); }
+
+/* Cabecera de la sala: «◀ Volver · 🌐 Online · Clase 3.º B · Código …» y el chip «Mi clase» */
+.ol-page.is-hub > .ol-head .ol-head-text { flex: 1 1 0; }
+.ol-page.is-hub .ol-sub { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.ol-myclass { flex: none; max-width: 40%; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; cursor: pointer;
+  background: rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.25); color: #fff; font: 800 16px var(--font-body); }
+.ol-myclass:hover { border-color: var(--gold); }
+.ol-myclass .ol-myclass-av { width: 34px; height: 34px; }
+.ol-myclass .ol-me { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-myclass-caret { flex: none; opacity: .8; }
+.ol-myclass-line { margin: 0 0 8px; font-size: 17px; }
+.ol-myclass-line .ol-classcode { font-size: 20px; }
+
+/* ⚔️ Jugar: «1 · ¿A qué jugamos?» y «2 · ¿Con quién?» */
+.ol-play { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ol-step { gap: 10px; padding: 12px; min-width: 0; }
+.ol-step-title { margin: 0; font: 400 20px var(--font-display); }
+.ol-card h2.ol-step-title { font-size: 20px; }
+.ol-step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+.ol-step-head > .ol-step-title { white-space: nowrap; }
+.ol-play .ol-mate-top { flex-wrap: wrap; row-gap: 2px; }
+.ol-play .ol-mate-top .ol-mate-tr { margin-left: 0; }
+.ol-play .ol-mate-top .ol-mate-nick { margin-right: 6px; }
+.ol-help { flex: none; white-space: nowrap; }
+.ol-mode-desc { display: block; max-width: 100%; font-size: 12px; font-weight: 700; color: var(--text-dim); line-height: 1.15; text-align: center; }
+.ol-mode.on .ol-mode-desc { color: #fff; }
+.ol-play .ol-search-row { flex-direction: column; flex-wrap: nowrap; }
+.ol-play .ol-search-row > .btn { flex: none; width: 100%; }
+.ol-search { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.ol-play .ol-search { min-height: 74px; }
+.ol-search-sub { font: 800 13px var(--font-body); opacity: .85; }
+.ol-play .ol-search-draft { min-height: 50px; padding-block: 6px; font-size: 18px; }
+.ol-play .ol-stats { font-size: 14px; }
+.ol-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Lista «¿Con quién?» estrecha (3.ª columna de la sala en horizontal): el botón «⚔️ Retar» / «👫 Invitar» baja a su propia
+   línea, a todo el ancho, para que no tape las copas ni corte el apodo. */
+.ol-play .ol-list { container: olmates / inline-size; }
+@container olmates (max-width: 330px) {
+  .ol-mate { flex-wrap: wrap; row-gap: 6px; }
+  .ol-mate > .btn { flex: 1 0 100%; }
+}
+.ol-card h2.ol-mates-title { font-size: 19px; }
+.ol-play .olg-panel { gap: 8px; }
+
+/* 🎁 Premios */
+.ol-prizes { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ol-prize-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ol-prize-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+.ol-prize { position: relative; min-width: 0; min-height: 88px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 12px;
+  border-radius: var(--radius); border: 3px solid rgba(255,255,255,.22); background: linear-gradient(160deg, rgba(255, 193, 7, .3), rgba(0,0,0,.25)); color: #fff; text-align: left;
+  font: inherit; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.25); transition: transform .12s; }
+.ol-prize:hover { transform: translateY(-2px); border-color: var(--gold); }
+.ol-prize-title { font: 400 19px var(--font-display); line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; }
+.ol-prize-sub { color: var(--text-dim); font-weight: 800; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-prize-badge { position: absolute; top: -9px; right: -6px; }
+.ol-prize-duo { background: linear-gradient(160deg, rgba(58, 141, 255, .34), rgba(46, 204, 113, .3)); }
+.ol-prize-league { background: linear-gradient(160deg, rgba(171, 71, 188, .38), rgba(0,0,0,.25)); }
+.ol-prize.is-locked { border-style: dashed; }
+.ol-mygames .ol-stats { text-align: left; font-size: 15px; }
+
+/* Ventanas: «❓ ¿Cómo funciona?» y «⚔️ Retar» (tres botones apilados, cada uno con su explicación) */
+.ol-help-body { display: flex; flex-direction: column; gap: 10px; }
+.ol-help-line { margin: 0; font-weight: 700; line-height: 1.35; }
+.ol-help-body .olg-ai-link { align-self: center; white-space: normal; line-height: 1.2; }
+.ol-kind-modal .modal-actions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.ol-kind-modal .modal-actions .btn { min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: normal; line-height: 1.15; padding-block: 8px; }
+.ol-kind-opt { font: inherit; }
+.ol-kind-opt-line { font: 800 13px var(--font-body); opacity: .92; }
+/* Móvil tumbado (932×430): la ventana «⚔️ Retar» es baja. Avatar pequeño al lado de la frase y los botones en fila, para que
+   se lea a quién y a qué se reta sin desplazar (el título ya lleva el apodo: «⚔️ Retar a Leo»). */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ol-kind-modal .ol-kind { flex-direction: row; text-align: left; gap: 12px; }
+  .ol-kind-modal .ol-kind > .ol-avatar-big { flex: none; width: 48px; height: 48px; }
+  .ol-kind-modal .ol-kind > p { flex: 1 1 0; min-width: 0; }
+  .ol-kind-modal .olg-kind { flex-wrap: wrap; }
+  .ol-kind-modal .olg-kind > .olg-kind-locked { flex: 1 0 100%; }
+  .ol-kind-modal .modal-actions { flex-direction: row; align-items: stretch; }
+  .ol-kind-modal .modal-actions .btn { flex: 1 1 0; width: auto; justify-content: center; }
+}
+
+/* Horizontal y escritorio: riel a la izquierda y la sala en tres columnas (modos · acción · compañeros), sin desplazar. */
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .ol-root.ol-hub-on, .cl-root.ol-hub-on { flex-direction: row; overflow: hidden; }
+  .ol-hub-on > .ol-hub { order: -1; position: relative; bottom: auto; margin: 0; width: 88px; height: 100%; box-sizing: border-box; flex-direction: column; justify-content: flex-start;
+    gap: 8px; padding: 10px 6px; border-top: 0; border-right: 3px solid var(--lb-ink, #0b1736); box-shadow: 4px 0 14px rgba(0,0,0,.35); overflow-y: auto; }
+  .ol-hub-on > .ol-hub .ol-hub-btn { flex: 0 0 auto; min-height: 78px; }
+  .ol-hub-on > .is-hub { flex: 1 1 0; height: 100%; overflow-y: auto; overflow-x: hidden; }
+  .ol-hub-on > .cl-page.is-hub { margin: 0 auto; }
+  .ol-page.is-hub { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 12px; }
+  .ol-page.is-hub > .ol-head .ol-title { font-size: 26px; }
+  .ol-page.is-hub > .ol-play { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+  .ol-page.is-hub > .ol-play > * { min-height: 0; overflow-y: auto; overflow-x: hidden; align-self: stretch; }
+  .ol-page.is-hub > .ol-play > .ol-side { overflow-y: auto; }
+  .ol-play .ol-modes.has-4, .ol-play .ol-modes.has-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ol-play .ol-modes.has-4 .ol-mode { padding: 7px 4px; }
+  .ol-play .ol-modes.has-4 .ol-mode-name { font-size: 17px; }
+  .ol-play .ol-modes.has-4 .ol-mode-tr { font-size: 12px; }
+  .ol-page.is-hub > .ol-prizes { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+}
+/* Pantalla baja (932×430): pasos más compactos para que todo quepa sin desplazar. */
+@media (min-aspect-ratio: 5/4) and (max-height: 600px) {
+  .ol-page.is-hub > .ol-head .ol-title { font-size: 22px; }
+  .ol-page.is-hub > .ol-head .ol-back { padding-block: 4px; }
+  .ol-page.is-hub .ol-step { padding: 10px; gap: 8px; }
+  .ol-page.is-hub .ol-step-title, .ol-page.is-hub .ol-card h2.ol-step-title { font-size: 17px; }
+  .ol-play .ol-modes.has-4 .ol-mode-icon { font-size: 22px; }
+  .ol-play .ol-mode-desc { font-size: 11px; }
+  .ol-play .ol-search { min-height: 64px; font-size: 22px; }
+  .ol-play .ol-search-draft { min-height: 46px; font-size: 16px; }
+  .ol-page.is-hub .ol-card h2.ol-mates-title { font-size: 16px; }
+  .ol-hub-on > .ol-hub .ol-hub-btn { min-height: 70px; }
+  .ol-hub-icon { font-size: 26px; }
+  .ol-myclass .ol-myclass-av { width: 28px; height: 28px; }
+  .ol-play .olg-panel .cp-emblem.is-big { width: 48px; height: 48px; }
+  .ol-play .olg-panel { padding: 8px; gap: 6px; }
+  .ol-prize { min-height: 74px; }
+}

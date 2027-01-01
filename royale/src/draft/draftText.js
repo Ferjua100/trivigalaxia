@@ -1,0 +1,68 @@
+// ELECCIÓN (draft): textos (design/draft/SPEC.md §6). Módulo puro: lo usan las pantallas y las pruebas.
+// 🃏 es U+1F0CF (Unicode 6): nada de emoji de Unicode 13+.
+const tot = (total) => (Number(total) > 0 ? Math.floor(Number(total)) : 4);
+const cnt = (n, t) => Math.max(0, Math.min(t, Math.floor(Number(n) || 0)));
+const who = (rival) => (typeof rival === 'string' && rival.trim() ? rival.trim() : 'tu rival');
+
+export const DRAFT_MODE_LABEL = { classic: '🏰 Clásico', touchdown: '🏈 Touchdown' };
+
+export const DRAFT_TEXT = {
+  title: '🃏 Elección',
+  chip: '🃏 Elección',
+  chipNoTrophies: '🃏 Elección · sin trofeos',
+  noTrophies: '🤝 Sin trofeos',
+  line: 'Elección: cada uno elige 4 cartas y le deja 4 al rival. Amistosa: no se ganan ni se pierden trofeos.',
+  cardDesc: 'Tu rival y tú elegís las cartas: te quedas 4 y le dejas 4. ¡Todo a nivel 9!',
+  header: (mode) => `🃏 Elección · ${DRAFT_MODE_LABEL[mode] || DRAFT_MODE_LABEL.classic}`,
+  pairOf: (i, total = 4) => { const n = tot(total); return `Pareja ${Math.max(1, Math.min(n, (Number(i) || 0) + 1))} de ${n}`; },
+  prompt: (rival) => `Elige una carta para TI. La otra será para ${who(rival)}.`,
+  promptAi: 'Elige una carta para TI. La otra será para la IA.',
+  firstHint: '¡Piénsalo bien: no se puede cambiar!',
+  mine: '✔ Para mí',
+  view: '👁 Ver carta',
+  forRival: (rival) => `Para ${who(rival)}`,
+  forAi: 'Para la IA',
+  timeout: '⏰ ¡Tiempo! Se ha elegido una carta por ti.',
+  detailTimer: (s) => { const n = Math.max(0, Math.ceil(Number(s) || 0)); return `⏱ Te ${n === 1 ? 'queda 1 segundo' : `quedan ${n} segundos`} para elegir`; },
+  yourDeck: 'Tu mazo',
+  aiReady: '🤖 IA: lista',
+  rivalProgress: (rival, n, total = 4) => { const t = tot(total); const k = cnt(n, t); return `${who(rival)}: ${'●'.repeat(k)}${'○'.repeat(t - k)} (${k} de ${t})`; },
+  waiting: (rival, n, total = 4) => { const t = tot(total); return `Esperando a ${who(rival)}… (${cnt(n, t)} de ${t})`; },
+  deckTitle: '¡Tu mazo!',
+  picked: 'Elegidas por ti',
+  gifted: (rival) => `Te las dejó ${who(rival)}`,
+  giftedAi: 'Te las dejó la IA',
+  avgCost: (n) => `Coste medio: ${(Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace('.', ',')} ⚡`,
+  levels: { classic: 'Todas las cartas y las torres a nivel 9', touchdown: 'Todas las cartas a nivel 9' },
+  go: { classic: '⚔️ ¡A luchar!', touchdown: '🏈 ¡Al campo!' },
+  ready: '✔ ¡Listo!',
+  startsIn: (s) => `Empieza en ${Math.max(0, Math.ceil(Number(s) || 0))}…`,
+  quit: '✕ Salir',
+  quitTitle: '¿Salir de la Elección?',
+  quitLocal: 'No pierdes nada.',
+  quitOnline: 'La partida se cancelará para los dos. No se pierde nada.',
+  banner: '🃏 Elección: todos a nivel 9 · sin trofeos',
+  trophyNote: 'Elección: no da trofeos. ¡Para subir copas, juega la 🏆 Subida de trofeos!',
+  again: '🃏 Otra Elección',
+  // Entradas sin conexión
+  toggle: '🃏 Jugar con Elección',
+  toggleLine: 'Tu rival y tú elegís las cartas: te quedas 4 y le dejas 4. ¡Todo a nivel 9!',
+  start: '🃏 ¡A elegir!',
+  tdButton: '🃏 Con Elección',
+  tdTitle: 'Touchdown con Elección',
+  tdLine: '🤝 Contra la IA. No cambia tus trofeos Touchdown ni cuenta para misiones. Tu rival y tú elegís las cartas; todas a nivel 9.',
+  tdResult: '🃏 Elección: no cambia tus trofeos Touchdown.',
+  askMode: '¿Clásico o Touchdown?',
+  askDiff: '¿Qué rival quieres?',
+  vsAi: '🤖 Juegas contra la IA. Nunca da ni quita trofeos.',
+  onlineHint: '¿Con un compañero? Entra en 🌐 Online y pulsa «🃏 Buscar Elección».',
+  goOnline: '🌐 Ir a Online',
+  failed: 'No se pudo preparar la Elección.',
+  // Online (SPEC §4)
+  rivalQuit: (rival) => `${who(rival)} ha salido de la Elección.`,
+  rivalOffline: (rival) => `${who(rival)} se ha desconectado. La Elección se ha cancelado.`,
+  rivalSlow: (rival) => `${who(rival)} no ha terminado de elegir. ¡Busca otro rival!`,
+  meOffline: 'Se ha perdido la conexión. La Elección se ha cancelado.',
+  rulesOld: 'La Elección online necesita las reglas nuevas del servidor. Díselo a tu profe: Zona del profesor › Online › copiar las reglas.',
+  otherVersion: (nick) => `${who(nick)} tiene otra versión del juego. Dile que recargue la página para poder jugar juntos.`,
+};

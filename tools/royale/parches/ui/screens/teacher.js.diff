@@ -1,0 +1,177 @@
+@@ -1 +1,2 @@
++// [web] Se abre con una cuenta de profe de MultiGalaxia, sin PIN. Las clases, los alumnos y el juego en línea los lleva la web: sus pestañas no están.
+ // Zona del profesor (protegida con PIN): operaciones, dificultad, estadísticas detalladas, Online (servidor y «Mis clases»),
+@@ -4,18 +5,9 @@
+ import { h, clear } from '../dom.js';
+-import { mathHeader, starsEl, toggleEl, segEl, keypadInput } from '../components/mathPrompt.js';
++import { mathHeader, starsEl, toggleEl, segEl } from '../components/mathPrompt.js';
+ import { TABLE_STATUS_LABEL, TYPE_LABEL, factText } from '../../math/mathStats.js';
+-import { parseFirebaseSnippet, saveStoredConfig, clearStoredConfig, readStoredConfig, connectionCode } from '../../net/onlineConfig.js';
+-import { onlineConfigInfo, connectTeacher, closeOnlineSession, closeTeacherSession } from '../onlineClient.js';
+-import { tabClans, stopTeacherClans, rulesBlock } from './teacherClans.js';
++import { puente } from '../../../casa/puente.js';
+ import { tabEvents } from './teacherEvents.js';
+-import { classesBlock, accountsSetupBlock } from './teacherClasses.js';
+-import { tabStudents, stopTeacherStudents } from './teacherStudents.js';
+-import { TEACHER_TEXT, validNewPin } from './teacherView.js';
+ import { tabMath, stopTeacherMath, mathDirty, saveMathNow, askUnsaved } from './teacherMath.js';
+ import { MATH_TEXT, opStatsRows, NO_OP_STATS } from './teacherMathView.js';
+-import { copyText } from '../copyText.js';
+ 
+-const UNLOCK_MS = 10 * 60 * 1000;
+-const GRACE_MS = 60 * 1000;
+-let unlockedUntil = 0;
+ const DIFF_LABEL = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' };
+@@ -24,5 +16,2 @@
+ 
+-export function checkPin(input, pin) { return String(input) === String(pin ?? '1234'); }
+-export { validNewPin };
+-
+ export default {
+@@ -31,11 +20,6 @@
+     this.ctx = ctx; this.root = root; this.tab = 'ops'; this.alive = true;
+-    if (Date.now() < unlockedUntil) this.renderPanel(); else this.renderLock();
++    if (puente.profe) this.renderPanel(); else this.renderLock();
+   },
+   unmount() {
+-    this.alive = false; window.removeEventListener('keydown', this.onKey);
+-    stopTeacherClans(this); stopTeacherStudents(this); stopTeacherMath(this);
+-    this.classesToken = (this.classesToken || 0) + 1;
+-    closeTeacherSession().catch(() => {});   // (solo existe aparte si hay una cuenta de alumno abierta en este dispositivo)
+-    // Al salir de la zona del profesor se vuelve a bloquear enseguida (solo 1 min de margen por si se sale sin querer).
+-    unlockedUntil = Math.min(unlockedUntil, Date.now() + GRACE_MS);
++    this.alive = false; stopTeacherMath(this);
+   },
+@@ -43,34 +27,4 @@
+   renderLock() {
+-    const { ctx, root } = this;
+-    clear(root);
+-    const pin = ctx.store.get().settings?.teacherPin || '1234';
+-    let typed = '';
+-    const dots = h('div.te-pin');
+-    const paint = () => { dots.replaceChildren(...Array.from({ length: Math.max(4, pin.length) }, (_, i) => h(`span${i < typed.length ? '.on' : ''}`))); };
+-    const press = (k) => {
+-      if (k === 'ok') {
+-        if (checkPin(typed, pin)) { ctx.audio?.play?.('unlock'); unlockedUntil = Date.now() + UNLOCK_MS; window.removeEventListener('keydown', this.onKey); this.renderPanel(); return; }
+-        ctx.audio?.play?.('error'); dots.classList.remove('err'); void dots.offsetWidth; dots.classList.add('err'); typed = ''; paint(); return;
+-      }
+-      ctx.audio?.play?.('click');
+-      typed = keypadInput(typed, k, { maxLen: Math.max(4, pin.length) });
+-      paint();
+-      if (typed.length === pin.length) {
+-        if (checkPin(typed, pin)) { press('ok'); return; }
+-        // PIN completo pero incorrecto: se avisa y se borra (tras ver el último punto), como al pulsar OK.
+-        const wrong = typed;
+-        setTimeout(() => { if (this.alive !== false && typed === wrong) press('ok'); }, 250);
+-      }
+-    };
+-    this.onKey = (e) => {
+-      if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('back'); else if (e.key === 'Enter') press('ok');
+-    };
+-    window.addEventListener('keydown', this.onKey);
+-    const pad = h('div.mp-answers.mp-keypad', {}, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'ok'].map((k) =>
+-      h(`button.mp-key${k === 'back' ? '.mp-key-back' : k === 'ok' ? '.mp-key-ok' : ''}`, { 'aria-label': k === 'back' ? 'Borrar' : k, onclick: () => press(k) }, k === 'back' ? '⌫' : k === 'ok' ? 'OK' : k)));
+-    paint();
+-    root.appendChild(h('div.mx-screen', {},
+-      mathHeader(ctx, 'Zona del profesor', 'Solo para adultos'),
+-      h('div.mx-panel.te-lock', {}, h('div', { style: { fontSize: '60px' } }, '🔒'), h('h2', {}, 'Introduce el PIN'), dots, pad,
+-        pin === '1234' ? h('p.mx-dim', {}, 'El PIN inicial está en la guía para docentes. Cámbialo después en la pestaña «Datos».') : null)));
++    this.root.appendChild(h('div.mx-screen', {}, mathHeader(this.ctx, 'Zona del profesor', 'Solo para profes'),
++      h('div.mx-panel.te-lock', {}, h('div', { style: { fontSize: '60px' } }, '🔒'), h('h2', {}, 'Esta zona es para profes'), h('p', {}, 'Se abre con una cuenta de profe de MultiGalaxia.'))));
+   },
+@@ -92,10 +46,8 @@
+       onBack: async () => { if (await this.leaveOps()) ctx.router.back(); },
+-      right: h('button.btn.btn-small', { onclick: async () => { ctx.audio?.play?.('click'); if (!(await this.leaveOps())) return; stopTeacherMath(this); unlockedUntil = 0; this.renderLock(); } }, '🔒 Bloquear'),
+     }));
+-    stopTeacherClans(this); stopTeacherStudents(this); stopTeacherMath(this);
+-    this.classesToken = (this.classesToken || 0) + 1;
+-    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['online', '🌐 Online'], ['students', '👩‍🎓 Alumnos'], ['clans', '🛡️ Clanes'], ['events', '🎉 Eventos'], ['data', '💾 Datos']];
++    stopTeacherMath(this);
++    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['events', '🎉 Eventos'], ['data', '💾 Datos']];
+     screen.appendChild(h('div.te-tabs', {}, tabs.map(([id, label]) => h(`button${this.tab === id ? '.on' : ''}`, { dataset: { tab: id }, onclick: async () => { ctx.audio?.play?.('click'); if (id !== this.tab && !(await this.leaveOps())) return; this.tab = id; this.renderPanel(); } }, label))));
+     const body = h('div.mx-panel', { style: { borderTopLeftRadius: '0' } });
+-    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), online: () => this.tabOnline(body), students: () => tabStudents(this, body), clans: () => tabClans(this, body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
++    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
+     screen.appendChild(body);
+@@ -221,71 +173,4 @@
+ 
+-  // Online (design/online/ARCHITECTURE.md §10.5): servidor de la clase (Firebase), códigos de clase y privacidad.
+-  tabOnline(body) {
+-    const { ctx } = this;
+-    const toast = (t, icon = 'ℹ️', type = 'info') => ctx.ui.toast?.show(t, { icon, type });
+-    const info = onlineConfigInfo(ctx);
+-    const stored = readStoredConfig();
+-    const status = h('p.te-online-status');
+-    const paintStatus = (txt, ok = null) => { status.textContent = txt; status.className = `te-online-status${ok === true ? ' ok' : ok === false ? ' ko' : ''}`; };
+-    paintStatus(info.source === 'emulator' ? 'Servidor: emulador de pruebas (solo para desarrollo).'
+-      : info.config ? `Servidor: configurado (proyecto ${info.config.projectId})${info.source === 'content' ? ' en el propio juego' : ' en este dispositivo'}.`
+-        : 'Servidor: sin configurar. Online está desactivado en este dispositivo.', info.config ? null : false);
+-    const area = h('textarea.te-online-paste', { rows: '6', spellcheck: 'false', 'aria-label': 'Configuración de Firebase',
+-      placeholder: 'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  databaseURL: "https://…firebasedatabase.app",\n  projectId: "…",\n  appId: "…"\n};\n\n(o el código de conexión MR1.…)' });
+-    const msg = h('p.te-online-msg');
+-    const setMsg = (t, ok) => { msg.textContent = t || ''; msg.className = `te-online-msg${ok ? ' ok' : ok === false ? ' ko' : ''}`; };
+-    const saveBtn = h('button.btn.btn-green', { onclick: async () => {
+-      ctx.audio?.play?.('click');
+-      const r = parseFirebaseSnippet(area.value);
+-      if (!r.ok) { ctx.audio?.play?.('error'); setMsg(r.reason, false); return; }
+-      if (!saveStoredConfig(r.config)) { setMsg('No se pudo guardar en este navegador (¿modo privado?).', false); return; }
+-      await closeOnlineSession(); await closeTeacherSession();
+-      area.value = '';
+-      toast('Configuración guardada en este dispositivo', '🌐', 'success');
+-      this.renderPanel();
+-    } }, '💾 Guardar');
+-    const testBtn = h('button.btn.btn-blue', { onclick: async () => {
+-      ctx.audio?.play?.('click');
+-      if (!onlineConfigInfo(ctx).config) { setMsg('Primero pega y guarda la configuración.', false); return; }
+-      testBtn.disabled = true; setMsg('Probando la conexión…', null);
+-      try { const s = await connectTeacher(ctx); paintStatus(`Servidor: conectado ✔ (proyecto ${onlineConfigInfo(ctx).config.projectId || 'de pruebas'})`, true); setMsg(`¡Conexión correcta! (usuario anónimo ${String(s.uid).slice(0, 6)}…)`, true); }
+-      catch (e) { setMsg(e?.message || 'No se pudo conectar.', false); }
+-      finally { testBtn.disabled = false; }
+-    } }, '📡 Probar conexión');
+-    const delBtn = stored ? h('button.btn.btn-red.btn-small', { onclick: async () => {
+-      ctx.audio?.play?.('click');
+-      const ok = await ctx.ui.modal.confirm('¿Borrar la configuración?', 'Online dejará de funcionar en este dispositivo hasta que vuelvas a pegarla. Las partidas y el progreso no se tocan.', { okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });
+-      if (!ok || !this.alive) return;
+-      clearStoredConfig(); await closeOnlineSession(); await closeTeacherSession(); toast('Configuración borrada', '🗑️'); this.renderPanel();
+-    } }, '🗑️ Borrar configuración') : null;
+-    const cfgCode = info.config && !info.config.emulator ? connectionCode(info.config) : null;
+-    const codeBox = cfgCode ? h('div.te-online-code', {},
+-      h('h3', {}, '🔗 Código de conexión'),
+-      h('p.mx-dim', {}, 'Pégalo en los demás dispositivos de la clase (en esta misma pestaña) para activarlos rápido.'),
+-      h('div.mx-row', {}, h('input.te-input.te-online-conn', { readonly: '', value: cfgCode, 'aria-label': 'Código de conexión', onclick: (e) => e.target.select() }),
+-        h('button.btn.btn-small', { onclick: () => copyText(ctx, cfgCode) }, '📋 Copiar'))) : null;
+-
+-    body.append(...[
+-      h('h2', {}, '🌐 Online: jugar contra la clase'),
+-      h('p.mx-dim', {}, 'Los alumnos juegan en directo contra un compañero de su clase y, con una cuenta (apodo + PIN), guardan su progreso en la nube. Hace falta un servidor gratuito de Firebase (Realtime Database + acceso anónimo + «Correo electrónico/contraseña» para las cuentas) que se prepara una sola vez: sigue la guía docs/GUIA_ONLINE.md.'),
+-      status,
+-      // Al escribir la clave (o volver de publicar las reglas) «Mis clases» se vuelve a leer sola: sin pulsar «Actualizar».
+-      rulesBlock(ctx, { onKey: () => { try { this.reloadClasses?.(); } catch { /* nada */ } } }),
+-      h('h3', {}, '1. Pega la configuración de Firebase'),
+-      area, h('div.mx-row', {}, saveBtn, testBtn, delBtn), msg,
+-      codeBox,
+-      accountsSetupBlock(this),
+-      classesBlock(this),
+-      h('div.te-online-privacy', {},
+-        h('h3', {}, '🔒 Privacidad'),
+-        h('p', {}, 'Jugando sin cuenta solo se guardan en el servidor apodos, el código de clase y datos del juego (cartas del mazo y jugadas). Sin nombres reales, correos ni datos personales; el acceso es anónimo y el juego borra las salas de partida de hace más de 2 horas.'),
+-        h('p.te-acct-privacy', {}, TEACHER_TEXT.privacy),
+-        h('p', {}, 'Los alumnos son menores: consulta con el responsable de protección de datos (DPD) del centro antes de activarlo.'))]
+-      .filter(Boolean));   // (sin configuración no hay «código de conexión»: nada de «null» en pantalla)
+-  },
+-
+   tabData(body) {
+     const { ctx } = this;
+-    const pinA = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Nuevo PIN' });
+-    const pinB = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Repite el PIN' });
+     body.append(
+@@ -294,9 +179,2 @@
+       h('button.btn.btn-green', { onclick: () => { ctx.audio?.play?.('click'); downloadCsv(ctx.math.exportCsv()); ctx.ui.toast?.show('Archivo CSV descargado', { icon: '📄', type: 'success' }); } }, '⬇️ Descargar CSV'),
+-      h('h2', { style: { marginTop: '20px' } }, '🔑 Cambiar PIN'),
+-      h('div.mx-row', {}, pinA, pinB, h('button.btn.btn-blue', { onclick: () => {
+-        const v = validNewPin(pinA.value.trim(), pinB.value.trim());
+-        if (!v.ok) { ctx.audio?.play?.('error'); ctx.ui.toast?.show(v.reason, { icon: '⚠️', type: 'warn' }); return; }
+-        ctx.store.update((s) => { s.settings.teacherPin = pinA.value.trim(); });
+-        ctx.audio?.play?.('correct'); ctx.ui.toast?.show('PIN cambiado', { icon: '🔑', type: 'success' }); pinA.value = ''; pinB.value = '';
+-      } }, 'Guardar PIN')),
+       h('div.mx-panel.te-danger', { style: { marginTop: '20px', boxShadow: 'none' } },

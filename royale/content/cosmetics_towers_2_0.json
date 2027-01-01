@@ -1,0 +1,535 @@
+{
+  "version": "2.0.0",
+  "category": "towerSkin",
+  "_doc": "Cosméticos «towerSkin» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_towers_new.json.",
+  "cosmetics": [
+    {
+      "id": "tower_pantano",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Pantano",
+      "description": "Troncos con musgo, setas que brillan y faroles verdes.",
+      "rarity": "special",
+      "source": "arena",
+      "image": "assets/towers/tower_pantano_king.webp",
+      "images": {
+        "king": "assets/towers/tower_pantano_king.webp",
+        "princess": "assets/towers/tower_pantano_princess.webp"
+      },
+      "data": {
+        "arena": "pantano_maldito",
+        "color": "#558b2f"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_firefly",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "swampSplash",
+      "art": [
+        {
+          "path": "assets/towers/tower_pantano_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_pantano_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a crooked tower built from mossy logs and a giant mushroom cap roof, lily pad balconies, green glowing lanterns, little frog statues and a flag with a golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "pantano_maldito"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_desierto_titanes",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de los Titanes",
+      "description": "Arenisca dorada con estatuas de titanes dormidos.",
+      "rarity": "special",
+      "source": "arena",
+      "image": "assets/towers/tower_desierto_titanes_king.webp",
+      "images": {
+        "king": "assets/towers/tower_desierto_titanes_king.webp",
+        "princess": "assets/towers/tower_desierto_titanes_princess.webp"
+      },
+      "data": {
+        "arena": "desierto_titanes",
+        "color": "#f9a825"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_spark",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "sandCollapse",
+      "art": [
+        {
+          "path": "assets/towers/tower_desierto_titanes_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_desierto_titanes_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a sandstone tower carved like the head and shoulders of a friendly stone titan, turquoise gem eyes, a sun-disc crown, sand flowing gently from its base",
+      "unlock": {
+        "type": "arena",
+        "value": "desierto_titanes"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_reino_pirata",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Piratas",
+      "description": "Fuertes de madera con velas, cañones y banderas del ×.",
+      "rarity": "special",
+      "source": "arena",
+      "image": "assets/towers/tower_reino_pirata_king.webp",
+      "images": {
+        "king": "assets/towers/tower_reino_pirata_king.webp",
+        "princess": "assets/towers/tower_reino_pirata_princess.webp"
+      },
+      "data": {
+        "arena": "reino_pirata",
+        "color": "#0277bd"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_bubble",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "barrelBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_reino_pirata_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_reino_pirata_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a tower made from the front half of a colorful pirate ship standing upright, portholes, a crow's nest, rope ladders, a golden × flag",
+      "unlock": {
+        "type": "arena",
+        "value": "reino_pirata"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_cumbres_trueno",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Trueno",
+      "description": "Roca de montaña coronada por pararrayos que chisporrotean.",
+      "rarity": "special",
+      "source": "arena",
+      "image": "assets/towers/tower_cumbres_trueno_king.webp",
+      "images": {
+        "king": "assets/towers/tower_cumbres_trueno_king.webp",
+        "princess": "assets/towers/tower_cumbres_trueno_princess.webp"
+      },
+      "data": {
+        "arena": "cumbres_trueno",
+        "color": "#455a64"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_lightning",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "thunderCrack",
+      "art": [
+        {
+          "path": "assets/towers/tower_cumbres_trueno_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_cumbres_trueno_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a grey stone mountain tower with a copper lightning-rod spire crackling with gentle golden sparks, storm-cloud banners and a glowing yellow ×",
+      "unlock": {
+        "type": "arena",
+        "value": "cumbres_trueno"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_imperio_cristal",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Cristal Imperial",
+      "description": "Torres de amatista que reflejan arcoíris.",
+      "rarity": "epic",
+      "source": "arena",
+      "image": "assets/towers/tower_imperio_cristal_king.webp",
+      "images": {
+        "king": "assets/towers/tower_imperio_cristal_king.webp",
+        "princess": "assets/towers/tower_imperio_cristal_princess.webp"
+      },
+      "data": {
+        "arena": "imperio_cristal",
+        "color": "#7e57c2"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_crystal",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "crystalShatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_imperio_cristal_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_imperio_cristal_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a faceted amethyst and clear quartz tower with prism windows that cast rainbows, a crystal crown on top and a glowing turquoise ×",
+      "unlock": {
+        "type": "arena",
+        "value": "imperio_cristal"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_necropolis",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de la Fiesta Eterna",
+      "description": "Torres con flores de cempasúchil, velas y calaveritas sonrientes.",
+      "rarity": "epic",
+      "source": "arena",
+      "image": "assets/towers/tower_necropolis_king.webp",
+      "images": {
+        "king": "assets/towers/tower_necropolis_king.webp",
+        "princess": "assets/towers/tower_necropolis_princess.webp"
+      },
+      "data": {
+        "arena": "necropolis",
+        "color": "#6a1b9a"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_petal",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "confettiSkulls",
+      "art": [
+        {
+          "path": "assets/towers/tower_necropolis_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_necropolis_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a purple stone tower decorated with orange marigolds, candles in the windows, a big smiling painted sugar-skull emblem with flowers, colorful papel picado banners and a golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "necropolis"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_reino_fenix",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Fénix",
+      "description": "Templos dorados con braseros y plumas de fuego.",
+      "rarity": "epic",
+      "source": "arena",
+      "image": "assets/towers/tower_reino_fenix_king.webp",
+      "images": {
+        "king": "assets/towers/tower_reino_fenix_king.webp",
+        "princess": "assets/towers/tower_reino_fenix_princess.webp"
+      },
+      "data": {
+        "arena": "reino_fenix",
+        "color": "#e65100"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_ember",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "phoenixFlare",
+      "art": [
+        {
+          "path": "assets/towers/tower_reino_fenix_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_reino_fenix_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a red and gold pagoda-like tower with phoenix-wing shaped roof tiers, a glowing golden egg on top, warm flame lanterns and a golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "reino_fenix"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_cuantica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Cuánticas",
+      "description": "Laboratorios flotantes con anillos de energía y portales.",
+      "rarity": "epic",
+      "source": "arena",
+      "image": "assets/towers/tower_cuantica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_cuantica_king.webp",
+        "princess": "assets/towers/tower_cuantica_princess.webp"
+      },
+      "data": {
+        "arena": "dimension_cuantica",
+        "color": "#1a237e"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_sparkle",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "quantumGlitch",
+      "art": [
+        {
+          "path": "assets/towers/tower_cuantica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_cuantica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a sleek floating tower of dark blue metal and glowing cyan rings orbiting around it like an atom, a small portal swirling on top and a cyan ×",
+      "unlock": {
+        "type": "arena",
+        "value": "dimension_cuantica"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_colosos",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Bronce Colosal",
+      "description": "Fortalezas de bronce con engranajes y vapor.",
+      "rarity": "legendary",
+      "source": "arena",
+      "image": "assets/towers/tower_colosos_king.webp",
+      "images": {
+        "king": "assets/towers/tower_colosos_king.webp",
+        "princess": "assets/towers/tower_colosos_princess.webp"
+      },
+      "data": {
+        "arena": "imperio_colosos",
+        "color": "#bf360c"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_steam",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "bronzeClang",
+      "art": [
+        {
+          "path": "assets/towers/tower_colosos_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_colosos_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a massive bronze and stone tower shaped like a giant colossus helmet with a red plume, riveted shields on the walls, a glowing forge inside and a golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "imperio_colosos"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_dioses",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Olimpo",
+      "description": "Mármol blanco y oro sobre las nubes.",
+      "rarity": "legendary",
+      "source": "arena",
+      "image": "assets/towers/tower_dioses_king.webp",
+      "images": {
+        "king": "assets/towers/tower_dioses_king.webp",
+        "princess": "assets/towers/tower_dioses_princess.webp"
+      },
+      "data": {
+        "arena": "reino_dioses",
+        "color": "#f5f5f5"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "heavenlyRays",
+      "art": [
+        {
+          "path": "assets/towers/tower_dioses_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_dioses_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a white marble temple tower with golden columns, a laurel-wreath crown on top, a glowing golden star and a golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "reino_dioses"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_abismo",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Abismo",
+      "description": "Coral, perlas y medusas que brillan en la oscuridad.",
+      "rarity": "legendary",
+      "source": "arena",
+      "image": "assets/towers/tower_abismo_king.webp",
+      "images": {
+        "king": "assets/towers/tower_abismo_king.webp",
+        "princess": "assets/towers/tower_abismo_princess.webp"
+      },
+      "data": {
+        "arena": "abismo_eterno",
+        "color": "#004d40"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_bubble",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "bubblePop",
+      "art": [
+        {
+          "path": "assets/towers/tower_abismo_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_abismo_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a coral and pearl tower shaped like a giant spiral seashell, glowing cyan anemones, portholes with bubbles, a pearl crown and a glowing cyan ×",
+      "unlock": {
+        "type": "arena",
+        "value": "abismo_eterno"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "tower_trono",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Trono",
+      "description": "Torres de oro y rojo con trofeos y estandartes. ¡Las de los campeones!",
+      "rarity": "legendary",
+      "source": "arena",
+      "image": "assets/towers/tower_trono_king.webp",
+      "images": {
+        "king": "assets/towers/tower_trono_king.webp",
+        "princess": "assets/towers/tower_trono_princess.webp"
+      },
+      "data": {
+        "arena": "trono_campeones",
+        "color": "#b71c1c"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_confetti",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "fireworksBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_trono_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_trono_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a dazzling red and gold triumphal tower with a giant golden trophy cup on top, laurel ornaments, banners of champions and a radiant golden ×",
+      "unlock": {
+        "type": "arena",
+        "value": "trono_campeones"
+      },
+      "since": "2.0.0"
+    }
+  ]
+}

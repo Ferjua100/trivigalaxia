@@ -1,0 +1,1303 @@
+{
+  "achievements": [
+    {
+      "id": "ach_first_win",
+      "title": "¡Primera victoria!",
+      "description": "Gana tu primera batalla.",
+      "stat": "stats.wins",
+      "target": 1,
+      "reward": {
+        "gold": 100,
+        "gems": 5
+      },
+      "icon": "🎉",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_wins_10",
+      "title": "Guerrero",
+      "description": "Gana 10 batallas.",
+      "stat": "stats.wins",
+      "target": 10,
+      "reward": {
+        "gold": 200,
+        "gems": 10
+      },
+      "icon": "⚔️",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_wins_50",
+      "title": "Héroe del reino",
+      "description": "Gana 50 batallas.",
+      "stat": "stats.wins",
+      "target": 50,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "frame_plata"
+      },
+      "icon": "🛡️",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_wins_100",
+      "title": "Leyenda de la batalla",
+      "description": "Gana 100 batallas.",
+      "stat": "stats.wins",
+      "target": 100,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "frame_oro"
+      },
+      "icon": "🏆",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_wins_250",
+      "title": "Invencible",
+      "description": "Gana 250 batallas.",
+      "stat": "stats.wins",
+      "target": 250,
+      "reward": {
+        "gems": 100,
+        "cosmetic": "avatar_caballero_dorado"
+      },
+      "icon": "💎",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_three_crowns_25",
+      "title": "Coleccionista de coronas",
+      "description": "Gana 25 batallas con 3 coronas.",
+      "event": "battle:won",
+      "filter": {
+        "crowns": 3
+      },
+      "target": 25,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "victory_coronas"
+      },
+      "icon": "👑",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_first_epic",
+      "title": "Algo épico",
+      "description": "Consigue tu primera carta épica.",
+      "event": "card:unlocked",
+      "filter": {
+        "rarity": "epic"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 10
+      },
+      "icon": "💜",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_first_legendary",
+      "title": "Toque legendario",
+      "description": "Consigue tu primera carta legendaria.",
+      "event": "card:unlocked",
+      "filter": {
+        "rarity": "legendary"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 30,
+        "cosmetic": "cardframe_legendario"
+      },
+      "icon": "🌟",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_first_mythic",
+      "title": "Mito viviente",
+      "description": "Consigue tu primera carta mítica.",
+      "event": "card:unlocked",
+      "filter": {
+        "rarity": "mythic"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "cardframe_mitico"
+      },
+      "icon": "🔮",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_collection_20",
+      "title": "Álbum creciente",
+      "description": "Consigue 20 cartas distintas.",
+      "stat": "cards",
+      "target": 20,
+      "reward": {
+        "gems": 25,
+        "chest": "magic"
+      },
+      "icon": "📖",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_collection_full",
+      "title": "Colección completa",
+      "description": "Consigue todas las cartas del juego (las {target}).",
+      "stat": "cards",
+      "reward": {
+        "gems": 200,
+        "cosmetic": "title_coleccionista"
+      },
+      "icon": "📚",
+      "tier": "diamond",
+      "targetFrom": "cards"
+    },
+    {
+      "id": "ach_upgrades_25",
+      "title": "Maestro herrero",
+      "description": "Mejora cartas 25 veces.",
+      "stat": "stats.cardsUpgraded",
+      "target": 25,
+      "reward": {
+        "gems": 25,
+        "gold": 1000
+      },
+      "icon": "🔨",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_boss_aprendices",
+      "title": "Héroe de Reino de los Aprendices",
+      "description": "Derrota al jefe de Reino de los Aprendices.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "rey_goblin_mates"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 15,
+        "gold": 200
+      },
+      "icon": "🏅",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_boss_bosque",
+      "title": "Héroe de Bosque Encantado",
+      "description": "Derrota al jefe de Bosque Encantado.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "bruja_ramitas"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "gold": 250
+      },
+      "icon": "🏅",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_boss_volcan",
+      "title": "Héroe de Volcán de los Dragones",
+      "description": "Derrota al jefe de Volcán de los Dragones.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "dragon_fogonazo"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 30,
+        "cosmetic": "title_domador_dragones"
+      },
+      "icon": "🏅",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_boss_hielo",
+      "title": "Héroe de Reino de Hielo",
+      "description": "Derrota al jefe de Reino de Hielo.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "reina_escarchina"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 30,
+        "gold": 350
+      },
+      "icon": "🏅",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_boss_robots",
+      "title": "Héroe de Ciudad de los Robots",
+      "description": "Derrota al jefe de Ciudad de los Robots.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "megabot_x10"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 35,
+        "gold": 400
+      },
+      "icon": "🏅",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_boss_templo",
+      "title": "Héroe de Templo de las Matemáticas",
+      "description": "Derrota al jefe de Templo de las Matemáticas.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "faraon_numeron"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 40,
+        "gold": 450
+      },
+      "icon": "🏅",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_boss_sombras",
+      "title": "Héroe de Reino de las Sombras",
+      "description": "Derrota al jefe de Reino de las Sombras.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "conde_sombrilla"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 45,
+        "gold": 500
+      },
+      "icon": "🏅",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_boss_celestial",
+      "title": "Héroe de Ciudad Celestial",
+      "description": "Derrota al jefe de Ciudad Celestial.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "emperador_infinito"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "celebration_estrellas"
+      },
+      "icon": "🏅",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_all_bosses",
+      "title": "Vencedor de jefes",
+      "description": "Derrota a los 8 jefes del juego.",
+      "stat": "stats.bossesDefeated",
+      "target": 8,
+      "reward": {
+        "gems": 150,
+        "cosmetic": "tower_dorada"
+      },
+      "icon": "👑",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_arenas_2",
+      "title": "Primer viaje",
+      "description": "Desbloquea la segunda arena.",
+      "stat": "arenas.unlocked",
+      "target": 2,
+      "reward": {
+        "gems": 10
+      },
+      "icon": "🗺️",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_arenas_4",
+      "title": "Viajero",
+      "description": "Desbloquea 4 arenas.",
+      "stat": "arenas.unlocked",
+      "target": 4,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "bg_aurora"
+      },
+      "icon": "🧭",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_arenas_6",
+      "title": "Gran explorador",
+      "description": "Desbloquea 6 arenas.",
+      "stat": "arenas.unlocked",
+      "target": 6,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "avatar_exploradora"
+      },
+      "icon": "🏔️",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_arenas_8",
+      "title": "Hasta el cielo",
+      "description": "Llega a la Ciudad Celestial.",
+      "stat": "arenas.unlocked",
+      "target": 8,
+      "reward": {
+        "gems": 80,
+        "cosmetic": "title_leyenda_celestial"
+      },
+      "icon": "☁️",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_math_100",
+      "title": "Cien multiplicaciones",
+      "description": "Resuelve 100 multiplicaciones correctamente.",
+      "stat": "math.totals.correct",
+      "target": 100,
+      "reward": {
+        "gold": 200,
+        "gems": 5
+      },
+      "icon": "✖️",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_math_500",
+      "title": "Quinientas multiplicaciones",
+      "description": "Resuelve 500 multiplicaciones correctamente.",
+      "stat": "math.totals.correct",
+      "target": 500,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "frame_numeros"
+      },
+      "icon": "🧮",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_math_1000",
+      "title": "Mil multiplicaciones",
+      "description": "Resuelve 1000 multiplicaciones correctamente.",
+      "stat": "math.totals.correct",
+      "target": 1000,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "avatar_sabio_buho"
+      },
+      "icon": "🏅",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_math_5000",
+      "title": "Cerebro de oro",
+      "description": "Resuelve 5000 multiplicaciones correctamente.",
+      "stat": "math.totals.correct",
+      "target": 5000,
+      "reward": {
+        "gems": 150,
+        "cosmetic": "victory_numeros"
+      },
+      "icon": "🧠",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_master_first",
+      "title": "Primera tabla dominada",
+      "description": "Domina cualquier tabla de multiplicar.",
+      "event": "math:tableMastered",
+      "target": 1,
+      "reward": {
+        "gems": 15
+      },
+      "icon": "🎓",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_master_7",
+      "title": "Maestro de la tabla del 7",
+      "description": "Domina la tabla del 7.",
+      "event": "math:tableMastered",
+      "filter": {
+        "table": 7
+      },
+      "target": 1,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "title_maestro_7"
+      },
+      "icon": "7️⃣",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_master_8",
+      "title": "Maestro de la tabla del 8",
+      "description": "Domina la tabla del 8.",
+      "event": "math:tableMastered",
+      "filter": {
+        "table": 8
+      },
+      "target": 1,
+      "reward": {
+        "gems": 25,
+        "gold": 400
+      },
+      "icon": "8️⃣",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_master_9",
+      "title": "Maestro de la tabla del 9",
+      "description": "Domina la tabla del 9.",
+      "event": "math:tableMastered",
+      "filter": {
+        "table": 9
+      },
+      "target": 1,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "title_maestro_9"
+      },
+      "icon": "9️⃣",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_master_all",
+      "title": "Gran Maestro de las Tablas",
+      "description": "Domina las 10 tablas de multiplicar.",
+      "event": "math:tableMastered",
+      "target": 10,
+      "reward": {
+        "gems": 200,
+        "cosmetic": "title_gran_matematico"
+      },
+      "icon": "🏆",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_streak_20",
+      "title": "Racha de fuego",
+      "description": "Consigue una racha de 20 respuestas correctas.",
+      "stat": "math.bestStreak",
+      "target": 20,
+      "reward": {
+        "gems": 20,
+        "cosmetic": "emote_fuego"
+      },
+      "icon": "🔥",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_streak_50",
+      "title": "Racha cósmica",
+      "description": "Consigue una racha de 50 respuestas correctas.",
+      "stat": "math.bestStreak",
+      "target": 50,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "bg_galaxia"
+      },
+      "icon": "☄️",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_chests_10",
+      "title": "Abrecofres",
+      "description": "Abre 10 cofres.",
+      "stat": "stats.chestsOpened",
+      "target": 10,
+      "reward": {
+        "gold": 300
+      },
+      "icon": "🎁",
+      "tier": "bronze"
+    },
+    {
+      "id": "ach_chests_100",
+      "title": "Cazatesoros",
+      "description": "Abre 100 cofres.",
+      "stat": "stats.chestsOpened",
+      "target": 100,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "avatar_pirata"
+      },
+      "icon": "🗝️",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_survival_10",
+      "title": "Superviviente",
+      "description": "Llega a la oleada 10 en Supervivencia.",
+      "stat": "stats.survivalBestWave",
+      "target": 10,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "frame_escudo"
+      },
+      "icon": "🌊",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_survival_20",
+      "title": "Fortaleza",
+      "description": "Llega a la oleada 20 en Supervivencia.",
+      "stat": "stats.survivalBestWave",
+      "target": 20,
+      "reward": {
+        "gems": 60,
+        "chest": "legendary"
+      },
+      "icon": "🏰",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_challenges_20",
+      "title": "Retador",
+      "description": "Completa 20 retos matemáticos.",
+      "stat": "stats.challengesCompleted",
+      "target": 20,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "emote_rayo"
+      },
+      "icon": "⏱️",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_level_10",
+      "title": "Nivel 10",
+      "description": "Llega al nivel 10 de jugador.",
+      "stat": "profile.level",
+      "target": 10,
+      "reward": {
+        "gems": 30
+      },
+      "icon": "⭐",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_level_20",
+      "title": "Nivel 20",
+      "description": "Llega al nivel 20 de jugador.",
+      "stat": "profile.level",
+      "target": 20,
+      "reward": {
+        "gems": 60
+      },
+      "icon": "🌟",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_level_30",
+      "title": "Nivel 30",
+      "description": "Llega al nivel 30 de jugador.",
+      "stat": "profile.level",
+      "target": 30,
+      "reward": {
+        "gems": 150,
+        "cosmetic": "celebration_arcoiris"
+      },
+      "icon": "✨",
+      "tier": "diamond"
+    },
+    {
+      "id": "ach_ladder_wins_50",
+      "title": "Escalador incansable",
+      "description": "Gana 50 batallas de Subida de trofeos.",
+      "stat": "stats.ladderWins",
+      "target": 50,
+      "reward": {
+        "gems": 40,
+        "chest": "epic"
+      },
+      "icon": "🧗",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_trophies_4200",
+      "title": "Leyenda de los trofeos",
+      "description": "Llega a 4200 trofeos en la Subida de trofeos.",
+      "stat": "trophies",
+      "target": 4200,
+      "reward": {
+        "gems": 80,
+        "chest": "legendary"
+      },
+      "icon": "🏆",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_tower_lvl5",
+      "title": "Maestro constructor",
+      "description": "Sube tu tropa de torre a nivel 5.",
+      "stat": "towerTroops.best",
+      "target": 5,
+      "reward": {
+        "gold": 300,
+        "gems": 20
+      },
+      "icon": "🏰",
+      "tier": "silver"
+    },
+    {
+      "id": "ach_tower_troops_all",
+      "title": "Guardianes del reino",
+      "description": "Consigue las 5 tropas de torre.",
+      "stat": "towerTroops.levels",
+      "target": 5,
+      "reward": {
+        "gems": 30,
+        "chest": "magic"
+      },
+      "icon": "🛡️",
+      "tier": "gold"
+    },
+    {
+      "id": "ach_math_2500",
+      "title": "Maestro de las Tablas",
+      "description": "Responde bien 2.500 multiplicaciones.",
+      "stat": "math.totals.correct",
+      "target": 2500,
+      "reward": {
+        "gems": 80,
+        "cosmetic": "title_maestro_tablas"
+      },
+      "icon": "📚",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_chests_250",
+      "title": "Cazador de Tesoros",
+      "description": "Abre 250 cofres.",
+      "stat": "stats.chestsOpened",
+      "target": 250,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "title_cazador_tesoros"
+      },
+      "icon": "🗝️",
+      "tier": "silver",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_chests_500",
+      "title": "Rey de los Cofres",
+      "description": "Abre 500 cofres.",
+      "stat": "stats.chestsOpened",
+      "target": 500,
+      "reward": {
+        "gems": 120,
+        "cosmetic": "title_rey_cofres"
+      },
+      "icon": "💰",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_cosmetics_50",
+      "title": "Coleccionista Real",
+      "description": "Consigue 50 cosméticos.",
+      "stat": "cosmetics.ownedCount",
+      "target": 50,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "title_coleccionista_real"
+      },
+      "icon": "🎨",
+      "tier": "silver",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_cosmetics_150",
+      "title": "Maestro del Estilo",
+      "description": "Consigue 150 cosméticos.",
+      "stat": "cosmetics.ownedCount",
+      "target": 150,
+      "reward": {
+        "gems": 200,
+        "cosmetic": "title_maestro_estilo"
+      },
+      "icon": "👑",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_emotes_30",
+      "title": "Coleccionista de Sonrisas",
+      "description": "Consigue 30 emotes.",
+      "stat": "cosmetics.ownedByType.emote",
+      "target": 30,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "title_coleccionista_sonrisas"
+      },
+      "icon": "😄",
+      "tier": "silver",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_cards_all_v11",
+      "title": "Señor de las Cartas",
+      "description": "Consigue las 63 cartas del juego original y del Festival.",
+      "stat": "cards",
+      "target": 63,
+      "reward": {
+        "gems": 250,
+        "cosmetic": "title_senor_cartas"
+      },
+      "icon": "🃏",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_new_cards_8",
+      "title": "Explorador de Reinos",
+      "description": "Consigue 8 cartas nuevas del Festival de los Reinos.",
+      "stat": "cards.since_1_1_0",
+      "target": 8,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "title_explorador_reinos"
+      },
+      "icon": "🧭",
+      "tier": "bronze",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_streak_100",
+      "title": "Campeón Matemático",
+      "description": "Consigue una racha de 100 respuestas correctas.",
+      "stat": "math.bestStreak",
+      "target": 100,
+      "reward": {
+        "gems": 120,
+        "cosmetic": "title_campeon_matematico"
+      },
+      "icon": "🧠",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_three_crowns_100",
+      "title": "Genio del Combate",
+      "description": "Gana 100 batallas con 3 coronas.",
+      "stat": "stats.threeCrownWins",
+      "target": 100,
+      "reward": {
+        "gems": 80,
+        "cosmetic": "title_genio_combate"
+      },
+      "icon": "⚔️",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_towers_300",
+      "title": "Destructor de Torres",
+      "description": "Derriba 300 torres enemigas.",
+      "stat": "stats.towersDestroyed",
+      "target": 300,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "title_destructor_torres"
+      },
+      "icon": "🏰",
+      "tier": "silver",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_perfect_defense_25",
+      "title": "Guardián del Reino",
+      "description": "Gana 25 batallas sin perder ninguna torre.",
+      "stat": "stats.perfectWins",
+      "target": 25,
+      "reward": {
+        "gems": 70,
+        "cosmetic": "title_guardian_reino"
+      },
+      "icon": "🛡️",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_ladder_wins_200",
+      "title": "Maestro de la Estrategia",
+      "description": "Gana 200 batallas en la Subida de trofeos.",
+      "stat": "stats.ladderWins",
+      "target": 200,
+      "reward": {
+        "gems": 80,
+        "cosmetic": "title_maestro_estrategia"
+      },
+      "icon": "♟️",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_dragons_all",
+      "title": "Señor de los Dragones",
+      "description": "Ten todas las cartas de categoría dragón a nivel 5 o más.",
+      "stat": "cards.categoryMinLevel.dragon",
+      "target": 5,
+      "reward": {
+        "gems": 100,
+        "cosmetic": "title_senor_dragones"
+      },
+      "icon": "🐉",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_win_streak_15",
+      "title": "Invencible",
+      "description": "Gana 15 batallas seguidas.",
+      "stat": "stats.bestWinStreak",
+      "target": 15,
+      "reward": {
+        "gems": 120,
+        "cosmetic": "title_invencible"
+      },
+      "icon": "🔥",
+      "tier": "gold",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_spells_300",
+      "title": "Mago Supremo",
+      "description": "Lanza 300 hechizos en batalla.",
+      "stat": "stats.spellsCast",
+      "target": 300,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "title_mago_supremo"
+      },
+      "icon": "🔮",
+      "tier": "silver",
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_master_6",
+      "title": "Sabio de las Tablas",
+      "description": "Domina la tabla del 6.",
+      "target": 1,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "title_sabio_tablas"
+      },
+      "icon": "🦉",
+      "tier": "silver",
+      "event": "math:tableMastered",
+      "filter": {
+        "table": 6
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "ach_trophies_6000",
+      "title": "Cazador de Titanes",
+      "description": "Llega a 6000 trofeos en la Subida de trofeos.",
+      "stat": "trophies",
+      "target": 6000,
+      "reward": {
+        "gems": 100,
+        "cosmetic": "title_cazador_titanes"
+      },
+      "icon": "🗿",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_trophies_10000",
+      "title": "¡10.000 copas!",
+      "description": "Llega a 10000 trofeos: el Trono de los Campeones.",
+      "stat": "trophies",
+      "target": 10000,
+      "reward": {
+        "gems": 300,
+        "cosmetic": "bg_trono_campeones"
+      },
+      "icon": "🏆",
+      "tier": "diamond",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_arenas_12",
+      "title": "Doce reinos",
+      "description": "Desbloquea 12 arenas.",
+      "stat": "arenas.unlocked",
+      "target": 12,
+      "reward": {
+        "gems": 100,
+        "cosmetic": "frame_doce_reinos"
+      },
+      "icon": "🗺️",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_arenas_16",
+      "title": "Explorador del abismo",
+      "description": "Desbloquea 16 arenas.",
+      "stat": "arenas.unlocked",
+      "target": 16,
+      "reward": {
+        "gems": 150,
+        "cosmetic": "bg_abismo_luminoso"
+      },
+      "icon": "🧭",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_arenas_20",
+      "title": "Las 20 arenas",
+      "description": "Desbloquea las 20 arenas.",
+      "stat": "arenas.unlocked",
+      "target": 20,
+      "reward": {
+        "gems": 250,
+        "cosmetic": "title_campeon_veinte_arenas"
+      },
+      "icon": "🏟️",
+      "tier": "diamond",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_new_cards_12",
+      "title": "Leyendas de la 2.0",
+      "description": "Consigue 12 cartas de la actualización 2.0.",
+      "stat": "cards.since_2_0_0",
+      "target": 12,
+      "reward": {
+        "gems": 60,
+        "cosmetic": "avatar_mimetico_real"
+      },
+      "icon": "🃏",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_new_cards_48",
+      "title": "Coleccionista de las 10.000 copas",
+      "description": "Consigue las {target} cartas de la actualización 2.0.",
+      "stat": "cards.since_2_0_0",
+      "reward": {
+        "gems": 200,
+        "chest": "mythic"
+      },
+      "icon": "📚",
+      "tier": "diamond",
+      "since": "2.0.0",
+      "targetFrom": "cards.since_2_0_0"
+    },
+    {
+      "id": "ach_all_bosses_20",
+      "title": "Vencedor de los 20 jefes",
+      "description": "Derrota a los 20 jefes de las arenas.",
+      "stat": "stats.bossesDefeated",
+      "target": 20,
+      "reward": {
+        "gems": 250,
+        "cosmetic": "avatar_campeon_eterno"
+      },
+      "icon": "👑",
+      "tier": "diamond",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_reina_ranunculo",
+      "title": "Héroe de Pantano Maldito",
+      "description": "Derrota al jefe de Pantano Maldito.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "reina_ranunculo"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "gold": 300,
+        "cosmetic": "emote_reina_ranunculo"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_titan_arenon",
+      "title": "Héroe de Desierto de los Titanes",
+      "description": "Derrota al jefe de Desierto de los Titanes.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "titan_arenon"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 23,
+        "gold": 350,
+        "cosmetic": "emote_titan_arenon"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_almirante_espumarada",
+      "title": "Héroe de Reino Pirata",
+      "description": "Derrota al jefe de Reino Pirata.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "almirante_espumarada"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 26,
+        "gold": 400,
+        "cosmetic": "emote_almirante_espumarada"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_rey_tronador",
+      "title": "Héroe de Cumbres del Trueno",
+      "description": "Derrota al jefe de Cumbres del Trueno.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "rey_tronador"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 29,
+        "gold": 450,
+        "cosmetic": "emote_rey_tronador"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_emperatriz_prismalia",
+      "title": "Héroe de Imperio de Cristal",
+      "description": "Derrota al jefe de Imperio de Cristal.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "emperatriz_prismalia"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 32,
+        "gold": 500,
+        "cosmetic": "emote_emperatriz_prismalia"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_rey_calavera",
+      "title": "Héroe de Necrópolis",
+      "description": "Derrota al jefe de Necrópolis.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "rey_calavera"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 35,
+        "gold": 550,
+        "cosmetic": "emote_rey_calavera"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_madre_solaria",
+      "title": "Héroe de Reino de los Fénix",
+      "description": "Derrota al jefe de Reino de los Fénix.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "madre_solaria"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 38,
+        "gold": 600,
+        "cosmetic": "emote_madre_solaria"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_profesor_cuantix",
+      "title": "Héroe de Dimensión Cuántica",
+      "description": "Derrota al jefe de Dimensión Cuántica.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "profesor_cuantix"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 41,
+        "gold": 650,
+        "cosmetic": "emote_profesor_cuantix"
+      },
+      "icon": "🏅",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_coloso_broncefuerte",
+      "title": "Héroe de Imperio de los Colosos",
+      "description": "Derrota al jefe de Imperio de los Colosos.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "coloso_broncefuerte"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 44,
+        "gold": 700,
+        "cosmetic": "emote_coloso_broncefuerte"
+      },
+      "icon": "🏅",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_gran_numerion",
+      "title": "Héroe de Reino de los Dioses",
+      "description": "Derrota al jefe de Reino de los Dioses.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "gran_numerion"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 47,
+        "gold": 750,
+        "cosmetic": "emote_gran_numerion"
+      },
+      "icon": "🏅",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_krakena",
+      "title": "Héroe de Abismo Eterno",
+      "description": "Derrota al jefe de Abismo Eterno.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "krakena"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 50,
+        "gold": 800,
+        "cosmetic": "emote_krakena"
+      },
+      "icon": "🏅",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_boss_campeon_eterno",
+      "title": "Héroe de Trono de los Campeones",
+      "description": "Derrota al jefe de Trono de los Campeones.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": "campeon_eterno"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 53,
+        "gold": 850,
+        "cosmetic": "emote_campeon_eterno"
+      },
+      "icon": "🏅",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_comp_first_win",
+      "title": "Primer combate de campeones",
+      "description": "Gana tu primera batalla en el modo Competitivo.",
+      "stat": "competitive.wins",
+      "target": 1,
+      "reward": {
+        "gems": 30
+      },
+      "icon": "⚔️",
+      "tier": "bronze",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_comp_wins_50",
+      "title": "Gladiador del Competitivo",
+      "description": "Gana 50 batallas en el modo Competitivo.",
+      "stat": "competitive.wins",
+      "target": 50,
+      "reward": {
+        "gems": 120,
+        "chest": "legendary"
+      },
+      "icon": "🗡️",
+      "tier": "gold",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_comp_rank_oro",
+      "title": "Liga de Oro",
+      "description": "Alcanza la liga Oro en el modo Competitivo.",
+      "stat": "competitive.bestRankIndex",
+      "target": 3,
+      "reward": {
+        "gems": 60
+      },
+      "icon": "🥇",
+      "tier": "silver",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_comp_rank_campeon",
+      "title": "Liga de Campeones",
+      "description": "Alcanza la liga Campeón en el modo Competitivo.",
+      "stat": "competitive.bestRankIndex",
+      "target": 8,
+      "reward": {
+        "gems": 200,
+        "chest": "mythic"
+      },
+      "icon": "🏆",
+      "tier": "diamond",
+      "since": "2.0.0"
+    },
+    {
+      "id": "ach_comp_seasons_3",
+      "title": "Veterano de temporadas",
+      "description": "Juega 3 temporadas del modo Competitivo.",
+      "stat": "competitive.seasonsPlayed",
+      "target": 3,
+      "reward": {
+        "gems": 80
+      },
+      "icon": "📅",
+      "tier": "silver",
+      "since": "2.0.0"
+    }
+  ]
+}

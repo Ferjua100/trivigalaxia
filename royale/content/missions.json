@@ -1,0 +1,1484 @@
+{
+  "dailyCount": 3,
+  "weeklyCount": 3,
+  "missions": [
+    {
+      "id": "d_math_10",
+      "kind": "daily",
+      "title": "Calculadora en marcha",
+      "description": "Resuelve 10 multiplicaciones correctamente.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 10,
+      "reward": {
+        "gold": 60,
+        "xp": 20
+      },
+      "icon": "✖️"
+    },
+    {
+      "id": "d_math_25",
+      "kind": "daily",
+      "title": "Supercalculadora",
+      "description": "Resuelve 25 multiplicaciones correctamente.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 25,
+      "reward": {
+        "gold": 110,
+        "xp": 40
+      },
+      "icon": "🧮"
+    },
+    {
+      "id": "d_streak_5",
+      "kind": "daily",
+      "title": "Racha de cinco",
+      "description": "Consigue una racha de 5 respuestas correctas seguidas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 5
+      },
+      "target": 1,
+      "reward": {
+        "gold": 40,
+        "gems": 2
+      },
+      "icon": "🔥"
+    },
+    {
+      "id": "d_win_1",
+      "kind": "daily",
+      "title": "Primera victoria del día",
+      "description": "Gana 1 batalla.",
+      "event": "battle:won",
+      "target": 1,
+      "reward": {
+        "gold": 50,
+        "xp": 15
+      },
+      "icon": "🏆"
+    },
+    {
+      "id": "d_win_3",
+      "kind": "daily",
+      "title": "Triple victoria",
+      "description": "Gana 3 batallas.",
+      "event": "battle:won",
+      "target": 3,
+      "reward": {
+        "gold": 100,
+        "xp": 30,
+        "chest": "wood"
+      },
+      "icon": "🥇"
+    },
+    {
+      "id": "d_ladder_win_2",
+      "kind": "daily",
+      "title": "¡A subir copas!",
+      "description": "Gana 2 batallas de Subida de trofeos.",
+      "event": "battle:won",
+      "filter": {
+        "modeId": "ladder"
+      },
+      "target": 2,
+      "reward": {
+        "gold": 70,
+        "xp": 25
+      },
+      "icon": "🏆"
+    },
+    {
+      "id": "d_towers_5",
+      "kind": "daily",
+      "title": "Derribatorres",
+      "description": "Derriba 5 torres enemigas.",
+      "event": "battle:towerDestroyed",
+      "filter": {
+        "side": 1
+      },
+      "target": 5,
+      "reward": {
+        "gold": 80,
+        "xp": 20
+      },
+      "icon": "🏰"
+    },
+    {
+      "id": "d_cards_20",
+      "kind": "daily",
+      "title": "A jugar cartas",
+      "description": "Juega 20 cartas en batalla.",
+      "event": "battle:cardPlayed",
+      "target": 20,
+      "reward": {
+        "gold": 60,
+        "xp": 15
+      },
+      "icon": "🃏"
+    },
+    {
+      "id": "d_spells_3",
+      "kind": "daily",
+      "title": "Aprendiz de hechicero",
+      "description": "Lanza 3 hechizos en batalla.",
+      "event": "battle:cardPlayed",
+      "filter": {
+        "category": "spell"
+      },
+      "target": 3,
+      "reward": {
+        "gold": 50,
+        "xp": 15
+      },
+      "icon": "✨"
+    },
+    {
+      "id": "d_training_1",
+      "kind": "daily",
+      "title": "Hora de entrenar",
+      "description": "Completa una sesión de entrenamiento.",
+      "event": "training:finished",
+      "target": 1,
+      "reward": {
+        "gold": 50,
+        "xp": 25
+      },
+      "icon": "🎯"
+    },
+    {
+      "id": "d_table_3",
+      "kind": "daily",
+      "title": "Practica la tabla del 3",
+      "description": "Acierta 8 operaciones de la tabla del 3.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 3
+      },
+      "target": 8,
+      "reward": {
+        "gold": 60,
+        "xp": 20
+      },
+      "icon": "3️⃣"
+    },
+    {
+      "id": "d_table_4",
+      "kind": "daily",
+      "title": "Practica la tabla del 4",
+      "description": "Acierta 8 operaciones de la tabla del 4.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 4
+      },
+      "target": 8,
+      "reward": {
+        "gold": 60,
+        "xp": 20
+      },
+      "icon": "4️⃣"
+    },
+    {
+      "id": "d_table_6",
+      "kind": "daily",
+      "title": "Practica la tabla del 6",
+      "description": "Acierta 8 operaciones de la tabla del 6.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 6
+      },
+      "target": 8,
+      "reward": {
+        "gold": 70,
+        "xp": 25
+      },
+      "icon": "6️⃣"
+    },
+    {
+      "id": "d_table_7",
+      "kind": "daily",
+      "title": "Practica la tabla del 7",
+      "description": "Acierta 8 operaciones de la tabla del 7.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 7
+      },
+      "target": 8,
+      "reward": {
+        "gold": 70,
+        "xp": 25
+      },
+      "icon": "7️⃣"
+    },
+    {
+      "id": "d_table_8",
+      "kind": "daily",
+      "title": "Practica la tabla del 8",
+      "description": "Acierta 8 operaciones de la tabla del 8.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 8
+      },
+      "target": 8,
+      "reward": {
+        "gold": 70,
+        "xp": 25
+      },
+      "icon": "8️⃣"
+    },
+    {
+      "id": "d_table_9",
+      "kind": "daily",
+      "title": "Practica la tabla del 9",
+      "description": "Acierta 8 operaciones de la tabla del 9.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": 9
+      },
+      "target": 8,
+      "reward": {
+        "gold": 70,
+        "xp": 25
+      },
+      "icon": "9️⃣"
+    },
+    {
+      "id": "d_chests_2",
+      "kind": "daily",
+      "title": "Abrecofres",
+      "description": "Abre 2 cofres.",
+      "event": "chest:opened",
+      "target": 2,
+      "reward": {
+        "gold": 60,
+        "xp": 15
+      },
+      "icon": "🎁"
+    },
+    {
+      "id": "d_challenge_1",
+      "kind": "daily",
+      "title": "Reto del día",
+      "description": "Completa un reto matemático.",
+      "event": "challenge:completed",
+      "target": 1,
+      "reward": {
+        "gems": 3,
+        "xp": 20
+      },
+      "icon": "⏱️"
+    },
+    {
+      "id": "d_deploy_math_3",
+      "kind": "daily",
+      "title": "Despliegue genial",
+      "description": "Acierta 3 operaciones al desplegar cartas en batalla.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "context": "deploy"
+      },
+      "target": 3,
+      "reward": {
+        "gold": 60,
+        "xp": 20
+      },
+      "icon": "⚔️"
+    },
+    {
+      "id": "d_survival_1",
+      "kind": "daily",
+      "title": "Superviviente",
+      "description": "Juega una partida de Supervivencia.",
+      "event": "battle:ended",
+      "filter": {
+        "modeId": "survival"
+      },
+      "target": 1,
+      "reward": {
+        "gold": 70,
+        "xp": 20
+      },
+      "icon": "🛡️"
+    },
+    {
+      "id": "w_math_150",
+      "kind": "weekly",
+      "title": "Semana de cálculo",
+      "description": "Resuelve 150 multiplicaciones correctamente esta semana.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 150,
+      "reward": {
+        "gems": 10,
+        "chest": "gold"
+      },
+      "icon": "📚"
+    },
+    {
+      "id": "w_win_12",
+      "kind": "weekly",
+      "title": "Campeón de la semana",
+      "description": "Gana 12 batallas.",
+      "event": "battle:won",
+      "target": 12,
+      "reward": {
+        "chest": "magic",
+        "xp": 100
+      },
+      "icon": "👑"
+    },
+    {
+      "id": "w_ladder_win_6",
+      "kind": "weekly",
+      "title": "Escalador de copas",
+      "description": "Gana 6 batallas de Subida de trofeos esta semana.",
+      "event": "battle:won",
+      "filter": {
+        "modeId": "ladder"
+      },
+      "target": 6,
+      "reward": {
+        "chest": "gold",
+        "gems": 5
+      },
+      "icon": "🧗"
+    },
+    {
+      "id": "w_boss_1",
+      "kind": "weekly",
+      "title": "Cazajefes",
+      "description": "Derrota a un jefe.",
+      "event": "boss:defeated",
+      "target": 1,
+      "reward": {
+        "gems": 15,
+        "gold": 200
+      },
+      "icon": "🐲"
+    },
+    {
+      "id": "w_upgrade_3",
+      "kind": "weekly",
+      "title": "Mejora tu mazo",
+      "description": "Mejora 3 cartas.",
+      "event": "card:upgraded",
+      "target": 3,
+      "reward": {
+        "gold": 300,
+        "xp": 80
+      },
+      "icon": "⬆️"
+    },
+    {
+      "id": "w_streak_15",
+      "kind": "weekly",
+      "title": "Racha imparable",
+      "description": "Consigue una racha de 15 respuestas correctas seguidas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 15
+      },
+      "target": 1,
+      "reward": {
+        "gems": 10,
+        "gold": 150
+      },
+      "icon": "☄️"
+    },
+    {
+      "id": "w_training_5",
+      "kind": "weekly",
+      "title": "Entrenamiento constante",
+      "description": "Completa 5 sesiones de entrenamiento.",
+      "event": "training:finished",
+      "target": 5,
+      "reward": {
+        "gold": 250,
+        "xp": 100
+      },
+      "icon": "🏋️"
+    },
+    {
+      "id": "w_three_crowns_3",
+      "kind": "weekly",
+      "title": "Tres coronas",
+      "description": "Gana 3 batallas con 3 coronas.",
+      "event": "battle:won",
+      "filter": {
+        "crowns": 3
+      },
+      "target": 3,
+      "reward": {
+        "chest": "gold",
+        "gems": 5
+      },
+      "icon": "👑"
+    },
+    {
+      "id": "w_survival_8",
+      "kind": "weekly",
+      "title": "Ola tras ola",
+      "description": "Llega a la oleada 8 en Supervivencia.",
+      "event": "battle:ended",
+      "filter": {
+        "modeId": "survival",
+        "min": 8
+      },
+      "target": 1,
+      "reward": {
+        "gems": 10,
+        "gold": 200
+      },
+      "icon": "🌊"
+    },
+    {
+      "id": "w_chests_8",
+      "kind": "weekly",
+      "title": "Coleccionista de cofres",
+      "description": "Abre 8 cofres.",
+      "event": "chest:opened",
+      "target": 8,
+      "reward": {
+        "gems": 8,
+        "gold": 150
+      },
+      "icon": "🗝️"
+    },
+    {
+      "id": "w_race_2",
+      "kind": "weekly",
+      "title": "A toda carrera",
+      "description": "Gana 2 etapas de la Carrera de arenas.",
+      "event": "battle:won",
+      "filter": {
+        "modeId": "arenaRace"
+      },
+      "target": 2,
+      "reward": {
+        "gems": 8,
+        "gold": 200
+      },
+      "icon": "🏁"
+    },
+    {
+      "id": "w_table_hard",
+      "kind": "weekly",
+      "title": "Las tablas difíciles",
+      "description": "Acierta 30 operaciones de las tablas del 7, 8 y 9.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true,
+        "table": [
+          7,
+          8,
+          9
+        ]
+      },
+      "target": 30,
+      "reward": {
+        "gems": 10,
+        "xp": 120
+      },
+      "icon": "🧠"
+    },
+    {
+      "id": "c_unlock_5",
+      "kind": "collection",
+      "title": "Nuevos amigos",
+      "description": "Desbloquea 5 cartas nuevas.",
+      "event": "card:unlocked",
+      "target": 5,
+      "reward": {
+        "gold": 200,
+        "gems": 5
+      },
+      "icon": "🆕"
+    },
+    {
+      "id": "c_unlock_epic",
+      "kind": "collection",
+      "title": "¡Una carta épica!",
+      "description": "Consigue tu primera carta épica.",
+      "event": "card:unlocked",
+      "filter": {
+        "rarity": "epic"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 10
+      },
+      "icon": "💜"
+    },
+    {
+      "id": "c_unlock_legendary",
+      "kind": "collection",
+      "title": "¡Una carta legendaria!",
+      "description": "Consigue tu primera carta legendaria.",
+      "event": "card:unlocked",
+      "filter": {
+        "rarity": "legendary"
+      },
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "gold": 500
+      },
+      "icon": "🌟"
+    },
+    {
+      "id": "c_upgrade_10",
+      "kind": "collection",
+      "title": "Herrero real",
+      "description": "Mejora cartas 10 veces.",
+      "event": "card:upgraded",
+      "target": 10,
+      "reward": {
+        "gold": 500,
+        "gems": 10
+      },
+      "icon": "🔧"
+    },
+    {
+      "id": "c_card_level_5",
+      "kind": "collection",
+      "title": "Carta veterana",
+      "description": "Sube una carta a nivel 5.",
+      "event": "card:upgraded",
+      "filter": {
+        "level": 5
+      },
+      "target": 1,
+      "reward": {
+        "gems": 15,
+        "chest": "gold"
+      },
+      "icon": "5️⃣"
+    },
+    {
+      "id": "c_equip_cosmetic",
+      "kind": "collection",
+      "title": "Con estilo",
+      "description": "Equipa un objeto de personalización.",
+      "event": "cosmetic:equipped",
+      "target": 1,
+      "reward": {
+        "gold": 100,
+        "gems": 3
+      },
+      "icon": "🎨"
+    },
+    {
+      "id": "k_win_10",
+      "kind": "combat",
+      "title": "Diez victorias",
+      "description": "Gana 10 batallas.",
+      "event": "battle:won",
+      "target": 10,
+      "reward": {
+        "gold": 300,
+        "chest": "silver"
+      },
+      "icon": "⚔️"
+    },
+    {
+      "id": "k_win_50",
+      "kind": "combat",
+      "title": "Cincuenta victorias",
+      "description": "Gana 50 batallas.",
+      "event": "battle:won",
+      "target": 50,
+      "reward": {
+        "gems": 30,
+        "chest": "magic"
+      },
+      "icon": "🛡️"
+    },
+    {
+      "id": "k_ladder_win_25",
+      "kind": "combat",
+      "title": "Rey de la subida",
+      "description": "Gana 25 batallas de Subida de trofeos.",
+      "event": "battle:won",
+      "filter": {
+        "modeId": "ladder"
+      },
+      "target": 25,
+      "reward": {
+        "gold": 400,
+        "chest": "magic"
+      },
+      "icon": "🏆"
+    },
+    {
+      "id": "k_towers_50",
+      "kind": "combat",
+      "title": "Demoledor",
+      "description": "Derriba 50 torres enemigas.",
+      "event": "battle:towerDestroyed",
+      "filter": {
+        "side": 1
+      },
+      "target": 50,
+      "reward": {
+        "gold": 600,
+        "gems": 15
+      },
+      "icon": "🏰"
+    },
+    {
+      "id": "k_three_crowns_10",
+      "kind": "combat",
+      "title": "Rey de las coronas",
+      "description": "Gana 10 batallas con 3 coronas.",
+      "event": "battle:won",
+      "filter": {
+        "crowns": 3
+      },
+      "target": 10,
+      "reward": {
+        "gems": 20,
+        "chest": "gold"
+      },
+      "icon": "👑"
+    },
+    {
+      "id": "k_boss_3",
+      "kind": "combat",
+      "title": "Domador de jefes",
+      "description": "Derrota a 3 jefes.",
+      "event": "boss:defeated",
+      "target": 3,
+      "reward": {
+        "gems": 25,
+        "chest": "magic"
+      },
+      "icon": "🐉"
+    },
+    {
+      "id": "k_survival_10",
+      "kind": "combat",
+      "title": "Muralla imparable",
+      "description": "Llega a la oleada 10 en Supervivencia.",
+      "event": "battle:ended",
+      "filter": {
+        "modeId": "survival",
+        "min": 10
+      },
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "chest": "gold"
+      },
+      "icon": "🌊"
+    },
+    {
+      "id": "ma_correct_100",
+      "kind": "math",
+      "title": "Cien aciertos",
+      "description": "Resuelve 100 multiplicaciones correctamente.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 100,
+      "reward": {
+        "gold": 200,
+        "xp": 60
+      },
+      "icon": "💯"
+    },
+    {
+      "id": "ma_correct_500",
+      "kind": "math",
+      "title": "Quinientos aciertos",
+      "description": "Resuelve 500 multiplicaciones correctamente.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 500,
+      "reward": {
+        "gems": 20,
+        "chest": "gold"
+      },
+      "icon": "🧮"
+    },
+    {
+      "id": "ma_correct_1000",
+      "kind": "math",
+      "title": "Mil aciertos",
+      "description": "Resuelve 1000 multiplicaciones correctamente.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 1000,
+      "reward": {
+        "gems": 40,
+        "chest": "epic"
+      },
+      "icon": "🏅"
+    },
+    {
+      "id": "ma_master_1",
+      "kind": "math",
+      "title": "Primera tabla dominada",
+      "description": "Domina tu primera tabla de multiplicar.",
+      "event": "math:tableMastered",
+      "target": 1,
+      "reward": {
+        "gems": 10,
+        "gold": 200
+      },
+      "icon": "🎓"
+    },
+    {
+      "id": "ma_master_5",
+      "kind": "math",
+      "title": "Cinco tablas dominadas",
+      "description": "Domina 5 tablas de multiplicar.",
+      "event": "math:tableMastered",
+      "target": 5,
+      "reward": {
+        "gems": 30,
+        "chest": "magic"
+      },
+      "icon": "🧠"
+    },
+    {
+      "id": "ma_streak_10",
+      "kind": "math",
+      "title": "Racha de diez",
+      "description": "Consigue una racha de 10 respuestas correctas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 10
+      },
+      "target": 1,
+      "reward": {
+        "gems": 5,
+        "gold": 100
+      },
+      "icon": "🔥"
+    },
+    {
+      "id": "ma_training_20",
+      "kind": "math",
+      "title": "Alumno constante",
+      "description": "Completa 20 sesiones de entrenamiento.",
+      "event": "training:finished",
+      "target": 20,
+      "reward": {
+        "gems": 20,
+        "gold": 400
+      },
+      "icon": "🎯"
+    },
+    {
+      "id": "p_level_5",
+      "kind": "progression",
+      "title": "Nivel 5",
+      "description": "Llega al nivel 5 de jugador.",
+      "event": "player:levelUp",
+      "filter": {
+        "min": 5
+      },
+      "target": 1,
+      "reward": {
+        "gems": 10,
+        "gold": 200
+      },
+      "icon": "⭐"
+    },
+    {
+      "id": "p_level_10",
+      "kind": "progression",
+      "title": "Nivel 10",
+      "description": "Llega al nivel 10 de jugador.",
+      "event": "player:levelUp",
+      "filter": {
+        "min": 10
+      },
+      "target": 1,
+      "reward": {
+        "gems": 25,
+        "chest": "magic"
+      },
+      "icon": "🌟"
+    },
+    {
+      "id": "p_arena_2",
+      "kind": "progression",
+      "title": "Explorador",
+      "description": "Desbloquea 2 arenas nuevas.",
+      "event": "arena:unlocked",
+      "target": 2,
+      "reward": {
+        "gems": 15,
+        "gold": 300
+      },
+      "icon": "🗺️"
+    },
+    {
+      "id": "p_trophies_1000",
+      "kind": "progression",
+      "title": "Mil trofeos",
+      "description": "Llega a 1000 trofeos en la Subida de trofeos.",
+      "event": "trophies:changed",
+      "filter": {
+        "min": 1000
+      },
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "chest": "gold"
+      },
+      "icon": "🏆"
+    },
+    {
+      "id": "p_tower_upgrade",
+      "kind": "progression",
+      "title": "Mejora tu tropa de torre",
+      "description": "Sube de nivel tu tropa de torre con oro (Mazos → Tropa de torre).",
+      "event": "towerTroop:upgraded",
+      "target": 1,
+      "reward": {
+        "gold": 150,
+        "gems": 5
+      },
+      "icon": "🏰"
+    },
+    {
+      "id": "p_tower_upgrade_5",
+      "kind": "progression",
+      "title": "Torres de acero",
+      "description": "Mejora tus tropas de torre 5 veces.",
+      "event": "towerTroop:upgraded",
+      "target": 5,
+      "reward": {
+        "gems": 15,
+        "chest": "gold"
+      },
+      "icon": "🧱"
+    },
+    {
+      "id": "s_winter_win_8",
+      "kind": "special",
+      "title": "Batallas de invierno",
+      "description": "Gana 8 batallas durante el Festival de Invierno.",
+      "event": "battle:won",
+      "target": 8,
+      "reward": {
+        "chest": "magic",
+        "gems": 10,
+        "eventTokens": 60
+      },
+      "icon": "❄️",
+      "eventId": "festival_invierno"
+    },
+    {
+      "id": "s_winter_math_100",
+      "kind": "special",
+      "title": "Copos de cálculo",
+      "description": "Resuelve 100 multiplicaciones durante el Festival de Invierno.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 100,
+      "reward": {
+        "cosmetic": "emote_copo",
+        "gems": 10,
+        "eventTokens": 60
+      },
+      "icon": "☃️",
+      "eventId": "festival_invierno"
+    },
+    {
+      "id": "s_winter_ice_cards",
+      "kind": "special",
+      "title": "Poder helado",
+      "description": "Juega 15 cartas del Reino de Hielo.",
+      "event": "battle:cardPlayed",
+      "filter": {
+        "cardId": [
+          "espiritu_escarcha",
+          "torre_cristal",
+          "oso_polar",
+          "ventisca",
+          "hechicera_escarcha"
+        ]
+      },
+      "target": 15,
+      "reward": {
+        "gold": 400,
+        "cosmetic": "title_campeon_invierno",
+        "eventTokens": 40
+      },
+      "icon": "🧊",
+      "eventId": "festival_invierno"
+    },
+    {
+      "id": "s_carnival_win_8",
+      "kind": "special",
+      "title": "Fiesta de carnaval",
+      "description": "Gana 8 batallas durante el Carnaval Numérico.",
+      "event": "battle:won",
+      "target": 8,
+      "reward": {
+        "chest": "magic",
+        "gems": 10,
+        "eventTokens": 60
+      },
+      "icon": "🎭",
+      "eventId": "carnaval_numerico"
+    },
+    {
+      "id": "s_carnival_streak",
+      "kind": "special",
+      "title": "Racha carnavalera",
+      "description": "Consigue una racha de 12 respuestas correctas durante el Carnaval.",
+      "event": "math:streak",
+      "filter": {
+        "min": 12
+      },
+      "target": 1,
+      "reward": {
+        "cosmetic": "emote_confeti",
+        "gems": 5,
+        "eventTokens": 40
+      },
+      "icon": "🎉",
+      "eventId": "carnaval_numerico"
+    },
+    {
+      "id": "s_festival_win_5",
+      "kind": "special",
+      "title": "¡Viva el Festival!",
+      "description": "Gana 5 batallas durante el Festival de los Reinos.",
+      "event": "battle:won",
+      "target": 5,
+      "reward": {
+        "gems": 15,
+        "cosmetic": "emote_maga_guino"
+      },
+      "icon": "🎪",
+      "eventId": "festival_reinos"
+    },
+    {
+      "id": "s_festival_math_150",
+      "kind": "special",
+      "title": "Fuegos de cálculo",
+      "description": "Resuelve bien 150 multiplicaciones durante el Festival de los Reinos.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 150,
+      "reward": {
+        "gems": 20,
+        "cosmetic": "bg_festival_reinos"
+      },
+      "icon": "🎆",
+      "eventId": "festival_reinos"
+    },
+    {
+      "id": "s_festival_chests_5",
+      "kind": "special",
+      "title": "Regalos del Festival",
+      "description": "Abre 5 cofres durante el Festival de los Reinos.",
+      "event": "chest:opened",
+      "target": 5,
+      "reward": {
+        "gems": 25
+      },
+      "icon": "🎁",
+      "eventId": "festival_reinos"
+    },
+    {
+      "id": "d_new_cards_3",
+      "kind": "daily",
+      "title": "Poderes nuevos",
+      "description": "Juega 3 veces cartas de la actualización 2.0.",
+      "event": "battle:cardPlayed",
+      "filter": {
+        "cardId": [
+          "sapo_lengualarga",
+          "caracol_babosin",
+          "bruja_burbujas",
+          "golem_devorasombras",
+          "tortuga_dunas",
+          "nomada_espejismo",
+          "tormenta_arena",
+          "excavador_umbrio",
+          "canon_saltarin",
+          "loros_bombarderos",
+          "sirena_cantarina",
+          "capitan_fantasma",
+          "cabras_saltarrocas",
+          "torre_pararrayos",
+          "nubarron",
+          "titan_tormenta",
+          "cristalitos",
+          "caballero_cuarzo",
+          "lanzadora_prismas",
+          "reina_cristal",
+          "banda_calaveritas",
+          "farolillo_almas",
+          "mago_huesos",
+          "mimetico_real",
+          "pollitos_fuego",
+          "sanadora_ascuas",
+          "muro_llamas",
+          "fenix_imperial",
+          "gato_cuantico",
+          "generador_gravedad",
+          "duplicador_cuantico",
+          "asesino_vacio",
+          "balista_colosal",
+          "falange_bronce",
+          "coloso_bronce",
+          "sabueso_magmatico",
+          "bendicion_escudos",
+          "pegaso_dorado",
+          "oraculo_estrellas",
+          "arquero_celestial",
+          "medusas_luz",
+          "pulpo_tintero",
+          "faro_abisal",
+          "leviatan_abismal",
+          "heraldos_gemelos",
+          "guardia_trono",
+          "estandarte_campeones",
+          "dragon_tiempo"
+        ]
+      },
+      "target": 3,
+      "reward": {
+        "gold": 120,
+        "xp": 20
+      },
+      "icon": "✨",
+      "since": "2.0.0"
+    },
+    {
+      "id": "d_active_ability_2",
+      "kind": "daily",
+      "title": "Poder legendario",
+      "description": "Usa 2 poderes de cartas legendarias acertando la multiplicación.",
+      "event": "math:answered",
+      "filter": {
+        "context": "ability",
+        "correct": true
+      },
+      "target": 2,
+      "reward": {
+        "gold": 150,
+        "xp": 25
+      },
+      "icon": "💫",
+      "since": "2.0.0"
+    },
+    {
+      "id": "w_new_arenas_10",
+      "kind": "weekly",
+      "title": "Viajero de los 20 reinos",
+      "description": "Gana 10 batallas en arenas de la 2.0 (desde el Pantano Maldito).",
+      "event": "battle:won",
+      "filter": {
+        "arenaId": [
+          "pantano_maldito",
+          "desierto_titanes",
+          "reino_pirata",
+          "cumbres_trueno",
+          "imperio_cristal",
+          "necropolis",
+          "reino_fenix",
+          "dimension_cuantica",
+          "imperio_colosos",
+          "reino_dioses",
+          "abismo_eterno",
+          "trono_campeones"
+        ]
+      },
+      "target": 10,
+      "reward": {
+        "gems": 25,
+        "chest": "magic"
+      },
+      "icon": "🧭",
+      "since": "2.0.0"
+    },
+    {
+      "id": "w_bosses_2_0",
+      "kind": "weekly",
+      "title": "Cazajefes",
+      "description": "Derrota a 2 jefes de las arenas nuevas.",
+      "event": "boss:defeated",
+      "filter": {
+        "bossId": [
+          "reina_ranunculo",
+          "titan_arenon",
+          "almirante_espumarada",
+          "rey_tronador",
+          "emperatriz_prismalia",
+          "rey_calavera",
+          "madre_solaria",
+          "profesor_cuantix",
+          "coloso_broncefuerte",
+          "gran_numerion",
+          "krakena",
+          "campeon_eterno"
+        ]
+      },
+      "target": 2,
+      "reward": {
+        "gems": 30,
+        "chest": "epic"
+      },
+      "icon": "🐲",
+      "since": "2.0.0"
+    },
+    {
+      "id": "c_new_legendaries_4",
+      "kind": "collection",
+      "title": "Cuatro leyendas",
+      "description": "Consigue 4 cartas legendarias de la actualización 2.0.",
+      "event": "card:unlocked",
+      "filter": {
+        "cardId": [
+          "golem_devorasombras",
+          "excavador_umbrio",
+          "capitan_fantasma",
+          "titan_tormenta",
+          "reina_cristal",
+          "mimetico_real",
+          "fenix_imperial",
+          "asesino_vacio",
+          "sabueso_magmatico",
+          "arquero_celestial",
+          "leviatan_abismal",
+          "dragon_tiempo"
+        ]
+      },
+      "target": 4,
+      "reward": {
+        "gems": 60
+      },
+      "icon": "🌟",
+      "since": "2.0.0"
+    },
+    {
+      "id": "s_cole_win_6",
+      "kind": "special",
+      "title": "Primer día de clase",
+      "description": "Gana 6 batallas durante la Vuelta al Cole.",
+      "event": "battle:won",
+      "target": 6,
+      "reward": {
+        "eventTokens": 60,
+        "gold": 150
+      },
+      "icon": "🎒",
+      "eventId": "vuelta_al_cole"
+    },
+    {
+      "id": "s_cole_math_120",
+      "kind": "special",
+      "title": "Cuaderno lleno",
+      "description": "Resuelve 120 multiplicaciones durante la Vuelta al Cole.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 120,
+      "reward": {
+        "eventTokens": 80,
+        "gems": 10
+      },
+      "icon": "📓",
+      "eventId": "vuelta_al_cole"
+    },
+    {
+      "id": "s_cole_streak_10",
+      "kind": "special",
+      "title": "Racha de pizarra",
+      "description": "Consigue una racha de 10 respuestas correctas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 10
+      },
+      "target": 1,
+      "reward": {
+        "eventTokens": 40
+      },
+      "icon": "✏️",
+      "eventId": "vuelta_al_cole"
+    },
+    {
+      "id": "s_calabazas_win_8",
+      "kind": "special",
+      "title": "Noche de sustos",
+      "description": "Gana 8 batallas durante la Noche de Calabazas.",
+      "event": "battle:won",
+      "target": 8,
+      "reward": {
+        "eventTokens": 80,
+        "chest": "silver"
+      },
+      "icon": "🎃",
+      "eventId": "noche_calabazas"
+    },
+    {
+      "id": "s_calabazas_math_150",
+      "kind": "special",
+      "title": "Caramelos de cálculo",
+      "description": "Resuelve 150 multiplicaciones durante la Noche de Calabazas.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 150,
+      "reward": {
+        "eventTokens": 80,
+        "gems": 10
+      },
+      "icon": "🍬",
+      "eventId": "noche_calabazas"
+    },
+    {
+      "id": "s_calabazas_chests_4",
+      "kind": "special",
+      "title": "Truco o trato",
+      "description": "Abre 4 cofres durante la Noche de Calabazas.",
+      "event": "chest:opened",
+      "target": 4,
+      "reward": {
+        "eventTokens": 40,
+        "gold": 200
+      },
+      "icon": "🦇",
+      "eventId": "noche_calabazas"
+    },
+    {
+      "id": "s_carnival_math_120",
+      "kind": "special",
+      "title": "Confeti de números",
+      "description": "Resuelve 120 multiplicaciones durante el Carnaval Numérico.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 120,
+      "reward": {
+        "eventTokens": 80,
+        "gems": 10
+      },
+      "icon": "🎊",
+      "eventId": "carnaval_numerico"
+    },
+    {
+      "id": "s_pi_math_100",
+      "kind": "special",
+      "title": "Cien trocitos de Pi",
+      "description": "Resuelve 100 multiplicaciones durante la Semana de Pi.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 100,
+      "reward": {
+        "eventTokens": 60,
+        "gold": 314
+      },
+      "icon": "🥧",
+      "eventId": "dia_de_pi"
+    },
+    {
+      "id": "s_pi_streak_14",
+      "kind": "special",
+      "title": "Racha 3,14",
+      "description": "Consigue una racha de 14 respuestas correctas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 14
+      },
+      "target": 1,
+      "reward": {
+        "eventTokens": 40
+      },
+      "icon": "🔢",
+      "eventId": "dia_de_pi"
+    },
+    {
+      "id": "s_pi_win_5",
+      "kind": "special",
+      "title": "Círculo perfecto",
+      "description": "Gana 5 batallas durante la Semana de Pi.",
+      "event": "battle:won",
+      "target": 5,
+      "reward": {
+        "eventTokens": 50
+      },
+      "icon": "⭕",
+      "eventId": "dia_de_pi"
+    },
+    {
+      "id": "s_huevos_win_8",
+      "kind": "special",
+      "title": "Cesta llena",
+      "description": "Gana 8 batallas durante la Búsqueda de Huevos.",
+      "event": "battle:won",
+      "target": 8,
+      "reward": {
+        "eventTokens": 80
+      },
+      "icon": "🥚",
+      "eventId": "busqueda_huevos"
+    },
+    {
+      "id": "s_huevos_chests_6",
+      "kind": "special",
+      "title": "Huevos sorpresa",
+      "description": "Abre 6 cofres durante la Búsqueda de Huevos.",
+      "event": "chest:opened",
+      "target": 6,
+      "reward": {
+        "eventTokens": 60,
+        "gold": 200
+      },
+      "icon": "🐣",
+      "eventId": "busqueda_huevos"
+    },
+    {
+      "id": "s_huevos_math_120",
+      "kind": "special",
+      "title": "Huevos de cálculo",
+      "description": "Resuelve 120 multiplicaciones durante la Búsqueda de Huevos.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 120,
+      "reward": {
+        "eventTokens": 80,
+        "gems": 10
+      },
+      "icon": "🐰",
+      "eventId": "busqueda_huevos"
+    },
+    {
+      "id": "s_dragones_win_5",
+      "kind": "special",
+      "title": "Jinete de dragones",
+      "description": "Gana 5 batallas durante la Semana de los Dragones.",
+      "event": "battle:won",
+      "target": 5,
+      "reward": {
+        "eventTokens": 50
+      },
+      "icon": "🐉",
+      "eventId": "semana_dragones"
+    },
+    {
+      "id": "s_dragones_cards_12",
+      "kind": "special",
+      "title": "Alas y fuego",
+      "description": "Juega 12 cartas de dragón.",
+      "event": "battle:cardPlayed",
+      "filter": {
+        "cardId": [
+          "dragoncito_brasa",
+          "reina_dragona",
+          "fenix_eterno",
+          "salamandra_chispa",
+          "nido_dragoncitos"
+        ]
+      },
+      "target": 12,
+      "reward": {
+        "eventTokens": 40,
+        "gold": 300
+      },
+      "icon": "🔥",
+      "eventId": "semana_dragones"
+    },
+    {
+      "id": "s_dragones_math_80",
+      "kind": "special",
+      "title": "Escamas de cálculo",
+      "description": "Resuelve 80 multiplicaciones durante la Semana de los Dragones.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 80,
+      "reward": {
+        "eventTokens": 60
+      },
+      "icon": "🥚",
+      "eventId": "semana_dragones"
+    },
+    {
+      "id": "s_verano_win_8",
+      "kind": "special",
+      "title": "Torneo de playa",
+      "description": "Gana 8 batallas durante la Fiesta de Fin de Curso.",
+      "event": "battle:won",
+      "target": 8,
+      "reward": {
+        "eventTokens": 80,
+        "chest": "silver"
+      },
+      "icon": "🏖️",
+      "eventId": "fiesta_verano"
+    },
+    {
+      "id": "s_verano_math_150",
+      "kind": "special",
+      "title": "Deberes de verano",
+      "description": "Resuelve 150 multiplicaciones durante la Fiesta de Fin de Curso.",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "target": 150,
+      "reward": {
+        "eventTokens": 80,
+        "gems": 10
+      },
+      "icon": "🍦",
+      "eventId": "fiesta_verano"
+    },
+    {
+      "id": "s_verano_streak_12",
+      "kind": "special",
+      "title": "Racha soleada",
+      "description": "Consigue una racha de 12 respuestas correctas.",
+      "event": "math:streak",
+      "filter": {
+        "min": 12
+      },
+      "target": 1,
+      "reward": {
+        "eventTokens": 40
+      },
+      "icon": "☀️",
+      "eventId": "fiesta_verano"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "_doc": "Elección (draft): variante amistosa de Clásico y Touchdown. Ver design/draft/SPEC.md y ARCHITECTURE.md. Cada jugador ve 4 parejas (ataque, antiaéreo, hechizo, apoyo); se queda una carta de cada pareja y la otra va al rival. Todo a nivel `level`. `exclude`: cartas que no salen nunca; `modes.<modo>.exclude`: cartas que no salen en ese modo; `vsAi.exclude`: cartas que no salen contra la IA.",
+  "level": 9,
+  "pairs": 4,
+  "pickSec": 15,
+  "revealSec": 10,
+  "goneSec": 10,
+  "maxWaitSec": 80,
+  "cost": {
+    "maxDiff": 1,
+    "avgMin": 3.0,
+    "avgMax": 4.5,
+    "cheapMax": 3,
+    "cheapPairs": 2,
+    "supportMax": 7
+  },
+  "exclude": [],
+  "modes": {
+    "classic": {
+      "exclude": []
+    },
+    "touchdown": {
+      "exclude": [
+        "piramide_lanzadora"
+      ]
+    }
+  },
+  "vsAi": {
+    "exclude": [
+      "portal_cuantico"
+    ]
+  }
+}

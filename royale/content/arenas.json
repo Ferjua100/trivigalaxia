@@ -1,0 +1,2588 @@
+{
+  "arenas": [
+    {
+      "id": "reino_aprendices",
+      "order": 1,
+      "name": "Reino de los Aprendices",
+      "trophiesRequired": 0,
+      "description": "Un reino verde y soleado donde todos los héroes empiezan su aventura. ¡Aquí aprenderás las tablas más fáciles!",
+      "theme": {
+        "primary": "#4caf50",
+        "secondary": "#8bc34a",
+        "river": "#4fc3f7",
+        "ground": "#7cb342",
+        "ambience": "meadow",
+        "decor": [
+          "flags",
+          "trees",
+          "flowers",
+          "haystacks"
+        ]
+      },
+      "field": "assets/arenas/reino_aprendices_field.webp",
+      "banner": "assets/arenas/reino_aprendices_banner.webp",
+      "diorama": "assets/arenas/reino_aprendices_diorama.webp",
+      "towerSkin": "tower_aprendices",
+      "enemies": [
+        "goblin_travieso",
+        "gelatina_gigante"
+      ],
+      "boss": "rey_goblin_mates",
+      "aiDeckPool": [
+        "aprendiz_escudo",
+        "arqueras_gemelas",
+        "duendes_saltarines",
+        "buhos_mensajeros",
+        "canon_contador",
+        "lluvia_flechas",
+        "gigante_bonachon",
+        "mago_chispas",
+        "goblin_travieso",
+        "gelatina_gigante",
+        "abejas_zumbonas",
+        "espantapajaros_guardian",
+        "trompetero_real",
+        "tetera_sanadora"
+      ],
+      "aiLevel": 1,
+      "aiDifficulty": "easy",
+      "unlockCards": [
+        "aprendiz_escudo",
+        "arqueras_gemelas",
+        "duendes_saltarines",
+        "buhos_mensajeros",
+        "canon_contador",
+        "lluvia_flechas",
+        "gigante_bonachon",
+        "mago_chispas",
+        "abejas_zumbonas",
+        "espantapajaros_guardian",
+        "trompetero_real",
+        "tetera_sanadora"
+      ],
+      "chestPool": {
+        "wood": 60,
+        "silver": 30,
+        "gold": 10
+      },
+      "winTrophies": [
+        28,
+        34
+      ],
+      "loseTrophies": [
+        8,
+        12
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "easy",
+            "aiLevel": 1,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "easy",
+            "aiLevel": 1,
+            "modifiers": {
+              "aiElixirMult": 1.1
+            }
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 1,
+            "modifiers": {}
+          }
+        ],
+        "reward": "silver"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          5,
+          10
+        ]
+      },
+      "fieldPrompt": "a sunny green meadow kingdom battlefield, soft grass with flower patches, a sparkling blue river with wooden bridges, cobblestone paths, colorful banner flags, small haystacks and round trees along the edges",
+      "bannerPrompt": "a wide scenic view of a cheerful fantasy kingdom with rolling green hills, a small white castle with blue roofs and flags with multiplication symbols, windmills, a village of young apprentice heroes, bright blue sky with fluffy clouds",
+      "towerPrompt": "a cute stone castle tower with a blue cone roof, wooden balcony, green flag with a multiplication sign, ivy on the walls",
+      "since": "1.0.0"
+    },
+    {
+      "id": "bosque_encantado",
+      "order": 2,
+      "name": "Bosque Encantado",
+      "trophiesRequired": 300,
+      "description": "Un bosque mágico lleno de setas brillantes, hadas y árboles que hablan. Cuidado con la Bruja Ramitas.",
+      "theme": {
+        "primary": "#2e7d32",
+        "secondary": "#66bb6a",
+        "river": "#26a69a",
+        "ground": "#558b2f",
+        "ambience": "forest",
+        "decor": [
+          "mushrooms",
+          "giantTrees",
+          "fireflies",
+          "flowers"
+        ]
+      },
+      "field": "assets/arenas/bosque_encantado_field.webp",
+      "banner": "assets/arenas/bosque_encantado_banner.webp",
+      "diorama": "assets/arenas/bosque_encantado_diorama.webp",
+      "towerSkin": "tower_bosque",
+      "enemies": [
+        "seta_saltarina",
+        "polilla_brillante",
+        "hongo_curandero"
+      ],
+      "boss": "bruja_ramitas",
+      "aiDeckPool": [
+        "duendes_lanceros",
+        "jabali_trueno",
+        "hada_sanadora",
+        "druida_raices",
+        "arqueras_gemelas",
+        "gigante_bonachon",
+        "lluvia_flechas",
+        "seta_saltarina",
+        "polilla_brillante",
+        "hongo_curandero",
+        "champinon_trampa",
+        "brote_bosque",
+        "enredadera_atrapadora",
+        "tocon_bellotines",
+        "bola_erizos"
+      ],
+      "aiLevel": 2,
+      "aiDifficulty": "easy",
+      "unlockCards": [
+        "duendes_lanceros",
+        "jabali_trueno",
+        "hada_sanadora",
+        "druida_raices",
+        "champinon_trampa",
+        "brote_bosque",
+        "enredadera_atrapadora",
+        "tocon_bellotines",
+        "bola_erizos"
+      ],
+      "chestPool": {
+        "wood": 50,
+        "silver": 35,
+        "gold": 13,
+        "magic": 2
+      },
+      "winTrophies": [
+        28,
+        34
+      ],
+      "loseTrophies": [
+        10,
+        14
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "easy",
+            "aiLevel": 2,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 2,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 2,
+            "modifiers": {
+              "aiElixirMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 3,
+            "modifiers": {}
+          }
+        ],
+        "reward": "gold"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          10
+        ]
+      },
+      "fieldPrompt": "an enchanted forest clearing battlefield, mossy ground with glowing blue and pink mushrooms, a teal stream with log bridges, giant tree roots and fireflies along the edges, sunbeams through leaves",
+      "bannerPrompt": "a wide magical forest with towering ancient trees with friendly faces, glowing mushrooms, fairies flying, a tiny witch cottage with a crooked chimney, soft golden light rays",
+      "towerPrompt": "a tower grown from a living tree trunk with a mushroom cap roof, round windows, hanging lanterns and leafy vines",
+      "since": "1.0.0"
+    },
+    {
+      "id": "volcan_dragones",
+      "order": 3,
+      "name": "Volcán de los Dragones",
+      "trophiesRequired": 650,
+      "description": "Un volcán burbujeante donde viven los dragones. ¡El suelo está calentito!",
+      "theme": {
+        "primary": "#e64a19",
+        "secondary": "#ff9800",
+        "river": "#ff5722",
+        "ground": "#5d4037",
+        "ambience": "volcano",
+        "decor": [
+          "lavaPools",
+          "rocks",
+          "dragonEggs",
+          "smoke"
+        ]
+      },
+      "field": "assets/arenas/volcan_dragones_field.webp",
+      "banner": "assets/arenas/volcan_dragones_banner.webp",
+      "diorama": "assets/arenas/volcan_dragones_diorama.webp",
+      "towerSkin": "tower_volcan",
+      "enemies": [
+        "diablillo_lava",
+        "dragoncete_infernal",
+        "roca_bomba"
+      ],
+      "boss": "dragon_fogonazo",
+      "aiDeckPool": [
+        "salamandra_chispa",
+        "dragoncito_brasa",
+        "bola_fuego",
+        "golem_lava",
+        "jabali_trueno",
+        "mago_chispas",
+        "duendes_lanceros",
+        "canon_contador",
+        "diablillo_lava",
+        "dragoncete_infernal",
+        "roca_bomba",
+        "petardito",
+        "nido_dragoncitos",
+        "lluvia_meteoritos",
+        "torre_lupa"
+      ],
+      "aiLevel": 3,
+      "aiDifficulty": "normal",
+      "unlockCards": [
+        "salamandra_chispa",
+        "dragoncito_brasa",
+        "bola_fuego",
+        "golem_lava",
+        "reina_dragona",
+        "petardito",
+        "nido_dragoncitos",
+        "lluvia_meteoritos",
+        "torre_lupa"
+      ],
+      "chestPool": {
+        "wood": 40,
+        "silver": 38,
+        "gold": 17,
+        "magic": 4,
+        "epic": 1
+      },
+      "winTrophies": [
+        30,
+        35
+      ],
+      "loseTrophies": [
+        12,
+        16
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 3,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 3,
+            "modifiers": {
+              "aiElixirMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 4,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 4,
+            "modifiers": {}
+          }
+        ],
+        "reward": "gold"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          10
+        ]
+      },
+      "fieldPrompt": "a volcanic battlefield of dark basalt rock with glowing orange cracks, a flowing lava river crossed by two stone bridges, dragon eggs nests and smoking vents along the edges",
+      "bannerPrompt": "a wide view of a huge friendly volcano with dragons flying around it, rivers of glowing lava, crystal caves, warm orange sunset sky with ash clouds",
+      "towerPrompt": "a tower of black obsidian with glowing lava cracks, a dragon skull-shaped roof made of red rock, little flames on top",
+      "since": "1.0.0"
+    },
+    {
+      "id": "reino_hielo",
+      "order": 4,
+      "name": "Reino de Hielo",
+      "trophiesRequired": 1050,
+      "description": "Montañas nevadas y palacios de cristal. ¡Abrígate, que aquí hasta los números tiritan!",
+      "theme": {
+        "primary": "#0288d1",
+        "secondary": "#b3e5fc",
+        "river": "#e1f5fe",
+        "ground": "#cfd8dc",
+        "ambience": "ice",
+        "decor": [
+          "iceCrystals",
+          "snowPines",
+          "snowmen",
+          "aurora"
+        ]
+      },
+      "field": "assets/arenas/reino_hielo_field.webp",
+      "banner": "assets/arenas/reino_hielo_banner.webp",
+      "diorama": "assets/arenas/reino_hielo_diorama.webp",
+      "towerSkin": "tower_hielo",
+      "enemies": [
+        "muneco_nieve",
+        "yeti_dormilon"
+      ],
+      "boss": "reina_escarchina",
+      "aiDeckPool": [
+        "espiritu_escarcha",
+        "torre_cristal",
+        "oso_polar",
+        "ventisca",
+        "hechicera_escarcha",
+        "dragoncito_brasa",
+        "golem_lava",
+        "hada_sanadora",
+        "muneco_nieve",
+        "yeti_dormilon",
+        "arqueras_gemelas",
+        "pinguinos_patinadores",
+        "muro_hielo",
+        "yeti_nieves",
+        "iglu_morsas"
+      ],
+      "aiLevel": 4,
+      "aiDifficulty": "normal",
+      "unlockCards": [
+        "espiritu_escarcha",
+        "torre_cristal",
+        "oso_polar",
+        "ventisca",
+        "hechicera_escarcha",
+        "pinguinos_patinadores",
+        "muro_hielo",
+        "yeti_nieves",
+        "iglu_morsas"
+      ],
+      "chestPool": {
+        "wood": 35,
+        "silver": 38,
+        "gold": 19,
+        "magic": 6,
+        "epic": 2
+      },
+      "winTrophies": [
+        30,
+        36
+      ],
+      "loseTrophies": [
+        14,
+        18
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 4,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 4,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 4,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 5,
+            "modifiers": {
+              "aiElixirMult": 1.1
+            }
+          }
+        ],
+        "reward": "magic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10
+        ]
+      },
+      "fieldPrompt": "a frozen kingdom battlefield of packed snow and blue ice tiles, a frozen river with cracked ice and two ice bridges, snowy pine trees, ice crystals and snowmen along the edges",
+      "bannerPrompt": "a wide view of a sparkling ice palace on snowy mountains under a green and purple aurora, penguins and polar bears, frozen waterfalls",
+      "towerPrompt": "a tower carved from translucent blue ice with snowflake windows, a pointed icicle roof and frost sparkles",
+      "since": "1.0.0"
+    },
+    {
+      "id": "ciudad_robots",
+      "order": 5,
+      "name": "Ciudad de los Robots",
+      "trophiesRequired": 1500,
+      "description": "Una ciudad futurista llena de luces de neón, engranajes y robots que calculan a toda velocidad.",
+      "theme": {
+        "primary": "#455a64",
+        "secondary": "#26c6da",
+        "river": "#00e5ff",
+        "ground": "#78909c",
+        "ambience": "robots",
+        "decor": [
+          "neonSigns",
+          "gears",
+          "pipes",
+          "antennas"
+        ]
+      },
+      "field": "assets/arenas/ciudad_robots_field.webp",
+      "banner": "assets/arenas/ciudad_robots_banner.webp",
+      "diorama": "assets/arenas/ciudad_robots_diorama.webp",
+      "towerSkin": "tower_robots",
+      "enemies": [
+        "tuerquitas",
+        "robot_constructor",
+        "robot_lanzador"
+      ],
+      "boss": "megabot_x10",
+      "aiDeckPool": [
+        "robot_calculin",
+        "drones_chispa",
+        "fabrica_tuercas",
+        "gigante_engranajes",
+        "profesora_voltia",
+        "ventisca",
+        "bola_fuego",
+        "tuerquitas",
+        "robot_constructor",
+        "robot_lanzador",
+        "espiritu_escarcha",
+        "telebots",
+        "generador_escudos",
+        "mecha_calculadora",
+        "bobina_sorpresa"
+      ],
+      "aiLevel": 5,
+      "aiDifficulty": "normal",
+      "unlockCards": [
+        "robot_calculin",
+        "drones_chispa",
+        "fabrica_tuercas",
+        "gigante_engranajes",
+        "profesora_voltia",
+        "telebots",
+        "generador_escudos",
+        "mecha_calculadora",
+        "bobina_sorpresa"
+      ],
+      "chestPool": {
+        "wood": 30,
+        "silver": 37,
+        "gold": 21,
+        "magic": 8,
+        "epic": 3,
+        "legendary": 1
+      },
+      "winTrophies": [
+        30,
+        36
+      ],
+      "loseTrophies": [
+        15,
+        19
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 5,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 5,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 5,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 6,
+            "modifiers": {
+              "aiElixirMult": 1.1
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 6,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          }
+        ],
+        "reward": "magic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          10
+        ]
+      },
+      "fieldPrompt": "a futuristic robot city battlefield with metal floor plates and glowing circuit lines, a canal of glowing cyan liquid with two metal bridges, gears, pipes and neon signs along the edges",
+      "bannerPrompt": "a wide view of a futuristic neon city with tall towers shaped like calculators, flying cars, giant gears, friendly robots walking, purple and teal evening sky",
+      "towerPrompt": "a metallic sci-fi tower with a radar dish roof, blinking lights, cyan neon stripes and a gear emblem",
+      "since": "1.0.0"
+    },
+    {
+      "id": "templo_matematicas",
+      "order": 6,
+      "name": "Templo de las Matemáticas",
+      "trophiesRequired": 2000,
+      "description": "Un templo antiguo en el desierto donde cada piedra guarda un acertijo de números.",
+      "theme": {
+        "primary": "#ffb300",
+        "secondary": "#26a69a",
+        "river": "#4dd0e1",
+        "ground": "#e0c068",
+        "ambience": "temple",
+        "decor": [
+          "obelisks",
+          "palmTrees",
+          "hieroglyphs",
+          "sandDunes"
+        ]
+      },
+      "field": "assets/arenas/templo_matematicas_field.webp",
+      "banner": "assets/arenas/templo_matematicas_banner.webp",
+      "diorama": "assets/arenas/templo_matematicas_diorama.webp",
+      "towerSkin": "tower_templo",
+      "enemies": [
+        "escriba_invocador",
+        "monje_restaurador"
+      ],
+      "boss": "faraon_numeron",
+      "aiDeckPool": [
+        "escarabajos_dorados",
+        "sacerdote_sol",
+        "guardian_piramide",
+        "esfinge_sabia",
+        "robot_calculin",
+        "gigante_engranajes",
+        "hechicera_escarcha",
+        "lluvia_flechas",
+        "escriba_invocador",
+        "monje_restaurador",
+        "jabali_trueno",
+        "arquero_jeroglifico",
+        "escorpion_dorado",
+        "faraona_sol",
+        "piramide_lanzadora"
+      ],
+      "aiLevel": 6,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "escarabajos_dorados",
+        "sacerdote_sol",
+        "guardian_piramide",
+        "esfinge_sabia",
+        "arquero_jeroglifico",
+        "escorpion_dorado",
+        "faraona_sol",
+        "piramide_lanzadora"
+      ],
+      "chestPool": {
+        "wood": 25,
+        "silver": 36,
+        "gold": 23,
+        "magic": 10,
+        "epic": 4.5,
+        "legendary": 1.5
+      },
+      "winTrophies": [
+        32,
+        38
+      ],
+      "loseTrophies": [
+        16,
+        20
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "normal",
+            "aiLevel": 6,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 6,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 6,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 7,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          }
+        ],
+        "reward": "epic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "an ancient desert temple courtyard battlefield of sandstone tiles engraved with numbers, a turquoise water channel with two stone bridges, obelisks, palm trees and hieroglyph walls along the edges",
+      "bannerPrompt": "a wide view of a golden desert with a giant pyramid temple covered in glowing number hieroglyphs, a sphinx statue, an oasis with palm trees, warm sunset",
+      "towerPrompt": "a sandstone obelisk tower with a golden pyramid cap, turquoise hieroglyph numbers and a sun disc emblem",
+      "since": "1.0.0"
+    },
+    {
+      "id": "reino_sombras",
+      "order": 7,
+      "name": "Reino de las Sombras",
+      "trophiesRequired": 2500,
+      "description": "Un reino de noche eterna con fantasmas bromistas y calabazas que brillan. ¡Da más risa que miedo!",
+      "theme": {
+        "primary": "#512da8",
+        "secondary": "#9575cd",
+        "river": "#7c4dff",
+        "ground": "#3c3456",
+        "ambience": "shadows",
+        "decor": [
+          "pumpkins",
+          "crookedTrees",
+          "lanterns",
+          "moon"
+        ]
+      },
+      "field": "assets/arenas/reino_sombras_field.webp",
+      "banner": "assets/arenas/reino_sombras_banner.webp",
+      "diorama": "assets/arenas/reino_sombras_diorama.webp",
+      "towerSkin": "tower_sombras",
+      "enemies": [
+        "fantasma_risueno",
+        "calabaza_explosiva",
+        "sombra_arquera"
+      ],
+      "boss": "conde_sombrilla",
+      "aiDeckPool": [
+        "cuervos_nocturnos",
+        "ninja_sombra",
+        "sanadora_lunar",
+        "hechicero_infinito",
+        "esfinge_sabia",
+        "fabrica_tuercas",
+        "ventisca",
+        "fantasma_risueno",
+        "calabaza_explosiva",
+        "sombra_arquera",
+        "golem_lava",
+        "fantasmitas",
+        "calabaza_hechizada",
+        "brujo_espejos",
+        "chistera_sombras"
+      ],
+      "aiLevel": 7,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "cuervos_nocturnos",
+        "ninja_sombra",
+        "sanadora_lunar",
+        "hechicero_infinito",
+        "fantasmitas",
+        "calabaza_hechizada",
+        "brujo_espejos",
+        "chistera_sombras"
+      ],
+      "chestPool": {
+        "wood": 20,
+        "silver": 35,
+        "gold": 25,
+        "magic": 12,
+        "epic": 5.5,
+        "legendary": 2,
+        "mythic": 0.5
+      },
+      "winTrophies": [
+        32,
+        38
+      ],
+      "loseTrophies": [
+        17,
+        21
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 7,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 7,
+            "modifiers": {
+              "aiElixirMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 7,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 8,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 8,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          }
+        ],
+        "reward": "epic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a spooky-cute night kingdom battlefield with purple cobblestones, a glowing violet river with two crooked wooden bridges, carved pumpkins with friendly faces, lanterns and twisted trees along the edges, moonlight",
+      "bannerPrompt": "a wide view of a whimsical night kingdom with a purple castle silhouette, a huge smiling full moon, friendly ghosts floating, glowing pumpkins and fireflies",
+      "towerPrompt": "a crooked purple stone tower with a witch-hat roof, glowing violet windows, a crescent moon weathervane and little bats",
+      "since": "1.0.0"
+    },
+    {
+      "id": "ciudad_celestial",
+      "order": 8,
+      "name": "Ciudad Celestial",
+      "trophiesRequired": 3000,
+      "description": "Una ciudad dorada sobre las nubes. Solo los mejores matemáticos llegan hasta aquí.",
+      "theme": {
+        "primary": "#1e88e5",
+        "secondary": "#ffd54f",
+        "river": "#e3f2fd",
+        "ground": "#fff8e1",
+        "ambience": "sky",
+        "decor": [
+          "clouds",
+          "goldenArches",
+          "rainbows",
+          "stars"
+        ]
+      },
+      "field": "assets/arenas/ciudad_celestial_field.webp",
+      "banner": "assets/arenas/ciudad_celestial_banner.webp",
+      "diorama": "assets/arenas/ciudad_celestial_diorama.webp",
+      "towerSkin": "tower_celestial",
+      "enemies": [
+        "querubin_curandero",
+        "grifo_tormenta",
+        "golem_estrella"
+      ],
+      "boss": "emperador_infinito",
+      "aiDeckPool": [
+        "paladin_nubes",
+        "rayo_celestial",
+        "fenix_eterno",
+        "titan_celestial",
+        "hechicero_infinito",
+        "sanadora_lunar",
+        "querubin_curandero",
+        "grifo_tormenta",
+        "golem_estrella",
+        "reina_dragona",
+        "halcon_celeste",
+        "ballena_nubes",
+        "dragon_constelaciones",
+        "torre_atrapanubes",
+        "mapache_paracaidista"
+      ],
+      "aiLevel": 8,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "rayo_celestial",
+        "paladin_nubes",
+        "fenix_eterno",
+        "titan_celestial",
+        "halcon_celeste",
+        "ballena_nubes",
+        "dragon_constelaciones",
+        "torre_atrapanubes",
+        "mapache_paracaidista"
+      ],
+      "chestPool": {
+        "wood": 15,
+        "silver": 33,
+        "gold": 27,
+        "magic": 14,
+        "epic": 7,
+        "legendary": 3,
+        "mythic": 1
+      },
+      "winTrophies": [
+        32,
+        40
+      ],
+      "loseTrophies": [
+        18,
+        22
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 8,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 8,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.35,
+              "durationMult": 0.8
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a heavenly sky city battlefield on white marble tiles floating among clouds, a river of soft clouds with two golden bridges, golden arches, rainbows and star lanterns along the edges",
+      "bannerPrompt": "a wide view of a golden city on floating islands above the clouds, marble towers with domes, waterfalls falling into the sky, rainbows, pegasus flying, radiant sunrise",
+      "towerPrompt": "a white marble tower with a golden dome roof, small feathered wings on the sides, a glowing star on top",
+      "since": "1.0.0"
+    },
+    {
+      "id": "pantano_maldito",
+      "order": 9,
+      "name": "Pantano Maldito",
+      "trophiesRequired": 3500,
+      "description": "Un pantano brumoso lleno de luciérnagas, ranas cantarinas y setas que brillan. ¡Da más risa que miedo!",
+      "theme": {
+        "primary": "#558b2f",
+        "secondary": "#c6ff00",
+        "river": "#689f38",
+        "ground": "#33691e",
+        "ambience": "swamp",
+        "decor": [
+          "frogs",
+          "fireflies",
+          "mushrooms",
+          "swampBubbles",
+          "willowMoss"
+        ]
+      },
+      "field": "assets/arenas/pantano_maldito_field.webp",
+      "banner": "assets/arenas/pantano_maldito_banner.webp",
+      "diorama": "assets/arenas/pantano_maldito_diorama.webp",
+      "towerSkin": "tower_pantano",
+      "enemies": [
+        "rana_brujilla",
+        "fuego_fatuo"
+      ],
+      "boss": "reina_ranunculo",
+      "aiDeckPool": [
+        "sapo_lengualarga",
+        "caracol_babosin",
+        "bruja_burbujas",
+        "golem_devorasombras",
+        "rana_brujilla",
+        "fuego_fatuo",
+        "jabali_trueno",
+        "fantasmitas",
+        "calabaza_hechizada",
+        "champinon_trampa",
+        "enredadera_atrapadora",
+        "escorpion_dorado",
+        "caldero_burbujeante",
+        "libelulas_dardo",
+        "niebla_pantano"
+      ],
+      "aiLevel": 9,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "sapo_lengualarga",
+        "caracol_babosin",
+        "bruja_burbujas",
+        "golem_devorasombras",
+        "caldero_burbujeante",
+        "libelulas_dardo",
+        "niebla_pantano"
+      ],
+      "chestPool": {
+        "wood": 13,
+        "silver": 32,
+        "gold": 28,
+        "magic": 15,
+        "epic": 8,
+        "legendary": 3,
+        "mythic": 1
+      },
+      "winTrophies": [
+        32,
+        40
+      ],
+      "loseTrophies": [
+        18,
+        22
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.35,
+              "durationMult": 0.85
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a misty friendly swamp battlefield on mossy green ground with wooden plank paths, a slow green-blue swamp river with two mossy log bridges, lily pads, glowing mushrooms, cattails and fireflies along the edges, weeping willow branches in the corners",
+      "bannerPrompt": "a wide misty swamp at twilight with giant glowing mushrooms, twisted friendly willow trees, lily pads with singing frogs, fireflies like tiny lanterns, a crooked cottage on stilts, soft green and violet light",
+      "towerPrompt": "a crooked tower built from mossy logs and a giant mushroom cap roof, lily pad balconies, green glowing lanterns, little frog statues and a flag with a golden ×",
+      "dioramaPrompt": "a swamp arena island with mossy plank ground, a green river with two log bridges, giant glowing mushrooms, willow trees and fireflies around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "desierto_titanes",
+      "order": 10,
+      "name": "Desierto de los Titanes",
+      "trophiesRequired": 4000,
+      "description": "Dunas doradas y estatuas de titanes tan grandes como montañas. Dicen que cuentan de 10 en 10 cuando duermen.",
+      "theme": {
+        "primary": "#f9a825",
+        "secondary": "#6d4c41",
+        "river": "#4dd0e1",
+        "ground": "#ffe082",
+        "ambience": "desert",
+        "decor": [
+          "dunes",
+          "cactus",
+          "statues",
+          "sandSwirls",
+          "camels"
+        ]
+      },
+      "field": "assets/arenas/desierto_titanes_field.webp",
+      "banner": "assets/arenas/desierto_titanes_banner.webp",
+      "diorama": "assets/arenas/desierto_titanes_diorama.webp",
+      "towerSkin": "tower_desierto_titanes",
+      "enemies": [
+        "momia_risuena",
+        "escarabajo_arena"
+      ],
+      "boss": "titan_arenon",
+      "aiDeckPool": [
+        "tortuga_dunas",
+        "nomada_espejismo",
+        "tormenta_arena",
+        "excavador_umbrio",
+        "momia_risuena",
+        "escarabajo_arena",
+        "bruja_burbujas",
+        "arquero_jeroglifico",
+        "escorpion_dorado",
+        "esfinge_sabia",
+        "lluvia_flechas",
+        "gigante_engranajes",
+        "reloj_arena",
+        "jinete_alfombra",
+        "camello_tozudo"
+      ],
+      "aiLevel": 9,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "tortuga_dunas",
+        "nomada_espejismo",
+        "tormenta_arena",
+        "excavador_umbrio",
+        "reloj_arena",
+        "jinete_alfombra",
+        "camello_tozudo"
+      ],
+      "chestPool": {
+        "wood": 12,
+        "silver": 31,
+        "gold": 28,
+        "magic": 16,
+        "epic": 8.5,
+        "legendary": 3.5,
+        "mythic": 1
+      },
+      "winTrophies": [
+        32,
+        40
+      ],
+      "loseTrophies": [
+        18,
+        22
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.35,
+              "durationMult": 0.85
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a golden desert battlefield of packed sand with carved stone tiles, a turquoise oasis river with two sandstone bridges, sand dunes, cactus, palm clusters and fallen giant stone titan statue heads along the edges",
+      "bannerPrompt": "a vast golden desert with enormous ancient stone titan statues as tall as mountains sitting peacefully among the dunes, an oasis with palm trees, a caravan of camels, warm sunset sky with numbers drawn in the clouds",
+      "towerPrompt": "a sandstone tower carved like the head and shoulders of a friendly stone titan, turquoise gem eyes, a sun-disc crown, sand flowing gently from its base",
+      "dioramaPrompt": "a desert arena island with sand ground and carved tiles, a turquoise oasis river with two sandstone bridges, dunes, cactus and giant titan statue heads around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "reino_pirata",
+      "order": 11,
+      "name": "Reino Pirata",
+      "trophiesRequired": 4500,
+      "description": "Islas tropicales, barcos con velas de colores y cofres por todas partes. ¡Arr! Aquí se cuentan doblones de 5 en 5.",
+      "theme": {
+        "primary": "#0277bd",
+        "secondary": "#ffca28",
+        "river": "#29b6f6",
+        "ground": "#ffe0b2",
+        "ambience": "pirate",
+        "decor": [
+          "palms",
+          "barrels",
+          "anchors",
+          "parrots",
+          "treasure",
+          "sailboats"
+        ]
+      },
+      "field": "assets/arenas/reino_pirata_field.webp",
+      "banner": "assets/arenas/reino_pirata_banner.webp",
+      "diorama": "assets/arenas/reino_pirata_diorama.webp",
+      "towerSkin": "tower_reino_pirata",
+      "enemies": [
+        "grumete_pirata",
+        "cangrejo_canonero"
+      ],
+      "boss": "almirante_espumarada",
+      "aiDeckPool": [
+        "canon_saltarin",
+        "loros_bombarderos",
+        "sirena_cantarina",
+        "capitan_fantasma",
+        "grumete_pirata",
+        "cangrejo_canonero",
+        "tortuga_dunas",
+        "nomada_espejismo",
+        "sapo_lengualarga",
+        "bola_fuego",
+        "halcon_celeste",
+        "petardito",
+        "coco_guerrero",
+        "ola_revoltosa",
+        "tiburon_surfero"
+      ],
+      "aiLevel": 9,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "canon_saltarin",
+        "loros_bombarderos",
+        "sirena_cantarina",
+        "capitan_fantasma",
+        "coco_guerrero",
+        "ola_revoltosa",
+        "tiburon_surfero"
+      ],
+      "chestPool": {
+        "wood": 11,
+        "silver": 30,
+        "gold": 28,
+        "magic": 17,
+        "epic": 9,
+        "legendary": 4,
+        "mythic": 1
+      },
+      "winTrophies": [
+        33,
+        41
+      ],
+      "loseTrophies": [
+        19,
+        23
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 9,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4,
+              "durationMult": 0.85
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a tropical pirate island battlefield of warm sand and wooden deck planks, a bright turquoise sea channel with two rope-and-plank bridges, palm trees, barrels, treasure chests, anchors and small docked sailboats along the edges",
+      "bannerPrompt": "a sunny tropical archipelago with colorful pirate ships with striped sails, a skull-free friendly pirate flag with a golden ×, a lighthouse, parrots flying, treasure glittering on a beach, turquoise water",
+      "towerPrompt": "a tower made from the front half of a colorful pirate ship standing upright, portholes, a crow's nest, rope ladders, a golden × flag",
+      "dioramaPrompt": "a tropical pirate arena island with sand and deck planks, a turquoise channel with two rope bridges, palm trees, barrels, treasure chests and a small docked ship around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "cumbres_trueno",
+      "order": 12,
+      "name": "Cumbres del Trueno",
+      "trophiesRequired": 5000,
+      "description": "Montañas tan altas que tocan las nubes de tormenta. Los rayos caen en fila: ¡1, 2, 3… y BRRUUM!",
+      "theme": {
+        "primary": "#455a64",
+        "secondary": "#ffee58",
+        "river": "#90caf9",
+        "ground": "#78909c",
+        "ambience": "thunder",
+        "decor": [
+          "peaks",
+          "thunderclouds",
+          "lightning",
+          "goats",
+          "eagles",
+          "pines"
+        ]
+      },
+      "field": "assets/arenas/cumbres_trueno_field.webp",
+      "banner": "assets/arenas/cumbres_trueno_banner.webp",
+      "diorama": "assets/arenas/cumbres_trueno_diorama.webp",
+      "towerSkin": "tower_cumbres_trueno",
+      "enemies": [
+        "aguilucho_trueno",
+        "golem_tronador"
+      ],
+      "boss": "rey_tronador",
+      "aiDeckPool": [
+        "cabras_saltarrocas",
+        "torre_pararrayos",
+        "nubarron",
+        "titan_tormenta",
+        "aguilucho_trueno",
+        "golem_tronador",
+        "canon_saltarin",
+        "sirena_cantarina",
+        "excavador_umbrio",
+        "profesora_voltia",
+        "telebots",
+        "espiritu_escarcha",
+        "molino_tormenta",
+        "cometa_relampago",
+        "marmota_silbadora"
+      ],
+      "aiLevel": 10,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "cabras_saltarrocas",
+        "torre_pararrayos",
+        "nubarron",
+        "titan_tormenta",
+        "molino_tormenta",
+        "cometa_relampago",
+        "marmota_silbadora"
+      ],
+      "chestPool": {
+        "wood": 10,
+        "silver": 29,
+        "gold": 29,
+        "magic": 17,
+        "epic": 9.5,
+        "legendary": 4,
+        "mythic": 1.5
+      },
+      "winTrophies": [
+        33,
+        41
+      ],
+      "loseTrophies": [
+        19,
+        23
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.35
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4,
+              "durationMult": 0.8
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a high mountain plateau battlefield of grey stone and patches of alpine grass, a rushing pale-blue glacier stream with two stone arch bridges, jagged peaks, pine trees, glowing blue lightning crystals and small storm clouds along the edges",
+      "bannerPrompt": "towering jagged mountain peaks under a dramatic but friendly storm sky with golden lightning bolts drawing numbers, mountain goats on ledges, eagles soaring, a stone fortress on a cliff",
+      "towerPrompt": "a grey stone mountain tower with a copper lightning-rod spire crackling with gentle golden sparks, storm-cloud banners and a glowing yellow ×",
+      "dioramaPrompt": "a mountain plateau arena island with grey stone, a glacier stream with two stone bridges, jagged peaks, pine trees and little storm clouds with golden lightning around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "imperio_cristal",
+      "order": 13,
+      "name": "Imperio de Cristal",
+      "trophiesRequired": 5500,
+      "description": "Un imperio de palacios transparentes que reflejan la luz en mil colores. Cada prisma esconde una multiplicación.",
+      "theme": {
+        "primary": "#7e57c2",
+        "secondary": "#80deea",
+        "river": "#e1bee7",
+        "ground": "#ede7f6",
+        "ambience": "crystal",
+        "decor": [
+          "crystals",
+          "prisms",
+          "blueGems",
+          "crystalBalls",
+          "rainbows"
+        ]
+      },
+      "field": "assets/arenas/imperio_cristal_field.webp",
+      "banner": "assets/arenas/imperio_cristal_banner.webp",
+      "diorama": "assets/arenas/imperio_cristal_diorama.webp",
+      "towerSkin": "tower_imperio_cristal",
+      "enemies": [
+        "guardia_cristal",
+        "hada_prisma"
+      ],
+      "boss": "emperatriz_prismalia",
+      "aiDeckPool": [
+        "cristalitos",
+        "caballero_cuarzo",
+        "lanzadora_prismas",
+        "reina_cristal",
+        "guardia_cristal",
+        "hada_prisma",
+        "cabras_saltarrocas",
+        "torre_pararrayos",
+        "nubarron",
+        "torre_cristal",
+        "hechicera_escarcha",
+        "muro_hielo",
+        "prisma_arcoiris",
+        "cisne_cristal",
+        "rino_cristal"
+      ],
+      "aiLevel": 10,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "cristalitos",
+        "caballero_cuarzo",
+        "lanzadora_prismas",
+        "reina_cristal",
+        "prisma_arcoiris",
+        "cisne_cristal",
+        "rino_cristal"
+      ],
+      "chestPool": {
+        "wood": 9,
+        "silver": 28,
+        "gold": 29,
+        "magic": 18,
+        "epic": 10,
+        "legendary": 4.5,
+        "mythic": 1.5
+      },
+      "winTrophies": [
+        33,
+        41
+      ],
+      "loseTrophies": [
+        19,
+        23
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4,
+              "durationMult": 0.8,
+              "enemyTowerHpMult": 1.1
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a dazzling crystal palace courtyard battlefield of pale lavender glass tiles, a river of liquid rainbow light with two transparent crystal bridges, crystal spires, prisms casting little rainbows and floating gems along the edges",
+      "bannerPrompt": "a shining empire of transparent crystal palaces and towers refracting rainbows, floating prisms, a lavender sky, crystal trees with glowing gem fruits, a grand crystal throne hall in the distance",
+      "towerPrompt": "a faceted amethyst and clear quartz tower with prism windows that cast rainbows, a crystal crown on top and a glowing turquoise ×",
+      "dioramaPrompt": "a crystal arena island with lavender glass tiles, a rainbow-light river with two crystal bridges, crystal spires and floating prisms around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "necropolis",
+      "order": 14,
+      "name": "Necrópolis",
+      "trophiesRequired": 6000,
+      "description": "La ciudad de las calaveritas bailonas: velas, flores naranjas y música alegre toda la noche. ¡Aquí nadie se asusta!",
+      "theme": {
+        "primary": "#6a1b9a",
+        "secondary": "#ff9800",
+        "river": "#b39ddb",
+        "ground": "#4a148c",
+        "ambience": "necropolis",
+        "decor": [
+          "sugarSkulls",
+          "candles",
+          "marigolds",
+          "lanterns",
+          "musicNotes",
+          "ghosts"
+        ]
+      },
+      "field": "assets/arenas/necropolis_field.webp",
+      "banner": "assets/arenas/necropolis_banner.webp",
+      "diorama": "assets/arenas/necropolis_diorama.webp",
+      "towerSkin": "tower_necropolis",
+      "enemies": [
+        "esqueleto_tamborilero",
+        "fantasma_farolero"
+      ],
+      "boss": "rey_calavera",
+      "aiDeckPool": [
+        "banda_calaveritas",
+        "farolillo_almas",
+        "mago_huesos",
+        "mimetico_real",
+        "esqueleto_tamborilero",
+        "fantasma_farolero",
+        "cristalitos",
+        "caballero_cuarzo",
+        "lanzadora_prismas",
+        "fantasmitas",
+        "brujo_espejos",
+        "faraona_sol",
+        "bola_fuego",
+        "alebrije_arcoiris",
+        "pinata_fiestera"
+      ],
+      "aiLevel": 10,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "banda_calaveritas",
+        "farolillo_almas",
+        "mago_huesos",
+        "mimetico_real",
+        "alebrije_arcoiris",
+        "pinata_fiestera"
+      ],
+      "chestPool": {
+        "wood": 8,
+        "silver": 27,
+        "gold": 29,
+        "magic": 19,
+        "epic": 10.5,
+        "legendary": 5,
+        "mythic": 1.5
+      },
+      "winTrophies": [
+        34,
+        42
+      ],
+      "loseTrophies": [
+        20,
+        24
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.25
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.45,
+              "durationMult": 0.8
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a festive night plaza battlefield of purple cobblestones decorated with orange marigold petals, a glowing lavender river with two flower-covered stone bridges, rows of candles, paper lanterns, smiling painted sugar-skull statues and papel picado banners along the edges",
+      "bannerPrompt": "a joyful night city of colorful houses with candles and paper lanterns, smiling sugar-skull characters playing guitars and drums, orange marigold flowers everywhere, a big friendly moon, fireworks, nothing scary",
+      "towerPrompt": "a purple stone tower decorated with orange marigolds, candles in the windows, a big smiling painted sugar-skull emblem with flowers, colorful papel picado banners and a golden ×",
+      "dioramaPrompt": "a festive night plaza arena island with purple cobblestones, a lavender river with two flowery bridges, candles, paper lanterns, marigolds and smiling sugar-skull statues around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "reino_fenix",
+      "order": 15,
+      "name": "Reino de los Fénix",
+      "trophiesRequired": 6500,
+      "description": "Un reino de fuego dorado donde los fénix renacen al amanecer. Aquí todo vuelve a empezar… ¡como las tablas!",
+      "theme": {
+        "primary": "#e65100",
+        "secondary": "#ffd740",
+        "river": "#ffab40",
+        "ground": "#ffcc80",
+        "ambience": "phoenix",
+        "decor": [
+          "embers",
+          "torches",
+          "sunflowers",
+          "goldenEggs",
+          "feathers"
+        ]
+      },
+      "field": "assets/arenas/reino_fenix_field.webp",
+      "banner": "assets/arenas/reino_fenix_banner.webp",
+      "diorama": "assets/arenas/reino_fenix_diorama.webp",
+      "towerSkin": "tower_reino_fenix",
+      "enemies": [
+        "guardian_ascuas",
+        "aguila_fenix"
+      ],
+      "boss": "madre_solaria",
+      "aiDeckPool": [
+        "pollitos_fuego",
+        "sanadora_ascuas",
+        "muro_llamas",
+        "fenix_imperial",
+        "guardian_ascuas",
+        "aguila_fenix",
+        "banda_calaveritas",
+        "farolillo_almas",
+        "mago_huesos",
+        "reina_dragona",
+        "lluvia_meteoritos",
+        "golem_lava",
+        "brasero_chispas",
+        "avestruz_ascuas",
+        "girasol_centinela"
+      ],
+      "aiLevel": 10,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "pollitos_fuego",
+        "sanadora_ascuas",
+        "muro_llamas",
+        "fenix_imperial",
+        "brasero_chispas",
+        "avestruz_ascuas",
+        "girasol_centinela"
+      ],
+      "chestPool": {
+        "wood": 7,
+        "silver": 26,
+        "gold": 30,
+        "magic": 19,
+        "epic": 11,
+        "legendary": 5,
+        "mythic": 2
+      },
+      "winTrophies": [
+        34,
+        42
+      ],
+      "loseTrophies": [
+        20,
+        24
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.35
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.4,
+              "aiLevelBonus": 0
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 10,
+            "modifiers": {
+              "aiElixirMult": 1.5,
+              "durationMult": 0.8
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a radiant golden temple-garden battlefield of warm orange stone tiles, a river of gentle golden fire with two red-gold arched bridges, sunflowers, braziers with friendly flames, golden phoenix feathers and big golden eggs in nests along the edges",
+      "bannerPrompt": "a glorious kingdom of golden temples on red cliffs at sunrise, majestic phoenixes with rainbow-fire wings circling a giant sun, rivers of soft golden light, sunflower fields",
+      "towerPrompt": "a red and gold pagoda-like tower with phoenix-wing shaped roof tiers, a glowing golden egg on top, warm flame lanterns and a golden ×",
+      "dioramaPrompt": "a golden phoenix temple arena island with orange stone tiles, a river of golden fire with two red-gold bridges, sunflowers, braziers and phoenix nests with golden eggs around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "dimension_cuantica",
+      "order": 16,
+      "name": "Dimensión Cuántica",
+      "trophiesRequired": 7000,
+      "description": "Un mundo de portales, átomos gigantes y gatos que están en dos sitios a la vez. ¡Aquí 2 × 2 puede verse doble!",
+      "theme": {
+        "primary": "#1a237e",
+        "secondary": "#18ffff",
+        "river": "#7c4dff",
+        "ground": "#283593",
+        "ambience": "quantum",
+        "decor": [
+          "atoms",
+          "portals",
+          "dice",
+          "stars"
+        ]
+      },
+      "field": "assets/arenas/dimension_cuantica_field.webp",
+      "banner": "assets/arenas/dimension_cuantica_banner.webp",
+      "diorama": "assets/arenas/dimension_cuantica_diorama.webp",
+      "towerSkin": "tower_cuantica",
+      "enemies": [
+        "robot_cuantico",
+        "quark_saltarin"
+      ],
+      "boss": "profesor_cuantix",
+      "aiDeckPool": [
+        "gato_cuantico",
+        "generador_gravedad",
+        "duplicador_cuantico",
+        "asesino_vacio",
+        "robot_cuantico",
+        "quark_saltarin",
+        "sanadora_ascuas",
+        "muro_llamas",
+        "telebots",
+        "mecha_calculadora",
+        "hechicero_infinito",
+        "rayo_celestial",
+        "portal_cuantico",
+        "platillo_curioso",
+        "dado_saltarin"
+      ],
+      "aiLevel": 11,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "gato_cuantico",
+        "generador_gravedad",
+        "duplicador_cuantico",
+        "asesino_vacio",
+        "portal_cuantico",
+        "platillo_curioso",
+        "dado_saltarin"
+      ],
+      "chestPool": {
+        "wood": 6,
+        "silver": 25,
+        "gold": 30,
+        "magic": 20,
+        "epic": 11.5,
+        "legendary": 5.5,
+        "mythic": 2
+      },
+      "winTrophies": [
+        34,
+        42
+      ],
+      "loseTrophies": [
+        21,
+        25
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.4
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.45
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5,
+              "durationMult": 0.8,
+              "enemyTowerHpMult": 1.1
+            }
+          }
+        ],
+        "reward": "legendary"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a futuristic cosmic laboratory battlefield floating in space, dark blue hexagon floor tiles with glowing cyan circuit lines, a river of swirling violet energy with two glowing light bridges, giant orbiting atom models, swirling portals and floating dice along the edges",
+      "bannerPrompt": "a dreamlike quantum dimension with floating islands, glowing portals, giant friendly atoms orbiting, a cat silhouette appearing twice, cyan and violet nebulae, staircases going in impossible directions",
+      "towerPrompt": "a sleek floating tower of dark blue metal and glowing cyan rings orbiting around it like an atom, a small portal swirling on top and a cyan ×",
+      "dioramaPrompt": "a quantum laboratory arena island floating in space with hexagon tiles, a violet energy river with two light bridges, orbiting atoms and swirling portals around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "imperio_colosos",
+      "order": 17,
+      "name": "Imperio de los Colosos",
+      "trophiesRequired": 7500,
+      "description": "Gigantes de bronce trabajan en forjas enormes. Cada martillazo suena como un número muy, muy grande.",
+      "theme": {
+        "primary": "#bf360c",
+        "secondary": "#ffb300",
+        "river": "#ff7043",
+        "ground": "#8d6e63",
+        "ambience": "colossus",
+        "decor": [
+          "anvils",
+          "columns",
+          "statues",
+          "shields",
+          "forgeSparks"
+        ]
+      },
+      "field": "assets/arenas/imperio_colosos_field.webp",
+      "banner": "assets/arenas/imperio_colosos_banner.webp",
+      "diorama": "assets/arenas/imperio_colosos_diorama.webp",
+      "towerSkin": "tower_colosos",
+      "enemies": [
+        "gladiador_bronce",
+        "arquero_coloso"
+      ],
+      "boss": "coloso_broncefuerte",
+      "aiDeckPool": [
+        "balista_colosal",
+        "falange_bronce",
+        "coloso_bronce",
+        "sabueso_magmatico",
+        "gladiador_bronce",
+        "arquero_coloso",
+        "gato_cuantico",
+        "generador_gravedad",
+        "duplicador_cuantico",
+        "golem_lava",
+        "guardian_piramide",
+        "oso_polar",
+        "lluvia_meteoritos",
+        "generala_egida",
+        "yunque_sorpresa"
+      ],
+      "aiLevel": 11,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "balista_colosal",
+        "falange_bronce",
+        "coloso_bronce",
+        "sabueso_magmatico",
+        "generala_egida",
+        "yunque_sorpresa"
+      ],
+      "chestPool": {
+        "wood": 5,
+        "silver": 24,
+        "gold": 31,
+        "magic": 20,
+        "epic": 12,
+        "legendary": 6,
+        "mythic": 2
+      },
+      "winTrophies": [
+        35,
+        43
+      ],
+      "loseTrophies": [
+        21,
+        25
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {}
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.4
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5,
+              "durationMult": 0.75,
+              "enemyTowerHpMult": 1.15
+            }
+          }
+        ],
+        "reward": "mythic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a monumental bronze forge city battlefield of huge worn stone slabs, a glowing orange molten-metal channel with two massive bronze bridges, giant anvils, broken colossal statue hands, round bronze shields and sparking forges along the edges",
+      "bannerPrompt": "an empire of colossal bronze giants working at enormous forges among stone columns, rivers of glowing molten metal, a sky orange with sunset, gigantic statues holding up the clouds",
+      "towerPrompt": "a massive bronze and stone tower shaped like a giant colossus helmet with a red plume, riveted shields on the walls, a glowing forge inside and a golden ×",
+      "dioramaPrompt": "a bronze forge city arena island with stone slabs, a molten metal channel with two bronze bridges, giant anvils, colossal statue fragments and forges around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "reino_dioses",
+      "order": 18,
+      "name": "Reino de los Dioses",
+      "trophiesRequired": 8000,
+      "description": "Templos de mármol sobre las nubes donde viven los Guardianes de los Números. Solo los mejores llegan hasta aquí.",
+      "theme": {
+        "primary": "#f5f5f5",
+        "secondary": "#ffd54f",
+        "river": "#bbdefb",
+        "ground": "#fff8e1",
+        "ambience": "divine",
+        "decor": [
+          "clouds",
+          "columns",
+          "laurels",
+          "goldStars",
+          "harps"
+        ]
+      },
+      "field": "assets/arenas/reino_dioses_field.webp",
+      "banner": "assets/arenas/reino_dioses_banner.webp",
+      "diorama": "assets/arenas/reino_dioses_diorama.webp",
+      "towerSkin": "tower_dioses",
+      "enemies": [
+        "centinela_dorado",
+        "musa_lira"
+      ],
+      "boss": "gran_numerion",
+      "aiDeckPool": [
+        "bendicion_escudos",
+        "pegaso_dorado",
+        "oraculo_estrellas",
+        "arquero_celestial",
+        "centinela_dorado",
+        "musa_lira",
+        "balista_colosal",
+        "falange_bronce",
+        "coloso_bronce",
+        "titan_celestial",
+        "halcon_celeste",
+        "rayo_celestial",
+        "templo_estelar",
+        "ciclope_tirapiedras",
+        "nectar_dorado"
+      ],
+      "aiLevel": 11,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "bendicion_escudos",
+        "pegaso_dorado",
+        "oraculo_estrellas",
+        "arquero_celestial",
+        "templo_estelar",
+        "ciclope_tirapiedras",
+        "nectar_dorado"
+      ],
+      "chestPool": {
+        "wood": 4,
+        "silver": 23,
+        "gold": 31,
+        "magic": 21,
+        "epic": 12.5,
+        "legendary": 6,
+        "mythic": 2.5
+      },
+      "winTrophies": [
+        35,
+        43
+      ],
+      "loseTrophies": [
+        22,
+        26
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.1
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 11,
+            "modifiers": {
+              "aiElixirMult": 1.4
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.55,
+              "durationMult": 0.75,
+              "enemyTowerHpMult": 1.15
+            }
+          }
+        ],
+        "reward": "mythic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a heavenly mountaintop temple battlefield of white marble with golden inlaid number patterns, a river of shining clouds with two golden bridges, marble columns, laurel bushes, golden harps and star-topped braziers along the edges",
+      "bannerPrompt": "majestic white marble temples with golden roofs on top of a mountain above a sea of clouds, giant friendly guardian statues holding glowing numbers, golden light rays, pegasi flying, a rainbow bridge",
+      "towerPrompt": "a white marble temple tower with golden columns, a laurel-wreath crown on top, a glowing golden star and a golden ×",
+      "dioramaPrompt": "a marble temple arena island above the clouds with white marble ground, a cloud river with two golden bridges, columns, laurels and golden harps around the edges",
+      "since": "2.0.0"
+    },
+    {
+      "id": "abismo_eterno",
+      "order": 19,
+      "name": "Abismo Eterno",
+      "trophiesRequired": 9000,
+      "description": "El fondo del mar más profundo, iluminado por medusas y corales que brillan. Muy pocos han llegado tan abajo.",
+      "theme": {
+        "primary": "#004d40",
+        "secondary": "#64ffda",
+        "river": "#00bcd4",
+        "ground": "#00695c",
+        "ambience": "abyss",
+        "decor": [
+          "fish",
+          "shells",
+          "octopus",
+          "kelp",
+          "swampBubbles"
+        ]
+      },
+      "field": "assets/arenas/abismo_eterno_field.webp",
+      "banner": "assets/arenas/abismo_eterno_banner.webp",
+      "diorama": "assets/arenas/abismo_eterno_diorama.webp",
+      "towerSkin": "tower_abismo",
+      "enemies": [
+        "anguila_chispa",
+        "cangrejo_gigante"
+      ],
+      "boss": "krakena",
+      "aiDeckPool": [
+        "medusas_luz",
+        "pulpo_tintero",
+        "faro_abisal",
+        "leviatan_abismal",
+        "anguila_chispa",
+        "cangrejo_gigante",
+        "bendicion_escudos",
+        "pegaso_dorado",
+        "oraculo_estrellas",
+        "arquero_celestial",
+        "reina_cristal",
+        "titan_tormenta",
+        "ventisca",
+        "lluvia_estrellas_mar",
+        "pez_linterna"
+      ],
+      "aiLevel": 12,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "medusas_luz",
+        "pulpo_tintero",
+        "faro_abisal",
+        "leviatan_abismal",
+        "lluvia_estrellas_mar",
+        "pez_linterna"
+      ],
+      "chestPool": {
+        "wood": 3,
+        "silver": 22,
+        "gold": 32,
+        "magic": 21,
+        "epic": 13,
+        "legendary": 6.5,
+        "mythic": 2.5
+      },
+      "winTrophies": [
+        36,
+        44
+      ],
+      "loseTrophies": [
+        23,
+        27
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.3
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.45
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5,
+              "enemyTowerHpMult": 1.1
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.6,
+              "durationMult": 0.75,
+              "enemyTowerHpMult": 1.2
+            }
+          }
+        ],
+        "reward": "mythic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a deep sea floor battlefield of dark teal sand with glowing bioluminescent patterns, a current of bright cyan water with two coral-arch bridges, glowing corals, giant shells, kelp, friendly fish and a sunken treasure chest along the edges",
+      "bannerPrompt": "a breathtaking deep ocean abyss glowing with bioluminescent corals and gentle jellyfish, a huge friendly sea creature silhouette in the distance, sunken crystal ruins, light rays from far above, bubbles rising",
+      "towerPrompt": "a coral and pearl tower shaped like a giant spiral seashell, glowing cyan anemones, portholes with bubbles, a pearl crown and a glowing cyan ×",
+      "dioramaPrompt": "a deep sea arena island with teal sand, a cyan water current with two coral-arch bridges, glowing corals, kelp, shells and bubbles around the edges, under a dome of water",
+      "since": "2.0.0"
+    },
+    {
+      "id": "trono_campeones",
+      "order": 20,
+      "name": "Trono de los Campeones",
+      "trophiesRequired": 10000,
+      "description": "El gran estadio dorado de las 10.000 copas. Aquí se sienta quien domina todas las tablas. ¿Serás tú?",
+      "theme": {
+        "primary": "#b71c1c",
+        "secondary": "#ffd700",
+        "river": "#fff59d",
+        "ground": "#ffecb3",
+        "ambience": "champions",
+        "decor": [
+          "trophies",
+          "crowns",
+          "pennants",
+          "fireworks",
+          "confetti"
+        ]
+      },
+      "field": "assets/arenas/trono_campeones_field.webp",
+      "banner": "assets/arenas/trono_campeones_banner.webp",
+      "diorama": "assets/arenas/trono_campeones_diorama.webp",
+      "towerSkin": "tower_trono",
+      "enemies": [
+        "caballero_campeon",
+        "hechicera_campeona"
+      ],
+      "boss": "campeon_eterno",
+      "aiDeckPool": [
+        "heraldos_gemelos",
+        "guardia_trono",
+        "estandarte_campeones",
+        "dragon_tiempo",
+        "caballero_campeon",
+        "hechicera_campeona",
+        "medusas_luz",
+        "pulpo_tintero",
+        "faro_abisal",
+        "leviatan_abismal",
+        "asesino_vacio",
+        "fenix_imperial",
+        "bola_fuego",
+        "leona_coronada",
+        "elefante_desfile"
+      ],
+      "aiLevel": 12,
+      "aiDifficulty": "hard",
+      "unlockCards": [
+        "heraldos_gemelos",
+        "guardia_trono",
+        "estandarte_campeones",
+        "dragon_tiempo",
+        "leona_coronada",
+        "elefante_desfile"
+      ],
+      "chestPool": {
+        "wood": 2,
+        "silver": 20,
+        "gold": 32,
+        "magic": 22,
+        "epic": 14,
+        "legendary": 7,
+        "mythic": 3
+      },
+      "winTrophies": [
+        36,
+        44
+      ],
+      "loseTrophies": [
+        24,
+        28
+      ],
+      "race": {
+        "stages": [
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.2
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.35
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.5
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.55,
+              "enemyTowerHpMult": 1.15
+            }
+          },
+          {
+            "aiDifficulty": "hard",
+            "aiLevel": 12,
+            "modifiers": {
+              "aiElixirMult": 1.65,
+              "durationMult": 0.7,
+              "enemyTowerHpMult": 1.25
+            }
+          }
+        ],
+        "reward": "mythic"
+      },
+      "mathFocus": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "fieldPrompt": "a grand golden champions stadium battlefield of polished red and gold tiles with a laurel crown mosaic, a river of liquid gold light with two triumphal-arch bridges, trophy pedestals, banners, crowns and fireworks launchers along the edges",
+      "bannerPrompt": "a magnificent golden stadium palace at night with a giant golden throne on top, fireworks bursting, banners of all twenty kingdoms, cheering crowd of tiny friendly creatures, spotlights and confetti",
+      "towerPrompt": "a dazzling red and gold triumphal tower with a giant golden trophy cup on top, laurel ornaments, banners of champions and a radiant golden ×",
+      "dioramaPrompt": "a golden champions stadium arena island with red and gold tiles, a river of golden light with two triumphal-arch bridges, trophy pedestals, banners and a golden throne at one end",
+      "since": "2.0.0"
+    }
+  ]
+}

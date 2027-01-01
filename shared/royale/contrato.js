@@ -1,0 +1,27 @@
+// Multiplication Royale · LO QUE COMPARTEN TODAS SUS PARTES (docs/ROYALE.md): el nombre, dónde está cada cosa y los topes.
+import { problemaDe } from '../partida-guardada.js';
+
+/** El nombre que se ve en la web, y el ÚNICO sitio donde está escrito fuera del propio juego. */
+export const ROYALE_NAME = 'Multiplication Royale';
+/** Identificador interno: su interruptor (CONTROL.switchableModes), su aviso en GET /api/me, `game` en las rutas y su dirección. Es el del juego que había antes en este sitio del mapa, para que nadie pierda lo que tuviera puesto. */
+export const ROYALE = 'torres';
+/** Sube cuando cambia lo que la página de la web le da al juego (public/js/views/royale.js ↔ royale/casa/puente.js). */
+export const CONTRATO = 1;
+/** Los dibujos, la música y las letras no cambian dentro de su carpeta: si cambia alguno, carpeta nueva (v2) y aquí su nombre. */
+export const FIJO = '/royale/v1/';
+export const PAQUETE = Object.freeze({ programa: '/royale/royale.js', estilos: '/royale/royale.css', contenido: '/royale/contenido.json', fijo: FIJO });
+
+/** La partida guardada (docs/ROYALE.md §4). */
+export const PARTIDA = Object.freeze({
+  version: 19,                 // CURRENT_SCHEMA del juego: una prueba comprueba que es la misma
+  maxBytes: 600_000,           // en claro
+  maxZip: 200_000,             // comprimida, que es como viaja
+  profundidad: 12, nodos: 60_000, clave: 120, texto: 4_000,
+});
+/** Las secciones que tiene que llevar. Lo que haya de más se guarda igual: el juego conserva lo que no conoce. */
+export const SECCIONES = Object.freeze(['profile', 'wallet', 'cards', 'decks', 'towerTroops', 'arenas', 'missions', 'achievements', 'cosmetics', 'math', 'stats', 'shop', 'daily', 'events', 'settings', 'flags', 'touchdown']);
+/** Qué le pasa a esa partida, o null si vale. */
+export const problema = (save) => problemaDe(save, PARTIDA, SECCIONES, 'schemaVersion');
+
+/** Topes de peso que comprueban las pruebas. KB de 1024. `br`: comprimido, que es como viaja. */
+export const TOPES = Object.freeze({ programaBrKB: 560, estilosBrKB: 90, contenidoBrKB: 170, fijoMB: 42 });

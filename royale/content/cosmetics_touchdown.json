@@ -1,0 +1,3358 @@
+{
+  "version": "3.0.0",
+  "category": "touchdown",
+  "_doc": "Cosméticos de Touchdown Royale (3.0). Generados desde design/update_3_0/cosmetics_catalog.json (catálogo autoritativo). Orígenes: tdTrophyRoad (Camino de trofeos Touchdown, touchdown.json trophyRoad), tdChest (cofres Touchdown: td_cofre_balon / td_cofre_estadio / td_cofre_campeon), tdMission (misiones Touchdown), tdAchievement (logros Touchdown) y shop (tienda: oro o gemas, nunca dinero real). Tipos nuevos: tdScoreEffect (efecto al anotar TU tropa) y tdStadiumSkin (decoración visual del estadio; data.slot). Todo es visual: no cambia el juego.",
+  "cosmetics": [
+    {
+      "id": "td_avatar_gigante_casco",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Gigante Placador",
+      "description": "El Gigante Bonachón con su casco nuevo. ¡Le queda un poco pequeño!",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 0
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🏈",
+      "character": "gigante_bonachon",
+      "image": "assets/cosmetics/avatars/td_avatar_gigante_casco.webp",
+      "data": {
+        "accent": "#43a047"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_gigante_casco.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_robot_arbitro",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Calculín Árbitro",
+      "description": "El árbitro más justo del reino. ¡Nunca se equivoca en una cuenta!",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🤖",
+      "character": "robot_calculin",
+      "image": "assets/cosmetics/avatars/td_avatar_robot_arbitro.webp",
+      "data": {
+        "accent": "#90a4ae"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_robot_arbitro.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_abeja_mascota",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Abeja Mascota",
+      "description": "La mascota oficial de la grada: zumba y anima sin parar.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐝",
+      "character": "abejas_zumbonas",
+      "image": "assets/cosmetics/avatars/td_avatar_abeja_mascota.webp",
+      "data": {
+        "accent": "#fdd835"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_abeja_mascota.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_jabali_corredor",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Jabalí Corredor",
+      "description": "Corre tan rápido que deja chispas en el césped.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "⚡",
+      "character": "jabali_trueno",
+      "image": "assets/cosmetics/avatars/td_avatar_jabali_corredor.webp",
+      "data": {
+        "accent": "#1e88e5"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_jabali_corredor.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_pinguino_hincha",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Pingüino Hincha",
+      "description": "Nunca se pierde un partido. Bufanda, gorro y mucho ruido.",
+      "rarity": "common",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "🐧",
+      "character": "pinguinos_patinadores",
+      "image": "assets/cosmetics/avatars/td_avatar_pinguino_hincha.webp",
+      "data": {
+        "accent": "#e53935"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_pinguino_hincha.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 25
+      },
+      "gemPrice": 25,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_salamandra_volcan",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Salamandra del Volcán",
+      "description": "La reina de la grada del Estadio Volcánico.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 600
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🦎",
+      "character": "salamandra_chispa",
+      "image": "assets/cosmetics/avatars/td_avatar_salamandra_volcan.webp",
+      "data": {
+        "accent": "#ff7043"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_salamandra_volcan.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_morsa_glacial",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Morsa del Glacial",
+      "description": "Defiende la zona de anotación helada con su gorro de piel.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1200
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🧊",
+      "character": "iglu_morsas",
+      "image": "assets/cosmetics/avatars/td_avatar_morsa_glacial.webp",
+      "data": {
+        "accent": "#4fc3f7"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_morsa_glacial.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_mecha_futurista",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Mecha Estrella",
+      "description": "Un robot de carreras que juega al Touchdown a toda velocidad.",
+      "rarity": "legendary",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 2200
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🚀",
+      "character": "mecha_calculadora",
+      "image": "assets/cosmetics/avatars/td_avatar_mecha_futurista.webp",
+      "data": {
+        "accent": "#00e5ff"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_mecha_futurista.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_voltia_entrenadora",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Entrenadora Voltia",
+      "description": "La cabeza pensante del equipo. Siempre tiene una jugada nueva.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_touchdowns_500"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "📋",
+      "character": "profesora_voltia",
+      "image": "assets/cosmetics/avatars/td_avatar_voltia_entrenadora.webp",
+      "data": {
+        "accent": "#ffc107"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_voltia_entrenadora.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_avatar_rey_balon_oro",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Rey del Balón de Oro",
+      "description": "El Rey Tabulón con el balón de oro. ¡El avatar más brillante del Touchdown!",
+      "rarity": "mythic",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_trophies_3000"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "👑",
+      "character": "rey",
+      "image": "assets/cosmetics/avatars/td_avatar_rey_balon_oro.webp",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/td_avatar_rey_balon_oro.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_cesped",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Césped",
+      "description": "Hierba recién cortada con una línea de cal blanca.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 75
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#43a047,#a5d6a7,#43a047)",
+      "data": {
+        "glow": "#a5d6a7",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/td_frame_cesped.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_cesped.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_cordones",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Cordones",
+      "description": "El borde de un balón ovalado con sus cordones blancos.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#8d6e63,#d7ccc8,#8d6e63)",
+      "data": {
+        "glow": "#d7ccc8",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/td_frame_cordones.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_cordones.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_banderines",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Banderines",
+      "description": "Banderines de colores que ondean alrededor de tu avatar.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#e53935,#fdd835,#1e88e5,#e53935)",
+      "data": {
+        "glow": "#fdd835",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/td_frame_banderines.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_banderines.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_porteria",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Portería",
+      "description": "Dos postes amarillos enmarcan tu avatar como un gol de campo.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "css": "linear-gradient(#fdd835,#f9a825)",
+      "data": {
+        "glow": "#fff176",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/td_frame_porteria.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_porteria.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 50
+      },
+      "gemPrice": 50,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_lava",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Lava",
+      "description": "Roca volcánica con grietas de lava brillante.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 700
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#3e2723,#ff7043,#ffca28,#3e2723)",
+      "data": {
+        "glow": "#ff7043",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/td_frame_lava.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_lava.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_glaciar",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Glacial",
+      "description": "Hielo cristalino y copos de nieve que brillan.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1300
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#e1f5fe,#4fc3f7,#7e57c2,#e1f5fe)",
+      "data": {
+        "glow": "#b3e5fc",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/td_frame_glaciar.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_glaciar.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_neon",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Neón",
+      "description": "Luces de neón cian y magenta del Estadio Futurista.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#00e5ff,#d500f9,#00e5ff)",
+      "data": {
+        "glow": "#00e5ff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/td_frame_neon.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_neon.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_megafono",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de la Grada",
+      "description": "Megáfonos, bufandas y confeti: ¡la afición está contigo!",
+      "rarity": "special",
+      "source": "tdMission",
+      "unlock": {
+        "type": "tdMission",
+        "value": "td_m_weekly_wins_10"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#1e88e5,#ffffff,#e53935,#1e88e5)",
+      "data": {
+        "glow": "#ffffff",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/td_frame_megafono.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_megafono.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_campeon_oro",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco del Campeón",
+      "description": "Laureles de oro y un balón dorado en la cima.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_wins_100"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#ffd54f,#fff8e1,#ffb300,#ffd54f)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/td_frame_campeon_oro.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_campeon_oro.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_frame_leyenda_estadio",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Leyenda del Estadio",
+      "description": "Los focos del estadio iluminan tu avatar. Solo para leyendas.",
+      "rarity": "mythic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 3000
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "css": "conic-gradient(#7c4dff,#00e5ff,#ffd54f,#7c4dff)",
+      "data": {
+        "glow": "#b388ff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/td_frame_leyenda_estadio.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/td_frame_leyenda_estadio.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_estadio_real",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Estadio Real al atardecer",
+      "description": "El castillo y las gradas del Estadio Real con el sol poniéndose.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 150
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_estadio_real.webp",
+      "css": "linear-gradient(180deg,#ffcc80,#43a047)",
+      "data": {
+        "accent": "#43a047"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_estadio_real.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_vestuario",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "El vestuario",
+      "description": "Taquillas, cascos y balones listos para el partido.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_vestuario.webp",
+      "css": "linear-gradient(180deg,#90a4ae,#37474f)",
+      "data": {
+        "accent": "#90a4ae"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_vestuario.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_grada_fiesta",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "La grada en fiesta",
+      "description": "Una grada llena de confeti, bufandas y alegría.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_grada_fiesta.webp",
+      "css": "linear-gradient(180deg,#1e88e5,#e53935)",
+      "data": {
+        "accent": "#fdd835"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_confetti",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_grada_fiesta.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_campo_noche",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Partido nocturno",
+      "description": "Los focos encendidos sobre el césped bajo las estrellas.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_campo_noche.webp",
+      "css": "linear-gradient(180deg,#0d1b2a,#2e7d32)",
+      "data": {
+        "accent": "#80cbc4"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_campo_noche.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "price": {
+        "gems": 50
+      },
+      "gemPrice": 50,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_volcan",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Gradas de lava",
+      "description": "El Estadio Volcánico con ríos de lava brillante detrás.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 800
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_volcan.webp",
+      "css": "linear-gradient(180deg,#bf360c,#3e2723)",
+      "data": {
+        "accent": "#ff7043"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_ember",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_volcan.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_glaciar",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Aurora del Glacial",
+      "description": "Una aurora de colores baila sobre el estadio de hielo.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1400
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_glaciar.webp",
+      "css": "linear-gradient(180deg,#311b92,#4fc3f7)",
+      "data": {
+        "accent": "#b3e5fc"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_snowflake",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_glaciar.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_futurista",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Ciudad de neón",
+      "description": "El Estadio Futurista brilla entre rascacielos de la ciudad robot.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_futurista.webp",
+      "css": "linear-gradient(180deg,#1a237e,#00e5ff)",
+      "data": {
+        "accent": "#d500f9"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_spark",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_futurista.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_pizarra",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "La pizarra del entrenador",
+      "description": "Flechas, círculos y cruces: ¡la jugada perfecta!",
+      "rarity": "special",
+      "source": "tdMission",
+      "unlock": {
+        "type": "tdMission",
+        "value": "td_m_math_mul7"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_pizarra.webp",
+      "css": "linear-gradient(180deg,#2e7d32,#1b5e20)",
+      "data": {
+        "accent": "#ffffff"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_pizarra.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_desfile",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Desfile de campeones",
+      "description": "Carrozas, globos y confeti para celebrar el título.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_comeback"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_desfile.webp",
+      "css": "linear-gradient(180deg,#ffd54f,#7c4dff)",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_confetti",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_desfile.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_bg_trofeo_dorado",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Sala del Balón de Oro",
+      "description": "Un salón de trofeos con el legendario Balón de Oro en el centro.",
+      "rarity": "mythic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 2800
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "image": "assets/cosmetics/backgrounds/td_bg_trofeo_dorado.webp",
+      "css": "linear-gradient(180deg,#4a148c,#ffd54f)",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_sparkle",
+        "count": 14,
+        "notes": "Capa de partículas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/td_bg_trofeo_dorado.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_novato",
+      "type": "title",
+      "category": "title",
+      "name": "Novato del Touchdown",
+      "description": "Jugaste tu primera partida de Touchdown.",
+      "rarity": "common",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_first_match"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Novato del Touchdown",
+        "badge": "🏈",
+        "ribbon": {
+          "style": "ribbon-common",
+          "colors": [
+            "#c8e6c9",
+            "#2e7d32"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_corredor",
+      "type": "title",
+      "category": "title",
+      "name": "Corredor Imparable",
+      "description": "Anota 50 touchdowns.",
+      "rarity": "special",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_touchdowns_50"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Corredor Imparable",
+        "badge": "🏃",
+        "ribbon": {
+          "style": "ribbon-special",
+          "colors": [
+            "#bbdefb",
+            "#1565c0"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_muro",
+      "type": "title",
+      "category": "title",
+      "name": "El Muro",
+      "description": "Gana 10 partidas sin recibir ningún touchdown.",
+      "rarity": "epic",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_shutout_10"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "El Muro",
+        "badge": "🛡️",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#cfd8dc",
+            "#37474f"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_volcan",
+      "type": "title",
+      "category": "title",
+      "name": "Corazón de Lava",
+      "description": "Llegaste al Estadio Volcánico.",
+      "rarity": "special",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 400
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Corazón de Lava",
+        "badge": "🌋",
+        "ribbon": {
+          "style": "ribbon-special",
+          "colors": [
+            "#ffccbc",
+            "#bf360c"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_glacial",
+      "type": "title",
+      "category": "title",
+      "name": "Señor del Hielo",
+      "description": "Llegaste al Estadio Glacial.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1000
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Señor del Hielo",
+        "badge": "❄️",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#e1f5fe",
+            "#0277bd"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_futurista",
+      "type": "title",
+      "category": "title",
+      "name": "Estrella de Neón",
+      "description": "Llegaste al Estadio Futurista.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 2000
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Estrella de Neón",
+        "badge": "🤖",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#e0f7fa",
+            "#6a1b9a"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_prorroga",
+      "type": "title",
+      "category": "title",
+      "name": "Héroe de la Prórroga",
+      "description": "Gana 10 partidas en muerte súbita.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_overtime_10"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Héroe de la Prórroga",
+        "badge": "⏱️",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#fff9c4",
+            "#f57f17"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_calculadora",
+      "type": "title",
+      "category": "title",
+      "name": "Mente Calculadora",
+      "description": "Completa 25 misiones matemáticas de Touchdown.",
+      "rarity": "epic",
+      "source": "tdMission",
+      "unlock": {
+        "type": "tdMission",
+        "value": "td_m_math_milestone"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Mente Calculadora",
+        "badge": "🧮",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#f3e5f5",
+            "#6a1b9a"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_rey_touchdown",
+      "type": "title",
+      "category": "title",
+      "name": "Rey del Touchdown",
+      "description": "Llegaste a 3.000 trofeos de Touchdown. ¡Exclusivo!",
+      "rarity": "mythic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 3000
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Rey del Touchdown",
+        "badge": "👑",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#fff8e1",
+            "#ff6f00"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_title_leyenda",
+      "type": "title",
+      "category": "title",
+      "name": "Leyenda del Estadio",
+      "description": "Anota 1.000 touchdowns. ¡Solo para leyendas!",
+      "rarity": "mythic",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_touchdowns_1000"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "data": {
+        "text": "Leyenda del Estadio",
+        "badge": "🏆",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#ede7f6",
+            "#4527a0"
+          ]
+        }
+      },
+      "animated": false,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_gigante_clavada",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Clavada de balón!",
+      "description": "El Gigante Bonachón lanza el balón contra el suelo con tanta fuerza que rebota hasta las nubes.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 100
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🏈",
+      "character": "gigante_bonachon",
+      "emoteCategory": "alegria",
+      "text": "¡Clavada de balón!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_gigante_clavada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_duendes_baile",
+      "type": "emote",
+      "category": "emote",
+      "name": "Baile de la zona de anotación",
+      "description": "Los Duendes Saltarines bailan en fila como si nadie los mirara.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "💃",
+      "character": "duendes_saltarines",
+      "emoteCategory": "alegria",
+      "text": "Baile de la zona de anotación",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_duendes_baile.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_robot_silbato",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Pi-pi-piii!",
+      "description": "El Robot Calculín hace de árbitro y pita con tantas ganas que le salen chispas.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "📣",
+      "character": "robot_calculin",
+      "emoteCategory": "competitivas",
+      "text": "¡Pi-pi-piii!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_robot_silbato.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_sapo_llanto",
+      "type": "emote",
+      "category": "emote",
+      "name": "Casi anoto...",
+      "description": "El Sapo Lengualarga llora a mares porque se quedó a un pelo de la línea.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "😭",
+      "character": "sapo_lengualarga",
+      "emoteCategory": "tristeza",
+      "text": "Casi anoto...",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_sapo_llanto.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_pinguinos_dedo",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Somos los número uno!",
+      "description": "Los Pingüinos Patinadores animan con un dedo gigante de espuma.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 25
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🐧",
+      "character": "pinguinos_patinadores",
+      "emoteCategory": "competitivas",
+      "text": "¡Somos los número uno!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_pinguinos_dedo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_tortuga_agotada",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Qué carrera!",
+      "description": "La Tortuga de las Dunas llega agotadísima después de cruzar todo el campo.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "😓",
+      "character": "tortuga_dunas",
+      "emoteCategory": "especiales",
+      "text": "¡Qué carrera!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_tortuga_agotada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_trompetero_fanfarria",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Tarará!",
+      "description": "El Trompetero Real toca la fanfarria del touchdown.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🎺",
+      "character": "trompetero_real",
+      "emoteCategory": "alegria",
+      "text": "¡Tarará!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_trompetero_fanfarria.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_jabali_carga",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Abran paso!",
+      "description": "El Jabalí Trueno corre con el balón y echa humo por la nariz.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐗",
+      "character": "jabali_trueno",
+      "emoteCategory": "competitivas",
+      "text": "¡Abran paso!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_jabali_carga.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_mapache_guino",
+      "type": "emote",
+      "category": "emote",
+      "name": "Jugada secreta",
+      "description": "El Mapache Paracaidista guiña un ojo: tiene un plan... o eso cree.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "😉",
+      "character": "mapache_paracaidista",
+      "emoteCategory": "burla",
+      "text": "Jugada secreta",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_mapache_guino.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 40
+      },
+      "gemPrice": 40,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_voltia_entrenadora",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Esa no era la jugada!",
+      "description": "La Profesora Voltia, entrenadora furiosa, golpea su carpeta... ¡y le sale humo del pelo!",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_wins_50"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "😤",
+      "character": "profesora_voltia",
+      "emoteCategory": "enfado",
+      "text": "¡Esa no era la jugada!",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_voltia_entrenadora.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_gato_sorpresa",
+      "type": "emote",
+      "category": "emote",
+      "name": "¿Dónde está el balón?",
+      "description": "El Gato Cuántico se queda pasmado: ¡el balón está en dos sitios a la vez!",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🙀",
+      "character": "gato_cuantico",
+      "emoteCategory": "sorpresa",
+      "text": "¿Dónde está el balón?",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_gato_sorpresa.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_caracol_turbo",
+      "type": "emote",
+      "category": "emote",
+      "name": "Modo turbo",
+      "description": "El Caracol Babosín cree que va rapidísimo. Spoiler: no.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐌",
+      "character": "caracol_babosin",
+      "emoteCategory": "burla",
+      "text": "Modo turbo",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_caracol_turbo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_abejas_animadoras",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Dame una A!",
+      "description": "Las Abejas Zumbonas animan con pompones en el aire.",
+      "rarity": "special",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 250
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🐝",
+      "character": "abejas_zumbonas",
+      "emoteCategory": "alegria",
+      "text": "¡Dame una A!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_abejas_animadoras.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_yeti_congelado",
+      "type": "emote",
+      "category": "emote",
+      "name": "Me quedé helado",
+      "description": "El Yeti de las Nieves se queda congelado de la sorpresa... literalmente.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🥶",
+      "character": "yeti_nieves",
+      "emoteCategory": "sorpresa",
+      "text": "Me quedé helado",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_yeti_congelado.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_cabras_salto",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Salto de la victoria!",
+      "description": "Las Cabras Saltarrocas saltan la línea de gol con estilo.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐐",
+      "character": "cabras_saltarrocas",
+      "emoteCategory": "alegria",
+      "text": "¡Salto de la victoria!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_cabras_salto.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_pollitos_quema",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Quema, quema!",
+      "description": "Los Pollitos de Fuego se pasan el balón... ¡porque está ardiendo!",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🔥",
+      "character": "pollitos_fuego",
+      "emoteCategory": "especiales",
+      "text": "¡Quema, quema!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_pollitos_quema.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_fantasmitas_risa",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Jijiji!",
+      "description": "Los Fantasmitas se ríen tanto que se vuelven transparentes.",
+      "rarity": "common",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "👻",
+      "character": "fantasmitas",
+      "emoteCategory": "burla",
+      "text": "¡Jijiji!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_fantasmitas_risa.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 20
+      },
+      "gemPrice": 20,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_espantapajaros_palomitas",
+      "type": "emote",
+      "category": "emote",
+      "name": "Esto se pone bueno",
+      "description": "El Espantapájaros Guardián mira el partido comiendo palomitas.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "🍿",
+      "character": "espantapajaros_guardian",
+      "emoteCategory": "especiales",
+      "text": "Esto se pone bueno",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_espantapajaros_palomitas.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 40
+      },
+      "gemPrice": 40,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_coco_casco",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Clonc!",
+      "description": "El Coco Guerrero choca cascos con un amigo y ve estrellitas.",
+      "rarity": "epic",
+      "source": "tdMission",
+      "unlock": {
+        "type": "tdMission",
+        "value": "td_m_weekly_touchdowns_25"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "💫",
+      "character": "coco_guerrero",
+      "emoteCategory": "especiales",
+      "text": "¡Clonc!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_coco_casco.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_dragoncito_siesta",
+      "type": "emote",
+      "category": "emote",
+      "name": "Descanso del medio tiempo",
+      "description": "El Dragoncito Brasa se echa una siesta abrazado al balón.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "😴",
+      "character": "dragoncito_brasa",
+      "emoteCategory": "especiales",
+      "text": "Descanso del medio tiempo",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_dragoncito_siesta.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_halcon_prismaticos",
+      "type": "emote",
+      "category": "emote",
+      "name": "Te estoy vigilando",
+      "description": "El Halcón Celeste espía la jugada del rival con sus prismáticos.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🔭",
+      "character": "halcon_celeste",
+      "emoteCategory": "burla",
+      "text": "Te estoy vigilando",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_halcon_prismaticos.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_champinon_tiempo",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Tiempo muerto!",
+      "description": "El Champiñón Trampa pide tiempo muerto haciendo una T con las manos.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 50
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "✋",
+      "character": "champinon_trampa",
+      "emoteCategory": "competitivas",
+      "text": "¡Tiempo muerto!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_champinon_tiempo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_oso_abrazo",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Abrazo de oso!",
+      "description": "El Oso Polar Placador da un abrazo tan fuerte que el balón sale disparado.",
+      "rarity": "epic",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "🤗",
+      "character": "oso_polar",
+      "emoteCategory": "alegria",
+      "text": "¡Abrazo de oso!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_oso_abrazo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "price": {
+        "gems": 70
+      },
+      "gemPrice": 70,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_emote_rey_touchdown",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Touchdown real!",
+      "description": "El Rey Tabulón alza el balón dorado y su bigote se eriza de emoción.",
+      "rarity": "legendary",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1500
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "👑",
+      "character": "rey",
+      "emoteCategory": "alegria",
+      "text": "¡Touchdown real!",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/td_emote_rey_touchdown.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_gigante_clavada",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Clavada del Gigante",
+      "description": "El Gigante Bonachón clava el balón y todo el podio tiembla.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 200
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🏈",
+      "character": "gigante_bonachon",
+      "data": {
+        "animation": "td_celeb_gigante_clavada",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Entra caminando desde la izquierda (pose A).",
+          "Alterna A/B 3 veces cada 400 ms; en cada B la pantalla tiembla 2 px y salta polvo.",
+          "Termina en A con fx_confetti."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_gigante_clavada_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_gigante_clavada_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_gigante_clavada_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_duendes_conga",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Conga de Duendes",
+      "description": "Una fila de duendes baila la conga alrededor de tu avatar.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "💃",
+      "character": "duendes_saltarines",
+      "data": {
+        "animation": "td_celeb_duendes_conga",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "6 duendes (sprites A/B, escala 0.5-0.6) entran en fila desde la derecha.",
+          "Dan una vuelta en elipse alrededor del avatar alternando A/B a 120 bpm.",
+          "Se detienen en semicírculo y saludan; notas musicales en canvas."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_duendes_conga_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_duendes_conga_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_duendes_conga_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_oso_hielo",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Patinaje del Oso Polar",
+      "description": "El Oso Polar Placador celebra patinando sobre hielo.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐻",
+      "character": "oso_polar",
+      "data": {
+        "animation": "td_celeb_oso_hielo",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_snowflake"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Se forma una placa de hielo bajo el avatar.",
+          "El oso cruza patinando (A) y gira en el centro (B) 2 veces dejando fx_snowflake.",
+          "Saluda en A."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_oso_hielo_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_oso_hielo_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_oso_hielo_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_abejas_porras",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Porras de las Abejas",
+      "description": "Las Abejas Zumbonas montan una coreografía con pompones.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 450
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🐝",
+      "character": "abejas_zumbonas",
+      "data": {
+        "animation": "td_celeb_abejas_porras",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_sparkle"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "4 abejas vuelan en zigzag desde arriba.",
+          "Forman una pirámide sobre el avatar alternando A/B en sincronía cada 300 ms.",
+          "Se dispersan dejando corazones y fx_sparkle."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_abejas_porras_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_abejas_porras_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_abejas_porras_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_salamandra_volcan",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Fiesta del Volcán",
+      "description": "La Salamandra Chispa baila mientras un volcancito hace erupción de confeti.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🌋",
+      "character": "salamandra_chispa",
+      "data": {
+        "animation": "td_celeb_salamandra_volcan",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_ember"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Un volcancito surge detrás del avatar.",
+          "La salamandra alterna A/B mientras el volcán lanza confeti naranja y fx_ember.",
+          "Final con estallido de brasas."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_salamandra_volcan_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_salamandra_volcan_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_salamandra_volcan_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_robot_arbitro",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "¡Touchdown confirmado!",
+      "description": "El Robot Calculín, de árbitro, levanta los brazos: ¡anotación válida!",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "🤖",
+      "character": "robot_calculin",
+      "data": {
+        "animation": "td_celeb_robot_arbitro",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_spark"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "El robot entra rodando sobre su base.",
+          "Alterna B (pitido) y A (brazos arriba) 3 veces con destellos de su antena.",
+          "Termina en A con fx_spark."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_robot_arbitro_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_robot_arbitro_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_robot_arbitro_a.webp",
+      "price": {
+        "gems": 60
+      },
+      "gemPrice": 60,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_pinguinos_ola",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "La Ola Pingüina",
+      "description": "Los Pingüinos Patinadores hacen la ola en la grada.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🐧",
+      "character": "pinguinos_patinadores",
+      "data": {
+        "animation": "td_celeb_pinguinos_ola",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "8 pingüinos aparecen en fila bajo el avatar.",
+          "Hacen la ola: cada uno pasa de A a B con 80 ms de retraso, 3 vueltas.",
+          "Lanzan bufandas (confeti rojo)."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_pinguinos_ola_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_pinguinos_ola_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_pinguinos_ola_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_mecha_neon",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Desfile de Neón",
+      "description": "El Mecha Calculadora se transforma y lanza luces de neón.",
+      "rarity": "legendary",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1800
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🚀",
+      "character": "mecha_calculadora",
+      "data": {
+        "animation": "td_celeb_mecha_neon",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_spark",
+          "fx_gear"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Entra derrapando (A) con estela de neón.",
+          "Se transforma con flash (B) y lanza 2 rayos de luz en abanico.",
+          "Fuegos de píxeles de neón alrededor del avatar."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_mecha_neon_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_mecha_neon_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_mecha_neon_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_yeti_angel",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "El Ángel de Nieve del Yeti",
+      "description": "El Yeti se tira en la nieve para hacer un ángel... ¡gigante!",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_glacial_wins_25"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "❄️",
+      "character": "yeti_nieves",
+      "data": {
+        "animation": "td_celeb_yeti_angel",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_snowflake"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Nieve cae; el yeti entra dando saltos (A).",
+          "Se tira hacia atrás (B) y bate brazos 3 veces lanzando nieve (fx_snowflake).",
+          "Se levanta en A con una aurora breve."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_yeti_angel_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_yeti_angel_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_yeti_angel_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_celeb_rey_balon_oro",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "El Rey y el Balón de Oro",
+      "description": "El Rey Tabulón levanta el Balón de Oro mientras llueven monedas.",
+      "rarity": "mythic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 3000
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "👑",
+      "character": "rey",
+      "data": {
+        "animation": "td_celeb_rey_balon_oro",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_coin",
+          "fx_sparkle"
+        ],
+        "sound": "victory",
+        "screen": "touchdownResults"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Un pedestal dorado sube bajo el avatar.",
+          "El rey salta encima (A) y alterna A/B 3 veces; lluvia de monedas fx_coin.",
+          "Final con haz de luz dorado y fx_sparkle."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_rey_balon_oro_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/td_celeb_rey_balon_oro_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/td_celeb_rey_balon_oro_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_canon_confeti",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Cañón de Confeti",
+      "description": "¡PUM! Dos cañones disparan confeti de colores en la zona de anotación.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 0
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🎊",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_canon_confeti",
+        "durationMs": 2200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_canon_confeti.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_canon_confeti_confite.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2200,
+        "steps": [
+          "0-300 ms: dos cañones aparecen a los lados de la zona (escala 0→1).",
+          "300-1400 ms: disparan 60 confetis (fx_confetti + td_score_canon_confeti_confite) en abanico.",
+          "1400-2200 ms: el confeti cae y se desvanece."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_canon_confeti.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_canon_confeti_confite.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_canon_confeti.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_fuegos",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Fuegos Artificiales",
+      "description": "Una explosión de fuegos artificiales ilumina el cielo del estadio.",
+      "rarity": "common",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🎆",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_fuegos",
+        "durationMs": 2200,
+        "uses": [
+          "fx_star",
+          "fx_spark"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_fuegos.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_fuegos_chispa.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2200,
+        "steps": [
+          "0-400 ms: un cohete sube desde la línea dejando estela.",
+          "400-1600 ms: estalla 2 veces (sprite principal escala 0.4→1.3 con fade) con 30 chispas.",
+          "1600-2200 ms: chispas caen con gravedad suave."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_fuegos.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_fuegos_chispa.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_fuegos.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_balon_oro",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Explosión de Balón de Oro",
+      "description": "Un balón gigante de oro aparece y explota en monedas brillantes.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🏈",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_balon_oro",
+        "durationMs": 2400,
+        "uses": [
+          "fx_coin",
+          "fx_sparkle"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_balon_oro.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_balon_oro_moneda.webp",
+          "assets/touchdown/score_fx/td_score_balon_oro_destello.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2400,
+        "steps": [
+          "0-500 ms: el balón dorado cae y rebota en la línea (squash & stretch).",
+          "500-1300 ms: se agrieta con rayos de luz (sprite principal).",
+          "1300-2400 ms: explota en 24 monedas y destellos; flash dorado suave."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_balon_oro.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_balon_oro_moneda.webp",
+          "size": "128x128",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_balon_oro_destello.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_balon_oro.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_rayo",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Rayo del Touchdown",
+      "description": "¡Un rayo cae justo donde anotaste! (Solo es un efecto, no hace daño.)",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 500
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "⚡",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_rayo",
+        "durationMs": 1800,
+        "uses": [
+          "fx_lightning",
+          "fx_spark"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_rayo.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_rayo_chispa.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 1800,
+        "steps": [
+          "0-200 ms: el campo se oscurece levemente.",
+          "200-700 ms: cae el rayo sobre el punto de anotación con flash.",
+          "700-1800 ms: anillo de impacto y chispas (fx_lightning, fx_spark)."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_rayo.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_rayo_chispa.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_rayo.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_nieve",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Explosión de Nieve",
+      "description": "Una bola de nieve gigante estalla en copos brillantes.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "❄️",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_nieve",
+        "durationMs": 2200,
+        "uses": [
+          "fx_snowflake"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_nieve.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_nieve_copo.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2200,
+        "steps": [
+          "0-400 ms: bola de nieve cae y se aplasta.",
+          "400-1500 ms: estalla en 40 copos (fx_snowflake).",
+          "1500-2200 ms: nieve flotando que se desvanece."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_nieve.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_nieve_copo.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_nieve.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_geiser_lava",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Géiser de Lava",
+      "description": "Un géiser de lava (de mentira) sale del suelo y lanza chispas.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 900
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🌋",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_geiser_lava",
+        "durationMs": 2400,
+        "uses": [
+          "fx_ember"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_geiser_lava.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_geiser_lava_brasa.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2400,
+        "steps": [
+          "0-400 ms: el suelo se agrieta en naranja.",
+          "400-1500 ms: el géiser sube (escala vertical 0→1) y lanza 20 brasas (fx_ember).",
+          "1500-2400 ms: baja y quedan brasas flotando."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_geiser_lava.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_geiser_lava_brasa.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_geiser_lava.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_pixeles",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Píxeles de Neón",
+      "description": "La anotación se convierte en una lluvia de píxeles de neón, como en un videojuego retro.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "👾",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_pixeles",
+        "durationMs": 2000,
+        "uses": [],
+        "hero": "assets/touchdown/score_fx/td_score_pixeles.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_pixeles_pixel.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2000,
+        "steps": [
+          "0-300 ms: destello cuadrado.",
+          "300-1400 ms: estallido de 48 píxeles que salen en cuadrícula.",
+          "1400-2000 ms: los píxeles parpadean y desaparecen."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_pixeles.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_pixeles_pixel.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_pixeles.webp",
+      "price": {
+        "gems": 55
+      },
+      "gemPrice": 55,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_lluvia_estrellas",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Lluvia de Estrellas",
+      "description": "Caen estrellas brillantes sobre la zona de anotación.",
+      "rarity": "special",
+      "source": "tdMission",
+      "unlock": {
+        "type": "tdMission",
+        "value": "td_m_daily_touchdowns_3"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🌟",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_lluvia_estrellas",
+        "durationMs": 2400,
+        "uses": [
+          "fx_star"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_lluvia_estrellas.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_lluvia_estrellas_estrella.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2400,
+        "steps": [
+          "0-1800 ms: 20 estrellas caen en diagonal sobre la zona y rebotan una vez.",
+          "1800-2400 ms: brillan y se desvanecen."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_lluvia_estrellas.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_lluvia_estrellas_estrella.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_lluvia_estrellas.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_trompeteros",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Fanfarria Real",
+      "description": "Dos trompeteros reales aparecen y tocan la fanfarria del touchdown.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_touchdowns_100"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🎺",
+      "character": "trompetero_real",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_trompeteros",
+        "durationMs": 2800,
+        "uses": [],
+        "hero": "assets/touchdown/score_fx/td_score_trompeteros.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_trompeteros_nota.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 2800,
+        "steps": [
+          "0-400 ms: dos trompeteros (sprite principal, uno espejado) saltan a los lados de la zona.",
+          "400-2000 ms: tocan (inclinación ±6°) y salen 16 notas doradas.",
+          "2000-2800 ms: saludan y salen con fade."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_trompeteros.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_trompeteros_nota.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_trompeteros.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_score_dragon",
+      "type": "tdScoreEffect",
+      "category": "tdScoreEffect",
+      "name": "Vuelo del Dragón",
+      "description": "Un dragón cruza el estadio volando y deja una estela de fuego dorado.",
+      "rarity": "mythic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 2500
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🐉",
+      "character": "reina_dragona",
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "td_score_dragon",
+        "durationMs": 3000,
+        "uses": [
+          "fx_golden_flame"
+        ],
+        "hero": "assets/touchdown/score_fx/td_score_dragon.webp",
+        "particleSprites": [
+          "assets/touchdown/score_fx/td_score_dragon_llama.webp",
+          "assets/touchdown/score_fx/td_score_dragon_pluma_fuego.webp"
+        ],
+        "reducedMotion": "hero"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 3000,
+        "steps": [
+          "0-300 ms: sombra grande cruza el campo.",
+          "300-2200 ms: el dragón (sprite principal) cruza de izquierda a derecha sobre la zona de anotación con aleteo (escala Y 0.9/1.1).",
+          "Deja una estela de llamas doradas (td_score_dragon_llama, fx_golden_flame).",
+          "2200-3000 ms: estallido de chispas doradas en la línea."
+        ],
+        "reducedMotion": "Solo el sprite principal con fade de 600 ms, sin partículas ni sacudida de cámara."
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/score_fx/td_score_dragon.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_dragon_llama.webp",
+          "size": "128x128",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/score_fx/td_score_dragon_pluma_fuego.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/score_fx/td_score_dragon.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_cesped_ajedrez",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Césped de Ajedrez",
+      "description": "Un césped cortado en cuadros como un tablero gigante.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🟩",
+      "data": {
+        "slot": "turf",
+        "scope": "global",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_cesped_ajedrez.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_cesped_ajedrez.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_cesped_estrellas",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Césped Estrellado",
+      "description": "Estrellas cortadas en la hierba que brillan cuando anotas.",
+      "rarity": "epic",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "⭐",
+      "data": {
+        "slot": "turf",
+        "scope": "global",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_cesped_estrellas.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_cesped_estrellas.webp",
+      "price": {
+        "gems": 115
+      },
+      "gemPrice": 115,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_postes_dorados",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Postes Dorados",
+      "description": "Postes de gol de oro macizo en ambas zonas de anotación.",
+      "rarity": "epic",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 1100
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🥅",
+      "data": {
+        "slot": "goalposts",
+        "scope": "global",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_postes_dorados.webp",
+          "size": "512x256",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_postes_dorados.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_pancartas_reino",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Pancartas del Reino",
+      "description": "Pancartas reales con coronas y escudos (¡sin letras!) en las zonas de anotación.",
+      "rarity": "special",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "🚩",
+      "data": {
+        "slot": "endZoneBanner",
+        "scope": "td_estadio_real",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_pancartas_reino.webp",
+          "size": "720x135",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_pancartas_reino.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_mascota_dragoncito",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Mascota Dragoncito",
+      "description": "El Dragoncito Brasa salta en la banda y anima cada touchdown.",
+      "rarity": "legendary",
+      "source": "tdAchievement",
+      "unlock": {
+        "type": "tdAchievement",
+        "value": "td_ach_all_stadiums"
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🐉",
+      "data": {
+        "slot": "mascot",
+        "scope": "global",
+        "visualOnly": true,
+        "frames": [
+          "assets/touchdown/skins/td_skin_mascota_dragoncito_a.webp",
+          "assets/touchdown/skins/td_skin_mascota_dragoncito_b.webp"
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_mascota_dragoncito_a.webp",
+          "size": "256x256",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/skins/td_skin_mascota_dragoncito_b.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_mascota_dragoncito_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_banderas_colores",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Banderines Arcoíris",
+      "description": "Banderines de todos los colores en las esquinas del campo.",
+      "rarity": "common",
+      "source": "tdTrophyRoad",
+      "unlock": {
+        "type": "tdTrophyRoad",
+        "value": 300
+      },
+      "exclusive": true,
+      "mode": "touchdown",
+      "emoji": "🏳️",
+      "data": {
+        "slot": "flags",
+        "scope": "global",
+        "visualOnly": true,
+        "frames": [
+          "assets/touchdown/skins/td_skin_banderas_colores_a.webp",
+          "assets/touchdown/skins/td_skin_banderas_colores_b.webp"
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_banderas_colores_a.webp",
+          "size": "128x128",
+          "transparent": true
+        },
+        {
+          "path": "assets/touchdown/skins/td_skin_banderas_colores_b.webp",
+          "size": "128x128",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_banderas_colores_a.webp",
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_marcador_madera",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Marcador de Madera",
+      "description": "Un marcador rústico de madera para el Estadio Real.",
+      "rarity": "special",
+      "source": "shop",
+      "unlock": {
+        "type": "shop"
+      },
+      "mode": "touchdown",
+      "emoji": "🏁",
+      "data": {
+        "slot": "scoreboard",
+        "scope": "td_estadio_real",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_marcador_madera.webp",
+          "size": "512x256",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_marcador_madera.webp",
+      "price": {
+        "gems": 65
+      },
+      "gemPrice": 65,
+      "since": "3.0.0"
+    },
+    {
+      "id": "td_skin_marcador_holo",
+      "type": "tdStadiumSkin",
+      "category": "tdStadiumSkin",
+      "name": "Marcador Holográfico",
+      "description": "Un marcador holográfico flotante del Estadio Futurista.",
+      "rarity": "epic",
+      "source": "tdChest",
+      "unlock": {
+        "type": "tdChest"
+      },
+      "shopEligible": true,
+      "mode": "touchdown",
+      "emoji": "📺",
+      "data": {
+        "slot": "scoreboard",
+        "scope": "td_estadio_futurista",
+        "visualOnly": true
+      },
+      "art": [
+        {
+          "path": "assets/touchdown/skins/td_skin_marcador_holo.webp",
+          "size": "512x256",
+          "transparent": true
+        }
+      ],
+      "image": "assets/touchdown/skins/td_skin_marcador_holo.webp",
+      "since": "3.0.0"
+    }
+  ]
+}

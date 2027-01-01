@@ -1,0 +1,9 @@
+@@ -34,3 +34,2 @@
+ import events from './events.js';
+-import account from './account.js';
+ import draft from './draft.js';
+@@ -43,3 +42,3 @@
+   missions, achievements, profile, customize, training, mathChallenge, mathStats, daily, settings, teacher, trophyRoad, competitive,
+-  touchdown, touchdownBattle, touchdownResults, online, onlineBattle, clan, clanWarDecks, onlineRoad, events, account, draft, onlineLeague, duoBattle, duoRoad,
++  touchdown, touchdownBattle, touchdownResults, online, onlineBattle, clan, clanWarDecks, onlineRoad, events, draft, onlineLeague, duoBattle, duoRoad,
+ ].map((s) => [s.id, s]));

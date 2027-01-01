@@ -1,0 +1,549 @@
+{
+  "version": "1.1.0",
+  "category": "profileBackground",
+  "_doc": "Cosméticos «profileBackground» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "bg_castillo_llamas",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Castillo en Llamas",
+      "description": "Un castillo rodeado de llamas mágicas que no queman.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #ff6d00)",
+      "image": "assets/cosmetics/backgrounds/bg_castillo_llamas.webp",
+      "data": {
+        "accent": "#ff6d00"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_ember",
+        "count": 18,
+        "rise": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_castillo_llamas.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_reino_helado",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Reino Helado",
+      "description": "Montañas nevadas y auroras de colores.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #4fc3f7)",
+      "image": "assets/cosmetics/backgrounds/bg_reino_helado.webp",
+      "data": {
+        "accent": "#4fc3f7"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_snowflake",
+        "count": 20,
+        "fall": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_reino_helado.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_bosque_encantado",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Bosque Encantado",
+      "description": "Árboles gigantes, setas luminosas y luciérnagas.",
+      "rarity": "common",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #66bb6a)",
+      "image": "assets/cosmetics/backgrounds/bg_bosque_encantado.webp",
+      "data": {
+        "accent": "#66bb6a"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_firefly",
+        "count": 14,
+        "drift": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_bosque_encantado.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_espacio_exterior",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Espacio Exterior",
+      "description": "Planetas, cometas y galaxias lejanas.",
+      "rarity": "epic",
+      "source": "shop",
+      "css": "linear-gradient(180deg, #1b1f4a, #7c4dff)",
+      "image": "assets/cosmetics/backgrounds/bg_espacio_exterior.webp",
+      "data": {
+        "accent": "#7c4dff"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_star",
+        "count": 12,
+        "twinkle": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_espacio_exterior.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 90,
+      "price": {
+        "gems": 90
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_ciudad_futurista",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Ciudad Futurista",
+      "description": "Rascacielos de cristal y coches voladores.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #00e5ff)",
+      "image": "assets/cosmetics/backgrounds/bg_ciudad_futurista.webp",
+      "data": {
+        "accent": "#00e5ff"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_ciudad_futurista.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_volcan",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Volcán Ardiente",
+      "description": "Un volcán gigante en plena erupción de chispas.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #ff5722)",
+      "image": "assets/cosmetics/backgrounds/bg_volcan.webp",
+      "data": {
+        "accent": "#ff5722"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_ember",
+        "count": 14,
+        "rise": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_volcan.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_templo_celestial",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Templo Celestial",
+      "description": "Un templo de mármol flotando sobre las nubes.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #ffd54f)",
+      "image": "assets/cosmetics/backgrounds/bg_templo_celestial.webp",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_templo_celestial.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_oceano_profundo",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Océano Profundo",
+      "description": "Corales, medusas brillantes y tesoros hundidos.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #00838f)",
+      "image": "assets/cosmetics/backgrounds/bg_oceano_profundo.webp",
+      "data": {
+        "accent": "#00838f"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_bubble",
+        "count": 12,
+        "rise": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_oceano_profundo.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_reino_sombras",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Reino de las Sombras",
+      "description": "Una luna enorme, farolillos y calabazas sonrientes.",
+      "rarity": "special",
+      "source": "shop",
+      "css": "linear-gradient(180deg, #1b1f4a, #7c4dff)",
+      "image": "assets/cosmetics/backgrounds/bg_reino_sombras.webp",
+      "data": {
+        "accent": "#7c4dff"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_reino_sombras.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 50,
+      "price": {
+        "gems": 50
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_palacio_real",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Palacio Real",
+      "description": "El gran salón del trono con alfombra roja.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #ffd54f)",
+      "image": "assets/cosmetics/backgrounds/bg_palacio_real.webp",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_palacio_real.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_reino_cristal",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Reino de Cristal",
+      "description": "Todo está hecho de cristales de colores.",
+      "rarity": "legendary",
+      "source": "shop",
+      "css": "linear-gradient(180deg, #1b1f4a, #e1bee7)",
+      "image": "assets/cosmetics/backgrounds/bg_reino_cristal.webp",
+      "data": {
+        "accent": "#e1bee7"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_sparkle",
+        "count": 10,
+        "twinkle": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_reino_cristal.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 160,
+      "price": {
+        "gems": 160
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_biblioteca_magica",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Biblioteca Mágica",
+      "description": "Libros que vuelan y escaleras infinitas.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #8d6e63)",
+      "image": "assets/cosmetics/backgrounds/bg_biblioteca_magica.webp",
+      "data": {
+        "accent": "#8d6e63"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_biblioteca_magica.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_arena_campeones",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Arena de Campeones",
+      "description": "El estadio donde se coronan los mejores. ¡Exclusivo!",
+      "rarity": "special",
+      "source": "trophyRoad",
+      "css": "linear-gradient(180deg, #1b1f4a, #ffca28)",
+      "image": "assets/cosmetics/backgrounds/bg_arena_campeones.webp",
+      "data": {
+        "accent": "#ffca28"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_arena_campeones.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_reino_dragones",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Reino de los Dragones",
+      "description": "Montañas donde los dragones hacen sus nidos.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(180deg, #1b1f4a, #ff7043)",
+      "image": "assets/cosmetics/backgrounds/bg_reino_dragones.webp",
+      "data": {
+        "accent": "#ff7043"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_reino_dragones.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_dimension_portales",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Dimensión de Portales",
+      "description": "Portales que llevan a mil mundos distintos. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "css": "linear-gradient(180deg, #1b1f4a, #00e5ff)",
+      "image": "assets/cosmetics/backgrounds/bg_dimension_portales.webp",
+      "data": {
+        "accent": "#00e5ff"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_sparkle",
+        "count": 10,
+        "swirl": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_dimension_portales.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 5000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_festival_reinos",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Festival de los Reinos",
+      "description": "Banderas de todos los reinos, farolillos y fuegos artificiales.",
+      "rarity": "epic",
+      "source": "event",
+      "css": "linear-gradient(180deg, #1b1f4a, #ff4081)",
+      "image": "assets/cosmetics/backgrounds/bg_festival_reinos.webp",
+      "data": {
+        "accent": "#ff4081"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_spark",
+        "count": 10,
+        "burst": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_festival_reinos.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "event",
+        "value": "festival_reinos"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "bg_salon_leyendas",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Salón de las Leyendas",
+      "description": "Solo quienes llegan a 10.000 trofeos entran aquí. ¡Mítico!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "css": "linear-gradient(180deg, #1b1f4a, #e040fb)",
+      "image": "assets/cosmetics/backgrounds/bg_salon_leyendas.webp",
+      "data": {
+        "accent": "#e040fb"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_star",
+        "count": 16,
+        "twinkle": true,
+        "lightRays": true,
+        "notes": "Capa de partículas CSS/canvas sobre la imagen; desactivada con reducedMotion."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/bg_salon_leyendas.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 10000
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

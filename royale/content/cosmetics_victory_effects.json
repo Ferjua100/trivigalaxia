@@ -1,0 +1,669 @@
+{
+  "version": "1.1.0",
+  "category": "victoryEffect",
+  "_doc": "Cosméticos «victoryEffect» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "victory_fuegos_artificiales",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Gran Traca de Fuegos Artificiales",
+      "description": "¡Cohetes de colores estallan sobre la arena!",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🎆",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_fuegos_artificiales",
+        "durationMs": 3500,
+        "uses": [
+          "fx_spark",
+          "fx_star"
+        ]
+      },
+      "animation": {
+        "durationMs": 3500,
+        "renderer": "canvas",
+        "steps": [
+          "0-3000 ms: cada 300 ms sube un cohete (trazo de 4 px, estela de fx_spark) desde el borde inferior a una altura aleatoria del 20-45 % de la pantalla.",
+          "Al llegar: explosión radial de 40 partículas (fx_spark tintadas con 1 de 5 colores), velocidad 180-260 px/s, gravedad 120 px/s², fade en 1.1 s; 1 de cada 3 explosiones suelta 6 fx_star.",
+          "Sonido 'explosion' suave por explosión (máx. 4 simultáneos)."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_fuegos_artificiales_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_lluvia_monedas",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Lluvia de Monedas",
+      "description": "¡Llueven monedas de oro tintineantes!",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "💰",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_lluvia_monedas",
+        "durationMs": 3000,
+        "uses": [
+          "fx_coin"
+        ]
+      },
+      "animation": {
+        "durationMs": 3000,
+        "renderer": "canvas",
+        "steps": [
+          "Spawn de 70 fx_coin durante 2 s en X aleatoria sobre el borde superior, tamaño 22-38 px.",
+          "Caída con gravedad 600 px/s² y rotación 'flip' (scaleX = cos(t·8)) para simular giro de moneda.",
+          "Rebotan una vez en el 85 % de la altura (coef. 0.35) y desaparecen con fade; 'ting' cada 5 monedas."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_lluvia_monedas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_dragon_vuelo",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Vuelo del Dragón",
+      "description": "Un dragón enorme cruza la arena echando fuego de colores.",
+      "rarity": "mythic",
+      "source": "chest",
+      "emoji": "🐉",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_dragon_vuelo",
+        "durationMs": 4000,
+        "uses": [
+          "fx_ember"
+        ]
+      },
+      "animation": {
+        "durationMs": 4000,
+        "renderer": "canvas",
+        "steps": [
+          "Sombra elíptica cruza el suelo 300 ms antes del dragón.",
+          "Sprite alterna a/b cada 180 ms (aleteo) y recorre una curva Bézier de izquierda a derecha (x: -40 % → 140 %, y: 55 % → 25 %) en 2.6 s con escala 0.8→1.2.",
+          "Desde la boca: chorro de 12 fx_ember por 100 ms tintados en arcoíris; al final, 30 fx_star caen donde pasó.",
+          "Sonido 'roar' al entrar."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_dragon_vuelo_a.webp",
+          "size": "768x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/victory_effects/victory_dragon_vuelo_b.webp",
+          "size": "768x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_supernova",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Supernova de Estrellas",
+      "description": "Una estrella gigante explota en mil estrellitas.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🌟",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_supernova",
+        "durationMs": 3000,
+        "uses": [
+          "fx_star",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 3000,
+        "renderer": "canvas",
+        "steps": [
+          "0-500 ms: estrella central fx_star crece de 0 a 160 px con brillo radial y vibración ±3 px.",
+          "500 ms: flash blanco 120 ms (opacidad 0.6) y anillo expansivo (stroke 6 px) hasta 120 % del ancho.",
+          "Explosión de 80 fx_star/fx_sparkle en espiral (velocidad angular 2 rad/s), fade a 2.5 s."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_supernova_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_lluvia_gemas",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Lluvia de Gemas",
+      "description": "Gemas de todos los colores caen brillando.",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "💎",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_lluvia_gemas",
+        "durationMs": 3000,
+        "uses": [
+          "fx_gem",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 3000,
+        "renderer": "canvas",
+        "steps": [
+          "60 fx_gem con hue-rotate aleatorio (0, 60, 120, 200, 280°) caen balanceándose (sin(t·3)·20 px).",
+          "Cada gema emite 1 fx_sparkle al tocar el 80 % de la altura y se desvanece."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_lluvia_gemas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "gemPrice": 100,
+      "price": {
+        "gems": 100
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_rayos",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Tormenta de Rayos",
+      "description": "¡Rayos eléctricos caen sobre la torre del rival!",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "⚡",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_rayos",
+        "durationMs": 2800,
+        "uses": [
+          "fx_lightning",
+          "fx_spark"
+        ]
+      },
+      "animation": {
+        "durationMs": 2800,
+        "renderer": "canvas",
+        "steps": [
+          "Oscurece la pantalla al 35 % durante 200 ms.",
+          "6 rayos fx_lightning (escala vertical 1-1.6, flip aleatorio) caen en 1.8 s sobre posiciones cercanas a la torre del rey enemiga; cada uno: flash 80 ms + 14 fx_spark radiales.",
+          "Temblor de cámara 4 px 150 ms por rayo (desactivado con reducedMotion)."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_rayos_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_petalos",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Tormenta de Pétalos",
+      "description": "Un remolino de pétalos de cerezo llena la arena.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🌸",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_petalos",
+        "durationMs": 3500,
+        "uses": [
+          "fx_petal"
+        ]
+      },
+      "animation": {
+        "durationMs": 3500,
+        "renderer": "canvas",
+        "steps": [
+          "120 fx_petal entran desde la izquierda con viento (vx 120-220 px/s), ondulación vertical y rotación 3D falsa (scaleY = |sin|).",
+          "A los 1.5 s forman un remolino alrededor del centro (radio 30 % ancho) durante 1 s y salen por la derecha."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_petalos_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_llamas_doradas",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Llamas Doradas",
+      "description": "Llamas de oro rodean tu victoria.",
+      "rarity": "legendary",
+      "source": "shop",
+      "emoji": "🔥",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_llamas_doradas",
+        "durationMs": 3200,
+        "uses": [
+          "fx_golden_flame",
+          "fx_ember"
+        ]
+      },
+      "animation": {
+        "durationMs": 3200,
+        "renderer": "canvas",
+        "steps": [
+          "Un anillo de 24 fx_golden_flame nace en el borde inferior y sube como un muro de llamas (escala 0→1, oscilación de altura 10 %).",
+          "Embers fx_ember suben continuamente (30/s). A los 2.4 s las llamas se convierten en chispas y se apagan."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_llamas_doradas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "gemPrice": 175,
+      "price": {
+        "gems": 175
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_portal",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Portal Dimensional",
+      "description": "Se abre un portal mágico y absorbe el campo de batalla. ¡Mítico y exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "🌀",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_portal",
+        "durationMs": 4200,
+        "uses": [
+          "fx_sparkle",
+          "fx_star"
+        ]
+      },
+      "animation": {
+        "durationMs": 4200,
+        "renderer": "canvas",
+        "steps": [
+          "0-600 ms: el portal aparece en el centro con escala 0→1 y rotación continua (90°/s); contra-rotación de una copia al 60 % de opacidad.",
+          "600-2600 ms: las partículas (fx_sparkle/fx_star, 60) y una captura del campo se deforman en espiral hacia el centro (vórtice: radio·(1-t), ángulo + t·6).",
+          "2600-3200 ms: flash blanco; el portal se cierra (escala 1→0) y deja caer 20 fx_star.",
+          "Con reducedMotion: solo aparición del portal y fade."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_portal_ring.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 8000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_lluvia_cartas",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Lluvia de Cartas",
+      "description": "Cartas mágicas caen girando como hojas.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🃏",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_lluvia_cartas",
+        "durationMs": 3200,
+        "uses": [
+          "fx_card_back"
+        ]
+      },
+      "animation": {
+        "durationMs": 3200,
+        "renderer": "canvas",
+        "steps": [
+          "40 cartas (fx_card_back, 30 % de ellas muestran el arte de cartas del mazo del jugador) caen girando en 3D falso (scaleX = cos(t·4)).",
+          "Caen con balanceo de hoja y se apilan desordenadas al fondo antes del fade."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_lluvia_cartas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_explosion_cristales",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Explosión de Cristales",
+      "description": "La torre rival estalla en cristales brillantes.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "💠",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_explosion_cristales",
+        "durationMs": 2800,
+        "uses": [
+          "fx_crystal",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 2800,
+        "renderer": "canvas",
+        "steps": [
+          "Sobre la torre del rey enemiga: 50 fx_crystal salen disparados en abanico (vel. 300-500 px/s), rotando, con gravedad 500 px/s².",
+          "Al caer rebotan una vez y estallan en 2 fx_sparkle. Sonido 'cristal'."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_explosion_cristales_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_corona_gigante",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Corona Gigante",
+      "description": "Una corona enorme baja del cielo sobre tu torre. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "👑",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_corona_gigante",
+        "durationMs": 3600,
+        "uses": [
+          "fx_star",
+          "fx_sparkle"
+        ]
+      },
+      "animation": {
+        "durationMs": 3600,
+        "renderer": "canvas",
+        "steps": [
+          "Rayos de luz (8 conos amarillos girando lento) aparecen sobre la torre del rey del jugador.",
+          "La corona desciende desde fuera de pantalla (easeOutBack, 1.4 s) y se posa sobre la torre del rey; rebote 2 veces (escala 1.08/1.0).",
+          "Al posarse: anillo de 30 fx_star y destellos fx_sparkle durante 1 s. Sonido 'coronación'."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_corona_gigante.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 3000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "victory_burbujas",
+      "type": "victoryEffect",
+      "category": "victoryEffect",
+      "name": "Burbujas Arcoíris",
+      "description": "Burbujas de jabón de colores flotan hacia el cielo.",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "🎈",
+      "animated": true,
+      "data": {
+        "renderer": "canvas",
+        "fxModule": "victory_burbujas",
+        "durationMs": 3000,
+        "uses": [
+          "fx_bubble"
+        ]
+      },
+      "animation": {
+        "durationMs": 3000,
+        "renderer": "canvas",
+        "steps": [
+          "50 fx_bubble suben desde abajo con balanceo, tamaños 20-70 px, hue-rotate lento.",
+          "Al llegar al 15 % superior explotan (escala 1.3 + fade 150 ms)."
+        ],
+        "where": "Batalla: al caer la última torre/fin de la partida ganada, a pantalla completa sobre la arena; se repite en pequeño en la pantalla de resultados."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_burbujas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ],
+  "fxLibrary": [
+    {
+      "id": "fx_ember",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_ember.webp"
+    },
+    {
+      "id": "fx_spark",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_spark.webp"
+    },
+    {
+      "id": "fx_star",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_star.webp"
+    },
+    {
+      "id": "fx_sparkle",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_sparkle.webp"
+    },
+    {
+      "id": "fx_feather",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_feather.webp"
+    },
+    {
+      "id": "fx_gear",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_gear.webp"
+    },
+    {
+      "id": "fx_snowflake",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_snowflake.webp"
+    },
+    {
+      "id": "fx_bubble",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_bubble.webp"
+    },
+    {
+      "id": "fx_wisp",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_wisp.webp"
+    },
+    {
+      "id": "fx_golden_flame",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_golden_flame.webp"
+    },
+    {
+      "id": "fx_coin",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_coin.webp"
+    },
+    {
+      "id": "fx_gem",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_gem.webp"
+    },
+    {
+      "id": "fx_petal",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_petal.webp"
+    },
+    {
+      "id": "fx_crystal",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_crystal.webp"
+    },
+    {
+      "id": "fx_card_back",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_card_back.webp"
+    },
+    {
+      "id": "fx_lightning",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_lightning.webp"
+    },
+    {
+      "id": "fx_confetti",
+      "procedural": false,
+      "path": "assets/cosmetics/fx/fx_confetti.webp"
+    },
+    {
+      "id": "fx_firefly",
+      "procedural": true,
+      "notes": "procedural: radial-gradient glowing dot"
+    },
+    {
+      "id": "fx_smoke",
+      "procedural": true,
+      "notes": "procedural: soft grey radial puff that grows and fades"
+    },
+    {
+      "id": "fx_steam",
+      "procedural": true,
+      "notes": "procedural: soft white radial puff, fast fade"
+    }
+  ]
+}

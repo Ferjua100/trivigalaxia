@@ -1,0 +1,181 @@
+/* ELECCIÓN (draft): pantalla de elección de cartas (design/draft/SPEC.md §1.2). Móvil vertical 430×932 y horizontal
+   932×430 sin desplazamiento horizontal. Componente compartido src/ui/draftView.js (local y, más adelante, online). */
+
+/* ---------- Componente «Elige tus cartas» ---------- */
+.screen.draft-root { overflow-x: hidden; }
+.dv { --dv-card: clamp(11px, min(4vw, 1.9dvh), 19px); box-sizing: border-box; min-height: 100%; width: 100%; max-width: 980px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.dv * { box-sizing: border-box; }
+.dv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dv-title { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 clamp(19px, 5vw, 28px) var(--font-display); line-height: 1.1; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.dv-chip { min-height: 30px; padding: 2px 10px; font-size: 13px; color: #fff; background: rgba(63,209,107,.28); border-color: rgba(63,209,107,.55); white-space: nowrap; }
+.dv-quit { flex: none; min-height: 36px; white-space: nowrap; }
+@media (max-width: 540px) { .dv-title { flex: 1 1 auto; font-size: clamp(16px, 4.6vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dv-chip { order: 3; min-height: 26px; font-size: 12px; } }
+.dv-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.dv-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--radius); background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.1); }
+.dv-count { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
+.dv-pairof { font: 400 clamp(20px, 5.4vw, 28px) var(--font-display); color: #ffe27a; white-space: nowrap; }
+.dv-slot-chip { min-height: 30px; padding: 2px 10px; font-size: 14px; color: #fff; white-space: nowrap; }
+.dv-timer { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 130px; }
+.dv-timer-num { flex: none; min-width: 1.6em; text-align: center; font: 400 clamp(26px, 7vw, 36px) var(--font-display); line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.dv-timer-bar { flex: 1; height: 14px; border-radius: 99px; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.18); overflow: hidden; }
+.dv-timer-fill { height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #3fd16b, #b7f06a); transition: width .12s linear; }
+.dv-timer.is-low .dv-timer-fill { background: linear-gradient(90deg, #ff4d5e, #ff9a4d); }
+.dv-timer.is-low .dv-timer-num { color: #ff8b96; animation: dv-pulse .5s ease-in-out infinite alternate; }
+.dv-timer.is-paused .dv-timer-fill { background: linear-gradient(90deg, #8fa3b8, #cfe0f0); }
+@keyframes dv-pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+.dv-prompt { margin: 0; text-align: center; font-size: clamp(15px, 4vw, 19px); line-height: 1.25; }
+.dv-hint { display: block; color: #ffe27a; font-size: .85em; }
+.dv-timeout { color: #ffb4a8; font-weight: 800; }
+
+.dv-pair { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2.5vw, 26px); min-height: 0; }
+.dv-or { align-self: center; flex: none; font: 400 20px var(--font-display); color: var(--text-dim); }
+.dv-option { position: relative; flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: var(--radius);
+  background: rgba(255,255,255,.06); border: 3px solid rgba(255,255,255,.12); transition: transform .25s var(--ease-pop), opacity .25s, border-color .2s, background .2s; }
+.dv-option .mrc.dv-card { font-size: var(--dv-card); }
+.dv-meta { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: clamp(12px, 3.3vw, 15px); color: var(--text-dim); text-align: center; }
+.dv-meta-cost { color: #f6b6ff; font-weight: 900; white-space: nowrap; }
+.dv-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+.dv-actions .btn { width: 100%; min-height: 40px; padding: 6px 8px; white-space: nowrap; }
+.dv-mine { min-height: 48px; font-size: clamp(17px, 4.6vw, 22px); }
+.dv-tag { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis;
+  padding: 6px 12px; border-radius: 99px; font: 400 clamp(15px, 4.2vw, 20px) var(--font-display); color: #fff; background: rgba(16,19,58,.92); border: 2px solid #fff6; transition: transform .25s var(--ease-pop), opacity .2s; }
+.dv-option.is-mine { border-color: #3fd16b; background: rgba(63,209,107,.2); transform: scale(1.03); }
+.dv-option.is-rival { opacity: .6; border-color: rgba(255,255,255,.25); transform: scale(.96); }
+.dv-option.is-mine .dv-tag, .dv-option.is-rival .dv-tag { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.dv-option.is-mine .dv-tag { background: #1f9d49; }
+
+.dv-foot { display: flex; flex-direction: column; gap: 6px; }
+.dv-strip { padding: 6px 8px; border-radius: var(--radius); background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.1); }
+.dv-strip-label { font: 400 15px var(--font-display); margin-bottom: 4px; }
+.dv-strip-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.dv-slot { position: relative; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center; font-size: clamp(14px, 4vw, 22px); color: var(--text-dim); max-height: 84px; }
+.dv-slot.is-empty { border-style: dashed; }
+.dv-slot.is-gift { background: rgba(255,204,51,.1); border-color: rgba(255,204,51,.35); }
+.dv-slot .dv-slot-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dv-slot .dv-slot-art img { width: 100%; height: 100%; object-fit: cover; }
+.dv-slot-cost { position: absolute; left: 2px; top: 2px; min-width: 1.5em; padding: 0 3px; border-radius: 99px; text-align: center; font: 900 11px var(--font-body); color: #fff; background: #b02bd6; border: 1px solid #fff8; }
+.dv-slot.r-epic { border-color: #b04cf0; } .dv-slot.r-legendary { border-color: #2fd0e0; } .dv-slot.r-mythic { border-color: #ff4f8b; } .dv-slot.r-special { border-color: #f0a030; }
+.dv-rival { text-align: center; font-size: clamp(14px, 3.8vw, 17px); color: var(--text-dim); min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; }
+
+/* Esperando al rival */
+.dv-wait { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px 8px; }
+.dv-wait-spin { font-size: 64px; animation: dv-float 1.4s ease-in-out infinite alternate; }
+.dv-wait-text { margin: 0; font: 400 clamp(20px, 5.4vw, 28px) var(--font-display); }
+@keyframes dv-float { from { transform: translateY(-6px) rotate(-6deg); } to { transform: translateY(6px) rotate(6deg); } }
+
+/* «¡Tu mazo!» */
+.dv-reveal { align-items: center; }
+.dv-deck-title { margin: 2px 0 0; font: 400 clamp(26px, 7vw, 38px) var(--font-display); color: #ffe27a; text-shadow: 0 3px 0 rgba(0,0,0,.4); text-align: center; }
+.dv-rows { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.dv-row { padding: 8px; border-radius: var(--radius); background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.1); min-width: 0; }
+.dv-row-gift { background: rgba(255,204,51,.08); border-color: rgba(255,204,51,.3); }
+.dv-row-title { margin: 0 0 6px; text-align: center; font: 400 clamp(16px, 4.4vw, 21px) var(--font-display); overflow: hidden; text-overflow: ellipsis; }
+.dv-row-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; justify-items: center; }
+.dv-row-cards .mrc.dv-deck-card { font-size: clamp(7px, min(2.15vw, 1.25dvh), 11px); }
+.dv-summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dv-summary .chip { min-height: 32px; padding: 3px 12px; font-size: clamp(13px, 3.6vw, 15px); color: #fff; text-align: center; }
+.dv-go { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding-bottom: 4px; }
+.dv-ready { min-width: min(320px, 100%); }
+.dv-countdown { font: 400 18px var(--font-display); color: #ffe27a; }
+
+/* Horizontal bajo (móvil tumbado 932×430): cartas en el centro, mazo a la derecha. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dv { --dv-card: clamp(9px, 3.6dvh, 16px); gap: 4px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .dv-title { font-size: 20px; }
+  .dv-body.dv-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 26%); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
+  .dv-pick .dv-status { grid-column: 1; padding: 4px 10px; }
+  .dv-pick .dv-prompt { grid-column: 1; font-size: 14px; }
+  .dv-pick .dv-hint { display: inline; }
+  .dv-pick .dv-pair { grid-column: 1; gap: 14px; }
+  .dv-pick .dv-foot { grid-column: 2; grid-row: 1 / -1; align-self: center; }
+  .dv-pick .dv-strip-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dv-option { flex-direction: row; align-items: center; gap: 8px; padding: 6px 8px; }
+  .dv-option .dv-meta { display: none; }
+  .dv-actions { width: auto; min-width: 118px; }
+  .dv-pairof { font-size: 20px; } .dv-timer-num { font-size: 26px; }
+  .dv-rows { flex-direction: row; }
+  .dv-row { flex: 1 1 0; padding: 6px; }
+  .dv-row-cards .mrc.dv-deck-card { font-size: clamp(6px, min(1.05vw, 2.6dvh), 11px); }
+  .dv-deck-title { font-size: 26px; margin: 0; }
+  .dv-row-title { font-size: 16px; margin-bottom: 4px; }
+  .dv-go { flex-direction: row; justify-content: center; gap: 12px; }
+  .dv-ready { min-height: 44px; }
+  .dv-wait-spin { font-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .dv-timer.is-low .dv-timer-num, .dv-wait-spin { animation: none; } }
+
+/* ---------- Selector «¿Clásico o Touchdown?» (tarjeta Elección) ---------- */
+.dc-page { max-width: 720px; margin: 0 auto; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+.dc-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.dc-lead { margin: 0; font-size: 17px; }
+.dc-ask { font-size: 24px; }
+.dc-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.dc-mode { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 110px; padding: 10px 6px; border-radius: var(--radius); cursor: pointer; color: #fff;
+  background: rgba(255,255,255,.08); border: 3px solid rgba(255,255,255,.18); font-family: var(--font-body); transition: transform .15s var(--ease-pop), background .15s, border-color .15s; }
+.dc-mode.active { background: linear-gradient(180deg, rgba(109,229,142,.35), rgba(63,209,107,.2)); border-color: #6de58e; transform: scale(1.03); }
+.dc-mode.is-locked { opacity: .6; }
+.dc-mode-emoji { font-size: 40px; line-height: 1.1; }
+.dc-mode-name { font: 400 22px var(--font-display); }
+.dc-mode-sub { font-size: 13px; color: var(--text-dim); }
+.dc-diff { max-width: 100%; }
+.dc-diff .seg { max-width: 100%; flex-wrap: wrap; justify-content: center; border-radius: 22px; }
+.dc-start { min-width: min(320px, 100%); }
+.dc-start.is-locked { filter: grayscale(.6); }
+.dc-online { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.dc-online p { margin: 0; flex: 1 1 240px; }
+
+/* ---------- Entradas: interruptor de Batalla libre y botón de Touchdown ---------- */
+.setup-draft { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-top: 6px; border-radius: var(--radius); cursor: pointer; text-align: left; color: #fff;
+  background: rgba(142,36,170,.22); border: 3px solid rgba(206,147,216,.45); font-family: var(--font-body); transition: background .15s, border-color .15s; }
+.setup-draft.active { background: rgba(63,209,107,.25); border-color: #6de58e; }
+.setup-draft-knob { position: relative; flex: none; width: 52px; height: 30px; border-radius: 99px; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.3); transition: background .15s; }
+.setup-draft-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease-pop); }
+.setup-draft.active .setup-draft-knob { background: #3fd16b; }
+.setup-draft.active .setup-draft-knob::after { transform: translateX(22px); }
+.setup-draft-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setup-draft-text b { font: 400 19px var(--font-display); }
+.setup-draft-text small { font-size: 13px; color: #e8e2ff; font-weight: 800; }
+
+/* Touchdown (móvil tumbado): con «🃏 Con Elección» los cuatro botones van de dos en dos. */
+.td-page > .td-play .td-play-row:has(.td-draft-btn) .td-friendly-btn { grid-column: auto; }
+
+/* ---------- Resultados e historial ---------- */
+.rs-draft-chip { background: linear-gradient(180deg, #ab47bc, #7b1fa2); }
+.td-res-chip.td-res-draft { background: linear-gradient(180deg, #ab47bc, #7b1fa2); }
+.prof-hist-draft { min-height: 0; padding: 0 7px; font-size: 11px; color: #fff; background: rgba(171,71,188,.45); border-color: rgba(206,147,216,.6); vertical-align: middle; }
+.cd-readonly-note { text-align: center; }
+
+/* Letrero «Elección: todos a nivel 9 · sin trofeos» en el combate: en campos estrechos (móvil tumbado) parte en dos líneas
+   en vez de cortarse por los lados. */
+.bt-banner.bt-draft-banner, .bt-banner.td-draft-banner, .bt-banner.ob-draft-banner { white-space: normal; width: max-content; max-width: calc(100% - 20px); text-align: center;
+  font-size: clamp(13px, 3.4vw, 18px); line-height: 1.2; }
+/* «¿Clásico o Touchdown?» con el móvil tumbado (932×430): todo cabe sin desplazar, con «¡A elegir!» a la vista. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dc-page { max-width: 900px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+  .dc-page .screen-header { margin-bottom: 4px; min-height: 0; }
+  .dc-page .screen-header h1 { font-size: 24px; }
+  .dc-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 8px 14px; align-items: center; justify-items: center; }
+  .dc-panel > .dc-lead, .dc-panel > .dc-note, .dc-panel > .dc-ask, .dc-panel > .dc-modes { grid-column: 1 / -1; }
+  .dc-lead { font-size: 15px; }
+  .dc-panel > .dc-note { margin: 0; padding: 4px 10px; font-size: 13px; }
+  .dc-panel > .setup-label { margin: 0; }
+  .dc-ask { font-size: 19px; }
+  .dc-mode { min-height: 0; padding: 6px; flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 8px; }
+  .dc-mode-emoji { font-size: 28px; }
+  .dc-mode-sub { flex-basis: 100%; }
+  .dc-panel > .setup-label:not(.dc-ask) { grid-column: 1; }
+  .dc-diff { grid-column: 1; }
+  .dc-start { grid-column: 2; grid-row: 5 / span 2; min-width: 0; width: 100%; }
+  .dc-online { margin-top: 6px; padding: 6px 12px; }
+}
+
+/* «¡Tiempo!» tras la última pareja: dentro de «¡Tu mazo!» / «Esperando…», bajo el título (no un aviso flotante que lo tape). */
+.dv-timeout-reveal { margin: 0; text-align: center; font-size: .95rem; }
+/* Online: el reloj sigue corriendo mientras se lee «Ver carta»; se enseña dentro de la ficha, siempre a la vista. */
+.dv-detail-timer { position: sticky; top: 0; z-index: 3; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px; text-align: center;
+  font-weight: 800; font-size: .95rem; color: #1d2452; background: #ffe27a; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.dv-detail-timer.is-low { color: #fff; background: #d8432f; }

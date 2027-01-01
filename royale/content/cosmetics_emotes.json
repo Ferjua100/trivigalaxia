@@ -1,0 +1,1532 @@
+{
+  "version": "1.1.0",
+  "category": "emote",
+  "_doc": "Cosméticos «emote» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "emote_rey_celebra",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey celebrando",
+      "text": "¡Sííí!",
+      "description": "¡El Rey Tabulón salta de alegría con los brazos en alto!",
+      "emoteCategory": "alegria",
+      "character": "rey",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "🙌",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_celebra.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_carcajada",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende a carcajadas",
+      "text": "¡Ja, ja, ja!",
+      "description": "Pillo no puede parar de reír. ¡Se le saltan las lágrimas!",
+      "emoteCategory": "alegria",
+      "character": "duende",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😂",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_carcajada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_salta",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón bebé feliz",
+      "text": "¡Yupi!",
+      "description": "Chispi da saltitos de felicidad agitando sus alitas.",
+      "emoteCategory": "alegria",
+      "character": "dragon_bebe",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "🐲",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_salta.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_baile",
+      "type": "emote",
+      "category": "emote",
+      "name": "Baile de victoria",
+      "text": "¡Baile de victoria!",
+      "description": "Sir Escudín se marca su famoso baile de la victoria. Exclusivo del Camino de Trofeos.",
+      "emoteCategory": "alegria",
+      "character": "caballero",
+      "rarity": "special",
+      "source": "trophyRoad",
+      "emoji": "💃",
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 300
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_baile.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_maga_confeti",
+      "type": "emote",
+      "category": "emote",
+      "name": "Maga con confeti",
+      "text": "¡A celebrar!",
+      "description": "Estela lanza una explosión de confeti con su varita.",
+      "emoteCategory": "alegria",
+      "character": "maga",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🎉",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_maga_confeti.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_llora",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey desconsolado",
+      "text": "¡Buaaa!",
+      "description": "El rey llora a mares… ¡con cascadas de lágrimas!",
+      "emoteCategory": "tristeza",
+      "character": "rey",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😭",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_llora.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_lagrimas",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón con lagrimones",
+      "text": "Snif, snif…",
+      "description": "Chispi pone ojitos con unas lágrimas enormes.",
+      "emoteCategory": "tristeza",
+      "character": "dragon_bebe",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😢",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_lagrimas.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_derrotado",
+      "type": "emote",
+      "category": "emote",
+      "name": "Caballero derrotado",
+      "text": "Uf… casi.",
+      "description": "Sir Escudín se sienta, cansado. ¡La próxima vez será!",
+      "emoteCategory": "tristeza",
+      "character": "caballero",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😞",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_derrotado.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_manta",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende bajo la manta",
+      "text": "¡No miro!",
+      "description": "Pillo se esconde bajo su manta y solo asoman las orejas.",
+      "emoteCategory": "tristeza",
+      "character": "duende",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🛌",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_manta.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_fantasma_triste",
+      "type": "emote",
+      "category": "emote",
+      "name": "Fantasma tristón",
+      "text": "Bu… hu…",
+      "description": "Bu está tan triste que tiene su propia nube de lluvia.",
+      "emoteCategory": "tristeza",
+      "character": "fantasma",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "👻",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_fantasma_triste.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_furioso",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey rojo de ira",
+      "text": "¡Grrr!",
+      "description": "¡Al rey le sale humo por las orejas!",
+      "emoteCategory": "enfado",
+      "character": "rey",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😡",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_furioso.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_humo",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón echando chispas",
+      "text": "¡Fffuuu!",
+      "description": "Chispi se enfada y echa fuego por la nariz.",
+      "emoteCategory": "enfado",
+      "character": "dragon_bebe",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🔥",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_humo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_golem_pecho",
+      "type": "emote",
+      "category": "emote",
+      "name": "Gólem enfadado",
+      "text": "¡PUM, PUM!",
+      "description": "Roco se golpea el pecho de piedra: ¡PUM, PUM!",
+      "emoteCategory": "enfado",
+      "character": "golem",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "💪",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_golem_pecho.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_grita",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende gritando",
+      "text": "¡¡AAAH!!",
+      "description": "Pillo grita tan fuerte que tiemblan las torres.",
+      "emoteCategory": "enfado",
+      "character": "duende",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😠",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_grita.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_guerrero_furia",
+      "type": "emote",
+      "category": "emote",
+      "name": "Mirada furiosa",
+      "text": "Ni un paso más.",
+      "description": "Bravo pone su mirada más feroz. ¡Ni un paso más!",
+      "emoteCategory": "enfado",
+      "character": "guerrero",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "😤",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_guerrero_furia.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_ojos",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey alucinando",
+      "text": "¡¿QUÉ?!",
+      "description": "¡Al rey se le salen los ojos de sorpresa!",
+      "emoteCategory": "sorpresa",
+      "character": "rey",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😳",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_ojos.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_boca",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón boquiabierto",
+      "text": "¡Ooooh!",
+      "description": "Chispi se queda con la boca abierta. ¡Ooooh!",
+      "emoteCategory": "sorpresa",
+      "character": "dragon_bebe",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😮",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_boca.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_hechicero_explota",
+      "type": "emote",
+      "category": "emote",
+      "name": "Hechicero asombrado",
+      "text": "¡Por mis barbas!",
+      "description": "Maese Cálculo explota de asombro y sus gafas salen volando.",
+      "emoteCategory": "sorpresa",
+      "character": "hechicero",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🤯",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hechicero_explota.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_increible",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Increíble!",
+      "text": "¡Increíble!",
+      "description": "Sir Escudín ve algo increíble y se le iluminan los ojos.",
+      "emoteCategory": "sorpresa",
+      "character": "caballero",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🤩",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_increible.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_cabeza",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende con las manos en la cabeza",
+      "text": "¡No puede ser!",
+      "description": "Pillo no se lo cree: ¡manos a la cabeza!",
+      "emoteCategory": "sorpresa",
+      "character": "duende",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😱",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_cabeza.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_lengua",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende sacando la lengua",
+      "text": "¡Bleee!",
+      "description": "Pillo saca la lengua. ¡Bleee!",
+      "emoteCategory": "burla",
+      "character": "duende",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😛",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_lengua.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_guino",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey guiñando",
+      "text": "¿A que soy genial?",
+      "description": "El rey guiña un ojo: sabe que es genial.",
+      "emoteCategory": "burla",
+      "character": "rey",
+      "rarity": "special",
+      "source": "shop",
+      "emoji": "😉",
+      "gemPrice": 40,
+      "price": {
+        "gems": 40
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_guino.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_risa",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón burlón",
+      "text": "¡Ji, ji, ji!",
+      "description": "Chispi se ríe por lo bajito tapándose la boca.",
+      "emoteCategory": "burla",
+      "character": "dragon_bebe",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "😆",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_risa.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_victoria",
+      "type": "emote",
+      "category": "emote",
+      "name": "Gesto de victoria",
+      "text": "¡Pan comido!",
+      "description": "Sir Escudín hace el gesto de la victoria. ¡Pan comido!",
+      "emoteCategory": "burla",
+      "character": "caballero",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "✌️",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_victoria.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_hechicero_travieso",
+      "type": "emote",
+      "category": "emote",
+      "name": "Sonrisa traviesa",
+      "text": "Je, je, je…",
+      "description": "Maese Cálculo trama algo… je, je, je.",
+      "emoteCategory": "burla",
+      "character": "hechicero",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "😏",
+      "gemPrice": 70,
+      "price": {
+        "gems": 70
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hechicero_travieso.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_concentrado",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey concentrado",
+      "text": "Calculando…",
+      "description": "El rey se concentra y calcula su siguiente jugada.",
+      "emoteCategory": "competitivas",
+      "character": "rey",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🧐",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_concentrado.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_revancha",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Revancha!",
+      "text": "¡Quiero la revancha!",
+      "description": "Sir Escudín apunta con su espada: ¡quiere la revancha!",
+      "emoteCategory": "competitivas",
+      "character": "caballero",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "⚔️",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_revancha.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_fuerza",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón presumido",
+      "text": "¡Mira qué fuerza!",
+      "description": "Chispi presume de sus músculos diminutos.",
+      "emoteCategory": "competitivas",
+      "character": "dragon_bebe",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "💪",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_fuerza.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_golem_musculos",
+      "type": "emote",
+      "category": "emote",
+      "name": "Gólem musculitos",
+      "text": "¡Fuerza de roca!",
+      "description": "Roco enseña sus enormes bíceps de piedra.",
+      "emoteCategory": "competitivas",
+      "character": "golem",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🦾",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_golem_musculos.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_hechicero_desafio",
+      "type": "emote",
+      "category": "emote",
+      "name": "Mirada desafiante",
+      "text": "¿Te atreves?",
+      "description": "Una mirada desafiante tras las gafas mágicas. ¿Te atreves?",
+      "emoteCategory": "competitivas",
+      "character": "hechicero",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "😈",
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hechicero_desafio.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_dormido",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey dormido",
+      "text": "Zzz…",
+      "description": "El rey se ha quedado dormido… ¡con pompa de moco incluida!",
+      "emoteCategory": "especiales",
+      "character": "rey",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "😴",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_dormido.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_pastel",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón y su pastel",
+      "text": "¡Ñam, ñam!",
+      "description": "Chispi se come un pastel de fresa entero. ¡Ñam!",
+      "emoteCategory": "especiales",
+      "character": "dragon_bebe",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🍰",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_pastel.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_cofre",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende ladrón de cofres",
+      "text": "¡Este cofre es mío!",
+      "description": "Pillo se lleva de puntillas un cofre más grande que él.",
+      "emoteCategory": "especiales",
+      "character": "duende",
+      "rarity": "mythic",
+      "source": "chest",
+      "emoji": "🧰",
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_cofre.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_caballero_enamorado",
+      "type": "emote",
+      "category": "emote",
+      "name": "Caballero enamorado",
+      "text": "¡Qué bonito!",
+      "description": "Sir Escudín se ha enamorado… ¡ojos de corazón!",
+      "emoteCategory": "especiales",
+      "character": "caballero",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "😍",
+      "gemPrice": 70,
+      "price": {
+        "gems": 70
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_caballero_enamorado.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_fenix_resurge",
+      "type": "emote",
+      "category": "emote",
+      "name": "Fénix resurgiendo",
+      "text": "¡Vuelvo más fuerte!",
+      "description": "Flama renace de sus cenizas entre llamas doradas. ¡Mítico y exclusivo!",
+      "emoteCategory": "especiales",
+      "character": "fenix",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "🐦",
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 6000
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_fenix_resurge.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_rey_corona_gigante",
+      "type": "emote",
+      "category": "emote",
+      "name": "Rey con corona gigante",
+      "text": "¡Soy el rey de las tablas!",
+      "description": "Una corona diez veces más grande que el rey. Exclusivo del Camino de Trofeos.",
+      "emoteCategory": "especiales",
+      "character": "rey",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "👑",
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 2000
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_corona_gigante.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_hechicero_rana",
+      "type": "emote",
+      "category": "emote",
+      "name": "Hechicero convertido en rana",
+      "text": "¡Croac! ¡Ups!",
+      "description": "¡Ups! Maese Cálculo se ha convertido en rana.",
+      "emoteCategory": "especiales",
+      "character": "hechicero",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🐸",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hechicero_rana.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_dragon_cohete",
+      "type": "emote",
+      "category": "emote",
+      "name": "Dragón en cohete",
+      "text": "¡Al infinito!",
+      "description": "Chispi despega en un cohete hacia las estrellas. Exclusivo.",
+      "emoteCategory": "especiales",
+      "character": "dragon_bebe",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "🚀",
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 4000
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_dragon_cohete.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_golem_baila",
+      "type": "emote",
+      "category": "emote",
+      "name": "Gólem bailarín",
+      "text": "¡A bailar!",
+      "description": "Roco saca sus mejores pasos de baile.",
+      "emoteCategory": "especiales",
+      "character": "golem",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🕺",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_golem_baila.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_fantasma_pared",
+      "type": "emote",
+      "category": "emote",
+      "name": "Fantasma atraviesa paredes",
+      "text": "¡Sorpresa!",
+      "description": "Bu atraviesa la pared del castillo para darte un susto amable.",
+      "emoteCategory": "especiales",
+      "character": "fantasma",
+      "rarity": "legendary",
+      "source": "shop",
+      "emoji": "🧱",
+      "gemPrice": 130,
+      "price": {
+        "gems": 130
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_fantasma_pared.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_duende_pulgar",
+      "type": "emote",
+      "category": "emote",
+      "name": "Duende con pulgar arriba",
+      "text": "¡Bien jugado!",
+      "description": "Pillo levanta los dos pulgares: ¡bien jugado!",
+      "emoteCategory": "alegria",
+      "character": "duende",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "👍",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_duende_pulgar.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_fantasma_hola",
+      "type": "emote",
+      "category": "emote",
+      "name": "Fantasma saludando",
+      "text": "¡Hola, hola!",
+      "description": "Bu te saluda brillando de alegría.",
+      "emoteCategory": "alegria",
+      "character": "fantasma",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "👋",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_fantasma_hola.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_hechicero_piensa",
+      "type": "emote",
+      "category": "emote",
+      "name": "Hechicero pensativo",
+      "text": "Mmm… 7 × 8…",
+      "description": "Maese Cálculo piensa… ¿cuánto es 7 × 8?",
+      "emoteCategory": "competitivas",
+      "character": "hechicero",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🤔",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hechicero_piensa.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_guerrero_mano",
+      "type": "emote",
+      "category": "emote",
+      "name": "Guerrero deportivo",
+      "text": "¡Buena partida!",
+      "description": "Bravo te ofrece la mano. ¡Buena partida!",
+      "emoteCategory": "competitivas",
+      "character": "guerrero",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🤝",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_guerrero_mano.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_guerrero_risa",
+      "type": "emote",
+      "category": "emote",
+      "name": "Guerrero carcajada",
+      "text": "¡JO, JO, JO!",
+      "description": "Bravo suelta una carcajada que hace temblar su barba.",
+      "emoteCategory": "burla",
+      "character": "guerrero",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🤣",
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2200,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_guerrero_risa.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    },
+    {
+      "id": "emote_maga_guino",
+      "type": "emote",
+      "category": "emote",
+      "name": "Maga guiñando",
+      "text": "¡Magia matemática!",
+      "description": "Estela guiña un ojo y lanza una estrella mágica. Evento Festival de los Reinos.",
+      "emoteCategory": "burla",
+      "character": "maga",
+      "rarity": "epic",
+      "source": "event",
+      "emoji": "✨",
+      "unlock": {
+        "type": "event",
+        "value": "festival_reinos"
+      },
+      "animated": true,
+      "animation": {
+        "in": "bounceSpin",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_maga_guino.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "1.1.0"
+    }
+  ],
+  "emoteCategories": [
+    {
+      "id": "alegria",
+      "name": "Alegría",
+      "color": "#ffca28"
+    },
+    {
+      "id": "tristeza",
+      "name": "Tristeza",
+      "color": "#42a5f5"
+    },
+    {
+      "id": "enfado",
+      "name": "Enfado",
+      "color": "#ef5350"
+    },
+    {
+      "id": "sorpresa",
+      "name": "Sorpresa",
+      "color": "#ab47bc"
+    },
+    {
+      "id": "burla",
+      "name": "Burla y diversión",
+      "color": "#66bb6a"
+    },
+    {
+      "id": "competitivas",
+      "name": "Reacciones competitivas",
+      "color": "#ff7043"
+    },
+    {
+      "id": "especiales",
+      "name": "Reacciones especiales",
+      "color": "#26c6da"
+    }
+  ]
+}

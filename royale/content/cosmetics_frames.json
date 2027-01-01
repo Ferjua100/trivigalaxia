@@ -1,0 +1,756 @@
+{
+  "version": "1.1.0",
+  "category": "profileFrame",
+  "_doc": "Cosméticos «profileFrame» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "frame_llamas_vivas",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Llamas Vivas",
+      "description": "Un aro de fuego que nunca se apaga.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#ff3d00,#ffca28,#ff6f00,#ff3d00)",
+      "data": {
+        "glow": "#ff6d00",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_llamas_vivas.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "particles",
+        "particle": "fx_ember",
+        "count": 14,
+        "rise": true,
+        "glowPulse": 1.6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_llamas_vivas.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_congelado",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Congelado",
+      "description": "Hielo cristalino con carámbanos brillantes.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#e1f5fe,#4fc3f7,#0288d1)",
+      "data": {
+        "glow": "#81d4fa",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_congelado.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_congelado.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_electrico",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Eléctrico",
+      "description": "¡Bzzz! Rayos que dan vueltas sin parar.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#fff176,#29b6f6,#fff176,#29b6f6,#fff176)",
+      "data": {
+        "glow": "#ffee58",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_electrico.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "sparks",
+        "particle": "fx_spark",
+        "count": 8,
+        "flickerMs": 120,
+        "glowPulse": 0.8
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_electrico.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_real",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Real",
+      "description": "Terciopelo rojo y oro, digno de un rey.",
+      "rarity": "special",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#b71c1c,#ffd54f,#b71c1c)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_real.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_real.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 50,
+      "price": {
+        "gems": 50
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_dragon",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco del Dragón",
+      "description": "Un dragón que se muerde la cola rodeando tu avatar.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "conic-gradient(#c62828,#ff8f00,#c62828)",
+      "data": {
+        "glow": "#ff7043",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_dragon.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.2,
+        "eyes": "brillo de ojos cada 4 s",
+        "particle": "fx_ember",
+        "count": 6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_dragon.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_cristal",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Gemas de Cristal",
+      "description": "Gemas de cristal que reflejan la luz.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#f3e5f5,#ce93d8,#e1f5fe)",
+      "data": {
+        "glow": "#e1bee7",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_cristal.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 3
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_cristal.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_galactico",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Galáctico",
+      "description": "Un anillo de planetas y estrellas girando.",
+      "rarity": "legendary",
+      "source": "shop",
+      "css": "conic-gradient(#311b92,#7c4dff,#00b0ff,#311b92)",
+      "data": {
+        "glow": "#7c4dff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_galactico.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "rotate",
+        "layer": "estrellas",
+        "rotateSeconds": 20,
+        "particle": "fx_star",
+        "count": 10
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_galactico.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 160,
+      "price": {
+        "gems": 160
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_esmeralda",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Esmeralda",
+      "description": "Esmeraldas del bosque engastadas en oro.",
+      "rarity": "epic",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#004d40,#26a69a,#ffd54f)",
+      "data": {
+        "glow": "#00897b",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_esmeralda.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_esmeralda.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 90,
+      "price": {
+        "gems": 90
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_obsidiana",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Obsidiana",
+      "description": "Roca volcánica negra con vetas de lava.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#212121,#4e342e,#ff5722)",
+      "data": {
+        "glow": "#ff5722",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_obsidiana.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_obsidiana.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_oro_celestial",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Oro Celestial",
+      "description": "Oro de las nubes con alas de ángel. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#fffde7,#ffd54f,#ffffff)",
+      "data": {
+        "glow": "#ffe082",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_oro_celestial.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "particles",
+        "particle": "fx_feather",
+        "count": 6,
+        "fall": true,
+        "glowPulse": 2.5
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_oro_celestial.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 4600
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_runas",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Runas Mágicas",
+      "description": "Runas antiguas que se iluminan una a una.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#263238,#40c4ff,#263238)",
+      "data": {
+        "glow": "#40c4ff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_runas.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "sequence",
+        "notes": "Cada runa se ilumina en secuencia (12 pasos, 2.4 s por vuelta) con una capa CSS de brillo enmascarada."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_runas.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_calaveritas",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Calaveritas",
+      "description": "Calaveritas sonrientes y simpáticas con flores. ¡Nada de miedo!",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#f8bbd0,#ce93d8,#80deea)",
+      "data": {
+        "glow": "#ff80ab",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_calaveritas.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_calaveritas.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_mecanico",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Mecánico",
+      "description": "Engranajes de latón que giran con un tic-tac.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#8d6e63,#ffb300,#8d6e63)",
+      "data": {
+        "glow": "#ffb300",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_mecanico.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "rotate",
+        "layer": "engranajes",
+        "rotateSeconds": 12,
+        "notes": "Superponer 2 engranajes sueltos (fx_gear) en esquinas girando en sentidos opuestos."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_mecanico.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_diamante",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Diamante",
+      "description": "Diamantes de verdad (de juego) por todas partes.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#ffffff,#b3e5fc,#ffffff)",
+      "data": {
+        "glow": "#b3e5fc",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_diamante.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.5,
+        "particle": "fx_sparkle",
+        "count": 5
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_diamante.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_sombras",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Sombras",
+      "description": "Humo morado que se mueve como si tuviera vida.",
+      "rarity": "epic",
+      "source": "shop",
+      "css": "conic-gradient(#1a1a2e,#512da8,#1a1a2e)",
+      "data": {
+        "glow": "#7c4dff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_sombras.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "swirl",
+        "rotateSeconds": 9,
+        "glowPulse": 3
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_sombras.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 90,
+      "price": {
+        "gems": 90
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_arcoiris_brillante",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Arcoíris Brillante",
+      "description": "Todos los colores del arcoíris con purpurina.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#9c27b0,#f44336)",
+      "data": {
+        "glow": "#ffffff",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_arcoiris_brillante.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "hueShift",
+        "hueSeconds": 6,
+        "particle": "fx_sparkle",
+        "count": 8
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_arcoiris_brillante.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_corona",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de la Corona",
+      "description": "Una corona de oro corona tu avatar. ¡Exclusivo!",
+      "rarity": "special",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#ffecb3,#ffb300)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_corona.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_corona.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 200
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_legendario_eterno",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Legendario Eterno",
+      "description": "Oro, gemas y energía mágica: el marco más poderoso del juego.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "css": "conic-gradient(#ff4081,#7c4dff,#00e5ff,#ffd740,#ff4081)",
+      "data": {
+        "glow": "#e040fb",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/frame_legendario_eterno.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "particles+rotate",
+        "particle": "fx_star",
+        "count": 16,
+        "rotateSeconds": 14,
+        "glowPulse": 1.8,
+        "hueShift": true
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_legendario_eterno.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 8500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_flores",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco de Flores",
+      "description": "Flores de primavera y mariposas.",
+      "rarity": "common",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#f8bbd0,#fff59d,#b2ebf2)",
+      "data": {
+        "glow": "#f48fb1",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_flores.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_flores.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "frame_numerico_neon",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Marco Neón de Números",
+      "description": "Números de neón que parpadean como en la Ciudad de los Robots.",
+      "rarity": "common",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#120136,#00e5ff)",
+      "data": {
+        "glow": "#00e5ff",
+        "animated": false,
+        "overlay": "assets/cosmetics/frames/frame_numerico_neon.webp",
+        "window": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "r": 0.33
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/frame_numerico_neon.webp",
+          "size": "512x512",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

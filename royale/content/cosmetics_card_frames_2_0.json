@@ -1,0 +1,283 @@
+{
+  "version": "2.0.0",
+  "category": "cardFrame",
+  "_doc": "Cosméticos «cardFrame» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_card_frames_new.json.",
+  "cosmetics": [
+    {
+      "id": "cardframe_pantano_burbujas",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco del Pantano",
+      "description": "Musgo, nenúfares y burbujitas.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#33691e,#c6ff00)",
+      "data": {
+        "glow": "#c6ff00",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_pantano_burbujas.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_pantano_burbujas.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_arena_dorada",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Arena Dorada",
+      "description": "Arenisca tallada con jeroglíficos de números.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#ffe082,#a1887f)",
+      "data": {
+        "glow": "#ffca28",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_arena_dorada.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_arena_dorada.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_cristal_prisma",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Prisma",
+      "description": "Cristal que reparte arcoíris.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#e1bee7,#80deea,#fff59d)",
+      "data": {
+        "glow": "#e1bee7",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_cristal_prisma.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_cristal_prisma.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_cuantico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Cuántico",
+      "description": "Un borde que parpadea entre dos dimensiones.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#00e5ff,#7c4dff)",
+      "data": {
+        "glow": "#18ffff",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_cuantico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_cuantico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_bronce_colosal",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Bronce Colosal",
+      "description": "Exclusivo del Camino: remaches y engranajes.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#bf8040,#ffd180)",
+      "data": {
+        "glow": "#ffd180",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_bronce_colosal.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_bronce_colosal.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 8750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "cardframe_trono_dorado",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco del Trono",
+      "description": "Exclusivo del Camino: oro y terciopelo rojo.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#ffd700,#c62828)",
+      "data": {
+        "glow": "#ffd700",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_trono_dorado.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_trono_dorado.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 9250
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    }
+  ]
+}

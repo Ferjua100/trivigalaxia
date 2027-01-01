@@ -1,0 +1,446 @@
+{
+  "version": "2.0.0",
+  "_doc": "Modo Competitivo — Arena de Campeones (2.0). TODO es contra la IA y se etiqueta «Rival IA»: en este modo no hay jugadores online (el Competitivo Online contra compañeros es otro sistema: competitive_online.json). Temporadas, cofres, batalla, emparejamiento, clasificación local, estadísticas y proveedor. Las ligas están en leagues.json. Los trofeos de la Subida NUNCA se tocan.",
+  "mode": {
+    "id": "competitive",
+    "name": "Competitivo — Arena de Campeones",
+    "icon": "🏆",
+    "unlock": {
+      "trophies": 10000,
+      "stat": "arenas.bestTrophies",
+      "alsoAcceptsHighest": true
+    },
+    "lockedCard": {
+      "title": "Competitivo — Arena de Campeones",
+      "text": "Llega a 10.000 trofeos para entrar en la Arena de Campeones y competir por ligas contra rivales IA.",
+      "progress": "trophies/10000 (barra con el número exacto)",
+      "cta": "Jugar a la Subida de trofeos",
+      "ctaTarget": "ladder"
+    },
+    "unlockCelebration": {
+      "once": true,
+      "saveFlag": "competitive.celebrated",
+      "steps": [
+        "Pantalla completa: emblema de Aspirante gira y brilla (1,2 s).",
+        "Texto: «¡Has llegado a las 10.000 copas! Se abre la Arena de Campeones».",
+        "Confeti + snd_rankUp; botón grande «¡Vamos!» que lleva a la pantalla Competitivo.",
+        "reducedMotion: emblema fijo + fade."
+      ]
+    },
+    "honesty": {
+      "opponentLabel": "Rival IA",
+      "badge": "🤖 IA",
+      "leaderboardNote": "Clasificación local de este modo: tú y 49 rivales IA. Aquí no hay jugadores online.",
+      "never": [
+        "nombres que parezcan personas reales",
+        "iconos de conexión/online",
+        "textos «jugadores conectados»"
+      ]
+    }
+  },
+  "seasons": {
+    "lengthDays": 28,
+    "epoch": "2026-11-30",
+    "clock": "fecha LOCAL del dispositivo (Y-M-D) convertida a número de día; sin red. index = floor((día − día(epoch)) / 28). Nombre = SEASON_NAMES[index % 13].",
+    "names": [
+      "Temporada del Pantano",
+      "Temporada de las Dunas",
+      "Temporada Pirata",
+      "Temporada del Trueno",
+      "Temporada de Cristal",
+      "Temporada de la Fiesta",
+      "Temporada del Fénix",
+      "Temporada Cuántica",
+      "Temporada de Bronce",
+      "Temporada del Olimpo",
+      "Temporada del Abismo",
+      "Temporada de los Campeones",
+      "Temporada de los Aprendices"
+    ],
+    "start": "Al abrir el modo, si save.competitive.season.index ≠ index actual → cerrar temporada anterior (recompensas + historial) y aplicar soft reset. Si el reloj retrocede (index menor), NO se hace nada (se espera).",
+    "softReset": {
+      "table": {
+        "aspirante": null,
+        "bronce": 300,
+        "plata": 540,
+        "oro": 940,
+        "platino": 1240,
+        "diamante": 1560,
+        "maestro": 1740,
+        "gran_maestro": 1920,
+        "campeon": 2100,
+        "leyenda": 2300
+      },
+      "rule": "points = min(points, softResetTo de tu liga actual); aspirante no cambia. NUNCA toca trofeos, arenas, cartas ni cosméticos."
+    },
+    "endRewards": "seasonReward de la MEJOR liga alcanzada en la temporada (no la actual). Se entrega en un cofre de temporada reclamable con animación.",
+    "skippedSeasons": "Si pasan varias temporadas sin jugar: solo se cierra la última jugada (recompensas por ella) y se aplica UN soft reset."
+  },
+  "chests": [
+    {
+      "id": "comp_victoria",
+      "name": "Cofre de Victoria Competitiva",
+      "order": 20,
+      "color": "#ffb300",
+      "rarity": "epic",
+      "cards": {
+        "count": [
+          5,
+          6
+        ],
+        "rarityWeights": {
+          "common": 30,
+          "special": 35,
+          "epic": 25,
+          "legendary": 8,
+          "mythic": 2
+        }
+      },
+      "gold": [
+        250,
+        450
+      ],
+      "gems": [
+        5,
+        10
+      ],
+      "shardsPerCard": [
+        8,
+        14
+      ],
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 3,
+        "minCorrect": 2
+      },
+      "unlockSeconds": 0,
+      "description": "Se gana cada 3 victorias en el Competitivo. ¡Se abre al momento!",
+      "image": "assets/competitive/chest_comp_victoria.webp",
+      "artPrompt": "a sporty golden competitive chest with crossed swords emblem and laurel leaves"
+    },
+    {
+      "id": "comp_temporada",
+      "name": "Cofre de Temporada",
+      "order": 21,
+      "color": "#7e57c2",
+      "rarity": "legendary",
+      "cards": {
+        "count": [
+          7,
+          9
+        ],
+        "rarityWeights": {
+          "common": 20,
+          "special": 35,
+          "epic": 30,
+          "legendary": 12,
+          "mythic": 3
+        },
+        "guaranteed": {
+          "rarity": "epic",
+          "count": 1
+        }
+      },
+      "gold": [
+        500,
+        900
+      ],
+      "gems": [
+        15,
+        25
+      ],
+      "shardsPerCard": [
+        12,
+        20
+      ],
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 4,
+        "minCorrect": 3
+      },
+      "unlockSeconds": 0,
+      "description": "Recompensa de final de temporada.",
+      "image": "assets/competitive/chest_comp_temporada.webp",
+      "artPrompt": "a grand violet and gold season chest with a calendar-crest emblem and stars"
+    },
+    {
+      "id": "comp_leyenda",
+      "name": "Cofre de Leyenda Competitiva",
+      "order": 22,
+      "color": "#e040fb",
+      "rarity": "mythic",
+      "cards": {
+        "count": [
+          9,
+          11
+        ],
+        "rarityWeights": {
+          "common": 15,
+          "special": 30,
+          "epic": 33,
+          "legendary": 17,
+          "mythic": 5
+        },
+        "guaranteed": {
+          "rarity": "legendary",
+          "count": 1
+        }
+      },
+      "gold": [
+        900,
+        1400
+      ],
+      "gems": [
+        25,
+        40
+      ],
+      "shardsPerCard": [
+        15,
+        25
+      ],
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 5,
+        "minCorrect": 4
+      },
+      "unlockSeconds": 0,
+      "description": "Para las ligas más altas al final de temporada. ¡Legendaria segura!",
+      "image": "assets/competitive/chest_comp_leyenda.webp",
+      "artPrompt": "a cosmic legendary chest of starry violet crystal and gold with a glowing crown emblem and orbiting stars"
+    }
+  ],
+  "winChestEvery": 3,
+  "battle": {
+    "handler": "competitive",
+    "screen": "battle",
+    "rules": {
+      "duration": 180,
+      "overtime": 60,
+      "elixirRegen": 2.8,
+      "doubleElixirAt": 60,
+      "startElixir": 5,
+      "maxElixir": 10,
+      "mathGateCooldown": 18,
+      "trophies": false,
+      "competitive": true
+    },
+    "levelNormalization": {
+      "cards": 9,
+      "towers": 9,
+      "towerTroop": 9,
+      "playerLevelShown": true,
+      "_doc": "Ambos lados juegan con cartas, torres y tropa de torre a nivel 9 (justo, igual para todos). Si una carta del jugador está por debajo de 9, sube a 9 SOLO en esta batalla; si está por encima, baja a 9."
+    },
+    "mathGates": "Igual que en la Subida: mathGate de despliegue, poderes activos con mathContext \"ability\", mismo motor adaptativo. La tabla de práctica del niño no cambia por estar en Competitivo.",
+    "deck": "El mazo activo del jugador (8 cartas). Se valida: 8 cartas distintas desbloqueadas.",
+    "arena": "Se juega en el Trono de los Campeones con el campo de la liga (bf de la arena 20); la torre del rival IA usa la skin de su liga.",
+    "rewardsTables": {
+      "win": {
+        "gold": [
+          40,
+          60
+        ],
+        "xp": 30
+      },
+      "lose": {
+        "gold": [
+          12,
+          20
+        ],
+        "xp": 10
+      },
+      "draw": {
+        "gold": [
+          20,
+          30
+        ],
+        "xp": 15
+      }
+    },
+    "arenaId": "trono_campeones",
+    "fallbackArena": "last"
+  },
+  "matchmaking": {
+    "rating": "mmr = points + skillOffset, skillOffset = clamp((winRateLast20 − 0,5) × 400, −150, 150) + clamp((mathAccuracyLast50 − 0,75) × 200, −50, 50)",
+    "opponentRating": "mmr + rng.range(−80, 80)  (rng sembrado con seed = hash(saveId, season.index, battlesThisSeason))",
+    "aiSkill": "lerp(rank.aiSkill[0], rank.aiSkill[1], fracción dentro de la liga) + (winRateLast20 − 0,5) × 0,2, recortado a [0,4, 1]. Si el niño pierde 3 seguidas: −0,08 a la siguiente (ayuda invisible pero honesta: la IA sigue siendo IA).",
+    "aiDeck": "Arquetipos de ai_decks.json con minTrophies ≤ 10000; desde Diamante solo arquetipos a2_*; elección con rng sembrado; nunca el mismo arquetipo 2 veces seguidas.",
+    "aiName": "Nombre de la lista AI_NAMES + sufijo « (IA)» y avatar de robot con el emblema de su liga.",
+    "aiNames": [
+      "Robotín Tablas",
+      "Calculín 3000",
+      "Androide Ábaco",
+      "Gólem Sumador",
+      "Cerebrito Veloz",
+      "Mecanix",
+      "Bitcalculador",
+      "Numerobot",
+      "Chispa Voltio",
+      "Engranajes Locos",
+      "Pixelín",
+      "Lógica Lúa",
+      "Profe Robótica",
+      "Algoritmo Alegre",
+      "Circuito Feliz",
+      "Byte Bravo"
+    ]
+  },
+  "leaderboard": {
+    "size": 50,
+    "bots": 49,
+    "label": "Clasificación de la temporada (tú + 49 Rivales IA)",
+    "botModel": "Cada bot i tiene seed = hash(season.index, i), velocidad v_i ∈ [0,6, 1,4] y techo t_i (de 300 a 5200 puntos, repartidos para que haya bots en todas las ligas). puntos_i(día d) = min(t_i, round(t_i × (1 − e^(−v_i·d/10)))) + ruido sembrado ±15. Determinista: el mismo día siempre da la misma tabla. Sin trampas: no reaccionan al jugador.",
+    "display": "Posición del jugador resaltada; top 10 + 2 por encima y 2 por debajo del jugador. Cada bot lleva la etiqueta «IA» y avatar de robot."
+  },
+  "stats": {
+    "perSeason": [
+      "battles",
+      "wins",
+      "losses",
+      "draws",
+      "bestRankIndex",
+      "bestPoints",
+      "bestStreak",
+      "mathAccuracy",
+      "crowns",
+      "favoriteCardId"
+    ],
+    "lifetime": [
+      "wins",
+      "losses",
+      "draws",
+      "seasonsPlayed",
+      "bestRankIndex",
+      "bestPoints",
+      "bestStreak",
+      "legendSeasons"
+    ],
+    "history": "Lista (máx. 24 temporadas) {index, name, bestRankIndex, finalPoints, wins, losses, rewardsClaimed}. Pantalla «Historial» con emblemas en fila.",
+    "personalBests": [
+      "mejor liga",
+      "más puntos",
+      "racha más larga",
+      "mejor precisión matemática en una temporada",
+      "temporadas en Leyenda"
+    ],
+    "achievementStats": {
+      "competitive.wins": "lifetime.wins",
+      "competitive.bestRankIndex": "lifetime.bestRankIndex",
+      "competitive.seasonsPlayed": "lifetime.seasonsPlayed"
+    }
+  },
+  "provider": {
+    "interface": "CompetitiveProvider { id, label, isOnline:false|true, findOpponent(ctx) → Promise<Opponent>, reportResult(ctx, result) → Promise<void>, leaderboard(ctx) → Promise<Row[]>, seasonInfo(ctx) → SeasonInfo }",
+    "local": "LocalAIProvider (src/progression/competitiveProvider.js): implementa todo con IA local y bots deterministas. Es el ÚNICO que usa la UI en 2.0.",
+    "online": "OnlineProvider: stub que extiende la interfaz sobre src/net/transport.js (OnlineTransport). Lanza Error(\"No disponible\") en todos los métodos; NO se registra en la UI, NO aparece ningún botón ni texto online.",
+    "selection": "getCompetitiveProvider() devuelve siempre LocalAIProvider en 2.0."
+  },
+  "ui": {
+    "screens": [
+      "competitive (inicio: emblema, liga/división, barra de puntos al siguiente nivel, escudo, racha, botón grande «¡Batalla!» y temporada con días restantes)",
+      "competitiveLadder (ligas: las 10 con divisiones y recompensas; las alcanzadas en color)",
+      "competitiveLeaderboard",
+      "competitiveHistory",
+      "competitiveResults (puntos ±, racha, escudo, subida de división/liga con celebración)"
+    ],
+    "layouts": "430×932: una columna; 768×1024: una columna ancha; 1024×768 y 1366×657: 2 columnas (emblema | información). Botones ≥ 56 px de alto.",
+    "css": "css/competitive.css — colores por liga desde ranks[].color/accent como variables CSS --rank-color/--rank-accent.",
+    "menuEntry": "Tarjeta en Jugar con candado y progreso (trofeos/10000) hasta desbloquear. Siempre funciona: el botón bloqueado abre la explicación y lleva a la Subida."
+  },
+  "saveSchema": {
+    "key": "competitive",
+    "version": 1,
+    "shape": {
+      "version": 1,
+      "unlocked": false,
+      "celebrated": false,
+      "points": 0,
+      "shield": 0,
+      "streak": 0,
+      "lossToday": {
+        "day": 0,
+        "points": 0
+      },
+      "season": {
+        "index": -1,
+        "bestRankIndex": 0,
+        "bestPoints": 0,
+        "battles": 0,
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "mathCorrect": 0,
+        "mathTotal": 0,
+        "bestStreak": 0
+      },
+      "lifetime": {
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "seasonsPlayed": 0,
+        "bestRankIndex": 0,
+        "bestPoints": 0,
+        "bestStreak": 0,
+        "legendSeasons": 0
+      },
+      "history": [],
+      "ranksReached": [],
+      "pendingSeasonReward": null,
+      "recent": []
+    },
+    "migrate": "export function migrateCompetitive(save) en src/progression/competitive.js: si no existe save.competitive, lo crea con shape; unlocked = bestTrophies ≥ 10000. INTEGRATION lo llama desde la migración 5→6."
+  },
+  "rewardTables": {
+    "competitive_win": {
+      "gold": [
+        40,
+        60
+      ],
+      "xp": 30,
+      "chestChance": 0,
+      "description": "Victoria en el Competitivo (los puntos los calcula src/progression/competitive.js). Cada 3 victorias: Cofre de Victoria Competitiva."
+    },
+    "competitive_lose": {
+      "gold": [
+        12,
+        20
+      ],
+      "xp": 10,
+      "chestChance": 0,
+      "description": "Derrota en el Competitivo: un pequeño premio por intentarlo."
+    },
+    "competitive_draw": {
+      "gold": [
+        20,
+        30
+      ],
+      "xp": 15,
+      "chestChance": 0,
+      "description": "Empate en el Competitivo."
+    }
+  },
+  "rivals": {
+    "_doc": "Rivales IA del Competitivo: nombres de robot (nunca nombres de personas), siempre con « (IA)» y avatar de robot.",
+    "suffix": " (IA)",
+    "badge": "🤖 IA",
+    "avatarEmoji": "🤖",
+    "names": [
+      "Robotín Tablas",
+      "Calculín 3000",
+      "Androide Ábaco",
+      "Gólem Sumador",
+      "Cerebrito Veloz",
+      "Mecanix",
+      "Bitcalculador",
+      "Numerobot",
+      "Chispa Voltio",
+      "Engranajes Locos",
+      "Pixelín",
+      "Lógica Lúa",
+      "Profe Robótica",
+      "Algoritmo Alegre",
+      "Circuito Feliz",
+      "Byte Bravo"
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "version": "2.0.0",
+  "category": "title",
+  "_doc": "Cosméticos «title» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_titles_new.json.",
+  "cosmetics": [
+    {
+      "id": "title_explorador_pantano",
+      "type": "title",
+      "category": "title",
+      "name": "Explorador del Pantano",
+      "description": "Llegaste a 3.250 trofeos. ¡Exclusivo!",
+      "rarity": "epic",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Explorador del Pantano",
+        "badge": "🐸",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#c5e1a5",
+            "#33691e"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 3250
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_guardian_fenix",
+      "type": "title",
+      "category": "title",
+      "name": "Guardián del Fénix",
+      "description": "Llegaste a 6.250 trofeos. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Guardián del Fénix",
+        "badge": "🔥",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#ffcc80",
+            "#e65100"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 6250
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_heroe_olimpo",
+      "type": "title",
+      "category": "title",
+      "name": "Héroe del Olimpo",
+      "description": "Llegaste a 8.250 trofeos. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Héroe del Olimpo",
+        "badge": "🏛️",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#fff59d",
+            "#f9a825"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 8250
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_senor_del_tiempo",
+      "type": "title",
+      "category": "title",
+      "name": "Señor del Tiempo",
+      "description": "Llegaste a 9.750 trofeos. ¡Exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Señor del Tiempo",
+        "badge": "⏳",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#90caf9",
+            "#0d47a1",
+            "#ffd54f"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 9750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_cazador_titanes",
+      "type": "title",
+      "category": "title",
+      "name": "Cazador de Titanes",
+      "description": "Logro: alcanza 6.000 trofeos.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Cazador de Titanes",
+        "badge": "🗿",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#ffe082",
+            "#6d4c41"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_trophies_6000"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "title_campeon_veinte_arenas",
+      "type": "title",
+      "category": "title",
+      "name": "Campeón de las 20 Arenas",
+      "description": "Logro: desbloquea las 20 arenas.",
+      "rarity": "mythic",
+      "source": "achievement",
+      "data": {
+        "text": "Campeón de las 20 Arenas",
+        "badge": "🏟️",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#ffd700",
+            "#c62828",
+            "#7e57c2"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_arenas_20"
+      },
+      "since": "2.0.0"
+    }
+  ]
+}

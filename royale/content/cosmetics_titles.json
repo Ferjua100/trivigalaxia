@@ -1,0 +1,662 @@
+{
+  "version": "1.1.0",
+  "category": "title",
+  "_doc": "Cosméticos «title» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "title_maestro_tablas",
+      "type": "title",
+      "category": "title",
+      "name": "Maestro de las Tablas",
+      "description": "Has respondido bien 2.500 multiplicaciones.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Maestro de las Tablas",
+        "badge": "📚",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_math_2500"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_rey_arenas",
+      "type": "title",
+      "category": "title",
+      "name": "Rey de las Arenas",
+      "description": "Llegaste a 5.000 trofeos. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Rey de las Arenas",
+        "badge": "🏟️",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 5000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_cazador_tesoros",
+      "type": "title",
+      "category": "title",
+      "name": "Cazador de Tesoros",
+      "description": "Has abierto 250 cofres.",
+      "rarity": "special",
+      "source": "achievement",
+      "data": {
+        "text": "Cazador de Tesoros",
+        "badge": "🗝️",
+        "ribbon": {
+          "style": "ribbon-silver",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_chests_250"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_coleccionista_real",
+      "type": "title",
+      "category": "title",
+      "name": "Coleccionista Real",
+      "description": "Tienes 50 cosméticos.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Coleccionista Real",
+        "badge": "🎨",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_cosmetics_50"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_senor_cartas",
+      "type": "title",
+      "category": "title",
+      "name": "Señor de las Cartas",
+      "description": "Tienes todas las cartas del juego (incluidas las nuevas).",
+      "rarity": "legendary",
+      "source": "achievement",
+      "data": {
+        "text": "Señor de las Cartas",
+        "badge": "🃏",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_cards_all_v11"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_campeon_matematico",
+      "type": "title",
+      "category": "title",
+      "name": "Campeón Matemático",
+      "description": "Racha de 100 respuestas correctas seguidas.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "data": {
+        "text": "Campeón Matemático",
+        "badge": "🧠",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_streak_100"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_genio_combate",
+      "type": "title",
+      "category": "title",
+      "name": "Genio del Combate",
+      "description": "Ganaste 100 batallas con 3 coronas.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Genio del Combate",
+        "badge": "⚔️",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_three_crowns_100"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_leyenda_viviente",
+      "type": "title",
+      "category": "title",
+      "name": "Leyenda Viviente",
+      "description": "Llegaste a 8.500 trofeos. ¡Mítico y exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Leyenda Viviente",
+        "badge": "🌟",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#ff4081",
+            "#7c4dff",
+            "#00e5ff"
+          ],
+          "shine": true,
+          "animated": true
+        }
+      },
+      "animated": true,
+      "art": [],
+      "animation": {
+        "type": "ribbonShine",
+        "notes": "Cinta con degradado animado (background-position 4 s) y brillo que barre cada 5 s."
+      },
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 8500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_destructor_torres",
+      "type": "title",
+      "category": "title",
+      "name": "Destructor de Torres",
+      "description": "Has derribado 300 torres.",
+      "rarity": "special",
+      "source": "achievement",
+      "data": {
+        "text": "Destructor de Torres",
+        "badge": "🏰",
+        "ribbon": {
+          "style": "ribbon-silver",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_towers_300"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_guardian_reino",
+      "type": "title",
+      "category": "title",
+      "name": "Guardián del Reino",
+      "description": "Ganaste 25 batallas sin perder ninguna torre.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Guardián del Reino",
+        "badge": "🛡️",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_perfect_defense_25"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_maestro_estrategia",
+      "type": "title",
+      "category": "title",
+      "name": "Maestro de la Estrategia",
+      "description": "200 victorias en la Subida de trofeos.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Maestro de la Estrategia",
+        "badge": "♟️",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_ladder_wins_200"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_senor_dragones",
+      "type": "title",
+      "category": "title",
+      "name": "Señor de los Dragones",
+      "description": "Tienes todas las cartas de dragón al nivel 5 o más.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "data": {
+        "text": "Señor de los Dragones",
+        "badge": "🐉",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_dragons_all"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_conquistador",
+      "type": "title",
+      "category": "title",
+      "name": "Conquistador",
+      "description": "Llegaste a 1.500 trofeos. ¡Exclusivo!",
+      "rarity": "special",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Conquistador",
+        "badge": "🚩",
+        "ribbon": {
+          "style": "ribbon-silver",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 1500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_heroe_celestial",
+      "type": "title",
+      "category": "title",
+      "name": "Héroe Celestial",
+      "description": "Llegaste a la Ciudad Celestial. ¡Exclusivo!",
+      "rarity": "epic",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Héroe Celestial",
+        "badge": "😇",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 4200
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_rey_cofres",
+      "type": "title",
+      "category": "title",
+      "name": "Rey de los Cofres",
+      "description": "¡500 cofres abiertos!",
+      "rarity": "legendary",
+      "source": "achievement",
+      "data": {
+        "text": "Rey de los Cofres",
+        "badge": "💰",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_chests_500"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_invencible",
+      "type": "title",
+      "category": "title",
+      "name": "Invencible",
+      "description": "15 victorias seguidas.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "data": {
+        "text": "Invencible",
+        "badge": "🔥",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_win_streak_15"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_mago_supremo",
+      "type": "title",
+      "category": "title",
+      "name": "Mago Supremo",
+      "description": "Has lanzado 300 hechizos en batalla.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Mago Supremo",
+        "badge": "🔮",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_spells_300"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_leyenda_hielo",
+      "type": "title",
+      "category": "title",
+      "name": "Leyenda de Hielo",
+      "description": "Llegaste a 7.000 trofeos. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Leyenda de Hielo",
+        "badge": "❄️",
+        "ribbon": {
+          "style": "ribbon-gold",
+          "colors": [
+            "#fff176",
+            "#ff8f00"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 7000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_campeon_mr",
+      "type": "title",
+      "category": "title",
+      "name": "Campeón de Multiplication Royale",
+      "description": "El título más alto: 10.000 trofeos. ¡Mítico y exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "data": {
+        "text": "Campeón de Multiplication Royale",
+        "badge": "🏆",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#ff4081",
+            "#7c4dff",
+            "#00e5ff"
+          ],
+          "shine": true,
+          "animated": true
+        }
+      },
+      "animated": true,
+      "art": [],
+      "animation": {
+        "type": "ribbonShine",
+        "notes": "Cinta con degradado animado (background-position 4 s) y brillo que barre cada 5 s."
+      },
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 10000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_sabio_tablas",
+      "type": "title",
+      "category": "title",
+      "name": "Sabio de las Tablas",
+      "description": "Dominas la tabla del 6.",
+      "rarity": "special",
+      "source": "achievement",
+      "data": {
+        "text": "Sabio de las Tablas",
+        "badge": "🦉",
+        "ribbon": {
+          "style": "ribbon-silver",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_master_6"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_explorador_reinos",
+      "type": "title",
+      "category": "title",
+      "name": "Explorador de Reinos",
+      "description": "Has conseguido 8 cartas nuevas del Festival.",
+      "rarity": "special",
+      "source": "achievement",
+      "data": {
+        "text": "Explorador de Reinos",
+        "badge": "🧭",
+        "ribbon": {
+          "style": "ribbon-silver",
+          "colors": [
+            "#eceff1",
+            "#90a4ae"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_new_cards_8"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_coleccionista_sonrisas",
+      "type": "title",
+      "category": "title",
+      "name": "Coleccionista de Sonrisas",
+      "description": "Tienes 30 emotes.",
+      "rarity": "epic",
+      "source": "achievement",
+      "data": {
+        "text": "Coleccionista de Sonrisas",
+        "badge": "😄",
+        "ribbon": {
+          "style": "ribbon-amethyst",
+          "colors": [
+            "#ce93d8",
+            "#7b1fa2"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_emotes_30"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "title_maestro_estilo",
+      "type": "title",
+      "category": "title",
+      "name": "Maestro del Estilo",
+      "description": "¡Tienes 150 cosméticos!",
+      "rarity": "mythic",
+      "source": "achievement",
+      "data": {
+        "text": "Maestro del Estilo",
+        "badge": "👑",
+        "ribbon": {
+          "style": "ribbon-mythic",
+          "colors": [
+            "#ff4081",
+            "#7c4dff",
+            "#00e5ff"
+          ],
+          "shine": true,
+          "animated": true
+        }
+      },
+      "animated": true,
+      "art": [],
+      "animation": {
+        "type": "ribbonShine",
+        "notes": "Cinta con degradado animado (background-position 4 s) y brillo que barre cada 5 s."
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_cosmetics_150"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

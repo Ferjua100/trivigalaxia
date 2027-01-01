@@ -1,0 +1,54 @@
+/* Tokens de diseño compartidos — TODOS los estilos deben usar estas variables. */
+:root {
+  --font-display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --bg-0: #10133a; --bg-1: #1b1f4b; --bg-2: #262b66; --bg-3: #343a85;
+  --panel: #2a2f72; --panel-2: #353b8c; --panel-border: #4a52b8;
+  --text: #ffffff; --text-dim: #c3c8ff; --text-dark: #1b1f4b;
+  --gold: #ffcc33; --gold-dark: #c98f00; --gem: #3ee07a; --gem-dark: #1c9c4c; --xp: #5ab4ff; --trophy: #ffb02e;
+  --primary: #ffb800; --primary-dark: #d17f00; --blue: #3a8dff; --blue-dark: #1f5fc4;
+  --green: #3fd16b; --green-dark: #1f9a45; --red: #ff4d5e; --red-dark: #c42335; --purple: #9b5cff;
+  --r-common: #8fa3b8; --r-special: #f0a030; --r-epic: #b04cf0; --r-legendary: #2fd0e0; --r-mythic: #ff4f8b;
+  --radius-s: 10px; --radius: 16px; --radius-l: 24px;
+  --shadow: 0 6px 0 rgba(0,0,0,.35), 0 10px 24px rgba(0,0,0,.35);
+  --shadow-s: 0 3px 0 rgba(0,0,0,.35);
+  --topbar-h: 64px; --nav-h: 78px;
+  --ease-pop: cubic-bezier(.34,1.56,.64,1);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg-0); color: var(--text); font-family: var(--font-body); font-weight: 800; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 400; margin: 0 0 .4em; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+button { font-family: inherit; }
+img { -webkit-user-drag: none; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at 50% -10%, #3b4bb8 0%, var(--bg-1) 45%, var(--bg-0) 100%); }
+#modal-layer, #toast-layer { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+#toast-layer { z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 80px; }
+/* En pantallas anchas los avisos van a la esquina para no tapar el contenido central. */
+@media (min-width: 1000px) { #toast-layer { align-items: flex-end; padding-right: 16px; } #toast-layer .toast { max-width: 400px; } }
+/* Con una ventana abierta, los avisos urgentes salen abajo en el centro (lejos de la ✕ y del título). */
+#toast-layer.over-modal,
+body:has(#modal-layer > .modal-backdrop:not(.closing)) #toast-layer,
+body:has(.mp-overlay:not(.mp-compact):not(.closing)) #toast-layer { justify-content: flex-end; align-items: center; padding: 0 0 18px; }
+#modal-layer > * { pointer-events: auto; }
+#toast-layer > * { pointer-events: none; }
+/* Pantalla de carga */
+#loading { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  background: radial-gradient(circle at 50% 40%, #3b4bb8, #10133a 70%); transition: opacity .5s; }
+#loading.hide { opacity: 0; pointer-events: none; }
+.loading-logo { font-family: var(--font-display); font-size: clamp(36px, 7vw, 72px); text-align: center; line-height: .95; color: #fff; text-shadow: 0 4px 0 #1b1f4b, 0 8px 20px rgba(0,0,0,.5); }
+.loading-logo span { color: var(--gold); font-size: 1.25em; }
+.loading-spinner { width: 54px; height: 54px; border-radius: 50%; border: 7px solid rgba(255,255,255,.2); border-top-color: var(--gold); animation: spin 1s linear infinite; }
+.loading-text { color: var(--text-dim); max-width: 80vw; text-align: center; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Imagen con respaldo procedural */
+.img-fallback-wrap { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--fb-color) 70%, white), var(--fb-color) 60%, color-mix(in srgb, var(--fb-color) 60%, black)); }
+.img-fallback-wrap > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.img-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.6em; }
+.img-fallback-wrap.loaded .img-fallback { display: none; }
+/* Pantallas */
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .3s var(--ease-pop); -webkit-overflow-scrolling: touch; }
+.screen.screen-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .screen { transition: none; } }
+.reduced-motion * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 8px; }

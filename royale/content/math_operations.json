@@ -1,0 +1,592 @@
+{
+  "version": 1,
+  "operations": [
+    {
+      "id": "mul_1_10",
+      "type": "multiplication",
+      "label": "Multiplicaciones (tablas 1-10)",
+      "enabled": true,
+      "params": {
+        "tables": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "minFactor": 1,
+        "maxFactor": 10
+      },
+      "difficulty": {
+        "easy": {
+          "tables": [
+            1,
+            2,
+            5,
+            10
+          ],
+          "timeLimit": 25,
+          "choices": 3
+        },
+        "normal": {
+          "tables": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            10
+          ],
+          "timeLimit": 15,
+          "choices": 4
+        },
+        "hard": {
+          "tables": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "timeLimit": 9,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "deploy",
+        "ability",
+        "chest",
+        "challenge",
+        "boss",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 1
+    },
+    {
+      "id": "add_100",
+      "type": "addition",
+      "label": "Sumas hasta 100",
+      "enabled": false,
+      "params": {
+        "min": 1,
+        "max": 100
+      },
+      "difficulty": {
+        "easy": {
+          "max": 20,
+          "timeLimit": 25,
+          "choices": 3
+        },
+        "normal": {
+          "max": 50,
+          "timeLimit": 18,
+          "choices": 4
+        },
+        "hard": {
+          "max": 100,
+          "timeLimit": 12,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily",
+        "deploy",
+        "ability",
+        "boss",
+        "chest"
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "sub_100",
+      "type": "subtraction",
+      "label": "Restas hasta 100",
+      "enabled": false,
+      "params": {
+        "max": 100
+      },
+      "difficulty": {
+        "easy": {
+          "max": 20,
+          "timeLimit": 25,
+          "choices": 3
+        },
+        "normal": {
+          "max": 50,
+          "timeLimit": 18,
+          "choices": 4
+        },
+        "hard": {
+          "max": 100,
+          "timeLimit": 12,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily",
+        "deploy",
+        "ability",
+        "boss",
+        "chest"
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "div_1_10",
+      "type": "division",
+      "label": "Divisiones exactas (tablas 1-10)",
+      "enabled": false,
+      "params": {
+        "tables": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "minQuotient": 1,
+        "maxQuotient": 10
+      },
+      "difficulty": {
+        "easy": {
+          "tables": [
+            2,
+            5,
+            10
+          ],
+          "timeLimit": 25,
+          "choices": 3
+        },
+        "normal": {
+          "tables": [
+            2,
+            3,
+            4,
+            5,
+            10
+          ],
+          "timeLimit": 18,
+          "choices": 4
+        },
+        "hard": {
+          "tables": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "timeLimit": 12,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "deploy",
+        "ability",
+        "challenge",
+        "boss",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.6
+    },
+    {
+      "id": "combined_basic",
+      "type": "combined",
+      "label": "Operaciones combinadas",
+      "enabled": false,
+      "params": {
+        "forms": [
+          "mulAdd",
+          "mulSub",
+          "parenMul"
+        ],
+        "tables": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "maxFactor": 6,
+        "maxAddend": 9
+      },
+      "difficulty": {
+        "easy": {
+          "forms": [
+            "mulAdd"
+          ],
+          "tables": [
+            2,
+            5,
+            10
+          ],
+          "maxFactor": 5,
+          "timeLimit": 30,
+          "choices": 3
+        },
+        "normal": {
+          "forms": [
+            "mulAdd",
+            "mulSub"
+          ],
+          "tables": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "timeLimit": 22,
+          "choices": 4
+        },
+        "hard": {
+          "forms": [
+            "mulAdd",
+            "mulSub",
+            "parenMul"
+          ],
+          "tables": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "maxFactor": 9,
+          "timeLimit": 18,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.4
+    },
+    {
+      "id": "mental_calc",
+      "type": "mental",
+      "label": "Cálculo mental (dobles, mitades, ×10, ×100)",
+      "enabled": false,
+      "params": {
+        "kinds": [
+          "double",
+          "half",
+          "times10",
+          "times100",
+          "plus9",
+          "minus9"
+        ],
+        "max": 100
+      },
+      "difficulty": {
+        "easy": {
+          "kinds": [
+            "double",
+            "half",
+            "times10"
+          ],
+          "max": 40,
+          "timeLimit": 20,
+          "choices": 3
+        },
+        "normal": {
+          "kinds": [
+            "double",
+            "half",
+            "times10",
+            "plus9"
+          ],
+          "max": 100,
+          "timeLimit": 14,
+          "choices": 4
+        },
+        "hard": {
+          "kinds": [
+            "double",
+            "half",
+            "times10",
+            "times100",
+            "plus9",
+            "minus9"
+          ],
+          "max": 200,
+          "timeLimit": 10,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "deploy",
+        "challenge",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "fractions_basic",
+      "type": "fractions",
+      "label": "Fracciones de una cantidad",
+      "enabled": false,
+      "params": {
+        "denominators": [
+          2,
+          3,
+          4,
+          5,
+          10
+        ],
+        "unitOnly": true,
+        "maxGroups": 10
+      },
+      "difficulty": {
+        "easy": {
+          "denominators": [
+            2,
+            4
+          ],
+          "maxGroups": 5,
+          "timeLimit": 30,
+          "choices": 3
+        },
+        "normal": {
+          "denominators": [
+            2,
+            3,
+            4,
+            5,
+            10
+          ],
+          "timeLimit": 22,
+          "choices": 4
+        },
+        "hard": {
+          "denominators": [
+            2,
+            3,
+            4,
+            5,
+            10
+          ],
+          "unitOnly": false,
+          "timeLimit": 18,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.3
+    },
+    {
+      "id": "decimals_basic",
+      "type": "decimals",
+      "label": "Sumas y restas con decimales",
+      "enabled": false,
+      "params": {
+        "max": 10,
+        "subtraction": true
+      },
+      "difficulty": {
+        "easy": {
+          "max": 5,
+          "subtraction": false,
+          "timeLimit": 30,
+          "choices": 3
+        },
+        "normal": {
+          "max": 10,
+          "timeLimit": 22,
+          "choices": 4
+        },
+        "hard": {
+          "max": 20,
+          "timeLimit": 16,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.3
+    },
+    {
+      "id": "word_problems",
+      "type": "word_problem",
+      "label": "Problemas cortos",
+      "enabled": false,
+      "params": {
+        "templates": [
+          "boxes",
+          "dragons",
+          "rows",
+          "share",
+          "groups",
+          "potions",
+          "goblins"
+        ],
+        "tables": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "maxFactor": 10,
+        "maxAdd": 50
+      },
+      "difficulty": {
+        "easy": {
+          "templates": [
+            "boxes",
+            "dragons",
+            "rows"
+          ],
+          "tables": [
+            2,
+            5,
+            10
+          ],
+          "maxFactor": 5,
+          "timeLimit": 45,
+          "choices": 3
+        },
+        "normal": {
+          "templates": [
+            "boxes",
+            "dragons",
+            "rows",
+            "potions",
+            "goblins"
+          ],
+          "tables": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "timeLimit": 35,
+          "choices": 4
+        },
+        "hard": {
+          "tables": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "timeLimit": 30,
+          "choices": 4
+        }
+      },
+      "contexts": [
+        "challenge",
+        "training",
+        "mission",
+        "daily"
+      ],
+      "weight": 0.3
+    }
+  ],
+  "contexts": {
+    "deploy": {
+      "answerMode": "choices",
+      "slowMotion": 0.25,
+      "timeLimitMult": 1,
+      "label": "Despliegue"
+    },
+    "ability": {
+      "answerMode": "choices",
+      "slowMotion": 0.25,
+      "timeLimitMult": 1,
+      "label": "Habilidad especial"
+    },
+    "boss": {
+      "answerMode": "choices",
+      "slowMotion": 0.25,
+      "timeLimitMult": 1,
+      "label": "Escudo del jefe"
+    },
+    "chest": {
+      "answerMode": "choices",
+      "timeLimitMult": 1.5,
+      "label": "Cofre mágico"
+    },
+    "challenge": {
+      "answerMode": "choices",
+      "label": "Reto matemático"
+    },
+    "training": {
+      "answerMode": "keypad",
+      "timeLimit": 0,
+      "label": "Entrenamiento"
+    },
+    "mission": {
+      "answerMode": "choices",
+      "label": "Misión"
+    },
+    "daily": {
+      "answerMode": "keypad",
+      "timeLimitMult": 1.2,
+      "label": "Desafío diario"
+    }
+  },
+  "adaptive": {
+    "enabled": true,
+    "promoteAfterCorrect": 3,
+    "masteryAccuracy": 0.85,
+    "masteryMinSeen": 8,
+    "maxResponseMsForMastery": 6000,
+    "wrongRepeatBoost": 4,
+    "boxes": 5,
+    "levelWindow": 12,
+    "demoteAccuracy": 0.5,
+    "maxLevel": 10,
+    "reviewChance": 0.3,
+    "recentAvoid": 2
+  }
+}

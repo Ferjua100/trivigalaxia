@@ -1,0 +1,42 @@
+// Mini-helper para construir DOM sin frameworks.
+// h('div.card.big#x', { onclick, style: {...}, dataset: {...} }, ...children)
+export function h(tag, props = {}, ...children) {
+  if (props == null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) { children.unshift(props); props = {}; }
+  const [base, ...rest] = tag.split(/(?=[.#])/);
+  const el = document.createElement(base || 'div');
+  for (const r of rest) { if (r[0] === '.') el.classList.add(r.slice(1)); else el.id = r.slice(1); }
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k === 'class' || k === 'className') el.className += ' ' + v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  append(el, children);
+  return el;
+}
+function append(el, children) {
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+}
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+// Imagen con respaldo procedural (degradado + emoji) si el recurso no existe.
+export function imgWithFallback(src, { emoji = '❓', color = '#5b6ee1', className = '', alt = '' } = {}) {
+  const wrap = h('div.img-fallback-wrap', { class: className, style: { '--fb-color': color } });
+  const fb = h('div.img-fallback', {}, h('span', {}, emoji));
+  wrap.appendChild(fb);
+  if (src) {
+    const img = new Image(); img.alt = alt; img.decoding = 'async'; img.loading = 'lazy';
+    img.onload = () => { wrap.classList.add('loaded'); };
+    img.onerror = () => { img.remove(); };
+    img.src = src; wrap.appendChild(img);
+  }
+  return wrap;
+}

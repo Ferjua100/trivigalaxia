@@ -1,0 +1,187 @@
+{
+  "version": "2.0.0",
+  "category": "battlefield",
+  "_doc": "Cosméticos «battlefield» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_battlefields_new.json.",
+  "cosmetics": [
+    {
+      "id": "bf_pantano_maldito",
+      "type": "battlefield",
+      "name": "Campo: Pantano Maldito",
+      "rarity": "special",
+      "image": "assets/arenas/pantano_maldito_field.webp",
+      "data": {
+        "arena": "pantano_maldito"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "pantano_maldito"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_desierto_titanes",
+      "type": "battlefield",
+      "name": "Campo: Desierto de los Titanes",
+      "rarity": "special",
+      "image": "assets/arenas/desierto_titanes_field.webp",
+      "data": {
+        "arena": "desierto_titanes"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "desierto_titanes"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_reino_pirata",
+      "type": "battlefield",
+      "name": "Campo: Reino Pirata",
+      "rarity": "special",
+      "image": "assets/arenas/reino_pirata_field.webp",
+      "data": {
+        "arena": "reino_pirata"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_pirata"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_cumbres_trueno",
+      "type": "battlefield",
+      "name": "Campo: Cumbres del Trueno",
+      "rarity": "special",
+      "image": "assets/arenas/cumbres_trueno_field.webp",
+      "data": {
+        "arena": "cumbres_trueno"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "cumbres_trueno"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_imperio_cristal",
+      "type": "battlefield",
+      "name": "Campo: Imperio de Cristal",
+      "rarity": "epic",
+      "image": "assets/arenas/imperio_cristal_field.webp",
+      "data": {
+        "arena": "imperio_cristal"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "imperio_cristal"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_necropolis",
+      "type": "battlefield",
+      "name": "Campo: Necrópolis",
+      "rarity": "epic",
+      "image": "assets/arenas/necropolis_field.webp",
+      "data": {
+        "arena": "necropolis"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "necropolis"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_reino_fenix",
+      "type": "battlefield",
+      "name": "Campo: Reino de los Fénix",
+      "rarity": "epic",
+      "image": "assets/arenas/reino_fenix_field.webp",
+      "data": {
+        "arena": "reino_fenix"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_fenix"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_dimension_cuantica",
+      "type": "battlefield",
+      "name": "Campo: Dimensión Cuántica",
+      "rarity": "epic",
+      "image": "assets/arenas/dimension_cuantica_field.webp",
+      "data": {
+        "arena": "dimension_cuantica"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "dimension_cuantica"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_imperio_colosos",
+      "type": "battlefield",
+      "name": "Campo: Imperio de los Colosos",
+      "rarity": "legendary",
+      "image": "assets/arenas/imperio_colosos_field.webp",
+      "data": {
+        "arena": "imperio_colosos"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "imperio_colosos"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_reino_dioses",
+      "type": "battlefield",
+      "name": "Campo: Reino de los Dioses",
+      "rarity": "legendary",
+      "image": "assets/arenas/reino_dioses_field.webp",
+      "data": {
+        "arena": "reino_dioses"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_dioses"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_abismo_eterno",
+      "type": "battlefield",
+      "name": "Campo: Abismo Eterno",
+      "rarity": "legendary",
+      "image": "assets/arenas/abismo_eterno_field.webp",
+      "data": {
+        "arena": "abismo_eterno"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "abismo_eterno"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "bf_trono_campeones",
+      "type": "battlefield",
+      "name": "Campo: Trono de los Campeones",
+      "rarity": "legendary",
+      "image": "assets/arenas/trono_campeones_field.webp",
+      "data": {
+        "arena": "trono_campeones"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "trono_campeones"
+      },
+      "since": "2.0.0"
+    }
+  ]
+}

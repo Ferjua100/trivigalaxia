@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "_doc": "Competitivo Online / Liga Online (design/competitive_online). SOLO contra compañeros de clase, nunca IA. Independiente del Competitivo contra la IA (competitive.json + leagues.json): estado propio (save.onlineLeague), puntos de liga propios, temporada propia y premios propios. artFrom = id de liga de leagues.json del que se toma SOLO el arte (emblema, emoji y colores). seasons.lengthDays y seasons.epoch también están en las reglas del servidor (tools/rules/league.mjs): si se cambian hay que regenerar y volver a pegar las reglas.",
+  "name": "Liga Online",
+  "unlock": { "onlineTrophies": 5000 },
+  "battle": { "rulesFrom": "competitive", "level": 9 },
+  "seasons": {
+    "lengthDays": 28,
+    "epoch": "2026-11-30",
+    "names": ["Temporada del Pantano", "Temporada de las Dunas", "Temporada Pirata", "Temporada del Trueno", "Temporada de Cristal", "Temporada de la Fiesta", "Temporada del Fénix"]
+  },
+  "leagues": [
+    { "id": "bronce", "name": "Bronce", "artFrom": "bronce", "minPoints": 0, "win": 30, "loss": 0, "softResetTo": 0,
+      "firstReward": { "gold": 200 }, "seasonReward": { "gold": 150, "chest": "silver" } },
+    { "id": "plata", "name": "Plata", "artFrom": "plata", "minPoints": 150, "win": 30, "loss": 0, "softResetTo": 75,
+      "firstReward": { "gems": 15, "chest": "gold" }, "seasonReward": { "gold": 300, "gems": 5, "chest": "gold" } },
+    { "id": "oro", "name": "Oro", "artFrom": "oro", "minPoints": 350, "win": 30, "loss": 10, "softResetTo": 150,
+      "firstReward": { "gems": 25, "chest": "magic", "cosmetics": ["onlg_title_estrella"] }, "seasonReward": { "gold": 500, "gems": 10, "chest": "magic" } },
+    { "id": "diamante", "name": "Diamante", "artFrom": "diamante", "minPoints": 600, "win": 30, "loss": 15, "softResetTo": 350,
+      "firstReward": { "gems": 40, "chest": "epic" }, "seasonReward": { "gold": 800, "gems": 20, "chest": "epic" } },
+    { "id": "campeon", "name": "Campeón", "artFrom": "campeon", "minPoints": 900, "win": 30, "loss": 20, "softResetTo": 600,
+      "firstReward": { "gems": 60, "chest": "legendary", "cosmetics": ["onlg_title_campeon"] }, "seasonReward": { "gold": 1200, "gems": 30, "chest": "epic" } },
+    { "id": "leyenda", "name": "Leyenda", "artFrom": "leyenda", "minPoints": 1300, "win": 30, "loss": 25, "softResetTo": 900,
+      "firstReward": { "gems": 100, "chest": "mythic", "cosmetics": ["onlg_title_leyenda"] }, "seasonReward": { "gold": 1600, "gems": 45, "chest": "legendary" } }
+  ],
+  "protection": { "lossCapPerDay": 40 },
+  "matchRewards": { "win": { "gold": 50, "xp": 25 }, "winAfterCap": { "xp": 10 }, "lose": { "xp": 8 }, "draw": { "gold": 15, "xp": 12 }, "dailyRewardedWins": 5 },
+  "ranking": { "maxRows": 50, "refreshMinSec": 3 },
+  "texts": {
+    "honesty": "👥 En el Competitivo Online juegas solo contra compañeros de tu clase. Aquí nunca hay IA.",
+    "lockIntro": "Juega por la Liga Online contra tus compañeros de clase.",
+    "lockHow": "Gana partidas con «🔎 Buscar rival» en Clásico o en Touchdown: cada victoria da copas Online.",
+    "rulesOld": "El Competitivo Online necesita las reglas nuevas del servidor. Díselo a tu profe: tiene que copiar las reglas otra vez desde la Zona del profesor. Clásico y Touchdown funcionan igual que siempre.",
+    "unlocked": "Ya puedes jugar la Liga Online contra tus compañeros de clase.",
+    "protectedLeague": "🛡️ En Bronce y Plata no se pierden puntos.",
+    "protectedCap": "¡Por hoy ya no pierdes más puntos! Mañana más y mejor.",
+    "rewardsCapped": "Ya has conseguido los premios de hoy. ¡Los puntos de liga siguen contando!",
+    "unchanged": "Tus copas Online y tus trofeos no cambian.",
+    "rankingHeader": "👥 Solo compañeros de tu clase",
+    "rankingEmpty": "Todavía nadie ha jugado esta temporada. ¡Sé el primero!",
+    "rankingOnlyMe": "Eres el primero de tu clase esta temporada. ¡Anima a tus compañeros!",
+    "rankingNotPlayed": "Juega una partida de liga para entrar en el ranking.",
+    "rankingError": "No se pudo cargar el ranking. Revisa la conexión y pulsa Actualizar.",
+    "seasonHint": "Al acabar recibes un premio según tu mejor liga y los puntos bajan un poco.",
+    "battleRules": "⚖️ Reglas del Competitivo: 3 torres, 3 minutos, todas las cartas a nivel 9 para los dos. Juegas con tu mazo.",
+    "oldVersion": "tiene una versión antigua del juego y todavía no puede jugar al Competitivo Online. En Clásico y Touchdown sí podéis jugar.",
+    "abandon": "Si no vuelves, cuenta como derrota en la Liga Online."
+  }
+}

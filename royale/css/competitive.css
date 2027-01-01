@@ -1,0 +1,229 @@
+/* Competitivo — Arena de Campeones (2.0). Todo con prefijo .cp-* (nada global). */
+.cp-page { --rank-color: #90a4ae; --rank-accent: #eceff1; max-width: 1100px; margin: 0 auto; }
+.cp-header h1 { display: flex; flex-direction: column; line-height: 1.05; }
+.cp-header-sub { font: 700 14px var(--font-body); color: var(--text-dim); letter-spacing: .02em; }
+
+/* ---------- Emblemas ---------- */
+.cp-emblem { --rank-color: #90a4ae; position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rank-accent, #fff) 35%, transparent), transparent 70%);
+  filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+.cp-emblem .cp-emblem-img, .cp-emblem .img-fallback-wrap { width: 100%; height: 100%; border-radius: 50%; }
+.cp-emblem .img-fallback-wrap.loaded { background: none; border-radius: 0; overflow: visible; }
+.cp-emblem img { width: 100%; height: 100%; object-fit: contain !important; }
+.cp-emblem .img-fallback { border-radius: 50%; font-size: 30px; }
+.cp-emblem.is-hero { width: clamp(112px, 22vw, 160px); height: clamp(112px, 22vw, 160px); }
+.cp-emblem.is-hero .img-fallback { font-size: 64px; }
+.cp-emblem.is-big { width: 96px; height: 96px; }
+.cp-emblem.is-big .img-fallback { font-size: 46px; }
+.cp-emblem.is-mid { width: 56px; height: 56px; }
+.cp-emblem.is-mini { width: 40px; height: 40px; }
+.cp-emblem.is-mini .img-fallback { font-size: 20px; }
+.cp-emblem.is-tiny { width: 30px; height: 30px; }
+.cp-emblem.is-tiny .img-fallback { font-size: 15px; }
+.cp-emblem.is-badge { position: absolute; right: -10px; bottom: -8px; width: 38px; height: 38px; }
+.cp-emblem.is-dim { filter: grayscale(.85) brightness(.75) drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+.cp-emblem.is-rankup { animation: cp-rankup 1.1s var(--ease-pop) both; }
+.cp-emblem.is-rankdown { animation: cp-rankdown .9s ease both; }
+@keyframes cp-rankup { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+@keyframes cp-rankdown { 0% { transform: translateY(-14px); opacity: .3; } 60% { transform: translateY(6px); } 100% { transform: none; opacity: 1; } }
+
+/* ---------- Barras ---------- */
+.cp-bar { position: relative; height: 28px; border-radius: 99px; background: rgba(0,0,0,.45); border: 2px solid rgba(0,0,0,.4); overflow: hidden; }
+.cp-bar-fill { --p: 0; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 99px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank-accent, #fff) 70%, white), var(--rank-color, #ffb02e) 60%, color-mix(in srgb, var(--rank-color, #ffb02e) 60%, black));
+  transition: width 1.2s var(--ease-pop); }
+.cp-bar-label { position: absolute; inset: 0; display: grid; place-items: center; font: 400 15px var(--font-display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.65); z-index: 1; white-space: nowrap; }
+.cp-bar.cp-bar-trophy .cp-bar-fill { background: linear-gradient(180deg, #ffe08a, var(--trophy) 55%, #b86e00); }
+.cp-bar.is-big { height: 36px; }
+.cp-bar.is-big .cp-bar-label { font-size: 18px; }
+
+/* ---------- Tarjetas ---------- */
+.cp-card { position: relative; display: block; width: 100%; text-align: left; color: #fff; border-radius: var(--radius-l); padding: 16px; overflow: hidden;
+  background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 3px solid rgba(0,0,0,.35); box-shadow: var(--shadow); }
+button.cp-card { cursor: pointer; font: inherit; }
+button.cp-card:active { transform: translateY(3px); }
+.cp-mini-title { display: block; font: 800 13px var(--font-body); color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.cp-honesty { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(0,0,0,.25); color: var(--text-dim); font-weight: 700; font-size: 14px; }
+.cp-ai-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: #546e7a; color: #fff; font: 800 12px var(--font-body); letter-spacing: .03em; border: 2px solid rgba(0,0,0,.3); }
+
+/* ---------- Bloqueado ---------- */
+.cp-locked { text-align: center; max-width: 620px; margin: 0 auto; }
+.cp-locked h2 { margin: 8px 0 4px; }
+.cp-locked-top { position: relative; display: inline-block; }
+.cp-lock-icon { position: absolute; right: -8px; bottom: -4px; font-size: 36px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
+.cp-locked-text { color: var(--text-dim); font-weight: 700; }
+.cp-left { margin: 8px 0 12px; font: 400 18px var(--font-display); color: var(--trophy); }
+.cp-cta { width: 100%; min-height: 64px; font-size: clamp(18px, 5vw, 26px); padding-inline: 14px; white-space: normal; line-height: 1.1; }
+.cp-locked-ranks { margin-top: 16px; }
+.cp-locked-emblems { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cp-mini-rank { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; font: 700 11px var(--font-body); color: var(--text-dim); }
+.cp-locked-modal { text-align: center; }
+.cp-locked-modal .cp-locked-emblems { margin-bottom: 10px; }
+
+/* ---------- Desbloqueado ---------- */
+.cp-main { display: grid; gap: 14px; }
+@media (min-width: 900px) { .cp-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.cp-rank { display: flex; align-items: center; gap: 16px; border-color: color-mix(in srgb, var(--rank-color) 70%, black);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rank-color) 45%, var(--panel)), var(--panel)); }
+.cp-rank-glow { position: absolute; inset: -40% auto auto -20%; width: 70%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rank-accent) 40%, transparent), transparent 70%); }
+.cp-rank-info { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cp-rank-league { font: 800 14px var(--font-body); color: var(--rank-accent); text-transform: uppercase; letter-spacing: .05em; }
+.cp-rank-div { font: 400 clamp(24px, 5vw, 32px) var(--font-display); line-height: 1.05; }
+.cp-rank-points { font-weight: 800; color: var(--text-dim); }
+.cp-rank-points b { font: 400 22px var(--font-display); color: #fff; }
+.cp-rank-next { font-weight: 700; font-size: 14px; color: var(--text-dim); }
+.cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.3); font: 800 13px var(--font-body); }
+.cp-chip.is-off { opacity: .55; }
+.cp-shield-piece { width: 10px; height: 12px; border-radius: 3px 3px 6px 6px; background: rgba(255,255,255,.2); }
+.cp-shield-piece.on { background: #64b5f6; box-shadow: 0 0 6px #64b5f6; }
+.cp-streak.is-hot { background: linear-gradient(90deg, #ff7043, #ffb300); color: #2b1200; }
+.cp-cap { background: #455a64; }
+@media (max-width: 520px) {
+  .cp-rank { flex-direction: column; text-align: center; }
+  .cp-chips { justify-content: center; }
+}
+.cp-side { display: flex; flex-direction: column; gap: 12px; }
+.cp-battle { width: 100%; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.cp-battle-text { font: 400 30px var(--font-display); }
+.cp-battle-sub { font: 800 13px var(--font-body); opacity: .9; }
+.cp-season-top { display: flex; align-items: center; gap: 12px; }
+.cp-season-top > div { flex: 1; min-width: 0; }
+.cp-season-icon { font-size: 32px; }
+.cp-season-name { font: 400 20px var(--font-display); }
+.cp-season-left { font-weight: 700; color: var(--text-dim); font-size: 14px; }
+.cp-go { font-size: 20px; opacity: .8; }
+.cp-season-reward { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cp-season-reward .cp-mini-title { width: 100%; margin: 0; }
+.cp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cp-tile { min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; cursor: pointer; color: #fff;
+  border-radius: var(--radius); background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 3px solid rgba(0,0,0,.35); box-shadow: var(--shadow-s); font: inherit; }
+.cp-tile:active { transform: translateY(3px); box-shadow: none; }
+.cp-tile-icon { font-size: 30px; }
+.cp-tile-label { font: 800 14px var(--font-body); text-align: center; line-height: 1.15; }
+.cp-pending { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; border-color: #ffca28; background: linear-gradient(160deg, #6a3fb5, #3c2a86); }
+.cp-pending-icon { width: 64px; height: 64px; flex: none; }
+.cp-pending-img { width: 100%; height: 100%; }
+.cp-pending-img.loaded { background: none; }
+.cp-pending-img > img { object-fit: contain; }
+.cp-pending-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 700; }
+.cp-pending-text b { font: 400 20px var(--font-display); }
+.cp-claim { min-height: 56px; flex: none; }
+@media (max-width: 520px) { .cp-pending { flex-wrap: wrap; } .cp-claim { width: 100%; } }
+
+/* ---------- Ventanas ---------- */
+.cp-modal .modal-body, .cp-modal .modal-content { overflow-y: auto; }
+.cp-modal-intro { color: var(--text-dim); font-weight: 700; margin-top: 0; }
+.cp-league-list { display: flex; flex-direction: column; gap: 8px; }
+.cp-league-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: var(--radius); background: rgba(0,0,0,.22); border: 2px solid transparent; }
+.cp-league-row.is-current { border-color: var(--rank-color); background: color-mix(in srgb, var(--rank-color) 25%, rgba(0,0,0,.25)); }
+.cp-league-row.is-locked { opacity: .85; }
+.cp-league-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cp-league-name { font: 400 19px var(--font-display); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp-here { font: 800 11px var(--font-body); padding: 2px 8px; border-radius: 99px; background: var(--rank-color); color: #111; }
+.cp-league-divs, .cp-league-rw { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+.cp-league-rw span { color: #fff; }
+.cp-league-cos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.cp-cos-chip { font: 700 12px var(--font-body); padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.1); }
+.cp-cos-chip.is-owned { background: color-mix(in srgb, var(--green) 45%, transparent); }
+.cp-protect { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: rgba(100,181,246,.15); }
+.cp-protect ul { margin: 6px 0 0; padding-left: 20px; font-weight: 700; }
+.cp-season-hero { text-align: center; margin-bottom: 10px; }
+.cp-season-big { font: 400 26px var(--font-display); }
+.cp-season-dates { color: var(--text-dim); font-weight: 700; }
+.cp-season-days { font: 400 20px var(--font-display); color: var(--trophy); margin-top: 4px; }
+.cp-season-block { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 6px; }
+.cp-season-block > div:not(.cp-mini-title) { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-season-block p { margin: 0; }
+.cp-safe { color: #a5d6a7; font-weight: 800; }
+.cp-lb-me { font: 400 20px var(--font-display); margin: 10px 0; text-align: center; }
+.cp-lb-list { display: flex; flex-direction: column; gap: 4px; }
+.cp-lb-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.2); font-weight: 700; }
+.cp-lb-row.is-me { background: color-mix(in srgb, var(--primary) 40%, rgba(0,0,0,.2)); border: 2px solid var(--primary); }
+.cp-lb-pos { width: 34px; text-align: right; font-family: var(--font-display); }
+.cp-lb-name { flex: 1; min-width: 0; overflow: hidden; line-height: 1.15; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }   /* hasta 2 líneas: el nombre se lee entero en el móvil */
+.cp-lb-pts { font-family: var(--font-display); white-space: nowrap; }
+.cp-lb-gap { text-align: center; color: var(--text-dim); font-weight: 800; }
+.cp-stats-sec { margin-bottom: 14px; }
+.cp-stats-sec h3 { margin: 0 0 8px; }
+.cp-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.cp-stat { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.22); text-align: center; }
+.cp-stat b { font: 400 20px var(--font-display); }
+.cp-stat span { font: 700 12px var(--font-body); color: var(--text-dim); }
+.cp-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cp-hist-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border-radius: 12px; text-align: center;
+  background: color-mix(in srgb, var(--rank-color) 25%, rgba(0,0,0,.25)); font-weight: 700; font-size: 13px; }
+.cp-hist-name { font: 400 16px var(--font-display); }
+.cp-hist-claim { color: var(--text-dim); font-size: 12px; }
+
+/* Rival IA (VS) */
+.cp-vs { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cp-vs-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.cp-vs-pic { position: relative; width: 84px; height: 84px; }
+.cp-vs-img { width: 100%; height: 100%; border-radius: 18px; overflow: hidden; }
+.cp-robot { display: grid; place-items: center; font-size: 52px; background: linear-gradient(160deg, #607d8b, #37474f); border: 3px solid rgba(0,0,0,.35); }
+.cp-vs-name { font: 400 18px var(--font-display); overflow-wrap: anywhere; }
+.cp-vs-line { font: 700 13px var(--font-body); color: var(--text-dim); }
+.cp-vs-mid { font: 400 34px var(--font-display); color: var(--primary); text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+.cp-match-note { text-align: center; font-weight: 700; }
+
+/* ---------- Resultado (al volver de la batalla) ---------- */
+.cp-results-host:empty { display: none; }
+.cp-result { position: relative; margin-bottom: 14px; padding: 16px; border-radius: var(--radius-l); overflow: hidden; display: flex; flex-direction: column; gap: 10px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rank-color) 50%, var(--panel)), var(--panel)); border: 3px solid var(--rank-color); box-shadow: var(--shadow);
+  animation: cp-pop .45s var(--ease-pop) both; }
+.cp-result.closing { animation: cp-out .3s ease forwards; }
+.cp-res-fx { position: absolute; left: 50%; top: 30%; width: 0; height: 0; }
+.cp-res-head { display: flex; align-items: center; gap: 14px; }
+.cp-res-title { font: 400 clamp(22px, 5vw, 30px) var(--font-display); line-height: 1.1; }
+.cp-res-vs { font-weight: 700; color: var(--text-dim); }
+.cp-res-delta { font: 400 34px var(--font-display); text-align: center; }
+.cp-res-delta.is-up { color: #69f0ae; }
+.cp-res-delta.is-down { color: #ff8a80; }
+.cp-res-notes { display: flex; flex-direction: column; gap: 4px; }
+.cp-res-note { padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.25); font-weight: 700; }
+.cp-res-ok { align-self: center; min-width: 180px; min-height: 52px; }
+.cp-result.is-rankup { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rank-accent) 60%, transparent), var(--shadow); }
+@keyframes cp-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cp-out { to { transform: scale(.9); opacity: 0; } }
+
+/* ---------- Celebración de las 10.000 copas ---------- */
+.cp-celebrate { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 16px; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(90,60,180,.92), rgba(10,12,40,.96)); animation: cp-fade .35s ease both; }
+.cp-celebrate.closing { animation: cp-fade-out .35s ease forwards; }
+.cp-cel-rays { position: absolute; left: 50%; top: 42%; width: 160vmax; height: 160vmax; transform: translate(-50%, -50%); pointer-events: none; opacity: .35;
+  background: repeating-conic-gradient(from 0deg, rgba(255,213,79,.55) 0 8deg, transparent 8deg 22deg); animation: cp-spin 24s linear infinite; }
+.cp-cel-fx { position: absolute; left: 50%; top: 40%; width: 0; height: 0; }
+.cp-cel-box { position: relative; max-width: 560px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cp-cel-kicker { font: 400 20px var(--font-display); color: var(--trophy); }
+.cp-cel-emblem { animation: cp-rankup 1.2s var(--ease-pop) both; }
+.cp-cel-title { margin: 0; font: 400 clamp(28px, 7vw, 46px) var(--font-display); line-height: 1.05; text-shadow: 0 4px 0 rgba(0,0,0,.5); }
+.cp-cel-sub { margin: 0; font-weight: 800; color: var(--text-dim); font-size: 18px; }
+.cp-cel-go { min-width: 220px; min-height: 64px; font-size: 26px; margin-top: 8px; }
+.cp-celebrate.is-reduced, .cp-celebrate.is-reduced * { animation: none !important; }
+@keyframes cp-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes cp-fade { from { opacity: 0; } }
+@keyframes cp-fade-out { to { opacity: 0; } }
+
+/* ---------- Tarjeta en «Modos» y en el Inicio ---------- */
+.mode-card.is-competitive { background-image: linear-gradient(160deg, color-mix(in srgb, #e040fb 30%, transparent), transparent 60%); }
+/* 2.0 (integración): el Competitivo ocupa toda la fila (como la Subida de trofeos) para que su barra de copas y su texto no queden apretados. */
+.mode-grid > .mode-card.is-competitive { grid-column: 1 / -1; }
+.mode-card.is-competitive .mode-comp-lock { max-width: 520px; }
+.mode-comp-lock { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.mode-comp-left { font: 800 13px var(--font-body); color: var(--trophy); }
+.cp-mode-badge { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 16px;
+  background: var(--rank-color, #ffb02e); border: 2px solid rgba(0,0,0,.4); box-shadow: 0 2px 0 rgba(0,0,0,.35); pointer-events: none; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-cel-rays, .cp-emblem.is-rankup, .cp-emblem.is-rankdown, .cp-result, .cp-cel-emblem { animation: none !important; }
+  .cp-bar-fill { transition: none; }
+}
+body.reduced-motion .cp-cel-rays, body.reduced-motion .cp-result, body.reduced-motion .cp-emblem { animation: none !important; }
+
+/* 2.0 (integración): en móvil el botón grande de la ventana «Competitivo bloqueado» no se sale del borde. */
+.cp-modal .modal-actions .btn-big { max-width: 100%; white-space: normal; line-height: 1.1; font-size: clamp(18px, 5vw, 26px); padding-inline: 16px; }
+.cp-pending-reset { font-size: 13px; font-weight: 700; opacity: .92; line-height: 1.3; margin-top: 2px; }

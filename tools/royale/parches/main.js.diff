@@ -1,0 +1,9 @@
+@@ -45,2 +45,3 @@
+ import { ONLINE_REJOIN_MS } from './progression/touchdownSystem.js';
++import { puente } from '../casa/puente.js';
+ 
+@@ -178,3 +179,3 @@
+     console.error(e);
+-    setLoading('No se pudo iniciar el juego. ¿Lo has abierto con un servidor (npm start)? ' + e.message);
++    puente.fallo(e);   // [web] lo dice la página
+   }

@@ -1,0 +1,521 @@
+{
+  "version": "2.0.0",
+  "category": "emote",
+  "_doc": "Cosméticos «emote» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_emotes_new.json.",
+  "cosmetics": [
+    {
+      "id": "emote_reina_ranunculo",
+      "type": "emote",
+      "category": "emote",
+      "name": "Ranúnculo croa",
+      "description": "¡Croac, croac! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Croac, croac!",
+      "emoteCategory": "alegria",
+      "character": "reina_ranunculo",
+      "emoji": "🐸",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_reina_ranunculo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_reina_ranunculo"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_titan_arenon",
+      "type": "emote",
+      "category": "emote",
+      "name": "Arenón bosteza",
+      "description": "¡Uaaah, qué sueño! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Uaaah, qué sueño!",
+      "emoteCategory": "burla",
+      "character": "titan_arenon",
+      "emoji": "😴",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_titan_arenon.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_titan_arenon"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_almirante_espumarada",
+      "type": "emote",
+      "category": "emote",
+      "name": "Espumarada saluda",
+      "description": "¡Arr, marinero! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Arr, marinero!",
+      "emoteCategory": "alegria",
+      "character": "almirante_espumarada",
+      "emoji": "🏴‍☠️",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_almirante_espumarada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_almirante_espumarada"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_rey_tronador",
+      "type": "emote",
+      "category": "emote",
+      "name": "Tronador truena",
+      "description": "¡BRRRUM! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡BRRRUM!",
+      "emoteCategory": "enfado",
+      "character": "rey_tronador",
+      "emoji": "⛈️",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_tronador.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_rey_tronador"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_emperatriz_prismalia",
+      "type": "emote",
+      "category": "emote",
+      "name": "Prismalia deslumbra",
+      "description": "¡Qué brillo! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Qué brillo!",
+      "emoteCategory": "sorpresa",
+      "character": "emperatriz_prismalia",
+      "emoji": "💎",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_emperatriz_prismalia.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_emperatriz_prismalia"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_rey_calavera",
+      "type": "emote",
+      "category": "emote",
+      "name": "Calavera baila",
+      "description": "¡A bailar! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡A bailar!",
+      "emoteCategory": "burla",
+      "character": "rey_calavera",
+      "emoji": "💃",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rey_calavera.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_rey_calavera"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_madre_solaria",
+      "type": "emote",
+      "category": "emote",
+      "name": "Solaria abraza",
+      "description": "¡Bien hecho, polluelo! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Bien hecho, polluelo!",
+      "emoteCategory": "alegria",
+      "character": "madre_solaria",
+      "emoji": "🔆",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_madre_solaria.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_madre_solaria"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_profesor_cuantix",
+      "type": "emote",
+      "category": "emote",
+      "name": "Cuántix: ¡Eureka!",
+      "description": "¡Eureka! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Eureka!",
+      "emoteCategory": "sorpresa",
+      "character": "profesor_cuantix",
+      "emoji": "💡",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_profesor_cuantix.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_profesor_cuantix"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_coloso_broncefuerte",
+      "type": "emote",
+      "category": "emote",
+      "name": "Broncefuerte presume",
+      "description": "¡Más fuerte que el bronce! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Más fuerte que el bronce!",
+      "emoteCategory": "competitivas",
+      "character": "coloso_broncefuerte",
+      "emoji": "💪",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_coloso_broncefuerte.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_coloso_broncefuerte"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_gran_numerion",
+      "type": "emote",
+      "category": "emote",
+      "name": "Numerión piensa",
+      "description": "Mmm… ¡interesante! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "Mmm… ¡interesante!",
+      "emoteCategory": "competitivas",
+      "character": "gran_numerion",
+      "emoji": "🤔",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_gran_numerion.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_gran_numerion"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_krakena",
+      "type": "emote",
+      "category": "emote",
+      "name": "Krakena guiña",
+      "description": "¡Glub, glub! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Glub, glub!",
+      "emoteCategory": "burla",
+      "character": "krakena",
+      "emoji": "😜",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_krakena.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_krakena"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_campeon_eterno",
+      "type": "emote",
+      "category": "emote",
+      "name": "Campeón: ¡Buena partida!",
+      "description": "¡Buena partida! Logro: derrota a este jefe.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "text": "¡Buena partida!",
+      "emoteCategory": "especiales",
+      "character": "campeon_eterno",
+      "emoji": "🤝",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_campeon_eterno.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_campeon_eterno"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_titan_tormenta_rayo",
+      "type": "emote",
+      "category": "emote",
+      "name": "Titán: ¡Rayazo!",
+      "description": "Exclusivo del Camino de trofeos.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "text": "¡Rayazo!",
+      "emoteCategory": "competitivas",
+      "character": "titan_tormenta",
+      "emoji": "⚡",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_titan_tormenta_rayo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 5750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_asesino_vacio_puf",
+      "type": "emote",
+      "category": "emote",
+      "name": "Vacío: ¡Puf!",
+      "description": "Exclusivo del Camino de trofeos.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "text": "¡Puf, desaparecí!",
+      "emoteCategory": "burla",
+      "character": "asesino_vacio",
+      "emoji": "💨",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_asesino_vacio_puf.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 7750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_reina_cristal_brillo",
+      "type": "emote",
+      "category": "emote",
+      "name": "Reina de Cristal: ¡Protegidos!",
+      "description": "La Reina de Cristal levanta su muralla.",
+      "rarity": "legendary",
+      "source": "chest",
+      "text": "¡Os protejo!",
+      "emoteCategory": "especiales",
+      "character": "reina_cristal",
+      "emoji": "🛡️",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_reina_cristal_brillo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "emote_leviatan_chapuzon",
+      "type": "emote",
+      "category": "emote",
+      "name": "Leviatán: ¡Chapuzón!",
+      "description": "El Leviatán salta y salpica a todos.",
+      "rarity": "legendary",
+      "source": "chest",
+      "text": "¡Chapuzón!",
+      "emoteCategory": "alegria",
+      "character": "leviatan_abismal",
+      "emoji": "🌊",
+      "animated": true,
+      "animation": {
+        "in": "burstShine",
+        "idle": "wobble",
+        "durationMs": 2600,
+        "notes": "Pegatina en globo sobre la torre del rey: entra con escala 0→1.15→1, se balancea ±4°, sale con fade. Legendarios/míticos añaden un destello que barre la pegatina y 6-10 partículas del color de la categoría."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_leviatan_chapuzon.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "_doc": "Evento de lanzamiento de la actualización 1.1.0 (design/expansion_1_0/README.md §12). Se fusiona con events.json al cargar (src/core/contentLoader.js → combineSplitFiles). Sus 2 cosméticos solo se consiguen con las misiones especiales del evento.",
+  "events": [
+    {
+      "id": "festival_reinos",
+      "name": "El Festival de los Reinos",
+      "type": "festival",
+      "start": "2026-12-02T00:00:00",
+      "end": "2026-12-16T23:59:59",
+      "description": "¡Los ocho reinos celebran la gran actualización! Cumple las misiones del festival para ganar gemas y dos premios exclusivos.",
+      "emoji": "🎪",
+      "theme": { "primary": "#ff7043", "secondary": "#ffd54f" },
+      "modifiers": {},
+      "featuredCards": [],
+      "missions": ["s_festival_win_5", "s_festival_math_150", "s_festival_chests_5"],
+      "shopOffers": [],
+      "cosmetics": ["bg_festival_reinos", "emote_maga_guino"],
+      "banner": "assets/cosmetics/backgrounds/bg_festival_reinos.webp"
+    }
+  ]
+}

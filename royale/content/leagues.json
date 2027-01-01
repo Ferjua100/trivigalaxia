@@ -1,0 +1,563 @@
+{
+  "version": "2.0.0",
+  "_doc": "Ligas del modo Competitivo — Arena de Campeones (2.0). 10 ligas con divisiones, puntos por victoria/derrota, protección para niños y recompensas por liga. Lo lee src/progression/competitive.js. Ajustable sin tocar código.",
+  "ranks": [
+    {
+      "id": "aspirante",
+      "index": 0,
+      "name": "Aspirante",
+      "color": "#90a4ae",
+      "accent": "#eceff1",
+      "emoji": "🌱",
+      "emblem": "assets/competitive/emblem_aspirante.webp",
+      "minPoints": 0,
+      "divisions": [
+        {
+          "id": "aspirante_3",
+          "name": "Aspirante III",
+          "minPoints": 0
+        },
+        {
+          "id": "aspirante_2",
+          "name": "Aspirante II",
+          "minPoints": 100
+        },
+        {
+          "id": "aspirante_1",
+          "name": "Aspirante I",
+          "minPoints": 200
+        }
+      ],
+      "points": {
+        "win": 40,
+        "loss": 0
+      },
+      "demotionProtected": true,
+      "aiSkill": [
+        0.55,
+        0.62
+      ],
+      "cosmetics": [
+        "title_liga_aspirante"
+      ],
+      "firstReachReward": {
+        "gems": 0,
+        "chest": "silver"
+      },
+      "seasonReward": {
+        "gold": 200,
+        "gems": 5,
+        "chest": "comp_victoria"
+      },
+      "softResetTo": null
+    },
+    {
+      "id": "bronce",
+      "index": 1,
+      "name": "Bronce",
+      "color": "#a1665e",
+      "accent": "#d7a98c",
+      "emoji": "🥉",
+      "emblem": "assets/competitive/emblem_bronce.webp",
+      "minPoints": 300,
+      "divisions": [
+        {
+          "id": "bronce_3",
+          "name": "Bronce III",
+          "minPoints": 300
+        },
+        {
+          "id": "bronce_2",
+          "name": "Bronce II",
+          "minPoints": 420
+        },
+        {
+          "id": "bronce_1",
+          "name": "Bronce I",
+          "minPoints": 540
+        }
+      ],
+      "points": {
+        "win": 38,
+        "loss": 8
+      },
+      "demotionProtected": true,
+      "aiSkill": [
+        0.6,
+        0.67
+      ],
+      "cosmetics": [
+        "frame_liga_bronce",
+        "title_liga_bronce"
+      ],
+      "firstReachReward": {
+        "gems": 20,
+        "chest": "gold"
+      },
+      "seasonReward": {
+        "gold": 400,
+        "gems": 10,
+        "chest": "comp_victoria"
+      },
+      "softResetTo": 300
+    },
+    {
+      "id": "plata",
+      "index": 2,
+      "name": "Plata",
+      "color": "#9e9e9e",
+      "accent": "#eeeeee",
+      "emoji": "🥈",
+      "emblem": "assets/competitive/emblem_plata.webp",
+      "minPoints": 660,
+      "divisions": [
+        {
+          "id": "plata_3",
+          "name": "Plata III",
+          "minPoints": 660
+        },
+        {
+          "id": "plata_2",
+          "name": "Plata II",
+          "minPoints": 800
+        },
+        {
+          "id": "plata_1",
+          "name": "Plata I",
+          "minPoints": 940
+        }
+      ],
+      "points": {
+        "win": 36,
+        "loss": 12
+      },
+      "demotionProtected": true,
+      "aiSkill": [
+        0.65,
+        0.72
+      ],
+      "cosmetics": [
+        "frame_liga_plata",
+        "title_liga_plata",
+        "emote_liga_plata"
+      ],
+      "firstReachReward": {
+        "gems": 30,
+        "chest": "gold"
+      },
+      "seasonReward": {
+        "gold": 600,
+        "gems": 15,
+        "chest": "comp_temporada"
+      },
+      "softResetTo": 540
+    },
+    {
+      "id": "oro",
+      "index": 3,
+      "name": "Oro",
+      "color": "#ffb300",
+      "accent": "#fff176",
+      "emoji": "🥇",
+      "emblem": "assets/competitive/emblem_oro.webp",
+      "minPoints": 1080,
+      "divisions": [
+        {
+          "id": "oro_3",
+          "name": "Oro III",
+          "minPoints": 1080
+        },
+        {
+          "id": "oro_2",
+          "name": "Oro II",
+          "minPoints": 1240
+        },
+        {
+          "id": "oro_1",
+          "name": "Oro I",
+          "minPoints": 1400
+        }
+      ],
+      "points": {
+        "win": 34,
+        "loss": 15
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.7,
+        0.77
+      ],
+      "cosmetics": [
+        "frame_liga_oro",
+        "title_liga_oro",
+        "avatar_liga_oro",
+        "cardframe_liga_oro"
+      ],
+      "firstReachReward": {
+        "gems": 40,
+        "chest": "magic"
+      },
+      "seasonReward": {
+        "gold": 900,
+        "gems": 25,
+        "chest": "comp_temporada"
+      },
+      "softResetTo": 940
+    },
+    {
+      "id": "platino",
+      "index": 4,
+      "name": "Platino",
+      "color": "#26a69a",
+      "accent": "#b2dfdb",
+      "emoji": "💠",
+      "emblem": "assets/competitive/emblem_platino.webp",
+      "minPoints": 1560,
+      "divisions": [
+        {
+          "id": "platino_3",
+          "name": "Platino III",
+          "minPoints": 1560
+        },
+        {
+          "id": "platino_2",
+          "name": "Platino II",
+          "minPoints": 1740
+        },
+        {
+          "id": "platino_1",
+          "name": "Platino I",
+          "minPoints": 1920
+        }
+      ],
+      "points": {
+        "win": 32,
+        "loss": 17
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.75,
+        0.82
+      ],
+      "cosmetics": [
+        "frame_liga_platino",
+        "title_liga_platino",
+        "bg_liga_platino"
+      ],
+      "firstReachReward": {
+        "gems": 60,
+        "chest": "epic"
+      },
+      "seasonReward": {
+        "gold": 1200,
+        "gems": 35,
+        "chest": "comp_temporada"
+      },
+      "softResetTo": 1240
+    },
+    {
+      "id": "diamante",
+      "index": 5,
+      "name": "Diamante",
+      "color": "#29b6f6",
+      "accent": "#e1f5fe",
+      "emoji": "💎",
+      "emblem": "assets/competitive/emblem_diamante.webp",
+      "minPoints": 2100,
+      "divisions": [
+        {
+          "id": "diamante_3",
+          "name": "Diamante III",
+          "minPoints": 2100
+        },
+        {
+          "id": "diamante_2",
+          "name": "Diamante II",
+          "minPoints": 2300
+        },
+        {
+          "id": "diamante_1",
+          "name": "Diamante I",
+          "minPoints": 2500
+        }
+      ],
+      "points": {
+        "win": 30,
+        "loss": 19
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.8,
+        0.87
+      ],
+      "cosmetics": [
+        "frame_liga_diamante",
+        "title_liga_diamante",
+        "avatar_liga_diamante",
+        "emote_liga_diamante",
+        "tower_liga_diamante"
+      ],
+      "firstReachReward": {
+        "gems": 80,
+        "chest": "epic"
+      },
+      "seasonReward": {
+        "gold": 1600,
+        "gems": 50,
+        "chest": "comp_temporada"
+      },
+      "softResetTo": 1560
+    },
+    {
+      "id": "maestro",
+      "index": 6,
+      "name": "Maestro",
+      "color": "#7e57c2",
+      "accent": "#d1c4e9",
+      "emoji": "🔮",
+      "emblem": "assets/competitive/emblem_maestro.webp",
+      "minPoints": 2700,
+      "divisions": [
+        {
+          "id": "maestro_3",
+          "name": "Maestro III",
+          "minPoints": 2700
+        },
+        {
+          "id": "maestro_2",
+          "name": "Maestro II",
+          "minPoints": 2925
+        },
+        {
+          "id": "maestro_1",
+          "name": "Maestro I",
+          "minPoints": 3150
+        }
+      ],
+      "points": {
+        "win": 28,
+        "loss": 20
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.85,
+        0.91
+      ],
+      "cosmetics": [
+        "frame_liga_maestro",
+        "title_liga_maestro",
+        "avatar_liga_maestro",
+        "cardframe_liga_maestro"
+      ],
+      "firstReachReward": {
+        "gems": 100,
+        "chest": "legendary"
+      },
+      "seasonReward": {
+        "gold": 2000,
+        "gems": 65,
+        "chest": "comp_leyenda"
+      },
+      "softResetTo": 1740
+    },
+    {
+      "id": "gran_maestro",
+      "index": 7,
+      "name": "Gran Maestro",
+      "color": "#e53935",
+      "accent": "#ffcdd2",
+      "emoji": "🔥",
+      "emblem": "assets/competitive/emblem_gran_maestro.webp",
+      "minPoints": 3375,
+      "divisions": [
+        {
+          "id": "gran_maestro_3",
+          "name": "Gran Maestro III",
+          "minPoints": 3375
+        },
+        {
+          "id": "gran_maestro_2",
+          "name": "Gran Maestro II",
+          "minPoints": 3625
+        },
+        {
+          "id": "gran_maestro_1",
+          "name": "Gran Maestro I",
+          "minPoints": 3875
+        }
+      ],
+      "points": {
+        "win": 26,
+        "loss": 22
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.89,
+        0.95
+      ],
+      "cosmetics": [
+        "frame_liga_gran_maestro",
+        "title_liga_gran_maestro",
+        "bg_liga_gran_maestro",
+        "victory_liga_gran_maestro"
+      ],
+      "firstReachReward": {
+        "gems": 150,
+        "chest": "legendary"
+      },
+      "seasonReward": {
+        "gold": 2600,
+        "gems": 80,
+        "chest": "comp_leyenda"
+      },
+      "softResetTo": 1920
+    },
+    {
+      "id": "campeon",
+      "index": 8,
+      "name": "Campeón",
+      "color": "#ffd700",
+      "accent": "#fff8e1",
+      "emoji": "🏆",
+      "emblem": "assets/competitive/emblem_campeon.webp",
+      "minPoints": 4125,
+      "divisions": [
+        {
+          "id": "campeon_3",
+          "name": "Campeón III",
+          "minPoints": 4125
+        },
+        {
+          "id": "campeon_2",
+          "name": "Campeón II",
+          "minPoints": 4400
+        },
+        {
+          "id": "campeon_1",
+          "name": "Campeón I",
+          "minPoints": 4675
+        }
+      ],
+      "points": {
+        "win": 25,
+        "loss": 23
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.93,
+        0.98
+      ],
+      "cosmetics": [
+        "frame_liga_campeon",
+        "title_liga_campeon",
+        "avatar_liga_campeon",
+        "emote_liga_campeon",
+        "tower_liga_campeon"
+      ],
+      "firstReachReward": {
+        "gems": 200,
+        "chest": "mythic"
+      },
+      "seasonReward": {
+        "gold": 3200,
+        "gems": 100,
+        "chest": "comp_leyenda"
+      },
+      "softResetTo": 2100
+    },
+    {
+      "id": "leyenda",
+      "index": 9,
+      "name": "Leyenda",
+      "color": "#e040fb",
+      "accent": "#f8bbd0",
+      "emoji": "🌟",
+      "emblem": "assets/competitive/emblem_leyenda.webp",
+      "minPoints": 4950,
+      "divisions": [
+        {
+          "id": "leyenda",
+          "name": "Leyenda",
+          "minPoints": 4950
+        }
+      ],
+      "points": {
+        "win": 24,
+        "loss": 24
+      },
+      "demotionProtected": false,
+      "aiSkill": [
+        0.96,
+        1
+      ],
+      "cosmetics": [
+        "frame_liga_leyenda",
+        "title_liga_leyenda",
+        "avatar_liga_leyenda",
+        "bg_liga_leyenda",
+        "emote_liga_leyenda",
+        "cardframe_liga_leyenda",
+        "victory_liga_leyenda",
+        "tower_liga_leyenda"
+      ],
+      "firstReachReward": {
+        "gems": 300,
+        "chest": "mythic"
+      },
+      "seasonReward": {
+        "gold": 4000,
+        "gems": 130,
+        "chest": "comp_leyenda"
+      },
+      "softResetTo": 2300
+    }
+  ],
+  "points": {
+    "start": 0,
+    "streak": {
+      "from": 2,
+      "bonusPerWin": 4,
+      "max": 12,
+      "_doc": "A partir de la 2.ª victoria seguida: +4, +8, +12 (máx.). Se pierde al perder; empates no la cortan."
+    },
+    "mmrAdjust": {
+      "per100": 2.5,
+      "max": 5,
+      "_doc": "Rival IA con rating mayor que tus puntos: hasta +5 al ganar y hasta −5 menos al perder (y viceversa)."
+    },
+    "draw": {
+      "win": 0,
+      "loss": 0,
+      "_doc": "Empate: 0 puntos (racha intacta)."
+    },
+    "minDeltaOnWin": 10
+  },
+  "protection": {
+    "rankShield": {
+      "losses": 3,
+      "_doc": "Al subir de liga recibes un escudo de 3 derrotas: esas derrotas no restan puntos (se ve el escudo con 3 piezas que se rompen). Se renueva al subir de liga."
+    },
+    "noDemotionRanks": [
+      "aspirante",
+      "bronce",
+      "plata"
+    ],
+    "divisionFloor": {
+      "enabled": true,
+      "graceLosses": 1,
+      "_doc": "Al llegar a una división no puedes bajar de ella con 1 sola derrota (queda en el suelo); necesitas 2 seguidas por debajo."
+    },
+    "lossCapPerDay": {
+      "points": 60,
+      "_doc": "Nunca pierdes más de 60 puntos en un día: después, las derrotas restan 0 y se muestra «¡Descansa y vuelve mañana!»."
+    },
+    "kindMessages": {
+      "loss": [
+        "¡Casi! Cada partida te hace más fuerte.",
+        "¡Buen intento! Revisa tu mazo y vuelve a por ellos."
+      ],
+      "shieldUsed": "¡Tu escudo te ha protegido! No pierdes puntos.",
+      "capReached": "¡Por hoy ya está! Mañana más y mejor."
+    }
+  }
+}

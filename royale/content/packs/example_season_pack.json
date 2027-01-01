@@ -1,0 +1,102 @@
+{
+  "id": "example_season_pack",
+  "name": "Pack de ejemplo: Temporada 2 (desactivado)",
+  "enabled": false,
+  "contentVersion": "1.1.0",
+  "description": "Ejemplo de expansión: añade 1 carta y 1 cosmético. Cambia \"enabled\" a true (y añádelo a manifest.packs) para activarlo.",
+  "add": {
+    "arenas": [
+      {
+        "id": "templo_matematicas",
+        "unlockCards": [
+          "escarabajos_dorados",
+          "sacerdote_sol",
+          "guardian_piramide",
+          "esfinge_sabia",
+          "arquero_jeroglifico",
+          "escorpion_dorado",
+          "faraona_sol",
+          "piramide_lanzadora",
+          "caballero_fracciones"
+        ]
+      }
+    ],
+    "achievements": [
+      {
+        "id": "ach_cards_all_v11",
+        "target": 64
+      }
+    ],
+    "cards": [
+      {
+        "id": "caballero_fracciones",
+        "name": "Caballero de las Fracciones",
+        "rarity": "epic",
+        "category": "warrior",
+        "type": "troop",
+        "movement": "ground",
+        "targets": [
+          "ground"
+        ],
+        "cost": 4,
+        "count": 1,
+        "stats": {
+          "hp": 1300,
+          "damage": 150,
+          "hitSpeed": 1.1,
+          "speed": "medium",
+          "range": 1.2,
+          "sightRange": 5.5,
+          "radius": 0.5,
+          "mass": 6,
+          "deployTime": 1,
+          "splashRadius": 0,
+          "projectile": null,
+          "lifetime": 0,
+          "spell": null
+        },
+        "abilities": [
+          {
+            "id": "spawn_on_death",
+            "params": {
+              "unit": "aprendiz_escudo",
+              "count": 2
+            }
+          }
+        ],
+        "mathGate": {
+          "context": "deploy",
+          "bonus": {
+            "statMult": 1.25
+          }
+        },
+        "activeAbility": null,
+        "description": "Un caballero que, al caer, se parte en dos mitades... ¡que son dos aprendices!",
+        "unlockArena": "templo_matematicas",
+        "art": "assets/cards/caballero_fracciones.webp",
+        "sprite": "assets/sprites/caballero_fracciones.webp",
+        "emoji": "🍕",
+        "color": "#ff7043",
+        "artPrompt": "a cheerful knight whose armor is split into colorful halves and quarters like a pizza fraction chart, holding a sword and a round shield divided into four segments, confident smile",
+        "since": "1.1.0"
+      }
+    ],
+    "cosmetics": [
+      {
+        "id": "avatar_fraccion",
+        "type": "avatar",
+        "name": "Pizza fraccionaria",
+        "rarity": "epic",
+        "image": "assets/avatars/avatar_fraccion.webp",
+        "emoji": "🍕",
+        "unlock": {
+          "type": "shop"
+        },
+        "price": {
+          "gems": 100
+        },
+        "artPrompt": "portrait of a smiling pizza character divided into four equal slices, each slice a different topping, round badge background"
+      }
+    ]
+  }
+}

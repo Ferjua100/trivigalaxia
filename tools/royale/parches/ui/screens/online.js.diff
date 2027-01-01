@@ -1,0 +1,33 @@
+@@ -116,11 +116,9 @@
+ 
+-/** Pasos para el profe (pantalla sin servidor y guía). Puro. */
+-export const TEACHER_STEPS = [
+-  'Crea un proyecto gratis en console.firebase.google.com.',
+-  'Activa Realtime Database (ubicación europe-west1) y el acceso «Anónimo».',
+-  'Copia las reglas de seguridad en Zona del profesor › Online y pégalas en Firebase (Reglas).',
+-  'Pega la configuración en Ajustes › Zona del profesor › Online.',
+-  'Activa también «Correo electrónico/contraseña» en Authentication: es para las cuentas con apodo y PIN (no se usan correos de verdad).',
+-  'Crea la clase poniéndole un nombre y escribe su código en la pizarra.',
+-];
++/** [web] El juego en línea aún no está: lo mismo en Online, en Clanes y en los desafíos. */
++export const comingSoon = (ctx, text) => h('div.ol-card.ol-noconfig', {},
++  h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🚀'),
++  h('h2', {}, '¡Muy pronto!'),
++  h('p', {}, text),
++  h('p.ol-dim', {}, 'Mientras tanto, puedes jugar contra la IA en la Subida de trofeos o en Touchdown.'),
++  h('div.ol-actions', {}, h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver')));
+ 
+@@ -287,12 +285,3 @@
+     this.state = 'noconfig';
+-    this.frame('Online', 'Juega en directo contra un compañero de tu clase',
+-      h('div.ol-card.ol-noconfig', {},
+-        h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🛠️'),
+-        h('h2', {}, 'Online todavía no está activado'),
+-        h('p', {}, 'Tu profe tiene que preparar el servidor de la clase (es gratis y se hace una vez). Estos son los pasos:'),
+-        h('ol.ol-steps', {}, TEACHER_STEPS.map((t) => h('li', {}, t))),
+-        h('p.ol-dim', {}, 'Mientras tanto, puedes jugar contra la IA en la Subida de trofeos o en Touchdown.'),
+-        h('div.ol-actions', {},
+-          h('button.btn.btn-purple.ol-teacher-btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('teacher'); } }, '🎓 Soy el profe: ir a la Zona del profesor'),
+-          h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
++    this.frame('Online', 'Juega en directo contra un compañero de tu clase', comingSoon(ctx, 'Aquí jugarás en directo contra tus compañeros de clase. Lo estamos preparando.'));
+   },

@@ -1,0 +1,583 @@
+{
+  "version": "1.1.0",
+  "category": "celebration",
+  "_doc": "Cosméticos «celebration» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "celebration_rey_torre",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "El Rey Sale de su Torre",
+      "description": "El Rey Tabulón sale de la torre y celebra dando saltos.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🤴",
+      "animated": true,
+      "data": {
+        "animation": "rey_torre",
+        "scene": true,
+        "durationMs": 4000,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4000,
+        "stage": "results",
+        "steps": [
+          "Escenario: la imagen de la torre del rey equipada (towerSkin.images.king) aparece detrás del avatar del jugador.",
+          "La puerta se abre (franja oscura que se ensancha 300 ms); el rey (pose a) sale caminando hacia delante (escala 0.6→1).",
+          "Alterna pose a/b 4 veces (saltos con squash & stretch 0.9/1.1), lanza fx_confetti en cada salto.",
+          "Termina saludando en pose b durante 800 ms."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_rey_torre_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_rey_torre_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_duendes_bailan",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Duendes Bailando",
+      "description": "¡Una fiesta de duendes bailando a tu alrededor! Exclusivo.",
+      "rarity": "epic",
+      "source": "trophyRoad",
+      "emoji": "🕺",
+      "animated": true,
+      "data": {
+        "animation": "duendes_bailan",
+        "scene": true,
+        "durationMs": 4500,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4500,
+        "stage": "results",
+        "steps": [
+          "5 duendes (sprites a/b, escala 0.5-0.7, hue-rotate leve ±15° para variedad) entran desde los lados y forman un semicírculo bajo el avatar.",
+          "Bailan alternando a/b al ritmo de 120 bpm (250 ms), con saltos sincronizados cada 4 tiempos.",
+          "Notas musicales (♪ dibujadas en canvas) flotan; confeti al final."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_duende_baile_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_duende_baile_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 1250
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_dragon_triunfal",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Vuelo Triunfal del Dragón",
+      "description": "Un dragón da una vuelta triunfal con tu bandera.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🐲",
+      "animated": true,
+      "data": {
+        "animation": "dragon_triunfal",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_ember"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Reutiliza también victory_dragon_vuelo_a/b para el aleteo (opcional).",
+          "El dragón describe un círculo completo alrededor del avatar (elipse 70 %×35 %), escala según profundidad (0.7 detrás, 1.1 delante, z-order cambia).",
+          "El nombre del jugador se dibuja sobre la pancarta (texto del juego, no en la imagen). Estela de fx_ember."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_dragon_bandera.webp",
+          "size": "768x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_lluvia_oro",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Lluvia de Oro",
+      "description": "Monedas y lingotes de oro llenan la pantalla.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "💰",
+      "animated": true,
+      "data": {
+        "animation": "lluvia_oro",
+        "scene": true,
+        "durationMs": 3800,
+        "uses": [
+          "fx_coin"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 3800,
+        "stage": "results",
+        "steps": [
+          "Cae una cascada de 120 fx_coin; se acumulan formando un montón que crece desde abajo (sprite de la montaña con escala Y 0→1).",
+          "El avatar queda 'encima' del montón con un pequeño rebote; destellos de oro."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_montana_oro.webp",
+          "size": "512x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_caballero_espada",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Espada en Alto",
+      "description": "Sir Escudín levanta su espada y un rayo de luz cae sobre ella.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🗡️",
+      "animated": true,
+      "data": {
+        "animation": "caballero_espada",
+        "scene": true,
+        "durationMs": 3500,
+        "uses": [
+          "fx_sparkle",
+          "fx_star"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 3500,
+        "stage": "results",
+        "steps": [
+          "El caballero sube desde abajo al lado del avatar (easeOutBack).",
+          "Un haz de luz vertical cae sobre la espada (rect con degradado, 400 ms), anillo de fx_star y destellos.",
+          "Fondo con rayos girando lentamente."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_caballero_espada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_fenix",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Vuelo del Fénix",
+      "description": "Flama la fénix sobrevuela la arena dejando una estela de fuego.",
+      "rarity": "legendary",
+      "source": "shop",
+      "emoji": "🔥",
+      "animated": true,
+      "data": {
+        "animation": "fenix",
+        "scene": true,
+        "durationMs": 4000,
+        "uses": [
+          "fx_golden_flame",
+          "fx_ember",
+          "fx_feather"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4000,
+        "stage": "results+arena",
+        "steps": [
+          "La fénix cruza en diagonal (abajo-izq → arriba-der) con ondulación sinusoidal; escala del sprite 1→1.15 al pasar por el centro.",
+          "Estela: 40 fx_golden_flame/s que se encogen en 0.8 s, plumas fx_feather que caen despacio.",
+          "Al salir, la pantalla brilla en dorado 200 ms."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fenix_vuelo.webp",
+          "size": "768x512",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 190,
+      "price": {
+        "gems": 190
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_cofre_gigante",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Cofre Gigante",
+      "description": "Un cofre gigante cae del cielo y lanza tesoros por todas partes.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🎁",
+      "animated": true,
+      "data": {
+        "animation": "cofre_gigante",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_coin",
+          "fx_gem",
+          "fx_star"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "El cofre cerrado cae desde arriba con sombra, aterriza con squash (escala Y 0.8) y polvo.",
+          "Tiembla 3 veces (rotación ±4°), cambia a 'abierto' con flash y lanza 50 fx_coin + 20 fx_gem + 10 fx_star en fuente parabólica.",
+          "Los tesoros caen alrededor del avatar y se desvanecen."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_cofre_cerrado.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_cofre_abierto.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_ejercito_desfila",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Desfile del Ejército",
+      "description": "¡Las tropas de tu mazo desfilan en tu honor!",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "🎺",
+      "animated": true,
+      "data": {
+        "animation": "ejercito_desfila",
+        "scene": true,
+        "durationMs": 5000,
+        "uses": [],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 5000,
+        "stage": "results",
+        "steps": [
+          "Sin arte nuevo: usa los sprites de las 8 cartas del mazo del jugador (spriteFacing/back según dirección).",
+          "Las tropas cruzan en fila de izquierda a derecha por debajo del avatar a ritmo de marcha (bob vertical 4 px cada 250 ms), separadas 70 px; los hechizos se muestran como su sprite flotando.",
+          "La primera lleva un estandarte (rectángulo con el color del marco equipado). Sonido de tambor."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_ejercito_desfile.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 110,
+      "price": {
+        "gems": 110
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_explosion_magica",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Explosión Mágica",
+      "description": "Un círculo mágico transforma toda la arena en un jardín de estrellas.",
+      "rarity": "mythic",
+      "source": "chest",
+      "emoji": "✨",
+      "animated": true,
+      "data": {
+        "animation": "explosion_magica",
+        "scene": true,
+        "durationMs": 4500,
+        "uses": [
+          "fx_star",
+          "fx_sparkle",
+          "fx_petal"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4500,
+        "stage": "results+arena",
+        "steps": [
+          "El círculo mágico se dibuja bajo el avatar (máscara radial 0→360° en 800 ms) y gira lento.",
+          "Pulso: onda expansiva que recolorea el fondo de resultados (filter hue-rotate + brightness) y hace brotar 40 fx_petal y fx_star desde el suelo.",
+          "Termina con un destello y el círculo se desvanece."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_circulo_magico.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_rey_dragon",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "El Rey Montado en Dragón",
+      "description": "¡El Rey Tabulón llega volando a lomos de un dragón! Mítico y exclusivo.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "👑",
+      "animated": true,
+      "data": {
+        "animation": "rey_dragon",
+        "scene": true,
+        "durationMs": 5000,
+        "uses": [
+          "fx_ember",
+          "fx_star",
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 5000,
+        "stage": "results+arena",
+        "steps": [
+          "Entrada: cruza la pantalla de derecha a izquierda al fondo (escala 0.6, semitransparente).",
+          "Vuelve en primer plano, se detiene sobre el avatar flotando (bob 6 px, 1.2 s) mientras el rey lanza fx_confetti.",
+          "El dragón exhala un arco de fx_ember dorado que forma el número de trofeos ganados (texto del juego).",
+          "Salida hacia arriba con estela de fx_star. Flash dorado de rareza mítica."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_rey_dragon.webp",
+          "size": "768x512",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 5500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_banda_musicos",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Banda de Músicos",
+      "description": "Pillo al tambor, Sir Escudín a la trompeta y Roco con los platillos.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🥁",
+      "animated": true,
+      "data": {
+        "animation": "banda_musicos",
+        "scene": true,
+        "durationMs": 4800,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 4800,
+        "stage": "results",
+        "steps": [
+          "Los tres músicos entran en fila desde la izquierda marchando (bob alterno) y se colocan bajo el avatar.",
+          "Animación de 'tocar': tambor (escala 1.05 cada beat), trompeta (notas ♪ salen), platillos (flash blanco + sacudida cada 4 beats).",
+          "Suena una fanfarria corta (sintetizada por src/audio)."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_musico_duende.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_musico_caballero.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_musico_golem.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_castillo_aparece",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Castillo de Leyenda",
+      "description": "Un castillo gigante se alza detrás de ti con fuegos artificiales. ¡Mítico y exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "🏰",
+      "animated": true,
+      "data": {
+        "animation": "castillo_aparece",
+        "scene": true,
+        "durationMs": 5000,
+        "uses": [
+          "fx_spark",
+          "fx_star"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 5000,
+        "stage": "results",
+        "steps": [
+          "El castillo emerge desde abajo detrás del avatar (translateY 100 %→0, 1.6 s, easeOutCubic) con polvo y temblor ligero.",
+          "Se encienden las ventanas (overlay amarillo con fade), banderas ondean (skew ±3°).",
+          "Fuegos artificiales (reutiliza la lógica de victory_fuegos_artificiales) detrás de las torres durante 2 s."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_castillo.webp",
+          "size": "1024x768",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 9500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "celebration_fantasmas_ola",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "La Ola Fantasma",
+      "description": "Bu y sus primos fantasmas hacen la ola para ti.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "👻",
+      "animated": true,
+      "data": {
+        "animation": "fantasmas_ola",
+        "scene": true,
+        "durationMs": 3800,
+        "uses": [
+          "fx_wisp"
+        ],
+        "sound": "victory"
+      },
+      "animation": {
+        "durationMs": 3800,
+        "stage": "results",
+        "steps": [
+          "7 fantasmas (el mismo sprite con escalas 0.5-0.75 y opacidad 0.8) en fila bajo el avatar.",
+          "Hacen 'la ola': cada uno sube 30 px con retraso de 90 ms respecto al anterior, 3 pasadas.",
+          "Dejan wisps fx_wisp al subir."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fantasma_ola.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

@@ -1,0 +1,1068 @@
+{
+  "newPlayer": {
+    "name": "Aprendiz",
+    "gold": 300,
+    "gems": 30,
+    "cards": [
+      "aprendiz_escudo",
+      "arqueras_gemelas",
+      "duendes_saltarines",
+      "buhos_mensajeros",
+      "canon_contador",
+      "lluvia_flechas",
+      "gigante_bonachon",
+      "mago_chispas"
+    ],
+    "deck": [
+      "aprendiz_escudo",
+      "arqueras_gemelas",
+      "duendes_saltarines",
+      "buhos_mensajeros",
+      "canon_contador",
+      "lluvia_flechas",
+      "gigante_bonachon",
+      "mago_chispas"
+    ],
+    "chests": [
+      "wood",
+      "silver"
+    ]
+  },
+  "playerLevels": {
+    "maxLevel": 36,
+    "xp": [
+      40,
+      80,
+      130,
+      190,
+      250,
+      320,
+      390,
+      470,
+      550,
+      640,
+      740,
+      840,
+      950,
+      1070,
+      1190,
+      1320,
+      1450,
+      1590,
+      1730,
+      1880,
+      2040,
+      2200,
+      2370,
+      2550,
+      2730,
+      2920,
+      3110,
+      3310,
+      3510,
+      3720,
+      3940,
+      4170,
+      4410,
+      4660,
+      4920
+    ],
+    "rewards": [
+      {
+        "level": 2,
+        "gold": 100,
+        "gems": 3,
+        "cosmetic": "emote_uy"
+      },
+      {
+        "level": 3,
+        "gold": 125,
+        "gems": 4,
+        "chest": "silver"
+      },
+      {
+        "level": 4,
+        "gold": 150,
+        "gems": 4,
+        "cosmetic": "emote_gracias"
+      },
+      {
+        "level": 5,
+        "gold": 175,
+        "gems": 25,
+        "chest": "gold"
+      },
+      {
+        "level": 6,
+        "gold": 200,
+        "gems": 5,
+        "cosmetic": "victory_confeti"
+      },
+      {
+        "level": 7,
+        "gold": 225,
+        "gems": 5,
+        "chest": "silver"
+      },
+      {
+        "level": 8,
+        "gold": 250,
+        "gems": 5,
+        "cosmetic": "celebration_fuegos"
+      },
+      {
+        "level": 9,
+        "gold": 275,
+        "gems": 6
+      },
+      {
+        "level": 10,
+        "gold": 300,
+        "gems": 30,
+        "chest": "magic"
+      },
+      {
+        "level": 11,
+        "gold": 325,
+        "gems": 6
+      },
+      {
+        "level": 12,
+        "gold": 350,
+        "gems": 7,
+        "cosmetic": "bg_neon"
+      },
+      {
+        "level": 13,
+        "gold": 375,
+        "gems": 7,
+        "chest": "gold"
+      },
+      {
+        "level": 14,
+        "gold": 400,
+        "gems": 7
+      },
+      {
+        "level": 15,
+        "gold": 425,
+        "gems": 35,
+        "chest": "epic"
+      },
+      {
+        "level": 16,
+        "gold": 450,
+        "gems": 8
+      },
+      {
+        "level": 17,
+        "gold": 475,
+        "gems": 8
+      },
+      {
+        "level": 18,
+        "gold": 500,
+        "gems": 9,
+        "chest": "gold"
+      },
+      {
+        "level": 19,
+        "gold": 525,
+        "gems": 9
+      },
+      {
+        "level": 20,
+        "gold": 550,
+        "gems": 40,
+        "chest": "legendary"
+      },
+      {
+        "level": 21,
+        "gold": 575,
+        "gems": 10
+      },
+      {
+        "level": 22,
+        "gold": 600,
+        "gems": 10,
+        "chest": "magic"
+      },
+      {
+        "level": 23,
+        "gold": 625,
+        "gems": 10
+      },
+      {
+        "level": 24,
+        "gold": 650,
+        "gems": 11
+      },
+      {
+        "level": 25,
+        "gold": 675,
+        "gems": 45,
+        "chest": "epic",
+        "cosmetic": "frame_arcoiris"
+      },
+      {
+        "level": 26,
+        "gold": 700,
+        "gems": 11
+      },
+      {
+        "level": 27,
+        "gold": 725,
+        "gems": 12
+      },
+      {
+        "level": 28,
+        "gold": 750,
+        "gems": 12,
+        "chest": "legendary"
+      },
+      {
+        "level": 29,
+        "gold": 775,
+        "gems": 12
+      },
+      {
+        "level": 30,
+        "gold": 800,
+        "gems": 50,
+        "chest": "mythic"
+      },
+      {
+        "level": 31,
+        "gold": 825,
+        "gems": 12
+      },
+      {
+        "level": 32,
+        "gold": 850,
+        "gems": 13
+      },
+      {
+        "level": 33,
+        "gold": 875,
+        "gems": 13,
+        "chest": "legendary"
+      },
+      {
+        "level": 34,
+        "gold": 900,
+        "gems": 14
+      },
+      {
+        "level": 35,
+        "gold": 925,
+        "gems": 15
+      },
+      {
+        "level": 36,
+        "gold": 1000,
+        "gems": 60,
+        "chest": "mythic"
+      }
+    ]
+  },
+  "cardLevels": {
+    "max": 12,
+    "statMultiplier": 1.1,
+    "upgrade": {
+      "common": {
+        "shards": [
+          2,
+          4,
+          8,
+          15,
+          25,
+          40,
+          60,
+          99,
+          156,
+          218,
+          306
+        ],
+        "gold": [
+          20,
+          50,
+          100,
+          200,
+          400,
+          700,
+          1100,
+          1800,
+          2600,
+          3600,
+          5100
+        ]
+      },
+      "special": {
+        "shards": [
+          2,
+          3,
+          5,
+          8,
+          12,
+          18,
+          26,
+          40,
+          60,
+          84,
+          118
+        ],
+        "gold": [
+          40,
+          80,
+          160,
+          300,
+          550,
+          900,
+          1400,
+          2200,
+          3400,
+          4800,
+          6700
+        ]
+      },
+      "epic": {
+        "shards": [
+          1,
+          2,
+          3,
+          5,
+          8,
+          10,
+          14,
+          20,
+          29,
+          41,
+          57
+        ],
+        "gold": [
+          100,
+          200,
+          400,
+          700,
+          1100,
+          1600,
+          2200,
+          3300,
+          4800,
+          6700,
+          9400
+        ]
+      },
+      "legendary": {
+        "shards": [
+          1,
+          1,
+          2,
+          3,
+          4,
+          6,
+          8,
+          11,
+          14,
+          20,
+          27
+        ],
+        "gold": [
+          250,
+          500,
+          900,
+          1400,
+          2000,
+          2800,
+          3800,
+          5500,
+          7800,
+          10900,
+          15300
+        ]
+      },
+      "mythic": {
+        "shards": [
+          1,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          10,
+          14,
+          20
+        ],
+        "gold": [
+          400,
+          800,
+          1300,
+          2000,
+          2800,
+          3800,
+          5000,
+          7200,
+          10200,
+          14300,
+          20000
+        ]
+      }
+    },
+    "xpPerUpgrade": [
+      4,
+      6,
+      10,
+      16,
+      25,
+      40,
+      60,
+      90,
+      130,
+      185,
+      260
+    ],
+    "rarityXpMult": {
+      "common": 1,
+      "special": 1.5,
+      "epic": 2.5,
+      "legendary": 4,
+      "mythic": 6
+    },
+    "duplicateShardsOnUnlock": 0
+  },
+  "towers": {
+    "king": {
+      "hp": 2400,
+      "damage": 90,
+      "hitSpeed": 1,
+      "range": 7,
+      "radius": 1.6
+    },
+    "princess": {
+      "hp": 1400,
+      "damage": 55,
+      "hitSpeed": 0.8,
+      "range": 7.5,
+      "radius": 1.2
+    },
+    "scaling": {
+      "statMultiplier": 1.1,
+      "maxLevel": 12,
+      "playerLevelsPerTowerLevel": 3,
+      "aiTowerLevel": "arena.aiLevel"
+    }
+  },
+  "trophyRoad": [
+    {
+      "trophies": 50,
+      "reward": {
+        "gold": 100
+      },
+      "existing": true
+    },
+    {
+      "trophies": 100,
+      "reward": {
+        "chest": "silver",
+        "cosmetics": [
+          "avatar_dragon_bebe"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 200,
+      "reward": {
+        "gems": 10,
+        "cosmetics": [
+          "frame_corona"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 300,
+      "arena": "bosque_encantado",
+      "reward": {
+        "chest": "gold",
+        "cosmetics": [
+          "emote_caballero_baile"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 400,
+      "reward": {
+        "gold": 300
+      },
+      "existing": true
+    },
+    {
+      "trophies": 500,
+      "reward": {
+        "gold": 200,
+        "cosmetics": [
+          "bg_arena_campeones"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 550,
+      "reward": {
+        "cards": [
+          {
+            "id": "hada_sanadora",
+            "shards": 5
+          }
+        ]
+      },
+      "existing": true
+    },
+    {
+      "trophies": 650,
+      "arena": "volcan_dragones",
+      "reward": {
+        "chest": "gold",
+        "gold": 300
+      },
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 700,
+      "reward": {
+        "chest": "gold"
+      },
+      "existing": true
+    },
+    {
+      "trophies": 750,
+      "reward": {
+        "gems": 15,
+        "cosmetics": [
+          "tower_duendes"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 850,
+      "reward": {
+        "gems": 20
+      },
+      "existing": true
+    },
+    {
+      "trophies": 1000,
+      "reward": {
+        "chest": "magic",
+        "cosmetics": [
+          "cardframe_runas_antiguas"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 1050,
+      "arena": "reino_hielo",
+      "reward": {
+        "gold": 600,
+        "gems": 10
+      },
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 1200,
+      "reward": {
+        "gold": 600,
+        "gems": 10
+      },
+      "existing": true
+    },
+    {
+      "trophies": 1250,
+      "reward": {
+        "gold": 500,
+        "cosmetics": [
+          "celebration_duendes_bailan"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 1400,
+      "reward": {
+        "shards": {
+          "rarity": "epic",
+          "amount": 3
+        }
+      },
+      "existing": true
+    },
+    {
+      "trophies": 1500,
+      "arena": "ciudad_robots",
+      "reward": {
+        "chest": "gold",
+        "cosmetics": [
+          "title_conquistador"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 1600,
+      "reward": {
+        "chest": "gold"
+      },
+      "existing": true
+    },
+    {
+      "trophies": 1800,
+      "reward": {
+        "chest": "magic"
+      },
+      "existing": true
+    },
+    {
+      "trophies": 2000,
+      "arena": "templo_matematicas",
+      "reward": {
+        "gems": 25,
+        "cosmetics": [
+          "emote_rey_corona_gigante"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 2100,
+      "reward": {
+        "gems": 30
+      },
+      "existing": true
+    },
+    {
+      "trophies": 2500,
+      "arena": "reino_sombras",
+      "reward": {
+        "chest": "epic",
+        "cosmetics": [
+          "tower_fenix"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 2800,
+      "reward": {
+        "gold": 1500,
+        "cosmetics": [
+          "avatar_hechicero_tiempo"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 3000,
+      "arena": "ciudad_celestial",
+      "reward": {
+        "shards": {
+          "rarity": "legendary",
+          "amount": 1
+        },
+        "cosmetics": [
+          "victory_corona_gigante"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 3250,
+      "reward": {
+        "gold": 2000,
+        "cosmetics": [
+          "title_explorador_pantano"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 3300,
+      "reward": {
+        "chest": "epic",
+        "gems": 20
+      },
+      "existing": true
+    },
+    {
+      "trophies": 3500,
+      "arena": "pantano_maldito",
+      "reward": {
+        "gems": 30,
+        "cosmetics": [
+          "cardframe_energia_cosmica"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 3700,
+      "reward": {
+        "gems": 50
+      },
+      "existing": true
+    },
+    {
+      "trophies": 3750,
+      "reward": {
+        "gems": 30,
+        "cosmetics": [
+          "avatar_golem_devorasombras"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 4000,
+      "arena": "desierto_titanes",
+      "reward": {
+        "chest": "magic",
+        "cosmetics": [
+          "emote_dragon_cohete"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 4200,
+      "reward": {
+        "chest": "legendary",
+        "cosmetics": [
+          "title_heroe_celestial"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 4250,
+      "reward": {
+        "chest": "epic",
+        "cosmetics": [
+          "bg_cumbres_trueno"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 4500,
+      "arena": "reino_pirata",
+      "reward": {
+        "chest": "legendary",
+        "gold": 1500
+      },
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 4600,
+      "reward": {
+        "gold": 3000,
+        "gems": 30,
+        "cosmetics": [
+          "frame_oro_celestial"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 4750,
+      "reward": {
+        "gold": 3000,
+        "cosmetics": [
+          "victory_tormenta_rayos"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 5000,
+      "arena": "cumbres_trueno",
+      "reward": {
+        "chest": "mythic",
+        "cosmetics": [
+          "bg_dimension_portales",
+          "title_rey_arenas"
+        ]
+      },
+      "exclusive": true,
+      "existing": true
+    },
+    {
+      "trophies": 5250,
+      "reward": {
+        "gems": 40,
+        "cosmetics": [
+          "avatar_capitan_fantasma"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 5500,
+      "arena": "imperio_cristal",
+      "reward": {
+        "chest": "legendary",
+        "cosmetics": [
+          "celebration_rey_dragon"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 5750,
+      "reward": {
+        "chest": "legendary",
+        "cosmetics": [
+          "emote_titan_tormenta_rayo"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 6000,
+      "arena": "necropolis",
+      "reward": {
+        "gems": 150,
+        "cosmetic": "frame_fuego",
+        "cosmetics": [
+          "emote_fenix_resurge"
+        ]
+      },
+      "exclusive": true,
+      "existing": true,
+      "note": "Se mantiene frame_fuego (cosmetic) del camino original y se añade el emote mítico exclusivo."
+    },
+    {
+      "trophies": 6250,
+      "reward": {
+        "gold": 3500,
+        "cosmetics": [
+          "bg_amanecer_fenix",
+          "title_guardian_fenix"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 6500,
+      "arena": "reino_fenix",
+      "reward": {
+        "chest": "legendary",
+        "gold": 2000,
+        "cosmetics": [
+          "avatar_senor_cofres"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 6750,
+      "reward": {
+        "gems": 50,
+        "cosmetics": [
+          "avatar_fenix_imperial",
+          "celebration_fenix_renace"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 7000,
+      "arena": "dimension_cuantica",
+      "reward": {
+        "gems": 60,
+        "cosmetics": [
+          "title_leyenda_hielo",
+          "tower_hielo_eterno"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 7250,
+      "reward": {
+        "chest": "legendary",
+        "cosmetics": [
+          "bg_forja_colosos"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 7500,
+      "arena": "imperio_colosos",
+      "reward": {
+        "gold": 4000,
+        "cosmetics": [
+          "cardframe_mitico_astral"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 7750,
+      "reward": {
+        "gold": 4500,
+        "cosmetics": [
+          "emote_asesino_vacio_puf"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 8000,
+      "arena": "reino_dioses",
+      "reward": {
+        "gems": 100,
+        "cosmetics": [
+          "victory_portal"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 8250,
+      "reward": {
+        "gems": 60,
+        "cosmetics": [
+          "bg_olimpo_numeros",
+          "title_heroe_olimpo"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 8500,
+      "reward": {
+        "chest": "mythic",
+        "cosmetics": [
+          "frame_legendario_eterno",
+          "title_leyenda_viviente"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 8750,
+      "reward": {
+        "chest": "mythic",
+        "cosmetics": [
+          "cardframe_bronce_colosal"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 9000,
+      "arena": "abismo_eterno",
+      "reward": {
+        "chest": "mythic",
+        "gems": 50,
+        "cosmetics": [
+          "tower_legendaria"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 9250,
+      "reward": {
+        "gold": 5000,
+        "cosmetics": [
+          "cardframe_trono_dorado"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 9500,
+      "reward": {
+        "gold": 6000,
+        "gems": 80,
+        "cosmetics": [
+          "celebration_castillo_aparece"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    },
+    {
+      "trophies": 9750,
+      "reward": {
+        "gems": 80,
+        "cosmetics": [
+          "avatar_dragon_tiempo",
+          "title_senor_del_tiempo"
+        ]
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "trophies": 10000,
+      "arena": "trono_campeones",
+      "reward": {
+        "chest": "mythic",
+        "gems": 300,
+        "gold": 10000,
+        "cosmetics": [
+          "bg_salon_leyendas",
+          "title_campeon_mr",
+          "frame_trono_campeones",
+          "celebration_trono_campeones"
+        ]
+      },
+      "exclusive": true,
+      "existing": false
+    }
+  ]
+}

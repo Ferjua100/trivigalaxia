@@ -1,0 +1,919 @@
+{
+  "modes": [
+    {
+      "id": "ladder",
+      "name": "Subida de trofeos",
+      "icon": "🏆",
+      "handler": "ladder",
+      "screen": "battle",
+      "description": "¡El único modo que da trofeos! Gana para subir copas y llegar a nuevas arenas. Cuantos más trofeos tengas, más listos serán tus rivales.",
+      "rules": {
+        "duration": 150,
+        "overtime": 60,
+        "elixirRegen": 2.8,
+        "doubleElixirAt": 60,
+        "startElixir": 5,
+        "maxElixir": 10,
+        "mathGateCooldown": 18,
+        "trophies": true
+      },
+      "rewards": {
+        "win": {
+          "table": "battle_win"
+        },
+        "lose": {
+          "table": "battle_lose"
+        },
+        "draw": {
+          "table": "battle_draw"
+        }
+      },
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 0,
+      "enabled": true,
+      "color": "#ffb300",
+      "featured": true
+    },
+    {
+      "id": "competitive",
+      "name": "Competitivo — Arena de Campeones",
+      "icon": "🏆",
+      "handler": "competitive",
+      "screen": "battle",
+      "description": "Compite por ligas contra Rivales IA (robots del juego). En este modo no hay jugadores online. Se desbloquea con 10.000 trofeos.",
+      "rules": {
+        "duration": 180,
+        "overtime": 60,
+        "elixirRegen": 2.8,
+        "doubleElixirAt": 60,
+        "startElixir": 5,
+        "maxElixir": 10,
+        "mathGateCooldown": 18,
+        "trophies": false,
+        "competitive": true
+      },
+      "rewards": {
+        "win": {
+          "table": "competitive_win"
+        },
+        "lose": {
+          "table": "competitive_lose"
+        },
+        "draw": {
+          "table": "competitive_draw"
+        }
+      },
+      "unlock": {
+        "trophies": 10000
+      },
+      "order": 1,
+      "enabled": true,
+      "color": "#e040fb",
+      "since": "2.0.0"
+    },
+    {
+      "id": "online",
+      "name": "Online: juega con tu clase",
+      "icon": "🌐",
+      "handler": null,
+      "screen": "online",
+      "description": "Juega en directo contra un compañero de tu clase: 🏰 Clásico, 🏈 Touchdown, 🏆 Competitivo Online (la Liga Online, que se desbloquea con copas Online) y 👫 2 vs 2 (dos contra dos, con sus copas y su Camino 2 vs 2). Necesitas el código de clase de tu profe. Todas las cartas al mismo nivel: gana quien mejor juega.",
+      "rules": {
+        "live": true,
+        "modes": [
+          "classic",
+          "touchdown"
+        ]
+      },
+      "rewards": {
+        "win": {
+          "table": "battle_win"
+        },
+        "lose": {
+          "table": "battle_lose"
+        },
+        "draw": {
+          "table": "battle_draw"
+        }
+      },
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 2,
+      "enabled": true,
+      "color": "#1e88e5"
+    },
+    {
+      "id": "classic",
+      "name": "Batalla libre",
+      "description": "Elige arena y rival (Fácil, Normal o Difícil). ¡Ideal para practicar y probar mazos nuevos!",
+      "icon": "⚔️",
+      "handler": "classic",
+      "screen": "battle",
+      "rules": {
+        "duration": 150,
+        "overtime": 60,
+        "elixirRegen": 2.8,
+        "doubleElixirAt": 60,
+        "startElixir": 5,
+        "maxElixir": 10,
+        "mathGateCooldown": 18
+      },
+      "rewards": {
+        "win": {
+          "table": "friendly_win"
+        },
+        "lose": {
+          "table": "friendly_lose"
+        },
+        "draw": {
+          "table": "friendly_draw"
+        }
+      },
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 2,
+      "enabled": true,
+      "color": "#5c6bc0"
+    },
+    {
+      "id": "draft",
+      "name": "Elección",
+      "description": "Tu rival y tú elegís las cartas: te quedas 4 y le dejas 4. ¡Todo a nivel 9! En Clásico o en Touchdown. Sin trofeos.",
+      "icon": "🃏",
+      "handler": null,
+      "screen": "draft",
+      "rules": {
+        "variantOf": [
+          "classic",
+          "touchdown"
+        ],
+        "vsAi": true
+      },
+      "rewards": {},
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 2,
+      "enabled": true,
+      "color": "#8e24aa",
+      "isNew": true
+    },
+    {
+      "id": "training",
+      "name": "Entrenamiento",
+      "description": "Practica las tablas a tu ritmo, sin prisas. ¡Elige una tabla o deja que el juego elija las que más te cuestan!",
+      "icon": "🎯",
+      "handler": null,
+      "screen": "training",
+      "rules": {
+        "questionsPerSession": 10,
+        "answerMode": "keypad",
+        "options": [
+          "table",
+          "mixed",
+          "weak"
+        ],
+        "showHints": true,
+        "timeLimit": 0
+      },
+      "rewards": {
+        "complete": {
+          "table": "training_session"
+        },
+        "perCorrect": {
+          "table": "math_correct"
+        }
+      },
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 3,
+      "enabled": true,
+      "color": "#43a047"
+    },
+    {
+      "id": "mathChallenge",
+      "name": "Contrarreloj",
+      "description": "¡60 segundos para resolver todas las operaciones que puedas! Consigue hasta 3 estrellas.",
+      "icon": "⏱️",
+      "handler": null,
+      "screen": "mathChallenge",
+      "rules": {
+        "variant": "time_attack",
+        "duration": 60,
+        "stars": [
+          8,
+          15,
+          22
+        ]
+      },
+      "rewards": {
+        "byStars": {
+          "1": {
+            "table": "challenge_complete",
+            "mult": 0.5
+          },
+          "2": {
+            "table": "challenge_complete",
+            "mult": 1
+          },
+          "3": {
+            "table": "challenge_complete",
+            "mult": 1.5
+          }
+        },
+        "complete": {
+          "table": "challenge_complete"
+        },
+        "perCorrect": {
+          "table": "math_correct"
+        }
+      },
+      "unlock": {
+        "playerLevel": 2
+      },
+      "order": 4,
+      "enabled": true,
+      "color": "#fdd835"
+    },
+    {
+      "id": "mathStreak",
+      "name": "Racha perfecta",
+      "description": "Responde sin fallar. ¡El primer error termina la racha! ¿Llegarás a 20 seguidas?",
+      "icon": "🔥",
+      "handler": null,
+      "screen": "mathChallenge",
+      "rules": {
+        "variant": "perfect_streak",
+        "stars": [
+          5,
+          10,
+          20
+        ],
+        "questionTime": "auto"
+      },
+      "rewards": {
+        "byStars": {
+          "1": {
+            "table": "challenge_complete",
+            "mult": 0.5
+          },
+          "2": {
+            "table": "challenge_complete",
+            "mult": 1
+          },
+          "3": {
+            "table": "challenge_complete",
+            "mult": 1.5
+          }
+        },
+        "complete": {
+          "table": "challenge_complete"
+        },
+        "perCorrect": {
+          "table": "math_correct"
+        }
+      },
+      "unlock": {
+        "playerLevel": 3
+      },
+      "order": 5,
+      "enabled": true,
+      "color": "#ff7043"
+    },
+    {
+      "id": "mathTable",
+      "name": "Tabla maestra",
+      "description": "Las 10 operaciones de una tabla, desordenadas. ¡Acierta todas para ser maestro de esa tabla!",
+      "icon": "👑",
+      "handler": null,
+      "screen": "mathChallenge",
+      "rules": {
+        "variant": "table_master",
+        "stars": [
+          6,
+          8,
+          10
+        ],
+        "questionTime": "auto"
+      },
+      "rewards": {
+        "byStars": {
+          "1": {
+            "table": "challenge_complete",
+            "mult": 0.5
+          },
+          "2": {
+            "table": "challenge_complete",
+            "mult": 1
+          },
+          "3": {
+            "table": "challenge_complete",
+            "mult": 1.5
+          }
+        },
+        "complete": {
+          "table": "challenge_complete"
+        },
+        "perCorrect": {
+          "table": "math_correct"
+        }
+      },
+      "unlock": {
+        "playerLevel": 2
+      },
+      "order": 6,
+      "enabled": true,
+      "color": "#ab47bc"
+    },
+    {
+      "id": "daily",
+      "name": "Desafíos diarios",
+      "description": "Tres desafíos nuevos cada día. ¡Complétalos todos para ganar un gran premio!",
+      "icon": "🌟",
+      "handler": null,
+      "screen": "daily",
+      "rules": {
+        "challengesPerDay": 3,
+        "allCompleteBonus": {
+          "gems": 5,
+          "chest": "silver"
+        },
+        "challengePool": [
+          {
+            "id": "dc_speed_10",
+            "kind": "math",
+            "title": "Velocidad de rayo",
+            "description": "Responde 10 operaciones en menos de 60 segundos.",
+            "icon": "⚡",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "totalTime": 60
+            },
+            "reward": {
+              "gold": 60,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_perfect_8",
+            "kind": "math",
+            "title": "Sin un fallo",
+            "description": "Acierta 8 operaciones seguidas sin equivocarte.",
+            "icon": "💯",
+            "params": {
+              "questions": 8,
+              "minCorrect": 8
+            },
+            "reward": {
+              "gold": 70,
+              "gems": 2
+            }
+          },
+          {
+            "id": "dc_table_6",
+            "kind": "math",
+            "title": "Día de la tabla del 6",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 6.",
+            "icon": "6️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 6
+            },
+            "reward": {
+              "gold": 60,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_table_7",
+            "kind": "math",
+            "title": "Día de la tabla del 7",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 7.",
+            "icon": "7️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 7
+            },
+            "reward": {
+              "gold": 60,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_table_8",
+            "kind": "math",
+            "title": "Día de la tabla del 8",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 8.",
+            "icon": "8️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 8
+            },
+            "reward": {
+              "gold": 60,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_table_9",
+            "kind": "math",
+            "title": "Día de la tabla del 9",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 9.",
+            "icon": "9️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 9
+            },
+            "reward": {
+              "gold": 60,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_table_3",
+            "kind": "math",
+            "title": "Día de la tabla del 3",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 3.",
+            "icon": "3️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 3
+            },
+            "reward": {
+              "gold": 50,
+              "xp": 25
+            }
+          },
+          {
+            "id": "dc_table_4",
+            "kind": "math",
+            "title": "Día de la tabla del 4",
+            "description": "Acierta 8 de 10 operaciones de la tabla del 4.",
+            "icon": "4️⃣",
+            "params": {
+              "questions": 10,
+              "minCorrect": 8,
+              "table": 4
+            },
+            "reward": {
+              "gold": 50,
+              "xp": 25
+            }
+          },
+          {
+            "id": "dc_weak_10",
+            "kind": "math",
+            "title": "Repaso inteligente",
+            "description": "Practica 10 operaciones de las que más te cuestan.",
+            "icon": "🧠",
+            "params": {
+              "questions": 10,
+              "minCorrect": 7,
+              "weakOnly": true
+            },
+            "reward": {
+              "gold": 70,
+              "xp": 40
+            }
+          },
+          {
+            "id": "dc_battle_win",
+            "kind": "battle",
+            "title": "Victoria del día",
+            "description": "Gana una batalla libre contra un rival Normal o Difícil.",
+            "icon": "🏆",
+            "params": {
+              "modeId": "classic",
+              "difficulty": "normal"
+            },
+            "reward": {
+              "gold": 80,
+              "xp": 30
+            }
+          },
+          {
+            "id": "dc_battle_hard",
+            "kind": "battle",
+            "title": "Rival duro",
+            "description": "Gana una batalla contra un rival difícil.",
+            "icon": "💪",
+            "params": {
+              "modeId": "classic",
+              "difficulty": "hard"
+            },
+            "reward": {
+              "gold": 120,
+              "gems": 3
+            }
+          },
+          {
+            "id": "dc_battle_double",
+            "kind": "battle",
+            "title": "Energía doble",
+            "description": "Gana una batalla en la que la energía se carga el doble de rápido.",
+            "icon": "🔋",
+            "params": {
+              "modeId": "classic",
+              "difficulty": "normal",
+              "modifiers": {
+                "playerElixirMult": 2,
+                "aiElixirMult": 2
+              }
+            },
+            "reward": {
+              "gold": 90,
+              "xp": 35
+            }
+          },
+          {
+            "id": "dc_survival_5",
+            "kind": "battle",
+            "title": "Resiste 5 oleadas",
+            "description": "Llega a la oleada 5 en el modo Supervivencia.",
+            "icon": "🛡️",
+            "params": {
+              "modeId": "survival",
+              "difficulty": "normal",
+              "targetWave": 5
+            },
+            "reward": {
+              "gold": 90,
+              "xp": 35
+            }
+          },
+          {
+            "id": "dc_challenge_stars",
+            "kind": "math",
+            "title": "Dos estrellas",
+            "description": "Consigue 15 aciertos en una Contrarreloj de 60 segundos.",
+            "icon": "🌟",
+            "params": {
+              "modeId": "mathChallenge",
+              "minCorrect": 15,
+              "totalTime": 60
+            },
+            "reward": {
+              "gold": 80,
+              "gems": 2
+            }
+          }
+        ]
+      },
+      "rewards": {
+        "complete": {
+          "table": "daily_complete"
+        }
+      },
+      "unlock": {
+        "playerLevel": 2
+      },
+      "order": 7,
+      "enabled": true,
+      "color": "#8e24aa"
+    },
+    {
+      "id": "survival",
+      "name": "Supervivencia",
+      "description": "Oleadas de monstruos atacan tus torres. ¿Cuántas oleadas aguantarás? ¡Cada 5 oleadas aparece un jefe!",
+      "icon": "🛡️",
+      "handler": "survival",
+      "screen": "battle",
+      "rules": {
+        "elixirRegen": 3,
+        "startElixir": 7,
+        "maxElixir": 10,
+        "mathGateCooldown": 15,
+        "waveInterval": 25,
+        "firstWaveDelay": 8,
+        "mathBonus": {
+          "every": 3,
+          "elixir": 3
+        },
+        "waves": [
+          {
+            "units": [
+              {
+                "unit": "goblin_travieso",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "units": [
+              {
+                "unit": "goblin_travieso",
+                "count": 2
+              },
+              {
+                "unit": "seta_saltarina",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "units": [
+              {
+                "unit": "gelatina_gigante",
+                "count": 1
+              },
+              {
+                "unit": "polilla_brillante",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "units": [
+              {
+                "unit": "diablillo_lava",
+                "count": 2
+              },
+              {
+                "unit": "hongo_curandero",
+                "count": 1
+              },
+              {
+                "unit": "gelatina_gigante",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "units": [
+              {
+                "unit": "roca_bomba",
+                "count": 1
+              },
+              {
+                "unit": "diablillo_lava",
+                "count": 2
+              }
+            ],
+            "boss": "rey_goblin_mates",
+            "bossHpMult": 0.35
+          }
+        ],
+        "generator": {
+          "baseBudget": 6,
+          "budgetPerWave": 2.2,
+          "maxBudget": 40,
+          "levelEvery": 4,
+          "maxLevel": 10,
+          "bossEvery": 5,
+          "bossHpMultBase": 0.35,
+          "bossHpMultPerBoss": 0.1,
+          "enemyPool": "unlockedArenas",
+          "healthMultPerWave": 0.04
+        }
+      },
+      "rewards": {
+        "wave": {
+          "table": "survival_wave"
+        },
+        "end": {
+          "table": "battle_lose"
+        }
+      },
+      "unlock": {
+        "playerLevel": 3
+      },
+      "order": 8,
+      "enabled": true,
+      "color": "#e53935"
+    },
+    {
+      "id": "boss",
+      "name": "Batalla de jefe",
+      "description": "¡Enfréntate al jefe de cada arena! Rompe su escudo resolviendo operaciones.",
+      "icon": "👑",
+      "handler": "boss",
+      "screen": "battle",
+      "rules": {
+        "duration": 210,
+        "overtime": 60,
+        "elixirRegen": 3,
+        "doubleElixirAt": 90,
+        "startElixir": 6,
+        "maxElixir": 10,
+        "mathGateCooldown": 16
+      },
+      "rewards": {
+        "win": {
+          "table": "boss_win"
+        },
+        "lose": {
+          "table": "battle_lose"
+        }
+      },
+      "unlock": {
+        "playerLevel": 4
+      },
+      "order": 9,
+      "enabled": true,
+      "color": "#ff6f00"
+    },
+    {
+      "id": "arenaRace",
+      "name": "Carrera de arenas",
+      "description": "Supera varias batallas seguidas en cada arena. ¡Cada etapa es más difícil y el premio final es enorme!",
+      "icon": "🏁",
+      "handler": "classic",
+      "screen": "arenaRace",
+      "rules": {
+        "battleRules": {
+          "duration": 120,
+          "overtime": 45,
+          "elixirRegen": 2.8,
+          "doubleElixirAt": 50,
+          "startElixir": 5,
+          "maxElixir": 10,
+          "mathGateCooldown": 18
+        },
+        "keepTowerDamage": false
+      },
+      "rewards": {
+        "stage": {
+          "table": "race_stage"
+        },
+        "complete": {
+          "table": "race_complete"
+        },
+        "lose": {
+          "table": "battle_lose"
+        }
+      },
+      "unlock": {
+        "playerLevel": 5
+      },
+      "order": 10,
+      "enabled": true,
+      "color": "#00897b"
+    },
+    {
+      "id": "tutorial",
+      "name": "Batallas de práctica",
+      "description": "Tres batallas guiadas para aprender a jugar antes de subir copas. No dan ni quitan trofeos.",
+      "icon": "🎓",
+      "handler": "tutorial",
+      "screen": "battle",
+      "hidden": true,
+      "rules": {
+        "duration": 240,
+        "overtime": 0,
+        "elixirRegen": 2.2,
+        "doubleElixirAt": 0,
+        "startElixir": 6,
+        "maxElixir": 10,
+        "mathGateCooldown": 10
+      },
+      "rewards": {},
+      "practice": [
+        {
+          "id": "primeros_pasos",
+          "name": "Primeros pasos",
+          "icon": "👣",
+          "opponent": "Muñeco de prácticas",
+          "deck": [
+            "duendes_saltarines",
+            "buhos_mensajeros",
+            "gigante_bonachon",
+            "duendes_lanceros"
+          ],
+          "aiDeck": [
+            "goblin_travieso"
+          ],
+          "modifiers": {
+            "enemyTowerHpMult": 0.3,
+            "towerHpMult": 1.5,
+            "aiElixirMult": 0,
+            "playerElixirMult": 1.4
+          },
+          "rules": {
+            "duration": 300
+          },
+          "reward": {
+            "gold": 30,
+            "xp": 10
+          }
+        },
+        {
+          "id": "poder_tablas",
+          "name": "El poder de las tablas",
+          "icon": "🧮",
+          "opponent": "Goblin Travieso",
+          "deck": [
+            "arqueras_gemelas",
+            "aprendiz_escudo",
+            "reina_dragona",
+            "duendes_saltarines"
+          ],
+          "aiDeck": [
+            "goblin_travieso"
+          ],
+          "modifiers": {
+            "enemyTowerHpMult": 0.35,
+            "towerHpMult": 1.5,
+            "aiElixirMult": 0,
+            "playerElixirMult": 1.4
+          },
+          "rules": {
+            "duration": 300,
+            "startElixir": 8,
+            "mathGateCooldown": 10
+          },
+          "reward": {
+            "gold": 30,
+            "xp": 10
+          }
+        },
+        {
+          "id": "batalla_prueba",
+          "name": "Batalla de prueba",
+          "icon": "🎯",
+          "opponent": "Caballero Cifras",
+          "deck": "starter",
+          "aiDeck": [
+            "goblin_travieso",
+            "duendes_saltarines",
+            "aprendiz_escudo",
+            "arqueras_gemelas",
+            "buhos_mensajeros",
+            "gelatina_gigante",
+            "canon_contador",
+            "mago_chispas"
+          ],
+          "modifiers": {
+            "enemyTowerHpMult": 0.45,
+            "towerHpMult": 1.3,
+            "aiElixirMult": 0.6
+          },
+          "rules": {
+            "duration": 150
+          },
+          "reward": {
+            "gold": 50,
+            "xp": 20,
+            "chest": "silver"
+          }
+        }
+      ],
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 99,
+      "enabled": true,
+      "color": "#7e57c2"
+    },
+    {
+      "id": "touchdown",
+      "name": "Touchdown Royale",
+      "icon": "🏈",
+      "handler": "touchdown",
+      "screen": "touchdown",
+      "description": "¡Cruza la zona de anotación rival con tus tropas! Sin torres: el primero en marcar 3 touchdowns gana.",
+      "rules": {
+        "duration": 180,
+        "overtime": 60,
+        "elixirRegen": 2.8,
+        "doubleElixirAt": 60,
+        "startElixir": 5,
+        "maxElixir": 10,
+        "targetScore": 3,
+        "celebrateSec": 2.5,
+        "kickoffSec": 1.5,
+        "anywhereKeepout": 6,
+        "mathGate": false,
+        "activeAbilities": "auto"
+      },
+      "rewards": {
+        "win": {
+          "table": "td_win"
+        },
+        "lose": {
+          "table": "td_lose"
+        },
+        "draw": {
+          "table": "td_draw"
+        }
+      },
+      "unlock": {
+        "playerLevel": 1
+      },
+      "order": 1,
+      "enabled": true,
+      "color": "#2e7d32",
+      "isNew": true
+    }
+  ]
+}

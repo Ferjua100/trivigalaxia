@@ -1,0 +1,2804 @@
+{
+  "bosses": [
+    {
+      "id": "rey_goblin_mates",
+      "name": "Rey Trasgo Restón",
+      "title": "El que siempre cuenta mal",
+      "arena": "reino_aprendices",
+      "hp": 9600,
+      "damage": 140,
+      "hitSpeed": 1.5,
+      "range": 1.5,
+      "radius": 1.6,
+      "speed": "slow",
+      "targets": [
+        "ground"
+      ],
+      "personality": {
+        "intro": "¡Ja, ja! ¡Soy el Rey Trasgo Restón! Tengo 2 × 5 = 11 soldados... ¿o eran 10? ¡Da igual, os ganaré!",
+        "taunts": [
+          "¡Mis tablas son las mejores! Bueno, menos la del 2...",
+          "¿Quién necesita multiplicar teniendo una corona tan brillante?",
+          "¡Trasgos, al ataque! ¡Uno, dos, siete!"
+        ],
+        "phaseLines": [
+          "¡Grrr! ¡Esto no lo había calculado!",
+          "¡Se acabó! ¡Saco mi cuchara real!"
+        ],
+        "defeat": "¡Vale, vale! 2 × 5 son 10. ¡Lo he aprendido! Toma, un premio para ti."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 7,
+              "params": {
+                "radius": 2,
+                "damage": 220,
+                "stun": 0.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "goblin_travieso",
+              "count": 2,
+              "every": 14
+            }
+          ],
+          "mathShield": {
+            "every": 30,
+            "questions": 1,
+            "shieldPct": 0.8,
+            "damageOnBreak": 400
+          }
+        },
+        {
+          "hpPct": 0.5,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 6,
+              "params": {
+                "radius": 2.2,
+                "damage": 260,
+                "stun": 0.6
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 12,
+              "params": {
+                "distance": 5,
+                "damage": 300,
+                "speedMult": 2.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "goblin_travieso",
+              "count": 3,
+              "every": 12
+            },
+            {
+              "unit": "gelatina_gigante",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 500
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "gold",
+        "gold": 300,
+        "gems": 15,
+        "xp": 100
+      },
+      "emoji": "👑",
+      "color": "#8bc34a",
+      "artPrompt": "a chubby goblin king with a crooked oversized golden crown, red velvet cape with ermine trim, a giant royal wooden spoon as a scepter, counting on his fingers with a confused grin, big floppy ears",
+      "sprite": "assets/bosses/rey_goblin_mates.webp",
+      "spriteFacing": "left",
+      "portrait": "assets/bosses/rey_goblin_mates_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "bruja_ramitas",
+      "name": "Bruja Ramitas",
+      "title": "La guardiana despistada del bosque",
+      "arena": "bosque_encantado",
+      "hp": 11500,
+      "damage": 120,
+      "hitSpeed": 1.4,
+      "range": 4.5,
+      "radius": 1.4,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Hola, hola! Soy la Bruja Ramitas. Mi poción necesita 3 × 4 setas... ¡y vosotros me estáis pisando el jardín!",
+        "taunts": [
+          "¡Abracadabra, pata de cabra, que tu cuenta no te salga!",
+          "¡Mis setas saltan más que tú!",
+          "¿Has visto mis gafas? No veo bien los números..."
+        ],
+        "phaseLines": [
+          "¡Oh, oh! ¡Mi escoba se ha despeinado!",
+          "¡Ahora sí que me he enfadado... un poquito!"
+        ],
+        "defeat": "¡Ay, qué bien juegas! 3 × 4 = 12 setas, ¡por fin me sale la poción! Toma este regalo."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 9,
+              "params": {
+                "radius": 3,
+                "damage": 180,
+                "knockback": 1.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "seta_saltarina",
+              "count": 2,
+              "every": 14
+            }
+          ],
+          "mathShield": {
+            "every": 30,
+            "questions": 1,
+            "shieldPct": 0.8,
+            "damageOnBreak": 500
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 8,
+              "params": {
+                "radius": 3.2,
+                "damage": 200,
+                "knockback": 1.5
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 20,
+              "params": {
+                "pct": 0.08
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "polilla_brillante",
+              "count": 1,
+              "every": 16
+            },
+            {
+              "unit": "hongo_curandero",
+              "count": 1,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 600
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "gold",
+        "gold": 350,
+        "gems": 20,
+        "xp": 120
+      },
+      "emoji": "🧙‍♀️",
+      "color": "#4caf50",
+      "artPrompt": "a quirky forest witch with wild hair made of twigs and leaves, crooked round glasses, a patched green pointy hat with a mushroom growing on it, riding a broom with a bird nest, bubbling cauldron, playful smile",
+      "sprite": "assets/bosses/bruja_ramitas.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/bruja_ramitas_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "dragon_fogonazo",
+      "name": "Dragón Fogonazo",
+      "title": "El dragón que estornuda fuego",
+      "arena": "volcan_dragones",
+      "hp": 13200,
+      "damage": 160,
+      "hitSpeed": 1.6,
+      "range": 4,
+      "radius": 1.8,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡ACHÍS! Uy, perdón. Soy el Dragón Fogonazo y tengo alergia a las cuentas mal hechas. ¡Veamos cuánto sabes!",
+        "taunts": [
+          "¡Mi fuego quema más que 6 × 6 velas de cumpleaños!",
+          "¡ACHÍS! ¡Ups, otra vez!",
+          "¿Te sabes la tabla del 6? ¡Yo tengo 6 dientes de oro!"
+        ],
+        "phaseLines": [
+          "¡Me estoy calentando! ¡Literalmente!",
+          "¡Que lluevan meteoritos! ¡Bueno, meteoritos pequeñitos!"
+        ],
+        "defeat": "¡Uf! Me has apagado el fuego. ¡Eres un gran matemático! Quédate con mi tesoro... bueno, con una parte."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "fire_breath",
+              "cooldown": 8,
+              "params": {
+                "length": 5,
+                "angle": 50,
+                "damage": 260,
+                "burnDps": 20,
+                "burnDuration": 3
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "diablillo_lava",
+              "count": 1,
+              "every": 15
+            }
+          ],
+          "mathShield": {
+            "every": 28,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 600
+          }
+        },
+        {
+          "hpPct": 0.66,
+          "attacks": [
+            {
+              "id": "fire_breath",
+              "cooldown": 7,
+              "params": {
+                "length": 5.5,
+                "angle": 60,
+                "damage": 280,
+                "burnDps": 25,
+                "burnDuration": 3
+              }
+            },
+            {
+              "id": "meteor_rain",
+              "cooldown": 16,
+              "params": {
+                "count": 4,
+                "radius": 1.5,
+                "damage": 220,
+                "interval": 0.4,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "roca_bomba",
+              "count": 1,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 700
+          }
+        },
+        {
+          "hpPct": 0.33,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 12,
+              "params": {
+                "count": 6,
+                "radius": 1.5,
+                "damage": 240,
+                "interval": 0.35,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 14,
+              "params": {
+                "distance": 6,
+                "damage": 350,
+                "speedMult": 2.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "dragoncete_infernal",
+              "count": 1,
+              "every": 25
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 900
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "magic",
+        "gold": 400,
+        "gems": 25,
+        "xp": 150
+      },
+      "emoji": "🐉",
+      "color": "#e64a19",
+      "artPrompt": "a big round orange dragon with a runny red nose mid-sneeze puffing a cute burst of fire, golden horns, tiny wings too small for his body, a treasure pile with golden coins numbered, volcano behind",
+      "sprite": "assets/bosses/dragon_fogonazo.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/dragon_fogonazo_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "reina_escarchina",
+      "name": "Reina Escarchina",
+      "title": "La reina que congela los errores",
+      "arena": "reino_hielo",
+      "hp": 12500,
+      "damage": 150,
+      "hitSpeed": 1.5,
+      "range": 5,
+      "radius": 1.5,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Bienvenidos a mi palacio helado. Aquí todo está ordenado: 7 × 7 = 49 copos exactos. ¿Podrás seguir mi ritmo?",
+        "taunts": [
+          "¡Brrr! ¡Qué frío hace aquí para los que no se saben la tabla del 7!",
+          "Mis muñecos de nieve no se derriten nunca.",
+          "¡Un copo, dos copos... 49 copos!"
+        ],
+        "phaseLines": [
+          "¡Mi corona se está derritiendo! ¡Inaceptable!",
+          "¡Ventisca total! ¡Abrigaos bien!"
+        ],
+        "defeat": "¡Me has derretido el corazón! Eres tan listo como un copo de nieve perfecto. Toma, para ti."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "ice_nova",
+              "cooldown": 10,
+              "params": {
+                "radius": 3,
+                "damage": 200,
+                "freezeDuration": 1.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "muneco_nieve",
+              "count": 1,
+              "every": 14
+            }
+          ],
+          "mathShield": {
+            "every": 28,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 700
+          }
+        },
+        {
+          "hpPct": 0.55,
+          "attacks": [
+            {
+              "id": "ice_nova",
+              "cooldown": 8,
+              "params": {
+                "radius": 3.5,
+                "damage": 230,
+                "freezeDuration": 2
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 12,
+              "params": {
+                "radius": 3,
+                "damage": 200,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "yeti_dormilon",
+              "count": 1,
+              "every": 30
+            },
+            {
+              "unit": "muneco_nieve",
+              "count": 2,
+              "every": 18
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 900
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "magic",
+        "gold": 450,
+        "gems": 25,
+        "xp": 170
+      },
+      "emoji": "👸",
+      "color": "#4fc3f7",
+      "artPrompt": "a regal, playful snow queen with warm olive skin and a tall curly deep-teal updo, a crown of glowing blue ice crystals, a high collar of translucent ice shards, a structured violet and icy-teal armored winter coat with a frost-hexagon pattern and golden × clasps over wide trousers, fur-lined boots, a crystal sceptre topped with a glowing ice cube engraved with the number 7, slightly dramatic proud pose, a tiny penguin assistant with round glasses and a clipboard at her side",
+      "sprite": "assets/bosses/reina_escarchina.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/reina_escarchina_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "megabot_x10",
+      "name": "Megabot X-10",
+      "title": "El robot que calcula a toda máquina",
+      "arena": "ciudad_robots",
+      "hp": 19000,
+      "damage": 180,
+      "hitSpeed": 1.2,
+      "range": 5.5,
+      "radius": 1.8,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "BIP BOP. MEGABOT X-10 ACTIVADO. CALCULANDO TU DERROTA... 8 × 8 = 64 POSIBILIDADES. BIP.",
+        "taunts": [
+          "ERROR 404: TU VICTORIA NO ENCONTRADA. BIP.",
+          "MIS BATERÍAS ESTÁN AL 100 %. ¿Y LAS TUYAS?",
+          "PROCESANDO... TABLA DEL 8... COMPLETADA. BIP BOP."
+        ],
+        "phaseLines": [
+          "ALERTA: DAÑOS AL 33 %. ACTIVANDO MODO TURBO.",
+          "AVISO: SE ME HAN SOLTADO DOS TUERCAS. BIP... ¡OH, NO!"
+        ],
+        "defeat": "SISTEMA... REINICIANDO... CONCLUSIÓN: ERES UN SUPERCEREBRO. ENTREGANDO RECOMPENSA. BIP."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 10,
+              "params": {
+                "width": 1.2,
+                "damage": 240,
+                "duration": 1.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "tuerquitas",
+              "count": 1,
+              "every": 12
+            }
+          ],
+          "mathShield": {
+            "every": 26,
+            "questions": 1,
+            "shieldPct": 0.85,
+            "damageOnBreak": 800
+          }
+        },
+        {
+          "hpPct": 0.66,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 9,
+              "params": {
+                "width": 1.4,
+                "damage": 260,
+                "duration": 1.8
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 14,
+              "params": {
+                "distance": 6,
+                "damage": 360,
+                "speedMult": 3
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "robot_lanzador",
+              "count": 1,
+              "every": 20
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1000
+          }
+        },
+        {
+          "hpPct": 0.33,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 7,
+              "params": {
+                "width": 1.6,
+                "damage": 280,
+                "duration": 2
+              }
+            },
+            {
+              "id": "summon",
+              "cooldown": 18,
+              "params": {
+                "unit": "robot_constructor",
+                "count": 1
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "tuerquitas",
+              "count": 2,
+              "every": 12
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1200
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "epic",
+        "gold": 500,
+        "gems": 30,
+        "xp": 200
+      },
+      "emoji": "🦾",
+      "color": "#607d8b",
+      "artPrompt": "a giant round-bodied mech robot with a big glass dome head showing a pixel smiley face, chunky arms with laser cannons, the code X-10 painted on its chest, little steam puffs, loose screws flying off comically, neon city",
+      "sprite": "assets/bosses/megabot_x10.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/megabot_x10_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "faraon_numeron",
+      "name": "Faraón Numerón",
+      "title": "El guardián de los acertijos",
+      "arena": "templo_matematicas",
+      "hp": 19500,
+      "damage": 190,
+      "hitSpeed": 1.5,
+      "range": 4.5,
+      "radius": 1.7,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Silencio en mi templo! Soy el Faraón Numerón. Nadie ha resuelto mi gran acertijo: ¿cuánto es 9 × 9? ¡Ja! Seguro que tú tampoco.",
+        "taunts": [
+          "¡Mi pirámide tiene 9 pisos de 9 bloques cada uno!",
+          "¡Escarabajos, a contar arena!",
+          "¡Los números del templo me obedecen solo a mí!"
+        ],
+        "phaseLines": [
+          "¡Imposible! ¿Te sabes la tabla del 9?",
+          "¡Que despierten las estatuas del templo!"
+        ],
+        "defeat": "¡81! ¡Has resuelto mi acertijo! Te nombro Gran Sabio del Templo. Toma mi tesoro."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 9,
+              "params": {
+                "radius": 3.5,
+                "damage": 230,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "escarabajos_dorados",
+              "count": 1,
+              "every": 14
+            }
+          ],
+          "mathShield": {
+            "every": 26,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 900
+          }
+        },
+        {
+          "hpPct": 0.66,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 8,
+              "params": {
+                "radius": 3.5,
+                "damage": 250,
+                "knockback": 2
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 22,
+              "params": {
+                "pct": 0.07
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "escriba_invocador",
+              "count": 1,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1100
+          }
+        },
+        {
+          "hpPct": 0.33,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 13,
+              "params": {
+                "count": 6,
+                "radius": 1.5,
+                "damage": 260,
+                "interval": 0.35,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "slam",
+              "cooldown": 7,
+              "params": {
+                "radius": 2.5,
+                "damage": 320,
+                "stun": 0.8
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "monje_restaurador",
+              "count": 1,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1300
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "epic",
+        "gold": 550,
+        "gems": 35,
+        "xp": 230
+      },
+      "emoji": "🏺",
+      "color": "#ffb300",
+      "artPrompt": "a theatrical pharaoh with a tall striped gold and turquoise headdress, golden mask-like face with a big expressive grin, holding a crook shaped like the number 9 and a flail with abacus beads, floating hieroglyph numbers around him",
+      "sprite": "assets/bosses/faraon_numeron.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/faraon_numeron_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "conde_sombrilla",
+      "name": "Conde Sombrilla",
+      "title": "El señor de las sombras con paraguas",
+      "arena": "reino_sombras",
+      "hp": 19000,
+      "damage": 200,
+      "hitSpeed": 1.3,
+      "range": 4.5,
+      "radius": 1.5,
+      "speed": "medium",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Buenas noches... Soy el Conde Sombrilla. Odio el sol y adoro las tablas difíciles. ¿Te atreves con mis sombras?",
+        "taunts": [
+          "¡Mis sombras se multiplican! Una, dos, cuatro, ocho...",
+          "¡Ja, ja, ja! Bueno... ja, ja.",
+          "¡Que alguien me traiga un vaso de zumo de tomate!"
+        ],
+        "phaseLines": [
+          "¡Mi paraguas tiene un agujero! ¡Qué desastre!",
+          "¡Sombras, multiplicaos!"
+        ],
+        "defeat": "¡Oh! La luz de tu inteligencia es demasiado brillante. Me rindo con elegancia. Toma, querido."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 24,
+              "params": {
+                "count": 1,
+                "hpPct": 0.025,
+                "damagePct": 0.3,
+                "duration": 12
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "fantasma_risueno",
+              "count": 1,
+              "every": 14
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1000
+          }
+        },
+        {
+          "hpPct": 0.66,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 20,
+              "params": {
+                "count": 2,
+                "hpPct": 0.025,
+                "damagePct": 0.3,
+                "duration": 12
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 14,
+              "params": {
+                "distance": 6,
+                "damage": 380,
+                "speedMult": 3
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "sombra_arquera",
+              "count": 1,
+              "every": 18
+            }
+          ],
+          "mathShield": {
+            "every": 23,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1200
+          }
+        },
+        {
+          "hpPct": 0.33,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 18,
+              "params": {
+                "count": 2,
+                "hpPct": 0.025,
+                "damagePct": 0.3,
+                "duration": 12
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 25,
+              "params": {
+                "pct": 0.05
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "calabaza_explosiva",
+              "count": 1,
+              "every": 24
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1500
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "epic",
+        "gold": 600,
+        "gems": 40,
+        "xp": 260
+      },
+      "emoji": "🦇",
+      "color": "#512da8",
+      "artPrompt": "a dapper but silly vampire count with slicked purple hair, a big bow tie, a long cape with a moon pattern, holding a dramatic black umbrella with stars, fake fangs, a little bat friend on his shoulder, haunted castle at night",
+      "sprite": "assets/bosses/conde_sombrilla.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/conde_sombrilla_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "emperador_infinito",
+      "name": "Emperador Infinitus",
+      "title": "El soberano de todos los números",
+      "arena": "ciudad_celestial",
+      "hp": 17500,
+      "damage": 220,
+      "hitSpeed": 1.4,
+      "range": 5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Has llegado hasta las nubes! Soy el Emperador Infinitus y conozco TODAS las tablas. ¡Demuestra que tú también!",
+        "taunts": [
+          "¡Del 1 al 10, todas las tablas son mías!",
+          "¡El infinito es mi número favorito!",
+          "¡Mis estrellas brillan 10 × 10 veces más que las tuyas!"
+        ],
+        "phaseLines": [
+          "¡Interesante! ¡Eres mejor de lo que calculé!",
+          "¡Que caigan las estrellas del cielo!"
+        ],
+        "defeat": "¡Increíble! Eres el nuevo Campeón de las Tablas. ¡La Ciudad Celestial celebra tu victoria!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 14,
+              "params": {
+                "width": 1.4,
+                "damage": 260,
+                "duration": 1.8
+              }
+            },
+            {
+              "id": "ice_nova",
+              "cooldown": 18,
+              "params": {
+                "radius": 3,
+                "damage": 200,
+                "freezeDuration": 1
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "querubin_curandero",
+              "count": 1,
+              "every": 40
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1200
+          }
+        },
+        {
+          "hpPct": 0.66,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 18,
+              "params": {
+                "count": 4,
+                "radius": 1.6,
+                "damage": 220,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "grifo_tormenta",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1500
+          }
+        },
+        {
+          "hpPct": 0.33,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 15,
+              "params": {
+                "count": 4,
+                "radius": 1.6,
+                "damage": 230,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 11,
+              "params": {
+                "radius": 3.5,
+                "damage": 260,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "golem_estrella",
+              "count": 1,
+              "every": 40
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 800,
+        "gems": 60,
+        "xp": 350
+      },
+      "emoji": "🌟",
+      "color": "#1e88e5",
+      "artPrompt": "a grand cosmic emperor with a flowing star-filled royal cape, a crown with an infinity symbol, beard made of swirling white clouds, orbiting golden numbers 1 to 10 around him, kind but competitive grin, celestial palace on clouds",
+      "sprite": "assets/bosses/emperador_infinito.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/emperador_infinito_portrait.webp",
+      "since": "1.0.0"
+    },
+    {
+      "id": "reina_ranunculo",
+      "name": "Reina Ranúnculo",
+      "title": "La reina de las ranas del pantano",
+      "arena": "pantano_maldito",
+      "hp": 20000,
+      "damage": 230,
+      "hitSpeed": 1.4,
+      "range": 4.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Croac! Soy la Reina Ranúnculo. En mi pantano las tablas se cantan… ¿te sabes la canción?",
+        "taunts": [
+          "¡Croac, croac! ¡Eso no suma!",
+          "¡Mis ranas saltan de 3 en 3!",
+          "¡Burbujas y más burbujas!"
+        ],
+        "phaseLines": [
+          "¡Ranas, al agua! ¡Esto se pone divertido!",
+          "¡Mi corona de nenúfares brilla con fuerza!"
+        ],
+        "defeat": "¡Croac! Me has ganado limpiamente. ¡El pantano te aplaude!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 12,
+              "params": {
+                "radius": 2.5,
+                "damage": 260
+              }
+            },
+            {
+              "id": "summon",
+              "cooldown": 20,
+              "params": {
+                "unit": "rana_brujilla",
+                "count": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "fuego_fatuo",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 26,
+            "questions": 2,
+            "shieldPct": 0.8,
+            "damageOnBreak": 1300
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "ice_nova",
+              "cooldown": 16,
+              "params": {
+                "radius": 3,
+                "damage": 220,
+                "freezeDuration": 1
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "rana_brujilla",
+              "count": 2,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1500
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 11,
+              "params": {
+                "radius": 3.5,
+                "damage": 260,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "fuego_fatuo",
+              "count": 2,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1700
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 850,
+        "gems": 60,
+        "xp": 360
+      },
+      "emoji": "🐸",
+      "color": "#558b2f",
+      "artPrompt": "a big jolly frog queen sitting on a giant lily pad throne, a crown of yellow buttercup flowers and a cape of willow leaves, holding a cattail scepter, fireflies around, misty swamp background",
+      "sprite": "assets/bosses/reina_ranunculo.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/reina_ranunculo_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "titan_arenon",
+      "name": "Titán Arenón",
+      "title": "El gigante dormilón de las dunas",
+      "arena": "desierto_titanes",
+      "hp": 21000,
+      "damage": 250,
+      "hitSpeed": 1.6,
+      "range": 3,
+      "radius": 2.1,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Uaaah! Me has despertado de mi siesta de mil años. ¿Sabes contar de 10 en 10 como yo?",
+        "taunts": [
+          "¡10, 20, 30… zzz!",
+          "¡Arena en los ojos!",
+          "¡Mis estatuas son más grandes que tus torres!"
+        ],
+        "phaseLines": [
+          "¡Ahora sí que estoy despierto!",
+          "¡Tormenta de arena… de números!"
+        ],
+        "defeat": "¡Bostezo! Eres muy listo. Me vuelvo a dormir… ¡pero soñaré con tus multiplicaciones!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 12,
+              "params": {
+                "radius": 3,
+                "damage": 280
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 18,
+              "params": {
+                "distance": 4,
+                "damage": 300
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "escarabajo_arena",
+              "count": 1,
+              "every": 24
+            }
+          ],
+          "mathShield": {
+            "every": 26,
+            "questions": 2,
+            "shieldPct": 0.8,
+            "damageOnBreak": 1300
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 18,
+              "params": {
+                "count": 4,
+                "radius": 1.5,
+                "damage": 220,
+                "interval": 0.35,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "momia_risuena",
+              "count": 1,
+              "every": 32
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1500
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 12,
+              "params": {
+                "radius": 4,
+                "damage": 270,
+                "knockback": 2
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "escarabajo_arena",
+              "count": 2,
+              "every": 24
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1700
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 880,
+        "gems": 60,
+        "xp": 370
+      },
+      "emoji": "🗿",
+      "color": "#f9a825",
+      "artPrompt": "a gigantic sleepy sandstone titan half buried in golden dunes, a nightcap made of desert cloth, hieroglyph numbers carved on its arms, yawning with a funny face, pyramids behind",
+      "sprite": "assets/bosses/titan_arenon.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/titan_arenon_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "almirante_espumarada",
+      "name": "Almirante Espumarada",
+      "title": "El terror (simpático) de los siete mares",
+      "arena": "reino_pirata",
+      "hp": 22000,
+      "damage": 240,
+      "hitSpeed": 1.3,
+      "range": 5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Arr! Soy el Almirante Espumarada. ¡Mi tesoro está protegido por las tablas del 7!",
+        "taunts": [
+          "¡7 × 7 = ¡al abordaje!",
+          "¡Arr, eso no es lo que pone en mi mapa!",
+          "¡Mis cangrejos cuentan mejor que tú!"
+        ],
+        "phaseLines": [
+          "¡Todos a cubierta, marineros!",
+          "¡Disparad los cañones de espuma!"
+        ],
+        "defeat": "¡Arr! Me rindo. Puedes quedarte con mi brújula… ¡y con mi respeto!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 16,
+              "params": {
+                "count": 3,
+                "radius": 1.5,
+                "damage": 220,
+                "interval": 0.4,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "grumete_pirata",
+              "count": 1,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 26,
+            "questions": 2,
+            "shieldPct": 0.8,
+            "damageOnBreak": 1400
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "charge",
+              "cooldown": 16,
+              "params": {
+                "distance": 4,
+                "damage": 300
+              }
+            },
+            {
+              "id": "summon",
+              "cooldown": 22,
+              "params": {
+                "unit": "cangrejo_canonero",
+                "count": 1
+              }
+            }
+          ],
+          "summons": [],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1600
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 11,
+              "params": {
+                "radius": 3.5,
+                "damage": 270,
+                "knockback": 2.5
+              }
+            },
+            {
+              "id": "meteor_rain",
+              "cooldown": 15,
+              "params": {
+                "count": 5,
+                "radius": 1.4,
+                "damage": 210,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "grumete_pirata",
+              "count": 2,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 900,
+        "gems": 65,
+        "xp": 380
+      },
+      "emoji": "🏴‍☠️",
+      "color": "#5d4037",
+      "artPrompt": "a big round jolly pirate admiral with a huge foamy white beard like sea spray, a giant feathered bicorne hat, a telescope and a golden compass, standing on a ship deck with parrots",
+      "sprite": "assets/bosses/almirante_espumarada.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/almirante_espumarada_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "rey_tronador",
+      "name": "Rey Tronador",
+      "title": "Señor de los rayos y las cumbres",
+      "arena": "cumbres_trueno",
+      "hp": 23000,
+      "damage": 260,
+      "hitSpeed": 1.5,
+      "range": 5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡BRRRUM! Soy el Rey Tronador. Cada rayo que lanzo es una multiplicación. ¿Podrás seguirme el ritmo?",
+        "taunts": [
+          "¡Rayo va, rayo viene!",
+          "¡8 × 8 truenos!",
+          "¡Siente la electricidad de los números!"
+        ],
+        "phaseLines": [
+          "¡Que retumben las montañas!",
+          "¡Tormenta total!"
+        ],
+        "defeat": "¡Brrr…! ¡Qué chispa tienes! Las cumbres te nombran amigo del trueno."
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 14,
+              "params": {
+                "width": 1.3,
+                "damage": 250,
+                "duration": 1.6
+              }
+            },
+            {
+              "id": "slam",
+              "cooldown": 12,
+              "params": {
+                "radius": 2.5,
+                "damage": 270
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "aguilucho_trueno",
+              "count": 1,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1400
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 16,
+              "params": {
+                "count": 5,
+                "radius": 1.3,
+                "damage": 210,
+                "interval": 0.25,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "golem_tronador",
+              "count": 1,
+              "every": 40
+            }
+          ],
+          "mathShield": {
+            "every": 23,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1600
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "ice_nova",
+              "cooldown": 15,
+              "params": {
+                "radius": 3.5,
+                "damage": 240,
+                "freezeDuration": 1
+              }
+            },
+            {
+              "id": "laser_sweep",
+              "cooldown": 12,
+              "params": {
+                "width": 1.5,
+                "damage": 260,
+                "duration": 1.8
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "aguilucho_trueno",
+              "count": 2,
+              "every": 24
+            }
+          ],
+          "mathShield": {
+            "every": 21,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1900
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 920,
+        "gems": 65,
+        "xp": 390
+      },
+      "emoji": "⛈️",
+      "color": "#3949ab",
+      "artPrompt": "a booming storm king with a crown of golden lightning bolts, a beard of dark clouds, holding a thunder scepter, standing on a mountain peak, laughing heartily",
+      "sprite": "assets/bosses/rey_tronador.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/rey_tronador_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "emperatriz_prismalia",
+      "name": "Emperatriz Prismalia",
+      "title": "Guardiana del arcoíris de cristal",
+      "arena": "imperio_cristal",
+      "hp": 24000,
+      "damage": 240,
+      "hitSpeed": 1.3,
+      "range": 5.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Bienvenido a mi imperio. Aquí cada cristal refleja un resultado. ¿Brillará el tuyo?",
+        "taunts": [
+          "¡Mis prismas nunca se equivocan!",
+          "¡Qué reflejo tan lento!",
+          "¡9 × 9 destellos!"
+        ],
+        "phaseLines": [
+          "¡Que se encienda el arcoíris!",
+          "¡Cristales, a mí!"
+        ],
+        "defeat": "Tu mente brilla más que todos mis cristales. ¡Enhorabuena!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 13,
+              "params": {
+                "width": 1.2,
+                "damage": 240,
+                "duration": 1.6
+              }
+            },
+            {
+              "id": "ice_nova",
+              "cooldown": 18,
+              "params": {
+                "radius": 3,
+                "damage": 210,
+                "freezeDuration": 1
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "guardia_cristal",
+              "count": 1,
+              "every": 34
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1500
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 26,
+              "params": {
+                "count": 2,
+                "hpPct": 0.15,
+                "damagePct": 0.4,
+                "duration": 12
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "hada_prisma",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 23,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1700
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 15,
+              "params": {
+                "count": 5,
+                "radius": 1.4,
+                "damage": 220,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "guardia_cristal",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 21,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1900
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 950,
+        "gems": 70,
+        "xp": 400
+      },
+      "emoji": "💎",
+      "color": "#9575cd",
+      "artPrompt": "an elegant crystal empress with a tall prism crown splitting light into rainbows, a gown of faceted lavender crystal, a diamond fan, gentle proud smile, crystal palace behind",
+      "sprite": "assets/bosses/emperatriz_prismalia.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/emperatriz_prismalia_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "rey_calavera",
+      "name": "Rey Calavera",
+      "title": "El rey más fiestero de la Necrópolis",
+      "arena": "necropolis",
+      "hp": 25000,
+      "damage": 250,
+      "hitSpeed": 1.4,
+      "range": 4.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Bienvenido a la fiesta! Soy el Rey Calavera. Aquí se baila al ritmo de las tablas. ¡Un, dos, tres!",
+        "taunts": [
+          "¡Ritmo, ritmo, que se escapa la cuenta!",
+          "¡Mis huesos cuentan de 6 en 6!",
+          "¡Más música, maestro!"
+        ],
+        "phaseLines": [
+          "¡Que suba el volumen!",
+          "¡Todo el mundo a bailar!"
+        ],
+        "defeat": "¡Olé! Bailas y calculas como nadie. ¡La fiesta es en tu honor!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "summon",
+              "cooldown": 18,
+              "params": {
+                "unit": "calaverita_bailona",
+                "count": 3
+              }
+            },
+            {
+              "id": "slam",
+              "cooldown": 12,
+              "params": {
+                "radius": 2.5,
+                "damage": 270
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "fantasma_farolero",
+              "count": 1,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 25,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1500
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "fire_breath",
+              "cooldown": 14,
+              "params": {
+                "length": 5,
+                "angle": 45,
+                "damage": 240
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "esqueleto_tamborilero",
+              "count": 1,
+              "every": 36
+            }
+          ],
+          "mathShield": {
+            "every": 23,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1700
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 24,
+              "params": {
+                "count": 2,
+                "hpPct": 0.15,
+                "damagePct": 0.4,
+                "duration": 12
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 11,
+              "params": {
+                "radius": 3.5,
+                "damage": 270,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "calaverita_bailona",
+              "count": 3,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 21,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1900
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 980,
+        "gems": 70,
+        "xp": 410
+      },
+      "emoji": "💀",
+      "color": "#ff9800",
+      "artPrompt": "a festive skeleton king with a colorful sugar-skull painted face, a crown of marigold flowers and candles, a mariachi-style royal cape, playing maracas, big happy grin, candle-lit plaza",
+      "sprite": "assets/bosses/rey_calavera.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/rey_calavera_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "madre_solaria",
+      "name": "Madre Solaria",
+      "title": "La gran fénix del amanecer",
+      "arena": "reino_fenix",
+      "hp": 26000,
+      "damage": 260,
+      "hitSpeed": 1.4,
+      "range": 5.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Cada amanecer renazco más fuerte. ¿Serás capaz de mantener la llama de tus cálculos?",
+        "taunts": [
+          "¡Mis llamas suman, tus errores restan!",
+          "¡Pío, pío, qué despacio!",
+          "¡Del fuego nace la sabiduría!"
+        ],
+        "phaseLines": [
+          "¡Renazco de mis cenizas!",
+          "¡El sol está en lo más alto!"
+        ],
+        "defeat": "Tu llama es más brillante que la mía. ¡El Reino de los Fénix te saluda!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "fire_breath",
+              "cooldown": 12,
+              "params": {
+                "length": 5,
+                "angle": 50,
+                "damage": 250
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "aguila_fenix",
+              "count": 1,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1600
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "heal_self",
+              "cooldown": 24,
+              "params": {
+                "pct": 0.05
+              }
+            },
+            {
+              "id": "meteor_rain",
+              "cooldown": 16,
+              "params": {
+                "count": 5,
+                "radius": 1.4,
+                "damage": 220,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "guardian_ascuas",
+              "count": 1,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "fire_breath",
+              "cooldown": 10,
+              "params": {
+                "length": 6,
+                "angle": 60,
+                "damage": 270
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 12,
+              "params": {
+                "radius": 3.5,
+                "damage": 260,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "aguila_fenix",
+              "count": 2,
+              "every": 26
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2000
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 1000,
+        "gems": 75,
+        "xp": 420
+      },
+      "emoji": "🔆",
+      "color": "#ff6d00",
+      "artPrompt": "a majestic mother phoenix of golden sunrise flames with a radiant sun halo, warm motherly eyes, wings spread like a sunrise, golden temples below",
+      "sprite": "assets/bosses/madre_solaria.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/madre_solaria_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "profesor_cuantix",
+      "name": "Profesor Cuántix",
+      "title": "El sabio que está en dos sitios a la vez",
+      "arena": "dimension_cuantica",
+      "hp": 27000,
+      "damage": 250,
+      "hitSpeed": 1.3,
+      "range": 5.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Fascinante! Según mis cálculos, tienes un 50 % de ganar… y un 50 % de aprender. ¡Empecemos el experimento!",
+        "taunts": [
+          "¡Estoy aquí… y también allí!",
+          "¡Error de cálculo detectado!",
+          "¡Mis partículas multiplican más rápido!"
+        ],
+        "phaseLines": [
+          "¡Activando el duplicador!",
+          "¡Teoría confirmada: esto es divertidísimo!"
+        ],
+        "defeat": "¡Eureka! Has resuelto mi experimento. ¡Eres un genio cuántico!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 12,
+              "params": {
+                "width": 1.3,
+                "damage": 250,
+                "duration": 1.6
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "quark_saltarin",
+              "count": 2,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1600
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 22,
+              "params": {
+                "count": 3,
+                "hpPct": 0.12,
+                "damagePct": 0.35,
+                "duration": 12
+              }
+            },
+            {
+              "id": "ice_nova",
+              "cooldown": 16,
+              "params": {
+                "radius": 3,
+                "damage": 220,
+                "freezeDuration": 1
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "robot_cuantico",
+              "count": 1,
+              "every": 40
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 10,
+              "params": {
+                "width": 1.5,
+                "damage": 260,
+                "duration": 1.8
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "quark_saltarin",
+              "count": 3,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2000
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "legendary",
+        "gold": 1020,
+        "gems": 75,
+        "xp": 430
+      },
+      "emoji": "🧪",
+      "color": "#00e5ff",
+      "artPrompt": "an eccentric friendly scientist professor with wild white hair, round glowing goggles, a lab coat covered in equations, half of his body shimmering as a translucent duplicate, holding a glowing atom",
+      "sprite": "assets/bosses/profesor_cuantix.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/profesor_cuantix_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "coloso_broncefuerte",
+      "name": "Coloso Broncefuerte",
+      "title": "El gigante de la forja eterna",
+      "arena": "imperio_colosos",
+      "hp": 28500,
+      "damage": 280,
+      "hitSpeed": 1.6,
+      "range": 3,
+      "radius": 2.2,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡CLANG! Soy el Coloso Broncefuerte. Mi martillo forja tablas de multiplicar. ¿Resistirás?",
+        "taunts": [
+          "¡Clang, clang, 4 × 4!",
+          "¡Más fuerte que el bronce!",
+          "¡A la forja contigo!"
+        ],
+        "phaseLines": [
+          "¡Avivad el fuego de la forja!",
+          "¡Ahora con todo mi peso!"
+        ],
+        "defeat": "¡Clang…! Tu ingenio es más duro que el bronce. ¡Te mereces una estatua!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 11,
+              "params": {
+                "radius": 3,
+                "damage": 300
+              }
+            },
+            {
+              "id": "charge",
+              "cooldown": 18,
+              "params": {
+                "distance": 4,
+                "damage": 320
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "gladiador_bronce",
+              "count": 1,
+              "every": 36
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.85,
+            "damageOnBreak": 1700
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "shockwave",
+              "cooldown": 12,
+              "params": {
+                "radius": 4,
+                "damage": 280,
+                "knockback": 2.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "arquero_coloso",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1900
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 14,
+              "params": {
+                "count": 6,
+                "radius": 1.4,
+                "damage": 220,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "slam",
+              "cooldown": 9,
+              "params": {
+                "radius": 3.2,
+                "damage": 320
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "gladiador_bronce",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2100
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "mythic",
+        "gold": 1050,
+        "gems": 80,
+        "xp": 440
+      },
+      "emoji": "🗿",
+      "color": "#bf8040",
+      "artPrompt": "a gigantic jolly bronze colossus blacksmith with a crested helmet, a beard of glowing forge sparks, a huge hammer and anvil, steam puffing, forge city behind",
+      "sprite": "assets/bosses/coloso_broncefuerte.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/coloso_broncefuerte_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "gran_numerion",
+      "name": "Gran Numerión",
+      "title": "El dios sabio de todos los números",
+      "arena": "reino_dioses",
+      "hp": 29500,
+      "damage": 270,
+      "hitSpeed": 1.4,
+      "range": 6,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Desde mi templo en las nubes he visto a muchos héroes. Pocos dominan las diez tablas. ¿Eres tú uno de ellos?",
+        "taunts": [
+          "¡Los números me obedecen!",
+          "¡Rayo divino de 10 × 10!",
+          "¡Piensa, pequeño héroe, piensa!"
+        ],
+        "phaseLines": [
+          "¡Que las musas canten!",
+          "¡Mi sabiduría no tiene fin!"
+        ],
+        "defeat": "Hoy un nuevo héroe sube al Olimpo de los números. ¡Bien hecho!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 12,
+              "params": {
+                "width": 1.4,
+                "damage": 260,
+                "duration": 1.8
+              }
+            },
+            {
+              "id": "meteor_rain",
+              "cooldown": 18,
+              "params": {
+                "count": 4,
+                "radius": 1.5,
+                "damage": 220,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "centinela_dorado",
+              "count": 1,
+              "every": 32
+            }
+          ],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "heal_self",
+              "cooldown": 26,
+              "params": {
+                "pct": 0.04
+              }
+            },
+            {
+              "id": "ice_nova",
+              "cooldown": 15,
+              "params": {
+                "radius": 3.5,
+                "damage": 230,
+                "freezeDuration": 1
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "musa_lira",
+              "count": 1,
+              "every": 34
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2000
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "laser_sweep",
+              "cooldown": 9,
+              "params": {
+                "width": 1.6,
+                "damage": 270,
+                "duration": 2
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 12,
+              "params": {
+                "radius": 4,
+                "damage": 270,
+                "knockback": 2
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "centinela_dorado",
+              "count": 1,
+              "every": 28
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2200
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "mythic",
+        "gold": 1100,
+        "gems": 85,
+        "xp": 460
+      },
+      "emoji": "⚡",
+      "color": "#ffd54f",
+      "artPrompt": "a wise jolly god of numbers with a long cloud beard, a golden laurel crown, a toga embroidered with numbers 1 to 10, holding a glowing golden abacus, marble temple on clouds",
+      "sprite": "assets/bosses/gran_numerion.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/gran_numerion_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "krakena",
+      "name": "Krakena",
+      "title": "La reina juguetona del abismo",
+      "arena": "abismo_eterno",
+      "hp": 30500,
+      "damage": 270,
+      "hitSpeed": 1.4,
+      "range": 5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "¡Glub! Soy Krakena. Tengo ocho brazos y con cada uno hago una multiplicación distinta. ¿Y tú?",
+        "taunts": [
+          "¡8 brazos, 8 × 8!",
+          "¡Glub, glub, eso no da!",
+          "¡Tinta para tus despistes!"
+        ],
+        "phaseLines": [
+          "¡Que suba la marea!",
+          "¡Ahora con los ocho brazos!"
+        ],
+        "defeat": "¡Glub! Me has ganado. Vuelvo a mi cueva a contar perlas… ¡de 8 en 8!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "slam",
+              "cooldown": 11,
+              "params": {
+                "radius": 3,
+                "damage": 290
+              }
+            },
+            {
+              "id": "summon",
+              "cooldown": 20,
+              "params": {
+                "unit": "anguila_chispa",
+                "count": 2
+              }
+            }
+          ],
+          "summons": [],
+          "mathShield": {
+            "every": 24,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 1800
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "ice_nova",
+              "cooldown": 14,
+              "params": {
+                "radius": 3.5,
+                "damage": 240,
+                "freezeDuration": 1.2
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 13,
+              "params": {
+                "radius": 4,
+                "damage": 260,
+                "knockback": 2.5
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "cangrejo_gigante",
+              "count": 1,
+              "every": 40
+            }
+          ],
+          "mathShield": {
+            "every": 22,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2000
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 22,
+              "params": {
+                "count": 2,
+                "hpPct": 0.15,
+                "damagePct": 0.4,
+                "duration": 12
+              }
+            },
+            {
+              "id": "slam",
+              "cooldown": 9,
+              "params": {
+                "radius": 3.2,
+                "damage": 300
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "anguila_chispa",
+              "count": 2,
+              "every": 22
+            }
+          ],
+          "mathShield": {
+            "every": 20,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2300
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "mythic",
+        "gold": 1150,
+        "gems": 90,
+        "xp": 480
+      },
+      "emoji": "🦑",
+      "color": "#00897b",
+      "artPrompt": "a playful giant kraken queen with teal and violet tentacles, a pearl tiara, big sparkly eyes and a mischievous smile, glowing deep sea corals around",
+      "sprite": "assets/bosses/krakena.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/krakena_portrait.webp",
+      "since": "2.0.0"
+    },
+    {
+      "id": "campeon_eterno",
+      "name": "Campeón Eterno",
+      "title": "El guardián del Trono de los Campeones",
+      "arena": "trono_campeones",
+      "hp": 32000,
+      "damage": 290,
+      "hitSpeed": 1.3,
+      "range": 5.5,
+      "radius": 1.9,
+      "speed": "slow",
+      "targets": [
+        "ground",
+        "air"
+      ],
+      "personality": {
+        "intro": "Has recorrido un camino increíble hasta aquí: 20 arenas y miles de multiplicaciones. Soy el Campeón Eterno. ¡Demuestra que mereces el trono!",
+        "taunts": [
+          "¡Así se juega en el Trono!",
+          "¡Todas las tablas, todas las arenas!",
+          "¡Un campeón nunca se rinde!"
+        ],
+        "phaseLines": [
+          "¡Por fin un rival de verdad!",
+          "¡Esta es mi forma de campeón definitiva!"
+        ],
+        "defeat": "¡Increíble! El trono es tuyo. ¡Eres un auténtico Campeón de las 10.000 copas!"
+      },
+      "phases": [
+        {
+          "hpPct": 1,
+          "attacks": [
+            {
+              "id": "charge",
+              "cooldown": 14,
+              "params": {
+                "distance": 4,
+                "damage": 320
+              }
+            },
+            {
+              "id": "laser_sweep",
+              "cooldown": 13,
+              "params": {
+                "width": 1.4,
+                "damage": 260,
+                "duration": 1.8
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "caballero_campeon",
+              "count": 1,
+              "every": 34
+            }
+          ],
+          "mathShield": {
+            "every": 23,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2000
+          }
+        },
+        {
+          "hpPct": 0.6,
+          "attacks": [
+            {
+              "id": "meteor_rain",
+              "cooldown": 14,
+              "params": {
+                "count": 6,
+                "radius": 1.4,
+                "damage": 230,
+                "interval": 0.3,
+                "towerDamagePct": 0.15
+              }
+            },
+            {
+              "id": "fire_breath",
+              "cooldown": 13,
+              "params": {
+                "length": 5,
+                "angle": 45,
+                "damage": 250
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "hechicera_campeona",
+              "count": 1,
+              "every": 36
+            }
+          ],
+          "mathShield": {
+            "every": 21,
+            "questions": 2,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2200
+          }
+        },
+        {
+          "hpPct": 0.3,
+          "attacks": [
+            {
+              "id": "shadow_clone",
+              "cooldown": 22,
+              "params": {
+                "count": 2,
+                "hpPct": 0.15,
+                "damagePct": 0.4,
+                "duration": 12
+              }
+            },
+            {
+              "id": "shockwave",
+              "cooldown": 10,
+              "params": {
+                "radius": 4,
+                "damage": 280,
+                "knockback": 2.5
+              }
+            },
+            {
+              "id": "heal_self",
+              "cooldown": 30,
+              "params": {
+                "pct": 0.04
+              }
+            }
+          ],
+          "summons": [
+            {
+              "unit": "caballero_campeon",
+              "count": 1,
+              "every": 30
+            }
+          ],
+          "mathShield": {
+            "every": 19,
+            "questions": 3,
+            "shieldPct": 0.9,
+            "damageOnBreak": 2500
+          }
+        }
+      ],
+      "rewards": {
+        "chest": "mythic",
+        "gold": 1300,
+        "gems": 120,
+        "xp": 520
+      },
+      "emoji": "🏆",
+      "color": "#ffd700",
+      "artPrompt": "a legendary champion hero in radiant gold and crimson armor with a trophy-shaped crown, a cape of stars, holding a shining sword and a shield with a golden ×, heroic warm smile, golden stadium",
+      "sprite": "assets/bosses/campeon_eterno.webp",
+      "spriteFacing": "right",
+      "portrait": "assets/bosses/campeon_eterno_portrait.webp",
+      "since": "2.0.0"
+    }
+  ]
+}

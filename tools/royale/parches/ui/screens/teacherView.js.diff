@@ -1,0 +1,5 @@
+@@ -28,3 +28,3 @@
+ /** PIN inicial de la Zona del profesor (está en la guía para docentes: no protege nada hasta que se cambia). */
+-export const DEFAULT_TEACHER_PIN = '1234';
++export const DEFAULT_TEACHER_PIN = '';
+ /** ¿Sigue este dispositivo con el PIN inicial de la Zona del profesor? */

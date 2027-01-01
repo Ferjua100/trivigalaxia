@@ -1,4 +1,5 @@
-// Multiplica Birds · LO QUE COMPARTEN TODAS SUS PARTES (docs/BIRDS.md): el nombre, dónde está cada cosa y los topes. Sin un solo import.
+// Multiplica Birds · LO QUE COMPARTEN TODAS SUS PARTES (docs/BIRDS.md): el nombre, dónde está cada cosa y los topes.
+import { esObjeto, problemaDe } from '../partida-guardada.js';
 
 /** El nombre que se ve, y el ÚNICO sitio de la web donde está escrito. */
 export const BIRDS_NAME = 'Multiplica Birds';
@@ -31,29 +32,8 @@ export const SIN_ECONOMIA = Object.freeze([
   'profile.xp', 'profile.level', 'profile.titles', 'profile.frames', 'profile.title', 'profile.frame', 'profile.avatar', 'endgame.collection', 'endgame.rank.claimed', 'endgame.tower.rewards', 'endgame.survival.rewards',
 ]);
 
-const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-const NUNCA = new Set(['__proto__', 'constructor', 'prototype']);
-/** Qué le pasa a esa partida, o null si vale. Se mira la forma, no si las monedas están bien ganadas: fuera del juego no valen para nada. */
-export function problema(save) {
-  if (!esObjeto(save)) return 'no es un objeto';
-  if (!Number.isInteger(save.version) || save.version < 1) return 'sin versión';
-  if (save.version > PARTIDA.version) return 'versión desconocida';
-  for (const s of Object.keys(SECCIONES)) if (!esObjeto(save[s])) return `falta ${s}`;
-  let nodos = 0;
-  const pila = [[save, 0]];
-  while (pila.length) {
-    const [x, hondo] = pila.pop();
-    if (++nodos > PARTIDA.nodos) return 'demasiadas cosas';
-    if (typeof x === 'string') { if (x.length > PARTIDA.texto) return 'un texto demasiado largo'; continue; }
-    if (typeof x === 'number') { if (!Number.isFinite(x)) return 'un número imposible'; continue; }
-    if (x === null || typeof x === 'boolean') continue;
-    if (typeof x !== 'object') return 'algo que no se puede guardar';
-    if (hondo >= PARTIDA.profundidad) return 'demasiado hondo';
-    if (Array.isArray(x)) { for (const y of x) pila.push([y, hondo + 1]); continue; }
-    for (const k of Object.keys(x)) { if (k.length > PARTIDA.clave || NUNCA.has(k)) return 'un nombre que no vale'; pila.push([x[k], hondo + 1]); }
-  }
-  return null;
-}
+/** Qué le pasa a esa partida, o null si vale. No se mira si las monedas están bien ganadas: fuera del juego no valen para nada. */
+export const problema = (save) => problemaDe(save, PARTIDA, Object.keys(SECCIONES));
 
 /** La misma partida sin eso. No cambia la que recibe. */
 export function sinEconomia(save) {

@@ -1,0 +1,361 @@
+{
+  "version": "2.0.0",
+  "category": "avatar",
+  "_doc": "Cosméticos «avatar» de la Actualización 2.0 (El camino hacia las 10.000 copas). Fuente: design/update_2_0/cosmetics_avatars_new.json.",
+  "cosmetics": [
+    {
+      "id": "avatar_sapo_lengualarga",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Sapo Lengualarga",
+      "description": "¡Croac! Con la lengua fuera.",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "🐸",
+      "image": "assets/cosmetics/avatars/avatar_sapo_lengualarga.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_sapo_lengualarga.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a chubby cheerful green frog with big golden eyes and its pink tongue sticking out playfully, a lily-pad hat",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_bruja_burbujas",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Bruja de las Burbujas",
+      "description": "Siempre rodeada de burbujas de colores.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🧙",
+      "image": "assets/cosmetics/avatars/avatar_bruja_burbujas.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_bruja_burbujas.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a cheerful young swamp witch with teal hair and a mossy pointy hat blowing an iridescent bubble",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_sirena_cantarina",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Sirena Cantarina",
+      "description": "Canta tan bien que hasta los peces bailan.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🧜",
+      "image": "assets/cosmetics/avatars/avatar_sirena_cantarina.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_sirena_cantarina.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a kind young mermaid with warm brown skin, short silver hair with turquoise tips and a pink coral crown, a turquoise scale vest, singing with musical notes floating",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_gato_cuantico",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Gato Cuántico",
+      "description": "Está y no está a la vez. ¡Miau!",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🐈",
+      "image": "assets/cosmetics/avatars/avatar_gato_cuantico.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_gato_cuantico.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a sleek playful cat half glowing cyan and half translucent violet, mischievous grin",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_pulpo_tintero",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Pulpo Tintero",
+      "description": "Escribe con ocho plumas a la vez.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🐙",
+      "image": "assets/cosmetics/avatars/avatar_pulpo_tintero.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_pulpo_tintero.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a playful purple octopus with a tiny captain hat holding a quill, winking",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_pegaso_dorado",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Pegaso Dorado",
+      "description": "Galopa entre las nubes del Olimpo.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🦄",
+      "image": "assets/cosmetics/avatars/avatar_pegaso_dorado.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_pegaso_dorado.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a radiant white winged horse with golden wings and a laurel crown, flowing mane of light",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_reina_ranunculo",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Reina Ranúnculo",
+      "description": "La reina más cantarina del pantano.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🐸",
+      "image": "assets/cosmetics/avatars/avatar_reina_ranunculo.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_reina_ranunculo.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a big jolly frog queen with a crown of yellow buttercup flowers, holding a cattail scepter",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_krakena",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Krakena",
+      "description": "Ocho brazos, ocho multiplicaciones.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🦑",
+      "image": "assets/cosmetics/avatars/avatar_krakena.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_krakena.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a playful giant kraken queen with teal tentacles and a pearl tiara, big sparkly eyes",
+      "unlock": {
+        "type": "chest"
+      },
+      "shopEligible": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_golem_devorasombras",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Gólem Devorasombras",
+      "description": "Exclusivo del Camino: ¡qué hambre de sombras!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "🌑",
+      "image": "assets/cosmetics/avatars/avatar_golem_devorasombras.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_golem_devorasombras.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a huge round friendly shadow golem made of purple mist and mossy stones with a goofy toothless grin, fireflies around",
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 3750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_capitan_fantasma",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Capitán Fantasma",
+      "description": "Exclusivo del Camino: ¡al abordaje!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "👻",
+      "image": "assets/cosmetics/avatars/avatar_capitan_fantasma.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_capitan_fantasma.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a jolly translucent ghost pirate captain with a big feathered tricorn hat and a curly moustache, winking",
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 5250
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_fenix_imperial",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Fénix Imperial",
+      "description": "Exclusivo del Camino: renace de sus llamas.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "🐦",
+      "image": "assets/cosmetics/avatars/avatar_fenix_imperial.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_fenix_imperial.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a majestic imperial phoenix with golden and crimson flame feathers and a small golden crown",
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 6750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_dragon_tiempo",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Dragón del Tiempo",
+      "description": "Exclusivo del Camino: domina los relojes.",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "⏳",
+      "image": "assets/cosmetics/avatars/avatar_dragon_tiempo.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_dragon_tiempo.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a majestic friendly blue and gold dragon with clock-face patterns on its wings and an hourglass on its chest",
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 9750
+      },
+      "exclusive": true,
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_mimetico_real",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Mimético Real",
+      "description": "Logro: consigue las 12 cartas de la 2.0.",
+      "rarity": "legendary",
+      "source": "achievement",
+      "emoji": "👑",
+      "image": "assets/cosmetics/avatars/avatar_mimetico_real.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_mimetico_real.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a funny royal treasure chest creature with a golden crown on its lid, big curious eyes peeking out, coins spilling",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_new_cards_12"
+      },
+      "since": "2.0.0"
+    },
+    {
+      "id": "avatar_campeon_eterno",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Campeón Eterno",
+      "description": "Logro: derrota a los 20 jefes.",
+      "rarity": "mythic",
+      "source": "achievement",
+      "emoji": "🏆",
+      "image": "assets/cosmetics/avatars/avatar_campeon_eterno.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_campeon_eterno.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "artPrompt": "a legendary champion hero in gold and crimson armor with a trophy-shaped crown and a cape of stars, warm heroic smile",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_all_bosses_20"
+      },
+      "since": "2.0.0"
+    }
+  ]
+}

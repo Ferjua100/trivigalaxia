@@ -1,0 +1,879 @@
+{
+  "version": "1.1.0",
+  "category": "towerSkin",
+  "_doc": "Cosméticos «towerSkin» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "tower_dragon",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Dragón",
+      "description": "Torres con cabeza de dragón que echan humo por la nariz.",
+      "rarity": "legendary",
+      "source": "chest",
+      "image": "assets/towers/tower_dragon_king.webp",
+      "images": {
+        "king": "assets/towers/tower_dragon_king.webp",
+        "princess": "assets/towers/tower_dragon_princess.webp"
+      },
+      "data": {
+        "color": "#c62828"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_smoke",
+        "anchor": "top",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "dragonRoar",
+      "art": [
+        {
+          "path": "assets/towers/tower_dragon_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_dragon_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_hielo_eterno",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Hielo Eterno",
+      "description": "Hielo azul que nunca se derrite, ni en el volcán.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "image": "assets/towers/tower_hielo_eterno_king.webp",
+      "images": {
+        "king": "assets/towers/tower_hielo_eterno_king.webp",
+        "princess": "assets/towers/tower_hielo_eterno_princess.webp"
+      },
+      "data": {
+        "color": "#4fc3f7"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_snowflake",
+        "anchor": "around",
+        "rate": 1.2,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "iceShatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_hielo_eterno_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_hielo_eterno_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 7000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_volcanica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Volcánicas",
+      "description": "Pequeños volcanes que borbotean lava.",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_volcanica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_volcanica_king.webp",
+        "princess": "assets/towers/tower_volcanica_princess.webp"
+      },
+      "data": {
+        "color": "#e64a19"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_ember",
+        "anchor": "top",
+        "rate": 1.5,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "lavaBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_volcanica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_volcanica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_mecanica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Mecánicas",
+      "description": "Engranajes de latón y relojes que hacen tic-tac.",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_mecanica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_mecanica_king.webp",
+        "princess": "assets/towers/tower_mecanica_princess.webp"
+      },
+      "data": {
+        "color": "#ffb300"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_steam",
+        "anchor": "top",
+        "rate": 0.5,
+        "rotatingGear": true,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "gearsScatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_mecanica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_mecanica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_pirata",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Piratas",
+      "description": "Barcos-torre con velas, cañones y bandera de números.",
+      "rarity": "epic",
+      "source": "shop",
+      "image": "assets/towers/tower_pirata_king.webp",
+      "images": {
+        "king": "assets/towers/tower_pirata_king.webp",
+        "princess": "assets/towers/tower_pirata_princess.webp"
+      },
+      "data": {
+        "color": "#6d4c41"
+      },
+      "animated": false,
+      "destroyFx": "barrelsBreak",
+      "art": [
+        {
+          "path": "assets/towers/tower_pirata_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_pirata_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 115,
+      "price": {
+        "gems": 115
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_espectral",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Espectrales",
+      "description": "Torres fantasma semitransparentes que brillan en la oscuridad.",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_espectral_king.webp",
+      "images": {
+        "king": "assets/towers/tower_espectral_king.webp",
+        "princess": "assets/towers/tower_espectral_princess.webp"
+      },
+      "data": {
+        "color": "#80cbc4"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_wisp",
+        "anchor": "around",
+        "rate": 0.8,
+        "alphaPulse": [
+          0.85,
+          1
+        ],
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "ghostPoof",
+      "art": [
+        {
+          "path": "assets/towers/tower_espectral_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_espectral_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_cristal",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Cristal",
+      "description": "Cristales gigantes de color rosa y lila.",
+      "rarity": "special",
+      "source": "chest",
+      "image": "assets/towers/tower_cristal_king.webp",
+      "images": {
+        "king": "assets/towers/tower_cristal_king.webp",
+        "princess": "assets/towers/tower_cristal_princess.webp"
+      },
+      "data": {
+        "color": "#ce93d8"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_sparkle",
+        "anchor": "around",
+        "rate": 0.6,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "crystalShatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_cristal_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_cristal_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_esmeralda",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Esmeralda",
+      "description": "Oro y esmeraldas del bosque más antiguo.",
+      "rarity": "epic",
+      "source": "shop",
+      "image": "assets/towers/tower_esmeralda_king.webp",
+      "images": {
+        "king": "assets/towers/tower_esmeralda_king.webp",
+        "princess": "assets/towers/tower_esmeralda_princess.webp"
+      },
+      "data": {
+        "color": "#00897b"
+      },
+      "animated": false,
+      "destroyFx": "gemBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_esmeralda_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_esmeralda_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 115,
+      "price": {
+        "gems": 115
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_firmamento",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Firmamento",
+      "description": "Torres celestes llenas de constelaciones.",
+      "rarity": "legendary",
+      "source": "chest",
+      "image": "assets/towers/tower_firmamento_king.webp",
+      "images": {
+        "king": "assets/towers/tower_firmamento_king.webp",
+        "princess": "assets/towers/tower_firmamento_princess.webp"
+      },
+      "data": {
+        "color": "#3949ab"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "around",
+        "rate": 0.7,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "starBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_firmamento_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_firmamento_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_calaveritas",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Calaveritas",
+      "description": "Torres festivas con calaveritas simpáticas y flores. ¡Nada de miedo!",
+      "rarity": "special",
+      "source": "chest",
+      "image": "assets/towers/tower_calaveritas_king.webp",
+      "images": {
+        "king": "assets/towers/tower_calaveritas_king.webp",
+        "princess": "assets/towers/tower_calaveritas_princess.webp"
+      },
+      "data": {
+        "color": "#f06292"
+      },
+      "animated": false,
+      "destroyFx": "confettiFlowers",
+      "art": [
+        {
+          "path": "assets/towers/tower_calaveritas_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_calaveritas_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_chocolate",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Chocolate",
+      "description": "¡Torres de chocolate con nata y fresas! Mmm…",
+      "rarity": "special",
+      "source": "shop",
+      "image": "assets/towers/tower_chocolate_king.webp",
+      "images": {
+        "king": "assets/towers/tower_chocolate_king.webp",
+        "princess": "assets/towers/tower_chocolate_princess.webp"
+      },
+      "data": {
+        "color": "#6d4c41"
+      },
+      "animated": false,
+      "destroyFx": "chocoSplash",
+      "art": [
+        {
+          "path": "assets/towers/tower_chocolate_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_chocolate_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 65,
+      "price": {
+        "gems": 65
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_robotica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Robóticas",
+      "description": "¡Las torres son robots gigantes que vigilan el campo!",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_robotica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_robotica_king.webp",
+        "princess": "assets/towers/tower_robotica_princess.webp"
+      },
+      "data": {
+        "color": "#607d8b"
+      },
+      "animated": true,
+      "battleFx": {
+        "anchor": "eyes",
+        "blinkEyes": true,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "boltsScatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_robotica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_robotica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_del_rey",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Rey",
+      "description": "Las torres oficiales del Rey Tabulón: rojo, oro y armiño.",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_del_rey_king.webp",
+      "images": {
+        "king": "assets/towers/tower_del_rey_king.webp",
+        "princess": "assets/towers/tower_del_rey_princess.webp"
+      },
+      "data": {
+        "color": "#d32f2f"
+      },
+      "animated": false,
+      "destroyFx": "royalConfetti",
+      "art": [
+        {
+          "path": "assets/towers/tower_del_rey_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_del_rey_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_fenix",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Fénix",
+      "description": "Envueltas en llamas doradas que renacen al caer. ¡Mítico!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "image": "assets/towers/tower_fenix_king.webp",
+      "images": {
+        "king": "assets/towers/tower_fenix_king.webp",
+        "princess": "assets/towers/tower_fenix_princess.webp"
+      },
+      "data": {
+        "color": "#ff6f00"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_golden_flame",
+        "anchor": "top",
+        "rate": 1.4,
+        "glow": "#ffb300",
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "phoenixRise",
+      "art": [
+        {
+          "path": "assets/towers/tower_fenix_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_fenix_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 2500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_sombras_errantes",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de las Sombras Errantes",
+      "description": "Torres de humo morado con ojitos curiosos.",
+      "rarity": "epic",
+      "source": "chest",
+      "image": "assets/towers/tower_sombras_errantes_king.webp",
+      "images": {
+        "king": "assets/towers/tower_sombras_errantes_king.webp",
+        "princess": "assets/towers/tower_sombras_errantes_princess.webp"
+      },
+      "data": {
+        "color": "#512da8"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_wisp",
+        "anchor": "around",
+        "rate": 1.0,
+        "tint": "#7c4dff",
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "shadowPoof",
+      "art": [
+        {
+          "path": "assets/towers/tower_sombras_errantes_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_sombras_errantes_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_lava",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Lava",
+      "description": "Roca negra agrietada por ríos de lava brillante.",
+      "rarity": "special",
+      "source": "chest",
+      "image": "assets/towers/tower_lava_king.webp",
+      "images": {
+        "king": "assets/towers/tower_lava_king.webp",
+        "princess": "assets/towers/tower_lava_princess.webp"
+      },
+      "data": {
+        "color": "#ff5722"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_ember",
+        "anchor": "around",
+        "rate": 1.0,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "lavaBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_lava_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_lava_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_duendes",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de los Duendes",
+      "description": "Una casita-árbol de duendes llena de trastos. ¡Exclusivo!",
+      "rarity": "epic",
+      "source": "trophyRoad",
+      "image": "assets/towers/tower_duendes_king.webp",
+      "images": {
+        "king": "assets/towers/tower_duendes_king.webp",
+        "princess": "assets/towers/tower_duendes_princess.webp"
+      },
+      "data": {
+        "color": "#7cb342"
+      },
+      "animated": false,
+      "destroyFx": "planksBreak",
+      "art": [
+        {
+          "path": "assets/towers/tower_duendes_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_duendes_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 750
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_cristal_oscuro",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres de Cristal Oscuro",
+      "description": "Cristales negros y morados que vibran con energía.",
+      "rarity": "legendary",
+      "source": "shop",
+      "image": "assets/towers/tower_cristal_oscuro_king.webp",
+      "images": {
+        "king": "assets/towers/tower_cristal_oscuro_king.webp",
+        "princess": "assets/towers/tower_cristal_oscuro_princess.webp"
+      },
+      "data": {
+        "color": "#4a148c"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_sparkle",
+        "anchor": "around",
+        "rate": 0.8,
+        "tint": "#e040fb",
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "crystalShatter",
+      "art": [
+        {
+          "path": "assets/towers/tower_cristal_oscuro_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_cristal_oscuro_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 210,
+      "price": {
+        "gems": 210
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_galactica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Galácticas",
+      "description": "Estaciones espaciales con anillos de planetas. ¡Mítico!",
+      "rarity": "mythic",
+      "source": "chest",
+      "image": "assets/towers/tower_galactica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_galactica_king.webp",
+        "princess": "assets/towers/tower_galactica_princess.webp"
+      },
+      "data": {
+        "color": "#311b92"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "around",
+        "rate": 0.8,
+        "orbitRing": true,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "starBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_galactica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_galactica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_legendaria",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Legendarias",
+      "description": "Oro, diamantes y dragones dorados: las torres más épicas. ¡Mítico y exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "image": "assets/towers/tower_legendaria_king.webp",
+      "images": {
+        "king": "assets/towers/tower_legendaria_king.webp",
+        "princess": "assets/towers/tower_legendaria_princess.webp"
+      },
+      "data": {
+        "color": "#ffd54f"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_star",
+        "anchor": "around",
+        "rate": 1.2,
+        "glow": "#fff59d",
+        "hueShift": true,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "legendBurst",
+      "art": [
+        {
+          "path": "assets/towers/tower_legendaria_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_legendaria_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 9000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "tower_acuatica",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres del Arrecife",
+      "description": "Torres de coral con conchas, perlas y burbujas.",
+      "rarity": "special",
+      "source": "chest",
+      "image": "assets/towers/tower_acuatica_king.webp",
+      "images": {
+        "king": "assets/towers/tower_acuatica_king.webp",
+        "princess": "assets/towers/tower_acuatica_princess.webp"
+      },
+      "data": {
+        "color": "#00acc1"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_bubble",
+        "anchor": "top",
+        "rate": 0.8,
+        "notes": "Partículas del renderer sobre la torre (máx. 12 vivas por torre); se apagan con reducedMotion y al destruirse la torre."
+      },
+      "destroyFx": "bubblePop",
+      "art": [
+        {
+          "path": "assets/towers/tower_acuatica_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/tower_acuatica_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+@@ -26,3 +26,3 @@
+   rulesOld: 'El desafío online todavía no está activado en tu clase. Dile a tu profe que actualice las reglas del servidor.',
+-  noOnline: 'Para jugar el desafío hace falta el modo Online. Pídele a tu profe que lo active.',
++  noOnline: '¡Muy pronto! El desafío se jugará en Online, contra tus compañeros.',
+   noClass: 'Entra primero en tu clase en Online para jugar el desafío.',

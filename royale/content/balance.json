@@ -1,0 +1,427 @@
+{
+  "version": "2.0.0",
+  "_doc": "Capa de equilibrio que src/core/contentLoader.js aplica UNA vez al cargar el contenido (src/battle/balance.js), antes del multiplicador de nivel del motor. Orden: global → byRarity → byCategory → byRole → cards[id]; los multiplicadores se MULTIPLICAN entre capas y cards[id].cost/set/abilities/activeAbility sustituyen valores al final. Determinista (misma tabla para los dos bandos) e idempotente. modes.* (hpMult/damageMult) los aplica el motor según el modo. Claves que empiezan por _ = comentarios. Owner: ENGINE. Herramientas: node tools/balance_report.mjs (vida y daño por energía, atípicos) y node tools/balance_sim.mjs (duelos, IA contra IA, inclusión con mazos aleatorios, poder activo, determinismo).",
+  "enabled": true,
+  "global": {
+    "hpMult": 1,
+    "damageMult": 1,
+    "hitSpeedMult": 1,
+    "speedMult": 1,
+    "spellDamageMult": 1,
+    "towerDamageMult": 1,
+    "buildingLifetimeMult": 1,
+    "abilityCooldownMult": 1
+  },
+  "byRarity": {
+    "common": {},
+    "special": {},
+    "epic": {},
+    "legendary": {
+      "activeCooldownMult": 1
+    },
+    "mythic": {}
+  },
+  "byCategory": {
+    "warrior": {},
+    "mage": {},
+    "archer": {},
+    "dragon": {},
+    "beast": {},
+    "robot": {},
+    "elemental": {},
+    "healer": {},
+    "giant": {},
+    "building": {},
+    "spell": {}
+  },
+  "byRole": {
+    "swarm": {},
+    "tank": {},
+    "support": {},
+    "decoy": {},
+    "trap": {},
+    "spell": {},
+    "building": {},
+    "burst": {},
+    "dps": {},
+    "winCondition": {},
+    "antiAir": {}
+  },
+  "cards": {
+    "_example": {
+      "_doc": "Ejemplo de formato (clave ignorada por empezar por _).",
+      "cost": 5,
+      "mult": {
+        "hpMult": 0.95,
+        "damageMult": 1.05
+      },
+      "set": {
+        "stats.range": 6.5
+      },
+      "abilities": {
+        "pierce": {
+          "maxTargets": 5
+        }
+      },
+      "activeAbility": {
+        "cooldown": 20,
+        "params": {
+          "damage": 200
+        }
+      }
+    },
+    "tortuga_dunas": {
+      "note": "Ronda QA 2 (escrito en cards.json / cards_new.json): inclusión 40,6 % (< 42 %); con más vida apenas subía (41,7 %), así que pega más: vida 1500 → 1650, daño 90 → 108."
+    },
+    "pegaso_dorado": {
+      "note": "Ronda QA 1: ganaba el 83 % de los duelos de su coste. Escrito en cards.json / cards_new.json: stats.hp: 1250 → 1188; stats.damage: 180 → 158."
+    },
+    "arquero_celestial": {
+      "note": "Ronda QA 1: inclusión 63,9 % (> 56 %). Menos daño y vida base; la fuerza pasa a su poder (Abanico de estrellas). Escrito en cards.json / cards_new.json: stats.hp: 860 → 774; stats.damage: 150 → 105; stats.range: 7 → 6.5; abilities: [{\"id\":\"pierce\",\"params\":{\"width\":0.6,\"extraLength\":4,\"maxTargets\":5,\"falloff\":0.1}}] → [{\"id\":\"pierce\",\"params\":{\"width\":0.6,\"extraLength\":4,\"maxTargets\":4,\"falloff\":0.1}}]; activeAbility.params.damage: 190 → 300."
+    },
+    "titan_tormenta": {
+      "note": "Ronda QA 1: inclusión 56,2 %. Escrito en cards.json / cards_new.json: stats.hp: 3900 → 3432; activeAbility.params.chains: 6 → 7; activeAbility.params.damage: 320 → 380; activeAbility.params.stunDuration: 1 → 1.2."
+    },
+    "medusas_luz": {
+      "note": "Ronda QA 1: inclusión 41,8 %. Escrito en cards.json / cards_new.json: stats.hp: 200 → 240."
+    },
+    "muro_llamas": {
+      "note": "Ronda QA 1: inclusión 41,4 %. Escrito en cards.json / cards_new.json: stats.spell.damage: 150 → 230."
+    },
+    "reina_cristal": {
+      "note": "Ronda QA 1: inclusión 41,0 % y poder flojo. Escrito en cards.json / cards_new.json: stats.hp: 1150 → 1265; activeAbility.params.radius: 5 → 5.5; activeAbility.params.shieldHp: 450 → 650. Ronda QA 2 (escrito en cards.json / cards_new.json): inclusión 56,9 % (> 56 %) ahora que la IA la juega más: vida 1265 → 1200. Ronda QA 3 (escrito en cards.json / cards_new.json): inclusión 56,3–57,4 % (> 56 %): vida 1200 → 1150 y escudo pasivo 220 → 190."
+    },
+    "caballero_cuarzo": {
+      "note": "Ronda QA 1: arquetipo a2_cristal 23 %. Escrito en cards.json / cards_new.json: stats.hp: 1250 → 1400; stats.damage: 125 → 138."
+    },
+    "lanzadora_prismas": {
+      "note": "Ronda QA 1: arquetipo a2_cristal 23 %. Escrito en cards.json / cards_new.json: stats.hp: 520 → 598; stats.damage: 115 → 127."
+    },
+    "dragon_tiempo": {
+      "note": "Ronda QA 1: el poder apenas cambiaba la batalla (0 %). Escrito en cards.json / cards_new.json: activeAbility.params.radius: 5 → 5.5; activeAbility.params.slowPct: 0.45 → 0.6; activeAbility.params.duration: 3 → 4; activeAbility.params.freeze: undefined → 1.5; activeAbility.cooldown: 22 → 15. Ronda QA 2 (escrito en cards.json / cards_new.json): el poder apenas cambiaba la batalla (3 %): congelación 1,5 → 2 s."
+    },
+    "leviatan_abismal": {
+      "note": "Ronda QA 1: poder sin efecto medible. Escrito en cards.json / cards_new.json: activeAbility.params.radius: 4 → 5; activeAbility.params.distance: 2.5 → 3; activeAbility.params.damage: 300 → 600."
+    },
+    "asesino_vacio": {
+      "note": "Ronda QA 1: poder 3,8 %. Escrito en cards.json / cards_new.json: activeAbility.params.maxHops: 5 → 6; activeAbility.params.hopDamageMult: 1.2 → 1.7; activeAbility.params.hopRange: 6 → 6.5."
+    },
+    "sabueso_magmatico": {
+      "note": "Ronda QA 1: poder 4,2 % e inclusión alta: más cachorros con el poder y menos vida base. Escrito en cards.json / cards_new.json: stats.hp: 3300 → 2706; activeAbility.params.units: [{\"unit\":\"cachorro_magma\",\"count\":2}] → [{\"unit\":\"cachorro_magma\",\"count\":3}]; activeAbility.params.hpCostPct: 0.12 → 0.06."
+    },
+    "mimetico_real": {
+      "note": "Ronda QA 1: poder 0 %. La copia del poder sale mejorada y se recompone. Escrito en cards.json / cards_new.json: activeAbility.params.duration: 12 → 14; activeAbility.params.damageMult: undefined → 1.35; activeAbility.params.healPct: undefined → 0.3."
+    },
+    "fenix_imperial": {
+      "note": "Ronda QA 1: poder con poco peso (13 %). Escrito en cards.json / cards_new.json: activeAbility.params.radius: 3.5 → 4; activeAbility.params.healPct: 0.2 → 0.3; activeAbility.params.damage: 200 → 380; activeAbility.cooldown: 18 → 15. Ronda QA 2 (escrito en cards.json / cards_new.json): inclusión 56,5 % (> 56 %) con 2.664 partidas: vida 1300 → 1240. Ronda QA 3 (escrito en cards.json / cards_new.json): inclusión 56,5–56,9 % (> 56 %), poco sensible a la vida: renace con el 40 % de vida (antes 50 %), vida 1240 → 1180, daño 145 → 140."
+    },
+    "excavador_umbrio": {
+      "note": "Ronda QA 1: poder del Excavador con más peso al salir. Escrito en cards.json / cards_new.json: stats.hp: 1050 → 998; activeAbility.params.emergeDamage: 180 → 260; activeAbility.params.emergeStun: 0.6 → 1. Ronda QA 2 (escrito en cards.json / cards_new.json): el poder apenas cambiaba la batalla (1 %): golpe al salir 260 → 320 y túnel 7 → 8 casillas. Ronda QA 3 (escrito en cards.json / cards_new.json): el poder seguía sin pesar (−3 %): túnel exprés cada 12 s (antes 16), golpe al salir 320 → 360, radio 1,8 → 2,3, cura 20 → 35 %; a cambio, base más floja (vida 998 → 920, daño 150 → 138) para que a2_excavador no pase del 60 % → cuota 16 %."
+    },
+    "cabras_saltarrocas": {
+      "note": "Ronda QA 1: arquetipo a2_tormenta > 60 %. Escrito en cards.json / cards_new.json: stats.hp: 520 → 494; stats.damage: 110 → 105."
+    },
+    "torre_pararrayos": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.damage: 260 → 239."
+    },
+    "coloso_bronce": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 5200 → 4680."
+    },
+    "capitan_fantasma": {
+      "note": "Ronda QA 1: el poder decidía demasiado (37,6 % > 35 %) y el arquetipo a2_abordaje era flojo: 2 marineros y más vida base. Escrito en cards.json / cards_new.json: stats.hp: 1300 → 1495; activeAbility.params.units: [{\"unit\":\"marinero_fantasma\",\"count\":3}] → [{\"unit\":\"marinero_fantasma\",\"count\":2}]. Ronda QA 2 (escrito en cards.json / cards_new.json): el poder decidía demasiado (38 % > 35 %) y sin poder el Capitán era flojo: más vida y daño base (1495 → 1570, 210 → 220) y poder cada 23 s (antes 20). Ronda QA 3 (escrito en cards.json / cards_new.json): el poder seguía decidiendo demasiado (46,5 % con --seeds=3): más vida y daño base (1570 → 1700, 220 → 240) y poder cada 27 s (antes 23) → cuota 29,8 %."
+    },
+    "loros_bombarderos": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 250 → 275."
+    },
+    "canon_saltarin": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 880 → 968."
+    },
+    "sanadora_ascuas": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 850 → 977."
+    },
+    "pollitos_fuego": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 180 → 198."
+    },
+    "guardia_trono": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 1300 → 1209."
+    },
+    "banda_calaveritas": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.damage: 80 → 76."
+    },
+    "cristalitos": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 120 → 132."
+    },
+    "oraculo_estrellas": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 700 → 805."
+    },
+    "nomada_espejismo": {
+      "note": "Ronda QA 1: equilibrio de arquetipos 2.0. Escrito en cards.json / cards_new.json: stats.hp: 760 → 684."
+    },
+    "balista_colosal": {
+      "note": "Ronda QA 1: con la Balista los arquetipos a2_colosos / a2_abismo pasaban del 60 %. Escrito en cards.json / cards_new.json: stats.range: 8 → 7; stats.damage: 230 → 207."
+    },
+    "tetera_sanadora": {
+      "note": "Ronda extras: inclusión 37 % (< 42 %) porque la IA la soltaba sola. Sin cambiar estadísticas: la IA solo la juega con 2+ tropas propias juntas (defensa) o detrás de un tanque (ataque) → 44 %. Detalle en design/update_2_0/qa/balance_extras.md."
+    },
+    "torre_lupa": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): ganaba el 90 % de los duelos de 4⚡ y su valor de edificio era el más alto: vida 1150 → 950, daño 28 → 26 → duelos ~78 %, inclusión 48 %. counters corregidos (lo que la responde: enjambres y hechizos)."
+    },
+    "bobina_sorpresa": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión de base 45 % (32 rondas), pero al reforzar los otros edificios bajaba hacia el 42 %: daño 100 → 108. Final 42,4 % (96 rondas, ~1.400 partidas)."
+    },
+    "piramide_lanzadora": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión 41 % y asedio flojo (37 % de una torre): daño 130 → 150, ataque cada 4 → 3,5 s, vida 900 → 1000, salpicadura 1,5 → 1,8, vuelo 1,1 → 0,8 s, distancia mínima 3 → 2,5 → asedio 48 %, inclusión 46–47 %."
+    },
+    "torre_atrapanubes": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): sin cambios de números (inclusión 47–48 %); counters corregidos (los counters son lo que la responde: tropas de tierra)."
+    },
+    "caldero_burbujeante": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión 35–39 %: daño 120 → 160, ataque cada 1,6 → 1,5 s, alcance 5 → 5,5, explosión al morir 200 → 240 → 43 %. counters corregidos (tropas aéreas)."
+    },
+    "reloj_arena": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión 42–44 % de base y ~40 % en todas las variantes probadas (no hace daño, por diseño; ni la vida ni el frenado la movían): coste 4 → 3, frenado 25 → 30 %, y la IA lo pone en el camino del atacante. Final 39,1 %: algo flojo pero útil (queda anotado en design/update_2_0/qa/balance_extras.md). La vida se queda en 950 (con más, a 3⚡, se sale de la banda de vida por energía)."
+    },
+    "molino_tormenta": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): sin cambios de números (inclusión 49 %; da 7⚡ en su vida, +2 netos); counters añadidos."
+    },
+    "prisma_arcoiris": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión de base 43–45 %, justa y con duelos flojos contra tanques: daño 75 → 90, vida 1050 → 1100, rayos secundarios al 70 → 80 % del daño. Final 44,3 %. counters corregidos (tanques)."
+    },
+    "brasero_chispas": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión 42–45 % de base y bajando con los demás edificios reforzados: chispitas cada 8 → 6 s (descripción actualizada) y chispita con 90 → 110 de vida. Final 42,3 %."
+    },
+    "templo_estelar": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/buildings/buildings_new.json): inclusión 41 %: vida 1250 → 1400, estrella 230 → 290 de daño, cada 8 → 7 s (descripción actualizada), primera a los 3 s (antes 4), alcance 9 → 10 → 46 %. counters corregidos."
+    },
+    "mapache_paracaidista": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/anywhere/cards_anywhere.json): inclusión 42–45 % de base: vida 760 → 800 (con más vida y daño pasaba del 50 % de torre sin defensa) y su globo 320 → 380. Final 43,0 %; sin defensa 49 % de una torre."
+    },
+    "coco_guerrero": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/anywhere/cards_anywhere.json): inclusión 38 %: daño 130 → 135, vida 1150 → 1200 y brote 300 → 360 (sigue cayendo con torre + Lluvia de flechas) → 41–42 %, sin defensa 58 % de torre (límite 60 %). La IA lo planta cuando hay presión o el rival acaba de gastar."
+    },
+    "portal_cuantico": {
+      "note": "Ronda extras (edificios y «a cualquier sitio», escrito en cards.json y design/update_2_0/anywhere/cards_anywhere.json): vida 420 → 480 y salida por el portal 0,8 → 0,6 s → inclusión 50 %."
+    },
+    "golem_devorasombras": {
+      "note": "Ronda extras (escrito en cards.json / cards_new.json): el arquetipo a2_pantano_sombras pasaba del 60 % (60,7 % completo, 62,8 % --quick): vida 2900 → 2800 y, en el mazo, Jabalí trueno → Gigante bonachón → 50,9 % (completo)."
+    },
+    "brote_coco": {
+      "note": "Ronda extras (escrito en tokens.json / anywhere/tokens_anywhere.json): vida 300 → 360 (AWB2: más que un disparo de torre, menos que torre + flechas)."
+    },
+    "globo_mapache": {
+      "note": "Ronda extras (escrito en tokens.json / anywhere/tokens_anywhere.json): vida 320 → 380."
+    },
+    "chispa_fenix": {
+      "note": "Ronda extras (escrito en tokens.json / buildings/tokens_buildings.json): vida 90 → 110 (las chispitas del Brasero morían antes de llegar)."
+    }
+  },
+  "modes": {
+    "competitive": {
+      "_doc": "Multiplicadores extra SOLO en Competitivo (nivel 9 normalizado)."
+    },
+    "boss": {},
+    "survival": {}
+  },
+  "targets": {
+    "_doc": "Bandas objetivo (estadísticas base, sin habilidades) calculadas de las 63 cartas 1.x: p10..p90 de vida/energía y DPS/energía por categoría (aiRole está solo en las cartas 1.1, por eso se agrupa por category). Validador: aviso si una carta sale > 15 % de su banda sin entrada en allowOutside.",
+    "byCategory": {
+      "warrior": {
+        "n": 6,
+        "hpPerElixir": [230, 340],
+        "dpsPerElixir": [23, 44]
+      },
+      "mage": {
+        "n": 5,
+        "hpPerElixir": [150, 220],
+        "dpsPerElixir": [20, 29]
+      },
+      "archer": {
+        "n": 3,
+        "hpPerElixir": [140, 173],
+        "dpsPerElixir": [24, 57]
+      },
+      "dragon": {
+        "n": 4,
+        "hpPerElixir": [205, 300],
+        "dpsPerElixir": [20, 22]
+      },
+      "beast": {
+        "n": 11,
+        "hpPerElixir": [187, 460],
+        "dpsPerElixir": [25, 93]
+      },
+      "robot": {
+        "n": 5,
+        "hpPerElixir": [173, 220],
+        "dpsPerElixir": [27, 52]
+      },
+      "elemental": {
+        "n": 4,
+        "hpPerElixir": [95, 160],
+        "dpsPerElixir": [40, 70]
+      },
+      "healer": {
+        "n": 4,
+        "hpPerElixir": [138, 220],
+        "dpsPerElixir": [10, 17]
+      },
+      "giant": {
+        "n": 6,
+        "hpPerElixir": [360, 680],
+        "dpsPerElixir": [13, 27]
+      },
+      "building": {
+        "n": 7,
+        "hpPerElixir": [107, 283],
+        "dpsPerElixir": [0, 28]
+      },
+      "spell": {
+        "n": 8,
+        "damagePerElixir": [13, 100]
+      }
+    },
+    "validatorHardLimits": {
+      "hpPerElixir": 900,
+      "dpsPerElixir": 140,
+      "spellDamagePerElixir": 200
+    },
+    "allowOutside": ["asesino_vacio", "banda_calaveritas", "caracol_babosin", "coloso_bronce", "cristalitos", "estandarte_campeones", "excavador_umbrio", "falange_bronce", "faro_abisal", "farolillo_almas", "generador_gravedad", "golem_devorasombras", "medusas_luz", "muro_llamas", "nubarron", "sabueso_magmatico"],
+    "winRates": {
+      "cardInclusion": [0.42, 0.58],
+      "legendaryInclusionMax": 0.56,
+      "archetypeMax": 0.6,
+      "sideBiasMax": 0.03,
+      "duelSameCostMax": 0.7,
+      "activeAbilityShareOfWins": [0.05, 0.35]
+    },
+    "_allowOutsideDoc": "Fuera de banda a propósito y validado con el simulador (inclusión 42–58 %): edificios de apoyo sin ataque (mucha vida por energía), Nubarrón (rayos de un solo objetivo), enjambres 2.0 con habilidades de grupo."
+  },
+  "harness": {
+    "file": "tools/balance_sim.mjs",
+    "run": "node tools/balance_sim.mjs --mode=all --level=9 --out=balance_report.json   (rápido para PR: --quick)",
+    "determinism": "Usa src/battle/battleEngine.js headless (sin renderer ni audio) con rng sembrado; mismas seeds → mismo hash de resultado (hash de state.result + vida de torres). El test unitario compara el hash de 3 seeds fijas.",
+    "modes": {
+      "duel": "Carta A vs carta B: cada una se despliega en x=9, y a 6 casillas del puente (mismo tick), con elixir infinito pero UNA sola copia; mide quién sobrevive, vida restante y tiempo. 200 seeds × 2 lados. Matriz 111×111 (solo tropas y edificios).",
+      "elixirTrade": "Para cada carta, contra los 12 arquetipos de defensa típicos: elixir que cuesta frenarla (lower is stronger). Detecta cartas «sin respuesta».",
+      "deck": "IA vs IA (ai.js con skill 1, nivel 9) con los 31 arquetipos de ai_decks.json todos contra todos, 40 seeds × 2 lados. Inclusión: win rate de los mazos que contienen cada carta.",
+      "mathQuality": "Repite deck con mathGate al 100 %, 75 % y 50 % de aciertos para comprobar que la matemática da ventaja pero no decide sola (diferencia de win rate 100 %→50 % entre 8 y 20 puntos)."
+    },
+    "passCriteria": ["Ninguna carta con win rate de inclusión > 58 % o < 42 % (legendarias ≤ 56 %).", "Ningún arquetipo > 60 % de victorias contra el resto.", "Sesgo de lado (azul/rojo) < 3 %.", "Ningún duelo del mismo coste ganado > 70 % de las veces (salvo contadores declarados en card.counters).", "Cada legendaria 2.0 usa su poder activo y ese poder participa en 5-35 % de sus victorias.", "Hash de determinismo estable en 3 ejecuciones.", "Tiempo total < 10 min en CI (usar --quick con 40 seeds para PR)."],
+    "output": "JSON {cards:{id:{inclusionWR, duelWR, elixirTrade}}, archetypes:{id:wr}, sideBias, hash, failures:[...]}. Con --suggest propone multiplicadores (±5 % por iteración) para balance.json; un humano los revisa.",
+    "tests": "tests/unit/balance_2_0.test.mjs: formato de balance.json, claves existentes, capa idempotente y determinista, hash estable del simulador.",
+    "report": "node tools/balance_report.mjs [--new] [--all] [--json] [--strict]"
+  },
+  "_tuning2_0": {
+    "_doc": "Ajuste 2.0 hecho con tools/balance_sim.mjs (--mode=random; ~30 000 partidas IA contra IA a nivel 9 en total, validado con semillas nuevas) y mejoras de la IA para el Faro, los edificios de apoyo y el Muro de Llamas. Los números finales YA están escritos en design/update_2_0/cards_new.json; por eso las entradas de cards de las cartas 2.0 solo llevan una nota (no se aplican dos veces). Para retocar sin tocar el contenido, añade cards[id] y vuelve a simular.",
+    "changes": {
+      "sapo_lengualarga": ["stats.hp: 640 → 680"],
+      "caracol_babosin": ["stats.hp: 1750 → 2100", "abilities.0.params.slowPct: 0.35 → 0.4"],
+      "bruja_burbujas": ["stats.hp: 820 → 886"],
+      "golem_devorasombras": ["stats.hp: 3500 → 2900", "stats.damage: 210 → 190", "activeAbility.cooldown: 18 → 20"],
+      "loros_bombarderos": ["stats.hp: 230 → 250"],
+      "capitan_fantasma": ["stats.hp: 1500 → 1300", "stats.damage: 260 → 210"],
+      "cabras_saltarrocas": ["stats.hp: 420 → 520", "stats.damage: 95 → 110", "stats.hitSpeed: 1.2 → 1.1"],
+      "nubarron": ["stats.spell.strikes.damage: 160 → 120"],
+      "titan_tormenta": ["stats.damage: 240 → 216"],
+      "farolillo_almas": ["cost: 4 → 3", "stats.hp: 900 → 1200", "stats.lifetime: 30 → 45", "abilities.0.params.every: 8 → 5", "abilities.0.params.count: 1 → 2", "abilities.0.params.hpPct: 0.45 → 0.6", "abilities.0.params.radius: 5 → 6", "abilities.0.params.maxRarity: \"special\" → \"epic\""],
+      "muro_llamas": ["cost: 4 → 3", "stats.spell.damage: 120 → 150", "stats.spell.zone.dps: 45 → 60"],
+      "fenix_imperial": ["stats.hp: 1500 → 1300", "stats.damage: 190 → 145", "abilities.1.params.hatchTime: 5 → 6", "abilities.1.params.rebornHpPct: 0.6 → 0.5"],
+      "gato_cuantico": ["stats.hp: 560 → 616"],
+      "generador_gravedad": ["cost: 4 → 3", "stats.hp: 1000 → 1500", "stats.lifetime: 30 → 40", "abilities.0.params.radius: 4.5 → 5", "abilities.0.params.pullSpeed: 0.7 → 0.9", "abilities.0.params.slowPct: 0.2 → 0.4", "abilities.0.params.dps: undefined → 70"],
+      "asesino_vacio": ["stats.damage: 260 → 245"],
+      "balista_colosal": ["stats.hp: 800 → 900", "stats.damage: 210 → 230"],
+      "pegaso_dorado": ["stats.hp: 1000 → 1250", "stats.damage: 150 → 180"],
+      "arquero_celestial": ["stats.hp: 950 → 860", "abilities.0.params.maxTargets: 6 → 5", "activeAbility.params.damage: 220 → 190"],
+      "pulpo_tintero": ["stats.hp: 1100 → 1200", "stats.damage: 100 → 110"],
+      "faro_abisal": ["cost: 5 → 4", "stats.hp: 1200 → 1500", "abilities.0.params.radius: 6 → 7", "abilities.0.params.arcDeg: 45 → 120", "abilities.0.params.dps: 110 → 240"],
+      "leviatan_abismal": ["stats.hp: 3200 → 3050", "abilities.0.params.emergeDamage: 300 → 270"],
+      "heraldos_gemelos": ["stats.hp: 320 → 230", "stats.damage: 85 → 62", "stats.range: 5.5 → 5", "abilities.0.params.bonusPctPerAlly: 0.2 → 0.1", "abilities.0.params.maxBonus: 0.4 → 0.25"],
+      "estandarte_campeones": ["cost: 4 → 3", "stats.lifetime: 25 → 40", "abilities.0.params.speedPct: 0.2 → 0.25", "abilities.0.params.damagePct: 0.15 → 0.2", "abilities.1.params.shieldHp: 150 → 250"],
+      "dragon_tiempo": ["stats.hp: 1700 → 1300", "stats.damage: 170 → 128", "abilities.0.params.maxPct: 0.6 → 0.45", "activeAbility.params.slowPct: 0.6 → 0.45", "activeAbility.params.duration: 4 → 3", "activeAbility.cooldown: 20 → 22"]
+    },
+    "qaRound1": {
+      "_doc": "Ronda QA 1 (fixer): arquetipos 2.0 ≤ 60 % (--mode=deck, rápido y con 2 semillas), Pegaso ≤ 80 % en duelos, Arquero Celestial y Titán con menos inclusión, poderes legendarios con más peso y la IA juega las cartas muy caras que lleva tiempo en la mano. Ya escrito en cards.json y design/update_2_0/cards_new.json; detalle en la nota de cada carta.",
+      "changes": {
+        "pegaso_dorado": ["stats.hp: 1250 → 1188", "stats.damage: 180 → 158"],
+        "arquero_celestial": ["stats.hp: 860 → 774", "stats.damage: 150 → 105", "stats.range: 7 → 6.5", "abilities: [{\"id\":\"pierce\", \"params\":{\"width\":0.6, \"extraLength\":4, \"maxTargets\":5, \"falloff\":0.1}}] → [{\"id\":\"pierce\", \"params\":{\"width\":0.6, \"extraLength\":4, \"maxTargets\":4, \"falloff\":0.1}}]", "activeAbility.params.damage: 190 → 300"],
+        "titan_tormenta": ["stats.hp: 3900 → 3432", "activeAbility.params.chains: 6 → 7", "activeAbility.params.damage: 320 → 380", "activeAbility.params.stunDuration: 1 → 1.2"],
+        "medusas_luz": ["stats.hp: 200 → 240"],
+        "muro_llamas": ["stats.spell.damage: 150 → 230"],
+        "reina_cristal": ["stats.hp: 1150 → 1265", "activeAbility.params.radius: 5 → 5.5", "activeAbility.params.shieldHp: 450 → 650"],
+        "caballero_cuarzo": ["stats.hp: 1250 → 1400", "stats.damage: 125 → 138"],
+        "lanzadora_prismas": ["stats.hp: 520 → 598", "stats.damage: 115 → 127"],
+        "dragon_tiempo": ["activeAbility.params.radius: 5 → 5.5", "activeAbility.params.slowPct: 0.45 → 0.6", "activeAbility.params.duration: 3 → 4", "activeAbility.params.freeze: undefined → 1.5", "activeAbility.cooldown: 22 → 15"],
+        "leviatan_abismal": ["activeAbility.params.radius: 4 → 5", "activeAbility.params.distance: 2.5 → 3", "activeAbility.params.damage: 300 → 600"],
+        "asesino_vacio": ["activeAbility.params.maxHops: 5 → 6", "activeAbility.params.hopDamageMult: 1.2 → 1.7", "activeAbility.params.hopRange: 6 → 6.5"],
+        "sabueso_magmatico": ["stats.hp: 3300 → 2706", "activeAbility.params.units: [{\"unit\":\"cachorro_magma\", \"count\":2}] → [{\"unit\":\"cachorro_magma\", \"count\":3}]", "activeAbility.params.hpCostPct: 0.12 → 0.06"],
+        "mimetico_real": ["activeAbility.params.duration: 12 → 14", "activeAbility.params.damageMult: undefined → 1.35", "activeAbility.params.healPct: undefined → 0.3"],
+        "fenix_imperial": ["activeAbility.params.radius: 3.5 → 4", "activeAbility.params.healPct: 0.2 → 0.3", "activeAbility.params.damage: 200 → 380", "activeAbility.cooldown: 18 → 15"],
+        "excavador_umbrio": ["stats.hp: 1050 → 998", "activeAbility.params.emergeDamage: 180 → 260", "activeAbility.params.emergeStun: 0.6 → 1"],
+        "cabras_saltarrocas": ["stats.hp: 520 → 494", "stats.damage: 110 → 105"],
+        "torre_pararrayos": ["stats.damage: 260 → 239"],
+        "coloso_bronce": ["stats.hp: 5200 → 4680"],
+        "capitan_fantasma": ["stats.hp: 1300 → 1495", "activeAbility.params.units: [{\"unit\":\"marinero_fantasma\", \"count\":3}] → [{\"unit\":\"marinero_fantasma\", \"count\":2}]"],
+        "loros_bombarderos": ["stats.hp: 250 → 275"],
+        "canon_saltarin": ["stats.hp: 880 → 968"],
+        "sanadora_ascuas": ["stats.hp: 850 → 977"],
+        "pollitos_fuego": ["stats.hp: 180 → 198"],
+        "guardia_trono": ["stats.hp: 1300 → 1209"],
+        "banda_calaveritas": ["stats.damage: 80 → 76"],
+        "cristalitos": ["stats.hp: 120 → 132"],
+        "oraculo_estrellas": ["stats.hp: 700 → 805"],
+        "nomada_espejismo": ["stats.hp: 760 → 684"],
+        "balista_colosal": ["stats.range: 8 → 7", "stats.damage: 230 → 207"]
+      }
+    },
+    "qaRound2": {
+      "_doc": "Ronda QA 2 (fixer): la IA rota el mazo (juega las cartas que llevan mucho en la mano), así que se volvió a medir con muestras grandes (--mode=random --rounds=24: 2.664 partidas; --mode=active --seeds=4). Estos ajustes están escritos en cards.json / cards_new.json (la capa solo guarda la nota, para no ajustarlos dos veces).",
+      "changes": {
+        "reina_cristal": ["stats.hp: 1265 → 1200"],
+        "tortuga_dunas": ["stats.hp: 1500 → 1650", "stats.damage: 90 → 108"],
+        "fenix_imperial": ["stats.hp: 1300 → 1240"],
+        "capitan_fantasma": ["stats.hp: 1495 → 1570", "stats.damage: 210 → 220", "activeAbility.cooldown: 20 → 23"],
+        "dragon_tiempo": ["activeAbility.params.freeze: 1.5 → 2"],
+        "excavador_umbrio": ["activeAbility.params.emergeDamage: 260 → 320", "activeAbility.params.distance: 7 → 8"]
+      }
+    },
+    "qaRound3": {
+      "_doc": "Ronda QA 3 (fixer): medido con muestras grandes (--mode=active --seeds=3, --mode=random --rounds=24 y --mode=deck sin --quick). Escrito en cards.json / cards_new.json.",
+      "changes": {
+        "capitan_fantasma": ["stats.hp: 1570 → 1700", "stats.damage: 220 → 240", "activeAbility.cooldown: 23 → 27"],
+        "excavador_umbrio": ["stats.hp: 998 → 920", "stats.damage: 150 → 138", "activeAbility.cooldown: 16 → 12", "activeAbility.params.emergeDamage: 320 → 360", "activeAbility.params.emergeRadius: 1.8 → 2.3", "activeAbility.params.healPct: 0.2 → 0.35"],
+        "fenix_imperial": ["stats.hp: 1240 → 1180", "stats.damage: 145 → 140", "abilities.egg_rebirth.rebornHpPct: 0.5 → 0.4"],
+        "reina_cristal": ["stats.hp: 1200 → 1150", "abilities.shield_aura.shieldHp: 220 → 190"]
+      }
+    },
+    "qaRound4": {
+      "_doc": "Ronda QA 2 del 2.0, fixer (r2): la IA solo usa los poderes con objetivo válido (canUse) y el Mimético copia al enemigo cercano que más daño hace (pick strongest). Medido con node tools/balance_sim.mjs --mode=random (1.776 partidas, banda 42–56 % para las legendarias 2.0). Escrito en cards.json / cards_new.json.",
+      "changes": {
+        "fenix_imperial": ["activeAbility.params.damage: 380 → 340", "stats.hp: 1180 → 1100"],
+        "asesino_vacio": ["stats.hp: 1100 → 1050"],
+        "leviatan_abismal": ["stats.hp: 3050 → 2900"],
+        "dragon_tiempo": ["stats.hp: 1300 → 1250"],
+        "farolillo_almas": ["stats.hp: 1200 → 1300", "abilities.resurrect.every: 5 → 4"],
+        "mimetico_real": ["activeAbility.params.pick: (el más cercano) → strongest"]
+      }
+    }
+  },
+  "_tuningExtras": {
+    "_doc": "Ronda extras: equilibrio de los 14 edificios y las 4 cartas «a cualquier sitio» con node tools/balance_sim.mjs (nuevo modo --mode=extras: sin defensa, intercambio, edificio delante/detrás de la torre, asedio, molino) + --mode=random (96 rondas, ~1.400 partidas por carta) + --mode=deck. Bandas iguales que el 2.0. Números ya escritos en cards.json / tokens.json y en los JSON de design/update_2_0/buildings y anywhere (las entradas de cards solo llevan una nota). Informe: design/update_2_0/qa/balance_extras.md.",
+    "ai": [
+      "Tetera: solo con 2+ tropas propias juntas o detrás de un tanque",
+      "Reloj: en el camino del atacante",
+      "Coco: ya no defiende; se planta con presión o tras un gasto rival",
+      "Globo del Mapache: sigue defendiendo"
+    ],
+    "decks": {
+      "b2_templo_estrellas": "más tanque (Gigante bonachón)",
+      "b2_asedio_piramide": "Bobina + Jabalí + Oso polar",
+      "aw2_portal": "Portal + Gigante de engranajes + Coco + Mapache",
+      "aw2_paracaidas": "Paladín de las nubes → Aprendiz con escudo",
+      "b2_chistera": "Muro de hielo → Escarabajos dorados",
+      "a2_excavador": "Duendes lanceros → Abejas zumbonas (pasaba del 60 %)",
+      "a2_tormenta": "Duendes lanceros → Escarabajos dorados",
+      "a2_pantano_sombras": "Jabalí trueno → Gigante bonachón (pasaba del 60 %)"
+    }
+  }
+}

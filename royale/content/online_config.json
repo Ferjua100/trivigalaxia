@@ -1,0 +1,26 @@
+{
+  "_doc": "Online (clase): partidas en directo contra compañeros con Firebase (plan gratuito Spark: Realtime Database + acceso anónimo). La configuración de Firebase va VACÍA a propósito: el profe la pega en Ajustes > Zona del profesor > Online (se guarda en este dispositivo). Guía: docs/GUIA_ONLINE.md. Diseño: design/online/ARCHITECTURE.md.",
+  "firebase": { "apiKey": "", "authDomain": "", "databaseURL": "", "projectId": "", "appId": "" },
+  "protocol": 1,
+  "level": 9,
+  "lockstep": {
+    "inputDelayTicks": 8,
+    "minDelayTicks": 6,
+    "maxDelayTicks": 24,
+    "ackEveryTicks": 3,
+    "checksumEveryTicks": 60,
+    "waitingIndicatorMs": 300,
+    "maxCatchUpTicksPerFrame": 6,
+    "snapshotMinGapMs": 4000
+  },
+  "matchmaking": { "aiOfferAfterSec": 60, "heartbeatSec": 10, "staleSec": 45, "roomWaitSec": 10, "challengeSec": 30 },
+  "disconnectSec": 20,
+  "housekeepingHours": 2,
+  "emotes": { "cooldownSec": 3, "maxPerMatch": 12 },
+  "nick": {
+    "minLen": 2,
+    "maxLen": 12,
+    "maxDigits": 3,
+    "blocklist": ["caca", "culo", "pedo", "tonto", "tonta", "idiota", "imbecil", "estupido", "estupida", "gilipollas", "mierda", "puta", "puto", "joder", "coño", "polla", "cabron", "cabrona", "subnormal", "retrasado", "maricon", "zorra", "pene", "teta", "nazi", "hitler", "sexo", "fuck", "shit", "bitch"]
+  }
+}

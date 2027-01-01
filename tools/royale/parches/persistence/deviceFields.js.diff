@@ -1,0 +1,5 @@
+@@ -4,3 +4,3 @@
+ const clone = (o) => JSON.parse(JSON.stringify(o));
+-const DEFAULT_SETTINGS = { teacherPin: '1234', mathDifficultyLocked: false, chestTimers: 'normal' };
++const DEFAULT_SETTINGS = { teacherPin: '', mathDifficultyLocked: false, chestTimers: 'normal' };
+ const DEFAULT_MATH = { difficulty: 'normal', adaptive: true, answerMode: 'auto' };

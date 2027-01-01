@@ -1,0 +1,1552 @@
+{
+  "version": "3.0.0",
+  "_doc": "Touchdown Royale (3.0). Progresión separada (save.touchdown); nunca toca los trofeos clásicos. Estadios, cofres, misiones, logros y cosméticos según design/update_3_0/cosmetics_catalog.json (autoritativo). Las matemáticas nunca interrumpen el combate (no hay preguntas mientras se juega), pero están antes y después de cada partido: Calentamiento del entrenador (antes: +1 de energía inicial por acierto), Ronda de premio (después: más oro), cofres con reto (mathLock), misiones y la Pizarra del entrenador (bloque «math»). Lo construye src/progression/touchdownContent.js.",
+  "mode": {
+    "id": "touchdown",
+    "name": "Touchdown Royale",
+    "icon": "🏈",
+    "keyArt": "assets/touchdown/keyart/td_keyart.webp",
+    "keyArtPortrait": "assets/touchdown/keyart/td_keyart_portrait.webp",
+    "tile": "assets/touchdown/keyart/td_mode_tile.webp",
+    "banner": "assets/touchdown/key_art.webp",
+    "iconImage": "assets/touchdown/icon.webp",
+    "ball": "assets/touchdown/ball.webp",
+    "burst": "assets/touchdown/td_burst.webp"
+  },
+  "field": {
+    "scoreLine": [
+      3,
+      29
+    ],
+    "endZoneDepth": 3,
+    "anywhereKeepout": 6,
+    "midline": 16,
+    "yardEvery": 2,
+    "image": {
+      "width": 720,
+      "height": 1080,
+      "goalLinePx": [
+        102,
+        978
+      ],
+      "sidelinePx": [
+        41,
+        680
+      ],
+      "playable": {
+        "x0": 42,
+        "y0": 103,
+        "x1": 678,
+        "y1": 977
+      }
+    }
+  },
+  "stadiums": [
+    {
+      "id": "td_estadio_real",
+      "order": 1,
+      "name": "Estadio Real",
+      "trophies": 0,
+      "description": "El estadio del castillo del Rey Tabulón: césped verde, banderines y una grada llena de aldeanos que aplauden. ¡Aquí empieza tu carrera de Touchdown!",
+      "emoji": "🏰",
+      "theme": {
+        "primary": "#43a047",
+        "secondary": "#2e7d32",
+        "turf": "#43a047",
+        "turfDark": "#388e3c",
+        "lines": "#ffffff",
+        "endZone": [
+          "#1e88e5",
+          "#e53935"
+        ],
+        "accent": "#ffc107",
+        "stadiumEndZone": "#1e88e5",
+        "crowd": [
+          "#1e88e5",
+          "#ffc107",
+          "#e53935"
+        ],
+        "ambience": "meadow",
+        "music": "touchdown"
+      },
+      "field": "assets/touchdown/stadiums/td_estadio_real/field.webp",
+      "banner": "assets/touchdown/stadiums/td_estadio_real/banner.webp",
+      "diorama": "assets/touchdown/stadiums/td_estadio_real/diorama.webp",
+      "crowd": [
+        "assets/touchdown/stadiums/td_estadio_real/crowd_a.webp",
+        "assets/touchdown/stadiums/td_estadio_real/crowd_b.webp"
+      ],
+      "endzoneGlow": "assets/touchdown/stadiums/td_estadio_real/endzone_glow.webp",
+      "emblem": "assets/touchdown/stadiums/td_estadio_real/diorama.webp",
+      "visualOnly": true,
+      "mathTables": [
+        2,
+        5,
+        10
+      ]
+    },
+    {
+      "id": "td_estadio_volcanico",
+      "order": 2,
+      "name": "Estadio Volcánico",
+      "trophies": 400,
+      "description": "Un estadio entre volcanes dormilones. El suelo es de roca caliente y las gradas brillan con lava... ¡que nunca quema a nadie!",
+      "emoji": "🌋",
+      "theme": {
+        "primary": "#5d4037",
+        "secondary": "#3e2723",
+        "turf": "#5d4037",
+        "turfDark": "#4e342e",
+        "lines": "#ffffff",
+        "endZone": [
+          "#1e88e5",
+          "#e53935"
+        ],
+        "accent": "#ffca28",
+        "stadiumEndZone": "#ff7043",
+        "crowd": [
+          "#ff7043",
+          "#ffca28",
+          "#3e2723"
+        ],
+        "ambience": "volcano",
+        "music": "touchdown"
+      },
+      "field": "assets/touchdown/stadiums/td_estadio_volcanico/field.webp",
+      "banner": "assets/touchdown/stadiums/td_estadio_volcanico/banner.webp",
+      "diorama": "assets/touchdown/stadiums/td_estadio_volcanico/diorama.webp",
+      "crowd": [
+        "assets/touchdown/stadiums/td_estadio_volcanico/crowd_a.webp",
+        "assets/touchdown/stadiums/td_estadio_volcanico/crowd_b.webp"
+      ],
+      "endzoneGlow": "assets/touchdown/stadiums/td_estadio_volcanico/endzone_glow.webp",
+      "emblem": "assets/touchdown/stadiums/td_estadio_volcanico/diorama.webp",
+      "visualOnly": true,
+      "mathTables": [
+        3,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "td_estadio_glacial",
+      "order": 3,
+      "name": "Estadio Glacial",
+      "trophies": 1000,
+      "description": "Hielo brillante, nieve esponjosa y una aurora que baila en el cielo. ¡Los pingüinos son los más ruidosos de la grada!",
+      "emoji": "❄️",
+      "theme": {
+        "primary": "#b3e5fc",
+        "secondary": "#4fc3f7",
+        "turf": "#b3e5fc",
+        "turfDark": "#81d4fa",
+        "lines": "#ffffff",
+        "endZone": [
+          "#1e88e5",
+          "#e53935"
+        ],
+        "accent": "#e1f5fe",
+        "stadiumEndZone": "#7e57c2",
+        "crowd": [
+          "#4fc3f7",
+          "#e1f5fe",
+          "#7e57c2"
+        ],
+        "ambience": "snow",
+        "music": "touchdown"
+      },
+      "field": "assets/touchdown/stadiums/td_estadio_glacial/field.webp",
+      "banner": "assets/touchdown/stadiums/td_estadio_glacial/banner.webp",
+      "diorama": "assets/touchdown/stadiums/td_estadio_glacial/diorama.webp",
+      "crowd": [
+        "assets/touchdown/stadiums/td_estadio_glacial/crowd_a.webp",
+        "assets/touchdown/stadiums/td_estadio_glacial/crowd_b.webp"
+      ],
+      "endzoneGlow": "assets/touchdown/stadiums/td_estadio_glacial/endzone_glow.webp",
+      "emblem": "assets/touchdown/stadiums/td_estadio_glacial/diorama.webp",
+      "visualOnly": true,
+      "mathTables": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "id": "td_estadio_futurista",
+      "order": 4,
+      "name": "Estadio Futurista",
+      "trophies": 2000,
+      "description": "Un estadio de la ciudad de los robots con luces de neón, pantallas sin letras y drones que vuelan sobre el campo.",
+      "emoji": "🤖",
+      "theme": {
+        "primary": "#263238",
+        "secondary": "#00e5ff",
+        "turf": "#263238",
+        "turfDark": "#1c262b",
+        "lines": "#ffffff",
+        "endZone": [
+          "#1e88e5",
+          "#e53935"
+        ],
+        "accent": "#76ff03",
+        "stadiumEndZone": "#d500f9",
+        "crowd": [
+          "#00e5ff",
+          "#d500f9",
+          "#76ff03"
+        ],
+        "ambience": "neon",
+        "music": "touchdown"
+      },
+      "field": "assets/touchdown/stadiums/td_estadio_futurista/field.webp",
+      "banner": "assets/touchdown/stadiums/td_estadio_futurista/banner.webp",
+      "diorama": "assets/touchdown/stadiums/td_estadio_futurista/diorama.webp",
+      "crowd": [
+        "assets/touchdown/stadiums/td_estadio_futurista/crowd_a.webp",
+        "assets/touchdown/stadiums/td_estadio_futurista/crowd_b.webp"
+      ],
+      "endzoneGlow": "assets/touchdown/stadiums/td_estadio_futurista/endzone_glow.webp",
+      "emblem": "assets/touchdown/stadiums/td_estadio_futurista/diorama.webp",
+      "visualOnly": true,
+      "mathTables": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    }
+  ],
+  "trophies": {
+    "win": 30,
+    "shutoutBonus": 5,
+    "loss": 15,
+    "protectionBelow": 300,
+    "draw": 0,
+    "max": 3000
+  },
+  "ai": {
+    "skillBase": 0.1,
+    "skillPer2000": 0.85,
+    "skillMax": 0.95,
+    "skillMin": 0.1,
+    "streakNudge": 0.05,
+    "streakMin": 3,
+    "levelOffset": {
+      "easy": -1,
+      "normal": 0,
+      "hard": 0
+    },
+    "difficulties": [
+      {
+        "id": "easy",
+        "name": "Fácil",
+        "maxSkill": 0.35
+      },
+      {
+        "id": "normal",
+        "name": "Normal",
+        "maxSkill": 0.7
+      },
+      {
+        "id": "hard",
+        "name": "Difícil",
+        "maxSkill": 1
+      }
+    ]
+  },
+  "trophyRoad": [
+    {
+      "id": "r0",
+      "trophies": 0,
+      "reward": {
+        "cosmetics": [
+          "td_avatar_gigante_casco",
+          "td_score_canon_confeti"
+        ]
+      },
+      "starter": true
+    },
+    {
+      "id": "r25",
+      "trophies": 25,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_emote_pinguinos_dedo"
+        ]
+      }
+    },
+    {
+      "id": "r50",
+      "trophies": 50,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_emote_champinon_tiempo"
+        ]
+      }
+    },
+    {
+      "id": "r75",
+      "trophies": 75,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_frame_cesped"
+        ]
+      }
+    },
+    {
+      "id": "r100",
+      "trophies": 100,
+      "reward": {
+        "gold": 100,
+        "cosmetics": [
+          "td_emote_gigante_clavada"
+        ]
+      }
+    },
+    {
+      "id": "r150",
+      "trophies": 150,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_bg_estadio_real"
+        ]
+      }
+    },
+    {
+      "id": "r200",
+      "trophies": 200,
+      "reward": {
+        "gold": 100,
+        "cosmetics": [
+          "td_celeb_gigante_clavada"
+        ]
+      }
+    },
+    {
+      "id": "r250",
+      "trophies": 250,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_emote_abejas_animadoras"
+        ]
+      }
+    },
+    {
+      "id": "r300",
+      "trophies": 300,
+      "reward": {
+        "chest": "td_cofre_balon",
+        "cosmetics": [
+          "td_skin_banderas_colores"
+        ]
+      }
+    },
+    {
+      "id": "r400",
+      "trophies": 400,
+      "reward": {
+        "chest": "td_cofre_estadio",
+        "gems": 10,
+        "cosmetics": [
+          "td_title_volcan"
+        ]
+      },
+      "stadium": "td_estadio_volcanico"
+    },
+    {
+      "id": "r450",
+      "trophies": 450,
+      "reward": {
+        "gold": 50,
+        "cosmetics": [
+          "td_celeb_abejas_porras"
+        ]
+      }
+    },
+    {
+      "id": "r500",
+      "trophies": 500,
+      "reward": {
+        "gems": 15,
+        "cosmetics": [
+          "td_score_rayo"
+        ]
+      }
+    },
+    {
+      "id": "r600",
+      "trophies": 600,
+      "reward": {
+        "chest": "td_cofre_balon",
+        "cosmetics": [
+          "td_avatar_salamandra_volcan"
+        ]
+      }
+    },
+    {
+      "id": "r700",
+      "trophies": 700,
+      "reward": {
+        "gold": 150,
+        "cosmetics": [
+          "td_frame_lava"
+        ]
+      }
+    },
+    {
+      "id": "r800",
+      "trophies": 800,
+      "reward": {
+        "gold": 150,
+        "cosmetics": [
+          "td_bg_volcan"
+        ]
+      }
+    },
+    {
+      "id": "r900",
+      "trophies": 900,
+      "reward": {
+        "chest": "td_cofre_balon",
+        "cosmetics": [
+          "td_score_geiser_lava"
+        ]
+      }
+    },
+    {
+      "id": "r1000",
+      "trophies": 1000,
+      "reward": {
+        "chest": "td_cofre_estadio",
+        "gems": 10,
+        "cosmetics": [
+          "td_title_glacial"
+        ]
+      },
+      "stadium": "td_estadio_glacial"
+    },
+    {
+      "id": "r1100",
+      "trophies": 1100,
+      "reward": {
+        "gold": 200,
+        "cosmetics": [
+          "td_skin_postes_dorados"
+        ]
+      }
+    },
+    {
+      "id": "r1200",
+      "trophies": 1200,
+      "reward": {
+        "chest": "td_cofre_balon",
+        "cosmetics": [
+          "td_avatar_morsa_glacial"
+        ]
+      }
+    },
+    {
+      "id": "r1300",
+      "trophies": 1300,
+      "reward": {
+        "gold": 200,
+        "cosmetics": [
+          "td_frame_glaciar"
+        ]
+      }
+    },
+    {
+      "id": "r1400",
+      "trophies": 1400,
+      "reward": {
+        "gold": 200,
+        "cosmetics": [
+          "td_bg_glaciar"
+        ]
+      }
+    },
+    {
+      "id": "r1500",
+      "trophies": 1500,
+      "reward": {
+        "chest": "td_cofre_campeon",
+        "cosmetics": [
+          "td_emote_rey_touchdown"
+        ]
+      }
+    },
+    {
+      "id": "r1600",
+      "trophies": 1600,
+      "reward": {
+        "gold": 250
+      }
+    },
+    {
+      "id": "r1700",
+      "trophies": 1700,
+      "reward": {
+        "gold": 250
+      }
+    },
+    {
+      "id": "r1800",
+      "trophies": 1800,
+      "reward": {
+        "chest": "td_cofre_balon",
+        "cosmetics": [
+          "td_celeb_mecha_neon"
+        ]
+      }
+    },
+    {
+      "id": "r1900",
+      "trophies": 1900,
+      "reward": {
+        "gold": 250
+      }
+    },
+    {
+      "id": "r2000",
+      "trophies": 2000,
+      "reward": {
+        "chest": "td_cofre_estadio",
+        "gems": 10,
+        "cosmetics": [
+          "td_title_futurista"
+        ]
+      },
+      "stadium": "td_estadio_futurista"
+    },
+    {
+      "id": "r2100",
+      "trophies": 2100,
+      "reward": {
+        "chest": "td_cofre_balon"
+      }
+    },
+    {
+      "id": "r2200",
+      "trophies": 2200,
+      "reward": {
+        "gold": 300,
+        "cosmetics": [
+          "td_avatar_mecha_futurista"
+        ]
+      }
+    },
+    {
+      "id": "r2300",
+      "trophies": 2300,
+      "reward": {
+        "gold": 300
+      }
+    },
+    {
+      "id": "r2400",
+      "trophies": 2400,
+      "reward": {
+        "chest": "td_cofre_balon"
+      }
+    },
+    {
+      "id": "r2500",
+      "trophies": 2500,
+      "reward": {
+        "gems": 15,
+        "cosmetics": [
+          "td_score_dragon"
+        ]
+      }
+    },
+    {
+      "id": "r2600",
+      "trophies": 2600,
+      "reward": {
+        "gold": 350
+      }
+    },
+    {
+      "id": "r2700",
+      "trophies": 2700,
+      "reward": {
+        "chest": "td_cofre_balon"
+      }
+    },
+    {
+      "id": "r2800",
+      "trophies": 2800,
+      "reward": {
+        "gold": 350,
+        "cosmetics": [
+          "td_bg_trofeo_dorado"
+        ]
+      }
+    },
+    {
+      "id": "r2900",
+      "trophies": 2900,
+      "reward": {
+        "gold": 350
+      }
+    },
+    {
+      "id": "r3000",
+      "trophies": 3000,
+      "reward": {
+        "chest": "td_cofre_campeon",
+        "cosmetics": [
+          "td_frame_leyenda_estadio",
+          "td_title_rey_touchdown",
+          "td_celeb_rey_balon_oro"
+        ]
+      }
+    }
+  ],
+  "winChestEvery": 2,
+  "winChest": "td_cofre_balon",
+  "stadiumChest": "td_cofre_estadio",
+  "championChest": "td_cofre_campeon",
+  "chests": [
+    {
+      "id": "td_cofre_balon",
+      "name": "Cofre Balón",
+      "order": 51,
+      "color": "#8d6e63",
+      "rarity": "common",
+      "cards": {
+        "count": [
+          3,
+          4
+        ],
+        "rarityWeights": {
+          "common": 75,
+          "special": 22,
+          "epic": 3
+        }
+      },
+      "gold": [
+        30,
+        60
+      ],
+      "gems": [
+        0,
+        1
+      ],
+      "shardsPerCard": [
+        3,
+        6
+      ],
+      "shardsByRarity": {
+        "common": [
+          3,
+          6
+        ],
+        "special": [
+          1,
+          3
+        ],
+        "epic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 2,
+        "minCorrect": 1,
+        "title": "¡Jugada matemática!"
+      },
+      "unlockSeconds": 1800,
+      "description": "Un cofre con forma de balón ovalado. ¡Rebota cuando lo abres!",
+      "artPrompt": "a cute treasure chest shaped like a brown leather oval sport ball with white stitched laces as the lid seam, small brass hinges, slightly open with golden light peeking out, No text, no letters, no numbers, no logos anywhere in the image.",
+      "image": "assets/touchdown/chests/td_cofre_balon.webp",
+      "cosmetics": {
+        "pool": "touchdown",
+        "rolls": [
+          {
+            "chance": 0.15
+          }
+        ],
+        "rarityWeights": {
+          "common": 70,
+          "special": 25,
+          "epic": 5
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 12,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "tdScoreEffect": 12,
+          "celebration": 10,
+          "tdStadiumSkin": 14
+        },
+        "additive": true,
+        "eligibleSources": [
+          "tdChest"
+        ],
+        "expectedPerChest": 0.15
+      },
+      "mode": "touchdown",
+      "obtain": [
+        "Victoria en Touchdown (1 de cada 2)",
+        "Camino de trofeos Touchdown",
+        "Misiones diarias Touchdown"
+      ]
+    },
+    {
+      "id": "td_cofre_estadio",
+      "name": "Cofre del Estadio",
+      "order": 52,
+      "color": "#1e88e5",
+      "rarity": "epic",
+      "cards": {
+        "count": [
+          5,
+          6
+        ],
+        "rarityWeights": {
+          "common": 50,
+          "special": 35,
+          "epic": 13,
+          "legendary": 2
+        }
+      },
+      "gold": [
+        150,
+        300
+      ],
+      "gems": [
+        3,
+        8
+      ],
+      "shardsPerCard": [
+        6,
+        12
+      ],
+      "shardsByRarity": {
+        "common": [
+          8,
+          14
+        ],
+        "special": [
+          4,
+          8
+        ],
+        "epic": [
+          2,
+          3
+        ],
+        "legendary": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 3,
+        "minCorrect": 2,
+        "title": "¡Jugada matemática!"
+      },
+      "unlockSeconds": 14400,
+      "description": "Un cofre con forma de grada llena de luces. ¡Seguro que trae un cosmético de Touchdown!",
+      "artPrompt": "a chunky treasure chest designed like a tiny stadium: blue and gold painted wood, miniature floodlight towers on the corners, a green turf strip on the lid with a white line, glowing from inside, No text, no letters, no numbers, no logos anywhere in the image.",
+      "image": "assets/touchdown/chests/td_cofre_estadio.webp",
+      "cosmetics": {
+        "pool": "touchdown",
+        "rolls": [
+          {
+            "chance": 1.0
+          }
+        ],
+        "rarityWeights": {
+          "special": 45,
+          "epic": 45,
+          "legendary": 10
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 12,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "tdScoreEffect": 12,
+          "celebration": 10,
+          "tdStadiumSkin": 14
+        },
+        "additive": true,
+        "eligibleSources": [
+          "tdChest"
+        ],
+        "expectedPerChest": 1.0
+      },
+      "mode": "touchdown",
+      "obtain": [
+        "Camino de trofeos Touchdown",
+        "Misiones semanales Touchdown",
+        "Tienda: 90 gemas (máx. 1 al día)"
+      ],
+      "shopPrice": {
+        "gems": 90
+      }
+    },
+    {
+      "id": "td_cofre_campeon",
+      "name": "Cofre del Campeón",
+      "order": 53,
+      "color": "#ffc107",
+      "rarity": "legendary",
+      "cards": {
+        "count": [
+          7,
+          8
+        ],
+        "rarityWeights": {
+          "common": 25,
+          "special": 35,
+          "epic": 28,
+          "legendary": 10,
+          "mythic": 2
+        }
+      },
+      "gold": [
+        400,
+        700
+      ],
+      "gems": [
+        15,
+        25
+      ],
+      "shardsPerCard": [
+        12,
+        20
+      ],
+      "shardsByRarity": {
+        "common": [
+          14,
+          22
+        ],
+        "special": [
+          7,
+          12
+        ],
+        "epic": [
+          3,
+          5
+        ],
+        "legendary": [
+          1,
+          2
+        ],
+        "mythic": [
+          1,
+          1
+        ]
+      },
+      "cosmeticChance": 0,
+      "mathLock": {
+        "questions": 4,
+        "minCorrect": 3,
+        "title": "¡Jugada matemática!"
+      },
+      "unlockSeconds": 43200,
+      "description": "El cofre dorado de los campeones del Touchdown. ¡Trae un cosmético seguro, a veces dos, y mucho oro!",
+      "artPrompt": "a majestic golden treasure chest topped with a shiny golden oval sport ball with white laces like a trophy, laurel engravings, red velvet ribbon, radiant golden glow, No text, no letters, no numbers, no logos anywhere in the image.",
+      "image": "assets/touchdown/chests/td_cofre_campeon.webp",
+      "cosmetics": {
+        "pool": "touchdown",
+        "rolls": [
+          {
+            "chance": 1.0
+          },
+          {
+            "chance": 0.6
+          }
+        ],
+        "rarityWeights": {
+          "epic": 45,
+          "legendary": 45,
+          "mythic": 10
+        },
+        "categoryWeights": {
+          "emote": 30,
+          "avatar": 12,
+          "profileFrame": 12,
+          "profileBackground": 10,
+          "tdScoreEffect": 12,
+          "celebration": 10,
+          "tdStadiumSkin": 14
+        },
+        "additive": true,
+        "eligibleSources": [
+          "tdChest"
+        ],
+        "expectedPerChest": 1.6
+      },
+      "mode": "touchdown",
+      "obtain": [
+        "Camino de trofeos Touchdown (hitos)",
+        "Logros Touchdown",
+        "Racha de 5 victorias Touchdown"
+      ]
+    }
+  ],
+  "rewardTables": {
+    "td_win": {
+      "gold": [
+        30,
+        45
+      ],
+      "xp": 25,
+      "chestChance": 0,
+      "description": "Victoria en Touchdown (los trofeos Touchdown los calcula src/progression/touchdown.js). Cada 2 victorias: Cofre Balón."
+    },
+    "td_lose": {
+      "gold": [
+        10,
+        15
+      ],
+      "xp": 10,
+      "chestChance": 0,
+      "description": "Derrota en Touchdown: un pequeño premio por intentarlo."
+    },
+    "td_draw": {
+      "gold": [
+        18,
+        25
+      ],
+      "xp": 15,
+      "chestChance": 0,
+      "description": "Empate en Touchdown."
+    },
+    "td_coach_board": {
+      "gold": [
+        40,
+        60
+      ],
+      "xp": 20,
+      "chestChance": 0,
+      "description": "Pizarra del entrenador completada (reto matemático diario fuera de la partida)."
+    }
+  },
+  "missions": {
+    "dailyCount": 3,
+    "weeklyCount": 2,
+    "list": [
+      {
+        "id": "td_m_daily_play_1",
+        "kind": "daily",
+        "title": "¡Al campo!",
+        "description": "Juega 1 partida de Touchdown.",
+        "event": "touchdown:ended",
+        "target": 1,
+        "reward": {
+          "gold": 40,
+          "xp": 15
+        },
+        "icon": "🏈"
+      },
+      {
+        "id": "td_m_daily_touchdowns_3",
+        "kind": "daily",
+        "title": "Tres anotaciones",
+        "description": "Anota 3 touchdowns.",
+        "event": "touchdown:scored",
+        "target": 3,
+        "reward": {
+          "gold": 70,
+          "cosmetic": "td_score_lluvia_estrellas"
+        },
+        "icon": "⭐",
+        "filter": {
+          "side": 0
+        }
+      },
+      {
+        "id": "td_m_daily_win_1",
+        "kind": "daily",
+        "title": "Victoria en el estadio",
+        "description": "Gana 1 partida de Touchdown.",
+        "event": "touchdown:won",
+        "target": 1,
+        "reward": {
+          "gold": 60,
+          "xp": 20
+        },
+        "icon": "🏆"
+      },
+      {
+        "id": "td_m_daily_touchdowns_5",
+        "kind": "daily",
+        "title": "Anota 5 touchdowns",
+        "description": "Anota 5 touchdowns en el modo Touchdown.",
+        "event": "touchdown:scored",
+        "target": 5,
+        "reward": {
+          "gold": 100,
+          "chest": "td_cofre_balon"
+        },
+        "icon": "🏈",
+        "filter": {
+          "side": 0
+        }
+      },
+      {
+        "id": "td_m_math_mul7",
+        "kind": "daily",
+        "title": "La tabla del 7",
+        "description": "Resuelve 10 multiplicaciones del 7.",
+        "event": "math:answered",
+        "target": 10,
+        "reward": {
+          "gold": 80,
+          "cosmetic": "td_bg_pizarra"
+        },
+        "icon": "✖️",
+        "filter": {
+          "correct": true,
+          "table": 7
+        },
+        "mathTable": 7,
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_math_mul8",
+        "kind": "daily",
+        "title": "Ocho por ocho",
+        "description": "Resuelve 10 multiplicaciones del 8.",
+        "event": "math:answered",
+        "target": 10,
+        "reward": {
+          "gold": 80,
+          "xp": 25
+        },
+        "icon": "✖️",
+        "filter": {
+          "correct": true,
+          "table": 8
+        },
+        "mathTable": 8,
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_math_mul6_9",
+        "kind": "daily",
+        "title": "Tablas de entrenador",
+        "description": "Resuelve 15 multiplicaciones de las tablas del 6 y del 9.",
+        "event": "math:answered",
+        "target": 15,
+        "reward": {
+          "gold": 100,
+          "gems": 2
+        },
+        "icon": "🧮",
+        "filter": {
+          "correct": true,
+          "table": [
+            6,
+            9
+          ]
+        },
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_math_streak_8",
+        "kind": "daily",
+        "title": "Racha de campeón",
+        "description": "Consigue una racha de 8 respuestas correctas seguidas.",
+        "event": "math:streak",
+        "target": 1,
+        "reward": {
+          "gold": 60,
+          "gems": 3
+        },
+        "icon": "🔥",
+        "filter": {
+          "min": 8
+        },
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_math_chest",
+        "kind": "daily",
+        "title": "Abre con la cabeza",
+        "description": "Abre 1 Cofre del Estadio respondiendo bien su reto de multiplicaciones.",
+        "event": "chest:opened",
+        "target": 1,
+        "reward": {
+          "gold": 50
+        },
+        "icon": "🎁",
+        "filter": {
+          "chestId": "td_cofre_estadio"
+        },
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_weekly_wins_10",
+        "kind": "weekly",
+        "title": "Temporada ganadora",
+        "description": "Gana 10 partidas de Touchdown.",
+        "event": "touchdown:won",
+        "target": 10,
+        "reward": {
+          "gold": 300,
+          "cosmetic": "td_frame_megafono"
+        },
+        "icon": "🥇"
+      },
+      {
+        "id": "td_m_weekly_touchdowns_25",
+        "kind": "weekly",
+        "title": "Máquina de anotar",
+        "description": "Anota 25 touchdowns.",
+        "event": "touchdown:scored",
+        "target": 25,
+        "reward": {
+          "gold": 250,
+          "cosmetic": "td_emote_coco_casco"
+        },
+        "icon": "💫",
+        "filter": {
+          "side": 0
+        }
+      },
+      {
+        "id": "td_m_weekly_math_50",
+        "kind": "weekly",
+        "title": "Mente de estratega",
+        "description": "Resuelve 50 multiplicaciones correctamente.",
+        "event": "math:answered",
+        "target": 50,
+        "reward": {
+          "gold": 250,
+          "chest": "td_cofre_estadio"
+        },
+        "icon": "🧠",
+        "filter": {
+          "correct": true
+        },
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      },
+      {
+        "id": "td_m_weekly_shutout",
+        "kind": "weekly",
+        "title": "Defensa de hierro",
+        "description": "Gana 2 partidas de Touchdown sin recibir ningún touchdown.",
+        "event": "touchdown:won",
+        "target": 2,
+        "reward": {
+          "gold": 200,
+          "gems": 10
+        },
+        "icon": "🛡️",
+        "filter": {
+          "shutout": true
+        }
+      },
+      {
+        "id": "td_m_weekly_air",
+        "kind": "weekly",
+        "title": "¡Por el aire!",
+        "description": "Anota 3 touchdowns con tropas voladoras.",
+        "event": "touchdown:scored",
+        "target": 3,
+        "reward": {
+          "gold": 200,
+          "chest": "td_cofre_estadio"
+        },
+        "icon": "🦅",
+        "filter": {
+          "side": 0,
+          "air": true
+        }
+      },
+      {
+        "id": "td_m_math_milestone",
+        "kind": "milestone",
+        "title": "Mente Calculadora",
+        "description": "Completa 25 misiones matemáticas de Touchdown (las de multiplicaciones).",
+        "event": "mission:completed",
+        "target": 25,
+        "reward": {
+          "gems": 30,
+          "cosmetic": "td_title_calculadora"
+        },
+        "icon": "🧮",
+        "filter": {
+          "tags": "td_math"
+        },
+        "tags": [
+          "td_math"
+        ],
+        "math": true
+      }
+    ]
+  },
+  "coachBoard": {
+    "questions": 5,
+    "minCorrect": 4,
+    "context": "mission",
+    "chestTimeCut": 0.5,
+    "gemsIfNoChest": 15,
+    "rewardTable": "td_coach_board",
+    "title": "Pizarra del entrenador",
+    "description": "Resuelve 5 multiplicaciones de la pizarra. Con 4 aciertos, tu próximo Cofre Touchdown se abre el doble de rápido (o ganas 15 gemas)."
+  },
+  "math": {
+    "_doc": "Multiplicaciones antes y después de cada partido de Touchdown (nunca durante el combate). warmup: Calentamiento del entrenador antes de jugar (por trofeos, amistoso y «Jugar otra vez»): cada acierto da +perCorrect de energía inicial SOLO al jugador (baseElixir → máximo maxElixir); los fallos no quitan nada; «Saltar» empieza con baseElixir. prizeRound: Ronda de premio en los resultados (si el partido dio oro): aciertos 0/1/2/3 → oro del partido × multipliers[aciertos]. Las tablas salen del estadio jugado (stadiums[].mathTables); si el profe fija la dificultad, se cruzan con las de esa dificultad.",
+    "warmup": {
+      "questions": 3,
+      "baseElixir": 5,
+      "perCorrect": 1,
+      "maxElixir": 8,
+      "context": "mission"
+    },
+    "prizeRound": {
+      "questions": 3,
+      "multipliers": [
+        1,
+        1.25,
+        1.5,
+        2
+      ],
+      "context": "mission"
+    },
+    "defaultTables": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "achievements": [
+    {
+      "id": "td_ach_first_match",
+      "title": "¡Primer saque!",
+      "description": "Juega tu primera partida de Touchdown.",
+      "target": 1,
+      "reward": {
+        "gold": 100,
+        "cosmetic": "td_title_novato"
+      },
+      "icon": "🏈",
+      "tier": "bronze",
+      "stat": "touchdown.stats.battles",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_first_touchdown",
+      "title": "¡Mi primer touchdown!",
+      "description": "Anota tu primer touchdown.",
+      "target": 1,
+      "reward": {
+        "gold": 100,
+        "gems": 5
+      },
+      "icon": "🎉",
+      "tier": "bronze",
+      "stat": "touchdown.stats.touchdownsScored",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_wins_10",
+      "title": "Equipo en forma",
+      "description": "Gana 10 partidas de Touchdown.",
+      "target": 10,
+      "reward": {
+        "gold": 200,
+        "chest": "td_cofre_estadio"
+      },
+      "icon": "🥉",
+      "tier": "bronze",
+      "stat": "touchdown.stats.wins",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_wins_50",
+      "title": "Entrenador exigente",
+      "description": "Gana 50 partidas de Touchdown.",
+      "target": 50,
+      "reward": {
+        "gems": 25,
+        "cosmetic": "td_emote_voltia_entrenadora"
+      },
+      "icon": "🥈",
+      "tier": "silver",
+      "stat": "touchdown.stats.wins",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_wins_100",
+      "title": "Campeón del estadio",
+      "description": "Gana 100 partidas de Touchdown.",
+      "target": 100,
+      "reward": {
+        "gems": 50,
+        "cosmetic": "td_frame_campeon_oro",
+        "chest": "td_cofre_campeon"
+      },
+      "icon": "🥇",
+      "tier": "gold",
+      "stat": "touchdown.stats.wins",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_touchdowns_50",
+      "title": "Corredor imparable",
+      "description": "Anota 50 touchdowns.",
+      "target": 50,
+      "reward": {
+        "gems": 20,
+        "cosmetic": "td_title_corredor"
+      },
+      "icon": "🏃",
+      "tier": "silver",
+      "stat": "touchdown.stats.touchdownsScored",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_touchdowns_100",
+      "title": "Fanfarria merecida",
+      "description": "Anota 100 touchdowns.",
+      "target": 100,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "td_score_trompeteros"
+      },
+      "icon": "🎺",
+      "tier": "gold",
+      "stat": "touchdown.stats.touchdownsScored",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_touchdowns_500",
+      "title": "Pizarra llena",
+      "description": "Anota 500 touchdowns.",
+      "target": 500,
+      "reward": {
+        "gems": 80,
+        "cosmetic": "td_avatar_voltia_entrenadora"
+      },
+      "icon": "📋",
+      "tier": "diamond",
+      "stat": "touchdown.stats.touchdownsScored",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_touchdowns_1000",
+      "title": "Leyenda del estadio",
+      "description": "Anota 1.000 touchdowns.",
+      "target": 1000,
+      "reward": {
+        "gems": 120,
+        "cosmetic": "td_title_leyenda"
+      },
+      "icon": "🏆",
+      "tier": "diamond",
+      "stat": "touchdown.stats.touchdownsScored",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_shutout_10",
+      "title": "El Muro",
+      "description": "Gana 10 partidas sin recibir ningún touchdown.",
+      "target": 10,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "td_title_muro"
+      },
+      "icon": "🛡️",
+      "tier": "gold",
+      "category": "touchdown",
+      "stat": "touchdown.stats.shutoutWins"
+    },
+    {
+      "id": "td_ach_overtime_10",
+      "title": "Nervios de acero",
+      "description": "Gana 10 partidas en la prórroga de muerte súbita.",
+      "target": 10,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "td_title_prorroga"
+      },
+      "icon": "⏱️",
+      "tier": "gold",
+      "category": "touchdown",
+      "stat": "touchdown.stats.overtimeWins"
+    },
+    {
+      "id": "td_ach_comeback",
+      "title": "¡Remontada!",
+      "description": "Gana una partida de Touchdown después de ir perdiendo.",
+      "target": 1,
+      "reward": {
+        "gems": 20,
+        "gold": 200,
+        "cosmetic": "td_bg_desfile"
+      },
+      "icon": "🔄",
+      "tier": "silver",
+      "category": "touchdown",
+      "stat": "touchdown.stats.comebackWins"
+    },
+    {
+      "id": "td_ach_glacial_wins_25",
+      "title": "Rey de la nieve",
+      "description": "Gana 25 partidas en el Estadio Glacial.",
+      "target": 25,
+      "reward": {
+        "gems": 40,
+        "cosmetic": "td_celeb_yeti_angel"
+      },
+      "icon": "❄️",
+      "tier": "gold",
+      "event": "touchdown:won",
+      "filter": {
+        "stadiumId": "td_estadio_glacial"
+      },
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_all_stadiums",
+      "title": "Gira completa",
+      "description": "Desbloquea los 4 estadios de Touchdown.",
+      "target": 4,
+      "reward": {
+        "gems": 50,
+        "chest": "td_cofre_campeon",
+        "cosmetic": "td_skin_mascota_dragoncito"
+      },
+      "icon": "🏟️",
+      "tier": "gold",
+      "stat": "touchdown.stadiumsUnlocked",
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_math_td",
+      "title": "Cerebro y piernas",
+      "description": "Resuelve 200 multiplicaciones correctamente (en entrenamiento, retos, cofres o misiones).",
+      "target": 200,
+      "reward": {
+        "gems": 25,
+        "chest": "td_cofre_estadio"
+      },
+      "icon": "🧠",
+      "tier": "silver",
+      "event": "math:answered",
+      "filter": {
+        "correct": true
+      },
+      "category": "touchdown"
+    },
+    {
+      "id": "td_ach_trophies_3000",
+      "title": "Balón de Oro",
+      "description": "Llega a 3.000 trofeos de Touchdown.",
+      "target": 3000,
+      "reward": {
+        "gems": 100,
+        "cosmetic": "td_avatar_rey_balon_oro"
+      },
+      "icon": "👑",
+      "tier": "diamond",
+      "stat": "touchdown.bestTrophies",
+      "category": "touchdown"
+    }
+  ],
+  "rivals": {
+    "_doc": "Rivales IA de Touchdown: siempre con « (IA)» (no hay multijugador en línea).",
+    "suffix": " (IA)",
+    "badge": "🤖 IA",
+    "avatarEmoji": "🏈",
+    "names": [
+      "Capitán Carrerilla",
+      "Doña Placaje",
+      "Barón Balón",
+      "Lady Línea",
+      "Sir Zancadas",
+      "Mister Marcador",
+      "Robotín Ensayo",
+      "Gólem Defensa"
+    ]
+  },
+  "ui": {
+    "title": "Touchdown Royale",
+    "playButton": "¡JUGAR TOUCHDOWN!",
+    "intro": [
+      {
+        "image": "assets/touchdown/stadiums/td_estadio_real/diorama.webp",
+        "title": "Despliega",
+        "text": "Despliega tropas en tu mitad del campo."
+      },
+      {
+        "image": "assets/touchdown/ball.webp",
+        "title": "Avanzan solas",
+        "text": "Tus tropas avanzan solas hacia la zona de anotación rival."
+      },
+      {
+        "image": "assets/touchdown/td_burst.webp",
+        "title": "¡Anota!",
+        "text": "¡Cruza la línea y anota! Gana quien marque 3 touchdowns."
+      }
+    ],
+    "strings": {
+      "touchdownBy": "¡TOUCHDOWN DE {nombre}!",
+      "ready": "¡Listos!",
+      "go": "¡Ya!",
+      "suddenDeath": "¡Muerte súbita!",
+      "suddenDeathSub": "¡El próximo touchdown gana!",
+      "time": "Tiempo",
+      "suddenDeathLabel": "Muerte súbita",
+      "cantDeploy": "¡Ahí no se puede!",
+      "tooClose": "¡Muy cerca de la zona rival!",
+      "wins": "Victorias",
+      "losses": "Derrotas",
+      "winPct": "% de victorias",
+      "streak": "Racha",
+      "bestStreak": "Mejor racha",
+      "touchdownRecord": "Récord de touchdowns",
+      "mostInMatch": "Más touchdowns en un partido",
+      "road": "Camino de estadios",
+      "coachBoard": "Pizarra del entrenador",
+      "shutout": "¡Sin encajar!",
+      "protected": "Tu estadio te protege",
+      "newStadium": "¡Nuevo estadio desbloqueado!",
+      "howTo": "¿Cómo se juega?"
+    }
+  }
+}

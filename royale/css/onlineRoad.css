@@ -1,0 +1,50 @@
+/* Caminos Online (pantalla `onlineRoad`): reutiliza el Camino de trofeos (.tr-*, collection.css) con un toque «online»
+   (azul y plata en Clásico, verde césped en Touchdown). */
+.or-page { gap: 12px; }
+.or-tabs { max-width: 560px; width: 100%; align-self: center; }
+.or-tab { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.or-summary { margin: 0; font-size: 15px; color: var(--text-dim); }
+.or-summary b { color: var(--trophy); font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: .3px; }
+.or-hero { position: relative; overflow: hidden; }
+.or-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(90,180,255,.28), transparent 60%); }
+.or-hero.is-touchdown::before { background: radial-gradient(120% 90% at 100% 0%, rgba(80,200,110,.28), transparent 60%); }
+.or-hero > * { position: relative; }
+.or-page.is-touchdown .tr-line-fill { background: linear-gradient(180deg, #9cf0a8, #3fbf5a); box-shadow: 0 0 12px rgba(80,200,110,.55); }
+.or-page.is-classic .tr-line-fill { background: linear-gradient(180deg, #bfe3ff, #5ab4ff); box-shadow: 0 0 12px rgba(90,180,255,.55); }
+.or-claimall { animation: eco-pulse 1.3s ease-in-out infinite; }
+.reduced-motion .or-claimall { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .or-claimall { animation: none !important; } }
+
+/* Sala Online: botón «🛣️ Camino Online» con su aviso y ficha de copas Online de cada compañero. */
+.ol-road-btn { display: inline-flex; align-items: center; gap: 6px; }
+.ol-road-badge { min-width: 22px; height: 22px; padding: 0 6px; font-size: 13px; text-shadow: none; }
+.ol-mate-top { display: flex; align-items: center; min-width: 0; }
+.ol-mate-top .ol-mate-nick { min-width: 0; }
+.ol-mate-tr { flex-shrink: 0; display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: rgba(0,0,0,.3); color: var(--trophy); white-space: nowrap; vertical-align: middle; }
+
+/* Resultados (Clásico y Touchdown): copas Online antes → después y barra al siguiente premio del Camino Online. */
+.rs-online-road { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 2px rgba(90,180,255,.35); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+.rs-online-road.show, .td-res-card .rs-online-road { opacity: 1; transform: none; }
+.rs-online-road-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 15px; }
+.rs-online-road-now b { color: var(--trophy); font-family: var(--font-display); font-weight: 400; font-size: 19px; }
+.rs-online-road-delta { padding: 1px 10px; border-radius: 999px; font-family: var(--font-display); background: var(--green); }
+.rs-online-road-delta.is-neg { background: var(--red); }
+.rs-online-road-delta.is-zero { background: rgba(255,255,255,.15); }
+.rs-online-road .progress-fill { transition: width .9s ease-out; }
+.rs-online-road-hint { font-size: 13px; color: var(--text-dim); }
+.rs-online-protect { font-size: 14px; color: var(--gem, #7fd3ff); font-weight: 800; }
+.td-res-road { margin: 8px auto 0; }
+/* «Tú: apodo» no se encoge hasta un «…» cuando la fila de la clase lleva varios botones: los botones pasan a la siguiente línea. */
+.ol-classbar .ol-me { min-width: min(100%, 9em); }
+
+/* 3.3: cartas exclusivas del Camino Online Clásico (ficha del paso, héroe y revelación «¡NUEVA CARTA!»). */
+.or-card-item { width: 112px; }
+.or-card-vis { width: auto; height: auto; min-height: 72px; }
+.or-card-vis .mrc { font-size: 7px; }
+.or-hero-card .mrc { font-size: 4.4px; }
+.cr-card-game .cr-vis .mrc { font-size: min(18px, 4.4vw); }
+.cr-summary-item.is-card .mrc-mini { margin: 0 auto; }
+@media (max-width: 420px) { .or-card-item { width: 96px; } .or-card-vis .mrc { font-size: 6.2px; } }

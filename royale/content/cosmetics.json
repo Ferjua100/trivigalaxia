@@ -1,0 +1,1343 @@
+{
+  "cosmetics": [
+    {
+      "id": "avatar_aprendiz",
+      "type": "avatar",
+      "name": "Aprendiz valiente",
+      "rarity": "common",
+      "image": "assets/avatars/avatar_aprendiz.webp",
+      "emoji": "🧒",
+      "unlock": {
+        "type": "default"
+      },
+      "artPrompt": "portrait of a cheerful kid apprentice hero with a small wooden sword and a teal bandana, big smile, round badge background"
+    },
+    {
+      "id": "avatar_maga",
+      "type": "avatar",
+      "name": "Pequeña maga",
+      "rarity": "common",
+      "image": "assets/avatars/avatar_maga.webp",
+      "emoji": "🧙‍♀️",
+      "unlock": {
+        "type": "default"
+      },
+      "artPrompt": "portrait of a smiling young girl mage with a purple pointy hat covered in tiny numbers, curly hair, holding a glowing wand, round badge background"
+    },
+    {
+      "id": "avatar_dragoncito",
+      "type": "avatar",
+      "name": "Amigo dragón",
+      "rarity": "special",
+      "image": "assets/avatars/avatar_dragoncito.webp",
+      "emoji": "🐲",
+      "unlock": {
+        "type": "arena",
+        "value": "volcan_dragones"
+      },
+      "artPrompt": "portrait of a cute baby red dragon with big eyes and a tiny smoke puff, round badge background"
+    },
+    {
+      "id": "avatar_robotin",
+      "type": "avatar",
+      "name": "Robotín",
+      "rarity": "special",
+      "image": "assets/avatars/avatar_robotin.webp",
+      "emoji": "🤖",
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_robots"
+      },
+      "artPrompt": "portrait of a small cute round robot with a calculator screen face showing a smile, round badge background"
+    },
+    {
+      "id": "avatar_hada",
+      "type": "avatar",
+      "name": "Hada del bosque",
+      "rarity": "special",
+      "image": "assets/avatars/avatar_hada.webp",
+      "emoji": "🧚",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 1500
+      },
+      "artPrompt": "portrait of a tiny forest fairy with leaf hair and sparkly wings, round badge background"
+    },
+    {
+      "id": "avatar_pinguino",
+      "type": "avatar",
+      "name": "Pingüino patinador",
+      "rarity": "special",
+      "image": "assets/avatars/avatar_pinguino.webp",
+      "emoji": "🐧",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 1500
+      },
+      "artPrompt": "portrait of a cute penguin wearing a red scarf and ice skates, round badge background"
+    },
+    {
+      "id": "avatar_ninja",
+      "type": "avatar",
+      "name": "Mini ninja",
+      "rarity": "epic",
+      "image": "assets/avatars/avatar_ninja.webp",
+      "emoji": "👤",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gems": 120
+      },
+      "artPrompt": "portrait of a cute kid ninja with a purple scarf and a star-shaped shuriken, round badge background"
+    },
+    {
+      "id": "avatar_exploradora",
+      "type": "avatar",
+      "name": "Exploradora",
+      "rarity": "epic",
+      "image": "assets/avatars/avatar_exploradora.webp",
+      "emoji": "🧭",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_arenas_6"
+      },
+      "artPrompt": "portrait of an adventurous girl explorer with a safari hat, compass and map with numbers, round badge background"
+    },
+    {
+      "id": "avatar_sabio_buho",
+      "type": "avatar",
+      "name": "Búho sabio",
+      "rarity": "epic",
+      "image": "assets/avatars/avatar_sabio_buho.webp",
+      "emoji": "🦉",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_math_1000"
+      },
+      "artPrompt": "portrait of a wise round owl with graduation cap and glasses, holding a tiny abacus, round badge background"
+    },
+    {
+      "id": "avatar_pirata",
+      "type": "avatar",
+      "name": "Pirata de los números",
+      "rarity": "epic",
+      "image": "assets/avatars/avatar_pirata.webp",
+      "emoji": "🏴‍☠️",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_chests_100"
+      },
+      "artPrompt": "portrait of a friendly kid pirate with an eyepatch shaped like a zero and a treasure map, round badge background"
+    },
+    {
+      "id": "avatar_unicornio",
+      "type": "avatar",
+      "name": "Unicornio estelar",
+      "rarity": "legendary",
+      "image": "assets/avatars/avatar_unicornio.webp",
+      "emoji": "🦄",
+      "unlock": {
+        "type": "chest"
+      },
+      "artPrompt": "portrait of a magical unicorn with a rainbow mane and a horn spiraling with golden numbers, round badge background"
+    },
+    {
+      "id": "avatar_caballero_dorado",
+      "type": "avatar",
+      "name": "Caballero dorado",
+      "rarity": "legendary",
+      "image": "assets/avatars/avatar_caballero_dorado.webp",
+      "emoji": "🤴",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_wins_250"
+      },
+      "artPrompt": "portrait of a heroic kid knight in shining golden armor with a multiplication sign crest, round badge background"
+    },
+    {
+      "id": "frame_madera",
+      "type": "profileFrame",
+      "name": "Marco de madera",
+      "rarity": "common",
+      "css": "linear-gradient(135deg, #a1887f, #6d4c41)",
+      "data": {
+        "glow": null
+      },
+      "unlock": {
+        "type": "default"
+      }
+    },
+    {
+      "id": "frame_plata",
+      "type": "profileFrame",
+      "name": "Marco de plata",
+      "rarity": "special",
+      "css": "linear-gradient(135deg, #eceff1, #90a4ae, #eceff1)",
+      "data": {
+        "glow": "#cfd8dc"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_wins_50"
+      }
+    },
+    {
+      "id": "frame_oro",
+      "type": "profileFrame",
+      "name": "Marco de oro",
+      "rarity": "epic",
+      "css": "linear-gradient(135deg, #fff59d, #fbc02d, #f57f17, #fff59d)",
+      "data": {
+        "glow": "#ffd54f"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_wins_100"
+      }
+    },
+    {
+      "id": "frame_numeros",
+      "type": "profileFrame",
+      "name": "Marco numérico",
+      "rarity": "epic",
+      "css": "repeating-linear-gradient(45deg, #42a5f5 0 8px, #7e57c2 8px 16px)",
+      "data": {
+        "glow": "#7e57c2",
+        "pattern": "×"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_math_500"
+      }
+    },
+    {
+      "id": "frame_escudo",
+      "type": "profileFrame",
+      "name": "Marco del escudo",
+      "rarity": "special",
+      "css": "linear-gradient(135deg, #26a69a, #00695c)",
+      "data": {
+        "glow": "#4db6ac"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_survival_10"
+      }
+    },
+    {
+      "id": "frame_fuego",
+      "type": "profileFrame",
+      "name": "Marco de fuego",
+      "rarity": "epic",
+      "css": "linear-gradient(0deg, #ff6f00, #ff3d00, #ffca28)",
+      "data": {
+        "glow": "#ff6d00",
+        "animated": true
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gems": 80
+      }
+    },
+    {
+      "id": "frame_hielo",
+      "type": "profileFrame",
+      "name": "Marco de hielo",
+      "rarity": "epic",
+      "css": "linear-gradient(135deg, #e1f5fe, #4fc3f7, #0288d1)",
+      "data": {
+        "glow": "#81d4fa",
+        "animated": true
+      },
+      "unlock": {
+        "type": "event",
+        "value": "festival_invierno"
+      }
+    },
+    {
+      "id": "frame_arcoiris",
+      "type": "profileFrame",
+      "name": "Marco arcoíris",
+      "rarity": "legendary",
+      "css": "conic-gradient(#f44336, #ff9800, #ffeb3b, #4caf50, #2196f3, #9c27b0, #f44336)",
+      "data": {
+        "glow": "#ffffff",
+        "animated": true
+      },
+      "unlock": {
+        "type": "level",
+        "value": 25
+      }
+    },
+    {
+      "id": "bg_pradera",
+      "type": "profileBackground",
+      "name": "Pradera",
+      "rarity": "common",
+      "css": "linear-gradient(180deg, #81d4fa 0%, #b2ebf2 55%, #9ccc65 56%, #689f38 100%)",
+      "unlock": {
+        "type": "default"
+      }
+    },
+    {
+      "id": "bg_bosque",
+      "type": "profileBackground",
+      "name": "Bosque mágico",
+      "rarity": "common",
+      "css": "linear-gradient(180deg, #1b5e20, #43a047 60%, #a5d6a7)",
+      "unlock": {
+        "type": "arena",
+        "value": "bosque_encantado"
+      }
+    },
+    {
+      "id": "bg_atardecer",
+      "type": "profileBackground",
+      "name": "Atardecer volcánico",
+      "rarity": "special",
+      "css": "linear-gradient(180deg, #4a148c, #e65100 60%, #ffca28)",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 1200
+      }
+    },
+    {
+      "id": "bg_aurora",
+      "type": "profileBackground",
+      "name": "Aurora polar",
+      "rarity": "epic",
+      "css": "linear-gradient(160deg, #0d47a1, #00bfa5 45%, #7c4dff 80%, #1a237e)",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_arenas_4"
+      }
+    },
+    {
+      "id": "bg_neon",
+      "type": "profileBackground",
+      "name": "Ciudad de neón",
+      "rarity": "special",
+      "css": "linear-gradient(180deg, #120136, #035aa6 60%, #40bad5)",
+      "unlock": {
+        "type": "level",
+        "value": 12
+      }
+    },
+    {
+      "id": "bg_desierto",
+      "type": "profileBackground",
+      "name": "Desierto dorado",
+      "rarity": "special",
+      "css": "linear-gradient(180deg, #ffe082, #ffb300 60%, #e65100)",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 1200
+      }
+    },
+    {
+      "id": "bg_galaxia",
+      "type": "profileBackground",
+      "name": "Galaxia",
+      "rarity": "legendary",
+      "css": "radial-gradient(circle at 30% 30%, #7e57c2, #311b92 40%, #000033 80%)",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_streak_50"
+      }
+    },
+    {
+      "id": "bg_nubes",
+      "type": "profileBackground",
+      "name": "Nubes celestiales",
+      "rarity": "epic",
+      "css": "linear-gradient(180deg, #e3f2fd, #90caf9 50%, #ffe082)",
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_celestial"
+      }
+    },
+    {
+      "id": "tower_aprendices",
+      "type": "towerSkin",
+      "name": "Torres de Reino de los Aprendices",
+      "rarity": "common",
+      "image": "assets/towers/tower_aprendices_king.webp",
+      "images": {
+        "king": "assets/towers/tower_aprendices_king.webp",
+        "princess": "assets/towers/tower_aprendices_princess.webp"
+      },
+      "data": {
+        "arena": "reino_aprendices",
+        "color": "#4caf50"
+      },
+      "unlock": {
+        "type": "default"
+      },
+      "artPrompt": "a cute stone castle tower with a blue cone roof, wooden balcony, green flag with a multiplication sign, ivy on the walls"
+    },
+    {
+      "id": "tower_bosque",
+      "type": "towerSkin",
+      "name": "Torres de Bosque Encantado",
+      "rarity": "common",
+      "image": "assets/towers/tower_bosque_king.webp",
+      "images": {
+        "king": "assets/towers/tower_bosque_king.webp",
+        "princess": "assets/towers/tower_bosque_princess.webp"
+      },
+      "data": {
+        "arena": "bosque_encantado",
+        "color": "#2e7d32"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "bosque_encantado"
+      },
+      "artPrompt": "a tower grown from a living tree trunk with a mushroom cap roof, round windows, hanging lanterns and leafy vines"
+    },
+    {
+      "id": "tower_volcan",
+      "type": "towerSkin",
+      "name": "Torres de Volcán de los Dragones",
+      "rarity": "special",
+      "image": "assets/towers/tower_volcan_king.webp",
+      "images": {
+        "king": "assets/towers/tower_volcan_king.webp",
+        "princess": "assets/towers/tower_volcan_princess.webp"
+      },
+      "data": {
+        "arena": "volcan_dragones",
+        "color": "#e64a19"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "volcan_dragones"
+      },
+      "artPrompt": "a tower of black obsidian with glowing lava cracks, a dragon skull-shaped roof made of red rock, little flames on top"
+    },
+    {
+      "id": "tower_hielo",
+      "type": "towerSkin",
+      "name": "Torres de Reino de Hielo",
+      "rarity": "special",
+      "image": "assets/towers/tower_hielo_king.webp",
+      "images": {
+        "king": "assets/towers/tower_hielo_king.webp",
+        "princess": "assets/towers/tower_hielo_princess.webp"
+      },
+      "data": {
+        "arena": "reino_hielo",
+        "color": "#0288d1"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_hielo"
+      },
+      "artPrompt": "a tower carved from translucent blue ice with snowflake windows, a pointed icicle roof and frost sparkles"
+    },
+    {
+      "id": "tower_robots",
+      "type": "towerSkin",
+      "name": "Torres de Ciudad de los Robots",
+      "rarity": "epic",
+      "image": "assets/towers/tower_robots_king.webp",
+      "images": {
+        "king": "assets/towers/tower_robots_king.webp",
+        "princess": "assets/towers/tower_robots_princess.webp"
+      },
+      "data": {
+        "arena": "ciudad_robots",
+        "color": "#455a64"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_robots"
+      },
+      "artPrompt": "a metallic sci-fi tower with a radar dish roof, blinking lights, cyan neon stripes and a gear emblem"
+    },
+    {
+      "id": "tower_templo",
+      "type": "towerSkin",
+      "name": "Torres de Templo de las Matemáticas",
+      "rarity": "epic",
+      "image": "assets/towers/tower_templo_king.webp",
+      "images": {
+        "king": "assets/towers/tower_templo_king.webp",
+        "princess": "assets/towers/tower_templo_princess.webp"
+      },
+      "data": {
+        "arena": "templo_matematicas",
+        "color": "#ffb300"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "templo_matematicas"
+      },
+      "artPrompt": "a sandstone obelisk tower with a golden pyramid cap, turquoise hieroglyph numbers and a sun disc emblem"
+    },
+    {
+      "id": "tower_sombras",
+      "type": "towerSkin",
+      "name": "Torres de Reino de las Sombras",
+      "rarity": "legendary",
+      "image": "assets/towers/tower_sombras_king.webp",
+      "images": {
+        "king": "assets/towers/tower_sombras_king.webp",
+        "princess": "assets/towers/tower_sombras_princess.webp"
+      },
+      "data": {
+        "arena": "reino_sombras",
+        "color": "#512da8"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_sombras"
+      },
+      "artPrompt": "a crooked purple stone tower with a witch-hat roof, glowing violet windows, a crescent moon weathervane and little bats"
+    },
+    {
+      "id": "tower_celestial",
+      "type": "towerSkin",
+      "name": "Torres de Ciudad Celestial",
+      "rarity": "legendary",
+      "image": "assets/towers/tower_celestial_king.webp",
+      "images": {
+        "king": "assets/towers/tower_celestial_king.webp",
+        "princess": "assets/towers/tower_celestial_princess.webp"
+      },
+      "data": {
+        "arena": "ciudad_celestial",
+        "color": "#1e88e5"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_celestial"
+      },
+      "artPrompt": "a white marble tower with a golden dome roof, small feathered wings on the sides, a glowing star on top"
+    },
+    {
+      "id": "tower_dorada",
+      "type": "towerSkin",
+      "name": "Torres doradas del campeón",
+      "rarity": "mythic",
+      "image": "assets/towers/tower_dorada_king.webp",
+      "images": {
+        "king": "assets/towers/tower_dorada_king.webp",
+        "princess": "assets/towers/tower_dorada_princess.webp"
+      },
+      "data": {
+        "color": "#ffd54f"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_all_bosses"
+      },
+      "artPrompt": "a dazzling solid gold castle tower with diamond-studded battlements, a crown on top, golden multiplication sign banners, sparkling"
+    },
+    {
+      "id": "bf_aprendices",
+      "type": "battlefield",
+      "name": "Campo: Reino de los Aprendices",
+      "rarity": "common",
+      "image": "assets/arenas/reino_aprendices_field.webp",
+      "data": {
+        "arena": "reino_aprendices"
+      },
+      "unlock": {
+        "type": "default"
+      }
+    },
+    {
+      "id": "bf_bosque",
+      "type": "battlefield",
+      "name": "Campo: Bosque Encantado",
+      "rarity": "common",
+      "image": "assets/arenas/bosque_encantado_field.webp",
+      "data": {
+        "arena": "bosque_encantado"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "bosque_encantado"
+      }
+    },
+    {
+      "id": "bf_volcan",
+      "type": "battlefield",
+      "name": "Campo: Volcán de los Dragones",
+      "rarity": "special",
+      "image": "assets/arenas/volcan_dragones_field.webp",
+      "data": {
+        "arena": "volcan_dragones"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "volcan_dragones"
+      }
+    },
+    {
+      "id": "bf_hielo",
+      "type": "battlefield",
+      "name": "Campo: Reino de Hielo",
+      "rarity": "special",
+      "image": "assets/arenas/reino_hielo_field.webp",
+      "data": {
+        "arena": "reino_hielo"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_hielo"
+      }
+    },
+    {
+      "id": "bf_robots",
+      "type": "battlefield",
+      "name": "Campo: Ciudad de los Robots",
+      "rarity": "special",
+      "image": "assets/arenas/ciudad_robots_field.webp",
+      "data": {
+        "arena": "ciudad_robots"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_robots"
+      }
+    },
+    {
+      "id": "bf_templo",
+      "type": "battlefield",
+      "name": "Campo: Templo de las Matemáticas",
+      "rarity": "epic",
+      "image": "assets/arenas/templo_matematicas_field.webp",
+      "data": {
+        "arena": "templo_matematicas"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "templo_matematicas"
+      }
+    },
+    {
+      "id": "bf_sombras",
+      "type": "battlefield",
+      "name": "Campo: Reino de las Sombras",
+      "rarity": "epic",
+      "image": "assets/arenas/reino_sombras_field.webp",
+      "data": {
+        "arena": "reino_sombras"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "reino_sombras"
+      }
+    },
+    {
+      "id": "bf_celestial",
+      "type": "battlefield",
+      "name": "Campo: Ciudad Celestial",
+      "rarity": "epic",
+      "image": "assets/arenas/ciudad_celestial_field.webp",
+      "data": {
+        "arena": "ciudad_celestial"
+      },
+      "unlock": {
+        "type": "arena",
+        "value": "ciudad_celestial"
+      }
+    },
+    {
+      "id": "cardframe_clasico",
+      "type": "cardFrame",
+      "name": "Marco clásico",
+      "rarity": "common",
+      "css": "linear-gradient(135deg, #90a4ae, #546e7a)",
+      "data": {
+        "border": 4
+      },
+      "unlock": {
+        "type": "default"
+      }
+    },
+    {
+      "id": "cardframe_bosque",
+      "type": "cardFrame",
+      "name": "Marco de hojas",
+      "rarity": "special",
+      "css": "linear-gradient(135deg, #aed581, #33691e)",
+      "data": {
+        "border": 5,
+        "ornament": "🍃"
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 2000
+      }
+    },
+    {
+      "id": "cardframe_cristal",
+      "type": "cardFrame",
+      "name": "Marco de cristal",
+      "rarity": "epic",
+      "css": "linear-gradient(135deg, #e1f5fe, #4fc3f7, #e1f5fe)",
+      "data": {
+        "border": 5,
+        "shine": true
+      },
+      "unlock": {
+        "type": "chest"
+      }
+    },
+    {
+      "id": "cardframe_neon",
+      "type": "cardFrame",
+      "name": "Marco de neón",
+      "rarity": "epic",
+      "css": "linear-gradient(135deg, #00e5ff, #d500f9)",
+      "data": {
+        "border": 5,
+        "glow": "#00e5ff"
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gems": 100
+      }
+    },
+    {
+      "id": "cardframe_legendario",
+      "type": "cardFrame",
+      "name": "Marco legendario",
+      "rarity": "legendary",
+      "css": "linear-gradient(135deg, #fff176, #ff9800, #fff176)",
+      "data": {
+        "border": 6,
+        "glow": "#ffd54f",
+        "shine": true
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_first_legendary"
+      }
+    },
+    {
+      "id": "cardframe_mitico",
+      "type": "cardFrame",
+      "name": "Marco mítico",
+      "rarity": "mythic",
+      "css": "conic-gradient(from 0deg, #ff4081, #7c4dff, #00e5ff, #69f0ae, #ffd740, #ff4081)",
+      "data": {
+        "border": 6,
+        "glow": "#e040fb",
+        "animated": true
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_first_mythic"
+      }
+    },
+    {
+      "id": "emote_bien_jugado",
+      "type": "emote",
+      "name": "¡Bien jugado!",
+      "rarity": "common",
+      "emoji": "👏",
+      "text": "¡Bien jugado!",
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_bien_jugado.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_hola",
+      "type": "emote",
+      "name": "¡Hola!",
+      "rarity": "common",
+      "emoji": "👋",
+      "text": "¡Hola!",
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_hola.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_jaja",
+      "type": "emote",
+      "name": "¡Ja, ja!",
+      "rarity": "common",
+      "emoji": "😄",
+      "text": "¡Ja, ja, ja!",
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_jaja.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_7x8",
+      "type": "emote",
+      "name": "7 × 8 = 56",
+      "rarity": "common",
+      "emoji": "🧠",
+      "text": "¡7 × 8 = 56!",
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_7x8.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_uy",
+      "type": "emote",
+      "name": "¡Uy!",
+      "rarity": "common",
+      "emoji": "😮",
+      "text": "¡Uy, por poco!",
+      "unlock": {
+        "type": "level",
+        "value": 2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_uy.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_gracias",
+      "type": "emote",
+      "name": "¡Gracias!",
+      "rarity": "common",
+      "emoji": "🙏",
+      "text": "¡Gracias!",
+      "unlock": {
+        "type": "level",
+        "value": 4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_gracias.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_9x9",
+      "type": "emote",
+      "name": "9 × 9 = 81",
+      "rarity": "special",
+      "emoji": "🤓",
+      "text": "¡9 × 9 = 81!",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gold": 800
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_9x9.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_fuego",
+      "type": "emote",
+      "name": "¡Estoy que ardo!",
+      "rarity": "special",
+      "emoji": "🔥",
+      "text": "¡Estoy que ardo!",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_streak_20"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_fuego.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_rayo",
+      "type": "emote",
+      "name": "¡Rapidísimo!",
+      "rarity": "special",
+      "emoji": "⚡",
+      "text": "¡Rapidísimo!",
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_challenges_20"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_rayo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_corona",
+      "type": "emote",
+      "name": "¡Soy el rey!",
+      "rarity": "epic",
+      "emoji": "👑",
+      "text": "¡Soy el rey de las tablas!",
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gems": 60
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_corona.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_copo",
+      "type": "emote",
+      "name": "¡Felices fiestas!",
+      "rarity": "epic",
+      "emoji": "☃️",
+      "text": "¡Felices fiestas!",
+      "unlock": {
+        "type": "event",
+        "value": "festival_invierno"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_copo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "emote_confeti",
+      "type": "emote",
+      "name": "¡A celebrar!",
+      "rarity": "epic",
+      "emoji": "🎉",
+      "text": "¡A celebrar!",
+      "unlock": {
+        "type": "event",
+        "value": "carnaval_numerico"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/emote_confeti.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "victory_estrellas",
+      "type": "victoryEffect",
+      "name": "Lluvia de estrellas",
+      "rarity": "common",
+      "emoji": "⭐",
+      "data": {
+        "particles": [
+          "#ffd54f",
+          "#fff59d",
+          "#ffffff"
+        ],
+        "shape": "star",
+        "count": 40,
+        "duration": 2.5
+      },
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_estrellas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ]
+    },
+    {
+      "id": "victory_confeti",
+      "type": "victoryEffect",
+      "name": "Confeti",
+      "rarity": "special",
+      "emoji": "🎊",
+      "data": {
+        "particles": [
+          "#f44336",
+          "#2196f3",
+          "#4caf50",
+          "#ffeb3b",
+          "#e91e63"
+        ],
+        "shape": "rect",
+        "count": 80,
+        "duration": 3
+      },
+      "unlock": {
+        "type": "level",
+        "value": 6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_confeti_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ]
+    },
+    {
+      "id": "victory_numeros",
+      "type": "victoryEffect",
+      "name": "Explosión de números",
+      "rarity": "legendary",
+      "emoji": "🔢",
+      "data": {
+        "particles": [
+          "#7e57c2",
+          "#42a5f5",
+          "#ffd54f"
+        ],
+        "shape": "digits",
+        "count": 60,
+        "duration": 3
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_math_5000"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_numeros_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ]
+    },
+    {
+      "id": "victory_coronas",
+      "type": "victoryEffect",
+      "name": "Coronas brillantes",
+      "rarity": "epic",
+      "emoji": "👑",
+      "data": {
+        "particles": [
+          "#ffd54f",
+          "#ffb300"
+        ],
+        "shape": "crown",
+        "count": 30,
+        "duration": 3
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_three_crowns_25"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_coronas_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ]
+    },
+    {
+      "id": "victory_copos",
+      "type": "victoryEffect",
+      "name": "Nevada mágica",
+      "rarity": "epic",
+      "emoji": "❄️",
+      "data": {
+        "particles": [
+          "#e1f5fe",
+          "#81d4fa",
+          "#ffffff"
+        ],
+        "shape": "snowflake",
+        "count": 60,
+        "duration": 3
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "price": {
+        "gems": 90
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/victory_effects/victory_copos_hero.webp",
+          "size": "512x512",
+          "transparent": true,
+          "role": "hero"
+        }
+      ]
+    },
+    {
+      "id": "celebration_salto",
+      "type": "celebration",
+      "name": "Salto de alegría",
+      "rarity": "common",
+      "emoji": "🙌",
+      "data": {
+        "animation": "jump",
+        "sound": "victory"
+      },
+      "unlock": {
+        "type": "default"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_salto_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_salto_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "celebration_fuegos",
+      "type": "celebration",
+      "name": "Fuegos artificiales",
+      "rarity": "special",
+      "emoji": "🎆",
+      "data": {
+        "animation": "fireworks",
+        "sound": "explosion",
+        "colors": [
+          "#ff5252",
+          "#ffd740",
+          "#40c4ff"
+        ]
+      },
+      "unlock": {
+        "type": "level",
+        "value": 8
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fuegos_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_fuegos_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "celebration_estrellas",
+      "type": "celebration",
+      "name": "Baile de estrellas",
+      "rarity": "epic",
+      "emoji": "🌟",
+      "data": {
+        "animation": "starDance",
+        "sound": "rareReveal"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_celestial"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_estrellas_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_estrellas_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "celebration_arcoiris",
+      "type": "celebration",
+      "name": "Arcoíris triunfal",
+      "rarity": "legendary",
+      "emoji": "🌈",
+      "data": {
+        "animation": "rainbow",
+        "sound": "levelUp"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_level_30"
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/celebration_arcoiris_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/celebration_arcoiris_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ]
+    },
+    {
+      "id": "title_aprendiz",
+      "type": "title",
+      "name": "Aprendiz de las Tablas",
+      "rarity": "common",
+      "data": {
+        "text": "Aprendiz de las Tablas"
+      },
+      "unlock": {
+        "type": "default"
+      }
+    },
+    {
+      "id": "title_domador_dragones",
+      "type": "title",
+      "name": "Domador de Dragones",
+      "rarity": "special",
+      "data": {
+        "text": "Domador de Dragones"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_boss_volcan"
+      }
+    },
+    {
+      "id": "title_maestro_7",
+      "type": "title",
+      "name": "Maestro de la tabla del 7",
+      "rarity": "epic",
+      "data": {
+        "text": "Maestro de la tabla del 7"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_master_7"
+      }
+    },
+    {
+      "id": "title_maestro_9",
+      "type": "title",
+      "name": "Maestro de la tabla del 9",
+      "rarity": "epic",
+      "data": {
+        "text": "Maestro de la tabla del 9"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_master_9"
+      }
+    },
+    {
+      "id": "title_coleccionista",
+      "type": "title",
+      "name": "Gran Coleccionista",
+      "rarity": "legendary",
+      "data": {
+        "text": "Gran Coleccionista"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_collection_full"
+      }
+    },
+    {
+      "id": "title_gran_matematico",
+      "type": "title",
+      "name": "Gran Matemático Real",
+      "rarity": "mythic",
+      "data": {
+        "text": "Gran Matemático Real"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_master_all"
+      }
+    },
+    {
+      "id": "title_leyenda_celestial",
+      "type": "title",
+      "name": "Leyenda Celestial",
+      "rarity": "legendary",
+      "data": {
+        "text": "Leyenda Celestial"
+      },
+      "unlock": {
+        "type": "achievement",
+        "value": "ach_arenas_8"
+      }
+    },
+    {
+      "id": "title_campeon_invierno",
+      "type": "title",
+      "name": "Campeón del Invierno",
+      "rarity": "epic",
+      "data": {
+        "text": "Campeón del Invierno"
+      },
+      "unlock": {
+        "type": "event",
+        "value": "festival_invierno"
+      }
+    }
+  ]
+}

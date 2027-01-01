@@ -1,0 +1,568 @@
+{
+  "version": "3.9.0",
+  "category": "duo",
+  "_doc": "Cosméticos EXCLUSIVOS del Camino 2 vs 2 (design/two_v_two/SPEC.md §8.1): 14 con arte original nuevo generado con Higgsfield (design/two_v_two/art_spec.json) y 3 títulos. unlock duoRoad; unlock.value = copas 2 vs 2 del paso de content/two_v_two.json que lo concede. Nunca en cofres ni en la tienda. Tema: equipo y amistad (azul y verde).",
+  "cosmetics": [
+    {
+      "id": "duo_avatar_companeros",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Compañeros de equipo",
+      "description": "Dos aventureros hombro con hombro, uno de azul y otro de verde. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "special",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 300
+      },
+      "exclusive": true,
+      "emoji": "👫",
+      "image": "assets/cosmetics/avatars/duo_avatar_companeros.webp",
+      "data": {
+        "accent": "#1e88e5"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/duo_avatar_companeros.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_emote_choca",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Choca esos cinco!",
+      "description": "Dos manos, una azul y otra verde, chocan con un destello. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "special",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 500
+      },
+      "exclusive": true,
+      "emoji": "🙌",
+      "emoteCategory": "alegria",
+      "text": "¡Choca!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/duo_emote_choca.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_title_buen_companero",
+      "type": "title",
+      "category": "title",
+      "name": "Buen compañero",
+      "description": "Llegaste a 700 copas 2 vs 2. ¡Exclusivo!",
+      "rarity": "special",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 700
+      },
+      "exclusive": true,
+      "data": {
+        "text": "Buen compañero",
+        "badge": "🤝",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#bbdefb",
+            "#2e7d32"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_frame_lazo",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Lazo de amistad",
+      "description": "Dos cintas, azul y verde, trenzadas y atadas con un lazo. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 1000
+      },
+      "exclusive": true,
+      "css": "conic-gradient(#1e88e5,#2ecc71,#1e88e5)",
+      "data": {
+        "glow": "#a5d6a7",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/duo_frame_lazo.webp"
+      },
+      "animated": true,
+      "animation": {
+        "type": "particles",
+        "particle": "fx_sparkle",
+        "count": 8,
+        "glowPulse": true
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/duo_frame_lazo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_emote_te_cubro",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Yo te cubro!",
+      "description": "Un caballerito protege con su escudo a su amigo mago. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "special",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 1200
+      },
+      "exclusive": true,
+      "emoji": "🛡️",
+      "emoteCategory": "competitivas",
+      "text": "¡Yo te cubro!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/duo_emote_te_cubro.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_avatar_gemelos",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Dragones gemelos",
+      "description": "Dos dragoncitos, uno azul y otro verde, abrazados. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 1600
+      },
+      "exclusive": true,
+      "emoji": "🐲",
+      "image": "assets/cosmetics/avatars/duo_avatar_gemelos.webp",
+      "data": {
+        "accent": "#2ecc71"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/duo_avatar_gemelos.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_tower_gemelas",
+      "type": "towerSkin",
+      "category": "towerSkin",
+      "name": "Torres Gemelas de la Amistad",
+      "description": "Torres de piedra clara con dos banderas cruzadas, azul y verde, y farolillos. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 2000
+      },
+      "exclusive": true,
+      "image": "assets/towers/duo_tower_gemelas_king.webp",
+      "images": {
+        "king": "assets/towers/duo_tower_gemelas_king.webp",
+        "princess": "assets/towers/duo_tower_gemelas_princess.webp"
+      },
+      "data": {
+        "color": "#2ecc71"
+      },
+      "animated": true,
+      "battleFx": {
+        "particle": "fx_spark",
+        "anchor": "top",
+        "rate": 0.5
+      },
+      "art": [
+        {
+          "path": "assets/towers/duo_tower_gemelas_king.webp",
+          "size": "384x384",
+          "transparent": true
+        },
+        {
+          "path": "assets/towers/duo_tower_gemelas_princess.webp",
+          "size": "384x384",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_emote_buen_equipo",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Qué buen equipo!",
+      "description": "Dos amigos saltan y chocan los puños entre confeti. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 2400
+      },
+      "exclusive": true,
+      "emoji": "🎉",
+      "emoteCategory": "alegria",
+      "text": "¡Buen equipo!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/duo_emote_buen_equipo.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_title_duo_dinamico",
+      "type": "title",
+      "category": "title",
+      "name": "Dúo dinámico",
+      "description": "Llegaste a 2.800 copas 2 vs 2. ¡Exclusivo!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 2800
+      },
+      "exclusive": true,
+      "data": {
+        "text": "Dúo dinámico",
+        "badge": "⚡",
+        "ribbon": {
+          "style": "ribbon-epic",
+          "colors": [
+            "#bbdefb",
+            "#1b5e20"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_cardframe_alianza",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de la Alianza",
+      "description": "Mitad de metal azul y mitad de metal verde, unidas por dos manos doradas. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 3000
+      },
+      "exclusive": true,
+      "css": "linear-gradient(135deg,#1e88e5,#2ecc71)",
+      "data": {
+        "glow": "#81c784",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/duo_cardframe_alianza.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/duo_cardframe_alianza.webp",
+          "size": "640x880",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_avatar_capitanes",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Capitanes del dúo",
+      "description": "Una capitana y un capitán espalda con espalda, con brazaletes dorados. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 3400
+      },
+      "exclusive": true,
+      "emoji": "💪",
+      "image": "assets/cosmetics/avatars/duo_avatar_capitanes.webp",
+      "data": {
+        "accent": "#f9a825"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/duo_avatar_capitanes.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_emote_ahora",
+      "type": "emote",
+      "category": "emote",
+      "name": "¡Ahora, juntos!",
+      "description": "Dos amigos señalan hacia delante a la vez, con un rayo. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "epic",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 3800
+      },
+      "exclusive": true,
+      "emoji": "⚡",
+      "emoteCategory": "competitivas",
+      "text": "¡Ahora!",
+      "animated": true,
+      "animation": {
+        "in": "pop",
+        "idle": "wobble",
+        "durationMs": 2600
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/emotes/duo_emote_ahora.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_bg_campamento",
+      "type": "profileBackground",
+      "category": "profileBackground",
+      "name": "Campamento de los Amigos",
+      "description": "Dos tiendas, una hoguera y farolillos al atardecer. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "legendary",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 4000
+      },
+      "exclusive": true,
+      "image": "assets/cosmetics/backgrounds/duo_bg_campamento.webp",
+      "css": "linear-gradient(180deg,#283593,#ff8a65)",
+      "data": {
+        "accent": "#ffb74d"
+      },
+      "animated": true,
+      "animation": {
+        "type": "ambientParticles",
+        "particle": "fx_ember",
+        "count": 8
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/backgrounds/duo_bg_campamento.webp",
+          "size": "1280x720",
+          "transparent": false
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_frame_alianza_dorada",
+      "type": "profileFrame",
+      "category": "profileFrame",
+      "name": "Alianza Dorada",
+      "description": "Dos alas doradas con dos coronas gemelas, laureles y gemas azul y verde. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "legendary",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 4400
+      },
+      "exclusive": true,
+      "css": "conic-gradient(#ffd54f,#1e88e5,#ffd54f,#2ecc71,#ffd54f)",
+      "data": {
+        "glow": "#ffe082",
+        "animated": true,
+        "overlay": "assets/cosmetics/frames/duo_frame_alianza_dorada.webp"
+      },
+      "animated": true,
+      "animation": {
+        "type": "particles",
+        "particle": "fx_sparkle",
+        "count": 8,
+        "glowPulse": true
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/frames/duo_frame_alianza_dorada.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_avatar_leyendas",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Dúo legendario",
+      "description": "Dos héroes de armadura dorada sostienen juntos un trofeo de dos asas. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "legendary",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 4800
+      },
+      "exclusive": true,
+      "emoji": "🏆",
+      "image": "assets/cosmetics/avatars/duo_avatar_leyendas.webp",
+      "data": {
+        "accent": "#ffd54f"
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/duo_avatar_leyendas.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_celebration_salto",
+      "type": "celebration",
+      "category": "celebration",
+      "name": "Salto de la amistad",
+      "description": "Dos amigos cogen impulso y saltan chocando los cinco entre confeti. ¡Exclusivo del Camino 2 vs 2!",
+      "rarity": "legendary",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 5000
+      },
+      "exclusive": true,
+      "emoji": "🙌",
+      "data": {
+        "animation": "duo_celebration_salto",
+        "scene": true,
+        "durationMs": 4200,
+        "uses": [
+          "fx_confetti"
+        ],
+        "sound": "victory"
+      },
+      "animated": true,
+      "animation": {
+        "durationMs": 4200,
+        "stage": "results",
+        "steps": [
+          "Entra desde la izquierda (pose A).",
+          "Alterna A/B 3 veces cada 400 ms.",
+          "Termina en B con fx_confetti."
+        ]
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/celebrations/duo_celebration_salto_a.webp",
+          "size": "512x512",
+          "transparent": true
+        },
+        {
+          "path": "assets/cosmetics/celebrations/duo_celebration_salto_b.webp",
+          "size": "512x512",
+          "transparent": true
+        }
+      ],
+      "image": "assets/cosmetics/celebrations/duo_celebration_salto_b.webp",
+      "since": "3.9.0"
+    },
+    {
+      "id": "duo_title_duo_legendario",
+      "type": "title",
+      "category": "title",
+      "name": "Dúo legendario",
+      "description": "Llegaste a 5.000 copas 2 vs 2. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "duoRoad",
+      "unlock": {
+        "type": "duoRoad",
+        "value": 5000
+      },
+      "exclusive": true,
+      "data": {
+        "text": "Dúo legendario",
+        "badge": "👑",
+        "ribbon": {
+          "style": "ribbon-legendary",
+          "colors": [
+            "#ffe082",
+            "#1565c0"
+          ],
+          "shine": true
+        }
+      },
+      "animated": false,
+      "art": [],
+      "since": "3.9.0"
+    }
+  ]
+}

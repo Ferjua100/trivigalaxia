@@ -1,0 +1,138 @@
+/* Tropa de torre (src/ui/screens/towerTroops.js) + accesos desde Inicio, Mazos y Perfil + combate/resultados. */
+.tt-page { max-width: 1100px; }
+.tt-to-decks { flex: 0 0 auto; }
+
+/* Cabecera: tus torres ahora */
+.tt-hero { position: relative; display: flex; align-items: center; gap: 18px; overflow: hidden;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tc) 45%, var(--panel)) 0%, var(--panel) 70%); }
+.tt-hero-art { position: relative; flex: 0 0 auto; }
+.tt-hero-img { width: 112px; height: 112px; border-radius: 22px; overflow: hidden; border: 4px solid rgba(255,255,255,.85); box-shadow: var(--shadow-s); font-size: 22px; }
+.tt-hero-img img { width: 100%; height: 100%; object-fit: cover; }
+.tt-hero-lvl { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; font: 400 18px var(--font-display);
+  padding: 2px 12px; border-radius: 999px; background: var(--blue-dark); border: 2px solid #fff; box-shadow: var(--shadow-s); }
+.tt-hero-text { min-width: 0; flex: 1; }
+.tt-hero-kicker { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+.tt-hero-name { margin: 2px 0 6px; font-size: clamp(24px, 3.4vw, 34px); }
+.tt-hero-towers { display: inline-flex; align-items: center; gap: 8px; font: 400 clamp(18px, 2.4vw, 24px) var(--font-display); color: var(--gold);
+  padding: 4px 14px; border-radius: 999px; background: rgba(0,0,0,.28); }
+.tt-hero-help { margin: 8px 0 0; color: var(--text-dim); font-size: 15px; line-height: 1.3; }
+.tt-hero-action { position: relative; z-index: 1; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tt-hero-action .btn { min-width: 190px; }
+.tt-hero-action-note { font-size: 13px; color: var(--text-dim); text-align: center; }
+
+
+/* Lista de tropas */
+.tt-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .tt-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+.tt-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; min-width: 0; cursor: pointer;
+  border-radius: var(--radius); border: 3px solid rgba(255,255,255,.18); color: var(--text); font: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 40%, var(--bg-2)), var(--bg-1)); box-shadow: var(--shadow-s);
+  transition: transform .15s var(--ease-pop), border-color .15s; animation: pop-in .4s var(--ease-pop) both; }
+.tt-card:hover { transform: translateY(-3px); }
+.tt-card:active { transform: translateY(2px); }
+.tt-card.is-focus { border-color: #fff; }
+.tt-card.is-selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,204,51,.35), var(--shadow-s); }
+.tt-card.is-locked .tt-card-img { filter: grayscale(1) brightness(.55); }
+.tt-card-img { width: 100%; max-width: 120px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; font-size: 18px; }
+.tt-card-img img { width: 100%; height: 100%; object-fit: cover; }
+.tt-card-lvl { position: absolute; top: 6px; left: 6px; font: 400 15px var(--font-display); padding: 1px 9px; border-radius: 999px; background: var(--blue-dark); border: 2px solid #fff; }
+.tt-card-lock { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; }
+.tt-card-sel { font-size: 12px; color: var(--gold); white-space: nowrap; }
+.tt-card-name { font: 400 16px var(--font-display); text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+.tt-card-role, .tt-card-unlock { font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.15; }
+.tt-card-unlock { color: #ffd0a0; }
+
+/* Ficha de la tropa elegida en la lista */
+.tt-detail { display: flex; flex-direction: column; gap: 12px; border-color: color-mix(in srgb, var(--tc) 60%, var(--panel-border)); }
+.tt-detail-top { display: flex; gap: 16px; align-items: flex-start; }
+.tt-detail-img { width: 120px; height: 120px; border-radius: 18px; overflow: hidden; font-size: 24px; border: 3px solid rgba(255,255,255,.6); flex: 0 0 auto; }
+.tt-detail-img img { width: 100%; height: 100%; object-fit: cover; }
+.tt-detail.is-locked .tt-detail-img { filter: grayscale(1) brightness(.6); }
+.tt-detail-head { min-width: 0; flex: 1; }
+.tt-detail-name { margin: 0 0 6px; font-size: clamp(22px, 3vw, 30px); }
+.tt-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.tt-tag { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: rgba(0,0,0,.3); }
+.tt-tag.is-level { background: var(--blue-dark); }
+.tt-tag.is-lock { background: rgba(255,77,94,.35); }
+.tt-detail-desc { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
+.tt-special { font-size: 15px; line-height: 1.3; padding: 8px 12px; border-radius: var(--radius-s); background: rgba(255,204,51,.12); border: 2px solid rgba(255,204,51,.35); }
+.tt-special b { color: var(--gold); font-weight: 900; }
+.tt-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.tt-stat { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 8px 10px;
+  border-radius: var(--radius-s); background: rgba(0,0,0,.22); min-width: 0; }
+.tt-stat-icon { grid-row: 1 / span 3; grid-column: 1; font-size: 22px; text-align: center; }
+.tt-stat-label, .tt-stat-vals, .tt-stat-cmp { grid-column: 2; min-width: 0; }
+.tt-stat-vals { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.tt-stat-label { font-size: 13px; color: var(--text-dim); }
+.tt-stat-val { font: 400 20px var(--font-display); }
+.tt-stat-next { font: 400 16px var(--font-display); color: var(--gem); }
+.tt-stat-cmp { font-size: 12px; line-height: 1.2; color: var(--text-dim); overflow-wrap: anywhere; }
+.tt-stat-cmp.is-better { color: var(--gem); } .tt-stat-cmp.is-worse { color: #ff9aa5; }
+.tt-next-hint { font-size: 13px; color: var(--text-dim); }
+.tt-warn { font-size: 15px; padding: 8px 12px; border-radius: var(--radius-s); background: rgba(255,77,94,.18); border: 2px solid rgba(255,77,94,.45); }
+.tt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tt-actions .btn { min-width: 190px; }
+.tt-upgrade.is-capped { background: #5b6170; color: #e3e6ee; box-shadow: none; border-color: #444a57; cursor: not-allowed; filter: none; }
+.tt-upgrade-coin { margin-left: 6px; }
+.tt-using, .tt-max { font: 400 18px var(--font-display); padding: 8px 14px; border-radius: 999px; background: rgba(63,209,107,.2); color: #b9ffcf; }
+.tt-max { background: rgba(255,204,51,.2); color: var(--gold); }
+.tt-cap-note, .tt-locked-note { font-size: 15px; color: var(--text-dim); flex-basis: 100%; }
+.tt-locked-note { flex-basis: auto; }
+@media (max-width: 640px) {
+  .tt-hero { flex-direction: column; text-align: center; }
+  .tt-hero-action { width: 100%; }
+  .tt-detail-top { flex-direction: column; align-items: center; text-align: center; }
+  .tt-detail-tags { justify-content: center; }
+}
+
+/* ¡Te falta oro! */
+.tt-nogold { text-align: center; }
+.tt-nogold-icon { font-size: 54px; }
+.tt-nogold p { margin: 6px 0; font-size: 17px; }
+
+/* Celebración: ¡Tus torres han subido! */
+.tt-celebrate-castle { position: relative; font-size: 96px; line-height: 1; animation: pop-in .6s var(--ease-pop) both; }
+.tt-celebrate-lvl { position: absolute; right: -14px; bottom: -6px; font: 400 34px var(--font-display); color: #fff; min-width: 52px; height: 52px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: var(--shadow-s); }
+
+/* Inicio: tarjeta de torres junto a ¡JUGAR! */
+  border: 2px solid rgba(255,255,255,.2); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 40%, var(--panel)), var(--panel)); box-shadow: var(--shadow-s); text-align: left; }
+@keyframes ttNewPulse { 50% { transform: scale(1.08); } }
+.tt-card-new { position: absolute; top: 6px; right: 6px; font-size: 12px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: #e65100; color: #fff; z-index: 2; }
+
+/* Mazos: acceso a la tropa de torre */
+.deck-tower-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Perfil */
+.prof-badge.is-tower { grid-column: 1 / -1; cursor: pointer; padding: 8px 14px; min-width: 0; }
+.prof-tower-text { display: flex; flex-direction: column; min-width: 0; }
+.prof-tower-text b { font: 20px var(--font-display); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-tower-img { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; font-size: 9px; }
+.prof-tower-img img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Combate: tropa en la presentación VS · Resultados: tropa del rival */
+.bt-vs-troop { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; font-size: 13px; line-height: 1.25; color: #fff;
+  padding: 2px 10px; border-radius: 12px; background: rgba(0,0,0,.35); max-width: 100%; }
+.bt-vs-troop > * { white-space: nowrap; }
+.bt-vs-troop b { font-weight: 900; color: var(--gold); }
+.bt-vs-troop-img { width: 30px; height: 30px; flex: 0 0 auto; border-radius: 8px; overflow: hidden; font-size: 9px; box-shadow: 0 0 0 2px rgba(255,255,255,.55); }
+.bt-vs-troop-img img { width: 100%; height: 100%; object-fit: cover; }
+.rs-opp-troop { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); max-width: 170px; min-width: 0;
+  padding: 2px 8px 2px 2px; border-radius: 10px; background: rgba(0,0,0,.25); }
+.rs-opp-troop-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; text-align: left; }
+.rs-opp-troop-text b { color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-opp-troop-text small { color: var(--gold); font-size: 11px; white-space: nowrap; }
+.rs-opp-troop-img { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 8px; overflow: hidden; font-size: 8px; }
+.rs-opp-troop-img img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Pantallas bajas (tablet 1024×768, portátil 1366×657): cabecera y tarjetas compactas, para ver la ficha antes. */
+@media (max-height: 820px) and (min-width: 641px) {
+  .tt-hero { gap: 14px; padding-top: 10px; padding-bottom: 12px; }
+  .tt-hero-img { width: 84px; height: 84px; border-radius: 18px; }
+  .tt-hero-lvl { font-size: 16px; bottom: -8px; }
+  .tt-hero-name { margin: 0 0 4px; font-size: clamp(22px, 2.8vw, 28px); }
+  .tt-hero-towers { font-size: 18px; padding: 2px 12px; }
+  .tt-hero-help { margin-top: 4px; font-size: 14px; }
+  .tt-card { padding: 8px 6px 10px; }
+  .tt-card-img { max-width: 84px; }
+}

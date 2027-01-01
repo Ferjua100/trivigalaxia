@@ -1,0 +1,990 @@
+{
+  "version": "1.1.0",
+  "category": "cardFrame",
+  "_doc": "Cosméticos «cardFrame» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "cardframe_dorado",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Dorado",
+      "description": "Oro pulido con remaches brillantes.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#fff59d,#fbc02d,#f57f17,#fff59d)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_dorado.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_dorado.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_diamante",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta de Diamante",
+      "description": "Bordes de diamante que destellan al moverse.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#ffffff,#b3e5fc,#ffffff)",
+      "data": {
+        "glow": "#b3e5fc",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_diamante.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 2.2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_diamante.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_arcoiris",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Arcoíris en Movimiento",
+      "description": "Los siete colores del arcoíris en movimiento.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "conic-gradient(#f44336,#ff9800,#ffeb3b,#4caf50,#2196f3,#9c27b0,#f44336)",
+      "data": {
+        "glow": "#ffffff",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_arcoiris.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "hueShift",
+        "hueSeconds": 5
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_arcoiris.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_dragon",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta del Dragón",
+      "description": "Escamas rojas y garras doradas abrazan tu carta. ¡Mítico!",
+      "rarity": "mythic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#b71c1c,#ff8f00,#b71c1c)",
+      "data": {
+        "glow": "#ff7043",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_dragon.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_dragon.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_electrico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta Eléctrico",
+      "description": "Chispas que recorren el borde. ¡Bzzz!",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#1a237e,#ffee58,#29b6f6)",
+      "data": {
+        "glow": "#ffee58",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_electrico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "sparks",
+        "particle": "fx_spark",
+        "count": 4,
+        "flickerMs": 120
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_electrico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_helado",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Helado",
+      "description": "Escarcha y carámbanos que brillan.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#e1f5fe,#4fc3f7,#0288d1)",
+      "data": {
+        "glow": "#81d4fa",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_helado.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_helado.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_volcanico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Volcánico",
+      "description": "Roca negra con lava que fluye.",
+      "rarity": "epic",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#212121,#ff5722,#212121)",
+      "data": {
+        "glow": "#ff5722",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_volcanico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "flow",
+        "flowSeconds": 4
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_volcanico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 100,
+      "price": {
+        "gems": 100
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_galactico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta Galáctico",
+      "description": "Nebulosas y estrellas en el borde de tu carta.",
+      "rarity": "legendary",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#311b92,#7c4dff,#00b0ff)",
+      "data": {
+        "glow": "#7c4dff",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_galactico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "twinkle",
+        "particle": "fx_star",
+        "count": 5
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_galactico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 175,
+      "price": {
+        "gems": 175
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_real",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta Real",
+      "description": "Terciopelo rojo, armiño y oro.",
+      "rarity": "special",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#b71c1c,#ffd54f,#b71c1c)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_real.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_real.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 55,
+      "price": {
+        "gems": 55
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_magico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Mágico",
+      "description": "Estrellitas mágicas que giran alrededor.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#7b1fa2,#ea80fc,#26c6da)",
+      "data": {
+        "glow": "#ea80fc",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_magico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "orbit",
+        "particle": "fx_sparkle",
+        "count": 4,
+        "orbitSeconds": 6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_magico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_espectral",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Espectral",
+      "description": "Un borde fantasmal que aparece y desaparece.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#e0f2f1,#80cbc4,#b39ddb)",
+      "data": {
+        "glow": "#80cbc4",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_espectral.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "alphaPulse",
+        "min": 0.75,
+        "seconds": 3
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_espectral.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_mecanico",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta Mecánico",
+      "description": "Engranajes y tornillos de latón.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#5d4037,#ffb300,#5d4037)",
+      "data": {
+        "glow": "#ffb300",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_mecanico.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_mecanico.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_esmeralda",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de carta Esmeralda",
+      "description": "Oro y esmeraldas oscuras.",
+      "rarity": "epic",
+      "source": "shop",
+      "css": "linear-gradient(135deg,#004d40,#26a69a,#ffd54f)",
+      "data": {
+        "glow": "#00897b",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_esmeralda.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_esmeralda.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "gemPrice": 100,
+      "price": {
+        "gems": 100
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_celestial",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Celestial",
+      "description": "Alas blancas y nubes doradas.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#fffde7,#ffd54f,#ffffff)",
+      "data": {
+        "glow": "#ffe082",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_celestial.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 2.6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_celestial.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_oscuro",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Oscuro",
+      "description": "Negro y morado, elegante y misterioso.",
+      "rarity": "special",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#1a1a2e,#512da8,#1a1a2e)",
+      "data": {
+        "glow": "#7c4dff",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_oscuro.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_oscuro.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_cristalino",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Prismático",
+      "description": "Cristal que descompone la luz en colores.",
+      "rarity": "epic",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#f3e5f5,#b3e5fc,#fff9c4)",
+      "data": {
+        "glow": "#e1bee7",
+        "animated": true,
+        "shine": true,
+        "overlay": "assets/cosmetics/card_frames/cardframe_cristalino.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "shimmer",
+        "sweepSeconds": 3
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_cristalino.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_legendario_real",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Legendario Real",
+      "description": "Oro macizo con gemas de todos los colores.",
+      "rarity": "legendary",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#fff176,#ff9800,#fff176)",
+      "data": {
+        "glow": "#ffd54f",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_legendario_real.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "glow",
+        "glowPulse": 1.8
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_legendario_real.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_mitico_astral",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco Mítico Astral",
+      "description": "Energía de las estrellas que gira sin parar. ¡Exclusivo!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "css": "conic-gradient(from 0deg,#ff4081,#7c4dff,#00e5ff,#69f0ae,#ffd740,#ff4081)",
+      "data": {
+        "glow": "#e040fb",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_mitico_astral.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "conicRotate+particles",
+        "rotateSeconds": 6,
+        "particle": "fx_star",
+        "count": 6
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_mitico_astral.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 7500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_runas_antiguas",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Runas Antiguas",
+      "description": "Piedra tallada con runas que se iluminan. ¡Exclusivo!",
+      "rarity": "epic",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#263238,#40c4ff,#263238)",
+      "data": {
+        "glow": "#40c4ff",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_runas_antiguas.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "sequence",
+        "notes": "Runas que se encienden una a una (máscara CSS)."
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_runas_antiguas.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 1000
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_energia_cosmica",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Energía Cósmica",
+      "description": "Pura energía del universo. ¡Exclusivo!",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "css": "linear-gradient(135deg,#000033,#00e5ff,#7c4dff)",
+      "data": {
+        "glow": "#00e5ff",
+        "animated": true,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_energia_cosmica.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": true,
+      "animation": {
+        "type": "flow+glow",
+        "flowSeconds": 3,
+        "glowPulse": 1.5
+      },
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_energia_cosmica.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 3500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "cardframe_flores",
+      "type": "cardFrame",
+      "category": "cardFrame",
+      "name": "Marco de Primavera",
+      "description": "Flores y mariposas para tus cartas.",
+      "rarity": "common",
+      "source": "chest",
+      "css": "linear-gradient(135deg,#f8bbd0,#fff59d,#b2ebf2)",
+      "data": {
+        "glow": "#f48fb1",
+        "animated": false,
+        "shine": false,
+        "overlay": "assets/cosmetics/card_frames/cardframe_flores.webp",
+        "overlayBox": {
+          "canvas": "640x880",
+          "cardInset": {
+            "x": 20,
+            "y": 30
+          },
+          "bandPx": 30,
+          "safe": [
+            "cost:top-left",
+            "rarityGem:top-right",
+            "name+level:bottom plate",
+            "art window"
+          ]
+        }
+      },
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/card_frames/cardframe_flores.webp",
+          "size": "640x880",
+          "transparent": false
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

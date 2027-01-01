@@ -1,0 +1,558 @@
+{
+  "version": "1.1.0",
+  "category": "avatar",
+  "_doc": "Cosméticos «avatar» del Festival de los Reinos (1.1.0). Se fusionan con cosmetics.json al cargar (src/core/contentLoader.js → combineSplitFiles).",
+  "cosmetics": [
+    {
+      "id": "avatar_rey_dragon",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Rey Dragón",
+      "description": "Un dragón tan noble que lleva corona y capa. ¡Manda en todo el volcán!",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🐉",
+      "image": "assets/cosmetics/avatars/avatar_rey_dragon.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_rey_dragon.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_caballero_oscuro",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Caballero Oscuro",
+      "description": "Un caballero de armadura morada que protege el reino de noche. Serio, pero buenísimo.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🛡️",
+      "image": "assets/cosmetics/avatars/avatar_caballero_oscuro.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_caballero_oscuro.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_maga_estelar",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Maga Estelar",
+      "description": "Viaja entre las estrellas y dibuja constelaciones con su varita.",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "🌟",
+      "image": "assets/cosmetics/avatars/avatar_maga_estelar.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_maga_estelar.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 90,
+      "price": {
+        "gems": 90
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_duende_travieso",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Duende Travieso",
+      "description": "Pillo, el duende que siempre tiene una broma preparada.",
+      "rarity": "common",
+      "source": "chest",
+      "emoji": "😜",
+      "image": "assets/cosmetics/avatars/avatar_duende_travieso.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_duende_travieso.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_rey_gelatinoso",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Rey Gelatinoso",
+      "description": "Un rey de gelatina de fresa que tiembla cuando se ríe.",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🍮",
+      "image": "assets/cosmetics/avatars/avatar_rey_gelatinoso.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_rey_gelatinoso.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_robot_destructor",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Robot Destructor",
+      "description": "Un robot gigante… ¡que solo destruye torres en el juego y adora las tablas!",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🤖",
+      "image": "assets/cosmetics/avatars/avatar_robot_destructor.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_robot_destructor.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_dragon_bebe",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Dragón Bebé",
+      "description": "Chispi, el dragón más tierno del reino. ¡Exclusivo del Camino de Trofeos!",
+      "rarity": "special",
+      "source": "trophyRoad",
+      "emoji": "🐲",
+      "image": "assets/cosmetics/avatars/avatar_dragon_bebe.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_dragon_bebe.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 100
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_sombra_sigilosa",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Sombra Sigilosa",
+      "description": "Se mueve sin hacer ruido entre las sombras. ¡Nadie la ve llegar!",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🌙",
+      "image": "assets/cosmetics/avatars/avatar_sombra_sigilosa.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_sombra_sigilosa.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_fenix",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Fénix Radiante",
+      "description": "Flama, la fénix que renace de sus cenizas más brillante que nunca.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🔥",
+      "image": "assets/cosmetics/avatars/avatar_fenix.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_fenix.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_guerrero_vikingo",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Guerrero del Norte",
+      "description": "Bravo, el guerrero de la barba trenzada. ¡Fuerte y noble!",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "⚔️",
+      "image": "assets/cosmetics/avatars/avatar_guerrero_vikingo.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_guerrero_vikingo.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_reina_hielo",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Reina de Hielo",
+      "description": "Gobierna el norte helado con un corazón cálido.",
+      "rarity": "legendary",
+      "source": "shop",
+      "emoji": "❄️",
+      "image": "assets/cosmetics/avatars/avatar_reina_hielo.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_reina_hielo.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 160,
+      "price": {
+        "gems": 160
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_golem_lava",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Gólem de Lava",
+      "description": "Una montaña andante con el corazón ardiendo. ¡Abrazos calentitos!",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "🌋",
+      "image": "assets/cosmetics/avatars/avatar_golem_lava.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_golem_lava.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_paladin_sol",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Paladín del Sol",
+      "description": "Su armadura brilla como el sol del mediodía.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "☀️",
+      "image": "assets/cosmetics/avatars/avatar_paladin_sol.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_paladin_sol.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_fantasma_real",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Fantasma Real",
+      "description": "Bu, el fantasmita de la corona torcida. ¡Un poco tímido!",
+      "rarity": "special",
+      "source": "chest",
+      "emoji": "👻",
+      "image": "assets/cosmetics/avatars/avatar_fantasma_real.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_fantasma_real.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_pirata_legendario",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Pirata Legendario",
+      "description": "El capitán más famoso de los siete mares de números.",
+      "rarity": "legendary",
+      "source": "chest",
+      "emoji": "🏴‍☠️",
+      "image": "assets/cosmetics/avatars/avatar_pirata_legendario.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_pirata_legendario.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_monstruo_profundidades",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Monstruo de las Profundidades",
+      "description": "Vive en el fondo del océano y colecciona perlas con números.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "🐙",
+      "image": "assets/cosmetics/avatars/avatar_monstruo_profundidades.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_monstruo_profundidades.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_guardian_celestial",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Guardián Celestial",
+      "description": "Protege la Ciudad Celestial desde lo alto de las nubes.",
+      "rarity": "mythic",
+      "source": "chest",
+      "emoji": "😇",
+      "image": "assets/cosmetics/avatars/avatar_guardian_celestial.webp",
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_guardian_celestial.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "animation": {
+        "type": "aura",
+        "notes": "Halo giratorio suave (conic-gradient 8 s) detrás del retrato y 6 destellos. Solo en perfil y pantalla de victoria."
+      },
+      "shopEligible": false,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_hechicero_tiempo",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Hechicero del Tiempo",
+      "description": "Maese Cálculo sabe parar el tiempo… pero solo un ratito.",
+      "rarity": "legendary",
+      "source": "trophyRoad",
+      "emoji": "⌛",
+      "image": "assets/cosmetics/avatars/avatar_hechicero_tiempo.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_hechicero_tiempo.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 2800
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_dragon_esmeralda",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Dragón Esmeralda",
+      "description": "Sus escamas brillan como gemas verdes en el bosque.",
+      "rarity": "epic",
+      "source": "shop",
+      "emoji": "💎",
+      "image": "assets/cosmetics/avatars/avatar_dragon_esmeralda.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_dragon_esmeralda.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 90,
+      "price": {
+        "gems": 90
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_senor_cofres",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Señor de los Cofres",
+      "description": "Tiene un cofre para cada día del año. ¡Exclusivo y mítico!",
+      "rarity": "mythic",
+      "source": "trophyRoad",
+      "emoji": "💰",
+      "image": "assets/cosmetics/avatars/avatar_senor_cofres.webp",
+      "animated": true,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_senor_cofres.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "animation": {
+        "type": "aura",
+        "notes": "Halo giratorio suave (conic-gradient 8 s) detrás del retrato y 6 destellos. Solo en perfil y pantalla de victoria."
+      },
+      "exclusive": true,
+      "unlock": {
+        "type": "trophyRoad",
+        "value": 6500
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_gato_mago",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Gato Mago",
+      "description": "Un gatito que aprendió magia leyendo libros de tablas.",
+      "rarity": "special",
+      "source": "shop",
+      "emoji": "🐱",
+      "image": "assets/cosmetics/avatars/avatar_gato_mago.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_gato_mago.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "gemPrice": 50,
+      "price": {
+        "gems": 50
+      },
+      "unlock": {
+        "type": "shop"
+      },
+      "since": "1.1.0"
+    },
+    {
+      "id": "avatar_princesa_guerrera",
+      "type": "avatar",
+      "category": "avatar",
+      "name": "Princesa Guerrera",
+      "description": "Una princesa que prefiere la espada a los bailes de palacio.",
+      "rarity": "epic",
+      "source": "chest",
+      "emoji": "👸",
+      "image": "assets/cosmetics/avatars/avatar_princesa_guerrera.webp",
+      "animated": false,
+      "art": [
+        {
+          "path": "assets/cosmetics/avatars/avatar_princesa_guerrera.webp",
+          "size": "256x256",
+          "transparent": true
+        }
+      ],
+      "shopEligible": true,
+      "unlock": {
+        "type": "chest"
+      },
+      "since": "1.1.0"
+    }
+  ]
+}

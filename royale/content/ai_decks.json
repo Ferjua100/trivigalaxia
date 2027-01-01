@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "_doc": "Mazos de la IA en la Subida de trofeos (modo ladder). skill: cómo mejora la IA con los trofeos del rival. deckTiers: calidad del mazo según la habilidad (0..1). archetypes: mazos completos que usan los rivales de muchos trofeos (solo cartas desbloqueadas hasta minTrophies; maxTrophies opcional = ya no sale desde esos trofeos).",
+  "skill": {
+    "zeroAt": 0,
+    "fullAt": 8000,
+    "curve": 1,
+    "easy": 0.1,
+    "normal": 0.6,
+    "hard": 1,
+    "points": [[0, 0], [650, 0.12], [1500, 0.3], [3000, 0.55], [5000, 0.75], [7000, 0.9], [8000, 1], [10000, 1]],
+    "_doc": "Con points, la habilidad se interpola por tramos (compatibilidad: sin points se usa zeroAt/fullAt/curve). 4800 antiguos ≈ 3000 nuevos (misma arena final de 1.x)."
+  },
+  "deckTiers": {
+    "randomBelow": 0.15,
+    "archetypeFrom": 0.55,
+    "archetypeFull": 0.9
+  },
+  "archetypes": [
+    {
+      "id": "gigante_fuego",
+      "name": "Gigante y fuego",
+      "description": "El Gigante bonachón abre camino y los magos y arqueras disparan detrás.",
+      "minTrophies": 650,
+      "cards": ["gigante_bonachon", "mago_chispas", "arqueras_gemelas", "bola_fuego", "lluvia_flechas", "duendes_saltarines", "duendes_lanceros", "dragoncito_brasa"]
+    },
+    {
+      "id": "jabali_veloz",
+      "name": "Jabalí veloz",
+      "description": "Ataques rápidos con el Jabalí y tropas baratas para defender.",
+      "minTrophies": 650,
+      "cards": ["jabali_trueno", "duendes_lanceros", "petardito", "bola_fuego", "lluvia_flechas", "canon_contador", "mago_chispas", "buhos_mensajeros"]
+    },
+    {
+      "id": "reina_dragona",
+      "name": "La Reina dragona",
+      "description": "Un gran empujón con la Reina dragona y el Gigante, con apoyo de fuego.",
+      "minTrophies": 1050,
+      "cards": ["reina_dragona", "gigante_bonachon", "dragoncito_brasa", "arqueras_gemelas", "bola_fuego", "ventisca", "duendes_saltarines", "espiritu_escarcha"]
+    },
+    {
+      "id": "golem_lava",
+      "name": "Golem de lava",
+      "description": "El Golem avanza lento y fuerte; los dragones y la hechicera lo protegen.",
+      "minTrophies": 1050,
+      "cards": ["golem_lava", "dragoncito_brasa", "hechicera_escarcha", "espiritu_escarcha", "ventisca", "bola_fuego", "duendes_lanceros", "torre_cristal"]
+    },
+    {
+      "id": "engranajes",
+      "name": "Engranajes",
+      "description": "El Gigante de engranajes con la Profesora Voltia y drones voladores.",
+      "minTrophies": 1500,
+      "cards": ["gigante_engranajes", "profesora_voltia", "drones_chispa", "telebots", "espiritu_escarcha", "ventisca", "bola_fuego", "salamandra_chispa"]
+    },
+    {
+      "id": "ciclo_rapido",
+      "name": "Ciclo rápido",
+      "description": "Cartas baratas para atacar muy a menudo con el Jabalí.",
+      "minTrophies": 2000,
+      "cards": ["jabali_trueno", "escarabajos_dorados", "salamandra_chispa", "espiritu_escarcha", "duendes_lanceros", "lluvia_flechas", "torre_cristal", "robot_calculin"]
+    },
+    {
+      "id": "esfinge_templo",
+      "name": "Esfinge del templo",
+      "description": "Jabalí y Esfinge sabia con el Sacerdote del sol curando detrás.",
+      "minTrophies": 2000,
+      "cards": ["jabali_trueno", "esfinge_sabia", "sacerdote_sol", "escarabajos_dorados", "escorpion_dorado", "lluvia_flechas", "bola_fuego", "espiritu_escarcha"]
+    },
+    {
+      "id": "sombras",
+      "name": "Sombras de lava",
+      "description": "Golem de lava con el Hechicero infinito y una bandada de cuervos.",
+      "minTrophies": 2500,
+      "cards": ["golem_lava", "hechicero_infinito", "fantasmitas", "espiritu_escarcha", "ventisca", "bola_fuego", "escarabajos_dorados", "torre_cristal"]
+    },
+    {
+      "id": "ninja_luna",
+      "name": "Ninja y luna",
+      "description": "Gigante de engranajes con la Sanadora lunar y el Ninja sombra.",
+      "minTrophies": 2500,
+      "cards": ["gigante_engranajes", "ninja_sombra", "sanadora_lunar", "cuervos_nocturnos", "bola_fuego", "espiritu_escarcha", "escarabajos_dorados", "robot_calculin"]
+    },
+    {
+      "id": "celestial",
+      "name": "Titán celestial",
+      "description": "El Titán celestial y el Paladín de las nubes, con rayos y hechizos.",
+      "minTrophies": 3000,
+      "maxTrophies": 3500,
+      "cards": ["titan_celestial", "paladin_nubes", "hechicero_infinito", "rayo_celestial", "bola_fuego", "espiritu_escarcha", "escarabajos_dorados", "halcon_celeste"]
+    },
+    {
+      "id": "fenix",
+      "name": "Fénix eterno",
+      "description": "El Fénix renace una y otra vez mientras el Jabalí ataca las torres.",
+      "minTrophies": 3000,
+      "maxTrophies": 3500,
+      "cards": ["fenix_eterno", "jabali_trueno", "paladin_nubes", "rayo_celestial", "ventisca", "espiritu_escarcha", "escarabajos_dorados", "robot_calculin"]
+    },
+    {
+      "id": "fanfarria_real",
+      "name": "Fanfarria real",
+      "description": "El Gigante bonachón avanza con la fanfarria del Trompetero mientras el Espantapájaros distrae a los enemigos.",
+      "minTrophies": 650,
+      "cards": ["gigante_bonachon", "trompetero_real", "arqueras_gemelas", "abejas_zumbonas", "espantapajaros_guardian", "lluvia_flechas", "bola_fuego", "petardito"]
+    },
+    {
+      "id": "bosque_vivo",
+      "name": "Bosque vivo",
+      "description": "El Brote del Bosque crece hasta Roble con el Hada curando; las setas trampa y las lianas frenan al rival.",
+      "minTrophies": 1050,
+      "cards": ["brote_bosque", "jabali_trueno", "hada_sanadora", "enredadera_atrapadora", "petardito", "champinon_trampa", "abejas_zumbonas", "nido_dragoncitos"]
+    },
+    {
+      "id": "mecha_escudos",
+      "name": "Mecha con escudos",
+      "description": "La Mecha Calculadora embiste las torres protegida por el Generador de Escudos y los Telebots.",
+      "minTrophies": 1500,
+      "cards": ["mecha_calculadora", "telebots", "generador_escudos", "lluvia_meteoritos", "pinguinos_patinadores", "muro_hielo", "abejas_zumbonas", "espiritu_escarcha"]
+    },
+    {
+      "id": "templo_veneno",
+      "name": "Veneno del templo",
+      "description": "Jabalí con el Escorpión dorado y el Arquero de los Jeroglíficos atravesando filas de enemigos.",
+      "minTrophies": 2000,
+      "cards": ["jabali_trueno", "escorpion_dorado", "arquero_jeroglifico", "sacerdote_sol", "muro_hielo", "petardito", "bola_fuego", "telebots"]
+    },
+    {
+      "id": "yeti_glaciar",
+      "name": "Yeti del glaciar",
+      "description": "El Yeti de las Nieves congela y empuja mientras el Jabalí ataca por el otro lado.",
+      "minTrophies": 2500,
+      "cards": ["yeti_nieves", "jabali_trueno", "telebots", "pinguinos_patinadores", "muro_hielo", "ventisca", "espiritu_escarcha", "arqueras_gemelas"]
+    },
+    {
+      "id": "espejos_calabaza",
+      "name": "Espejos y calabazas",
+      "description": "El Brujo de los Espejos multiplica su magia y la Calabaza hechizada deja al rival sin defensas.",
+      "minTrophies": 2500,
+      "cards": ["gigante_engranajes", "brujo_espejos", "fantasmitas", "calabaza_hechizada", "arquero_jeroglifico", "espiritu_escarcha", "champinon_trampa", "escarabajos_dorados"]
+    },
+    {
+      "id": "ballena_nubes",
+      "name": "Ballena de las nubes",
+      "description": "La Ballena flota hacia las torres curando a todos; el Halcón celeste limpia el cielo.",
+      "minTrophies": 3000,
+      "cards": ["ballena_nubes", "halcon_celeste", "trompetero_real", "escorpion_dorado", "lluvia_meteoritos", "abejas_zumbonas", "muro_hielo", "telebots"]
+    },
+    {
+      "id": "constelaciones",
+      "name": "Constelaciones",
+      "description": "El Dragón de las Constelaciones protege con escudos y la Faraona del Sol revive a los caídos.",
+      "minTrophies": 3000,
+      "cards": ["dragon_constelaciones", "jabali_trueno", "faraona_sol", "pinguinos_patinadores", "enredadera_atrapadora", "petardito", "halcon_celeste", "espiritu_escarcha"]
+    },
+    {
+      "id": "a2_pantano_sombras",
+      "name": "Sombras del Pantano",
+      "description": "El Gólem Devorasombras crece detrás de la Bruja de las Burbujas.",
+      "minTrophies": 3500,
+      "cards": ["golem_devorasombras", "bruja_burbujas", "sapo_lengualarga", "caracol_babosin", "arqueras_gemelas", "muro_hielo", "petardito", "gigante_bonachon"]
+    },
+    {
+      "id": "a2_excavador",
+      "name": "Túneles del Desierto",
+      "description": "El Excavador sale junto a tus torres mientras la Tortuga aguanta.",
+      "minTrophies": 4000,
+      "cards": ["excavador_umbrio", "tortuga_dunas", "nomada_espejismo", "tormenta_arena", "abejas_zumbonas", "espiritu_escarcha", "canon_contador", "jabali_trueno"]
+    },
+    {
+      "id": "a2_abordaje",
+      "name": "¡Al Abordaje!",
+      "description": "El Capitán Fantasma atraviesa la defensa con los loros cubriéndole.",
+      "minTrophies": 4500,
+      "cards": ["capitan_fantasma", "loros_bombarderos", "sirena_cantarina", "canon_saltarin", "tortuga_dunas", "lluvia_flechas", "duendes_lanceros", "petardito"]
+    },
+    {
+      "id": "a2_tormenta",
+      "name": "Gran Tormenta",
+      "description": "El Titán de la Tormenta con rayos por todas partes.",
+      "minTrophies": 5000,
+      "cards": ["titan_tormenta", "lluvia_flechas", "torre_pararrayos", "canon_contador", "escarabajos_dorados", "espiritu_escarcha", "excavador_umbrio", "ventisca"]
+    },
+    {
+      "id": "a2_cristal",
+      "name": "Muralla de Cristal",
+      "description": "La Reina de Cristal protege al Jabalí del Trueno con sus escudos.",
+      "minTrophies": 5500,
+      "cards": ["reina_cristal", "jabali_trueno", "caballero_cuarzo", "lanzadora_prismas", "cristalitos", "nubarron", "halcon_celeste", "muro_hielo"]
+    },
+    {
+      "id": "a2_fiesta",
+      "name": "La Gran Fiesta",
+      "description": "Calaveritas que vuelven una y otra vez con el Mimético copiando.",
+      "minTrophies": 6000,
+      "cards": ["mimetico_real", "mago_huesos", "banda_calaveritas", "farolillo_almas", "jabali_trueno", "duendes_lanceros", "lluvia_flechas", "espiritu_escarcha"]
+    },
+    {
+      "id": "a2_fenix",
+      "name": "Alas de Fuego",
+      "description": "El Fénix Imperial y su huevo, con muro de llamas para frenar.",
+      "minTrophies": 6500,
+      "cards": ["fenix_imperial", "sanadora_ascuas", "pollitos_fuego", "muro_llamas", "gigante_bonachon", "duendes_lanceros", "espiritu_escarcha", "cabras_saltarrocas"]
+    },
+    {
+      "id": "a2_cuantico",
+      "name": "Salto Cuántico",
+      "description": "El Asesino del Vacío salta entre enemigos y el Duplicador lo copia todo.",
+      "minTrophies": 7000,
+      "cards": ["asesino_vacio", "gato_cuantico", "generador_gravedad", "duplicador_cuantico", "gigante_bonachon", "duendes_lanceros", "espiritu_escarcha", "tormenta_arena"]
+    },
+    {
+      "id": "a2_colosos",
+      "name": "Paso de Gigantes",
+      "description": "Coloso de Bronce y Sabueso Magmático: ¡dos amenazas enormes!",
+      "minTrophies": 7500,
+      "cards": ["coloso_bronce", "sabueso_magmatico", "petardito", "escarabajos_dorados", "arqueras_gemelas", "rayo_celestial", "cristalitos", "lanzadora_prismas"]
+    },
+    {
+      "id": "a2_olimpo",
+      "name": "Flechas del Olimpo",
+      "description": "El Arquero Celestial dispara tras los escudos de la Bendición.",
+      "minTrophies": 8000,
+      "cards": ["arquero_celestial", "pegaso_dorado", "oraculo_estrellas", "bendicion_escudos", "gigante_bonachon", "duendes_lanceros", "espiritu_escarcha", "nubarron"]
+    },
+    {
+      "id": "a2_abismo",
+      "name": "Marea Abisal",
+      "description": "El Leviatán sale del suelo mientras el Faro vigila.",
+      "minTrophies": 9000,
+      "cards": ["leviatan_abismal", "pulpo_tintero", "medusas_luz", "faro_abisal", "gigante_bonachon", "duendes_lanceros", "muro_hielo", "balista_colosal"]
+    },
+    {
+      "id": "a2_campeones",
+      "name": "Ejército de Campeones",
+      "description": "El Dragón del Tiempo frena todo y el Estandarte anima a la tropa.",
+      "minTrophies": 10000,
+      "cards": ["dragon_tiempo", "heraldos_gemelos", "guardia_trono", "estandarte_campeones", "coloso_bronce", "falange_bronce", "duendes_lanceros", "muro_hielo"]
+    },
+    {
+      "id": "b2_bellotas",
+      "name": "Bosque de bellotas",
+      "description": "Los Bellotines disparan desde el tocón mientras el Gigante bonachón avanza.",
+      "minTrophies": 650,
+      "cards": ["tocon_bellotines", "gigante_bonachon", "hada_sanadora", "duendes_lanceros", "arqueras_gemelas", "lluvia_flechas", "jabali_trueno", "duendes_saltarines"]
+    },
+    {
+      "id": "b2_lupa_hielo",
+      "name": "Lupa y morsas",
+      "description": "La Lupa derrite a los gigantes y las Morsas contraatacan.",
+      "minTrophies": 1050,
+      "cards": ["torre_lupa", "iglu_morsas", "jabali_trueno", "espiritu_escarcha", "ventisca", "mago_chispas", "bola_fuego", "duendes_lanceros"]
+    },
+    {
+      "id": "b2_asedio_piramide",
+      "name": "Asedio de la pirámide",
+      "description": "La Pirámide lanza piedras desde el río y la Bobina la protege.",
+      "minTrophies": 2000,
+      "cards": ["piramide_lanzadora", "bobina_sorpresa", "jabali_trueno", "escarabajos_dorados", "arqueras_gemelas", "lluvia_flechas", "espiritu_escarcha", "oso_polar"]
+    },
+    {
+      "id": "b2_chistera",
+      "name": "Magia de la chistera",
+      "description": "Conejitos sin parar y una Tetera que cura al Gigante de engranajes.",
+      "minTrophies": 2500,
+      "cards": ["chistera_sombras", "gigante_engranajes", "tetera_sanadora", "fantasmitas", "mago_chispas", "espiritu_escarcha", "bola_fuego", "escarabajos_dorados"]
+    },
+    {
+      "id": "b2_molino",
+      "name": "Molino de la tormenta",
+      "description": "Energía extra del Molino para el Titán, con el Reloj frenando al rival.",
+      "minTrophies": 5000,
+      "cards": ["molino_tormenta", "titan_tormenta", "reloj_arena", "caldero_burbujeante", "escarabajos_dorados", "torre_atrapanubes", "nubarron", "duendes_lanceros"]
+    },
+    {
+      "id": "b2_templo_estrellas",
+      "name": "Estrellas y arcoíris",
+      "description": "El Templo y el Prisma limpian enjambres mientras el Gigante bonachón avanza.",
+      "minTrophies": 8000,
+      "cards": ["templo_estelar", "prisma_arcoiris", "gigante_bonachon", "pegaso_dorado", "espiritu_escarcha", "duendes_lanceros", "bola_fuego", "arqueras_gemelas"]
+    },
+    {
+      "id": "aw2_erizos_bosque",
+      "name": "Erizos por sorpresa",
+      "description": "La Bola de Erizos cae donde menos te lo esperas mientras el Jabalí corre hacia la torre.",
+      "minTrophies": 650,
+      "cards": ["bola_erizos", "jabali_trueno", "duendes_saltarines", "arqueras_gemelas", "lluvia_flechas", "canon_contador", "hada_sanadora", "duendes_lanceros"]
+    },
+    {
+      "id": "aw2_paracaidas",
+      "name": "Lluvia de paracaídas",
+      "description": "El Mapache baja del cielo a por tus arqueras y los Erizos rematan.",
+      "minTrophies": 3000,
+      "cards": ["mapache_paracaidista", "bola_erizos", "jabali_trueno", "halcon_celeste", "rayo_celestial", "aprendiz_escudo", "mago_chispas", "espiritu_escarcha"]
+    },
+    {
+      "id": "aw2_portal",
+      "name": "Atajo cuántico",
+      "description": "El Portal deja pasar al Gigante de engranajes al otro lado del río; el Coco y el Mapache llegan por donde quieren.",
+      "minTrophies": 7000,
+      "cards": ["portal_cuantico", "gigante_engranajes", "coco_guerrero", "mapache_paracaidista", "arqueras_gemelas", "bola_fuego", "espiritu_escarcha", "duendes_lanceros"]
+    },
+    {
+      "id": "c3_pantano",
+      "name": "Niebla y dardos",
+      "description": "La Niebla del Pantano frena y estropea las curaciones mientras las Libélulas pican desde el aire.",
+      "minTrophies": 3500,
+      "cards": ["golem_devorasombras", "libelulas_dardo", "niebla_pantano", "sapo_lengualarga", "bruja_burbujas", "jabali_trueno", "escorpion_dorado", "espiritu_escarcha"]
+    },
+    {
+      "id": "c3_desierto",
+      "name": "Caravana tozuda",
+      "description": "El Camello camina sin parar hacia la torre y el Jinete de la Alfombra le cubre desde el cielo.",
+      "minTrophies": 4000,
+      "cards": ["camello_tozudo", "jinete_alfombra", "tortuga_dunas", "tormenta_arena", "nomada_espejismo", "escarabajos_dorados", "espiritu_escarcha", "dragoncito_brasa"]
+    },
+    {
+      "id": "c3_pirata",
+      "name": "Surf y oleaje",
+      "description": "El Tiburón Surfero salta el río y la Ola Revoltosa empuja a quien salga a pararlo.",
+      "minTrophies": 4500,
+      "cards": ["tiburon_surfero", "ola_revoltosa", "capitan_fantasma", "loros_bombarderos", "canon_saltarin", "sirena_cantarina", "duendes_lanceros", "libelulas_dardo"]
+    },
+    {
+      "id": "c3_cumbres",
+      "name": "Cometa en la tormenta",
+      "description": "La Marmota silba, todos corren y la Cometa Relámpago vuela directa a las torres.",
+      "minTrophies": 5000,
+      "cards": ["cometa_relampago", "marmota_silbadora", "titan_tormenta", "cabras_saltarrocas", "torre_pararrayos", "nubarron", "sirena_cantarina", "espiritu_escarcha"]
+    },
+    {
+      "id": "c3_cristal",
+      "name": "Geoda y espejo",
+      "description": "El Rinoceronte de Geoda embiste las torres y el Cisne de Cristal devuelve el daño a quien dispare.",
+      "minTrophies": 5500,
+      "cards": ["rino_cristal", "cisne_cristal", "lanzadora_prismas", "cristalitos", "caballero_cuarzo", "nubarron", "marmota_silbadora", "halcon_celeste"]
+    },
+    {
+      "id": "c3_fiesta_color",
+      "name": "Fiesta de colores",
+      "description": "El Alebrije cambia de color, la Piñata distrae y las calaveritas bailan alrededor.",
+      "minTrophies": 6000,
+      "cards": ["alebrije_arcoiris", "pinata_fiestera", "banda_calaveritas", "mago_huesos", "marmota_silbadora", "tiburon_surfero", "niebla_pantano", "libelulas_dardo"]
+    },
+    {
+      "id": "c3_ascuas",
+      "name": "Carrera de brasas",
+      "description": "La Avestruz corre dejando brasas y el Girasol vigila el campo, también el cielo.",
+      "minTrophies": 6500,
+      "cards": ["avestruz_ascuas", "girasol_centinela", "fenix_imperial", "sanadora_ascuas", "bola_fuego", "gigante_bonachon", "espiritu_escarcha", "libelulas_dardo"]
+    },
+    {
+      "id": "c3_cuantico",
+      "name": "Suerte cuántica",
+      "description": "El Platillo atrae a un enemigo, el Dado Saltarín prueba suerte con él y el Rinoceronte va a por la torre.",
+      "minTrophies": 7000,
+      "cards": ["platillo_curioso", "dado_saltarin", "asesino_vacio", "gato_cuantico", "rino_cristal", "tormenta_arena", "libelulas_dardo", "marmota_silbadora"]
+    },
+    {
+      "id": "c3_egida",
+      "name": "Muro de la Generala",
+      "description": "La Generala Égida protege a la Falange y el Yunque cae sobre quien se acerque.",
+      "minTrophies": 7500,
+      "cards": ["generala_egida", "yunque_sorpresa", "falange_bronce", "balista_colosal", "cometa_relampago", "cristalitos", "dragoncito_brasa", "libelulas_dardo"]
+    },
+    {
+      "id": "c3_ciclope",
+      "name": "Pedruscos del Olimpo",
+      "description": "El Cíclope tira piedras desde lejos y el Néctar Dorado cura a quienes le protegen.",
+      "minTrophies": 8000,
+      "cards": ["ciclope_tirapiedras", "nectar_dorado", "pegaso_dorado", "arquero_celestial", "oraculo_estrellas", "gigante_bonachon", "duendes_lanceros", "yunque_sorpresa"]
+    },
+    {
+      "id": "c3_abismo_luz",
+      "name": "Luces del Abismo",
+      "description": "El Pez Linterna deslumbra y las Estrellas de Mar dejan a todos pegajosos y lentos.",
+      "minTrophies": 9000,
+      "cards": ["pez_linterna", "lluvia_estrellas_mar", "leviatan_abismal", "medusas_luz", "pulpo_tintero", "tiburon_surfero", "marmota_silbadora", "libelulas_dardo"]
+    },
+    {
+      "id": "c3_desfile",
+      "name": "El gran desfile",
+      "description": "El Elefante del Desfile anima a todos, la Leona Coronada cuenta sus zarpazos (×1, ×2, ×3) y el Néctar los cura.",
+      "minTrophies": 10000,
+      "cards": ["elefante_desfile", "leona_coronada", "heraldos_gemelos", "guardia_trono", "nectar_dorado", "bola_fuego", "libelulas_dardo", "cisne_cristal"]
+    }
+  ]
+}

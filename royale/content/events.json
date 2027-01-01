@@ -1,0 +1,1094 @@
+{
+  "season": {
+    "id": "temporada_1",
+    "name": "Temporada 1: El Despertar del Multiplicador",
+    "start": "2026-09-01T00:00:00",
+    "end": "2027-06-30T23:59:59",
+    "theme": {
+      "primary": "#7e57c2",
+      "secondary": "#ffd54f",
+      "emoji": "✖️"
+    },
+    "description": "El gran Multiplicador ha despertado y los ocho reinos necesitan héroes que dominen las tablas. ¡Llega hasta la Ciudad Celestial antes del verano!",
+    "banner": "assets/arenas/ciudad_celestial_banner.webp"
+  },
+  "config": {
+    "_doc": "Eventos 2.0 (design/events_2/ARCHITECTURE.md): reglas comunes de fichas y del desafío online. Un evento puede cambiar las fichas con su propio \"earn\" y el desafío en su \"challenge\".",
+    "earn": {
+      "win": 10,
+      "crown": 1,
+      "onlineWinBonus": 5,
+      "mathCorrect": 1,
+      "dailyCap": {
+        "battle": 120,
+        "math": 30
+      }
+    },
+    "challenge": {
+      "wins": 6,
+      "losses": 3,
+      "retryGems": 10,
+      "mode": "classic",
+      "lonelyAfterSec": 45,
+      "rewards": [
+        {
+          "wins": 1,
+          "reward": {
+            "gold": 150,
+            "eventTokens": 20
+          }
+        },
+        {
+          "wins": 2,
+          "reward": {
+            "gold": 300,
+            "chest": "wood"
+          }
+        },
+        {
+          "wins": 3,
+          "reward": {
+            "gems": 5,
+            "eventTokens": 40
+          }
+        },
+        {
+          "wins": 4,
+          "reward": {
+            "gold": 600,
+            "chest": "epic"
+          }
+        },
+        {
+          "wins": 5,
+          "reward": {
+            "gems": 10,
+            "eventTokens": 60
+          }
+        },
+        {
+          "wins": 6,
+          "reward": {
+            "gold": 1000,
+            "gems": 20,
+            "chest": "legendary"
+          },
+          "exclusive": true
+        }
+      ]
+    },
+    "standaloneChallenges": []
+  },
+  "events": [
+    {
+      "id": "festival_invierno",
+      "name": "Festival de Invierno",
+      "type": "festival",
+      "start": "2026-12-01T00:00:00",
+      "end": "2027-01-10T23:59:59",
+      "description": "¡Nieve, luces y regalos! Durante el festival ganas un 25 % más de oro y las cartas de hielo son las protagonistas.",
+      "emoji": "❄️",
+      "theme": {
+        "primary": "#0288d1",
+        "secondary": "#e1f5fe"
+      },
+      "modifiers": {
+        "goldMult": 1.25,
+        "xpMult": 1.1
+      },
+      "featuredCards": [
+        "espiritu_escarcha",
+        "oso_polar",
+        "ventisca",
+        "hechicera_escarcha"
+      ],
+      "missions": [
+        "s_winter_win_8",
+        "s_winter_math_100",
+        "s_winter_ice_cards"
+      ],
+      "shopOffers": [
+        {
+          "id": "ev_winter_frame",
+          "section": "event",
+          "kind": "cosmetic",
+          "item": {
+            "cosmeticId": "frame_hielo"
+          },
+          "title": "Marco de hielo",
+          "price": {
+            "gems": 60
+          },
+          "stock": 1
+        },
+        {
+          "id": "ev_winter_chest",
+          "section": "event",
+          "kind": "chest",
+          "item": {
+            "chestId": "magic"
+          },
+          "title": "Cofre mágico invernal",
+          "price": {
+            "gems": 70
+          },
+          "stock": 2
+        },
+        {
+          "id": "ev_winter_shards",
+          "section": "event",
+          "kind": "cardShards",
+          "item": {
+            "cardId": "hechicera_escarcha",
+            "amount": 3
+          },
+          "title": "Fragmentos de la Hechicera",
+          "price": {
+            "gold": 1200
+          },
+          "stock": 1
+        }
+      ],
+      "cosmetics": [
+        "frame_hielo",
+        "emote_copo",
+        "title_campeon_invierno",
+        "ev_invierno_emote",
+        "ev_invierno_frame",
+        "ev_invierno_title",
+        "ev_invierno_avatar",
+        "evc_invierno_title",
+        "evc_invierno_frame",
+        "evc_invierno_emote"
+      ],
+      "banner": "assets/arenas/reino_hielo_banner.webp",
+      "schedule": {
+        "repeat": "yearly",
+        "from": "12-01",
+        "to": "01-10"
+      },
+      "token": {
+        "name": "copo",
+        "plural": "copos",
+        "emoji": "❄️",
+        "icon": "assets/events/tokens/token_copo.webp",
+        "goldPerToken": 5,
+        "welcome": 20
+      },
+      "road": [
+        {
+          "id": "invierno_s01",
+          "tokens": 30,
+          "reward": {
+            "gold": 100
+          }
+        },
+        {
+          "id": "invierno_s02",
+          "tokens": 70,
+          "reward": {
+            "chest": "wood"
+          }
+        },
+        {
+          "id": "invierno_s03",
+          "tokens": 120,
+          "reward": {
+            "gems": 5
+          }
+        },
+        {
+          "id": "invierno_s04",
+          "tokens": 190,
+          "reward": {
+            "cosmetic": "ev_invierno_emote"
+          }
+        },
+        {
+          "id": "invierno_s05",
+          "tokens": 270,
+          "reward": {
+            "gold": 250
+          }
+        },
+        {
+          "id": "invierno_s06",
+          "tokens": 360,
+          "reward": {
+            "chest": "silver"
+          }
+        },
+        {
+          "id": "invierno_s07",
+          "tokens": 470,
+          "reward": {
+            "gems": 10
+          }
+        },
+        {
+          "id": "invierno_s08",
+          "tokens": 590,
+          "reward": {
+            "cosmetic": "ev_invierno_frame"
+          }
+        },
+        {
+          "id": "invierno_s09",
+          "tokens": 720,
+          "reward": {
+            "chest": "gold"
+          }
+        },
+        {
+          "id": "invierno_s10",
+          "tokens": 860,
+          "reward": {
+            "card": "abeto_regalon",
+            "gold": 300
+          }
+        },
+        {
+          "id": "invierno_s11",
+          "tokens": 1020,
+          "reward": {
+            "gems": 15
+          }
+        },
+        {
+          "id": "invierno_s12",
+          "tokens": 1200,
+          "reward": {
+            "cosmetic": "ev_invierno_title"
+          }
+        },
+        {
+          "id": "invierno_s13",
+          "tokens": 1400,
+          "reward": {
+            "chest": "magic"
+          }
+        },
+        {
+          "id": "invierno_s14",
+          "tokens": 1620,
+          "reward": {
+            "gold": 800,
+            "gems": 20
+          }
+        },
+        {
+          "id": "invierno_s15",
+          "tokens": 1850,
+          "reward": {
+            "chest": "epic",
+            "cards": [
+              {
+                "id": "abeto_regalon",
+                "shards": 10
+              }
+            ]
+          }
+        }
+      ],
+      "tokenShop": {
+        "offers": [
+          {
+            "id": "evs_invierno_avatar",
+            "kind": "cosmetic",
+            "item": {
+              "cosmeticId": "ev_invierno_avatar"
+            },
+            "title": "Avatar Pingüino Abrigado",
+            "price": {
+              "tokens": 205
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_invierno_chest_silver",
+            "kind": "chest",
+            "item": {
+              "chestId": "silver"
+            },
+            "title": "Cofre de plata",
+            "price": {
+              "tokens": 80
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_invierno_chest_gold",
+            "kind": "chest",
+            "item": {
+              "chestId": "gold"
+            },
+            "title": "Cofre de oro",
+            "price": {
+              "tokens": 175
+            },
+            "stock": 2
+          },
+          {
+            "id": "evs_invierno_chest_magic",
+            "kind": "chest",
+            "item": {
+              "chestId": "magic"
+            },
+            "title": "Cofre mágico",
+            "price": {
+              "tokens": 325
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_invierno_gold",
+            "kind": "gold",
+            "item": {
+              "gold": 300
+            },
+            "title": "Bolsa de oro",
+            "price": {
+              "tokens": 55
+            },
+            "stock": 5
+          },
+          {
+            "id": "evs_invierno_shards_special",
+            "kind": "cardShards",
+            "item": {
+              "rarity": "special",
+              "amount": 8
+            },
+            "title": "Fragmentos especiales",
+            "price": {
+              "tokens": 70
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_invierno_shards_card",
+            "kind": "cardShards",
+            "item": {
+              "cardId": "abeto_regalon",
+              "amount": 5
+            },
+            "title": "Fragmentos del Abeto",
+            "price": {
+              "tokens": 120
+            },
+            "stock": 4,
+            "requiresCard": true
+          }
+        ],
+        "rotation": {
+          "perDay": 1,
+          "pool": [
+            {
+              "id": "evs_invierno_day_gems",
+              "kind": "reward",
+              "item": {
+                "gems": 5
+              },
+              "title": "Gemas del día",
+              "price": {
+                "tokens": 60
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_invierno_day_chest",
+              "kind": "chest",
+              "item": {
+                "chestId": "wood"
+              },
+              "title": "Cofre del día",
+              "price": {
+                "tokens": 35
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_invierno_day_gold",
+              "kind": "gold",
+              "item": {
+                "gold": 150
+              },
+              "title": "Oro del día",
+              "price": {
+                "tokens": 25
+              },
+              "stock": 1
+            }
+          ]
+        },
+        "_doc": "Tienda de copos: stock por edición; la oferta del día cambia cada día."
+      },
+      "challenge": {
+        "id": "festival_invierno",
+        "name": "Desafío de los Copos",
+        "exclusive": {
+          "title": "evc_invierno_title",
+          "frame": "evc_invierno_frame",
+          "emote": "evc_invierno_emote"
+        }
+      }
+    },
+    {
+      "id": "carnaval_numerico",
+      "name": "Carnaval Numérico",
+      "type": "festival",
+      "start": "2027-02-08T00:00:00",
+      "end": "2027-02-21T23:59:59",
+      "description": "¡Disfraces y confeti! Ganas más experiencia y los cofres mágicos están de oferta.",
+      "emoji": "🎭",
+      "theme": {
+        "primary": "#e91e63",
+        "secondary": "#ffeb3b"
+      },
+      "modifiers": {
+        "xpMult": 1.25,
+        "chestChanceBonus": 0.1
+      },
+      "featuredCards": [
+        "mago_chispas",
+        "duendes_saltarines",
+        "cuervos_nocturnos"
+      ],
+      "missions": [
+        "s_carnival_win_8",
+        "s_carnival_streak",
+        "s_carnival_math_120"
+      ],
+      "shopOffers": [
+        {
+          "id": "ev_carnival_chest",
+          "section": "event",
+          "kind": "chest",
+          "item": {
+            "chestId": "epic"
+          },
+          "title": "Cofre épico de carnaval",
+          "price": {
+            "gems": 120
+          },
+          "stock": 1
+        },
+        {
+          "id": "ev_carnival_gold",
+          "section": "event",
+          "kind": "gold",
+          "item": {
+            "gold": 1500
+          },
+          "title": "Lluvia de monedas",
+          "price": {
+            "gems": 50
+          },
+          "stock": 1
+        }
+      ],
+      "cosmetics": [
+        "emote_confeti",
+        "ev_carnaval_emote",
+        "ev_carnaval_frame",
+        "ev_carnaval_title",
+        "ev_carnaval_avatar",
+        "evc_carnaval_title",
+        "evc_carnaval_frame",
+        "evc_carnaval_emote"
+      ],
+      "banner": "assets/events/carnaval_numerico_banner.webp",
+      "schedule": {
+        "repeat": "yearly",
+        "from": "02-08",
+        "to": "02-21"
+      },
+      "token": {
+        "name": "máscara",
+        "plural": "máscaras",
+        "emoji": "🎭",
+        "icon": "assets/events/tokens/token_mascara.webp",
+        "goldPerToken": 5,
+        "welcome": 20
+      },
+      "road": [
+        {
+          "id": "carnaval_s01",
+          "tokens": 20,
+          "reward": {
+            "gold": 100
+          }
+        },
+        {
+          "id": "carnaval_s02",
+          "tokens": 50,
+          "reward": {
+            "chest": "wood"
+          }
+        },
+        {
+          "id": "carnaval_s03",
+          "tokens": 90,
+          "reward": {
+            "gems": 5
+          }
+        },
+        {
+          "id": "carnaval_s04",
+          "tokens": 140,
+          "reward": {
+            "cosmetic": "ev_carnaval_emote"
+          }
+        },
+        {
+          "id": "carnaval_s05",
+          "tokens": 200,
+          "reward": {
+            "gold": 250
+          }
+        },
+        {
+          "id": "carnaval_s06",
+          "tokens": 270,
+          "reward": {
+            "chest": "silver"
+          }
+        },
+        {
+          "id": "carnaval_s07",
+          "tokens": 350,
+          "reward": {
+            "gems": 10
+          }
+        },
+        {
+          "id": "carnaval_s08",
+          "tokens": 440,
+          "reward": {
+            "cosmetic": "ev_carnaval_frame"
+          }
+        },
+        {
+          "id": "carnaval_s09",
+          "tokens": 540,
+          "reward": {
+            "chest": "gold"
+          }
+        },
+        {
+          "id": "carnaval_s10",
+          "tokens": 650,
+          "reward": {
+            "card": "arlequin_malabarista",
+            "gold": 300
+          }
+        },
+        {
+          "id": "carnaval_s11",
+          "tokens": 770,
+          "reward": {
+            "gems": 15
+          }
+        },
+        {
+          "id": "carnaval_s12",
+          "tokens": 900,
+          "reward": {
+            "cosmetic": "ev_carnaval_title"
+          }
+        },
+        {
+          "id": "carnaval_s13",
+          "tokens": 1040,
+          "reward": {
+            "chest": "magic"
+          }
+        },
+        {
+          "id": "carnaval_s14",
+          "tokens": 1190,
+          "reward": {
+            "gold": 800,
+            "gems": 20
+          }
+        },
+        {
+          "id": "carnaval_s15",
+          "tokens": 1350,
+          "reward": {
+            "chest": "epic",
+            "cards": [
+              {
+                "id": "arlequin_malabarista",
+                "shards": 10
+              }
+            ]
+          }
+        }
+      ],
+      "tokenShop": {
+        "offers": [
+          {
+            "id": "evs_carnaval_avatar",
+            "kind": "cosmetic",
+            "item": {
+              "cosmeticId": "ev_carnaval_avatar"
+            },
+            "title": "Avatar Máscara de Plumas",
+            "price": {
+              "tokens": 150
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_carnaval_chest_silver",
+            "kind": "chest",
+            "item": {
+              "chestId": "silver"
+            },
+            "title": "Cofre de plata",
+            "price": {
+              "tokens": 60
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_carnaval_chest_gold",
+            "kind": "chest",
+            "item": {
+              "chestId": "gold"
+            },
+            "title": "Cofre de oro",
+            "price": {
+              "tokens": 130
+            },
+            "stock": 2
+          },
+          {
+            "id": "evs_carnaval_chest_magic",
+            "kind": "chest",
+            "item": {
+              "chestId": "magic"
+            },
+            "title": "Cofre mágico",
+            "price": {
+              "tokens": 240
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_carnaval_gold",
+            "kind": "gold",
+            "item": {
+              "gold": 300
+            },
+            "title": "Bolsa de oro",
+            "price": {
+              "tokens": 40
+            },
+            "stock": 5
+          },
+          {
+            "id": "evs_carnaval_shards_special",
+            "kind": "cardShards",
+            "item": {
+              "rarity": "special",
+              "amount": 8
+            },
+            "title": "Fragmentos especiales",
+            "price": {
+              "tokens": 50
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_carnaval_shards_card",
+            "kind": "cardShards",
+            "item": {
+              "cardId": "arlequin_malabarista",
+              "amount": 5
+            },
+            "title": "Fragmentos del Arlequín",
+            "price": {
+              "tokens": 90
+            },
+            "stock": 4,
+            "requiresCard": true
+          }
+        ],
+        "rotation": {
+          "perDay": 1,
+          "pool": [
+            {
+              "id": "evs_carnaval_day_gems",
+              "kind": "reward",
+              "item": {
+                "gems": 5
+              },
+              "title": "Gemas del día",
+              "price": {
+                "tokens": 45
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_carnaval_day_chest",
+              "kind": "chest",
+              "item": {
+                "chestId": "wood"
+              },
+              "title": "Cofre del día",
+              "price": {
+                "tokens": 25
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_carnaval_day_gold",
+              "kind": "gold",
+              "item": {
+                "gold": 150
+              },
+              "title": "Oro del día",
+              "price": {
+                "tokens": 20
+              },
+              "stock": 1
+            }
+          ]
+        },
+        "_doc": "Tienda de máscaras: stock por edición; la oferta del día cambia cada día."
+      },
+      "challenge": {
+        "id": "carnaval_numerico",
+        "name": "Desafío del Carnaval",
+        "exclusive": {
+          "title": "evc_carnaval_title",
+          "frame": "evc_carnaval_frame",
+          "emote": "evc_carnaval_emote"
+        }
+      }
+    },
+    {
+      "id": "semana_dragones",
+      "name": "Semana de los Dragones",
+      "type": "cardBoost",
+      "start": "2027-04-12T00:00:00",
+      "end": "2027-04-18T23:59:59",
+      "description": "Los dragones despiertan: las cartas de dragón salen más en los cofres y los jefes dan más gemas.",
+      "emoji": "🐉",
+      "theme": {
+        "primary": "#e64a19",
+        "secondary": "#ffca28"
+      },
+      "modifiers": {
+        "gemsMult": 1.5,
+        "cardWeightBoost": {
+          "category": "dragon",
+          "mult": 2
+        }
+      },
+      "featuredCards": [
+        "dragoncito_brasa",
+        "reina_dragona",
+        "fenix_eterno"
+      ],
+      "missions": [
+        "s_dragones_win_5",
+        "s_dragones_cards_12",
+        "s_dragones_math_80"
+      ],
+      "shopOffers": [
+        {
+          "id": "ev_dragon_shards",
+          "section": "event",
+          "kind": "cardShards",
+          "item": {
+            "cardId": "dragoncito_brasa",
+            "amount": 10
+          },
+          "title": "Fragmentos de Dragoncito",
+          "price": {
+            "gold": 900
+          },
+          "stock": 2
+        }
+      ],
+      "cosmetics": [
+        "ev_dragones_emote",
+        "ev_dragones_frame",
+        "ev_dragones_title",
+        "ev_dragones_tower",
+        "ev_dragones_avatar",
+        "evc_dragones_title",
+        "evc_dragones_frame",
+        "evc_dragones_emote"
+      ],
+      "banner": "assets/arenas/volcan_dragones_banner.webp",
+      "schedule": {
+        "repeat": "yearly",
+        "from": "04-12",
+        "to": "04-18"
+      },
+      "token": {
+        "name": "escama",
+        "plural": "escamas",
+        "emoji": "🐉",
+        "icon": "assets/events/tokens/token_escama.webp",
+        "goldPerToken": 5,
+        "welcome": 20
+      },
+      "road": [
+        {
+          "id": "dragones_s01",
+          "tokens": 10,
+          "reward": {
+            "gold": 100
+          }
+        },
+        {
+          "id": "dragones_s02",
+          "tokens": 25,
+          "reward": {
+            "chest": "wood"
+          }
+        },
+        {
+          "id": "dragones_s03",
+          "tokens": 50,
+          "reward": {
+            "gems": 5
+          }
+        },
+        {
+          "id": "dragones_s04",
+          "tokens": 80,
+          "reward": {
+            "cosmetic": "ev_dragones_emote"
+          }
+        },
+        {
+          "id": "dragones_s05",
+          "tokens": 110,
+          "reward": {
+            "gold": 250
+          }
+        },
+        {
+          "id": "dragones_s06",
+          "tokens": 150,
+          "reward": {
+            "chest": "silver"
+          }
+        },
+        {
+          "id": "dragones_s07",
+          "tokens": 190,
+          "reward": {
+            "gems": 10
+          }
+        },
+        {
+          "id": "dragones_s08",
+          "tokens": 240,
+          "reward": {
+            "cosmetic": "ev_dragones_frame"
+          }
+        },
+        {
+          "id": "dragones_s09",
+          "tokens": 300,
+          "reward": {
+            "chest": "gold"
+          }
+        },
+        {
+          "id": "dragones_s10",
+          "tokens": 360,
+          "reward": {
+            "cosmetic": "ev_dragones_tower",
+            "gold": 300
+          }
+        },
+        {
+          "id": "dragones_s11",
+          "tokens": 420,
+          "reward": {
+            "gems": 15
+          }
+        },
+        {
+          "id": "dragones_s12",
+          "tokens": 490,
+          "reward": {
+            "cosmetic": "ev_dragones_title"
+          }
+        },
+        {
+          "id": "dragones_s13",
+          "tokens": 570,
+          "reward": {
+            "chest": "magic"
+          }
+        },
+        {
+          "id": "dragones_s14",
+          "tokens": 650,
+          "reward": {
+            "gold": 800,
+            "gems": 20
+          }
+        },
+        {
+          "id": "dragones_s15",
+          "tokens": 740,
+          "reward": {
+            "chest": "epic",
+            "gems": 30
+          }
+        }
+      ],
+      "tokenShop": {
+        "offers": [
+          {
+            "id": "evs_dragones_avatar",
+            "kind": "cosmetic",
+            "item": {
+              "cosmeticId": "ev_dragones_avatar"
+            },
+            "title": "Avatar Disfraz de Dragón",
+            "price": {
+              "tokens": 85
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_dragones_chest_silver",
+            "kind": "chest",
+            "item": {
+              "chestId": "silver"
+            },
+            "title": "Cofre de plata",
+            "price": {
+              "tokens": 35
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_dragones_chest_gold",
+            "kind": "chest",
+            "item": {
+              "chestId": "gold"
+            },
+            "title": "Cofre de oro",
+            "price": {
+              "tokens": 70
+            },
+            "stock": 2
+          },
+          {
+            "id": "evs_dragones_chest_magic",
+            "kind": "chest",
+            "item": {
+              "chestId": "magic"
+            },
+            "title": "Cofre mágico",
+            "price": {
+              "tokens": 130
+            },
+            "stock": 1
+          },
+          {
+            "id": "evs_dragones_gold",
+            "kind": "gold",
+            "item": {
+              "gold": 300
+            },
+            "title": "Bolsa de oro",
+            "price": {
+              "tokens": 20
+            },
+            "stock": 5
+          },
+          {
+            "id": "evs_dragones_shards_special",
+            "kind": "cardShards",
+            "item": {
+              "rarity": "special",
+              "amount": 8
+            },
+            "title": "Fragmentos especiales",
+            "price": {
+              "tokens": 30
+            },
+            "stock": 3
+          },
+          {
+            "id": "evs_dragones_shards_epic",
+            "kind": "cardShards",
+            "item": {
+              "rarity": "epic",
+              "amount": 3
+            },
+            "title": "Fragmentos épicos",
+            "price": {
+              "tokens": 50
+            },
+            "stock": 2
+          }
+        ],
+        "rotation": {
+          "perDay": 1,
+          "pool": [
+            {
+              "id": "evs_dragones_day_gems",
+              "kind": "reward",
+              "item": {
+                "gems": 5
+              },
+              "title": "Gemas del día",
+              "price": {
+                "tokens": 25
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_dragones_day_chest",
+              "kind": "chest",
+              "item": {
+                "chestId": "wood"
+              },
+              "title": "Cofre del día",
+              "price": {
+                "tokens": 15
+              },
+              "stock": 1
+            },
+            {
+              "id": "evs_dragones_day_gold",
+              "kind": "gold",
+              "item": {
+                "gold": 150
+              },
+              "title": "Oro del día",
+              "price": {
+                "tokens": 10
+              },
+              "stock": 1
+            }
+          ]
+        },
+        "_doc": "Tienda de escamas: stock por edición; la oferta del día cambia cada día."
+      },
+      "challenge": {
+        "id": "semana_dragones",
+        "name": "Desafío de los Dragones",
+        "exclusive": {
+          "title": "evc_dragones_title",
+          "frame": "evc_dragones_frame",
+          "emote": "evc_dragones_emote"
+        }
+      }
+    }
+  ]
+}

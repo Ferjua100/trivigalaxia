@@ -1,0 +1,164 @@
+@@ -7,2 +7,3 @@
+ import { openTutorial } from './home.js';
++import { puente } from '../../../casa/puente.js';
+ 
+@@ -54,21 +55,2 @@
+ export const volumeToSlider = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100);
+-/** Nombre del archivo de copia de seguridad. */
+-export function backupFileName(name = 'partida', date = new Date()) {
+-  const safeName = String(name).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'partida';
+-  const d = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+-  return `multiplication-royale_${safeName}_${d}.txt`;
+-}
+-/** Validación sencilla de respaldo si el módulo de perfil no está disponible. */
+-export function basicNameCheck(raw) {
+-  const value = String(raw ?? '').replace(/\s+/g, ' ').trim();
+-  if (value.length < 2) return { ok: false, value, error: 'El nombre necesita al menos 2 letras.' };
+-  if (value.length > 14) return { ok: false, value, error: 'Máximo 14 letras.' };
+-  if (!/^[\p{L}\p{N} ._-]+$/u.test(value)) return { ok: false, value, error: 'Usa solo letras, números y espacios.' };
+-  return { ok: true, value, error: null };
+-}
+-async function validateName(raw) {
+-  try { const m = await import('./profile.js'); if (typeof m.validateName === 'function') return m.validateName(raw); } catch { /* respaldo */ }
+-  return basicNameCheck(raw);
+-}
+-
+ // ------------------------------------------------------------------ Controles
+@@ -107,56 +89,3 @@
+ // ------------------------------------------------------------------ Acciones de partida
+-
+-function exportSave(ctx) {
+-  let code = '';
+-  try { code = ctx.store.saveManager.exportString(ctx.store.get()); } catch (e) { ctx.ui.toast.show('No se pudo crear la copia.', { icon: '⚠️', type: 'warn' }); return; }
+-  const ta = h('textarea.input.set-code', { readonly: true, rows: '6', 'aria-label': 'Código de tu partida' });
+-  ta.value = code;
+-  const copy = async () => {
+-    let ok = false;
+-    try { await navigator.clipboard.writeText(code); ok = true; } catch { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch { ok = false; } }
+-    ctx.ui.toast.show(ok ? '¡Código copiado!' : 'Selecciona el texto y cópialo a mano.', { icon: ok ? '📋' : '✋', type: ok ? 'success' : 'warn', immediate: true });
+-    return false;
+-  };
+-  const download = () => {
+-    try {
+-      const blob = new Blob([code], { type: 'text/plain' });
+-      const url = URL.createObjectURL(blob);
+-      const a = h('a', { href: url, download: backupFileName(ctx.store.get().profile?.name) });
+-      document.body.appendChild(a); a.click(); a.remove();
+-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+-      ctx.ui.toast.show('Archivo descargado', { icon: '💾', type: 'success', immediate: true });
+-    } catch { ctx.ui.toast.show('No se pudo descargar el archivo.', { icon: '⚠️', type: 'warn' }); }
+-    return false;
+-  };
+-  ctx.ui.modal.open({ title: '💾 Guardar partida', className: 'set-modal',
+-    content: h('div.set-io', {}, h('p', {}, 'Guarda este código o descarga el archivo. Con él puedes recuperar tu partida en otro ordenador o tableta.'), ta),
+-    actions: [{ label: '📋 Copiar', className: 'btn-blue', onClick: copy }, { label: '⬇️ Descargar', className: 'btn-green', onClick: download }, { label: 'Cerrar', primary: true }] });
+-  setTimeout(() => { ta.focus(); ta.select(); }, 80);
+-}
+-
+-function importSave(ctx) {
+-  const ta = h('textarea.input.set-code', { rows: '6', placeholder: 'Pega aquí el código (empieza por MR1.)', 'aria-label': 'Código de partida' });
+-  const err = h('div.set-err');
+-  const file = h('input', { type: 'file', accept: '.txt,text/plain', class: 'is-hidden' });
+-  file.addEventListener('change', async () => {
+-    const f = file.files?.[0]; if (!f) return;
+-    try { ta.value = (await f.text()).trim(); err.textContent = ''; sfx(ctx, 'tap'); } catch { err.textContent = 'No se pudo leer el archivo.'; }
+-  });
+-  const tryImport = async () => {
+-    let data;
+-    try { data = ctx.store.saveManager.importString(ta.value); } catch (e) { err.textContent = e.message || 'Código no válido'; sfx(ctx, 'error'); ta.classList.remove('shake'); void ta.offsetWidth; ta.classList.add('shake'); return false; }
+-    const who = data.profile?.name || 'Aprendiz';
+-    const ok = await ctx.ui.modal.confirm('¿Cargar esta partida?', `Se cargará la partida de <b>${escapeHtml(who)}</b> (nivel ${data.profile?.level || 1}, ${data.trophies || 0} 🏆).<br>La partida actual se <b>sustituirá</b>.${accountNote(ctx)}`, { okLabel: 'Sí, cargar', cancelLabel: 'No' });
+-    if (!ok) return false;
+-    if (!(await accountBackup(ctx))) return false;
+-    await ctx.store.replace(data);
+-    ctx.ui.toast.show('¡Partida cargada!', { icon: '✅', type: 'success' });
+-    setTimeout(() => window.location.reload(), 600);
+-    return true;
+-  };
+-  ctx.ui.modal.open({ title: '📂 Cargar partida', className: 'set-modal',
+-    content: h('div.set-io', {}, h('p', {}, 'Pega el código de tu partida o elige el archivo que descargaste.'), ta,
+-      h('button.btn.btn-small.btn-blue', { onclick: () => file.click() }, '📁 Elegir archivo'), file, err),
+-    actions: [{ label: 'Cancelar' }, { label: 'Cargar', primary: true, onClick: tryImport }] });
+-}
++// [web] La partida vive en la cuenta de MultiGalaxia: no se saca ni se mete con un código (sería la de otro).
+ 
+@@ -165,27 +94,9 @@
+ 
+-// Cuentas (design/accounts/SPEC.md §2.6): con cuenta, cargar una partida o empezar de cero cambia también el progreso de la
+-// nube; antes se guarda el de ahora en «Copias guardadas» (si no cabe, no se sigue).
+-const signedIn = (ctx) => ctx.account?.state === 'signed';
+-const accountNote = (ctx) => (signedIn(ctx) ? '<br><small>☁️ Esto cambia también el progreso de tu cuenta en la nube. Lo de ahora se guarda en Mi cuenta › Copias guardadas.</small>' : '');
+-async function accountBackup(ctx) {
+-  if (!signedIn(ctx)) return true;
+-  const ok = await ctx.account.backupNow('manual');
+-  if (!ok) ctx.ui.toast.show('No queda sitio en este dispositivo para guardar la copia de seguridad. No se ha cambiado nada.', { icon: '⚠️', type: 'warn', duration: 5000 });
+-  return ok;
+-}
+-/** Texto de la fila «Mi cuenta» de Ajustes. */
+-export function accountRowHint(state, info) {
+-  if (state === 'signed') return `${info?.nick || 'Tu cuenta'} · tu progreso se guarda en la nube`;
+-  if (state === 'guest') return 'Guarda tu progreso en la nube con un apodo y un PIN.';
+-  return 'Hace falta el servidor de la clase (lo prepara tu profe).';
+-}
+-
+ async function resetGame(ctx) {
+   const classMode = ctx.store.get().settings?.chestTimers === 'off';
+-  const keepNote = `<br><small>Se conservan los ajustes de la Zona del profesor (PIN, operaciones${classMode ? ' y <b>⏩ Cofres sin espera</b>: el tutorial enseñará igualmente el reloj de los cofres y lo adelantará solo' : ''}).</small>`;
+-  const ok1 = await ctx.ui.modal.confirm('¿Empezar de cero?', `Se borrarán <b>todas</b> tus cartas, cofres, trofeos y progreso.<br>Consejo: guarda antes tu partida.${keepNote}`, { okLabel: 'Continuar', cancelLabel: 'No, volver' });
++  const keepNote = `<br><small>Se conservan los ajustes de la Zona del profesor (operaciones${classMode ? ' y <b>⏩ Cofres sin espera</b>: el tutorial enseñará igualmente el reloj de los cofres y lo adelantará solo' : ''}).</small>`;
++  const ok1 = await ctx.ui.modal.confirm('¿Empezar de cero?', `Se borrarán <b>todas</b> tus cartas, cofres, trofeos y progreso.${keepNote}`, { okLabel: 'Continuar', cancelLabel: 'No, volver' });
+   if (!ok1) return;
+-  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?${accountNote(ctx)}`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
++  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
+   if (!ok2) return;
+-  if (!(await accountBackup(ctx))) return;
+   const fresh = createDefaultSave(ctx.content);
+@@ -199,3 +110,3 @@
+   ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
+-  setTimeout(() => window.location.reload(), 600);
++  setTimeout(() => puente.recargar(), 600);
+ }
+@@ -204,21 +115,2 @@
+ 
+-function editName(ctx, after) {
+-  const input = h('input.input', { type: 'text', maxlength: '14', value: ctx.store.get().profile?.name || '', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Tu nombre' });
+-  const err = h('div.set-err');
+-  const save = async () => {
+-    const r = await validateName(input.value);
+-    if (!r.ok) { err.textContent = r.error; sfx(ctx, 'error'); return false; }
+-    ctx.store.update((s) => { s.profile.name = r.value; });
+-    ctx.bus.emit('profile:changed', { name: r.value });
+-    sfx(ctx, 'correct');
+-    ctx.ui.toast.show(`¡Hola, ${r.value}!`, { icon: '👋', type: 'success' });
+-    after?.();
+-    return true;
+-  };
+-  const m = ctx.ui.modal.open({ title: '✏️ Tu nombre', content: h('div.set-io', {}, input, err, h('p.dim', {}, 'Máximo 14 letras. ¡Elige un nombre de héroe!')),
+-    actions: [{ label: 'Cancelar' }, { label: 'Guardar', primary: true, onClick: save }] });
+-  input.addEventListener('keydown', async (e) => { if (e.key === 'Enter' && await save()) m.close(); });
+-  setTimeout(() => { input.focus(); input.select(); }, 80);
+-}
+-
+ // ------------------------------------------------------------------ Pantalla
+@@ -254,5 +146,5 @@
+     h('div.settings-grid', {},
+-      ctx.account && (ctx.router?.has?.('account') ?? true) ? section('👤', 'Mi cuenta',
+-        row('☁️', ctx.account.state === 'signed' ? 'Mi cuenta' : 'Cuenta', accountRowHint(ctx.account.state, ctx.account.info),
+-          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => ctx.router.go('account') }, ctx.account.state === 'signed' ? 'Ver' : 'Abrir'))) : null,
++      section('👤', 'Mi cuenta',
++        row('☁️', 'Tu cuenta de MultiGalaxia', 'Tu partida se guarda sola: sigues por donde ibas en cualquier ordenador.',
++          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Volver al mapa'))),
+       section('🔊', 'Sonido',
+@@ -288,10 +180,8 @@
+       section('🧑', 'Jugador',
+-        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', h('button.btn.btn-small.btn-blue', { onclick: () => editName(ctx, () => render(ctx)) }, 'Cambiar')),
++        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', null),
+         row('🎨', 'Personalizar', 'Avatar, marcos, torres y más.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('customize') }, 'Abrir'))),
+       section('💾', 'Partida',
+-        row('⬆️', 'Guardar partida', 'Crea un código para llevar tu partida a otro dispositivo.', h('button.btn.btn-small.btn-green', { onclick: () => exportSave(ctx) }, 'Guardar')),
+-        row('⬇️', 'Cargar partida', 'Recupera una partida con su código o archivo.', h('button.btn.btn-small.btn-blue', { onclick: () => importSave(ctx) }, 'Cargar')),
+         row('🗑️', 'Empezar de cero', 'Borra todo el progreso.', h('button.btn.btn-small.btn-red', { onclick: () => resetGame(ctx) }, 'Reiniciar'))),
+       section('👩‍🏫', 'Familias y profes',
+-        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones (con PIN).', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
++        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
+       section('ℹ️', 'Acerca de',

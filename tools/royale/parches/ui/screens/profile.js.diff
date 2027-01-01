@@ -1,0 +1,34 @@
+@@ -132,24 +132,2 @@
+ 
+-function editName(ctx) {
+-  sfx(ctx, 'click');
+-  const input = h('input.prof-name-input', { type: 'text', maxlength: String(NAME_MAX), value: ctx.store.get().profile?.name || '', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Tu nombre' });
+-  const err = h('div.prof-name-err');
+-  const count = h('div.prof-name-count', {}, `${input.value.length}/${NAME_MAX}`);
+-  input.addEventListener('input', () => { count.textContent = `${input.value.length}/${NAME_MAX}`; err.textContent = ''; });
+-  const save = () => {
+-    const r = validateName(input.value);
+-    if (!r.ok) { err.textContent = r.error; sfx(ctx, 'error'); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); return false; }
+-    ctx.store.update((s) => { s.profile.name = r.value; });
+-    ctx.bus.emit('profile:changed', { name: r.value });
+-    sfx(ctx, 'correct');
+-    ctx.ui.toast.show(`¡Hola, ${r.value}!`, { icon: '👋', type: 'success' });
+-    render(ctx);
+-    return true;
+-  };
+-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (save()) m.close(); } });
+-  const m = ctx.ui.modal.open({ title: '¿Cómo te llamas?', content: h('div.prof-name-form', {}, input, count, err, h('p.dim', {}, 'Máximo 14 letras. ¡Elige un nombre de héroe!')),
+-    actions: [{ label: 'Cancelar' }, { label: 'Guardar', primary: true, onClick: () => save() }] });
+-  setTimeout(() => { input.focus(); input.select(); }, 60);
+-}
+-
+ function collectionPct(ctx) {
+@@ -218,3 +196,3 @@
+       h('div.prof-card-col', {},
+-        renderProfileCard(ctx, { onEditName: () => editName(ctx) }),
++        renderProfileCard(ctx),
+         h('div.prof-badges', {},
+@@ -265,3 +243,2 @@
+     render(ctx);
+-    if (params?.editName) setTimeout(() => editName(ctx), 200);
+     if (params?.section) requestAnimationFrame(() => requestAnimationFrame(() => root.querySelector(`[data-section="${params.section}"]`)?.scrollIntoView({ block: 'start' })));

@@ -1,0 +1,121 @@
+/* Tutorial guiado: entrenador (Profe Búho), foco, mano que señala, avance rápido del cofre y bienvenida. */
+
+/* Por encima de las ventanas (100) para poder señalar botones dentro de ellas, por debajo de las preguntas de mates (150). */
+.coach-layer { position: fixed; inset: 0; z-index: 120; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s linear .2s; }
+.coach-layer.show { opacity: 1; visibility: visible; transition: opacity .2s, visibility 0s; }
+/* Un consejo (sin oscurecer) no se queda encima de una ventana abierta por debajo (p. ej. «¿Rendirse?»). */
+body:has(#modal-layer > .modal-backdrop:not(.closing)) .coach-layer.show.is-tip { opacity: 0; visibility: hidden; }
+.coach-dim { position: absolute; inset: 0; pointer-events: none; }
+.coach-dim path { fill: rgba(8, 10, 40, .66); pointer-events: visiblePainted; }
+.coach-blocker { position: absolute; inset: 0; display: none; pointer-events: auto; }
+.coach-layer.is-block .coach-blocker { display: block; }
+
+.coach-ring { position: absolute; border-radius: 16px; border: 4px solid var(--gold); box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 0 24px rgba(255, 204, 51, .8);
+  pointer-events: none; animation: coach-ring 1.3s ease-in-out infinite; }
+.coach-ring:not(.is-main) { border-color: #7fe0ff; box-shadow: 0 0 0 3px rgba(0,0,0,.25), 0 0 18px rgba(127, 224, 255, .7); }
+@keyframes coach-ring { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.025); opacity: .75; } }
+
+.coach-hand { position: absolute; width: 48px; height: 48px; display: grid; place-items: center; font-size: 42px; pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0,0,0,.4)); animation: coach-hand-up 1s ease-in-out infinite; }
+.coach-hand.is-down span { display: inline-block; transform: rotate(180deg); }
+.coach-hand.is-down { animation-name: coach-hand-down; }
+@keyframes coach-hand-up { 0%, 100% { transform: translateY(10px); } 50% { transform: translateY(0); } }
+@keyframes coach-hand-down { 0%, 100% { transform: translateY(-10px); } 50% { transform: translateY(0); } }
+
+.coach-gesture { position: absolute; left: 0; top: 0; font-size: 44px; pointer-events: none; display: none; filter: drop-shadow(0 4px 0 rgba(0,0,0,.4));
+  animation: coach-drag 2.2s ease-in-out infinite; }
+@keyframes coach-drag {
+  0% { transform: translate(var(--gx0), var(--gy0)) scale(1); opacity: 0; }
+  12% { transform: translate(var(--gx0), var(--gy0)) scale(.85); opacity: 1; }
+  70% { transform: translate(var(--gx1), var(--gy1)) scale(.85); opacity: 1; }
+  85% { transform: translate(var(--gx1), var(--gy1)) scale(1); opacity: 0; }
+  100% { transform: translate(var(--gx1), var(--gy1)) scale(1); opacity: 0; }
+}
+
+.coach-bubble { position: absolute; left: 12px; top: 12px; width: min(440px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px 14px 14px; border-radius: 22px; background: linear-gradient(180deg, #ffffff, #e9ecff); color: var(--text-dark);
+  border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 14px 32px rgba(0,0,0,.45); pointer-events: auto;
+  animation: coach-pop .35s var(--ease-pop) both; transition: left .25s ease, top .25s ease; }
+.coach-bubble.no-move { transition: none; }
+.coach-bubble.is-wide { width: min(560px, calc(100vw - 24px)); }
+.coach-bubble.is-compact { width: min(340px, calc(100vw - 24px)); padding: 10px 12px; gap: 10px; }
+@keyframes coach-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.coach-mascot { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffd84a 60%, var(--primary-dark)); border: 3px solid var(--primary-dark); animation: float 2.6s ease-in-out infinite; }
+.coach-bubble.is-compact .coach-mascot { width: 46px; height: 46px; }
+.coach-mascot img { width: 100%; height: 100%; object-fit: cover; }
+.coach-mascot-emoji { font-size: 38px; }
+.coach-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.coach-name, .coach-title { font: 400 15px var(--font-display); color: var(--blue-dark); letter-spacing: .4px; }
+.coach-title { font-size: 20px; color: #3a2a8f; }
+.coach-text { font-size: 17px; line-height: 1.38; font-weight: 800; }
+.coach-bubble.is-compact .coach-text { font-size: 15px; }
+.coach-text b { color: #c44d00; }
+.coach-hint { font-size: 14px; color: #3a4ab0; animation: pulse 1.4s ease-in-out infinite; }
+.coach-hint.is-wrong { color: #c62828; font-weight: 900; font-size: 15px; animation: none; }
+.coach-bubble.is-nudge { animation: coach-nudge .42s ease-in-out both; }
+.coach-next.is-nudge { animation: coach-nudge-btn .5s ease-in-out 2; }
+@keyframes coach-nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+@keyframes coach-nudge-btn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(255, 216, 74, .9); } }
+.coach-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.coach-next { min-width: 140px; }
+.coach-skip { margin-right: auto; background: none; border: 0; padding: 8px 4px; color: #5a62a8; font: 800 14px var(--font-body); text-decoration: underline; cursor: pointer; border-radius: 8px; }
+.coach-skip:focus-visible, .coach-next:focus-visible, .coach-confirm .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.coach-confirm { display: flex; flex-direction: column; gap: 8px; }
+
+/* Avance rápido del cofre: reloj que gira y números que bajan volando. */
+.coach-ff { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: linear-gradient(180deg, #2b2f7a, #1b1f4b); color: #fff; }
+.coach-ff-clock { font-size: 40px; display: inline-block; }
+.coach-ff.is-running .coach-ff-clock { animation: spin .35s linear infinite; }
+.coach-ff-time { font: 400 34px var(--font-display); letter-spacing: 1px; min-width: 120px; text-align: center; color: var(--gold); text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.coach-ff-arrows { font-size: 26px; animation: coach-ff-arrows .5s linear infinite; }
+.coach-ff.is-done .coach-ff-time { color: var(--gem); }
+.coach-ff.is-done .coach-ff-arrows, .coach-ff.is-done .coach-ff-clock { animation: none; }
+@keyframes coach-ff-arrows { 0% { transform: translateX(-4px); opacity: .5; } 50% { opacity: 1; } 100% { transform: translateX(6px); opacity: .5; } }
+.chest-modal .is-fastforward .js-chest-cd { color: var(--gold); }
+
+/* Regalo / premios dentro del bocadillo */
+.coach-gifts { display: flex; flex-wrap: wrap; gap: 6px; }
+/* El bocadillo es claro: los premios van en fichas doradas de regalo (no grises, que parecerían desactivadas). */
+.coach-gifts .reward-pill { font-size: 15px; color: #4a2a00; background: linear-gradient(180deg, #fff3b0, #ffc93c); border: 2px solid #e09a00;
+  box-shadow: 0 3px 0 #b26f00, 0 0 10px rgba(255, 201, 60, .55); padding: 3px 12px 3px 4px; animation: pop-in .45s var(--ease-pop) both; }
+.coach-gifts .reward-pill:nth-child(2) { animation-delay: .12s; } .coach-gifts .reward-pill:nth-child(3) { animation-delay: .24s; }
+.coach-gifts .reward-pill .rp-img { border-radius: 6px; background: #fff; box-shadow: 0 0 0 2px #fff; }
+
+/* Bienvenida y celebración del tutorial (mismo estilo que la guía rápida) */
+.tuto-skip-row { display: flex; justify-content: center; }
+.tuto-skip { background: none; border: 0; color: var(--text-dim); font: 800 15px var(--font-body); text-decoration: underline; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+.tuto-skip:focus-visible { outline: 3px solid var(--blue); }
+.tuto-steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.tuto-step { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; padding: 10px 6px; border-radius: var(--radius); background: rgba(255,255,255,.1);
+  border: 2px solid rgba(255,255,255,.2); font-size: 14px; animation: pop-in .45s var(--ease-pop) both; }
+.tuto-step b { font: 400 26px var(--font-display); }
+.tuto-step.is-done { border-color: var(--gem); background: rgba(62, 224, 122, .15); }
+.tuto-step.is-next { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 204, 51, .5); }
+
+
+.rs-tutorial { margin: 4px 0 6px; padding: 10px 14px; border-radius: var(--radius); background: linear-gradient(180deg, rgba(155, 92, 255, .35), rgba(155, 92, 255, .15));
+  border: 2px solid rgba(190, 160, 255, .6); text-align: center; font-size: 16px; line-height: 1.35; }
+.rs-tutorial b { color: var(--gold); }
+
+.tut-unlock-hero .celebrate-star span { font-size: 46px; }
+.tut-ladder { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+.tut-ladder span { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 14px; }
+
+.settings-tuto-opts { display: flex; flex-direction: column; gap: 10px; }
+.settings-tuto-opts .btn { width: 100%; justify-content: flex-start; text-align: left; }
+.settings-tuto-opts small { display: block; font-weight: 700; opacity: .85; }
+
+@media (max-width: 520px) {
+  .coach-bubble { padding: 10px 12px; gap: 8px; }
+  .coach-mascot { width: 48px; height: 48px; }
+  .coach-text { font-size: 15px; }
+  .coach-next { min-width: 110px; }
+}
+@media (max-height: 700px) {
+  .coach-text { font-size: 15px; line-height: 1.3; }
+  .coach-mascot { width: 50px; height: 50px; }
+  .coach-bubble { padding: 10px 12px; }
+}
+body.reduced-motion .coach-bubble.is-nudge, body.reduced-motion .coach-next.is-nudge,
+body.reduced-motion .coach-ring, body.reduced-motion .coach-hand, body.reduced-motion .coach-mascot, body.reduced-motion .coach-hint { animation: none; }

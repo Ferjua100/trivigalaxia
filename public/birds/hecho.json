@@ -328,17 +328,18 @@
   "public/birds/phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
   "shared/birds/adornos.js": "6994c476a907755e462eddd1ad54d1956bc64d8f19a17c6a377901da196a267a",
   "shared/birds/cofres.js": "644f34df0c73d2beada29b2239b11cea731e1ff5e9803c22e06a62fe9561d376",
-  "shared/birds/contrato.js": "4c608a00040ac0fb35432d4135b16d34454806b022f6d5f24b89d46e40d8c5e6",
+  "shared/birds/contrato.js": "0ef39a8bd015186d0ccbb848c0189c776986944424948eabc45ee8add8e8c18f",
   "shared/birds/economia.js": "d67b35647b21997d29d0f62a1a9a84d4a3ec71b2f46292620a45348d0429d026",
   "shared/birds/niveles.js": "595f86e7d15ffda8e06a66fc6f9c01a133cb4376edd77280148d783e51040c76",
   "shared/birds/progreso.js": "ca92a3cdec368c37c42a52065b8b8f6f54ad17d5dfb2f56c8f99c0b21395ad04",
-  "shared/cofres-de-juego.js": "e87f4ea8c17c887a139efd0d6bd669cae72a0b48ba56414f48da6ede9cd259ac"
+  "shared/cofres-de-juego.js": "e87f4ea8c17c887a139efd0d6bd669cae72a0b48ba56414f48da6ede9cd259ac",
+  "shared/partida-guardada.js": "0ef26fd9fdf5b7499b47536e9b371654b7d9d0509dd3c255a5cca8b641ca570a"
  },
  "salidas": {
   "birds.css": "af1598f92e8331c8f41efc38ad8358d1f4c69475ef7780d5851ea86735e476c8",
   "birds.css.br": "c7ad6c464b4fb3f2b73d4a9697b5390b6b80367357b3aab0cf5221d5088b9667",
-  "birds.js": "9bc3c2accca79767f78027c08962b8b6e3ebe56145a71cde43f04fbe01e4690f",
-  "birds.js.br": "1b3eff0480a4e71ddb2f8662d5661f61b4e7fc7264b1814cd8796d41480ca90e",
+  "birds.js": "25001cc66c0e43769ec58aa8102a94a5c98ce9d60df7f015f1763c13aa09e067",
+  "birds.js.br": "1413ba53c5f2dc62dba530e2270641f8eb96c83a3338d203f7b907cfb8d3f679",
   "phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
   "phaser.js.br": "79089933f81d67f7845eec698df422daf49691d39438b0e7457eb355ae82f43b",
   "v1/arte/acc4_angelwings.webp": "9305387f8c1eec76a05ae11af5f3d6c716ce622c66eea3c925d767b4a3e7ff67",

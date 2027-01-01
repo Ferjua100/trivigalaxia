@@ -1,0 +1,5 @@
+@@ -65,3 +65,3 @@
+     events: defaultEventsState(),
+-    settings: { sfx: 0.8, music: 0.5, reducedMotion: false, teacherPin: '1234', mathDifficultyLocked: false, chestTimers: 'normal' },
++    settings: { sfx: 0.8, music: 0.5, reducedMotion: false, teacherPin: '', mathDifficultyLocked: false, chestTimers: 'normal' },
+     flags: { tutorialDone: false },

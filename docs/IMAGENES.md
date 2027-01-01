@@ -232,7 +232,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 
 Planeta Fauna lleva, además de dibujos, fotos de animales. Son oficiales y no tienen nada que ver con las `foto:` de los profes: estas están en el repositorio, con autor y licencia.
 
-- **Qué hay**: 143 preguntas de Fauna con 215 recortes (7,6 MB). 123 son nuevas (701 en adelante: 47 de Fácil, 43 de Media, 21 de Difícil y 12 de Experto) y 20 ya estaban y han cambiado su dibujo por una foto, con el mismo id. Las huellas, las partes y los esquemas siguen siendo dibujos.
+- **Qué hay**: 143 preguntas de Fauna con 215 recortes (7,7 MB). 123 son nuevas (701 en adelante: 47 de Fácil, 43 de Media, 21 de Difícil y 12 de Experto) y 20 ya estaban y han cambiado su dibujo por una foto, con el mismo id. Las huellas, las partes y los esquemas siguen siendo dibujos.
 - **De dónde**: de la colección abierta de [iNaturalist](https://www.inaturalist.org). Solo CC0, CC BY y CC BY-SA, leídas en la ficha de **cada foto** (la de la observación puede ser otra). Nada con NC ni ND, ni con dudas. La observación, de grado de investigación.
 - **Qué vale**: nítida, el animal grande y claro; sin sangre, caza, cadáveres, heridas, apareamiento, jaulas tristes, personas reconocibles, marcas de agua ni letreros. Se mira siempre ya recortada, y la especie se contrasta con sus rasgos.
 - **Ficheros**: `tools/images/fotos/<id>.webp` (4:3, ya recortada y reducida) y `<id>.json` (su ficha). El id sale del número de la foto y no dice nada; otro recorte de la misma lleva `-2`. No se guarda el original: la ficha dice de dónde salió y qué trozo es.

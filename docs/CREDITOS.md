@@ -113,7 +113,7 @@ licencia que la original. La tabla la escribe `tools/images/build.mjs` con las f
 | [Gaviota patiamarilla](<https://www.inaturalist.org/observations/262115563>) | 470971329 | Diego González Dopico | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gineta](<https://www.inaturalist.org/observations/303427925>) | 546896500 | Demian Hiß | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Golondrina común](<https://www.inaturalist.org/observations/129598971>) | 220264715 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |
-| [Gorila occidental](<https://www.inaturalist.org/observations/2665319>) | 2996372 | John P Friel | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
+| [Gorila occidental](<https://www.inaturalist.org/observations/211548481>) | 373986558 | Tony King | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gorrión común](<https://www.inaturalist.org/observations/83153529>) | 136543105 | Esteban Poveda | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gorrión común](<https://www.inaturalist.org/observations/272262668>) | 489800166 | Donsky | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Grulla coronada cuelligrís](<https://www.inaturalist.org/observations/327508432>) | 593353499 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |
@@ -189,7 +189,7 @@ licencia que la original. La tabla la escribe `tools/images/build.mjs` con las f
 | [Oso hormiguero gigante](<https://www.inaturalist.org/observations/133105924>) | 226672087 | João Vitor Oliveira de Souza | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Oso pardo](<https://www.inaturalist.org/observations/223421173>) | 395871868 | Валерия Ковалева | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Paloma torcaz](<https://www.inaturalist.org/observations/125016188>) | 211968956 | Daniel Capilla | [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) | Recortada y reducida |
-| [Pavo real](<https://www.inaturalist.org/observations/226862836>) | 402383086 | Brooke J. | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
+| [Pavo real](<https://www.inaturalist.org/observations/118284246>) | 199826699 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |
 | [Pelícano blanco](<https://www.inaturalist.org/observations/223582865>) | 396164372 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |
 | [Perezoso de tres dedos](<https://www.inaturalist.org/observations/366975067>) | 670139199 | Joao Quental | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Perrito de las praderas](<https://www.inaturalist.org/observations/38585712>) | 61340876 | Humberto | [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) | Recortada y reducida |
@@ -213,7 +213,7 @@ licencia que la original. La tabla la escribe `tools/images/build.mjs` con las f
 | [Salmonete de roca](<https://www.inaturalist.org/observations/259796050>) | 466435200 | Falk Viczian Solarboot-Projekte gGmbH | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Saltamontes de alas azules](<https://www.inaturalist.org/observations/8025035>) | 10624286 | Kostas Zontanos | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Sapo común](<https://www.inaturalist.org/observations/179678669>) | 312853654 | Ludivine Lamare | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
-| [Sepia común](<https://www.inaturalist.org/observations/30927192>) | 48352484 | Katerina Kalogerini | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Reducida |
+| [Sepia común](<https://www.inaturalist.org/observations/246503381>) | 440078998 | Michael Bommerer | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Serval](<https://www.inaturalist.org/observations/10834746>) | 15186182 | Wynand Uys | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Somormujo lavanco](<https://www.inaturalist.org/observations/14008988>) | 20722196 | Marco Mussita | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Tapir amazónico](<https://www.inaturalist.org/observations/201981293>) | 356637817 | ....Christopher Borges.... | [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) | Recortada y reducida |

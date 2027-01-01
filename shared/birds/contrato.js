@@ -5,7 +5,7 @@ export const BIRDS_NAME = 'Multiplica Birds';
 /** Identificador interno: su interruptor (CONTROL.switchableModes), su aviso en GET /api/me y `game` en las rutas. */
 export const BIRDS = 'birds';
 /** Sube cuando cambia lo que la página de la web le da al juego (public/js/views/birds.js ↔ birds/casa/puente.js). */
-export const CONTRATO = 2;
+export const CONTRATO = 3;
 /** Las imágenes y las letras no cambian dentro de su carpeta: si cambia alguna, carpeta nueva (v2) y aquí su nombre. */
 export const FIJO = '/birds/v1/';
 export const PAQUETE = Object.freeze({ motor: '/birds/phaser.js', programa: '/birds/birds.js', estilos: '/birds/birds.css', arte: `${FIJO}arte/`, letras: `${FIJO}letras/` });

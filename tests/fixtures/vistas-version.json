@@ -1,5 +1,5 @@
 {
-  "version": "22",
+  "version": "23",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -255,6 +255,7 @@
     "/js/ui/write.js": ["WriteBox"],
     "/shared/assignments.js": ["ASSIGNMENTS","CALC_OPS","CONCEPTS","PUBLIC_FIELDS","SETTLED_DAYS","STOP_KINDS","SUBGROUP_NAMES","charsOf","conceptCounts","goalOf","isBlind","isBlindStop","isFast","isLoadedName","isPlural","minutesOf","placeOf","publicAssignment","questionSeconds","shortSubject","shownMinutes","stageOf","stopBlind","stopLabel","titleOf","whenOf"],
     "/shared/birds/adornos.js": ["ADORNOS","adornoPorId"],
+    "/shared/birds/bajar.js": ["TIEMPOS","bajador"],
     "/shared/birds/cofres.js": ["ALBUM_CON_COFRE","ARMARIO","LLAVES_COFRE","NOMBRES","OLEADAS_CON_COFRE","PISOS_CON_COFRE","SELLO_CON_COFRE","TROZOS_COFRE","abrirCofre","adornosLibres","buscar","candadosDe","cofrePorMotivo","darAdorno","dibujoDe","frase","loTieneTodo","pegaAdorno","precioDe","quePuedeSalir"],
     "/shared/birds/contrato.js": ["BIRDS","BIRDS_NAME","CONTRATO","FIJO","PAQUETE","PARTIDA","SECCIONES","SIN_ECONOMIA","TOPES","problema","sinEconomia"],
     "/shared/birds/economia.js": ["AYUDAS","FRASES_TOPE","HOY","NADA_PAGADO","PAGOS","PARTIDAS","PRECIOS","TIEMPO","TOPES_AYUDA","TOPES_DIA","TROZOS","hoyDe","pagar","pegaAyuda","tiempoMinimo","tiempoVale"],

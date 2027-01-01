@@ -4,8 +4,10 @@
 //    cree que está todo y no pinta sus dibujos de respaldo, y las cuentas de tamaño le salen igual.
 // 2. Antes de abrir cada pantalla se bajan las suyas (`antes`), y ya dentro, sin prisa, las que pueden salir más adelante (`luego`).
 // 3. La red de seguridad: si algo usa un sustituto que nadie había previsto, se pide en ese momento y aparece al llegar, en su sitio.
-// Las que el juego ya bajaba bajo demanda (fondos de nivel, jefes heridos) siguen siendo cosa suya.
+// Las que el juego baja con el cargador de Phaser (las del menú, los fondos de nivel, los jefes heridos) siguen siendo cosa suya, pero pasan por el mismo sitio
+// (`cargador`): el de Phaser espera para siempre a una petición que no contesta, y la barra se quedaba parada (docs/BIRDS.md §5).
 import ARTE from '../arte.json';
+import { bajador } from '../../shared/birds/bajar.js';
 import { PAQUETE } from '../../shared/birds/contrato.js';
 import AssetLoader from '../src/core/AssetLoader.js';
 import PlaceholderFactory from '../src/core/PlaceholderFactory.js';
@@ -18,10 +20,37 @@ import { TODO_AL_ENTRAR, necesita } from './partes.js';
 export const rutas = Object.fromEntries(Object.entries(ARTE).map(([clave, [archivo]]) => [clave, `${PAQUETE.arte}${archivo}`]));
 /** Las del juego, bajo demanda desde siempre (las dos expresiones de core/AssetLoader.js; una prueba comprueba que coinciden). */
 export const DEL_JUEGO = /^(bg_(v|s|w\d+|tower|survival|menu|endgame|shop|album)(_|$)|boss_.+_hurt$|bp_)/;
-const A_LA_VEZ = 6, REINTENTOS = 2, AVISO_MS = 350;
+const AVISO_MS = 350;
 
-const pendientes = new Map();       // clave → { tex, promesa, resuelve, pedida, prisa }
-let game = null, bajando = 0;
+const pendientes = new Map();       // clave → { tex, clave, promesa, resuelve, enMarcha, usada, prisa }
+let game = null;
+
+/** Por HTTP/2 caben muchas en la misma conexión; sin él, el navegador abre seis, y una que aún no ha salido no puede parecer colgada. */
+const rapida = () => performance.getEntriesByType('resource').some((r) => /^h[23]/.test(r.nextHopProtocol));
+const baja = bajador({ alAvanzar: () => puente.avanza?.(), aLaVez: () => (rapida() ? 16 : 6) });
+/** Sin wifi se sigue jugando (§4): no se espera a un servidor que no puede contestar. Con la barra del principio, sí. */
+const sinRed = () => navigator.onLine === false;
+/** El dibujo, entero: un .webp dice al principio cuánto mide, y cortado el navegador lo daría por bueno. */
+async function leeDibujo(blob) {
+  const cabeza = new DataView(await blob.slice(0, 8).arrayBuffer());
+  if (cabeza.byteLength < 8 || (cabeza.getUint32(0) === 0x52494646 && cabeza.getUint32(4, true) + 8 > blob.size)) throw new Error('ha llegado a medias');
+  const imagen = new Image(), url = URL.createObjectURL(blob);
+  try { await new Promise((ya, mal) => { imagen.onload = ya; imagen.onerror = () => mal(new Error('no se entiende')); imagen.src = url; }); } finally { URL.revokeObjectURL(url); }
+  return imagen;
+}
+/** El cargador de Phaser, con las mismas reglas. `xhrLoader.abort` es lo que llama el juego al anular una carga (core/AssetLoader.js, cancel). */
+function cargador() {
+  const { FILE_LOADING, FILE_LOADED, FILE_PROCESSING } = Phaser.Loader;
+  Object.assign(Phaser.Loader.FileTypes.ImageFile.prototype, {
+    load() {
+      const deja = new AbortController(); let imagen = null;
+      this.state = FILE_LOADING; this.src = this.url; this.xhrLoader = { abort: () => deja.abort() };
+      baja(this.url, { lee: leeDibujo, signal: deja.signal, corre: () => sinRed() && this.loader?.scene?.sys.settings.key !== 'Preload' }).then((i) => { imagen = i; }, (e) => { if (!deja.signal.aborted) console.warn('[birds] no se ha podido bajar', this.key, e?.message); })
+        .then(() => { if (!this.loader) return; this.data = imagen; this.state = FILE_LOADED; this.loader.nextFile(this, !!imagen); });
+    },
+    onProcess() { this.state = FILE_PROCESSING; this.onProcessComplete(); },
+  });
+}
 
 /** Un lienzo vacío por si alguien pregunta por la imagen antes de que llegue: dice el tamaño de verdad, pero es de un punto y no ocupa memoria. */
 function vacio(w, h) {
@@ -69,41 +98,25 @@ function usada(clave, como) {
   if (!uno || uno.usada) return;
   uno.usada = true;
   puente.falta?.(clave, como, game.scene.getScenes(true).map((s) => s.scene.key).at(-1));
-  uno.prisa = 2; uno.pedida = true; sigue();
+  uno.prisa = 2; sigue(uno);
 }
 
-async function baja(uno) {
-  for (let i = 0; ; i++) {
-    try {
-      const imagen = new Image();
-      imagen.src = rutas[uno.clave] + (i ? `?otra=${i}` : '');
-      await imagen.decode();
-      return imagen;
-    } catch (e) {
-      if (i >= REINTENTOS) throw e;
-      await new Promise((r) => { setTimeout(r, 700 * (i + 1)); });
-    }
-  }
-}
-
-function sigue() {
-  while (bajando < A_LA_VEZ) {
-    let uno = null;
-    for (const p of pendientes.values()) if (p.pedida && !p.enMarcha && (!uno || p.prisa > uno.prisa)) uno = p;
-    // lo que no corre prisa va de dos en dos, para no quitarle la red a lo que sí
-    if (!uno || (!uno.prisa && bajando >= 2)) return;
-    uno.enMarcha = true; bajando++;
-    baja(uno).then((imagen) => rellena(uno, imagen), (e) => { console.warn('[birds] no se ha podido bajar', uno.clave, e?.message); respaldo(uno); })
-      .catch((e) => { console.error('[birds]', uno.clave, e); pendientes.delete(uno.clave); uno.resuelve(); })
-      .finally(() => { bajando--; sigue(); });
-  }
+function sigue(uno) {
+  if (uno.enMarcha) return;
+  uno.enMarcha = true;
+  baja(rutas[uno.clave], { lee: leeDibujo, prisa: () => uno.prisa, corre: () => uno.usada || sinRed() })
+    .then(async (imagen) => {
+      // preparada antes de ponerla, para que el juego no dé un tirón; con tope, que con la pestaña escondida el navegador puede dejarlo para luego
+      await Promise.race([imagen.decode().catch(() => {}), new Promise((r) => { setTimeout(r, 1000); })]);
+      rellena(uno, imagen);
+    }, (e) => { console.warn('[birds] no se ha podido bajar', uno.clave, e?.message); respaldo(uno); })
+    .catch((e) => { console.error('[birds]', uno.clave, e); pendientes.delete(uno.clave); uno.resuelve(); });
 }
 
 /** Pide esas claves. `prisa`: 1 si alguien las espera, 0 si no. Se resuelve cuando están todas. */
 export function pedir(claves, prisa = 1) {
   const faltan = claves.map((c) => pendientes.get(c)).filter(Boolean);
-  for (const p of faltan) { p.pedida = true; p.prisa = Math.max(p.prisa ?? 0, prisa); }
-  sigue();
+  for (const p of faltan) { p.prisa = Math.max(p.prisa ?? 0, prisa); sigue(p); }
   return Promise.all(faltan.map((p) => p.promesa));
 }
 
@@ -133,6 +146,7 @@ function cartel(promesa) {
 
 export function prepara(elJuego) {
   game = elJuego;
+  cargador();
   const pon = () => {
     for (const [clave, [, w, h]] of Object.entries(ARTE)) if (!DEL_JUEGO.test(clave) && !TODO_AL_ENTRAR.test(clave) && !game.textures.exists(clave)) sustituto(clave, w, h);
     for (const escena of game.scene.scenes) {

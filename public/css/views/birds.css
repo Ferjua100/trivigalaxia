@@ -8,6 +8,7 @@
 .birds__mapa:active { transform: translateY(3px); box-shadow: 0 1px 0 #5d3a1a; }
 .birds__mapa[hidden] { display: none; }
 .birds__aviso { display: grid; place-content: center; justify-items: center; gap: 1rem; height: 100%; padding: 1rem; text-align: center; color: #fff; }
+.birds__parada { position: absolute; inset: 0; z-index: 3; background: #1b2a49; }
 .birds__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 @media (max-width: 40rem) { .birds__mapa { width: 4rem; font-size: .85rem; } }
 /* pantallas altas (tableta, móvil de pie): en la franja que deja libre el juego por arriba */

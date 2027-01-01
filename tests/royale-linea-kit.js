@@ -90,6 +90,13 @@ export async function juegan(srv, ...jugadores) {
       await hasta(() => lados.every(({ motor }) => motor.state.ended), 'el final', ms);
       return Promise.all(jugadores.map(({ sesion }, i) => sesion.finishMatch(lados[i].sala, lados[i].motor)));
     },
+    /** Recarga la página en plena batalla: lo de su pantalla se pierde y entra de nuevo con otra sesión. */
+    async recarga(i, jugador) {
+      lados[i].red.stop();
+      const vuelta = await jugador.sesion.rejoin(jugador.saludo.codigo, lados[i].sala.room), motor = createOnlineBattle(contenido, vuelta.setup);
+      const red = jugador.sesion.createMatchRuntime(vuelta.room, { engine: motor, initial: vuelta.initial, onRivalGone: () => lados[i].cosas.push('rival') });
+      Object.assign(lados[i], { sala: vuelta.room, motor, red, pulgar: pulgar(vuelta.room.mySide, motor) });
+    },
     para() { clearInterval(reloj); for (const { red } of lados) red.stop(); },
   };
   srv.antesDeCerrar?.push(async () => batalla.para());

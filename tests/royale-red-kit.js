@@ -10,12 +10,14 @@ import { uidDe } from '../shared/royale/linea.js';
 import { createRateLimiter } from '../server/lib/rateLimit.js';
 import { createGateway } from '../server/realtime/gateway.js';
 import { SERVIDOR, creaAlmacen } from '../server/realtime/royale-lib/almacen.js';
+import { creaArbitro } from '../server/realtime/royale-lib/arbitro.js';
 import { ponRed } from '../server/realtime/royale-lib/red.js';
 import { creaReglas } from '../server/realtime/royale-lib/reglas.js';
+import { creaTaller } from '../server/realtime/royale-lib/taller.js';
 
-/** @param {{ port?: number, reglas: object, trozos?: number, pone?: (almacen) => void }} o  cada pase distinto (`?pase=`) es una persona */
-export async function banco({ port = 0, reglas, trozos = 45, pone = () => {} }) {
-  const gente = new Map(), log = { info() {}, debug() {}, warn: console.warn, error: console.error };
+/** @param {{ port?: number, reglas: object, trozos?: number, pone?: (almacen) => void, arbitra?: boolean }} o  arbitra: con el árbitro puesto; cada pase distinto (`?pase=`) es una persona */
+export async function banco({ port = 0, reglas, trozos = 45, pone = () => {}, arbitra = false }) {
+  const gente = new Map(), finales = [], log = { info() {}, debug() {}, warn: console.warn, error: console.error };
   const persona = (pase) => { if (!gente.has(pase)) gente.set(pase, gente.size + 1); return gente.get(pase); };
   const gateway = createGateway({
     config: { TRUST_PROXY: false, WS_MAX_PAYLOAD: 16 * 1024, WS_HEARTBEAT_MS: 30_000 }, log, now: Date.now, limiter: createRateLimiter({ enabled: false }),
@@ -24,9 +26,14 @@ export async function banco({ port = 0, reglas, trozos = 45, pone = () => {} }) 
   });
   const almacen = creaAlmacen({ reglas: creaReglas(reglas), now: Date.now });
   pone(almacen);
+  let arbitro = null, reloj = null;
+  if (arbitra) {
+    arbitro = creaArbitro({ almacen, taller: creaTaller(), log, tope: () => true, alAcabar: (final) => finales.push(final) });
+    reloj = setInterval(() => arbitro.sigue(performance.now() + 20), 50);
+  }
   const deQuien = (conn) => ({ uid: uidDe(conn.userId), token: { firebase: { sign_in_provider: 'anonymous' } } });
   ponRed(gateway.channel('royale', { rate: { windowMs: 5000, max: 150 }, perUser: 4 }), {
-    entra: (conn) => ({ almacen, auth: deQuien(conn), saludo: { uid: deQuien(conn).uid } }),
+    entra: (conn) => ({ almacen, espera: arbitro?.espera, auth: deQuien(conn), saludo: { uid: deQuien(conn).uid } }),
     sale(conn, adios) { for (const [ruta, valor] of adios) almacen.escribe(deQuien(conn), [[ruta, valor]]); },
   }, { trozos });
 
@@ -47,7 +54,7 @@ export async function banco({ port = 0, reglas, trozos = 45, pone = () => {} }) 
   server.prependListener('upgrade', (req) => { req.headers.cookie = new URL(req.url, 'http://x').searchParams.get('pase'); delete req.headers.origin; });
   gateway.attach(server);
   await new Promise((bien) => { server.listen(port, '127.0.0.1', bien); });
-  return { almacen, gateway, port: server.address().port, async close() { await gateway.close(); server.close(); } };
+  return { almacen, gateway, finales, port: server.address().port, async close() { clearInterval(reloj); await gateway.close(); server.close(); } };
 }
 
 /** Una carpeta con la forma del paquete `firebase` de npm que por dentro es nuestro cliente: las pruebas del original la piden con MR_FIREBASE_SDK_DIR. */

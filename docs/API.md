@@ -4013,6 +4013,7 @@ con ejemplos, está junto al protocolo:
   una identidad y devuelve un `token`; para **reconectar como el mismo invitado** hay que volver a
   conectar con `/ws?guest=<token>` (guárdalo en `sessionStorage`). Con `?guest=` la conexión es de
   invitado aunque el navegador tenga sesión.
+- **`canal=royale`** (`/ws?canal=royale`): no es la conexión de la página, sino la de Operation Royale en línea, con sus mensajes y su límite. Solo con cuenta; un canal que no existe, 404. `docs/ROYALE-EN-LINEA.md` §2 y §4.
 - **`formats=3`** (`/ws?formats=3`, `/ws?guest=<token>&formats=3`): este cliente sabe enseñar unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar; con `2`, todo menos el reloj y pagar; con `1`, tampoco tocar (§0.5, §0.7 y §0.8).
   Mándalo siempre, también como invitado, en la pizarra del profe y al reconectar. Qué pasa sin él: §20.2.9.
 - **`sounds=1`** o **`sounds=0`** (`/ws?formats=1&sounds=1`): sabe reproducir sonidos, y si el jugador los quiere (§0.6). También siempre, y al

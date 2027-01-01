@@ -87,6 +87,15 @@ test('una pantalla que se separa recibe la partida buena', LARGA, async (t) => {
   assert.ok(batalla.lados.every(({ red }) => red.driver.stats().resyncs <= 2), 'y ya no se separan más');
 });
 
+test('una niña recarga la página en plena batalla: vuelve a ella y las tres siguen iguales', LARGA, async (t) => {
+  const srv = await servidorEnLinea(t), { group, students } = await newClass(srv, { people: 2 }), jugadores = await Promise.all(students.map((x) => conecta(srv, x)));
+  const batalla = await juegan(srv, ...jugadores); await batalla.hasta(200);
+  const nueva = await conecta(srv, students[0]), tick = Math.max(...batalla.ticks());      // entrar otra vez echa a la de antes
+  await batalla.recarga(0, nueva); await batalla.hasta(tick + 200); await espera(500);
+  const B = srv.services.royaleLinea.aulas.get(group.id).arbitro.batalla(batalla.sala);
+  assert.equal(B.fin, null); assert.deepEqual(B.raras, {}); assert.ok(batalla.lados.every(({ red, cosas }) => red.driver.stats().desyncs === 0 && !cosas.length));
+});
+
 for (const otroMotor of [false, true]) {
   test(`el servidor se apaga en plena batalla y la batalla sigue${otroMotor ? ', también si al volver trae otra versión del motor' : ''}`, LARGA, async (t) => {
     const raiz = mkdtempSync(join(tmpdir(), 'tg-royale-')), DATA_DIR = join(raiz, 'data');

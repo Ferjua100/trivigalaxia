@@ -42,7 +42,7 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
       };
       if (foto) reponFoto(B, foto);
       batallas.set(ruta, B);
-    } catch (error) { log.error(`royale: no se puede abrir la batalla ${ruta}:`, error); }
+    } catch (error) { log.warn(`royale: la batalla ${ruta} va sin árbitro: ${error.message}`); }      // un mazo que no vale, o falta alguien: la juegan, pero no da nada
   }
 
   function acaba(B, w, r) {

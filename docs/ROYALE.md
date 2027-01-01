@@ -31,7 +31,7 @@ npm run royale:juntar                                        # con --comprobar, 
 
 | | Cuántos | Qué son |
 |---|---|---|
-| Parches | 65 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
+| Parches | 68 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
 | Sustituidos | 3 | Su cuenta y su nube, el programa de Firebase y las reglas de su base: los hace `royale/casa/juego/` |
 | Quitados | 3 | La pantalla de cuenta, y las de clases y alumnos del profe: eso lo lleva MultiGalaxia |
 
@@ -217,7 +217,7 @@ No puede ponerse monedas, cartas, cofres ni trofeos a mano, ni comprar sin tener
 
 ## 7. En línea
 
-Online, Clan y el desafío en línea de cada evento están en el menú, como en el original, y su pantalla dice «¡Muy pronto!». Ningún rival de la máquina se hace pasar por un niño: los nombres de la máquina llevan «IA». `royale/casa/juego/firebase.js` es la pieza que habrá que escribir para que hable con el servidor de MultiGalaxia; las pantallas ya son las suyas.
+Tiene su contrato: `docs/ROYALE-EN-LINEA.md`. Mientras siga cerrado (`ABIERTO` en `shared/royale/linea.js`), Online, Clan y el desafío en línea de cada evento están en el menú, como en el original, y su pantalla dice «¡Muy pronto!». Ningún rival de la máquina se hace pasar por un niño: los nombres de la máquina llevan «IA».
 
 ## 8. Pruebas
 

@@ -873,6 +873,7 @@ Las que más se usan:
 |---|---|---|
 | `PORT` | puerto del servidor | `3000` (en la nube lo pone la plataforma) |
 | `DATA_DIR` | carpeta de la base de datos | `./data` en local, `/data` en Docker y en la nube |
+| `ROYALE_LINEA` | `1` abre el juego en línea de Operation Royale y `0` lo cierra, diga lo que diga la versión. Para pruebas (`docs/ROYALE-EN-LINEA.md` §1) | sin poner: lo que diga la versión |
 | `NODE_ENV` | `production` en un servidor con HTTPS | `production` en Docker y en la nube |
 | `ADULT_PASSWORD` | **secreto**: contraseña de adultos inicial (8 a 64 caracteres), la misma para toda la instalación: abre la Zona de adultos desde cualquier cuenta y permite crear cuentas de profe (apartado 1). Se cambia después desde la zona (la variable no pisa ese cambio) o, si nunca se cambió desde la zona, poniendo otra en la variable y reiniciando. Sin ella no se puede entrar en la zona. Nunca en el código ni en GitHub | tu frase, en el panel o en `.env` |
 | `ADULT_MASTER_PIN` | **ya no se usa** (era el PIN de 4 cifras). Si sigue puesta, el juego arranca y avisa en el registro: bórrala | — |

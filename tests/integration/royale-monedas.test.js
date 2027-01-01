@@ -5,7 +5,8 @@ import { ECONOMY } from '../../shared/constants.js';
 import { startTestServer } from '../helpers.js';
 import { W2, jugador } from '../royale-kit.js';
 
-const abre = async (t) => { const srv = await startTestServer(); t.after(() => srv.close()); return srv; };
+/** A las 10 de la mañana: varias pruebas juegan dos o tres horas seguidas, y pasada la medianoche el tope del día empieza otra vez. */
+const abre = async (t) => { const srv = await startTestServer(), dia = 86_400_000; t.after(() => srv.close()); srv.setNow(Math.floor(Date.now() / dia) * dia + 9 * 3_600_000); return srv; };
 const batalla = (mas = {}) => [{ modeId: 'classic', result: 'win', crowns: 3, enemyCrowns: 0, durationSec: 100, mathCorrect: 0, mathWrong: 0, arenaId: 'reino_aprendices', difficulty: 'normal', cardsPlayed: [], ...mas }];
 const diario = (srv, who) => srv.db.prepare("SELECT delta FROM wallet_log WHERE user_id = ? AND reason LIKE '%royale%' ORDER BY id").pluck().all(who.id);
 
@@ -70,11 +71,11 @@ test('cada cuenta contestada va al Seguimiento del profe una vez, con lo que se 
 });
 
 test('sin red un rato largo: se manda todo junto y se hace por tandas, sin perder ni repetir ninguna', async (t) => {
-  const srv = await abre(t), sol = await srv.registerUser(), yo = await jugador(srv, sol), t0 = srv.ctx.now(), antes = srv.services.wallet.balance(sol.id).coins; let gana = 0; srv.setNow(t0 + 100 * 60_000);
+  const srv = await abre(t), sol = await srv.registerUser(), yo = await jugador(srv, sol), t0 = srv.ctx.now(); let gana = 0; srv.setNow(t0 + 100 * 60_000);
   for (let i = 0; i < 50; i++) gana += yo.hace('batalla', batalla(), t0 + i * 60_000);
   const todas = yo.sobre(), uno = await yo.manda(); assert.equal(uno.body.cuenta.hechas, 40); assert.equal(uno.body.quedan, true); assert.equal(uno.body.corrige, undefined); assert.equal(yo.ordenes.length, 10);
   const dos = await yo.manda(todas); assert.equal(dos.body.cuenta.hechas, 50);      // las mismas 50: las 40 hechas no ocupan sitio
-  assert.equal(dos.body.quedan, undefined); assert.equal(dos.body.corrige, undefined); assert.equal(srv.services.wallet.balance(sol.id).coins, antes + gana);
+  assert.equal(dos.body.quedan, undefined); assert.equal(dos.body.corrige, undefined); assert.equal(diario(srv, sol).reduce((a, b) => a + b, 0), gana);      // no el saldo: según la hora a la que se pase, la web da además un logro suyo
 });
 
 test('los dos caminos son del servidor: ni el récord, ni los estadios, ni lo ya cobrado valen puestos a mano', async (t) => {

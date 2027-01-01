@@ -80,7 +80,7 @@ export function seatBossEl(pack, { size = 200, mood = 'desafiante', animated = f
   const seat = g({ transform: hurt ? 'rotate(5 100 146)' : null }, [P(`M50 ${gap + 12}Q50 ${gap} 64 ${gap}H136Q150 ${gap} 150 ${gap + 12}V156Q150 168 136 168H64Q50 168 50 156Z`, plush, o(3.4)), P(`M58 ${gap + 14}Q58 ${gap + 7} 68 ${gap + 7}H92`, null, stroke('#FFFFFF', 4, { opacity: 0.5 })), P('M76 162V150M100 162V148M124 162V150', null, stroke(fold, 3.4, { opacity: 0.8 })),
     hurt ? [P('M118 140L134 134L146 141L138 151L124 149Z', '#3A1226', o(2.4)), spring(133, 142, 0.95, 24, I)] : null]);
   const body = g({ class: animated ? 'tga-float' : null }, [
-    legs, hurt ? null : g({ transform: 'translate(170 88) rotate(3)' }, torch(I, true)), g({ transform: hurt ? 'rotate(-3 100 160)' : null }, [back, mouth, g({ fill: '#FFB3A8', opacity: 0.5 }, [E(64, 98, 8, 5), E(136, 98, 8, 5)]), g({ class: animated ? 'tga-blink' : null }, eyes), brow]), seat,
+    legs, hurt ? null : g({ transform: 'translate(170 88) rotate(-3)' }, torch(I, true)), g({ transform: hurt ? 'rotate(-3 100 160)' : null }, [back, mouth, g({ fill: '#FFB3A8', opacity: 0.5 }, [E(64, 98, 8, 5), E(136, 98, 8, 5)]), g({ class: animated ? 'tga-blink' : null }, eyes), brow]), seat,
     arm(34), arm(166), g({ transform: hurt ? 'translate(32 107) rotate(-16)' : 'translate(32 107)' }, bucket(c1, I, hurt ? 2 : 5)),
     hurt ? g({ transform: 'translate(176 124) rotate(165)' }, torch(I, false)) : null, glove(hurt ? 174 : 170, hurt ? 119 : 99),
     g({ transform: `translate(${hurt ? 116 : 100} ${hurt ? 32 : 31}) rotate(${hurt ? 17 : -6})` }, crown()),

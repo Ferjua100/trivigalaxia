@@ -90,6 +90,8 @@ export function createNewAccounts(ctx, { inTurn, parsePassword, adultRequired })
   function check(user, { groupId, text, accounts }) {
     assertTeacher(user);
     const group = groups().requireOwned(user.id, groupId);
+    // Se cortó la conexión justo al crearlas y se vuelve a pulsar: no hay nada que corregir.
+    if (accounts && alreadyCreated(groupId, accounts)) return { accounts: accounts.map((row) => ({ ...row, short: null, issues: [] })), skipped: [] };
     let rows = accounts, skipped = [];
     if (!rows) {
       const names = readNames(text), inClass = new Set(groups().members(groupId).map((m) => normalizeUsername(m.alias ?? '')));

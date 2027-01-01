@@ -3778,6 +3778,7 @@ corregido (lo vacío se propone). Respuesta, con `Cache-Control: no-store`:
 ```
 
 - `short`: el nombre sin apellidos, o `null`. `skipped`: los de la lista que ya están en la clase con ese nombre.
+- Con las `accounts` de una petición que ya se hizo entera, `issues` viene vacío: se pueden volver a mandar.
 - `issues`: `field` es `alias`, `username` o `password`. Con `level: "error"` (`invalid`, `taken`, `repeated`) no se puede crear; con `"warn"` (`surname`, `repeated`, `in_class`) sí.
 
 La segunda las crea: `{"groupId":4,"grade":3,"accounts":[{"alias":"Lucía","username":"lucia","password":"luna-azul-47"}]}` → `{"userIds":[31]}`. `grade` solo

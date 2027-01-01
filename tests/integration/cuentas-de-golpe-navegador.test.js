@@ -55,3 +55,71 @@ test('pegar, repasar, crear e imprimir', OPTS, async (t) => {
   assert.equal(await page.locator('.adultos-cuenta [data-act=ver]').count(), 5, 'y sus contraseñas se pueden ver');
   assert.deepEqual(page.fallos, []);
 });
+
+test('se vuelve atrás, se corta la conexión al crearlas y se cierra a mitad: nada se pierde ni se repite', OPTS, async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  const teacher = await srv.registerUser({ teacher: true });
+  const { group } = await ok(teacher.client.post('/api/groups', { name: 'Los Cometas', grade: 3 }));
+  const page = await abrir(t, srv, teacher, `#/adultos?seccion=cuentas&clase=${group.id}&crear=1`, { height: 657 });
+  if (!page) return;
+  await page.fill('input[name=contrasena-adultos]', TEST_ADULT_PASSWORD);
+  await page.keyboard.press('Enter');
+  const students = () => srv.db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_teacher = 0').get().n;
+  const area = page.locator('.adultos-nuevas__lista'), go = page.locator('[data-act=crear-cuentas]'), cards = page.locator('.adultos-cards__preview .acceso');
+  const password = (i) => page.getByLabel(`Contraseña, fila ${i}`, { exact: true });
+
+  await area.fill('Lucía\nHugo');
+  await page.click('[data-act=revisar]');
+  await password(2).fill('mi-clave-33');
+  await page.click('[data-act=volver-lista]');
+  await area.fill(`${await area.inputValue()}\nVega`);
+  await page.click('[data-act=revisar]');
+  await password(3).waitFor();
+  assert.equal(await password(2).inputValue(), 'mi-clave-33', 'al volver sigue lo que se había cambiado');
+
+  // la petición llega, pero la respuesta no
+  await page.route('**/accounts/new', async (route) => { await route.fetch(); await route.abort('connectionreset'); }, { times: 1 });
+  await go.click();
+  await page.locator('.adultos-nuevas [role=alert]:not([hidden])').waitFor();
+  assert.equal(students(), 3);
+  await go.click();
+  await cards.nth(2).waitFor();
+  assert.equal(students(), 3, 'volver a pulsar enseña las que ya estaban');
+  await page.locator('.adultos-cards').getByRole('button', { name: 'Cerrar' }).last().click();
+
+  // se cierra la ventana mientras se crean
+  await page.click('[data-act=crear-de-golpe]');
+  await area.fill('Leo\nNora');
+  await page.click('[data-act=revisar]');
+  let arrived, release;
+  const sent = new Promise((resolve) => { arrived = resolve; }), held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/accounts/new', async (route) => { arrived(); await held; await route.continue(); }, { times: 1 });
+  await go.click();
+  await sent;
+  await page.locator('.adultos-nuevas').getByRole('button', { name: 'Cerrar' }).click();
+  release();
+  await cards.nth(1).waitFor();
+  assert.equal(await cards.count(), 2, 'se crean igual y salen sus tarjetas');
+  assert.equal(students(), 5);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('en papel, ninguna tarjeta sale cortada aunque la dirección ocupe dos líneas', OPTS, async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  const teacher = await srv.registerUser({ teacher: true });
+  const page = await abrir(t, srv, teacher, '#/inicio', { width: 703, height: 1032 });      // A4 con 12 mm de margen
+  if (!page) return;
+  await page.addStyleTag({ url: '/css/views/adultos.css' });
+  await page.emulateMedia({ media: 'print' });
+  const cut = await page.evaluate(() => {
+    const row = (label, value, kind = '') => `<div class="acceso__row"><span class="acceso__lbl">${label}</span><b class="acceso__val ${kind}">${value}</b></div>`;
+    const card = `<article class="acceso"><div class="acceso__head"><span>MultiGalaxia</span><b>Maximiliano Alejandro</b></div>${row('Entra en', 'multigalaxia-del-colegio-nuevo.onrender.com', 'acceso__val--web is-long')}${row('Usuario', 'maximilianol')}${row('Contraseña', 'pelota-especial-47', 'acceso__val--pass')}<p class="acceso__foot">Guárdala bien y no se la enseñes a nadie.</p></article>`;
+    document.documentElement.classList.add('adultos-printing');
+    document.body.insertAdjacentHTML('beforeend', `<div class="adultos-print">${[8, 10].map((n) => `<div class="acceso-page acceso-page--${n}">${card.repeat(n)}</div>`).join('')}</div>`);
+    return [...document.querySelectorAll('.acceso')].filter((el) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth).length;
+  });
+  assert.equal(cut, 0);
+  assert.equal((await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type \/Page\b/g).length, 2, 'una hoja de 8 y otra de 10');
+});

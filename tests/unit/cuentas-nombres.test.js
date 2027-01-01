@@ -14,10 +14,17 @@ test('lee una lista escrita, numerada o copiada de una hoja de cálculo', () => 
     'con cabecera': 'Nombre\nLucía\nHugo\nAna María',
     'con varias columnas y cabecera': 'N.º\tApellidos\tNombre\n1\tPérez Gil\tLucía\n2\tSanz\tHugo\n3\tRuiz\tAna María',
     'punto y coma y comillas': '"Lucía";3\n"Hugo";3\n"Ana María";3',
+    'con más columnas que nombres y cabecera': 'Nombre\tCurso\nLucía\t3.º A\nHugo\t3.º A\nAna María\t3.º A',
+    'con título encima': '3.º A\t\t\nPrimer apellido\tSegundo apellido\tNombre del alumno/a\nPérez\tGil\tLucía\nSanz\tRuiz\tHugo\nVera\t\tAna María',
+    'sin cabecera, con los apellidos delante': '3.º A\tPérez Gil\tLucía\n3.º A\tSanz Ruiz\tHugo\n3.º A\tVera Mora\tAna María',
+    'sin cabecera, con los apellidos detrás': 'Lucía\tPérez Gil\nHugo\tSanz\nAna María\tVera',
+    'columnas con comas': 'Nombre,Apellidos\nLucía,Pérez\nHugo,Sanz\nAna María,Vera',
+    'con letras que no se ven y dibujos': '\u200bLucía\u200b\n\u00a0Hugo\u202c\n👧 Ana María',
     'todos seguidos': 'Lucía, Hugo, Ana María',
   })) assert.deepEqual(readNames(text), three, what);
   assert.deepEqual(readNames('1\n2\n3'), ['1', '2', '3'], 'solo números de lista');
   assert.deepEqual(readNames('Pérez Gil, Lucía\nSanz, Hugo'), ['Pérez Gil, Lucía', 'Sanz, Hugo'], 'apellidos delante: no se parte');
+  assert.deepEqual(readNames('Alumno/a\tUnidad\nPérez Gil, Lucía\t3A'), ['Pérez Gil, Lucía']);
   assert.deepEqual(readNames(' \n\t\n'), []);
 });
 

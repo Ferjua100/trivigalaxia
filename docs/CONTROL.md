@@ -158,14 +158,16 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 ### 1.5 bis Crear las cuentas de una clase
 - **«Crear cuentas»** en Zona de adultos → Cuentas, y desde Mis clases («Crear sus cuentas» con la clase vacía; «Crear cuentas» en la pestaña
   Alumnos): `#/adultos?seccion=cuentas&clase=<id>&crear=1`. Solo cuentas de profe, en una clase suya y con la contraseña de adultos puesta.
-- **Dos pasos**: pegar la lista (un nombre por línea, o columnas de una hoja de cálculo) y repasarla. En el repaso se cambia el nombre, el usuario
+- **Dos pasos**: pegar la lista (un nombre por línea, o columnas de una hoja de cálculo: se coge la de los nombres, con cabecera o
+  sin ella) y repasarla. Al volver atrás no se pierde lo retocado. En el repaso se cambia el nombre, el usuario
   o la contraseña, y se quitan filas. Después se abren las tarjetas de acceso, y las cuentas quedan marcadas en la lista de su clase.
 - **Nombre en clase**: lo pegado (como mucho 24 letras). **Usuario**: el nombre de pila, corto, en minúsculas y sin tildes, único en todo el juego (`lucia`,
   `lucia2`…). **Contraseña**: dos palabras cortas y dos cifras, hasta 15 letras, al azar en el servidor y distinta en cada una.
 - **Avisos**: en rojo, lo que no deja seguir (nombre vacío, largo o no permitido, usuario cogido o repetido, contraseña que no vale o repetida); en
   ámbar, lo que conviene mirar (parece que lleva apellidos, nombre repetido, ya hay alguien con ese nombre en la clase). «Quitar los apellidos» lo hace
   de una vez; a dos iguales les deja la inicial. A quien ya está en la clase con ese mismo nombre no se le crea otra, y se dice.
-- **Todas o ninguna**, en una sola transacción. Pulsar dos veces o repetir la petición devuelve las mismas cuentas. Máximo 60 de una vez.
+- **Todas o ninguna**, en una sola transacción. Pulsar dos veces o repetir la petición devuelve las mismas cuentas; también si se cortó la
+  conexión justo al crearlas. Cerrar la ventana a mitad no lo para: al acabar salen las tarjetas. Máximo 60 de una vez.
 - Nacen con el curso de la clase (si no tiene, se pregunta), dentro de ella y con su contraseña visible como en §1.5. El alumno entra directo. Sin código de
   recuperación apuntado: se saca en Zona de adultos → Cuenta. El visto bueno para escribir mensajes lo sigue dando el profe.
 - En el registro del servidor solo queda cuántas se han creado.

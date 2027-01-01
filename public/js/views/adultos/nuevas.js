@@ -9,7 +9,7 @@
 
 import { h, mount, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
-import { Button, EmptyState, IconButton, Segmented, openModal } from '/js/ui/index.js';
+import { Button, EmptyState, IconButton, Segmented, openModal, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { gradeName } from './comun.js';
 
@@ -19,7 +19,7 @@ const FIELDS = [['alias', 'Nombre en clase'], ['username', 'Usuario'], ['passwor
 /** @param {{ groups: Array<{ id, name, grade, memberCount }>, groupId?: number|null }} o las clases de «Mis clases» de este profe */
 export function openNewAccounts(ctx, z, { groups, groupId = null }) {
   let group = groups.find((g) => g.id === groupId) ?? (groups.length === 1 ? groups[0] : null);
-  let grade = null, text = '', rows = [], skipped = [], turn = 0, busy = false;
+  let grade = null, text = '', rows = [], skipped = [], turn = 0, busy = false, creating = null;
   const m = openModal({ title: 'Crear las cuentas de una clase', size: 'xl', align: 'left', class: 'adultos-nuevas', dismissible: false, closeButton: true });      // un clic fuera no tira lo escrito
   const cancel = () => Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(null) });
   const note = () => h('p.adultos-cards__error', { role: 'alert', hidden: true });
@@ -47,8 +47,11 @@ export function openNewAccounts(ctx, z, { groups, groupId = null }) {
         if (!text.trim()) { say(error, 'Escribe o pega los nombres, uno en cada línea.'); area.focus(); return; }
         next.setLoading(true);
         try {
-          ({ accounts: rows, skipped } = await z.adult.post('/adults/accounts/new/check', { groupId: group.id, text }));
-          if (m.isOpen) check();
+          const res = await z.adult.post('/adults/accounts/new/check', { groupId: group.id, text });
+          const before = [...rows], again = rows.length > 0;          // se ha vuelto atrás: lo que ya se había retocado se conserva
+          rows = res.accounts.map((row) => { const at = before.findIndex((r) => r.alias === row.alias), old = at < 0 ? null : before.splice(at, 1)[0]; return old ? { ...row, username: old.username, password: old.password } : row; });
+          skipped = res.skipped;
+          if (m.isOpen) check(again);
         } catch (e) { if (e?.name !== 'AbortError') say(error, ctx.api.messageOf(e)); } finally { next.setLoading(false); }
       },
     });
@@ -68,7 +71,7 @@ export function openNewAccounts(ctx, z, { groups, groupId = null }) {
   }
 
   /* ---------------- 2. repasar ---------------- */
-  function check() {
+  function check(again = false) {
     const error = note(), summary = h('div.adultos-nuevas__resumen', { role: 'status' }), list = h('div.adultos-nuevas__filas', { role: 'list', aria: { label: 'Cuentas que se van a crear' } });
     const go = Button({ label: 'Crear', icon: 'check', dataset: { act: 'crear-cuentas' }, onClick: create });
     const back = Button({ label: 'Atrás', icon: 'flecha-atras', variant: 'ghost', dataset: { act: 'volver-lista' }, onClick: () => { text = rows.map((r) => r.alias).join('\n'); paste(); } });
@@ -142,13 +145,15 @@ export function openNewAccounts(ctx, z, { groups, groupId = null }) {
         await recheck();                             // lo último que se ha escrito, aunque no se haya salido de la casilla
         const wrong = errorsIn()[0];
         if (wrong) { list.inert = false; wrong.inputs[wrong.issues.find((i) => i.level === 'error').field].focus(); ctx.sfx.play('error'); return; }
-        if (!error.hidden) return;
-        const { userIds } = await z.adult.post('/adults/accounts/new', { groupId: group.id, grade: group.grade ?? grade, accounts: sent() }, { timeout: CREATE_TIMEOUT });
+        if (!error.hidden || !m.isOpen) return;
+        creating = z.adult.post('/adults/accounts/new', { groupId: group.id, grade: group.grade ?? grade, accounts: sent() }, { timeout: CREATE_TIMEOUT }).then(({ userIds }) => ({ groupId: group.id, userIds }));
+        const made = await creating;
         ctx.sfx.play('unlock');
-        m.close({ groupId: group.id, userIds });
+        m.close(made);
       } catch (e) {
         if (e?.name === 'AbortError') return;
-        if (e.details?.reason === 'accounts') await recheck(); else say(error, messageOf(e));      // alguien ha cogido un usuario mientras tanto
+        if (!m.isOpen) toast.error(ctx.api.messageOf(e), { id: 'adultos-cuentas' });
+        else if (e.details?.reason === 'accounts') await recheck(); else say(error, messageOf(e));      // alguien ha cogido un usuario mientras tanto
       } finally { busy = false; go.setLoading(false); back.disabled = false; list.inert = false; }
     }
 
@@ -156,6 +161,7 @@ export function openNewAccounts(ctx, z, { groups, groupId = null }) {
     m.setContent(h('div.adultos-nuevas__paso', error, summary, list));
     m.setActions([cancel(), back, go]);
     paintRows();
+    if (again) recheck();
     (rows.find((r) => r.issues.some((i) => i.level === 'error'))?.inputs.alias ?? go).focus({ preventScroll: true });
   }
 
@@ -164,5 +170,5 @@ export function openNewAccounts(ctx, z, { groups, groupId = null }) {
     m.setContent(EmptyState({ guide: 'lumi', size: 130, title: 'Primero, crea la clase', text: `Las cuentas nacen ya dentro de una clase tuya (hasta ${GROUPS.maxMembers} alumnos). Créala en «Mis clases» y allí tendrás «Crear sus cuentas».` }));
     m.setActions([cancel(), Button({ label: 'Ir a Mis clases', icon: 'clase', dataset: { act: 'ir-clases' }, onClick: () => { m.close(null); ctx.navigate('/mis-clases'); } })]);
   }
-  return m.closed.then((made) => made ?? null);
+  return m.closed.then((made) => made ?? creating).catch(() => null);      // cerrada mientras se creaban: se crean igual, y hay que enseñarlas
 }

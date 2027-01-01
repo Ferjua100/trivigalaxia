@@ -1,8 +1,10 @@
 // «Crear cuentas»: las de toda una clase de una vez (docs/CONTROL.md §1.5 bis, docs/API.md §17.2). Nombres inventados.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { resultado } from '../birds-kit.js';
+import { solutionOf } from '../fixtures/crosswords.js';
 import { startTestServer } from '../helpers.js';
-import { fails, ok } from '../solo-kit.js';
+import { fails, ok, playToEnd, startGame } from '../solo-kit.js';
 
 const LIST = 'Lucía\nHugo\nÍñigo\nLucía Pérez\nNora';
 
@@ -71,6 +73,9 @@ test('o todas o ninguna, y pulsar dos veces no las duplica', async (t) => {
   assert.deepEqual(one.userIds, two.userIds);
   assert.deepEqual((await ok(create(accounts))).userIds, one.userIds);
   assert.equal(students(), 5);
+  // se cortó la conexión al crearlas y la pantalla vuelve a repasarlas: nada que corregir, salvo que se haya cambiado algo
+  assert.deepEqual((await ok(check({ accounts }))).accounts.flatMap(reasons), []);
+  assert.ok((await ok(check({ accounts: [{ ...accounts[0], password: 'otra-cosa-22' }] }))).accounts.flatMap(reasons).includes('username:error:taken'));
 
   // alguien coge un usuario mientras se calculan: no queda ninguna a medias
   const more = plain((await ok(check({ text: 'Vega\nLeo\nGael' }))).accounts);
@@ -134,4 +139,35 @@ test('solo un profe, con la contraseña de adultos y en su clase', async (t) => 
   assert.equal(students(), before);
   const { userIds } = await ok(post('/new', { groupId: group.id, accounts, grade: 5 }, await srv.adultHeaders(teacher.client)));
   assert.equal(srv.services.users.getById(userIds[0]).grade, 5);
+});
+
+test('19 alumnos entran a la vez desde la misma wifi con su tarjeta, y juegan', async (t) => {
+  const { srv, teacher, headers, group, check, create, post } = await setup(t, { rateLimits: true, crosswords: true });
+  const names = Array.from({ length: 19 }, (_, i) => `${i + 1}\tGarcía Pérez\t${['Lucía', 'Íñigo', 'Begoña', 'Ana María', 'Hugo'][i % 5]}`);
+  const accounts = plain((await ok(check({ text: names.join('\n') }))).accounts);
+  assert.equal(accounts[3].alias, 'Ana María', 'de la hoja de cálculo, la columna de los nombres');
+  const { userIds } = await ok(create(accounts));
+  const clients = accounts.map(() => srv.client());
+  const login = (i, password = accounts[i].password) => clients[i].post('/api/auth/login', { username: accounts[i].username, password });
+  await Promise.all(clients.flatMap((_, i) => [login(i, 'no-es-22'), login(i, 'tampoco-33')]));      // cada uno se equivoca dos veces
+  for (const res of await Promise.all(clients.map((_, i) => login(i)))) assert.equal(res.status, 200, res.text);
+
+  const { question } = await startGame(clients[0], { mode: 'classic', packIds: ['alfa'], difficulty: 1, questionCount: 5 });
+  await playToEnd(clients[0], question);
+  const { run } = await ok(clients[1].post('/api/birds/partidas', { tipo: 'nivel', nivel: '1-1' }));
+  srv.advanceTime(60_000);
+  await ok(clients[1].post(`/api/birds/partidas/${run}`, resultado('1-1')));
+  await ok(clients[2].post('/api/crosswords/plays', { play: 'barrio-01' }));
+  srv.advanceTime(1000);
+  await ok(clients[2].post('/api/crosswords/plays/barrio-01/word', { row: 0, word: solutionOf(srv.services.crosswordContent.get('barrio-01')).rows[0] }));
+  const { accounts: list } = await ok(teacher.client.get(`/api/adults/accounts?groupId=${group.id}&pageSize=60&sort=lastPlayedAt&dir=desc`, headers));
+  assert.deepEqual(list.filter((a) => a.lastPlayedAt).map((a) => a.id).sort((a, b) => a - b), userIds.slice(0, 3));
+
+  // Y después, lo de siempre: poner otra contraseña y borrar
+  await ok(post(`/${userIds[0]}/password`, { newPassword: 'nube-azul-22' }));
+  assert.equal((await login(0)).status, 401);
+  assert.equal((await login(0, 'nube-azul-22')).status, 200);
+  await ok(post('/delete', { userIds: userIds.slice(4), confirm: 'BORRAR' }));
+  assert.equal((await login(5)).status, 401);
+  assert.equal((await ok(check({ text: 'Hugo' }))).accounts[0].username, 'hugo', 'el usuario queda libre');
 });

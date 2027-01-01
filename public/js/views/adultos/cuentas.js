@@ -312,7 +312,7 @@ export function Cuentas(ctx, z) {
     await loadGroups({ fresh: true });
     if (!groups) { toast.error('No se han podido cargar tus clases. Inténtalo de nuevo.', { id: 'adultos-cuentas' }); return; }
     const made = await openNewAccounts(ctx, z, { groups, groupId: state.groupId });
-    if (!made) return;
+    if (!made) { await fetchPage(); return; }          // puede que se cortara la conexión y sí se crearan
     toast.success(`${made.userIds.length === 1 ? 'Se ha creado 1 cuenta' : `Se han creado ${made.userIds.length} cuentas`}.`, { id: 'adultos-cuentas' });
     Object.assign(state, { q: '', grade: null, groupId: made.groupId, page: 1 });
     search.value = ''; gradeSel.setValue(0);

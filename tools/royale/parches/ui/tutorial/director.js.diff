@@ -46,12 +46,14 @@
 @@ -484,3 +485,3 @@
    sparkles(hero, 8);
 -  const gems = granted?.gems || TUTORIAL_FINAL_GEMS;
-+  const gold = granted?.gold || TUTORIAL_FINAL_GOLD;
++  const gold = granted ? granted.gold : TUTORIAL_FINAL_GOLD;   // [web] 0 si ya se pagó una vez
    const body = h('div.celebrate.tut-final', {}, hero,
-@@ -489,4 +490,4 @@
-     h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${ctx.chests?.timersOff?.()
+@@ -488,5 +489,5 @@
+     h('h2.celebrate-title', {}, '¡Ya eres un héroe del reino!'),
+-    h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${ctx.chests?.timersOff?.()
 -      ? '¡Toma un regalo de gemas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
 -    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gems }))),
++    h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${!gold ? '' : ctx.chests?.timersOff?.()
 +      ? '¡Toma un regalo de monedas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
-+    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))),
++    gold ? h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))) : null,
      h('p.celebrate-text', {}, '¡Ahora pulsa ¡BATALLA! y a por las copas! 🏆'));

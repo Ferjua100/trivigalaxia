@@ -45,9 +45,8 @@ test('lo del día, una vez al día; un jefe otra vez, como una victoria; lo de u
   assert.deepEqual([c.paga(6, 'shop:gift_daily'), c.paga(6, 'shop:gift_daily'), c.paga(120, 'jefe:dragon'), c.paga(120, 'jefe:dragon'), c.paga(40, 'eventRoad:invierno:2'), c.paga(40, 'eventRoad:invierno:2')], [6, 0, 120, 6, 40, 0]);
   t.mock.timers.setTime(AHORA + 86_400_000); assert.equal(c.paga(6, 'shop:gift_daily'), 6); t.mock.timers.setTime(AHORA + 365 * 86_400_000); assert.equal(c.paga(40, 'eventRoad:invierno:2'), 40); assert.equal(motivo({}, 'battle:classic'), null);
 });
-test('pagar: el precio justo sí y una de menos no; un profe ni gana ni gasta; una batalla pegada a otra no paga ni inventa aciertos', (t) => {
+test('pagar: el precio justo sí y una de menos no; una batalla pegada a otra no paga ni inventa aciertos', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: AHORA }); const { c, estado } = caja(); assert.equal(c.cobra(101, 'x'), false); assert.equal(c.cobra(100, 'x'), true); assert.equal(estado.saldo, 0);
-  const p = caja({ profe: true }); assert.equal(p.c.paga(50, 'battle:classic'), 0); assert.equal(p.c.cobra(9999, 'x'), true); assert.equal(p.estado.saldo, 100);
   const b = caja({ bien: 3 }); b.c.abre(); assert.equal(b.c.batalla({ mathCorrect: 10 }).mathCorrect, 3); assert.equal(b.c.paga(6, 'battle:classic'), 6); b.c.abre(); assert.deepEqual(b.c.batalla({ mathCorrect: 10, result: 'win' }), { mathCorrect: 0, result: 'draw' }); assert.equal(b.c.paga(6, 'battle:classic'), 0);
 });
 

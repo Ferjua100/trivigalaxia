@@ -79,9 +79,10 @@ El juego escribe en lo que cree que es `localStorage` (`almacen.js`). Solo sale 
 
 ### La cuenta de un profe
 
-Está **todo abierto**, para enseñarlo en clase: todas las cartas a un paso del nivel más alto, tres mazos hechos, los campos, los modos que piden trofeos, los estadios, las tropas de torre y los adornos. No le sale el tutorial. Las cartas de los mazos tienen lo justo para subirlas una vez, y hay dos cofres para abrir.
+Está **todo abierto**, para enseñarlo en clase: todas las cartas a un paso del nivel más alto, tres mazos hechos, los campos, los modos que piden trofeos, cualquier etapa de las carreras de arenas, los estadios, las tropas de torre, los adornos y el camino del evento de esos días. No le sale el tutorial. Las cartas de los mazos tienen lo justo para subirlas una vez, y hay dos cofres para abrir.
 
 - **No se guarda nada**: ni la partida, ni monedas, ni Seguimiento. Cada vez que abre el juego es la misma, que hace el servidor (`royale/casa/muestra.js`). Lo que cambie jugando (un mazo, un adorno) dura hasta que sale. Lo que pone en la Zona del profesor para sus clases sí se guarda.
+- **Sus monedas ahí dentro son de muestra**: empieza siempre con 5.000 (`DE_MUESTRA`), y suben y bajan como las de un alumno, para enseñar la tienda, las mejoras y los premios. Las de su cuenta no se mueven.
 - Si ya tenía una partida, también lo ve todo abierto. La suya sigue en la cuenta, sin tocar.
 - **El tutorial**, cuando quiera: «Ver el tutorial», en el inicio, o desde Ajustes. Se abre una partida nueva, como la ve un alumno el primer día, que tampoco se guarda. Al acabarlo o saltarlo vuelve a tenerlo todo.
 - **Quién es profe lo dice el servidor** (`access.opensAll`) en `cuenta.estado.profe`. Un alumno que lo cambie en su ordenador solo cambia lo que ve: sus órdenes se repiten con lo suyo.
@@ -146,7 +147,7 @@ Los eventos que dan más oro dan más monedas: con el Festival de Invierno, el r
 - Todo entra en las **1.500 diarias** de la web. Lo de una sola vez que no cabe **no se pierde**: queda a deber (`debe`) y llega otro día. El juego avisa de las tres cosas, una vez al día.
 - **Gastar no tiene tope.** Solo hace falta tenerlas.
 - Entre dos batallas pagadas pasan 20 s, y los aciertos que se pagan son los contestados.
-- **Un profe** ni gana ni gasta: compra lo que quiera sin pagar, y no se guarda (§4).
+- **Un profe** ni gana ni gasta en su cuenta: juega con monedas de muestra (§4).
 
 ### Quién manda: las órdenes
 

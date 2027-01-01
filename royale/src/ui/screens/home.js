@@ -538,7 +538,7 @@ function squaresAndPlaque(ctx, badges) {
     onclick: () => { if (l.id === 'more') openMoreMenu(ctx); else go(ctx, l.id); } },
   h('span.lb-square-icon', { 'aria-hidden': 'true' }, l.emoji), h('span.lb-square-label', {}, l.label), l.badge ? dot(badges[l.badge] || 0) : null)));
   sq.appendChild(mapSquare(ctx));
-  return h('div.lb-side-top', {}, sq, puente.profe ? tutorialPlaque(ctx) : dailyPlaque(ctx));
+  return h('div.lb-side-top', {}, sq, puente.profe && !puente.ensena ? tutorialPlaque(ctx) : dailyPlaque(ctx));
 }
 
 /** [web] Un profe tiene aquí el tutorial, para enseñarlo cuando quiera. Los desafíos del día siguen en «Modos». */

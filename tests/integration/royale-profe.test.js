@@ -19,7 +19,8 @@ async function clase(srv) { const profe = await srv.registerUser({ teacher: true
 
 test('la cuenta de un profe: todas las cartas, mazos, campos, modos, tropas de torre y adornos, sin tutorial', async (t) => {
   const srv = await abre(t), profe = await srv.registerUser({ teacher: true }), { save, nueva: s, cuenta } = await trae(profe), c = contenido(), ids = (x) => x.map(({ id }) => id).sort();
-  assert.equal(save, null); assert.equal(cuenta.estado.profe, true);
+  assert.equal(save, null); assert.equal(cuenta.estado.profe, true); assert.equal(cuenta.estado.saldo, 5000, 'monedas de muestra, para comprar y mejorar'); assert.ok(saldo(srv, profe) < 5000);
+  for (const e of Object.values(s.events.byId)) assert.ok(e.balance > 0 && e.claimed.length, 'el evento de estos días, también');
   assert.deepEqual(Object.keys(s.cards).sort(), ids(c.cards)); assert.ok(Object.values(s.cards).every((x) => x.level >= 9 && x.level <= 12));
   assert.equal(s.decks.list.length, 3); for (const m of s.decks.list) { assert.equal(new Set(m).size, 8); assert.ok(m.every((id) => s.cards[id])); }
   assert.deepEqual([...s.arenas.unlocked].sort(), ids(c.arenas)); assert.deepEqual([...s.touchdown.stadiumsUnlocked].sort(), ids(c.touchdown.stadiums));
@@ -35,7 +36,7 @@ test('un profe ni gana ni gasta ni deja nada apuntado, y si tenía partida tambi
   const srv = await abre(t), profe = await srv.registerUser(), vieja = partida('Profe', 7); assert.equal((await manda(profe.client, vieja)).status, 200);      // jugó antes de que su cuenta fuera de profe
   srv.db.prepare('UPDATE users SET is_teacher = 1 WHERE id = ?').run(profe.id); const antes = cuantas(srv, profe), tenia = saldo(srv, profe), guardado = srv.db.prepare('SELECT * FROM royale_saves WHERE user_id = ?').get(profe.id), apuntado = srv.db.prepare('SELECT * FROM royale_cuentas WHERE user_id = ?').get(profe.id);
   const yo = await jugador(srv, profe); assert.ok(yo.save.trophies > 5000, 'abierta aunque tuviera una');
-  yo.contesta('mul:7x8', 56); assert.equal(yo.hace('batalla', ganada), 0); yo.hace('shop.buy', ['chest_magic_gems']); assert.equal((await manda(profe.client, yo.sobre(), { rev: 1, writer: W2 })).status, 200);
+  yo.contesta('mul:7x8', 56); assert.ok(yo.hace('batalla', ganada) > 0, 'de muestra'); yo.hace('shop.buy', ['chest_magic_gems']); assert.equal((await manda(profe.client, yo.sobre(), { rev: 1, writer: W2 })).status, 200);
   assert.deepEqual([cuantas(srv, profe), saldo(srv, profe)], [antes, tenia]);
   assert.deepEqual(srv.db.prepare('SELECT * FROM royale_saves WHERE user_id = ?').get(profe.id), guardado); assert.deepEqual(srv.db.prepare('SELECT * FROM royale_cuentas WHERE user_id = ?').get(profe.id), apuntado);
 });

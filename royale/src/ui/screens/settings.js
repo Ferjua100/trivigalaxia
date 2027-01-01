@@ -127,7 +127,7 @@ function render(ctx) {
       h('span.screen-header-icon', {}, '⚙️'), h('h1', {}, 'Ajustes')),
     h('div.settings-grid', {},
       section('👤', 'Mi cuenta',
-        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
+        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Las monedas son de muestra, y lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
           h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
       section('🔊', 'Sonido',
         row('🔔', 'Efectos', null, slider(volumeToSlider(st.sfx ?? 0.8), (v) => {

@@ -1,5 +1,6 @@
 // LA PARTIDA DE UNA CUENTA DE PROFE (docs/ROYALE.md §4): todo abierto, para enseñar el juego en clase. La hace el servidor cada vez que se abre, y no se guarda en ningún sitio.
 import { createDefaultSave } from '../src/persistence/saveManager.js';
+import { eventRoadSteps, isTokenEvent, newEventState, resolveActiveEvents } from '../src/progression/events.js';
 
 export function todoAbierto(c) {
   const save = createDefaultSave(c), ahora = save.createdAt, ids = (x) => (x ?? []).map(({ id }) => id), { cardLevels, trophyRoad, playerLevels } = c.progression;
@@ -20,5 +21,10 @@ export function todoAbierto(c) {
   save.profile.level = playerLevels.maxLevel; save.stats.highestTrophies = trofeos;
   Object.assign(save.cosmetics, { owned: adornos, seen: adornos });
   for (const x of save.chests) Object.assign(x, { state: 'ready', unlockSeconds: 0, unlockStartedAt: null, unlockEndsAt: null });
+  // el evento de estos días, con su camino hecho y fichas para enseñar su tienda
+  for (const e of resolveActiveEvents(c.events, new Date(ahora)).filter(isTokenEvent)) {
+    const pasos = eventRoadSteps(e), fichas = Math.max(...pasos.map((p) => p.tokens));
+    save.events.editions[e.id] = e.edition; save.events.byId[e.id] = { ...newEventState(e.edition, ahora), earned: fichas, balance: fichas, claimed: ids(pasos), welcomed: true };
+  }
   return save;
 }

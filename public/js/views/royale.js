@@ -62,7 +62,7 @@ export default async function royale(ctx) {
   /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
   function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa. Lo que hayas hecho en este ordenador sin conexión no cuenta.', 'Jugar aquí'); }
   /** Su profe ha puesto la partida a cero. Se dice una vez, esté jugando o llegue después: si no, no sabría por qué sale otra vez el tutorial. */
-  function aCero() { dicho = true; turno++; soltar(); aviso('generico', '¡Empiezas de nuevo!', `Tu profe ha puesto a cero tu partida de ${ROYALE_NAME}. Tus monedas siguen siendo tuyas.`, '¡A jugar!'); }
+  function aCero() { dicho = true; turno++; soltar(); aviso('generico', '¡Empiezas de nuevo!', `Tu profe ha puesto a cero tu partida de ${ROYALE_NAME}. Tus monedas siguen siendo tuyas. Los premios de monedas que ya cobraste no se pagan otra vez.`, '¡A jugar!'); }
   function soltar() {
     clearTimeout(reloj); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
     marco?.remove(); marco = null;

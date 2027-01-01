@@ -26,6 +26,8 @@ test('el profe entra sin tutorial y con todo abierto; lo ve cuando quiere, vuelv
   await foto(page, '6-profe');
   const cerrados = await f.evaluate(() => { const M = window.__MR, s = M.store.get(); return [M.content.cards.filter((c) => !s.cards[c.id]).length, M.content.arenas.filter((a) => !s.arenas.unlocked.includes(a.id)).length]; }); assert.deepEqual(cerrados, [0, 0]);
   await f.evaluate(() => window.__MR.router.go('play')); await page.waitForTimeout(400); assert.equal(await f.locator('#app').getByText('🔒').count(), 0, 'ningún modo con candado');
+  await f.evaluate(() => window.__MR.router.go('arenaRace')); await f.waitForSelector('.pg-stage-btn'); assert.equal(await f.getByText('Supera la anterior').count(), 0, 'ni etapas');
+  const puede = await f.evaluate(() => { const M = window.__MR, id = M.decks.getActive()[0]; return [!!M.cards.canUpgrade(id), M.towerTroops.canUpgrade().ok]; }); assert.deepEqual(puede, [true, true], 'las mejoras se pueden enseñar aunque en su cuenta tenga pocas monedas');
   await f.evaluate(() => window.__MR.router.go('towerTroops')); await page.waitForTimeout(900); assert.equal(await f.getByText('Siguiente').count(), 0, 'ni lecciones sueltas');
   assert.match(await ajustes(f), /Cuenta de profe: está todo abierto/); await f.evaluate(() => window.__MR.store.update((s) => { s.stats.marca = 1; })); await f.evaluate(() => window.__MR.store.saveNow());
   // el tutorial, desde el inicio; y al acabar, otra vez todo
@@ -51,5 +53,9 @@ test('«Empezar de cero»: el alumno no lo tiene; su profe, en su ficha y con do
 
   await jugando.getByText('¡Empiezas de nuevo!').waitFor({ timeout: 10_000 }); assert.equal(await jugando.locator('.royale__marco').count(), 0); await jugando.waitForTimeout(800); assert.equal(guardada(), false, 'lo que tenía sin mandar no la resucita');
   await jugando.locator('[data-act=otra-vez]').click(); f = await juego(jugando); await f.waitForSelector('.tuto-next'); assert.ok(await f.evaluate(() => window.__MR.store.get().stats.playTimeSec) < 60); assert.equal(srv.services.wallet.balance(ana.id).coins, tenia);
+  // acaba el tutorial otra vez: no le promete las monedas que ya cobró
+  while (await f.locator('.tuto-next, .tuto-start').count()) { await f.locator('.tuto-next, .tuto-start').first().click(); await jugando.waitForTimeout(400); }
+  await f.evaluate(() => window.__MR.tutorial.setStep('tour')); for (let i = 0; i < 40 && !await f.locator('.tut-final-ok').count(); i++) { await f.locator('.coach-layer.show .coach-next').click({ timeout: 500 }).catch(() => {}); await jugando.waitForTimeout(250); }
+  assert.match(await f.locator('.tut-final').innerText(), /¡Tutorial completado!/); assert.doesNotMatch(await f.locator('.tut-final').innerText(), /regalo|\d/); assert.equal(srv.services.wallet.balance(ana.id).coins, tenia);
   assert.deepEqual([jugando.fallos, page.fallos], [[], []]);
 });

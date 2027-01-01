@@ -40,7 +40,7 @@ function pronto() { clearTimeout(reloj); reloj = setTimeout(() => { ctx.store.sa
 
 function aparte(nombre, args, hace) {
   if (dentro) return hace();                       // una dentro de otra: va con la de fuera
-  if (estado.profe) { ctx.caja.abre(); return hace(); }      // la de un profe no se guarda: no hay nada que mandar
+  if (estado.profe) { ctx.caja.abre(); return hace(); }      // la de un profe no se guarda: no hay nada que mandar, y sus monedas son de muestra
   const save = ctx.store.get(), t = Date.now(), n = numero + 1, antes = foto(save), mio = suyoEnTexto(save), pagos = JSON.stringify(estado);
   dentro = true;
   let r;

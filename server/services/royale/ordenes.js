@@ -9,6 +9,8 @@ import { errors } from '../../lib/errors.js';
 import { NOMBRES, crearMotor, huellaDe, ponSuyo, suyo } from '../../royale/motor.js';
 
 let motor = null;
+/** Las monedas de muestra de un profe: con ellas compra y mejora delante de la clase. Las de su cuenta ni se enseñan ni se tocan. */
+const DE_MUESTRA = 5000;
 /** Se hace la primera vez que alguien juega: son unos 20 ms. */
 const elMotor = () => (motor ??= crearMotor(JSON.parse(readFileSync(new URL(`../../../public${PAQUETE.contenido}`, import.meta.url), 'utf8'))));
 
@@ -106,7 +108,7 @@ export function crearOrdenes(ctx, { esperas }) {
   return {
     /** Para abrir el juego. Sin partida guardada, la primera, ya hecha: el servidor y el ordenador parten de la misma. */
     abre(userId) {
-      if (ctx.services.access.opensAll(userId)) return { cuenta: { ...cuenta({ hechas: 0, mates: 0 }, alDia(userId, JSON.parse(VACIO))), semilla: 'profe' }, nueva: elMotor().deProfe(ctx.now()) };      // todo abierto, y no se apunta nada
+      if (ctx.services.access.opensAll(userId)) return { cuenta: { ...cuenta({ hechas: 0, mates: 0 }, { ...alDia(userId, JSON.parse(VACIO)), saldo: DE_MUESTRA }), semilla: 'profe' }, nueva: elMotor().deProfe(ctx.now()) };      // todo abierto, y no se apunta nada
       const f = fila(userId), estado = alDia(userId, JSON.parse(f.estado));
       return { cuenta: { ...cuenta(f, estado), semilla: f.semilla }, ...(sql.partida.get(userId) === undefined && { nueva: elMotor().nueva(f.nace) }) };
     },

@@ -4,6 +4,7 @@ import { clear } from '../dom.js';
 import { fmt } from '../../core/util.js';
 import { h, imgWithFallback, pgHeader, rewardPills, burst, sfx, progressBar } from './missions.js';
 import { DIFF_LABEL, modeLevel, playerLevel, arenaBanner } from './arenas.js';
+import { puente } from '../../../casa/puente.js';
 
 /** Texto amable de los modificadores de una etapa. */
 export function modifierTexts(mods = {}) {
@@ -106,7 +107,8 @@ const screen = {
     const stagesBox = h('div.pg-race-stages'); // la línea discontinua solo une las etapas (no cruza el premio final)
     path.append(stagesBox);
     stages.forEach((st, i) => {
-      const state = i < done ? 'is-done' : i === done ? 'is-current' : 'is-locked';
+      const abierta = i === done || (puente.profe && i > done);   // [web] un profe puede enseñar cualquier etapa
+      const state = i < done ? 'is-done' : abierta ? 'is-current' : 'is-locked';
       const side = i % 2 === 0 ? 'left' : 'right';
       const mods = modifierTexts(st.modifiers);
       const node = h(`div.pg-stage.${state}.side-${side}${i === justAdvanced ? '.just-done' : ''}${st.boss ? '.is-boss' : ''}`, { style: { animationDelay: `${i * 70}ms` } },
@@ -117,11 +119,11 @@ const screen = {
             h(`span.pg-diff.d-${st.aiDifficulty || 'normal'}`, {}, DIFF_LABEL[st.aiDifficulty] || 'Normal'),
             h('span.pg-stage-lvl', {}, `Rival nivel ${st.aiLevel || arena.aiLevel || 1}`),
             mods.map((m) => h('span.pg-mod', {}, m))),
-          i === done && !complete ? h('div.pg-stage-play', {},
+          abierta && !complete ? h('div.pg-stage-play', {},
             rewardPills(ctx, { gold: stageTable.gold, xp: stageTable.xp }, { small: true, event: true }),
             h('button.btn.btn-primary.pg-stage-btn', { onclick: () => this.play(arena, i) }, '⚔️ ¡Jugar etapa!')) : null,
           i < done ? h('div.pg-stage-state', {}, '¡Superada!') : null,
-          i > done ? h('div.pg-stage-state', {}, '🔒 Supera la anterior') : null));
+          i > done && !abierta ? h('div.pg-stage-state', {}, '🔒 Supera la anterior') : null));
       stagesBox.append(node);
     });
     // Premio final

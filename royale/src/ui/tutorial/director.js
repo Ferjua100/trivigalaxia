@@ -483,13 +483,13 @@ export function openWelcome(ctx, { onStart, onSkip, onAccount } = {}) {
 function showFinal(ctx, granted) {
   const hero = h('div.celebrate-hero.celebrate-level', {}, h('div.celebrate-rays'), h('div.celebrate-star', {}, h('span', {}, '🎓')));
   sparkles(hero, 8);
-  const gold = granted?.gold || TUTORIAL_FINAL_GOLD;
+  const gold = granted ? granted.gold : TUTORIAL_FINAL_GOLD;   // [web] 0 si ya se pagó una vez
   const body = h('div.celebrate.tut-final', {}, hero,
     h('div.ribbon.ribbon-gold.celebrate-ribbon', {}, '¡Tutorial completado!'),
     h('h2.celebrate-title', {}, '¡Ya eres un héroe del reino!'),
-    h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${ctx.chests?.timersOff?.()
+    h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${!gold ? '' : ctx.chests?.timersOff?.()
       ? '¡Toma un regalo de monedas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
-    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))),
+    gold ? h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))) : null,
     h('p.celebrate-text', {}, '¡Ahora pulsa ¡BATALLA! y a por las copas! 🏆'));
   sfx(ctx, 'levelUp');
   ctx.ui.modal.open({ content: body, className: 'celebrate-modal.tut-final-modal', actions: [{ label: '⚔️ ¡A por las copas!', primary: true, className: 'tut-final-ok', onClick: () => { if (ctx.router.current !== 'home') setTimeout(() => ctx.router.go('home'), 50); } }] });

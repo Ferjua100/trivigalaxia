@@ -64,7 +64,7 @@ export function crearCaja(ctx, estado) {
     /** Paga lo que toca. → lo que se ha pagado de verdad */
     paga(n, por) {
       dia();
-      if (!(n > 0) || estado.profe) return 0;
+      if (!(n > 0)) return 0;
       let m = motivo(ctx, por), cuanto = por.startsWith('event:') ? Math.min(n, FICHAS_MAX) : n;
       if (seca && !m) return 0;
       if (m && estado.pagos[m.clave] && !(m.alAño && numeroDeDia() - estado.pagos[m.clave] > OTRO_AÑO)) { if (!por.startsWith('jefe:')) return 0; m = null; cuanto = Math.min(n, 6); }      // un jefe otra vez, tras empezar de cero: como una victoria de siempre
@@ -75,10 +75,9 @@ export function crearCaja(ctx, estado) {
       return mueve(da, por);
     },
     /** Lo que quedó a deber otro día. */
-    debido() { dia(); const da = Math.min(estado.debe, estado.web); if (!(da > 0) || estado.profe) return 0; estado.debe -= da; estado.web -= da; ctx.bus?.emit?.('caja:debido', { n: da }); return mueve(da, 'debido'); },
-    /** Un profe lo tiene todo abierto: ni gana ni gasta. */
-    llega: (n) => estado.profe || estado.saldo >= n,
-    cobra(n, por) { if (estado.profe) return true; if (estado.saldo < n) return false; mueve(-n, por); return true; },
+    debido() { dia(); const da = Math.min(estado.debe, estado.web); if (!(da > 0)) return 0; estado.debe -= da; estado.web -= da; ctx.bus?.emit?.('caja:debido', { n: da }); return mueve(da, 'debido'); },
+    llega: (n) => estado.saldo >= n,
+    cobra(n, por) { if (estado.saldo < n) return false; mueve(-n, por); return true; },
     /** Aciertos que se pagan de los que dice una práctica o un reto. */
     acertadas(n) { const k = Math.min(Math.max(0, Math.floor(Number(n) || 0)), estado.bien ?? 0); estado.bien = 0; return k; },
     abre() { seca = repetida = false; movimientos.length = 0; enEsta.clear(); },

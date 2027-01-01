@@ -161,7 +161,7 @@
 -        row('☁️', ctx.account.state === 'signed' ? 'Mi cuenta' : 'Cuenta', accountRowHint(ctx.account.state, ctx.account.info),
 -          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => ctx.router.go('account') }, ctx.account.state === 'signed' ? 'Ver' : 'Abrir'))) : null,
 +      section('👤', 'Mi cuenta',
-+        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
++        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Las monedas son de muestra, y lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
 +          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
        section('🔊', 'Sonido',
 @@ -288,13 +162,9 @@

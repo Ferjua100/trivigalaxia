@@ -40,7 +40,7 @@
 -  if (acct) sq.appendChild(acct);
 -  return h('div.lb-side-top', {}, sq, dailyPlaque(ctx));
 +  sq.appendChild(mapSquare(ctx));
-+  return h('div.lb-side-top', {}, sq, puente.profe ? tutorialPlaque(ctx) : dailyPlaque(ctx));
++  return h('div.lb-side-top', {}, sq, puente.profe && !puente.ensena ? tutorialPlaque(ctx) : dailyPlaque(ctx));
  }
  
 -/** Cuenta (apodo + PIN): tercer botón cuadrado junto al perfil, con el estado del guardado en la nube (✔ ↻ ⚠). */

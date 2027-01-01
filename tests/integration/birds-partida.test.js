@@ -1,6 +1,9 @@
 // La partida de Multiplica Birds en la cuenta (docs/BIRDS.md §4): guardar, traer, dos ordenadores, topes, y que se va y se descarga con la cuenta.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { PARTIDA } from '../../shared/birds/contrato.js';
@@ -21,6 +24,10 @@ test('cada cuenta, la suya: se guarda, vuelve igual y sin sesión no hay nada', 
   assert.equal((await srv.client().get('/api/birds/save')).status, 401);
   assert.equal((await manda(srv.client(), mia)).status, 401);
   assert.equal((await manda(ana.client, partida('Ana', 130), { rev: 1, seq: 2, crudo: Buffer.from(JSON.stringify(partida('Ana', 130))) })).body.rev, 2, 'sin comprimir también');
+  // en otra pestaña del mismo ordenador ha entrado Leo: lo que mande el juego de Ana lleva la sesión de él
+  const cruzada = await leo.client.put(`/api/birds/save?user=${ana.id}&rev=0&writer=${W1}&seq=3`, gzipSync(JSON.stringify(mia)), { headers: { 'content-type': 'application/octet-stream' } });
+  assert.equal(cruzada.status, 401); assert.equal((await leo.client.get(`/api/birds/save?user=${ana.id}`)).status, 401); assert.deepEqual(await trae(leo.client), { rev: 0, save: null }, 'no le cae la partida de otra');
+  assert.equal((await ana.client.get(`/api/birds/save?user=${ana.id}`)).body.rev, 2);
 });
 
 test('dos ordenadores: no se pisa una partida más nueva, y un envío repetido o que llega tarde no cuenta', async (t) => {
@@ -86,4 +93,29 @@ test('migración 690: solo una tabla, repetirla no la vacía, y a la versión an
   assert.equal(db.prepare('SELECT COUNT(*) FROM birds_saves').pluck().get(), 1);
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
   assert.equal(db.prepare('SELECT COUNT(*) FROM birds_saves').pluck().get(), 0);
+});
+
+const { TG_PUBLICADA } = process.env;
+test('nueva → publicada → nueva con los mismos datos: la publicada funciona, borra con la cuenta y al volver cada partida está donde estaba', { skip: !TG_PUBLICADA && 'sin TG_PUBLICADA' }, async (t) => {
+  const older = await import(new URL('tests/helpers.js', `file://${TG_PUBLICADA}/`)), dir = mkdtempSync(join(tmpdir(), 'tg-birds-')), config = { DATA_DIR: dir };
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let srv = await startTestServer({ config });
+  const ana = await srv.registerUser(), leo = await srv.registerUser();
+  await manda(ana.client, partida('Ana', 321)); await manda(leo.client, partida('Leo', 5));
+  srv.services.control.update(null, { modes: { birds: false } }); await srv.close();
+
+  srv = await older.startTestServer({ config });
+  try {
+    const client = await srv.login(ana.user.username), me = await client.get('/api/me');
+    assert.equal(me.status, 200);
+    if (!('birds' in me.body.notices)) assert.equal((await manda(client, partida('Ana', 400), { rev: 1, seq: 2 })).status, 404, 'quien tenga el juego abierto: 404, y se queda esperando');
+    assert.equal(srv.services.control.update(null, { modes: { wheel: false } }).modes?.wheel ?? false, false);
+    srv.services.accountData.exportUser(ana.id); srv.services.accountData.deleteUser(leo.id);
+  } finally { await srv.close(); }
+
+  srv = await startTestServer({ config });
+  try {
+    assert.equal((await trae(await srv.login(ana.user.username))).save.player.coins, 321);
+    assert.deepEqual(srv.db.prepare('SELECT user_id FROM birds_saves').pluck().all(), [ana.id]);
+  } finally { await srv.close(); }
 });

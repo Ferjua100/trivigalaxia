@@ -93,20 +93,26 @@ test('cambio de alumno, sin red, y dos ordenadores', { ...OPTS, timeout: 180_000
   await ctx.setOffline(false); await page.evaluate(() => { location.hash = '#/birds'; }); f = await juego(page);
   assert.equal(await f.evaluate(() => __MB.SaveManager.get().player.coins), 222); assert.equal(guardada(srv, ana).player.coins, 222); assert.equal(await pendiente(), null);
 
-  // en casa ha jugado después: al guardar aquí, se carga la más nueva
+  // en casa ha jugado después: al guardar aquí, se para y lo dice. No se abre solo: al abrirse guarda, y los dos ordenadores se echarían por turnos
   const aqui = guardada(srv, ana), { rev, ...otra } = aqui; otra.player.coins = 999;
   assert.equal((await manda(ana.client, otra, { rev, writer: W2 })).status, 200);
   await monedas(f, 300); await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await page.locator('.toast', { hasText: 'Has jugado en otro ordenador' }).waitFor({ timeout: 30_000 }); await page.waitForTimeout(300); f = await juego(page);
+  await page.locator('.birds__aviso', { hasText: 'Has seguido en otro ordenador' }).waitFor({ timeout: 30_000 }); assert.equal(await page.locator('.birds__marco').count(), 0);
+  await page.waitForTimeout(1500); assert.equal(guardada(srv, ana).rev, rev + 1, 'y este ya no guarda nada');
+  await page.getByRole('button', { name: 'Jugar aquí' }).click(); f = await juego(page);
   assert.equal(await f.evaluate(() => __MB.SaveManager.get().player.coins), 999); assert.equal(guardada(srv, ana).player.coins, 999, 'no se ha pisado');
 
   // cierra la sesión con algo por mandar: llega, y en el ordenador no queda nada; el siguiente empieza de cero
   await monedas(f, 1234); await page.evaluate(async () => { const { session } = await import('/js/core/session.js'); await session.logout(); });
   assert.equal(guardada(srv, ana).player.coins, 1234); assert.equal(await pendiente(), null);
   await page.evaluate((uid) => localStorage.setItem('tg:birds:pendiente', JSON.stringify({ uid, rev: 0, writer: '00000000000000ff', seq: 1, texto: '{}' })), ana.id);      // como si se hubiera cerrado de golpe
-  await ctx.addCookies([...leo.client.cookies].map(([name, value]) => ({ name, value, url: srv.url }))); await page.goto(`${srv.url}/#/birds`); await page.reload(); f = await juego(page);
+  await ctx.addCookies([...leo.client.cookies].map(([name, value]) => ({ name, value, url: srv.url }))); await page.goto('about:blank'); await page.goto(`${srv.url}/#/birds`); f = await juego(page);
   assert.deepEqual(await f.evaluate(() => { const { player } = __MB.SaveManager.get(); return [player.name, player.coins]; }), [leo.user.username, 0]); assert.equal(await pendiente(), null);
   assert.equal(guardada(srv, ana).player.coins, 1234);
+
+  // con el juego de Leo abierto, en otra pestaña entra Ana: lo de Leo no le cae encima
+  await monedas(f, 7); await ctx.addCookies([...ana.client.cookies].map(([name, value]) => ({ name, value, url: srv.url })));
+  await page.waitForSelector('.birds__marco', { state: 'detached', timeout: 30_000 }); assert.equal(guardada(srv, ana).player.coins, 1234);
   assert.deepEqual(page.fallos, []);
 });
 
@@ -126,5 +132,25 @@ test('el profe lo apaga: el nivel en marcha termina y después se sale; una imag
   await page.locator('.toast', { hasText: 'Tu profe ha apagado Multiplica Birds' }).waitFor();
   await page.evaluate(() => { location.hash = '#/birds'; }); await page.waitForTimeout(800); assert.equal(await page.locator('.birds__marco').count(), 0);
   assert.equal(guardada(srv, ana).progress.levels['1-1'].done, true);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('la sesión caduca en mitad de un nivel: a la portada sin preguntas, y al volver a entrar está todo; con un servidor de antes se espera', OPTS, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const ana = await srv.registerUser(); await quita(srv, ana);
+  const page = await abrir(t, srv, ana, '#/birds', PORTATIL); if (!page) return;
+  let f = await juego(page); await f.evaluate(() => __MB.gotoLevel(1, 0)); await juego(page, 'Game');
+  // el servidor vuelve a la versión anterior un rato: no conoce esa dirección
+  let viejo = 0; await page.route('**/api/birds/save*', (r) => { viejo++; return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":"not_found"}}' }); });
+  await monedas(f, 41); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; });
+  await hasta(() => viejo > 0, 'no lo ha intentado'); await page.unroute('**/api/birds/save*');
+  await hasta(() => guardada(srv, ana)?.player.coins === 41, 'no lo ha vuelto a intentar');
+
+  const suya = srv.db.prepare('SELECT * FROM sessions WHERE user_id = ?').get(ana.id); srv.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(ana.id);
+  await monedas(f, 42); await page.waitForSelector('.birds__marco', { state: 'detached', timeout: 30_000 });
+  assert.equal(await page.locator('.modal').count(), 0, 'sin «¿Salir del nivel?»: ya no hay dónde quedarse'); await page.locator('.toast', { hasText: 'Tu sesión se ha cerrado' }).waitFor();
+  srv.db.prepare(`INSERT INTO sessions (${Object.keys(suya)}) VALUES (${Object.keys(suya).map(() => '?')})`).run(...Object.values(suya));
+  await page.context().addCookies([...ana.client.cookies].map(([name, value]) => ({ name, value, url: srv.url }))); await page.goto('about:blank'); await page.goto(`${srv.url}/#/birds`); f = await juego(page);
+  assert.equal(await f.evaluate(() => __MB.SaveManager.get().player.coins), 42); assert.equal(guardada(srv, ana).player.coins, 42);
   assert.deepEqual(page.fallos, []);
 });

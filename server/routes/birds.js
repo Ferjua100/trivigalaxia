@@ -2,6 +2,8 @@
 //
 //   GET /api/birds/save                          { rev, save }      save: el guardado del juego, o null si aún no hay
 //   PUT /api/birds/save?rev=&writer=&seq=        { rev }            el cuerpo, el JSON del guardado, comprimido con gzip o sin comprimir (application/octet-stream)
+//
+// Las dos llevan además `user`, el número de la cuenta para la que se abrió el juego: en otra pestaña puede haber entrado otra persona, y la sesión ya es suya.
 import { Router } from 'express';
 import { BIRDS, PARTIDA } from '../../shared/birds/contrato.js';
 import { asyncHandler, readBinary } from '../lib/http.js';
@@ -16,6 +18,7 @@ export default function register(ctx) {
   if (!birds) return undefined;
   const router = Router();
   router.use(ctx.auth.requireAuth);
+  router.use((req, _res, next) => next(req.query.user === undefined || Number(req.query.user) === req.user.id ? undefined : errors.unauthorized()));
 
   router.get('/save', (req, res) => {
     ctx.limiter.consume('birds-read', req.user.id, READ_LIMIT);

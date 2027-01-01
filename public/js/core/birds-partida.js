@@ -27,11 +27,12 @@ async function comprimir(texto) {
   if (typeof CompressionStream !== 'function') return claro;
   return new Response(claro.stream().pipeThrough(new CompressionStream('gzip'))).blob();
 }
-const direccion = ({ rev, writer, seq }) => `/api/birds/save?rev=${rev}&writer=${writer}&seq=${seq}`;
+/** Con el número de la cuenta: si en otra pestaña ha entrado otra persona, la sesión es la suya y esto no tiene que llegarle. */
+const direccion = ({ uid, rev, writer, seq }) => `/api/birds/save?user=${uid}&rev=${rev}&writer=${writer}&seq=${seq}`;
 const TIPO = { 'Content-Type': 'application/octet-stream' };
 const mandar = async (p, zip) => (await api.request('PUT', direccion(p), { body: new Blob([zip ?? await comprimir(p.texto)], { type: TIPO['Content-Type'] }), headers: TIPO, timeout: 20_000, silent429: true })).rev;
-/** Con estos no sirve de nada insistir: el servidor lo ha entendido y no lo quiere. */
-const definitivo = (e) => [400, 404, 409, 413].includes(e?.status);
+/** Con estos no sirve de nada insistir: el servidor lo ha entendido y no lo quiere. Un 404 no: es un servidor de antes de que existiera el juego, y se espera. */
+const definitivo = (e) => [400, 409, 413].includes(e?.status);
 
 /** Lo que se quedó sin mandar de esta cuenta. true: ya no queda nada pendiente. */
 async function ponerAlDia(uid) {
@@ -49,7 +50,7 @@ let abierta = null;
 export async function abrir(uid, { alPisar = () => {}, alFallar = () => {} } = {}) {
   await abierta?.cerrar();
   await ponerAlDia(uid);
-  const { rev, save } = await api.get('/birds/save', { timeout: 20_000 });
+  const { rev, save } = await api.get('/birds/save', { query: { user: uid }, timeout: 20_000 });
   const p = { uid, rev, writer: alAzar(), seq: 0, texto: null };
   let mandado = null, zip = null, reloj = 0, prepara = 0, enVuelo = null, fallos = 0, cerrada = false;
   const pendiente = () => p.texto !== null && p.texto !== mandado;

@@ -75,9 +75,12 @@ El guardado del juego es un solo JSON y su `SaveManager`, la única puerta. Tabl
 | `PUT /api/birds/save?rev=&writer=&seq=` | El JSON, con gzip o sin él (`application/octet-stream`). `{ rev }` |
 
 - **Qué se admite** (`problema()`): `version` conocida, las secciones del guardado con su forma, 1,5 MB como mucho sin comprimir y 400 KB como viaja, y topes de hondura, piezas y largo. El servidor no juzga si lo ganado es posible: no da nada de la web.
-- **Dos ordenadores**: `writer` es de cada vez que se abre y `seq`, su cuenta de envíos. Se guarda si lo manda quien escribió lo último o si parte de esa misma `rev`. Si no, `409` con `reason: 'newer'`: se avisa y se carga la más nueva. Un envío repetido o que llega tarde no cambia nada.
+- **Dos ordenadores**: `writer` es de cada vez que se abre y `seq`, su cuenta de envíos. Se guarda si lo manda quien escribió lo último o si parte de esa misma `rev`. Si no, `409` con `reason: 'newer'`: aquí se quita el juego y se dice «Has seguido en otro ordenador», con un botón para cargar la más nueva. No se abre solo: al abrirse guarda, y los dos ordenadores se echarían el uno al otro. Un envío repetido o que llega tarde no cambia nada.
 - **Cuándo se manda**: cada 15 s si hay cambios, al acabar un nivel, al salir, al esconder la pestaña y al cerrarla.
 - **Sin red** se sigue jugando y se reintenta. Lo que falte por mandar se escribe en `localStorage` (`tg:birds:pendiente`, con el número de la cuenta) y se borra al llegar.
+- **Sesión caducada**: a la portada sin preguntar por el nivel. Lo ganado queda apuntado igual que sin red y se manda al volver a entrar.
+- **Un servidor de antes** (vuelta atrás con el juego abierto) contesta 404: se trata como si no hubiera red. La tabla se queda y nadie la mira, pero si el profe cambia un interruptor con la versión de antes, Multiplica Birds vuelve encendido.
+- **Otra persona en otra pestaña**: las dos peticiones llevan `user`, la cuenta para la que se abrió el juego. Si la sesión ya es de otra, `401`, y el juego se cierra.
 - **Al cambiar de alumno**: al cerrar la sesión se manda lo último y no queda nada. Si entra otra cuenta sin que se cerrara, lo pendiente de la anterior se borra sin mandarse.
 
 ## 5. Carga por partes y caché
@@ -132,4 +135,4 @@ Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: mi
 
 ## 7. Pruebas
 
-`tests/unit/birds-{copia,junto,trazos}.test.js`, `tests/integration/birds-partida.test.js` y `tests/integration/birds-{navegador,controles-navegador}.test.js` (con navegador: `PLAYWRIGHT_DIR`). Contra el origen, con `BIRDS_ORIGEN`.
+`tests/unit/birds-{copia,junto,trazos}.test.js`, `tests/integration/birds-partida.test.js` y `tests/integration/birds-{navegador,controles-navegador}.test.js` (con navegador: `PLAYWRIGHT_DIR`). Contra el origen, con `BIRDS_ORIGEN`; la ida y vuelta a la versión publicada, con `TG_PUBLICADA`.

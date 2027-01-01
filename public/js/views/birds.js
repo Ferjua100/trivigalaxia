@@ -34,17 +34,22 @@ export default async function birds(ctx) {
   const jugando = () => escena === 'Game';
 
   const cargando = () => mount(el, h('div.birds__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
-  function fallo(error) {
-    console.warn('[birds] no se ha podido abrir:', error);
-    const sinRed = navigator.onLine === false || error?.isNetwork;
+  /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
+  function aviso(kind, title, text, label) {
     mount(el, h('div.birds__aviso', { role: 'alert' }, EmptyState({
-      kind: sinRed ? 'conexion' : 'error', size: 170, title: sinRed ? 'No hay conexión' : 'El juego no se ha podido abrir',
-      text: sinRed ? 'Comprueba el wifi y vuelve a probar.' : 'Prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.',
+      kind, size: 170, title, text,
       action: h('div.birds__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
-        Button({ label: 'Probar otra vez', icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar })),
+        Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar })),
     })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
+  function fallo(error) {
+    console.warn('[birds] no se ha podido abrir:', error);
+    if (navigator.onLine === false || error?.isNetwork) aviso('conexion', 'No hay conexión', 'Comprueba el wifi y vuelve a probar.', 'Probar otra vez');
+    else aviso('error', 'El juego no se ha podido abrir', 'Prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
+  }
+  /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
+  function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa.', 'Jugar aquí'); }
   function soltar() {
     clearTimeout(reloj); mando = null; escena = null; resultadoPuesto('birds', false);
     marco?.remove(); marco = null;
@@ -73,7 +78,7 @@ export default async function birds(ctx) {
     soltar(); volver.hidden = false; cargando();
     try {
       const nueva = await abrir(yo.id, {
-        alPisar: () => { if (sigue()) { toast('Has jugado en otro ordenador. Cargamos tu partida más nueva.', { type: 'info', id: 'birds-otra', duration: 7000 }); empezar(); } },
+        alPisar: () => { if (sigue()) pisada(); },
         alFallar: (si) => { if (sigue()) toast(si ? 'No se está guardando: no hay conexión. Sigue jugando, que lo volvemos a intentar.' : 'Ya hay conexión: tu partida está guardada.', { type: si ? 'warn' : 'success', id: 'birds-guardar', duration: 6000 }); },
       });
       if (!sigue()) return nueva.cerrar();
@@ -95,7 +100,7 @@ export default async function birds(ctx) {
   }
 
   ctx.setLeaveGuard(async () => {
-    if (!jugando()) return true;
+    if (!jugando() || !ctx.session.authed) return true;      // con la sesión caducada no hay nada que elegir: lo ganado queda apuntado y se manda al volver a entrar
     return confirmDialog({ title: '¿Salir del nivel?', message: 'Este nivel no se guarda. Todo lo demás, sí.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', focus: 'cancel', signal: ctx.signal });
   });
   // con cualquier ventana delante el juego se para: lo de debajo queda inerte (ui/modal.js, ui/rewards.js). Con la pestaña escondida, también

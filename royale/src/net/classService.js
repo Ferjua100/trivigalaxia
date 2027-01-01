@@ -11,6 +11,7 @@
 //   /roomIndex/$code/$room     createdAt
 import { generateClassCode, isClassCode, normalizeClassCode } from './classCode.js';
 import { readOnce } from './firebaseClient.js';
+import { soloMira } from '../../casa/juego/enlinea.js';   // [web]
 
 export const PRESENCE_STATUSES = ['lobby', 'searching', 'playing'];
 const HOUR = 3600 * 1000;
@@ -126,6 +127,7 @@ export async function joinPresence(fb, code, me) {
   let td = presenceTrophies(me.td);
   let duoRejected = false;
   const write = async () => {
+    if (soloMira(fb)) { await S.remove(r); return; }   // [web] un profe que mira no sale en la sala
     const data = { ...cur, at: S.serverTimestamp() };
     // Reglas antiguas: se van quitando los campos nuevos de uno en uno, del más reciente al más antiguo: primero los del
     // 2 vs 2 (tv y td), luego la marca del Competitivo Online (lg), después la de Elección (dr), el título (ti, Eventos 2.0) y, si aún falla, las copas (tr,

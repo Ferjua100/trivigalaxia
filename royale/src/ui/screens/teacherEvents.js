@@ -1,6 +1,7 @@
 // Zona del profesor › 🎉 Eventos (design/events_2/ARCHITECTURE.md §6.4): calendario de eventos del curso con un interruptor
 // por evento, «Empezar ahora» durante 1, 3 o 7 días para enseñar un evento fuera de temporada y un interruptor general de
 // los Desafíos online. Todo se guarda SOLO en este dispositivo (ctx.events.teacher.*).
+import { abierto } from '../../../casa/juego/enlinea.js';   // [web]
 import { h } from '../dom.js';
 import { dayMonthText } from '../../progression/events.js';
 
@@ -34,7 +35,7 @@ export function tabEvents(view, body) {
   chBox.addEventListener('change', () => { sfx(ctx, 'click'); T.setChallenges(chBox.checked); toast(chBox.checked ? 'Desafíos online encendidos.' : 'Desafíos online apagados en tus clases.', '🏆'); repaint(); });
   body.append(h('div.te-ev-global', { dataset: { challenges: String(chOn) } },
     h('label.te-ev-switch', {}, chBox, h('span', {}, '🏆 Desafíos online (partidas del evento contra compañeros, solo online)')),
-    h('p.mx-dim', {}, 'Los desafíos se jugarán en Online: ¡muy pronto!')));
+    h('p.mx-dim', {}, abierto() ? 'Los desafíos se juegan en directo, entre compañeros de la misma clase.' : 'Los desafíos se jugarán en Online: ¡muy pronto!')));
 
   const list = h('div.te-ev-list');
   for (const r of T.list()) {

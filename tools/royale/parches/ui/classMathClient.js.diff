@@ -1,0 +1,4 @@
+@@ -70,2 +70,3 @@
+ export function installClassMath(ctx, { delayMs = 2000 } = {}) {
++  return;   // [web] lo que pone su profe ya viene con la partida (casa/juego/accountClient.js): no se abre una conexión para eso
+   if (st.installed === ctx) return;

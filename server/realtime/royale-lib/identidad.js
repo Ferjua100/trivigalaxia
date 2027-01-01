@@ -1,13 +1,13 @@
 // QUIÉN ES cada uno y EN QUÉ CLASE entra (docs/ROYALE-EN-LINEA.md §6). Sale de la cuenta con la que se ha abierto la conexión, nunca de lo que diga el juego.
-// PARTE «cuenta/clase/profe»: esto es lo mínimo para que lo demás funcione.
 import { ROYALE } from '../../../shared/royale/contrato.js';
 import { uidDe } from '../../../shared/royale/linea.js';
 
 const LARGO = 12;      // el juego y sus reglas no admiten más
 
-/** El nombre de la web, como lo admite el juego: letras, números y espacios, de 2 a 12. */
+/** El nombre de la web, como lo admite el juego: letras, números y espacios, de 2 a 12. Una letra con un acento que el juego no conoce se queda sin él. */
 export function aApodo(nombre) {
-  const apodo = nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+/g, ' ').trim().slice(0, LARGO).trim();
+  const conocidas = nombre.normalize('NFC').replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/gu, (letra) => letra.normalize('NFD').replace(/\p{M}/gu, ''));
+  const apodo = conocidas.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+/g, ' ').trim().slice(0, LARGO).trim();
   return apodo.length >= 2 ? apodo : `${apodo || 'Alumno'} 1`;
 }
 
@@ -19,6 +19,9 @@ export function creaIdentidad(ctx, { abierto }) {
   };
   /** Las clases en las que puede jugar: las suyas, si es profe; si no, en las que está. */
   const clasesDe = (user) => (user.isTeacher ? ctx.services.groups.list(user.id) : ctx.services.groups.ofStudent(user.id)).map(({ id, name }) => ({ id, nombre: name }));
+
+  /** clase → uid → apodo: lo que ya se ha repartido. No cambia aunque se vaya otro que se llamaba igual: su pantalla escribe con el que le dimos al entrar. */
+  const repartidos = new Map();
 
   return {
     /**
@@ -33,7 +36,7 @@ export function creaIdentidad(ctx, { abierto }) {
       const clases = clasesDe(user), clase = clases.find(({ id }) => id === pedida) ?? (clases.length === 1 ? clases[0] : null);
       if (!clases.length) return { motivo: 'sin-clase' };
       if (!clase) return { motivo: 'elige', clases };
-      return { uid: uidDe(userId), userId, groupId: clase.id, nombre: clase.nombre, profe: Boolean(user.isTeacher) };
+      return { uid: uidDe(userId), userId, groupId: clase.id, nombre: clase.nombre, profe: Boolean(user.isTeacher), varias: clases.length > 1 };
     },
 
     /** ¿Puede seguir donde está? Tras cambiarle un adulto el permiso, sacarle de la clase o apagar el juego. */
@@ -43,16 +46,20 @@ export function creaIdentidad(ctx, { abierto }) {
 
     /** El apodo de cada uno en esa clase: uid → apodo. Dos que al recortarlos quedan iguales llevan un número. */
     apodos(groupId) {
-      const apodos = new Map(), vistos = new Set();
-      for (const { id, username } of [sql.profe.get(groupId), ...sql.gente.all(groupId)].filter(Boolean)) {
+      const antes = repartidos.get(groupId), gente = [sql.profe.get(groupId), ...sql.gente.all(groupId)].filter(Boolean), apodos = new Map();
+      const vistos = new Set(gente.map(({ id }) => antes?.get(uidDe(id))?.toLowerCase()));
+      for (const { id, username } of gente) {
         const base = aApodo(username);
-        let apodo = base;
-        for (let n = 2; vistos.has(apodo.toLowerCase()); n++) apodo = `${base.slice(0, LARGO - 1 - String(n).length).trim()} ${n}`;
+        let apodo = antes?.get(uidDe(id)) ?? base;
+        if (!antes?.has(uidDe(id))) for (let n = 2; vistos.has(apodo.toLowerCase()); n++) apodo = `${base.slice(0, LARGO - 1 - String(n).length).trim()} ${n}`;
         vistos.add(apodo.toLowerCase());
         apodos.set(uidDe(id), apodo);
       }
+      repartidos.set(groupId, apodos);
       return apodos;
     },
+    /** El aula se ha cerrado: la próxima vez se reparten de nuevo. */
+    olvida(groupId) { repartidos.delete(groupId); },
     profeDe: (groupId) => sql.profe.get(groupId)?.id ?? null,
   };
 }

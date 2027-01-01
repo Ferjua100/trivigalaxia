@@ -1,7 +1,7 @@
 @@ -1 +1,2 @@
-+// [web] Se abre con una cuenta de profe de MultiGalaxia, sin PIN. Las clases, los alumnos y el juego en línea los lleva la web: sus pestañas no están.
++// [web] Se abre con una cuenta de profe de MultiGalaxia, sin PIN. Las clases y los alumnos los lleva la web: sus pestañas no están. «En línea» y «Clanes» salen cuando el juego en línea está abierto.
  // Zona del profesor (protegida con PIN): operaciones, dificultad, estadísticas detalladas, Online (servidor y «Mis clases»),
-@@ -4,18 +5,9 @@
+@@ -4,18 +5,12 @@
  import { h, clear } from '../dom.js';
 -import { mathHeader, starsEl, toggleEl, segEl, keypadInput } from '../components/mathPrompt.js';
 +import { mathHeader, starsEl, toggleEl, segEl } from '../components/mathPrompt.js';
@@ -14,6 +14,9 @@
 -import { classesBlock, accountsSetupBlock } from './teacherClasses.js';
 -import { tabStudents, stopTeacherStudents } from './teacherStudents.js';
 -import { TEACHER_TEXT, validNewPin } from './teacherView.js';
++import { abierto } from '../../../casa/juego/enlinea.js';
++import { pestanaClanes, pestanaEnLinea } from '../../../casa/juego/profe.js';
++import { tabClans, stopTeacherClans } from './teacherClans.js';
  import { tabMath, stopTeacherMath, mathDirty, saveMathNow, askUnsaved } from './teacherMath.js';
  import { MATH_TEXT, opStatsRows, NO_OP_STATS } from './teacherMathView.js';
 -import { copyText } from '../copyText.js';
@@ -22,15 +25,17 @@
 -const GRACE_MS = 60 * 1000;
 -let unlockedUntil = 0;
  const DIFF_LABEL = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' };
-@@ -24,5 +16,2 @@
+@@ -24,5 +19,2 @@
  
 -export function checkPin(input, pin) { return String(input) === String(pin ?? '1234'); }
 -export { validNewPin };
 -
  export default {
-@@ -31,11 +20,6 @@
-     this.ctx = ctx; this.root = root; this.tab = 'ops'; this.alive = true;
+@@ -30,12 +22,7 @@
+   mount(root, params, ctx) {
+-    this.ctx = ctx; this.root = root; this.tab = 'ops'; this.alive = true;
 -    if (Date.now() < unlockedUntil) this.renderPanel(); else this.renderLock();
++    this.ctx = ctx; this.root = root; this.tab = params.tab === 'online' && abierto() ? 'online' : 'ops'; this.alive = true;
 +    if (puente.profe) this.renderPanel(); else this.renderLock();
    },
    unmount() {
@@ -40,9 +45,9 @@
 -    closeTeacherSession().catch(() => {});   // (solo existe aparte si hay una cuenta de alumno abierta en este dispositivo)
 -    // Al salir de la zona del profesor se vuelve a bloquear enseguida (solo 1 min de margen por si se sale sin querer).
 -    unlockedUntil = Math.min(unlockedUntil, Date.now() + GRACE_MS);
-+    this.alive = false; stopTeacherMath(this);
++    this.alive = false; stopTeacherMath(this); stopTeacherClans(this);
    },
-@@ -43,34 +27,4 @@
+@@ -43,34 +30,4 @@
    renderLock() {
 -    const { ctx, root } = this;
 -    clear(root);
@@ -79,38 +84,38 @@
 +    this.root.appendChild(h('div.mx-screen', {}, mathHeader(this.ctx, 'Zona del profesor', 'Solo para profes'),
 +      h('div.mx-panel.te-lock', {}, h('div', { style: { fontSize: '60px' } }, '🔒'), h('h2', {}, 'Esta zona es para profes'), h('p', {}, 'Se abre con una cuenta de profe de MultiGalaxia.'))));
    },
-@@ -92,10 +46,8 @@
+@@ -92,10 +49,8 @@
        onBack: async () => { if (await this.leaveOps()) ctx.router.back(); },
 -      right: h('button.btn.btn-small', { onclick: async () => { ctx.audio?.play?.('click'); if (!(await this.leaveOps())) return; stopTeacherMath(this); unlockedUntil = 0; this.renderLock(); } }, '🔒 Bloquear'),
      }));
 -    stopTeacherClans(this); stopTeacherStudents(this); stopTeacherMath(this);
 -    this.classesToken = (this.classesToken || 0) + 1;
 -    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['online', '🌐 Online'], ['students', '👩‍🎓 Alumnos'], ['clans', '🛡️ Clanes'], ['events', '🎉 Eventos'], ['data', '💾 Datos']];
-+    stopTeacherMath(this);
-+    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['events', '🎉 Eventos'], ['data', '💾 Datos']];
++    stopTeacherMath(this); stopTeacherClans(this);
++    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['events', '🎉 Eventos'], ...(abierto() ? [['online', '🌐 En línea'], ['clans', '🛡️ Clanes']] : []), ['data', '💾 Datos']];
      screen.appendChild(h('div.te-tabs', {}, tabs.map(([id, label]) => h(`button${this.tab === id ? '.on' : ''}`, { dataset: { tab: id }, onclick: async () => { ctx.audio?.play?.('click'); if (id !== this.tab && !(await this.leaveOps())) return; this.tab = id; this.renderPanel(); } }, label))));
      const body = h('div.mx-panel', { style: { borderTopLeftRadius: '0' } });
 -    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), online: () => this.tabOnline(body), students: () => tabStudents(this, body), clans: () => tabClans(this, body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
-+    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
++    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), online: () => pestanaEnLinea(this, body), clans: () => pestanaClanes(this, body, tabClans), data: () => this.tabData(body) })[this.tab]();
      screen.appendChild(body);
-@@ -122,4 +74,4 @@
+@@ -122,4 +77,4 @@
        status,
 -      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las gemas no se gastan.'),
 -      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las gemas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
 +      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las monedas no se gastan.'),
 +      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las monedas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
    },
-@@ -134,3 +86,3 @@
+@@ -134,3 +89,3 @@
      // Lo que fija 🧮 Operaciones se ENSEÑA con candado (no como botón que no hace nada) y se cambia allí.
 -    const who = info.source === 'class' ? `clase ${info.code}` : 'este ordenador';
 +    const who = info.source === 'class' ? `clase ${info.code}` : 'tus clases';
      const fixedRow = (text) => h('p.te-diff-fixed', {}, `🔒 ${text} · Lo fija 🧮 Operaciones (${who}).`);
-@@ -140,3 +92,3 @@
+@@ -140,3 +95,3 @@
      body.append(...[
 -      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de este ordenador.'), ' ', goOps()) : null,
 +      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de tus clases.'), ' ', goOps()) : null,
        h('h2', {}, 'Dificultad general'),
-@@ -221,71 +173,4 @@
+@@ -221,71 +176,4 @@
  
 -  // Online (design/online/ARCHITECTURE.md §10.5): servidor de la clase (Firebase), códigos de clase y privacidad.
 -  tabOnline(body) {
@@ -182,7 +187,7 @@
 -    const pinA = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Nuevo PIN' });
 -    const pinB = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Repite el PIN' });
      body.append(
-@@ -294,12 +179,5 @@
+@@ -294,12 +182,5 @@
        h('button.btn.btn-green', { onclick: () => { ctx.audio?.play?.('click'); downloadCsv(ctx.math.exportCsv()); ctx.ui.toast?.show('Archivo CSV descargado', { icon: '📄', type: 'success' }); } }, '⬇️ Descargar CSV'),
 -      h('h2', { style: { marginTop: '20px' } }, '🔑 Cambiar PIN'),
 -      h('div.mx-row', {}, pinA, pinB, h('button.btn.btn-blue', { onclick: () => {

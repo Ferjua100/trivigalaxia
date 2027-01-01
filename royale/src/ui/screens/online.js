@@ -24,8 +24,10 @@
 //   direct.kind === 'war' ({ deck, cid, code }): batalla de GUERRA DE CLANES (design/clan_wars §9.4) desde la pestaña Guerra del
 //   clan: busca a un jugador de OTRO clan de la clase (nunca la IA), con el mazo de guerra elegido y los niveles reales.
 import { h, clear, imgWithFallback } from '../dom.js';
-import { sanitizeNick, nickProblem, suggestNick } from '../../net/nickname.js';
-import { normalizeClassCode } from '../../net/classCode.js';
+import { sanitizeNick } from '../../net/nickname.js';
+import { puente } from '../../../casa/puente.js';   // [web]
+import { cambiaDeClase, ponProfeJuega, soloMira } from '../../../casa/juego/enlinea.js';
+import { conexion } from '../../../casa/juego/firebase.js';
 import { fmt } from '../../core/util.js';
 import { onlineConfigInfo, connectOnline, currentOnlineSession, publishLeagueRow } from '../onlineClient.js';
 import { getOnline, setOnlineIdentity, onlineStatsLine, friendlyStatsLine, hasFriendlyGames, settleOnlinePending, clearOnlinePending, markOnlinePending } from '../../progression/onlineStats.js';
@@ -41,7 +43,7 @@ import { onlineSetupProblem } from '../../battle/onlineSetup.js';
 import { leagueRankingRows, leagueResultLine } from '../../progression/onlineLeague.js';
 import { isLeagueDenied } from '../../net/leagueService.js';
 import { LEAGUE_TEXT, leagueTexts, leagueModeInfo, openLeagueLock, openLeagueCelebration, openLeagueSeasonEnd, leaguePanel, leagueRankingCard, leagueHelpParts, leagueSearchButton } from '../onlineLeagueView.js';
-import { HUB_TEXT, hubBar, mountHub, unmountHub, onlinePrizeCount, openHowItWorks, openMyClass as openMyClassModal } from '../onlineHub.js';
+import { HUB_TEXT, hubBar, mountHub, unmountHub, onlinePrizeCount, openHowItWorks } from '../onlineHub.js';
 import { clanBadgeInfo } from '../clanClient.js';
 import { showRewardModal } from './missions.js';
 import { duoHistoryTitle, duoMateStatus } from '../duoView.js';
@@ -49,6 +51,14 @@ import { duoModeButtonInfo, duoSupport, openDuoLock, recheckDuo, publishDuoTroph
 
 /** ¿Hay una cuenta (apodo + PIN) abierta en este dispositivo? Entonces Online usa su apodo y su clase sin preguntar. */
 const hasAccount = (ctx) => ctx.account?.state === 'signed';
+
+/** [web] Lo mismo que CLASS_NOTICES, para un profe. */
+const PROFE_NOTICES = {
+  'sin-clase': 'Aún no tienes ninguna clase. Créala en «Mis clases», en el mapa de MultiGalaxia: aquí se juega solo entre compañeros de clase.',
+  elige: '¿Qué clase quieres ver?',
+  apagado: 'El juego está apagado. Se enciende en el Panel del profe.',
+  closed: 'Has cerrado la sala de esta clase. Ábrela en la Zona del profesor › En línea.',
+};
 
 /** Batalla de guerra a medias (recarga o cierre): lo que pasa con los puntos, dicho igual en todas las pantallas. */
 export const WAR_REJOIN_TEXT = {
@@ -218,6 +228,7 @@ export default {
     // Un 2 vs 2 a medias vuelve a su sala de CUATRO (rejoinDuo), nunca por el camino de las partidas de dos.
     if (params.rejoin?.duo === true) { memory.mode = 'duo'; renderDuoRejoin(this, params.rejoin); return; }
     if (params.rejoin) { this.renderRejoin(params.rejoin); return; }
+    if (params.motivo) { this.renderAccountClass(params.motivo); return; }   // [web] estaba dentro y el servidor le ha sacado
     this.start();
   },
 
@@ -296,7 +307,8 @@ export default {
       this.session = await connectOnline(ctx);
     } catch (e) {
       if (!this.alive) return;
-      this.renderError(e?.message || 'No se pudo conectar con el servidor. Prueba de nuevo.', { account: e?.code === 'need-pin' });
+      if (ctx.account?.motivo) { this.renderAccountClass(ctx.account.motivo); return; }   // [web]
+      this.renderError(e?.message || 'No se pudo conectar con el servidor. Prueba de nuevo.');
       return;
     }
     if (!this.alive) return;
@@ -304,8 +316,8 @@ export default {
     if (this.params.direct && o.classCode && o.nick) { this.startDirect(this.params.direct); return; }
     // Con CUENTA (apodo + PIN) no se pide nada: entra directo en la sala de su clase con el apodo de la cuenta.
     if (hasAccount(ctx) && !(this.params.mode || this.params.again)) {
-      if (!o.classCode || !o.nick || ['removed', 'missing'].includes(ctx.account.classState)) { this.renderAccountClass(); return; }
       await this.joinClass(o.classCode, o.nick, { quiet: true });
+      if (this.params.notice && this.alive) ctx.ui.toast?.show(this.params.notice, { icon: '🏫', type: 'info', duration: 5000 });
       return;
     }
     // Ya en una clase (vuelta de un combate): directo a la sala.
@@ -321,7 +333,7 @@ export default {
       if (this.alive && this.state === 'lobby' && memory.mode === 'duo') { if (duoInvite?.uid) inviteDuoMate(this, duoInvite); else if (duoAuto) findDuoMate(this); }
       return;
     }
-    this.renderJoin();
+    await this.joinClass(o.classCode, o.nick, { quiet: true });
   },
 
   /**
@@ -334,6 +346,7 @@ export default {
     const o = getOnline(ctx);
     const rival = d.rival || {};
     this.params = { ...this.params, direct: null };
+    if (!await this.teacherMayPlay()) { if (this.alive) { if (this.origin === 'lobby') await this.joinClass(o.classCode, o.nick, { quiet: true }); else this.exitTo(); } return; }   // [web]
     if (d.kind === 'war') { this.startWar(d); return; }
     if (d.kind === 'eventChallenge') { this.startEventChallenge(d); return; }
     if (this.origin !== 'clan') {
@@ -360,25 +373,29 @@ export default {
     this.challenge({ ...rival, code }, { friendly: true });
   },
 
-  /** Con cuenta: la clase no vale (quitado de la clase, clase eliminada o cerrada). El código se escribe en Mi cuenta. */
-  renderAccountClass(text = null) {
+  /** [web] No se puede entrar: por qué, dicho claro, y qué se puede hacer. `motivo`: CLASS_NOTICES, en accountView.js. */
+  renderAccountClass(motivo) {
     const { ctx } = this;
-    this.state = 'acctclass';
-    const why = text || classNoticeText(ctx.account?.classState) || 'Tu cuenta todavía no tiene clase. Escribe el código que te da tu profe en ☁️ Mi cuenta.';
-    const closed = ctx.account?.classState === 'closed';
-    const toAccount = (main) => h(`button.btn${main ? '.btn-primary' : ''}.ol-to-account`, { onclick: () => { sfx(ctx, 'click'); ctx.router.go('account'); } }, '☁️ Ir a Mi cuenta');
-    const back = (main) => h(`button.btn${main ? '.btn-primary' : ''}.ol-back-home`, { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver');
+    this.state = motivo;
+    const boton = (texto, hace, main = false, cls = '') => h(`button.btn${main ? '.btn-primary' : ''}${cls}`, { onclick: () => { sfx(ctx, 'click'); hace(); } }, texto);
+    const casa = () => ctx.router.go('home', {}, { replace: true }), entra = async (id) => { await cambiaDeClase(ctx, id); if (this.alive) this.start(); };
+    const profe = puente.profe ? PROFE_NOTICES[motivo] : null;
+    const botones = motivo === 'elige' ? [...(ctx.account.clases || []).map(({ id, nombre }) => boton(nombre, () => entra(id), true, '.ol-elige')), boton('Volver', casa)]
+      : motivo === 'sin-clase' ? [boton('🗺️ Ir al mapa', () => puente.mapa(), true), boton('Volver', casa)]
+        : motivo === 'otro-sitio' ? [boton('Jugar aquí', () => this.start(), true), boton('Volver', casa)]
+          : motivo === 'closed' && puente.profe ? [boton('👩‍🏫 Zona del profesor', () => ctx.router.go('teacher', { tab: 'online' }), true), boton('Volver', casa)]
+            : [boton('Volver', casa, true), boton('🔄 Probar otra vez', () => this.start())];
+    if (motivo === 'closed' && conexion.saludo?.varias) botones.push(boton('Ir a otra clase', () => entra(null)));
     this.frame('Online', 'Juega en directo contra un compañero de tu clase',
-      h('div.ol-card.ol-error.ol-acct-class', {},
-        h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🏫'),
-        h('h2', {}, 'Tu clase'),
-        h('p.ol-error-text', {}, why),
-        h('p.ol-dim', {}, closed ? 'No tienes que hacer nada: cuando tu profe la abra podrás jugar Online. Mientras tanto puedes jugar contra la IA.' : 'Mientras tanto puedes jugar contra la IA: tu progreso se sigue guardando.'),
-        // Con la clase solo cerrada no hay nada que arreglar en Mi cuenta: el botón principal es «Volver».
-        h('div.ol-actions', {}, ...(closed ? [back(true), toAccount(false)] : [toAccount(true), back(false)]))));
+      h('div.ol-card.ol-error.ol-acct-class', { dataset: { motivo }, style: { gridColumn: '1 / -1', justifySelf: 'center', width: '100%', maxWidth: '640px', boxSizing: 'border-box' } },
+        h('div.ol-big-icon', { 'aria-hidden': 'true' }, motivo === 'permiso' || motivo === 'closed' ? '🔒' : '🏫'),
+        h('h2', {}, motivo === 'elige' ? '¿En qué clase?' : 'Ahora no se puede jugar en línea'),
+        h('p.ol-error-text', {}, profe || classNoticeText(motivo) || 'No se pudo entrar. Prueba de nuevo.'),
+        motivo === 'elige' || profe ? null : h('p.ol-dim', {}, 'Mientras tanto puedes jugar contra la máquina: tu partida se guarda como siempre.'),
+        h('div.ol-actions', {}, ...botones)));
   },
 
-  renderError(text, { account = false } = {}) {
+  renderError(text) {
     const { ctx } = this;
     this.state = 'error';
     this.frame('Online', null,
@@ -387,65 +404,21 @@ export default {
         h('h2', {}, 'No se pudo entrar'),
         h('p.ol-error-text', {}, text),
         h('div.ol-actions', {},
-          account ? h('button.btn.btn-primary.ol-to-account', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('account'); } }, '☁️ Ir a Mi cuenta') : null,
-          h(`button.btn${account ? '' : '.btn-primary'}`, { onclick: () => { sfx(ctx, 'click'); this.start(); } }, '🔄 Reintentar'),
+          h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); this.start(); } }, '🔄 Reintentar'),
           h('button.btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
   },
 
   // ---------------------------------------------------------------- unirse a la clase
-  renderJoin(errorText = null) {
-    const { ctx } = this;
-    // Con cuenta no hay formulario de código/apodo: son los de la cuenta (se cambian en Mi cuenta).
-    if (hasAccount(ctx)) { this.renderAccountClass(errorText); return; }
-    this.state = 'join';
-    const o = getOnline(ctx);
-    const nickCfg = ctx.content.online?.nick || {};
-    const me = myAvatar(ctx);
-    const code = h('input.ol-input.ol-code', { maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABC234',
-      value: o.classCode || '', 'aria-label': 'Código de clase' });
-    // Privacidad: nunca se propone el nombre del perfil (podría ser el de verdad); el último apodo usado o uno de ejemplo.
-    const nick = h('input.ol-input.ol-nick', { maxlength: String(nickCfg.maxLen || 12), autocomplete: 'off', spellcheck: 'false',
-      value: sanitizeNick(o.nick || suggestNick(), nickCfg.maxLen || 12), 'aria-label': 'Tu apodo', id: 'ol-nick-input' });
-    const dice = h('button.btn.btn-small.ol-dice', { type: 'button', 'aria-label': 'Otro apodo de ejemplo',
-      onclick: (e) => { e.preventDefault(); sfx(ctx, 'tap'); nick.value = suggestNick(); check(); } }, '🎲 Otro');
-    const nickMsg = h('p.ol-field-msg');
-    const msg = h('p.ol-msg.ko', {}, errorText || '');
-    const enter = h('button.btn.btn-primary.btn-big.ol-enter', {}, 'Entrar ▶');
-    const check = () => {
-      code.value = normalizeClassCode(code.value).slice(0, 6);
-      const p = nickProblem(nick.value, nickCfg);
-      nickMsg.textContent = p || 'Usa un apodo, no tu nombre de verdad.';
-      nickMsg.classList.toggle('ko', !!p);
-      enter.disabled = !!p || code.value.length !== 6;
-    };
-    code.addEventListener('input', check); nick.addEventListener('input', check);
-    enter.addEventListener('click', () => {
-      sfx(ctx, 'click');
-      if (enter.disabled) return;
-      this.joinClass(code.value, sanitizeNick(nick.value, nickCfg.maxLen || 12));
-    });
-    for (const el of [code, nick]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter.click(); });
-    this.frame('Online', 'Juega en directo contra un compañero de tu clase',
-      h('div.ol-card.ol-join', {},
-        h('div.ol-join-me', {}, avatarEl(me, 'ol-avatar.ol-avatar-big'), h('p.ol-dim', {}, 'Tu avatar')),
-        h('label.ol-field', {}, h('span', {}, 'Código de clase'), code, h('p.ol-field-msg', {}, 'Te lo da tu profe (6 letras o números).')),
-        h('div.ol-field', {}, h('label', { for: 'ol-nick-input' }, 'Tu apodo'), h('div.ol-nick-row', {}, nick, dice), nickMsg),
-        msg, enter,
-        ctx.account?.state === 'guest' && ctx.router.has?.('account') ? h('p.ol-acct-hint', {}, '¿No quieres escribir el código cada vez? ',
-          h('button.ol-acct-link', { type: 'button', onclick: () => { sfx(ctx, 'click'); ctx.router.go('account', { view: 'create', code: code.value, nick: nick.value }); } }, '☁️ Crea tu cuenta')) : null,
-        h('p.ol-privacy', {}, '🔒 Solo se comparte tu apodo y tu avatar con tu clase.')));
-    check();
-  },
-
+  // [web] El código y el apodo los pone el servidor: aquí no se teclea nada.
   async joinClass(codeIn, nickIn, { quiet = false } = {}) {
     const { ctx } = this;
     const nick = sanitizeNick(nickIn);
     if (!quiet) this.frame('Online', 'Entrando en la clase…', h('div.ol-card.ol-connecting', {}, h('div.ol-spinner'), h('p', {}, 'Entrando…')));
     let r;
     try { r = await this.session.joinClass(codeIn, { nick, avatar: myAvatar(ctx).id, tr: modeTrophies(ctx, memory.mode), mode: nm(), lg: myLeagueFlag(ctx), td: (() => { try { return ctx.duo?.enabled?.() ? ctx.duo.trophies() : null; } catch { return null; } })(), ti: (() => { try { return ctx.eventChallenge?.presenceTitle?.() || null; } catch { return null; } })() }); }
-    catch (e) { if (this.alive) this.renderJoin(e?.message || 'No se pudo entrar en la clase. Prueba de nuevo.'); return; }
+    catch { if (this.alive) this.renderError('No se pudo entrar en la clase. Prueba de nuevo.'); return; }
     if (!this.alive) return;
-    if (!r?.ok) { setOnlineIdentity(ctx, { nick }); this.renderJoin(r?.reason || 'Ese código no existe. Pídeselo a tu profe.'); return; }
+    if (!r?.ok) { if (r?.closed) { this.watchClosed(r.code); this.renderAccountClass('closed'); } else this.renderError('No se pudo entrar en la clase. Prueba de nuevo.'); return; }
     setOnlineIdentity(ctx, { nick, classCode: r.code });
     // «Empezar curso nuevo» del profe: si la clase tiene un curso más nuevo, las copas Online vuelven a 0 (los premios ya
     // reclamados se quedan). Se avisa al entrar en la sala.
@@ -461,6 +434,7 @@ export default {
     this.offs.push(this.session.watchChallenges((list) => this.onChallenges(list)));
     // 2 vs 2: invitaciones a un equipo (con reglas antiguas la lista está siempre vacía y nada falla).
     try { if (this.session.duoEnabled) this.offs.push(this.session.watchDuoInvites((list) => onDuoInvites(this, list))); } catch { /* nada */ }
+    this.watchClosed(r.code);
     this.renderLobby();
     if (seasonReset) {
       ctx.ui.toast?.show('¡Curso nuevo! Tus copas Online empiezan de 0.', { icon: '🎓', type: 'info', duration: 4500 });
@@ -468,6 +442,21 @@ export default {
     }
     // La modalidad elegida va en la presencia: así la ficha de copas de los compañeros dice de qué modalidad son.
     try { this.session.setStatus?.('lobby', nm())?.catch?.(() => {}); } catch { /* nada */ }
+  },
+
+  /** [web] Su profe cierra la sala con gente dentro, o la vuelve a abrir: se nota en el momento, sin tocar nada. */
+  watchClosed(code) {
+    const { fb } = this.session;
+    this.offs.push(fb.sdk.onValue(fb.ref(`classes/${code}/meta/closed`), (s) => {
+      if (!this.alive || this.toBattle) return;
+      if (s.val() === true && this.state !== 'closed') {
+        this.searchToken++;
+        this.session.cancelSearch?.().catch?.(() => {});
+        this.closeChallengeModal?.();
+        this.session.leaveClass().catch(() => {});
+        this.renderAccountClass('closed');
+      } else if (s.val() === false && this.state === 'closed') this.start();
+    }, () => {}));
   },
 
   /** «Curso nuevo» recibido en directo (escucha de meta.season; sigue viva fuera de esta pantalla, p. ej. jugando). */
@@ -627,12 +616,18 @@ export default {
     const { ctx, root } = this;
     clear(root);
     const back = h('button.btn.btn-small.ol-back', { 'aria-label': 'Volver', onclick: () => { sfx(ctx, 'click'); if (this.origin === 'events') { this.backToEvent(); return; } ctx.router.go(this.origin === 'clan' ? 'clan' : 'home', this.war ? { tab: 'war' } : {}, { replace: true }); } }, '◀ Volver');
-    const sub = HUB_TEXT.sub(this.cls?.label, this.cls?.code);
-    const chip = h('button.ol-myclass', { type: 'button', 'aria-label': HUB_TEXT.myClassAria, onclick: () => { sfx(ctx, 'click'); this.openMyClass(); } },
+    const sub = HUB_TEXT.sub(this.cls?.label);
+    const chip = h('button.ol-myclass', { type: 'button', 'aria-label': 'Mi clase', onclick: () => { sfx(ctx, 'click'); this.openMyClass(); } },
       avatarEl(avatarOf(ctx.content, this.me?.avatar), 'ol-avatar.ol-myclass-av'), h('span.ol-me', {}, this.me?.nick || '¿?'), h('span.ol-myclass-caret', { 'aria-hidden': 'true' }, '▾'));
     const page = h('div.ol-page', {},
       h('div.ol-head', {}, back, h('div.ol-head-text', {}, h('h1.ol-title', {}, h('span.ol-globe', { 'aria-hidden': 'true' }, '🌐'), ` ${HUB_TEXT.title}`), sub ? h('p.ol-sub', {}, sub) : null), chip),
       ...kids.filter(Boolean));
+    // [web] Un profe que mira: cualquier botón de buscar, retar o invitar pregunta antes si quiere jugar con la clase
+    if (tab === 'play' && soloMira(this.session?.fb)) page.addEventListener('click', (e) => {
+      if (!e.target.closest('.ol-step-who button:not(.ol-help), .ol-online button')) return;
+      e.preventDefault(); e.stopPropagation();
+      this.teacherMayPlay();
+    }, true);
     let clanInfo = null;
     if (ctx.router.has?.('clan') ?? true) { try { clanInfo = clanBadgeInfo(ctx) || { count: 0, dot: false }; } catch { clanInfo = { count: 0, dot: false }; } }
     const toTab = (t) => {
@@ -645,17 +640,40 @@ export default {
     return mountHub(root, page, bar);
   },
 
-  /** Ventana «🏫 Mi clase»: código, apodo, privacidad y «Cambiar de clase» (sin cuenta) / «☁️ Ir a Mi cuenta» (con cuenta). */
+  /** [web] Ventana «🏫 Mi clase»: la clase y el nombre con el que le ven. Quien está en varias puede ir a otra. */
   openMyClass() {
     const { ctx } = this;
-    const account = hasAccount(ctx);
-    openMyClassModal(ctx, { label: this.cls?.label, code: this.cls?.code, nick: this.me?.nick, account }, { onChange: () => {
-      if (!this.alive || this.state !== 'lobby') return;
-      if (hasAccount(ctx)) { ctx.router.go('account'); return; }
-      this.session.leaveClass().catch(() => {});
-      for (const f of this.offs.splice(0)) { try { f?.(); } catch { /* nada */ } }
-      this.renderJoin();
-    } });
+    ctx.ui.modal.open({ title: HUB_TEXT.myClassTitle, className: 'ol-myclass-modal',
+      content: h('div.ol-myclass-body', {},
+        h('p.ol-myclass-line', {}, 'Clase: ', h('b', {}, this.cls?.label || '—')),
+        h('p.ol-myclass-line', {}, 'Te ven como: ', h('b', {}, this.me?.nick || '—')),
+        h('p.ol-dim.ol-privacy', {}, '🔒 Solo te ve la gente de tu clase: tu nombre en el juego y tu avatar.')),
+      actions: [...(conexion.saludo?.varias ? [{ label: HUB_TEXT.changeClass, className: 'ol-change', value: 'change' }] : []), { label: HUB_TEXT.close, primary: true, value: 'close' }],
+      onClose: async (v) => {
+        if (v !== 'change' || !this.alive || this.state !== 'lobby') return;
+        await cambiaDeClase(ctx, null);
+        if (this.alive) this.start();
+      } });
+  },
+
+  /** [web] Un profe entra mirando: ni sale en la sala ni le toca a nadie. Aquí dice que quiere jugar, o que ya no. */
+  async setTeacherPlays(si) {
+    try { await ponProfeJuega(this.session, si); } catch { this.ctx.ui.toast?.show('No se ha podido cambiar. Prueba otra vez.', { icon: '📡', type: 'warn' }); return false; }
+    this.publishTrophies();
+    if (this.alive && this.state === 'lobby') this.renderLobby();
+    return true;
+  },
+  /** → true si puede buscar rival o retar: los alumnos, siempre; un profe, si dice que sí. */
+  async teacherMayPlay() {
+    if (!soloMira(this.session?.fb)) return true;
+    const si = await this.ctx.ui.modal.confirm('¿Jugar con la clase?', 'Ahora solo estás mirando. Si juegas, tus alumnos te verán en la sala y les podrás tocar de rival. No ganas ni gastas nada.', { okLabel: 'Jugar con la clase', cancelLabel: 'Seguir mirando' });
+    return si && this.alive ? this.setTeacherPlays(true) : false;
+  },
+  teacherNotice() {
+    if (!conexion.saludo?.profe) return null;
+    const mira = soloMira(this.session?.fb);
+    return h('div.ol-notice.ol-profe', { dataset: { mira: String(mira) } }, h('span', {}, mira ? '👩‍🏫 Estás mirando: tus alumnos no te ven ni les tocas de rival. ' : '👩‍🏫 Estás jugando con la clase: tus alumnos te ven y les puedes tocar de rival. '),
+      h('button.btn.btn-small.ol-profe-cambia', { type: 'button', onclick: () => { sfx(this.ctx, 'click'); this.setTeacherPlays(mira); } }, mira ? 'Jugar con la clase' : 'Solo mirar'));
   },
 
   /** Ventana «❓ ¿Cómo funciona?» del modo elegido: los textos de siempre, palabra por palabra (antes, encima de los botones). */
@@ -788,7 +806,7 @@ export default {
       this.leagueSeasonShown = true;
       this.later(() => { if (this.state === 'lobby') openLeagueSeasonEnd(ctx, closedSeason, { onClaim: () => this.claimLeagueSeason() }); }, 500);
     }
-    const noticeEl = notice ? h('div.ol-notice', {}, notice) : null;
+    const noticeEl = [notice ? h('div.ol-notice', {}, notice) : null, this.teacherNotice()].filter(Boolean);   // [web]
 
     // ---- 🎁 Premios: Caminos, Premios de la Liga y «📊 Mis partidas» (design/online_menu §2.5).
     if (tab === 'prizes') {
@@ -1557,7 +1575,7 @@ export default {
       this.exitTo(notice);
     };
     const cancel = h('button.btn.btn-red.ol-cancel', { onclick: () => { sfx(ctx, 'click'); cancel.disabled = true; stop(); } }, 'Cancelar');
-    this.frame(C.messages.searching, `${view.emoji || '🏆'} ${view.name || 'Desafío online'} · clase ${o.classCode}`,
+    this.frame(C.messages.searching, `${view.emoji || '🏆'} ${view.name || 'Desafío online'}`,
       h('div.ol-card.ol-searching.ol-ev-search', { dataset: { event: d.eventId } },
         h('span.ol-kind-chip.is-ev', {}, `🏆 Desafío · sin trofeos · cartas a nivel ${ctx.content.online?.level ?? 9}`),
         h('div.ol-radar', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('span.ol-radar-me', {}, avatarEl(avatarOf(ctx.content, me.avatar)))),

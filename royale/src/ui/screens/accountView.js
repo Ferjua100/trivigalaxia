@@ -139,12 +139,18 @@ export function loginErrorText(err) {
   return ACCOUNT_MESSAGES[code] || 'No se pudo entrar. Prueba de nuevo.';
 }
 
+/** [web] Por qué no se puede jugar en línea: los motivos del servidor (shared/royale/linea.js, MOTIVOS), 'otro-sitio' y 'closed' (su profe ha cerrado la sala). */
+const CLASS_NOTICES = {
+  'sin-clase': 'Para jugar en línea tienes que estar en una clase. Pide el código a tu profe y escríbelo en «Mis clases», en el mapa de MultiGalaxia.',
+  elige: 'Estás en más de una clase. ¿Con cuál quieres jugar?',
+  permiso: 'Tu cuenta no tiene permiso para jugar en línea. Lo puede cambiar una persona adulta, en la Zona de adultos de MultiGalaxia.',
+  apagado: 'Tu profe ha apagado este juego por ahora.',
+  'otro-sitio': 'Has abierto el juego en otro ordenador o en otra pestaña, y solo se puede jugar en línea en un sitio a la vez.',
+  closed: 'Tu profe ha cerrado la sala de tu clase por ahora. Cuando la abra, entrarás tú solo.',
+};
 /** Aviso cuando la cuenta se ha quedado sin clase (SPEC §2.8). null si todo va bien. */
 export function classNoticeText(classState) {
-  if (classState === 'removed') return 'Tu profe te ha quitado de la clase. Tu progreso no se ha tocado. Cuando tengas un código nuevo, escríbelo aquí.';
-  if (classState === 'missing') return 'Tu clase ya no existe. Pide a tu profe el código nuevo.';
-  if (classState === 'closed') return 'Tu clase está cerrada: tu progreso se sigue guardando, pero no se puede jugar Online hasta que tu profe la abra.';
-  return null;
+  return CLASS_NOTICES[classState] || null;
 }
 
 const two = (n) => String(n).padStart(2, '0');

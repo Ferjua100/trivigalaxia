@@ -103,7 +103,7 @@ export function tabMath(screen, body) {
   // ------------------------------------------------------------------------------------------------ red
   const loadClasses = async () => {
     const local = teacherClasses().map((c) => ({ code: c.code, label: c.label || '', closed: !!c.closed, mine: true }));
-    if (!onlineConfigInfo(ctx).config) { S.classes = []; S.src = 'none'; return; }
+    S.classes = []; S.src = 'none'; return;   // [web] un solo juego de operaciones para todas sus clases, con o sin juego en línea
     try {
       const t = await ensureTeacher(ctx);
       S.fb = t.session.fb; S.myUid = t.session.fb?.uid || null; S.moderating = t.moderating; S.connErr = false;

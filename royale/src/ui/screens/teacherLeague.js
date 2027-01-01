@@ -45,7 +45,7 @@ export function openTeacherLeague(ctx, fb, cls) {
     if (!open) return;
     refresh.disabled = false; refresh.textContent = LEAGUE_TEXT.refresh;
     host.replaceChildren(leagueRankingList(ctx, result, { teacher: true, onRemove: remove }));
-    if (result.error) note.textContent = 'No se pudo leer el ranking. Si acabas de actualizar el juego, copia las reglas (pestaña Online) y pégalas otra vez en Firebase.';
+    if (result.error) note.textContent = 'No se pudo leer el ranking. Prueba otra vez.';
   };
   const remove = async (r) => {
     const ok = await ctx.ui.modal.confirm('🏆 ¿Quitar del ranking?', LEAGUE_TEXT.removeAsk(r.nick), { okLabel: 'Sí, quitar', cancelLabel: 'Cancelar' });
@@ -53,13 +53,13 @@ export function openTeacherLeague(ctx, fb, cls) {
     let done = false;
     try { const { removeLeagueRow } = await svc(); done = await removeLeagueRow(fb, { code: cls.code, season: season.index, uid: r.uid }); } catch { done = false; }
     if (!open) return;
-    note.textContent = done ? `${r.nick} ya no sale en el ranking de esta temporada.` : 'No se pudo quitar: solo puede hacerlo el dispositivo que creó la clase o uno con tu clave de profe.';
+    note.textContent = done ? `${r.nick} ya no sale en el ranking de esta temporada.` : 'No se pudo quitar. Prueba otra vez.';
     load();
   };
   const refresh = h('button.btn.btn-small.btn-blue.olg-rank-refresh', { onclick: () => load() }, LEAGUE_TEXT.refresh);
   const body = h('div.te-lg', {},
-    h('p.te-lg-head', {}, h('b', {}, season.name), ` · clase ${cls.code}${cls.label ? ` (${cls.label})` : ''}`),
-    h('p.mx-dim.te-lg-hint', {}, 'Solo salen alumnos de esta clase que han jugado al Competitivo Online esta temporada. Los puntos los calcula el dispositivo de cada alumno: si ves una fila rara, quítala con ✕.'),
+    h('p.te-lg-head', {}, h('b', {}, season.name), ` · ${cls.label || 'tu clase'}`),
+    h('p.mx-dim.te-lg-hint', {}, 'Solo salen alumnos de esta clase que han jugado al Competitivo Online esta temporada. Puedes quitar una fila con ✕.'),
     host, h('div.te-lg-foot', {}, refresh), note);
   const m = ctx.ui.modal.open({ title: '🏆 Liga Online de la clase', content: body, className: 'te-lg-modal.olg-teacher-modal', onClose: () => { open = false; } });
   load();

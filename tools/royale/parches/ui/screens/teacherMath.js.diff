@@ -1,3 +1,8 @@
+@@ -105,3 +105,3 @@
+     const local = teacherClasses().map((c) => ({ code: c.code, label: c.label || '', closed: !!c.closed, mine: true }));
+-    if (!onlineConfigInfo(ctx).config) { S.classes = []; S.src = 'none'; return; }
++    S.classes = []; S.src = 'none'; return;   // [web] un solo juego de operaciones para todas sus clases, con o sin juego en línea
+     try {
 @@ -426,5 +426,3 @@
        S.classes === null ? h('small.mx-dim.te-mc-loading', {}, T.loadingClasses) : null));
 -    if (S.src === 'none' && S.classes) parts.push(h('div.te-mc-note', {}, h('p', {}, T.noOnline),

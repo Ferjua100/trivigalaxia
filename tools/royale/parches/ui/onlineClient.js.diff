@@ -1,0 +1,29 @@
+@@ -4,2 +4,4 @@
+ import { loadOnlineConfig } from '../net/onlineConfig.js';
++import { conexion } from '../../casa/juego/firebase.js';   // [web]
++import { recuerdaClase } from '../../casa/juego/enlinea.js';
+ import { normalizeKey } from '../net/teacherKey.js';
+@@ -55,2 +57,3 @@
+   if (!s) { const e = new Error('Online todavía no está activado.'); e.code = 'no-config'; throw e; }
++  if (!current.connecting) recuerdaClase(ctx);   // [web]
+   const c = current;
+@@ -74,3 +77,8 @@
+   if (!c) { if (closing) await closing; return; }
+-  const p = (async () => { try { await c.session.close(); } catch { /* nada */ } })();
++  // [web] Sin conexión nadie contesta a la despedida: se espera un momento, y ninguno si el servidor ya ha dicho que no
++  const p = (async () => {
++    const { fb } = c.session;
++    try { await Promise.race([c.session.close(), new Promise((r) => { setTimeout(r, fb.db?.quiere === false ? 0 : 1500); })]); } catch { /* nada */ }
++    await fb.close();
++  })();
+   closing = p;
+@@ -133,6 +141,7 @@
+ 
+-// Códigos de clase que el profe creó en ESTE dispositivo (para verlos y cerrarlos). Fuera de la partida guardada.
++// [web] La clase en la que está conectado el profe (se elige arriba, en la Zona del profesor). Las clases las lleva «Mis clases».
+ const CLASSES_KEY = 'mr_online_classes';
+ export function teacherClasses() {
+-  try { const v = JSON.parse(localStorage.getItem(CLASSES_KEY) || '[]'); return Array.isArray(v) ? v.filter((c) => c && typeof c.code === 'string') : []; } catch { return []; }
++  const { saludo } = conexion;
++  return saludo?.profe ? [{ code: saludo.codigo, label: saludo.clase.nombre, closed: false }] : [];
+ }

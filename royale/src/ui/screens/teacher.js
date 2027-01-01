@@ -1,4 +1,4 @@
-// [web] Se abre con una cuenta de profe de MultiGalaxia, sin PIN. Las clases, los alumnos y el juego en línea los lleva la web: sus pestañas no están.
+// [web] Se abre con una cuenta de profe de MultiGalaxia, sin PIN. Las clases y los alumnos los lleva la web: sus pestañas no están. «En línea» y «Clanes» salen cuando el juego en línea está abierto.
 // Zona del profesor (protegida con PIN): operaciones, dificultad, estadísticas detalladas, Online (servidor y «Mis clases»),
 // Alumnos (progreso de las cuentas), clanes, eventos y datos. Las pestañas de red usan SIEMPRE la sesión de profe
 // (connectTeacher / ensureTeacher: anónima, nunca la cuenta de un alumno abierta en este ordenador).
@@ -7,6 +7,9 @@ import { mathHeader, starsEl, toggleEl, segEl } from '../components/mathPrompt.j
 import { TABLE_STATUS_LABEL, TYPE_LABEL, factText } from '../../math/mathStats.js';
 import { puente } from '../../../casa/puente.js';
 import { tabEvents } from './teacherEvents.js';
+import { abierto } from '../../../casa/juego/enlinea.js';
+import { pestanaClanes, pestanaEnLinea } from '../../../casa/juego/profe.js';
+import { tabClans, stopTeacherClans } from './teacherClans.js';
 import { tabMath, stopTeacherMath, mathDirty, saveMathNow, askUnsaved } from './teacherMath.js';
 import { MATH_TEXT, opStatsRows, NO_OP_STATS } from './teacherMathView.js';
 
@@ -17,11 +20,11 @@ const secs = (ms) => `${((ms || 0) / 1000).toFixed(1).replace('.', ',')} s`;
 export default {
   id: 'teacher', title: 'Zona del profesor', showTopBar: false, showNav: false,
   mount(root, params, ctx) {
-    this.ctx = ctx; this.root = root; this.tab = 'ops'; this.alive = true;
+    this.ctx = ctx; this.root = root; this.tab = params.tab === 'online' && abierto() ? 'online' : 'ops'; this.alive = true;
     if (puente.profe) this.renderPanel(); else this.renderLock();
   },
   unmount() {
-    this.alive = false; stopTeacherMath(this);
+    this.alive = false; stopTeacherMath(this); stopTeacherClans(this);
   },
 
   renderLock() {
@@ -45,11 +48,11 @@ export default {
     screen.appendChild(mathHeader(ctx, 'Zona del profesor', 'Ajustes de matemáticas y seguimiento', {
       onBack: async () => { if (await this.leaveOps()) ctx.router.back(); },
     }));
-    stopTeacherMath(this);
-    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['events', '🎉 Eventos'], ['data', '💾 Datos']];
+    stopTeacherMath(this); stopTeacherClans(this);
+    const tabs = [['ops', '🧮 Operaciones'], ['diff', '🎚️ Dificultad'], ['chests', '🎁 Cofres'], ['stats', '📊 Estadísticas'], ['events', '🎉 Eventos'], ...(abierto() ? [['online', '🌐 En línea'], ['clans', '🛡️ Clanes']] : []), ['data', '💾 Datos']];
     screen.appendChild(h('div.te-tabs', {}, tabs.map(([id, label]) => h(`button${this.tab === id ? '.on' : ''}`, { dataset: { tab: id }, onclick: async () => { ctx.audio?.play?.('click'); if (id !== this.tab && !(await this.leaveOps())) return; this.tab = id; this.renderPanel(); } }, label))));
     const body = h('div.mx-panel', { style: { borderTopLeftRadius: '0' } });
-    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
+    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), online: () => pestanaEnLinea(this, body), clans: () => pestanaClanes(this, body, tabClans), data: () => this.tabData(body) })[this.tab]();
     screen.appendChild(body);
     root.appendChild(screen);
   },

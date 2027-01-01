@@ -1,0 +1,17 @@
+@@ -47,3 +47,3 @@
+     host.replaceChildren(leagueRankingList(ctx, result, { teacher: true, onRemove: remove }));
+-    if (result.error) note.textContent = 'No se pudo leer el ranking. Si acabas de actualizar el juego, copia las reglas (pestaña Online) y pégalas otra vez en Firebase.';
++    if (result.error) note.textContent = 'No se pudo leer el ranking. Prueba otra vez.';
+   };
+@@ -55,3 +55,3 @@
+     if (!open) return;
+-    note.textContent = done ? `${r.nick} ya no sale en el ranking de esta temporada.` : 'No se pudo quitar: solo puede hacerlo el dispositivo que creó la clase o uno con tu clave de profe.';
++    note.textContent = done ? `${r.nick} ya no sale en el ranking de esta temporada.` : 'No se pudo quitar. Prueba otra vez.';
+     load();
+@@ -60,4 +60,4 @@
+   const body = h('div.te-lg', {},
+-    h('p.te-lg-head', {}, h('b', {}, season.name), ` · clase ${cls.code}${cls.label ? ` (${cls.label})` : ''}`),
+-    h('p.mx-dim.te-lg-hint', {}, 'Solo salen alumnos de esta clase que han jugado al Competitivo Online esta temporada. Los puntos los calcula el dispositivo de cada alumno: si ves una fila rara, quítala con ✕.'),
++    h('p.te-lg-head', {}, h('b', {}, season.name), ` · ${cls.label || 'tu clase'}`),
++    h('p.mx-dim.te-lg-hint', {}, 'Solo salen alumnos de esta clase que han jugado al Competitivo Online esta temporada. Puedes quitar una fila con ✕.'),
+     host, h('div.te-lg-foot', {}, refresh), note);

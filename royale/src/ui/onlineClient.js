@@ -2,6 +2,8 @@
 // directo y la pestaña Online de la Zona del profesor (con una cuenta de alumno activa, la del profe va aparte: connectTeacher). El SDK de Firebase (src/vendor/firebase.js) se descarga SOLO al
 // conectar (import() perezoso dentro de net/firebaseClient.js): quien nunca entra en Online no lo carga.
 import { loadOnlineConfig } from '../net/onlineConfig.js';
+import { conexion } from '../../casa/juego/firebase.js';   // [web]
+import { recuerdaClase } from '../../casa/juego/enlinea.js';
 import { normalizeKey } from '../net/teacherKey.js';
 
 let current = null;   // { key, session, connecting }
@@ -53,6 +55,7 @@ export async function getOnlineSession(ctx) {
 export async function connectOnline(ctx) {
   const s = await getOnlineSession(ctx);
   if (!s) { const e = new Error('Online todavía no está activado.'); e.code = 'no-config'; throw e; }
+  if (!current.connecting) recuerdaClase(ctx);   // [web]
   const c = current;
   c.uses = (c.uses || 0) + 1;   // quién la ha pedido (classMathClient cierra la suya solo si nadie más la ha usado)
   if (!c.connecting) {
@@ -72,7 +75,12 @@ export function onlineSessionIsAccount() { return !!current?.fb; }
 export async function closeOnlineSession() {
   const c = current; current = null;
   if (!c) { if (closing) await closing; return; }
-  const p = (async () => { try { await c.session.close(); } catch { /* nada */ } })();
+  // [web] Sin conexión nadie contesta a la despedida: se espera un momento, y ninguno si el servidor ya ha dicho que no
+  const p = (async () => {
+    const { fb } = c.session;
+    try { await Promise.race([c.session.close(), new Promise((r) => { setTimeout(r, fb.db?.quiere === false ? 0 : 1500); })]); } catch { /* nada */ }
+    await fb.close();
+  })();
   closing = p;
   try { await p; } finally { if (closing === p) closing = null; }
 }
@@ -131,10 +139,11 @@ export async function ensureTeacher(ctx) {
   return { session, moderating: ok, reason: ok ? null : (k ? 'key-not-in-rules' : 'no-key') };
 }
 
-// Códigos de clase que el profe creó en ESTE dispositivo (para verlos y cerrarlos). Fuera de la partida guardada.
+// [web] La clase en la que está conectado el profe (se elige arriba, en la Zona del profesor). Las clases las lleva «Mis clases».
 const CLASSES_KEY = 'mr_online_classes';
 export function teacherClasses() {
-  try { const v = JSON.parse(localStorage.getItem(CLASSES_KEY) || '[]'); return Array.isArray(v) ? v.filter((c) => c && typeof c.code === 'string') : []; } catch { return []; }
+  const { saludo } = conexion;
+  return saludo?.profe ? [{ code: saludo.codigo, label: saludo.clase.nombre, closed: false }] : [];
 }
 export function saveTeacherClasses(list) {
   try { localStorage.setItem(CLASSES_KEY, JSON.stringify(list.slice(0, 30))); return true; } catch { return false; }

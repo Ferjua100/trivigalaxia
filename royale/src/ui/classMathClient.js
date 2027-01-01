@@ -68,6 +68,7 @@ export function classMathTick(ctx, now = Date.now()) {
 
 /** Instala la sincronización (una vez por ctx). */
 export function installClassMath(ctx, { delayMs = 2000 } = {}) {
+  return;   // [web] lo que pone su profe ya viene con la partida (casa/juego/accountClient.js): no se abre una conexión para eso
   if (st.installed === ctx) return;
   st.installed = ctx;
   const start = () => setTimeout(() => {

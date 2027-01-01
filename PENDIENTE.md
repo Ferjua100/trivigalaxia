@@ -3,17 +3,17 @@
 Para seguir en una conversación nueva de Claude Code: conectar este repositorio y decir **«lee PENDIENTE.md de la rama material-pendiente y sigue desde ahí»**.
 
 ## Lo publicado
-Rama `main`, versión 22: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
+Rama `main`, versión 23: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
 
 ## Hecho y sin publicar
 | Rama | Qué lleva |
 |---|---|
-| `salida-23` | La próxima versión: Operation Royale (sustituye a Torres), la carga resistente de Birds y las cuentas de toda la clase de golpe. Es la que hay que publicar |
-| `birds-pantalla` | Birds a pantalla completa en móvil y arreglo de «Continuar» en la pausa. Entra en la 23 (mirar si ya está unida) |
+| `salida-23` | Publicada el 1 de enero de 2027 (Operation Royale, carga de Birds, cuentas de golpe, pantalla completa). Ya está en `main` |
+| `birds-pantalla` | Ya unida y publicada en la 23 |
 | `temporadas` y `planeta-fiesta` | Temporadas y el planeta Fiesta para Carnaval, para el 25 de enero. Hay que ponerlas al día con `main` |
 
 ## Por hacer, en orden
-1. Publicar la 23 cuando pase todas las pruebas.
+1. La 23 ya está publicada. Lo siguiente es el online de Operation Royale.
 2. **Operation Royale en línea y sus clanes propios** (equipos dentro de la clase, con frases preparadas): `royale-online/ONLINE.md` y su prototipo.
 3. **Clan de la clase** (chat, misiones, escudo): `clan/plan`. El horario del chat lo pone el docente, también de noche.
 4. **El planeta de la clase y la casa de cada alumno**: `planeta/plan`, con los dibujos ya hechos en `planeta/piezas` y la muestra en `planeta/capturas/muestra-planeta-2.html`. Manda `SEGUNDO-NIVEL.md`.

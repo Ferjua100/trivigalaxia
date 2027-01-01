@@ -49,8 +49,8 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
   `--ensayo` hace lo mismo que construir, sin escribir nada fuera de la caché (`tools/images/node_modules/.cache`): dice los errores y el peso. Con todo son minutos: `--ensayo 100` se para a los
   100 segundos y dice con qué `--desde` seguir. Construir de verdad aprovecha esa caché: uno o dos minutos.
-- Peso (las fotos de verdad tienen el suyo, §10): objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 50 MB (43 con las
-  400 preguntas más por planeta, los 42 mapas nuevos, Probeta y Maravilla). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos (el de ahora y el de la siguiente), y el
+- Peso (las fotos de verdad tienen el suyo, §10): objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 50 MB sin contar las fotos (45,5 con
+  los 36 planetas). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos (el de ahora y el de la siguiente), y el
   servidor no los guarda en memoria: lee `content/images.json` y sirve el fichero del disco.
 - Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
   detalle legibles a 90 px en las que puedan ser opción. Texto dentro del dibujo solo si hace falta (números del reloj), con contornos, no `<text>` con

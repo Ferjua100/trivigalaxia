@@ -31,6 +31,8 @@ import { levelFromXp } from '/shared/constants.js';
 import { DEFAULT_EQUIPPED } from '/shared/catalog.js';
 
 const MOCK_KEY = 'tg:dev:mock-me';
+const BIRDS_KEY = 'tg:birds:pendiente';        // lo que queda por mandar de una partida de Multiplica Birds (core/birds-partida.js)
+const BIRDS_RESULTS = 'tg:birds:partidas';     // … y los resultados sin cobrar (core/birds-cuenta.js)
 
 // Misma forma que `user` en GET /api/me (docs/API.md), para que las vistas hechas contra el simulacro valgan con el servidor.
 const MOCK_ME = {
@@ -66,6 +68,14 @@ function readMock() {
   try { const raw = localStorage.getItem(MOCK_KEY); return raw ? { ...MOCK_ME, ...JSON.parse(raw) } : null; } catch { return null; }
 }
 
+/** Partidas abiertas que se guardan solas cada poco: al cerrar la sesión se manda lo último (core/birds-partida.js). */
+export const saving = new Set();
+
+/** Lo que hubiera en este ordenador de la partida de otra cuenta, fuera: en un portátil del colegio entran muchos. */
+function ofOther(uid) {
+  try { const raw = localStorage.getItem(BIRDS_KEY); if (raw && JSON.parse(raw).uid !== uid) localStorage.removeItem(BIRDS_KEY); } catch { /* sin almacén */ }
+}
+
 let unknown = false;     // true: el servidor no contestó y no sabemos si hay sesión (no es lo mismo que «invitado»)
 
 export const session = {
@@ -80,6 +90,7 @@ export const session = {
   /** Deja al jugador en el almacén (null = invitado) y aplica su tema y ajustes. */
   setMe(user) {
     const me = decorate(user);
+    if (me) ofOther(me.id);
     store.set('me', me);
     applyMe(me);
     return me;
@@ -156,6 +167,9 @@ export const session = {
 
   /** Cierra la sesión y limpia el estado. No navega: quien llama decide (normalmente router.navigate('/')). */
   async logout() {
+    // con la sesión aún abierta: la partida de Multiplica Birds que esté en marcha o que quedara por mandar
+    try { if (saving.size || localStorage.getItem(BIRDS_KEY) || localStorage.getItem(BIRDS_RESULTS)) await (await import('./birds-partida.js')).despedir(); } catch { /* sin conexión */ }
+    ofOther(null);
     try { if (!this.me?.mock) await api.post('/auth/logout'); } catch { /* sin conexión: salimos igualmente */ }
     this.devMock(false);
     ws.close();

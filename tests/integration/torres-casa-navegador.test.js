@@ -36,7 +36,7 @@ test('su mundo sale en el mapa como nuevo, con su nombre entero en los portátil
   for (const [width, height] of [[1366, 657], [1366, 600], [1280, 585], [1536, 730]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(200);
     const m = await page.evaluate(() => { const li = document.querySelector('.mj-mundo[data-id=torres]'), b = li.querySelector('.mj-rotulo b'); return { n: document.querySelectorAll('.mj-mundo').length, corta: b.scrollWidth > b.clientWidth + 1, sobra: document.documentElement.scrollHeight - innerHeight, fondo: li.getBoundingClientRect().bottom - innerHeight }; });
-    assert.deepEqual([m.n, m.corta, m.sobra <= 0, m.fondo < 0], [4, false, true, true], `${width}×${height}: ${JSON.stringify(m)}`);
+    assert.deepEqual([m.n, m.corta, m.sobra <= 0, m.fondo < 0], [5, false, true, true], `${width}×${height}: ${JSON.stringify(m)}`);
   }
   assert.match(await page.locator('.mj-mundo[data-id=torres]').innerText(), new RegExp(`Nuevo\\s+${TORRES_NAME}\\s+Cartas, torres y cálculo`));
   await page.locator('.mj-mundo[data-id=torres] .mj-mundo__ir').focus(); await page.keyboard.press('Enter');

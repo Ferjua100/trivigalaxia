@@ -1,0 +1,89 @@
+@@ -64,2 +64,3 @@
+ import Modes, { CUSTOM_MODE } from '../core/Modes.js'; // 4.0: modos inyectables
++import Cuenta from '../../casa/cuenta.js'; // [web] quién paga, y qué
+ 
+@@ -290,2 +291,3 @@
+     this.levelCoins = 0; // monedas ganadas dentro del nivel (scene.api.addLevelCoins / stealCoins)
++    Cuenta.empieza(this); // [web]
+     this.movers = [];
+@@ -464,3 +466,2 @@
+     const L = this.level;
+-    if (typeof window !== 'undefined' && window.__MB_QA_NO_COMEBACK) return false; // solo QA: medir la dificultad real
+     if ((this.mode !== 'campaign' && this.mode !== 'secret') || L.kind === 'challenge' || L.challenge || (LOSS_RUN.get(L.id) || 0) < 2) return false;
+@@ -636,2 +637,3 @@
+   onAnswer({ value, correct, ms, q, timeout }) {
++    Cuenta.apunta({ q, value, ms, timeout }); // [web]
+     SaveManager.recordAnswer({ a: q.a, b: q.b, correct, ms, mode: this.mode, table: q.table });
+@@ -738,2 +740,3 @@
+     this.shotsFired = (this.shotsFired || 0) + 1;
++    Cuenta.lanza(bird.id); // [web]
+     // la estela del disparo anterior desaparece
+@@ -1099,3 +1102,3 @@
+       firstClear,
+-      coins: stars * 10 + (firstClear ? 20 : 0) + Math.floor(this.score / 5000) + (this.levelCoins || 0),
++      coins: 0, // [web] lo que paga el nivel lo dice la cuenta
+       rewards: [],
+@@ -1121,3 +1124,2 @@
+       result.firstClear = fc;
+-      result.coins = stars * 10 + (fc ? 20 : 0) + Math.floor(this.score / 5000) + (this.levelCoins || 0);
+     }
+@@ -1130,3 +1132,3 @@
+       result.extra.fewBirds = { goal: obj.value, used, ok, bonus: ok ? FEW_BIRDS_BONUS : 0 };
+-      if (ok) result.coins += FEW_BIRDS_BONUS;
++      if (ok) this.api.addLevelCoins(FEW_BIRDS_BONUS); // [web] al bote
+     }
+@@ -1150,4 +1152,7 @@
+     }
+-    const coins = Math.max(0, Math.round(result.coins) || 0);
+     const unlockedBirds = [];
++    // [web] un desafío sin medalla, o la primera parte de uno legendario, no está superado
++    const { challenge, legendary } = result.extra;
++    const premio = Cuenta.acaba((challenge && !challenge.medal) || (legendary && !legendary.done) ? 'pierde' : 'gana', { estrellas: challenge ? challenge.medal : stars, bote: this.levelCoins, enemigos: this.kills });
++    const hallado = premio.then(() => Cuenta.contar());
+ 
+@@ -1160,3 +1165,2 @@
+         s.progress.lastPlayed = { worldId: this.worldId, levelIndex: this.levelIndex };
+-        s.player.coins += coins;
+         // desbloqueo de pájaros por nivel superado
+@@ -1174,7 +1178,3 @@
+       isNewBest = !!r.isNewBest;
+-      SaveManager.update((s) => (s.player.coins += coins));
+-    } else {
+-      SaveManager.update((s) => (s.player.coins += coins));
+     }
+-    EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: coins });
+     unlockedBirds.forEach((id) => EventBus.emit('bird:unlocked', { id }));
+@@ -1184,3 +1184,3 @@
+     // 4.0: un modo puede saltarse la pantalla de Victoria (su propia pantalla de «piso superado», etc.)
+-    if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, modeGoto.data || {});
++    if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, { ...modeGoto.data, premio, hallado });
+     const nav = this.modeNav('win', result);
+@@ -1194,3 +1194,4 @@
+       score: this.score,
+-      coins,
++      premio, // [web] promesa: lo que paga la cuenta
++      hallado, // [web] promesa: lo que dan las cosas encontradas
+       birdsLeft,
+@@ -1231,2 +1232,4 @@
+     }
++    const premio = Cuenta.acaba('pierde', { bote: this.levelCoins, enemigos: this.kills }); // [web]
++    const hallado = premio.then(() => Cuenta.contar());
+     EventBus.emit('level:fail', info);
+@@ -1234,5 +1237,6 @@
+     this.time.delayedCall(900, () => {
+-      if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, modeGoto.data || {});
++      if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, { ...modeGoto.data, premio, hallado });
+       return Transitions.go(this, 'Defeat', {
+         ...this.launchData,
++        premio, // [web]
+         nav,
+@@ -1559,8 +1563,3 @@
+   consumePowerup(id) {
+-    const inv = SaveManager.get().inventory;
+-    if (!inv || !(inv[id] > 0)) return false;
+-    SaveManager.update((s) => (s.inventory[id] -= 1));
+-    EventBus.emit('inventory:changed', { id, count: SaveManager.get().inventory[id] });
+-    EventBus.emit('powerup:used', { id });
+-    return true;
++    return Cuenta.gasta(id); // [web] son de la cuenta
+   }

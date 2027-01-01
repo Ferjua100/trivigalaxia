@@ -1,7 +1,7 @@
 {
  "contrato": 1,
  "fuentes": {
-  "shared/clasicos/calculo.js": "4e15a2effd82191ffd161df7727a1df623f26ca45a6670abec93c9abf4297e24",
+  "shared/clasicos/calculo.js": "09418376db802c59ccef0458c5ced17b92437743ca4676d53b61cf0b27efcf75",
   "shared/torres/contrato.js": "7e0e570e3c8491c986bec8448f91fb394551e01b787fd17de54d0fff29942a6d",
   "shared/torres/datos/campos.json": "752b3f88add68eaf0bac420f64e71bbfef493347956b74d0619179b5058ef5cd",
   "shared/torres/datos/cartas.json": "3d7f5fb16be6aa8caa92323ee05603bb5974250653ee8b6f909137be6444e1e4",
@@ -161,7 +161,7 @@
   "musica/v1/batalla_final.ogg": "f943879f8c339b77783d472f1fb5b889c96d37a39c64d6d135cd7bb3bc981fd9",
   "torres.css": "b4df0ac8c16a98eed00eda17634c0321cf1bc248dde3c7850a0be15527f1b989",
   "torres.css.br": "5065448eb9f0e5a02de5b6427b92931ba8f4d0dcf1d475abefa44bb56a9d5ca6",
-  "torres.js": "248705005df22410146bff8d0c1cb90e2f684a735a25b5d614a72a48cf37869e",
-  "torres.js.br": "673bebbcaa5fc6c3fcf6e1e4b8be0887ace370c3012a25ebcdf98ecc3aeada3b"
+  "torres.js": "ce6b9dbe9473738f9ca773cbd60bd0dcb3c94999e6b3c5681f3d57e0a10a8b3d",
+  "torres.js.br": "386860f45c370678d8e7592377f6ef2dfe66102a1d2ecf4735b4c9f812f7594b"
  }
 }

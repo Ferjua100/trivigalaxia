@@ -19,6 +19,7 @@ import { control } from '/js/core/control.js';
 import { gameAvailable, playPath } from '/js/core/games.js';
 import { HelpArt, helpEntries, helpName } from '/js/ui/help-prize.js';
 import { iconoLogro, iconoCategoria, nivelLogro } from '/js/views/logros/iconos.js';
+import { BIRDS, BIRDS_NAME } from '/shared/birds/contrato.js';
 
 const NIVELES = [
   { id: 'unico', label: 'Únicas', uno: 'Única' },
@@ -40,6 +41,7 @@ const DESTINO = {
   constancia: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' },
   social: { label: 'Ver amigos', icon: 'amigos', to: '/amigos' },
   crucigramas: { label: 'Ir a Crucigramas', icon: 'crucigrama', to: '/crucigramas' },
+  birds: { label: `Ir a ${BIRDS_NAME}`, icon: 'jugar', to: '/birds' },
   clasicos: { label: 'Ir a Clásicos', icon: 'juegos', to: '/clasicos' },
   ajedrez: { label: 'Ir a Ajedrez', icon: 'juegos', to: '/ajedrez' },
   dibuja: { label: 'Ir a Clásicos', icon: 'juegos', to: '/clasicos' },
@@ -48,7 +50,8 @@ const DESTINO = {
 // si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
 const sinAjedrez = () => !gameAvailable('classics') || !control.modeOn('chess'), sinDibuja = () => !gameAvailable('classics') || !control.modeOn('draw');
 const apagado = { crucigramas: () => !gameAvailable('crosswords'), clasicos: () => !gameAvailable('classics'), ajedrez: sinAjedrez, dibuja: sinDibuja, campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
-const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
+// los de cálculo se consiguen en Multiplica Birds y en las cartas: lleva al que esté encendido
+const destino = (id) => (id === 'calculo' ? DESTINO[gameAvailable(BIRDS) ? 'birds' : 'clasicos'] : apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
 
 /** Con el ajedrez apagado sus logros se guardan, pero no se enseñan ni se cuentan. Con «Dibuja y adivina» apagado, los ganados sí se ven (docs/DIBUJA.md §12). */
 function sinLosApagados(res) {

@@ -1,0 +1,11 @@
+@@ -7,2 +7,3 @@
+ import EventBus from './EventBus.js';
++import { volumen } from '../../casa/puente.js'; // [web]
+ 
+@@ -94,4 +95,4 @@
+       const t = this.ctx.currentTime;
+-      this.sfxGain.gain.setTargetAtTime(clamp01(s.sfx), t, 0.05);
+-      this.musicGain.gain.setTargetAtTime(clamp01(s.music) * 0.35, t, 0.1);
++      this.sfxGain.gain.setTargetAtTime(clamp01(s.sfx) * volumen.efectos, t, 0.05);
++      this.musicGain.gain.setTargetAtTime(clamp01(s.music) * 0.35 * volumen.musica, t, 0.1);
+     } catch (e) {

@@ -1,0 +1,29 @@
+@@ -4,2 +4,3 @@
+ import { SAVE_KEY } from '../config/constants.js';
++import { almacen, nombre } from '../../casa/puente.js'; // [web]
+ 
+@@ -41,3 +42,3 @@
+     version: SAVE_VERSION,
+-    player: { name: 'Jugador', xp: 0, level: 1, coins: 0, gems: 0 },
++    player: { name: nombre(), xp: 0, level: 1, coins: 0, gems: 0 },
+     progress: { levels: {}, lastPlayed: { worldId: 1, levelIndex: 0 } },
+@@ -73,3 +74,3 @@
+       showTrajectory: true,
+-      playerName: 'Jugador',
++      playerName: nombre(),
+     },
+@@ -455,3 +456,3 @@
+   try {
+-    const ls = window.localStorage;
++    const ls = almacen; // [web]
+     const d = new Date();
+@@ -474,3 +475,3 @@
+   try {
+-    txt = window.localStorage.getItem(SAVE_KEY);
++    txt = almacen.getItem(SAVE_KEY); // [web]
+   } catch (e) {
+@@ -498,3 +499,3 @@
+   try {
+-    window.localStorage.setItem(SAVE_KEY, txt);
++    almacen.setItem(SAVE_KEY, txt); // [web]
+     return true;

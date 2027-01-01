@@ -14,6 +14,7 @@ import { control } from '/js/core/control.js';
 import { isMine } from '/js/core/access.js';
 import { findItem, THEMES } from '/shared/catalog.js';
 import { LEAGUES } from '/shared/constants.js';
+import { BIRDS_NAME } from '/shared/birds/contrato.js';
 import { ROUTES } from '/js/core/routes.js';
 
 /** Ruta del Camino de niveles (docs/NIVELES.md), o null si esta pestaña no la tiene (se abrió con la versión anterior del
@@ -141,6 +142,7 @@ export function comoSeConsigue(regla, volver = null) {
     case 'achievement': return { corto: 'Con un logro', icono: 'logros', ir: { label: 'Ver logros', icon: 'logros', to: '/logros' } };
     case 'league': return { corto: `Liga ${LEAGUES.find((l) => l.id === regla.value)?.name ?? ''}`.trim(), icono: 'trofeo', ir: { label: 'Jugar online', icon: 'online', to: '/online' } };
     case 'giant': return { corto: `Gigante ${DE_MAPA[regla.value] ?? 'de un mapa'}`, icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };
+    case 'birds': return { corto: `En ${BIRDS_NAME}`, icono: 'jugar', ir: { label: `Ir a ${BIRDS_NAME}`, icon: 'jugar', to: '/birds' } };
     case 'chest': return { corto: 'En cofres', icono: 'cofre-oro', ir: { label: 'Ver cofres', icon: 'cofre-oro', to: '/tienda', query: { seccion: 'cofres' } } };
     default: return { corto: 'Se gana jugando', icono: 'jugar', ir: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' } };
   }

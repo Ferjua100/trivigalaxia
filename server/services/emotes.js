@@ -194,7 +194,9 @@ export default function createEmotesService(ctx) {
     const { control, crosswordContent } = ctx.services;
     const off = (reason, what) => ({ reason: `${reason}_off`, message: `Ahora no se puede: tu profe ha apagado ${what}.` });
     if (type === 'globo') return control.isGlobeOn() ? null : { reason: 'globe_off', message: 'Ahora no se puede: el globo de la clase está apagado.' };
-    const modes = type === 'cuenta' ? ['classics', 'cards'] : type === 'logro' ? [...(ACHIEVEMENTS_BY_ID.get(id).modes ?? []), ...(LOGRO_MODES[id] ?? [])] : [];
+    const logro = type === 'logro' ? ACHIEVEMENTS_BY_ID.get(id) : null;
+    if (logro?.orModes?.every((one) => control.isModeOn(one))) return null;              // también se gana en otro juego que está encendido
+    const modes = type === 'cuenta' ? ['classics', 'cards'] : type === 'logro' ? [...(logro.modes ?? []), ...(LOGRO_MODES[id] ?? [])] : [];
     const mode = modes.find((one) => !control.isModeOn(one)) ?? (modes.includes('crosswords') && !crosswordContent?.available ? 'crosswords' : null);
     return mode ? off(mode, MODE_NAMES[mode]) : null;
   }

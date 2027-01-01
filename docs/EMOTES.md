@@ -54,7 +54,7 @@ Muestra: `/dev/emotes.html` (la rueda, una mesa y todos los dibujos; solo en des
 | `duo` | A cuatro manos | Dos lápices, uno grande y uno mordido, bailan agarrados y dibujan una espiral | épico | Completa 5 crucigramas a dúo (`cruci-duo`) | ❤️ |
 | `abanico` | Barajo a ocho manos | Tinta baraja a toda velocidad con sus ocho brazos y una carta le cae en la cabeza | común | Termina una partida de La Última Carta | 😄 |
 | `mascuatro` ✔ ✱ | ¡Me cayó el +4! | Le cae encima a Tinta un abanico de cartas enorme, se queda plana y saca una banderita blanca | épico | Termina 10 partidas de La Última Carta | 😅 |
-| `domador` | A la segunda, sí | Un número con melena de león salta por el aro y se tumba a que le rasquen | épico | Acierta 3 operaciones que se te resistían (`clasicos-domar`) | 💪 |
+| `domador` | A la segunda, sí | Un número con melena de león salta por el aro y se tumba a que le rasquen | épico | Acierta 3 operaciones que se te resistían (`clasicos-domar`), en las cartas o en Multiplica Birds | 💪 |
 | `torre` | Torre de gelatina | La torre salta y se queda temblando como un flan | común | Termina una partida de ajedrez (`ajedrez-primera`) | 😮 |
 | `tiovivo` | Caballo de tiovivo | El caballo sube y baja en su barra, con luces y musiquilla | raro | Termina 4 lecciones de ajedrez (`ajedrez-lecciones`) | 😄 |
 | `jaque` ✔ ✱ | ¡Ay, mi rey! | El rey se marea y se tambalea; dos peones lo empujan para que no se caiga y la corona salta | épico | Termina 10 partidas de ajedrez (`ajedrez-partidas`) | 😅 |

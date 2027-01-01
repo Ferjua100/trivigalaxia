@@ -1,0 +1,46 @@
+@@ -6,4 +6,4 @@
+ //  ALT_BACKGROUNDS                 fondos alternativos para la pantalla de título y el entrenamiento
+-//  HINT_PRICE / HINT_EVERY_CORRECT pistas: se compran con monedas o se ganan acertando
+-//  KEYS_PER_CHEST                  llaves que hacen falta para forjar un cofre legendario en el Álbum
++//  HINT_EVERY_CORRECT              catalejos: se ganan acertando
++//  KEYS_PER_CHEST                  cada cuántas llaves da la cuenta un Gran cofre
+ //
+@@ -36,5 +36,5 @@
+ export const ARTIFACT_MILESTONES = [
+-  { id: 'art2', n: 2, label: '100 monedas y una pista', reward: { coins: 100, hints: 1 } },
++  { id: 'art2', n: 2, label: 'Un catalejo', reward: { coins: 100, hints: 1 } },
+   { id: 'art4', n: 4, label: 'Estela «Brasas del fénix»', reward: { cosmetic: 'trail_embers', gems: 5 } },
+-  { id: 'art6', n: 6, label: 'Un cofre legendario', reward: { legendaryChests: 1, gems: 5 } },
++  { id: 'art6', n: 6, label: 'Un Gran cofre', reward: { legendaryChests: 1, gems: 5 } },
+   { id: 'art8', n: 8, label: 'El pájaro secreto: Fénix', reward: { bird: 'phoenix', cosmetic: 'acc_medallion' } },
+@@ -61,3 +61,3 @@
+   { id: 'bg_v_floatisles', name: 'Las islas flotantes', key: 'bg_v_floatisles', req: { kind: 'gemSets', n: 1 } },
+-  { id: 'bg_s_3', name: 'La caverna de la aurora', key: 'bg_s_3', req: { kind: 'badge', id: 'explorer_silver' } },
++  { id: 'bg_s_3', name: 'La caverna de la aurora', key: 'bg_s_3', req: { kind: 'discoveries', n: 15 } },
+   { id: 'bg_s_8', name: 'El observatorio cósmico', key: 'bg_s_8', req: { kind: 'fragments', n: ARTIFACT_FRAGMENTS } },
+@@ -65,5 +65,4 @@
+ 
+-export const HINT_PRICE = 80; //          monedas por pista
+ export const HINT_EVERY_CORRECT = 25; //  cada N aciertos se gana una pista
+-export const KEYS_PER_CHEST = 3; //       llaves para forjar un cofre legendario
++export const KEYS_PER_CHEST = 3; //       cada cuántas llaves, un Gran cofre
+ 
+@@ -77,3 +76,3 @@
+     case 'fragments':
+-      return n >= ARTIFACT_FRAGMENTS ? 'Completa el Sello del Fénix' : `Reúne ${n} fragmentos del artefacto`;
++      return n >= ARTIFACT_FRAGMENTS ? 'Completa el Sello del Fénix' : `Reúne ${n} piezas del Sello`;
+     case 'chests':
+@@ -91,3 +90,3 @@
+     case 'gemSets':
+-      return n === 1 ? 'Reúne una gema de cada color' : `Reúne ${n} juegos de gemas (una de cada color)`;
++      return n === 1 ? 'Reúne una gema de cada color' : `Reúne ${n} gemas de cada color`;
+     case 'secretLevels':
+@@ -100,3 +99,3 @@
+       const b = getBadge(req.id);
+-      return b ? `Consigue la insignia «${b.name}»` : 'Consigue una insignia de explorador';
++      return b ? `Haz ${b.need} descubrimientos` : 'Sigue explorando';
+     }
+@@ -107,2 +106,2 @@
+ 
+-export default { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_PRICE, HINT_EVERY_CORRECT, KEYS_PER_CHEST };
++export default { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_EVERY_CORRECT, KEYS_PER_CHEST };

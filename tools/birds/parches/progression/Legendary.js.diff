@@ -1,0 +1,35 @@
+@@ -39,4 +39,2 @@
+ const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+-const XP_FIRST = 80; // Profile.XP.legendaryChallenge
+-const XP_REPEAT = 20;
+ 
+@@ -493,3 +491,3 @@
+ 
+-  /** Reto superado. La primera vez: monedas, gemas, XP, título (Profile.check) y cofre (progression/index.js). */
++  /** Reto superado. Lo que paga la primera vez lo dice la cuenta. */
+   complete(id, { silent = false, timeMs = 0 } = {}) {
+@@ -509,6 +507,2 @@
+     if (first) {
+-      const r = def.reward || {};
+-      if (r.coins) Progression.addCoins(r.coins, 'legendary');
+-      if (r.gems) Progression.addGems(r.gems, 'legendary');
+-      Progression.addXP(XP_FIRST, 'legendary');
+       if (!silent && !Progression.quiet) {
+@@ -517,3 +511,3 @@
+       }
+-    } else Progression.addXP(XP_REPEAT, 'legendary');
++    }
+     EventBus.emit('legendary:completed', { id, first });
+@@ -571,7 +565,2 @@
+       info.timeMs = timeMs;
+-      if (info.first) {
+-        const r = def.reward || {};
+-        if (r.coins) info.coins = r.coins;
+-        if (r.chest) result.rewards.push({ type: 'chest', id: `legendary:${def.id}`, tier: r.chest, name: 'Cofre épico del desafío', texture: `chest_${r.chest}_closed` });
+-      }
+     }
+@@ -610,3 +599,3 @@
+     startLegendary(id, opts = {}) {
+-      const game = MB.game || (window.__MB && window.__MB.game);
++      const { game } = MB;
+       const sc = game && game.scene.getScenes(true).find((x) => x.scene.key !== 'Overlay');

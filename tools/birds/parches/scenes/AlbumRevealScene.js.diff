@@ -1,0 +1,5 @@
+@@ -130,3 +130,3 @@
+     if (canAlbum) {
+-      mk(cx - 190, 'Ver su ficha', 'purple', () => this.finish({ scene: 'Album', data: { section: 'birds', id: b.id, back: this.from === 'Shop' ? 'Shop' : 'Menu' } }), 340);
++      mk(cx - 190, 'Ver su ficha', 'purple', () => this.finish({ scene: 'Album', data: { section: 'birds', id: b.id, back: 'Menu' } }), 340);
+       this.okBtn = mk(cx + 190, '¡Genial!', 'ok', () => this.next(), 340);

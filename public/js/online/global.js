@@ -41,7 +41,7 @@ import { initEmoteNews } from './emote-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 /** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
-const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama', 'torres-batalla',
+const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama', 'torres-batalla', 'birds',
   'torneo-ajedrez', 'torneo-ajedrez-pizarra', 'torneo-ajedrez-mandos']);      // en la pizarra y en los mandos del torneo de ajedrez no sale nunca nada: los ve toda la clase
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
 

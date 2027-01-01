@@ -1,0 +1,8 @@
+@@ -11,2 +11,3 @@
+ import { GAME_W, GAME_H, DEPTHS, FONTS, COLORS } from '../../config/constants.js';
++import Cuenta from '../../../casa/cuenta.js';
+ import SaveManager from '../../core/SaveManager.js';
+@@ -144,2 +145,3 @@
+     this.attempts++;
++    Cuenta.apunta({ q, value, ms, timeout }, true); // [web]
+     try {

@@ -58,7 +58,8 @@ const unit = (x) => x % 10;
 const sorted = (a, b, s) => (a <= b ? `${a}${s}${b}` : `${b}${s}${a}`);
 const add = (a, b) => ({ kind: 'suma', skill: 'suma', a, b, text: `${a} + ${b}`, result: a + b, key: sorted(a, b, '+') });
 const sub = (a, b) => ({ kind: 'resta', skill: 'resta', a, b, text: `${a} − ${b}`, result: a - b, key: `${a}-${b}` });
-const mul = (a, b) => {
+/** Una multiplicación, con su tipo, su clave y su casilla. La usa también Birds (server/services/birds/partidas.js): así la misma cuenta como la misma en los dos juegos. */
+export const mul = (a, b) => {
   const easy = a <= 10 && b <= 10, tens = a % 10 === 0 || b % 10 === 0;
   return { kind: 'tablas', skill: easy ? 'tablas' : tens ? 'decenas' : a === 11 || b === 11 ? 'tablas' : 'largas', a, b, text: `${a} × ${b}`, result: a * b, key: sorted(a, b, 'x'), ...(easy && { fact: sorted(a, b, 'x') }) };
 };
@@ -411,6 +412,7 @@ function trickSub(a, b) {
 function trickMul(a, b, level) {
   const has = (x) => a === x || b === x, other = (x) => (a === x ? b : a), r = a * b;
   const strip = (x) => { let z = 0; while (x % 10 === 0) { x /= 10; z++; } return [x, z]; };
+  if (has(1)) return `Por 1 se queda igual: ${eq(a, '×', b, r)}.`;                  // en las cartas no sale; en Birds sí
   const [sa, za] = strip(a), [sb, zb] = strip(b);
   if (za + zb && sa * sb !== sa && sa * sb !== sb) return `Quita ${za + zb === 1 ? 'el cero' : 'los ceros'} y ${za + zb === 1 ? 'ponlo' : 'ponlos'} al final: ${chain(eq(sa, '×', sb, sa * sb), eq(a, '×', b, r))}`;
   if (za + zb) return `Por ${sa === 1 ? a : b}: escribe el ${sa === 1 ? b : a} y ${za + zb === 1 ? 'un cero detrás' : 'los ceros detrás'}. ${eq(a, '×', b, r)}.`;

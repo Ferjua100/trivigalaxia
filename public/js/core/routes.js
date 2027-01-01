@@ -13,7 +13,7 @@
 //             nav    id del elemento de navegación que se marca como activo
 //             music  'menu' (def.) | 'juego' | 'jefe' | false (no tocar la música: la vista decide)
 //             transition  'pop' (def.) | 'fade' | 'slide' | 'hyperspace' | 'none'
-//             game   de qué juego es ('trivia' | 'crosswords' | 'classics' | 'torres', core/games.js): manda en el menú. Sin él, la pantalla es de todos
+//             game   de qué juego es ('trivia' | 'crosswords' | 'classics' | 'torres' | 'birds', core/games.js): manda en el menú. Sin él, la pantalla es de todos
 //                    (tienda, perfil, logros, amigos…) y se queda el menú del juego en el que se estaba
 //             dev    true → solo existe en desarrollo (tools/dev-static.mjs o jugador simulado); en el servidor real es un 404
 //
@@ -21,6 +21,7 @@
 
 import { VIEWS_VERSION } from '../../../shared/version.js'; // así vale también en los tests de Node
 import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
+import { BIRDS, BIRDS_NAME } from '../../../shared/birds/contrato.js';
 
 export const ROUTES = [
   // --- sin sesión ---
@@ -124,6 +125,8 @@ export const ROUTES = [
   // --- el juego de cartas y torres (docs/TORRES.md §4). La batalla lleva lo elegido en la dirección: ?mazo=…&campo=…&nivel=… ---
   ['/torres',                  'torres',         { title: TORRES_NAME, chrome: 'hub', nav: 'inicio', game: TORRES }],
   ['/torres/batalla',          'torres-batalla', { title: TORRES_NAME, music: false, game: TORRES }],
+  // --- Multiplica Birds (docs/BIRDS.md): una sola pantalla; lo demás pasa dentro del juego ---
+  ['/birds',                   'birds',          { nav: 'inicio', title: BIRDS_NAME, music: false, game: BIRDS }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

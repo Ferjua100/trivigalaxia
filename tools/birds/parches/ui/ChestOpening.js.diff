@@ -1,0 +1,45 @@
+@@ -23,2 +23,3 @@
+ import { getBird } from '../data/birds.js';
++import { NOMBRES } from '../../../shared/birds/cofres.js';
+ import Button from './Button.js';
+@@ -40,7 +41,7 @@
+ export const STYLE = {
+-  wood: { name: 'Cofre de madera', color: 0xffd9a0, glow: 0xfff3b0, title: '#FFE0B2', tints: [0xffe0b2, 0xffcc80, 0xffffff], particle: 'fx_chest_dust', sparks: 14, shakes: 2, rays: 8, rayAlpha: 0.2, flash: 0.45, camera: 0, intro: 1 },
+-  silver: { name: 'Cofre de plata', color: 0xcfe8ff, glow: 0xe8f4ff, title: '#E3F2FD', tints: [0xffffff, 0xcfe8ff, 0x90caf9], particle: 'fx_chest_spark', sparks: 26, shakes: 2, rays: 10, rayAlpha: 0.26, flash: 0.55, camera: 0, intro: 1 },
+-  gold: { name: 'Cofre de oro', color: 0xffd54f, glow: 0xffecb3, title: '#FFC93C', tints: [0xffc93c, 0xfff59d, 0xffffff, 0xff8a00], particle: 'fx_chest_spark', sparks: 40, shakes: 3, rays: 12, rayAlpha: 0.34, flash: 0.7, camera: 0.004, coins: 14, intro: 1.1 },
+-  epic: { name: 'Cofre épico', color: 0xb388ff, glow: 0xd6b8ff, title: '#E1BEE7', tints: [0xb388ff, 0x80d8ff, 0xffffff, 0xea80fc], particle: 'fx_chest_rune', sparks: 46, shakes: 3, rays: 14, rayAlpha: 0.4, flash: 0.8, camera: 0.008, beam: true, intro: 1.25 },
+-  legend: { name: 'Cofre legendario', color: 0xfff1a8, glow: 0xffffff, title: '#FFF59D', tints: RAINBOW, particle: 'fx_chest_shard', sparks: 70, shakes: 4, rays: 18, rayAlpha: 0.5, flash: 1, camera: 0.014, beam: true, rainbow: true, confetti: true, intro: 1.45 },
++  wood: { name: NOMBRES.normal, color: 0xffd9a0, glow: 0xfff3b0, title: '#FFE0B2', tints: [0xffe0b2, 0xffcc80, 0xffffff], particle: 'fx_chest_dust', sparks: 14, shakes: 2, rays: 8, rayAlpha: 0.2, flash: 0.45, camera: 0, intro: 1 },
++  silver: { name: NOMBRES.normal, color: 0xcfe8ff, glow: 0xe8f4ff, title: '#E3F2FD', tints: [0xffffff, 0xcfe8ff, 0x90caf9], particle: 'fx_chest_spark', sparks: 26, shakes: 2, rays: 10, rayAlpha: 0.26, flash: 0.55, camera: 0, intro: 1 },
++  gold: { name: NOMBRES.normal, color: 0xffd54f, glow: 0xffecb3, title: '#FFC93C', tints: [0xffc93c, 0xfff59d, 0xffffff, 0xff8a00], particle: 'fx_chest_spark', sparks: 40, shakes: 3, rays: 12, rayAlpha: 0.34, flash: 0.7, camera: 0.004, intro: 1.1 },
++  epic: { name: NOMBRES.gran, color: 0xb388ff, glow: 0xd6b8ff, title: '#E1BEE7', tints: [0xb388ff, 0x80d8ff, 0xffffff, 0xea80fc], particle: 'fx_chest_rune', sparks: 46, shakes: 3, rays: 14, rayAlpha: 0.4, flash: 0.8, camera: 0.008, beam: true, intro: 1.25 },
++  legend: { name: NOMBRES.gran, color: 0xfff1a8, glow: 0xffffff, title: '#FFF59D', tints: RAINBOW, particle: 'fx_chest_shard', sparks: 70, shakes: 4, rays: 18, rayAlpha: 0.5, flash: 1, camera: 0.014, beam: true, rainbow: true, confetti: true, intro: 1.45 },
+ };
+@@ -85,3 +86,2 @@
+   if (sum.coins) out.push({ type: 'coins', amount: sum.coins, note: sum.dup ? `${sum.dup} ${sum.dup === 1 ? 'repetido' : 'repetidos'} incluidos` : '' });
+-  if (sum.gems) out.push({ type: 'gems', amount: sum.gems });
+   if (sum.fragments) out.push({ type: 'fragments', amount: sum.fragments });
+@@ -134,3 +134,3 @@
+     title = cos.name || r.name || '';
+-    sub = `${(SLOT_INFO[cos.slot] || {}).single || 'Cosmético'} · ${look.label}`;
++    sub = `${(SLOT_INFO[cos.slot] || {}).single || 'Adorno'} · ${look.label}`;
+   } else if (r.type === 'skin') {
+@@ -144,6 +144,2 @@
+     sub = r.duplicate ? `Repetido${r.fragments ? ` · +${r.fragments} frag.` : ''}` : r.note || (r.amount === 1 ? 'moneda' : 'monedas');
+-  } else if (r.type === 'gems') {
+-    icon('icon_gem');
+-    title = `+${r.amount}`;
+-    sub = r.amount === 1 ? 'gema' : 'gemas';
+   } else if (r.type === 'fragments') {
+@@ -151,3 +147,3 @@
+     title = `+${r.amount}`;
+-    sub = r.amount === 1 ? 'fragmento' : 'fragmentos';
++    sub = r.amount === 1 ? 'trozo' : 'trozos';
+   } else if (r.type === 'powerup') {
+@@ -155,4 +151,4 @@
+     icon(def.icon || r.icon || 'icon_bolt');
+-    title = def.name || r.name || 'Potenciador';
+-    sub = r.amount > 1 ? `Potenciador ×${r.amount}` : 'Potenciador';
++    title = def.name || r.name || 'Ayuda';
++    sub = 'Ayuda';
+   }

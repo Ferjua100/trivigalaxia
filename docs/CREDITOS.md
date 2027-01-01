@@ -378,3 +378,14 @@ Lo de `public/torres/` y `shared/torres/src/`. No lleva nada bajado de coleccion
 | `public/torres/dibujos/`: cartas, personajes, torres y campos | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes. Reducidas con `tools/torres/dibujos.mjs` | Los del proyecto |
 | `public/torres/musica/`: `batalla_epica.ogg` y `batalla_final.ogg` | Del mismo juego, creadas para él con una herramienta de inteligencia artificial, según su dueño | Los del proyecto |
 | Los efectos de sonido y la música de recambio | No son grabaciones: los hace el navegador al momento (`shared/torres/src/audio/`) | Los del proyecto |
+
+# Créditos de Multiplica Birds
+
+Lo de `birds/src/` y `public/birds/`.
+
+| Qué | De dónde | Licencia |
+| --- | --- | --- |
+| El juego: programa, mundos, niveles, textos y sonidos | De un juego anterior del dueño de MultiGalaxia. Lo trae `tools/birds/traer.mjs`. Los sonidos no son grabaciones: los hace el navegador al momento | Los del proyecto |
+| `public/birds/v1/arte/` | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes | Los del proyecto |
+| `public/birds/phaser.js` | [Phaser](https://phaser.io) 3.80.1, de Phaser Studio (antes, Photon Storm) | [MIT](https://github.com/phaserjs/phaser/blob/v3.80.1/LICENSE.md) |
+| `public/birds/v1/letras/` | [Baloo 2](https://github.com/EkType/Baloo2), de Ek Type | [OFL 1.1](https://openfontlicense.org) |

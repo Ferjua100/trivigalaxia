@@ -75,7 +75,8 @@ test('rangos: se estrena rango en los niveles 10, 20… 90 y en ninguno más', (
 
 test('rangos y títulos: nadie puede llevar un título con el nombre de un rango más alto que el suyo', () => {
   const names = RANKS.map((rank) => ({ rank, word: rank.name.toLowerCase() }));
-  for (const item of CATALOG.title) {
+  // Los de Multiplica Birds conservan el nombre de su juego, lleven o no «Leyenda»: se ganan allí, y con algo muy difícil.
+  for (const item of CATALOG.title.filter(({ obtain }) => obtain.type !== 'birds')) {
     for (const { rank, word } of names) {
       if (!item.name.toLowerCase().includes(word)) continue;
       assert.equal(item.obtain.type, 'level', `«${item.name}» nombra el rango ${rank.name} y no se consigue por nivel`);

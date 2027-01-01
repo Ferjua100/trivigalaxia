@@ -1,0 +1,12 @@
+@@ -9,2 +9,3 @@
+ import Transitions from '../ui/Transitions.js';
++import { enSuSitio } from '../../casa/juego/Premios.js';
+ 
+@@ -64,2 +65,7 @@
+ 
++    // [web] las multiplicaciones bien hechas también pagan aquí
++    const pago = Theme.text(this, 0, 160, '', { size: 26, style: 'heading', color: '#D99A10', stroke: '#FFFFFF', strokeThickness: 5 });
++    panel.add(pago);
++    enSuSitio(this, pago, d.premio);
++
+     const retry = new Button(this, 150, 230, {

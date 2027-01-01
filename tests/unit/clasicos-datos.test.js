@@ -226,7 +226,7 @@ test('mis partidas y repasar: solo lo suyo, y repasar no toca nada más que su l
 
 test('todo se puede conseguir: cada logro, cada reverso, los dos marcos y los tres títulos, jugando', async (t) => {
   const { classics, db, people, control, services, advanceDays } = await start(t, 3), [ana, beto, caro] = people;
-  const all = () => services.achievements.list(ana.id).achievements.filter((a) => a.category === 'clasicos');
+  const all = () => services.achievements.list(ana.id).achievements.filter((a) => a.id.startsWith('clasicos-'));
   assert.equal(all().length, 15);
   // tablas elegidas en 6.º: ¿salen de verdad 40 casillas?
   const rnd = createRng('todas');
@@ -239,7 +239,7 @@ test('todo se puede conseguir: cada logro, cada reverso, los dos marcos y los tr
     classics.settle(match(team.map((user, seat) => who(user, seat, seat ? {} : { counts: { calls: 1, caught: 1, doubts: 1, wildwins: 1 }, ...sums([0, 0, 6, 0, 0, 0]) })), { winners: [i % 2] }));
   }
   assert.deepEqual(all().filter((a) => !a.completed).map((a) => [a.id, a.progress, a.target]), []);
-  for (const def of ACHIEVEMENTS.filter((a) => a.category === 'clasicos')) assert.ok(def.tiers.length === 1 || def.tiers.length === 3);
+  for (const def of ACHIEVEMENTS.filter((a) => a.id.startsWith('clasicos-'))) assert.ok(def.tiers.length === 1 || def.tiers.length === 3);
   const mine = classics.mine(services.users.getById(ana.id));
   assert.deepEqual(mine.backs.filter((b) => !b.owned), []);
   for (const { id } of BACKS) { assert.deepEqual(classics.chooseBack(ana.id, id), { back: id }); assert.equal(classics.backOf(ana.id), id); }
@@ -252,9 +252,11 @@ test('todo se puede conseguir: cada logro, cada reverso, los dos marcos y los tr
   // apagado: se guardan, pero ni salen ni cuentan
   const before = services.achievements.summary(ana.id);
   control.update(ana.id, { modes: { classics: false } });
+  assert.deepEqual(all().map(({ id }) => id).sort(), ['clasicos-calculo', 'clasicos-domar', 'clasicos-seguidas', 'clasicos-tablas'], 'los de cálculo también se consiguen en Multiplica Birds');
+  control.update(ana.id, { modes: { classics: false, birds: false } });
   assert.equal(all().length, 0);
-  assert.ok(!services.achievements.list(ana.id).categories.some(({ id }) => id === 'clasicos'));
-  assert.equal(services.achievements.summary(ana.id).total, before.total - 39, 'los 15 suyos, los 12 del ajedrez (con los dos de su torneo) y los 12 de dibujar, que también son de Clásicos');
+  assert.ok(!services.achievements.list(ana.id).categories.some(({ id }) => id === 'clasicos' || id === 'calculo'));
+  assert.equal(services.achievements.summary(ana.id).total, before.total - 39 - ACHIEVEMENTS.filter((a) => a.category === 'birds').length + 1, 'los de Multiplica Birds (el oculto no se contaba), los 15 suyos, los 12 del ajedrez (con los dos de su torneo) y los 12 de dibujar, que también son de Clásicos');
   assert.ok(services.achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('clasicos')));
   assert.equal(classics.backOf(ana.id), 'dorado', 'su reverso sigue siendo suyo');
 });

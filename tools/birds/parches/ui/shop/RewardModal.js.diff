@@ -1,0 +1,9 @@
+@@ -2,3 +2,3 @@
+ // Igual que ui/RewardPopup.js (mismo Modal/Panel/Botón) pero entiende cosméticos de verdad:
+-//   items: [{kind:'cosmetic', id} | {kind:'gems', n} | {kind:'coins', n} | {kind:'secret', id} |
++//   items: [{kind:'cosmetic', id} | {kind:'coins', n} | {kind:'secret', id} |
+ //           {kind:'bird', birdId} | {icon, text}]
+@@ -26,3 +26,2 @@
+   }
+-  if (it.kind === 'gems') return { icon: 'icon_gem', text: `+${it.n} ${it.n === 1 ? 'gema' : 'gemas'}`, color: 0x9c6ade, glow: 0xd6b8ff };
+   if (it.kind === 'coins') return { icon: 'icon_coin', text: `+${it.n} monedas`, color: 0xffb300, glow: 0xfff1a8 };

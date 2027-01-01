@@ -51,6 +51,8 @@ const EVENT_PAYLOADS = {
   ladder_end: () => ({ step: 15, finalStep: 15, outcome: 'top', top: true, cleanStep: 15, lifelines: 0 }),
   review_done: () => ({ correct: 10, cleared: 5 }),
   crossword_done: () => ({ kind: 'daily', map: 'pirata', zone: null, n: null, stars: 3, newStars: 3, helps: 0, told: 0, guessed: true, rows: 6, own: 6, first: true, onTime: true, streak: 1, zoneDone: false, mapDone: false }),
+  birds_run: (i) => ({ tipo: 'nivel', id: '1-1', mundo: 1, gana: true, estrellas: 3, nuevo: true, algoNuevo: true, perfecto: true, bien: 5, mal: 0, racha: 5, tablas: Object.fromEntries(Array.from({ length: 11 }, (_, n) => [n + 2, 5])), jefe: true, enemigos: 4, pajaros: [['red', 'blue', 'yellow', 'black'][i % 4]], objetos: 1 }),
+  calc_answer: () => ({ ok: true, skill: 'tablas', level: 1 }),
 };
 
 /** Emite los eventos que hacen avanzar una misión hasta completarla. Devuelve las misiones completadas que vieron los emisores. */
@@ -397,6 +399,8 @@ test('misiones: TODAS las definiciones se pueden completar con los eventos del b
     const others = missionsOf(def.period).filter((m) => m.id !== def.id && m.group !== def.group).slice(0, 2);
     [def, ...others].forEach((mission, slot) => insert.run(user.id, def.period, key, mission.id, slot, mission.target));
 
+    // Las de Multiplica Birds, a quien ha jugado hace poco.
+    if (def.requires?.birds) env.db.prepare("INSERT INTO birds_runs (user_id, run, tipo, nivel, started_at) VALUES (?, '0000000000000001', 'nivel', '1-1', ?)").run(user.id, env.ctx.now());
     const seen = completeMission(env, user.id, def.id);
     const completed = seen.find((m) => m.id === def.id);
     assert.deepEqual([completed.completed, completed.claimable, completed.progress], [true, true, def.target], def.id);
@@ -711,9 +715,10 @@ test('logros: la lista trae todos con su progreso, reconoce lo ya hecho y marca 
   const env = await setup(t);
   const user = env.createUser();
   const empty = env.services.achievements.list(user.id);
-  assert.equal(empty.achievements.length, ACHIEVEMENTS.length);
-  assert.deepEqual(empty.summary, { total: ACHIEVEMENTS.length, unlocked: 0, completed: 0, tiersTotal: ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0), tiersUnlocked: 0, new: 0 });
-  assert.equal(empty.categories.length, 12);
+  const shown = ACHIEVEMENTS.filter((a) => !a.secret);      // «Las ocho alas» espera a ENDGAME (birds-logros.test.js)
+  assert.equal(empty.achievements.length, shown.length);
+  assert.deepEqual(empty.summary, { total: shown.length, unlocked: 0, completed: 0, tiersTotal: shown.reduce((s, a) => s + a.tiers.length, 0), tiersUnlocked: 0, new: 0 });
+  assert.equal(empty.categories.length, 14);
   for (const a of empty.achievements) {
     const def = ACHIEVEMENTS_BY_ID.get(a.id);
     assert.deepEqual([a.tier, a.completed, a.isNew, a.unlockedAt, a.tierName], [0, false, false, null, null], a.id);
@@ -749,7 +754,7 @@ test('logros: la lista trae todos con su progreso, reconoce lo ya hecho y marca 
   assert.equal(env.services.achievements.markSeen(user.id), 0);
   assert.equal(env.services.achievements.countNew(user.id), 0);
   assert.equal(byId(env.services.achievements.list(user.id), 'aciertos-100').isNew, false);
-  assert.deepEqual(env.services.achievements.summary(user.id), { unlocked: 2, total: ACHIEVEMENTS.length });
+  assert.deepEqual(env.services.achievements.summary(user.id), { unlocked: 2, total: ACHIEVEMENTS.filter((a) => !a.secret).length });
 
   // Un logro por niveles enseña el siguiente objetivo y vuelve a ser «nuevo» al subir.
   env.services.activity.incrCounter(user.id, 'correct', 400);

@@ -7,17 +7,20 @@
 //           además reward.helps en el último: una ayuda para la partida (docs/CRUCIGRAMAS.md §6.12)
 //   events: eventos que pueden hacerlo avanzar (del bus de juego o avisos internos de la economía:
 //           'wheel', 'daily_rewards', 'missions', 'mission_sets')
+//   secret(m): si da true, no se enseña todavía (salvo que ya lo tenga)
 //   metric(m): valor ACTUAL del jugador, calculado desde el estado guardado (contadores, tablas).
 //           Medir el estado, en vez de sumar a mano, hace que los logros sean idempotentes y que
 //           un logro añadido más tarde reconozca lo que el jugador ya había hecho.
 //
 // `m` (services/achievements.js → metricsFor): counter(clave), user, level, adventure
 // { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends, calcFacts, calcSkills,
-// dailies (crucigramas del día hechos en su día).
+// dailies (crucigramas del día hechos en su día), birds (services/birds.js → hechos).
 //
 // Un logro cuenta como CONSEGUIDO al alcanzar su primer nivel; de eso dependen los planetas y
 // cosméticos con desbloqueo 'achievement' (shared/catalog.js y el manifiesto), cuyos ids obligatorios
 // son: aciertos-500, rapido-50, combo-15, aventura-5-jefes, aventura-completa, planetas-10, racha-30-dias.
+import { BIRDS, BIRDS_NAME } from '../../shared/birds/contrato.js';
+import { endgameAbierto } from '../../shared/birds/progreso.js';
 import { ADVENTURE, LADDER, LEAGUES } from '../../shared/constants.js';
 
 export { FAST_ANSWER_MS } from './missions.js';
@@ -28,6 +31,8 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'campana', name: 'Campaña', icon: '🪐' },
   { id: 'modos', name: 'Modos de juego', icon: '🎲' },
   { id: 'crucigramas', name: 'Crucigramas', icon: '🧩' },
+  { id: 'birds', name: BIRDS_NAME, icon: '🐦' },
+  { id: 'calculo', name: 'Cálculo', icon: '🧮' },
   { id: 'clasicos', name: 'Clásicos', icon: '🃏' },
   { id: 'ajedrez', name: 'Ajedrez', icon: '♟️' },
   { id: 'dibuja', name: 'Dibuja y adivina', icon: '✏️' },
@@ -86,11 +91,14 @@ const crosswordAchievements = [
 ];
 
 // Clásicos (docs/CLASICOS.md §9.3). Los contadores 'cl:…' los lleva services/classics.js: los de cálculo cuentan cada operación al responderla; los
-// demás, solo partidas de verdad. `modes`: los interruptores que hacen falta; con alguno apagado, no se enseñan (services/achievements.js).
+// demás, solo partidas de verdad. `modes`: los interruptores que hacen falta; con alguno apagado, no se enseñan (services/achievements.js). `orModes`: con
+// estos encendidos también se puede conseguir, aunque falten los de `modes`.
 const TABLE = ['classic_end'], SUMS = ['calc_answer'];
 const EVERY_GAME = ['primera', 'partidas', 'ganar'];      // suman todos los juegos; los demás solo se consiguen con las cartas
 const clasico = (id, icon, name, metric, tiers, desc, events = TABLE) => ({ id: `clasicos-${id}`, icon, category: 'clasicos', modes: EVERY_GAME.includes(id) ? ['classics'] : ['classics', 'cards'], name, desc, events, metric: typeof metric === 'string' ? counter(`cl:${metric}`) : metric, tiers });
 const partidas = (n) => (n === 1 ? '1 partida' : `${n} partidas`);
+// Los de cálculo suman lo de las cartas y lo de Multiplica Birds (docs/BIRDS.md §6), en su propia categoría. «De todo un poco» pide tipos que solo salen en las cartas.
+const calculo = (...one) => ({ ...clasico(...one, SUMS), category: 'calculo', orModes: [BIRDS] });
 const classicAchievements = [
   clasico('primera', '🃏', 'A la mesa', 'games', [tier(1, 20)], () => 'Termina una partida de Clásicos.'),
   clasico('partidas', '🔀', 'Barajar y repartir', 'games', [tier(10, 60), tier(50, 200, 2), tier(200, 500, 6)], (n) => `Termina ${n} partidas de Clásicos.`),
@@ -100,13 +108,13 @@ const classicAchievements = [
   clasico('farol', '🎭', 'A mí no me la cuelas', 'cards:doubts', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Caza ${n} faroles con «¡Eso es un farol!».`),
   clasico('comodin', '🌈', 'Final de colores', 'cards:wildwins', [tier(1, 40), tier(5, 150, 1), tier(20, 400, 4)], (n) => `Gana ${partidas(n)} echando un comodín al final.`),
   clasico('mesa-llena', '🪑', 'Mesa llena', 'cards:big', [tier(3, 60)], (n) => `Termina ${partidas(n)} de 6 personas o más.`),
-  clasico('calculo', '🧮', 'Cuentas claras', 'calc:right', [tier(25, 60), tier(250, 200, 2), tier(1000, 500, 6)], (n) => `Resuelve bien ${n} operaciones en tu turno.`, SUMS),
-  clasico('seguidas', '🔥', 'De carrerilla', 'calc:streak', [tier(10, 50), tier(25, 150, 1), tier(50, 400, 4)], (n) => `Resuelve bien ${n} operaciones seguidas, aunque sea en varias partidas.`, SUMS),
+  calculo('calculo', '🧮', 'Cuentas claras', 'calc:right', [tier(25, 60), tier(250, 200, 2), tier(1000, 500, 6)], (n) => `Resuelve bien ${n} operaciones en tus partidas.`),
+  calculo('seguidas', '🔥', 'De carrerilla', 'calc:streak', [tier(10, 50), tier(25, 150, 1), tier(50, 400, 4)], (n) => `Resuelve bien ${n} operaciones seguidas, aunque sea en varias partidas.`),
   clasico('sin-fallo', '✨', 'Ni un borrón', 'calc:clean', [tier(1, 50), tier(10, 200, 2), tier(40, 500, 6)], (n) => `Termina ${partidas(n)} con 6 operaciones o más, todas bien.`),
-  clasico('tablas', '✖️', 'La tabla entera', (m) => m.calcFacts, [tier(10, 50), tier(25, 150, 1), tier(40, 500, 6)], (n) => `Acierta ${n} casillas distintas de las tablas. Truco: elígelas al crear la sala.`, SUMS),
+  calculo('tablas', '✖️', 'La tabla entera', (m) => m.calcFacts, [tier(10, 50), tier(25, 150, 1), tier(40, 500, 6)], (n) => `Acierta ${n} casillas distintas de las tablas, como 7 × 8.`),
   clasico('y-tu', '💡', 'Yo también pienso', 'calc:side', [tier(10, 40), tier(60, 150, 1), tier(250, 400, 4)], (n) => `Acierta ${n} cálculos de «¿Y tú?» mientras juega otra persona.`, SUMS),
-  clasico('domar', '💪', 'A la segunda, sí', 'calc:tamed', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Acierta dos veces seguidas ${n} operaciones que se te resistían.`, SUMS),
-  clasico('variado', '🎨', 'De todo un poco', (m) => m.calcSkills, [tier(3, 40), tier(5, 150, 1), tier(8, 400, 4)], (n) => `Resuelve bien 5 operaciones o más de ${n} tipos distintos.`, SUMS),
+  calculo('domar', '💪', 'A la segunda, sí', 'calc:tamed', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Acierta dos veces seguidas ${n} operaciones que se te resistían.`),
+  { ...calculo('variado', '🎨', 'De todo un poco', (m) => m.calcSkills, [tier(3, 40), tier(5, 150, 1), tier(8, 400, 4)], (n) => `Resuelve bien 5 operaciones o más de ${n} tipos distintos.`), orModes: undefined },
 ];
 
 // Ajedrez (docs/AJEDREZ.md §9.3). Van en su propia categoría: los de «Clásicos» son los de las cartas y los que suman todos los juegos. Los contadores
@@ -146,6 +154,22 @@ const drawAchievements = [
   drawGame('duo', '🤝', 'Telepatía', 'duo', [tier(5, 40), tier(7, 150, 1), tier(9, 400, 4)], (n) => `Sacad ${n} en una partida a dúo.`),
   drawGame('tipos', '🧰', 'Para un roto y un descosido', 'types', [tier(6, 60)], () => 'Que te adivinen un dibujo de cada tipo.'),
   drawGame('vuelta', '🐢', 'Nunca es tarde', 'comeback', [tier(1, 60)], () => 'Gana después de ir una tirada entera por detrás.'),
+];
+
+// Multiplica Birds (docs/BIRDS.md §6). Miden lo que el servidor tiene apuntado de cada cuenta; lo que da el juego, sus adornos y cofres, va aparte.
+const deBirds = (id, icon, name, metric, tiers, desc, mas) => ({ id: `birds-${id}`, icon, category: 'birds', modes: [BIRDS], name, desc, events: ['birds_run', 'birds_progress'], metric: (m) => metric(m.birds), tiers, ...mas });
+const birdsAchievements = [
+  deBirds('niveles', '🐦', 'Buen vuelo', (b) => b.niveles, [tier(1, 20), tier(30, 150, 1), tier(88, 400, 4)], (n) => `Supera ${n === 1 ? '1 nivel' : `${n} niveles`}.`),
+  deBirds('estrellas', '⭐', 'Cielo de estrellas', (b) => b.estrellas, [tier(15, 50), tier(100, 150, 1), tier(240, 400, 4)], (n) => `Reúne ${n} estrellas.`),
+  deBirds('mundos', '🌍', 'Trotamundos', (b) => b.mundos.length, [tier(1, 60), tier(4, 200, 2), tier(8, 500, 6)], (n) => `Completa ${n === 1 ? '1 mundo' : `${n} mundos`}.`),
+  deBirds('jefes', '💥', 'Rompejefes', (b) => b.jefes.length, [tier(1, 50), tier(5, 150, 1), tier(8, 400, 4)], (n) => `Vence a ${n === 1 ? '1 jefe' : `${n} jefes distintos`}.`),
+  deBirds('perfectos', '✨', 'Ni un fallo', (b) => b.perfectos, [tier(3, 50), tier(15, 150, 1), tier(40, 400, 4)], (n) => `Supera ${n} niveles sin fallar ninguna multiplicación.`),
+  deBirds('bestiario', '📓', 'Cuaderno de campo', (b) => b.dichos.enemigos, [tier(10, 40), tier(30, 150, 1), tier(60, 400, 4)], (n) => `Descubre ${n} enemigos.`),
+  deBirds('explorador', '🧭', 'Buscatesoros', (b) => b.dichos.descubrimientos, [tier(5, 30), tier(15, 150, 1), tier(30, 400, 4)], (n) => `Haz ${n} descubrimientos: llaves, reliquias, cofres escondidos…`),
+  deBirds('desafios', '🏅', 'A por la medalla', (b) => b.medallas, [tier(1, 40), tier(10, 150, 1), tier(30, 400, 4)], (n) => (n === 1 ? 'Gana una medalla en los Desafíos.' : `Suma ${n} en los Desafíos. Bronce vale 1, plata 2 y oro 3.`)),
+  deBirds('adornos', '🎩', 'Bien vestidos', (b) => b.adornos, [tier(5, 40), tier(25, 150, 1), tier(60, 400, 4)], (n) => `Reúne ${n} adornos para tus pájaros.`),
+  // No se enseña hasta abrir ENDGAME: en el juego también es una sorpresa
+  deBirds('multiverso', '🪽', 'Las ocho alas', (b) => b.dichos.alas, [tier(2, 60), tier(5, 200, 2), tier(8, 500, 6)], (n) => `Consigue ${n} alas en ENDGAME.`, { secret: (m) => !endgameAbierto(m.birds.porNivel) }),
 ];
 
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
@@ -235,6 +259,7 @@ export const ACHIEVEMENTS = Object.freeze([
 
   // ── Crucigramas ──
   ...crosswordAchievements,
+  ...birdsAchievements,
   ...classicAchievements,
   ...chessAchievements,
   ...drawAchievements,
@@ -277,7 +302,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'planetas-10', icon: '🌌', category: 'coleccion', name: 'Coleccionista', desc: (n) => `Reúne ${n} planetas.`,
     events: ['pack_owned'], metric: (m) => m.ownedPacks, tiers: [tier(10, 300, 3), tier(15, 500, 6), tier(20, 1000, 12)] },
   { id: 'coleccion-15', icon: '🎨', category: 'coleccion', name: 'Con mucho estilo', desc: (n) => `Reúne ${n} objetos entre avatares, marcos, temas y títulos.`,
-    events: ['purchase', 'chest_opened', 'level_up'], metric: (m) => m.items, tiers: [tier(15, 100, 1), tier(30, 300, 3), tier(50, 700, 8)] },
+    events: ['purchase', 'chest_opened', 'level_up', 'birds_run', 'birds_progress'], metric: (m) => m.items, tiers: [tier(15, 100, 1), tier(30, 300, 3), tier(50, 700, 8)] },
   { id: 'cofres-1', icon: '📦', category: 'coleccion', name: 'Abrecofres', desc: (n) => `Abre ${n === 1 ? '1 cofre' : `${n} cofres`}.`,
     events: ['chest_opened'], metric: counter('ach:chests'), tiers: [tier(1, 30), tier(10, 150, 1), tier(40, 400, 4)] },
   { id: 'primera-compra', icon: '🛒', category: 'coleccion', name: 'De compras', desc: () => 'Compra algo en la tienda.',

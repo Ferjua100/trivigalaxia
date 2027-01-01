@@ -4,11 +4,17 @@
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { addDays, gameDay, isoWeek, msUntilNextGameDay, toIso, weekdayOf } from '../lib/dates.js';
-import { DAILY_BONUS_CHEST, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, isPossible, pickMissions, pickReplacement } from '../data/missions.js';
+import { CON_TESORO, DAILY_BONUS_CHEST, MISSIONS_BY_ID, MISSION_EVENTS, TABLAS_MISION, applyProgress, gameOf, isPossible, pickMissions, pickReplacement } from '../data/missions.js';
+import { NIVELES } from '../../shared/birds/niveles.js';
+import { nivelAbierto } from '../../shared/birds/progreso.js';
+import { createRng } from '../lib/rng.js';
 import { mergeRewards } from './rewards.js';
 
 const DAY_MS = 86_400_000;
 const PERIODS = ['daily', 'weekly'];
+const CAMPANA = NIVELES.filter((l) => l.clase === 'campana');
+const POCAS_TABLAS = 3;            // en un nivel con más, diez de la misma tardan demasiado en salir
+const PARTIDA_VIVA = 3_600_000;    // un nivel de Multiplica Birds empezado hace más ya no se está jugando
 
 /**
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, services: any, registry: any }} ctx
@@ -25,6 +31,8 @@ export default function createMissionsService(ctx) {
       WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ? AND completed_at IS NULL`),
     crosswords: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND updated_at >= ? AND stars > 0 LIMIT 1'),
     trivia: db.prepare('SELECT 1 FROM game_history WHERE user_id = ? AND day >= ? LIMIT 1'),
+    birds: db.prepare('SELECT 1 FROM birds_runs WHERE user_id = ? AND tipo IS NOT NULL AND started_at >= ? LIMIT 1'),
+    birdsOpen: db.prepare('SELECT 1 FROM birds_runs WHERE user_id = ? AND tipo IS NOT NULL AND closed_at IS NULL AND started_at >= ? LIMIT 1'),
     soloMode: db.prepare('SELECT mode FROM solo_games WHERE user_id = ?'),
     claim: db.prepare(`UPDATE missions_state SET claimed_at = ? WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ?
       AND completed_at IS NOT NULL AND claimed_at IS NULL`),
@@ -50,11 +58,37 @@ export default function createMissionsService(ctx) {
     return sql.trivia.get(userId, addDays(gameDay(now), -6)) ? 1 : 3;
   }
 
+  /** ¿Ha jugado a Multiplica Birds en los últimos 14 días? Son más que en los crucigramas porque muchos vienen una vez por semana. */
+  const playsBirds = (userId) => Boolean(ctx.services.birds) && ctx.services.control.isModeOn('birds') && Boolean(sql.birds.get(userId, ctx.now() - 14 * DAY_MS));
+
+  /**
+   * Cuántas de las tres son de cada juego. Quien no juega a Multiplica Birds tiene las de siempre. A quien juega le toca una; y si en esos 14 días no ha
+   * jugado al Trivial, las tres, o una si también hace crucigramas.
+   */
+  function shares(userId) {
+    const crosswords = crosswordShare(userId);
+    if (!playsBirds(userId)) return { crosswords };
+    if (sql.trivia.get(userId, addDays(gameDay(ctx.now()), -13))) return { crosswords: Math.min(crosswords, 1), birds: 1 };
+    return crosswords ? { crosswords: 2, birds: 1 } : { crosswords, birds: 3 };
+  }
+
+  /** Lo que puede hacer hoy en Multiplica Birds (isEligible, en data/missions.js). */
+  function birdsCan(userId) {
+    const { porNivel, pajaros, dichos } = ctx.services.birds.hechos(userId), open = CAMPANA.filter((l) => nivelAbierto(l.id, porNivel));
+    const tablas = TABLAS_MISION.filter((t) => open.some((l) => l.tablas.length <= POCAS_TABLAS && l.tablas.includes(t)));
+    const found = ['llaves', 'reliquias', 'cofres', 'sello'].reduce((n, k) => n + (dichos[k] ?? 0), 0);
+    return {
+      tabla: createRng(`birds:tabla:${userId}:${gameDay(ctx.now())}`).pick(tablas), birds: pajaros.length, boss: open.some((l) => l.jefe),
+      hidden: open.filter((l) => CON_TESORO.includes(l.id)).length - found,
+    };
+  }
+
   /** Datos del jugador que deciden qué misiones le pueden tocar. */
   function profileOf(user) {
     const { packs, control, review } = ctx.services;
     const packIds = packs.ownedIds(user.id).filter(control.isPackOn);
-    return { online: user.onlinePermission === 'all', packs: packIds.length, packIds, wrong: review.count(user.id), modesOff: control.view().modesOff, crosswords: crosswordShare(user.id) };
+    const share = shares(user.id);
+    return { online: user.onlinePermission === 'all', packs: packIds.length, packIds, wrong: review.count(user.id), modesOff: control.view().modesOff, ...share, ...(share.birds && { birdsCan: birdsCan(user.id) }) };
   }
 
   // ───────── misiones que se vuelven imposibles ─────────
@@ -63,6 +97,7 @@ export default function createMissionsService(ctx) {
 
   /** ¿Está jugando ahora mismo algo que cuenta para esa misión? Lo empezado se termina, y le tiene que valer. */
   function isPlayingFor(userId, def) {
+    if (gameOf(def) === 'birds') return Boolean(sql.birdsOpen.get(userId, ctx.now() - PARTIDA_VIVA));
     const modes = def.requires?.modes;
     if (!modes) return false;
     // Directo a la tabla: services/games podría dar por acabada una partida caducada y volver aquí con sus eventos.
@@ -146,6 +181,7 @@ export default function createMissionsService(ctx) {
     const keys = currentKeys();
     const now = ctx.now();
     const completed = [];
+    if (type === 'calc_answer' && !playsBirds(userId)) return undefined;      // las cuentas de las cartas no mueven ninguna misión
     let active = activeRows(userId, keys);
     // Tras un cambio del panel se repasan una vez por jugador, con una respuesta: la partida sigue abierta y se sabe
     // a qué juega. En los eventos de final ya no, y se le podría quitar la misión que acaba de cumplir.
@@ -158,12 +194,12 @@ export default function createMissionsService(ctx) {
       const handler = def?.events[type];
       if (!handler) continue;
       const stored = parseJson(row.data, {});
-      const state = { progress: row.progress, seen: Array.isArray(stored.seen) ? stored.seen : [] };
+      const state = { progress: row.progress, seen: Array.isArray(stored.seen) ? stored.seen : [], run: stored.run };
       const next = applyProgress(def, state, handler(data ?? {}, { day: keys.day }));
       if (!next) continue;
       const done = next.progress >= row.target;
       const progress = Math.min(next.progress, row.target);
-      const json = def.kind === 'distinct' ? JSON.stringify({ seen: next.seen }) : row.data;
+      const json = def.kind === 'distinct' ? JSON.stringify({ seen: next.seen }) : def.kind === 'streak' ? JSON.stringify({ run: next.run }) : row.data;
       sql.progress.run(progress, done ? now : null, json, userId, row.period, row.periodKey, row.id);
       if (done) completed.push(view({ ...row, progress, completedAt: now }));
     }

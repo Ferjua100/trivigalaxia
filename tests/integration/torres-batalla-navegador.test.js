@@ -56,7 +56,8 @@ async function jugar(page, echar, contestar, seguir) {
 async function operacion(page, rato = () => page.waitForTimeout(300)) {
   for (let n = 0; n < 60; n++) {
     if (await page.locator('.tp-op:not([hidden]) .tp-op__opcion').count()) return;
-    const i = await page.evaluate(() => [...document.querySelectorAll('.tp-carta')].findIndex((b) => b.querySelector('.tp-carta__op') && !b.classList.contains('es-cara')));
+    // primero las que traen operación; si no hay ninguna en la mano, otra cualquiera, para que entren nuevas
+    const i = await page.evaluate(() => { const cartas = [...document.querySelectorAll('.tp-carta')], pagable = (b) => !b.classList.contains('es-cara'), con = (b) => b.querySelector('.tp-carta__op'); return cartas.findIndex((b) => con(b) && pagable(b)) + 1 || (cartas.some(con) ? 0 : cartas.findIndex(pagable) + 1); }) - 1;
     if (i >= 0) { await page.keyboard.press(String(i + 1)); await page.keyboard.press('Enter'); }
     await rato();
   }

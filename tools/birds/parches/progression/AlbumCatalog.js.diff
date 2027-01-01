@@ -1,0 +1,87 @@
+@@ -22,3 +22,3 @@
+ import { COSMETICS, getCosmetic, isOwned, rarityOf, cosmeticsFor, exclusiveLabel, howToGet, SLOT_INFO, isEndgameSecret, MYSTERY_TEXT } from '../data/cosmetics.js';
+-import { COLLECTION_REWARDS, WORLD_REWARDS, BOSS_REWARDS, BOSS_TEXTS } from '../data/collections.js';
++import { WORLD_REWARDS, BOSS_REWARDS, BOSS_TEXTS } from '../data/collections.js';
+ import { ENDGAME_BOSSES, FINAL_BOSS_IDS, LAIR_BOSS_IDS, getEndgameBoss } from '../data/endgameBosses.js';
+@@ -32,2 +32,4 @@
+ import Collections from './Collections.js';
++import Cuenta from '../../casa/cuenta.js';
++import { PREMIOS_ALBUM } from '../../../shared/birds/niveles.js';
+ import WorldRewards from './WorldRewards.js';
+@@ -144,9 +146,7 @@
+     case 'world':
+-      return u.price ? `Se consigue al llegar al mundo ${u.value} (o antes, en la Tienda).` : `Se consigue al llegar al mundo ${u.value}.`;
++      return `Se consigue al llegar al mundo ${u.value}.`;
+     case 'worldComplete':
+-      return `Se consigue al completar el mundo ${u.value} (o antes, con gemas en la Tienda).`;
+-    case 'shop':
+-      return `Se compra en la Tienda por ${u.value} monedas.`;
++      return `Se consigue al completar el mundo ${u.value}.`;
+     case 'artifact':
+-      return 'Pájaro secreto: reúne los 8 fragmentos del Sello del Fénix.';
++      return 'Pájaro secreto: reúne las 8 piezas del Sello del Fénix.';
+     default:
+@@ -257,3 +257,3 @@
+   const f = getFrame(id);
+-  if (f) return { id, kind: 'frame', name: f.name || 'Marco de perfil', got: Profile.hasFrame(id), texture: f.texture || id };
++  if (f) return { id, kind: 'frame', name: f.name || 'Marco de perfil', got: Profile.meets(f.auto), texture: f.texture || id };
+   return null;
+@@ -559,4 +559,2 @@
+     }
+-    if (reward.gems) items.push({ kind: 'gems', n: reward.gems });
+-    if (reward.coins) items.push({ kind: 'coins', n: reward.coins });
+     return items;
+@@ -569,13 +567,8 @@
+       for (const def of ALBUM_REWARDS) {
++        if (!PREMIOS_ALBUM.includes(def.id)) continue; // [web] los que da la cuenta (docs/BIRDS.md §6)
+         if (def.endgame && !open) continue; // sin spoilers: aparecen al abrir el Endgame
+         const p = this.goalProgress(def);
+-        const reward = def.collection && !def.reward.chest ? { ...def.reward, chest: 'gold' } : def.reward;
++        const reward = def.reward.cosmetic ? { cosmetic: def.reward.cosmetic } : { chest: 'gold' };
+         out.push({ ...def, reward, source: 'album', ...p, claimed: Album.isClaimed(def.id), items: this.rewardItems(reward) });
+       }
+-      // recompensas de colección de la 2.0/3.0 (siguen siendo las mismas: progression/Collections.js)
+-      const map = { birds: 'birds', enemies: 'bestiary', bosses: 'bosses', cosmetics: 'cosmetics', worlds: 'worlds', secrets: 'diary', discoveries: 'diary' };
+-      for (const def of COLLECTION_REWARDS) {
+-        const p = Collections.goalProgress(def);
+-        out.push({ ...def, section: map[def.tab] || 'diary', source: 'classic', cur: p.cur, target: p.target, frac: p.target ? Math.min(1, p.cur / p.target) : 0, done: p.done, claimed: p.claimed, items: this.rewardItems({ ...def.reward, chest: 'gold' }) });
+-      }
+       return out;
+@@ -590,4 +583,4 @@
+   /**
+-   * Reclama una recompensa (del álbum 4.0 o de la colección clásica). Aplica el premio de verdad (cosmético, cofre,
+-   * monedas, gemas) y guarda. @returns {{title, subtitle, items}} | null
++   * Reclama una recompensa del álbum: queda apuntada y se cuenta. [web] El adorno o el cofre lo da la cuenta, una sola vez.
++   * @returns {{title, subtitle, items}} | null
+    */
+@@ -595,27 +588,6 @@
+     const r = this.rewards().find((x) => x.id === id);
+-    if (!r || !r.done || r.claimed) return null;
+-    let grant = null;
+-    if (r.source === 'classic') {
+-      const g = Collections.claim(id); // emite 'collection:claimed' → cofre de oro (progression/index.js)
+-      if (!g) return null;
+-      Chests.grantOnce(`collection:${id}`, 'gold', 'collection'); // por si los oyentes aún no estaban montados (no duplica)
+-      const t = Chests.TIER_INFO.gold;
+-      grant = { title: g.title, subtitle: g.subtitle, items: [...g.items, { icon: `${t.texture}_closed`, text: t.name, color: t.color }] };
+-    } else {
+-      if (!Album.claim(id, { silent: !r.collection })) return null;
+-      const res = WorldRewards.applyReward(r.reward);
+-      const items = [...res.items];
+-      if (r.reward.chest) {
+-        // colección completa: el cofre de oro es el de «completar una colección» (misma clave que usa progression/index.js)
+-        if (r.collection && r.reward.chest === 'gold') Chests.grantOnce(`collection:${id}`, 'gold', 'collection');
+-        else Chests.grantOnce(`album:${id}`, r.reward.chest, 'collection');
+-        const t = Chests.TIER_INFO[r.reward.chest] || Chests.TIER_INFO.wood;
+-        items.splice(res.cosmetic ? 1 : 0, 0, { icon: `${t.texture}_closed`, text: t.name, color: t.color });
+-      }
+-      SaveManager.save();
+-      grant = { title: r.collection ? '¡Colección completada!' : '¡Recompensa del álbum!', subtitle: `«${r.name}»: ${r.text}${res.duplicate ? '. Ya tenías el cosmético: ¡monedas extra!' : ''}`, items };
+-      EventBus.emit('album:reward', { id, reward: r.reward, items });
+-    }
++    if (!r || !r.done || r.claimed || !Album.claim(id, { silent: !r.collection })) return null;
++    SaveManager.save();
+     this.invalidate();
+-    return grant;
++    return { title: r.collection ? '¡Colección completada!' : '¡Recompensa del álbum!', subtitle: `«${r.name}»: ${r.text}`, items: r.items, llega: Cuenta.contar() };
+   },

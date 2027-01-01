@@ -588,6 +588,8 @@ Eventos `classic_end { game, variant, won, players, reason, … }` y `calc_answe
 Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:ended` y `cl:cards:endedwins` (todas las acabadas, también las cortitas: lo que enseña «Mis partidas»; no dan nada. De ajedrez, solo `cl:chess:ended`), `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
 
 ### 9.3 Logros: categoría `clasicos`, «Clásicos» 🃏, entre Crucigramas y Batallas online
+Los de operaciones (`clasicos-calculo`, `-seguidas`, `-tablas`, `-domar` y `-variado`) están en el grupo «Cálculo»: avanzan también con Multiplica Birds (docs/BIRDS.md §6).
+
 Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cuentan cada operación al responderla; los demás, solo partidas de verdad.
 
 | id | Nombre | Qué mide | Niveles |

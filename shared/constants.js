@@ -258,7 +258,7 @@ export const CONTROL = {
     'classics',                          // el juego entero de Clásicos (docs/CLASICOS.md §2.4)
     'tournament',                        // el torneo con amigos; el de clase no se apaga (docs/TORNEO.md §16)
     'cards', 'chess', 'draw',            // … y cada uno de sus juegos (docs/AJEDREZ.md §10)
-    'torres',                            // Multiplication Royale (docs/ROYALE.md)
+    'torres',                            // Operation Royale (docs/ROYALE.md)
     'birds'],                            // Multiplica Birds (docs/BIRDS.md)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,

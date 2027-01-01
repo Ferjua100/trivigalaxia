@@ -42,7 +42,7 @@ Estado por persona **y por juego**: `{ candados, calculo, cuenta }`. Empieza en 
 | Si no queda nada nuevo | una ayuda |
 | Tope al día | 3 cofres sin nada nuevo |
 
-Multiplication Royale no usa esto: sus cofres son los suyos (docs/ROYALE.md).
+Operation Royale no usa esto: sus cofres son los suyos (docs/ROYALE.md).
 
 **Birds en el servidor:** `server/services/birds/` (docs/BIRDS.md §6).
 

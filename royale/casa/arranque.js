@@ -1,4 +1,4 @@
-// Multiplication Royale en la web · lo primero que se ejecuta, y el enganche con el juego cuando ya está montado (lo llama casa/juego/accountClient.js).
+// Operation Royale en la web · lo primero que se ejecuta, y el enganche con el juego cuando ya está montado (lo llama casa/juego/accountClient.js).
 import { pickDeviceFields } from '../src/persistence/deviceFields.js';
 import { adelanta, esperando } from './adelanta.js';
 import { puente, volumen } from './puente.js';

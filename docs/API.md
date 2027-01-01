@@ -5992,7 +5992,7 @@ Reglas en [`docs/BIRDS.md`](BIRDS.md) §6. Con sesión, y solo lo propio. Todas 
 
 Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagado), `solo-jugando`, `espera-a-su-mundo` · `404` si no existe, o con `reason: 'run'` si el número no es suyo o se ha olvidado · `409 already_owned` (con `reason: 'by_teacher'` si es profe) · `409 conflict` con `reason`: `llena`, `tope-del-dia` · `400` con `reason: 'otra'` si el número es de otro nivel.
 
-## 33. Multiplication Royale (`/api/royale`)
+## 33. Operation Royale (`/api/royale`)
 
 `GET /save` → `{ rev, save, clase, cuenta, nueva? }` · `PUT /save?user=&rev=&writer=&seq=` → `{ rev, cuenta, quedan?, corrige? }`, con la partida y lo hecho desde la última vez en el cuerpo (`application/octet-stream`, con gzip o sin él). Es la única puerta de sus monedas: paga, cobra y sortea el servidor. Solo con sesión, y solo lo propio.
 `400` si no tiene la forma de una partida o trae una orden que no vale, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después, `413` si no cabe. `PUT /clase` es lo que pone un profe para sus clases. Reglas: [`docs/ROYALE.md`](ROYALE.md) §4 y §6.

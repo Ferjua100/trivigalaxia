@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Trae los dibujos, la música y las letras de Multiplication Royale y los aligera (docs/ROYALE.md §5): el mismo dibujo y el mismo formato, al tamaño al que de verdad se ve.
+// Trae los dibujos, la música y las letras de Operation Royale y los aligera (docs/ROYALE.md §5): el mismo dibujo y el mismo formato, al tamaño al que de verdad se ve.
 //
 //   ROYALE_ORIGEN=/ruta/al/juego npm run royale:dibujos       escribe public/royale/v1/assets y royale/dibujos.json (las huellas de los originales)
 //
@@ -56,4 +56,4 @@ for (const e of readdirSync(CASA, { recursive: true, withFileTypes: true })) if 
 }
 writeFileSync(join(RAIZ, 'royale/dibujos.json'), `${JSON.stringify(Object.fromEntries(Object.entries(huellas).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
-console.log(`Multiplication Royale: ${lista.length} archivos, de ${mb(antes)} a ${mb(ahora)} (${tal} tal cual)`);
+console.log(`Operation Royale: ${lista.length} archivos, de ${mb(antes)} a ${mb(ahora)} (${tal} tal cual)`);

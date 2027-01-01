@@ -1,8 +1,9 @@
-@@ -7,2 +7,3 @@
+@@ -7,2 +7,4 @@
  import { openTutorial } from './home.js';
 +import { puente } from '../../../casa/puente.js';
++import { ROYALE_NAME } from '../../../../shared/royale/contrato.js';
  
-@@ -54,21 +55,2 @@
+@@ -54,21 +56,2 @@
  export const volumeToSlider = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100);
 -/** Nombre del archivo de copia de seguridad. */
 -export function backupFileName(name = 'partida', date = new Date()) {
@@ -24,7 +25,7 @@
 -}
 -
  // ------------------------------------------------------------------ Controles
-@@ -107,56 +89,3 @@
+@@ -107,56 +90,3 @@
  // ------------------------------------------------------------------ Acciones de partida
 -
 -function exportSave(ctx) {
@@ -82,7 +83,7 @@
 -}
 +// [web] La partida vive en la cuenta de MultiGalaxia: no se saca ni se mete con un código (sería la de otro).
  
-@@ -165,28 +94,10 @@
+@@ -165,28 +95,10 @@
  
 -// Cuentas (design/accounts/SPEC.md §2.6): con cuenta, cargar una partida o empezar de cero cambia también el progreso de la
 -// nube; antes se guarda el de ahora en «Copias guardadas» (si no cabe, no se sigue).
@@ -115,7 +116,7 @@
 -  const fresh = createDefaultSave(ctx.content);
 +  const fresh = { settings: {}, math: { settings: createDefaultSave(ctx.content).math.settings } };   // [web] la partida nueva la hace la orden
    // Conserva los ajustes del profesor.
-@@ -197,5 +108,5 @@
+@@ -197,5 +109,5 @@
    fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
 -  await ctx.store.replace(fresh);
 +  ctx.ordenes.deCero(fresh);
@@ -123,7 +124,7 @@
 -  setTimeout(() => window.location.reload(), 600);
 +  setTimeout(() => puente.recargar(), 600);
  }
-@@ -204,21 +115,2 @@
+@@ -204,21 +116,2 @@
  
 -function editName(ctx, after) {
 -  const input = h('input.input', { type: 'text', maxlength: '14', value: ctx.store.get().profile?.name || '', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Tu nombre' });
@@ -145,7 +146,7 @@
 -}
 -
  // ------------------------------------------------------------------ Pantalla
-@@ -254,5 +146,5 @@
+@@ -254,5 +147,5 @@
      h('div.settings-grid', {},
 -      ctx.account && (ctx.router?.has?.('account') ?? true) ? section('👤', 'Mi cuenta',
 -        row('☁️', ctx.account.state === 'signed' ? 'Mi cuenta' : 'Cuenta', accountRowHint(ctx.account.state, ctx.account.info),
@@ -154,7 +155,7 @@
 +        row('☁️', 'MultiGalaxia', 'Tu partida se guarda sola en tu cuenta.',
 +          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
        section('🔊', 'Sonido',
-@@ -288,10 +180,8 @@
+@@ -288,13 +181,11 @@
        section('🧑', 'Jugador',
 -        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', h('button.btn.btn-small.btn-blue', { onclick: () => editName(ctx, () => render(ctx)) }, 'Cambiar')),
 +        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', null),
@@ -167,3 +168,12 @@
 -        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones (con PIN).', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
 +        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
        section('ℹ️', 'Acerca de',
+         h('div.set-about', {},
+-          h('div.set-logo', {}, 'Multiplication', h('span', {}, 'Royale')),
++          h('div.set-logo', {}, ROYALE_NAME.split(' ')[0], h('span', {}, ROYALE_NAME.split(' ')[1])),
+           h('div.set-versions', {},
+@@ -306,3 +197,3 @@
+             h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
+-            h('p.dim', {}, 'Diseño, programación, música y efectos de sonido sintetizados: equipo de Multiplication Royale. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).'),
++            h('p.dim', {}, `Diseño, programación, música y efectos de sonido sintetizados: equipo de ${ROYALE_NAME}. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).`),
+             h('p.dim', {}, '¡Gracias por jugar y por practicar cada día! ✖️💙')))))));

@@ -1,4 +1,4 @@
-// TriviGalaxia — LA PARTIDA DE MULTIPLICATION ROYALE (docs/ROYALE.md §4): core/partida-guardada.js con lo suyo, y lo que un profe pone para sus clases.
+// TriviGalaxia — LA PARTIDA DE OPERATION ROYALE (docs/ROYALE.md §4): core/partida-guardada.js con lo suyo, y lo que un profe pone para sus clases.
 import { ORDENES } from '../../../shared/royale/contrato.js';
 import { api } from './api.js';
 import { partidaGuardada } from './partida-guardada.js';

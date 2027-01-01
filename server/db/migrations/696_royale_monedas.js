@@ -1,4 +1,4 @@
-// Las monedas en Multiplication Royale (docs/ROYALE.md §6): por qué orden va cada cuenta y qué se le ha pagado ya.
+// Las monedas en Operation Royale (docs/ROYALE.md §6): por qué orden va cada cuenta y qué se le ha pagado ya.
 //
 // Segura sobre una base con datos: solo añade una tabla, y repetirla no hace nada. La versión anterior no la mira. Se descarga y se borra con la cuenta.
 export const sql = `

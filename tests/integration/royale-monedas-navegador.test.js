@@ -1,4 +1,4 @@
-// Las monedas de Multiplication Royale en un navegador de verdad (docs/ROYALE.md §6): lo que se ve en el juego es lo que hay en la cuenta, y el servidor, al repetir cada
+// Las monedas de Operation Royale en un navegador de verdad (docs/ROYALE.md §6): lo que se ve en el juego es lo que hay en la cuenta, y el servidor, al repetir cada
 // cosa, llega a lo mismo que el ordenador sin tener que corregirlo.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -39,6 +39,11 @@ test('jugar, abrir, comprar, mejorar y cobrar: las monedas de la cuenta, sin una
     await mr(([m, r]) => window.__MR.ordenes.batalla({ modeId: m, result: r, crowns: r === 'win' ? 3 : 0, enemyCrowns: r === 'win' ? 0 : 2, durationSec: 120, mathCorrect: 12, mathWrong: 1, arenaId: 'reino_aprendices', difficulty: 'normal', cardsPlayed: ['soldado'], trophyEligible: m === 'trophies' }), [modeId, result]);
     await cuadra(`batalla ${modeId} ${result}`); srv.db.prepare("UPDATE royale_cuentas SET estado = json_set(estado, '$.ultima', 0)").run(); await mr(() => { window.__MR.caja.estado.ultima = 0; });
   }
+  // la Subida de trofeos, Touchdown con su Ronda de premio y los dos caminos
+  const pasa = async () => { srv.db.prepare("UPDATE royale_cuentas SET estado = json_set(estado, '$.ultima', 0)").run(); await mr(() => { window.__MR.caja.estado.ultima = 0; }); };
+  for (let i = 0; i < 4; i++) { await mr(() => window.__MR.ordenes.batalla({ modeId: 'ladder', result: 'win', crowns: 2, enemyCrowns: 1, durationSec: 90, mathCorrect: 0, arenaId: 'reino_aprendices', difficulty: 'easy', opponentTrophies: 50 })); await cuadra(`trofeos ${i}`); await pasa(); }
+  for (let i = 0; i < 4; i++) { await mr(() => { const M = window.__MR, key = M.touchdown.markStarted(); M.touchdown.finishMatch({ key, result: 'win', score: 3, enemyScore: 1, durationSec: 120 }); M.touchdown.claimPrizeRound(key, 2); M.touchdown.selectStadium(null); }); await cuadra(`Touchdown ${i}`); await pasa(); }
+  assert.ok(await mr(() => window.__MR.arenas.trophies() > 60 && window.__MR.touchdown.trophies() > 60)); await mr(() => { const M = window.__MR; for (const m of M.arenas.road()) if (m.claimable) M.arenas.claimRoad(m.index); M.touchdown.claimAllRoad(); M.achievements.check(); for (const a of M.achievements.list()) if (a.unlocked) M.achievements.claim(a.def.id); }); await cuadra('los caminos y los logros');
   await mr(() => { const M = window.__MR; for (const l of Object.values(M.missions.getActive())) for (const m of [].concat(l)) if (m?.claimable || m?.done || (m?.progress >= m?.goal)) M.missions.claim(m.id); M.ordenes.entreno({ correct: 10 }); }); await cuadra('misiones y entrenamiento');
   await mr(() => window.__MR.bus.emit('math:answered', { question: { factKey: 'mul:6x7' }, answer: 41, correct: false, ms: 3000 })); await mr(() => window.__MR.store.saveNow());
 
@@ -71,4 +76,9 @@ test('un rato largo sin red y se cierra la página: al volver llega todo por tan
   assert.equal(await mr(muchas, 100), true); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500); await page.goto(`${srv.url}/robots.txt`); assert.equal(hechas(), de);
   await page.unroute('**/api/royale/save?*'); mr = await entra();
   assert.deepEqual([hechas() >= de + 101, saldo(), await mr(() => window.__MR.store.get().chests.map((c) => c.source).filter((x) => x.startsWith('shop:')).length)], [true, tenia - 90, 1]);
+
+  // 3. lo pendiente no llega y la partida sí: no se abre la vieja, que borraría lo jugado
+  de = hechas(); const corta = (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()); await page.route('**/api/royale/save?*', corta); await mr(muchas, 1); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500);
+  await page.goto(`${srv.url}/robots.txt`); await page.goto(`${srv.url}/#/torres`); await page.locator('.royale__aviso', { hasText: 'No hay conexión' }).waitFor({ timeout: 30_000 }); assert.equal(await page.locator('.royale__marco').count(), 0);
+  await page.unroute('**/api/royale/save?*', corta); await page.locator('.royale__aviso [data-act=otra-vez]').click(); await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 }); assert.ok(hechas() >= de + 2, 'llega');
 });

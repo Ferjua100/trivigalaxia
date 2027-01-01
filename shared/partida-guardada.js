@@ -1,4 +1,4 @@
-// Lo que se le mira a la partida guardada de un juego que la trae hecha de casa (Multiplica Birds, Multiplication Royale) antes de guardarla. Sin imports.
+// Lo que se le mira a la partida guardada de un juego que la trae hecha de casa (Multiplica Birds, Operation Royale) antes de guardarla. Sin imports.
 
 export const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const NUNCA = new Set(['__proto__', 'constructor', 'prototype']);

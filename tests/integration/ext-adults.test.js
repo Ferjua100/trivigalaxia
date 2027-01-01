@@ -315,7 +315,7 @@ function fillEveryTable(srv, user, friend) {
   const chess = Number(run("INSERT INTO chess_tournaments (kind, host_user_id, title, mode, minutes, state, round, created_at, updated_at) VALUES ('friends', ?, '', 'today', 5, 'done', 1, ?, ?)", user.id, now, now).lastInsertRowid);
   for (const [id, place] of [[user.id, 1], [friend.id, 2]]) run('INSERT INTO chess_tournament_players (tournament_id, user_id, luck, place, paid, finished_at) VALUES (?, ?, ?, ?, 1, ?)', chess, id, id, place, now);
   run("INSERT INTO chess_tournament_games (tournament_id, round, n, cup, white_id, black_id, state, result, reason, moves) VALUES (?, 1, 1, 'final', ?, ?, 'done', 'w', 'mate', 'e2e4e7e5')", chess, user.id, friend.id);
-  // Multiplication Royale
+  // Operation Royale
   run("INSERT INTO royale_saves (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, 1, 'w', 1, 19, '{}', ?)", user.id, now);
   run("INSERT INTO royale_clases (user_id, ajustes, updated_at) VALUES (?, '{}', ?)", user.id, now);
   // Multiplica Birds

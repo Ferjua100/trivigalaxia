@@ -204,7 +204,7 @@ export function openSeason(ctx) {
     h('div.cp-season-block', {}, h('b', {}, '🔄 Al empezar la siguiente temporada'),
       h('p', {}, resetTo == null ? 'En tu liga tus puntos se quedan igual.' : `Tus puntos bajan un poco: como mucho empezarás con ${fmtN(resetTo)} puntos.`),
       h('p.cp-safe', {}, '🏆 Tus trofeos, arenas, cartas y premios NUNCA se tocan.')),
-    h('p.dim', {}, 'Las temporadas duran 28 días y siguen el calendario de este dispositivo.'));
+    h('p.dim', {}, 'Las temporadas duran 28 días y siguen el calendario.'));
   return ctx.ui.modal.open({ title: '📅 Temporada', content: body, className: 'cp-modal' });
 }
 export function openLeaderboard(ctx) {

@@ -1,4 +1,4 @@
-// Parches pequeños sobre un juego copiado de su propio repositorio (Multiplica Birds, Multiplication Royale). Cada .diff lleva el texto de antes: se puede quitar y queda el original, byte a byte.
+// Parches pequeños sobre un juego copiado de su propio repositorio (Multiplica Birds, Operation Royale). Cada .diff lleva el texto de antes: se puede quitar y queda el original, byte a byte.
 //
 //   const { PARCHES, poner, quitar } = parches(carpeta)      carpeta: donde están los <archivo>.diff
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

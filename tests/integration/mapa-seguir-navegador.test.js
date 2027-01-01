@@ -39,7 +39,7 @@ test('un crucigrama y una partida a medias no tapan el último juego; al volver 
   await crucigrama(nora); assert.equal((await nora.client.post('/api/games', { mode: 'classic', packIds: ['alfa'], difficulty: 1, count: 10 })).status, 200);
   const page = await entra(nora); if (!page) return;
   await page.locator('[data-focus-key=juego-torres]').click(); await page.lista('#/torres'); await page.vuelve();
-  assert.equal(await page.boton(), 'Seguir jugando | Torres de la Galaxia');
+  assert.equal(await page.boton(), 'Seguir jugando | Operation Royale');
   await page.locator('[data-focus-key=juego-crosswords]').click(); await page.lista('#/crucigramas');
   assert.match(await page.locator('.cruc-hero').innerText(), /1 de \d/, 'dentro de su juego se ve lo primero'); await page.vuelve();
   assert.match(await page.boton(), /Crucigramas · 1 de \d+ palabras/);
@@ -81,7 +81,7 @@ test('al entrar con la contraseña directo a un juego, y al recargar dentro, que
   await page.vuelve(); assert.equal(await page.boton(), 'Seguir jugando | TriviGalaxia');
   await page.ve('#/crucigramas'); await page.vuelve(); assert.equal(await page.boton(), 'Seguir jugando | Crucigramas');
   await page.ve('#/torres'); await page.reload(); await page.lista('#/torres'); await page.vuelve();
-  assert.equal(await page.boton(), 'Seguir jugando | Torres de la Galaxia'); assert.equal(ultimo(nora).last, 'torres');
+  assert.equal(await page.boton(), 'Seguir jugando | Operation Royale'); assert.equal(ultimo(nora).last, 'torres');
   assert.deepEqual(page.fallos, []);
 });
 
@@ -91,7 +91,7 @@ test('una pestaña que se quedó abierta: si mientras jugó a otro en otro orden
   assert.equal((await nora.client.post('/api/games-menu/visit', { gameId: 'crosswords' })).status, 200);       // en casa
   await page.waitForTimeout(700);       // un segundo clic en el mismo sitio, antes, no cuenta
   await page.locator('[data-focus-key=juego-torres]').click(); await page.lista('#/torres'); await page.vuelve();
-  assert.equal(await page.boton(), 'Seguir jugando | Torres de la Galaxia'); assert.equal(ultimo(nora).last, 'torres');
+  assert.equal(await page.boton(), 'Seguir jugando | Operation Royale'); assert.equal(ultimo(nora).last, 'torres');
   assert.deepEqual(page.fallos, []);
 });
 

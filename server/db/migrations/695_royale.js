@@ -1,4 +1,4 @@
-// Multiplication Royale (docs/ROYALE.md §4): la partida de cada cuenta, con la misma forma que la de Multiplica Birds (690_birds.js), y lo que cada profe pone para sus clases.
+// Operation Royale (docs/ROYALE.md §4): la partida de cada cuenta, con la misma forma que la de Multiplica Birds (690_birds.js), y lo que cada profe pone para sus clases.
 //
 // Segura sobre una base con datos: solo añade dos tablas, y repetirla no hace nada. La versión anterior no las mira. Por la clave foránea entran solas en la
 // descarga y en el borrado de la cuenta (services/accountData.js), y en las copias de la base.

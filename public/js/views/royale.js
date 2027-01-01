@@ -1,4 +1,4 @@
-// TriviGalaxia — MULTIPLICATION ROYALE · #/torres: el juego original, tal cual, en un marco (docs/ROYALE.md §3).
+// TriviGalaxia — OPERATION ROYALE · #/torres: el juego original, tal cual, en un marco (docs/ROYALE.md §3).
 //
 // El marco es de esta misma página (`srcdoc`): hereda su CSP y el juego no necesita ninguna excepción. Al quitarlo se va todo: el combate, los dibujos, la música.
 // Su menú, su tutorial y sus pantallas son los suyos. De la web: la cuenta, la partida guardada (core/royale-partida.js), el volumen, el interruptor del profe y volver al mapa.
@@ -22,7 +22,7 @@ const volumenes = (p) => { const de = (si, v, serie) => (si ? Math.min(1, v / (s
 /** La página del juego: el cuerpo de su index.html. Con `base`, sus 'assets/…' salen de donde están los dibujos. */
 const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${ROYALE_NAME}</title><base href="${location.origin}${PAQUETE.fijo}">
 <link rel="stylesheet" href="${PAQUETE.estilos}?v=${VIEWS_VERSION}"></head><body>
-<div id="loading"><div class="loading-logo">Multiplication<br><span>Royale</span></div><div class="loading-spinner"></div><div class="loading-text">Preparando el reino…</div></div>
+<div id="loading"><div class="loading-logo">${ROYALE_NAME.replace(' ', '<br><span>')}</span></div><div class="loading-spinner"></div><div class="loading-text">Preparando el reino…</div></div>
 <div id="app"></div><div id="modal-layer"></div><div id="toast-layer"></div><script src="${PAQUETE.programa}?v=${VIEWS_VERSION}"></script></body></html>`;
 
 /** Un combate en marcha: salir pregunta, y con el juego apagado por el profe se deja acabar, hasta su pantalla de premios. */
@@ -38,6 +38,9 @@ export default async function royale(ctx) {
 
   const el = h('section.view--full.royale'), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
   let partida = null, mando = null, marco = null, escena = null, turno = 0, reloj = 0;
+  /** Quien llega desde la tienda de la web (?abrir=tienda) vuelve a ella. */
+  const deLaTienda = ctx.query?.abrir === 'tienda', aLaTienda = () => ctx.navigate(`/tienda?juego=${ROYALE}`, { replace: true });
+  const tienda = h('button.royale__mapa.royale__tienda', { type: 'button', hidden: true, dataset: { act: 'tienda' }, onClick: aLaTienda }, icon('tienda'), h('span', 'Otras tiendas'));
   const volver = h('button.royale__mapa', { type: 'button', dataset: { act: 'mapa' }, onClick: alMapa }, icon('juegos'), h('span', 'Mapa'));      // mientras carga; dentro, el juego lleva el suyo
 
   /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
@@ -56,7 +59,7 @@ export default async function royale(ctx) {
     else aviso('error', 'El juego no se ha podido abrir', 'Prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
   }
   /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
-  function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa.', 'Jugar aquí'); }
+  function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa. Lo que hayas hecho en este ordenador sin conexión no cuenta.', 'Jugar aquí'); }
   function soltar() {
     clearTimeout(reloj); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
     marco?.remove(); marco = null;
@@ -70,6 +73,7 @@ export default async function royale(ctx) {
   }
   function enEscena(nueva) {
     const deDonde = escena; escena = nueva;
+    tienda.hidden = !(deLaTienda && nueva === 'shop');
     resultadoPuesto('royale', !COMBATE.has(nueva));      // las invitaciones, en cualquier pantalla menos en un combate
     if (COMBATE.has(deDonde)) partida?.enviar();
     if (!(COMBATE.has(deDonde) && FINAL.has(nueva))) apagado();      // también al empezar otro combate: el que acaba, acaba
@@ -89,7 +93,7 @@ export default async function royale(ctx) {
       marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
       marco.puente = {
         contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe: yo.isTeacher === true, partida: nueva.texto ?? (nueva.ademas.nueva ? JSON.stringify(nueva.ademas.nueva) : null), clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
-        cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
+        abrir: deLaTienda ? 'tienda' : null, cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
         pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
         guardar: (texto) => nueva.guardar(texto), enviar: () => nueva.enviar(),
         ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },
@@ -102,7 +106,7 @@ export default async function royale(ctx) {
       marco.srcdoc = pagina();
       // si un archivo no llega, el juego no puede decirlo: se le acaba el tiempo
       reloj = setTimeout(() => { if (sigue() && !mando) fallo(new Error('ha tardado demasiado')); }, ESPERA_MS);
-      mount(el, marco, volver);
+      mount(el, marco, volver, tienda);
     } catch (error) { if (sigue()) fallo(error); }
     return undefined;
   }
@@ -110,7 +114,7 @@ export default async function royale(ctx) {
   ctx.setLeaveGuard(async ({ to }) => {
     if (!ctx.session.authed) return true;      // con la sesión caducada no hay nada que elegir
     // el «Atrás» del navegador, dentro del juego, es el del juego: cierra la ventana o vuelve a su pantalla de antes
-    if (!saliendo && (to === antes || to === '/juegos') && !COMBATE.has(escena) && mando?.atras()) return false;
+    if (!saliendo && (to === antes || to === '/juegos') && tienda.hidden && !COMBATE.has(escena) && mando?.atras()) return false;
     if (!COMBATE.has(escena)) return true;
     return confirmDialog({ title: '¿Salir de la batalla?', message: 'Si sales ahora, cuenta como derrota. Todo lo demás está guardado.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', focus: 'cancel', signal: ctx.signal });
   });

@@ -26,3 +26,8 @@
 -    h('div.cp-season-block', {}, h('b', {}, `Tu mejor liga esta temporada: ${best?.name || ''}`), h('div', {}, 'Premio al terminar: '), rw ? rewardPills(ctx, { gold: rw.gold, gems: rw.gems, chest: rw.chest }, { max: 3 }) : null,
 +    h('div.cp-season-block', {}, h('b', {}, `Tu mejor liga esta temporada: ${best?.name || ''}`), h('div', {}, 'Premio al terminar: '), rw ? rewardPills(ctx, { gold: rw.gold, chest: rw.chest }, { max: 3 }) : null,
        h('p.dim', {}, 'El premio es el de la MEJOR liga que alcances en la temporada, aunque luego bajes.')),
+@@ -207,3 +206,3 @@
+       h('p.cp-safe', {}, '🏆 Tus trofeos, arenas, cartas y premios NUNCA se tocan.')),
+-    h('p.dim', {}, 'Las temporadas duran 28 días y siguen el calendario de este dispositivo.'));
++    h('p.dim', {}, 'Las temporadas duran 28 días y siguen el calendario.'));
+   return ctx.ui.modal.open({ title: '📅 Temporada', content: body, className: 'cp-modal' });

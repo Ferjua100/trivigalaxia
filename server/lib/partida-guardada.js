@@ -1,4 +1,4 @@
-// La partida de un juego que la trae hecha de casa (Multiplica Birds, Multiplication Royale): una por cuenta, tal como él la escribe. El juego se juega entero en el
+// La partida de un juego que la trae hecha de casa (Multiplica Birds, Operation Royale): una por cuenta, tal como él la escribe. El juego se juega entero en el
 // navegador: aquí solo se guarda, y no da nada. Todas las tablas tienen la misma forma (server/db/migrations/690_birds.js).
 import { gunzip } from 'node:zlib';
 import { promisify } from 'node:util';

@@ -1,4 +1,4 @@
-// Las monedas de Multiplication Royale en el servidor (docs/ROYALE.md §6): paga, cobra y sortea él, cada orden cuenta una vez, y nadie gana de más ni gasta lo que no tiene.
+// Las monedas de Operation Royale en el servidor (docs/ROYALE.md §6): paga, cobra y sortea él, cada orden cuenta una vez, y nadie gana de más ni gasta lo que no tiene.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ECONOMY } from '../../shared/constants.js';
@@ -32,7 +32,7 @@ test('ni una moneda de menos: con el precio justo se compra, con una menos no, y
 });
 
 test('los topes: 400 al día por repetir, lo de una sola vez aparte, y lo que no cabe en el de la web se cobra otro día', async (t) => {
-  const srv = await abre(t), eva = await srv.registerUser(); let yo = await jugador(srv, eva), cuando = srv.ctx.now() - 80 * 60_000, total = 0;
+  const srv = await abre(t), eva = await srv.registerUser(); let yo = await jugador(srv, eva), cuando = srv.ctx.now(), total = 0; srv.setNow(cuando + 80 * 60_000);
   for (let i = 0; i < 80; i++) { cuando += 60_000; for (let k = 0; k < 10; k++) yo.contesta('mul:3x4', 12); total += yo.hace('batalla', batalla({ mathCorrect: 10 }), cuando); if (i % 20 === 19) { const r = await yo.manda(); assert.equal(r.status, 200); } }
   assert.equal(yo.estado.hoy, 400); assert.ok(total >= 400);
   // sin sitio en el tope de la web: un premio único no se pierde
@@ -77,9 +77,47 @@ test('cada cuenta contestada va al Seguimiento del profe una vez, con lo que se 
 });
 
 test('sin red un rato largo: se manda todo junto y se hace por tandas, sin perder ni repetir ninguna', async (t) => {
-  const srv = await abre(t), sol = await srv.registerUser(), yo = await jugador(srv, sol), t0 = srv.ctx.now() - 100 * 60_000, antes = srv.services.wallet.balance(sol.id).coins; let gana = 0;
+  const srv = await abre(t), sol = await srv.registerUser(), yo = await jugador(srv, sol), t0 = srv.ctx.now(), antes = srv.services.wallet.balance(sol.id).coins; let gana = 0; srv.setNow(t0 + 100 * 60_000);
   for (let i = 0; i < 50; i++) gana += yo.hace('batalla', batalla(), t0 + i * 60_000);
   const todas = yo.sobre(), uno = await yo.manda(); assert.equal(uno.body.cuenta.hechas, 40); assert.equal(uno.body.quedan, true); assert.equal(uno.body.corrige, undefined); assert.equal(yo.ordenes.length, 10);
   const dos = await yo.manda(todas); assert.equal(dos.body.cuenta.hechas, 50);      // las mismas 50: las 40 hechas no ocupan sitio
   assert.equal(dos.body.quedan, undefined); assert.equal(dos.body.corrige, undefined); assert.equal(srv.services.wallet.balance(sol.id).coins, antes + gana);
+});
+
+test('los dos caminos son del servidor: ni el récord, ni los estadios, ni lo ya cobrado valen puestos a mano', async (t) => {
+  const srv = await abre(t), ivo = await srv.registerUser(), yo = await jugador(srv, ivo), saldo = () => srv.services.wallet.balance(ivo.id).coins; yo.hace('arranque'); assert.equal((await yo.manda()).status, 200);
+  const antes = saldo(), cofres = yo.save.chests.length;
+  Object.assign(yo.save.arenas, { bestTrophies: 99_999, unlocked: ['reino_aprendices', 'trono_campeones'] }); yo.save.stats.highestTrophies = 99_999; Object.assign(yo.save.touchdown, { trophies: 99_999, bestTrophies: 99_999 });
+  yo.save.competitive = { ...yo.save.competitive, unlocked: true, points: 9999, pendingSeasonReward: { seasonIndex: 3, gold: 1_000_000, chest: 'legendary', extra: [] } };
+  let cree = 0; for (let i = 0; i < 10; i++) cree += yo.hace('arenas.claimRoad', [i]); cree += yo.hace('touchdown.claimAllRoad') + yo.hace('competitive.claimSeasonReward'); assert.ok(cree > 1000, 'en su ordenador sí lo ve');
+  const r = await yo.manda(); assert.equal(r.status, 200); assert.ok(r.body.corrige); assert.equal(saldo(), antes); assert.equal(r.body.cuenta.estado.debe, 0); assert.equal(r.body.corrige.chests.length, cofres);
+  for (const x of [r.body.corrige, JSON.parse(srv.db.prepare('SELECT save FROM royale_saves WHERE user_id = ?').pluck().get(ivo.id))]) assert.deepEqual([x.arenas.bestTrophies ?? 0, x.stats.highestTrophies, x.touchdown.bestTrophies, x.touchdown.roadClaimed, x.competitive?.points ?? 0, x.competitive?.pendingSeasonReward ?? null], [0, 0, 0, ['r0'], 0, null], 'del camino, solo su salida, que es de todos');
+  assert.equal(yo.save.arenas.bestTrophies, undefined, 'y en el ordenador se quita lo puesto');
+});
+
+test('un premio de una vez, una vez: borrar lo cobrado no vuelve a dar monedas, cofres ni cartas; al empezar de cero, sí', async (t) => {
+  const srv = await abre(t), gil = await srv.registerUser(), yo = await jugador(srv, gil); yo.hace('arranque'); yo.hace('tutorial.grantGift');
+  const estado = () => JSON.stringify([yo.save.cards, yo.save.chests, yo.save.profile.xp, yo.save.profile.level]), logro = (id) => { yo.save.achievements = { [id]: { progress: 1, unlockedAt: 1, claimed: false } }; return yo.hace('achievements.claim', [id]); };
+  logro('first_win'); const foto = estado(); for (let i = 0; i < 5; i++) assert.equal(logro('first_win'), 0); delete yo.save.flags.tutorial; yo.save.flags.tutorial = { step: 'upgrade', done: false, gifted: false }; assert.equal(yo.hace('tutorial.grantGift'), 0); assert.equal(estado(), foto);
+  yo.hace('deCero', [{}]); const limpia = estado(); yo.hace('tutorial.grantGift'); assert.notEqual(estado(), limpia, 'hace falta para la lección');
+  const r = await yo.manda(); assert.equal(r.status, 200); assert.equal(r.body.corrige, undefined);
+});
+
+test('ganar una y otra vez en el mismo momento no da trofeos, nivel ni cofres; tampoco en Touchdown', async (t) => {
+  const srv = await abre(t), ada = await srv.registerUser(), yo = await jugador(srv, ada), t0 = srv.ctx.now(); yo.hace('arranque');
+  yo.hace('batalla', batalla({ modeId: 'ladder', opponentTrophies: 0 }), t0); const una = yo.save.trophies, foto = JSON.stringify([yo.save.chests, yo.save.profile.xp, yo.save.profile.level]); assert.ok(una > 0);
+  for (let i = 0; i < 50; i++) yo.hace('batalla', batalla({ modeId: 'ladder', opponentTrophies: 0 }), t0 + i); for (let i = 0; i < 10; i++) yo.hace('touchdown.finishMatch', [{ result: 'win', score: 3, enemyScore: 0, key: `k${i}` }], t0 + 60 + i);
+  assert.equal(yo.save.trophies, una); assert.equal(yo.save.touchdown.trophies, 0); assert.equal(JSON.stringify([yo.save.chests, yo.save.profile.xp, yo.save.profile.level]), foto);
+  srv.setNow(t0 + 120_000); yo.hace('batalla', batalla({ modeId: 'ladder', opponentTrophies: 0 })); assert.ok(yo.save.trophies > una, 'a su ritmo, sí');
+  for (const r of [await yo.manda(), await yo.manda()]) { assert.equal(r.status, 200); assert.equal(r.body.corrige, undefined); }
+});
+
+test('ni órdenes de antes de tener la cuenta, ni cofres sin espera que no haya puesto el profe', async (t) => {
+  const srv = await abre(t), teo = await srv.registerUser(), yo = await jugador(srv, teo), ahora = srv.ctx.now(), antes = srv.services.wallet.balance(teo.id).coins; yo.hace('arranque');
+  for (let i = 30; i > 0; i--) yo.hace('shop.buy', ['gift_daily'], ahora - i * 12 * 86_400_000);
+  assert.equal((await yo.manda()).status, 200);
+  assert.ok(srv.services.wallet.balance(teo.id).coins - antes <= 10, 'un regalo, el de hoy');
+  // «sin esperas» es del profe
+  const espera = yo.save.chests.find((c) => c.state === 'unlocking'); assert.ok(espera); yo.hace('chests.setTimersMode', ['off']); yo.hace('chests.open', [espera.uid, {}]); assert.ok(!yo.save.chests.some((c) => c.uid === espera.uid), 'en su ordenador se abre');
+  const r = await yo.manda(); assert.ok(r.body.corrige.chests.some((c) => c.uid === espera.uid && c.state === 'unlocking'), 'en la cuenta, no');
 });

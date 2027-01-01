@@ -6,6 +6,7 @@ import { createDefaultSave } from '../../persistence/saveManager.js';
 import { h, sfx } from '../components/shell.js';
 import { openTutorial } from './home.js';
 import { puente } from '../../../casa/puente.js';
+import { ROYALE_NAME } from '../../../../shared/royale/contrato.js';
 
 /** «Ver tutorial»: volver al tutorial completo (si se saltó), repetir una batalla de práctica (sin premios) o ver la guía rápida. */
 export function openTutorialMenu(ctx) {
@@ -186,7 +187,7 @@ function render(ctx) {
         row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
       section('ℹ️', 'Acerca de',
         h('div.set-about', {},
-          h('div.set-logo', {}, 'Multiplication', h('span', {}, 'Royale')),
+          h('div.set-logo', {}, ROYALE_NAME.split(' ')[0], h('span', {}, ROYALE_NAME.split(' ')[1])),
           h('div.set-versions', {},
             h('span.badge', {}, `Motor ${ctx.engineVersion || '1.0.0'}`),
             h('span.badge.badge-blue', {}, `Contenido ${ctx.content?.version || ctx.content?.manifest?.contentVersion || '—'}`)),
@@ -194,7 +195,7 @@ function render(ctx) {
           h('div.set-credits', {},
             h('h3', {}, 'Créditos'),
             h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
-            h('p.dim', {}, 'Diseño, programación, música y efectos de sonido sintetizados: equipo de Multiplication Royale. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).'),
+            h('p.dim', {}, `Diseño, programación, música y efectos de sonido sintetizados: equipo de ${ROYALE_NAME}. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).`),
             h('p.dim', {}, '¡Gracias por jugar y por practicar cada día! ✖️💙')))))));
 }
 

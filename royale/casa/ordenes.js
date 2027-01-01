@@ -5,13 +5,19 @@
 import { processBattleResult, settleAbandonedBattle } from '../src/battle/battleResults.js';
 import { challengeReward, resolveChallenge, trainingRewardDecision } from '../src/math/challenges.js';
 import { dayKey } from '../src/core/time.js';
+import { emptySummary } from '../src/economy/rewards.js';
 import { createDefaultSave } from '../src/persistence/saveManager.js';
 import { dados, momento } from './hora-y-azar.js';
 
 /** Lo que solo cambia con una orden: del resto de la partida (mazos, ajustes, progreso de las misiones…) manda el ordenador. */
 export const DEL_SERVIDOR = Object.freeze(['cards', 'chests', 'pendingChests', 'shop', 'trophies']);
 /** Y de estas secciones, solo estos campos. */
-export const TROZOS = Object.freeze({ towerTroops: ['levels', 'best'], cosmetics: ['owned', 'pity'], profile: ['level', 'xp'] });
+export const TROZOS = Object.freeze({
+  towerTroops: ['levels', 'best'], cosmetics: ['owned', 'pity'], profile: ['level', 'xp'], stats: ['highestTrophies'], math: ['training', 'challengeRewards'],
+  arenas: ['unlocked', 'bestTrophies', 'floor', 'roadClaimed', 'roadGot'],
+  touchdown: ['trophies', 'bestTrophies', 'floor', 'stadiumsUnlocked', 'roadClaimed', 'chestWins', 'prizeRound'],
+  competitive: ['unlocked', 'unlockedAt', 'points', 'shield', 'streak', 'lossStreak', 'graceUsed', 'chestWins', 'lossToday', 'season', 'lifetime', 'history', 'ranksReached', 'pendingSeasonReward', 'wins', 'bestRankIndex', 'seasonsPlayed'],
+});
 
 /** Los métodos del juego que son órdenes. */
 const METODOS = ['shop.buy', 'chests.open', 'chests.speedUp', 'chests.finishNow', 'chests.recordExpressAnswer', 'chests.setTimersMode', 'chests.releaseKeptTimers', 'chests.deliverPending',
@@ -29,7 +35,7 @@ function premio(ctx, { tableId, reward, mult = 1, bonus = null }, source) {
 /** Lo que en origen hacía la pantalla por su cuenta. */
 const sueltas = (ctx) => ({
   arranque() { ctx.bus.emit('app:ready', {}); ctx.caja.debido(); return settleAbandonedBattle(ctx); },
-  batalla: (summary) => processBattleResult(ctx, { ...summary, mathCorrect: ctx.caja.batalla(summary) }),
+  batalla: (summary) => processBattleResult(ctx, ctx.caja.batalla(summary)),
   abandono: () => settleAbandonedBattle(ctx),
   entreno({ correct }) {
     const today = dayKey(), tr = ctx.store.get().math?.training, todayCount = tr?.day === today ? tr.rewarded || 0 : 0;
@@ -47,7 +53,7 @@ const sueltas = (ctx) => ({
     ctx.store.update((s) => { s.math.challengeRewards = { day: today, count: count + 1 }; });
     return { granted, capped: false };
   },
-  deCero(ajustes) { const nueva = createDefaultSave(ctx.content); nueva.profile.name = ctx.store.get().profile.name; ctx.store.cambia({ ...nueva, settings: { ...nueva.settings, ...ajustes?.settings }, math: { ...nueva.math, ...ajustes?.math } }); },
+  deCero(ajustes) { ctx.caja.deCero(); const nueva = createDefaultSave(ctx.content); nueva.profile.name = ctx.store.get().profile.name; ctx.store.cambia({ ...nueva, settings: { ...nueva.settings, ...ajustes?.settings }, math: { ...nueva.math, ...ajustes?.math } }); },
 });
 
 const donde = (ctx, nombre) => { const p = nombre.split('.'), metodo = p.pop(); return [p.reduce((o, k) => o?.[k], ctx), metodo]; };
@@ -57,13 +63,17 @@ export const NOMBRES = new Set([...METODOS, 'arranque', 'batalla', 'abandono', '
 export function suyo(save) {
   const out = {};
   for (const k of DEL_SERVIDOR) out[k] = save[k];
-  for (const [k, campos] of Object.entries(TROZOS)) { out[k] = {}; for (const c of campos) out[k][c] = save[k]?.[c]; }
+  for (const [k, campos] of Object.entries(TROZOS)) { out[k] = {}; for (const c of campos) if (save[k]?.[c] !== undefined) out[k][c] = save[k][c]; }
   return out;
 }
 /** Y puesto en otra. */
 export function ponSuyo(save, mio) {
   for (const k of DEL_SERVIDOR) if (mio[k] === undefined) delete save[k]; else save[k] = mio[k];
-  for (const k of Object.keys(TROZOS)) { save[k] ||= {}; for (const [c, v] of Object.entries(mio[k] ?? {})) if (v === undefined) delete save[k][c]; else save[k][c] = v; }
+  for (const [k, campos] of Object.entries(TROZOS)) {
+    const suyos = mio[k] ?? {};
+    if (!save[k] && !Object.keys(suyos).length) continue;
+    save[k] ||= {}; for (const c of campos) if (suyos[c] === undefined) delete save[k][c]; else save[k][c] = suyos[c];
+  }
   return save;
 }
 /** Para comparar las dos: sin lo que cambia solo con el reloj (un cofre que se queda listo, la tienda al pasar de día) ni el orden de las claves. */
@@ -81,12 +91,20 @@ export function corre({ t, dado }, hace) {
   try { return hace(); } finally { Object.assign(momento, { fijo: antes.fijo, dado: antes.dado }); }
 }
 
+/** Todo lo que se da pasa por aquí: si ese premio ya se dio (caja.js), ni monedas, ni cartas, ni cofres. */
+function cadaPremioUnaVez({ rewards, chests, caja }) {
+  const { grant } = rewards, { add } = chests;
+  rewards.grant = (reward, source = 'unknown', o) => (caja.da(source) ? grant(reward, source, o) : emptySummary());
+  chests.add = (id, source = 'unknown', o) => (caja.da(source) ? add(id, source, o) : false);
+}
+
 /**
  * Pone las órdenes en su sitio. `aparte(nombre, args, hace)`: quién las corre. En el servidor, sin él: se llaman tal cual.
  * @returns {Record<string, Function>} nombre → lo que hace, sin envolver
  */
 export function ponOrdenes(ctx, aparte = null) {
   const hacen = {}, propias = sueltas(ctx);
+  cadaPremioUnaVez(ctx);
   ctx.ordenes = {};
   for (const [n, f] of Object.entries(propias)) { hacen[n] = f; ctx.ordenes[n] = aparte ? (...a) => aparte(n, a, () => f(...a)) : f; }
   for (const n of METODOS) {

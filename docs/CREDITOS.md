@@ -368,7 +368,7 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Unos pasos | [running on gravel](https://freesound.org/s/174936/) | ABouch | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 <!-- fin grabaciones -->
 
-# Créditos de Multiplication Royale
+# Créditos de Operation Royale
 
 Lo de `royale/` y `public/royale/`. No lleva nada bajado de colecciones de otros, salvo las letras.
 

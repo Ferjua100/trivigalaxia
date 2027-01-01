@@ -1,4 +1,4 @@
-// Multiplication Royale · LAS MONEDAS (docs/ROYALE.md §6). El juego hace cada cosa al momento y manda sus órdenes con la partida; aquí se repiten con el mismo código
+// Operation Royale · LAS MONEDAS (docs/ROYALE.md §6). El juego hace cada cosa al momento y manda sus órdenes con la partida; aquí se repiten con el mismo código
 // (server/royale/motor.js, que sale de royale/casa/servidor.js) sobre lo que había guardado, y lo que vale es lo de aquí: las cartas, los cofres, los trofeos y el monedero.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -24,7 +24,8 @@ const mal = (reason) => errors.validation('Esa partida no se puede guardar.', { 
 /** Lo que llega: la partida sola, o con sus órdenes y sus cuentas. */
 export const deSobre = (dato) => (esObjeto(dato) && esObjeto(dato.save) ? dato.save : dato);
 
-export function crearOrdenes(ctx) {
+/** `esperas(userId)`: 'off' si su profe ha quitado las esperas de los cofres */
+export function crearOrdenes(ctx, { esperas }) {
   const { db } = ctx;
   const sql = {
     lee: db.prepare('SELECT * FROM royale_cuentas WHERE user_id = ?'),
@@ -32,7 +33,7 @@ export function crearOrdenes(ctx) {
     pon: db.prepare('UPDATE royale_cuentas SET hechas = ?, mates = ?, t = ?, estado = ?, updated_at = ? WHERE user_id = ?'),
     partida: db.prepare('SELECT save FROM royale_saves WHERE user_id = ?').pluck(),
   };
-  const VACIO = JSON.stringify({ dia: null, hoy: 0, debe: 0, ultima: 0, bien: 0, pagos: {} });
+  const VACIO = JSON.stringify({ dia: null, hoy: 0, debe: 0, ultima: 0, bien: 0, pagos: {}, dados: {} });
   function fila(userId) {
     const now = ctx.now();
     if (!sql.lee.get(userId)) sql.nace.run(userId, randomBytes(12).toString('hex'), now, VACIO, now);
@@ -73,20 +74,21 @@ export function crearOrdenes(ctx) {
 
   /** Las órdenes que faltan, en orden, cada una sobre lo suyo de la anterior. Cambia `f` y `estado`; devuelve lo suyo. */
   function repite(userId, f, estado, save, ordenes, mio) {
-    const texto = JSON.stringify(save);
+    const texto = JSON.stringify(save), cofres = estado.profe ? null : esperas(userId);      // los cofres sin espera los pone el profe, no la partida
     for (const o of ordenes) {
       if (!esObjeto(o) || !entero(o.n) || o.n <= f.hechas) continue;
       if (o.n !== f.hechas + 1 || !NOMBRES.has(o.nombre) || !Array.isArray(o.args) || !entero(o.t) || !esObjeto(o.antes) || !Array.isArray(o.sobran)) throw mal('una orden que no vale');
       if (problemaDe({ version: 1, args: o.args }, { version: 1, nodos: 4000, profundidad: 10, texto: 400, clave: 80 }, [])) throw mal('una orden que no vale');
-      const t = Math.min(Math.max(o.t, f.t), ctx.now() + ORDENES.adelanto), antes = { ...JSON.parse(texto), ...o.antes }, tenia = JSON.stringify(mio);
+      const ahora = ctx.now(), t = Math.min(Math.max(o.t, f.t, f.nace, ahora - ORDENES.atraso), ahora + ORDENES.adelanto), antes = { ...JSON.parse(texto), ...o.antes }, tenia = JSON.stringify(mio);
       for (const k of o.sobran) if (!Object.hasOwn(o.antes, k)) delete antes[k];
       ponSuyo(antes, mio);
+      if (cofres && esObjeto(antes.settings)) antes.settings = { ...antes.settings, chestTimers: cofres };
       const why = problema(antes);
       if (why) throw mal(why);
       alDia(userId, estado); estado.webHoy = estado.web;
       const copia = structuredClone(estado);
       try {
-        const { movimientos } = elMotor().ordena(antes, estado, { nombre: o.nombre, args: o.args, t, dado: `${f.semilla}:${o.n}` });
+        const { movimientos } = elMotor().ordena(antes, estado, { nombre: o.nombre, args: cofres && o.nombre === 'chests.setTimersMode' ? [cofres] : o.args, t, dado: `${f.semilla}:${o.n}` });
         mio = suyo(antes);
         for (const m of movimientos) paga(userId, m);
       } catch (e) {      // un fallo del juego: esa orden no cuenta, y el ordenador se queda con lo de aquí

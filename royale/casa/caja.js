@@ -5,9 +5,12 @@
 //   debe   lo de una sola vez que no cupo en el tope de la web: se cobra otro día, no se pierde
 //   pagos  por qué se ha pagado ya, y qué día: lo de una vez en la vida, lo de un evento (vuelve al año siguiente) y lo de hoy o esta semana
 //   bien   preguntas acertadas que aún no se han pagado en una batalla · ultima   cuándo fue la última batalla pagada
+//   dados  lo mismo que `pagos`, para lo que no son monedas (cofres, cartas, adornos, experiencia): { clave: [día, veces] }. Al empezar de cero se borra, porque todo eso también se pierde
 import { dayKey, weekKey } from '../src/core/time.js';
 
 const DIA = 86_400_000, numeroDeDia = () => Math.floor(Date.now() / DIA), OTRO_AÑO = 300;
+/** Lo más que se puede sacar de las fichas que sobran de un evento, jugando todos sus días. */
+export const FICHAS_MAX = 1600;
 export const TOPE_DIA = 400, TOPE_WEB = 1500, ENTRE_BATALLAS = 20_000;
 /** Lo que se paga una vez en la vida. */
 const UNA_VEZ = /^(trophyRoad|level|achievement|competitive:(rank|season)|touchdown:road|jefe|tutorial:(done|practice\d+)|online\w*Road|duoRoad):?/;
@@ -30,15 +33,30 @@ export function motivo(ctx, source) {
   return null;
 }
 
+/** Cuántas veces se da una cosa, cofres y cartas incluidos: { clave, veces, alAño }. null: las que haga falta. */
+function cupo(ctx, source) {
+  if (source === 'tutorial:gift') return { clave: source, veces: 1 };
+  if (source === 'daily:complete') return { clave: `${source}@${dayKey()}`, veces: 3 };
+  const [, id] = /^eventShop:(.+)/.exec(source) ?? [];
+  if (id) for (const { tokenShop: t } of ctx.content?.events?.events ?? []) {
+    const fija = t?.offers?.find((o) => o.id === id), suelta = t?.rotation?.pool?.find((o) => o.id === id);
+    if (fija || suelta) return { clave: fija ? source : `${source}@${dayKey()}`, veces: Math.max(1, (fija ?? suelta).stock || 1), alAño: true };
+  }
+  const m = motivo(ctx, source);
+  return m && { ...m, veces: 1 };
+}
+
 export function crearCaja(ctx, estado) {
-  const movimientos = [];
-  let seca = false;      // una batalla que no puede ser de verdad no paga, pero el juego sigue
+  const movimientos = [], enEsta = new Set();
+  estado.dados ??= {};
+  let seca = false;      // una batalla que no puede ser de verdad no da nada, pero el juego sigue
+  let repetida = false;  // esta orden ha pedido algo que ya se dio: no da nada más
   /** Cambia el día: lo de ayer deja de contar. */
   function dia() {
     const d = dayKey();
     if (estado.dia === d) return;
     Object.assign(estado, { dia: d, hoy: 0, web: estado.webHoy ?? TOPE_WEB }); delete estado.webHoy;
-    const s = weekKey(); for (const k of Object.keys(estado.pagos)) if (/@\d{4}-/.test(k) && !k.endsWith(`@${d}`) && !k.endsWith(`@${s}`)) delete estado.pagos[k];
+    const s = weekKey(); for (const que of [estado.pagos, estado.dados]) for (const k of Object.keys(que)) if (/@\d{4}-/.test(k) && !k.endsWith(`@${d}`) && !k.endsWith(`@${s}`)) delete que[k];
   }
   const mueve = (n, por) => { if (n) { estado.saldo += n; movimientos.push({ n, por }); } return Math.abs(n); };
   return {
@@ -47,7 +65,7 @@ export function crearCaja(ctx, estado) {
     paga(n, por) {
       dia();
       if (!(n > 0) || estado.profe) return 0;
-      let m = motivo(ctx, por), cuanto = n;
+      let m = motivo(ctx, por), cuanto = por.startsWith('event:') ? Math.min(n, FICHAS_MAX) : n;
       if (seca && !m) return 0;
       if (m && estado.pagos[m.clave] && !(m.alAño && numeroDeDia() - estado.pagos[m.clave] > OTRO_AÑO)) { if (!por.startsWith('jefe:')) return 0; m = null; cuanto = Math.min(n, 6); }      // un jefe otra vez, tras empezar de cero: como una victoria de siempre
       if (m) estado.pagos[m.clave] = numeroDeDia();
@@ -63,13 +81,25 @@ export function crearCaja(ctx, estado) {
     cobra(n, por) { if (estado.profe) return true; if (estado.saldo < n) return false; mueve(-n, por); return true; },
     /** Aciertos que se pagan de los que dice una práctica o un reto. */
     acertadas(n) { const k = Math.min(Math.max(0, Math.floor(Number(n) || 0)), estado.bien ?? 0); estado.bien = 0; return k; },
-    abre() { seca = false; movimientos.length = 0; },
-    /** ¿Puede ser de verdad esta batalla? Entre dos pagadas pasa un rato, y los aciertos son los que se han contestado. */
+    abre() { seca = repetida = false; movimientos.length = 0; enEsta.clear(); },
+    /** ¿Se da este premio, con sus cofres y sus cartas? Lo apunta: la segunda vez, no. */
+    da(source) {
+      dia();
+      const c = cupo(ctx, source);
+      if (!c) return !seca && !repetida;
+      if (enEsta.has(c.clave)) return true;      // el mismo premio, por partes
+      const [cuando, veces] = estado.dados[c.clave] ?? [0, 0], van = c.alAño && numeroDeDia() - cuando > OTRO_AÑO ? 0 : veces;
+      if (van >= c.veces) { repetida = true; return false; }
+      enEsta.add(c.clave); estado.dados[c.clave] = [numeroDeDia(), van + 1];
+      return true;
+    },
+    deCero() { estado.dados = {}; },
+    /** ¿Puede ser de verdad esta batalla? Entre dos pagadas pasa un rato, y los aciertos son los que se han contestado. → la batalla que cuenta: ganada justo después de otra, un empate sin premio */
     batalla(summary) {
       const t = Date.now(), vale = t - (estado.ultima ?? 0) >= ENTRE_BATALLAS, bien = Math.min(Math.max(0, Math.floor(Number(summary.mathCorrect) || 0)), estado.bien ?? 0);
       if (vale) estado.ultima = t;
       estado.bien = 0; seca = !vale;
-      return bien;
+      return { ...summary, mathCorrect: bien, ...(seca && summary.result === 'win' && { result: 'draw' }) };
     },
   };
 }

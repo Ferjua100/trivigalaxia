@@ -1,4 +1,4 @@
-// Multiplication Royale en la cuenta (docs/ROYALE.md §4): guardar, traer, dos ordenadores, topes, lo que pone el profe, y que se va y se descarga con la cuenta.
+// Operation Royale en la cuenta (docs/ROYALE.md §4): guardar, traer, dos ordenadores, topes, lo que pone el profe, y que se va y se descarga con la cuenta.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
@@ -12,7 +12,7 @@ import { W1, W2, completa, manda, partida } from '../royale-kit.js';
 const abre = async (t) => { const srv = await startTestServer(); t.after(() => srv.close()); return srv; };
 const trae = async (client) => { const { rev, save, clase } = (await client.get('/api/royale/save')).body; return { rev, save, clase }; }, NADA = { rev: 0, save: null, clase: null };
 /** De lo guardado, lo que manda el ordenador: lo demás lo pone el servidor (royale-monedas.test.js). */
-const suyas = ({ wallet, cards, chests, pendingChests, shop, trophies, towerTroops, cosmetics, profile, ...resto }) => ({ ...resto, nombre: profile.name });
+const suyas = ({ wallet, cards, chests, pendingChests, shop, trophies, towerTroops, cosmetics, arenas, touchdown, stats: { highestTrophies, ...stats }, profile, ...resto }) => ({ ...resto, stats, nombre: profile.name });
 const marca = (save) => save.stats.marca;
 
 test('cada cuenta, la suya: se guarda, vuelve igual y sin sesión no hay nada', async (t) => {

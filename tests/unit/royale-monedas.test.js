@@ -1,4 +1,4 @@
-// Las monedas de Multiplication Royale (docs/ROYALE.md §6): del oro y las gemas del original a las de la cuenta, cuánto se paga de cada cosa, y que no queda ni un oro ni una gema que sean dinero.
+// Las monedas de Operation Royale (docs/ROYALE.md §6): del oro y las gemas del original a las de la cuenta, cuánto se paga de cada cosa, y que no queda ni un oro ni una gema que sean dinero.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ const recorre = (x, hace, camino = []) => { if (x && typeof x === 'object') for 
 const AHORA = Date.UTC(2027, 0, 11, 9);
 
 test('el contenido que viaja es el original con sus precios y premios en monedas, sin una sola gema', () => {
-  const sale = aMonedas(archivos); for (const f of Object.keys(sale)) if (viaja[f]) assert.deepEqual(viaja[f], sale[f], f);
+  const sale = aMonedas(archivos); assert.doesNotMatch(JSON.stringify(viaja), /Multiplication Royale/); for (const f of Object.keys(sale)) if (viaja[f]) assert.deepEqual(viaja[f], sale[f], f);
   recorre(viaja, (k, v, camino) => { assert.doesNotMatch(k, /^(gems|retryGems|gemsIfNoChest|gemsMult)$/, camino.join('.')); if (/^(gold|upgradeGold)$/.test(k) && camino.at(-1) !== 'chestPool') for (const n of [v].flat()) assert.ok(Number.isInteger(n) && n >= 0, `${camino.join('.')}: ${n}`); });
   const t = viaja['rewards.json'].tables; assert.deepEqual([t.battle_win.gold, t.battle_draw.gold, t.battle_lose.gold], [6, 4, 2]);
   const precio = (id) => viaja['shop.json'].fixedOffers.find((o) => o.id === id)?.price.gold; assert.deepEqual([precio('chest_gold_gems'), precio('chest_magic_gems'), precio('gems_gold_s')], [90, 180, undefined]);
@@ -48,7 +48,7 @@ test('lo del día, una vez al día; un jefe otra vez, como una victoria; lo de u
 test('pagar: el precio justo sí y una de menos no; un profe ni gana ni gasta; una batalla pegada a otra no paga ni inventa aciertos', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: AHORA }); const { c, estado } = caja(); assert.equal(c.cobra(101, 'x'), false); assert.equal(c.cobra(100, 'x'), true); assert.equal(estado.saldo, 0);
   const p = caja({ profe: true }); assert.equal(p.c.paga(50, 'battle:classic'), 0); assert.equal(p.c.cobra(9999, 'x'), true); assert.equal(p.estado.saldo, 100);
-  const b = caja({ bien: 3 }); b.c.abre(); assert.equal(b.c.batalla({ mathCorrect: 10 }), 3); assert.equal(b.c.paga(6, 'battle:classic'), 6); b.c.abre(); assert.equal(b.c.batalla({ mathCorrect: 10 }), 0); assert.equal(b.c.paga(6, 'battle:classic'), 0);
+  const b = caja({ bien: 3 }); b.c.abre(); assert.equal(b.c.batalla({ mathCorrect: 10 }).mathCorrect, 3); assert.equal(b.c.paga(6, 'battle:classic'), 6); b.c.abre(); assert.deepEqual(b.c.batalla({ mathCorrect: 10, result: 'win' }), { mathCorrect: 0, result: 'draw' }); assert.equal(b.c.paga(6, 'battle:classic'), 0);
 });
 
 test('el motor: con la misma partida, hora y dado sale lo mismo; con otro dado, otro cofre; y no toca la hora ni el azar de nadie', () => {

@@ -1,4 +1,4 @@
-// Partidas de Multiplication Royale con la forma de las de verdad, para las pruebas.
+// Partidas de Operation Royale con la forma de las de verdad, para las pruebas.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { PARTIDA, SECCIONES } from '../shared/royale/contrato.js';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Trae Multiplication Royale de su propio repositorio: SOLO lo que se usa al jugar (docs/ROYALE.md §2). El original no se toca.
+// Trae Operation Royale de su propio repositorio: SOLO lo que se usa al jugar (docs/ROYALE.md §2). El original no se toca.
 //
 //   ROYALE_ORIGEN=/ruta/al/juego npm run royale:traer       copia, pone los parches y apunta las huellas
 //   … -- --comprobar                                       no escribe: sale con error si algo no corresponde
@@ -35,7 +35,7 @@ if (process.argv.includes('--parches')) {
     mkdirSync(dirname(join(CARPETA, f)), { recursive: true }); n++;
     writeFileSync(join(CARPETA, `${f}.diff`), r.stdout.split('\n').slice(2).join('\n'));
   }
-  console.log(`Multiplication Royale: ${n} archivos con parche`);
+  console.log(`Operation Royale: ${n} archivos con parche`);
   process.exit();
 }
 
@@ -52,4 +52,4 @@ else {
   for (const f of sobran) rmSync(join(RAIZ, f));
   for (const f of distintos) { mkdirSync(dirname(join(RAIZ, f)), { recursive: true }); writeFileSync(join(RAIZ, f), salen.get(f)); }
 }
-console.log(`Multiplication Royale: ${COMPROBAR ? 'corresponde' : `${distintos.length} archivos escritos, ${sobran.length} quitados`} · ${salen.size - 1} archivos, ${PARCHES.length} con parche, ${Object.keys(SUSTITUIDOS).length} sustituidos, ${Object.keys(QUITADOS).length} quitados`);
+console.log(`Operation Royale: ${COMPROBAR ? 'corresponde' : `${distintos.length} archivos escritos, ${sobran.length} quitados`} · ${salen.size - 1} archivos, ${PARCHES.length} con parche, ${Object.keys(SUSTITUIDOS).length} sustituidos, ${Object.keys(QUITADOS).length} quitados`);

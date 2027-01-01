@@ -6,6 +6,8 @@
 //
 // Puro: no toca lo que recibe.
 
+import { ROYALE_NAME } from '../../shared/royale/contrato.js';
+
 const n = (x) => Number(x) || 0, entero = (x) => (x > 0 ? Math.max(1, Math.round(x)) : 0);
 /** Suma oro y gemas con sus cambios; si alguno es una lista, extremo a extremo (o nivel a nivel). */
 function junta(oro, gemas, porOro, porGema) {
@@ -48,6 +50,7 @@ const ERA_UN_CAMBIO = (o) => o.kind === 'gold' && o.price && !('tokens' in o.pri
 
 /** Los textos que nombran ese dinero. Los que llevan oro o gemas de nombre o de adorno (Cofre de oro, liga Oro, Lluvia de Gemas…) se quedan. Cada uno tiene que salir: si no sale, el original ha cambiado. */
 const TEXTOS = {
+  'cosmetics_titles.json': [['Multiplication Royale', ROYALE_NAME]],      // el juego aquí se llama de otra manera
   'manifest.json': [['tienda por gemas', 'tienda']],
   'shop.json': [],
   'rewards.json': [['Un cofre brillante con más cartas y algo de oro.', 'Un cofre brillante con más cartas y algunas monedas.'], ['¡Mucho oro y una buena pila de cartas!', '¡Muchas monedas y una buena pila de cartas!']],

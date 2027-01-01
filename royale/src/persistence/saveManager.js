@@ -134,7 +134,7 @@ export function createSaveManager(adapter, content, { slotKey = GUEST_SLOT } = {
       if (tag !== 'MR1' || !b64) throw new Error('Código de partida no válido');
       if (hashString(b64).toString(36) !== sum) throw new Error('El código está incompleto o dañado');
       const obj = JSON.parse(decodeURIComponent(escape(atob(b64))));
-      if (obj.app !== 'multiplication-royale' || !obj.save) throw new Error('El código no es de Multiplication Royale');
+      if (obj.app !== 'multiplication-royale' || !obj.save) throw new Error('El código no es de este juego');
       return deepMerge(createDefaultSave(content), migrate(deepClone(obj.save), content));
     },
   };

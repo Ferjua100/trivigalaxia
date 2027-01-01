@@ -1,4 +1,4 @@
-// El paquete juntado de Multiplication Royale (docs/ROYALE.md §2 y §5): corresponde a sus fuentes, pesa lo que tiene que pesar y no necesita nada que la CSP no deje.
+// El paquete juntado de Operation Royale (docs/ROYALE.md §2 y §5): corresponde a sus fuentes, pesa lo que tiene que pesar y no necesita nada que la CSP no deje.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

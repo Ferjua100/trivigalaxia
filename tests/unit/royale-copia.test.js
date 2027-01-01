@@ -1,4 +1,4 @@
-// Multiplication Royale es el juego de origen con lo apuntado en tools/royale/parches.mjs y nada más (docs/ROYALE.md §2): quitados los parches, cada archivo es byte a byte el original.
+// Operation Royale es el juego de origen con lo apuntado en tools/royale/parches.mjs y nada más (docs/ROYALE.md §2): quitados los parches, cada archivo es byte a byte el original.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -88,4 +88,14 @@ test('la partida: la versión es la del juego, la más llena cabe con holgura y 
 test('lo que un profe pone para su clase', () => {
   assert.equal(problemaDeClase({ settings: { chestTimers: 'fast' }, math: { difficulty: 'hard' } }), null);
   for (const mala of [null, [], { settings: {} }, { settings: {}, math: {}, wallet: { gold: 9 } }, { settings: {}, math: { x: 'x'.repeat(201) } }, { settings: {}, math: { x: Array(4001).fill(1) } }]) assert.equal(typeof problemaDeClase(mala), 'string');
+});
+
+test('el nombre de antes no se ve en ningún sitio: ni en la web, ni en el juego juntado, ni en lo que contesta el servidor', () => {
+  const ROOT = fileURLToPath(new URL('../../', import.meta.url)), quedan = [];
+  for (const d of ['public', 'shared', 'server', 'docs']) for (const f of readdirSync(join(ROOT, d), { recursive: true })) {
+    if (!/\.(js|mjs|json|css|html|md|svg|webmanifest|txt)$/.test(f)) continue;
+    const texto = readFileSync(join(ROOT, d, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (/multiplication\W{0,12}royale|torres de la galaxia/i.test(texto.replace(/<[^>]+>/g, ' ').replaceAll('multiplication-royale', '')) && `${d}/${f}` !== 'docs/ROYALE.md') quedan.push(`${d}/${f}`);
+  }
+  assert.deepEqual(quedan, []);
 });

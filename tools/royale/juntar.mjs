@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Junta Multiplication Royale en tres archivos ya comprimidos: public/royale/{royale.js, royale.css, contenido.json} y sus .br (docs/ROYALE.md §2 y §5).
+// Junta Operation Royale en tres archivos ya comprimidos: public/royale/{royale.js, royale.css, contenido.json} y sus .br (docs/ROYALE.md §2 y §5).
 //
 //   npm run royale:juntar                      los hace, y al lado hecho.json con las huellas de todo lo que ha entrado y salido
 //   npm run royale:juntar -- --comprobar       no escribe: sale con error si lo que hay no es lo que saldría

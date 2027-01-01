@@ -200,7 +200,7 @@ export function createTouchdown(ctx) {
    */
   function finishMatch(summary = {}) {
     if (!td()) return null;
-    ctx.caja.batalla(summary);   // [web]
+    summary = ctx.caja.batalla(summary);   // [web]
     if (summary?.key && lastGranted?.key === summary.key) return lastGranted;   // llamada repetida: mismo resumen
     const before = state();
     const key = summary?.key || before.pendingMatch?.key || null;

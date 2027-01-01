@@ -1,6 +1,6 @@
-# Multiplication Royale · contrato
+# Operation Royale · contrato
 
-Un juego del dueño de MultiGalaxia, anterior a la web: cartas, torres y tablas de multiplicar. Está **entero y tal cual**: su menú, su tutorial, sus modos, sus 163 cartas, sus 20 campos, sus jefes, su música y sus textos. No se rediseña ni se recorta. Lo que cambia es lo que le hace falta para vivir en la web, en `royale/casa/`, y unos parches pequeños y apuntados (§2).
+Un juego del dueño de MultiGalaxia, anterior a la web: cartas, torres y tablas de multiplicar. Está **entero y tal cual**: su menú, su tutorial, sus modos, sus 163 cartas, sus 20 campos, sus jefes, su música y sus textos. No se rediseña ni se recorta. El original se llama «Multiplication Royale»; aquí, por decisión del dueño, **Operation Royale**: el nombre está en `shared/royale/contrato.js` y nada más (por dentro, carpetas, claves e identificadores siguen igual). Lo que cambia es lo que le hace falta para vivir en la web, en `royale/casa/`, y unos parches pequeños y apuntados (§2).
 
 Está en el sitio del mapa donde estuvo «Torres de la Galaxia», y conserva su **identificador interno, `torres`**: el interruptor del profe, los favoritos, el último juego, la ruta `#/torres` y el aviso de `GET /api/me`. Así nadie pierde lo que tuviera puesto. Los archivos se llaman `royale`.
 
@@ -42,6 +42,8 @@ Lo que se nota al jugar:
 - La Zona del profesor se abre con cuenta de profe, sin PIN. Un alumno ve un candado.
 - Online y Clan dicen «¡Muy pronto!» en su propia pantalla (§7).
 
+- Se llega también desde la tienda común (`#/tienda?juego=torres` → `#/torres?abrir=tienda`): empieza en su tienda, con un botón «Otras tiendas» para volver. Con el tutorial sin acabar, primero el tutorial.
+
 El combate, las operaciones, las cartas, los trofeos, las misiones, los logros, el contenido y los estilos no llevan ni una línea cambiada: lo mira `tests/unit/royale-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
 
 **Para cambiar algo del juego**, en este orden:
@@ -68,7 +70,8 @@ El juego escribe en lo que cree que es `localStorage` (`almacen.js`). Solo sale 
 
 `GET /api/royale/save` → `{ rev, save, clase, cuenta }` · `PUT /api/royale/save?user=&rev=&writer=&seq=` con el JSON comprimido: la partida y lo hecho desde la última vez (§6). Tabla `royale_saves`, una fila por cuenta. Se agrupa y se manda cada 15 s, al acabar un combate y al salir.
 
-- **Dos ordenadores**: el que escribe partiendo de una partida vieja recibe 409, y su pantalla dice «Has seguido en otro ordenador» con un botón para cargar la buena. No se abre solo.
+- **Dos ordenadores**: el que escribe partiendo de una partida vieja recibe 409, y su pantalla dice «Has seguido en otro ordenador» con un botón para cargar la buena. No se abre solo. Lo hecho sin red en el que llega tarde no cuenta, y el aviso lo dice.
+- **Lo pendiente, primero**: si al abrir no llega lo que se quedó sin mandar, el juego no se abre («No hay conexión · Probar otra vez»). Abrir la partida vieja sería perderlo. Vale también para Multiplica Birds. Si el servidor se rompe (500) tres veces con lo mismo, se deja.
 - **Topes**: 600 KB en claro y 200 KB comprimida; con las órdenes que viajan con ella, 1,2 MB y 350 KB. Una partida con todo conseguido y las listas llenas ocupa menos de la mitad (`completa()`, en `tests/royale-kit.js`); al acabar el tutorial, 10 KB.
 - `PARTIDA.version` es `CURRENT_SCHEMA` del juego. Una prueba mira que coincidan.
 
@@ -121,7 +124,7 @@ Los eventos que dan más oro dan más monedas: con el Festival de Invierno, el r
 - Todo entra en las **1.500 diarias** de la web. Lo de una sola vez que no cabe **no se pierde**: queda a deber (`debe`) y llega otro día. El juego avisa de las tres cosas, una vez al día.
 - **Gastar no tiene tope.** Solo hace falta tenerlas.
 - Entre dos batallas pagadas pasan 20 s, y los aciertos que se pagan son los contestados.
-- **Un profe** ni gana ni gasta: lo tiene todo abierto.
+- **Un profe** ni gana ni gasta: compra lo que quiera sin pagar. Las cartas, las arenas y el tutorial los empieza como cualquiera.
 
 ### Quién manda: las órdenes
 
@@ -137,7 +140,7 @@ El juego hace cada cosa al momento, como el original, y la apunta como una **ord
 | `server/services/royale/ordenes.js` | Repite las órdenes, mueve las monedas de la cuenta y apunta las operaciones, todo en la transacción que guarda la partida |
 | `696_royale_monedas.js` | Tabla `royale_cuentas`: semilla, última orden hecha y lo pagado |
 
-**Son del servidor**: las cartas y sus niveles, los cofres, la tienda, los trofeos, las tropas de torre, los adornos que se tienen y el nivel. Lo demás (mazos, ajustes, estadísticas, cuánto llevan las misiones) lo pone el ordenador.
+**Son del servidor** (`DEL_SERVIDOR` y `TROZOS`): las cartas y sus niveles, los cofres, la tienda, los trofeos y su récord, las arenas abiertas, los dos caminos con lo ya cobrado, lo de la Ronda de premio, las ligas y temporadas del Competitivo, las tropas de torre, los adornos que se tienen y el nivel. Lo demás (mazos, ajustes, estadísticas, cuánto llevan las misiones) lo pone el ordenador.
 
 `PUT /api/royale/save` lleva la partida sola o este sobre:
 
@@ -155,7 +158,15 @@ Los movimientos salen en el historial de la cuenta con el motivo `royale`, y las
 
 **El Seguimiento del profe**: cada tabla, división, suma, resta o cálculo mental contestado se corrige en el servidor y se apunta donde las de los Clásicos (`classics.noteCalc`). Los problemas con texto y las series se pagan, pero no se apuntan: no son una operación suelta.
 
-**Lo que no evita**: el servidor no ve la batalla. Quien sepa trucar el programa puede decir que ha ganado o que una misión está hecha, igual que puede mirar qué saldrá en su próximo cofre. Lo frenan los 20 s, los 400 al día y que cada premio único se paga una vez. No puede ponerse monedas, cartas, cofres ni trofeos a mano, ni comprar sin tener para pagarlo.
+**Lo que no evita**: el servidor no ve la batalla. Quien sepa trucar el programa puede decir que ha ganado o que una misión está hecha, igual que puede mirar qué saldrá en su próximo cofre. Lo frena esto:
+
+- Cada premio único (camino, nivel, logro, misión, jefe, paso de un evento) se da **una vez entero**: monedas, cofres, cartas y experiencia (`da()`, en `caja.js`). Los del día, una al día; las ofertas de un evento, hasta agotarlas. Al empezar de cero vuelven a darse las cosas, que se han perdido todas, pero no las monedas.
+- Entre dos victorias pasan 20 s: una pegada a otra cuenta como empate y no da trofeos, experiencia ni cofres.
+- Una orden no puede ser de antes de abrir el juego por primera vez, ni de hace más de 7 días, ni ir más de 1 minuto por delante.
+- Los cofres sin espera los pone el profe de su clase: lo que diga la partida no cuenta.
+- 400 monedas al día por lo que se repite.
+
+No puede ponerse monedas, cartas, cofres ni trofeos a mano, ni comprar sin tener para pagarlo.
 
 **Para añadir algo que mueva monedas, cartas, cofres o trofeos**: que sea una orden, en `METODOS` o `sueltas()`. Lo que se haga por fuera, el servidor lo deshace en el siguiente guardado. Dentro de una orden no valen `Math.random` ni `performance.now`: solo la hora y los dados de `hora-y-azar.js`.
 

@@ -14,6 +14,6 @@ export async function bootAccount({ adapter, content, saveManagerFactory }) {
 }
 /** ctx.account con lo justo: el juego pregunta por su estado ('signed' | 'guest' en origen) y por dónde empezar. */
 export function installAccount(ctx) {
-  ctx.account = { state: 'web', takeStart: () => null };
+  ctx.account = { state: 'web', takeStart: () => (puente.abrir === 'tienda' && ctx.tutorial.isDone() ? { id: 'shop', params: {} } : null) };
   engancha(ctx);
 }

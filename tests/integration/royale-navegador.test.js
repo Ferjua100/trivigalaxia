@@ -1,4 +1,4 @@
-// Multiplication Royale en un navegador de verdad, a la medida del portátil del cole (docs/ROYALE.md §3 a §5): se abre, se juega sin arrastrar, se guarda y se sale.
+// Operation Royale en un navegador de verdad, a la medida del portátil del cole (docs/ROYALE.md §3 a §5): se abre, se juega sin arrastrar, se guarda y se sale.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addStudent, newClass } from '../deberes-kit.js';
@@ -55,7 +55,7 @@ test('la primera vez: su menú y su tutorial, sin pedir nada fuera; cada pantall
   }
   await va(f, 'home'); await f.locator('[aria-label="Volver al mapa de juegos"]').click(); await page.waitForSelector('[data-id=torres]');
   assert.equal(await page.locator('.royale__marco').count(), 0); await hasta(() => guardada(srv, ana)?.flags.tutorialDone, 'no se ha guardado');
-  assert.match(await page.locator('#app').innerText(), /Seguir jugando\s+Multiplication Royale/, 'el mapa sabe que es lo último');
+  assert.match(await page.locator('#app').innerText(), /Seguir jugando\s+Operation Royale/, 'el mapa sabe que es lo último');
   await page.locator('[data-id=torres] :is(a, button)').first().click(); f = await juego(page); assert.equal(await f.evaluate(() => window.__MR.tutorial.isDone()), true, 'sigue donde estaba');
   assert.deepEqual([...new Set(page.red.map(([h]) => h))], ['127.0.0.1']); assert.deepEqual([page.quejas, page.fallos], [[], []]);
 });
@@ -102,4 +102,16 @@ test('el profe: su zona se abre sin PIN y llega a su clase; y con el juego apaga
   await va(f, 'home'); await page.waitForSelector('.royale__marco', { state: 'detached' }); assert.match(page.url(), /#\/juegos$/);
   await page.goto(`${srv.url}/?otra#/torres`); await page.waitForTimeout(1500); assert.equal(await page.locator('.royale__marco').count(), 0);
   assert.deepEqual([...page.fallos, ...suya.fallos], []);
+});
+
+test('la tienda de la web lleva a la del juego y se vuelve; con el juego apagado no sale', LARGA, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const eva = await srv.registerUser(), page = await entra(t, srv, eva, { saltado: true }); if (!page) return;
+  const aTienda = async () => { await page.goto(`${srv.url}/?otra#/tienda`); await page.locator('[data-juego=torres]').click(); await page.locator('a', { hasText: 'Entrar en su tienda' }).click(); return juego(page); };
+  let f = await aTienda(); await hasta(async () => await en(f) === 'shop', 'su tienda'); const volver = page.locator('[data-act=tienda]'); assert.ok(await volver.isVisible());
+  await va(f, 'home'); await hasta(async () => !await volver.isVisible(), 'solo en la tienda'); await va(f, 'shop'); await volver.click();
+  await page.locator('[data-juego=torres][aria-selected=true]').waitFor(); assert.match(page.url(), /#\/tienda\?juego=torres$/); assert.equal(await page.locator('.royale__marco').count(), 0);
+  f = await aTienda(); await hasta(async () => await en(f) === 'shop', 'otra vez'); await page.goBack(); await page.locator('[data-juego=torres]').waitFor();      // y con el «Atrás» del navegador
+  srv.services.control.update(null, { modes: { torres: false } }); await page.goto(`${srv.url}/?mas#/tienda?juego=torres`); await page.locator('[data-juego=trivia]').waitFor(); assert.equal(await page.locator('[data-juego=torres]').count(), 0);
+  assert.deepEqual([page.quejas, page.fallos], [[], []]);
 });

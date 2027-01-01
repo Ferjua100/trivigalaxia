@@ -47,7 +47,7 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 - `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador. `inside`: cuál de los que lleva
   dentro (`parts` en `MENU_GAMES`): `chess`, `cards` o `draw`; `null` si no se sabe o no lleva ninguno.
 - `fresh`: juegos que llegaron a este servidor después de estrenar el mapa y en los que esta cuenta no ha entrado. A los 60 días (`MENU.freshDays`) se
-  quita para todos. TriviGalaxia, Crucigramas y Clásicos nunca son nuevos; Multiplication Royale y Multiplica Birds, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
+  quita para todos. TriviGalaxia, Crucigramas y Clásicos nunca son nuevos; Operation Royale y Multiplica Birds, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
 - `featured`: lo que está en vigor en sus clases, lo último que se puso primero. A quien da clase le vienen sus propias clases.
 - Puede faltar `gamesMenu` (servidor anterior) o valer `null` (fallo suelto): vale como «nada». Las funciones de abajo ya lo admiten.
 

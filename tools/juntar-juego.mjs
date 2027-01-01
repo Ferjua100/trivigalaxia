@@ -1,4 +1,4 @@
-// Lo común al juntar un juego copiado (Multiplica Birds, Multiplication Royale): esbuild, los .br, hecho.json con las huellas y --comprobar.
+// Lo común al juntar un juego copiado (Multiplica Birds, Operation Royale): esbuild, los .br, hecho.json con las huellas y --comprobar.
 // Sale igual en todas partes: sin fechas, sin rutas de quien lo hace y con el brotli de Node.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';

@@ -333,7 +333,7 @@
   "shared/birds/niveles.js": "595f86e7d15ffda8e06a66fc6f9c01a133cb4376edd77280148d783e51040c76",
   "shared/birds/progreso.js": "ca92a3cdec368c37c42a52065b8b8f6f54ad17d5dfb2f56c8f99c0b21395ad04",
   "shared/cofres-de-juego.js": "7b54256d413cac4c73fd832f5be7bdee2c1812f8596d4a767cd4d502b89203eb",
-  "shared/partida-guardada.js": "0ef26fd9fdf5b7499b47536e9b371654b7d9d0509dd3c255a5cca8b641ca570a"
+  "shared/partida-guardada.js": "2f2258ab3ad0817e23d899ff8f323cc1adb1f75d2d5e8d3dcba4d53db6aca30b"
  },
  "salidas": {
   "birds.css": "af1598f92e8331c8f41efc38ad8358d1f4c69475ef7780d5851ea86735e476c8",

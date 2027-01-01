@@ -1,13 +1,14 @@
-// Multiplication Royale en la web · EL PUENTE: lo que la página (public/js/views/royale.js) le da al juego y lo que el juego le cuenta (docs/ROYALE.md §3).
+// Operation Royale en la web · EL PUENTE: lo que la página (public/js/views/royale.js) le da al juego y lo que el juego le cuenta (docs/ROYALE.md §3).
 //
 // La página lo deja puesto en el marco antes de que arranque nada: `marco.puente`. Sin él (una prueba suelta) el juego funciona y no guarda.
 //   contrato · nombre · profe (true si la cuenta es de profe) · partida (texto o null) · volumen { efectos, musica }, de 0 a 1 · version
 //   clase                lo que ha puesto su profe en la Zona del profesor, o null · ponClase(ajustes)   lo que pone un profe, para sus clases
+//   abrir                'tienda': quien llega desde la tienda de la web empieza en la del juego (con el tutorial hecho) · null: en el inicio
 //   cuenta               las monedas de la cuenta y por qué orden va: { ahora, semilla, hechas, mates, estado } (docs/ROYALE.md §6). null: una prueba suelta
 //   guardar(texto)       cada vez que el juego guarda: { save, ordenes, mates }; la página lo agrupa y lo manda · enviar()   ya, sin esperar
 //   listo(mando)         ya se puede mandar: { pausar(si), volumen(v), atras(), dejar() }
 //   escena(id)           ha cambiado de pantalla · mapa()   volver al mapa de juegos · recargar()   abrir otra vez la partida · fallo(error)   no ha podido arrancar
 //   pruebas              true solo en las pruebas automáticas: deja los ganchos del juego en window.__MR*. Publicado, nunca
-const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
+const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, abrir: null, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
 export const puente = globalThis.frameElement?.puente ?? suelto;
 export const volumen = { ...puente.volumen };

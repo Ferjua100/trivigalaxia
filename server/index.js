@@ -33,7 +33,7 @@ export function cacheControlFor(filePath, isProduction) {
   if (isProduction && /\/(?:(?:img|snd)\/q\/|maps\/[0-9a-f]{12}\.json$)/.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
-  // Los dibujos y la música de Multiplica Birds y de Multiplication Royale: si algo cambia, cambia su carpeta (v1, v2…), así que tampoco hace falta
+  // Los dibujos y la música de Multiplica Birds y de Operation Royale: si algo cambia, cambia su carpeta (v1, v2…), así que tampoco hace falta
   // volver a preguntar (docs/BIRDS.md §5, docs/ROYALE.md §5).
   if (FONT_EXTENSIONS.has(ext) || /\/(birds|royale)\/v\d+\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=2592000';
   return 'public, max-age=86400';
@@ -149,7 +149,7 @@ function indexPage(config) {
 }
 
 /**
- * Los paquetes juntados de Multiplica Birds (docs/BIRDS.md §5) y de Multiplication Royale (docs/ROYALE.md §5) ya vienen comprimidos: junto a cada archivo está su `.br`. Se manda ese a quien lo
+ * Los paquetes juntados de Multiplica Birds (docs/BIRDS.md §5) y de Operation Royale (docs/ROYALE.md §5) ya vienen comprimidos: junto a cada archivo está su `.br`. Se manda ese a quien lo
  * entiende, y así una clase entera entrando a la vez no hace comprimir lo mismo 19 veces. A quien no, el de siempre, comprimido al vuelo.
  */
 function mountPacked(app, config) {

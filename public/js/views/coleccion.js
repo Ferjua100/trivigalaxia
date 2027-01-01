@@ -1,7 +1,7 @@
 // TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title|emotes, ?juego=birds|torres y ?articulo=<id>)
 //
 //   ScreenHeader
-//   FilaJuegos          para todo · Multiplica Birds (coleccion/birds.js) · Multiplication Royale, que solo lleva a sus cartas
+//   FilaJuegos          para todo · Multiplica Birds (coleccion/birds.js) · Operation Royale, que solo lleva a sus cartas
 //   «Así te ven»        tarjeta de jugador en vivo (avatar + marco + título) y el tema · total de la colección
 //                       cuando pruebas algo distinto de lo que llevas: «Equipar» / «Deshacer»
 //   Tabs por tipo       contador (6/28) · filtro por rareza · «Los tienes» y «Te faltan» (en silueta, con cómo conseguirlos)

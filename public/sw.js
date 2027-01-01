@@ -38,7 +38,7 @@ self.addEventListener('message', (event) => {
   if (event.data === 'clearCaches') event.waitUntil(caches.keys().then((ns) => Promise.all(ns.map((n) => caches.delete(n)))));
 });
 
-/** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas, y Multiplica Birds y Multiplication Royale enteros. */
+/** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas, y Multiplica Birds y Operation Royale enteros. */
 const isLive = (url) => url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')
   || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(maps|img\/(q|foto)|snd\/(q|audio)|birds|royale)\//.test(url.pathname);
 

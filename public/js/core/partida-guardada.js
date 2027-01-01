@@ -15,7 +15,7 @@
 import { api } from './api.js';
 import { saving } from './session.js';
 
-const ESPERA_MS = 15_000, PREPARA_MS = 1500, TANDAS = 20, REINTENTO_MS = [5000, 15_000, 30_000, 60_000], KEEPALIVE = 60_000;
+const ESPERA_MS = 15_000, PREPARA_MS = 1500, TANDAS = 20, MALAS = 3, REINTENTO_MS = [5000, 15_000, 30_000, 60_000], KEEPALIVE = 60_000;
 
 const alAzar = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function comprimir(texto) {
@@ -25,6 +25,7 @@ async function comprimir(texto) {
 }
 const TIPO = { 'Content-Type': 'application/octet-stream' };
 /** `quedan: true` en la respuesta: el servidor ha hecho una parte de lo que iba con la partida, y hay que mandar lo mismo otra vez. TANDAS: por si acaso, un final. */
+/** MALAS: si el servidor se rompe siempre con lo mismo, a la tercera se deja: peor sería no poder entrar nunca más. */
 /** Con estos no sirve de nada insistir: el servidor lo ha entendido y no lo quiere. Un 404 no: es un servidor de antes de que existiera el juego, y se espera. */
 const definitivo = (e) => [400, 409, 413].includes(e?.status);
 
@@ -38,14 +39,16 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
   const direccion = ({ uid, rev, writer, seq }) => `/api${ruta}?user=${uid}&rev=${rev}&writer=${writer}&seq=${seq}`;
   const mandar = async (p, zip) => (await api.request('PUT', direccion(p), { body: new Blob([zip ?? await comprimir(p.texto)], { type: TIPO['Content-Type'] }), headers: TIPO, timeout: 20_000, silent429: true }));
 
-  /** Lo que se quedó sin mandar de esta cuenta. true: ya no queda nada pendiente. */
+  /** Lo que se quedó sin mandar de esta cuenta. Si no llega, falla: abrir la del servidor sin eso sería perderlo, porque lo siguiente que se guarde ocupa su sitio. */
   async function ponerAlDia(uid) {
     soloDe(uid);
     const p = leer();
-    if (!p) return true;
-    try { for (let i = 0; i < TANDAS; i++) { const r = await mandar(p); if (!r.quedan) break; p.rev = r.rev; p.seq++; apuntar(p); } } catch (e) { if (!definitivo(e)) return false; }      // 409: hay otra más nueva, y manda esa
+    if (!p) return;
+    try { for (let i = 0; i < TANDAS; i++) { const r = await mandar(p); if (!r.quedan) break; p.rev = r.rev; p.seq++; apuntar(p); } } catch (e) {
+      if (e?.status === 500 && (p.malas = (p.malas ?? 0) + 1) < MALAS) apuntar(p);
+      if (!definitivo(e) && !(p.malas >= MALAS)) throw e;      // 409: hay otra más nueva, y manda esa
+    }
     olvidar();
-    return true;
   }
 
   let abierta = null;

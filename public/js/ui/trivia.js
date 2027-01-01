@@ -366,7 +366,7 @@ export function QuestionCard(o = {}) {
     else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', report ? h('div.qcard__explain-head', h('b', t), report) : h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', report ? h('div.qcard__explain-head', h('b', t), report) : h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', say.includes('«') ? say : `«${say}»`)) : null));
     el.closeZoom();
     showCredits(pic);
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño

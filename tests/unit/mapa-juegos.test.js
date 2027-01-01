@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import Database from 'better-sqlite3';
 import { CONTROL } from '../../shared/constants.js';
-import { featuredNow, halfDoneOf, keepPlaying, MENU, MENU_GAMES, MENU_TAGS, menuFilters, menuMatches, menuSearchOn } from '../../shared/games-menu.js';
+import { featuredNow, halfDoneOf, keepPlaying, MENU, MENU_GAMES, MENU_TAGS, menuFilters, menuMatches, menuSearchOn, partOfPath } from '../../shared/games-menu.js';
+import { CLASSIC_GAMES } from '../../shared/clasicos/online.js';
 import { loadMigrations, runMigrations } from '../../server/db/migrate.js';
 
 registerHooks({ resolve: (name, context, next) => next(/^\/(shared|js)\//.test(name) ? new URL(`../..${name.startsWith('/js/') ? '/public' : ''}${name}`, import.meta.url).href : name, context) });
 const { GAMES } = await import('../../public/js/core/games.js');
+const { ROUTES } = await import('../../public/js/core/routes.js');
+const { playedAt } = await import('../../public/js/core/visits.js');
 
 const silent = { info() {}, warn() {}, error() {} };
 
@@ -34,7 +37,7 @@ test('la lupa encuentra también dentro, sin tildes ni mayúsculas y desde el pr
   for (const asked of ['jedrez', 'planeta', 'zzz']) assert.equal(menuMatches('classics', 'Clásicos', asked), false, asked);
 });
 
-test('«Seguir jugando»: lo que corre prisa primero, el crucigrama solo si está encendido y, sin nada a medias, el último', () => {
+test('«Seguir jugando»: lo que está en marcha con otros y, si no, el último juego; lo que está a medias en otro no lo tapa', () => {
   const notices = {
     chessTournament: { code: 'AAAAA', phase: 'playing', role: 'player' }, classics: { games: [], table: { code: 'BBBBB', game: 'cards' } }, soloGame: { id: 'g_1', mode: 'classic' },
     gamesMenu: { last: 'crosswords', crossword: { play: 'barrio-01', kind: 'map', rowsDone: 2, rows: 5 }, featured: [] },
@@ -43,11 +46,36 @@ test('«Seguir jugando»: lo que corre prisa primero, el crucigrama solo si est�
   assert.deepEqual(halfDoneOf(notices).map(({ kind }) => kind), ['tournament', 'table', 'solo', 'crossword']);
   assert.deepEqual(halfDoneOf(notices, off).map(({ kind }) => kind), ['tournament', 'table', 'solo'], 'lo empezado se termina; el crucigrama espera');
   assert.deepEqual(halfDoneOf(notices).at(-1), { play: 'barrio-01', kind: 'crossword', puzzle: 'map', rowsDone: 2, rows: 5, gameId: 'crosswords' });
+  const keep = (more, ...rest) => { const { gameId, kind } = keepPlaying({ ...notices, ...more }, ...rest); return [gameId, kind]; }, alone = { chessTournament: null, classics: null };
+  const last = (id) => ({ ...alone, gamesMenu: { ...notices.gamesMenu, last: id } });
+  assert.deepEqual(keep({}), ['classics', 'tournament']);
+  assert.deepEqual(keep({ chessTournament: null }), ['classics', 'table']);
+  assert.deepEqual(keep(last('trivia')), ['trivia', 'solo']);
+  assert.deepEqual(keep(last('crosswords')), ['crosswords', 'crossword'], 'la partida a medias del Trivial no lo tapa');
+  assert.deepEqual(keep(last('torres')), ['torres', 'last'], 'ni la partida ni el crucigrama');
+  assert.deepEqual(keep(last(null)), ['trivia', 'solo'], 'sin último, lo que esté a medias');
+  assert.deepEqual(keep(last(null), undefined, 'torres'), ['torres', 'last'], 'el de este ordenador');
+  assert.deepEqual(keep(last('torres'), (id) => id !== 'torres'), ['trivia', 'solo'], 'el último, apagado');
   const quiet = { chessTournament: null, classics: null, soloGame: null, gamesMenu: { ...notices.gamesMenu, crossword: null } };
-  assert.deepEqual(keepPlaying(quiet), { gameId: 'crosswords', kind: 'last' });
+  assert.deepEqual(keepPlaying(quiet), { gameId: 'crosswords', kind: 'last', inside: null });
   assert.equal(keepPlaying(quiet, off), null, 'el último está apagado');
-  assert.deepEqual(keepPlaying({}, undefined, 'trivia'), { gameId: 'trivia', kind: 'last' }, 'un servidor anterior: lo que recuerda este ordenador');
+  assert.deepEqual(keepPlaying({}, undefined, 'trivia'), { gameId: 'trivia', kind: 'last', inside: null }, 'un servidor anterior: lo que recuerda este ordenador');
   assert.equal(keepPlaying(null), null);
+});
+
+test('los juegos de dentro de Clásicos son los que hay, su dirección existe y se sabe de cuál es cada pantalla', () => {
+  const { parts } = MENU_GAMES.find(({ id }) => id === 'classics'), fixed = (list) => list.map(({ id, slug, name, mode }) => [id, slug, name, mode]).sort();
+  assert.deepEqual(fixed(parts), fixed(Object.values(CLASSIC_GAMES)));
+  for (const { id, path } of parts) { assert.ok(ROUTES.some(([pattern]) => new RegExp(`^${pattern.replace(/:\w+/g, '[^/]+')}$`).test(path)), path); assert.equal(partOfPath('classics', path), id); }
+  for (const [path, id] of [['/clasicos', null], ['/clasicos/mias', null], ['/clasicos/mesa/ABCDE', null], ['/clasicos/cartas/rapida', 'cards'], ['/ajedrez/leccion/3', 'chess'], ['/ajedrez/torneo/ABCDE', 'chess']]) assert.equal(partOfPath('classics', path), id, path);
+  assert.equal(partOfPath('trivia', '/inicio'), null);
+});
+
+test('pasar por una pantalla no es jugar: lo del profe, y el inicio de TriviGalaxia si no se elige en el mapa', () => {
+  for (const path of ['/mis-clases', '/mis-clases/3/dibuja', '/pizarra/deberes/4', '/clase', '/paquetes/7', '/clasificaciones', '/ajedrez/torneo/ABCDE/mandos', '/inicio']) assert.equal(playedAt(path), false, path);
+  for (const path of ['/jugar', '/partida', '/crucigramas', '/clasicos', '/torres', '/ajedrez/torneo/ABCDE', '/un-juego-que-llegue']) assert.equal(playedAt(path), true, path);
+  assert.equal(playedAt('/inicio', { from: 'juegos' }), true);
+  for (const how of [{ from: 'juegos', direction: 'back' }, { from: 'juegos', direction: 'replace' }, { from: 'mis-clases' }]) assert.equal(playedAt('/inicio', how), false);
 });
 
 test('lo del profe: lo último que puso y se puede jugar', () => {

@@ -40,6 +40,7 @@ export default async function juegos(ctx) {
   const { session, store } = ctx;
   const css = Promise.all([homeworkCss(), useCss('/js/art/art.css'), useCss('/css/views/juegos.css')]);
   // recién entrado con la contraseña, los avisos (qué juegos hay, qué queda pendiente) aún no han llegado
+  const asked = !noticesReady() || !store.get('route');        // lo que se sabe es de ahora mismo
   if (!noticesReady()) await session.refresh();
   const ids = () => availableGames().map((game) => game.id);
   // los dibujos no hacen esperar: si llegan enseguida se ve todo de una vez, y si no, van apareciendo
@@ -73,7 +74,7 @@ export default async function juegos(ctx) {
     'on:click': () => (keep.solo ? travel(keep.gameId, null, () => resumeGame(ctx, { from: '/inicio' })) : keep.to ? travel(keep.gameId, keep.to, () => ctx.navigate(keep.to)) : go(keep.gameId)),
   }, h('span.btn__face', keepArt, h('span.mj-seguir__texto', keepTitle, keepText), h('span.mj-seguir__play', { aria: { hidden: 'true' } }, icon('jugar', { size: null }))));
   function paintKeep() {
-    const next = keepOf(notices(), { available: gameAvailable, last: lastGame(), told: hoy.tells(notices().soloGame) });
+    const next = keepOf(notices(), { available: gameAvailable, modeOn: control.modeOn, last: lastGame(), told: hoy.tells(notices().soloGame) });
     if (next.gameId !== keep?.gameId) draw(keepArt, next.gameId);
     yaDicho(next.code ?? null);        // la banda «¡Tu partida sigue en marcha!» diría lo mismo encima de la tienda
     keep = next; keepTitle.textContent = next.title; keepText.textContent = next.text;
@@ -178,7 +179,7 @@ export default async function juegos(ctx) {
       keepBtn,
       h('div.mj-acciones', searchBtn,
         me.isTeacher ? null : Button({ label: 'Código', ariaLabel: 'Tengo un código', icon: 'llave', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__code', onClick: () => ctx.navigate('/unirse'), attrs: { 'data-focus-key': 'juegos-codigo' } }),
-        Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__settings', onClick: () => ctx.navigate('/ajustes'), attrs: { 'data-focus-key': 'juegos-ajustes' } }))),
+        Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__settings', onClick: () => ctx.navigate('/ajustes'), attrs: { 'data-focus-key': 'juegos-ajustes', 'aria-label': 'Ajustes' } }))),
     h('div.mj-centro', h('div.mj-juegos', chips, mapa.el), hoy.el),
     h('footer.mj-abajo', bar, surpriseBtn), voice);
   paint();
@@ -216,7 +217,7 @@ export default async function juegos(ctx) {
     el,
     onShow() {
       hoy.fit(); mapa.place();
-      if (performance.now() > 10000) session.refresh().catch(() => {});       // al volver de jugar, lo que hay a medias ha cambiado
+      if (!asked) session.refresh().catch(() => {});       // al volver de jugar, lo que hay a medias ha cambiado
       greetNewDay(ctx).catch(() => {}).then(refocus);
     },
   };

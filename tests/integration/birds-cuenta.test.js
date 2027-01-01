@@ -130,6 +130,8 @@ test('topes del día: 60 repitiendo, 400 en Birds y 1500 en toda la web; a media
   const { dailyGameCoinCap } = (await import('../../shared/constants.js')).ECONOMY; assert.equal(dailyGameCoinCap, 1500);
   srv.services.wallet.addGameCoins(leo.id, dailyGameCoinCap - 10, 'game');
   const ultimo = await juega(srv, leo.client, '1-1'); assert.equal(ultimo.pago.monedas, 10); assert.equal(ultimo.pago.rewards.coinsCapped, true); assert.equal(log(srv, leo.id), 10);
+  assert.deepEqual([ultimo.pago.partes, ultimo.pago.tope], [[{ que: 'estrellas', monedas: 10 }], 'web']); assert.match(ultimo.pago.frase, /todas las monedas por jugar/);
+  const nada = await juega(srv, leo.client, '1-2'); assert.deepEqual([nada.pago.monedas, nada.pago.partes, nada.pago.tope], [0, [], 'web'], 'no se enseña lo que no se cobra');
 });
 
 test('el jefe final: 40 monedas, su Gran cofre con el adorno del mundo, y una sola vez', async (t) => {

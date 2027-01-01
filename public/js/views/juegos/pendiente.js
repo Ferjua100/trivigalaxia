@@ -2,11 +2,11 @@
 // Solo cuentas con los avisos de GET /api/me: sin DOM ni servidor (tests/unit/crucigramas-portal.test.js).
 //
 //   todayOf(notices, { modeOn, available, isTeacher })    lo que hay para hoy, de lo que más importa a lo que menos: [{ id, icon | game, title, text, go, to | gameId, done }]
-//   keepOf(notices, { available, last, told })            el botón grande: { gameId, title, text, to | solo, code }. `told`: los deberes ya dicen lo que hay a medias
+//   keepOf(notices, { available, modeOn, last, told })    el botón grande: { gameId, title, text, to | solo, code }. `told`: los deberes ya dicen lo que hay a medias
 //   openPath('trivia', me)                                adónde se va al entrar en un mundo
 //   HALF_DONE[modo]                                       «una partida rápida», «unos deberes»… para «Tienes ___ a medias»
 
-import { featuredNow, halfDoneOf, keepPlaying } from '../../../../shared/games-menu.js';
+import { featuredNow, keepPlaying, menuPart } from '../../../../shared/games-menu.js';
 import { gameById } from '../../core/games.js';
 
 const TRIVIA = gameById('trivia').name;
@@ -35,20 +35,19 @@ export function todayOf(notices, { modeOn = () => true, available = () => true, 
   ].filter(Boolean);
 }
 
-const TABLES = { cards: 'La Última Carta', chess: 'Ajedrez', draw: 'Dibuja y adivina' };
 const HALF = {
   tournament: ({ code }) => ({ code, text: 'Tu torneo de ajedrez', to: `/ajedrez/torneo/${code}` }),
-  table: ({ code, game }) => ({ code, text: `Tu mesa: ${TABLES[game] ?? 'Clásicos'}`, to: `/clasicos/mesa/${code}` }),
+  table: ({ code, game }) => ({ code, text: `Tu mesa: ${menuPart('classics', game)?.name ?? 'Clásicos'}`, to: `/clasicos/mesa/${code}` }),
   solo: ({ mode }) => ({ text: `${TRIVIA} · ${halfDone(mode).toLowerCase().replace('campaña', 'Campaña')}`, solo: true }),
   crossword: ({ play, rowsDone, rows }) => ({ text: rows ? `Crucigramas · ${rowsDone} de ${rows} palabras` : 'Crucigramas · uno a medias', to: `/crucigramas/jugar/${play}` }),
 };
 /** Lo que va en el botón grande. Siempre hay algo: quien aún no ha jugado a nada empieza por lo que diga su profe o, si no, por el Trivial. */
-export function keepOf(notices, { available = () => true, last = null, told = false } = {}) {
-  const half = halfDoneOf(notices, available).find(({ kind, mode }) => kind !== 'solo' || !told || !['homework', 'assignment'].includes(mode));
-  if (half) return { gameId: half.gameId, title: 'Seguir jugando', ...HALF[half.kind](half) };
-  // sin nada a medias, el último: se pregunta por él a solas, sin lo que ya se ha descartado arriba
-  const again = keepPlaying({ gamesMenu: { last: notices?.gamesMenu?.last ?? null } }, available, last);
-  if (again) return { gameId: again.gameId, title: 'Seguir jugando', text: gameById(again.gameId).name };
+export function keepOf(notices, { available = () => true, modeOn = () => true, last = null, told = false } = {}) {
+  const said = told && ['homework', 'assignment'].includes(notices?.soloGame?.mode), keep = keepPlaying(said ? { ...notices, soloGame: null } : notices, available, last);
+  if (keep) {
+    const part = menuPart(keep.gameId, keep.inside), inside = part && modeOn(part.mode) ? { text: part.name, to: part.path } : null;
+    return { gameId: keep.gameId, title: 'Seguir jugando', ...(HALF[keep.kind]?.(keep) ?? inside ?? { text: gameById(keep.gameId).name }) };
+  }
   const gameId = featuredNow(notices, available)?.gameId ?? 'trivia';
   return { gameId, title: 'Empieza por aquí', text: gameById(gameId).name };
 }

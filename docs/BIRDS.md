@@ -171,7 +171,7 @@ Si falla 2, 3 o 4 no es un error: `vale: false`, un `motivo` y una frase, 0 mone
 
 **Apagado por el profe:** no se entra, no se empieza y no se compra. Lo empezado se cobra y los cofres ganados se abren. **Cuenta de profe:** todo abierto; ni gana, ni gasta, ni se apunta nada.
 
-**El tope del día** de Birds (400 monedas) cuenta dentro del de toda la web (1.500). Un Trivial, un crucigrama o una partida de cartas pagan lo mismo a quien juega a Birds y a quien no.
+**El tope del día** de Birds (400 monedas) cuenta dentro del de toda la web (1.500). Un Trivial, un crucigrama o una partida de cartas pagan lo mismo a quien juega a Birds y a quien no. Si corta el de toda la web, `tope` es `'web'`, `partes` suma solo lo cobrado y la frase lo dice.
 
 ### En el juego
 

@@ -3,11 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-let tools = null;
-try { tools = await import('../../tools/images/build.mjs'); } catch { /* sin las herramientas de dibujo instaladas */ }
-const skip = tools ? false : 'faltan las herramientas de dibujo';
+let tools = null, F = null;
+try { tools = await import('../../tools/images/build.mjs'); F = await tools.cargarFamilias(); } catch (e) { if (!/MODULE_NOT_FOUND/.test(e.code)) throw e; /* sin las herramientas de dibujo instaladas */ }
+const skip = F ? false : 'faltan las herramientas de dibujo';
 const FAMILIES = ['campo', 'gol', 'fuera-de-juego', 'tactica', 'cuadro', 'gesto', 'jugada', 'balon', 'camiseta', 'cosa-futbol'];
-const F = tools ? await tools.cargarFamilias() : null;
 const svg = (ref) => tools.dibujar(F, ref).svg;
 const read = (folder) => JSON.parse(readFileSync(new URL(`../../content/${folder}/futbol.json`, import.meta.url), 'utf8')).questions;
 const pictures = (questions) => questions.flatMap((q) => [q.img, ...(q.oi ?? [])]).filter(Boolean);

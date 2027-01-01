@@ -97,7 +97,7 @@ export default async function ayuda(ctx) {
   /* ================================================================ */
   const CONTENIDO = {
     como: () => [
-      otros.length ? aviso('juegos', 'Aquí hay ', b(`${['dos', 'tres', 'cuatro'][otros.length - 1]} juegos`), ': ', lista([TRIVIA_NAME, ...otros]),
+      otros.length ? aviso('juegos', 'Aquí hay ', b(`${['dos', 'tres', 'cuatro', 'cinco'][otros.length - 1]} juegos`), ': ', lista([TRIVIA_NAME, ...otros]),
         '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), '. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en todos.') : null,
       p(`Jugar a ${TRIVIA_NAME} es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:`),
       pasos(

@@ -108,5 +108,10 @@ test('primero las que no se han visto; cuando se acaban, la que se vio hace más
     await new Promise((resolve) => setTimeout(resolve, 3)); // que cada partida tenga su hora
   }
   assert.equal(new Set(games.slice(0, 5).flat()).size, 20, 'hay 20: en cinco partidas no se repite ninguna');
-  assert.deepEqual([...games[5]].sort(), [...games[0]].sort(), 'y en la sexta vuelven las de la primera');
+  // Tictac y Hucha se reparten la partida, 2 y 2 o 3 y 1: en la sexta, de cada planeta vuelven las que se vieron hace más tiempo
+  const planet = (id) => id.split('-')[0], seenIn = (id) => games.findIndex((own) => own.includes(id)), oldest = (ids) => ids.map(seenIn).sort((a, b) => a - b);
+  for (const one of ['tic', 'hucha']) {
+    const back = games[5].filter((id) => planet(id) === one);
+    assert.deepEqual(oldest(back), oldest(games.slice(0, 5).flat().filter((id) => planet(id) === one)).slice(0, back.length), `${one}: ${JSON.stringify(games)}`);
+  }
 });

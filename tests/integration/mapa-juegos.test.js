@@ -9,7 +9,7 @@ import { fails, newGroup, newStudent, newTeacher, ok } from '../clases-kit.js';
 import { startSolo } from '../cruci-solo-kit.js';
 import { startTestServer } from '../helpers.js';
 
-const NONE = { favorites: [], last: null, fresh: ['torres', 'birds'], crossword: null, featured: [] };
+const NONE = { favorites: [], last: null, inside: null, fresh: ['torres', 'birds'], crossword: null, featured: [] };
 const menuOf = async (who) => (await ok(who.client.get('/api/me'))).notices.gamesMenu;
 const fav = (who, gameId, on) => who.client.put('/api/games-menu/favorites', { gameId, on });
 const visit = (who, gameId) => who.client.post('/api/games-menu/visit', { gameId });
@@ -39,6 +39,19 @@ test('favoritos y último juego: en la cuenta, iguales en otro ordenador, y repe
   assert.ok(tables.user_kv.some(({ key }) => key === 'games:menu'), 'sale en la descarga de sus datos');
   srv.services.accountData.deleteUser(ana.id);
   assert.deepEqual(srv.services.accountData.remainingRows(ana.id), {});
+});
+
+test('en Clásicos se recuerda también cuál: una pestaña anterior no lo dice y no lo borra, y otro juego lo quita', async (t) => {
+  const srv = await start(t), ana = await srv.registerUser(), seen = async (body) => { const { last, inside } = (await ok(ana.client.post('/api/games-menu/visit', body))).gamesMenu; return [last, inside]; };
+  assert.deepEqual(await seen({ gameId: 'classics' }), ['classics', null]);
+  assert.deepEqual(await seen({ gameId: 'classics', inside: 'chess' }), ['classics', 'chess']);
+  assert.deepEqual(await seen({ gameId: 'classics' }), ['classics', 'chess']);
+  for (const inside of ['fantasma', '__proto__', 7, {}, null]) assert.deepEqual(await seen({ gameId: 'classics', inside }), ['classics', 'chess']);
+  assert.deepEqual(await seen({ gameId: 'classics', inside: 'draw' }), ['classics', 'draw']);
+  assert.deepEqual(await seen({ gameId: 'trivia', inside: 'chess' }), ['trivia', null]);
+  assert.deepEqual(await seen({ gameId: 'classics' }), ['classics', null]);
+  srv.services.users.setData(ana.id, 'games:menu', { favs: [], seen: [], last: 'classics' });       // guardado por la versión anterior
+  assert.deepEqual([(await menuOf(ana)).last, (await menuOf(ana)).inside], ['classics', null]);
 });
 
 test('peticiones que no valen: sin sesión, juegos que no existen y datos raros', async (t) => {

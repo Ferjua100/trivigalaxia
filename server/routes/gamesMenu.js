@@ -1,7 +1,7 @@
 // El mapa de juegos (docs/MAPA-JUEGOS.md §4). Lógica en services/gamesMenu.js; leerlo va en GET /api/me → notices.gamesMenu.
 //
 //   PUT    /api/games-menu/favorites { gameId, on }              { gamesMenu }
-//   POST   /api/games-menu/visit { gameId }                      { gamesMenu }
+//   POST   /api/games-menu/visit { gameId, inside? }             { gamesMenu }
 //   GET    /api/games-menu/featured                    (profe)   { classes }
 //   PUT    /api/games-menu/featured/:groupId { gameId, days? }   (profe) { classes }
 //   DELETE /api/games-menu/featured/:groupId           (profe)   { classes }

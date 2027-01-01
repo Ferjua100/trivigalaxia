@@ -137,6 +137,9 @@ test('«Seguir jugando»: lo que hay a medias, el último juego o por dónde emp
   assert.equal(keepOf({ soloGame: { mode: 'homework' }, gamesMenu: { last: 'crosswords' } }, { told: true }).gameId, 'crosswords', 'los deberes a medias ya los dice su recuadro');
   assert.deepEqual(keepOf({ gamesMenu: { crossword: { play: 'p1', kind: 'daily', rowsDone: 3, rows: 8 } } }), { gameId: 'crosswords', title: 'Seguir jugando', text: 'Crucigramas · 3 de 8 palabras', to: '/crucigramas/jugar/p1' });
   assert.equal(keepOf({ chessTournament: { code: 'ABC' }, soloGame: { mode: 'classic' } }).to, '/ajedrez/torneo/ABC');
+  const classics = { soloGame: { mode: 'classic' }, gamesMenu: { last: 'classics', inside: 'cards', crossword: { play: 'p1', rowsDone: 3, rows: 8 } } };
+  assert.deepEqual(keepOf(classics), { gameId: 'classics', title: 'Seguir jugando', text: 'La Última Carta', to: '/clasicos/cartas/crear' });
+  assert.deepEqual(keepOf(classics, { modeOn: (mode) => mode !== 'cards' }), { gameId: 'classics', title: 'Seguir jugando', text: 'Clásicos' }, 'apagado: al menú');
   assert.deepEqual(keepOf({}, { last: 'crosswords' }), { gameId: 'crosswords', title: 'Seguir jugando', text: 'Crucigramas' });
   assert.deepEqual(keepOf({}), { gameId: 'trivia', title: 'Empieza por aquí', text: 'TriviGalaxia' });
   assert.equal(keepOf({ gamesMenu: { last: 'crosswords', featured: [{ gameId: 'classics' }] } }, { available: (id) => id !== 'crosswords' }).gameId, 'classics', 'el último está apagado: por lo del profe');

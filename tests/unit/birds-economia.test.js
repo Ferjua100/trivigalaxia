@@ -162,6 +162,7 @@ test('los datos corresponden a los del juego', { skip: sinJuego }, () => {
 
 test('toda pregunta que hace el juego se da por buena', { skip: sinJuego }, async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.window ??= {};                            // el puente con la página mira si está en un marco
   const { QuestionGenerator } = await import(pathToFileURL(join(ORIGEN, 'questions/QuestionGenerator.js')).href);
   for (const l of NIVELES) for (const dificultad of DIFICULTADES) for (const tabla of [10, 12]) {
     const [factorMin, factorMax] = l.factor ?? [null, null], sale = new QuestionGenerator({ difficulty: dificultad, tables: l.tablas, maxTable: tabla, mode: 'campaign', hidden: 0.3, factorMin, factorMax }), preguntas = preguntasDe(l, { dificultad, tabla });

@@ -32,7 +32,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
   El segundo es el **Ajedrez** de siempre, de dos en dos y entre dos aparatos: con reloj o sin él, con ayudas o como en un torneo, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos.
-- **30 planetas** y **28.996 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
+- **30 planetas** y **29.103 preguntas**, casi mil en la mayoría de los planetas (la tabla, en [docs/SPEC.md](docs/SPEC.md) §3). Hay de cuatro respuestas y de verdadero o falso,
   muchas **con un dibujo**; de **unir parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada; de **tocar el mapa** (Planeta Atlas y
   Planeta Brújula); de contestar **haciendo**, poniendo el reloj o pagando con monedas (Planeta Tictac y Planeta Hucha); y **con sonido** (voces en inglés, música,
   animales…): el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Al mezclar planetas, sale el mismo número de preguntas de cada uno.

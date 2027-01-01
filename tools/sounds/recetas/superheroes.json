@@ -1,17 +1,16 @@
 {
  "voz-es:sup-ocho-patas": {"tipo": "voz", "voz": "dora", "texto": "Tengo ocho patas y tejo mi casa con un hilo finísimo."},
- "ritmo:sup-golpes-4": {"tipo": "ritmo", "con": "caja-china", "golpes": 4, "cada": 1},
  "voz-es:sup-mi-disfraz": {"tipo": "voz", "voz": "dora", "texto": "Llevo capa y botas. Pero no llevo antifaz."},
  "voz-es:sup-periodico": {"tipo": "voz", "voz": "alex", "texto": "Trabajo en un periódico y llevo gafas. Pero nací en otro planeta y sé volar."},
- "voz-es:sup-llamada": {"tipo": "voz", "voz": "alex", "texto": "¡Hola! Un señor se ha caído de la bici y le duele la pierna. Me llamo Leo."},
  "voz-es:sup-tres-heroes": {"tipo": "voz", "voz": "dora", "texto": "El primero corre más que nadie. El segundo respira debajo del agua. El tercero trepa por las paredes."},
- "voz-es:sup-vestirse": {"tipo": "voz", "voz": "dora", "texto": "Antes de ponerme la capa, me pongo las botas. Y el antifaz, lo último."},
  "voz-es:sup-laboratorio": {"tipo": "voz", "voz": "alex", "texto": "De día analizo pruebas para la policía. Con el traje puesto, nadie me alcanza."},
- "musica:sup-pitidos-acelerando": {"tipo": "musica", "instrumento": "organo", "tempo": 60, "notas": "la5:0.09 -:0.91 la5:0.09 -:0.81 la5:0.09 -:0.71 la5:0.09 -:0.61 la5:0.09 -:0.51 la5:0.09 -:0.41 la5:0.09 -:0.33 la5:0.09 -:0.25 la5:0.09 -:0.18 la5:0.09 -:0.12 la5:0.09 -:0.09 la5:0.09 -:0.09 la5:0.12"},
- "voz-es:sup-aviso-rescate": {"tipo": "voz", "voz": "dora", "texto": "La barca está a doce kilómetros. El helicóptero recorre cuatro kilómetros cada minuto."},
- "voz-es:sup-compra-tebeos": {"tipo": "voz", "voz": "alex", "texto": "Me llevo tres tebeos de cuatro euros y uno más grande de siete."},
  "voz-es:sup-cirujano": {"tipo": "voz", "voz": "alex", "texto": "Fui cirujano. Ahora hago magia y mi capa vuela sola."},
- "voz-es:sup-tres-pistas": {"tipo": "voz", "voz": "dora", "texto": "Eva se tapa los ojos. Bruno no lleva nada en la cara ni en la espalda. Noa también vino a la fiesta."},
- "musica:sup-grupos-1-3-2-4-3": {"tipo": "musica", "instrumento": "organo", "tempo": 60, "notas": "la5:0.15 -:0.85 la5:0.15 -:0.17 la5:0.15 -:0.17 la5:0.15 -:0.85 la5:0.15 -:0.17 la5:0.15 -:0.85 la5:0.15 -:0.17 la5:0.15 -:0.17 la5:0.15 -:0.17 la5:0.15 -:0.85 la5:0.15 -:0.17 la5:0.15 -:0.17 la5:0.15"},
- "voz-es:sup-trineo": {"tipo": "voz", "voz": "alex", "texto": "En 1925 llevé medicinas por Alaska. Corrí el tramo más largo, pero la estatua famosa se la hicieron a otro."}
+ "voz-es:sup-hormiga": {"tipo": "voz", "voz": "dora", "texto": "Soy muy pequeña, pero tengo muchísima fuerza. Tengo seis patas, dos antenas y vuelo."},
+ "grabacion:sup-tres-ruidos": {"tipo": "grabacion", "origen": ["llamar-puerta", "estornudo", "perro-corto"], "pausa": 0.9},
+ "voz-es:sup-avispa": {"tipo": "voz", "voz": "dora", "texto": "Me hago diminuta, me salen alas y vuelo. Cuando no hay villanos, diseño ropa."},
+ "voz-es:sup-escarabajo": {"tipo": "voz", "voz": "alex", "texto": "Me llamo Jaime. Llevo en la espalda un escarabajo de otro planeta, y él me da el traje."},
+ "voz-es:sup-oficio": {"tipo": "voz", "voz": "dora", "texto": "Leo la historia que ha escrito mi compañero y la convierto en viñetas con mi lápiz."},
+ "voz-es:sup-collar-animales": {"tipo": "voz", "voz": "dora", "texto": "Mi collar mágico me presta la fuerza de un elefante, o la velocidad de un guepardo."},
+ "voz-es:sup-dos-mundos": {"tipo": "voz", "voz": "alex", "texto": "Mi madre era princesa bajo el mar. Mi padre, capitán de barco. Yo vuelo con unas alas pequeñas."},
+ "voz-es:sup-cantante": {"tipo": "voz", "voz": "dora", "texto": "Soy cantante. Cuanta más música oigo, más luces de colores salen de mí."}
 }

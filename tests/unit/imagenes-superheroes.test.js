@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 let tools = null;
 try { tools = await import('../../tools/images/build.mjs'); } catch { /* sin las herramientas de dibujo instaladas */ }
 const skip = tools ? false : 'faltan las herramientas de dibujo';
-const FAMILIES = ['traje', 'trajes', 'antes-despues', 'sombra-traje', 'capa-suelta', 'capas-fila', 'cortina', 'perchero', 'tela', 'balanzas-traje', 'comic', 'historieta', 'fauna', 'emergencia'];
+const FAMILIES = ['traje', 'trajes', 'antes-despues', 'sombra-traje', 'capa-suelta', 'capas-fila', 'perchero', 'comic', 'historieta', 'fauna', 'emergencia', 'signo-comic', 'cosa-heroe'];
 const F = tools ? await tools.cargarFamilias() : null;
 const svg = (ref) => tools.dibujar(F, ref).svg;
 /** Cuántas veces se ve esa pieza, contando las que se repiten con <use>. */
@@ -25,10 +25,9 @@ test('todos los dibujos de Súper se pintan, sin letra suelta y por debajo del t
   }
 });
 
-test('lo que se cuenta está de verdad: capas, botas que asoman, cruces y lunares', { skip }, () => {
-  const clasp = 'M-31-152Q0-168', boot = 'M-17-52H13V-16', cross = 'M17 17L59 59', dot = /r="8\.5"/g;
+test('lo que se cuenta está de verdad: capas, cruces y lunares', { skip }, () => {
+  const clasp = 'M-31-152Q0-168', cross = 'M17 17L59 59', dot = /r="8\.5"/g;
   assert.deepEqual(['trajes:6:capa=2+5', 'trajes:12:capa=2+7+9', 'trajes:capa,botas,capa,capa+botas'].map((r) => count(svg(r), clasp)), [2, 3, 3]);
-  assert.deepEqual(['cortina:pies=6', 'cortina:pies=7', 'cortina:cabezas=5:pies=7'].map((r) => count(svg(r), boot)), [6, 7, 7]);
   assert.ok(svg('emergencia:busqueda-cuadricula').includes(cross));
   assert.equal(svg('capas-fila:1,3,6,10,_').match(dot).length, 20);
 });
@@ -36,7 +35,6 @@ test('lo que se cuenta está de verdad: capas, botas que asoman, cruces y lunare
 test('un disfraz mal escrito dice qué falla', { skip }, () => {
   assert.throws(() => svg('traje:capa+sombrero'), /sombrero/);
   assert.throws(() => svg('trajes:capa'), /de 2 a 6/);
-  assert.throws(() => svg('cortina:cabezas=5:pies=3'), /no cuadran/);
   assert.throws(() => svg('comic:nada'), /no existe/);
 });
 

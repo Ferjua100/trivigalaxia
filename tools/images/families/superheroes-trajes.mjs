@@ -1,6 +1,6 @@
 // Planeta Súper, disfraces: maniquíes con capa, antifaz, botas, guantes o cinturón, y capas, cortinas, percheros y telas para contar y pensar.
-import { C, L, LETRAS, MANIQUI, P, PIEZAS, TELA, antifaz, botaSuelta, capaSuelta, chapa, circ, dicho, elip, espalda, fallo, figura, globo, letra, leeTraje, linea, lista, mover, n, p, parche, poli, rect, tubo, vacio } from './_superheroes.mjs';
-import { duda, gota, recta } from './_laboratorio.mjs';
+import { C, L, LETRAS, MANIQUI, P, PIEZAS, TELA, antifaz, botaSuelta, capaSuelta, chapa, circ, dicho, elip, espalda, fallo, figura, globo, letra, leeTraje, lista, mover, p, parche, rect, vacio } from './_superheroes.mjs';
+import { recta } from './_laboratorio.mjs';
 import { lamina, usa } from './_fino.mjs';
 
 const num = (q, fam, t, a, b, que) => { if (!/^\d{1,3}$/.test(t ?? '') || +t < a || +t > b) fallo(fam, q, `${que}: de ${a} a ${b}`); return +t; };
@@ -116,82 +116,13 @@ const capasFila = {
   },
 };
 
-// ---------- Cortina ----------
-const TELON = '#C9365B', PIESC = [C.naranja, '#0FA391', '#8A5CF0', '#FFC93C', '#3D83F5'];
-const cortina = {
-  id: 'cortina',
-  help: 'Una cortina con gente detrás: `cortina:pies=6` (botas que asoman, de dos en dos; si son impares, uno va a la pata coja); `cortina:cabezas=5:pies=7`; `cortina:cabezas=5:patas=14` (cabezas con capucha y un cartel); `cortina:voces` (tres bocadillos, A, B y C).',
-  list: () => ['pies=6', 'pies=7', 'cabezas=5:pies=7', 'cabezas=5:patas=14', 'voces'], names: () => 'Gente escondida detrás de una cortina',
-  render(q) {
-    const tela = (y, h, W) => [rect(18, y, W - 36, h, p(TELON, 7)), L(Array.from({ length: Math.round((W - 60) / 46) }, (_, i) => `M${44 + i * 46} ${y + 12}q${i % 2 ? 8 : -8} ${h / 2} 0 ${h - 26}`).join(''), '#8E1F40', 6), P(`M18 ${y + h - 20}H${W - 18}V${y + h}H18Z`, p('#FFC93C', 5))];
-    const barra = (y, W) => [rect(6, y, W - 12, 15, p(C.dorado, 5), 7), Array.from({ length: Math.round((W - 40) / 60) }, (_, i) => circ(40 + i * 60, y + 14, 9, p('none', 4)))];
-    const pies = (x, y, c, dos) => [dos ? botaSuelta(x - 28, y, 1, c) : '', botaSuelta(x + (dos ? 22 : -4), y, 1, c)];
-    if (q === 'voces') {
-      const T = [['Lo tengo yo'], ['Yo no', 'lo tengo'], ['A no lo', 'tiene']], u = 236, W = 3 * u + 16;
-      return lamina(W, 420, [T.map((ls, i) => { const x = 8 + u * (i + 0.5); return [globo(x, 62, 220, 104, [[x, 148]], { cuerpo: ls.map((t, j) => letra(t, x, ls.length === 1 ? 62 : 40 + j * 44, 40, { max: 200 })) }), mover([P('M-52 60V-6C-52-62 52-62 52-6V60Z', p(PIESC[i])), elip(0, 2, 32, 34, p(MANIQUI)), [-12, 12].map((k) => circ(k, -2, 5, { fill: C.tinta }))], x, 208)]; }), rect(6, 240, W - 12, 15, p(C.dorado, 5), 7), rect(18, 250, W - 36, 104, p(TELON, 7)), L(Array.from({ length: 15 }, (_, i) => `M${44 + i * 46} 262v82`).join(''), '#8E1F40', 6), T.map((_, i) => chapa(LETRAS[i], 8 + u * (i + 0.5), 384, 30))]);
-    }
-    const o = Object.fromEntries(q.split(':').map((t) => t.split('='))); if (Object.keys(o).some((k) => !['pies', 'cabezas', 'patas'].includes(k)) || !(o.pies || o.patas)) fallo('cortina', q, 'mira la ayuda');
-    const cab = o.cabezas ? num(q, 'cortina', o.cabezas, 2, 5, 'las cabezas') : 0, f = o.pies ? num(q, 'cortina', o.pies, 2, 10, 'los pies') : 0, N = cab || Math.ceil(f / 2), coja = o.pies ? N * 2 - f : 0; if (o.pies && (coja < 0 || coja > N)) fallo('cortina', q, 'no cuadran las cabezas y los pies');
-    const u = cab ? 132 : 170, W = N * u + 60, y0 = cab ? 118 : 14, h = cab ? 150 : 190, base = y0 + h + 54;
-    // quién va a la pata coja: repartidos
-    const cojos = new Set({ 0: [], 1: [2], 2: [1, 3], 3: [0, 2, 3] }[coja] ?? []), xs = Array.from({ length: N }, (_, i) => 30 + u * (i + 0.5));
-    return lamina(W, base + (o.patas ? 4 : 14), [
-      cab ? xs.map((x, i) => mover([P('M-46 80V-4C-46-56 46-56 46-4V80Z', p(PIESC[i])), o.patas ? [P('M-29 2C-29-34 29-34 29 2V70H-29Z', p('#FFF3D6', 4)), [-11, 11].map((k) => circ(k, 4, 5.5, { fill: C.tinta }))] : [elip(0, 6, 29, 31, p(MANIQUI)), [-11, 11].map((k) => circ(k, 4, 5, { fill: C.tinta })), L('M-8 18q8 6 16 0', C.tinta, 4)]], x, 62)) : '',
-      o.pies ? [L(`M10 ${base + 6}H${W - 10}`, C.grisOsc, 6), xs.map((x, i) => pies(x, base, PIESC[i], !cojos.has(i)))] : '', tela(y0, o.patas ? h + 40 : h, W), barra(y0 - 8, W),
-      o.patas ? [rect(W / 2 - 150, y0 + 48, 300, 90, p('#fff', 6), 12), letra(`${num(q, 'cortina', o.patas, 2, 30, 'las patas')} patas`, W / 2, y0 + 93, 64)] : '',
-    ]);
-  },
-};
-
 // ---------- Percheros ----------
-const barraP = (x0, x1, y = 30) => [tubo(`M${x0} ${y}H${x1}`, C.marron, 10, 4)];
-const percha = (x, y) => L(`M${x} ${y}v14`, C.tinta, 6);
-const ANTIFACES = [['#8A5CF0', 0], ['#EE7A0E', 1], ['#0FA391', 2], ['#D6417B', 3]];
 const perchero = {
-  id: 'perchero',
-  help: 'Cosas colgadas: `perchero:capas=5` (de 2 a 7, iguales); `perchero:regla=40+60+80+50` (capas A, B, C, D junto a una regla de 100 cm); `perchero:ganchos=4:rayas=4` (ganchos numerados y una capa de rayas en ese). Varios, para combinar: `perchero:capas=3,antifaces=4` o `perchero:capas=3,antifaces=2,botas=4` (todas distintas).',
-  list: () => ['capas=5', 'regla=40+60+80+50', 'ganchos=4:rayas=4', 'capas=3,antifaces=4', 'capas=3,antifaces=2,botas=4'], names: (q) => (q.includes(',') ? 'Percheros con piezas de disfraz' : 'Capas colgadas'),
+  id: 'perchero', help: '`perchero:ganchos=4:rayas=4`: ganchos numerados y una capa de rayas en ese.', list: () => ['ganchos=4:rayas=4'], names: () => 'Capas colgadas',
   render(q) {
-    let m = /^capas=(\d)$/.exec(q);
-    if (m) { const k = num(q, 'perchero', m[1], 2, 7, 'las capas'), u = 124, W = k * u + 40; return lamina(W, 196, [barraP(12, W - 12, 20), Array.from({ length: k }, (_, i) => { const x = 20 + u * (i + 0.5); return [percha(x, 24), mover(capaSuelta('lisa', 128, { color: ['#8A5CF0', '#EE7A0E', '#0FA391', '#D6417B', '#E9A92C', '#3D83F5', '#8BC34A'][i] }), x, 46)]; })]); }
-    m = /^regla=(\d+(?:\+\d+){1,3})$/.exec(q);
-    if (m) {
-      const xs = m[1].split('+').map((t) => num(q, 'perchero', t, 20, 90, 'el largo')), e = 4, u = 130, x0 = 124, W = x0 + xs.length * u + 10, y0 = 78;
-      return lamina(W, y0 + 90 * e + 24, [
-        [20, 40, 60, 80].map((v) => P(`M${x0 - 24} ${y0 + v * e}H${W - 8}`, { ...p('none', 4, '#9AA3C4'), strokeDasharray: '4 11' })),
-        xs.map((v, i) => { const x = x0 + u * (i + 0.5), b = 46, H = v * e; return [P(`M${x - 12} ${y0}C${x - 30} ${y0} ${x - 34} ${y0 + 12} ${x - 36} ${y0 + 26}L${x - b - 6} ${y0 + H}H${x + b + 6}L${x + 36} ${y0 + 26}C${x + 34} ${y0 + 12} ${x + 30} ${y0} ${x + 12} ${y0}Z`, p(PIESC[i], 6)), P(`M${x - 17} ${y0 - 14}Q${x} ${y0 - 4} ${x + 17} ${y0 - 14}L${x + 22} ${y0 + 6}Q${x} ${y0 + 18} ${x - 22} ${y0 + 6}Z`, p(C.dorado, 4)), chapa(LETRAS[i], x, 30, 25)]; }),
-        rect(8, y0 - 6, 84, 90 * e + 22, p('#FFF0C2', 6), 6), Array.from({ length: 10 }, (_, i) => L(`M92 ${y0 + i * 10 * e}h${i % 2 ? -14 : -26}`, C.tinta, 5)), [20, 40, 60, 80].map((v) => letra(v, 38, y0 + v * e, 38))]);
-    }
-    m = /^ganchos=(\d):rayas=(\d)$/.exec(q);
-    if (m) { const k = num(q, 'perchero', m[1], 3, 6, 'los ganchos'), r = num(q, 'perchero', m[2], 1, k, 'el gancho'), u = 140, W = k * u + 30; return lamina(W, 250, [rect(8, 8, W - 16, 58, p('#E8B878', 6), 10), Array.from({ length: k }, (_, i) => { const x = 15 + u * (i + 0.5); return [letra(i + 1, x, 36, 46), L(`M${x} 66V92q0 14 14 12`, C.tinta, 13), L(`M${x} 66V92q0 14 14 12`, C.dorado, 5), r === i + 1 ? mover(capaSuelta('rayas', 132), x, 104) : '']; })]); }
-    const G = q.split(',').map((t) => /^(capas|antifaces|botas)=(\d)$/.exec(t)); if (G.length < 2 || G.length > 3 || G.some((t) => !t)) fallo('perchero', q, 'mira la ayuda');
-    const u = 116, W = Math.max(...G.map(([, , k]) => +k)) * u + 50; let y = 0;
-    const cuerpo = G.map(([, que, t]) => {
-      const k = num(q, 'perchero', t, 2, 4, 'de cada cosa'), alto = { capas: 172, antifaces: 98, botas: 104 }[que], y0 = y; y += alto; const xs = Array.from({ length: k }, (_, i) => W / 2 + (i - (k - 1) / 2) * u), a = xs[0] - 58, b = xs[k - 1] + 58;
-      if (que === 'capas') return [barraP(a, b, y0 + 16), xs.map((x, i) => [percha(x, y0 + 20), mover(capaSuelta(['lisa', 'rayas', 'lunares', 'lisa'][i], 112, i === 3 ? { color: C.naranja } : {}), x, y0 + 42)])];
-      if (que === 'antifaces') return [barraP(a, b, y0 + 16), xs.map((x, i) => [L(`M${x - 34} ${y0 + 56}Q${x} ${y0 - 4} ${x + 34} ${y0 + 56}`, C.tinta, 4), antifaz(x, y0 + 62, 1.12, ...ANTIFACES[i])])];
-      return [xs.map((x, i) => mover([botaSuelta(-20, 0, 0.92, PIESC[i]), botaSuelta(16, 0, 0.92, PIESC[i])], x, y0 + 74)), tubo(`M${a} ${y0 + 88}H${b}`, C.marron, 10, 4)];
-    });
-    return lamina(W, y + 4, cuerpo);
+    const m = /^ganchos=(\d):rayas=(\d)$/.exec(q); if (!m) fallo('perchero', q, 'es como `ganchos=4:rayas=4`');
+    const k = num(q, 'perchero', m[1], 3, 6, 'los ganchos'), r = num(q, 'perchero', m[2], 1, k, 'el gancho'), u = 140, W = k * u + 30; return lamina(W, 250, [rect(8, 8, W - 16, 58, p('#E8B878', 6), 10), Array.from({ length: k }, (_, i) => { const x = 15 + u * (i + 0.5); return [letra(i + 1, x, 36, 46), L(`M${x} 66V92q0 14 14 12`, C.tinta, 13), L(`M${x} 66V92q0 14 14 12`, C.dorado, 5), r === i + 1 ? mover(capaSuelta('rayas', 132), x, 104) : '']; })]);
   },
 };
 
-const tela = {
-  id: 'tela', help: '`tela:6x4:2x2`: una tela en cuadrícula de 6 × 4 cuadros y, al lado, una pieza de 2 × 2.', list: () => ['6x4:2x2', '8x3:2x1'], names: () => 'Tela en cuadrícula y una pieza',
-  render(q) {
-    const m = /^(\d)x(\d):(\d)x(\d)$/.exec(q); if (!m) fallo('tela', q, 'es como `6x4:2x2`'); const [c, f, a, b] = m.slice(1).map(Number); if (c > 9 || f > 6 || a > c || b > f || !a || !b) fallo('tela', q, 'la pieza cabe en la tela'); const l = 46, H = Math.max(f, b) * l;
-    return lamina((c + a) * l + 96, H + 24, [cuadros(12, 12, c, f, l, { fill: '#CFF3EC' }), cuadros((c * l) + 84, 12 + (H - b * l) / 2, a, b, l, { fill: '#CDB8FF' }), P(`M${c * l + 84 + a * l * 0.2} ${10 + (H - b * l) / 2}h${a * l * 0.6}`, p('none', 13, C.dorado))]);
-  },
-};
-const platillo = (x, y, cosas) => [L(`M${x} ${y - 100}L${x - 62} ${y}M${x} ${y - 100}L${x + 62} ${y}`, C.tinta, 4), cosas, P(`M${x - 72} ${y}H${x + 72}Q${x + 52} ${y + 26} ${x} ${y + 26}T${x - 72} ${y}Z`, p(C.dorado))];
-const balanzas = {
-  id: 'balanzas-traje', help: 'Dos balanzas en equilibrio, una al lado de otra: `balanzas-traje:3:2` (una capa pesa 3 antifaces y unas botas, 2 capas). De 1 a 3.', list: () => ['3:2'], names: () => 'Dos balanzas con piezas de disfraz',
-  render(q) {
-    const m = /^([1-3]):([1-3])$/.exec(q); if (!m) fallo('balanzas-traje', q, 'son dos números de 1 a 3');
-    const una = (x, izq, der) => [tubo(`M${x} 74V226`, '#C9CEE2', 8), tubo(`M${x - 84} 70H${x + 84}`, '#C9CEE2', 8), circ(x, 68, 11, p(C.rosa)), rect(x - 48, 222, 96, 16, p(C.morado), 5), platillo(x - 84, 172, izq(x - 84, 172)), platillo(x + 84, 172, der(x + 84, 172))];
-    const c = (x, y, k = 0.86) => mover(capaSuelta('lisa', 92), x, y - 94 * k, k), a = (k) => (x, y) => Array.from({ length: k }, (_, i) => antifaz(x, y - 16 - i * 29, 0.95, '#EE7A0E')), b = (x, y) => [botaSuelta(x - 25, y - 6, 0.9), botaSuelta(x + 19, y - 6, 0.9)];
-    return lamina(664, 246, [una(166, (x, y) => c(x, y), a(+m[1])), una(498, b, (x, y) => (m[2] === '1' ? c(x, y) : Array.from({ length: +m[2] }, (_, i) => c(x + (i - (m[2] - 1) / 2) * 60, y, 0.62)))), linea(332, 20, 332, 230, 4, '#C9CEE2')]);
-  },
-};
-
-export const familias = [traje, trajes, cambio, sombraTraje, capa, capasFila, cortina, perchero, tela, balanzas];
+export const familias = [traje, trajes, cambio, sombraTraje, capa, capasFila, perchero];

@@ -1,7 +1,6 @@
-// Planeta Súper, animales de verdad con habilidades que parecen poderes: camuflaje, redes, planeo, oído, nariz… Cada especie, con las partes que la distinguen.
-import { C, L, LETRAS, P, busto, chapa, circ, elip, fallo, letra, linea, mover, n, p, poli, rect, suelo, tubo, vineta } from './_superheroes.mjs';
-import { recta } from './_laboratorio.mjs';
-import { azar, polar } from './_trazo.mjs';
+// Animales de verdad con habilidades que parecen poderes: camuflaje, redes, planeo, oído, nariz… Se hicieron para Planeta Súper y ahora los usa Fauna. Cada especie, con las partes que la distinguen.
+import { C, L, P, busto, circ, elip, fallo, linea, mover, n, p, poli, rect, suelo, tubo, vineta } from './_superheroes.mjs';
+import { polar } from './_trazo.mjs';
 import { lamina } from './_fino.mjs';
 
 const VERDE = '#62B94E', VERDE_OSC = '#2F7D38', RAMA = '#9A6A3F', ARENA = '#F1DDB0', MAR = '#CDEBFA';
@@ -10,7 +9,6 @@ const ojo = (x, y, r, m = 0) => [circ(x, y, r, { fill: C.tinta }), circ(x - r * 
 /** Fila de pinchos sobre una curva `f(t)` (t de 0 a 1), hacia fuera del punto (cx, cy). */
 const pinchos = (f, k, largo, ancho, cx, cy, color, w = 4) => Array.from({ length: k }, (_, i) => { const [x, y] = f(k > 1 ? i / (k - 1) : 0), d = Math.hypot(x - cx, y - cy), u = (x - cx) / d, v = (y - cy) / d; return poli([[x - v * ancho, y + u * ancho], [x + u * largo, y + v * largo], [x + v * ancho, y - u * ancho]], p(color, w)); });
 const arco = (cx, cy, rx, ry, a, b) => (t) => { const g = ((a + (b - a) * t) * Math.PI) / 180; return [cx + rx * Math.cos(g), cy + ry * Math.sin(g)]; };
-const alga = (x, y, h, c = '#5DAE7B') => L(`M${x} ${y}q-14 ${-h * 0.25} 0 ${-h * 0.5}t0 ${-h * 0.5}`, c, 9);
 const pez = (x, y, k = 1, color = C.naranja, giro = 0) => mover([P('M18 0L38-13V13Z', p(color, 4)), elip(0, 0, 23, 13, p(color, 4)), circ(-11, -3, 3, { fill: C.tinta })], x, y, k, giro);
 
 // ---------- Insecto hoja ----------
@@ -63,12 +61,6 @@ const lagartoArriba = () => [
   pinchos(arco(-20, 0, 86, 72, 198, 330), 10, 15, 6, -20, 0, '#FFF0D2'), pinchos(arco(-20, 0, 86, 72, 30, 162), 10, 15, 6, -20, 0, '#FFF0D2'), elip(-20, 0, 86, 72, p(LAG)),
   [[-66, -24], [-32, -36], [6, -34], [-66, 24], [-32, 36], [6, 34]].map(([x, y]) => elip(x, y, 13, 9, { fill: '#A8673C' })), L('M-96 0H40', '#FFF0D2', 7), [[-80, -44], [-50, -6], [-14, -14], [-14, 14], [-50, 50], [24, 10], [24, -12], [-14, 56], [-14, -56]].map(([x, y]) => poli([[x - 5, y + 4], [x, y - 7], [x + 5, y + 4]], p('#FFF0D2', 3))),
   pinchos((t) => [66 + Math.abs(t - 0.5) * 24, -42 + t * 84], 7, 32, 9, 110, 0, '#FFF0D2'), P('M58-30Q66-44 92-40Q122-30 134-8V8Q122 30 92 40Q66 44 58 30Z', p('#EBC38F')), circ(104, -28, 7, p('#fff', 3)), circ(104, 28, 7, p('#fff', 3)), circ(105, -29, 3.4, { fill: C.tinta }), circ(105, 29, 3.4, { fill: C.tinta }), circ(124, -5, 2.6, { fill: C.tinta }), circ(124, 5, 2.6, { fill: C.tinta })];
-const lagartoLado = () => [
-  P('M-118-34Q-166-30-186-6Q-150-12-112-10Z', p(LAG)), pinchos((t) => [-126 - t * 44, -34 + t * 20], 4, 13, 5, -130, 20, '#FFF0D2', 3),
-  [-64, 62].map((x) => [L(`M${x} -26L${x + (x < 0 ? -26 : 16)} 0h22`, C.tinta, 26), L(`M${x} -26L${x + (x < 0 ? -26 : 16)} 0h22`, LAG, 16)]),
-  pinchos(arco(-14, -28, 116, 72, 192, 322), 11, 22, 8, -14, -10, '#FFF0D2'), P('M-132-26C-124-84-66-104-14-102C52-100 96-74 104-36Q92-8 40-6H-76Q-124-6-132-26Z', p(LAG)),
-  [[-84, -58], [-42, -76], [6, -78], [50, -62]].map(([x, y]) => elip(x, y, 17, 10, { fill: '#A8673C' })), [[-106, -40], [-64, -42], [-22, -54], [26, -52], [66, -40], [-40, -24], [4, -30]].map(([x, y]) => poli([[x - 8, y + 6], [x, y - 11], [x + 8, y + 6]], p('#FFF0D2', 3))), P('M-124-20Q-10 0 96-22', p('none', 5, '#FFF0D2')),
-  pinchos((t) => [104 + t * 34, -76 - t * 18], 3, 40, 10, 150, -20, '#FFF0D2'), pinchos(() => [104, -46], 1, 32, 9, 150, -46, '#FFF0D2'), P('M92-48Q92-88 132-94Q170-94 190-58Q196-38 180-30H116Q94-30 92-48Z', p('#EBC38F')), L('M190-46Q168-38 146-42', C.tinta, 4), circ(148, -68, 9, p('#fff', 4)), circ(150, -68, 4.6, { fill: C.tinta }), circ(182, -58, 2.6, { fill: C.tinta })];
 
 // ---------- Dragón de mar ----------
 const DRAG = '#C9B63E', FRONDA = '#7FA63A';
@@ -82,9 +74,6 @@ const dragonMar = (mueve) => [
   mueve ? [mover([P('M0 0C2-34 34-52 60-40C62-14 34 10 0 0Z', { ...p('#fff', 5, '#1F8CC4'), fillOpacity: 0.85 }), L('M8-6L46-34M8-1L56-20', '#1F8CC4', 3)], 92, -40, 1.05, 84), mover([P('M0 0Q10-46 44-42Q80-46 92 0Z', { ...p('#fff', 5, '#1F8CC4'), fillOpacity: 0.85 }), L('M16-3V-28M36-3V-38M56-3V-38M76-3V-28', '#1F8CC4', 3)], -102, -36, 1, 10), L('M146-10q14 12 6 28M164-22q20 16 10 44M-92-88q14-12 32-6M-92-108q20-16 46-6', C.senal, 6)] : ''];
 
 // ---------- Otros ----------
-const topo = () => [
-  P('M-96 60C-100-50-52-94 0-94S100-50 96 60Z', p('#4B4560')), [-1, 1].map((s) => [P(`M${s * 50} 8C${s * 84}-14 ${s * 132}-6 ${s * 142} 26C${s * 146} 52 ${s * 112} 66 ${s * 84} 58Q${s * 58} 48 ${s * 50} 8Z`, p('#E9A08E')), [[134, 6, -36], [148, 24, -8], [146, 44, 18], [128, 60, 48], [104, 66, 72]].map(([x, y, a]) => mover(P('M-4-8L30 0L-4 8Z', p('#FFF4E0', 4)), s * x, y, 1, s > 0 ? a : 180 - a)), circ(s * 28, -44, 4.6, { fill: C.tinta })]),
-  Array.from({ length: 22 }, (_, i) => { const a = 8.2 + i * 16.36, [x, y] = polar(0, 0, i % 2 ? 48 : 42, a), [u, v] = polar(0, 0, 16, a); return `M${n(u)} ${n(v)}L${n(x)} ${n(y)}`; }).map((d) => [L(d, C.tinta, 15), L(d, '#FF8FA9', 8)]), circ(0, 0, 18, p('#FF8FA9')), elip(-7, 0, 3.6, 5.5, { fill: '#8E2F45' }), elip(7, 0, 3.6, 5.5, { fill: '#8E2F45' })];
 const anemona = (x, y, k = 1) => mover([Array.from({ length: 11 }, (_, i) => { const [a, b] = polar(0, 0, 36, 180 + i * 18 + 0.1), [c, d] = polar(0, 0, 14, 180 + i * 18); return `M${n(c)} ${n(d)}Q${n((a + c) / 2 + 5)} ${n((b + d) / 2)} ${n(a)} ${n(b)}`; }).map((d) => [L(d, C.tinta, 11), L(d, '#FFF1B8', 5)]), P('M-18-6Q0-20 18-6L14 14H-14Z', p('#F4C95D'))], x, y, k);
 const pinza = (s, x, y) => mover([P('M0 12C-18 8-24-14-12-32L-4-14L4-36C22-26 24 4 0 12Z', p('#E9825A'))], x, y, 1, s * 12);
 const cangrejo = () => [
@@ -114,15 +103,8 @@ const FAUNA = {
   'rama-tres-escondidos': ['Una rama con muchas hojas verdes; algunas tienen patas', 760, 330, () => [rama('M8 170Q190 144 380 168T752 158', 17), [[64, 160, -104], [118, 160, 84], [262, 156, 96], [306, 160, -78], [462, 170, 76], [570, 168, 84], [598, 166, -100], [694, 160, 90]].map(([x, y, a]) => hojita(x, y, a, 1.12)), conPatas(188, 156, -90, 1.16), conPatas(354, 164, 90, 1.16), conPatas(474, 170, -86, 1.16)]],
   'arana-saltarina': ['Araña peluda de frente, con ocho ojos de distinto tamaño', 344, 206, () => mover(saltarina(), 172, 108, 0.98)],
   'arana-saltarina-rama': ['Araña de ojos enormes en la punta de una rama', 600, 300, () => marco(592, 292, '#E3F5E1', [rama('M-20 262Q80 236 226 232', 22), hojita(40, 238, -80, 0.8), hojita(100, 250, 70, 0.6), rama('M620 206Q540 196 452 222', 20), hojita(520, 198, -100, 0.8), hojita(560, 206, 90, 0.7), mover(saltarina(5), 176, 150, 0.86)])],
-  'topo-estrella': ['Topo con nariz de estrella y patas como palas', 440, 310, () => marco(432, 302, '#DDF1FF', [suelo(190, 432, '#A9744A'), P('M-10 214Q60 170 108 220Q150 262 216 258T326 220Q376 172 446 214V320H-10Z', p('#8A5A38')), mover(topo(), 216, 156, 1.08), [[60, 262, 9], [120, 284, 7], [330, 280, 10], [392, 250, 7], [214, 288, 8]].map(([x, y, r]) => circ(x, y, r, { fill: '#6B4329' }))])],
   matamata: ['Tortuga de agua con caparazón de picos y cabeza de hoja', 500, 310, () => marco(492, 302, '#B7D9C6', [P('M-10 250Q120 230 250 256T510 246V320H-10Z', { fill: '#C9A873' }), hojaSeca(62, 56, 24), hojaSeca(420, 262, -14, '#A9713B', 1.1), hojaSeca(300, 40, -30, '#A9713B', 0.9), hojaSeca(90, 268, 10, '#D9A05B', 0.9), mover(matamata(), 184, 152, 1.08)])],
-  'lenguado-cuatro': ['Fondo de arena en cuatro cuadros con letras', 560, 440, () => {
-    const ptos = []; const al = azar('arena'); for (let i = 0; i < 150; i++) { const x = al() * 552, y = al() * 432; ptos.push(circ(x, y, 3 + (i % 3) * 1.6, { fill: ['#CFA869', '#B98F55', '#FFF3D0'][i % 3] })); }
-    return [marco(552, 432, ARENA, [L('M30 60q30-14 60 0t60 0M330 170q30-14 60 0t60 0M340 380q30-14 60 0t60 0M330 60q24-12 48 0', '#DDBF85', 6), P('M36 334C60 286 150 272 206 306L240 290Q234 330 242 360L206 348C150 378 60 372 36 334Z', { ...p('#EFD9A8', 4, '#D2AE70') }), L('M66 300Q130 262 196 296M70 362Q130 388 190 356', '#D9B97E', 5), ptos, [[78, 316], [104, 304]].map(([x, y]) => [circ(x, y, 13, p('#E3C58B', 5)), circ(x, y, 6, { fill: C.tinta })])]), linea(280, 4, 280, 436, 7), linea(4, 220, 556, 220, 7), LETRAS.slice(0, 4).map((t, i) => chapa(t, 40 + (i % 2) * 276, 42 + Math.floor(i / 2) * 216, 26))];
-  }],
-  'lagarto-cornudo': ['Lagarto redondo y aplastado, con cuernos y pinchos', 440, 230, () => marco(432, 222, '#FFF1D2', [suelo(164, 432, '#E7C68E'), mover(lagartoLado(), 214, 184, 1.04)])],
   'lagarto-cornudo-arriba': ['Lagarto ancho y con pinchos, visto desde arriba', 380, 300, () => mover(lagartoArriba(), 204, 150, 1.1)],
-  'dragon-de-mar': ['Pez cubierto de tiras como hojas, entre algas', 520, 360, () => marco(512, 352, MAR, [alga(40, 360, 150), alga(74, 360, 100, '#7FBF6B'), alga(478, 360, 190), alga(446, 360, 120, '#7FBF6B'), mover(dragonMar(), 246, 182, 1)])],
   'dragon-nadando': ['El mismo pez, con unas aletas transparentes que se mueven', 520, 360, () => marco(512, 352, MAR, [L('M20 60q20-12 40 0t40 0M400 310q20-12 40 0t40 0', '#93CFEA', 6), mover(dragonMar(true), 246, 182, 1)])],
   'arana-red': ['Araña colgada boca abajo con una red pequeña entre las patas', 340, 380, () => marco(332, 372, '#E8E4FA', [rama('M-20 22Q160 6 360 26', 14), mover(lanzarredes(0, 0), 166, 182, 1.2)])],
   'arana-red-manchas': ['La misma araña, sobre una hoja con manchitas blancas', 340, 470, () => marco(332, 462, '#E8E4FA', [rama('M-20 18Q160 4 360 22', 14), mover(lanzarredes(0, 0), 166, 160, 1.12), P('M10 402C70 336 250 330 322 396C260 456 80 462 10 402Z', p('#5FAE52')), L('M20 400Q160 388 314 396M90 394L120 364M150 392L184 356M210 392L240 366M90 400L120 432M150 398L184 440M210 398L240 426', '#3B7F38', 4), [[142, 384, 13], [170, 398, 17], [198, 380, 11], [180, 420, 9]].map(([x, y, r]) => elip(x, y, r * 1.3, r * 0.8, p('#fff', 4)))])],

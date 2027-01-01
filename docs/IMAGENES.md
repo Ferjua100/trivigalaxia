@@ -99,8 +99,9 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `_monumentos-fichas.mjs`, y en el catálogo, está de cada uno un `alt` que no lo delata, qué se puede preguntar y con qué hay que tener cuidado; un monumento sin ficha no se puede usar. En `families/arquitectura.mjs`, las partes
   y los estilos (`arco:`, `columna:`, `catedral:`, `templo:`, `puente:`, `mezquita:`, `castillo-dentro:`, `piramide-dentro:`), edificios vistos desde arriba (`desde-arriba:`) y cómo se hace un arco (`obra:arco-1` a `arco-4`);
   en `families/alturas.mjs`, monumentos a escala con sus metros (`alturas:giralda+torre-eiffel`).
-- **Dibujos de Planeta Súper** (`families/superheroes-*.mjs`, con las piezas comunes en `_superheroes.mjs`): maniquíes grises sin cara que se visten por piezas (`traje:capa+botas`, `trajes:`, `antes-despues:`), capas, cortinas, percheros y
-  balanzas para contar y pensar, viñetas nuestras (`comic:`, `historieta:`), animales de verdad (`fauna:`) y carteles y planos (`emergencia:`). Nada en el pecho, ni letras, ni trajes rojos y azules, ni antifaces con orejas: no pueden
+- **Dibujos de Planeta Súper** (`families/superheroes-*.mjs`, con las piezas comunes en `_superheroes.mjs`): maniquíes grises sin cara que se visten por piezas (`traje:capa+botas`, `trajes:`, `antes-despues:`), capas y un perchero,
+  viñetas nuestras (`comic:`, `historieta:`), signos sueltos, bocadillos raros, líneas y herramientas del cómic (`signo-comic:vena-manga`) y objetos genéricos de sus historias, sin emblemas ni colores de nadie
+  (`cosa-heroe:maza`). En los mismos archivos siguen los animales de verdad (`fauna:`) y los carteles y planos (`emergencia:`), que ahora usan Fauna y otros planetas. Nada en el pecho, ni letras, ni trajes rojos y azules, ni antifaces con orejas: no pueden
   recordar a ningún personaje. En una referencia, `,` separa personas, `/` filas y `_` es un hueco.
 - **Dibujos de Planeta Hechizo** (`families/magia-ilusiones.mjs` y `magia-trucos.mjs`; la cuenta, en `_magia.mjs`): ilusiones ópticas (`ilusion:muller-lyer:igual`, `:a`, `:b`…) que miden de verdad lo que dice su respuesta, vasos y bola
   (`cubiletes:3:1:1-3,2-3`; con `x` y `:fin=2`, hacia atrás), naipes propios (`naipe:`, `naipes:`), cuerdas con y sin nudo (`cuerda:`), monedas, tarjetas de números, `mesa-magica:`, el triángulo de ABRACADABRA, juguetes ópticos

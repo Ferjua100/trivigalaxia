@@ -3,11 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-let tools = null;
-try { tools = await import('../../tools/images/build.mjs'); } catch { /* sin las herramientas de dibujo instaladas */ }
-const skip = tools ? false : 'faltan las herramientas de dibujo';
+let tools = null, F = null;
+try { tools = await import('../../tools/images/build.mjs'); F = await tools.cargarFamilias(); } catch (e) { if (!/MODULE_NOT_FOUND/.test(e.code)) throw e; /* sin las herramientas de dibujo instaladas */ }
+const skip = F ? false : 'faltan las herramientas de dibujo';
 const FAMILIES = ['traje', 'trajes', 'antes-despues', 'sombra-traje', 'capa-suelta', 'capas-fila', 'perchero', 'comic', 'historieta', 'fauna', 'emergencia', 'signo-comic', 'cosa-heroe'];
-const F = tools ? await tools.cargarFamilias() : null;
 const svg = (ref) => tools.dibujar(F, ref).svg;
 /** Cuántas veces se ve esa pieza, contando las que se repiten con <use>. */
 const count = (text, piece) => {

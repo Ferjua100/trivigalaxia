@@ -1,14 +1,18 @@
 // Dibujos de Planeta Hechizo (tools/images/families/magia-*.mjs y _magia.mjs): que se dibujen todos, limpios, ligeros y legibles;
 // que en las ilusiones el dibujo mida justo lo que dice la respuesta; que los trucos salgan como se cuenta, resueltos aquí por otro camino,
-// y que la respuesta de cada pregunta de imagen sea la que sale de su dibujo, también en los planetas a los que se mudaron ilusiones y acertijos. No necesita los paquetes de tools/images.
+// y que la respuesta de cada pregunta de imagen sea la que sale de su dibujo, también en los planetas a los que se mudaron ilusiones y acertijos.
+// Solo los dibujos con palabras necesitan la letra de los paquetes de tools/images: sin ellos, esas dos pruebas se saltan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import * as ilusiones from '../../tools/images/families/magia-ilusiones.mjs';
 import * as trucos from '../../tools/images/families/magia-trucos.mjs';
 import * as cosas from '../../tools/images/families/magia-cosas.mjs';
 import { COMPARAR, CUERDAS, cordon, cruces, determinante, mayor, vasos } from '../../tools/images/families/_magia.mjs';
 
+let skip = false;
+try { createRequire(new URL('../../tools/images/build.mjs', import.meta.url)).resolve('@fontsource/fredoka/files/fredoka-latin-700-normal.woff'); } catch { skip = 'faltan los paquetes de tools/images'; }
 const familias = new Map([ilusiones, trucos, cosas].flatMap((m) => m.familias).map((f) => [f.id, f]));
 const pinta = (ref) => { const i = ref.indexOf(':'); return familias.get(ref.slice(0, i)).render(ref.slice(i + 1)).svg; };
 const carpeta = new URL('../../content/image-questions/', import.meta.url);
@@ -24,7 +28,7 @@ function punta(d) { // principio y fin de una raya: M x y L x y, H x o V y
 const largo = ([x, y, u, v]) => Math.hypot(u - x, v - y);
 const mide = ({ tag, a }) => (tag === 'circle' ? Number(a.r) : tag === 'rect' ? Number(a.width) : /A/.test(a.d) ? nums(a.d)[7] - nums(a.d)[0] : largo(punta(a.d)));
 
-test('todo se dibuja: limpio, igual siempre, ligero y legible en un móvil', () => {
+test('todo se dibuja: limpio, igual siempre, ligero y legible en un móvil', { skip }, () => {
   assert.equal(familias.size, [ilusiones, trucos, cosas].flatMap((m) => m.familias).length, 'ninguna familia repetida');
   for (const f of familias.values()) {
     assert.ok(f.help.length > 40, `${f.id} explica su sintaxis`); assert.equal(new Set(f.list()).size, f.list().length, `${f.id} no repite`);
@@ -100,7 +104,7 @@ test('cuerdas: solo una se deshace al tirar', () => {
   assert.equal(buena('magia-3-108'), 'cuerda:lazada-falsa');
 });
 
-test('toda pregunta de imagen usa un dibujo que existe, y los objetos nuevos se usan todos', () => {
+test('toda pregunta de imagen usa un dibujo que existe, y los objetos nuevos se usan todos', { skip }, () => {
   const indice = new Set(preguntas.flatMap((p) => [p.img, ...(p.oi ?? [])]).filter((r) => r && familias.has(r.split(':')[0])));
   for (const r of indice) assert.doesNotThrow(() => pinta(r), r); for (const k of cosas.familias[0].list()) assert.ok(indice.has(`cosa-magia:${k}`), k);
 });

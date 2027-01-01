@@ -37,8 +37,7 @@ import { bossArena } from '../data/levels/lairs.js';
 import { LAIR_BOSS_IDS, getEndgameBoss } from '../data/endgameBosses.js';
 import { ENEMIES } from '../data/enemies.js';
 import { elitesForDepth, pickElite } from '../data/enemies/v4elites.js';
-import Progression from './Progression.js';
-import Chests from './Chests.js';
+import { PISOS_CON_COFRE } from '../../../shared/birds/cofres.js';
 
 const tw = (s = SaveManager.get()) => s.endgame.tower;
 
@@ -83,16 +82,16 @@ const BOSS_SEQ = [
 /** Jefes LEGENDARIOS de los pisos 20, 40, 60… (variante 'legendary' del agente bosses) */
 const LEGEND_SEQ = ['spiderQueen', 'darkPhoenix', 'skeletonKing', 'kraken', 'colossus', 'meteorEater'];
 
-/** Hitos: recompensa ÚNICA la primera vez que se supera ese piso (además del cofre normal del piso) */
+/** Hitos: lo que se dice la primera vez que se supera ese piso. El cofre, en rewardFor */
 export const MILESTONES = [
-  { floor: 5, coins: 100, text: '¡Primer élite superado!' },
-  { floor: 10, coins: 150, chest: 'silver', text: '¡Primer jefe de la Torre!' },
-  { floor: 15, coins: 200, chest: 'gold', text: 'Piso 15: escalador experto' },
-  { floor: 20, coins: 300, chest: 'epic', text: '¡Jefe legendario derrotado!' },
-  { floor: 25, coins: 300, chest: 'gold', text: 'Piso 25: la cima se acerca' },
-  { floor: 30, coins: 400, chest: 'epic', text: 'Piso 30: maestro de la Torre' },
-  { floor: 40, coins: 500, chest: 'legend', text: 'Piso 40: leyenda de la Torre' },
-  { floor: 50, coins: 800, chest: 'legend', text: 'Piso 50: ¡más allá del caos!' },
+  { floor: 5, text: '¡Primer élite superado!' },
+  { floor: 10, text: '¡Primer jefe de la Torre!' },
+  { floor: 15, text: 'Piso 15: escalador experto' },
+  { floor: 20, text: '¡Jefe legendario derrotado!' },
+  { floor: 25, text: 'Piso 25: la cima se acerca' },
+  { floor: 30, text: 'Piso 30: maestro de la Torre' },
+  { floor: 40, text: 'Piso 40: leyenda de la Torre' },
+  { floor: 50, text: 'Piso 50: ¡más allá del caos!' },
 ];
 
 const WORLD_BG = { 9: ['bg_w9_mines', 'bg_w9_crystals'], 10: ['bg_w10_castle', 'bg_w10_mountains'], 11: ['bg_w11_fortress', 'bg_w11_maze'], 12: ['bg_w12_fortress', 'bg_w12_city'] };
@@ -317,10 +316,7 @@ const Tower = {
   },
 
   rewardFor(floor) {
-    if (floor % 20 === 0) return 'epic';
-    if (floor % 10 === 0) return 'gold';
-    if (floor % 5 === 0) return 'silver';
-    return null;
+    return PISOS_CON_COFRE.includes(floor) && floor > (tw().bestFloor || 0) ? 'epic' : null; // [web] un Gran cofre, una sola vez
   },
 
   milestoneDone(floor) {
@@ -345,7 +341,7 @@ const Tower = {
       runs: t.runs || 0,
       bestTime: t.bestTime || 0,
       kills: t.kills || 0,
-      rewards: { ...(t.rewards || {}) },
+      rewards: { epic: PISOS_CON_COFRE.filter((n) => n <= (t.bestFloor || 0)).length }, // [web] uno por marca, una sola vez
       coins: t.coins || 0,
       floors: t.floors || 0,
       milestones: { ...(t.milestones || {}) },
@@ -481,25 +477,19 @@ Modes.register('tower', {
     const isRecord = floor > prevBest;
     const chest = Tower.rewardFor(floor);
     const milestone = plan.milestone && !Tower.milestoneDone(floor) ? plan.milestone : null;
-    // monedas del piso: la fórmula de nivel + un extra que crece con la altura (con tope) y por modificador
-    const bonus = Math.min(30, 4 + floor) + plan.modifiers.length * 6 + (plan.boss ? 20 : 0);
-    result.coins = Math.round((result.coins || 0) + bonus + (milestone ? milestone.coins : 0));
-    const xp = 12 + (floor % 5 === 0 ? 10 : 0) + (plan.boss ? 15 : 0);
     const chests = [];
     if (chest) chests.push(chest);
-    if (milestone && milestone.chest) chests.push(milestone.chest);
     const runChests = { ...(run.chests || {}) };
     for (const c of chests) runChests[c] = (runChests[c] || 0) + 1;
-    const next = { ...run, floor: floor + 1, kills: (run.kills || 0) + (result.kills || 0), timeMs: (run.timeMs || 0) + (result.timeMs || 0), coins: (run.coins || 0) + result.coins, xp: (run.xp || 0) + xp, floors: (run.floors || 0) + 1, chests: runChests, record: !!run.record || isRecord };
+    const next = { ...run, floor: floor + 1, kills: (run.kills || 0) + (result.kills || 0), timeMs: (run.timeMs || 0) + (result.timeMs || 0), floors: (run.floors || 0) + 1, chests: runChests, record: !!run.record || isRecord };
     SaveManager.update((s) => {
       const t = tw(s);
       t.bestFloor = Math.max(prevBest, floor);
       t.kills = (t.kills || 0) + (result.kills || 0);
-      t.coins = (t.coins || 0) + result.coins;
       t.floors = (t.floors || 0) + 1;
       if (isRecord) {
         t.bestTime = next.timeMs; // tiempo total de la carrera que marcó el récord
-        t.bestRun = { floor, kills: next.kills, timeMs: next.timeMs, coins: next.coins, at: Date.now() };
+        t.bestRun = { floor, kills: next.kills, timeMs: next.timeMs, at: Date.now() };
       }
       if (!t.rewards || typeof t.rewards !== 'object') t.rewards = {};
       for (const c of chests) t.rewards[c] = (t.rewards[c] || 0) + 1;
@@ -509,13 +499,8 @@ Modes.register('tower', {
       }
       t.current = { ...next };
     });
-    for (const c of chests) {
-      Chests.grant(c, c === 'epic' ? 'tower20' : c === 'gold' ? 'tower10' : 'tower');
-      result.rewards.push({ type: 'chest', tier: c, name: Chests.TIER_INFO[c].name, texture: `${Chests.TIER_INFO[c].texture}_closed` });
-    }
-    Progression.addXP(xp, 'tower');
     result.isNewBest = isRecord;
-    const summary = { floor, stars: result.stars, score: result.score, coins: result.coins, bonus, xp, chests, milestone: milestone ? { ...milestone } : null, isRecord, bestFloor: Math.max(prevBest, floor), kills: result.kills || 0, timeMs: result.timeMs || 0, correct: result.correct || 0, wrong: result.wrong || 0, modifiers: plan.modifiers.slice(), kind: plan.kind, boss: plan.boss || null, run: { kills: next.kills, timeMs: next.timeMs, coins: next.coins, xp: next.xp, floors: next.floors, chests: runChests } };
+    const summary = { floor, stars: result.stars, score: result.score, chests, milestone: milestone ? { ...milestone } : null, isRecord, bestFloor: Math.max(prevBest, floor), kills: result.kills || 0, timeMs: result.timeMs || 0, correct: result.correct || 0, wrong: result.wrong || 0, modifiers: plan.modifiers.slice(), kind: plan.kind, boss: plan.boss || null, run: { kills: next.kills, timeMs: next.timeMs, floors: next.floors, chests: runChests } };
     result.extra.tower = { ...summary, chest, next: Tower.info(floor + 1, run.seed) };
     result.nextRun = next;
     EventBus.emit('tower:floor', { floor, isRecord, kills: next.kills, timeMs: next.timeMs, chest, modifiers: plan.modifiers.slice() });

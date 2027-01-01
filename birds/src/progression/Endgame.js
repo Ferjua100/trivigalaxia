@@ -42,8 +42,7 @@ import { ENDGAME_BOSSES, getEndgameBoss } from '../data/endgameBosses.js';
 import { isWorldComplete, isWorldUnlocked, worldStars, worldMaxStars, worldDoneCount } from '../ui/MapProgress.js';
 import Progression from './Progression.js';
 import { Overlay } from '../scenes/OverlayScene.js';
-import { own, getCosmetic } from '../data/cosmetics.js';
-import Chests from './Chests.js';
+import { getCosmetic } from '../data/cosmetics.js';
 
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -178,25 +177,14 @@ const Endgame = {
     const item = getCosmetic(rw.cosmetic);
     return { id: MULTIVERSE_COLLECTION.id, name: MULTIVERSE_COLLECTION.name, pieces, got, total: pieces.length, complete: got === pieces.length, claimed: !!c.claimed, claimedAt: c.claimed || 0, reward: { ...rw, cosmeticName: item ? item.name : 'Alas cósmicas', cosmeticTexture: (item && (item.texture || item.id)) || rw.cosmetic } };
   },
-  /** Entrega (una sola vez) el premio de la colección: alas cósmicas, cofre legendario, monedas y gemas */
+  /** Entrega (una sola vez) el premio de la colección: alas cósmicas y Gran cofre */
   claimCollection() {
     const c = this.collection();
     if (!c.complete || c.claimed) return null;
     SaveManager.update((s) => {
       sec(s).collection = { claimed: Date.now() };
     });
-    const rw = MULTIVERSE_COLLECTION.reward;
-    const quiet = Progression.quiet;
-    Progression.quiet = true; // la pantalla de celebración ya lo enseña todo: sin avisos repetidos
-    try {
-      own(rw.cosmetic);
-      Chests.grant(rw.chest, 'collection2');
-      Progression.addCoins(rw.coins, 'collection2');
-      Progression.addGems(rw.gems, 'collection2');
-    } finally {
-      Progression.quiet = quiet;
-    }
-    EventBus.emit('endgame:collection', { reward: { ...rw } });
+    EventBus.emit('endgame:collection', { reward: { cosmetic: MULTIVERSE_COLLECTION.reward.cosmetic } }); // [web] las alas y el Gran cofre los da la cuenta al superar el último mundo
     return this.collection();
   },
   creditsSeen() {
@@ -362,7 +350,6 @@ Modes.register('ascended', {
       if (!obj(a[w].levels)) a[w].levels = {};
       a[w].levels[id] = { stars: Math.max(prev.stars || 0, result.stars), best: Math.max(prev.best || 0, result.score), done: true };
     });
-    Progression.addXP(25, 'ascended'); // Profile.XP.ascendedLevel
     EventBus.emit('endgame:ascendedLevel', { worldId: w, levelId: id, stars: result.stars, firstClear: first });
     if (first && Endgame.ascended(w).complete) EventBus.emit('endgame:ascendedComplete', { worldId: w });
   },
@@ -398,7 +385,6 @@ Modes.register('lair', {
     });
     result.isNewBest = t > 0 && (!prev.bestTime || t < prev.bestTime);
     result.extra.lair = { bossId, timeMs: t, first, bestTime: sec().bossLairs[bossId].bestTime };
-    Progression.addXP(60, 'lair'); // Profile.XP.bossLair
     EventBus.emit('endgame:lairWin', { bossId, timeMs: t, first, variant: (result.run || {}).variant || 'normal' });
   },
   nav(data) {

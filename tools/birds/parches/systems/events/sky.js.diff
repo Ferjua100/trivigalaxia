@@ -1,0 +1,28 @@
+@@ -6,3 +6,2 @@
+ import AudioManager from '../../core/AudioManager.js';
+-import Progression from '../../progression/Progression.js';
+ import { DEPTHS, GROUND_Y } from '../../config/constants.js';
+@@ -10,3 +9,2 @@
+ 
+-const POWERUP_NAMES = { hint: 'Pista', shield: 'Escudo' };
+ 
+@@ -75,4 +73,2 @@
+     pickPrize() {
+-      const scene = this.scene;
+-      const canPower = !scene.isTraining && (scene.mode === 'campaign' || scene.mode === 'secret');
+       let prize = this.cfg.prize;
+@@ -82,3 +78,3 @@
+       }
+-      if (prize === 'powerup' && !canPower) prize = 'coins';
++      if (prize === 'powerup') prize = 'coins'; // [web] las ayudas son de la cuenta
+       return prize;
+@@ -94,8 +90,3 @@
+       if (prize === 'bird') this.api.addBirds([this.cfg.bird || 'red'], { toast: '¡Pájaro extra!' });
+-      else if (prize === 'powerup') {
+-        const id = POWERUP_NAMES[this.cfg.powerup] ? this.cfg.powerup : this.rng() < 0.5 ? 'hint' : 'shield';
+-        Progression.addItem(id, 1);
+-        this.api.floatText(this.x, this.y - 70, `+1 ${POWERUP_NAMES[id]}`, { color: '#B2FF59', size: 34 });
+-        this.api.toast(`¡Potenciador: ${POWERUP_NAMES[id]}!`, { color: 0x4caf50, icon: id === 'hint' ? 'icon_hint' : 'icon_heart' });
+-      } else this.api.addLevelCoins(this.cfg.coins ?? 25, this.x, this.y - 60);
++      else this.api.addLevelCoins(this.cfg.coins ?? 25, this.x, this.y - 60);
+       const img = this.img;

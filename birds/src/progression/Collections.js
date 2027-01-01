@@ -4,10 +4,10 @@
 //    superado (así los guardados v1 no empiezan con el álbum vacío).
 //  - Jefes: el Rey Gremlin v1 (claves 'level:<id>') + cada bossType de entities/bosses (bossesDefeated[tipo]).
 //  - Progreso por pestaña (conseguidos / total / %) y recompensas de colección (data/collections.js) que
-//    se reclaman con claim(id) → premio aplicado por WorldRewards.applyReward.
+//    se enseñan como metas. [web] Los premios de colección son los del Álbum, y los da la cuenta.
 //
 // API: Collections.get(), markSeen(types[]), markBossDefeated(key), isEnemyDiscovered(type), enemyEntries(),
-//      birdEntries(), bossEntries(), cosmeticEntries(slot?), worldEntries(), secretEntries(), achievementSummary(),
+//      birdEntries(), bossEntries(), cosmeticEntries(slot?), worldEntries(), secretEntries(),
 //      tabProgress(tab) → {got, total, pct}, overall(), goalProgress(reward) → {cur, target, done, claimed},
 //      claimable() → rewards[], claim(id) → grant | null
 
@@ -19,8 +19,7 @@ import { WORLDS } from '../data/worlds.js';
 import { LEVELS_BY_WORLD } from '../data/levels/index.js';
 import { COSMETICS, NEW_COSMETICS, isOwned, SLOTS } from '../data/cosmetics.js';
 import { SECRETS } from '../data/secrets.js';
-import { ACHIEVEMENTS } from '../data/achievements.js';
-import { COLLECTION_REWARDS, getCollectionReward, ENEMY_TEXTS, BOSS_TEXTS, WORLD_REWARDS } from '../data/collections.js';
+import { ENEMY_TEXTS, BOSS_TEXTS, WORLD_REWARDS } from '../data/collections.js';
 import { BOSS_IDS, bossInfo } from '../entities/bosses/index.js';
 import { isWorldComplete, worldStars, worldMaxStars } from '../ui/MapProgress.js';
 import WorldRewards from './WorldRewards.js';
@@ -182,13 +181,6 @@ export const Collections = {
     return Exploration.entries();
   },
 
-  achievementSummary() {
-    const s = SaveManager.get();
-    const un = (s.achievements && s.achievements.unlocked) || {};
-    const list = ACHIEVEMENTS.map((a) => ({ id: a.id, ach: a, got: !!un[a.id] }));
-    return list;
-  },
-
   // ---------------------------------------------------------------------------
   // Progreso
   // ---------------------------------------------------------------------------
@@ -204,8 +196,6 @@ export const Collections = {
         return this.cosmeticEntries();
       case 'worlds':
         return this.worldEntries();
-      case 'achievements':
-        return this.achievementSummary();
       case 'secrets':
         return this.secretEntries();
       case 'discoveries':
@@ -224,7 +214,7 @@ export const Collections = {
   overall() {
     let got = 0;
     let total = 0;
-    for (const t of ['birds', 'enemies', 'bosses', 'cosmetics', 'worlds', 'achievements', 'secrets', 'discoveries']) {
+    for (const t of ['birds', 'enemies', 'bosses', 'cosmetics', 'worlds', 'secrets', 'discoveries']) {
       const p = this.tabProgress(t);
       got += p.got;
       total += p.total;
@@ -260,27 +250,6 @@ export const Collections = {
     return { cur: Math.min(cur, target), target, done: target > 0 && cur >= target, claimed };
   },
 
-  claimable() {
-    return COLLECTION_REWARDS.filter((r) => {
-      const p = this.goalProgress(r);
-      return p.done && !p.claimed;
-    });
-  },
-
-  /** Reclama una recompensa de colección. @returns grant {title, subtitle, items} | null */
-  claim(id) {
-    const r = getCollectionReward(id);
-    if (!r) return null;
-    const p = this.goalProgress(r);
-    if (!p.done || p.claimed) return null;
-    SaveManager.update((s) => {
-      s.collection.rewardsClaimed[id] = Date.now();
-    });
-    const res = WorldRewards.applyReward(r.reward);
-    const grant = { type: 'collection', id, title: '¡Colección completada!', subtitle: `"${r.name}": ${r.text}`, items: res.items };
-    EventBus.emit('collection:claimed', grant);
-    return grant;
-  },
 };
 
 export { SLOTS, NEW_COSMETICS };

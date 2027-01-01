@@ -15,7 +15,7 @@ const hecho = JSON.parse(readFileSync(join(DIR, 'hecho.json'), 'utf8'));
 test('corresponde a sus fuentes: si falla, «npm run birds:juntar»', () => {
   assert.equal(hecho.contrato, CONTRATO);
   for (const [f, h] of Object.entries(hecho.fuentes)) assert.equal(huella(readFileSync(join(ROOT, f))), h, f);
-  for (const f of ['birds/casa/entrada.js', 'birds/casa/puente.js', 'birds/casa/arte.js', 'birds/casa/partes.js', 'birds/casa/pantalla.js', 'birds/casa/trazos.js', 'birds/casa/punteria.js', 'birds/arte.json', 'birds/src/main.js', 'birds/style.css', 'shared/birds/contrato.js']) assert.ok(hecho.fuentes[f], `${f} no ha entrado`);
+  for (const f of ['birds/casa/entrada.js', 'birds/casa/puente.js', 'birds/casa/arte.js', 'birds/casa/partes.js', 'birds/casa/pantalla.js', 'birds/casa/trazos.js', 'birds/casa/cuenta.js', 'birds/casa/juego/Progression.js', 'birds/casa/punteria.js', 'birds/arte.json', 'birds/src/main.js', 'birds/style.css', 'shared/birds/contrato.js']) assert.ok(hecho.fuentes[f], `${f} no ha entrado`);
   for (const [f, h] of Object.entries(hecho.salidas)) assert.equal(huella(readFileSync(join(DIR, f))), h, f);
   const hay = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(DIR.length + 1)).filter((f) => f !== 'hecho.json');
   assert.deepEqual(hay.sort(), Object.keys(hecho.salidas).sort(), 'ni falta ni sobra ninguno');
@@ -32,6 +32,15 @@ test('las clases conservan su nombre: el juego busca así sus sistemas', () => {
   const js = readFileSync(join(DIR, 'birds.js'), 'utf8');
   for (const n of ['MechanicsSystem', 'EventsSystem', 'PickupsSystem', 'ScenerySystem', 'ExplorationSystem', 'MechanismsSystem']) assert.match(js, new RegExp(`\\w+\\(\\w+,"${n}"\\)|static\\{\\w+\\(this,"${n}"\\)\\}`), n);
   assert.doesNotMatch(js, /\beval\(/);
+});
+
+test('ni la tienda de antes ni los ganchos de prueba: window.__MB solo sale si la página lo pide', () => {
+  const js = readFileSync(join(DIR, 'birds.js'), 'utf8');
+  for (const n of ['ShopScene', 'ProfileScene', 'StatsScene', 'AchievementsScene', 'DailyMissions', 'ShopOffers']) assert.doesNotMatch(js, new RegExp(`\\b${n}\\b`), n);
+  const pone = [...js.matchAll(/.{0,30}window\.__MB\s*=[^=].{0,10}/g)].map(([x]) => x);
+  assert.equal(pone.length, 1, pone.join()); assert.match(pone[0], /pruebas&&\(window\.__MB=/);
+  const vista = readFileSync(join(ROOT, 'public/js/views/birds.js'), 'utf8');
+  assert.match(vista, /pruebas: !!window\.__birdsPruebas && \['localhost', '127\.0\.0\.1'\]\.includes\(location\.hostname\)/);
 });
 
 test('las letras son de aquí, y lo que no cambia se queda en el navegador un mes', () => {

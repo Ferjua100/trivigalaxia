@@ -38,6 +38,7 @@ function camino(x) {
   if (e.source === 'rank') return { tipo: 'alas', n: alas(q.id) };
   if (e.source === 'chest' && x.id === 'skin4_darkphoenix') return { tipo: 'mundo', mundo: 12 };        // salía al azar en cuatro cofres: ahora es seguro
   if (e.source === 'exploration') {
+    if (q.kind === 'discoveries') return { tipo: 'descubrimientos', n: q.n };
     if (q.kind === 'badge') return { tipo: 'descubrimientos', n: EXPLORA.getBadge(q.id).need };           // las insignias se han juntado con un logro
     const t = { relics: 'reliquias', chests: 'cofres', fragments: 'sello' }[q.kind];
     if (t) return { tipo: t, n: q.n };

@@ -3,9 +3,9 @@
 //   · cada isla enseña su estado (cerrada con niebla y candado / disponible / completada), estrellas y porcentaje;
 //   · tocar una isla abierta abre su FICHA: jefe final, progreso, «¡Jugar!» (LevelSelect del mundo: niveles normales,
 //     especiales, desafío y jefe) y «Ascendido» (LevelSelect {ascended: true}) cuando el mundo está completado;
-//   · un pájaro (el avatar del perfil) espera sobre la isla en la que toca jugar;
+//   · uno de tus pájaros favoritos espera sobre la isla en la que toca jugar;
 //   · la barra inferior lleva a las Guaridas de los jefes (ventana con los seis; variante legendaria tras la primera
-//     victoria), la Torre del Caos, la Supervivencia, los Desafíos legendarios y los Rangos (Perfil → Rangos);
+//     victoria), la Torre del Caos, la Supervivencia, los Desafíos legendarios y las 8 alas (casa/juego/Alas.js);
 //   · arriba a la derecha, la Colección del Multiverso (una reliquia por mundo; premio al completar los cuatro).
 // Sin endgame: pantalla cerrada SIN spoilers (no se ven las islas ni se nombran los mundos).
 // Primera entrada tras un desbloqueo real: cinemática del portal ('EndgameCinema' {kind: 'unlock'}).
@@ -30,6 +30,7 @@ import Toast from '../ui/Toast.js';
 import Modal from '../ui/Modal.js';
 import Transitions from '../ui/Transitions.js';
 import { lazyBg, sceneBg, fit, fmtTime } from '../ui/V4Kit.js';
+import { abreAlas, cuantasAlas } from '../../casa/juego/Alas.js';
 
 /** Centro de cada isla sobre el fondo (coordenadas de juego 1600×900), placa de estado y partículas de ambiente */
 export const HUB_ISLANDS = {
@@ -280,13 +281,13 @@ export default class EndgameHubScene extends Phaser.Scene {
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 420, delay: 250 + i * 130, ease: 'Back.easeOut' });
   }
 
-  /** El avatar del jugador espera dando saltitos en la isla actual */
+  /** El pájaro favorito espera dando saltitos en la isla actual */
   makeMarker() {
     const cfg = HUB_ISLANDS[this.current];
     if (!cfg) return;
     let tex = 'bird_red';
     try {
-      const b = getBird(Profile.summary().avatar);
+      const b = getBird(Profile.favorites()[0]);
       if (b && this.textures.exists(b.texture)) tex = b.texture;
     } catch (e) {
       /* sin perfil: Rojo */
@@ -396,7 +397,7 @@ export default class EndgameHubScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------------
-  // Barra inferior: guaridas, torre, supervivencia, desafíos y rangos
+  // Barra inferior: guaridas, torre, supervivencia, desafíos y alas
   // ---------------------------------------------------------------------------
   makeDock() {
     const lairs = Endgame.lairs();
@@ -404,13 +405,13 @@ export default class EndgameHubScene extends Phaser.Scene {
     const sv = Survival.records();
     let leg = [];
     let rank = null;
-    let nextRank = null;
+    let alas = 0;
     try {
       leg = Legendary.list();
       rank = Ranks.current();
-      nextRank = Ranks.next();
+      alas = cuantasAlas();
     } catch (e) {
-      console.warn('[EndgameHub] rangos/desafíos', e);
+      console.warn('[EndgameHub] alas/desafíos', e);
     }
     const lairWins = lairs.filter((l) => l.wins > 0).length;
     const lairOpen = lairs.some((l) => l.unlocked);
@@ -419,7 +420,7 @@ export default class EndgameHubScene extends Phaser.Scene {
       { id: 'tower', name: 'Torre del Caos', sub: `Mejor piso: ${tw.bestFloor}`, icon: 'mode_tower', color: 0x7e57c2, go: () => Transitions.go(this, 'Tower', {}) },
       { id: 'survival', name: 'Supervivencia', sub: `Mejor oleada: ${sv.bestWave}`, icon: 'mode_survival', color: 0x2f7fd6, go: () => Transitions.go(this, 'Survival', {}) },
       { id: 'legendary', name: 'Desafíos', sub: `Superados: ${leg.filter((c) => c.state && c.state.done).length}/${leg.length || 7}`, icon: 'mode_legendary', color: 0xe08a00, go: () => Transitions.go(this, 'LegendaryChallenges', {}) },
-      { id: 'ranks', name: 'Rangos', sub: rank ? `Rango ${rank.name}` : nextRank ? `Siguiente: ${nextRank.name}` : 'Sin rango', icon: (rank && rank.texture) || 'rank_bronze', dark: !rank, color: 0x1ea59a, go: () => Transitions.go(this, 'Profile', { tab: 'ranks' }) },
+      { id: 'ranks', name: 'Las 8 alas', sub: `Tienes ${alas} de 8`, icon: (rank && rank.texture) || 'rank_bronze', dark: !rank, color: 0x1ea59a, go: () => this.openAlas() },
     ];
     const cw = 296;
     const ch = 118;
@@ -522,8 +523,15 @@ export default class EndgameHubScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------------
-  // Colección del Multiverso
+  // Las 8 alas y la Colección del Multiverso
   // ---------------------------------------------------------------------------
+  openAlas() {
+    if (this.modal) return null;
+    AudioManager.play('eh_open');
+    this.modal = abreAlas(this, { alCerrar: () => (this.modal = null) });
+    return this.modal;
+  }
+
   openCollection() {
     if (this.modal) return null;
     const col = Endgame.collection();
@@ -558,13 +566,11 @@ export default class EndgameHubScene extends Phaser.Scene {
     p.add(Theme.text(this, -440, 175, 'Premio de\ncolección', { size: 26, style: 'heading', color: '#3949AB' }));
     const rw = col.reward;
     const wtex = PlaceholderFactory.ensure(this, rw.cosmeticTexture) || rw.cosmeticTexture;
-    if (this.textures.exists(wtex)) p.add(fit(this.add.image(-250, 175, wtex), 104));
-    p.add(Theme.text(this, -110, 175, rw.cosmeticName, { size: 22, style: 'heading', color: '#2B2D42', wrap: 160 }));
+    if (this.textures.exists(wtex)) p.add(fit(this.add.image(-210, 175, wtex), 104));
+    p.add(Theme.text(this, -30, 175, rw.cosmeticName, { size: 24, style: 'heading', color: '#2B2D42', wrap: 230 }));
     const ctex = PlaceholderFactory.ensure(this, 'chest_legend_closed') || 'chest_legend_closed';
-    if (this.textures.exists(ctex)) p.add(fit(this.add.image(60, 175, ctex), 100));
-    p.add(Theme.text(this, 190, 175, 'Cofre\nlegendario', { size: 22, style: 'heading', color: '#2B2D42' }));
-    if (this.textures.exists('icon_coin')) p.add(fit(this.add.image(330, 175, 'icon_coin'), 60));
-    p.add(Theme.text(this, 440, 175, `${rw.coins} monedas\n${rw.gems} gemas`, { size: 22, style: 'heading', color: '#2B2D42' }));
+    if (this.textures.exists(ctex)) p.add(fit(this.add.image(230, 175, ctex), 100));
+    p.add(Theme.text(this, 410, 175, 'Gran cofre\nde adornos', { size: 24, style: 'heading', color: '#2B2D42' }));
     // acción
     p.add(new Button(this, -330, 292, { text: 'Cerrar', width: 240, height: 76, color: 'blue', fontSize: 30, onClick: () => m.close() }));
     if (col.claimed) p.add(Theme.text(this, 150, 292, '¡Colección completada y premio recogido!', { size: 28, style: 'heading', color: '#1E8E4E' }));

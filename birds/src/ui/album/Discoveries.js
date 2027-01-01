@@ -1,16 +1,16 @@
 // Pestaña «Exploración» del Álbum (3.0, agente "pickups"): la COLECCIÓN DE DESCUBRIMIENTOS.
 // La monta scenes/CollectionScene.js → buildDiscoveries(scene) dentro de su ScrollList (scene.list).
 // Secciones (scene.discSection; init del Álbum: {tab:'discoveries', section}):
-//   resumen     artefacto (8 fragmentos + hitos), insignias de explorador, contadores de objetos,
-//               cofres legendarios (abrir / forjar con 3 llaves) y Fénix compañero
+//   resumen     artefacto (8 piezas + hitos), insignias de explorador, contadores de objetos,
+//               llaves (cada 3, un Gran cofre de la cuenta) y Fénix compañero
 //   objetos     todos los objetos escondidos de los niveles (siluetas «???» los pendientes)
 //   niveles     niveles secretos (ocultos como «???», sin revelar el nombre) · «Jugar» los descubiertos
 //   encuentros  enemigos especiales vistos / vencidos
 //   rutas       caminos secretos y estructuras misteriosas
 //   sorpresas   eventos vividos en los niveles (tormentas, meteoritos, cofres…)
-//   pistas      pistas disponibles, compra con monedas, y las pistas ya reveladas
+//   pistas      catalejos disponibles y las pistas ya reveladas
 //   fondos      fondos alternativos para la pantalla de título y el entrenamiento
-// QA: scene.discSection = 'pistas'; scene.showTab('discoveries');  window.__MBExploration
+// QA: scene.discSection = 'pistas'; scene.showTab('discoveries');
 
 import AssetLoader from '../../core/AssetLoader.js';
 import { COLORS, FONTS } from '../../config/constants.js';
@@ -19,14 +19,14 @@ import AudioManager from '../../core/AudioManager.js';
 import PlaceholderFactory from '../../core/PlaceholderFactory.js';
 import Exploration from '../../progression/Exploration.js';
 import { PICKUP_TYPES, PICKUP_ART } from '../../data/pickups.js';
-import { HINT_PRICE, KEYS_PER_CHEST } from '../../data/exploration.js';
+import { KEYS_PER_CHEST } from '../../data/exploration.js';
+import Chests from '../../progression/Chests.js';
 import { EVENT_LABELS, EVENT_MIN_WORLD } from '../../data/events.js';
 import { RARITIES } from '../../data/cosmetics.js';
 import Theme from '../Theme.js';
 import Button from '../Button.js';
 import Toast from '../Toast.js';
 import Transitions from '../Transitions.js';
-import ChestOpening from '../ChestOpening.js';
 import ItemCard from '../shop/ItemCard.js';
 import { fitTo } from '../shop/ItemVisual.js';
 
@@ -37,7 +37,7 @@ export const SECTIONS = [
   { id: 'encuentros', label: 'Encuentros', color: 0xc62828 },
   { id: 'rutas', label: 'Rutas', color: 0x2e7d32 },
   { id: 'sorpresas', label: 'Sorpresas', color: 0x5c6bc0 }, // INTEGRACIÓN 3.0: eventos vividos
-  { id: 'pistas', label: 'Pistas', color: 0xff8a00 },
+  { id: 'pistas', label: 'Catalejo', color: 0xff8a00 },
   { id: 'fondos', label: 'Fondos', color: 0x3a8ee6 },
 ];
 
@@ -122,7 +122,7 @@ function buildSummary(scene) {
     else scene.tweens.add({ targets: f, scale: f.scale * 1.12, duration: 700, yoyo: true, repeat: -1, delay: i * 90, ease: 'Sine.easeInOut' });
     L.add(f);
   }
-  L.add(T(scene, cx, top + 348, `${a.fragments} de ${a.total} fragmentos`, 28, '#00695C', { ox: 0.5 }));
+  L.add(T(scene, cx, top + 348, `${a.fragments} de ${a.total} piezas`, 28, '#00695C', { ox: 0.5 }));
   L.add(T(scene, 24, top + 420, a.complete ? '¡El sello está completo y el Fénix ha despertado!' : a.description, 19, '#4E6E6A', { wrap: 470, body: true }));
   a.milestones.forEach((m, i) => {
     const y = top + 86 + i * 62;
@@ -179,23 +179,24 @@ function buildSummary(scene) {
     L.add(T(scene, x + 6, y + 15, label, 15, '#8A5A2B', { body: true }));
   });
 
-  // ---- cofres legendarios + Fénix compañero ----
+  // ---- llaves + Fénix compañero ----
   const rx = 1080;
-  const n = Exploration.legendaryChests();
-  panel(scene, rx, top, 414, 330, 'Cofres legendarios', '#6A1B9A', 0xf3e5f5);
-  const chest = img(scene, 'obj_chest_gold', 130).setPosition(rx + 96, top + 130);
-  if (!n) chest.setAlpha(0.5);
-  else scene.tweens.add({ targets: chest, angle: { from: -4, to: 4 }, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  panel(scene, rx, top, 414, 330, 'Llaves', '#6A1B9A', 0xf3e5f5);
+  const cofres = Chests.count();
+  const llevas = Exploration.count('keys') % KEYS_PER_CHEST;
+  for (let i = 0; i < KEYS_PER_CHEST; i++) {
+    const k = img(scene, 'obj_key', 64).setPosition(rx + 66 + i * 76, top + 104);
+    if (i >= llevas) k.setTintFill(0x14102a).setAlpha(0.35);
+    L.add(k);
+  }
+  const chest = img(scene, 'chest_epic_closed', 110).setPosition(rx + 336, top + 104);
+  scene.tweens.add({ targets: chest, angle: { from: -4, to: 4 }, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   L.add(chest);
-  L.add(T(scene, rx + 180, top + 104, n === 1 ? 'Tienes 1' : `Tienes ${n}`, 30, '#4A148C'));
-  L.add(T(scene, rx + 180, top + 150, 'Se ganan con insignias y con el artefacto, o se forjan con llaves.', 16, '#6D5A7A', { wrap: 216, body: true }));
-  const open = new Button(scene, rx + 207, top + 232, { text: '¡Abrir!', width: 340, height: 64, fontSize: 28, color: n ? 'purple' : 'grey', onClick: () => scene.list.dist < 14 && openChest(scene) });
+  const faltan = KEYS_PER_CHEST - llevas;
+  L.add(T(scene, rx + 207, top + 196, `Cada ${KEYS_PER_CHEST} llaves que encuentras, un Gran cofre.\n${faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`}.`, 21, '#4A148C', { wrap: 370, body: true, ox: 0.5, align: 'center' }));
+  const open = new Button(scene, rx + 207, top + 280, { text: cofres ? `Abrir cofres (${cofres})` : 'No hay cofres por abrir', width: 360, height: 66, fontSize: cofres ? 28 : 22, color: cofres ? 'purple' : 'grey', onClick: () => scene.list.dist < 14 && cofres && Transitions.go(scene, 'ChestOpen', { back: 'Collection', backData: { tab: 'discoveries' } }) });
   open.discAction = 'open';
   L.add(open);
-  const keys = Exploration.keys();
-  const forge = new Button(scene, rx + 207, top + 292, { text: `Forjar con ${KEYS_PER_CHEST} llaves (${keys})`, width: 340, height: 48, fontSize: 20, color: keys >= KEYS_PER_CHEST ? 'gold' : 'grey', onClick: () => scene.list.dist < 14 && forgeChest(scene) });
-  forge.discAction = 'forge';
-  L.add(forge);
 
   panel(scene, rx, top + 350, 414, 150, 'Pájaro secreto', '#BF360C', 0xfff3e0);
   const has = Exploration.hasPhoenix();
@@ -218,24 +219,6 @@ function buildSummary(scene) {
   scene.list.setContentHeight(top + H + 30);
 }
 
-function openChest(scene) {
-  if ((scene.__modals || 0) > 0) return;
-  if (Exploration.legendaryChests() <= 0) return Toast.show(scene, 'Aún no tienes cofres legendarios. ¡Consigue insignias o reúne 3 llaves!', { color: COLORS.primary, icon: 'obj_chest_gold', size: 28 });
-  const r = Exploration.openLegendaryChest();
-  if (!r) return;
-  ChestOpening.play(scene, { type: 'legendary', rewards: { coins: r.coins, gems: r.gems, cosmetic: r.cosmetic }, onDone: () => rebuild(scene) });
-}
-
-function forgeChest(scene) {
-  if ((scene.__modals || 0) > 0) return;
-  const r = Exploration.forgeChest();
-  if (!r.ok) return Toast.show(scene, `Necesitas ${KEYS_PER_CHEST} llaves. Búscalas en los niveles.`, { color: COLORS.primary, icon: 'obj_key', size: 28 });
-  AudioManager.play('pk_key');
-  AudioManager.play('pk_chest_rattle');
-  Toast.show(scene, '¡Has forjado un cofre legendario!', { color: 0x7b1fa2, icon: 'obj_chest_gold', size: 30 });
-  rebuild(scene);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Rejillas: objetos, niveles, encuentros, rutas
 // ---------------------------------------------------------------------------------------------
@@ -247,7 +230,7 @@ function hintButtons(scene, hintId) {
   if (n > 0) {
     return [
       {
-        text: `Usar una pista (${n})`,
+        text: `Usar un catalejo (${n})`,
         color: 'gold',
         onClick: () => {
           const r = Exploration.revealHint(hintId);
@@ -260,7 +243,7 @@ function hintButtons(scene, hintId) {
       },
     ];
   }
-  return [{ text: 'Conseguir pistas', color: 'gold', onClick: () => rebuild(scene, 'pistas') }];
+  return [{ text: 'Cómo encontrarlo', color: 'gold', onClick: () => rebuild(scene, 'pistas') }];
 }
 
 function hintLine(hintId) {
@@ -297,7 +280,7 @@ function openObject(scene, e) {
     image: e.texture,
     silhouette: !e.got,
     color: 0xd99a10,
-    text: e.got ? t.about : hint || 'Un objeto escondido que todavía no has encontrado. Usa una pista para saber dónde está.',
+    text: e.got ? t.about : hint || 'Un objeto escondido que todavía no has encontrado. Usa un catalejo para saber dónde está.',
     lines: e.got ? [e.secret ? `Encontrado en «${e.levelName}»` : `Encontrado en el nivel ${e.levelId}`, d ? `El ${d.toLocaleDateString('es-ES')}` : ''] : [`Mundo ${e.worldId}`],
     buttons: e.got ? [] : hintButtons(scene, `object:${e.id}`),
   });
@@ -338,7 +321,7 @@ function openLevel(scene, e) {
     image: e.got ? e.texture : 'icon_secret_level',
     silhouette: !e.got,
     color: 0x7b1fa2,
-    text: e.got ? e.description || 'Un nivel secreto que has descubierto.' : hint || 'Un nivel secreto que sigue oculto. Explora, rompe estructuras y busca objetos… o usa una pista.',
+    text: e.got ? e.description || 'Un nivel secreto que has descubierto.' : hint || 'Un nivel secreto que sigue oculto. Explora, rompe estructuras y busca objetos… o usa un catalejo.',
     lines: e.got ? [`${e.typeName} · Mundo ${e.worldId}`, e.completed ? `Superado con ${e.stars} ${e.stars === 1 ? 'estrella' : 'estrellas'}` : '¡Aún no lo has superado!'] : [`Mundo ${e.worldId}`],
     buttons,
   });
@@ -363,15 +346,13 @@ function buildEncounters(scene) {
 
 function openEncounter(scene, e) {
   const hint = hintLine(`encounter:${e.id}`);
-  const rw = e.def.reward || {};
-  const prize = [rw.coins ? `${rw.coins} monedas` : '', rw.gems ? `${rw.gems} ${rw.gems === 1 ? 'gema' : 'gemas'}` : ''].filter(Boolean).join(' y ');
   scene.openEntry({
     title: e.got ? e.name : '???',
     image: e.texture,
     silhouette: !e.got,
     color: 0xc62828,
     text: e.got ? (e.def.intro || '').replace(/\n/g, ' ') + (e.def.onlyBird ? ' Solo un pájaro concreto puede vencerlo.' : '') : hint || 'Un enemigo especial que aparece por sorpresa. Todavía no te has cruzado con él.',
-    lines: e.got ? [e.defeated ? `Lo has vencido ${e.defeated} ${e.defeated === 1 ? 'vez' : 'veces'}` : 'Lo has visto, ¡pero aún no lo has vencido!', prize ? `Premio: ${prize}` : ''] : [`Aparece desde el mundo ${e.worldId}`],
+    lines: e.got ? [e.defeated ? `Lo has vencido ${e.defeated} ${e.defeated === 1 ? 'vez' : 'veces'}` : 'Lo has visto, ¡pero aún no lo has vencido!'] : [`Aparece desde el mundo ${e.worldId}`],
     buttons: e.got ? [] : hintButtons(scene, `encounter:${e.id}`),
   });
 }
@@ -421,25 +402,13 @@ function buildHints(scene) {
   const bulb = img(scene, 'icon_hint', 96).setPosition(70, top + 65);
   L.add(bulb);
   scene.tweens.add({ targets: bulb, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  L.add(T(scene, 136, top + 42, tokens === 1 ? 'Tienes 1 pista' : `Tienes ${tokens} pistas`, 34, '#C25E00'));
-  L.add(T(scene, 136, top + 88, `Cada ${pr.target} aciertos ganas una. Te faltan ${pr.target - pr.cur}. Los mapas del tesoro revelan una gratis.`, 20, '#7a5a3a', { body: true }));
+  L.add(T(scene, 136, top + 42, tokens === 1 ? 'Tienes 1 catalejo' : `Tienes ${tokens} catalejos`, 34, '#C25E00'));
+  L.add(T(scene, 136, top + 88, `Con cada uno ves dónde se esconde un secreto.\nGanas otro cada ${pr.target} aciertos: ${pr.target - pr.cur === 1 ? 'te falta 1' : `te faltan ${pr.target - pr.cur}`}.`, 19, '#7a5a3a', { body: true }));
   const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.15).fillRoundedRect(620, top + 30, 360, 22, 11);
-  g.fillStyle(0xff8a00, 1).fillRoundedRect(620, top + 30, Math.max(22, (360 * pr.cur) / pr.target), 22, 11);
+  g.fillStyle(0x000000, 0.15).fillRoundedRect(760, top + 50, 660, 30, 15);
+  g.fillStyle(0xff8a00, 1).fillRoundedRect(760, top + 50, Math.max(30, (660 * pr.cur) / pr.target), 30, 15);
   L.add(g);
-  L.add(T(scene, 800, top + 41, `${pr.cur}/${pr.target}`, 17, '#FFFFFF', { ox: 0.5 }));
-  const coins = SaveManager.get().player.coins;
-  const buy = new Button(scene, W - 190, top + 65, { text: `Comprar pista: ${HINT_PRICE}`, icon: 'icon_coin', width: 340, height: 76, fontSize: 24, color: coins >= HINT_PRICE ? 'gold' : 'grey', onClick: () => {
-    if (scene.list.dist >= 14 || (scene.__modals || 0) > 0) return;
-    const r = Exploration.buyHint();
-    if (!r.ok) return Toast.show(scene, `Necesitas ${HINT_PRICE} monedas para comprar una pista.`, { color: COLORS.primary, icon: 'icon_coin', size: 28 });
-    AudioManager.play('coin');
-    Toast.show(scene, '¡Pista comprada! Elige qué secreto quieres descubrir.', { color: COLORS.ok, icon: 'icon_hint', size: 28 });
-    rebuild(scene);
-  } });
-  buy.discAction = 'buy';
-  L.add(buy);
-
+  L.add(T(scene, 1090, top + 65, `${pr.cur}/${pr.target}`, 22, '#FFFFFF', { ox: 0.5 }));
   const all = Exploration.hints().filter((h) => !h.got && h.text);
   const list = all.sort((a, b) => (b.revealed ? 1 : 0) - (a.revealed ? 1 : 0) || a.worldId - b.worldId);
   if (!list.length) {
@@ -470,7 +439,7 @@ function buildHints(scene) {
       const b = new Button(scene, cw - 120, ch / 2 + 8, { text: 'Revelar', width: 190, height: 58, fontSize: 24, color: tokens > 0 ? 'ok' : 'grey', onClick: () => {
         if (scene.list.dist >= 14 || (scene.__modals || 0) > 0) return;
         const r = Exploration.revealHint(h.id);
-        if (!r.ok) return Toast.show(scene, 'No te quedan pistas. Acierta multiplicaciones o compra una.', { color: COLORS.primary, icon: 'icon_hint', size: 28 });
+        if (!r.ok) return Toast.show(scene, 'No te quedan catalejos. Ganas otro cada 25 multiplicaciones bien.', { color: COLORS.primary, icon: 'icon_hint', size: 28 });
         AudioManager.play('pk_hint');
         rebuild(scene);
       } });
@@ -551,7 +520,7 @@ function buildBackgrounds(scene) {
 // SORPRESAS (INTEGRACIÓN 3.0): los eventos vividos en los niveles (save.exploration.stats.events)
 // ---------------------------------------------------------------------------------------------
 const EVENT_INFO = {
-  supplyDrop: ['obj_supplycrate', 'Una caja con paracaídas cae del cielo. Tócala con un pájaro: trae un pájaro extra, un potenciador o monedas.'],
+  supplyDrop: ['obj_supplycrate', 'Una caja con paracaídas cae del cielo. Tócala con un pájaro: trae un pájaro extra o monedas.'],
   surpriseChest: ['obj_chest_gold', 'Un cofre aparece de repente en el escenario. Dale con un pájaro para llevarte las monedas.'],
   storm: ['fx_stormcloud', 'El viento empuja a los pájaros durante un par de turnos. La línea de puntos te enseña por dónde irán.'],
   movingStructure: ['obj_hub', 'Una fortaleza entera, con sus gremlins, echa a rodar. Se para si la golpeas.'],

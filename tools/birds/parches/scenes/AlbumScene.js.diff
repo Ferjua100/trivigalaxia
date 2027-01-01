@@ -1,0 +1,41 @@
+@@ -22,4 +22,4 @@
+ import Endgame from '../progression/Endgame.js';
+-import WorldRewards from '../progression/WorldRewards.js';
+ import { initProgression } from '../progression/index.js';
++import Cuenta from '../../casa/cuenta.js';
+ import { getCosmetic } from '../data/cosmetics.js';
+@@ -69,3 +69,2 @@
+     initProgression(this.game);
+-    WorldRewards.attachGame(this.game);
+     AlbumCatalog.invalidate();
+@@ -96,4 +95,2 @@
+     // premios de mundo/jefe pendientes (guardados antiguos), como hacía la Colección
+-    WorldRewards.checkAll();
+-    this.time.delayedCall(700, () => WorldRewards.showPending(this));
+   }
+@@ -568,3 +565,3 @@
+       [
+-        { text: 'Vestidor', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { birdId: b.id, back: 'Album', backData: { section: 'birds', id: b.id } }) },
++        { text: 'Vestir', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { birdId: b.id, back: 'Album', backData: { section: 'birds', id: b.id } }) },
+         { text: 'Ver habilidad', color: 'blue', onClick: () => Transitions.go(this, 'Collection', { classic: true, tab: 'birds', birdId: b.id }) },
+@@ -635,4 +632,4 @@
+     const buttons = [];
+-    if (e.got) buttons.push({ text: 'Probar en el Vestidor', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { slot: it.slot, back: 'Album', backData: { section: 'cosmetics', id: it.id, filter: this.filters } }) });
+-    else if (it.price && !e.secret) buttons.push({ text: 'Ir a la Tienda', color: 'gold', onClick: () => Transitions.go(this, 'Shop', { tab: it.legacy ? 'skin' : it.group || it.slot, item: it.id, birdId: it.birdId || undefined, back: 'Album', backData: { section: 'cosmetics', id: it.id } }) });
++    if (e.got) buttons.push({ text: 'Ponérselo', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { slot: it.slot, back: 'Album', backData: { section: 'cosmetics', id: it.id, filter: this.filters } }) });
++    else if (e.how && e.how.kind === 'shop' && !e.secret) buttons.push({ text: 'Ir a la Tienda', color: 'gold', onClick: () => Cuenta.tienda({ articulo: it.id }) });
+     this.detailBody(
+@@ -845,6 +842,6 @@
+         if (it.kind === 'cosmetic') th = makeItemThumb(this, getCosmetic(it.id), 58);
+-        else th = art(this, 0, 0, it.kind === 'gems' ? 'icon_gem' : it.kind === 'coins' ? 'icon_coin' : it.icon, 54);
++        else th = art(this, 0, 0, it.icon, 54);
+         th.setPosition(ix, 40);
+         row.add(th);
+-        const label = it.kind === 'cosmetic' ? (getCosmetic(it.id) || {}).name : it.kind === 'gems' ? `${it.n} gemas` : it.kind === 'coins' ? `${it.n} monedas` : it.text;
++        const label = it.kind === 'cosmetic' ? (getCosmetic(it.id) || {}).name : it.text;
+         const lt = txt(this, ix, 74, label || '', { size: 16, color: BROWN, ox: 0.5 });
+@@ -892,2 +889,4 @@
+     RewardModal.show(this, { title: g.title, subtitle: g.subtitle, items: g.items, ribbon: 0xd99a10, onClose: after });
++    // [web] lo da la cuenta: si no se ha podido apuntar, se dice
++    if (!Cuenta.datos.profe) g.llega.then((r) => !r && this.sys.isActive() && Toast.show(this, 'Sin conexión: tu premio se apuntará cuando vuelva', { color: COLORS.primary, size: 26 })).catch(() => {});
+     return true;

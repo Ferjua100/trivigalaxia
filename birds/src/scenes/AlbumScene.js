@@ -20,8 +20,8 @@ import AssetLoader from '../core/AssetLoader.js';
 import Album from '../progression/Album.js';
 import AlbumCatalog from '../progression/AlbumCatalog.js';
 import Endgame from '../progression/Endgame.js';
-import WorldRewards from '../progression/WorldRewards.js';
 import { initProgression } from '../progression/index.js';
+import Cuenta from '../../casa/cuenta.js';
 import { getCosmetic } from '../data/cosmetics.js';
 import { ALBUM_SECTIONS, REWARDS_TAB, STAT_LABELS, BIRD_EXTRA, DIFFICULTY_LABELS, COSMETIC_CATEGORIES, RARITY_FILTERS, STATE_FILTERS } from '../data/album.js';
 import TopBar from '../ui/TopBar.js';
@@ -67,7 +67,6 @@ export default class AlbumScene extends Phaser.Scene {
 
   create() {
     initProgression(this.game);
-    WorldRewards.attachGame(this.game);
     AlbumCatalog.invalidate();
     sceneBg(this, 'bg_album', { dim: 0.5, color: 0x1a0f08 });
     this.topBar = new TopBar(this, { title: 'Álbum', back: () => Transitions.go(this, this.backTo, this.backData), ribbonColor: 0x8d5a34 });
@@ -94,8 +93,6 @@ export default class AlbumScene extends Phaser.Scene {
     Transitions.enter(this);
     AudioManager.playMusic('menu');
     // premios de mundo/jefe pendientes (guardados antiguos), como hacía la Colección
-    WorldRewards.checkAll();
-    this.time.delayedCall(700, () => WorldRewards.showPending(this));
   }
 
   cleanup() {
@@ -566,7 +563,7 @@ export default class AlbumScene extends Phaser.Scene {
         if (e.fact) f.gap(4).para(e.fact, { color: SOFT });
       },
       [
-        { text: 'Vestidor', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { birdId: b.id, back: 'Album', backData: { section: 'birds', id: b.id } }) },
+        { text: 'Vestir', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { birdId: b.id, back: 'Album', backData: { section: 'birds', id: b.id } }) },
         { text: 'Ver habilidad', color: 'blue', onClick: () => Transitions.go(this, 'Collection', { classic: true, tab: 'birds', birdId: b.id }) },
       ]
     );
@@ -633,8 +630,8 @@ export default class AlbumScene extends Phaser.Scene {
     const it = e.item;
     const y = this.detailHead(e, { known: e.got, pillExtra: e.category.label === 'Todas' ? '' : e.category.label, title: e.name });
     const buttons = [];
-    if (e.got) buttons.push({ text: 'Probar en el Vestidor', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { slot: it.slot, back: 'Album', backData: { section: 'cosmetics', id: it.id, filter: this.filters } }) });
-    else if (it.price && !e.secret) buttons.push({ text: 'Ir a la Tienda', color: 'gold', onClick: () => Transitions.go(this, 'Shop', { tab: it.legacy ? 'skin' : it.group || it.slot, item: it.id, birdId: it.birdId || undefined, back: 'Album', backData: { section: 'cosmetics', id: it.id } }) });
+    if (e.got) buttons.push({ text: 'Ponérselo', color: 'purple', onClick: () => Transitions.go(this, 'Wardrobe', { slot: it.slot, back: 'Album', backData: { section: 'cosmetics', id: it.id, filter: this.filters } }) });
+    else if (e.how && e.how.kind === 'shop' && !e.secret) buttons.push({ text: 'Ir a la Tienda', color: 'gold', onClick: () => Cuenta.tienda({ articulo: it.id }) });
     this.detailBody(
       y,
       (f) => {
@@ -843,10 +840,10 @@ export default class AlbumScene extends Phaser.Scene {
         const ix = 660 + k * 150;
         let th;
         if (it.kind === 'cosmetic') th = makeItemThumb(this, getCosmetic(it.id), 58);
-        else th = art(this, 0, 0, it.kind === 'gems' ? 'icon_gem' : it.kind === 'coins' ? 'icon_coin' : it.icon, 54);
+        else th = art(this, 0, 0, it.icon, 54);
         th.setPosition(ix, 40);
         row.add(th);
-        const label = it.kind === 'cosmetic' ? (getCosmetic(it.id) || {}).name : it.kind === 'gems' ? `${it.n} gemas` : it.kind === 'coins' ? `${it.n} monedas` : it.text;
+        const label = it.kind === 'cosmetic' ? (getCosmetic(it.id) || {}).name : it.text;
         const lt = txt(this, ix, 74, label || '', { size: 16, color: BROWN, ox: 0.5 });
         if (lt.width > 144) lt.setScale(144 / lt.width);
         row.add(lt);
@@ -890,6 +887,8 @@ export default class AlbumScene extends Phaser.Scene {
       else this.show(this.section, { silent: true });
     };
     RewardModal.show(this, { title: g.title, subtitle: g.subtitle, items: g.items, ribbon: 0xd99a10, onClose: after });
+    // [web] lo da la cuenta: si no se ha podido apuntar, se dice
+    if (!Cuenta.datos.profe) g.llega.then((r) => !r && this.sys.isActive() && Toast.show(this, 'Sin conexión: tu premio se apuntará cuando vuelva', { color: COLORS.primary, size: 26 })).catch(() => {});
     return true;
   }
 

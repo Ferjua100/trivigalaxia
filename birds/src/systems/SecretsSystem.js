@@ -14,7 +14,6 @@ import SaveManager from '../core/SaveManager.js';
 import AudioManager from '../core/AudioManager.js';
 import EventBus from '../core/EventBus.js';
 import { secretsForLevel } from '../data/secrets.js';
-import Progression from '../progression/Progression.js';
 import { ensureArt } from '../ui/shop/art.js';
 import { fitTo } from '../ui/shop/ItemVisual.js';
 
@@ -149,8 +148,8 @@ export default class SecretsSystem {
       sv.collection.secrets[def.id] = Date.now();
     });
     const r = def.reward || {};
-    if (r.gems) Progression.addGems(r.gems, 'secret');
-    if (r.coins) Progression.addCoins(r.coins, 'secret');
+    const habia = sc.levelCoins || 0;
+    const coins = sc.api.addLevelCoins(r.coins || (r.gems || 0) * 5) - habia; // [web] al bote del nivel
     this.found.push(def.id);
     EventBus.emit('secret:found', { id: def.id, levelId: sc.level && sc.level.id });
     AudioManager.play('star', { intensity: 0.8 });
@@ -169,7 +168,7 @@ export default class SecretsSystem {
     sc.tweens.killTweensOf(v.list);
     sc.tweens.add({ targets: v, y: s.y - 120, scale: 1.8, angle: 360, duration: 700, ease: 'Back.easeOut' });
     sc.tweens.add({ targets: v, alpha: 0, delay: 900, duration: 400, onComplete: () => v.destroy() });
-    const prize = r.gems ? `+${r.gems} ${r.gems === 1 ? 'gema' : 'gemas'}` : r.coins ? `+${r.coins} monedas` : '';
+    const prize = coins > 0 ? `+${coins} ${coins === 1 ? 'moneda' : 'monedas'}` : '';
     try {
       sc.api.banner(`¡Objeto secreto!\n${def.name}`, { color: '#FFF59D', stroke: '#00695C', size: 56, ms: 1900, y: 340 });
       if (prize) sc.api.floatText(s.x, s.y - 60, prize, { color: '#D1B3FF', size: 40 });

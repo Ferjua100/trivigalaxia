@@ -6,6 +6,7 @@
 
 import { DEPTHS, COLORS, GROUND_Y, PHYS } from '../config/constants.js';
 import AudioManager from '../core/AudioManager.js';
+import Cuenta from '../../casa/cuenta.js';
 import BlockFactory from '../physics/BlockFactory.js';
 import Toast from '../ui/Toast.js';
 import * as Telegraph from '../ui/Telegraph.js';
@@ -240,6 +241,9 @@ export default class GameApi {
   /** Monedas ganadas DENTRO del nivel (se suman al terminarlo). */
   addLevelCoins(n, x = null, y = null) {
     const s = this.scene;
+    // [web] van al bote del nivel: lleno, o con el nivel ya cobrado, no cae ninguna más
+    n = Math.min(n, Math.max(0, Cuenta.cabe() - (s.levelCoins || 0)));
+    if (!n) return s.levelCoins;
     s.levelCoins = Math.max(0, (s.levelCoins || 0) + n);
     if (x != null && n) this.floatText(x, y, `${n > 0 ? '+' : ''}${n}`, { color: '#FFC93C', size: 30 });
     if (n > 0) AudioManager.play('coin', { minGap: 0.05 });

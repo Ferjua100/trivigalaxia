@@ -161,7 +161,7 @@ const CONDITIONS = {
   fragments: {
     progress(c, save) {
       const { ex } = sections(save);
-      return { current: Math.min(c.n, ex.fragments || 0), target: c.n, text: `Reúne ${c.n} fragmentos del artefacto legendario` };
+      return { current: Math.min(c.n, ex.fragments || 0), target: c.n, text: `Reúne ${c.n} piezas del Sello del Fénix` };
     },
   },
   levelDone: {
@@ -183,8 +183,8 @@ const SecretLevels = {
    *  El agente "secrets"/"map" puede ponerlo a false cuando lo integre a su manera. */
   autoDiscoveryScreen: true,
   /** INTEGRACIÓN 3.0: un secreto solo se descubre con su mundo abierto (ver check()). Solo las pruebas
-   *  automáticas que juegan niveles sueltos de mundos cerrados lo apagan (window.__MB_QA_NO_WORLD_GATE). */
-  worldGate: !(typeof window !== 'undefined' && window.__MB_QA_NO_WORLD_GATE),
+   *  automáticas que juegan niveles sueltos de mundos cerrados lo apagan (MB.SecretLevels.worldGate = false). */
+  worldGate: true,
   CONDITIONS,
 
   registerCondition(type, def) {
@@ -326,9 +326,7 @@ const SecretLevels = {
     if (!l || !result) return null;
     const firstClear = !this.isCompleted(id);
     const rw = firstClear ? l.rewards || {} : {};
-    if (rw.coins) result.coins = (result.coins || 0) + rw.coins;
     if (!Array.isArray(result.rewards)) result.rewards = [];
-    if (rw.cosmetic) result.rewards.push({ type: 'cosmetic', id: rw.cosmetic });
     if (!result.extra) result.extra = {};
     result.extra.secret = { id, name: l.name, secretType: l.secretType, firstClear, rewards: rw };
     return rw;
@@ -354,15 +352,11 @@ const SecretLevels = {
       sec.sl.completed[id] = sec.sl.completed[id] || Date.now();
       sec.sl.stars[id] = Math.max(prevStars, stars);
       sec.sl.best[id] = Math.max(Number(sec.sl.best[id]) || 0, score);
-      if (rw.gems) s.player.gems = (s.player.gems || 0) + rw.gems;
       if (rw.fragments) sec.ex.fragments = (sec.ex.fragments || 0) + rw.fragments;
       if (rw.badge && !sec.ex.badges[rw.badge]) sec.ex.badges[rw.badge] = Date.now();
       if (rw.hints) sec.ex.hintTokens = (Number(sec.ex.hintTokens) || 0) + rw.hints;
-      if (rw.legendaryChests) sec.ex.legendaryChests = (Number(sec.ex.legendaryChests) || 0) + rw.legendaryChests;
-      if (rw.cosmetic && s.cosmetics && Array.isArray(s.cosmetics.owned) && !s.cosmetics.owned.includes(rw.cosmetic)) s.cosmetics.owned.push(rw.cosmetic);
     });
     EventBus.emit('secretLevel:completed', { id, worldId: Number(l.world), stars, score, firstClear, rewards: rw });
-    if (rw.gems) EventBus.emit('gems:changed', { gems: SaveManager.get().player.gems, delta: rw.gems });
     this.check(); // otros secretos pueden depender de este (secretDone, fragments…)
     return { firstClear, prevStars, isNewBest, rewards: rw };
   },
@@ -379,11 +373,9 @@ const SecretLevels = {
     const l = typeof idOrLevel === 'string' ? secretDef(idOrLevel) : idOrLevel;
     const rw = (l && (l.rewards || l)) || {};
     const out = [];
-    if (rw.coins) out.push({ icon: 'icon_coin', text: `+${rw.coins}`, label: `${rw.coins} monedas`, color: 0xd99a10 });
-    if (rw.gems) out.push({ icon: 'icon_gem', text: `+${rw.gems}`, label: rw.gems === 1 ? '1 gema' : `${rw.gems} gemas`, color: 0x9c6ade });
-    if (rw.fragments) out.push({ icon: 'obj_fragment', text: `+${rw.fragments}`, label: rw.fragments === 1 ? '1 fragmento del sello' : `${rw.fragments} fragmentos del sello`, color: 0x26c6b0 });
-    if (rw.hints) out.push({ icon: 'icon_hint', text: `+${rw.hints}`, label: rw.hints === 1 ? '1 pista' : `${rw.hints} pistas`, color: 0xffc93c });
-    if (rw.legendaryChests) out.push({ icon: 'obj_chest_gold', text: rw.legendaryChests === 1 ? '' : `×${rw.legendaryChests}`, label: rw.legendaryChests === 1 ? 'Cofre legendario' : `${rw.legendaryChests} cofres legendarios`, color: 0xb388ff });
+    if (rw.fragments) out.push({ icon: 'obj_fragment', text: `+${rw.fragments}`, label: rw.fragments === 1 ? '1 pieza del Sello' : `${rw.fragments} piezas del Sello`, color: 0x26c6b0 });
+    if (rw.hints) out.push({ icon: 'icon_hint', text: `+${rw.hints}`, label: rw.hints === 1 ? '1 catalejo' : `${rw.hints} catalejos`, color: 0xffc93c });
+    if (rw.legendaryChests) out.push({ icon: 'chest_epic_closed', text: '', label: 'Gran cofre', color: 0xb388ff });
     if (rw.badge) {
       const b = getBadge(rw.badge);
       if (b) out.push({ icon: b.icon, text: '', label: b.name, color: b.color });

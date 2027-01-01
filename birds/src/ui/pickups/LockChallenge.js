@@ -9,6 +9,7 @@
 //   ui.close()             → "Más tarde"                             ui.destroy()
 
 import { GAME_W, GAME_H, DEPTHS, FONTS, COLORS } from '../../config/constants.js';
+import Cuenta from '../../../casa/cuenta.js';
 import SaveManager from '../../core/SaveManager.js';
 import AudioManager from '../../core/AudioManager.js';
 import EventBus from '../../core/EventBus.js';
@@ -142,6 +143,7 @@ export default class LockChallenge {
     if (this.closed) return;
     const s = this.scene;
     this.attempts++;
+    Cuenta.apunta({ q, value, ms, timeout }, true); // [web]
     try {
       SaveManager.recordAnswer({ a: q.a, b: q.b, correct, ms, mode: s.mode, table: q.table });
       if (s.qgen && s.qgen.report) s.qgen.report(q.a, q.b, correct);

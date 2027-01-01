@@ -21,6 +21,7 @@ import AudioManager from '../core/AudioManager.js';
 import PlaceholderFactory from '../core/PlaceholderFactory.js';
 import { getSkin, POWERUP_ITEMS } from '../data/shop.js';
 import { getBird } from '../data/birds.js';
+import { NOMBRES } from '../../../shared/birds/cofres.js';
 import Button from './Button.js';
 import { chestKey } from './Badges.js';
 import { makeBirdPreview } from './SkinRenderer.js';
@@ -38,11 +39,11 @@ const RAINBOW = [0xff5252, 0xffab40, 0xffee58, 0x69f0ae, 0x40c4ff, 0xb388ff, 0xf
 
 /** Aspecto de cada categoría: color de luz, partículas, nº de sacudidas, rayos y fuerza del final */
 export const STYLE = {
-  wood: { name: 'Cofre de madera', color: 0xffd9a0, glow: 0xfff3b0, title: '#FFE0B2', tints: [0xffe0b2, 0xffcc80, 0xffffff], particle: 'fx_chest_dust', sparks: 14, shakes: 2, rays: 8, rayAlpha: 0.2, flash: 0.45, camera: 0, intro: 1 },
-  silver: { name: 'Cofre de plata', color: 0xcfe8ff, glow: 0xe8f4ff, title: '#E3F2FD', tints: [0xffffff, 0xcfe8ff, 0x90caf9], particle: 'fx_chest_spark', sparks: 26, shakes: 2, rays: 10, rayAlpha: 0.26, flash: 0.55, camera: 0, intro: 1 },
-  gold: { name: 'Cofre de oro', color: 0xffd54f, glow: 0xffecb3, title: '#FFC93C', tints: [0xffc93c, 0xfff59d, 0xffffff, 0xff8a00], particle: 'fx_chest_spark', sparks: 40, shakes: 3, rays: 12, rayAlpha: 0.34, flash: 0.7, camera: 0.004, coins: 14, intro: 1.1 },
-  epic: { name: 'Cofre épico', color: 0xb388ff, glow: 0xd6b8ff, title: '#E1BEE7', tints: [0xb388ff, 0x80d8ff, 0xffffff, 0xea80fc], particle: 'fx_chest_rune', sparks: 46, shakes: 3, rays: 14, rayAlpha: 0.4, flash: 0.8, camera: 0.008, beam: true, intro: 1.25 },
-  legend: { name: 'Cofre legendario', color: 0xfff1a8, glow: 0xffffff, title: '#FFF59D', tints: RAINBOW, particle: 'fx_chest_shard', sparks: 70, shakes: 4, rays: 18, rayAlpha: 0.5, flash: 1, camera: 0.014, beam: true, rainbow: true, confetti: true, intro: 1.45 },
+  wood: { name: NOMBRES.normal, color: 0xffd9a0, glow: 0xfff3b0, title: '#FFE0B2', tints: [0xffe0b2, 0xffcc80, 0xffffff], particle: 'fx_chest_dust', sparks: 14, shakes: 2, rays: 8, rayAlpha: 0.2, flash: 0.45, camera: 0, intro: 1 },
+  silver: { name: NOMBRES.normal, color: 0xcfe8ff, glow: 0xe8f4ff, title: '#E3F2FD', tints: [0xffffff, 0xcfe8ff, 0x90caf9], particle: 'fx_chest_spark', sparks: 26, shakes: 2, rays: 10, rayAlpha: 0.26, flash: 0.55, camera: 0, intro: 1 },
+  gold: { name: NOMBRES.normal, color: 0xffd54f, glow: 0xffecb3, title: '#FFC93C', tints: [0xffc93c, 0xfff59d, 0xffffff, 0xff8a00], particle: 'fx_chest_spark', sparks: 40, shakes: 3, rays: 12, rayAlpha: 0.34, flash: 0.7, camera: 0.004, intro: 1.1 },
+  epic: { name: NOMBRES.gran, color: 0xb388ff, glow: 0xd6b8ff, title: '#E1BEE7', tints: [0xb388ff, 0x80d8ff, 0xffffff, 0xea80fc], particle: 'fx_chest_rune', sparks: 46, shakes: 3, rays: 14, rayAlpha: 0.4, flash: 0.8, camera: 0.008, beam: true, intro: 1.25 },
+  legend: { name: NOMBRES.gran, color: 0xfff1a8, glow: 0xffffff, title: '#FFF59D', tints: RAINBOW, particle: 'fx_chest_shard', sparks: 70, shakes: 4, rays: 18, rayAlpha: 0.5, flash: 1, camera: 0.014, beam: true, rainbow: true, confetti: true, intro: 1.45 },
 };
 
 const tierOf = (t) => (t === 'legendary' ? 'legend' : STYLE[t] ? t : 'wood');
@@ -83,7 +84,6 @@ function merge(results) {
   }
   const out = [];
   if (sum.coins) out.push({ type: 'coins', amount: sum.coins, note: sum.dup ? `${sum.dup} ${sum.dup === 1 ? 'repetido' : 'repetidos'} incluidos` : '' });
-  if (sum.gems) out.push({ type: 'gems', amount: sum.gems });
   if (sum.fragments) out.push({ type: 'fragments', amount: sum.fragments });
   out.push(...Object.values(power));
   const ord = (r) => (RARITIES[r.rarity] || RARITIES.common).order;
@@ -132,7 +132,7 @@ export function rewardCard(scene, r, { w = CARD_W, h = CARD_H } = {}) {
     th.setPosition(0, cy);
     c.add(th);
     title = cos.name || r.name || '';
-    sub = `${(SLOT_INFO[cos.slot] || {}).single || 'Cosmético'} · ${look.label}`;
+    sub = `${(SLOT_INFO[cos.slot] || {}).single || 'Adorno'} · ${look.label}`;
   } else if (r.type === 'skin') {
     const sk = getSkin(r.id);
     c.add(makeBirdPreview(scene, 0, cy, sk ? sk.birdId : 'red', r.id, size * 0.8));
@@ -142,19 +142,15 @@ export function rewardCard(scene, r, { w = CARD_W, h = CARD_H } = {}) {
     icon('icon_coin');
     title = `+${r.amount}`;
     sub = r.duplicate ? `Repetido${r.fragments ? ` · +${r.fragments} frag.` : ''}` : r.note || (r.amount === 1 ? 'moneda' : 'monedas');
-  } else if (r.type === 'gems') {
-    icon('icon_gem');
-    title = `+${r.amount}`;
-    sub = r.amount === 1 ? 'gema' : 'gemas';
   } else if (r.type === 'fragments') {
     icon('icon_fragment4');
     title = `+${r.amount}`;
-    sub = r.amount === 1 ? 'fragmento' : 'fragmentos';
+    sub = r.amount === 1 ? 'trozo' : 'trozos';
   } else if (r.type === 'powerup') {
     const def = POWERUP_ITEMS.find((p) => p.id === r.id) || {};
     icon(def.icon || r.icon || 'icon_bolt');
-    title = def.name || r.name || 'Potenciador';
-    sub = r.amount > 1 ? `Potenciador ×${r.amount}` : 'Potenciador';
+    title = def.name || r.name || 'Ayuda';
+    sub = 'Ayuda';
   }
   const big = r.type === 'coins' || r.type === 'gems' || r.type === 'fragments';
   const t = scene.add.text(0, h / 2 - 50, title, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: big ? '34px' : '22px', color: big ? `#${look.dark.toString(16).padStart(6, '0')}` : '#2B2D42' }).setOrigin(0.5);

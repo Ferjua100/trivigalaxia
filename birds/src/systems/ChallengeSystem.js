@@ -39,11 +39,9 @@ import AudioManager from '../core/AudioManager.js';
 import PlaceholderFactory from '../core/PlaceholderFactory.js';
 import { GAME_W, COLORS, FONTS, DEPTHS } from '../config/constants.js';
 import { segDist, BirdTouch } from './util.js';
-import { getChallenge, medalFor, coinsUpTo, formatMetric, MEDALS, MEDAL_INFO, CHALLENGE_TYPES } from '../data/challenges.js';
+import { getChallenge, medalFor, formatMetric, MEDALS, MEDAL_INFO, CHALLENGE_TYPES } from '../data/challenges.js';
 import { SURVIVAL_TEMPLATES } from '../data/levels/challenges.js';
 import { ENEMIES } from '../data/enemies.js';
-import { getCosmetic, isOwned, own, equippedFor } from '../data/cosmetics.js';
-import DailyMissions from '../progression/DailyMissions.js';
 import { ensureChallengeArt } from '../scenes/ChallengesScene.js';
 
 const M = () => Phaser.Physics.Matter.Matter;
@@ -98,11 +96,6 @@ export default class ChallengeSystem {
       for (const t of (ev && ev.types) || []) if (ENEMIES[t] && t !== 'boss' && !this.discovered.includes(t)) this.discovered.push(t);
     };
     EventBus.on('collection:discovered', this.onDiscovered);
-    try {
-      DailyMissions.levelStart();
-    } catch (e) {
-      /* misiones opcionales */
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -676,23 +669,6 @@ export default class ChallengeSystem {
     const prevMedal = prev ? Number(prev.medal ?? prev.stars) || 0 : 0;
     const better = ch.medals.better === 'low' ? (a, b) => a < b : (a, b) => a > b;
     const newBest = !prev || prev.value == null || better(value, prev.value);
-    // monedas: solo la mejora de medalla
-    const bonus = medal > prevMedal ? coinsUpTo(ch, medal) - coinsUpTo(ch, prevMedal) : 0;
-    result.coins = (result.coins || 0) + bonus;
-    // cosmético del oro (la primera vez); si ya se tenía, monedas
-    let cosmetic = null;
-    if (medal === 3 && prevMedal < 3 && ch.rewards.gold.cosmetic) {
-      const id = ch.rewards.gold.cosmetic;
-      const it = getCosmetic(id);
-      if (it && !isOwned(id)) {
-        own(id);
-        cosmetic = id;
-        if (!Array.isArray(result.rewards)) result.rewards = [];
-        result.rewards.push({ type: 'cosmetic', id, name: it.name, rarity: it.rarity, slot: it.slot, texture: it.texture || `cos_${id}`, source: 'challenge' });
-      } else {
-        result.coins += 100;
-      }
-    }
     SaveManager.update((s) => {
       const b = s.challenges.best[ch.id] || {};
       s.challenges.best[ch.id] = {
@@ -717,17 +693,8 @@ export default class ChallengeSystem {
       medalName: medal ? MEDAL_INFO[MEDALS[medal]].name : null,
       prevMedal,
       newBest,
-      bonusCoins: bonus,
-      cosmetic,
     };
     if (medal > prevMedal) EventBus.emit('challenge:medal', { id: ch.id, medal, prevMedal });
-    if (medal > 0) {
-      try {
-        DailyMissions.track('challenge', 1);
-      } catch (e) {
-        /* misiones opcionales */
-      }
-    }
     this.addDiscovered(result);
   }
 
@@ -774,20 +741,6 @@ export default class ChallengeSystem {
     if (!result || !this.discovered.length) return;
     result.extra = result.extra || {};
     result.extra.discovered = this.discovered.slice();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Misiones (todas las partidas)
-  // ---------------------------------------------------------------------------
-  onLaunch(bird) {
-    if (!bird || bird.isClone) return;
-    try {
-      DailyMissions.trackBird(bird.id);
-      const eq = equippedFor(bird.id);
-      if (Object.values(eq).some((v) => v && v !== 'default')) DailyMissions.track('cosmetic', 1);
-    } catch (e) {
-      /* misiones opcionales */
-    }
   }
 
   destroy() {

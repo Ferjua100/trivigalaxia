@@ -1,10 +1,17 @@
 // Multiplica Birds sin arrastrar (docs/BIRDS.md §6): dos clics y teclado, con la misma fuerza; la pista; y que todo quepa y se pinte a su tamaño.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { OPTS, abrir } from '../navegador-kit.js';
+import { OPTS, abrir as abre } from '../navegador-kit.js';
 import { startTestServer } from '../helpers.js';
 
 const QUIETO = { serviceWorkers: 'block' };
+/** Con los ganchos del juego en window.__MB, que publicado no existen: los pide la página antes de abrirse (views/birds.js). */
+async function abrir(t, srv, who, ruta, opts) {
+  const page = await abre(t, srv, who, 'robots.txt', opts); if (!page) return null;
+  await page.context().addInitScript(() => { window.__birdsPruebas = true; });
+  await page.goto(`${srv.url}/${ruta}`);
+  return page;
+}
 async function juego(page, escena = 'Menu') {
   await page.waitForSelector('.birds__marco', { timeout: 30_000 });
   const f = await (await page.$('.birds__marco')).contentFrame();

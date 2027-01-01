@@ -104,9 +104,6 @@ export const SCENES = {
   VICTORY: 'Victory',
   DEFEAT: 'Defeat',
   COLLECTION: 'Collection',
-  SHOP: 'Shop',
-  ACHIEVEMENTS: 'Achievements',
-  STATS: 'Stats',
   SETTINGS: 'Settings',
   TRAINING: 'Training',
   CHALLENGES: 'Challenges', // EXPANSIÓN 2.0
@@ -114,7 +111,6 @@ export const SCENES = {
   // ---- 4.0 (docs/V4_SPEC.md §10) ----
   ALBUM: 'Album', //                 álbum (sustituirá a Collection)
   WARDROBE: 'Wardrobe', //           vestidor
-  PROFILE: 'Profile', //             perfil
   ENDGAME_HUB: 'EndgameHub', //      mapa del endgame (mundos 9-12, guaridas, modos)
   TOWER: 'Tower', //                 Torre del Caos
   SURVIVAL: 'Survival', //           modo supervivencia

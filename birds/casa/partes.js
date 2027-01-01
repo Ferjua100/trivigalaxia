@@ -77,12 +77,11 @@ export function necesita(pantalla, escena, claves, niveles = {}) {
       const antes = delNivel(nivelDe(escena), escena.worldId, claves);
       return { antes, luego: [...deJefe(antes, claves), ...delMundo(escena.worldId, claves), ...encuentros, ...por(claves, escena.modeLevel ? /^(obj|elite|ex4|enemy)_/ : /^(obj|elite|ex4)_/), ...(escena.worldId > 10 ? por(claves, /^prop_/) : [])] };
     }
-    case 'Shop': case 'Wardrobe': return { antes: por(claves, pantalla === 'Shop' ? /^(skin4|chest|fx)_/ : /^skin4_/), luego: por(claves, new RegExp(`${ROPA.source}|^(chest|up)_`)) };
+    case 'Wardrobe': return { antes: por(claves, /^skin4_/), luego: por(claves, new RegExp(`${ROPA.source}|^(chest|up)_`)) };
     case 'ChestOpen': return { antes: por(claves, /^(chest|fx|fx4)_/), luego: por(claves, ROPA) };
     case 'Album': case 'Collection': case 'AlbumReveal': return { antes: por(claves, /^(alb|bg_world|skin4)_?/), luego: por(claves, /^(enemy|boss|elite|secret|map|frame|rank|obj|chest)_/).concat(por(claves, ROPA)) };
-    case 'Profile': return { antes: por(claves, /^(frame|rank)_/), luego: por(claves, ROPA) };
-    case 'EndgameHub': case 'Tower': case 'Survival': case 'LegendaryChallenges': case 'EndgameCinema': return { antes: por(claves, /^(mode|rank|fx4|up)_|^chest_.+_closed$|^bg_world8$/), luego: por(claves, /^(boss|chest|elite)_/) };
-    case 'Victory': return { antes: por(claves, /^(fx|fx4|chest)_/), luego: [] };
+    case 'EndgameHub': case 'Tower': case 'Survival': case 'LegendaryChallenges': case 'EndgameCinema': return { antes: por(claves, /^(mode|rank|fx4|up)_|^chest_.+_closed$|^bg_world8$/), luego: por(claves, /^(boss|chest|elite|frame)_/) };
+    case 'Victory': return { antes: por(claves, /^(fx|fx4|chest)_/), luego: por(claves, ROPA) };      // se puede abrir ahí mismo el cofre ganado
     case 'Discovery': return { antes: por(claves, /^(secret|map|fx)_/), luego: [] };
     default: return { antes: [], luego: por(claves, /^(chest|frame|rank)_/) };
   }

@@ -27,7 +27,7 @@ const MAX_LAZY = 6;
 const LAZY_SPRITE_RE = /^(boss_.+_hurt|bp_.+)$/;
 /** Escenas que enseñan jefes heridos / escenas de menú que sueltan todo lo de combate */
 const SPRITE_SCENES = { WorldMap: 'hurt', EndgameCinema: 'hurt' };
-const SPRITE_RELEASE = ['Menu', 'LevelSelect', 'Shop', 'Wardrobe', 'Profile', 'EndgameHub', 'Tower', 'Survival', 'LegendaryChallenges', 'Settings', 'Stats', 'Achievements', 'Album', 'Collection', 'Challenges'];
+const SPRITE_RELEASE = ['Menu', 'LevelSelect', 'Wardrobe', 'EndgameHub', 'Tower', 'Survival', 'LegendaryChallenges', 'Settings', 'Album', 'Collection', 'Challenges'];
 
 /** Cargador «sordo» para los archivos de una carga anulada (ver AssetLoader.cancel) */
 const NOOP_LOADER = { nextFile() {}, fileProcessComplete() {}, flagForRemoval() {}, emit() {}, updateProgress() {} };

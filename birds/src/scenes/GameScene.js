@@ -62,6 +62,7 @@ import StatsTracker, { fmtSeconds } from '../stats/StatsTracker.js';
 import Theme from '../ui/Theme.js';
 // [/MODO ENTRENAMIENTO]
 import Modes, { CUSTOM_MODE } from '../core/Modes.js'; // 4.0: modos inyectables
+import Cuenta from '../../casa/cuenta.js'; // [web] quién paga, y qué
 
 /** Modos que GameScene resuelve por sí misma (todo lo demás pasa por core/Modes.js) */
 const BUILTIN_MODES = new Set(['campaign', 'training', 'free', 'challenge', 'secret', 'lab']);
@@ -288,6 +289,7 @@ export default class GameScene extends Phaser.Scene {
     this.abilityHintShown = false;
     // EXPANSIÓN 2.0
     this.levelCoins = 0; // monedas ganadas dentro del nivel (scene.api.addLevelCoins / stealCoins)
+    Cuenta.empieza(this); // [web]
     this.movers = [];
     this.inPhysicsStep = false;
     this.maxScrollX = MAX_SCROLL_X;
@@ -462,7 +464,6 @@ export default class GameScene extends Phaser.Scene {
    */
   giveComebackBird() {
     const L = this.level;
-    if (typeof window !== 'undefined' && window.__MB_QA_NO_COMEBACK) return false; // solo QA: medir la dificultad real
     if ((this.mode !== 'campaign' && this.mode !== 'secret') || L.kind === 'challenge' || L.challenge || (LOSS_RUN.get(L.id) || 0) < 2) return false;
     const id = (Array.isArray(L.birds) && L.birds[0]) || 'red';
     this.addBirds([id]);
@@ -634,6 +635,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   onAnswer({ value, correct, ms, q, timeout }) {
+    Cuenta.apunta({ q, value, ms, timeout }); // [web]
     SaveManager.recordAnswer({ a: q.a, b: q.b, correct, ms, mode: this.mode, table: q.table });
     // [MODO ENTRENAMIENTO] la tabla preguntada se guarda en el registro (para el CSV) y en el
     // resumen de la sesión. Si SaveManager no la guarda, se añade al último registro (sin
@@ -736,6 +738,7 @@ export default class GameScene extends Phaser.Scene {
   onLaunch(bird, vx, vy, from) {
     this.state = STATES.FLIGHT;
     this.shotsFired = (this.shotsFired || 0) + 1;
+    Cuenta.lanza(bird.id); // [web]
     // la estela del disparo anterior desaparece
     this.trailDots.forEach((d) => this.tweens.add({ targets: d, alpha: 0, duration: 400, onComplete: () => d.destroy() }));
     this.trailDots = [];
@@ -1097,7 +1100,7 @@ export default class GameScene extends Phaser.Scene {
       score: this.score,
       birdsLeft,
       firstClear,
-      coins: stars * 10 + (firstClear ? 20 : 0) + Math.floor(this.score / 5000) + (this.levelCoins || 0),
+      coins: 0, // [web] lo que paga el nivel lo dice la cuenta
       rewards: [],
       extra: {},
       bossType: this.boss ? this.boss.bossType || null : null,
@@ -1119,7 +1122,6 @@ export default class GameScene extends Phaser.Scene {
         /* modo sin primera vez */
       }
       result.firstClear = fc;
-      result.coins = stars * 10 + (fc ? 20 : 0) + Math.floor(this.score / 5000) + (this.levelCoins || 0);
     }
     // Reto opcional 'fewBirds' (7-12, 8-12…): ganar usando como mucho `value` pájaros da un premio extra.
     // Ganar SIEMPRE cuenta como nivel superado; el reto solo añade monedas y un aviso en la Victoria.
@@ -1128,7 +1130,7 @@ export default class GameScene extends Phaser.Scene {
       const used = this.shotsFired || 0;
       const ok = used <= obj.value;
       result.extra.fewBirds = { goal: obj.value, used, ok, bonus: ok ? FEW_BIRDS_BONUS : 0 };
-      if (ok) result.coins += FEW_BIRDS_BONUS;
+      if (ok) this.api.addLevelCoins(FEW_BIRDS_BONUS); // [web] al bote
     }
     // Meta de puntos ('score': 1-6…): ganar SIEMPRE cuenta; la Victoria dice si se alcanzó la meta
     if (obj && obj.type === 'score' && obj.value > 0) result.extra.scoreGoal = { goal: obj.value, score: this.score, ok: this.score >= obj.value };
@@ -1148,8 +1150,11 @@ export default class GameScene extends Phaser.Scene {
       if (result.prevStars != null) prevStars = result.prevStars;
       if (result.isNewBest != null) isNewBest = !!result.isNewBest;
     }
-    const coins = Math.max(0, Math.round(result.coins) || 0);
     const unlockedBirds = [];
+    // [web] un desafío sin medalla, o la primera parte de uno legendario, no está superado
+    const { challenge, legendary } = result.extra;
+    const premio = Cuenta.acaba((challenge && !challenge.medal) || (legendary && !legendary.done) ? 'pierde' : 'gana', { estrellas: challenge ? challenge.medal : stars, bote: this.levelCoins, enemigos: this.kills });
+    const hallado = premio.then(() => Cuenta.contar());
 
     if (this.mode === 'campaign') {
       SaveManager.update((s) => {
@@ -1158,7 +1163,6 @@ export default class GameScene extends Phaser.Scene {
         isNewBest = this.score > (prev.best || 0);
         s.progress.levels[key] = { stars: Math.max(prev.stars || 0, stars), best: Math.max(prev.best || 0, this.score), done: true };
         s.progress.lastPlayed = { worldId: this.worldId, levelIndex: this.levelIndex };
-        s.player.coins += coins;
         // desbloqueo de pájaros por nivel superado
         for (const b of BIRDS) {
           if (b.unlock.type === 'level' && b.unlock.value === key && !s.birds.unlocked.includes(b.id)) {
@@ -1172,17 +1176,13 @@ export default class GameScene extends Phaser.Scene {
       const r = SecretLevels.complete(this.secretId, { stars, score: this.score }) || {};
       prevStars = r.prevStars || 0;
       isNewBest = !!r.isNewBest;
-      SaveManager.update((s) => (s.player.coins += coins));
-    } else {
-      SaveManager.update((s) => (s.player.coins += coins));
     }
-    EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: coins });
     unlockedBirds.forEach((id) => EventBus.emit('bird:unlocked', { id }));
     EventBus.emit('level:complete', { worldId: this.worldId, levelIndex: this.levelIndex, stars, score: this.score, birdsLeft, mode: this.mode, levelId: key, ascended: !!this.ascended, timeMs: result.timeMs, firstClear: !!result.firstClear, prevStars, correct: this.correctCount, wrong: this.wrongCount });
     if (this.boss) EventBus.emit('boss:defeated', { worldId: this.worldId, levelId: key, bossType: this.boss.bossType || null, mode: this.mode, timeMs: result.timeMs, variant: this.boss.variant || 'normal', ascended: !!this.ascended });
 
     // 4.0: un modo puede saltarse la pantalla de Victoria (su propia pantalla de «piso superado», etc.)
-    if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, modeGoto.data || {});
+    if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, { ...modeGoto.data, premio, hallado });
     const nav = this.modeNav('win', result);
 
     Transitions.go(this, 'Victory', {
@@ -1192,7 +1192,8 @@ export default class GameScene extends Phaser.Scene {
       stars,
       prevStars,
       score: this.score,
-      coins,
+      premio, // [web] promesa: lo que paga la cuenta
+      hallado, // [web] promesa: lo que dan las cosas encontradas
       birdsLeft,
       isNewBest,
       unlockedBirds,
@@ -1229,12 +1230,15 @@ export default class GameScene extends Phaser.Scene {
         console.error('[Game] onLose del modo', this.mode, e);
       }
     }
+    const premio = Cuenta.acaba('pierde', { bote: this.levelCoins, enemigos: this.kills }); // [web]
+    const hallado = premio.then(() => Cuenta.contar());
     EventBus.emit('level:fail', info);
     const nav = this.modeNav('lose', info);
     this.time.delayedCall(900, () => {
-      if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, modeGoto.data || {});
+      if (modeGoto && modeGoto.scene) return Transitions.go(this, modeGoto.scene, { ...modeGoto.data, premio, hallado });
       return Transitions.go(this, 'Defeat', {
         ...this.launchData,
+        premio, // [web]
         nav,
         modeLabel: this.modeDef ? this.modeDef.label : null,
         levelId: this.level.id,
@@ -1557,12 +1561,7 @@ export default class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
   /** Gasta una unidad de un potenciador. Devuelve true si había. */
   consumePowerup(id) {
-    const inv = SaveManager.get().inventory;
-    if (!inv || !(inv[id] > 0)) return false;
-    SaveManager.update((s) => (s.inventory[id] -= 1));
-    EventBus.emit('inventory:changed', { id, count: SaveManager.get().inventory[id] });
-    EventBus.emit('powerup:used', { id });
-    return true;
+    return Cuenta.gasta(id); // [web] son de la cuenta
   }
 
   useExtraBirdPowerup() {

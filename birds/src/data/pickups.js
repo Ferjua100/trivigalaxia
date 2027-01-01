@@ -34,7 +34,7 @@ export const PICKUP_ART = {
 };
 
 export const PICKUP_TYPES = {
-  key: { name: 'Llave', article: 'una llave', plural: 'llaves', texture: 'obj_key', counter: 'keys', size: 70, reward: {}, about: 'Abre los cofres con cerradura. Con 3 llaves se forja un cofre legendario en el Álbum.' },
+  key: { name: 'Llave', article: 'una llave', plural: 'llaves', texture: 'obj_key', counter: 'keys', size: 70, reward: {}, about: 'Abre los cofres con cerradura. Por cada 3 llaves que encuentras, ganas un Gran cofre de adornos.' },
   chest: {
     name: 'Cofre',
     article: 'un cofre',
@@ -47,7 +47,7 @@ export const PICKUP_TYPES = {
     reward: { coins: 30 },
     goldReward: { coins: 60, gems: 2 },
     legendaryReward: { coins: 150, gems: 6 },
-    about: 'Guarda monedas, gemas y a veces otros objetos. Algunos tienen candado matemático o cerradura.',
+    about: 'A veces guarda otros objetos. Algunos tienen candado matemático o cerradura.',
   },
   gem: {
     name: 'Gema de colección',
@@ -61,10 +61,10 @@ export const PICKUP_TYPES = {
     reward: {},
     about: 'Hay rojas, azules y verdes. Cada trío completo (una de cada color) es un juego de gemas.',
   },
-  map: { name: 'Mapa del tesoro', article: 'un mapa del tesoro', plural: 'mapas del tesoro', texture: PICKUP_ART.map, counter: 'maps', size: 76, reward: {}, about: 'Cada mapa revela gratis una pista sobre un secreto que aún no has encontrado.' },
-  relic: { name: 'Reliquia', article: 'una reliquia', plural: 'reliquias', texture: 'obj_relic', counter: 'relics', size: 76, reward: { gems: 2 }, about: 'Estatuillas antiguas de los primeros pájaros. Valen gemas y desbloquean recompensas.' },
+  map: { name: 'Mapa del tesoro', article: 'un mapa del tesoro', plural: 'mapas del tesoro', texture: PICKUP_ART.map, counter: 'maps', size: 76, reward: {}, about: 'Cada mapa te enseña dónde se esconde un secreto que aún no has encontrado.' },
+  relic: { name: 'Reliquia', article: 'una reliquia', plural: 'reliquias', texture: 'obj_relic', counter: 'relics', size: 76, reward: { gems: 2 }, about: 'Estatuillas antiguas de los primeros pájaros. Con ellas consigues adornos y fondos.' },
   goldStar: { name: 'Estrella dorada', article: 'una estrella dorada', plural: 'estrellas doradas', texture: 'obj_goldstar', counter: 'goldStars', size: 72, reward: { coins: 15 }, about: 'Estrellas extra escondidas. Desbloquean fondos alternativos.' },
-  fragment: { name: 'Fragmento del artefacto', article: 'un fragmento del artefacto', plural: 'fragmentos del artefacto', texture: 'obj_fragment', counter: 'fragments', size: 70, reward: {}, about: 'Un trozo del Sello del Fénix. Reúne los 8 para despertar al pájaro secreto.' },
+  fragment: { name: 'Pieza del Sello', article: 'una pieza del Sello', plural: 'piezas del Sello', texture: 'obj_fragment', counter: 'fragments', size: 70, reward: {}, about: 'Una pieza del Sello del Fénix. Reúne las 8 para despertar al pájaro secreto.' },
 };
 
 export const PICKUP_TYPE_IDS = Object.keys(PICKUP_TYPES);

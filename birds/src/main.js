@@ -16,9 +16,6 @@ import GameScene from './scenes/GameScene.js';
 import VictoryScene from './scenes/VictoryScene.js';
 import DefeatScene from './scenes/DefeatScene.js';
 import CollectionScene from './scenes/CollectionScene.js';
-import ShopScene from './scenes/ShopScene.js';
-import AchievementsScene from './scenes/AchievementsScene.js';
-import StatsScene from './scenes/StatsScene.js';
 import SettingsScene from './scenes/SettingsScene.js';
 import TrainingScene from './scenes/TrainingScene.js';
 // EXPANSIÓN 2.0
@@ -41,7 +38,6 @@ import { BOSS_IDS } from './entities/bosses/index.js';
 // 4.0 (docs/V4_SPEC.md)
 import AlbumScene from './scenes/AlbumScene.js';
 import WardrobeScene from './scenes/WardrobeScene.js';
-import ProfileScene from './scenes/ProfileScene.js';
 import EndgameHubScene from './scenes/EndgameHubScene.js';
 import TowerScene from './scenes/TowerScene.js';
 import SurvivalScene from './scenes/SurvivalScene.js';
@@ -86,9 +82,6 @@ export const SCENE_LIST = [
   VictoryScene,
   DefeatScene,
   CollectionScene,
-  ShopScene,
-  AchievementsScene,
-  StatsScene,
   SettingsScene,
   TrainingScene,
   ChallengesScene,
@@ -96,7 +89,6 @@ export const SCENE_LIST = [
   // 4.0
   AlbumScene,
   WardrobeScene,
-  ProfileScene,
   EndgameHubScene,
   TowerScene,
   SurvivalScene,
@@ -208,7 +200,7 @@ function gameScene() {
   return s && s.sys.isActive() ? s : null;
 }
 
-window.__MB = {
+const MB = {
   game,
   EventBus,
   SaveManager,
@@ -274,12 +266,6 @@ window.__MB = {
   /** Todo para probar: pájaros, cosméticos, monedas y gemas */
   giveAll() {
     this.unlockAll();
-    CosmeticsSystem.giveAll();
-    SaveManager.update((s) => {
-      s.player.coins = Math.max(s.player.coins, 99999);
-      s.player.gems = Math.max(s.player.gems || 0, 9999);
-    });
-    EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: 0 });
     Album.backfill(); // 4.0: lo regalado por QA también queda fechado en el álbum
     return { birds: BIRDS.length, cosmetics: COSMETICS.length };
   },
@@ -409,19 +395,6 @@ window.__MB = {
   gotoLair(bossId, opts = {}) {
     return this.goto('Game', { mode: 'lair', run: { bossId, variant: opts.variant || null } });
   },
-  /** Da cofres: giveChest('gold', 2) → inventario */
-  giveChest(tier = 'wood', n = 1) {
-    Chests.grant(tier, 'qa', n);
-    return Chests.inventory();
-  },
-  /** Abre un cofre (aplica y guarda el botín): openChest('gold') → {tier, rewards, coins, gems, cosmetics, pity} | null */
-  openChest: (tier, opts = {}) => Chests.open(tier, opts),
-  /** Suma experiencia → {level, xp, ups} */
-  addXp(n = 100) {
-    const ups = Profile.addXp(n, 'qa');
-    const s = Profile.summary();
-    return { level: s.level, xp: s.xp, ups };
-  },
   /** Fija el rango de endgame ('bronze' … 'supreme'; '' = sin rango) */
   setRank: (id) => Profile.setRank(id) && (getRank(id) ? id : ''),
   /** Crea un enemigo con variante en la partida actual: spawnVariant('helmet', 'legendary', 1500, 700, {mods: ['berserker']}) */
@@ -480,4 +453,5 @@ window.__MB = {
 
 // 4.0: ganchos de QA de otros módulos SIN editar este archivo. En tu módulo (nivel superior):
 //   EventBus.on('qa:ready', (MB) => Object.assign(MB, { miGancho() {…} }));
-EventBus.emit('qa:ready', window.__MB);
+EventBus.emit('qa:ready', MB);
+export default MB; // [web] sin gancho en window: lo pone la página solo en las pruebas (casa/arranque.js)

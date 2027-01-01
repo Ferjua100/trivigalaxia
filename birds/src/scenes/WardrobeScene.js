@@ -1,12 +1,13 @@
 // VESTIDOR ('Wardrobe') — dueño: agente `cosmetics` (docs/V4_SPEC.md §2 y §10; petición §3 y §6).
-// init: {birdId?, back?, backData?, slot?}.
+// init: {birdId?, back?, backData?, slot?, item?, probar?}.
+//   [web] `item` abre ese adorno y `probar` (lista) lo enseña puesto. Los adornos son los de la cuenta (casa/cuenta.js).
 //   · Izquierda: elegir PÁJARO (flechas), vista previa grande y animada con todo lo puesto, «Probar lanzamiento»
 //     (el pájaro vuela de verdad en el escenario con su estela y choca contra un gremlin de prueba con su impacto),
 //     favorito y MIS CONJUNTOS (hasta 6 configuraciones con nombre: guardar, ponerse, renombrar, borrar).
 //   · Derecha: pestañas de las 9 ranuras (aspecto, sombrero, gafas, cara, cuello, espalda, estela, impacto, aura),
 //     filtros por RAREZA y por ESTADO (todos / los míos / por conseguir), rejilla paginada y ficha del objeto elegido.
 //     Lo que se posee se pone o se quita al tocarlo. Lo bloqueado se PRUEBA en la vista previa (sin equiparlo) y la
-//     ficha dice cómo se consigue (precio en la Tienda o su reto). Si un casco o un aspecto tapa una pieza, se avisa.
+//     ficha dice cómo se consigue (precio en la Tienda de la web o su reto). Si un casco o un aspecto tapa una pieza, se avisa.
 // QA: scene.qa() → estado; scene.setTab(slot), scene.pick(id | null), scene.testLaunch(), scene.setFilter({rarity, status}).
 import { COLORS } from '../config/constants.js';
 import SaveManager from '../core/SaveManager.js';
@@ -14,6 +15,7 @@ import AudioManager from '../core/AudioManager.js';
 import EventBus from '../core/EventBus.js';
 import PlaceholderFactory from '../core/PlaceholderFactory.js';
 import Profile from '../progression/Profile.js';
+import Cuenta from '../../casa/cuenta.js';
 import { BIRDS, getBird } from '../data/birds.js';
 import { SLOTS, SLOT_INFO, RARITIES, cosmeticsFor, equippedFor, equip, isOwned, getCosmetic, rarityOf, howToGet } from '../data/cosmetics.js';
 import TopBar from '../ui/TopBar.js';
@@ -34,7 +36,6 @@ const TAB_LABEL = { skin: 'Aspecto', hat: 'Sombrero', glasses: 'Gafas', face: 'C
 const RARITY_FILTERS = ['all', 'common', 'rare', 'epic', 'legendary'];
 const STATUS_FILTERS = ['all', 'owned', 'locked'];
 const STATUS_LABEL = { all: 'Todos', owned: 'Los míos', locked: 'Por conseguir' };
-const SHOP_TAB = { hat: 'hat', glasses: 'accessory', face: 'accessory', neck: 'accessory', back: 'accessory', skin: 'skin', trail: 'trail', impact: 'impact', aura: 'featured' };
 const COLS = 6;
 const ROWS = 3;
 const PER_PAGE = COLS * ROWS;
@@ -51,15 +52,21 @@ export default class WardrobeScene extends Phaser.Scene {
 
   init(data = {}) {
     const unlocked = SaveManager.get().birds.unlocked || ['red'];
-    this.birdId = unlocked.includes(data.birdId) ? data.birdId : unlocked.includes(Profile.summary().avatar) ? Profile.summary().avatar : unlocked[0] || 'red';
+    const pide = getCosmetic(data.item);
+    const fav = BIRDS.find((b) => unlocked.includes(b.id) && Profile.isFavorite(b.id));
+    this.birdId = [data.birdId, pide && pide.birdId, fav && fav.id, unlocked[0]].find((id) => unlocked.includes(id)) || 'red';
     this.back = data.back || 'Menu';
     this.backData = data.backData || {};
-    this.slot = TABS.includes(data.slot) ? data.slot : 'skin';
+    this.slot = pide ? pide.slot : TABS.includes(data.slot) ? data.slot : 'skin';
     this.page = 0;
     this.rarity = 'all';
     this.status = 'all';
-    this.selected = undefined; // id elegido en la ficha (undefined = lo equipado en la pestaña)
+    this.selected = pide ? pide.id : undefined; // id elegido en la ficha (undefined = lo equipado en la pestaña)
     this.tryOn = {}; // {ranura: id} de cosas BLOQUEADAS que se están probando (no se guardan)
+    for (const id of [pide && !isOwned(pide.id) && pide.id, ...(data.probar || [])]) {
+      const c = id && getCosmetic(id);
+      if (c && (!c.birdId || c.birdId === this.birdId)) this.tryOn[c.slot] = id;
+    }
     this.launch = null;
   }
 
@@ -69,12 +76,22 @@ export default class WardrobeScene extends Phaser.Scene {
 
   create() {
     sceneBg(this, 'bg_shop', { dim: 0.45 });
-    this.topBar = new TopBar(this, { title: 'Vestidor', back: this.back, backData: this.backData, ribbonColor: 0x9c6ade, coins: SaveManager.get().player.coins });
+    this.topBar = new TopBar(this, { title: 'Vestir', back: this.back, backData: this.backData, ribbonColor: 0x9c6ade, coins: SaveManager.get().player.coins });
     this.left = this.add.container(0, 0);
     this.right = this.add.container(0, 0);
     this.drawLeft();
     this.drawRight();
-    this.events.once('shutdown', () => this.cancelLaunch());
+    const alCambiar = () => {
+      if (!this.sys.isActive()) return;
+      this.topBar.coins.setValue(Cuenta.monedas);
+      this.refreshPreview();
+      this.drawRight();
+    };
+    EventBus.on('cuenta', alCambiar);
+    this.events.once('shutdown', () => {
+      EventBus.off('cuenta', alCambiar);
+      this.cancelLaunch();
+    });
     Transitions.enter(this);
     AudioManager.playMusic('menu');
   }
@@ -170,7 +187,8 @@ export default class WardrobeScene extends Phaser.Scene {
         add(Theme.text(this, x, y + 3, 'Vacío', { size: 17, color: '#B9A47E' }));
       }
     }
-    add(new Button(this, 300, 842, { text: 'Quitar todo', width: 250, height: 54, fontSize: 20, color: 'grey', onClick: () => this.clearAll() }));
+    add(new Button(this, 426, 842, { text: 'Ponérselo a todos', width: 236, height: 54, fontSize: 20, color: 'blue', onClick: () => this.dressAll() }));
+    add(new Button(this, 174, 842, { text: 'Quitar todo', width: 236, height: 54, fontSize: 20, color: 'grey', onClick: () => this.clearAll() }));
   }
 
   /** Aviso bajo el escenario: qué se está probando y qué queda tapado */
@@ -180,7 +198,7 @@ export default class WardrobeScene extends Phaser.Scene {
     const { hidden } = visibleEquipped(eq);
     const lines = [];
     const trying = Object.values(this.tryOn).filter(Boolean).map((id) => getCosmetic(id)).filter(Boolean);
-    if (trying.length) lines.push(`Probando: ${trying.map((c) => c.name).join(', ')} (todavía no es tuyo).`);
+    if (trying.length) lines.push(`Probando: ${trying.map((c) => c.name).join(', ')}. ${trying.every((c) => isOwned(c.id)) ? 'Tócalo para ponértelo.' : 'Todavía no es tuyo.'}`);
     const hid = Object.values(hidden);
     if (hid.length) lines.push(`No se ve: ${hid.map((h) => (getCosmetic(h.id) || {}).name).join(', ')}. ${hid[0].reason}`);
     this.notice.setText(lines.join('\n'));
@@ -342,8 +360,8 @@ export default class WardrobeScene extends Phaser.Scene {
     // botón de acción
     if (own) add(new Button(this, 1440, 802, { text: on ? 'Quitar' : 'Poner', width: 190, height: 70, fontSize: 26, color: on ? 'grey' : 'ok', onClick: () => this.pick(item.id) }));
     else if (how.kind === 'shop') {
-      add(new Button(this, 1440, 788, { text: 'Ir a la Tienda', width: 200, height: 62, fontSize: 21, color: 'gold', onClick: () => Transitions.go(this, 'Shop', { tab: SHOP_TAB[item.slot] || 'featured', item: item.id, birdId: this.birdId, back: 'Wardrobe', backData: { birdId: this.birdId, slot: this.slot, back: this.back, backData: this.backData } }) }));
-      add(Theme.text(this, 1440, 842, how.coins ? `${how.coins} monedas` : `${how.gems} gemas`, { size: 20, style: 'heading', color: '#8A5A2B' }));
+      add(new Button(this, 1440, 788, { text: 'Ir a la Tienda', width: 200, height: 62, fontSize: 21, color: 'gold', onClick: () => Cuenta.tienda({ articulo: item.id }) }));
+      add(Theme.text(this, 1440, 842, how.coins ? `${how.coins} monedas` : '', { size: 20, style: 'heading', color: '#8A5A2B' }));
     } else {
       PlaceholderFactory.ensure(this, 'icon_lock');
       const lock = add(this.add.image(1440, 790, 'icon_lock'));
@@ -466,6 +484,15 @@ export default class WardrobeScene extends Phaser.Scene {
     AudioManager.play('cos4_unequip');
     this.refreshPreview();
     this.drawRight();
+  }
+
+  /** [web] Lo que lleva este pájaro, a todos los demás. Cada uno se queda con lo suyo donde no le vale (un aspecto de otro pájaro) o donde este no lleva nada. */
+  dressAll() {
+    const puesto = Object.entries(equippedFor(this.birdId)).filter(([s, id]) => SLOTS.includes(s) && id && !getCosmetic(id).birdId);
+    if (!puesto.length) return void Toast.show(this, 'Ponle algo primero a este pájaro', { color: COLORS.primary, size: 28 });
+    for (const b of this.birds()) for (const [s, id] of puesto) if (b !== this.birdId) equip(b, s, id);
+    AudioManager.play('cos4_equip');
+    Toast.show(this, '¡Todos tus pájaros van igual!', { color: COLORS.ok, size: 28 });
   }
 
   toggleFavorite() {

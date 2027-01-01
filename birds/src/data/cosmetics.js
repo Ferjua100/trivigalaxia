@@ -23,6 +23,8 @@ import { SKIN_ITEMS, WORLD_EXCLUSIVES } from './shop.js';
 import V4_COSMETICS from './cosmetics/v4.js'; // 4.0: catálogo nuevo (dueño: agente cosmetics)
 import SaveManager, { COSMETIC_SLOTS, LEGACY_COSMETIC_SLOTS, ACCESSORY_SLOTS, ACCESSORY_SLOT_BY_ID } from '../core/SaveManager.js';
 import EventBus from '../core/EventBus.js';
+import { adornoPorId } from '../../../shared/birds/adornos.js';
+import { precioDe } from '../../../shared/birds/cofres.js';
 
 // 4.0 (docs/V4_SPEC.md §2): 9 ranuras. El antiguo 'accessory' se reparte en glasses / face / neck / back, de modo
 // que un pájaro puede llevar a la vez gafas, bigote, bufanda y capa sin pisarse. 'accessory' sigue valiendo como
@@ -165,11 +167,11 @@ export const LEGACY_SKINS = SKIN_ITEMS.map((s) => ({ ...s, slot: 'skin', legacy:
 // ---------------------------------------------------------------------------
 const X = (req, label) => ({ source: 'exploration', req, label });
 const EXPLORATION_COSMETICS = [
-  { id: 'hat_miner', slot: 'hat', texture: 'hat_miner', name: 'Casco de espeleólogo', rarity: 'rare', exclusive: X({ kind: 'badge', id: 'explorer_bronze' }, 'Insignia «Explorador de bronce»'), description: 'Con linterna, para no perderse en las cuevas secretas.', color: 0xffb300 },
+  { id: 'hat_miner', slot: 'hat', texture: 'hat_miner', name: 'Casco de espeleólogo', rarity: 'rare', exclusive: X({ kind: 'discoveries', n: 5 }, 'Haz 5 descubrimientos'), description: 'Con linterna, para no perderse en las cuevas secretas.', color: 0xffb300 },
   { id: 'impact_runes', slot: 'impact', fx: 'runes', name: 'Runas antiguas', rarity: 'rare', exclusive: X({ kind: 'relics', n: 3 }, 'Encuentra 3 reliquias'), description: 'Runas brillantes que flotan al chocar.', color: 0x26c6b0 },
-  { id: 'impact_treasure', slot: 'impact', fx: 'treasure', name: 'Lluvia de tesoros', rarity: 'epic', exclusive: X({ kind: 'chests', n: 5 }, 'Abre 5 cofres en los niveles'), description: '¡Monedas y gemas saltan con cada golpe!', color: 0xffc93c },
-  { id: 'trail_embers', slot: 'trail', fx: 'embers', launch: true, name: 'Brasas del fénix', rarity: 'epic', exclusive: X({ kind: 'fragments', n: 4 }, 'Reúne 4 fragmentos del artefacto'), description: 'Brasas de todos los colores que suben al cielo.', color: 0xff7043 },
-  { id: 'trail_aurora', slot: 'trail', fx: 'aurora', launch: true, name: 'Estela de aurora', rarity: 'legendary', exclusive: X({ kind: 'badge', id: 'explorer_gold' }, 'Insignia «Explorador de oro»'), description: 'Una aurora boreal que ondea detrás de ti. Solo para grandes exploradores.', color: 0x69f0ae },
+  { id: 'impact_treasure', slot: 'impact', fx: 'treasure', name: 'Lluvia de tesoros', rarity: 'epic', exclusive: X({ kind: 'chests', n: 5 }, 'Abre 5 cofres en los niveles'), description: '¡Un tesoro salta con cada golpe!', color: 0xffc93c },
+  { id: 'trail_embers', slot: 'trail', fx: 'embers', launch: true, name: 'Brasas del fénix', rarity: 'epic', exclusive: X({ kind: 'fragments', n: 4 }, 'Reúne 4 piezas del Sello del Fénix'), description: 'Brasas de todos los colores que suben al cielo.', color: 0xff7043 },
+  { id: 'trail_aurora', slot: 'trail', fx: 'aurora', launch: true, name: 'Estela de aurora', rarity: 'legendary', exclusive: X({ kind: 'discoveries', n: 30 }, 'Haz 30 descubrimientos'), description: 'Una aurora boreal que ondea detrás de ti. Solo para grandes exploradores.', color: 0x69f0ae },
   { id: 'acc_medallion', slot: 'neck', group: 'accessory', texture: 'acc_medallion', name: 'Medallón del Fénix', rarity: 'legendary', exclusive: X({ kind: 'fragments', n: 8 }, 'Completa el Sello del Fénix'), description: 'El sello completo, colgado al cuello.', color: 0x26c6b0 },
 ];
 
@@ -266,10 +268,11 @@ export const isV4Cosmetic = (item) => !!item && /^(hat4|acc4|skin4|trail4|impact
 export function howToGet(item) {
   if (!item) return null;
   if (isOwned(item.id)) return { kind: 'owned', text: 'Ya es tuyo.' };
-  if (item.price && item.price.coins) return { kind: 'shop', coins: item.price.coins, text: `Se compra en la Tienda por ${item.price.coins} monedas.` };
-  if (item.price && item.price.gems) return { kind: 'shop', gems: item.price.gems, text: `Se compra en la Tienda por ${item.price.gems} gemas.` };
-  const ex = item.exclusive || {};
-  return { kind: 'exclusive', source: ex.source || '', text: `${exclusiveLabel(item) || 'Recompensa especial'}.` };
+  // [web] el precio y el camino son los de la cuenta (shared/birds)
+  const suyo = adornoPorId(item.id);
+  const coins = suyo && !suyo.camino ? precioDe(item.id) : 0;
+  if (coins) return { kind: 'shop', coins, text: `Sale en los cofres, o en la Tienda por ${coins} monedas.` };
+  return { kind: 'exclusive', source: (item.exclusive || {}).source || '', text: `${(suyo && suyo.como) || exclusiveLabel(item) || 'Recompensa especial'}.` };
 }
 
 // ---------------------------------------------------------------------------
@@ -292,21 +295,9 @@ export function isOwned(id) {
   return !!(item && item.legacy && s.skins && Array.isArray(s.skins.owned) && s.skins.owned.includes(id));
 }
 
-/** Concede un cosmético. Devuelve true si es NUEVO. Emite 'cosmetic:owned' {id}. */
-export function own(id) {
-  const item = getCosmetic(id);
-  if (!item || isOwned(id)) return false;
-  SaveManager.update((s) => {
-    const c = cosSave(s);
-    if (!c.owned.includes(id)) c.owned.push(id);
-    // los aspectos v1 también en skins.owned (el código v1 lo lee)
-    if (item.legacy) {
-      s.skins = s.skins || { owned: [] };
-      if (!s.skins.owned.includes(id)) s.skins.owned.push(id);
-    }
-  });
-  EventBus.emit('cosmetic:owned', { id, item });
-  return true;
+/** [web] Los adornos los da la cuenta (casa/cuenta.js), nunca el juego: aquí no se concede nada. */
+export function own() {
+  return false;
 }
 
 /**

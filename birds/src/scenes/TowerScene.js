@@ -9,6 +9,8 @@ import AudioManager from '../core/AudioManager.js';
 import SaveManager from '../core/SaveManager.js';
 import Tower from '../progression/Tower.js';
 import Chests from '../progression/Chests.js';
+import { enSuSitio } from '../../casa/juego/Premios.js';
+import { PISOS_CON_COFRE } from '../../../shared/birds/cofres.js';
 import TopBar from '../ui/TopBar.js';
 import Button from '../ui/Button.js';
 import Theme from '../ui/Theme.js';
@@ -37,15 +39,12 @@ export function cardTitle(scene, x, y, w, str, color = 0x6a3fd1) {
   return Theme.text(scene, x, y - 2, str, { size: 28, style: 'heading', color: '#FFFFFF', stroke: '#2B2D42', strokeThickness: 5 });
 }
 
-/** Fila de cofres ganados: imagen pequeña + cantidad. counts = {tier: n} */
-export function chestRow(scene, x, y, counts, { size = 54, gap = 104, empty = 'Ninguno todavía' } = {}) {
-  const tiers = Chests.TIERS.filter((t) => (counts || {})[t] > 0);
-  if (!tiers.length) return label(scene, x, y, empty, { size: 22, color: '#8A5A2B' });
-  tiers.forEach((t, i) => {
-    pic(scene, x + size / 2 + i * gap, y, `${Chests.TIER_INFO[t].texture}_closed`, size);
-    Theme.text(scene, x + size + 6 + i * gap, y + 4, `×${counts[t]}`, { size: 24, style: 'heading', color: INK }).setOrigin(0, 0.5);
-  });
-  return null;
+/** [web] Los Grandes cofres ganados: uno dibujado y cuántos son. counts = {tier: n} */
+export function chestRow(scene, x, y, counts, { size = 54, empty = 'Ninguno todavía' } = {}) {
+  const n = Object.values(counts || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  if (!n) return label(scene, x, y, empty, { size: 22, color: '#8A5A2B' });
+  pic(scene, x + size / 2, y, 'chest_epic_closed', size);
+  return label(scene, x + size + 8, y + 2, `×${n}`, { size: 26, style: 'heading', color: INK });
 }
 
 /** «Tablas del 2 al 9» o «Tablas del 2, 3, 4, 5 y 10» (si no son seguidas) */
@@ -72,6 +71,7 @@ export default class TowerScene extends Phaser.Scene {
   init(data = {}) {
     this.view = data.view === 'floor' || data.view === 'end' ? data.view : 'lobby';
     this.summary = data.summary || null;
+    this.premio = data.premio || null; // [web] promesa: lo que paga la cuenta
   }
 
   preload() {
@@ -103,12 +103,11 @@ export default class TowerScene extends Phaser.Scene {
       ['Carreras jugadas', r.runs],
       ['Pisos superados', r.floors],
       ['Enemigos derrotados', r.kills],
-      ['Monedas ganadas', r.coins],
     ];
-    rows.forEach(([n, v], i) => statRow(this, 80, 418 + i * 44, 440, n, v));
-    label(this, 80, 418 + rows.length * 44 + 14, 'Cofres conseguidos', { size: 25 });
-    chestRow(this, 80, 418 + rows.length * 44 + 70, r.rewards);
-    if (r.lastRun) label(this, 80, 762, `Última carrera: piso ${r.lastRun.floor} · ${r.lastRun.kills} enemigos`, { size: 21, color: '#8A5A2B' });
+    rows.forEach(([n, v], i) => statRow(this, 80, 424 + i * 50, 440, n, v));
+    label(this, 80, 424 + rows.length * 50 + 34, 'Grandes cofres', { size: 25 });
+    chestRow(this, 300, 424 + rows.length * 50 + 34, r.rewards);
+    if (r.lastRun) label(this, 80, 732, `Última carrera: piso ${r.lastRun.floor} · ${r.lastRun.kills} enemigos`, { size: 21, color: '#8A5A2B' });
     if (Chests.count() > 0) new Button(this, 300, 812, { text: `Abrir cofres (${Chests.count()})`, width: 320, height: 54, fontSize: 23, color: 'gold', onClick: () => Transitions.go(this, 'ChestOpen', { back: 'Tower', backData: {} }) });
 
     // piso que toca
@@ -130,20 +129,17 @@ export default class TowerScene extends Phaser.Scene {
       this.add.circle(1100, 258 + i * 74, 8, 0x6a3fd1).setStrokeStyle(3, 0x2b2d42);
       label(this, 1120, 258 + i * 74, t, { size: 21 });
     });
-    cardTitle(this, 1310, 478, 440, 'Hitos con premio único', 0xd99a10);
-    Tower.MILESTONES.forEach((m, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const x = 1092 + col * 222;
-      const y = 540 + row * 74;
-      const done = !!r.milestones[m.floor];
+    cardTitle(this, 1310, 478, 440, 'Pisos con Gran cofre', 0xd99a10);
+    PISOS_CON_COFRE.forEach((piso, i) => {
+      const y = 544 + i * 60;
+      const done = r.bestFloor >= piso;
       const g = this.add.graphics();
-      g.fillStyle(done ? 0xd9f2dd : 0xf3e6cb, 1).fillRoundedRect(x, y - 30, 208, 62, 14);
-      g.lineStyle(3, done ? 0x1e9e54 : 0xb89a6a, 1).strokeRoundedRect(x, y - 30, 208, 62, 14);
-      Theme.text(this, x + 34, y, `${m.floor}`, { size: 30, style: 'heading', color: done ? '#1E9E54' : '#6A3FD1' });
-      if (m.chest) pic(this, x + 86, y, `${Chests.TIER_INFO[m.chest].texture}_closed`, 44);
-      Theme.text(this, x + (m.chest ? 150 : 124), y, `+${m.coins}`, { size: 22, style: 'heading', color: '#B8860B' });
-      if (done) pic(this, x + 196, y - 22, 'tw_check', 30);
+      g.fillStyle(done ? 0xd9f2dd : 0xf3e6cb, 1).fillRoundedRect(1092, y - 26, 436, 52, 14);
+      g.lineStyle(3, done ? 0x1e9e54 : 0xb89a6a, 1).strokeRoundedRect(1092, y - 26, 436, 52, 14);
+      label(this, 1116, y, `Piso ${piso}`, { size: 28, style: 'heading', color: done ? '#1E9E54' : '#6A3FD1' });
+      pic(this, 1290, y, done ? 'chest_epic_open' : 'chest_epic_closed', 46);
+      if (done) pic(this, 1490, y, 'tw_check', 34);
+      else label(this, 1508, y, 'Por ganar', { size: 21, color: '#8A5A2B', ox: 1 });
     });
   }
 
@@ -179,10 +175,8 @@ export default class TowerScene extends Phaser.Scene {
         label(this, x - W / 2 + 108, my + 14, m.desc, { size: 16, wrap: W - 150 });
       });
     }
-    if (info.reward || info.milestone) {
-      const t = info.reward ? Chests.TIER_INFO[info.reward] : null;
-      const txt = [t ? `Premio: ${t.name.toLowerCase()}` : '', info.milestone ? `Hito: +${info.milestone.coins} monedas` : ''].filter(Boolean).join(' · ');
-      Theme.text(this, x, y + H / 2 - 22, txt, { size: 20, style: 'heading', color: '#B8860B' });
+    if (info.reward) {
+      Theme.text(this, x, y + H / 2 - 22, 'Premio: un Gran cofre de adornos', { size: 20, style: 'heading', color: '#B8860B' });
     }
   }
 
@@ -208,9 +202,7 @@ export default class TowerScene extends Phaser.Scene {
     card(this, 430, 512, 620, 544);
     cardTitle(this, 430, 280, 620, s.kind === 'legendBoss' ? 'Jefe legendario derrotado' : s.kind === 'boss' ? 'Jefe derrotado' : s.kind === 'elite' ? 'Élite derrotado' : 'Resumen del piso', 0x1e9e54);
     pic(this, 190, 350, 'icon_coin', 48);
-    label(this, 226, 350, `+${s.coins} monedas`, { size: 32, style: 'heading', color: '#B8860B' });
-    pic(this, 510, 350, 'icon_star', 46);
-    label(this, 544, 350, `+${s.xp} XP`, { size: 30, style: 'heading', color: '#6A3FD1' });
+    enSuSitio(this, label(this, 226, 350, 'Contando tus monedas…', { size: 30, style: 'heading', color: '#B8860B' }), this.premio, { nada: 'Hoy no hay más monedas aquí' });
     const rows = [
       ['Tiempo del piso', fmtTime(s.timeMs)],
       ['Enemigos derrotados', s.kills],
@@ -223,9 +215,9 @@ export default class TowerScene extends Phaser.Scene {
     s.modifiers.forEach((id, i) => pic(this, 676 - i * 56, 412 + rows.length * 42, Tower.MODIFIERS[id].icon, 46));
     let y = 412 + (rows.length + 1) * 42 + 26;
     if (s.chests.length) {
-      label(this, 160, y + 18, s.chests.length > 1 ? '¡Cofres de premio!' : '¡Cofre de premio!', { size: 25, style: 'heading', color: INK });
+      label(this, 160, y + 18, '¡Has ganado un Gran cofre!', { size: 25, style: 'heading', color: INK });
       s.chests.forEach((t, i) => {
-        const im = pic(this, 470 + i * 110, y + 16, `${Chests.TIER_INFO[t].texture}_closed`, 84);
+        const im = pic(this, 600 + i * 110, y + 16, `${Chests.TIER_INFO[t].texture}_closed`, 84);
         this.tweens.add({ targets: im, angle: { from: -5, to: 5 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       });
       y += 92;
@@ -234,16 +226,16 @@ export default class TowerScene extends Phaser.Scene {
       const g = this.add.graphics();
       g.fillStyle(0xfff0b8, 1).fillRoundedRect(150, y - 22, 560, 58, 14);
       g.lineStyle(3, 0xd99a10, 1).strokeRoundedRect(150, y - 22, 560, 58, 14);
-      Theme.text(this, 430, y + 6, `Hito: ${s.milestone.text} +${s.milestone.coins} monedas`, { size: 22, style: 'heading', color: '#8A5A00', wrap: 540 });
+      Theme.text(this, 430, y + 6, s.milestone.text, { size: 22, style: 'heading', color: '#8A5A00', wrap: 540 });
     }
     if (s.isRecord) recordBadge(this, 1260, 170, '¡Nuevo récord!');
-    Theme.text(this, 430, 812, `Carrera: ${s.run.floors} ${s.run.floors === 1 ? 'piso' : 'pisos'} · ${s.run.kills} enemigos · ${fmtTime(s.run.timeMs)} · ${s.run.coins} monedas`, { size: 22, color: '#FFFFFF', stroke: '#2B2D42', strokeThickness: 5 });
+    Theme.text(this, 430, 812, `Carrera: ${s.run.floors} ${s.run.floors === 1 ? 'piso' : 'pisos'} · ${s.run.kills} enemigos · ${fmtTime(s.run.timeMs)}`, { size: 22, color: '#FFFFFF', stroke: '#2B2D42', strokeThickness: 5 });
 
     const info = Tower.info(cur.floor, cur.seed);
     this.floorCard(1130, 460, info, 'Siguiente piso');
     new Button(this, 1130, 734, { text: `Subir al piso ${cur.floor}`, width: 430, height: 92, fontSize: 34, color: 'ok', drawIcon: 'next', onClick: () => Tower.start(this) });
     new Button(this, 1130, 826, { text: 'Guardar y salir', width: 330, height: 60, fontSize: 25, color: 'blue', onClick: () => Transitions.go(this, 'Tower', {}) });
-    if (Chests.count() > 0) new Button(this, 430, 858, { text: `Abrir cofres (${Chests.count()})`, width: 320, height: 56, fontSize: 24, color: 'gold', onClick: () => Transitions.go(this, 'ChestOpen', { back: 'Tower', backData: { view: 'floor', summary: s } }) });
+    if (Chests.count() > 0) new Button(this, 430, 858, { text: `Abrir cofres (${Chests.count()})`, width: 320, height: 56, fontSize: 24, color: 'gold', onClick: () => Transitions.go(this, 'ChestOpen', { back: 'Tower', backData: { view: 'floor', summary: s, premio: this.premio } }) });
   }
 
   // ---------------------------------------------------------------- fin de la carrera
@@ -260,13 +252,13 @@ export default class TowerScene extends Phaser.Scene {
       ['Pisos superados', s.floor],
       ['Enemigos derrotados', s.kills],
       ['Tiempo', fmtTime(s.timeMs)],
-      ['Monedas ganadas', s.coins],
-      ['Experiencia', `${s.xp} XP`],
       ['Tu récord', `Piso ${r.bestFloor}`],
+      ['Por este último piso', ''],
     ];
-    rows.forEach(([n, v], i) => statRow(this, x, 368 + i * 40, 500, n, v));
-    label(this, 450, 624, 'Cofres de esta carrera', { size: 24 });
-    chestRow(this, 450, 692, s.chests, { empty: 'Ninguno: hay un cofre cada 5 pisos' });
+    rows.forEach(([n, v], i) => statRow(this, x, 372 + i * 46, 500, n, v));
+    enSuSitio(this, statRow(this, x, 372 + 4 * 46, 500, '', '…', { color: '#B8860B' }), this.premio, { nada: 'Sin monedas' });
+    label(this, 450, 660, 'Cofres de esta carrera', { size: 24 });
+    chestRow(this, 770, 660, s.chests, { empty: `Hay uno en el piso ${PISOS_CON_COFRE.find((p) => p > r.bestFloor) ?? PISOS_CON_COFRE.at(-1)}` });
     if (s.isRecord) recordBadge(this, 1320, 330, '¡Nuevo récord\npersonal!');
     Theme.text(this, GAME_W / 2, 232, s.floor > 0 ? '¡Qué gran subida! Cada carrera se te dará mejor.' : 'El primer piso se resiste… ¡a por él otra vez!', { size: 24, color: '#FFFFFF', stroke: '#2B2D42', strokeThickness: 5 });
     new Button(this, GAME_W / 2 - 200, 818, { text: 'Nueva carrera', width: 360, height: 88, fontSize: 32, color: 'ok', drawIcon: 'restart', onClick: () => Tower.start(this, { resume: false }) });

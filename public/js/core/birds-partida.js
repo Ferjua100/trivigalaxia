@@ -11,6 +11,7 @@
 // En el ordenador solo hay algo escrito mientras queda algo por mandar: sin red, o al cerrar de golpe. Lleva el número de la cuenta y se borra al llegar.
 import { PARTIDA } from '../../../shared/birds/contrato.js';
 import { api } from './api.js';
+import * as cuenta from './birds-cuenta.js';
 import { saving } from './session.js';
 
 const CLAVE = 'tg:birds:pendiente';
@@ -19,7 +20,7 @@ const ESPERA_MS = 15_000, PREPARA_MS = 1500, REINTENTO_MS = [5000, 15_000, 30_00
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
 const olvidar = () => { try { localStorage.removeItem(CLAVE); } catch { /* sin almacén */ } };
 const apuntar = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin sitio: queda en la memoria */ } };
-export const soloDe = (uid) => { const p = leer(); if (p && p.uid !== uid) olvidar(); };
+export const soloDe = (uid) => { const p = leer(); if (p && p.uid !== uid) olvidar(); cuenta.soloDe(uid); };
 
 const alAzar = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function comprimir(texto) {
@@ -115,6 +116,6 @@ export async function abrir(uid, { alPisar = () => {}, alFallar = () => {} } = {
 
 /** Antes de cerrar la sesión: lo que quede se manda si se puede, y en este ordenador no queda nada. */
 export async function despedir() {
-  await Promise.race([(async () => { await abierta?.cerrar(); const p = leer(); if (p) await mandar(p); })().catch(() => {}), new Promise((r) => { setTimeout(r, 6000); })]);
-  abierta = null; olvidar();
+  await Promise.race([(async () => { await abierta?.cerrar(); const p = leer(); await Promise.allSettled([p && mandar(p), cuenta.despedir()]); })().catch(() => {}), new Promise((r) => { setTimeout(r, 6000); })]);
+  abierta = null; olvidar(); cuenta.soloDe(null);
 }

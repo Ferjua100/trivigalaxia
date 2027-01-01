@@ -7,6 +7,7 @@ import Theme from '../ui/Theme.js';
 import Panel from '../ui/Panel.js';
 import Button from '../ui/Button.js';
 import Transitions from '../ui/Transitions.js';
+import { enSuSitio } from '../../casa/juego/Premios.js';
 
 // El mensaje depende de cuántos gremlins quedaron en pie: "por muy poco" solo si quedaba 1.
 const MESSAGES_CLOSE = [
@@ -61,6 +62,11 @@ export default class DefeatScene extends Phaser.Scene {
 
     panel.add(Theme.text(this, 0, 30, Phaser.Utils.Array.GetRandom(close ? MESSAGES_CLOSE : MESSAGES), { size: 34, style: 'heading', color: '#2B2D42', wrap: 740 }));
     panel.add(Theme.text(this, 0, 115, ch && ch.text ? ch.text : sx && sx.text ? sx.text : Phaser.Utils.Array.GetRandom(TIPS), { size: 28, color: '#5D3A1A', wrap: 720 }));
+
+    // [web] las multiplicaciones bien hechas también pagan aquí
+    const pago = Theme.text(this, 0, 160, '', { size: 26, style: 'heading', color: '#D99A10', stroke: '#FFFFFF', strokeThickness: 5 });
+    panel.add(pago);
+    enSuSitio(this, pago, d.premio);
 
     const retry = new Button(this, 150, 230, {
       text: 'Reintentar',

@@ -37,8 +37,6 @@ import Endgame from './Endgame.js';
 import { Overlay } from '../scenes/OverlayScene.js';
 
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const XP_FIRST = 80; // Profile.XP.legendaryChallenge
-const XP_REPEAT = 20;
 
 function sec(s = SaveManager.get()) {
   if (!obj(s.endgame)) s.endgame = {};
@@ -491,7 +489,7 @@ const Legendary = {
     return v;
   },
 
-  /** Reto superado. La primera vez: monedas, gemas, XP, título (Profile.check) y cofre (progression/index.js). */
+  /** Reto superado. Lo que paga la primera vez lo dice la cuenta. */
   complete(id, { silent = false, timeMs = 0 } = {}) {
     const def = getLegendary(id);
     if (!def) return false;
@@ -507,15 +505,11 @@ const Legendary = {
       }
     });
     if (first) {
-      const r = def.reward || {};
-      if (r.coins) Progression.addCoins(r.coins, 'legendary');
-      if (r.gems) Progression.addGems(r.gems, 'legendary');
-      Progression.addXP(XP_FIRST, 'legendary');
       if (!silent && !Progression.quiet) {
         AudioManager.play('pf_challenge', { intensity: 1 });
         Overlay.notify({ kind: 'legendary', title: '¡Desafío superado!', text: def.name, icon: 'icon_trophy4', color: 0xffc93c });
       }
-    } else Progression.addXP(XP_REPEAT, 'legendary');
+    }
     EventBus.emit('legendary:completed', { id, first });
     return first;
   },
@@ -569,11 +563,6 @@ Modes.register('legendary', {
       info.done = true;
       info.first = Legendary.complete(def.id, { timeMs });
       info.timeMs = timeMs;
-      if (info.first) {
-        const r = def.reward || {};
-        if (r.coins) info.coins = r.coins;
-        if (r.chest) result.rewards.push({ type: 'chest', id: `legendary:${def.id}`, tier: r.chest, name: 'Cofre épico del desafío', texture: `chest_${r.chest}_closed` });
-      }
     }
     result.extra.legendary = info;
     result.isNewBest = info.first;
@@ -608,7 +597,7 @@ EventBus.on('qa:ready', (MB) =>
     legendary: () => Legendary.state(),
     /** Lanza un reto desde cualquier escena: startLegendary('one_bird_five', {bird: 'blue', step: 3}) */
     startLegendary(id, opts = {}) {
-      const game = MB.game || (window.__MB && window.__MB.game);
+      const { game } = MB;
       const sc = game && game.scene.getScenes(true).find((x) => x.scene.key !== 'Overlay');
       if (!sc) return false;
       const run = Legendary.firstRun(id, opts);

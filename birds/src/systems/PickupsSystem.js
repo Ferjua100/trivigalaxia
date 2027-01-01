@@ -37,7 +37,6 @@ import PlaceholderFactory from '../core/PlaceholderFactory.js';
 import { DEPTHS, FONTS, GAME_W, GAME_H, WORLD_W } from '../config/constants.js';
 import { PICKUP_TYPES, ARTIFACT_FRAGMENTS, pickupTexture, pickupId, pickupName, pickupReward } from '../data/pickups.js';
 import { ARTIFACT } from '../data/exploration.js';
-import { getCosmetic, own as ownCosmetic } from '../data/cosmetics.js';
 import Exploration from '../progression/Exploration.js';
 import LockChallenge from '../ui/pickups/LockChallenge.js';
 import { segDist, BirdTouch } from './util.js';
@@ -68,12 +67,8 @@ export default class PickupsSystem {
         const v = variant && ex.gemstones[variant] != null ? variant : 'red';
         ex.gemstones[v] = (ex.gemstones[v] || 0) + 1;
       } else if (def.counter) ex[def.counter] = (Number(ex[def.counter]) || 0) + 1;
-      if (rw.coins) s.player.coins += rw.coins;
-      if (rw.gems) s.player.gems = (s.player.gems || 0) + rw.gems;
     });
     if (isNew) {
-      if (rw.coins) EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: rw.coins });
-      if (rw.gems) EventBus.emit('gems:changed', { gems: SaveManager.get().player.gems, delta: rw.gems });
       EventBus.emit('pickup:collected', { id: pid, type, variant, levelId, reward: rw });
     }
     return { id: pid, type, isNew, reward: rw };
@@ -405,15 +400,11 @@ export default class PickupsSystem {
       this.lockUi = null;
     }
     // --- contenido real ---
-    let reward = pickupReward(e);
-    let cosmetic = null;
-    if (it.type === 'chest' && e.legendary) {
-      const roll = Exploration.rollLegendary();
-      reward = { coins: Math.max(reward.coins || 0, roll.coins), gems: Math.max(reward.gems || 0, roll.gems) };
-      if (roll.cosmetic && ownCosmetic(roll.cosmetic)) cosmetic = getCosmetic(roll.cosmetic);
-    }
+    const reward = { coins: pickupReward(e).coins || 0 }; // [web] van al bote del nivel
+    const cosmetic = null;
     const res = PickupsSystem.give(it.type, { id: it.id, variant: e.variant, reward, levelId: sc.level.id, exact: true });
-    const rw = (res && res.reward) || {};
+    const habia = sc.levelCoins || 0;
+    const rw = { coins: res && res.isNew ? sc.api.addLevelCoins(reward.coins) - habia : 0 };
     const contents = [];
     if (it.type === 'chest') {
       (e.contains || []).forEach((cn, i) => {
@@ -433,7 +424,7 @@ export default class PickupsSystem {
     it.zone = null;
     it.img.clearTint();
 
-    const prize = [rw.coins ? `+${rw.coins} monedas` : '', rw.gems ? `+${rw.gems} ${rw.gems === 1 ? 'gema' : 'gemas'}` : ''].filter(Boolean).join('  ');
+    const prize = rw.coins ? `+${rw.coins} ${rw.coins === 1 ? 'moneda' : 'monedas'}` : '';
     if (it.type === 'chest') this.openChest(it, { rw, prize, contents, cosmetic });
     else {
       AudioManager.play(it.type === 'fragment' ? 'pk_fragment' : it.type === 'key' ? 'pk_key' : it.type === 'gem' ? 'pk_gem' : 'pk_pick');
@@ -456,10 +447,10 @@ export default class PickupsSystem {
     if (it.type === 'fragment') {
       const n = Exploration.count('fragments');
       if (n >= ARTIFACT_FRAGMENTS) this.artifactComplete();
-      else B(`¡Fragmento del artefacto!\n${n} de ${ARTIFACT_FRAGMENTS}`, '#B2FFF0', '#00695C');
+      else B(`¡Pieza del Sello!\n${n} de ${ARTIFACT_FRAGMENTS}`, '#B2FFF0', '#00695C');
     } else if (it.type === 'map') {
       const h = Exploration.revealRandomHint({ worldId: sc.worldId });
-      B('¡Mapa del tesoro!\nPista nueva en el Álbum', '#FFE0B2', '#6D4C41');
+      B('¡Mapa del tesoro!\nUn secreto nuevo en el Diario del explorador', '#FFE0B2', '#6D4C41');
       // más abajo que los avisos de la capa global (insignias, cosméticos), que salen arriba en el centro
       if (h) sc.api.hint(`Pista: ${h.text}`, { icon: 'icon_hint', color: 0x8d6e63, duration: 5200, size: 26, y: 268 });
     } else if (it.type === 'key') {
@@ -525,10 +516,9 @@ export default class PickupsSystem {
         AudioManager.play('pk_chest_open');
         sc.api.burst('star', it.x, it.y - 20, legendary ? 22 : 14);
         if (legendary) sc.api.shake(160, 0.004);
-        // 3) fuente de monedas y gemas
-        const coins = Phaser.Math.Clamp(Math.round((rw.coins || 0) / 10), rw.coins ? 5 : 0, 14);
-        const gems = Math.min(rw.gems || 0, 6);
-        for (let i = 0; i < coins + gems; i++) this.fountain(it.x, it.y - 18, i < coins ? 'icon_coin' : 'icon_gem', i * 55);
+        // 3) fuente de monedas
+        const coins = rw.coins || 0;
+        for (let i = 0; i < coins; i++) this.fountain(it.x, it.y - 18, 'icon_coin', i * 55);
         if (coins) this.later(200, () => AudioManager.play('coin'));
         if (prize) this.later(260, () => sc.api.floatText(it.x, it.y - it.def.size * 1.25, prize, { color: '#FFC93C', size: 38 }));
         // 4) objetos que guardaba dentro
@@ -536,7 +526,7 @@ export default class PickupsSystem {
         if (cosmetic) extra.push({ name: cosmetic.name, texture: cosmetic.texture || `cos_${cosmetic.id}`, cosmetic: true });
         extra.forEach((cn, i) => this.later(520 + i * 520, () => this.popContent(it, cn, i, extra.length)));
         const hold = 1900 + extra.length * 520;
-        sc.api.banner(legendary ? '¡Cofre legendario!' : it.entry.gold ? '¡Cofre dorado abierto!' : '¡Cofre abierto!', { color: legendary ? '#E1BEE7' : '#FFF59D', stroke: legendary ? '#4A148C' : '#8A5A2B', size: 52, ms: 1500, y: 330 });
+        sc.api.banner(legendary ? '¡Un cofre secreto!' : it.entry.gold ? '¡Cofre dorado abierto!' : '¡Cofre abierto!', { color: legendary ? '#E1BEE7' : '#FFF59D', stroke: legendary ? '#4A148C' : '#8A5A2B', size: 52, ms: 1500, y: 330 });
         sc.tweens.add({ targets: it.view, alpha: 0, delay: hold, duration: 400, onComplete: () => it.view.destroy() });
       },
     });

@@ -1,0 +1,5 @@
+@@ -29,3 +29,3 @@
+ const SPRITE_SCENES = { WorldMap: 'hurt', EndgameCinema: 'hurt' };
+-const SPRITE_RELEASE = ['Menu', 'LevelSelect', 'Shop', 'Wardrobe', 'Profile', 'EndgameHub', 'Tower', 'Survival', 'LegendaryChallenges', 'Settings', 'Stats', 'Achievements', 'Album', 'Collection', 'Challenges'];
++const SPRITE_RELEASE = ['Menu', 'LevelSelect', 'Wardrobe', 'EndgameHub', 'Tower', 'Survival', 'LegendaryChallenges', 'Settings', 'Album', 'Collection', 'Challenges'];
+ 

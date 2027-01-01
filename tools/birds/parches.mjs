@@ -1,37 +1,60 @@
-// LO ÚNICO en que birds/src se aparta del juego de origen (docs/BIRDS.md §2). Cada parche: el texto de antes, que tiene que estar UNA vez, y el de ahora.
-// tools/birds/traer.mjs los pone al copiar; tests/unit/birds-copia.test.js los quita y comprueba que lo que queda es, byte a byte, el original.
+// EN QUÉ se aparta birds/src del juego de origen (docs/BIRDS.md §2). Tres maneras, y ninguna a escondidas:
+//   · PARCHES       tools/birds/parches/<archivo>.diff: unas líneas cambiadas. Cada una lleva el texto de antes, así que se puede quitar y queda el original, byte a byte.
+//   · SUSTITUIDOS   el archivo entero lo hace otro de birds/casa/juego/. En su sitio queda una línea que lleva hasta él y quien lo usaba no se entera.
+//   · QUITADOS      no se copia: lo hace ahora la web. Nadie lo importa.
+// tools/birds/traer.mjs los aplica al copiar; tests/unit/birds-copia.test.js los quita y comprueba que lo que queda es lo del juego de origen.
 //
-// Antes de añadir uno: ¿se puede hacer desde birds/casa/, sin tocar el juego? Lo de cargar por partes y pararse con una ventana delante se hace así.
-export const PARCHES = {
-  'core/SaveManager.js': [
-    // la partida no se guarda en el navegador: la lleva la página de la web a la cuenta
-    ["import { SAVE_KEY } from '../config/constants.js';", "import { SAVE_KEY } from '../config/constants.js';\nimport { almacen, nombre } from '../../casa/puente.js'; // [web]"],
-    ['    const ls = window.localStorage;', '    const ls = almacen; // [web]'],
-    ['    txt = window.localStorage.getItem(SAVE_KEY);', '    txt = almacen.getItem(SAVE_KEY); // [web]'],
-    ['    window.localStorage.setItem(SAVE_KEY, txt);', '    almacen.setItem(SAVE_KEY, txt); // [web]'],
-    // el nombre del jugador es el de su cuenta
-    ["    player: { name: 'Jugador', xp: 0,", "    player: { name: nombre(), xp: 0,"],
-    ["      playerName: 'Jugador',", '      playerName: nombre(),'],
-  ],
-  'scenes/SettingsScene.js': [
-    // …así que aquí no se cambia: sin el botón «Cambiar»
-    ['    left.add(this.nameBtn);', '    this.nameBtn.destroy(); // [web] el nombre es el de la cuenta'],
-  ],
-  'core/AudioManager.js': [
-    // manda también el sonido general de la web
-    ["import EventBus from './EventBus.js';", "import EventBus from './EventBus.js';\nimport { volumen } from '../../casa/puente.js'; // [web]"],
-    ['this.sfxGain.gain.setTargetAtTime(clamp01(s.sfx), t, 0.05);', 'this.sfxGain.gain.setTargetAtTime(clamp01(s.sfx) * volumen.efectos, t, 0.05);'],
-    ['this.musicGain.gain.setTargetAtTime(clamp01(s.music) * 0.35, t, 0.1);', 'this.musicGain.gain.setTargetAtTime(clamp01(s.music) * 0.35 * volumen.musica, t, 0.1);'],
-  ],
-};
+// Para cambiar algo del juego: se edita birds/src y luego BIRDS_ORIGEN=… npm run birds:traer -- --parches, que vuelve a escribir los .diff.
+// Antes: ¿se puede hacer desde birds/casa/, sin tocar el juego? Cargar por partes y pararse con una ventana delante se hacen así.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const veces = (texto, trozo) => texto.split(trozo).length - 1;
-function cambia(archivo, texto, pares, que) {
-  for (const [de, a] of pares) {
-    if (veces(texto, de) !== 1) throw new Error(`${archivo}: para ${que}, esto tenía que estar una vez y está ${veces(texto, de)}: ${de.slice(0, 80)}`);
-    texto = texto.replace(de, () => a);
+export const CARPETA = join(dirname(fileURLToPath(import.meta.url)), 'parches');
+
+/** Monedas, nivel, cofres y premios son de la cuenta (docs/BIRDS.md §6). */
+export const SUSTITUIDOS = Object.freeze({
+  'progression/Progression.js': 'monedas, nivel, pájaros y ayudas salen de la cuenta',
+  'progression/index.js': 'los cofres, las misiones y los logros los da el servidor',
+  'progression/Chests.js': 'los cofres son los de la cuenta',
+  'progression/WorldRewards.js': 'los premios de mundo y de jefe los da el servidor',
+  'scenes/ChestOpenScene.js': 'la pantalla de los cofres de adornos',
+});
+export const QUITADOS = Object.freeze({
+  'scenes/ShopScene.js': 'la tienda es la de la web',
+  'scenes/ProfileScene.js': 'el perfil es el de la web',
+  'scenes/StatsScene.js': 'lo suyo está en el álbum, y lo del profe, en su panel',
+  'scenes/AchievementsScene.js': 'los logros son los de la web',
+  'progression/Achievements.js': 'los logros son los de la web',
+  'progression/DailyMissions.js': 'las misiones son las de la web',
+  'progression/ShopOffers.js': 'la tienda es la de la web',
+  'data/missions.js': 'las misiones son las de la web',
+  'ui/ProfileTag.js': 'la placa del jugador solo salía en pantallas que ya no están',
+  'ui/RewardPopup.js': 'no lo usa ninguna pantalla',
+});
+export const puerta = (f) => { const a = `${'../'.repeat(f.split('/').length)}casa/juego/${f.split('/').at(-1)}`; return `// [web] ${SUSTITUIDOS[f]}: birds/casa/juego/${f.split('/').at(-1)}\nexport * from '${a}';\nexport { default } from '${a}';\n`; };
+
+export const PARCHES = Object.freeze(!existsSync(CARPETA) ? [] : readdirSync(CARPETA, { recursive: true }).filter((f) => f.endsWith('.diff')).map((f) => relative('.', f).replaceAll('\\', '/').slice(0, -5)).sort());
+
+/** Los trozos de un .diff: { de, a, desde, hasta }, las líneas de antes y de ahora con las de alrededor, y dónde empiezan en cada uno (desde 0). */
+function trozos(f) {
+  const lista = [];
+  for (const l of readFileSync(join(CARPETA, `${f}.diff`), 'utf8').split('\n')) {
+    const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(l);
+    if (m) lista.push({ de: [], a: [], desde: m[1] - (m[2] === '0' ? 0 : 1), hasta: m[3] - (m[4] === '0' ? 0 : 1) });
+    else if (lista.length && ' -+'.includes(l[0]) && l !== '') { const t = lista.at(-1); if (l[0] !== '+') t.de.push(l.slice(1)); if (l[0] !== '-') t.a.push(l.slice(1)); }
   }
-  return texto;
+  return lista;
 }
-export const poner = (archivo, texto) => cambia(archivo, texto, PARCHES[archivo] ?? [], 'poner el parche');
-export const quitar = (archivo, texto) => cambia(archivo, texto, (PARCHES[archivo] ?? []).toReversed().map(([de, a]) => [a, de]), 'quitar el parche');
+function cambia(f, texto, [antes, despues, sitio], que) {
+  const lineas = texto.split('\n'), sale = [];
+  let por = 0;
+  for (const t of trozos(f)) {
+    const en = t[sitio], hay = lineas.slice(en, en + t[antes].length);
+    if (en < por || hay.join('\n') !== t[antes].join('\n')) throw new Error(`${f}: para ${que}, la línea ${en + 1} no es la que tenía que ser: ${hay[0]?.slice(0, 80)}`);
+    sale.push(...lineas.slice(por, en), ...t[despues]); por = en + t[antes].length;
+  }
+  return [...sale, ...lineas.slice(por)].join('\n');
+}
+export const poner = (f, texto) => (PARCHES.includes(f) ? cambia(f, texto, ['de', 'a', 'desde'], 'poner el parche') : texto);
+export const quitar = (f, texto) => (PARCHES.includes(f) ? cambia(f, texto, ['a', 'de', 'hasta'], 'quitar el parche') : texto);

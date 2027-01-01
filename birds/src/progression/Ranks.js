@@ -13,8 +13,7 @@
 //   Ranks.check({silent}) → [ids de rangos recién alcanzados]     (sube todos los que ya se cumplan, en orden)
 //   Ranks.promote(id, {silent}) → bool     sube a ese rango y entrega las recompensas pendientes hasta él
 //   Ranks.pendingCelebration() → rango | null   ·   Ranks.markCelebrated()      (la fiesta se ve en el Perfil)
-// Recompensas al subir (RANKS[i].reward): monedas, gemas y cosméticos (aquí); marco y títulos (Profile.check, con su
-// condición `auto: {type: 'rank'}`); cofre (progression/index.js al oír 'profile:rank').
+// Recompensas al subir: ninguna aquí. [web] Las alas son adornos de la cuenta y llegan de sus cofres (casa/juego/Alas.js).
 // Guardado: save.endgame.rank = { id, claimed: {[rankId]: ts}, seen: rankId (última fiesta vista) }.
 // Eventos: 'profile:rank' {id, prev} (lo emite Profile.setRank) · 'rank:up' {id, index, reward}.
 // QA (window.__MB): Ranks, ranks(), rankCheck(), saveEdit(ruta, valor) (edita el guardado: 'math.bestStreak', 20).
@@ -25,7 +24,7 @@ import AudioManager from '../core/AudioManager.js';
 import { RANKS, getRank, rankIndex } from '../data/profile.js';
 import { LEGENDARY_CHALLENGES, legendaryState } from '../data/legendary.js';
 import { ENDGAME_WORLD_IDS } from '../data/worlds.js';
-import { own, getCosmetic } from '../data/cosmetics.js';
+import { getCosmetic } from '../data/cosmetics.js';
 import { isWorldComplete } from '../ui/MapProgress.js';
 import Progression from './Progression.js';
 import Endgame from './Endgame.js';
@@ -152,27 +151,14 @@ const Ranks = {
       const it = getCosmetic(c);
       out.push({ icon: (it && (it.texture || it.icon)) || 'icon_laurel', text: it ? it.name : 'Cosmético exclusivo', cosmetic: c });
     }
-    if (r.chest) out.push({ icon: `chest_${r.chest}_closed`, text: { wood: 'Cofre de madera', silver: 'Cofre de plata', gold: 'Cofre de oro', epic: 'Cofre épico', legend: 'Cofre legendario' }[r.chest] || 'Cofre' });
-    if (r.coins) out.push({ icon: 'icon_coin', text: `${r.coins} monedas` });
-    if (r.gems) out.push({ icon: 'icon_gem', text: `${r.gems} gemas` });
     return out;
   },
 
-  /** Entrega (una sola vez) las recompensas propias de un rango: monedas, gemas y cosméticos */
+  /** Apunta (una sola vez) el rango como cobrado: sus adornos, títulos y marcos los da la cuenta */
   payReward(rank) {
     const st = sec();
     if (st.claimed[rank.id]) return false;
     SaveManager.update((s) => (sec(s).claimed[rank.id] = Date.now()));
-    const r = rank.reward || {};
-    if (r.coins) Progression.addCoins(r.coins, 'rank');
-    if (r.gems) Progression.addGems(r.gems, 'rank');
-    for (const c of r.cosmetics || []) {
-      try {
-        if (getCosmetic(c)) own(c);
-      } catch (e) {
-        console.warn('[Ranks] cosmético de rango', c, e);
-      }
-    }
     return true;
   },
 
@@ -187,10 +173,9 @@ const Ranks = {
     else SaveManager.update((s) => (sec(s).id = id));
     const rank = RANKS[to];
     EventBus.emit('rank:up', { id, index: to, reward: rank.reward || {} });
-    if (P) P.check({ silent: true }); // marco y títulos del rango (la fiesta del Perfil ya los enseña)
     if (!silent && !Progression.quiet) {
       AudioManager.play('pf_rankup', { intensity: 1 });
-      Overlay.notify({ kind: 'rank', title: '¡Nuevo rango!', text: `Rango ${rank.name}: mira tus premios en el Perfil`, icon: rank.texture, color: rank.color });
+      Overlay.notify({ kind: 'rank', title: '¡Un ala más!', text: `Ya tienes ${to + 1} de las ${RANKS.length} alas del Multiverso`, icon: rank.texture, color: rank.color });
     }
     return true;
   },

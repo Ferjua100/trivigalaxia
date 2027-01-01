@@ -1,13 +1,13 @@
-// Multiplica Birds es el juego de origen TAL CUAL (docs/BIRDS.md §2): quitados los parches de tools/birds/parches.mjs, cada archivo es byte a byte el original.
+// Multiplica Birds es el juego de origen con lo apuntado en tools/birds/parches.mjs y nada más (docs/BIRDS.md §2): quitados los parches, cada archivo es byte a byte el original.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIJO, PARTIDA, SECCIONES, TOPES, problema } from '../../shared/birds/contrato.js';
-import { PARCHES, quitar } from '../../tools/birds/parches.mjs';
+import { PARCHES, QUITADOS, SUSTITUIDOS, puerta, quitar } from '../../tools/birds/parches.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), leer = (f) => readFileSync(join(ROOT, f)), huella = (b) => createHash('sha256').update(b).digest('hex');
 const lista = (d) => readdirSync(join(ROOT, d), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(ROOT, join(e.parentPath, e.name)));
@@ -17,16 +17,26 @@ test('cada archivo del juego, quitados los parches, es el original; y no hay nin
   const src = lista('birds/src'), arte = lista(`public${FIJO}arte`);
   assert.deepEqual([...src, ...arte, 'birds/manifest.json', 'birds/style.css', 'public/birds/phaser.js'].sort(), Object.keys(huellas).sort());
   for (const f of Object.keys(huellas)) {
-    const propio = f.replace('birds/src/', ''), parche = f.startsWith('birds/src/') && PARCHES[propio];
+    const propio = f.replace('birds/src/', ''), parche = f.startsWith('birds/src/') && PARCHES.includes(propio);
+    if (f.startsWith('birds/src/') && Object.hasOwn(SUSTITUIDOS, propio)) { assert.equal(leer(f).toString(), puerta(propio), f); assert.ok(existsSync(join(ROOT, 'birds/casa/juego', propio.split('/').at(-1))), propio); continue; }
     assert.equal(huella(parche ? Buffer.from(quitar(propio, leer(f).toString())) : leer(f)), huellas[f], f);
   }
 });
 
-test('los parches son pocos y pequeños', () => {
-  const todos = Object.values(PARCHES).flat();
-  assert.deepEqual(Object.keys(PARCHES), ['core/SaveManager.js', 'scenes/SettingsScene.js', 'core/AudioManager.js']);
-  assert.ok(todos.length <= 12, `${todos.length} parches`);
-  for (const [de, a] of todos) { assert.ok(a.length < 200 && a !== de, a); assert.ok(a.split('\n').length <= 2, a); }
+test('lo intocable no lleva ni una línea cambiada: pájaros, enemigos, mundos, niveles, física, cuentas y dibujos', () => {
+  const INTOCABLE = /^(entities|physics|art|questions|config\/(?!constants))\/|^data\/(levels|enemies|birds|worlds|map|scenery|variants|events|encounters|endgameBosses|challenges)\b/;
+  assert.deepEqual([...PARCHES, ...Object.keys(SUSTITUIDOS), ...Object.keys(QUITADOS)].filter((f) => INTOCABLE.test(f)), []);
+});
+
+test('lo que hace ahora la web no está ni lo nombra nadie, y el juego no suma monedas ni niveles por su cuenta', () => {
+  const fuera = new Set(Object.keys(QUITADOS));
+  for (const f of [...lista('birds/src'), ...lista('birds/casa')].filter((x) => x.endsWith('.js'))) {
+    assert.ok(!fuera.has(f.replace('birds/src/', '')), f);
+    const t = leer(f).toString().replace(/^\s*(\/\/|\*).*$/gm, '');
+    for (const [, de] of t.matchAll(/from '(\.[^']+)'/g)) assert.ok(!fuera.has(relative('birds/src', join(dirname(f), de))), `${f} pide ${de}`);
+    assert.doesNotMatch(t, /player\.(coins|gems|xp|level)\s*(\+=|-=|\+\+|=[^=])/, `${f}: dinero o nivel`);
+    assert.doesNotMatch(t, /Transitions\.go\([^)]*'(Shop|Profile|Stats|Achievements)'|scene\.start\('(Shop|Profile|Stats|Achievements)'/, `${f}: una pantalla que ya no está`);
+  }
 });
 
 test('contra el original, si está a mano (BIRDS_ORIGEN)', { skip: !process.env.BIRDS_ORIGEN && 'sin BIRDS_ORIGEN' }, () => {

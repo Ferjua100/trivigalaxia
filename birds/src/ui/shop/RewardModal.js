@@ -1,6 +1,6 @@
 // Ventana de PREMIO de la 2.0 (premios de mundo, de jefe, de colección, secretos y compras).
 // Igual que ui/RewardPopup.js (mismo Modal/Panel/Botón) pero entiende cosméticos de verdad:
-//   items: [{kind:'cosmetic', id} | {kind:'gems', n} | {kind:'coins', n} | {kind:'secret', id} |
+//   items: [{kind:'cosmetic', id} | {kind:'coins', n} | {kind:'secret', id} |
 //           {kind:'bird', birdId} | {icon, text}]
 // RewardModal.show(scene, {title, subtitle, items, ribbon, buttonText, onClose}) → {close}
 // Con confeti, rayos giratorios detrás de cada premio y el marco de su rareza.
@@ -24,7 +24,6 @@ function describe(it) {
     const r = rarityOf(c);
     return { thumb: (s, size) => makeItemThumb(s, c, size, { birdId: it.birdId }), text: c.name, sub: `${(SLOT_INFO[c.slot] || {}).single || ''} · ${r.label}`, color: r.color, glow: r.glow };
   }
-  if (it.kind === 'gems') return { icon: 'icon_gem', text: `+${it.n} ${it.n === 1 ? 'gema' : 'gemas'}`, color: 0x9c6ade, glow: 0xd6b8ff };
   if (it.kind === 'coins') return { icon: 'icon_coin', text: `+${it.n} monedas`, color: 0xffb300, glow: 0xfff1a8 };
   if (it.kind === 'secret') {
     const s = getSecret(it.id);

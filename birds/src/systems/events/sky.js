@@ -4,11 +4,9 @@
 
 import PlaceholderFactory from '../../core/PlaceholderFactory.js';
 import AudioManager from '../../core/AudioManager.js';
-import Progression from '../../progression/Progression.js';
 import { DEPTHS, GROUND_Y } from '../../config/constants.js';
 import { segDist, BirdTouch } from '../util.js';
 
-const POWERUP_NAMES = { hint: 'Pista', shield: 'Escudo' };
 
 export default {
   /**
@@ -73,14 +71,12 @@ export default {
     },
     /** Premio: cfg.prize o sorteo con semilla (pájaro 45 %, monedas 35 %, potenciador 20 %) */
     pickPrize() {
-      const scene = this.scene;
-      const canPower = !scene.isTraining && (scene.mode === 'campaign' || scene.mode === 'secret');
       let prize = this.cfg.prize;
       if (!prize) {
         const r = this.rng();
         prize = r < 0.45 ? 'bird' : r < 0.8 ? 'coins' : 'powerup';
       }
-      if (prize === 'powerup' && !canPower) prize = 'coins';
+      if (prize === 'powerup') prize = 'coins'; // [web] las ayudas son de la cuenta
       return prize;
     },
     open() {
@@ -92,12 +88,7 @@ export default {
       AudioManager.play('star', { intensity: 0.8 });
       this.api.burst('star', this.x, this.y, 14);
       if (prize === 'bird') this.api.addBirds([this.cfg.bird || 'red'], { toast: '¡Pájaro extra!' });
-      else if (prize === 'powerup') {
-        const id = POWERUP_NAMES[this.cfg.powerup] ? this.cfg.powerup : this.rng() < 0.5 ? 'hint' : 'shield';
-        Progression.addItem(id, 1);
-        this.api.floatText(this.x, this.y - 70, `+1 ${POWERUP_NAMES[id]}`, { color: '#B2FF59', size: 34 });
-        this.api.toast(`¡Potenciador: ${POWERUP_NAMES[id]}!`, { color: 0x4caf50, icon: id === 'hint' ? 'icon_hint' : 'icon_heart' });
-      } else this.api.addLevelCoins(this.cfg.coins ?? 25, this.x, this.y - 60);
+      else this.api.addLevelCoins(this.cfg.coins ?? 25, this.x, this.y - 60);
       const img = this.img;
       scene.tweens.add({ targets: img, scale: img.scale * 1.4, alpha: 0, duration: 350, onComplete: () => img.destroy() });
       this.img = null;

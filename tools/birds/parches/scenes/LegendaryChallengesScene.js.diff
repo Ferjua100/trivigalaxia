@@ -1,0 +1,18 @@
+@@ -8,3 +8,2 @@
+ import Legendary from '../progression/Legendary.js';
+-import Profile from '../progression/Profile.js';
+ import { getLegendary, LEGEND_TIME_LIMIT_MS } from '../data/legendary.js';
+@@ -42,3 +41,2 @@
+     Legendary.sweep({ silent: true });
+-    Profile.check({ silent: true });
+     this.layer = this.add.container(0, 0);
+@@ -89,3 +87,3 @@
+       const title = getTitle((c.reward || {}).title);
+-      text(tx, y + 54, `Premio: título «${title ? title.name : ''}», cofre épico y ${c.reward.coins} monedas`, { size: 17, color: '#8A5A2B', left: true, maxW: 440 });
++      text(tx, y + 54, `Premio: el título «${title ? title.name : ''}» y un Gran cofre`, { size: 17, color: '#8A5A2B', left: true, maxW: 440 });
+       // botón
+@@ -111,3 +109,3 @@
+     text(x - cw / 2 + 152, y + 2, done === list.length ? '¡Eres la «Leyenda de los Desafíos»!' : 'Supera los siete y ganarás el título «Leyenda de los Desafíos».', { size: 20, color: BROWN, left: true, maxW: 560 });
+-    text(x - cw / 2 + 152, y + 40, 'Los desafíos también cuentan para subir de rango.', { size: 18, color: '#8A5A2B', left: true, maxW: 560 });
++    text(x - cw / 2 + 152, y + 40, 'Los desafíos también cuentan para las 8 alas.', { size: 18, color: '#8A5A2B', left: true, maxW: 560 });
+   }

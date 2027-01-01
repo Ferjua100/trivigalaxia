@@ -16,28 +16,25 @@ import SaveManager from '../core/SaveManager.js';
 import AudioManager from '../core/AudioManager.js';
 import EventBus from '../core/EventBus.js';
 import PlaceholderFactory from '../core/PlaceholderFactory.js';
-import { BIRDS, getBird } from '../data/birds.js';
-import { ALBUM_TABS, COLLECTION_REWARDS } from '../data/collections.js';
+import { BIRDS } from '../data/birds.js';
+import { ALBUM_TABS } from '../data/collections.js';
 // 4.0: esta pantalla sigue con las 5 ranuras 3.0 ('accessory' es un alias de gafas/cara/cuello/espalda) hasta que la sustituya el Álbum
-import { getCosmetic, cosmeticsFor, isOwned, rarityOf, RARITIES, SLOT_INFO, LEGACY_SLOTS as SLOTS, exclusiveLabel, equippedFor } from '../data/cosmetics.js';
-import { TIERS } from '../data/achievements.js';
+import { getCosmetic, cosmeticsFor, isOwned, rarityOf, RARITIES, SLOT_INFO, LEGACY_SLOTS as SLOTS, equippedFor } from '../data/cosmetics.js';
 import Theme from '../ui/Theme.js';
 import Panel from '../ui/Panel.js';
 import Button from '../ui/Button.js';
 import Modal from '../ui/Modal.js';
 import Toast from '../ui/Toast.js';
 import Transitions from '../ui/Transitions.js';
-import TopBar, { fitImage, makeCounter } from '../ui/TopBar.js';
-import { makeRoundedThumb } from '../ui/Thumbs.js';
+import TopBar, { fitImage } from '../ui/TopBar.js';
 import { attachSkin } from '../ui/SkinRenderer.js';
 import CosmeticsSystem from '../systems/CosmeticsSystem.js';
 import Collections from '../progression/Collections.js';
-import WorldRewards from '../progression/WorldRewards.js';
+import Cuenta from '../../casa/cuenta.js';
 import { initProgression } from '../progression/index.js';
 import ScrollList from '../ui/shop/ScrollList.js';
 import ItemCard from '../ui/shop/ItemCard.js';
 import { makeItemThumb, fitTo } from '../ui/shop/ItemVisual.js';
-import RewardModal from '../ui/shop/RewardModal.js';
 import { ensureArt } from '../ui/shop/art.js';
 import { buildDiscoveries } from '../ui/album/Discoveries.js'; // 3.0: colección de descubrimientos
 
@@ -56,13 +53,11 @@ export function unlockText(bird) {
     case 'level':
       return `Supera el nivel ${u.value} para conseguirlo`;
     case 'world':
-      return u.price ? `Llega al mundo ${u.value} o cómpralo en la Tienda` : `Llega al mundo ${u.value} para conseguirlo`;
+      return `Llega al mundo ${u.value} para conseguirlo`;
     case 'worldComplete':
-      return `Completa el mundo ${u.value} o cómpralo con gemas en la Tienda`;
-    case 'shop':
-      return `Cómpralo en la Tienda por ${u.value} monedas`;
+      return `Completa el mundo ${u.value} para conseguirlo`;
     case 'artifact':
-      return 'Pájaro secreto: reúne los 8 fragmentos del Sello del Fénix';
+      return 'Pájaro secreto: reúne las 8 piezas del Sello del Fénix';
     default:
       return 'Sigue jugando para conseguirlo';
   }
@@ -76,10 +71,10 @@ export default class CollectionScene extends Phaser.Scene {
   init(data) {
     const t = (data && data.tab) || 'birds';
     // 4.0 (agente album): el ÁLBUM nuevo (escena 'Album') sustituye a las pestañas de pájaros, enemigos, jefes,
-    // cosméticos y mundos. Esta escena queda como «Diario del explorador» (habilidades de los pájaros, logros,
-    // secretos y exploración). Quien siga abriendo 'Collection' con una de las pestañas sustituidas va al álbum;
+    // cosméticos y mundos. Esta escena queda como «Diario del explorador» (habilidades de los pájaros,
+    // secretos y exploración; [web] los logros son los de la web). Quien siga abriendo 'Collection' con una de las pestañas sustituidas va al álbum;
     // {classic: true} abre el diario tal cual (lo usan el propio álbum y el mapa).
-    const CLASSIC_TABS = ['achievements', 'secrets', 'discoveries'];
+    const CLASSIC_TABS = ['secrets', 'discoveries'];
     const TO_ALBUM = { birds: 'birds', enemies: 'bestiary', bosses: 'bosses', cosmetics: 'cosmetics', worlds: 'worlds' };
     this.classic = !!(data && data.classic) || CLASSIC_TABS.includes(t);
     this.redirect = null;
@@ -91,15 +86,14 @@ export default class CollectionScene extends Phaser.Scene {
     }
     this.backTo = (data && data.back) || 'Album';
     this.tab = null;
-    this.startTab = ALBUM_TABS.some((x) => x.id === t) ? t : 'birds';
+    this.startTab = CLASSIC_TABS.includes(t) ? t : 'birds';
     this.startBird = data && data.birdId;
-    this.cosSlot = (data && data.slot) || 'all';
     this.discSection = (data && data.section) || 'resumen'; // 3.0: sección de la pestaña Exploración
   }
 
   /** Pestañas del diario (las cinco sustituidas por el álbum 4.0 ya no se enseñan aquí) */
   tabList() {
-    const keep = ['birds', 'achievements', 'secrets', 'discoveries'];
+    const keep = ['birds', 'secrets', 'discoveries'];
     return ALBUM_TABS.filter((t) => keep.includes(t.id)).map((t) => (t.id === 'birds' ? { ...t, label: 'Habilidades' } : t));
   }
 
@@ -109,7 +103,6 @@ export default class CollectionScene extends Phaser.Scene {
       return;
     }
     initProgression(this.game);
-    WorldRewards.attachGame(this.game);
     const save = SaveManager.get();
     this.detail = []; // objetos del panel de detalle (se destruyen al cambiar de pájaro)
     this.demoObjs = [];
@@ -124,20 +117,13 @@ export default class CollectionScene extends Phaser.Scene {
       bg.setScale(Math.max(GAME_W / bg.width, GAME_H / bg.height));
     }
     this.topBar = new TopBar(this, { title: 'Diario', back: this.backTo, coins: save.player.coins, ribbonColor: 0x9c6ade });
-    this.gemCounter = makeCounter(this, GAME_W - 345, 62, 'icon_gem', save.player.gems || 0).setDepth(DEPTHS.hud);
     this.overallText = this.add.text(178, 62, '', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '24px', color: '#FFFFFF', stroke: '#4A2A7A', strokeThickness: 6, lineSpacing: -2 }).setOrigin(0, 0.5).setDepth(DEPTHS.hud);
     const onMoney = () => {
       if (!this.sys.isActive()) return;
-      const p = SaveManager.get().player;
-      if (this.topBar.coins) this.topBar.coins.setValue(p.coins);
-      this.gemCounter.setValue(p.gems || 0);
+      if (this.topBar.coins) this.topBar.coins.setValue(Cuenta.monedas);
     };
     EventBus.on('coins:changed', onMoney);
-    EventBus.on('gems:changed', onMoney);
-    this.events.once('shutdown', () => {
-      EventBus.off('coins:changed', onMoney);
-      EventBus.off('gems:changed', onMoney);
-    });
+    this.events.once('shutdown', () => EventBus.off('coins:changed', onMoney));
 
     this.tabLayer = this.add.container(0, 0).setDepth(DEPTHS.hud - 1);
     this.birdLayer = this.add.container(0, 0);
@@ -149,10 +135,6 @@ export default class CollectionScene extends Phaser.Scene {
     const first = this.startBird || (BIRDS.find((b) => unlocked.has(b.id)) || BIRDS[0]).id;
     this.selectBird(first, false);
     this.showTab(this.startTab);
-
-    // premios de mundo/jefe pendientes (guardados antiguos)
-    WorldRewards.checkAll();
-    this.time.delayedCall(700, () => WorldRewards.showPending(this));
 
     Transitions.enter(this);
     AudioManager.playMusic('menu');
@@ -197,14 +179,6 @@ export default class CollectionScene extends Phaser.Scene {
       if (label.width > w - 60) label.setScale((w - 60) / label.width);
       c.add(label);
       c.add(this.add.text(w / 2 - 12, -h / 2 + 6, `${p.pct}%`, { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '17px', color: '#FFF59D' }).setOrigin(1, 0));
-      // aviso: recompensa por reclamar
-      if (Collections.claimable().some((r) => r.tab === t.id)) {
-        const dot = this.add.graphics();
-        dot.fillStyle(COLORS.border, 1).fillCircle(-w / 2 + 14, -h / 2 + 12, 12);
-        dot.fillStyle(0xff3b3b, 1).fillCircle(-w / 2 + 14, -h / 2 + 12, 9);
-        c.add(dot);
-        this.tweens.add({ targets: dot, alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
-      }
       c.setSize(w, h).setInteractive({ useHandCursor: true });
       c.on('pointerup', () => {
         if ((this.__modals || 0) > 0 || t.id === this.tab) return;
@@ -215,7 +189,7 @@ export default class CollectionScene extends Phaser.Scene {
       this.tabLayer.add(c);
     });
     const o = Collections.overall();
-    this.overallText.setText(`Colección clásica: ${o.pct}%\n${o.got} de ${o.total} conseguidos`);
+    this.overallText.setText(`Todo lo descubierto: ${o.pct}%\n${o.got} de ${o.total} conseguidos`);
   }
 
   showTab(tab) {
@@ -238,76 +212,24 @@ export default class CollectionScene extends Phaser.Scene {
     this.buildHeader(tab);
     this.list = new ScrollList(this, { ...AREA, barColor: 0xffffff });
     const builder = {
-      enemies: () => this.buildEnemies(),
-      bosses: () => this.buildBosses(),
-      cosmetics: () => this.buildCosmetics(),
-      worlds: () => this.buildWorlds(),
-      achievements: () => this.buildAchievements(),
       secrets: () => this.buildSecrets(),
       discoveries: () => buildDiscoveries(this), // 3.0
     }[tab];
     if (builder) builder();
   }
 
-  /** Cabecera: progreso grande + recompensas de colección de la pestaña */
+  /** Cabecera: progreso grande de la pestaña */
   buildHeader(tab) {
     const L = this.otherLayer;
     const p = Collections.tabProgress(tab);
-    const word = { enemies: 'Descubiertos', bosses: 'Derrotados', cosmetics: 'Obtenidos', worlds: 'Completados', achievements: 'Conseguidos', secrets: 'Encontrados', discoveries: 'Descubiertos' }[tab] || 'Conseguidos';
+    const word = { secrets: 'Encontrados', discoveries: 'Descubiertos' }[tab] || 'Conseguidos';
     const g = this.add.graphics();
-    Theme.drawPanel(g, 30, 222, 700, 66, { radius: 22, borderWidth: 6, shadow: 6 });
-    g.fillStyle(0x000000, 0.15).fillRoundedRect(300, 244, 400, 24, 12);
-    g.fillStyle(p.pct >= 100 ? 0x2ecc71 : 0xff8a00, 1).fillRoundedRect(300, 244, Math.max(24, (400 * p.pct) / 100), 24, 12);
+    Theme.drawPanel(g, 30, 222, 1540, 66, { radius: 22, borderWidth: 6, shadow: 6 });
+    g.fillStyle(0x000000, 0.15).fillRoundedRect(340, 244, 1200, 24, 12);
+    g.fillStyle(p.pct >= 100 ? 0x2ecc71 : 0xff8a00, 1).fillRoundedRect(340, 244, Math.max(24, (1200 * p.pct) / 100), 24, 12);
     L.add(g);
     L.add(this.add.text(52, 255, `${word}: ${p.got} / ${p.total}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '28px', color: '#2B2D42' }).setOrigin(0, 0.5));
-    L.add(this.add.text(500, 256, `${p.pct}%`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#FFFFFF', stroke: '#3B2414', strokeThickness: 4 }).setOrigin(0.5));
-    const rewards = COLLECTION_REWARDS.filter((r) => r.tab === tab);
-    rewards.slice(0, 2).forEach((r, i) => this.rewardChip(L, 760 + i * 405, 255, r));
-  }
-
-  /** Ficha de una recompensa de colección (progreso o botón Reclamar) */
-  rewardChip(L, x, y, r, w = 390) {
-    const st = Collections.goalProgress(r);
-    const c = this.add.container(x + w / 2, y);
-    const g = this.add.graphics();
-    const ready = st.done && !st.claimed;
-    Theme.drawPanel(g, -w / 2, -33, w, 66, { radius: 22, borderWidth: 6, shadow: 6, fill: ready ? 0xfff3c4 : st.claimed ? 0xd7f5df : COLORS.panel });
-    c.add(g);
-    const it = r.reward.cosmetic ? getCosmetic(r.reward.cosmetic) : null;
-    const th = it ? makeItemThumb(this, it, 50) : fitTo(this.add.image(0, 0, ensureArt(this, 'icon_gem')), 44);
-    th.setPosition(-w / 2 + 38, 0);
-    c.add(th);
-    const tw = w - 210;
-    const nm = this.add.text(-w / 2 + 72, -12, r.name, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#2B2D42' }).setOrigin(0, 0.5);
-    if (nm.width > tw) nm.setScale(tw / nm.width);
-    c.add(nm);
-    const sub = this.add.text(-w / 2 + 72, 14, st.claimed ? '¡Reclamado!' : r.text, { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '17px', color: '#8A5A2B' }).setOrigin(0, 0.5);
-    if (sub.width > tw) sub.setScale(tw / sub.width);
-    c.add(sub);
-    if (!ready && !st.claimed) c.add(this.add.text(w / 2 - 22, 0, `${st.cur}/${st.target}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '28px', color: '#C25E00' }).setOrigin(1, 0.5));
-    if (ready) {
-      const b = new Button(this, w / 2 - 66, 0, { text: '¡Reclamar!', width: 120, height: 50, fontSize: 20, color: 'ok', onClick: () => this.claim(r.id) });
-      c.add(b);
-      this.tweens.add({ targets: b, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
-    } else if (st.claimed) {
-      const ok = this.add.graphics();
-      ok.fillStyle(0x2ecc71, 1).fillCircle(w / 2 - 34, 0, 18);
-      ok.lineStyle(5, 0xffffff, 1).beginPath();
-      ok.moveTo(w / 2 - 43, 0);
-      ok.lineTo(w / 2 - 36, 8);
-      ok.lineTo(w / 2 - 24, -8);
-      ok.strokePath();
-      c.add(ok);
-    }
-    L.add(c);
-    return c;
-  }
-
-  claim(id) {
-    const g = Collections.claim(id);
-    if (!g) return false;
-    RewardModal.show(this, { title: g.title, subtitle: g.subtitle, items: g.items, ribbon: 0xd99a10, onClose: () => this.showTab(this.tab) });
-    return true;
+    L.add(this.add.text(940, 256, `${p.pct}%`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#FFFFFF', stroke: '#3B2414', strokeThickness: 4 }).setOrigin(0.5));
   }
 
   // ------------------------------------------------------------------
@@ -322,7 +244,7 @@ export default class CollectionScene extends Phaser.Scene {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = 112 + col * (cw + 10);
-      const y = 297 + row * (ch + 8);
+      const y = 302 + row * (ch + 22);
       const c = this.add.container(x, y);
       const g = this.add.graphics();
       c.add(g);
@@ -354,11 +276,6 @@ export default class CollectionScene extends Phaser.Scene {
       this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 100 + i * 45 });
       return c;
     });
-    // 5.ª fila: recompensa "todos los pájaros" (ficha ancha)
-    const r = COLLECTION_REWARDS.find((x) => x.id === 'col_birds_all');
-    this.birdRewardSlot = { x: 34, y: 297 + 4 * (ch + 8) - 4, w: 3 * cw + 20, r };
-    this.birdRewardLayer = this.add.container(0, 0);
-    this.birdLayer.add(this.birdRewardLayer);
   }
 
   refreshBirdGrid() {
@@ -371,10 +288,6 @@ export default class CollectionScene extends Phaser.Scene {
       c.lock.setVisible(!c.unlocked);
       this.drawCard(c, this.selectedBird && c.bird.id === this.selectedBird.id);
     }
-    // ficha de recompensa (misma ficha que en las demás pestañas)
-    this.birdRewardLayer.removeAll(true);
-    const s = this.birdRewardSlot;
-    if (s && s.r) this.rewardChip(this.birdRewardLayer, s.x, s.y, s.r, s.w);
   }
 
   drawCard(c, selected) {
@@ -577,9 +490,9 @@ export default class CollectionScene extends Phaser.Scene {
       });
       P.add(c);
     });
-    if (!owned.length) P.add(Theme.text(this, 120, -150, '¡Aún no tienes ninguno! Consíguelos en la Tienda o jugando.', { size: 28, color: '#8A5A2B', wrap: 760 }));
-    else if (opts.length > show.length) P.add(Theme.text(this, 0, 220, `Y ${opts.length - show.length} más en la Tienda…`, { size: 22, color: '#8A5A2B' }));
-    P.add(new Button(this, -200, 250, { text: 'Ir a la Tienda', width: 320, height: 80, color: 'gold', fontSize: 30, onClick: () => m.close(() => Transitions.go(this, 'Shop', { tab: slot, birdId: b.id })) }));
+    if (!owned.length) P.add(Theme.text(this, 120, -150, '¡Aún no tienes ninguno! Salen en los cofres, y también los hay en la Tienda.', { size: 28, color: '#8A5A2B', wrap: 760 }));
+    else if (opts.length > show.length) P.add(Theme.text(this, 0, 220, `Y ${opts.length - show.length} más en «Vestir»…`, { size: 22, color: '#8A5A2B' }));
+    P.add(new Button(this, -200, 250, { text: 'Ir a la Tienda', width: 320, height: 80, color: 'gold', fontSize: 30, onClick: () => m.close(() => Cuenta.tienda()) }));
     P.add(new Button(this, 200, 250, { text: 'Cerrar', width: 260, height: 80, color: 'blue', fontSize: 30, onClick: () => m.close() }));
   }
 
@@ -985,212 +898,6 @@ export default class CollectionScene extends Phaser.Scene {
       P.add(new Button(this, x, 200, { text: b.text, width: 300, height: 80, color: b.color || 'ok', fontSize: 28, onClick: () => m.close(b.onClick) }));
     });
     return m;
-  }
-
-  // ---- Enemigos -----------------------------------------------------
-  buildEnemies() {
-    const list = Collections.enemyEntries();
-    const rar = (e) => (e.def.world >= 7 ? RARITIES.epic : ['basic', 'bucket', 'helmet'].includes(e.id) ? RARITIES.common : RARITIES.rare);
-    this.grid(list, 6, 250, (e, x, y, w, h) => {
-      const th = this.imageThumb(e.texture, 130);
-      const card = new ItemCard(this, x, y, { w, h, rarity: rar(e), thumb: th, name: e.name, list: this.list, state: e.got ? 'owned' : 'silhouette', okText: 'DESCUBIERTO', lockText: e.hint, onTap: () => this.openEnemy(e) });
-      card.entryId = e.id;
-      return card;
-    });
-  }
-
-  openEnemy(e) {
-    const hearts = Math.max(1, Math.min(5, Math.round((e.def.hp || 20) / 25)));
-    this.openEntry({
-      title: e.got ? e.name : '???',
-      image: e.texture,
-      silhouette: !e.got,
-      color: COLORS.enemy,
-      text: e.got ? e.text : 'Todavía no has visto a este enemigo. ¡Sigue jugando para descubrirlo!',
-      lines: e.got ? [{ text: 'Resistencia:', icon: 'icon_heart', count: hearts }, `${(e.def.points || 5000).toLocaleString('es-ES')} puntos`, e.hint] : [`Pista: ${e.hint}`],
-    });
-  }
-
-  // ---- Jefes --------------------------------------------------------
-  buildBosses() {
-    const list = Collections.bossEntries();
-    this.grid(list, 5, 330, (e, x, y, w, h) => {
-      const th = this.imageThumb(e.texture, 190);
-      const reward = e.reward && e.reward.cosmetic ? getCosmetic(e.reward.cosmetic) : null;
-      return new ItemCard(this, x, y, {
-        w,
-        h,
-        rarity: e.id === 'v1' || e.id === 'king' ? RARITIES.rare : RARITIES.legendary,
-        thumb: th,
-        name: e.got ? e.name : '???',
-        list: this.list,
-        state: e.got ? 'owned' : 'silhouette',
-        okText: e.times > 1 ? `VENCIDO ×${e.times}` : 'VENCIDO',
-        lockText: e.hint,
-        badge: reward ? 'PREMIO' : null,
-        badgeColor: 0x7c4dff,
-        onTap: () => this.openBoss(e, reward),
-      });
-    });
-  }
-
-  openBoss(e, reward) {
-    const lines = [];
-    if (reward) lines.push(`Premio exclusivo: ${reward.name}${e.rewardClaimed ? ' (¡conseguido!)' : ''}`);
-    if (e.reward && e.reward.gems) lines.push(`y ${e.reward.gems} gemas`);
-    lines.push(e.got ? `Lo has vencido ${Math.max(1, e.times || 1)} ${(e.times || 1) === 1 ? 'vez' : 'veces'}` : `Pista: ${e.hint}`);
-    this.openEntry({ title: e.got ? e.name : '???', image: e.texture, silhouette: !e.got, color: 0xc62828, text: e.got ? e.text : 'Un jefe misterioso que aún no has derrotado.', lines });
-  }
-
-  // ---- Cosméticos ---------------------------------------------------
-  buildCosmetics() {
-    // chips por ranura dentro de la lista
-    const chips = [{ id: 'all', label: 'Todos' }, ...SLOTS.map((s) => ({ id: s, label: SLOT_INFO[s].label }))];
-    let x = 0;
-    chips.forEach((ch) => {
-      const sel = this.cosSlot === ch.id;
-      const prog = ch.id === 'all' ? null : Collections.cosmeticEntries(ch.id);
-      const label = prog ? `${ch.label} ${prog.filter((e) => e.got).length}/${prog.length}` : ch.label;
-      const t = this.add.text(0, 0, label, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#FFFFFF', stroke: '#3B2414', strokeThickness: 4 }).setOrigin(0.5);
-      const w = t.width + 36;
-      const c = this.add.container(x + w / 2, 28);
-      const g = this.add.graphics();
-      const col = ch.id === 'all' ? 0x8d6e63 : SLOT_INFO[ch.id].color;
-      g.fillStyle(COLORS.border, 1).fillRoundedRect(-w / 2 - 3, -25, w + 6, 50, 25);
-      g.fillStyle(col, sel ? 1 : 0.5).fillRoundedRect(-w / 2, -22, w, 44, 22);
-      if (sel) g.lineStyle(4, 0xffffff, 1).strokeRoundedRect(-w / 2 - 6, -28, w + 12, 56, 28);
-      c.add([g, t]);
-      c.setSize(w, 50).setInteractive({ useHandCursor: true });
-      c.on('pointerup', (p) => {
-        if (!this.list.canTap(p)) return;
-        AudioManager.play('click');
-        this.cosSlot = ch.id;
-        this.showTab('cosmetics');
-      });
-      this.list.content.add(c);
-      x += w + 12;
-    });
-    const list = Collections.cosmeticEntries(this.cosSlot === 'all' ? null : this.cosSlot).sort((a, b) => (b.got ? 1 : 0) - (a.got ? 1 : 0) || rarityOf(b.item).order - rarityOf(a.item).order);
-    const bird = (this.selectedBird && this.unlockedSet().has(this.selectedBird.id) ? this.selectedBird : getBird('red')).id;
-    this.grid(
-      list,
-      7,
-      220,
-      (e, x, y, w, h) => {
-        const it = e.item;
-        const th = makeItemThumb(this, it, 110, { birdId: bird });
-        const lockText = it.price ? `En la Tienda: ${it.price.coins || it.price.gems} ${it.price.gems ? 'gemas' : 'monedas'}` : exclusiveLabel(it) || 'Exclusivo';
-        return new ItemCard(this, x, y, { w, h, rarity: rarityOf(it), thumb: th, name: it.name, list: this.list, state: e.got ? 'owned' : 'silhouette', lockText, onTap: () => this.openCosmetic(it, e.got, bird) });
-      },
-      { top: 70, gapX: 14 },
-    );
-  }
-
-  openCosmetic(it, got, birdId) {
-    const b = getBird(birdId);
-    const legacyOther = it.birdId && it.birdId !== birdId;
-    const buttons = [];
-    if (got && !legacyOther && this.unlockedSet().has(birdId)) {
-      buttons.push({
-        text: `Equipar a ${b.name}`,
-        color: 'ok',
-        onClick: () => {
-          CosmeticsSystem.equip(birdId, it.slot, it.id);
-          Toast.show(this, `${b.name} lleva ahora "${it.name}"`, { color: COLORS.ok, icon: b.texture, size: 30 });
-        },
-      });
-    } else if (!got && it.price) buttons.push({ text: 'Ir a la Tienda', color: 'gold', onClick: () => Transitions.go(this, 'Shop', { tab: it.legacy ? 'skin' : it.group || it.slot, item: it.id, birdId: it.birdId || undefined }) });
-    const r = rarityOf(it);
-    this.openEntry({
-      title: got ? it.name : '???',
-      thumb: makeItemThumb(this, it, 240, { birdId }),
-      silhouette: !got,
-      color: r.color,
-      text: got ? it.description || 'Un cosmético para lucir en tus partidas.' : 'Aún no tienes este cosmético.',
-      lines: [`${SLOT_INFO[it.slot].single} · ${r.label}`, got ? '¡Es tuyo!' : it.price ? `Cuesta ${it.price.coins || it.price.gems} ${it.price.gems ? 'gemas' : 'monedas'} en la Tienda` : `Se consigue: ${exclusiveLabel(it)}`],
-      buttons,
-    });
-  }
-
-  // ---- Mundos -------------------------------------------------------
-  buildWorlds() {
-    const list = Collections.worldEntries();
-    this.grid(list, 4, 280, (e, x, y, w, h) => {
-      const c = this.add.container(x, y);
-      const g = this.add.graphics();
-      Theme.drawPanel(g, -w / 2, -h / 2, w, h, { radius: 26, borderWidth: 7, shadow: 8, fill: e.got ? 0xfff3c4 : COLORS.panel, border: e.got ? 0xd99a10 : COLORS.border });
-      c.add(g);
-      const key = `album_world_${e.id}${e.got ? '' : '_g'}`;
-      const tk = makeRoundedThumb(this, key, e.world.bg || `bg_world${e.id}`, Math.round(w - 30), 130, { radius: 18, grey: !e.got });
-      if (tk) c.add(this.add.image(0, -h / 2 + 15 + 65, tk));
-      c.add(this.add.text(0, -h / 2 + 168, `${e.id}. ${e.world.name}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#2B2D42', align: 'center', wordWrap: { width: w - 24 } }).setOrigin(0.5));
-      c.add(fitTo(this.add.image(-w / 2 + 34, h / 2 - 66, ensureArt(this, 'icon_star')), 30));
-      c.add(this.add.text(-w / 2 + 54, h / 2 - 66, `${e.stars} / ${e.maxStars}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '22px', color: '#C98A10' }).setOrigin(0, 0.5));
-      // premio del mundo
-      const rw = e.reward;
-      const it = rw && rw.cosmetic ? getCosmetic(rw.cosmetic) : null;
-      if (it) {
-        const th = makeItemThumb(this, it, 46);
-        th.setPosition(w / 2 - 34, h / 2 - 66);
-        if (!e.rewardClaimed) th.setAlpha(0.5);
-        c.add(th);
-      }
-      c.add(this.add.text(0, h / 2 - 28, e.got ? (e.rewardClaimed ? '¡Completado! Premio conseguido' : '¡Completado!') : `Premio: ${it ? it.name : ''} + ${rw ? rw.gems : 0} gemas`, { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '17px', color: e.got ? '#1E9E54' : '#8A5A2B', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5));
-      c.setSize(w, h);
-      return c;
-    });
-  }
-
-  // ---- Logros (resumen) ---------------------------------------------
-  buildAchievements() {
-    const list = Collections.achievementSummary();
-    const L = this.list.content;
-    const tiers = ['bronze', 'silver', 'gold'];
-    tiers.forEach((t, i) => {
-      const all = list.filter((a) => a.ach.tier === t);
-      const got = all.filter((a) => a.got).length;
-      const x = 160 + i * 400;
-      const c = this.add.container(x, 120);
-      const g = this.add.graphics();
-      Theme.drawPanel(g, -170, -90, 340, 180, { radius: 26, borderWidth: 7, shadow: 8 });
-      c.add(g);
-      const medal = ensureArt(this, `icon_medal_${t}`);
-      c.add(fitTo(this.add.image(-100, 0, this.textures.exists(medal) ? medal : 'icon_medal'), 110));
-      c.add(this.add.text(10, -30, (TIERS[t] && TIERS[t].name) || t, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '30px', color: '#2B2D42' }).setOrigin(0, 0.5));
-      c.add(this.add.text(10, 24, `${got} / ${all.length}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '40px', color: '#C98A10' }).setOrigin(0, 0.5));
-      L.add(c);
-    });
-    const recent = list.filter((a) => a.got).slice(-6);
-    L.add(this.add.text(0, 250, recent.length ? 'Tus últimos logros' : '¡Aún no tienes logros! Juega para conseguir el primero.', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '30px', color: '#FFFFFF', stroke: '#3B2414', strokeThickness: 6 }).setOrigin(0, 0.5));
-    recent.forEach((a, i) => {
-      const x = 120 + (i % 3) * 500;
-      const y = 330 + Math.floor(i / 3) * 110;
-      const c = this.add.container(x, y);
-      const g = this.add.graphics();
-      Theme.drawPanel(g, -100, -46, 480, 92, { radius: 20, borderWidth: 6, shadow: 6, fill: 0xfff3c4 });
-      c.add(g);
-      c.add(fitTo(this.add.image(-50, 0, ensureArt(this, a.ach.icon || 'icon_trophy')), 60));
-      const t = this.add.text(0, -14, a.ach.title, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '24px', color: '#2B2D42' }).setOrigin(0, 0.5);
-      if (t.width > 360) t.setScale(360 / t.width);
-      c.add(t);
-      const d = this.add.text(0, 16, a.ach.description, { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '17px', color: '#8A5A2B' }).setOrigin(0, 0.5);
-      if (d.width > 360) d.setScale(360 / d.width);
-      c.add(d);
-      L.add(c);
-    });
-    const btn = new Button(this, 1200, 120, {
-      text: 'Ver todos los logros',
-      icon: 'icon_trophy',
-      width: 440,
-      height: 96,
-      color: 'gold',
-      fontSize: 30,
-      onClick: () => {
-        if (this.list.dist < 14) Transitions.go(this, 'Achievements');
-      },
-    });
-    L.add(btn);
-    this.list.setContentHeight(560);
   }
 
   // ---- Secretos -----------------------------------------------------

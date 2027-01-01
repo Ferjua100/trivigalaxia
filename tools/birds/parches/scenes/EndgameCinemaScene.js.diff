@@ -1,0 +1,27 @@
+@@ -302,6 +302,4 @@
+     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 600, ease: 'Back.easeOut' });
+-    let name = '';
+     let st = {};
+     try {
+-      name = (Profile.summary().name || '').trim();
+       st = Profile.stats();
+@@ -311,3 +309,3 @@
+     const lines = [
+-      [name ? `${name}, has vencido a Astrion, el Dios de las Estrellas.` : 'Has vencido a Astrion, el Dios de las Estrellas.', 34, '#FFFFFF'],
++      ['Has vencido a Astrion, el Dios de las Estrellas.', 34, '#FFFFFF'],
+       ['Los doce mundos están a salvo gracias a tus multiplicaciones.', 30, '#D9D2FF'],
+@@ -386,10 +384,8 @@
+     const wtex = PlaceholderFactory.ensure(this, rw.cosmeticTexture) || rw.cosmeticTexture;
+-    const wings = fit(this.add.image(-380, 10, wtex), 150);
++    const wings = fit(this.add.image(-340, 10, wtex), 150);
+     panel.add(wings);
+     this.tweens.add({ targets: wings, y: 0, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+-    panel.add(Theme.text(this, -180, 10, `${rw.cosmeticName}\n(en tu vestidor)`, { size: 25, style: 'heading', color: '#2B2D42', wrap: 240 }));
+-    panel.add(fit(this.add.image(50, 6, PlaceholderFactory.ensure(this, 'chest_legend_closed') || 'chest_legend_closed'), 140));
+-    panel.add(Theme.text(this, 210, 10, 'Cofre\nlegendario', { size: 25, style: 'heading', color: '#2B2D42' }));
+-    if (this.textures.exists('icon_coin')) panel.add(fit(this.add.image(350, 10, 'icon_coin'), 64));
+-    panel.add(Theme.text(this, 450, 10, `${rw.coins} monedas\n${rw.gems} gemas`, { size: 25, style: 'heading', color: '#2B2D42' }));
++    panel.add(Theme.text(this, -130, 10, `${rw.cosmeticName}\n(en tu vestidor)`, { size: 25, style: 'heading', color: '#2B2D42', wrap: 240 }));
++    panel.add(fit(this.add.image(150, 6, PlaceholderFactory.ensure(this, 'chest_legend_closed') || 'chest_legend_closed'), 140));
++    panel.add(Theme.text(this, 340, 10, 'Gran cofre\nde adornos', { size: 25, style: 'heading', color: '#2B2D42' }));
+     this.finish = () => this.go('EndgameHub', { open: 'collection' });

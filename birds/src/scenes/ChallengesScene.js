@@ -608,9 +608,8 @@ export default class ChallengesScene extends Phaser.Scene {
     rg.lineStyle(3, 0xe0b04a, 1).strokeRoundedRect(-w / 2 + 16, ry - 26, w - 32, 52, 18);
     c.add(rg);
     let rx = -w / 2 + 34;
-    c.add(fitImage(this.add.image(rx + 6, ry, 'icon_coin'), 32));
-    const coinsAll = ch.rewards.bronze.coins + ch.rewards.silver.coins + gold.coins;
-    const ct = this.add.text(rx + 28, ry, `hasta ${coinsAll}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '21px', color: '#D99A10' }).setOrigin(0, 0.5);
+    c.add(fitImage(this.add.image(rx + 6, ry, gold.cosmetic ? MEDAL_INFO.gold.icon : 'icon_coin'), 32));
+    const ct = this.add.text(rx + 30, ry, gold.cosmetic ? 'Con el oro' : 'Monedas', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '21px', color: '#B8860B' }).setOrigin(0, 0.5);
     c.add(ct);
     if (gold.cosmetic) {
       const it = getCosmetic(gold.cosmetic);
@@ -618,7 +617,6 @@ export default class ChallengesScene extends Phaser.Scene {
         const th = makeItemThumb(this, it, 44);
         th.setPosition(w / 2 - 44, ry);
         c.add(th);
-        c.add(this.add.text(w / 2 - 74, ry, '+', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '26px', color: '#7E57C2' }).setOrigin(0.5));
       }
     }
 

@@ -35,8 +35,7 @@ import { LEVELS_BY_WORLD, SECRET_LEVELS, SECRET_TYPES } from '../data/levels/ind
 import { ENCOUNTERS } from '../data/encounters.js';
 import { SECRETS } from '../data/secrets.js';
 import { PICKUP_TYPES, ARTIFACT_FRAGMENTS, pickupTexture, pickupName, pickupId } from '../data/pickups.js';
-import { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_PRICE, HINT_EVERY_CORRECT, KEYS_PER_CHEST, reqText } from '../data/exploration.js';
-import { NEW_COSMETICS, getCosmetic, isOwned, own, randomCosmetic } from '../data/cosmetics.js';
+import { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_EVERY_CORRECT, reqText } from '../data/exploration.js';
 import { getBird } from '../data/birds.js';
 import Progression from './Progression.js';
 import SecretLevels from './SecretLevels.js';
@@ -72,7 +71,7 @@ function structName(level, tag) {
 function objectHint(entry, level, secret) {
   if (entry.hint) return entry.hint;
   const t = PICKUP_TYPES[entry.type];
-  let txt = `En ${levelLabel(level, secret)} se esconde ${entry.type === 'chest' ? (entry.legendary ? 'un cofre legendario' : entry.gold ? 'un cofre dorado' : 'un cofre') : t.article}`;
+  let txt = `En ${levelLabel(level, secret)} se esconde ${entry.type === 'chest' ? (entry.legendary ? 'un cofre secreto' : entry.gold ? 'un cofre dorado' : 'un cofre') : t.article}`;
   if (entry.hiddenBehind) {
     const sn = structName(level, entry.hiddenBehind);
     txt += sn ? `, detrás de «${sn}»: ¡rómpelo!` : ', detrás de una estructura que hay que romper.';
@@ -186,27 +185,16 @@ export const Exploration = {
     return this.badges().filter((b) => b.got).pop() || null;
   },
 
-  /** Aplica un premio de exploración {coins, gems, hints, legendaryChests, cosmetic, bird}. Devuelve items para ventanas. */
+  /** Aplica un premio de exploración {hints, bird}: lo demás lo da la cuenta. Devuelve items para ventanas. */
   applyReward(rw = {}, source = 'exploration') {
     const items = [];
-    if (rw.cosmetic && getCosmetic(rw.cosmetic) && own(rw.cosmetic)) items.push({ kind: 'cosmetic', id: rw.cosmetic });
     if (rw.bird && Progression.unlockBird(rw.bird, source)) items.push({ kind: 'bird', birdId: rw.bird });
-    if (rw.gems) {
-      Progression.addGems(rw.gems, source);
-      items.push({ kind: 'gems', n: rw.gems });
-    }
-    if (rw.coins) {
-      Progression.addCoins(rw.coins, source);
-      items.push({ kind: 'coins', n: rw.coins });
-    }
-    if (rw.hints || rw.legendaryChests) {
+    if (rw.hints) {
       SaveManager.update((s) => {
         const e = ex(s);
-        if (rw.hints) e.hintTokens = num(e.hintTokens) + rw.hints;
-        if (rw.legendaryChests) e.legendaryChests = num(e.legendaryChests) + rw.legendaryChests;
+        e.hintTokens = num(e.hintTokens) + rw.hints;
       });
-      if (rw.hints) items.push({ icon: 'icon_hint', text: rw.hints === 1 ? '+1 pista' : `+${rw.hints} pistas`, color: 0xffc93c });
-      if (rw.legendaryChests) items.push({ icon: 'obj_chest_gold', text: rw.legendaryChests === 1 ? 'Cofre legendario' : `${rw.legendaryChests} cofres legendarios`, color: 0xb388ff });
+      items.push({ icon: 'icon_hint', text: rw.hints === 1 ? '+1 catalejo' : `+${rw.hints} catalejos`, color: 0xffc93c });
     }
     return items;
   },
@@ -246,7 +234,7 @@ export const Exploration = {
           x.badgeRewards = x.badgeRewards || {};
           x.badgeRewards[b.id] = Date.now();
         });
-        const items = this.applyReward(b.reward, 'badge');
+        const items = [];
         grants.push({ kind: 'badge', id: b.id, name: b.name, items });
         say({ kind: 'toast', header: '¡Insignia de explorador!', title: b.name, text: b.text, icon: b.icon, color: b.color });
       }
@@ -264,18 +252,10 @@ export const Exploration = {
         if (m.reward.bird) {
           const b = getBird(m.reward.bird);
           say({ kind: 'bird', header: '¡El Sello del Fénix está completo!', title: `¡${b.name} se une a tu equipo!`, text: 'El pájaro secreto ya es tuyo', icon: b.texture });
-        } else say({ kind: 'toast', header: `Artefacto: ${m.n} de ${ARTIFACT.total} fragmentos`, title: m.label, icon: ARTIFACT.fragmentTexture, color: 0x26a69a });
+        } else say({ kind: 'toast', header: `Sello del Fénix: ${m.n} de ${ARTIFACT.total} piezas`, title: m.label, icon: ARTIFACT.fragmentTexture, color: 0x26a69a });
       }
       // por si el pájaro se perdió (guardado editado): el artefacto completo siempre da el Fénix
       if (frags >= ARTIFACT.total && Progression.unlockBird('phoenix', 'artifact')) grants.push({ kind: 'bird', id: 'phoenix', items: [{ kind: 'bird', birdId: 'phoenix' }] });
-      // --- cosméticos de exploración ---
-      for (const it of NEW_COSMETICS) {
-        const exq = it.exclusive;
-        if (!exq || exq.source !== 'exploration' || isOwned(it.id) || !this.meets(exq.req)) continue;
-        if (!own(it.id)) continue;
-        grants.push({ kind: 'cosmetic', id: it.id, items: [{ kind: 'cosmetic', id: it.id }] });
-        say({ kind: 'toast', header: '¡Cosmético secreto!', title: it.name, text: reqText(exq.req), icon: 'icon_secret', color: 0x9c4dff });
-      }
     } catch (err) {
       console.warn('[Exploration] sync', err);
     } finally {
@@ -411,19 +391,7 @@ export const Exploration = {
     return this.revealHint(h.id, { free: true }).hint || null;
   },
 
-  /** Compra una pista con monedas. → {ok, reason?} */
-  buyHint() {
-    const s = SaveManager.get();
-    if (s.player.coins < HINT_PRICE) return { ok: false, reason: 'coins', price: HINT_PRICE };
-    Progression.addCoins(-HINT_PRICE, 'hint');
-    SaveManager.update((sv) => {
-      ex(sv).hintTokens = num(ex(sv).hintTokens) + 1;
-    });
-    EventBus.emit('exploration:changed', {});
-    return { ok: true, tokens: this.tokens() };
-  },
-
-  /** Lo llama el oyente de 'answer': cada HINT_EVERY_CORRECT aciertos, una pista */
+  /** Lo llama el oyente de 'answer': cada HINT_EVERY_CORRECT aciertos, un catalejo */
   noteCorrect() {
     let earned = false;
     SaveManager.update((s) => {
@@ -436,7 +404,7 @@ export const Exploration = {
     });
     if (earned) {
       try {
-        Overlay.notify({ kind: 'toast', header: `¡${HINT_EVERY_CORRECT} aciertos!`, title: 'Has ganado una pista', text: 'Úsala en el Álbum, en el Diario del explorador', icon: 'icon_hint', color: 0xffc93c });
+        Overlay.notify({ kind: 'toast', header: `¡${HINT_EVERY_CORRECT} aciertos!`, title: 'Has ganado un catalejo', text: 'Úsalo en el Diario del explorador para ver dónde hay un secreto', icon: 'icon_hint', color: 0xffc93c });
       } catch (err) {
         /* sin capa de avisos */
       }
@@ -447,7 +415,7 @@ export const Exploration = {
   },
 
   // ---------------------------------------------------------------------------
-  // Llaves y cofres legendarios
+  // Llaves
   // ---------------------------------------------------------------------------
   keys() {
     return num(ex().keys);
@@ -461,52 +429,6 @@ export const Exploration = {
     });
     EventBus.emit('exploration:changed', {});
     return true;
-  },
-
-  legendaryChests() {
-    // 4.0: los cofres legendarios viven en el inventario de cofres (categoría 'legend'); lo que quede aquí se suma
-    const inv = (SaveManager.get().chests || {}).inventory || {};
-    return num(ex().legendaryChests) + num(inv.legend);
-  },
-
-  /** 3 llaves → 1 cofre legendario */
-  forgeChest() {
-    if (this.keys() < KEYS_PER_CHEST) return { ok: false, reason: 'keys', need: KEYS_PER_CHEST };
-    SaveManager.update((s) => {
-      const e = ex(s);
-      e.keys = num(e.keys) - KEYS_PER_CHEST;
-      e.legendaryChests = num(e.legendaryChests) + 1;
-    });
-    EventBus.emit('exploration:changed', {});
-    return { ok: true };
-  },
-
-  /** Contenido de un cofre legendario (también lo usan los cofres legendarios de los niveles) */
-  rollLegendary(rng = Math.random) {
-    const coins = 150 + Math.floor(rng() * 6) * 20;
-    const gems = 5 + Math.floor(rng() * 4);
-    const cos = randomCosmetic({ maxRarity: 'legendary', rng, notOwned: true });
-    return { coins: cos ? coins : coins + 150, gems, cosmetic: cos ? cos.id : null };
-  },
-
-  /** Abre un cofre legendario pendiente y aplica el premio. → {coins, gems, cosmetic, items} | null */
-  openLegendaryChest(rng = Math.random) {
-    if (this.legendaryChests() <= 0) return null;
-    const roll = this.rollLegendary(rng);
-    SaveManager.update((s) => {
-      const e = ex(s);
-      // 4.0: se gasta primero el contador antiguo y, si no hay, uno de la categoría 'legend' del inventario
-      if (num(e.legendaryChests) > 0) e.legendaryChests = num(e.legendaryChests) - 1;
-      else if (s.chests && s.chests.inventory && num(s.chests.inventory.legend) > 0) {
-        s.chests.inventory.legend -= 1;
-        if (s.chests.opened) s.chests.opened.legend = num(s.chests.opened.legend) + 1;
-      }
-      e.legendaryOpened = num(e.legendaryOpened) + 1;
-    });
-    const items = this.applyReward(roll, 'legendaryChest');
-    EventBus.emit('exploration:reward', { kind: 'chest', id: 'legendary', items });
-    EventBus.emit('exploration:changed', {});
-    return { ...roll, items };
   },
 
   // ---------------------------------------------------------------------------
@@ -576,7 +498,6 @@ export const Exploration = {
       companion: this.companion(),
       tokens: this.tokens(),
       keys: this.keys(),
-      legendaryChests: this.legendaryChests(),
       altBg: e.altBg || '',
       hintsRevealed: Object.keys(e.hints || {}).length,
     };
@@ -602,7 +523,6 @@ if (!wired) {
   });
   // guardados que ya cumplían algo (migrados o editados): al arrancar, sin avisos
   if (typeof setTimeout === 'function') setTimeout(() => Exploration.sync({ quiet: true }), 0);
-  if (typeof window !== 'undefined') window.__MBExploration = Exploration; // QA
 }
 
 export default Exploration;

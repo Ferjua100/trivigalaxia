@@ -9,6 +9,8 @@ import AudioManager from '../core/AudioManager.js';
 import SaveManager from '../core/SaveManager.js';
 import Survival, { showUpgradeChoice } from '../progression/Survival.js';
 import Chests from '../progression/Chests.js';
+import { enSuSitio } from '../../casa/juego/Premios.js';
+import { OLEADAS_CON_COFRE } from '../../../shared/birds/cofres.js';
 import TopBar from '../ui/TopBar.js';
 import Button from '../ui/Button.js';
 import Theme from '../ui/Theme.js';
@@ -35,6 +37,7 @@ export default class SurvivalScene extends Phaser.Scene {
   init(data = {}) {
     this.view = data.view === 'boss' || data.view === 'end' ? data.view : 'lobby';
     this.summary = data.summary || null;
+    this.premio = data.premio || null; // [web] promesa: lo que paga la cuenta
     this.runData = data.run || null;
     this.upgradeChoice = null;
   }
@@ -78,18 +81,17 @@ export default class SurvivalScene extends Phaser.Scene {
       ['Carreras jugadas', r.runs],
       ['Oleadas superadas', r.waves],
       ['Enemigos derrotados', r.kills],
-      ['Monedas ganadas', r.coins],
     ];
-    rows.forEach(([n, v], i) => statRow(this, 80, 418 + i * 44, 420, n, v));
-    label(this, 80, 418 + rows.length * 44 + 14, 'Cofres conseguidos', { size: 25 });
-    chestRow(this, 80, 418 + rows.length * 44 + 70, r.rewards);
+    rows.forEach(([n, v], i) => statRow(this, 80, 424 + i * 50, 420, n, v));
+    label(this, 80, 606, 'Grandes cofres', { size: 25 });
+    chestRow(this, 290, 606, r.rewards);
     if (Chests.count() > 0) new Button(this, 290, 812, { text: `Abrir cofres (${Chests.count()})`, width: 320, height: 54, fontSize: 23, color: 'gold', onClick: () => Transitions.go(this, 'ChestOpen', { back: 'Survival', backData: {} }) });
-    label(this, 80, 700, 'Próximo premio único', { size: 23 });
-    const nextM = Survival.MILESTONES.find((m) => !r.milestones[m.wave]);
-    if (nextM) {
-      if (nextM.chest) pic(this, 110, 748, `${Chests.TIER_INFO[nextM.chest].texture}_closed`, 56);
-      label(this, nextM.chest ? 148 : 80, 748, `Oleada ${nextM.wave}: +${nextM.coins} monedas`, { size: 23, style: 'heading', color: '#B8860B' });
-    } else label(this, 80, 748, '¡Los tienes todos!', { size: 23, style: 'heading', color: '#1E9E54' });
+    const toca = OLEADAS_CON_COFRE.find((o) => o > r.bestWave);
+    label(this, 80, 682, toca ? 'Próximo Gran cofre' : '¡Tienes los tres Grandes cofres!', { size: 23, color: toca ? BROWN : '#1E9E54' });
+    if (toca) {
+      pic(this, 114, 736, 'chest_epic_closed', 64);
+      label(this, 160, 736, `Oleada ${toca}`, { size: 28, style: 'heading', color: '#B8860B' });
+    }
 
     // centro: calendario de oleadas y botón
     card(this, 800, 372, 500, 424);
@@ -139,17 +141,15 @@ export default class SurvivalScene extends Phaser.Scene {
     card(this, GAME_W / 2, 470, 760, 440);
     cardTitle(this, GAME_W / 2, 290, 760, `Oleada ${s.wave} superada`, 0x1e9e54);
     pic(this, 520, 360, 'icon_coin', 48);
-    label(this, 556, 360, `+${s.coins} monedas`, { size: 32, style: 'heading', color: '#B8860B' });
-    pic(this, 860, 360, 'icon_star', 46);
-    label(this, 894, 360, `+${s.xp} XP`, { size: 30, style: 'heading', color: '#6A3FD1' });
+    enSuSitio(this, label(this, 556, 360, 'Contando tus monedas…', { size: 30, style: 'heading', color: '#B8860B' }), this.premio, { nada: 'Hoy no hay más monedas aquí' });
     statRow(this, 480, 424, 640, 'Enemigos derrotados en la carrera', run.kills || 0);
-    statRow(this, 480, 466, 640, 'Monedas de la carrera', run.coins || 0);
-    label(this, 480, 530, 'Cofres de premio', { size: 24 });
+    statRow(this, 480, 470, 640, 'Tu mejor oleada', s.bestWave || s.wave);
+    label(this, 480, 536, s.chests.length ? '¡Has ganado un Gran cofre!' : `El próximo Gran cofre, en la oleada ${OLEADAS_CON_COFRE.find((o) => o > s.wave) ?? OLEADAS_CON_COFRE.at(-1)}`, { size: 24 });
     s.chests.forEach((t, i) => {
-      const im = pic(this, 760 + i * 110, 536, `${Chests.TIER_INFO[t].texture}_closed`, 84);
+      const im = pic(this, 1060 + i * 110, 536, `${Chests.TIER_INFO[t].texture}_closed`, 84);
       this.tweens.add({ targets: im, angle: { from: -5, to: 5 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     });
-    if (s.milestone) Theme.text(this, GAME_W / 2, 610, `Premio único: ${s.milestone.text} +${s.milestone.coins} monedas`, { size: 22, style: 'heading', color: '#8A5A00' });
+    if (s.milestone) Theme.text(this, GAME_W / 2, 610, s.milestone.text, { size: 22, style: 'heading', color: '#8A5A00' });
     label(this, 480, 654, 'Tus mejoras', { size: 22 });
     this.rowY = 654;
     this.drawUpgrades(run);
@@ -192,15 +192,15 @@ export default class SurvivalScene extends Phaser.Scene {
       ['Oleadas superadas', s.wave],
       ['Enemigos derrotados', s.kills],
       ['Tiempo', fmtTime(s.timeMs)],
-      ['Monedas ganadas', s.coins],
-      ['Experiencia', `${s.xp} XP`],
+      ['Por esta última oleada', ''],
       ['Tu récord', `Oleada ${r.bestWave}`],
     ];
-    rows.forEach(([n, v], i) => statRow(this, 640, 368 + i * 39, 500, n, v));
+    rows.forEach(([n, v], i) => statRow(this, 640, 372 + i * 44, 500, n, v));
+    enSuSitio(this, statRow(this, 640, 372 + 3 * 44, 500, '', '…', { color: '#B8860B' }), this.premio, { nada: 'Sin monedas' });
     label(this, 450, 622, 'Mejoras', { size: 23 });
     this.upgradeRow(620, 622, Survival.levels({ upgrades: s.upgrades || [] }), { size: 50, gap: 84 });
     label(this, 450, 700, 'Cofres', { size: 23 });
-    chestRow(this, 620, 700, s.chests, { empty: 'Ninguno: hay un cofre cada 5 oleadas' });
+    chestRow(this, 620, 700, s.chests, { empty: `Hay uno en la oleada ${OLEADAS_CON_COFRE.find((o) => o > r.bestWave) ?? OLEADAS_CON_COFRE.at(-1)}` });
     if (s.isRecord) recordBadge(this, 1320, 330, '¡Nuevo récord\npersonal!');
     new Button(this, GAME_W / 2 - 200, 818, { text: 'Otra carrera', width: 360, height: 88, fontSize: 32, color: 'ok', drawIcon: 'restart', onClick: () => Survival.start(this, {}) });
     new Button(this, GAME_W / 2 + 200, 818, { text: 'Volver', width: 300, height: 88, fontSize: 32, color: 'blue', drawIcon: 'back', onClick: () => Transitions.go(this, 'Survival', {}) });

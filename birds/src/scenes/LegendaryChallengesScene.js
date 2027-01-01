@@ -6,7 +6,6 @@
 import { GAME_W, COLORS } from '../config/constants.js';
 import AudioManager from '../core/AudioManager.js';
 import Legendary from '../progression/Legendary.js';
-import Profile from '../progression/Profile.js';
 import { getLegendary, LEGEND_TIME_LIMIT_MS } from '../data/legendary.js';
 import { getTitle } from '../data/profile.js';
 import TopBar from '../ui/TopBar.js';
@@ -40,7 +39,6 @@ export default class LegendaryChallengesScene extends Phaser.Scene {
     sceneBg(this, 'bg_endgame_hub', { dim: 0.55 });
     new TopBar(this, { title: 'Desafíos legendarios', back: this.back, backData: this.backData, ribbonColor: COLORS.goldDark });
     Legendary.sweep({ silent: true });
-    Profile.check({ silent: true });
     this.layer = this.add.container(0, 0);
     this.draw();
     Transitions.enter(this);
@@ -87,7 +85,7 @@ export default class LegendaryChallengesScene extends Phaser.Scene {
       text(tx + bw + 14, by, st.done ? `¡Conseguido!${rec}` : `${st.current} / ${st.target} ${c.unit}`, { size: 20, style: 'heading', color: st.done ? '#1E9E54' : '#C25E00', left: true, maxW: 190 });
       // recompensa
       const title = getTitle((c.reward || {}).title);
-      text(tx, y + 54, `Premio: título «${title ? title.name : ''}», cofre épico y ${c.reward.coins} monedas`, { size: 17, color: '#8A5A2B', left: true, maxW: 440 });
+      text(tx, y + 54, `Premio: el título «${title ? title.name : ''}» y un Gran cofre`, { size: 17, color: '#8A5A2B', left: true, maxW: 440 });
       // botón
       add(
         new Button(this, x + cw / 2 - 92, y, {
@@ -109,7 +107,7 @@ export default class LegendaryChallengesScene extends Phaser.Scene {
     add(pic(this, x - cw / 2 + 78, y, 'icon_laurel', 104));
     text(x - cw / 2 + 152, y - 40, `${done} de ${list.length} desafíos superados`, { size: 29, style: 'heading', color: INK, left: true, maxW: 560 });
     text(x - cw / 2 + 152, y + 2, done === list.length ? '¡Eres la «Leyenda de los Desafíos»!' : 'Supera los siete y ganarás el título «Leyenda de los Desafíos».', { size: 20, color: BROWN, left: true, maxW: 560 });
-    text(x - cw / 2 + 152, y + 40, 'Los desafíos también cuentan para subir de rango.', { size: 18, color: '#8A5A2B', left: true, maxW: 560 });
+    text(x - cw / 2 + 152, y + 40, 'Los desafíos también cuentan para las 8 alas.', { size: 18, color: '#8A5A2B', left: true, maxW: 560 });
   }
 
   // ---- ficha del reto: reglas + selector + empezar ------------------------------------------------------------------

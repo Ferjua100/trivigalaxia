@@ -38,8 +38,7 @@ import BlockFactory from '../physics/BlockFactory.js';
 import Button from '../ui/Button.js';
 import Theme from '../ui/Theme.js';
 import Transitions from '../ui/Transitions.js';
-import Progression from './Progression.js';
-import Chests from './Chests.js';
+import { OLEADAS_CON_COFRE } from '../../../shared/birds/cofres.js';
 import Tower, { classicBossArena } from './Tower.js';
 
 const sv = (s = SaveManager.get()) => s.endgame.survival;
@@ -49,20 +48,19 @@ export const UPGRADES = [
   { id: 'precision', name: 'Precisión', icon: 'up_precision', max: 2, desc: 'Línea de puntería más larga.', desc2: 'Una mira marca dónde chocará el pájaro.' },
   { id: 'resist', name: 'Resistencia', icon: 'up_resist', max: 5, desc: 'Un pájaro extra ahora, otro más en cada oleada y sitio para uno más en la cola.' },
   { id: 'ability', name: 'Habilidad mejorada', icon: 'up_ability', max: 4, desc: 'Las habilidades especiales pegan más fuerte y sueltan una onda al chocar.' },
-  { id: 'coins', name: 'Bonificación de monedas', icon: 'up_coins', max: 5, desc: 'Un 30 % más de monedas por oleada y monedas por cada enemigo.' },
 ];
 const UP = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
-/** Recompensas ÚNICAS por alcanzar una oleada por primera vez */
+/** Hitos: lo que se dice la primera vez que se supera esa oleada. El cofre, en rewardFor */
 export const MILESTONES = [
-  { wave: 3, coins: 50, text: '¡Tres oleadas seguidas!' },
-  { wave: 5, coins: 100, text: '¡Primer élite del coliseo!' },
-  { wave: 8, coins: 150, chest: 'silver', text: 'Oleada 8: gladiador' },
-  { wave: 10, coins: 200, chest: 'gold', text: '¡Primer jefe final derrotado!' },
-  { wave: 15, coins: 300, chest: 'gold', text: 'Oleada 15: campeón del coliseo' },
-  { wave: 20, coins: 400, chest: 'epic', text: '¡Segundo jefe final derrotado!' },
-  { wave: 25, coins: 500, chest: 'epic', text: 'Oleada 25: leyenda del coliseo' },
-  { wave: 30, coins: 800, chest: 'legend', text: '¡Tercer jefe final derrotado!' },
+  { wave: 3, text: '¡Tres oleadas seguidas!' },
+  { wave: 5, text: '¡Primer élite del coliseo!' },
+  { wave: 8, text: 'Oleada 8: gladiador' },
+  { wave: 10, text: '¡Primer jefe final derrotado!' },
+  { wave: 15, text: 'Oleada 15: campeón del coliseo' },
+  { wave: 20, text: '¡Segundo jefe final derrotado!' },
+  { wave: 25, text: 'Oleada 25: leyenda del coliseo' },
+  { wave: 30, text: '¡Tercer jefe final derrotado!' },
 ];
 
 const CALENDAR = ['normal', 'normal', 'special', 'normal', 'elite', 'special', 'miniboss', 'normal', 'elite', 'boss'];
@@ -102,7 +100,7 @@ const Survival = {
   },
 
   levels(run) {
-    const out = { power: 0, precision: 0, resist: 0, ability: 0, coins: 0 };
+    const out = { power: 0, precision: 0, resist: 0, ability: 0 };
     for (const id of (run && run.upgrades) || []) if (id in out) out[id]++;
     return out;
   },
@@ -176,9 +174,7 @@ const Survival = {
   },
 
   rewardFor(wave) {
-    if (wave % 10 === 0) return 'gold';
-    if (wave % 5 === 0) return 'silver';
-    return null;
+    return OLEADAS_CON_COFRE.includes(wave) && wave > (sv().bestWave || 0) ? 'epic' : null; // [web] un Gran cofre, una sola vez
   },
 
   milestoneDone(wave) {
@@ -220,7 +216,7 @@ const Survival = {
       bestWave: r.bestWave || 0,
       runs: r.runs || 0,
       kills: r.kills || 0,
-      rewards: { ...(r.rewards || {}) },
+      rewards: { epic: OLEADAS_CON_COFRE.filter((n) => n <= (r.bestWave || 0)).length }, // [web] uno por marca, una sola vez
       coins: r.coins || 0,
       waves: r.waves || 0,
       milestones: { ...(r.milestones || {}) },
@@ -239,27 +235,19 @@ const Survival = {
   },
 
   /**
-   * Oleada superada: récords, recompensas (monedas ya pagadas aquí salvo `pay: false`), cofres e hitos.
-   * Devuelve el resumen {wave, coins, xp, chests, milestone, isRecord}.
+   * Oleada superada: récords, cofre e hito. Devuelve el resumen {wave, chests, milestone, isRecord}.
    */
-  completeWave(run, { kills = 0, levelCoins = 0, pay = true, timeMs = 0 } = {}) {
+  completeWave(run, { kills = 0, timeMs = 0 } = {}) {
     const wave = run.wave;
-    const lv = this.levels(run);
     const p = this.plan(wave, run.seed);
     const prevBest = sv().bestWave || 0;
     const isRecord = wave > prevBest;
     const ms = MILESTONES.find((m) => m.wave === wave);
     const milestone = ms && !this.milestoneDone(wave) ? ms : null;
-    const base = Math.min(40, 8 + wave * 2) + (p.kind === 'elite' ? 10 : p.kind === 'miniboss' ? 15 : p.kind === 'boss' ? 30 : 0);
-    const coins = Math.round(base * (1 + 0.3 * lv.coins)) + Math.max(0, Math.round(levelCoins)) + (milestone ? milestone.coins : 0);
-    const xp = 8 + (p.kind === 'boss' ? 12 : p.kind === 'normal' ? 0 : 4);
     const chests = [];
     const c = this.rewardFor(wave);
     if (c) chests.push(c);
-    if (milestone && milestone.chest) chests.push(milestone.chest);
     run.kills = (run.kills || 0) + kills;
-    run.coins = (run.coins || 0) + coins;
-    run.xp = (run.xp || 0) + xp;
     run.waves = (run.waves || 0) + 1;
     run.timeMs = (run.timeMs || 0) + timeMs;
     run.record = !!run.record || isRecord;
@@ -269,7 +257,6 @@ const Survival = {
       const r = sv(s);
       r.bestWave = Math.max(prevBest, wave);
       r.kills = (r.kills || 0) + kills;
-      r.coins = (r.coins || 0) + coins;
       r.waves = (r.waves || 0) + 1;
       if (!r.rewards || typeof r.rewards !== 'object') r.rewards = {};
       for (const t of chests) r.rewards[t] = (r.rewards[t] || 0) + 1;
@@ -277,14 +264,10 @@ const Survival = {
         if (!r.milestones || typeof r.milestones !== 'object') r.milestones = {};
         r.milestones[wave] = Date.now();
       }
-      if (isRecord) r.bestRun = { wave, kills: run.kills, coins: run.coins, upgrades: (run.upgrades || []).slice(), at: Date.now() };
-      if (pay) s.player.coins += coins;
+      if (isRecord) r.bestRun = { wave, kills: run.kills, upgrades: (run.upgrades || []).slice(), at: Date.now() };
     });
-    if (pay) EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: coins });
-    for (const t of chests) Chests.grant(t, t === 'gold' ? 'survival10' : 'survival');
-    Progression.addXP(xp, 'survival');
     EventBus.emit('survival:wave', { wave, isRecord, kills: run.kills, kind: p.kind });
-    return { wave, kind: p.kind, coins, xp, chests, milestone: milestone ? { ...milestone } : null, isRecord, bestWave: Math.max(prevBest, wave) };
+    return { wave, kind: p.kind, chests, milestone: milestone ? { ...milestone } : null, isRecord, bestWave: Math.max(prevBest, wave) };
   },
 
   /** Cierra la carrera (derrota o abandono) y guarda su resumen */
@@ -397,7 +380,6 @@ class SurvivalSystem {
     this.lastArch = scene.level.archetype || null;
     this.waveKills = 0;
     this.waveStart = 0;
-    this.coinsBase = 0;
     this.objs = [];
     this.broken = [];
     this.choice = null;
@@ -453,10 +435,8 @@ class SurvivalSystem {
     if (block && !this.bossMatch) this.broken.push(block); // su sprite oculto y su cuerpo-sensor se retiran al limpiar el coliseo
   }
 
-  onEnemyKilled(enemy) {
+  onEnemyKilled() {
     this.waveKills++;
-    const n = this.lv.coins;
-    if (n > 0 && enemy) this.scene.api.addLevelCoins(n, enemy.x, enemy.y - (enemy.radius || 30) - 34);
   }
 
   applyPrecision() {
@@ -592,19 +572,18 @@ class SurvivalSystem {
   finishWave() {
     const s = this.scene;
     this.cleared = true;
-    const lc = Math.max(0, (s.levelCoins || 0) - this.coinsBase);
-    this.coinsBase = s.levelCoins || 0;
-    const sum = Survival.completeWave(this.run, { kills: this.waveKills, levelCoins: lc, timeMs: Math.round((s.gameTime || 0) - this.waveStart) });
+    const sum = Survival.completeWave(this.run, { kills: this.waveKills, timeMs: Math.round((s.gameTime || 0) - this.waveStart) });
     this.waveStart = s.gameTime || 0;
     this.waveKills = 0;
     this.lastSummary = sum;
     AudioManager.play('sv_clear');
     const b = s.api.banner(`¡OLEADA ${sum.wave} SUPERADA!`, { ms: 1500, y: 250, size: 58, color: '#FFE082', stroke: '#1B5E20' });
     this.objs.push(b.text);
-    const lines = [`+${sum.coins} monedas`];
-    if (sum.chests.length) lines.push(sum.chests.map((t) => Chests.TIER_INFO[t].name).join(' + '));
+    const lines = [];
+    if (sum.chests.length) lines.push('¡Un Gran cofre!');
     if (sum.milestone) lines.push(sum.milestone.text);
     if (sum.isRecord) lines.push('¡Nuevo récord!');
+    if (!lines.length) lines.push(['¡Así se hace!', '¡Qué puntería!', '¡Sigue así!'][sum.wave % 3]);
     const b2 = s.api.banner(lines.join('  ·  '), { ms: 1900, y: 330, size: 32, color: '#FFFFFF', stroke: '#2B2D42' });
     this.objs.push(b2.text);
   }
@@ -809,9 +788,7 @@ Modes.register('survival', {
   // solo se «gana» la partida del jefe final: su oleada cuenta y se vuelve al coliseo pasando por la elección de mejora
   onWin(result, scene) {
     const run = scene && scene.run ? scene.run : { ...Survival.newRun(), ...(result.run || {}) };
-    const sum = Survival.completeWave(run, { kills: result.kills || 0, levelCoins: result.coins || 0, pay: false, timeMs: result.timeMs || 0 });
-    result.coins = sum.coins; // GameScene paga result.coins
-    for (const t of sum.chests) result.rewards.push({ type: 'chest', tier: t, name: Chests.TIER_INFO[t].name, texture: `${Chests.TIER_INFO[t].texture}_closed` });
+    const sum = Survival.completeWave(run, { kills: result.kills || 0, timeMs: result.timeMs || 0 });
     result.isNewBest = sum.isRecord;
     const next = JSON.parse(JSON.stringify(run));
     next.wave = run.wave + 1;
@@ -823,19 +800,14 @@ Modes.register('survival', {
   onLose(info, scene) {
     const sys = scene && scene.survivalSystem;
     const run = scene && scene.run ? scene.run : { ...Survival.newRun(), ...(info.run || {}) };
-    // enemigos y monedas de la oleada que no se terminó también cuentan
+    // los enemigos de la oleada que no se terminó también cuentan
     const kills = sys && !sys.bossMatch ? sys.waveKills : info.kills || 0;
-    const lc = scene ? Math.max(0, (scene.levelCoins || 0) - ((sys && sys.coinsBase) || 0)) : 0;
     run.kills = (run.kills || 0) + kills;
-    run.coins = (run.coins || 0) + lc;
     run.timeMs = (run.timeMs || 0) + Math.round((scene ? scene.gameTime || 0 : info.timeMs || 0) - ((sys && sys.waveStart) || 0));
     SaveManager.update((s) => {
       const r = sv(s);
       r.kills = (r.kills || 0) + kills;
-      r.coins = (r.coins || 0) + lc;
-      s.player.coins += lc;
     });
-    if (lc) EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: lc });
     const sum = Survival.endRun(run, 'lose');
     info.extra = { ...(info.extra || {}), survival: { wave: run.wave, reached: sum.wave, bestWave: sv().bestWave || 0 } };
     return { scene: 'Survival', data: { view: 'end', summary: { ...sum, enemiesLeft: info.enemiesLeft } } };

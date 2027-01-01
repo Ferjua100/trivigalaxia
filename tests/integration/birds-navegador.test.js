@@ -4,12 +4,19 @@ import { statSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { FIJO, TOPES } from '../../shared/birds/contrato.js';
-import { OPTS, abrir } from '../navegador-kit.js';
+import { OPTS, abrir as abre } from '../navegador-kit.js';
 import { startTestServer } from '../helpers.js';
 import { privateRoom, startOnlineServer } from '../rt-kit.js';
 import { W2, manda } from '../birds-kit.js';
 
 const PORTATIL = { width: 1366, height: 657, serviceWorkers: 'block' };
+/** Con los ganchos del juego en window.__MB, que publicado no existen: los pide la página antes de abrirse (views/birds.js). */
+async function abrir(t, srv, who, ruta, opts) {
+  const page = await abre(t, srv, who, 'robots.txt', opts); if (!page) return null;
+  await page.context().addInitScript(() => { window.__birdsPruebas = true; });
+  await page.goto(`${srv.url}/${ruta}`);
+  return page;
+}
 /** El marco del juego, ya en esa pantalla suya. */
 async function juego(page, escena = 'Menu') {
   await page.waitForSelector('.birds__marco', { timeout: 30_000 });
@@ -47,7 +54,7 @@ test('desde el mapa: con la CSP de siempre, solo lo del menú al abrir, y lo gan
   assert.equal(guardada(srv, ana).player, undefined, 'y el dinero del juego, no');
   await page.reload(); const g = await juego(page);
   assert.equal(await g.evaluate(() => __MB.SaveManager.get().progress.levels['1-1'].done), true, 'al volver está');
-  assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => /birds/i.test(k))), false, 'en el ordenador no queda nada');
+  await hasta(() => page.evaluate(() => !Object.keys(localStorage).some((k) => /birds/i.test(k))), 'en el ordenador no queda nada');
   assert.deepEqual(quejas, []); assert.deepEqual(page.fallos, []);
 });
 

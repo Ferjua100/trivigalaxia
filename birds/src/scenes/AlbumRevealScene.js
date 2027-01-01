@@ -128,7 +128,7 @@ export default class AlbumRevealScene extends Phaser.Scene {
       return btn;
     };
     if (canAlbum) {
-      mk(cx - 190, 'Ver su ficha', 'purple', () => this.finish({ scene: 'Album', data: { section: 'birds', id: b.id, back: this.from === 'Shop' ? 'Shop' : 'Menu' } }), 340);
+      mk(cx - 190, 'Ver su ficha', 'purple', () => this.finish({ scene: 'Album', data: { section: 'birds', id: b.id, back: 'Menu' } }), 340);
       this.okBtn = mk(cx + 190, '¡Genial!', 'ok', () => this.next(), 340);
     } else this.okBtn = mk(cx, more ? 'Siguiente' : '¡Genial!', 'ok', () => this.next(), 340);
     L.add(txt(this, cx, 142, 'Añadido a tu álbum', { size: 22, color: '#B9C4E0', ox: 0.5 }));

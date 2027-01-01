@@ -186,18 +186,17 @@ export default class EncountersSystem {
     const { id, def } = entry;
     if (!this.persistent()) return;
     let isNew = false;
-    const coins = (def.discover && def.discover.coins) || 0;
+    const habia = sc.levelCoins || 0;
     SaveManager.update((s) => {
       const rec = s.exploration.encounters[id] || (s.exploration.encounters[id] = { seen: 0, defeated: 0 });
       isNew = !rec.seen;
       rec.seen = (rec.seen || 0) + 1;
       rec.t = Date.now();
-      if (isNew && coins) s.player.coins = (s.player.coins || 0) + coins;
     });
     entry.isNew = isNew;
     if (!isNew) return;
-    if (coins) EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: coins, source: 'encounter' });
-    sc.api.toast(`¡Encuentro nuevo: ${def.name}!${coins ? ` +${coins} monedas` : ''}`, { color: 0xffb300, icon: 'icon_coin', duration: 2200, y: 330 });
+    const coins = sc.api.addLevelCoins((def.discover && def.discover.coins) || 0) - habia; // [web] al bote del nivel
+    sc.api.toast(`¡Encuentro nuevo: ${def.name}!${coins > 0 ? ` +${coins} ${coins === 1 ? 'moneda' : 'monedas'}` : ''}`, { color: 0xffb300, icon: 'icon_coin', duration: 2200, y: 330 });
     AudioManager.play('v3_discover', { intensity: 0.6 });
   }
 
@@ -341,7 +340,6 @@ export default class EncountersSystem {
     const rw = def.reward || {};
     const e = entry.enemy;
     let first = false;
-    let gems = rw.gems || 0;
     let bonusCoins = 0;
     if (this.persistent()) {
       SaveManager.update((s) => {
@@ -350,27 +348,21 @@ export default class EncountersSystem {
         rec.defeated = (rec.defeated || 0) + 1;
         rec.t = Date.now();
         if (first && def.first) {
-          gems += def.first.gems || 0;
           bonusCoins = def.first.coins || 0;
         }
-        if (gems) s.player.gems = (s.player.gems || 0) + gems;
       });
-    } else gems = 0;
+    }
     const coins = (rw.coins || 0) + bonusCoins;
     if (coins) {
       sc.api.addLevelCoins(coins, e.x, e.y - e.radius - 30);
       sc.api.burst('star', e.x, e.y, 12, 0xffc93c);
-    }
-    if (gems) {
-      EventBus.emit('gems:changed', { gems: SaveManager.get().player.gems, delta: gems });
-      sc.api.floatText(e.x, e.y - e.radius - 70, `+${gems} ${gems === 1 ? 'gema' : 'gemas'}`, { color: '#D1B3FF', size: 34 });
     }
     if (entry.chest) this.openChest(entry);
     this.defeated.push(id);
     AudioManager.play('eb_encounter_win', { intensity: 0.7 });
     sc.api.banner(first ? `¡${def.name} vencido!\n¡Primera vez!` : `¡${def.name} vencido!`, { color: '#FFF59D', stroke: '#1B5E20', size: 50, ms: 1500, y: 300 });
     sc.systems.call('onEncounter', id, 'defeated', e);
-    EventBus.emit('encounter:defeated', { id, levelId: sc.level.id, reward: { ...rw, coins, gems, first } });
+    EventBus.emit('encounter:defeated', { id, levelId: sc.level.id, reward: { ...rw, coins, first } });
   }
 
   /** El encuentro se marcha (sin premio ni castigo) */

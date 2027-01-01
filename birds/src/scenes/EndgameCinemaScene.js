@@ -300,16 +300,14 @@ export default class EndgameCinemaScene extends Phaser.Scene {
     const t = Theme.title(this, GAME_W / 2, 96, '¡Leyenda del Multiverso!', 80).setDepth(10);
     t.setScale(0.3).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 600, ease: 'Back.easeOut' });
-    let name = '';
     let st = {};
     try {
-      name = (Profile.summary().name || '').trim();
       st = Profile.stats();
     } catch (e) {
       console.warn('[EndgameCinema] perfil', e);
     }
     const lines = [
-      [name ? `${name}, has vencido a Astrion, el Dios de las Estrellas.` : 'Has vencido a Astrion, el Dios de las Estrellas.', 34, '#FFFFFF'],
+      ['Has vencido a Astrion, el Dios de las Estrellas.', 34, '#FFFFFF'],
       ['Los doce mundos están a salvo gracias a tus multiplicaciones.', 30, '#D9D2FF'],
       ['', 16, '#FFFFFF'],
       [`Estrellas conseguidas: ${st.stars ?? 0}`, 30, '#FFE082'],
@@ -384,14 +382,12 @@ export default class EndgameCinemaScene extends Phaser.Scene {
     this.tweens.add({ targets: panel, alpha: 1, duration: 400, delay: 1900, onStart: () => AudioManager.play('eh_claim') });
     panel.add(Theme.text(this, 0, -92, 'Tu premio', { size: 32, style: 'heading', color: '#3949AB' }));
     const wtex = PlaceholderFactory.ensure(this, rw.cosmeticTexture) || rw.cosmeticTexture;
-    const wings = fit(this.add.image(-380, 10, wtex), 150);
+    const wings = fit(this.add.image(-340, 10, wtex), 150);
     panel.add(wings);
     this.tweens.add({ targets: wings, y: 0, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    panel.add(Theme.text(this, -180, 10, `${rw.cosmeticName}\n(en tu vestidor)`, { size: 25, style: 'heading', color: '#2B2D42', wrap: 240 }));
-    panel.add(fit(this.add.image(50, 6, PlaceholderFactory.ensure(this, 'chest_legend_closed') || 'chest_legend_closed'), 140));
-    panel.add(Theme.text(this, 210, 10, 'Cofre\nlegendario', { size: 25, style: 'heading', color: '#2B2D42' }));
-    if (this.textures.exists('icon_coin')) panel.add(fit(this.add.image(350, 10, 'icon_coin'), 64));
-    panel.add(Theme.text(this, 450, 10, `${rw.coins} monedas\n${rw.gems} gemas`, { size: 25, style: 'heading', color: '#2B2D42' }));
+    panel.add(Theme.text(this, -130, 10, `${rw.cosmeticName}\n(en tu vestidor)`, { size: 25, style: 'heading', color: '#2B2D42', wrap: 240 }));
+    panel.add(fit(this.add.image(150, 6, PlaceholderFactory.ensure(this, 'chest_legend_closed') || 'chest_legend_closed'), 140));
+    panel.add(Theme.text(this, 340, 10, 'Gran cofre\nde adornos', { size: 25, style: 'heading', color: '#2B2D42' }));
     this.finish = () => this.go('EndgameHub', { open: 'collection' });
     const b = new Button(this, GAME_W / 2, 812, { text: '¡Genial!', width: 380, height: 92, color: 'ok', fontSize: 42, onClick: () => this.finish() });
     b.setDepth(12);

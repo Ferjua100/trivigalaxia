@@ -4,8 +4,8 @@
 //  ARTIFACT / ARTIFACT_MILESTONES  el artefacto legendario (8 fragmentos) y lo que da por el camino
 //  BADGES                          insignias de explorador por nº de descubrimientos
 //  ALT_BACKGROUNDS                 fondos alternativos para la pantalla de título y el entrenamiento
-//  HINT_PRICE / HINT_EVERY_CORRECT pistas: se compran con monedas o se ganan acertando
-//  KEYS_PER_CHEST                  llaves que hacen falta para forjar un cofre legendario en el Álbum
+//  HINT_EVERY_CORRECT              catalejos: se ganan acertando
+//  KEYS_PER_CHEST                  cada cuántas llaves da la cuenta un Gran cofre
 //
 // Requisito genérico `req` (lo evalúa Exploration.meets): {kind, n?, id?}
 //   kind: 'discoveries' | 'fragments' | 'chests' | 'relics' | 'goldStars' | 'maps' | 'keys' (llaves
@@ -34,9 +34,9 @@ export const ARTIFACT = {
 
 /** Lo que se consigue al reunir fragmentos (además de los niveles secretos con condición 'fragments') */
 export const ARTIFACT_MILESTONES = [
-  { id: 'art2', n: 2, label: '100 monedas y una pista', reward: { coins: 100, hints: 1 } },
+  { id: 'art2', n: 2, label: 'Un catalejo', reward: { coins: 100, hints: 1 } },
   { id: 'art4', n: 4, label: 'Estela «Brasas del fénix»', reward: { cosmetic: 'trail_embers', gems: 5 } },
-  { id: 'art6', n: 6, label: 'Un cofre legendario', reward: { legendaryChests: 1, gems: 5 } },
+  { id: 'art6', n: 6, label: 'Un Gran cofre', reward: { legendaryChests: 1, gems: 5 } },
   { id: 'art8', n: 8, label: 'El pájaro secreto: Fénix', reward: { bird: 'phoenix', cosmetic: 'acc_medallion' } },
 ];
 
@@ -59,13 +59,12 @@ export const ALT_BACKGROUNDS = [
   { id: 'bg_s_6', name: 'La cala pirata', key: 'bg_s_6', req: { kind: 'maps', n: 2 } },
   { id: 'bg_s_4', name: 'La cámara del tesoro', key: 'bg_s_4', req: { kind: 'chests', n: 5 } },
   { id: 'bg_v_floatisles', name: 'Las islas flotantes', key: 'bg_v_floatisles', req: { kind: 'gemSets', n: 1 } },
-  { id: 'bg_s_3', name: 'La caverna de la aurora', key: 'bg_s_3', req: { kind: 'badge', id: 'explorer_silver' } },
+  { id: 'bg_s_3', name: 'La caverna de la aurora', key: 'bg_s_3', req: { kind: 'discoveries', n: 15 } },
   { id: 'bg_s_8', name: 'El observatorio cósmico', key: 'bg_s_8', req: { kind: 'fragments', n: ARTIFACT_FRAGMENTS } },
 ];
 
-export const HINT_PRICE = 80; //          monedas por pista
 export const HINT_EVERY_CORRECT = 25; //  cada N aciertos se gana una pista
-export const KEYS_PER_CHEST = 3; //       llaves para forjar un cofre legendario
+export const KEYS_PER_CHEST = 3; //       cada cuántas llaves, un Gran cofre
 
 /** Texto de un requisito para niños ('Abre 5 cofres') */
 export function reqText(req) {
@@ -75,7 +74,7 @@ export function reqText(req) {
     case 'discoveries':
       return `Haz ${n} descubrimientos`;
     case 'fragments':
-      return n >= ARTIFACT_FRAGMENTS ? 'Completa el Sello del Fénix' : `Reúne ${n} fragmentos del artefacto`;
+      return n >= ARTIFACT_FRAGMENTS ? 'Completa el Sello del Fénix' : `Reúne ${n} piezas del Sello`;
     case 'chests':
       return `Abre ${n} ${n === 1 ? 'cofre' : 'cofres'} en los niveles`;
     case 'relics':
@@ -89,7 +88,7 @@ export function reqText(req) {
     case 'gems':
       return `Reúne ${n} gemas de colección`;
     case 'gemSets':
-      return n === 1 ? 'Reúne una gema de cada color' : `Reúne ${n} juegos de gemas (una de cada color)`;
+      return n === 1 ? 'Reúne una gema de cada color' : `Reúne ${n} gemas de cada color`;
     case 'secretLevels':
       return `Descubre ${n} ${n === 1 ? 'nivel secreto' : 'niveles secretos'}`;
     case 'encounters':
@@ -98,11 +97,11 @@ export function reqText(req) {
       return `Encuentra ${n} ${n === 1 ? 'camino secreto' : 'caminos secretos'}`;
     case 'badge': {
       const b = getBadge(req.id);
-      return b ? `Consigue la insignia «${b.name}»` : 'Consigue una insignia de explorador';
+      return b ? `Haz ${b.need} descubrimientos` : 'Sigue explorando';
     }
     default:
       return 'Sigue explorando';
   }
 }
 
-export default { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_PRICE, HINT_EVERY_CORRECT, KEYS_PER_CHEST };
+export default { ARTIFACT, ARTIFACT_MILESTONES, BADGES, ALT_BACKGROUNDS, HINT_EVERY_CORRECT, KEYS_PER_CHEST };

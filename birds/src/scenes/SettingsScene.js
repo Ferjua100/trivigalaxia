@@ -1,6 +1,6 @@
 // Ajustes: volumen de música y efectos (se aplican al instante vía EventBus 'settings:changed'),
-// dificultad con explicación sencilla, tabla máxima (10 u 12), ver trayectoria, nombre del jugador
-// (teclado en pantalla), borrar progreso (con confirmación) y créditos.
+// dificultad con explicación sencilla, tabla máxima (10 u 12), ver trayectoria, sorpresas y créditos.
+// [web] El nombre es el de la cuenta, y la partida se guarda en ella: aquí no se cambian.
 import { GAME_W, GAME_H, COLORS, FONTS, DEPTHS } from '../config/constants.js';
 import SaveManager from '../core/SaveManager.js';
 import AudioManager from '../core/AudioManager.js';
@@ -8,7 +8,6 @@ import EventBus from '../core/EventBus.js';
 import Theme from '../ui/Theme.js';
 import Panel from '../ui/Panel.js';
 import Button from '../ui/Button.js';
-import Toast from '../ui/Toast.js';
 import Transitions from '../ui/Transitions.js';
 import TopBar, { fitImage } from '../ui/TopBar.js';
 import Slider from '../ui/Slider.js';
@@ -52,10 +51,9 @@ export default class SettingsScene extends Phaser.Scene {
     new TopBar(this, { title: 'Ajustes', back: 'Menu' });
     // 4.0 (menú): lo que antes tenía botón propio en el menú principal vive ahora aquí
     ensureMenuIcons(this);
-    this.newsBtn = new Button(this, 1158, 66, { text: 'Novedades', width: 236, height: 80, color: 'gold', icon: 'icon_star', iconSize: 42, fontSize: 26, onClick: () => Transitions.go(this, 'Menu', { news: 4 }) }).setDepth(DEPTHS.hud);
-    this.statsBtn = new Button(this, 1436, 66, { text: 'Estadísticas', width: 288, height: 80, color: 'primary', icon: 'ui_chart', iconSize: 38, fontSize: 26, onClick: () => Transitions.go(this, 'Stats', { back: 'Settings' }) }).setDepth(DEPTHS.hud);
+    this.newsBtn = new Button(this, 1450, 66, { text: 'Novedades', width: 260, height: 80, color: 'gold', icon: 'icon_star', iconSize: 42, fontSize: 26, onClick: () => Transitions.go(this, 'Menu', { news: 4 }) }).setDepth(DEPTHS.hud);
 
-    // ---------- Panel izquierdo: sonido, nombre, créditos, borrar ----------
+    // ---------- Panel izquierdo: sonido, sorpresas y créditos ----------
     const left = new Panel(this, 410, 515, 740, 690);
     const H = (p, x, y, s, size = 38) => p.add(this.add.text(x, y, s, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: `${size}px`, color: '#FF8A00', stroke: '#5D3A1A', strokeThickness: 5 }).setOrigin(0, 0.5));
     const L = (p, x, y, s) => p.add(this.add.text(x, y, s, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '30px', color: '#2B2D42' }).setOrigin(0, 0.5));
@@ -69,8 +67,8 @@ export default class SettingsScene extends Phaser.Scene {
       onChange: (v) => setSetting((s) => (s.music = v)),
     });
     left.add(this.musicSlider);
-    L(left, -330, -125, 'Efectos');
-    this.sfxSlider = new Slider(this, 30, -125, {
+    L(left, -330, -110, 'Efectos');
+    this.sfxSlider = new Slider(this, 30, -110, {
       width: 360,
       value: st.sfx,
       color: COLORS.primary,
@@ -79,27 +77,15 @@ export default class SettingsScene extends Phaser.Scene {
     });
     left.add(this.sfxSlider);
 
-    H(left, -330, -30, 'Tu nombre');
-    const nb = this.add.graphics();
-    nb.fillStyle(COLORS.border, 1).fillRoundedRect(-334, 14, 408, 84, 22);
-    nb.fillStyle(0xffffff, 1).fillRoundedRect(-330, 18, 400, 76, 19);
-    left.add(nb);
-    this.nameText = this.add.text(-130, 55, '', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '38px', color: '#2B2D42' }).setOrigin(0.5);
-    left.add(this.nameText);
-    this.refreshName();
-    this.nameBtn = new Button(this, 210, 56, { text: 'Cambiar', width: 220, height: 84, color: 'blue', fontSize: 32, onClick: () => this.editName() });
-    this.nameBtn.destroy(); // [web] el nombre es el de la cuenta
-
-    this.creditsBtn = new Button(this, -170, 210, { text: 'Créditos', width: 300, height: 90, color: 'purple', fontSize: 34, icon: 'icon_star', iconSize: 46, onClick: () => this.showCredits() });
-    left.add(this.creditsBtn);
-    this.resetBtn = new Button(this, 170, 210, { text: 'Borrar progreso', width: 330, height: 90, color: 'bad', fontSize: 30, onClick: () => this.confirmReset() });
-    left.add(this.resetBtn);
-
     // 3.0 (agente events): eventos aleatorios de nivel (tormentas, cofres sorpresa…). settings.randomEvents
     // === false apaga SOLO el sorteo; los eventos que un nivel programa siguen. Por defecto, activados.
-    left.add(this.add.text(-330, 300, 'Sorpresas en los niveles', { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '30px', color: '#2B2D42' }).setOrigin(0, 0.5));
-    this.eventsToggle = new Toggle(this, 250, 300, { value: st.randomEvents !== false, onChange: (v) => setSetting((s) => (s.randomEvents = v)) });
+    H(left, -330, 10, 'Sorpresas en los niveles');
+    left.add(this.add.text(-330, 68, 'Tormentas, meteoritos y visitas que no te esperas.', { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '24px', color: '#7a5a3a' }).setOrigin(0, 0.5));
+    this.eventsToggle = new Toggle(this, 250, 10, { value: st.randomEvents !== false, onChange: (v) => setSetting((s) => (s.randomEvents = v)) });
     left.add(this.eventsToggle);
+
+    this.creditsBtn = new Button(this, 0, 225, { text: 'Créditos', width: 420, height: 96, color: 'purple', fontSize: 36, icon: 'icon_star', iconSize: 48, onClick: () => this.showCredits() });
+    left.add(this.creditsBtn);
 
     // ---------- Panel derecho: dificultad, tabla máxima, trayectoria ----------
     const right = new Panel(this, 1190, 515, 740, 690);
@@ -164,13 +150,6 @@ export default class SettingsScene extends Phaser.Scene {
     AudioManager.playMusic('menu');
   }
 
-  refreshName() {
-    const s = SaveManager.get();
-    const name = s.settings.playerName || s.player.name || 'Jugador';
-    this.nameText.setText(name);
-    this.nameText.setScale(this.nameText.width > 380 ? 380 / this.nameText.width : 1);
-  }
-
   refreshDiff() {
     const v = SaveManager.getSettings().difficulty;
     const d = DIFFICULTIES.find((x) => x.value === v) || DIFFICULTIES[0];
@@ -180,48 +159,6 @@ export default class SettingsScene extends Phaser.Scene {
       this.diffIcon.setTexture(icon);
       fitImage(this.diffIcon, 70);
     }
-  }
-
-  editName() {
-    const s = SaveManager.get();
-    Modal.keyboard(this, {
-      title: 'Escribe tu nombre',
-      value: s.settings.playerName || s.player.name || '',
-      maxLength: 12,
-      onDone: (v) => {
-        if (!v) return;
-        SaveManager.update((sv) => {
-          sv.player.name = v;
-          sv.settings.playerName = v;
-        });
-        EventBus.emit('settings:changed', SaveManager.getSettings());
-        this.refreshName();
-        Toast.show(this, `¡Hola, ${v}!`, { icon: 'icon_heart', color: COLORS.ok });
-      },
-    });
-  }
-
-  confirmReset() {
-    Modal.confirm(this, {
-      title: '¿Borrar progreso?',
-      text: 'Se borrarán tus estrellas, monedas, pájaros y logros. ¡No se puede deshacer!',
-      icon: 'icon_chest',
-      yesText: 'Sí, borrar',
-      noText: 'No',
-      onYes: () => {
-        // se conservan los ajustes (volumen, dificultad, nombre)
-        const keep = { ...SaveManager.getSettings() };
-        SaveManager.reset();
-        SaveManager.update((s) => {
-          s.settings = { ...s.settings, ...keep };
-          s.player.name = keep.playerName || s.player.name;
-        });
-        EventBus.emit('settings:changed', SaveManager.getSettings());
-        EventBus.emit('coins:changed', { coins: 0 });
-        EventBus.emit('xp:changed', { xp: 0, level: 1 });
-        Toast.show(this, 'Progreso borrado. ¡A empezar de nuevo!', { icon: 'icon_star', color: COLORS.primary });
-      },
-    });
   }
 
   showCredits() {

@@ -1,0 +1,10 @@
+@@ -106,5 +106,2 @@
+   COLLECTION: 'Collection',
+-  SHOP: 'Shop',
+-  ACHIEVEMENTS: 'Achievements',
+-  STATS: 'Stats',
+   SETTINGS: 'Settings',
+@@ -116,3 +113,2 @@
+   WARDROBE: 'Wardrobe', //           vestidor
+-  PROFILE: 'Profile', //             perfil
+   ENDGAME_HUB: 'EndgameHub', //      mapa del endgame (mundos 9-12, guaridas, modos)

@@ -1,0 +1,55 @@
+@@ -18,5 +18,2 @@
+ import CollectionScene from './scenes/CollectionScene.js';
+-import ShopScene from './scenes/ShopScene.js';
+-import AchievementsScene from './scenes/AchievementsScene.js';
+-import StatsScene from './scenes/StatsScene.js';
+ import SettingsScene from './scenes/SettingsScene.js';
+@@ -43,3 +40,2 @@
+ import WardrobeScene from './scenes/WardrobeScene.js';
+-import ProfileScene from './scenes/ProfileScene.js';
+ import EndgameHubScene from './scenes/EndgameHubScene.js';
+@@ -88,5 +84,2 @@
+   CollectionScene,
+-  ShopScene,
+-  AchievementsScene,
+-  StatsScene,
+   SettingsScene,
+@@ -98,3 +91,2 @@
+   WardrobeScene,
+-  ProfileScene,
+   EndgameHubScene,
+@@ -210,3 +202,3 @@
+ 
+-window.__MB = {
++const MB = {
+   game,
+@@ -276,8 +268,2 @@
+     this.unlockAll();
+-    CosmeticsSystem.giveAll();
+-    SaveManager.update((s) => {
+-      s.player.coins = Math.max(s.player.coins, 99999);
+-      s.player.gems = Math.max(s.player.gems || 0, 9999);
+-    });
+-    EventBus.emit('coins:changed', { coins: SaveManager.get().player.coins, delta: 0 });
+     Album.backfill(); // 4.0: lo regalado por QA también queda fechado en el álbum
+@@ -411,15 +397,2 @@
+   },
+-  /** Da cofres: giveChest('gold', 2) → inventario */
+-  giveChest(tier = 'wood', n = 1) {
+-    Chests.grant(tier, 'qa', n);
+-    return Chests.inventory();
+-  },
+-  /** Abre un cofre (aplica y guarda el botín): openChest('gold') → {tier, rewards, coins, gems, cosmetics, pity} | null */
+-  openChest: (tier, opts = {}) => Chests.open(tier, opts),
+-  /** Suma experiencia → {level, xp, ups} */
+-  addXp(n = 100) {
+-    const ups = Profile.addXp(n, 'qa');
+-    const s = Profile.summary();
+-    return { level: s.level, xp: s.xp, ups };
+-  },
+   /** Fija el rango de endgame ('bronze' … 'supreme'; '' = sin rango) */
+@@ -482,2 +455,3 @@
+ //   EventBus.on('qa:ready', (MB) => Object.assign(MB, { miGancho() {…} }));
+-EventBus.emit('qa:ready', window.__MB);
++EventBus.emit('qa:ready', MB);
++export default MB; // [web] sin gancho en window: lo pone la página solo en las pruebas (casa/arranque.js)

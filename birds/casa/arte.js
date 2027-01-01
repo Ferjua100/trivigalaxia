@@ -11,6 +11,7 @@ import AssetLoader from '../src/core/AssetLoader.js';
 import PlaceholderFactory from '../src/core/PlaceholderFactory.js';
 import SaveManager from '../src/core/SaveManager.js';
 import { COSMETICS, textureKeyFor } from '../src/data/cosmetics.js';
+import { conPluma } from './pluma.js';
 import { puente } from './puente.js';
 import { TODO_AL_ENTRAR, necesita } from './partes.js';
 
@@ -44,8 +45,8 @@ function sustituto(clave, w, h) {
 }
 
 /** Ha llegado: la misma textura, que ya puede estar puesta en pantalla, pasa a tener su dibujo. */
-function rellena(uno, imagen) {
-  const { tex, clave } = uno, fuente = tex.source[0];
+function rellena(uno, bajada) {
+  const { tex, clave } = uno, fuente = tex.source[0], imagen = conPluma(clave, bajada);
   delete tex.get; delete fuente.image; delete fuente.destroy;
   Object.assign(fuente, { image: imagen, source: imagen, isGLTexture: false, isCanvas: imagen instanceof HTMLCanvasElement, glTexture: null });
   fuente.init(game);

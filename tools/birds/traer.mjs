@@ -3,16 +3,18 @@
 //
 //   BIRDS_ORIGEN=/ruta/a/multiplica-birds npm run birds:traer       copia, pone los parches y apunta las huellas
 //   … -- --comprobar                                               no escribe: sale con error si algo no corresponde
+//   … -- --parches                                                 al revés: lo cambiado a mano en birds/src queda escrito en tools/birds/parches/
 //
-// Qué viene: public/src (con los parches de parches.mjs) → birds/src · la hoja de estilos → birds/style.css · Phaser → public/birds/phaser.js ·
+// Qué viene: public/src (con lo que dice parches.mjs) → birds/src · la hoja de estilos → birds/style.css · Phaser → public/birds/phaser.js ·
 // las imágenes que nombra su manifest → public/birds/v1/arte, tal cual. Qué no: su servidor, sus herramientas, el estudio de arte, documentos y lo ya montado.
 // Después: npm run birds:juntar.
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIJO } from '../../shared/birds/contrato.js';
-import { PARCHES, poner } from './parches.mjs';
+import { CARPETA, PARCHES, QUITADOS, SUSTITUIDOS, poner, puerta } from './parches.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), COMPROBAR = process.argv.includes('--comprobar');
 const fin = (texto) => { console.error(texto); process.exit(1); };
@@ -37,10 +39,25 @@ function medidas(b, nombre) {
   return fin(`${nombre}: no sé leer su tamaño`);
 }
 
+const programa = lista(join(ORIGEN, 'src')).filter((f) => f.endsWith('.js') && !FUERA.test(f));
+for (const f of [...PARCHES, ...Object.keys(QUITADOS), ...Object.keys(SUSTITUIDOS)]) if (!programa.includes(f)) fin(`Se cambia o se quita ${f}, que ya no existe.`);
+if (process.argv.includes('--parches')) {
+  rmSync(CARPETA, { recursive: true, force: true });
+  let n = 0;
+  for (const f of programa.filter((f) => !Object.hasOwn(QUITADOS, f) && !Object.hasOwn(SUSTITUIDOS, f))) {
+    const r = spawnSync('diff', ['-U1', join(ORIGEN, 'src', f), join(RAIZ, 'birds/src', f)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    if (r.status === 0) continue;
+    if (r.status !== 1) fin(`${f}: ${r.stderr}`);
+    mkdirSync(dirname(join(CARPETA, f)), { recursive: true }); n++;
+    writeFileSync(join(CARPETA, `${f}.diff`), r.stdout.split('\n').slice(2).join('\n'));
+  }
+  console.log(`Multiplica Birds: ${n} archivos con parche`);
+  process.exit();
+}
+
 const salen = new Map(), originales = {};
 const trae = (de, a, cambio = (b) => b) => { const b = readFileSync(join(ORIGEN, de)); originales[a] = huella(b); salen.set(a, cambio(b)); };
-for (const f of lista(join(ORIGEN, 'src')).filter((f) => f.endsWith('.js') && !FUERA.test(f))) trae(`src/${f}`, `birds/src/${f}`, (b) => (PARCHES[f] ? Buffer.from(poner(f, b.toString())) : b));
-for (const f of Object.keys(PARCHES)) if (!salen.has(`birds/src/${f}`)) fin(`Hay un parche para ${f}, que ya no existe.`);
+for (const f of programa.filter((f) => !Object.hasOwn(QUITADOS, f))) trae(`src/${f}`, `birds/src/${f}`, (b) => (Object.hasOwn(SUSTITUIDOS, f) ? Buffer.from(puerta(f)) : PARCHES.includes(f) ? Buffer.from(poner(f, b.toString())) : b));
 trae('css/style.css', 'birds/style.css');
 trae('vendor/phaser.min.js', 'public/birds/phaser.js');
 trae('assets/manifest.json', 'birds/manifest.json');
@@ -61,4 +78,4 @@ else {
   for (const f of sobran) rmSync(join(RAIZ, f));
   for (const f of distintos) { mkdirSync(dirname(join(RAIZ, f)), { recursive: true }); writeFileSync(join(RAIZ, f), salen.get(f)); }
 }
-console.log(`Multiplica Birds: ${COMPROBAR ? 'corresponde' : `${distintos.length} archivos escritos, ${sobran.length} quitados`} · ${salen.size - arte.length - 5} de programa, ${arte.length} imágenes, ${Object.values(PARCHES).flat().length} parches en ${Object.keys(PARCHES).length} archivos`);
+console.log(`Multiplica Birds: ${COMPROBAR ? 'corresponde' : `${distintos.length} archivos escritos, ${sobran.length} quitados`} · ${salen.size - arte.length - 5} de programa, ${arte.length} imágenes, ${PARCHES.length} con parche, ${Object.keys(SUSTITUIDOS).length} sustituidos, ${Object.keys(QUITADOS).length} quitados`);

@@ -1,15 +1,15 @@
 // MENÚ PRINCIPAL 4.0 (agente menu).
-// Siete accesos, ni uno más: JUGAR, ÁLBUM, PERSONALIZACIÓN (vestidor), TIENDA, LOGROS, ENDGAME (un botón de misterio
-// con candado hasta que se desbloquea) y PERFIL (el botón y la tarjeta del jugador llevan al mismo sitio).
-//   · JUGAR abre «¿A qué jugamos?»: Aventura (mapa), Continuar, Desafíos, Entrenar y Misiones.
-//   · El engranaje abre Ajustes; allí están las Estadísticas para el profesor y las Novedades.
+// Siete accesos, ni uno más: JUGAR, DESAFÍOS, ENTRENAR, ÁLBUM, VESTIR, TIENDA (la de la web) y ENDGAME (un botón de misterio
+// con candado hasta que se desbloquea). La tarjeta del jugador lleva a los cofres.
+//   · JUGAR abre «¿A qué jugamos?»: Aventura (mapa) y Continuar.
+//   · El engranaje abre Ajustes; allí están las Novedades.
 //   · Exploración, Secretos y Descubrimientos ya no tienen botón propio: viven en el mapa (botón «Diario» y nodos
 //     secretos) y en el Álbum («Diario del explorador»).
 // Fondo `bg_menu` con capas (rayos de sol, nubes, hojas, pétalos, destellos) y un leve paralaje con el cursor.
 // Los pájaros del jugador, con lo que llevan equipado, miran al cursor o al dedo, saltan cuando se pasa por un
 // botón o se les toca, y de vez en cuando uno cruza volando.
-// Indicadores: cofre en la pradera con los cofres por abrir, globos en los botones (misiones por cobrar, premios
-// del álbum, novedades del mapa, del perfil y del endgame).
+// Indicadores: cofre en la pradera con los cofres por abrir, globos en los botones (premios
+// del álbum, novedades del mapa y del endgame).
 // Ventana «¡Novedades 4.0!» una sola vez (save.news.v4); se puede volver a ver con la chapa «4.0» del logotipo.
 // QA: scene.menuState() · scene.tiles[id] · scene.hero · scene.openPlay() → scene.playButtons · scene.gearBtn ·
 //     scene.card · scene.chestSpot · scene.showNews(4 | 3 | 2) · __MB.menu().
@@ -22,24 +22,21 @@ import { BIRDS } from '../data/birds.js';
 import Theme from '../ui/Theme.js';
 import Button from '../ui/Button.js';
 import Transitions from '../ui/Transitions.js';
-import { makeProfileTag } from '../ui/ProfileTag.js'; // 4.0: título y rango del perfil
 import { makeCounter, fitImage } from '../ui/TopBar.js';
-import { continueTarget, levelId, xpForLevel, hasProgress, pendingMapReveals } from '../ui/MapProgress.js';
+import { continueTarget, levelId, hasProgress, pendingMapReveals } from '../ui/MapProgress.js';
 import EventBus from '../core/EventBus.js';
-import { initProgression, Progression, DailyMissions, Chests } from '../progression/index.js';
+import { initProgression, Chests } from '../progression/index.js';
+import Cuenta from '../../casa/cuenta.js';
+import { candados } from '../../casa/juego/Candados.js';
 import Modal from '../ui/Modal.js';
 import Toast from '../ui/Toast.js';
-import { ensureChallengeArt, medalCounts } from './ChallengesScene.js';
-import { CHALLENGES } from '../data/challenges.js';
 import { WORLDS } from '../data/worlds.js';
-import { ACHIEVEMENTS } from '../data/achievements.js';
 import PlaceholderFactory from '../core/PlaceholderFactory.js';
 import Exploration from '../progression/Exploration.js'; // 3.0 (pickups): fondos alternativos
 import { makeRoundedThumb } from '../ui/Thumbs.js';
 import { SECRET_LEVELS } from '../data/levels/secret/index.js'; // 3.0: ventana de novedades
 import Endgame from '../progression/Endgame.js';
 import Profile from '../progression/Profile.js';
-import Ranks from '../progression/Ranks.js';
 import AlbumCatalog from '../progression/AlbumCatalog.js';
 import { makeCosmeticPreview } from '../ui/CosmeticRenderer.js';
 
@@ -110,12 +107,12 @@ const HERO_Y = 424;
 
 /** Los seis botones de la fila inferior (JUGAR va aparte, en grande) */
 const TILES = [
+  { id: 'challenges', label: 'DESAFÍOS', scene: 'Challenges', icon: 'icon_challenge', color: [0xff7043, 0xc63f17], trans: {} },
+  { id: 'training', label: 'ENTRENAR', scene: 'Training', icon: 'icon_bolt', color: [0x3fbdf5, 0x0277bd], trans: {} },
   { id: 'album', label: 'ÁLBUM', scene: 'Album', icon: 'menu_album', color: [0xc98a55, 0x7a4a26], trans: { style: 'curtain', color: 0x4a2c14 } },
-  { id: 'custom', label: 'PERSONALIZACIÓN', scene: 'Wardrobe', icon: 'menu_custom', color: [0xa97be8, 0x6b3fb0], trans: { style: 'iris', color: 0x3d2470 } },
-  { id: 'shop', label: 'TIENDA', scene: 'Shop', icon: 'menu_shop', color: [0xffb72e, 0xc27500], trans: { style: 'curtain', color: 0x6b3d08 } },
-  { id: 'achievements', label: 'LOGROS', scene: 'Achievements', icon: 'menu_achievements', color: [0xff7fb2, 0xc23f76], trans: {} },
+  { id: 'custom', label: 'VESTIR', scene: 'Wardrobe', icon: 'menu_custom', color: [0xa97be8, 0x6b3fb0], trans: { style: 'iris', color: 0x3d2470 } },
+  { id: 'shop', label: 'TIENDA', icon: 'menu_shop', color: [0xffb72e, 0xc27500], trans: { style: 'curtain', color: 0x6b3d08 } },
   { id: 'endgame', label: 'ENDGAME', scene: 'EndgameHub', icon: 'menu_endgame', color: [0x7c63ea, 0x3c2a96], trans: { style: 'portal', color: 0x2a1458 } },
-  { id: 'profile', label: 'PERFIL', scene: 'Profile', icon: 'menu_profile', color: [0x3fbdf5, 0x0277bd], trans: { style: 'iris', color: 0x0b3d66 } },
 ];
 const LOCKED_COLOR = [0x8b86a8, 0x4d4868];
 
@@ -352,13 +349,14 @@ export default class MenuScene extends Phaser.Scene {
     // contadores e indicadores al día si algo cambia con el menú abierto (cofres, logros, misiones…)
     const refresh = () => {
       if (!this.sys.isActive()) return;
-      const sv = SaveManager.get();
-      this.coinsCounter.setValue(sv.player.coins);
-      this.gemsCounter.setValue(Progression.gems);
+      this.coinsCounter.setValue(Cuenta.monedas);
+      this.card.destroy();
+      this.cardZone.destroy();
+      this.buildPlayerCard(SaveManager.get());
       this.refreshBadges();
       this.buildChestSpot();
     };
-    const evs = ['coins:changed', 'gems:changed', 'xp:changed', 'mission:completed', 'chest:earned', 'chest:granted', 'chest:opened', 'endgame:unlocked'];
+    const evs = ['cuenta', 'endgame:unlocked'];
     evs.forEach((ev) => EventBus.on(ev, refresh));
     this.events.once('shutdown', () => {
       evs.forEach((ev) => EventBus.off(ev, refresh));
@@ -381,7 +379,7 @@ export default class MenuScene extends Phaser.Scene {
     this.startAmbience();
 
     // Novedades: una sola vez y solo a quien ya jugaba (en pruebas automáticas, solo si se pide)
-    const auto = typeof navigator !== 'undefined' && navigator.webdriver && !(typeof window !== 'undefined' && window.__MB_FORCE_NEWS);
+    const auto = typeof navigator !== 'undefined' && navigator.webdriver;
     const nf = newsFlags();
     if (this.startData.news) this.time.delayedCall(500, () => this.showNews(Number(this.startData.news) || 4));
     else if (!auto && !nf.v4) {
@@ -566,11 +564,8 @@ export default class MenuScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
   buildPlayerCard(save) {
     const p = save.player;
-    const s = safe(() => Profile.summary(), {});
-    const name = s.name || (save.settings && save.settings.playerName) || p.name || 'Jugador';
-    const level = Math.max(1, p.level || 1);
-    const need = xpForLevel(level);
-    const frac = Phaser.Math.Clamp((p.xp || 0) / need, 0, 1);
+    const name = (save.settings && save.settings.playerName) || p.name || 'Jugador';
+    const { cofres, candados: llevo, todo, profe } = Cuenta.datos;
     const x = 76;
     const y = 22;
     const w = 372;
@@ -590,70 +585,49 @@ export default class MenuScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.35).fillEllipse(ax, ay - 24, 68, 32);
     c.add(g);
     const unlocked = save.birds.unlocked || ['red'];
-    const avatarId = unlocked.includes(s.avatar) ? s.avatar : unlocked[0] || 'red';
+    const [favorito] = safe(() => Profile.favorites(), []);
+    const avatarId = unlocked.includes(favorito) ? favorito : unlocked[0] || 'red';
     const av = safe(() => makeCosmeticPreview(this, ax, ay + 7, avatarId, null, 70), null);
     if (av) c.add(av);
     else {
       const bird = BIRDS.find((b) => b.id === avatarId) || BIRDS[0];
       c.add(fitImage(this.add.image(ax, ay + 2, PlaceholderFactory.ensure(this, bird.texture)), 72));
     }
-    this.cardFrame = '';
-    if (s.frame) {
-      PlaceholderFactory.ensure(this, s.frame);
-      if (this.textures.exists(s.frame)) {
-        c.add(fitImage(this.add.image(ax, ay, s.frame), 148));
-        this.cardFrame = s.frame;
-      }
-    }
-    const nameT = this.add.text(x + 82, y + 8, name, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '30px', color: '#2B2D42' });
-    if (nameT.width > 160) nameT.setScale(160 / nameT.width);
+    const nameT = this.add.text(x + 82, y + 7, name, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '28px', color: '#2B2D42' });
+    if (nameT.width > w - 110) nameT.setScale((w - 110) / nameT.width);
     c.add(nameT);
-    // insignia de nivel
-    const lvl = this.add.graphics();
-    lvl.fillStyle(COLORS.primaryDark, 1).fillRoundedRect(x + w - 126, y + 12, 108, 40, 20);
-    lvl.fillStyle(COLORS.primary, 1).fillRoundedRect(x + w - 124, y + 12, 104, 36, 18);
-    c.add(lvl);
-    c.add(this.add.text(x + w - 72, y + 29, `Nivel ${level}`, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '24px', color: '#FFFFFF' }).setOrigin(0.5));
-    // barra de experiencia
-    const bx = x + 82;
-    const by = y + 56;
-    const bw = w - 104;
-    const bh = 26;
-    const bar = this.add.graphics();
-    bar.fillStyle(0xe8dcc6, 1).fillRoundedRect(bx, by, bw, bh, 10);
-    bar.fillStyle(COLORS.gold, 1).fillRoundedRect(bx, by, Math.max(bh, bw * frac), bh, 10);
-    bar.fillStyle(0xffffff, 0.4).fillRoundedRect(bx + 6, by + 3, Math.max(0, bw * frac - 12), 5, 3);
-    c.add(bar);
-    c.add(this.add.text(bx + bw / 2, by + bh / 2, `${p.xp || 0} / ${need} XP`, { fontFamily: FONTS.body, fontStyle: 'bold', fontSize: '21px', color: '#5D3A1A' }).setOrigin(0.5));
-    // título equipado y emblema de rango (agente profile-ranks)
-    const tag = safe(() => makeProfileTag(this, x + 142, y + h + 28, { maxWidth: 262 }), null);
-    if (tag) c.add(tag);
-    this.profileTag = tag;
+    // [web] los tres candados del próximo cofre (casa/juego/Candados.js)
+    const fila = y + 62;
+    const nota = (t, dx, color = '#8A5A2B') => c.add(this.add.text(x + dx, fila, t, { fontFamily: FONTS.title, fontStyle: 'bold', fontSize: '21px', color }).setOrigin(0, 0.5));
+    if (profe || todo) nota(profe ? 'Cuenta de profe' : '¡Tienes todos los adornos!', 82);
+    else {
+      c.add(candados(this, x + 132, fila, llevo.candados, { alto: 42, hueco: 1.05 }));
+      nota(cofres.length ? '¡Abre tu cofre!' : 'Próximo cofre', 204, cofres.length ? '#C25E00' : undefined);
+    }
 
-    // toda la tarjeta lleva al Perfil
-    const zone = this.add.zone(x + w / 2 - 26, y + h / 2 + (tag ? 20 : 0), w + 72, h + 24 + (tag ? 44 : 0)).setInteractive({ useHandCursor: true }).setDepth(UI + 1);
+    // toda la tarjeta lleva a los cofres
+    const zone = this.add.zone(x + w / 2 - 26, y + h / 2, w + 72, h + 24).setInteractive({ useHandCursor: true }).setDepth(UI + 1);
     zone.on('pointerdown', (ptr, lx, ly, ev) => ev && ev.stopPropagation && ev.stopPropagation());
     zone.on('pointerover', () => this.tweens.add({ targets: c, y: 4, duration: 120 }));
     zone.on('pointerout', () => this.tweens.add({ targets: c, y: 0, duration: 120 }));
     zone.on('pointerup', () => {
       AudioManager.play('menu_select');
-      this.go('Profile', {}, { style: 'iris', color: 0x0b3d66 });
+      this.go('ChestOpen', { back: 'Menu' }, { style: 'curtain', color: 0x6b3d08 });
     });
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 400, delay: 250 });
     this.card = c;
     this.cardZone = zone;
-    this.cardInfo = { name, level, title: s.title || '', frame: this.cardFrame, avatar: avatarId, x: zone.x, y: zone.y };
+    this.cardInfo = { name, avatar: avatarId, x: zone.x, y: zone.y };
   }
 
   buildCounters(save) {
     this.coinsCounter = makeCounter(this, GAME_W - 252, 62, 'icon_coin', save.player.coins).setDepth(UI);
-    this.gemsCounter = makeCounter(this, GAME_W - 456, 62, 'icon_gem', Progression.gems, { width: 170 }).setDepth(UI);
-    this.starsCounter = makeCounter(this, GAME_W - 642, 62, 'icon_star', SaveManager.totalStars(), { width: 170 }).setDepth(UI);
-    // engranaje: Ajustes (y, dentro, estadísticas para el profesor y novedades)
+    this.starsCounter = makeCounter(this, GAME_W - 456, 62, 'icon_star', SaveManager.totalStars(), { width: 170 }).setDepth(UI);
+    // engranaje: Ajustes (y, dentro, novedades)
     this.gearBtn = new Button(this, GAME_W - 82, 62, { width: 112, height: 88, color: 'grey', icon: 'ui_gear', iconSize: 56, onClick: () => this.go('Settings') }).setDepth(UI);
     this.tweens.add({ targets: this.gearBtn.icon, angle: 360, duration: 14000, repeat: -1 });
-    [this.coinsCounter, this.gemsCounter, this.starsCounter, this.gearBtn].forEach((o, i) => {
+    [this.coinsCounter, this.starsCounter, this.gearBtn].forEach((o, i) => {
       o.setAlpha(0);
       this.tweens.add({ targets: o, alpha: 1, duration: 350, delay: 300 + i * 60 });
     });
@@ -727,6 +701,11 @@ export default class MenuScene extends Phaser.Scene {
         onHover: (tile) => this.onTileHover(tile),
         onClick: (tile) => {
           if (locked) return this.mysteryTap(tile);
+          if (def.id === 'shop') return Cuenta.tienda();
+          if (def.id === 'challenges') {
+            newsFlags().challenges = Date.now();
+            SaveManager.save();
+          }
           const data = def.id === 'custom' ? { back: 'Menu' } : {};
           this.go(def.scene, data, def.trans);
         },
@@ -764,20 +743,16 @@ export default class MenuScene extends Phaser.Scene {
   refreshBadges() {
     const t = this.tiles;
     if (!t.album) return;
-    const missions = safe(() => DailyMissions.claimableCount(), 0);
     const album = safe(() => {
       AlbumCatalog.invalidate();
       return AlbumCatalog.claimable();
     }, 0);
-    const profileNew = safe(() => !!(Ranks.pendingCelebration() || (Profile.pendingLevelUp && Profile.pendingLevelUp())), false);
     const endgameNew = this.endgameUnlocked && safe(() => Endgame.introPending(), false);
     const mapNews = safe(() => pendingMapReveals().length, 0);
-    t.achievements.setBadge(missions ? Math.min(missions, 99) : '');
     t.album.setBadge(album ? Math.min(album, 99) : '');
-    t.profile.setBadge(profileNew ? '¡Nuevo!' : '');
     t.endgame.setBadge(endgameNew ? '¡Nuevo!' : '');
     t.play.setBadge(mapNews ? '¡Nuevo!' : '');
-    this.badges = { missions, album, profile: profileNew, endgame: !!endgameNew, map: mapNews, chests: safe(() => Chests.count(), 0) };
+    this.badges = { album, endgame: !!endgameNew, map: mapNews, chests: safe(() => Chests.count(), 0) };
   }
 
   // ---------------------------------------------------------------------------
@@ -786,11 +761,9 @@ export default class MenuScene extends Phaser.Scene {
   buildBirds() {
     const save = SaveManager.get();
     const unlocked = (save.birds.unlocked || ['red']).filter((id) => BIRDS.some((b) => b.id === id));
-    const s = safe(() => Profile.summary(), {});
     const order = [];
     const push = (id) => id && unlocked.includes(id) && !order.includes(id) && order.push(id);
-    push(s.avatar);
-    (s.favorites || []).forEach(push);
+    safe(() => Profile.favorites(), []).forEach(push);
     [...unlocked].reverse().forEach(push);
     if (!order.length) order.push('red');
     const chests = safe(() => Chests.count(), 0);
@@ -936,7 +909,7 @@ export default class MenuScene extends Phaser.Scene {
     c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 120 }));
     c.on('pointerup', () => {
       AudioManager.play('menu_select');
-      this.go('ChestOpen', { tier, back: 'Menu' }, { style: 'curtain', color: 0x6b3d08 });
+      this.go('ChestOpen', { back: 'Menu' }, { style: 'curtain', color: 0x6b3d08 });
     });
     this.chestSpot = c;
   }
@@ -946,10 +919,10 @@ export default class MenuScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
   openPlay() {
     if (this.playModal || this.leaving) return null;
-    ensureChallengeArt(this);
-    AudioManager.play('menu_open');
     const cont = continueTarget();
-    const m = Modal.open(this, { w: 1220, h: 600, title: '¿A qué jugamos?', ribbonColor: COLORS.ok, onClose: () => ((this.playModal = null), (this.playButtons = null)) });
+    if (!cont) return this.go('WorldMap');
+    AudioManager.play('menu_open');
+    const m = Modal.open(this, { w: 1220, h: 440, title: '¿A qué jugamos?', ribbonColor: COLORS.ok, onClose: () => ((this.playModal = null), (this.playButtons = null)) });
     const { panel } = m;
     this.playModal = m;
     // tocar fuera de la ventana la cierra
@@ -960,37 +933,17 @@ export default class MenuScene extends Phaser.Scene {
     const mapNews = safe(() => pendingMapReveals().length, 0);
 
     // fila 1: la aventura
-    const wide = cont ? 540 : 720;
-    btns.map = new Button(this, cont ? -290 : 0, -150, { text: 'Aventura', width: wide, height: 146, color: 'ok', icon: 'menu_play', iconSize: 126, fontSize: 58, onClick: () => leave('WorldMap') });
+    btns.map = new Button(this, -290, -60, { text: 'Aventura', width: 540, height: 146, color: 'ok', icon: 'menu_play', iconSize: 126, fontSize: 58, onClick: () => leave('WorldMap') });
     panel.add(btns.map);
-    sub(btns.map.x, -52, mapNews ? '¡Hay algo nuevo en el mapa!' : `Mapa de mundos · ${SaveManager.totalStars()} estrellas`);
+    sub(btns.map.x, 38, mapNews ? '¡Hay algo nuevo en el mapa!' : `Mapa de mundos · ${SaveManager.totalStars()} estrellas`);
     if (cont) {
       const id = levelId(cont.worldId, cont.levelIndex);
       const w = WORLDS.find((x) => x.id === cont.worldId);
-      btns.continue = new Button(this, 290, -150, { text: `Continuar ${id}`, width: 540, height: 146, color: 'blue', drawIcon: 'next', fontSize: 48, onClick: () => leave('Game', { worldId: cont.worldId, levelIndex: cont.levelIndex, mode: 'campaign' }) });
+      btns.continue = new Button(this, 290, -60, { text: `Continuar ${id}`, width: 540, height: 146, color: 'blue', drawIcon: 'next', fontSize: 48, onClick: () => leave('Game', { worldId: cont.worldId, levelIndex: cont.levelIndex, mode: 'campaign' }) });
       panel.add(btns.continue);
-      sub(290, -52, w ? w.name : 'Sigue donde lo dejaste');
+      sub(290, 38, w ? w.name : 'Sigue donde lo dejaste');
     }
-    // fila 2: más formas de jugar
-    const mc = safe(() => medalCounts(), { any: 0 });
-    const missions = safe(() => DailyMissions.claimableCount(), 0);
-    PlaceholderFactory.ensure(this, 'icon_medal');
-    const row = [
-      ['challenges', 'Desafíos', [0xff7043, 0xc63f17], 'icon_challenge', `Medallas: ${mc.any}/${CHALLENGES.length}`, () => {
-        newsFlags().challenges = Date.now();
-        SaveManager.save();
-        leave('Challenges');
-      }],
-      ['training', 'Entrenar', 'teal', 'icon_bolt', 'Practica las tablas que quieras', () => leave('Training')],
-      ['missions', 'Misiones', 'pink', 'icon_medal', missions ? `¡${missions} ${missions === 1 ? 'premio' : 'premios'} por recoger!` : 'Retos de hoy y de la semana', () => leave('Achievements', { tab: 'missions' })],
-    ];
-    row.forEach(([id, text, color, icon, note, onClick], i) => {
-      const x = (i - 1) * 388;
-      btns[id] = new Button(this, x, 70, { text, width: 366, height: 112, color, icon, iconSize: 78, fontSize: 40, onClick });
-      panel.add(btns[id]);
-      sub(x, 150, note);
-    });
-    btns.close = new Button(this, 0, 230, { text: 'Volver', width: 250, height: 74, color: 'grey', drawIcon: 'back', fontSize: 30, onClick: () => this.closePlay() });
+    btns.close = new Button(this, 0, 140, { text: 'Volver', width: 250, height: 74, color: 'grey', drawIcon: 'back', fontSize: 30, onClick: () => this.closePlay() });
     panel.add(btns.close);
     Object.values(btns).forEach((b, i) => {
       b.setScale(0.7).setAlpha(0);
@@ -1020,8 +973,6 @@ export default class MenuScene extends Phaser.Scene {
     const ribbon = version >= 4 ? 0x3c8dde : version >= 3 ? 0x7e57c2 : COLORS.gold;
     const m = Modal.open(this, { w: 1240, h: 640, title: `¡Novedades ${version >= 4 ? '4.0' : version >= 3 ? '3.0' : '2.0'}!`, ribbonColor: ribbon, onClose: () => ((this.newsOpen = false), (this.newsModal = null)) });
     const { panel } = m;
-    const nNew = ACHIEVEMENTS.filter((a) => a.v2).length;
-    const nNew3 = ACHIEVEMENTS.filter((a) => a.v3).length;
     const newWorlds = WORLDS.filter((w) => w.id > 6);
     const feats =
       version >= 4
@@ -1029,9 +980,9 @@ export default class MenuScene extends Phaser.Scene {
             ['menu_endgame', 'Una aventura legendaria', 'Cuando termines la aventura, un portal misterioso se abrirá. ¿Qué habrá al otro lado?'],
             ['menu_album', 'Álbum nuevo', 'Pájaros, enemigos, jefes y mundos en fichas ilustradas. ¡Complétalo y gana premios!'],
             ['menu_custom', 'Vestidor', 'Más de 60 sombreros, gafas, capas, aspectos y estelas para combinar a tu gusto.'],
-            ['chest_gold_closed', 'Cofres sorpresa', 'Cinco tipos de cofre llenos de premios. ¡Se ganan jugando!'],
-            ['menu_shop', 'Tienda renovada', 'Ofertas que cambian, vista previa de todo y objetos de cada mundo.'],
-            ['menu_profile', 'Tu perfil', 'Sube de nivel y consigue títulos, marcos y rangos para tu tarjeta.'],
+            ['chest_gold_closed', 'Cofres de adornos', 'Abre tres candados jugando y el cofre es tuyo. ¿Qué adorno habrá dentro?'],
+            ['menu_shop', 'La tienda de siempre', 'Tus monedas valen para todo MultiGalaxia: también para adornos y ayudas de aquí.'],
+            ['menu_achievements', 'Logros y misiones', 'Lo que haces aquí cuenta para tus logros, tus misiones y tu nivel de MultiGalaxia.'],
           ]
         : version >= 3
           ? [
@@ -1040,7 +991,7 @@ export default class MenuScene extends Phaser.Scene {
               ['enemy_chameleon', '14 enemigos nuevos', 'Topos, camaleones, magos con portales, dragoncitos… ¡y encuentros sorpresa!'],
               ['prop_floatrock', 'Escenarios nuevos', 'Cascadas, cuevas de cristal, minas, pantanos… y niveles con trampas, escudos y fases.'],
               ['icon_event', 'Sorpresas', 'Tormentas, meteoritos, cofres que caen del cielo y refuerzos inesperados.'],
-              ['obj_artifact', 'Objetos y recompensas', `Llaves, gemas, reliquias y el Sello del Fénix. ¡Y ${nNew3} logros nuevos!`],
+              ['obj_artifact', 'Objetos y recompensas', 'Llaves, piedras preciosas, reliquias y el Sello del Fénix. ¡Búscalos en los niveles!'],
             ]
           : [
               ['bird_ice', '5 pájaros nuevos', 'Escarcha, Chispa, Sombra, Órbita y Cometa, ¡cada uno con su poder!'],
@@ -1048,7 +999,7 @@ export default class MenuScene extends Phaser.Scene {
               ['boss_golem', 'Jefes nuevos', 'Gólem, Reina de Hielo, Dragón de Lava… ¡con ataques especiales!'],
               ['icon_challenge', 'Desafíos especiales', 'Contrarreloj, Precisión, Supervivencia… ¡gana medallas!'],
               ['hat_crown', 'Sombreros y estelas', 'Viste a tus pájaros con sombreros, accesorios y efectos.'],
-              ['icon_medal', 'Misiones semanales', `Grandes retos cada semana y ${nNew} logros nuevos.`],
+              ['icon_star', 'Estrellas', 'Hasta tres en cada nivel. ¿Las conseguirás todas?'],
             ];
     const cols = 3;
     const cw = 380;

@@ -65,7 +65,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 28 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 32 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -102,35 +102,39 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 <!-- recuento: lo escribe tools/count-questions.mjs --write -->
 | Planeta | Preguntas | Texto | Con dibujo | Unir, ordenar y escribir | Tocar el mapa | Reloj y monedas | Con sonido | Fácil | Media | Difícil | Experto |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Planeta Númerix (`mates`) | 1.128 | 719 | 209 | 175 |  |  | 25 | 275 | 347 | 299 | 207 |
+| Planeta Númerix (`mates`) | 1.140 | 720 | 218 | 176 |  |  | 26 | 275 | 349 | 303 | 213 |
 | Planeta Letralia (`lengua`) | 1.189 | 751 | 200 | 174 |  |  | 64 | 320 | 359 | 298 | 212 |
-| Planeta Vivaria (`naturaleza`) | 1.000 | 640 | 201 | 144 |  |  | 15 | 259 | 290 | 243 | 208 |
-| Planeta Curiosix (`cultura`) | 1.002 | 640 | 200 | 144 |  |  | 18 | 261 | 291 | 243 | 207 |
-| Planeta Fauna (`animales`) | 1.134 | 640 | 325 | 144 |  |  | 25 | 311 | 337 | 266 | 220 |
+| Planeta Vivaria (`naturaleza`) | 1.002 | 641 | 201 | 145 |  |  | 15 | 260 | 290 | 244 | 208 |
+| Planeta Curiosix (`cultura`) | 1.016 | 649 | 203 | 146 |  |  | 18 | 266 | 297 | 244 | 209 |
+| Planeta Fauna (`animales`) | 1.196 | 679 | 343 | 149 |  |  | 25 | 328 | 350 | 283 | 235 |
 | Planeta Cosmos (`espacio`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
-| Planeta Vital (`cuerpo`) | 1.005 | 640 | 200 | 144 |  |  | 21 | 263 | 291 | 244 | 207 |
+| Planeta Vital (`cuerpo`) | 1.025 | 653 | 207 | 144 |  |  | 21 | 267 | 296 | 250 | 212 |
 | Planeta Iberia (`geo-espana`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planet English (`ingles`) | 1.084 | 640 | 200 | 144 |  |  | 100 | 294 | 319 | 258 | 213 |
 | Planeta Olimpia (`deportes`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Atlas (`geo-mundo`) | 1.008 | 500 | 160 | 124 | 200 |  | 24 | 262 | 288 | 245 | 213 |
-| Planeta Armonía (`arte-musica`) | 1.064 | 640 | 200 | 144 |  |  | 80 | 282 | 311 | 255 | 216 |
-| Planeta Poligonia (`geometria`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
-| Planeta Cronos (`historia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
-| Planeta Verde (`ecologia`) | 999 | 640 | 200 | 144 |  |  | 15 | 259 | 290 | 243 | 207 |
-| Planeta Ingenio (`tecnologia`) | 1.008 | 640 | 200 | 144 |  |  | 24 | 263 | 293 | 245 | 207 |
+| Planeta Armonía (`arte-musica`) | 1.068 | 641 | 202 | 144 |  |  | 81 | 283 | 311 | 256 | 218 |
+| Planeta Poligonia (`geometria`) | 992 | 640 | 207 | 145 |  |  |  | 255 | 286 | 242 | 209 |
+| Planeta Cronos (`historia`) | 995 | 651 | 200 | 144 |  |  |  | 254 | 289 | 242 | 210 |
+| Planeta Verde (`ecologia`) | 1.000 | 641 | 200 | 144 |  |  | 15 | 259 | 290 | 244 | 207 |
+| Planeta Ingenio (`tecnologia`) | 1.014 | 644 | 200 | 146 |  |  | 24 | 263 | 293 | 249 | 209 |
 | Planeta Rex (`dinosaurios`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Mito (`mitologia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
-| Planeta Abisal (`oceanos`) | 1.000 | 640 | 204 | 144 |  |  | 12 | 258 | 291 | 244 | 207 |
-| Planeta Enigma (`logica`) | 1.006 | 640 | 200 | 144 |  |  | 22 | 262 | 292 | 245 | 207 |
+| Planeta Abisal (`oceanos`) | 1.003 | 642 | 205 | 144 |  |  | 12 | 258 | 292 | 245 | 208 |
+| Planeta Enigma (`logica`) | 1.019 | 641 | 208 | 145 |  |  | 25 | 263 | 295 | 249 | 212 |
 | Planeta Sabor (`alimentacion`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Récord (`records`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Banderas (`banderas`) | 884 |  | 715 | 169 |  |  |  | 214 | 255 | 220 | 195 |
-| Planeta Brújula (`mapas`) | 880 |  | 350 | 130 | 400 |  |  | 215 | 230 | 225 | 210 |
+| Planeta Brújula (`mapas`) | 882 |  | 352 | 130 | 400 |  |  | 215 | 230 | 226 | 211 |
 | Planeta Tictac (`relojes`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
 | Planeta Hucha (`dinero`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
 | Planeta Probeta (`laboratorio`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **28 planetas** | **27.887** | 16.070 | 6.374 | 3.948 | 600 | 370 | 525 | 7.174 | 8.029 | 6.843 | 5.841 |
+| Planeta Súper (`superheroes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Hechizo (`magia`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Palomitas (`cine`) | 618 | 401 | 121 | 80 |  |  | 16 | 155 | 154 | 154 | 155 |
+| Planeta Píxel (`videojuegos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **32 planetas** | **30.511** | 17.754 | 6.912 | 4.281 | 600 | 370 | 594 | 7.821 | 8.680 | 7.504 | 6.506 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

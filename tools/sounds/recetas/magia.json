@@ -1,0 +1,17 @@
+{
+ "voz-es:hec-matilda": {"tipo": "voz", "voz": "dora", "texto": "Aprendí a leer sola y leo libros gordísimos. ¡Y puedo mover cosas solo con mirarlas!"},
+ "voz-es:hec-hobbit": {"tipo": "voz", "voz": "alex", "texto": "Soy bajito y tengo los pies peludos. Vivo en una casa bajo tierra y me encanta comer a todas horas."},
+ "voz-es:hec-snitch": {"tipo": "voz", "voz": "dora", "texto": "Soy pequeña y dorada, y tengo alas. Cuando me atrapan, se acaba el partido."},
+ "voz-es:hec-dorothy": {"tipo": "voz", "voz": "dora", "texto": "Un tornado se llevó mi casa. Ahora camino con un espantapájaros, un león y un hombre de hojalata."},
+ "voz-es:hec-tres-ninas": {"tipo": "voz", "voz": "dora", "texto": "La primera entró por un armario. La segunda cayó por una madriguera. A la tercera se la llevó un tornado."},
+ "voz-es:hec-oesed": {"tipo": "voz", "dialogo": [["alex", "Es el espejo de Oesed."], ["alex", "O de oso. E de elefante. Ese de sol."], ["alex", "Otra e de elefante. Y de de dado."]], "pausa": 0.35},
+ "voz-es:hec-libro": {"tipo": "voz", "voz": "alex", "texto": "Soy un libro y salgo dentro de mí mismo. El niño que me lee acaba metido en mis páginas."},
+ "voz-es:hec-gigante": {"tipo": "voz", "voz": "alex", "texto": "Soy altísimo y tengo unas orejas enormes. Por la noche, soplo sueños bonitos a los niños."},
+ "voz-es:hec-pasta": {"tipo": "voz", "voz": "dora", "texto": "¡Qué lío! La pasta llenó el pueblo. Antes, Antonio había cantado a la olla. Al final, la bruja sopló tres besos."},
+ "musica:hec-campanillas-magicas": {"tipo": "musica", "instrumento": "carillon", "tempo": 120, "notas": "do6 mi6 sol6 mi6 re6 fa6 re6 si5 do6:2"},
+ "voz-es:hec-sabrina": {"tipo": "voz", "voz": "dora", "texto": "Soy bruja y vivo con mis dos tías, que también lo son. Mi gato negro habla y es muy gruñón."},
+ "voz-es:hec-juego": {"tipo": "voz", "voz": "dora", "texto": "Soy un juego de mesa. Si tiras mis dados, salen leones y monos de verdad."},
+ "voz-es:hec-cuervo": {"tipo": "voz", "voz": "alex", "texto": "Soy un cuervo. Un granjero me atrapó, y ella me salvó convirtiéndome en hombre. Desde entonces, la ayudo."},
+ "voz-es:hec-arena": {"tipo": "voz", "voz": "alex", "texto": "Vivo enterrado. Unos niños me encontraron cavando, y ahora les doy un deseo al día. ¡Qué pesados!"},
+ "voz-es:hec-boton": {"tipo": "voz", "voz": "dora", "texto": "En mi casa nueva hay una puertecita, y su llave tiene forma de botón. Detrás, todos tienen botones en los ojos."}
+}

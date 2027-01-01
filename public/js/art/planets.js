@@ -5,6 +5,10 @@
 // viewBox 200×200. La esfera ocupa ~2/3 del lado: el resto es aire para atmósfera, anillos y lunas.
 // Requiere public/js/art/art.css para la rotación de la superficie y las lunas.
 import { el, g, P, C, E, R, f, stroke, root, defs, use, tint, shade, ink, mix, lum, hsl, fromHsl, rng, hash, starD, spark, polar, eye } from './core.js';
+import { MAGIC_BODY, magicBoss, magicPlanet, magicTexture, withHat } from './planeta-magia.js';
+import { withHero, heroPlanet, heroBoss } from './planeta-super.js';
+import { tileBossEl, tilePlanet, withTiles } from './planeta-pixel.js';
+import { seatBossEl, seatPlanet, withSeat } from './planeta-cine.js';
 
 const TILE = 264;                     // ancho del mosaico de textura (coincide con @keyframes tga-scroll)
 const TAU = Math.PI * 2;
@@ -363,7 +367,9 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
   const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack);
-  const rad = hasRings ? 54 : flags || compass || box ? 57 : clock || flask ? 60 : marvel ? 50 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : flask ? 120 : 100;     // más abajo si arriba va algo: el mástil, las campanas, la moneda o el cuello del matraz
+  const rad = hasRings || withTiles(pack) || withSeat(pack) || withHero(pack) ? 54 : flags || compass || box ? 57 : clock || flask ? 60 : withHat(pack) ? 54 : marvel ? 50 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : flask ? 120 : withHat(pack) ? 126 : 100;     // más abajo si arriba va algo: el mástil, las campanas, la moneda o el cuello del matraz
+  const hero = withSeat(pack) ? seatPlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : withHero(pack) ? heroPlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : withTiles(pack) ? tilePlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : null;
+  const magic = withHat(pack);
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
   const anim = animated && !locked;
   const d = defs();
@@ -376,7 +382,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const off = rnd.r(0, TILE - H);
   const own = clock ? [0.16, 0.42, 0.68].map((k, i) => P(bandD(H * k, H * (k + 0.15), 4, 2, i * 2, 5, 3, i), mix(c0, i % 2 ? c1 : c2, 0.16)))       // nubes suaves: encima van las cifras
     : box ? [P(blobD(rnd, 40, H * 0.12, 26, 9) + blobD(rnd, 170, H * 0.16, 30, 8) + blobD(rnd, 96, H * 0.93, 34, 7), shade(c0, 0.16), { opacity: 0.5 }), clayBand(0, TILE, H * 0.64, H * 0.24, 33, { band: c1, line: tint(c0, 0.8), dot: c2 })]
-    : flask || marvel ? [] : null;      // lo suyo va aparte: los líquidos del matraz y el suelo de Maravilla
+    : magic ? magicTexture(H, TILE, { c0, c1 })
+    : flask || marvel || hero ? [] : null;      // lo suyo va aparte: los líquidos del matraz y el suelo de Maravilla
   const t = own ? { tex: own } : TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
   const layer = (nodes, cls) => {
     if (!nodes?.length) return null;
@@ -387,6 +394,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const speed = ['tga-scroll', 'tga-scroll tga-scroll--b', 'tga-scroll tga-scroll--c'][rnd.i(0, 2)];
   const glass = flask ? flaskD(cx, cy, rad, 18, 38) : null, glow = tint(c1, 0.45), clip = d.clip(flask ? P(glass) : C(cx, cy, rad));
   const around = (nodes) => g({ transform: `translate(${cx} ${cy})` }, [g({ class: anim ? 'tga-turn' : null }, nodes)]);
+  const ball = magic ? mix(c1, tone('#6C63E0'), 0.62) : c0;      // la bola de Hechizo es de noche: su color claro es el de las pociones y el gorro
   const sphere = flask ? [      // cristal, líquidos en capas y burbujas
     C(cx, cy, rad + 11, d.rad([[0.8, glow, 0], [f(rad / (rad + 11)) - 0.02, glow, locked ? 0.12 : 0.5], [1, glow, 0]], 0.5, 0.5, 0.5)),
     P(glass, d.lin([[0, '#FFFFFF', locked ? 0.2 : 0.5], [1, tone('#BDF3FF'), locked ? 0.2 : 0.6]])),
@@ -402,13 +410,14 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     R(cx - 26, 30, 52, 12, 6, locked ? tint(c0, 0.2) : '#F2FFFB', stroke(ink(c1, 0.62), 2.8)), P(`M${cx - 18} 34.500H${cx + 4}`, null, stroke('#FFFFFF', 2.4, { opacity: locked ? 0.3 : 1 })),
   ] : [
     C(cx, cy, rad + 11, d.rad([[0, c0, 0], [f(rad / (rad + 11)) - 0.02, c0, locked ? 0.12 : 0.42], [1, c0, 0]], 0.5, 0.5, 0.5)),
-    C(cx, cy, rad, d.rad([[0, tint(c0, 0.3)], [0.55, c0], [1, mix(c0, c1, 0.85)]], 0.34, 0.3, 0.85)),
+    C(cx, cy, rad, d.rad([[0, tint(ball, 0.3)], [0.55, ball], [1, mix(ball, c1, 0.85)]], 0.34, 0.3, 0.85)),
     g({ 'clip-path': clip }, [
       g({ opacity: locked ? 0.5 : 1 }, [layer(t.tex, speed), layer(t.clouds, 'tga-scroll tga-scroll--fast')]),
       marvel ? around([      // la hierba del borde, donde crecen los monumentos, y unas cuantas piedras a la vista
         P(`${meadowD(rad, 7.5, 14)}M${-rad - 4} 0A${rad + 4} ${rad + 4} 0 1 0 ${rad + 4} 0A${rad + 4} ${rad + 4} 0 1 0 ${-rad - 4} 0Z`, tone('#7EDC7A'), { 'fill-rule': 'evenodd', ...stroke(shade(tone('#7EDC7A'), 0.35), 1.6) }),
         [[26, 20], [26, 96], [27, 168], [25, 236], [27, 304], [7, 60]].map(([r, a], i) => { const [x, y] = polar(0, 0, r, a); return g({ transform: `translate(${x} ${y}) rotate(${a + 90})`, fill: i % 2 ? tint(c0, 0.32) : mix(c0, c1, 0.3) }, [R(-9.4, -6.4, 9.2, 5.4, 2), R(1, -6.4, 7.4, 5.4, 2), R(-5, 0.4, 11, 5.4, 2)]); }),
       ]) : null,
+      hero?.clipped,
       compass ? g({ transform: `rotate(16 ${cx} ${cy})` }, [graticule(cx, cy, rad, '#FFFFFF', 2.2, locked ? 0.25 : 0.55)]) : null,
       hasRings ? g({ transform: `rotate(${f(tilt)} ${cx} ${cy})` }, [E(cx, cy + rad * 0.2, rad * 1.5, rad * 0.26, dark, { opacity: 0.22 })]) : null,
       C(cx, cy, rad, d.rad([[0, dark, 0], [0.52, dark, 0], [0.8, dark, 0.34], [1, dark, 0.72]], 0.3, 0.26, 0.9)),
@@ -458,7 +467,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   }
 
   // ── adornos fijos por estilo (sobresalen de la silueta) ──
-  const deco = [];
+  const deco = hero ? [{ behind: true, node: hero.behind }, { node: hero.front }] : [];
   if (clock) {      // campanas, martillo y patas por detrás; aro, cifras y agujas por delante
     const rim = c1, edge = ink(c1, 0.55), at = (a, long, kids) => { const [x, y] = polar(cx, cy, long, a); return g({ transform: `translate(${x} ${y}) rotate(${a + 90})` }, kids); };
     deco.push({ behind: true, node: [
@@ -488,6 +497,12 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     const edge = ink(c1, 0.5), leaf = tone('#7EDC7A'), step = 360 / 7;
     deco.push({ behind: true, node: around(landmarks(tone, edge).map((node, i) => { const a = i * step, [x, y] = polar(0, 0, rad - 1, a - 90), [tx, ty] = polar(0, 0, rad + 5, a + step / 2 - 90); return [
       g({ transform: `translate(${tx} ${ty})` }, [C(0, 0, 6.4, leaf, stroke(edge, 2.2)), C(-1.8, -1.8, 2.2, tint(leaf, 0.5))]), g({ transform: `translate(${x} ${y}) rotate(${f(a)}) scale(.95)` }, node)]; })) });
+  }
+  if (magic) {      // el gorro y una estela de chispas en vez de anillo
+    const m = magicPlanet({ cx, cy, rad, c0, c2, tone, anim, locked });
+    ringBack = m.back;
+    ringFront = m.front;
+    deco.push({ node: m.hat });
   }
   if (style === 'crystals') {
     const angs = [rnd.r(-70, -40), rnd.r(-150, -120), rnd.r(15, 45), rnd.r(120, 160)];
@@ -520,7 +535,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── lunas ──
   const moons = [];
-  const nMoons = locked || flags || compass || clock || flask || marvel ? 0 : box ? 2 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
+  const nMoons = hero || locked || flags || compass || clock || flask || marvel || magic ? 0 : box ? 2 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
   for (let i = 0; i < nMoons; i++) {
     const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = box ? 14 - i * 34 : rnd.r(-26, 26) + i * 40;
     const moon = () => (box ? g(null, starCoin(12 - i * 2.5)) : g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]));
@@ -557,7 +572,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 }
 
 // ───────────────────────── jefes (guardianes) ─────────────────────────
-// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac, Hucha, Probeta y Maravilla, además, con los suyos).
+// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac, Hucha, Probeta, Maravilla, Súper, Hechizo, Palomitas y Píxel, además, con los suyos).
 const BODY = {
   rings: 'M100 52C140 52 160 82 160 114C160 148 136 170 100 170C64 170 40 148 40 114C40 82 60 52 100 52Z',
   stripes: 'M100 44C132 44 150 76 152 112C154 150 132 172 100 172C68 172 46 150 48 112C50 76 68 44 100 44Z',
@@ -577,11 +592,13 @@ const FLASK_BODY = flaskD(100, 118.5, 55, 20, 44), TOWER_BODY = 'M51 61Q51 58 54
  */
 export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false, title } = {}) {
   const style = BODY[pack.style] ? pack.style : 'spots';
-  const flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack);
+  const flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack), magic = withHat(pack);
   const own = (pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C']).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const [c0, c1, c2] = clock ? [tint(own[1], 0.26), own[1], own[2]] : own;      // el de Tictac es la caja del reloj: el color claro de su planeta se queda para la esfera
   mood = { defiant: 'desafiante', hurt: 'danado', 'dañado': 'danado', defeated: 'vencido' }[mood] ?? mood;
   if (!BOSS_MOODS.includes(mood)) mood = 'desafiante';
+  if (withTiles(pack)) return tileBossEl(pack, { size, mood, animated, title });      // el Mosaico no tiene el cuerpo de los demás
+  if (withSeat(pack)) return seatBossEl(pack, { size, mood, animated, title });      // la Butaca no tiene el cuerpo de los demás
   const rnd = rng(`boss:${pack.id ?? 'x'}`);
   const d = defs();
   const s = root('0 0 200 200', { size, title, cls: 'tga-boss' });
@@ -593,12 +610,14 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const o = (w = 3) => stroke(I, w);
   const ko = mood === 'vencido', hurt = mood === 'danado';
   const flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
-  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), custom = flags || compass || clock || box || flask || marvel, cyclops = !custom && rnd() < 0.22, tail = !custom && rnd() > 0.5;
-  const shape = flask ? FLASK_BODY : marvel ? TOWER_BODY : BODY[style], clip = d.clip(P(shape));
-  const bodyTop = flask ? 40 : marvel ? 60 : { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
+  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), custom = withHero(pack) || flags || compass || clock || box || flask || marvel || magic, cyclops = !custom && rnd() < 0.22, tail = !custom && rnd() > 0.5;
+  const shape = flask ? FLASK_BODY : marvel ? TOWER_BODY : magic ? MAGIC_BODY : BODY[style], clip = d.clip(P(shape));
+  const bodyTop = flask ? 40 : marvel ? 60 : magic ? (ko ? 56 : hurt ? 53 : 52) : { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
+
+  const hero = withHero(pack) ? heroBoss({ c0, c1, c2: pop, mood, animated, edge: I }) : null;
 
   // ── detrás del cuerpo: cola, cuernos, pinchos ──
-  const back = [];
+  const back = [], mago = magic ? magicBoss({ c0, c2, mood, animated }) : null;
   if (tail) back.push(P('M150 150Q178 152 180 128Q181 122 186 127Q192 160 152 166Z', G0, o()));
   const hornL = [
     null,
@@ -620,9 +639,12 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * (ko ? 52 : 44)} ${ko ? 78 : hurt ? 70 : 63})` }, clayEar(17, G0, mix(c0, c1, 0.62), I, 3))));
   } else if (flask) {       // la espuma que rebosa por el cuello: mucha, poca o ninguna
     back.push(ko ? null : g({ class: animated ? 'tga-beat' : null, fill: tint(c2, 0.72), ...o(2.8) }, (hurt ? [[75, 45, 8], [126, 44, 7]] : [[66, 48, 9], [134, 48, 9], [73, 36, 11], [127, 36, 11], [86, 27, 8], [114, 27, 8]]).map(([x, y, r]) => C(x, y, r))));
+  } else if (magic) {       // la capa, las mangas y la varita
+    back.push(mago.back);
   } else if (marvel) {      // torrecillas con tejado de punta: tiesas, torcidas o sin tejado
     back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * 40} ${ko ? 70 : 64}) rotate(${sg * (ko ? 40 : hurt ? 24 : 7)})` }, turret(mix(c0, c1, 0.18), pop, I, { bare: ko && sg > 0 }))));
-  } else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
+  } else if (hero) back.push(hero.back);
+  else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
   if (style === 'crystals') back.push([[-28, 70, 76], [0, 100, 50], [26, 130, 74], [-52, 52, 104], [50, 148, 102]].map(([rot, x, y], i) => g({ transform: `translate(${x} ${y}) rotate(${rot})` }, [
     P('M-9 6L-7-18L0-30L7-18L9 6Z', i % 2 ? tint(c0, 0.3) : pop, o(2.6)), P('M0-30L7-18L9 6H0Z', shade(i % 2 ? c0 : pop, 0.25), { opacity: 0.55 }), P('M-4-16V-4', null, stroke('#FFFFFF', 2, { opacity: 0.8 })),
   ])));
@@ -672,6 +694,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   else if (style === 'ice') belly.push(P('M30 60H170V84Q160 96 150 84Q140 98 128 84Q118 96 108 84Q98 98 88 84Q78 96 68 84Q58 98 48 84Q38 94 30 84Z', '#FFFFFF', { opacity: 0.85 }), g({ fill: '#FFFFFF', opacity: 0.8 }, [spark(60, 136, 5, false), spark(144, 150, 4, false)]));
   else if (style === 'crystals') belly.push(g({ opacity: 0.5 }, [P('M100 46L142 70L100 96Z', tint(c0, 0.5)), P('M100 46L58 70L100 96Z', mix(c0, c1, 0.35)), P('M42 108L58 70L100 96L70 150Z', tint(c0, 0.25)), P('M158 108L142 70L100 96L130 150Z', mix(c0, c1, 0.6)), P('M70 150L100 96L130 150L100 172Z', mix(c0, c1, 0.3))]));
   else belly.push(g({ fill: c1, opacity: 0.35 }, [P('M30 96Q100 84 170 96V106Q100 94 30 106Z', false)]));
+  if (magic) belly.splice(0, belly.length, E(100, 142, 34, 26, bc, { opacity: 0.75 }));
   if (clock) {      // la esfera ocupa toda la barriga, y la cara va dentro
     const at = (i, long) => polar(100, 113, long, i * 30 - 90);
     belly.length = 0;
@@ -690,6 +713,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
       P('M80 176V155A20 20 0 0 1 120 155V176', null, o(3.4)));
   } else if (box) belly.splice(0, belly.length, P(blobD(rnd, 66, 84, 16, 7) + blobD(rnd, 146, 104, 10, 12), shade(c0, 0.16), { opacity: 0.45 }), clayBand(37, 163, 140, 22, 18, { band: c1, line: tint(c0, 0.8), dot: pop }));
   else belly.push(E(100, 142, 34, 26, bc, { opacity: style === 'crystals' ? 0.5 : 0.75 }));
+
+  if (hero) belly.splice(0, belly.length, hero.belly);
 
   // ── cara ──
   const ey = clock ? 97 : marvel ? 94 : 104, ex = cyclops ? 0 : 23, er = cyclops ? 15 : 11.5;
@@ -716,11 +741,12 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   }
   const faceG = g(null, [
     flask ? g(goggles, P(GOGGLES, '#D8FBFF', { opacity: 0.6 })) : g({ fill: '#FF7FA5', opacity: 0.55, transform: marvel ? 'translate(0 -9)' : null }, [E(62, 122, 10, 6.4), E(138, 122, 10, 6.4)]),
-    g({ class: animated && !ko ? 'tga-blink' : null }, eyes),
+    hero?.mask, g({ class: animated && !ko ? 'tga-blink' : null }, eyes),
     flask ? g(goggles, [ko ? null : [stroke(I, 11), stroke('#FF9F1C', 6)].map((w) => P('M53 101L38 97.500M147 101L162 97.500', null, w)), P(GOGGLES, null, stroke(I, 9)), P(GOGGLES, null, stroke('#FF9F1C', 4.6)), P('M62 100L67 94M66 106L75 95M112 100L117 94', null, stroke('#FFFFFF', 2.6, { opacity: 0.9 }))]) : null,
-    (clock || flask || marvel) && brow ? g({ transform: `translate(0 -${clock ? 7 : 9})` }, brow) : brow, mouth,
+    (clock || flask || marvel || hero) && brow ? g({ transform: `translate(0 -${clock ? 7 : hero ? 18 : 9})` }, brow) : brow, mouth,
     // el bigote son las dos agujas: hacia arriba si está contento y colgando (a las ocho y veinte) si le va mal
     clock ? g({ transform: 'translate(100 117)' }, [clockHand(27, 5, c1, I), clockHand(37, 4.2, '#FF5A4F', I)].map((n, i) => g({ transform: `rotate(${(i ? 1 : -1) * (ko ? 122 : hurt ? 108 : 82)})` }, n)).concat(C(0, 0, 5, pop, stroke(I, 2.2)))) : null,
+    hero?.front,
   ]);
 
   // ── corona y efectos de estado ──
@@ -731,27 +757,30 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   ]);
   const fx = [];
   if (ko) {
+    if (hero) fx.push(hero.fx);
     if (compass) fx.push(g({ transform: 'translate(68 180) rotate(-8)' }, chart(50, 20)), g({ transform: 'translate(114 176) rotate(20) scale(.8)' }, buckle()));
     if (clock) fx.push(g({ transform: 'translate(70 181) rotate(84)' }, hourglass(44, { left: 0 })));
     if (box) fx.push([[60, 182, 9], [77, 185, 8], [118, 184, 9.5], [137, 181, 7.5]].map(([x, y, r]) => g({ transform: `translate(${x} ${y}) rotate(${x}) scale(1 .82)` }, starCoin(r))));
     if (flask) fx.push(E(82, 185, 32, 6.4, '#FF9F1C', o(2.4)), E(72, 183.600, 9, 1.8, '#FFFFFF', { opacity: 0.6 }), g({ transform: 'translate(92 180) rotate(-82)' }, testTube(d, 46, c2, I, { full: 0 })));
     if (marvel) fx.push(g({ transform: 'translate(62 182) rotate(-98) scale(.92)' }, bigKey(52, COIN, ink(COIN, 0.42))), g({ transform: 'translate(140 188) rotate(-72) scale(.8)' }, roofCone(pop, I)));
+    if (magic) fx.push(mago.floor);
     if (flags) fx.push(bunting((t) => [44 + 98 * t, 164 + 46 * t * (1 - t) + 10 * t], 7, 14, flagCols, { edge: c1 }));
-    fx.push(crown('translate(160 174) rotate(24) scale(0.9)'));
+    fx.push(crown(magic ? 'translate(74 182) rotate(-10) scale(0.8)' : 'translate(160 174) rotate(24) scale(0.9)'));
     fx.push(g({ transform: 'translate(29 150) rotate(-15)' }, [P('M0 0V-64', null, stroke('#6B4423', 6.5)), P('M0 0V-64', null, stroke('#C08A4E', 3)), P('M1-63Q10-70 18-63T34-61V-41Q26-45 18-41T1-41Z', '#FFFFFF', stroke('#8E9BD8', 2.6)), P('M6-56Q12-60 17-56', null, stroke('#DCE4FF', 2))]));
     fx.push(g({ transform: `translate(100 ${bodyTop - 12})` }, [g({ class: animated ? 'tga-halo' : null }, [E(0, 0, 36, 9, null, { stroke: '#FFFFFF', 'stroke-width': 1.6, 'stroke-dasharray': '2 6', opacity: 0.5 }), P(starD(-34, 0, 8, 4), '#FFD166', stroke('#8A5A00', 1.8)), P(starD(30, -5, 6, 3), '#FFFFFF', stroke('#9AA6D6', 1.6)), P(starD(8, 8, 7, 3.5), '#FF9ECD', stroke('#A03A6E', 1.6))])]));
   } else {
+    if (magic) fx.push(mago.hat);
     fx.push(crown(`translate(${hurt ? 112 : 100} ${bodyTop - (style === 'lava' || style === 'ice' ? 2 : 4)}) rotate(${hurt ? 16 : -6})`));
     if (hurt) {
       fx.push(g({ transform: 'translate(132 84) rotate(-24)' }, [R(-14, -6, 28, 12, 6, '#FFD9B8', stroke('#B9805A', 2)), R(-5, -6, 10, 12, 0, '#FFF1E0'), g({ fill: '#B9805A' }, [C(-9.5, 0, 1.1), C(9.5, 0, 1.1)])]));
       fx.push(P('M36 76c-7 9-9 14-5 18s11 0 9-7Z', '#9BE3FF', stroke('#3A8CC4', 2.2)));
-      fx.push(g({ fill: '#FFFFFF', transform: custom ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
-    } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), custom ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
+      fx.push(g({ fill: '#FFFFFF', transform: magic ? 'translate(-128 -8)' : custom ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
+    } else if (!magic) fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), custom ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
   }
 
   const whole = g({ class: animated ? (ko ? null : 'tga-float') : null, transform: ko ? 'rotate(-7 100 172) translate(0 4)' : null }, [
     back,
-    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : ownGlass ? [ownGlass, fist] : ownCoin ? [ownCoin, fist] : ownTube ? [ownTube, fist] : ownKey ? [ownKey, fist] : null, feet,
+    magic ? null : [limb(armL), limb(armR)], ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : ownGlass ? [ownGlass, fist] : ownCoin ? [ownCoin, fist] : ownTube ? [ownTube, fist] : ownKey ? [ownKey, fist] : hero?.own ? [hero.own, fist] : null, feet,
     P(shape, flask ? d.lin([[0, '#FFFFFF'], [1, tint(c0, 0.72)]]) : G0, o(3.4)),
     g({ 'clip-path': clip }, [belly, compass ? graticule(100, 113, 62, '#FFFFFF', 2, 0.3) : null, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(shape, null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
     P(shape, null, o(3.4)),
@@ -764,7 +793,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     compass && !ko ? [g({ 'clip-path': clip }, [P('M34 150Q100 172 166 150', null, stroke(ink('#8A5A2B', 0.4), 13)), P('M34 150Q100 172 166 150', null, stroke('#B9773B', 8.5))]), g({ transform: 'translate(100 158)' }, buckle())] : null,
     // la ranura de la hucha, en la frente
     box ? g({ transform: 'translate(100 71)' }, coinSlot(38).back) : null,
-    faceG,
+    faceG, magic ? mago.cards : null,
   ]);
   s.appendChild(g(null, [E(100, 184, 58, 7, '#0B1030', { opacity: 0.25 }), ko ? g(null, [whole]) : whole, fx]));
   return s;

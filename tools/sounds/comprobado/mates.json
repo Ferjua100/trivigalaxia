@@ -123,5 +123,10 @@
   "f": "5b59560b71162ceba395.mp3",
   "estado": "bien",
   "nota": "se entiende «unas zapatillas cuesta 80 euros y tienen un descuento del 25%»"
+ },
+ "voz-es:hec-piensa-un-numero": {
+  "f": "b0c5de3d069bdd0eb7ba.mp3",
+  "estado": "bien",
+  "nota": "se entiende «piensa un número suma le says quítale 2 y ahora quítale el número que habías pensado»"
  }
 }

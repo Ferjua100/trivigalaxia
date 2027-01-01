@@ -1,5 +1,5 @@
 {
-  "version": "20",
+  "version": "21",
   "exports": {
     "/js/app.js": [],
     "/js/art/avatars.js": ["AVATAR_EXTRAS","AVATAR_SPECIES","FRAME_STYLES","avatarEl","avatarWithFrame","frameEl"],
@@ -101,6 +101,10 @@
     "/js/art/marcos-ilustrados.js": ["GIANT_FRAMES_2"],
     "/js/art/marcos-torneo.js": ["TOURNAMENT_FRAMES","TOURNAMENT_FRAME_STYLES"],
     "/js/art/mascot.js": ["LUMI_MOODS","createMascot","lumiEl"],
+    "/js/art/planeta-cine.js": ["seatBossEl","seatPlanet","withSeat"],
+    "/js/art/planeta-magia.js": ["MAGIC_BODY","magicBoss","magicPlanet","magicTexture","withHat"],
+    "/js/art/planeta-pixel.js": ["tileBossEl","tilePlanet","withTiles"],
+    "/js/art/planeta-super.js": ["heroBoss","heroPlanet","withHero"],
     "/js/art/planets.js": ["BOSS_MOODS","PLANET_STYLES","bossEl","planetEl"],
     "/js/art/ranks.js": ["RANK_EMBLEMS","prizeEl","rankEl"],
     "/js/art/scenes.js": ["EMPTY_KINDS","badgeEl","chestEl","emptyStateEl","medalEl","podiumEl","rocketEl","trophyEl","ufoEl","wheelEl"],

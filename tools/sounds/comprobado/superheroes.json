@@ -1,0 +1,72 @@
+{
+ "voz-es:sup-ocho-patas": {
+  "f": "cd47895f2bc20cdd1f95.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo 8 patas y tejo mi casa con un ilofinísimo.»"
+ },
+ "voz-es:sup-mi-disfraz": {
+  "f": "ff2bc3141ce32ca040b9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «llevo capa y botas pero no llevo antifas»"
+ },
+ "voz-es:sup-periodico": {
+  "f": "17eceaed092ea31c893c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Trabajo en un periódico y llevo gafas, pero nací en otro planeta y se volar.»"
+ },
+ "voz-es:sup-tres-heroes": {
+  "f": "a7026b1e2831454f363a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El primero corre más que nadie, el segundo respira debajo del agua, el tercero trepa por las paredes.»"
+ },
+ "voz-es:sup-laboratorio": {
+  "f": "1df7017c1222c53e0208.mp3",
+  "estado": "bien",
+  "nota": "se entiende «De día analizo pruebas para la policía, con el traje puesto nadie me alcanza.»"
+ },
+ "voz-es:sup-cirujano": {
+  "f": "d60dccde6875b21e99d8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Fui cirujano, ahora hago magia y mi capa vuela sola.»"
+ },
+ "voz-es:sup-hormiga": {
+  "f": "92122e1852848d7319b4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy muy pequeña pero tengo muchísima fuerza, tengo seis patas, dos antenas y vuelo.»"
+ },
+ "grabacion:sup-tres-ruidos": {
+  "f": "599f53a5bd237c1d3023.mp3",
+  "estado": "bien",
+  "nota": "se oye Knock 0.97, Door 0.47, Sound effect 0.21 | Sneeze 1.00, Throat clearing 0.58, Cough 0.15 | Animal 0.65, Dog 0.64, Bark 0.55"
+ },
+ "voz-es:sup-avispa": {
+  "f": "a2c79d5e4cd20274b97c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Me hago diminuta, me salen a las y vuelo, cuando no hay villanos de señor ropa.»"
+ },
+ "voz-es:sup-escarabajo": {
+  "f": "9a92c6ada7234446aadc.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Me llamo Jaime, llevo en la espalda un escarabajo de otro planeta y él me da el traje.»"
+ },
+ "voz-es:sup-oficio": {
+  "f": "a206b371862bdcff44da.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Leo la historia que ha escrito mi compañero y la convierto en vignetas con mi lápiz.»"
+ },
+ "voz-es:sup-collar-animales": {
+  "f": "d5d5659dc6541c59ed25.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Mi collar mágico me presta la fuerza de un elefante o la velocidad de un guepardo.»"
+ },
+ "voz-es:sup-dos-mundos": {
+  "f": "d997388790701b203061.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Mi madre era princesa bajo el mar, mi padre capitán de barco, yo vuelo con unas a las pequeñas.»"
+ },
+ "voz-es:sup-cantante": {
+  "f": "7016a7f5a36d17ef5bf7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy cantante, cuanta más música oigo más luces de colores salen de mí.»"
+ }
+}

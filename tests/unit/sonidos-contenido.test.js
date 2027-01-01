@@ -28,7 +28,7 @@ test('cada referencia tiene su fichero, y cada fichero es un MP3 corto, ligero y
     assert.equal(datos[3] >> 6, 3, `${f} no es mono`);
     for (const marca of ['ID3', 'TAG', 'APETAG', 'Xing', 'Info']) assert.equal(datos.subarray(0, 512).includes(marca) || datos.subarray(-512).includes(marca), false, `${f} lleva ${marca}`);
   }
-  assert.ok(total <= 15 * 1024 * 1024, `pesan ${total} en total`);
+  assert.ok(total <= 18 * 1024 * 1024, `pesan ${total} en total`);
 });
 
 test('la misma referencia no suena distinto en dos planetas', () => {

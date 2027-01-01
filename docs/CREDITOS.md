@@ -113,7 +113,6 @@ licencia que la original. La tabla la escribe `tools/images/build.mjs` con las f
 | [Gaviota patiamarilla](<https://www.inaturalist.org/observations/262115563>) | 470971329 | Diego González Dopico | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gineta](<https://www.inaturalist.org/observations/303427925>) | 546896500 | Demian Hiß | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Golondrina común](<https://www.inaturalist.org/observations/129598971>) | 220264715 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |
-| [Gorila occidental](<https://www.inaturalist.org/observations/211548481>) | 373986558 | Tony King | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gorrión común](<https://www.inaturalist.org/observations/83153529>) | 136543105 | Esteban Poveda | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Gorrión común](<https://www.inaturalist.org/observations/272262668>) | 489800166 | Donsky | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
 | [Grulla coronada cuelligrís](<https://www.inaturalist.org/observations/327508432>) | 593353499 | un usuario de iNaturalist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Recortada y reducida |

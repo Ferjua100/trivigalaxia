@@ -1,0 +1,82 @@
+{
+ "voz-es:pix-gorra-roja": {
+  "f": "f13c47d01a7d66fd714f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Llevo gora roja, bigote y guantes blancos y salto muy alto.»"
+ },
+ "voz-es:pix-ultima-vuelta": {
+  "f": "72ada00f753313dbbf3b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Uy un plátano en la pista, me han tirado un caparrazón venga que es la última vuelta.»"
+ },
+ "ritmo:pix-acelera": {
+  "f": "0f32a5313caea85394cf.mp3",
+  "estado": "bien",
+  "nota": "16 golpes, a su tiempo"
+ },
+ "voz-es:pix-pico-y-antorcha": {
+  "f": "27e28c3a04309aedfc4f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ya he cortado madera y me he hecho un pico, hay que se hace de noche y viene un zombie.»"
+ },
+ "voz-es:pix-mejillas": {
+  "f": "b2c36740582de95566d3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy amarillo y tengo las mejillas rojas cuando me enfados suelto rayos.»"
+ },
+ "voz-es:pix-tres-juegos": {
+  "f": "a7f9100f320b61fe7831.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En el primero encajas piezas que caen, en el segundo copias los pasos de baile, en el tercero eres una bola y te comes los puntos.»"
+ },
+ "voz-es:pix-antes-de-cenar": {
+  "f": "feee89e3c31625e40f2c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Apago la consola pero antes guardo la partida y antes de guardar termino el nivel.»"
+ },
+ "voz-es:pix-miedo-a-los-gatos": {
+  "f": "16b66bcb2b1c1ce78179.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy verde y no tengo brazos, ando sin hacer ruido y me dan miedo los gatos.»"
+ },
+ "voz-en:pix-blue-and-fast": {
+  "f": "f12abd72f3c386d23ab1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I am blue and I run very fast. I love golden rings.»"
+ },
+ "voz-es:pix-cuatro-cuadros": {
+  "f": "f2ad8353997c33b2f280.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Caigo despacio desde arriba, tengo cuatro cuadros, mejiras, me colocas y si llenas la fila desaparezco.»"
+ },
+ "musica:pix-bucle-5": {
+  "f": "b5a82a959f30214857c1.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "voz-es:pix-gorro-verde": {
+  "f": "9497b575925af9f41d53.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Llevo un gorro verde, un escudo y una espada. Mucha gente se cree que el juego se llama como yo.»"
+ },
+ "voz-es:pix-casco-espacio": {
+  "f": "5fd32057559b100c6b02.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En 1986, viajé por el espacio con casco y armadura. Muchos descubrieron al final del juego que yo era una mujer.»"
+ },
+ "musica:pix-simon-fallo": {
+  "f": "1e075f35667aba61cf0a.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "voz-es:pix-cuatro-pilas": {
+  "f": "c5901968bb7807a5b1e2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nací en 1989. Me llevaban en la mano, gastaba cuatro pilas y mi pantalla no tenía colores.»"
+ },
+ "voz-es:pix-robot-azul": {
+  "f": "0ece36f471a0de95616f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un robot azul cada vez que venza un jefe me quedo con su arma»"
+ }
+}

@@ -341,7 +341,7 @@ def main():
     for ref, e in errores.items():
         print(f'MAL {ref}: {e}')
     peso = sum(f.stat().st_size for f in c.SALIDA.glob('*.mp3'))
-    print(f'{len(recetas) - len(errores)} de {len(recetas)} construidos; en total hay {peso / 1048576:.1f} MB (máximo 15)')
+    print(f'{len(recetas) - len(errores)} de {len(recetas)} construidos; en total hay {peso / 1048576:.1f} MB (máximo 18)')
     return 1 if errores else 0
 
 

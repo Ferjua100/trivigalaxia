@@ -629,7 +629,7 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'20'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; y el nombre MultiGalaxia, `'20'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'21'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; el nombre MultiGalaxia, el mapa de juegos y Torres, `'20'`; y las fotos de animales y los planetas Súper, Hechizo, Palomitas y Píxel, `'21'`) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=20`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
@@ -1320,7 +1320,7 @@ await ctx.session.refresh();
 | `StatTile({ icon, value, label, tone: 'accent'\|'ok'\|'info'\|'xp'\|'bad' })` | casilla de dato (perfil, resultados, estadísticas). `setValue(v)` |
 
 ```js
-ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 28', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 28, href: '#/aventura' })
+ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 32', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 32, href: '#/aventura' })
 MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 80 },
   onClaim: async (row, btn) => { const r = await ctx.api.post(`/missions/${id}/claim`); await ctx.chrome.topbar.coins.collect(btn, r.rewards.coins); await ctx.session.refresh(); } })
 ```

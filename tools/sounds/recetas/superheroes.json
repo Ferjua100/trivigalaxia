@@ -1,0 +1,16 @@
+{
+ "voz-es:sup-ocho-patas": {"tipo": "voz", "voz": "dora", "texto": "Tengo ocho patas y tejo mi casa con un hilo finísimo."},
+ "voz-es:sup-mi-disfraz": {"tipo": "voz", "voz": "dora", "texto": "Llevo capa y botas. Pero no llevo antifaz."},
+ "voz-es:sup-periodico": {"tipo": "voz", "voz": "alex", "texto": "Trabajo en un periódico y llevo gafas. Pero nací en otro planeta y sé volar."},
+ "voz-es:sup-tres-heroes": {"tipo": "voz", "voz": "dora", "texto": "El primero corre más que nadie. El segundo respira debajo del agua. El tercero trepa por las paredes."},
+ "voz-es:sup-laboratorio": {"tipo": "voz", "voz": "alex", "texto": "De día analizo pruebas para la policía. Con el traje puesto, nadie me alcanza."},
+ "voz-es:sup-cirujano": {"tipo": "voz", "voz": "alex", "texto": "Fui cirujano. Ahora hago magia y mi capa vuela sola."},
+ "voz-es:sup-hormiga": {"tipo": "voz", "voz": "dora", "texto": "Soy muy pequeña, pero tengo muchísima fuerza. Tengo seis patas, dos antenas y vuelo."},
+ "grabacion:sup-tres-ruidos": {"tipo": "grabacion", "origen": ["llamar-puerta", "estornudo", "perro-corto"], "pausa": 0.9},
+ "voz-es:sup-avispa": {"tipo": "voz", "voz": "dora", "texto": "Me hago diminuta, me salen alas y vuelo. Cuando no hay villanos, diseño ropa."},
+ "voz-es:sup-escarabajo": {"tipo": "voz", "voz": "alex", "texto": "Me llamo Jaime. Llevo en la espalda un escarabajo de otro planeta, y él me da el traje."},
+ "voz-es:sup-oficio": {"tipo": "voz", "voz": "dora", "texto": "Leo la historia que ha escrito mi compañero y la convierto en viñetas con mi lápiz."},
+ "voz-es:sup-collar-animales": {"tipo": "voz", "voz": "dora", "texto": "Mi collar mágico me presta la fuerza de un elefante, o la velocidad de un guepardo."},
+ "voz-es:sup-dos-mundos": {"tipo": "voz", "voz": "alex", "texto": "Mi madre era princesa bajo el mar. Mi padre, capitán de barco. Yo vuelo con unas alas pequeñas."},
+ "voz-es:sup-cantante": {"tipo": "voz", "voz": "dora", "texto": "Soy cantante. Cuanta más música oigo, más luces de colores salen de mí."}
+}

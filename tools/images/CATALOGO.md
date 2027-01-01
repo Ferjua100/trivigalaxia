@@ -132,6 +132,54 @@ Formas: dorica, jonica, corintia, salomonica. Se distinguen por lo de arriba: li
 
 `piramide-alimentos:entero` Pirámide de los alimentos · `piramide-alimentos:dulces` dulces y bollería · `piramide-alimentos:carne-lacteos` lácteos, carne, pescado, huevos y legumbres · `piramide-alimentos:frutas-verduras` frutas y verduras · `piramide-alimentos:cereales` cereales, pan, pasta, arroz y patatas
 
+## cosa-cine
+
+Animales, árboles, casas y decorados para hablar de películas (Planeta Palomitas). `cosa-cine:pez-payaso` (pez naranja con tres rayas blancas); `cosa-cine:pez-espada` (pez azul alargado con el morro como una espada); `cosa-cine:pez-ballesta` (pez redondo azul oscuro con lunares blancos); `cosa-cine:caballito` (caballito de mar); `cosa-cine:dalmata` (perro blanco con manchas negras); `cosa-cine:salchicha` (perro marrón muy largo de patas cortas); `cosa-cine:lanudo` (perro blanco con rizos como bolas); `cosa-cine:pastor` (perro marrón y negro de orejas de punta); `cosa-cine:pantera` (felino negro de ojos verdes); `cosa-cine:dientes-de-sable` (felino marrón con dos colmillos larguísimos); `cosa-cine:ornitorrinco` (animal marrón con pico de pato, cola plana y patas con membrana); `cosa-cine:baobab` (árbol de tronco gordísimo con pocas ramas arriba); `cosa-cine:arbol-abeto` (árbol con forma de triángulo y nieve); `cosa-cine:arbol-palmera` (palmera con cocos en la arena); `cosa-cine:arbol-manzano` (árbol redondo con manzanas rojas); `cosa-cine:baston` (un bastón que acaba en cuatro patas con una pelota de tenis en cada una); `cosa-cine:calao` (ave de África con pico muy grande y curvado, naranja); `cosa-cine:mandril` (mono grande con la nariz roja y las mejillas azules); `cosa-cine:lemur` (lémur gris con la cola larga de anillas blancas y negras); `cosa-cine:fosa` (mamífero marrón, alargado, con cara de gato y cola muy larga); `cosa-cine:camaleon` (camaleón verde con la cola enroscada); `cosa-cine:tortuga` (tortuga de tierra); `cosa-cine:grulla` (ave blanca de patas y cuello muy largos); `cosa-cine:mantis` (mantis: insecto verde con las patas delanteras dobladas); `cosa-cine:rosa-petalos` (una rosa a la que se le caen los pétalos); `cosa-cine:avestruz` (ave muy alta de cuello largo y plumas negras); `cosa-cine:idolo-moro` (pez plano con rayas blancas, amarillas y negras y una aleta larguísima); `cosa-cine:cisne` (cisne blanco); `cosa-cine:monal` (faisán del Himalaya: cabeza verde con copete, cuello cobrizo, espalda morada y azul y cola canela); `cosa-cine:plaza-sevilla` (un edificio de ladrillo en forma de media luna, con arcos, una torre en cada punta, un canal y un puente); `cosa-cine:casa-miedo` (una casa de noche, con rayos, una luz verde y ventanas torcidas); `cosa-cine:casa-sol` (la misma casa a pleno sol, con flores); `cosa-cine:casa-fiesta` (la misma casa con banderines y luces de colores); `cosa-cine:casa-nieve` (la misma casa nevada, con luz cálida en las ventanas); `cosa-cine:decorado-oeste` (un pueblo de madera con cactus y una rueda de carro); `cosa-cine:decorado-espacio` (el interior de una nave con botones y una ventana con planetas); `cosa-cine:decorado-castillo` (una sala de piedra con antorchas, un trono y una armadura); `cosa-cine:decorado-submarino` (el interior de un submarino, con tuberías, periscopio y una ventana redonda con peces); `cosa-cine:escena-despedida` (una niña llora y dice adiós a un tren que se va bajo la lluvia); `cosa-cine:escena-persecucion` (dos coches corren uno detrás del otro); `cosa-cine:escena-fiesta` (gente que baila con globos y confeti); `cosa-cine:escena-payaso` (un payaso resbala con una cáscara de plátano).
+
+42 en la lista:
+
+`cosa-cine:pez-payaso` Pez naranja con tres rayas blancas · `cosa-cine:pez-espada` Pez azul alargado con el morro como una espada · `cosa-cine:pez-ballesta` Pez redondo azul oscuro con lunares blancos · `cosa-cine:caballito` Caballito de mar · `cosa-cine:dalmata` Perro blanco con manchas negras · `cosa-cine:salchicha` Perro marrón muy largo de patas cortas · `cosa-cine:lanudo` Perro blanco con rizos como bolas · `cosa-cine:pastor` Perro marrón y negro de orejas de punta · `cosa-cine:pantera` Felino negro de ojos verdes · `cosa-cine:dientes-de-sable` Felino marrón con dos colmillos larguísimos · `cosa-cine:ornitorrinco` Animal marrón con pico de pato, cola plana y patas con membrana · `cosa-cine:baobab` Árbol de tronco gordísimo con pocas ramas arriba · `cosa-cine:arbol-abeto` Árbol con forma de triángulo y nieve · `cosa-cine:arbol-palmera` Palmera con cocos en la arena · `cosa-cine:arbol-manzano` Árbol redondo con manzanas rojas · `cosa-cine:baston` Un bastón que acaba en cuatro patas con una pelota de tenis en cada una · `cosa-cine:calao` Ave de África con pico muy grande y curvado, naranja · `cosa-cine:mandril` Mono grande con la nariz roja y las mejillas azules · `cosa-cine:lemur` Lémur gris con la cola larga de anillas blancas y negras · `cosa-cine:fosa` Mamífero marrón, alargado, con cara de gato y cola muy larga · `cosa-cine:camaleon` Camaleón verde con la cola enroscada · `cosa-cine:tortuga` Tortuga de tierra · `cosa-cine:grulla` Ave blanca de patas y cuello muy largos · `cosa-cine:mantis` Mantis: insecto verde con las patas delanteras dobladas · `cosa-cine:rosa-petalos` Una rosa a la que se le caen los pétalos · `cosa-cine:avestruz` Ave muy alta de cuello largo y plumas negras · `cosa-cine:idolo-moro` Pez plano con rayas blancas, amarillas y negras y una aleta larguísima · `cosa-cine:cisne` Cisne blanco · `cosa-cine:monal` Faisán del Himalaya: cabeza verde con copete, cuello cobrizo, espalda morada y azul y cola canela · `cosa-cine:plaza-sevilla` Un edificio de ladrillo en forma de media luna, con arcos, una torre en cada punta, un canal y un puente · `cosa-cine:casa-miedo` Una casa de noche, con rayos, una luz verde y ventanas torcidas · `cosa-cine:casa-sol` La misma casa a pleno sol, con flores · `cosa-cine:casa-fiesta` La misma casa con banderines y luces de colores · `cosa-cine:casa-nieve` La misma casa nevada, con luz cálida en las ventanas · `cosa-cine:decorado-oeste` Un pueblo de madera con cactus y una rueda de carro · `cosa-cine:decorado-espacio` El interior de una nave con botones y una ventana con planetas · `cosa-cine:decorado-castillo` Una sala de piedra con antorchas, un trono y una armadura · `cosa-cine:decorado-submarino` El interior de un submarino, con tuberías, periscopio y una ventana redonda con peces · `cosa-cine:escena-despedida` Una niña llora y dice adiós a un tren que se va bajo la lluvia · `cosa-cine:escena-persecucion` Dos coches corren uno detrás del otro · `cosa-cine:escena-fiesta` Gente que baila con globos y confeti · `cosa-cine:escena-payaso` Un payaso resbala con una cáscara de plátano
+
+## plano-cine
+
+Lo que ve la cámara, o dónde está puesta (Planeta Palomitas). `plano-cine:general` (una calle entera, con una niña muy pequeña); `plano-cine:entero` (una niña de la cabeza a los pies); `plano-cine:primer` (la cara de una niña, muy cerca); `plano-cine:zapatos` (solo unos pies en un charco); `plano-cine:entero-nota` (una niña de pie con un papel en la mano); `plano-cine:primer-sorpresa` (la cara de una niña sorprendida); `plano-cine:nota` (una mano con un papel que tiene un dibujo); `plano-cine:medio` (una niña de la cintura para arriba); `plano-cine:picado` (un niño visto desde lo alto, pequeño y con la sombra al lado); `plano-cine:techo` (una mesa redonda vista desde el techo, con una pizza en medio); `plano-cine:rueda` (un trozo de algo redondo con radios y dibujos en el borde); `plano-cine:contraplano` (la cara de una niña que habla y, delante, la espalda de un niño); `plano-cine:torcido` (una niña en un pasillo; toda la imagen está inclinada); `plano-cine:aire` (un velero a la izquierda que va hacia la derecha, con mucho mar delante); `plano-cine:contraluz` (una niña y un perro negros del todo, con el cielo naranja detrás); `plano-cine:linea` (dos personas vistas desde arriba, una raya de lado a lado y tres cámaras: A y B a un lado, C al otro); `plano-cine:fondo-borroso` (una niña nítida delante de una calle borrosa); `plano-cine:iris` (todo negro, menos un círculo con dos niños que se dan la mano); `plano-cine:gemelos` (el mismo niño dos veces, sentado a los dos lados de una mesa, con una raya en medio); `plano-cine:ojo-de-pez` (una habitación curvada dentro de un círculo y un perro con la nariz enorme); `plano-cine:recorrido` (una habitación desde arriba: una línea roja sale de la puerta, pasa por la mesa y la ventana y termina en el gato); `plano-cine:perspectiva` (una niña parece sostener en la mano a un niño diminuto, en la playa); `plano-cine:fuera-de-campo` (un marco rojo enseña a un hombre que cae de un tejado; debajo, fuera del marco, hay una colchoneta hinchable).
+
+23 en la lista:
+
+`plano-cine:general` Una calle entera, con una niña muy pequeña · `plano-cine:entero` Una niña de la cabeza a los pies · `plano-cine:primer` La cara de una niña, muy cerca · `plano-cine:zapatos` Solo unos pies en un charco · `plano-cine:entero-nota` Una niña de pie con un papel en la mano · `plano-cine:primer-sorpresa` La cara de una niña sorprendida · `plano-cine:nota` Una mano con un papel que tiene un dibujo · `plano-cine:medio` Una niña de la cintura para arriba · `plano-cine:picado` Un niño visto desde lo alto, pequeño y con la sombra al lado · `plano-cine:techo` Una mesa redonda vista desde el techo, con una pizza en medio · `plano-cine:rueda` Un trozo de algo redondo con radios y dibujos en el borde · `plano-cine:contraplano` La cara de una niña que habla y, delante, la espalda de un niño · `plano-cine:torcido` Una niña en un pasillo; toda la imagen está inclinada · `plano-cine:aire` Un velero a la izquierda que va hacia la derecha, con mucho mar delante · `plano-cine:contraluz` Una niña y un perro negros del todo, con el cielo naranja detrás · `plano-cine:linea` Dos personas vistas desde arriba, una raya de lado a lado y tres cámaras: A y B a un lado, C al otro · `plano-cine:fondo-borroso` Una niña nítida delante de una calle borrosa · `plano-cine:iris` Todo negro, menos un círculo con dos niños que se dan la mano · `plano-cine:gemelos` El mismo niño dos veces, sentado a los dos lados de una mesa, con una raya en medio · `plano-cine:ojo-de-pez` Una habitación curvada dentro de un círculo y un perro con la nariz enorme · `plano-cine:recorrido` Una habitación desde arriba: una línea roja sale de la puerta, pasa por la mesa y la ventana y termina en el gato · `plano-cine:perspectiva` Una niña parece sostener en la mano a un niño diminuto, en la playa · `plano-cine:fuera-de-campo` Un marco rojo enseña a un hombre que cae de un tejado; debajo, fuera del marco, hay una colchoneta hinchable
+
+## rodaje
+
+Un rodaje por dentro: aparatos, trucos, oficios y fallos entre dos tomas (Planeta Palomitas). `rodaje:croma-par` (una niña ante una tela verde y, después, en una selva); `rodaje:muneco` (dos fotos del mismo muñeco: en la segunda tiene un brazo levantado); `rodaje:foco` (un foco de rodaje encendido, sobre un trípode); `rodaje:micro-colado` (un niño y una niña hablan; por arriba asoma algo peludo en un palo); `rodaje:pertiguista` (alguien con auriculares sujeta un palo largo con un micrófono); `rodaje:operadora` (una persona mira por una cámara); `rodaje:maquilladora` (una persona pinta la cara a otra con una brocha); `rodaje:modista` (una persona cose un traje en un maniquí); `rodaje:raccord-bufanda` (el mismo niño en dos tomas: en una, con bufanda roja; en la otra, azul); `rodaje:ventilador` (un ventilador enorme con ruedas); `rodaje:luz-roja` (una puerta cerrada con una luz roja encendida encima); `rodaje:croma-amarillo` (una niña con jersey amarillo ante una tela verde); `rodaje:croma-verde` (una niña con jersey verde ante una tela verde); `rodaje:croma-rojo` (una niña con jersey rojo ante una tela verde); `rodaje:croma-blanco` (una niña con jersey blanco ante una tela verde); `rodaje:mano-colada` (cuatro fotos de un muñeco que levanta los brazos; en la tercera se ve una mano); `rodaje:ruidos` (una persona con zapatos en las manos golpea una tabla; en la pantalla, alguien camina); `rodaje:plancha` (una persona sacude una plancha fina de metal que cuelga); `rodaje:grua` (una cámara en la punta de un brazo muy largo, por encima de las casas); `rodaje:nieve-agosto` (en una calle con sol, una persona echa copos desde una escalera; otra lleva abrigo y otra, manga corta y gafas de sol); `rodaje:raccord-reloj` (la misma habitación en dos tomas; el reloj de la pared marca las 4 y las 4 y media); `rodaje:lluvia-regadera` (dentro, una niña ante una ventana mojada; fuera, alguien echa agua con una regadera junto a una cámara); `rodaje:dragon-verde` (un dragón verde de juguete delante de una tela con una interrogación); `rodaje:claqueta-5` (una claqueta: escena 8, toma 5); `rodaje:sombra-pertiga` (dos niños en una habitación; en la pared, sobre ellos, la sombra de un palo con algo peludo); `rodaje:helado` (un cucurucho bajo dos focos; las bolas siguen perfectas); `rodaje:estabilizador` (una persona camina con un chaleco del que sale un brazo que sujeta la cámara); `rodaje:bolitas` (una persona con traje oscuro lleno de bolitas salta; en la pantalla, un dragón salta igual); `rodaje:raccord-bocadillo` (una niña con un bocadillo: en la primera toma está medio comido; en la segunda, entero); `rodaje:coche-pantalla` (un coche parado sobre tacos en un estudio, con una pantalla detrás en la que se ve una carretera); `rodaje:guion` (una página de guion que empieza por EXT. PLAYA. DÍA); `rodaje:bocas` (la cabeza de un muñeco y seis bocas sueltas de formas distintas); `rodaje:maqueta` (un barco de juguete en una bañera; una persona enorme a su lado hace olas con la mano y una cámara graba); `rodaje:bolas-de-luz` (una persona sujeta una bola de espejo y una bola gris en la calle, delante de una cámara); `rodaje:raccord-sombras` (la misma niña en dos tomas: su sombra va a la izquierda y, después, a la derecha); `rodaje:capas` (un dibujo hecho en tres capas: montañas lejos, árboles en medio y arbustos muy cerca); `rodaje:panel` (una niña con el sol a un lado; al otro, alguien sujeta un panel blanco grande); `rodaje:torre` (una torre de cartón con cuatro cámaras alrededor, listas para grabar); `rodaje:pelota-dura` (cinco dibujos de una pelota que bota; en el suelo sigue igual de redonda).
+
+39 en la lista:
+
+`rodaje:croma-par` Una niña ante una tela verde y, después, en una selva · `rodaje:muneco` Dos fotos del mismo muñeco: en la segunda tiene un brazo levantado · `rodaje:foco` Un foco de rodaje encendido, sobre un trípode · `rodaje:micro-colado` Un niño y una niña hablan; por arriba asoma algo peludo en un palo · `rodaje:pertiguista` Alguien con auriculares sujeta un palo largo con un micrófono · `rodaje:operadora` Una persona mira por una cámara · `rodaje:maquilladora` Una persona pinta la cara a otra con una brocha · `rodaje:modista` Una persona cose un traje en un maniquí · `rodaje:raccord-bufanda` El mismo niño en dos tomas: en una, con bufanda roja; en la otra, azul · `rodaje:ventilador` Un ventilador enorme con ruedas · `rodaje:luz-roja` Una puerta cerrada con una luz roja encendida encima · `rodaje:croma-amarillo` Una niña con jersey amarillo ante una tela verde · `rodaje:croma-verde` Una niña con jersey verde ante una tela verde · `rodaje:croma-rojo` Una niña con jersey rojo ante una tela verde · `rodaje:croma-blanco` Una niña con jersey blanco ante una tela verde · `rodaje:mano-colada` Cuatro fotos de un muñeco que levanta los brazos; en la tercera se ve una mano · `rodaje:ruidos` Una persona con zapatos en las manos golpea una tabla; en la pantalla, alguien camina · `rodaje:plancha` Una persona sacude una plancha fina de metal que cuelga · `rodaje:grua` Una cámara en la punta de un brazo muy largo, por encima de las casas · `rodaje:nieve-agosto` En una calle con sol, una persona echa copos desde una escalera; otra lleva abrigo y otra, manga corta y gafas de sol · `rodaje:raccord-reloj` La misma habitación en dos tomas; el reloj de la pared marca las 4 y las 4 y media · `rodaje:lluvia-regadera` Dentro, una niña ante una ventana mojada; fuera, alguien echa agua con una regadera junto a una cámara · `rodaje:dragon-verde` Un dragón verde de juguete delante de una tela con una interrogación · `rodaje:claqueta-5` Una claqueta: escena 8, toma 5 · `rodaje:sombra-pertiga` Dos niños en una habitación; en la pared, sobre ellos, la sombra de un palo con algo peludo · `rodaje:helado` Un cucurucho bajo dos focos; las bolas siguen perfectas · `rodaje:estabilizador` Una persona camina con un chaleco del que sale un brazo que sujeta la cámara · `rodaje:bolitas` Una persona con traje oscuro lleno de bolitas salta; en la pantalla, un dragón salta igual · `rodaje:raccord-bocadillo` Una niña con un bocadillo: en la primera toma está medio comido; en la segunda, entero · `rodaje:coche-pantalla` Un coche parado sobre tacos en un estudio, con una pantalla detrás en la que se ve una carretera · `rodaje:guion` Una página de guion que empieza por EXT. PLAYA. DÍA · `rodaje:bocas` La cabeza de un muñeco y seis bocas sueltas de formas distintas · `rodaje:maqueta` Un barco de juguete en una bañera; una persona enorme a su lado hace olas con la mano y una cámara graba · `rodaje:bolas-de-luz` Una persona sujeta una bola de espejo y una bola gris en la calle, delante de una cámara · `rodaje:raccord-sombras` La misma niña en dos tomas: su sombra va a la izquierda y, después, a la derecha · `rodaje:capas` Un dibujo hecho en tres capas: montañas lejos, árboles en medio y arbustos muy cerca · `rodaje:panel` Una niña con el sol a un lado; al otro, alguien sujeta un panel blanco grande · `rodaje:torre` Una torre de cartón con cuatro cámaras alrededor, listas para grabar · `rodaje:pelota-dura` Cinco dibujos de una pelota que bota; en el suelo sigue igual de redonda
+
+## sala-cine
+
+La sala de cine, el proyector y las formas de enseñar imágenes (Planeta Palomitas). `sala-cine:hueco` (una fila de butacas con un espacio vacío, sin escalones, pintado de azul en el suelo junto al pasillo); `sala-cine:tapa-sombrero` (alguien con un sombrero muy alto, visto por detrás); `sala-cine:tapa-nino` (un niño muy bajito, visto por detrás); `sala-cine:tapa-nadie` (una butaca vacía); `sala-cine:tapa-corto` (una persona con el pelo corto, vista por detrás); `sala-cine:butaca` (una butaca roja de cine, en medio de una fila); `sala-cine:entrada` (una entrada de cine: sala 2, fila 7, butaca 12, hora 17:30); `sala-cine:proyector` (una máquina con dos carretes grandes que lanza un chorro de luz hacia una pantalla); `sala-cine:vestibulo` (la entrada de un cine con cuatro sitios marcados con letras: taquilla, mostrador de palomitas, puerta de la sala y aseos); `sala-cine:rollo` (un rollo de película con un trozo desenrollado en el que se ven muchas fotos pequeñas casi iguales); `sala-cine:publico-risa` (gente en sus butacas que se ríe con la boca abierta); `sala-cine:autocine` (de noche, coches aparcados en fila delante de una pantalla muy grande al aire libre); `sala-cine:gafas-rojo-azul` (unas gafas con un cristal rojo y otro azul); `sala-cine:gafas-oscuras` (unas gafas con los dos cristales negros); `sala-cine:gafas-claras` (unas gafas con los dos cristales transparentes); `sala-cine:gafas-amarillas` (unas gafas con los dos cristales amarillos); `sala-cine:tele-franjas` (una tele casi cuadrada en la que se ve una película con dos franjas negras, arriba y abajo); `sala-cine:letrero` (una pantalla con una niña; debajo, en letras: suena un piano); `sala-cine:linterna-magica` (una caja con una lámpara de aceite dentro y un tubo; el cristal lleva una casa cabeza abajo y en la pared se ve derecha); `sala-cine:cristal-rojo` (un papel blanco con un pez rojo, uno azul, uno verde y uno negro, y al lado un cristal rojo); `sala-cine:altavoces` (una sala desde arriba con la pantalla delante y altavoces: 1 al fondo, 2 a los lados y 3 junto a la pantalla; un avión va del fondo a la pantalla); `sala-cine:pantalla-antigua` (una pantalla casi cuadrada); `sala-cine:pantalla-ancha` (una pantalla muy ancha y baja); `sala-cine:pantalla-movil` (una pantalla alta y estrecha); `sala-cine:pantalla-redonda` (una pantalla redonda); `sala-cine:alfileres` (una tabla blanca llena de alfileres; un foco alumbra de lado y los que sobresalen dan sombra y forman una casa); `sala-cine:arena` (un cristal iluminado por debajo con un pez dibujado en arena; unas zonas son claras y otras, muy oscuras).
+
+27 en la lista:
+
+`sala-cine:hueco` Una fila de butacas con un espacio vacío, sin escalones, pintado de azul en el suelo junto al pasillo · `sala-cine:tapa-sombrero` Alguien con un sombrero muy alto, visto por detrás · `sala-cine:tapa-nino` Un niño muy bajito, visto por detrás · `sala-cine:tapa-nadie` Una butaca vacía · `sala-cine:tapa-corto` Una persona con el pelo corto, vista por detrás · `sala-cine:butaca` Una butaca roja de cine, en medio de una fila · `sala-cine:entrada` Una entrada de cine: sala 2, fila 7, butaca 12, hora 17:30 · `sala-cine:proyector` Una máquina con dos carretes grandes que lanza un chorro de luz hacia una pantalla · `sala-cine:vestibulo` La entrada de un cine con cuatro sitios marcados con letras: taquilla, mostrador de palomitas, puerta de la sala y aseos · `sala-cine:rollo` Un rollo de película con un trozo desenrollado en el que se ven muchas fotos pequeñas casi iguales · `sala-cine:publico-risa` Gente en sus butacas que se ríe con la boca abierta · `sala-cine:autocine` De noche, coches aparcados en fila delante de una pantalla muy grande al aire libre · `sala-cine:gafas-rojo-azul` Unas gafas con un cristal rojo y otro azul · `sala-cine:gafas-oscuras` Unas gafas con los dos cristales negros · `sala-cine:gafas-claras` Unas gafas con los dos cristales transparentes · `sala-cine:gafas-amarillas` Unas gafas con los dos cristales amarillos · `sala-cine:tele-franjas` Una tele casi cuadrada en la que se ve una película con dos franjas negras, arriba y abajo · `sala-cine:letrero` Una pantalla con una niña; debajo, en letras: suena un piano · `sala-cine:linterna-magica` Una caja con una lámpara de aceite dentro y un tubo; el cristal lleva una casa cabeza abajo y en la pared se ve derecha · `sala-cine:cristal-rojo` Un papel blanco con un pez rojo, uno azul, uno verde y uno negro, y al lado un cristal rojo · `sala-cine:altavoces` Una sala desde arriba con la pantalla delante y altavoces: 1 al fondo, 2 a los lados y 3 junto a la pantalla; un avión va del fondo a la pantalla · `sala-cine:pantalla-antigua` Una pantalla casi cuadrada · `sala-cine:pantalla-ancha` Una pantalla muy ancha y baja · `sala-cine:pantalla-movil` Una pantalla alta y estrecha · `sala-cine:pantalla-redonda` Una pantalla redonda · `sala-cine:alfileres` Una tabla blanca llena de alfileres; un foco alumbra de lado y los que sobresalen dan sombra y forman una casa · `sala-cine:arena` Un cristal iluminado por debajo con un pez dibujado en arena; unas zonas son claras y otras, muy oscuras
+
+## tira-cine
+
+Tiras de película y trozos ya montados (Planeta Palomitas). `tira-cine:globo-hueco` (tres globos cada vez más grandes y un hueco antes del último); `tira-cine:pelota-hueco` (una pelota que cae, un hueco y la pelota que sube); `tira-cine:huevo` (un huevo se suelta de una mano, cae y se rompe); `tira-cine:pajaro-ciclo` (cuatro dibujos de un pájaro que mueve las alas, con las letras A, B, C y D); `tira-cine:coches` (dos tiras de cuatro dibujos: el coche A avanza poco y el B, mucho); `tira-cine:lenta` (dos tiras del mismo salto: la A tiene tres dibujos y la B, seis); `tira-cine:cara-perro-susto` (tres fotos: un niño sonríe, un perro enseña los dientes y el niño se asusta); `tira-cine:acercar-hueco` (tres imágenes de una niña cada vez más cerca y un hueco al final); `tira-cine:raya-de-sonido` (un trozo de película: tres dibujos en columna y, a la derecha, una raya con ondas); `tira-cine:agujeros` (un trozo de película con agujeros en los bordes, sobre una rueda con dientes); `tira-cine:montaje-tren` (dos filas de trozos: arriba, las imágenes de una habitación y de un tren; abajo, el sonido del tren empieza antes que su imagen).
+
+11 en la lista:
+
+`tira-cine:globo-hueco` Tres globos cada vez más grandes y un hueco antes del último · `tira-cine:pelota-hueco` Una pelota que cae, un hueco y la pelota que sube · `tira-cine:huevo` Un huevo se suelta de una mano, cae y se rompe · `tira-cine:pajaro-ciclo` Cuatro dibujos de un pájaro que mueve las alas, con las letras A, B, C y D · `tira-cine:coches` Dos tiras de cuatro dibujos: el coche A avanza poco y el B, mucho · `tira-cine:lenta` Dos tiras del mismo salto: la A tiene tres dibujos y la B, seis · `tira-cine:cara-perro-susto` Tres fotos: un niño sonríe, un perro enseña los dientes y el niño se asusta · `tira-cine:acercar-hueco` Tres imágenes de una niña cada vez más cerca y un hueco al final · `tira-cine:raya-de-sonido` Un trozo de película: tres dibujos en columna y, a la derecha, una raya con ondas · `tira-cine:agujeros` Un trozo de película con agujeros en los bordes, sobre una rueda con dientes · `tira-cine:montaje-tren` Dos filas de trozos: arriba, las imágenes de una habitación y de un tren; abajo, el sonido del tren empieza antes que su imagen
+
+## caida-cine
+
+Cinco dibujos de una pelota que cae, a la vez: `caida-cine:iguales`, `caida-cine:acelera`, `caida-cine:frena`, `caida-cine:salta`.
+
+4 en la lista:
+
+`caida-cine:iguales` Siempre la misma distancia · `caida-cine:acelera` Cada vez más separadas · `caida-cine:frena` Cada vez más juntas · `caida-cine:salta` Distancias sin orden
+
 ## etiqueta
 
 Un producto con su etiqueta: `etiqueta:pelota=4.50`. Precios: `3` («3 €»), `4.50` («4,50 €»), `80c` («80 cént.»), `_` («?»). Detrás: `:antes=6` (precio viejo tachado), `:menos=20` (chapa «−20 %»), `:kg` («el kilo»). Productos: pan, leche, manzana, pera, platano, naranja, tomate, zanahoria, patata, huevo, queso, yogur, zumo, agua, helado, galleta, bocadillo, chocolate, caramelo, tarta, cereales, aceite, lapiz, boli, goma, cuaderno, libro, regla, tijeras, pegamento, pinturas, mochila, pelota, cometa, peonza, coche, oso, puzle, dado, globo, cromo, comic, patinete, bici, camiseta, gorra, calcetines, zapatillas, gafas, paraguas, planta, flor, taza, vela, jabon, entrada, billete, regalo.
@@ -1104,6 +1152,126 @@ Los rombos de peligro que llevan los botes, dibujados por nosotros: `peligro:<si
 
 `peligro:inflamable` inflamable: arde con facilidad · `peligro:corrosivo` corrosivo: se come la piel y los metales · `peligro:toxico` tóxico: puede envenenar · `peligro:irritante` irritante: puede dar picor o irritar · `peligro:ambiente` peligroso para el medio ambiente
 
+## cosa-magia
+
+Objetos de historias de magia y de números de magos, genéricos y nuestros: `cosa-magia:gorro-borla` (un gorro rojo, alto y plano por arriba, con una borla negra), `cosa-magia:sonajero-roto` (un juguete de bebé con mango y una bola partida, con bolitas por el suelo), `cosa-magia:pozo` (un pozo de piedra con tejadito, cuerda y cubo), `cosa-magia:baul-atado` (un baúl grande cerrado con cuerdas y un candado), `cosa-magia:cuerda-de-pie` (una cuerda que sale de una cesta y se queda de pie sola), `cosa-magia:arca-con-chimenea` (un barco de madera con una casita, una chimenea y una rampa), `cosa-magia:armario-instrumentos` (un armario abierto con dos sillas, unas cuerdas, campanas, una guitarra y una pandereta), `cosa-magia:escoba-partida` (una escoba partida en dos trozos), `cosa-magia:casa-negra` (una casa toda negra, con dos ojos verdes en una ventana), `cosa-magia:laberinto-setos` (un laberinto de setos visto desde arriba, con un árbol en el centro), `cosa-magia:dos-sombreros` (un sombrero de copa y un sombrero de pico, uno al lado del otro).
+
+11 en la lista:
+
+`cosa-magia:gorro-borla` Un gorro rojo, alto y plano por arriba, con una borla negra · `cosa-magia:sonajero-roto` Un juguete de bebé con mango y una bola partida, con bolitas por el suelo · `cosa-magia:pozo` Un pozo de piedra con tejadito, cuerda y cubo · `cosa-magia:baul-atado` Un baúl grande cerrado con cuerdas y un candado · `cosa-magia:cuerda-de-pie` Una cuerda que sale de una cesta y se queda de pie sola · `cosa-magia:arca-con-chimenea` Un barco de madera con una casita, una chimenea y una rampa · `cosa-magia:armario-instrumentos` Un armario abierto con dos sillas, unas cuerdas, campanas, una guitarra y una pandereta · `cosa-magia:escoba-partida` Una escoba partida en dos trozos · `cosa-magia:casa-negra` Una casa toda negra, con dos ojos verdes en una ventana · `cosa-magia:laberinto-setos` Un laberinto de setos visto desde arriba, con un árbol en el centro · `cosa-magia:dos-sombreros` Un sombrero de copa y un sombrero de pico, uno al lado del otro
+
+## ilusion
+
+Ilusiones ópticas. De comparar, con las medidas exactas en `_magia.mjs`: `:igual` = miden lo mismo; `:a` o `:b` = esa es mayor (un 18 % o más). También `ilusion:muller-lyer:regla:2-9+1-8` (dos rayas sobre una regla), `ilusion:stroop:rojo=azul,…` (cuatro palabras y su tinta), `ilusion:poggendorff:b` (con cuál sigue la raya) y `ilusion:cara-del-reves:b` (cuál tiene los ojos y la boca al revés).
+
+44 en la lista:
+
+`ilusion:muller-lyer:igual` Rayas con puntas · `ilusion:muller-lyer:b` Rayas con puntas · `ilusion:muller-lyer:tres:a=c` Rayas con puntas · `ilusion:muller-lyer:par-1` Rayas con puntas · `ilusion:muller-lyer:par-2` Rayas con puntas · `ilusion:muller-lyer:par-3` Rayas con puntas · `ilusion:muller-lyer:par-distinto` Rayas con puntas · `ilusion:ebbinghaus:igual` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:a` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:cuadricula:a` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-1` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-2` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-3` Bolas naranjas rodeadas de otras · `ilusion:ebbinghaus:par-distinto` Bolas naranjas rodeadas de otras · `ilusion:delboeuf:igual` Círculos oscuros dentro de un aro · `ilusion:ponzo:igual` Dos barras en una vía de tren · `ilusion:ponzo:b` Dos barras en una vía de tren · `ilusion:jastrow:igual` Dos vías curvas de juguete · `ilusion:jastrow:a` Dos vías curvas de juguete · `ilusion:sander:igual` Paralelogramos con una raya azul de esquina a esquina · `ilusion:sombrero:igual` Sombrero de copa con dos flechas · `ilusion:muller-lyer:medio` Rayas con puntas · `ilusion:muller-lyer:regla:2-9+1-8` Rayas con puntas · `ilusion:hering` Rayas rojas sobre un abanico de líneas · `ilusion:zollner` Rayas largas con rayitas · `ilusion:hermann` Cuadrados negros con calles blancas · `ilusion:pared` Pared de ladrillos blancos y negros · `ilusion:cubo-necker` Cubo de rayas · `ilusion:pato-conejo` Pato o conejo · `ilusion:escalera` Escalera que se cierra · `ilusion:tridente` Tridente imposible · `ilusion:imposible:marco` Marco imposible · `ilusion:posible:marco` Marco normal · `ilusion:cara-del-reves:a` Dos caras boca abajo · `ilusion:cara-del-reves:b` Dos caras boca abajo · `ilusion:poggendorff:a` Una raya que pasa por detrás de un cartón · `ilusion:poggendorff:b` Una raya que pasa por detrás de un cartón · `ilusion:espiral:fraser` Aros o espiral · `ilusion:espiral:de-verdad` Aros o espiral · `ilusion:espiral:circulos-1` Aros o espiral · `ilusion:espiral:circulos-2` Aros o espiral · `ilusion:espiral:circulos-3` Aros o espiral · `ilusion:stroop:filas` Palabras de colores · `ilusion:stroop:rojo=azul,verde=verde,azul=rojo,negro=verde` Palabras de colores
+
+## cubiletes
+
+`cubiletes:3:1:1-3,2-3`: tres vasos (o 4), la bola empieza en el sitio 1 y los cambios van en orden, hasta cuatro. Con `x` y `:fin=2` se ve dónde acaba y hay que ir hacia atrás. Los números son de los sitios, no de los vasos. Dónde acaba lo calcula `_magia.mjs`.
+
+6 en la lista:
+
+`cubiletes:3:1:1-3,2-3` Vasos boca abajo y 2 cambios con flechas · `cubiletes:3:2:1-2` Vasos boca abajo y un cambio con flechas · `cubiletes:3:3:2-3,1-2,1-3` Vasos boca abajo y 3 cambios con flechas · `cubiletes:3:x:1-3,1-2,2-3,1-3:fin=2` Vasos boca abajo y 4 cambios con flechas · `cubiletes:3:2:1-3,2-3,1-2` Vasos boca abajo y 3 cambios con flechas · `cubiletes:4:1:1-4,2-4` Vasos boca abajo y 2 cambios con flechas
+
+## naipe
+
+`naipe:corazon:3`: una carta con su número (1 a 9) y un solo palo grande: corazon, rombo, trebol o pica. No es `carta:`, que es una pizarra de precios.
+
+8 en la lista:
+
+`naipe:corazon:3` 3 de corazones · `naipe:corazon:4` 4 de corazones · `naipe:corazon:8` 8 de corazones · `naipe:pica:1` As de picas · `naipe:pica:3` 3 de picas · `naipe:rombo:2` 2 de rombos · `naipe:trebol:4` 4 de tréboles · `naipe:trebol:9` 9 de tréboles
+
+## naipes
+
+Hasta cinco cartas en fila: `naipes:trebol-3,rombo-9,reverso`. `reverso` es una carta boca abajo y `reverso-a`, con su letra. `/` separa dos montones.
+
+5 en la lista:
+
+`naipes:corazon-4,trebol-5,reverso` 4 de corazones, 5 de tréboles, carta boca abajo · `naipes:reverso-a,reverso-b,reverso-c` carta boca abajo, carta boca abajo, carta boca abajo · `naipes:reverso-a,reverso-b,reverso-c,reverso-d` carta boca abajo, carta boca abajo, carta boca abajo, carta boca abajo · `naipes:rombo-8,pica-5,corazon-3/trebol-4,pica-6` 8 de rombos, 5 de picas, 3 de corazones y, en otro montón, 4 de tréboles, 6 de picas · `naipes:trebol-3,trebol-7,rombo-9,trebol-5` 3 de tréboles, 7 de tréboles, 9 de rombos, 5 de tréboles
+
+## monedas
+
+`monedas:triangulo-6` (con números), `monedas:triangulo-10` y `monedas:caras:c+c+x`, de 2 a 6 monedas en cara (c) o cruz (x).
+
+3 en la lista:
+
+`monedas:triangulo-6` 6 monedas en triángulo · `monedas:triangulo-10` 10 monedas en triángulo · `monedas:caras:c+c+x+x+x` Monedas en fila, unas en cara y otras en cruz
+
+## vasos-monedas
+
+`vasos-monedas:5/3/1`: tres vasos A, B y C con esas monedas (0 a 6).
+
+1 en la lista:
+
+`vasos-monedas:5/3/1` Tres vasos con monedas
+
+## abracadabra
+
+`abracadabra:11`: el triángulo entero, con una letra menos en cada línea. `abracadabra:7:hueco=5`: siete líneas y la quinta vacía.
+
+2 en la lista:
+
+`abracadabra:11` Triángulo de letras con ABRACADABRA · `abracadabra:7:hueco=5` Triángulo de letras con ABRACADABRA
+
+## tarjetas
+
+`tarjetas:1+3+5+7/2+3+6+7/4+5+6+7`: tres tarjetas A, B y C con cuatro números cada una.
+
+1 en la lista:
+
+`tarjetas:1+3+5+7/2+3+6+7/4+5+6+7` Tres tarjetas con números
+
+## mesa-magica
+
+Una mesa con 2 a 5 cosas en fila; con `:`, dos mesas, «antes» y «después». Cosas: vela, llave, dado, pluma, anillo, bola.
+
+3 en la lista:
+
+`mesa-magica:vela+llave+dado+pluma` Una mesa con vela, llave, dado, pluma · `mesa-magica:vela+llave+dado+pluma:pluma+llave+dado+vela` Dos mesas, antes y después · `mesa-magica:vela+llave+dado+pluma:vela+dado+pluma` Dos mesas, antes y después
+
+## cuerda
+
+Un cordón con los cabos rojos. Solo `lazada-falsa` se deshace al tirar; los otros tres son nudos de verdad (los cruces van alternos). Hay lazada-falsa, nudo-simple, nudo-ocho, nudo-doble.
+
+4 en la lista:
+
+`cuerda:lazada-falsa` Cuerda con un solo cruce · `cuerda:nudo-simple` Cuerda con tres cruces · `cuerda:nudo-ocho` Cuerda con cuatro cruces · `cuerda:nudo-doble` Cuerda con cinco cruces
+
+## folio
+
+`folio:pelota:1` a `folio:pelota:4`: la misma hoja con la pelota cada vez más abajo; en la 4 toca el suelo. `folio:librito`: un librito de hojas que se pasan con el pulgar.
+
+5 en la lista:
+
+`folio:pelota:1` La pelota, arriba del todo · `folio:pelota:2` La pelota, un poco más abajo · `folio:pelota:3` La pelota, cerca del suelo · `folio:pelota:4` La pelota toca el suelo · `folio:librito` Librito de hojas que se pasan con el pulgar
+
+## optico
+
+`optico:taumatropo` (cartón redondo con una jaula y dos hilos) y `optico:zootropo` (tambor con rendijas y una tira de dibujos).
+
+2 en la lista:
+
+`optico:taumatropo` Cartón redondo con una jaula y dos hilos · `optico:zootropo` Tambor con rendijas y una tira de dibujos
+
+## manos
+
+Sombras hechas con las manos: pajaro, conejo, perro, elefante.
+
+4 en la lista:
+
+`manos:pajaro` Con dos alas abiertas · `manos:conejo` Con dos orejas largas · `manos:perro` Con el hocico abierto · `manos:elefante` Con una trompa que cuelga
+
+## hechizo
+
+Objetos sueltos de cuento, corrientes y sin dueño: aros-altos, barril, cuerno, huevo-de-oro, lampara-de-aceite, rabano, sombrero-de-pico.
+
+7 en la lista:
+
+`hechizo:aros-altos` Tres aros en lo alto de tres postes · `hechizo:barril` Barril · `hechizo:cuerno` Cuerno para soplar · `hechizo:huevo-de-oro` Huevo dorado con adornos · `hechizo:lampara-de-aceite` Lámpara de aceite antigua · `hechizo:rabano` Rábano · `hechizo:sombrero-de-pico` Sombrero de pico con estrellas
+
 ## mapa-espana
 
 Mapa de España con lo que se pide en rosa y Canarias en su recuadro:
@@ -1358,9 +1526,9 @@ Los mapas y planos de Planeta Brújula (docs/MAPAS.md §4). `plano:<mapa>` y det
 
 Fotos de verdad: `real:<id>`. El id no dice qué es. Se preparan con `node tools/images/foto.mjs` y pasan al juego con `node tools/images/build.mjs --fotos` (docs/IMAGENES.md §10). Solo en `img` y `oi` de las preguntas con imagen; no se mezclan con dibujos en las mismas respuestas.
 
-215 en la lista:
+214 en la lista:
 
-`real:00781a68` Perezoso de tres dedos (*Bradypus variegatus brasiliensis*) · `real:01125e90` Babosa de mar (*Felimare picta*) · `real:02ddea6b` Marmota alpina (*Marmota marmota*) · `real:02f1a917` Insecto palo (*Clonopsis gallica*) · `real:0d6866d7` Cuervo (*Corvus corax*) · `real:0d6866d7-2` Cuervo (*Corvus corax*) · `real:0e339b91` Alcaraván común (*Burhinus oedicnemus harterti*) · `real:0edb8dc0` Paloma torcaz (*Columba palumbus*) · `real:11374245` Chotacabras europeo (*Caprimulgus europaeus*) · `real:1171bc1e` Cigüeña negra (*Ciconia nigra*) · `real:12bda78f` Cebra común (*Equus quagga*) · `real:131271a8` Licaón (*Lycaon pictus pictus*) · `real:147a3cd5` Mariposa pavo real (*Aglais io*) · `real:1522cd6d` Lobo (*Canis lupus*) · `real:179f7a9d` Estornino negro (*Sturnus unicolor*) · `real:19488cd2` Lirón careto (*Eliomys quercinus*) · `real:1ad1f749` Guepardo (*Acinonyx jubatus jubatus*) · `real:1d62e7e2` Cisne vulgar (*Cygnus olor*) · `real:1d8b327d` Liebre ibérica (*Lepus granatensis*) · `real:204e7b0b` Ciervo (*Cervus elaphus*) · `real:21aafd59` Pulpo común (*Octopus vulgaris*) · `real:21aafd59-2` Pulpo común (*Octopus vulgaris*) · `real:21c6774c` Pito real (*Picus sharpei*) · `real:22538804` Gorrión común (*Passer domesticus*) · `real:232550ef` Escarabajo rinoceronte (*Oryctes nasicornis grypus*) · `real:25232733` Grulla coronada cuelligrís (*Balearica regulorum*) · `real:253b666f` Tuátara (*Sphenodon punctatus*) · `real:26e93a44` Tucán toco (*Ramphastos toco*) · `real:275c3f0f` Hormiga recolectora (*Messor barbarus*) · `real:27cd1ad0` Eslizón tridáctilo (*Chalcides striatus*) · `real:28ea79f6` Murciélago pequeño de herradura (*Rhinolophus hipposideros*) · `real:2a85cfc5` Libélula de vientre plano (*Libellula depressa*) · `real:2c78ae4e` Foca común (*Phoca vitulina*) · `real:2d158b8c` Puercoespín indio (*Hystrix indica*) · `real:2e38119a` Zarapito real (*Numenius arquata*) · `real:2f3d9f94` Jabalí (*Sus scrofa*) · `real:30d2e38f` Avispón europeo (*Vespa crabro*) · `real:311be18f` Murciélago rabudo (*Tadarida teniotis*) · `real:31abc7c1` Flamenco común (*Phoenicopterus roseus*) · `real:339c9fe5` Muflón (*Ovis aries musimon*) · `real:33b9e64e` Ranita ibérica de San Antón (*Hyla molleri*) · `real:3490d38b` Erizo común (*Erinaceus europaeus*) · `real:35a5270e` Salamanquesa común (*Tarentola mauritanica mauritanica*) · `real:39769c72` Araña tigre (*Argiope bruennichi*) · `real:39cb522f` Libélula de nervios rojos (*Sympetrum fonscolombii*) · `real:3e104dac` Busardo ratonero (*Buteo buteo*) · `real:3f018103` Tortuga mediterránea (*Testudo hermanni hermanni*) · `real:409aa72a` Mosca cernidora (*Episyrphus balteatus*) · `real:424103fe` Flamenco común (*Phoenicopterus roseus*) · `real:438e383a` Golondrina común (*Hirundo rustica*) · `real:43d14707` Garza real (*Ardea cinerea jouyi*) · `real:452ec7d0` Jirafa (*Giraffa camelopardalis camelopardalis*) · `real:45668971` Zorro (*Vulpes vulpes*) · `real:48741c5a` Hormiga león (*Myrmeleon formicarius*) · `real:4901b278` Mapache (*Procyon lotor*) · `real:49ac42a4` León marino de California (*Zalophus californianus*) · `real:49e1cfdf` Wombat común (*Vombatus ursinus tasmaniensis*) · `real:4a5cf7ff` Capibara (*Hydrochoerus hydrochaeris*) · `real:4af851a1` Mariposa monarca (*Danaus plexippus*) · `real:4b21d684` Koala (*Phascolarctos cinereus*) · `real:4b88ca4f` Hornero común (*Furnarius rufus*) · `real:4c6b5f05` Saltamontes de alas azules (*Oedipoda caerulescens*) · `real:4cc49864` Avestruz (*Struthio camelus*) · `real:4ccd91f1` Medusa huevo frito (*Cotylorhiza tuberculata*) · `real:5119c408` Tortuga boba (*Caretta caretta*) · `real:53da8fae` Caballito del diablo azul (*Calopteryx virgo*) · `real:546001c5` Rana bermeja (*Rana temporaria*) · `real:5538f90c` Libélula emperador (*Anax imperator*) · `real:5538f90c-2` Libélula emperador (*Anax imperator*) · `real:556b8883` Elefante marino del norte (*Mirounga angustirostris*) · `real:58c281a9` Jaguar (*Panthera onca*) · `real:5a3ab1e3` Hipopótamo (*Hippopotamus amphibius*) · `real:5bf78118` Pico picapinos (*Dendrocopos major*) · `real:5cd040d6` Avestruz (*Struthio camelus*) · `real:5dac5be0` Cisne vulgar (*Cygnus olor*) · `real:5dc7ce60` Colibrí garganta rubí (*Archilochus colubris*) · `real:5e846094` Cuchara común (*Spatula clypeata*) · `real:5ee24f99` Caballito de mar mediterráneo (*Hippocampus guttulatus*) · `real:5fb8db9e` Lagartija roquera (*Podarcis muralis*) · `real:60d0fe6f` Salamandra común (*Salamandra salamandra morenica*) · `real:61358de8` Pelícano blanco (*Pelecanus onocrotalus*) · `real:61c309fc` Topo europeo (*Talpa europaea*) · `real:639a2351` Salamanquesa común (*Tarentola mauritanica*) · `real:681f5b68` Colibrí garganta rubí (*Archilochus colubris*) · `real:6899615a` Lechuza común (*Tyto alba*) · `real:6899615a-2` Lechuza común (*Tyto alba*) · `real:696814ac` Araña lobo (*Rabidosa santrita*) · `real:6a20763a` Morena mediterránea (*Muraena helena*) · `real:6b5d11ee` Ardilla roja (*Sciurus vulgaris*) · `real:6bd32e08` Verderón común (*Chloris chloris*) · `real:6d662762` Murciélago pequeño de herradura (*Rhinolophus hipposideros*) · `real:6d753fd6` Perrito de las praderas (*Cynomys ludovicianus*) · `real:6e4b9d2a` Leopardo (*Panthera pardus pardus*) · `real:714c1fad` Castor europeo (*Castor fiber*) · `real:71b95450` Mariposa macaón (*Papilio machaon*) · `real:722217b6` Gaviota patiamarilla (*Larus michahellis*) · `real:722217b6-2` Gaviota patiamarilla (*Larus michahellis*) · `real:72b86a6b` Garza real (*Ardea cinerea*) · `real:74456a01` Quebrantahuesos (*Gypaetus barbatus barbatus*) · `real:784702f1` Carbonero común (*Parus major*) · `real:7b67710c` Elefante africano (*Loxodonta africana*) · `real:7b7c4d66` Cárabo común (*Strix aluco*) · `real:7c5a4f3f` Garza real (*Ardea cinerea*) · `real:7c62482d` León (*Panthera leo melanochaita*) · `real:7db72dd0` Ornitorrinco (*Ornithorhynchus anatinus*) · `real:7f5e1e27` Cigüeña blanca (*Ciconia ciconia ciconia*) · `real:7fd862ff` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:811e314e` Abeja melífera (*Apis mellifera*) · `real:81eba05a` Vicuña (*Lama vicugna*) · `real:82b99438` Mantis religiosa (*Mantis religiosa*) · `real:83f5e2f5` Mariposa macaón (*Papilio machaon*) · `real:84dae9db` Pingüino rey (*Aptenodytes patagonicus*) · `real:852d7a39` Murciélago ratonero grande (*Myotis myotis*) · `real:8580f907` Avestruz (*Struthio camelus*) · `real:878f2b1e` Mochuelo europeo (*Athene noctua*) · `real:87a104c2` Jilguero europeo (*Carduelis carduelis*) · `real:886ab624` Tapir amazónico (*Tapirus terrestris spegazzinii*) · `real:8a28ea13` Avefría europea (*Vanellus vanellus*) · `real:8a668719` Cucaburra común (*Dacelo novaeguineae*) · `real:8a9ff60d` Jabalí (*Sus scrofa*) · `real:90312e68` Ánade real (*Anas platyrhynchos*) · `real:9273ba7a` Rana patilarga (*Rana iberica*) · `real:94142864` Nutria europea (*Lutra lutra*) · `real:95d8b4c3` Hormiga recolectora americana (*Veromessor andrei*) · `real:97bd4fa5` Lince ibérico (*Lynx pardinus*) · `real:98b1c749` Armadillo de nueve bandas (*Dasypus novemcinctus*) · `real:9a830e54` Corzo (*Capreolus capreolus*) · `real:9b8a471e` Cocodrilo del Nilo (*Crocodylus niloticus*) · `real:9c2f7d0e` Pavo real (*Pavo cristatus*) · `real:9c408475` Libélula de vientre plano (*Libellula depressa*) · `real:9d448f56` Caracol común de jardín (*Cornu aspersum*) · `real:9e2e4a3e` Cigüeña blanca (*Ciconia ciconia ciconia*) · `real:9e565fbd` Águila pescadora (*Pandion haliaetus*) · `real:9f14b671` Oso hormiguero gigante (*Myrmecophaga tridactyla*) · `real:a0ab5129` Ciervo (*Cervus elaphus elaphus*) · `real:a1a8afbc` Cisne vulgar (*Cygnus olor*) · `real:a1a8afbc-2` Cisne vulgar (*Cygnus olor*) · `real:a1acc946` Rana común (*Pelophylax perezi*) · `real:a25216a6` Vuelvepiedras común (*Arenaria interpres*) · `real:a296a46f` Cangrejo corredor (*Pachygrapsus marmoratus*) · `real:a3262948` Guacamayo rojo (*Ara macao*) · `real:a3f4178a` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:a44c3a94` Garcilla bueyera (*Ardea ibis*) · `real:a5783d68` Avispa papelera (*Polistes dominula*) · `real:a5f66db1` Picozapato (*Balaeniceps rex*) · `real:a6a830a2` Sepia común (*Sepia officinalis*) · `real:a8199042` Elefante marino del sur (*Mirounga leonina*) · `real:a8662c72` Águila pescadora (*Pandion haliaetus*) · `real:add043c1` Manatí del Caribe (*Trichechus manatus manatus*) · `real:af179138` Águila real (*Aquila chrysaetos canadensis*) · `real:b1052be1` Camaleón común (*Chamaeleo chamaeleon chamaeleon*) · `real:b681a0f5` Gorrión común (*Passer domesticus*) · `real:b75a8adb` Calamón común (*Porphyrio porphyrio*) · `real:ba3bd77b` Caracol común de jardín (*Cornu aspersum*) · `real:bac24dc8` Sapo común (*Bufo spinosus*) · `real:bb854211` Abejorro común (*Bombus terrestris*) · `real:bc90b08a` Avoceta común (*Recurvirostra avosetta*) · `real:bd336d94` Hormiga recolectora (*Messor barbarus*) · `real:bda7d585` Ardilla roja (*Sciurus vulgaris*) · `real:be00f3c4` Langosta egipcia (*Anacridium aegyptium*) · `real:c38dfe17` Tucán toco (*Ramphastos toco*) · `real:c4db1530` Mariposa isabelina (*Graellsia isabellae*) · `real:c4f14f50` Serval (*Leptailurus serval serval*) · `real:c96f0893` Fosa (*Cryptoprocta ferox*) · `real:ca57730c` Somormujo lavanco (*Podiceps cristatus*) · `real:cabff640` Rebeco (*Rupicapra pyrenaica ornata*) · `real:cbde0f3d` Autillo europeo (*Otus scops*) · `real:cde6083c` Tejón (*Meles meles*) · `real:ce7db98c` Estrella de mar roja (*Echinaster sepositus*) · `real:ce7db98c-2` Estrella de mar roja (*Echinaster sepositus*) · `real:cea70650` Nutria europea (*Lutra lutra*) · `real:cf789375` Gorila occidental (*Gorilla gorilla gorilla*) · `real:cfbae15a` Gineta (*Genetta genetta senegalensis*) · `real:d0601886` Cormorán grande (*Phalacrocorax carbo*) · `real:d49c8839` Hiena manchada (*Crocuta crocuta*) · `real:d4b0ff36` Orejudo gris (*Plecotus austriacus*) · `real:d4da02d1` Leopardo (*Panthera pardus pardus*) · `real:d597e564` Mariposa limonera (*Gonepteryx rhamni*) · `real:d5c1e4ac` Abeja melífera (*Apis mellifera*) · `real:d7571144` Cotorra argentina (*Myiopsitta monachus*) · `real:d7b6b44e` Treparriscos (*Tichodroma muraria*) · `real:d7cfce20` Jabalí (*Sus scrofa*) · `real:d81993ca` Martín pescador (*Alcedo atthis*) · `real:d857efe8` Carraca europea (*Coracias garrulus*) · `real:d8c30902` Mosca doméstica (*Musca domestica*) · `real:d92161d4` Mariposa de la col (*Pieris brassicae*) · `real:d9e9af3b` Ánade real (*Anas platyrhynchos*) · `real:da855fea` Escutígera (*Scutigera coleoptrata*) · `real:dd83a521` Foca común (*Phoca vitulina richardii*) · `real:de4be17f` Meloncillo (*Herpestes ichneumon*) · `real:dec8d858` Delfín mular (*Tursiops truncatus*) · `real:deea468c` Conejo (*Oryctolagus cuniculus*) · `real:e0eea881` Gamo (*Dama dama*) · `real:e199fdc0` Macaco de Berbería (*Macaca sylvanus*) · `real:e2602f72` Mochuelo europeo (*Athene noctua*) · `real:e2eca803` Salmonete de roca (*Mullus surmuletus*) · `real:e2fa9b4b` Milano negro (*Milvus migrans*) · `real:e5bb1cad` Corzo (*Capreolus capreolus*) · `real:e6cdbceb` Murciélago grande de herradura (*Rhinolophus ferrumequinum*) · `real:e9218c4f` Búho chico (*Asio otus*) · `real:e982c4bc` Culebra de collar mediterránea (*Natrix astreptophora*) · `real:eac62b98` Abubilla (*Upupa epops*) · `real:ecfaa861` Cigüeñuela común (*Himantopus himantopus*) · `real:ed174227` Erizo de mar común (*Paracentrotus lividus*) · `real:ee67a383` Pez luna (*Mola mola*) · `real:eecd9f69` Mirlo común (*Turdus merula*) · `real:eefea3d4` Oso pardo (*Ursus arctos beringianus*) · `real:f2844257` Espátula común (*Platalea leucorodia*) · `real:f492965b` Ranita meridional (*Hyla meridionalis*) · `real:f9b2eba1` Tritón jaspeado (*Triturus marmoratus*) · `real:fa2e4f3b` Foca gris (*Halichoerus grypus*) · `real:fb86bb1a` Garduña (*Martes foina*) · `real:fbd8dd44` Garceta común (*Egretta garzetta*) · `real:fc5586ef` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:feafa019` Lagartija verdosa (*Podarcis virescens*)
+`real:00781a68` Perezoso de tres dedos (*Bradypus variegatus brasiliensis*) · `real:01125e90` Babosa de mar (*Felimare picta*) · `real:02ddea6b` Marmota alpina (*Marmota marmota*) · `real:02f1a917` Insecto palo (*Clonopsis gallica*) · `real:0d6866d7` Cuervo (*Corvus corax*) · `real:0d6866d7-2` Cuervo (*Corvus corax*) · `real:0e339b91` Alcaraván común (*Burhinus oedicnemus harterti*) · `real:0edb8dc0` Paloma torcaz (*Columba palumbus*) · `real:11374245` Chotacabras europeo (*Caprimulgus europaeus*) · `real:1171bc1e` Cigüeña negra (*Ciconia nigra*) · `real:12bda78f` Cebra común (*Equus quagga*) · `real:131271a8` Licaón (*Lycaon pictus pictus*) · `real:147a3cd5` Mariposa pavo real (*Aglais io*) · `real:1522cd6d` Lobo (*Canis lupus*) · `real:179f7a9d` Estornino negro (*Sturnus unicolor*) · `real:19488cd2` Lirón careto (*Eliomys quercinus*) · `real:1ad1f749` Guepardo (*Acinonyx jubatus jubatus*) · `real:1d62e7e2` Cisne vulgar (*Cygnus olor*) · `real:1d8b327d` Liebre ibérica (*Lepus granatensis*) · `real:204e7b0b` Ciervo (*Cervus elaphus*) · `real:21aafd59` Pulpo común (*Octopus vulgaris*) · `real:21aafd59-2` Pulpo común (*Octopus vulgaris*) · `real:21c6774c` Pito real (*Picus sharpei*) · `real:22538804` Gorrión común (*Passer domesticus*) · `real:232550ef` Escarabajo rinoceronte (*Oryctes nasicornis grypus*) · `real:25232733` Grulla coronada cuelligrís (*Balearica regulorum*) · `real:253b666f` Tuátara (*Sphenodon punctatus*) · `real:26e93a44` Tucán toco (*Ramphastos toco*) · `real:275c3f0f` Hormiga recolectora (*Messor barbarus*) · `real:27cd1ad0` Eslizón tridáctilo (*Chalcides striatus*) · `real:28ea79f6` Murciélago pequeño de herradura (*Rhinolophus hipposideros*) · `real:2a85cfc5` Libélula de vientre plano (*Libellula depressa*) · `real:2c78ae4e` Foca común (*Phoca vitulina*) · `real:2d158b8c` Puercoespín indio (*Hystrix indica*) · `real:2e38119a` Zarapito real (*Numenius arquata*) · `real:2f3d9f94` Jabalí (*Sus scrofa*) · `real:30d2e38f` Avispón europeo (*Vespa crabro*) · `real:311be18f` Murciélago rabudo (*Tadarida teniotis*) · `real:31abc7c1` Flamenco común (*Phoenicopterus roseus*) · `real:339c9fe5` Muflón (*Ovis aries musimon*) · `real:33b9e64e` Ranita ibérica de San Antón (*Hyla molleri*) · `real:3490d38b` Erizo común (*Erinaceus europaeus*) · `real:35a5270e` Salamanquesa común (*Tarentola mauritanica mauritanica*) · `real:39769c72` Araña tigre (*Argiope bruennichi*) · `real:39cb522f` Libélula de nervios rojos (*Sympetrum fonscolombii*) · `real:3e104dac` Busardo ratonero (*Buteo buteo*) · `real:3f018103` Tortuga mediterránea (*Testudo hermanni hermanni*) · `real:409aa72a` Mosca cernidora (*Episyrphus balteatus*) · `real:424103fe` Flamenco común (*Phoenicopterus roseus*) · `real:438e383a` Golondrina común (*Hirundo rustica*) · `real:43d14707` Garza real (*Ardea cinerea jouyi*) · `real:452ec7d0` Jirafa (*Giraffa camelopardalis camelopardalis*) · `real:45668971` Zorro (*Vulpes vulpes*) · `real:48741c5a` Hormiga león (*Myrmeleon formicarius*) · `real:4901b278` Mapache (*Procyon lotor*) · `real:49ac42a4` León marino de California (*Zalophus californianus*) · `real:49e1cfdf` Wombat común (*Vombatus ursinus tasmaniensis*) · `real:4a5cf7ff` Capibara (*Hydrochoerus hydrochaeris*) · `real:4af851a1` Mariposa monarca (*Danaus plexippus*) · `real:4b21d684` Koala (*Phascolarctos cinereus*) · `real:4b88ca4f` Hornero común (*Furnarius rufus*) · `real:4c6b5f05` Saltamontes de alas azules (*Oedipoda caerulescens*) · `real:4cc49864` Avestruz (*Struthio camelus*) · `real:4ccd91f1` Medusa huevo frito (*Cotylorhiza tuberculata*) · `real:5119c408` Tortuga boba (*Caretta caretta*) · `real:53da8fae` Caballito del diablo azul (*Calopteryx virgo*) · `real:546001c5` Rana bermeja (*Rana temporaria*) · `real:5538f90c` Libélula emperador (*Anax imperator*) · `real:5538f90c-2` Libélula emperador (*Anax imperator*) · `real:556b8883` Elefante marino del norte (*Mirounga angustirostris*) · `real:58c281a9` Jaguar (*Panthera onca*) · `real:5a3ab1e3` Hipopótamo (*Hippopotamus amphibius*) · `real:5bf78118` Pico picapinos (*Dendrocopos major*) · `real:5cd040d6` Avestruz (*Struthio camelus*) · `real:5dac5be0` Cisne vulgar (*Cygnus olor*) · `real:5dc7ce60` Colibrí garganta rubí (*Archilochus colubris*) · `real:5e846094` Cuchara común (*Spatula clypeata*) · `real:5ee24f99` Caballito de mar mediterráneo (*Hippocampus guttulatus*) · `real:5fb8db9e` Lagartija roquera (*Podarcis muralis*) · `real:60d0fe6f` Salamandra común (*Salamandra salamandra morenica*) · `real:61358de8` Pelícano blanco (*Pelecanus onocrotalus*) · `real:61c309fc` Topo europeo (*Talpa europaea*) · `real:639a2351` Salamanquesa común (*Tarentola mauritanica*) · `real:681f5b68` Colibrí garganta rubí (*Archilochus colubris*) · `real:6899615a` Lechuza común (*Tyto alba*) · `real:6899615a-2` Lechuza común (*Tyto alba*) · `real:696814ac` Araña lobo (*Rabidosa santrita*) · `real:6a20763a` Morena mediterránea (*Muraena helena*) · `real:6b5d11ee` Ardilla roja (*Sciurus vulgaris*) · `real:6bd32e08` Verderón común (*Chloris chloris*) · `real:6d662762` Murciélago pequeño de herradura (*Rhinolophus hipposideros*) · `real:6d753fd6` Perrito de las praderas (*Cynomys ludovicianus*) · `real:6e4b9d2a` Leopardo (*Panthera pardus pardus*) · `real:714c1fad` Castor europeo (*Castor fiber*) · `real:71b95450` Mariposa macaón (*Papilio machaon*) · `real:722217b6` Gaviota patiamarilla (*Larus michahellis*) · `real:722217b6-2` Gaviota patiamarilla (*Larus michahellis*) · `real:72b86a6b` Garza real (*Ardea cinerea*) · `real:74456a01` Quebrantahuesos (*Gypaetus barbatus barbatus*) · `real:784702f1` Carbonero común (*Parus major*) · `real:7b67710c` Elefante africano (*Loxodonta africana*) · `real:7b7c4d66` Cárabo común (*Strix aluco*) · `real:7c5a4f3f` Garza real (*Ardea cinerea*) · `real:7c62482d` León (*Panthera leo melanochaita*) · `real:7db72dd0` Ornitorrinco (*Ornithorhynchus anatinus*) · `real:7f5e1e27` Cigüeña blanca (*Ciconia ciconia ciconia*) · `real:7fd862ff` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:811e314e` Abeja melífera (*Apis mellifera*) · `real:81eba05a` Vicuña (*Lama vicugna*) · `real:82b99438` Mantis religiosa (*Mantis religiosa*) · `real:83f5e2f5` Mariposa macaón (*Papilio machaon*) · `real:84dae9db` Pingüino rey (*Aptenodytes patagonicus*) · `real:852d7a39` Murciélago ratonero grande (*Myotis myotis*) · `real:8580f907` Avestruz (*Struthio camelus*) · `real:878f2b1e` Mochuelo europeo (*Athene noctua*) · `real:87a104c2` Jilguero europeo (*Carduelis carduelis*) · `real:886ab624` Tapir amazónico (*Tapirus terrestris spegazzinii*) · `real:8a28ea13` Avefría europea (*Vanellus vanellus*) · `real:8a668719` Cucaburra común (*Dacelo novaeguineae*) · `real:8a9ff60d` Jabalí (*Sus scrofa*) · `real:90312e68` Ánade real (*Anas platyrhynchos*) · `real:9273ba7a` Rana patilarga (*Rana iberica*) · `real:94142864` Nutria europea (*Lutra lutra*) · `real:95d8b4c3` Hormiga recolectora americana (*Veromessor andrei*) · `real:97bd4fa5` Lince ibérico (*Lynx pardinus*) · `real:98b1c749` Armadillo de nueve bandas (*Dasypus novemcinctus*) · `real:9a830e54` Corzo (*Capreolus capreolus*) · `real:9b8a471e` Cocodrilo del Nilo (*Crocodylus niloticus*) · `real:9c2f7d0e` Pavo real (*Pavo cristatus*) · `real:9c408475` Libélula de vientre plano (*Libellula depressa*) · `real:9d448f56` Caracol común de jardín (*Cornu aspersum*) · `real:9e2e4a3e` Cigüeña blanca (*Ciconia ciconia ciconia*) · `real:9e565fbd` Águila pescadora (*Pandion haliaetus*) · `real:9f14b671` Oso hormiguero gigante (*Myrmecophaga tridactyla*) · `real:a0ab5129` Ciervo (*Cervus elaphus elaphus*) · `real:a1a8afbc` Cisne vulgar (*Cygnus olor*) · `real:a1a8afbc-2` Cisne vulgar (*Cygnus olor*) · `real:a1acc946` Rana común (*Pelophylax perezi*) · `real:a25216a6` Vuelvepiedras común (*Arenaria interpres*) · `real:a296a46f` Cangrejo corredor (*Pachygrapsus marmoratus*) · `real:a3262948` Guacamayo rojo (*Ara macao*) · `real:a3f4178a` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:a44c3a94` Garcilla bueyera (*Ardea ibis*) · `real:a5783d68` Avispa papelera (*Polistes dominula*) · `real:a5f66db1` Picozapato (*Balaeniceps rex*) · `real:a6a830a2` Sepia común (*Sepia officinalis*) · `real:a8199042` Elefante marino del sur (*Mirounga leonina*) · `real:a8662c72` Águila pescadora (*Pandion haliaetus*) · `real:add043c1` Manatí del Caribe (*Trichechus manatus manatus*) · `real:af179138` Águila real (*Aquila chrysaetos canadensis*) · `real:b1052be1` Camaleón común (*Chamaeleo chamaeleon chamaeleon*) · `real:b681a0f5` Gorrión común (*Passer domesticus*) · `real:b75a8adb` Calamón común (*Porphyrio porphyrio*) · `real:ba3bd77b` Caracol común de jardín (*Cornu aspersum*) · `real:bac24dc8` Sapo común (*Bufo spinosus*) · `real:bb854211` Abejorro común (*Bombus terrestris*) · `real:bc90b08a` Avoceta común (*Recurvirostra avosetta*) · `real:bd336d94` Hormiga recolectora (*Messor barbarus*) · `real:bda7d585` Ardilla roja (*Sciurus vulgaris*) · `real:be00f3c4` Langosta egipcia (*Anacridium aegyptium*) · `real:c38dfe17` Tucán toco (*Ramphastos toco*) · `real:c4db1530` Mariposa isabelina (*Graellsia isabellae*) · `real:c4f14f50` Serval (*Leptailurus serval serval*) · `real:c96f0893` Fosa (*Cryptoprocta ferox*) · `real:ca57730c` Somormujo lavanco (*Podiceps cristatus*) · `real:cabff640` Rebeco (*Rupicapra pyrenaica ornata*) · `real:cbde0f3d` Autillo europeo (*Otus scops*) · `real:cde6083c` Tejón (*Meles meles*) · `real:ce7db98c` Estrella de mar roja (*Echinaster sepositus*) · `real:ce7db98c-2` Estrella de mar roja (*Echinaster sepositus*) · `real:cea70650` Nutria europea (*Lutra lutra*) · `real:cfbae15a` Gineta (*Genetta genetta senegalensis*) · `real:d0601886` Cormorán grande (*Phalacrocorax carbo*) · `real:d49c8839` Hiena manchada (*Crocuta crocuta*) · `real:d4b0ff36` Orejudo gris (*Plecotus austriacus*) · `real:d4da02d1` Leopardo (*Panthera pardus pardus*) · `real:d597e564` Mariposa limonera (*Gonepteryx rhamni*) · `real:d5c1e4ac` Abeja melífera (*Apis mellifera*) · `real:d7571144` Cotorra argentina (*Myiopsitta monachus*) · `real:d7b6b44e` Treparriscos (*Tichodroma muraria*) · `real:d7cfce20` Jabalí (*Sus scrofa*) · `real:d81993ca` Martín pescador (*Alcedo atthis*) · `real:d857efe8` Carraca europea (*Coracias garrulus*) · `real:d8c30902` Mosca doméstica (*Musca domestica*) · `real:d92161d4` Mariposa de la col (*Pieris brassicae*) · `real:d9e9af3b` Ánade real (*Anas platyrhynchos*) · `real:da855fea` Escutígera (*Scutigera coleoptrata*) · `real:dd83a521` Foca común (*Phoca vitulina richardii*) · `real:de4be17f` Meloncillo (*Herpestes ichneumon*) · `real:dec8d858` Delfín mular (*Tursiops truncatus*) · `real:deea468c` Conejo (*Oryctolagus cuniculus*) · `real:e0eea881` Gamo (*Dama dama*) · `real:e199fdc0` Macaco de Berbería (*Macaca sylvanus*) · `real:e2602f72` Mochuelo europeo (*Athene noctua*) · `real:e2eca803` Salmonete de roca (*Mullus surmuletus*) · `real:e2fa9b4b` Milano negro (*Milvus migrans*) · `real:e5bb1cad` Corzo (*Capreolus capreolus*) · `real:e6cdbceb` Murciélago grande de herradura (*Rhinolophus ferrumequinum*) · `real:e9218c4f` Búho chico (*Asio otus*) · `real:e982c4bc` Culebra de collar mediterránea (*Natrix astreptophora*) · `real:eac62b98` Abubilla (*Upupa epops*) · `real:ecfaa861` Cigüeñuela común (*Himantopus himantopus*) · `real:ed174227` Erizo de mar común (*Paracentrotus lividus*) · `real:ee67a383` Pez luna (*Mola mola*) · `real:eecd9f69` Mirlo común (*Turdus merula*) · `real:eefea3d4` Oso pardo (*Ursus arctos beringianus*) · `real:f2844257` Espátula común (*Platalea leucorodia*) · `real:f492965b` Ranita meridional (*Hyla meridionalis*) · `real:f9b2eba1` Tritón jaspeado (*Triturus marmoratus*) · `real:fa2e4f3b` Foca gris (*Halichoerus grypus*) · `real:fb86bb1a` Garduña (*Martes foina*) · `real:fbd8dd44` Garceta común (*Egretta garzetta*) · `real:fc5586ef` Mariquita de siete puntos (*Coccinella septempunctata*) · `real:feafa019` Lagartija verdosa (*Podarcis virescens*)
 
 ## reloj
 
@@ -1538,6 +1706,110 @@ Figuras y signos sueltos: `musica:<cual>`: redonda, blanca, negra, corchea, semi
 
 `sombra:elefante` Elefante (sombra) · `sombra:jirafa` Jirafa (sombra) · `sombra:gato` Gato (sombra) · `sombra:canguro` Canguro (sombra) · `sombra:pinguino` Pingüino (sombra) · `sombra:bicicleta` Bicicleta (sombra) · `sombra:tijeras` Tijeras (sombra) · `sombra:llave` Llave (sombra)
 
+## fauna
+
+Animales de verdad con habilidades sorprendentes, con las partes que los distinguen: `fauna:insecto-hoja` (insecto verde y plano con forma de hoja); `fauna:rama-tres-escondidos` (una rama con muchas hojas verdes; algunas tienen patas); `fauna:arana-saltarina` (araña peluda de frente, con ocho ojos de distinto tamaño); `fauna:arana-saltarina-rama` (araña de ojos enormes en la punta de una rama); `fauna:matamata` (tortuga de agua con caparazón de picos y cabeza de hoja); `fauna:lagarto-cornudo-arriba` (lagarto ancho y con pinchos, visto desde arriba); `fauna:dragon-nadando` (el mismo pez, con unas aletas transparentes que se mueven); `fauna:arana-red` (araña colgada boca abajo con una red pequeña entre las patas); `fauna:arana-red-manchas` (la misma araña, sobre una hoja con manchitas blancas); `fauna:matamata-boca` (tortuga con cabeza de hoja que abre muchísimo la boca ante unos peces); `fauna:insecto-hoja-andando` (insecto con forma de hoja que se balancea al andar por una rama); `fauna:cangrejo-anemona` (cangrejo con una anémona en una pinza y la otra vacía); `fauna:serpiente-planea` (serpiente de cuerpo plano, en forma de S, en el aire entre dos árboles); `fauna:cuervo-y-persona` (un cuervo en una valla mira a una persona); `fauna:musarana-elefante` (animalito de patas largas con la nariz muy larga y doblada hacia abajo); `fauna:pulpo-plano` (pulpo a rayas que nada con los brazos juntos hacia atrás); `fauna:insecto-hoja-huevos` (insecto hoja en una rama y huevos marrones con pico en el suelo); `fauna:rana-bajo-tierra` (corte del suelo seco: abajo, una rana dentro de una funda fina).
+
+18 en la lista:
+
+`fauna:insecto-hoja` Insecto verde y plano con forma de hoja · `fauna:rama-tres-escondidos` Una rama con muchas hojas verdes; algunas tienen patas · `fauna:arana-saltarina` Araña peluda de frente, con ocho ojos de distinto tamaño · `fauna:arana-saltarina-rama` Araña de ojos enormes en la punta de una rama · `fauna:matamata` Tortuga de agua con caparazón de picos y cabeza de hoja · `fauna:lagarto-cornudo-arriba` Lagarto ancho y con pinchos, visto desde arriba · `fauna:dragon-nadando` El mismo pez, con unas aletas transparentes que se mueven · `fauna:arana-red` Araña colgada boca abajo con una red pequeña entre las patas · `fauna:arana-red-manchas` La misma araña, sobre una hoja con manchitas blancas · `fauna:matamata-boca` Tortuga con cabeza de hoja que abre muchísimo la boca ante unos peces · `fauna:insecto-hoja-andando` Insecto con forma de hoja que se balancea al andar por una rama · `fauna:cangrejo-anemona` Cangrejo con una anémona en una pinza y la otra vacía · `fauna:serpiente-planea` Serpiente de cuerpo plano, en forma de S, en el aire entre dos árboles · `fauna:cuervo-y-persona` Un cuervo en una valla mira a una persona · `fauna:musarana-elefante` Animalito de patas largas con la nariz muy larga y doblada hacia abajo · `fauna:pulpo-plano` Pulpo a rayas que nada con los brazos juntos hacia atrás · `fauna:insecto-hoja-huevos` Insecto hoja en una rama y huevos marrones con pico en el suelo · `fauna:rana-bajo-tierra` Corte del suelo seco: abajo, una rana dentro de una funda fina
+
+## comic
+
+Viñetas y páginas de historieta, todas nuestras: `comic:puntos-suspensivos`, `comic:hola-grande-pequeno`, `comic:pagina-5`, `comic:ojos-corazon`, `comic:sin-bocadillos`, `comic:dos-bocadillos-altura`, `comic:bocadillo-dos-rabillos`, `comic:notas-en-bocadillo`, `comic:lejos-cerca`, `comic:rabillo-fuera`, `comic:lapiz-hueco-color`, `comic:borde-ondulado`, `comic:mientras-tanto`, `comic:pagina-entera`, `comic:desde-arriba`, `comic:caida-1-o-6`, `comic:hoja-doblada`, `comic:cuadernillo-8`, `comic:tres-veces-la-misma`, `comic:dice-que-no-tiembla`, `comic:original-y-libro`. Y páginas con letras para preguntar el orden de lectura: `comic:orden-2x2`, `comic:orden-manga` y `comic:orden-alta` (una viñeta alta a la izquierda, dos a su derecha y una ancha debajo).
+
+24 en la lista:
+
+`comic:puntos-suspensivos` Una maestra pregunta y un niño contesta con tres puntos · `comic:hola-grande-pequeno` Dos niños dicen lo mismo con letras de distinto tamaño · `comic:pagina-5` Una página de cómic con sus viñetas · `comic:ojos-corazon` Un niño mira una tarta con corazones en los ojos · `comic:sin-bocadillos` Tres viñetas con una gata y un ovillo · `comic:dos-bocadillos-altura` Una niña y un perro, con un bocadillo cada uno a distinta altura · `comic:bocadillo-dos-rabillos` Un bocadillo con dos picos, uno hacia cada niño · `comic:notas-en-bocadillo` Una niña en la ducha y un bocadillo con notas de música · `comic:lejos-cerca` La misma niña en dos viñetas: entera en la calle y solo la cara · `comic:rabillo-fuera` Una cocina vacía y un bocadillo cuyo pico sale del dibujo · `comic:lapiz-hueco-color` Tres recuadros: un gato a lápiz, un hueco y el gato a todo color · `comic:borde-ondulado` Un abuelo mira una foto; en otra viñeta de borde ondulado, un niño con una peonza · `comic:mientras-tanto` Un perro come tarta en la cocina; en otra viñeta, una niña pone la mesa en el jardín · `comic:pagina-entera` Dos páginas: una con ocho viñetas pequeñas y otra con un solo dibujo · `comic:desde-arriba` Una plaza vacía vista desde muy arriba, con un niño pequeño en medio · `comic:caida-1-o-6` La caída de un jarrón en dos páginas: una viñeta o seis estrechas · `comic:hoja-doblada` Una hoja doblada con cuatro páginas numeradas y un montón de seis hojas grapadas · `comic:cuadernillo-8` Un cuadernillo abierto por fuera: a la derecha la página 1 y a la izquierda una interrogación · `comic:tres-veces-la-misma` Una sola viñeta con la misma niña tres veces en una escalera · `comic:dice-que-no-tiembla` Un niño con las piernas temblando dice que no tiene miedo · `comic:original-y-libro` Un dibujo grande de 30 centímetros y un tebeo pequeño, con una flecha que dice la mitad · `comic:orden-2x2` Página de historieta con letras en las viñetas · `comic:orden-manga` Página de historieta con letras en las viñetas · `comic:orden-alta` Página de historieta con letras en las viñetas
+
+## historieta
+
+Historietas de varias viñetas; las desordenadas llevan letras: `historieta:balon-ventana` (una niña chuta un balón, un recuadro vacío y una ventana rota), `historieta:bufanda` (cuatro viñetas seguidas de un niño en un tren).
+
+2 en la lista:
+
+`historieta:balon-ventana` Una niña chuta un balón, un recuadro vacío y una ventana rota · `historieta:bufanda` Cuatro viñetas seguidas de un niño en un tren
+
+## cosa-heroe
+
+Objetos sueltos de historias de superhéroes, genéricos y nuestros: `cosa-heroe:puerta-estrella` (un agujero luminoso con cinco puntas), `cosa-heroe:puerta-redonda` (un agujero luminoso redondo), `cosa-heroe:puerta-cuadrada` (un agujero luminoso de cuatro lados), `cosa-heroe:puerta-triangular` (un agujero luminoso de tres lados), `cosa-heroe:armas-4` (cuatro objetos con letras: dos espadas, un palo largo, dos tridentes cortos y dos palos con cadena), `cosa-heroe:maza` (un palo con una bola de metal llena de pinchos en la punta), `cosa-heroe:mascara-portero` (una careta azul y blanca con una rejilla de metal delante y dos correas), `cosa-heroe:diapason` (una pieza de metal con dos puntas largas y un mango; al lado, unas ondas), `cosa-heroe:gafas-3d` (unas gafas de cartón con un cristal rojo y otro azul), `cosa-heroe:cristal-verde` (un grupo de cristales verdes que brillan), `cosa-heroe:saltamontes` (un saltamontes rojo, de lado, con dos antenas largas en la cabeza), `cosa-heroe:baston-plateado` (un bastón corto de metal que se está alargando por las dos puntas).
+
+12 en la lista:
+
+`cosa-heroe:puerta-estrella` Un agujero luminoso con cinco puntas · `cosa-heroe:puerta-redonda` Un agujero luminoso redondo · `cosa-heroe:puerta-cuadrada` Un agujero luminoso de cuatro lados · `cosa-heroe:puerta-triangular` Un agujero luminoso de tres lados · `cosa-heroe:armas-4` Cuatro objetos con letras: dos espadas, un palo largo, dos tridentes cortos y dos palos con cadena · `cosa-heroe:maza` Un palo con una bola de metal llena de pinchos en la punta · `cosa-heroe:mascara-portero` Una careta azul y blanca con una rejilla de metal delante y dos correas · `cosa-heroe:diapason` Una pieza de metal con dos puntas largas y un mango; al lado, unas ondas · `cosa-heroe:gafas-3d` Unas gafas de cartón con un cristal rojo y otro azul · `cosa-heroe:cristal-verde` Un grupo de cristales verdes que brillan · `cosa-heroe:saltamontes` Un saltamontes rojo, de lado, con dos antenas largas en la cabeza · `cosa-heroe:baston-plateado` Un bastón corto de metal que se está alargando por las dos puntas
+
+## emergencia
+
+Carteles, planos y gente que ayuda: `emergencia:salida-izquierda` (cartel verde con una figura que corre y una flecha hacia un lado); `emergencia:punto-encuentro` (cartel verde con cuatro flechas que apuntan a un grupo de personas); `emergencia:cinturon-bien` (cinturón que cruza el hombro y la barriga); `emergencia:cinturon-bajo-el-brazo` (cinturón que pasa por debajo del brazo); `emergencia:cinturon-por-detras` (cinturón que pasa por detrás de la espalda); `emergencia:cinturon-suelto` (cinturón sin abrochar); `emergencia:plano-sin-escalones` (plano con cuatro salidas: escaleras, una puerta cerrada, una rampa y un escalón); `emergencia:plano-con-humo` (plano con una persona en el centro y tres salidas: a 10 pasos con humo, a 25 pasos y a 15 pasos y luego 15 más); `emergencia:banderas-playa` (una playa con dos banderas iguales, rojas por arriba y amarillas por abajo, con un hueco en medio); `emergencia:rescate-tiempos` (mapa con una barca en apuros y tres ayudas: un barco a 25 minutos, un helicóptero a 10 y una lancha a 15); `emergencia:busqueda-cuadricula` (un monte dividido en cuadros de seis por cuatro; ocho están tachados).
+
+11 en la lista:
+
+`emergencia:salida-izquierda` Cartel verde con una figura que corre y una flecha hacia un lado · `emergencia:punto-encuentro` Cartel verde con cuatro flechas que apuntan a un grupo de personas · `emergencia:cinturon-bien` Cinturón que cruza el hombro y la barriga · `emergencia:cinturon-bajo-el-brazo` Cinturón que pasa por debajo del brazo · `emergencia:cinturon-por-detras` Cinturón que pasa por detrás de la espalda · `emergencia:cinturon-suelto` Cinturón sin abrochar · `emergencia:plano-sin-escalones` Plano con cuatro salidas: escaleras, una puerta cerrada, una rampa y un escalón · `emergencia:plano-con-humo` Plano con una persona en el centro y tres salidas: a 10 pasos con humo, a 25 pasos y a 15 pasos y luego 15 más · `emergencia:banderas-playa` Una playa con dos banderas iguales, rojas por arriba y amarillas por abajo, con un hueco en medio · `emergencia:rescate-tiempos` Mapa con una barca en apuros y tres ayudas: un barco a 25 minutos, un helicóptero a 10 y una lancha a 15 · `emergencia:busqueda-cuadricula` Un monte dividido en cuadros de seis por cuatro; ocho están tachados
+
+## signo-comic
+
+Signos, bocadillos y herramientas del cómic, todo nuestro: `signo-comic:interrogacion` (una niña mira una hoja y sobre su cabeza sale un signo), `signo-comic:nube-negra` (una niña con una nube oscura y un rayo sobre la cabeza), `signo-comic:polvo` (una calle vacía con una nube de polvo y unas rayas que salen por un lado), `signo-comic:garabatos` (un señor enfadado con un bocadillo lleno de dibujitos: calavera, rayo, espiral y cerdo), `signo-comic:radio` (una radio en una mesa con un bocadillo de picos; un gato la mira), `signo-comic:tres-globos` (una niña y un perro con tres bocadillos, cada uno con su letra), `signo-comic:ojos-equis` (un niño con dos equis en vez de ojos, junto a un balón que ha rebotado), `signo-comic:flores` (un señor con las manos juntas y un bocadillo decorado con florecitas), `signo-comic:burbuja-nariz` (una niña de manga con los ojos cerrados y una burbuja que le sale de la nariz), `signo-comic:vena-manga` (un niño de manga con una marca roja de cuatro curvas en la frente), `signo-comic:torcida` (una viñeta con toda la habitación inclinada hacia un lado), `signo-comic:globos-vacios` (dos viñetas pintadas a todo color con los bocadillos en blanco), `signo-comic:lineas-foco` (una cara en el centro y muchas rayas que van hacia ella desde los bordes), `signo-comic:continuara` (una niña en un pasillo; una mano asoma por la puerta y abajo hay un cartel), `signo-comic:lapiz-azul` (un perro dibujado con un lápiz azul y repasado a medias con tinta negra), `signo-comic:puntos-energia` (una explosión en el espacio rodeada de manchas redondas negras, grandes y pequeñas), `signo-comic:tintas` (cuatro botes de tinta en fila: azul claro, rosa fuerte, amarillo y uno con interrogación), `signo-comic:maleta-playa` (dos viñetas: una niña hace la maleta y luego está en la playa), `signo-comic:brillo` (un espejo de pie con tres rayitas torcidas en el cristal), `signo-comic:sorpresa` (una niña abre una caja y le salen rayitas alrededor de la cabeza), `signo-comic:escalofrio` (un teléfono con rayas onduladas a los dos lados), `signo-comic:portadas` (dos hojas de un cómic: una con un título y un número grandes, otra con seis viñetas), `signo-comic:dos-tamanos` (un dibujo en una hoja muy grande y el mismo, más pequeño, en un cómic abierto).
+
+23 en la lista:
+
+`signo-comic:interrogacion` Una niña mira una hoja y sobre su cabeza sale un signo · `signo-comic:nube-negra` Una niña con una nube oscura y un rayo sobre la cabeza · `signo-comic:polvo` Una calle vacía con una nube de polvo y unas rayas que salen por un lado · `signo-comic:garabatos` Un señor enfadado con un bocadillo lleno de dibujitos: calavera, rayo, espiral y cerdo · `signo-comic:radio` Una radio en una mesa con un bocadillo de picos; un gato la mira · `signo-comic:tres-globos` Una niña y un perro con tres bocadillos, cada uno con su letra · `signo-comic:ojos-equis` Un niño con dos equis en vez de ojos, junto a un balón que ha rebotado · `signo-comic:flores` Un señor con las manos juntas y un bocadillo decorado con florecitas · `signo-comic:burbuja-nariz` Una niña de manga con los ojos cerrados y una burbuja que le sale de la nariz · `signo-comic:vena-manga` Un niño de manga con una marca roja de cuatro curvas en la frente · `signo-comic:torcida` Una viñeta con toda la habitación inclinada hacia un lado · `signo-comic:globos-vacios` Dos viñetas pintadas a todo color con los bocadillos en blanco · `signo-comic:lineas-foco` Una cara en el centro y muchas rayas que van hacia ella desde los bordes · `signo-comic:continuara` Una niña en un pasillo; una mano asoma por la puerta y abajo hay un cartel · `signo-comic:lapiz-azul` Un perro dibujado con un lápiz azul y repasado a medias con tinta negra · `signo-comic:puntos-energia` Una explosión en el espacio rodeada de manchas redondas negras, grandes y pequeñas · `signo-comic:tintas` Cuatro botes de tinta en fila: azul claro, rosa fuerte, amarillo y uno con interrogación · `signo-comic:maleta-playa` Dos viñetas: una niña hace la maleta y luego está en la playa · `signo-comic:brillo` Un espejo de pie con tres rayitas torcidas en el cristal · `signo-comic:sorpresa` Una niña abre una caja y le salen rayitas alrededor de la cabeza · `signo-comic:escalofrio` Un teléfono con rayas onduladas a los dos lados · `signo-comic:portadas` Dos hojas de un cómic: una con un título y un número grandes, otra con seis viñetas · `signo-comic:dos-tamanos` Un dibujo en una hoja muy grande y el mismo, más pequeño, en un cómic abierto
+
+## traje
+
+Un maniquí disfrazado: `traje:capa+botas`. Piezas: capa, antifaz, botas, guantes, cinturon, y también `capa-rayas` y `capa-lunares`; `traje:liso`, sin nada. Quien no lleva botas va con zapatillas, y quien no lleva guantes, con los dedos al aire. `traje:cinturon-sobre-capa`: una capa cerrada por delante con el cinturón encima.
+
+16 en la lista:
+
+`traje:cinturon` Disfraz con cinturón · `traje:antifaz` Disfraz con antifaz · `traje:botas` Disfraz con botas · `traje:guantes` Disfraz con guantes · `traje:capa` Disfraz con capa · `traje:capa+botas+antifaz` Disfraz con capa, antifaz y botas · `traje:botas+antifaz` Disfraz con antifaz y botas · `traje:capa+antifaz` Disfraz con capa y antifaz · `traje:capa+botas` Disfraz con capa y botas · `traje:capa+botas+guantes` Disfraz con capa, botas y guantes · `traje:antifaz+guantes+botas` Disfraz con antifaz, botas y guantes · `traje:capa+guantes` Disfraz con capa y guantes · `traje:capa-rayas` Disfraz con capa a rayas · `traje:capa-lunares` Disfraz con capa de lunares · `traje:liso` Disfraz con nada · `traje:cinturon-sobre-capa` Cinturón abrochado encima de una capa
+
+## trajes
+
+Varios maniquíes en fila (de 2 a 6), separados por comas: `trajes:capa,botas,capa,capa+botas`; `_` es un hueco. Detrás: `:letras` (A, B, C…) o `:puntos=capa-1+antifaz-2+botas-4` (arriba, lo que vale cada pieza). `trajes:12:capa=2+7+9`: 12 (o 6), y llevan capa los de esos sitios. `trajes:botones=4:3`: 3 disfraces con 4 botones. `trajes:parche`: uno de frente con un parche y tres de espaldas, A, B y C.
+
+12 en la lista:
+
+`trajes:capa,botas,capa,capa+botas` 4 disfraces en fila · `trajes:capa+antifaz,botas+antifaz,capa+antifaz,capa+guantes:letras` 4 disfraces en fila · `trajes:capa,botas,capa,botas,capa,_` 6 disfraces en fila · `trajes:capa+botas+cinturon,capa+botas` 2 disfraces en fila · `trajes:capa+guantes+botas,capa+guantes+botas,capa+botas,capa+guantes+botas:letras` 4 disfraces en fila · `trajes:capa+antifaz,capa,capa+antifaz,antifaz,capa` 5 disfraces en fila · `trajes:capa-lisa,capa-rayas,capa-lunares:letras` 3 disfraces en fila · `trajes:capa+antifaz,antifaz+botas,capa+botas,botas:puntos=capa-1+antifaz-2+botas-4` 4 disfraces en fila · `trajes:6:capa=2+5` 6 disfraces y algunos con capa · `trajes:12:capa=2+7+9` 12 disfraces y algunos con capa · `trajes:botones=4:3` Disfraces con botones · `trajes:parche` Uno de frente con un parche y tres de espaldas
+
+## antes-despues
+
+La misma persona disfrazada, antes y después, con una flecha en medio: `antes-despues:capa+guantes+botas,capa+botas`. Mismas piezas que `traje:`.
+
+2 en la lista:
+
+`antes-despues:capa+guantes+botas,capa+botas` El mismo disfraz, antes y después · `antes-despues:capa-rayas+guantes+botas,capa-lunares+botas+antifaz` El mismo disfraz, antes y después
+
+## sombra-traje
+
+La sombra de una persona de lado con una cosa: `sombra-traje:capa`. Hay: capa, mochila, paraguas, globo.
+
+4 en la lista:
+
+`sombra-traje:capa` Sombra de alguien con capa · `sombra-traje:mochila` Sombra de alguien con mochila · `sombra-traje:paraguas` Sombra de alguien con paraguas · `sombra-traje:globo` Sombra de alguien con globo
+
+## capa-suelta
+
+Una capa sola: `capa-suelta:lisa`, `:rayas`, `:lunares`; `capa-suelta:agujero` (con forma de estrella), `capa-suelta:mitad=5` (la mitad izquierda, con 5 lunares), `capa-suelta:doblada` (con un corte de tres lados en el doblez), `capa-suelta:trozos=3` (cuatro cuadrados de 3 cm), `capa-suelta:cuadricula=6x4` (el lado corto de arriba es el cuello).
+
+8 en la lista:
+
+`capa-suelta:lisa` Capa · `capa-suelta:rayas` Capa · `capa-suelta:lunares` Capa · `capa-suelta:agujero` Capa con un agujero · `capa-suelta:mitad=5` Capa · `capa-suelta:doblada` Tela doblada con un corte · `capa-suelta:trozos=3` Capa · `capa-suelta:cuadricula=6x4` Capa
+
+## capas-fila
+
+Capas en fila: `capas-fila:rayas,lunares,lisa,_` (`_` = hueco), o con ese número de lunares: `capas-fila:1,3,6,10,_` (vale 1 a 7 y 10). En tabla, por filas separadas con `/`: `capas-fila:1,2,3/2,3,5/4,3,_`, o con la tela y el largo (`l` larga, `m` media, `c` corta): `capas-fila:lunares.l,rayas.l,lisa.l/…`.
+
+4 en la lista:
+
+`capas-fila:rayas,lunares,lisa,rayas,lunares,_` Fila de capas con un hueco · `capas-fila:1,3,6,10,_` Fila de capas con un hueco · `capas-fila:1,2,3/2,3,5/4,3,_` Tabla de capas con un hueco · `capas-fila:lunares.l,rayas.l,lisa.l/lunares.m,rayas.m,lisa.m/lunares.c,rayas.c,_` Tabla de capas con un hueco
+
+## perchero
+
+`perchero:ganchos=4:rayas=4`: ganchos numerados y una capa de rayas en ese.
+
+1 en la lista:
+
+`perchero:ganchos=4:rayas=4` Capas colgadas
+
 ## tierra
 
 `tierra:<parte>` con una flecha, `tierra:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `tierra:entero` sin flechas. Partes: corteza, manto, nucleo-externo, nucleo-interno, nucleo.
@@ -1593,3 +1865,339 @@ Estados del agua: `estado:solido`, `estado:liquido`, `estado:gaseoso`. Con `:par
 10 en la lista:
 
 `estado:solido` Cubitos de hielo · `estado:liquido` Vaso de agua · `estado:gaseoso` Olla con vapor · `estado:solido:particulas` Partículas · `estado:liquido:particulas` Partículas · `estado:gaseoso:particulas` Partículas · `estado:solido-liquido` Fusión · `estado:liquido-solido` Solidificación · `estado:liquido-gaseoso` Evaporación · `estado:gaseoso-liquido` Condensación
+
+## cacharro
+
+Máquinas de jugar y de casa, sin marcas: recreativa, consola-de-mano, tableta, ordenador, tele-con-consola, gafas-vr, tele-de-tubo, tele-plana, proyector, casete, cartucho, manillar, bosque, bomba, volante, bongos, maquina-de-coser, tostadora, aspiradora, caballito, tablero-go, tablero-ajedrez.
+
+22 en la lista:
+
+`cacharro:recreativa` máquina recreativa · `cacharro:consola-de-mano` consola de mano · `cacharro:tableta` tableta · `cacharro:ordenador` ordenador de mesa · `cacharro:tele-con-consola` consola conectada a la tele · `cacharro:gafas-vr` visor de realidad virtual · `cacharro:tele-de-tubo` tele de tubo · `cacharro:tele-plana` tele plana · `cacharro:proyector` proyector pequeño · `cacharro:casete` cinta de casete · `cacharro:cartucho` cartucho de consola · `cacharro:manillar` manillar de bicicleta · `cacharro:bosque` bosque · `cacharro:bomba` bomba de tebeo · `cacharro:volante` volante de coche · `cacharro:bongos` dos tambores pequeños unidos · `cacharro:maquina-de-coser` máquina de coser · `cacharro:tostadora` tostadora de pan · `cacharro:aspiradora` aspiradora · `cacharro:caballito` caballito que se mece · `cacharro:tablero-go` tablero cuadriculado con piedras · `cacharro:tablero-ajedrez` tablero de ajedrez
+
+## mandos-pila
+
+`mandos-pila:3,1,4,2`: cuatro mandos con letra y las rayitas de batería que les quedan (1 a 4).
+
+1 en la lista:
+
+`mandos-pila:3,1,4,2` cuatro mandos con su batería
+
+## flechas
+
+`flechas:puerta`: un muñeco a la derecha, una puerta a la izquierda y las cuatro teclas de flecha con letra (A izquierda, B arriba, C abajo, D derecha).
+
+1 en la lista:
+
+`flechas:puerta` las cuatro flechas del teclado
+
+## teclas
+
+`teclas:w,a,s,d`: cuatro teclas de letra, la primera arriba y las otras tres debajo.
+
+1 en la lista:
+
+`teclas:w,a,s,d` cuatro teclas
+
+## botones
+
+`botones:musica,pausa,ajustes,casa`: cuatro botones redondos. Hay: musica, pausa, ajustes, casa.
+
+1 en la lista:
+
+`botones:musica,pausa,ajustes,casa` cuatro botones de un juego
+
+## partes-de-mando
+
+Un mando de frente con la cruceta (A), los botones (B), la palanca (C) y el botón de empezar (D).
+
+1 en la lista:
+
+`partes-de-mando` partes de un mando
+
+## baile
+
+`baile:izquierda+derecha`: una alfombra de baile con esas flechas encendidas y su aviso en la pantalla.
+
+1 en la lista:
+
+`baile:izquierda+derecha` alfombra de baile: izquierda y derecha
+
+## truco
+
+La fila de flechas del código Konami con la séptima en blanco, y las letras B y A.
+
+1 en la lista:
+
+`truco` fila de flechas con un hueco
+
+## vista
+
+`vista:<desde dónde>`: la misma clase de juego vista por los ojos (`primera`), por detrás (`tercera`), de `lado`, desde `arriba` o `isometrica`.
+
+5 en la lista:
+
+`vista:primera` juego visto por los ojos del personaje · `vista:tercera` juego visto por detrás del personaje · `vista:lado` juego visto de lado · `vista:arriba` juego visto desde arriba · `vista:isometrica` juego visto en diagonal, con rombos
+
+## partida
+
+`partida:2` o `partida:4`: una tele con la pantalla dividida, una carrera en cada trozo.
+
+1 en la lista:
+
+`partida:4` pantalla partida
+
+## ritmo
+
+`ritmo:c5,a3,d2,b1`: cuatro carriles A, B, C y D con una nota cada uno; el número (1 a 6) dice lo que ha bajado.
+
+1 en la lista:
+
+`ritmo:c5,a3,d2,b1` notas que bajan por cuatro carriles
+
+## barras-vida
+
+`barras-vida:70,35,90,15`: cuatro criaturas nuestras con su barra de vida (1 a 100) y su letra.
+
+1 en la lista:
+
+`barras-vida:70,35,90,15` cuatro criaturas con su barra de vida
+
+## corazones
+
+`corazones:13`: diez corazones en dos filas; cada punto pinta medio (0 a 20).
+
+1 en la lista:
+
+`corazones:13` corazones con 13 medios
+
+## trozos
+
+`trozos:4`: cuartos de corazón sueltos (1 a 16) y, al lado, un corazón partido en cuatro.
+
+2 en la lista:
+
+`trozos:4` 4 cuartos de corazón · `trozos:11` 11 cuartos de corazón
+
+## receta
+
+`receta:arena`: arena que entra en un horno y un hueco con interrogación.
+
+1 en la lista:
+
+`receta:arena` arena en el horno
+
+## tiro
+
+`tiro:torre`: un tirachinas, tres caminos en arco (A corto, B a la diana, C largo) y una torre con una diana.
+
+1 en la lista:
+
+`tiro:torre` tirachinas y tres caminos
+
+## capas-fondo
+
+Un paisaje en cuatro capas con letra: nubes (A), montañas (B), árboles (C) y una valla muy cerca (D).
+
+1 en la lista:
+
+`capas-fondo` paisaje por capas
+
+## bolas-triangulos
+
+Dos bolas en 3D: la A, con pocos triángulos; la B, con muchos.
+
+1 en la lista:
+
+`bolas-triangulos` dos bolas hechas con triángulos
+
+## piramide
+
+`piramide:7`: una pirámide de cubos vista de frente, con 1, 2, 3… en cada fila (3 a 7).
+
+1 en la lista:
+
+`piramide:7` pirámide de cubos de 7 filas
+
+## fachada
+
+Un rascacielos de noche con piezas de colores hechas de cuadros en la fachada.
+
+1 en la lista:
+
+`fachada` rascacielos con cuadros de colores
+
+## bicho-juego
+
+Animales de verdad que han inspirado a personajes: ajolote, equidna, tapir.
+
+3 en la lista:
+
+`bicho-juego:ajolote` ajolote · `bicho-juego:equidna` equidna · `bicho-juego:tapir` tapir
+
+## pixel
+
+`pixel:<dibujo>`, hecho con cuadros. Dibujos: pera, bicho. La pera admite `:gris` (cuatro tonos), `:dos` (blanco y negro), `:neon` y `:color`.
+
+5 en la lista:
+
+`pixel:pera:gris` pera de cuadros · `pixel:pera:color` pera de cuadros · `pixel:pera:dos` pera de cuadros · `pixel:pera:neon` pera de cuadros · `pixel:bicho` bicho de cuadros
+
+## pixel-tallas
+
+`pixel-tallas:corazon`: el mismo corazón con cuadros medianos, muy grandes, pequeños y muy pequeños (A, B, C y D).
+
+1 en la lista:
+
+`pixel-tallas:corazon` cuatro corazones de cuadros
+
+## pixel-espejo
+
+Un andarín de cuadros y su reflejo, con una flecha de ida y vuelta.
+
+1 en la lista:
+
+`pixel-espejo` un bicho y su reflejo
+
+## pasos
+
+Los cuatro dibujos de un bicho que anda, con letras.
+
+1 en la lista:
+
+`pasos` cuatro dibujos de un bicho andando
+
+## baldosas
+
+Un mapa visto desde arriba hecho con cinco baldosas que se repiten.
+
+1 en la lista:
+
+`baldosas` mapa de baldosas
+
+## cajas-choque
+
+Cuatro parejas de bichos dentro de su caja de puntos; solo se montan las cajas de la D.
+
+1 en la lista:
+
+`cajas-choque` parejas de bichos con su caja
+
+## tetro
+
+`tetro:<pieza>`: una pieza (o, i, t, l, j, s, z y `cruz`, que tiene cinco cuadros), con `-90`, `-180` o `-270` si va girada. `tetro:s.z` pone dos con letras y `tetro:todas`, las siete.
+
+10 en la lista:
+
+`tetro:o` pieza cuadrada · `tetro:i` pieza larga · `tetro:t` pieza en forma de te · `tetro:l` pieza en forma de ele · `tetro:j` pieza en forma de jota · `tetro:s` pieza en forma de ese · `tetro:z` pieza en forma de zeta · `tetro:cruz` cruz de cinco cuadros · `tetro:s.z` pieza en forma de ese y pieza en forma de zeta · `tetro:todas` las siete piezas
+
+## giros
+
+`giros:<modelo>:<a>,<b>,<c>,<d>`: una pieza arriba y cuatro debajo con letras, cada una con su giro (`l-90`).
+
+1 en la lista:
+
+`giros:l:j-90,s,l-90,t` una pieza y otras cuatro giradas
+
+## tetris
+
+`tetris:<filas>`: filas separadas por `/`, con un color del 1 al 7 o `0` si está vacío. `:cae=o` pone una pieza cayendo (`iv` = la larga de pie; `:col=3`, en qué columna) y `:letras=1,4,7.5`, letras en los huecos de esas columnas.
+
+2 en la lista:
+
+`tetris:2200033/2210334/1114445` tablero de bloques · `tetris:1012023003/1012023003/1112223333:cae=o:letras=1,4,7.5` tablero de bloques
+
+## minas
+
+`minas:<filas>`: cifras (casillas abiertas; 0 sale en blanco), `w x y z` (tapadas, con las letras A, B, C y D), `h` (tapada) y `f` (bandera). Quien escribe la pregunta comprueba que solo hay una solución.
+
+2 en la lista:
+
+`minas:wxyz/1110/0000` buscaminas · `minas:0000/1221/wxyz` buscaminas
+
+## culebra
+
+`culebra:<columnas>x<filas>:<cuadros de la cola a la cabeza>:<fruta=cuadro,…>`, con cuadros como en el ajedrez pero con la fila 1 arriba (`b3,c3,d3`). Frutas: manzana, pera, cereza, uva.
+
+1 en la lista:
+
+`culebra:9x6:b3,c3,d3,e3:cereza=h3,pera=e1,uva=b6,manzana=h6` serpiente en su tablero
+
+## sokoban
+
+`sokoban:<filas>`: `h` pared, `0` suelo, `c` caja, `w x y z` cajas con letra A, B, C y D, `m` marca, `j` mozo.
+
+1 en la lista:
+
+`sokoban:hhhhhhh/h00000h/h0jc0mh/h00000h/hhhhhhh` almacén con cajas
+
+## burbujas
+
+`burbujas:<filas>:tiro=<color>`: bolas `r a v m` (roja, amarilla, verde, morada; cada una con su marca) o `0`, al tresbolillo. `:camino=3.2` marca con puntos dónde se para el tiro (fila.columna) y `:letras=0.5,2.5`, grupos con letra en el techo.
+
+1 en la lista:
+
+`burbujas:rrvvaamm/0rv0a0m0:tiro=a:letras=0.5,2.5,4.5,6.5` bolas de colores y un cañón
+
+## fichas
+
+`fichas:32+32`: dos fichas que se juntan y el hueco del resultado. `fichas:128,64,32,32` las pone en fila; con `/`, en varias filas (0 = hueco).
+
+2 en la lista:
+
+`fichas:32+32` fichas 32+32 · `fichas:128,64,32,32` fichas 128, 64, 32, 32
+
+## luces
+
+`luces:010/111/010`: luces encendidas (1) y apagadas (0). `:letras=11,33` pone A, B… en la fila y columna que digas, contando desde 1.
+
+1 en la lista:
+
+`luces:010/111/010` cuadro de luces
+
+## pong
+
+`pong:derecha` (la pelota va hacia la pala de la derecha) o `pong:rebote` (va hacia la pared de arriba; cuatro puntos con letra a la derecha).
+
+2 en la lista:
+
+`pong:derecha` partido de dos palas · `pong:rebote` pelota que va a la pared de arriba
+
+## ladrillos
+
+`ladrillos:recto` (la pelota sube en línea recta) o `ladrillos:rebote` (toca antes la pared de la izquierda). Cuatro ladrillos con letra.
+
+2 en la lista:
+
+`ladrillos:recto` pared de ladrillos y pelota · `ladrillos:rebote` pared de ladrillos y pelota
+
+## rocas
+
+`rocas:grande` (una grande, dos medianas y un hueco) o `rocas:borde` (una nave que sale por arriba y cuatro letras abajo).
+
+2 en la lista:
+
+`rocas:grande` roca que se parte · `rocas:borde` nave que sale por arriba
+
+## suelo-pintado
+
+`suelo-pintado:<filas>`: cuadros pintados de morado (`m`) o amarillo (`a`).
+
+1 en la lista:
+
+`suelo-pintado:mmaaaa/mmmaaa/mmaaam/mmmmaa` suelo pintado de dos colores
+
+## enraya
+
+`enraya:xwo/xoy/zvo`: tres en raya con `x`, `o`, `0` (vacía) y `w y z v` (vacías con las letras A, B, C y D).
+
+1 en la lista:
+
+`enraya:xwo/xoy/zvo` tres en raya empezado
+
+## solitario
+
+`solitario:7r:8n,6r,6n,7n`: una carta sobre la mesa y cuatro con letras; `r` roja, `n` negra.
+
+1 en la lista:
+
+`solitario:7r:8n,6r,6n,7n` un siete rojo y cuatro cartas

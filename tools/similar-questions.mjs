@@ -42,6 +42,12 @@ export const REJECTED = [
   ['geo-mundo-3-105', 'geo-mundo-1-114'], ['geo-mundo-2-633', 'geo-mundo-1-085'], ['espacio-2-220', 'espacio-2-237'], ['animales-3-639', 'animales-3-640'], ['mapas-4-468', 'mapas-3-203'],
   ['mates-3-127', 'mates-2-129'],
   ['animales-1-645', 'animales-1-745'], ['animales-1-164', 'animales-1-724'], ['animales-4-080', 'animales-2-003'], ['animales-3-717', 'animales-2-217'], ['animales-4-754', 'animales-1-004'],
+  ['magia-2-079', 'magia-2-081'], ['magia-3-216', 'magia-1-214'], ['magia-3-004', 'magia-1-015'], ['magia-2-106', 'magia-1-006'],
+  ['superheroes-2-007', 'superheroes-1-021'], ['superheroes-2-082', 'superheroes-1-219'], ['superheroes-3-039', 'superheroes-2-037'], ['superheroes-4-207', 'superheroes-2-021'], ['superheroes-4-118', 'superheroes-2-111'],
+  ['geometria-4-126', 'geometria-1-126'], ['geometria-4-126', 'geometria-1-146'], ['geometria-4-126', 'geometria-2-081'], ['geometria-4-126', 'geometria-1-149'], ['superheroes-4-104', 'superheroes-2-103'], ['superheroes-3-119', 'superheroes-2-109'], ['animales-3-146', 'animales-2-043'],
+  ['cine-2-046', 'cine-1-052'], ['cine-4-070', 'cine-2-116'], ['cine-2-106', 'cine-1-114'], ['cine-3-212', 'cine-2-211'], ['cine-3-215', 'cine-1-086'], ['cine-2-304', 'cine-1-097'], ['cine-1-301', 'cine-1-040'], ['cine-2-217', 'cine-1-052'], ['cine-4-216', 'cine-1-019'], ['cine-1-044', 'cine-1-045'], ['cine-3-030', 'cine-1-045'], ['cine-4-027', 'cine-1-045'],
+  ['geometria-4-127', 'geometria-2-236'], ['logica-4-127', 'logica-1-127'], ['geometria-3-654', 'geometria-1-648'], ['geometria-3-656', 'geometria-3-214'], ['logica-1-113', 'logica-1-204'],
+  ['videojuegos-2-009', 'videojuegos-1-011'], ['videojuegos-2-055', 'videojuegos-1-055'], ['videojuegos-2-058', 'videojuegos-1-059'], ['videojuegos-3-088', 'videojuegos-1-085'], ['videojuegos-4-091', 'videojuegos-1-079'], ['videojuegos-3-212', 'videojuegos-1-098'], ['videojuegos-1-103', 'videojuegos-1-215'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre

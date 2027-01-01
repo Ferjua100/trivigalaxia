@@ -100,6 +100,21 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `_monumentos-fichas.mjs`, y en el catálogo, está de cada uno un `alt` que no lo delata, qué se puede preguntar y con qué hay que tener cuidado; un monumento sin ficha no se puede usar. En `families/arquitectura.mjs`, las partes
   y los estilos (`arco:`, `columna:`, `catedral:`, `templo:`, `puente:`, `mezquita:`, `castillo-dentro:`, `piramide-dentro:`), edificios vistos desde arriba (`desde-arriba:`) y cómo se hace un arco (`obra:arco-1` a `arco-4`);
   en `families/alturas.mjs`, monumentos a escala con sus metros (`alturas:giralda+torre-eiffel`).
+- **Dibujos de Planeta Súper** (`families/superheroes-*.mjs`, con las piezas comunes en `_superheroes.mjs`): maniquíes grises sin cara que se visten por piezas (`traje:capa+botas`, `trajes:`, `antes-despues:`), capas y un perchero,
+  viñetas nuestras (`comic:`, `historieta:`), signos sueltos, bocadillos raros, líneas y herramientas del cómic (`signo-comic:vena-manga`) y objetos genéricos de sus historias, sin emblemas ni colores de nadie
+  (`cosa-heroe:maza`). En los mismos archivos siguen los animales de verdad (`fauna:`) y los carteles y planos (`emergencia:`), que ahora usan Fauna y otros planetas. Nada en el pecho, ni letras, ni trajes rojos y azules, ni antifaces con orejas: no pueden
+  recordar a ningún personaje. En una referencia, `,` separa personas, `/` filas y `_` es un hueco.
+- **Dibujos de Planeta Hechizo** (`families/magia-ilusiones.mjs`, `magia-trucos.mjs` y `magia-cosas.mjs`; la cuenta, en `_magia.mjs`): ilusiones ópticas (`ilusion:muller-lyer:igual`, `:a`, `:b`…) que miden de verdad lo que dice su respuesta, vasos y bola
+  (`cubiletes:3:1:1-3,2-3`; con `x` y `:fin=2`, hacia atrás), naipes propios (`naipe:`, `naipes:`), cuerdas con y sin nudo (`cuerda:`), monedas, tarjetas de números, `mesa-magica:`, el triángulo de ABRACADABRA, juguetes ópticos
+  (`optico:`, `folio:`), sombras de manos (`manos:`), objetos sueltos (`hechizo:`) y cosas de historias y de números de magos
+  (`cosa-magia:baul-atado`). Casi todas las ilusiones, las cartas y las monedas las usan ahora Vital, Poligonia, Enigma y Númerix. Nada de gafas redondas con cicatriz, bufandas de colores, escudos ni sombreros con cara: no pueden recordar a ningún personaje.
+  `tests/unit/imagenes-magia.test.js` mide las ilusiones en el SVG y vuelve a resolver cada truco, esté en el planeta que esté.
+- **Dibujos de Planeta Palomitas** (`families/cine-*.mjs`, con las piezas comunes en `_cine.mjs`): gente nuestra (una niña de dos moños, un niño pelirrojo…) vista por la cámara (`plano-cine:`), tiras de película con hueco (`tira-cine:`),
+  el rodaje con sus trucos y sus fallos (`rodaje:`), la sala (`sala-cine:`) y animales, decorados y objetos sueltos (`cosa-cine:`). Un animal es el de verdad, nunca el personaje: ni ropa, ni expresión, ni colores de una película.
+  `tests/unit/imagenes-cine.test.js` los pinta todos y comprueba que ninguno sobre.
+- **Dibujos de Planeta Píxel** (`families/videojuegos-*.mjs`, con las piezas comunes en `_videojuegos.mjs`): aparatos sin marca (`cacharro:`, `partes-de-mando`, `teclas:`), tableros que siguen las reglas de verdad (`tetris:`, `minas:`, `culebra:`,
+  `sokoban:`, `burbujas:`, `luces:`, `fichas:`), escenas de juego (`vista:`, `partida:`, `tiro:`, `capas-fondo`) y dibujos a cuadritos (`pixel:`, `pasos`, `cajas-choque`). El muñeco es nuestro, una gota con botas y visera: ni personajes, ni
+  logotipos, ni consolas de verdad. `tests/unit/imagenes-videojuegos.test.js` resuelve los tableros y comprueba que su respuesta es la marcada.
 - **Palabras en las referencias**: `_` es un espacio; las tildes salen de las listas `TILDES` (datos.mjs) y `MAS` (_fino.mjs) y de las terminaciones (`-ería`, `-ción`). Si falta una, se escribe con «/» detrás de la letra: `camio/n`, `pin/a`.
 - **Cómo de grande queda la letra**: `lamina()` devuelve `letra`, los píxeles de la letra más pequeña en un móvil de 360 px (hueco de 320 × 190). Lo vigila `tests/unit/imagenes-tictac-hucha.test.js`: 10 como mínimo (en las monedas, el «cént.» puede bajar a 8: la cifra y el color bastan).
 - **`cadena:`** admite cualquier `dibujo:`; que la cadena sea verdad es cosa de quien la escribe. **`balanza:`** y **`grafico:sectores`** no dejan escribir algo falso (pesos que no cuadran, partes que no suman 100).
@@ -194,7 +209,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 
@@ -232,7 +247,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 
 Planeta Fauna lleva, además de dibujos, fotos de animales. Son oficiales y no tienen nada que ver con las `foto:` de los profes: estas están en el repositorio, con autor y licencia.
 
-- **Qué hay**: 143 preguntas de Fauna con 215 recortes (7,7 MB). 123 son nuevas (701 en adelante: 47 de Fácil, 43 de Media, 21 de Difícil y 12 de Experto) y 20 ya estaban y han cambiado su dibujo por una foto, con el mismo id. Las huellas, las partes y los esquemas siguen siendo dibujos.
+- **Qué hay**: 142 preguntas de Fauna con 214 recortes (7,6 MB). 123 son nuevas (701 en adelante: 47 de Fácil, 43 de Media, 21 de Difícil y 12 de Experto) y 19 ya estaban y han cambiado su dibujo por una foto, con el mismo id. Las huellas, las partes y los esquemas siguen siendo dibujos.
 - **De dónde**: de la colección abierta de [iNaturalist](https://www.inaturalist.org). Solo CC0, CC BY y CC BY-SA, leídas en la ficha de **cada foto** (la de la observación puede ser otra). Nada con NC ni ND, ni con dudas. La observación, de grado de investigación.
 - **Qué vale**: nítida, el animal grande y claro; sin sangre, caza, cadáveres, heridas, apareamiento, jaulas tristes, personas reconocibles, marcas de agua ni letreros. Se mira siempre ya recortada, y la especie se contrasta con sus rasgos.
 - **Ficheros**: `tools/images/fotos/<id>.webp` (4:3, ya recortada y reducida) y `<id>.json` (su ficha). El id sale del número de la foto y no dice nada; otro recorte de la misma lleva `-2`. No se guarda el original: la ficha dice de dónde salió y qué trozo es.

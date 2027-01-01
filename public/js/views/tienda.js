@@ -40,7 +40,7 @@ import { findEmote } from '/shared/emotes.js';
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 /** Los planetas que estrena esta versión: salen los primeros de su grupo y con su cinta, hasta que son suyos. Se cambia al añadir otros. */
-const NUEVOS = ['laboratorio', 'monumentos'];
+const NUEVOS = ['cine', 'videojuegos'];
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
 const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // docs/GUIAS.md: siempre «el guía Tuerca», que hay un avatar con ese nombre
 const SECCION_EMOTES = { id: 'emotes', kind: 'emote', label: 'Emotes' };      // docs/EMOTES.md §6: como los guías, fuera del catálogo y de la oferta del día

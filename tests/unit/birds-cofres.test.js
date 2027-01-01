@@ -73,6 +73,15 @@ test('el Fénix oscuro no depende de la suerte: no está en ningún cofre y se g
   assert.equal(precioDe('skin4_darkphoenix'), null);
 });
 
+test('un aspecto de un pájaro que aún no tiene no sale mientras quede algo que ponerse; después, sí', () => {
+  const rnd = createRng('aspectos'), deOtro = (id) => { const p = adornoPorId(id).pajaro; return !!p && p !== 'red'; };
+  let armario = { ...ARMARIO, pajaros: ['red'] };
+  for (let i = 0; i < 300; i++) for (const clase of [NORMAL, GRAN]) { const { sale, armario: queda } = abrirCofre(armario, { clase }, rnd); for (const id of [sale.adorno, queda.busca]) assert.ok(!id || !deOtro(id), id); }
+  armario = { ...armario, mundos: MUNDOS12, tengo: LIBRES.filter((id) => !deOtro(id)) };
+  assert.ok(deOtro(abrirCofre(armario, { clase: GRAN }, rnd).sale.adorno), 'solo quedan esos: no se da un cofre vacío');
+  assert.equal(quePuedeSalir({ ...armario, pajaros: ['red', 'blue'] }, { clase: GRAN }).entre.length, 3, 'primero, los del que tiene');
+});
+
 test('trozos: se juntan para el que busca, cambiar no los pierde y los que sobran se guardan', () => {
   const comun = LIBRES.find((id) => adornoPorId(id).rareza === 'common' && !adornoPorId(id).espera), otro = LIBRES.find((id) => id !== comun && adornoPorId(id).rareza === 'common' && !adornoPorId(id).espera), nunca = () => 0.5;
   let a = buscar(ARMARIO, comun).armario;

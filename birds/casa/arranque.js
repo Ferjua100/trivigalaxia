@@ -12,9 +12,9 @@ window.__MB_INLINE_ASSETS = rutas;      // el juego ya sabe no pedir su manifest
 
 const escenaDe = (game) => game.scene.getScenes(true).map((s) => s.scene.key).filter((k) => k !== 'Overlay').at(-1) ?? null;
 
-/** Entrar por una pantalla concreta (#/birds?abrir=vestir): desde el menú, para que al volver atrás se esté en él. */
+/** Entrar por una pantalla concreta (#/birds?abrir=vestir): desde el menú, para que al volver atrás se esté en él. Con un solo adorno, su ficha abierta y el botón «Poner» a mano. */
 function entra(game) {
-  const { cual, pajaro, probar } = puente.abrir ?? {}, menu = game.scene.getScene('Menu'), va = { vestir: ['Wardrobe', { birdId: pajaro, probar }], album: ['Album', {}], cofres: Cuenta.datos.cofres.length && ['ChestOpen', {}] }[cual];
+  const { cual, pajaro, probar } = puente.abrir ?? {}, menu = game.scene.getScene('Menu'), va = { vestir: ['Wardrobe', { birdId: pajaro, probar, item: probar?.length === 1 ? probar[0] : null }], album: ['Album', {}], cofres: Cuenta.datos.cofres.length && ['ChestOpen', {}] }[cual];
   if (va) menu.scene.start(...va);
 }
 

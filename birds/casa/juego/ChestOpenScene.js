@@ -22,7 +22,7 @@ import Cuenta from '../cuenta.js';
 import { COMO_SE_ABREN, barra, candados } from './Candados.js';
 import Chests, { TIER_INFO } from './Chests.js';
 
-export const armario = (d) => ({ tengo: d.adornos, mundos: d.mundos, busca: d.busca, trozos: d.trozos, ayudas: d.ayudas });
+export const armario = (d) => ({ tengo: d.adornos, mundos: d.mundos, busca: d.busca, trozos: d.trozos, ayudas: d.ayudas, pajaros: d.pajaros });
 /** «¿Qué puede salir?» de un cofre de la cuenta, o del próximo si aún no hay ninguno. */
 export const quePuede = (cofre = null) => { const d = Cuenta.datos; return frase(armario(d), { clase: cofre?.clase ?? (d.faltanParaGran === 1 ? 'gran' : NORMAL), ...(cofre && cofrePorMotivo(cofre.motivo)) }, cofre ? null : d.candados); };
 /** Lo que ha salido, como fichas de la apertura. */
@@ -115,10 +115,10 @@ export default class ChestOpenScene extends Phaser.Scene {
     const sale = await Cuenta.abre(cofre.id);
     if (!this.sys.isActive()) return;
     if (!sale) { this.abriendo = false; this.pinta(); Toast.show(this, 'No hay conexión: tu cofre te espera aquí', { color: COLORS.primary }); return; }
-    const quedan = Chests.count();
+    const quedan = Chests.count(), puede = [sale.adorno, sale.junto].find((id) => { const p = id && adornoPorId(id).pajaro; return id && (!p || Cuenta.datos.pajaros.includes(p)); });
     this.abierta = ChestOpening.play(this, {
       tier: cofre.tier, rewards: { rewards: fichas(sale) }, doneText: '¡Genial!', onDone: () => this.cierra(),
-      actions: [...(sale.adorno || sale.junto ? [{ text: 'Ponérmelo', color: 'purple', width: 300, onClick: () => Transitions.go(this, 'Wardrobe', { item: sale.adorno ?? sale.junto, back: this.vuelve, backData: this.vuelveCon }) }] : []),
+      actions: [...(puede ? [{ text: 'Ponérmelo', color: 'purple', width: 300, onClick: () => Transitions.go(this, 'Wardrobe', { item: puede, back: this.vuelve, backData: this.vuelveCon }) }] : []),
         ...(quedan ? [{ text: `Abrir otro (${quedan})`, color: 'gold', width: 320, onClick: () => { this.cierra(); this.abrir(); } }] : [])],
     });
   }

@@ -1,7 +1,7 @@
 // Multiplica Birds · COFRES Y LO ENCONTRADO: abrir los que se han ganado, y apuntar lo que solo sabe el navegador (docs/BIRDS.md §6).
 import { ALBUM_CON_COFRE, LLAVES_COFRE, OLEADAS_CON_COFRE, PISOS_CON_COFRE, SELLO_CON_COFRE, abrirCofre, cofrePorMotivo } from '../../../shared/birds/cofres.js';
 import { PREMIOS_ALBUM } from '../../../shared/birds/niveles.js';
-import { DE_ENDGAME, TOPES_DICHO, endgameAbierto } from '../../../shared/birds/progreso.js';
+import { DE_ENDGAME, TOPES_DICHO, endgameAbierto, pajarosGanados } from '../../../shared/birds/progreso.js';
 import { parseJson } from '../../db/index.js';
 import { errors } from '../../lib/errors.js';
 import { createRng } from '../../lib/rng.js';
@@ -19,7 +19,7 @@ export function crearCofres(ctx, cuenta) {
     const cofre = sql.get.get(userId, id);
     if (!cofre) throw errors.notFound('Ese cofre no está.');
     if (cofre.sale) return { sale: parseJson(cofre.sale), rewards: emptyRewards() };
-    const c = cuenta.lee(userId), r = abrirCofre(c.armario, { ...cofrePorMotivo(cofre.motivo), clase: cofre.clase }, createRng());
+    const c = cuenta.lee(userId), r = abrirCofre({ ...c.armario, pajaros: pajarosGanados(c.estrellas, c.dichos) }, { ...cofrePorMotivo(cofre.motivo), clase: cofre.clase }, createRng());
     if (!r) return { sale: null, rewards: emptyRewards() };
     const { sale } = r, adornos = [sale.adorno, sale.junto].filter(Boolean);
     c.armario = r.armario;

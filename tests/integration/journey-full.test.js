@@ -56,8 +56,8 @@ test('viaje: todo lo que escuchan misiones y logros existe en el vocabulario', (
 
 test('viaje: cada misión avanza con algún evento real del viaje', () => {
   const day = srv.services.activity?.today?.() ?? '2026-01-01';
-  // Las de crucigramas, en crucigramas-premios.test.js.
-  const stuck = MISSIONS.filter((mission) => !mission.requires?.crosswords && !emitted.some((event) => {
+  // Las de crucigramas, en crucigramas-premios.test.js; las de Multiplica Birds, en birds-logros.test.js.
+  const stuck = MISSIONS.filter((mission) => !mission.requires?.crosswords && !mission.requires?.birds && !emitted.some((event) => {
     const handler = mission.events[event.type];
     if (!handler) return false;
     const value = handler(event.data, { day });
@@ -70,7 +70,7 @@ test('viaje: los logros se mueven con lo que el jugador ha hecho', async () => {
   const { ana } = result;
   const body = expectOk(await ana.client.get('/api/achievements'));
   const byId = new Map(body.achievements.map((achievement) => [achievement.id, achievement]));
-  assert.equal(byId.size, ACHIEVEMENTS.length);
+  assert.equal(byId.size, ACHIEVEMENTS.filter((achievement) => !achievement.secret).length);
   // Lo que el viaje hace seguro: estos logros tienen que estar conseguidos.
   const earned = ['primer-acierto', 'combo-5', 'combo-10', 'perfecta-1', 'primer-nivel', 'reto-diario-1', 'repaso-1', 'primera-batalla',
     'victorias-online-1', 'primer-planeta', 'cofres-1', 'primera-compra', 'ruleta-1', 'primer-amigo'];
@@ -78,10 +78,10 @@ test('viaje: los logros se mueven con lo que el jugador ha hecho', async () => {
   // Y el progreso de casi todos los demás ya se ha movido. Los que faltan piden cosas que el viaje
   // no hace seguro (jefes, planeta perfecto, reto diario perfecto, las 3 misiones del día, subir de
   // liga) y los cubre journey-unlocks.test.js; los de El Gran Viaje, tablero-motor-salas.test.js; los de clásicos, clasicos-datos.test.js;
-  // los del torneo, torneo-premios.test.js, los de ajedrez, ajedrez-datos.test.js, y los de dibujar, dibuja-logros.test.js.
+  // los del torneo, torneo-premios.test.js, los de ajedrez, ajedrez-datos.test.js, los de dibujar, dibuja-logros.test.js, y los de Multiplica Birds y de cálculo, birds-logros.test.js y clasicos-datos.test.js.
   const untouched = body.achievements.filter((achievement) => !(achievement.progress > 0)).map((achievement) => achievement.id).sort();
   const allowed = ['primer-jefe', 'aventura-5-jefes', 'aventura-completa', 'dificiles-25', 'niveles-perfectos-5', 'reto-perfecto', 'dia-completo-1',
-    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-') || achievement.id.startsWith('torneo-') || ['crucigramas', 'clasicos', 'ajedrez', 'dibuja'].includes(achievement.category) || ['gran-viaje', 'buscaemblemas', 'tres-mapas'].includes(achievement.id)).map((achievement) => achievement.id)];
+    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-') || achievement.id.startsWith('torneo-') || ['crucigramas', 'clasicos', 'ajedrez', 'dibuja', 'birds', 'calculo'].includes(achievement.category) || ['gran-viaje', 'buscaemblemas', 'tres-mapas'].includes(achievement.id)).map((achievement) => achievement.id)];
   assert.deepEqual(untouched.filter((id) => !allowed.includes(id)), [], 'logros sin ningún progreso tras el viaje');
 });
 

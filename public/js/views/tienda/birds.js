@@ -12,7 +12,7 @@ import { Button, Card, Chip, EmptyState, Modal, Price, ProgressBar, RarityTag, S
 import { icon } from '/js/art/index.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 import { ADORNOS, CSS_ADORNOS, arte, cuesta, estadoDe, pideCuenta, porRareza, tarjetaAdorno, ventanaCofres } from '/js/views/birds/adornos.js';
-import { CSS_PAJARO, ElegirPajaro, Pajaro, RANURAS, RAREZA, estampa, queHace, ranura } from '/js/views/birds/pajaro.js';
+import { CSS_PAJARO, ElegirPajaro, Pajaro, RANURAS, RAREZA, estampa, nombrePajaro, queHace, ranura } from '/js/views/birds/pajaro.js';
 import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { adornoPorId } from '/shared/birds/adornos.js';
 import { AYUDAS, PAGOS, TOPES_AYUDA, pegaAyuda } from '/shared/birds/economia.js';
@@ -126,7 +126,7 @@ export function tiendaBirds(ctx, { ver = 'adornos', articulo = null, alCambiar =
     let quien = x.pajaro ?? 'red';
     const figura = Pajaro({ pajaro: quien, puesto: { [x.ranura]: x.id }, vivo: true });
     const efecto = ['trail', 'impact'].includes(x.ranura);
-    const aviso = h('p.tienda-prev__note', { role: 'status' }, x.pajaro ? 'Es solo para este pájaro.' : efecto ? 'Se ve al lanzarlo.' : 'Pruébaselo al que quieras.');
+    const aviso = h('p.tienda-prev__note', { role: 'status' }, x.pajaro ? soloDe(x) : efecto ? 'Se ve al lanzarlo.' : 'Pruébaselo al que quieras.');
     const m = Modal({
       title: x.nombre, size: 'lg', class: 'tienda-modal tb-modal',
       content: h('div.tienda-detail',
@@ -144,7 +144,7 @@ export function tiendaBirds(ctx, { ver = 'adornos', articulo = null, alCambiar =
     if (e.grupo === 'tuyo' || e.grupo === 'profe') {
       estado.replaceChildren(h('p.tienda-detail__ok', artIcon('check'), e.grupo === 'tuyo' ? ' ¡Ya es tuyo!' : ` ${OPEN_BY_TEACHER}`),
         e.grupo === 'profe' ? h('p.tienda-detail__how', h('b', 'En la cuenta de un alumno: '), monedas ? `cuesta ${fmtNumber(monedas)} monedas o ${trozos} trozos.` : `${x.como[0].toLowerCase()}${x.como.slice(1)}.`) : '');
-      m.setActions([vestir]);
+      m.setActions(esperaPajaro(x) ? [] : [vestir]);
     } else if (e.grupo === 'venta') {
       const f = falta(monedas), ya = cuenta.trozos >= trozos, busca = cuenta.busca === x.id;
       estado.replaceChildren(
@@ -164,6 +164,9 @@ export function tiendaBirds(ctx, { ver = 'adornos', articulo = null, alCambiar =
     }
     m.open();
   }
+  /** Un aspecto es de un solo pájaro: si aún no lo tiene, que lo sepa antes de pagar. */
+  const esperaPajaro = (x) => !!x.pajaro && !cuenta.pajaros.includes(x.pajaro);
+  const soloDe = (x) => (esperaPajaro(x) ? `Es solo para ${nombrePajaro(x.pajaro)}, y aún no lo tienes.` : `Es solo para ${nombrePajaro(x.pajaro)}.`);
   const irAVestir = (pajaro, id) => ctx.navigate('/birds', { query: { abrir: 'vestir', pajaro, probar: id } });
 
   /** Una llamada que cobra o da algo: una cada vez, y la cuenta nueva manda. Devuelve la respuesta, o null si no ha salido. */
@@ -233,8 +236,8 @@ export function tiendaBirds(ctx, { ver = 'adornos', articulo = null, alCambiar =
     const quien = x.pajaro ?? 'red', efecto = ['trail', 'impact'].includes(x.ranura);
     const m = openModal({
       title: '¡Es tuyo!', size: 'md', class: 'tienda-modal tb-nuevo',
-      content: [efecto ? h('div.tb-efecto', estampa(x.id)) : Pajaro({ pajaro: quien, puesto: { [x.ranura]: x.id }, vivo: true }), h('p', h('strong', x.nombre), ' ya está en tu colección. Pónselo a tus pájaros en el juego.')],
-      actions: [Button({ label: 'Seguir en la tienda', variant: 'ghost', onClick: () => m.close() }), Button({ label: 'Vestir en el juego', icon: 'jugar', size: 'lg', shine: true, attrs: { 'data-autofocus': '' }, onClick: () => m.close('ir') })],
+      content: [efecto ? h('div.tb-efecto', estampa(x.id)) : Pajaro({ pajaro: quien, puesto: { [x.ranura]: x.id }, vivo: true }), h('p', h('strong', x.nombre), ` ya está en tu colección. ${!x.pajaro ? 'Pónselo a tus pájaros en el juego.' : esperaPajaro(x) ? `Se lo podrás poner a ${nombrePajaro(x.pajaro)} cuando lo consigas.` : `Pónselo a ${nombrePajaro(x.pajaro)} en el juego.`}`)],
+      actions: [Button({ label: 'Seguir en la tienda', variant: 'ghost', onClick: () => m.close() }), esperaPajaro(x) ? null : Button({ label: 'Vestir en el juego', icon: 'jugar', size: 'lg', shine: true, attrs: { 'data-autofocus': '' }, onClick: () => m.close('ir') })].filter(Boolean),
     });
     const ir = await m.closed === 'ir';
     await premios(r, antes);

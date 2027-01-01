@@ -37,6 +37,10 @@ test('las clases conservan su nombre: el juego busca así sus sistemas', () => {
 test('ni la tienda de antes ni los ganchos de prueba: window.__MB solo sale si la página lo pide', () => {
   const js = readFileSync(join(DIR, 'birds.js'), 'utf8');
   for (const n of ['ShopScene', 'ProfileScene', 'StatsScene', 'AchievementsScene', 'DailyMissions', 'ShopOffers']) assert.doesNotMatch(js, new RegExp(`\\b${n}\\b`), n);
+  // ni sumar dinero a mano, ni sus gemas: las monedas son de la cuenta. Las «gemas de colección» son otra cosa, piedras que se encuentran en los niveles
+  assert.doesNotMatch(js, /player\.(coins|gems|xp)\s*(\+=|-=|\+\+|--)/, 'player.coins +=');
+  const gemas = [...js.matchAll(/.{0,60}\bgemas\b.{0,20}/gi)].map(([x]) => x).filter((x) => !/gemas de (colección|cada color)|juego de gemas|candado y gemas|"Cofre de (madera|oro)"|además de monedas/i.test(x));
+  assert.deepEqual(gemas, [], 'solo quedan en los niveles y en dos fichas de cofres que ya no se enseñan');
   const pone = [...js.matchAll(/.{0,30}window\.__MB\s*=[^=].{0,10}/g)].map(([x]) => x);
   assert.equal(pone.length, 1, pone.join()); assert.match(pone[0], /pruebas&&\(window\.__MB=/);
   const vista = readFileSync(join(ROOT, 'public/js/views/birds.js'), 'utf8');

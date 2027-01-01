@@ -18,6 +18,7 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
 > que valen también sin permiso para jugar en línea. docs/AJEDREZ.md manda sobre sus reglas, tiempos, premios (§9), 10 logros, un marco y un título; su torneo por jornadas, para una clase o entre amigos, tiene su contrato (docs/TORNEO-AJEDREZ.md) y 2 logros más. En ningún sitio que vea otra persona se dice cuántas se ganan o se pierden.
 > El tercero es **«Dibuja y adivina»**, el de siempre por equipos y cada cual en su ordenador: solo con gente de la propia clase, y el profe puede repartirla en mesas, verlas todas y pararlas.
 > docs/DIBUJA.md manda sobre sus reglas, sus palabras, lo que ve el profe, premios (§11), 12 logros y un marco. Los dibujos no se guardan.
+> **Multiplica Birds** (docs/BIRDS.md) es un juego anterior del dueño: conserva lo suyo, y paga con las monedas, la experiencia, los logros y las misiones de la cuenta.
 > Al entrar se elige en «¿A qué jugamos hoy?». Monedas, nivel, amigos, logros, misiones, tienda y perfil son los mismos.
 
 ## 1. Principios

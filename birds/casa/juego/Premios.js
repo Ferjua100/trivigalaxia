@@ -15,6 +15,7 @@ import { fichas } from './ChestOpenScene.js';
 
 const PARTES = { estrellas: ['icon_star', 'Estrellas nuevas'], operaciones: ['icon_bolt', 'Multiplicaciones'], bote: ['icon_coin', 'Encontradas'], jefe: ['icon_trophy', '¡Jefe vencido!'], repetir: ['icon_medal', 'Por volver a jugar'] };
 const ABIERTO = { acabar: 'acabar el nivel', ganar: 'estrellas nuevas', calcular: `${COFRES.operaciones} multiplicaciones` };
+const enLista = (l) => l.join(', ').replace(/, ([^,]*)$/, ' y $1');
 export const monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
 /**
@@ -63,7 +64,7 @@ export function premios(escena, lado, { premio, retos = [], alCobrar = () => {} 
     else {
       pon(candados(escena, 0, y + 52, porCandados ? COFRES.candados : datos.candados.candados, { alto: 74, nuevos, alSaltar: () => AudioManager.play('pop') }));
       const quedan = COFRES.candados - datos.candados.candados;
-      texto(y + 118, nuevos ? `Abierto${nuevos > 1 ? 's' : ''} por ${k.abiertos.map((x) => ABIERTO[x]).join(' y ')}` : 'Cada tres candados, un cofre', { size: 22, color: '#8A5A2B' });
+      texto(y + 118, nuevos ? `Abierto${nuevos > 1 ? 's' : ''} por ${enLista(k.abiertos.map((x) => ABIERTO[x]))}` : 'Cada tres candados, un cofre', { size: 22, color: '#8A5A2B' });
       if (!cofres.length) texto(y + 176, `Te ${quedan === 1 ? 'falta un candado' : `faltan ${quedan} candados`} para ${datos.faltanParaGran === 1 ? 'un Gran cofre' : 'el cofre'}`, { size: 27, style: 'heading' });
     }
     if (cofres.length) caja(cofres, Math.min(y + 178, 150));

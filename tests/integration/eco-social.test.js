@@ -412,13 +412,13 @@ test('perfil público: datos visibles, relación conmigo y nada sensible', async
   const res = await ana.client.get('/api/profile/luiscometa');
   assert.equal(res.status, 200);
   const { profile } = res.body;
-  assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'classics', 'crosswords', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
+  assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'birds', 'classics', 'crosswords', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
     'packsOwned', 'packsTotal', 'relation', 'stars', 'stats', 'streak', 'tournamentCups', 'trophies', 'username']);
   assert.deepEqual([profile.id, profile.username, profile.relation, profile.online, profile.friends], [luis.id, 'LuisCometa', 'none', null, null]);
   assert.deepEqual([profile.trophies, profile.league, profile.bestTrophies, profile.bestLeague], [160, 'bronce', 260, 'plata']);
   assert.deepEqual([profile.stars, profile.packsOwned, profile.packsTotal], [0, 2, 8]);
   // Quien no es amigo no ve lo más personal: racha, estadísticas, número de amigos ni mes de alta.
-  assert.deepEqual([profile.memberSince, profile.streak, profile.stats, profile.crosswords], [null, null, null, null]);
+  assert.deepEqual([profile.memberSince, profile.streak, profile.stats, profile.crosswords, profile.birds], [null, null, null, null, null]);
   assert.ok(profile.achievements.unlocked >= 1 && profile.achievements.total >= 45);
   assert.ok(profile.achievements.featured.length >= 1 && profile.achievements.featured.length <= 6);
   assert.deepEqual(Object.keys(profile.achievements.featured[0]).sort(), ['icon', 'id', 'maxTier', 'name', 'tier', 'tierName']);

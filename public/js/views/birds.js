@@ -144,7 +144,7 @@ export default async function birds(ctx) {
   ctx.on(window, 'beforeunload', (e) => { if (jugando()) { e.preventDefault(); e.returnValue = ''; } });
   ctx.onCleanup(ctx.settings.subscribe((todos) => mando?.volumen(volumenes(todos))));
   onControl(ctx, () => { if (!ACABANDO.has(escena)) apagado(); });
-  ctx.onCleanup(() => { turno++; celebra(); soltar().then(() => { if (pagado && ctx.session.me?.id === yo.id) return ctx.session.refresh(); return undefined; }).catch(() => {}); });
+  ctx.onCleanup(() => { turno++; const fuera = soltar(); celebra(); fuera.then(() => { if (pagado && ctx.session.me?.id === yo.id) return ctx.session.refresh(); return undefined; }).catch(() => {}); });
   ctx.music.stop();
   starfield.hold(true); ctx.onCleanup(() => starfield.hold(false));      // el juego lo tapa entero
   cargando();

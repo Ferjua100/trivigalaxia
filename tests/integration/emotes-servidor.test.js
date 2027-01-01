@@ -302,7 +302,9 @@ test('lo que apaga el profe: la tarjeta lo dice, y lo ya ganado se recibe aunque
   assert.deepEqual(await blocked(leo), {});
   count(srv, ana, { 'cl:chess:games': 10, 'cl:games': 10, 'cl:cards:games': 10 });
   await set({ modes: { chess: false, cards: false } });
-  assert.deepEqual(await blocked(leo), { torre: 'chess_off', tiovivo: 'chess_off', jaque: 'chess_off', abanico: 'cards_off', mascuatro: 'cards_off', domador: 'cards_off' });
+  const sinCartas = { torre: 'chess_off', tiovivo: 'chess_off', jaque: 'chess_off', abanico: 'cards_off', mascuatro: 'cards_off' };
+  assert.deepEqual(await blocked(leo), sinCartas, '«A la segunda, sí» también se gana en Multiplica Birds');
+  await set({ modes: { birds: false } }); assert.deepEqual(await blocked(leo), { ...sinCartas, domador: 'cards_off' });
   assert.equal((await cardOf(leo, 'jaque')).blocked.message, 'Ahora no se puede: tu profe ha apagado el ajedrez.');
   assert.ok(!(await ok(ana.client.get('/api/achievements'))).achievements.some(({ id }) => id.startsWith('ajedrez-')), 'el logro no se enseña…');
   assert.deepEqual((await emotesOf(ana)).pending.ids.toSorted(), ['abanico', 'jaque', 'mascuatro', 'reverencia', 'torre'], '…y sus emotes los tiene igual');

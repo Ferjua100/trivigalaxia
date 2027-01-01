@@ -1004,7 +1004,7 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 |---|---|
 | `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
-| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres. Los doce marcos de los gigantes (`obtain: { type: "giant", value: "pirata" }`, `howTo` «Completa el gigante de la isla pirata.»), igual, y sin `progress`; el de un mapa cuyo gigante no está todavía en el servidor no sale, salvo a quien ya lo tenga |
+| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres. Los doce marcos de los gigantes (`obtain: { type: "giant", value: "pirata" }`, `howTo` «Completa el gigante de la isla pirata.»), igual, y sin `progress`; el de un mapa cuyo gigante no está todavía en el servidor no sale, salvo a quien ya lo tenga. Los de Multiplica Birds (`obtain: { type: "birds", camino, como }`, `howTo` «Vence a Kronos, el Titán de Piedra en Multiplica Birds.»), igual, con `progress` |
 | `guides[]` | los guías que se venden (Tuerca), con la forma de `GET /api/guides` (§24). Nunca en la oferta del día ni en cofres |
 | `emotes[]` | los emotes que se venden: `{ name, rarity, id, owned, price: { currency: "coins", amount }, canAfford }`, y `byTeacher` si procede (§30). Los que aún no están dibujados no salen. Nunca en la oferta del día |
 | `byTeacher` | en `packs[]`, `items.<kind>[]`, `guides[]`, `emotes[]` y `offer`: igual que en §4. Va con `owned: true`, `state: "owned"` y `canAfford: false`: en lugar del botón de comprar, «Abierto por ser profe» |
@@ -5949,7 +5949,7 @@ Reglas en [`docs/BIRDS.md`](BIRDS.md) §6. Con sesión, y solo lo propio. Todas 
 | `POST /entrar` | | `{ reserva: [run ×5] }`. Al abrir el juego; la primera vez deja el cofre de bienvenida |
 | `POST /partidas` | `{ tipo, nivel }` | `{ run }`, sin `cuenta`. De profe, `run: null` |
 | `POST /partidas/:run` | el resultado | `{ pago, reserva?: [run] }`. Repetido, el mismo `pago` |
-| `POST /contar` | `{ descubrimientos?, reliquias?, cofres?, sello?, enemigos?, llaves?, alas?, torre?, oleada?, album?: [id] }`, totales | `{ cofres, adornos, rewards }`: lo nuevo |
+| `POST /contar` | `{ descubrimientos?, reliquias?, cofres?, sello?, enemigos?, llaves?, bloques?, alas?, torre?, oleada?, album?: [id] }`, totales | `{ cofres, adornos, rewards }`: lo nuevo |
 | `POST /cofres/:id` | | `{ sale: { adorno, trozos, junto, ayuda } \| null, rewards }`. Repetido, el mismo `sale` |
 | `POST /adornos/comprar` | `{ adorno }` | `{ rewards }` |
 | `POST /adornos/buscar` | `{ adorno }` | `{ junto, rewards }`. `junto`: ya tenía los trozos, y es suyo |
@@ -5987,5 +5987,7 @@ Reglas en [`docs/BIRDS.md`](BIRDS.md) §6. Con sesión, y solo lo propio. Todas 
 ```
 
 `cofres`: los que están sin abrir; `dibujo`: `madera` · `plata` · `oro` · `epico` · `legendario`. `retos`: medalla de cada desafío. Con `profe`, `adornos` y `pajaros` son todos y nada es suyo.
+
+**En el perfil:** `profile.birds` = `{ mundo, estrellas, niveles, adornos }`, solo para uno mismo y sus amigos; `null` a los demás y si no ha superado ningún nivel.
 
 Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagado), `solo-jugando`, `espera-a-su-mundo` · `404` si no existe, o con `reason: 'run'` si el número no es suyo o se ha olvidado · `409 already_owned` (con `reason: 'by_teacher'` si es profe) · `409 conflict` con `reason`: `llena`, `tope-del-dia` · `400` con `reason: 'otra'` si el número es de otro nivel.

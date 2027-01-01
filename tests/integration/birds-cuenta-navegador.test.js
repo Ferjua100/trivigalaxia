@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { OPTS, abrir } from '../navegador-kit.js';
 import { startTestServer } from '../helpers.js';
-import { campana, superados } from '../birds-kit.js';
+import { campana, resultado, superados } from '../birds-kit.js';
 
 const PORTATIL = { width: 1366, height: 657, serviceWorkers: 'block' }, COLA = 'tg:birds:partidas';
 async function juego(page, escena = 'Menu') {
@@ -59,6 +59,16 @@ test('sin red: se juega, se dice que llegará, y al volver se paga todo y en su 
   assert.deepEqual(pagos(srv, ana).map((p) => [p.nivel, p.vale]), [['1-1', true], ['1-2', true], ['1-3', true]], 'el 1-3 paga porque el 1-2 llegó antes');
   await hasta(async () => (await cola(page)).length === 0, 'algo sigue en la cola'); await page.locator('.toast', { hasText: 'Ya están apuntadas' }).first().waitFor();
   assert.deepEqual(page.fallos, []);
+});
+
+test('un resultado que quedó por mandar, y se cierra la sesión sin volver al juego: se cobra antes de salir y no queda nada', { ...OPTS, timeout: 60_000 }, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const ana = await srv.registerUser(), page = await entra(t, srv, ana, '#/ajustes'); if (!page) return;
+  const { run } = (await ana.client.post('/api/birds/partidas', { tipo: 'nivel', nivel: '1-1' })).body; srv.advanceTime(60_000);
+  await page.evaluate(([k, x]) => localStorage.setItem(k, JSON.stringify([x])), [COLA, { uid: ana.id, clave: run, ruta: `partidas/${run}`, cuerpo: resultado('1-1') }]);
+  await page.reload(); await page.waitForTimeout(1500); assert.ok((await cola(page)).length > 0);
+  await page.evaluate(async () => { await (await import('/js/core/session.js')).session.logout(); });
+  assert.deepEqual(pagos(srv, ana).map((p) => [p.nivel, p.vale]), [['1-1', true]]); assert.deepEqual(await cola(page), []);
 });
 
 test('lo pendiente de otra cuenta no se manda; sin pedirlo la página, no hay ganchos; a medias se cierra sin pagar', { ...OPTS, timeout: 180_000 }, async (t) => {

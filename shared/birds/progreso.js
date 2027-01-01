@@ -51,7 +51,7 @@ export function queFalta(id, estrellas) {
 
 // ---------- Lo ganado jugando ----------
 /** Lo que solo sabe el navegador, y hasta dónde puede llegar. Cada cosa solo sube. Los tres últimos, con ENDGAME abierto. */
-export const TOPES_DICHO = Object.freeze({ ...HALLAZGOS, alas: 8, torre: 500, oleada: 500 });
+export const TOPES_DICHO = Object.freeze({ ...HALLAZGOS, bloques: 2000, alas: 8, torre: 500, oleada: 500 });
 export const DE_ENDGAME = Object.freeze(['alas', 'torre', 'oleada']);
 const ascendidoCompleto = (mundo, estrellas) => { const suyos = NIVELES.filter((l) => l.clase === 'ascendido' && l.mundo === mundo); return suyos.length > 0 && suyos.every((l) => hecho(estrellas, l.id)); };
 /** Jefes distintos vencidos. El de los primeros mundos ('v1') es siempre el mismo, y el de una guarida es su identificador. */

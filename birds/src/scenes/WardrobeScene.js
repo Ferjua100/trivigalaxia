@@ -332,6 +332,7 @@ export default class WardrobeScene extends Phaser.Scene {
     }
     const rar = rarityOf(item);
     const own = isOwned(item.id);
+    const deOtro = item.birdId && item.birdId !== this.birdId ? getBird(item.birdId).name : null; // [web] un aspecto de un pájaro que aún no tiene
     const on = eq[this.slot] === item.id;
     const th = add(cosmeticThumb(this, item, 104, { birdId: this.birdId }));
     th.setPosition(660, 802);
@@ -354,10 +355,12 @@ export default class WardrobeScene extends Phaser.Scene {
     } else if (on && hiddenNow && hiddenNow.id === item.id) {
       line = `Lo llevas puesto, pero no se ve: ${hiddenNow.reason}`;
       col = '#B23A2B';
-    } else if (on) line = 'Lo llevas puesto.';
+    } else if (deOtro) line = `Es un aspecto de ${deOtro}. Cuando tengas ese pájaro, se lo podrás poner.`;
+    else if (on) line = 'Lo llevas puesto.';
     else line = 'Es tuyo. Tócalo para ponértelo.';
     add(Theme.text(this, 728, 843, line, { size: 19, style: 'heading', color: col, align: 'left', wrap: 610 }).setOrigin(0, 0.5));
     // botón de acción
+    if (own && deOtro) return;
     if (own) add(new Button(this, 1440, 802, { text: on ? 'Quitar' : 'Poner', width: 190, height: 70, fontSize: 26, color: on ? 'grey' : 'ok', onClick: () => this.pick(item.id) }));
     else if (how.kind === 'shop') {
       add(new Button(this, 1440, 788, { text: 'Ir a la Tienda', width: 200, height: 62, fontSize: 21, color: 'gold', onClick: () => Cuenta.tienda({ articulo: item.id }) }));

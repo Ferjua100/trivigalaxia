@@ -32,6 +32,7 @@ import { DEFAULT_EQUIPPED } from '/shared/catalog.js';
 
 const MOCK_KEY = 'tg:dev:mock-me';
 const BIRDS_KEY = 'tg:birds:pendiente';        // lo que queda por mandar de una partida de Multiplica Birds (core/birds-partida.js)
+const BIRDS_RESULTS = 'tg:birds:partidas';     // … y los resultados sin cobrar (core/birds-cuenta.js)
 
 // Misma forma que `user` en GET /api/me (docs/API.md), para que las vistas hechas contra el simulacro valgan con el servidor.
 const MOCK_ME = {
@@ -167,7 +168,7 @@ export const session = {
   /** Cierra la sesión y limpia el estado. No navega: quien llama decide (normalmente router.navigate('/')). */
   async logout() {
     // con la sesión aún abierta: la partida de Multiplica Birds que esté en marcha o que quedara por mandar
-    try { if (saving.size || localStorage.getItem(BIRDS_KEY)) await (await import('./birds-partida.js')).despedir(); } catch { /* sin conexión */ }
+    try { if (saving.size || localStorage.getItem(BIRDS_KEY) || localStorage.getItem(BIRDS_RESULTS)) await (await import('./birds-partida.js')).despedir(); } catch { /* sin conexión */ }
     ofOther(null);
     try { if (!this.me?.mock) await api.post('/auth/logout'); } catch { /* sin conexión: salimos igualmente */ }
     this.devMock(false);

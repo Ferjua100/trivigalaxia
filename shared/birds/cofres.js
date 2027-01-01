@@ -1,7 +1,7 @@
 // Multiplica Birds · SUS COFRES: la tabla de premios que Birds pone encima de shared/cofres-de-juego.js (docs/COFRES-DE-JUEGO.md).
 // Un Cofre de adornos trae trozos; el Gran cofre, además, un adorno nuevo seguro. Nunca dan monedas ni gemas, no se compran y no salen repetidos.
 //
-// Armario de una persona, tal como entra y sale: { tengo: ids de adorno, mundos: números de mundo completados, busca: id | null, trozos, ayudas: { pista, pajaro, escudo } }
+// Armario de una persona, tal como entra y sale: { tengo: ids de adorno, mundos: números de mundo completados, busca: id | null, trozos, ayudas: { pista, pajaro, escudo }, pajaros?: ids de los que tiene }
 import { COFRES, GRAN, NORMAL, apuntarPartida, faltanParaGran, queNuevo, sortearNuevo, unoDe } from '../cofres-de-juego.js';
 import { ADORNOS, adornoPorId } from './adornos.js';
 import { AYUDAS, PRECIOS, TOPES_AYUDA, TOPES_DIA, TROZOS } from './economia.js';
@@ -61,9 +61,14 @@ export const adornosLibres = ({ tengo, mundos }) => { const ya = new Set(tengo),
 const ayudasQueCaben = (ayudas) => Object.keys(AYUDAS).filter((a) => (ayudas?.[a] ?? 0) < TOPES_AYUDA.guardadas);
 /** Ni adornos por salir (tampoco esperando a su mundo) ni sitio para ayudas: un cofre saldría vacío, así que no se da. */
 export const loTieneTodo = ({ tengo, ayudas }) => { const ya = new Set(tengo); return libres.every((x) => ya.has(x.id)) && !ayudasQueCaben(ayudas).length; };
+/** De esa lista, los que ya se puede poner: un aspecto es de un solo pájaro. Los de pájaros que aún no tiene salen cuando no queda otra cosa. Sin `pajaros`, todos. */
+function paraPoner(lista, pajaros) {
+  const suyos = pajaros ? lista.filter((x) => !x.pajaro || pajaros.includes(x.pajaro)) : lista;
+  return suyos.length ? suyos : lista;
+}
 /** Lo que se le pasa al sorteo común. Desde el mundo 7, su cofre da un épico o un legendario mientras quede alguno. */
 function opciones(armario, { mundo = 0, seguro = null }) {
-  const faltan = adornosLibres(armario);
+  const quedan = adornosLibres(armario), ese = quedan.find((x) => x.id === seguro), faltan = ese ? [ese, ...quedan] : paraPoner(quedan, armario.pajaros);
   return { faltan: faltan.map((x) => x.id), antes: mundo >= 7 ? faltan.filter((x) => x.rareza === 'epic' || x.rareza === 'legendary').map((x) => x.id) : [], seguro };
 }
 /** Lo que puede traer ESE cofre: { probabilidad, entre }. Es la misma tabla del sorteo. */
@@ -88,8 +93,8 @@ export function abrirCofre(antes, cofre, rnd) {
   let ayuda = null;
   if (!habia) { ayuda = unoDe(ayudasQueCaben(armario.ayudas), rnd); if (ayuda) armario.ayudas = { ...armario.ayudas, [ayuda]: armario.ayudas[ayuda] + 1 }; }
   // Si no había elegido, o el que buscaba acaba de salir, se elige solo; pero no se gastan trozos en él hasta el cofre siguiente: puede querer otro.
-  const quedan = adornosLibres(armario).map((x) => x.id), elegido = quedan.includes(armario.busca);
-  armario = { ...armario, trozos: armario.trozos + TROZOS_COFRE, busca: elegido ? armario.busca : unoDe(quedan, rnd) };
+  const quedan = adornosLibres(armario), elegido = quedan.some((x) => x.id === armario.busca);
+  armario = { ...armario, trozos: armario.trozos + TROZOS_COFRE, busca: elegido ? armario.busca : unoDe(paraPoner(quedan, armario.pajaros).map((x) => x.id), rnd) };
   const r = elegido ? juntar(armario) : { armario, junto: null };
   return { armario: r.armario, sale: { adorno, trozos: TROZOS_COFRE, junto: r.junto, ayuda } };
 }

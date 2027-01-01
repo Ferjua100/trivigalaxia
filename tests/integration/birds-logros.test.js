@@ -56,6 +56,14 @@ test('jefes, marcos y títulos: al vencerlos; los de contar, con lo que suma el 
   assert.deepEqual(otra.pago.rewards.items.map((item) => item.id).sort(), ['birds-cazador', 'birds-leyenda-mates']);
 });
 
+test('«Destructor de Fortalezas»: con los 2000 bloques que cuenta el juego, y no antes', async (t) => {
+  const srv = await abre(t), { client, id } = await srv.registerUser(); await juega(srv, client, '1-1');
+  const cuenta = async (bloques) => (await client.post('/api/birds/contar', { bloques })).body;
+  assert.deepEqual((await cuenta(1999)).rewards.items, []);
+  const r = await cuenta(1e9); assert.equal(r.cuenta.dichos.bloques, 2000); assert.deepEqual(r.rewards.items.map((x) => [x.kind, x.id]), [['title', 'birds-destructor']]);
+  assert.deepEqual((await cuenta(2000)).rewards.items, [], 'una vez');
+});
+
 test('si se consiguió sin pasar por el aviso, se da al abrir Logros', async (t) => {
   const srv = await abre(t), { client, id } = await srv.registerUser();
   superados(srv, id, campana(2), 1);
@@ -103,7 +111,7 @@ test('misiones: avanzan con las partidas, las seguidas pasan de un nivel a otro,
   await juega(srv, client, '1-1', { respuestas: cuentas('1-1', 5), pajaros: ['red'], enemigos: 2, objetos: 0 });
   assert.deepEqual(lleva(srv, id), { 'd-birds-seguidas-8': 5, 'd-birds-tabla-2': 5, 'd-birds-pajaros-3': 1, 'w-birds-niveles-8': 1, 'w-birds-redondos-5': 1, 'w-birds-objetos-3': 0 });
   const r = await juega(srv, client, '1-1', { respuestas: cuentas('1-1', 5), pajaros: ['red', 'yellow'], estrellas: 2, objetos: 1 });
-  assert.ok(r.pago.rewards.missions.some((m) => m.id === 'd-birds-tabla-2'), 'se dice al acabar el nivel');
+  for (const mision of ['d-birds-tabla-2', 'd-birds-seguidas-8']) assert.ok(r.pago.rewards.missions.some((m) => m.id === mision), `${mision} se dice al acabar el nivel`);
   assert.deepEqual(lleva(srv, id), { 'd-birds-seguidas-8': 8, 'd-birds-tabla-2': 10, 'd-birds-pajaros-3': 2, 'w-birds-niveles-8': 2, 'w-birds-redondos-5': 1, 'w-birds-objetos-3': 1 });
   const cobro = await client.post('/api/missions/d-birds-tabla-2/claim'); assert.equal(cobro.status, 200); assert.equal(cobro.body.rewards.coins, 50);
   // entrenar: solo las seguidas

@@ -164,6 +164,16 @@ test('toda la campaña y el final: cada adorno de jugar llega, el Fénix oscuro 
   superados(srv, leo.id, ['1-1']); const poco = (await leo.client.post('/api/birds/contar', { torre: 50, alas: 8, llaves: 3 })).body; assert.deepEqual(poco.cofres.map((c) => c.motivo), ['llaves:1']); assert.equal(poco.cuenta.dichos.torre, undefined);
 });
 
+test('toda la campaña con la cartera a cero: se abre entera, del 1-1 al 12-15, sin gastar una moneda', async (t) => {
+  const srv = await abre(t), { client, id } = await srv.registerUser();
+  for (const nivel of campana(12)) {
+    srv.db.prepare('UPDATE users SET coins = 0, gems = 0 WHERE id = ?').run(id); if (nivel.endsWith('-1')) srv.advanceTime(90_000);
+    const r = await juega(srv, client, nivel, { estrellas: 1, respuestas: cuentas(nivel, 3) }); assert.deepEqual([nivel, r.status, r.pago?.vale, r.pago?.motivo ?? null], [nivel, 200, true, null]);
+  }
+  const { cuenta } = (await client.get('/api/birds/cuenta')).body; assert.equal(cuenta.pajaros.length, 11, 'todos los pájaros menos el que pide las piezas del Sello, que se encuentran jugando');
+  assert.equal(srv.db.prepare("SELECT COUNT(*) FROM wallet_log WHERE user_id = ? AND delta < 0").pluck().get(id), 0);
+});
+
 test('comprar y buscar adornos: precio del servidor, una vez, y los de jugar no se venden', async (t) => {
   const srv = await abre(t), { client, id } = await srv.registerUser(), compra = (adorno) => client.post('/api/birds/adornos/comprar', { adorno, precio: 1 });
   const x = LIBRES.find((y) => !y.espera && y.rareza === 'rare'), caro = LIBRES.find((y) => !y.espera && y.rareza === 'legendary'), espera = LIBRES.find((y) => y.espera), jugando = ADORNOS.find((y) => y.camino);

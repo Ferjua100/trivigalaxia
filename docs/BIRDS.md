@@ -1,6 +1,6 @@
 # Multiplica Birds · contrato
 
-Un juego del dueño de MultiGalaxia, anterior a la web: pájaros, tirachinas y tablas de multiplicar. Está dentro **tal cual**: mismo nombre, personajes, mundos, niveles y preguntas. No se rediseña ni se recorta. Lo único hecho para la web es lo que le hace falta para vivir en ella, y está en `birds/casa/`.
+Un juego del dueño de MultiGalaxia, anterior a la web: pájaros, tirachinas y tablas de multiplicar. Pájaros, enemigos, dibujos, música, mundos, niveles, física, dificultad y nombres son **los suyos**: no se rediseñan ni se recortan. Lo que cambia es lo que se gana, que es de la cuenta (§6), y lo que le hace falta para vivir en la web, en `birds/casa/`.
 
 Las monedas, el nivel, los cofres, los adornos y las ayudas son los de la cuenta, y los da el servidor (§6). Sus multiplicaciones salen en Seguimiento, con las de los clásicos.
 
@@ -12,13 +12,18 @@ Las monedas, el nivel, los cofres, los adornos y las ayudas son los de la cuenta
 | `birds/src/**`, `birds/style.css`, `birds/manifest.json` | El juego, copiado. **No se toca a mano** (§2). No se sirve |
 | `birds/huellas.json`, `birds/arte.json` | Huella de cada archivo de origen · `{ clave: [archivo, ancho, alto] }` |
 | `birds/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `arte.js`, `partes.js`, `pantalla.js` y `trazos.js` (§5), `punteria.js` (§7), `birds.css` (letras) |
-| `tools/birds/{traer,parches,juntar}.mjs` | Copiar, qué cambia y hacer el paquete |
+| `birds/casa/cuenta.js`, `birds/casa/juego/` | El lado del juego de lo que paga (§6) y las piezas que sustituyen a las suyas (§2) |
+| `tools/birds/{traer,parches,juntar}.mjs`, `tools/birds/parches/` | Copiar, qué cambia y hacer el paquete |
 | `public/birds/{phaser.js,birds.js,birds.css}` y sus `.br`, `hecho.json` | El paquete. Lo genera `juntar.mjs` |
 | `public/birds/v1/arte/`, `v1/letras/` | 506 imágenes, idénticas a las de origen, y la letra Baloo 2 |
 | `public/js/views/birds.js`, `public/css/views/birds.css` | La pantalla de la web |
 | `shared/birds/{economia,cofres,progreso,adornos,niveles}.js` | Las reglas y los números de §6 (docs/COFRES-DE-JUEGO.md) |
+| `shared/birds/premios.js`, `public/js/art/birds.js` | Cuánto se lleva de los avatares, marcos y títulos de Birds, y sus dibujos |
 | `server/services/birds/`, `691_birds_cuenta.js` | Lo que paga (§6) |
 | `public/js/core/birds-partida.js`, `server/{routes,services}/birds.js`, `690_birds.js` | La partida en la cuenta (§4) |
+| `public/js/core/birds-cuenta.js` | El lado de la página de lo que paga: guarda los resultados y los manda en su orden (§4) |
+| `public/js/views/{tienda,coleccion,perfil}/birds.js`, `views/birds/{pajaro,adornos,vestir-datos}.js` | Lo de Birds en la tienda, la colección y el perfil |
+| `public/img/birds/v1/`, `tools/birds/estampas.mjs` | Los adornos en la web, pintados por el dibujante del juego (§6) |
 | `public/img/mapa/birds.svg` | El dibujo del mapa y del panel. Hecho para la web, no sale del juego |
 
 ## 2. Copia y parches
@@ -28,17 +33,24 @@ BIRDS_ORIGEN=<carpeta del juego> npm run birds:traer     # lee el origen, no esc
 npm run birds:juntar                                     # con --comprobar, no escribe y falla si no corresponde
 ```
 
-`traer.mjs` copia solo lo que se usa al jugar: `src/` (menos `integrations/`), los estilos, el manifiesto, las imágenes que nombra y Phaser. Fuera quedan el editor de dibujos, su servidor, los originales de los dibujos, los documentos y las herramientas.
+`traer.mjs` copia solo lo que se usa al jugar: `src/` (menos `integrations/` y lo quitado), los estilos, el manifiesto, las imágenes que nombra y Phaser. Fuera quedan el editor de dibujos, su servidor, los originales de los dibujos, los documentos y las herramientas.
 
-Las diferencias están todas en `tools/birds/parches.mjs`: 10 cambios de una o dos líneas en 3 archivos.
+Las diferencias están todas en `tools/birds/parches.mjs`, de tres clases:
 
-| Archivo | Qué cambia |
-|---|---|
-| `core/SaveManager.js` | Lee y guarda en el almacén del puente, no en el del navegador, y el jugador se llama como su cuenta |
-| `scenes/SettingsScene.js` | Sin el botón de cambiar el nombre: es el de la cuenta |
-| `core/AudioManager.js` | Multiplica su volumen por el general de la web |
+| | Cuántos | Qué son |
+|---|---|---|
+| Parches | 45 archivos | Unas líneas cambiadas, en `tools/birds/parches/<archivo>.diff`: la cuenta en vez de las monedas propias, el almacén del puente, el volumen de la web, sin el botón de cambiar el nombre |
+| Sustituidos | 5 | Los hace otro de `birds/casa/juego/`: monedas y nivel, cofres, premios de mundo, la pantalla de abrir cofres |
+| Quitados | 10 | No se copian, porque lo hace la web: tienda, perfil, estadísticas, logros y misiones |
 
-`tests/unit/birds-copia.test.js` quita los parches y compara cada archivo con su huella. Si se toca algo a mano, falla. Para traer una versión nueva del juego: `traer`, `juntar`, y si un parche ya no encaja, el guion se para y dice cuál.
+No hay parches en pájaros, enemigos, mundos, niveles, física, preguntas ni dibujos: lo mira `tests/unit/birds-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
+
+**Para cambiar algo del juego**, en este orden:
+
+1. ¿Se puede hacer desde `birds/casa/`? Entonces basta con `juntar`.
+2. Si no: se edita `birds/src`, `npm run birds:traer -- --parches` (apunta lo cambiado), `npm run birds:traer` y `npm run birds:juntar`. **Nunca `birds:traer` a secas antes de `--parches`**: devuelve lo de los parches viejos y se pierde lo editado.
+
+Para traer una versión nueva del juego: `traer` y `juntar`. Si un parche ya no encaja, el guion se para y dice cuál.
 
 `juntar.mjs` conserva los nombres de las clases (`--keep-names`): el juego busca sus sistemas por el nombre.
 
@@ -53,15 +65,24 @@ La vista deja `marco.puente` antes de que arranque nada; el juego lo lee con `wi
 | Campo | Qué es |
 |---|---|
 | `contrato`, `nombre`, `partida`, `volumen` | Con lo que arranca. `volumen`: `{ efectos, musica }`, de 0 a 1 |
+| `cuenta`, `empezar`, `acabar`, `contar`, `cofre`, `gastar`, `tienda` | Lo que paga: el juego dice qué ha pasado y enseña lo que le contestan (§6) |
+| `abrir` | La pantalla a la que se entra directo |
 | `guardar(texto)` | Cada vez que el juego guarda |
-| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()` |
+| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()`, `cuenta(c)` (ha cambiado la cuenta) y `dejar()` (cierra el nivel a medias) |
 | `escena(nombre)` | Ha cambiado de pantalla |
 | `falta(clave, como, pantalla)` | Solo para pruebas: se ha usado un dibujo sin bajar |
+
+**Entrar directo:** `#/birds?abrir=vestir` (`&pajaro=red&probar=hat_crown,acc_scarf`: se ven puestos sin guardarlos; con uno solo se abre su ficha), `?abrir=album` y `?abrir=cofres` (sin cofres, el menú).
+
+**Ganchos de prueba:** `window.__MB` permite ganar niveles y contestar solo. Existe únicamente si la página pone `window.__birdsPruebas` **y** la dirección es `localhost` o `127.0.0.1`. Publicado, no está.
+
+`CONTRATO` (`shared/birds/contrato.js`) sube cuando cambia lo que la página y el paquete se piden. Van juntos: después, `npm run birds:juntar`.
 
 Cómo se porta en la web:
 
 - **Mapa**: botón a la izquierda, solo en el menú del juego. En lo demás no tapa nada.
-- **Salir en mitad de un nivel** pregunta. Lo demás se guarda solo.
+- **Salir en mitad de un nivel** pregunta. El nivel se cierra sin premio, y lo contestado cuenta para el profe. Lo demás se guarda solo.
+- **Logros, niveles y misiones** se celebran en una pantalla tranquila del juego o al salir, nunca encima de un nivel.
 - **Con una ventana delante o la pestaña escondida** se paran el juego y el sonido.
 - **Invitaciones, regalos y novedades** no salen encima de un nivel; esperan (`resultadoPuesto`, `online/global.js`).
 - **Sonido**: manda el general de la web. Con él como viene de serie o más alto suena como en origen; más bajo, baja con él; apagado, calla. La música de la web no suena aquí.
@@ -81,10 +102,11 @@ El guardado del juego es un solo JSON y su `SaveManager`, la única puerta. Tabl
 - **Dos ordenadores**: `writer` es de cada vez que se abre y `seq`, su cuenta de envíos. Se guarda si lo manda quien escribió lo último o si parte de esa misma `rev`. Si no, `409` con `reason: 'newer'`: aquí se quita el juego y se dice «Has seguido en otro ordenador», con un botón para cargar la más nueva. No se abre solo: al abrirse guarda, y los dos ordenadores se echarían el uno al otro. Un envío repetido o que llega tarde no cambia nada.
 - **Cuándo se manda**: cada 15 s si hay cambios, al acabar un nivel, al salir, al esconder la pestaña y al cerrarla.
 - **Sin red** se sigue jugando y se reintenta. Lo que falte por mandar se escribe en `localStorage` (`tg:birds:pendiente`, con el número de la cuenta) y se borra al llegar.
+- **Resultados por cobrar** (`tg:birds:partidas`): se escriben antes de mandarse, con el número de la cuenta, y salen de uno en uno y en el orden en que se jugaron, porque un nivel no paga hasta que el servidor sabe que el de antes está superado. Mandar uno dos veces no cobra dos.
 - **Sesión caducada**: a la portada sin preguntar por el nivel. Lo ganado queda apuntado igual que sin red y se manda al volver a entrar.
 - **Un servidor de antes** (vuelta atrás con el juego abierto) contesta 404: se trata como si no hubiera red. La tabla se queda y nadie la mira, pero si el profe cambia un interruptor con la versión de antes, Multiplica Birds vuelve encendido.
 - **Otra persona en otra pestaña**: todas las peticiones llevan `user`, la cuenta para la que se abrió el juego. Si la sesión ya es de otra, `401`, y el juego se cierra.
-- **Al cambiar de alumno**: al cerrar la sesión se manda lo último y no queda nada. Si entra otra cuenta sin que se cerrara, lo pendiente de la anterior se borra sin mandarse.
+- **Al cambiar de alumno**: al cerrar la sesión se manda lo último, también lo que quedara de antes de recargar, y no queda nada. Si entra otra cuenta sin que se cerrara, lo pendiente de la anterior se borra sin mandarse.
 
 ## 5. Carga por partes y caché
 
@@ -94,7 +116,7 @@ El juego de origen baja todos los dibujos al abrir. Aquí, solo los del menú y 
 
 | | Medido |
 |---|---|
-| Programa | 244 KB de Phaser y 610 KB del juego, comprimidos |
+| Programa | 244 KB de Phaser y 580 KB del juego, comprimidos |
 | Al abrir, por alumno | 2 MB con el programa y los dibujos del menú |
 | 19 abriendo a la vez | 1,1 s el más lento, en la misma máquina; el servidor pasa de 154 a 188 MB |
 | 19 entrando en un nivel, guardando la partida más grande y trayéndola | Pico de 283 MB, de los 512 |
@@ -141,15 +163,36 @@ Si falla 2, 3 o 4 no es un error: `vale: false`, un `motivo` y una frase, 0 mone
 
 **Dos verdades sobre lo mismo.** Las estrellas están en la partida guardada, para abrir niveles en el juego, y en `birds_levels`, para pagar. Si a la cuenta le falta una, `falta` dice qué nivel hay que superar otra vez.
 
-**Lo que solo sabe el navegador** (piezas del Sello, llaves, descubrimientos, pisos, alas, premios del álbum) llega por `POST /contar`. Cada número solo sube, con el tope de lo que hay en el juego. Da adornos y cofres, nunca monedas, y nada antes de superar un nivel; lo de ENDGAME, con ENDGAME abierto.
+**Lo que solo sabe el navegador** (piezas del Sello, llaves, descubrimientos, bloques rotos, pisos, alas, premios del álbum) llega por `POST /contar`. Cada número solo sube, con el tope de lo que hay en el juego. Da adornos y cofres, nunca monedas, y nada antes de superar un nivel; lo de ENDGAME, con ENDGAME abierto.
 
-**Cofres.** Cada uno tiene un `motivo` que no se repite en la vida de la cuenta. Lo que sale se sortea al abrirlo y se guarda con él.
+**Cofres.** Cada uno tiene un `motivo` que no se repite en la vida de la cuenta. Lo que sale se sortea al abrirlo y se guarda con él. Primero salen adornos que se puedan poner ya: los aspectos de un pájaro que aún no se tiene esperan a que no quede otra cosa (docs/COFRES-DE-JUEGO.md §3).
 
 **Ayudas.** Comprar y gastar llevan una `clave` que pone el navegador: el mismo toque mandado dos veces cuenta una.
 
 **Apagado por el profe:** no se entra, no se empieza y no se compra. Lo empezado se cobra y los cofres ganados se abren. **Cuenta de profe:** todo abierto; ni gana, ni gasta, ni se apunta nada.
 
-**Para logros, misiones y perfil:** `services.birds.hechos(userId)` y los avisos `birds_run` y `birds_progress` (`services/events.js`).
+**El tope del día** de Birds (400 monedas) cuenta dentro del de toda la web (1.500). Un Trivial, un crucigrama o una partida de cartas pagan lo mismo a quien juega a Birds y a quien no.
+
+### En el juego
+
+Menú: Jugar, Desafíos, Entrenar, Álbum, Vestir, Tienda (lleva a la de la web), ENDGAME (`???` hasta abrirlo), Ajustes y Mapa. Arriba, las monedas de la cuenta y los tres candados del próximo cofre. Los 8 rangos del juego son «Las 8 alas», dentro de ENDGAME.
+
+Sin gemas, experiencia ni nivel propios. Si un adorno es de un pájaro que no se tiene, se dice y no se ofrece ponerlo.
+
+### En el resto de la web
+
+| Dónde | Qué hay |
+|---|---|
+| `#/tienda?juego=birds` (`&ver=ayudas`, `&articulo=hat_crown`) | Adornos y ayudas, juntar trozos, qué hay en los cofres y probarse cada cosa. Con Birds apagado, no sale |
+| `#/coleccion?juego=birds` | Álbum, adornos y probador. Con Birds apagado la sigue viendo quien tenga algo. `?juego=torres` lleva a sus cartas |
+| Logros | Grupo «Multiplica Birds» (10). «Las ocho alas» no aparece hasta abrir ENDGAME. Los de «Cálculo» avanzan también aquí y se ven con las cartas **o** con Birds (`orModes`) |
+| Misiones | 13 tipos, solo para quien ha jugado a Birds en los últimos 14 días. Si también juega al Trivial, 1 de las 3; si no, las 3, o 1 y 2 de crucigramas si además hace crucigramas. Solo toca lo que se puede hacer: tabla, pájaros, jefe u objetos que le falten |
+| Avatares, marcos y títulos | 12, 12 y 27, con `obtain: { type: 'birds', camino, como }`. Los da solo `services/achievements.js`, al acabar una partida, al contar algo nuevo y al abrir Logros |
+| Perfil | `profile.birds`, para uno mismo y sus amigos |
+
+Salen de `services.birds.hechos(userId)` y de los avisos `birds_run` y `birds_progress` (`services/events.js`).
+
+**Estampas.** `node tools/birds/estampas.mjs` (con `PLAYWRIGHT_DIR` y `ESBUILD`) rehace `public/img/birds/v1/` y `vestir-datos.js`. Hace falta si cambian los adornos, sus sitios o sus dibujos. Auras, estelas y golpes se mueven, así que cada vez salen en otro momento aunque nada haya cambiado: mirarlas antes de guardarlas. Un dibujo nuevo pide carpeta nueva (`v2`), por la caché.
 
 ## 7. Apuntar
 
@@ -166,4 +209,14 @@ Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: mi
 
 ## 8. Pruebas
 
-`tests/unit/birds-{copia,junto,trazos}.test.js`, `tests/unit/{birds-economia,birds-cofres,cofres-de-juego}.test.js`, `tests/integration/birds-{partida,cuenta}.test.js` y `tests/integration/birds-{navegador,controles-navegador}.test.js` (con navegador: `PLAYWRIGHT_DIR`). Contra el origen, con `BIRDS_ORIGEN`; la ida y vuelta a la versión publicada, con `TG_PUBLICADA`.
+| Archivo | Qué mira |
+|---|---|
+| `tests/unit/birds-{copia,junto,trazos}` | La copia sin parches es la de origen; el paquete corresponde a sus fuentes y no lleva la economía vieja |
+| `tests/unit/{birds-economia,birds-cofres,cofres-de-juego}` | Pagos, topes y 10.000 cofres |
+| `tests/unit/{birds-logros,birds-vestir}` | Logros, misiones, premios y que cada adorno tenga dibujo |
+| `tests/integration/birds-{partida,cuenta,logros}` | El servidor: una sola vez, cortes, dos pestañas, trampas, topes, toda la campaña con la cartera a cero, apagar y encender |
+| `tests/integration/birds-vecinos` | El Trivial, los crucigramas y las cartas pagan lo mismo |
+| `tests/integration/birds-alumno-navegador` | Un alumno de principio a fin: nivel 1-1 con el teclado, cofre, tienda, vestirse, álbum, logro y misión; ayudas y candado, en un móvil |
+| `tests/integration/birds-{navegador,controles-navegador,cuenta-navegador,tienda-navegador}` | La pantalla, los mandos, lo que paga y la tienda |
+
+Las de navegador piden `PLAYWRIGHT_DIR`. Contra el origen, `BIRDS_ORIGEN`; la ida y vuelta a la versión publicada, `TG_PUBLICADA`. Para cerrar un nivel con los ganchos hay que adelantar el reloj del servidor (`srv.advanceTime`): si no, no llega al tiempo mínimo.

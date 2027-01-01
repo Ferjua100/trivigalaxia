@@ -13,7 +13,7 @@ const DIA = 86_400_000, numeroDeDia = () => Math.floor(Date.now() / DIA), OTRO_A
 export const FICHAS_MAX = 1600;
 export const TOPE_DIA = 400, TOPE_WEB = 1500, ENTRE_BATALLAS = 20_000;
 /** Lo que se paga una vez en la vida. */
-const UNA_VEZ = /^(trophyRoad|level|achievement|competitive:(rank|season)|touchdown:road|jefe|tutorial:(done|practice\d+)|online\w*Road|duoRoad):?/;
+const UNA_VEZ = /^(trophyRoad|level|achievement|competitive:(rank|season)|touchdown:road|jefe|tutorial:(done|practice\d+)|online\w*Road|duoRoad|onlineLeague:(league|season)):?/;
 /** Y lo que se paga una vez al día. */
 const AL_DIA = /^(daily:(?!complete$)|shop:gift_daily$|touchdown:coach(Board|Bonus)$)/;
 
@@ -21,7 +21,7 @@ const AL_DIA = /^(daily:(?!complete$)|shop:gift_daily$|touchdown:coach(Board|Bon
 export function motivo(ctx, source) {
   if (UNA_VEZ.test(source)) return { clave: source, aparte: true };
   if (AL_DIA.test(source)) return { clave: `${source}@${dayKey()}` };
-  if (source.startsWith('eventRoad:') || /^event:.*:fichas$/.test(source)) return { clave: source, aparte: true, alAño: true };
+  if (source.startsWith('eventRoad:') || /^event:.*:fichas$/.test(source) || /^eventChallenge:\w+:\d+$/.test(source)) return { clave: source, aparte: true, alAño: true };
   const td = /^touchdown:mission:(.+)/.exec(source), mision = td ?? /^mission:(.+)/.exec(source);
   if (mision) {
     const def = td ? ctx.touchdown?.missions?.def?.(mision[1]) : ctx.missions?.def?.(mision[1]);
@@ -29,6 +29,7 @@ export function motivo(ctx, source) {
     if (def?.kind === 'weekly') return { clave: `${source}@${weekKey()}` };
     return { clave: source, aparte: true, alAño: !!def?.eventId };
   }
+  if (source.startsWith('clanWar:') || source.startsWith('encargo:')) return { clave: source, aparte: source.startsWith('clanWar:') };      // un cofre de guerra por semana; lo que da el servidor, una vez
   if (source.startsWith('touchdown:prizeRound:')) return { clave: `${source.slice(0, 60)}@${dayKey()}` };      // con el día, para que se borren solas
   return null;
 }
@@ -50,6 +51,7 @@ export function crearCaja(ctx, estado) {
   const movimientos = [], enEsta = new Set();
   estado.dados ??= {};
   let seca = false;      // una batalla que no puede ser de verdad no da nada, pero el juego sigue
+  let deVerdad = false;   // una batalla en línea que ha visto el árbitro: el rato se mira en lo que ha durado
   let repetida = false;  // esta orden ha pedido algo que ya se dio: no da nada más
   /** Cambia el día: lo de ayer deja de contar. */
   function dia() {
@@ -80,7 +82,7 @@ export function crearCaja(ctx, estado) {
     cobra(n, por) { if (estado.saldo < n) return false; mueve(-n, por); return true; },
     /** Aciertos que se pagan de los que dice una práctica o un reto. */
     acertadas(n) { const k = Math.min(Math.max(0, Math.floor(Number(n) || 0)), estado.bien ?? 0); estado.bien = 0; return k; },
-    abre() { seca = repetida = false; movimientos.length = 0; enEsta.clear(); },
+    abre() { seca = repetida = deVerdad = false; movimientos.length = 0; enEsta.clear(); },
     /** ¿Se da este premio, con sus cofres y sus cartas? Lo apunta: la segunda vez, no. */
     da(source) {
       dia();
@@ -92,8 +94,11 @@ export function crearCaja(ctx, estado) {
       enEsta.add(c.clave); estado.dados[c.clave] = [numeroDeDia(), van + 1];
       return true;
     },
+    /** La batalla que viene la ha jugado el árbitro. Si ha durado muy poco, nada que se pueda repetir: dos amigos rindiéndose por turnos no sacan monedas. */
+    arbitrada(segundos) { deVerdad = true; seca = segundos * 1000 < ENTRE_BATALLAS; },
     /** ¿Puede ser de verdad esta batalla? Entre dos pagadas pasa un rato, y los aciertos son los que se han contestado. → la batalla que cuenta: ganada justo después de otra, un empate sin premio */
     batalla(summary) {
+      if (deVerdad) { const aciertos = Math.min(Math.max(0, Math.floor(Number(summary.mathCorrect) || 0)), estado.bien ?? 0); estado.bien = 0; return { ...summary, mathCorrect: seca ? 0 : aciertos }; }
       const t = Date.now(), vale = t - (estado.ultima ?? 0) >= ENTRE_BATALLAS, bien = Math.min(Math.max(0, Math.floor(Number(summary.mathCorrect) || 0)), estado.bien ?? 0);
       if (vale) estado.ultima = t;
       estado.bien = 0; seca = !vale;

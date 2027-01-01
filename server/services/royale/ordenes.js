@@ -12,7 +12,7 @@ let motor = null;
 /** Las monedas de muestra de un profe: con ellas compra y mejora delante de la clase. Las de su cuenta ni se enseñan ni se tocan. */
 const DE_MUESTRA = 5000;
 /** Se hace la primera vez que alguien juega: son unos 20 ms. */
-const elMotor = () => (motor ??= crearMotor(JSON.parse(readFileSync(new URL(`../../../public${PAQUETE.contenido}`, import.meta.url), 'utf8'))));
+export const elMotor = () => (motor ??= crearMotor(JSON.parse(readFileSync(new URL(`../../../public${PAQUETE.contenido}`, import.meta.url), 'utf8'))));
 
 /** La misma cuenta que en los Clásicos, para que al profe le cuente como la misma: operación del juego → la suya. */
 const SUYAS = {
@@ -29,8 +29,11 @@ const mal = (reason) => errors.validation('Esa partida no se puede guardar.', { 
 /** Lo que llega: la partida sola, o con sus órdenes y sus cuentas. */
 export const deSobre = (dato) => (esObjeto(dato) && esObjeto(dato.save) ? dato.save : dato);
 
-/** `esperas(userId)`: 'off' si su profe ha quitado las esperas de los cofres */
-export function crearOrdenes(ctx, { esperas }) {
+/**
+ * `esperas(userId)`: 'off' si su profe ha quitado las esperas de los cofres · `encargos`: lo que el servidor tiene que dar (royale/encargos.js) ·
+ * `alCobrar(userId, que, partida)`: se ha cobrado un encargo
+ */
+export function crearOrdenes(ctx, { esperas, encargos, alCobrar = () => {} }) {
   const { db } = ctx;
   const sql = {
     lee: db.prepare('SELECT * FROM royale_cuentas WHERE user_id = ?'),
@@ -50,7 +53,8 @@ export function crearOrdenes(ctx, { esperas }) {
     const { wallet, access } = ctx.services, web = wallet.gameCoinsRemaining(userId);
     return Object.assign(estado, { saldo: wallet.balance(userId).coins, web, profe: access.opensAll(userId) });
   }
-  const cuenta = (f, estado) => ({ hechas: f.hechas, mates: f.mates, ahora: ctx.now(), estado });
+  const cuenta = (f, estado) => ({ hechas: f.hechas, mates: f.mates, ahora: ctx.now(), estado, ...(f.user_id && conEncargos(encargos.faltan(f.user_id))) });
+  const conEncargos = (faltan) => faltan.length > 0 && { encargos: faltan };
 
   /** Apunta las cuentas contestadas: las que están bien se pueden pagar en la batalla, y todas van al seguimiento del profe. */
   function apunta(userId, f, estado, mates) {
@@ -85,24 +89,49 @@ export function crearOrdenes(ctx, { esperas }) {
       if (!esObjeto(o) || !entero(o.n) || o.n <= f.hechas) continue;
       if (o.n !== f.hechas + 1 || !NOMBRES.has(o.nombre) || !Array.isArray(o.args) || !entero(o.t) || !esObjeto(o.antes) || !Array.isArray(o.sobran)) throw mal('una orden que no vale');
       if (problemaDe({ version: 1, args: o.args }, { version: 1, nodos: 4000, profundidad: 10, texto: 400, clave: 80 }, [])) throw mal('una orden que no vale');
-      const ahora = ctx.now(), t = Math.min(Math.max(o.t, f.t, f.nace, ahora - ORDENES.atraso), ahora + ORDENES.adelanto), antes = { ...JSON.parse(texto), ...o.antes }, tenia = JSON.stringify(mio);
+      const ahora = ctx.now(), t = Math.min(Math.max(o.t, f.t, f.nace, ahora - ORDENES.atraso), ahora + ORDENES.adelanto), antes = { ...JSON.parse(texto), ...o.antes };
       for (const k of o.sobran) if (!Object.hasOwn(o.antes, k)) delete antes[k];
       ponSuyo(antes, mio);
       if (esObjeto(antes.settings)) antes.settings = { ...antes.settings, chestTimers: cofres };
       const why = problema(antes);
       if (why) throw mal(why);
-      alDia(userId, estado); estado.webHoy = estado.web;
-      const copia = structuredClone(estado);
-      try {
-        const { movimientos } = elMotor().ordena(antes, estado, { nombre: o.nombre, args: o.nombre === 'chests.setTimersMode' ? [cofres] : o.args, t, dado: `${f.semilla}:${o.n}` });
-        mio = suyo(antes);
-        for (const m of movimientos) paga(userId, m);
-      } catch (e) {      // un fallo del juego: esa orden no cuenta, y el ordenador se queda con lo de aquí
-        if (movido(userId, copia)) throw e;
-        ctx.log?.warn?.({ err: e, orden: o.nombre }, 'royale: una orden no ha salido'); mio = JSON.parse(tenia); for (const k of Object.keys(estado)) delete estado[k]; Object.assign(estado, copia);
-      }
-      delete estado.webHoy;
-      f.hechas = o.n; f.t = t; if (JUGAR.has(o.nombre)) f.jugado = t;
+      // un encargo es el que hay aquí apuntado, diga lo que diga la orden
+      const que = o.nombre === 'encargo' ? encargos.uno(userId, o.args[0]?.id) : null;
+      mio = ordena(userId, estado, antes, mio, { nombre: o.nombre, args: o.nombre === 'encargo' ? [que, o.args[1] ?? null] : o.nombre === 'chests.setTimersMode' ? [cofres] : o.args, t, dado: `${f.semilla}:${o.n}` });
+      if (que) cobrado(userId, f, que, antes);
+      f.hechas = o.n; f.t = t; if (JUGAR.has(o.nombre)) f.jugado = Math.max(f.jugado ?? 0, t);
+    }
+    return mio;
+  }
+
+  /** Una orden sobre `antes`, con sus monedas. → lo suyo, después */
+  function ordena(userId, estado, antes, mio, orden) {
+    const tenia = JSON.stringify(mio);
+    alDia(userId, estado); estado.webHoy = estado.web;
+    const copia = structuredClone(estado);
+    try {
+      const { movimientos } = elMotor().ordena(antes, estado, orden);
+      mio = suyo(antes);
+      for (const m of movimientos) paga(userId, m);
+    } catch (e) {      // un fallo del juego: esa orden no cuenta, y el ordenador se queda con lo de aquí
+      if (movido(userId, copia)) throw e;
+      ctx.log?.warn?.({ err: e, orden: orden.nombre }, 'royale: una orden no ha salido'); mio = JSON.parse(tenia); for (const k of Object.keys(estado)) delete estado[k]; Object.assign(estado, copia);
+      ponSuyo(antes, mio);
+    }
+    delete estado.webHoy;
+    return mio;
+  }
+  function cobrado(userId, f, que, partida) {
+    encargos.hecho(que.id);
+    if (que.tipo === 'batalla') f.jugado = Math.max(f.jugado ?? 0, que.t);
+    try { alCobrar(userId, que, partida); } catch (error) { ctx.log?.error?.({ err: error }, 'royale: lo de después de cobrar una batalla'); }      // la tabla de la clase: no vale perder por eso la partida
+  }
+  /** Los encargos que el juego no ha pedido a tiempo (se cerró, o alguien no quiere apuntarse una derrota). */
+  function cobraViejos(userId, f, estado, save, mio) {
+    for (const que of encargos.viejos(userId)) {
+      const antes = ponSuyo(structuredClone(save), mio);
+      mio = ordena(userId, estado, antes, mio, { nombre: 'encargo', args: [que, null], t: Math.max(ctx.now(), f.t), dado: `${f.semilla}:encargo:${que.id}` });
+      cobrado(userId, f, que, antes);
     }
     return mio;
   }
@@ -122,11 +151,13 @@ export function crearOrdenes(ctx, { esperas }) {
       const lista = (x, max) => (x === undefined || dato === save ? [] : Array.isArray(x) && x.length <= max ? x : (() => { throw mal('demasiadas órdenes'); })());
       const ordenes = lista(dato.ordenes, ORDENES.max).filter((o) => !(entero(o?.n) && o.n <= f.hechas)), pocas = ordenes.slice(0, ORDENES.deUnaVez);
       apunta(userId, f, estado, lista(dato.mates, ORDENES.mates));
-      const mio = repite(userId, f, estado, save, pocas, suyo(habia));
+      let mio = repite(userId, f, estado, save, pocas, suyo(habia));
+      if (ordenes.length === pocas.length) mio = cobraViejos(userId, f, estado, save, mio);
       const suya = huellaDe(save);
       ponSuyo(save, mio); save.wallet = { gold: 0, gems: 0 };      // el monedero es el de la cuenta: en la partida no va
       const quedan = ordenes.length > pocas.length, igual = quedan || huellaDe(save) === suya;
       alDia(userId, estado);
+      encargos.limpia(userId);
       const { saldo, web, profe, ...apuntado } = estado;
       sql.pon.run(f.hechas, f.mates, f.t, f.jugado, JSON.stringify(apuntado), ctx.now(), userId);
       return { save, mas: { cuenta: cuenta(f, estado), ...(quedan && { quedan }), ...(!igual && { corrige: suyo(save) }) } };
@@ -134,6 +165,7 @@ export function crearOrdenes(ctx, { esperas }) {
     /** Como si no hubiera jugado nunca, menos lo que ya se le ha pagado (`pagos`), que no se paga otra vez, y lo que se le debe. Las órdenes siguen contando por donde iban. → la partida nueva */
     deCero(userId) {
       const f = fila(userId), now = ctx.now();
+      encargos.olvida(userId);
       sql.cero.run(now, JSON.stringify({ ...JSON.parse(f.estado), dados: {}, bien: 0 }), now, userId);
       return elMotor().nueva(now);
     },

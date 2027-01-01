@@ -1,4 +1,22 @@
-@@ -425,3 +425,4 @@
+@@ -27,2 +27,3 @@
+ import { createDuoApi } from './duoSession.js';
++import { entrar, esNegado } from '../../casa/entrar.js';   // [web]
+ 
+@@ -347,3 +348,12 @@
+     },
+-    publishMe(room, player) { return room.publishPlayer(player); },
++    /** [web] Con la partida guardada al día: el servidor mira en ella si el mazo es suyo. Si no le deja, el error lleva code 'deck' y el motivo, para el alumno. */
++    async publishMe(room, player) {
++      await entrar.antes();
++      try { return await room.publishPlayer(player); } catch (e) {
++        if (!esNegado(e)) throw e;
++        const texto = await entrar.porQue(room.room);
++        entrar.avisa(texto);
++        throw Object.assign(new Error(texto), { code: 'deck' });
++      }
++    },
+ 
+@@ -425,3 +435,4 @@
        const driver = createLockstepDriver({
 -        engine, transport, mySide, isHost: room.isHost, cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
 +        engine, transport, mySide, isHost: false,   // [web] si las pantallas se separan, la partida buena la manda el servidor

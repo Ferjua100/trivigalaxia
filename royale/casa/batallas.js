@@ -29,6 +29,20 @@ export function crearBatallas(archivos) {
     /** Una orden tal como viaja → lo que entiende el motor, o null si no lo es. */
     orden: (cruda) => (isWireCommand(cruda) ? cruda : null),
     descifra: (cruda) => decodeCommand(cruda.k, cruda.p),
+    /**
+     * Cómo le ha ido a cada uno cuando se acaba: lo que en su pantalla sale de engine.summary(). Y si se fue a medias.
+     * `w`, `r`: quién ha ganado y por qué, que puede no haberlo dicho el motor (el otro se cayó).
+     * @returns {{ resultado: 'win'|'lose'|'draw', meFui: boolean, mateFue?: boolean, resumen: object }[]}
+     */
+    resumenes(motor, duo, w, r) {
+      const { state } = motor, idos = duo ? state.seats.map((s) => !s.active) : [0, 1].map((lado) => w === 1 - lado && ['surrender', 'rivalLeft'].includes(r));
+      return idos.map((meFui, i) => {
+        const lado = duo ? i >> 1 : i, resultado = meFui ? 'lose' : w === -1 ? 'draw' : w === lado ? 'win' : 'lose';
+        const { seats, seat, mateLeft, ...resumen } = motor.summary(lado, duo ? { seat: i } : {});
+        const goles = state.modeData?.touchdowns;
+        return { resultado, meFui, ...(duo && { mateFue: idos[i ^ 1] }), resumen: { ...resumen, ...(seat && { cardsPlayed: seat.cardsPlayed, unitsDeployed: seat.unitsDeployed }), ...(goles && { allTouchdowns: goles.map((g) => ({ ...g, side: g.side === lado ? 0 : 1 })) }), result: resultado, reason: r } };
+      });
+    },
     /** La partida entera en un texto, como se la mandan las pantallas entre ellas (net/lockstep.js). */
     foto(motor) { const d = JSON.stringify(motor.snapshot()); return { t: motor.state.tick, h: fnv32(d), d }; },
   };

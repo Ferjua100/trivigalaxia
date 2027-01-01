@@ -1,7 +1,9 @@
 // LAS ÓRDENES EN EL ORDENADOR (docs/ROYALE.md §6): se hacen aquí al momento, para que el juego vaya como en origen, y viajan con la partida hasta que el servidor las repite.
 // Si una no ha llegado (sin red, pestaña cerrada), sigue apuntada con la partida y va con la siguiente. El servidor las cuenta por su número: dos veces la misma es una.
 import { crearCaja } from './caja.js';
+import { crearCobros } from './cobros.js';
 import { DEL_SERVIDOR, corre, ponOrdenes, ponSuyo, suyo } from './ordenes.js';
+import { entrar } from './entrar.js';
 import { momento } from './hora-y-azar.js';
 import { puente } from './puente.js';
 
@@ -45,9 +47,10 @@ function aparte(nombre, args, hace) {
   dentro = true;
   let r;
   try { ctx.caja.abre(); r = corre({ t, dado: `${cuenta.semilla}:${n}` }, hace); } finally { dentro = false; }
-  if (!ctx.caja.movimientos.length && suyoEnTexto(ctx.store.get()) === mio && JSON.stringify(estado) === pagos) return r;      // no ha movido nada: no hay nada que contar
+  const esEncargo = nombre === 'encargo';          // siempre viaja, aunque no dé nada: si no, el servidor seguiría esperándolo
+  if (!esEncargo && !ctx.caja.movimientos.length && suyoEnTexto(ctx.store.get()) === mio && JSON.stringify(estado) === pagos) return r;      // no ha movido nada: no hay nada que contar
   numero = n;
-  ordenes.push({ n, nombre, args: JSON.parse(JSON.stringify(args.map((x) => x ?? null))), t, antes });
+  ordenes.push({ n, nombre, args: JSON.parse(JSON.stringify((esEncargo ? [{ id: args[0].id }, args[1]] : args).map((x) => x ?? null))), t, antes });
   pronto();
   return r;
 }
@@ -55,6 +58,10 @@ function aparte(nombre, args, hace) {
 /** Ha contestado el servidor. `cuenta`: por qué orden va y cómo queda el monedero · `corrige`: lo suyo, si no era lo mismo que lo nuestro. */
 function contestado({ cuenta: c, corrige }) {
   if (!c) return;
+  ajusta(c, corrige);
+  ctx.enLinea.llegan(c.encargos);
+}
+function ajusta(c, corrige) {
   ordenes = ordenes.filter((o) => o.n > c.hechas); mates = mates.filter((m) => m.m > c.mates);
   if (ordenes.length) pronto();                    // las que no han cabido, o lo hecho mientras contestaba
   if (ordenes.length || dentro) return;            // ya hay algo más nuestro en marcha: se ajusta con la siguiente
@@ -65,6 +72,14 @@ function contestado({ cuenta: c, corrige }) {
   if (!corrige && !otro) return;
   ctx.store.update((x) => { if (corrige) ponSuyo(x, corrige); x.wallet = { gold: estado.saldo, gems: 0 }; });
   if (otro) ctx.bus.emit('wallet:changed', { gold: estado.saldo, gems: 0, delta: { gold: 0, gems: 0 }, source: 'cuenta' });
+}
+
+/** La partida, mandada y repetida por el servidor, con 4 segundos como mucho: si hay algo sin llegar, el servidor dirá lo que sabe. */
+async function alDia() {
+  if (estado.profe) return;
+  await ctx.store.saveNow();
+  const manda = async () => { await puente.enviar(); await puente.enviar(); };      // dos: si ya había un envío en marcha, el primero es ese
+  await Promise.race([manda(), new Promise((sigue) => { setTimeout(sigue, 4000); })]);
 }
 
 /** Antes de crear las piezas del juego: la caja, que usa el monedero. */
@@ -80,5 +95,16 @@ export function ponPedidos() {
     if (mates.length > MATES_MAX) mates.shift();
     if (correct) estado.bien += 1;
   });
+  // En línea, empezar una batalla, dejarla a medias y el curso nuevo los apunta el servidor: aquí solo llegan con su encargo
+  const { applySeason } = ctx.onlineRoad;
+  ctx.onlineRoad.applySeason = (curso) => (dentro ? applySeason(curso) : { reset: false });
+  ctx.eventChallenge.battleStarted = () => {};
+  entrar.antes = alDia;
+  entrar.porQue = (sala) => ctx.enLinea.porQueNoEntra(sala);
+  entrar.avisa = (texto) => ctx.ui.toast?.show(texto, { icon: '🃏', type: 'warn', duration: 7000 });
+  ctx.enLinea = crearCobros({ ctx, primeros: cuenta.encargos });
+  // lo de otras veces, con la primera pantalla ya puesta
+  const alEmpezar = () => setTimeout(() => ctx.enLinea.arranca(), 1500);
+  if (document.readyState === 'complete') alEmpezar(); else addEventListener('load', alEmpezar, { once: true });
   return { contestado, faltan: () => ordenes.length };
 }

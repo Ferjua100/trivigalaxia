@@ -34,23 +34,20 @@ import { createBattle } from '../../battle/battleSetup.js';
 import { setDeterministicMath } from '../../battle/detMath.js';
 import { createBattleRenderer } from '../../battle/battleRenderer.js';
 import { createBattleHUD } from '../../battle/battleHUD.js';
-import { processBattleResult, markBattleStarted, settleAbandonedBattle } from '../../battle/battleResults.js';
 import { TOWER_POS } from '../../battle/arenaLayout.js';
 import { createTouchdownFieldPainter, touchdownLookFromCtx } from '../../battle/touchdown/touchdownRenderer.js';
 import { TD_FIELD } from '../../battle/touchdown/field.js';
 import { playVictoryEffect } from '../fx/victoryEffects.js';
 import { registerFxLibrary, FX_MAX_MS } from '../fx/fxCore.js';
 import { touchdownSummary, invalidDropText, TD_VICTORY_ANCHORS } from './touchdownBattle.js';
-import { currentOnlineSession, publishLeagueRow } from '../onlineClient.js';
+import { currentOnlineSession } from '../onlineClient.js';
 import { avatarOf } from './online.js';
 import { BONUS_GAP_TICKS } from '../../net/protocol.js';
-import { markOnlinePending, recordOnlineResult, clearOnlinePending, settleOnlinePending, onlineStatsLine, friendlyStatsLine, friendlyGranted, onlineMatchStakes } from '../../progression/onlineStats.js';
+import { markOnlinePending, clearOnlinePending, onlineStatsLine, friendlyStatsLine } from '../../progression/onlineStats.js';
 import { isFriendlyMeta, isWarMeta, isEventMeta, eventKeyOf, isDraftMeta, leagueKind } from '../../net/room.js';
-import { leagueResultLine } from '../../progression/onlineLeague.js';
 import { LEAGUE_TEXT } from '../onlineLeagueView.js';
 import { DRAFT_TEXT } from '../../draft/draftText.js';
 import { challengeResultData } from '../../progression/eventChallenge.js';
-import { warOutcome, warPoints, warConfig, WAR_MESSAGES } from '../../net/clanWarLogic.js';
 import { battleMusicLevel } from '../../audio/audio.js';
 
 let cleanup = null;
@@ -111,7 +108,6 @@ export default {
     const war = warRoom && !isTd;
     const warInfo = war ? (params.war || (() => { try { const p = ctx.clanWar?.pending?.(); return p && p.room === room.room ? p : null; } catch { return null; } })()) : null;
     const evc = evRoom && !isTd;
-    const stakes = onlineMatchStakes(friendly, { war, ev: evc, league });
 
     // ---------- Motor (matemáticas deterministas SOLO durante la partida online) ----------
     let engine; let config;
@@ -319,24 +315,14 @@ export default {
     const offConn = session.fb.onConnected((c) => { connEl.classList.toggle('show', !c && !finished); });
 
     // Marca de partida empezada (recargar o cerrar = derrota, salvo volver a tiempo) y señal de vida cada pocos segundos.
-    let tdKey = null;
     const markStart = () => {
       const pend = { mode: params.mode, room: room.room, classCode: params.classCode || room.code, rivalNick: rival.nick || null, ...(friendly ? { friendly: true } : {}), ...(draft ? { draft: true } : {}), ...(war ? { war: true } : {}),
         ...(league ? { league, rivalUid: rival.uid || room.rivalUid || null } : {}),
         ...(evc && evInfo ? { ev: evInfo.key, evId: evInfo.eventId } : {}) };
       markOnlinePending(ctx, pend);
       if (params.initial) return;   // reincorporación: ya estaba marcada
-      // Liga Online: la partida por liga ha empezado (si se queda así, es un abandono = derrota en la liga, una sola vez).
-      if (league === 1) { try { ctx.onlineLeague?.battleStarted?.({ room: room.room, opp: rival.uid || room.rivalUid || null, now: serverNowSafe() }); } catch (e) { console.warn('[liga] empezar', e); } }
-      // Desafío: la partida ha empezado (si se queda así, es un abandono = derrota del desafío).
-      if (evc && evInfo) { try { ctx.eventChallenge?.battleStarted?.(evInfo.eventId, { room: room.room, opp: rival.uid || room.rivalUid || null }); } catch (e) { console.warn('[desafío] empezar', e); } }
-      // Guerra: la batalla ha empezado → el mazo queda gastado hoy (se guarda en la partida y se apunta en el servidor;
-      // si la escritura falla se reintenta sola sin parar la partida).
-      if (war && params.war) { try { ctx.clanWar?.battleStarted?.(session, room, params.war)?.catch?.((e) => console.warn('[guerra] empezar', e)); } catch (e) { console.warn('[guerra] empezar', e); } }
-      if (!stakes.abandonPenalty) return;   // amistosa: sin combate empezado (salir a mitad no quita trofeos)
-      // Marcas etiquetadas online: su liquidación cuenta la derrota, pero sin trofeos clásicos / Touchdown (copas Online: settleOnlinePending).
-      if (isTd) { try { tdKey = ctx.touchdown?.markStarted?.({ stadiumId: config.stadiumId || null, opponent: rival.nick || null, online: true }) || null; } catch (e) { console.warn(e); } }
-      else { let arenaId = null; try { arenaId = ctx.arenas?.current?.()?.id || null; } catch { /* nada */ } markBattleStarted(ctx, { modeId: 'ladder', arenaId, opponentTrophies: Number.isFinite(rival.trophies) ? rival.trophies : null, online: true }); }
+      // [web] Lo de empezar la liga y el desafío, y la derrota de quien se va, lo apunta el servidor (casa/enlinea-premios.js). De la guerra, aquí solo se recuerda cuál es.
+      if (war && params.war) ctx.clanWar.battleStarted(session, room, params.war);
     };
     markStart();
     const alive = setInterval(() => { if (!finished) markOnlinePending(ctx, { ...(ctx.store.get().online?.pending || {}), at: Date.now() }); }, 4000);
@@ -373,8 +359,6 @@ export default {
     raf = requestAnimationFrame(frame);
 
     // ---------- Inicio: presentación y cuenta atrás hasta la hora de inicio del servidor ----------
-    /** Hora del servidor (copas Online: updatedAt se compara con meta.season, que es hora del servidor). null si no hay. */
-    function serverNowSafe() { try { const n = Number(session?.fb?.serverNow?.()); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; } }
     function msToStartRaw() { return (params.start.startAt || 0) - session.fb.serverNow(); }
     try { ctx.audio?.playMusic?.(baseMusic); } catch { /* nada */ }
     hud.setLocked(true);
@@ -405,7 +389,7 @@ export default {
       clearInterval(alive);
       const reason = st.result?.reason || null;
       let summary;
-      if (isTd) summary = touchdownSummary(engine.summary(mySide), view.state, { key: tdKey, opponent: rival.nick || null, stadiumId: config.stadiumId || null, practice: false });
+      if (isTd) summary = touchdownSummary(engine.summary(mySide), view.state, { key: null, opponent: rival.nick || null, stadiumId: config.stadiumId || null, practice: false });
       else summary = { ...engine.summary(mySide), towerTroopIds: swap(config.towerTroopIds, mySide), towerLevels: [myTower, rivalTower] };
       // Acuerdo con el rival (el anfitrión manda si hubiera diferencias).
       let final = { winner: st.result?.winner ?? null, agreed: true };
@@ -414,23 +398,11 @@ export default {
       // «en la sala» mientras está en los resultados o en el inicio.
       session.leaveClass?.()?.catch?.(() => {});
       if (!final.agreed) summary.result = resultForSide(final.winner, mySide);
-      // Guerra de clanes: puntos de guerra para el clan (una vez). Sin red, se guardan en la partida y se apuntan al volver.
-      let warResult = null;
-      if (war) {
-        const oc = warOutcome({ winner: final.winner ?? null, reason: final.reason || reason }, mySide);
-        const fallback = { ...oc, points: warInfo ? warPoints(oc.outcome, oc.left, warConfig(content)) : 0, saved: false, text: warInfo ? WAR_MESSAGES.pendingScore : '' };
-        try {
-          warResult = await Promise.race([
-            ctx.clanWar.recordResult(session, room, { winner: final.winner ?? null, reason: final.reason || reason }, { mySide }),
-            new Promise((res) => setTimeout(() => res(null), 6000)),
-          ]);
-        } catch (e) { console.warn('[guerra] puntos', e); }
-        warResult ||= fallback;
-        let clanName = null; try { clanName = ctx.store.get().clan?.name || null; } catch { /* nada */ }
-        warResult = { outcome: warResult.outcome, left: !!warResult.left, points: Number(warResult.points) || 0, saved: !!warResult.saved, text: warResult.text || '', cid: warInfo?.cid || null, clanName };
-      }
+      // [web] Quién ha ganado y lo que da lo dice el servidor, una sola vez por batalla: aquí se cobra (casa/cobros.js) mientras se ve el final.
+      const cobro = ctx.enLinea.final(room.room, { mathCorrect, mathWrong, playedCardIds: playedCardIds.slice() });
       if (rivalLeft || reason === 'rivalLeft' || final.reason === 'rivalLeft') summary.reason = 'rivalLeft';
-      const result = summary.result;
+      let result = summary.result;
+      const t0 = performance.now();
       try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
       play(result === 'win' ? 'victory' : result === 'lose' ? 'defeat' : 'reveal');
       hud.showEnd(result, isTd ? [summary.score, summary.enemyScore] : [summary.crowns, summary.enemyCrowns]);
@@ -448,36 +420,17 @@ export default {
         ...(friendly ? { friendly: true, origin: params.origin === 'clan' ? 'clan' : 'lobby',
           rival: { uid: rival.uid || room.rivalUid, nick: rival.nick || null, avatar: rival.avatar || null, code: rival.code || null } } : {}),
         ...(war ? { war: true } : {}), ...(evc ? { ev: true } : {}) };
-      let granted = null;
-      try {
-        if (league === 1) {
-          // Liga Online: puntos de liga y premio propio de la partida, UNA vez por sala (la repetición devuelve lo guardado).
-          const lg = ctx.onlineLeague.recordResult({ room: room.room, result, opp: rival.uid || room.rivalUid || null, now: serverNowSafe() });
-          granted = { ...friendlyGranted(), friendly: false, gold: lg.granted?.gold || 0, xp: lg.granted?.xp || 0, league: lg, trophyNote: leagueResultLine(ctx.onlineLeague.config(), lg) };
-        } else if (!stakes.rewards) {
-          granted = friendlyGranted();   // amistosa: ni trofeos ni premios (ni misiones, logros o Ronda de premio)
-        } else if (isTd) {
-          granted = ctx.touchdown?.finishMatch?.({ ...summary, online: onlineInfo }) || null;
-        } else {
-          let arenaId = null; try { arenaId = ctx.arenas?.current?.()?.id || null; } catch { /* nada */ }
-          granted = processBattleResult(ctx, { ...summary, modeId: 'ladder', handlerId: 'online', arenaId, mathCorrect, mathWrong, opponent: rival.nick || 'Compañero',
-            opponentTrophies: Number.isFinite(rival.trophies) ? rival.trophies : null, playedCardIds: playedCardIds.slice(), towerLevels: [myTower, rivalTower], online: onlineInfo });
-        }
-      } catch (e) { console.error('[online] premios', e); }
-      // Copas Online de la modalidad: una sola vez por partida con copas (nunca en amistosas).
-      let onlineRoad = null;
-      if (stakes.onlineRoad) { try { onlineRoad = ctx.onlineRoad?.recordResult?.(params.mode, result, serverNowSafe()) || null; } catch (e) { console.warn('[online] copas Online', e); } }
-      try { recordOnlineResult(ctx, { mode: params.mode, result, rivalNick: rival.nick || null, reason: summary.reason || null, friendly, war, ev: evc, draft, league }); } catch (e) { console.warn(e); }
-      // Mi fila del ranking de la clase (solo la mía), sin esperar: si falla se reintenta al entrar en la sala.
-      if (league === 1) { try { publishLeagueRow(ctx, session, { code: params.classCode || room.code, nick: params.me?.nick, avatar: params.me?.avatar || null }).catch(() => {}); } catch { /* nada */ } }
-      // Desafío online: victoria / derrota / empate (no cuenta) y los premios por victorias recién ganados (una sola vez).
-      let evResult = null;
-      if (evc && evInfo) {
-        try {
-          const r = ctx.eventChallenge.recordResult(evInfo.eventId, { result, opp: rival.uid || room.rivalUid || null, room: room.room, session });
-          evResult = { eventId: evInfo.eventId, key: evInfo.key, result, view: r.view, paid: r.paid, completed: r.completed, out: r.out, counted: r.counted, data: challengeResultData(r) };
-        } catch (e) { console.warn('[desafío] resultado', e); }
+      const { que, liga, copas, desafio, ...sale } = await cobro;
+      if (que) { result = summary.result = que.resultado; if (que.motivo === 'rivalLeft') summary.reason = 'rivalLeft'; }
+      let granted = sale.granted || null;
+      const onlineRoad = copas || null;
+      const evResult = desafio ? { eventId: desafio.eventId, key: desafio.key, result, view: desafio.view, paid: desafio.paid, completed: desafio.completed, out: desafio.out, counted: desafio.counted, data: challengeResultData(desafio) } : null;
+      let warResult = null;
+      if (war) {
+        let clanName = null; try { clanName = ctx.store.get().clan?.name || null; } catch { /* nada */ }
+        warResult = { outcome: result, left: !!que?.meFui, points: que?.guerra?.puntos || 0, saved: !!que, text: sale.aviso || '', cid: warInfo?.cid || null, clanName };
       }
+      if (sale.aviso) ctx.ui.toast?.show(sale.aviso, { icon: '🌐', type: 'info', duration: 6000 });
       granted ||= { gold: 0, gems: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [], newStadiums: [], cosmetics: [] };
       if (onlineRoad) granted.onlineRoad = onlineRoad;
       const online = { ...onlineInfo, statsLine: war ? null : league === 1 ? (() => { try { return ctx.onlineLeague.statsLine(); } catch { return null; } })() : friendly ? friendlyStatsLine(ctx.store.get().online, params.mode) : onlineStatsLine(ctx.store.get().online, params.mode), agreed: final.agreed !== false,
@@ -498,8 +451,8 @@ export default {
             cosmetics: { victoryEffect: cosm.victoryEffect?.id || null, celebration: cosm.celebration?.id || null, title: cosm.title?.id || null, towerSkin: cosm.towerSkin?.id || null } }, { replace: true });
         }
       };
-      const minWait = 3000; const t0 = performance.now();
-      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, minWait);
+      const minWait = 3000;
+      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, Math.max(0, minWait - (performance.now() - t0)));
       if (victoryFx) {
         victoryFx.done.then(() => setTimeout(goResults, Math.max(0, minWait - (performance.now() - t0))));
         setTimeout(goResults, FX_MAX_MS + 1200);
@@ -532,23 +485,8 @@ export default {
         try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
         room.leave?.().catch?.(() => {});
         session.leaveClass?.()?.catch?.(() => {});
-        try {
-          if (stakes.abandonPenalty) {
-            if (isTd) setTimeout(() => { try { ctx.touchdown?.settleAbandoned?.({ force: true }); } catch (e) { console.warn(e); } }, 0);
-            else settleAbandonedBattle(ctx);
-          }
-          const settled = settleOnlinePending(ctx, { now: serverNowSafe() });   // con copas: −copas Online (protección <300); amistosa: derrota amistosa
-          // Guerra: salir a mitad = 0 puntos de guerra (el mazo ya está gastado). Se apunta en cuanto la sala lo confirma.
-          if (war) setTimeout(() => { try { ctx.clanWar?.settle?.(session); } catch { /* se liquidará al volver al clan */ } }, 1500);
-          if (settled?.evResult) setTimeout(() => { try { ctx.ui.toast?.show(ctx.eventChallenge?.messages?.abandoned || 'Saliste del desafío antes de terminar: cuenta como derrota.', { icon: '🏳️', type: 'warn', duration: 4500 }); } catch { /* nada */ } }, 300);
-          // Liga Online: salir a mitad de una partida por liga = derrota en la liga (una sola vez); las copas no cambian.
-          if (league === 1) {
-            setTimeout(() => { try { ctx.ui.toast?.show(LEAGUE_TEXT.left, { icon: '🏳️', type: 'warn', duration: 4500 }); } catch { /* nada */ } }, 300);
-            try { publishLeagueRow(ctx, session, { code: params.classCode || room.code, nick: params.me?.nick, avatar: params.me?.avatar || null }).catch(() => {}); } catch { /* nada */ }
-          }
-          const d = settled?.onlineRoad?.delta;
-          if (d) setTimeout(() => { try { ctx.ui.toast?.show(`Saliste de la partida online: cuenta como derrota (${d} copas Online).`, { icon: '🏳️', type: 'warn', duration: 4500 }); } catch { /* nada */ } }, 300);
-        } catch (e) { console.warn(e); clearOnlinePending(ctx); }
+        clearOnlinePending(ctx);
+        ctx.enLinea.luego();   // [web] la derrota la apunta el servidor; su aviso sale al cobrarla
       }
     };
     // Depuración / e2e

@@ -10,9 +10,8 @@
 //    load(session, { code, cid })            → modelo de la pestaña «Guerra» (nunca lanza: status 'ok'|'rules'|'offline'|…)
 //    enrolBackground(session, { code, cid }) → alta silenciosa (segundo plano del clan) + liquida la batalla pendiente
 //    search(session, { code, cid, deck, onLonely }) → emparejamiento de guerra (otro clan; nunca la IA) · cancelSearch(session)
-//    battleStarted(session, room, { deck })  → al empezar la partida: guarda la pendiente y gasta el mazo en el servidor
-//    recordResult(session, room, final)      → al terminar: puntos de guerra (una vez) → { outcome, left, points, saved, text }
-//    settle(session)                         → batalla que se quedó sin puntuar (juego cerrado, sin red)
+//    battleStarted(session, room, { deck })  → al empezar la partida: guarda la pendiente ([web] lo demás, el servidor)
+//    settle(session)                         → olvida la pendiente de hace rato
 //    standings(session, code, wk?) · lastWeekResult(session, { code }) · markResultSeen(wk)
 //    chests(session, { code }) → cofres de guerra por recoger · claim(wk, rank) → { ok, reward, granted }
 //    wins(session, code, cid) → «Guerras ganadas»
@@ -22,7 +21,7 @@
 // Eventos: clanWar:decks · clanWar:started { room, deck } · clanWar:scored { outcome, points, saved } · clanWar:claimed { wk, rank, reward }.
 import {
   warConfig, warPhase, countdownText, normalizeWarDecks, warDeckProblems, setWarDeckCard, removeWarDeckCard, autoFillWarDecks, warDeckOf,
-  dailyBattleCount, deckStates, battlesToday, usedDecksOf, isCompleteDeck, warBattleLevels, warOutcome, warPoints, searchState, claimState,
+  dailyBattleCount, deckStates, battlesToday, usedDecksOf, isCompleteDeck, warBattleLevels, searchState, claimState,
   claimOpensAt, warWins, WAR_MESSAGES, WAR_DECKS,
 } from '../net/clanWarLogic.js';
 import { weekOf, dayOf } from '../net/clanLogic.js';
@@ -30,7 +29,6 @@ import { loadOnlineConfig } from '../net/onlineConfig.js';
 import { createClanWarBridge } from './clanWar.js';
 import { leagueList, leagueFor, leagueChestReward, promotionCheck } from '../net/clanLeagueLogic.js';
 
-const START_RETRY_MS = 5000;
 const START_WINDOW_MS = 10 * 60 * 1000;
 
 export function createClanWar(ctx, o = {}) {
@@ -234,87 +232,20 @@ export function createClanWar(ctx, o = {}) {
     try { return await session.cancelSearch(); } catch { return { matched: null }; }
   }
 
-  const startTimers = new Map();   // room → temporizador de reintento de «empezar»
   /**
-   * La partida de guerra ha empezado (startMatch resuelto: la sala está en 'playing'). Guarda la batalla pendiente en la
-   * partida y gasta el mazo en el servidor; si la escritura falla se reintenta cada 5 s (10 min como mucho) sin parar la
-   * partida. room = objeto de sala (openRoom) o { code, room }. war = { cid, wk, deck }. → { ok, record? }
+   * [web] La batalla de guerra ha empezado: aquí solo se recuerda cuál es, por si hay que volver a ella. La cuenta entre las de hoy, y los puntos los apunta,
+   * el servidor (server/realtime/royale-lib/piezas/premios.js); lo que se ve en la pestaña Guerra es su registro.
    */
-  async function battleStarted(session, room, war) {
-    const s = svc(session);
-    const code = room.code; const roomId = room.room;
+  function battleStarted(session, room, war) {
     const t = now(session);
-    const wk = Number.isInteger(war.wk) ? war.wk : weekOf(t);
-    const cur = bridge.getPending();
-    if (!cur || cur.room !== roomId) bridge.setPending({ room: roomId, code, wk, cid: war.cid, deck: war.deck, at: t });
-    const attempt = async () => {
-      const rec = await s.startBattle({ code, cid: war.cid, room: roomId, deck: war.deck });
-      rememberDay(rec, now(session));
-      emit('clanWar:started', { room: roomId, deck: war.deck });
-      return rec;
-    };
-    try { return { ok: true, record: await attempt() }; } catch (e) {
-      if (e?.code === 'weekend' || e?.code === 'no-record') return { ok: false, reason: e.code };
-      const until = Date.now() + START_WINDOW_MS;
-      const again = () => {
-        const p = bridge.getPending();
-        if (!p || p.room !== roomId || Date.now() > until) { startTimers.delete(roomId); return; }
-        startTimers.set(roomId, setTimeout(() => { attempt().then(() => startTimers.delete(roomId), again); }, o.startRetryMs ?? START_RETRY_MS));
-      };
-      again();
-      return { ok: false, reason: e?.code || 'denied', retrying: true };
-    }
+    bridge.setPending({ room: room.room, code: room.code, wk: Number.isInteger(war.wk) ? war.wk : weekOf(t), cid: war.cid, deck: war.deck, at: t });
+    emit('clanWar:started', { room: room.room, deck: war.deck });
   }
-
-  /**
-   * La partida de guerra ha terminado. final = { winner, reason } de session.finishMatch; room = objeto de sala (mySide).
-   * Calcula los puntos, los guarda en la pendiente (por si no hay red) y los escribe en el servidor una vez.
-   * → { outcome, left, points, saved, text }  (saved false: se escribirán con settle() cuando vuelva la conexión; text lo dice)
-   */
-  async function recordResult(session, room, final, { mySide = room?.mySide } = {}) {
-    const t0 = startTimers.get(room?.room); if (t0) { clearTimeout(t0); startTimers.delete(room.room); }
-    const { outcome, left } = warOutcome(final, mySide);
-    const want = warPoints(outcome, left, cfg());
-    const p = bridge.getPending();
-    const mine = p && p.room === room?.room ? p : null;
-    if (!mine) return { outcome, left, points: 0, saved: false, text: '' };   // esta batalla nunca llegó a apuntarse
-    bridge.setPending({ ...mine, points: want });
-    const s = svc(session);
-    let res = null;
-    try {
-      // Si «empezar» no llegó al servidor (sin red al principio), se intenta ahora: la sala aún está reciente.
-      try { await s.startBattle({ code: mine.code, cid: mine.cid, room: mine.room, deck: mine.deck }); } catch { /* se verá al puntuar */ }
-      res = await s.scoreBattle({ code: mine.code, cid: mine.cid, wk: mine.wk, points: want, room: mine.room });
-    } catch { res = null; }
-    if (res && (res.saved || res.reason === 'no-pending' || res.reason === 'expired')) {
-      const points = res.saved ? res.points : 0;
-      bridge.recordResult({ outcome, points, room: mine.room });
-      if (res.record) rememberDay(res.record, now(session));
-      emit('clanWar:scored', { outcome, left, points, saved: !!res.saved });
-      return { outcome, left, points, saved: !!res.saved, text: '' };
-    }
-    emit('clanWar:scored', { outcome, left, points: want, saved: false });
-    return { outcome, left, points: want, saved: false, text: WAR_MESSAGES.pendingScore };
-  }
-
-  /** Batalla de guerra que se quedó sin puntuar (juego cerrado a media partida o sin red al acabar). Nunca lanza. → resultado | null */
+  /** [web] Una batalla que se quedó a medias hace rato: se olvida (sus puntos ya los ha apuntado el servidor). */
   async function settle(session) {
     const p = bridge.getPending();
-    const s = svc(session);
-    if (!p || !s) return null;
-    try {
-      const r = await s.settlePending(p);
-      // «Empezar» aún no ha llegado al servidor y la batalla es reciente (o se está reintentando): puede estar jugándose
-      // ahora mismo. No se toca la pendiente; si no, al acabar la partida no habría nada que puntuar.
-      if (r.reason === 'not-started' && (startTimers.has(p.room) || now(session) - (Number(p.at) || 0) < START_WINDOW_MS)) return { done: false, reason: 'starting' };
-      if (!r.done) return r;
-      if (r.saved) {
-        const pts = cfg().points;
-        bridge.recordResult({ outcome: r.points >= pts.win ? 'win' : r.points >= pts.draw ? 'draw' : 'lose', points: r.points, room: p.room });
-        emit('clanWar:scored', { outcome: null, points: r.points, saved: true, settled: true });
-      } else bridge.clearPending(p.room);
-      return r;
-    } catch { return null; }
+    if (p && now(session) - (Number(p.at) || 0) > START_WINDOW_MS) bridge.clearPending(p.room);
+    return null;
   }
 
   /** Clasificación de la clase (para el profe también): [] si no se puede leer. */
@@ -376,7 +307,8 @@ export function createClanWar(ctx, o = {}) {
         let sum = weekCache.get(key);
         if (!sum) { sum = await s.weekSummary(code, wk); if (closed) weekCache.set(key, sum); }
         if (wk === cur && sum.node !== undefined) curNode = sum.node;
-        const st = await withLeague(claimState(war, { wk, standings: sum.standings, lockCid: sum.lockCid, myRecord: sum.record, now: t, cfg: c }), sum.lockCid);
+        let st = await withLeague(claimState(war, { wk, standings: sum.standings, lockCid: sum.lockCid, myRecord: sum.record, now: t, cfg: c }), sum.lockCid);
+        if (st.state === 'ready' && !await ctx.enLinea.hayCofre(wk)) st = { ...st, state: 'wait', leagueLoading: true };   // [web] aún no lo ha preparado el servidor
         // «No jugaste ninguna batalla»: solo para la guerra recién terminada (el fin de semana), no toda la semana siguiente.
         if (st.state === 'none' && !(st.reason && wk === cur)) continue;
         out.push({ wk, ...st, clan: metaOf(sum.standings, sum.lockCid) });
@@ -386,10 +318,13 @@ export function createClanWar(ctx, o = {}) {
   }
 
   /**
-   * Recoge el cofre de la semana wk (puesto rank). Idempotente. o = { bonusPct, league } (extra de oro de la liga, del cofre de
-   * chests()). → { ok, reward (con leagueBonus si lo hay), granted }
+   * Recoge el cofre de la semana wk (puesto rank). Idempotente. → { ok, reward (con leagueBonus si lo hay), granted }
    */
-  function claim(wk, rank, o2 = {}) { return bridge.claim(wk, rank, now(), { bonusPct: Number(o2.bonusPct) || 0, league: o2.league?.name || o2.league || null }); }
+  function claim(wk, rank) {   // [web] es el que ha apuntado el servidor: puesto, liga y premio
+    const r = ctx.enLinea.abreCofre(wk);
+    if (r.ok) emit('clanWar:claimed', { wk, rank, reward: r.reward });
+    return r;
+  }
 
   /** LIGAS de una lista de clanes (lista de clanes, ficha de un clan). Nunca lanza: {} si no se puede. */
   async function leaguesOf(session, cids, { code = null } = {}) {
@@ -438,7 +373,7 @@ export function createClanWar(ctx, o = {}) {
     stats: () => bridge.get().stats,
     // red
     load, enrolBackground, search, cancelSearch, get searching() { return !!searching; },
-    battleStarted, recordResult, settle,
+    battleStarted, settle,
     standings, lastWeekResult, markResultSeen: (wk) => bridge.markSeenResult(wk),
     chests, claim, wins,
     // ligas

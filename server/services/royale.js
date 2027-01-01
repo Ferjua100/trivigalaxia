@@ -3,7 +3,8 @@
 import { ORDENES, PARTIDA, problema, problemaDeClase } from '../../shared/royale/contrato.js';
 import { errors } from '../lib/errors.js';
 import { crearPartidaGuardada } from '../lib/partida-guardada.js';
-import { crearOrdenes, deSobre } from './royale/ordenes.js';
+import { crearEncargos } from './royale/encargos.js';
+import { crearOrdenes, deSobre, elMotor } from './royale/ordenes.js';
 
 export default function createRoyaleService(ctx) {
   const sql = {
@@ -15,7 +16,8 @@ export default function createRoyaleService(ctx) {
   const profe = (userId) => ctx.services.access.opensAll(userId);
   /** Lo que ha puesto el profe de ese alumno, en JSON, o null. Con varios profes, lo último que se puso. A un profe, lo suyo. */
   const clase = (userId) => (profe(userId) ? sql.mia : sql.clase).get(userId)?.ajustes ?? null;
-  const ordenes = crearOrdenes(ctx, { esperas: (userId) => (JSON.parse(clase(userId) ?? '{}').settings?.chestTimers === 'off' ? 'off' : 'normal') });
+  const encargos = crearEncargos(ctx);
+  const ordenes = crearOrdenes(ctx, { encargos, alCobrar: (...a) => ctx.services.royaleLinea?.premios?.cobrado(...a), esperas: (userId) => (JSON.parse(clase(userId) ?? '{}').settings?.chestTimers === 'off' ? 'off' : 'normal') });
   const partida = crearPartidaGuardada(ctx, { tabla: 'royale_saves', PARTIDA: { maxBytes: ORDENES.maxBytes }, problema, version: (save) => save.schemaVersion, deSobre, une: ordenes.une, sigue: ordenes.sigue });
   return {
     /** Un profe no tiene partida: cada vez que abre es la de todo abierto (abre()), y nada de lo que haga se guarda. Si tenía una de antes, ahí sigue, sin tocar. */
@@ -23,6 +25,10 @@ export default function createRoyaleService(ctx) {
     write: async (userId, envio, body) => (profe(userId) ? { rev: 0 } : partida.write(userId, envio, body)),
     /** Lo de las monedas, para abrir el juego. */
     abre: ordenes.abre,
+    /** Lo que el servidor apunta para dar: las batallas en línea, sobre todo (royale/encargos.js). */
+    encargos,
+    /** Las cuentas del juego, sin pantalla (server/royale/motor.js). */
+    motor: elMotor,
     clase,
     /** El profe pone a cero la partida de alguien de su clase (routes/groups.js comprueba que lo es). @returns {boolean} false si aún no ha jugado */
     deCero(userId) {

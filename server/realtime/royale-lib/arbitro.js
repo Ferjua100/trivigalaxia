@@ -22,7 +22,8 @@ const salaDe = (camino) => (SALAS.includes(camino[0]) && camino.length >= 3 ? ca
 /**
  * @param {{ almacen: object, taller: object, log: object, tope: () => boolean, alAcabar(final: object): void, copias?: boolean }} o
  *   tope()      ¿cabe otra batalla?
- *   alAcabar    { sala, duo, meta, uids, w, r, t, h, raras }: w, qué lado ha ganado (0 | 1 | -1 empate | null sin acabar); r, por qué
+ *   alAcabar    { sala, duo, meta, uids, w, r, t, h, raras, suyos }: w, qué lado ha ganado (0 | 1 | -1 empate | null sin acabar); r, por qué;
+ *               suyos, cómo le ha ido a cada uno, en el orden de uids (royale/casa/batallas.js, resumenes), o null si no se ha podido acabar
  */
 export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = true }) {
   const batallas = new Map(), { now } = almacen;
@@ -48,8 +49,10 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
   function acaba(B, w, r) {
     if (B.fin) return;
     B.fin = { w, r, t: B.motor.state.tick, h: B.motor.checksum(), a: now() };
+    let suyos = null;
+    try { if (w !== null) suyos = taller.motor().resumenes(B.motor, B.duo, w, r); } catch (error) { log.error(`royale: el resumen de ${B.ruta}:`, error); }
     B.motor = null;      // lo que pesa
-    try { alAcabar({ sala: B.ruta, duo: B.duo, meta: B.meta, uids: B.uids, ...B.fin, raras: B.raras }); } catch (error) { log.error(`royale: el final de ${B.ruta}:`, error); }
+    try { alAcabar({ sala: B.ruta, duo: B.duo, meta: B.meta, uids: B.uids, ...B.fin, raras: B.raras, suyos }); } catch (error) { log.error(`royale: el final de ${B.ruta}:`, error); }
   }
   /** Por qué se acaba sin que lo diga el motor. */
   function sinMotor(B, sala) {

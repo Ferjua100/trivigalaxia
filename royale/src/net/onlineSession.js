@@ -25,6 +25,7 @@ import { draftConfigHash } from '../draft/draft.js';
 import { createClanWarService } from './clanWarService.js';
 import { warConfig } from './clanWarLogic.js';
 import { createDuoApi } from './duoSession.js';
+import { entrar, esNegado } from '../../casa/entrar.js';   // [web]
 
 const HOUSEKEEP_EVERY_MS = 10 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -345,7 +346,16 @@ export function createOnlineSession(o = {}) {
       await session.setStatus('playing', mode).catch(() => {});
       return openRoom(fb, { code, room: match.room, meta });
     },
-    publishMe(room, player) { return room.publishPlayer(player); },
+    /** [web] Con la partida guardada al día: el servidor mira en ella si el mazo es suyo. Si no le deja, el error lleva code 'deck' y el motivo, para el alumno. */
+    async publishMe(room, player) {
+      await entrar.antes();
+      try { return await room.publishPlayer(player); } catch (e) {
+        if (!esNegado(e)) throw e;
+        const texto = await entrar.porQue(room.room);
+        entrar.avisa(texto);
+        throw Object.assign(new Error(texto), { code: 'deck' });
+      }
+    },
 
     /**
      * Espera a que los dos estén listos (el anfitrión arranca). → { setup, meta, players, startAt (hora del servidor) }.

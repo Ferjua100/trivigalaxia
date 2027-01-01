@@ -21,7 +21,7 @@ import { playVictoryEffect } from '../fx/victoryEffects.js';
 import { registerFxLibrary, FX_MAX_MS } from '../fx/fxCore.js';
 import { currentOnlineSession } from '../onlineClient.js';
 import { BONUS_GAP_TICKS } from '../../net/protocol.js';
-import { markOnlinePending, recordOnlineResult, clearOnlinePending, settleOnlinePending } from '../../progression/onlineStats.js';
+import { markOnlinePending, clearOnlinePending } from '../../progression/onlineStats.js';
 import { battleMusicLevel } from '../../audio/audio.js';
 import { DUO_TEXT, duoTeams, duoResultOf, duoAbandonNotice, joinNames } from '../duoView.js';
 
@@ -274,11 +274,9 @@ export default {
     const offConn = session.fb.onConnected((c) => { connEl.classList.toggle('show', !c && !finished); root.classList.toggle('duo-offline', !c && !finished); });
 
     // Partida empezada (recargar o cerrar = abandono, salvo volver a tiempo) y señal de vida cada pocos segundos.
-    function serverNowSafe() { try { const n = Number(session?.fb?.serverNow?.()); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; } }
     const rivalNicks = rivals.map((p) => p.nick);
     // started: false hasta el primer tick: cerrar en la cuenta atrás no es un abandono (la partida no llegó a empezar, SPEC §6.5).
     markOnlinePending(ctx, { duo: true, mode: 'classic', room: room.room, classCode, mate: mate.nick, rivals: rivalNicks, rivalNick: joinNames(rivalNicks), mySeat, started: !!params.initial });
-    if (!params.initial) { try { ctx.duo.battleStarted({ room: room.room, code: classCode, mate: mate.nick, rivals: rivalNicks, now: serverNowSafe() }); } catch (e) { console.warn('[2v2] empezar', e); } }
     const alive = setInterval(() => { if (!finished) markOnlinePending(ctx, { ...(ctx.store.get().online?.pending || {}), at: Date.now() }); }, 4000);
 
     let musicLvl = 0;
@@ -357,11 +355,13 @@ export default {
       if (send) { try { await session.leaveDuoMatch(room, rt); } catch (e) { console.warn('[2v2] salir', e); } }
       else { try { rt.stop(); } catch { /* nada */ } room.leave?.().catch?.(() => {}); }
       session.leaveClass?.()?.catch?.(() => {});
-      let out = null;
-      try { out = settleOnlinePending(ctx, { now: serverNowSafe() })?.duoResult || null; } catch (e) { console.warn(e); clearOnlinePending(ctx); }
-      if (window.__MR_BATTLE) window.__MR_BATTLE.final = { result: 'lose', abandoned: true, kicked, outcome: out };
+      // [web] La derrota la apunta el servidor; su aviso, con las copas, sale al cobrarla (casa/cobros.js).
+      const notStarted = !st.tick;
+      clearOnlinePending(ctx);
+      if (!notStarted) ctx.enLinea.luego();
+      if (window.__MR_BATTLE) window.__MR_BATTLE.final = { result: 'lose', abandoned: true, kicked };
       if (disposed) return;
-      toLobby(`${kicked && !out?.notStarted ? `${DUO_TEXT.kicked} ` : ''}${duoAbandonNotice(out)}`, { icon: out?.notStarted ? '👫' : '🏳️', duration: 6000 });
+      toLobby(`${kicked && !notStarted ? `${DUO_TEXT.kicked} ` : ''}${duoAbandonNotice({ notStarted })}`, { icon: notStarted ? '👫' : '🏳️', duration: 6000 });
     }
 
     // ---------- Alguien se fue en la cuenta atrás (nunca llegó a jugar): la partida no cuenta para nadie (SPEC §6.5) ----------
@@ -389,16 +389,6 @@ export default {
       if (finished || disposed) return;
       if (!st.ended) return;
       finished = true;
-      // Lo primero, ANTES de cualquier espera de red: el resultado de MI asiento (el motor es determinista y los cuatro lo
-      // saben ya). Si la página se recarga mientras se apunta, la partida a medias se liquida con ESTE resultado y no como
-      // abandono (SPEC §7: una sola vez, aunque se pierda la conexión justo al final).
-      try {
-        const sts = Array.isArray(st.result?.seats) ? st.result.seats : [null, null, null, null];
-        const p = ctx.store.get().online?.pending;
-        if (p?.duo === true && p.room === room.room) {
-          markOnlinePending(ctx, { ...p, started: true, at: Date.now(), ended: { result: sts[mySeat] != null ? 'lose' : duoResultOf(st.result?.winner ?? null, mySide), iLeft: sts[mySeat] != null, mateLeft: sts[mateSeat] != null, reason: st.result?.reason || null } });
-        }
-      } catch (e) { console.warn('[2v2] apuntar el final', e); }
       setWaiting(false); connEl.classList.remove('show');
       try { promptCtl.cancel?.(); } catch { /* nada */ }
       hud.setLocked(true);
@@ -415,13 +405,8 @@ export default {
       // Lo mío de verdad en esta partida (el resumen del bando suma a los dos compañeros).
       const mine = st.seats?.[mySeat];
       if (mine) { summary.cardsPlayed = mine.cardsPlayed || 0; summary.unitsDeployed = mine.unitsDeployed || 0; }
-      let outcome = null;
-      try {
-        outcome = iLeft ? ctx.duo.settleAbandon({ room: room.room }, { now: serverNowSafe() })
-          : ctx.duo.recordResult({ room: room.room, result, mateLeft, solo: mateLeft, now: serverNowSafe() });
-      } catch (e) { console.error('[2v2] copas', e); }
-      try { recordOnlineResult(ctx, { mode: 'classic', result, reason, duo: { mate: mate.nick, rivals: rivalNicks } }); } catch (e) { console.warn(e); clearOnlinePending(ctx); }
-      try { session.setPresenceDuo?.(0, ctx.duo.trophies())?.catch?.(() => {}); } catch { /* nada */ }
+      // [web] Lo que da lo dice el servidor, una sola vez por batalla: se cobra mientras se ve el final (casa/cobros.js).
+      const t0 = performance.now(); const cobro = ctx.enLinea.final(room.room, { mathCorrect, mathWrong, playedCardIds: playedCardIds.slice() });
       try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
       play(result === 'win' ? 'victory' : result === 'lose' ? 'defeat' : 'reveal');
       const rivalsGone = reason === 'rivalLeft' && result === 'win';
@@ -434,6 +419,9 @@ export default {
           victoryFx = playVictoryEffect(stage, cosm.victoryEffect, { reduced: reducedMotion, anchors: at, deckArt: myDeck.map((id) => content.cardsById?.[id]?.art).filter(Boolean), play, className: 'bt-victory-fx' });
         } catch (e) { console.warn('[2v2] efecto de victoria', e); }
       }
+      const { duo: outcome = null, aviso } = await cobro;
+      if (aviso) ctx.ui.toast?.show(aviso, { icon: '🌐', type: 'info', duration: 6000 });
+      try { session.setPresenceDuo?.(0, ctx.duo.trophies())?.catch?.(() => {}); } catch { /* nada */ }
       const teams = duoTeams(info, seats, mySeat);
       const granted = { gold: outcome?.granted?.gold || 0, gems: 0, xp: outcome?.granted?.xp || 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [], newStadiums: [], cosmetics: [], duo: outcome };
       let statsLine = null; try { statsLine = ctx.duo.statsLine(); } catch { statsLine = null; }
@@ -450,8 +438,8 @@ export default {
           granted, modeId: 'ladder', arenaId, next: null, online,
           cosmetics: { victoryEffect: cosm.victoryEffect?.id || null, celebration: cosm.celebration?.id || null, title: cosm.title?.id || null, towerSkin: cosm.towerSkin?.id || null } }, { replace: true });
       };
-      const minWait = 3000; const t0 = performance.now();
-      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, minWait);
+      const minWait = 3000;
+      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, Math.max(0, minWait - (performance.now() - t0)));
       if (victoryFx) {
         victoryFx.done.then(() => setTimeout(goResults, Math.max(0, minWait - (performance.now() - t0))));
         setTimeout(goResults, FX_MAX_MS + 1200);
@@ -482,10 +470,8 @@ export default {
       setDeterministicMath(false);
       if (midway) {
         try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
-        try {
-          const out = settleOnlinePending(ctx, { now: serverNowSafe() })?.duoResult || null;
-          setTimeout(() => { try { ctx.ui.toast?.show(duoAbandonNotice(out), { icon: '🏳️', type: 'warn', duration: 5000 }); } catch { /* nada */ } }, 300);
-        } catch (e) { console.warn(e); clearOnlinePending(ctx); }
+        clearOnlinePending(ctx);
+        if (st.tick) ctx.enLinea.luego();   // [web] la derrota, con su aviso, al cobrarla
       }
     };
     // Depuración / e2e

@@ -21,6 +21,13 @@ import { createDaily } from '../src/progression/daily.js';
 import { createTutorial } from '../src/progression/tutorial.js';
 import { createCompetitive } from '../src/progression/competitiveSystem.js';
 import { createTouchdown } from '../src/progression/touchdownSystem.js';
+import { createOnlineRoad } from '../src/progression/onlineRoadSystem.js';
+import { createOnlineLeague } from '../src/progression/onlineLeagueSystem.js';
+import { createDuo } from '../src/progression/duoSystem.js';
+import { createEventChallenge } from '../src/progression/eventChallengeSystem.js';
+import { leagueConfig, leagueRow } from '../src/progression/onlineLeague.js';
+import { claimOpensAt, clanStandings, dayOf, isCompleteDeck, scoreRecord, startRecord, usedDecksOf, warBattleLevels, warConfig, warOutcome, warPhase, warPoints, warReward, weekKey, weekOf } from '../src/net/clanWarLogic.js';
+import { leagueChestReward, leagueFor, leagueMirrorPath, leagueTotal } from '../src/net/clanLeagueLogic.js';
 import { createDefaultSave } from '../src/persistence/saveManager.js';
 import { crearCaja } from './caja.js';
 import { todoAbierto } from './muestra.js';
@@ -31,7 +38,10 @@ export { NOMBRES, huellaDe, ponSuyo, suyo };
 
 /** En el orden en que los pone el juego (royale/src/main.js). */
 const PIEZAS = { math: createMathEngine, wallet: createWallet, cards: createCardSystem, decks: createDeckSystem, player: createPlayerLevel, rewards: createRewards, chests: createChests, shop: createShop, cosmetics: createCosmetics,
-  arenas: createArenas, towerTroops: createTowerTroops, missions: createMissions, events: createEvents, achievements: createAchievements, daily: createDaily, tutorial: createTutorial, competitive: createCompetitive, touchdown: createTouchdown };
+  arenas: createArenas, towerTroops: createTowerTroops, missions: createMissions, events: createEvents, achievements: createAchievements, daily: createDaily, tutorial: createTutorial, competitive: createCompetitive, touchdown: createTouchdown,
+  onlineRoad: createOnlineRoad, onlineLeague: createOnlineLeague, duo: createDuo, eventChallenge: (ctx) => createEventChallenge(ctx, { onlineConfigured: () => true }) };
+/** Las cuentas de las guerras de clanes y de la Liga, tal como las echa el juego: las usa server/realtime/royale-lib/piezas/premios.js. */
+export const GUERRA = { claimOpensAt, clanStandings, dayOf, isCompleteDeck, leagueChestReward, leagueMirrorPath, leagueTotal, scoreRecord, startRecord, usedDecksOf, warBattleLevels, warOutcome, warPhase, warPoints, warReward, weekKey, weekOf };
 const TIPOS = { mul: 'multiplication', mlx: 'multiplication', div: 'division', add: 'addition', sub: 'subtraction', men: 'mental' };
 
 /** @param {Record<string, object>} archivos public/royale/contenido.json, ya abierto */
@@ -39,7 +49,10 @@ export function crearMotor(archivos) {
   const manifest = archivos['manifest.json'], crudo = Object.fromEntries(Object.entries(manifest.files).map(([k, f]) => [k, archivos[f]])), contenido = buildContent(crudo, manifest);
   const nueva = (t) => corre({ t, dado: 'nueva' }, () => createDefaultSave(contenido));
   return {
-    nueva,
+    contenido, nueva,
+    guerra: warConfig(contenido), ligaDeClan: (puntos) => leagueFor(puntos, contenido),
+    /** Su fila en la tabla de la Liga, o null si aún no ha jugado esta temporada. */
+    filaDeLiga: (save, { nick, avatar }) => leagueRow(leagueConfig(contenido), save.onlineLeague, { nick, avatar }),
     /** La de una cuenta de profe: todo abierto. */
     deProfe: (t) => corre({ t, dado: 'profe' }, () => todoAbierto(contenido)),
     /**

@@ -6,6 +6,10 @@ import { processBattleResult, settleAbandonedBattle } from '../src/battle/battle
 import { challengeReward, resolveChallenge, trainingRewardDecision } from '../src/math/challenges.js';
 import { dayKey } from '../src/core/time.js';
 import { emptySummary } from '../src/economy/rewards.js';
+import { normalizeDuoState } from '../src/progression/duoRoad.js';
+import { normalizeLeagueState } from '../src/progression/onlineLeague.js';
+import { normalizeOnline } from '../src/progression/onlineStats.js';
+import { cobraEncargo } from './enlinea-premios.js';
 import { dados, momento } from './hora-y-azar.js';
 
 /** Lo que solo cambia con una orden: del resto de la partida (mazos, ajustes, progreso de las misiones…) manda el ordenador. */
@@ -16,13 +20,17 @@ export const TROZOS = Object.freeze({
   arenas: ['unlocked', 'bestTrophies', 'floor', 'roadClaimed', 'roadGot'],
   touchdown: ['trophies', 'bestTrophies', 'floor', 'stadiumsUnlocked', 'roadClaimed', 'chestWins', 'prizeRound'],
   competitive: ['unlocked', 'unlockedAt', 'points', 'shield', 'streak', 'lossStreak', 'graceUsed', 'chestWins', 'lossToday', 'season', 'lifetime', 'history', 'ranksReached', 'pendingSeasonReward', 'wins', 'bestRankIndex', 'seasonsPlayed'],
+  // El juego en línea: copas y caminos, la Liga, 2 contra 2 y los desafíos (docs/ROYALE-EN-LINEA.md §9)
+  online: ['roads', 'stats', 'friendly', 'history'], duo: ['version', 'trophies', 'best', 'claimed', 'season', 'updatedAt', 'stats', 'rooms', 'lastResult'], events: ['challenges', 'challengesDone'],
+  onlineLeague: ['version', 'unlocked', 'unlockedAt', 'celebrated', 'points', 'season', 'lifetime', 'reached', 'claimed', 'pendingSeasonReward', 'history', 'day', 'rooms', 'lastResult'],
 });
 
 /** Los métodos del juego que son órdenes. */
 const METODOS = ['shop.buy', 'chests.open', 'chests.speedUp', 'chests.finishNow', 'chests.recordExpressAnswer', 'chests.setTimersMode', 'chests.releaseKeptTimers', 'chests.deliverPending',
   'cards.upgrade', 'towerTroops.upgrade', 'towerTroops.syncUnlocks', 'missions.claim', 'achievements.claim', 'arenas.claimRoad', 'daily.complete', 'events.refresh', 'events.claimStep', 'events.claimAll', 'events.buy',
   'tutorial.onPracticeEnd', 'tutorial.finish', 'tutorial.grantGift', 'competitive.ensure', 'competitive.claimSeasonReward', 'competitive.findOpponent', 'competitive.settleAbandoned',
-  'touchdown.finishMatch', 'touchdown.settleAbandoned', 'touchdown.claimRoad', 'touchdown.claimAllRoad', 'touchdown.claimPrizeRound', 'touchdown.missions.claim', 'touchdown.coachBoard.answer'];
+  'touchdown.finishMatch', 'touchdown.settleAbandoned', 'touchdown.claimRoad', 'touchdown.claimAllRoad', 'touchdown.claimPrizeRound', 'touchdown.missions.claim', 'touchdown.coachBoard.answer',
+  'onlineRoad.claim', 'onlineRoad.claimAll', 'onlineLeague.ensure', 'onlineLeague.markCelebrated', 'onlineLeague.claimFirst', 'onlineLeague.claimSeason', 'duo.claim', 'duo.claimAll', 'eventChallenge.enter', 'eventChallenge.retry'];
 
 /** El premio de una tabla o uno suelto, con lo que se añade por acierto (en origen, grantSafe() de ui/components/mathPrompt.js). */
 function premio(ctx, { tableId, reward, mult = 1, bonus = null }, source) {
@@ -52,10 +60,11 @@ const sueltas = (ctx) => ({
     ctx.store.update((s) => { s.math.challengeRewards = { day: today, count: count + 1 }; });
     return { granted, capped: false };
   },
+  encargo: (que, pantalla) => cobraEncargo(ctx, que, pantalla),
 });
 
 const donde = (ctx, nombre) => { const p = nombre.split('.'), metodo = p.pop(); return [p.reduce((o, k) => o?.[k], ctx), metodo]; };
-export const NOMBRES = new Set([...METODOS, 'arranque', 'batalla', 'abandono', 'entreno', 'reto']);
+export const NOMBRES = new Set([...METODOS, 'arranque', 'batalla', 'abandono', 'entreno', 'reto', 'encargo']);
 
 /** Lo que manda el servidor, sacado de una partida. */
 export function suyo(save) {
@@ -79,6 +88,9 @@ export function huellaDe(save) {
   const s = suyo(save), orden = (x) => (Array.isArray(x) ? x.map(orden) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => [k, orden(x[k])])) : x);
   delete s.shop;      // si una compra no vale, se nota en lo comprado y en el monedero
   s.chests = (s.chests ?? []).map((c) => [c.uid, c.chestId, c.cutSec || 0, c.expressAnswered || 0]); s.pendingChests = (s.pendingChests ?? []).map((c) => c.chestId);
+  // una partida de antes no trae lo del juego en línea, y el juego se lo pone a cero con solo mirarlo: es lo mismo
+  s.online = normalizeOnline(s.online); s.events = { ...s.events.challenges, hechos: Object.keys(s.events.challengesDone ?? {}) };
+  for (const [k, normal] of [['duo', normalizeDuoState], ['onlineLeague', normalizeLeagueState]]) { s[k] = normal(s[k]); delete s[k].pending; delete s[k].pub; }
   return JSON.stringify(orden(s));
 }
 
@@ -117,5 +129,7 @@ export function ponOrdenes(ctx, aparte = null) {
 /** Lo que el servidor no acepta tal cual llega. */
 export const LIMPIA = {
   'chests.open': ([uid, o]) => [String(uid), { goldBonusPct: Math.min(0.1, Math.max(0, Number(o?.goldBonusPct) || 0)) }],
+  // la temporada de la Liga cambia con la hora del servidor, que es la que corre aquí
+  'onlineLeague.ensure': ([o]) => [{ now: o?.now ? Date.now() : null }],
   'daily.complete': ([id, score]) => [String(id), score == null ? undefined : Number(score) || 0],
 };

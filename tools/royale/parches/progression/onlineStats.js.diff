@@ -1,0 +1,60 @@
+@@ -217,9 +217,5 @@
+ /**
+- * Partida online abandonada (recarga o cierre sin volver a tiempo): cuenta como derrota online y, si era con copas, quita
+- * las copas Online de su modalidad (penalizeOnlineAbandon; desde la 3.2 los trofeos clásicos y Touchdown NO cambian: la
+- * marca de combate empezado de la modalidad va etiquetada online y su liquidación solo cuenta la derrota).
+- * Una Amistosa no quita copas: es solo una derrota amistosa. Competitivo Online por liga: derrota en la Liga Online
+- * (→ leagueResult), sin tocar las copas Online. 2 vs 2: derrota en las copas 2 vs 2 (→ duoResult). now = hora del servidor si hay sesión (opcional). → pending (+ onlineRoad: cambio de copas) | null
++ * [web] La batalla que se dejó a medias ya no se puede seguir: se olvida. → null, o { notStarted: true } si un 2 vs 2 no llegó a empezar.
+  */
+-export function settleOnlinePending(ctx, { now = null } = {}) {
++export function settleOnlinePending(ctx) {
+   const p = ctx?.store?.get?.()?.online?.pending;
+@@ -228,6 +224,5 @@
+   if (p.duo === true) {
+-    const duo = { mate: p.mate || null, rivals: Array.isArray(p.rivals) ? p.rivals : [] };
+     // Se cerró en la cuenta atrás, antes del primer tick (started: false; los guardados antiguos no lo tienen): la partida
+     // no llegó a empezar (SPEC §6.5): ni derrota ni copas.
+-    if (p.started === false) {
++    if (p.started === false) {   // [web] es lo único que se sabe aquí: el resto lo apunta el servidor
+       try { ctx.duo?.cancelBattle?.(p.room); } catch { /* nada */ }
+@@ -236,35 +231,7 @@
+     }
+-    // El motor ya había terminado la partida (ended: resultado de MI asiento) y se recargó mientras se apuntaba: vale ESE
+-    // resultado, no una derrota por abandono. Una sola vez por sala (recordResult es idempotente).
+-    const e = p.ended && typeof p.ended === 'object' ? p.ended : null;
+-    if (e && ['win', 'lose', 'draw'].includes(e.result) && e.iLeft !== true) {
+-      recordOnlineResult(ctx, { mode: 'classic', result: e.result, reason: typeof e.reason === 'string' ? e.reason : null, duo, rivalNick: p.rivalNick || null });
+-      let duoResult = null;
+-      try { duoResult = ctx.duo?.recordResult?.({ room: p.room, result: e.result, mateLeft: e.mateLeft === true, solo: e.mateLeft === true, now }) || null; } catch (err) { console.warn('[online] 2 vs 2 terminado', err); }
+-      return { ...p, duoResult, duoEnded: true };
+-    }
+-    recordOnlineResult(ctx, { mode: 'classic', result: 'lose', reason: 'abandoned', duo, rivalNick: p.rivalNick || null });
+-    let duoResult = null;
+-    try { duoResult = ctx.duo?.settleAbandon?.(p, { now }) || null; } catch (err) { console.warn('[online] 2 vs 2 abandonado', err); }
+-    return { ...p, duoResult };
+-  }
+-  let onlineRoad = null;
+-  // Una batalla de guerra abandonada tampoco quita copas (sus 0 puntos los pone ctx.clanWar.settle).
+-  // Una partida del desafío online de un evento tampoco: es una derrota del desafío (ctx.eventChallenge.settleAbandon).
+-  const ev = typeof p.ev === 'string' && !!p.ev;
+-  const draft = p.draft === true;
+-  // Competitivo Online: una partida POR LIGA abandonada no quita copas Online: es una derrota de la Liga Online
+-  // (ctx.onlineLeague.settleAbandon, una sola vez por sala). Una amistosa de Competitivo es solo una derrota amistosa.
+-  const league = p.war !== true && !ev && (p.league === 1 || p.league === 2) ? p.league : 0;
+-  if (p.friendly !== true && !draft && p.war !== true && !ev && !league) { try { onlineRoad = penalizeOnlineAbandon(ctx, p.mode, now); } catch (e) { console.warn('[online] copas por abandono', e); } }
+-  recordOnlineResult(ctx, { mode: p.mode, result: 'lose', rivalNick: p.rivalNick || null, reason: 'abandoned', friendly: p.friendly === true || draft, war: p.war === true, ev, draft, league });
+-  if (league === 1) {
+-    let leagueResult = null;
+-    try { leagueResult = ctx.onlineLeague?.settleAbandon?.(p, { now }) || null; } catch (e) { console.warn('[online] liga abandonada', e); }
+-    return { ...p, leagueResult };
+   }
+-  let evResult = null;
+-  if (ev) { try { evResult = ctx.eventChallenge?.settleAbandon?.(p) || null; } catch (e) { console.warn('[online] desafío abandonado', e); } }
+-  if (ev) return { ...p, evResult };
+-  return onlineRoad ? { ...p, onlineRoad } : p;
++  // [web] Lo que cuenta una batalla a medias lo apunta el servidor, una sola vez, y el juego lo cobra con su aviso (casa/cobros.js).
++  clearOnlinePending(ctx);
++  ctx.enLinea?.luego();
++  return null;
+ }

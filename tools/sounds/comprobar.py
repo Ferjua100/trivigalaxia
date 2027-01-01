@@ -196,6 +196,16 @@ def comprobar_ritmo(receta, x44):
     return ('bien', f'{len(golpes)} golpes, a su tiempo') if desvio < 0.08 else ('dudoso', f'algún golpe suena {desvio:.2f} s antes o después')
 
 
+def comprobar_capas(receta):
+    """Cada capa, por separado: todas a la vez no se pueden medir nota a nota. Manda la peor."""
+    sale = []
+    for capa in receta['capas']:
+        suya = c.sin_capa(capa)
+        x = c.cargar(build.construir(suya)[0], SR if suya['tipo'] == 'grabacion' else c.SR)
+        sale.append({'musica': comprobar_musica, 'ritmo': comprobar_ritmo, 'grabacion': comprobar_grabacion}[suya['tipo']](suya, x))
+    return max((e for e, _ in sale), key=PEOR.get), ' / '.join(n for _, n in sale)
+
+
 # ---------- Todo ----------
 def comprobar(receta, fichero):
     datos = fichero.read_bytes()
@@ -216,6 +226,8 @@ def comprobar(receta, fichero):
     if tipo in ('voz', 'grabacion'):
         x = c.cargar(datos, SR)
         peor(*(comprobar_voz if tipo == 'voz' else comprobar_grabacion)(receta, x))
+    elif tipo == 'capas':
+        peor(*comprobar_capas(receta))
     else:
         peor(*(comprobar_musica if tipo == 'musica' else comprobar_ritmo)(receta, x44))
     return estado, '; '.join(nota)

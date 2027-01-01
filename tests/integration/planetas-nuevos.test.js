@@ -1,5 +1,5 @@
 // Añadir planetas a un juego en marcha, de dos en dos como llegaron: Tictac y Hucha (25 y 26), Probeta y Maravilla (27 y 28), Súper y Hechizo (29 y 30),
-// Palomitas y Píxel (31 y 32).
+// Palomitas y Píxel (31 y 32), y los cuatro últimos: Compás (33), con más sonidos que nadie, y Personajes Célebres, Golazo y Libros (34 a 36).
 // Quien ya jugaba conserva nivel, estrellas, logros, planetas y partida a medias; los nuevos se compran y se juegan como los demás; y sus preguntas con sonido se sirven y se corrigen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,9 +19,11 @@ const PAIRS = [
   { sounds: 4, planets: [['laboratorio', 27, 'Planeta Probeta', 500], ['monumentos', 28, 'Planeta Maravilla', 600]] },
   { sounds: 4, planets: [['superheroes', 29, 'Planeta Súper', 600], ['magia', 30, 'Planeta Hechizo', 600]] },
   { sounds: 4, planets: [['cine', 31, 'Planeta Palomitas', 600], ['videojuegos', 32, 'Planeta Píxel', 600]] },
+  { sounds: 15, planets: [['musica', 33, 'Planeta Compás', 600]] },
+  { sounds: 4, planets: [['personajes', 34, 'Planeta Personajes Célebres', 600], ['futbol', 35, 'Planeta Golazo', 600], ['libros', 36, 'Planeta Libros', 600]] },
 ];
 
-/** El juego «antes» y «después» de la pareja: los planetas que vinieron más tarde no cuentan en ninguno de los dos. */
+/** El juego «antes» y «después» de cada tanda: los planetas que vinieron más tarde no cuentan en ninguno de los dos. */
 function setup(t, planets) {
   const root = mkdtempSync(join(tmpdir(), 'tg-nuevos-')), servers = [];
   t.after(async () => { for (const srv of servers) await srv.close(); rmSync(root, { recursive: true, force: true }); });

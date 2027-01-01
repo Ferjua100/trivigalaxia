@@ -879,5 +879,108 @@
   "archivo": "instrumentos/Main_BallWhistle_Short-001.wav",
   "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Aerophones/Edge-blown%20Aerophones/Ball%20Whistle/Main_BallWhistle_Short-001.wav",
   "sha256": "d96cf1504f09d12443a3ab3d94c0e8485d22f2447438f8d2aaa6e887087af8bb"
+ },
+ "cuerdas": {
+  "nombre": "Los violines de la orquesta",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Orchestra",
+   "String section",
+   "Violin, fiddle",
+   "Bowed string instrument"
+  ],
+  "busca": [
+   "orquesta",
+   "arco"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "do7"
+  ],
+  "archivo": "instrumentos/string_ensemble_1.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/string_ensemble_1-mp3.js",
+  "sha256": "8571395f4c42a989a63e0aed48ad9d79f0ac1a822ff2afd7cb356191be8fd4a2"
+ },
+ "pizzicato": {
+  "nombre": "El violín pellizcado",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Pizzicato",
+   "Violin, fiddle",
+   "Plucked string instrument"
+  ],
+  "busca": [
+   "orquesta",
+   "dedos"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "do7"
+  ],
+  "archivo": "instrumentos/pizzicato_strings.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/pizzicato_strings-mp3.js",
+  "sha256": "e2e50071902a93fe722d6dbad24c2229b9889c33ae67c1c5d0907978a9dd73bf"
+ },
+ "celesta": {
+  "nombre": "La celesta",
+  "familia": "percusión",
+  "etiquetas": [
+   "Glockenspiel",
+   "Music box",
+   "Mallet percussion"
+  ],
+  "busca": [
+   "tecla",
+   "metal"
+  ],
+  "notas": true,
+  "registro": [
+   "do4",
+   "do7"
+  ],
+  "archivo": "instrumentos/celesta.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/celesta-mp3.js",
+  "sha256": "95481faad30b05357cc8ec0c71b04e58034ccc8c773ab87d3c4436e45ebbb011"
+ },
+ "koto": {
+  "nombre": "El koto",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Zither",
+   "Plucked string instrument",
+   "Harp"
+  ],
+  "busca": [
+   "japón"
+  ],
+  "notas": true,
+  "registro": [
+   "do3",
+   "do6"
+  ],
+  "archivo": "instrumentos/koto.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/koto-mp3.js",
+  "sha256": "78dcb2449944130b35ed5f1879d8b1512bc220f39c82ba6806023a62fa6365a4"
+ },
+ "guiro": {
+  "nombre": "El güiro",
+  "familia": "percusión",
+  "etiquetas": [
+   "Scratching (performance technique)",
+   "Scratch",
+   "Rub",
+   "Percussion"
+  ],
+  "busca": [
+   "rascar",
+   "calabaza"
+  ],
+  "golpe": true,
+  "hasta": 1.0,
+  "archivo": "instrumentos/guiro_long.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Guiro/Legacy/guiro_long.wav",
+  "sha256": "18d9da0aea2e5d89f42c3d0881b9e4122e3bf8cb98b62393133e02493ecc7fa6"
  }
 }

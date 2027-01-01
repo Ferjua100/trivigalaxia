@@ -17,15 +17,15 @@ escribir: un dictado es `write` + `snd`). Puede llevar además `img`. No cambian
   del profe y deberes. Nunca viaja antes de contestar.
 - Contenido oficial: `content/sound-questions/<planeta>.json` (`{ "id", "questions" }`, ids desde **301**). Que falte no es un error. `tools/validate-packs.mjs` lo valida.
 - **Cuántas**: ingles 100, arte-musica 80, lengua 60; animales, mates, geo-mundo (qué idioma es), logica (series de sonidos), cuerpo, naturaleza, cultura,
-  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta; relojes y dinero, 24 cada uno (6 por dificultad); laboratorio, monumentos, superheroes, magia, cine y videojuegos, 16 cada uno (4 por dificultad). Los demás planetas, ninguna obligada. Más en Fácil y Media. Cuántas hay: docs/SPEC.md §3.
+  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta; relojes y dinero, 24 cada uno (6 por dificultad); laboratorio, monumentos, superheroes, magia, cine, videojuegos, personajes, futbol y libros, 16 cada uno (4 por dificultad); musica, 60 (15 por dificultad), porque en Compás escuchar es lo suyo. Los demás planetas, ninguna obligada. Más en Fácil y Media. Cuántas hay: docs/SPEC.md §3.
 - Sin oír el sonido, la pregunta no se puede contestar; oyéndolo, hay una sola respuesta. Nada que dependa del volumen, del estéreo o de unos altavoces buenos.
 
 ## 2. Los sonidos (`tools/sounds/`)
 
 - Todo se genera en desarrollo; en producción solo hay MP3 mono (≤ 64 kbps, ≤ 60 KB, 0,4-9 s, mismo volumen percibido, sin silencio sobrante) en `public/snd/q/<hash>.mp3` (hash opaco)
-  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 18 MB (16,8 con Palomitas y Píxel).
+  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 22 MB (21,1 con Compás, Personajes Célebres, Golazo y Libros).
 - Recetas declarativas por planeta en `tools/sounds/recetas/<planeta>.json` (`ref → receta`): `voz` (idioma, voz, texto o fonemas, velocidad), `musica` (instrumento y notas), `ritmo`
-  (golpes), `grabacion` (origen, corte). `tools/sounds/build.py` construye solo lo que falta, `--sin-usar` borra lo que sobra. Determinista. Los modelos y grabaciones de origen NO van al repositorio:
+  (golpes), `grabacion` (origen, corte) y `capas` (varias de estas a la vez o una detrás de otra; `tools/sounds/CATALOGO.md`). `tools/sounds/build.py` construye solo lo que falta, `--sin-usar` borra lo que sobra. Determinista. Los modelos y grabaciones de origen NO van al repositorio:
   un script los descarga (`tools/sounds/README.md`).
 - **Licencias**: solo CC0, dominio público, CC BY o CC BY-SA (con su atribución), MIT/Apache. Nunca «no comercial», GPL ni dudosas. Cada grabación, con autor, enlace y
   licencia en `docs/CREDITOS.md` y en Ayuda. Nada de canciones con derechos: melodías de dominio público en todo el mundo (autor muerto hace más de 100 años o tradicionales).
@@ -40,6 +40,9 @@ escribir: un dictado es `write` + `snd`). Puede llevar además `img`. No cambian
 - **Interruptor del docente**: Panel del profe → «Preguntas con sonido». Apagado, no se sirven en ningún modo ni a nadie (también las de los paquetes de profe, clases y deberes nuevos), y vuelven al
   encenderlo. Mismas reglas que los demás interruptores: aviso en vivo, partidas empezadas y deberes ya mandados se terminan, reto diario no afectado. Encendido por defecto.
 - **Nunca** en Contrarreloj, Reto diario ni jefes de Campaña. **Tope**: 2 de cada 10 (aparte del tope de formatos; una que sea las dos cosas cuenta en los dos). En paquetes de profe, sin tope.
+- **Planeta de escuchar**: Compás lleva `"sounds": true` en el manifiesto. Con el sonido encendido, en una partida **solo de ese planeta**, 4 de cada 10 son de escuchar, 1 como mucho de unir, ordenar o escribir
+  y las demás, de las de siempre, para que no vayan dos especiales seguidas (`soundShare` y `soundCardCap`, en `shared/sounds.js`). Vale para partidas, Campaña, repaso, salas, batallas, clase y deberes con la casilla marcada.
+  En una mezcla con otros planetas, en El Gran Viaje y con el sonido apagado, como siempre.
 - **Tiempo**: el sonido se reproduce solo al salir la pregunta y el reloj empieza al acabar la primera escucha: el servidor suma a la fecha límite la duración del sonido + 1,5 s, y
   ese margen no cuenta para la rapidez. Se puede repetir sin límite. Lo que ve el cliente: `sound: { src, ms }` y `leadMs`.
 - **«Ahora no puedo oír»** (partidas individuales): cambia la pregunta por otra sin sonido, gratis, y ya no salen más en esa partida (una vez por partida, así no sirve para esquivar preguntas).

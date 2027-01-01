@@ -65,7 +65,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 32 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 36 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -95,7 +95,7 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 - **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): desde el 201. **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): desde el 301, donde
   el sonido es la gracia de la pregunta. **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): desde el 401, en `mapas` y `geo-mundo`.
 - **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): desde el 501; en `relojes`, poner el reloj, y en `dinero`, pagar. Los dos planetas llevan
-  `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas.
+  `"hands": true` en el manifiesto: en una partida solo de ellos, 4 de cada 10 son de estas. Lo mismo con las de escuchar en `musica`, que lleva `"sounds": true` (docs/SONIDO.md §3).
 - Las preguntas sobre banderas de países van solo en `banderas`.
 - **Cuántas hay**. Es la única tabla con los números por planeta: la escribe `node tools/count-questions.mjs --write` y los demás documentos remiten aquí.
 
@@ -134,7 +134,11 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Hechizo (`magia`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Palomitas (`cine`) | 618 | 401 | 121 | 80 |  |  | 16 | 155 | 154 | 154 | 155 |
 | Planeta Píxel (`videojuegos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **32 planetas** | **30.388** | 17.754 | 6.789 | 4.281 | 600 | 370 | 594 | 7.774 | 8.637 | 7.483 | 6.494 |
+| Planeta Compás (`musica`) | 660 | 400 | 120 | 80 |  |  | 60 | 175 | 165 | 160 | 160 |
+| Planeta Personajes Célebres (`personajes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Golazo (`futbol`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Libros (`libros`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **36 planetas** | **32.896** | 19.354 | 7.269 | 4.601 | 600 | 370 | 702 | 8.411 | 9.264 | 8.105 | 7.116 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

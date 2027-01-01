@@ -16,7 +16,6 @@ import { ASSIGNMENTS, minutesOf, questionSeconds, shortSubject, titleOf, stopLab
 import { bank, firstStep, floorOf, KINDS } from '../../../shared/clasicos/calculo.js';
 import { DIFFICULTY_IDS, GROUPS, gradeToDifficulty } from '../../../shared/constants.js';
 import { clueLevel, onlyLetters } from '../../../shared/crosswords.js';
-import { soundCap } from '../../../shared/sounds.js';
 import { FIRST_MAPS, readBanks } from '../../../tools/crosswords/bank.mjs';
 import { parseJson } from '../../db/index.js';
 import { addDays, dayDiff, gameDay, weekdayOf } from '../../lib/dates.js';
@@ -246,8 +245,8 @@ export function createBuild(ctx, parts) {
     if (count <= 0) return [];
     const turns = (some) => takeTurns(some, createRng(`${D.seed}:${packIds}:turnos`), { tier: (q) => `${Boolean(sounds && q.snd)} ${ageOf(D, q) > 0}`, had, last });
     if (packIds.every(isCustom)) return mixFormats(turns(list), count, Infinity);
-    const rule = questions.mixOf(packIds), ranked = sounds ? [...list.filter((q) => q.snd), ...list.filter((q) => !q.snd)] : list;
-    return mixFormats(turns(ranked), count, rule.cap(count), soundCap(count), rule.own ? rule.share(count) : null, rule.own ?? undefined);
+    const rule = questions.mixOf(packIds, undefined, Boolean(sounds)), ranked = sounds ? [...list.filter((q) => q.snd), ...list.filter((q) => !q.snd)] : list;
+    return mixFormats(turns(ranked), count, rule.cap(count), rule.sounds(count), rule.own ? rule.share(count) : null, rule.own ?? undefined);
   }
 
   /** Las elegidas a mano y las que ya eligió la vista previa. Si alguna ya no vale: al mandar, se dice; al ver antes, se cambia. */

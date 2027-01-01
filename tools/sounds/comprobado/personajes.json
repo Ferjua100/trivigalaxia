@@ -1,0 +1,67 @@
+{
+ "voz-es:personajes-keller": {
+  "f": "ba36cb408212277983cd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «De pequeña me quedé sin ver y sin oír. Mi maestra me escribía las palabras en la mano, letra letra.»"
+ },
+ "grabacion:personajes-ballena": {
+  "f": "c453ee0343c9261b4091.mp3",
+  "estado": "bien",
+  "nota": "se oye Whale vocalization 0.70, Sound effect 0.53, Animal 0.30"
+ },
+ "grabacion:personajes-caballo": {
+  "f": "111ba2e18e2729210740.mp3",
+  "estado": "bien",
+  "nota": "se oye Clip-clop 0.79, Horse 0.61, Animal 0.46 | Neigh, whinny 0.98, Horse 0.73, Sound effect 0.33"
+ },
+ "ritmo:personajes-nieto": {
+  "f": "6e10e38f772c68d06952.mp3",
+  "estado": "bien",
+  "nota": "13 golpes, a su tiempo"
+ },
+ "voz-es:personajes-juana": {
+  "f": "f32dcf5628393b1dfb81.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nací en un pueblo de Francia. Con 17 años, le dije al rey que iba a ayudarlo y me fui con su ejército llevando una bandera.»"
+ },
+ "musica:personajes-marconi": {
+  "f": "4157fdefcbe7cfa27a0e.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "voz-it:personajes-cesar": {
+  "f": "0114e25acb457707d17b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Venividi Vici Venividi Vici»"
+ },
+ "voz-it:personajes-montessori": {
+  "f": "44ca1b8f0db4c6572b69.mp3",
+  "estado": "bien",
+  "nota": "se entiende «aiuta mi affare da solo»"
+ },
+ "musica:personajes-raya": {
+  "f": "9d17f3739fc97694295a.mp3",
+  "estado": "bien",
+  "nota": "1 de 1 notas en su sitio"
+ },
+ "voz-fr:personajes-descartes": {
+  "f": "d3bc2cb1a4ae507d99f6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Je pense donc je suis.»"
+ },
+ "voz-it:personajes-galileo": {
+  "f": "782ed0dd35733d325894.mp3",
+  "estado": "bien",
+  "nota": "se entiende «e pursi muove»"
+ },
+ "voz-en:personajes-tubman": {
+  "f": "32d4543e33a498826d91.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I was born a slave, I escaped. Then I went back again and again to help others escape.»"
+ },
+ "voz-es:personajes-arenal": {
+  "f": "280d176fd1c10482dbef.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Con 21 años, me corté el pelo y me puse levita, capa y sombrero de copa, así me fui a la universidad.»"
+ }
+}

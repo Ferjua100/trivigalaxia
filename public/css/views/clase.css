@@ -95,7 +95,7 @@
 .clase-pack__art { flex: none; display: grid; width: 2.9rem; height: 2.9rem; }
 .clase-pack__art > svg { width: 100%; height: 100%; }
 .clase-pack__text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.clase-pack__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-md)/1.2 var(--font-display); }
+.clase-pack__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; font: 600 var(--fs-md)/1.2 var(--font-display); }
 .clase-pack__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font: 700 var(--fs-2xs)/1.3 var(--font-body); }
 .clase-pack__check { position: absolute; top: -.35rem; right: -.35rem; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--ok); color: var(--ok-ink); font-size: .8rem; transform: scale(0); transition: transform var(--t-med) var(--e-spring); box-shadow: 0 0 0 2px var(--bg-deep); }
 .clase-pack[aria-pressed='true'] .clase-pack__check { transform: scale(1); }

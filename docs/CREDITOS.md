@@ -47,11 +47,11 @@ De dónde salen los sonidos de `public/snd/q/`, que genera `tools/sounds/build.p
 
 Solo se ha usado la melodía original, sin arreglos ni grabaciones de otros.
 
-- Tradicionales: «Martinillo», «Mambrú se fue a la guerra», «La cucaracha», «Twinkle, Twinkle, Little Star», «Auld Lang Syne» y «When the Saints Go Marching In».
-- Christian Petzold (1733): minueto en sol. Antonio Vivaldi (1741): «La primavera». Johann Sebastian Bach (1750): «Tocata y fuga en re menor». Wolfgang Amadeus Mozart (1791): «Pequeña serenata nocturna».
-  Ludwig van Beethoven (1827): «Oda a la Alegría», «Para Elisa» y Quinta Sinfonía. Claude Joseph Rouget de Lisle (1836): «La Marsellesa». Franz Xaver Gruber (1863): «Noche de paz».
-  Georges Bizet (1875): «Carmen». Jacques Offenbach (1880): can-can. Richard Wagner (1883): marcha nupcial. Piotr Ilich Chaikovski (1893): «El lago de los cisnes».
-  James Lord Pierpont (1893): «Jingle Bells». Johannes Brahms (1897): canción de cuna. Johann Strauss, hijo (1899): «El Danubio azul». Edvard Grieg (1907): «En la gruta del rey de la montaña».
+- Tradicionales: «Martinillo», «Mambrú se fue a la guerra», «La cucaracha», «Twinkle, Twinkle, Little Star», «Auld Lang Syne», «When the Saints Go Marching In», «Sakura» y las campanadas de Westminster (1793).
+- Johann Pachelbel (1706): bajo del «Canon». Christian Petzold (1733): minueto en sol. Antonio Vivaldi (1741): «La primavera». Johann Sebastian Bach (1750): «Tocata y fuga en re menor». Wolfgang Amadeus Mozart (1791): «Pequeña serenata nocturna».
+  Joseph Haydn (1809): sinfonía «La sorpresa». Ludwig van Beethoven (1827): «Oda a la Alegría», «Para Elisa» y Quinta Sinfonía. Claude Joseph Rouget de Lisle (1836): «La Marsellesa». Franz Xaver Gruber (1863): «Noche de paz».
+  Gioachino Rossini (1868): galope de «Guillermo Tell». Georges Bizet (1875): «Carmen». Jacques Offenbach (1880): can-can. Richard Wagner (1883): marcha nupcial. Piotr Ilich Chaikovski (1893): «El lago de los cisnes» y la «Danza del hada de azúcar».
+  James Lord Pierpont (1893): «Jingle Bells». Johannes Brahms (1897): canción de cuna. Johann Strauss, hijo (1899): «El Danubio azul». Antonín Dvořák (1904): Largo de la «Sinfonía del Nuevo Mundo». Edvard Grieg (1907): «En la gruta del rey de la montaña».
 
 Entre paréntesis, el año en que murió cada autor.
 

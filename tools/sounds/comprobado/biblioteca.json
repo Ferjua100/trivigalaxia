@@ -673,5 +673,30 @@
   "f": "56a2884fa501f25f3b07.mp3",
   "estado": "bien",
   "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:cuerdas": {
+  "f": "fdb497feac830ac77126.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:pizzicato": {
+  "f": "30f810c604fdc27f75e1.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:celesta": {
+  "f": "290a3d3b55784d84105c.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:koto": {
+  "f": "9b6b411f91f0dd1c929d.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "instrumento:guiro": {
+  "f": "2e0101b849a296e484b1.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
  }
 }

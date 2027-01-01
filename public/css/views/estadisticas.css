@@ -27,7 +27,7 @@
 .estad-insight__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .estad-insight__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: .25rem; font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
 .estad-insight--best .estad-insight__label { color: var(--accent); }
-.estad-insight__name { font: 600 var(--fs-md)/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estad-insight__name { font: 600 var(--fs-md)/1.15 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .estad-insight__sub { flex: none; font: 700 var(--fs-lg)/1 var(--font-display); color: var(--accent); text-shadow: var(--text-shadow); }
 .estad-insight__sub:empty { display: none; }
 .estad-insight .link-btn { flex: none; }
@@ -60,7 +60,7 @@
 .estad-bar__art > svg { width: 100%; height: 100%; }
 .estad-bar__main { min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
 .estad-bar__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; }
-.estad-bar__name { font: 600 var(--fs-sm)/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estad-bar__name { font: 600 var(--fs-sm)/1.15 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .estad-bar__head .chip { min-height: 1.3rem; padding: 0 .5rem; font-size: var(--fs-2xs); flex: none; }
 .estad-bar__sub { font: 700 var(--fs-2xs)/1.2 var(--font-body); color: var(--text-dim); }
 .estad-bar__value { min-width: 3.2rem; text-align: right; font: 700 var(--fs-lg)/1 var(--font-display); text-shadow: var(--text-shadow); }

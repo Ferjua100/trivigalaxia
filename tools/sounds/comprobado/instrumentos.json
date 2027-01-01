@@ -46,5 +46,10 @@
  "gong": "sí",
  "darbuka": "sí",
  "palmada": "sí",
- "silbato": "sí"
+ "silbato": "sí",
+ "cuerdas": "sí",
+ "pizzicato": "no",
+ "celesta": "regular",
+ "koto": "no",
+ "guiro": "no"
 }

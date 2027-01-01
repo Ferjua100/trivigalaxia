@@ -1,0 +1,2015 @@
+{
+  "id": "personajes",
+  "questions": [
+    {
+      "id": "personajes-1-101",
+      "d": 1,
+      "t": "multiple",
+      "q": "Bessie Coleman hacía piruetas en avión hace 100 años, con la cabeza al aire libre. ¿Qué se ponía?",
+      "oi": [
+        "dibujo:gorra",
+        "dibujo:sombrero",
+        "sombrero:casco-de-aviador",
+        "dibujo:sombrero-de-copa"
+      ],
+      "o": [
+        "Una gorra",
+        "Un sombrero de ala",
+        "Un casco con gafas",
+        "Un sombrero de copa"
+      ],
+      "a": 2,
+      "x": "Los aviones de entonces no tenían techo. El cuero abrigaba, y las gafas paraban el viento y el polvo."
+    },
+    {
+      "id": "personajes-1-102",
+      "d": 1,
+      "t": "multiple",
+      "q": "Chester Greenwood inventó esto de niño, cuando salía a patinar sobre hielo. ¿Para qué es?",
+      "img": "invento:orejeras",
+      "alt": "Dos bolas peludas unidas por un aro de alambre",
+      "o": [
+        "Para no tener frío en las orejas",
+        "Para oír música mientras patinas",
+        "Para sujetarse las gafas",
+        "Para no oír los ruidos de la calle"
+      ],
+      "a": 0,
+      "x": "Le dio a su abuela un aro de alambre y ella cosió la piel. Su pueblo, en Estados Unidos, aún lo celebra cada año."
+    },
+    {
+      "id": "personajes-1-103",
+      "d": 1,
+      "t": "multiple",
+      "q": "La reina Isabel II del Reino Unido tuvo más de 30 corgis. ¿Qué perro es un corgi?",
+      "oi": [
+        "perro-de:galgo",
+        "perro-de:manchas",
+        "dibujo:caniche",
+        "perro-de:patas-cortas"
+      ],
+      "o": [
+        "El alto y delgado",
+        "El de manchas negras",
+        "El de pelo rizado",
+        "El de patas muy cortas"
+      ],
+      "a": 3,
+      "x": "El corgi es bajito y largo. El primero que fue de la reina se llamaba Susan y se lo regalaron al cumplir 18 años."
+    },
+    {
+      "id": "personajes-1-104",
+      "d": 1,
+      "t": "multiple",
+      "q": "Ignacio Anaya inventó este plato en un restaurante de México. ¿Cómo llamaban a Ignacio sus amigos?",
+      "img": "se-llama-asi:nachos",
+      "alt": "Un plato de triángulos de maíz con queso derretido",
+      "o": [
+        "Quique",
+        "Nacho",
+        "Pepe",
+        "Manolo"
+      ],
+      "a": 1,
+      "x": "Llegaron unas clientas y el cocinero no estaba. Ignacio juntó lo que había, y el plato se quedó con su apodo."
+    },
+    {
+      "id": "personajes-1-105",
+      "d": 1,
+      "t": "multiple",
+      "q": "Bob Marley, el cantante de Jamaica, llevaba rastas. ¿Cuál es su peinado?",
+      "oi": [
+        "peinado:cresta",
+        "peinado:rastas",
+        "peinado:mono",
+        "peinado:trenzas"
+      ],
+      "o": [
+        "Una cresta",
+        "Mechones largos y enrollados",
+        "Un moño",
+        "Dos trenzas"
+      ],
+      "a": 1,
+      "x": "Las rastas son mechones de pelo muy enrollados. Para Marley tenían que ver con su religión."
+    },
+    {
+      "id": "personajes-1-106",
+      "d": 1,
+      "t": "multiple",
+      "q": "Agustina de Aragón defendió Zaragoza en 1808. ¿Qué hizo con esto?",
+      "img": "recuerdo:canon",
+      "alt": "Un cañón antiguo con ruedas de madera y tres balas redondas",
+      "o": [
+        "Venderlo",
+        "Tirarlo al río",
+        "Esconderlo en casa",
+        "Dispararlo"
+      ],
+      "a": 3,
+      "x": "Los soldados de esa puerta estaban heridos. Ella encendió la mecha, y los enemigos se retiraron."
+    },
+    {
+      "id": "personajes-1-107",
+      "d": 1,
+      "t": "multiple",
+      "q": "¿Con qué escribía santa Teresa?",
+      "oi": [
+        "recuerdo:pluma-de-ave",
+        "recuerdo:maquina-de-escribir",
+        "dibujo:boligrafo",
+        "dibujo:ordenador-portatil"
+      ],
+      "o": [
+        "Con una pluma de ave",
+        "Con una máquina de escribir",
+        "Con un bolígrafo",
+        "Con un ordenador"
+      ],
+      "a": 0,
+      "x": "Santa Teresa vivió hace casi 500 años. Entonces se escribía con plumas de ave mojadas en tinta."
+    },
+    {
+      "id": "personajes-1-108",
+      "d": 1,
+      "t": "multiple",
+      "q": "Margarete Steiff vendía en su tienda elefantes de tela como este. ¿Para qué eran?",
+      "img": "recuerdo:elefante-alfiletero",
+      "alt": "Un elefante de tela gris con bolitas de colores en el lomo y un carrete de hilo",
+      "o": [
+        "Para limpiar el suelo",
+        "Para abrigar las manos",
+        "Para clavar alfileres",
+        "Para guardar monedas"
+      ],
+      "a": 2,
+      "x": "Los niños se pusieron a jugar con ellos. Así empezó su fábrica de juguetes."
+    },
+    {
+      "id": "personajes-1-109",
+      "d": 1,
+      "t": "multiple",
+      "q": "Jacques Cousteau navegaba con un gorro de lana que se hizo famoso. ¿Cuál era?",
+      "oi": [
+        "sombrero:chistera",
+        "sombrero:de-paja",
+        "sombrero:gorro-de-lana",
+        "sombrero:vikingo"
+      ],
+      "o": [
+        "El alto y negro",
+        "El de paja",
+        "El rojo de lana",
+        "El de hierro"
+      ],
+      "a": 2,
+      "x": "Cousteau y sus compañeros de barco llevaban todos un gorro rojo como ese."
+    },
+    {
+      "id": "personajes-1-110",
+      "d": 1,
+      "t": "truefalse",
+      "q": "Con el invento de Manuel Jalón, en España se empezó a fregar el suelo de pie.",
+      "img": "invento:fregona",
+      "alt": "Un cubo con escurridor y un palo con tiras de tela",
+      "a": true,
+      "x": "Antes lo normal era fregar de rodillas, con un trapo. Dolían las rodillas y la espalda."
+    },
+    {
+      "id": "personajes-1-111",
+      "d": 1,
+      "t": "multiple",
+      "q": "La cantante brasileña Carmen Miranda salía con frutas en la cabeza. ¿Cuál es su sombrero?",
+      "oi": [
+        "sombrero:con-frutas",
+        "sombrero:de-paja",
+        "sombrero:gorro-de-lana",
+        "sombrero:bicornio"
+      ],
+      "o": [
+        "El de las frutas",
+        "El de paja",
+        "El de lana",
+        "El de dos puntas"
+      ],
+      "a": 0,
+      "x": "La fruta era de mentira. De joven, Carmen trabajó en una tienda de sombreros."
+    },
+    {
+      "id": "personajes-1-112",
+      "d": 1,
+      "t": "multiple",
+      "q": "El japonés Akira Yoshizawa hacía figuras de papel, como esta. ¿Cuántas hizo en su vida?",
+      "img": "recuerdo:pajarita",
+      "alt": "Una figura de papel doblado, con pico y cola",
+      "o": [
+        "Unas 20",
+        "Solo tres",
+        "Ninguna",
+        "Más de 50.000"
+      ],
+      "a": 3,
+      "x": "Eso calculó él, y empezó de niño. Hoy, en todo el mundo, se explica cómo doblar con sus flechas y rayitas."
+    },
+    {
+      "id": "personajes-1-113",
+      "d": 1,
+      "t": "multiple",
+      "q": "En 1891, James Naismith colgó esto para inventar el baloncesto. ¿Con qué balón jugaron el primer partido?",
+      "img": "canasta:cesta-de-melocotones",
+      "alt": "Una cesta de mimbre colgada de un palo, con un balón encima",
+      "o": [
+        "Con uno de rugby",
+        "Con uno de fútbol",
+        "Con uno de playa",
+        "Con una calabaza"
+      ],
+      "a": 1,
+      "x": "¡Aún no existían los balones de baloncesto! Jugaban nueve contra nueve."
+    },
+    {
+      "id": "personajes-1-114",
+      "d": 1,
+      "t": "multiple",
+      "q": "Frank Epperson tenía 11 años. Dejó fuera un refresco con un palito y heló. ¿Qué le salió?",
+      "img": "invento:polo",
+      "alt": "Un vaso con hielo de color y un palito dentro",
+      "o": [
+        "Una sopa",
+        "Un polo",
+        "Un batido",
+        "Una tarta"
+      ],
+      "a": 1,
+      "x": "Eso contaba él. De mayor se acordó de aquella noche y empezó a vender polos."
+    },
+    {
+      "id": "personajes-1-115",
+      "d": 1,
+      "t": "multiple",
+      "q": "La reina María Antonieta puso de moda los peinados más altos. ¿Cuál es?",
+      "oi": [
+        "peinado:trenzas",
+        "peinado:mono",
+        "peinado:cresta",
+        "peinado:barco-en-el-pelo"
+      ],
+      "o": [
+        "Las trenzas",
+        "El moño",
+        "La cresta",
+        "El que lleva un barco"
+      ],
+      "a": 3,
+      "x": "Algunos llegaban a 90 centímetros. ¡Les ponían plumas, animales y hasta barcos de adorno!"
+    },
+    {
+      "id": "personajes-1-116",
+      "d": 1,
+      "t": "multiple",
+      "q": "George Nissen era gimnasta y vio a los trapecistas caer en su red. ¿Qué inventó?",
+      "img": "invento:cama-elastica",
+      "alt": "Alguien rebota sobre una tela sujeta con muelles a un marco",
+      "o": [
+        "La cama elástica",
+        "La hamaca de playa",
+        "El columpio",
+        "La piscina hinchable"
+      ],
+      "a": 0,
+      "x": "Pensó: ¿y si al caer pudieran rebotar y seguir? Una vez saltó en su invento con un canguro."
+    },
+    {
+      "id": "personajes-1-117",
+      "d": 1,
+      "t": "multiple",
+      "q": "¿Cuál es la huella que dejó la bota de Neil Armstrong en la Luna?",
+      "oi": [
+        "pisadas:descalzo",
+        "pisadas:herraduras",
+        "pisadas:bota-lunar",
+        "pisadas:trineo"
+      ],
+      "o": [
+        "La de un pie descalzo",
+        "La de herraduras",
+        "La de rayas",
+        "La de un trineo"
+      ],
+      "a": 2,
+      "x": "Armstrong fue la primera persona que pisó la Luna, en 1969. La suela tenía rayas para no resbalar."
+    },
+    {
+      "id": "personajes-1-118",
+      "d": 1,
+      "t": "multiple",
+      "q": "Mary Delany hizo casi mil flores como esta cuando ya era mayor. ¿Con qué las hacía?",
+      "img": "recuerdo:flor-de-papelitos",
+      "alt": "Una flor roja hecha con trocitos de colores, al lado de unas tijeras",
+      "o": [
+        "Con pétalos de flores secas",
+        "Con hilo y aguja",
+        "Con papelitos recortados",
+        "Con plumas de colores"
+      ],
+      "a": 2,
+      "x": "Empezó con 72 años. Cortaba papel de colores y lo pegaba sobre un fondo negro."
+    },
+    {
+      "id": "personajes-1-119",
+      "d": 1,
+      "t": "multiple",
+      "q": "Maria Ann Smith encontró en su huerto de Australia la manzana Granny Smith. ¿Cuál es?",
+      "oi": [
+        "dibujo:manzana-verde",
+        "dibujo:manzana-roja",
+        "dibujo:pera",
+        "dibujo:naranja"
+      ],
+      "o": [
+        "La verde",
+        "La roja",
+        "La pera",
+        "La naranja"
+      ],
+      "a": 0,
+      "x": "«Granny» quiere decir «abuelita» en inglés. Así la llamaba todo el mundo."
+    },
+    {
+      "id": "personajes-1-120",
+      "d": 1,
+      "t": "multiple",
+      "q": "Marie Tussaud hacía figuras de gente famosa, como esta. ¿De qué eran?",
+      "img": "recuerdo:figura-de-cera",
+      "alt": "Una figura amarilla de señora entre dos velas encendidas",
+      "o": [
+        "De chocolate",
+        "De hielo",
+        "De piedra",
+        "De cera"
+      ],
+      "a": 3,
+      "x": "Aprendió de niña en Francia y luego abrió un museo en Londres. Las velas también son de cera."
+    },
+    {
+      "id": "personajes-1-121",
+      "d": 1,
+      "t": "multiple",
+      "q": "¿Qué sombrero usaba Napoleón?",
+      "oi": [
+        "sombrero:chistera",
+        "sombrero:bicornio",
+        "sombrero:casco-de-aviador",
+        "sombrero:de-rey"
+      ],
+      "o": [
+        "El alto y negro",
+        "El negro de dos puntas",
+        "El de aviador",
+        "La corona"
+      ],
+      "a": 1,
+      "x": "Se llama bicornio. Otros militares se lo ponían con las puntas hacia delante y hacia atrás, y él, a los lados."
+    },
+    {
+      "id": "personajes-1-122",
+      "d": 1,
+      "t": "truefalse",
+      "q": "Joseph Merlin llegó a una fiesta tocando el violín sobre unos patines. Todo salió muy bien.",
+      "img": "invento:patines",
+      "alt": "Un señor antiguo con violín y patines delante de un espejo roto",
+      "a": false,
+      "x": "No sabía frenar ni girar. Se estrelló contra un espejo enorme y rompió el violín."
+    },
+    {
+      "id": "personajes-1-123",
+      "d": 1,
+      "t": "multiple",
+      "q": "La máquina de Karl Drais es la abuela de la bici. ¿Cómo se movía?",
+      "img": "vehiculo:sin-pedales",
+      "alt": "Una máquina de madera con dos ruedas, sillín y manillar",
+      "o": [
+        "Dándole a los pedales",
+        "Empujando con los pies",
+        "Con un motor",
+        "Tirando de ella un caballo"
+      ],
+      "a": 1,
+      "x": "Es de 1817. Te sentabas y dabas pasos muy largos, como en las bicis de los niños pequeños."
+    },
+    {
+      "id": "personajes-1-124",
+      "d": 1,
+      "t": "multiple",
+      "q": "El tenista Rafa Nadal hace siempre lo mismo con una copa como esta. ¿Qué es?",
+      "img": "recuerdo:trofeo",
+      "alt": "Una copa grande de plata con dos asas",
+      "o": [
+        "Romperla",
+        "Lanzarla al público",
+        "Ponérsela de sombrero",
+        "Morderla"
+      ],
+      "a": 3,
+      "x": "Muerde el trofeo para las fotos. Esa imagen suya ha salido en periódicos de medio mundo."
+    },
+    {
+      "id": "personajes-1-125",
+      "d": 1,
+      "t": "multiple",
+      "q": "Se cuenta que a Percy Spencer se le derritió esto y así inventó el microondas. ¿Cómo eran los primeros?",
+      "img": "recuerdo:chocolatina",
+      "alt": "Una chocolatina derretida en el bolsillo de una bata",
+      "o": [
+        "Altos como una persona",
+        "Pequeños como un reloj",
+        "De madera",
+        "Con ruedas de bici"
+      ],
+      "a": 0,
+      "x": "Pesaban unos 340 kilos: más que cuatro lavadoras. Se usaban en restaurantes."
+    },
+    {
+      "id": "personajes-1-126",
+      "d": 1,
+      "t": "multiple",
+      "q": "Nancy Johnson inventó en 1843 este cubo con manivela. ¿Qué se hacía dando vueltas?",
+      "img": "invento:heladera",
+      "alt": "Un cubo de madera con una manivela y hielo alrededor",
+      "o": [
+        "Mantequilla",
+        "Zumo",
+        "Helado",
+        "Pan"
+      ],
+      "a": 2,
+      "x": "Dentro va la crema, y alrededor, hielo con sal. Con la manivela ya no había que remover horas y horas."
+    },
+    {
+      "id": "personajes-1-127",
+      "d": 1,
+      "t": "multiple",
+      "q": "Emily Roebling fue la primera en cruzar en coche el puente de Brooklyn. ¿Qué animal llevaba?",
+      "img": "recuerdo:gallo-en-coche",
+      "alt": "Un coche de caballos abierto, con un ave blanca dentro, sobre un puente",
+      "o": [
+        "Un loro",
+        "Un pingüino",
+        "Un gallo",
+        "Un búho"
+      ],
+      "a": 2,
+      "x": "El gallo era señal de victoria. Su marido, el ingeniero, estaba enfermo, y ella llevaba sus órdenes a la obra."
+    },
+    {
+      "id": "personajes-1-128",
+      "d": 1,
+      "t": "multiple",
+      "q": "Maria Beasley mejoró esto en 1882. ¿Para qué se lleva en los barcos?",
+      "img": "recuerdo:balsa",
+      "alt": "Una plataforma con barandilla y cojines que flota en el mar",
+      "o": [
+        "Para salvar a la gente",
+        "Para pescar más lejos",
+        "Para que la gente tome el sol",
+        "Para llevar cartas"
+      ],
+      "a": 0,
+      "x": "Su balsa salvavidas se plegaba, así que cabían más en el barco. Le puso barandilla para no caerse."
+    },
+    {
+      "id": "personajes-1-129",
+      "d": 1,
+      "t": "multiple",
+      "q": "Sylvan Goldman inventó esto para su supermercado y al principio nadie lo quería. ¿Qué hizo?",
+      "img": "dibujo:carro-de-la-compra",
+      "alt": "Un carro de la compra de alambre, con ruedas",
+      "o": [
+        "Lo pintó de color dorado",
+        "Regaló juguetes a quien lo usaba",
+        "Cerró la tienda",
+        "Pagó a gente para que lo usara"
+      ],
+      "a": 3,
+      "x": "Contrató a unas personas para pasear el carro por la tienda. Los demás las vieron y se animaron."
+    },
+    {
+      "id": "personajes-1-130",
+      "d": 1,
+      "t": "multiple",
+      "q": "Arcimboldo pintaba caras hechas con fruta y verdura. ¿Qué gato pintaría él?",
+      "oi": [
+        "gato-pintado:azulejos",
+        "gato-pintado:frutas",
+        "gato-pintado:rectas",
+        "gato-pintado:alargado"
+      ],
+      "o": [
+        "El de azulejos",
+        "El de frutas",
+        "El de rayas rectas",
+        "El alargado"
+      ],
+      "a": 1,
+      "x": "Este pintor italiano vivió hace más de 450 años. Hasta pintó a un emperador con nariz de pera."
+    },
+    {
+      "id": "personajes-2-101",
+      "d": 2,
+      "t": "multiple",
+      "q": "El músico Beethoven se estaba quedando sordo. ¿Cómo usaba este aparato?",
+      "img": "invento:trompetilla",
+      "alt": "Un tubo de metal que se abre como un embudo",
+      "o": [
+        "Lo soplaba para hacer música",
+        "Se lo ponía en la oreja",
+        "Bebía agua por él",
+        "Lo usaba de florero"
+      ],
+      "a": 1,
+      "x": "Es una trompetilla: recoge el sonido y lo lleva al oído. Se las hizo un inventor amigo suyo, Mälzel."
+    },
+    {
+      "id": "personajes-2-102",
+      "d": 2,
+      "t": "multiple",
+      "q": "¿En cuál volaron los hermanos Wright en 1903?",
+      "oi": [
+        "vehiculo:avioneta",
+        "vehiculo:primer-avion",
+        "vehiculo:avion-de-pasajeros",
+        "dibujo:helicoptero"
+      ],
+      "o": [
+        "La avioneta amarilla",
+        "El de dos alas de tela",
+        "El de muchas ventanillas",
+        "El helicóptero"
+      ],
+      "a": 1,
+      "x": "Tenía dos alas, una encima de otra, de tela y madera. El piloto iba tumbado boca abajo."
+    },
+    {
+      "id": "personajes-2-103",
+      "d": 2,
+      "t": "multiple",
+      "q": "En un duelo, al astrónomo Tycho Brahe le cortaron un trozo de algo. ¿Para qué usaba esta pieza?",
+      "img": "invento:nariz-de-laton",
+      "alt": "Una pieza de metal dorado en una cajita, con un bote de pegamento",
+      "o": [
+        "De oreja",
+        "De diente",
+        "De uña",
+        "De nariz"
+      ],
+      "a": 3,
+      "x": "Era joven y discutió con un primo suyo. Desde entonces llevó una nariz de metal, pegada con cola."
+    },
+    {
+      "id": "personajes-2-104",
+      "d": 2,
+      "t": "multiple",
+      "q": "En 1888, Bertha Benz hizo un viaje de 100 kilómetros en coche. ¿En cuál?",
+      "oi": [
+        "vehiculo:coche-de-tres-ruedas",
+        "vehiculo:coche-de-los-50",
+        "vehiculo:coche-de-hoy",
+        "vehiculo:carruaje"
+      ],
+      "o": [
+        "El de tres ruedas",
+        "El azul con techo",
+        "El rojo y bajo",
+        "El del caballo"
+      ],
+      "a": 0,
+      "x": "Era el coche que había inventado su marido Karl. Ella fue a ver a su madre y demostró que servía."
+    },
+    {
+      "id": "personajes-2-105",
+      "d": 2,
+      "t": "multiple",
+      "q": "John Spilsbury hizo los primeros puzles, hacia 1760, pegando mapas en madera. ¿Para qué servían?",
+      "img": "invento:puzle-mapa",
+      "alt": "Un mapa de colores sobre madera, cortado en piezas",
+      "o": [
+        "Para tapar las ventanas",
+        "Para encender la chimenea",
+        "Para aprender geografía",
+        "Para hacer mesas"
+      ],
+      "a": 2,
+      "x": "Cada pieza era un país. Al montarlo, los niños aprendían dónde estaba cada uno."
+    },
+    {
+      "id": "personajes-2-106",
+      "d": 2,
+      "t": "multiple",
+      "q": "En 1900, Charlotte Cooper fue la primera campeona olímpica de tenis. ¿Cómo iba vestida?",
+      "oi": [
+        "ropa-de-antes:tenis-moderno",
+        "ropa-de-antes:tenis-pantalon",
+        "ropa-de-antes:tenis-antiguo",
+        "ropa-de-antes:armadura"
+      ],
+      "o": [
+        "Con falda corta",
+        "Con pantalones largos",
+        "Con falda hasta los pies",
+        "Con armadura"
+      ],
+      "a": 2,
+      "x": "Las tenistas de entonces corrían con vestido largo y manga larga. ¡Y aun así ganaba!"
+    },
+    {
+      "id": "personajes-2-107",
+      "d": 2,
+      "t": "multiple",
+      "q": "Margaret Knight inventó la máquina de hacer bolsas como esta. Un hombre le copió la idea. ¿Qué hizo ella?",
+      "img": "invento:bolsa-de-papel",
+      "alt": "Una bolsa de papel que se sostiene de pie, con pan y manzanas",
+      "o": [
+        "Fue a juicio y ganó",
+        "Le pidió trabajo a ese hombre",
+        "Dejó de inventar",
+        "Rompió la máquina"
+      ],
+      "a": 0,
+      "x": "Él decía que una mujer no podía entender algo así. Ella enseñó sus dibujos y el juez le dio la razón."
+    },
+    {
+      "id": "personajes-2-108",
+      "d": 2,
+      "t": "multiple",
+      "q": "Carmen Amaya sorprendió a todos por cómo iba vestida para bailar flamenco. ¿Cuál es?",
+      "oi": [
+        "ropa-de-antes:bata-de-cola",
+        "ropa-de-antes:tutu",
+        "ropa-de-antes:kimono",
+        "ropa-de-antes:pantalon"
+      ],
+      "o": [
+        "Con vestido de cola",
+        "Con tutú",
+        "Con kimono",
+        "Con pantalón"
+      ],
+      "a": 3,
+      "x": "Las bailaoras llevaban vestido y los hombres, pantalón. Ella movía los pies a toda velocidad."
+    },
+    {
+      "id": "personajes-2-109",
+      "d": 2,
+      "t": "multiple",
+      "q": "La periodista Nellie Bly dio esta vuelta al mundo en 72 días. ¿En qué fue?",
+      "img": "ruta:vuelta-en-72-dias",
+      "alt": "Un mapa con una vuelta al mundo entre Norteamérica, Europa y Asia",
+      "o": [
+        "En un avión pequeño",
+        "En barco y en tren",
+        "En globo",
+        "En bicicleta"
+      ],
+      "a": 1,
+      "x": "Fue entre 1889 y 1890: ¡aún no había aviones! Llevaba solo un bolso de mano."
+    },
+    {
+      "id": "personajes-2-110",
+      "d": 2,
+      "t": "multiple",
+      "q": "Eduardo Chillida trabajaba el hierro en una fragua, como un herrero. ¿Cuál se parece a sus obras?",
+      "oi": [
+        "escultura:busto",
+        "escultura:hierro-grueso",
+        "escultura:caballo-de-bronce",
+        "escultura:con-agujeros"
+      ],
+      "o": [
+        "La cabeza de piedra",
+        "Las barras que se doblan",
+        "El caballo",
+        "La piedra con un hueco"
+      ],
+      "a": 1,
+      "x": "Calentaba el hierro para doblarlo. Muchas de sus esculturas están al aire libre, junto al mar o en el campo."
+    },
+    {
+      "id": "personajes-2-111",
+      "d": 2,
+      "t": "multiple",
+      "q": "El conde de Cardigan y sus soldados llevaban una chaqueta como esta. ¿Cómo la llamamos hoy?",
+      "img": "se-llama-asi:cardigan",
+      "alt": "Una chaqueta de punto verde que se abre por delante con botones",
+      "o": [
+        "Chubasquero",
+        "Chaleco",
+        "Esmoquin",
+        "Cárdigan"
+      ],
+      "a": 3,
+      "x": "Era un militar inglés de hace casi 200 años. La chaqueta se quedó con su nombre."
+    },
+    {
+      "id": "personajes-2-112",
+      "d": 2,
+      "t": "multiple",
+      "q": "Mireia Belmonte ganó el oro olímpico en Río nadando a mariposa. ¿Cuál es?",
+      "oi": [
+        "nado:mariposa",
+        "nado:espalda",
+        "nado:braza",
+        "nado:crol"
+      ],
+      "o": [
+        "Los dos brazos a la vez",
+        "Boca arriba",
+        "Las manos juntas delante",
+        "Un brazo y luego el otro"
+      ],
+      "a": 0,
+      "x": "En mariposa los dos brazos salen a la vez, como alas. Fue el primer oro olímpico de una nadadora española."
+    },
+    {
+      "id": "personajes-2-113",
+      "d": 2,
+      "t": "multiple",
+      "q": "Arthur Wynne publicó este pasatiempo en un periódico en 1913. ¿Qué fue?",
+      "img": "recuerdo:crucigrama",
+      "alt": "Un pasatiempo de casillas blancas con forma de rombo",
+      "o": [
+        "El primer sudoku",
+        "La primera sopa de letras",
+        "El primer crucigrama",
+        "El primer laberinto"
+      ],
+      "a": 2,
+      "x": "Lo llamó «palabra-cruz». Tenía forma de rombo y un hueco en el centro."
+    },
+    {
+      "id": "personajes-2-114",
+      "d": 2,
+      "t": "multiple",
+      "q": "La escultora Barbara Hepworth hacía algo raro con la piedra: la agujereaba. ¿Cuál es?",
+      "oi": [
+        "escultura:caballo-de-bronce",
+        "escultura:busto",
+        "escultura:con-agujeros",
+        "escultura:hierro-grueso"
+      ],
+      "o": [
+        "El caballo",
+        "La cabeza con barba",
+        "La piedra con un hueco",
+        "Las barras de hierro"
+      ],
+      "a": 2,
+      "x": "Era inglesa. En 1931 hizo un agujero en una escultura, y el hueco se volvió parte de la obra."
+    },
+    {
+      "id": "personajes-2-115",
+      "d": 2,
+      "t": "multiple",
+      "q": "La secretaria Bette Nesmith Graham tapaba así sus errores a máquina. ¿Qué había en el bote?",
+      "img": "invento:corrector",
+      "alt": "Un botecito blanco con pincel junto a una hoja con una palabra tapada",
+      "o": [
+        "Pintura blanca",
+        "Leche",
+        "Harina con agua",
+        "Pasta de dientes"
+      ],
+      "a": 0,
+      "x": "La preparaba en su cocina. Otras secretarias se la pedían, y acabó teniendo una gran empresa."
+    },
+    {
+      "id": "personajes-2-116",
+      "d": 2,
+      "t": "multiple",
+      "q": "La nadadora Annette Kellerman se cansó de bañarse con tanta ropa. ¿Qué bañador se puso?",
+      "oi": [
+        "ropa-de-antes:vestido-de-bano",
+        "ropa-de-antes:buzo",
+        "ropa-de-antes:abrigo-de-piel",
+        "ropa-de-antes:banador-de-una-pieza"
+      ],
+      "o": [
+        "El vestido con medias",
+        "El traje de goma",
+        "El abrigo de piel",
+        "El de una pieza, sin falda"
+      ],
+      "a": 3,
+      "x": "Era australiana. Hacia 1905 las mujeres se bañaban con vestido y medias, y así casi no podían nadar."
+    },
+    {
+      "id": "personajes-2-117",
+      "d": 2,
+      "t": "multiple",
+      "q": "Así era el barco submarino de Narciso Monturiol, el «Ictíneo». ¿Qué quiere decir su nombre?",
+      "img": "vehiculo:ictineo",
+      "alt": "Un submarino de madera con cola y ventanillas redondas",
+      "o": [
+        "Barco pájaro",
+        "Barco pez",
+        "Rey del mar",
+        "Casa de agua"
+      ],
+      "a": 1,
+      "x": "Lo formó con dos palabras griegas. Se probó en el puerto de Barcelona en 1859."
+    },
+    {
+      "id": "personajes-2-118",
+      "d": 2,
+      "t": "multiple",
+      "q": "¿Qué sombrero hicieron Schiaparelli y Dalí?",
+      "oi": [
+        "sombrero:con-frutas",
+        "recuerdo:sombrero-zapato",
+        "dibujo:sombrero-de-copa",
+        "dibujo:gorra"
+      ],
+      "o": [
+        "Uno con frutas",
+        "Un zapato del revés",
+        "Uno de copa",
+        "Una gorra"
+      ],
+      "a": 1,
+      "x": "Dalí se puso un día un zapato en la cabeza, y de esa broma salió el sombrero, en 1937."
+    },
+    {
+      "id": "personajes-2-119",
+      "d": 2,
+      "t": "multiple",
+      "q": "Maria Reiche cuidó durante años dibujos como este, en el desierto de Perú. ¿Desde dónde se ven enteros?",
+      "img": "recuerdo:colibri-del-desierto",
+      "alt": "Un pájaro enorme dibujado con líneas en la arena",
+      "o": [
+        "Desde un pozo",
+        "Desde un barco",
+        "Desde una cueva",
+        "Desde un avión"
+      ],
+      "a": 3,
+      "x": "Son tan grandes que de cerca solo ves rayas. Los hizo el pueblo nazca hace más de mil años."
+    },
+    {
+      "id": "personajes-2-120",
+      "d": 2,
+      "t": "multiple",
+      "q": "Hace 170 años, Amelia Bloomer animaba a las mujeres a vestir más cómodas. ¿Qué llevaba ella?",
+      "oi": [
+        "ropa-de-antes:pantalon-bombacho",
+        "ropa-de-antes:mirinaque",
+        "ropa-de-antes:vaqueros",
+        "ropa-de-antes:kimono"
+      ],
+      "o": [
+        "Pantalones bajo la falda",
+        "Una falda enorme",
+        "Unos vaqueros",
+        "Un kimono"
+      ],
+      "a": 0,
+      "x": "Lo contó en su periódico y se hizo famoso. En inglés, a esos pantalones los llaman «bloomers»."
+    },
+    {
+      "id": "personajes-2-121",
+      "d": 2,
+      "t": "multiple",
+      "q": "Sarah Boone mejoró en 1892 una tabla estrecha y curva. ¿Qué se planchaba mejor en ella?",
+      "img": "recuerdo:tabla-de-mangas",
+      "alt": "Una tabla estrecha y curvada con una plancha encima",
+      "o": [
+        "Las sábanas",
+        "Los sombreros",
+        "Las mangas",
+        "Los pañuelos"
+      ],
+      "a": 2,
+      "x": "La manga se metía en la tabla como en un brazo. Sarah había nacido esclava y de mayor aprendió a leer."
+    },
+    {
+      "id": "personajes-2-122",
+      "d": 2,
+      "t": "multiple",
+      "q": "El gimnasta barcelonés Joaquín Blume fue campeón de Europa en 1957. ¿Qué aparato es este?",
+      "img": "invento:anillas",
+      "alt": "Un gimnasta colgado con los brazos en cruz",
+      "o": [
+        "El potro",
+        "La barra fija",
+        "Las anillas",
+        "Las paralelas"
+      ],
+      "a": 2,
+      "x": "Blume se quedaba quieto con los brazos en cruz. Hace falta muchísima fuerza."
+    },
+    {
+      "id": "personajes-2-123",
+      "d": 2,
+      "t": "multiple",
+      "q": "Para diseñar esta cocina, Margarete Schütte-Lihotzky quería ahorrar pasos. ¿Para qué?",
+      "img": "recuerdo:cocina-pequena",
+      "alt": "Una cocina estrecha con armarios, cajones y un taburete",
+      "o": [
+        "Para cansarse menos al guisar",
+        "Para que cupiera también una cama",
+        "Para que no se viera",
+        "Para criar gallinas"
+      ],
+      "a": 0,
+      "x": "Era arquitecta. Su cocina de 1926 es la abuela de las de ahora, con los muebles a medida."
+    },
+    {
+      "id": "personajes-2-124",
+      "d": 2,
+      "t": "multiple",
+      "q": "En 1909, la piloto Dorothy Levitt aconsejaba llevar esto al conducir. ¿Para qué?",
+      "img": "recuerdo:espejo-de-mano",
+      "alt": "Una conductora de un coche antiguo levanta un espejo de mano",
+      "o": [
+        "Para peinarse al llegar",
+        "Para avisar con la luz del sol",
+        "Para espantar a los caballos",
+        "Para ver quién venía detrás"
+      ],
+      "a": 3,
+      "x": "Los coches aún no tenían espejo retrovisor. Ella lo escribió en un libro para mujeres conductoras."
+    },
+    {
+      "id": "personajes-2-125",
+      "d": 2,
+      "t": "truefalse",
+      "q": "Esta nave se llama zepelín por el señor que la construyó, el conde Zeppelin.",
+      "img": "se-llama-asi:zepelin",
+      "alt": "Una nave larguísima con una cabina debajo",
+      "a": true,
+      "x": "Era alemán. Su primer zepelín voló en el año 1900, antes que los aviones."
+    },
+    {
+      "id": "personajes-2-126",
+      "d": 2,
+      "t": "multiple",
+      "q": "A Richard James se le cayó una pieza como esta de un estante, en 1943. ¿Qué hizo con la idea?",
+      "img": "invento:muelle",
+      "alt": "Un muelle de metal que baja solo por unos escalones",
+      "o": [
+        "Un colchón",
+        "Un juguete",
+        "Un reloj",
+        "Una lámpara"
+      ],
+      "a": 1,
+      "x": "El muelle «caminó» en vez de quedarse quieto. Su mujer, Betty, le buscó el nombre en el diccionario."
+    },
+    {
+      "id": "personajes-2-127",
+      "d": 2,
+      "t": "multiple",
+      "q": "En inglés, a este abrigo lo llaman «mac» por Charles Macintosh. ¿Qué puso él entre dos telas?",
+      "img": "se-llama-asi:impermeable",
+      "alt": "Un abrigo largo amarillo con capucha y gotas de lluvia",
+      "o": [
+        "Algodón",
+        "Goma",
+        "Papel",
+        "Lana"
+      ],
+      "a": 1,
+      "x": "Era un químico escocés. Con la goma en medio, el agua ya no pasaba, pero los primeros abrigos olían fatal."
+    },
+    {
+      "id": "personajes-2-128",
+      "d": 2,
+      "t": "truefalse",
+      "q": "Estas botas se llaman «wellingtons» en inglés porque las inventó un pato.",
+      "img": "se-llama-asi:botas-de-agua",
+      "alt": "Dos botas altas y verdes en un charco",
+      "a": false,
+      "x": "Se llaman así por el duque de Wellington, un militar. Las suyas eran de cuero; las de goma llegaron después."
+    },
+    {
+      "id": "personajes-2-129",
+      "d": 2,
+      "t": "multiple",
+      "q": "La diseñadora Mary Quant hizo famosa la minifalda en Londres, hace 60 años. ¿Cuál es?",
+      "oi": [
+        "ropa-de-antes:mirinaque",
+        "ropa-de-antes:vaqueros",
+        "ropa-de-antes:vestido-de-bano",
+        "ropa-de-antes:falda-corta"
+      ],
+      "o": [
+        "La falda enorme",
+        "El pantalón vaquero",
+        "El vestido de baño",
+        "La falda muy corta"
+      ],
+      "a": 3,
+      "x": "Contaba que con ella las chicas podían correr para coger el autobús."
+    },
+    {
+      "id": "personajes-2-130",
+      "d": 2,
+      "t": "multiple",
+      "q": "El pintor Georges Seurat hacía cuadros enteros solo con puntitos. ¿Cuál se parece?",
+      "oi": [
+        "gato-pintado:puntitos",
+        "gato-pintado:gordo",
+        "gato-pintado:espiral",
+        "gato-pintado:estrellas"
+      ],
+      "o": [
+        "El de puntitos",
+        "El gordo",
+        "El de la espiral",
+        "El de las estrellas"
+      ],
+      "a": 0,
+      "x": "De cerca ves puntos y de lejos, la figura. Con su cuadro más famoso estuvo unos dos años."
+    },
+    {
+      "id": "personajes-3-101",
+      "d": 3,
+      "t": "multiple",
+      "q": "Wilhelm Röntgen hizo en 1895 esta «foto» con rayos X. ¿De quién era la mano?",
+      "img": "invento:mano-por-dentro",
+      "alt": "Los huesos de una mano con un anillo en un dedo",
+      "o": [
+        "De un esqueleto del museo",
+        "De una estatua",
+        "De un pirata",
+        "De Anna Bertha, su mujer"
+      ],
+      "a": 3,
+      "x": "Se ve hasta el anillo de casada. Anna Bertha se asustó mucho al verse los huesos."
+    },
+    {
+      "id": "personajes-3-102",
+      "d": 3,
+      "t": "multiple",
+      "q": "En Egipto, la reina Nefertiti llevaba una corona que no se parecía a ninguna. ¿Cuál era?",
+      "oi": [
+        "sombrero:nefertiti",
+        "sombrero:faraon",
+        "sombrero:vikingo",
+        "sombrero:de-rey"
+      ],
+      "o": [
+        "La azul, alta y plana",
+        "La tela de rayas",
+        "El casco de hierro",
+        "La de oro con puntas"
+      ],
+      "a": 0,
+      "x": "Así sale en su busto, que tiene más de 3.300 años. La tela de rayas la llevaban los faraones."
+    },
+    {
+      "id": "personajes-3-103",
+      "d": 3,
+      "t": "multiple",
+      "q": "Ibn Battuta viajó casi 30 años. ¿De qué ciudad salió, según el punto verde?",
+      "img": "ruta:desde-tanger",
+      "alt": "Un mapa con un viaje desde el norte de África hasta China",
+      "o": [
+        "De El Cairo, en Egipto",
+        "De La Meca, en Arabia",
+        "De Tánger, en Marruecos",
+        "De Estambul, en Turquía"
+      ],
+      "a": 2,
+      "x": "Salió en 1325 para ir a La Meca y siguió hasta China. Luego dictó un libro con todo lo que vio."
+    },
+    {
+      "id": "personajes-3-104",
+      "d": 3,
+      "t": "multiple",
+      "q": "El rey Sejong creó en el siglo XV las letras de Corea. ¿Cuáles son?",
+      "oi": [
+        "letras-de:cunas",
+        "letras-de:runas",
+        "letras-de:coreanas",
+        "letras-de:puntitos"
+      ],
+      "o": [
+        "Las de cuñas en barro",
+        "Las de la piedra",
+        "Las de palitos y círculos",
+        "Las de puntos"
+      ],
+      "a": 2,
+      "x": "Las letras se juntan en bloques, y cada bloque es una sílaba. En Corea hay un día de fiesta para celebrarlas."
+    },
+    {
+      "id": "personajes-3-105",
+      "d": 3,
+      "t": "multiple",
+      "q": "Darwin recorrió todo esto en el «Beagle». En unas islas cerca de Ecuador vio pájaros y tortugas. ¿Cuáles?",
+      "img": "ruta:cinco-anos-en-barco",
+      "alt": "Un mapa con una vuelta al mundo en barco que sale de Inglaterra",
+      "o": [
+        "Las Galápagos",
+        "Las Canarias",
+        "Las Baleares",
+        "Las Maldivas"
+      ],
+      "a": 0,
+      "x": "El viaje duró casi cinco años. Vio que cada isla tenía animales un poco distintos."
+    },
+    {
+      "id": "personajes-3-106",
+      "d": 3,
+      "t": "multiple",
+      "q": "Isabel Zendal hizo este viaje en 1803 cuidando a 22 niños. ¿Qué llevaban a América y a Filipinas?",
+      "img": "ruta:de-coruna-a-manila",
+      "alt": "Un mapa con un viaje en barco de Galicia a América y a Filipinas",
+      "o": [
+        "Semillas de trigo y de maíz",
+        "Libros de cuentos",
+        "Oro para el rey",
+        "La vacuna de la viruela"
+      ],
+      "a": 3,
+      "x": "No había neveras: la vacuna viajaba pasando de un niño a otro. Salieron de A Coruña."
+    },
+    {
+      "id": "personajes-3-107",
+      "d": 3,
+      "t": "multiple",
+      "q": "Aníbal llegó a Italia por este camino, con elefantes. ¿De qué ciudad de hoy salió?",
+      "img": "ruta:con-elefantes",
+      "alt": "Un mapa con un camino desde el sureste de la península hasta Italia",
+      "o": [
+        "De Barcelona",
+        "De Cartagena",
+        "De Bilbao",
+        "De Sevilla"
+      ],
+      "a": 1,
+      "x": "La fundó su familia y se llamaba Cartago Nova. Cruzó los Pirineos y los Alpes, y llegó con muy pocos elefantes."
+    },
+    {
+      "id": "personajes-3-108",
+      "d": 3,
+      "t": "multiple",
+      "q": "El ingeniero George Ferris hizo la primera de estas en Estados Unidos, en 1893. ¿Con qué quería competir?",
+      "img": "dibujo:noria",
+      "alt": "Una noria de feria con cabinas de colores",
+      "o": [
+        "Con la Gran Muralla",
+        "Con la torre Eiffel",
+        "Con el Coliseo",
+        "Con el Big Ben"
+      ],
+      "a": 1,
+      "x": "Querían algo tan asombroso como la torre de París. En cada cabina cabían 60 personas."
+    },
+    {
+      "id": "personajes-3-109",
+      "d": 3,
+      "t": "multiple",
+      "q": "Benjamin Franklin dejaba que cualquiera copiara sus inventos, como este de cristal. ¿Por qué?",
+      "img": "invento:copas-que-cantan",
+      "alt": "Copas con agua y una mano que pasa un dedo por el borde",
+      "o": [
+        "No le funcionaba ninguno",
+        "Se lo prohibió el rey",
+        "Le daba vergüenza",
+        "Quería ayudar a los demás"
+      ],
+      "a": 3,
+      "x": "Decía que, si disfrutamos de los inventos de otros, nos toca compartir los nuestros."
+    },
+    {
+      "id": "personajes-3-110",
+      "d": 3,
+      "t": "multiple",
+      "q": "Santiago Ramón y Cajal miraba por el microscopio y dibujaba a mano. ¿Qué es esto?",
+      "img": "recuerdo:neurona",
+      "alt": "Un dibujo a tinta con muchas ramas finas y un hilo largo",
+      "o": [
+        "Una célula del cerebro",
+        "Un árbol en invierno",
+        "La raíz de una planta",
+        "Un río visto desde arriba"
+      ],
+      "a": 0,
+      "x": "Es una neurona. Sus dibujos eran tan buenos que los médicos los siguen usando hoy."
+    },
+    {
+      "id": "personajes-3-111",
+      "d": 3,
+      "t": "multiple",
+      "q": "Paco de Lucía conoció esta caja en 1977 y la llevó al flamenco. ¿En qué país la vio?",
+      "img": "recuerdo:cajon",
+      "alt": "Una caja de madera con un agujero y dos manos que la golpean",
+      "o": [
+        "En Japón",
+        "En Italia",
+        "En Perú",
+        "En Marruecos"
+      ],
+      "a": 2,
+      "x": "Le pareció que sonaba como los tacones de un bailaor. Hoy casi todos los grupos flamencos llevan cajón."
+    },
+    {
+      "id": "personajes-3-112",
+      "d": 3,
+      "t": "multiple",
+      "q": "El holandés M. C. Escher copió las paredes de un palacio y luego dibujó bichos que encajan. ¿Qué palacio?",
+      "img": "gato-pintado:encajados",
+      "alt": "Muchas figuras de gato iguales que encajan sin dejar huecos",
+      "o": [
+        "El Palacio Real de Madrid",
+        "El palacio de Versalles",
+        "La Alhambra de Granada",
+        "El palacio de Buckingham"
+      ],
+      "a": 2,
+      "x": "Los azulejos de la Alhambra encajan sin dejar huecos. Él hizo lo mismo con peces, pájaros y lagartos."
+    },
+    {
+      "id": "personajes-3-113",
+      "d": 3,
+      "t": "multiple",
+      "q": "Susan Kare hizo en los años 80 los dibujitos de un ordenador. ¿En qué los probaba antes?",
+      "img": "recuerdo:iconos",
+      "alt": "Un cuaderno con un reloj, un cubo y una cara hechos de cuadraditos negros",
+      "o": [
+        "En un cuaderno de cuadros",
+        "En una pizarra",
+        "En la arena de la playa",
+        "En los azulejos de su cocina"
+      ],
+      "a": 0,
+      "x": "Cada cuadrito era un punto de la pantalla. Solo tenía 32 a lo ancho y 32 a lo alto."
+    },
+    {
+      "id": "personajes-3-114",
+      "d": 3,
+      "t": "multiple",
+      "q": "La ensalada César lleva el nombre de un cocinero, Caesar Cardini. ¿Dónde la preparó en 1924?",
+      "img": "se-llama-asi:ensalada-cesar",
+      "alt": "Un cuenco con lechuga, queso y trocitos de pan frito",
+      "o": [
+        "En la antigua Roma",
+        "En China",
+        "En Egipto",
+        "En México"
+      ],
+      "a": 3,
+      "x": "Nada que ver con Julio César. Cardini era italiano y tenía un restaurante en Tijuana."
+    },
+    {
+      "id": "personajes-3-115",
+      "d": 3,
+      "t": "multiple",
+      "q": "Percy Shaw inventó estas piezas para las carreteras con niebla. ¿Qué hacen de noche?",
+      "img": "invento:ojos-de-carretera",
+      "alt": "Piezas que brillan en fila en una carretera oscura",
+      "o": [
+        "Avisan con un pitido",
+        "Devuelven la luz de los faros",
+        "Calientan el suelo para que no hiele",
+        "Hacen fotos a los coches"
+      ],
+      "a": 1,
+      "x": "En inglés se llaman «ojos de gato», porque brillan como ellos. Las patentó en 1934."
+    },
+    {
+      "id": "personajes-3-116",
+      "d": 3,
+      "t": "multiple",
+      "q": "El profesor Scott Fahlman propuso esto en 1982 para los mensajes. ¿Qué quería decir?",
+      "img": "recuerdo:carita-de-lado",
+      "alt": "Dos puntos, un guion y un paréntesis en una pantalla antigua",
+      "o": [
+        "Que había un error",
+        "Que era una broma",
+        "Que tenía prisa",
+        "Que era secreto"
+      ],
+      "a": 1,
+      "x": "Gira la cabeza a la izquierda: ¡es una cara que sonríe! Es la abuela de los emojis."
+    },
+    {
+      "id": "personajes-3-117",
+      "d": 3,
+      "t": "multiple",
+      "q": "Kathrine Switzer corrió el maratón de Boston de 1967 con este dorsal. ¿Qué pasó en la carrera?",
+      "img": "recuerdo:dorsal-261",
+      "alt": "Un dorsal de carrera, arrugado, con el número 261",
+      "o": [
+        "Se lo llevó el viento",
+        "Ganó la carrera",
+        "Se equivocó de camino",
+        "Quisieron quitárselo"
+      ],
+      "a": 3,
+      "x": "Un organizador no quería mujeres y fue a por ella. La defendieron y llegó a la meta."
+    },
+    {
+      "id": "personajes-3-118",
+      "d": 3,
+      "t": "multiple",
+      "q": "Gaudí colgaba del techo cuerdas con saquitos para pensar una iglesia. ¿De qué estaban llenos los saquitos?",
+      "img": "gran-idea:cadenas-colgando",
+      "alt": "Cadenas colgadas con saquitos y, al lado, una torre con la misma curva",
+      "o": [
+        "De plomo",
+        "De plumas",
+        "De algodón",
+        "De hojas secas"
+      ],
+      "a": 0,
+      "x": "Tenían que pesar mucho: hacían el papel de las piedras. Luego daba la vuelta a la foto de la maqueta."
+    },
+    {
+      "id": "personajes-3-119",
+      "d": 3,
+      "t": "multiple",
+      "q": "Jessica Watson tenía 16 años e hizo este viaje sola en su velero. ¿De qué país salió?",
+      "img": "ruta:sola-en-velero",
+      "alt": "Un mapa con una vuelta al mundo en velero por el sur",
+      "o": [
+        "De Inglaterra",
+        "De Brasil",
+        "De Australia",
+        "De la India"
+      ],
+      "a": 2,
+      "x": "Estuvo 210 días en el mar, entre 2009 y 2010. Su barco era rosa."
+    },
+    {
+      "id": "personajes-3-120",
+      "d": 3,
+      "t": "truefalse",
+      "q": "Emma Gatewood anduvo este camino entero, unos 3.300 kilómetros, cuando tenía 67 años.",
+      "img": "ruta:a-pie-por-los-montes",
+      "alt": "Un mapa con un camino largo por unas montañas de Norteamérica",
+      "a": true,
+      "x": "Fue en 1955. Llevaba zapatillas de lona y un saco cosido por ella, y lo repitió dos veces más."
+    },
+    {
+      "id": "personajes-3-121",
+      "d": 3,
+      "t": "multiple",
+      "q": "Martha Coston creó estas bengalas de colores hacia 1859. ¿Quién las usaba de noche?",
+      "img": "invento:bengalas",
+      "alt": "Dos barcos de noche y luces de colores en el cielo",
+      "o": [
+        "Los circos, para anunciarse",
+        "Los niños, en Navidad",
+        "Los barcos, para avisarse",
+        "Los panaderos"
+      ],
+      "a": 2,
+      "x": "Encontró una idea sin acabar en los cuadernos de su marido, que había muerto. Tardó años en conseguirlo."
+    },
+    {
+      "id": "personajes-3-122",
+      "d": 3,
+      "t": "multiple",
+      "q": "Una planta trepadora se llama así por el jefe del barco en que viajaba Jeanne Baret. ¿Quién era?",
+      "img": "se-llama-asi:buganvilla",
+      "alt": "Una planta con muchas flores moradas alrededor de una puerta",
+      "o": [
+        "Bougainville",
+        "Magallanes",
+        "Cristóbal Colón",
+        "James Cook"
+      ],
+      "a": 0,
+      "x": "Es la buganvilla. Jeanne, experta en plantas, iba vestida de hombre y dio la vuelta al mundo."
+    },
+    {
+      "id": "personajes-3-123",
+      "d": 3,
+      "t": "multiple",
+      "q": "Clara Rockmore fue la gran artista del theremin, que suena sin tocarlo. ¿Qué tocaba de niña?",
+      "img": "invento:theremin",
+      "alt": "Unas manos en el aire junto a una caja con dos antenas",
+      "o": [
+        "La batería",
+        "La gaita",
+        "El acordeón",
+        "El violín"
+      ],
+      "a": 3,
+      "x": "Con cuatro años ya estudiaba en el conservatorio de San Petersburgo, en Rusia."
+    },
+    {
+      "id": "personajes-3-124",
+      "d": 3,
+      "t": "multiple",
+      "q": "Amelia Earhart quería llegar a París sola en su avión, en 1932. ¿Dónde aterrizó?",
+      "img": "ruta:sola-en-avion",
+      "alt": "Un mapa con un vuelo de una isla de Canadá a otra de Europa",
+      "o": [
+        "En un castillo de Escocia",
+        "En un prado de Irlanda",
+        "En una playa de Francia",
+        "En un lago de Suiza"
+      ],
+      "a": 1,
+      "x": "El viento y el hielo la desviaron. Un granjero le preguntó si venía de lejos, y ella dijo: «De América»."
+    },
+    {
+      "id": "personajes-3-125",
+      "d": 3,
+      "t": "multiple",
+      "q": "Hace 200 años, Auguste Edouart hizo miles de retratos como este con papel negro. ¿Qué usaba para hacerlos?",
+      "img": "se-llama-asi:retrato-negro",
+      "alt": "Un retrato de perfil todo negro, en un marco ovalado",
+      "o": [
+        "Un sello de goma",
+        "Unas tijeras",
+        "Un carbón",
+        "Una cámara de fotos"
+      ],
+      "a": 1,
+      "x": "En solo tres años, en Edimburgo, hizo unos 5.000. ¡Con papel y buena vista!"
+    },
+    {
+      "id": "personajes-3-126",
+      "d": 3,
+      "t": "multiple",
+      "q": "La magnolia se llama así por el francés Pierre Magnol. ¿A qué se dedicaba?",
+      "img": "se-llama-asi:magnolia",
+      "alt": "Una flor grande, blanca y rosa, con una rama",
+      "o": [
+        "A hacer perfumes para la reina",
+        "A pintar paredes",
+        "A vender sombreros",
+        "A estudiar las plantas"
+      ],
+      "a": 3,
+      "x": "Fue botánico, hace más de 300 años. Agrupó las plantas por familias, como hacemos hoy."
+    },
+    {
+      "id": "personajes-3-127",
+      "d": 3,
+      "t": "multiple",
+      "q": "Hacia 1901, Hubert Booth iba por las casas con esta máquina. ¿Qué hacía con los tubos?",
+      "img": "invento:aspirador-de-caballos",
+      "alt": "Un carro con una máquina y un tubo largo que entra por la ventana",
+      "o": [
+        "Aspirar el polvo",
+        "Repartir agua",
+        "Apagar incendios",
+        "Dar calor en invierno"
+      ],
+      "a": 0,
+      "x": "El aspirador era tan grande que se quedaba en la calle y tiraba de él un caballo."
+    },
+    {
+      "id": "personajes-3-128",
+      "d": 3,
+      "t": "multiple",
+      "q": "Hundertwasser decía que las líneas rectas eran malas para las personas. ¿Qué casa es de su estilo?",
+      "oi": [
+        "casa-de-autor:sobre-columnas",
+        "casa-de-autor:de-cristal",
+        "casa-de-autor:ondulada",
+        "dibujo:casa"
+      ],
+      "o": [
+        "La blanca con columnas",
+        "La de cristal",
+        "La de colores y curvas",
+        "La del tejado rojo"
+      ],
+      "a": 2,
+      "x": "Este artista austriaco hacía suelos ondulados y ventanas distintas, y dejaba sitio para los árboles."
+    },
+    {
+      "id": "personajes-3-129",
+      "d": 3,
+      "t": "multiple",
+      "q": "Jonas Hanway fue de los primeros hombres que salían con esto por Londres, hacia 1750. ¿Qué pasaba?",
+      "img": "dibujo:paraguas",
+      "alt": "Un paraguas abierto",
+      "o": [
+        "Que le daban dinero",
+        "Que le hacían rey",
+        "Que se reían de él",
+        "Que nadie lo veía"
+      ],
+      "a": 2,
+      "x": "Entonces en Londres solo lo llevaban las mujeres. Los cocheros se enfadaban: con lluvia ganaban más."
+    },
+    {
+      "id": "personajes-3-130",
+      "d": 3,
+      "t": "multiple",
+      "q": "El perro dóberman se llama así por Louis Dobermann, un recaudador que quería que lo protegieran. ¿Cuál es?",
+      "oi": [
+        "perro-de:guardian",
+        "perro-de:galgo",
+        "perro-de:manchas",
+        "dibujo:caniche"
+      ],
+      "o": [
+        "El negro y marrón",
+        "El alto y delgado",
+        "El de manchas",
+        "El de pelo rizado"
+      ],
+      "a": 0,
+      "x": "Cobraba los impuestos de casa en casa y llevaba dinero encima. Vivía en Alemania, hacia 1890."
+    },
+    {
+      "id": "personajes-4-101",
+      "d": 4,
+      "t": "multiple",
+      "q": "George Smith aprendió solo a leer signos como estos, de hace miles de años. ¿En qué trabajaba?",
+      "img": "letras-de:cunas",
+      "alt": "Una tablilla de barro con marcas de cuña",
+      "o": [
+        "Grababa dibujos para billetes",
+        "Era panadero en Londres",
+        "Llevaba las cartas del rey",
+        "Era capitán de barco"
+      ],
+      "a": 0,
+      "x": "Iba al museo a la hora de comer. Así encontró una historia de Mesopotamia que nadie había leído en siglos."
+    },
+    {
+      "id": "personajes-4-102",
+      "d": 4,
+      "t": "multiple",
+      "q": "Un cocinero inventó el melocotón Melba para Nellie Melba. ¿Quién era ella?",
+      "img": "se-llama-asi:melba",
+      "alt": "Una copa con helado, medio melocotón y salsa roja",
+      "o": [
+        "La reina de Australia",
+        "Una cocinera",
+        "Una cantante de ópera",
+        "Una famosa nadadora"
+      ],
+      "a": 2,
+      "x": "Era australiana y cantaba en Londres. El cocinero, Auguste Escoffier, quiso hacerle un regalo."
+    },
+    {
+      "id": "personajes-4-103",
+      "d": 4,
+      "t": "multiple",
+      "q": "La reina Artemisia mandó acabar esta tumba para su marido, el rey Mausolo. ¿Qué palabra viene de ahí?",
+      "img": "gran-idea:tumba-gigante",
+      "alt": "Un edificio antiguo con columnas, tejado de escalones y un carro arriba",
+      "o": [
+        "Museo",
+        "Mazmorra",
+        "Mausoleo",
+        "Mosaico"
+      ],
+      "a": 2,
+      "x": "Estaba en la actual Turquía y era una de las siete maravillas. Hoy es cualquier tumba muy grande."
+    },
+    {
+      "id": "personajes-4-104",
+      "d": 4,
+      "t": "multiple",
+      "q": "Un pez lleva el nombre de Robert Guppy. ¿Qué hizo este señor, que vivía en la isla de Trinidad?",
+      "img": "se-llama-asi:guppy",
+      "alt": "Un pez pequeño con una cola enorme de colores",
+      "o": [
+        "Envió unos a un museo",
+        "Inventó las peceras",
+        "Escribió un cuento de peces",
+        "Pintó peces en un techo"
+      ],
+      "a": 0,
+      "x": "Los envió a Londres para que los estudiaran. Hoy el guppy es uno de los peces de acuario más comunes."
+    },
+    {
+      "id": "personajes-4-105",
+      "d": 4,
+      "t": "multiple",
+      "q": "Los perros Jack Russell se llaman así por el inglés John Russell. ¿A quién le compró la primera perra?",
+      "img": "se-llama-asi:perro-terrier",
+      "alt": "Un perro pequeño, blanco y marrón, junto a un agujero",
+      "o": [
+        "A la reina de Inglaterra",
+        "A un domador de circo",
+        "A un pastor de ovejas",
+        "Al lechero del pueblo"
+      ],
+      "a": 3,
+      "x": "La perra se llamaba Trump, y él era estudiante. «Jack» es como llaman en inglés a muchos John."
+    },
+    {
+      "id": "personajes-4-106",
+      "d": 4,
+      "t": "multiple",
+      "q": "Anna Atkins hizo en 1843 un libro con imágenes así, sin cámara. ¿Con qué las «dibujaba»?",
+      "img": "recuerdo:algas-azules",
+      "alt": "Una hoja azul con la forma blanca de un alga",
+      "o": [
+        "Con tinta de calamar",
+        "Con la luz del sol",
+        "Con un pincel mojado",
+        "Con humo"
+      ],
+      "a": 1,
+      "x": "Ponía el alga sobre un papel especial, al sol. Lo tapado quedaba blanco, y lo demás, azul."
+    },
+    {
+      "id": "personajes-4-107",
+      "d": 4,
+      "t": "multiple",
+      "q": "Al escocés William Playfair se le ocurrió publicar esto en 1801. ¿Qué fue lo que inventó?",
+      "img": "recuerdo:grafico-redondo",
+      "alt": "Un círculo partido en cuatro trozos de colores",
+      "o": [
+        "Una receta de tarta",
+        "Una forma de enseñar datos",
+        "La bandera de su ciudad",
+        "Una rueda para los carros"
+      ],
+      "a": 1,
+      "x": "Es un gráfico de tarta. También inventó los de barras y los de líneas."
+    },
+    {
+      "id": "personajes-4-108",
+      "d": 4,
+      "t": "multiple",
+      "q": "El almirante chino Zheng He hizo viajes como este hace 600 años. ¿Cuánta gente iba en su primera flota?",
+      "img": "ruta:flota-hasta-africa",
+      "alt": "Un mapa con un viaje en barco desde China hasta la costa este de África",
+      "o": [
+        "Unas 300 personas",
+        "Solo 40 personas",
+        "Más de un millón",
+        "Casi 28.000 personas"
+      ],
+      "a": 3,
+      "x": "Iban en 317 barcos. Colón, casi un siglo después, salió con tres."
+    },
+    {
+      "id": "personajes-4-109",
+      "d": 4,
+      "t": "multiple",
+      "q": "El español Cabeza de Vaca naufragó y anduvo por aquí ocho años. ¿De qué trabajó entre los indígenas?",
+      "img": "ruta:ocho-anos-andando",
+      "alt": "Un mapa con un camino de Florida a México",
+      "o": [
+        "De curandero",
+        "De cartero",
+        "De constructor",
+        "De relojero"
+      ],
+      "a": 0,
+      "x": "De toda aquella expedición solo se salvaron cuatro. Luego contó el viaje en un libro."
+    },
+    {
+      "id": "personajes-4-110",
+      "d": 4,
+      "t": "multiple",
+      "q": "Isabel Barreto dirigió este viaje en 1595. Salió de Perú. ¿Dónde acabó?",
+      "img": "ruta:almirante-del-pacifico",
+      "alt": "Un mapa con un viaje en barco que cruza todo el Pacífico",
+      "o": [
+        "En las Canarias",
+        "En Alaska",
+        "En Filipinas",
+        "En la India"
+      ],
+      "a": 2,
+      "x": "Su marido, el jefe, murió en el camino y ella tomó el mando. Llegaron a Manila casi sin agua ni comida."
+    },
+    {
+      "id": "personajes-4-111",
+      "d": 4,
+      "t": "multiple",
+      "q": "Hace más de 1.600 años, Egeria hizo este viaje y lo contó en una carta. ¿Adónde quería ir?",
+      "img": "ruta:peregrina-antigua",
+      "alt": "Un mapa con un camino desde Galicia hasta Oriente Próximo",
+      "o": [
+        "A París",
+        "A Londres",
+        "A Jerusalén",
+        "A Roma"
+      ],
+      "a": 2,
+      "x": "Se cree que salió de la antigua Galicia. Su carta es uno de los libros de viajes más antiguos que hay."
+    },
+    {
+      "id": "personajes-4-112",
+      "d": 4,
+      "t": "multiple",
+      "q": "En 1699, Maria Sibylla Merian cruzó el mar con su hija, a los 52 años. ¿Qué iba a estudiar allí?",
+      "img": "ruta:en-busca-de-mariposas",
+      "alt": "Un mapa con un viaje en barco de los Países Bajos a Sudamérica",
+      "o": [
+        "Los insectos de la selva",
+        "Las estrellas del cielo del sur",
+        "Los volcanes",
+        "Las ballenas"
+      ],
+      "a": 0,
+      "x": "Fue a Surinam. Dibujaba cada oruga con su planta y la mariposa en que se convertía."
+    },
+    {
+      "id": "personajes-4-113",
+      "d": 4,
+      "t": "multiple",
+      "q": "El zar Pedro el Grande daba esta ficha en Rusia, hace 300 años. ¿A quién?",
+      "img": "recuerdo:ficha-de-barba",
+      "alt": "Una moneda antigua con un bigote y una barba",
+      "o": [
+        "A los barberos de la ciudad",
+        "A los soldados más valientes",
+        "A quien se afeitaba todos los días",
+        "A quien pagaba por llevar barba"
+      ],
+      "a": 3,
+      "x": "Quería que los rusos se afeitaran, como en otros países de Europa. ¡Quien quería barba pagaba un impuesto!"
+    },
+    {
+      "id": "personajes-4-114",
+      "d": 4,
+      "t": "multiple",
+      "q": "Leeuwenhoek hacía microscopios como este y vio seres que nadie había visto. ¿Cuál era su oficio?",
+      "img": "invento:microscopio-de-mano",
+      "alt": "Una plaquita de metal con un agujerito y un tornillo, en una mano",
+      "o": [
+        "Era médico",
+        "Vendía telas",
+        "Era cocinero",
+        "Era marino"
+      ],
+      "a": 1,
+      "x": "Miraba los hilos con lentes para ver si la tela era buena. Luego miró agua, ¡y estaba llena de bichitos!"
+    },
+    {
+      "id": "personajes-4-115",
+      "d": 4,
+      "t": "multiple",
+      "q": "La clementina se llama así por el hermano Clément. ¿Dónde vivía y cuidaba los árboles?",
+      "img": "se-llama-asi:clementina",
+      "alt": "Una fruta naranja, entera, y otra pelada en gajos",
+      "o": [
+        "En un castillo de Escocia",
+        "En un orfanato de Argelia",
+        "En un barco",
+        "En un faro"
+      ],
+      "a": 1,
+      "x": "Clément Rodier encontró un mandarino distinto, con frutos dulces y casi sin pepitas."
+    },
+    {
+      "id": "personajes-4-116",
+      "d": 4,
+      "t": "multiple",
+      "q": "John Venn es famoso por estos dibujos para ordenar ideas. ¿Qué máquina construyó con su hijo?",
+      "img": "se-llama-asi:circulos",
+      "alt": "Dos círculos que se cruzan: un avión, una mariposa y un oso",
+      "o": [
+        "Una que hacía churros",
+        "Una que pintaba círculos",
+        "Una que pasaba páginas",
+        "Una que lanzaba pelotas"
+      ],
+      "a": 3,
+      "x": "Lanzaba pelotas de críquet con efecto. En 1909 eliminó a una estrella del equipo de Australia."
+    },
+    {
+      "id": "personajes-4-117",
+      "d": 4,
+      "t": "multiple",
+      "q": "Harry Beck dibujó así el metro de Londres en 1931. ¿A qué se parecían los dibujos de su trabajo?",
+      "img": "recuerdo:plano-de-metro",
+      "alt": "Un plano con líneas rectas de colores y círculos donde se cruzan",
+      "o": [
+        "A un esquema eléctrico",
+        "A un árbol de familia",
+        "A una telaraña",
+        "A una partitura de piano"
+      ],
+      "a": 0,
+      "x": "Dibujaba circuitos. Pensó que bajo tierra da igual la distancia: importa dónde cambias de tren."
+    },
+    {
+      "id": "personajes-4-118",
+      "d": 4,
+      "t": "multiple",
+      "q": "La inventora Beulah Louise Henry hizo una sombrilla con telas de quita y pon. ¿Para qué?",
+      "img": "gran-idea:paraguas-a-juego",
+      "alt": "Un mango de paraguas y tres telas distintas para ponerle",
+      "o": [
+        "Para que se la llevara el viento",
+        "Para que se secara antes",
+        "Para que fuera a juego con la ropa",
+        "Para prestarla a tres amigas"
+      ],
+      "a": 2,
+      "x": "Tuvo unas 49 patentes y la llamaban «Lady Edison», como al famoso inventor."
+    },
+    {
+      "id": "personajes-4-119",
+      "d": 4,
+      "t": "multiple",
+      "q": "La enfermera Marie Van Brittan Brown inventó esto en 1966. ¿Qué podía hacer sin abrir la puerta?",
+      "img": "gran-idea:puerta-con-mirillas",
+      "alt": "Una puerta con cuatro agujeritos, una cámara y una tele",
+      "o": [
+        "Recibir cartas",
+        "Regar las plantas",
+        "Ver quién llamaba",
+        "Ver películas"
+      ],
+      "a": 2,
+      "x": "Vivía en Nueva York y a veces estaba sola de noche. Es la abuela de los videoporteros."
+    },
+    {
+      "id": "personajes-4-120",
+      "d": 4,
+      "t": "multiple",
+      "q": "En 1941, Beatrice Shilling arregló muchos aviones con una arandela. ¿Qué les pasaba al bajar en picado?",
+      "img": "gran-idea:arandela-milagrosa",
+      "alt": "Un avión antiguo del revés y una pieza redonda de metal con un agujerito",
+      "o": [
+        "Se les paraba el motor",
+        "Se les caían las ruedas",
+        "Perdían el color",
+        "Se quedaban sin radio"
+      ],
+      "a": 0,
+      "x": "El motor se ahogaba con demasiada gasolina. Ella, que era ingeniera, también corría en moto."
+    },
+    {
+      "id": "personajes-4-121",
+      "d": 4,
+      "t": "multiple",
+      "q": "Alejandro Malaspina salió de Cádiz con dos barcos y recorrió todo esto. ¿Cuánto tardó en volver?",
+      "img": "ruta:de-cadiz-al-pacifico",
+      "alt": "Un mapa con un viaje en barco de España a América, Alaska y Oceanía",
+      "o": [
+        "Cinco meses",
+        "Treinta años",
+        "Dos semanas",
+        "Cinco años"
+      ],
+      "a": 3,
+      "x": "Iban pintores y expertos en plantas y estrellas. Dibujaron costas, animales y pueblos."
+    },
+    {
+      "id": "personajes-4-122",
+      "d": 4,
+      "t": "multiple",
+      "q": "Franz Sacher inventó esta tarta en Viena, en 1832. ¿Qué era él entonces?",
+      "img": "se-llama-asi:tarta-de-chocolate",
+      "alt": "Una tarta de chocolate con mermelada dentro y nata al lado",
+      "o": [
+        "El cocinero del emperador",
+        "Un aprendiz de 16 años",
+        "Un músico famoso",
+        "Un dentista"
+      ],
+      "a": 1,
+      "x": "El cocinero jefe estaba enfermo y le tocó a él. Lleva mermelada de albaricoque."
+    },
+    {
+      "id": "personajes-4-123",
+      "d": 4,
+      "t": "multiple",
+      "q": "Este plato se llama carpaccio por Vittore Carpaccio, que vivió 450 años antes. ¿Quién era?",
+      "img": "se-llama-asi:lonchas-rojas",
+      "alt": "Un plato con lonchas rojas muy finas, queso y hojas verdes",
+      "o": [
+        "Un carnicero muy famoso",
+        "Un pintor de Venecia",
+        "Un rey al que le gustaba la carne",
+        "Un marino"
+      ],
+      "a": 1,
+      "x": "Usaba mucho el rojo. Cuando crearon el plato, había en Venecia una exposición de sus cuadros."
+    },
+    {
+      "id": "personajes-4-124",
+      "d": 4,
+      "t": "multiple",
+      "q": "Se cuenta que esta pizza se llama Margarita por una reina de Italia. ¿Qué tres colores lleva?",
+      "img": "se-llama-asi:pizza-tres-colores",
+      "alt": "Una pizza con tomate, queso y hojas de albahaca",
+      "o": [
+        "Los de su vestido de boda",
+        "Los de un semáforo",
+        "Los de su equipo",
+        "Los de la bandera italiana"
+      ],
+      "a": 3,
+      "x": "Rojo, blanco y verde: tomate, mozzarella y albahaca. Dicen que fue en Nápoles, en 1889."
+    },
+    {
+      "id": "personajes-4-125",
+      "d": 4,
+      "t": "multiple",
+      "q": "Champollion descifró estos signos en 1822. Conocer otra lengua le ayudó mucho. ¿Cuál?",
+      "img": "letras-de:dibujitos",
+      "alt": "Signos egipcios: un ojo, un pájaro, una serpiente y una mano",
+      "o": [
+        "El copto, de Egipto",
+        "El chino",
+        "El ruso de Moscú",
+        "El azteca, de México"
+      ],
+      "a": 0,
+      "x": "El copto viene de la lengua de los faraones. Dicen que, al conseguirlo, corrió a contárselo a su hermano."
+    },
+    {
+      "id": "personajes-4-126",
+      "d": 4,
+      "t": "multiple",
+      "q": "Sequoyah creó estos signos para escribir su lengua, el cheroqui. ¿Qué representa cada uno?",
+      "img": "letras-de:cheroquis",
+      "alt": "Signos con curvas y rabitos, parecidos a letras",
+      "o": [
+        "Una frase entera",
+        "Un animal",
+        "Una sílaba",
+        "Un número"
+      ],
+      "a": 2,
+      "x": "Primero probó con un dibujo por palabra, pero eran miles. Con unos 85 signos le bastó."
+    },
+    {
+      "id": "personajes-4-127",
+      "d": 4,
+      "t": "multiple",
+      "q": "En una fiesta, Marco Antonio le puso a Julio César una corona de laurel con una cinta de rey. ¿Qué hizo?",
+      "img": "recuerdo:laurel",
+      "alt": "Una cabeza de piedra con una corona de hojas verdes",
+      "o": [
+        "Ponérsela para siempre",
+        "Regalársela a un niño",
+        "Quitársela y tirarla lejos",
+        "Esconderla en su casa"
+      ],
+      "a": 2,
+      "x": "En Roma no querían tener rey. Al ver que la rechazaba, mucha gente aplaudió."
+    },
+    {
+      "id": "personajes-4-128",
+      "d": 4,
+      "t": "multiple",
+      "q": "La fucsia se llama así en honor a Leonhart Fuchs, un sabio de las plantas. ¿Cuál es?",
+      "oi": [
+        "se-llama-asi:fucsia",
+        "dibujo:rosa",
+        "dibujo:girasol",
+        "dibujo:tulipan"
+      ],
+      "o": [
+        "La que cuelga",
+        "La de muchos pétalos",
+        "La amarilla grande",
+        "La de copa"
+      ],
+      "a": 0,
+      "x": "Fuchs era alemán y vivió hace 500 años. El color fucsia, a su vez, se llama así por la flor."
+    },
+    {
+      "id": "personajes-4-129",
+      "d": 4,
+      "t": "multiple",
+      "q": "Le Corbusier decía que una casa debía separarse del suelo. ¿Cuál le gustaría más?",
+      "oi": [
+        "casa-de-autor:ondulada",
+        "casa-de-autor:de-cristal",
+        "dibujo:cabana",
+        "casa-de-autor:sobre-columnas"
+      ],
+      "o": [
+        "La de colores",
+        "La de cristal",
+        "La cabaña",
+        "La blanca sobre columnas"
+      ],
+      "a": 3,
+      "x": "Así se podía pasar por debajo. Este arquitecto nació en Suiza y trabajó en Francia."
+    },
+    {
+      "id": "personajes-4-130",
+      "d": 4,
+      "t": "multiple",
+      "q": "Birutė Galdikas pasó décadas en la selva de Borneo. ¿A qué animal estudiaba?",
+      "oi": [
+        "dibujo:gorila",
+        "dibujo:orangutan",
+        "dibujo:leopardo",
+        "dibujo:elefante"
+      ],
+      "o": [
+        "Al gorila",
+        "Al orangután",
+        "Al leopardo",
+        "Al elefante"
+      ],
+      "a": 1,
+      "x": "Empezó en 1971. El mismo profesor animó a tres mujeres: Goodall, Fossey y ella."
+    }
+  ]
+}

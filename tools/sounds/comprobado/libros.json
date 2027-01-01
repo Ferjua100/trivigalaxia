@@ -1,0 +1,82 @@
+{
+ "voz-es:libros-soy-diccionario": {
+  "f": "5f510a127e85e85e85a0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo miles de palabras en orden alfabético, busca una y te digo qué significa.»"
+ },
+ "voz-es:libros-la-plaza": {
+  "f": "4f0ed10aaa01e1c5ef09.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La plaza tiene una torre, la torre tiene un balcón, el balcón tiene una dama, la dama una blanca flor.»"
+ },
+ "voz-es:libros-soy-ilustradora": {
+  "f": "1a67aeb9cf094e83056b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Yo no he escrito este cuento, he leído la historia y he dibujado a todos los personajes.»"
+ },
+ "voz-es:libros-moscas": {
+  "f": "78ea0db16deeb1452482.mp3",
+  "estado": "bien",
+  "nota": "se entiende «A un panel de rica miel 2000 moscas acudieron que por golosas murieron presas de patas en él.»"
+ },
+ "voz-en:libros-little-women": {
+  "f": "98d2da6f18a37e1666e0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Meg Jo Beth and Amy are four sisters. The book is called Little Women.»"
+ },
+ "grabacion:libros-tren": {
+  "f": "304d8556e0ae08e0fd4b.mp3",
+  "estado": "bien",
+  "nota": "se oye Steam whistle 0.76, Whistle 0.34, Hiss 0.23 | Train 0.99, Railroad car, train wagon 0.97, Rail transport 0.96"
+ },
+ "grabacion:libros-tres-novelas": {
+  "f": "2aec7656594cf280ab1e.mp3",
+  "estado": "bien",
+  "nota": "se oye Oink 0.95, Animal 0.28, Pig 0.21 | Whale vocalization 0.70, Sound effect 0.53, Animal 0.30 | Cat 0.96, Meow 0.94, Animal 0.94"
+ },
+ "voz-es:libros-pirata": {
+  "f": "412b9cea5de1e78fc3e3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Con 10 cañones por banda, bien tompopa, a toda vela no corta el mar, sino vuela un velero vergantín.»"
+ },
+ "voz-fr:libros-verne-titulo": {
+  "f": "0f5bc338585b898b74ec.mp3",
+  "estado": "bien",
+  "nota": "se entiende «20 000 lieux sous les mers»"
+ },
+ "voz-es:libros-que-es-poesia": {
+  "f": "f4ea97f7b7b04256b6cd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «¿Qué es poesía? Dices mientras clavas en mi pupila tu pupila azul ¿Qué es poesía? ¿Y tú me lo preguntas? Poesía eres tú»"
+ },
+ "voz-es:libros-ala-aleve": {
+  "f": "7ee24d51820c79eadfa6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Bajo el ala al leve del leve abanico.»"
+ },
+ "voz-en:libros-to-be": {
+  "f": "805ed3e8156c9a18a273.mp3",
+  "estado": "bien",
+  "nota": "se entiende «to be or not to be, that is the question.»"
+ },
+ "ritmo:libros-silabas": {
+  "f": "fe794630fc882cde4f78.mp3",
+  "estado": "bien",
+  "nota": "17 golpes, a su tiempo"
+ },
+ "voz-it:libros-legno": {
+  "f": "4582e1ae7e2a8651c6bb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «C'era una volta un pezzo di legno.»"
+ },
+ "voz-en:libros-jabberwocky": {
+  "f": "0c04877a78dc076fcaec.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tosbrillig and the slithy toves did gyre and gimbal in the wave.»"
+ },
+ "voz-es:libros-hombre-sincero": {
+  "f": "60af2ac767636ffb2463.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Yo soy un hombre sincero de donde crece la palma y antes de morirme quiero echar mis versos del alma.»"
+ }
+}

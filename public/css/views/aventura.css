@@ -70,7 +70,7 @@
 .av-node.is-locked .av-node__art { opacity: .82; }
 .av-node.is-locked:hover .av-node__art { opacity: 1; }
 .av-node__label { position: absolute; left: 50%; top: 84%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .2rem; width: max-content; max-width: calc(var(--node) * 1.22); }
-.av-node__name { max-width: 100%; padding: .1rem .55rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .62); font: 600 var(--fs-md)/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 rgba(3, 5, 25, .5); }
+.av-node__name { max-width: 100%; padding: .1rem .55rem; border-radius: .85rem; background: rgba(3, 5, 25, .62); font: 600 var(--fs-md)/1.25 var(--font-display); text-align: center; text-wrap: balance; text-shadow: 0 1px 0 rgba(3, 5, 25, .5); }
 .av-node.is-locked .av-node__name { color: var(--text-dim); }
 /* apagado por el profe: en gris, con su etiqueta */
 .av-node.is-off .av-node__art { filter: grayscale(1) brightness(.8); opacity: .7; }
@@ -130,7 +130,7 @@ button.av-dest__planet:focus-visible { outline: none; box-shadow: var(--focus-ri
 .av-dest__planet > svg { width: 118%; height: 118%; flex: none; }
 .av-dest__text { min-width: 0; display: flex; flex-direction: column; gap: .05rem; margin-right: .4rem; }
 .av-dest__label { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
-.av-dest__name { font: 600 var(--fs-xl)/1.1 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-dest__name { font: 600 var(--fs-xl)/1.1 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .av-dest__sub { font: 700 var(--fs-sm)/1.25 var(--font-body); color: var(--text-dim); }
 .av-dest__go { flex: none; }
 

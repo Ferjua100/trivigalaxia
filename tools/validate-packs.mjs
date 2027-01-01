@@ -36,7 +36,7 @@ const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json
 export const EXTRA_TEXT = { firstNumber: 601 };
 export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
 // Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso); en los de `goalIn`, lo mismo en las cuatro. Ids desde el 101.
-export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, goalIn: { laboratorio: 30, monumentos: 30, superheroes: 30, magia: 30, cine: 30, videojuegos: 30 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
+export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, goalIn: { laboratorio: 30, monumentos: 30, superheroes: 30, magia: 30, cine: 30, videojuegos: 30, musica: 25, personajes: 30, futbol: 30, libros: 30 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
 // Formatos nuevos por planeta y dificultad: 10 de unir y 10 entre ordenar y escribir (aviso si faltan; error si faltan más de 2). Ids desde el 201.
 export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
 // Con sonido: no hay mínimo por planeta (docs/SONIDO.md §1). Ids desde el 301.

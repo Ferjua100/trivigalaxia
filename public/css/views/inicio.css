@@ -92,7 +92,7 @@
 .inicio-dest:hover { transform: translateY(-3px); background: rgba(3, 5, 25, .82); }
 .inicio-dest:active { transform: translateY(1px) scale(.98); }
 .inicio-dest__label { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
-.inicio-dest__name { font: 600 var(--fs-lg)/1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-dest__name { font: 600 var(--fs-lg)/1.15 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .inicio-dest__info { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .1rem .25rem; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); white-space: nowrap; }
 .inicio-dest__stars { display: inline-flex; align-items: center; gap: .15rem; margin-left: .45rem; color: var(--star, var(--accent)); }
 .high-contrast .inicio-dest { background: var(--surface-solid); }

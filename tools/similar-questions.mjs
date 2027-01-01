@@ -47,6 +47,10 @@ export const REJECTED = [
   ['cine-2-046', 'cine-1-052'], ['cine-4-070', 'cine-2-116'], ['cine-2-106', 'cine-1-114'], ['cine-3-212', 'cine-2-211'], ['cine-3-215', 'cine-1-086'], ['cine-2-304', 'cine-1-097'], ['cine-1-301', 'cine-1-040'], ['cine-2-217', 'cine-1-052'], ['cine-4-216', 'cine-1-019'], ['cine-1-044', 'cine-1-045'], ['cine-3-030', 'cine-1-045'], ['cine-4-027', 'cine-1-045'],
   ['geometria-4-127', 'geometria-2-236'], ['logica-4-127', 'logica-1-127'], ['geometria-3-654', 'geometria-1-648'], ['geometria-3-656', 'geometria-3-214'], ['logica-1-113', 'logica-1-204'],
   ['videojuegos-2-009', 'videojuegos-1-011'], ['videojuegos-2-055', 'videojuegos-1-055'], ['videojuegos-2-058', 'videojuegos-1-059'], ['videojuegos-3-088', 'videojuegos-1-085'], ['videojuegos-4-091', 'videojuegos-1-079'], ['videojuegos-3-212', 'videojuegos-1-098'], ['videojuegos-1-103', 'videojuegos-1-215'],
+  // Los cuatro últimos: se parecen en las palabras, pero practican otra cosa.
+  ['futbol-1-038', 'futbol-1-128'], ['futbol-3-048', 'futbol-3-062'], ['futbol-3-063', 'futbol-2-068'], ['futbol-3-070', 'futbol-2-005'], ['futbol-4-058', 'futbol-4-207'], ['futbol-4-220', 'futbol-2-210'],
+  ['futbol-2-210', 'futbol-2-215'], ['futbol-4-130', 'futbol-1-114'], ['futbol-1-002', 'futbol-1-203'], ['libros-3-109', 'libros-1-122'], ['libros-4-120', 'libros-2-112'], ['libros-4-120', 'libros-2-122'],
+  ['libros-2-112', 'libros-2-122'], ['libros-2-076', 'libros-2-084'], ['libros-4-023', 'libros-1-033'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre

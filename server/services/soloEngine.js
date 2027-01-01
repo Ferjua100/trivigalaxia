@@ -179,20 +179,20 @@ export function createSoloEngine(ctx) {
   /**
    * ¿Toca ya una de formato nuevo, o con sonido? Ni dos seguidas ni más de 3 (o 2) de cada 10. Con paquetes de profe manda lo que haya.
    * Solo con planetas de mapas, una de cada dos es de tocar, y solo con Tictac y Hucha, 4 de cada 10 son de hacer (`own`): no gastan el sitio de las
-   * otras (docs/MAPAS.md §7 y docs/HACER.md §6).
+   * otras (docs/MAPAS.md §7 y docs/HACER.md §6). Solo con Planeta Compás y con el sonido encendido, 4 de cada 10 son de escuchar (docs/SONIDO.md §3).
    * @returns {{ formats: number, cards?: boolean, own?: 0|1, sounds: boolean }} solo lo que la partida admite
    */
   function roomFor(state) {
     const allowed = { formats: savedFormats(state.formats), sounds: Boolean(state.sounds) };
     if (onlyProviderPacks(state)) return allowed;
     const recent = state.answers.slice(1 - MIX_WINDOW);
-    const rule = questions.mixOf(state.packIds, allowed.formats);
+    const rule = questions.mixOf(state.packIds, allowed.formats, allowed.sounds);
     if (rule.own) {
-      const free = !isSpecial(recent.at(-1)) || rule.own(recent.at(-1));
+      const free = !isSpecial(recent.at(-1)) || (!rule.listening && rule.own(recent.at(-1))), own = rule.wants(state.answers, state.total) ? 1 : 0;
       return {
-        formats: allowed.formats, own: rule.wants(state.answers.map((entry) => entry.t), state.total) ? 1 : 0,
+        formats: allowed.formats, own,
         cards: free && recent.filter((entry) => isNewFormat(entry.t) && !rule.own(entry)).length < rule.cap(MIX_WINDOW),
-        sounds: allowed.sounds && free && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
+        sounds: rule.listening ? own === 1 : allowed.sounds && free && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
       };
     }
     if (isSpecial(recent.at(-1))) return { formats: 0, sounds: false };

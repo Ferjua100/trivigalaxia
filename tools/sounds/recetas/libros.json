@@ -1,0 +1,18 @@
+{
+"voz-es:libros-soy-diccionario": {"tipo": "voz", "voz": "dora", "texto": "Tengo miles de palabras en orden alfabético. Busca una y te digo qué significa."},
+"voz-es:libros-la-plaza": {"tipo": "voz", "voz": "dora", "texto": "La plaza tiene una torre, la torre tiene un balcón, el balcón tiene una dama, la dama una blanca flor."},
+"voz-es:libros-soy-ilustradora": {"tipo": "voz", "voz": "dora", "texto": "Yo no he escrito este cuento. He leído la historia y he dibujado a todos los personajes."},
+"voz-es:libros-moscas": {"tipo": "voz", "voz": "alex", "texto": "A un panal de rica miel dos mil moscas acudieron, que por golosas murieron, presas de patas en él."},
+"voz-en:libros-little-women": {"tipo": "voz", "voz": "emma", "texto": "Meg, Jo, Beth and Amy are four sisters. The book is called Little Women."},
+"grabacion:libros-tren": {"tipo": "grabacion", "origen": ["tren-vapor", "tren"], "pausa": 0.2},
+"grabacion:libros-tres-novelas": {"tipo": "grabacion", "origen": ["cerdo", "ballena", "gato"], "pausa": 0.6},
+"voz-es:libros-pirata": {"tipo": "voz", "voz": "alex", "texto": "Con diez cañones por banda, viento en popa, a toda vela, no corta el mar, sino vuela un velero bergantín.", "velocidad": 0.8},
+"voz-fr:libros-verne-titulo": {"tipo": "voz", "voz": "siwis", "texto": "Vingt mille lieues sous les mers.", "velocidad": 0.75},
+"voz-es:libros-que-es-poesia": {"tipo": "voz", "voz": "alex", "texto": "¿Qué es poesía?, dices mientras clavas en mi pupila tu pupila azul. ¿Qué es poesía? ¿Y tú me lo preguntas? Poesía eres tú."},
+"voz-es:libros-ala-aleve": {"tipo": "voz", "voz": "dora", "texto": "Bajo el ala aleve del leve abanico.", "velocidad": 0.8},
+"voz-en:libros-to-be": {"tipo": "voz", "voz": "george", "texto": "To be, or not to be: that is the question."},
+"ritmo:libros-silabas": {"tipo": "ritmo", "con": "caja-china", "patron": "xxxxx...xxxxxxx...xxxxx", "paso": 0.37},
+"voz-it:libros-legno": {"tipo": "voz", "voz": "sara", "texto": "C’era una volta un pezzo di legno."},
+"voz-en:libros-jabberwocky": {"tipo": "voz", "voz": "emma", "texto": "Twas brillig, and the slithy toves did gyre and gimble in the wabe."},
+"voz-es:libros-hombre-sincero": {"tipo": "voz", "voz": "alex", "texto": "Yo soy un hombre sincero de donde crece la palma, y antes de morirme quiero echar mis versos del alma."}
+}

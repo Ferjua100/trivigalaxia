@@ -160,7 +160,7 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 30 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100 (y las de más, desde el 601), sin errores', () => {
+test('contenido oficial: 34 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100 (y las de más, desde el 601), sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);
@@ -168,7 +168,7 @@ test('contenido oficial: 30 planetas de texto × 400 preguntas de texto, 100 por
   // Los planetas de solo imágenes (Banderas) no tienen archivo en content/packs.
   const imageOnly = new Set(manifest.packs.filter((p) => p.imageOnly).map((p) => p.id));
   const textPacks = packs.filter((pack) => !imageOnly.has(pack.id));
-  assert.equal(textPacks.length, 30);
+  assert.equal(textPacks.length, 34);
   let total = 0, extra = 0;
   for (const pack of textPacks) {
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
@@ -187,7 +187,7 @@ test('contenido oficial: 30 planetas de texto × 400 preguntas de texto, 100 por
     assert.deepEqual(raw.questions.map((q) => q.d), [...raw.questions.map((q) => q.d)].sort((a, b) => a - b), pack.id);
     total += pack.questions.filter(isText).length;
   }
-  assert.equal(total - extra, 12000);
+  assert.equal(total - extra, 13600);
   assert.ok(extra >= 190, `las de más ya publicadas no se quitan: hay ${extra}`);
 });
 
@@ -205,7 +205,7 @@ test('contenido oficial: las preguntas publicadas antes de Experto conservan su 
       checked++;
     }
   }
-  assert.equal(checked, 2700);
+  assert.equal(checked, 3060);
   // Algunas, tal cual estaban publicadas.
   assert.equal(byId.get('mates-1-001').q, '¿Cuánto es 3 + 4?');
   assert.equal(byId.get('mates-2-001').q, '¿Cuánto es 7 × 8?');

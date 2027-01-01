@@ -46,7 +46,7 @@
 .rp-pack__art { flex: none; width: 3.5rem; height: 3.5rem; display: grid; place-items: center; }
 .rp-pack__art > svg { width: 100%; height: 100%; }
 .rp-pack__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rp-pack__name { font: 600 var(--fs-lg)/1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-pack__name { font: 600 var(--fs-lg)/1.15 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .rp-pack__sub { font: 700 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-pack__count { flex: none; display: flex; flex-direction: column; align-items: center; font: 800 var(--fs-2xs)/1.1 var(--font-body); color: var(--text-dim); }
 .rp-pack__count b { font: 700 var(--fs-xl)/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }

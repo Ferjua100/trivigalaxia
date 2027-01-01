@@ -57,6 +57,7 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string} style
  * @property {{ type: string, price?: number, value?: number|string }} unlock
  * @property {boolean} maps         planeta de mapas (docs/MAPAS.md §7): en una partida solo suya, la mitad son de tocar
+ * @property {boolean} listening    planeta de escuchar, `"sounds": true` en el manifiesto (docs/SONIDO.md §3): en una partida solo suya y con sonido, 4 de cada 10 son de escuchar
  * @property {Question[]} questions
  * @property {Record<1|2|3|4, Question[]>} byDifficulty
  * @property {Record<1|2|3|4, number>} questionCounts
@@ -171,7 +172,7 @@ export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
     if (problem) { skip(id, `manifiesto: ${problem}`); continue; }
     if (seen.has(id)) { skip(id, 'id repetido en el manifiesto'); continue; }
     seen.add(id);
-    const imageOnly = entry.imageOnly === true, maps = entry.maps === true, hands = entry.hands === true;
+    const imageOnly = entry.imageOnly === true, maps = entry.maps === true, hands = entry.hands === true, listening = entry.sounds === true;
     const kind = { id, imageOnly, maps };
     let text = [];
     try {
@@ -200,6 +201,7 @@ export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
       unlock: { ...entry.unlock },
       maps,
       hands,
+      listening,
       questions,
       byDifficulty,
       questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])),

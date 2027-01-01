@@ -76,6 +76,10 @@ const SUBJECTS = {
   magia: 'Hacer sombras de animales con las manos delante de una lámpara, y que los demás adivinen cuál es.',
   cine: 'Hacer una película corta con el móvil y un muñeco: una foto, lo movéis un poquito y otra foto.',
   videojuegos: 'Inventar un juego con papel y lápiz: un camino, tres trampas y una meta. Luego lo juega otra persona.',
+  musica: 'Hacer una orquesta de cocina: una cazuela, dos cucharas y un bote con arroz. Uno dirige y los demás tocan cuando él diga.',
+  personajes: 'Jugar a «¿Quién soy?»: uno piensa en alguien famoso y los demás preguntan, y solo vale contestar sí o no.',
+  futbol: 'Inventar un equipo: un nombre, dos colores para la camiseta y una mascota. ¡Dibujadlo!',
+  libros: 'Coger un cuento que os guste, tapar la última página e inventar otro final.',
   records: 'Medir juntos algo de casa: qué es lo más largo, lo más alto y lo que más pesa.',
 };
 const ALWAYS = ['Leer juntos la pregunta entera antes de mirar las respuestas.', 'Diez minutos, dos veces por semana, valen más que una hora el domingo.'];

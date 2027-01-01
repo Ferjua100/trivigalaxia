@@ -449,7 +449,7 @@ Al final van las de poner el reloj y pagar (`hands-questions/<id>.json`, ids des
 está en el manifiesto no se lee. **Todo lo que se sabe de ellas está en `shared/hands.js`**, igual para el servidor y las pantallas: `images.cards(q)` pone `hands` en todas las vistas,
 `questions.checkAnswer` corrige con `isHandsRight` (al pagar valen muchas combinaciones: no se compara nunca con `key.correct`, que es un ejemplo) y los repartos los hace `handsTally`.
 `"hands": true` en el manifiesto (`relojes`, `dinero`) es un planeta de contestar haciendo: en una partida solo de esos, 4 de cada 10 son de hacer. Cómo se mezclan los formatos en una
-partida lo dice siempre `questions.mixOf(packIds, formats)`: la regla de siempre, la de los mapas o la de contestar haciendo (docs/HACER.md §6).
+partida lo dice siempre `questions.mixOf(packIds, formats, sounds)`: la regla de siempre, la de los mapas, la de contestar haciendo (docs/HACER.md §6) o, con `"sounds": true` (`musica`), la de escuchar (docs/SONIDO.md §3).
 
 ### `maps` — mapas de las preguntas de tocar
 

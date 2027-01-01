@@ -25,5 +25,10 @@ export const leadFor = (ms) => (ms > 0 ? ms + LEAD_EXTRA_MS : 0);
 /** Cuántas preguntas con sonido caben, como mucho, en una partida de `count`: 2 de cada 10. */
 export const soundCap = (count) => Math.max(1, Math.floor(count * 0.2));
 
+/** En una partida SOLO de planetas de escuchar (Planeta Compás) y con el sonido encendido, 4 de cada 10 son de escuchar. */
+export const soundShare = (count) => Math.round(count * 0.4);
+/** Ahí, cuántas pueden ser de unir, ordenar o escribir: 1 de cada 10, y siempre queda la mitad de las de siempre, para que no vayan dos especiales seguidas. */
+export const soundCardCap = (count) => Math.max(0, Math.min(Math.max(1, Math.floor(count * 0.1)), count - soundShare(count) - Math.ceil(count / 2)));
+
 /** Enunciado para informes y listas: con lo que se oye detrás, si lleva sonido. */
 export const textWithSound = ({ q, say }) => (say ? `${q} (se oye: «${say}»)` : q);

@@ -1,0 +1,74 @@
+// Planeta Compás: ritmos, pentagramas, signos, formas y otras maneras de escribir la música. Los glifos son los de `musica:` y `nota:`.
+import { C, L, LATON, LETRAS, MADERA, OSCURA, P, PAPEL, anchoG, barra, chapa, circ, elip, fallo, flecha, glifo, lamina, letras, lineas, linea, mover, nota, p, papel, pon, rect, repite, sueltos, teclado } from './_musica.mjs';
+
+// ---------- compas: ritmos en una sola línea ----------
+const FIGURAS = { negra: ['negra', 1], blanca: ['blanca', 1.25], redonda: ['redonda', 1.5], corcheas: ['dos corcheas', 1.35], corchea: ['corchea', 1], 'negra-puntillo': ['negra con puntillo', 1.15], silencio: ['silencio de negra', 1], hueco: ['hueco', 1.1], barra: ['línea divisoria', 0.35] };
+const B = 150, CAB = 42, PASO = 92, PLICA = 96;
+function figura(k, x, w) {
+  const c = x + w / 2, a = anchoG('negra', CAB), cabeza = (cx, t = 'negra') => glifo(t, cx - anchoG(t, CAB) / 2, B, CAB), plica = (cx) => linea(cx + a / 2 - 3, B - 4, cx + a / 2 - 3, B - PLICA, 7);
+  if (k === 'negra') return [plica(c), cabeza(c)];
+  if (k === 'negra-puntillo') return [plica(c - 8), cabeza(c - 8), circ(c + 32, B - 6, 7, { fill: C.tinta })];
+  if (k === 'blanca') return [plica(c), cabeza(c, 'blanca')];
+  if (k === 'redonda') return cabeza(c, 'redonda');
+  if (k === 'corchea') return [plica(c - 8), cabeza(c - 8), glifo('gancho', c - 8 + a / 2 - 6, B - PLICA, CAB)];
+  if (k === 'corcheas') return [[-30, 30].map((d) => [plica(c + d - 6), cabeza(c + d - 6)]), P(`M${c - 39 + a / 2} ${B - PLICA - 4}h66v19h-66Z`, { fill: C.tinta })];
+  if (k === 'silencio') return glifo('snegra', c - anchoG('snegra', CAB) / 2, B - 42, CAB);
+  if (k === 'barra') return linea(c, B + 32, c, 32, 7);
+  return [rect(c - 36, 42, 72, 126, { ...p('#FFE4EE', 5, C.senal), strokeDasharray: '12 11' }, 10), L(`M${c - 13} 92q1-18 15-18q15 1 14 15q-1 9-10 14q-5 4-5 13`, C.senal, 8), circ(c + 1, 133, 5.5, { fill: C.senal })];
+}
+const compas = {
+  id: 'compas', help: `Un ritmo escrito en una línea. \`compas:<figura>+<figura>…\` (de 2 a 9): ${Object.keys(FIGURAS).join(', ')}.`,
+  list: () => ['negra+negra+corcheas+negra', 'negra+corcheas+negra+negra', 'negra+negra+negra+negra'], names: (k) => `Un ritmo: ${String(k).split('+').map((t) => FIGURAS[t]?.[0]).join(', ')}`,
+  render(k) {
+    const ks = String(k).split('+'); if (ks.length < 2 || ks.length > 9 || ks.some((t) => !Object.hasOwn(FIGURAS, t))) fallo('compas', k, `de 2 a 9 figuras: ${Object.keys(FIGURAS).join(', ')}`);
+    let x = 32; const trozos = ks.map((t) => { const w = FIGURAS[t][1] * PASO, r = figura(t, x, w); x += w; return r; });
+    return lamina(x + 32, 216, [rect(5, 5, x + 22, 206, p(PAPEL, 5), 12), linea(20, B, x + 12, B, 3, C.gris), trozos]);
+  },
+};
+
+// ---------- camino: por dónde va la melodía ----------
+const CAMINOS = { sube: ['Una línea que sube', [[0, 190], [1, 40]]], baja: ['Una línea que baja', [[0, 40], [1, 190]]], igual: ['Una línea llana', [[0, 115], [1, 115]]], 'sube-baja': ['Una línea que sube y luego baja', [[0, 190], [0.5, 40], [1, 190]]], 'baja-sube': ['Una línea que baja y luego sube', [[0, 40], [0.5, 190], [1, 40]]], salto: ['Una línea de puntos que va casi llana, da un salto muy grande hacia arriba y sigue', [[0, 186], [0.46, 172], [0.56, 50], [1, 42]]] };
+const camino = {
+  id: 'camino', help: `Por dónde va la melodía: arriba, notas agudas; abajo, graves. ${Object.entries(CAMINOS).map(([k, v]) => `\`camino:${k}\` (${v[0].toLowerCase()})`).join('; ')}.`,
+  list: () => Object.keys(CAMINOS), names: (k) => CAMINOS[k]?.[0] ?? k,
+  render(k) {
+    if (!Object.hasOwn(CAMINOS, k)) fallo('camino', k, `solo hay ${Object.keys(CAMINOS).join(', ')}`);
+    const pts = CAMINOS[k][1], en = (t) => { const i = Math.max(1, pts.findIndex(([a]) => a >= t)), [a, b] = [pts[i - 1], pts[i]]; return b[1] * ((t - a[0]) / (b[0] - a[0])) + a[1] * (1 - (t - a[0]) / (b[0] - a[0])); };
+    const bolas = Array.from({ length: 9 }, (_, i) => [44 + i * 39, en(i / 8)]);
+    return lamina(400, 230, [rect(5, 5, 390, 220, p('#E7E1FF'), 14), L(`M${bolas.map((b) => b.map((v) => v.toFixed(0)).join(' ')).join('L')}`, C.morado, 7), bolas.map(([x, y]) => circ(x, y, 14, p(LATON, 5)))]);
+  },
+};
+
+// ---------- Signos y partituras ----------
+const sol = (x, y, e) => glifo('sol', x, y - e, e);
+const pico = (x1, x2, y, abre) => L(abre ? `M${x2} ${y - 46}L${x1} ${y}L${x2} ${y + 46}` : `M${x1} ${y - 46}L${x2} ${y}L${x1} ${y + 46}`, C.tinta, 11);
+const cuadritos = (filas, w, h = 46, fondo = PAPEL) => [w, 24 + filas.length * (h + 12), [rect(5, 5, w - 10, 14 + filas.length * (h + 12), p(fondo, 5), 12), filas.map((f, j) => f.map(([x, ancho, c]) => rect(18 + x, 18 + j * (h + 12), ancho, h, p(c, 5), 8)))]];
+const claveDo = (x, y, e) => [rect(x, y - 4 * e, 9, 4 * e, { fill: C.tinta }), rect(x + 14, y - 4 * e, 4, 4 * e, { fill: C.tinta }), [1, -1].map((s) => { const m = y - 2 * e; return P(`M${x + 20} ${m}L${x + 30} ${m - s * e * 0.55}Q${x + 38} ${m - s * e * 0.25} ${x + 48} ${m - s * e * 0.25}Q${x + 72} ${m - s * e * 0.3} ${x + 72} ${m - s * e * 1.15}Q${x + 70} ${m - s * e * 2.05} ${x + 42} ${m - s * e * 2}Q${x + 24} ${m - s * e * 1.95} ${x + 26} ${m - s * e * 1.5}Q${x + 30} ${m - s * e * 1.2} ${x + 38} ${m - s * e * 1.45}Q${x + 38} ${m - s * e * 1.85} ${x + 48} ${m - s * e * 1.75}Q${x + 56} ${m - s * e * 1.6} ${x + 55} ${m - s * e * 1.1}Q${x + 54} ${m - s * e * 0.5} ${x + 44} ${m - s * e * 0.5}Q${x + 36} ${m - s * e * 0.55} ${x + 30} ${m - s * e * 0.2}Z`, { fill: C.tinta }); })];
+const numeros = (x, y, t) => t.map((d, i) => pon(L(d === 3 ? 'M-11-16Q0-26 9-16Q12-4-3-2Q14 0 11 13Q2 26-12 15' : 'M6 20V-20L-14 8H14', C.tinta, 9), x, y + i * 46, 1));
+const PARTITURA = {
+  crescendo: ['Un pico tumbado que se va abriendo', () => papel(300, 170, pico(34, 266, 85, true))], diminuendo: ['Un pico tumbado que se va cerrando', () => papel(300, 170, pico(34, 266, 85, false))],
+  repeticion: ['Dos puntos y una barra gorda al final del pentagrama', () => papel(300, 170, [lineas(18, 250, 133, 24), repite(244, 133, 24)])], calderon: ['Medio círculo con un punto dentro', () => papel(300, 170, [L('M78 128Q78 42 150 42T222 128', C.tinta, 14), circ(150, 112, 14, { fill: C.tinta })])],
+  hoja: ['Una hoja de partitura con varios pentagramas y cuatro letras', () => papel(360, 420, [[0, 1, 2].map((f) => { const y = 120 + f * 124; return [lineas(28, 332, y, 14), sol(34, y, 14), [[90, 2], [132, 4], [174, 5], [216, 3], [258, 1]].map(([x, g], i) => nota(x, y, 14, (g + f * 2 + i) % 7, i % 3 === 2 ? 'blanca' : 'negra')), barra(200 - f * 20 + 35, y, 14, 3)]; }), letras([[40, 46], [322, 46], [180, 216], [322, 390]], 21)])],
+  'cuatro-lineas': ['Un pentagrama con notas', () => papel(420, 200, [lineas(20, 400, 136, 26, 4), [[70, 1], [140, 3], [210, 5], [280, 2], [350, 4]].map(([x, g]) => nota(x, 136, 26, g))])],
+  'negra-blanca': ['Un pentagrama con una figura negra y otra blanca', () => papel(420, 220, [lineas(20, 400, 166, 28), sol(34, 166, 28), nota(190, 166, 28, 3, 'negra'), nota(310, 166, 28, 3, 'blanca')])],
+  'tres-cuatro': ['Un compás de 3/4 con una figura negra y un hueco', () => papel(440, 220, [lineas(20, 420, 166, 28), sol(30, 166, 28), numeros(126, 84, [3, 4]), nota(206, 166, 28, 2), rect(262, 40, 100, 140, { ...p('#FFE4EE', 5, C.senal), strokeDasharray: '12 11' }, 10), L('M299 96q1-18 15-18q15 1 14 15q-1 9-10 14q-5 4-5 13', C.senal, 8), circ(314, 139, 5.5, { fill: C.senal }), barra(418, 166, 28, 6)])],
+  'puntillo-hueco': ['Una figura negra con puntillo y un hueco', () => { const r = compas.render('negra-puntillo+hueco'); return [r.w, r.h, r.svg.replace(/^<svg[^>]*>|<\/svg>$/g, '')]; }],
+  'repite-segundo': ['Un pentagrama con dos compases, A y B. El segundo está entre puntos de repetición', () => papel(480, 230, [lineas(20, 458, 176, 24), nota(70, 176, 24, 1), nota(120, 176, 24, 3), nota(170, 176, 24, 5), repite(222, 176, 24, false), nota(290, 176, 24, 6, 'negra'), nota(345, 176, 24, 2), nota(395, 176, 24, 4), repite(452, 176, 24), chapa('A', 120, 38, 22), chapa('B', 338, 38, 22)])],
+  casillas: ['Un pentagrama con tres trozos, A, B y C. Encima de B y de C hay dos casillas, 1 y 2', () => papel(520, 260, [lineas(20, 500, 206, 24), nota(60, 206, 24, 1), nota(110, 206, 24, 3), nota(160, 206, 24, 2), barra(200, 206, 24), nota(240, 206, 24, 5), nota(300, 206, 24, 4), repite(354, 206, 24), nota(400, 206, 24, 3), nota(452, 206, 24, 0), barra(498, 206, 24, 9), L('M202 92V60H352V92M358 92V60H496', C.tinta, 5), L('M214 84V68l-6 5M370 72q4-6 9-4q6 4-1 10l-8 8h12', C.tinta, 4), chapa('A', 110, 36, 20), chapa('B', 276, 34, 20), chapa('C', 428, 34, 20)])],
+  acorde: ['Tres notas, una encima de otra', () => papel(300, 230, [lineas(18, 282, 176, 28), [0, 2, 4].map((g) => glifo('negra', 150 - anchoG('negra', 28) / 2, 176 - g * 14, 28)), linea(150 + anchoG('negra', 28) / 2 - 2, 176, 150 + anchoG('negra', 28) / 2 - 2, 54, 5)])],
+  seguidas: ['Tres notas, una detrás de otra', () => papel(300, 230, [lineas(18, 282, 176, 28), [0, 2, 4].map((g, i) => nota(70 + i * 80, 176, 28, g, 'negra', { plica: true }))])], 'nota-sola': ['Una sola nota', () => papel(300, 230, [lineas(18, 282, 176, 28), nota(150, 176, 28, 2)])], dos: ['Dos notas separadas', () => papel(300, 230, [lineas(18, 282, 176, 28), nota(95, 176, 28, 3), nota(205, 176, 28, 1)])],
+  tablatura: ['Seis líneas con números encima', () => papel(480, 250, [Array.from({ length: 6 }, (_, i) => linea(24, 50 + i * 30, 456, 50 + i * 30, 3.4)), [[70, 5, 3], [130, 4, 2], [190, 3, 0], [250, 2, 0], [310, 1, 1], [370, 0, 0], [420, 1, 1]].map(([x, f, d]) => [rect(x - 13, 50 + f * 30 - 14, 26, 28, { fill: PAPEL }), pon(L([['M0-11Q-9-11-9 0T0 11T9 0T0-11'], ['M-6-6L1-11V11'], ['M-8-6Q-3-13 4-10Q11-4 2 3L-8 11H9'], ['M-7-9Q0-14 6-9Q9-2-2-1Q11 1 7 9Q0 14-8 8']][d][0], C.tinta, 4.5), x, 50 + f * 30)])])],
+  rondo: ['Una fila de bloques: rojo, azul, rojo, verde, rojo', () => cuadritos([[[0, 82, C.rojo], [92, 82, C.azul], [184, 82, C.rojo], [276, 82, C.verde], [368, 82, C.rojo]]], 486, 92)],
+  'canon-bloques': ['Tres barras iguales que empiezan una detrás de otra', () => cuadritos([[[0, 200, C.rojo]], [[60, 200, C.azul]], [[120, 200, C.verde]]], 356)], 'juntas-bloques': ['Tres barras iguales que empiezan y acaban a la vez', () => cuadritos([[[60, 200, C.rojo]], [[60, 200, C.azul]], [[60, 200, C.verde]]], 356)], 'turnos-bloques': ['Tres barras cortas: cada una empieza cuando acaba la otra', () => cuadritos([[[0, 100, C.rojo]], [[110, 100, C.azul]], [[220, 100, C.verde]]], 356)], 'una-bloques': ['Una sola barra larga', () => cuadritos([[], [[0, 320, C.rojo]], []], 356)],
+  armadura: ['Un pentagrama con un sostenido junto a la clave, señalado, y cuatro notas', () => papel(470, 250, [lineas(20, 450, 190, 26), sol(30, 190, 26), glifo('sostenido', 104, 190 - 8 * 13, 26, C.senal), [[200, 1], [270, 3], [340, 5], [405, 2]].map(([x, g]) => nota(x, 190, 26, g)), flecha(134, 66, 60, 74)])],
+  'clave-do': ['Un pentagrama con un signo de dos curvas que se juntan en la línea del medio, señalada', () => papel(400, 250, [lineas(20, 380, 190, 30), rect(20, 127, 360, 6, { fill: C.senal }), claveDo(44, 190, 30), nota(250, 190, 30, 4, 'negra', { color: C.senal })])],
+  glissando: ['Una nota grave, una raya ondulada que sube y una nota aguda', () => papel(430, 250, [lineas(20, 410, 190, 26), sol(28, 190, 26), nota(150, 190, 26, 0, 'negra'), L('M178 184q2-18 16-16t16-16t16-16t16-16t16-16t16-16t16-16t14-10', C.senal, 7), nota(340, 190, 26, 8, 'negra')])],
+  'dos-pentagramas': ['Dos pentagramas unidos por una llave, el de arriba con clave de sol y el de abajo con clave de fa', () => papel(440, 340, [lineas(56, 420, 128, 20), lineas(56, 420, 284, 20), L('M56 48V284', C.tinta, 5), L('M44 48Q24 56 32 108Q38 148 18 166Q38 184 32 224Q24 276 44 284', C.tinta, 8), sol(66, 128, 20), glifo('fa', 68, 284 - 60, 20), [[160, 5], [220, 3], [280, 6], [350, 4]].map(([x, g]) => nota(x, 128, 20, g)), [[160, 2], [280, 4]].map(([x, g]) => nota(x, 284, 20, g, 'blanca'))])],
+  neumas: ['Una hoja antigua con rayas de letra y, encima, garabatos sueltos sin pentagrama', () => [440, 300, [P('M20 24Q60 10 110 20T220 16T330 20T420 18L424 96L416 180L424 280Q330 290 220 282T16 284L22 200L14 110Z', p('#F0DDB0')), [0, 1].map((f) => { const y = 64 + f * 116; return [[[60, 'M-10 12L10-12'], [112, 'M-14-6Q-6 14 2 0T16-10'], [168, 'M0 12V-8q10-8 14 2'], [222, 'M-12 10L0-10L12 10'], [278, 'M-10 0h0M4-8h0M16-16h0'], [332, 'M-14-10Q0 16 14-12'], [380, 'M-8 10L8-10L14-2']].map(([x, d]) => pon(L(d, '#7A1F2B', d.includes('h0') ? 11 : 6), x, y + (x % 3) * 4, 1.1)), L(`M44 ${y + 48}h40M98 ${y + 48}h26M140 ${y + 48}h54M208 ${y + 48}h30M254 ${y + 48}h46M316 ${y + 48}h28M358 ${y + 48}h36`, OSCURA, 9)]; }), P('M34 34h0', p('none'))]]],
+  grafica: ['Una hoja con manchas, puntos, rayas y una espiral de colores', () => papel(440, 300, [L('M30 150Q80 40 130 150T230 150', C.azul, 9), [[60, 220, 9], [84, 236, 6], [104, 212, 12], [130, 240, 7], [150, 222, 10]].map(([x, y, r]) => circ(x, y, r, p(C.rojo, 4))), P('M190 200L300 226L250 262L180 250Z', p(C.amarillo)), L('M340 110q0-24 24-22q34 4 28 38q-8 38-48 32q-44-10-36-58q12-50 62-46', C.morado, 9), L('M260 40V120M276 54V106M292 30V130M308 60V96', C.verdeOsc, 7), L('M320 250H410', C.tinta, 15), L('M40 44h60M40 58h36', C.tinta, 6)])],
+  mano: ['Una mano abierta con un punto en cada trocito de los dedos', () => [360, 400, [P('M110 390V300Q60 260 34 200Q26 176 46 172Q62 170 76 190L104 222L92 96Q92 76 110 76T130 94L142 184L150 50Q152 30 170 30T188 50L192 182L212 62Q216 44 234 48T248 70L242 196L274 120Q282 104 298 112T308 134L282 260Q274 310 262 332V390Z', p('#F7C79C', 7)), [[50, 190], [80, 224], [112, 262], [110, 92], [116, 134], [124, 180], [170, 48], [170, 96], [168, 146], [168, 196], [231, 66], [224, 112], [216, 160], [294, 130], [280, 168], [264, 210], [140, 240], [200, 236], [244, 262]].map(([x, y], i) => circ(x, y, 9, p([C.rojo, C.azul, C.verde][i % 3], 4))), L('M132 300Q180 250 250 290M140 340Q190 300 236 320', C.pielOsc, 5)]]],
+  'teclas-letras': ['Un trozo de teclado de piano con cuatro teclas marcadas con letras', () => [474, 240, [teclado(12, 14, 10, 45, 206, { desde: 3 }), [4, 5, 6, 8].map((i, j) => chapa(LETRAS[j], 12 + i * 45 + 22.5, 184, 18))]]],
+  diagrama: ['Una rejilla de seis rayas de pie con tres puntos gordos', () => papel(300, 330, [rect(50, 44, 200, 14, { fill: C.tinta }), Array.from({ length: 6 }, (_, i) => linea(52 + i * 39.2, 50, 52 + i * 39.2, 300, 4)), Array.from({ length: 4 }, (_, i) => linea(50, 112 + i * 62, 250, 112 + i * 62, 4)), [[1, 2], [2, 1], [4, 0]].map(([c, t]) => circ(52 + c * 39.2, 82 + t * 62, 16, p(C.rojo)))])],
+  sostenido: ['Un signo parecido a una almohadilla', () => papel(300, 330, glifo('sostenido', 150 - anchoG('sostenido', 76) / 2, 165, 76))],
+};
+export const familias = [compas, camino, sueltos('partitura', 'Signos, pentagramas, formas y otras maneras de escribir la música (Planeta Compás).', PARTITURA)];

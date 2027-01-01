@@ -57,6 +57,13 @@ test('una pantalla que no existe sigue siendo un 404 (el router enseña «en con
   }
 });
 
+test('una pantalla que había en la versión anterior y ya no está (Torres de la Galaxia): también «recarga», no «en construcción»', async () => {
+  for (const file of ['torres', 'torres-batalla']) {
+    for (const query of ['', '?v=22']) { const res = await c.get(`/js/views/${file}.js${query}`); assert.equal(res.status, 200, `${file} ${query}`); assert.equal(res.text, NOTICE); }
+    assert.equal((await c.get(`/js/views/${file}.js?v=${VIEWS_VERSION}`)).status, 404, 'en esta versión no existe');
+  }
+});
+
 test('las piezas de una pantalla y los módulos comunes se sirven sin versión', async () => {
   // Las piezas (views/<pantalla>/…) las importa su pantalla, que ya ha pasado el filtro. OJO: las que una pantalla reparte
   // con import() (clase/, mis-clases/) le llegan NUEVAS a una pestaña anterior que tenga esa pantalla en memoria: tienen que

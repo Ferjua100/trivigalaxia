@@ -144,4 +144,9 @@ G.openPause = function () {
   if (!this.paused && t?.cogido) { t.cogido = t.dragging = false; t.returnToRest(); t.enable(); }
   openPause.call(this);
 };
-G.closePause = function (saliendo) { if (this.summaryRoot) this.closeTrainingSummary(); else closePause.call(this, saliendo); };
+/** El juego reanuda las animaciones que paró, y se rompe con las que ya no existen: la del propio botón de la pausa, que se quita al soltarlo. El menú se quedaba puesto. */
+G.closePause = function (saliendo) {
+  if (this.summaryRoot) return this.closeTrainingSummary();
+  this.pausedTweens = this.pausedTweens?.filter((t) => !t.isDestroyed());
+  closePause.call(this, saliendo);
+};

@@ -134,6 +134,8 @@ function soundHandler(ctx) {
 }
 
 /** Lo que ve en cualquier pantalla una pestaña anterior (ui/update.js existe desde los formatos nuevos). */
+/** Pantallas que ya no están y que una pestaña de la versión anterior aún puede pedir: también es «recarga», no «en construcción». Torres de la Galaxia, hasta la 22. */
+const RETIRED_VIEWS = new Set(['torres', 'torres-batalla']);
 const OUTDATED_VIEW = "import { NewVersion } from '/js/ui/index.js';\nexport default () => NewVersion();\n";
 
 /** index.html tal cual (`plain`) y con la lista de lo que hay que bajar para arrancar (`full`, lib/preloads.js); null si no hay cliente. En producción se hace una vez. */
@@ -173,7 +175,8 @@ function mountStatic(app, config) {
   app.use('/shared', express.static(config.SHARED_DIR, { index: false, fallthrough: false, setHeaders }));
   // Una pestaña de la versión anterior no puede abrir las pantallas de esta: que recargue (shared/version.js).
   app.get('/js/views/:file.js', (req, res, next) => {
-    if (req.query.v === VIEWS_VERSION || !existsSync(join(config.PUBLIC_DIR, 'js', 'views', `${req.params.file}.js`))) return next();
+    const { file } = req.params;
+    if (req.query.v === VIEWS_VERSION || !(RETIRED_VIEWS.has(file) || existsSync(join(config.PUBLIC_DIR, 'js', 'views', `${file}.js`)))) return next();
     return res.type('text/javascript').set('Cache-Control', REVALIDATE).send(OUTDATED_VIEW);
   });
   mountPacked(app, config);

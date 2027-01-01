@@ -105,3 +105,9 @@ test('entrar y salir varias veces: el juego no se queda en la memoria', LARGA, a
   assert.ok(ahora.documents - antes.documents <= 1, `documentos: ${antes.documents} → ${ahora.documents}`); assert.ok(ahora.nodes - antes.nodes < 1000, `nodos: ${antes.nodes} → ${ahora.nodes}`); assert.ok(ahora.mb - antes.mb < 5, `MB: ${antes.mb} → ${ahora.mb}`);
   assert.deepEqual(page.fallos, []);
 });
+
+test('el servidor se reinicia justo al pedir la partida (502): no es un fallo del juego, y se abre solo', LARGA, async (t) => {
+  const { page, red, ir } = await entra(t); if (!page) return;
+  red.regla = (ruta, vez) => (ruta === '/api/royale/save' && vez <= 3 ? 502 : null);
+  await ir(); await juego(page, 40_000); assert.ok(red.veces['/api/royale/save'] >= 4); assert.equal(await page.locator('.royale__aviso').count(), 0); assert.deepEqual(page.fallos, []);
+});

@@ -235,6 +235,7 @@
     "/js/ui/nota.js": ["Escuchar","Nota"],
     "/js/ui/order.js": ["OrderBoard"],
     "/js/ui/panel.js": ["Card","PANEL_VARIANTS","Panel"],
+    "/js/ui/pantalla-completa.js": ["pantallaCompleta"],
     "/js/ui/pay-fit.js": ["TOUCH","fitPurse","fitTray","flowHeight","groupBox","leastUnit","pileBox"],
     "/js/ui/pay.js": ["PayBoard","pieceRow"],
     "/js/ui/picture.js": ["OptionThumbs","Picture","PictureThumb","closePicture","glide","openPicture","openPictures","preloadPictures","withThumb"],

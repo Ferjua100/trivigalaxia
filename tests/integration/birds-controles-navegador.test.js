@@ -56,6 +56,9 @@ test('dos clics y arrastrar dan el mismo tiro; un clic para la pausa no lanza; c
   await page.keyboard.press('Escape'); await en(f, 'PAUSED'); assert.deepEqual([(await goma(f)).cogido, (await goma(f)).largo], [false, 0], 'en la pausa se deja en la goma');
   await page.waitForTimeout(900); assert.equal(await avisos(), 0, 'la pista no tapa la pausa');
   await page.keyboard.down('Escape'); await page.keyboard.down('Escape'); await page.keyboard.up('Escape'); await listo(f); assert.equal(await f.evaluate(() => !!__MB.scene('Game').pauseRoot), false, 'el menú de la pausa se quita');
+  // y con sus botones: el de la pausa se quedaba con una animación a medias que rompía «Continuar»
+  await a(1530, 60); await page.waitForTimeout(200); await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up(); await en(f, 'PAUSED'); await page.waitForTimeout(600);
+  await a(800, 340); await page.waitForTimeout(200); await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up(); await listo(f); assert.equal(await f.evaluate(() => !!__MB.scene('Game').pauseRoot), false, '«Continuar» quita el menú');
   await a(262, 640); await clic(); await a(160, 700); await page.waitForTimeout(600); await clic(); await en(f, 'FLIGHT');
   await responde(page, f); await listo(f); await a(262, 640); await page.mouse.down(); await a(160, 700); await page.waitForTimeout(450); await page.mouse.up(); await en(f, 'FLIGHT');
   const [uno, dos] = await f.evaluate(() => tiros); assert.deepEqual(uno, dos, 'la misma salida y la misma velocidad');

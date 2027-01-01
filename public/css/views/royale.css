@@ -1,5 +1,10 @@
 /* Operation Royale (docs/ROYALE.md): el marco y lo que se ve antes de que cargue o si no carga. Lo de dentro es de /royale/royale.css */
-.royale { position: relative; width: 100%; height: 100dvh; padding: 0; overflow: hidden; background: #1b1f4b; }
+.royale { background: #1b1f4b; box-shadow: 0 0 0 100vmax #1b1f4b; }      /* la sombra, para la muesca y la barra de abajo */
+.royale .pc__barra { position: absolute; left: 50%; top: 0; z-index: 2; width: auto; padding: 0; transform: translateX(-50%); }
+.royale .pc__barra[hidden] { display: none; }
+.royale .pc__barra > button { flex-direction: row; width: auto; padding: 0 .6rem; border: 2px solid #0b1736; background: #2f7bea; color: #fff; font-size: 1rem; }
+.royale .pc__boton svg { stroke: #ffe27a; }
+@media (max-width: 43rem) { .royale .pc__boton span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }      /* en un móvil de pie solo cabe el dibujo */
 .royale__marco { display: block; width: 100%; height: 100%; border: 0; }
 .royale__mapa { position: absolute; left: max(.5rem, env(safe-area-inset-left)); top: max(.5rem, env(safe-area-inset-top)); z-index: 2; display: flex; align-items: center; gap: .4rem; padding: .45rem .9rem; border: 3px solid #0b1736; border-radius: 1rem; background: #2f7bea; color: #fff; font: 700 1rem var(--font-title, 'Fredoka', sans-serif); cursor: pointer; box-shadow: 0 4px 0 #0b1736; }
 .royale__tienda { top: auto; bottom: 6.2rem; }

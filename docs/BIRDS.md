@@ -84,7 +84,8 @@ La vista deja `marco.puente` antes de que arranque nada; el juego lo lee con `wi
 
 Cómo se porta en la web:
 
-- **Mapa**: botón a la izquierda, solo en el menú del juego. En lo demás no tapa nada.
+- **Mapa**: con ratón, botón a la izquierda, solo en el menú del juego: en lo demás taparía. En el móvil y la tableta está siempre, en la barra de al lado.
+- **Pantalla completa** (móvil y tableta): `ui/pantalla-completa.js`, docs/CLIENT.md §6.19. Con ratón no hay botón: en pantalla completa Escape se la quita, y en el juego Escape es la pausa. El juego no cambia: solo cambia lo que mide su marco, y el navegador traduce el toque cuando la página va girada.
 - **Salir en mitad de un nivel** pregunta. El nivel se cierra sin premio, y lo contestado cuenta para el profe. Lo demás se guarda solo.
 - **Logros, niveles y misiones** se celebran en una pantalla tranquila del juego o al salir, nunca encima de un nivel.
 - **Con una ventana delante o la pestaña escondida** se paran el juego y el sonido.
@@ -130,6 +131,8 @@ El juego de origen baja todos los dibujos al abrir. Aquí, solo los del menú y 
 ### Con mala red
 
 Una barra parada sin salida no puede pasar. Hasta la versión 22 bastaba un dibujo que no contestara para dejar «Cargando... 93 %» para siempre: el cargador de Phaser no tiene plazo.
+
+Si la partida o las monedas contestan 502, 503 o 504 al entrar (el servidor se está reiniciando), se vuelven a pedir solas: `carga.insiste`, en `core/carga-de-juego.js`.
 
 Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la página, con la partida ya abierta, y el marco lo coge de la caché, preguntando si ha cambiado; si esa pregunta no contesta o falla, no se repite sola: se dice, y vale «Probar otra vez»), los dibujos que baja Phaser (`cargador()`, en `arte.js`) y los demás.
 
@@ -227,6 +230,8 @@ Arrastrar funciona como siempre. `punteria.js` añade, sin tocar el juego:
 | **Espacio** | Lanza; en el aire, usa el poder; se salta el paseo del principio y pasa la explicación de un fallo |
 | **1 a 4, Escape** | Del juego: responder y la pausa. Con la pausa, el pájaro cogido con dos clics vuelve a la goma |
 
+**La pausa**: `punteria.js` quita de las animaciones que el juego reanuda las que ya no existen. Sin eso, al parar con el botón, «Continuar» dejaba el menú puesto y no se podía seguir (pasaba también con ratón).
+
 Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: misma física, fuerza y línea de puntos. Hay dos pistas, una vez por cuenta (`web.pistas` en el guardado): en la primera pregunta y en el primer tiro.
 
 ## 8. Pruebas
@@ -240,6 +245,7 @@ Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: mi
 | `tests/integration/birds-{partida,cuenta,logros}` | El servidor: una sola vez, cortes, dos pestañas, trampas, topes, toda la campaña con la cartera a cero, apagar y encender |
 | `tests/integration/birds-vecinos` | El Trivial, los crucigramas y las cartas pagan lo mismo |
 | `tests/integration/birds-alumno-navegador` | Un alumno de principio a fin: nivel 1-1 con el teclado, cofre, tienda, vestirse, álbum, logro y misión; ayudas y candado, en un móvil |
+| `tests/integration/pantalla-completa-navegador` | El móvil: agrandar y volver, girarlo a media partida, tirar y contestar con el dedo con la página girada, la muesca y el consejo del iPhone |
 | `tests/integration/birds-{navegador,controles-navegador,cuenta-navegador,tienda-navegador}` | La pantalla, los mandos, lo que paga y la tienda |
 
 Las de navegador piden `PLAYWRIGHT_DIR`. Contra el origen, `BIRDS_ORIGEN`; la ida y vuelta a la versión publicada, `TG_PUBLICADA`. Para cerrar un nivel con los ganchos hay que adelantar el reloj del servidor (`srv.advanceTime`): si no, no llega al tiempo mínimo.

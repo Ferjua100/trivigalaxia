@@ -3,6 +3,7 @@
 //   const carga = vigilaCarga(ctx, { clase: 'birds', donde: () => el, botones, alSeguir });
 //   carga.espera(true)            // hay una barra o un «Cargando…» delante · false: ya no
 //   carga.avanza()                // ha llegado algo
+//   await carga.insiste(() => abrir(…), sigue)      // la partida: con el servidor reiniciándose (502, 503, 504) se repite sola
 //   await carga.programa([PAQUETE.estilos, PAQUETE.programa], signal)
 import { h } from './dom.js';
 import { EmptyState } from '../ui/index.js';
@@ -34,6 +35,14 @@ export function vigilaCarga(ctx, { clase, donde, botones, alSeguir = () => {} })
   return {
     avanza,
     espera(si) { esperando = si; if (si) avanza(); },
+    /** Lo que contesta quien está delante del servidor mientras arranca no es un fallo del juego: se vuelve a pedir, mientras `sigue()`. */
+    async insiste(pide, sigue) {
+      for (let vez = 0; ; vez++) {
+        try { return await pide(); } catch (e) { if (![502, 503, 504].includes(e?.status) || !sigue()) throw e; }
+        await new Promise((r) => { setTimeout(r, Math.min(8000, 1000 * 2 ** vez) * (0.75 + Math.random() / 2)); });
+        if (!sigue()) throw new DOMException('Ya no hace falta', 'AbortError');
+      }
+    },
     /** Con las reglas de los dibujos: una petición colgada se corta y se repite. Queda en la caché del navegador, y el marco lo coge de ahí. */
     programa: (archivos, signal) => Promise.all(archivos.map((f) => baja(`${f}?v=${VIEWS_VERSION}`, { signal }))),
   };

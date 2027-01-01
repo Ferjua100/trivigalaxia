@@ -92,13 +92,13 @@ function mayReload(path) {
 export async function errorView(error, ctx) {
   const m = await mascot('sad-soft', 170);
   const offline = !navigator.onLine || !!error?.isNetwork;
-  const stuck = stuckModule(error, ctx.path);
+  const slow = !!error?.isSlow, stuck = slow || stuckModule(error, ctx.path);      // slow: un archivo no contesta. Si llega, el router abre la pantalla
   const retry = () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query, transition: 'fade' });
   const el = scene({
     art: m.el,
-    kicker: offline ? 'Sin conexión' : 'Algo ha fallado',
-    title: offline ? 'No llegamos a la nave nodriza' : 'Esta pantalla se ha mareado',
-    text: offline ? 'Puede que se haya ido Internet o que estemos actualizando el juego. En cuanto vuelva, seguimos solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
+    kicker: slow ? 'Un momento' : offline ? 'Sin conexión' : 'Algo ha fallado',
+    title: slow ? 'Esta pantalla tarda en cargar' : offline ? 'No llegamos a la nave nodriza' : 'Esta pantalla se ha mareado',
+    text: slow ? 'Internet va muy lento o se ha cortado. Espera un poco: si vuelve, se abre sola. Si no, pulsa «Reintentar».' : offline ? 'Puede que se haya ido Internet o que estemos actualizando el juego. En cuanto vuelva, seguimos solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
     extra: !offline && error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
     actions: [
       Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: stuck ? () => location.reload() : retry }),
@@ -108,7 +108,7 @@ export async function errorView(error, ctx) {
   if (offline) {
     // reintento automático: al volver la red (evento del navegador, del cliente de la API o del WebSocket), al
     // volver a la pestaña y con un sondeo al servidor cada 3-5 s (puede haber una clase esperando)
-    let busy = false, gap = stuck ? 300 : 3000, timer = 0;
+    let busy = false, gap = slow ? 15_000 : stuck ? 300 : 3000, timer = 0;
     const probe = async () => {
       if (busy || ctx.signal.aborted) return;
       busy = true;

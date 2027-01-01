@@ -47,6 +47,8 @@ import { animate, flushEntrances, reducedMotion } from './dom.js';
 
 /** Con lo que se avisa a una pantalla de que se ha salido de ella. Siempre el mismo: uno nuevo recuerda desde dónde se creó y retiene un rato la pantalla que se va. */
 const GONE = new DOMException('Esta pantalla ya no está', 'AbortError');
+/** Lo que se espera a los archivos de una pantalla antes de decir que tarda: si uno se queda colgado, el navegador no lo vuelve a pedir hasta recargar la página. */
+const SLOW_MS = 15_000;
 const MISSING_RE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|MIME type/i;
 
 function compile(pattern) {
@@ -232,6 +234,15 @@ export function createRouter() {
     return typeof fn === 'function' ? fn : null;
   }
 
+  /** Lo mismo, sin esperar para siempre: pasado un rato falla (`isSlow`) y, si los archivos llegan después, `late()`. */
+  async function loadInTime(route, late) {
+    const loading = loadView(route);
+    let timer, slow = false;
+    const wait = new Promise((_, no) => { timer = setTimeout(() => { slow = true; no(Object.assign(networkError(), { isSlow: true })); }, SLOW_MS); });
+    loading.then(() => { if (slow) late(); }, () => {});
+    try { return await Promise.race([loading, wait]); } finally { clearTimeout(timer); }
+  }
+
   // tras confirmar «¿salir?» en un «atrás», la navegación siguiente no vuelve a preguntar
   let bypassGuard = false;
   function takeBypass() { const b = bypassGuard; bypassGuard = false; return b; }
@@ -309,7 +320,7 @@ export function createRouter() {
     let result, error = null, missing = false;
     try {
       if (unknown) throw networkError();
-      const fn = await loadView(route);
+      const fn = await loadInTime(route, () => { if (token === navToken) router.navigate(path, { force: true, replace: true, query, transition: 'fade' }); });
       if (token !== navToken) { clearTimeout(slow); return; }
       if (fn) result = await fn(ctx);
       else if (cfg.placeholder) result = await (await loadView({ loader: cfg.placeholder }))(ctx);

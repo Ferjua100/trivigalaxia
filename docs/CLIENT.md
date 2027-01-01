@@ -605,6 +605,8 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 - **Safari recuerda los archivos que fallaron**: si un módulo no llega (una publicación, un corte), Safari no lo vuelve a pedir aunque se reintente;
   Chrome y Firefox, sí. Por eso `errorView` reintenta una vez sin recargar y, si la misma pantalla vuelve a fallar con el servidor contestando, recarga la
   página: sola, una vez cada dos minutos como mucho; con «Reintentar», siempre (`core/fallback.js`; prueba: `sin-conexion-navegador.test.js`).
+- **Un archivo de la pantalla que ni llega ni falla**: a los 15 s sale «Esta pantalla tarda en cargar» (`loadInTime`, en `core/router.js`). Si llega, se abre
+  sola; si no, a los 15 s se recarga la página, con el mismo tope de una vez cada dos minutos. El navegador no vuelve a pedirlo de otra manera.
 - **Recargar durante el corte**: la página sale de la copia del service worker (§14), pone «Sin conexión» y en 5 s como mucho desde que vuelve el
   juego se abre otra vez la sala, con el mismo sitio.
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
@@ -630,8 +632,9 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'23'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; el nombre MultiGalaxia, el mapa de juegos y Torres, `'20'`; las fotos de animales y los planetas Súper, Hechizo, Palomitas y Píxel, `'21'`; y Multiplica Birds, docs/BIRDS.md, y los planetas Compás, Personajes Célebres, Golazo y Libros, `'22'`; y Operation Royale en el sitio de Torres, docs/ROYALE.md, la carga de Birds y de Operation Royale con mala red y crear las cuentas de una clase, docs/CONTROL.md §1.5 bis, `'23'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'23'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; el nombre MultiGalaxia, el mapa de juegos y Torres, `'20'`; las fotos de animales y los planetas Súper, Hechizo, Palomitas y Píxel, `'21'`; y Multiplica Birds, docs/BIRDS.md, y los planetas Compás, Personajes Célebres, Golazo y Libros, `'22'`; y Operation Royale en el sitio de Torres, docs/ROYALE.md, la carga de Birds y de Operation Royale con mala red, los dos a toda la pantalla en el móvil, y crear las cuentas de una clase, docs/CONTROL.md §1.5 bis, `'23'`) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=23`.
+- **Si una pantalla se quita**, su nombre va a `RETIRED_VIEWS` (`server/index.js`): la pestaña anterior que la pida ve «Hay una versión nueva» y no «en construcción».
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -1364,6 +1367,31 @@ respuestas, los comodines y el botón; y al corregir, la buena y su explicación
   acomodan a lo que queda (`.clase-play .pay { contain: size }`, `hands.css`).
 
 ---
+
+### 6.19 Un juego a toda la pantalla en el móvil — `pantalla-completa.js` + `css/pantalla-completa.css`
+
+Para un juego apaisado (16:9) metido en un marco. Lo usan Multiplica Birds y Operation Royale. No está en `ui/index.js`.
+
+```js
+await useCss('/css/pantalla-completa.css');
+const pantalla = pantallaCompleta(ctx, { alCambiar: () => marco?.contentWindow?.focus() });
+pantalla.barra?.prepend(volver);      // null con ratón: ahí no hay barra ni botón
+const el = h('section.view--full.pc.mijuego', pantalla.barra, h('div.pc__juego', marco));      // el marco, al 100 %
+```
+
+- **La barra** (botones de 44 px o más) va donde el juego deja hueco: a la izquierda en pantallas alargadas, arriba en las demás. Nunca encima. La muesca y la barra de abajo ya las descuenta `.app`.
+- **Se mira qué sabe hacer el navegador, no qué aparato es.** Si hay `requestFullscreen`: pantalla completa de verdad y `orientation.lock('landscape')`; si no se puede tumbar, se gira la página. Si no hay, o la rechaza: solo se gira, y tumbado no sale el botón, porque no haría nada.
+- **Girar** es `html.pc-grande` con el móvil de pie: `body` entero a 90°, con sus ventanas, sus avisos y los márgenes `--safe-*`. Dentro del marco, el navegador da el toque ya traducido. En una página girada, `getBoundingClientRect()` sigue siendo de la pantalla.
+- **`{ gira: false }`**, para un juego que ya sabe ponerse de pie (Operation Royale): ni se tumba ni se gira, y donde no hay pantalla completa no hay botón. **`muestra(si)`** pone y quita la barra, para quien la lleva encima del juego.
+- **Se sale** con el botón, con el gesto o el botón atrás del aparato (el juego sigue) y al irse a otra pantalla.
+- **`consejo(sitio)`** enseña «Compartir › Añadir a pantalla de inicio» una vez por aparato (`tg:pantalla-inicio`), solo si el navegador no deja y no se ha abierto ya desde ahí. De pie va encima del juego; tumbado, donde está el título (al 12 % del alto), para no tapar botones. Llámalo en un menú, y `quitaConsejo()` al pasar a otra cosa.
+- Corta en `document` `touchstart`, `touchend`, `mousedown` y `mouseup`: Phaser los escucha en la página y tomaría un toque en un botón o una ventana por uno en el juego. Los eventos `pointer*` y `click` no se tocan.
+
+| Navegador | Qué hay (datos de MDN y código de WebKit, 1-1-2027) |
+|---|---|
+| iPhone | Ninguna versión deja poner en pantalla completa algo que no sea un vídeo |
+| iPad | Desde 16.4 (antes, con `webkit`). El sistema pone un botón suyo para salir, arriba a la izquierda, y un gesto rápido hacia abajo con un dedo la quita: la página no lo puede evitar. El juego sigue y el botón vuelve a salir |
+| Android (Chrome) | Sí, y se tumba aunque el giro esté bloqueado |
 
 ## 7. Sonido (`public/js/audio/`)
 

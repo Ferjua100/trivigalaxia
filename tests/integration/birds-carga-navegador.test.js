@@ -92,3 +92,9 @@ test('antes de un nivel: lo que no contesta se repite, lo que tarda pero avanza 
   await escena(page, 'Game', 100_000); await page.locator(AVISO).waitFor({ state: 'detached', timeout: 3000 });
   assert.deepEqual(page.fallos, []);
 });
+
+test('el servidor se reinicia justo al pedir la partida y las monedas (502): se abre solo', LARGA, async (t) => {
+  const { page, red, abre: ir } = await entra(t); if (!page) return;
+  red.regla = (ruta, vez) => (['/api/birds/save', '/api/birds/entrar'].includes(ruta) && vez <= 2 ? 502 : null);
+  await ir(); await escena(page, 'Menu', 60_000); for (const r of ['/api/birds/save', '/api/birds/entrar']) assert.ok(red.veces[r] >= 3, `${r}: ${red.veces[r]}`); assert.deepEqual(page.fallos, []);
+});

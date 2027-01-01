@@ -1,0 +1,37 @@
+/* Un juego apaisado a toda la pantalla en el móvil y la tableta (ui/pantalla-completa.js, docs/CLIENT.md §6.19).
+   La barra va donde el juego, que es 16:9, deja hueco: a la izquierda en pantallas alargadas y arriba en las demás. Nunca encima de él. */
+.pc { display: grid; gap: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: calc(100dvh - var(--safe-t) - var(--safe-b)); padding: 0; overflow: hidden; }
+.pc:has(> .pc__barra) { grid-template-rows: auto minmax(0, 1fr); }
+.pc__juego { position: relative; min-width: 0; min-height: 0; }
+.pc__barra { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .3rem; }
+.pc__barra[hidden] { display: none; }
+.pc__barra > button { position: static; display: flex; width: auto; box-shadow: none; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; min-height: 44px; padding: .2rem .8rem; border: 3px solid #5d3a1a; border-radius: .9rem; background: #fff6e5; color: #3a1d14; font: 700 1rem/1.05 var(--font-title, 'Fredoka', sans-serif); text-align: center; letter-spacing: 0; word-spacing: 0; cursor: pointer; touch-action: manipulation; }
+.pc__barra > button:active { background: #ffe2ad; }
+.pc__barra svg { flex: none; width: 1.7rem; height: 1.7rem; }
+.pc__boton svg { fill: none; stroke: #c2540a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pc__consejo { position: absolute; left: 50%; top: 12%; z-index: 2; display: flex; align-items: center; gap: .7rem; width: min(30rem, 100% - 1rem); padding: .4rem .7rem; transform: translateX(-50%); border: 3px solid #5d3a1a; border-radius: 1.1rem; background: #fff6e5; color: #3a1d14; font-size: .85rem; line-height: 1.25; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.pc__consejo > .btn { flex: none; }
+
+@media (orientation: portrait) { html:not(.pc-grande) .pc__consejo { top: .4rem; } }      /* de pie, en el hueco de encima del juego; si no lo hay, tapa solo el título de su menú */
+@media (orientation: landscape) { .pc__boton--gira { display: none !important; } }      /* donde solo se puede girar, tumbado ya está lleno */
+
+/* alargada y tumbada: la barra, a la izquierda */
+@media (min-aspect-ratio: 8/5) {
+  .pc:has(> .pc__barra) { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); }
+  .pc__barra { flex-direction: column; width: 3.9rem; padding: 0 .15rem; }
+  .pc__barra > button { flex-direction: column; gap: .15rem; width: 100%; padding: .4rem 0; font-size: .74rem; }
+}
+/* de pie y a toda la pantalla: la página entera, girada, con sus ventanas y avisos. Los huecos de la muesca y de la barra de abajo giran con ella */
+@media (orientation: portrait) {
+  html.pc-grande { --safe-t: env(safe-area-inset-right, 0px); --safe-r: env(safe-area-inset-bottom, 0px); --safe-b: env(safe-area-inset-left, 0px); --safe-l: env(safe-area-inset-top, 0px); overflow: hidden; }
+  html.pc-grande body { position: fixed; top: 0; left: 0; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg); overflow: hidden; }
+  html.pc-grande .app { height: 100%; min-height: 0; }
+  html.pc-grande .pc { height: 100%; }
+}
+@media (max-aspect-ratio: 5/8) {
+  html.pc-grande .pc:has(> .pc__barra) { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); }
+  html.pc-grande .pc__barra { flex-direction: column; width: 3.9rem; padding: 0 .15rem; }
+  html.pc-grande .pc__barra > button { flex-direction: column; gap: .15rem; width: 100%; padding: .4rem 0; font-size: .74rem; }
+}
+/* los premios se reparten por alto y miran el móvil, que sigue de pie: más pequeños, para que quepa el botón */
+@media (orientation: portrait) and (max-width: 30rem) { html.pc-grande .rewards { zoom: .62; } }

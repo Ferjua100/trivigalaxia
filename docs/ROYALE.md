@@ -63,6 +63,7 @@ La página deja en el marco un objeto, `marco.puente`; el juego devuelve otro en
 - **«Atrás» del navegador** es el del juego: cierra la ventana, vuelve a la pantalla de antes y, desde el inicio, sale al mapa. En un combate pregunta.
 - **Con una ventana de la web delante, o la pestaña escondida**, el combate y la música se paran.
 - **Apagado por el profe**: no se entra y quien está en el menú vuelve al mapa. Un combate empezado se deja acabar, hasta ver sus premios.
+- **En el móvil y la tableta**: `ui/pantalla-completa.js` con `gira: false` (docs/CLIENT.md §6.19). De pie el juego ya tiene su reparto, así que ni se gira ni se tumba. «Pantalla completa» va en el hueco de arriba de su inicio, y solo ahí: no quita sitio ni tapa nada. En un combate tumbado está además el botón del propio juego. En un iPhone no hay botón, porque no haría nada: llena lo que da el navegador y enseña una vez a añadir la web a la pantalla de inicio, con el tutorial ya hecho.
 - **El volumen** de la web manda sobre el del juego.
 - **Sin ratón**: teclas 1 a 4 para elegir carta y un clic en el campo para ponerla. Ya lo tenía.
 - **Pruebas**: con `window.__royalePruebas = true` y en `localhost`, el juego deja sus piezas en `__MR`. En cualquier otro caso no salen.
@@ -131,6 +132,7 @@ Como en Multiplica Birds y con lo mismo (docs/BIRDS.md §5, «Con mala red»): l
 | Qué | Cómo |
 |---|---|
 | El programa, los estilos y el contenido | Los pide antes la página, con la partida ya abierta, y el marco los coge de la caché. Si pasan 25 s sin llegar nada sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa»; debajo se sigue intentando y, si llega, entra solo |
+| La partida | Si contestan 502, 503 o 504 (el servidor se está reiniciando), se vuelve a pedir sola (`carga.insiste`). Con cualquier otro error, «Probar otra vez» |
 | Los dibujos | El juego los pone con `img.src = …`, y el navegador esperaría siempre a uno que no contesta. `imagenes.js` cambia esa orden dentro del marco: baja primero el dibujo (`red.js`) y lo pone cuando ya está. Mientras, se ve el emoji que el propio juego tiene debajo |
 | Un dibujo que no hay manera de bajar | Da su error de siempre: queda el emoji. Se vuelve a pedir la próxima vez que se dibuje; en un combate, la próxima vez que se abra el juego |
 | Antes de un combate | 5 s como mucho, y empieza. Los que lleguen después aparecen en su sitio |
@@ -229,4 +231,5 @@ Online, Clan y el desafío en línea de cada evento están en el menú, como en 
 | `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el Seguimiento y las tandas |
 | `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección. Mucho rato sin red, con la página abierta y cerrándola |
 | `tests/integration/royale-carga-navegador` | Mala red: lo colgado, 502, cortes, dibujos a medias, el servidor caído, el aviso; y entrar y salir varias veces sin que crezca la memoria |
+| `tests/integration/pantalla-completa-navegador` | En el móvil: pantalla completa, poner una carta con el dedo, el aviso de rendirse se quita, la muesca y el consejo del iPhone |
 | `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, «¡Jugar!» en los desafíos del día, dos alumnos en un portátil, el profe |

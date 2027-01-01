@@ -15,6 +15,7 @@ import { onControl } from '/js/core/control.js';
 import { PREF_DEFAULTS } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { starfield } from '/js/fx/starfield.js';
+import { pantallaCompleta } from '/js/ui/pantalla-completa.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { CONTRATO, PAQUETE, ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
 
@@ -30,15 +31,16 @@ const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"
 const COMBATE = new Set(['battle', 'touchdownBattle', 'onlineBattle', 'duoBattle']), FINAL = new Set(['results', 'touchdownResults']);
 
 export default async function royale(ctx) {
-  await Promise.race([useCss('/css/views/royale.css'), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
+  await Promise.race([Promise.all(['/css/pantalla-completa.css', '/css/views/royale.css'].map(useCss)), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
   if (!noticesReady()) await ctx.session.refresh();
   let saliendo = false;
   /** Salir a propósito: la guarda no lo toma por un «Atrás». */
   const alMapa = () => { saliendo = true; return ctx.navigate('/juegos', { replace: true }).finally(() => { saliendo = false; }); };
   if (!gameAvailable(ROYALE)) { toast(blockedText(ROYALE), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
 
-  const el = h('section.view--full.royale'), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
-  let bajando = null, partida = null, mando = null, marco = null, escena = null, turno = 0, dicho = false;
+  // el juego ya se coloca solo de pie y tumbado: no se gira ni se le quita sitio. El botón va en el hueco de arriba de su inicio, y en lo demás no está: taparía
+  const pantalla = pantallaCompleta(ctx, { gira: false, alCambiar: () => marco?.contentWindow?.focus() }), zona = h('div.pc__juego'), el = h('section.view--full.pc.royale', zona), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
+  let bajando = null, partida = null, mando = null, marco = null, escena = null, turno = 0, dicho = false, aprendido = false;
   /** Quien llega desde la tienda de la web (?abrir=tienda) vuelve a ella. */
   const deLaTienda = ctx.query?.abrir === 'tienda', aLaTienda = () => ctx.navigate(`/tienda?juego=${ROYALE}`, { replace: true });
   const tienda = h('button.royale__mapa.royale__tienda', { type: 'button', hidden: true, dataset: { act: 'tienda' }, onClick: aLaTienda }, icon('tienda'), h('span', 'Otras tiendas'));
@@ -46,10 +48,10 @@ export default async function royale(ctx) {
 
   const botones = (label) => h('div.royale__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
     Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: () => empezar() }));
-  const carga = vigilaCarga(ctx, { clase: 'royale', donde: () => el, botones, alSeguir: () => marco?.contentWindow?.focus() });
+  const carga = vigilaCarga(ctx, { clase: 'royale', donde: () => zona, botones, alSeguir: () => marco?.contentWindow?.focus() });
   /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
   function aviso(kind, title, text, label) {
-    carga.espera(false); mount(el, h('div.royale__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
+    carga.espera(false); mount(zona, h('div.royale__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
   function fallo(error) {
@@ -63,7 +65,7 @@ export default async function royale(ctx) {
   /** Su profe ha puesto la partida a cero. Se dice una vez, esté jugando o llegue después: si no, no sabría por qué sale otra vez el tutorial. */
   function aCero() { dicho = true; turno++; soltar(); aviso('generico', '¡Empiezas de nuevo!', `Tu profe ha puesto a cero tu partida de ${ROYALE_NAME}. Tus monedas siguen siendo tuyas. Los premios de monedas que ya cobraste no se pagan otra vez.`, '¡A jugar!'); }
   function soltar() {
-    carga.espera(false); bajando?.abort(); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
+    carga.espera(false); bajando?.abort(); mando?.dejar(); mando = null; escena = null; pantalla.muestra(false); pantalla.quitaConsejo(); resultadoPuesto('royale', false);
     marco?.remove(); marco = null;
     const vieja = partida; partida = null;
     return vieja?.cerrar();
@@ -75,6 +77,8 @@ export default async function royale(ctx) {
   }
   function enEscena(nueva) {
     const deDonde = escena; escena = nueva;
+    pantalla.muestra(nueva === 'home');
+    if (nueva === 'home' && aprendido) pantalla.consejo(zona); else pantalla.quitaConsejo();
     tienda.hidden = !(deLaTienda && nueva === 'shop');
     resultadoPuesto('royale', !COMBATE.has(nueva));      // las invitaciones, en cualquier pantalla menos en un combate
     if (COMBATE.has(deDonde)) partida?.enviar();
@@ -84,15 +88,15 @@ export default async function royale(ctx) {
   /** `ensena`: un profe quiere ver el tutorial, y se le abre una partida nueva, sin guardar. */
   async function empezar({ ensena = false } = {}) {
     const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
-    soltar(); let programa = false; bajando = new AbortController(); carga.espera(true); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
+    soltar(); let programa = false; bajando = new AbortController(); carga.espera(true); mount(zona, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
     try {
-      const nueva = await abrir(yo.id, {
+      const nueva = await carga.insiste(() => abrir(yo.id, {
         alGuardar: (r) => { if (r.cuenta) ctx.session.patch({ coins: r.cuenta.estado.saldo }); if (sigue()) mando?.contestado(r); },
         alPisar: (cero) => { if (sigue()) (cero ? aCero : pisada)(); },
         alFallar: (si) => { if (sigue()) toast(si ? 'No se está guardando: no hay conexión. Sigue jugando, que lo volvemos a intentar.' : 'Ya hay conexión: tu partida está guardada.', { type: si ? 'warn' : 'success', id: 'royale-guardar', duration: 6000 }); },
-      });
+      }), sigue);
       if (!sigue()) return nueva.cerrar();
-      partida = nueva;
+      partida = nueva; aprendido = !!nueva.texto && !!JSON.parse(nueva.texto).flags?.tutorialDone;      // con el tutorial delante, ningún consejo
       if (nueva.ademas.cero && !dicho) return aCero();
       await carga.programa([PAQUETE.estilos, PAQUETE.programa, PAQUETE.contenido], bajando.signal);      // después de la partida: a la vez, con la red lenta le quitaría el sitio
       if (!sigue()) return undefined;
@@ -113,7 +117,7 @@ export default async function royale(ctx) {
       };
       marco.srcdoc = pagina();
       marco.addEventListener('load', () => { if (sigue() && !programa) fallo(new Error('no ha llegado el programa')); });
-      mount(el, marco, volver, tienda);
+      mount(zona, marco, volver, tienda, pantalla.barra);
     } catch (error) { if (sigue()) fallo(error); }
     return undefined;
   }

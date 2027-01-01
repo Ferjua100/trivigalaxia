@@ -70,7 +70,7 @@ export default {
     }
     screen.appendChild(h('div.mx-panel', {},
       h('div.mx-row.ch-pick-intro', {}, h('div.ic', {}, ch.icon), h('div.mx-grow', {}, h('h2', {}, 'Elige una tabla'),
-        h('p.mx-dim', {}, `Te preguntaré sus 10 multiplicaciones desordenadas. ${ch.stars[0]} aciertos = ★ · ${ch.stars[1]} = ★★ · ${ch.stars[2]} = ★★★`))),
+        h('p.mx-dim', {}, `Te preguntaré sus 10 operaciones desordenadas. ${ch.stars[0]} aciertos = ★ · ${ch.stars[1]} = ★★ · ${ch.stars[2]} = ★★★`))),
       grid));
     root.appendChild(screen);
   },

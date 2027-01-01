@@ -445,7 +445,7 @@ export function installTutorialDirector(ctx) {
 /** Bienvenida (3 diapositivas). */
 export function openWelcome(ctx, { onStart, onSkip, onAccount } = {}) {
   const SLIDES = [
-    { emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Con tus cartas y el poder de las <b>multiplicaciones</b> ganarás batallas y descubrirás los reinos.', scene: ['🏰', '✖️', '🏰'] },
+    { emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Con tus cartas y el poder de las <b>operaciones</b> ganarás batallas y descubrirás los reinos.', scene: ['🏰', '✖️', '🏰'] },
     { emoji: '🦉', title: '¡Hola, soy el Profe Búho!', text: 'Te acompañaré en tus primeros pasos. Cuando te señale algo con la <b>mano 👆</b>, ¡tócalo!', scene: ['🦉', '👆', '✨'] },
     { emoji: '🎓', title: 'Primero, ¡a entrenar!', text: 'Jugarás <b>3 batallas de práctica</b>. En ellas no se ganan ni se pierden copas. Después abrirás un cofre, mejorarás una carta… ¡y podrás <b>subir copas</b>!', steps: true },
   ];

@@ -1,0 +1,5 @@
+@@ -38,3 +38,3 @@
+     const body = h('div.td-warmup', {},
+-      h('p.td-warmup-lead', {}, `¡Calienta antes del partido con ${w.questions} multiplicaciones!`),
++      h('p.td-warmup-lead', {}, `¡Calienta antes del partido con ${w.questions} operaciones!`),
+       h('div.td-warmup-rule', {},

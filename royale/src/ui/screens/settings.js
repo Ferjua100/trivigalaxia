@@ -144,7 +144,7 @@ function render(ctx) {
       section('✖️', 'Matemáticas',
         h('div.set-row.set-row-col', {},
           h('span.set-row-icon', {}, '🎚️'),
-          h('div.set-row-text', {}, h('div.set-row-title', {}, 'Dificultad de las operaciones'), h('div.set-row-hint', {}, locked ? '🔒 Tu profe ha fijado la dificultad.' : 'Cambia lo difíciles que son las multiplicaciones.')),
+          h('div.set-row-text', {}, h('div.set-row-title', {}, 'Dificultad de las operaciones'), h('div.set-row-hint', {}, locked ? '🔒 Tu profe ha fijado la dificultad.' : 'Cambia lo difíciles que son las operaciones.')),
           h('div.set-row-ctrl', {}, lockWrap(seg(MATH_DIFFICULTIES, mathDiff, (d) => { if (ctx.math?.setDifficulty?.(d) === false) ctx.ui.toast.show('La dificultad está bloqueada por tu profe.', { icon: '🔒', type: 'warn' }); }, { disabled: locked }), locked))),
         h('div.set-row.set-row-col', {},
           h('span.set-row-icon', {}, '✍️'),
@@ -173,7 +173,7 @@ function render(ctx) {
           ctx.content?.manifest?.releaseNotes ? h('p.dim', {}, ctx.content.manifest.releaseNotes) : null,
           h('div.set-credits', {},
             h('h3', {}, 'Créditos'),
-            h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
+            h('p', {}, 'Un juego para practicar las operaciones jugando, pensado para 3.º de Primaria.'),
             h('p.dim', {}, `Diseño, programación, música y efectos de sonido sintetizados: equipo de ${ROYALE_NAME}. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).`),
             h('p.dim', {}, '¡Gracias por jugar y por practicar cada día! ✖️💙')))))));
 }

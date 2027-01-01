@@ -24,7 +24,7 @@
 @@ -83,3 +82,3 @@
      odds.guaranteed ? h('div.chest-info-guarantee', {}, '⭐ ', `¡Al menos ${odds.guaranteed.count || 1} carta ${(RARITY_LABEL[odds.guaranteed.rarity] || '').toLowerCase()} seguro!`) : null,
 -    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} multiplicaciones para abrirlo. ¡Si las aciertas todas, +10 % de oro!`)) : null,
-+    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} multiplicaciones para abrirlo. ¡Si las aciertas todas, +10 % de monedas!`)) : null,
++    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} operaciones para abrirlo. ¡Si las aciertas todas, +10 % de monedas!`)) : null,
    ];
 @@ -93,9 +92,9 @@
  function notEnoughGems(ctx, cost) {
@@ -77,6 +77,16 @@
 -          gemBtn(ctx, 'Terminar ya', cost, gems, () => payAndOpen(ctx, uid, api, returnTo)),
 +          gemBtn(ctx, 'Terminar ya', cost, gold, () => payAndOpen(ctx, uid, api, returnTo)),
            ctx.chests.canExpress(uid) ? h('button.btn.btn-purple.btn-big.js-chest-quiz', { onclick: () => { sfx(ctx, 'click'); expressChallenge(ctx, uid, api); } },
+@@ -217,3 +216,3 @@
+             ? `🧠 Reto exprés a medias: te ${ctx.chests.expressProgress(uid).left === 1 ? 'queda 1 pregunta' : `quedan ${ctx.chests.expressProgress(uid).left} preguntas`}. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo!`
+-            : `🧠 Reto exprés: ${EXPRESS_QUESTIONS} multiplicaciones. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo! (Solo una vez por cofre)`)
++            : `🧠 Reto exprés: ${EXPRESS_QUESTIONS} operaciones. ¡Cada acierto quita el ${Math.round(EXPRESS_CUT_PER_CORRECT * 100)} % del tiempo! (Solo una vez por cofre)`)
+           : h('p.chest-info-note', {}, '🧠 Ya hiciste el Reto exprés en este cofre.')));
+@@ -274,3 +273,3 @@
+   h('div.chest-slot-art', {}, chestArt(def)),
+-  def.mathLock ? h('div.chest-slot-spell', { title: 'Con reto de multiplicar' }, '🔮') : null,
++  def.mathLock ? h('div.chest-slot-spell', { title: 'Con reto de operaciones' }, '🔮') : null,
+   h('div.chest-slot-name', {}, chestDisplayName(entry, def)),
 @@ -309,6 +308,6 @@
      full ? h('div.chests-warn', {}, ctx.chests.pending?.()?.length
 -      ? `⚠️ ¡Tus ${MAX_CHESTS} huecos están llenos! Los regalos esperan arriba, pero los cofres de batalla que ganes ahora se convertirán en oro. ¡Abre alguno!`
@@ -92,8 +102,12 @@
 -      h('p', {}, 'Gana batallas, supera retos y completa misiones para conseguir cofres llenos de cartas y oro.'),
 +      h('p', {}, 'Gana batallas, supera retos y completa misiones para conseguir cofres llenos de cartas y monedas.'),
        h('div.chests-empty-btns', {},
-@@ -330,3 +329,3 @@
+@@ -330,5 +329,5 @@
          h('li', {}, `🎁 Caben ${MAX_CHESTS} cofres. Al abrir uno, su hueco queda libre para el siguiente que ganes.`),
 -        timersOff ? null : h('li', {}, currencyIcon('gems'), ' Si no quieres esperar, termina ya con gemas'),
+-        timersOff ? null : h('li', {}, '🧠 Reto exprés: cada multiplicación acertada quita un 10 % del tiempo'),
+-        h('li', {}, '🔒 Los cofres mágicos se abren con un reto de multiplicar'),
 +        timersOff ? null : h('li', {}, currencyIcon('gold'), ' Si no quieres esperar, termina ya con monedas'),
-         timersOff ? null : h('li', {}, '🧠 Reto exprés: cada multiplicación acertada quita un 10 % del tiempo'),
++        timersOff ? null : h('li', {}, '🧠 Reto exprés: cada operación acertada quita un 10 % del tiempo'),
++        h('li', {}, '🔒 Los cofres mágicos se abren con un reto de operaciones'),
+         h('li', {}, '⚔️ Consigue cofres ganando batallas, jefes, misiones y logros')),

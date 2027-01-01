@@ -83,9 +83,9 @@ export function earnLines(rules = {}, t = {}, tok = {}) {
     { icon: '⚔️', text: `Gana una batalla (contra la IA u online): +${rules.win ?? 10} ${plural}` },
     { icon: '👑', text: `Cada corona de una victoria: +${rules.crown ?? 1}` },
     { icon: '🌐', text: `Victoria online contra un compañero: +${rules.onlineWinBonus ?? 5} más` },
-    { icon: '✖️', text: `Cada multiplicación acertada: +${rules.mathCorrect ?? 1}` },
+    { icon: '✖️', text: `Cada operación acertada: +${rules.mathCorrect ?? 1}` },
     { icon: '📜', text: 'Misiones del evento y Desafío online: ¡muchas de golpe!' },
-    { icon: '📅', text: `Hoy: ${today.battle || 0}/${caps.battle ?? 120} por batallas · ${today.math || 0}/${caps.math ?? 30} por multiplicar` },
+    { icon: '📅', text: `Hoy: ${today.battle || 0}/${caps.battle ?? 120} por batallas · ${today.math || 0}/${caps.math ?? 30} por operaciones` },
   ];
 }
 
@@ -263,7 +263,7 @@ function roadTab(ctx, ev) {
   const how = h('div.panel.evh-how', {},
     h('h2.evh-h2', {}, tokenIcon(tok), ` ¿Cómo se ganan ${tok.plural}?`),
     h('ul.evh-how-list', {}, earnLines(safe(() => E(ctx).rules(ev.id), {}), t, tok).map((l) => h('li', {}, h('span.evh-how-ic', { 'aria-hidden': 'true' }, l.icon), h('span', {}, l.text)))),
-    h('p.dim', {}, `Cada día hay un máximo por batallas y por multiplicar. ¡Mañana puedes ganar más!`));
+    h('p.dim', {}, `Cada día hay un máximo por batallas y por operaciones. ¡Mañana puedes ganar más!`));
   return [hero, road, how];
 }
 

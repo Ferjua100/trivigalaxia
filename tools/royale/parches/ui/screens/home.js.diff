@@ -3,6 +3,16 @@
 -import { homeChip } from './accountView.js';
 +import { puente } from '../../../casa/puente.js';
  
+@@ -38,3 +38,3 @@
+ export const TUTORIAL_STEPS = [
+-  { id: 'welcome', emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Usa tus cartas y el poder de las <b>multiplicaciones</b> para ganar batallas y descubrir los 8 reinos.', scene: ['🏰', '✖️', '🏰'] },
++  { id: 'welcome', emoji: '👑', title: '¡Bienvenido al reino!', text: 'Eres un aprendiz de héroe. Usa tus cartas y el poder de las <b>operaciones</b> para ganar batallas y descubrir los 8 reinos.', scene: ['🏰', '✖️', '🏰'] },
+   { id: 'cards', emoji: '🃏', title: 'Pon tus cartas', text: 'Toca una carta de tu mano y después toca <b>tu lado del campo</b> (la mitad de abajo). ¡Tus tropas caminarán solas hacia las torres del rival!', scene: ['🃏', '👉', '🛡️'] },
+@@ -42,3 +42,3 @@
+   { id: 'towers', emoji: '🏰', title: 'Derriba las torres', text: 'Destruye las torres del rival para ganar <b>coronas</b> 👑. Si derribas la torre del rey, ¡ganas al momento! Gana quien tenga más coronas (si hay empate, ¡quien tenga más vida en sus torres!).', scene: ['🏹', '💥', '🏰'] },
+-  { id: 'math', emoji: '✖️', title: '¡Multiplica y potencia!', text: 'Algunas cartas tienen un símbolo <b>×</b> mágico. Al usarlas aparece una multiplicación: si aciertas, ¡salen <b>potenciadas</b>! Si fallas no pasa nada: la carta sale igual y aprendes la respuesta.', scene: ['7 × 8', '=', '56 ⚡'] },
++  { id: 'math', emoji: '✖️', title: '¡Calcula y potencia!', text: 'Algunas cartas tienen un símbolo <b>×</b> mágico. Al usarlas aparece una operación: si aciertas, ¡salen <b>potenciadas</b>! Si fallas no pasa nada: la carta sale igual y aprendes la respuesta.', scene: ['7 × 8', '=', '56 ⚡'] },
+ ];
 @@ -223,6 +223,6 @@
  export function sumRewards(list = []) {
 -  const out = { gold: 0, gems: 0, xp: 0, chests: [], cosmetics: [] };
@@ -65,3 +75,13 @@
 +  return h('button.lb-square.is-account.hm-account', { dataset: { nav: 'mapa' }, 'aria-label': 'Volver al mapa de juegos', title: 'Volver al mapa de juegos', onclick: () => { sfx(ctx, 'tap'); puente.mapa(); } },
 +    h('span.lb-square-icon', { 'aria-hidden': 'true' }, '🗺️'), h('span.lb-square-label', {}, 'Mapa'));
  }
+@@ -742,3 +742,3 @@
+     return h(`button.home-chest.is-${status}${lesson ? '.is-lesson' : ''}`, { onclick: () => tap(c), dataset: { chestUid: c.uid }, style: { '--cc': d.color || '#a1887f' },
+-      'aria-label': `${gift ? 'Cofre del Festival' : d.name || 'Cofre'}, ${state[status] || ''}${d.mathLock ? ', con reto de multiplicar' : ''}`, title: gift ? 'Cofre del Festival' : (d.name || null) },
++      'aria-label': `${gift ? 'Cofre del Festival' : d.name || 'Cofre'}, ${state[status] || ''}${d.mathLock ? ', con reto de operaciones' : ''}`, title: gift ? 'Cofre del Festival' : (d.name || null) },
+     status === 'ready' ? h('span.home-chest-rays', { 'aria-hidden': 'true' }) : null,
+@@ -746,3 +746,3 @@
+     h('span.home-chest-name', {}, gift ? 'Cofre del Festival' : (d.name || 'Cofre')),
+-    d.mathLock && !lesson ? h('span.home-chest-lock', { title: 'Cofre con hechizo de multiplicar: resuelve un reto para abrirlo' }, '× Reto') : null,
++    d.mathLock && !lesson ? h('span.home-chest-lock', { title: 'Cofre con hechizo de operaciones: resuelve un reto para abrirlo' }, '× Reto') : null,
+     lesson ? h('span.chest-lesson-tag.is-small', {}, '🎓 ¡Nuevo!') : null,

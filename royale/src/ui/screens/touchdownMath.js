@@ -36,7 +36,7 @@ export function runWarmup(ctx, { stadiumId = null } = {}) {
   const sd = stadiumOf(ctx, stadiumId);
   return new Promise((resolve) => {
     const body = h('div.td-warmup', {},
-      h('p.td-warmup-lead', {}, `¡Calienta antes del partido con ${w.questions} multiplicaciones!`),
+      h('p.td-warmup-lead', {}, `¡Calienta antes del partido con ${w.questions} operaciones!`),
       h('div.td-warmup-rule', {},
         h('span.td-warmup-bolt', { 'aria-hidden': 'true' }, '⚡'),
         h('div', {}, h('b', {}, `+${w.perCorrect} de energía por cada acierto`),

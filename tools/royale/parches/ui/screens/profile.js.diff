@@ -23,6 +23,11 @@
 -}
 -
  function collectionPct(ctx) {
+@@ -207,3 +185,3 @@
+     ...duoStat(ctx),
+-    ['⏱️', 'Tiempo de juego', formatPlayTime(st.playTimeSec || 0), ''], ['✖️', 'Multiplicaciones correctas', fmt(ms.totals?.correct || 0), 'math'], ['🎯', 'Precisión', `${Math.round((ms.accuracy || 0) * 100)} %`, 'math'],
++    ['⏱️', 'Tiempo de juego', formatPlayTime(st.playTimeSec || 0), ''], ['✖️', 'Operaciones correctas', fmt(ms.totals?.correct || 0), 'math'], ['🎯', 'Precisión', `${Math.round((ms.accuracy || 0) * 100)} %`, 'math'],
+   ];
 @@ -218,3 +196,3 @@
        h('div.prof-card-col', {},
 -        renderProfileCard(ctx, { onEditName: () => editName(ctx) }),

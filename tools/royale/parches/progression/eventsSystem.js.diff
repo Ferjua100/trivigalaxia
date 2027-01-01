@@ -1,3 +1,8 @@
+@@ -24,3 +24,3 @@
+ }
+-const CAP_TEXT = { battle: 'Ya tienes todas las fichas de hoy por batallas. ¡Mañana más!', math: 'Ya tienes todas las fichas de hoy por multiplicar. ¡Mañana más!' };
++const CAP_TEXT = { battle: 'Ya tienes todas las fichas de hoy por batallas. ¡Mañana más!', math: 'Ya tienes todas las fichas de hoy por operaciones. ¡Mañana más!' };
+ 
 @@ -67,3 +67,3 @@
      const sig = resolveActiveEvents(content().events, clockNow(), teacherState()).map((e) => `${e.id}:${e.edition}:${e.end}`).join('|');
 -    if (sig !== lastSig) refresh();

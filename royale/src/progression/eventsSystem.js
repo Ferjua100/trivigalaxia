@@ -22,7 +22,7 @@ function mergeSum(a, b) {
   a.chestsPending += Array.isArray(b.pendingChests) ? b.pendingChests.length : 0;
   return a;
 }
-const CAP_TEXT = { battle: 'Ya tienes todas las fichas de hoy por batallas. ¡Mañana más!', math: 'Ya tienes todas las fichas de hoy por multiplicar. ¡Mañana más!' };
+const CAP_TEXT = { battle: 'Ya tienes todas las fichas de hoy por batallas. ¡Mañana más!', math: 'Ya tienes todas las fichas de hoy por operaciones. ¡Mañana más!' };
 
 export function createEvents(ctx) {
   const content = () => ctx.content || {};

@@ -223,7 +223,7 @@ export default {
       } }, 'Cobrar sin jugar');
       prizeBox = h('div.td-prize', { dataset: { prizeKey } },
         h('div.td-prize-title', {}, '💰 ¡Ronda de premio!'),
-        h('p.td-prize-text', {}, `Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
+        h('p.td-prize-text', {}, `Responde ${cfg.questions} operaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
         h('ul.td-prize-table', {}, rows),
         h('div.td-prize-total', {}, 'Monedas del partido: ', h('b', {}, `💰 ${offer.baseGold}`)),
         h('div.td-prize-btns', {}, playBtn, skipBtn));

@@ -37,6 +37,8 @@ export const EXTRA_TEXT = { firstNumber: 601 };
 export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
 // Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso); en los de `goalIn`, lo mismo en las cuatro. Ids desde el 101.
 export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, goalIn: { laboratorio: 30, monumentos: 30 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
+// Fotos de verdad (`real:`, docs/IMAGENES.md §10): sus preguntas van en el mismo archivo, desde el 701, y no cuentan para el tope por familia: cada una es distinta.
+export const REAL_PHOTOS = { prefix: 'real:', firstNumber: 701 };
 // Formatos nuevos por planeta y dificultad: 10 de unir y 10 entre ordenar y escribir (aviso si faltan; error si faltan más de 2). Ids desde el 201.
 export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
 // Con sonido: no hay mínimo por planeta (docs/SONIDO.md §1). Ids desde el 301.
@@ -152,6 +154,9 @@ export function validatePack(pack, id) {
   return { errors, warnings };
 }
 
+/** ¿Es una foto de verdad? */
+const isRealPhoto = (ref) => isText(ref) && ref.startsWith(REAL_PHOTOS.prefix);
+
 /** Errores de `img`, `alt` y `oi`. `hasImage(ref)` dice si la referencia se puede dibujar; `required`, si hace falta alguna. */
 function pictureErrors(qu, hasImage, required) {
   const errors = [], E = (m) => errors.push(m);
@@ -172,6 +177,7 @@ function pictureErrors(qu, hasImage, required) {
     else {
       qu.oi.forEach((ref, j) => check(ref, `"oi" ${j}`));
       if (new Set(qu.oi).size !== 4) E('"oi" tiene imágenes repetidas');
+      if (new Set(qu.oi.map(isRealPhoto)).size > 1) E('"oi" mezcla fotos de verdad con dibujos, y así se adivina');
     }
   }
   return errors;
@@ -192,7 +198,7 @@ function warnPictures(questions, W, imageOnly) {
   }
   const often = [...uses].filter(([, n]) => n > IMAGE_LIMITS.maxUses);
   if (often.length) W(`imágenes usadas más de ${IMAGE_LIMITS.maxUses} veces: ${often.map(([ref, n]) => `${ref} (${n})`).join(', ')}`);
-  if (!imageOnly) for (const [family, n] of families) if (n > questions.length * IMAGE_LIMITS.maxFamilyShare) W(`la familia «${family}» sale en ${n} de ${questions.length} preguntas (máximo recomendado, el ${IMAGE_LIMITS.maxFamilyShare * 100} %)`);
+  if (!imageOnly) for (const [family, n] of families) if (`${family}:` !== REAL_PHOTOS.prefix && n > questions.length * IMAGE_LIMITS.maxFamilyShare) W(`la familia «${family}» sale en ${n} de ${questions.length} preguntas (máximo recomendado, el ${IMAGE_LIMITS.maxFamilyShare * 100} %)`);
 }
 
 /**
@@ -216,6 +222,7 @@ export function validateImagePack(pack, id, hasImage, { imageOnly = false, maps 
     if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
     const mine = [...questionErrors(qu, id, ['img', 'alt', 'oi']), ...pictureErrors(qu, hasImage, !imageOnly || maps)];
     if (!imageOnly && Number(String(qu.id).slice(-3)) < IMAGE_LIMITS.firstNumber) mine.push(`los ids de las preguntas con imagen empiezan en el ${IMAGE_LIMITS.firstNumber}`);
+    if (!imageOnly && Number(String(qu.id).slice(-3)) >= REAL_PHOTOS.firstNumber && ![qu.img, ...(Array.isArray(qu.oi) ? qu.oi : [])].some(isRealPhoto)) mine.push(`del ${REAL_PHOTOS.firstNumber} en adelante solo van las de fotos de verdad`);
     if (seenIds.has(qu.id)) mine.push('id repetido');
     seenIds.add(qu.id);
     // «¿De qué país es esta bandera?» se repite con razón: lo que no se puede repetir es el enunciado con la misma imagen.

@@ -7,6 +7,7 @@
 
 import { h, mount, fx, useCss } from '/js/core/dom.js';
 import { AnswerGrid, Button, EmptyState, IconButton, Picture, TrueFalse, toast } from '/js/ui/index.js';
+import { showCredits } from '/js/ui/credit.js';
 import { MapThumb } from '/js/ui/map.js';
 import { HandsThumb } from '/js/ui/hands-thumb.js';
 import { ListenButton } from '/js/ui/listen.js';
@@ -79,6 +80,7 @@ export default async function boardView(ctx) {
     const map = q.t === 'tap' ? MapThumb(q, { size: 'lg', names: q.names, ...(open && { correct: zonesOf(q) }) }) : null, picture = q.image ? Picture(q.image) : map;
     const sound = q.sound?.src ? ListenButton({ src: q.sound.src, name: open ? q.say : undefined }) : null;
     const paper = h('div.dbz__papel', { class: [`es-${sizeOf(q.q)}`, picture && 'con-dibujo'] }, picture ? h('div.dbz__dibujo', picture) : null, h('div.dbz__texto', h('p', q.q), sound));
+    if (open) showCredits(paper);
     const simple = q.t === 'truefalse' || (q.o ?? []).length > 0;
     let answer = simple && open ? grid : before(q);
     if (open && !simple) {

@@ -5,6 +5,11 @@
 /* ------------------------------------------------------------------ */
 .pic { position: relative; display: block; min-width: 0; min-height: 0; width: 100%; aspect-ratio: var(--pic-ar, 1.3333); }
 .pic__img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 0 1px rgba(3, 5, 25, .45)); }   /* el filo separa del papel lo que es blanco (banderas) */
+.pic--photo > .pic__img { filter: none; }
+/* de quién es la foto, al corregir: encima de ella, para no quitar sitio a nada */
+.pic__credit { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: .1rem .4rem; border-radius: .5rem 0 0 0; background: rgba(3, 5, 25, .72); color: #fff; font: 600 .68rem/1.25 var(--font-body); text-align: right; text-shadow: none; overflow-wrap: anywhere; animation: tg-fade-in var(--t-med) both; }
+.answer--img .pic__credit { padding: .05rem .3rem; font-size: .6rem; line-height: 1.15; }
+.high-contrast .pic__credit { background: #000; }
 .pic.is-loading .pic__img { opacity: 0; }
 .pic.is-ready .pic__img { opacity: 1; transition: opacity var(--t-fast); }
 .pic__alt {
@@ -75,6 +80,7 @@
 .qcard__frame::after { content: ''; position: absolute; inset: -.15rem; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(29, 23, 71, .13); pointer-events: none; }
 .qcard__frame > .pic { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; overflow: hidden; }
 .qcard__frame > .pic > .pic__img { inset: .4rem; width: calc(100% - .8rem); height: calc(100% - .8rem); }   /* margen justo para que el marco redondo no recorte las esquinas (banderas) */
+.qcard__frame > .pic--photo > .pic__img { inset: 0; width: 100%; height: 100%; }
 .qcard__frame > .pic.is-loading { background: var(--paper-2); }
 .qcard__frame--zoom { cursor: zoom-in; transition: transform var(--t-med) var(--e-back); }
 .qcard__frame--zoom:hover { transform: scale(1.015); }
@@ -108,6 +114,10 @@
 .answer--img .answer__key { grid-area: key; justify-self: end; }
 .answer--img .answer__pic { grid-area: pic; align-self: stretch; position: relative; padding: .5rem; border-radius: 1.15rem; background: #fff; box-shadow: inset 0 2px 0 rgba(3, 5, 25, .12); }
 .answer--img .answer__pic > .pic { height: 100%; width: 100%; aspect-ratio: auto; transition: transform var(--t-med) var(--e-spring); }
+/* una foto llena su respuesta: se recorta por los bordes, nunca se estira */
+.answer--img .answer__pic:has(.pic--photo) { padding: .22rem; }
+.answer--img .pic--photo { overflow: hidden; border-radius: .95rem; }
+.answer--img .pic--photo > .pic__img { object-fit: cover; }
 .answer--img .pic__alt { padding: .2rem; background: transparent; box-shadow: none; font-size: var(--fs-md); text-shadow: none; }
 .answer--img .answer__text { grid-area: text; display: none; padding: .1rem .2rem 0; text-align: center; font-size: clamp(.95rem, .85rem + .35vw, 1.25rem); line-height: 1.15; hyphens: manual; }
 .is-revealed > .answer--img .answer__text { display: block; animation: tg-pop-in var(--t-slow) var(--e-spring) .1s both; }

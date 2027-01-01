@@ -23,6 +23,23 @@ import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
 import { CROSSWORDS, CROSSWORD_MAPS, HELPS, HELP_RULES, HELP_SOURCES } from '/shared/crosswords.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
+/** Las fotos de verdad, con su autor y su licencia (las escribe tools/images/build.mjs). Se piden al abrir la lista. */
+function Fotos() {
+  const link = (text, href) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  const list = h('ul.ayuda-list', h('li', 'Un momento…'));
+  const box = h('details.ayuda-fotos', h('summary', 'Autores de las fotos'), h('p.ayuda-p', 'Están recortadas o reducidas, y se comparten con la misma licencia que la original.'), list);
+  box.addEventListener('toggle', async () => {
+    if (!box.open || box.dataset.ready) return;
+    try {
+      const res = await fetch('/img/fotos-lista.json');
+      if (!res.ok) throw new Error(String(res.status));
+      list.replaceChildren(...(await res.json()).map(([title, page, author, license, url, changes]) => h('li', link(title, page), `, de ${author} (`, link(license, url), `). ${changes}.`)));
+      box.dataset.ready = '1';
+    } catch { list.replaceChildren(h('li', 'Ahora no se puede enseñar la lista. Cierra y abre otra vez.')); }
+  });
+  return box;
+}
+
 const TODAS = [
   { id: 'como', label: 'Cómo se juega', icon: 'jugar' },
   { id: 'modos', label: 'Modos de juego', icon: 'aventura' },
@@ -404,6 +421,7 @@ export default async function ayuda(ctx) {
           p('Las imágenes y los sonidos de las preguntas del juego se han hecho con colecciones libres. ¡Gracias a quienes las comparten!'),
           puntos(
             [b('Dibujos a color: '), 'Fluent Emoji, de Microsoft (licencia MIT).'],
+            [b('Fotos de animales: '), 'de iNaturalist, recortadas y reducidas. Al contestar se ve de quién es cada una, y abajo están todas.'],
             [b('Banderas: '), 'Wikimedia Commons, reunidas por John Morris en «hata» (licencia MIT). Castilla y León: Rastrojo (CC BY 3.0). La Rioja: jynus (CC BY 2.5).'],
             [b('Mapas del mundo: '), 'Natural Earth, en el «world-atlas» de Mike Bostock.'],
             [b('Mapas de España: '), '© Instituto Geográfico Nacional (CC BY 4.0), en el «es-atlas» de Martín González. Límites simplificados.'],
@@ -411,7 +429,8 @@ export default async function ayuda(ctx) {
             ['Los relojes, las figuras, los planos inventados y los demás esquemas son del propio juego.'],
             [b('Voces: '), 'hechas por ordenador con Kokoro, de hexgrad (licencia Apache 2.0). La francesa aprendió de la base de datos SIWIS, de Honnet, Lazaridis, Garner y Yamagishi (CC BY 4.0).'],
             [b('Instrumentos: '), 'FluidR3 GM, de Frank Wen (CC BY 3.0), y Versilian Community Sample Library, de Versilian Studios (dominio público). Las melodías son de dominio público.'],
-            [b('Grabaciones: '), '«Oculus Audio Pack 01», de Oculus VR, LLC (CC BY 4.0), y el búho de Mike Koenig (CC BY 3.0), recortadas e igualadas de volumen. Las demás las han cedido sus autores al dominio público (CC0).']))),
+            [b('Grabaciones: '), '«Oculus Audio Pack 01», de Oculus VR, LLC (CC BY 4.0), y el búho de Mike Koenig (CC BY 3.0), recortadas e igualadas de volumen. Las demás las han cedido sus autores al dominio público (CC0).']),
+          Fotos())),
     ],
   };
 

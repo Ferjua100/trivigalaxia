@@ -10,6 +10,7 @@ Contrato entre arte, contenido, servidor y cliente. Lo que no dice este document
 3. **Contenido oficial**: 100 preguntas con imagen por planeta como poco (cuántas hay: docs/SPEC.md §3), además de las de texto. Más en las dificultades bajas, porque quien
    lee despacio es quien más lo nota: las 100 primeras son 40 de Fácil, 30 de Media, 20 de Difícil y 10 de Experto. Mínimo aceptable por planeta: 30/20/15/8.
 4. **Los profes** pueden poner imágenes en sus paquetes: fotos suyas o dibujos de la biblioteca del juego.
+5. **Fotos de animales de verdad** en Planeta Fauna, con su autor y su licencia (§10).
 
 No cambian: puntos, tiempos, comodines, premios, reglas de los modos ni el formato de las respuestas (`a` sigue siendo 0-3 o booleano).
 
@@ -48,7 +49,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
   `--ensayo` hace lo mismo que construir, sin escribir nada fuera de la caché (`tools/images/node_modules/.cache`): dice los errores y el peso. Con todo son minutos: `--ensayo 100` se para a los
   100 segundos y dice con qué `--desde` seguir. Construir de verdad aprovecha esa caché: uno o dos minutos.
-- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 50 MB (43 con las
+- Peso (las fotos de verdad tienen el suyo, §10): objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 50 MB (43 con las
   400 preguntas más por planeta, los 42 mapas nuevos, Probeta y Maravilla). Lo que pesa es del disco del servidor: cada partida baja solo sus dibujos (el de ahora y el de la siguiente), y el
   servidor no los guarda en memoria: lee `content/images.json` y sirve el fichero del disco.
 - Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
@@ -226,3 +227,23 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - **Mismo estilo en las cuatro opciones**: las fases de la Luna, siempre de `luna:` (con un `dibujo:` mezclado se adivina); por eso se acepta su aviso de uso repetido.
 - **Precarga**: `room.preload` en la instantánea de la sala; la usan la pizarra y los mandos.
 - **Tutorial**: no cambia; las imágenes se explican en Ayuda, donde también están los créditos (los mismos de `docs/CREDITOS.md`).
+
+## 10. Fotos de animales de verdad (`real:`)
+
+Planeta Fauna lleva, además de dibujos, fotos de animales. Son oficiales y no tienen nada que ver con las `foto:` de los profes: estas están en el repositorio, con autor y licencia.
+
+- **De dónde**: de la colección abierta de [iNaturalist](https://www.inaturalist.org). Solo CC0, CC BY y CC BY-SA, leídas en la ficha de **cada foto** (la de la observación puede ser otra). Nada con NC ni ND, ni con dudas. La observación, de grado de investigación.
+- **Qué vale**: nítida, el animal grande y claro; sin sangre, caza, cadáveres, heridas, apareamiento, jaulas tristes, personas reconocibles, marcas de agua ni letreros. Se mira siempre ya recortada, y la especie se contrasta con sus rasgos.
+- **Ficheros**: `tools/images/fotos/<id>.webp` (4:3, ya recortada y reducida) y `<id>.json` (su ficha). El id sale del número de la foto y no dice nada; otro recorte de la misma lleva `-2`. No se guarda el original: la ficha dice de dónde salió y qué trozo es.
+  `{ observacion, foto, atribucion, autor, licencia, enlaceLicencia, cambios, especie, cientifico, wikipedia, recorte }`. `atribucion` es la frase de iNaturalist, tal cual, y de ella salen `autor` y `licencia`.
+- **Versión de la licencia**: la ficha dice «CC BY» sin número, y así se enseña. El enlace es el de la 4.0. Si se confirma otra, se cambia en un solo sitio (`LICENCIAS`, en `families/real.mjs`) y se rehacen las fichas.
+- **Peso**: la de una pregunta, hasta 800 px y unos 60 KB; la de una respuesta, 480 px y unos 30 KB (`--opcion`). Ninguna pasa de 90 KB, y todas juntas, de 8,5 MB. `public/img/q`, con ellas, ≤ 58 MB.
+- **Preparar una**: `node tools/images/foto.mjs --original ruta.jpg --recorte x,y,ancho --datos ficha.json`, con `{ "linea", "especie", "wikipedia" }`; `linea` es «id ext licencia medidas | especie | atribución | observación». `--hoja ruta.png` las junta para mirarlas.
+- **Llevarlas al juego**: `node tools/images/build.mjs --fotos` (unos segundos, no redibuja nada). Escribe `public/img/q/<hash>r.webp`, `content/images.json`, el catálogo, la tabla de `docs/CREDITOS.md` y dos ficheros públicos, para que ninguno diga qué animal hay en cada imagen:
+  `public/img/fotos.json` (fichero → autor y licencia, sin decir qué es) y `public/img/fotos-lista.json` (para la Ayuda: especie, página, autor y licencia, sin decir qué fichero es). La «r» del nombre solo dice que es una foto. Quien busque a propósito en los dos puede atar cabos por el autor; jugando no se ve nada.
+- **Por lotes**: `node tools/images/unir-fotos.mjs --comprobar lote…` revisa carpetas con `preguntas.json`, `cambios.json` y `fotos/`; sin `--comprobar`, las une a `content/image-questions/animales.json`.
+- **Preguntas**: en el mismo archivo que las demás, con ids desde el **701** en cada dificultad (pueden faltar números en medio). Del 701 en adelante solo van las de fotos. En `oi`, o las cuatro son fotos o ninguna: mezcladas, se adivina. No cuentan para el tope por familia.
+- **En pantalla**: la de la pregunta se ve entera; la de una respuesta llena su botón y pierde los bordes (en un móvil queda a la vista algo más del 60 % del centro): lo importante, en medio. La de la pregunta se amplía como un dibujo.
+- **De quién es** se dice en pequeño sobre la foto, y solo después de contestar (`public/js/ui/credit.js`): antes sería una pista y distrae. Todas juntas, en Ayuda › Familias y profes y en `docs/CREDITOS.md`.
+- **No están en la biblioteca del profe**, así que no se pueden usar en paquetes propios.
+- Pruebas: `tests/unit/imagenes-reales.test.js` y `tests/integration/fotos-reales-navegador.test.js`.

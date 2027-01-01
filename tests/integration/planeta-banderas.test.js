@@ -162,6 +162,10 @@ test('nada público dice qué es cada dibujo; la biblioteca con nombres, solo pa
   for (const file of readdirSync(join(ROOT, 'public'), { recursive: true })) {
     if (!/\.(js|mjs|json|html|css|webmanifest|txt|md|map)$/.test(file)) continue;
     const text = readFileSync(join(ROOT, 'public', file), 'utf8');
+    if (file === join('img', 'fotos.json')) {                   // de quién es cada foto, que se enseña al corregir: nombra el fichero, pero nada más que autor y licencia
+      for (const [name, value] of Object.entries(JSON.parse(text))) assert.ok(/^[0-9a-f]{12}r\.webp$/.test(name) && value.length === 2 && /^CC(0| BY| BY-SA)$/.test(value[1]), name);
+      continue;
+    }
     assert.ok(!(text.match(/[0-9a-f]{12}/g) ?? []).some((x) => hashes.has(x)), `${file} nombra un dibujo`);
     assert.doesNotMatch(text, /bandera:[a-z]{2}\b/, file);
   }

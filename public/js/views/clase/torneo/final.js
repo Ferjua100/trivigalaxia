@@ -3,6 +3,7 @@
 import { h, fx, animate, listText } from '/js/core/dom.js';
 import { QuestionCard, TimerRing, glyph } from '/js/ui/index.js';
 import { Picture } from '/js/ui/picture.js';
+import { showCredits } from '/js/ui/credit.js';
 import { icon } from '/js/art/index.js';
 import { emblemaEl } from '/js/art/torneo/copas.js';
 import { Cara, Guia, copaEl, cuerda, luces, nombreEl, rayos } from '/js/ui/torneo/piezas.js';
@@ -51,6 +52,7 @@ export function Preguntas(env, total) {
     const texts = question.t === 'truefalse' ? ['Verdadero', 'Falso'] : question.options ?? [], right = question.t === 'truefalse' && typeof correctAnswer === 'boolean' ? (correctAnswer ? 0 : 1) : correctAnswer;
     options.dataset.n = texts.length; options.classList.toggle('con-dibujos', Boolean(question.optionImages));
     if (!reveal) { options.replaceChildren(...texts.map((text, i) => h('li', question.optionImages?.[i] ? Picture(question.optionImages[i]) : null, h('span', text)))); entran([...options.children], 70); return; }
+    showCredits(options);
     [...options.children].forEach((li, i) => { li.classList.toggle('is-buena', i === right); li.classList.toggle('is-otra', i !== right); if (i === right) li.append(h('i', { role: 'img', aria: { label: 'La respuesta' } }, glyph('check'))); });
   }
   function show(now, el) {

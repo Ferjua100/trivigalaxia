@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { loadMigrations, runMigrations } from '../../server/db/migrate.js';
 import { loadPacks } from '../../server/services/packs.js';
-import { IMAGE_LIMITS, validateImagePack } from '../../tools/validate-packs.mjs';
+import { IMAGE_LIMITS, REAL_PHOTOS, validateImagePack } from '../../tools/validate-packs.mjs';
 import { createTestContext, writeContentDir } from '../helpers.js';
 import { TEST_IMAGES, makeImageQuestions } from '../fixtures/packs.js';
 import { assertPictures, publicDir } from '../imagenes-kit.js';
@@ -41,6 +41,15 @@ test('validador de imágenes: un paquete correcto, y cada cosa que puede estar m
   const same = (img) => (q, all) => { all[2].q = q.q; all[2].img = img ?? q.img; };
   assert.deepEqual(problemsWith(same('figura:7')), []);
   assert.match(problemsWith(same())[0], /duplicada de alfa-1-101/);
+  // Fotos de verdad: no se mezclan con dibujos en las respuestas, y del 701 en adelante solo van ellas.
+  const withPhotos = (change) => {
+    const questions = clone(makeImageQuestions('alfa'));
+    change(questions);
+    return validateImagePack({ id: 'alfa', questions }, 'alfa', () => true).errors.join();
+  };
+  assert.match(withPhotos((all) => { all[1].oi[0] = 'real:0a1b2c3d'; }), /mezcla fotos de verdad con dibujos/);
+  assert.equal(withPhotos((all) => { all[1].oi = [1, 2, 3, 4].map((n) => `real:0a1b2c3${n}`); all[0].id = 'alfa-1-701'; all[0].img = 'real:0a1b2c3d'; }), '');
+  assert.match(withPhotos((all) => { all[0].id = 'alfa-1-701'; }), /solo van las de fotos de verdad/);
   // Las banderas, solo en su planeta.
   const flags = clone(makeImageQuestions('alfa'));
   flags[0].img = 'bandera:it';
@@ -131,7 +140,9 @@ test('contenido oficial con imagen: los 26 planetas con preguntas de texto, sin 
     const pack = JSON.parse(readFileSync(join(content, 'image-questions', `${id}.json`), 'utf8'));
     assert.deepEqual(validateImagePack(pack, id, (ref) => ref in images).errors, [], id);
     for (const d of [1, 2, 3, 4]) {
-      const numbers = pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3)));
+      const all = pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3)));
+      const numbers = all.filter((n) => n < REAL_PHOTOS.firstNumber), photos = all.slice(numbers.length);
+      assert.deepEqual(photos, [...new Set(photos)].filter((n) => n >= REAL_PHOTOS.firstNumber).sort((a, b) => a - b), `${id} d${d}: las de fotos, al final y en orden`);
       assert.ok(numbers.length >= (IMAGE_LIMITS.goalIn[id] ?? IMAGE_LIMITS.goal[d]), `${id} d${d}`);
       assert.deepEqual(numbers, numbers.map((_, i) => 101 + i), `${id} d${d}`);
     }

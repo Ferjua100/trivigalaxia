@@ -195,6 +195,7 @@
     "/js/ui/clock-face.js": ["HALF","LONG_AT","SHORT_AT","clockArt","colon","dialArt","dialSvg","digit","hubArt","longHand","pair","polar","screen","shortHand"],
     "/js/ui/clock.js": ["ClockBoard"],
     "/js/ui/coins.js": ["pieceArt","pieceSize","registerArt","smallest"],
+    "/js/ui/credit.js": ["isRealPhoto","loadCredits","showCredits"],
     "/js/ui/cruci-board.js": ["CrosswordBoard","keyRow","useBoardCss"],
     "/js/ui/currency.js": ["CoinCounter","Currency","GemCounter","Price"],
     "/js/ui/emotes.js": ["CLAP","EmoteWheel","emoteBubbles","emoteText","emotesSwitch","prepareEmotes","roomEmotes","tableSends"],

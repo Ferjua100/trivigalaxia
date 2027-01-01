@@ -18,7 +18,7 @@ test('cada referencia tiene su fichero y sus medidas, y no sobra ninguno', () =>
   const usados = new Set();
   for (const [ref, x] of Object.entries(indice)) {
     assert.match(ref, /^[a-z][a-z0-9-]*(:[a-z0-9:/.,+=x_-]+)?$/, ref);
-    assert.match(x.f, /^[0-9a-f]{12}\.(svg|webp)$/, ref);
+    assert.match(x.f, ref.startsWith('real:') ? /^[0-9a-f]{12}r\.webp$/ : /^[0-9a-f]{12}\.(svg|webp)$/, ref);
     assert.ok(x.w >= 32 && x.h >= 32 && x.w <= 2000 && x.h <= 2000, `${ref}: ${x.w}×${x.h}`);
     usados.add(x.f);
   }
@@ -31,10 +31,10 @@ test('los ficheros se llaman como su contenido, pesan poco y no llevan nada que 
     const datos = readFileSync(join(dibujos, f));
     total += datos.length;
     assert.equal(createHash('sha256').update(datos).digest('hex').slice(0, 12), f.slice(0, 12), f);
-    assert.ok(datos.length <= 45 * 1024, `${f} pesa ${datos.length}`);
+    assert.ok(datos.length <= (f.endsWith('r.webp') ? 90 : 45) * 1024, `${f} pesa ${datos.length}`);
     if (f.endsWith('.svg')) assert.doesNotMatch(datos.toString(), /<title|<desc|<text|<!--|<script|<image|<foreignObject|\son\w+=|href="(?!#)|url\((?!#)/i, f);
   }
-  assert.ok(total <= 50 * 1024 * 1024, `pesan ${total} en total`);        // 43 MB con las 400 más por planeta, los mapas nuevos, Probeta y Maravilla; cada partida baja solo los suyos
+  assert.ok(total <= 58 * 1024 * 1024, `pesan ${total} en total`);        // 50 de dibujos y unos 8 de fotos de verdad. 43 MB con las 400 más por planeta, los mapas nuevos, Probeta y Maravilla; cada partida baja solo los suyos
 });
 
 test('biblioteca del profe: completa, sin repetidos y con nombres que cuadran con la referencia', () => {

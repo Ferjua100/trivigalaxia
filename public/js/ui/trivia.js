@@ -30,6 +30,7 @@ import { DIFFICULTIES } from '/shared/constants.js';
 import { juntas } from './juntas.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
+import { showCredits } from './credit.js';
 import { Picture, closePicture, openPicture, glide } from './picture.js';
 import { SoundBox } from './soundbox.js';
 
@@ -199,6 +200,7 @@ export function AnswerGrid(o = {}) {
     texts?.forEach((t, k) => buttons[k]?.setText(t));
     // con imágenes, ahora sale el pie de cada una: la imagen se encoge un poco sin dar un salto
     glide(el.classList.contains('answers--img') ? el.querySelectorAll('.answer__pic') : [], () => el.classList.add('is-revealed'));
+    showCredits(el);
     buttons.forEach((b, k) => {
       if (k === correct) b.setState('correct');
       else if (k === ch) b.setState('wrong');
@@ -318,7 +320,7 @@ export function QuestionCard(o = {}) {
     const zoom = o.zoom !== false && !o.projector && img.src;
     if (!zoom) { pic.replaceChildren(h('div.qcard__frame', { style: ar }, Picture(img))); return; }
     const p = Picture(img);                          // el alt lo lee la imagen; el botón solo dice que se puede ampliar
-    pic.replaceChildren(h('button.qcard__frame.qcard__frame--zoom', { type: 'button', style: ar, title: 'Ampliar', 'on:click': () => openPicture(img) },
+    pic.replaceChildren(h('button.qcard__frame.qcard__frame--zoom', { type: 'button', style: ar, title: 'Ampliar', 'on:click': () => openPicture(img, { credit: el.classList.contains('is-explained') }) },
       p, h('span.sr-only', ' (ampliar)'), h('span.qcard__loupe', { aria: { hidden: 'true' } }, glyph('zoom'))));
   }
   el.closeZoom = () => { closePicture(); return el; };      // también los dibujos de las tarjetas y un mapa en grande: taparían la corrección
@@ -366,6 +368,7 @@ export function QuestionCard(o = {}) {
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
     explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', report ? h('div.qcard__explain-head', h('b', t), report) : h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
+    showCredits(pic);
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');
     glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); report?.fit?.(); });

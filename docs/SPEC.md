@@ -106,7 +106,7 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Letralia (`lengua`) | 1.189 | 751 | 200 | 174 |  |  | 64 | 320 | 359 | 298 | 212 |
 | Planeta Vivaria (`naturaleza`) | 1.000 | 640 | 201 | 144 |  |  | 15 | 259 | 290 | 243 | 208 |
 | Planeta Curiosix (`cultura`) | 1.002 | 640 | 200 | 144 |  |  | 18 | 261 | 291 | 243 | 207 |
-| Planeta Fauna (`animales`) | 1.011 | 640 | 202 | 144 |  |  | 25 | 264 | 294 | 245 | 208 |
+| Planeta Fauna (`animales`) | 1.014 | 640 | 205 | 144 |  |  | 25 | 266 | 295 | 245 | 208 |
 | Planeta Cosmos (`espacio`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Vital (`cuerpo`) | 1.005 | 640 | 200 | 144 |  |  | 21 | 263 | 291 | 244 | 207 |
 | Planeta Iberia (`geo-espana`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
@@ -130,7 +130,7 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Hucha (`dinero`) | 1.204 | 570 | 285 | 140 |  | 185 | 24 | 291 | 336 | 301 | 276 |
 | Planeta Probeta (`laboratorio`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **28 planetas** | **27.764** | 16.070 | 6.251 | 3.948 | 600 | 370 | 525 | 7.127 | 7.986 | 6.822 | 5.829 |
+| **28 planetas** | **27.767** | 16.070 | 6.254 | 3.948 | 600 | 370 | 525 | 7.129 | 7.987 | 6.822 | 5.829 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

@@ -16,6 +16,19 @@ De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.m
 | `public/img/crucigramas/`: los fondos, las estampas y los gigantes de los ocho últimos mapas de crucigramas | Ilustraciones hechas para MultiGalaxia con una herramienta de crear imágenes, recortadas y retocadas | Los del proyecto |
 | Lo demás: relojes, figuras, esquemas, contenedores de reciclaje, señales, notas musicales, algunos animales, comidas y siluetas, la ikurriña | Hechos para MultiGalaxia (`tools/images/families/`) | Los del proyecto |
 
+## Fotos de animales
+
+Las fotos de verdad de las preguntas (`real:`) son de [iNaturalist](https://www.inaturalist.org), de su colección abierta: CC0, CC BY o CC BY-SA, según la ficha de cada foto. Las adaptaciones (recortes y reducciones) de las CC BY-SA se comparten con la misma
+licencia que la original. La tabla la escribe `tools/images/build.mjs` con las fichas de `tools/images/fotos/`. En el juego, el autor y la licencia salen sobre la foto al contestar, y todas juntas en la Ayuda. El enlace lleva a la observación; el número es el de la foto.
+
+<!-- fotos -->
+| Foto | Número | Autor | Licencia | Cambios |
+| --- | --- | --- | --- | --- |
+| [Abubilla](<https://www.inaturalist.org/observations/299928082>) | 540368634 | Dmitry Ivanov | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
+| [Lince ibérico](<https://www.inaturalist.org/observations/111290125>) | 187857126 | Nils | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
+| [Martín pescador](<https://www.inaturalist.org/observations/98375354>) | 163772236 | Alexis Lours | [CC BY](https://creativecommons.org/licenses/by/4.0/) | Recortada y reducida |
+<!-- fin fotos -->
+
 ## Autores de Game-icons.net
 
 Iconos hechos por (*icons made by*) Lorc, Delapouite, John Colburn, Felbrigg, John Redman, Carl Olsen, Sbed, PriorBlue, Willdabeast, Viscious Speed, Lord Berandas, Irongamer,

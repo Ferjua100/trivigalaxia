@@ -15,6 +15,7 @@
 
 import { h, animate, reducedMotion } from '../core/dom.js';
 import { isMapSrc, preloadMaps } from '../core/maps.js';
+import { isRealPhoto, loadCredits, showCredits } from './credit.js';
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { closePicture, openViewer } from './viewer.js';
 
@@ -24,12 +25,14 @@ const RETRY_MS = 1200;
 /**
  * Imagen que se adapta a la caja que le dé el CSS del sitio (object-fit: contain).
  * o: { alt (gana al de la imagen), decorative, lazy, class }
+ * Las fotos de verdad llevan la clase pic--photo (se recortan para llenar una respuesta) y data-photo, con lo que showCredits() sabe de quién son.
  * Clases de estado: is-loading, is-ready, is-broken. Propiedad: .img (el <img>, o null si no hay src)
  */
 export function Picture(img, o = {}) {
   const alt = String(o.alt ?? img?.alt ?? '').trim() || NO_ALT;
   const w = Number(img?.w) || 4, hh = Number(img?.h) || 3;
   const el = h('span', { class: ['pic', o.class], style: { '--pic-ar': (w / hh).toFixed(4) }, aria: { hidden: o.decorative ? 'true' : null } });
+  if (isRealPhoto(img?.src)) { el.classList.add('pic--photo'); el.dataset.photo = img.src.slice(img.src.lastIndexOf('/') + 1); loadCredits(); }
   const broken = () => {
     el.classList.remove('is-loading', 'is-ready'); el.classList.add('is-broken');
     el.replaceChildren(h('span.pic__alt', alt));
@@ -62,7 +65,7 @@ export function PictureThumb(img, o = {}) {
   const cls = ['picthumb', `picthumb--${o.size ?? 'sm'}`, o.class];
   const alt = String(o.alt ?? img?.alt ?? '').trim() || NO_ALT;
   if (!o.zoom || !img?.src) return h('span', { class: cls }, Picture(img, { alt, decorative: o.decorative, lazy: true }));
-  return h('button', { type: 'button', class: [cls, 'picthumb--zoom'], title: 'Ampliar', aria: { label: `Ampliar la imagen: ${alt}` }, 'on:click': (e) => { e.stopPropagation(); openPicture({ ...img, alt }); } },
+  return h('button', { type: 'button', class: [cls, 'picthumb--zoom'], title: 'Ampliar', aria: { label: `Ampliar la imagen: ${alt}` }, 'on:click': (e) => { e.stopPropagation(); openPicture({ ...img, alt }, { credit: true }); } },
     Picture(img, { decorative: true, lazy: true }));
 }
 
@@ -89,10 +92,11 @@ export function OptionThumbs(o = {}) {
 
 export { closePicture };
 
-/** Abre la imagen en grande. o: { onClose }. Devuelve el modal (m.close() lo cierra). */
+/** Abre la imagen en grande. o: { onClose, credit (si es una foto, de quién es: solo cuando ya se ha contestado) }. Devuelve el modal (m.close() lo cierra). */
 export function openPicture(img, o = {}) {
   const alt = String(img?.alt ?? '').trim() || NO_ALT;
   const m = openViewer({ ariaLabel: `Imagen ampliada: ${alt}`, class: 'modal--picture', content: Picture(img, { alt }), onClose: o.onClose });
+  if (o.credit) showCredits(m.body);
   m.body.addEventListener('click', () => m.close());      // tocarla otra vez también la cierra
   return m;
 }

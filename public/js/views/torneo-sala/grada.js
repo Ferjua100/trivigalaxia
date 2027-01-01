@@ -3,6 +3,7 @@
 //   ResultScreen(env, { done, marks, learned, rumbos }) · StandScreen(env) · GuessScreen(env)      → { el, update(), destroy?() }
 import { h, mount, animate, listText, reducedMotion } from '/js/core/dom.js';
 import { Button, FormatBoard, Picture, glyph } from '/js/ui/index.js';
+import { showCredits } from '/js/ui/credit.js';
 import { icon } from '/js/art/index.js';
 import { cieloEl } from '/js/art/torneo/cielo.js';
 import { puenteEl } from '/js/art/torneo/rondas.js';
@@ -116,6 +117,7 @@ function ExtraCard(env, { onDone }) {
       }
       if (shown !== now) return;
       const { correct, reveal, next } = res, good = reveal?.correctAnswer;
+      showCredits(el);
       if (correct) { hunted += 1; ctx.sfx.play('correct'); }
       buttons?.forEach((b) => { b.classList.toggle('is-good', b.dataset.value === String(good)); if (b.dataset.value === String(good)) b.append(glyph('check')); });
       board?.reveal({ correct: good, chosen: value, ok: correct, texts: reveal?.texts, animate: false });

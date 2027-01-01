@@ -1,0 +1,548 @@
+{
+ "huecos": {
+  "juego": [
+   "cartas",
+   "ajedrez",
+   "crucigramas",
+   "Trivial",
+   "El Gran Viaje",
+   "la Escalera",
+   "la Campaña"
+  ],
+  "cuando": [
+   "en 5 minutos",
+   "en 10 minutos",
+   "en media hora",
+   "después de cenar",
+   "esta tarde",
+   "mañana",
+   "el fin de semana",
+   "a las cinco",
+   "a las seis",
+   "a las siete",
+   "a las ocho"
+  ],
+  "dia": [
+   "lunes",
+   "martes",
+   "miércoles",
+   "jueves",
+   "viernes"
+  ],
+  "asignatura": [
+   "Mates",
+   "Lengua",
+   "Inglés",
+   "Naturales",
+   "Sociales",
+   "Música",
+   "Plástica",
+   "Educación Física",
+   "Religión o Valores"
+  ],
+  "pieza": [
+   "el peón",
+   "la torre",
+   "el caballo",
+   "el alfil",
+   "la dama",
+   "el rey"
+  ],
+  "mapa": "los mapas abiertos de quien escribe (los pone el servidor)"
+ },
+ "temas": [
+  {
+   "id": "jugar",
+   "nombre": "Jugar juntos",
+   "icono": "juegos",
+   "frases": [
+    {
+     "id": "jugar.alguien-para-una-partida-de-cartas",
+     "texto": "¿Alguien para una partida de cartas?",
+     "juego": "cards",
+     "peques": true,
+     "dibujo": "juegos"
+    },
+    {
+     "id": "jugar.alguien-para-un-ajedrez",
+     "texto": "¿Alguien para un ajedrez?",
+     "juego": "chess",
+     "peques": true,
+     "dibujo": "corona"
+    },
+    {
+     "id": "jugar.alguien-para-el-gran-viaje",
+     "texto": "¿Alguien para El Gran Viaje?",
+     "juego": "board"
+    },
+    {
+     "id": "jugar.hacemos-un-crucigrama-a-duo",
+     "texto": "¿Hacemos un crucigrama a dúo?",
+     "juego": "crosswords",
+     "peques": true,
+     "dibujo": "crucigrama"
+    },
+    {
+     "id": "jugar.jugamos-al-trivial",
+     "texto": "¿Jugamos al Trivial?",
+     "juego": "private"
+    },
+    {
+     "id": "jugar.montamos-un-torneo",
+     "texto": "¿Montamos un torneo?",
+     "juego": "tournament"
+    },
+    {
+     "id": "jugar.jugamos-cuando",
+     "texto": "¿Jugamos {cuando}?"
+    },
+    {
+     "id": "jugar.me-ensenas-a-jugar-a-juego",
+     "texto": "¿Me enseñas a jugar a {juego}?"
+    },
+    {
+     "id": "jugar.te-enseno-a-jugar-a-juego",
+     "texto": "Te enseño a jugar a {juego}"
+    },
+    {
+     "id": "jugar.otra-partida",
+     "texto": "¿Otra partida?",
+     "peques": true,
+     "dibujo": "recargar"
+    }
+   ]
+  },
+  {
+   "id": "responder",
+   "nombre": "Contestar",
+   "icono": "check",
+   "frases": [
+    {
+     "id": "responder.yo-me-apunto",
+     "texto": "¡Yo me apunto!",
+     "peques": true,
+     "dibujo": "anadir"
+    },
+    {
+     "id": "responder.voy",
+     "texto": "¡Voy!",
+     "peques": true,
+     "dibujo": "rayo"
+    },
+    {
+     "id": "responder.vale",
+     "texto": "Vale",
+     "peques": true,
+     "dibujo": "check"
+    },
+    {
+     "id": "responder.claro-que-si",
+     "texto": "¡Claro que sí!"
+    },
+    {
+     "id": "responder.si",
+     "texto": "Sí",
+     "peques": true,
+     "dibujo": "check"
+    },
+    {
+     "id": "responder.no",
+     "texto": "No",
+     "peques": true,
+     "dibujo": "cruz"
+    },
+    {
+     "id": "responder.ahora-no-puedo",
+     "texto": "Ahora no puedo",
+     "peques": true,
+     "dibujo": "reloj"
+    },
+    {
+     "id": "responder.espera-que-acabo-una-cosa",
+     "texto": "Espera, que acabo una cosa"
+    },
+    {
+     "id": "responder.estoy-en-una-partida-luego-voy",
+     "texto": "Estoy en una partida, luego voy"
+    },
+    {
+     "id": "responder.buena-idea",
+     "texto": "Buena idea"
+    },
+    {
+     "id": "responder.a-mi-tambien-me-pasa",
+     "texto": "A mí también me pasa"
+    },
+    {
+     "id": "responder.no-lo-he-entendido-me-lo",
+     "texto": "No lo he entendido, ¿me lo explicas?"
+    },
+    {
+     "id": "responder.entendido",
+     "texto": "¡Entendido!"
+    }
+   ]
+  },
+  {
+   "id": "saludos",
+   "nombre": "Hola y adiós",
+   "icono": "amigos",
+   "frases": [
+    {
+     "id": "saludos.hola-clan",
+     "texto": "¡Hola, clan!",
+     "peques": true,
+     "dibujo": "e:hola"
+    },
+    {
+     "id": "saludos.buenos-dias",
+     "texto": "¡Buenos días!"
+    },
+    {
+     "id": "saludos.buenas-tardes",
+     "texto": "¡Buenas tardes!"
+    },
+    {
+     "id": "saludos.buenas-noches",
+     "texto": "¡Buenas noches!",
+     "peques": true,
+     "dibujo": "e:sueno"
+    },
+    {
+     "id": "saludos.que-tal-estais",
+     "texto": "¿Qué tal estáis?"
+    },
+    {
+     "id": "saludos.vuelvo-cuando",
+     "texto": "Vuelvo {cuando}"
+    },
+    {
+     "id": "saludos.hasta-manana",
+     "texto": "Hasta mañana",
+     "peques": true,
+     "dibujo": "e:paloma"
+    },
+    {
+     "id": "saludos.adios-me-lo-he-pasado-genial",
+     "texto": "¡Adiós, me lo he pasado genial!"
+    }
+   ]
+  },
+  {
+   "id": "animo",
+   "nombre": "Ánimo y enhorabuena",
+   "icono": "estrella",
+   "frases": [
+    {
+     "id": "animo.mucho-animo",
+     "texto": "¡Mucho ánimo!",
+     "peques": true,
+     "dibujo": "e:animo"
+    },
+    {
+     "id": "animo.tu-puedes",
+     "texto": "¡Tú puedes!",
+     "peques": true,
+     "dibujo": "estrella"
+    },
+    {
+     "id": "animo.vamos-clan",
+     "texto": "¡Vamos, clan!",
+     "peques": true,
+     "dibujo": "escudo"
+    },
+    {
+     "id": "animo.mucha-suerte",
+     "texto": "¡Mucha suerte!"
+    },
+    {
+     "id": "animo.enhorabuena",
+     "texto": "¡Enhorabuena!",
+     "peques": true,
+     "dibujo": "trofeo"
+    },
+    {
+     "id": "animo.que-bien-lo-has-hecho",
+     "texto": "¡Qué bien lo has hecho!",
+     "peques": true,
+     "dibujo": "trofeo"
+    },
+    {
+     "id": "animo.cada-vez-te-sale-mejor",
+     "texto": "Cada vez te sale mejor"
+    },
+    {
+     "id": "animo.me-alegro-mucho",
+     "texto": "¡Me alegro mucho!"
+    }
+   ]
+  },
+  {
+   "id": "cuidar",
+   "nombre": "Gracias y perdón",
+   "icono": "corazon",
+   "frases": [
+    {
+     "id": "cuidar.gracias",
+     "texto": "¡Gracias!",
+     "peques": true,
+     "dibujo": "corazon"
+    },
+    {
+     "id": "cuidar.gracias-por-ayudarme",
+     "texto": "Gracias por ayudarme"
+    },
+    {
+     "id": "cuidar.gracias-por-jugar-conmigo",
+     "texto": "Gracias por jugar conmigo"
+    },
+    {
+     "id": "cuidar.de-nada",
+     "texto": "De nada"
+    },
+    {
+     "id": "cuidar.perdona-no-lo-hice-queriendo",
+     "texto": "Perdona, no lo hice queriendo",
+     "peques": true,
+     "dibujo": "corazon"
+    },
+    {
+     "id": "cuidar.perdona-se-me-fue-internet",
+     "texto": "Perdona, se me fue internet"
+    },
+    {
+     "id": "cuidar.no-pasa-nada",
+     "texto": "No pasa nada"
+    },
+    {
+     "id": "cuidar.hacemos-las-paces",
+     "texto": "¿Hacemos las paces?"
+    },
+    {
+     "id": "cuidar.estas-bien",
+     "texto": "¿Estás bien?",
+     "peques": true,
+     "dibujo": "corazon"
+    },
+    {
+     "id": "cuidar.te-ayudo",
+     "texto": "¿Te ayudo?",
+     "peques": true,
+     "dibujo": "corazon"
+    },
+    {
+     "id": "cuidar.te-damos-la-bienvenida-al-clan",
+     "texto": "¡Te damos la bienvenida al clan!"
+    }
+   ]
+  },
+  {
+   "id": "partidas",
+   "nombre": "Mis partidas",
+   "icono": "trofeo",
+   "frases": [
+    {
+     "id": "partidas.he-ganado",
+     "texto": "¡He ganado!"
+    },
+    {
+     "id": "partidas.hoy-no-he-ganado-pero-ha",
+     "texto": "Hoy no he ganado, pero ha sido divertido"
+    },
+    {
+     "id": "partidas.buena-partida",
+     "texto": "¡Buena partida!"
+    },
+    {
+     "id": "partidas.por-los-pelos",
+     "texto": "¡Por los pelos!"
+    },
+    {
+     "id": "partidas.tengo-un-emote-nuevo",
+     "texto": "¡Tengo un emote nuevo!"
+    },
+    {
+     "id": "partidas.he-abierto-un-planeta-nuevo",
+     "texto": "¡He abierto un planeta nuevo!"
+    },
+    {
+     "id": "partidas.he-aprendido-a-mover-pieza",
+     "texto": "He aprendido a mover {pieza}"
+    },
+    {
+     "id": "partidas.he-descubierto-la-palabra-secreta",
+     "texto": "¡He descubierto la palabra secreta!"
+    },
+    {
+     "id": "partidas.he-terminado-el-mapa-de-mapa",
+     "texto": "¡He terminado el mapa de {mapa}!"
+    },
+    {
+     "id": "partidas.no-me-sale-el-mapa-de",
+     "texto": "No me sale el mapa de {mapa}"
+    },
+    {
+     "id": "partidas.me-dais-una-pista",
+     "texto": "¿Me dais una pista?"
+    }
+   ]
+  },
+  {
+   "id": "cole",
+   "nombre": "Cole",
+   "icono": "mochila",
+   "frases": [
+    {
+     "id": "cole.que-deberes-hay",
+     "texto": "¿Qué deberes hay?"
+    },
+    {
+     "id": "cole.estoy-con-los-deberes-luego-vengo",
+     "texto": "Estoy con los deberes, luego vengo"
+    },
+    {
+     "id": "cole.alguien-me-explica-asignatura",
+     "texto": "¿Alguien me explica {asignatura}?"
+    },
+    {
+     "id": "cole.me-ha-encantado-la-clase-de",
+     "texto": "Me ha encantado la clase de {asignatura}"
+    },
+    {
+     "id": "cole.manana-toca-asignatura",
+     "texto": "Mañana toca {asignatura}"
+    },
+    {
+     "id": "cole.mejor-preguntaselo-a-la-profe-o",
+     "texto": "Mejor pregúntaselo a la profe o al profe"
+    }
+   ]
+  },
+  {
+   "id": "clan",
+   "nombre": "Nuestro clan",
+   "icono": "escudo",
+   "frases": [
+    {
+     "id": "clan.somos-un-equipazo",
+     "texto": "¡Somos un equipazo!",
+     "peques": true,
+     "dibujo": "escudo"
+    },
+    {
+     "id": "clan.el-planeta-ha-crecido",
+     "texto": "¡El planeta ha crecido!"
+    },
+    {
+     "id": "clan.vamos-a-por-la-mision",
+     "texto": "¿Vamos a por la misión?"
+    },
+    {
+     "id": "clan.nos-queda-poco-para-la-mision",
+     "texto": "Nos queda poco para la misión"
+    },
+    {
+     "id": "clan.mision-cumplida",
+     "texto": "¡Misión cumplida!",
+     "peques": true,
+     "dibujo": "check"
+    },
+    {
+     "id": "clan.que-chulo-esta-el-planeta",
+     "texto": "¡Qué chulo está el planeta!"
+    },
+    {
+     "id": "clan.me-gusta-este-escudo",
+     "texto": "Me gusta este escudo"
+    }
+   ]
+  },
+  {
+   "id": "hoy",
+   "nombre": "Cómo estoy hoy",
+   "icono": "perfil",
+   "frases": [
+    {
+     "id": "hoy.hoy-estoy-feliz",
+     "texto": "Hoy estoy feliz",
+     "peques": true,
+     "dibujo": "perfil"
+    },
+    {
+     "id": "hoy.hoy-tengo-sueno",
+     "texto": "Hoy tengo sueño"
+    },
+    {
+     "id": "hoy.hoy-tengo-un-dia-regular",
+     "texto": "Hoy tengo un día regular"
+    },
+    {
+     "id": "hoy.es-mi-cumpleanos",
+     "texto": "¡Es mi cumpleaños!"
+    },
+    {
+     "id": "hoy.feliz-cumpleanos",
+     "texto": "¡Feliz cumpleaños!",
+     "peques": true,
+     "dibujo": "regalo"
+    },
+    {
+     "id": "hoy.se-me-ha-caido-un-diente",
+     "texto": "¡Se me ha caído un diente!"
+    },
+    {
+     "id": "hoy.estoy-leyendo-un-libro-muy-chulo",
+     "texto": "Estoy leyendo un libro muy chulo"
+    },
+    {
+     "id": "hoy.buen-fin-de-semana",
+     "texto": "¡Buen fin de semana!"
+    },
+    {
+     "id": "hoy.felices-fiestas",
+     "texto": "¡Felices fiestas!"
+    },
+    {
+     "id": "hoy.buen-verano",
+     "texto": "¡Buen verano!"
+    }
+   ]
+  },
+  {
+   "id": "profe",
+   "nombre": "Solo para el profe",
+   "icono": "profe",
+   "soloProfe": true,
+   "frases": [
+    {
+     "id": "profe.muy-bien-clan",
+     "texto": "¡Muy bien, clan!"
+    },
+    {
+     "id": "profe.mirad-los-deberes-en-el-juego",
+     "texto": "Mirad los deberes en el juego"
+    },
+    {
+     "id": "profe.los-deberes-son-para-el-dia",
+     "texto": "Los deberes son para el {dia}"
+    },
+    {
+     "id": "profe.el-dia-hay-examen-de-asignatura",
+     "texto": "El {dia} hay examen de {asignatura}"
+    },
+    {
+     "id": "profe.manana-traed-el-chandal",
+     "texto": "Mañana traed el chándal"
+    },
+    {
+     "id": "profe.manana-traed-la-flauta",
+     "texto": "Mañana traed la flauta"
+    },
+    {
+     "id": "profe.acordaos-de-la-autorizacion",
+     "texto": "Acordaos de la autorización"
+    }
+   ]
+  }
+ ]
+}

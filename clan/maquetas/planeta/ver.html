@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#111;display:flex;flex-wrap:wrap;gap:6px"><script type="module">
+import { entero, cerca, rincon } from './planeta.js';
+const p=async(W,H,c)=>{const d=document.createElement('div');d.style.cssText=`width:${W}px;height:${H}px`;d.append(await c);document.body.append(d);};
+for(const n of [3,6,10,15]) await p(390,400,entero(390,400,{n}));
+await p(390,400,cerca(390,400,{zona:'jardin'})); await p(390,400,cerca(390,400,{zona:'feria',marca:true,vacios:[1,4]})); await p(390,400,rincon(390,400,{})); await p(390,400,rincon(390,400,{casa:'casa-magdalena',marca:true,vacios:[1,5]}));
+document.title='listo';
+</script>

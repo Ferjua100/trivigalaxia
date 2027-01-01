@@ -1,0 +1,3330 @@
+{
+ "version": 2,
+ "que": "Decoraciones, mascotas, casas por fuera, muebles, papeles, suelos, magias y botes de pintura. sitio: comun = solo en las tierras de todos · propia = solo en el jardín de cada persona · ambas. dentro: las decoraciones que también valen dentro de casa. No va en shared/catalog.js: archivo y tabla propios.",
+ "comoSeMide": { "inicio": "la tiene quien abre su casa", "planeta": "answer_stats del planeta, en cualquier juego: MIN(SUM(answers), 2 * SUM(correct)) ≥ meta. Las que se fallan cuentan, pero la mitad de deprisa: a voleo se tarda unas tres veces más", "contador": "suma de esas claves de user_counters ≥ meta. Las que empiezan por pl: las lleva services/home.js: suman uno con cada partida que pasa el filtro de pasos.json (energia.cuenta), y al estrenar la casa salen de lo ya jugado (siembra() de cosas.mjs). pl:cw = crucigramas de cualquier tipo, también los de deberes y los de en línea", "deberes": "assignment_people.finished_at + homework_attempts.finished_at (distintos) ≥ meta", "semanas": "semanas distintas (de lunes a domingo) con una partida terminada de cualquier juego: homes.weeks. Al estrenar la casa sale de lo ya jugado (game_history.day, crossword_plays.done_day y classic_games.day); después suma uno con la primera partida de cada semana", "logros": "achievements_state con unlocked_at", "estrellas": "SUM(stars) de adventure_progress", "nivel": "nivel de users.xp", "paso": "ese paso está dado en el planeta de alguna de sus clases", "mision": "la clase completa esa misión (solo va al almacén de la clase)", "temporada": "partidas que cuentan dentro de sus fechas: contador pl:t:<temporada>:<curso>", "casa": "llega con esa casa (papeles y suelos)", "tienda": "la compra", "alguna": "basta una de las opciones" },
+ "rarezas": ["comun", "raro", "epico", "legendario"],
+ "decoraciones": [
+  {
+   "id": "d-buzon",
+   "archivo": "d-buzon.webp",
+   "nombre": "El buzón",
+   "sitio": "propia",
+   "rareza": "comun",
+   "familia": "inicio",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día.",
+   "clase": null,
+   "pinta": true
+  },
+  {
+   "id": "d-tulipanes",
+   "archivo": "d-tulipanes.webp",
+   "nombre": "Los tulipanes",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "inicio",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día.",
+   "clase": { "via": "inicio" },
+   "pinta": true
+  },
+  {
+   "id": "d-farol",
+   "archivo": "d-farol.webp",
+   "nombre": "El farol",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "inicio",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día.",
+   "clase": { "via": "inicio" },
+   "pinta": false
+  },
+  {
+   "id": "d-valla-rosas",
+   "archivo": "d-valla-rosas.webp",
+   "nombre": "La valla con rosas",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "inicio",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día.",
+   "clase": { "via": "inicio" },
+   "pinta": false
+  },
+  {
+   "id": "d-abaco",
+   "archivo": "d-abaco.webp",
+   "nombre": "El ábaco",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta",
+   "de": "Planeta Númerix",
+   "como": { "tipo": "planeta", "id": "mates", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Númerix. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-cojines",
+   "archivo": "d-cojines.webp",
+   "nombre": "El rincón de leer",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta",
+   "de": "Planeta Letralia",
+   "como": { "tipo": "planeta", "id": "lengua", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Letralia. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-girasol",
+   "archivo": "d-girasol.webp",
+   "nombre": "El girasol",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta",
+   "de": "Planeta Vivaria",
+   "como": { "tipo": "planeta", "id": "naturaleza", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Vivaria. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "isla" },
+   "pinta": false
+  },
+  {
+   "id": "d-bombilla",
+   "archivo": "d-bombilla.webp",
+   "nombre": "La bombilla de las ideas",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta",
+   "de": "Planeta Curiosix",
+   "como": { "tipo": "planeta", "id": "cultura", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Curiosix. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "cristal-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-elefante",
+   "archivo": "d-elefante.webp",
+   "nombre": "El elefante de hojas",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Fauna",
+   "como": { "tipo": "planeta", "id": "animales", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Fauna. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "jungla-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-sistema-solar",
+   "archivo": "d-sistema-solar.webp",
+   "nombre": "El sistema solar",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Cosmos",
+   "como": { "tipo": "planeta", "id": "espacio", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Cosmos. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "nieve-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-esqueleto",
+   "archivo": "d-esqueleto.webp",
+   "nombre": "El esqueleto bailarín",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Vital",
+   "como": { "tipo": "planeta", "id": "cuerpo", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Vital. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-molino",
+   "archivo": "d-molino.webp",
+   "nombre": "El molino",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Iberia",
+   "como": { "tipo": "planeta", "id": "geo-espana", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Iberia. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-tetera",
+   "archivo": "d-tetera.webp",
+   "nombre": "La hora del té",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planet English",
+   "como": { "tipo": "planeta", "id": "ingles", "meta": 40 },
+   "texto": "Contesta 40 preguntas de Planet English. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "dulces-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-balon",
+   "archivo": "d-balon.webp",
+   "nombre": "El balón campeón",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Olimpia",
+   "como": { "tipo": "planeta", "id": "deportes", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Olimpia. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-globo-atado",
+   "archivo": "d-globo-atado.webp",
+   "nombre": "El globo de la vuelta al mundo",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Atlas",
+   "como": { "tipo": "planeta", "id": "geo-mundo", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Atlas. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-piano",
+   "archivo": "d-piano.webp",
+   "nombre": "El piano",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Armonía",
+   "como": { "tipo": "planeta", "id": "arte-musica", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Armonía. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "ballena" },
+   "pinta": false
+  },
+  {
+   "id": "d-figuras",
+   "archivo": "d-figuras.webp",
+   "nombre": "La torre de figuras",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Poligonia",
+   "como": { "tipo": "planeta", "id": "geometria", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Poligonia. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-piramide",
+   "archivo": "d-piramide.webp",
+   "nombre": "La pirámide",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Cronos",
+   "como": { "tipo": "planeta", "id": "historia", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Cronos. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "desierto-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-eolico",
+   "archivo": "d-eolico.webp",
+   "nombre": "El aerogenerador",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Verde",
+   "como": { "tipo": "planeta", "id": "ecologia", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Verde. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "futuro-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-robot",
+   "archivo": "d-robot.webp",
+   "nombre": "El robot",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Ingenio",
+   "como": { "tipo": "planeta", "id": "tecnologia", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Ingenio. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "futuro-1" },
+   "pinta": true
+  },
+  {
+   "id": "d-banderas",
+   "archivo": "d-banderas.webp",
+   "nombre": "Las banderas",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Banderas",
+   "como": { "tipo": "planeta", "id": "banderas", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Banderas. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "pradera-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-globo-terraqueo",
+   "archivo": "d-globo-terraqueo.webp",
+   "nombre": "El globo terráqueo",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Brújula",
+   "como": { "tipo": "planeta", "id": "mapas", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Brújula. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "planeta-anillo" },
+   "pinta": false
+  },
+  {
+   "id": "d-brujula",
+   "archivo": "d-brujula.webp",
+   "nombre": "La brújula",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "planeta",
+   "de": "Planeta Brújula",
+   "como": { "tipo": "planeta", "id": "mapas", "meta": 100 },
+   "texto": "Contesta 100 preguntas del Planeta Brújula. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "mar-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-reloj-cuco",
+   "archivo": "d-reloj-cuco.webp",
+   "nombre": "El reloj de cuco",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Tictac",
+   "como": { "tipo": "planeta", "id": "relojes", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Tictac. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "otono-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-hucha",
+   "archivo": "d-hucha.webp",
+   "nombre": "La hucha",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "planeta",
+   "de": "Planeta Hucha",
+   "como": { "tipo": "planeta", "id": "dinero", "meta": 40 },
+   "texto": "Contesta 40 preguntas del Planeta Hucha. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": true
+  },
+  {
+   "id": "d-dino",
+   "archivo": "d-dino.webp",
+   "nombre": "El dinosaurio",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "planeta",
+   "de": "Planeta Rex",
+   "como": { "tipo": "planeta", "id": "dinosaurios", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Rex. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "volcan-3" },
+   "pinta": true
+  },
+  {
+   "id": "d-caballo-alado",
+   "archivo": "d-caballo-alado.webp",
+   "nombre": "El caballo alado",
+   "sitio": "ambas",
+   "rareza": "legendario",
+   "familia": "planeta",
+   "de": "Planeta Mito",
+   "como": { "tipo": "planeta", "id": "mitologia", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Mito. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "nubes-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-fuente-ballena",
+   "archivo": "d-fuente-ballena.webp",
+   "nombre": "La fuente de la ballena",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "planeta",
+   "de": "Planeta Abisal",
+   "como": { "tipo": "planeta", "id": "oceanos", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Abisal. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "mar-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-arco-puzle",
+   "archivo": "d-arco-puzle.webp",
+   "nombre": "El arco de puzle",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "planeta",
+   "de": "Planeta Enigma",
+   "como": { "tipo": "planeta", "id": "logica", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Enigma. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-cesta-fruta",
+   "archivo": "d-cesta-fruta.webp",
+   "nombre": "La cesta de fruta",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "planeta",
+   "de": "Planeta Sabor",
+   "como": { "tipo": "planeta", "id": "alimentacion", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Sabor. Las que aciertas cuentan más.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-pilar-estrella",
+   "archivo": "d-pilar-estrella.webp",
+   "nombre": "La estrella de los récords",
+   "sitio": "ambas",
+   "rareza": "legendario",
+   "familia": "planeta",
+   "de": "Planeta Récord",
+   "como": { "tipo": "planeta", "id": "records", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Récord. Las que aciertas cuentan más.",
+   "clase": { "via": "paso", "id": "cometa" },
+   "pinta": false
+  },
+  {
+   "id": "d-farola-banco",
+   "archivo": "d-farola-banco.webp",
+   "nombre": "El banco del barrio",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 2,
+    "mundo": "barrio"
+   },
+   "texto": "Termina 2 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-hoguera",
+   "archivo": "d-hoguera.webp",
+   "nombre": "La hoguera",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 4,
+    "mundo": "campamento"
+   },
+   "texto": "Termina 4 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "bosque-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-caballito",
+   "archivo": "d-caballito.webp",
+   "nombre": "El caballito",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 6,
+    "mundo": "atracciones"
+   },
+   "texto": "Termina 6 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "feria-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-cofre-loro",
+   "archivo": "d-cofre-loro.webp",
+   "nombre": "El cofre del loro",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 8,
+    "mundo": "pirata"
+   },
+   "texto": "Termina 8 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "playa-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-mecedora",
+   "archivo": "d-mecedora.webp",
+   "nombre": "La mecedora",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 10,
+    "mundo": "abuela"
+   },
+   "texto": "Termina 10 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-piscina",
+   "archivo": "d-piscina.webp",
+   "nombre": "La piscina",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 12,
+    "mundo": "hotel"
+   },
+   "texto": "Termina 12 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-guinol",
+   "archivo": "d-guinol.webp",
+   "nombre": "El guiñol",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 14,
+    "mundo": "teatro"
+   },
+   "texto": "Termina 14 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "feria-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-lupa",
+   "archivo": "d-lupa.webp",
+   "nombre": "La lupa",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 16,
+    "mundo": "detectives"
+   },
+   "texto": "Termina 16 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-ancla",
+   "archivo": "d-ancla.webp",
+   "nombre": "El ancla",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 18,
+    "mundo": "puerto"
+   },
+   "texto": "Termina 18 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "playa-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-arco-rosas",
+   "archivo": "d-arco-rosas.webp",
+   "nombre": "El arco de rosas",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 20,
+    "mundo": "jardin"
+   },
+   "texto": "Termina 20 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-osito",
+   "archivo": "d-osito.webp",
+   "nombre": "El osito",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 22,
+    "mundo": "jugueteria"
+   },
+   "texto": "Termina 22 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "bosque-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-perro-robot",
+   "archivo": "d-perro-robot.webp",
+   "nombre": "El perro robot",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 24,
+    "mundo": "robots"
+   },
+   "texto": "Termina 24 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "luna-hielo" },
+   "pinta": true
+  },
+  {
+   "id": "d-trono",
+   "archivo": "d-trono.webp",
+   "nombre": "El trono",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 26,
+    "mundo": "castillo"
+   },
+   "texto": "Termina 26 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "jardin-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-casa-jengibre",
+   "archivo": "d-casa-jengibre.webp",
+   "nombre": "La casita de jengibre",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 28,
+    "mundo": "pasteleria"
+   },
+   "texto": "Termina 28 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "dulces-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-muneco-nieve",
+   "archivo": "d-muneco-nieve.webp",
+   "nombre": "El muñeco de nieve",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 30,
+    "mundo": "nieve"
+   },
+   "texto": "Termina 30 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "nieve-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-deposito-agua",
+   "archivo": "d-deposito-agua.webp",
+   "nombre": "El depósito del oeste",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 32,
+    "mundo": "oeste"
+   },
+   "texto": "Termina 32 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-baul",
+   "archivo": "d-baul.webp",
+   "nombre": "El baúl de viaje",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 34,
+    "mundo": "tren"
+   },
+   "texto": "Termina 34 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "jungla-3" },
+   "pinta": false
+  },
+  {
+   "id": "d-globo-viaje",
+   "archivo": "d-globo-viaje.webp",
+   "nombre": "El globo de rayas",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 36,
+    "mundo": "aeropuerto"
+   },
+   "texto": "Termina 36 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "nubes-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-caldero",
+   "archivo": "d-caldero.webp",
+   "nombre": "El caldero",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 38,
+    "mundo": "magia"
+   },
+   "texto": "Termina 38 crucigramas, de los que quieras.",
+   "clase": { "via": "paso", "id": "ovni" },
+   "pinta": false
+  },
+  {
+   "id": "d-espantapajaros-paja",
+   "archivo": "d-espantapajaros-paja.webp",
+   "nombre": "El espantapájaros de la granja",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "mundo",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 40,
+    "mundo": "granja"
+   },
+   "texto": "Termina 40 crucigramas, de los que quieras.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-torre-cartas",
+   "archivo": "d-torre-cartas.webp",
+   "nombre": "La torre de cartas",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "juego",
+   "de": "La Última Carta",
+   "como": {
+    "tipo": "contador",
+    "claves": ["cl:cards:ended"],
+    "meta": 3
+   },
+   "texto": "Termina 3 partidas de La Última Carta.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-caballo-ajedrez",
+   "archivo": "d-caballo-ajedrez.webp",
+   "nombre": "El caballo de ajedrez",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": ["cl:chess:ended"],
+      "meta": 3
+     },
+     {
+      "tipo": "contador",
+      "claves": ["cl:chess:puzzles"],
+      "meta": 10
+     }
+    ]
+   },
+   "texto": "Termina 3 partidas de ajedrez o resuelve 10 retos.",
+   "clase": { "via": "paso", "id": "jardin-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-lapiz",
+   "archivo": "d-lapiz.webp",
+   "nombre": "El lápiz y el tintero",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "juego",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 1
+   },
+   "texto": "Termina un crucigrama, el que quieras.",
+   "clase": { "via": "paso", "id": "otono-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-dado",
+   "archivo": "d-dado.webp",
+   "nombre": "El dado gigante",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:board"],
+    "meta": 2
+   },
+   "texto": "Termina 2 partidas de El Gran Viaje.",
+   "clase": { "via": "paso", "id": "desierto-3" },
+   "pinta": true
+  },
+  {
+   "id": "d-copa",
+   "archivo": "d-copa.webp",
+   "nombre": "La copa",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "juego",
+   "de": "Torneo",
+   "como": {
+    "tipo": "contador",
+    "claves": ["torneo:terminados"],
+    "meta": 2
+   },
+   "texto": "Termina 2 torneos. Da igual en qué puesto.",
+   "clase": { "via": "paso", "id": "anillo" },
+   "pinta": false
+  },
+  {
+   "id": "d-escalera-estrella",
+   "archivo": "d-escalera-estrella.webp",
+   "nombre": "La escalera de la estrella",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "Escalera estelar",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:ladder"],
+    "meta": 4
+   },
+   "texto": "Juega 4 veces a la Escalera estelar y contesta 5 preguntas o más cada vez.",
+   "clase": { "via": "paso", "id": "estacion" },
+   "pinta": false
+  },
+  {
+   "id": "d-reloj-arena",
+   "archivo": "d-reloj-arena.webp",
+   "nombre": "El reloj de arena",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "Contrarreloj y Supervivencia",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:timeattack", "pl:survival"],
+    "meta": 5
+   },
+   "texto": "Juega 5 partidas de Contrarreloj o Supervivencia.",
+   "clase": { "via": "paso", "id": "cristal-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-mochila",
+   "archivo": "d-mochila.webp",
+   "nombre": "La mochila",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "Deberes",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     { "tipo": "deberes", "meta": 3 },
+     {
+      "tipo": "contador",
+      "claves": ["ach:reviews"],
+      "meta": 6
+     }
+    ]
+   },
+   "texto": "Termina 3 deberes de tu profe. Si no pone, haz 6 repasos.",
+   "clase": { "via": "alguien" },
+   "pinta": true
+  },
+  {
+   "id": "d-antorcha",
+   "archivo": "d-antorcha.webp",
+   "nombre": "La antorcha",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "juego",
+   "de": "Un poco cada semana",
+   "como": { "tipo": "semanas", "meta": 8 },
+   "texto": "Juega en 8 semanas distintas. No hace falta que sean seguidas.",
+   "clase": { "via": "paso", "id": "volcan-1" },
+   "pinta": false
+  },
+  {
+   "id": "d-columna",
+   "archivo": "d-columna.webp",
+   "nombre": "La columna de laurel",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "juego",
+   "de": "Logros",
+   "como": { "tipo": "logros", "meta": 12 },
+   "texto": "Consigue 12 logros.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-columpio",
+   "archivo": "d-columpio.webp",
+   "nombre": "El columpio",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "pradera-2" },
+   "texto": "Llega cuando la base esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "pradera-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-arbol-puerta",
+   "archivo": "d-arbol-puerta.webp",
+   "nombre": "El árbol con puerta",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "bosque-2" },
+   "texto": "Llega cuando las casas del árbol estén en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "bosque-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-cartel",
+   "archivo": "d-cartel.webp",
+   "nombre": "El cartel de madera",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "playa-2" },
+   "texto": "Llega cuando el faro esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "playa-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-bola-nieve",
+   "archivo": "d-bola-nieve.webp",
+   "nombre": "La bola de nieve",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nieve-2" },
+   "texto": "Llega cuando el observatorio esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "nieve-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-fuente",
+   "archivo": "d-fuente.webp",
+   "nombre": "La fuente",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jardin-2" },
+   "texto": "Llega cuando el fuerte esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "jardin-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-farol-piedra",
+   "archivo": "d-farol-piedra.webp",
+   "nombre": "El farol de piedra",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "desierto-2" },
+   "texto": "Llega cuando la lanzadera esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "desierto-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-cama-elastica",
+   "archivo": "d-cama-elastica.webp",
+   "nombre": "La cama elástica",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "feria-2" },
+   "texto": "Llega cuando la noria esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "feria-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-casita-pajaros",
+   "archivo": "d-casita-pajaros.webp",
+   "nombre": "La casita de pájaros",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "volcan-2" },
+   "texto": "Llega cuando la cría de dragón esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "volcan-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-setas-luz",
+   "archivo": "d-setas-luz.webp",
+   "nombre": "Las setas de luz",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "cristal-2" },
+   "texto": "Llega cuando el arco de cristal esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "cristal-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-puente",
+   "archivo": "d-puente.webp",
+   "nombre": "El puente",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jungla-2" },
+   "texto": "Llega cuando el templo esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "jungla-2" },
+   "pinta": true
+  },
+  {
+   "id": "d-molinillo",
+   "archivo": "d-molinillo.webp",
+   "nombre": "El molinillo",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nubes-2" },
+   "texto": "Llega cuando la casa del arcoíris esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "nubes-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-estanque",
+   "archivo": "d-estanque.webp",
+   "nombre": "El estanque",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "mar-2" },
+   "texto": "Llega cuando la cúpula esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "mar-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-cerezo",
+   "archivo": "d-cerezo.webp",
+   "nombre": "El cerezo",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "dulces-2" },
+   "texto": "Llega cuando la casa de jengibre esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "dulces-2" },
+   "pinta": true
+  },
+  {
+   "id": "d-luces",
+   "archivo": "d-luces.webp",
+   "nombre": "Las luces",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "planeta-clase",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "futuro-2" },
+   "texto": "Llega cuando la casa robot esté en el planeta, para toda la clase.",
+   "clase": { "via": "paso", "id": "futuro-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-tobogan",
+   "archivo": "d-tobogan.webp",
+   "nombre": "El tobogán",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Triatlón de juegos",
+   "como": { "tipo": "mision", "id": "triatlon" },
+   "texto": "Llega al planeta con la misión «Triatlón de juegos».",
+   "clase": { "via": "mision", "id": "triatlon" },
+   "pinta": true
+  },
+  {
+   "id": "d-telescopio",
+   "archivo": "d-telescopio.webp",
+   "nombre": "El telescopio",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: La vuelta a la galaxia",
+   "como": { "tipo": "mision", "id": "galaxia" },
+   "texto": "Llega al planeta con la misión «La vuelta a la galaxia».",
+   "clase": { "via": "mision", "id": "galaxia" },
+   "pinta": false
+  },
+  {
+   "id": "d-pozo",
+   "archivo": "d-pozo.webp",
+   "nombre": "El pozo de los deseos",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Repaso en equipo",
+   "como": { "tipo": "mision", "id": "repaso" },
+   "texto": "Llega al planeta con la misión «Repaso en equipo».",
+   "clase": { "via": "mision", "id": "repaso" },
+   "pinta": false
+  },
+  {
+   "id": "d-carrito-helados",
+   "archivo": "d-carrito-helados.webp",
+   "nombre": "El carrito de helados",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Cabeza y cartas",
+   "como": { "tipo": "mision", "id": "cabeza" },
+   "texto": "Llega al planeta con la misión «Cabeza y cartas».",
+   "clase": { "via": "mision", "id": "cabeza" },
+   "pinta": false
+  },
+  {
+   "id": "d-mesa-picnic",
+   "archivo": "d-mesa-picnic.webp",
+   "nombre": "La mesa de pícnic",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Un poco de todo",
+   "como": { "tipo": "mision", "id": "pocotodo" },
+   "texto": "Llega al planeta con la misión «Un poco de todo».",
+   "clase": { "via": "mision", "id": "pocotodo" },
+   "pinta": false
+  },
+  {
+   "id": "d-cenador",
+   "archivo": "d-cenador.webp",
+   "nombre": "El cenador",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Letras y torres",
+   "como": { "tipo": "mision", "id": "letras" },
+   "texto": "Llega al planeta con la misión «Letras y torres».",
+   "clase": { "via": "mision", "id": "letras" },
+   "pinta": false
+  },
+  {
+   "id": "d-corazon",
+   "archivo": "d-corazon.webp",
+   "nombre": "El árbol corazón",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: Subir juntos",
+   "como": { "tipo": "mision", "id": "subir" },
+   "texto": "Llega al planeta con la misión «Subir juntos».",
+   "clase": { "via": "mision", "id": "subir" },
+   "pinta": false
+  },
+  {
+   "id": "d-hamaca",
+   "archivo": "d-hamaca.webp",
+   "nombre": "La hamaca",
+   "sitio": "comun",
+   "rareza": "raro",
+   "familia": "mision",
+   "de": "Misión: De viaje",
+   "como": { "tipo": "mision", "id": "viaje" },
+   "texto": "Llega al planeta con la misión «De viaje».",
+   "clase": { "via": "mision", "id": "viaje" },
+   "pinta": false
+  },
+  {
+   "id": "d-lavanda",
+   "archivo": "d-lavanda.webp",
+   "nombre": "La maceta de lavanda",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "tienda",
+   "de": "Nivel 5 o tienda",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     { "tipo": "nivel", "meta": 5 },
+     { "tipo": "tienda", "monedas": 150 }
+    ]
+   },
+   "texto": "Llega al nivel 5. También está en la tienda, por 150 monedas.",
+   "clase": { "via": "inicio" },
+   "pinta": false
+  },
+  {
+   "id": "d-pensamientos",
+   "archivo": "d-pensamientos.webp",
+   "nombre": "Los pensamientos",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "tienda",
+   "de": "Nivel 10 o tienda",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     { "tipo": "nivel", "meta": 10 },
+     { "tipo": "tienda", "monedas": 120 }
+    ]
+   },
+   "texto": "Llega al nivel 10. También está en la tienda, por 120 monedas.",
+   "clase": { "via": "inicio" },
+   "pinta": false
+  },
+  {
+   "id": "d-carretilla",
+   "archivo": "d-carretilla.webp",
+   "nombre": "La carretilla de flores",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "tienda",
+   "de": "Tienda",
+   "como": { "tipo": "tienda", "monedas": 200 },
+   "texto": "Está en la tienda, por 200 monedas. A veces sale en un cofre.",
+   "clase": { "via": "alguien" },
+   "pinta": false
+  },
+  {
+   "id": "d-espantapajaros",
+   "archivo": "d-espantapajaros.webp",
+   "nombre": "El espantapájaros",
+   "sitio": "ambas",
+   "rareza": "comun",
+   "familia": "tienda",
+   "de": "Tienda",
+   "como": { "tipo": "tienda", "monedas": 250 },
+   "texto": "Está en la tienda, por 250 monedas. A veces sale en un cofre.",
+   "clase": { "via": "paso", "id": "otono-2" },
+   "pinta": false
+  },
+  {
+   "id": "d-huerto",
+   "archivo": "d-huerto.webp",
+   "nombre": "El huerto",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "tienda",
+   "de": "Tienda",
+   "como": { "tipo": "tienda", "monedas": 350 },
+   "texto": "Está en la tienda, por 350 monedas. A veces sale en un cofre.",
+   "clase": { "via": "inicio" },
+   "pinta": false
+  },
+  {
+   "id": "d-mascara",
+   "archivo": "d-mascara.webp",
+   "nombre": "La máscara",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Carnaval",
+   "como": { "tipo": "temporada", "id": "carnaval", "puesto": 1, "partidas": 2 },
+   "texto": "Termina 2 partidas en Carnaval. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "carnaval" },
+   "pinta": false
+  },
+  {
+   "id": "d-tambor",
+   "archivo": "d-tambor.webp",
+   "nombre": "El tambor",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Carnaval",
+   "como": { "tipo": "temporada", "id": "carnaval", "puesto": 2, "partidas": 4 },
+   "texto": "Termina 4 partidas en Carnaval. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "carnaval" },
+   "pinta": false
+  },
+  {
+   "id": "d-carro-globos",
+   "archivo": "d-carro-globos.webp",
+   "nombre": "El carro de globos",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Carnaval",
+   "como": { "tipo": "temporada", "id": "carnaval", "puesto": 3, "partidas": 7 },
+   "texto": "Termina 7 partidas en Carnaval. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "carnaval" },
+   "pinta": false
+  },
+  {
+   "id": "d-canon-confeti",
+   "archivo": "d-canon-confeti.webp",
+   "nombre": "El cañón de confeti",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "temporada",
+   "de": "Carnaval",
+   "como": { "tipo": "temporada", "id": "carnaval", "puesto": 4, "partidas": 10 },
+   "texto": "Termina 10 partidas en Carnaval. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "carnaval" },
+   "pinta": false
+  },
+  {
+   "id": "d-nido-huevos",
+   "archivo": "d-nido-huevos.webp",
+   "nombre": "El nido",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Primavera y Día del Libro",
+   "como": { "tipo": "temporada", "id": "primavera", "puesto": 1, "partidas": 2 },
+   "texto": "Termina 2 partidas en Primavera y Día del Libro. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "primavera" },
+   "pinta": false
+  },
+  {
+   "id": "d-cometa",
+   "archivo": "d-cometa.webp",
+   "nombre": "La cometa mariposa",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Primavera y Día del Libro",
+   "como": { "tipo": "temporada", "id": "primavera", "puesto": 2, "partidas": 4 },
+   "texto": "Termina 4 partidas en Primavera y Día del Libro. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "primavera" },
+   "pinta": false
+  },
+  {
+   "id": "d-carro-tulipanes",
+   "archivo": "d-carro-tulipanes.webp",
+   "nombre": "El carro de tulipanes",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Primavera y Día del Libro",
+   "como": { "tipo": "temporada", "id": "primavera", "puesto": 3, "partidas": 7 },
+   "texto": "Termina 7 partidas en Primavera y Día del Libro. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "primavera" },
+   "pinta": false
+  },
+  {
+   "id": "d-libro-rosa",
+   "archivo": "d-libro-rosa.webp",
+   "nombre": "El libro y la rosa",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "temporada",
+   "de": "Primavera y Día del Libro",
+   "como": { "tipo": "temporada", "id": "primavera", "puesto": 4, "partidas": 10 },
+   "texto": "Termina 10 partidas en Primavera y Día del Libro. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "primavera" },
+   "pinta": false
+  },
+  {
+   "id": "d-sandia",
+   "archivo": "d-sandia.webp",
+   "nombre": "La sandía",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Fin de curso",
+   "como": { "tipo": "temporada", "id": "fin-de-curso", "puesto": 1, "partidas": 2 },
+   "texto": "Termina 2 partidas en Fin de curso. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "fin-de-curso" },
+   "pinta": false
+  },
+  {
+   "id": "d-helado",
+   "archivo": "d-helado.webp",
+   "nombre": "El helado",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Fin de curso",
+   "como": { "tipo": "temporada", "id": "fin-de-curso", "puesto": 2, "partidas": 4 },
+   "texto": "Termina 4 partidas en Fin de curso. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "fin-de-curso" },
+   "pinta": false
+  },
+  {
+   "id": "d-sombrilla",
+   "archivo": "d-sombrilla.webp",
+   "nombre": "La sombrilla",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Fin de curso",
+   "como": { "tipo": "temporada", "id": "fin-de-curso", "puesto": 3, "partidas": 7 },
+   "texto": "Termina 7 partidas en Fin de curso. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "fin-de-curso" },
+   "pinta": true
+  },
+  {
+   "id": "d-castillo-arena",
+   "archivo": "d-castillo-arena.webp",
+   "nombre": "El castillo de arena",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "temporada",
+   "de": "Fin de curso",
+   "como": { "tipo": "temporada", "id": "fin-de-curso", "puesto": 4, "partidas": 10 },
+   "texto": "Termina 10 partidas en Fin de curso. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "fin-de-curso" },
+   "pinta": false
+  },
+  {
+   "id": "d-calabaza",
+   "archivo": "d-calabaza.webp",
+   "nombre": "La calabaza",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Halloween",
+   "como": { "tipo": "temporada", "id": "halloween", "puesto": 1, "partidas": 4 },
+   "texto": "Termina 4 partidas en Halloween. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "halloween" },
+   "pinta": false
+  },
+  {
+   "id": "d-fantasma",
+   "archivo": "d-fantasma.webp",
+   "nombre": "El fantasmita",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "temporada",
+   "de": "Halloween",
+   "como": { "tipo": "temporada", "id": "halloween", "puesto": 2, "partidas": 10 },
+   "texto": "Termina 10 partidas en Halloween. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "halloween" },
+   "pinta": false
+  },
+  {
+   "id": "d-trineo",
+   "archivo": "d-trineo.webp",
+   "nombre": "El trineo",
+   "sitio": "ambas",
+   "rareza": "raro",
+   "familia": "temporada",
+   "de": "Navidad",
+   "como": { "tipo": "temporada", "id": "navidad", "puesto": 1, "partidas": 4 },
+   "texto": "Termina 4 partidas en Navidad. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "navidad" },
+   "pinta": false
+  },
+  {
+   "id": "d-abeto",
+   "archivo": "d-abeto.webp",
+   "nombre": "El abeto",
+   "sitio": "ambas",
+   "rareza": "epico",
+   "familia": "temporada",
+   "de": "Navidad",
+   "como": { "tipo": "temporada", "id": "navidad", "puesto": 2, "partidas": 10 },
+   "texto": "Termina 10 partidas en Navidad. Si no te da tiempo, vuelve al año siguiente.",
+   "clase": { "via": "temporada", "id": "navidad" },
+   "pinta": false
+  }
+ ],
+ "mascotas": [
+  {
+   "id": "m-gatito",
+   "archivo": "m-gatito.webp",
+   "nombre": "El gatito astronauta",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": false
+  },
+  {
+   "id": "m-perrito",
+   "archivo": "m-perrito.webp",
+   "nombre": "El perrito",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": true
+  },
+  {
+   "id": "m-conejo",
+   "archivo": "m-conejo.webp",
+   "nombre": "El conejo",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": false
+  },
+  {
+   "id": "m-alien",
+   "archivo": "m-alien.webp",
+   "nombre": "El marcianito",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "desierto-1" },
+   "texto": "Llega con el desierto, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "m-triceratops",
+   "archivo": "m-triceratops.webp",
+   "nombre": "El triceratops",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "volcan-1" },
+   "texto": "Llega con el volcán, para toda la clase.",
+   "pinta": true
+  },
+  {
+   "id": "m-hamster",
+   "archivo": "m-hamster.webp",
+   "nombre": "El hámster",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "futuro-1" },
+   "texto": "Llega con la ciudad del futuro, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "m-loro",
+   "archivo": "m-loro.webp",
+   "nombre": "El loro",
+   "rareza": "raro",
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 20
+   },
+   "texto": "Termina 20 crucigramas, de los que quieras.",
+   "pinta": false
+  },
+  {
+   "id": "m-zorro",
+   "archivo": "m-zorro.webp",
+   "nombre": "El zorro dormilón",
+   "rareza": "raro",
+   "de": "Reto diario",
+   "como": {
+    "tipo": "contador",
+    "claves": ["ach:daily_done"],
+    "meta": 5
+   },
+   "texto": "Haz el reto del día 5 veces. No hace falta que sean seguidas.",
+   "pinta": false
+  },
+  {
+   "id": "m-erizo",
+   "archivo": "m-erizo.webp",
+   "nombre": "El erizo",
+   "rareza": "raro",
+   "de": "Repaso",
+   "como": {
+    "tipo": "contador",
+    "claves": ["ach:review_cleared"],
+    "meta": 8
+   },
+   "texto": "Repasa hasta que te salgan 8 preguntas que habías fallado.",
+   "pinta": false
+  },
+  {
+   "id": "m-rana",
+   "archivo": "m-rana.webp",
+   "nombre": "La rana con corona",
+   "rareza": "raro",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "contador",
+    "claves": ["cl:chess:lessons"],
+    "meta": 3
+   },
+   "texto": "Haz 3 lecciones de ajedrez.",
+   "pinta": true
+  },
+  {
+   "id": "m-pinguino",
+   "archivo": "m-pinguino.webp",
+   "nombre": "El pingüino",
+   "rareza": "raro",
+   "de": "En línea, cartas y ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": ["online_games", "cw:online", "cl:games"],
+      "meta": 8
+     },
+     {
+      "tipo": "contador",
+      "claves": ["games"],
+      "meta": 50
+     }
+    ]
+   },
+   "texto": "Juega 8 partidas en línea, de cartas o de ajedrez. También vale con 50 de lo que sea.",
+   "pinta": true
+  },
+  {
+   "id": "m-nube",
+   "archivo": "m-nube.webp",
+   "nombre": "La nubecita",
+   "rareza": "raro",
+   "de": "Misiones del día",
+   "como": {
+    "tipo": "contador",
+    "claves": ["ach:mission_sets"],
+    "meta": 4
+   },
+   "texto": "Completa 4 veces todas las misiones del día.",
+   "pinta": false
+  },
+  {
+   "id": "m-tortuga",
+   "archivo": "m-tortuga.webp",
+   "nombre": "La tortuga jardín",
+   "rareza": "raro",
+   "de": "Un poco cada semana",
+   "como": { "tipo": "semanas", "meta": 5 },
+   "texto": "Juega en 5 semanas distintas. Con un día por semana vale.",
+   "pinta": false
+  },
+  {
+   "id": "m-koala",
+   "archivo": "m-koala.webp",
+   "nombre": "El koala",
+   "rareza": "epico",
+   "de": "Campaña",
+   "como": { "tipo": "estrellas", "meta": 45 },
+   "texto": "Consigue 45 estrellas en la Campaña.",
+   "pinta": false
+  },
+  {
+   "id": "m-unicornio",
+   "archivo": "m-unicornio.webp",
+   "nombre": "El unicornio",
+   "rareza": "legendario",
+   "de": "Nivel 25",
+   "como": { "tipo": "nivel", "meta": 25 },
+   "texto": "Llega al nivel 25.",
+   "pinta": false
+  },
+  {
+   "id": "m-ballena",
+   "archivo": "m-ballena.webp",
+   "nombre": "La ballena de las estrellas",
+   "rareza": "legendario",
+   "de": "Un poco cada semana",
+   "como": { "tipo": "semanas", "meta": 20 },
+   "texto": "Juega en 20 semanas distintas. Con un día por semana vale.",
+   "pinta": false
+  }
+ ],
+ "casas": [
+  {
+   "id": "casa-tejado",
+   "archivo": "casa-tejado.webp",
+   "nombre": "La casa de piedra",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": true
+  },
+  {
+   "id": "casa-seta",
+   "archivo": "casa-seta.webp",
+   "nombre": "La casa seta",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": true
+  },
+  {
+   "id": "casa-capsula",
+   "archivo": "casa-capsula.webp",
+   "nombre": "La cápsula",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": false
+  },
+  {
+   "id": "casa-caracol",
+   "archivo": "casa-caracol.webp",
+   "nombre": "La casa caracol",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": false
+  },
+  {
+   "id": "casa-colina",
+   "archivo": "casa-colina.webp",
+   "nombre": "La casa de la colina",
+   "rareza": "comun",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Se elige el primer día.",
+   "pinta": false
+  },
+  {
+   "id": "casa-arbol",
+   "archivo": "casa-arbol.webp",
+   "nombre": "La casa del árbol",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "bosque-1" },
+   "texto": "Llega con el bosque encantado, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-playa",
+   "archivo": "casa-playa.webp",
+   "nombre": "La casa de la playa",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "playa-1" },
+   "texto": "Llega con la playa, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-iglu",
+   "archivo": "casa-iglu.webp",
+   "nombre": "El iglú",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nieve-1" },
+   "texto": "Llega con la montaña nevada, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-libro",
+   "archivo": "casa-libro.webp",
+   "nombre": "La casa libro",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "otono-1" },
+   "texto": "Llega con las colinas de los libros, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-torre",
+   "archivo": "casa-torre.webp",
+   "nombre": "La torre",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jardin-1" },
+   "texto": "Llega con el jardín real, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-caravana",
+   "archivo": "casa-caravana.webp",
+   "nombre": "La caravana",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "feria-1" },
+   "texto": "Llega con la feria, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-calabaza",
+   "archivo": "casa-calabaza.webp",
+   "nombre": "La casa calabaza",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "otono-2" },
+   "texto": "Llega cuando la biblioteca esté en el planeta, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-barco",
+   "archivo": "casa-barco.webp",
+   "nombre": "La casa barco",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "mar-1" },
+   "texto": "Llega con el fondo del mar, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-invernadero",
+   "archivo": "casa-invernadero.webp",
+   "nombre": "El invernadero",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jungla-1" },
+   "texto": "Llega con la selva, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-magdalena",
+   "archivo": "casa-magdalena.webp",
+   "nombre": "La casa magdalena",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "dulces-1" },
+   "texto": "Llega con el país de los dulces, para toda la clase.",
+   "pinta": false
+  },
+  {
+   "id": "casa-nube",
+   "archivo": "casa-nube.webp",
+   "nombre": "La casa de las nubes",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nubes-1" },
+   "texto": "Llega con las nubes, para toda la clase.",
+   "pinta": true
+  },
+  {
+   "id": "casa-roca",
+   "archivo": "casa-roca.webp",
+   "nombre": "La casa de cristales",
+   "rareza": "comun",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "cristal-1" },
+   "texto": "Llega con las cuevas de cristal, para toda la clase.",
+   "pinta": false
+  }
+ ],
+ "muebles": [
+  {
+   "id": "i-cama",
+   "nombre": "La cama",
+   "donde": "suelo",
+   "w": 250,
+   "h": 211,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.3, "x1": 0.72, "y": 0.52 }
+   ],
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día.",
+   "elige": "cama"
+  },
+  {
+   "id": "i-mesa",
+   "nombre": "La mesa redonda",
+   "donde": "suelo",
+   "w": 170,
+   "h": 186,
+   "apoyos": [
+    { "tipo": "mesa", "x0": 0.06, "x1": 0.33, "y": 0.47 },
+    { "tipo": "mesa", "x0": 0.67, "x1": 0.94, "y": 0.47 }
+   ],
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-silla",
+   "nombre": "La silla",
+   "donde": "suelo",
+   "w": 95,
+   "h": 142,
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.18, "x1": 0.82, "y": 0.54 }
+   ],
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-butaca",
+   "nombre": "La butaca verde",
+   "donde": "suelo",
+   "w": 160,
+   "h": 170,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.3, "x1": 0.7, "y": 0.66 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "volcan-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-puf",
+   "nombre": "El puf",
+   "donde": "suelo",
+   "w": 130,
+   "h": 116,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.28, "x1": 0.72, "y": 0.58 }
+   ],
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 120 },
+   "texto": "En la tienda, por 120 monedas."
+  },
+  {
+   "id": "i-armario",
+   "nombre": "El armario",
+   "donde": "suelo",
+   "w": 170,
+   "h": 239,
+   "hace": "abre",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-planta",
+   "nombre": "La planta",
+   "donde": "suelo",
+   "w": 100,
+   "h": 107,
+   "hace": "hojas",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-cama-mascota",
+   "nombre": "La cama de la mascota",
+   "donde": "suelo",
+   "w": 120,
+   "h": 83,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.26, "x1": 0.74, "y": 0.72 }
+   ],
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-cojines",
+   "nombre": "Los cojines",
+   "donde": "encima",
+   "w": 90,
+   "h": 76,
+   "hace": "bota",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-lampara",
+   "nombre": "La lámpara",
+   "donde": "encima",
+   "w": 62,
+   "h": 87,
+   "hace": "luz",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-libros",
+   "nombre": "Los libros y el cacao",
+   "donde": "encima",
+   "w": 62,
+   "h": 72,
+   "hace": "humo",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 80 },
+   "texto": "En la tienda, por 80 monedas."
+  },
+  {
+   "id": "i-lampara-techo",
+   "nombre": "La lámpara del techo",
+   "donde": "techo",
+   "w": 110,
+   "h": 155,
+   "hace": "luz",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-cuadro-monte",
+   "nombre": "El cuadro de la montaña",
+   "donde": "pared",
+   "w": 110,
+   "h": 110,
+   "hace": "brilla",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-balda-libros",
+   "nombre": "La balda de los libros",
+   "donde": "pared",
+   "w": 140,
+   "h": 96,
+   "de": "Planeta Letralia",
+   "como": { "tipo": "planeta", "id": "lengua", "meta": 30 },
+   "texto": "Contesta 30 preguntas del Planeta Letralia. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-ventana-sol",
+   "nombre": "La ventana de las cortinas",
+   "donde": "pared",
+   "w": 150,
+   "h": 139,
+   "hace": "cielo",
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-alfombra-arcoiris",
+   "nombre": "La alfombra del arcoíris",
+   "donde": "alfombra",
+   "w": 330,
+   "h": 161,
+   "de": "Desde el primer día",
+   "como": { "tipo": "inicio" },
+   "texto": "Está desde el primer día."
+  },
+  {
+   "id": "i-lampara-seta",
+   "nombre": "La lámpara seta",
+   "donde": "encima",
+   "w": 62,
+   "h": 74,
+   "hace": "luz",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "bosque-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-columpio-huevo",
+   "nombre": "El columpio huevo",
+   "donde": "techo",
+   "w": 150,
+   "h": 227,
+   "hace": "mece",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.28, "x1": 0.72, "y": 0.8 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "playa-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-chimenea",
+   "nombre": "La chimenea",
+   "donde": "suelo",
+   "w": 210,
+   "h": 195,
+   "hace": "fuego",
+   "apoyos": [
+    { "tipo": "mesa", "x0": 0.05, "x1": 0.95, "y": 0.09 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nieve-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-libreria",
+   "nombre": "La librería",
+   "donde": "suelo",
+   "w": 140,
+   "h": 230,
+   "hace": "hojas",
+   "apoyos": [
+    { "tipo": "mesa", "x0": 0.04, "x1": 0.58, "y": 0.18 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "otono-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-cama-castillo",
+   "nombre": "La cama castillo",
+   "donde": "suelo",
+   "w": 270,
+   "h": 269,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.32, "x1": 0.62, "y": 0.6 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jardin-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez.",
+   "elige": "cama"
+  },
+  {
+   "id": "i-palomitas",
+   "nombre": "El carrito de palomitas",
+   "donde": "suelo",
+   "w": 150,
+   "h": 188,
+   "hace": "palomitas",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "feria-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-cactus",
+   "nombre": "El cactus",
+   "donde": "encima",
+   "w": 48,
+   "h": 82,
+   "hace": "brilla",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "desierto-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-cocina",
+   "nombre": "La cocina",
+   "donde": "suelo",
+   "w": 120,
+   "h": 195,
+   "hace": "humo",
+   "de": "Planeta Sabor",
+   "como": { "tipo": "planeta", "id": "alimentacion", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Sabor. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-acuario",
+   "nombre": "El acuario",
+   "donde": "suelo",
+   "w": 170,
+   "h": 191,
+   "hace": "burbujas",
+   "apoyos": [
+    { "tipo": "mesa", "x0": 0.08, "x1": 0.92, "y": 0.06 }
+   ],
+   "de": "Planeta Abisal",
+   "como": { "tipo": "planeta", "id": "oceanos", "meta": 30 },
+   "texto": "Contesta 30 preguntas del Planeta Abisal. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-tienda",
+   "nombre": "La tienda de rayas",
+   "donde": "suelo",
+   "w": 220,
+   "h": 223,
+   "hace": "luz",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "jungla-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-caramelos",
+   "nombre": "El tarro de caramelos",
+   "donde": "encima",
+   "w": 40,
+   "h": 63,
+   "hace": "confeti",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "dulces-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-movil",
+   "nombre": "El móvil de planetas",
+   "donde": "techo",
+   "w": 120,
+   "h": 143,
+   "hace": "mece",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "nubes-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-arana",
+   "nombre": "La lámpara de cristal",
+   "donde": "techo",
+   "w": 150,
+   "h": 192,
+   "hace": "luz",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "cristal-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-recreativa",
+   "nombre": "La máquina de juegos",
+   "donde": "suelo",
+   "w": 125,
+   "h": 196,
+   "hace": "juega",
+   "de": "Contrarreloj y Supervivencia",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:timeattack", "pl:survival"],
+    "meta": 5
+   },
+   "texto": "Juega 5 partidas de Contrarreloj o Supervivencia."
+  },
+  {
+   "id": "i-banderines",
+   "nombre": "Los banderines",
+   "donde": "techo",
+   "w": 230,
+   "h": 91,
+   "hace": "mece",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 150 },
+   "texto": "En la tienda, por 150 monedas."
+  },
+  {
+   "id": "i-cuadro-cohete",
+   "nombre": "El cuadro del cohete",
+   "donde": "pared",
+   "w": 85,
+   "h": 114,
+   "hace": "despega",
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "cometa" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-telescopio",
+   "nombre": "El telescopio",
+   "donde": "suelo",
+   "w": 150,
+   "h": 189,
+   "hace": "deseo",
+   "de": "Planeta Cosmos",
+   "como": { "tipo": "planeta", "id": "espacio", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Cosmos. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-ventana-noche",
+   "nombre": "La ventana redonda",
+   "donde": "pared",
+   "w": 130,
+   "h": 130,
+   "hace": "cielo",
+   "de": "El reto del día",
+   "como": {
+    "tipo": "contador",
+    "claves": ["ach:daily_done"],
+    "meta": 6
+   },
+   "texto": "Haz el reto del día 6 veces. No hace falta que sean seguidas."
+  },
+  {
+   "id": "i-farolillos",
+   "nombre": "Los farolillos",
+   "donde": "techo",
+   "w": 150,
+   "h": 166,
+   "hace": "luz",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 150 },
+   "texto": "En la tienda, por 150 monedas."
+  },
+  {
+   "id": "i-banera",
+   "nombre": "La bañera",
+   "donde": "suelo",
+   "w": 220,
+   "h": 149,
+   "hace": "burbujas",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.28, "x1": 0.72, "y": 0.34 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "mar-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-saturno",
+   "nombre": "El planeta con anillo",
+   "donde": "suelo",
+   "w": 120,
+   "h": 119,
+   "hace": "gira",
+   "de": "Planeta Cosmos",
+   "como": { "tipo": "planeta", "id": "espacio", "meta": 60 },
+   "texto": "Contesta 60 preguntas del Planeta Cosmos. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-espejo-sol",
+   "nombre": "El espejo sol",
+   "donde": "pared",
+   "w": 110,
+   "h": 110,
+   "hace": "brilla",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 200 },
+   "texto": "En la tienda, por 200 monedas."
+  },
+  {
+   "id": "i-escritorio",
+   "nombre": "El escritorio",
+   "donde": "suelo",
+   "w": 210,
+   "h": 179,
+   "apoyos": [
+    { "tipo": "mesa", "x0": 0.7, "x1": 0.93, "y": 0.37 }
+   ],
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 2
+   },
+   "texto": "Termina 2 crucigramas, de los que quieras."
+  },
+  {
+   "id": "i-tetera",
+   "nombre": "La tetera",
+   "donde": "encima",
+   "w": 72,
+   "h": 57,
+   "hace": "humo",
+   "de": "Planet English",
+   "como": { "tipo": "planeta", "id": "ingles", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planet English. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-lanas",
+   "nombre": "La cesta de lanas",
+   "donde": "encima",
+   "w": 70,
+   "h": 73,
+   "hace": "bota",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 100 },
+   "texto": "En la tienda, por 100 monedas."
+  },
+  {
+   "id": "i-reloj-cuco",
+   "nombre": "El reloj de cuco",
+   "donde": "pared",
+   "w": 75,
+   "h": 116,
+   "hace": "cuco",
+   "de": "Planeta Tictac",
+   "como": { "tipo": "planeta", "id": "relojes", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Tictac. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-tarta",
+   "nombre": "La tarta",
+   "donde": "encima",
+   "w": 62,
+   "h": 65,
+   "hace": "confeti",
+   "de": "Planeta Sabor",
+   "como": { "tipo": "planeta", "id": "alimentacion", "meta": 60 },
+   "texto": "Contesta 60 preguntas del Planeta Sabor. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-litera",
+   "nombre": "La litera",
+   "donde": "suelo",
+   "w": 250,
+   "h": 255,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.3, "x1": 0.8, "y": 0.24 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "futuro-1" },
+   "texto": "Llega con el planeta, para toda la clase a la vez.",
+   "elige": "cama"
+  },
+  {
+   "id": "i-laboratorio",
+   "nombre": "El laboratorio",
+   "donde": "suelo",
+   "w": 200,
+   "h": 188,
+   "hace": "burbujas",
+   "de": "Planeta Ingenio",
+   "como": { "tipo": "planeta", "id": "tecnologia", "meta": 30 },
+   "texto": "Contesta 30 preguntas del Planeta Ingenio. Las que aciertas cuentan más.",
+   "cuandoSalga": "probeta"
+  },
+  {
+   "id": "i-caballete",
+   "nombre": "El caballete",
+   "donde": "suelo",
+   "w": 115,
+   "h": 197,
+   "hace": "brilla",
+   "de": "Un poco cada semana",
+   "como": { "tipo": "semanas", "meta": 8 },
+   "texto": "Juega en 8 semanas distintas."
+  },
+  {
+   "id": "i-radio",
+   "nombre": "La radio",
+   "donde": "encima",
+   "w": 68,
+   "h": 68,
+   "hace": "musica",
+   "de": "Deberes",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     { "tipo": "deberes", "meta": 4 },
+     {
+      "tipo": "contador",
+      "claves": ["ach:reviews"],
+      "meta": 8
+     }
+    ]
+   },
+   "texto": "Termina 4 deberes de tu profe. Si no pone, haz 8 repasos."
+  },
+  {
+   "id": "i-tocador",
+   "nombre": "El tocador",
+   "donde": "suelo",
+   "w": 150,
+   "h": 183,
+   "hace": "brilla",
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 250 },
+   "texto": "En la tienda, por 250 monedas."
+  },
+  {
+   "id": "i-cama-cohete",
+   "nombre": "La cama cohete",
+   "donde": "suelo",
+   "w": 270,
+   "h": 279,
+   "hace": "despega",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.24, "x1": 0.52, "y": 0.66 }
+   ],
+   "de": "Escalera estelar",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:ladder"],
+    "meta": 5
+   },
+   "texto": "Juega 5 veces a la Escalera estelar."
+  },
+  {
+   "id": "i-tobogan",
+   "nombre": "El tobogán de bolas",
+   "donde": "suelo",
+   "w": 240,
+   "h": 221,
+   "hace": "bolas",
+   "de": "En línea",
+   "como": {
+    "tipo": "contador",
+    "claves": ["online_games", "cw:online", "cl:games"],
+    "meta": 6
+   },
+   "texto": "Juega 6 partidas en línea, de cartas o de ajedrez."
+  },
+  {
+   "id": "i-bateria",
+   "nombre": "La batería",
+   "donde": "suelo",
+   "w": 210,
+   "h": 189,
+   "hace": "musica",
+   "de": "Planeta Armonía",
+   "como": { "tipo": "planeta", "id": "arte-musica", "meta": 50 },
+   "texto": "Contesta 50 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-baul",
+   "nombre": "El baúl de los juguetes",
+   "donde": "suelo",
+   "w": 140,
+   "h": 144,
+   "hace": "tesoro",
+   "de": "La Última Carta",
+   "como": {
+    "tipo": "contador",
+    "claves": ["cl:cards:ended"],
+    "meta": 5
+   },
+   "texto": "Termina 5 partidas de La Última Carta."
+  },
+  {
+   "id": "i-caballito",
+   "nombre": "El caballito balancín",
+   "donde": "suelo",
+   "w": 180,
+   "h": 165,
+   "hace": "mece",
+   "de": "Ajedrez",
+   "como": {
+    "tipo": "alguna",
+    "opciones": [
+     {
+      "tipo": "contador",
+      "claves": ["cl:chess:ended"],
+      "meta": 5
+     },
+     {
+      "tipo": "contador",
+      "claves": ["cl:chess:puzzles"],
+      "meta": 20
+     }
+    ]
+   },
+   "texto": "Termina 5 partidas de ajedrez o resuelve 20 retos."
+  },
+  {
+   "id": "i-bloques",
+   "nombre": "Las piezas de madera",
+   "donde": "encima",
+   "w": 75,
+   "h": 80,
+   "hace": "bota",
+   "de": "Planeta Poligonia",
+   "como": { "tipo": "planeta", "id": "geometria", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Poligonia. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-tren",
+   "nombre": "La mesa del tren",
+   "donde": "suelo",
+   "w": 220,
+   "h": 170,
+   "hace": "tren",
+   "de": "El Gran Viaje",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:board"],
+    "meta": 4
+   },
+   "texto": "Termina 4 partidas de El Gran Viaje."
+  },
+  {
+   "id": "i-cama-barco",
+   "nombre": "La cama barco",
+   "donde": "suelo",
+   "w": 270,
+   "h": 259,
+   "hace": "mece",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.4, "x1": 0.68, "y": 0.68 }
+   ],
+   "de": "Crucigramas",
+   "como": {
+    "tipo": "contador",
+    "claves": ["pl:cw"],
+    "meta": 6
+   },
+   "texto": "Termina 6 crucigramas, de los que quieras."
+  },
+  {
+   "id": "i-balda-copas",
+   "nombre": "La balda de las copas",
+   "donde": "pared",
+   "w": 140,
+   "h": 91,
+   "hace": "brilla",
+   "de": "Torneo",
+   "como": {
+    "tipo": "contador",
+    "claves": ["torneo:terminados"],
+    "meta": 1
+   },
+   "texto": "Termina un torneo. Da igual en qué puesto."
+  },
+  {
+   "id": "i-guitarra",
+   "nombre": "La guitarra",
+   "donde": "suelo",
+   "w": 80,
+   "h": 168,
+   "hace": "musica",
+   "de": "Planeta Armonía",
+   "como": { "tipo": "planeta", "id": "arte-musica", "meta": 20 },
+   "texto": "Contesta 20 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-gramofono",
+   "nombre": "El gramófono",
+   "donde": "encima",
+   "w": 80,
+   "h": 112,
+   "hace": "musica",
+   "de": "Planeta Armonía",
+   "como": { "tipo": "planeta", "id": "arte-musica", "meta": 90 },
+   "texto": "Contesta 90 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-sofa",
+   "nombre": "El sofá",
+   "donde": "suelo",
+   "w": 240,
+   "h": 141,
+   "hace": "bota",
+   "apoyos": [
+    { "tipo": "asiento", "x0": 0.18, "x1": 0.82, "y": 0.68 }
+   ],
+   "de": "Regalo del corazón",
+   "como": { "tipo": "paso", "id": "isla" },
+   "texto": "Llega con el planeta, para toda la clase a la vez."
+  },
+  {
+   "id": "i-oso",
+   "nombre": "El oso grande",
+   "donde": "suelo",
+   "w": 130,
+   "h": 146,
+   "hace": "bota",
+   "de": "Repasar",
+   "como": {
+    "tipo": "contador",
+    "claves": ["ach:reviews"],
+    "meta": 4
+   },
+   "texto": "Haz 4 repasos."
+  },
+  {
+   "id": "i-balda-plantas",
+   "nombre": "La balda de las plantas",
+   "donde": "pared",
+   "w": 140,
+   "h": 104,
+   "hace": "hojas",
+   "de": "Planeta Vivaria",
+   "como": { "tipo": "planeta", "id": "naturaleza", "meta": 30 },
+   "texto": "Contesta 30 preguntas del Planeta Vivaria. Las que aciertas cuentan más."
+  },
+  {
+   "id": "i-bombillas",
+   "nombre": "Las bombillas",
+   "donde": "techo",
+   "w": 230,
+   "h": 90,
+   "hace": "luz",
+   "de": "Un poco cada semana",
+   "como": { "tipo": "semanas", "meta": 4 },
+   "texto": "Juega en 4 semanas distintas."
+  },
+  {
+   "id": "i-alfombra-estrellas",
+   "nombre": "La alfombra de estrellas",
+   "donde": "alfombra",
+   "w": 330,
+   "h": 202,
+   "de": "La tienda",
+   "como": { "tipo": "tienda", "monedas": 200 },
+   "texto": "En la tienda, por 200 monedas."
+  }
+ ],
+ "medidasDeMuebles": "dentro: la habitación mide 1000 de ancho; w y h en esas unidades, con la talla normal, delante del todo · fuera: alto en unidades de la tierra (400 de ancho) · apoyos: en tanto por uno del dibujo; y = línea donde pisa lo que se pone encima",
+ "tallas": { "chica": 0.8, "normal": 1, "grande": 1.25 },
+ "dentro": {
+  "d-abeto": { "donde": "suelo", "w": 150 },
+  "d-antorcha": { "donde": "suelo", "w": 70 },
+  "d-buzon": { "donde": "suelo", "w": 60 },
+  "d-caballito": { "donde": "suelo", "w": 120 },
+  "d-caballo-ajedrez": { "donde": "suelo", "w": 95 },
+  "d-calabaza": { "donde": "suelo", "w": 85 },
+  "d-cofre-loro": { "donde": "suelo", "w": 150 },
+  "d-cojines": { "donde": "suelo", "w": 130 },
+  "d-columna": { "donde": "suelo", "w": 70 },
+  "d-dado": { "donde": "suelo", "w": 80 },
+  "d-farol-piedra": { "donde": "suelo", "w": 85 },
+  "d-globo-terraqueo": { "donde": "suelo", "w": 110 },
+  "d-guinol": { "donde": "suelo", "w": 150 },
+  "d-hucha": { "donde": "suelo", "w": 85 },
+  "d-lapiz": { "donde": "suelo", "w": 80 },
+  "d-lupa": { "donde": "suelo", "w": 90 },
+  "d-mecedora": { "donde": "suelo", "w": 140 },
+  "d-mochila": { "donde": "suelo", "w": 80 },
+  "d-muneco-nieve": { "donde": "suelo", "w": 110 },
+  "d-osito": { "donde": "suelo", "w": 95 },
+  "d-perro-robot": { "donde": "suelo", "w": 95 },
+  "d-piano": { "donde": "suelo", "w": 220 },
+  "d-reloj-arena": { "donde": "suelo", "w": 85 },
+  "d-robot": { "donde": "suelo", "w": 115 },
+  "d-sistema-solar": { "donde": "suelo", "w": 150 },
+  "d-tambor": { "donde": "suelo", "w": 85 },
+  "d-torre-cartas": { "donde": "suelo", "w": 100 },
+  "d-trono": { "donde": "suelo", "w": 140 },
+  "d-baul": { "donde": "suelo", "w": 120 },
+  "d-dino": { "donde": "suelo", "w": 170 },
+  "d-elefante": { "donde": "suelo", "w": 160 },
+  "d-cama-elastica": { "donde": "suelo", "w": 200 },
+  "d-abaco": { "donde": "encima", "w": 75 },
+  "d-balon": { "donde": "encima", "w": 48 },
+  "d-bola-nieve": { "donde": "encima", "w": 62 },
+  "d-bombilla": { "donde": "encima", "w": 46 },
+  "d-brujula": { "donde": "encima", "w": 60 },
+  "d-cesta-fruta": { "donde": "encima", "w": 80 },
+  "d-copa": { "donde": "encima", "w": 52 },
+  "d-girasol": { "donde": "encima", "w": 52 },
+  "d-lavanda": { "donde": "encima", "w": 58 },
+  "d-libro-rosa": { "donde": "encima", "w": 66 },
+  "d-mascara": { "donde": "encima", "w": 60 },
+  "d-pensamientos": { "donde": "encima", "w": 75 },
+  "d-sandia": { "donde": "encima", "w": 62 },
+  "d-tetera": { "donde": "encima", "w": 62 },
+  "d-tulipanes": { "donde": "encima", "w": 75 },
+  "d-setas-luz": { "donde": "encima", "w": 62 },
+  "d-helado": { "donde": "encima", "w": 40 },
+  "d-reloj-cuco": { "donde": "pared", "w": 75 },
+  "d-luces": { "donde": "techo", "w": 200 },
+  "d-globo-atado": { "donde": "techo", "w": 90 }
+ },
+ "papeles": [
+  {
+   "id": "rayas",
+   "nombre": "De rayas",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "estrellas",
+   "nombre": "De estrellas",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "topos",
+   "nombre": "De lunares",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "margaritas",
+   "nombre": "De margaritas",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "cuadros",
+   "nombre": "De cuadros",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "melocoton",
+   "nombre": "Color melocotón",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "hielo",
+   "nombre": "De hielo",
+   "como": { "tipo": "casa", "id": "casa-iglu" }
+  },
+  {
+   "id": "paneles",
+   "nombre": "De paneles",
+   "como": { "tipo": "casa", "id": "casa-capsula" }
+  },
+  {
+   "id": "vetas",
+   "nombre": "De madera viva",
+   "como": { "tipo": "casa", "id": "casa-arbol" }
+  },
+  {
+   "id": "canizo",
+   "nombre": "De cañas",
+   "como": { "tipo": "casa", "id": "casa-playa" }
+  },
+  {
+   "id": "piedra",
+   "nombre": "De piedra",
+   "como": { "tipo": "casa", "id": "casa-torre" }
+  },
+  {
+   "id": "nacar",
+   "nombre": "De nácar",
+   "como": { "tipo": "casa", "id": "casa-caracol" }
+  },
+  {
+   "id": "gajos",
+   "nombre": "De calabaza",
+   "como": { "tipo": "casa", "id": "casa-calabaza" }
+  },
+  {
+   "id": "renglones",
+   "nombre": "De cuaderno",
+   "como": { "tipo": "casa", "id": "casa-libro" }
+  },
+  {
+   "id": "hojas",
+   "nombre": "De enredadera",
+   "como": { "tipo": "casa", "id": "casa-invernadero" }
+  },
+  {
+   "id": "tablones",
+   "nombre": "De barco",
+   "como": { "tipo": "casa", "id": "casa-barco" }
+  },
+  {
+   "id": "roca",
+   "nombre": "De cueva",
+   "como": { "tipo": "casa", "id": "casa-roca" }
+  },
+  {
+   "id": "rombos",
+   "nombre": "De rombos",
+   "como": { "tipo": "casa", "id": "casa-magdalena" }
+  },
+  {
+   "id": "nubes",
+   "nombre": "De nubes",
+   "como": { "tipo": "casa", "id": "casa-nube" }
+  },
+  {
+   "id": "praderas",
+   "nombre": "De flores del campo",
+   "como": { "tipo": "casa", "id": "casa-colina" }
+  },
+  {
+   "id": "menta",
+   "nombre": "De caravana",
+   "como": { "tipo": "casa", "id": "casa-caravana" }
+  },
+  {
+   "id": "setas",
+   "nombre": "De setas",
+   "como": { "tipo": "paso", "id": "bosque-1" }
+  },
+  {
+   "id": "olas",
+   "nombre": "De olas",
+   "como": { "tipo": "paso", "id": "playa-1" }
+  },
+  {
+   "id": "copos",
+   "nombre": "De copos",
+   "como": { "tipo": "paso", "id": "nieve-1" }
+  },
+  {
+   "id": "hojarasca",
+   "nombre": "De otoño",
+   "como": { "tipo": "paso", "id": "otono-1" }
+  },
+  {
+   "id": "rosas",
+   "nombre": "De jardín",
+   "como": { "tipo": "paso", "id": "jardin-1" }
+  },
+  {
+   "id": "dunas",
+   "nombre": "De desierto",
+   "como": { "tipo": "paso", "id": "desierto-1" }
+  },
+  {
+   "id": "carpa",
+   "nombre": "De circo",
+   "como": { "tipo": "paso", "id": "feria-1" }
+  },
+  {
+   "id": "brasas",
+   "nombre": "De volcán",
+   "como": { "tipo": "paso", "id": "volcan-1" }
+  },
+  {
+   "id": "cristales",
+   "nombre": "De cristales",
+   "como": { "tipo": "paso", "id": "cristal-1" }
+  },
+  {
+   "id": "selva",
+   "nombre": "De selva",
+   "como": { "tipo": "paso", "id": "jungla-1" }
+  },
+  {
+   "id": "arcoiris",
+   "nombre": "De arcoíris",
+   "como": { "tipo": "paso", "id": "nubes-1" }
+  },
+  {
+   "id": "peces",
+   "nombre": "Del fondo del mar",
+   "como": { "tipo": "paso", "id": "mar-1" }
+  },
+  {
+   "id": "caramelos",
+   "nombre": "De caramelos",
+   "como": { "tipo": "paso", "id": "dulces-1" }
+  },
+  {
+   "id": "circuitos",
+   "nombre": "Del futuro",
+   "como": { "tipo": "paso", "id": "futuro-1" }
+  }
+ ],
+ "suelos": [
+  {
+   "id": "tablas",
+   "nombre": "De tablas",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "oscuro",
+   "nombre": "De madera oscura",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "damero",
+   "nombre": "De baldosas",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "moqueta",
+   "nombre": "De moqueta",
+   "como": { "tipo": "inicio" }
+  },
+  {
+   "id": "nevado",
+   "nombre": "De nieve blandita",
+   "como": { "tipo": "casa", "id": "casa-iglu" }
+  },
+  {
+   "id": "rejilla",
+   "nombre": "De nave",
+   "como": { "tipo": "casa", "id": "casa-capsula" }
+  },
+  {
+   "id": "anchas",
+   "nombre": "De tronco",
+   "como": { "tipo": "casa", "id": "casa-arbol" }
+  },
+  {
+   "id": "tarima",
+   "nombre": "De tarima clara",
+   "como": { "tipo": "casa", "id": "casa-playa" }
+  },
+  {
+   "id": "losas",
+   "nombre": "De losas",
+   "como": { "tipo": "casa", "id": "casa-torre" }
+  },
+  {
+   "id": "arena",
+   "nombre": "De arena",
+   "como": { "tipo": "casa", "id": "casa-caracol" }
+  },
+  {
+   "id": "ladrillo",
+   "nombre": "De ladrillo",
+   "como": { "tipo": "casa", "id": "casa-invernadero" }
+  },
+  {
+   "id": "cubierta",
+   "nombre": "De cubierta",
+   "como": { "tipo": "casa", "id": "casa-barco" }
+  },
+  {
+   "id": "lisa",
+   "nombre": "De piedra lisa",
+   "como": { "tipo": "casa", "id": "casa-roca" }
+  },
+  {
+   "id": "galleta",
+   "nombre": "De galleta",
+   "como": { "tipo": "casa", "id": "casa-magdalena" }
+  },
+  {
+   "id": "algodon",
+   "nombre": "De nube",
+   "como": { "tipo": "casa", "id": "casa-nube" }
+  },
+  {
+   "id": "batida",
+   "nombre": "De tierra batida",
+   "como": { "tipo": "casa", "id": "casa-colina" }
+  },
+  {
+   "id": "linoleo",
+   "nombre": "De caravana",
+   "como": { "tipo": "casa", "id": "casa-caravana" }
+  },
+  {
+   "id": "musgo",
+   "nombre": "De musgo",
+   "como": { "tipo": "paso", "id": "bosque-1" }
+  },
+  {
+   "id": "orilla",
+   "nombre": "De conchas",
+   "como": { "tipo": "paso", "id": "playa-1" }
+  },
+  {
+   "id": "pista",
+   "nombre": "De hielo",
+   "como": { "tipo": "paso", "id": "nieve-1" }
+  },
+  {
+   "id": "hojas",
+   "nombre": "De hojas secas",
+   "como": { "tipo": "paso", "id": "otono-1" }
+  },
+  {
+   "id": "cesped",
+   "nombre": "De césped",
+   "como": { "tipo": "paso", "id": "jardin-1" }
+  },
+  {
+   "id": "mosaico",
+   "nombre": "De mosaico",
+   "como": { "tipo": "paso", "id": "desierto-1" }
+  },
+  {
+   "id": "pistas",
+   "nombre": "De colores",
+   "como": { "tipo": "paso", "id": "feria-1" }
+  },
+  {
+   "id": "lava",
+   "nombre": "De lava",
+   "como": { "tipo": "paso", "id": "volcan-1" }
+  },
+  {
+   "id": "gemas",
+   "nombre": "De gemas",
+   "como": { "tipo": "paso", "id": "cristal-1" }
+  },
+  {
+   "id": "troncos",
+   "nombre": "De troncos",
+   "como": { "tipo": "paso", "id": "jungla-1" }
+  },
+  {
+   "id": "cielo",
+   "nombre": "De cielo",
+   "como": { "tipo": "paso", "id": "nubes-1" }
+  },
+  {
+   "id": "agua",
+   "nombre": "De agua",
+   "como": { "tipo": "paso", "id": "mar-1" }
+  },
+  {
+   "id": "chocolate",
+   "nombre": "De chocolate",
+   "como": { "tipo": "paso", "id": "dulces-1" }
+  },
+  {
+   "id": "luces",
+   "nombre": "De luces",
+   "como": { "tipo": "paso", "id": "futuro-1" }
+  }
+ ],
+ "altoFuera": {
+  "d-eolico": { "alto": 130, "ancho": 0.614, "suena": "metal" },
+  "d-molino": { "alto": 122, "ancho": 0.794 },
+  "d-deposito-agua": { "alto": 120, "ancho": 0.569, "suena": "metal" },
+  "d-globo-viaje": { "alto": 124, "ancho": 0.667, "suena": "tela" },
+  "d-cenador": { "alto": 104, "ancho": 0.958 },
+  "d-cerezo": { "alto": 100, "ancho": 0.997, "suena": "planta" },
+  "d-arbol-puerta": { "alto": 106, "ancho": 0.95, "suena": "planta" },
+  "d-abeto": { "alto": 104, "ancho": 0.683, "suena": "planta" },
+  "d-casa-jengibre": { "alto": 88, "ancho": 0.669, "suena": "tela" },
+  "d-arco-rosas": { "alto": 86, "ancho": 0.936, "suena": "planta" },
+  "d-arco-puzle": { "alto": 84, "ancho": 1.014, "suena": "piedra" },
+  "d-farola-banco": { "alto": 88, "ancho": 0.9, "suena": "metal" },
+  "d-farol": { "alto": 84, "ancho": 0.697, "suena": "metal" },
+  "d-columpio": { "alto": 78, "ancho": 1.169 },
+  "d-tobogan": { "alto": 76, "ancho": 1.2 },
+  "d-columna": { "alto": 86, "ancho": 0.519, "suena": "piedra" },
+  "d-fuente": { "alto": 76, "ancho": 0.908, "suena": "agua" },
+  "d-carrito-helados": { "alto": 80, "ancho": 0.708 },
+  "d-molinillo": { "alto": 64, "ancho": 0.656, "suena": "tela" },
+  "d-globo-atado": { "alto": 84, "ancho": 0.856, "suena": "tela" },
+  "d-escalera-estrella": { "alto": 76, "ancho": 0.561, "suena": "piedra" },
+  "d-pilar-estrella": { "alto": 74, "ancho": 0.389, "suena": "piedra" },
+  "d-elefante": { "alto": 92, "ancho": 1.319, "suena": "planta" },
+  "d-dino": { "alto": 88, "ancho": 1.071, "suena": "tela" },
+  "d-caballo-alado": { "alto": 84, "ancho": 0.75 },
+  "d-fuente-ballena": { "alto": 62, "ancho": 0.958, "suena": "agua" },
+  "d-pozo": { "alto": 64, "ancho": 0.803, "suena": "agua" },
+  "d-carro-globos": { "alto": 72, "ancho": 0.764, "suena": "tela" },
+  "d-carro-tulipanes": { "alto": 56, "ancho": 1.129, "suena": "planta" },
+  "d-sistema-solar": { "alto": 62, "ancho": 1.04, "suena": "metal" },
+  "d-guinol": { "alto": 74, "ancho": 0.894, "suena": "tela" },
+  "d-espantapajaros": { "alto": 70, "ancho": 0.794, "suena": "tela" },
+  "d-espantapajaros-paja": { "alto": 70, "ancho": 0.797, "suena": "tela" },
+  "d-robot": { "alto": 62, "ancho": 0.794, "suena": "metal" },
+  "d-banderas": { "alto": 70, "ancho": 0.878, "suena": "tela" },
+  "d-cartel": { "alto": 56, "ancho": 0.786 },
+  "d-antorcha": { "alto": 62, "ancho": 0.511, "suena": "metal" },
+  "d-telescopio": { "alto": 58, "ancho": 0.775, "suena": "metal" },
+  "d-caballito": { "alto": 64, "ancho": 0.872 },
+  "d-sombrilla": { "alto": 72, "ancho": 1.043, "suena": "tela" },
+  "d-cometa": { "alto": 60, "ancho": 0.892, "suena": "tela" },
+  "d-trono": { "alto": 66, "ancho": 0.764 },
+  "d-piramide": { "alto": 80, "ancho": 1.463, "suena": "piedra" },
+  "d-casita-pajaros": { "alto": 64, "ancho": 0.525 },
+  "d-girasol": { "alto": 76, "ancho": 0.55, "suena": "planta" },
+  "d-caballo-ajedrez": { "alto": 58, "ancho": 0.533, "suena": "piedra" },
+  "d-puente": { "alto": 56, "ancho": 1.552 },
+  "d-bola-nieve": { "alto": 50, "ancho": 0.814, "suena": "piedra" },
+  "d-muneco-nieve": { "alto": 60, "ancho": 0.731, "suena": "piedra" },
+  "d-reloj-cuco": { "alto": 52, "ancho": 0.6 },
+  "d-hamaca": { "alto": 50, "ancho": 1.229, "suena": "tela" },
+  "d-figuras": { "alto": 50, "ancho": 0.45, "suena": "piedra" },
+  "d-cama-elastica": { "alto": 46, "ancho": 1.636, "suena": "tela" },
+  "d-mesa-picnic": { "alto": 42, "ancho": 1.481 },
+  "d-piscina": { "alto": 40, "ancho": 1.348, "suena": "agua" },
+  "d-estanque": { "alto": 34, "ancho": 1.827, "suena": "agua" },
+  "d-piano": { "alto": 50, "ancho": 0.967 },
+  "d-farol-piedra": { "alto": 48, "ancho": 0.697, "suena": "piedra" },
+  "d-canon-confeti": { "alto": 44, "ancho": 1.081, "suena": "metal" },
+  "d-esqueleto": { "alto": 58, "ancho": 0.536, "suena": "piedra" },
+  "d-cofre-loro": { "alto": 44, "ancho": 1.003 },
+  "d-globo-terraqueo": { "alto": 42, "ancho": 0.742, "suena": "metal" },
+  "d-reloj-arena": { "alto": 44, "ancho": 0.572, "suena": "piedra" },
+  "d-torre-cartas": { "alto": 46, "ancho": 0.792, "suena": "piedra" },
+  "d-mecedora": { "alto": 46, "ancho": 0.875 },
+  "d-huerto": { "alto": 42, "ancho": 1.39, "suena": "planta" },
+  "d-hoguera": { "alto": 42, "ancho": 1.006 },
+  "d-carretilla": { "alto": 40, "ancho": 1.272, "suena": "planta" },
+  "d-castillo-arena": { "alto": 42, "ancho": 1.071, "suena": "piedra" },
+  "d-trineo": { "alto": 40, "ancho": 1.158 },
+  "d-lupa": { "alto": 38, "ancho": 0.711, "suena": "metal" },
+  "d-ancla": { "alto": 44, "ancho": 0.719, "suena": "metal" },
+  "d-lapiz": { "alto": 50, "ancho": 0.631 },
+  "d-helado": { "alto": 48, "ancho": 0.425, "suena": "tela" },
+  "d-mascara": { "alto": 38, "ancho": 0.836 },
+  "d-luces": { "alto": 60, "ancho": 1.406, "suena": "metal" },
+  "d-buzon": { "alto": 48, "ancho": 0.6, "suena": "metal" },
+  "d-libro-rosa": { "alto": 42, "ancho": 1.212, "suena": "planta" },
+  "d-copa": { "alto": 46, "ancho": 0.853, "suena": "metal" },
+  "d-abaco": { "alto": 40, "ancho": 0.972, "suena": "piedra" },
+  "d-valla-rosas": { "alto": 40, "ancho": 1.353, "suena": "planta" },
+  "d-tulipanes": { "alto": 36, "ancho": 1.212, "suena": "planta" },
+  "d-lavanda": { "alto": 36, "ancho": 0.817, "suena": "planta" },
+  "d-pensamientos": { "alto": 30, "ancho": 1.314, "suena": "planta" },
+  "d-setas-luz": { "alto": 40, "ancho": 0.867, "suena": "planta" },
+  "d-caldero": { "alto": 38, "ancho": 0.894, "suena": "metal" },
+  "d-corazon": { "alto": 42, "ancho": 0.847, "suena": "planta" },
+  "d-bombilla": { "alto": 34, "ancho": 0.811, "suena": "metal" },
+  "d-dado": { "alto": 34, "ancho": 0.954, "suena": "piedra" },
+  "d-mochila": { "alto": 34, "ancho": 0.789, "suena": "tela" },
+  "d-baul": { "alto": 34, "ancho": 0.656 },
+  "d-perro-robot": { "alto": 36, "ancho": 1.108, "suena": "metal" },
+  "d-osito": { "alto": 36, "ancho": 0.883, "suena": "tela" },
+  "d-fantasma": { "alto": 44, "ancho": 0.989, "suena": "tela" },
+  "d-calabaza": { "alto": 32, "ancho": 1.008, "suena": "planta" },
+  "d-tambor": { "alto": 34, "ancho": 1.216 },
+  "d-nido-huevos": { "alto": 30, "ancho": 1.204, "suena": "planta" },
+  "d-cojines": { "alto": 26, "ancho": 1.538, "suena": "tela" },
+  "d-cesta-fruta": { "alto": 32, "ancho": 0.961, "suena": "planta" },
+  "d-tetera": { "alto": 28, "ancho": 1.176, "suena": "metal" },
+  "d-hucha": { "alto": 30, "ancho": 0.953, "suena": "metal" },
+  "d-sandia": { "alto": 28, "ancho": 1.161, "suena": "agua" },
+  "d-brujula": { "alto": 28, "ancho": 0.708, "suena": "metal" },
+  "d-balon": { "alto": 32, "ancho": 0.597, "suena": "tela" }
+ },
+ "magias": [
+  { "id": "semillas", "nombre": "Semillas al viento", "como": "semillas con paracaídas que cruzan despacio", "zona": "pradera", "de": "La pradera", "paso": "pradera-3" },
+  { "id": "luciernagas", "nombre": "Luciérnagas", "como": "puntos de luz que van y vienen", "zona": "bosque", "de": "El bosque encantado", "paso": "bosque-3" },
+  { "id": "gaviotas", "nombre": "Gaviotas", "como": "gaviotas que cruzan el cielo", "zona": "playa", "de": "La playa", "paso": "playa-3" },
+  { "id": "nieve", "nombre": "Copos de nieve", "como": "copos grandes y lentos", "zona": "nieve", "de": "La montaña nevada", "paso": "nieve-3" },
+  { "id": "hojas", "nombre": "Hojas al viento", "como": "hojas naranjas que caen girando", "zona": "otono", "de": "Las colinas de los libros", "paso": "otono-3" },
+  { "id": "petalos", "nombre": "Lluvia de pétalos", "como": "pétalos rosas", "zona": "jardin", "de": "El jardín real", "paso": "jardin-3" },
+  { "id": "arena", "nombre": "Arena que brilla", "como": "arena dorada que lleva el viento", "zona": "desierto", "de": "El desierto", "paso": "desierto-3" },
+  { "id": "confeti", "nombre": "Confeti", "como": "papelitos de colores", "zona": "feria", "de": "La feria", "paso": "feria-3" },
+  { "id": "ascuas", "nombre": "Chispas", "como": "chispas naranjas que suben", "zona": "volcan", "de": "El volcán", "paso": "volcan-3" },
+  { "id": "destellos", "nombre": "Destellos", "como": "brillos que se encienden y se apagan", "zona": "cristal", "de": "Las cuevas de cristal", "paso": "cristal-3" },
+  { "id": "mariposas", "nombre": "Mariposas", "como": "mariposas entre las cosas", "zona": "jungla", "de": "La selva", "paso": "jungla-3" },
+  { "id": "estrellitas", "nombre": "Estrellitas", "como": "estrellas pequeñas que flotan", "zona": "nubes", "de": "Las nubes", "paso": "nubes-3" },
+  { "id": "burbujas", "nombre": "Burbujas", "como": "burbujas que suben y brillan", "zona": "mar", "de": "El fondo del mar", "paso": "mar-3" },
+  { "id": "azucar", "nombre": "Azúcar de colores", "como": "granitos de azúcar que caen", "zona": "dulces", "de": "El país de los dulces", "paso": "dulces-3" },
+  { "id": "luces", "nombre": "Luces voladoras", "como": "luces que vuelan juntas", "zona": "futuro", "de": "La ciudad del futuro", "paso": "futuro-3" }
+ ],
+ "botes": [
+  { "id": "verde", "nombre": "Pintura verde", "color": "#67B87F", "paso": "isla" },
+  { "id": "azul", "nombre": "Pintura azul", "color": "#61A0DB", "paso": "cometa" },
+  { "id": "rojo", "nombre": "Pintura roja", "color": "#D6473C", "paso": "estacion" },
+  { "id": "celeste", "nombre": "Pintura celeste", "color": "#85DFE6", "paso": "luna-hielo" },
+  { "id": "morado", "nombre": "Pintura morada", "color": "#A26DD1", "paso": "ovni" },
+  { "id": "rosa", "nombre": "Pintura rosa", "color": "#F58EB4", "paso": "ballena" },
+  { "id": "amarillo", "nombre": "Pintura amarilla", "color": "#F7C64A", "paso": "planeta-anillo" },
+  { "id": "arcoiris", "nombre": "Pintura arcoíris", "color": null, "paso": "anillo" }
+ ],
+ "pintan": [
+  { "id": "d-buzon", "deOrigen": "rojo", "soloBufanda": false },
+  { "id": "d-tulipanes", "deOrigen": "rojo", "soloBufanda": false },
+  {
+   "id": "d-tobogan",
+   "deOrigen": "rojo",
+   "soloBufanda": false,
+   "porRehacer": ["verde"]
+  },
+  { "id": "d-puente", "deOrigen": "rojo", "soloBufanda": false },
+  { "id": "d-dado", "deOrigen": "rojo", "soloBufanda": false },
+  { "id": "d-sombrilla", "deOrigen": "rojo", "soloBufanda": false },
+  { "id": "d-cerezo", "deOrigen": "rosa", "soloBufanda": false },
+  { "id": "d-hucha", "deOrigen": "rosa", "soloBufanda": false },
+  { "id": "d-dino", "deOrigen": "verde", "soloBufanda": false },
+  { "id": "d-robot", "deOrigen": "azul", "soloBufanda": false },
+  { "id": "d-perro-robot", "deOrigen": "azul", "soloBufanda": false },
+  { "id": "d-mochila", "deOrigen": "azul", "soloBufanda": false },
+  { "id": "casa-tejado", "deOrigen": "rojo", "soloBufanda": false },
+  {
+   "id": "casa-seta",
+   "deOrigen": "rojo",
+   "soloBufanda": false,
+   "porRehacer": ["azul"]
+  },
+  { "id": "casa-nube", "deOrigen": "rojo", "soloBufanda": false },
+  { "id": "m-perrito", "deOrigen": "rojo", "soloBufanda": true },
+  { "id": "m-pinguino", "deOrigen": "rojo", "soloBufanda": true },
+  { "id": "m-triceratops", "deOrigen": "verde", "soloBufanda": false },
+  { "id": "m-rana", "deOrigen": "verde", "soloBufanda": false }
+ ],
+ "cofres": {
+  "que": "un sorteo aparte y al final, como el de los emotes y con sus mismos porcentajes; nunca algo que ya tenga; si no queda nada, no se hace",
+  "prob": { "madera": 0.04, "plata": 0.1, "oro": 0.25 },
+  "sale": ["d-lavanda", "d-pensamientos", "d-carretilla", "d-espantapajaros", "d-huerto", "bote:verde", "bote:azul", "bote:rojo", "bote:celeste", "bote:morado", "bote:rosa", "bote:amarillo", "bote:arcoiris"]
+ },
+ "tienda": {
+  "fijo": [
+   { "id": "d-lavanda", "monedas": 150 },
+   { "id": "d-pensamientos", "monedas": 120 },
+   { "id": "d-carretilla", "monedas": 200 },
+   { "id": "d-espantapajaros", "monedas": 250 },
+   { "id": "d-huerto", "monedas": 350 }
+  ],
+  "semana": {
+   "que": "cada semana, una cosa que tu clase ya tenga y tú no; primero, las que no puedas conseguir (por ejemplo, si en casa no te dejan jugar en línea)",
+   "precio": { "comun": 250, "raro": 450, "epico": 800 },
+   "nunca": ["legendario", "mision"]
+  },
+  "temporada": { "que": "lo de temporadas pasadas, solo mientras no es su época", "monedas": 400 }
+ },
+ "repetida": {
+  "comprada": "si la compró y luego la gana jugando, 60 monedas de vuelta",
+  "porUnPaso": "si un paso le trae algo que ya tiene (otro planeta en otro curso, o dos clases), elige una de tres que le falten; una por semana como mucho; si no le falta ninguna, 60 monedas",
+  "nuncaSalen": ["legendario", "mision", "temporada"],
+  "clase": "la siguiente que falte de misiones.siSeRepite; si no falta ninguna, una fiesta en el planeta"
+ },
+ "primerDia": {
+  "casas": ["casa-tejado", "casa-seta", "casa-capsula", "casa-caracol", "casa-colina"],
+  "mascotas": ["m-gatito", "m-perrito", "m-conejo"],
+  "buzon": "d-buzon",
+  "puesto": ["d-farol", "d-tulipanes", "d-valla-rosas"],
+  "camas": ["i-cama", "i-cama-castillo", "i-litera"],
+  "habitaciones": [
+   { "id": "campo", "nombre": "De campo" },
+   { "id": "estrellas", "nombre": "De estrellas" },
+   { "id": "colores", "nombre": "De colores" }
+  ],
+  "pasos": ["casa", "mascota", "cama", "habitación"],
+  "veterano": "lo que ya tuviera ganado le espera en la bandeja con la etiqueta «Nueva»; no sale puesto"
+ },
+ "cerrado": {
+  "que": "si el profe tiene cerrado un juego o un planeta de preguntas, sus piezas se siguen consiguiendo: cada 15 partidas de lo que sea que cuenten, la siguiente de esas piezas (contador pl:closed)",
+  "cada": 15,
+  "piezas": {
+   "crosswords": ["d-farola-banco", "d-hoguera", "d-caballito", "d-cofre-loro", "d-mecedora", "d-piscina", "d-guinol", "d-lupa", "d-ancla", "d-arco-rosas", "d-osito", "d-perro-robot", "d-trono", "d-casa-jengibre", "d-muneco-nieve", "d-deposito-agua", "d-baul", "d-globo-viaje", "d-caldero", "d-espantapajaros-paja", "d-lapiz", "m-loro"],
+   "cards": ["d-torre-cartas"],
+   "chess": ["d-caballo-ajedrez", "m-rana"],
+   "board": ["d-dado"],
+   "ladder": ["d-escalera-estrella"],
+   "timeattack+survival": ["d-reloj-arena"],
+   "daily": ["m-zorro"],
+   "review": ["m-erizo"],
+   "tournament": ["d-copa"],
+   "adventure": ["m-koala"]
+  }
+ },
+ "porLlegar": {
+  "que": "planetas de preguntas nuevos que ya se están haciendo: a cada uno le toca una pieza. Mientras no la tenga, el juego sigue y la prueba solo avisa",
+  "planetas": ["Probeta", "Maravilla", "Súper", "Hechizo", "Palomitas", "Píxel"]
+ },
+ "saludos": [
+  { "id": "flor", "nombre": "Una flor" },
+  { "id": "estrella", "nombre": "Una estrella" },
+  { "id": "sol", "nombre": "Un sol" },
+  { "id": "choca", "nombre": "Choca esos cinco" },
+  { "id": "arcoiris", "nombre": "Un arcoíris" },
+  { "id": "hoja", "nombre": "Una hoja" }
+ ]
+}

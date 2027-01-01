@@ -1,0 +1,12 @@
+# Aprobado por el dueño el 24-dic («Añadir los dos»), para DESPUÉS de publicar la primera versión de Crucigramas
+1. **Gigantes**: 12, uno por mapa. 14-18 filas en dos hojas (piezas de mensajes/messagePuzzle.js), palabras de hasta 12 letras, la columna forma una FRASE del tema. Se abre al completar los 20 del mapa. A medias y seguir otro día. Premio: monedas, cofre y marco propio del mapa. Hacen falta ~200 palabras largas nuevas con pista fácil y de reto.
+2. **Experto**: al completar un mapa, repetir sus crucigramas con una TERCERA pista (más de mil palabras usadas en los mapas), sin ayudas; una corona por crucigrama en vez de estrellas. Campo nuevo en el banco (p. ej. `n`), sin tocar `w` ni `z`.
+Después: Crucigramas en el modo clase.
+3. **Crucigramas como deberes y en el seguimiento del profe** (aprobado el 24-dic: «sí, me interesa»), junto con los Crucigramas en el modo clase. Deberes: elegir mapa y niveles, o un crucigrama con palabras/secreta escritas por el profe (reutiliza messagePuzzle.js; el profe no pasa por el filtro de niños), con fecha. Seguimiento en Mis clases: terminados, estrellas, ayudas usadas y palabras que más se resisten a la clase; sin comparar alumnos en público. Los deberes no obligan a gastar ayudas.
+
+# Tercera versión (25-dic: el dueño, «Apuntar las tres»). Aprobadas para apuntarse; construir después de lo que está en marcha y de las temporadas (la 1 puede ir con los deberes)
+1. **Crucigramas con las palabras del docente**: escribe palabras y pistas de su temario (p. ej. meseta, valle, afluente) y el juego monta el crucigrama; para deberes o para hacerlo en clase. Amplía el de «palabra secreta del profe».
+2. **Niveles que sorprendan**: de vez en cuando, uno distinto: crucigrama cruzado clásico (horizontales y verticales), sopa de letras, pistas con sonido y con dibujo.
+3. **Historias y lugares que cambian**: cada mapa empieza apagado o estropeado y se arregla al avanzar (vuelve la noria, zarpa el barco), con personajes y un misterio que se descubre en el gigante. Quien ya tenga niveles hechos lo ve ya arreglado hasta donde llegó.
+4. **Álbum de palabras** (25-dic: «y el álbum de palabras»): cada palabra acertada se guarda con su curiosidad y se completan colecciones por tema y por mapa. Las ya acertadas antes entran solas. Que complete quien juega, sin pagar y sin comparar.
+Sin aprobar: repaso de palabras (las que necesitaron ayuda vuelven otro día), taller de alumnos con visto bueno, relevos en línea, mapas en inglés.

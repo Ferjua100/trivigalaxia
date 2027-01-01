@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>La casa por dentro</title>
+<link rel="stylesheet" href="../luna/luna.css"><link rel="stylesheet" href="../luna/decorar.css"><link rel="stylesheet" href="casa.css"></head>
+<body><div id="app" class="lu"><div class="lu-escena"></div><div class="lu-panel"></div></div>
+<script type="module">
+// La casa sola, para probarla sin el planeta: ?quien=Leo_10 · ?quien=NoraLuna&estreno · ?profe · ?n=2 (habitaciones) · ?h=21
+import { crearCasa } from './casa.js'; import { visitador } from './muestra.js'; import { laMia } from './clase.js'; import { CLASE, YO } from '../luna/gente.js';
+const q = new URLSearchParams(location.search), yo = { ...YO, casa: 'casa-seta', mascota: 'm-gatito', vida: 'polvo' }, estreno = q.has('estreno'); if (estreno) { delete yo.casa; delete yo.mascota; }
+const K = crearCasa({ aviso: (t) => { const a = document.createElement('div'); a.style.cssText = 'position:fixed;left:50%;top:4.6rem;translate:-50% 0;z-index:99;padding:.7rem 1.2rem;border-radius:1.2rem;background:#fff;color:#2A2550;font:800 1.1rem Nunito'; a.textContent = t; a.setAttribute('role', 'status'); document.body.append(a); setTimeout(() => a.remove(), 2600); }, leerEnAlto: (t) => speechSynthesis.speak(new SpeechSynthesisUtterance(t)), hora: () => Number(q.get('h') ?? 12), tiempo: () => ({ que: q.get('t') ?? 'sol', fuerza: .6 }) });
+document.querySelector('.lu-escena').append(K.el); document.querySelector('.lu-panel').append(K.panel);
+const n = Number(q.get('n') ?? 1), V = visitador({ casa: K, clase: CLASE.slice(0, 18), yo, mias: estreno ? null : laMia(Math.min(n, Number(q.get('hay') ?? n))), habitaciones: () => n, mas: () => ({ alJugar: () => {}, casas: ['tejado', 'seta', 'arbol', 'iglu', 'capsula', 'playa', 'torre'].map((c) => 'casa-' + c), mascotas: ['zorro', 'tortuga', 'erizo', 'gatito', 'perrito', 'conejo'].map((c) => 'm-' + c) }) });
+window.K = K; window.V = V; V.abre(q.get('quien') ?? YO.apodo, q.has('profe') ? { profe: true } : {}).then(() => { document.title = 'listo'; });
+</script></body></html>

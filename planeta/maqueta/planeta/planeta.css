@@ -1,0 +1,38 @@
+/* El planeta: solo su caja. Los colores salen de las variables del juego (css/tokens.css); si no están, valen los de aquí. */
+.planeta { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; background: #15154a; isolation: isolate; cursor: grab; }
+.pl-capa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* El juego pone max-width: 100% a todos los lienzos (css/base.css). Aquí las láminas son más anchas que la caja: sin esto saldrían aplastadas. */
+.planeta canvas { max-width: none; max-height: none; }
+.pl-suelos, .pl-cosas, .pl-mundo { isolation: isolate; }
+.pl-lamina { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.pl-roca { inset: auto auto auto 0; }
+.pl-volumen { position: absolute; left: 0; top: 0; opacity: .9; pointer-events: none; }
+.pl-brillo { inset: auto; background: radial-gradient(closest-side, rgba(255, 154, 69, 1), rgba(255, 154, 69, .72) 18%, rgba(255, 154, 69, .3) 42%, rgba(255, 154, 69, .08) 70%, rgba(255, 154, 69, 0)); will-change: opacity; }
+.pl-sombra { height: auto; bottom: 0; background: linear-gradient(rgba(18, 10, 48, 0), rgba(18, 10, 48, .62)); }
+.pl-botones { position: absolute; inset: 0; pointer-events: none; }
+.pl-boton { position: absolute; left: 0; top: 0; padding: 0; margin: 0; border: 0; background: none; border-radius: 18px; opacity: 0; pointer-events: none; }
+.pl-boton:focus-visible { opacity: 1; outline: 4px solid var(--accent, #FFD166); outline-offset: 2px; box-shadow: 0 0 0 2px rgba(20, 16, 60, .8), 0 0 24px 4px rgba(255, 209, 102, .55); }
+.pl-voz { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl-mando { position: absolute; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 2px solid rgba(255, 255, 255, .34); border-radius: 50%; background: rgba(20, 22, 84, .58); color: #fff; cursor: pointer; }
+.pl-mando svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pl-mando:hover { background: rgba(49, 56, 138, .85); }
+.pl-mando:active { transform: scale(.94); }
+.pl-mando:focus-visible { outline: 3px solid var(--accent, #FFD166); outline-offset: 2px; }
+.pl-atras { left: calc(var(--pl-izq, 0px) + 8px); }
+.pl-alante { right: calc(var(--pl-der, 0px) + 8px); }
+:is(.pl-atras, .pl-alante) { top: var(--pl-flecha, calc(100% - 60px)); transition: opacity .3s, visibility .3s; }
+/* Entero no hacen falta: gira solo, se arrastra y se toca la zona que se quiera. */
+[data-vista='entero'] > .pl-mandos > :is(.pl-atras, .pl-alante) { opacity: 0; visibility: hidden; }
+.pl-vista { left: calc(var(--pl-izq, 0px) + 8px); top: calc(var(--pl-arr, 0px) + 8px); }
+@media (hover: none) { .pl-mando:hover { background: rgba(20, 22, 84, .58); } }
+
+/* ───────── colocar: lo que se lleva en la mano, lo elegido y la luz del suelo */
+.es-decorando { touch-action: none; }
+.pl-luces, .pl-en-mano { isolation: isolate; }
+.pl-suelta-cosa, .pl-hilo, .pl-sombra-mano { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.pl-sombra-mano { transform-origin: 50% 50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(24, 14, 60, .5), rgba(24, 14, 60, .26) 60%, rgba(24, 14, 60, 0)); }
+.pl-hilo { height: 5px; margin-top: -2.5px; background: radial-gradient(circle, #fff 0 2.4px, transparent 2.9px) 0 0 / 11px 5px repeat-x; filter: drop-shadow(0 1px 1px rgba(20, 20, 60, .8)); }
+.pl-mano { opacity: .93; } .pl-tapa { opacity: .8; } .pl-mano.es-respira { animation: pl-respira 1.1s ease-in-out infinite; } .pl-oro { animation: pl-asoma .28s ease-out; }
+.lleva-algo { cursor: grabbing; }
+@keyframes pl-respira { 50% { opacity: .55; } } @keyframes pl-asoma { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {   .pl-en-mano > * { animation: none !important; } } .reduce-motion .pl-en-mano > * { animation: none !important; }

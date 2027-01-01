@@ -1,0 +1,19 @@
+// La clase entera a la vez, a velocidad normal, con el límite de mensajes de la pasarela puesto:  node carga.mjs 9 60   (batallas, segundos)
+// Cada alumno es una sesión de verdad del juego (presencia, cola, sala, batalla). El servidor va en otro proceso.
+import { spawn } from 'node:child_process'; import { readFileSync } from 'node:fs';
+const N = +process.argv[2] || 9, SEG = +process.argv[3] || 60, PUERTO = 9400 + (process.pid % 90), DIR = new URL('.', import.meta.url).pathname;
+Object.assign(process.env, { FIREBASE_DATABASE_EMULATOR_HOST: `127.0.0.1:${PUERTO}`, FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:1', MR_FIREBASE_SDK_DIR: `${DIR}paquete` }); if (!process.env.SINLIMITE) delete process.env.RITMO;
+const srv = spawn(process.execPath, ['--max-old-space-size=300', `${DIR}arranca.mjs`, PUERTO], { env: { ...process.env, ARBITRO: '1', LIMITE: process.env.SINLIMITE ? '' : '1', MAZO: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+let salida = ''; await new Promise((ok) => srv.stdout.on('data', (d) => { salida += d; if (salida.includes('listo')) ok(); }));
+const proc = () => { const s = readFileSync(`/proc/${srv.pid}/stat`, 'utf8').split(' '), rss = +/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${srv.pid}/status`, 'utf8'))[1] / 1024; return { cpu: (+s[13] + +s[14]) * 10, rss }; };
+const E = await import('/home/user/ferjua100/multiplication-royale/tests/net/emu.mjs'), { createClass } = await import('/home/user/ferjua100/multiplication-royale/src/net/classService.js'), { createOnlineBattle } = await import('/home/user/ferjua100/multiplication-royale/src/battle/onlineSetup.js'), { setDeterministicMath } = await import('/home/user/ferjua100/multiplication-royale/src/battle/detMath.js');
+setDeterministicMath(true); const content = E.loadContent(), D = E.allCardDecks(content), base = proc();
+const profe = await E.newClient(), c = await createClass(profe, {}), code = c.code ?? c, gente = await Promise.all(Array.from({ length: N * 2 }, async (_, i) => { const s = await E.newSession(); await s.joinClass(code, { nick: `Nino ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${'abcdefg'[i / 26 | 0]}` }); s.watchClassmates(() => {}); s.watchChallenges(() => {}); return s; }));
+await E.sleep(1500); const sala = proc(), t0 = Date.now();
+const J = await Promise.all(gente.map(async (s, i) => { const m = await s.findMatch('classic'), r = await s.prepareRoom(m, 'classic'); await s.publishMe(r, { nick: 'Nino', deck: D[i % D.length], trophies: 0, ready: true }); const st = await s.startMatch(r, { countdownMs: 1500 }), e = createOnlineBattle(content, st.setup), w = { ms: 0, des: 0 }; const rt = s.createMatchRuntime(r, { engine: e, cfg: { adaptive: false, inputDelayTicks: +process.env.D || 10 }, onDesync: () => w.des++ }); return { s, r, e, rt, w, bot: E.createBot(r.mySide, i) }; }));
+const juntos = Date.now() - t0, a = proc(), ta = Date.now();
+await new Promise((ok) => { const r = setInterval(() => { for (const j of J) { if (j.e.state.ended) continue; for (const o of j.bot.decide(j.e)) j.rt.driver.issue(o.type, o.payload); j.rt.driver.frame(); } if (Date.now() - ta > SEG * 1000) { clearInterval(r); ok(); } }, 33); });
+const b = proc(), seg = (Date.now() - ta) / 1000, esp = J.map((j) => j.rt.driver.stats().waitingMs).sort((x, y) => x - y);
+srv.kill('SIGUSR2'); await E.sleep(300);
+console.log(JSON.stringify({ batallas: N, seg: Math.round(seg), rssBase: Math.round(base.rss), rssSala: Math.round(sala.rss), rssFin: Math.round(b.rss), cpuPorCien: +((b.cpu - a.cpu) / seg / 10).toFixed(1), emparejarMs: juntos, tick: [Math.min(...J.map((j) => j.e.state.tick)), Math.max(...J.map((j) => j.e.state.tick))], esperaMediana: esp[esp.length >> 1], esperaPeor: esp.at(-1), descuadres: J.reduce((n, j) => n + j.w.des, 0) }));
+console.log(salida.split('\n').filter((l) => l.startsWith('{')).at(-1)); srv.kill('SIGKILL'); process.exit(0);

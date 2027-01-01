@@ -1,0 +1,1448 @@
+{
+"version": 1,
+"que": "64 muebles y las medidas para colocar a gusto, dentro y fuera. Lo hace pruebas/n2-dir/hacer-muebles.py: no se toca a mano. Al construir el juego se une a catalogo.json.",
+"medidas": "dentro: la habitación mide 1000 de ancho; w y h en esas unidades, con la talla normal, delante del todo · fuera: alto en unidades de la tierra (400 de ancho) · apoyos: en tanto por uno del dibujo; y = línea donde pisa lo que se pone encima",
+"tallas": {
+"chica": 0.8,
+"normal": 1,
+"grande": 1.25
+},
+"muebles": [
+{
+"id": "i-cama",
+"nombre": "La cama",
+"donde": "suelo",
+"w": 250,
+"h": 211,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.3,
+"x1": 0.72,
+"y": 0.52
+}
+],
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día.",
+"elige": "cama"
+},
+{
+"id": "i-mesa",
+"nombre": "La mesa redonda",
+"donde": "suelo",
+"w": 170,
+"h": 186,
+"apoyos": [
+{
+"tipo": "mesa",
+"x0": 0.06,
+"x1": 0.33,
+"y": 0.47
+},
+{
+"tipo": "mesa",
+"x0": 0.67,
+"x1": 0.94,
+"y": 0.47
+}
+],
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-silla",
+"nombre": "La silla",
+"donde": "suelo",
+"w": 95,
+"h": 142,
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.18,
+"x1": 0.82,
+"y": 0.54
+}
+],
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-butaca",
+"nombre": "La butaca verde",
+"donde": "suelo",
+"w": 160,
+"h": 170,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.3,
+"x1": 0.7,
+"y": 0.66
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "volcan-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-puf",
+"nombre": "El puf",
+"donde": "suelo",
+"w": 130,
+"h": 116,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.28,
+"x1": 0.72,
+"y": 0.58
+}
+],
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 120
+},
+"texto": "En la tienda, por 120 monedas."
+},
+{
+"id": "i-armario",
+"nombre": "El armario",
+"donde": "suelo",
+"w": 170,
+"h": 239,
+"hace": "abre",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-planta",
+"nombre": "La planta",
+"donde": "suelo",
+"w": 100,
+"h": 107,
+"hace": "hojas",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-cama-mascota",
+"nombre": "La cama de la mascota",
+"donde": "suelo",
+"w": 120,
+"h": 83,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.26,
+"x1": 0.74,
+"y": 0.72
+}
+],
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-cojines",
+"nombre": "Los cojines",
+"donde": "encima",
+"w": 90,
+"h": 76,
+"hace": "bota",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-lampara",
+"nombre": "La lámpara",
+"donde": "encima",
+"w": 62,
+"h": 87,
+"hace": "luz",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-libros",
+"nombre": "Los libros y el cacao",
+"donde": "encima",
+"w": 62,
+"h": 72,
+"hace": "humo",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 80
+},
+"texto": "En la tienda, por 80 monedas."
+},
+{
+"id": "i-lampara-techo",
+"nombre": "La lámpara del techo",
+"donde": "techo",
+"w": 110,
+"h": 155,
+"hace": "luz",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-cuadro-monte",
+"nombre": "El cuadro de la montaña",
+"donde": "pared",
+"w": 110,
+"h": 110,
+"hace": "brilla",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-balda-libros",
+"nombre": "La balda de los libros",
+"donde": "pared",
+"w": 140,
+"h": 96,
+"de": "Planeta Letralia",
+"como": {
+"tipo": "planeta",
+"id": "lengua",
+"meta": 30
+},
+"texto": "Contesta 30 preguntas del Planeta Letralia. Las que aciertas cuentan más."
+},
+{
+"id": "i-ventana-sol",
+"nombre": "La ventana de las cortinas",
+"donde": "pared",
+"w": 150,
+"h": 139,
+"hace": "cielo",
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-alfombra-arcoiris",
+"nombre": "La alfombra del arcoíris",
+"donde": "alfombra",
+"w": 330,
+"h": 161,
+"de": "Desde el primer día",
+"como": {
+"tipo": "inicio"
+},
+"texto": "Está desde el primer día."
+},
+{
+"id": "i-lampara-seta",
+"nombre": "La lámpara seta",
+"donde": "encima",
+"w": 62,
+"h": 74,
+"hace": "luz",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "bosque-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-columpio-huevo",
+"nombre": "El columpio huevo",
+"donde": "techo",
+"w": 150,
+"h": 227,
+"hace": "mece",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.28,
+"x1": 0.72,
+"y": 0.8
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "playa-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-chimenea",
+"nombre": "La chimenea",
+"donde": "suelo",
+"w": 210,
+"h": 195,
+"hace": "fuego",
+"apoyos": [
+{
+"tipo": "mesa",
+"x0": 0.05,
+"x1": 0.95,
+"y": 0.09
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "nieve-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-libreria",
+"nombre": "La librería",
+"donde": "suelo",
+"w": 140,
+"h": 230,
+"hace": "hojas",
+"apoyos": [
+{
+"tipo": "mesa",
+"x0": 0.04,
+"x1": 0.58,
+"y": 0.18
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "otono-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-cama-castillo",
+"nombre": "La cama castillo",
+"donde": "suelo",
+"w": 270,
+"h": 269,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.32,
+"x1": 0.62,
+"y": 0.6
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "jardin-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez.",
+"elige": "cama"
+},
+{
+"id": "i-palomitas",
+"nombre": "El carrito de palomitas",
+"donde": "suelo",
+"w": 150,
+"h": 188,
+"hace": "palomitas",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "feria-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-cactus",
+"nombre": "El cactus",
+"donde": "encima",
+"w": 48,
+"h": 82,
+"hace": "brilla",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "desierto-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-cocina",
+"nombre": "La cocina",
+"donde": "suelo",
+"w": 120,
+"h": 195,
+"hace": "humo",
+"de": "Planeta Sabor",
+"como": {
+"tipo": "planeta",
+"id": "alimentacion",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planeta Sabor. Las que aciertas cuentan más."
+},
+{
+"id": "i-acuario",
+"nombre": "El acuario",
+"donde": "suelo",
+"w": 170,
+"h": 191,
+"hace": "burbujas",
+"apoyos": [
+{
+"tipo": "mesa",
+"x0": 0.08,
+"x1": 0.92,
+"y": 0.06
+}
+],
+"de": "Planeta Abisal",
+"como": {
+"tipo": "planeta",
+"id": "oceanos",
+"meta": 30
+},
+"texto": "Contesta 30 preguntas del Planeta Abisal. Las que aciertas cuentan más."
+},
+{
+"id": "i-tienda",
+"nombre": "La tienda de rayas",
+"donde": "suelo",
+"w": 220,
+"h": 223,
+"hace": "luz",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "jungla-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-caramelos",
+"nombre": "El tarro de caramelos",
+"donde": "encima",
+"w": 40,
+"h": 63,
+"hace": "confeti",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "dulces-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-movil",
+"nombre": "El móvil de planetas",
+"donde": "techo",
+"w": 120,
+"h": 143,
+"hace": "mece",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "nubes-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-arana",
+"nombre": "La lámpara de cristal",
+"donde": "techo",
+"w": 150,
+"h": 192,
+"hace": "luz",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "cristal-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-recreativa",
+"nombre": "La máquina de juegos",
+"donde": "suelo",
+"w": 125,
+"h": 196,
+"hace": "juega",
+"de": "Contrarreloj y Supervivencia",
+"como": {
+"tipo": "contador",
+"claves": [
+"pl:timeattack",
+"pl:survival"
+],
+"meta": 5
+},
+"texto": "Juega 5 partidas de Contrarreloj o Supervivencia."
+},
+{
+"id": "i-banderines",
+"nombre": "Los banderines",
+"donde": "techo",
+"w": 230,
+"h": 91,
+"hace": "mece",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 150
+},
+"texto": "En la tienda, por 150 monedas."
+},
+{
+"id": "i-cuadro-cohete",
+"nombre": "El cuadro del cohete",
+"donde": "pared",
+"w": 85,
+"h": 114,
+"hace": "despega",
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "cometa"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-telescopio",
+"nombre": "El telescopio",
+"donde": "suelo",
+"w": 150,
+"h": 189,
+"hace": "deseo",
+"de": "Planeta Cosmos",
+"como": {
+"tipo": "planeta",
+"id": "espacio",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planeta Cosmos. Las que aciertas cuentan más."
+},
+{
+"id": "i-ventana-noche",
+"nombre": "La ventana redonda",
+"donde": "pared",
+"w": 130,
+"h": 130,
+"hace": "cielo",
+"de": "El reto del día",
+"como": {
+"tipo": "contador",
+"claves": [
+"ach:daily_done"
+],
+"meta": 6
+},
+"texto": "Haz el reto del día 6 veces. No hace falta que sean seguidas."
+},
+{
+"id": "i-farolillos",
+"nombre": "Los farolillos",
+"donde": "techo",
+"w": 150,
+"h": 166,
+"hace": "luz",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 150
+},
+"texto": "En la tienda, por 150 monedas."
+},
+{
+"id": "i-banera",
+"nombre": "La bañera",
+"donde": "suelo",
+"w": 220,
+"h": 149,
+"hace": "burbujas",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.28,
+"x1": 0.72,
+"y": 0.34
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "mar-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-saturno",
+"nombre": "El planeta con anillo",
+"donde": "suelo",
+"w": 120,
+"h": 119,
+"hace": "gira",
+"de": "Planeta Cosmos",
+"como": {
+"tipo": "planeta",
+"id": "espacio",
+"meta": 60
+},
+"texto": "Contesta 60 preguntas del Planeta Cosmos. Las que aciertas cuentan más."
+},
+{
+"id": "i-espejo-sol",
+"nombre": "El espejo sol",
+"donde": "pared",
+"w": 110,
+"h": 110,
+"hace": "brilla",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 200
+},
+"texto": "En la tienda, por 200 monedas."
+},
+{
+"id": "i-escritorio",
+"nombre": "El escritorio",
+"donde": "suelo",
+"w": 210,
+"h": 179,
+"apoyos": [
+{
+"tipo": "mesa",
+"x0": 0.7,
+"x1": 0.93,
+"y": 0.37
+}
+],
+"de": "Crucigramas",
+"como": {
+"tipo": "contador",
+"claves": [
+"pl:cw"
+],
+"meta": 2
+},
+"texto": "Termina 2 crucigramas, de los que quieras."
+},
+{
+"id": "i-tetera",
+"nombre": "La tetera",
+"donde": "encima",
+"w": 72,
+"h": 57,
+"hace": "humo",
+"de": "Planet English",
+"como": {
+"tipo": "planeta",
+"id": "ingles",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planet English. Las que aciertas cuentan más."
+},
+{
+"id": "i-lanas",
+"nombre": "La cesta de lanas",
+"donde": "encima",
+"w": 70,
+"h": 73,
+"hace": "bota",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 100
+},
+"texto": "En la tienda, por 100 monedas."
+},
+{
+"id": "i-reloj-cuco",
+"nombre": "El reloj de cuco",
+"donde": "pared",
+"w": 75,
+"h": 116,
+"hace": "cuco",
+"de": "Planeta Tictac",
+"como": {
+"tipo": "planeta",
+"id": "relojes",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planeta Tictac. Las que aciertas cuentan más."
+},
+{
+"id": "i-tarta",
+"nombre": "La tarta",
+"donde": "encima",
+"w": 62,
+"h": 65,
+"hace": "confeti",
+"de": "Planeta Sabor",
+"como": {
+"tipo": "planeta",
+"id": "alimentacion",
+"meta": 60
+},
+"texto": "Contesta 60 preguntas del Planeta Sabor. Las que aciertas cuentan más."
+},
+{
+"id": "i-litera",
+"nombre": "La litera",
+"donde": "suelo",
+"w": 250,
+"h": 255,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.3,
+"x1": 0.8,
+"y": 0.24
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "futuro-1"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez.",
+"elige": "cama"
+},
+{
+"id": "i-laboratorio",
+"nombre": "El laboratorio",
+"donde": "suelo",
+"w": 200,
+"h": 188,
+"hace": "burbujas",
+"de": "Planeta Ingenio",
+"como": {
+"tipo": "planeta",
+"id": "tecnologia",
+"meta": 30
+},
+"texto": "Contesta 30 preguntas del Planeta Ingenio. Las que aciertas cuentan más.",
+"cuandoSalga": "probeta"
+},
+{
+"id": "i-caballete",
+"nombre": "El caballete",
+"donde": "suelo",
+"w": 115,
+"h": 197,
+"hace": "brilla",
+"de": "Un poco cada semana",
+"como": {
+"tipo": "semanas",
+"meta": 8
+},
+"texto": "Juega en 8 semanas distintas."
+},
+{
+"id": "i-radio",
+"nombre": "La radio",
+"donde": "encima",
+"w": 68,
+"h": 68,
+"hace": "musica",
+"de": "Deberes",
+"como": {
+"tipo": "alguna",
+"opciones": [
+{
+"tipo": "deberes",
+"meta": 4
+},
+{
+"tipo": "contador",
+"claves": [
+"ach:reviews"
+],
+"meta": 8
+}
+]
+},
+"texto": "Termina 4 deberes de tu profe. Si no pone, haz 8 repasos."
+},
+{
+"id": "i-tocador",
+"nombre": "El tocador",
+"donde": "suelo",
+"w": 150,
+"h": 183,
+"hace": "brilla",
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 250
+},
+"texto": "En la tienda, por 250 monedas."
+},
+{
+"id": "i-cama-cohete",
+"nombre": "La cama cohete",
+"donde": "suelo",
+"w": 270,
+"h": 279,
+"hace": "despega",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.24,
+"x1": 0.52,
+"y": 0.66
+}
+],
+"de": "Escalera estelar",
+"como": {
+"tipo": "contador",
+"claves": [
+"pl:ladder"
+],
+"meta": 5
+},
+"texto": "Juega 5 veces a la Escalera estelar."
+},
+{
+"id": "i-tobogan",
+"nombre": "El tobogán de bolas",
+"donde": "suelo",
+"w": 240,
+"h": 221,
+"hace": "bolas",
+"de": "En línea",
+"como": {
+"tipo": "contador",
+"claves": [
+"online_games",
+"cw:online",
+"cl:games"
+],
+"meta": 6
+},
+"texto": "Juega 6 partidas en línea, de cartas o de ajedrez."
+},
+{
+"id": "i-bateria",
+"nombre": "La batería",
+"donde": "suelo",
+"w": 210,
+"h": 189,
+"hace": "musica",
+"de": "Planeta Armonía",
+"como": {
+"tipo": "planeta",
+"id": "arte-musica",
+"meta": 50
+},
+"texto": "Contesta 50 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+},
+{
+"id": "i-baul",
+"nombre": "El baúl de los juguetes",
+"donde": "suelo",
+"w": 140,
+"h": 144,
+"hace": "tesoro",
+"de": "La Última Carta",
+"como": {
+"tipo": "contador",
+"claves": [
+"cl:cards:ended"
+],
+"meta": 5
+},
+"texto": "Termina 5 partidas de La Última Carta."
+},
+{
+"id": "i-caballito",
+"nombre": "El caballito balancín",
+"donde": "suelo",
+"w": 180,
+"h": 165,
+"hace": "mece",
+"de": "Ajedrez",
+"como": {
+"tipo": "alguna",
+"opciones": [
+{
+"tipo": "contador",
+"claves": [
+"cl:chess:ended"
+],
+"meta": 5
+},
+{
+"tipo": "contador",
+"claves": [
+"cl:chess:puzzles"
+],
+"meta": 20
+}
+]
+},
+"texto": "Termina 5 partidas de ajedrez o resuelve 20 retos."
+},
+{
+"id": "i-bloques",
+"nombre": "Las piezas de madera",
+"donde": "encima",
+"w": 75,
+"h": 80,
+"hace": "bota",
+"de": "Planeta Poligonia",
+"como": {
+"tipo": "planeta",
+"id": "geometria",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planeta Poligonia. Las que aciertas cuentan más."
+},
+{
+"id": "i-tren",
+"nombre": "La mesa del tren",
+"donde": "suelo",
+"w": 220,
+"h": 170,
+"hace": "tren",
+"de": "El Gran Viaje",
+"como": {
+"tipo": "contador",
+"claves": [
+"pl:board"
+],
+"meta": 4
+},
+"texto": "Termina 4 partidas de El Gran Viaje."
+},
+{
+"id": "i-cama-barco",
+"nombre": "La cama barco",
+"donde": "suelo",
+"w": 270,
+"h": 259,
+"hace": "mece",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.4,
+"x1": 0.68,
+"y": 0.68
+}
+],
+"de": "Crucigramas",
+"como": {
+"tipo": "contador",
+"claves": [
+"pl:cw"
+],
+"meta": 6
+},
+"texto": "Termina 6 crucigramas, de los que quieras."
+},
+{
+"id": "i-balda-copas",
+"nombre": "La balda de las copas",
+"donde": "pared",
+"w": 140,
+"h": 91,
+"hace": "brilla",
+"de": "Torneo",
+"como": {
+"tipo": "contador",
+"claves": [
+"torneo:terminados"
+],
+"meta": 1
+},
+"texto": "Termina un torneo. Da igual en qué puesto."
+},
+{
+"id": "i-guitarra",
+"nombre": "La guitarra",
+"donde": "suelo",
+"w": 80,
+"h": 168,
+"hace": "musica",
+"de": "Planeta Armonía",
+"como": {
+"tipo": "planeta",
+"id": "arte-musica",
+"meta": 20
+},
+"texto": "Contesta 20 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+},
+{
+"id": "i-gramofono",
+"nombre": "El gramófono",
+"donde": "encima",
+"w": 80,
+"h": 112,
+"hace": "musica",
+"de": "Planeta Armonía",
+"como": {
+"tipo": "planeta",
+"id": "arte-musica",
+"meta": 90
+},
+"texto": "Contesta 90 preguntas del Planeta Armonía. Las que aciertas cuentan más."
+},
+{
+"id": "i-sofa",
+"nombre": "El sofá",
+"donde": "suelo",
+"w": 240,
+"h": 141,
+"hace": "bota",
+"apoyos": [
+{
+"tipo": "asiento",
+"x0": 0.18,
+"x1": 0.82,
+"y": 0.68
+}
+],
+"de": "Regalo del corazón",
+"como": {
+"tipo": "paso",
+"id": "isla"
+},
+"texto": "Llega con el planeta, para toda la clase a la vez."
+},
+{
+"id": "i-oso",
+"nombre": "El oso grande",
+"donde": "suelo",
+"w": 130,
+"h": 146,
+"hace": "bota",
+"de": "Repasar",
+"como": {
+"tipo": "contador",
+"claves": [
+"ach:reviews"
+],
+"meta": 4
+},
+"texto": "Haz 4 repasos."
+},
+{
+"id": "i-balda-plantas",
+"nombre": "La balda de las plantas",
+"donde": "pared",
+"w": 140,
+"h": 104,
+"hace": "hojas",
+"de": "Planeta Vivaria",
+"como": {
+"tipo": "planeta",
+"id": "naturaleza",
+"meta": 30
+},
+"texto": "Contesta 30 preguntas del Planeta Vivaria. Las que aciertas cuentan más."
+},
+{
+"id": "i-bombillas",
+"nombre": "Las bombillas",
+"donde": "techo",
+"w": 230,
+"h": 90,
+"hace": "luz",
+"de": "Un poco cada semana",
+"como": {
+"tipo": "semanas",
+"meta": 4
+},
+"texto": "Juega en 4 semanas distintas."
+},
+{
+"id": "i-alfombra-estrellas",
+"nombre": "La alfombra de estrellas",
+"donde": "alfombra",
+"w": 330,
+"h": 202,
+"de": "La tienda",
+"como": {
+"tipo": "tienda",
+"monedas": 200
+},
+"texto": "En la tienda, por 200 monedas."
+}
+],
+"dentro": {
+"d-abeto": {
+"donde": "suelo",
+"w": 150
+},
+"d-antorcha": {
+"donde": "suelo",
+"w": 70
+},
+"d-buzon": {
+"donde": "suelo",
+"w": 60
+},
+"d-caballito": {
+"donde": "suelo",
+"w": 120
+},
+"d-caballo-ajedrez": {
+"donde": "suelo",
+"w": 95
+},
+"d-calabaza": {
+"donde": "suelo",
+"w": 85
+},
+"d-cofre-loro": {
+"donde": "suelo",
+"w": 150
+},
+"d-cojines": {
+"donde": "suelo",
+"w": 130
+},
+"d-columna": {
+"donde": "suelo",
+"w": 70
+},
+"d-dado": {
+"donde": "suelo",
+"w": 80
+},
+"d-farol-piedra": {
+"donde": "suelo",
+"w": 85
+},
+"d-globo-terraqueo": {
+"donde": "suelo",
+"w": 110
+},
+"d-guinol": {
+"donde": "suelo",
+"w": 150
+},
+"d-hucha": {
+"donde": "suelo",
+"w": 85
+},
+"d-lapiz": {
+"donde": "suelo",
+"w": 80
+},
+"d-lupa": {
+"donde": "suelo",
+"w": 90
+},
+"d-mecedora": {
+"donde": "suelo",
+"w": 140
+},
+"d-mochila": {
+"donde": "suelo",
+"w": 80
+},
+"d-muneco-nieve": {
+"donde": "suelo",
+"w": 110
+},
+"d-osito": {
+"donde": "suelo",
+"w": 95
+},
+"d-perro-robot": {
+"donde": "suelo",
+"w": 95
+},
+"d-piano": {
+"donde": "suelo",
+"w": 220
+},
+"d-reloj-arena": {
+"donde": "suelo",
+"w": 85
+},
+"d-robot": {
+"donde": "suelo",
+"w": 115
+},
+"d-sistema-solar": {
+"donde": "suelo",
+"w": 150
+},
+"d-tambor": {
+"donde": "suelo",
+"w": 85
+},
+"d-telescopio": {
+"donde": "suelo",
+"w": 120
+},
+"d-torre-cartas": {
+"donde": "suelo",
+"w": 100
+},
+"d-trono": {
+"donde": "suelo",
+"w": 140
+},
+"d-baul": {
+"donde": "suelo",
+"w": 120
+},
+"d-dino": {
+"donde": "suelo",
+"w": 170
+},
+"d-elefante": {
+"donde": "suelo",
+"w": 160
+},
+"d-cama-elastica": {
+"donde": "suelo",
+"w": 200
+},
+"d-corazon": {
+"donde": "suelo",
+"w": 85
+},
+"d-abaco": {
+"donde": "encima",
+"w": 75
+},
+"d-balon": {
+"donde": "encima",
+"w": 48
+},
+"d-bola-nieve": {
+"donde": "encima",
+"w": 62
+},
+"d-bombilla": {
+"donde": "encima",
+"w": 46
+},
+"d-brujula": {
+"donde": "encima",
+"w": 60
+},
+"d-cesta-fruta": {
+"donde": "encima",
+"w": 80
+},
+"d-copa": {
+"donde": "encima",
+"w": 52
+},
+"d-girasol": {
+"donde": "encima",
+"w": 52
+},
+"d-lavanda": {
+"donde": "encima",
+"w": 58
+},
+"d-libro-rosa": {
+"donde": "encima",
+"w": 66
+},
+"d-mascara": {
+"donde": "encima",
+"w": 60
+},
+"d-pensamientos": {
+"donde": "encima",
+"w": 75
+},
+"d-sandia": {
+"donde": "encima",
+"w": 62
+},
+"d-tetera": {
+"donde": "encima",
+"w": 62
+},
+"d-tulipanes": {
+"donde": "encima",
+"w": 75
+},
+"d-setas-luz": {
+"donde": "encima",
+"w": 62
+},
+"d-helado": {
+"donde": "encima",
+"w": 40
+},
+"d-reloj-cuco": {
+"donde": "pared",
+"w": 75
+},
+"d-luces": {
+"donde": "techo",
+"w": 200
+},
+"d-globo-atado": {
+"donde": "techo",
+"w": 90
+}
+},
+"altoFuera": {
+"d-eolico": 104,
+"d-molino": 104,
+"d-deposito-agua": 104,
+"d-globo-viaje": 104,
+"d-cenador": 104,
+"d-cerezo": 94,
+"d-arbol-puerta": 94,
+"d-abeto": 94,
+"d-casa-jengibre": 94,
+"d-arco-rosas": 82,
+"d-arco-puzle": 82,
+"d-farola-banco": 82,
+"d-farol": 82,
+"d-columpio": 82,
+"d-tobogan": 82,
+"d-columna": 82,
+"d-fuente": 82,
+"d-carrito-helados": 82,
+"d-molinillo": 82,
+"d-globo-atado": 82,
+"d-escalera-estrella": 82,
+"d-pilar-estrella": 82,
+"d-elefante": 82,
+"d-dino": 82,
+"d-caballo-alado": 82,
+"d-fuente-ballena": 70,
+"d-pozo": 70,
+"d-carro-globos": 70,
+"d-carro-tulipanes": 70,
+"d-sistema-solar": 70,
+"d-guinol": 70,
+"d-espantapajaros": 70,
+"d-espantapajaros-paja": 70,
+"d-robot": 70,
+"d-banderas": 70,
+"d-cartel": 70,
+"d-antorcha": 70,
+"d-telescopio": 70,
+"d-caballito": 70,
+"d-sombrilla": 70,
+"d-cometa": 70,
+"d-trono": 70,
+"d-piramide": 70,
+"d-casita-pajaros": 70,
+"d-girasol": 70,
+"d-caballo-ajedrez": 70,
+"d-puente": 70,
+"d-bola-nieve": 70,
+"d-muneco-nieve": 70,
+"d-reloj-cuco": 70,
+"d-hamaca": 58,
+"d-figuras": 58,
+"d-cama-elastica": 58,
+"d-mesa-picnic": 58,
+"d-piscina": 58,
+"d-estanque": 58,
+"d-piano": 58,
+"d-farol-piedra": 58,
+"d-canon-confeti": 58,
+"d-esqueleto": 58,
+"d-cofre-loro": 58,
+"d-globo-terraqueo": 58,
+"d-reloj-arena": 58,
+"d-torre-cartas": 58,
+"d-mecedora": 58,
+"d-huerto": 58,
+"d-hoguera": 58,
+"d-carretilla": 58,
+"d-castillo-arena": 58,
+"d-trineo": 58,
+"d-lupa": 58,
+"d-ancla": 58,
+"d-lapiz": 58,
+"d-helado": 58,
+"d-mascara": 58,
+"d-luces": 58,
+"d-buzon": 58,
+"d-libro-rosa": 58,
+"d-copa": 58,
+"d-abaco": 58,
+"d-valla-rosas": 46,
+"d-tulipanes": 46,
+"d-lavanda": 46,
+"d-pensamientos": 46,
+"d-setas-luz": 46,
+"d-caldero": 46,
+"d-corazon": 46,
+"d-bombilla": 46,
+"d-dado": 46,
+"d-mochila": 46,
+"d-baul": 46,
+"d-perro-robot": 46,
+"d-osito": 46,
+"d-fantasma": 46,
+"d-calabaza": 46,
+"d-tambor": 46,
+"d-nido-huevos": 46,
+"d-cojines": 46,
+"d-cesta-fruta": 46,
+"d-tetera": 46,
+"d-hucha": 46,
+"d-sandia": 46,
+"d-brujula": 46,
+"d-balon": 46
+},
+"deRepetir": [
+"d-tulipanes",
+"d-lavanda",
+"d-pensamientos",
+"d-valla-rosas",
+"d-setas-luz",
+"d-luces",
+"d-farol",
+"d-farol-piedra",
+"d-cojines",
+"d-girasol",
+"d-abeto",
+"d-cerezo"
+]
+}

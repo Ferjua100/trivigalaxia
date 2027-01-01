@@ -1,0 +1,1094 @@
+{
+"t-pradera": [
+1952,
+505
+],
+"t-bosque": [
+1952,
+505
+],
+"t-playa": [
+1952,
+505
+],
+"t-nieve": [
+1952,
+505
+],
+"t-otono": [
+1952,
+505
+],
+"t-desierto": [
+1952,
+505
+],
+"t-volcan": [
+1952,
+505
+],
+"t-cristal": [
+1952,
+505
+],
+"t-jungla": [
+1952,
+505
+],
+"t-nubes": [
+1952,
+505
+],
+"t-feria": [
+1952,
+505
+],
+"t-jardin": [
+1952,
+505
+],
+"t-dulces": [
+1952,
+505
+],
+"t-mar": [
+1952,
+505
+],
+"t-futuro": [
+1952,
+505
+],
+"t-luna": [
+1952,
+505
+],
+"t-barrio": [
+1952,
+505
+],
+"casa-arbol": [
+411,
+440
+],
+"casa-barco": [
+395,
+440
+],
+"casa-calabaza": [
+414,
+440
+],
+"casa-capsula": [
+387,
+440
+],
+"casa-caracol": [
+440,
+381
+],
+"casa-caravana": [
+440,
+340
+],
+"casa-colina": [
+440,
+311
+],
+"casa-iglu": [
+440,
+372
+],
+"casa-invernadero": [
+440,
+389
+],
+"casa-libro": [
+440,
+396
+],
+"casa-magdalena": [
+332,
+440
+],
+"casa-nube": [
+440,
+436
+],
+"casa-playa": [
+427,
+440
+],
+"casa-roca": [
+440,
+376
+],
+"casa-seta": [
+423,
+440
+],
+"casa-tejado": [
+437,
+440
+],
+"casa-torre": [
+348,
+440
+],
+"d-abaco": [
+350,
+360
+],
+"d-abeto": [
+246,
+360
+],
+"d-ancla": [
+259,
+360
+],
+"d-antorcha": [
+184,
+360
+],
+"d-arbol-puerta": [
+342,
+360
+],
+"d-arco-puzle": [
+360,
+355
+],
+"d-arco-rosas": [
+337,
+360
+],
+"d-balon": [
+215,
+360
+],
+"d-banderas": [
+316,
+360
+],
+"d-baul": [
+236,
+360
+],
+"d-bola-nieve": [
+293,
+360
+],
+"d-bombilla": [
+292,
+360
+],
+"d-brujula": [
+255,
+360
+],
+"d-buzon": [
+216,
+360
+],
+"d-caballito": [
+314,
+360
+],
+"d-caballo-ajedrez": [
+192,
+360
+],
+"d-caballo-alado": [
+270,
+360
+],
+"d-calabaza": [
+360,
+357
+],
+"d-caldero": [
+322,
+360
+],
+"d-cama-elastica": [
+360,
+220
+],
+"d-canon-confeti": [
+360,
+333
+],
+"d-carretilla": [
+360,
+283
+],
+"d-carrito-helados": [
+255,
+360
+],
+"d-carro-globos": [
+275,
+360
+],
+"d-carro-tulipanes": [
+360,
+319
+],
+"d-cartel": [
+283,
+360
+],
+"d-casa-jengibre": [
+241,
+360
+],
+"d-casita-pajaros": [
+189,
+360
+],
+"d-castillo-arena": [
+360,
+336
+],
+"d-cenador": [
+345,
+360
+],
+"d-cerezo": [
+359,
+360
+],
+"d-cesta-fruta": [
+346,
+360
+],
+"d-cofre-loro": [
+360,
+359
+],
+"d-cojines": [
+360,
+234
+],
+"d-columna": [
+187,
+360
+],
+"d-columpio": [
+360,
+308
+],
+"d-cometa": [
+321,
+360
+],
+"d-copa": [
+307,
+360
+],
+"d-corazon": [
+305,
+360
+],
+"d-dado": [
+310,
+325
+],
+"d-deposito-agua": [
+205,
+360
+],
+"d-dino": [
+360,
+336
+],
+"d-elefante": [
+360,
+273
+],
+"d-eolico": [
+221,
+360
+],
+"d-escalera-estrella": [
+202,
+360
+],
+"d-espantapajaros-paja": [
+287,
+360
+],
+"d-espantapajaros": [
+286,
+360
+],
+"d-esqueleto": [
+193,
+360
+],
+"d-estanque": [
+360,
+197
+],
+"d-fantasma": [
+356,
+360
+],
+"d-farol-piedra": [
+251,
+360
+],
+"d-farol": [
+251,
+360
+],
+"d-farola-banco": [
+324,
+360
+],
+"d-figuras": [
+162,
+360
+],
+"d-fuente-ballena": [
+345,
+360
+],
+"d-fuente": [
+327,
+360
+],
+"d-girasol": [
+198,
+360
+],
+"d-globo-atado": [
+308,
+360
+],
+"d-globo-terraqueo": [
+267,
+360
+],
+"d-globo-viaje": [
+240,
+360
+],
+"d-guinol": [
+322,
+360
+],
+"d-hamaca": [
+360,
+293
+],
+"d-helado": [
+153,
+360
+],
+"d-hoguera": [
+360,
+358
+],
+"d-hucha": [
+343,
+360
+],
+"d-huerto": [
+360,
+259
+],
+"d-lapiz": [
+227,
+360
+],
+"d-lavanda": [
+294,
+360
+],
+"d-libro-rosa": [
+360,
+297
+],
+"d-luces": [
+360,
+256
+],
+"d-lupa": [
+256,
+360
+],
+"d-mascara": [
+301,
+360
+],
+"d-mecedora": [
+315,
+360
+],
+"d-mesa-picnic": [
+360,
+243
+],
+"d-mochila": [
+284,
+360
+],
+"d-molinillo": [
+236,
+360
+],
+"d-molino": [
+286,
+360
+],
+"d-muneco-nieve": [
+263,
+360
+],
+"d-nido-huevos": [
+360,
+299
+],
+"d-osito": [
+318,
+360
+],
+"d-pensamientos": [
+360,
+274
+],
+"d-perro-robot": [
+360,
+325
+],
+"d-piano": [
+348,
+360
+],
+"d-pilar-estrella": [
+140,
+360
+],
+"d-piramide": [
+360,
+246
+],
+"d-piscina": [
+360,
+267
+],
+"d-pozo": [
+289,
+360
+],
+"d-puente": [
+360,
+232
+],
+"d-reloj-arena": [
+206,
+360
+],
+"d-reloj-cuco": [
+216,
+360
+],
+"d-robot": [
+286,
+360
+],
+"d-sandia": [
+354,
+305
+],
+"d-setas-luz": [
+312,
+360
+],
+"d-sistema-solar": [
+360,
+346
+],
+"d-sombrilla": [
+360,
+345
+],
+"d-tambor": [
+360,
+296
+],
+"d-telescopio": [
+279,
+360
+],
+"d-tetera": [
+360,
+306
+],
+"d-tobogan": [
+360,
+300
+],
+"d-torre-cartas": [
+285,
+360
+],
+"d-trineo": [
+360,
+311
+],
+"d-trono": [
+275,
+360
+],
+"d-tulipanes": [
+360,
+297
+],
+"d-valla-rosas": [
+360,
+266
+],
+"ed-bosque-1": [
+533,
+516
+],
+"ed-bosque-2": [
+592,
+588
+],
+"ed-bosque-3": [
+592,
+600
+],
+"ed-cristal-1": [
+520,
+361
+],
+"ed-cristal-2": [
+563,
+488
+],
+"ed-cristal-3": [
+587,
+600
+],
+"ed-desierto-1": [
+511,
+480
+],
+"ed-desierto-2": [
+577,
+547
+],
+"ed-desierto-3": [
+600,
+598
+],
+"ed-dulces-1": [
+507,
+426
+],
+"ed-dulces-2": [
+556,
+504
+],
+"ed-dulces-3": [
+587,
+600
+],
+"ed-feria-1": [
+487,
+480
+],
+"ed-feria-2": [
+577,
+512
+],
+"ed-feria-3": [
+600,
+553
+],
+"ed-futuro-1": [
+543,
+448
+],
+"ed-futuro-2": [
+532,
+532
+],
+"ed-futuro-3": [
+546,
+600
+],
+"ed-jardin-1": [
+514,
+435
+],
+"ed-jardin-2": [
+582,
+459
+],
+"ed-jardin-3": [
+600,
+545
+],
+"ed-jungla-1": [
+538,
+363
+],
+"ed-jungla-2": [
+600,
+443
+],
+"ed-jungla-3": [
+600,
+526
+],
+"ed-mar-1": [
+537,
+414
+],
+"ed-mar-2": [
+581,
+470
+],
+"ed-mar-3": [
+600,
+541
+],
+"ed-nieve-1": [
+537,
+315
+],
+"ed-nieve-2": [
+559,
+441
+],
+"ed-nieve-3": [
+600,
+508
+],
+"ed-nubes-1": [
+416,
+458
+],
+"ed-nubes-2": [
+545,
+498
+],
+"ed-nubes-3": [
+600,
+591
+],
+"ed-otono-1": [
+492,
+395
+],
+"ed-otono-2": [
+600,
+476
+],
+"ed-otono-3": [
+526,
+600
+],
+"ed-playa-1": [
+546,
+316
+],
+"ed-playa-2": [
+531,
+519
+],
+"ed-playa-3": [
+574,
+600
+],
+"ed-pradera-1": [
+553,
+380
+],
+"ed-pradera-2": [
+600,
+456
+],
+"ed-pradera-3": [
+600,
+573
+],
+"ed-volcan-1": [
+543,
+449
+],
+"ed-volcan-2": [
+560,
+477
+],
+"ed-volcan-3": [
+539,
+556
+],
+"m-alien": [
+232,
+320
+],
+"m-ballena": [
+320,
+196
+],
+"m-conejo": [
+187,
+320
+],
+"m-erizo": [
+278,
+320
+],
+"m-gatito": [
+250,
+320
+],
+"m-hamster": [
+320,
+320
+],
+"m-koala": [
+302,
+320
+],
+"m-loro": [
+278,
+320
+],
+"m-nube": [
+320,
+300
+],
+"m-perrito": [
+269,
+320
+],
+"m-pinguino": [
+279,
+320
+],
+"m-rana": [
+264,
+320
+],
+"m-tortuga": [
+320,
+270
+],
+"m-triceratops": [
+317,
+320
+],
+"m-unicornio": [
+270,
+320
+],
+"m-zorro": [
+320,
+248
+],
+"s-ballena": [
+480,
+270
+],
+"s-cometa": [
+480,
+398
+],
+"s-estacion": [
+480,
+386
+],
+"s-globo": [
+309,
+480
+],
+"s-isla": [
+395,
+480
+],
+"s-luna-hielo": [
+478,
+480
+],
+"s-luna": [
+480,
+480
+],
+"s-ovni": [
+480,
+338
+],
+"s-planeta-anillo": [
+480,
+304
+],
+"nucleo": [
+1200,
+1199
+],
+"i-acuario": [
+370,
+415
+],
+"i-alfombra-arcoiris": [
+437,
+213
+],
+"i-alfombra-estrellas": [
+440,
+269
+],
+"i-arana": [
+330,
+422
+],
+"i-armario": [
+310,
+436
+],
+"i-balda-copas": [
+420,
+272
+],
+"i-balda-libros": [
+415,
+284
+],
+"i-balda-plantas": [
+416,
+310
+],
+"i-banderines": [
+440,
+174
+],
+"i-banera": [
+437,
+295
+],
+"i-bateria": [
+413,
+371
+],
+"i-baul": [
+391,
+401
+],
+"i-bloques": [
+377,
+402
+],
+"i-bombillas": [
+440,
+173
+],
+"i-butaca": [
+352,
+374
+],
+"i-caballete": [
+257,
+440
+],
+"i-caballito": [
+409,
+374
+],
+"i-cactus": [
+220,
+378
+],
+"i-cama-barco": [
+434,
+417
+],
+"i-cama-castillo": [
+415,
+413
+],
+"i-cama-cohete": [
+413,
+427
+],
+"i-cama-mascota": [
+410,
+285
+],
+"i-cama": [
+412,
+347
+],
+"i-caramelos": [
+244,
+383
+],
+"i-chimenea": [
+411,
+381
+],
+"i-cocina": [
+256,
+416
+],
+"i-cojines": [
+410,
+345
+],
+"i-columpio-huevo": [
+279,
+422
+],
+"i-cuadro-cohete": [
+306,
+409
+],
+"i-cuadro-monte": [
+370,
+370
+],
+"i-escritorio": [
+422,
+360
+],
+"i-espejo-sol": [
+413,
+413
+],
+"i-farolillos": [
+370,
+410
+],
+"i-gramofono": [
+310,
+435
+],
+"i-guitarra": [
+208,
+437
+],
+"i-laboratorio": [
+410,
+386
+],
+"i-lampara-seta": [
+319,
+379
+],
+"i-lampara-techo": [
+266,
+376
+],
+"i-lampara": [
+311,
+434
+],
+"i-lanas": [
+370,
+385
+],
+"i-libreria": [
+260,
+428
+],
+"i-libros": [
+372,
+434
+],
+"i-litera": [
+401,
+409
+],
+"i-mesa": [
+365,
+399
+],
+"i-movil": [
+349,
+415
+],
+"i-oso": [
+356,
+399
+],
+"i-palomitas": [
+339,
+425
+],
+"i-planta": [
+375,
+401
+],
+"i-puf": [
+362,
+323
+],
+"i-radio": [
+362,
+361
+],
+"i-recreativa": [
+271,
+424
+],
+"i-reloj-cuco": [
+278,
+430
+],
+"i-saturno": [
+410,
+408
+],
+"i-silla": [
+272,
+406
+],
+"i-sofa": [
+436,
+257
+],
+"i-tarta": [
+363,
+382
+],
+"i-telescopio": [
+328,
+414
+],
+"i-tetera": [
+422,
+334
+],
+"i-tienda": [
+410,
+415
+],
+"i-tobogan": [
+433,
+398
+],
+"i-tocador": [
+352,
+430
+],
+"i-tren": [
+439,
+340
+],
+"i-ventana-noche": [
+368,
+369
+],
+"i-ventana-sol": [
+416,
+385
+]
+}

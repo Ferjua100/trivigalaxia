@@ -1,0 +1,3 @@
+import http from 'node:http'; import { readFile } from 'node:fs/promises'; import path from 'node:path';
+const D=['/tmp/claude-0/s/056496056383/scratchpad/planeta','/home/user/trivigalaxia/public'], T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.svg':'image/svg+xml'};
+http.createServer(async(q,r)=>{ const u=path.normalize(decodeURIComponent(q.url.split('?')[0])); for(const d of D){ try{ const b=await readFile(d+u); r.writeHead(200,{'content-type':T[path.extname(u)]||'application/octet-stream'}); return r.end(b);}catch{} } r.writeHead(404); r.end(); }).listen(Number(process.argv[2]),'127.0.0.1');

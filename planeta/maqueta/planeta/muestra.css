@@ -1,0 +1,61 @@
+/* Página de muestra del planeta. Nada de esto va al juego: allí el panel es el de la pantalla del clan. */
+@font-face { font-family: Fredoka; src: url(fuentes/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Nunito; src: url(fuentes/nunito.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; }
+:root { --accent: #FFD166; --tinta: #2A2550; --suave: #C6CBF5; --raya: rgba(255, 255, 255, .16); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #0B1030; color: #fff; font: 700 1rem/1.35 Nunito, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mu { min-height: 100dvh; display: grid; grid-template-rows: clamp(20rem, 55dvh, 32rem) 1fr; }
+.mu.es-limpio { grid-template-rows: minmax(clamp(20rem, 55dvh, 32rem), 1fr) auto; }   /* sin los mandos de prueba, el planeta se queda con el sitio */
+.mu-planeta { min-width: 0; }
+.mu-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.mu-panel { position: relative; z-index: 1; margin-top: -22px; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: linear-gradient(180deg, #343A9C, #232872 9rem, #171B52); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), 0 -10px 30px rgba(5, 6, 30, .45); display: grid; gap: .8rem; align-content: start; }
+.mu-panel h2, .mu-panel p { margin: 0; }
+.mu-panel h2 { font: 600 1.35rem/1.1 Fredoka, system-ui, sans-serif; }
+
+.mu-corazon { display: grid; grid-template-columns: 4.4rem 1fr; gap: .2rem .8rem; align-items: center; }
+.mu-corazon canvas { grid-row: 1 / 4; width: 4.4rem; height: 4.4rem; }
+.mu-corazon p { color: var(--suave); font-size: .95rem; }
+.mu-corazon p b { color: var(--accent); }
+.mu-barra { height: 1rem; padding: 2px; border-radius: 99px; background: rgba(6, 9, 34, .55); box-shadow: inset 0 0 0 1.5px var(--raya); }
+.mu-barra i { display: block; height: 100%; min-width: 12px; border-radius: 99px; background: linear-gradient(180deg, #FFD9A8, #FF7E62 45%, #F43F63); box-shadow: 0 0 12px rgba(255, 110, 100, .6); transition: width 1.1s .75s cubic-bezier(.3, .7, .3, 1); }
+.mu-zona { display: flex; align-items: center; gap: .7rem; }
+.mu-zona > div { flex: 1; min-width: 0; }
+.mu-zona p { color: var(--suave); font-size: .95rem; }
+.mu-etapas { display: inline-flex; gap: .25rem; }
+.mu-etapas svg { width: 1.9rem; height: 1.9rem; }
+
+.mu-botones { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.mu-boton { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 3.1rem; padding: .35rem .8rem; border: 0; border-radius: 1.05rem; color: #fff; background: linear-gradient(180deg, #7C6CF5, #5B48E0); box-shadow: 0 4px 0 #3A2AA8, inset 0 2px 0 rgba(255, 255, 255, .3); font: 600 1.06rem/1.05 Fredoka, system-ui, sans-serif; text-align: left; }
+.mu-boton.es-oro { color: #4A2E00; background: linear-gradient(180deg, #FFE59A, #FFC93C); box-shadow: 0 4px 0 #C98A00, inset 0 2px 0 rgba(255, 255, 255, .6); }
+.mu-boton:active { transform: translateY(3px); box-shadow: 0 1px 0 #3A2AA8; }
+.mu-boton:disabled { opacity: .45; cursor: default; }
+.mu-boton svg { flex: none; width: 1.75rem; height: 1.75rem; }
+:is(.mu-boton, .mu-op, .mu-pieza, .mu-panel input):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.mu-probar { display: grid; gap: .65rem; padding: .8rem .9rem .9rem; border-radius: 1.2rem; background: rgba(6, 9, 34, .38); box-shadow: inset 0 0 0 1.5px var(--raya); }
+.mu-probar h3 { margin: 0; color: var(--suave); font: 600 1rem/1 Fredoka, system-ui, sans-serif; }
+.mu-ops { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; padding: .3rem; border-radius: 99px; background: rgba(6, 9, 34, .5); }
+.mu-op { min-height: 2.75rem; padding: 0 .4rem; border: 0; border-radius: 99px; background: none; color: var(--suave); font: 600 .98rem/1 Fredoka, system-ui, sans-serif; }
+.mu-op[aria-pressed='true'] { color: #4A2E00; background: linear-gradient(180deg, #FFE59A, #FFC93C); }
+.mu-cuanto { display: grid; grid-template-columns: 1fr auto; gap: .2rem .7rem; align-items: center; }
+.mu-cuanto label { font: 600 1rem/1.1 Fredoka, system-ui, sans-serif; }
+.mu-cuanto output { color: var(--accent); font: 600 1.1rem/1 Fredoka, system-ui, sans-serif; }
+.mu-cuanto input { grid-column: 1 / 3; width: 100%; height: 2.75rem; margin: 0; accent-color: var(--accent); }
+
+.mu-bandeja { display: grid; grid-auto-flow: column; grid-auto-columns: 5.2rem; gap: .5rem; margin: 0 -1rem; padding: .3rem 1rem .6rem; overflow-x: auto; overscroll-behavior-x: contain; list-style: none; }
+@media (min-height: 780px) and (max-width: 899px) { .mu-bandeja { grid-template-rows: 1fr 1fr; } }
+.mu-pieza { display: grid; grid-template-rows: 3.9rem auto; justify-items: center; align-items: center; gap: .2rem; width: 100%; padding: .4rem .2rem .45rem; border: 0; border-radius: 1rem; color: var(--tinta); background: #F1F2FF; box-shadow: 0 3px 0 #A9AEDD; font: 700 .78rem/1.05 Nunito, system-ui, sans-serif; text-align: center; }
+.mu-pieza img { max-width: 4.2rem; max-height: 3.9rem; }
+.mu-pieza[aria-pressed='true'] { background: #fff; box-shadow: inset 0 0 0 4px var(--accent), 0 0 16px rgba(255, 209, 102, .6); }
+
+.mu-aviso { position: fixed; z-index: 5; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: min(92vw, 26rem); padding: .75rem 1.1rem; border-radius: 1.1rem; color: var(--tinta); background: #fff; box-shadow: 0 8px 26px rgba(4, 5, 28, .5); font-weight: 800; text-align: center; opacity: 0; transform: translate(-50%, 1rem); transition: opacity .2s, transform .2s; pointer-events: none; }
+.mu-aviso.es-visto { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 900px) {
+  .mu { height: 100dvh; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 23.5rem; }
+  .mu-bandeja { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); margin: 0; padding: .2rem 0; }
+  .mu-panel { margin: 0 0 0 -22px; padding: 1.3rem 1.2rem; border-radius: 26px 0 0 26px; overflow-y: auto; box-shadow: inset 2px 0 0 rgba(255, 255, 255, .18), -10px 0 30px rgba(5, 6, 30, .45); gap: 1rem; align-content: start; }
+}
+@media (prefers-reduced-motion: reduce) { .mu-barra i, .mu-aviso { transition: none; } }

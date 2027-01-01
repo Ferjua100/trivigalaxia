@@ -146,6 +146,7 @@ export default function createGroupsService(ctx) {
     const ids = memberIds(groupId);
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
     classmatesGone(groupId);
+    ctx.services.royaleLinea?.classRemoved(groupId);
     ctx.services.gamesMenu?.classesChanged(ids);
   }
 
@@ -202,6 +203,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);
   }
 
@@ -313,6 +315,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);
   }
 

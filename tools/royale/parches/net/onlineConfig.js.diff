@@ -1,0 +1,9 @@
+@@ -7,2 +7,4 @@
+ 
++import { abierto, configuracion } from '../../casa/juego/enlinea.js';   // [web]
++
+ export const STORAGE_KEY = 'mr_online_config';
+@@ -116,2 +118,3 @@
+ export function loadOnlineConfig(content, { search = globalThis.location?.search || '', storage = globalThis.localStorage } = {}) {
++  return abierto() ? configuracion() : { config: null, source: null, dev: null };   // [web] la conexión es la de la página, o no hay
+   const dev = parseDevParams(search);

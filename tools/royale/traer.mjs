@@ -43,6 +43,8 @@ const salen = new Map(), originales = {};
 const trae = (de, a, cambio = (b) => b) => { const b = readFileSync(join(ORIGEN, de)); originales[a] = huella(b); salen.set(a, cambio(b)); };
 for (const f of programa.filter((f) => !Object.hasOwn(QUITADOS, f))) trae(`src/${f}`, `royale/src/${f}`, (b) => (Object.hasOwn(SUSTITUIDOS, f) ? Buffer.from(puerta(f)) : PARCHES.includes(f) ? Buffer.from(poner(f, b.toString())) : b));
 for (const [d, ext] of [['css', '.css'], ['content', '.json']]) for (const f of lista(join(ORIGEN, d)).filter((f) => f.endsWith(ext))) trae(`${d}/${f}`, `royale/${d}/${f}`);
+// Las reglas de su servidor: quién lee y escribe cada cosa. Aquí las sigue el nuestro (docs/ROYALE-EN-LINEA.md §7), y a la imagen solo va server/.
+const reglas = readFileSync(join(ORIGEN, 'database.rules.json')); originales['server/royale/reglas.json'] = huella(reglas); salen.set('server/royale/reglas.json', reglas);
 salen.set('royale/huellas.json', Buffer.from(`${JSON.stringify(originales, null, 1)}\n`));
 
 const sobran = ['src', 'css', 'content'].map((d) => `royale/${d}`).flatMap((d) => (existsSync(join(RAIZ, d)) ? lista(join(RAIZ, d)).map((f) => join(d, f)) : [])).filter((f) => !salen.has(f));

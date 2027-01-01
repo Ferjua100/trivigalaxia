@@ -698,6 +698,7 @@ export function createHub(ctx) {
     ctx.services.tableRooms?.permissionChanged(userId);
     ctx.services.tournaments?.permissionChanged(userId);
     ctx.services.chessTournaments?.permissionChanged(userId);
+    ctx.services.royaleLinea?.permissionChanged(userId);
   };
 
   /**

@@ -5,6 +5,8 @@
 // La configuración web de Firebase es pública por diseño (la seguridad está en las reglas de la base de datos).
 // Puro salvo readStoredConfig/saveStoredConfig (localStorage, con try/catch).
 
+import { abierto, configuracion } from '../../casa/juego/enlinea.js';   // [web]
+
 export const STORAGE_KEY = 'mr_online_config';
 export const CONFIG_KEYS = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
 export const EMULATOR_PROJECT = 'demo-mr';
@@ -114,6 +116,7 @@ export function clearStoredConfig(storage = globalThis.localStorage) {
  * config null = sin servidor (la pantalla Online explica al profe cómo activarlo).
  */
 export function loadOnlineConfig(content, { search = globalThis.location?.search || '', storage = globalThis.localStorage } = {}) {
+  return abierto() ? configuracion() : { config: null, source: null, dev: null };   // [web] la conexión es la de la página, o no hay
   const dev = parseDevParams(search);
   if (dev) return { config: emulatorConfig(dev), source: 'emulator', dev };
   const stored = readStoredConfig(storage);

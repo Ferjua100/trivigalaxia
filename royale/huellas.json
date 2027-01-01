@@ -323,5 +323,6 @@
  "royale/content/tokens.json": "bfe118590e40221d94ecf50c154d904a785da40132cccc1727fd02ca0c48666a",
  "royale/content/touchdown.json": "6ee7ea3584ff2002ce2c451caa957c06cb6b49c180cc4355c8c7d9613e042016",
  "royale/content/tower_troops.json": "b0433e7f5226f935d5d8be05f4b087e25332a9d4919dbd6e24d6e568c2efb0a9",
- "royale/content/two_v_two.json": "5cf73e2f529a350dc8d766c764d4905479d2783b10cb16f3c79afcbe8a207456"
+ "royale/content/two_v_two.json": "5cf73e2f529a350dc8d766c764d4905479d2783b10cb16f3c79afcbe8a207456",
+ "server/royale/reglas.json": "5872c3b8edc7d777d7bc4fca5d6f78a637741abf9c54bb3c9124200954f0db16"
 }

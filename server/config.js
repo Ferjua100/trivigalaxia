@@ -121,6 +121,8 @@ export function loadConfig(options = {}, env = process.env) {
     STRICT_LOAD: toBool(pick('STRICT_LOAD', isProduction)),
     EXTRA_DIRS: { ...(options.EXTRA_DIRS ?? {}) },
     CORE_ONLY: options.CORE_ONLY === true,
+    // Abrir o cerrar Operation Royale en línea solo en este servidor (docs/ROYALE-EN-LINEA.md §1). Sin ponerlo, lo que diga shared/royale/linea.js.
+    ROYALE_LINEA: pick('ROYALE_LINEA', null) === null ? null : toBool(pick('ROYALE_LINEA', null)),
     WS_HEARTBEAT_MS: Math.max(50, toInt(pick('WS_HEARTBEAT_MS', 30_000), 30_000)),
     WS_MAX_PAYLOAD: Math.max(256, toInt(pick('WS_MAX_PAYLOAD', 16 * 1024), 16 * 1024)),
     PRIVACY_CONTROLLER: toPublicText(pick('PRIVACY_CONTROLLER', '')),

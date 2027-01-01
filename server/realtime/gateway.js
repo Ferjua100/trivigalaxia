@@ -18,6 +18,7 @@
 //   - ?torneo=N: sabe enseñar el modo torneo. A estas se les pregunta cada 5 s, y a los 10 sin señales se avisa con onMute (docs/TORNEO.md §9).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).
+//   - ?canal=<nombre>: no es la conexión de la página sino otra aparte, con sus propios mensajes y su propio límite (channel(), más abajo).
 //   - Errores: { t: 'error', code, message, re: '<tipo del mensaje que falló>', rid? }.
 import { createHash, randomBytes } from 'node:crypto';
 import { WebSocketServer } from 'ws';
@@ -79,6 +80,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {(msg: object) => boolean} send   envía un mensaje JSON; false si la conexión ya no está abierta
  * @property {(code?: number, reason?: string) => void} close
  * @property {boolean} open
+ * @property {string|null} channel       canal por el que ha entrado (?canal=), o null si es la conexión de una página
  */
 
 /**
@@ -98,6 +100,8 @@ export function createGateway(ctx) {
   const disconnectHooks = [];
   const muteHooks = [];
   const unmuteHooks = [];
+  /** @type {Map<string, { handlers: Map<string, object>, byUser: Map<number, Set<Connection>>, connectHooks: Function[], disconnectHooks: Function[], rate: object, perUser: number }>} */
+  const channels = new Map();
   /** Cada cuánto se pregunta a las conexiones con ?torneo=N y cuánto silencio aguantan. */
   let pulse = { pingMs: TOURNAMENT_TIMINGS.pingMs, muteMs: TOURNAMENT_TIMINGS.muteMs };
   let pulseTimer = null;
@@ -131,6 +135,29 @@ export function createGateway(ctx) {
   /** `fn(conn)`: lleva 10 s sin contestar (tableta apagada, wifi perdido). Sigue abierta: si vuelve a dar señales se llama a los de onUnmute. */
   const onMute = (fn) => { muteHooks.push(fn); };
   const onUnmute = (fn) => { unmuteHooks.push(fn); };
+
+  /**
+   * Otra puerta de la misma pasarela, para lo que no cabe en el límite de mensajes de una página (docs/ROYALE-EN-LINEA.md §2): `/ws?canal=<name>`.
+   * Solo entran cuentas. Sus conexiones NO son de la página: no salen en connections() ni en connectionsOfUser(), no cuentan para estar conectado, no
+   * pasan por onConnect() y solo entienden los mensajes del canal. Sí se cortan al cerrar la sesión y al apagar el servidor.
+   * @param {string} name
+   * @param {{ rate: { windowMs: number, max: number }, perUser?: number }} opts perUser: cuántas a la vez de la misma cuenta (al pasarse, 4001 a la más antigua)
+   */
+  function channel(name, { rate, perUser = 1 }) {
+    if (channels.has(name)) throw new Error(`El canal «${name}» ya existe`);
+    const own = { name, rate, perUser, handlers: new Map([['ping', handlers.get('ping')]]), byUser: new Map(), connectHooks: [], disconnectHooks: [] };
+    channels.set(name, own);
+    return {
+      on(type, handler) {
+        if (own.handlers.has(type)) throw new Error(`El tipo de mensaje «${type}» ya tiene manejador en «${name}»`);
+        own.handlers.set(type, { handler, guests: false });
+      },
+      onConnect: (fn) => { own.connectHooks.push(fn); },
+      onDisconnect: (fn) => { own.disconnectHooks.push(fn); },
+      connectionsOfUser: (userId) => [...(own.byUser.get(userId) ?? [])],
+      size: () => [...own.byUser.values()].reduce((n, set) => n + set.size, 0),
+    };
+  }
 
   // ───────── envío ─────────
 
@@ -193,16 +220,17 @@ export function createGateway(ctx) {
   }
 
   function handleMessage(conn, data, isBinary) {
-    const rate = ctx.limiter.hit('ws-msg', conn.id, MESSAGE_RATE);
+    const own = channels.get(conn.channel), limit = own?.rate ?? MESSAGE_RATE;
+    const rate = ctx.limiter.hit('ws-msg', conn.id, limit);
     if (!rate.allowed) {
       // Un cliente que insiste muy por encima del límite se desconecta.
-      if (++conn.overLimit > MESSAGE_RATE.max) return conn.close(CLOSE_CODES.POLICY, 'rate_limited');
+      if (++conn.overLimit > limit.max) return conn.close(CLOSE_CODES.POLICY, 'rate_limited');
       return sendError(conn, errors.rateLimited(), null);
     }
     let msg = null;
     try {
       msg = parseMessage(data, isBinary);
-      const entry = handlers.get(msg.t);
+      const entry = (own?.handlers ?? handlers).get(msg.t);
       if (!entry) throw new AppError('unknown_type', 'El servidor no entiende ese mensaje.', 400);
       if (conn.isGuest && !entry.guests) throw errors.unauthorized();
       const result = entry.handler(conn, msg);
@@ -226,7 +254,7 @@ export function createGateway(ctx) {
     }
   }
 
-  function register(ws, identity, ip, capabilities) {
+  function register(ws, identity, ip, capabilities, own = null) {
     /** @type {Connection} */
     const conn = {
       id: `c${nextId++}_${randomBytes(4).toString('hex')}`,
@@ -238,6 +266,7 @@ export function createGateway(ctx) {
       sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
+      channel: own?.name ?? null,
       ...capabilities, // formats, sounds, knowsSounds, board, tables, tournament, chessTournament
       data: {},
       alive: true,
@@ -251,11 +280,12 @@ export function createGateway(ctx) {
       get open() { return ws.readyState === ws.OPEN; },
     };
     connections.set(conn.id, conn);
-    if (!byKey.has(conn.key)) byKey.set(conn.key, new Set());
-    const siblings = byKey.get(conn.key);
+    const group = own ? own.byUser : byKey, groupKey = own ? conn.userId : conn.key, most = own?.perUser ?? MAX_CONNECTIONS_PER_IDENTITY;
+    if (!group.has(groupKey)) group.set(groupKey, new Set());
+    const siblings = group.get(groupKey);
     siblings.add(conn);
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
-    if (siblings.size > MAX_CONNECTIONS_PER_IDENTITY) [...siblings][0].close(CLOSE_CODES.REPLACED, 'replaced');
+    if (siblings.size > most) [...siblings][0].close(CLOSE_CODES.REPLACED, 'replaced');
 
     ws.on('pong', () => { conn.alive = true; heard(conn); });
     ws.on('message', (data, isBinary) => { heard(conn); handleMessage(conn, data, isBinary); });
@@ -263,15 +293,15 @@ export function createGateway(ctx) {
     ws.on('close', (code, reason) => {
       connections.delete(conn.id);
       siblings.delete(conn);
-      if (!siblings.size && byKey.get(conn.key) === siblings) byKey.delete(conn.key);
+      if (!siblings.size && group.get(groupKey) === siblings) group.delete(groupKey);
       const left = (perIp.get(ip) ?? 1) - 1;
       if (left > 0) perIp.set(ip, left); else perIp.delete(ip);
       ctx.limiter.reset('ws-msg', conn.id);
-      runHooks(disconnectHooks, conn, { code, reason: reason?.toString() ?? '' });
+      runHooks(own?.disconnectHooks ?? disconnectHooks, conn, { code, reason: reason?.toString() ?? '' });
     });
 
     conn.send({ t: 'hello', user: conn.user, guest: conn.guest, connId: conn.id, serverTime: ctx.now() });
-    runHooks(connectHooks, conn);
+    runHooks(own?.connectHooks ?? connectHooks, conn);
     return conn;
   }
 
@@ -370,8 +400,10 @@ export function createGateway(ctx) {
       log.error('ws: fallo al autenticar:', err);
       return reject(socket, 500, 'Internal Server Error');
     }
-    if (!identity) return reject(socket, 401, 'Unauthorized');
-    return wss.handleUpgrade(req, socket, head, (ws) => register(ws, identity, ip, capabilitiesOf(url.searchParams)));
+    const name = url.searchParams.get('canal'), own = name === null ? null : channels.get(name);
+    if (own === undefined) return reject(socket, 404, 'Not Found');
+    if (!identity || (own && !identity.user)) return reject(socket, 401, 'Unauthorized');
+    return wss.handleUpgrade(req, socket, head, (ws) => register(ws, identity, ip, capabilitiesOf(url.searchParams), own));
   }
 
   /**
@@ -445,12 +477,12 @@ export function createGateway(ctx) {
   on('ping', (conn, msg) => conn.send({ t: 'pong', c: typeof msg.c === 'number' ? msg.c : null, now: ctx.now() }), { guests: true });
 
   return {
-    on, onConnect, onDisconnect, onMute, onUnmute, setPulse, send, broadcast, sendToUser, connectionsOfUser, connectionsOfKey, isUserOnline, onlineUserIds,
+    on, channel, onConnect, onDisconnect, onMute, onUnmute, setPulse, send, broadcast, sendToUser, connectionsOfUser, connectionsOfKey, isUserOnline, onlineUserIds,
     attach, stopAccepting, close,
     /** Conexión por id (o null). */
     getConnection: (id) => connections.get(id) ?? null,
-    /** Todas las conexiones abiertas. */
-    connections: () => [...connections.values()],
+    /** Todas las conexiones abiertas de las páginas (las de un canal, no). */
+    connections: () => [...connections.values()].filter((conn) => conn.channel === null),
     /** ¿Hay manejador para ese tipo? */
     hasHandler: (type) => handlers.has(type),
     stats: () => ({ connections: connections.size, identities: byKey.size, users: onlineUserIds().length }),

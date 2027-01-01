@@ -266,6 +266,7 @@ export async function createServer(options = {}) {
     ctx.services.tableRooms?.recover();
     ctx.services.chessTournaments?.recover(); // después de las mesas: cada partida del torneo es una de ellas (docs/TORNEO-AJEDREZ.md §10)
     ctx.services.tournaments?.recover(tournaments);
+    ctx.services.royaleLinea?.recover();
     return new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host, () => {
@@ -276,6 +277,7 @@ export async function createServer(options = {}) {
         ctx.services.tableRooms?.serving();
         ctx.services.chessTournaments?.serving();
         ctx.services.tournaments?.serving();
+        ctx.services.royaleLinea?.serving();
         ctx.services.games?.serving();
         const actualPort = server.address().port;
         resolve({ port: actualPort, url: `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${actualPort}` });

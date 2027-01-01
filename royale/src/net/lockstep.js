@@ -101,6 +101,7 @@ export function createLockstepDriver(o) {
   /** Quién envía las instantáneas: con dos pares, el anfitrión; con N, el par activo de índice más bajo. */
   function authority() {
     if (!multi) return isHost ? me : 1 - me;
+    return -1;   // [web] de dos contra dos, tampoco: la partida buena la manda el servidor
     for (let i = 0; i < N; i++) if (status[i] === 'active') return i;
     return me;
   }

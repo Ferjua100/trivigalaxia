@@ -15,6 +15,8 @@ const lista = (d) => readdirSync(join(ROOT, d), { recursive: true, withFileTypes
 const huellas = JSON.parse(leer('royale/huellas.json')), sinNotas = (t) => t.replace(/^\s*(\/\/|\/?\*).*$/gm, '');
 
 test('cada archivo del juego, quitados los parches, es el original; y no hay ninguno de más', () => {
+  assert.equal(huella(leer('server/royale/reglas.json')), huellas['server/royale/reglas.json'], 'las reglas de su servidor');
+  delete huellas['server/royale/reglas.json'];
   assert.deepEqual([...lista('royale/src'), ...lista('royale/css'), ...lista('royale/content')].sort(), Object.keys(huellas).sort());
   for (const f of Object.keys(huellas)) {
     const propio = f.replace('royale/src/', ''), parche = f.startsWith('royale/src/') && PARCHES.includes(propio);

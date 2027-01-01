@@ -18,6 +18,7 @@ import { starfield } from '/js/fx/starfield.js';
 import { pantallaCompleta } from '/js/ui/pantalla-completa.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { CONTRATO, PAQUETE, ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
+import { CANAL } from '/shared/royale/linea.js';
 
 /** Un sonido de la web de 0 a 1: apagado, nada; como viene de serie o más alto, el juego suena como en origen; más bajo, baja con él. */
 const volumenes = (p) => { const de = (si, v, serie) => (si ? Math.min(1, v / (serie || 1)) : 0); return { efectos: de(p.sfxOn, p.sfxVolume, PREF_DEFAULTS.sfxVolume), musica: de(p.musicOn, p.musicVolume, PREF_DEFAULTS.musicVolume) }; };
@@ -104,7 +105,7 @@ export default async function royale(ctx) {
       marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
       marco.puente = {
         contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe, ensena, tutorial: () => { if (sigue()) empezar({ ensena: true }); }, partida: ensena ? null : nueva.texto ?? (nueva.ademas.nueva ? JSON.stringify(nueva.ademas.nueva) : null), clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
-        abrir: deLaTienda && !ensena ? 'tienda' : null, cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
+        abrir: deLaTienda && !ensena ? 'tienda' : null, cuenta: nueva.ademas.cuenta ?? null, linea: nueva.ademas.linea ? { url: `${location.origin.replace(/^http/, 'ws')}/ws?canal=${CANAL}` } : null,      // las monedas: docs/ROYALE.md §6
         pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
         guardar: (texto) => { if (!profe) nueva.guardar(texto); }, enviar: () => nueva.enviar(),
         ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },

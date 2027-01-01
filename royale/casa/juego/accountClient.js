@@ -4,6 +4,7 @@ import { applyDeviceFields } from '../../src/persistence/deviceFields.js';
 import { GUEST_SLOT } from '../../src/persistence/saveManager.js';
 import { engancha } from '../arranque.js';
 import { puente } from '../puente.js';
+import { ponEnLinea } from './enlinea.js';
 
 const SIN_PROFE = { settings: { mathDifficultyLocked: false, chestTimers: 'normal' }, math: {}, eventsTeacher: { off: {}, challengesOff: false, forced: {} } };
 export async function bootAccount({ adapter, content, saveManagerFactory }) {
@@ -15,5 +16,6 @@ export async function bootAccount({ adapter, content, saveManagerFactory }) {
 /** ctx.account con lo justo: el juego pregunta por su estado ('signed' | 'guest' en origen) y por dónde empezar. */
 export function installAccount(ctx) {
   ctx.account = { state: 'web', takeStart: () => (puente.abrir === 'tienda' && ctx.tutorial.isDone() ? { id: 'shop', params: {} } : null) };
+  ponEnLinea(ctx);
   engancha(ctx);
 }

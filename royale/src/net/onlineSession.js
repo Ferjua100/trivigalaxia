@@ -423,7 +423,8 @@ export function createOnlineSession(o = {}) {
         } finally { claiming = false; }
       };
       const driver = createLockstepDriver({
-        engine, transport, mySide, isHost: room.isHost, cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
+        engine, transport, mySide, isHost: false,   // [web] si las pantallas se separan, la partida buena la manda el servidor
+        cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
         now, startAt, initial: rto.initial || null, log, guard,
         onWaiting: (w) => rto.onWaiting?.(w),
         onDesync: (d) => { debug.desyncs++; rto.onDesync?.(d); },

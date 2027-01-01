@@ -24,7 +24,8 @@ const OTHER_PEOPLE = { chess_tournament_games: ['white_id', 'black_id'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
 // Y los dibujos avisados (docs/DIBUJA.md §9.4): ni quien lo hizo ni quien avisó tienen que enterarse por aquí.
 // No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.
-const NOT_EXPORTED = new Set(['draw_reports', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered']);
+// Y el árbol de Operation Royale en línea, que es de toda la clase: de él sale solo lo suyo (royaleLinea.exportUser).
+const NOT_EXPORTED = new Set(['royale_nodos', 'royale_vivo', 'draw_reports', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered']);
 // Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
@@ -127,6 +128,8 @@ export default function createAccountDataService(ctx) {
       const rows = rowsOf(rule, userId).filter((row) => !owner || row[owner] === userId).map((row) => readable(rule.table, row, userId));
       if (rows.length) tables[rule.table] = rows;
     }
+    const linea = ctx.services.royaleLinea?.exportUser(userId);
+    if (linea) tables.royale_linea = linea;
     return {
       format: EXPORT_FORMAT,
       version: 1,
@@ -202,6 +205,7 @@ export default function createAccountDataService(ctx) {
       ctx.services.boardRooms?.forgetUser(userId);
       ctx.services.chessTournaments?.forgetUser?.(userId);      // antes que las mesas: sale del torneo y de su partida; si lo llevaba, se cierra y se paga
       ctx.services.tableRooms?.releaseUser(userId);
+      ctx.services.royaleLinea?.forgetUser(userId);      // y con él, lo que hizo en línea en sus clases
       if (ctx.services.games?.peek?.(userId)) ctx.services.games.abandon(userId);
     } catch (err) {
       ctx.log.error(`no se ha podido soltar lo que el jugador ${userId} tenía en marcha antes de borrarlo:`, err);

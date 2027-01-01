@@ -15,6 +15,8 @@ const { RAIZ, junta, lee, escribe, fin } = taller('royale');
 lee('tools/royale/monedas.mjs');
 // El contenido de origen, con sus precios y sus premios en monedas de MultiGalaxia (docs/ROYALE.md §6)
 const contenido = aMonedas(Object.fromEntries(readdirSync(join(RAIZ, 'royale/content'), { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => f.split(sep).join('/')).sort().map((f) => [f, JSON.parse(lee(`royale/content/${f}`))])));
+// Las batallas en línea van con un servidor de verdad en medio: las órdenes tardan algo más que en origen, y siempre lo mismo (docs/ROYALE-EN-LINEA.md §8)
+Object.assign(contenido['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 });
 // La hora y los dados del juego son los de casa, en el ordenador y en el servidor (royale/casa/hora-y-azar.js)
 const HORA = ['--define:Date=__Fecha', '--define:Math.random=__azar', '--inject:royale/casa/hora-y-azar.js', '--log-override:duplicate-object-key=silent'];
 const archivos = {
@@ -30,4 +32,8 @@ if (/\b(window\.localStorage|sessionStorage|indexedDB)\b/.test(archivos['royale.
 const motor = junta('royale/casa/servidor.js', ['--format=esm', '--platform=neutral', '--define:setTimeout=__nunca', '--define:setInterval=__nunca', '--inject:royale/casa/nunca.js', ...HORA]);
 if (/\b(document|window)\.(createElement|addEventListener)/.test(motor.toString())) fin('El motor del servidor lleva algo de pantalla.');
 
-escribe({ archivos, otros: { 'server/royale/motor.js': motor }, contrato: CONTRATO, fijo: join(RAIZ, 'public', FIJO), topes: { 'royale.js': TOPES.programaBrKB, 'royale.css': TOPES.estilosBrKB, 'contenido.json': TOPES.contenidoBrKB } });
+// Y las batallas en línea, que el servidor juega a la vez que los niños (royale/casa/batallas.js). Aparte y en CommonJS: así se puede soltar de la memoria cuando nadie juega.
+const batallas = junta('royale/casa/batallas.js', ['--format=cjs', '--platform=neutral', '--define:setTimeout=__nunca', '--define:setInterval=__nunca', '--inject:royale/casa/nunca.js', ...HORA]);
+if (/\b(document|window)\.(createElement|addEventListener)/.test(batallas.toString())) fin('El motor de las batallas lleva algo de pantalla.');
+
+escribe({ archivos, otros: { 'server/royale/motor.js': motor, 'server/royale/batallas.cjs': batallas }, contrato: CONTRATO, fijo: join(RAIZ, 'public', FIJO), topes: { 'royale.js': TOPES.programaBrKB, 'royale.css': TOPES.estilosBrKB, 'contenido.json': TOPES.contenidoBrKB } });

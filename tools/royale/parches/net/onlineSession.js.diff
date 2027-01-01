@@ -1,0 +1,6 @@
+@@ -425,3 +425,4 @@
+       const driver = createLockstepDriver({
+-        engine, transport, mySide, isHost: room.isHost, cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
++        engine, transport, mySide, isHost: false,   // [web] si las pantallas se separan, la partida buena la manda el servidor
++        cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
+         now, startAt, initial: rto.initial || null, log, guard,

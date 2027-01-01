@@ -48,6 +48,7 @@
 .mj-rotulo__frase { display: none; font: 700 .94rem/1.2 var(--font-body); color: #F0F2FF; text-wrap: balance; }
 .es-grande .mj-rotulo__frase { display: block; }
 .mj-nuevo { position: absolute; left: -1.3rem; top: -1.15rem; padding: .15rem .6rem .25rem; border-radius: .6rem; background: #D42A6E; box-shadow: 0 3px 0 #8A0F43; font: 600 .95rem/1.1 var(--font-display); transform: rotate(-9deg); }
+.mj-mapa:not(.es-grande) .mj-nuevo { left: -.9rem; top: -1.5rem; font-size: .85rem; }   /* en el móvil el rótulo es bajito: más arriba, o taparía la primera letra */
 .mj-cinta { display: flex; align-items: center; gap: .3rem; max-width: 100%; margin-top: 3px; padding: .12rem .75rem .2rem .45rem; border-radius: 0 0 .85rem .85rem; background: var(--accent); color: #3B2500; font: 600 .95rem/1.2 var(--font-display); white-space: nowrap; }
 .mj-cinta i { flex: none; width: 1.15rem; } .mj-cinta i svg { display: block; width: 100%; height: auto; }
 .mj-nuevo[hidden], .mj-cinta[hidden] { display: none; }

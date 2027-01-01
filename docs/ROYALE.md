@@ -37,7 +37,8 @@ npm run royale:juntar                                        # con --comprobar, 
 
 Lo que se nota al jugar:
 
-- En el inicio, el botón «Cuenta» es «Mapa», y lleva al mapa de juegos. También se puede volver desde la bienvenida del tutorial y desde Ajustes.
+- En el inicio, el botón «Cuenta» es «← Mapa», en amarillo, y lleva al mapa de juegos. También se puede volver desde la bienvenida del tutorial y desde Ajustes.
+- En un portátil hay además un botón «Volver al mapa» a la izquierda, fuera del marco (`public/js/views/royale.js`), donde en Multiplica Birds: desde 1340px de ancho en todas las pantallas menos en un combate, y desde 1276px solo en el inicio, que es más estrecho. Donde no cabe sin tapar, no sale.
 - En vez de oro y gemas hay un solo contador: las monedas de la cuenta (§6). Cada pantalla es la misma, con una pastilla en lugar de dos. El «+» de arriba lleva al regalo del día.
 - El nombre es el de la cuenta: no se cambia dentro.
 - Se dice «operaciones», no «multiplicaciones»: en `royale/src` con parches y en el contenido al juntar (`enOperaciones`, en `tools/royale/monedas.mjs`). Se quedan «tablas de multiplicar» y los nombres de cada operación en los ajustes y estadísticas del profe.

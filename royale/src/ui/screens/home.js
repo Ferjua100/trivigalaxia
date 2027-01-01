@@ -550,8 +550,8 @@ function tutorialPlaque(ctx) {
 
 /** [web] Tercer botón cuadrado junto al perfil: volver al mapa de juegos de MultiGalaxia. */
 function mapSquare(ctx) {
-  return h('button.lb-square.is-account.hm-account', { dataset: { nav: 'mapa' }, 'aria-label': 'Volver al mapa de juegos', title: 'Volver al mapa de juegos', onclick: () => { sfx(ctx, 'tap'); puente.mapa(); } },
-    h('span.lb-square-icon', { 'aria-hidden': 'true' }, '🗺️'), h('span.lb-square-label', {}, 'Mapa'));
+  return h('button.lb-square.is-account.is-mapa.hm-account', { dataset: { nav: 'mapa' }, 'aria-label': 'Volver al mapa de juegos', title: 'Volver al mapa de juegos', onclick: () => { sfx(ctx, 'tap'); puente.mapa(); } },
+    h('span.lb-square-icon', { 'aria-hidden': 'true' }, '🗺️'), h('span.lb-square-label', {}, '← Mapa'));
 }
 
 function dailyPlaque(ctx) {

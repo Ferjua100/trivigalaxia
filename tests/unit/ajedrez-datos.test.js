@@ -222,6 +222,7 @@ test('los logros no cuentan cuando no debe: guardada, sin empezar, estropeada, c
 test('con el ajedrez apagado, o con todos los Clásicos, sus 12 logros ni salen ni cuentan en el resumen del perfil', async (t) => {
   const { classics, services: { achievements, control }, people: [ana, leo] } = await start(t);
   classics.settle(chessMatch([player(ana, 'w'), player(leo, 'b')], { reason: 'mate', winners: [0] }));
+  control.update(ana.id, { modes: { birds: false } });      // con Multiplica Birds, los de cálculo se siguen pudiendo conseguir
   const seen = () => { const { unlocked, total } = achievements.summary(ana.id), ids = achievements.list(ana.id).achievements.map(({ id }) => id); return { unlocked, total, chess: ids.filter((id) => id.startsWith('ajedrez-')).length, classics: ids.filter((id) => id.startsWith('clasicos-')).length, all: ids.length }; };
   const on = seen(); assert.equal(on.chess, 12); assert.equal(on.total, on.all);
   for (const [modes, classicsLeft] of [[{ classics: true, chess: false }, on.classics], [{ classics: false, chess: true }, 0], [{ classics: false, chess: false }, 0]]) {

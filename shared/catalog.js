@@ -4,6 +4,7 @@
 // obtain: { type:'free' } | { type:'coins', price } | { type:'gems', price }
 //       | { type:'level', value } | { type:'achievement', value:'<id logro>' }
 //       | { type:'chest' } (solo sale en cofres) | { type:'league', value:'<id liga>' }
+//       | { type:'birds', camino, como } jugando a Multiplica Birds: `camino`, lo que mide shared/birds/premios.js; `como`, dicho a quien juega
 // rarity: 'comun' | 'raro' | 'epico' | 'legendario'
 
 const free = { type: 'free' };
@@ -13,6 +14,12 @@ const level = (value) => ({ type: 'level', value });
 const chest = { type: 'chest' };
 /** Al completar el crucigrama gigante de ese mapa. */
 const giant = (value) => ({ type: 'giant', value });
+/** Jugando a Multiplica Birds (docs/BIRDS.md §6). Los reparte services/achievements.js. */
+const birds = (como, tipo, mas = {}) => ({ type: 'birds', camino: { tipo, ...mas }, como });
+const jefe = (como, id) => birds(como, 'jefe', { jefe: id });
+const alas = (n) => birds(n === 1 ? 'Consigue tu primera ala en ENDGAME' : `Consigue ${n} alas en ENDGAME`, 'alas', { n });
+const KRONOS = jefe('Derrota a Kronos, el Titán de Piedra', 'kronos'), IGNAR = jefe('Derrota a Ignar, el Dragón Eterno', 'ignar');
+const ZERATH = jefe('Derrota a Zerath, el Devorador de Mundos', 'zerath'), ASTRION = jefe('Derrota a Astrion, el Dios de las Estrellas', 'astrion');
 
 // Avatares: personajes dibujados en SVG de forma paramétrica por el cliente.
 // species define la silueta; colors = [cuerpo, detalle, acento]; extra = accesorio.
@@ -64,6 +71,19 @@ export const AVATARS = [
   { id: 'dorado',    name: 'Drago Dorado', species: 'dragon', colors: ['#FFD700', '#B8860B', '#EF476F'], extra: 'corona',   rarity: 'legendario', obtain: level(90) },
   { id: 'aurora',    name: 'Iris',        species: 'unicornio', colors: ['#B8F2E6', '#5E60CE', '#FF9ECD'], extra: 'alas',   rarity: 'legendario', obtain: level(95) },
   { id: 'superlumi', name: 'Superlumi',   species: 'alien',   colors: ['#FFFFFF', '#B388FF', '#FFD166'], extra: 'aura',     rarity: 'legendario', obtain: level(100) },
+  // Los doce pájaros de Multiplica Birds, con su dibujo del juego (public/js/art/birds.js)
+  { id: 'birds-red', name: 'Pájaro Rojo', species: 'birds', art: 'red', colors: ['#E8433A', '#8E1B1B', '#FFD166'], extra: 'ninguno', rarity: 'comun', obtain: birds('Supera un nivel', 'pajaro', { pajaro: 'red' }) },
+  { id: 'birds-yellow', name: 'Pájaro Rayo', species: 'birds', art: 'yellow', colors: ['#FFD21F', '#B87400', '#4CC9F0'], extra: 'ninguno', rarity: 'comun', obtain: birds('Supera el nivel 1-2', 'pajaro', { pajaro: 'yellow' }) },
+  { id: 'birds-blue', name: 'Pájaro Trío', species: 'birds', art: 'blue', colors: ['#57B8EE', '#1D5FA8', '#FFD166'], extra: 'ninguno', rarity: 'raro', obtain: birds('Abre el Desierto Matemático', 'pajaro', { pajaro: 'blue' }) },
+  { id: 'birds-black', name: 'Pájaro Bum', species: 'birds', art: 'black', colors: ['#3A3D46', '#1B1D24', '#FF9F1C'], extra: 'ninguno', rarity: 'raro', obtain: birds('Abre las Montañas de Cristal', 'pajaro', { pajaro: 'black' }) },
+  { id: 'birds-green', name: 'Pájaro Giro', species: 'birds', art: 'green', colors: ['#77C23A', '#3A7A1C', '#FFD166'], extra: 'ninguno', rarity: 'raro', obtain: birds('Abre el Reino de las Multiplicaciones', 'pajaro', { pajaro: 'green' }) },
+  { id: 'birds-gold', name: 'Pájaro Áureo', species: 'birds', art: 'gold', colors: ['#E0A52B', '#8A5A0A', '#FFF3B0'], extra: 'ninguno', rarity: 'legendario', obtain: birds('Abre la Isla de los Grandes Desafíos', 'pajaro', { pajaro: 'gold' }) },
+  { id: 'birds-ice', name: 'Pájaro Escarcha', species: 'birds', art: 'ice', colors: ['#9FE3EE', '#3E9DB8', '#FFFFFF'], extra: 'ninguno', rarity: 'epico', obtain: birds('Completa el Desierto Matemático', 'pajaro', { pajaro: 'ice' }) },
+  { id: 'birds-electric', name: 'Pájaro Chispa', species: 'birds', art: 'electric', colors: ['#FFC928', '#7B3FC4', '#FFE66D'], extra: 'ninguno', rarity: 'epico', obtain: birds('Completa las Montañas de Cristal', 'pajaro', { pajaro: 'electric' }) },
+  { id: 'birds-ninja', name: 'Pájaro Sombra', species: 'birds', art: 'ninja', colors: ['#33405E', '#1A2136', '#EF476F'], extra: 'ninguno', rarity: 'epico', obtain: birds('Completa el Reino de las Multiplicaciones', 'pajaro', { pajaro: 'ninja' }) },
+  { id: 'birds-gravity', name: 'Pájaro Órbita', species: 'birds', art: 'gravity', colors: ['#5B3FA8', '#2F1E66', '#B388FF'], extra: 'ninguno', rarity: 'epico', obtain: birds('Completa el Volcán de los Números', 'pajaro', { pajaro: 'gravity' }) },
+  { id: 'birds-meteor', name: 'Pájaro Cometa', species: 'birds', art: 'meteor', colors: ['#E0582A', '#8A2A10', '#FFD166'], extra: 'ninguno', rarity: 'epico', obtain: birds('Completa la Isla de los Grandes Desafíos', 'pajaro', { pajaro: 'meteor' }) },
+  { id: 'birds-phoenix', name: 'Pájaro Fénix', species: 'birds', art: 'phoenix', colors: ['#FF7A1A', '#C2256B', '#FFE66D'], extra: 'ninguno', rarity: 'legendario', obtain: birds('Reúne las 8 piezas del Sello del Fénix', 'sello', { n: 8 }) },
 ];
 
 // Marcos alrededor del avatar. style lo interpreta el cliente (CSS/SVG).
@@ -123,6 +143,19 @@ export const FRAMES = [
   { id: 'cuerda',       name: 'Cuerda de luz',   style: 'cord',     colors: ['#4CC9F0', '#FF9F43', '#FFD34D'], rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-duelos' } },
   { id: 'cielo-luces',  name: 'Cielo de luces',  style: 'sky',      colors: ['#2B2A7C', '#7C4DFF', '#FFD34D', '#7CF5C4'], rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-cielos' } },
   { id: 'copa-luz',     name: 'Copa de luz',     style: 'cup',      colors: ['#FFD34D', '#E8920C', '#17CFC0', '#FF6B8B', '#9A7BFF'], rarity: 'legendario', obtain: { type: 'achievement', value: 'torneo-copa' } },
+  // Multiplica Birds, con su dibujo del juego: uno por cada ala y uno por cada jefe final
+  { id: 'birds-ala-1', name: 'Marco de un ala', style: 'birds-bronze', colors: ['#B07A4A', '#6B4423'], rarity: 'comun', obtain: alas(1) },
+  { id: 'birds-ala-2', name: 'Marco de dos alas', style: 'birds-silver', colors: ['#D5DAE3', '#8A93A5'], rarity: 'comun', obtain: alas(2) },
+  { id: 'birds-ala-3', name: 'Marco de tres alas', style: 'birds-gold', colors: ['#FFD54A', '#B87A00'], rarity: 'raro', obtain: alas(3) },
+  { id: 'birds-ala-4', name: 'Marco de cuatro alas', style: 'birds-platinum', colors: ['#C9CEDA', '#2F63D8'], rarity: 'raro', obtain: alas(4) },
+  { id: 'birds-ala-5', name: 'Marco de cinco alas', style: 'birds-diamond', colors: ['#E3F2FF', '#86B6DB'], rarity: 'epico', obtain: alas(5) },
+  { id: 'birds-ala-6', name: 'Marco de seis alas', style: 'birds-master', colors: ['#7B3FC4', '#F4B63A'], rarity: 'epico', obtain: alas(6) },
+  { id: 'birds-ala-7', name: 'Marco de siete alas', style: 'birds-legend', colors: ['#FF8A1F', '#C9341A'], rarity: 'legendario', obtain: alas(7) },
+  { id: 'birds-ala-8', name: 'Marco de ocho alas', style: 'birds-supreme', colors: ['#D9C6FF', '#8E6BE0'], rarity: 'legendario', obtain: alas(8) },
+  { id: 'birds-titan', name: 'Marco del titán', style: 'birds-titan', colors: ['#8B9791', '#3DE0D0'], rarity: 'epico', obtain: KRONOS },
+  { id: 'birds-dragon', name: 'Marco del dragón', style: 'birds-dragon', colors: ['#D8392B', '#F4B63A'], rarity: 'epico', obtain: IGNAR },
+  { id: 'birds-chaos', name: 'Marco del caos', style: 'birds-chaos', colors: ['#E83CC0', '#3DD9E8'], rarity: 'legendario', obtain: ZERATH },
+  { id: 'birds-cosmic', name: 'Marco cósmico', style: 'birds-cosmic', colors: ['#1D3F8F', '#5FB8FF'], rarity: 'legendario', obtain: ASTRION },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -152,7 +185,8 @@ export const THEMES = [
 // Los rangos (shared/levels.js: Cadete, Explorador, Piloto…) también se ven junto al nombre: un título solo nombra un
 // rango si se da en un nivel de ese rango o más alto (docs/NIVELES.md §5). Por eso cambiaron de nombre, sin cambiar de
 // id ni de nivel, novato («Explorador novato»), piloto («Piloto estelar»), capitan («Capitán galáctico»),
-// comandante («Comandante cósmico») y leyenda («Leyenda del universo»).
+// comandante («Comandante cósmico») y leyenda («Leyenda del universo»). Los de Multiplica Birds son la excepción: «Leyenda Matemática» y otros cuatro
+// conservan el nombre que tienen en su juego, y se ganan allí con algo muy difícil.
 export const TITLES = [
   { id: 'novato',      name: 'Aprendiz espacial',     rarity: 'comun', obtain: free },
   { id: 'curioso',     name: 'Mente curiosa',         rarity: 'comun', obtain: level(3) },
@@ -188,6 +222,34 @@ export const TITLES = [
   { id: 'vozgrada',    name: 'La voz de la grada',    rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-grada' } },
   { id: 'nomerindo',   name: 'Nunca me rindo',        rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-no-me-rindo' } },
   { id: 'almatorneo',  name: 'Alma de torneo',        rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-dias' } },
+  // Multiplica Birds: los nombres son los del juego, menos dos que ya tenía la web («Pico de Acero» era «Superviviente» y «Pico Relámpago», «Más Rápido que la Luz»).
+  { id: 'birds-maestro-tablas', name: 'Maestro de las Tablas', rarity: 'epico', obtain: birds('Acierta 20 multiplicaciones de cada tabla, del 2 al 12', 'tablas', { n: 20 }) },
+  { id: 'birds-destructor', name: 'Destructor de Fortalezas', rarity: 'raro', obtain: birds('Rompe 2000 bloques', 'bloques', { n: 2000 }) },
+  { id: 'birds-cazador', name: 'Cazador de Jefes', rarity: 'epico', obtain: birds('Vence 20 veces a un jefe', 'victorias-jefes', { n: 20 }) },
+  { id: 'birds-coleccionista', name: 'Coleccionista Legendario', rarity: 'legendario', obtain: birds('Reúne 60 adornos', 'adornos', { n: 60 }) },
+  { id: 'birds-rey-caos', name: 'Rey del Caos', rarity: 'legendario', obtain: birds('Llega al piso 20 de la Torre del Caos', 'torre', { piso: 20 }) },
+  { id: 'birds-leyenda-mates', name: 'Leyenda Matemática', rarity: 'legendario', obtain: birds('Acierta 2000 multiplicaciones', 'aciertos', { n: 2000 }) },
+  { id: 'birds-leyenda-multiverso', name: 'Leyenda del Multiverso', rarity: 'legendario', obtain: ASTRION },
+  { id: 'birds-vencedor-titanes', name: 'Vencedor de Titanes', rarity: 'epico', obtain: KRONOS },
+  { id: 'birds-domador-dragones', name: 'Domador de Dragones', rarity: 'epico', obtain: IGNAR },
+  { id: 'birds-caminante-caos', name: 'Caminante del Caos', rarity: 'epico', obtain: ZERATH },
+  { id: 'birds-escalador', name: 'Escalador de la Torre', rarity: 'raro', obtain: birds('Llega al piso 10 de la Torre del Caos', 'torre', { piso: 10 }) },
+  { id: 'birds-pico-acero', name: 'Pico de Acero', rarity: 'raro', obtain: birds('Aguanta 10 oleadas en Supervivencia', 'oleadas', { n: 10 }) },
+  { id: 'birds-senor-guaridas', name: 'Señor de las Guaridas', rarity: 'legendario', obtain: birds('Vence a los seis jefes de las guaridas', 'guaridas', { n: 6 }) },
+  { id: 'birds-heroe-ascendido', name: 'Héroe Ascendido', rarity: 'legendario', obtain: birds('Completa un mundo ascendido', 'ascendidos', { n: 1 }) },
+  { id: 'birds-especialista', name: 'Especialista', rarity: 'epico', obtain: birds('Supera el desafío «Especialista»', 'legendario', { reto: 'one_bird_five' }) },
+  { id: 'birds-intocable', name: 'Intocable', rarity: 'legendario', obtain: birds('Supera el desafío «Intocable»', 'legendario', { reto: 'boss_no_damage' }) },
+  { id: 'birds-mente-imparable', name: 'Mente Imparable', rarity: 'epico', obtain: birds('Supera el desafío «Racha imparable»', 'legendario', { reto: 'streak_20' }) },
+  { id: 'birds-demoledor', name: 'Demoledor Exprés', rarity: 'epico', obtain: birds('Supera el desafío «Demolición exprés»', 'legendario', { reto: 'two_shots' }) },
+  { id: 'birds-puro-talento', name: 'Puro Talento', rarity: 'epico', obtain: birds('Supera el desafío «A pico y pala»', 'legendario', { reto: 'no_abilities' }) },
+  { id: 'birds-azote-elites', name: 'Azote de Élites', rarity: 'epico', obtain: birds('Supera el desafío «Cazador de élites»', 'legendario', { reto: 'elite_gauntlet' }) },
+  { id: 'birds-pico-relampago', name: 'Pico Relámpago', rarity: 'legendario', obtain: birds('Supera el desafío «Contrarreloj legendario»', 'legendario', { reto: 'legend_boss_time' }) },
+  { id: 'birds-leyenda-desafios', name: 'Leyenda de los Desafíos', rarity: 'legendario', obtain: birds('Supera los siete desafíos legendarios', 'legendarios', { n: 7 }) },
+  { id: 'birds-estrella-dorada', name: 'Estrella Dorada', rarity: 'raro', obtain: alas(3) },
+  { id: 'birds-corazon-diamante', name: 'Corazón de Diamante', rarity: 'epico', obtain: alas(5) },
+  { id: 'birds-gran-maestro', name: 'Gran Maestro', rarity: 'epico', obtain: alas(6) },
+  { id: 'birds-leyenda-viviente', name: 'Leyenda Viviente', rarity: 'legendario', obtain: alas(7) },
+  { id: 'birds-leyenda-suprema', name: 'Leyenda Suprema', rarity: 'legendario', obtain: alas(8) },
 ];
 
 export const RARITIES = {

@@ -7,6 +7,7 @@
 //   helps (opcional): ayudas de crucigramas que da además al recogerla, { column: 1 }
 //   kind:   'count'    suma lo que devuelve el manejador
 //           'max'      se queda con el valor más alto visto (récord en una partida, combo...)
+//           'streak'   los seguidos: el manejador devuelve true (uno más), false (se corta) o null (no cuenta)
 //           'distinct' cuenta claves distintas (planetas, días); el manejador devuelve una clave o varias
 //   events: { <evento del bus>: (data, info) => valor }   info = { day } (día de juego actual)
 //           Un valor falsy (0, false, null, []) significa «este evento no cuenta».
@@ -15,7 +16,10 @@
 //                        { wrong: n }      solo si tiene al menos n preguntas pendientes de repaso
 //                        { modes: [...] }  solo si el profe tiene encendido alguno de esos modos (services/control.js)
 //                        { crosswords: true } solo a quien juega a los crucigramas (docs/CRUCIGRAMAS.md §6.5)
+//                        { birds: true }   solo a quien juega a Multiplica Birds (docs/BIRDS.md §6). Además puede pedir `tabla`, `birdsOf` (cuántos
+//                                          pájaros), `boss` o `hidden` (cuántos objetos por encontrar): lo que hay en profile.birdsCan
 //   days (opcional)      días distintos de juego que hacen falta: no sirve de recambio si ya no quedan bastantes
+import { BIRDS_NAME } from '../../shared/birds/contrato.js';
 import { createRng } from '../lib/rng.js';
 
 export const MISSIONS_PER_PERIOD = 3;
@@ -39,8 +43,31 @@ const adventureStars = (target, extra) => ({ kind: 'count', target, requires: { 
 const crosswords = (events, target, extra) => ({ kind: 'count', target, requires: { crosswords: true }, events: { crossword_done: events }, ...extra });
 const ownWords = (d) => (d.first ? d.own : 0); // repetir uno ya hecho no cuenta
 
+// Multiplica Birds. Valen los niveles repetidos: si no, quien lo tiene todo se quedaría sin misiones. Entrenar no cuenta, salvo para las seguidas.
+const birds = (kind, target, value, extra) => ({ kind, target, requires: { birds: true, ...extra }, events: { birds_run: (d) => d.tipo !== 'entrenar' && value(d) } });
+const nivel = (d) => d.tipo === 'nivel' && d.gana;
+const MULTIPLICAR = ['tablas', 'decenas', 'largas'];       // los tipos de shared/clasicos/calculo.js que son multiplicar
+const seguidas = (d) => (d.side || !MULTIPLICAR.includes(d.skill) ? null : d.ok);
+export const TABLAS_MISION = Object.freeze([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
 const daily = (id, group, icon, name, reward, spec) => ({ id, period: 'daily', group, icon, name, reward, ...spec });
 const weekly = (id, group, icon, name, reward, spec) => ({ id, period: 'weekly', group, icon, name, reward, ...spec });
+
+/**
+ * Niveles de la campaña con una llave, una reliquia, un cofre o un trozo del Sello escondidos: lo que la cuenta sabe cuánto se ha encontrado. Sale de
+ * birds/src/data/levels, y tests/unit/birds-logros.test.js comprueba que es lo mismo.
+ */
+export const CON_TESORO = Object.freeze([
+  '1-7', '1-8', '1-9', '1-10',
+  '2-4', '2-6', '2-8', '2-9',
+  '3-2', '3-3', '3-7', '3-8',
+  '4-3', '4-6', '4-7', '4-9',
+  '5-2', '5-4', '5-6', '5-7',
+  '6-3', '6-5', '6-6', '6-7', '6-9',
+  '7-2', '7-5', '7-7', '7-8', '7-9', '7-13',
+  '8-2', '8-5', '8-8', '8-10',
+  '9-5',
+]);
 
 /** Misiones diarias: pensadas para completarse en 15-30 minutos de juego. */
 const DAILY = [
@@ -74,6 +101,15 @@ const DAILY = [
   daily('d-cruci-filas-12', 'cruci-palabras', '✏️', 'Acierta 12 palabras de crucigrama', { coins: 40, xp: 30 }, crosswords(ownWords, 12)),
   daily('d-cruci-diario', 'cruci-reto', '📅', 'Completa el crucigrama del día', { coins: 50, xp: 30 }, crosswords((d) => d.onTime, 1)),
   daily('d-cruci-secreta-1', 'cruci-reto', '🔮', 'Adivina una palabra secreta antes de tiempo', { coins: 50, xp: 40 }, crosswords((d) => d.guessed && d.first, 1)),
+  // Multiplica Birds: igual, solo a quien juega.
+  daily('d-birds-bien-20', 'birds-cuentas', '✖️', `Acierta 20 multiplicaciones en ${BIRDS_NAME}`, { coins: 50, xp: 40 }, birds('count', 20, (d) => d.bien)),
+  daily('d-birds-seguidas-8', 'birds-cuentas', '🔥', `Acierta 8 multiplicaciones seguidas en ${BIRDS_NAME}`, { coins: 50, xp: 40 }, { kind: 'streak', target: 8, requires: { birds: true }, events: { calc_answer: seguidas } }),
+  ...TABLAS_MISION.map((t) => daily(`d-birds-tabla-${t}`, 'birds-tabla', '✖️', `Tabla del ${t}: acierta 10 en ${BIRDS_NAME}`, { coins: 50, xp: 40 }, birds('count', 10, (d) => d.tablas?.[t], { tabla: t }))),
+  daily('d-birds-enemigos-10', 'birds-enemigos', '💥', `Derrota a 10 enemigos en ${BIRDS_NAME}`, { coins: 40, xp: 30 }, birds('count', 10, (d) => d.enemigos)),
+  daily('d-birds-estrellas-6', 'birds-niveles', '⭐', `Gana 6 estrellas en ${BIRDS_NAME}`, { coins: 50, xp: 40 }, birds('count', 6, (d) => nivel(d) && d.estrellas)),
+  daily('d-birds-niveles-3', 'birds-niveles', '🚩', `Supera 3 niveles en ${BIRDS_NAME}`, { coins: 50, xp: 40 }, birds('count', 3, nivel)),
+  daily('d-birds-redondo-1', 'birds-niveles', '🌟', `Supera un nivel con 3 estrellas en ${BIRDS_NAME}`, { coins: 40, xp: 30 }, birds('count', 1, (d) => nivel(d) && d.estrellas === 3)),
+  daily('d-birds-pajaros-3', 'birds-pajaros', '🐦', `Lanza 3 pájaros distintos en ${BIRDS_NAME}`, { coins: 40, xp: 30 }, birds('distinct', 3, (d) => d.pajaros, { birdsOf: 3 })),
 ];
 
 /** Misiones semanales: un objetivo para toda la semana (de lunes a domingo). */
@@ -100,6 +136,11 @@ const WEEKLY = [
   weekly('w-cruci-filas-60', 'cruci-palabras', '✏️', 'Acierta 60 palabras de crucigrama', { coins: 200, xp: 100, gems: 2 }, crosswords(ownWords, 60)),
   weekly('w-cruci-diario-4', 'cruci-reto', '📅', 'Completa el crucigrama del día 4 días', { coins: 250, xp: 120, gems: 3 },
     { kind: 'distinct', target: 4, days: 4, requires: { crosswords: true }, events: { crossword_done: (d, info) => d.onTime && info.day } }),
+  weekly('w-birds-bien-60', 'birds-cuentas', '✖️', `Acierta 60 multiplicaciones en ${BIRDS_NAME}`, { coins: 200, xp: 100, gems: 2 }, birds('count', 60, (d) => d.bien)),
+  weekly('w-birds-niveles-8', 'birds-niveles', '🚩', `Supera 8 niveles en ${BIRDS_NAME}`, { coins: 200, xp: 100, gems: 2 }, birds('count', 8, nivel)),
+  weekly('w-birds-jefes-2', 'birds-jefes', '💪', `Vence 2 veces a un jefe en ${BIRDS_NAME}`, { coins: 250, xp: 120, gems: 3 }, birds('count', 2, (d) => Boolean(d.jefe), { boss: true })),
+  weekly('w-birds-redondos-5', 'birds-redondos', '🌟', `Supera 5 niveles con 3 estrellas en ${BIRDS_NAME}`, { coins: 250, xp: 120, gems: 3 }, birds('count', 5, (d) => nivel(d) && d.estrellas === 3)),
+  weekly('w-birds-objetos-3', 'birds-objetos', '🗝️', `Encuentra 3 objetos escondidos en ${BIRDS_NAME}`, { coins: 200, xp: 100, gems: 2 }, birds('count', 3, (d) => d.objetos, { hidden: 3 })),
 ];
 
 export const MISSIONS = Object.freeze([...DAILY, ...WEEKLY].map((mission) => Object.freeze(mission)));
@@ -109,12 +150,24 @@ export const missionsOf = (period) => MISSIONS.filter((mission) => mission.perio
 export const MISSION_EVENTS = Object.freeze([...new Set(MISSIONS.flatMap((mission) => Object.keys(mission.events)))]);
 
 export const isCrossword = (mission) => Boolean(mission?.requires?.crosswords);
+/** Los juegos con parte propia en el reparto: su nombre es el del interruptor, el de `requires` y el de la parte en el perfil. `seed`: la de su sorteo. */
+const GAMES = [{ game: 'crosswords', seed: 'crucigramas' }, { game: 'birds', seed: 'birds' }];
+/** De qué juego con parte propia es, o null si es de las de siempre. */
+export const gameOf = (mission) => GAMES.find(({ game }) => mission?.requires?.[game])?.game ?? null;
 
-/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong, modesOff?, crosswords? }? */
+/**
+ * ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong, modesOff?, crosswords?, birds?, birdsCan? }?
+ * birdsCan: { tabla: la que le toca hoy, birds: cuántos pájaros tiene, boss: si ha llegado a algún jefe, hidden: objetos que le quedan por encontrar }
+ */
 export function isEligible(mission, profile) {
   const req = mission.requires;
   if (!req) return true;
-  if (req.crosswords && (!profile.crosswords || profile.modesOff?.includes('crosswords'))) return false;
+  const game = gameOf(mission), can = profile.birdsCan ?? {};
+  if (game && (!profile[game] || profile.modesOff?.includes(game))) return false;
+  if (req.tabla && can.tabla !== req.tabla) return false;
+  if (req.birdsOf && !(can.birds >= req.birdsOf)) return false;
+  if (req.boss && !can.boss) return false;
+  if (req.hidden && !(can.hidden >= req.hidden)) return false;
   if (req.online && !profile.online) return false;
   if (req.packs && profile.packs < req.packs) return false;
   if (req.wrong && profile.wrong < req.wrong) return false;
@@ -131,7 +184,7 @@ export function isEligible(mission, profile) {
  */
 export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
   const { modes, packs, wrong: needsWrong } = mission.requires ?? {};
-  if (isCrossword(mission) && modesOff.includes('crosswords')) return false;
+  if (modesOff.includes(gameOf(mission))) return false;
   if (modes?.every((mode) => modesOff.includes(mode))) return false;
   if (needsWrong && wrong === 0) return false;
   return !packs || new Set([...seen, ...packIds]).size >= mission.target;
@@ -139,7 +192,7 @@ export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
 
 /**
  * Misión de recambio para una que se ha vuelto imposible: determinista, distinta de las que ya tiene y, si se puede,
- * de otro tema. null si no hay ninguna. De crucigramas, nunca más de las que le tocan (profile.crosswords).
+ * de otro tema. null si no hay ninguna. De cada juego, nunca más de las que le tocan (profile.crosswords, profile.birds).
  * @param {'daily'|'weekly'} period
  * @param {string} seed
  * @param {object} profile
@@ -147,16 +200,16 @@ export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
  */
 export function pickReplacement(period, seed, profile, { takenIds, canUse }) {
   const groups = new Set(takenIds.map((id) => MISSIONS_BY_ID.get(id)?.group));
-  const crosswordsFull = takenIds.filter((id) => isCrossword(MISSIONS_BY_ID.get(id))).length >= (profile.crosswords ?? 0);
+  const full = new Set(GAMES.filter(({ game }) => takenIds.filter((id) => gameOf(MISSIONS_BY_ID.get(id)) === game).length >= (profile[game] ?? 0)).map(({ game }) => game));
   const candidates = createRng(seed).shuffle(missionsOf(period).filter((mission) => !takenIds.includes(mission.id)
-    && !(isCrossword(mission) && crosswordsFull) && isEligible(mission, profile) && canUse(mission)));
+    && !full.has(gameOf(mission)) && isEligible(mission, profile) && canUse(mission)));
   return candidates.find((mission) => !groups.has(mission.group)) ?? candidates[0] ?? null;
 }
 
 /**
  * Reparto determinista: misma semilla (usuario + día o semana) → mismas misiones.
  * Se procura que las elegidas sean de grupos distintos para que el día sea variado.
- * `profile.crosswords` (0 a 3): cuántas son de crucigramas. Se eligen aparte: el resto sale igual que si no existieran.
+ * `profile.crosswords` y `profile.birds` (0 a 3, y 3 entre las dos como mucho): cuántas son de ese juego. Se eligen aparte: el resto sale igual que si no existieran.
  * @param {'daily'|'weekly'} period
  * @param {string} seed
  * @param {{ online: boolean, packs: number, wrong: number, crosswords?: number }} profile
@@ -164,12 +217,17 @@ export function pickReplacement(period, seed, profile, { takenIds, canUse }) {
  * @returns {object[]} definiciones elegidas, en orden de hueco (slot)
  */
 export function pickMissions(period, seed, profile, count = MISSIONS_PER_PERIOD) {
-  const usual = pickFrom(missionsOf(period).filter((mission) => !isCrossword(mission) && isEligible(mission, profile)), createRng(seed), count);
-  if (!profile.crosswords) return usual;
-  const rng = createRng(`${seed}:crucigramas`);
-  const own = pickFrom(missionsOf(period).filter((mission) => isCrossword(mission) && isEligible(mission, profile)), rng, Math.min(count, profile.crosswords));
-  const slots = rng.sample(usual.map((_, slot) => slot), own.length); // en qué huecos van
-  return usual.map((mission, slot) => (slots.includes(slot) ? own[slots.indexOf(slot)] : mission));
+  const out = pickFrom(missionsOf(period).filter((mission) => !gameOf(mission) && isEligible(mission, profile)), createRng(seed), count);
+  let free = out.map((_, slot) => slot);                // los huecos que siguen siendo de las de siempre
+  for (const { game, seed: own } of GAMES) {
+    if (!profile[game]) continue;
+    const rng = createRng(`${seed}:${own}`);
+    const picked = pickFrom(missionsOf(period).filter((mission) => gameOf(mission) === game && isEligible(mission, profile)), rng, Math.min(free.length, profile[game]));
+    const slots = rng.sample(free, picked.length);
+    picked.forEach((mission, i) => { out[slots[i]] = mission; });
+    free = free.filter((slot) => !slots.includes(slot));
+  }
+  return out;
 }
 
 function pickFrom(missions, rng, count) {
@@ -192,11 +250,16 @@ function pickFrom(missions, rng, count) {
 /**
  * Aplica el valor devuelto por un manejador al progreso de una misión.
  * @param {object} mission definición
- * @param {{ progress: number, seen: string[] }} state
+ * @param {{ progress: number, seen: string[], run?: number }} state  run: los que lleva seguidos ahora ('streak')
  * @param {any} value
- * @returns {{ progress: number, seen: string[] }|null} estado nuevo, o null si no cambia
+ * @returns {{ progress: number, seen: string[], run?: number }|null} estado nuevo, o null si no cambia
  */
 export function applyProgress(mission, state, value) {
+  if (mission.kind === 'streak') {
+    if (typeof value !== 'boolean') return null;
+    const run = value ? (state.run ?? 0) + 1 : 0;
+    return { progress: Math.max(state.progress, run), seen: state.seen, run };
+  }
   if (!value) return null;
   if (mission.kind === 'distinct') {
     const keys = (Array.isArray(value) ? value : [value]).filter((key) => typeof key === 'string' && key && !state.seen.includes(key));

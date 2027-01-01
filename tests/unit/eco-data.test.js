@@ -168,7 +168,7 @@ test('misiones: al menos 14 diarias y 8 semanales, bien formadas', () => {
   assert.equal(MISSIONS_BY_ID.size, MISSIONS.length, 'ids repetidos');
   for (const mission of MISSIONS) {
     assert.match(mission.id, mission.period === 'daily' ? /^d-[a-z0-9-]+$/ : /^w-[a-z0-9-]+$/);
-    assert.ok(['count', 'max', 'distinct'].includes(mission.kind), mission.id);
+    assert.ok(['count', 'max', 'distinct', 'streak'].includes(mission.kind), mission.id);
     assert.ok(Number.isInteger(mission.target) && mission.target >= 1, mission.id);
     assert.ok(mission.name.length > 5 && mission.name.length <= 60, mission.id);
     assert.ok(mission.icon && mission.group, mission.id);
@@ -251,6 +251,10 @@ test('misiones: applyProgress suma, guarda el máximo o cuenta distintos', () =>
   assert.equal(applyProgress({ kind: 'distinct' }, distinct, 'alfa'), null);
   assert.deepEqual(applyProgress({ kind: 'distinct' }, distinct, ['alfa', 'gamma', 'gamma']), { progress: 3, seen: ['alfa', 'beta', 'gamma'] });
   assert.equal(applyProgress({ kind: 'distinct' }, distinct, null), null);
+  // los seguidos: el mejor no baja, y un fallo vuelve a empezar la cuenta
+  let run = { progress: 0, seen: [] };
+  for (const value of [true, true, true, false, null, true]) run = applyProgress({ kind: 'streak' }, run, value) ?? run;
+  assert.deepEqual(run, { progress: 3, seen: [], run: 1 });
 });
 
 test('misiones: los paquetes propios no cuentan como planetas distintos', () => {

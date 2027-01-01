@@ -2,6 +2,8 @@
 // monedas, ni curso, ni fechas exactas de actividad). Días que ha venido, estadísticas, número de amigos, mes de
 // alta y conexión, solo entre amigos.
 import { leagueFor } from '../../shared/constants.js';
+import { mundoAbierto } from '../../shared/birds/progreso.js';
+import { MUNDOS } from '../../shared/birds/niveles.js';
 import { errors } from '../lib/errors.js';
 import { monthOf, gameDay } from '../lib/dates.js';
 
@@ -11,6 +13,13 @@ export const FEATURED_ACHIEVEMENTS = 6;
  * @param {{ now: () => number, services: any }} ctx
  */
 export default function createProfileService(ctx) {
+  /** Lo suyo en Multiplica Birds: el último mundo que tiene abierto, sus estrellas, sus niveles y sus adornos. null si aún no ha superado ninguno. */
+  function birdsOf(userId) {
+    const b = ctx.services.birds?.hechos(userId);
+    if (!b?.niveles) return null;
+    return { mundo: MUNDOS.findLast((m) => mundoAbierto(m.id, b.porNivel)).id, estrellas: b.estrellas, niveles: b.niveles, adornos: b.adornos };
+  }
+
   /**
    * Perfil público por apodo, visto por `viewer`.
    * @param {object} viewer User interno de quien mira
@@ -44,6 +53,7 @@ export default function createProfileService(ctx) {
       tournamentCups: tournamentRecords?.publicCups(user.id) ?? [],
       crosswords: close ? crosswords?.records(user.id) ?? null : null,
       classics: close ? classics?.records(user.id) ?? null : null,
+      birds: close ? birdsOf(user.id) : null,
       stats: close ? stats?.summary(user.id) ?? null : null,
       relation,
       friends: close ? friends?.countFriends(user.id) ?? 0 : null,

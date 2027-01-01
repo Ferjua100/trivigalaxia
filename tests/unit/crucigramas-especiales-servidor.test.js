@@ -20,7 +20,7 @@ test('logros: los de gigantes y coronas caben en lo que hay, y ninguno de los de
   assert.deepEqual([1, 4].map(ACHIEVEMENTS_BY_ID.get('cruci-gigantes').desc), ['Termina 1 crucigrama gigante.', 'Termina 4 crucigramas gigantes.']);
   const read = [];
   const m = new Proxy({}, { get: (_, key) => (key === 'counter' ? (name) => { read.push(name); return 0; } : { xp: 0, best: 0 }) });
-  for (const def of ACHIEVEMENTS.filter(({ id }) => !['cruci-gigantes', 'cruci-coronas', 'cruci-veinte-gigantes', 'cruci-todas-coronas'].includes(id))) def.metric(m);
+  for (const def of ACHIEVEMENTS.filter(({ id }) => !['cruci-gigantes', 'cruci-coronas', 'cruci-veinte-gigantes', 'cruci-todas-coronas'].includes(id) && !id.startsWith('birds-'))) def.metric(m);
   assert.deepEqual(read.filter((name) => /giants|crown/.test(name)), []);
 });
 

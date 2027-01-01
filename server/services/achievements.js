@@ -8,6 +8,7 @@
 //   unlocked_at  cuándo se consiguió el primer nivel (lo lee progression para los desbloqueos)
 import { ADVENTURE, levelFromXp } from '../../shared/constants.js';
 import { CATALOG } from '../../shared/catalog.js';
+import { TABLAS, avancePremio } from '../../shared/birds/premios.js';
 import { toIso } from '../lib/dates.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS_BY_ID, FAST_ANSWER_MS, tierName } from '../data/achievements.js';
 import { GAME_EVENTS } from './events.js';
@@ -18,6 +19,10 @@ const HARD_DIFFICULTY = 3; // «difícil» o más (Experto también cuenta)
 const LADDER_CLEAN_STEPS = 10; // logro «Por mis propios medios»: peldaños de la Escalera estelar sin gastar comodines
 
 const SKILL_RIGHT = 5; // logro «De todo un poco»: aciertos para que un tipo de operación cuente
+
+const BIRDS_ITEMS = Object.entries(CATALOG).flatMap(([kind, entries]) => entries.filter((item) => item.obtain.type === 'birds').map(({ id, obtain }) => ({ kind, id, camino: obtain.camino })));
+/** Quien no ha jugado a Multiplica Birds (la forma es la de services/birds.js → hechos). */
+const SIN_BIRDS = Object.freeze({ niveles: 0, estrellas: 0, mundos: [], jefes: [], perfectos: 0, medallas: 0, retos: {}, legendarios: [], guaridas: [], adornos: 0, pajaros: [], dichos: {}, porNivel: {} });
 
 /** Entrada de `rewards.achievements` al conseguir el nivel `tier` de un logro. */
 function unlockedView(def, tier) {
@@ -48,8 +53,12 @@ export default function createAchievementsService(ctx) {
     friendCount: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'accepted' AND (user_a = ? OR user_b = ?)"),
   };
 
+  /** ¿Están encendidos los juegos con los que se consigue? */
+  const isOpen = ({ modes = [], orModes }) => { const on = (mode) => ctx.services.control.isModeOn(mode); return modes.every(on) || Boolean(orModes?.every(on)); };
   /** Los de Clásicos se guardan, pero no se enseñan mientras no se puedan conseguir: con todos apagados o, los de un solo juego, con el suyo (docs/CLASICOS.md §2.4). Con `keep`, los ya ganados (`row`) sí (docs/DIBUJA.md §12). */
-  const isHidden = ({ modes = [], keep = false }, row = null) => !(keep && row !== null && row.unlockedAt !== null) && !modes.every((mode) => ctx.services.control.isModeOn(mode));
+  const isHidden = (def, row = null) => !(def.keep && row !== null && row.unlockedAt !== null) && !isOpen(def);
+  /** Una sorpresa que aún no toca enseñar. */
+  const isSecret = (def, row, metrics) => Boolean(def.secret) && !row && def.secret(metrics);
   /** Las filas de los que se pueden enseñar. */
   const shownRows = (userId) => sql.rows.all(userId).filter((row) => ACHIEVEMENTS_BY_ID.has(row.id) && !isHidden(ACHIEVEMENTS_BY_ID.get(row.id), row));
 
@@ -96,6 +105,7 @@ export default function createAchievementsService(ctx) {
       get calcFacts() { return lazy('calcFacts', () => sql.calcFacts.get(userId).n); },
       get dailies() { return lazy('dailies', () => sql.dailies.get(userId).n); },
       get calcSkills() { return lazy('calcSkills', () => sql.calcSkills.get(userId).n); },
+      get birds() { return lazy('birds', () => ctx.services.birds?.hechos(userId) ?? SIN_BIRDS); },
       get friends() { return lazy('friends', () => sql.friendCount.get(userId, userId).n); },
     };
   }
@@ -167,13 +177,37 @@ export default function createAchievementsService(ctx) {
     },
     chest_opened: (userId) => activity.incrCounter(userId, 'ach:chests'),
     purchase: (userId) => activity.incrCounter(userId, 'ach:purchases'),
+    // Multiplica Birds: lo que piden algunos títulos y no guarda nadie más. Los entrenamientos también enseñan las tablas.
+    birds_run(userId, { jefe, bien, tablas }) {
+      if (jefe) activity.incrCounter(userId, 'birds:jefes');
+      if (bien > 0) activity.incrCounter(userId, 'birds:bien', bien);
+      for (const t of TABLAS) if (tablas?.[t] > 0) activity.incrCounter(userId, `birds:tabla:${t}`, tablas[t]);
+    },
   };
+
+  /** Cuánto lleva del camino de un avatar, marco o título de Multiplica Birds. @returns {(obtain: object) => { current: number, target: number }} */
+  function birdsAwards(userId) {
+    const metrics = metricsFor(userId), n = (key) => metrics.counter(`birds:${key}`);
+    const cuentas = { jefes: n('jefes'), bien: n('bien'), tablas: Object.fromEntries(TABLAS.map((t) => [t, n(`tabla:${t}`)])) };
+    return ({ camino }) => { const { llevo, de } = avancePremio(camino, metrics.birds, cuentas); return { current: llevo, target: de }; };
+  }
+  /** Da los avatares, marcos y títulos de Multiplica Birds cuyo camino ya está hecho. Repetirlo no da nada. */
+  function giveBirdsAwards(userId) {
+    const { inventory, rewards } = ctx.services;
+    const pending = BIRDS_ITEMS.filter(({ kind, id }) => !inventory.ownsItem(userId, kind, id));
+    if (!pending.length) return emptyRewards();
+    const progress = birdsAwards(userId);
+    const items = pending.filter((item) => { const { current, target } = progress(item); return current >= target; }).map(({ kind, id }) => ({ kind, id }));
+    return items.length ? rewards.grant(userId, { items }, { reason: 'birds' }) : emptyRewards();
+  }
+  const BIRDS_EVENTS = ['birds_run', 'birds_progress'];
 
   for (const type of GAME_EVENTS) {
     if (!byTrigger.has(type)) continue;
     events.on(type, (userId, data) => {
       counterUpdates[type]?.(userId, data ?? {});
-      return evaluate(userId, byTrigger.get(type));
+      const given = BIRDS_EVENTS.includes(type) ? giveBirdsAwards(userId) : null;      // antes de medir: cuentan para «Con mucho estilo»
+      return mergeRewards(given, evaluate(userId, byTrigger.get(type)));
     }, { name: `achievements:${type}` });
   }
 
@@ -218,10 +252,11 @@ export default function createAchievementsService(ctx) {
    */
   function list(userId) {
     return ctx.tx(() => {
+      if (ctx.services.birds?.hechos(userId).niveles > 0) giveBirdsAwards(userId);
       evaluate(userId, ACHIEVEMENTS);
       const state = new Map(sql.rows.all(userId).map((row) => [row.id, row]));
       const metrics = metricsFor(userId);
-      const achievements = ACHIEVEMENTS.filter((def) => !isHidden(def, state.get(def.id))).map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
+      const achievements = ACHIEVEMENTS.filter((def) => !isHidden(def, state.get(def.id)) && !isSecret(def, state.get(def.id), metrics)).map((def) => view(def, state.get(def.id), valueOf(def, metrics)));
       return {
         achievements,
         categories: ACHIEVEMENT_CATEGORIES.filter(({ id }) => achievements.some((a) => a.category === id)),
@@ -260,8 +295,8 @@ export default function createAchievementsService(ctx) {
 
   /** { unlocked, total } para perfiles y resúmenes. */
   function summary(userId) {
-    const rows = new Map(shownRows(userId).map((row) => [row.id, row]));
-    return { unlocked: [...rows.values()].filter((row) => row.unlockedAt !== null).length, total: ACHIEVEMENTS.filter((def) => !isHidden(def, rows.get(def.id))).length };
+    const rows = new Map(shownRows(userId).map((row) => [row.id, row])), metrics = metricsFor(userId);
+    return { unlocked: [...rows.values()].filter((row) => row.unlockedAt !== null).length, total: ACHIEVEMENTS.filter((def) => !isHidden(def, rows.get(def.id)) && !isSecret(def, rows.get(def.id), metrics)).length };
   }
 
   /** Los logros conseguidos, con su nivel (se enseñen o no): [{ id, tier }]. */
@@ -274,5 +309,5 @@ export default function createAchievementsService(ctx) {
 
   ctx.registry.addMeNotice('achievements', (user) => countNew(user.id));
 
-  return { list, track, markSeen, countNew, featured, summary, tiersOf, measure, evaluateAll: (userId) => evaluate(userId, ACHIEVEMENTS) };
+  return { list, birdsAwards, track, markSeen, countNew, featured, summary, tiersOf, measure, evaluateAll: (userId) => evaluate(userId, ACHIEVEMENTS) };
 }

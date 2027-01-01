@@ -21,6 +21,9 @@ export const pl = (n, one, many) => (Math.abs(n) === 1 ? one : many);
 export const KIND_NAMES = { avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título' };
 
 const MISSION_ICONS = [
+  // Multiplica Birds (antes que los de siempre, que comparten alguna palabra)
+  ['birds-bien', 'check'], ['birds-seguidas', 'fuego'], ['birds-tabla', 'cerebro'], ['birds-enemigos', 'escudo'], ['birds-niveles', 'bandera'], ['birds-redondo', 'estrella'], ['birds-pajaros', 'jugar'],
+  ['birds-jefes', 'trofeo'], ['birds-objetos', 'buscar'],
   ['aciertos', 'check'], ['partidas', 'jugar'], ['puntos', 'estrella'], ['combo', 'fuego'], ['rapidas', 'rayo'],
   ['perfecta', 'corona'], ['planetas', 'planeta'], ['reto', 'calendario'], ['campana', 'bandera'], ['estrellas', 'estrella'],
   ['supervivencia', 'corazon'], ['contrarreloj', 'cronometro'], ['escalera', 'flecha-arriba'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],

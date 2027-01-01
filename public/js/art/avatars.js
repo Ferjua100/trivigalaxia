@@ -6,6 +6,7 @@
 import { AVATARS, FRAMES } from '/shared/catalog.js';
 import { GIANT_FRAMES, GIANT_FRAME_STYLES } from './marcos-gigantes.js';
 import { TOURNAMENT_FRAMES, TOURNAMENT_FRAME_STYLES } from './marcos-torneo.js';
+import { BIRDS_FRAME_STYLES, birdBody, birdsFrame } from './birds.js';
 import { el, g, P, C, E, R, f, stroke, root, defs, use, tint, shade, ink, mix, lum, hsl, fromHsl, withL, starD, spark, sparkD, polar, eye, resolve } from './core.js';
 
 const SKIN = '#FFD2A8';
@@ -73,6 +74,8 @@ function blobD(pts) {
 // Cada una devuelve { back, body, face, a } con anclas `a` para los accesorios:
 //   top: y de la coronilla · ey/ex/er: ojos · neck: y del cuello · hr/hy: radio/centro del casco · w: semiancho de la cabeza a la altura de los ojos
 const SPECIES = {
+  /** Los de Multiplica Birds: su dibujo del juego, sin accesorios. */
+  birds: (_k, { art }) => ({ body: birdBody(art), a: {} }),
   alien(k) {
     return {
       body: [
@@ -1139,6 +1142,7 @@ function frameNodes(fr, d, anim) {
       ];
     }
     default:
+      if (BIRDS_FRAME_STYLES.includes(fr.style)) return birdsFrame(fr.style).nodes;
       // Los de los crucigramas gigantes y los del modo torneo van en sus archivos; un estilo que no se conozca sale como un anillo.
       if (LAZY_FRAMES.includes(fr.style)) return lazyFrame(fr.style, { cs, d, anim, tw }, () => ring(49.5, 7));
       return (GIANT_FRAMES[fr.style] ?? TOURNAMENT_FRAMES[fr.style])?.({ cs, d, anim, tw }) ?? ring(49.5, 7);
@@ -1181,12 +1185,13 @@ export function avatarEl(idOrDef, { size = 96, frame = null, animated = false, t
   const d = defs();
   const s = root(fr ? VB_FRAME : '0 0 100 100', { size, title, cls: 'tga-avatar' });
   const k = ctx(def, d, animated);
-  const sp = (SPECIES[def.species] ?? SPECIES.alien)(k);
+  const sp = (SPECIES[def.species] ?? SPECIES.alien)(k, def);
   const ex = (EXTRAS[def.extra] ?? EXTRAS.ninguno)(k, sp.a, def) ?? {};
   const clip = k.clip = d.clip(C(50, 50, 47.2));
   const bg = backdrop(def, k, animated);
   s.appendChild(d.el);
-  s.appendChild(g(null, [
+  const hueco = fr && birdsFrame(fr.style)?.avatar;       // los de Multiplica Birds tienen el hueco más pequeño
+  s.appendChild(g(hueco ? { transform: hueco } : null, [
     bg.nodes,
     g({ 'clip-path': clip }, [
       ex.fx,
@@ -1194,8 +1199,8 @@ export function avatarEl(idOrDef, { size = 96, frame = null, animated = false, t
     ]),
     C(50, 50, 47.6, null, { stroke: bg.rim, 'stroke-width': 2.2, opacity: fr ? 0 : 1 }),
     fr ? null : P('M12.5 33A41 41 0 0 1 33 12.5', null, stroke('#FFFFFF', 1.6, { opacity: 0.35 })),
-    fr ? frameNodes(fr, d, animated) : null,
   ]));
+  if (fr) s.appendChild(g(null, frameNodes(fr, d, animated)));
   return s;
 }
 
@@ -1205,4 +1210,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', 'cards', 'abacus', 'pencil', ...GIANT_FRAME_STYLES, ...LAZY_FRAMES, ...TOURNAMENT_FRAME_STYLES];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy', 'cards', 'abacus', 'pencil', ...GIANT_FRAME_STYLES, ...LAZY_FRAMES, ...TOURNAMENT_FRAME_STYLES, ...BIRDS_FRAME_STYLES];

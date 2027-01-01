@@ -40,6 +40,9 @@ const POR_LOGRO = {
   'cruci-sin-ayuda': 'corona', 'cruci-diario': 'calendario', 'cruci-online': 'online', 'cruci-duo': 'amigos', 'cruci-enviar': 'compartir',
   'cruci-gigantes': 'escudo', 'cruci-coronas': 'corona',
   'cruci-album': 'aventura', 'cruci-veinte-gigantes': 'escudo', 'cruci-todas-coronas': 'corona',
+  // Multiplica Birds
+  'birds-niveles': 'bandera', 'birds-estrellas': 'estrella', 'birds-mundos': 'planeta', 'birds-jefes': 'escudo', 'birds-perfectos': 'check', 'birds-bestiario': 'buscar',
+  'birds-explorador': 'mapa', 'birds-desafios': 'trofeo', 'birds-adornos': 'mochila', 'birds-multiverso': 'corona',
   // clásicos
   'clasicos-primera': 'juegos', 'clasicos-partidas': 'recargar', 'clasicos-ganar': 'trofeo', 'clasicos-avisar': 'altavoz-voz', 'clasicos-pillar': 'ojo',
   'clasicos-farol': 'buscar', 'clasicos-comodin': 'estrella', 'clasicos-mesa-llena': 'sala', 'clasicos-calculo': 'cerebro', 'clasicos-seguidas': 'rayo',
@@ -54,7 +57,7 @@ const POR_LOGRO = {
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'calendario', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona', dibuja: 'editar',
+  coleccion: 'mochila', constancia: 'calendario', social: 'amigos', crucigramas: 'crucigrama', birds: 'estrella', calculo: 'cerebro', clasicos: 'juegos', ajedrez: 'corona', dibuja: 'editar',
 };
 
 /** Nombre del icono del arte para un logro. */

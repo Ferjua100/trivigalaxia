@@ -7,8 +7,9 @@ Cuándo sale `#/juegos`, cuándo no y qué hace un juego apagado no cambia: docs
 ## 1. Qué enseña
 
 - **Los mundos**: `availableGames()` (`public/js/core/games.js`). Apagado por el profe o sin contenido, no sale. Con uno solo no hay mapa: se entra en él.
-- **«Seguir jugando»**, arriba y en grande: lo que quedó a medias; si no, el último juego; y quien aún no ha entrado en ninguno, «Empieza por aquí»: el
-  del profe o TriviGalaxia.
+- **«Seguir jugando»**, arriba y en grande: la mesa o el torneo en marcha con otra gente; si no, **el último juego**, por donde lo dejó («Crucigramas · 3 de 8
+  palabras»). De Clásicos, el suyo: Ajedrez, La Última Carta o Dibuja y adivina. Lo que esté a medias en otro juego no lo tapa: se ve al entrar en ese
+  juego. Sin último (o apagado), lo que esté a medias; y quien no tenga nada, «Empieza por aquí»: el del profe o TriviGalaxia.
 - **«Hoy»**, siempre a la vista en el portátil (en el móvil, detrás de un botón): «Hoy jugamos a esto», premio del día, deberes,
   crucigramas de amigos, cofres, misiones, el crucigrama de hoy y el reto diario, por ese orden. Lo que no cabe de alto se quita por abajo.
 - **Lo que es de todos los juegos**, abajo y con su texto: Perfil (nivel y logros por ver), Mi colección, Tienda (monedas y cofres por abrir) y Amigos
@@ -32,18 +33,19 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 | Mesa de Clásicos en marcha | `notices.classics.table` |
 | Torneo de ajedrez abierto | `notices.chessTournament` |
 | Crucigrama a medias | `notices.gamesMenu.crossword`, lo mismo que `resume` en `GET /api/crosswords` |
-| Último juego | `notices.gamesMenu.last`; si es `null`, `lastGame()` (el de este ordenador) |
+| Último juego | `notices.gamesMenu.last`, y de Clásicos cuál, `.inside`; si es `null`, `lastGame()` (el de este ordenador) |
 | Favoritos y «Nuevo» | `notices.gamesMenu.favorites` y `.fresh` |
 | «Hoy jugamos a esto» | `notices.gamesMenu.featured` |
 | Premio del día y deberes | `notices.dailyReward`; `HomeworkStrip` (`views/inicio/deberes.js`) |
 
 ```json
-{ "favorites": ["classics"], "last": "crosswords", "fresh": [],
+{ "favorites": ["classics"], "last": "crosswords", "inside": null, "fresh": [],
   "crossword": { "play": "barrio-01", "kind": "map", "message": false, "map": "barrio", "n": 1, "day": null, "rowsDone": 2, "rows": 6 },
   "featured": [{ "groupId": 1, "groupName": "3.º B", "gameId": "classics", "lastDay": "2027-01-11" }] }
 ```
 
-- `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador.
+- `favorites`: en el orden en que los marcó. `last`: el último al que entró, desde cualquier ordenador. `inside`: cuál de los que lleva
+  dentro (`parts` en `MENU_GAMES`): `chess`, `cards` o `draw`; `null` si no se sabe o no lleva ninguno.
 - `fresh`: juegos que llegaron a este servidor después de estrenar el mapa y en los que esta cuenta no ha entrado. A los 60 días (`MENU.freshDays`) se
   quita para todos. TriviGalaxia, Crucigramas y Clásicos nunca son nuevos; Torres, sí. El día de llegada lo apunta el servidor al arrancar: no hay que escribir fechas.
 - `featured`: lo que está en vigor en sus clases, lo último que se puso primero. A quien da clase le vienen sus propias clases.
@@ -51,8 +53,8 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 
 **Reglas comunes** (`shared/games-menu.js`; `available` es `gameAvailable`):
 
-- `keepPlaying(notices, available, lastGame())` → el botón grande, o `null`. `halfDoneOf(…)`, la lista entera. Primero lo que corre prisa: torneo, mesa,
-  partida de TriviGalaxia y crucigrama. `kind` dice adónde lleva:
+- `keepPlaying(notices, available, lastGame())` → el botón grande, o `null`. Primero torneo y mesa; luego el último juego, con lo suyo a medias; y sin
+  último, lo que haya a medias en cualquiera. `halfDoneOf(…)`, la lista entera de lo que está a medias. `kind` dice adónde lleva:
 
 | `kind` | Adónde |
 |---|---|
@@ -60,7 +62,7 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 | `table` | `/clasicos/mesa/:code` |
 | `solo` | `resumeGame(ctx, { from: '/inicio' })`. El texto, `halfDone(mode)`. Si `mode` es de deberes y el recuadro habla de esos mismos (`HomeworkStrip.tells(notices.soloGame)`), no se repite |
 | `crossword` | `/crucigramas/jugar/:play` |
-| `last` | `openPath(gameId, me)` |
+| `last` | `openPath(gameId, me)`; con `inside`, y encendido, el `path` de ese juego |
 
 - Lo empezado se termina aunque el profe apague el juego, menos el crucigrama: espera guardado y no sale hasta que se encienda. El mundo ya no está en el
   mapa, pero el botón grande entra igual, sin viaje.
@@ -69,7 +71,7 @@ Todo llega en `GET /api/me`. Lo que ya se sabía no se repite: solo `gamesMenu` 
 
 ## 3. Datos
 
-- `user_kv` `games:menu` = `{ favs: [id], seen: [id], last }`. Va en la descarga de datos y se borra con la cuenta. Un id que este servidor no conoce se
+- `user_kv` `games:menu` = `{ favs: [id], seen: [id], last, inside }`. Va en la descarga de datos y se borra con la cuenta. Un id que este servidor no conoce se
   guarda y no se enseña.
 - `app_kv` `games:arrived` = `{ [id]: día }`, solo los que llegan después de estrenar el mapa.
 - Migración `680_games_menu`: `class_featured_games (group_id PK → class_groups CASCADE, game_id, last_day, set_at)`. Uno por clase.
@@ -85,7 +87,7 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 | Ruta | Quién | |
 |---|---|---|
 | `PUT /api/games-menu/favorites` `{ gameId, on }` | todos | `{ gamesMenu }`. Dice cómo queda: repetirla no lo deshace |
-| `POST /api/games-menu/visit` `{ gameId }` | todos | `{ gamesMenu }`. Ha entrado: es el último y deja de ser nuevo |
+| `POST /api/games-menu/visit` `{ gameId, inside? }` | todos | `{ gamesMenu }`. Ha entrado: es el último y deja de ser nuevo. Sin `inside` (una pestaña anterior, el menú de Clásicos) o si no existe, sigue el que hubiera de ese juego |
 | `GET /api/games-menu/featured` | profe | `{ classes: [{ groupId, name, color, memberCount, featured: { gameId, lastDay } \| null }] }` |
 | `PUT /api/games-menu/featured/:groupId` `{ gameId, days? }` | profe | `{ classes }`. Sustituye al que hubiera |
 | `DELETE /api/games-menu/featured/:groupId` | profe | `{ classes }`. Repetirla no falla |
@@ -98,8 +100,12 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 ## 5. Lo que tiene que hacer el cliente
 
 - **Al abrir el mapa** se pinta con lo que hay y se pide `GET /api/me`: al volver de una partida, «a medias» ha cambiado.
-- **Al entrar en un juego** (donde hoy se llama a `setGame`): `visit` si no es `last` o está en `fresh`. Sin esperar a la respuesta y sin avisar si falla;
-  la marca se quita ya en la pantalla. `lastGame()` se queda como está, para cuando `last` sea `null`.
+- **Al entrar en un juego** (`enterGame`, `app.js`): `noteVisit(juego, cuál de dentro)` (`core/visits.js`). Se ve ya en la pantalla y se guarda con `visit`, sin esperar,
+  también si aún no han llegado los avisos. Van de una en una, para que la última sea la última. Un `GET /api/me` pedido antes de guardarse no lo pisa
+  (`keepVisit`, en `session.load`) y, si no se pudo guardar, el siguiente lo repite. `lastGame()`, para cuando `last` sea `null`.
+- **Qué es jugar** (`playedAt`): abrir una pantalla del juego. No lo es Mis clases, la pizarra, los planetas del profe, las clasificaciones ni los mandos de un
+  torneo. Al inicio de TriviGalaxia se llega de rebote (volver, entrar, un juego apagado): solo cuenta si se elige en el mapa.
+- **Cuál de Clásicos**: lo dice la dirección (`partOfPath`: `/ajedrez…`, `/clasicos/cartas/…`) y, en una mesa, la propia mesa (`clasicos-sala.js`).
 - **Favorito**: se pinta al momento; si falla, vuelve atrás y lo dice. Lo que ha marcado manda sobre un `GET /api/me` pedido antes, y dos toques seguidos se
   guardan de uno en uno: vale el último.
 - **Profe**: «Hoy jugamos a esto» → juego (los encendidos), clase (si solo hay una, ya elegida) y hasta cuándo: «Solo hoy», «Hasta mañana», «Una semana».
@@ -115,9 +121,9 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
    letras pequeñas (con 14 juegos se ve a unos 110 px), sin `style` ni `<style>` (la CSP los quita) y por debajo de 16 KB. Lo que lleve la clase
    `mj-late`, `mj-mece` o `mj-flota` se mueve al mirar ese mundo.
 2. **Su línea** en `public/js/art/mapa/mundos.js`: `id: { line, edge, fill, lip }`. La frase, de 32 letras como mucho; `fill`, oscuro, porque la letra es blanca.
-3. **El alta**: `MENU_GAMES` (`shared/games-menu.js`) con sus etiquetas (`tags`) y lo que tiene dentro (`inside`), y `GAMES` (`public/js/core/games.js`), en el mismo orden.
+3. **El alta**: `MENU_GAMES` (`shared/games-menu.js`) con sus etiquetas (`tags`) y lo que tiene dentro (`inside`; si son juegos enteros con su dirección, también `parts`), y `GAMES` (`public/js/core/games.js`), en el mismo orden.
 
-El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen solos. `tests/unit/mapa-pantalla.test.js` falla si falta algo.
+«Seguir jugando», el sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen solos. `tests/unit/mapa-pantalla.test.js` falla si falta algo.
 
 ### Cómo se porta
 
@@ -133,7 +139,7 @@ El sitio en el mapa, el tamaño, los filtros, la lupa y el mando del profe salen
   pantalla le deja sitio abajo y no tapa nada.
 - **Letra grande**: hasta 74 rem de ancho, lo de abajo lleva el dibujo encima del nombre. Con letra grande y para dislexia a la vez, los rótulos van sin frase.
 - **Lo de todos los juegos**: al abrir el mapa, el menú de arriba pasa a ser `MAP` (`core/games.js`): Mapa, Colección, Tienda, Amigos y Perfil, y volver lleva al
-  mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. Desde logros, estadísticas o guías se vuelve al perfil. `lastGame()` no cambia por mirar el mapa ni Mis clases. En la Tienda, lo que solo sirve en
+  mapa. Desde un juego, el menú y el volver siguen siendo los de ese juego. Desde logros, estadísticas o guías se vuelve al perfil. El último juego no cambia por mirar el mapa ni Mis clases. En la Tienda, lo que solo sirve en
   TriviGalaxia lo dice.
 - **Mando del profe**: en Mis clases, el botón «Destacar un juego» de cada clase (`views/mis-clases/juego-hoy.js`), también dentro de la clase. Se abre, se toca el
   juego y ya está, «Solo hoy». «Hasta mañana» y «Una semana» se eligen antes de tocar el juego. Para quitarlo, el mismo botón y «Quitar».
@@ -155,6 +161,6 @@ Chromium a 1366×657 con el procesador ×4 más lento, medias de 9 entradas alte
 - **Servidor y contrato**: `shared/games-menu.js`, `server/services/gamesMenu.js`, `server/routes/gamesMenu.js`, `server/db/migrations/680_games_menu.js` y
   `halfDone` en `server/services/crosswords.js`.
 - **Pantalla**: `public/js/views/juegos.js`, con `views/juegos/{mapa,sitios,hoy,buscar,pendiente,dia-nuevo}.js`; `css/views/juegos.css`; `art/mapa/mundos.js` e
-  `img/mapa/`; el registro y el menú del mapa, `core/games.js`; el mando del profe, `views/mis-clases/juego-hoy.js` y `css/views/juego-hoy.css`.
+  `img/mapa/`; el registro y el menú del mapa, `core/games.js`; el último juego, `core/visits.js`; el mando del profe, `views/mis-clases/juego-hoy.js` y `css/views/juego-hoy.css`.
 - **Pruebas**: `tests/unit/mapa-juegos.test.js`, `tests/integration/mapa-juegos.test.js` (con `TG_PUBLICADA`, ida y vuelta a la publicada),
-  `tests/integration/mapa-juegos-nuevo.test.js`, `tests/unit/mapa-pantalla.test.js` y `tests/integration/mapa-pantalla-navegador.test.js` (los 14 juegos, solo ahí).
+  `tests/integration/mapa-seguir-navegador.test.js` («Seguir jugando»), `tests/integration/mapa-juegos-nuevo.test.js`, `tests/unit/mapa-pantalla.test.js` y `tests/integration/mapa-pantalla-navegador.test.js` (los 14 juegos, solo ahí).

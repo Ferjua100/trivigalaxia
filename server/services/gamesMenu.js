@@ -1,11 +1,11 @@
 // El mapa de juegos (docs/MAPA-JUEGOS.md): favoritos, último juego, «Nuevo» y el juego que destaca el profe en una clase.
 // Lo que ya sabían otros (partida a medias, mesa, deberes, premio) no se repite aquí: sale de sus avisos en GET /api/me.
-import { MENU, MENU_GAMES, menuGame } from '../../shared/games-menu.js';
+import { MENU, MENU_GAMES, menuGame, menuPart } from '../../shared/games-menu.js';
 import { errors } from '../lib/errors.js';
 import { addDays, gameDay } from '../lib/dates.js';
 import { v } from '../lib/validate.js';
 
-/** user_kv: { favs: [id], seen: [id], last: id|null }. Los ids que este servidor no conoce se guardan y no se enseñan: un juego puede volver. */
+/** user_kv: { favs: [id], seen: [id], last: id|null, inside: id|null }. `inside`: cuál de los que lleva dentro `last`. Los ids que este servidor no conoce se guardan y no se enseñan: un juego puede volver. */
 const USER_KEY = 'games:menu';
 /** app_kv: { [id]: día en que ese juego llegó a este servidor }. Solo los que no estaban al estrenar el mapa. */
 const ARRIVED_KEY = 'games:arrived';
@@ -49,7 +49,7 @@ export default function createGamesMenuService(ctx) {
 
   function stateOf(userId) {
     const saved = ctx.services.users.getData(userId, USER_KEY) ?? {};
-    return { favs: strings(saved.favs), seen: strings(saved.seen), last: typeof saved.last === 'string' ? saved.last : null };
+    return { favs: strings(saved.favs), seen: strings(saved.seen), last: typeof saved.last === 'string' ? saved.last : null, inside: typeof saved.inside === 'string' ? saved.inside : null };
   }
   const save = (userId, state) => ctx.services.users.setData(userId, USER_KEY, state);
 
@@ -57,10 +57,11 @@ export default function createGamesMenuService(ctx) {
 
   /** `notices.gamesMenu` de GET /api/me, y lo que contestan las escrituras. */
   function view(user) {
-    const { favs, seen, last } = stateOf(user.id), since = addDays(today(), 1 - MENU.freshDays);
+    const { favs, seen, last, inside } = stateOf(user.id), since = addDays(today(), 1 - MENU.freshDays);
     return {
       favorites: favs.filter(menuGame),
       last: menuGame(last)?.id ?? null,
+      inside: menuPart(last, inside)?.id ?? null,
       fresh: MENU_GAMES.filter(({ id }) => arrived[id] >= since && !seen.includes(id)).map(({ id }) => id),
       crossword: ctx.services.crosswords?.halfDone(user.id) ?? null,
       featured: featuredOf(user),
@@ -77,12 +78,12 @@ export default function createGamesMenuService(ctx) {
     return view(user);
   }
 
-  /** Ha entrado en ese juego: es el último, y deja de ser «Nuevo» para esta cuenta en cualquier ordenador. */
+  /** Ha entrado en ese juego: es el último, y deja de ser «Nuevo» para esta cuenta en cualquier ordenador. Sin `inside`, sigue el que hubiera de ese mismo juego. */
   function visit(user, input) {
     const { id } = parseGame(input.gameId);
     ctx.tx(() => {
-      const state = stateOf(user.id), seen = state.seen.includes(id);
-      if (!seen || state.last !== id) save(user.id, { ...state, last: id, seen: seen ? state.seen : [...state.seen, id] });
+      const state = stateOf(user.id), seen = state.seen.includes(id), inside = menuPart(id, input.inside)?.id ?? (state.last === id ? state.inside : null);
+      if (!seen || state.last !== id || state.inside !== inside) save(user.id, { ...state, last: id, inside, seen: seen ? state.seen : [...state.seen, id] });
     });
     return view(user);
   }

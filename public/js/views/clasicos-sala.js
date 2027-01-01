@@ -7,6 +7,7 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, NewVersion, confirmDialog, iconNode, openModal, toast } from '/js/ui/index.js';
 import { createGuide } from '/js/art/index.js';
 import { control, offReason } from '/js/core/control.js';
+import { noteVisit } from '/js/core/visits.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
@@ -102,7 +103,7 @@ export default async function view(ctx) {
     if (leaving) return;
     if (!room) { seatLost(); return; }
     if (room.code !== code) { if (!acquiring || KIND[room.phase] === 'table') go('/clasicos/mesa/:code', { params: { code: room.code }, replace: true }); return; }      // un sitio que se quedó en otra sala, sin jugar: se suelta al entrar en esta
-    lost = null; if (GAMES[room.game]) game = room.game;
+    lost = null; if (GAMES[room.game]) { game = room.game; noteVisit(CLASSICS_MODE, game); }      // la dirección de la mesa no dice de cuál es
     skew = room.now - Date.now();
     const next = KIND[room.phase];
     ctx.setTitle(next === 'lobby' ? (room.draw?.batch ? 'Tu mesa' : `Sala ${code}`) : next === 'final' ? 'Fin de la partida' : CLASSIC_GAMES[game].name);

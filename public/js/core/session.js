@@ -24,6 +24,7 @@ import { store } from './store.js';
 import { api } from './api.js';
 import { ws } from './ws.js';
 import { settings } from './settings.js';
+import { keepVisit } from './visits.js';
 import { applyTheme } from './theme.js';
 import { setGuide } from '../art/guias/index.js';
 import { loadLines } from '../art/guias/frases/index.js';
@@ -99,6 +100,7 @@ export const session = {
    * queda a true y el router enseña «Sin conexión» con reintento en lugar de mandar a la portada.
    */
   async load(opts = {}) {
+    const askedAt = performance.now();
     try {
       // optional=1: sin sesión el servidor puede contestar 200 { user: null } en vez de 401 (sin error en la consola)
       const res = await api.get('/me', { silent401: true, retries: 1, ...opts, query: { optional: 1 } });
@@ -106,6 +108,7 @@ export const session = {
       const { user, ...meta } = res ?? {};
       // el aviso de día nuevo solo viene una vez (al entrar o en la primera petición del día): si nadie lo ha enseñado, se conserva
       if (user && !meta.newDay && this.me?.id === user.id) meta.newDay = store.get('meta')?.newDay ?? null;
+      if (user) meta.notices = keepVisit(meta.notices, user.id, askedAt);
       store.set('meta', meta);
       // serverTime llega como fecha ISO: primera estimación del reloj del servidor (el WS la afina con ping/pong)
       const srv = typeof meta.serverTime === 'number' ? meta.serverTime : Date.parse(meta.serverTime);

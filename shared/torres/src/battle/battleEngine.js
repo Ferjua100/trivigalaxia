@@ -337,7 +337,7 @@ export function createBattleEngine(opts = {}) {
     transformUnit(u, intoId, hpPct = 'keepRatio') {
       if (!u || !u.alive || u.removed) return null;
       const ratio = Math.max(0, u.hp / Math.max(1, u.maxHp));
-      const n = eng.spawnUnit(intoId, u.side, u.x, u.y, state.seats ? { level: u.level, deploy: false, seat: u.seat } : { level: u.level, deploy: false });
+      const n = eng.spawnUnit(intoId, u.side, u.x, u.y, state.seats ? { level: u.level, deploy: false, seat: u.seat } : { level: u.level, buff: u.buffMult > 1 ? { statMult: u.buffMult } : null, deploy: false });
       if (!n) return null;
       n.hp = Math.max(1, Math.min(n.maxHp, Math.round(n.maxHp * (hpPct === 'keepRatio' ? ratio : (Number(hpPct) || 0.5)))));
       n.targetId = u.targetId; n.shield = Math.max(n.shield || 0, u.shield || 0);

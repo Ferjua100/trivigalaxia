@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // ¿«Fácil» es fácil? Juega cientos de batallas haciendo de niño y cuenta cuántas gana.
 //
-//   node tools/torres/medir.mjs [--quien=torpe,atento] [--nivel=facil,normal,dificil] [--mazo=…] [--campo=…] [--veces=12] [--detalle]
+//   node tools/torres/medir.mjs [--quien=torpe,atento] [--nivel=facil,normal,dificil] [--mazo=…] [--campo=…] [--veces=12] [--acierta=0,50,75,100] [--detalle]
+//   --acierta: de cada 100 operaciones, las que acierta, en lugar de las suyas. Todo lo demás del muñeco sigue igual
 //   Para probar otros ajustes sin tocar rivales.json:  --habilidad=0.2 --energia=0.6
 //
 // No es la máquina jugando por él: es un muñeco que hace lo que hace un niño, con la batalla de verdad y sus mismas órdenes.
@@ -33,11 +34,12 @@ export function configurar({ content, mazos }, { mazo, campo, nivel, semilla }) 
   return buildBattleConfig(content, { modeId: 'classic', arenaId: campo, difficulty: NIVEL_MOTOR[nivel], seed: semilla, aiDeck: mazos[mazo].rival, opponentName: 'La máquina' }, { deck: mazos[mazo].cartas, levels: 1, level: 1, name: 'Tú' });
 }
 
-export function jugar(datos, elegido, quien) {
-  const q = QUIEN[quien], motor = createBattle(configurar(datos, elegido)), st = motor.state, yo = st.players[0], azar = createRng((elegido.semilla ^ 0x5bd1e995) >>> 0);
+/** `acierta`, de 0 a 1: cambia solo cuántas operaciones acierta. */
+export function jugar(datos, elegido, quien, acierta = 1 - QUIEN[quien].falla) {
+  const q = QUIEN[quien], motor = createBattle(configurar(datos, elegido)), st = motor.state, yo = st.players[0], premio = st.rules.mathBonus, azar = createRng((elegido.semilla ^ 0x5bd1e995) >>> 0);
   const entre = ([a, b]) => a + (b - a) * azar.next(), de = (id) => datos.content.cardsById[id];
   let proxima = entre(q.espera) / 2, quiere = null, operacion = -Infinity, bien = 0, mal = 0, pendiente = null;
-  const contestar = () => { const si = azar.next() >= q.falla; if (si) { if (++bien % 3 === 0) motor.enqueue({ tick: st.tick + 1, side: 0, type: 'bonusElixir', payload: { amount: 2 } }); } else mal++; return si; };
+  const contestar = () => { const si = azar.next() < acierta; if (si) { if (++bien % premio.every === 0) motor.enqueue({ tick: st.tick + 1, side: 0, type: 'bonusElixir', payload: { amount: premio.elixir } }); } else mal++; return si; };
   function donde(d) {
     for (let i = 0; i < 40; i++) {
       let x = 1 + 16 * azar.next(), y = d.type === 'spell' || d.anywhere ? 2 + 28 * azar.next() : 17.5 + 13 * azar.next();
@@ -59,7 +61,7 @@ export function jugar(datos, elegido, quien) {
         const d = de(quiere), sitio = yo.elixir >= d.cost ? donde(d) : null;
         if (sitio) {
           const orden = (buff) => ({ cardId: d.id, ...sitio, buff });
-          if (d.mathGate && st.time - operacion >= (st.rules.mathGateCooldown ?? 18)) { operacion = st.time; pendiente = { cuando: st.time + entre(q.contesta) * LENTO, type: 'deploy', hecho: (si) => orden(si ? { statMult: d.mathGate.bonus.statMult } : null) }; }
+          if (d.mathGate && st.time - operacion >= (st.rules.mathGateCooldown ?? 18)) { operacion = st.time; pendiente = { cuando: st.time + entre(q.contesta) * LENTO, type: 'deploy', hecho: (si) => orden(si ? { statMult: premio.statMult } : null) }; }
           else { motor.enqueue({ tick: st.tick + 1, side: 0, type: 'deploy', payload: orden(null) }); proxima = st.time + entre(q.espera); }
           quiere = null;
         } else proxima = st.time + 0.5;
@@ -75,14 +77,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1].split(',') ?? d;
   const ids = (l) => l.map((x) => x.id), datos = preparar(), prueba = { ...(arg('habilidad') ? { skill: Number(arg('habilidad')[0]) } : {}), ...(arg('energia') ? { aiElixirMult: Number(arg('energia')[0]) } : {}) }, veces = Number(arg('veces', ['12'])[0]), detalle = process.argv.includes('--detalle'), pc = (a, b) => `${Math.round((100 * a) / b)} %`;
   if (Object.keys(prueba).length) for (const n of Object.values(NIVEL_MOTOR)) datos.content.rivales[n] = prueba;
-  for (const quien of arg('quien', ['muytorpe', 'torpe', 'atento'])) for (const nivel of arg('nivel', ids(NIVELES))) {
+  for (const quien of arg('quien', ['muytorpe', 'torpe', 'atento'])) for (const nivel of arg('nivel', ids(NIVELES))) for (const acierta of arg('acierta', [100 * (1 - QUIEN[quien].falla)])) {
     let n = 0, g = 0, e = 0, op = 0, bien = 0, seg = 0, ord = 0, kb = 0; const por = {};
     for (const mazo of arg('mazo', ids(MAZOS))) for (const campo of arg('campo', ids(CAMPOS))) for (let i = 0; i < veces; i++) {
-      const r = jugar(datos, { mazo, campo, nivel, semilla: 1000 + i * 7919 + CAMPOS.findIndex((c) => c.id === campo) * 104729 }, quien);
+      const r = jugar(datos, { mazo, campo, nivel, semilla: 1000 + i * 7919 + CAMPOS.findIndex((c) => c.id === campo) * 104729 }, quien, acierta / 100);
       n++; g += r.gana; e += r.empata; op += r.bien + r.mal; bien += r.bien; seg += r.segundos; ord = Math.max(ord, r.ordenes.length); kb = Math.max(kb, JSON.stringify(r.ordenes.map(({ tick, type, payload }) => ({ tick, type, payload }))).length);
       for (const k of [mazo, campo]) { (por[k] ??= [0, 0])[1]++; por[k][0] += r.gana; }
     }
-    console.log(`${quien.padEnd(8)} ${nivel.padEnd(8)} gana ${String(g).padStart(3)} de ${n} (${pc(g, n)}), empata ${e} · ${(op / n).toFixed(1)} operaciones, ${(seg / n).toFixed(0)} s · órdenes, como mucho ${ord} (${(kb / 1024).toFixed(1)} KB)`);
+    console.log(`${quien.padEnd(8)} ${nivel.padEnd(8)} acierta ${String(Math.round(acierta)).padStart(3)} % · gana ${String(g).padStart(3)} de ${n} (${pc(g, n)}), empata ${e} · ${(op / n).toFixed(1)} operaciones, ${(seg / n).toFixed(0)} s · órdenes, como mucho ${ord} (${(kb / 1024).toFixed(1)} KB)`);
     if (detalle) console.log(`        ${Object.entries(por).map(([k, [a, b]]) => `${k} ${pc(a, b)}`).join(' · ')}`);
   }
 }

@@ -41,7 +41,7 @@ export function crearOperacion({ preguntas, sonar }) {
       for (const b of botones) { const v = b.dataset.valor; if (v === String(r.resultado)) b.classList.add('es-buena'); else if (v === String(valor)) b.classList.add('es-mala'); else b.classList.add('es-otra'); }
       el.dataset.fin = r.bien ? 'bien' : 'mal'; sonar(r.bien ? 'correct' : 'wrong');
       const seguir = r.bien ? null : h('button.tp-boton', { type: 'button', onclick: terminar }, 'Seguir');
-      final.replaceChildren(h('p', icono(r.bien ? 'bien' : 'mal'), h('b', r.bien ? (motivo === 'poder' ? '¡Bien! Lanza su poder.' : '¡Bien! Sale con más fuerza.') : `${valor == null ? 'Se acabó el tiempo. ' : ''}Era ${r.resultado}. ${motivo === 'poder' ? 'Esta vez el poder no sale.' : 'Sale sin fuerza extra.'}`)),
+      final.replaceChildren(h('p', icono(r.bien ? 'bien' : 'mal'), h('b', r.bien ? (motivo === 'poder' ? '¡Bien! Lanza su poder.' : '¡Bien! Sale con mucha más fuerza.') : `${valor == null ? 'Se acabó el tiempo. ' : ''}Era ${r.resultado}. ${motivo === 'poder' ? 'Esta vez el poder no sale.' : 'Sale con su fuerza de siempre.'}`)),
         ...(r.bien ? [] : [r.truco ? h('p.tp-op__truco', r.truco) : null, seguir].filter(Boolean)));
       seguir?.focus({ preventScroll: true }); ajusta();
       viendo = r.bien ? VER.bien : VER.mal; fase = 'fin';

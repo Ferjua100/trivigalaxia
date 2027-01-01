@@ -83,6 +83,16 @@ test('al entrar con la contraseña directo a un juego, y al recargar dentro, que
   assert.deepEqual(page.fallos, []);
 });
 
+test('una pestaña que se quedó abierta: si mientras jugó a otro en otro ordenador, al volver a entrar en el de antes vuelve a ser el último', OPTS, async (t) => {
+  const { nora, entra, ultimo } = await monta(t), page = await entra(nora); if (!page) return;
+  await page.locator('[data-focus-key=juego-torres]').click(); await page.lista('#/torres'); await page.vuelve();
+  assert.equal((await nora.client.post('/api/games-menu/visit', { gameId: 'crosswords' })).status, 200);       // en casa
+  await page.waitForTimeout(700);       // un segundo clic en el mismo sitio, antes, no cuenta
+  await page.locator('[data-focus-key=juego-torres]').click(); await page.lista('#/torres'); await page.vuelve();
+  assert.equal(await page.boton(), 'Seguir jugando | Torres de la Galaxia'); assert.equal(ultimo(nora).last, 'torres');
+  assert.deepEqual(page.fallos, []);
+});
+
 test('con la red lenta: un GET /api/me pedido antes no pisa lo nuevo, dos juegos seguidos se apuntan en orden y un corte se arregla solo', OPTS, async (t) => {
   const { nora, entra, ultimo } = await monta(t);
   await nora.client.post('/api/games-menu/visit', { gameId: 'torres' });

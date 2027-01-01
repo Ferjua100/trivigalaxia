@@ -105,17 +105,17 @@ const announcer = h('div.sr-only', { id: 'route-announcer', role: 'status', aria
 document.body.appendChild(announcer);
 
 /** El juego en el que se está y, si es jugar y no solo pasar por ahí, el último de su cuenta (docs/MAPA-JUEGOS.md §5). */
-let from = null;
+let from = null;                       // la pantalla de antes
 function enterGame({ name, path, direction, route: { game } }) {
-  const played = playedAt(path, { from, direction });
+  const played = playedAt(path, { from: from?.name, direction });
   setGame(name === 'juegos' ? MAP.id : game, { played });
-  if (game && played) noteVisit(game, partOfPath(game, path));
+  if (game && played) noteVisit(game, partOfPath(game, path), { entering: from?.route.game !== game });
 }
 
 router.onChange((info) => {
   closeAllModals();
   if (session.authed) enterGame(info);   // antes que el menú, que es el de ese juego
-  from = info.name;
+  from = info;
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);

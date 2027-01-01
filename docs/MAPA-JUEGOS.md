@@ -103,6 +103,7 @@ Con sesión. 120 cambios por minuto y cuenta. Solo valen los juegos de `MENU_GAM
 - **Al entrar en un juego** (`enterGame`, `app.js`): `noteVisit(juego, cuál de dentro)` (`core/visits.js`). Se ve ya en la pantalla y se guarda con `visit`, sin esperar,
   también si aún no han llegado los avisos. Van de una en una, para que la última sea la última. Un `GET /api/me` pedido antes de guardarse no lo pisa
   (`keepVisit`, en `session.load`) y, si no se pudo guardar, el siguiente lo repite. `lastGame()`, para cuando `last` sea `null`.
+  Al venir de otra pantalla se manda aunque aquí ya conste como el último: pudo jugar a otro en otro ordenador con esta pestaña abierta.
 - **Qué es jugar** (`playedAt`): abrir una pantalla del juego. No lo es Mis clases, la pizarra, los planetas del profe, las clasificaciones ni los mandos de un
   torneo. Al inicio de TriviGalaxia se llega de rebote (volver, entrar, un juego apagado): solo cuenta si se elige en el mapa.
 - **Cuál de Clásicos**: lo dice la dirección (`partOfPath`: `/ajedrez…`, `/clasicos/cartas/…`) y, en una mesa, la propia mesa (`clasicos-sala.js`).

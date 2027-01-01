@@ -21,7 +21,7 @@ function paraLaClase(save) {
 function avisaDeMonedas({ bus, ui }) {
   const dicho = {}, di = (que, texto, type) => { const hoy = new Date().toDateString(); if (dicho[que] !== hoy) { dicho[que] = hoy; ui.toast.show(texto, { icon: '💰', type, duration: 5000 }); } }, monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
   bus.on('caja:tope', () => di('tope', 'Hoy ya has ganado todas las monedas de este juego. ¡Mañana, más!', 'info'));
-  bus.on('caja:manana', ({ n }) => di('manana', `Hoy no caben más monedas: ${monedas(n)} de este premio te ${n === 1 ? 'llegará' : 'llegarán'} otro día.`, 'info'));
+  bus.on('caja:manana', ({ n }) => di('manana', `Hoy ya no cabe más: ${monedas(n)} de este premio te ${n === 1 ? 'llegará' : 'llegarán'} otro día.`, 'info'));
   bus.on('caja:debido', ({ n }) => di('debido', `¡Te ${n === 1 ? 'llega' : 'llegan'} ${monedas(n)} que te ${n === 1 ? 'quedaba' : 'quedaban'} por cobrar!`, 'reward'));
 }
 

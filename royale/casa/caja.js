@@ -26,7 +26,7 @@ export function motivo(ctx, source) {
     if (def?.kind === 'weekly') return { clave: `${source}@${weekKey()}` };
     return { clave: source, aparte: true, alAño: !!def?.eventId };
   }
-  if (source.startsWith('touchdown:prizeRound:')) return { clave: source.slice(0, 60) };
+  if (source.startsWith('touchdown:prizeRound:')) return { clave: `${source.slice(0, 60)}@${dayKey()}` };      // con el día, para que se borren solas
   return null;
 }
 

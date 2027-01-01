@@ -3,8 +3,8 @@
  "fuentes": {
   "royale/casa/adelanta.js": "560656871b27ade612bdd81b25dbfe29d49360fcc0561c3da1098a2be740562a",
   "royale/casa/almacen.js": "a8964744dbb741580a89532ac566e3c2f995ae0571c4fd73704502c5b66d5d90",
-  "royale/casa/arranque.js": "a8c1148a7adad0cc4ef3de1dff582cda63d4dfbd2012ebdf34d5142db9ac8fe9",
-  "royale/casa/caja.js": "851797013b58185a6e7d4e15f4444198d375ed9346c22e2ba53c52cb92589f24",
+  "royale/casa/arranque.js": "2f9a86d5514d5df92b5fa0cc002e20e70b755c87cae17a182225343ed6c88de2",
+  "royale/casa/caja.js": "ec65ee7d1650228732b6adfaefd729d0d2bf86a7db5dd49c00a2362ccfda2ae9",
   "royale/casa/contenido.js": "be1752d16134d105b9bf556adff43f8e8b1b63b048464d37eb78a90485c26ccc",
   "royale/casa/entrada.js": "160a90081910a5f7d63475a7d6703ab3c2ed595ee3bc15f73debdd07ce478d0a",
   "royale/casa/hora-y-azar.js": "3021c52dc01784ac100df434915dfdb51138f523697f82bd1a146ebeaf7e8b85",
@@ -347,8 +347,8 @@
   "contenido.json.br": "dc481c49a7e526161d52e35920e8662a970dbb90ba9e82a482061c32d301c6a2",
   "royale.css": "d00e45c54cfe6f4339e60232f07e7af7c11e41916eb605fb138a49800945c658",
   "royale.css.br": "9fdc49c46d5f44c5ec2de321a91e257864d44f11ad3755c5053e360d05605f3e",
-  "royale.js": "1833b0335b6d19bf5b77a7f788a9da54d2408a24450d45289db9308c27647e76",
-  "royale.js.br": "0f0ceecf3b13b2a1960d9ae91eb65d48b84685e06c99667bfa44ad7dd23d93c3",
+  "royale.js": "f0cedd1bdcbeeefbcd0e08c4e9b66b5f0169838247feaa16ef57412321262b4d",
+  "royale.js.br": "90264cc5bef0b2dba9fbba552232e017c6b85f0898b3a12d5c9901af51e9de56",
   "v1/assets/arenas/abismo_eterno_banner.webp": "d52baaaa633ede7757301be4b80f520aaa965c2b508391c9cb17d9776c66630b",
   "v1/assets/arenas/abismo_eterno_diorama.webp": "8a20989d307d767c7e7d2e702c518082bbe22f4aed43d6e13912f1aa4f917960",
   "v1/assets/arenas/abismo_eterno_field.webp": "7e65c7f1dd7243f1910fbb21d3312293937de53f95cfe824c83a315e2b5dc42c",
@@ -1681,6 +1681,6 @@
   "v1/letras/lilita-one-latin.woff2": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704"
  },
  "otros": {
-  "server/royale/motor.js": "0d0224806b92094069ec7b74b2c72aa8d4bd7c5472abf8925081475ad002c710"
+  "server/royale/motor.js": "33aea2aeaea304bb1272e249e5741269f3b9d12d0d0687b3ef7b092cf108bd12"
  }
 }

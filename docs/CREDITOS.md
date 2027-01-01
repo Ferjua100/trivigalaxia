@@ -376,6 +376,7 @@ Lo de `royale/` y `public/royale/`. No lleva nada bajado de colecciones de otros
 | --- | --- | --- |
 | El juego: programa, estilos, cartas, reglas, textos y sonidos | De un juego anterior del dueño de MultiGalaxia. Lo trae `tools/royale/traer.mjs`. Los sonidos no son grabaciones: los hace el navegador al momento | Los del proyecto |
 | Los dibujos de `public/royale/v1/` | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes. Aligeradas con `tools/royale/dibujos.mjs` | Los del proyecto |
+| La moneda (`royale/casa/dibujos/icons/moneda.webp`) | La de MultiGalaxia, pintada desde su propio dibujo | Los del proyecto |
 | La música de `public/royale/v1/` | Del mismo juego, creada para él con una herramienta de inteligencia artificial, según su dueño | Los del proyecto |
 | `public/royale/v1/letras/` | [Lilita One](https://fonts.google.com/specimen/Lilita+One), de Juan Montoreano | [OFL 1.1](https://openfontlicense.org) |
 

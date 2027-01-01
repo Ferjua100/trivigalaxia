@@ -1,6 +1,6 @@
 # Multiplication Royale · contrato
 
-Un juego del dueño de MultiGalaxia, anterior a la web: cartas, torres y tablas de multiplicar. Está **entero y tal cual**: su menú, su tutorial, sus modos, sus 163 cartas, sus 20 campos, sus jefes, sus premios, su música y sus textos. No se rediseña ni se recorta. Lo que cambia es lo que le hace falta para vivir en la web, en `royale/casa/`, y unos parches pequeños y apuntados (§2).
+Un juego del dueño de MultiGalaxia, anterior a la web: cartas, torres y tablas de multiplicar. Está **entero y tal cual**: su menú, su tutorial, sus modos, sus 163 cartas, sus 20 campos, sus jefes, su música y sus textos. No se rediseña ni se recorta. Lo que cambia es lo que le hace falta para vivir en la web, en `royale/casa/`, y unos parches pequeños y apuntados (§2).
 
 Está en el sitio del mapa donde estuvo «Torres de la Galaxia», y conserva su **identificador interno, `torres`**: el interruptor del profe, los favoritos, el último juego, la ruta `#/torres` y el aviso de `GET /api/me`. Así nadie pierde lo que tuviera puesto. Los archivos se llaman `royale`.
 
@@ -30,18 +30,19 @@ npm run royale:juntar                                        # con --comprobar, 
 
 | | Cuántos | Qué son |
 |---|---|---|
-| Parches | 21 archivos | Unas líneas cambiadas, en `tools/royale/parches/<archivo>.diff` |
+| Parches | 65 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
 | Sustituidos | 3 | Su cuenta y su nube, el programa de Firebase y las reglas de su base: los hace `royale/casa/juego/` |
 | Quitados | 3 | La pantalla de cuenta, y las de clases y alumnos del profe: eso lo lleva MultiGalaxia |
 
 Lo que se nota al jugar:
 
 - En el inicio, el botón «Cuenta» es «Mapa», y lleva al mapa de juegos. También se puede volver desde la bienvenida del tutorial y desde Ajustes.
+- En vez de oro y gemas hay un solo contador: las monedas de la cuenta (§6). Cada pantalla es la misma, con una pastilla en lugar de dos. El «+» de arriba lleva al regalo del día.
 - El nombre es el de la cuenta: no se cambia dentro.
 - La Zona del profesor se abre con cuenta de profe, sin PIN. Un alumno ve un candado.
 - Online y Clan dicen «¡Muy pronto!» en su propia pantalla (§7).
 
-No hay parches en batallas, cuentas, premios, tienda, contenido ni estilos: lo mira `tests/unit/royale-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
+El combate, las operaciones, las cartas, los trofeos, las misiones, los logros, el contenido y los estilos no llevan ni una línea cambiada: lo mira `tests/unit/royale-copia.test.js`, que además los quita todos y compara cada archivo con su huella.
 
 **Para cambiar algo del juego**, en este orden:
 
@@ -59,16 +60,16 @@ La página deja en el marco un objeto, `marco.puente`; el juego devuelve otro en
 - **Apagado por el profe**: no se entra y quien está en el menú vuelve al mapa. Un combate empezado se deja acabar, hasta ver sus premios.
 - **El volumen** de la web manda sobre el del juego.
 - **Sin ratón**: teclas 1 a 4 para elegir carta y un clic en el campo para ponerla. Ya lo tenía.
-- **Pruebas**: con `window.__royalePruebas = true` y en `localhost`, el juego deja sus piezas en `__MR`. En cualquier otro caso no salen: lo que se escribiera en el monedero se perdería.
+- **Pruebas**: con `window.__royalePruebas = true` y en `localhost`, el juego deja sus piezas en `__MR`. En cualquier otro caso no salen.
 
 ## 4. La partida y la cuenta
 
 El juego escribe en lo que cree que es `localStorage` (`almacen.js`). Solo sale su partida, y va a la cuenta: en el ordenador del colegio no queda nada, salvo lo que no se haya podido mandar, con el número de la cuenta y solo hasta que llega o se cierra la sesión.
 
-`GET /api/royale/save` → `{ rev, save, clase }` · `PUT /api/royale/save?user=&rev=&writer=&seq=` con el JSON comprimido. Tabla `royale_saves`, una fila por cuenta. Se agrupa y se manda cada 15 s, al acabar un combate y al salir.
+`GET /api/royale/save` → `{ rev, save, clase, cuenta }` · `PUT /api/royale/save?user=&rev=&writer=&seq=` con el JSON comprimido: la partida y lo hecho desde la última vez (§6). Tabla `royale_saves`, una fila por cuenta. Se agrupa y se manda cada 15 s, al acabar un combate y al salir.
 
 - **Dos ordenadores**: el que escribe partiendo de una partida vieja recibe 409, y su pantalla dice «Has seguido en otro ordenador» con un botón para cargar la buena. No se abre solo.
-- **Topes**: 600 KB en claro y 200 KB comprimida. Una partida con todo conseguido y las listas llenas ocupa menos de la mitad (`completa()`, en `tests/royale-kit.js`); al acabar el tutorial, 10 KB.
+- **Topes**: 600 KB en claro y 200 KB comprimida; con las órdenes que viajan con ella, 1,2 MB y 350 KB. Una partida con todo conseguido y las listas llenas ocupa menos de la mitad (`completa()`, en `tests/royale-kit.js`); al acabar el tutorial, 10 KB.
 - `PARTIDA.version` es `CURRENT_SCHEMA` del juego. Una prueba mira que coincidan.
 
 **Lo que pone un profe** en la Zona del profesor (qué operaciones salen, dificultad, cofres sin espera, eventos) se guarda en `royale_clases` y vale para sus clases: a cada alumno le llega al abrir el juego. Con varios profes, lo último que se puso. Al salir de la clase, deja de valer. Las clases, los alumnos y las cuentas se llevan en MultiGalaxia.
@@ -79,7 +80,7 @@ Los dibujos de origen pesan 80,3 MB. Aquí, 38,7: el mismo dibujo al tamaño en 
 
 | | KB, como viaja |
 |---|---|
-| Programa, estilos y contenido | 512 + 77 + 145 |
+| Programa, estilos y contenido | 515 + 77 + 139 |
 | Abrir por primera vez, hasta la bienvenida (todo) | 1.150 |
 | Abrir otra vez | 3: el programa se vuelve a preguntar y lo demás está en el navegador |
 | Mientras se mira el menú: lo de la próxima batalla | 315 |
@@ -96,13 +97,67 @@ Medido con una partida recién salida del tutorial, a 1366×657, yendo de una pa
 - `/royale/v1/` se queda 30 días en el navegador. Si cambia un dibujo, carpeta nueva y `FIJO`.
 - El service worker no guarda nada de `/royale`.
 
-## 6. Las monedas: el hueco
+## 6. Las monedas
 
-**Todavía son las suyas**: el oro y las gemas de dentro viven en la partida y no dan ni quitan nada en MultiGalaxia. Sitios preparados para cuando se junten:
+**Un solo dinero: las monedas de la cuenta.** El oro y las gemas del original no existen. Las gemas de MultiGalaxia no se usan ni se tocan, y nada se compra con dinero de verdad. Por dentro el juego las sigue llamando `gold`.
 
-- `marco.puente.cuenta` (ahora `null`): lo que tenga la cuenta y cómo pedir un cobro o un pago, como en Multiplica Birds (docs/BIRDS.md §6).
-- `limpia`, en `crearPartidaGuardada()`: quita de la partida lo que pase a llevar el servidor.
-- `royale/casa/juego/`: ahí va el monedero que sustituya a `economy/wallet.js`.
+### Cuánto
+
+`tools/royale/monedas.mjs` convierte `royale/content/` al juntar; los archivos del original no se tocan.
+
+| | Original | Aquí |
+|---|---|---|
+| Se gana | 10 de oro · 1 gema | 1 moneda · 1 moneda |
+| Se paga | 10 de oro · 1 gema | 1 moneda · 2 monedas |
+| Lo que daría 0 o 1 (batallas, entrenamiento, retos…) | | A mano, en `A_MANO`: ganar, empatar y perder una batalla, 6, 4 y 2 |
+| Cambiar gemas por oro | En la tienda | No está: no hay nada que cambiar |
+
+Los eventos que dan más oro dan más monedas: con el Festival de Invierno, el regalo de 30 del tutorial es de 38, y la pantalla lo dice.
+
+**Topes**, en `royale/casa/caja.js`:
+
+- **400 al día** por lo que se repite: batallas, cofres, misiones del día.
+- **Lo de una sola vez** (camino de trofeos, niveles, logros, la primera victoria ante un jefe, el tutorial) va aparte. Cada premio se paga una vez en la vida, aunque se empiece de cero; lo de un evento vuelve al año siguiente.
+- Todo entra en las **1.500 diarias** de la web. Lo de una sola vez que no cabe **no se pierde**: queda a deber (`debe`) y llega otro día. El juego avisa de las tres cosas, una vez al día.
+- **Gastar no tiene tope.** Solo hace falta tenerlas.
+- Entre dos batallas pagadas pasan 20 s, y los aciertos que se pagan son los contestados.
+- **Un profe** ni gana ni gasta: lo tiene todo abierto.
+
+### Quién manda: las órdenes
+
+El juego hace cada cosa al momento, como el original, y la apunta como una **orden**. El servidor la repite con **el mismo código**, sobre lo que él tiene guardado, con la misma hora y los mismos dados. Lo que vale es lo del servidor.
+
+| Archivo | Qué hace |
+|---|---|
+| `royale/casa/ordenes.js` | Qué es una orden y qué partes de la partida son del servidor. Vale para los dos lados |
+| `royale/casa/caja.js` | Topes, lo pagado y lo que se debe. Para los dos lados |
+| `royale/casa/hora-y-azar.js` | La hora y los dados del juego. Dentro de una orden, parados y con la semilla `<semilla de la cuenta>:<número>` |
+| `royale/casa/pedidos.js` | En el ordenador: apunta las órdenes, las manda y se ajusta a lo que contesta el servidor |
+| `royale/casa/servidor.js` → `server/royale/motor.js` | El motor sin pantalla. Lo hace `royale:juntar`, y una prueba mira que corresponda |
+| `server/services/royale/ordenes.js` | Repite las órdenes, mueve las monedas de la cuenta y apunta las operaciones, todo en la transacción que guarda la partida |
+| `696_royale_monedas.js` | Tabla `royale_cuentas`: semilla, última orden hecha y lo pagado |
+
+**Son del servidor**: las cartas y sus niveles, los cofres, la tienda, los trofeos, las tropas de torre, los adornos que se tienen y el nivel. Lo demás (mazos, ajustes, estadísticas, cuánto llevan las misiones) lo pone el ordenador.
+
+`PUT /api/royale/save` lleva la partida sola o este sobre:
+
+```json
+{ "save": {}, "ordenes": [{ "n": 8, "nombre": "chests.open", "args": ["c12", {}], "t": 1798794000000, "antes": {}, "sobran": [] }], "mates": [{ "m": 31, "k": "mul:7x8", "d": "56", "ok": true, "ms": 2100 }] }
+```
+
+- `n` y `m`: números seguidos. Uno ya hecho no cuenta otra vez, llegue como llegue: así **no se cobra ni se paga dos veces**. Saltarse uno es un `400`.
+- `antes` y `sobran`: lo que era distinto en la partida justo antes de esa orden.
+- Como mucho 400 órdenes y 300 operaciones por envío. Se hacen 40 de una vez y el ordenador manda el resto después.
+
+Contesta `{ rev, cuenta: { hechas, mates, ahora, estado }, corrige? }`. `estado.saldo` son las monedas que quedan. `corrige` llega solo si al servidor le ha salido otra cosa (por ejemplo, las monedas se habían gastado en otra pestaña), y el juego se queda con eso sin decir nada. `GET /api/royale/save` lleva además `cuenta.semilla` y, si aún no hay partida, `nueva`: la primera, hecha por el servidor.
+
+Los movimientos salen en el historial de la cuenta con el motivo `royale`, y las compras, `shop:royale:…`.
+
+**El Seguimiento del profe**: cada tabla, división, suma, resta o cálculo mental contestado se corrige en el servidor y se apunta donde las de los Clásicos (`classics.noteCalc`). Los problemas con texto y las series se pagan, pero no se apuntan: no son una operación suelta.
+
+**Lo que no evita**: el servidor no ve la batalla. Quien sepa trucar el programa puede decir que ha ganado o que una misión está hecha, igual que puede mirar qué saldrá en su próximo cofre. Lo frenan los 20 s, los 400 al día y que cada premio único se paga una vez. No puede ponerse monedas, cartas, cofres ni trofeos a mano, ni comprar sin tener para pagarlo.
+
+**Para añadir algo que mueva monedas, cartas, cofres o trofeos**: que sea una orden, en `METODOS` o `sueltas()`. Lo que se haga por fuera, el servidor lo deshace en el siguiente guardado. Dentro de una orden no valen `Math.random` ni `performance.now`: solo la hora y los dados de `hora-y-azar.js`.
 
 ## 7. En línea
 
@@ -115,4 +170,7 @@ Online, Clan y el desafío en línea de cada evento están en el menú, como en 
 | `tests/unit/royale-copia` | La copia sin parches es la de origen; están todos los dibujos que se nombran; nada que no deba ser público; la partida más llena cabe |
 | `tests/unit/royale-junto` | El paquete corresponde a sus fuentes y no pasa de peso |
 | `tests/integration/royale-partida` | Guardar, dos ordenadores, topes, lo del profe, descarga y borrado de la cuenta |
+| `tests/unit/royale-monedas` | Los precios y premios convertidos, los topes, lo que se paga una vez, el motor, y que en los textos no queda oro ni gemas que sean dinero |
+| `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el profe, el Seguimiento y las tandas |
+| `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección |
 | `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, dos alumnos en un portátil, el profe |

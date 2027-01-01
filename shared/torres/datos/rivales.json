@@ -1,5 +1,0 @@
-{
- "easy": { "skill": 0, "aiElixirMult": 0.5 },
- "normal": { "skill": 0.35, "aiElixirMult": 0.85 },
- "hard": { "skill": 0.9, "aiElixirMult": 0.95 }
-}

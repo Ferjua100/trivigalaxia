@@ -41,7 +41,7 @@ import { initEmoteNews } from './emote-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 /** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
-const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama', 'torres-batalla', 'birds',
+const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama', 'royale', 'birds',
   'torneo-ajedrez', 'torneo-ajedrez-pizarra', 'torneo-ajedrez-mandos']);      // en la pizarra y en los mandos del torneo de ajedrez no sale nunca nada: los ve toda la clase
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
 
@@ -67,7 +67,7 @@ let pollTimer = 0;
 export const onBusy = (fn) => busyFns.push(fn);
 /** Una lección o un reto (`key`) que empieza o que se deja: mientras, no se interrumpe (views/ajedrez/escuela.js). */
 export function studying(key, on) { if (on) studies.add(key); else studies.delete(key); lookBusy(); }
-/** En una pantalla de IN_GAME sin sala (views/torres-batalla.js): con el resultado puesto (`si`) ya se puede avisar; al empezar otra, no. */
+/** En una pantalla de IN_GAME sin sala (views/royale.js, views/birds.js): con el resultado puesto (`si`) ya se puede avisar; al empezar otra, no. */
 export function resultadoPuesto(name, si) { if (si) over.add(name); else over.delete(name); lookBusy(); if (si) pump(); }
 /** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) `study: false`, sin contar lecciones ni retos: la banda «Tu partida sigue en marcha» sí sale ahí. */
 export function busyPlaying(study = true) {

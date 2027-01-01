@@ -9,10 +9,11 @@ import { iconNode } from '/js/ui/glyphs.js';
 import { sfx } from '/js/audio/sfx.js';
 import { gameById } from '/js/core/games.js';
 import { PAQUETE } from '/shared/birds/contrato.js';
+import { FIJO } from '/shared/royale/contrato.js';
 
 export const CSS_JUEGOS = '/css/views/tienda-juegos.css';
 export const TODO = 'todo';
-const ICONO = { [TODO]: 'juegos', trivia: 'planeta', crosswords: 'crucigrama', classics: 'juegos', torres: 'escudo', birds: () => h('img.tj-pajaro', { src: `${PAQUETE.arte}bird_red.webp`, alt: '' }) };
+const ICONO = { [TODO]: 'juegos', trivia: 'planeta', crosswords: 'crucigrama', classics: 'juegos', torres: () => h('img.tj-pajaro', { src: `${FIJO}assets/icons/logo.webp`, alt: '' }), birds: () => h('img.tj-pajaro', { src: `${PAQUETE.arte}bird_red.webp`, alt: '' }) };
 const nombre = (id) => (id === TODO ? 'Para todo' : gameById(id)?.name ?? '');
 
 export function FilaJuegos({ juegos, value, label, onChange }) {

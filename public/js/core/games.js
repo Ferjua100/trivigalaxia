@@ -14,7 +14,7 @@
 //   noticesReady()       ¿han llegado ya los avisos de GET /api/me? Recién entrado con la contraseña, todavía no
 
 import { TRIVIA_NAME } from '../../../shared/constants.js'; // así vale también en los tests de Node
-import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
+import { ROYALE, ROYALE_NAME } from '../../../shared/royale/contrato.js';
 import { BIRDS, BIRDS_NAME } from '../../../shared/birds/contrato.js';
 import { NAV_ITEMS } from './routes.js';
 import { store } from './store.js';
@@ -42,8 +42,8 @@ export const GAMES = Object.freeze([
     { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
     { id: 'perfil', label: 'Perfil', href: '#/perfil', icon: 'perfil' },
   ]) },
-  // docs/TORRES.md. `proper`: su nombre va tal cual en las frases, sin «los» ni minúsculas
-  { id: TORRES, name: TORRES_NAME, proper: true, home: '/torres', online: '/amigos', mode: TORRES, notice: TORRES, nav: Object.freeze([
+  // docs/ROYALE.md. `proper`: su nombre va tal cual en las frases, sin «los» ni minúsculas
+  { id: ROYALE, name: ROYALE_NAME, proper: true, home: '/torres', online: '/amigos', mode: ROYALE, notice: ROYALE, nav: Object.freeze([
     { id: 'inicio', label: 'Jugar', href: '#/torres', icon: 'jugar' },
     { id: 'online', label: 'Amigos', href: '#/amigos', icon: 'amigos' },
     { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },
@@ -114,7 +114,7 @@ export const backPath = (to) => (to === '/perfil' && fromMap() ? MAP.home : to =
 
 export const noticesReady = () => { const notices = store.get('meta')?.notices; return Boolean(notices) && GAMES.every((game) => !game.notice || game.notice in notices); };
 /** Pantallas en las que se está jugando: lo que está en marcha se termina aunque el profe apague el juego. Decide el servidor. */
-const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra', 'torres-batalla', 'birds']);
+const IN_PLAY = new Set(['cruci-partida', 'cruci-sala', 'clasicos-sala', 'torneo-ajedrez', 'torneo-ajedrez-mandos', 'torneo-ajedrez-pizarra', 'royale', 'birds']);
 export const blockedPath = (opts) => (!opts?.game || IN_PLAY.has(opts.name) || gameAvailable(opts.game) ? null : GAMES[0].home);
 /** Lo que se le dice a quien se queda sin la pantalla que estaba viendo o a la que iba. */
 export const blockedText = (id) => {

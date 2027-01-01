@@ -1,8 +1,17 @@
 // Multiplication Royale en la web · lo primero que se ejecuta, y el enganche con el juego cuando ya está montado (lo llama casa/juego/accountClient.js).
+import { pickDeviceFields } from '../src/persistence/deviceFields.js';
 import { puente, volumen } from './puente.js';
 
 // El juego deja sus piezas a mano en la ventana para sus pruebas, el monedero también. Aquí, solo en las nuestras: lo que escriba se pierde.
 if (!puente.pruebas) for (const n of ['__MR', '__MR_BATTLE', '__MR_DRAFT', '__MR_DRAFT_SEC', '__MR_TD_RESULTS', '__MR_ONLINE', '__MR_LEAGUE']) Object.defineProperty(window, n, { get: () => undefined, set() {} });
+
+/** Lo que un profe pone en la Zona del profesor, para sus clases. Las dos cosas que también elige cada niño solo viajan si el profe las ha cambiado. */
+function paraLaClase(save) {
+  const { settings: { mathDifficultyLocked, chestTimers }, math, eventsTeacher } = pickDeviceFields(save);
+  if (math.adaptive !== false) delete math.adaptive;
+  if (math.answerMode === 'auto') delete math.answerMode;
+  return { settings: { mathDifficultyLocked, chestTimers }, math, ...(eventsTeacher && { eventsTeacher }) };
+}
 
 export function engancha(ctx) {
   // Con una ventana de la web delante, o la pestaña escondida, el combate se para igual que con una ventana del juego: mira cuántas hay abiertas.
@@ -10,6 +19,10 @@ export function engancha(ctx) {
   const { modal } = ctx.ui, cuantas = Object.getOwnPropertyDescriptor(modal, 'count').get;
   Object.defineProperty(modal, 'count', { configurable: true, get: () => cuantas.call(modal) + (parado ? 1 : 0) });
   ctx.bus.on('ui:navigate', ({ screen, inPlace }) => { if (!inPlace) puente.escena(screen); });
+  if (puente.profe) {
+    let puesto = JSON.stringify(paraLaClase(ctx.store.get()));
+    ctx.bus.on('state:changed', () => { const ahora = JSON.stringify(paraLaClase(ctx.store.get())); if (ahora !== puesto) { puesto = ahora; puente.ponClase(JSON.parse(ahora)); } });
+  }
   ctx.bus.on('app:ready', () => puente.listo({
     pausar(si) { if (si !== parado) { parado = si; ctx.audio.pausar(si); } },
     volumen(v) { Object.assign(volumen, v); ctx.audio.setVolumes(); },

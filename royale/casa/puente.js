@@ -2,11 +2,12 @@
 //
 // La página lo deja puesto en el marco antes de que arranque nada: `marco.puente`. Sin él (una prueba suelta) el juego funciona y no guarda.
 //   contrato · nombre · profe (true si la cuenta es de profe) · partida (texto o null) · volumen { efectos, musica }, de 0 a 1 · version
+//   clase                lo que ha puesto su profe en la Zona del profesor, o null · ponClase(ajustes)   lo que pone un profe, para sus clases
 //   cuenta               null. El hueco de las monedas de MultiGalaxia (docs/ROYALE.md §6)
 //   guardar(texto)       cada vez que el juego guarda; la página lo agrupa y lo manda
 //   listo(mando)         ya se puede mandar: { pausar(si), volumen(v), atras(), dejar() }
 //   escena(id)           ha cambiado de pantalla · mapa()   volver al mapa de juegos · recargar()   abrir otra vez la partida · fallo(error)   no ha podido arrancar
 //   pruebas              true solo en las pruebas automáticas: deja los ganchos del juego en window.__MR*. Publicado, nunca
-const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
+const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, ponClase() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
 export const puente = window.frameElement?.puente ?? suelto;
 export const volumen = { ...puente.volumen };

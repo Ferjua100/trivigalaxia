@@ -1,4 +1,4 @@
-// COFRES DE JUEGO: lo que comparten los cofres que se ganan jugando (docs/COFRES-DE-JUEGO.md). Los usan Torres (cartas) y Birds (adornos).
+// COFRES DE JUEGO: lo que comparten los cofres que se ganan jugando (docs/COFRES-DE-JUEGO.md). Los usa Multiplica Birds (adornos).
 // Tres candados por cofre, uno de cada tres es un Gran cofre y lo nuevo nunca sale repetido. Aquí NO se sabe qué hay dentro: cada juego
 // pone su tabla de premios, sus trozos y sus palabras. No son los cofres de la web (madera, plata y oro), que van por otro camino.
 //
@@ -17,7 +17,7 @@ const entero = (n) => Math.max(0, Math.floor(Number(n) || 0));
 
 /**
  * Apunta una partida. `acabar` y `ganar` los decide cada juego; `bien` son las operaciones acertadas en ella.
- * `sigueContando`: las que falten para el candado de calcular valen en la partida siguiente (Birds sí, Torres no).
+ * `sigueContando`: las que falten para el candado de calcular valen en la partida siguiente.
  * @returns {{ estado, abiertos: string[], cofre: null | 'normal' | 'gran' }} como mucho un cofre; los candados que sobran se quedan en `estado`
  */
 export function apuntarPartida(estado, { acabar = false, ganar = false, bien = 0 }, { sigueContando = false } = {}) {

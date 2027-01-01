@@ -424,9 +424,7 @@ export function tabMath(screen, body) {
     sel.addEventListener('change', () => { sfx(ctx, 'click'); selectTarget(sel.value); });
     parts.push(h('div.te-mc-which', {}, h('label.te-mc-label', {}, T.whichClass), sel,
       S.classes === null ? h('small.mx-dim.te-mc-loading', {}, T.loadingClasses) : null));
-    if (S.src === 'none' && S.classes) parts.push(h('div.te-mc-note', {}, h('p', {}, T.noOnline),
-      h('button.btn.btn-small.btn-blue.te-mc-goonline', { type: 'button', onclick: goOnline }, '🌐 Ir a Online')));
-    else if (S.src === 'local' && !S.moderating && S.classes) parts.push(h('p.mx-dim.te-mc-note', {}, S.connErr ? 'No se pudo conectar con el servidor: aquí están las clases creadas en este ordenador.' : T.needKey));
+    if (S.src === 'local' && !S.moderating && S.classes) parts.push(h('p.mx-dim.te-mc-note', {}, S.connErr ? 'No se pudo conectar con el servidor: aquí están las clases creadas en este ordenador.' : T.needKey));
 
     // Estado
     if (!isClass()) {

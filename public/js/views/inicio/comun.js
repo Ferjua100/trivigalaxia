@@ -118,7 +118,7 @@ export function installNavBadges() {
     try {
       const profe = store.get('me').isTeacher ? (Number(n.messageAlerts?.n) || 0) + (Number(n.messageAlerts?.waiting) || 0) : 0;       // mensajes de sus clases por revisar, y alumnos que esperan su visto bueno
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
-      // globo rojo de los deberes: en todos los juegos menos Torres, que en su inicio no lleva recuadros. Con más de 9, «9+»
+      // globo rojo de los deberes: en todos los juegos menos Multiplication Royale, que en su inicio es el juego entero. Con más de 9, «9+»
       const deberes = store.get('me').isTeacher ? 0 : Number(n.homeworkPending) || 0, start = (sum) => chrome.nav.setBadge('inicio', deberes && sum + deberes > 9 ? '9+' : sum + deberes);
       if (currentGame().id === 'crosswords') {
         // en su inicio están los envíos y «Tus premios»; a los amigos se va desde el perfil; el del día tiene su pestaña

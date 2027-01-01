@@ -1,0 +1,128 @@
+// TriviGalaxia — MULTIPLICATION ROYALE · #/torres: el juego original, tal cual, en un marco (docs/ROYALE.md §3).
+//
+// El marco es de esta misma página (`srcdoc`): hereda su CSP y el juego no necesita ninguna excepción. Al quitarlo se va todo: el combate, los dibujos, la música.
+// Su menú, su tutorial y sus pantallas son los suyos. De la web: la cuenta, la partida guardada (core/royale-partida.js), el volumen, el interruptor del profe y volver al mapa.
+//
+// Con el juego apagado por el profe no se entra; la batalla que ya está en marcha termina (IN_PLAY, en core/games.js).
+import { h, mount, useCss } from '/js/core/dom.js';
+import { Button, EmptyState, Spinner, confirmDialog, toast } from '/js/ui/index.js';
+import { blockedText, gameAvailable, noticesReady } from '/js/core/games.js';
+import { abrir, ponClase } from '/js/core/royale-partida.js';
+import { resultadoPuesto } from '/js/online/global.js';
+import { onControl } from '/js/core/control.js';
+import { PREF_DEFAULTS } from '/js/core/store.js';
+import { icon } from '/js/art/index.js';
+import { starfield } from '/js/fx/starfield.js';
+import { VIEWS_VERSION } from '/shared/version.js';
+import { CONTRATO, PAQUETE, ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
+
+const ESPERA_MS = 60_000;
+/** Un sonido de la web de 0 a 1: apagado, nada; como viene de serie o más alto, el juego suena como en origen; más bajo, baja con él. */
+const volumenes = (p) => { const de = (si, v, serie) => (si ? Math.min(1, v / (serie || 1)) : 0); return { efectos: de(p.sfxOn, p.sfxVolume, PREF_DEFAULTS.sfxVolume), musica: de(p.musicOn, p.musicVolume, PREF_DEFAULTS.musicVolume) }; };
+/** La página del juego: el cuerpo de su index.html. Con `base`, sus 'assets/…' salen de donde están los dibujos. */
+const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${ROYALE_NAME}</title><base href="${location.origin}${PAQUETE.fijo}">
+<link rel="stylesheet" href="${PAQUETE.estilos}?v=${VIEWS_VERSION}"></head><body>
+<div id="loading"><div class="loading-logo">Multiplication<br><span>Royale</span></div><div class="loading-spinner"></div><div class="loading-text">Preparando el reino…</div></div>
+<div id="app"></div><div id="modal-layer"></div><div id="toast-layer"></div><script src="${PAQUETE.programa}?v=${VIEWS_VERSION}"></script></body></html>`;
+
+/** Un combate en marcha: salir pregunta, y con el juego apagado por el profe se deja acabar, hasta su pantalla de premios. */
+const COMBATE = new Set(['battle', 'touchdownBattle', 'onlineBattle', 'duoBattle']), FINAL = new Set(['results', 'touchdownResults']);
+
+export default async function royale(ctx) {
+  await useCss('/css/views/royale.css');
+  if (!noticesReady()) await ctx.session.refresh();
+  let saliendo = false;
+  /** Salir a propósito: la guarda no lo toma por un «Atrás». */
+  const alMapa = () => { saliendo = true; return ctx.navigate('/juegos', { replace: true }).finally(() => { saliendo = false; }); };
+  if (!gameAvailable(ROYALE)) { toast(blockedText(ROYALE), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
+
+  const el = h('section.view--full.royale'), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
+  let partida = null, mando = null, marco = null, escena = null, turno = 0, reloj = 0;
+  const volver = h('button.royale__mapa', { type: 'button', dataset: { act: 'mapa' }, onClick: alMapa }, icon('juegos'), h('span', 'Mapa'));      // mientras carga; dentro, el juego lleva el suyo
+
+  /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
+  function aviso(kind, title, text, label) {
+    mount(el, h('div.royale__aviso', { role: 'alert' }, EmptyState({
+      kind, size: 170, title, text,
+      action: h('div.royale__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
+        Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar })),
+    })));
+    el.querySelector('[data-autofocus]').focus({ preventScroll: true });
+  }
+  function fallo(error) {
+    turno++; soltar();
+    console.warn('[royale] no se ha podido abrir:', error);
+    if (navigator.onLine === false || error?.isNetwork) aviso('conexion', 'No hay conexión', 'Comprueba el wifi y vuelve a probar.', 'Probar otra vez');
+    else aviso('error', 'El juego no se ha podido abrir', 'Prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
+  }
+  /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
+  function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa.', 'Jugar aquí'); }
+  function soltar() {
+    clearTimeout(reloj); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
+    marco?.remove(); marco = null;
+    const vieja = partida; partida = null;
+    return vieja?.cerrar();
+  }
+  function apagado() {
+    if (gameAvailable(ROYALE)) return false;
+    toast(blockedText(ROYALE), { type: 'info', id: 'juego-apagado', duration: 6000 }); escena = null; alMapa();
+    return true;
+  }
+  function enEscena(nueva) {
+    const deDonde = escena; escena = nueva;
+    resultadoPuesto('royale', !COMBATE.has(nueva));      // las invitaciones, en cualquier pantalla menos en un combate
+    if (COMBATE.has(deDonde)) partida?.enviar();
+    if (!(COMBATE.has(deDonde) && FINAL.has(nueva))) apagado();      // también al empezar otro combate: el que acaba, acaba
+  }
+
+  async function empezar() {
+    const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
+    soltar(); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
+    try {
+      const nueva = await abrir(yo.id, {
+        alPisar: () => { if (sigue()) pisada(); },
+        alFallar: (si) => { if (sigue()) toast(si ? 'No se está guardando: no hay conexión. Sigue jugando, que lo volvemos a intentar.' : 'Ya hay conexión: tu partida está guardada.', { type: si ? 'warn' : 'success', id: 'royale-guardar', duration: 6000 }); },
+      });
+      if (!sigue()) return nueva.cerrar();
+      partida = nueva;
+      marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
+      marco.puente = {
+        contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe: yo.isTeacher === true, partida: nueva.texto, clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
+        cuenta: null,      // las monedas de MultiGalaxia irán aquí (docs/ROYALE.md §6)
+        pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
+        guardar: (texto) => nueva.guardar(texto),
+        ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },
+        listo: (m) => { if (!sigue()) return; clearTimeout(reloj); mando = m; volver.remove(); tapada(); marco.contentWindow.focus(); },
+        escena: (cual) => { if (sigue()) enEscena(cual); },
+        mapa: alMapa,
+        recargar: () => { if (sigue()) empezar(); },
+        fallo: (error) => { if (sigue()) fallo(error); },
+      };
+      marco.srcdoc = pagina();
+      // si un archivo no llega, el juego no puede decirlo: se le acaba el tiempo
+      reloj = setTimeout(() => { if (sigue() && !mando) fallo(new Error('ha tardado demasiado')); }, ESPERA_MS);
+      mount(el, marco, volver);
+    } catch (error) { if (sigue()) fallo(error); }
+    return undefined;
+  }
+
+  ctx.setLeaveGuard(async ({ to }) => {
+    if (!ctx.session.authed) return true;      // con la sesión caducada no hay nada que elegir
+    // el «Atrás» del navegador, dentro del juego, es el del juego: cierra la ventana o vuelve a su pantalla de antes
+    if (!saliendo && (to === antes || to === '/juegos') && !COMBATE.has(escena) && mando?.atras()) return false;
+    if (!COMBATE.has(escena)) return true;
+    return confirmDialog({ title: '¿Salir de la batalla?', message: 'Si sales ahora, cuenta como derrota. Todo lo demás está guardado.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', focus: 'cancel', signal: ctx.signal });
+  });
+  // con cualquier ventana delante el juego se para: lo de debajo queda inerte (ui/modal.js, ui/rewards.js). Con la pestaña escondida, también
+  function tapada() { const si = app.inert || document.hidden; mando?.pausar(si); if (!si) marco?.contentWindow?.focus(); }
+  const mira = new MutationObserver(tapada); mira.observe(app, { attributes: true, attributeFilter: ['inert'] }); ctx.onCleanup(() => mira.disconnect());
+  ctx.on(document, 'visibilitychange', tapada);
+  ctx.on(window, 'pagehide', (e) => { if (!e.persisted) mando?.dejar(); });
+  ctx.on(window, 'beforeunload', (e) => { if (COMBATE.has(escena)) { e.preventDefault(); e.returnValue = ''; } });
+  ctx.onCleanup(ctx.settings.subscribe((todos) => mando?.volumen(volumenes(todos))));
+  onControl(ctx, () => { if (!COMBATE.has(escena) && !FINAL.has(escena)) apagado(); });
+  ctx.onCleanup(() => { turno++; soltar(); });
+  ctx.music.stop();
+  starfield.hold(true); ctx.onCleanup(() => starfield.hold(false));      // el juego lo tapa entero
+  return { el, onShow: empezar };
+}

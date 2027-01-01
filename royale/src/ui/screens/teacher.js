@@ -84,13 +84,13 @@ export default {
     const F = info.fixed || {};
     const fixed = F.diff || F.adapt || F.ans;
     // Lo que fija 🧮 Operaciones se ENSEÑA con candado (no como botón que no hace nada) y se cambia allí.
-    const who = info.source === 'class' ? `clase ${info.code}` : 'este ordenador';
+    const who = info.source === 'class' ? `clase ${info.code}` : 'tus clases';
     const fixedRow = (text) => h('p.te-diff-fixed', {}, `🔒 ${text} · Lo fija 🧮 Operaciones (${who}).`);
     const goOps = () => h('button.btn.btn-small.btn-blue.te-diff-goops', { type: 'button', onclick: () => { ctx.audio?.play?.('click'); this.tab = 'ops'; this.renderPanel(); } }, '🧮 Ir a Operaciones');
     const ANS_LABEL = { auto: 'Automática', choices: 'Opciones', keypad: 'Teclado' };
     // (filter: append(null) escribiría «null» en pantalla)
     body.append(...[
-      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de este ordenador.'), ' ', goOps()) : null,
+      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de tus clases.'), ' ', goOps()) : null,
       h('h2', {}, 'Dificultad general'),
       h('p.mx-dim', {}, 'Fácil: tablas 1, 2, 5 y 10, más tiempo, 3 opciones y pistas. Normal: tablas hasta el 6 y el 10. Difícil: todas las tablas y menos tiempo.'),
       F.diff ? fixedRow(`Dificultad: ${DIFF_LABEL[F.diff] || F.diff} (bloqueada para el alumno)`)

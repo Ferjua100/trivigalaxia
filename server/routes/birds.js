@@ -19,11 +19,10 @@ import { BIRDS, PARTIDA } from '../../shared/birds/contrato.js';
 import { AYUDAS, PARTIDAS } from '../../shared/birds/economia.js';
 import { PAJAROS } from '../../shared/birds/niveles.js';
 import { DIFICULTADES, MAX_RESPUESTAS, TOPES_DICHO } from '../../shared/birds/progreso.js';
-import { asyncHandler, readBinary } from '../lib/http.js';
-import { errors } from '../lib/errors.js';
+import { rutasDePartida } from '../lib/partida-guardada.js';
 import { v } from '../lib/validate.js';
 
-const WRITE_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 }), READ_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 }), DO_LIMIT = Object.freeze({ windowMs: 60_000, max: 90 });
+const READ_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 }), DO_LIMIT = Object.freeze({ windowMs: 60_000, max: 90 });
 const RUN = /^[0-9a-f]{16}$/, CORTO = { min: 1, max: 40 };
 
 export default function register(ctx) {
@@ -32,22 +31,7 @@ export default function register(ctx) {
   const { birds } = ctx.services;
   if (!birds) return undefined;
   const router = Router();
-  router.use(ctx.auth.requireAuth);
-  router.use((req, _res, next) => next(req.query.user === undefined || Number(req.query.user) === req.user.id ? undefined : errors.unauthorized()));
-
-  router.get('/save', (req, res) => {
-    ctx.limiter.consume('birds-read', req.user.id, READ_LIMIT);
-    const { rev, save } = birds.read(req.user.id);
-    res.type('json').send(`{"rev":${rev},"save":${save ?? 'null'}}`);      // ya es JSON: no se abre para volverlo a escribir
-  });
-
-  router.put('/save', asyncHandler(async (req, res) => {
-    ctx.limiter.consume('birds-write', req.user.id, WRITE_LIMIT);
-    const { writer } = req.query, rev = Number(req.query.rev), seq = Number(req.query.seq);
-    if (!/^[0-9a-f]{16}$/.test(writer) || !Number.isSafeInteger(rev) || rev < 0 || !Number.isSafeInteger(seq) || seq < 1 || !req.is('application/octet-stream')) throw errors.validation();
-    const body = await readBinary(req, res, { maxBytes: PARTIDA.maxZip, timeoutMs: 30_000, tooLarge: 'La partida ocupa demasiado.', tooSlow: 'La partida está tardando demasiado en llegar.' });
-    res.json(await birds.write(req.user.id, { rev, writer, seq }, body));
-  }));
+  rutasDePartida(ctx, router, { nombre: 'birds', partida: birds, maxZip: PARTIDA.maxZip });
 
   // ───────────────────────── lo que paga ─────────────────────────
   const hace = (que) => (req, res) => { ctx.limiter.consume('birds-do', req.user.id, DO_LIMIT); res.json(que(req.user.id, v.object(req.body, 'datos', { optional: true }), req.params)); };

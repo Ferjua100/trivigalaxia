@@ -1,0 +1,21 @@
+@@ -24,4 +24,4 @@
+   whichClass: '¿Qué clase?',
+-  device: 'Este ordenador (sin clase)',
+-  deviceStatus: '💻 Estos ajustes se guardan solo en este ordenador y valen para quien juegue aquí sin clase.',
++  device: 'Tus clases',
++  deviceStatus: '👩‍🏫 Estos ajustes valen para tus clases de MultiGalaxia: cada alumno los recibe la próxima vez que abra el juego.',
+   deviceInClass: (code) => `ℹ️ Este ordenador está en la clase ${code}: mandan los ajustes de la clase.`,
+@@ -37,3 +37,3 @@
+   pinGate: 'Antes de cambiar los ajustes de tus clases, cambia el PIN de la Zona del profesor en este ordenador. Con el PIN inicial, cualquier alumno podría entrar aquí y cambiar las operaciones de toda la clase.',
+-  forAll: (cls) => (cls ? 'Para toda la clase' : 'Para todos en este ordenador'),
++  forAll: (cls) => (cls ? 'Para toda la clase' : 'Para tus clases'),
+   battleEmpty: '⚠️ En la batalla no hay ninguna operación activa: saldrán multiplicaciones.',
+@@ -49,6 +49,6 @@
+   saveClass: '💾 Guardar para la clase',
+-  saveDevice: '💾 Guardar en este ordenador',
++  saveDevice: '💾 Guardar para tus clases',
+   saving: 'Guardando…',
+   savedClass: (name) => `✅ Guardado. Los alumnos de ${name} lo recibirán al abrir el juego.`,
+-  savedDevice: '✅ Guardado en este ordenador.',
++  savedDevice: '✅ Guardado para tus clases.',
+   updatedRemote: '🔄 Actualizado desde otro ordenador',

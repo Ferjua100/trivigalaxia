@@ -93,6 +93,16 @@
 -    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), online: () => this.tabOnline(body), students: () => tabStudents(this, body), clans: () => tabClans(this, body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
 +    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
      screen.appendChild(body);
+@@ -134,3 +86,3 @@
+     // Lo que fija 🧮 Operaciones se ENSEÑA con candado (no como botón que no hace nada) y se cambia allí.
+-    const who = info.source === 'class' ? `clase ${info.code}` : 'este ordenador';
++    const who = info.source === 'class' ? `clase ${info.code}` : 'tus clases';
+     const fixedRow = (text) => h('p.te-diff-fixed', {}, `🔒 ${text} · Lo fija 🧮 Operaciones (${who}).`);
+@@ -140,3 +92,3 @@
+     body.append(...[
+-      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de este ordenador.'), ' ', goOps()) : null,
++      fixed ? h('div.te-mc-inclass.te-diff-classnote', {}, h('span', {}, info.source === 'class' ? `Ahora manda la clase ${info.code} (🧮 Operaciones).` : 'Ahora mandan los ajustes de 🧮 Operaciones de tus clases.'), ' ', goOps()) : null,
+       h('h2', {}, 'Dificultad general'),
 @@ -221,71 +173,4 @@
  
 -  // Online (design/online/ARCHITECTURE.md §10.5): servidor de la clase (Firebase), códigos de clase y privacidad.

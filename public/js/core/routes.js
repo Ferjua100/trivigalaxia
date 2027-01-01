@@ -20,7 +20,7 @@
 // Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
 
 import { VIEWS_VERSION } from '../../../shared/version.js'; // así vale también en los tests de Node
-import { TORRES, TORRES_NAME } from '../../../shared/torres/contrato.js';
+import { ROYALE, ROYALE_NAME } from '../../../shared/royale/contrato.js';
 import { BIRDS, BIRDS_NAME } from '../../../shared/birds/contrato.js';
 
 export const ROUTES = [
@@ -122,9 +122,9 @@ export const ROUTES = [
   ['/ajedrez/torneo/:code',         'torneo-ajedrez',         { title: 'Torneo de ajedrez', music: false, game: 'classics' }],
   ['/ajedrez/torneo/:code/mandos',  'torneo-ajedrez-mandos',  { title: 'Torneo de ajedrez: los mandos', music: false, game: 'classics' }],
   ['/ajedrez/torneo/:code/pizarra', 'torneo-ajedrez-pizarra', { title: 'Torneo de ajedrez: la pizarra', music: false, game: 'classics' }],
-  // --- el juego de cartas y torres (docs/TORRES.md §4). La batalla lleva lo elegido en la dirección: ?mazo=…&campo=…&nivel=… ---
-  ['/torres',                  'torres',         { title: TORRES_NAME, chrome: 'hub', nav: 'inicio', game: TORRES }],
-  ['/torres/batalla',          'torres-batalla', { title: TORRES_NAME, music: false, game: TORRES }],
+  // --- Multiplication Royale (docs/ROYALE.md): una sola pantalla; lo demás pasa dentro del juego. La segunda dirección es de la batalla del juego que había antes aquí ---
+  ['/torres',                  'royale',         { nav: 'inicio', title: ROYALE_NAME, music: false, game: ROYALE }],
+  ['/torres/batalla',          'royale',         { nav: 'inicio', title: ROYALE_NAME, music: false, game: ROYALE }],
   // --- Multiplica Birds (docs/BIRDS.md): una sola pantalla; lo demás pasa dentro del juego ---
   ['/birds',                   'birds',          { nav: 'inicio', title: BIRDS_NAME, music: false, game: BIRDS }],
   // --- para cualquiera ---

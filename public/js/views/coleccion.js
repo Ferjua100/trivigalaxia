@@ -1,7 +1,7 @@
 // TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title|emotes, ?juego=birds|torres y ?articulo=<id>)
 //
 //   ScreenHeader
-//   FilaJuegos          para todo · Multiplica Birds (coleccion/birds.js) · Torres, que solo lleva a sus cartas
+//   FilaJuegos          para todo · Multiplica Birds (coleccion/birds.js) · Multiplication Royale, que solo lleva a sus cartas
 //   «Así te ven»        tarjeta de jugador en vivo (avatar + marco + título) y el tema · total de la colección
 //                       cuando pruebas algo distinto de lo que llevas: «Equipar» / «Deshacer»
 //   Tabs por tipo       contador (6/28) · filtro por rareza · «Los tienes» y «Te faltan» (en silueta, con cómo conseguirlos)
@@ -27,7 +27,7 @@ import * as piezas from '/js/views/tienda/piezas.js';
 import { misEmotes } from '/js/views/coleccion/emotes.js';
 import { ChapaJuego, CSS_JUEGOS, FilaJuegos, TODO } from '/js/views/tienda/juegos.js';
 import { BIRDS } from '/shared/birds/contrato.js';
-import { TORRES, TORRES_NAME } from '/shared/torres/contrato.js';
+import { ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
 import { blockedText, currentGame, gameAvailable } from '/js/core/games.js';
 import { onControl } from '/js/core/control.js';
 import { CSS_RUEDA } from '/js/views/coleccion/rueda.js';
@@ -63,7 +63,7 @@ export default async function coleccion(ctx) {
   let enfoque = ctx.query.articulo ?? null;
   let prueba = null;                   // lo que se está probando: { avatar, frame, theme, title }
   // sin pedir nada, quien viene de jugar a Multiplica Birds ve lo suyo
-  let juego = ctx.query.juego === BIRDS || ctx.query.juego === TORRES ? ctx.query.juego : !ctx.query.juego && !ctx.query.tipo && !enfoque && currentGame().id === BIRDS ? BIRDS : TODO;
+  let juego = ctx.query.juego === BIRDS || ctx.query.juego === ROYALE ? ctx.query.juego : !ctx.query.juego && !ctx.query.tipo && !enfoque && currentGame().id === BIRDS ? BIRDS : TODO;
   let pajaros = null, guardaBirds = false;       // su apartado, la primera vez que se abre · apagado, pero con cosas suyas
   let guardando = false;
   let primera = true;
@@ -95,7 +95,7 @@ export default async function coleccion(ctx) {
   /* ------------------------------------------------------------------ */
   /* De qué juego                                                        */
   /* ------------------------------------------------------------------ */
-  const juegos = () => [TODO, ...(gameAvailable(BIRDS) || guardaBirds ? [BIRDS] : []), ...(gameAvailable(TORRES) ? [TORRES] : [])];
+  const juegos = () => [TODO, ...(gameAvailable(BIRDS) || guardaBirds ? [BIRDS] : []), ...(gameAvailable(ROYALE) ? [ROYALE] : [])];
   function pintarFila() {
     if (!juegos().includes(juego)) { toast.info(blockedText(juego), { id: 'coleccion-juego' }); juego = TODO; }
     filaHost.replaceChildren(...(juegos().length > 1 ? [FilaJuegos({ juegos: juegos(), value: juego, label: '¿De qué juego?', onChange: (id) => { juego = id; recordar(); pintarJuego(); } })] : []));
@@ -103,8 +103,8 @@ export default async function coleccion(ctx) {
   function pintarJuego() {
     el.classList.toggle('es-de-juego', juego !== TODO);
     if (juego === TODO) { cambiaReparto(reparto); if (inv) { centrarPestana(); ajustarLado(); } else cargar(); return; }
-    if (juego === TORRES) {
-      cambiaReparto(EmptyState({ kind: 'coleccion', size: 170, title: `Tus cartas de ${TORRES_NAME}`, text: `Las cartas, sus niveles y tus mazos están dentro de ${TORRES_NAME}.`, action: Button({ label: 'Ver mis cartas', icon: 'escudo', href: '#/torres' }) }));
+    if (juego === ROYALE) {
+      cambiaReparto(EmptyState({ kind: 'coleccion', size: 170, title: `Tus cartas de ${ROYALE_NAME}`, text: `Las cartas, sus niveles y tus mazos están dentro de ${ROYALE_NAME}.`, action: Button({ label: 'Ver mis cartas', icon: 'escudo', href: '#/torres' }) }));
       return;
     }
     if (pajaros) { cambiaReparto(pajaros.el); return; }

@@ -6,7 +6,7 @@
 //     (skipWaiting + clients.claim) y se borran las cachés de versiones anteriores;
 //   · /api, /ws y /healthz jamás pasan por la caché;
 //   · las imágenes y los sonidos de las preguntas (/img/q, /img/foto, /snd/q, /snd/audio) no cambian nunca: los lleva la
-//     caché normal del navegador, y también los dibujos y la música de /torres (docs/TORRES.md §6) y todo /birds, que son 30 MB (docs/BIRDS.md §5). Pasarlos por aquí los volvería a pedir (adiós precarga) y dejaría copia de lo de los profes.
+//     caché normal del navegador, y también todo /birds, que son 30 MB (docs/BIRDS.md §5), y todo /royale, que son 40 (docs/ROYALE.md §5). Pasarlos por aquí los volvería a pedir (adiós precarga) y dejaría copia de lo de los profes.
 // Si algo fuera mal, visitar /?sw=off desregistra el SW y vacía las cachés (lo hace app.js).
 
 const VERSION = 'v2';
@@ -38,9 +38,9 @@ self.addEventListener('message', (event) => {
   if (event.data === 'clearCaches') event.waitUntil(caches.keys().then((ns) => Promise.all(ns.map((n) => caches.delete(n)))));
 });
 
-/** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas y del juego de torres, y Multiplica Birds entero. */
+/** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas, y Multiplica Birds y Multiplication Royale enteros. */
 const isLive = (url) => url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')
-  || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(maps|img\/(q|foto)|snd\/(q|audio)|torres\/(dibujos|musica)|birds)\//.test(url.pathname);
+  || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(maps|img\/(q|foto)|snd\/(q|audio)|birds|royale)\//.test(url.pathname);
 
 /**
  * En la primera visita todo se descarga antes de que este archivo mande, y no quedaría copia de nada: la página dice qué ha

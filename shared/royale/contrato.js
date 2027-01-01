@@ -1,5 +1,5 @@
 // Multiplication Royale · LO QUE COMPARTEN TODAS SUS PARTES (docs/ROYALE.md): el nombre, dónde está cada cosa y los topes.
-import { problemaDe } from '../partida-guardada.js';
+import { esObjeto, problemaDe } from '../partida-guardada.js';
 
 /** El nombre que se ve en la web, y el ÚNICO sitio donde está escrito fuera del propio juego. */
 export const ROYALE_NAME = 'Multiplication Royale';
@@ -22,6 +22,10 @@ export const PARTIDA = Object.freeze({
 export const SECCIONES = Object.freeze(['profile', 'wallet', 'cards', 'decks', 'towerTroops', 'arenas', 'missions', 'achievements', 'cosmetics', 'math', 'stats', 'shop', 'daily', 'events', 'settings', 'flags', 'touchdown']);
 /** Qué le pasa a esa partida, o null si vale. */
 export const problema = (save) => problemaDe(save, PARTIDA, SECCIONES, 'schemaVersion');
+
+/** Lo que un profe pone en la Zona del profesor y vale para sus clases: la forma la da pickDeviceFields() (royale/src/persistence/deviceFields.js), y el juego lo revisa al ponerlo. */
+const DE_CLASE = ['settings', 'math', 'eventsTeacher'];
+export const problemaDeClase = (x) => (!esObjeto(x) ? 'no es un objeto' : Object.keys(x).some((k) => !DE_CLASE.includes(k)) ? 'algo de más' : problemaDe({ ...x, version: 1 }, { version: 1, nodos: 4000, profundidad: 10, texto: 200, clave: 60 }, ['settings', 'math']));
 
 /** Topes de peso que comprueban las pruebas. KB de 1024. `br`: comprimido, que es como viaja. */
 export const TOPES = Object.freeze({ programaBrKB: 560, estilosBrKB: 90, contenidoBrKB: 170, fijoMB: 42 });

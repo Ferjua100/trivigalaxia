@@ -33,9 +33,9 @@ export function cacheControlFor(filePath, isProduction) {
   if (isProduction && /\/(?:(?:img|snd)\/q\/|maps\/[0-9a-f]{12}\.json$)/.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
-  // Los dibujos y la música de Torres, y las imágenes de Multiplica Birds: si algo cambia, cambia su carpeta (v1, v2…), así que tampoco hace falta
-  // volver a preguntar (docs/TORRES.md §6, docs/BIRDS.md §5).
-  if (FONT_EXTENSIONS.has(ext) || /\/(torres\/(dibujos|musica)|birds)\/v\d+\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=2592000';
+  // Los dibujos y la música de Multiplica Birds y de Multiplication Royale: si algo cambia, cambia su carpeta (v1, v2…), así que tampoco hace falta
+  // volver a preguntar (docs/BIRDS.md §5, docs/ROYALE.md §5).
+  if (FONT_EXTENSIONS.has(ext) || /\/(birds|royale)\/v\d+\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=2592000';
   return 'public, max-age=86400';
 }
 
@@ -149,11 +149,11 @@ function indexPage(config) {
 }
 
 /**
- * Los paquetes juntados de Torres (docs/TORRES.md §6) y de Multiplica Birds (docs/BIRDS.md §5) ya vienen comprimidos: junto a cada archivo está su `.br`. Se manda ese a quien lo
+ * Los paquetes juntados de Multiplica Birds (docs/BIRDS.md §5) y de Multiplication Royale (docs/ROYALE.md §5) ya vienen comprimidos: junto a cada archivo está su `.br`. Se manda ese a quien lo
  * entiende, y así una clase entera entrando a la vez no hace comprimir lo mismo 19 veces. A quien no, el de siempre, comprimido al vuelo.
  */
 function mountPacked(app, config) {
-  app.get('/:game(torres|birds)/:file', (req, res, next) => {
+  app.get('/:game(birds|royale)/:file', (req, res, next) => {
     const { game, file } = req.params, packed = join(config.PUBLIC_DIR, game, `${file}.br`);
     if (!/^[a-z][a-z0-9-]*\.(js|css|json)$/.test(file) || !existsSync(packed)) return next();
     res.vary('Accept-Encoding');

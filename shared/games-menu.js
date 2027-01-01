@@ -10,7 +10,7 @@ export const MENU_GAMES = Object.freeze([
   { id: 'trivia', mode: null, base: true, tags: ['solo', 'amigos', 'preguntas'], inside: ['trivial', 'preguntas', 'planetas', 'campaña', 'reto diario', 'contrarreloj', 'supervivencia', 'escalera estelar', 'el gran viaje', 'torneo', 'repaso'] },
   { id: 'crosswords', mode: 'crosswords', base: true, tags: ['solo', 'amigos', 'palabras'], inside: ['palabras', 'mapas', 'crucigrama diario', 'mensajes secretos'] },
   { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'] },
-  { id: 'torres', mode: 'torres', base: false, tags: ['solo', 'calculo', 'estrategia'], inside: ['cartas', 'torres', 'cálculo mental', 'sumas', 'multiplicar'] },
+  { id: 'torres', mode: 'torres', base: false, tags: ['solo', 'calculo', 'estrategia'], inside: ['cartas', 'torres', 'tablas', 'multiplicar', 'cálculo mental', 'touchdown', 'royale'] },
   { id: 'birds', mode: 'birds', base: false, tags: ['solo', 'calculo'], inside: ['pájaros', 'tirachinas', 'tablas', 'multiplicar', 'cálculo mental'] },
 ].map(Object.freeze));
 

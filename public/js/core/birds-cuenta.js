@@ -10,6 +10,7 @@
 // Nada se paga por lo que diga esto: decide el servidor, una sola vez por número de partida. Lo que hay que mandar se escribe en el ordenador ANTES de salir, con el
 // número de la cuenta, y se borra al llegar la respuesta: reenviarlo no cobra dos veces. Sale de uno en uno y en el orden en que se jugó, porque un nivel no paga
 // hasta que el servidor sabe que el de antes está superado.
+import { tiempoMinimo } from '../../../shared/birds/economia.js';
 import { api } from './api.js';
 import { saving } from './session.js';
 
@@ -25,13 +26,21 @@ const pide = (uid, ruta, cuerpo = {}) => api.request('POST', `/api/birds/${ruta}
 
 export const soloDe = (uid) => { const lista = leer(), suyas = lista.filter((x) => x.uid === uid); if (suyas.length !== lista.length) escribir(suyas); };
 
-/** Una cola: { uid, clave, ruta, cuerpo }. Se manda de una en una; quien espera la suya se entera por `esperan`. */
+/**
+ * Cuánto falta para poder mandar una victoria. Ganar de un buen tiro dura a veces un segundo menos de lo que pide el servidor, y entonces no pagaría: se espera
+ * ese poco, con la pantalla de la victoria delante. Lo que pida mucho más no es una partida de verdad, y no se espera.
+ */
+const PACIENCIA_MS = 6000;
+const queFalta = ({ hasta = 0 }) => { const ms = hasta - Date.now(); return ms > 0 && ms <= PACIENCIA_MS ? ms : 0; };
+
+/** Una cola: { uid, clave, ruta, cuerpo, hasta? }. `hasta`: no se manda antes. Van de una en una; quien espera la suya se entera por `esperan`. */
 const esperan = new Map();
 let vaciando = null;
 function vaciar(uid, alLlegar) {
   vaciando ??= (async () => {
     for (let x; (x = leer().find((y) => y.uid === uid));) {
       let r = null;
+      const falta = queFalta(x); if (falta) await new Promise((ya) => { setTimeout(ya, falta); });
       try { r = await pide(uid, x.ruta, x.cuerpo); } catch (e) {
         if (!definitivo(e)) return false;
         console.warn('[birds]', x.ruta, e.message);
@@ -51,8 +60,8 @@ let abierta = null;
 export async function entrar(uid, { alPagar = () => {} } = {}) {
   await abierta?.cerrar();
   soloDe(uid);
-  let reserva = [], datos = null, reloj = 0, fallos = 0, cerrada = false;
-  const porApuntar = new Set();
+  let reserva = [], datos = null, ocupado = 0, reloj = 0, fallos = 0, cerrada = false;
+  const porApuntar = new Set(), empezadas = new Map();      // empezadas: cuándo dio el servidor cada número; los de reserva son de mucho antes
   const pon = (r) => { if (r?.cuenta) datos = r.cuenta; if (r?.reserva) reserva.push(...r.reserva); return r; };
   const llega = (r, x, aTiempo) => { if (pon(r) && x.ruta !== 'ayudas/gastar') alPagar(r, aTiempo); };
   async function manda() {
@@ -65,11 +74,18 @@ export async function entrar(uid, { alPagar = () => {} } = {}) {
   }
   /** Lo apunta y lo manda. Promesa con la respuesta, o null si no llega a tiempo: entonces sigue en la cola. */
   function encola(ruta, cuerpo, clave = alAzar()) {
+    const x = { uid, clave, ruta, cuerpo };
+    if (empezadas.has(clave)) {                                                  // el servidor no da por buenas dos partidas en el mismo rato: esta empieza a contar donde acaba la de antes
+      const hasta = Math.max(empezadas.get(clave), ocupado) + tiempoMinimo(cuerpo.respuestas.length);
+      if (cuerpo.fin === 'gana') x.hasta = hasta + 300;
+      if (hasta <= Date.now() || queFalta(x)) ocupado = hasta;                    // la que no va a valer no ocupa nada
+      empezadas.delete(clave);
+    }
     let lista = leer();
-    if (ruta === 'contar') lista = lista.filter((x) => x.uid !== uid || x.ruta !== 'contar');      // son totales: basta con los últimos
-    escribir([...lista, { uid, clave, ruta, cuerpo }].slice(-MAXIMO));
+    if (ruta === 'contar') lista = lista.filter((y) => y.uid !== uid || y.ruta !== 'contar');      // son totales: basta con los últimos
+    escribir([...lista, x].slice(-MAXIMO));
     return new Promise((listo) => {
-      const tarda = setTimeout(() => { esperan.delete(clave); listo(null); }, ESPERA_MS);
+      const tarda = setTimeout(() => { esperan.delete(clave); listo(null); }, ESPERA_MS + queFalta(x));
       esperan.set(clave, (r) => { clearTimeout(tarda); listo(r); return true; });
       manda();
     });
@@ -84,7 +100,7 @@ export async function entrar(uid, { alPagar = () => {} } = {}) {
     get datos() { return datos; },
     async empezar(que) {
       if (datos?.profe) return null;
-      try { const { run } = await api.request('POST', `/api/birds/partidas?user=${uid}`, { body: que, timeout: ESPERA_MS, silent429: true }); return run; } catch (e) { return definitivo(e) || e?.status === 403 ? null : reserva.shift() ?? null; }
+      try { const { run } = await api.request('POST', `/api/birds/partidas?user=${uid}`, { body: que, timeout: ESPERA_MS, silent429: true }); empezadas.set(run, Date.now()); return run; } catch (e) { return definitivo(e) || e?.status === 403 ? null : reserva.shift() ?? null; }
     },
     async acabar(mano, cuerpo) {
       porApuntar.add(mano);

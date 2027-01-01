@@ -23,12 +23,12 @@ async function hasta(fn, que, ms = 25_000) { for (const fin = Date.now() + ms; D
 const pagos = (srv, who) => srv.db.prepare('SELECT nivel, pago FROM birds_runs WHERE user_id = ? AND pago IS NOT NULL ORDER BY closed_at, nivel').all(who.id).map((x) => ({ nivel: x.nivel, ...JSON.parse(x.pago) }));
 const monedas = (srv, who) => srv.db.prepare('SELECT coins FROM users WHERE id = ?').get(who.id).coins, cola = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), COLA);
 /** Juega un nivel contestando una cuenta de verdad, y lo gana. */
-async function gana(page, srv, mundo, n) {
+async function gana(page, srv, mundo, n, { avanza = 60_000 } = {}) {
   const g = await (await page.$('.birds__marco')).contentFrame(); await g.evaluate(([w, i]) => { __MB.gotoLevel(w, i); }, [mundo, n]); await page.waitForTimeout(500);
   const f = await juego(page, 'Game'); await page.waitForTimeout(500); await page.keyboard.press('Space');
   await f.waitForFunction(() => __MB.state().gameState === 'QUESTION', null, { timeout: 30_000 });
   await page.keyboard.press(String(1 + await f.evaluate(() => { const { options, answer } = __MB.state().question; return options.indexOf(answer); })));
-  await f.waitForFunction(() => __MB.state().gameState === 'AIM', null, { timeout: 30_000 }); srv.advanceTime(60_000);
+  await f.waitForFunction(() => __MB.state().gameState === 'AIM', null, { timeout: 30_000 }); srv.advanceTime(avanza);
   await f.evaluate(() => { __MB.launch(40, 0.8); }); await page.waitForTimeout(500); await f.evaluate(() => __MB.killAll()); await juego(page, 'Victory');
   return f;
 }
@@ -47,6 +47,19 @@ test('un nivel paga lo que dice el servidor, una vez; el cofre se abre y el ador
   const sale = await f.evaluate(async () => { const c = frameElement.puente, { cuenta } = await c.cofre(c.cuenta.cofres[0].id); return cuenta.adornos; });
   assert.ok(sale.length, 'ha salido un adorno');
   assert.deepEqual(await cola(page), []); assert.deepEqual(page.fallos, []);
+});
+
+test('ganar muy deprisa también paga: se espera ese poco; y apagado a mitad, reiniciar desde la pausa lleva al mapa', { ...OPTS, timeout: 180_000 }, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const ana = await srv.registerUser(), page = await entra(t, srv, ana); if (!page) return;
+  await juego(page); await gana(page, srv, 1, 0, { avanza: 2500 }); await hasta(() => pagos(srv, ana).length === 1, 'no ha llegado');
+  assert.deepEqual([pagos(srv, ana)[0].nivel, pagos(srv, ana)[0].motivo], ['1-1', null]);
+
+  const f = await (await page.$('.birds__marco')).contentFrame(); await f.evaluate(() => { __MB.gotoLevel(1, 1); }); await page.waitForTimeout(500); await juego(page, 'Game');
+  srv.services.control.update(null, { modes: { birds: false } }); await page.waitForTimeout(1500); assert.equal(await page.locator('.birds__marco').count(), 1, 'el nivel en marcha sigue');
+  await f.evaluate(() => { const s = __MB.scene('Game'); s.scene.restart(s.launchData); });
+  await page.waitForSelector('.birds__marco', { state: 'detached', timeout: 10_000 }); assert.equal(await page.evaluate(() => location.hash), '#/juegos');
+  assert.deepEqual(page.fallos, []);
 });
 
 test('sin red: se juega, se dice que llegará, y al volver se paga todo y en su orden', { ...OPTS, timeout: 180_000 }, async (t) => {

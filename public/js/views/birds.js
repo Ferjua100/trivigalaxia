@@ -91,6 +91,12 @@ export default async function birds(ctx) {
     toast(blockedText(BIRDS), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa();
     return true;
   }
+  /** Empieza un nivel, también al reiniciarlo desde la pausa, que no cambia de pantalla: con el juego apagado, al mapa sin preguntar por él. */
+  function empieza(que) {
+    if (gameAvailable(BIRDS)) return cuenta.empezar(que);
+    escena = null; apagado();
+    return null;
+  }
   function enEscena(nueva) {
     const antes = escena; escena = nueva;
     // en el menú del juego se ve por dónde volver al mapa; en lo demás taparía sus propios botones
@@ -119,7 +125,7 @@ export default async function birds(ctx) {
         contrato: CONTRATO, nombre: yo.username, partida: nueva.texto, volumen: volumenes(ctx.settings.all()),
         cuenta: suya.datos, abrir: porDonde(), pruebas: !!window.__birdsPruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
         guardar: (texto) => nueva.guardar(texto),
-        empezar: suya.empezar, acabar: suya.acabar, contar: suya.contar, cofre: suya.cofre, gastar: suya.gastar, tienda: aLaTienda,
+        empezar: empieza, acabar: suya.acabar, contar: suya.contar, cofre: suya.cofre, gastar: suya.gastar, tienda: aLaTienda,
         listo: (m) => { if (!sigue()) return; clearTimeout(reloj); mando = m; tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },
       };

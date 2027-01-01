@@ -86,7 +86,7 @@ Cómo se porta en la web:
 - **Con una ventana delante o la pestaña escondida** se paran el juego y el sonido.
 - **Invitaciones, regalos y novedades** no salen encima de un nivel; esperan (`resultadoPuesto`, `online/global.js`).
 - **Sonido**: manda el general de la web. Con él como viene de serie o más alto suena como en origen; más bajo, baja con él; apagado, calla. La música de la web no suena aquí.
-- **Apagado por el profe** (`birds`, docs/CONTROL.md): el nivel en marcha se acaba y se ve su resultado; al pasar a otra pantalla se vuelve al mapa. Nadie pierde la partida.
+- **Apagado por el profe** (`birds`, docs/CONTROL.md): el nivel en marcha se acaba y se ve su resultado; al pasar a otra pantalla, o al reiniciar el nivel desde la pausa, se vuelve al mapa. Nadie pierde la partida.
 
 ## 4. La partida, en la cuenta
 
@@ -152,8 +152,8 @@ El tiro ocurre en el navegador, así que el servidor no puede saber si un nivel 
 **Una partida.** Al empezar se pide un número (`POST /partidas`); al acabar se cierra con él. En una sola transacción (`services/birds/partidas.js`):
 
 1. Número ya cerrado: se contesta lo mismo que la primera vez, y nada más.
-2. Se corrigen las multiplicaciones: las manda el juego con lo contestado, y tienen que poder salir en ese nivel.
-3. Tiene que haber pasado el tiempo mínimo, con el reloj del servidor: 10 s y 5 s por respuesta. Va justo: medido en el 1-1, un acierto al primer tiro contestando en 2 o 3 s dura de 14 a 16 s, y pide 15. Dos partidas no caben en el mismo rato, así que jugar en dos pestañas no paga doble.
+2. Se corrigen las multiplicaciones: las manda el juego con lo contestado, y tienen que poder salir en ese nivel. Ganar pide al menos una bien hecha: sin ella no sale ningún pájaro.
+3. Tiene que haber pasado el tiempo mínimo, con el reloj del servidor: 10 s y 5 s por respuesta. Va justo: medido en el 1-1, un acierto al primer tiro contestando en 2 o 3 s dura de 12 a 16 s, y pide 15. Por eso el navegador espera lo que falte antes de mandar una victoria, hasta 6 s (`PACIENCIA_MS`, core/birds-cuenta.js), con la pantalla de la victoria delante; si falta más, la manda tal cual y no paga. Dos partidas no caben en el mismo rato, así que jugar en dos pestañas no paga doble.
 4. El nivel tiene que estar abierto **según `birds_levels`**, no según la partida guardada.
 5. Se paga, se abren candados y se dan cofres y adornos. Las monedas van por `rewards.grant` con `gameCoins`: cuentan en el tope de toda la web.
 

@@ -99,6 +99,7 @@ test('lo que no puede ser no paga ni apunta nada, y no es un error: nivel cerrad
   // mal corregida: dice que están bien y no lo están. El servidor las cuenta mal
   const r = await juega(srv, client, '1-1', { respuestas: [{ a: 2, b: 3, dicho: 7, ok: true }, { a: 2, b: 4, dicho: 8 }, { a: 2, b: 5, dicho: null }], estrellas: 1 });
   assert.deepEqual([r.pago.bien, r.pago.mal, r.pago.monedas], [1, 2, 7]);
+  const sinCuentas = await juega(srv, client, '1-2', { respuestas: cuentas('1-2', 0, 4) }); assert.deepEqual([sinCuentas.pago.vale, sinCuentas.pago.motivo, sinCuentas.cuenta.estrellas['1-2']], [false, 'cuentas', undefined], 'sin acertar ninguna no sale un solo pájaro');
   for (const mala of [{ fin: 'quizá' }, { dificultad: 'imposible' }, { tabla: 99 }, { respuestas: 'x' }, { respuestas: [{ a: 1.5, b: 2, dicho: 3 }] }, { respuestas: Array(401).fill({ a: 2, b: 2, dicho: 4 }) }, { pajaros: ['dodo'] }]) assert.equal((await juega(srv, client, '1-2', mala)).status, 400);
   assert.equal((await client.post('/api/birds/partidas', { tipo: 'nivel', nivel: '99-1' })).status, 404); assert.equal((await client.post('/api/birds/partidas', { tipo: 'reto', nivel: '1-1' })).status, 404);
   // ganar de un solo tiro en veinte segundos sí vale, y la cuenta sigue para el candado del nivel siguiente
@@ -108,8 +109,8 @@ test('lo que no puede ser no paga ni apunta nada, y no es un error: nivel cerrad
 
 test('mejorar de 1 a 3 estrellas no paga más que sacar 3 a la primera; perder paga lo acertado y salirse no abre candados', async (t) => {
   const srv = await abre(t), ana = await srv.registerUser(), leo = await srv.registerUser();
-  await juega(srv, ana.client, '1-1'); for (const estrellas of [1, 2, 3]) await juega(srv, leo.client, '1-1', { estrellas, respuestas: cuentas('1-1', estrellas === 1 ? 5 : 0) });
-  assert.equal(log(srv, ana.id), 25); assert.equal(log(srv, leo.id), 25);
+  await juega(srv, ana.client, '1-1'); for (const estrellas of [1, 2, 3]) await juega(srv, leo.client, '1-1', { estrellas });
+  assert.equal(log(srv, ana.id), 25); assert.equal(log(srv, leo.id), 25 + 5 + 5, 'lo mismo, y las diez cuentas de repetir');
   const pierde = await juega(srv, ana.client, '1-2', { fin: 'pierde' }); assert.deepEqual([pierde.pago.monedas, pierde.pago.candados.abiertos, pierde.cuenta.estrellas], [5, ['acabar', 'calcular'], { '1-1': 3 }]);
   const sale = await juega(srv, ana.client, '1-2', { fin: 'sale' }); assert.deepEqual([sale.pago.monedas, sale.pago.candados.abiertos], [5, []]);
 });

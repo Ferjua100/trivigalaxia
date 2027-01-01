@@ -95,7 +95,8 @@ export function crearPartidas(ctx, cuenta) {
     const now = ctx.now(), c = cuenta.lee(userId), corregido = corregir(r.respuestas, f.preguntas, { dificultad: r.dificultad, tabla: r.tabla });
     const dura = tiempoMinimo(r.respuestas.length);
     let pago, jugado = 0;
-    if (!corregido.vale) pago = nada('cuentas');
+    // cada pájaro sale de una multiplicación bien hecha: sin ninguna no se puede haber ganado
+    if (!corregido.vale || (r.fin === 'gana' && !corregido.bien)) pago = nada('cuentas');
     else if (!cabe(userId, fila.desde, dura)) pago = nada('tiempo');
     else {
       jugado = dura;

@@ -41,6 +41,7 @@ export const REJECTED = [
   ['lengua-3-639', 'lengua-1-604'], ['mates-4-058', 'mates-4-623'], ['alimentacion-1-212', 'alimentacion-1-162'], ['geometria-3-629', 'geometria-2-039'], ['geo-espana-3-136', 'geo-espana-1-124'],
   ['geo-mundo-3-105', 'geo-mundo-1-114'], ['geo-mundo-2-633', 'geo-mundo-1-085'], ['espacio-2-220', 'espacio-2-237'], ['animales-3-639', 'animales-3-640'], ['mapas-4-468', 'mapas-3-203'],
   ['mates-3-127', 'mates-2-129'],
+  ['animales-1-645', 'animales-1-745'], ['animales-1-164', 'animales-1-724'], ['animales-4-080', 'animales-2-003'], ['animales-3-717', 'animales-2-217'], ['animales-4-754', 'animales-1-004'],
 ];
 
 const STOP = new Set(`el la los las un una unos unas de del al a en y o u que quien quienes cual cuales como cuando donde cuanto cuanta cuantos cuantas por para con sin sobre

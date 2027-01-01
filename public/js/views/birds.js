@@ -66,7 +66,7 @@ export default async function birds(ctx) {
   /** El rato con la pestaña escondida, con una ventana delante o con el ordenador dormido no cuenta. */
   ctx.interval(() => {
     const ahora = Date.now(), pasado = ahora - tic; tic = ahora;
-    if (document.hidden || app.inert || pasado > 5000) avance += pasado;
+    if (document.hidden || app.inert || pasado > 5000) avance = Math.min(ahora, avance + pasado);
     parada(espera && ahora - avance >= PARADA_MS);
   }, 1000);
   /** El programa, con las reglas de los dibujos: una petición colgada se corta y se repite. Queda en la caché del navegador, y el marco lo coge de ahí. */
@@ -128,7 +128,7 @@ export default async function birds(ctx) {
   async function empezar() {
     const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
     soltar(); volver.hidden = false; cargando(); espera = true; avanza();
-    bajando = new AbortController(); const llega = programa(bajando.signal); llega.catch(() => {});      // a la vez que la partida; si falla, se ve abajo
+    bajando = new AbortController();
     try {
       const nueva = await abrir(yo.id, {
         alPisar: () => { if (sigue()) pisada(); },
@@ -139,7 +139,7 @@ export default async function birds(ctx) {
       const suya = await entrar(yo.id, { alPagar: (r, aTiempo) => { if (ctx.session.me?.id === yo.id) alPagar(r, aTiempo); } });
       if (!sigue()) { suya.cerrar(); return undefined; }
       cuenta = suya;
-      await llega;
+      await programa(bajando.signal);      // después de la partida: a la vez, con la red lenta le quitaría el sitio y se le acabaría el tiempo
       if (!sigue()) return undefined;
       marco = h('iframe.birds__marco', { title: BIRDS_NAME, tabindex: '0', allow: 'autoplay; fullscreen' });
       marco.puente = {

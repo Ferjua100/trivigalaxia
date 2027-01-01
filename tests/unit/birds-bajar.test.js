@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bajador } from '../../shared/birds/bajar.js';
 
-const tiempos = { corte: [60, 80, 100], espera: [10, 20, 30], veces: 3, suelto: 150, caido: 600, pulso: 50 }, duerme = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const tiempos = { corte: [60, 80, 100], enFila: 250, espera: [10, 20, 30], veces: 3, suelto: 150, caido: 600, pulso: 50 }, holgados = { ...tiempos, corte: [200, 220, 240], enFila: 1000 }, duerme = (ms) => new Promise((r) => { setTimeout(r, ms); });
 /** Una red de mentira: `hace(url, vez)` → 'cuelga' | un número (lo que contesta) | { trozos, cada } | undefined, bien. */
 function red(t, hace) {
   const pedidas = [], de = globalThis.fetch; t.after(() => { globalThis.fetch = de; }); let activas = 0, tope = 0;
@@ -19,9 +19,9 @@ function red(t, hace) {
 }
 
 test('lo colgado se corta y se repite sin mirar la caché; lo lento que avanza no se corta', async (t) => {
-  const r = red(t, (u, n) => (u === 'a' && n < 3 ? 'cuelga' : u === 'b' ? { trozos: 10, cada: 30 } : null)), baja = bajador({ tiempos, vive: async () => true });
+  const r = red(t, (u, n) => (u === 'a' && n < 3 ? 'cuelga' : u === 'b' ? { trozos: 30, cada: 10 } : null)), baja = bajador({ tiempos: holgados, vive: async () => true });
   const [a, b] = await Promise.all([baja('a'), baja('b')]);
-  assert.equal(a.size, 10); assert.equal(b.size, 100); assert.equal(r.veces('b'), 1);
+  assert.equal(a.size, 10); assert.equal(b.size, 300); assert.equal(r.veces('b'), 1);
   assert.deepEqual(r.pedidas.filter((p) => p.url === 'a').map((p) => p.cache), ['default', 'reload', 'reload']);
 });
 
@@ -47,4 +47,16 @@ test('un archivo que llega roto se repite; lo anulado se deja y no ocupa sitio; 
 test('si su hueco ya se está viendo, no espera al servidor', async (t) => {
   red(t, (u) => (u === 'bien' ? null : 502)); const baja = bajador({ tiempos, vive: async () => false }); await baja('bien');
   const t0 = Date.now(); await assert.rejects(baja('x', { corre: () => true })); assert.ok(Date.now() - t0 < 300);
+});
+
+test('con la red lenta y los archivos en fila no se corta al que espera detrás; si no es eso, sí', async (t) => {
+  // `b` no recibe nada hasta que acaba `a`, que tarda más que el plazo
+  const r = red(t, (u, n) => (u === 'a' ? { trozos: 20, cada: 20 } : u === 'b' ? { cada: 350 } : u === 'largo' ? { trozos: 125, cada: 20 } : n === 1 ? 'cuelga' : null)), baja = bajador({ tiempos: holgados, vive: async () => true });
+  await Promise.all([baja('a'), baja('b')]); assert.equal(r.veces('b'), 1);
+  const t0 = Date.now(), largo = baja('largo'); await baja('colgado'); assert.ok(Date.now() - t0 < 2000, 'aunque lleguen otras'); await largo;
+});
+
+test('en cuanto el servidor vuelve, lo que esperaba para repetirse no espera más', async (t) => {
+  let vivo = true; red(t, (u) => (vivo ? null : 502)); const baja = bajador({ tiempos: { ...tiempos, espera: [10, 4000] }, vive: async () => vivo }); await baja('bien'); vivo = false;
+  const t0 = Date.now(), dos = [baja('x'), baja('y')]; await duerme(150); vivo = true; await baja('otra'); await Promise.all(dos); assert.ok(Date.now() - t0 < 2000);
 });

@@ -45,6 +45,7 @@ EventBus.on('qa:ready', (MB) => {
     volumen(v) { Object.assign(volumen, v); AudioManager.applyVolumes(); },
     escena: () => escenaDe(game),
     cuenta: (datos) => Cuenta.pon(datos),
-    dejar: () => Cuenta.deja(),
+    /** Phaser escucha el ratón y los dedos también en la página de la web (`window.top`): si no los suelta, el juego entero se queda en la memoria después de quitar el marco. */
+    dejar() { Cuenta.deja(); game.input?.mouse?.stopListeners(); game.input?.touch?.stopListeners(); },
   });
 });

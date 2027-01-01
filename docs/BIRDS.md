@@ -69,7 +69,7 @@ La vista deja `marco.puente` antes de que arranque nada; el juego lo lee con `wi
 | `cuenta`, `empezar`, `acabar`, `contar`, `cofre`, `gastar`, `tienda` | Lo que paga: el juego dice qué ha pasado y enseña lo que le contestan (§6) |
 | `abrir` | La pantalla a la que se entra directo |
 | `guardar(texto)` | Cada vez que el juego guarda |
-| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()`, `cuenta(c)` (ha cambiado la cuenta) y `dejar()` (cierra el nivel a medias) |
+| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()`, `cuenta(c)` (ha cambiado la cuenta) y `dejar()` (se va a quitar el marco: cierra el nivel a medias y suelta lo que escucha en la página) |
 | `escena(nombre)` | Ha cambiado de pantalla |
 | `avanza()` | Ha llegado algo de lo que se está bajando |
 | `carga(si)` | Una pantalla espera sus dibujos, o ya no (§5) |
@@ -130,14 +130,14 @@ El juego de origen baja todos los dibujos al abrir. Aquí, solo los del menú y 
 
 Una barra parada sin salida no puede pasar. Hasta la versión 22 bastaba un dibujo que no contestara para dejar «Cargando... 93 %» para siempre: el cargador de Phaser no tiene plazo.
 
-Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la página, y el marco lo coge de la caché, preguntando si ha cambiado; si esa pregunta no contesta, no se repite sola: sale el aviso y vale «Probar otra vez»), los dibujos que baja Phaser (`cargador()`, en `arte.js`) y los demás.
+Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la página, con la partida ya abierta, y el marco lo coge de la caché, preguntando si ha cambiado; si esa pregunta no contesta o falla, no se repite sola: se dice, y vale «Probar otra vez»), los dibujos que baja Phaser (`cargador()`, en `arte.js`) y los demás.
 
 | Qué pasa | Qué se hace |
 |---|---|
-| Una petición no recibe nada en 10 s (20 la segunda vez, 30 después) | Se corta y se repite a 1, 2, 4, 8 y 15 s. El plazo vuelve a empezar con cada trozo: lo lento que avanza no se corta |
+| Una petición no recibe nada en 10 s (20 la segunda vez, 30 después) | Se corta y se repite a 1, 2, 4, 8 y 15 s. El plazo vuelve a empezar con cada trozo: lo lento que avanza no se corta. Si mientras llegan otras, aguanta hasta 45 s: por HTTP/2 hay servidores que mandan los archivos en fila |
 | Error, corte a la mitad o dibujo incompleto | Se repite igual, con `cache: 'reload'`: lo bueno sustituye en el navegador a lo que hubiera roto |
 | El servidor contesta (`/healthz`) y ese archivo no llega | Tras tres veces y medio minuto, dibujo de respaldo. Se vuelve a pedir la próxima vez que se abra el juego |
-| El servidor no contesta, o da 5xx: se está reiniciando | Se sigue intentando 2 minutos y medio; después, respaldo. Si desde que se abrió no ha llegado ningún dibujo, no se deja de intentar |
+| El servidor no contesta, o da 5xx: se está reiniciando | Se sigue intentando 2 minutos y medio, y en cuanto vuelve se pide todo lo que esperaba; después, respaldo. Si desde que se abrió no ha llegado ningún dibujo, no se deja de intentar |
 | El hueco del dibujo ya se está viendo, o el juego ya está abierto y el ordenador no tiene red | Tres veces (unos segundos) y respaldo: sin red se sigue jugando |
 
 **El aviso.** Si una carga pasa 25 s sin recibir nada (`PARADA_MS`, `views/birds.js`), sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa». Vale para el programa, la barra y el «Cargando…» entre pantallas. Debajo se sigue intentando: si llega algo, el aviso se va solo. El rato con la pestaña escondida no cuenta.

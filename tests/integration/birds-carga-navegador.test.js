@@ -91,6 +91,23 @@ test('el servidor deja de contestar con la barra a medias: se dice, con dos boto
   assert.deepEqual(page.fallos, []);
 });
 
+/** Cuánto se escucha del ratón y de los dedos en la ventana de la web. */
+async function oyentes(page) {
+  const cdp = await page.context().newCDPSession(page), { result } = await cdp.send('Runtime.evaluate', { expression: 'window' }), { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+  await cdp.detach(); return listeners.filter((l) => /^(mouse|touch)/.test(l.type)).length;
+}
+
+test('el marco pregunta si el programa ha cambiado y no le contestan: se dice, y «Probar otra vez» lo abre; al salir no se queda nada', LARGA, async (t) => {
+  const { page, red, abre: ir } = await entra(t); if (!page) return;
+  red.regla = (ruta, vez) => (ruta === '/birds/birds.js' && vez === 2 ? 'cuelga' : null);
+  await ir(); await page.locator(`${AVISO} [data-act=otra-vez]`).click({ timeout: 60_000 });
+  await escena(page, 'Menu'); assert.equal(await page.locator('.birds__marco').count(), 1); assert.equal(await page.locator(AVISO).count(), 0);
+  // Phaser escucha también en la ventana de la web: si no lo suelta, cada juego abierto se queda entero en la memoria
+  const dentro = await oyentes(page), sale = async () => { await page.locator('.birds__mapa').click(); await page.waitForSelector('.mj-filtros', { state: 'attached' }); await duerme(1000); return oyentes(page); }, fuera = await sale();
+  await page.evaluate(() => { location.hash = '#/birds'; }); await escena(page, 'Menu'); assert.equal(await oyentes(page), dentro); assert.equal(await sale(), fuera);
+  assert.deepEqual(page.fallos, []);
+});
+
 test('antes de un nivel: lo que no contesta se repite, lo que tarda pero avanza no se corta, y lo que no hay manera de bajar sale con su respaldo', { ...LARGA, timeout: 240_000 }, async (t) => {
   const { page, red, abre: ir } = await entra(t); if (!page) return;
   await ir(); let f = await escena(page, 'Menu');

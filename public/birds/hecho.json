@@ -2,7 +2,7 @@
  "contrato": 3,
  "fuentes": {
   "birds/arte.json": "7b3b99a7ede68413d56e6d951dc1522368f4a9208fa90ad3d37e43b3280bede0",
-  "birds/casa/arranque.js": "19880bbf5bb268d99a720ad08248f20625078cd4b12ecddbd824244691cf619f",
+  "birds/casa/arranque.js": "2e7d05516be42b1917d376606ef65a0382f7c8ec0bd1854cdded1dc4e3813062",
   "birds/casa/arte.js": "4881090eab28473035865eb78b39135744752565541210622516f35a7c82fe34",
   "birds/casa/birds.css": "a1a5b80161328102803c78207e06282c3d35fafbc82d59be1b06ecccffc974da",
   "birds/casa/cuenta.js": "d14af8cee5c0dedb2dda0b27db15bf66a6dfade5256d389610e7f0d613ebbffd",
@@ -327,7 +327,7 @@
   "birds/style.css": "a17bd6a29a0a5b737f6bac8983d11d1739154f659940c24ddd2a0aff1c67e01d",
   "public/birds/phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
   "shared/birds/adornos.js": "6994c476a907755e462eddd1ad54d1956bc64d8f19a17c6a377901da196a267a",
-  "shared/birds/bajar.js": "f33d55addd46ea3d910f5c3035f48b1cb155456d4d67d4c0cc160bfdbf0d9a77",
+  "shared/birds/bajar.js": "4a42dd3a4beb674032077c7dfc489ebb30506bce9144ca6914985027aad9f018",
   "shared/birds/cofres.js": "644f34df0c73d2beada29b2239b11cea731e1ff5e9803c22e06a62fe9561d376",
   "shared/birds/contrato.js": "4350ac2d9c750a5cb92b01f08cf22c1d51f0055730b35f6be24a902c9c8ffbb3",
   "shared/birds/economia.js": "d67b35647b21997d29d0f62a1a9a84d4a3ec71b2f46292620a45348d0429d026",
@@ -338,8 +338,8 @@
  "salidas": {
   "birds.css": "af1598f92e8331c8f41efc38ad8358d1f4c69475ef7780d5851ea86735e476c8",
   "birds.css.br": "c7ad6c464b4fb3f2b73d4a9697b5390b6b80367357b3aab0cf5221d5088b9667",
-  "birds.js": "91cf53732ff35aa78d2329039107d88854c079e8cfec5defdbc5322f6b2cbb6d",
-  "birds.js.br": "b4f6651fe3fd81da5c2bc9fe37de3e4f66d6198a27c6498f0d25ea70be636bcb",
+  "birds.js": "f164d0e41774a8e3350aa6e58f379e87e30bc66a2db8389bf13c99b00dfc8e33",
+  "birds.js.br": "5ebbc045442dc8485b26a41e45a8eda715be6c346a27ebb5948ade184dd7bd61",
   "phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
   "phaser.js.br": "79089933f81d67f7845eec698df422daf49691d39438b0e7457eb355ae82f43b",
   "v1/arte/acc4_angelwings.webp": "9305387f8c1eec76a05ae11af5f3d6c716ce622c66eea3c925d767b4a3e7ff67",

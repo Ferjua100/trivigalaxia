@@ -3,13 +3,15 @@
 //   const baja = bajador({ alAvanzar });
 //   const blob = await baja(url, { lee, prisa, corre, signal })
 //
-// Una petición se corta si en un rato no llega NADA suyo (lo que va despacio pero avanza, no) y se repite, esperando cada vez más. Cuándo se deja de intentar:
+// Una petición se corta si en un rato no llega NADA suyo (lo que va despacio pero avanza, no) y se repite, esperando cada vez más. Si entretanto llegan otras, se le da
+// más tiempo: por HTTP/2 hay servidores que mandan los archivos en fila, y con la red lenta el último espera a los de delante. Cuándo se deja de intentar:
 //   · el servidor contesta y este archivo no llega: tras varias veces y medio minuto.
 //   · el servidor no contesta (se está reiniciando, no hay red): a los dos minutos y medio. Si desde que se abrió no ha llegado nada, nunca: no hay con qué jugar.
 // Entonces la promesa falla, y quien la pidió pone su respaldo.
 
 export const TIEMPOS = Object.freeze({
   corte: [10_000, 20_000, 30_000],                 // sin recibir nada: a la primera, a la segunda y después
+  enFila: 45_000,                                  // lo mismo, mientras llegan otras
   espera: [1000, 2000, 4000, 8000, 15_000],        // entre una vez y la siguiente
   veces: 3, suelto: 30_000, caido: 150_000, pulso: 5000,
 });
@@ -20,10 +22,11 @@ export const TIEMPOS = Object.freeze({
  * `corre()`, si ya se está viendo su hueco y vale más el respaldo que seguir esperando; `signal`, para dejarlo.
  */
 export function bajador({ alAvanzar = () => {}, aLaVez = () => 6, vive, tiempos: T = TIEMPOS } = {}) {
-  const cola = new Set();
-  let activas = 0, ultima = 0, caidoDesde = 0, pulso = null;
+  const cola = new Set(), dormidas = new Set();
+  let activas = 0, ultima = 0, caidoDesde = 0, pulso = null, trozo = 0;
   const de = (lista, i) => lista[Math.min(i, lista.length - 1)];
-  const llega = () => { ultima = Date.now(); caidoDesde = 0; };
+  /** El servidor contesta. Si estaba caído, lo que espera para repetirse no espera más. */
+  const enPie = () => { if (caidoDesde) for (const ya of [...dormidas]) ya(); caidoDesde = 0; };
 
   /** Si fallan muchos a la vez, se pregunta una sola vez. */
   const contesta = () => (pulso ??= (vive ?? (() => fetch('/healthz', { cache: 'no-store', signal: AbortSignal.timeout(T.pulso) }).then((r) => r.ok)))().catch(() => false).finally(() => { pulso = null; }));
@@ -38,25 +41,26 @@ export function bajador({ alAvanzar = () => {}, aLaVez = () => 6, vive, tiempos:
     }
   }
   const turno = (prisa) => new Promise((pasa) => { cola.add({ prisa, pasa }); reparte(); });
-  /** Esperar, o menos si vuelve la red. */
+  /** Esperar, o menos si vuelve la red o el servidor. */
   const descansa = (ms, signal) => new Promise((sigue) => {
-    const ya = () => { clearTimeout(t); globalThis.removeEventListener?.('online', ya); signal?.removeEventListener('abort', ya); sigue(); };
-    const t = setTimeout(ya, ms); globalThis.addEventListener?.('online', ya); signal?.addEventListener('abort', ya);
+    const ya = () => { clearTimeout(t); dormidas.delete(ya); globalThis.removeEventListener?.('online', ya); signal?.removeEventListener('abort', ya); sigue(); };
+    const t = setTimeout(ya, ms); dormidas.add(ya); globalThis.addEventListener?.('online', ya); signal?.addEventListener('abort', ya);
   });
 
   /** Una vez. El plazo vuelve a empezar con cada trozo que llega. */
   async function intenta(url, signal, vez) {
-    const corta = new AbortController(), fuera = () => corta.abort(signal.reason);
-    let plazo; const otroPlazo = () => { clearTimeout(plazo); plazo = setTimeout(() => corta.abort(new Error('no contesta')), de(T.corte, vez)); };
-    signal?.throwIfAborted(); signal?.addEventListener('abort', fuera); otroPlazo();
+    signal?.throwIfAborted();
+    const corta = new AbortController(), fuera = () => corta.abort(signal.reason), plazo = de(T.corte, vez); let mio = Date.now();
+    const reloj = setInterval(() => { const callada = Date.now() - mio; if (callada >= plazo && (Date.now() - trozo >= plazo || callada >= T.enFila)) corta.abort(new Error('no contesta')); }, plazo / 20);
+    signal?.addEventListener('abort', fuera);
     try {
       // desde la segunda, sin mirar lo que tenga guardado el navegador: así lo bueno sustituye a lo roto
       const r = await fetch(url, { signal: corta.signal, cache: vez ? 'reload' : 'default' });
       if (!r.ok) throw Object.assign(new Error(`ha contestado ${r.status}`), { status: r.status });
       const trozos = [], lector = r.body.getReader();
-      for (let x; !(x = await lector.read()).done;) { trozos.push(x.value); otroPlazo(); alAvanzar(); }
+      for (let x; !(x = await lector.read()).done;) { trozos.push(x.value); mio = trozo = Date.now(); alAvanzar(); }
       return new Blob(trozos, { type: r.headers.get('content-type') ?? '' });
-    } finally { clearTimeout(plazo); signal?.removeEventListener('abort', fuera); }
+    } finally { clearInterval(reloj); signal?.removeEventListener('abort', fuera); corta.abort(); }      // lo que quede de una respuesta de error no ocupa una conexión
   }
 
   return async function baja(url, { lee, prisa = () => 1, corre = () => false, signal } = {}) {
@@ -65,12 +69,12 @@ export function bajador({ alAvanzar = () => {}, aLaVez = () => 6, vive, tiempos:
       await turno(prisa);
       try {
         const blob = await intenta(url, signal, vez).finally(() => { activas--; reparte(); }), r = lee ? await lee(blob) : blob;
-        llega(); alAvanzar(); return r;
+        ultima = Date.now(); enPie(); alAvanzar(); return r;
       } catch (e) { error = e; }
       signal?.throwIfAborted();
       const ahora = Date.now(); desde ||= ahora;
       // un 5xx es lo que contesta quien está delante del servidor mientras arranca
-      if (ultima >= previa || (!(error.status >= 500) && await contesta())) { vivo++; caidoDesde = 0; } else caidoDesde ||= ahora;
+      if (ultima > previa || (!(error.status >= 500) && await contesta())) { vivo++; enPie(); } else caidoDesde ||= ahora;
       previa = ahora;
       const harto = caidoDesde ? ultima > 0 && ahora - caidoDesde >= T.caido : vivo >= T.veces && ahora - desde >= T.suelto;
       if (vez + 1 >= T.veces && (harto || corre())) throw error;

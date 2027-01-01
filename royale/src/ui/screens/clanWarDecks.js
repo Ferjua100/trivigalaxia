@@ -4,8 +4,7 @@
 //   - una carta solo puede estar en UN mazo de guerra: las que están en otro mazo dicen «En mazo 2» y, al tocarlas,
 //     se pregunta si se mueven a este;
 //   - «✨ Autocompletar» rellena los 4 mazos con las mejores cartas (respeta las ya puestas) y «🧹 Vaciar mazo»;
-//   - cada mazo completo = 1 batalla de guerra al día;
-//   - un mazo que ya se usó hoy no se puede cambiar hasta mañana (ni sacar sus cartas a otro mazo): «🔒 Usado hoy».
+//   - [web] con un mazo completo ya se juegan las 4 batallas del día, y ninguno se cierra (net/clanWarLogic.js).
 // Los mazos normales (Cartas › Mazos) no se tocan. «Volver» lleva a la pestaña Guerra del clan.
 // params: { deck?: 0..3 }
 import { h, clear } from '../dom.js';
@@ -28,7 +27,7 @@ export function moveCardQuestion(name, from, to, { full = false, lastName = null
 /** Frase del pie: cuántas batallas al día dan los mazos (puro). */
 export function warDecksFootText(complete) {
   if (!complete) return 'Completa un mazo (8 cartas) para jugar batallas de guerra.';
-  return `Tienes ${complete} ${complete === 1 ? 'mazo completo' : 'mazos completos'}: ${complete} ${complete === 1 ? 'batalla' : 'batallas'} de guerra al día.`;
+  return `Ya puedes jugar ${complete} batallas de guerra al día, con el mazo que quieras.`;   // [web]
 }
 
 export default {

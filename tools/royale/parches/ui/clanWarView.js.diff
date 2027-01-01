@@ -1,3 +1,8 @@
+@@ -26,3 +26,3 @@
+   if (!d?.complete) return { key: 'short', text: `Incompleto (${(d?.cards || []).length}/8)` };
+-  if (d.used) return { key: 'used', text: 'Usado hoy' };
++  if (d.used) return { key: 'used', text: 'Otro día' };   // [web] hoy ya ha jugado las 4
+   return { key: 'available', text: 'Disponible' };
 @@ -34,4 +34,4 @@
    const parts = [];
 -  if (reward.gold) parts.push(`${fmt(reward.gold)} de oro${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
@@ -5,6 +10,11 @@
 +  if (reward.gold) parts.push(`${fmt(reward.gold)} ${reward.gold === 1 ? 'moneda' : 'monedas'}${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
 +  if (reward.gems) parts.push(`${fmt(reward.gems)} monedas`);
    if (reward.chest) parts.push(content?.rewards?.chestsById?.[reward.chest]?.name || 'un cofre');
+@@ -95,3 +95,3 @@
+   const decksLine = !battles ? 'Completa un mazo (8 cartas) para poder jugar.'
+-    : rest ? `Tienes ${battles} ${battles === 1 ? 'mazo completo' : 'mazos completos'} para la próxima guerra.`
++    : rest ? '¡Ya tienes mazo para la próxima guerra!'
+       : `Hoy: ${Math.min(battles, Number(model.battlesToday) || 0)} de ${battles} ${battles === 1 ? 'batalla' : 'batallas'}`;
 @@ -127,3 +127,3 @@
    return { name: L.name, id: L.id, emblem: L.emblem, index: L.index, points: Number(lg.points) || 0, pointsText: `${pointsWord(lg.points)} de liga`,
 -    text: leagueProgressText(L), progress: Math.round((Number(L.progress) || 0) * 100), max: !!L.max, bonus: L.chestBonusPct > 0 ? `🎁 +${L.chestBonusPct} % de oro en el cofre` : '', button: '🏅 Ligas' };
@@ -20,3 +30,14 @@
 -      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de oro` : '🎁 Cofre normal')))));
 +      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de monedas` : '🎁 Cofre normal')))));
  }
+@@ -193,3 +193,3 @@
+     h('p.cw-promo-text', {}, promotionText(league)),
+-    h('p.cw-promo-sub', {}, league?.chestBonusPct ? `Ahora el cofre de guerra trae +${league.chestBonusPct}\u00a0%\u00a0de\u00a0oro.` : 'Seguid jugando batallas de guerra para subir.'));
++    h('p.cw-promo-sub', {}, league?.chestBonusPct ? `Ahora el cofre de guerra trae +${league.chestBonusPct}\u00a0%\u00a0de\u00a0monedas.` : 'Seguid jugando batallas de guerra para subir.'));
+ }
+@@ -253,3 +253,4 @@
+   const side = [];
+-  if (p.ranking.show) side.push(h('div.cw-section.cw-standings', {}, h('h3', {}, p.ranking.title), standingsList(model.standings, { myCid: model.lockCid || model.cid, badge: env.badge })));
++  if (p.ranking.show) side.push(h('div.cw-section.cw-standings', {}, h('h3', {}, p.ranking.title), standingsList(model.standings, { myCid: model.lockCid || model.cid, badge: env.badge }),
++    h('p.ol-dim.cw-how', {}, 'Puntos de todos, repartidos entre los que han entrado esta semana (como poco, entre 3).')));   // [web]
+   if (p.members.show) {

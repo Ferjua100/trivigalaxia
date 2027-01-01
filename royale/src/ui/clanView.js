@@ -26,7 +26,7 @@ export function systemLineText(m) {
     case 'demote': return `${a} ha cambiado a ${b} a ${rol}.`;
     // (la misma línea vale cuando el líder sale y cuando pasa el liderazgo: solo se dice quién manda ahora)
     case 'leader': return `${b} es el nuevo líder.`;
-    case 'takeover': return `${a} es el nuevo líder (el líder llevaba 7 días sin jugar).`;
+    case 'takeover': return `${a} es el nuevo líder (el líder llevaba 3 semanas sin jugar).`;
     case 'settings': return `${a} ha cambiado los ajustes del clan.`;
     case 'teacher_kick': return `Tu profe ha sacado a ${b} del clan.`;
     default: return 'Algo ha cambiado en el clan.';
@@ -59,7 +59,8 @@ export const goneText = (name) => `El clan «${name || ''}» se ha eliminado (lo
 export const removedText = (name) => `Te han sacado del clan «${name || ''}». Puedes unirte a otro o crear el tuyo.`;
 
 /** ¿Se puede denunciar este mensaje? (de otro alumno y escrito por él: texto, frase o emote). */
-export const canReport = (m, myUid) => !!m && m.u !== myUid && (m.k === 'txt' || m.k === 'q' || m.k === 'e');
+// [web] Solo hay frases y dibujos ya hechos: no hay nada que denunciar, y nadie miraría las denuncias.
+export const canReport = () => false;
 
 export const MODE_TEXT = {
   free: 'Libre',
@@ -79,7 +80,7 @@ export const MODE_HELP = {
 export function composerState({ mode = 'free', muted = false } = {}) {
   if (muted) return { text: false, quick: false, notice: 'Tu profe ha desactivado tu chat por ahora. Puedes seguir pidiendo y donando cartas.' };
   if (mode === 'off') return { text: false, quick: false, notice: 'El chat está desactivado por tu profe. Puedes seguir pidiendo y donando cartas.' };
-  if (mode === 'quick') return { text: false, quick: true, notice: 'Tu profe ha activado solo frases rápidas.' };
+  if (mode === 'quick') return { text: false, quick: true, notice: null };
   return { text: true, quick: true, notice: null };
 }
 
@@ -145,7 +146,7 @@ export const ROLE_HELP = [
   { r: 4, text: 'Líder: lo puede hacer todo y pasar el liderazgo.' },
   { r: 3, text: 'Colíder: cambia los ajustes, asciende a Veterano y expulsa a Miembros y Veteranos.' },
   { r: 2, text: 'Veterano: acepta solicitudes e invita a compañeros.' },
-  { r: 1, text: 'Miembro: chatea, pide y dona cartas.' },
+  { r: 1, text: 'Miembro: manda frases, pide y dona cartas.' },
 ];
 
 /** Hora corta de un mensaje («10:42», o «ayer», o «3 dic.»). */
@@ -163,7 +164,7 @@ export function chatTime(at, now = Date.now()) {
 
 /** Texto del aviso tras recibir copias: «¡Tu clan te ha donado 3 copias de «X»!». items = [{ c, status }]. */
 export function receivedToastText(items, content) {
-  const ok = (items || []).filter((x) => x.status === 'applied');
+  const ok = (items || []).filter((x) => x.status === 'applied' || x.status === 'dup');   // [web] 'dup': el servidor ya la metió en la partida mientras no estaba
   if (!ok.length) return null;
   const by = new Map();
   for (const x of ok) by.set(x.c, (by.get(x.c) || 0) + 1);

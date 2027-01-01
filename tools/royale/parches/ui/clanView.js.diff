@@ -1,4 +1,30 @@
-@@ -176,3 +176,3 @@
+@@ -28,3 +28,3 @@
+     case 'leader': return `${b} es el nuevo líder.`;
+-    case 'takeover': return `${a} es el nuevo líder (el líder llevaba 7 días sin jugar).`;
++    case 'takeover': return `${a} es el nuevo líder (el líder llevaba 3 semanas sin jugar).`;
+     case 'settings': return `${a} ha cambiado los ajustes del clan.`;
+@@ -61,3 +61,4 @@
+ /** ¿Se puede denunciar este mensaje? (de otro alumno y escrito por él: texto, frase o emote). */
+-export const canReport = (m, myUid) => !!m && m.u !== myUid && (m.k === 'txt' || m.k === 'q' || m.k === 'e');
++// [web] Solo hay frases y dibujos ya hechos: no hay nada que denunciar, y nadie miraría las denuncias.
++export const canReport = () => false;
+ 
+@@ -81,3 +82,3 @@
+   if (mode === 'off') return { text: false, quick: false, notice: 'El chat está desactivado por tu profe. Puedes seguir pidiendo y donando cartas.' };
+-  if (mode === 'quick') return { text: false, quick: true, notice: 'Tu profe ha activado solo frases rápidas.' };
++  if (mode === 'quick') return { text: false, quick: true, notice: null };
+   return { text: true, quick: true, notice: null };
+@@ -147,3 +148,3 @@
+   { r: 2, text: 'Veterano: acepta solicitudes e invita a compañeros.' },
+-  { r: 1, text: 'Miembro: chatea, pide y dona cartas.' },
++  { r: 1, text: 'Miembro: manda frases, pide y dona cartas.' },
+ ];
+@@ -165,3 +166,3 @@
+ export function receivedToastText(items, content) {
+-  const ok = (items || []).filter((x) => x.status === 'applied');
++  const ok = (items || []).filter((x) => x.status === 'applied' || x.status === 'dup');   // [web] 'dup': el servidor ya la metió en la partida mientras no estaba
+   if (!ok.length) return null;
+@@ -176,3 +177,3 @@
    const bits = [];
 -  if (reward?.gold) bits.push(`+${reward.gold} oro`);
 +  if (reward?.gold) bits.push(`+${reward.gold} ${reward.gold === 1 ? 'moneda' : 'monedas'}`);

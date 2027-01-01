@@ -6,9 +6,7 @@
 //   await war.probe(code)                         → 'ok' | 'rules' (reglas antiguas) | 'noPlayer' | 'offline'
 //   await war.enrol({ code, cid })                → { record, lockCid }   (lockCid !== cid: esta semana juega con otro clan)
 //   await war.standings(code, wk?)                → clasificación de la semana (clanStandings)
-//   await war.startBattle({ code, cid, room, deck })   al empezar la partida (la sala ya está en 'playing'): gasta el mazo
-//   await war.scoreBattle({ code, cid, wk, points })   al terminar: suma los puntos (una vez)
-//   await war.settlePending(pending)              batalla que se quedó sin puntuar (juego cerrado, sin red)
+//   [web] empezar una batalla y puntuarla es cosa del servidor (server/realtime/royale-lib/piezas/premios.js)
 //   await war.history(code)                       semanas terminadas (para «Guerras ganadas»)
 //   await war.leagues(code, cids, { weekNode })   LIGAS: { cid: { points, league } } + rellena los espejos que falten (§15)
 //   await war.leaguePoints(cids, { code? })       LIGAS solo leyendo (lista de clanes, otros clanes): { cid: { points, league } }
@@ -16,8 +14,8 @@
 // Errores: ClanWarError con .code ('rules' | 'denied' | 'network' | 'not-member' | 'weekend' | 'no-record') y mensaje en español.
 import { readOnce, classifyError, FB_MESSAGES } from './firebaseClient.js';
 import { weekOf, dayOf } from './clanLogic.js';
-import { warConfig, warPhase, weekKey, enrolUpdate, lockOf, startRecord, scoreRecord, clanStandings, weekTop, warOutcome, warPoints, WAR_MESSAGES } from './clanWarLogic.js';
-import { leagueMirrorPath, leagueMirrorUpdates, leagueTotal, classLeagueSums, leagueFor } from './clanLeagueLogic.js';
+import { warConfig, warPhase, weekKey, enrolUpdate, lockOf, clanStandings, weekTop, WAR_MESSAGES } from './clanWarLogic.js';
+import { leagueTotal, classLeagueSums, leagueFor } from './clanLeagueLogic.js';
 
 export const CLAN_WAR_ERRORS = {
   rules: WAR_MESSAGES.rules,
@@ -35,13 +33,10 @@ export class ClanWarError extends Error {
 const isDenied = (e) => classifyError(e) === 'permission' || /permission[ _-]denied/i.test(String(e?.message || ''));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const n0 = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
-/** Una partida clásica dura menos que esto: pasado este tiempo sin resultado, la batalla pendiente se da por abandonada. */
-export const WAR_MATCH_MAX_MS = 10 * 60 * 1000;
 const HIST_KEY = (code) => `mr_war_hist_${code}`;
 /** LIGAS: puntos por clan de las semanas terminadas de una clase (no cambian) y hasta qué semana se rellenaron los espejos. */
 const LEAGUE_KEY = (code) => `mr_war_league_${code}`;
 const LEAGUE_TTL_MS = 30000;
-const MIRROR_BATCH = 400;
 
 /**
  * @param fb cliente de createFirebaseClient (conectado).
@@ -106,46 +101,6 @@ export function createClanWarService(fb, o = {}) {
       saveStore(LEAGUE_KEY(code), st);
     }
     return { ...st, weeks, readFrom };
-  }
-
-  /**
-   * Rellena los espejos que falten: los de la semana en curso (siempre, es barato) y, una vez por semana y dispositivo, los de
-   * todas las semanas terminadas de la clase. Nunca lanza: si algo se rechaza (otro jugador puntuó a la vez) se prueba después.
-   */
-  async function fillMirrors(code, wk, node, sums, mirrors) {
-    try {
-      let weeks = { [weekKey(wk)]: node || {} };
-      const pastDone = sums.mirrored != null && sums.upTo != null && sums.mirrored >= sums.upTo;
-      if (!pastDone && sums.upTo != null) {
-        // Las semanas sin espejo empiezan en need: si se acaban de leer todas (classSums), no se vuelven a leer.
-        const need = sums.mirrored == null ? -Infinity : sums.mirrored + 1;
-        const past = sums.weeks && sums.readFrom <= need ? sums.weeks : ((await read(`clanWar/${code}`)) || {});
-        // los clanes de semanas pasadas que aún no se han leído
-        const extra = Object.values(past).flatMap((n) => Object.keys(n || {})).filter((cid) => !(cid in mirrors));
-        const got = await Promise.all([...new Set(extra)].map((cid) => mirrorOf(cid).catch(() => null)));
-        [...new Set(extra)].forEach((cid, i) => { if (got[i]) mirrors[cid] = got[i]; });
-        weeks = { ...past, ...weeks };
-      }
-      const upd = leagueMirrorUpdates(code, weeks, mirrors);
-      const paths = Object.keys(upd);
-      let ok = true;
-      for (let i = 0; i < paths.length; i += MIRROR_BATCH) {
-        const part = Object.fromEntries(paths.slice(i, i + MIRROR_BATCH).map((k) => [k, upd[k]]));
-        try { await S().update(S().ref(fb.db), part); } catch (e) {
-          if (!isDenied(e)) { ok = false; continue; }
-          // Uno a uno: el que falle (lo acaban de puntuar) se deja para la próxima vez.
-          const r = await Promise.allSettled(Object.entries(part).map(([k, v]) => S().set(fb.ref(k), v)));
-          if (r.some((x) => x.status === 'rejected')) ok = false;
-        }
-      }
-      for (const [k, v] of Object.entries(upd)) {
-        const [, cid, u, c, w] = k.split('/');
-        const m = (mirrors[cid] ||= {}); ((m[u] ||= {})[c] ||= {})[w] = v;
-      }
-      if (paths.length) for (const cid of new Set(paths.map((k) => k.split('/')[1]))) mirrorCache.set(cid, { at: Date.now(), node: mirrors[cid] });
-      if (ok && !pastDone && sums.upTo != null) { const st = loadStore(LEAGUE_KEY(code)) || {}; saveStore(LEAGUE_KEY(code), { ...st, mirrored: sums.upTo }); }
-      if (paths.length) log(`ligas: ${paths.length} espejo(s) rellenados`);
-    } catch (e) { log(`ligas: relleno pendiente ${e?.message || ''}`); }
   }
 
   const service = {
@@ -239,108 +194,6 @@ export function createClanWarService(fb, o = {}) {
     },
 
     /**
-     * EMPEZAR: la sala `room` ya está en 'playing'. Gasta el mazo `deck` (0..3) de hoy y deja la batalla pendiente de puntuar.
-     * Idempotente para la misma sala. → registro nuevo. Lanza ClanWarError ('weekend', 'denied', 'no-record', 'network').
-     */
-    async startBattle({ code, cid, room, deck }) {
-      let last = null;
-      for (let i = 0; i < 3; i++) {
-        const t = now(); const wk = weekOf(t);
-        const rec = await read(recPath(code, wk, cid));
-        if (!rec) throw new ClanWarError('no-record');
-        if (rec.lr === room) return rec;   // ya se había apuntado esta batalla
-        if (!warPhase(t, { everyDay }).canBattle) throw new ClanWarError('weekend');
-        const nick = (await memberNick(cid)) ?? rec.n;
-        try {
-          await S().set(fb.ref(recPath(code, wk, cid)), startRecord(rec, { room, deck, day: dayOf(t), ts: TS(), nick }));
-          return await read(recPath(code, wk, cid));
-        } catch (e) {
-          if (e instanceof ClanWarError) throw e;
-          if (!isDenied(e)) throw new ClanWarError('network');
-          last = e; await sleep(150 + i * 250);
-        }
-      }
-      log(`guerra: empezar rechazado ${last?.message || ''}`);
-      throw new ClanWarError('denied');
-    },
-
-    /**
-     * PUNTUAR la batalla pendiente (points = 0 | 100 | 150 | 200). → { saved, points, record?, reason? }.
-     * saved false: reason 'no-pending' (ya estaba puntuada o nunca empezó), 'expired' (era de otra semana) o 'denied'.
-     * Si las reglas dicen que abandonó (forfeit en la sala), los puntos pasan a 0.
-     */
-    async scoreBattle({ code, cid, wk = null, points, room = null }) {
-      const t = now(); const curWk = weekOf(t);
-      if (wk != null && wk !== curWk) return { saved: false, points: 0, reason: 'expired' };
-      let pts = Math.max(0, Math.floor(Number(points) || 0));
-      for (let i = 0; i < 3; i++) {
-        const rec = await read(recPath(code, curWk, cid));
-        if (!rec || rec.pend !== true || (room && rec.lr !== room)) return { saved: false, points: 0, reason: 'no-pending', record: rec || null };
-        const nick = (await memberNick(cid)) ?? rec.n;
-        try {
-          const next = scoreRecord(rec, pts, TS(), nick);
-          // LIGAS: el espejo del registro va en la MISMA escritura, con el mismo valor (las reglas lo exigen). Con las reglas de
-          // antes de las ligas esa escritura se rechaza: se puntúa sin espejo (se rellenará cuando el profe pegue las nuevas).
-          let ok = false;
-          if (leagueRules !== false) {
-            try {
-              await S().update(S().ref(fb.db), { [recPath(code, curWk, cid)]: next, [leagueMirrorPath(cid, uid(), code, curWk)]: next.p });
-              ok = true;
-            } catch (e1) { if (!isDenied(e1)) throw e1; }
-          }
-          if (!ok) {
-            await S().set(fb.ref(recPath(code, curWk, cid)), next);
-          }
-          mirrorCache.delete(cid);
-          return { saved: true, points: pts, record: await read(recPath(code, curWk, cid)) };
-        } catch (e) {
-          if (e instanceof ClanWarError) throw e;
-          if (!isDenied(e)) throw new ClanWarError('network');
-          // Rechazado: lo normal es que la sala diga que abandoné (forfeit) → 0 puntos.
-          if (pts > cfg.points.leave) {
-            const f = await get(`rooms/${code}/${rec.lr}/forfeit`).catch(() => null);
-            if (f?.loser === uid()) pts = cfg.points.leave;
-          }
-          log(`guerra: puntuar rechazado ${e?.message || ''}`);
-          await sleep(120);
-        }
-      }
-      return { saved: false, points: 0, reason: 'denied' };
-    },
-
-    /**
-     * Batalla que se quedó a medias (pending = { room, code, wk, cid, deck, at, points? } guardado en la partida). Decide los
-     * puntos con lo que hay en el servidor y los escribe:
-     *   - pending.points (la batalla terminó aquí pero no se pudo escribir) → esos puntos;
-     *   - forfeit en la sala: contra mí → 0; a mi favor → victoria;
-     *   - mi resultado en la sala → sus puntos;
-     *   - nada de eso y la sala ya no está jugándose (o lleva más de 10 min) → 0: cerré el juego a media batalla.
-     * → { done, saved?, points?, reason }. done false (reason 'playing'): la partida puede seguir; se prueba más tarde.
-     */
-    async settlePending(pending) {
-      if (!pending || !pending.room || !pending.code || !pending.cid) return { done: true, reason: 'none' };
-      const t = now();
-      if (pending.wk !== weekOf(t)) return { done: true, saved: false, points: 0, reason: 'expired' };
-      const rec = await read(recPath(pending.code, pending.wk, pending.cid));
-      // 'not-started': «empezar» aún no ha llegado al servidor para esta sala (la partida puede estar en marcha ahora mismo).
-      if (!rec || rec.lr !== pending.room) return { done: true, saved: false, points: 0, reason: 'not-started' };
-      if (rec.pend !== true) return { done: true, saved: false, points: 0, reason: 'no-pending' };
-      let pts = null;
-      if (Number.isFinite(pending.points)) pts = pending.points;
-      else {
-        const base = `rooms/${pending.code}/${pending.room}`;
-        const [meta, forfeit, mine] = await Promise.all([get(`${base}/meta`).catch(() => null), get(`${base}/forfeit`).catch(() => null), get(`${base}/result/${uid()}`).catch(() => null)]);
-        const mySide = meta ? (meta.host === uid() ? 0 : 1) : null;
-        if (forfeit?.loser) pts = forfeit.loser === uid() ? cfg.points.leave : cfg.points.win;
-        else if (mine && mySide != null) { const oc = warOutcome({ winner: mine.w === -1 ? null : mine.w, reason: mine.r }, mySide); pts = warPoints(oc.outcome, oc.left, cfg); }
-        else if (meta && meta.status === 'playing' && t - (Number(meta.startAt) || 0) < WAR_MATCH_MAX_MS) return { done: false, reason: 'playing' };
-        else pts = cfg.points.leave;
-      }
-      const r = await service.scoreBattle({ code: pending.code, cid: pending.cid, wk: pending.wk, points: pts, room: pending.room });
-      return { done: r.saved || r.reason !== 'denied', saved: r.saved, points: r.points, reason: r.saved ? 'scored' : r.reason };
-    },
-
-    /**
      * LIGAS de los clanes `cids` vistos desde mi clase `code` → { rules: 'ok'|'old', byCid: { cid: { points, league } } }.
      * Junta los espejos (clanLeague/$cid), los registros de la semana en curso (weekNode, si ya se leyó) y los de las semanas
      * terminadas de la clase (caché del dispositivo). Además RELLENA los espejos que falten (registros de antes de las ligas o
@@ -364,7 +217,6 @@ export function createClanWarService(fb, o = {}) {
         const got = await Promise.all(all.map((cid) => mirrorOf(cid).catch(() => FAIL)));
         all.forEach((cid, i) => { if (got[i] === FAIL) failed.add(cid); else if (got[i] === undefined) old = true; else if (got[i]) mirrors[cid] = got[i]; });
       }
-      if (!old) await fillMirrors(code, wk, node, sums, mirrors);
       const byCid = {};
       for (const cid of all) {
         const points = leagueTotal({ cid, mirror: old ? null : mirrors[cid] || {}, code, wk, weekNode: node, classSum: sums.sums?.[cid] || 0 });

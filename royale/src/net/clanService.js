@@ -15,7 +15,7 @@
 // Errores: ClanError con .code y un mensaje en español para la pantalla (CLAN_MESSAGES).
 import { readOnce, classifyError, FB_MESSAGES } from './firebaseClient.js';
 import { chatFilterConfig, chatProblem, clanNameProblem, clanDescProblem, foldName, normalizeChat, cleanChat } from './chatFilter.js';
-import { clanConfig, pickSuccessor, weekOf, dayOf, requestSpec, clanSettingsProblem, donationCheck, chatRateCheck, requestCooldownLeft, formatWait,
+import { DE_CLASE, clanConfig, pickSuccessor, weekOf, dayOf, requestSpec, clanSettingsProblem, donationCheck, chatRateCheck, requestCooldownLeft, formatWait,
   ROLE, clanTotals } from './clanLogic.js';
 
 export const CLAN_MESSAGES = {
@@ -33,7 +33,7 @@ export const CLAN_MESSAGES = {
   'no-invitation': 'Esa invitación ya no existe.',
   'not-member': 'Ya no estás en ese clan.',
   'not-leader': 'Solo el líder puede eliminar el clan.',
-  'rules-outdated': 'Para eliminar un clan con miembros, pide a tu profe que actualice las reglas de Firebase.',
+  'rules-outdated': 'No se ha podido eliminar el clan. Prueba otra vez en un momento.',
   rank: 'No tienes permiso para hacer eso.',
   muted: 'Tu profe ha desactivado tu chat por ahora.',
   'mode-quick': 'Tu profe ha activado solo frases rápidas.',
@@ -41,7 +41,7 @@ export const CLAN_MESSAGES = {
   rate: 'Espera un poquito antes de enviar otro mensaje.',
   cooldown: 'Todavía no puedes pedir otra carta.',
   'not-requestable': 'Esa carta no se puede pedir.',
-  'donate-denied': 'Otro compañero ha completado la petición.',
+  'donate-denied': 'No se ha podido donar. Prueba otra vez en un momento.',
   'not-mod': 'Este dispositivo no modera los clanes: su clave de profe no está en las reglas publicadas.',
   denied: 'No se pudo hacer. Prueba otra vez.',
   network: FB_MESSAGES.network,
@@ -326,7 +326,7 @@ export function createClanService(fb, o = {}) {
         if (await get(`clanNames/${fold}`)) fail('name-taken');
         if (await get(`playerClan/${uid()}`)) fail('in-clan');
         if (!(await get(`players/${uid()}`))) fail('not-player');
-        fail('denied');
+        fail('invalid', 'Ese nombre no se puede usar. Elige otro.');   // [web] lo que queda es el filtro del servidor
       }
       return cid;
     },
@@ -517,8 +517,11 @@ export function createClanService(fb, o = {}) {
       const p = clanSettingsProblem({ badge: patch.badge ?? meta.badge, type: patch.type ?? meta.type, minTr: patch.minTr ?? meta.minTr }, content);
       if (p) fail('invalid', p);
       if (patch.name !== undefined && foldName(patch.name) !== foldName(meta.name) && await get(`clanNames/${foldName(patch.name)}`)) fail('name-taken');
-      await cas(async () => { await gapWait(cid); return { meta: await get(`clanMeta/${cid}`), s: (Number((await seqOf(cid)).s) || 0) + 1 }; },
-        (st) => builders.edit({ cid, mid: key(`clanChat/${cid}`), s: st.s, patch, oldName: st.meta.name, actor: actor(), ts: TS() }), { tries: 3 });
+      try { await cas(async () => { await gapWait(cid); return { meta: await get(`clanMeta/${cid}`), s: (Number((await seqOf(cid)).s) || 0) + 1 }; },
+        (st) => builders.edit({ cid, mid: key(`clanChat/${cid}`), s: st.s, patch, oldName: st.meta.name, actor: actor(), ts: TS() }), { tries: 3 }); } catch (e) {
+        if (e?.code === 'denied' && patch.name !== undefined) fail('invalid', 'Ese nombre no se puede usar. Elige otro.');   // [web]
+        throw e;
+      }
     },
     /** W16: latido del miembro (cada heartbeatSec mientras el juego está conectado y en un clan). */
     async heartbeat(cid) {
@@ -615,6 +618,7 @@ export function createClanService(fb, o = {}) {
       const spec = def ? requestSpec(def.rarity, content) : null;
       if (!spec) fail('not-requestable');
       if (bridge && !bridge.save()?.cards?.[cardId]) fail('not-requestable');
+      await bridge?.flush?.();   // [web] el servidor mira que la tenga en su partida
       const wait = await service.requestWait(bridge);
       if (wait > 0) fail('cooldown', `Podrás pedir otra carta dentro de ${formatWait(wait)}.`);
       let rid = null;
@@ -641,6 +645,7 @@ export function createClanService(fb, o = {}) {
     async donate(cid, rid, bridge) {
       const m = needMe();
       if (bridge.get().pendingDonation) fail('pending', 'Espera, se está enviando tu donación.');
+      await bridge?.flush?.();   // [web] la copia sale de la partida guardada en la cuenta
       for (let attempt = 0; attempt < 4; attempt++) {
         const [req, member] = await Promise.all([get(`clanDon/${cid}/${rid}`), get(`clanMembers/${cid}/${uid()}`)]);
         if (!member) fail('not-member');
@@ -744,7 +749,7 @@ export function createClanService(fb, o = {}) {
         } catch { /* nada */ }
         try {
           const reqs = (await get(`clanDon/${cid}`)) || {};
-          for (const [rid, r] of Object.entries(reqs)) if (Number(r?.at) < t - 7 * D) await rm(`clanDon/${cid}/${rid}`);
+          for (const [rid, r] of Object.entries(reqs)) if (Number(r?.at) < t - DE_CLASE.requestKeepDays * D) await rm(`clanDon/${cid}/${rid}`);
         } catch { /* nada */ }
         try {
           const snap = await S().get(S().query(fb.ref(`clanDonLog/${cid}`), S().orderByKey(), S().limitToFirst(30)));

@@ -1,0 +1,20 @@
+@@ -3,2 +3,3 @@
+ // Sin Firebase ni DOM. Las reglas del servidor (tools/rules/clans.mjs) imponen lo mismo; esto es para la pantalla.
++import { DE_CLASE } from '../../../shared/royale/clanes.js';   // [web]
+ import { WEEK_MS, WEEK_OFFSET_MS, DAY_MS } from './clanConstants.js';
+@@ -19,2 +20,4 @@
+ 
++export { DE_CLASE };   // [web]
++
+ /** Configuración de clanes con valores por defecto (content.clans). */
+@@ -24,3 +27,4 @@
+     ...CLAN_DEFAULTS, ...c,
+-    requests: { ...CLAN_DEFAULTS.requests, ...(c.requests || {}), byRarity: { ...(c.requests?.byRarity || CLAN_DEFAULTS.requests.byRarity) } },
++    maxMembers: DE_CLASE.maxMembers, leaderTakeoverDays: DE_CLASE.leaderTakeoverDays,   // [web]
++    requests: { ...CLAN_DEFAULTS.requests, ...(c.requests || {}), openHours: DE_CLASE.openHours, byRarity: { ...(c.requests?.byRarity || CLAN_DEFAULTS.requests.byRarity) } },
+     donations: { ...CLAN_DEFAULTS.donations, ...(c.donations || {}) },
+@@ -68,3 +72,3 @@
+   if (can('kick', actor, target)) out.push({ action: 'kick', label: 'Expulsar' });
+-  if (target === ROLE.LEADER && can('takeLeadership', actor, target, { leaderInactive })) out.push({ action: 'takeLeadership', label: 'Ser líder (el líder lleva 7 días sin jugar)' });
++  if (target === ROLE.LEADER && can('takeLeadership', actor, target, { leaderInactive })) out.push({ action: 'takeLeadership', label: 'Ser líder (el líder lleva 3 semanas sin jugar)' });
+   return out;

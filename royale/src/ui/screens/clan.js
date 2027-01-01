@@ -18,17 +18,20 @@ import { h, clear, imgWithFallback } from '../dom.js';
 import { clanBadge } from '../clanBadge.js';
 import { avatarOf, challengeBody, onlineDeckProblem } from './online.js';
 import { currentOnlineSession } from '../onlineClient.js';
+import { puente } from '../../../casa/puente.js';   // [web]
+import { pestanaClanes } from '../../../casa/juego/profe.js';
+import { connectOnline } from '../onlineClient.js';
+import { tabClans } from './teacherClans.js';
 import { connectClans, clanAccessOf, clanBridge, clanIdentity, nextClanNotice, markSelfLeave, clanGone, clanBadgeInfo } from '../clanClient.js';
 import { hubBar, hubPlan, mountHub, unmountHub, onlinePrizeCount } from '../onlineHub.js';
 import { getClanState } from '../../progression/clans.js';
-import { chatProblem, clanNameProblem, clanDescProblem, foldName, cleanChat } from '../../net/chatFilter.js';
+import { chatProblem, clanNameProblem, foldName, cleanChat } from '../../net/chatFilter.js';
 import { ROLE, ROLE_LABEL, CLAN_TYPES, clanConfig, memberActions, sortMembers, lastSeenLabel, isOnline, weeklyDonations, joinButtonState,
   requestableCards, donationCheck, clanTotals, pickSuccessor, requestSpec, chatRateCheck } from '../../net/clanLogic.js';
 import { messageText, senderName, removedText, goneText, canReport, composerState, unreadCount, requestProgress, cooldownText, requestLimitsText, leaveConfirmText,
   TYPE_HELP, typeLabel, ROLE_HELP, chatTime, donationToastText } from '../clanView.js';
 import { RARITY_LABEL } from '../../core/util.js';
 import { comingSoon } from './online.js';
-import { classNoticeText } from './accountView.js';
 import { renderWarTab, deckChip, resultBody, rewardText, chestInfo, leagueChip, leaguesBody, promotionBody, pointsWord } from '../clanWarView.js';
 import { WAR_MESSAGES } from '../../net/clanWarLogic.js';
 
@@ -106,16 +109,18 @@ export default {
     const { ctx } = this;
     const access = clanAccessOf(ctx);
     if (access === 'noconfig') { this.renderNoConfig(); return; }
-    if (access === 'noclass') { this.renderNoClass(); return; }
+    if (puente.profe) { this.renderTeacher(); return; }   // [web]
     this.setState('connecting');
     this.frame('Clanes', 'Conectando con el servidor de la clase…', h('div.ol-card.ol-connecting', {}, h('div.ol-spinner', { 'aria-hidden': 'true' }), h('p', {}, 'Conectando…')));
     let cid = null;
     try {
+      // [web] La clase la dice el servidor al conectar. Si no puede entrar, Online le cuenta por qué y le deja elegir clase.
+      try { await connectOnline(ctx); } catch (e) { if (this.alive && ctx.account.motivo) { ctx.router.go('online', { motivo: ctx.account.motivo }, { replace: true }); return; } throw e; }
       this.svc = await connectClans(ctx);
       cid = await this.svc.myClanId();
     } catch (e) {
       if (!this.alive) return;
-      if (e?.code === 'not-player') { this.renderNoClass(e.message); return; }
+      if (e?.code === 'not-player') { ctx.router.go('online', {}, { replace: true }); return; }   // [web] allí se le dice qué pasa
       this.renderError(e?.message || 'No se pudo conectar con el servidor. Prueba de nuevo.');
       return;
     }
@@ -160,37 +165,19 @@ export default {
     this.openClan(e.cid);
   },
 
+  /** [web] Su profe no entra en ningún clan: los ve, les cambia el nombre, los borra y mueve a sus alumnos. */
+  renderTeacher() {
+    this.setState('teacher'); this.tab = 'clans';
+    const body = h('div.ol-card.cl-teacher');
+    this.frame('Clanes', 'Los equipos de tus alumnos en Operation Royale', body);
+    pestanaClanes(this, body, tabClans);
+  },
+  renderPanel() { this.start(); },
+
   renderNoConfig() {
     const { ctx } = this;
     this.setState('noconfig');
     this.frame('Clanes', 'Equipos de compañeros de tu clase', comingSoon(ctx, 'Aquí harás equipo con tus compañeros de clase. Lo estamos preparando.'));
-  },
-
-  renderNoClass(extra = null) {
-    const { ctx } = this;
-    this.setState('noclass');
-    // Con CUENTA el código no se escribe en Online sino en Mi cuenta: se dice el motivo de verdad y se lleva allí directamente.
-    if (ctx.account?.state === 'signed') {
-      const closed = ctx.account.classState === 'closed';
-      const why = classNoticeText(ctx.account.classState) || 'Tu cuenta todavía no tiene clase. Escribe el código que te da tu profe en ☁️ Mi cuenta.';
-      const toAccount = h(`button.btn${closed ? '' : '.btn-primary'}.cl-go-account`, { onclick: () => { sfx(ctx, 'click'); ctx.router.go('account'); } }, '☁️ Ir a Mi cuenta');
-      const back = h(`button.btn${closed ? '.btn-primary' : ''}`, { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver');
-      this.frame('Clanes', 'Equipos de compañeros de tu clase', h('div.ol-card.ol-noconfig.cl-noclass.cl-noclass-account', {},
-        h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🏫'),
-        h('h2', {}, 'Tu clase'),
-        h('p', {}, why),
-        h('p.ol-dim', {}, closed ? 'No tienes que hacer nada: cuando tu profe la abra podrás usar los clanes.' : 'Cuando tengas clase, vuelve aquí: tu clan te espera.'),
-        h('div.ol-actions', {}, ...(closed ? [back, toAccount] : [toAccount, back]))));
-      return;
-    }
-    this.frame('Clanes', 'Equipos de compañeros de tu clase', h('div.ol-card.ol-noconfig.cl-noclass', {},
-      h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🏫'),
-      h('h2', {}, 'Para usar los clanes, primero entra en tu clase.'),
-      h('p', {}, 'Ve a Online, escribe el código de clase que te da tu profe y elige un apodo. Después vuelve aquí.'),
-      extra && !/primero entra en tu clase/.test(extra) ? h('p.ol-error-text', {}, extra) : null,
-      h('div.ol-actions', {},
-        h('button.btn.btn-primary.cl-go-online', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('online'); } }, '🌐 Ir a Online'),
-        h('button.btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
   },
 
   renderError(text) {
@@ -230,7 +217,7 @@ export default {
       createCard.hidden = !all.length;   // con la lista vacía, el botón «Crear clan» ya está en el mensaje (uno solo)
       if (!all.length) {
         listEl.replaceChildren(h('div.cl-empty', {}, h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🏳️'), h('p', {}, 'Todavía no hay clanes. ¡Crea el primero!'),
-          h('button.btn.btn-primary.cl-create-empty', { onclick: () => { sfx(ctx, 'click'); this.renderForm(); } }, '➕ Crear clan')));
+          h('button.btn.btn-primary.cl-create-empty', { onclick: () => { sfx(ctx, 'click'); this.renderForm(); } }, '➕ Crear clan'), h('p.ol-dim', {}, 'Con dos clanes en la clase ya puede empezar la guerra.')));
         return;
       }
       if (!list.length) { listEl.replaceChildren(h('p.cl-empty-line', {}, `No hay ningún clan que se llame «${this.query}».`)); return; }
@@ -260,7 +247,7 @@ export default {
           h('button.btn.btn-small.btn-green.cl-inv-accept', { onclick: (e) => this.answerInvitation(i, true, e.currentTarget) }, 'Aceptar'),
           h('button.btn.btn-small.cl-inv-decline', { onclick: (e) => this.answerInvitation(i, false, e.currentTarget) }, 'Rechazar')))));
     }));
-    this.frame('Clanes', 'Un clan es un equipo de compañeros: os pedís y donáis cartas y habláis por el chat.', [
+    this.frame('Clanes', 'Un clan es un equipo de 8 como mucho, dentro de tu clase: os donáis cartas y jugáis guerras contra los otros clanes.', [
       invBox,
       h('div.ol-card.cl-browse', {},
         h('div.cl-search-row', {}, search, refresh),
@@ -327,7 +314,6 @@ export default {
     body.replaceChildren(
       h('div.cl-detail-head', {}, clanBadge(full.meta.badge, ctx.content, 64),
         h('div', {}, h('h3', {}, full.meta.name), h('p.ol-dim', {}, `${typeLabel(full.meta.type)} · ${TYPE_HELP[full.meta.type] || ''}`))),
-      full.meta.desc ? h('p.cl-desc', {}, full.meta.desc) : h('p.ol-dim', {}, 'Sin descripción.'),
       h('div.cl-chips', {}, this.leagueMap?.[c.cid] ? leagueChip(this.leagueMap[c.cid].league, { size: 22 }) : null,
         h('span.cl-chip', {}, `👥 ${full.n}/${clanConfig(ctx.content).maxMembers}`), h('span.cl-chip', {}, `🏆 ${fmt(clanTotals(full.members).trophies)}`),
         h('span.cl-chip', {}, full.meta.minTr ? `Mín. 🏆 ${fmt(full.meta.minTr)}` : 'Sin mínimo de trofeos')),
@@ -400,11 +386,9 @@ export default {
     const cfg = clanConfig(ctx.content);
     const fcfg = this.svc.filterConfig;
     const badges = ctx.content.clans?.badges || [];
-    const v = { name: edit?.name || '', badge: edit?.badge || badges[0]?.id || 'b01', desc: edit?.desc || '', type: edit?.type || 'open', minTr: Number(edit?.minTr) || 0 };
+    const v = { name: edit?.name || '', badge: edit?.badge || badges[0]?.id || 'b01', type: edit?.type || 'open', minTr: Number(edit?.minTr) || 0 };
     const name = h('input.ol-input.cl-name-input', { maxlength: String(fcfg.nameMax), value: v.name, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Nombre del clan', id: 'cl-name' });
     const nameMsg = h('p.ol-field-msg');
-    const desc = h('input.ol-input.cl-desc-input', { maxlength: String(fcfg.descMax), value: v.desc, autocomplete: 'off', 'aria-label': 'Descripción (opcional)', id: 'cl-desc' });
-    const descMsg = h('p.ol-field-msg');
     const badgeGrid = h('div.cl-badge-grid', { role: 'radiogroup', 'aria-label': 'Escudo' }, badges.map((b) => h(`button.cl-badge-pick${b.id === v.badge ? '.on' : ''}`, {
       type: 'button', dataset: { badge: b.id }, role: 'radio', 'aria-checked': String(b.id === v.badge), 'aria-label': b.name, title: b.name,
       onclick: () => { sfx(ctx, 'tap'); v.badge = b.id; badgeGrid.querySelectorAll('.cl-badge-pick').forEach((x) => { const on = x.dataset.badge === b.id; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); check(); } },
@@ -423,27 +407,23 @@ export default {
     const submit = h('button.btn.btn-primary.btn-big.cl-submit', {}, edit ? '💾 Guardar cambios' : '🛡️ Crear clan');
     const check = () => {
       const np = clanNameProblem(cleanChat(name.value), fcfg);
-      const dp = clanDescProblem(desc.value, fcfg);
       nameMsg.textContent = np || '¡Buen nombre!';
       nameMsg.classList.toggle('ko', !!np);
-      descMsg.textContent = dp || `${cleanChat(desc.value).length}/${fcfg.descMax}`;
-      descMsg.classList.toggle('ko', !!dp);
-      submit.disabled = !!(np || dp);
-      submit.title = np || dp || '';
-      return !(np || dp);
+      submit.disabled = !!np;
+      submit.title = np || '';
+      return !np;
     };
-    name.addEventListener('input', check); desc.addEventListener('input', check);
+    name.addEventListener('input', check);
     const cancel = () => { if (edit) this.openClan(edit.cid, 'info'); else this.renderNoClan(); };
     submit.addEventListener('click', async () => {
       sfx(ctx, 'click');
       if (!check() || this.busy) return;
       this.busy = true; submit.disabled = true; msg.textContent = '';
-      const settings = { name: cleanChat(name.value), badge: v.badge, desc: desc.value, type: v.type, minTr: v.minTr };
+      const settings = { name: cleanChat(name.value), badge: v.badge, type: v.type, minTr: v.minTr };
       try {
         if (edit) {
           const patch = {};
           for (const k of ['name', 'badge', 'type', 'minTr']) if (settings[k] !== edit[k]) patch[k] = settings[k];
-          if (cleanChat(settings.desc) !== cleanChat(edit.desc || '')) patch.desc = settings.desc;
           if (Object.keys(patch).length) await this.svc.editClan(edit.cid, patch);
           this.bridge.setMembership({ clanId: edit.cid, name: settings.name, badge: settings.badge, role: getClanState(ctx).role, joinedAt: getClanState(ctx).joinedAt });
           this.toast(Object.keys(patch).length ? 'Ajustes del clan guardados' : 'No has cambiado nada', '🛡️', 'success');
@@ -463,13 +443,12 @@ export default {
       h('div.ol-card.cl-form', {},
         h('div.ol-field', {}, h('label', { for: 'cl-name' }, 'Nombre del clan'), name, nameMsg),
         h('div.ol-field', {}, h('span', {}, 'Escudo'), badgeGrid),
-        h('div.ol-field', {}, h('label', { for: 'cl-desc' }, 'Descripción (opcional)'), desc, descMsg),
         h('div.ol-field', {}, h('span', {}, 'Tipo'), typeBox),
         h('div.ol-field', {}, h('span', {}, 'Trofeos mínimos para entrar'), minBox),
         msg,
         edit ? null : h('p.cl-free', {}, costGold ? `Crear un clan cuesta ${costGold} monedas.` : 'Crear un clan es gratis.'),
         h('div.ol-actions', {}, submit, h('button.btn.cl-form-cancel', { onclick: () => { sfx(ctx, 'click'); cancel(); } }, 'Cancelar')),
-        h('p.ol-privacy', {}, '🔒 No pongas nombres de verdad ni datos personales en el nombre ni en la descripción.')),
+        h('p.ol-privacy', {}, '🔒 No pongas nombres de verdad ni datos personales. Tu profe ve los nombres de los clanes y puede cambiarlos.')),
     ], { back: cancel, cls: 'cl-page-form' });
     check();
     void prevState;
@@ -482,7 +461,7 @@ export default {
     for (const f of this.offs.splice(0)) { try { f?.(); } catch { /* nada */ } }
     if (tab) memory.tab = tab;
     this.setState('clan');
-    const c = this.clan = { cid, meta: null, members: {}, requests: {}, chat: [], joinReqs: [], mode: 'free', muted: false, me: null, hadMe: false, loaded: false };
+    const c = this.clan = { cid, meta: null, members: {}, requests: {}, chat: [], joinReqs: [], mode: 'quick', muted: false, me: null, hadMe: false, loaded: false };
     const live = () => this.alive && this.clan === c;
     this.renderClanFrame();
     const on = (off) => this.clanOffs.push(off);
@@ -571,7 +550,7 @@ export default {
 
   paintTabs() {
     const { ctx } = this;
-    const tabs = [['chat', '💬 Chat'], ['members', '👥 Miembros'], ['war', '⚔️ Guerra'], ['info', 'ℹ️ Info']];
+    const tabs = [['chat', '💬 Equipo'], ['members', '👥 Miembros'], ['war', '⚔️ Guerra'], ['info', 'ℹ️ Info']];
     this.tabsEl.replaceChildren(...tabs.map(([id, label]) => h(`button.cl-tab${memory.tab === id ? '.on' : ''}`, { role: 'tab', dataset: { tab: id }, 'aria-selected': String(memory.tab === id),
       onclick: () => { if (memory.tab === id || this.clan?.preview) return; sfx(ctx, 'tap'); memory.tab = id; this.paintTabs(); this.paintBody(); } }, label, h('span.cl-tab-badge'))));
     this.paintTabBadges();
@@ -626,7 +605,7 @@ export default {
   // ---------------------------------------------------------------- 💬 Chat
   renderChatTab() {
     const { ctx } = this;
-    this.chatList = h('div.cl-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Chat del clan' });
+    this.chatList = h('div.cl-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Lo que pasa en el clan' });
     this.noticeEl = h('div.cl-notice', { role: 'status' });
     this.composerEl = h('div.cl-composer');
     this.bodyEl.replaceChildren(h('div.cl-chat-wrap', {}, this.chatList, this.noticeEl, this.composerEl));
@@ -1091,7 +1070,7 @@ export default {
       ctx.router.go('online', { direct: { kind: 'war', origin: 'clan', deck, cid: c.cid, code: this.warCode() } });
     };
     const body = h('div.cw-pick', {},
-      h('p', {}, 'Cada mazo se usa una vez al día. Juegas con los niveles de TUS cartas, contra alguien de otro clan.'),
+      h('p', {}, 'Puedes jugar 4 batallas al día, con el mazo que quieras. Juegas con los niveles de TUS cartas, contra alguien de otro clan.'),
       h('div.cw-pick-list', {}, m.decks.map((d) => deckChip(d, env, { onClick: () => pick(d.index) }))));
     handle = ctx.ui.modal.open({ title: '⚔️ ¿Con qué mazo?', content: body, className: 'cw-pick-modal' });
   },
@@ -1116,7 +1095,7 @@ export default {
     this.setState('clan');
     memory.tab = 'war';
     const mine = (model.standings || []).find((x) => x.cid === model.cid) || {};
-    this.clan = { cid: model.cid, preview: true, meta: { name: mine.name || 'Mi clan', badge: mine.badge || 'b01', type: 'open' }, members: {}, requests: {}, chat: [], joinReqs: [], mode: 'free', muted: false,
+    this.clan = { cid: model.cid, preview: true, meta: { name: mine.name || 'Mi clan', badge: mine.badge || 'b01', type: 'open' }, members: {}, requests: {}, chat: [], joinReqs: [], mode: 'quick', muted: false,
       me: null, war: model, roster: model.roster || [] };
     this.renderClanFrame();
     if (model.openLeagues) this.openLeagues();
@@ -1193,7 +1172,7 @@ export default {
     const { ctx } = this;
     const c = this.clan;
     const box = h('div.cl-invite-list', {}, h('p.ol-dim', {}, 'Buscando compañeros sin clan…'));
-    ctx.ui.modal.open({ title: '➕ Invitar compañeros', content: h('div', {}, h('p.ol-dim', {}, 'Compañeros del servidor de tu profe que no están en ningún clan.'), box), className: 'cl-invite-modal' });
+    ctx.ui.modal.open({ title: '➕ Invitar compañeros', content: h('div', {}, h('p.ol-dim', {}, 'Compañeros de tu clase que han entrado en el juego y no están en ningún clan.'), box), className: 'cl-invite-modal' });
     let list = [];
     try { list = await this.svc.listInvitablePlayers({ days: 30 }); } catch (e) { box.replaceChildren(h('p.ol-error-text', {}, e?.message || 'No se pudo leer la lista.')); return; }
     if (!list.length) { box.replaceChildren(h('p.cl-empty-line', {}, 'Ahora mismo no hay compañeros sin clan.')); return; }
@@ -1256,7 +1235,6 @@ export default {
     this.bodyEl.replaceChildren(h('div.cl-tab-scroll', {},
       h('div.cl-section.cl-info', {},
         h('h3', {}, meta.name),
-        meta.desc ? h('p.cl-desc', {}, meta.desc) : h('p.ol-dim', {}, 'Sin descripción.'),
         h('div.cl-info-grid', {},
           h('span', {}, 'Tipo'), h('b.cl-info-type', {}, `${typeLabel(meta.type)} (${TYPE_HELP[meta.type] || ''})`),
           h('span', {}, 'Trofeos mínimos'), h('b', {}, meta.minTr ? `🏆 ${fmt(meta.minTr)}` : 'Sin mínimo'),
@@ -1268,8 +1246,9 @@ export default {
       h('div.cl-section', {},
         h('h3', {}, 'Cómo funciona'),
         h('ul.cl-help', {}, ROLE_HELP.map((x) => h('li', {}, h(`span.cl-role.r${x.r}`, {}, ROLE_LABEL[x.r]), ' ', x.text.replace(/^[^:]+: /, ''))),
-          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas. Donar te da monedas y experiencia.'),
-          h('li', {}, '💬 En el chat, sé amable. No escribas datos personales. Si algo te molesta, usa «Denunciar».'))),
+          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas, y tu pedido dura 8 días. Donar te da monedas y experiencia.'),
+          h('li', {}, '⚔️ En la guerra, los puntos de todos se reparten entre los que habéis entrado esa semana. Así un clan pequeño puede ganar a uno grande.'),
+          h('li', {}, '💬 Con tu equipo hablas con frases ya hechas. Si algo te molesta, díselo a tu profe.'))),
       h('div.cl-section.cl-leave-box', {},
         h('button.btn.btn-red.cl-leave', { onclick: () => this.leaveFlow() }, '🚪 Salir del clan'),
         rank >= ROLE.LEADER && meta.leader === this.svc.uid
@@ -1285,7 +1264,7 @@ export default {
     const name = c.meta?.name || '';
     const others = Object.keys(c.members || {}).filter((u) => u !== this.svc.uid).length;
     const who = others === 0 ? 'Eres el único miembro.' : others === 1 ? 'El otro miembro se quedará sin clan.' : `Los otros ${others} miembros se quedarán sin clan.`;
-    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán el chat, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, las monedas y el progreso de cada uno no se pierden.`;
+    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán los mensajes, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, las monedas y el progreso de cada uno no se pierden.`;
     const ok = await ctx.ui.modal.confirm('🗑️ Eliminar el clan', text, { okLabel: 'Sí, eliminar', cancelLabel: 'Cancelar' });
     if (!ok || !this.alive) return;
     const ok2 = await ctx.ui.modal.confirm('🗑️ ¿De verdad?', `«${name}» desaparecerá y no se puede deshacer.`, { okLabel: 'Eliminar para siempre', cancelLabel: 'No, mejor no' });

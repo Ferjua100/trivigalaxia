@@ -1,6 +1,7 @@
 // Lógica pura de los clanes (design/clans/ARCHITECTURE.md §4 y §6): rangos y permisos, sucesor del líder, semanas y
 // días de las donaciones, cartas que se pueden pedir, comprobación de una donación y estado del botón Unirse.
 // Sin Firebase ni DOM. Las reglas del servidor (tools/rules/clans.mjs) imponen lo mismo; esto es para la pantalla.
+import { DE_CLASE } from '../../../shared/royale/clanes.js';   // [web]
 import { WEEK_MS, WEEK_OFFSET_MS, DAY_MS } from './clanConstants.js';
 import { cardMaxLevel } from '../cards/cardSystem.js';
 
@@ -17,12 +18,15 @@ export const CLAN_DEFAULTS = {
   minTrophyOptions: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000],
 };
 
+export { DE_CLASE };   // [web]
+
 /** Configuración de clanes con valores por defecto (content.clans). */
 export function clanConfig(content) {
   const c = content?.clans || {};
   return {
     ...CLAN_DEFAULTS, ...c,
-    requests: { ...CLAN_DEFAULTS.requests, ...(c.requests || {}), byRarity: { ...(c.requests?.byRarity || CLAN_DEFAULTS.requests.byRarity) } },
+    maxMembers: DE_CLASE.maxMembers, leaderTakeoverDays: DE_CLASE.leaderTakeoverDays,   // [web]
+    requests: { ...CLAN_DEFAULTS.requests, ...(c.requests || {}), openHours: DE_CLASE.openHours, byRarity: { ...(c.requests?.byRarity || CLAN_DEFAULTS.requests.byRarity) } },
     donations: { ...CLAN_DEFAULTS.donations, ...(c.donations || {}) },
   };
 }
@@ -66,7 +70,7 @@ export function memberActions(actor, target, { leaderInactive = false, self = fa
   if (target > ROLE.MEMBER && canSetRank(actor, target, ROLE.MEMBER)) out.push({ action: 'setRank', rank: ROLE.MEMBER, label: 'Bajar a Miembro' });
   if (can('passLeadership', actor, target)) out.push({ action: 'passLeadership', label: 'Pasar el liderazgo' });
   if (can('kick', actor, target)) out.push({ action: 'kick', label: 'Expulsar' });
-  if (target === ROLE.LEADER && can('takeLeadership', actor, target, { leaderInactive })) out.push({ action: 'takeLeadership', label: 'Ser líder (el líder lleva 7 días sin jugar)' });
+  if (target === ROLE.LEADER && can('takeLeadership', actor, target, { leaderInactive })) out.push({ action: 'takeLeadership', label: 'Ser líder (el líder lleva 3 semanas sin jugar)' });
   return out;
 }
 

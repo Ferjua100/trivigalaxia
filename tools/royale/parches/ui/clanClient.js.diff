@@ -1,0 +1,23 @@
+@@ -16,2 +16,3 @@
+ import { ROLE } from '../net/clanLogic.js';
++import { puente } from '../../casa/puente.js';   // [web]
+ 
+@@ -45,3 +46,12 @@
+ export function clanBridge(ctx) {
+-  if (!bridgeCache || bridgeCache.ctx !== ctx) bridgeCache = { ctx, bridge: createClanSaveBridge(ctx) };
++  if (!bridgeCache || bridgeCache.ctx !== ctx) {
++    // [web] Las monedas y la experiencia de donar las da el servidor (piezas/clanes.js); aquí solo se mueve la carta, que él también ha movido ya.
++    const bridge = createClanSaveBridge({ store: ctx.store, bus: ctx.bus, get content() { return ctx.content; }, wallet: { add() {} }, player: { addXp() {} } });
++    /** Lo jugado hasta ahora, en la cuenta: el servidor mira ahí qué cartas tiene cada uno. */
++    bridge.flush = async () => {
++      await ctx.store.saveNow?.();
++      await Promise.race([(async () => { await puente.enviar(); await puente.enviar(); })(), new Promise((r) => { setTimeout(r, 6000); })]);
++    };
++    bridgeCache = { ctx, bridge };
++  }
+   return bridgeCache.bridge;
+@@ -108,3 +118,3 @@
+       try { ctx.ui.toast?.show(text, { icon: '🎁', type: 'reward', duration: 4200 }); } catch { /* nada */ }
+-      celebrate(ctx, items.filter((x) => x.status === 'applied'));
++      celebrate(ctx, items.filter((x) => x.status === 'applied' || x.status === 'dup'));
+       emit(ctx, 'clan:received', { items });

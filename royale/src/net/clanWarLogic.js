@@ -25,11 +25,11 @@ export const WAR_DEFAULTS = {
 export const WAR_MESSAGES = {
   noClan: 'Únete a un clan para participar',
   oneClan: 'Hace falta otro clan en la clase para que haya guerra',
-  rules: 'Pide a tu profe que actualice las reglas',
+  rules: 'No se ha podido cargar la guerra. Prueba otra vez en un momento',
   weekend: 'La guerra ha terminado. La siguiente empieza el lunes',
   otherClan: 'Esta semana ya jugaste la guerra con otro clan. Con este clan podrás jugar desde el lunes',
   noDecks: 'Completa un mazo de guerra (8 cartas) para jugar',
-  spent: 'Ya has usado hoy todos tus mazos de guerra. ¡Vuelve mañana!',
+  spent: 'Ya has jugado tus 4 batallas de guerra de hoy. ¡Bien hecho! Otro día podrás jugar más',
   offline: 'Sin conexión. Vuelve a intentarlo',
   deckUsed: 'Ese mazo ya lo has usado hoy',
   deckShort: 'A ese mazo le faltan cartas',
@@ -189,19 +189,15 @@ export function autoFillWarDecks(ownedDefs, { levelOf = () => 1, keep = null, lo
   return out;
 }
 
-/** Batallas de guerra al día = mazos completos (0..4). */
-export const dailyBattleCount = (decks) => normalizeWarDecks(decks).filter(isCompleteDeck).length;
+/** [web] Batallas de guerra al día: 4 con un mazo completo o más. En origen, una por mazo: quien tiene pocas cartas jugaría una sola en toda la semana. */
+export const dailyBattleCount = (decks) => (normalizeWarDecks(decks).some(isCompleteDeck) ? WAR_DECKS : 0);
 
-const isMark = (v) => v === true || (typeof v === 'string' && v !== '');
 /**
  * dk del registro del servidor ({ '0': sala } o lista, según lo devuelva la base de datos) → { i: true }. La marca de un mazo
  * gastado es la SALA de la batalla (una sala no vale para dos batallas); `true` también cuenta (copia local).
  */
-export function usedDecksOf(dk) {
-  const out = {};
-  if (dk && typeof dk === 'object') for (let i = 0; i < WAR_DECKS; i++) if (isMark(dk[i])) out[i] = true;
-  return out;
-}
+// [web] Un mazo no se gasta: se pueden jugar las 4 batallas con el mismo, y cambiarlo entre una y otra. Lo que se cuenta es `db`, las de hoy.
+export const usedDecksOf = () => ({});
 /** Las marcas tal como van al servidor: { i: sala }. */
 export function deckMarksOf(dk) {
   const out = {};
@@ -215,9 +211,8 @@ export const battlesToday = (record, now) => (record && Number(record.d) === day
 /** Estado de cada mazo: [{ index, complete, used, available }]. used = ya se jugó hoy con él (registro del servidor). */
 export function deckStates(decks, record, now) {
   const ds = normalizeWarDecks(decks);
-  const today = record && Number(record.d) === dayOf(now);
-  const dk = today ? usedDecksOf(record.dk) : {};
-  return ds.map((d, index) => { const complete = isCompleteDeck(d); const used = !!dk[index]; return { index, complete, used, available: complete && !used }; });
+  const spent = battlesToday(record, now) >= WAR_DECKS;   // [web]
+  return ds.map((d, index) => { const complete = isCompleteDeck(d); return { index, complete, used: complete && spent, available: complete && !spent }; });
 }
 
 // ------------------------------------------------------------------ batallas y puntos
@@ -317,6 +312,14 @@ export function searchState({ phase, clanId, lockCid = null, otherClan = false, 
 // ------------------------------------------------------------------ clasificación y premios
 const n0 = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 
+/** [web] Entre cuántos se reparte, como poco: un clan de uno o de dos no gana por tener un buen día. */
+export const WAR_SHARE_MIN = 3;
+/**
+ * [web] Los puntos con los que compite un clan: los de todos, repartidos entre los que han entrado esa semana en el juego. Sumados sin más ganaría casi
+ * siempre el clan más grande. Quien falta a clase no cuenta, y jugar una batalla nunca resta.
+ */
+export const clanScore = (total, players) => Math.round(total / Math.max(WAR_SHARE_MIN, players));
+
 /**
  * Clasificación de una semana. weekNode = clanWar/$code/w<wk> ({ cid: { uid: registro } }); metaById = { cid: { name, badge } | false } (false = clan eliminado, no sale).
  * → [{ cid, name, badge, points, battles, players, rank, members: [{ uid, nick, points, battles, today }] }]
@@ -334,7 +337,7 @@ export function clanStandings(weekNode, metaById = {}, now = Date.now()) {
     members.sort((a, b) => (b.points - a.points) || (b.battles - a.battles) || a.nick.localeCompare(b.nick, 'es') || (a.uid < b.uid ? -1 : 1));
     const meta = metaById?.[cid] || {};
     out.push({ cid, name: typeof meta.name === 'string' && meta.name ? meta.name : 'Clan', badge: typeof meta.badge === 'string' ? meta.badge : null,
-      points: members.reduce((s, m) => s + m.points, 0), battles: members.reduce((s, m) => s + m.battles, 0), players: members.length, rank: 0, members });
+      total: members.reduce((s, m) => s + m.points, 0), points: clanScore(members.reduce((s, m) => s + m.points, 0), members.length), battles: members.reduce((s, m) => s + m.battles, 0), players: members.length, rank: 0, members });
   }
   out.sort((a, b) => (b.points - a.points) || (a.battles - b.battles) || (a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : 0));
   out.forEach((c, i) => { c.rank = i + 1; });

@@ -24,7 +24,7 @@ export const rankIcon = (rank) => MEDALS[rank] || rankLabel(rank);
 /** Estado de un mazo de guerra: { key: 'available'|'used'|'short', text }. */
 export function deckLabel(d) {
   if (!d?.complete) return { key: 'short', text: `Incompleto (${(d?.cards || []).length}/8)` };
-  if (d.used) return { key: 'used', text: 'Usado hoy' };
+  if (d.used) return { key: 'used', text: 'Otro día' };   // [web] hoy ya ha jugado las 4
   return { key: 'available', text: 'Disponible' };
 }
 
@@ -93,7 +93,7 @@ export function warTabPlan(model = {}, { content = null } = {}) {
   else if (standings.length < 2) notice = { kind: 'oneClan', icon: '🛡️', text: sentence(WAR_MESSAGES.oneClan), retry: false };
   const battles = Number(model.battlesPerDay) || 0;
   const decksLine = !battles ? 'Completa un mazo (8 cartas) para poder jugar.'
-    : rest ? `Tienes ${battles} ${battles === 1 ? 'mazo completo' : 'mazos completos'} para la próxima guerra.`
+    : rest ? '¡Ya tienes mazo para la próxima guerra!'
       : `Hoy: ${Math.min(battles, Number(model.battlesToday) || 0)} de ${battles} ${battles === 1 ? 'batalla' : 'batallas'}`;
   // El botón de buscar solo se enseña cuando la guerra existe para este jugador; apagado, siempre con su motivo.
   const showSearch = ok && !rest;
@@ -191,7 +191,7 @@ export function promotionBody(league) {
   return h('div.cw-promo', { dataset: { league: league?.id || '' } },
     h('div.cw-promo-glow', {}, leagueEmblem(league, 150, 'is-promo')),
     h('p.cw-promo-text', {}, promotionText(league)),
-    h('p.cw-promo-sub', {}, league?.chestBonusPct ? `Ahora el cofre de guerra trae +${league.chestBonusPct}\u00a0%\u00a0de\u00a0oro.` : 'Seguid jugando batallas de guerra para subir.'));
+    h('p.cw-promo-sub', {}, league?.chestBonusPct ? `Ahora el cofre de guerra trae +${league.chestBonusPct}\u00a0%\u00a0de\u00a0monedas.` : 'Seguid jugando batallas de guerra para subir.'));
 }
 
 /** Clasificación: una fila por clan (medallas, escudo, nombre, puntos). myCid se resalta. */
@@ -251,7 +251,8 @@ export function renderWarTab(model, handlers = {}, env = {}) {
     p.search.show ? h('button.btn.btn-primary.btn-big.cw-search', { disabled: !p.search.enabled, onclick: () => handlers.onSearch?.() }, p.search.label) : null,
     p.search.show && p.search.reason ? h('p.cw-reason', { role: 'note' }, p.search.reason) : null);
   const side = [];
-  if (p.ranking.show) side.push(h('div.cw-section.cw-standings', {}, h('h3', {}, p.ranking.title), standingsList(model.standings, { myCid: model.lockCid || model.cid, badge: env.badge })));
+  if (p.ranking.show) side.push(h('div.cw-section.cw-standings', {}, h('h3', {}, p.ranking.title), standingsList(model.standings, { myCid: model.lockCid || model.cid, badge: env.badge }),
+    h('p.ol-dim.cw-how', {}, 'Puntos de todos, repartidos entre los que han entrado esta semana (como poco, entre 3).')));   // [web]
   if (p.members.show) {
     const rows = memberRows(model.myClan, env.roster, env.myUid);
     side.push(h('div.cw-section.cw-members', {}, h('h3', {}, p.members.title),

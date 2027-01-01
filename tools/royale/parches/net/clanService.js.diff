@@ -1,0 +1,43 @@
+@@ -17,3 +17,3 @@
+ import { chatFilterConfig, chatProblem, clanNameProblem, clanDescProblem, foldName, normalizeChat, cleanChat } from './chatFilter.js';
+-import { clanConfig, pickSuccessor, weekOf, dayOf, requestSpec, clanSettingsProblem, donationCheck, chatRateCheck, requestCooldownLeft, formatWait,
++import { DE_CLASE, clanConfig, pickSuccessor, weekOf, dayOf, requestSpec, clanSettingsProblem, donationCheck, chatRateCheck, requestCooldownLeft, formatWait,
+   ROLE, clanTotals } from './clanLogic.js';
+@@ -35,3 +35,3 @@
+   'not-leader': 'Solo el líder puede eliminar el clan.',
+-  'rules-outdated': 'Para eliminar un clan con miembros, pide a tu profe que actualice las reglas de Firebase.',
++  'rules-outdated': 'No se ha podido eliminar el clan. Prueba otra vez en un momento.',
+   rank: 'No tienes permiso para hacer eso.',
+@@ -43,3 +43,3 @@
+   'not-requestable': 'Esa carta no se puede pedir.',
+-  'donate-denied': 'Otro compañero ha completado la petición.',
++  'donate-denied': 'No se ha podido donar. Prueba otra vez en un momento.',
+   'not-mod': 'Este dispositivo no modera los clanes: su clave de profe no está en las reglas publicadas.',
+@@ -328,3 +328,3 @@
+         if (!(await get(`players/${uid()}`))) fail('not-player');
+-        fail('denied');
++        fail('invalid', 'Ese nombre no se puede usar. Elige otro.');   // [web] lo que queda es el filtro del servidor
+       }
+@@ -519,4 +519,7 @@
+       if (patch.name !== undefined && foldName(patch.name) !== foldName(meta.name) && await get(`clanNames/${foldName(patch.name)}`)) fail('name-taken');
+-      await cas(async () => { await gapWait(cid); return { meta: await get(`clanMeta/${cid}`), s: (Number((await seqOf(cid)).s) || 0) + 1 }; },
+-        (st) => builders.edit({ cid, mid: key(`clanChat/${cid}`), s: st.s, patch, oldName: st.meta.name, actor: actor(), ts: TS() }), { tries: 3 });
++      try { await cas(async () => { await gapWait(cid); return { meta: await get(`clanMeta/${cid}`), s: (Number((await seqOf(cid)).s) || 0) + 1 }; },
++        (st) => builders.edit({ cid, mid: key(`clanChat/${cid}`), s: st.s, patch, oldName: st.meta.name, actor: actor(), ts: TS() }), { tries: 3 }); } catch (e) {
++        if (e?.code === 'denied' && patch.name !== undefined) fail('invalid', 'Ese nombre no se puede usar. Elige otro.');   // [web]
++        throw e;
++      }
+     },
+@@ -617,2 +620,3 @@
+       if (bridge && !bridge.save()?.cards?.[cardId]) fail('not-requestable');
++      await bridge?.flush?.();   // [web] el servidor mira que la tenga en su partida
+       const wait = await service.requestWait(bridge);
+@@ -643,2 +647,3 @@
+       if (bridge.get().pendingDonation) fail('pending', 'Espera, se está enviando tu donación.');
++      await bridge?.flush?.();   // [web] la copia sale de la partida guardada en la cuenta
+       for (let attempt = 0; attempt < 4; attempt++) {
+@@ -746,3 +751,3 @@
+           const reqs = (await get(`clanDon/${cid}`)) || {};
+-          for (const [rid, r] of Object.entries(reqs)) if (Number(r?.at) < t - 7 * D) await rm(`clanDon/${cid}/${rid}`);
++          for (const [rid, r] of Object.entries(reqs)) if (Number(r?.at) < t - DE_CLASE.requestKeepDays * D) await rm(`clanDon/${cid}/${rid}`);
+         } catch { /* nada */ }

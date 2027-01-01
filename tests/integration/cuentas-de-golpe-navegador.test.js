@@ -123,3 +123,32 @@ test('en papel, ninguna tarjeta sale cortada aunque la dirección ocupe dos lín
   assert.equal(cut, 0);
   assert.equal((await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type \/Page\b/g).length, 2, 'una hoja de 8 y otra de 10');
 });
+
+test('una cuenta creada de golpe entra con su tarjeta y abre Operation Royale y Multiplica Birds desde el mapa', { ...OPTS, timeout: 180_000 }, async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  const teacher = await srv.registerUser({ teacher: true });
+  const { group } = await ok(teacher.client.post('/api/groups', { name: 'Los Cometas', grade: 3 }));
+  const headers = await srv.adultHeaders(teacher.client);
+  const { accounts } = await ok(teacher.client.post('/api/adults/accounts/new/check', { groupId: group.id, text: 'Vega' }, headers));
+  const [{ alias, username, password }] = accounts;
+  await ok(teacher.client.post('/api/adults/accounts/new', { groupId: group.id, accounts: [{ alias, username, password }] }, headers));
+
+  const page = await abrir(t, srv, { client: { cookies: new Map() } }, '#/entrar?volver=/juegos', { height: 657, serviceWorkers: 'block' });
+  if (!page) return;
+  await page.fill('input[name=username]', username);
+  await page.fill('input[name=password]', password);
+  await page.keyboard.press('Enter');
+  for (const [id, frame, started] of [['torres', '.royale__marco', /¡Bienvenido al reino!/], ['birds', '.birds__marco', null]]) {
+    for (let n = 0; n < 150 && !await page.locator(frame).count(); n++) {      // por delante, las ventanas del primer día
+      await page.locator('#overlay-root button').last().click({ timeout: 200 }).catch(() => {});
+      await page.locator(`[data-id=${id}] :is(a, button)`).first().click({ timeout: 300 }).catch(() => {});
+    }
+    const inside = page.frameLocator(frame);
+    if (started) await inside.locator('body', { hasText: started }).waitFor({ timeout: 60_000 });
+    else await inside.locator('#splash').waitFor({ state: 'hidden', timeout: 60_000 });
+    assert.equal(await page.locator('[role=alert]').count(), 0, id);
+    await page.goto(`${srv.url}/?${id}#/juegos`);
+  }
+  assert.deepEqual(page.fallos, []);
+});

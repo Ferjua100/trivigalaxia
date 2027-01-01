@@ -79,6 +79,7 @@ test('cada cuenta contestada va al Seguimiento del profe una vez, con lo que se 
 test('sin red un rato largo: se manda todo junto y se hace por tandas, sin perder ni repetir ninguna', async (t) => {
   const srv = await abre(t), sol = await srv.registerUser(), yo = await jugador(srv, sol), t0 = srv.ctx.now() - 100 * 60_000, antes = srv.services.wallet.balance(sol.id).coins; let gana = 0;
   for (let i = 0; i < 50; i++) gana += yo.hace('batalla', batalla(), t0 + i * 60_000);
-  const uno = await yo.manda(); assert.equal(uno.body.cuenta.hechas, 40); assert.equal(uno.body.corrige, undefined); assert.equal(yo.ordenes.length, 10);
-  const dos = await yo.manda(); assert.equal(dos.body.cuenta.hechas, 50); assert.equal(dos.body.corrige, undefined); assert.equal(srv.services.wallet.balance(sol.id).coins, antes + gana);
+  const todas = yo.sobre(), uno = await yo.manda(); assert.equal(uno.body.cuenta.hechas, 40); assert.equal(uno.body.quedan, true); assert.equal(uno.body.corrige, undefined); assert.equal(yo.ordenes.length, 10);
+  const dos = await yo.manda(todas); assert.equal(dos.body.cuenta.hechas, 50);      // las mismas 50: las 40 hechas no ocupan sitio
+  assert.equal(dos.body.quedan, undefined); assert.equal(dos.body.corrige, undefined); assert.equal(srv.services.wallet.balance(sol.id).coins, antes + gana);
 });

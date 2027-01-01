@@ -145,11 +145,11 @@ El juego hace cada cosa al momento, como el original, y la apunta como una **ord
 { "save": {}, "ordenes": [{ "n": 8, "nombre": "chests.open", "args": ["c12", {}], "t": 1798794000000, "antes": {}, "sobran": [] }], "mates": [{ "m": 31, "k": "mul:7x8", "d": "56", "ok": true, "ms": 2100 }] }
 ```
 
-- `n` y `m`: números seguidos. Uno ya hecho no cuenta otra vez, llegue como llegue: así **no se cobra ni se paga dos veces**. Saltarse uno es un `400`.
+- `n` y `m`: números seguidos. Uno ya hecho no cuenta otra vez, llegue como llegue: así **no se cobra ni se paga dos veces**. Saltarse una orden es un `400`.
 - `antes` y `sobran`: lo que era distinto en la partida justo antes de esa orden.
-- Como mucho 400 órdenes y 300 operaciones por envío. Se hacen 40 de una vez y el ordenador manda el resto después.
+- Como mucho 400 órdenes y 300 operaciones por envío. Se hacen 40 de una vez: la respuesta lleva `quedan: true` y el ordenador lo manda otra vez hasta acabar, también si la página se cerró sin red. Sin red mucho rato, el ordenador manda las 200 primeras (o lo que quepa) y luego las demás; si se cierra antes de volver la red, solo quedan apuntadas esas 200.
 
-Contesta `{ rev, cuenta: { hechas, mates, ahora, estado }, corrige? }`. `estado.saldo` son las monedas que quedan. `corrige` llega solo si al servidor le ha salido otra cosa (por ejemplo, las monedas se habían gastado en otra pestaña), y el juego se queda con eso sin decir nada. `GET /api/royale/save` lleva además `cuenta.semilla` y, si aún no hay partida, `nueva`: la primera, hecha por el servidor.
+Contesta `{ rev, cuenta: { hechas, mates, ahora, estado }, quedan?, corrige? }`. `estado.saldo` son las monedas que quedan. `corrige` llega solo si al servidor le ha salido otra cosa (por ejemplo, las monedas se habían gastado en otra pestaña), y el juego se queda con eso sin decir nada. `GET /api/royale/save` lleva además `cuenta.semilla` y, si aún no hay partida, `nueva`: la primera, hecha por el servidor.
 
 Los movimientos salen en el historial de la cuenta con el motivo `royale`, y las compras, `shop:royale:…`.
 
@@ -172,5 +172,5 @@ Online, Clan y el desafío en línea de cada evento están en el menú, como en 
 | `tests/integration/royale-partida` | Guardar, dos ordenadores, topes, lo del profe, descarga y borrado de la cuenta |
 | `tests/unit/royale-monedas` | Los precios y premios convertidos, los topes, lo que se paga una vez, el motor, y que en los textos no queda oro ni gemas que sean dinero |
 | `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el profe, el Seguimiento y las tandas |
-| `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección |
+| `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección. Mucho rato sin red, con la página abierta y cerrándola |
 | `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, dos alumnos en un portátil, el profe |

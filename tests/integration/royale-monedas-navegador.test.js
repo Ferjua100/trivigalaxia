@@ -48,3 +48,27 @@ test('jugar, abrir, comprar, mejorar y cobrar: las monedas de la cuenta, sin una
   assert.ok(fila().hechas > 8); assert.deepEqual([quejas, page.fallos], [[], []]);
   const me = (await ana.client.get('/api/me')).body.user; assert.equal(me.coins, saldo());
 });
+
+test('un rato largo sin red y se cierra la página: al volver llega todo por tandas, sin perder lo último', LARGA, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const ana = await srv.registerUser(); srv.services.wallet.addCoins(ana.id, 2000, 'test');
+  srv.db.prepare("UPDATE users SET flags = json_set(COALESCE(flags, '{}'), '$.tutorialDone', json('true')) WHERE id = ?").run(ana.id); await ana.client.post('/api/daily/claim');
+  const page = await abrir(t, srv, ana, 'robots.txt', { width: 1366, height: 657, serviceWorkers: 'block' }); if (!page) return;
+  await page.context().addInitScript(() => { window.__royalePruebas = true; });
+  const entra = async () => { await page.goto(`${srv.url}/robots.txt`); await page.goto(`${srv.url}/#/torres`); await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 }); const f = page.frames().find((x) => x !== page.mainFrame()); return (fn, a) => f.evaluate(fn, a); };
+  const saldo = () => srv.services.wallet.balance(ana.id).coins, hechas = () => srv.db.prepare('SELECT hechas FROM royale_cuentas WHERE user_id = ?').pluck().get(ana.id);
+  const muchas = (n) => { const M = window.__MR; for (let i = 0; i < n; i++) M.ordenes.deCero({}); return M.shop.buy('chest_gold_gems').ok; };
+
+  // 1. vuelve la red con el juego abierto: más de las que caben en un envío
+  let mr = await entra(); await hasta(async () => { await page.waitForTimeout(1300); return await mr(() => window.__MR.pedidos.faltan()) === 0; }, 'el arranque');
+  let de = hechas(), tenia = saldo(); await page.context().setOffline(true);
+  assert.equal(await mr(muchas, 230), true); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500); assert.equal(hechas(), de); await page.context().setOffline(false);
+  await hasta(async () => await mr(() => window.__MR.pedidos.faltan()) === 0, 'no llega todo con el juego abierto', 60_000);
+  assert.deepEqual([hechas(), saldo(), await mr(() => window.__MR.store.get().wallet.gold)], [de + 231, tenia - 90, tenia - 90]);
+
+  // 2. se cierra la página antes de que vuelva
+  de = hechas(); tenia = saldo(); await page.route('**/api/royale/save?*', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
+  assert.equal(await mr(muchas, 100), true); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500); await page.goto(`${srv.url}/robots.txt`); assert.equal(hechas(), de);
+  await page.unroute('**/api/royale/save?*'); mr = await entra();
+  assert.deepEqual([hechas() >= de + 101, saldo(), await mr(() => window.__MR.store.get().chests.map((c) => c.source).filter((x) => x.startsWith('shop:')).length)], [true, tenia - 90, 1]);
+});

@@ -5994,5 +5994,5 @@ Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagad
 
 ## 33. Multiplication Royale (`/api/royale`)
 
-`GET /save` → `{ rev, save, clase, cuenta, nueva? }` · `PUT /save?user=&rev=&writer=&seq=` → `{ rev, cuenta, corrige? }`, con la partida y lo hecho desde la última vez en el cuerpo (`application/octet-stream`, con gzip o sin él). Es la única puerta de sus monedas: paga, cobra y sortea el servidor. Solo con sesión, y solo lo propio.
+`GET /save` → `{ rev, save, clase, cuenta, nueva? }` · `PUT /save?user=&rev=&writer=&seq=` → `{ rev, cuenta, quedan?, corrige? }`, con la partida y lo hecho desde la última vez en el cuerpo (`application/octet-stream`, con gzip o sin él). Es la única puerta de sus monedas: paga, cobra y sortea el servidor. Solo con sesión, y solo lo propio.
 `400` si no tiene la forma de una partida o trae una orden que no vale, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después, `413` si no cabe. `PUT /clase` es lo que pone un profe para sus clases. Reglas: [`docs/ROYALE.md`](ROYALE.md) §4 y §6.

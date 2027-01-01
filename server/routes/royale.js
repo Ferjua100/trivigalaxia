@@ -1,7 +1,7 @@
 // Multiplication Royale (docs/ROYALE.md §4). Lógica en services/royale.js.
 //
 //   GET /api/royale/save                          { rev, save, clase, cuenta, nueva? }    clase: lo que ha puesto su profe en la Zona del profesor, o null · cuenta: las monedas (§6) · nueva: sin partida, la primera
-//   PUT /api/royale/save?user=&rev=&writer=&seq=  { rev, cuenta, corrige? }       { save, ordenes, mates }, o la partida sola
+//   PUT /api/royale/save?user=&rev=&writer=&seq=  { rev, cuenta, quedan?, corrige? } { save, ordenes, mates }, o la partida sola
 //   PUT /api/royale/clase?user=                   { ok }                  solo profes: lo que vale para sus clases
 import { Router } from 'express';
 import { ORDENES, ROYALE } from '../../shared/royale/contrato.js';

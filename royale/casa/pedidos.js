@@ -6,7 +6,7 @@ import { momento } from './hora-y-azar.js';
 import { puente } from './puente.js';
 
 const SUELTA = { ahora: null, semilla: 'suelta', hechas: 0, mates: 0, estado: { saldo: 0, profe: false, dia: null, hoy: 0, web: 1500, debe: 0, ultima: 0, bien: 0, pagos: {} } };
-const cuenta = puente.cuenta ?? SUELTA, MATES_MAX = 300, NO_VIAJAN = new Set([...DEL_SERVIDOR, 'wallet']);
+const cuenta = puente.cuenta ?? SUELTA, MATES_MAX = 300, VIAJAN = { ordenes: 200, letras: 900_000 }, NO_VIAJAN = new Set([...DEL_SERVIDOR, 'wallet']);
 if (cuenta.ahora) momento.desfase += cuenta.ahora - Date.now();
 
 let ordenes = [], mates = [], dentro = false, numero = cuenta.hechas, cuentas = cuenta.mates, ctx = null, reloj = 0;
@@ -17,14 +17,22 @@ export const saldo = () => estado.saldo;
 const foto = (save) => new Map(Object.entries(save).filter(([k]) => !NO_VIAJAN.has(k)).map(([k, v]) => [k, JSON.stringify(v)]));
 const suyoEnTexto = (save) => JSON.stringify(suyo(save));
 
-/** Lo que viaja: la partida, las órdenes que faltan (cada una, con lo que era distinto antes de hacerla) y las cuentas contestadas. */
+/**
+ * Lo que viaja: la partida, las órdenes que faltan (cada una, con lo que era distinto antes de hacerla) y las cuentas contestadas.
+ * Tras un rato largo sin red pueden no caber todas: van las primeras, y el resto con el envío siguiente (contestado()).
+ */
 export function sobre(texto) {
   const ahora = ordenes.length ? foto(JSON.parse(texto)) : null;
-  const trozos = ordenes.map(({ antes, ...o }) => {
+  const trozos = [];
+  let letras = texto.length;
+  for (const { antes, ...o } of ordenes) {
     const distinto = [...antes].filter(([k, v]) => ahora.get(k) !== v).map(([k, v]) => `${JSON.stringify(k)}:${v}`);
     const sobran = [...ahora.keys()].filter((k) => !antes.has(k));
-    return `${JSON.stringify({ ...o, sobran }).slice(0, -1)},"antes":{${distinto.join(',')}}}`;
-  });
+    const trozo = `${JSON.stringify({ ...o, sobran }).slice(0, -1)},"antes":{${distinto.join(',')}}}`;
+    letras += trozo.length;
+    if (trozos.length && (trozos.length >= VIAJAN.ordenes || letras > VIAJAN.letras)) break;
+    trozos.push(trozo);
+  }
   return `{"save":${texto},"ordenes":[${trozos.join(',')}],"mates":${JSON.stringify(mates)}}`;
 }
 
@@ -47,6 +55,7 @@ function aparte(nombre, args, hace) {
 function contestado({ cuenta: c, corrige }) {
   if (!c) return;
   ordenes = ordenes.filter((o) => o.n > c.hechas); mates = mates.filter((m) => m.m > c.mates);
+  if (ordenes.length) pronto();                    // las que no han cabido, o lo hecho mientras contestaba
   if (ordenes.length || dentro) return;            // ya hay algo más nuestro en marcha: se ajusta con la siguiente
   for (const k of Object.keys(estado)) delete estado[k];
   Object.assign(estado, c.estado, { bien: c.estado.bien + mates.filter((m) => m.ok).length });

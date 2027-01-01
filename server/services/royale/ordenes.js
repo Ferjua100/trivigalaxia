@@ -110,7 +110,7 @@ export function crearOrdenes(ctx) {
     une(userId, dato) {
       const save = deSobre(dato), f = fila(userId), estado = alDia(userId, JSON.parse(f.estado)), guardada = sql.partida.get(userId);
       const lista = (x, max) => (x === undefined || dato === save ? [] : Array.isArray(x) && x.length <= max ? x : (() => { throw mal('demasiadas órdenes'); })());
-      const ordenes = lista(dato.ordenes, ORDENES.max), pocas = ordenes.slice(0, ORDENES.deUnaVez);
+      const ordenes = lista(dato.ordenes, ORDENES.max).filter((o) => !(entero(o?.n) && o.n <= f.hechas)), pocas = ordenes.slice(0, ORDENES.deUnaVez);
       apunta(userId, f, estado, lista(dato.mates, ORDENES.mates));
       const mio = repite(userId, f, estado, save, pocas, suyo(guardada === undefined ? elMotor().nueva(f.nace) : JSON.parse(guardada)));
       const suya = huellaDe(save);
@@ -119,7 +119,7 @@ export function crearOrdenes(ctx) {
       alDia(userId, estado);
       const { saldo, web, profe, ...apuntado } = estado;
       sql.pon.run(f.hechas, f.mates, f.t, JSON.stringify(apuntado), ctx.now(), userId);
-      return { save, mas: { cuenta: cuenta(f, estado), ...(!igual && { corrige: suyo(save) }) } };
+      return { save, mas: { cuenta: cuenta(f, estado), ...(quedan && { quedan }), ...(!igual && { corrige: suyo(save) }) } };
     },
     /** Para lo que ya estaba guardado y llega otra vez. */
     sigue(userId) { const f = fila(userId); return { cuenta: cuenta(f, alDia(userId, JSON.parse(f.estado))) }; },

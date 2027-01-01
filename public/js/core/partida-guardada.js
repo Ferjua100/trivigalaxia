@@ -15,7 +15,7 @@
 import { api } from './api.js';
 import { saving } from './session.js';
 
-const ESPERA_MS = 15_000, PREPARA_MS = 1500, REINTENTO_MS = [5000, 15_000, 30_000, 60_000], KEEPALIVE = 60_000;
+const ESPERA_MS = 15_000, PREPARA_MS = 1500, TANDAS = 20, REINTENTO_MS = [5000, 15_000, 30_000, 60_000], KEEPALIVE = 60_000;
 
 const alAzar = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function comprimir(texto) {
@@ -24,6 +24,7 @@ async function comprimir(texto) {
   return new Response(claro.stream().pipeThrough(new CompressionStream('gzip'))).blob();
 }
 const TIPO = { 'Content-Type': 'application/octet-stream' };
+/** `quedan: true` en la respuesta: el servidor ha hecho una parte de lo que iba con la partida, y hay que mandar lo mismo otra vez. TANDAS: por si acaso, un final. */
 /** Con estos no sirve de nada insistir: el servidor lo ha entendido y no lo quiere. Un 404 no: es un servidor de antes de que existiera el juego, y se espera. */
 const definitivo = (e) => [400, 409, 413].includes(e?.status);
 
@@ -42,7 +43,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
     soloDe(uid);
     const p = leer();
     if (!p) return true;
-    try { await mandar(p); } catch (e) { if (!definitivo(e)) return false; }      // 409: hay otra más nueva, y manda esa
+    try { for (let i = 0; i < TANDAS; i++) { const r = await mandar(p); if (!r.quedan) break; p.rev = r.rev; p.seq++; apuntar(p); } } catch (e) { if (!definitivo(e)) return false; }      // 409: hay otra más nueva, y manda esa
     olvidar();
     return true;
   }
@@ -68,7 +69,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
       enVuelo = (async () => {
         try {
           const respuesta = await mandar(este, zip?.texto === texto ? zip.blob : null);
-          p.rev = respuesta.rev; mandado = texto; if (fallos) alFallar(false); fallos = 0;
+          p.rev = respuesta.rev; mandado = respuesta.quedan ? null : texto; if (fallos) alFallar(false); fallos = 0;
           if (!pendiente()) olvidar(); else if (cerrada) dejarDicho();
           alGuardar(respuesta);
         } catch (e) {
@@ -109,7 +110,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
         dejarDicho();                       // por si no llega: se mandará al volver a entrar
         if (enVuelo) await enVuelo;
         cerrada = true;
-        await envia();
+        for (let i = 0; i < TANDAS && (i === 0 || (pendiente() && !fallos)); i++) await envia();
         clearTimeout(reloj);
       },
     };
@@ -119,7 +120,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
 
   /** Antes de cerrar la sesión: lo que quede se manda si se puede, y en este ordenador no queda nada. */
   async function despedir() {
-    await Promise.race([(async () => { await abierta?.cerrar(); const p = leer(); if (p) await mandar(p); })().catch(() => {}), new Promise((r) => { setTimeout(r, 6000); })]);
+    await Promise.race([(async () => { await abierta?.cerrar(); const p = leer(); if (p) await ponerAlDia(p.uid); })().catch(() => {}), new Promise((r) => { setTimeout(r, 6000); })]);
     abierta = null; olvidar();
   }
 

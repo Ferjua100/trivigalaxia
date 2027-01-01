@@ -64,7 +64,7 @@ export function Camino(ctx, card, { today, now, cards = [], practice = false, on
   /* ───────── el botón grande ───────── */
   const fixes = !stop && done && card.canFix > 0, label = pathButton(card, { stop, chest: chestReady });
   const go = Button({ label, icon: stop ? 'jugar' : chestReady ? 'regalo' : fixes ? 'cerebro' : 'back', size: 'lg', shine: true, ariaLabel: stop ? `${label} ${stop.label}` : label, attrs: { 'data-autofocus': '', 'data-focus-key': 'vamos' }, onClick: () => (stop ? onStop(stop) : chestReady ? onChest() : fixes ? onFix() : onBack()) });
-  const pie = h('footer.dbr-pie', { class: { 'es-solo': !stop } }, h('span.dbr-pie__art', { aria: { hidden: 'true' } }, paradaEl(stop ? tipoDe(stop) : { tipo: 'cofre' })),
+  const pie = h('footer.dbr-pie', { class: { 'es-solo': !stop, 'es-larga': stop?.label?.length > 32 } }, h('span.dbr-pie__art', { aria: { hidden: 'true' } }, paradaEl(stop ? tipoDe(stop) : { tipo: 'cofre' })),
     h('div.dbr-pie__txt', { aria: { hidden: 'true' } }, stop ? [h('span', `Parada ${at + 1}`), h('b', stop.label)] : done ? h('b', chestReady ? (card.chest === 'look' ? '¡Todo hecho!' : 'Tu cofre te espera') : '¡Hechos!') : h('b', 'Cerrados')), go);
 
   /* ───────── arriba ───────── */

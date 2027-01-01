@@ -179,6 +179,7 @@
   .dbr-pie .btn__face { padding-inline: .8rem; gap: .45rem; }
   .dbr-pie:not(.es-solo) .btn { flex: 0 1 auto; min-width: 0; }
   .dbr-pie:not(.es-solo) .btn__label { white-space: normal; line-height: 1.1; }
+  .dbr-pie.es-larga { flex-wrap: wrap; row-gap: .5rem; } .dbr-pie.es-larga .dbr-pie__txt { flex: 1 1 0; } .dbr-pie.es-larga .btn { flex: 1 1 100%; }      /* un tema largo («Harry Potter, Narnia…») no se queda en una columna de cinco líneas: el botón, debajo */
 }
 
 /* ───────── fin de parada y cofre ───────── */

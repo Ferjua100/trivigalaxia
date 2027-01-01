@@ -36,7 +36,8 @@ export function paintSky(ctx, el, sky, sheet, { open = () => false, chest = true
   const paint = () => {
     const r = el.getBoundingClientRect(), top = el.querySelector('header')?.getBoundingClientRect().bottom ?? r.top, low = sheet.getBoundingClientRect().top;
     if (!r.width) return;
-    const room = low - top, s = Math.min(1.25, room / 196), shows = (chest || stop) && s > 0.42;
+    const room = low - top, tall = !chest && stop?.pack?.id === 'magia' ? 236 : 196;      // Hechizo lleva un gorro alto: que no tape el tema de arriba
+    const s = Math.min(1.25, room / tall), shows = (chest || stop) && s > 0.42;
     sky.replaceChildren(escenaEl({ w: r.width, h: r.height, paradas: stop && !chest ? [stop] : [], ahora: 9, abierto: open(), sinMar: true, arriba: 0, abajo: 0, limpio: top - r.top, fijo: shows ? { x: r.width / 2, y: low - r.top - 44 * s, s } : { x: -999, y: -999, s: 0.01 } }).el);
   };
   const eye = new ResizeObserver(paint); eye.observe(el); eye.observe(sheet); ctx.onCleanup(() => eye.disconnect());

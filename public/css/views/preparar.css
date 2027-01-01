@@ -99,6 +99,7 @@
 @media (max-width: 30rem) {
   .prep-planets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .prep-planets--locked { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .prep-planet__sub { -webkit-line-clamp: 3; }
   .prep .screen-head__actions { display: none; }
   .prep-locked__shop { display: none; }
 }

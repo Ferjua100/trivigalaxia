@@ -1,0 +1,18 @@
+{
+"voz-es:cine-oso-amarillo": {"tipo": "voz", "voz": "alex", "texto": "Soy un oso amarillo y me encanta la miel. Mis amigos son un cerdito, un burro y un tigre."},
+"musica:cine-prisa": {"tipo": "musica", "instrumento": "piano", "tempo": 210, "notas": "f la3:0.5 la3:0.5 mi4:0.5 la3:0.5 fa4:0.5 la3:0.5 mi4:0.5 la3:0.5 la3:0.5 la3:0.5 mi4:0.5 la3:0.5 fa4:0.5 la3:0.5 sol#4:0.5 la3:0.5 la3:0.5 la3:0.5 do5:0.5 la3:0.5 si4:0.5 la3:0.5 sol#4:0.5 la3:0.5 la3:0.5 la3:0.5 mi4:0.5 la3:0.5 fa4:0.5 la3:0.5 sol#4:0.5 la3:0.5 la4:0.5 si4:0.5 do5:0.5 re5:0.5 mi5:0.5 re#5:0.5 mi5:2"},
+"voz-es:cine-soy-butaca": {"tipo": "voz", "voz": "dora", "texto": "Estoy en una fila y soy muy blanda. Si te levantas, me pliego. Siéntate en mí para ver la película."},
+"voz-es:cine-camara-accion": {"tipo": "voz", "voz": "dora", "texto": "¡Silencio, por favor! ¡Cámara! ¡Acción!"},
+"voz-es:cine-ciervo": {"tipo": "voz", "voz": "dora", "texto": "Nací en el bosque. Mis amigos son un conejo y una mofeta. De mayor tendré cuernos, como mi padre."},
+"musica:cine-alegre-triste": {"tipo": "musica", "pausa": 0.5, "tempo": 120, "partes": [{"instrumento": "piano", "tempo": 150, "notas": "do5:0.5 mi5:0.5 sol5:0.5 mi5:0.5 fa5:0.5 la5:0.5 sol5 do6"}, {"instrumento": "piano", "tempo": 100, "notas": "p do3+do4 mib4 sol4 mib4 fa4 lab4 sol4:3"}]},
+"grabacion:cine-tres-sitios": {"tipo": "grabacion", "origen": ["olas-2", "gallina", "claxon"], "pausa": 0.5},
+"grabacion:cine-tres-animales": {"tipo": "grabacion", "origen": ["oveja", "cerdo", "perro"], "pausa": 0.5},
+"voz-en:cine-minions": {"tipo": "voz", "voz": "emma", "texto": "We are small and yellow. We wear goggles, and we love bananas!"},
+"musica:cine-tension": {"tipo": "musica", "instrumento": "timbales", "tempo": 60, "notas": "p la2:0.2 -:0.9 la2:0.2 -:0.8 la2:0.2 -:0.65 m la2:0.2 -:0.5 la2:0.2 -:0.38 la2:0.2 -:0.28 la2:0.2 -:0.2 f la2:0.2 -:0.13 la2:0.2 -:0.08 la2:0.2 -:0.05 la2:0.2 la2:0.2 la2:0.2 la2:0.2 la2:0.2 la2:0.2"},
+"voz-es:cine-soy-claqueta": {"tipo": "voz", "voz": "alex", "texto": "Soy una pizarra pequeña con un palo arriba. Antes de empezar a grabar, me cierran de golpe delante de la cámara."},
+"voz-es:cine-barco-atras": {"tipo": "voz", "voz": "dora", "texto": "Vemos un barco hundido. Luego, un recuerdo: la fiesta de la noche antes. Y luego, otro más antiguo: el día en que lo construyeron."},
+"musica:cine-heroe-villano": {"tipo": "musica", "pausa": 0.6, "partes": [{"instrumento": "trompeta", "tempo": 120, "notas": "sol4:0.5 do5:0.5 mi5:0.5 sol5:2"}, {"instrumento": "tuba", "tempo": 120, "notas": "sol3 fa#3 fa3 do3:2"}, {"instrumento": "violonchelo", "tempo": 120, "notas": "sol2:0.5 do3:0.5 mi3:0.5 sol3:2"}]},
+"voz-es:cine-plan-rodaje": {"tipo": "voz", "voz": "alex", "texto": "La uno es en la playa, de noche. La dos, en la playa, de día. La tres, en casa, de noche. Y la cuatro, en la playa, de noche."},
+"voz-es:cine-luna-ojo": {"tipo": "voz", "voz": "alex", "texto": "Antes de hacer cine fui mago. En mi película más famosa, una nave se le clava a la Luna en un ojo."},
+"voz-es:cine-ruidos-sala": {"tipo": "voz", "voz": "dora", "texto": "Piso arena, arrugo papel y parto apio. En la película parecerán pasos en la nieve, fuego y huesos rotos."}
+}

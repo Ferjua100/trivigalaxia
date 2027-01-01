@@ -35,7 +35,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
   crosswordClues: { default: 'auto', parse: (x, n) => v.oneOf(x, n, CLUE_SETTINGS) }, // pistas de los crucigramas: según el curso, fáciles o de reto
   classicsBack: { default: DEFAULT_BACK, parse: (x, n) => v.oneOf(x, n, BACKS.map(({ id }) => id)) },      // el reverso de sus cartas; si no es suyo, se enseña el de siempre
   lastMode: { default: null, parse: (x, n) => (x === null ? null : v.oneOf(x, n, CHOSEN_MODE_IDS)) },
-  lastPacks: { default: [], parse: (x, n) => v.array(x, n, { max: 30, unique: true, of: (id, name) => v.string(id, name, { min: 1, max: 40 }) }) },
+  lastPacks: { default: [], parse: (x, n) => v.array(x, n, { max: 60, unique: true, of: (id, name) => v.string(id, name, { min: 1, max: 40 }) }) },
 });
 
 /** Marcas que el cliente puede cambiar con POST /api/me/flags (todas booleanas). */

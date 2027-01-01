@@ -65,7 +65,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 30 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 32 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -132,7 +132,9 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Súper (`superheroes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Hechizo (`magia`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **30 planetas** | **28.996** | 16.870 | 6.491 | 4.108 | 600 | 370 | 557 | 7.435 | 8.294 | 7.130 | 6.137 |
+| Planeta Palomitas (`cine`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Píxel (`videojuegos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| **32 planetas** | **30.228** | 17.670 | 6.731 | 4.268 | 600 | 370 | 589 | 7.743 | 8.602 | 7.438 | 6.445 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

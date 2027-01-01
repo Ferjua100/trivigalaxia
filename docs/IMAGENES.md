@@ -106,6 +106,12 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   (`cubiletes:3:1:1-3,2-3`; con `x` y `:fin=2`, hacia atrás), naipes propios (`naipe:`, `naipes:`), cuerdas con y sin nudo (`cuerda:`), monedas, tarjetas de números, `mesa-magica:`, el triángulo de ABRACADABRA, juguetes ópticos
   (`optico:`, `folio:`), sombras de manos (`manos:`) y objetos sueltos (`hechizo:`). Nada de gafas redondas con cicatriz, bufandas de colores, escudos ni sombreros con cara: no pueden recordar a ningún personaje.
   `tests/unit/imagenes-magia.test.js` mide las ilusiones en el SVG y vuelve a resolver cada truco.
+- **Dibujos de Planeta Palomitas** (`families/cine-*.mjs`, con las piezas comunes en `_cine.mjs`): gente nuestra (una niña de dos moños, un niño pelirrojo…) vista por la cámara (`plano-cine:`), tiras de película con hueco (`tira-cine:`),
+  el rodaje con sus trucos y sus fallos (`rodaje:`), la sala (`sala-cine:`) y animales, decorados y objetos sueltos (`cosa-cine:`). Un animal es el de verdad, nunca el personaje: ni ropa, ni expresión, ni colores de una película.
+  `tests/unit/imagenes-cine.test.js` los pinta todos y comprueba que ninguno sobre.
+- **Dibujos de Planeta Píxel** (`families/videojuegos-*.mjs`, con las piezas comunes en `_videojuegos.mjs`): aparatos sin marca (`cacharro:`, `partes-de-mando`, `teclas:`), tableros que siguen las reglas de verdad (`tetris:`, `minas:`, `culebra:`,
+  `sokoban:`, `burbujas:`, `luces:`, `fichas:`), escenas de juego (`vista:`, `partida:`, `tiro:`, `capas-fondo`) y dibujos a cuadritos (`pixel:`, `pasos`, `cajas-choque`). El muñeco es nuestro, una gota con botas y visera: ni personajes, ni
+  logotipos, ni consolas de verdad. `tests/unit/imagenes-videojuegos.test.js` resuelve los tableros y comprueba que su respuesta es la marcada.
 - **Palabras en las referencias**: `_` es un espacio; las tildes salen de las listas `TILDES` (datos.mjs) y `MAS` (_fino.mjs) y de las terminaciones (`-ería`, `-ción`). Si falta una, se escribe con «/» detrás de la letra: `camio/n`, `pin/a`.
 - **Cómo de grande queda la letra**: `lamina()` devuelve `letra`, los píxeles de la letra más pequeña en un móvil de 360 px (hueco de 320 × 190). Lo vigila `tests/unit/imagenes-tictac-hucha.test.js`: 10 como mínimo (en las monedas, el «cént.» puede bajar a 8: la cifra y el color bastan).
 - **`cadena:`** admite cualquier `dibujo:`; que la cadena sea verdad es cosa de quien la escribe. **`balanza:`** y **`grafico:sectores`** no dejan escribir algo falso (pesos que no cuadran, partes que no suman 100).
@@ -200,7 +206,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 

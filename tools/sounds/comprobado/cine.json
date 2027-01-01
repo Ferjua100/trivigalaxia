@@ -1,0 +1,82 @@
+{
+ "voz-es:cine-oso-amarillo": {
+  "f": "5a51e72f73339ff3fed4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un oso amarillo y me encanta la miel. Mis amigos son un cerdito, un burro y un tegre.»"
+ },
+ "musica:cine-prisa": {
+  "f": "ea003e2e1c0e2ac0315b.mp3",
+  "estado": "bien",
+  "nota": "39 de 39 notas en su sitio"
+ },
+ "voz-es:cine-soy-butaca": {
+  "f": "0b60258c0c9f11b9c5cd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Estoy en una fila y soy muy blanda, si te levantas me pliego, sientate en mí para ver la película.»"
+ },
+ "voz-es:cine-camara-accion": {
+  "f": "7119a678f176bed0e5b9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Silencio, por favor, cámara acción.»"
+ },
+ "voz-es:cine-ciervo": {
+  "f": "b56e3bc49cfb4cf698c8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nací en el bosque, mis amigos son un conejo y una mofeta, de mayor tendre cuernos como mi padre.»"
+ },
+ "musica:cine-alegre-triste": {
+  "f": "2a17a4accf254ff20e3d.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "grabacion:cine-tres-sitios": {
+  "f": "638a329ce98e003d21a5.mp3",
+  "estado": "bien",
+  "nota": "se oye Ocean 0.94, Waves, surf 0.90, Wind noise (microphone) 0.39 | Chicken, rooster 0.98, Cluck 0.74, Bird 0.58 | Vehicle horn, car horn, honking 0.99, Vehicle 0.51, Car 0.41"
+ },
+ "grabacion:cine-tres-animales": {
+  "f": "509f241f5af40ffb3a0c.mp3",
+  "estado": "bien",
+  "nota": "se oye Sheep 0.81, Goat 0.75, Bleat 0.65 | Oink 0.95, Animal 0.28, Pig 0.21 | Dog 0.89, Animal 0.87, Domestic animals, pets 0.77"
+ },
+ "voz-en:cine-minions": {
+  "f": "0273983766f3186b168b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «We are small and yellow, we wear goggles and we love bananas.»"
+ },
+ "musica:cine-tension": {
+  "f": "f8eb3c0e6e1a562269e6.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "voz-es:cine-soy-claqueta": {
+  "f": "d054bbb01d49dc7b8070.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy una pizarra pequeña con un palo arriba. Antes de empezar a grabar, me cierran de golpe delante de la cámara.»"
+ },
+ "voz-es:cine-barco-atras": {
+  "f": "f045f7016b2c212aa25c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Vemos un barco hundido, luego un recuerdo la fiesta de la noche antes y luego otro más antiguo el día en que lo construyeron.»"
+ },
+ "musica:cine-heroe-villano": {
+  "f": "ebc53462530adc724508.mp3",
+  "estado": "bien",
+  "nota": "12 de 12 notas en su sitio"
+ },
+ "voz-es:cine-plan-rodaje": {
+  "f": "2cf1568fd13b7216ffab.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La 1 es en la playa de noche, la 2 en la playa de día, la 3 en casa de noche y la 4 en la playa de noche.»"
+ },
+ "voz-es:cine-luna-ojo": {
+  "f": "14c35808cf1234605bf5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Antes de hacer cine fui mago, en mi película más famosa una nave se le clava a la luna en un ojo.»"
+ },
+ "voz-es:cine-ruidos-sala": {
+  "f": "84ce82eadec86e5390c4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Piso arena, arrugo papel y parto apio. En la película aparecerán pasos en la nieve, fuego y huesos rotos.»"
+ }
+}

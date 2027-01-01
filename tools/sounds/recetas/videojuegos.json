@@ -1,0 +1,18 @@
+{
+ "voz-es:pix-gorra-roja": {"tipo": "voz", "voz": "alex", "texto": "Llevo gorra roja, bigote y guantes blancos. ¡Y salto muy alto!"},
+ "voz-es:pix-ultima-vuelta": {"tipo": "voz", "voz": "dora", "texto": "¡Uy, un plátano en la pista! ¡Me han tirado un caparazón! ¡Venga, que es la última vuelta!"},
+ "ritmo:pix-acelera": {"tipo": "ritmo", "con": "claves", "patron": "x...........x..........x.........x........x.......x......x.....x....x....x...x...x..x..x..x..x..", "paso": 0.06},
+ "voz-es:pix-pico-y-antorcha": {"tipo": "voz", "voz": "alex", "texto": "Ya he cortado madera y me he hecho un pico. ¡Ay, que se hace de noche y viene un zombi!"},
+ "voz-es:pix-mejillas": {"tipo": "voz", "voz": "dora", "texto": "Soy amarillo y tengo las mejillas rojas. Cuando me enfado, suelto rayos."},
+ "voz-es:pix-tres-juegos": {"tipo": "voz", "voz": "alex", "texto": "En el primero encajas piezas que caen. En el segundo copias los pasos de baile. En el tercero eres una bola y te comes los puntos."},
+ "voz-es:pix-antes-de-cenar": {"tipo": "voz", "voz": "alex", "texto": "Apago la consola, pero antes guardo la partida. Y antes de guardar, termino el nivel."},
+ "voz-es:pix-miedo-a-los-gatos": {"tipo": "voz", "voz": "dora", "texto": "Soy verde y no tengo brazos. Ando sin hacer ruido… y me dan miedo los gatos."},
+ "voz-en:pix-blue-and-fast": {"tipo": "voz", "voz": "emma", "texto": "I am blue, and I run very fast. I love golden rings!"},
+ "voz-es:pix-cuatro-cuadros": {"tipo": "voz", "voz": "alex", "texto": "Caigo despacio desde arriba. Tengo cuatro cuadros. Me giras, me colocas, y si llenas la fila, desaparezco."},
+ "musica:pix-bucle-5": {"tipo": "musica", "instrumento": "marimba", "tempo": 165, "notas": "re5 la4 fa5 sol4 do5 re5 la4 fa5 sol4 do5 re5 la4 fa5 sol4 do5"},
+ "voz-es:pix-gorro-verde": {"tipo": "voz", "voz": "alex", "texto": "Llevo un gorro verde, un escudo y una espada. Mucha gente se cree que el juego se llama como yo."},
+ "voz-es:pix-casco-espacio": {"tipo": "voz", "voz": "dora", "texto": "En 1986 viajé por el espacio con casco y armadura. Muchos descubrieron al final del juego que yo era una mujer."},
+ "musica:pix-simon-fallo": {"tipo": "musica", "instrumento": "marimba", "tempo": 100, "notas": "la4 do5 mi5 la4 sol5 -:2.4 la4 do5 mi5 re6 sol5"},
+ "voz-es:pix-cuatro-pilas": {"tipo": "voz", "voz": "dora", "texto": "Nací en 1989. Me llevaban en la mano, gastaba cuatro pilas y mi pantalla no tenía colores."},
+ "voz-es:pix-robot-azul": {"tipo": "voz", "voz": "alex", "texto": "Soy un robot azul. Cada vez que venzo a un jefe, me quedo con su arma."}
+}

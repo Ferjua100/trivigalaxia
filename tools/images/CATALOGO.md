@@ -132,6 +132,54 @@ Formas: dorica, jonica, corintia, salomonica. Se distinguen por lo de arriba: li
 
 `piramide-alimentos:entero` Pirámide de los alimentos · `piramide-alimentos:dulces` dulces y bollería · `piramide-alimentos:carne-lacteos` lácteos, carne, pescado, huevos y legumbres · `piramide-alimentos:frutas-verduras` frutas y verduras · `piramide-alimentos:cereales` cereales, pan, pasta, arroz y patatas
 
+## cosa-cine
+
+Animales, árboles, casas y decorados para hablar de películas (Planeta Palomitas). `cosa-cine:pez-payaso` (pez naranja con tres rayas blancas); `cosa-cine:pez-espada` (pez azul alargado con el morro como una espada); `cosa-cine:pez-ballesta` (pez redondo azul oscuro con lunares blancos); `cosa-cine:caballito` (caballito de mar); `cosa-cine:dalmata` (perro blanco con manchas negras); `cosa-cine:salchicha` (perro marrón muy largo de patas cortas); `cosa-cine:lanudo` (perro blanco con rizos como bolas); `cosa-cine:pastor` (perro marrón y negro de orejas de punta); `cosa-cine:pantera` (felino negro de ojos verdes); `cosa-cine:dientes-de-sable` (felino marrón con dos colmillos larguísimos); `cosa-cine:ornitorrinco` (animal marrón con pico de pato, cola plana y patas con membrana); `cosa-cine:baobab` (árbol de tronco gordísimo con pocas ramas arriba); `cosa-cine:arbol-abeto` (árbol con forma de triángulo y nieve); `cosa-cine:arbol-palmera` (palmera con cocos en la arena); `cosa-cine:arbol-manzano` (árbol redondo con manzanas rojas); `cosa-cine:baston` (un bastón que acaba en cuatro patas con una pelota de tenis en cada una); `cosa-cine:calao` (ave de África con pico muy grande y curvado, naranja); `cosa-cine:mandril` (mono grande con la nariz roja y las mejillas azules); `cosa-cine:lemur` (lémur gris con la cola larga de anillas blancas y negras); `cosa-cine:fosa` (mamífero marrón, alargado, con cara de gato y cola muy larga); `cosa-cine:camaleon` (camaleón verde con la cola enroscada); `cosa-cine:tortuga` (tortuga de tierra); `cosa-cine:grulla` (ave blanca de patas y cuello muy largos); `cosa-cine:mantis` (mantis: insecto verde con las patas delanteras dobladas); `cosa-cine:rosa-petalos` (una rosa a la que se le caen los pétalos); `cosa-cine:avestruz` (ave muy alta de cuello largo y plumas negras); `cosa-cine:idolo-moro` (pez plano con rayas blancas, amarillas y negras y una aleta larguísima); `cosa-cine:cisne` (cisne blanco); `cosa-cine:monal` (faisán del Himalaya: cabeza verde con copete, cuello cobrizo, espalda morada y azul y cola canela); `cosa-cine:plaza-sevilla` (un edificio de ladrillo en forma de media luna, con arcos, una torre en cada punta, un canal y un puente); `cosa-cine:casa-miedo` (una casa de noche, con rayos, una luz verde y ventanas torcidas); `cosa-cine:casa-sol` (la misma casa a pleno sol, con flores); `cosa-cine:casa-fiesta` (la misma casa con banderines y luces de colores); `cosa-cine:casa-nieve` (la misma casa nevada, con luz cálida en las ventanas); `cosa-cine:decorado-oeste` (un pueblo de madera con cactus y una rueda de carro); `cosa-cine:decorado-espacio` (el interior de una nave con botones y una ventana con planetas); `cosa-cine:decorado-castillo` (una sala de piedra con antorchas, un trono y una armadura); `cosa-cine:decorado-submarino` (el interior de un submarino, con tuberías, periscopio y una ventana redonda con peces); `cosa-cine:escena-despedida` (una niña llora y dice adiós a un tren que se va bajo la lluvia); `cosa-cine:escena-persecucion` (dos coches corren uno detrás del otro); `cosa-cine:escena-fiesta` (gente que baila con globos y confeti); `cosa-cine:escena-payaso` (un payaso resbala con una cáscara de plátano).
+
+42 en la lista:
+
+`cosa-cine:pez-payaso` Pez naranja con tres rayas blancas · `cosa-cine:pez-espada` Pez azul alargado con el morro como una espada · `cosa-cine:pez-ballesta` Pez redondo azul oscuro con lunares blancos · `cosa-cine:caballito` Caballito de mar · `cosa-cine:dalmata` Perro blanco con manchas negras · `cosa-cine:salchicha` Perro marrón muy largo de patas cortas · `cosa-cine:lanudo` Perro blanco con rizos como bolas · `cosa-cine:pastor` Perro marrón y negro de orejas de punta · `cosa-cine:pantera` Felino negro de ojos verdes · `cosa-cine:dientes-de-sable` Felino marrón con dos colmillos larguísimos · `cosa-cine:ornitorrinco` Animal marrón con pico de pato, cola plana y patas con membrana · `cosa-cine:baobab` Árbol de tronco gordísimo con pocas ramas arriba · `cosa-cine:arbol-abeto` Árbol con forma de triángulo y nieve · `cosa-cine:arbol-palmera` Palmera con cocos en la arena · `cosa-cine:arbol-manzano` Árbol redondo con manzanas rojas · `cosa-cine:baston` Un bastón que acaba en cuatro patas con una pelota de tenis en cada una · `cosa-cine:calao` Ave de África con pico muy grande y curvado, naranja · `cosa-cine:mandril` Mono grande con la nariz roja y las mejillas azules · `cosa-cine:lemur` Lémur gris con la cola larga de anillas blancas y negras · `cosa-cine:fosa` Mamífero marrón, alargado, con cara de gato y cola muy larga · `cosa-cine:camaleon` Camaleón verde con la cola enroscada · `cosa-cine:tortuga` Tortuga de tierra · `cosa-cine:grulla` Ave blanca de patas y cuello muy largos · `cosa-cine:mantis` Mantis: insecto verde con las patas delanteras dobladas · `cosa-cine:rosa-petalos` Una rosa a la que se le caen los pétalos · `cosa-cine:avestruz` Ave muy alta de cuello largo y plumas negras · `cosa-cine:idolo-moro` Pez plano con rayas blancas, amarillas y negras y una aleta larguísima · `cosa-cine:cisne` Cisne blanco · `cosa-cine:monal` Faisán del Himalaya: cabeza verde con copete, cuello cobrizo, espalda morada y azul y cola canela · `cosa-cine:plaza-sevilla` Un edificio de ladrillo en forma de media luna, con arcos, una torre en cada punta, un canal y un puente · `cosa-cine:casa-miedo` Una casa de noche, con rayos, una luz verde y ventanas torcidas · `cosa-cine:casa-sol` La misma casa a pleno sol, con flores · `cosa-cine:casa-fiesta` La misma casa con banderines y luces de colores · `cosa-cine:casa-nieve` La misma casa nevada, con luz cálida en las ventanas · `cosa-cine:decorado-oeste` Un pueblo de madera con cactus y una rueda de carro · `cosa-cine:decorado-espacio` El interior de una nave con botones y una ventana con planetas · `cosa-cine:decorado-castillo` Una sala de piedra con antorchas, un trono y una armadura · `cosa-cine:decorado-submarino` El interior de un submarino, con tuberías, periscopio y una ventana redonda con peces · `cosa-cine:escena-despedida` Una niña llora y dice adiós a un tren que se va bajo la lluvia · `cosa-cine:escena-persecucion` Dos coches corren uno detrás del otro · `cosa-cine:escena-fiesta` Gente que baila con globos y confeti · `cosa-cine:escena-payaso` Un payaso resbala con una cáscara de plátano
+
+## plano-cine
+
+Lo que ve la cámara, o dónde está puesta (Planeta Palomitas). `plano-cine:general` (una calle entera, con una niña muy pequeña); `plano-cine:entero` (una niña de la cabeza a los pies); `plano-cine:primer` (la cara de una niña, muy cerca); `plano-cine:zapatos` (solo unos pies en un charco); `plano-cine:entero-nota` (una niña de pie con un papel en la mano); `plano-cine:primer-sorpresa` (la cara de una niña sorprendida); `plano-cine:nota` (una mano con un papel que tiene un dibujo); `plano-cine:medio` (una niña de la cintura para arriba); `plano-cine:picado` (un niño visto desde lo alto, pequeño y con la sombra al lado); `plano-cine:techo` (una mesa redonda vista desde el techo, con una pizza en medio); `plano-cine:rueda` (un trozo de algo redondo con radios y dibujos en el borde); `plano-cine:contraplano` (la cara de una niña que habla y, delante, la espalda de un niño); `plano-cine:torcido` (una niña en un pasillo; toda la imagen está inclinada); `plano-cine:aire` (un velero a la izquierda que va hacia la derecha, con mucho mar delante); `plano-cine:contraluz` (una niña y un perro negros del todo, con el cielo naranja detrás); `plano-cine:linea` (dos personas vistas desde arriba, una raya de lado a lado y tres cámaras: A y B a un lado, C al otro); `plano-cine:fondo-borroso` (una niña nítida delante de una calle borrosa); `plano-cine:iris` (todo negro, menos un círculo con dos niños que se dan la mano); `plano-cine:gemelos` (el mismo niño dos veces, sentado a los dos lados de una mesa, con una raya en medio); `plano-cine:ojo-de-pez` (una habitación curvada dentro de un círculo y un perro con la nariz enorme); `plano-cine:recorrido` (una habitación desde arriba: una línea roja sale de la puerta, pasa por la mesa y la ventana y termina en el gato); `plano-cine:perspectiva` (una niña parece sostener en la mano a un niño diminuto, en la playa); `plano-cine:fuera-de-campo` (un marco rojo enseña a un hombre que cae de un tejado; debajo, fuera del marco, hay una colchoneta hinchable).
+
+23 en la lista:
+
+`plano-cine:general` Una calle entera, con una niña muy pequeña · `plano-cine:entero` Una niña de la cabeza a los pies · `plano-cine:primer` La cara de una niña, muy cerca · `plano-cine:zapatos` Solo unos pies en un charco · `plano-cine:entero-nota` Una niña de pie con un papel en la mano · `plano-cine:primer-sorpresa` La cara de una niña sorprendida · `plano-cine:nota` Una mano con un papel que tiene un dibujo · `plano-cine:medio` Una niña de la cintura para arriba · `plano-cine:picado` Un niño visto desde lo alto, pequeño y con la sombra al lado · `plano-cine:techo` Una mesa redonda vista desde el techo, con una pizza en medio · `plano-cine:rueda` Un trozo de algo redondo con radios y dibujos en el borde · `plano-cine:contraplano` La cara de una niña que habla y, delante, la espalda de un niño · `plano-cine:torcido` Una niña en un pasillo; toda la imagen está inclinada · `plano-cine:aire` Un velero a la izquierda que va hacia la derecha, con mucho mar delante · `plano-cine:contraluz` Una niña y un perro negros del todo, con el cielo naranja detrás · `plano-cine:linea` Dos personas vistas desde arriba, una raya de lado a lado y tres cámaras: A y B a un lado, C al otro · `plano-cine:fondo-borroso` Una niña nítida delante de una calle borrosa · `plano-cine:iris` Todo negro, menos un círculo con dos niños que se dan la mano · `plano-cine:gemelos` El mismo niño dos veces, sentado a los dos lados de una mesa, con una raya en medio · `plano-cine:ojo-de-pez` Una habitación curvada dentro de un círculo y un perro con la nariz enorme · `plano-cine:recorrido` Una habitación desde arriba: una línea roja sale de la puerta, pasa por la mesa y la ventana y termina en el gato · `plano-cine:perspectiva` Una niña parece sostener en la mano a un niño diminuto, en la playa · `plano-cine:fuera-de-campo` Un marco rojo enseña a un hombre que cae de un tejado; debajo, fuera del marco, hay una colchoneta hinchable
+
+## rodaje
+
+Un rodaje por dentro: aparatos, trucos, oficios y fallos entre dos tomas (Planeta Palomitas). `rodaje:croma-par` (una niña ante una tela verde y, después, en una selva); `rodaje:muneco` (dos fotos del mismo muñeco: en la segunda tiene un brazo levantado); `rodaje:foco` (un foco de rodaje encendido, sobre un trípode); `rodaje:micro-colado` (un niño y una niña hablan; por arriba asoma algo peludo en un palo); `rodaje:pertiguista` (alguien con auriculares sujeta un palo largo con un micrófono); `rodaje:operadora` (una persona mira por una cámara); `rodaje:maquilladora` (una persona pinta la cara a otra con una brocha); `rodaje:modista` (una persona cose un traje en un maniquí); `rodaje:raccord-bufanda` (el mismo niño en dos tomas: en una, con bufanda roja; en la otra, azul); `rodaje:ventilador` (un ventilador enorme con ruedas); `rodaje:luz-roja` (una puerta cerrada con una luz roja encendida encima); `rodaje:croma-amarillo` (una niña con jersey amarillo ante una tela verde); `rodaje:croma-verde` (una niña con jersey verde ante una tela verde); `rodaje:croma-rojo` (una niña con jersey rojo ante una tela verde); `rodaje:croma-blanco` (una niña con jersey blanco ante una tela verde); `rodaje:mano-colada` (cuatro fotos de un muñeco que levanta los brazos; en la tercera se ve una mano); `rodaje:ruidos` (una persona con zapatos en las manos golpea una tabla; en la pantalla, alguien camina); `rodaje:plancha` (una persona sacude una plancha fina de metal que cuelga); `rodaje:grua` (una cámara en la punta de un brazo muy largo, por encima de las casas); `rodaje:nieve-agosto` (en una calle con sol, una persona echa copos desde una escalera; otra lleva abrigo y otra, manga corta y gafas de sol); `rodaje:raccord-reloj` (la misma habitación en dos tomas; el reloj de la pared marca las 4 y las 4 y media); `rodaje:lluvia-regadera` (dentro, una niña ante una ventana mojada; fuera, alguien echa agua con una regadera junto a una cámara); `rodaje:dragon-verde` (un dragón verde de juguete delante de una tela con una interrogación); `rodaje:claqueta-5` (una claqueta: escena 8, toma 5); `rodaje:sombra-pertiga` (dos niños en una habitación; en la pared, sobre ellos, la sombra de un palo con algo peludo); `rodaje:helado` (un cucurucho bajo dos focos; las bolas siguen perfectas); `rodaje:estabilizador` (una persona camina con un chaleco del que sale un brazo que sujeta la cámara); `rodaje:bolitas` (una persona con traje oscuro lleno de bolitas salta; en la pantalla, un dragón salta igual); `rodaje:raccord-bocadillo` (una niña con un bocadillo: en la primera toma está medio comido; en la segunda, entero); `rodaje:coche-pantalla` (un coche parado sobre tacos en un estudio, con una pantalla detrás en la que se ve una carretera); `rodaje:guion` (una página de guion que empieza por EXT. PLAYA. DÍA); `rodaje:bocas` (la cabeza de un muñeco y seis bocas sueltas de formas distintas); `rodaje:maqueta` (un barco de juguete en una bañera; una persona enorme a su lado hace olas con la mano y una cámara graba); `rodaje:bolas-de-luz` (una persona sujeta una bola de espejo y una bola gris en la calle, delante de una cámara); `rodaje:raccord-sombras` (la misma niña en dos tomas: su sombra va a la izquierda y, después, a la derecha); `rodaje:capas` (un dibujo hecho en tres capas: montañas lejos, árboles en medio y arbustos muy cerca); `rodaje:panel` (una niña con el sol a un lado; al otro, alguien sujeta un panel blanco grande); `rodaje:torre` (una torre de cartón con cuatro cámaras alrededor, listas para grabar); `rodaje:pelota-dura` (cinco dibujos de una pelota que bota; en el suelo sigue igual de redonda).
+
+39 en la lista:
+
+`rodaje:croma-par` Una niña ante una tela verde y, después, en una selva · `rodaje:muneco` Dos fotos del mismo muñeco: en la segunda tiene un brazo levantado · `rodaje:foco` Un foco de rodaje encendido, sobre un trípode · `rodaje:micro-colado` Un niño y una niña hablan; por arriba asoma algo peludo en un palo · `rodaje:pertiguista` Alguien con auriculares sujeta un palo largo con un micrófono · `rodaje:operadora` Una persona mira por una cámara · `rodaje:maquilladora` Una persona pinta la cara a otra con una brocha · `rodaje:modista` Una persona cose un traje en un maniquí · `rodaje:raccord-bufanda` El mismo niño en dos tomas: en una, con bufanda roja; en la otra, azul · `rodaje:ventilador` Un ventilador enorme con ruedas · `rodaje:luz-roja` Una puerta cerrada con una luz roja encendida encima · `rodaje:croma-amarillo` Una niña con jersey amarillo ante una tela verde · `rodaje:croma-verde` Una niña con jersey verde ante una tela verde · `rodaje:croma-rojo` Una niña con jersey rojo ante una tela verde · `rodaje:croma-blanco` Una niña con jersey blanco ante una tela verde · `rodaje:mano-colada` Cuatro fotos de un muñeco que levanta los brazos; en la tercera se ve una mano · `rodaje:ruidos` Una persona con zapatos en las manos golpea una tabla; en la pantalla, alguien camina · `rodaje:plancha` Una persona sacude una plancha fina de metal que cuelga · `rodaje:grua` Una cámara en la punta de un brazo muy largo, por encima de las casas · `rodaje:nieve-agosto` En una calle con sol, una persona echa copos desde una escalera; otra lleva abrigo y otra, manga corta y gafas de sol · `rodaje:raccord-reloj` La misma habitación en dos tomas; el reloj de la pared marca las 4 y las 4 y media · `rodaje:lluvia-regadera` Dentro, una niña ante una ventana mojada; fuera, alguien echa agua con una regadera junto a una cámara · `rodaje:dragon-verde` Un dragón verde de juguete delante de una tela con una interrogación · `rodaje:claqueta-5` Una claqueta: escena 8, toma 5 · `rodaje:sombra-pertiga` Dos niños en una habitación; en la pared, sobre ellos, la sombra de un palo con algo peludo · `rodaje:helado` Un cucurucho bajo dos focos; las bolas siguen perfectas · `rodaje:estabilizador` Una persona camina con un chaleco del que sale un brazo que sujeta la cámara · `rodaje:bolitas` Una persona con traje oscuro lleno de bolitas salta; en la pantalla, un dragón salta igual · `rodaje:raccord-bocadillo` Una niña con un bocadillo: en la primera toma está medio comido; en la segunda, entero · `rodaje:coche-pantalla` Un coche parado sobre tacos en un estudio, con una pantalla detrás en la que se ve una carretera · `rodaje:guion` Una página de guion que empieza por EXT. PLAYA. DÍA · `rodaje:bocas` La cabeza de un muñeco y seis bocas sueltas de formas distintas · `rodaje:maqueta` Un barco de juguete en una bañera; una persona enorme a su lado hace olas con la mano y una cámara graba · `rodaje:bolas-de-luz` Una persona sujeta una bola de espejo y una bola gris en la calle, delante de una cámara · `rodaje:raccord-sombras` La misma niña en dos tomas: su sombra va a la izquierda y, después, a la derecha · `rodaje:capas` Un dibujo hecho en tres capas: montañas lejos, árboles en medio y arbustos muy cerca · `rodaje:panel` Una niña con el sol a un lado; al otro, alguien sujeta un panel blanco grande · `rodaje:torre` Una torre de cartón con cuatro cámaras alrededor, listas para grabar · `rodaje:pelota-dura` Cinco dibujos de una pelota que bota; en el suelo sigue igual de redonda
+
+## sala-cine
+
+La sala de cine, el proyector y las formas de enseñar imágenes (Planeta Palomitas). `sala-cine:hueco` (una fila de butacas con un espacio vacío, sin escalones, pintado de azul en el suelo junto al pasillo); `sala-cine:tapa-sombrero` (alguien con un sombrero muy alto, visto por detrás); `sala-cine:tapa-nino` (un niño muy bajito, visto por detrás); `sala-cine:tapa-nadie` (una butaca vacía); `sala-cine:tapa-corto` (una persona con el pelo corto, vista por detrás); `sala-cine:butaca` (una butaca roja de cine, en medio de una fila); `sala-cine:entrada` (una entrada de cine: sala 2, fila 7, butaca 12, hora 17:30); `sala-cine:proyector` (una máquina con dos carretes grandes que lanza un chorro de luz hacia una pantalla); `sala-cine:vestibulo` (la entrada de un cine con cuatro sitios marcados con letras: taquilla, mostrador de palomitas, puerta de la sala y aseos); `sala-cine:rollo` (un rollo de película con un trozo desenrollado en el que se ven muchas fotos pequeñas casi iguales); `sala-cine:publico-risa` (gente en sus butacas que se ríe con la boca abierta); `sala-cine:autocine` (de noche, coches aparcados en fila delante de una pantalla muy grande al aire libre); `sala-cine:gafas-rojo-azul` (unas gafas con un cristal rojo y otro azul); `sala-cine:gafas-oscuras` (unas gafas con los dos cristales negros); `sala-cine:gafas-claras` (unas gafas con los dos cristales transparentes); `sala-cine:gafas-amarillas` (unas gafas con los dos cristales amarillos); `sala-cine:tele-franjas` (una tele casi cuadrada en la que se ve una película con dos franjas negras, arriba y abajo); `sala-cine:letrero` (una pantalla con una niña; debajo, en letras: suena un piano); `sala-cine:linterna-magica` (una caja con una lámpara de aceite dentro y un tubo; el cristal lleva una casa cabeza abajo y en la pared se ve derecha); `sala-cine:cristal-rojo` (un papel blanco con un pez rojo, uno azul, uno verde y uno negro, y al lado un cristal rojo); `sala-cine:altavoces` (una sala desde arriba con la pantalla delante y altavoces: 1 al fondo, 2 a los lados y 3 junto a la pantalla; un avión va del fondo a la pantalla); `sala-cine:pantalla-antigua` (una pantalla casi cuadrada); `sala-cine:pantalla-ancha` (una pantalla muy ancha y baja); `sala-cine:pantalla-movil` (una pantalla alta y estrecha); `sala-cine:pantalla-redonda` (una pantalla redonda); `sala-cine:alfileres` (una tabla blanca llena de alfileres; un foco alumbra de lado y los que sobresalen dan sombra y forman una casa); `sala-cine:arena` (un cristal iluminado por debajo con un pez dibujado en arena; unas zonas son claras y otras, muy oscuras).
+
+27 en la lista:
+
+`sala-cine:hueco` Una fila de butacas con un espacio vacío, sin escalones, pintado de azul en el suelo junto al pasillo · `sala-cine:tapa-sombrero` Alguien con un sombrero muy alto, visto por detrás · `sala-cine:tapa-nino` Un niño muy bajito, visto por detrás · `sala-cine:tapa-nadie` Una butaca vacía · `sala-cine:tapa-corto` Una persona con el pelo corto, vista por detrás · `sala-cine:butaca` Una butaca roja de cine, en medio de una fila · `sala-cine:entrada` Una entrada de cine: sala 2, fila 7, butaca 12, hora 17:30 · `sala-cine:proyector` Una máquina con dos carretes grandes que lanza un chorro de luz hacia una pantalla · `sala-cine:vestibulo` La entrada de un cine con cuatro sitios marcados con letras: taquilla, mostrador de palomitas, puerta de la sala y aseos · `sala-cine:rollo` Un rollo de película con un trozo desenrollado en el que se ven muchas fotos pequeñas casi iguales · `sala-cine:publico-risa` Gente en sus butacas que se ríe con la boca abierta · `sala-cine:autocine` De noche, coches aparcados en fila delante de una pantalla muy grande al aire libre · `sala-cine:gafas-rojo-azul` Unas gafas con un cristal rojo y otro azul · `sala-cine:gafas-oscuras` Unas gafas con los dos cristales negros · `sala-cine:gafas-claras` Unas gafas con los dos cristales transparentes · `sala-cine:gafas-amarillas` Unas gafas con los dos cristales amarillos · `sala-cine:tele-franjas` Una tele casi cuadrada en la que se ve una película con dos franjas negras, arriba y abajo · `sala-cine:letrero` Una pantalla con una niña; debajo, en letras: suena un piano · `sala-cine:linterna-magica` Una caja con una lámpara de aceite dentro y un tubo; el cristal lleva una casa cabeza abajo y en la pared se ve derecha · `sala-cine:cristal-rojo` Un papel blanco con un pez rojo, uno azul, uno verde y uno negro, y al lado un cristal rojo · `sala-cine:altavoces` Una sala desde arriba con la pantalla delante y altavoces: 1 al fondo, 2 a los lados y 3 junto a la pantalla; un avión va del fondo a la pantalla · `sala-cine:pantalla-antigua` Una pantalla casi cuadrada · `sala-cine:pantalla-ancha` Una pantalla muy ancha y baja · `sala-cine:pantalla-movil` Una pantalla alta y estrecha · `sala-cine:pantalla-redonda` Una pantalla redonda · `sala-cine:alfileres` Una tabla blanca llena de alfileres; un foco alumbra de lado y los que sobresalen dan sombra y forman una casa · `sala-cine:arena` Un cristal iluminado por debajo con un pez dibujado en arena; unas zonas son claras y otras, muy oscuras
+
+## tira-cine
+
+Tiras de película y trozos ya montados (Planeta Palomitas). `tira-cine:globo-hueco` (tres globos cada vez más grandes y un hueco antes del último); `tira-cine:pelota-hueco` (una pelota que cae, un hueco y la pelota que sube); `tira-cine:huevo` (un huevo se suelta de una mano, cae y se rompe); `tira-cine:pajaro-ciclo` (cuatro dibujos de un pájaro que mueve las alas, con las letras A, B, C y D); `tira-cine:coches` (dos tiras de cuatro dibujos: el coche A avanza poco y el B, mucho); `tira-cine:lenta` (dos tiras del mismo salto: la A tiene tres dibujos y la B, seis); `tira-cine:cara-perro-susto` (tres fotos: un niño sonríe, un perro enseña los dientes y el niño se asusta); `tira-cine:acercar-hueco` (tres imágenes de una niña cada vez más cerca y un hueco al final); `tira-cine:raya-de-sonido` (un trozo de película: tres dibujos en columna y, a la derecha, una raya con ondas); `tira-cine:agujeros` (un trozo de película con agujeros en los bordes, sobre una rueda con dientes); `tira-cine:montaje-tren` (dos filas de trozos: arriba, las imágenes de una habitación y de un tren; abajo, el sonido del tren empieza antes que su imagen).
+
+11 en la lista:
+
+`tira-cine:globo-hueco` Tres globos cada vez más grandes y un hueco antes del último · `tira-cine:pelota-hueco` Una pelota que cae, un hueco y la pelota que sube · `tira-cine:huevo` Un huevo se suelta de una mano, cae y se rompe · `tira-cine:pajaro-ciclo` Cuatro dibujos de un pájaro que mueve las alas, con las letras A, B, C y D · `tira-cine:coches` Dos tiras de cuatro dibujos: el coche A avanza poco y el B, mucho · `tira-cine:lenta` Dos tiras del mismo salto: la A tiene tres dibujos y la B, seis · `tira-cine:cara-perro-susto` Tres fotos: un niño sonríe, un perro enseña los dientes y el niño se asusta · `tira-cine:acercar-hueco` Tres imágenes de una niña cada vez más cerca y un hueco al final · `tira-cine:raya-de-sonido` Un trozo de película: tres dibujos en columna y, a la derecha, una raya con ondas · `tira-cine:agujeros` Un trozo de película con agujeros en los bordes, sobre una rueda con dientes · `tira-cine:montaje-tren` Dos filas de trozos: arriba, las imágenes de una habitación y de un tren; abajo, el sonido del tren empieza antes que su imagen
+
+## caida-cine
+
+Cinco dibujos de una pelota que cae, a la vez: `caida-cine:iguales`, `caida-cine:acelera`, `caida-cine:frena`, `caida-cine:salta`.
+
+4 en la lista:
+
+`caida-cine:iguales` Siempre la misma distancia · `caida-cine:acelera` Cada vez más separadas · `caida-cine:frena` Cada vez más juntas · `caida-cine:salta` Distancias sin orden
+
 ## etiqueta
 
 Un producto con su etiqueta: `etiqueta:pelota=4.50`. Precios: `3` («3 €»), `4.50` («4,50 €»), `80c` («80 cént.»), `_` («?»). Detrás: `:antes=6` (precio viejo tachado), `:menos=20` (chapa «−20 %»), `:kg` («el kilo»). Productos: pan, leche, manzana, pera, platano, naranja, tomate, zanahoria, patata, huevo, queso, yogur, zumo, agua, helado, galleta, bocadillo, chocolate, caramelo, tarta, cereales, aceite, lapiz, boli, goma, cuaderno, libro, regla, tijeras, pegamento, pinturas, mochila, pelota, cometa, peonza, coche, oso, puzle, dado, globo, cromo, comic, patinete, bici, camiseta, gorra, calcetines, zapatillas, gafas, paraguas, planta, flor, taza, vela, jabon, entrada, billete, regalo.
@@ -1809,3 +1857,339 @@ Estados del agua: `estado:solido`, `estado:liquido`, `estado:gaseoso`. Con `:par
 10 en la lista:
 
 `estado:solido` Cubitos de hielo · `estado:liquido` Vaso de agua · `estado:gaseoso` Olla con vapor · `estado:solido:particulas` Partículas · `estado:liquido:particulas` Partículas · `estado:gaseoso:particulas` Partículas · `estado:solido-liquido` Fusión · `estado:liquido-solido` Solidificación · `estado:liquido-gaseoso` Evaporación · `estado:gaseoso-liquido` Condensación
+
+## cacharro
+
+Máquinas de jugar y de casa, sin marcas: recreativa, consola-de-mano, tableta, ordenador, tele-con-consola, gafas-vr, tele-de-tubo, tele-plana, proyector, casete, cartucho, manillar, bosque, bomba, volante, bongos, maquina-de-coser, tostadora, aspiradora, caballito, tablero-go, tablero-ajedrez.
+
+22 en la lista:
+
+`cacharro:recreativa` máquina recreativa · `cacharro:consola-de-mano` consola de mano · `cacharro:tableta` tableta · `cacharro:ordenador` ordenador de mesa · `cacharro:tele-con-consola` consola conectada a la tele · `cacharro:gafas-vr` visor de realidad virtual · `cacharro:tele-de-tubo` tele de tubo · `cacharro:tele-plana` tele plana · `cacharro:proyector` proyector pequeño · `cacharro:casete` cinta de casete · `cacharro:cartucho` cartucho de consola · `cacharro:manillar` manillar de bicicleta · `cacharro:bosque` bosque · `cacharro:bomba` bomba de tebeo · `cacharro:volante` volante de coche · `cacharro:bongos` dos tambores pequeños unidos · `cacharro:maquina-de-coser` máquina de coser · `cacharro:tostadora` tostadora de pan · `cacharro:aspiradora` aspiradora · `cacharro:caballito` caballito que se mece · `cacharro:tablero-go` tablero cuadriculado con piedras · `cacharro:tablero-ajedrez` tablero de ajedrez
+
+## mandos-pila
+
+`mandos-pila:3,1,4,2`: cuatro mandos con letra y las rayitas de batería que les quedan (1 a 4).
+
+1 en la lista:
+
+`mandos-pila:3,1,4,2` cuatro mandos con su batería
+
+## flechas
+
+`flechas:puerta`: un muñeco a la derecha, una puerta a la izquierda y las cuatro teclas de flecha con letra (A izquierda, B arriba, C abajo, D derecha).
+
+1 en la lista:
+
+`flechas:puerta` las cuatro flechas del teclado
+
+## teclas
+
+`teclas:w,a,s,d`: cuatro teclas de letra, la primera arriba y las otras tres debajo.
+
+1 en la lista:
+
+`teclas:w,a,s,d` cuatro teclas
+
+## botones
+
+`botones:musica,pausa,ajustes,casa`: cuatro botones redondos. Hay: musica, pausa, ajustes, casa.
+
+1 en la lista:
+
+`botones:musica,pausa,ajustes,casa` cuatro botones de un juego
+
+## partes-de-mando
+
+Un mando de frente con la cruceta (A), los botones (B), la palanca (C) y el botón de empezar (D).
+
+1 en la lista:
+
+`partes-de-mando` partes de un mando
+
+## baile
+
+`baile:izquierda+derecha`: una alfombra de baile con esas flechas encendidas y su aviso en la pantalla.
+
+1 en la lista:
+
+`baile:izquierda+derecha` alfombra de baile: izquierda y derecha
+
+## truco
+
+La fila de flechas del código Konami con la séptima en blanco, y las letras B y A.
+
+1 en la lista:
+
+`truco` fila de flechas con un hueco
+
+## vista
+
+`vista:<desde dónde>`: la misma clase de juego vista por los ojos (`primera`), por detrás (`tercera`), de `lado`, desde `arriba` o `isometrica`.
+
+5 en la lista:
+
+`vista:primera` juego visto por los ojos del personaje · `vista:tercera` juego visto por detrás del personaje · `vista:lado` juego visto de lado · `vista:arriba` juego visto desde arriba · `vista:isometrica` juego visto en diagonal, con rombos
+
+## partida
+
+`partida:2` o `partida:4`: una tele con la pantalla dividida, una carrera en cada trozo.
+
+1 en la lista:
+
+`partida:4` pantalla partida
+
+## ritmo
+
+`ritmo:c5,a3,d2,b1`: cuatro carriles A, B, C y D con una nota cada uno; el número (1 a 6) dice lo que ha bajado.
+
+1 en la lista:
+
+`ritmo:c5,a3,d2,b1` notas que bajan por cuatro carriles
+
+## barras-vida
+
+`barras-vida:70,35,90,15`: cuatro criaturas nuestras con su barra de vida (1 a 100) y su letra.
+
+1 en la lista:
+
+`barras-vida:70,35,90,15` cuatro criaturas con su barra de vida
+
+## corazones
+
+`corazones:13`: diez corazones en dos filas; cada punto pinta medio (0 a 20).
+
+1 en la lista:
+
+`corazones:13` corazones con 13 medios
+
+## trozos
+
+`trozos:4`: cuartos de corazón sueltos (1 a 16) y, al lado, un corazón partido en cuatro.
+
+2 en la lista:
+
+`trozos:4` 4 cuartos de corazón · `trozos:11` 11 cuartos de corazón
+
+## receta
+
+`receta:arena`: arena que entra en un horno y un hueco con interrogación.
+
+1 en la lista:
+
+`receta:arena` arena en el horno
+
+## tiro
+
+`tiro:torre`: un tirachinas, tres caminos en arco (A corto, B a la diana, C largo) y una torre con una diana.
+
+1 en la lista:
+
+`tiro:torre` tirachinas y tres caminos
+
+## capas-fondo
+
+Un paisaje en cuatro capas con letra: nubes (A), montañas (B), árboles (C) y una valla muy cerca (D).
+
+1 en la lista:
+
+`capas-fondo` paisaje por capas
+
+## bolas-triangulos
+
+Dos bolas en 3D: la A, con pocos triángulos; la B, con muchos.
+
+1 en la lista:
+
+`bolas-triangulos` dos bolas hechas con triángulos
+
+## piramide
+
+`piramide:7`: una pirámide de cubos vista de frente, con 1, 2, 3… en cada fila (3 a 7).
+
+1 en la lista:
+
+`piramide:7` pirámide de cubos de 7 filas
+
+## fachada
+
+Un rascacielos de noche con piezas de colores hechas de cuadros en la fachada.
+
+1 en la lista:
+
+`fachada` rascacielos con cuadros de colores
+
+## bicho-juego
+
+Animales de verdad que han inspirado a personajes: ajolote, equidna, tapir.
+
+3 en la lista:
+
+`bicho-juego:ajolote` ajolote · `bicho-juego:equidna` equidna · `bicho-juego:tapir` tapir
+
+## pixel
+
+`pixel:<dibujo>`, hecho con cuadros. Dibujos: pera, bicho. La pera admite `:gris` (cuatro tonos), `:dos` (blanco y negro), `:neon` y `:color`.
+
+5 en la lista:
+
+`pixel:pera:gris` pera de cuadros · `pixel:pera:color` pera de cuadros · `pixel:pera:dos` pera de cuadros · `pixel:pera:neon` pera de cuadros · `pixel:bicho` bicho de cuadros
+
+## pixel-tallas
+
+`pixel-tallas:corazon`: el mismo corazón con cuadros medianos, muy grandes, pequeños y muy pequeños (A, B, C y D).
+
+1 en la lista:
+
+`pixel-tallas:corazon` cuatro corazones de cuadros
+
+## pixel-espejo
+
+Un andarín de cuadros y su reflejo, con una flecha de ida y vuelta.
+
+1 en la lista:
+
+`pixel-espejo` un bicho y su reflejo
+
+## pasos
+
+Los cuatro dibujos de un bicho que anda, con letras.
+
+1 en la lista:
+
+`pasos` cuatro dibujos de un bicho andando
+
+## baldosas
+
+Un mapa visto desde arriba hecho con cinco baldosas que se repiten.
+
+1 en la lista:
+
+`baldosas` mapa de baldosas
+
+## cajas-choque
+
+Cuatro parejas de bichos dentro de su caja de puntos; solo se montan las cajas de la D.
+
+1 en la lista:
+
+`cajas-choque` parejas de bichos con su caja
+
+## tetro
+
+`tetro:<pieza>`: una pieza (o, i, t, l, j, s, z y `cruz`, que tiene cinco cuadros), con `-90`, `-180` o `-270` si va girada. `tetro:s.z` pone dos con letras y `tetro:todas`, las siete.
+
+10 en la lista:
+
+`tetro:o` pieza cuadrada · `tetro:i` pieza larga · `tetro:t` pieza en forma de te · `tetro:l` pieza en forma de ele · `tetro:j` pieza en forma de jota · `tetro:s` pieza en forma de ese · `tetro:z` pieza en forma de zeta · `tetro:cruz` cruz de cinco cuadros · `tetro:s.z` pieza en forma de ese y pieza en forma de zeta · `tetro:todas` las siete piezas
+
+## giros
+
+`giros:<modelo>:<a>,<b>,<c>,<d>`: una pieza arriba y cuatro debajo con letras, cada una con su giro (`l-90`).
+
+1 en la lista:
+
+`giros:l:j-90,s,l-90,t` una pieza y otras cuatro giradas
+
+## tetris
+
+`tetris:<filas>`: filas separadas por `/`, con un color del 1 al 7 o `0` si está vacío. `:cae=o` pone una pieza cayendo (`iv` = la larga de pie; `:col=3`, en qué columna) y `:letras=1,4,7.5`, letras en los huecos de esas columnas.
+
+2 en la lista:
+
+`tetris:2200033/2210334/1114445` tablero de bloques · `tetris:1012023003/1012023003/1112223333:cae=o:letras=1,4,7.5` tablero de bloques
+
+## minas
+
+`minas:<filas>`: cifras (casillas abiertas; 0 sale en blanco), `w x y z` (tapadas, con las letras A, B, C y D), `h` (tapada) y `f` (bandera). Quien escribe la pregunta comprueba que solo hay una solución.
+
+2 en la lista:
+
+`minas:wxyz/1110/0000` buscaminas · `minas:0000/1221/wxyz` buscaminas
+
+## culebra
+
+`culebra:<columnas>x<filas>:<cuadros de la cola a la cabeza>:<fruta=cuadro,…>`, con cuadros como en el ajedrez pero con la fila 1 arriba (`b3,c3,d3`). Frutas: manzana, pera, cereza, uva.
+
+1 en la lista:
+
+`culebra:9x6:b3,c3,d3,e3:cereza=h3,pera=e1,uva=b6,manzana=h6` serpiente en su tablero
+
+## sokoban
+
+`sokoban:<filas>`: `h` pared, `0` suelo, `c` caja, `w x y z` cajas con letra A, B, C y D, `m` marca, `j` mozo.
+
+1 en la lista:
+
+`sokoban:hhhhhhh/h00000h/h0jc0mh/h00000h/hhhhhhh` almacén con cajas
+
+## burbujas
+
+`burbujas:<filas>:tiro=<color>`: bolas `r a v m` (roja, amarilla, verde, morada; cada una con su marca) o `0`, al tresbolillo. `:camino=3.2` marca con puntos dónde se para el tiro (fila.columna) y `:letras=0.5,2.5`, grupos con letra en el techo.
+
+1 en la lista:
+
+`burbujas:rrvvaamm/0rv0a0m0:tiro=a:letras=0.5,2.5,4.5,6.5` bolas de colores y un cañón
+
+## fichas
+
+`fichas:32+32`: dos fichas que se juntan y el hueco del resultado. `fichas:128,64,32,32` las pone en fila; con `/`, en varias filas (0 = hueco).
+
+2 en la lista:
+
+`fichas:32+32` fichas 32+32 · `fichas:128,64,32,32` fichas 128, 64, 32, 32
+
+## luces
+
+`luces:010/111/010`: luces encendidas (1) y apagadas (0). `:letras=11,33` pone A, B… en la fila y columna que digas, contando desde 1.
+
+1 en la lista:
+
+`luces:010/111/010` cuadro de luces
+
+## pong
+
+`pong:derecha` (la pelota va hacia la pala de la derecha) o `pong:rebote` (va hacia la pared de arriba; cuatro puntos con letra a la derecha).
+
+2 en la lista:
+
+`pong:derecha` partido de dos palas · `pong:rebote` pelota que va a la pared de arriba
+
+## ladrillos
+
+`ladrillos:recto` (la pelota sube en línea recta) o `ladrillos:rebote` (toca antes la pared de la izquierda). Cuatro ladrillos con letra.
+
+2 en la lista:
+
+`ladrillos:recto` pared de ladrillos y pelota · `ladrillos:rebote` pared de ladrillos y pelota
+
+## rocas
+
+`rocas:grande` (una grande, dos medianas y un hueco) o `rocas:borde` (una nave que sale por arriba y cuatro letras abajo).
+
+2 en la lista:
+
+`rocas:grande` roca que se parte · `rocas:borde` nave que sale por arriba
+
+## suelo-pintado
+
+`suelo-pintado:<filas>`: cuadros pintados de morado (`m`) o amarillo (`a`).
+
+1 en la lista:
+
+`suelo-pintado:mmaaaa/mmmaaa/mmaaam/mmmmaa` suelo pintado de dos colores
+
+## enraya
+
+`enraya:xwo/xoy/zvo`: tres en raya con `x`, `o`, `0` (vacía) y `w y z v` (vacías con las letras A, B, C y D).
+
+1 en la lista:
+
+`enraya:xwo/xoy/zvo` tres en raya empezado
+
+## solitario
+
+`solitario:7r:8n,6r,6n,7n`: una carta sobre la mesa y cuatro con letras; `r` roja, `n` negra.
+
+1 en la lista:
+
+`solitario:7r:8n,6r,6n,7n` un siete rojo y cuatro cartas

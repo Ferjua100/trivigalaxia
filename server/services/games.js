@@ -30,7 +30,7 @@ import { createSoloEngine } from './soloEngine.js';
 const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
 const LADDER_SPENT_KEY = 'ladder:spent'; // user_kv: { day, used } comodines gastados en una Escalera que se dejó sin subir ningún peldaño
 const PARKED_KEY = 'solo:parked'; // app_kv: { [userId]: estado } partidas de modos nuevos apartadas mientras el servidor está apagado
-const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/users.js)
+const MAX_REMEMBERED_PACKS = 60;     // tope del ajuste lastPacks (services/users.js)
 
 /**
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx

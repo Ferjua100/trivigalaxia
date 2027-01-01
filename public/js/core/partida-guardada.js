@@ -53,7 +53,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
 
   let abierta = null;
 
-  /** `avisos`: { alPisar() → en otro ordenador se ha guardado después, alFallar(si) → no se está pudiendo guardar, alGuardar(respuesta) → lo que ha contestado el servidor } */
+  /** `avisos`: { alPisar(cero) → en otro ordenador se ha guardado después, o su profe la ha puesto a cero, alFallar(si) → no se está pudiendo guardar, alGuardar(respuesta) → lo que ha contestado el servidor } */
   async function abrir(uid, { alPisar = () => {}, alFallar = () => {}, alGuardar = () => {} } = {}) {
     await abierta?.cerrar();
     await ponerAlDia(uid);
@@ -76,7 +76,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
           if (!pendiente()) olvidar(); else if (cerrada) dejarDicho();
           alGuardar(respuesta);
         } catch (e) {
-          if (e?.status === 409) { cerrada = true; p.texto = mandado = null; olvidar(); alPisar(); return; }
+          if (e?.status === 409) { cerrada = true; p.texto = mandado = null; olvidar(); alPisar(e.details?.reason === 'cero'); return; }
           if (definitivo(e)) { console.error(`[${clave}] el servidor no quiere esta partida:`, e.message, e.details); mandado = texto; alFallar(true); return; }
           dejarDicho();
           if (++fallos === 2) alFallar(true);

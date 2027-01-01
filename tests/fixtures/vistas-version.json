@@ -302,7 +302,7 @@
     "/shared/partida-guardada.js": ["esObjeto","problemaDe"],
     "/shared/passwords.js": ["PASSWORD_ADJECTIVES","PASSWORD_NOUNS","proposePassword"],
     "/shared/question-reports.js": ["FIX_FLOORS","REPORT_LIMITS","REPORT_REASONS","REPORT_REASON_IDS","REPORT_TEXTS","applyChanges","changesOf","contentText","editableKeys","fixedNotes","floorProblem","isPictureKey","reasonLabel","reportsText","sameSet"],
-    "/shared/royale/contrato.js": ["CONTRATO","FIJO","ORDENES","PAQUETE","PARTIDA","ROYALE","ROYALE_NAME","SECCIONES","TOPES","problema","problemaDeClase"],
+    "/shared/royale/contrato.js": ["CONTRATO","FIJO","ORDENES","PAQUETE","PARTIDA","ROYALE","ROYALE_NAME","SECCIONES","TOPES","esOtra","problema","problemaDeClase"],
     "/shared/sounds.js": ["LEAD_EXTRA_MS","SOUNDS_VERSION","SOUND_LIMITS","knowsSounds","leadFor","soundCap","soundCardCap","soundShare","supportsSounds","textWithSound"],
     "/shared/tablero/eleccion-reglas.js": ["MAP_MODES","VOTE_GRACE_MS","VOTE_SECONDS","VOTE_SECONDS_CLASS","drawHops","drawTimes","pickMap","resolveChoice","resolveVote","tallyCounts","tallyVotes"],
     "/shared/tablero/mapas/datos.js": ["DEFAULT_MAP","MAPS","boardLayout","boardSpec","dataOf","isMap","mapWords","reachable"],

@@ -4,7 +4,7 @@
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
-import { Button, Chip, DifficultyChip, EmptyState, Panel, PictureThumb, ProgressBar, ScreenHeader, Skeleton, StatTile } from '/js/ui/index.js';
+import { Button, Chip, DifficultyChip, EmptyState, Panel, PictureThumb, ProgressBar, ScreenHeader, Skeleton, StatTile, confirmDialog, toast } from '/js/ui/index.js';
 import { MapThumb } from '/js/ui/map.js';
 import { HandsThumb } from '/js/ui/hands-thumb.js';
 import { isHands } from '/shared/hands.js';
@@ -12,6 +12,7 @@ import { SoundLine } from '/js/ui/listen.js';
 import { PctPill, StudentAvatar, barColor, dayLong, dayOf, dayText, failBox, gradeText, lastSeen, loadPlanets, nameOf, pct, planetArt, today } from './profe-comun.js';
 import { openGiftDialog } from './profe-premios.js';
 import { gameAvailable } from '/js/core/games.js';
+import { ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
 import { CalcSection } from './profe-cuentas.js';
 import { PERIOD_TEXT, PeriodPicker, TopicBars } from './profe-seguimiento.js';
 
@@ -40,6 +41,17 @@ export function StudentView(ctx) {
     }
   }
 
+  /** Su partida de Operation Royale, a cero: solo la puede borrar su profe, y se pregunta dos veces porque no vuelve. */
+  async function royaleDeCero(member) {
+    const quien = nameOf(member), pregunta = (d) => confirmDialog({ danger: true, focus: 'cancel', signal: ctx.signal, ...d });
+    if (!await pregunta({ title: `¿Poner a cero la partida de ${quien}?`, message: `Perderá sus cartas, cofres, trofeos y adornos de ${ROYALE_NAME}, y empezará otra vez por el tutorial. Conserva sus monedas y todo lo demás de su cuenta. Los premios en monedas de una sola vez que ya cobró no se pagan otra vez.`, confirmLabel: 'Seguir', cancelLabel: 'No, dejarla como está' })) return;
+    if (!await pregunta({ title: '¿Seguro del todo?', message: `La partida de ${quien} se borra ahora mismo, aunque esté jugando, y no se puede recuperar.`, confirmLabel: 'Sí, borrar su partida', cancelLabel: 'Cancelar' })) return;
+    try {
+      const { hecho } = await ctx.api.del(`/groups/${id}/members/${encodeURIComponent(userId)}/royale`);
+      if (hecho) toast.success(`La partida de ${quien} está a cero.`); else toast(`${quien} todavía no ha jugado a ${ROYALE_NAME}: no hay nada que borrar.`, { type: 'info' });
+    } catch (e) { if (e.name !== 'AbortError') toast.error('No se ha podido borrar. Su partida sigue igual: vuelve a probar.'); }
+  }
+
   let painted = false;
   function paint(data, planets) {
     paintPeriod(data, planets);
@@ -61,8 +73,10 @@ export function StudentView(ctx) {
     const topics = Panel({ pad: 'sm', title: 'Temas, de peor a mejor', icon: 'cerebro', class: 'mcp-panel', actions: PeriodPicker(days, (v) => { days = v; load(); }) }, topicsHost, h('h4.mcp-sub', 'Por dificultad'), diffHost);
     const weeks = Panel({ pad: 'sm', title: 'Aciertos semana a semana', icon: 'ranking', class: 'mcp-panel' }, weekColumns(data.weeks));
     const homework = Panel({ pad: 'sm', title: 'Deberes', icon: 'misiones', class: 'mcp-panel' }, member.assignments?.total ? h('p.mcp-none', h('a', { href: `#/mis-clases/${id}/alumno/${userId}`, style: { display: 'inline-block', paddingBlock: '.75rem' } }, 'Sus deberes, en su ficha')) : null, data.homework.length || !member.assignments?.total ? homeworkList(data.homework) : null);
+    const royale = gameAvailable(ROYALE) ? Panel({ pad: 'sm', title: ROYALE_NAME, icon: 'jugar', class: 'mcp-panel' }, h('p.mcp-none', 'Si se ha liado con su partida o quiere repetirla desde el principio, bórrasela aquí. Los alumnos no pueden hacerlo solos. Sus monedas no se tocan.'),
+      Button({ label: 'Empezar de cero', icon: 'recargar', variant: 'secondary', dataset: { act: 'royale-cero' }, attrs: { 'aria-label': `Que ${nameOf(member)} empiece de cero en ${ROYALE_NAME}` }, onClick: () => royaleDeCero(member) })) : null;
     const hardest = Panel({ pad: 'sm', title: 'Preguntas que más falla', icon: 'ayuda', class: 'mcp-panel' }, hardestList(data.hardest, planets));
-    mount(body, tiles, h('div.mcp-file__cols', h('div.mcp-file__col', topics), h('div.mcp-file__col', weeks, homework, hardest)), calc.el);
+    mount(body, tiles, h('div.mcp-file__cols', h('div.mcp-file__col', topics), h('div.mcp-file__col', weeks, homework, royale, hardest)), calc.el);
     fx.stagger([tiles, topics, weeks, homework, hardest], { step: 60 });
   }
 

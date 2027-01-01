@@ -2,7 +2,6 @@
 // reiniciar, versiones, créditos y acceso a la zona del profesor.
 import { keepTeacherMath } from '../../persistence/deviceFields.js';
 import { clear } from '../dom.js';
-import { createDefaultSave } from '../../persistence/saveManager.js';
 import { h, sfx } from '../components/shell.js';
 import { openTutorial } from './home.js';
 import { puente } from '../../../casa/puente.js';
@@ -24,9 +23,10 @@ export function openTutorialMenu(ctx) {
     const mm = ctx.ui.modal.open({ title: '⚔️ Batallas de práctica', content: body, className: 'settings-tuto-modal' });
   };
   const t = ctx.tutorial?.get?.() || {};
-  const canRestart = !!ctx.tutorial?.canRestart?.();
+  const canRestart = puente.profe || !!ctx.tutorial?.canRestart?.();   // [web] un profe, siempre
   const restart = () => {
     m?.close();
+    if (puente.profe) { puente.tutorial(); return; }
     if (!ctx.tutorial.restart()) return;
     sfx(ctx, 'levelUp');
     if (ctx.router.current !== 'home') ctx.router.go('home'); else ctx.tutorialUi?.refresh?.();
@@ -93,25 +93,6 @@ const section = (iconText, title, ...rows) => h('section.panel.set-section', {},
 // keepTeacherMath vive en persistence/deviceFields.js (la usan también las cuentas); se reexporta aquí por compatibilidad.
 export { keepTeacherMath };
 
-async function resetGame(ctx) {
-  const classMode = ctx.store.get().settings?.chestTimers === 'off';
-  const keepNote = `<br><small>Se conservan los ajustes de la Zona del profesor (operaciones${classMode ? ' y <b>⏩ Cofres sin espera</b>: el tutorial enseñará igualmente el reloj de los cofres y lo adelantará solo' : ''}).</small>`;
-  const ok1 = await ctx.ui.modal.confirm('¿Empezar de cero?', `Se borrarán <b>todas</b> tus cartas, cofres, trofeos y progreso.${keepNote}`, { okLabel: 'Continuar', cancelLabel: 'No, volver' });
-  if (!ok1) return;
-  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
-  if (!ok2) return;
-  const fresh = { settings: {}, math: { settings: createDefaultSave(ctx.content).math.settings } };   // [web] la partida nueva la hace la orden
-  // Conserva los ajustes del profesor.
-  const old = ctx.store.get().settings || {};
-  fresh.settings = { ...fresh.settings, teacherPin: old.teacherPin ?? fresh.settings.teacherPin, mathDifficultyLocked: !!old.mathDifficultyLocked, chestTimers: old.chestTimers === 'off' ? 'off' : 'normal' };
-  // …y la configuración de clase de matemáticas: operaciones activadas/desactivadas, la dificultad si está
-  // bloqueada por el profe y el modo adaptativo.
-  fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
-  ctx.ordenes.deCero(fresh);
-  ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
-  setTimeout(() => puente.recargar(), 600);
-}
-
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // ------------------------------------------------------------------ Pantalla
@@ -146,7 +127,7 @@ function render(ctx) {
       h('span.screen-header-icon', {}, '⚙️'), h('h1', {}, 'Ajustes')),
     h('div.settings-grid', {},
       section('👤', 'Mi cuenta',
-        row('☁️', 'MultiGalaxia', 'Tu partida se guarda sola en tu cuenta.',
+        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
           h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
       section('🔊', 'Sonido',
         row('🔔', 'Efectos', null, slider(volumeToSlider(st.sfx ?? 0.8), (v) => {
@@ -181,8 +162,6 @@ function render(ctx) {
       section('🧑', 'Jugador',
         row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', null),
         row('🎨', 'Personalizar', 'Avatar, marcos, torres y más.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('customize') }, 'Abrir'))),
-      section('💾', 'Partida',
-        row('🗑️', 'Empezar de cero', 'Borra todo el progreso.', h('button.btn.btn-small.btn-red', { onclick: () => resetGame(ctx) }, 'Reiniciar'))),
       section('👩‍🏫', 'Familias y profes',
         row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
       section('ℹ️', 'Acerca de',

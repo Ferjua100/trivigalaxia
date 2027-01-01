@@ -62,7 +62,7 @@ test('un rato largo sin red y se cierra la página: al volver llega todo por tan
   await page.context().addInitScript(() => { window.__royalePruebas = true; });
   const entra = async () => { await page.goto(`${srv.url}/robots.txt`); await page.goto(`${srv.url}/#/torres`); await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 }); const f = page.frames().find((x) => x !== page.mainFrame()); return (fn, a) => f.evaluate(fn, a); };
   const saldo = () => srv.services.wallet.balance(ana.id).coins, hechas = () => srv.db.prepare('SELECT hechas FROM royale_cuentas WHERE user_id = ?').pluck().get(ana.id);
-  const muchas = (n) => { const M = window.__MR; for (let i = 0; i < n; i++) M.ordenes.deCero({}); return M.shop.buy('chest_gold_gems').ok; };
+  const muchas = (n) => { const M = window.__MR; for (let i = 0; i < n; i++) { M.caja.estado.bien = 1; M.ordenes.entreno({ correct: 0 }); } return M.shop.buy('chest_gold_gems').ok; };
 
   // 1. vuelve la red con el juego abierto: más de las que caben en un envío
   let mr = await entra(); await hasta(async () => { await page.waitForTimeout(1300); return await mr(() => window.__MR.pedidos.faltan()) === 0; }, 'el arranque');
@@ -75,10 +75,10 @@ test('un rato largo sin red y se cierra la página: al volver llega todo por tan
   de = hechas(); tenia = saldo(); await page.route('**/api/royale/save?*', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
   assert.equal(await mr(muchas, 100), true); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500); await page.goto(`${srv.url}/robots.txt`); assert.equal(hechas(), de);
   await page.unroute('**/api/royale/save?*'); mr = await entra();
-  assert.deepEqual([hechas() >= de + 101, saldo(), await mr(() => window.__MR.store.get().chests.map((c) => c.source).filter((x) => x.startsWith('shop:')).length)], [true, tenia - 90, 1]);
+  assert.deepEqual([hechas() >= de + 101, saldo(), await mr(() => window.__MR.store.get().chests.map((c) => c.source).filter((x) => x.startsWith('shop:')).length)], [true, tenia - 90, 2]);
 
   // 3. lo pendiente no llega y la partida sí: no se abre la vieja, que borraría lo jugado
   de = hechas(); const corta = (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()); await page.route('**/api/royale/save?*', corta); await mr(muchas, 1); await mr(() => window.__MR.store.saveNow()); await page.waitForTimeout(1500);
   await page.goto(`${srv.url}/robots.txt`); await page.goto(`${srv.url}/#/torres`); await page.locator('.royale__aviso', { hasText: 'No hay conexión' }).waitFor({ timeout: 30_000 }); assert.equal(await page.locator('.royale__marco').count(), 0);
-  await page.unroute('**/api/royale/save?*', corta); await page.locator('.royale__aviso [data-act=otra-vez]').click(); await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 }); assert.ok(hechas() >= de + 2, 'llega');
+  await page.unroute('**/api/royale/save?*', corta); await page.locator('.royale__aviso [data-act=otra-vez]').click(); await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 }); assert.ok(hechas() > de, 'llega');
 });

@@ -538,7 +538,14 @@ function squaresAndPlaque(ctx, badges) {
     onclick: () => { if (l.id === 'more') openMoreMenu(ctx); else go(ctx, l.id); } },
   h('span.lb-square-icon', { 'aria-hidden': 'true' }, l.emoji), h('span.lb-square-label', {}, l.label), l.badge ? dot(badges[l.badge] || 0) : null)));
   sq.appendChild(mapSquare(ctx));
-  return h('div.lb-side-top', {}, sq, dailyPlaque(ctx));
+  return h('div.lb-side-top', {}, sq, puente.profe ? tutorialPlaque(ctx) : dailyPlaque(ctx));
+}
+
+/** [web] Un profe tiene aquí el tutorial, para enseñarlo cuando quiera. Los desafíos del día siguen en «Modos». */
+function tutorialPlaque(ctx) {
+  return h('button.lb-plaque.is-profe', { 'aria-label': 'Ver el tutorial. Cuenta de profe: todo abierto', onclick: () => { sfx(ctx, 'tap'); puente.tutorial(); } },
+    h('span.lb-plaque-icon', { 'aria-hidden': 'true' }, h('span', {}, '🎓')),
+    h('span.lb-plaque-body', {}, h('span.lb-plaque-title', {}, 'Ver el tutorial'), h('span.lb-plaque-sub', {}, 'Cuenta de profe: todo abierto')));
 }
 
 /** [web] Tercer botón cuadrado junto al perfil: volver al mapa de juegos de MultiGalaxia. */

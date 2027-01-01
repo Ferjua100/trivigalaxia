@@ -5,7 +5,7 @@
 //   debe   lo de una sola vez que no cupo en el tope de la web: se cobra otro día, no se pierde
 //   pagos  por qué se ha pagado ya, y qué día: lo de una vez en la vida, lo de un evento (vuelve al año siguiente) y lo de hoy o esta semana
 //   bien   preguntas acertadas que aún no se han pagado en una batalla · ultima   cuándo fue la última batalla pagada
-//   dados  lo mismo que `pagos`, para lo que no son monedas (cofres, cartas, adornos, experiencia): { clave: [día, veces] }. Al empezar de cero se borra, porque todo eso también se pierde
+//   dados  lo mismo que `pagos`, para lo que no son monedas (cofres, cartas, adornos, experiencia): { clave: [día, veces] }. Si el profe pone la partida a cero se borra, porque todo eso también se pierde
 import { dayKey, weekKey } from '../src/core/time.js';
 
 const DIA = 86_400_000, numeroDeDia = () => Math.floor(Date.now() / DIA), OTRO_AÑO = 300;
@@ -93,7 +93,6 @@ export function crearCaja(ctx, estado) {
       enEsta.add(c.clave); estado.dados[c.clave] = [numeroDeDia(), van + 1];
       return true;
     },
-    deCero() { estado.dados = {}; },
     /** ¿Puede ser de verdad esta batalla? Entre dos pagadas pasa un rato, y los aciertos son los que se han contestado. → la batalla que cuenta: ganada justo después de otra, un empate sin premio */
     batalla(summary) {
       const t = Date.now(), vale = t - (estado.ultima ?? 0) >= ENTRE_BATALLAS, bien = Math.min(Math.max(0, Math.floor(Number(summary.mathCorrect) || 0)), estado.bien ?? 0);

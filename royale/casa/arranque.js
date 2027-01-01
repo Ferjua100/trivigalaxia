@@ -14,7 +14,7 @@ function paraLaClase(save) {
   const { settings: { mathDifficultyLocked, chestTimers }, math, eventsTeacher } = pickDeviceFields(save);
   if (math.adaptive !== false) delete math.adaptive;
   if (math.answerMode === 'auto') delete math.answerMode;
-  return { settings: { mathDifficultyLocked, chestTimers }, math, ...(eventsTeacher && { eventsTeacher }) };
+  return { settings: { mathDifficultyLocked, chestTimers }, math: { operationOverrides: {}, ...math }, ...(eventsTeacher && { eventsTeacher }) };
 }
 
 /** Cuando una moneda no llega, el porqué. Cada aviso, una vez al día. */
@@ -33,10 +33,12 @@ export function engancha(ctx) {
   ctx.bus.on('ui:navigate', ({ screen, inPlace }) => { if (!inPlace) puente.escena(screen); });
   adelanta(ctx);
   avisaDeMonedas(ctx);
-  if (puente.profe) {
+  if (puente.profe && !puente.ensena) {      // el tutorial cambia la dificultad: eso no es para sus clases
     let puesto = JSON.stringify(paraLaClase(ctx.store.get()));
     ctx.bus.on('state:changed', () => { const ahora = JSON.stringify(paraLaClase(ctx.store.get())); if (ahora !== puesto) { puesto = ahora; puente.ponClase(JSON.parse(ahora)); } });
   }
+  // Un profe que ha venido a ver el tutorial: al acabarlo o saltarlo, cuando está en el inicio y sin ventanas, vuelve a tenerlo todo abierto
+  if (puente.ensena) ctx.bus.on('tutorial:done', () => { const mira = setInterval(() => { if (ctx.router.current === 'home' && !modal.count) { clearInterval(mira); puente.recargar(); } }, 500); });
   ctx.bus.on('app:ready', () => puente.listo({
     pausar(si) { if (si !== parado) { parado = si; ctx.audio.pausar(si); } },
     volumen(v) { Object.assign(volumen, v); ctx.audio.setVolumes(); },

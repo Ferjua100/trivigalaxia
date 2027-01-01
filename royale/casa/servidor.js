@@ -23,6 +23,7 @@ import { createCompetitive } from '../src/progression/competitiveSystem.js';
 import { createTouchdown } from '../src/progression/touchdownSystem.js';
 import { createDefaultSave } from '../src/persistence/saveManager.js';
 import { crearCaja } from './caja.js';
+import { todoAbierto } from './muestra.js';
 import { LIMPIA, NOMBRES, corre, huellaDe, ponOrdenes, ponSuyo, suyo } from './ordenes.js';
 
 export { TOPE_DIA, TOPE_WEB } from './caja.js';
@@ -39,6 +40,8 @@ export function crearMotor(archivos) {
   const nueva = (t) => corre({ t, dado: 'nueva' }, () => createDefaultSave(contenido));
   return {
     nueva,
+    /** La de una cuenta de profe: todo abierto. */
+    deProfe: (t) => corre({ t, dado: 'profe' }, () => todoAbierto(contenido)),
     /**
      * Repite una orden. Cambia `save` y `estado` (caja.js).
      * @param {{ nombre: string, args: any[], t: number, dado: string }} orden

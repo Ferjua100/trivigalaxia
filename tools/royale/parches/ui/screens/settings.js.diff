@@ -1,8 +1,19 @@
-@@ -7,2 +7,4 @@
+@@ -4,5 +4,6 @@
+ import { clear } from '../dom.js';
+-import { createDefaultSave } from '../../persistence/saveManager.js';
+ import { h, sfx } from '../components/shell.js';
  import { openTutorial } from './home.js';
 +import { puente } from '../../../casa/puente.js';
 +import { ROYALE_NAME } from '../../../../shared/royale/contrato.js';
  
+@@ -24,5 +25,6 @@
+   const t = ctx.tutorial?.get?.() || {};
+-  const canRestart = !!ctx.tutorial?.canRestart?.();
++  const canRestart = puente.profe || !!ctx.tutorial?.canRestart?.();   // [web] un profe, siempre
+   const restart = () => {
+     m?.close();
++    if (puente.profe) { puente.tutorial(); return; }
+     if (!ctx.tutorial.restart()) return;
 @@ -54,21 +56,2 @@
  export const volumeToSlider = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100);
 -/** Nombre del archivo de copia de seguridad. */
@@ -83,7 +94,7 @@
 -}
 +// [web] La partida vive en la cuenta de MultiGalaxia: no se saca ni se mete con un código (sería la de otro).
  
-@@ -165,28 +95,10 @@
+@@ -165,60 +95,4 @@
  
 -// Cuentas (design/accounts/SPEC.md §2.6): con cuenta, cargar una partida o empezar de cero cambia también el progreso de la
 -// nube; antes se guarda el de ahora en «Copias guardadas» (si no cabe, no se sigue).
@@ -102,29 +113,27 @@
 -  return 'Hace falta el servidor de la clase (lo prepara tu profe).';
 -}
 -
- async function resetGame(ctx) {
-   const classMode = ctx.store.get().settings?.chestTimers === 'off';
+-async function resetGame(ctx) {
+-  const classMode = ctx.store.get().settings?.chestTimers === 'off';
 -  const keepNote = `<br><small>Se conservan los ajustes de la Zona del profesor (PIN, operaciones${classMode ? ' y <b>⏩ Cofres sin espera</b>: el tutorial enseñará igualmente el reloj de los cofres y lo adelantará solo' : ''}).</small>`;
 -  const ok1 = await ctx.ui.modal.confirm('¿Empezar de cero?', `Se borrarán <b>todas</b> tus cartas, cofres, trofeos y progreso.<br>Consejo: guarda antes tu partida.${keepNote}`, { okLabel: 'Continuar', cancelLabel: 'No, volver' });
-+  const keepNote = `<br><small>Se conservan los ajustes de la Zona del profesor (operaciones${classMode ? ' y <b>⏩ Cofres sin espera</b>: el tutorial enseñará igualmente el reloj de los cofres y lo adelantará solo' : ''}).</small>`;
-+  const ok1 = await ctx.ui.modal.confirm('¿Empezar de cero?', `Se borrarán <b>todas</b> tus cartas, cofres, trofeos y progreso.${keepNote}`, { okLabel: 'Continuar', cancelLabel: 'No, volver' });
-   if (!ok1) return;
+-  if (!ok1) return;
 -  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?${accountNote(ctx)}`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
-+  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
-   if (!ok2) return;
+-  if (!ok2) return;
 -  if (!(await accountBackup(ctx))) return;
 -  const fresh = createDefaultSave(ctx.content);
-+  const fresh = { settings: {}, math: { settings: createDefaultSave(ctx.content).math.settings } };   // [web] la partida nueva la hace la orden
-   // Conserva los ajustes del profesor.
-@@ -197,5 +109,5 @@
-   fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
+-  // Conserva los ajustes del profesor.
+-  const old = ctx.store.get().settings || {};
+-  fresh.settings = { ...fresh.settings, teacherPin: old.teacherPin ?? fresh.settings.teacherPin, mathDifficultyLocked: !!old.mathDifficultyLocked, chestTimers: old.chestTimers === 'off' ? 'off' : 'normal' };
+-  // …y la configuración de clase de matemáticas: operaciones activadas/desactivadas, la dificultad si está
+-  // bloqueada por el profe y el modo adaptativo.
+-  fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
 -  await ctx.store.replace(fresh);
-+  ctx.ordenes.deCero(fresh);
-   ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
+-  ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
 -  setTimeout(() => window.location.reload(), 600);
-+  setTimeout(() => puente.recargar(), 600);
- }
-@@ -204,21 +116,2 @@
+-}
+-
+ function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
  
 -function editName(ctx, after) {
 -  const input = h('input.input', { type: 'text', maxlength: '14', value: ctx.store.get().profile?.name || '', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Tu nombre' });
@@ -146,24 +155,24 @@
 -}
 -
  // ------------------------------------------------------------------ Pantalla
-@@ -254,5 +147,5 @@
+@@ -254,5 +128,5 @@
      h('div.settings-grid', {},
 -      ctx.account && (ctx.router?.has?.('account') ?? true) ? section('👤', 'Mi cuenta',
 -        row('☁️', ctx.account.state === 'signed' ? 'Mi cuenta' : 'Cuenta', accountRowHint(ctx.account.state, ctx.account.info),
 -          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => ctx.router.go('account') }, ctx.account.state === 'signed' ? 'Ver' : 'Abrir'))) : null,
 +      section('👤', 'Mi cuenta',
-+        row('☁️', 'MultiGalaxia', 'Tu partida se guarda sola en tu cuenta.',
++        row('☁️', 'MultiGalaxia', puente.profe ? 'Cuenta de profe: está todo abierto. Lo que juegues o cambies aquí no se guarda. La Zona del profesor, sí.' : 'Tu partida se guarda sola en tu cuenta.',
 +          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
        section('🔊', 'Sonido',
-@@ -288,13 +181,11 @@
+@@ -288,13 +162,9 @@
        section('🧑', 'Jugador',
 -        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', h('button.btn.btn-small.btn-blue', { onclick: () => editName(ctx, () => render(ctx)) }, 'Cambiar')),
 +        row('✏️', 'Nombre', s.profile?.name || 'Aprendiz', null),
          row('🎨', 'Personalizar', 'Avatar, marcos, torres y más.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('customize') }, 'Abrir'))),
-       section('💾', 'Partida',
+-      section('💾', 'Partida',
 -        row('⬆️', 'Guardar partida', 'Crea un código para llevar tu partida a otro dispositivo.', h('button.btn.btn-small.btn-green', { onclick: () => exportSave(ctx) }, 'Guardar')),
 -        row('⬇️', 'Cargar partida', 'Recupera una partida con su código o archivo.', h('button.btn.btn-small.btn-blue', { onclick: () => importSave(ctx) }, 'Cargar')),
-         row('🗑️', 'Empezar de cero', 'Borra todo el progreso.', h('button.btn.btn-small.btn-red', { onclick: () => resetGame(ctx) }, 'Reiniciar'))),
+-        row('🗑️', 'Empezar de cero', 'Borra todo el progreso.', h('button.btn.btn-small.btn-red', { onclick: () => resetGame(ctx) }, 'Reiniciar'))),
        section('👩‍🏫', 'Familias y profes',
 -        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones (con PIN).', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
 +        row('🔐', 'Zona del profesor', 'Ajustes de clase, informes y operaciones.', h('button.btn.btn-small.btn-purple', { onclick: () => ctx.router.go('teacher') }, 'Entrar'))),
@@ -172,7 +181,7 @@
 -          h('div.set-logo', {}, 'Multiplication', h('span', {}, 'Royale')),
 +          h('div.set-logo', {}, ROYALE_NAME.split(' ')[0], h('span', {}, ROYALE_NAME.split(' ')[1])),
            h('div.set-versions', {},
-@@ -306,3 +197,3 @@
+@@ -306,3 +176,3 @@
              h('p', {}, 'Un juego para aprender las tablas de multiplicar jugando, pensado para 3.º de Primaria.'),
 -            h('p.dim', {}, 'Diseño, programación, música y efectos de sonido sintetizados: equipo de Multiplication Royale. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).'),
 +            h('p.dim', {}, `Diseño, programación, música y efectos de sonido sintetizados: equipo de ${ROYALE_NAME}. Ilustraciones generadas para este juego. Tipografías: Lilita One y Nunito (Google Fonts).`),

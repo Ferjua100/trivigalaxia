@@ -5318,6 +5318,7 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 | `PATCH` · `DELETE /api/groups/:id/members/:userId` | profe | `{ alias }` («nombre en clase») · quitar de la clase |
 | `POST /api/groups/:id/approvals` · `GET /api/groups/waiting` | profe | `{ userIds }`: el visto bueno para escribir mensajes con sus palabras · quién lo espera en sus clases (docs/CRUCIGRAMAS.md §12.4) |
 | `GET /api/groups/:id/members/:userId?days=` | profe | ficha de un alumno |
+| `DELETE /api/groups/:id/members/:userId/royale` | profe | pone a cero su partida de Operation Royale → `{ hecho }`; `404` si no es de esa clase (docs/ROYALE.md §4) |
 | `GET /api/groups/:id/calc` · `/calc/:userId` `?days=7\|30\|all` | profe | «Cálculo mental», lo que se contesta en los Clásicos con cálculo (§27) |
 | `GET /api/groups/:id/progress?days=7\|30\|all` (y `/progress/csv`) | profe | seguimiento (por defecto, 30 días) |
 | `POST /api/groups/homework/preview` | profe | proponer preguntas (no guarda nada) |
@@ -5995,4 +5996,4 @@ Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagad
 ## 33. Operation Royale (`/api/royale`)
 
 `GET /save` → `{ rev, save, clase, cuenta, nueva? }` · `PUT /save?user=&rev=&writer=&seq=` → `{ rev, cuenta, quedan?, corrige? }`, con la partida y lo hecho desde la última vez en el cuerpo (`application/octet-stream`, con gzip o sin él). Es la única puerta de sus monedas: paga, cobra y sortea el servidor. Solo con sesión, y solo lo propio.
-`400` si no tiene la forma de una partida o trae una orden que no vale, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después, `413` si no cabe. `PUT /clase` es lo que pone un profe para sus clases. Reglas: [`docs/ROYALE.md`](ROYALE.md) §4 y §6.
+`400` si no tiene la forma de una partida o trae una orden que no vale, o menos de lo que ya había, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después o `'cero'` si su profe la ha puesto a cero, `413` si no cabe. Con `cero: true`, `GET` avisa de eso mismo a quien no estaba. A un profe, `GET` le da siempre una con todo abierto en `nueva`, y de lo que mande no se guarda nada. Mensaje: `royale_cero`, a quien le acaban de poner a cero la partida. `PUT /clase` es lo que pone un profe para sus clases. Reglas: [`docs/ROYALE.md`](ROYALE.md) §4 y §6.

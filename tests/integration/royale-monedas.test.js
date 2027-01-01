@@ -42,9 +42,8 @@ test('los topes: 400 al día por repetir, lo de una sola vez aparte, y lo que no
   assert.equal(yo.hace('tutorial.finish', [{ gift: true }]), 0, 'y solo una vez');
 });
 
-test('empezar de cero no vuelve a pagar lo de una sola vez, y las batallas seguidas de mentira no pagan', async (t) => {
-  const srv = await abre(t), noa = await srv.registerUser(), yo = await jugador(srv, noa); assert.ok(yo.hace('tutorial.finish', [{ gift: true }]) >= 30);
-  yo.hace('deCero', [{}]); assert.equal(yo.save.tutorial?.done ?? false, false); assert.equal(yo.hace('tutorial.finish', [{ gift: true }]), 0);
+test('las batallas seguidas de mentira no pagan', async (t) => {
+  const srv = await abre(t), noa = await srv.registerUser(), yo = await jugador(srv, noa);
   const t0 = srv.ctx.now(), primera = yo.hace('batalla', batalla(), t0); assert.ok(primera >= 6); assert.equal(yo.hace('batalla', batalla(), t0 + 5000), 0, 'dos en cinco segundos');
   const r = await yo.manda(); assert.equal(r.status, 200); assert.equal(r.body.corrige, undefined);
 });
@@ -60,12 +59,6 @@ test('lo inventado no entra: cartas, trofeos y cofres puestos a mano, aciertos q
     assert.equal((await yo.manda(s)).status, 400, JSON.stringify(mala));
   }
   assert.equal((await yo.manda({ ...yo.sobre(), ordenes: Array(500).fill({}) })).status, 400);
-});
-
-test('un profe lo tiene todo abierto: ni gana ni gasta, y sus cuentas no van a ningún seguimiento', async (t) => {
-  const srv = await abre(t), profe = await srv.registerUser({ teacher: true }), yo = await jugador(srv, profe), saldo = () => srv.services.wallet.balance(profe.id).coins, antes = saldo();
-  yo.contesta('mul:7x8', 56); assert.equal(yo.hace('tutorial.finish', [{ gift: true }]) + yo.hace('batalla', batalla({ mathCorrect: 1 })), 0); const cofres = yo.save.chests.length; yo.hace('shop.buy', ['chest_magic_gems']); assert.equal(yo.save.chests.length, cofres + 1);
-  const r = await yo.manda(); assert.equal(r.body.corrige, undefined); assert.equal(saldo(), antes); assert.equal(srv.db.prepare('SELECT COUNT(*) FROM calc_stats WHERE user_id = ?').pluck().get(profe.id), 0);
 });
 
 test('cada cuenta contestada va al Seguimiento del profe una vez, con lo que se ha contestado de verdad', async (t) => {
@@ -95,11 +88,10 @@ test('los dos caminos son del servidor: ni el récord, ni los estadios, ni lo ya
   assert.equal(yo.save.arenas.bestTrophies, undefined, 'y en el ordenador se quita lo puesto');
 });
 
-test('un premio de una vez, una vez: borrar lo cobrado no vuelve a dar monedas, cofres ni cartas; al empezar de cero, sí', async (t) => {
+test('un premio de una vez, una vez: borrar lo cobrado no vuelve a dar monedas, cofres ni cartas', async (t) => {
   const srv = await abre(t), gil = await srv.registerUser(), yo = await jugador(srv, gil); yo.hace('arranque'); yo.hace('tutorial.grantGift');
   const estado = () => JSON.stringify([yo.save.cards, yo.save.chests, yo.save.profile.xp, yo.save.profile.level]), logro = (id) => { yo.save.achievements = { [id]: { progress: 1, unlockedAt: 1, claimed: false } }; return yo.hace('achievements.claim', [id]); };
   logro('first_win'); const foto = estado(); for (let i = 0; i < 5; i++) assert.equal(logro('first_win'), 0); delete yo.save.flags.tutorial; yo.save.flags.tutorial = { step: 'upgrade', done: false, gifted: false }; assert.equal(yo.hace('tutorial.grantGift'), 0); assert.equal(estado(), foto);
-  yo.hace('deCero', [{}]); const limpia = estado(); yo.hace('tutorial.grantGift'); assert.notEqual(estado(), limpia, 'hace falta para la lección');
   const r = await yo.manda(); assert.equal(r.status, 200); assert.equal(r.body.corrige, undefined);
 });
 

@@ -97,6 +97,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 | `DELETE /api/groups/:id` | `{ ok: true }` |
 | `PATCH /api/groups/:id/members/:userId` | `{ alias }` → `{ member }` |
 | `DELETE /api/groups/:id/members/:userId` | `{ ok: true }` |
+| `DELETE /api/groups/:id/members/:userId/royale` | `{ hecho }`: su partida de Operation Royale, a cero (docs/ROYALE.md §4) |
 | `POST /api/groups/:id/approvals` | `{ userIds }` → `{ approved: [userId], waiting }`: el visto bueno para escribir mensajes con sus palabras (`docs/CRUCIGRAMAS.md` §12.1). Nada más de la clase lo necesita |
 | `GET /api/groups/waiting` | `{ groups: [{ id, name, color, grade, joinOpen, students }] }`: quién lo espera en cada clase |
 | `GET /api/groups/:id/progress?days=7\|30\|all` | `Progress` |

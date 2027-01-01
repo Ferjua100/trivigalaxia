@@ -57,7 +57,7 @@ test('la Zona del profesor: solo un profe, y llega a sus alumnos y a nadie más'
   await addStudent(srv, await newClass(srv, { people: 0, teacher: profe }), null, ana);
   const pone = (who, x) => who.client.put(`/api/royale/clase?user=${who.id}`, x);
   assert.equal((await pone(ana, ajustes)).status, 403); assert.equal((await pone(profe, { ...ajustes, wallet: {} })).status, 400); assert.equal((await pone(profe, ajustes)).status, 200);
-  assert.deepEqual((await trae(ana.client)).clase, ajustes); assert.equal((await trae(leo.client)).clase, null); assert.equal((await trae(profe.client)).clase, null, 'el suyo va en su partida');
+  assert.deepEqual((await trae(ana.client)).clase, ajustes); assert.equal((await trae(leo.client)).clase, null); assert.deepEqual((await trae(profe.client)).clase, ajustes, 'y él ve en su zona lo que tiene puesto');
   srv.db.prepare('DELETE FROM class_group_members WHERE user_id = ?').run(ana.id); assert.equal((await trae(ana.client)).clase, null, 'fuera de la clase, ya no');
 });
 

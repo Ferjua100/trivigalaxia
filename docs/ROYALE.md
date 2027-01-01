@@ -41,6 +41,8 @@ Lo que se nota al jugar:
 - El nombre es el de la cuenta: no se cambia dentro.
 - La Zona del profesor se abre con cuenta de profe, sin PIN. Un alumno ve un candado.
 - Online y Clan dicen «¡Muy pronto!» en su propia pantalla (§7).
+- En Ajustes no está «Empezar de cero»: lo hace el profe (§4).
+- Un profe lo tiene todo abierto (§4). Donde los alumnos ven «Desafíos del día», él ve «Ver el tutorial»; los desafíos siguen en «Modos».
 
 - Se llega también desde la tienda común (`#/tienda?juego=torres` → `#/torres?abrir=tienda`): empieza en su tienda, con un botón «Otras tiendas» para volver. Con el tutorial sin acabar, primero el tutorial.
 
@@ -74,6 +76,26 @@ El juego escribe en lo que cree que es `localStorage` (`almacen.js`). Solo sale 
 - **Lo pendiente, primero**: si al abrir no llega lo que se quedó sin mandar, el juego no se abre («No hay conexión · Probar otra vez»). Abrir la partida vieja sería perderlo. Vale también para Multiplica Birds. Si el servidor se rompe (500) tres veces con lo mismo, se deja.
 - **Topes**: 600 KB en claro y 200 KB comprimida; con las órdenes que viajan con ella, 1,2 MB y 350 KB. Una partida con todo conseguido y las listas llenas ocupa menos de la mitad (`completa()`, en `tests/royale-kit.js`); al acabar el tutorial, 10 KB.
 - `PARTIDA.version` es `CURRENT_SCHEMA` del juego. Una prueba mira que coincidan.
+
+### La cuenta de un profe
+
+Está **todo abierto**, para enseñarlo en clase: todas las cartas a un paso del nivel más alto, tres mazos hechos, los campos, los modos que piden trofeos, los estadios, las tropas de torre y los adornos. No le sale el tutorial. Las cartas de los mazos tienen lo justo para subirlas una vez, y hay dos cofres para abrir.
+
+- **No se guarda nada**: ni la partida, ni monedas, ni Seguimiento. Cada vez que abre el juego es la misma, que hace el servidor (`royale/casa/muestra.js`). Lo que cambie jugando (un mazo, un adorno) dura hasta que sale. Lo que pone en la Zona del profesor para sus clases sí se guarda.
+- Si ya tenía una partida, también lo ve todo abierto. La suya sigue en la cuenta, sin tocar.
+- **El tutorial**, cuando quiera: «Ver el tutorial», en el inicio, o desde Ajustes. Se abre una partida nueva, como la ve un alumno el primer día, que tampoco se guarda. Al acabarlo o saltarlo vuelve a tenerlo todo.
+- **Quién es profe lo dice el servidor** (`access.opensAll`) en `cuenta.estado.profe`. Un alumno que lo cambie en su ordenador solo cambia lo que ve: sus órdenes se repiten con lo suyo.
+
+### Empezar de cero
+
+Un alumno no puede: no sale en el juego, no hay orden para hacerlo, y el servidor no guarda encima de su partida una que tenga menos (`esOtra()`, en el contrato: otra fecha de nacimiento, o menos batallas, cofres, cuentas o tiempo jugado). Contesta 400.
+
+Lo hace **su profe**, en Mis clases → el alumno → «Lo que juega» → Operation Royale → «Empezar de cero», con dos avisos. `DELETE /api/groups/:id/members/:userId/royale` → `{ hecho }` (`false` si aún no ha jugado). Solo el profe de esa clase y con ese alumno dentro.
+
+- Se borra lo de este juego y nada más. Las monedas se quedan, y lo que ya se pagó una vez no se paga otra (`pagos`).
+- Si el alumno está jugando, le llega `royale_cero`: se cierra el juego y dice «¡Empiezas de nuevo!». Si no le llega, lo que mande recibe 409 con `reason: 'cero'`. Si no estaba, se le dice la próxima vez que entra (`cero: true` en `GET /save`).
+
+### Las clases
 
 **Lo que pone un profe** en la Zona del profesor (qué operaciones salen, dificultad, cofres sin espera, eventos) se guarda en `royale_clases` y vale para sus clases: a cada alumno le llega al abrir el juego. Con varios profes, lo último que se puso. Al salir de la clase, deja de valer. Las clases, los alumnos y las cuentas se llevan en MultiGalaxia.
 
@@ -120,11 +142,11 @@ Los eventos que dan más oro dan más monedas: con el Festival de Invierno, el r
 **Topes**, en `royale/casa/caja.js`:
 
 - **400 al día** por lo que se repite: batallas, cofres, misiones del día.
-- **Lo de una sola vez** (camino de trofeos, niveles, logros, la primera victoria ante un jefe, el tutorial) va aparte. Cada premio se paga una vez en la vida, aunque se empiece de cero; lo de un evento vuelve al año siguiente.
+- **Lo de una sola vez** (camino de trofeos, niveles, logros, la primera victoria ante un jefe, el tutorial) va aparte. Cada premio se paga una vez en la vida, aunque su profe ponga la partida a cero; lo de un evento vuelve al año siguiente.
 - Todo entra en las **1.500 diarias** de la web. Lo de una sola vez que no cabe **no se pierde**: queda a deber (`debe`) y llega otro día. El juego avisa de las tres cosas, una vez al día.
 - **Gastar no tiene tope.** Solo hace falta tenerlas.
 - Entre dos batallas pagadas pasan 20 s, y los aciertos que se pagan son los contestados.
-- **Un profe** ni gana ni gasta: compra lo que quiera sin pagar. Las cartas, las arenas y el tutorial los empieza como cualquiera.
+- **Un profe** ni gana ni gasta: compra lo que quiera sin pagar, y no se guarda (§4).
 
 ### Quién manda: las órdenes
 
@@ -160,7 +182,7 @@ Los movimientos salen en el historial de la cuenta con el motivo `royale`, y las
 
 **Lo que no evita**: el servidor no ve la batalla. Quien sepa trucar el programa puede decir que ha ganado o que una misión está hecha, igual que puede mirar qué saldrá en su próximo cofre. Lo frena esto:
 
-- Cada premio único (camino, nivel, logro, misión, jefe, paso de un evento) se da **una vez entero**: monedas, cofres, cartas y experiencia (`da()`, en `caja.js`). Los del día, una al día; las ofertas de un evento, hasta agotarlas. Al empezar de cero vuelven a darse las cosas, que se han perdido todas, pero no las monedas.
+- Cada premio único (camino, nivel, logro, misión, jefe, paso de un evento) se da **una vez entero**: monedas, cofres, cartas y experiencia (`da()`, en `caja.js`). Los del día, una al día; las ofertas de un evento, hasta agotarlas. Si el profe pone la partida a cero vuelven a darse las cosas, que se han perdido todas, pero no las monedas.
 - Entre dos victorias pasan 20 s: una pegada a otra cuenta como empate y no da trofeos, experiencia ni cofres.
 - Una orden no puede ser de antes de abrir el juego por primera vez, ni de hace más de 7 días, ni ir más de 1 minuto por delante.
 - Los cofres sin espera los pone el profe de su clase: lo que diga la partida no cuenta.
@@ -181,7 +203,8 @@ Online, Clan y el desafío en línea de cada evento están en el menú, como en 
 | `tests/unit/royale-copia` | La copia sin parches es la de origen; están todos los dibujos que se nombran; nada que no deba ser público; la partida más llena cabe |
 | `tests/unit/royale-junto` | El paquete corresponde a sus fuentes y no pasa de peso |
 | `tests/integration/royale-partida` | Guardar, dos ordenadores, topes, lo del profe, descarga y borrado de la cuenta |
+| `tests/integration/royale-profe`, `royale-profe-navegador` | La cuenta de profe, todo abierto y sin apuntar nada; el tutorial cuando quiera; y «Empezar de cero»: quién puede, qué conserva y qué le pasa a quien está jugando |
 | `tests/unit/royale-monedas` | Los precios y premios convertidos, los topes, lo que se paga una vez, el motor, y que en los textos no queda oro ni gemas que sean dinero |
-| `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el profe, el Seguimiento y las tandas |
+| `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el Seguimiento y las tandas |
 | `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección. Mucho rato sin red, con la página abierta y cerrándola |
 | `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, dos alumnos en un portátil, el profe |

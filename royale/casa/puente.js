@@ -3,12 +3,13 @@
 // La página lo deja puesto en el marco antes de que arranque nada: `marco.puente`. Sin él (una prueba suelta) el juego funciona y no guarda.
 //   contrato · nombre · profe (true si la cuenta es de profe) · partida (texto o null) · volumen { efectos, musica }, de 0 a 1 · version
 //   clase                lo que ha puesto su profe en la Zona del profesor, o null · ponClase(ajustes)   lo que pone un profe, para sus clases
+//   tutorial()           un profe quiere ver el tutorial: la página abre una partida nueva, que tampoco se guarda · ensena   true en esa partida: al acabarlo se vuelve a la de todo abierto
 //   abrir                'tienda': quien llega desde la tienda de la web empieza en la del juego (con el tutorial hecho) · null: en el inicio
 //   cuenta               las monedas de la cuenta y por qué orden va: { ahora, semilla, hechas, mates, estado } (docs/ROYALE.md §6). null: una prueba suelta
 //   guardar(texto)       cada vez que el juego guarda: { save, ordenes, mates }; la página lo agrupa y lo manda · enviar()   ya, sin esperar
 //   listo(mando)         ya se puede mandar: { pausar(si), volumen(v), atras(), dejar() }
 //   escena(id)           ha cambiado de pantalla · mapa()   volver al mapa de juegos · recargar()   abrir otra vez la partida · fallo(error)   no ha podido arrancar
 //   pruebas              true solo en las pruebas automáticas: deja los ganchos del juego en window.__MR*. Publicado, nunca
-const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, abrir: null, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
+const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, abrir: null, ensena: false, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, tutorial() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
 export const puente = globalThis.frameElement?.puente ?? suelto;
 export const volumen = { ...puente.volumen };

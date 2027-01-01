@@ -6,7 +6,7 @@ export const ROYALE_NAME = 'Operation Royale';
 /** Identificador interno: su interruptor (CONTROL.switchableModes), su aviso en GET /api/me, `game` en las rutas y su dirección. Es el del juego que había antes en este sitio del mapa, para que nadie pierda lo que tuviera puesto. */
 export const ROYALE = 'torres';
 /** Sube cuando cambia lo que la página de la web le da al juego (public/js/views/royale.js ↔ royale/casa/puente.js). */
-export const CONTRATO = 2;
+export const CONTRATO = 3;
 /** Los dibujos, la música y las letras no cambian dentro de su carpeta: si cambia alguno, carpeta nueva (v2) y aquí su nombre. */
 export const FIJO = '/royale/v1/';
 export const PAQUETE = Object.freeze({ programa: '/royale/royale.js', estilos: '/royale/royale.css', contenido: '/royale/contenido.json', fijo: FIJO });
@@ -24,6 +24,10 @@ export const ORDENES = Object.freeze({ max: 400, deUnaVez: 40, mates: 300, adela
 export const SECCIONES = Object.freeze(['profile', 'wallet', 'cards', 'decks', 'towerTroops', 'arenas', 'missions', 'achievements', 'cosmetics', 'math', 'stats', 'shop', 'daily', 'events', 'settings', 'flags', 'touchdown']);
 /** Qué le pasa a esa partida, o null si vale. */
 export const problema = (save) => problemaDe(save, PARTIDA, SECCIONES, 'schemaVersion');
+
+/** Lo que solo crece en una partida: si lo que llega tiene menos que lo guardado, o nació otro día, no es la misma y no se guarda encima. Ponerla a cero es del profe (§4). */
+const CRECE = [(s) => s.stats?.battles, (s) => s.stats?.chestsOpened, (s) => s.stats?.playTimeSec, (s) => s.math?.totals?.correct, (s) => s.math?.totals?.wrong, (s) => s.touchdown?.stats?.battles];
+export const esOtra = (antes, ahora) => (antes.createdAt !== undefined && ahora.createdAt !== antes.createdAt) || CRECE.some((n) => n(antes) > 0 && !(n(ahora) >= n(antes)));
 
 /** Lo que un profe pone en la Zona del profesor y vale para sus clases: la forma la da pickDeviceFields() (royale/src/persistence/deviceFields.js), y el juego lo revisa al ponerlo. */
 const DE_CLASE = ['settings', 'math', 'eventsTeacher'];

@@ -6,7 +6,6 @@ import { processBattleResult, settleAbandonedBattle } from '../src/battle/battle
 import { challengeReward, resolveChallenge, trainingRewardDecision } from '../src/math/challenges.js';
 import { dayKey } from '../src/core/time.js';
 import { emptySummary } from '../src/economy/rewards.js';
-import { createDefaultSave } from '../src/persistence/saveManager.js';
 import { dados, momento } from './hora-y-azar.js';
 
 /** Lo que solo cambia con una orden: del resto de la partida (mazos, ajustes, progreso de las misiones…) manda el ordenador. */
@@ -53,11 +52,10 @@ const sueltas = (ctx) => ({
     ctx.store.update((s) => { s.math.challengeRewards = { day: today, count: count + 1 }; });
     return { granted, capped: false };
   },
-  deCero(ajustes) { ctx.caja.deCero(); const nueva = createDefaultSave(ctx.content); nueva.profile.name = ctx.store.get().profile.name; ctx.store.cambia({ ...nueva, settings: { ...nueva.settings, ...ajustes?.settings }, math: { ...nueva.math, ...ajustes?.math } }); },
 });
 
 const donde = (ctx, nombre) => { const p = nombre.split('.'), metodo = p.pop(); return [p.reduce((o, k) => o?.[k], ctx), metodo]; };
-export const NOMBRES = new Set([...METODOS, 'arranque', 'batalla', 'abandono', 'entreno', 'reto', 'deCero']);
+export const NOMBRES = new Set([...METODOS, 'arranque', 'batalla', 'abandono', 'entreno', 'reto']);
 
 /** Lo que manda el servidor, sacado de una partida. */
 export function suyo(save) {

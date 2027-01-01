@@ -91,7 +91,7 @@ test('dos alumnos en el mismo portátil: al salir se manda lo que quedaba, y qui
 test('el profe: su zona se abre sin PIN y llega a su clase; y con el juego apagado no se entra, pero la batalla en marcha acaba', LARGA, async (t) => {
   const srv = await startTestServer(); t.after(() => srv.close());
   const profe = await srv.registerUser({ teacher: true }), ana = await srv.registerUser(); await addStudent(srv, await newClass(srv, { people: 0, teacher: profe }), null, ana);
-  const suya = await entra(t, srv, profe, { saltado: true }); if (!suya) return;
+  const suya = await entra(t, srv, profe); if (!suya) return;
   let f = dentro(suya); await va(f, 'teacher'); await f.locator('[role=tab], .tz-tab, button', { hasText: /Cofres/ }).first().click(); assert.match(await f.locator('#app').innerText(), /Zona del profesor/);
   await f.evaluate(() => window.__MR.store.update((s) => { s.settings.chestTimers = 'off'; })); await hasta(() => srv.db.prepare('SELECT ajustes FROM royale_clases').pluck().get()?.includes('"off"'), 'lo que pone el profe');
 

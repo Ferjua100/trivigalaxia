@@ -9,7 +9,7 @@ const SIN_PROFE = { settings: { mathDifficultyLocked: false, chestTimers: 'norma
 export async function bootAccount({ adapter, content, saveManagerFactory }) {
   const saveManager = saveManagerFactory(GUEST_SLOT), initial = await saveManager.load();
   initial.profile.name = puente.nombre;
-  if (!puente.profe) applyDeviceFields(initial, puente.clase ?? SIN_PROFE);      // lo que ha puesto su profe, cada vez que se abre; y si ya no está en su clase, nada
+  applyDeviceFields(initial, puente.clase ?? SIN_PROFE);      // lo que ha puesto su profe, cada vez que se abre; y si ya no está en su clase, nada. A un profe, lo suyo
   return { adapter, content, saveManager, initial };
 }
 /** ctx.account con lo justo: el juego pregunta por su estado ('signed' | 'guest' en origen) y por dónde empezar. */

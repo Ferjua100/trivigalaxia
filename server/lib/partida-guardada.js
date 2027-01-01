@@ -6,6 +6,8 @@ import { asyncHandler, readBinary } from './http.js';
 import { errors } from './errors.js';
 
 const descomprime = promisify(gunzip);
+/** Quien escribe cuando la partida la ha cambiado el profe: ningún ordenador se llama así, así que el que la tuviera abierta ya no puede guardar la suya. */
+const PROFE = 'profe';
 const NO_VALE = 'Esa partida no se puede guardar.', GRANDE = 'La partida ocupa demasiado.';
 
 /**
@@ -17,7 +19,7 @@ const NO_VALE = 'Esa partida no se puede guardar.', GRANDE = 'La partida ocupa d
 export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, limpia = (save) => save, deSobre = (x) => x, une = (_userId, save) => ({ save: limpia(save) }), sigue = () => ({}) }) {
   const { db } = ctx;
   const sql = {
-    read: db.prepare(`SELECT rev, save FROM ${tabla} WHERE user_id = ?`),
+    read: db.prepare(`SELECT rev, writer, save FROM ${tabla} WHERE user_id = ?`),
     head: db.prepare(`SELECT rev, writer, seq, version FROM ${tabla} WHERE user_id = ?`),
     write: db.prepare(`INSERT INTO ${tabla} (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (user_id) DO UPDATE SET rev = excluded.rev, writer = excluded.writer, seq = excluded.seq, version = excluded.version, save = excluded.save, updated_at = excluded.updated_at`),
@@ -38,8 +40,17 @@ export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, l
   }
 
   return {
-    /** @returns {{ rev: number, save: string | null }} `save`: el JSON, tal como está escrito */
-    read: (userId) => sql.read.get(userId) ?? { rev: 0, save: null },
+    /** @returns {{ rev: number, save: string | null, cero: boolean }} `save`: el JSON, tal como está escrito · `cero`: la ha puesto a cero su profe y aún no ha jugado */
+    read(userId) { const { rev, writer, save } = sql.read.get(userId) ?? { rev: 0, save: null }; return { rev, save, cero: writer === PROFE }; },
+
+    /** El profe la cambia por otra, que ya va por delante de la que haya abierta en cualquier sitio. Dentro de una transacción. @returns {boolean} false si no había ninguna */
+    cambia(userId, hace) {
+      const last = sql.head.get(userId);
+      if (!last) return false;
+      const save = hace();
+      sql.write.run(userId, last.rev + 1, PROFE, 0, version(save), JSON.stringify(save), ctx.now());
+      return true;
+    },
 
     /**
      * Guarda, si lo que llega sigue a lo que hay: o lo manda quien escribió lo último, o parte de esa misma `rev`. Si no, en otro ordenador se ha jugado
@@ -50,7 +61,7 @@ export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, l
       return ctx.tx(() => {
         const last = sql.head.get(userId);
         if (last?.writer === writer && seq <= last.seq) return { rev: last.rev, ...sigue(userId) };                 // ya estaba, o es uno viejo que ha tardado más
-        if (last && ((last.writer !== writer && last.rev !== rev) || suya < last.version)) throw errors.conflict('Has jugado en otro ordenador. Cargamos tu partida más nueva.', { reason: 'newer', rev: last.rev });
+        if (last && ((last.writer !== writer && last.rev !== rev) || suya < last.version)) throw errors.conflict('Has jugado en otro ordenador. Cargamos tu partida más nueva.', { reason: last.writer === PROFE ? 'cero' : 'newer', rev: last.rev });
         const next = (last?.rev ?? 0) + 1, { save, mas } = une(userId, dato);
         sql.write.run(userId, next, writer, seq, suya, JSON.stringify(save), ctx.now());
         return { rev: next, ...mas };
@@ -71,8 +82,8 @@ export function rutasDePartida(ctx, router, { nombre, partida, maxZip, mas = () 
 
   router.get('/save', (req, res) => {
     ctx.limiter.consume(`${nombre}-read`, req.user.id, READ_LIMIT);
-    const { rev, save } = partida.read(req.user.id), alLado = Object.entries(mas(req.user.id)).map(([k, json]) => `,"${k}":${json}`).join('');
-    res.type('json').send(`{"rev":${rev},"save":${save ?? 'null'}${alLado}}`);      // ya es JSON: no se abre para volverlo a escribir
+    const { rev, save, cero } = partida.read(req.user.id), alLado = Object.entries(mas(req.user.id)).map(([k, json]) => `,"${k}":${json}`).join('');
+    res.type('json').send(`{"rev":${rev},"save":${save ?? 'null'}${cero ? ',"cero":true' : ''}${alLado}}`);      // ya es JSON: no se abre para volverlo a escribir
   });
 
   router.put('/save', asyncHandler(async (req, res) => {

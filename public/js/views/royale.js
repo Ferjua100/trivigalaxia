@@ -9,6 +9,7 @@ import { Button, EmptyState, Spinner, confirmDialog, toast } from '/js/ui/index.
 import { blockedText, gameAvailable, noticesReady } from '/js/core/games.js';
 import { abrir, ponClase } from '/js/core/royale-partida.js';
 import { resultadoPuesto } from '/js/online/global.js';
+import { roomClient } from '/js/online/room-client.js';
 import { onControl } from '/js/core/control.js';
 import { PREF_DEFAULTS } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
@@ -37,7 +38,7 @@ export default async function royale(ctx) {
   if (!gameAvailable(ROYALE)) { toast(blockedText(ROYALE), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
 
   const el = h('section.view--full.royale'), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
-  let partida = null, mando = null, marco = null, escena = null, turno = 0, reloj = 0;
+  let partida = null, mando = null, marco = null, escena = null, turno = 0, reloj = 0, dicho = false;
   /** Quien llega desde la tienda de la web (?abrir=tienda) vuelve a ella. */
   const deLaTienda = ctx.query?.abrir === 'tienda', aLaTienda = () => ctx.navigate(`/tienda?juego=${ROYALE}`, { replace: true });
   const tienda = h('button.royale__mapa.royale__tienda', { type: 'button', hidden: true, dataset: { act: 'tienda' }, onClick: aLaTienda }, icon('tienda'), h('span', 'Otras tiendas'));
@@ -48,7 +49,7 @@ export default async function royale(ctx) {
     mount(el, h('div.royale__aviso', { role: 'alert' }, EmptyState({
       kind, size: 170, title, text,
       action: h('div.royale__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
-        Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar })),
+        Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: () => empezar() })),
     })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
@@ -60,6 +61,8 @@ export default async function royale(ctx) {
   }
   /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
   function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa. Lo que hayas hecho en este ordenador sin conexión no cuenta.', 'Jugar aquí'); }
+  /** Su profe ha puesto la partida a cero. Se dice una vez, esté jugando o llegue después: si no, no sabría por qué sale otra vez el tutorial. */
+  function aCero() { dicho = true; turno++; soltar(); aviso('generico', '¡Empiezas de nuevo!', `Tu profe ha puesto a cero tu partida de ${ROYALE_NAME}. Tus monedas siguen siendo tuyas.`, '¡A jugar!'); }
   function soltar() {
     clearTimeout(reloj); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
     marco?.remove(); marco = null;
@@ -79,23 +82,26 @@ export default async function royale(ctx) {
     if (!(COMBATE.has(deDonde) && FINAL.has(nueva))) apagado();      // también al empezar otro combate: el que acaba, acaba
   }
 
-  async function empezar() {
+  /** `ensena`: un profe quiere ver el tutorial, y se le abre una partida nueva, sin guardar. */
+  async function empezar({ ensena = false } = {}) {
     const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
     soltar(); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
     try {
       const nueva = await abrir(yo.id, {
         alGuardar: (r) => { if (r.cuenta) ctx.session.patch({ coins: r.cuenta.estado.saldo }); if (sigue()) mando?.contestado(r); },
-        alPisar: () => { if (sigue()) pisada(); },
+        alPisar: (cero) => { if (sigue()) (cero ? aCero : pisada)(); },
         alFallar: (si) => { if (sigue()) toast(si ? 'No se está guardando: no hay conexión. Sigue jugando, que lo volvemos a intentar.' : 'Ya hay conexión: tu partida está guardada.', { type: si ? 'warn' : 'success', id: 'royale-guardar', duration: 6000 }); },
       });
       if (!sigue()) return nueva.cerrar();
       partida = nueva;
+      if (nueva.ademas.cero && !dicho) return aCero();
+      const profe = nueva.ademas.cuenta.estado.profe;      // lo dice el servidor: suya es la partida con todo abierto, que no se guarda
       marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
       marco.puente = {
-        contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe: yo.isTeacher === true, partida: nueva.texto ?? (nueva.ademas.nueva ? JSON.stringify(nueva.ademas.nueva) : null), clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
-        abrir: deLaTienda ? 'tienda' : null, cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
+        contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe, ensena, tutorial: () => { if (sigue()) empezar({ ensena: true }); }, partida: ensena ? null : nueva.texto ?? (nueva.ademas.nueva ? JSON.stringify(nueva.ademas.nueva) : null), clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
+        abrir: deLaTienda && !ensena ? 'tienda' : null, cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
         pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
-        guardar: (texto) => nueva.guardar(texto), enviar: () => nueva.enviar(),
+        guardar: (texto) => { if (!profe) nueva.guardar(texto); }, enviar: () => nueva.enviar(),
         ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },
         listo: (m) => { if (!sigue()) return; clearTimeout(reloj); mando = m; volver.remove(); tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },
@@ -126,6 +132,7 @@ export default async function royale(ctx) {
   ctx.on(window, 'beforeunload', (e) => { if (COMBATE.has(escena)) { e.preventDefault(); e.returnValue = ''; } });
   ctx.onCleanup(ctx.settings.subscribe((todos) => mando?.volumen(volumenes(todos))));
   onControl(ctx, () => { if (!COMBATE.has(escena) && !FINAL.has(escena)) apagado(); });
+  ctx.onCleanup(roomClient.on('royale_cero', () => { if (partida) aCero(); }));
   ctx.onCleanup(() => { turno++; soltar(); });
   ctx.music.stop();
   starfield.hold(true); ctx.onCleanup(() => starfield.hold(false));      // el juego lo tapa entero

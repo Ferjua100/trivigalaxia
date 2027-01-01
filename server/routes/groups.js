@@ -137,5 +137,11 @@ export default function register(ctx) {
     res.json({ ok: true });
   });
 
+  // Su partida de Operation Royale, a cero (docs/ROYALE.md §4): { hecho: false } si aún no ha jugado
+  router.delete('/:id/members/:userId/royale', (req, res) => {
+    const group = groups().requireOwned(req.user.id, groupId(req)), { userId } = groups().requireMember(group.id, memberId(req));
+    res.json({ hecho: ctx.services.royale.deCero(userId) });
+  });
+
   return { path: '/groups', router };
 }

@@ -1,3 +1,4 @@
+import { alAcercarse } from '../../casa/adelanta.js';   // [web] cada dibujo se pide al acercarse a él
 // Mini-helper para construir DOM sin frameworks.
 // h('div.card.big#x', { onclick, style: {...}, dataset: {...} }, ...children)
 export function h(tag, props = {}, ...children) {
@@ -33,10 +34,10 @@ export function imgWithFallback(src, { emoji = '❓', color = '#5b6ee1', classNa
   const fb = h('div.img-fallback', {}, h('span', {}, emoji));
   wrap.appendChild(fb);
   if (src) {
-    const img = new Image(); img.alt = alt; img.decoding = 'async'; img.loading = 'lazy';
+    const img = new Image(); img.alt = alt; img.decoding = 'async';
     img.onload = () => { wrap.classList.add('loaded'); };
     img.onerror = () => { img.remove(); };
-    img.src = src; wrap.appendChild(img);
+    alAcercarse(wrap, () => { img.src = src; wrap.appendChild(img); });
   }
   return wrap;
 }

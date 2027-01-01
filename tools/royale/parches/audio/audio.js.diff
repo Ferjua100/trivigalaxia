@@ -1,15 +1,21 @@
-@@ -5,2 +5,3 @@
+@@ -5,2 +5,4 @@
  import { AMBIENCE_BEDS } from './ambienceBeds.js';
++import { musica } from '../../casa/adelanta.js';   // [web] la música, lo último
 +import { volumen } from '../../casa/puente.js';   // [web] el volumen de MultiGalaxia manda sobre el del juego
  
-@@ -287,4 +288,4 @@
+@@ -287,4 +289,4 @@
        master.connect(comp); comp.connect(ac.destination);
 -      sfxBus = ac.createGain(); sfxBus.gain.value = vol.sfx * SFX_MASTER; sfxBus.connect(master);
 -      musicBus = ac.createGain(); musicBus.gain.value = vol.music * MUSIC_MASTER; musicBus.connect(master);
 +      sfxBus = ac.createGain(); sfxBus.gain.value = vol.sfx * SFX_MASTER * volumen.efectos; sfxBus.connect(master);
 +      musicBus = ac.createGain(); musicBus.gain.value = vol.music * MUSIC_MASTER * volumen.musica; musicBus.connect(master);
        // Eco suave para la música (sensación de espacio).
-@@ -585,6 +586,9 @@
+@@ -486,3 +488,3 @@
+     if (!sampleBuffers[id]) {
+-      sampleBuffers[id] = fetch(SAMPLE_MUSIC[id].file)
++      sampleBuffers[id] = musica(SAMPLE_MUSIC[id].file)
+         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+@@ -585,6 +587,9 @@
        const now = ac.currentTime;
 -      sfxBus.gain.setTargetAtTime(vol.sfx * SFX_MASTER, now, 0.03);
 -      musicBus.gain.setTargetAtTime(vol.music * MUSIC_MASTER, now, 0.05);
@@ -21,12 +27,12 @@
 +  let parado = false;
 +  function pausar(si) { parado = si; if (ac) (si ? ac.suspend() : ac.resume()).catch(() => {}); }
    async function unlock() {
-@@ -593,3 +597,3 @@
+@@ -593,3 +598,3 @@
      if (!ac) return false;
 -    if (ac.state === 'suspended' && !document.hidden) { try { await ac.resume(); } catch { /* nada */ } }
 +    if (ac.state === 'suspended' && !document.hidden && !parado) { try { await ac.resume(); } catch { /* nada */ } }
      if (ac.state === 'running' && wantedTheme && (!track || track.theme !== wantedTheme)) playMusic(wantedTheme);
-@@ -619,3 +623,3 @@
+@@ -619,3 +624,3 @@
    return {
 -    play, playMusic, stopMusic, setMusicIntensity, setBattleMusic, setVolumes, unlock, playAmbience, stopAmbience,
 +    play, playMusic, stopMusic, setMusicIntensity, setBattleMusic, setVolumes, pausar, unlock, playAmbience, stopAmbience,

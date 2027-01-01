@@ -9,7 +9,7 @@ import { formatChestTime, formatCountdown } from '../../economy/chests.js';
 import { UPGRADE_CARD, GIFT_CARD, TUTORIAL_FINAL_GEMS } from '../../progression/tutorial.js';
 
 // La gema del texto del Profe Búho es el mismo icono que el contador de arriba (y no el emoji 💎, que es azul).
-const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false" onerror="this.parentNode.textContent=\'💎\'"></span>';
+const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false"></span>';
 
 const LESSON_MODALS = ['.chest-modal', '.card-detail-modal'];
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));

@@ -3,6 +3,7 @@
 import { createRng, hashString } from '../core/rng.js';
 import { THEMES_2_0, SFX_RECIPES_2_0, AMBIENCES_2_0 } from './audioData2_0.js';
 import { AMBIENCE_BEDS } from './ambienceBeds.js';
+import { musica } from '../../casa/adelanta.js';   // [web] la música, lo último
 import { volumen } from '../../casa/puente.js';   // [web] el volumen de MultiGalaxia manda sobre el del juego
 
 // ------------------------------------------------------------------ Teoría musical (puro)
@@ -485,7 +486,7 @@ export function createAudio(ctx) {
   const sampleBuffers = {}; const sampleFailed = new Set();
   function loadSample(id) {
     if (!sampleBuffers[id]) {
-      sampleBuffers[id] = fetch(SAMPLE_MUSIC[id].file)
+      sampleBuffers[id] = musica(SAMPLE_MUSIC[id].file)
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
         .then((buf) => new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }))
         .catch((e) => { sampleFailed.add(id); throw e; });

@@ -13,7 +13,7 @@ export function gemIco() {
 }
 
 /** Igual que gemIco() pero como HTML (para textos que se pintan con innerHTML, p. ej. modal.confirm). */
-export const GEM_HTML = `<span class="gem-ico"><img src="${GEM_SRC}" alt="gemas" draggable="false" onerror="this.parentNode.textContent='💎'"></span>`;
+export const GEM_HTML = `<span class="gem-ico"><img src="${GEM_SRC}" alt="gemas" draggable="false"></span>`;
 
 /** Cambia cada «💎» de un texto por el icono de gema → lista de nodos/strings para h(). */
 export function gemText(text) {

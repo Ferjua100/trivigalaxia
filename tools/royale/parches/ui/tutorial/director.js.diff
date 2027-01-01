@@ -2,6 +2,11 @@
  // Cada lección se deduce del estado (paso + pantalla + partida), así que el tutorial se puede retomar tras recargar.
 +import { puente } from '../../../casa/puente.js';
  import { clear } from '../dom.js';
+@@ -10,3 +11,3 @@
+ // La gema del texto del Profe Búho es el mismo icono que el contador de arriba (y no el emoji 💎, que es azul).
+-const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false" onerror="this.parentNode.textContent=\'💎\'"></span>';
++const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false"></span>';
+ 
 @@ -473,3 +474,3 @@
        } }, 'Saltar tutorial'),
 -      onAccount && ctx.account?.state === 'guest' ? h('button.tuto-skip.tuto-account', { onclick: () => { sfx(ctx, 'click'); m?.close('account'); } }, '☁️ Ya tengo cuenta') : null));

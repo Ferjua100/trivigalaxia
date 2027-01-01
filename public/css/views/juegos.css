@@ -43,7 +43,7 @@
 .mj-mundo__pie { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: var(--celda); margin-left: calc((var(--lado) - var(--celda)) / 2); }
 .mj-rotulo { position: relative; max-width: 100%; min-width: 6rem; padding: .2rem .8rem .3rem; border: 2.5px solid var(--borde); border-radius: 1rem; background: var(--fondo); box-shadow: 0 4px 0 var(--canto); }
 .mj-rotulo b { display: block; font: 600 1.02rem/1.1 var(--font-display); text-wrap: balance; }
-.mj-mapa:not(.es-grande) .mj-rotulo { min-width: 5rem; padding-inline: .6rem; }
+.mj-mapa:not(.es-grande) .mj-rotulo { min-width: 5rem; padding-inline: .3rem; } .mj-mapa:not(.es-grande) .mj-rotulo b { font-size: .96rem; }
 .es-grande .mj-rotulo b { font-size: 1.38rem; }
 .mj-rotulo__frase { display: none; font: 700 .94rem/1.2 var(--font-body); color: #F0F2FF; text-wrap: balance; }
 .es-grande .mj-rotulo__frase { display: block; }

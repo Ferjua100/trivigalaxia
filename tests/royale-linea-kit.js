@@ -31,7 +31,7 @@ globalThis.WebSocket = class extends WebSocket { constructor(url) { super(url, {
 export async function servidorEnLinea(t, { config = {}, ...resto } = {}) {
   const srv = await startTestServer({ ...resto, config: { ROYALE_LINEA: true, ...config } });
   srv.antesDeCerrar = [];
-  t?.after(async () => { for (const hace of srv.antesDeCerrar.reverse()) await Promise.race([hace(), espera(1000)]).catch(() => {}); await srv.close(); });
+  t?.after(async () => { for (const hace of srv.antesDeCerrar.reverse()) await Promise.race([hace(), espera(3000)]).catch(() => {}); await srv.close(); });
   return srv;
 }
 
@@ -42,8 +42,10 @@ export async function conecta(srv, cuenta, { clase, entra = true, escala = 1 } =
   cookies.set(url, cuenta.client.cookieHeader());
   const sdk = { ...SDK, getDatabase: (app) => Object.assign(SDK.getDatabase(app), { url, clase }) };
   const sesion = createOnlineSession({ content: contenido, config: { databaseURL: 'web' }, sdk, persistence: 'memory', v: 'prueba', timeScale: escala });
-  srv.antesDeCerrar?.push(() => sesion.close());
+  let base = null;
+  srv.antesDeCerrar?.push(async () => { await Promise.race([sesion.close(), espera(1000)]); base?.cierra(); });      // a quien se ha borrado no le contesta nadie
   await sesion.connect();
+  base = sesion.fb.db;
   const jugador = { sesion, cuenta, uid: sesion.fb.uid, fb: sesion.fb, base: sesion.fb.db, saludo: sesion.fb.db.saludo, url, 
     /** El ordenador se queda sin red un momento. */
     corta: () => sesion.fb.db.ws?.terminate(),

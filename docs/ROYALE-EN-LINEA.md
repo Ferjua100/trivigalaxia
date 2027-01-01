@@ -100,7 +100,7 @@ final = { sala, duo, meta, uids, w, r, t, h, raras }
 ## 9. Limpiar y borrar
 
 - Cada minuto: fuera de colas, retos y presencia quien lleva un minuto sin conexión; fuera las salas acabadas hace 10 minutos y las que llevan una hora sin batalla.
-- **Borrar una cuenta, salir de la clase o que te saquen**: se borra todo lo suyo de esa clase, abierta o cerrada. Si estaba en una batalla de dos, la pierde. Antes se llama a `borra` de cada parte.
+- **Borrar una cuenta, salir de la clase o que te saquen**: se borra todo lo suyo de esa clase, abierta o cerrada. Si estaba en una batalla de dos, la pierde. Su número solo queda en las salas recién acabadas, que no se guardan y se van en unos 10 minutos. Antes se llama a `borra` de cada parte.
 - **Borrar la clase**: se va todo con ella.
 - La descarga de datos de una cuenta lleva `royale_linea`: solo lo suyo, por clases.
 

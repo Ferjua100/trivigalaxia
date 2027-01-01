@@ -49,6 +49,8 @@ test('lo que no escribe nadie más que el servidor', LARGA, async (t) => {
   const srv = await servidorEnLinea(t), { group, students: [ana, leo], teacher } = await newClass(srv, { people: 2 }), jAna = await conecta(srv, ana), { codigo } = jAna.saludo, yo = jAna.uid;
   await pone(jAna, `presence/${codigo}/${yo}/status`, 'lobby');
   await niega(pone(jAna, `presence/${codigo}/${yo}/nick`, 'El Jefe'), 'un nombre que no es de nadie');
+  const deLeo = srv.services.royaleLinea.aulas.get(group.id).apodos().get(uidDe(leo.id));
+  await niega(pone(jAna, `presence/${codigo}/${yo}/nick`, deLeo), 'el nombre de otro');
   await niega(pone(jAna, 'serverCfg/chat', 'free'), 'el chat');
   await niega(pone(jAna, `mods/${yo}`, { k: '__CLAVE_DEL_PROFE__', at: 1 }), 'hacerse profe');
   await niega(pone(jAna, `classes/${codigo}/meta/owner`, yo), 'la clase');
@@ -163,8 +165,12 @@ test('un adulto le quita el permiso, o el profe apaga el juego: fuera; con una b
 test('su límite de mensajes es suyo: quien se pasa vuelve a entrar sin perder nada, y la página no lo nota', LARGA, async (t) => {
   const srv = await servidorEnLinea(t, { rateLimits: true }), { students: [ana] } = await newClass(srv, { people: 1 }), j = await conecta(srv, ana), pagina = await srv.connectWs({ client: ana.client });
   const ruta = `presence/${j.saludo.codigo}/${j.uid}/at`; let cortes = 0; j.fb.onConnected((si) => { if (!si) cortes++; });
-  for (let i = 0; i < 400; i++) { pone(j, ruta, { '.sv': 'timestamp' }).catch(() => {}); await Promise.resolve(); await Promise.resolve(); if (i % 20 === 0) await espera(1); }
+  for (let i = 0; i < 600; i++) { pone(j, ruta, { '.sv': 'timestamp' }).catch(() => {}); await Promise.resolve(); await Promise.resolve(); if (i % 20 === 0) await espera(0); }
   await hasta(() => j.base.pedidas.size === 0 && j.base.listo, 'que se confirme todo', 20_000);
+  assert.ok(cortes > 0, 'se ha pasado'); await pone(j, `presence/${j.saludo.codigo}/${j.uid}/status`, 'lobby');
+  const loco = await srv.connectWs({ client: ana.client, query: { canal: 'royale' } }); loco.send({ t: 'ry_hola' }); await loco.waitFor('ry_hola');
+  for (let i = 0; i < 5; i++) loco.send({ t: 'ry', m: Array.from({ length: 400 }, (_, n) => ['g', i * 400 + n, 'serverCfg']) });
+  assert.equal((await loco.closed).code, 1008, 'tampoco con muchas órdenes en pocos mensajes');
   pagina.send({ t: 'ping', c: 1 }); assert.equal((await pagina.waitFor('pong')).c, 1);
 });
 

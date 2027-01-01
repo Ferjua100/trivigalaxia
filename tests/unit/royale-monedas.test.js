@@ -15,7 +15,8 @@ const recorre = (x, hace, camino = []) => { if (x && typeof x === 'object') for 
 const AHORA = Date.UTC(2027, 0, 11, 9);
 
 test('el contenido que viaja es el original con sus precios y premios en monedas, sin una sola gema', () => {
-  const sale = aMonedas(archivos); assert.doesNotMatch(JSON.stringify(viaja), /Multiplication Royale/); for (const f of Object.keys(sale)) if (viaja[f]) assert.deepEqual(viaja[f], sale[f], f);
+  const sale = aMonedas(archivos); Object.assign(sale['online_config.json'].lockstep, { inputDelayTicks: 12, adaptive: 0 });      // docs/ROYALE-EN-LINEA.md §8
+  assert.doesNotMatch(JSON.stringify(viaja), /Multiplication Royale/); for (const f of Object.keys(sale)) if (viaja[f]) assert.deepEqual(viaja[f], sale[f], f);
   recorre(viaja, (k, v, camino) => { assert.doesNotMatch(k, /^(gems|retryGems|gemsIfNoChest|gemsMult)$/, camino.join('.')); if (/^(gold|upgradeGold)$/.test(k) && camino.at(-1) !== 'chestPool') for (const n of [v].flat()) assert.ok(Number.isInteger(n) && n >= 0, `${camino.join('.')}: ${n}`); });
   const t = viaja['rewards.json'].tables; assert.deepEqual([t.battle_win.gold, t.battle_draw.gold, t.battle_lose.gold], [6, 4, 2]);
   const precio = (id) => viaja['shop.json'].fixedOffers.find((o) => o.id === id)?.price.gold; assert.deepEqual([precio('chest_gold_gems'), precio('chest_magic_gems'), precio('gems_gold_s')], [90, 180, undefined]);

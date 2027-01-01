@@ -68,15 +68,15 @@ test('va en la descarga de la cuenta, sin lo de dentro, y se borra con ella', as
   srv.services.accountData.deleteUser(user.id); assert.equal(srv.db.prepare('SELECT (SELECT COUNT(*) FROM royale_saves) + (SELECT COUNT(*) FROM royale_cuentas)').pluck().get(), 0);
 });
 
-test('migraciones 695 y 696: solo tablas nuevas, repetirla no las vacía, y a la versión anterior no le estorban', async () => {
+test('migraciones 695 a 697: solo tablas nuevas, repetirla no las vacía, y a la versión anterior no le estorban', async () => {
   const silent = { info() {}, warn() {}, error() {} }, db = new Database(':memory:'); db.pragma('foreign_keys = ON');
-  const all = await loadMigrations(), before = all.filter(({ name }) => !['695_royale', '696_royale_monedas'].includes(name)), tablas = () => db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
+  const all = await loadMigrations(), before = all.filter(({ name }) => !['695_royale', '696_royale_monedas', '697_royale_linea'].includes(name)), tablas = () => db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
   await runMigrations(db, { migrations: before, log: silent }); const old = tablas();
-  assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), ['695_royale', '696_royale_monedas']);
+  assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), ['695_royale', '696_royale_monedas', '697_royale_linea']);
   assert.deepEqual(tablas().filter(({ name }) => !name.startsWith('royale_')), old);
   const id = Number(db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade, equipped_avatar, equipped_frame, equipped_theme, equipped_title, created_at, updated_at, last_seen_at)
     VALUES ('Ana', 'ana', 'x', 'x', 3, 'lumi', 'basico', 'galaxia', 'novato', 1, 1, 1)`).run().lastInsertRowid);
   db.prepare("INSERT INTO royale_saves VALUES (?, 1, 'x', 1, 19, '{}', 1)").run(id);
-  for (const x of ['695_royale', '696_royale_monedas']) db.exec(all.find(({ name }) => name === x).sql); assert.deepEqual(await runMigrations(db, { migrations: before, log: silent }), []);
+  for (const x of ['695_royale', '696_royale_monedas', '697_royale_linea']) db.exec(all.find(({ name }) => name === x).sql); assert.deepEqual(await runMigrations(db, { migrations: before, log: silent }), []);
   assert.equal(db.prepare('SELECT COUNT(*) FROM royale_saves').pluck().get(), 1);
 });

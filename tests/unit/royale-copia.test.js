@@ -58,7 +58,7 @@ test('no viene nada que no deba estar en un sitio público', () => {
 });
 
 test('nada se pide fuera, ni hay código dentro del texto de una página (la CSP no lo deja)', () => {
-  for (const f of [...lista('royale/src'), ...lista('royale/casa')].filter((x) => x.endsWith('.js') && x !== 'royale/src/net/transport.js')) {      // ese es el del juego en línea, que aún no se abre
+  for (const f of [...lista('royale/src'), ...lista('royale/casa')].filter((x) => x.endsWith('.js') && !['royale/src/net/transport.js', 'royale/casa/juego/firebase.js'].includes(x))) {      // la conexión del juego en línea: a este mismo servidor, si está abierto
     const t = sinNotas(leer(f).toString());
     assert.doesNotMatch(t, /sessionStorage|XMLHttpRequest|new WebSocket|sendBeacon|fetch\(['"`]https?:|window\.localStorage/, f);
     assert.doesNotMatch(t, /<[^>]*\son(error|load|click|input|change)\s*=/, `${f}: código en el texto`);

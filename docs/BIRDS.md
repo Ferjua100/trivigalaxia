@@ -134,7 +134,7 @@ Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la
 
 | Qué pasa | Qué se hace |
 |---|---|
-| Una petición no recibe nada en 10 s (20 la segunda vez, 30 después) | Se corta y se repite a 1, 2, 4, 8 y 15 s. El plazo vuelve a empezar con cada trozo: lo lento que avanza no se corta. Si mientras llegan otras, aguanta hasta 45 s: por HTTP/2 hay servidores que mandan los archivos en fila |
+| Una petición no recibe nada en 10 s (20 la segunda vez, 30 después) | Se corta y se repite a 1, 2, 4, 8 y 15 s. El plazo vuelve a empezar con cada trozo: lo lento que avanza no se corta. Si mientras llegan otras, espera su turno hasta que han traído 1 MB: por HTTP/2 van todas por la misma conexión |
 | Error, corte a la mitad o dibujo incompleto | Se repite igual, con `cache: 'reload'`: lo bueno sustituye en el navegador a lo que hubiera roto |
 | El servidor contesta (`/healthz`) y ese archivo no llega | Tras tres veces y medio minuto, dibujo de respaldo. Se vuelve a pedir la próxima vez que se abra el juego |
 | El servidor no contesta, o da 5xx: se está reiniciando | Se sigue intentando 2 minutos y medio, y en cuanto vuelve se pide todo lo que esperaba; después, respaldo. Si desde que se abrió no ha llegado ningún dibujo, no se deja de intentar |

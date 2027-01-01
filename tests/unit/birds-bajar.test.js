@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bajador } from '../../shared/birds/bajar.js';
 
-const tiempos = { corte: [60, 80, 100], enFila: 250, espera: [10, 20, 30], veces: 3, suelto: 150, caido: 600, pulso: 50 }, holgados = { ...tiempos, corte: [200, 220, 240], enFila: 1000 }, duerme = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const tiempos = { corte: [60, 80, 100], turno: 120, espera: [10, 20, 30], veces: 3, suelto: 150, caido: 600, pulso: 50 }, holgados = { ...tiempos, corte: [200, 220, 240], turno: 500 }, duerme = (ms) => new Promise((r) => { setTimeout(r, ms); });
 /** Una red de mentira: `hace(url, vez)` → 'cuelga' | un número (lo que contesta) | { trozos, cada } | undefined, bien. */
 function red(t, hace) {
   const pedidas = [], de = globalThis.fetch; t.after(() => { globalThis.fetch = de; }); let activas = 0, tope = 0;

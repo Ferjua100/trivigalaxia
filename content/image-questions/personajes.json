@@ -231,17 +231,17 @@
       "id": "personajes-1-114",
       "d": 1,
       "t": "multiple",
-      "q": "Frank Epperson tenía 11 años. Dejó fuera un refresco con un palito y heló. ¿Qué le salió?",
+      "q": "Frank Epperson contaba que inventó el polo sin querer. ¿Qué edad tenía?",
       "img": "invento:polo",
-      "alt": "Un vaso con hielo de color y un palito dentro",
+      "alt": "Un polo de color rosa con su palito",
       "o": [
-        "Una sopa",
-        "Un polo",
-        "Un batido",
-        "Una tarta"
+        "30 años",
+        "11 años",
+        "50 años",
+        "80 años"
       ],
       "a": 1,
-      "x": "Eso contaba él. De mayor se acordó de aquella noche y empezó a vender polos."
+      "x": "Dejó fuera, en una noche helada, un refresco con un palito. De mayor empezó a vender polos."
     },
     {
       "id": "personajes-1-115",
@@ -377,7 +377,7 @@
       "t": "truefalse",
       "q": "Joseph Merlin llegó a una fiesta tocando el violín sobre unos patines. Todo salió muy bien.",
       "img": "invento:patines",
-      "alt": "Un señor antiguo con violín y patines delante de un espejo roto",
+      "alt": "Una bota antigua con ruedas y un violín",
       "a": false,
       "x": "No sabía frenar ni girar. Se estrelló contra un espejo enorme y rompió el violín."
     },
@@ -401,7 +401,7 @@
       "id": "personajes-1-124",
       "d": 1,
       "t": "multiple",
-      "q": "El tenista Rafa Nadal hace siempre lo mismo con una copa como esta. ¿Qué es?",
+      "q": "El tenista Rafa Nadal hacía siempre lo mismo al ganar una copa como esta. ¿Qué era?",
       "img": "recuerdo:trofeo",
       "alt": "Una copa grande de plata con dos asas",
       "o": [
@@ -411,7 +411,7 @@
         "Morderla"
       ],
       "a": 3,
-      "x": "Muerde el trofeo para las fotos. Esa imagen suya ha salido en periódicos de medio mundo."
+      "x": "Mordía el trofeo para las fotos. Esa imagen suya ha salido en periódicos de medio mundo."
     },
     {
       "id": "personajes-1-125",
@@ -419,7 +419,7 @@
       "t": "multiple",
       "q": "Se cuenta que a Percy Spencer se le derritió esto y así inventó el microondas. ¿Cómo eran los primeros?",
       "img": "recuerdo:chocolatina",
-      "alt": "Una chocolatina derretida en el bolsillo de una bata",
+      "alt": "Una chocolatina que se derrite en un bolsillo blanco",
       "o": [
         "Altos como una persona",
         "Pequeños como un reloj",
@@ -449,7 +449,7 @@
       "id": "personajes-1-127",
       "d": 1,
       "t": "multiple",
-      "q": "Emily Roebling fue la primera en cruzar en coche el puente de Brooklyn. ¿Qué animal llevaba?",
+      "q": "Emily Roebling fue la primera en cruzar en carruaje el puente de Brooklyn. ¿Qué ave llevaba?",
       "img": "recuerdo:gallo-en-coche",
       "alt": "Un coche de caballos abierto, con un ave blanca dentro, sobre un puente",
       "o": [
@@ -553,14 +553,14 @@
       "id": "personajes-2-103",
       "d": 2,
       "t": "multiple",
-      "q": "En un duelo, al astrónomo Tycho Brahe le cortaron un trozo de algo. ¿Para qué usaba esta pieza?",
+      "q": "En un duelo, al astrónomo Tycho Brahe le cortaron un trozo de la cara. ¿Qué tapaba con esta pieza?",
       "img": "invento:nariz-de-laton",
       "alt": "Una pieza de metal dorado en una cajita, con un bote de pegamento",
       "o": [
-        "De oreja",
-        "De diente",
-        "De uña",
-        "De nariz"
+        "Una oreja",
+        "Un diente",
+        "La barbilla",
+        "La nariz"
       ],
       "a": 3,
       "x": "Era joven y discutió con un primo suyo. Desde entonces llevó una nariz de metal, pegada con cola."
@@ -627,7 +627,7 @@
       "t": "multiple",
       "q": "Margaret Knight inventó la máquina de hacer bolsas como esta. Un hombre le copió la idea. ¿Qué hizo ella?",
       "img": "invento:bolsa-de-papel",
-      "alt": "Una bolsa de papel que se sostiene de pie, con pan y manzanas",
+      "alt": "Una bolsa de papel que se sostiene de pie, con verdura, fruta y pan",
       "o": [
         "Fue a juicio y ganó",
         "Le pidió trabajo a ese hombre",
@@ -895,7 +895,7 @@
       "t": "multiple",
       "q": "El gimnasta barcelonés Joaquín Blume fue campeón de Europa en 1957. ¿Qué aparato es este?",
       "img": "invento:anillas",
-      "alt": "Un gimnasta colgado con los brazos en cruz",
+      "alt": "Dos aros que cuelgan del techo de una sala",
       "o": [
         "El potro",
         "La barra fija",
@@ -983,11 +983,11 @@
       "id": "personajes-2-128",
       "d": 2,
       "t": "truefalse",
-      "q": "Estas botas se llaman «wellingtons» en inglés porque las inventó un pato.",
+      "q": "Estas botas se llaman «wellingtons» en inglés por un duque que llevaba unas parecidas.",
       "img": "se-llama-asi:botas-de-agua",
       "alt": "Dos botas altas y verdes en un charco",
-      "a": false,
-      "x": "Se llaman así por el duque de Wellington, un militar. Las suyas eran de cuero; las de goma llegaron después."
+      "a": true,
+      "x": "Es el duque de Wellington, un militar. Las suyas eran de cuero; las de goma llegaron después."
     },
     {
       "id": "personajes-2-129",
@@ -1105,17 +1105,17 @@
       "id": "personajes-3-105",
       "d": 3,
       "t": "multiple",
-      "q": "Darwin recorrió todo esto en el «Beagle». En unas islas cerca de Ecuador vio pájaros y tortugas. ¿Cuáles?",
+      "q": "Charles Darwin dio esta vuelta al mundo en el barco «Beagle». ¿Cuánto duró el viaje?",
       "img": "ruta:cinco-anos-en-barco",
       "alt": "Un mapa con una vuelta al mundo en barco que sale de Inglaterra",
       "o": [
-        "Las Galápagos",
-        "Las Canarias",
-        "Las Baleares",
-        "Las Maldivas"
+        "Casi cinco años",
+        "Tres semanas",
+        "Cinco meses",
+        "Treinta años"
       ],
       "a": 0,
-      "x": "El viaje duró casi cinco años. Vio que cada isla tenía animales un poco distintos."
+      "x": "En las islas Galápagos vio que cada isla tenía animales un poco distintos. Eso le dio mucho que pensar."
     },
     {
       "id": "personajes-3-106",
@@ -1171,7 +1171,7 @@
       "t": "multiple",
       "q": "Benjamin Franklin dejaba que cualquiera copiara sus inventos, como este de cristal. ¿Por qué?",
       "img": "invento:copas-que-cantan",
-      "alt": "Copas con agua y una mano que pasa un dedo por el borde",
+      "alt": "Una fila de cuencos de cristal, de mayor a menor, metidos en una barra sobre una mesa",
       "o": [
         "No le funcionaba ninguno",
         "Se lo prohibió el rey",
@@ -1357,7 +1357,7 @@
       "t": "multiple",
       "q": "Martha Coston creó estas bengalas de colores hacia 1859. ¿Quién las usaba de noche?",
       "img": "invento:bengalas",
-      "alt": "Dos barcos de noche y luces de colores en el cielo",
+      "alt": "Un barco de noche y luces de colores en el cielo",
       "o": [
         "Los circos, para anunciarse",
         "Los niños, en Navidad",
@@ -1371,7 +1371,7 @@
       "id": "personajes-3-122",
       "d": 3,
       "t": "multiple",
-      "q": "Una planta trepadora se llama así por el jefe del barco en que viajaba Jeanne Baret. ¿Quién era?",
+      "q": "La buganvilla se llama así por el jefe del barco en que viajaba Jeanne Baret. ¿Quién era?",
       "img": "se-llama-asi:buganvilla",
       "alt": "Una planta con muchas flores moradas alrededor de una puerta",
       "o": [
@@ -1381,7 +1381,7 @@
         "James Cook"
       ],
       "a": 0,
-      "x": "Es la buganvilla. Jeanne, experta en plantas, iba vestida de hombre y dio la vuelta al mundo."
+      "x": "Se apellidaba así: Bougainville. Jeanne, experta en plantas, iba vestida de hombre y dio la vuelta al mundo."
     },
     {
       "id": "personajes-3-123",
@@ -1765,7 +1765,7 @@
       "t": "multiple",
       "q": "John Venn es famoso por estos dibujos para ordenar ideas. ¿Qué máquina construyó con su hijo?",
       "img": "se-llama-asi:circulos",
-      "alt": "Dos círculos que se cruzan: un avión, una mariposa y un oso",
+      "alt": "Dos círculos que se cruzan: un avión, una mariposa y un gato",
       "o": [
         "Una que hacía churros",
         "Una que pintaba círculos",
@@ -1829,7 +1829,7 @@
       "t": "multiple",
       "q": "En 1941, Beatrice Shilling arregló muchos aviones con una arandela. ¿Qué les pasaba al bajar en picado?",
       "img": "gran-idea:arandela-milagrosa",
-      "alt": "Un avión antiguo del revés y una pieza redonda de metal con un agujerito",
+      "alt": "Un avión antiguo y una pieza redonda de metal con un agujerito",
       "o": [
         "Se les paraba el motor",
         "Se les caían las ruedas",
@@ -1939,13 +1939,13 @@
       "id": "personajes-4-127",
       "d": 4,
       "t": "multiple",
-      "q": "En una fiesta, Marco Antonio le puso a Julio César una corona de laurel con una cinta de rey. ¿Qué hizo?",
+      "q": "En una fiesta, Marco Antonio le ofreció a Julio César una corona de laurel con una cinta de rey. ¿Qué hizo César?",
       "img": "recuerdo:laurel",
       "alt": "Una cabeza de piedra con una corona de hojas verdes",
       "o": [
         "Ponérsela para siempre",
         "Regalársela a un niño",
-        "Quitársela y tirarla lejos",
+        "Decir que no la quería",
         "Esconderla en su casa"
       ],
       "a": 2,

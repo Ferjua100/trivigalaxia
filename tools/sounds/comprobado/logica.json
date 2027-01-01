@@ -108,5 +108,20 @@
   "f": "c5c5086539f72c7ec226.mp3",
   "estado": "bien",
   "nota": "4 golpes, a su tiempo"
+ },
+ "voz-es:hec-chistera": {
+  "f": "b4f339737f70996d74e5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El ramo de flores salió el último y la paloma salió antes que el conejo.»"
+ },
+ "voz-es:hec-cubiletes": {
+  "f": "55bac3b7b6e98b3fe1b7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hay tres vasos en fila, la bola está en el de la izquierda. Cambio ese vaso por el del medio. Y ya noto con nada más.»"
+ },
+ "ritmo:hec-tambor-campanilla-tambor": {
+  "f": "21ce82d8e7fd70555b2c.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
  }
 }

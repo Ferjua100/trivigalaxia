@@ -102,26 +102,26 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 <!-- recuento: lo escribe tools/count-questions.mjs --write -->
 | Planeta | Preguntas | Texto | Con dibujo | Unir, ordenar y escribir | Tocar el mapa | Reloj y monedas | Con sonido | Fácil | Media | Difícil | Experto |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Planeta Númerix (`mates`) | 1.132 | 719 | 213 | 175 |  |  | 25 | 275 | 347 | 300 | 210 |
+| Planeta Númerix (`mates`) | 1.140 | 720 | 218 | 176 |  |  | 26 | 275 | 349 | 303 | 213 |
 | Planeta Letralia (`lengua`) | 1.189 | 751 | 200 | 174 |  |  | 64 | 320 | 359 | 298 | 212 |
-| Planeta Vivaria (`naturaleza`) | 1.000 | 640 | 201 | 144 |  |  | 15 | 259 | 290 | 243 | 208 |
+| Planeta Vivaria (`naturaleza`) | 1.002 | 641 | 201 | 145 |  |  | 15 | 260 | 290 | 244 | 208 |
 | Planeta Curiosix (`cultura`) | 1.016 | 649 | 203 | 146 |  |  | 18 | 266 | 297 | 244 | 209 |
-| Planeta Fauna (`animales`) | 1.071 | 677 | 220 | 149 |  |  | 25 | 281 | 306 | 262 | 222 |
+| Planeta Fauna (`animales`) | 1.073 | 679 | 220 | 149 |  |  | 25 | 281 | 307 | 262 | 223 |
 | Planeta Cosmos (`espacio`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
-| Planeta Vital (`cuerpo`) | 1.007 | 642 | 200 | 144 |  |  | 21 | 264 | 291 | 244 | 208 |
+| Planeta Vital (`cuerpo`) | 1.025 | 653 | 207 | 144 |  |  | 21 | 267 | 296 | 250 | 212 |
 | Planeta Iberia (`geo-espana`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planet English (`ingles`) | 1.084 | 640 | 200 | 144 |  |  | 100 | 294 | 319 | 258 | 213 |
 | Planeta Olimpia (`deportes`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Atlas (`geo-mundo`) | 1.008 | 500 | 160 | 124 | 200 |  | 24 | 262 | 288 | 245 | 213 |
-| Planeta Armonía (`arte-musica`) | 1.064 | 640 | 200 | 144 |  |  | 80 | 282 | 311 | 255 | 216 |
-| Planeta Poligonia (`geometria`) | 986 | 640 | 201 | 145 |  |  |  | 254 | 285 | 241 | 206 |
+| Planeta Armonía (`arte-musica`) | 1.068 | 641 | 202 | 144 |  |  | 81 | 283 | 311 | 256 | 218 |
+| Planeta Poligonia (`geometria`) | 992 | 640 | 207 | 145 |  |  |  | 255 | 286 | 242 | 209 |
 | Planeta Cronos (`historia`) | 995 | 651 | 200 | 144 |  |  |  | 254 | 289 | 242 | 210 |
 | Planeta Verde (`ecologia`) | 1.000 | 641 | 200 | 144 |  |  | 15 | 259 | 290 | 244 | 207 |
 | Planeta Ingenio (`tecnologia`) | 1.014 | 644 | 200 | 146 |  |  | 24 | 263 | 293 | 249 | 209 |
 | Planeta Rex (`dinosaurios`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Mito (`mitologia`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Abisal (`oceanos`) | 1.003 | 642 | 205 | 144 |  |  | 12 | 258 | 292 | 245 | 208 |
-| Planeta Enigma (`logica`) | 1.008 | 641 | 200 | 145 |  |  | 22 | 262 | 292 | 246 | 208 |
+| Planeta Enigma (`logica`) | 1.019 | 641 | 208 | 145 |  |  | 25 | 263 | 295 | 249 | 212 |
 | Planeta Sabor (`alimentacion`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Récord (`records`) | 984 | 640 | 200 | 144 |  |  |  | 254 | 285 | 240 | 205 |
 | Planeta Banderas (`banderas`) | 884 |  | 715 | 169 |  |  |  | 214 | 255 | 220 | 195 |
@@ -132,9 +132,9 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 | Planeta Maravilla (`monumentos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Súper (`superheroes`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
 | Planeta Hechizo (`magia`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| Planeta Palomitas (`cine`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
+| Planeta Palomitas (`cine`) | 618 | 401 | 121 | 80 |  |  | 16 | 155 | 154 | 154 | 155 |
 | Planeta Píxel (`videojuegos`) | 616 | 400 | 120 | 80 |  |  | 16 | 154 | 154 | 154 | 154 |
-| **32 planetas** | **30.335** | 17.737 | 6.760 | 4.279 | 600 | 370 | 589 | 7.766 | 8.625 | 7.468 | 6.476 |
+| **32 planetas** | **30.388** | 17.754 | 6.789 | 4.281 | 600 | 370 | 594 | 7.774 | 8.637 | 7.483 | 6.494 |
 <!-- /recuento -->
 
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no se quita, ni cambia de dificultad o de tipo** (las partidas guardadas, el repaso y

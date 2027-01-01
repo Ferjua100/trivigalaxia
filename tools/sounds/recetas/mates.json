@@ -23,5 +23,6 @@
  "ritmo:mates-fraccion-triangulo": {"tipo": "ritmo", "con": {"x": "tambor", "o": "triangulo"}, "patron": "xxxoxxxo", "paso": 0.6},
  "voz-es:mates-un-millon": {"tipo": "voz", "voz": "dora", "texto": "Un millón doscientos mil."},
  "voz-es:mates-cadena": {"tipo": "voz", "voz": "alex", "texto": "Empieza por cinco. Multiplica por seis. Suma dos. Divide entre cuatro."},
- "voz-es:mates-descuento": {"tipo": "voz", "voz": "dora", "texto": "Unas zapatillas cuestan ochenta euros y tienen un descuento del veinticinco por ciento."}
+ "voz-es:mates-descuento": {"tipo": "voz", "voz": "dora", "texto": "Unas zapatillas cuestan ochenta euros y tienen un descuento del veinticinco por ciento."},
+ "voz-es:hec-piensa-un-numero": {"tipo": "voz", "dialogo": [["alex", "Piensa un número."], ["alex", "Súmale seis."], ["alex", "Quítale dos."], ["alex", "Y ahora quítale el número que habías pensado."]], "pausa": 0.9}
 }

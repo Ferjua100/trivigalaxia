@@ -103,10 +103,11 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   viñetas nuestras (`comic:`, `historieta:`), signos sueltos, bocadillos raros, líneas y herramientas del cómic (`signo-comic:vena-manga`) y objetos genéricos de sus historias, sin emblemas ni colores de nadie
   (`cosa-heroe:maza`). En los mismos archivos siguen los animales de verdad (`fauna:`) y los carteles y planos (`emergencia:`), que ahora usan Fauna y otros planetas. Nada en el pecho, ni letras, ni trajes rojos y azules, ni antifaces con orejas: no pueden
   recordar a ningún personaje. En una referencia, `,` separa personas, `/` filas y `_` es un hueco.
-- **Dibujos de Planeta Hechizo** (`families/magia-ilusiones.mjs` y `magia-trucos.mjs`; la cuenta, en `_magia.mjs`): ilusiones ópticas (`ilusion:muller-lyer:igual`, `:a`, `:b`…) que miden de verdad lo que dice su respuesta, vasos y bola
+- **Dibujos de Planeta Hechizo** (`families/magia-ilusiones.mjs`, `magia-trucos.mjs` y `magia-cosas.mjs`; la cuenta, en `_magia.mjs`): ilusiones ópticas (`ilusion:muller-lyer:igual`, `:a`, `:b`…) que miden de verdad lo que dice su respuesta, vasos y bola
   (`cubiletes:3:1:1-3,2-3`; con `x` y `:fin=2`, hacia atrás), naipes propios (`naipe:`, `naipes:`), cuerdas con y sin nudo (`cuerda:`), monedas, tarjetas de números, `mesa-magica:`, el triángulo de ABRACADABRA, juguetes ópticos
-  (`optico:`, `folio:`), sombras de manos (`manos:`) y objetos sueltos (`hechizo:`). Nada de gafas redondas con cicatriz, bufandas de colores, escudos ni sombreros con cara: no pueden recordar a ningún personaje.
-  `tests/unit/imagenes-magia.test.js` mide las ilusiones en el SVG y vuelve a resolver cada truco.
+  (`optico:`, `folio:`), sombras de manos (`manos:`), objetos sueltos (`hechizo:`) y cosas de historias y de números de magos
+  (`cosa-magia:baul-atado`). Casi todas las ilusiones, las cartas y las monedas las usan ahora Vital, Poligonia, Enigma y Númerix. Nada de gafas redondas con cicatriz, bufandas de colores, escudos ni sombreros con cara: no pueden recordar a ningún personaje.
+  `tests/unit/imagenes-magia.test.js` mide las ilusiones en el SVG y vuelve a resolver cada truco, esté en el planeta que esté.
 - **Dibujos de Planeta Palomitas** (`families/cine-*.mjs`, con las piezas comunes en `_cine.mjs`): gente nuestra (una niña de dos moños, un niño pelirrojo…) vista por la cámara (`plano-cine:`), tiras de película con hueco (`tira-cine:`),
   el rodaje con sus trucos y sus fallos (`rodaje:`), la sala (`sala-cine:`) y animales, decorados y objetos sueltos (`cosa-cine:`). Un animal es el de verdad, nunca el personaje: ni ropa, ni expresión, ni colores de una película.
   `tests/unit/imagenes-cine.test.js` los pinta todos y comprueba que ninguno sobre.

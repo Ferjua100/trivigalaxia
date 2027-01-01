@@ -22,7 +22,7 @@ test('todos los dibujos de Palomitas se pintan, sin letra suelta y por debajo de
 
 test('cada dibujo propio se usa en alguna pregunta, y todas las preguntas piden dibujos que existen', { skip }, () => {
   const images = read('image-questions');
-  assert.equal(images.length, 120);
+  assert.equal(images.length, 121);
   const used = new Set(pictures([...images, ...read('sound-questions')]));
   for (const ref of used) assert.ok(svg(ref), ref);
   for (const q of images) if (q.img) assert.ok(q.alt, q.id);

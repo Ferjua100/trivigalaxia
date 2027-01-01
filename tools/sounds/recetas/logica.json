@@ -20,5 +20,8 @@
  "ritmo:logica-reves": {"tipo": "ritmo", "con": "tambor", "patron": "xxx....x....xx", "paso": 0.35},
  "voz-es:logica-llave": {"tipo": "voz", "voz": "alex", "texto": "Hay cuatro cajones en fila: rojo, azul, verde y amarillo. La llave está entre el azul y el amarillo."},
  "ritmo:logica-fibonacci": {"tipo": "ritmo", "con": "caja-china", "patron": "x...x...xx...xxx...xxxxx", "paso": 0.33},
- "ritmo:logica-binario": {"tipo": "ritmo", "con": {"x": "tambor", "o": "triangulo"}, "patron": "oxoo", "paso": 0.8}
+ "ritmo:logica-binario": {"tipo": "ritmo", "con": {"x": "tambor", "o": "triangulo"}, "patron": "oxoo", "paso": 0.8},
+ "voz-es:hec-chistera": {"tipo": "voz", "voz": "dora", "texto": "El ramo de flores salió el último. Y la paloma salió antes que el conejo."},
+ "voz-es:hec-cubiletes": {"tipo": "voz", "dialogo": [["dora", "Hay tres vasos en fila. La bola está en el de la izquierda."], ["dora", "Cambio ese vaso por el del medio."], ["dora", "Y ya no toco nada más."]], "pausa": 0.5},
+ "ritmo:hec-tambor-campanilla-tambor": {"tipo": "ritmo", "con": {"b": "tambor", "t": "triangulo"}, "patron": "btb", "paso": 1.4}
 }

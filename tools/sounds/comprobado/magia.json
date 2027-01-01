@@ -4,20 +4,10 @@
   "estado": "bien",
   "nota": "se entiende «aprendí a leer sola y leo libros gordísimos y puedo mover cosas solo con mirarlas»"
  },
- "ritmo:hec-campanillas-4": {
-  "f": "98c0c088bf2e7930337c.mp3",
-  "estado": "bien",
-  "nota": "18 golpes, a su tiempo"
- },
  "voz-es:hec-hobbit": {
   "f": "f52135bad3d0a6750587.mp3",
   "estado": "bien",
   "nota": "se entiende «Soy bajito y tengo los pies peludos. Vivo en una casa bajo tierra y me encanta comer a todas horas.»"
- },
- "voz-es:hec-chistera": {
-  "f": "b4f339737f70996d74e5.mp3",
-  "estado": "bien",
-  "nota": "se entiende «El ramo de flores salió el último y la paloma salió antes que el conejo.»"
  },
  "voz-es:hec-snitch": {
   "f": "9de27d1e60c955ade939.mp3",
@@ -29,16 +19,6 @@
   "estado": "bien",
   "nota": "se entiende «Un tornado se llevó mi casa, ahora camino con un espantapájaro, un león y un hombre de hojalata.»"
  },
- "voz-es:hec-cubiletes": {
-  "f": "55bac3b7b6e98b3fe1b7.mp3",
-  "estado": "bien",
-  "nota": "se entiende «Hay tres vasos en fila, la bola está en el de la izquierda. Cambio ese vaso por el del medio. Y ya noto con nada más.»"
- },
- "musica:hec-shepard": {
-  "f": "9f47e88f2ea416541784.mp3",
-  "estado": "bien",
-  "nota": "acordes: las notas salen de la receta"
- },
  "voz-es:hec-tres-ninas": {
   "f": "67f40160936b49d303e2.mp3",
   "estado": "bien",
@@ -49,29 +29,49 @@
   "estado": "bien",
   "nota": "se entiende «Es el espejo de OECED, o de Oso, el de Elefante, ese de Sol, otra edilefante y de De Dado.»"
  },
- "voz-es:hec-piensa-un-numero": {
-  "f": "b0c5de3d069bdd0eb7ba.mp3",
-  "estado": "bien",
-  "nota": "se entiende «piensa un número suma le says quítale 2 y ahora quítale el número que habías pensado»"
- },
  "voz-es:hec-libro": {
   "f": "49620afc4b034802fe21.mp3",
   "estado": "bien",
   "nota": "se entiende «Soy un libro y salgo dentro de mí mismo, el niño que me lee acabo metido en mis páginas.»"
  },
- "voz-es:hec-quidditch": {
-  "f": "3ea7d95b9254a769b967.mp3",
+ "voz-es:hec-gigante": {
+  "f": "f43f19aadb183ec379c4.mp3",
   "estado": "bien",
-  "nota": "se entiende «Harry Potter atrapa las Nietzsche y su equipo ha metido seis goles. El otro equipo ha metido 19 goles.»"
+  "nota": "se entiende «Soy altísimo y tengo unas orejas enormes. Por la noche, soplos sueños bonitos a los niños.»"
  },
- "voz-es:hec-numero-secreto": {
-  "f": "2a532945b0edf21a30c0.mp3",
+ "voz-es:hec-pasta": {
+  "f": "c08626450334a60fb977.mp3",
   "estado": "bien",
-  "nota": "se entiende «Pienso un número, lo multiplico por 3, le quito 4 y mezcalen 20.»"
+  "nota": "se entiende «que lío la pasta lleno del pueblo, antes Antonio había cantado a la olla, al final la bruja sopló tres veces.»"
  },
- "ritmo:hec-tambor-campanilla-tambor": {
-  "f": "21ce82d8e7fd70555b2c.mp3",
+ "musica:hec-campanillas-magicas": {
+  "f": "fed1ef6f4700edb15129.mp3",
   "estado": "bien",
-  "nota": "3 golpes, a su tiempo"
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "voz-es:hec-sabrina": {
+  "f": "375a3a1a1851a0d24d36.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy Bruja y vivo con mis dos días, que también lo son, Mi gato negro habla y es muy grunyon.»"
+ },
+ "voz-es:hec-juego": {
+  "f": "97d3cdeefcb85c67b638.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un juego de mesa, si tiras mis dados salen leones y monos de verdad.»"
+ },
+ "voz-es:hec-cuervo": {
+  "f": "f1096295f944d3c4dd3d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un cuerpo, un granjero me atrapó y ella me salvó convirtiéndome en hombre, desde entonces la ayuda.»"
+ },
+ "voz-es:hec-arena": {
+  "f": "a5a0adf921f00d311f08.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Vivo enterrado, unos niños me encontraron cabando y ahora les doy un deseo al día que pesados.»"
+ },
+ "voz-es:hec-boton": {
+  "f": "7f45a9c3e2a4ec56e0d5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En mi casa nueva hay una puertesita y su llave tiene forma de botón. Detrás todos tienen botones en los ojos.»"
  }
 }

@@ -1152,6 +1152,14 @@ Los rombos de peligro que llevan los botes, dibujados por nosotros: `peligro:<si
 
 `peligro:inflamable` inflamable: arde con facilidad · `peligro:corrosivo` corrosivo: se come la piel y los metales · `peligro:toxico` tóxico: puede envenenar · `peligro:irritante` irritante: puede dar picor o irritar · `peligro:ambiente` peligroso para el medio ambiente
 
+## cosa-magia
+
+Objetos de historias de magia y de números de magos, genéricos y nuestros: `cosa-magia:gorro-borla` (un gorro rojo, alto y plano por arriba, con una borla negra), `cosa-magia:sonajero-roto` (un juguete de bebé con mango y una bola partida, con bolitas por el suelo), `cosa-magia:pozo` (un pozo de piedra con tejadito, cuerda y cubo), `cosa-magia:baul-atado` (un baúl grande cerrado con cuerdas y un candado), `cosa-magia:cuerda-de-pie` (una cuerda que sale de una cesta y se queda de pie sola), `cosa-magia:arca-con-chimenea` (un barco de madera con una casita, una chimenea y una rampa), `cosa-magia:armario-instrumentos` (un armario abierto con dos sillas, unas cuerdas, campanas, una guitarra y una pandereta), `cosa-magia:escoba-partida` (una escoba partida en dos trozos), `cosa-magia:casa-negra` (una casa toda negra, con dos ojos verdes en una ventana), `cosa-magia:laberinto-setos` (un laberinto de setos visto desde arriba, con un árbol en el centro), `cosa-magia:dos-sombreros` (un sombrero de copa y un sombrero de pico, uno al lado del otro).
+
+11 en la lista:
+
+`cosa-magia:gorro-borla` Un gorro rojo, alto y plano por arriba, con una borla negra · `cosa-magia:sonajero-roto` Un juguete de bebé con mango y una bola partida, con bolitas por el suelo · `cosa-magia:pozo` Un pozo de piedra con tejadito, cuerda y cubo · `cosa-magia:baul-atado` Un baúl grande cerrado con cuerdas y un candado · `cosa-magia:cuerda-de-pie` Una cuerda que sale de una cesta y se queda de pie sola · `cosa-magia:arca-con-chimenea` Un barco de madera con una casita, una chimenea y una rampa · `cosa-magia:armario-instrumentos` Un armario abierto con dos sillas, unas cuerdas, campanas, una guitarra y una pandereta · `cosa-magia:escoba-partida` Una escoba partida en dos trozos · `cosa-magia:casa-negra` Una casa toda negra, con dos ojos verdes en una ventana · `cosa-magia:laberinto-setos` Un laberinto de setos visto desde arriba, con un árbol en el centro · `cosa-magia:dos-sombreros` Un sombrero de copa y un sombrero de pico, uno al lado del otro
+
 ## ilusion
 
 Ilusiones ópticas. De comparar, con las medidas exactas en `_magia.mjs`: `:igual` = miden lo mismo; `:a` o `:b` = esa es mayor (un 18 % o más). También `ilusion:muller-lyer:regla:2-9+1-8` (dos rayas sobre una regla), `ilusion:stroop:rojo=azul,…` (cuatro palabras y su tinta), `ilusion:poggendorff:b` (con cuál sigue la raya) y `ilusion:cara-del-reves:b` (cuál tiene los ojos y la boca al revés).

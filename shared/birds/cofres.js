@@ -46,10 +46,10 @@ const MOTIVOS = {
 };
 /**
  * El cofre que da un motivo, o null si ese motivo no existe. Cada motivo, una sola vez en la vida de la cuenta, y no mueve el «uno de cada tres».
- * 'bienvenida' · 'mundo:3' · 'oro:c-tab-6' · 'legendario:two_shots' · 'guarida:kraken' · 'secreto:2-S3' · 'llaves:1' (el primero de 3 llaves) · 'sello:6' · 'torre:10' · 'oleada:10' · 'album:alb_birds_4'
+ * 'bienvenida' · 'multiverso' (completar los mundos 9 a 12) · 'mundo:3' · 'oro:c-tab-6' · 'legendario:two_shots' · 'guarida:kraken' · 'secreto:2-S3' · 'llaves:1' (el primero de 3 llaves) · 'sello:6' · 'torre:10' · 'oleada:10' · 'album:alb_birds_4'
  */
 export function cofrePorMotivo(motivo) {
-  if (motivo === 'bienvenida') return { clase: GRAN };
+  if (motivo === 'bienvenida' || motivo === 'multiverso') return { clase: GRAN };
   const [que, cual, ...resto] = String(motivo).split(':');
   return (!resto.length && cual && Object.hasOwn(MOTIVOS, que) && MOTIVOS[que](cual)) || null;
 }

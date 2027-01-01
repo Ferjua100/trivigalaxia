@@ -8,7 +8,7 @@
   "birds/casa/entrada.js": "f6b0804bc184bcba6f3b87705d763e6411a839379dca8349bf910abafaad0808",
   "birds/casa/pantalla.js": "d7bc18077bd91f685ff5647ecb0d72de21dc1d6fc725c274212eb60afb58fca9",
   "birds/casa/partes.js": "71e6bc2fb6342162e91096a542d889d2ac878618413f075958b9705ef1d557dd",
-  "birds/casa/puente.js": "5ccd124a57a21855f226040801661ff566dc667287e6dacaab8f175c627323ab",
+  "birds/casa/puente.js": "db8e375ea7fd96b92e3dbda7ffbf9d3f136244337ae1d6882c26865ee32aeb3e",
   "birds/casa/punteria.js": "1e7bc0e71ccedce283e6dac9fa3553d5ed5a9d0fa3e67e1c3c2f89ce806bb90e",
   "birds/casa/trazos.js": "c0236a15ffaaf611f673c49fca50aa3b6acf3bd8d62bea5a452b6d39df8d1f99",
   "birds/src/audio/birds2.js": "6431eaf5266634bb81c507daabcfbfadaa58fd29c65dde1c5dce71d724aaa7c1",
@@ -326,13 +326,13 @@
   "birds/src/ui/shop/art.js": "5745958085c89efd87d4508b2cf85611e5ce685440967106571955169f8b110a",
   "birds/style.css": "a17bd6a29a0a5b737f6bac8983d11d1739154f659940c24ddd2a0aff1c67e01d",
   "public/birds/phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
-  "shared/birds/contrato.js": "f50dbd9b166a092f5df505a4ab80dfa07059d5c175eb7b1486e2d85e6e1e39ca"
+  "shared/birds/contrato.js": "651d3a1db56acfd5cfb5e77d2ae6ee5ec4e0668fad8259384fd803fa20349889"
  },
  "salidas": {
   "birds.css": "af1598f92e8331c8f41efc38ad8358d1f4c69475ef7780d5851ea86735e476c8",
   "birds.css.br": "c7ad6c464b4fb3f2b73d4a9697b5390b6b80367357b3aab0cf5221d5088b9667",
-  "birds.js": "292cf3007e0cf756195d0c02b53d117c776989682783346ec71b92b2440be4a3",
-  "birds.js.br": "17a8a9c8d79ad701720bf5d8e30eb5a103aa70bb3d0597ea4b0196fb3e5214e5",
+  "birds.js": "af3ec7032b3300599d335e5f615a9716fbd984aa4784d779593fefb1e7c425db",
+  "birds.js.br": "51cd4bd1e70798f86143675dd5639627fafde4af772b54aab8b4b026339d8402",
   "phaser.js": "62081f6a1b51d040473f919ffedef9009953c20833518e146da5a8d1c9405ea8",
   "phaser.js.br": "79089933f81d67f7845eec698df422daf49691d39438b0e7457eb355ae82f43b",
   "v1/arte/acc4_angelwings.webp": "9305387f8c1eec76a05ae11af5f3d6c716ce622c66eea3c925d767b4a3e7ff67",

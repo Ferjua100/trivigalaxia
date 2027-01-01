@@ -51,6 +51,8 @@ const carta = sortearNuevo(cofre, { faltan: cartasQueFaltan(campos, cartas) }, r
 const trozos = repartirTrozos(mazo, cartas, carta || cofre === 'normal' ? 4 : 8, rnd);   // esto es solo suyo
 ```
 
+**Birds en el servidor:** `server/services/birds/` (docs/BIRDS.md §6).
+
 Los límites propios de cada juego se resuelven **antes** de llamar (por ejemplo, con `ganar: false`), no aquí.
 
 ## 3. Birds
@@ -85,5 +87,5 @@ Los límites propios de cada juego se resuelven **antes** de llamar (por ejemplo
 ## 4. Cambiar algo
 
 - **Cuánto se paga o cuesta:** `economia.js`. Trozos por cofre: `birds/cofres.js`. Uno de cada tres o de cada diez: `cofres-de-juego.js`, y cambia **también Torres**.
-- **Si cambia el juego:** `node tools/birds/sacar-datos.mjs`. Lee `birds/src`, o el original con `BIRDS_ORIGEN=/ruta`. Con `--comprobar` no escribe.
+- **Si cambia el juego:** `npm run birds:datos` (`tools/birds/sacar-datos.mjs`). Lee `birds/src`, o el original con `BIRDS_ORIGEN=/ruta`. Con `--comprobar` no escribe.
 - **Pruebas:** `tests/unit/{cofres-de-juego,birds-economia,birds-cofres}.test.js`. Las dos que miran el juego se saltan si `birds/src` no está.

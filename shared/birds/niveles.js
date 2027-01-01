@@ -294,8 +294,28 @@ export const GUARIDAS = fijo([
   { id: 'meteorEater', nombre: 'El Cinturón de Asteroides', trasMundo: 11 },
 ]);
 
+/** `tras`: el nivel que lo da al superarlo · `mundo`: se tiene al abrirse ese mundo · `sello`: con cuántas piezas. El primero se tiene desde el principio. */
+export const PAJAROS = fijo([
+  { id: 'red', nombre: 'Rojo' },
+  { id: 'yellow', nombre: 'Rayo', tras: '1-2' },
+  { id: 'blue', nombre: 'Trío', mundo: 2 },
+  { id: 'black', nombre: 'Bum', mundo: 3 },
+  { id: 'green', nombre: 'Giro', mundo: 4 },
+  { id: 'gold', nombre: 'Áureo', mundo: 6 },
+  { id: 'ice', nombre: 'Escarcha', tras: '2-10' },
+  { id: 'electric', nombre: 'Chispa', tras: '3-10' },
+  { id: 'ninja', nombre: 'Sombra', tras: '4-10' },
+  { id: 'gravity', nombre: 'Órbita', tras: '5-10' },
+  { id: 'meteor', nombre: 'Cometa', tras: '6-10' },
+  { id: 'phoenix', nombre: 'Fénix', sello: 8 },
+]);
+
+/** Lo que se encuentra jugando y solo sabe el navegador: cuánto hay, como mucho, en todo el juego. */
+export const HALLAZGOS = fijo({ llaves: 9, reliquias: 9, cofres: 11, sello: 8, descubrimientos: 145, enemigos: 82 });
 /** Llaves escondidas que hay en todo el juego. */
-export const LLAVES = 9;
+export const LLAVES = HALLAZGOS.llaves;
+/** Los premios del álbum que se cobran: los que dan su adorno y los que dan un Cofre de adornos. Los demás se han quitado. */
+export const PREMIOS_ALBUM = fijo(['alb_birds_4', 'alb_birds_8', 'alb_birds_all', 'alb_bestiary_w1', 'alb_bestiary_w2', 'alb_bestiary_w3', 'alb_bestiary_w4', 'alb_bestiary_w5', 'alb_bestiary_w6', 'alb_bestiary_w7', 'alb_bestiary_w8', 'alb_bestiary_w9', 'alb_bestiary_w10', 'alb_bestiary_w11', 'alb_bestiary_w12', 'alb_bestiary_elite', 'alb_bestiary_all', 'alb_bosses_c1', 'alb_bosses_final', 'alb_bosses_lair', 'alb_worlds_all', 'alb_math_1', 'alb_math_4', 'alb_math_8', 'alb_math_all', 'alb_total_25', 'alb_total_50', 'alb_total_75', 'alb_total_100']);
 
 const por = new Map(NIVELES.map((x) => [x.id, x]));
 export const nivelPorId = (id) => por.get(id) ?? null;

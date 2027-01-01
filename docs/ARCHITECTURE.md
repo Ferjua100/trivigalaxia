@@ -237,7 +237,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | tiempo real | 300–399 |
 | extras | 400–499 |
 | Camino de niveles | 500–599 |
-| avisos y cambios de preguntas, mapa de juegos (680), Multiplica Birds (690) | 600–699 |
+| avisos y cambios de preguntas, mapa de juegos (680), Multiplica Birds (690, 691) | 600–699 |
 
 ## 5. Convenciones obligatorias
 
@@ -892,11 +892,17 @@ fuera de la tienda.
 
 Lo de cada jugador va en `user_kv` (`games:menu`) y el día en que llega un juego, en `app_kv` (`games:arrived`).
 
-### Multiplica Birds (migración `690_birds`, `docs/BIRDS.md` §4)
+### Multiplica Birds (migraciones `690_birds` y `691_birds_cuenta`, `docs/BIRDS.md` §4 y §6)
 
 | Tabla | Clave | Contenido | Servicio |
 |---|---|---|---|
 | `birds_saves` | `user_id` | el guardado del juego: `save` (JSON) y su `version`; `rev`, `writer` y `seq`, para no pisar una partida más nueva | `birds` |
+| `birds_players` | `user_id` | candados y cuenta de cofres, el adorno que `busca` y sus `trozos`, las tres ayudas; `hoy` y `compras` (JSON, con su día) y `dichos` (lo que solo sabe el navegador) | `birds` |
+| `birds_levels` | `(user_id, id)` | nivel, desafío, legendario o guarida: `superado`, `estrellas` ya pagadas (en un desafío, la medalla) y `perfecto` | `birds` |
+| `birds_runs` | `(user_id, run)` | cada partida: qué se juega (`tipo` vacío: número de reserva), cuándo empezó y acabó, lo que `dura` como poco y el `pago` que se contestó | `birds` |
+| `birds_items` | `(user_id, adorno)` | los adornos y de dónde salió cada uno | `birds` |
+| `birds_chests` | `id`, `(user_id, motivo)` único | cofres de adornos: por qué, clase, cuándo se ganó y se abrió, y lo que salió | `birds` |
+| `birds_uses` | `(user_id, clave)` | compras y gastos de ayudas ya hechos, para no repetirlos | `birds` |
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 

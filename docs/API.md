@@ -47,7 +47,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 29 | [Torneo de ajedrez](#29-torneo-de-ajedrez-apichess-tournaments-y-websocket) | `/api/chess-tournaments`: `mine`, `group/:id`, ver, cambiar y borrar; mensajes `ct_…` |
 | 30 | [Emotes](#30-emotes-apiemotes) | `GET /api/emotes`, `wheel`, `seen`; se compran por `/api/shop/buy`; mandarlos en una sala, §20.2.9 |
 | 31 | [Mapa de juegos](#31-mapa-de-juegos-apigames-menu) | `/api/games-menu`: `favorites`, `visit` y `featured` («Hoy jugamos a esto», profe); aviso WS `games_featured` |
-| 32 | [Multiplica Birds](#32-multiplica-birds-apibirds) | `/api/birds/save`: traer y guardar la partida |
+| 32 | [Multiplica Birds](#32-multiplica-birds-apibirds) | `/api/birds`: la partida guardada, las partidas que pagan, cofres, adornos y ayudas |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -5938,3 +5938,54 @@ Formas, errores y reglas: [`docs/MAPA-JUEGOS.md`](MAPA-JUEGOS.md) §2 y §4.
 
 `GET /save` → `{ rev, save }` y `PUT /save?rev=&writer=&seq=` → `{ rev }`, con el guardado en el cuerpo (`application/octet-stream`, con gzip o sin él). Solo con sesión, y solo la propia.
 `400` si no tiene la forma de una partida, `409` con `reason: 'newer'` si en otro ordenador se ha guardado después, `413` si no cabe. Reglas: [`docs/BIRDS.md`](BIRDS.md) §4.
+
+### Lo que paga
+
+Reglas en [`docs/BIRDS.md`](BIRDS.md) §6. Con sesión, y solo lo propio. Todas admiten `?user=`, el número de la cuenta para la que se abrió el juego: si la sesión es de otra, `401`. Topes por minuto: 90 entre todas y 40 de lectura.
+
+| Petición | Cuerpo | Contesta, además de `cuenta` |
+|---|---|---|
+| `GET /cuenta` | | Solo mira. Funciona con el juego apagado |
+| `POST /entrar` | | `{ reserva: [run ×5] }`. Al abrir el juego; la primera vez deja el cofre de bienvenida |
+| `POST /partidas` | `{ tipo, nivel }` | `{ run }`, sin `cuenta`. De profe, `run: null` |
+| `POST /partidas/:run` | el resultado | `{ pago, reserva?: [run] }`. Repetido, el mismo `pago` |
+| `POST /contar` | `{ descubrimientos?, reliquias?, cofres?, sello?, enemigos?, llaves?, alas?, torre?, oleada?, album?: [id] }`, totales | `{ cofres, adornos, rewards }`: lo nuevo |
+| `POST /cofres/:id` | | `{ sale: { adorno, trozos, junto, ayuda } \| null, rewards }`. Repetido, el mismo `sale` |
+| `POST /adornos/comprar` | `{ adorno }` | `{ rewards }` |
+| `POST /adornos/buscar` | `{ adorno }` | `{ junto, rewards }`. `junto`: ya tenía los trozos, y es suyo |
+| `POST /ayudas/comprar` | `{ ayuda, clave }` | `{ rewards }` |
+| `POST /ayudas/gastar` | `{ ayuda, clave }` | `{ gastada }`. `false`: no le quedaba |
+
+`run` y `clave`: 16 cifras hexadecimales. `tipo`: `nivel` · `reto` (desafío, legendario o guarida) · `sinfin` (`torre` o `supervivencia`) · `entrenar` (sin `nivel`). `ayuda`: `pista` · `pajaro` · `escudo`.
+
+**El resultado:**
+
+```json
+{ "tipo": "nivel", "nivel": "1-1", "fin": "gana", "estrellas": 3, "bote": 7, "dificultad": "facil", "tabla": 10,
+  "respuestas": [{ "a": 2, "b": 7, "dicho": 14, "ms": 2500 }, { "a": 7, "b": 8, "dicho": 8, "falta": "b" }, { "a": 3, "b": 4, "dicho": null, "candado": true }],
+  "enemigos": 4, "pajaros": ["red", "blue"], "objetos": 1 }
+```
+
+`fin`: `gana` · `pierde` · `sale`. `tabla`: 10 o 12. `dificultad`: `facil` · `medio` · `dificil` · `experto`. `falta`: qué número se preguntaba. `candado`: era de un cofre escondido. Los tres últimos campos son opcionales y solo sirven para las misiones.
+
+**`pago`:** `{ vale, motivo, falta, frase, monedas, xp, partes: [{ que, monedas }], tope, nuevo, algoNuevo, bien, mal, candados: { abiertos, parado }, cofres, adornos, rewards }`.
+
+- `motivo`: `null` si vale, o `cerrado` · `cuentas` · `tiempo` · `profe`. `falta`: el nivel que hay que superar antes. `frase`: lo que se enseña, o `null`.
+- `monedas` es lo que ha entrado de verdad. `partes` (`estrellas`, `operaciones`, `bote`, `jefe`, `repetir`) es antes del tope de toda la web; si ese tope ha cortado, `rewards.coinsCapped`.
+- `tope`: `null` · `repetir` · `dia`. `candados.parado`: `null` · `hoy` · `todo`.
+- `rewards`: la misma forma que en los demás juegos: **ya incluye** esas monedas y esa experiencia, y los logros, misiones y niveles que hayan salido.
+
+**`cuenta`:**
+
+```json
+{ "profe": false, "monedas": 182, "candados": { "candados": 1, "calculo": 2, "cuenta": 4 }, "faltanParaGran": 2, "todo": false,
+  "hoy": { "dia": "2027-01-08", "monedas": 32, "repetir": 0, "xp": 40, "xpRepetir": 0, "cofresRepitiendo": 0 },
+  "cofres": [{ "id": 7, "motivo": "mundo:1", "clase": "gran", "dibujo": "legendario" }],
+  "adornos": ["hat_party"], "busca": "glasses_star", "trozos": 8,
+  "ayudas": { "pista": 1, "pajaro": 0, "escudo": 0 }, "compradas": { "pista": 1, "pajaro": 0, "escudo": 0 },
+  "estrellas": { "1-1": 3 }, "mundos": [], "retos": {}, "legendarios": [], "guaridas": [], "pajaros": ["red"], "dichos": { "album": [], "sello": 2 } }
+```
+
+`cofres`: los que están sin abrir; `dibujo`: `madera` · `plata` · `oro` · `epico` · `legendario`. `retos`: medalla de cada desafío. Con `profe`, `adornos` y `pajaros` son todos y nada es suyo.
+
+Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagado), `solo-jugando`, `espera-a-su-mundo` · `404` si no existe, o con `reason: 'run'` si el número no es suyo o se ha olvidado · `409 already_owned` (con `reason: 'by_teacher'` si es profe) · `409 conflict` con `reason`: `llena`, `tope-del-dia` · `400` con `reason: 'otra'` si el número es de otro nivel.

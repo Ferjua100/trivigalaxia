@@ -17,7 +17,7 @@ function deLaCuenta() {
   if (!puente.partida) return null;
   try {
     const s = JSON.parse(puente.partida);
-    s.player.name = nombre(); s.settings.playerName = nombre();
+    (s.player ??= {}).name = nombre(); s.settings.playerName = nombre();
     return JSON.stringify(s);
   } catch { return puente.partida; }
 }

@@ -315,6 +315,14 @@ function fillEveryTable(srv, user, friend) {
   const chess = Number(run("INSERT INTO chess_tournaments (kind, host_user_id, title, mode, minutes, state, round, created_at, updated_at) VALUES ('friends', ?, '', 'today', 5, 'done', 1, ?, ?)", user.id, now, now).lastInsertRowid);
   for (const [id, place] of [[user.id, 1], [friend.id, 2]]) run('INSERT INTO chess_tournament_players (tournament_id, user_id, luck, place, paid, finished_at) VALUES (?, ?, ?, ?, 1, ?)', chess, id, id, place, now);
   run("INSERT INTO chess_tournament_games (tournament_id, round, n, cup, white_id, black_id, state, result, reason, moves) VALUES (?, 1, 1, 'final', ?, ?, 'done', 'w', 'mate', 'e2e4e7e5')", chess, user.id, friend.id);
+  // Multiplica Birds
+  run("INSERT INTO birds_saves (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, 1, 'w', 1, 4, '{}', ?)", user.id, now);
+  run('INSERT INTO birds_players (user_id) VALUES (?)', user.id);
+  run("INSERT INTO birds_levels (user_id, id, superado, estrellas) VALUES (?, '1-1', 1, 3)", user.id);
+  run("INSERT INTO birds_runs (user_id, run, started_at) VALUES (?, '0000000000000001', ?)", user.id, now);
+  run("INSERT INTO birds_items (user_id, adorno, de, got_at) VALUES (?, 'hat_party', 'cofre', ?)", user.id, now);
+  run("INSERT INTO birds_chests (user_id, motivo, clase, earned_at) VALUES (?, 'bienvenida', 'gran', ?)", user.id, now);
+  run("INSERT INTO birds_uses (user_id, clave, que, at) VALUES (?, '0000000000000001', 'compra:pista', ?)", user.id, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 

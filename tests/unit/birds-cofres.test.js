@@ -127,7 +127,7 @@ test('repitiendo o perdiendo a propósito, tres cofres al día; lo nuevo sigue d
 });
 
 test('cofres por otra cosa: solo los motivos que existen', () => {
-  for (const m of ['bienvenida', 'mundo:12', 'oro:c-tab-6', 'legendario:two_shots', 'guarida:kraken', 'secreto:2-S3', 'llaves:3', 'sello:6', 'torre:50', 'oleada:30']) assert.equal(cofrePorMotivo(m)?.clase, GRAN, m);
+  for (const m of ['bienvenida', 'multiverso', 'mundo:12', 'oro:c-tab-6', 'legendario:two_shots', 'guarida:kraken', 'secreto:2-S3', 'llaves:3', 'sello:6', 'torre:50', 'oleada:30']) assert.equal(cofrePorMotivo(m)?.clase, GRAN, m);
   for (const id of ALBUM_CON_COFRE) assert.equal(cofrePorMotivo(`album:${id}`).clase, NORMAL);
   assert.equal(ALBUM_CON_COFRE.length, 11);
   for (const m of ['', undefined, 'mundo', 'mundo:0', 'mundo:13', 'mundo:01', 'mundo:1:2', 'oro:c-tab-5', 'secreto:1-S1', 'llaves:4', 'sello:8', 'torre:5', 'oleada:3', 'album:alb_bosses_1', 'constructor:1', '__proto__:1']) assert.equal(cofrePorMotivo(m), null, String(m));

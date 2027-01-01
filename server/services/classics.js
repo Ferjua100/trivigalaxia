@@ -186,6 +186,8 @@ export default function createClassicsService(ctx) {
     if (gone) sql.tame.run(userId, key); else sql.streak.run(row.streak + 1, userId, key);
     return gone;
   }
+  /** Lo que han dado esas cuentas y aún no se ha enseñado: lo recoge quien cuenta la partida. settle() ya lo hace; Birds, al cerrar la suya. */
+  function collect(userId) { const got = waiting.get(userId); waiting.delete(userId); return got ?? null; }
   function noteCalc(userId, { skill, key, fact = null, level, op, ok, late = false, ms = 0, quiet = false }) {
     ctx.tx(() => {
       const now = ctx.now(), good = Number(ok === true);
@@ -300,5 +302,5 @@ export default function createClassicsService(ctx) {
     key: v.string(body.key, 'operación', { min: 1, max: 40, field: 'key' }), value: v.int(body.value, 'resultado', { min: 0, max: VALUE_MAX, field: 'value' }),
   });
 
-  return { settle, correct, noteCalc, noteSide, noteSecret, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
+  return { settle, correct, noteCalc, collect, noteSide, noteSecret, trackOf, saveTrack, againOf, backOf, chooseBack, mine, review, parseReview, records, resistedOf };
 }

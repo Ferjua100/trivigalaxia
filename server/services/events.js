@@ -26,6 +26,9 @@
 // De los clásicos (docs/CLASICOS.md §9): tampoco emiten 'answer' ni 'game_end'.
 //   'classic_end'     { game, variant, won, players, reason }      solo partidas de verdad (PRIZES.real) · `won`: con alguien más que haya jugado
 //   'calc_answer'     { ok, skill, level } | { ok: true, side: true }      una operación contestada, o un «¿Y tú?» bien
+// De Multiplica Birds (docs/BIRDS.md §6): tampoco emite 'answer' ni 'game_end'; sus cuentas salen en 'calc_answer'.
+//   'birds_run'       { tipo, id, mundo, gana, estrellas, nuevo, algoNuevo, perfecto, bien, mal, racha, tablas: { [tabla]: bien }, jefe, enemigos, pajaros: [id], objetos }   una partida que vale
+//   'birds_progress'  { adornos: [id] }      tiene algo más: niveles, adornos o lo encontrado. Los números, en services.birds.hechos(userId)
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const GAME_EVENTS = Object.freeze([
@@ -33,6 +36,7 @@ export const GAME_EVENTS = Object.freeze([
   'login_day', 'purchase', 'pack_owned', 'level_up', 'chest_opened', 'trophies', 'friend_added',
   'crossword_done', 'crossword_online', 'crossword_sent',
   'classic_end', 'calc_answer',
+  'birds_run', 'birds_progress',
 ]);
 
 const MAX_DEPTH = 8; // un oyente puede provocar más eventos (logro → planeta → logro...), pero con tope

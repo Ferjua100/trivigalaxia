@@ -17,12 +17,19 @@ export const PARTIDA = Object.freeze({
   maxZip: 400_000,             // comprimida, que es como viaja
   profundidad: 10, nodos: 80_000, clave: 120, texto: 2_000,
 });
-/** Las secciones que tiene que llevar, con su tipo. Lo que haya de más se guarda igual: el juego conserva lo que no conoce. */
+/** Las secciones que tiene que llevar, con su tipo. Lo que haya de más se guarda igual: el juego conserva lo que no conoce. Menos lo de SIN_ECONOMIA, que no se guarda. */
 export const SECCIONES = Object.freeze({
-  player: 'objeto', progress: 'objeto', birds: 'objeto', skins: 'objeto', achievements: 'objeto', missions: 'objeto', chests: 'objeto', cosmetics: 'objeto',
-  collection: 'objeto', challenges: 'objeto', shop: 'objeto', worldRewards: 'objeto', secretLevels: 'objeto', exploration: 'objeto', profile: 'objeto',
-  endgame: 'objeto', album: 'objeto', math: 'objeto', stats: 'objeto', settings: 'objeto',
+  progress: 'objeto', birds: 'objeto', achievements: 'objeto', cosmetics: 'objeto', collection: 'objeto', challenges: 'objeto', secretLevels: 'objeto',
+  exploration: 'objeto', endgame: 'objeto', album: 'objeto', math: 'objeto', stats: 'objeto', settings: 'objeto',
 });
+/**
+ * Lo que la partida NO guarda: dinero, nivel, tienda, cofres, misiones, lo que se tiene y lo ya cobrado son de la cuenta (docs/BIRDS.md §6), y escrito aquí se podría
+ * falsear. Cada una, el camino hasta ella. Se quedan lo puesto a cada pájaro (`cosmetics.equipped`) y las cuentas de lo jugado (`achievements.counters`).
+ */
+export const SIN_ECONOMIA = Object.freeze([
+  'player', 'chests', 'shop', 'missions', 'inventory', 'achievements.unlocked', 'cosmetics.owned', 'skins.owned', 'worldRewards.claimed', 'collection.rewardsClaimed', 'album.claimed',
+  'profile.xp', 'profile.level', 'profile.titles', 'profile.frames', 'profile.title', 'profile.frame', 'profile.avatar', 'endgame.collection', 'endgame.rank.claimed', 'endgame.tower.rewards', 'endgame.survival.rewards',
+]);
 
 const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const NUNCA = new Set(['__proto__', 'constructor', 'prototype']);
@@ -46,6 +53,16 @@ export function problema(save) {
     for (const k of Object.keys(x)) { if (k.length > PARTIDA.clave || NUNCA.has(k)) return 'un nombre que no vale'; pila.push([x[k], hondo + 1]); }
   }
   return null;
+}
+
+/** La misma partida sin eso. No cambia la que recibe. */
+export function sinEconomia(save) {
+  const quita = (x, [primero, ...resto]) => {
+    if (!esObjeto(x) || !Object.hasOwn(x, primero)) return x;
+    const { [primero]: fuera, ...queda } = x;
+    return resto.length ? { ...x, [primero]: quita(fuera, resto) } : queda;
+  };
+  return SIN_ECONOMIA.reduce((s, camino) => quita(s, camino.split('.')), save);
 }
 
 /** Topes de peso que comprueban las pruebas. KB de 1024. `br`: comprimido, que es como viaja. */

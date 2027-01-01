@@ -43,8 +43,8 @@ test('viaje: el recorrido completo termina y todos los módulos están cargados'
 });
 
 test('viaje: cada evento del vocabulario lo emite alguien durante el viaje', () => {
-  // los de crucigramas salen en tests/integration/crucigramas-*.test.js, y los de clásicos en tests/**/clasicos-*.test.js: el viaje es por el Trivial
-  const seen = new Set([...emitted.map((event) => event.type), 'crossword_done', 'crossword_online', 'crossword_sent', 'classic_end', 'calc_answer']);
+  // los de crucigramas salen en tests/integration/crucigramas-*.test.js, los de clásicos en tests/**/clasicos-*.test.js y los de Multiplica Birds en birds-cuenta.test.js: el viaje es por el Trivial
+  const seen = new Set([...emitted.map((event) => event.type), 'crossword_done', 'crossword_online', 'crossword_sent', 'classic_end', 'calc_answer', 'birds_run', 'birds_progress']);
   assert.deepEqual(GAME_EVENTS.filter((type) => !seen.has(type)), [], 'eventos que nadie ha emitido');
 });
 

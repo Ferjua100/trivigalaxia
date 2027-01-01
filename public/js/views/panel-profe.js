@@ -53,7 +53,7 @@ const MODES = {
   chess: { name: 'Ajedrez', icon: 'juegos', on: 'Partidas de dos con código, lecciones y retos.', off: 'No se pueden crear partidas; las empezadas terminan.' },
   draw: { name: 'Dibuja y adivina', icon: 'editar', on: 'Dibujar para que tu equipo lo adivine, solo con gente de su clase.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
   torres: { name: TORRES_NAME, art: () => torreEl(), on: 'Cartas y torres contra la máquina, con operaciones de su curso. No da monedas y sus respuestas aún no salen en Mis clases.', off: 'No se puede empezar ninguna batalla. Quien esté en una puede acabarla.' },
-  birds: { name: BIRDS_NAME, art: () => h('img', { src: '/img/mapa/birds.svg', alt: '' }), on: 'Pájaros, tirachinas y tablas de multiplicar. Sus monedas y premios son solo suyos, y sus respuestas no salen en Mis clases.', off: 'No se puede entrar. Quien esté en un nivel puede acabarlo, y nadie pierde su partida.' },
+  birds: { name: BIRDS_NAME, art: () => h('img', { src: '/img/mapa/birds.svg', alt: '' }), on: 'Pájaros, tirachinas y tablas de multiplicar. Da monedas de la cuenta, con un tope al día, y sus multiplicaciones salen en Mis clases.', off: 'No se puede entrar. Quien esté en un nivel puede acabarlo, y nadie pierde su partida.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. El premio de cada día sigue igual.' },
 };
 /** Los que tienen su propio recuadro. */

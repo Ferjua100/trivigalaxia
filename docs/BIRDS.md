@@ -153,7 +153,7 @@ El tiro ocurre en el navegador, así que el servidor no puede saber si un nivel 
 
 1. Número ya cerrado: se contesta lo mismo que la primera vez, y nada más.
 2. Se corrigen las multiplicaciones: las manda el juego con lo contestado, y tienen que poder salir en ese nivel.
-3. Tiene que haber pasado el tiempo mínimo, con el reloj del servidor: 10 s y 5 s por respuesta. Dos partidas no caben en el mismo rato, así que jugar en dos pestañas no paga doble.
+3. Tiene que haber pasado el tiempo mínimo, con el reloj del servidor: 10 s y 5 s por respuesta. Va justo: medido en el 1-1, un acierto al primer tiro contestando en 2 o 3 s dura de 14 a 16 s, y pide 15. Dos partidas no caben en el mismo rato, así que jugar en dos pestañas no paga doble.
 4. El nivel tiene que estar abierto **según `birds_levels`**, no según la partida guardada.
 5. Se paga, se abren candados y se dan cofres y adornos. Las monedas van por `rewards.grant` con `gameCoins`: cuentan en el tope de toda la web.
 

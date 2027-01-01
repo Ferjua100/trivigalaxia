@@ -28,15 +28,30 @@ async function toca(page, letrero) {
   await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); await page.mouse.click(p.x, p.y);
 }
 const estado = (f) => f.evaluate(() => { const { scene, gameState: g, question: q } = __MB.state(); return { scene, g, pulsa: q && 1 + q.options.indexOf(q.answer), listo: !!__MB.scene('Game')?.slingshot?.enabled }; });
-/** Juega con el teclado: contesta bien y tira. `tiros`: las flechas de cada tiro. Devuelve la pantalla en la que acaba. */
-async function juega(page, tiros) {
-  const f = await marco(page); let i = 0;
+/** Cuántas flechas hacia arriba pide el tiro, mirando la línea de puntos del propio juego: que pase por un enemigo de los que quedan. */
+const flechas = (f) => f.evaluate(() => {
+  const t = __MB.scene('Game').slingshot, { angulo, fuerza } = t.mira, mejor = { lejos: Infinity, sube: 0 }, tirante = Math.hypot(t.pull.x, t.pull.y);
+  for (let a = 5; a <= 70; a++) {
+    const r = a * Math.PI / 180, pull = { x: -Math.cos(r) * tirante, y: Math.sin(r) * tirante }, v = t.velocityFor(pull), puntos = t.predict(v.x, v.y, t.rest.x + pull.x, t.rest.y + pull.y);
+    for (const e of __MB.state().enemies) for (const p of puntos) { const lejos = Math.hypot(p.x - e.x, p.y - e.y); if (lejos < mejor.lejos - 2) Object.assign(mejor, { lejos, sube: Math.round(a - angulo) }); }
+  }
+  return { ...mejor, fuerza };
+});
+/** Lo que tarda un niño en leer la cuenta y contestar. Contestando en 1 o 2 s, el 1-1 se gana en unos 14 s, y a veces no paga: el mínimo son 10 s y 5 más por cuenta (docs/BIRDS.md §6). */
+const PIENSA_MS = 6000;
+/** Juega con el teclado: contesta bien, apunta con las flechas y tira con el espacio. Devuelve la pantalla en la que acaba. */
+async function juega(page) {
+  const f = await marco(page);
   for (const fin = Date.now() + 80_000; Date.now() < fin;) {
     const { scene, g, pulsa, listo } = await estado(f);
     if (scene === 'Victory' || scene === 'Defeat') return scene;
     if (g === 'INTRO') await page.keyboard.press('Space');
-    else if (g === 'QUESTION' && pulsa) { await page.waitForTimeout(1200); await page.keyboard.press(String(pulsa)); await page.waitForTimeout(600); }
-    else if (g === 'AIM' && listo) { const [tecla, n] = tiros[i++ % tiros.length]; for (let k = 0; k < n; k++) await page.keyboard.press(tecla); await page.keyboard.press('Space'); await page.waitForTimeout(500); }
+    else if (g === 'QUESTION' && pulsa) { await page.waitForTimeout(PIENSA_MS); await page.keyboard.press(String(pulsa)); await page.waitForTimeout(600); }
+    else if (g === 'AIM' && listo) {
+      await page.keyboard.press('Space'); for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowRight');      // cogerlo, y con más fuerza
+      const { sube } = await flechas(f); for (let k = 0; k < Math.abs(sube); k++) await page.keyboard.press(sube > 0 ? 'ArrowUp' : 'ArrowDown');
+      await page.keyboard.press('Space'); await page.waitForTimeout(500);
+    }
     await page.waitForTimeout(200);
   }
   return 'sin acabar';
@@ -68,7 +83,7 @@ test('un día de un alumno: nivel 1-1 con el teclado, cofre, tienda, vestirse, �
   await toca(page, 'Bosque de las Tablas'); await escena(page, 'LevelSelect'); await page.waitForTimeout(800);
   await toca(page, 'JUGAR'); await escena(page, 'Game');
   // la física no sale clavada en cada máquina: si se acaban los pájaros, se repite, como haría cualquiera
-  let fin = ''; for (let n = 0; n < 4 && (fin = await juega(page, [['ArrowUp', 5], ['ArrowUp', 3], ['ArrowDown', 9]])) === 'Defeat'; n++) { await page.waitForTimeout(1200); await toca(page, 'Reintentar'); await escena(page, 'Game'); }
+  let fin = ''; for (let n = 0; n < 4 && (fin = await juega(page)) === 'Defeat'; n++) { await page.waitForTimeout(1200); await toca(page, 'Reintentar'); await escena(page, 'Game'); }
   assert.equal(fin, 'Victory');
   const { pago, nivel } = await hasta(() => srv.db.prepare('SELECT nivel, pago FROM birds_runs WHERE user_id = ? AND pago IS NOT NULL ORDER BY closed_at DESC').get(ana.id), 'no se ha pagado'), p = JSON.parse(pago);
   assert.deepEqual([nivel, p.vale], ['1-1', true], 'jugando a su ritmo, el tiempo mínimo se cumple'); assert.ok(p.monedas >= 7);

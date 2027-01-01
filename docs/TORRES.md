@@ -116,9 +116,9 @@ Lo que hace quien juega, tal como lo apunta el motor. Con la semilla basta para 
 
 | `type` | `payload` |
 |---|---|
-| `deploy` | `{ cardId, x, y, buff }`; `buff`: `{ statMult }` si acertó, o `null` |
+| `deploy` | `{ cardId, x, y, buff }`; `buff`: `{ statMult }` si acertó (§3.6), o `null` |
 | `ability` | `{ unitId, quality }` |
-| `bonusElixir` | `{ amount }`: la energía de regalo, una cada 3 aciertos |
+| `bonusElixir` | `{ amount }`: la energía de regalo, cada 3 aciertos (§3.6) |
 | `surrender` | `{}` |
 
 Son solo las del lado 0 (quien juega), en orden de `tick`, que es un entero. Como mucho `TOPES.ordenes`, y `TOPES.ordenesKB` en JSON. Los nombres de dentro (`bonusElixir`) no se traducen: son del motor. En pantalla se dice **energía**.
@@ -135,6 +135,39 @@ Son solo las del lado 0 (quien juega), en orden de `tick`, que es un entero. Com
   respuestas: [{ id, valor }],
   ordenes: [ … ] }              // §3.4
 ```
+
+### 3.6 Lo que da acertar
+
+Decidido por el dueño: **«Más fuerza al acertar»**. La regla es una sola, `ACERTAR` en `tools/torres/cartas.mjs`, y viaja en `reglas.json` como `rules.mathBonus`:
+
+| | | |
+|---|---|---|
+| `statMult` | 1,5 | La carta sale con la mitad más de vida y de daño, sea cual sea. El motor no deja pasar de 1,5 |
+| `elixir`, `every` | 2, 3 | Cada 3 aciertos, 2 de energía de regalo |
+
+- Vale para las cartas con operación (`mathGate`): 10 tropas y la Torre Lupa. **Ningún hechizo trae operación**, porque no se vería la fuerza. Los poderes van aparte: si se acierta, salen; si no, no.
+- Lo que sale de una carta al cambiar de forma (Brote → Roble) conserva la fuerza.
+- **Fallar no quita nada**: la carta sale como es y gasta lo mismo. En pantalla se dice «Sale con su fuerza de siempre».
+- **Se ve**: «¡Más fuerza!» un momento sobre la carta y, mientras viva, más grande, con aro y brillo dorados y una estrella junto a su vida.
+- La máquina no contesta operaciones ni recibe esa fuerza. En Difícil juega mejor que antes (`skill` de 0,8 a 0,9, en `rivales.json`), y contra «Fanfarria» lleva un Cañón en lugar de la Tetera, porque ese mazo ganaba bastante más que los otros.
+
+De cada 100 batallas, las que gana cada muñeco de `medir.mjs` según las operaciones que acierte (4 mazos × 3 campos × 20 semillas: 240 por casilla):
+
+| Muñeco | Nivel | 0 % | 50 % | 75 % | 100 % |
+|---|---|---|---|---|---|
+| Muy torpe | Fácil | 68 | 83 | 88 | 92 |
+| Muy torpe | Normal | 5 | 13 | 19 | 24 |
+| Muy torpe | Difícil | 1 | 3 | 4 | 5 |
+| Torpe | Fácil | 98 | 98 | 98 | 99 |
+| Torpe | Normal | 33 | 54 | 61 | 73 |
+| Torpe | Difícil | 3 | 14 | 15 | 22 |
+| Atento | Fácil | 99 | 99 | 100 | 100 |
+| Atento | Normal | 82 | 92 | 93 | 95 |
+| Atento | Difícil | 20 | 40 | 53 | 67 |
+
+Por mazos, en Difícil y acertándolo todo, el atento gana de 58 a 75. Ninguno es el mejor en todos los niveles.
+
+    node tools/torres/medir.mjs --acierta=0,50,75,100 --veces=20 --detalle
 
 ## 4. Pantallas
 
@@ -197,6 +230,7 @@ Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de acier
 |---|---|
 | El motor copiado hace lo mismo que el de origen: 72 partidas con los datos recortados, con sus huellas guardadas. En Node, Chromium y WebKit. Cuentas exactas (`setDeterministicMath(true)`) siempre | A |
 | 4 mazos × 3 campos × 3 niveles: «Fácil» se gana casi siempre; las cartas de los dos lados, al mismo nivel | A |
+| Acertar ayuda: ×1,5 de vida y daño en toda carta con operación, y el mismo muñeco gana bastante más acertándolo todo que fallándolo todo | A |
 | Datos: ninguna carta sin dibujo, ninguna fuera de las 30, ninguna palabra de §4, ninguna dirección de fuera | A |
 | Operaciones: cuatro distintas, con la buena, en 1.000 por curso; la respuesta no va en `pedir` | A |
 | `hecho.json` corresponde; todo dentro de `TOPES`; cada `.br` es su archivo | A |
@@ -213,7 +247,7 @@ Lo lee y lo escribe **solo** `public/js/views/torres/guardado.js`. Nada de acier
 ## 8. Sin decidir o sin comprobar
 
 - Si «Fácil» es fácil para un niño de 8 años: solo se ha medido con la máquina jugando por él.
-- **Acertar cambia poco quién gana.** Con la máquina jugando por el niño (4 mazos × 3 campos × 3 semillas), fallando todas las operaciones o acertándolas todas gana 36 de 36 en Fácil y en Normal; en Difícil, 15 de 36 fallando y 24 acertando. Con ×1,5 de fuerza al acertar, 36 de 36 en Difícil. Lo decide el dueño.
+- Todo lo de §3.6 sale de muñecos, no de niños. Un niño muy lento que lo falle todo gana en Fácil unas 7 de cada 10. A un niño atento, en Normal, le sale bien casi siempre.
 - Si 4-5 operaciones por batalla son bastantes.
 - Parecidos con otro juego comercial que decide el dueño: la corona pintada en las torres centrales, el campo con río y dos puentes, y los números de algunas cartas. En los comentarios del motor copiado quedan palabras del original; en pantalla, ninguna.
 - No hay botón de pausa: «Salir» la para mientras pregunta.

@@ -53,6 +53,12 @@ function drawNote(ctx, x, y, size) {
   ctx.quadraticCurveTo(x + size * 0.3, y - size * 0.16, x + size * 0.12, y - size * 0.2); ctx.lineTo(x + size * 0.12, y + size * 0.3); ctx.closePath();
   ctx.stroke(); ctx.fill(); ctx.restore();
 }
+/** La estrella de quien ha acertado: dorada y con borde, para que se vea sobre cualquier campo. */
+function drawPowerStar(ctx, x, y, r) {
+  ctx.save(); ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#1b1f4b'; ctx.lineWidth = Math.max(1.5, r * 0.3); ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+}
 function hexA(hex, a) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return `rgba(255,255,255,${a})`;
   const n = parseInt(m[1], 16);
@@ -622,7 +628,7 @@ export function createBattleRenderer({ canvas, engine, arena = {}, towerSkins = 
     }
     const look2 = unitLook2_0(e, own, engine.state.time, time, reducedMotion);
     const air = e.air;
-    const size = unitSize(e);
+    const size = unitSize(e) * (e.powered ? 1.18 : 1);
     const anim = !reducedMotion;
     // --- Aparición: cae desde arriba estirado, aplasta al tocar suelo y levanta un anillo de polvo.
     let drop = 0; let spSX = 1; let spSY = 1;
@@ -729,10 +735,11 @@ export function createBattleRenderer({ canvas, engine, arena = {}, towerSkins = 
     }
     // aura potenciada
     if (e.powered) {
-      ctx.save(); ctx.globalAlpha = 0.45 + Math.sin(time * 6) * 0.2;
+      ctx.save(); ctx.globalAlpha = reducedMotion ? 0.6 : 0.55 + Math.sin(time * 6) * 0.2;
       const gg = ctx.createRadialGradient(x, y - lift, baseR * 0.3, x, y - lift, baseR * 1.8);
       gg.addColorStop(0, 'rgba(255,220,80,0.9)'); gg.addColorStop(1, 'rgba(255,200,0,0)');
-      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - lift - baseR * 0.4, baseR * 1.8, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y - lift - baseR * 0.4, baseR * 1.8, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(2.5, s * 0.1); ctx.beginPath(); ctx.ellipse(x, y + baseR * 0.32, baseR * 1.2, baseR * 0.52, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
     drawUnder2_0(ctx, e, x, y, s, time, reducedMotion, engine.state.time);
     drawUnderBuildings(ctx, e, x, y, s, time, reducedMotion, TEAM[e.side]);
@@ -898,6 +905,7 @@ export function createBattleRenderer({ canvas, engine, arena = {}, towerSkins = 
     ctx.fillStyle = rl ? rl.color : TEAM[e.side]; roundRect(ctx, x - w / 2, y - h / 2, Math.max(h, w * pct), h, h / 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x - w / 2 + 2, y - h / 2 + 1, Math.max(0, w * pct - 4), h * 0.3);
     if (e.shield > 0) { ctx.fillStyle = '#80deea'; ctx.fillRect(x - w / 2, y + h / 2 - 2, Math.min(w, (e.shield / e.maxHp) * w), 2); }
+    if (e.powered) drawPowerStar(ctx, x - w / 2 - h * 0.7, y, h * 1.15);
     if (showLevel && e.level > 1 && e.kind !== 'tower') {
       const bs = h * 1.9;
       ctx.fillStyle = rl ? rl.dark : TEAM_DARK[e.side]; roundRect(ctx, x - w / 2 - bs * 0.85, y - bs / 2, bs, bs, 3); ctx.fill();
@@ -1349,7 +1357,7 @@ export function createBattleRenderer({ canvas, engine, arena = {}, towerSkins = 
     fx.burst(e.x, e.y, { count: 8, colors: ['#e0e0e0', '#bdbdbd'], speed: 2, life: 0.5, size: 0.3, shape: 'smoke' });
     if (e.buffed) {
       fx.burst(e.x, e.y - 0.5, { count: 30, colors: ['#ffd54f', '#fff59d', '#ffffff', '#ffb300'], speed: 5, life: 0.9, size: 0.22, shape: 'star' });
-      fx.text(e.x, e.y - 1.6, '¡POTENCIADA!', { color: '#ffd54f', size: 0.75, life: 1.5, rise: 1.2 });
+      fx.text(e.x, e.y - 1.6, '¡Más fuerza!', { color: '#ffd54f', size: 0.75, life: 1.5, rise: 1.2 });
     }
   });
   on('towerDestroyed', () => {});

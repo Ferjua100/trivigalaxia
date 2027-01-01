@@ -5,7 +5,7 @@
  },
  "fanfarria": {
   "cartas": ["gigante_bonachon", "trompetero_real", "arqueras_gemelas", "abejas_zumbonas", "espantapajaros_guardian", "lluvia_flechas", "bola_fuego", "petardito"],
-  "rival": ["aprendiz_escudo", "salamandra_chispa", "bola_erizos", "hada_sanadora", "champinon_trampa", "tetera_sanadora", "lluvia_meteoritos", "duendes_lanceros"]
+  "rival": ["aprendiz_escudo", "salamandra_chispa", "bola_erizos", "hada_sanadora", "champinon_trampa", "canon_contador", "lluvia_meteoritos", "duendes_lanceros"]
  },
  "bosque": {
   "cartas": ["brote_bosque", "jabali_trueno", "hada_sanadora", "enredadera_atrapadora", "petardito", "champinon_trampa", "abejas_zumbonas", "nido_dragoncitos"],

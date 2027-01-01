@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CAMPOS, CRIATURAS, TROPA_DE_TORRE, campo, cartel, torre, tropa } from './cartas.mjs';
+import { ACERTAR, CAMPOS, CRIATURAS, TROPA_DE_TORRE, campo, cartel, torre, tropa } from './cartas.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = resolve(AQUI, '../..');
 const ORIGEN = process.env.TORRES_ORIGEN, COMPROBAR = process.argv.includes('--comprobar');
@@ -34,7 +34,11 @@ const CAMBIOS = {
     ["name: type === 'king' ? 'Torre del Rey' : 'Torre Princesa', emoji: type === 'king' ? '👑' : '🏰',", "name: type === 'king' ? 'Torre central' : 'Torre lateral', emoji: '',"],
     ["def.emoji || '❔'", "def.emoji || '?'"], ["def.emoji || '👹'", "def.emoji || '?'"],
   ],
-  'battle/battleEngine.js': [["def.emoji || '❔'", "def.emoji || '?'"]],
+  'battle/battleEngine.js': [
+    ["def.emoji || '❔'", "def.emoji || '?'"],
+    // Lo que cambia de forma (Brote → Roble) conserva la fuerza de haber acertado.
+    [": { level: u.level, deploy: false });", ": { level: u.level, buff: u.buffMult > 1 ? { statMult: u.buffMult } : null, deploy: false });"],
+  ],
   'battle/towerTroops.js': [["troop.emoji || '🏹'", "troop.emoji || ''"]],
   'battle/effects.js': [["emoji = '😀'", "emoji = ''"]],
   'battle/battleRenderer.js': [
@@ -59,6 +63,12 @@ function drawNote(ctx, x, y, size) {
   ctx.quadraticCurveTo(x + size * 0.3, y - size * 0.16, x + size * 0.12, y - size * 0.2); ctx.lineTo(x + size * 0.12, y + size * 0.3); ctx.closePath();
   ctx.stroke(); ctx.fill(); ctx.restore();
 }
+/** La estrella de quien ha acertado: dorada y con borde, para que se vea sobre cualquier campo. */
+function drawPowerStar(ctx, x, y, r) {
+  ctx.save(); ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#1b1f4b'; ctx.lineWidth = Math.max(1.5, r * 0.3); ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+}
 function hexA(hex, a) {`],
     ["ctx.fillText('🧁', x + size * 0.34,", "ctx.fillText('', x + size * 0.34,"], ["f.gift ? '🎁' : '🧁'", "''"],
     ["|| '🌰'", "|| '?'"], ["emoji: '🥥'", "emoji: '?'"], ["d.emoji || '😀'", "d.emoji || ''"],
@@ -67,6 +77,13 @@ function hexA(hex, a) {`],
     ["'💨', { size: 0.8 }", "'¡Casi!', { size: 0.6 }"], ["'💨', { size: 0.6, life: 0.5 }", "'¡A la carga!', { size: 0.45, life: 0.6 }"],
     ["`+${e.amount} ⚡`, { color: '#e040fb', size: 0.9,", "`+${e.amount} de energía`, { color: '#ffd54f', size: 0.8,"],
     ["'🎺', { size: 0.8, life: 0.9 }", "'¡Tararí!', { color: '#ffd54f', size: 0.6, life: 1 }"],
+    // Quien ha acertado se nota mientras viva: más grande, con brillo y aro dorados y una estrella junto a su vida.
+    ["'¡POTENCIADA!', { color: '#ffd54f', size: 0.75, life: 1.5, rise: 1.2 }", "'¡Más fuerza!', { color: '#ffd54f', size: 0.75, life: 1.5, rise: 1.2 }"],
+    ['    const size = unitSize(e);\n    const anim = !reducedMotion;', '    const size = unitSize(e) * (e.powered ? 1.18 : 1);\n    const anim = !reducedMotion;'],
+    ['ctx.globalAlpha = 0.45 + Math.sin(time * 6) * 0.2;', 'ctx.globalAlpha = reducedMotion ? 0.6 : 0.55 + Math.sin(time * 6) * 0.2;'],
+    ['ctx.arc(x, y - lift - baseR * 0.4, baseR * 1.8, 0, 7); ctx.fill(); ctx.restore();', `ctx.arc(x, y - lift - baseR * 0.4, baseR * 1.8, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(2.5, s * 0.1); ctx.beginPath(); ctx.ellipse(x, y + baseR * 0.32, baseR * 1.2, baseR * 0.52, 0, 0, 7); ctx.stroke(); ctx.restore();`],
+    ["    if (showLevel && e.level && e.kind !== 'tower') {", "    if (e.powered) drawPowerStar(ctx, x - w / 2 - h * 0.7, y, h * 1.15);\n    if (showLevel && e.level && e.kind !== 'tower') {"],
     // Sin niveles de carta ni de torre en pantalla mientras todo vaya al mismo (el 1).
     ["if (showLevel && e.level && e.kind !== 'tower') {", "if (showLevel && e.level > 1 && e.kind !== 'tower') {"],
     ['  function drawTowerLevel(t, rightX, cy, h, centerX = null) {\n', '  function drawTowerLevel(t, rightX, cy, h, centerX = null) {\n    if (!(t.level > 1)) return;\n'],
@@ -154,7 +171,7 @@ function carta(c) {
   const { artPrompt, emoji, mathGate, counters, sound, art, sprite, spriteBack, description, name, ...resto } = c;
   return {
     id: c.id, name, description, ...resto, ...TEXTOS[c.id],
-    ...(mathGate ? { mathGate } : {}), ...(counters ? { counters } : {}), ...(sound ? { sound } : {}),
+    ...(mathGate ? { mathGate: { context: mathGate.context } } : {}), ...(counters ? { counters } : {}), ...(sound ? { sound } : {}),
     ...(art ? { art: cartel(c.id) } : {}), ...(sprite ? { sprite: tropa(c.id) } : {}), ...(spriteBack ? { spriteBack: tropa(c.id, true) } : {}),
   };
 }
@@ -173,7 +190,7 @@ function datos() {
     'criaturas.json': { tokens: equilibrado.tokens.tokens.filter((t) => CRIATURAS.includes(t.id)).map((t) => { const { token, ...r } = cruda(t); return r; }) },
     // aiLevel: 1 en los tres. En el origen sube con el campo; aquí las cartas de los dos lados van siempre igual.
     'campos.json': { arenas: arenas.map((a) => ({ id: a.id, order: a.order, name: a.name, theme: a.theme, field: campo(a.id), towerSkin: a.towerSkin, aiLevel: 1 })) },
-    'reglas.json': { modes: [{ id: 'classic', name: 'Contra la máquina', handler: 'classic', rules: clasico.rules }] },
+    'reglas.json': { modes: [{ id: 'classic', name: 'Contra la máquina', handler: 'classic', rules: { ...clasico.rules, mathBonus: ACERTAR } }] },
     'torres.json': {
       progression: { towers: prog.towers, cardLevels: quedarse(prog.cardLevels, ['max', 'statMultiplier']) },
       tower_troops: { default: TROPA_DE_TORRE, maxLevel: tt.maxLevel, troops: [{ ...quedarse(arquera, ['id', 'name', 'color', 'role', 'description', 'order', 'stats', 'abilities']), artFront: tropa(TROPA_DE_TORRE), artBack: tropa(TROPA_DE_TORRE, true) }] },

@@ -51,7 +51,7 @@ const TEXTO_TIPO = {
   frame: 'Un marco que rodea tu avatar allá donde vayas.',
   theme: 'Cambia el fondo del espacio y los colores de todo el juego.',
   title: 'Aparece bajo tu nombre en tu perfil y en las partidas online.',
-  guide: 'Te acompaña en lugar de Lumi en los dos juegos y te anima a su manera. Se juega igual con cualquiera.',
+  guide: 'Te acompaña en lugar de Lumi en los juegos y te anima a su manera. Se juega igual con cualquiera.',
   emote: 'Un dibujo que se mueve, para mandarlo a los demás en las partidas.',
 };
 const GRUPOS = [

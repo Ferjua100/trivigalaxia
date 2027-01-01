@@ -17,7 +17,7 @@ export async function verCartas(mazo, { signal } = {}) {
     openModal({
       title: MAZOS.find((m) => m.id === mazo).name, size: 'lg', class: 'torres-cartas',
       content: [
-        h('p', 'El número es la energía que gasta. Las que traen operación salen con más fuerza si aciertas.'),
+        h('p', 'El número es la energía que gasta. Las que traen operación salen con mucha más fuerza si aciertas: la mitad más de vida y de daño.'),
         h('ul', cartas.map((c) => h('li', h('span.torres-cartas__dibujo', h('img', { src: c.art, alt: '', decoding: 'async' }), h('b', { aria: { label: `Gasta ${c.cost} de energía` } }, c.cost)),
           h('div', h('strong', c.name), h('p', frases[c.id]), c.mathGate ? h('small', 'Trae operación') : null)))),
       ],

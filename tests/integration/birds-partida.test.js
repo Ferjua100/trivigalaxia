@@ -86,7 +86,7 @@ test('migraciones 690 y 691: solo tablas nuevas, repetirlas no las vacía, y a l
   const NAMES = ['690_birds', '691_birds_cuenta'], silent = { info() {}, warn() {}, error() {} }, db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
   const all = await loadMigrations(), before = all.filter(({ name }) => !NAMES.includes(name)), tablas = () => db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
-  assert.equal(all.filter(({ name }) => /^69/.test(name)).length, 2);
+  assert.equal(all.filter(({ name }) => /^69[01]/.test(name)).length, 2);
   await runMigrations(db, { migrations: before, log: silent }); const old = tablas();
   assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), NAMES);
   assert.deepEqual(tablas().filter(({ name }) => !name.startsWith('birds_')), old);

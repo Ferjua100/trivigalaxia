@@ -63,7 +63,7 @@ test('luces, fichas, suelo pintado y corazones: la cuenta sale del tablero', () 
   assert.equal(byId('4-130').a, false);
   assert.equal(byId('4-113').img.split(':')[1].split(',').reduce((sum, n) => sum + Number(n), 0), 256);
   const paint = byId('2-109').img; assert.equal(paint.slice(14).split('m').length, paint.slice(14).split('a').length);
-  assert.equal(byId('2-104').img, `corazones:${byId('2-104').o[byId('2-104').a]}`);
+  assert.equal(byId('2-104').img, 'corazones:13');           // seis llenos y medio, como dice su texto
 });
 
 test('tetris: filas llenas contadas en el tablero', () => {

@@ -2,6 +2,9 @@
 import { pickDeviceFields } from '../src/persistence/deviceFields.js';
 import { adelanta, esperando } from './adelanta.js';
 import { puente, volumen } from './puente.js';
+import './imagenes.js';
+
+puente.avanza();      // el programa ha llegado: lo demás lo pide él
 
 // El juego deja sus piezas a mano en la ventana para sus pruebas, el monedero también. Aquí, solo en las nuestras: lo que escriba se pierde.
 if (!puente.pruebas) for (const n of ['__MR', '__MR_BATTLE', '__MR_DRAFT', '__MR_DRAFT_SEC', '__MR_TD_RESULTS', '__MR_ONLINE', '__MR_LEAGUE']) Object.defineProperty(window, n, { get: () => undefined, set() {} });

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { gameDay } from '../../server/lib/dates.js';
 import { startTestServer } from '../helpers.js';
 import { ok } from '../solo-kit.js';
+import { jugador } from '../royale-kit.js';
 
 const DAY = 86_400_000;
 
@@ -23,22 +24,29 @@ test('cualquier juego cuenta, se ordena por ello, y lo que no es jugar no cuenta
     ajedrez: (user_id) => insert('chess_learned', { user_id, item: 'peon', at: now() }),
     birds: (user_id) => insert('birds_runs', { user_id, run: 'r1', tipo: 'nivel', nivel: '1', started_at: now() }),
     calculo: (userId) => srv.services.classics.noteCalc(userId, { skill: 'mul', key: '3x4', level: 1, op: '3x4', ok: true }),
+    // jugada sin red, y llega al día siguiente: cuenta cuando se jugó; lo que hace después sin jugar, no
+    async royale(id, client) {
+      const yo = await jugador(srv, { client });
+      yo.hace('batalla', [{ modeId: 'classic', result: 'lose', crowns: 0, enemyCrowns: 3, durationSec: 100, mathCorrect: 0, mathWrong: 0, arenaId: 'reino_aprendices', difficulty: 'normal', cardsPlayed: [] }]);
+      srv.advanceTime(DAY); yo.hace('tutorial.grantGift'); await ok(yo.manda());
+    },
   };
   const nothing = {
     abrir_cruci: (user_id) => insert('crossword_plays', { user_id, play: 'esp-01', puzzle: 'p', state: '{}', created_at: now(), updated_at: now() }),
     premio: (userId) => srv.services.rewards.grant(userId, { coins: 50 }, { reason: 'teacher_gift' }),
     birds_reserva: (user_id) => insert('birds_runs', { user_id, run: 'r2', started_at: now() }),
+    async royale_mirar(id, client) { const yo = await jugador(srv, { client }); yo.hace('arranque'); yo.hace('tutorial.finish', [{ gift: true }]); yo.hace('shop.buy', ['gift_daily']); await ok(yo.manda()); },
   };
   const kids = [], days = {};
   for (const name of [...Object.keys(plays), ...Object.keys(nothing)]) {
     const kid = await srv.registerUser({ username: name });
     await ok(kid.client.post('/api/groups/join', { code: group.code }));
-    kids.push([name, kid.id]);
+    kids.push([name, kid]);
   }
-  for (const [name, id] of kids) {
+  for (const [name, { id, client }] of kids) {
     srv.advanceTime(DAY);
-    (plays[name] ?? nothing[name])(id);
     days[name] = plays[name] ? gameDay(now()) : null;
+    await (plays[name] ?? nothing[name])(id, client);
   }
   const headers = await srv.adultHeaders(teacher.client);
   const list = async (dir) => (await ok(teacher.client.get(`/api/adults/accounts?sort=lastPlayedAt&dir=${dir}`, headers))).accounts;

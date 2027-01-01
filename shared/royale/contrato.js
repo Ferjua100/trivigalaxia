@@ -6,7 +6,7 @@ export const ROYALE_NAME = 'Operation Royale';
 /** Identificador interno: su interruptor (CONTROL.switchableModes), su aviso en GET /api/me, `game` en las rutas y su dirección. Es el del juego que había antes en este sitio del mapa, para que nadie pierda lo que tuviera puesto. */
 export const ROYALE = 'torres';
 /** Sube cuando cambia lo que la página de la web le da al juego (public/js/views/royale.js ↔ royale/casa/puente.js). */
-export const CONTRATO = 3;
+export const CONTRATO = 4;
 /** Los dibujos, la música y las letras no cambian dentro de su carpeta: si cambia alguno, carpeta nueva (v2) y aquí su nombre. */
 export const FIJO = '/royale/v1/';
 export const PAQUETE = Object.freeze({ programa: '/royale/royale.js', estilos: '/royale/royale.css', contenido: '/royale/contenido.json', fijo: FIJO });

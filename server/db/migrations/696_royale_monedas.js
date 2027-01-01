@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS royale_cuentas (
   hechas     INTEGER NOT NULL DEFAULT 0,         -- la última orden hecha: una repetida no cuenta
   mates      INTEGER NOT NULL DEFAULT 0,         -- y la última cuenta contestada que se ha apuntado
   t          INTEGER NOT NULL DEFAULT 0,         -- la hora de esa orden: la siguiente no puede ser de antes
+  jugado     INTEGER,                            -- la última vez que jugó: una batalla, un entrenamiento, un reto (lib/lastPlayed.js)
   estado     TEXT    NOT NULL,                   -- lo pagado: hoy, lo que se debe para otro día y cada premio de una sola vez (royale/casa/caja.js)
   updated_at INTEGER NOT NULL
 );

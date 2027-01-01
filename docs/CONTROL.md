@@ -152,8 +152,8 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Límites de frecuencia propios cada 10 minutos: 60 para poner una, 120 para verlas y 20 para crearlas en bloque. La contraseña no se escribe en
   logs, errores, direcciones ni eventos, y solo la devuelven la ruta de verla y la de repasar cuentas nuevas (§1.5 bis), con `no-store`.
 - **Última partida**: cuenta cualquier juego (`server/lib/lastPlayed.js`): Trivial, también a medias o en clase, crucigramas, Clásicos, lecciones de
-  ajedrez, Multiplica Birds y cuentas de cálculo. «Última vez» en Mis clases sale de lo mismo, desde que entró en la clase. Torres se juega entero en el
-  navegador y no deja rastro; de los crucigramas online solo consta el que dio monedas.
+  ajedrez, Multiplica Birds, Operation Royale y cuentas de cálculo. «Última vez» en Mis clases sale de lo mismo, desde que entró en la clase. De los crucigramas
+  online solo consta el que dio monedas.
 
 ### 1.5 bis Crear las cuentas de una clase
 - **«Crear cuentas»** en Zona de adultos → Cuentas, y desde Mis clases («Crear sus cuentas» con la clase vacía; «Crear cuentas» en la pestaña

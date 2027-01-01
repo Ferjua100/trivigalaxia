@@ -9,3 +9,4 @@
 .royale__mapa:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b1736; }
 .royale__aviso { display: grid; place-content: center; justify-items: center; gap: 1rem; height: 100%; padding: 1rem; text-align: center; color: #fff; }
 .royale__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.royale__parada { position: absolute; inset: 0; z-index: 3; background: #1b1f4b; }

@@ -11,6 +11,7 @@ import { Button, EmptyState, Spinner, confirmDialog, toast } from '/js/ui/index.
 import { blockedText, gameAvailable, noticesReady } from '/js/core/games.js';
 import { abrir } from '/js/core/birds-partida.js';
 import { entrar } from '/js/core/birds-cuenta.js';
+import { vigilaCarga } from '/js/core/carga-de-juego.js';
 import { guarda, junta } from '/js/views/dibuja/premios.js';
 import { resultadoPuesto } from '/js/online/global.js';
 import { onControl } from '/js/core/control.js';
@@ -18,11 +19,8 @@ import { PREF_DEFAULTS } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { starfield } from '/js/fx/starfield.js';
 import { VIEWS_VERSION } from '/shared/version.js';
-import { bajador } from '/shared/birds/bajar.js';
 import { BIRDS, BIRDS_NAME, CONTRATO, PAQUETE } from '/shared/birds/contrato.js';
 
-/** Cuánto se aguanta una carga sin que llegue nada antes de decirlo. */
-const PARADA_MS = 25_000;
 /** Un sonido de la web de 0 a 1: apagado, nada; como viene de serie o más alto, el juego suena como en origen; más bajo, baja con él. */
 const volumenes = (p) => { const de = (si, v, serie) => (si ? Math.min(1, v / (serie || 1)) : 0); return { efectos: de(p.sfxOn, p.sfxVolume, PREF_DEFAULTS.sfxVolume), musica: de(p.musicOn, p.musicVolume, PREF_DEFAULTS.musicVolume) }; };
 const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${BIRDS_NAME}</title><base href="${location.origin}/birds/">
@@ -37,7 +35,7 @@ export default async function birds(ctx) {
   if (!gameAvailable(BIRDS)) { toast(blockedText(BIRDS), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
 
   const el = h('section.view--full.birds'), app = document.getElementById('app'), yo = ctx.session.me;
-  let bajando = null, partida = null, cuenta = null, premios = null, pagado = false, mando = null, marco = null, escena = null, turno = 0, espera = false, avance = 0, tic = Date.now();
+  let bajando = null, partida = null, cuenta = null, premios = null, pagado = false, mando = null, marco = null, escena = null, turno = 0;
   const volver = h('button.birds__mapa', { type: 'button', dataset: { act: 'mapa' }, onClick: alMapa }, icon('juegos'), h('span', 'Mapa'));
   const jugando = () => escena === 'Game';
 
@@ -46,7 +44,7 @@ export default async function birds(ctx) {
     Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar }));
   /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
   function aviso(kind, title, text, label) {
-    espera = false; mount(el, h('div.birds__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
+    carga.espera(false); mount(el, h('div.birds__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
   function fallo(error) {
@@ -54,28 +52,11 @@ export default async function birds(ctx) {
     if (navigator.onLine === false || error?.isNetwork) aviso('conexion', 'No hay conexión', 'Comprueba el wifi y vuelve a probar.', 'Probar otra vez');
     else aviso('error', 'El juego no se ha podido abrir', 'Espera un momento y prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
   }
-  /** La carga no avanza: se dice por encima, sin quitar nada, porque debajo se sigue intentando. En cuanto llega algo, se va solo. */
-  function parada(si) {
-    const puesta = el.querySelector('.birds__parada');
-    if (si === !!puesta) return;
-    if (!si) { puesta.remove(); marco?.contentWindow?.focus(); return; }
-    el.append(h('div.birds__aviso.birds__parada', { role: 'alert' }, EmptyState({ kind: 'conexion', size: 170, title: 'El juego tarda en cargar', text: 'Internet va muy lento o se ha cortado. Espera un poco: si vuelve, el juego sigue solo.', action: botones('Probar otra vez') })));
-    el.querySelector('.birds__parada [data-autofocus]').focus({ preventScroll: true });
-  }
-  const avanza = () => { avance = Date.now(); };
-  /** El rato con la pestaña escondida, con una ventana delante o con el ordenador dormido no cuenta. */
-  ctx.interval(() => {
-    const ahora = Date.now(), pasado = ahora - tic; tic = ahora;
-    if (document.hidden || app.inert || pasado > 5000) avance = Math.min(ahora, avance + pasado);
-    parada(espera && ahora - avance >= PARADA_MS);
-  }, 1000);
-  /** El programa, con las reglas de los dibujos: una petición colgada se corta y se repite. Queda en la caché del navegador, y el marco lo coge de ahí. */
-  const baja = bajador({ alAvanzar: avanza });
-  const programa = (signal) => Promise.all([PAQUETE.estilos, PAQUETE.motor, PAQUETE.programa].map((f) => baja(`${f}?v=${VIEWS_VERSION}`, { signal })));
+  const carga = vigilaCarga(ctx, { clase: 'birds', donde: () => el, botones, alSeguir: () => marco?.contentWindow?.focus() });
   /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
   function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa.', 'Jugar aquí'); }
   function soltar() {
-    espera = false; bajando?.abort(); mando?.dejar(); mando = null; escena = null; resultadoPuesto('birds', false);      // un nivel a medias se cierra antes de quitarlo: lo contestado le sirve al profe
+    carga.espera(false); bajando?.abort(); mando?.dejar(); mando = null; escena = null; resultadoPuesto('birds', false);      // un nivel a medias se cierra antes de quitarlo: lo contestado le sirve al profe
     marco?.remove(); marco = null;
     const viejas = [partida, cuenta]; partida = cuenta = null;
     return Promise.allSettled(viejas.map((x) => x?.cerrar()));
@@ -127,7 +108,7 @@ export default async function birds(ctx) {
 
   async function empezar() {
     const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
-    soltar(); volver.hidden = false; cargando(); espera = true; avanza();
+    soltar(); volver.hidden = false; cargando(); carga.espera(true);
     bajando = new AbortController();
     try {
       const nueva = await abrir(yo.id, {
@@ -139,7 +120,7 @@ export default async function birds(ctx) {
       const suya = await entrar(yo.id, { alPagar: (r, aTiempo) => { if (ctx.session.me?.id === yo.id) alPagar(r, aTiempo); } });
       if (!sigue()) { suya.cerrar(); return undefined; }
       cuenta = suya;
-      await programa(bajando.signal);      // después de la partida: a la vez, con la red lenta le quitaría el sitio y se le acabaría el tiempo
+      await carga.programa([PAQUETE.estilos, PAQUETE.motor, PAQUETE.programa], bajando.signal);      // después de la partida: a la vez, con la red lenta le quitaría el sitio y se le acabaría el tiempo
       if (!sigue()) return undefined;
       marco = h('iframe.birds__marco', { title: BIRDS_NAME, tabindex: '0', allow: 'autoplay; fullscreen' });
       marco.puente = {
@@ -147,9 +128,9 @@ export default async function birds(ctx) {
         cuenta: suya.datos, abrir: porDonde(), pruebas: !!window.__birdsPruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
         guardar: (texto) => nueva.guardar(texto),
         empezar: empieza, acabar: suya.acabar, contar: suya.contar, cofre: suya.cofre, gastar: suya.gastar, tienda: aLaTienda,
-        listo: (m) => { if (!sigue()) return; avanza(); mando = m; tapada(); marco.contentWindow.focus(); },
+        listo: (m) => { if (!sigue()) return; carga.avanza(); mando = m; tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },
-        avanza, carga: (si) => { if (sigue()) { espera = si; avanza(); } },
+        avanza: carga.avanza, carga: (si) => { if (sigue()) { carga.espera(si); carga.avanza(); } },
       };
       marco.srcdoc = pagina();
       marco.addEventListener('load', () => { if (sigue() && !mando && marco) { turno++; soltar(); fallo(new Error('no ha llegado el programa')); } });

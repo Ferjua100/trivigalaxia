@@ -11,13 +11,14 @@ Está en el sitio del mapa donde estuvo «Torres de la Galaxia», y conserva su 
 | `shared/royale/contrato.js` | El nombre visible (el único sitio), `CONTRATO`, direcciones del paquete, topes de la partida, `problema()` y `TOPES` de peso |
 | `royale/{src,css,content}/` | El juego, copiado. **No se toca a mano** (§2). No se sirve |
 | `royale/huellas.json`, `royale/dibujos.json` | Huella de cada archivo de origen · huella del dibujo de origen de cada dibujo servido |
-| `royale/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `almacen.js` (§4), `contenido.js` y `adelanta.js` (§5), `royale.css` y `juego/` (lo que sustituye a piezas suyas, §2) |
+| `royale/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `almacen.js` (§4), `contenido.js`, `red.js`, `imagenes.js` y `adelanta.js` (§5), `royale.css` y `juego/` (lo que sustituye a piezas suyas, §2) |
 | `tools/royale/{traer,parches,dibujos,juntar}.mjs`, `tools/royale/parches/` | Copiar, qué cambia, aligerar los dibujos y hacer el paquete |
 | `tools/{parches-de-juego,juntar-juego}.mjs` | Lo común con Multiplica Birds |
 | `public/royale/{royale.js,royale.css,contenido.json}` y sus `.br`, `hecho.json` | El paquete. Lo genera `juntar.mjs` |
 | `public/royale/v1/` | Dibujos, música y letras. No cambian nunca dentro de su carpeta |
 | `public/js/views/royale.js`, `public/css/views/royale.css` | La pantalla de la web |
 | `public/js/core/royale-partida.js`, `server/{routes,services}/royale.js`, `695_royale.js` | La partida en la cuenta y lo del profe (§4) |
+| `shared/birds/bajar.js`, `public/js/core/carga-de-juego.js` | Cargar con mala red (§5), común con Multiplica Birds |
 | `public/js/core/partida-guardada.js`, `server/lib/partida-guardada.js`, `shared/partida-guardada.js` | Guardar una partida, común con Multiplica Birds |
 
 ## 2. Copia y parches
@@ -123,6 +124,23 @@ Medido con una partida recién salida del tutorial, a 1366×657, yendo de una pa
 - `/royale/v1/` se queda 30 días en el navegador. Si cambia un dibujo, carpeta nueva y `FIJO`.
 - El service worker no guarda nada de `/royale`.
 
+### Con mala red
+
+Como en Multiplica Birds y con lo mismo (docs/BIRDS.md §5, «Con mala red»): lo que no contesta se corta y se repite solo, lo que va despacio pero avanza no se corta, y se aguanta un reinicio del servidor.
+
+| Qué | Cómo |
+|---|---|
+| El programa, los estilos y el contenido | Los pide antes la página, con la partida ya abierta, y el marco los coge de la caché. Si pasan 25 s sin llegar nada sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa»; debajo se sigue intentando y, si llega, entra solo |
+| Los dibujos | El juego los pone con `img.src = …`, y el navegador esperaría siempre a uno que no contesta. `imagenes.js` cambia esa orden dentro del marco: baja primero el dibujo (`red.js`) y lo pone cuando ya está. Mientras, se ve el emoji que el propio juego tiene debajo |
+| Un dibujo que no hay manera de bajar | Da su error de siempre: queda el emoji. Se vuelve a pedir la próxima vez que se dibuje; en un combate, la próxima vez que se abra el juego |
+| Antes de un combate | 5 s como mucho, y empieza. Los que lleguen después aparecen en su sitio |
+| La música | Tres veces, y si no, la que toca el propio juego |
+| Lo que se adelanta mirando el menú | De dos en dos, y se deja al cambiar de pantalla |
+
+Los fondos que pone el CSS (el cartel de un evento, el público de un estadio) los sigue pidiendo el navegador: si uno no llega no sale, y nada lo espera.
+
+Al salir no se queda nada en la memoria: medido entrando y saliendo cinco veces, con un combate en cada una.
+
 ## 6. Las monedas
 
 **Un solo dinero: las monedas de la cuenta.** El oro y las gemas del original no existen. Las gemas de MultiGalaxia no se usan ni se tocan, y nada se compra con dinero de verdad. Por dentro el juego las sigue llamando `gold`.
@@ -179,6 +197,8 @@ Contesta `{ rev, cuenta: { hechas, mates, ahora, estado }, quedan?, corrige? }`.
 
 Los movimientos salen en el historial de la cuenta con el motivo `royale`, y las compras, `shop:royale:…`.
 
+**«Última partida»** (docs/CONTROL.md §1.5): `royale_cuentas.jugado` es la hora de la última orden que es jugar (`JUGAR`, en `ordenes.js`): una batalla, un entrenamiento, un reto. Abrir el juego, comprar o abrir un cofre no cuenta.
+
 **El Seguimiento del profe**: cada tabla, división, suma, resta o cálculo mental contestado se corrige en el servidor y se apunta donde las de los Clásicos (`classics.noteCalc`). Los problemas con texto y las series se pagan, pero no se apuntan: no son una operación suelta.
 
 **Lo que no evita**: el servidor no ve la batalla. Quien sepa trucar el programa puede decir que ha ganado o que una misión está hecha, igual que puede mirar qué saldrá en su próximo cofre. Lo frena esto:
@@ -208,4 +228,5 @@ Online, Clan y el desafío en línea de cada evento están en el menú, como en 
 | `tests/unit/royale-monedas` | Los precios y premios convertidos, los topes, lo que se paga una vez, el motor, y que en los textos no queda oro ni gemas que sean dinero |
 | `tests/integration/royale-monedas` | El servidor: no paga ni cobra dos veces, una moneda de menos, lo inventado, el Seguimiento y las tandas |
 | `tests/integration/royale-monedas-navegador` | En Chromium: regalo del tutorial, tienda, cofres, mejoras y batallas. Lo del ordenador y lo del servidor coinciden sin una corrección. Mucho rato sin red, con la página abierta y cerrándola |
-| `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, dos alumnos en un portátil, el profe |
+| `tests/integration/royale-carga-navegador` | Mala red: lo colgado, 502, cortes, dibujos a medias, el servidor caído, el aviso; y entrar y salir varias veces sin que crezca la memoria |
+| `tests/integration/royale-navegador` | En Chromium a 1366×657: 27 pantallas sin errores ni nada pedido fuera, un combate con teclas y clic, «¡Jugar!» en los desafíos del día, dos alumnos en un portátil, el profe |

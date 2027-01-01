@@ -7,7 +7,7 @@
 // Las que el juego baja con el cargador de Phaser (las del menú, los fondos de nivel, los jefes heridos) siguen siendo cosa suya, pero pasan por el mismo sitio
 // (`cargador`): el de Phaser espera para siempre a una petición que no contesta, y la barra se quedaba parada (docs/BIRDS.md §5).
 import ARTE from '../arte.json';
-import { bajador } from '../../shared/birds/bajar.js';
+import { bajador, entero, porConexion } from '../../shared/birds/bajar.js';
 import { PAQUETE } from '../../shared/birds/contrato.js';
 import AssetLoader from '../src/core/AssetLoader.js';
 import PlaceholderFactory from '../src/core/PlaceholderFactory.js';
@@ -25,15 +25,11 @@ const AVISO_MS = 350;
 const pendientes = new Map();       // clave → { tex, clave, promesa, resuelve, enMarcha, usada, prisa }
 let game = null;
 
-/** Por HTTP/2 caben muchas en la misma conexión; sin él, el navegador abre seis, y una que aún no ha salido no puede parecer colgada. */
-const rapida = () => performance.getEntriesByType('resource').some((r) => /^h[23]/.test(r.nextHopProtocol));
-const baja = bajador({ alAvanzar: () => puente.avanza?.(), aLaVez: () => (rapida() ? 16 : 6) });
+const baja = bajador({ alAvanzar: () => puente.avanza?.(), aLaVez: porConexion });
 /** Sin wifi se sigue jugando (§4): no se espera a un servidor que no puede contestar. Con la barra del principio, sí. */
 const sinRed = () => navigator.onLine === false;
-/** El dibujo, entero: un .webp dice al principio cuánto mide, y cortado el navegador lo daría por bueno. */
 async function leeDibujo(blob) {
-  const cabeza = new DataView(await blob.slice(0, 8).arrayBuffer());
-  if (cabeza.byteLength < 8 || (cabeza.getUint32(0) === 0x52494646 && cabeza.getUint32(4, true) + 8 > blob.size)) throw new Error('ha llegado a medias');
+  await entero(blob);
   const imagen = new Image(), url = URL.createObjectURL(blob);
   try { await new Promise((ya, mal) => { imagen.onload = ya; imagen.onerror = () => mal(new Error('no se entiende')); imagen.src = url; }); } finally { URL.revokeObjectURL(url); }
   return imagen;

@@ -8,6 +8,7 @@ import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, EmptyState, Spinner, confirmDialog, toast } from '/js/ui/index.js';
 import { blockedText, gameAvailable, noticesReady } from '/js/core/games.js';
 import { abrir, ponClase } from '/js/core/royale-partida.js';
+import { vigilaCarga } from '/js/core/carga-de-juego.js';
 import { resultadoPuesto } from '/js/online/global.js';
 import { roomClient } from '/js/online/room-client.js';
 import { onControl } from '/js/core/control.js';
@@ -17,7 +18,6 @@ import { starfield } from '/js/fx/starfield.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { CONTRATO, PAQUETE, ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
 
-const ESPERA_MS = 60_000;
 /** Un sonido de la web de 0 a 1: apagado, nada; como viene de serie o más alto, el juego suena como en origen; más bajo, baja con él. */
 const volumenes = (p) => { const de = (si, v, serie) => (si ? Math.min(1, v / (serie || 1)) : 0); return { efectos: de(p.sfxOn, p.sfxVolume, PREF_DEFAULTS.sfxVolume), musica: de(p.musicOn, p.musicVolume, PREF_DEFAULTS.musicVolume) }; };
 /** La página del juego: el cuerpo de su index.html. Con `base`, sus 'assets/…' salen de donde están los dibujos. */
@@ -30,7 +30,7 @@ const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"
 const COMBATE = new Set(['battle', 'touchdownBattle', 'onlineBattle', 'duoBattle']), FINAL = new Set(['results', 'touchdownResults']);
 
 export default async function royale(ctx) {
-  await useCss('/css/views/royale.css');
+  await Promise.race([useCss('/css/views/royale.css'), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
   if (!noticesReady()) await ctx.session.refresh();
   let saliendo = false;
   /** Salir a propósito: la guarda no lo toma por un «Atrás». */
@@ -38,33 +38,32 @@ export default async function royale(ctx) {
   if (!gameAvailable(ROYALE)) { toast(blockedText(ROYALE), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
 
   const el = h('section.view--full.royale'), app = document.getElementById('app'), yo = ctx.session.me, antes = history.state?.from ?? null;
-  let partida = null, mando = null, marco = null, escena = null, turno = 0, reloj = 0, dicho = false;
+  let bajando = null, partida = null, mando = null, marco = null, escena = null, turno = 0, dicho = false;
   /** Quien llega desde la tienda de la web (?abrir=tienda) vuelve a ella. */
   const deLaTienda = ctx.query?.abrir === 'tienda', aLaTienda = () => ctx.navigate(`/tienda?juego=${ROYALE}`, { replace: true });
   const tienda = h('button.royale__mapa.royale__tienda', { type: 'button', hidden: true, dataset: { act: 'tienda' }, onClick: aLaTienda }, icon('tienda'), h('span', 'Otras tiendas'));
   const volver = h('button.royale__mapa', { type: 'button', dataset: { act: 'mapa' }, onClick: alMapa }, icon('juegos'), h('span', 'Mapa'));      // mientras carga; dentro, el juego lleva el suyo
 
+  const botones = (label) => h('div.royale__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
+    Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: () => empezar() }));
+  const carga = vigilaCarga(ctx, { clase: 'royale', donde: () => el, botones, alSeguir: () => marco?.contentWindow?.focus() });
   /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
   function aviso(kind, title, text, label) {
-    mount(el, h('div.royale__aviso', { role: 'alert' }, EmptyState({
-      kind, size: 170, title, text,
-      action: h('div.royale__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
-        Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: () => empezar() })),
-    })));
+    carga.espera(false); mount(el, h('div.royale__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
   function fallo(error) {
     turno++; soltar();
     console.warn('[royale] no se ha podido abrir:', error);
     if (navigator.onLine === false || error?.isNetwork) aviso('conexion', 'No hay conexión', 'Comprueba el wifi y vuelve a probar.', 'Probar otra vez');
-    else aviso('error', 'El juego no se ha podido abrir', 'Prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
+    else aviso('error', 'El juego no se ha podido abrir', 'Espera un momento y prueba otra vez. Si sigue igual, vuelve al mapa y díselo a tu profe.', 'Probar otra vez');
   }
   /** Sin abrirlo solo: al abrirse guarda, y dos ordenadores encendidos se echarían el uno al otro una y otra vez. */
   function pisada() { turno++; soltar(); aviso('generico', 'Has seguido en otro ordenador', 'Tu partida más nueva está guardada. Si quieres jugar aquí, se carga esa. Lo que hayas hecho en este ordenador sin conexión no cuenta.', 'Jugar aquí'); }
   /** Su profe ha puesto la partida a cero. Se dice una vez, esté jugando o llegue después: si no, no sabría por qué sale otra vez el tutorial. */
   function aCero() { dicho = true; turno++; soltar(); aviso('generico', '¡Empiezas de nuevo!', `Tu profe ha puesto a cero tu partida de ${ROYALE_NAME}. Tus monedas siguen siendo tuyas. Los premios de monedas que ya cobraste no se pagan otra vez.`, '¡A jugar!'); }
   function soltar() {
-    clearTimeout(reloj); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
+    carga.espera(false); bajando?.abort(); mando?.dejar(); mando = null; escena = null; resultadoPuesto('royale', false);
     marco?.remove(); marco = null;
     const vieja = partida; partida = null;
     return vieja?.cerrar();
@@ -85,7 +84,7 @@ export default async function royale(ctx) {
   /** `ensena`: un profe quiere ver el tutorial, y se le abre una partida nueva, sin guardar. */
   async function empezar({ ensena = false } = {}) {
     const este = ++turno, sigue = () => este === turno && !ctx.signal.aborted;
-    soltar(); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
+    soltar(); let programa = false; bajando = new AbortController(); carga.espera(true); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
     try {
       const nueva = await abrir(yo.id, {
         alGuardar: (r) => { if (r.cuenta) ctx.session.patch({ coins: r.cuenta.estado.saldo }); if (sigue()) mando?.contestado(r); },
@@ -95,6 +94,8 @@ export default async function royale(ctx) {
       if (!sigue()) return nueva.cerrar();
       partida = nueva;
       if (nueva.ademas.cero && !dicho) return aCero();
+      await carga.programa([PAQUETE.estilos, PAQUETE.programa, PAQUETE.contenido], bajando.signal);      // después de la partida: a la vez, con la red lenta le quitaría el sitio
+      if (!sigue()) return undefined;
       const profe = nueva.ademas.cuenta.estado.profe;      // lo dice el servidor: suya es la partida con todo abierto, que no se guarda
       marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
       marco.puente = {
@@ -103,15 +104,15 @@ export default async function royale(ctx) {
         pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
         guardar: (texto) => { if (!profe) nueva.guardar(texto); }, enviar: () => nueva.enviar(),
         ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },
-        listo: (m) => { if (!sigue()) return; clearTimeout(reloj); mando = m; volver.remove(); tapada(); marco.contentWindow.focus(); },
+        avanza: () => { programa = true; carga.avanza(); },
+        listo: (m) => { if (!sigue()) return; carga.espera(false); mando = m; volver.remove(); tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },
         mapa: alMapa,
         recargar: () => { if (sigue()) empezar(); },
         fallo: (error) => { if (sigue()) fallo(error); },
       };
       marco.srcdoc = pagina();
-      // si un archivo no llega, el juego no puede decirlo: se le acaba el tiempo
-      reloj = setTimeout(() => { if (sigue() && !mando) fallo(new Error('ha tardado demasiado')); }, ESPERA_MS);
+      marco.addEventListener('load', () => { if (sigue() && !programa) fallo(new Error('no ha llegado el programa')); });
       mount(el, marco, volver, tienda);
     } catch (error) { if (sigue()) fallo(error); }
     return undefined;

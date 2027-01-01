@@ -9,7 +9,8 @@ Las monedas, el nivel, los cofres, los adornos y las ayudas son los de la cuenta
 | Ruta | Qué es |
 |---|---|
 | `shared/birds/contrato.js` | Nombre visible, `CONTRATO`, direcciones del paquete, topes de la partida, `problema()` y `TOPES` de peso |
-| `shared/birds/bajar.js` | Bajar un archivo sin quedarse colgado (§5). Lo usan la página y el juego |
+| `shared/birds/bajar.js` | Bajar un archivo sin quedarse colgado (§5). Lo usan la página y el juego, y Operation Royale |
+| `public/js/core/carga-de-juego.js` | El programa y el aviso de una carga parada (§5), común con Operation Royale |
 | `birds/src/**`, `birds/style.css`, `birds/manifest.json` | El juego, copiado. **No se toca a mano** (§2). No se sirve |
 | `birds/huellas.json`, `birds/arte.json` | Huella de cada archivo de origen · `{ clave: [archivo, ancho, alto] }` |
 | `birds/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `arte.js`, `partes.js`, `pantalla.js` y `trazos.js` (§5), `punteria.js` (§7), `birds.css` (letras) |
@@ -140,7 +141,7 @@ Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la
 | El servidor no contesta, o da 5xx: se está reiniciando | Se sigue intentando 2 minutos y medio, y en cuanto vuelve se pide todo lo que esperaba; después, respaldo. Si desde que se abrió no ha llegado ningún dibujo, no se deja de intentar |
 | El hueco del dibujo ya se está viendo, o el juego ya está abierto y el ordenador no tiene red | Tres veces (unos segundos) y respaldo: sin red se sigue jugando |
 
-**El aviso.** Si una carga pasa 25 s sin recibir nada (`PARADA_MS`, `views/birds.js`), sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa». Vale para el programa, la barra y el «Cargando…» entre pantallas. Debajo se sigue intentando: si llega algo, el aviso se va solo. El rato con la pestaña escondida no cuenta.
+**El aviso.** Si una carga pasa 25 s sin recibir nada (`PARADA_MS`, `core/carga-de-juego.js`), sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa». Vale para el programa, la barra y el «Cargando…» entre pantallas. Debajo se sigue intentando: si llega algo, el aviso se va solo. El rato con la pestaña escondida no cuenta.
 
 Van 6 peticiones a la vez, o 16 si la conexión es HTTP/2: así ninguna parece colgada por estar esperando sitio en el navegador.
 

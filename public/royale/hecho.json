@@ -1,13 +1,14 @@
 {
- "contrato": 3,
+ "contrato": 4,
  "fuentes": {
-  "royale/casa/adelanta.js": "560656871b27ade612bdd81b25dbfe29d49360fcc0561c3da1098a2be740562a",
+  "royale/casa/adelanta.js": "bcc324b1d9f66be6bfd6ea7bce7de4c6c087f15c59ddb00e55cfb672d95e848a",
   "royale/casa/almacen.js": "a8964744dbb741580a89532ac566e3c2f995ae0571c4fd73704502c5b66d5d90",
-  "royale/casa/arranque.js": "28c6bd633950703100a991a85faef780d75339dbfc8f7b221e39c75181f4a248",
+  "royale/casa/arranque.js": "92c94dc857611232bb9fda13bd5a0be0a6056543e01cb564676ee78f22e2f677",
   "royale/casa/caja.js": "13ddab122fc26772ba7b8b52e67bc1a38fa777634df7eba748e6c85c42519f60",
-  "royale/casa/contenido.js": "be1752d16134d105b9bf556adff43f8e8b1b63b048464d37eb78a90485c26ccc",
+  "royale/casa/contenido.js": "c24bddb2aac0cc46bc165e01fbf3e8e5fb60845dd05218bdf8a7a3747206c839",
   "royale/casa/entrada.js": "f85e639ff6e54c3d92334bc7aea1139b7fed5bd1dad3e0b63eb98761dae02d6a",
   "royale/casa/hora-y-azar.js": "3021c52dc01784ac100df434915dfdb51138f523697f82bd1a146ebeaf7e8b85",
+  "royale/casa/imagenes.js": "1fc34f2895a4ff06c969fdd8c95a09cdd3172f47f60290ec3293dc75d4818bd2",
   "royale/casa/juego/accountClient.js": "c1a1b49b7bd6a8a2b67d9b68e70f2d4863fbe33de034fc04a3f71bb27c794c33",
   "royale/casa/juego/firebase.js": "67106f6897898bae476456d19c49951d1fb9381d26e4a637b59b1893a76eadfb",
   "royale/casa/juego/rulesTemplate.js": "fa9ed754c066cb4ed6210ccb58e735eae35ff9c23cae837fd0879573bdaaf567",
@@ -15,7 +16,8 @@
   "royale/casa/nunca.js": "1a585776d78733bc6457e1912f0c864f60d39a837cc188ec9f33facb2253f8b0",
   "royale/casa/ordenes.js": "c97aa318c84fbec6d39ebf0ae0160dea618523b260ee6d7bc9b834eac389e4f8",
   "royale/casa/pedidos.js": "816d7d7f680513ab0a6425315e7941455254fbb8da2608310ea794cd69e69767",
-  "royale/casa/puente.js": "fa6bb694573a7a2e8c8febfaade53849877a57911d9d6ffa0cf71f765549fe68",
+  "royale/casa/puente.js": "5a78a6bcb6fccf1abc9cd9039538269dcf9d85a35a65796b7f144cd1e193d345",
+  "royale/casa/red.js": "b4220ca1975ebf1a095e962850bcce4ec472d89774949a51f56c6196049b78c4",
   "royale/casa/royale.css": "b64e60479676f2b5851263ff597a66948831761b13081bf3b33b835f0bb7edff",
   "royale/casa/servidor.js": "4bb880b2db6f962036968fdbb2c1ad62c8fdc5ffe9adb4de412a7567b76a37f1",
   "royale/content/achievements.json": "c1431d66877c390e78be99b34ab2d5c51c25fe3d194f918716ab04ae9e20b4ab",
@@ -339,8 +341,9 @@
   "royale/src/ui/tutorial/battleCoach.js": "7111cc6efda2d84c47cd68fe489a004d8c12fc19532b4079aa1514844d9cc6be",
   "royale/src/ui/tutorial/director.js": "c3f51e25cade9bfc6df1f8d7870329063927cd7a6b397009d90861d2968b31c5",
   "royale/src/vendor/firebase.js": "86a8bd7a669ca011f113539cd790cae06c2c9b0b887917a827587b9d963a5a6a",
+  "shared/birds/bajar.js": "866d4f64636ca42b14ce04eaf94c8d397fcff6ac5b4ae5cf9dddf98cfbe9f932",
   "shared/partida-guardada.js": "2f2258ab3ad0817e23d899ff8f323cc1adb1f75d2d5e8d3dcba4d53db6aca30b",
-  "shared/royale/contrato.js": "ccb6a7ce7b756231ac64d9dfbe814e8880bd50126c64a2d1bdba01c865119f6a",
+  "shared/royale/contrato.js": "98413aa970563f9351fca7597cf4e05a4890e7b8c5b56ec80f70dda7e5f203a4",
   "tools/royale/monedas.mjs": "a5d51eff12b3fc2b3727a0592aabb7d75d8e5d3527457e50f74f33517b496fad"
  },
  "salidas": {
@@ -348,8 +351,8 @@
   "contenido.json.br": "f242bb6d494319422c8e240b215804b3576770f2a2016ea5223451eba7fb0f02",
   "royale.css": "d00e45c54cfe6f4339e60232f07e7af7c11e41916eb605fb138a49800945c658",
   "royale.css.br": "9fdc49c46d5f44c5ec2de321a91e257864d44f11ad3755c5053e360d05605f3e",
-  "royale.js": "fc86ce29dbd005ec2edd3e5446362edc82cdfe3ec2a4a391175dfc558eff5e51",
-  "royale.js.br": "e5093bab2c47fd96fe8276a6193ea4171e135e58a8674813fc09e05286f9ed31",
+  "royale.js": "209f1ac45f5a9e1959ec78ca80e52ad592717043b24a8678629d64bc1f0b32ef",
+  "royale.js.br": "0130b1270f143b1a63c854ba1713df4ac94c3a813a0f144d631509fed0cd116f",
   "v1/assets/arenas/abismo_eterno_banner.webp": "d52baaaa633ede7757301be4b80f520aaa965c2b508391c9cb17d9776c66630b",
   "v1/assets/arenas/abismo_eterno_diorama.webp": "8a20989d307d767c7e7d2e702c518082bbe22f4aed43d6e13912f1aa4f917960",
   "v1/assets/arenas/abismo_eterno_field.webp": "7e65c7f1dd7243f1910fbb21d3312293937de53f95cfe824c83a315e2b5dc42c",
@@ -1682,6 +1685,6 @@
   "v1/letras/lilita-one-latin.woff2": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704"
  },
  "otros": {
-  "server/royale/motor.js": "bb91c692066c6fd650b3b707ebd643e7814fb656dbd4bb00641a135c1b72013a"
+  "server/royale/motor.js": "e16acefd26801d4c78fcb19fd8d844b9c18d4f6bd973afef92ef854f925dd2ec"
  }
 }

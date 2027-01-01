@@ -20,6 +20,9 @@ const SUYAS = {
   men: ({ kind, n }) => ({ double: () => twice(n), half: () => half(n), times10: () => mul(n, 10), times100: () => mul(n, 100), plus9: () => add(n, 9), minus9: () => sub(n, 9) })[kind]?.(),
 };
 
+/** Las órdenes que son haber jugado, para «Última partida». Las demás son abrir el juego, comprar, abrir cofres, mejorar o cobrar. */
+const JUGAR = new Set(['batalla', 'abandono', 'entreno', 'reto', 'daily.complete', 'tutorial.onPracticeEnd', 'touchdown.finishMatch', 'touchdown.settleAbandoned', 'touchdown.coachBoard.answer']);
+
 const entero = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max;
 const mal = (reason) => errors.validation('Esa partida no se puede guardar.', { reason });
 
@@ -32,7 +35,7 @@ export function crearOrdenes(ctx, { esperas }) {
   const sql = {
     lee: db.prepare('SELECT * FROM royale_cuentas WHERE user_id = ?'),
     nace: db.prepare('INSERT INTO royale_cuentas (user_id, semilla, nace, estado, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id) DO NOTHING'),
-    pon: db.prepare('UPDATE royale_cuentas SET hechas = ?, mates = ?, t = ?, estado = ?, updated_at = ? WHERE user_id = ?'),
+    pon: db.prepare('UPDATE royale_cuentas SET hechas = ?, mates = ?, t = ?, jugado = ?, estado = ?, updated_at = ? WHERE user_id = ?'),
     cero: db.prepare('UPDATE royale_cuentas SET nace = ?, estado = ?, updated_at = ? WHERE user_id = ?'),
     partida: db.prepare('SELECT save FROM royale_saves WHERE user_id = ?').pluck(),
   };
@@ -99,7 +102,7 @@ export function crearOrdenes(ctx, { esperas }) {
         ctx.log?.warn?.({ err: e, orden: o.nombre }, 'royale: una orden no ha salido'); mio = JSON.parse(tenia); for (const k of Object.keys(estado)) delete estado[k]; Object.assign(estado, copia);
       }
       delete estado.webHoy;
-      f.hechas = o.n; f.t = t;
+      f.hechas = o.n; f.t = t; if (JUGAR.has(o.nombre)) f.jugado = t;
     }
     return mio;
   }
@@ -125,7 +128,7 @@ export function crearOrdenes(ctx, { esperas }) {
       const quedan = ordenes.length > pocas.length, igual = quedan || huellaDe(save) === suya;
       alDia(userId, estado);
       const { saldo, web, profe, ...apuntado } = estado;
-      sql.pon.run(f.hechas, f.mates, f.t, JSON.stringify(apuntado), ctx.now(), userId);
+      sql.pon.run(f.hechas, f.mates, f.t, f.jugado, JSON.stringify(apuntado), ctx.now(), userId);
       return { save, mas: { cuenta: cuenta(f, estado), ...(quedan && { quedan }), ...(!igual && { corrige: suyo(save) }) } };
     },
     /** Como si no hubiera jugado nunca, menos lo que ya se le ha pagado (`pagos`), que no se paga otra vez, y lo que se le debe. Las órdenes siguen contando por donde iban. → la partida nueva */

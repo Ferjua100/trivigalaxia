@@ -22,7 +22,10 @@ async function entra(t, srv, who, { saltado = false } = {}) {
   srv.db.prepare("UPDATE users SET flags = json_set(COALESCE(flags, '{}'), '$.tutorialDone', json('true')) WHERE id = ?").run(who.id); await who.client.post('/api/daily/claim');
   const page = await abrir(t, srv, who, 'robots.txt', PORTATIL); if (!page) return null;
   page.red = []; page.quejas = [];
-  page.on('response', async (r) => { const u = new URL(r.url()); if (r.status() >= 400 && !/robots|favicon/.test(u.pathname)) page.quejas.push(`${r.status()} ${u.pathname}`); page.red.push([u.hostname, u.pathname, Number(r.headers()['content-length'] ?? 0)]); });
+  page.on('response', async (r) => { const u = new URL(r.url()); if (r.status() >= 400 && !/robots|favicon/.test(u.pathname)) page.quejas.push(`${r.status()} ${u.pathname}`); page.red.push([u.hostname, u.pathname]); });
+  // lo que de verdad viaja: lo que ya está en el navegador y se vuelve a preguntar (304) no pesa
+  page.peso = 0; const cdp = await page.context().newCDPSession(page), suyas = new Set(); await cdp.send('Network.enable');
+  cdp.on('Network.requestWillBeSent', (e) => { if (new URL(e.request.url).pathname.startsWith('/royale/')) suyas.add(e.requestId); }); cdp.on('Network.loadingFinished', (e) => { if (suyas.has(e.requestId)) page.peso += e.encodedDataLength; });
   page.on('console', (m) => { if (m.type() === 'error' && !/status of/.test(m.text())) page.quejas.push(m.text().slice(0, 300)); });
   await page.context().addInitScript(() => { window.__royalePruebas = true; });
   await page.goto(`${srv.url}/#/juegos`); await page.waitForSelector('[data-id=torres]');
@@ -43,7 +46,7 @@ test('la primera vez: su menú y su tutorial, sin pedir nada fuera; cada pantall
   let f = dentro(page);
   await f.waitForSelector('.tuto-next'); assert.match(await f.locator('body').innerText(), /¡Bienvenido al reino!/);
   assert.equal(await f.evaluate(() => window.__MR.store.get().profile.name), 'AnaPrimera');
-  const peso = page.red.filter(([, p]) => p.startsWith('/royale/')).reduce((n, [, , b]) => n + b, 0); assert.ok(peso > 500_000 && peso < 1_500_000, `al abrir: ${peso}`);
+  assert.ok(page.peso > 500_000 && page.peso < 1_500_000, `al abrir: ${page.peso}`); t.diagnostic(`al abrir: ${page.peso}`);
   await salta(f);
 
   for (const p of ['shop', 'cards', 'customize', 'chests', 'missions', 'achievements', 'profile', 'mathStats', 'arenas', 'trophyRoad', 'towerTroops', 'settings', 'daily', 'events', 'play', 'touchdown', 'training', 'mathChallenge', 'competitive', 'arenaRace', 'draft', 'onlineRoad', 'duoRoad', 'onlineLeague', 'online', 'clan', 'teacher']) {
@@ -74,6 +77,19 @@ test('una batalla sin arrastrar: la tecla elige carta y un clic la pone; «Atrá
   await f.evaluate(() => { const B = window.__MR_BATTLE; for (let i = 0; i < 60_000 && !B.engine.state.ended; i++) B.engine.step(1 / 30); });
   await f.waitForFunction(() => window.__MR.router.current === 'results', null, { timeout: 30_000 }); await hasta(() => guardada(srv, leo)?.battleHistory?.length === 1, 'la batalla, a la cuenta');
   assert.deepEqual([page.quejas, page.fallos], [[], []]);
+});
+
+test('«Desafíos del día»: «¡Jugar!» abre cada clase de desafío, como en el original: los de cuentas, su ventana encima; los demás, su pantalla', LARGA, async (t) => {
+  const srv = await startTestServer(); t.after(() => srv.close());
+  const page = await entra(t, srv, await srv.registerUser(), { saltado: true }); if (!page) return;
+  const f = dentro(page); await page.waitForTimeout(500);
+  for (const [id, donde] of [['dc_table_7', 'daily'], ['dc_weak_10', 'daily'], ['dc_challenge_stars', 'mathChallenge'], ['dc_train_4', 'training'], ['dc_battle_win', 'battle'], ['dc_boss_reino_aprendices', 'battle']]) {
+    await f.evaluate((x) => { document.querySelectorAll('.modal-close').forEach((b) => b.click()); window.__MR.store.update((s) => { s.profile.level = 30; s.daily = { ...s.daily, list: [x, 'dc_table_8', 'dc_table_9'], completed: [] }; }); return window.__MR.router.go('daily'); }, id);
+    await f.locator(`[data-challenge-id="${id}"] button`, { hasText: '¡Jugar!' }).click();
+    if (donde === 'daily') { await f.locator('.mp-overlay').waitFor(); await f.locator('.mp-overlay button[aria-label]').first().click(); await f.locator('.mp-overlay').waitFor({ state: 'detached' }); }
+    await hasta(async () => await en(f) === donde, id);
+  }
+  assert.deepEqual(page.fallos, []);
 });
 
 test('dos alumnos en el mismo portátil: al salir se manda lo que quedaba, y quien entra empieza con lo suyo', LARGA, async (t) => {

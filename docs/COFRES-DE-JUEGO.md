@@ -1,6 +1,6 @@
 # Cofres de juego y economía de Birds · contrato
 
-Los cofres que se ganan **jugando**: de cartas en Torres, de adornos en Multiplica Birds. No son los de la web (madera, plata y oro), que dan monedas y se compran: estos no pasan por `inventory.addChest`, ni por `CHESTS`, ni por el aviso `chest_opened`.
+Los cofres que se ganan **jugando**: de adornos en Multiplica Birds. No son los de la web (madera, plata y oro), que dan monedas y se compran: estos no pasan por `inventory.addChest`, ni por `CHESTS`, ni por el aviso `chest_opened`.
 
 Todo son funciones puras, sin base de datos ni pantalla. El servidor decide y paga; el navegador usa las mismas para enseñar. El azar entra como `rnd()` (en el servidor, `createRng()` de `server/lib/rng.js`).
 
@@ -30,26 +30,19 @@ Estado por persona **y por juego**: `{ candados, calculo, cuenta }`. Empieza en 
 
 ## 2. Cómo lo usa cada juego
 
-| | Torres | Birds |
-|---|---|---|
-| Su tabla | `shared/torres/cofres.js` (por hacer) | `shared/birds/cofres.js` |
-| `acabar` | 60 s o más, 4 cartas echadas y sin rendirse | termina el nivel, gane o pierda |
-| `ganar` | gana la batalla | nivel nuevo o una estrella más (`algoNuevo` de `pagar()`) |
-| Calcular | 3 en la misma batalla: sin `sigueContando` | `sigueContando: true` |
-| `faltan` | las cartas que no tiene de los campos abiertos | `adornosLibres()` |
-| `antes`, `seguro` | no los usa | el adorno del mundo o del desafío; épicos desde el mundo 7 |
-| Trozos | 2 para una carta del mazo y 2 para otra | 4 para el adorno que busca |
-| Si no queda nada nuevo | 4 trozos más | una ayuda |
-| Tope al día | ninguno; en uno contra uno, 3 victorias con la misma persona | 3 cofres sin nada nuevo |
+| | Birds |
+|---|---|
+| Su tabla | `shared/birds/cofres.js` |
+| `acabar` | termina el nivel, gane o pierda |
+| `ganar` | nivel nuevo o una estrella más (`algoNuevo` de `pagar()`) |
+| Calcular | `sigueContando: true` |
+| `faltan` | `adornosLibres()` |
+| `antes`, `seguro` | el adorno del mundo o del desafío; épicos desde el mundo 7 |
+| Trozos | 4 para el adorno que busca |
+| Si no queda nada nuevo | una ayuda |
+| Tope al día | 3 cofres sin nada nuevo |
 
-Torres, entero:
-
-```js
-const { estado, cofre } = apuntarPartida(jugador, { acabar, ganar, bien });
-// al abrirlo:
-const carta = sortearNuevo(cofre, { faltan: cartasQueFaltan(campos, cartas) }, rnd);
-const trozos = repartirTrozos(mazo, cartas, carta || cofre === 'normal' ? 4 : 8, rnd);   // esto es solo suyo
-```
+Multiplication Royale no usa esto: sus cofres son los suyos (docs/ROYALE.md).
 
 **Birds en el servidor:** `server/services/birds/` (docs/BIRDS.md §6).
 
@@ -88,6 +81,6 @@ Los límites propios de cada juego se resuelven **antes** de llamar (por ejemplo
 
 ## 4. Cambiar algo
 
-- **Cuánto se paga o cuesta:** `economia.js`. Trozos por cofre: `birds/cofres.js`. Uno de cada tres o de cada diez: `cofres-de-juego.js`, y cambia **también Torres**.
+- **Cuánto se paga o cuesta:** `economia.js`. Trozos por cofre: `birds/cofres.js`. Uno de cada tres o de cada diez: `cofres-de-juego.js`.
 - **Si cambia el juego:** `npm run birds:datos` (`tools/birds/sacar-datos.mjs`). Lee `birds/src`, o el original con `BIRDS_ORIGEN=/ruta`. Con `--comprobar` no escribe.
 - **Pruebas:** `tests/unit/{cofres-de-juego,birds-economia,birds-cofres}.test.js`. Las dos que miran el juego se saltan si `birds/src` no está.

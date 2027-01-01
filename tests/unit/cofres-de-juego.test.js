@@ -17,14 +17,14 @@ test('tres candados son un cofre, los que sobran se guardan y nunca salen dos co
   assert.equal(apuntarPartida(SIN_COFRES, {}).estado.candados, 0);
 });
 
-test('calcular: en Birds lo que falta sigue contando en la siguiente; en Torres tienen que ser tres en la misma', () => {
-  let birds = SIN_COFRES, torres = SIN_COFRES;
+test('calcular: en Birds lo que falta sigue contando en la siguiente; sin «sigueContando» tienen que ser tres en la misma', () => {
+  let birds = SIN_COFRES, suelto = SIN_COFRES;
   for (const [bien, abreBirds] of [[1, false], [1, false], [1, true], [2, false], [5, true], [2, false]]) {
-    const b = apuntarPartida(birds, { bien }, { sigueContando: true }), t = apuntarPartida(torres, { bien });
+    const b = apuntarPartida(birds, { bien }, { sigueContando: true }), t = apuntarPartida(suelto, { bien });
     assert.equal(b.abiertos.includes('calcular'), abreBirds);
     assert.equal(t.abiertos.includes('calcular'), bien >= 3);
-    birds = b.estado; torres = t.estado;
-    assert.equal(torres.calculo, 0);
+    birds = b.estado; suelto = t.estado;
+    assert.equal(suelto.calculo, 0);
   }
   assert.equal(birds.calculo, 2);
 });

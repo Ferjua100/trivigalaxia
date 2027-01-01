@@ -146,8 +146,8 @@
 -        row('☁️', ctx.account.state === 'signed' ? 'Mi cuenta' : 'Cuenta', accountRowHint(ctx.account.state, ctx.account.info),
 -          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => ctx.router.go('account') }, ctx.account.state === 'signed' ? 'Ver' : 'Abrir'))) : null,
 +      section('👤', 'Mi cuenta',
-+        row('☁️', 'Tu cuenta de MultiGalaxia', 'Tu partida se guarda sola: sigues por donde ibas en cualquier ordenador.',
-+          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Volver al mapa'))),
++        row('☁️', 'MultiGalaxia', 'Tu partida se guarda sola en tu cuenta.',
++          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
        section('🔊', 'Sonido',
 @@ -288,10 +180,8 @@
        section('🧑', 'Jugador',

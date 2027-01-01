@@ -1,7 +1,7 @@
 # MultiGalaxia
 
 **Juegos educativos online para niños de primaria (6 a 12 años).** Con una sola cuenta se elige entre **cinco juegos**: **TriviGalaxia**
-(36 planetas de preguntas), los **Crucigramas** (20 mundos), los **Clásicos** (juegos de mesa en línea), **Torres de la Galaxia** (cartas, torres y cálculo mental) y **Multiplica Birds** (pájaros, tirachinas y tablas de multiplicar). En TriviGalaxia, cada asignatura es un planeta:
+(36 planetas de preguntas), los **Crucigramas** (20 mundos), los **Clásicos** (juegos de mesa en línea), **Multiplication Royale** (cartas, torres y tablas de multiplicar) y **Multiplica Birds** (pájaros, tirachinas y tablas de multiplicar). En TriviGalaxia, cada asignatura es un planeta:
 se viaja por la galaxia contestando preguntas de Matemáticas, Lengua, Naturaleza, Inglés, Historia,
 el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros por el camino.
 

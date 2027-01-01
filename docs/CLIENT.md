@@ -478,7 +478,7 @@ Otras reglas del router:
 | `/juegos` | `juegos.js` | pantalla completa, sin menú: «¿A qué jugamos hoy?» (§4.10 quinquies) |
 | `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9; gigantes y nivel experto, §13.11. `/crucigramas/mapas/:map?nivel=experto` abre ese mapa en experto (si aún no lo tiene abierto, sale el normal). Los ocho últimos mapas tienen de fondo una imagen de `/img/crucigramas/`, que solo se pide al entrar en ellos (docs/CRUCIGRAMAS.md, «Arte») |
 | `/clasicos/…` | `clasicos*.js` | los juegos de mesa: docs/CLASICOS.md §2.2. `/clasicos` (menú), `/clasicos/mias`, `/clasicos/:juego/crear`, `/clasicos/:juego/rapida` y `/clasicos/mesa/:code` (espera, mesa y final; `?mirar=1`, sin sentarse) |
-| `/torres`, `/torres/batalla` | `torres.js`, `torres-batalla.js` | cartas y torres: docs/TORRES.md §4. La batalla baja su paquete, `/torres/torres.js`, solo al entrar |
+| `/torres`, `/torres/batalla` | `royale.js` | Multiplication Royale, entero, en un marco: docs/ROYALE.md §3 |
 | `/birds` | `birds.js` | Multiplica Birds, en su marco: docs/BIRDS.md §3. Baja `/birds/` solo al entrar |
 | `/inicio` | `inicio.js` | hub, el del Trivial |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
@@ -630,7 +630,7 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'22'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; el nombre MultiGalaxia, el mapa de juegos y Torres, `'20'`; las fotos de animales y los planetas Súper, Hechizo, Palomitas y Píxel, `'21'`; y Multiplica Birds, docs/BIRDS.md, y los planetas Compás, Personajes Célebres, Golazo y Libros, `'22'`) y `core/routes.js` pide cada pantalla con ella:
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'23'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y el modo torneo, docs/TORNEO.md, los Clásicos, docs/CLASICOS.md, y crear en el editor las de mapa, reloj y pagar, `'12'`, que se publican juntos; el ajedrez, `'13'`; los deberes por paradas, docs/DEBERES.md, `'14'`; «Dibuja y adivina», docs/DIBUJA.md, `'15'`; los planetas y mapas nuevos, `'16'`; el torneo de ajedrez, docs/TORNEO-AJEDREZ.md, `'17'`; la Copa Galaxia, docs/TORNEO.md §24, `'18'`; los emotes, docs/EMOTES.md, `'19'`; el nombre MultiGalaxia, el mapa de juegos y Torres, `'20'`; las fotos de animales y los planetas Súper, Hechizo, Palomitas y Píxel, `'21'`; y Multiplica Birds, docs/BIRDS.md, y los planetas Compás, Personajes Célebres, Golazo y Libros, `'22'`; y Multiplication Royale en el sitio de Torres, docs/ROYALE.md, `'23'`) y `core/routes.js` pide cada pantalla con ella:
   `/js/views/<archivo>.js?v=22`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
@@ -699,7 +699,7 @@ hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero
 
 ### 4.10 quinquies `games.js` — los juegos de la aplicación
 
-Cinco juegos (TriviGalaxia, Crucigramas, Clásicos, Torres de la Galaxia y Multiplica Birds) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, lo de los Clásicos, docs/CLASICOS.md §2, lo de Torres, docs/TORRES.md, y lo de Multiplica Birds, docs/BIRDS.md.
+Cinco juegos (TriviGalaxia, Crucigramas, Clásicos, Multiplication Royale y Multiplica Birds) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8, lo de los Clásicos, docs/CLASICOS.md §2, lo de Multiplication Royale, docs/ROYALE.md, y lo de Multiplica Birds, docs/BIRDS.md.
 
 - **De quién es una ruta**: `game: 'trivia' | 'crosswords' | 'classics' | 'torres' | 'birds'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
 - **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.

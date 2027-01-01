@@ -54,7 +54,7 @@ test('las letras son de aquí, y lo que no cambia se queda en el navegador un me
   const cache = (f) => cacheControlFor(join(ROOT, 'public', f), true);
   assert.equal(cache(`${FIJO}arte/bird_red.webp`), 'public, max-age=2592000');
   assert.equal(cache('birds/birds.js'), cache('js/app.js'), 'el programa se vuelve a preguntar siempre');
-  assert.match(readFileSync(join(ROOT, 'public/sw.js'), 'utf8'), /\|birds\)\\\//, 'el service worker no guarda nada de /birds');
+  assert.match(readFileSync(join(ROOT, 'public/sw.js'), 'utf8'), /\|birds\|royale\)\\\//, 'el service worker no guarda nada de /birds');
 });
 
 test('cada pantalla pide lo suyo: el jefe que no se llama como su dibujo, el jefe tocado detrás, y del mapa solo los fondos que se ven', async () => {

@@ -145,8 +145,8 @@ function render(ctx) {
       h('span.screen-header-icon', {}, '⚙️'), h('h1', {}, 'Ajustes')),
     h('div.settings-grid', {},
       section('👤', 'Mi cuenta',
-        row('☁️', 'Tu cuenta de MultiGalaxia', 'Tu partida se guarda sola: sigues por donde ibas en cualquier ordenador.',
-          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Volver al mapa'))),
+        row('☁️', 'MultiGalaxia', 'Tu partida se guarda sola en tu cuenta.',
+          h('button.btn.btn-small.btn-blue.set-account-btn', { onclick: () => puente.mapa() }, 'Mapa'))),
       section('🔊', 'Sonido',
         row('🔔', 'Efectos', null, slider(volumeToSlider(st.sfx ?? 0.8), (v) => {
           ctx.audio?.setVolumes?.({ sfx: sliderToVolume(v) });

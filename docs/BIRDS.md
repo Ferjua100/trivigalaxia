@@ -20,7 +20,7 @@ Las monedas, el nivel, los cofres, los adornos y las ayudas son los de la cuenta
 | `shared/birds/{economia,cofres,progreso,adornos,niveles}.js` | Las reglas y los números de §6 (docs/COFRES-DE-JUEGO.md) |
 | `shared/birds/premios.js`, `public/js/art/birds.js` | Cuánto se lleva de los avatares, marcos y títulos de Birds, y sus dibujos |
 | `server/services/birds/`, `691_birds_cuenta.js` | Lo que paga (§6) |
-| `public/js/core/birds-partida.js`, `server/{routes,services}/birds.js`, `690_birds.js` | La partida en la cuenta (§4) |
+| `public/js/core/birds-partida.js`, `server/{routes,services}/birds.js`, `690_birds.js` | La partida en la cuenta (§4). Lo común con Multiplication Royale: `partida-guardada.js`, en `public/js/core/`, `server/lib/` y `shared/` |
 | `public/js/core/birds-cuenta.js` | El lado de la página de lo que paga: guarda los resultados y los manda en su orden (§4) |
 | `public/js/views/{tienda,coleccion,perfil}/birds.js`, `views/birds/{pajaro,adornos,vestir-datos}.js` | Lo de Birds en la tienda, la colección y el perfil |
 | `public/img/birds/v1/`, `tools/birds/estampas.mjs` | Los adornos en la web, pintados por el dibujante del juego (§6) |
@@ -184,7 +184,7 @@ Sin gemas, experiencia ni nivel propios. Si un adorno es de un pájaro que no se
 | Dónde | Qué hay |
 |---|---|
 | `#/tienda?juego=birds` (`&ver=ayudas`, `&articulo=hat_crown`) | Adornos y ayudas, juntar trozos, qué hay en los cofres y probarse cada cosa. Con Birds apagado, no sale |
-| `#/coleccion?juego=birds` | Álbum, adornos y probador. Con Birds apagado la sigue viendo quien tenga algo. `?juego=torres` lleva a sus cartas |
+| `#/coleccion?juego=birds` | Álbum, adornos y probador. Con Birds apagado la sigue viendo quien tenga algo. `?juego=torres` lleva a Multiplication Royale |
 | Logros | Grupo «Multiplica Birds» (10). «Las ocho alas» no aparece hasta abrir ENDGAME. Los de «Cálculo» avanzan también aquí y se ven con las cartas **o** con Birds (`orModes`) |
 | Misiones | 13 tipos, solo para quien ha jugado a Birds en los últimos 14 días. Si también juega al Trivial, 1 de las 3; si no, las 3, o 1 y 2 de crucigramas si además hace crucigramas. Solo toca lo que se puede hacer: tabla, pájaros, jefe u objetos que le falten |
 | Avatares, marcos y títulos | 12, 12 y 27, con `obtain: { type: 'birds', camino, como }`. Los da solo `services/achievements.js`, al acabar una partida, al contar algo nuevo y al abrir Logros |

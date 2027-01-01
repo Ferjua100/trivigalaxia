@@ -368,16 +368,16 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Unos pasos | [running on gravel](https://freesound.org/s/174936/) | ABouch | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 <!-- fin grabaciones -->
 
-# Créditos del juego de torres
+# Créditos de Multiplication Royale
 
-Lo de `public/torres/` y `shared/torres/src/`. No lleva nada bajado de colecciones de otros.
+Lo de `royale/` y `public/royale/`. No lleva nada bajado de colecciones de otros, salvo las letras.
 
 | Qué | De dónde | Licencia |
 | --- | --- | --- |
-| El motor de la batalla, las cartas y sus reglas | De un juego anterior del dueño de MultiGalaxia. Los trae y recorta `tools/torres/traer.mjs` | Los del proyecto |
-| `public/torres/dibujos/`: cartas, personajes, torres y campos | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes. Reducidas con `tools/torres/dibujos.mjs` | Los del proyecto |
-| `public/torres/musica/`: `batalla_epica.ogg` y `batalla_final.ogg` | Del mismo juego, creadas para él con una herramienta de inteligencia artificial, según su dueño | Los del proyecto |
-| Los efectos de sonido y la música de recambio | No son grabaciones: los hace el navegador al momento (`shared/torres/src/audio/`) | Los del proyecto |
+| El juego: programa, estilos, cartas, reglas, textos y sonidos | De un juego anterior del dueño de MultiGalaxia. Lo trae `tools/royale/traer.mjs`. Los sonidos no son grabaciones: los hace el navegador al momento | Los del proyecto |
+| Los dibujos de `public/royale/v1/` | Ilustraciones del mismo juego, hechas por su dueño con Higgsfield, una herramienta de crear imágenes. Aligeradas con `tools/royale/dibujos.mjs` | Los del proyecto |
+| La música de `public/royale/v1/` | Del mismo juego, creada para él con una herramienta de inteligencia artificial, según su dueño | Los del proyecto |
+| `public/royale/v1/letras/` | [Lilita One](https://fonts.google.com/specimen/Lilita+One), de Juan Montoreano | [OFL 1.1](https://openfontlicense.org) |
 
 # Créditos de Multiplica Birds
 

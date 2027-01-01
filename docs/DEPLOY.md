@@ -733,6 +733,8 @@ haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
 
 **Planetas Palomitas y Píxel.** Igual que Súper y Hechizo, también a 600 monedas cada uno.
 
+**Planetas Compás, Personajes Célebres, Golazo y Libros.** Igual que Súper y Hechizo, también a 600 monedas cada uno.
+
 **Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
 sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

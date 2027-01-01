@@ -1,0 +1,18 @@
+{
+"voz-es:futbol-arbitra": {"tipo": "voz", "voz": "dora", "texto": "Yo no meto goles. Corro por todo el campo, pito las faltas y llevo dos tarjetas en el bolsillo."},
+"voz-es:futbol-para-portera": {"tipo": "voz", "voz": "alex", "texto": "Corre por la banda, manda el balón al área, salta la delantera, le da de cabeza… ¡y la portera la para!"},
+"ritmo:futbol-silbato-bombo-palmas": {"tipo": "ritmo", "con": {"s": "silbato", "b": "bombo", "p": "palmada"}, "patron": "S.........b....b....b......P....P....P....P", "paso": 0.16},
+"voz-es:futbol-estoy-sola": {"tipo": "voz", "voz": "dora", "texto": "¡Estoy sola! ¡Aquí, aquí! ¡Pásamela!"},
+"voz-en:futbol-red-card": {"tipo": "voz", "voz": "emma", "texto": "Oh no! The referee shows him a red card. He has to leave the pitch!"},
+"voz-en:futbol-one-nil": {"tipo": "voz", "voz": "george", "texto": "It's a goal! What a goal! The score is one nil!"},
+"voz-es:futbol-penalti": {"tipo": "voz", "voz": "alex", "texto": "Me pitan cuando hay una falta dentro del área. Se tira desde un punto, y solo la portera puede pararlo."},
+"voz-es:futbol-falta-fuera": {"tipo": "voz", "voz": "dora", "texto": "¡Pita el árbitro! Falta a la delantera, a un metro del área. Por muy poco, pero ha sido fuera."},
+"voz-fr:futbol-allez-les-bleus": {"tipo": "voz", "voz": "siwis", "texto": "Allez les Bleus! Allez les Bleus!"},
+"voz-it:futbol-portiere": {"tipo": "voz", "voz": "nicola", "texto": "Attenzione… il portiere para il rigore! Che parata!"},
+"voz-es:futbol-larguero": {"tipo": "voz", "voz": "alex", "texto": "¡Qué tiro! Da en el larguero, bota justo encima de la raya y vuelve al campo."},
+"ritmo:futbol-palmas-islandia": {"tipo": "ritmo", "con": "palmada", "patron": "x............x..........x........x.......x......x.....x....x...x..x..x.x.x.x", "paso": 0.1},
+"musica:futbol-when-the-saints": {"tipo": "musica", "instrumento": "trompeta", "tempo": 220, "notas": "do4 mi4 fa4 sol4:5 do4 mi4 fa4 sol4:5 do4 mi4 fa4 sol4:2 mi4:2 do4:2 mi4:2 re4:4"},
+"voz-pt:futbol-no-angulo": {"tipo": "voz", "voz": "alex-pt", "texto": "Que golaço! A bola entrou no ângulo!"},
+"voz-es:futbol-di-stefano": {"tipo": "voz", "voz": "alex", "texto": "Nací en Buenos Aires. Jugué con la selección de Argentina y con la de España, y gané cinco Copas de Europa con el Real Madrid."},
+"voz-es:futbol-pita-antes": {"tipo": "voz", "voz": "dora", "texto": "¡Córner! El balón va por el aire… ¡y pita el final! Un segundo después remata la delantera y entra en la portería."}
+}

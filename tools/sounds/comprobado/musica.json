@@ -1,0 +1,302 @@
+{
+ "musica-co:se-une": {
+  "f": "883c055b0ab5eba23036.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio / 5 de 5 notas en su sitio"
+ },
+ "musica-co:tres-agudas": {
+  "f": "f4844f7698bad4886ee9.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "musica-co:tobogan": {
+  "f": "c9e12b662022aec3bc9b.mp3",
+  "estado": "bien",
+  "nota": "20 de 20 notas en su sitio"
+ },
+ "musica-co:contesta": {
+  "f": "a4e5091605ac5dc84615.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "ritmo-co:el-fuerte": {
+  "f": "a864bf8e17ccfe7951b1.mp3",
+  "estado": "bien",
+  "nota": "1 golpes, a su tiempo / 3 golpes, a su tiempo"
+ },
+ "musica-co:estatuas": {
+  "f": "3c9340eae1fe1cd58209.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "musica-co:aguda-grave-aguda": {
+  "f": "f741875bb1ca52b97fb9.mp3",
+  "estado": "bien",
+  "nota": "3 de 3 notas en su sitio"
+ },
+ "ritmo-co:cuatro-silabas": {
+  "f": "1493cff0a1bd6ac1eae4.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "ritmo-co:grave-agudo": {
+  "f": "5cafdd130e3d80f4a52b.mp3",
+  "estado": "bien",
+  "nota": "7 golpes, a su tiempo"
+ },
+ "musica-co:falta-uno": {
+  "f": "03d80182cbcd0b391ef1.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-co:mas-despacio": {
+  "f": "71d25ad40f27c719bd82.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "musica-co:solo-o-muchos": {
+  "f": "df7f715c197a507dc3a5.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta / 7 de 7 notas en su sitio / 13 de 13 notas en su sitio"
+ },
+ "musica-co:montana": {
+  "f": "7c0eaa5baa80bdb18ffe.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "voz-es:co-al-fondo": {
+  "f": "7a4b02d26be6de836f54.mp3",
+  "estado": "bien",
+  "nota": "se entiende «delante están los violines detrás las trompetas y al fondo los tambores»"
+ },
+ "ritmo-co:acelera": {
+  "f": "18ed8dfa715772232c96.mp3",
+  "estado": "bien",
+  "nota": "17 golpes, a su tiempo"
+ },
+ "musica-co:van-llegando": {
+  "f": "0911dfca4ba4bf79bfc5.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio / 9 de 9 notas en su sitio / 5 de 5 notas en su sitio"
+ },
+ "musica-co:entradas": {
+  "f": "39812435af44bf1852aa.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio / 5 de 5 notas en su sitio / 5 de 5 notas en su sitio"
+ },
+ "ritmo-co:guiro": {
+  "f": "33f1c9edefb3c76e440b.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "musica-co:westminster": {
+  "f": "c0c2cee339cd403e2275.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-co:arco-pizz": {
+  "f": "6f6bcd37d3d80e622af1.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-co:equivocada": {
+  "f": "0a087c2191726bce70a9.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "ritmo-co:dictado": {
+  "f": "e182bf12905fc6a1f052.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "musica-co:extremos": {
+  "f": "d95fc9b7e52776a2fef6.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "musica-co:transporte": {
+  "f": "5e232424541d61b1f0d9.mp3",
+  "estado": "bien",
+  "nota": "12 de 12 notas en su sitio"
+ },
+ "musica-co:moscardon": {
+  "f": "b1082a4b2f28a720e02e.mp3",
+  "estado": "bien",
+  "nota": "42 de 45 notas en su sitio (dudosas: 13.ª, 24.ª, 40.ª)"
+ },
+ "musica-co:hermanos": {
+  "f": "50dd7724ef4ef66a9e14.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-co:repite": {
+  "f": "16b581bb3f12ffe72bf4.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "ritmo-co:desfile": {
+  "f": "e3d7f887c78bcb6ab78b.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "voz-es:co-cuerpo": {
+  "f": "8beab249b6995e702e9f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Palmada, palmada, rodillas, chasquido piso ton.»"
+ },
+ "ritmo-co:se-apaga": {
+  "f": "3da939ae2329eb3dcf9d.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ },
+ "ritmo-co:esdrujula": {
+  "f": "9aaac8ee788f542b32ab.mp3",
+  "estado": "bien",
+  "nota": "2 golpes, a su tiempo / 4 golpes, a su tiempo"
+ },
+ "musica-co:terceras": {
+  "f": "46ec0893098eed41421c.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "musica-co:cadencia": {
+  "f": "3c8859ae259cbed0f4ef.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-co:sakura": {
+  "f": "c0abf0a3bae82e1de976.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "musica-co:canon-tres": {
+  "f": "4610bdab8ebfe41e0d3c.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio / 10 de 10 notas en su sitio / 7 de 7 notas en su sitio"
+ },
+ "ritmo-co:de-tres-a-dos": {
+  "f": "452bd236b2c59e806adc.mp3",
+  "estado": "bien",
+  "nota": "16 golpes, a su tiempo"
+ },
+ "musica-co:sorpresa": {
+  "f": "89e9bfd68ddf1258f3b6.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "musica-co:calderon": {
+  "f": "4cd2f226821c6984ea55.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-co:hada": {
+  "f": "ba746297cc666b717a2a.mp3",
+  "estado": "bien",
+  "nota": "20 de 20 notas en su sitio"
+ },
+ "musica-co:pachelbel": {
+  "f": "c71e0728c3b819d6ad01.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-co:tremolo": {
+  "f": "1909bf9353e2a5bfdb4e.mp3",
+  "estado": "bien",
+  "nota": "28 de 28 notas en su sitio"
+ },
+ "musica-co:pentatonica": {
+  "f": "754fa37d78481c9a783a.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "ritmo-co:contratiempo": {
+  "f": "10066f92217eaeeee76f.mp3",
+  "estado": "bien",
+  "nota": "11 golpes, a su tiempo"
+ },
+ "musica-co:tres-que-vibran": {
+  "f": "956066524eba208b8c78.mp3",
+  "estado": "bien",
+  "nota": "3 de 3 notas en su sitio / 3 de 3 notas en su sitio / 3 golpes, a su tiempo"
+ },
+ "musica-co:tres-tempos": {
+  "f": "6779e23b1dae19ccbde8.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "ritmo-co:solea": {
+  "f": "39a3a26aa9bb2187c4b3.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo / 7 golpes, a su tiempo"
+ },
+ "musica-co:minueto": {
+  "f": "2d238270c55d6d5bd727.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "musica-co:ragtime": {
+  "f": "e7366fabe6c932324cfe.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio / 6 de 6 notas en su sitio"
+ },
+ "musica-co:nota-suelta": {
+  "f": "f3e7138142fadc1d8c37.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "musica-co:forma": {
+  "f": "ecaf1b87696c60a50ab8.mp3",
+  "estado": "bien",
+  "nota": "17 de 17 notas en su sitio"
+ },
+ "musica-co:al-reves": {
+  "f": "81e4e5e21cd57fa9c5c7.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "ritmo-co:tres-contra-dos": {
+  "f": "f2d3d4a0b15e9c49756a.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo / 13 golpes, a su tiempo"
+ },
+ "ritmo-co:clave-son": {
+  "f": "42571df6b6918e4fabf4.mp3",
+  "estado": "bien",
+  "nota": "10 golpes, a su tiempo"
+ },
+ "musica-co:nuevo-mundo": {
+  "f": "69fa1ed9a7fa1d2405c9.mp3",
+  "estado": "bien",
+  "nota": "11 de 11 notas en su sitio"
+ },
+ "musica-co:contrario": {
+  "f": "5c69129dea574cd02e11.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio / 8 de 8 notas en su sitio"
+ },
+ "musica-co:arpegio": {
+  "f": "f2b291e5f64e108a504c.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-co:galope": {
+  "f": "dc1462b464a1e838f72e.mp3",
+  "estado": "bien",
+  "nota": "42 de 42 notas en su sitio"
+ },
+ "musica-co:disonancia": {
+  "f": "5d8d998026cd6e2e1796.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-co:tres-palabras": {
+  "f": "abd5ec9e7b03508daa56.mp3",
+  "estado": "bien",
+  "nota": "12 de 12 notas en su sitio"
+ },
+ "musica-co:variaciones": {
+  "f": "7ffb0e5c2f1335700c27.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio"
+ }
+}

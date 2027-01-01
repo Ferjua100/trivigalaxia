@@ -78,7 +78,7 @@ export default async function portada(ctx) {
   const logo = h('h1.portada__logo', logoEl({ size: null, variant: 'stacked', animated: true }));
   const lema = h('p.portada__tagline', 'Juegos para ', h('span.t-accent', 'aprender'), ' por toda la galaxia');
   const chips = h('ul.portada__chips', { aria: { label: 'Qué vas a encontrar' } },
-    h('li', Chip({ icon: 'planeta', label: '32 planetas' })),
+    h('li', Chip({ icon: 'planeta', label: '36 planetas' })),
     h('li', Chip({ icon: 'amigos', label: 'Juega con tu clase' })),
     h('li', Chip({ icon: 'escudo', label: 'Seguro y sin anuncios' })));
   const botones = h('div.portada__actions', crear, h('div.portada__row', entrar, sala));

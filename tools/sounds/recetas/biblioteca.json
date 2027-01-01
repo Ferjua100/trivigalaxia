@@ -133,5 +133,10 @@
  "efecto:redoble": {"tipo": "ritmo", "con": "caja", "patron": "xxxxxxxxxxxxxxxxxxxxxxxxxx...X", "paso": 0.07},
  "efecto:muy-bien": {"tipo": "musica", "instrumento": "trompeta", "tempo": 160, "notas": "sol4:0.5 sol4:0.5 sol4:0.5 do5:3"},
  "efecto:campanillas": {"tipo": "musica", "instrumento": "carillon", "tempo": 200, "notas": "do6 mi6 sol6 do7:3"},
- "efecto:oh-no": {"tipo": "musica", "instrumento": "trombon", "tempo": 110, "notas": "sib3 la3 lab3 sol3:3"}
+ "efecto:oh-no": {"tipo": "musica", "instrumento": "trombon", "tempo": 110, "notas": "sib3 la3 lab3 sol3:3"},
+ "instrumento:cuerdas": {"tipo": "musica", "instrumento": "cuerdas", "tempo": 110, "notas": "sol4 si4 re5 sol5:2 re5 si4 sol4:2"},
+ "instrumento:pizzicato": {"tipo": "musica", "instrumento": "pizzicato", "tempo": 110, "notas": "sol4 si4 re5 sol5:2 re5 si4 sol4:2"},
+ "instrumento:celesta": {"tipo": "musica", "instrumento": "celesta", "tempo": 110, "notas": "do5 mi5 sol5 do6:2 sol5 mi5 do5:2"},
+ "instrumento:koto": {"tipo": "musica", "instrumento": "koto", "tempo": 110, "notas": "re4 re#4 sol4 la4 la#4 la4 sol4 re4:2"},
+ "instrumento:guiro": {"tipo": "ritmo", "con": "guiro", "golpes": 3, "cada": 0.9}
 }

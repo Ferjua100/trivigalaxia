@@ -1,0 +1,15 @@
+{
+"voz-es:personajes-keller": {"tipo": "voz", "voz": "dora", "texto": "De pequeña me quedé sin ver y sin oír. Mi maestra me escribía las palabras en la mano, letra a letra."},
+"grabacion:personajes-ballena": {"tipo": "grabacion", "origen": ["ballena", "ballena"], "pausa": 0.3},
+"grabacion:personajes-caballo": {"tipo": "grabacion", "origen": ["caballo-trote", "caballo"], "pausa": 0.1},
+"ritmo:personajes-nieto": {"tipo": "ritmo", "con": "caja-china", "patron": "xxxxxx.xxxxxx.x", "paso": 0.45},
+"voz-es:personajes-juana": {"tipo": "voz", "voz": "dora", "texto": "Nací en un pueblo de Francia. Con diecisiete años, le dije al rey que iba a ayudarlo, y me fui con su ejército llevando una bandera."},
+"musica:personajes-marconi": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.1 -:0.3 la5:0.1 -:0.3 la5:0.1 -:0.6 la5:0.1 -:0.3 la5:0.1 -:0.3 la5:0.1 -:0.6 la5:0.1 -:0.3 la5:0.1 -:0.3 la5:0.1"},
+"voz-it:personajes-cesar": {"tipo": "voz", "voz": "nicola", "texto": "Veni, vidi, vici! Veni, vidi, vici!", "velocidad": 0.9},
+"voz-it:personajes-montessori": {"tipo": "voz", "voz": "sara", "texto": "Aiutami a fare da solo."},
+"musica:personajes-raya": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.9"},
+"voz-fr:personajes-descartes": {"tipo": "voz", "voz": "siwis", "texto": "Je pense, donc je suis."},
+"voz-it:personajes-galileo": {"tipo": "voz", "voz": "nicola", "texto": "Eppur si muove."},
+"voz-en:personajes-tubman": {"tipo": "voz", "voz": "emma", "texto": "I was born a slave. I escaped. Then I went back, again and again, to help others escape."},
+"voz-es:personajes-arenal": {"tipo": "voz", "voz": "dora", "texto": "Con veintiún años, me corté el pelo y me puse levita, capa y sombrero de copa. Así me fui a la universidad."}
+}

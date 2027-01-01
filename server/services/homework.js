@@ -4,7 +4,7 @@
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { FORMATS_VERSION, answerText, formatsLevel, isNewFormat, rightAnswer } from '../../shared/formats.js';
 import { HANDS_KEYS, isHands, solutionOf } from '../../shared/hands.js';
-import { soundCap, textWithSound } from '../../shared/sounds.js';
+import { textWithSound } from '../../shared/sounds.js';
 import { parseJson } from '../db/index.js';
 import { distributionCells, distributionOf } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
@@ -155,11 +155,11 @@ export default function createHomeworkService(ctx) {
     }
     // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos ni de sonidos: manda lo que haya.
     const onlyTeacherPacks = packIds.every(ctx.services.questions.isProviderPack);
-    // Solo con planetas de mapas, la mitad son de tocar, y solo con Tictac y Hucha, 4 de cada 10 son de hacer: no gastan ese tope.
-    const rule = ctx.services.questions.mixOf(packIds, formats);
+    // Solo con planetas de mapas, la mitad son de tocar, y solo con Tictac y Hucha, 4 de cada 10 son de hacer (y con Compás y sonido, de escuchar): no gastan ese tope.
+    const rule = ctx.services.questions.mixOf(packIds, formats, sounds);
     const own = rule.own && Math.max(0, rule.share(count) - slots.filter(rule.own).length);
     const room = onlyTeacherPacks ? Infinity : Math.max(0, rule.cap(count) - slots.filter((q) => isNewFormat(q?.t) && !rule.own?.(q)).length);
-    const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, soundCap(count) - slots.filter((q) => q?.snd).length);
+    const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, rule.sounds(count) - slots.filter((q) => q?.snd).length);
     // Quien marca la casilla espera oír algo: en una lista nueva entran primero las de sonido, hasta su tope. Al cambiar una suelta, no: tocaría siempre otra igual.
     const ranked = sounds && !kept.size && !onlyTeacherPacks ? [...fresh.filter((q) => q.snd), ...fresh.filter((q) => !q.snd)] : fresh;
     const turns = takeTurns(ranked, createRng(), { tier: (q) => ranked !== fresh && !q.snd, had: slots }); // por igual de cada planeta, contando las que se quedan

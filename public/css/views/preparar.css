@@ -30,7 +30,7 @@
 .prep-planet:focus-visible { outline: none; box-shadow: var(--focus-ring), 0 .25rem 0 rgba(3, 5, 25, .35); }
 .prep-planet__art { width: 4.9rem; height: 4.9rem; margin-top: -.25rem; display: grid; place-items: center; filter: saturate(.55) brightness(.82); opacity: .78; transition: filter var(--t-med), opacity var(--t-med), transform var(--t-med) var(--e-spring); }
 .prep-planet__art > svg { width: 100%; height: 100%; }
-.prep-planet__name { max-width: 100%; font: 600 var(--fs-sm)/1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.prep-planet__name { max-width: 100%; font: 600 var(--fs-sm)/1.15 var(--font-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; color: var(--text-dim); }
 .prep-planet__sub { max-width: 100%; font: 700 var(--fs-2xs)/1.2 var(--font-body); color: var(--text-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .prep-planet__check {
   position: absolute; right: .3rem; top: .3rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; display: grid; place-items: center;

@@ -43,6 +43,26 @@ const BOSS_LINES = {
     won: () => '¡Piiiu! Me has descolocado hasta la última pieza. ¡Nivel superado!',
     none: () => '¡Pop! Las tengo todas en su sitio. Prueba otra vez, que aquí no se acaban las vidas.',
   },
+  musica: {
+    intro: (n) => `¡Chist! Soy el Guardián de Compás y llevo el ritmo con la barriga. Tengo ${n} preguntas. ¡Un, dos, tres y…!`,
+    won: () => '¡Bravo, bravísimo! Me has parado el metrónomo. La batuta es tuya: ahora diriges tú.',
+    none: () => '¡No he perdido ni un compás! Afina las orejas y vuelve cuando quieras: habrá bis.',
+  },
+  personajes: {
+    intro: (n) => `¡Pasa, pasa, cuelga el abrigo! Tengo ${n} preguntas en los ganchos y no me acuerdo de quién es cada una.`,
+    won: () => '¡Todo devuelto a su dueño! Qué ligereza… Toma este gancho: es para tu sombrero.',
+    none: () => '¡No se me ha caído ni una gorra! Fíjate bien en las pistas y vuelve cuando quieras.',
+  },
+  futbol: {
+    intro: (n) => `¡Alto ahí! Soy el Guardián de Golazo, con los guantes más grandes del espacio. ¡A ver si me metes ${n} preguntas!`,
+    won: () => '¡Golazo por toda la escuadra! Desde esta red te aplaudo: el planeta es tuyo.',
+    none: () => '¡Las he parado todas! Coge carrerilla y vuelve a tirar cuando quieras.',
+  },
+  libros: {
+    intro: (n) => `¡Achís! Cuánto polvo. Tengo ${n} preguntas entre las hojas, y nadie ha llegado nunca a mi última página.`,
+    won: () => '¡La última página! Creía que no la vería nadie. Desde hoy, el final lo escribes tú.',
+    none: () => '¡Te has quedado en el prólogo! Te guardo el sitio con la cinta: vuelve cuando quieras.',
+  },
 };
 /** @param {'intro'|'won'|'none'} when al entrar, al ganarle o si no se le ha dado ni un golpe @returns {string|undefined} */
 export const bossLine = (pack, when, { total } = {}) => BOSS_LINES[pack?.id]?.[when]?.(total);

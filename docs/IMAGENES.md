@@ -115,6 +115,19 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - **Dibujos de Planeta Píxel** (`families/videojuegos-*.mjs`, con las piezas comunes en `_videojuegos.mjs`): aparatos sin marca (`cacharro:`, `partes-de-mando`, `teclas:`), tableros que siguen las reglas de verdad (`tetris:`, `minas:`, `culebra:`,
   `sokoban:`, `burbujas:`, `luces:`, `fichas:`), escenas de juego (`vista:`, `partida:`, `tiro:`, `capas-fondo`) y dibujos a cuadritos (`pixel:`, `pasos`, `cajas-choque`). El muñeco es nuestro, una gota con botas y visera: ni personajes, ni
   logotipos, ni consolas de verdad. `tests/unit/imagenes-videojuegos.test.js` resuelve los tableros y comprueba que su respuesta es la marcada.
+- **Dibujos de Planeta Compás** (`families/musica-*.mjs`, con las piezas comunes en `_musica.mjs`): partes de instrumentos señaladas (`parte-musica:`), objetos sueltos (`cosa-musica:`), aparatos de grabar y de tocar (`aparato-musica:`),
+  trocitos vistos de cerca (`lupa-musica:`), bailes y fiestas (`danza:`), signos y otras maneras de escribir la música (`partitura:`), ritmos en una línea (`compas:negra+corcheas+…`) y por dónde va la melodía (`camino:`).
+  Nadie es una persona de verdad y ninguna partitura copia una obra. `tests/unit/imagenes-musica.test.js` los pinta todos, comprueba que ninguno sobre y suma los pulsos de los ritmos.
+- **Dibujos de Planeta Personajes Célebres** (`families/personajes-*.mjs`, con las piezas comunes en `_personajes.mjs`): ningún retrato pretende ser la cara de nadie. Inventos (`invento:`), cosas que llevan el nombre de alguien (`se-llama-asi:`),
+  recuerdos (`recuerdo:`), obras y vehículos (`vehiculo:`, `escultura:`, `casa-de-autor:`, `gran-idea:`), ropa en un maniquí (`sombrero:`, `peinado:`, `ropa-de-antes:`), escrituras (`letras-de:`), huellas (`pisadas:`), perros (`perro-de:`),
+  estilos de nadar (`nado:`), la primera canasta (`canasta:`), viajes sobre un mapa mudo sin fronteras (`ruta:`) y el mismo gato hecho a la manera de varios artistas (`gato-pintado:`), que no copia ninguna obra.
+  `tests/unit/imagenes-personajes.test.js` los pinta todos y comprueba que ninguno sobre.
+- **Dibujos de Planeta Golazo** (`families/futbol-*.mjs`, con las piezas comunes en `_futbol.mjs`): el campo a escala visto desde arriba (`campo:`), el balón y la raya (`gol:`), jugadas de fuera de juego (`fuera-de-juego:`), pizarras (`tactica:`), cuadros de copa (`cuadro:`),
+  señales de quien arbitra (`gesto:`), jugadas con gente nuestra (`jugada:`), balones de cada época (`balon:`), camisetas lisas, a rayas o a cuadros (`camiseta:`) y botas, suelas y cosas sueltas (`cosa-futbol:`). Nunca un escudo, una marca ni una camiseta oficial.
+  `tests/unit/imagenes-futbol.test.js` los pinta todos y comprueba que ninguno sobre.
+- **Dibujos de Planeta Libros** (`families/libros-*.mjs`, con las piezas comunes en `_libros.mjs`): partes de un libro (`libro-partes:`), páginas con renglones en vez de texto (`pagina-libro:`), poemas que dibujan con letras sueltas (`caligrama:`),
+  imprenta, encuadernación y escritorio (`taller-libro:`), objetos de cuentos y novelas (`cosa-libro:`), sitios y momentos (`escena-libro:`) y novelas contadas en tres viñetas (`tira-libro:`). La gente es inventada: ningún personaje sale como en su portada, su película o sus dibujos.
+  `tests/unit/imagenes-libros.test.js` los pinta todos y comprueba que ninguno sobre.
 - **Palabras en las referencias**: `_` es un espacio; las tildes salen de las listas `TILDES` (datos.mjs) y `MAS` (_fino.mjs) y de las terminaciones (`-ería`, `-ción`). Si falta una, se escribe con «/» detrás de la letra: `camio/n`, `pin/a`.
 - **Cómo de grande queda la letra**: `lamina()` devuelve `letra`, los píxeles de la letra más pequeña en un móvil de 360 px (hueco de 320 × 190). Lo vigila `tests/unit/imagenes-tictac-hucha.test.js`: 10 como mínimo (en las monedas, el «cént.» puede bajar a 8: la cifra y el color bastan).
 - **`cadena:`** admite cualquier `dibujo:`; que la cadena sea verdad es cosa de quien la escribe. **`balanza:`** y **`grafico:sectores`** no dejan escribir algo falso (pesos que no cuadran, partes que no suman 100).
@@ -209,7 +222,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720; con Tictac y Hucha, 26, 260 y 780; con Probeta y Maravilla, 28, 280 y 840; con Súper y Hechizo, 30, 300 y 900; con Palomitas y Píxel, 32, 320 y 960; con Compás, Personajes Célebres, Golazo y Libros, 36, 360 y 1080. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 

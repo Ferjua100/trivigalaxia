@@ -69,6 +69,15 @@ Lo que hay en la biblioteca ya tiene receta y se usa sin escribirla: `grabacion:
 - El portugués es de Brasil: dilo en la explicación si viene a cuento. No hay voces de otros idiomas.
 - Lo que se oye y las opciones: que no se pueda acertar sin escuchar, y que ninguna otra opción valga también.
 
+## `capas`: varias cosas a la vez
+
+```json
+"musica-co:dos-voces": { "tipo": "capas", "capas": [ { "tipo": "musica", "instrumento": "flauta", "notas": "do5 mi5 sol5:2" },
+                                                    { "tipo": "ritmo", "desde": 1, "fuerza": 0.6, "con": "tambor", "golpes": 3 } ] }
+```
+
+Cada capa es una receta de `musica`, `ritmo` o `grabacion`. `desde`: en qué segundo entra. `fuerza`: de 0 a 1. Se comprueba cada capa por separado.
+
 ## `musica`: un instrumento toca
 
 ```json
@@ -124,6 +133,10 @@ Lo que hay en la biblioteca ya tiene receta y se usa sin escribirla: `grabacion:
 | `timbales` | Los timbales | percusión | do2 a do4 | sí |
 | `caja-musica` | La caja de música | percusión | do4 a do7 | sí |
 | `steel-drum` | El tambor metálico del Caribe | percusión | do3 a fa6 | sí |
+| `cuerdas` | Los violines de la orquesta | cuerda | do2 a do7 | sí |
+| `pizzicato` | El violín pellizcado | cuerda | do2 a do7 | no |
+| `celesta` | La celesta | percusión | do4 a do7 | regular |
+| `koto` | El koto | cuerda | do3 a do6 | no |
 <!-- fin instrumentos -->
 
 «Se reconoce»: si el etiquetador acierta qué instrumento es con su muestra de la biblioteca (es exigente: ni el piano, el arpa o los platillos le bastan, aunque son notas grabadas
@@ -161,6 +174,7 @@ Alguien tocando de verdad: `grabacion:violin-de-verdad`, `grabacion:banjo-de-ver
 | `darbuka` | La darbuka | percusión | sí |
 | `palmada` | Una palmada | cuerpo | sí |
 | `silbato` | El silbato | viento | sí |
+| `guiro` | El güiro | percusión | no |
 <!-- fin golpes -->
 
 ## `grabacion`: un sonido de verdad

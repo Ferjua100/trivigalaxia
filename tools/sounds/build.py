@@ -227,7 +227,26 @@ def igualar(x):
     return x * 10 ** (min(0, c.VOLUMEN - c.volumen(x, SR)) / 20)
 
 
-TIPOS = {'voz': voz, 'musica': musica, 'ritmo': ritmo, 'grabacion': grabacion}
+# ---------- Varias cosas a la vez ----------
+def capas(receta):
+    """Suma varias recetas de música, ritmo o grabación. Cada una entra en el segundo `desde` y con su `fuerza` (1 si no se pone)."""
+    lista = receta.get('capas')
+    if not isinstance(lista, list) or len(lista) < 2:
+        raise Mal('"capas" es una lista de dos recetas o más')
+    trozos = []
+    for capa in lista:
+        suya = c.sin_capa(capa)
+        if suya.get('tipo') not in ('musica', 'ritmo', 'grabacion'):
+            raise Mal('una capa es "musica", "ritmo" o "grabacion"')
+        x, _ = TIPOS[suya['tipo']](suya)
+        trozos.append((int(capa.get('desde', 0) * SR), x / (np.abs(x).max() or 1) * capa.get('fuerza', 1)))
+    y = np.zeros(max(i + len(x) for i, x in trozos), np.float32)
+    for i, x in trozos:
+        y[i:i + len(x)] += x
+    return c.fundir(y, SR, 0.002, 0.08), SR
+
+
+TIPOS = {'voz': voz, 'musica': musica, 'ritmo': ritmo, 'grabacion': grabacion, 'capas': capas}
 
 
 # ---------- Construir ----------
@@ -250,6 +269,7 @@ CLAVES = {
     'musica': {'instrumento', 'notas', 'tempo', 'partes', 'pausa'},
     'ritmo': {'con', 'golpes', 'cada', 'patron', 'paso'},
     'grabacion': {'origen', 'desde', 'hasta', 'pausa'},
+    'capas': {'capas'},
 }
 
 
@@ -341,7 +361,7 @@ def main():
     for ref, e in errores.items():
         print(f'MAL {ref}: {e}')
     peso = sum(f.stat().st_size for f in c.SALIDA.glob('*.mp3'))
-    print(f'{len(recetas) - len(errores)} de {len(recetas)} construidos; en total hay {peso / 1048576:.1f} MB (máximo 18)')
+    print(f'{len(recetas) - len(errores)} de {len(recetas)} construidos; en total hay {peso / 1048576:.1f} MB (máximo 22)')
     return 1 if errores else 0
 
 

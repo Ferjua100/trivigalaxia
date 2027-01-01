@@ -25,14 +25,19 @@ export const handsCardCap = (count) => Math.max(0, Math.min(Math.max(1, Math.flo
  * @param {string[]} types tipos de TODAS las que ya han salido  @param {number|null} [total] las de la partida (null = sin fin)
  * @param {number} [roll] un número al azar de [0, 1)
  */
-export function wantsHands(types, total = null, roll = Math.random()) {
-  const at = types.length % HANDS_BLOCK, start = types.length - at;
+export const wantsHands = (types, total = null, roll = Math.random()) => wantsOwn(types.map((t) => HANDS_FORMATS.includes(t)), total, roll);
+
+/**
+ * Lo mismo para cualquier planeta con 4 de cada 10 propias (también las de escuchar: docs/SONIDO.md §3).
+ * @param {boolean[]} mine de TODAS las que ya han salido, cuáles eran de las suyas  @param {boolean} [crowded] ¿la última ya era de las que no van pegadas?
+ */
+export function wantsOwn(mine, total = null, roll = Math.random(), crowded = mine.at(-1)) {
+  const at = mine.length % HANDS_BLOCK, start = mine.length - at;
   const size = Math.min(HANDS_BLOCK, (total ?? Infinity) - start), left = size - at;
-  const need = handsShare(size) - types.slice(start).filter((t) => HANDS_FORMATS.includes(t)).length;
-  const [last, before] = [types.at(-1), types.at(-2)].map((t) => HANDS_FORMATS.includes(t));
-  if (need <= 0 || (last && before)) return false;
+  const need = handsShare(size) - mine.slice(start).filter(Boolean).length;
+  if (need <= 0 || (mine.at(-1) && mine.at(-2))) return false;
   if (need > Math.ceil((left - 1) / 2)) return true; // si no, ya no cabrían sueltas las que faltan
-  return !last && roll < need / left;
+  return !crowded && roll < need / left;
 }
 
 /** Esferas. `digital` va de 1:00 a 12:59 y `digital24`, de 0:00 a 23:59. */

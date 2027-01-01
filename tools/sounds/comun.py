@@ -93,15 +93,26 @@ def todas_las_recetas():
     return todas
 
 
+def sin_capa(capa):
+    """La receta de una capa, sin lo que solo dice cuándo entra y con qué fuerza."""
+    return {k: v for k, v in capa.items() if k not in ('desde', 'fuerza')}
+
+
+def fuentes_de(receta):
+    """De qué originales sale: si cambia uno, el sonido es otro."""
+    if receta.get('tipo') == 'capas':
+        return [f for capa in receta['capas'] for f in fuentes_de(sin_capa(capa))]
+    if receta.get('tipo') == 'ritmo':
+        return [INSTRUMENTOS.get(i, {}) for i in instrumentos_ritmo(receta)]
+    if receta.get('tipo') == 'musica':
+        return [INSTRUMENTOS.get(p.get('instrumento'), {}) for p in receta.get('partes') or [receta]]
+    origen = receta.get('origen') if receta.get('tipo') == 'grabacion' else None
+    return [GRABACIONES.get(o, {}) for o in ([origen] if isinstance(origen, str) else origen or [])]
+
+
 def nombre(receta):
     """Nombre del fichero: sale de la receta (y de sus grabaciones), así que se sabe sin construirlo si ya está hecho."""
-    origen = receta.get('origen') if receta.get('tipo') == 'grabacion' else None
-    fuentes = [GRABACIONES.get(o, {}) for o in ([origen] if isinstance(origen, str) else origen or [])]
-    if receta.get('tipo') == 'ritmo':
-        fuentes = [INSTRUMENTOS.get(i, {}) for i in instrumentos_ritmo(receta)]
-    if receta.get('tipo') == 'musica':
-        fuentes = [INSTRUMENTOS.get(p.get('instrumento'), {}) for p in receta.get('partes') or [receta]]
-    firma = [VERSION, receta, [[f.get('sha256'), f.get('desde'), f.get('hasta'), f.get('grave')] for f in fuentes]]
+    firma = [VERSION, receta, [[f.get('sha256'), f.get('desde'), f.get('hasta'), f.get('grave')] for f in fuentes_de(receta)]]
     return hashlib.sha256(json.dumps(firma, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20] + '.mp3'
 
 

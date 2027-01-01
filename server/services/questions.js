@@ -11,9 +11,9 @@ import { createRng } from '../lib/rng.js';
 import { cardOrder } from '../../shared/card-order.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
 import { FORMATS_VERSION, FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
-import { cleanHands, handsCardCap, handsShare, isHands, isHandsAnswer, isHandsRight, solutionOf, wantsHands } from '../../shared/hands.js';
+import { cleanHands, handsCardCap, handsShare, isHands, isHandsAnswer, isHandsRight, solutionOf, wantsHands, wantsOwn } from '../../shared/hands.js';
 import { tapShare, wantsTap } from '../../shared/maps.js';
-import { soundCap } from '../../shared/sounds.js';
+import { soundCap, soundCardCap, soundShare } from '../../shared/sounds.js';
 import { isTap } from './maps.js';
 
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
@@ -141,13 +141,14 @@ export function spreadHands(list, previous = null) {
 
 /**
  * Cómo se mezclan los formatos en una partida (questions.mixOf dice cuál toca). `own`: las que van por su cuenta (null: ninguna), `share(n)`: cuántas
- * de `n` son de esas, `cap(n)`: cuántas pueden ser de los demás formatos nuevos, `spread(lista, anterior)`: el reparto y `wants(tipos, total)`, si
- * se sirven de una en una: ¿toca una de las suyas?
+ * de `n` son de esas, `cap(n)`: cuántas pueden ser de los demás formatos nuevos, `spread(lista, anterior)`: el reparto `sounds(n)`:
+ * cuántas pueden llevar sonido y `wants(las que han salido, total)`, si se sirven de una en una: ¿toca una de las suyas?
  */
 const MIXES = Object.freeze({
-  usual: Object.freeze({ own: null, share: () => null, cap: formatCap, spread: (list, previous) => spreadFormats(list, previous), wants: () => false }),
-  maps: Object.freeze({ own: isTap, share: tapShare, cap: formatCap, spread: (list, previous) => spreadFormats(list, previous, isSpecialOnMaps), wants: (types) => wantsTap(types.slice(-9)) }),
-  hands: Object.freeze({ own: isHands, share: handsShare, cap: handsCardCap, spread: spreadHands, wants: wantsHands }),
+  usual: Object.freeze({ own: null, share: () => null, cap: formatCap, sounds: soundCap, spread: (list, previous) => spreadFormats(list, previous), wants: () => false }),
+  maps: Object.freeze({ own: isTap, share: tapShare, cap: formatCap, spread: (list, previous) => spreadFormats(list, previous, isSpecialOnMaps), sounds: soundCap, wants: (had) => wantsTap(had.slice(-9).map((q) => q.t)) }),
+  hands: Object.freeze({ own: isHands, share: handsShare, cap: handsCardCap, sounds: soundCap, spread: spreadHands, wants: (had, total) => wantsHands(had.map((q) => q.t), total) }),
+  listening: Object.freeze({ listening: true, own: hasSound, share: soundShare, cap: soundCardCap, sounds: soundShare, spread: (list, previous) => spreadFormats(list, previous), wants: (had, total) => wantsOwn(had.map(hasSound), total, Math.random(), isSpecial(had.at(-1))) }),
 });
 
 /** Por qué no se puede usar el 50/50 en ese tipo de pregunta, o null si se puede. */
@@ -273,7 +274,7 @@ export default function createQuestionsService(ctx) {
    * @param {string} [opts.type]            solo preguntas de ese tipo
    * @param {number} [opts.formats=0]       qué formatos nuevos pueden salir: el nivel que saben enseñar todos los que juegan (formatsLevel)
    * @param {boolean} [opts.cards=true]     false = ni unir, ni ordenar, ni escribir, ni poner el reloj, ni pagar (tocar el mapa, sí)
-   * @param {number|null} [opts.own]        planetas de mapas o de contestar haciendo: cuántas de las suyas (por defecto, las que dice mixOf);
+   * @param {number|null} [opts.own]        planetas de mapas, de contestar haciendo o de escuchar: cuántas de las suyas (por defecto, las que dice mixOf);
    *                                        null = sin esa regla, como en una mezcla con otros planetas
    * @param {boolean} [opts.sounds=false]   pueden salir preguntas con sonido (docs/SONIDO.md §3)
    * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos y los sonidos. No se hace si solo hay paquetes de proveedor: manda lo que haya
@@ -289,10 +290,10 @@ export default function createQuestionsService(ctx) {
     const rng = createRng(seed);
     const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
     const mixed = (formats || sounds) && mix && !packIds.every((id) => providerOf(id));
-    const rule = mixed && own !== null ? mixOf(packIds, formats) : MIXES.usual;
+    const rule = mixed && own !== null ? mixOf(packIds, formats, sounds) : MIXES.usual;
     const all = pool.filter((q) => !excluded.has(q.id) && knowsFormat(formats, q.t) && (cards || !isNew(q) || isTap(q) || rule.own?.(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
     const cap = mixed ? rule.cap(count) : Infinity;
-    const maxSounds = mixed ? soundCap(count) : Infinity;
+    const maxSounds = mixed ? Math.max(rule.sounds(count), own ?? 0) : Infinity;
     const wantedOwn = rule.own && (own ?? rule.share(count));
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
@@ -325,11 +326,15 @@ export default function createQuestionsService(ctx) {
   /** ¿Es una partida solo de planetas de contestar haciendo, Tictac y Hucha? Ahí 4 de cada 10 son de hacer (docs/HACER.md §6). @param {string[]} packIds */
   const isHandsGame = (packIds) => packIds.length > 0 && packIds.every((id) => ctx.services.packs.get(id)?.hands);
 
+  /** ¿Es una partida solo de planetas de escuchar, Planeta Compás? Ahí, con el sonido encendido, 4 de cada 10 son de escuchar (docs/SONIDO.md §3). @param {string[]} packIds */
+  const isListeningGame = (packIds) => packIds.length > 0 && packIds.every((id) => ctx.services.packs.get(id)?.listening);
+
   /**
    * Con qué regla se mezclan los formatos en una partida de esos planetas, para quien sabe enseñar `formats` (ver MIXES).
-   * @param {string[]} packIds @param {number} [formats]
+   * @param {string[]} packIds @param {number} [formats] @param {boolean} [sounds] si pueden salir preguntas con sonido
    */
-  function mixOf(packIds, formats = FORMATS_VERSION) {
+  function mixOf(packIds, formats = FORMATS_VERSION, sounds = false) {
+    if (sounds && isListeningGame(packIds)) return MIXES.listening;
     if (knowsFormat(formats, 'tap') && isMapGame(packIds)) return MIXES.maps;
     return knowsFormat(formats, 'clock') && isHandsGame(packIds) ? MIXES.hands : MIXES.usual;
   }

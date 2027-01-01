@@ -1,0 +1,82 @@
+{
+ "voz-es:futbol-arbitra": {
+  "f": "c57ead3ba8bdd8fe0b38.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Yo no meto goles, corro por todo el campo, pito las faltas y llevo dos tarjetas en el bolsillo.»"
+ },
+ "voz-es:futbol-para-portera": {
+  "f": "ac43d61b748e7ae4b71d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Corre por la banda, manda el balón al área, salta la delanteira, le da de cabeza y la portera la para.»"
+ },
+ "ritmo:futbol-silbato-bombo-palmas": {
+  "f": "8f356b98a571dddaf2ff.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "voz-es:futbol-estoy-sola": {
+  "f": "195d1bf1144fb780cca7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Estoy sola aquí, aquí, pasame la»"
+ },
+ "voz-en:futbol-red-card": {
+  "f": "8c91aa436b7f2bbc18f2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Oh no, the referee shows him a red card. He has to leave the pitch.»"
+ },
+ "voz-en:futbol-one-nil": {
+  "f": "1a9a1c5346bfd932e8b4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's a goal, what a goal, the score is one nil.»"
+ },
+ "voz-es:futbol-penalti": {
+  "f": "fd49b743d7f339e0edea.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Me pitan cuando hay una falta dentro del área, se tira desde un punto y solo la portera puede pararlo.»"
+ },
+ "voz-es:futbol-falta-fuera": {
+  "f": "fac8b1eba01826621bee.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Pita el árbitro, falta la delantera a un metro del área, por muy poco pero ha sido fuera.»"
+ },
+ "voz-fr:futbol-allez-les-bleus": {
+  "f": "9599a751621cca43e22b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Allez les bleus, allez les bleus.»"
+ },
+ "voz-it:futbol-portiere": {
+  "f": "f93dde0b171cf667f8f1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «attenzione il portiere pare il rigore, che parata.»"
+ },
+ "voz-es:futbol-larguero": {
+  "f": "6ad25c3e2cdfd2255ad3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Que tiro, da en el larguero, vota justo encima de la raya y vuelve al campo.»"
+ },
+ "ritmo:futbol-palmas-islandia": {
+  "f": "42a28a8b37278c0c4f1a.mp3",
+  "estado": "bien",
+  "nota": "14 golpes, a su tiempo"
+ },
+ "musica:futbol-when-the-saints": {
+  "f": "179e1f70d337b285744d.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "voz-pt:futbol-no-angulo": {
+  "f": "f36379636d83ec6307c5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Que golaço a bola e entrou no ângulo.»"
+ },
+ "voz-es:futbol-di-stefano": {
+  "f": "2cb639804ae2bad8f23f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nací en buenos aires, jugué con la selección de Argentina y con la de España y gané 5 copas de Europa con el Real Madrid.»"
+ },
+ "voz-es:futbol-pita-antes": {
+  "f": "2fe005ac0a9340ec49b3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Corner, el balón va por el aire y pita el final, un segundo después remata la delantera y entra en la portería.»"
+ }
+}

@@ -158,7 +158,7 @@ export function createEngine(hub) {
     const members = [...activePlayers(room), ...(room.host ? [room.host] : [])];
     const heard = roomSounds(ctx, room, members);
     const level = Math.min(...members.map((member) => savedFormats(member.formats)));
-    const rule = questions.mixOf(room.config.packIds, level);
+    const rule = questions.mixOf(room.config.packIds, level, heard.sounds);
     if (rule.own) reuseOwn(room, difficulty, rule);
     const pick = (formats = level, withSounds = heard.sounds) => questions.pickQuestions({
       userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
@@ -184,7 +184,7 @@ export function createEngine(hub) {
   }
 
   /**
-   * Solo de mapas o de Tictac y Hucha: si tras muchas revanchas ya no quedan bastantes de tocar o de hacer, vuelven las que salieron hace más tiempo.
+   * Solo de mapas, de Tictac y Hucha o de Compás: si tras muchas revanchas ya no quedan bastantes de tocar, de hacer o de escuchar, vuelven las que salieron hace más tiempo.
    * Si no, la partida se quedaría sin ellas hasta gastar todas las demás.
    */
   function reuseOwn(room, difficulty, rule) {

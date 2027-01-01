@@ -10,6 +10,7 @@
 // · No deja (iPhone): con el móvil de pie, la página entera se gira 90° y llena lo que da el navegador. Tumbado ya lo llena, así que no hay botón.
 // Girar lo hace la hoja de estilos con `html.pc-grande` y el móvil de pie: al tumbarlo se endereza sola, y el toque cae donde se ve porque lo traduce el navegador.
 import { h } from '/js/core/dom.js';
+import { GAME_NAME } from '/shared/constants.js';
 import { Button } from '/js/ui/button.js';
 
 const VISTO = 'tg:pantalla-inicio';
@@ -68,7 +69,7 @@ export function pantallaCompleta(ctx, { alCambiar = () => {}, gira = true } = {}
     if (puede || aviso || navigator.standalone !== false || visto()) return;
     try { localStorage.setItem(VISTO, '1'); } catch { /* sin almacén */ }
     aviso = h('div.pc__consejo', { role: 'status' },
-      h('p', 'Para jugar sin las barras del navegador: pulsa ', h('b', 'Compartir'), ', elige ', h('b', '«Añadir a pantalla de inicio»'), ' y abre MultiGalaxia desde ahí.'),
+      h('p', 'Para jugar sin las barras del navegador: pulsa ', h('b', 'Compartir'), ', elige ', h('b', '«Añadir a pantalla de inicio»'), ` y abre ${GAME_NAME} desde ahí.`),
       Button({ label: 'Entendido', size: 'sm', onClick: () => { quitaConsejo(); alCambiar(); } }));
     sitio.append(aviso);
   }

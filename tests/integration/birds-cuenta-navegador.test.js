@@ -95,7 +95,7 @@ test('lo pendiente de otra cuenta no se manda; sin pedirlo la página, no hay ga
   assert.equal(await f.evaluate(() => typeof window.__MB), 'undefined');
 
   await page.context().addInitScript(() => { window.__birdsPruebas = true; }); await page.reload(); const g = await juego(page);
-  await g.evaluate(() => { __MB.gotoLevel(1, 0); }); await juego(page, 'Game'); srv.advanceTime(60_000);
+  await g.evaluate(() => { __MB.gotoLevel(1, 0); }); await juego(page, 'Game'); srv.advanceTime(60_000); await page.waitForTimeout(400);      // el juego dice en qué pantalla está cada 200 ms (casa/arranque.js)
   await page.evaluate(() => { location.hash = '#/juegos'; }); await page.getByRole('button', { name: 'Salir', exact: true }).click(); await page.waitForSelector('.birds__marco', { state: 'detached' });
   await hasta(() => pagos(srv, leo).length === 1, 'no se ha cerrado'); assert.equal(pagos(srv, leo)[0].monedas, 0);
   assert.deepEqual(page.fallos, []);

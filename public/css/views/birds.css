@@ -1,5 +1,5 @@
 /* Multiplica Birds (docs/BIRDS.md): el marco, por dónde volver al mapa y lo que se ve si no carga. Lo de dentro es de /birds/birds.css */
-.birds { position: relative; width: 100%; height: 100dvh; padding: 0; overflow: hidden; background: #1b2a49; }
+.birds { background: #1b2a49; box-shadow: 0 0 0 100vmax #1b2a49; }      /* la sombra, para la muesca y la barra de abajo */
 .birds__marco { display: block; width: 100%; height: 100%; border: 0; }
 /* en un portátil, en la franja que deja libre el juego a la izquierda */
 .birds__mapa { position: absolute; left: max(.5rem, env(safe-area-inset-left)); top: 38%; z-index: 2; display: grid; justify-items: center; gap: .1rem; width: 5rem; padding: .55rem .3rem .45rem; border: 4px solid #5d3a1a; border-radius: 1.1rem; background: #fff6e5; color: #3a1d14; font: 700 1rem var(--font-title, 'Fredoka', sans-serif); cursor: pointer; box-shadow: 0 4px 0 #5d3a1a; }

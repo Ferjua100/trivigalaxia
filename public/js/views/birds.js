@@ -17,6 +17,7 @@ import { onControl } from '/js/core/control.js';
 import { PREF_DEFAULTS } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { starfield } from '/js/fx/starfield.js';
+import { pantallaCompleta } from '/js/ui/pantalla-completa.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { bajador } from '/shared/birds/bajar.js';
 import { BIRDS, BIRDS_NAME, CONTRATO, PAQUETE } from '/shared/birds/contrato.js';
@@ -31,22 +32,25 @@ const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"
 <div id="game"></div><script src="${PAQUETE.motor}?v=${VIEWS_VERSION}"></script><script src="${PAQUETE.programa}?v=${VIEWS_VERSION}"></script></body></html>`;
 
 export default async function birds(ctx) {
-  await Promise.race([useCss('/css/views/birds.css'), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
+  await Promise.race([Promise.all(['/css/pantalla-completa.css', '/css/views/birds.css'].map(useCss)), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
   if (!noticesReady()) await ctx.session.refresh();
   const alMapa = () => ctx.navigate('/juegos', { replace: true });
   if (!gameAvailable(BIRDS)) { toast(blockedText(BIRDS), { type: 'info', id: 'juego-apagado', duration: 6000 }); alMapa(); return h('div'); }
 
-  const el = h('section.view--full.birds'), app = document.getElementById('app'), yo = ctx.session.me;
+  const pantalla = pantallaCompleta(ctx, { alCambiar: () => marco?.contentWindow?.focus() }), zona = h('div.pc__juego'), el = h('section.view--full.pc.birds', pantalla.barra, zona), app = document.getElementById('app'), yo = ctx.session.me;
   let bajando = null, partida = null, cuenta = null, premios = null, pagado = false, mando = null, marco = null, escena = null, turno = 0, espera = false, avance = 0, tic = Date.now();
   const volver = h('button.birds__mapa', { type: 'button', dataset: { act: 'mapa' }, onClick: alMapa }, icon('juegos'), h('span', 'Mapa'));
+  // en el móvil y la tableta, en la barra de al lado y siempre a mano. Con ratón no hay barra: encima del juego, y solo en su menú
+  pantalla.barra?.prepend(volver);
+  const suVolver = () => (pantalla.barra ? null : volver);
   const jugando = () => escena === 'Game';
 
-  const cargando = () => mount(el, h('div.birds__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
+  const cargando = () => mount(zona, h('div.birds__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), suVolver());
   const botones = (label) => h('div.birds__botones', Button({ label: 'Volver al mapa', icon: 'flecha-atras', variant: 'secondary', dataset: { act: 'volver' }, onClick: alMapa }),
     Button({ label, icon: 'recargar', dataset: { act: 'otra-vez' }, attrs: { 'data-autofocus': '' }, onClick: empezar }));
   /** Una pantalla entera en vez del juego, con un botón para volver al mapa y otro para abrirlo. */
   function aviso(kind, title, text, label) {
-    espera = false; mount(el, h('div.birds__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
+    espera = false; mount(zona, h('div.birds__aviso', { role: 'alert' }, EmptyState({ kind, size: 170, title, text, action: botones(label) })));
     el.querySelector('[data-autofocus]').focus({ preventScroll: true });
   }
   function fallo(error) {
@@ -59,7 +63,7 @@ export default async function birds(ctx) {
     const puesta = el.querySelector('.birds__parada');
     if (si === !!puesta) return;
     if (!si) { puesta.remove(); marco?.contentWindow?.focus(); return; }
-    el.append(h('div.birds__aviso.birds__parada', { role: 'alert' }, EmptyState({ kind: 'conexion', size: 170, title: 'El juego tarda en cargar', text: 'Internet va muy lento o se ha cortado. Espera un poco: si vuelve, el juego sigue solo.', action: botones('Probar otra vez') })));
+    zona.append(h('div.birds__aviso.birds__parada', { role: 'alert' }, EmptyState({ kind: 'conexion', size: 170, title: 'El juego tarda en cargar', text: 'Internet va muy lento o se ha cortado. Espera un poco: si vuelve, el juego sigue solo.', action: botones('Probar otra vez') })));
     el.querySelector('.birds__parada [data-autofocus]').focus({ preventScroll: true });
   }
   const avanza = () => { avance = Date.now(); };
@@ -118,7 +122,8 @@ export default async function birds(ctx) {
   function enEscena(nueva) {
     const antes = escena; escena = nueva;
     // en el menú del juego se ve por dónde volver al mapa; en lo demás taparía sus propios botones
-    volver.hidden = !(nueva === null || ['Boot', 'Preload', 'Menu'].includes(nueva));
+    volver.hidden = !(pantalla.barra || nueva === null || ['Boot', 'Preload', 'Menu'].includes(nueva));
+    if (nueva === 'Menu') pantalla.consejo(zona); else pantalla.quitaConsejo();
     resultadoPuesto('birds', !!nueva && nueva !== 'Game');      // las invitaciones, en cualquier pantalla menos en un nivel
     if (antes === 'Game') partida?.enviar();
     celebra();
@@ -153,7 +158,7 @@ export default async function birds(ctx) {
       };
       marco.srcdoc = pagina();
       marco.addEventListener('load', () => { if (sigue() && !mando && marco) { turno++; soltar(); fallo(new Error('no ha llegado el programa')); } });
-      mount(el, marco, volver);
+      mount(zona, marco, suVolver());
     } catch (error) { if (sigue()) { turno++; soltar(); fallo(error); } }
     return undefined;
   }

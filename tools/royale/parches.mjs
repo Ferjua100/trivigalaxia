@@ -8,18 +8,19 @@
 // Antes: ¿se puede hacer desde royale/casa/, sin tocar el juego?
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GAME_NAME } from '../../shared/constants.js';
 import { parches } from '../parches-de-juego.mjs';
 
 export const CARPETA = join(dirname(fileURLToPath(import.meta.url)), 'parches');
 export const SUSTITUIDOS = Object.freeze({
-  'ui/accountClient.js': 'la cuenta y la partida son las de MultiGalaxia',
-  'vendor/firebase.js': 'el juego en línea irá con el servidor de MultiGalaxia',
+  'ui/accountClient.js': `la cuenta y la partida son las de ${GAME_NAME}`,
+  'vendor/firebase.js': `el juego en línea irá con el servidor de ${GAME_NAME}`,
   'net/rulesTemplate.js': 'las reglas eran del servidor de antes',
 });
 export const QUITADOS = Object.freeze({
-  'ui/screens/account.js': 'se entra con la cuenta de MultiGalaxia',
-  'ui/screens/teacherClasses.js': 'las clases y las cuentas las lleva MultiGalaxia',
-  'ui/screens/teacherStudents.js': 'las clases y las cuentas las lleva MultiGalaxia',
+  'ui/screens/account.js': `se entra con la cuenta de ${GAME_NAME}`,
+  'ui/screens/teacherClasses.js': `las clases y las cuentas las lleva ${GAME_NAME}`,
+  'ui/screens/teacherStudents.js': `las clases y las cuentas las lleva ${GAME_NAME}`,
 });
 export const puerta = (f) => `// [web] ${SUSTITUIDOS[f]}: royale/casa/juego/${f.split('/').at(-1)}\nexport * from '${'../'.repeat(f.split('/').length)}casa/juego/${f.split('/').at(-1)}';\n`;
 export const { PARCHES, poner, quitar } = parches(CARPETA);

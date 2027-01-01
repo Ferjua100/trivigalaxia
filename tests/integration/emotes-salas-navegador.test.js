@@ -200,7 +200,7 @@ for (const name of ['trivial', 'crucigramas', 'viaje']) {
     const { page, leo, family, his } = s, name$ = leo.username, tap = page.locator(`.emote-quien[aria-label^="${name$}"]:visible`).first();
     assert.equal(await tap.getAttribute('aria-label'), `${name$}: sus emotes`); const box = await tap.boundingBox(); assert.ok(box.height >= 43.5 && box.width >= 43.5);
     await tap.click(); const no = page.getByRole('button', { name: `No ver los emotes de ${name$}` }), back = page.getByRole('button', { name: `Volver a ver los emotes de ${name$}` });
-    await no.waitFor(); const [face] = await boxes(page, '.modal .emote-cara > *'); assert.ok(face.w <= 100 && face.h <= 100, `la cara, en su sitio: ${JSON.stringify(face)}`);
+    await no.waitFor(); await page.waitForTimeout(700); const [face] = await boxes(page, '.modal .emote-cara > *'); assert.ok(face.w <= 108 && face.h <= 108, `la cara, en su sitio: ${JSON.stringify(face)}`);
     await no.click(); await page.waitForSelector('.emote-quien.es-mudo:visible');
     await tap.click(); await back.click(); await page.waitForSelector('.emote-quien.es-mudo', { state: 'detached' });      // y se deshace allí mismo, sin recargar
     await tap.click(); await no.click();

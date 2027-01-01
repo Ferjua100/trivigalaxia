@@ -178,7 +178,7 @@ export default async function juegos(ctx) {
       keepBtn,
       h('div.mj-acciones', searchBtn,
         me.isTeacher ? null : Button({ label: 'Código', ariaLabel: 'Tengo un código', icon: 'llave', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__code', onClick: () => ctx.navigate('/unirse'), attrs: { 'data-focus-key': 'juegos-codigo' } }),
-        Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__settings', onClick: () => ctx.navigate('/ajustes'), attrs: { 'data-focus-key': 'juegos-ajustes' } }))),
+        Button({ label: 'Ajustes', icon: 'ajustes', variant: 'secondary', size: 'sm', class: 'mj-boton juegos__settings', onClick: () => ctx.navigate('/ajustes'), attrs: { 'data-focus-key': 'juegos-ajustes', 'aria-label': 'Ajustes' } }))),
     h('div.mj-centro', h('div.mj-juegos', chips, mapa.el), hoy.el),
     h('footer.mj-abajo', bar, surpriseBtn), voice);
   paint();

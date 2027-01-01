@@ -57,7 +57,7 @@
 .mnd-ficha { display: flex; flex-direction: column; align-items: center; gap: .14rem; min-width: 0; padding: .7rem .3rem .75rem; border: 0; border-radius: 1.3rem; background: var(--ficha); color: var(--text); text-align: center; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .24), 0 .3rem 0 var(--ficha-lo); cursor: pointer; transition: transform var(--t-fast) var(--e-back), filter var(--t-fast); }
 .mnd-ficha:hover { transform: translateY(-3px); filter: brightness(1.1); }
 .mnd-ficha__art { width: min(5.4rem, 92%); aspect-ratio: 1; margin: -.3rem 0 -.1rem; } .mnd-ficha__art > svg { width: 100%; height: 100%; display: block; }
-.mnd-ficha b { max-width: 100%; font: 600 1.05rem/1.1 var(--font-display); overflow-wrap: anywhere; hyphens: auto; } .mnd-ficha small { font: 700 var(--fs-sm)/1.2 var(--font-body); color: #DDE0FF; }
+.mnd-ficha b { max-width: 100%; font: 600 1.05rem/1.1 var(--font-display); overflow-wrap: break-word; } .mnd-ficha small { font: 700 var(--fs-sm)/1.2 var(--font-body); color: #DDE0FF; }
 .mnd-ficha.es-cuesta small { color: #FFE08A; }
 .mnd-ficha__trio { position: relative; display: block; width: 100%; height: 100%; } .mnd-ficha__trio svg { position: absolute; width: 62%; height: 62%; } .mnd-ficha__trio svg:nth-child(1) { left: 0; top: 4%; } .mnd-ficha__trio svg:nth-child(2) { right: 0; top: 14%; } .mnd-ficha__trio svg:nth-child(3) { left: 20%; bottom: 2%; }
 .son-anchas .mnd-ficha { padding: .6rem .5rem .75rem; } .son-anchas .mnd-ficha__art { width: 3rem; margin: 0; }
@@ -267,6 +267,7 @@ body:has(.mnd-manda) .mnd-aviso { bottom: calc(var(--nav-h, 0px) + var(--safe-b,
 }
 @media (min-width: 80rem) { .son-anchas .mnd-ficha { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-content: center; column-gap: .4rem; text-align: left; padding: .5rem .45rem .6rem; } .son-anchas .mnd-ficha__art { grid-row: span 2; width: 2.5rem; } .son-anchas b { align-self: end; font-size: 1rem; } .son-anchas small { align-self: start; } }
 @media (min-width: 80rem) and (max-width: 95rem) { .mnd-fichas:not(.son-anchas) { gap: .45rem; } .mnd-fichas:not(.son-anchas) .mnd-ficha { padding-inline: .1rem; } .mnd-fichas:not(.son-anchas) b { font-size: .98rem; } }
+@media (min-width: 80rem) and (max-width: 85rem) { .mnd-fichas .mnd-ficha b { font-size: .88rem; } }      /* 1280: «Superhéroes» y «Crucigrama» enteros, sin partirse */
 
 /* ───────── un portátil con la barra del navegador (600 a 730 px de alto): lo pegado abajo ocupa lo justo y no tapa los mandos de su columna ───────── */
 @media (min-width: 64rem) and (max-height: 50rem) {

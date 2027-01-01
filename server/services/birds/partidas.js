@@ -13,6 +13,8 @@ import { emptyRewards, mergeRewards } from '../rewards.js';
 const DIA = 86_400_000;
 /** De reserva al entrar, para empezar niveles sin red. Se olvidan las más antiguas: `sinCerrar`, las empezadas y no acabadas; `cerradas`, las ya pagadas. */
 export const NUMEROS = Object.freeze({ reserva: 5, sinCerrar: 150, cerradas: 400, duranMs: 30 * DIA });
+/** Cuando lo que corta es el tope de toda la web (ECONOMY.dailyGameCoinCap) y no el de Birds. */
+const FRASE_WEB = 'Hoy ya has ganado todas las monedas por jugar. Las estrellas y los cofres siguen contando.';
 const SIN_FIN = Object.freeze(['torre', 'supervivencia']);
 const NO_PAGA = Object.freeze({
   cerrado: 'Aquí aún no puedes ganar monedas.', cuentas: 'No hemos podido comprobar las multiplicaciones de esta partida, así que no suma monedas.',
@@ -144,6 +146,7 @@ export function crearPartidas(ctx, cuenta) {
     const adornos = cuenta.daAdornos(c);
     cuenta.guarda(c);                                                          // antes de avisar: logros y misiones leen de aquí
     const monedas = rewards.grant(userId, { coins: p.monedas }, { reason: 'birds', gameCoins: true }), experiencia = rewards.grant(userId, { xp: p.xp }, { reason: 'birds' });
+    const porWeb = monedas.coinsCapped === true;
     let racha = 0, seguidas = 0; const tablas = {}, propias = lista.filter((x) => !x.candado);
     for (const x of propias) { seguidas = x.ok ? seguidas + 1 : 0; racha = Math.max(racha, seguidas); if (x.ok) for (const t of new Set([x.a, x.b])) tablas[t] = (tablas[t] ?? 0) + 1; }
     const delJuego = mergeRewards(
@@ -151,10 +154,15 @@ export function crearPartidas(ctx, cuenta) {
       gana || adornos.length ? events.emit('birds_progress', userId, { adornos }) : null,
     );
     return {
-      vale: true, motivo: null, falta: null, frase: p.tope ? FRASES_TOPE[p.tope] : null,
-      monedas: monedas.coins, xp: p.xp, partes: p.partes, tope: p.tope, nuevo: p.nuevo, algoNuevo: p.algoNuevo, bien, mal,
+      vale: true, motivo: null, falta: null, frase: porWeb ? FRASE_WEB : p.tope ? FRASES_TOPE[p.tope] : null,
+      monedas: monedas.coins, xp: p.xp, partes: porWeb ? recorta(p.partes, monedas.coins) : p.partes, tope: porWeb ? 'web' : p.tope, nuevo: p.nuevo, algoNuevo: p.algoNuevo, bien, mal,
       candados: { abiertos: k.abiertos, parado: k.parado }, cofres: cofres.filter(Boolean), adornos, rewards: mergeRewards(monedas, experiencia, delJuego),
     };
+  }
+
+  /** Solo lo que se ha cobrado de verdad: las partes suman lo mismo que las monedas. */
+  function recorta(partes, total) {
+    return partes.map(({ que, monedas }) => { const da = Math.min(monedas, total); total -= da; return { que, monedas: da }; }).filter((x) => x.monedas);
   }
 
   /** Los cofres que trae esa victoria, aparte de los de candados. Cada motivo se cobra una vez: pedirlo otra no hace nada. */

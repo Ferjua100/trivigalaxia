@@ -8,6 +8,7 @@
 //   pruebas              true solo en las pruebas automáticas: deja los ganchos del juego en window.__MB. Publicado, nunca (views/birds.js)
 //   cuenta               lo que tiene la cuenta al entrar. De aquí abajo, todo lo usa casa/cuenta.js y lo cumple public/js/core/birds-cuenta.js:
 //   empezar({ tipo, nivel }) → mano · acabar(mano, resultado) → { pago, cuenta, pendiente } · contar(totales) · cofre(id) → { sale, cuenta } · gastar(ayuda) · tienda(donde)
+//   avanza()             ha llegado algo de lo que se está bajando      carga(si)   una pantalla espera sus dibujos, o ya no: si pasa un rato sin avanzar, la página lo dice
 //   falta(clave, donde)  (pruebas) se ha usado un dibujo que aún no estaba bajado
 import { SAVE_KEY } from '../src/config/constants.js';
 

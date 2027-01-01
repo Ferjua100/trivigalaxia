@@ -9,6 +9,7 @@ Las monedas, el nivel, los cofres, los adornos y las ayudas son los de la cuenta
 | Ruta | Qué es |
 |---|---|
 | `shared/birds/contrato.js` | Nombre visible, `CONTRATO`, direcciones del paquete, topes de la partida, `problema()` y `TOPES` de peso |
+| `shared/birds/bajar.js` | Bajar un archivo sin quedarse colgado (§5). Lo usan la página y el juego |
 | `birds/src/**`, `birds/style.css`, `birds/manifest.json` | El juego, copiado. **No se toca a mano** (§2). No se sirve |
 | `birds/huellas.json`, `birds/arte.json` | Huella de cada archivo de origen · `{ clave: [archivo, ancho, alto] }` |
 | `birds/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `arte.js`, `partes.js`, `pantalla.js` y `trazos.js` (§5), `punteria.js` (§7), `birds.css` (letras) |
@@ -68,8 +69,10 @@ La vista deja `marco.puente` antes de que arranque nada; el juego lo lee con `wi
 | `cuenta`, `empezar`, `acabar`, `contar`, `cofre`, `gastar`, `tienda` | Lo que paga: el juego dice qué ha pasado y enseña lo que le contestan (§6) |
 | `abrir` | La pantalla a la que se entra directo |
 | `guardar(texto)` | Cada vez que el juego guarda |
-| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()`, `cuenta(c)` (ha cambiado la cuenta) y `dejar()` (cierra el nivel a medias) |
+| `listo(mando)` | Ya se le puede mandar: `pausar(si)`, `volumen(v)`, `escena()`, `cuenta(c)` (ha cambiado la cuenta) y `dejar()` (se va a quitar el marco: cierra el nivel a medias y suelta lo que escucha en la página) |
 | `escena(nombre)` | Ha cambiado de pantalla |
+| `avanza()` | Ha llegado algo de lo que se está bajando |
+| `carga(si)` | Una pantalla espera sus dibujos, o ya no (§5) |
 | `falta(clave, como, pantalla)` | Solo para pruebas: se ha usado un dibujo sin bajar |
 
 **Entrar directo:** `#/birds?abrir=vestir` (`&pajaro=red&probar=hat_crown,acc_scarf`: se ven puestos sin guardarlos; con uno solo se abre su ficha), `?abrir=album` y `?abrir=cofres` (sin cofres, el menú).
@@ -122,6 +125,24 @@ El juego de origen baja todos los dibujos al abrir. Aquí, solo los del menú y 
 | 19 entrando en un nivel, guardando la partida más grande y trayéndola | Pico de 283 MB, de los 512 |
 
 `.js` y `.css` van comprimidos de antemano (`mountPacked`, `server/index.js`) y se preguntan cada vez. Lo de `/birds/v1/` se queda un mes en el navegador: si cambia un dibujo, sube el número en `FIJO`. El service worker no guarda nada de `/birds/`.
+
+### Con mala red
+
+Una barra parada sin salida no puede pasar. Hasta la versión 22 bastaba un dibujo que no contestara para dejar «Cargando... 93 %» para siempre: el cargador de Phaser no tiene plazo.
+
+Todo lo que baja pasa por `shared/birds/bajar.js`: el programa (lo pide antes la página, con la partida ya abierta, y el marco lo coge de la caché, preguntando si ha cambiado; si esa pregunta no contesta o falla, no se repite sola: se dice, y vale «Probar otra vez»), los dibujos que baja Phaser (`cargador()`, en `arte.js`) y los demás.
+
+| Qué pasa | Qué se hace |
+|---|---|
+| Una petición no recibe nada en 10 s (20 la segunda vez, 30 después) | Se corta y se repite a 1, 2, 4, 8 y 15 s. El plazo vuelve a empezar con cada trozo: lo lento que avanza no se corta. Si mientras llegan otras, espera su turno hasta que han traído 1 MB: por HTTP/2 van todas por la misma conexión |
+| Error, corte a la mitad o dibujo incompleto | Se repite igual, con `cache: 'reload'`: lo bueno sustituye en el navegador a lo que hubiera roto |
+| El servidor contesta (`/healthz`) y ese archivo no llega | Tras tres veces y medio minuto, dibujo de respaldo. Se vuelve a pedir la próxima vez que se abra el juego |
+| El servidor no contesta, o da 5xx: se está reiniciando | Se sigue intentando 2 minutos y medio, y en cuanto vuelve se pide todo lo que esperaba; después, respaldo. Si desde que se abrió no ha llegado ningún dibujo, no se deja de intentar |
+| El hueco del dibujo ya se está viendo, o el juego ya está abierto y el ordenador no tiene red | Tres veces (unos segundos) y respaldo: sin red se sigue jugando |
+
+**El aviso.** Si una carga pasa 25 s sin recibir nada (`PARADA_MS`, `views/birds.js`), sale «El juego tarda en cargar», con «Probar otra vez» y «Volver al mapa». Vale para el programa, la barra y el «Cargando…» entre pantallas. Debajo se sigue intentando: si llega algo, el aviso se va solo. El rato con la pestaña escondida no cuenta.
+
+Van 6 peticiones a la vez, o 16 si la conexión es HTTP/2: así ninguna parece colgada por estar esperando sitio en el navegador.
 
 ### En un portátil flojo
 
@@ -212,6 +233,7 @@ Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: mi
 | Archivo | Qué mira |
 |---|---|
 | `tests/unit/birds-{copia,junto,trazos}` | La copia sin parches es la de origen; el paquete corresponde a sus fuentes y no lleva la economía vieja |
+| `tests/unit/birds-bajar`, `tests/integration/birds-carga-navegador` | Mala red: peticiones que no contestan, 502, cortes, dibujos a medias, el servidor caído y el aviso |
 | `tests/unit/{birds-economia,birds-cofres,cofres-de-juego}` | Pagos, topes y 10.000 cofres |
 | `tests/unit/{birds-logros,birds-vestir}` | Logros, misiones, premios y que cada adorno tenga dibujo |
 | `tests/integration/birds-{partida,cuenta,logros}` | El servidor: una sola vez, cortes, dos pestañas, trampas, topes, toda la campaña con la cartera a cero, apagar y encender |

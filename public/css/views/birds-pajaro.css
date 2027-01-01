@@ -1,0 +1,24 @@
+/* Multiplica Birds — un pájaro con sus adornos, fuera del juego (js/views/birds/pajaro.js). Las medidas van en % del cuadro. */
+.bp { position: relative; width: 100%; aspect-ratio: 1; container-type: inline-size; user-select: none; }
+.bp__figura { position: absolute; inset: 0; isolation: isolate; filter: drop-shadow(0 .35rem .3rem rgba(3, 5, 25, .4)); }
+.bp--vivo .bp__figura { animation: bp-respira 2.6s ease-in-out infinite; transform-origin: 50% 84%; }
+.bp__figura > * { position: absolute; }
+.bp-cuerpo { z-index: 2; height: auto; max-width: none; }
+.bp-pieza { z-index: 3; max-width: none; height: auto; }
+.bp-pieza.es-detras { z-index: 1; }
+.bp-pieza > img { display: block; width: 100%; height: auto; max-width: none; }
+.bp-orbita { max-width: none; height: auto; }
+.bp__lado { position: absolute; bottom: 0; width: 34%; aspect-ratio: 1; border-radius: 22%; overflow: hidden; background: #1d2857; box-shadow: 0 0 0 2px var(--line-strong), 0 .2rem .5rem rgba(3, 5, 25, .45); }
+.bp__lado--trail { left: 0; }
+.bp__lado--impact { right: 0; }
+.bp__lado > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@keyframes bp-respira { 50% { transform: scale(1.02, .985); } }
+
+.bp-estampa { display: block; }
+.bp-cara { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bp-quienes { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.bp-quien { width: 2.75rem; height: 2.75rem; flex: none; padding: .25rem; border: 0; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; }
+.bp-quien:hover { box-shadow: inset 0 0 0 2px var(--line-strong); }
+.bp-quien[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 3px var(--accent); }
+.bp-quien.es-nuevo img { filter: brightness(.25) opacity(.75); }
+.bp-quien.es-nuevo[aria-pressed='true'] img { filter: none; }

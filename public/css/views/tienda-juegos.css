@@ -1,0 +1,13 @@
+/* MultiGalaxia — la fila de juegos de la tienda y de «Mi colección» (js/views/tienda/juegos.js) */
+.tj-juegos { position: relative; display: flex; gap: .5rem; min-width: 0; padding: .2rem .15rem .3rem; margin: -.2rem -.15rem -.3rem; overflow-x: auto; scrollbar-width: none; }
+.tj-juegos::-webkit-scrollbar { display: none; }
+.tj-juego {
+  flex: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .3rem 1rem; border: 0; border-radius: var(--r-md); cursor: pointer;
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); font: 600 var(--fs-md)/1.1 var(--font-display); white-space: nowrap;
+}
+.tj-juego > svg, .tj-juego > .tj-pajaro { flex: none; width: 1.5em; height: 1.5em; object-fit: contain; }
+.tj-juego:hover { box-shadow: inset 0 0 0 2px var(--line-strong); }
+.tj-juego[aria-selected='true'] { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 .2rem 0 var(--accent-lo); }
+.tj-chapa .tj-pajaro { width: 1.35em; height: 1.35em; object-fit: contain; }
+@media (max-width: 30rem) { .tj-juego { padding-inline: .75rem; font-size: var(--fs-sm); } }
+.tienda__offer:empty { display: none; }

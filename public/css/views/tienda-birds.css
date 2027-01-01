@@ -1,0 +1,100 @@
+/* MultiGalaxia — Multiplica Birds en la tienda (js/views/tienda/birds.js) y en «Mi colección» (js/views/coleccion/birds.js).
+   Las tarjetas y las ventanas son las de tienda.css y coleccion.css; aquí, solo lo suyo. */
+.tienda-birds, .tb-cuerpo { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.tb-arriba { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
+.tb-arriba .segmented__opt, .tb-filtro__fila .segmented__opt { min-height: 44px; }
+.tb-arriba > .segmented { flex: none; }
+.tb-arriba > .tb-junta { flex: 1 1 22rem; }
+.tb-que { margin-left: auto; }
+
+/* ---------- «estás juntando» ---------- */
+.tb-junta { display: flex; align-items: center; gap: .8rem; padding: .25rem .6rem .25rem .3rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-1); }
+.tb-junta.es-ya { box-shadow: inset 0 0 0 2.5px var(--accent), var(--sh-1); }
+.tb-junta__dibujo { flex: none; width: 2.9rem; height: 2.9rem; padding: 0; border: 0; display: grid; place-items: center; border-radius: var(--r-md); background: var(--surface-sunk); overflow: hidden; color: inherit; cursor: pointer; }
+span.tb-junta__dibujo { cursor: default; font-size: 1.5rem; }
+.tb-junta__dibujo > img { width: 100%; height: 100%; object-fit: cover; }
+.tb-junta__texto { flex: 1 1 auto; min-width: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem .8rem; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+p.tb-junta__texto { display: block; }
+.tb-junta__que strong { font: 600 var(--fs-md)/1.2 var(--font-display); }
+div.tb-junta__texto > :first-child { grid-column: 1 / -1; }
+.tb-junta.es-ya .tb-junta__texto > :nth-child(2) { display: none; }          /* ya está lleno: lo dice la frase */
+.tb-junta__cuenta { font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.tb-junta .btn { flex: none; }
+
+/* ---------- filtros ---------- */
+.tb-filtros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem .8rem; min-width: 0; }
+.tb-filtro__fila { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: .15rem; margin: -.15rem; }
+.tb-filtro__fila::-webkit-scrollbar { display: none; }
+.tb-filtro__fila .segmented { display: flex; width: max-content; max-width: none; }
+.tb-filtro__fila .segmented__opt { flex: none; width: auto; padding-inline: .54rem; }
+@media (max-width: 84rem) { .tb-filtro__fila .segmented__opt { padding-inline: .4rem; } }
+
+/* ---------- tarjetas ---------- */
+.tb-card .tienda-card__art { height: 7rem; }
+.tb-card .tienda-card__art > img { position: relative; height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 .25rem .2rem rgba(3, 5, 25, .35)); }
+.tb-card .tienda-card__art > .bp-estampa--impact { border-radius: var(--r-md); }
+.tb-card .tienda-card__art > .tb-ayuda { height: 74%; }
+.tb-card.is-locked .tienda-card__art > img { filter: grayscale(.55) brightness(.75); }
+.tb-juntando { color: var(--accent); }
+.coleccion-card.tb-card.is-missing .tienda-card__art > img { filter: brightness(.16) opacity(.7); }
+.coleccion-card.tb-card.is-missing .tienda-card__art > .bp-estampa--impact { filter: grayscale(.8) brightness(.45); }
+.coleccion-card.tb-card.is-missing:is(:hover, :focus-visible) .tienda-card__art > img { filter: grayscale(.5) brightness(.6); }
+
+/* ---------- ventanas ---------- */
+.tb-prev { gap: .5rem; align-content: center; }
+.tb-prev > .bp { width: min(100%, 13rem); }
+.tb-efecto { width: min(100%, 14rem); aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(180deg, #2a3a78, #1d2857); }
+.tb-efecto > img { width: 100%; height: 100%; object-fit: contain; }
+.tb-trozos { display: grid; gap: .35rem; margin-top: .6rem; }
+.tb-trozos p, .tb-tienes { margin: 0; font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.tb-tienes { font-size: var(--fs-md); }
+.tb-ayuda--grande { height: 7.5rem; width: auto; }
+.tienda-confirm__art.tb-confirma { height: 6.6rem; margin-top: .6rem; }
+.tb-confirma > img { width: 100%; height: 100%; object-fit: contain; }
+.tb-nuevo .bp, .tb-nuevo .tb-efecto { width: min(70%, 13rem); margin: -.6rem auto 0; }
+.tienda-way__icon > img { width: 100%; height: 100%; object-fit: contain; }
+.tb-como__lista { display: grid; gap: .6rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.tb-como__fila { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .8rem; align-items: center; }
+.tb-como__fila > img { width: 4rem; height: auto; }
+.tb-como__fila p { margin: 0; font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.tb-como__icono { display: grid; place-items: center; font-size: 1.9rem; }
+
+/* ================================================================== */
+/* MI COLECCIÓN                                                        */
+/* ================================================================== */
+.coleccion-side.cb-lado.panel { grid-template-columns: 7.2rem minmax(0, 1fr); grid-template-areas: 'figura resto'; align-items: center; }
+.cb-figura { grid-area: figura; }
+.cb-lado__resto { grid-area: resto; display: grid; gap: .5rem; min-width: 0; }
+.cb-lado .bp-quienes { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: .1rem; }
+.cb-lleva { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; min-width: 0; }
+.cb-lleva__que { flex: 1 1 8rem; margin: 0; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.cb-tapado { color: var(--text-dim); }
+.cb-apagado { display: flex; gap: .4rem; margin: 0; font: 700 var(--fs-sm)/1.3 var(--font-body); color: var(--text-dim); }
+.cb-album { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .55rem .9rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-1); }
+.cb-album__dibujo { flex: none; width: 4.2rem; height: auto; }
+.cb-album__cosas { flex: 1 1 18rem; display: grid; grid-template-columns: repeat(4, auto); gap: .5rem 1.1rem; }
+.cb-cosa { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: .15rem .4rem; }
+.cb-cosa > :last-child { grid-column: 1 / -1; }
+.cb-cosa__que { font: 700 var(--fs-sm)/1.2 var(--font-body); color: var(--text-dim); }
+.cb-cosa__n { font: 600 var(--fs-md)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.cb-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.cb-cabeza > .tb-filtro__fila { margin-left: auto; }
+.cb-titulo { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-display); text-shadow: var(--text-shadow); }
+@media (min-width: 60rem) {
+  .coleccion-side.cb-lado.panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'figura' 'resto'; justify-items: center; }
+  .cb-figura { width: min(100%, 13rem); }
+  .cb-lado__resto { width: 100%; }
+  .cb-lado .bp-quienes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+  .cb-lado .bp-quien { width: 100%; height: auto; aspect-ratio: 1; }
+  .cb-lleva { min-height: 3.2rem; }
+}
+@media (min-width: 60rem) and (max-height: 50rem) { .cb-figura { width: min(100%, 10.5rem); margin: -.9rem 0 -1rem; } }
+/* en un portátil, los doce en dos filas: así se ve «Comprar» sin bajar */
+@media (min-width: 44rem) { .tb-modal .tienda-detail { grid-template-columns: minmax(0, 17.5rem) minmax(0, 1fr); } .tb-modal .bp-quienes { display: grid; grid-template-columns: repeat(6, 2.45rem); gap: .25rem; } .tb-modal .bp-quien { width: 2.45rem; height: 2.45rem; } }
+@media (min-width: 44rem) and (max-height: 50rem) { .tb-prev > .bp { width: 11rem; margin-top: -.5rem; } .tb-prev > .tb-efecto { width: 11rem; } }
+@media (max-width: 44rem) {
+  .tb-card .tienda-card__art { height: 5.8rem; }
+  .cb-album__cosas { flex-basis: 12rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tb-prev > .bp { width: 9rem; }
+  .tb-efecto { width: 10rem; }
+}

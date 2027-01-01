@@ -1,7 +1,8 @@
-// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|profe|avatares|guias|emotes|marcos|temas|titulos|comodines|cofres y ?articulo=<id>)
+// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|profe|avatares|guias|emotes|marcos|temas|titulos|comodines|cofres, ?juego=todo|trivia|birds y ?articulo=<id>)
 //
 //   ScreenHeader
 //   Stage «Oferta del día»      Lumi · arte con −30 % · nombre, cuenta atrás · precio y «¡La quiero!»
+//   FilaJuegos                  para todo · los del Trivial · Multiplica Birds, que tiene su apartado (tienda/birds.js). Cada sección está en uno
 //   Tabs                        una pestaña por sección; en cada una, tarjetas agrupadas:
 //                               «A la venta» · «Se consiguen jugando» · «Ya son tuyos»
 //                               «De tu profe» (kind 'custom'): paquetes hechos por los profes (docs/CONTROL.md §1.3). Un alumno
@@ -25,7 +26,10 @@ import {
   CSS_PIEZAS, SECCIONES, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, cofreHonesto, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
 import * as piezas from '/js/views/tienda/piezas.js';
-import { control, onPacksChanged } from '/js/core/control.js';
+import { ChapaJuego, CSS_JUEGOS, FilaJuegos, TODO } from '/js/views/tienda/juegos.js';
+import { BIRDS } from '/shared/birds/contrato.js';
+import { blockedText, currentGame, gameAvailable } from '/js/core/games.js';
+import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 import { guideNews } from '/js/online/guide-news.js';
@@ -46,6 +50,9 @@ const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // d
 const SECCION_EMOTES = { id: 'emotes', kind: 'emote', label: 'Emotes' };      // docs/EMOTES.md §6: como los guías, fuera del catálogo y de la oferta del día
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
 const ALIAS_SECCION = { guide: 'guias', emote: 'emotes', custom: 'profe', pack: 'planetas', packs: 'planetas', avatar: 'avatares', frame: 'marcos', theme: 'temas', title: 'titulos', powerup: 'comodines', powerups: 'comodines', chest: 'cofres', chests: 'cofres' };
+/** Las secciones que solo sirven en un juego; las demás son para todos. */
+const DE_TRIVIA = ['planetas', 'profe', 'comodines'];
+const juegoDeSeccion = (id) => (DE_TRIVIA.includes(id) ? 'trivia' : TODO);
 const TEXTO_TIPO = {
   avatar: 'Tu personaje en la barra de arriba, en las salas y en las clasificaciones.',
   frame: 'Un marco que rodea tu avatar allá donde vayas.',
@@ -73,7 +80,7 @@ const reloj = (ms) => {
 };
 
 export default async function tienda(ctx) {
-  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss(CSS_RUEDA)]);
+  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss(CSS_RUEDA), useCss(CSS_JUEGOS)]);
 
   let shop = null;                 // respuesta de GET /api/shop
   let arts = null;                 // artículos normalizados por tipo
@@ -84,6 +91,10 @@ export default async function tienda(ctx) {
   let detalle = null;              // el artículo abierto: { a, poner(nuevo), cerrar() }
   let enfoque = ctx.query.articulo ?? null;
   let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (['profe', 'guias', 'emotes'].includes(ctx.query.seccion) || SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
+  // sin pedir nada, quien viene de jugar a Multiplica Birds ve lo suyo; con ?seccion=, el juego de esa sección
+  let juego = ctx.query.juego === BIRDS || (!ctx.query.seccion && !ctx.query.juego && !enfoque && currentGame().id === BIRDS) ? BIRDS : juegoDeSeccion(seccion);
+  if (ctx.query.juego === TODO && juego !== TODO) { juego = TODO; seccion = 'avatares'; }
+  let pajaros = null;              // su apartado (tienda/birds.js), la primera vez que se abre
   let logrosP = null;              // logros (para enseñar el progreso de lo que se consigue con un logro)
   let logrosLista = null;          // …ya cargados: así las tarjetas bloqueadas por logro también llevan su barrita
   let finOferta = 0, relojEl = null;
@@ -94,14 +105,14 @@ export default async function tienda(ctx) {
   ctx.onCleanup(() => lumi.destroy());
   ctx.onCleanup(() => { if (temaDePrueba) applyTheme(ctx.session.me?.equipped?.theme ?? 'galaxia'); });
 
-  const ofertaHost = h('div.tienda__offer');
+  const filaHost = h('div.tienda__juegos'), ofertaHost = h('div.tienda__offer');
   const cuerpo = h('div.tienda__body');
   const el = h('section.view--wide.tienda',
     ScreenHeader({
       title: 'Tienda', icon: 'tienda', back: '/inicio',
       actions: [Button({ label: 'Mi colección', icon: 'mochila', variant: 'secondary', size: 'sm', href: '#/coleccion', class: 'tienda__coll' })],
     }),
-    ofertaHost, cuerpo);
+    filaHost, ofertaHost, cuerpo);
 
   /* ------------------------------------------------------------------ */
   /* Datos                                                               */
@@ -111,7 +122,44 @@ export default async function tienda(ctx) {
   const logros = () => (logrosP ??= ctx.api.get('/achievements', { signal: ctx.signal }).then((r) => r.achievements ?? []).catch(() => null));
 
   /** Pestañas que tocan: la de los profes, justo después de los planetas y solo si hay algo que enseñar. */
-  const secciones = () => [SECCIONES[0], ...(arts?.custom.length || me().isTeacher ? [SECCION_PROFE] : []), ...SECCIONES.slice(1, 2), ...(arts?.guide.length ? [SECCION_GUIAS] : []), ...(arts?.emote.length ? [SECCION_EMOTES] : []), ...SECCIONES.slice(2)];
+  const todas = () => [SECCIONES[0], ...(arts?.custom.length || me().isTeacher ? [SECCION_PROFE] : []), ...SECCIONES.slice(1, 2), ...(arts?.guide.length ? [SECCION_GUIAS] : []), ...(arts?.emote.length ? [SECCION_EMOTES] : []), ...SECCIONES.slice(2)];
+
+  const secciones = () => todas().filter((s) => juegoDeSeccion(s.id) === juego);
+  /** A esa sección, aunque sea de otro juego. */
+  function irASeccion(id) {
+    seccion = id;
+    if (juego !== juegoDeSeccion(id)) { juego = juegoDeSeccion(id); pintar(); } else tabs.select(id);
+    recordarSeccion();
+  }
+
+  /* ---------- de qué juego ---------- */
+  function pintarFila() {
+    const juegos = [TODO, 'trivia', ...(gameAvailable(BIRDS) ? [BIRDS] : [])];
+    if (juego === BIRDS && !gameAvailable(BIRDS)) { juego = 'trivia'; toast.info(blockedText(BIRDS), { id: 'tienda-birds' }); }
+    filaHost.replaceChildren(FilaJuegos({ juegos, value: juego, label: '¿De qué juego?', onChange: cambiarJuego }));
+  }
+  function cambiarJuego(id) {
+    juego = id;
+    if (id !== BIRDS && juegoDeSeccion(seccion) !== id) seccion = id === TODO ? 'avatares' : 'planetas';
+    recordarSeccion();
+    if (id === BIRDS) pintarBirds(); else if (shop) pintar(); else cargar();
+  }
+  /** Su apartado pide sus datos él solo. La oferta del día es de lo demás: aquí no sale. */
+  let verBirds = ctx.query.ver === 'ayudas' ? 'ayudas' : 'adornos';
+  function pintarBirds() {
+    ofertaHost.replaceChildren();
+    if (pajaros) { cuerpo.replaceChildren(pajaros.el); pajaros.recargar(); return; }
+    const hueco = Skeleton({ variant: 'card', height: '12rem' });
+    cuerpo.replaceChildren(hueco);
+    import('/js/views/tienda/birds.js').then(({ tiendaBirds }) => {
+      if (ctx.signal.aborted) return;
+      pajaros ??= tiendaBirds(ctx, { ver: verBirds, articulo: enfoque, alCambiar: (v) => { verBirds = v; recordarSeccion(); } });
+      enfoque = null;
+      if (juego !== BIRDS) return;
+      cuerpo.replaceChildren(pajaros.el);
+      alMostrar(() => pajaros.cargar());
+    }, () => { if (juego === BIRDS) pintarError({ isNetwork: true }); });
+  }
 
   function normalizar(s) {
     const por = { pack: [], custom: [], avatar: [], frame: [], theme: [], title: [], powerup: [], chest: [], guide: [], emote: [] };
@@ -131,6 +179,7 @@ export default async function tienda(ctx) {
   const falta = (a, qty = 1) => (a.price ? Math.max(0, a.price.amount * qty - saldo(a.price.currency)) : 0);
 
   async function cargar({ silent = false, soloSiCambia = false } = {}) {
+    if (juego === BIRDS) { pintarBirds(); return true; }
     if (!silent) pintarCarga();
     let res;
     const conLogros = logros();          // en paralelo con la tienda: si falla, las tarjetas van sin barrita y ya está
@@ -185,7 +234,9 @@ export default async function tienda(ctx) {
   /* ------------------------------------------------------------------ */
   function pintar() {
     tarjetas.clear();
-    if (!secciones().some((s) => s.id === seccion)) seccion = 'planetas';       // ya no queda ningún paquete de profe
+    if (juego === BIRDS) { pintarBirds(); return; }
+    filaHost.firstElementChild?.pon(juego);
+    if (!secciones().some((s) => s.id === seccion)) seccion = secciones()[0].id;       // ya no queda ningún paquete de profe
     const oferta = pintarOferta();
     tabs = Tabs({
       label: 'Secciones de la tienda', value: seccion, class: 'tienda-tabs',
@@ -206,6 +257,8 @@ export default async function tienda(ctx) {
   // ?articulo= / ?logro=: se abre cuando hay datos Y la vista ya está en pantalla (el router cierra los modales al cambiar
   // de pantalla; abrirlo antes lo perdería).
   let visible = false;
+  const alVerse = [];
+  const alMostrar = (fn) => { if (visible) fn(); else alVerse.push(fn); };
   function alEstarLista() {
     if (!visible || !enfoque || !shop) return;
     const id = enfoque; enfoque = null;
@@ -234,7 +287,7 @@ export default async function tienda(ctx) {
 
   /** Guarda la pestaña en la dirección (sin recargar la vista) para que «atrás» y recargar vuelvan a ella. */
   function recordarSeccion() {
-    try { history.replaceState(history.state, '', `#/tienda?seccion=${seccion}`); } catch { /* da igual */ }
+    try { history.replaceState(history.state, '', juego === BIRDS ? `#/tienda?juego=${BIRDS}${verBirds === 'ayudas' ? '&ver=ayudas' : ''}` : `#/tienda?seccion=${seccion}`); } catch { /* da igual */ }
   }
 
   /** Abre el artículo pedido con ?articulo= (lo busca en su sección o, si no, en todas). */
@@ -243,7 +296,7 @@ export default async function tienda(ctx) {
     const a = buscar(kindPref, id) ?? Object.keys(arts).map((k) => buscar(k, id)).find(Boolean);
     if (!a) return;
     const sec = a.kind === 'custom' ? 'profe' : a.kind === 'guide' ? 'guias' : a.kind === 'emote' ? 'emotes' : seccionDe(a.kind);
-    if (tabs.value !== sec) { seccion = sec; tabs.select(sec); recordarSeccion(); }
+    if (tabs.value !== sec) irASeccion(sec);
     const card = tarjetas.get(`${a.kind}:${a.id}`);
     card?.scrollIntoView({ block: 'center', behavior: 'auto' });
     abrir(a);
@@ -471,7 +524,7 @@ export default async function tienda(ctx) {
     let qty = 1;
     const estado = h('div.tienda-detail__state');
     const info = h('div.tienda-detail__info',
-      h('div.tienda-detail__tags', Chip({ label: tipoDe(a) }), a.rarity ? RarityTag(a.rarity) : null, a.kind === 'pack' ? Chip({ icon: 'cerebro', label: a.raw.subject }) : null,
+      h('div.tienda-detail__tags', Chip({ label: tipoDe(a) }), ChapaJuego(a), a.rarity ? RarityTag(a.rarity) : null, a.kind === 'pack' ? Chip({ icon: 'cerebro', label: a.raw.subject }) : null,
         a.price?.onOffer && a.state === 'buyable' ? Chip({ icon: 'regalo', label: 'Oferta de hoy', variant: 'accent' }) : null),
       descripcion(a),
       estado);
@@ -484,7 +537,7 @@ export default async function tienda(ctx) {
     const vivo = emoteVivo; emoteVivo = null;
     m.closed.then(() => { vivo?.destroy(); if (detalle === abierto) detalle = null; if (temaDePrueba) { temaDePrueba = false; applyTheme(ctx.session.me?.equipped?.theme ?? 'galaxia'); } });
 
-    const irA = (ir) => { m.close(); if (ir.query?.seccion && ir.to === '/tienda') { seccion = ir.query.seccion; tabs.select(seccion); recordarSeccion(); } else ctx.navigate(ir.to, { query: ir.query }); };
+    const irA = (ir) => { m.close(); if (ir.query?.seccion && ir.to === '/tienda') irASeccion(ir.query.seccion); else ctx.navigate(ir.to, { query: ir.query }); };
 
     // el selector de cantidad se crea una vez: al repintar no pierde el foco
     const filaCantidad = a.multi && a.state === 'buyable'
@@ -800,6 +853,9 @@ export default async function tienda(ctx) {
     return true;
   }
 
+  pintarFila();
+  // el profe lo enciende o lo apaga con la tienda abierta
+  onControl(ctx, () => { const eraBirds = juego === BIRDS; pintarFila(); if (eraBirds && juego !== BIRDS) { recordarSeccion(); if (shop) pintar(); else cargar(); } });
   cargar();
   // Los atajos se registran al mostrarse la vista (no antes): si la pantalla anterior tenía un modal abierto mientras
   // esta se preparaba, registrarlos antes los dejaría en la capa de ese modal y se perderían al cerrarse.
@@ -808,6 +864,7 @@ export default async function tienda(ctx) {
     el,
     onShow: () => {
       visible = true;
+      alVerse.splice(0).forEach((fn) => fn());
       centrarPestana();
       alEstarLista();
       if (!atajos) { atajos = true; ctx.keys({ Escape: () => ctx.back('/inicio') }); }

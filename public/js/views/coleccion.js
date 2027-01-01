@@ -1,6 +1,7 @@
-// TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title|emotes y ?articulo=<id>)
+// TriviGalaxia — MI COLECCIÓN · #/coleccion  (acepta ?tipo=avatar|frame|theme|title|emotes, ?juego=birds|torres y ?articulo=<id>)
 //
 //   ScreenHeader
+//   FilaJuegos          para todo · Multiplica Birds (coleccion/birds.js) · Torres, que solo lleva a sus cartas
 //   «Así te ven»        tarjeta de jugador en vivo (avatar + marco + título) y el tema · total de la colección
 //                       cuando pruebas algo distinto de lo que llevas: «Equipar» / «Deshacer»
 //   Tabs por tipo       contador (6/28) · filtro por rareza · «Los tienes» y «Te faltan» (en silueta, con cómo conseguirlos)
@@ -24,6 +25,11 @@ import {
 } from '/js/views/tienda/piezas.js';
 import * as piezas from '/js/views/tienda/piezas.js';
 import { misEmotes } from '/js/views/coleccion/emotes.js';
+import { ChapaJuego, CSS_JUEGOS, FilaJuegos, TODO } from '/js/views/tienda/juegos.js';
+import { BIRDS } from '/shared/birds/contrato.js';
+import { TORRES, TORRES_NAME } from '/shared/torres/contrato.js';
+import { blockedText, currentGame, gameAvailable } from '/js/core/games.js';
+import { onControl } from '/js/core/control.js';
 import { CSS_RUEDA } from '/js/views/coleccion/rueda.js';
 import { emoteQuieto } from '/js/views/coleccion/dibujo.js';
 
@@ -49,13 +55,16 @@ const RAREZAS = [
 const NOMBRE_RAREZA = { comun: 'comunes', raro: 'raros', epico: 'épicos', legendario: 'legendarios' };
 
 export default async function coleccion(ctx) {
-  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss('/css/views/coleccion.css'), useCss(CSS_RUEDA)]);
+  await Promise.all([useCss(CSS_PIEZAS), useCss('/css/views/tienda.css'), useCss('/css/views/coleccion.css'), useCss(CSS_RUEDA), useCss(CSS_JUEGOS)]);
 
   let inv = null;                      // GET /api/inventory
   let tipo = ALIAS_TIPO[ctx.query.tipo] ?? (ctx.query.tipo === EMOTES || TIPOS.some((t) => t.kind === ctx.query.tipo) ? ctx.query.tipo : 'avatar');
   let rareza = 'todas';
   let enfoque = ctx.query.articulo ?? null;
   let prueba = null;                   // lo que se está probando: { avatar, frame, theme, title }
+  // sin pedir nada, quien viene de jugar a Multiplica Birds ve lo suyo
+  let juego = ctx.query.juego === BIRDS || ctx.query.juego === TORRES ? ctx.query.juego : !ctx.query.juego && !ctx.query.tipo && !enfoque && currentGame().id === BIRDS ? BIRDS : TODO;
+  let pajaros = null, guardaBirds = false;       // su apartado, la primera vez que se abre · apagado, pero con cosas suyas
   let guardando = false;
   let primera = true;
   let logrosP = null;
@@ -65,12 +74,13 @@ export default async function coleccion(ctx) {
 
   const lado = h('aside.coleccion__side', { aria: { label: 'Así te ven' } });
   const cuerpo = h('div.coleccion__main');
+  const filaHost = h('div.coleccion__juegos'), reparto = h('div.coleccion__layout', lado, cuerpo);
   const el = h('section.view--wide.coleccion',
     ScreenHeader({
       title: 'Mi colección', icon: 'mochila', back: '/perfil',
       actions: [Button({ label: 'Tienda', icon: 'tienda', variant: 'secondary', size: 'sm', href: '#/tienda', class: 'coleccion__shop' })],
     }),
-    h('div.coleccion__layout', lado, cuerpo));
+    filaHost, reparto);
 
   const me = () => ctx.session.me ?? {};
   const puesto = () => inv?.equipped ?? me().equipped ?? {};
@@ -81,6 +91,40 @@ export default async function coleccion(ctx) {
 
   // si sales sin confirmar, vuelve el tema que llevabas
   ctx.onCleanup(() => { if (prueba && prueba.theme !== puesto().theme) applyTheme(ctx.session.me?.equipped?.theme ?? puesto().theme ?? 'galaxia'); });
+
+  /* ------------------------------------------------------------------ */
+  /* De qué juego                                                        */
+  /* ------------------------------------------------------------------ */
+  const juegos = () => [TODO, ...(gameAvailable(BIRDS) || guardaBirds ? [BIRDS] : []), ...(gameAvailable(TORRES) ? [TORRES] : [])];
+  function pintarFila() {
+    if (!juegos().includes(juego)) { toast.info(blockedText(juego), { id: 'coleccion-juego' }); juego = TODO; }
+    filaHost.replaceChildren(...(juegos().length > 1 ? [FilaJuegos({ juegos: juegos(), value: juego, label: '¿De qué juego?', onChange: (id) => { juego = id; recordar(); pintarJuego(); } })] : []));
+  }
+  function pintarJuego() {
+    el.classList.toggle('es-de-juego', juego !== TODO);
+    if (juego === TODO) { cambiaReparto(reparto); if (inv) { centrarPestana(); ajustarLado(); } else cargar(); return; }
+    if (juego === TORRES) {
+      cambiaReparto(EmptyState({ kind: 'coleccion', size: 170, title: `Tus cartas de ${TORRES_NAME}`, text: `Las cartas, sus niveles y tus mazos están dentro de ${TORRES_NAME}.`, action: Button({ label: 'Ver mis cartas', icon: 'escudo', href: '#/torres' }) }));
+      return;
+    }
+    if (pajaros) { cambiaReparto(pajaros.el); return; }
+    cambiaReparto(Skeleton({ variant: 'card', height: '12rem' }));
+    import('/js/views/coleccion/birds.js').then(({ coleccionBirds }) => {
+      if (ctx.signal.aborted) return;
+      pajaros ??= coleccionBirds(ctx, { articulo: enfoque });
+      enfoque = null;
+      if (juego !== BIRDS) return;
+      cambiaReparto(pajaros.el);
+      alMostrar(() => pajaros.cargar());
+    }, () => { if (juego === BIRDS) cambiaReparto(EmptyState({ kind: 'conexion', title: 'No hemos podido abrir tu colección', text: 'Comprueba el wifi y vuelve a intentarlo.', action: Button({ label: 'Reintentar', icon: 'recargar', onClick: pintarJuego }) })); });
+  }
+  const cambiaReparto = (nodo) => { while (filaHost.nextSibling) filaHost.nextSibling.remove(); filaHost.after(nodo); };
+  /** Apagado por el profe: quien tenga algo suyo lo sigue viendo. */
+  async function mirarBirds() {
+    if (gameAvailable(BIRDS) || guardaBirds) return;
+    const cuenta = await ctx.api.get('/birds/cuenta', { signal: ctx.signal }).then((r) => r.cuenta, () => null);
+    if (cuenta && !cuenta.profe && cuenta.adornos.length) guardaBirds = true;
+  }
 
   /* ------------------------------------------------------------------ */
   /* Datos                                                               */
@@ -198,6 +242,8 @@ export default async function coleccion(ctx) {
   // ?articulo= / ?logro=: se abre cuando hay datos Y la vista ya está en pantalla (el router cierra los modales al cambiar
   // de pantalla; abrirlo antes lo perdería).
   let visible = false;
+  const alVerse = [];
+  const alMostrar = (fn) => { if (visible) fn(); else alVerse.push(fn); };
   function alEstarLista() {
     if (!visible || !enfoque || !inv) return;
     const id = enfoque; enfoque = null;
@@ -222,7 +268,7 @@ export default async function coleccion(ctx) {
     l.scrollLeft = activa.offsetLeft - (l.clientWidth - activa.offsetWidth) / 2;
   }
   function recordar() {
-    try { history.replaceState(history.state, '', `#/coleccion?tipo=${tipo}`); } catch { /* da igual */ }
+    try { history.replaceState(history.state, '', juego === TODO ? `#/coleccion?tipo=${tipo}` : `#/coleccion?juego=${juego}`); } catch { /* da igual */ }
   }
 
   function panelDe(t) {
@@ -424,7 +470,7 @@ export default async function coleccion(ctx) {
       content: h('div.tienda-detail', { dataset: { kind: it.kind } },
         previa,
         h('div.tienda-detail__info',
-          h('div.tienda-detail__tags', Chip({ label: NOMBRE_TIPO[it.kind] }), RarityTag(it.rarity), Chip({ icon: 'candado', label: 'Aún no lo tienes' })),
+          h('div.tienda-detail__tags', Chip({ label: NOMBRE_TIPO[it.kind] }), ChapaJuego(it), RarityTag(it.rarity), Chip({ icon: 'candado', label: 'Aún no lo tienes' })),
           h('div.tienda-detail__state',
             h('div.tienda-detail__lock', h('span.tienda-detail__lock-icon', { aria: { hidden: 'true' } }, icon(vende ? 'tienda' : 'candado', { size: null })), texto)))),
       actions: [vende
@@ -446,7 +492,10 @@ export default async function coleccion(ctx) {
     if (it.owned) probar(it); else abrirFaltante(it);
   }
 
-  cargar();
+  const abre = () => { pintarFila(); pintarJuego(); };
+  if (gameAvailable(BIRDS)) abre();
+  else { if (juego !== BIRDS) abre(); mirarBirds().then(() => { if (ctx.signal.aborted) return; if (juego === BIRDS) abre(); else if (guardaBirds) pintarFila(); }); }
+  onControl(ctx, async () => { await mirarBirds(); if (ctx.signal.aborted) return; const antes = juego; pintarFila(); if (juego !== antes) pintarJuego(); });
   // Los atajos se registran al mostrarse la vista (no antes): si la pantalla anterior tenía un modal abierto mientras
   // esta se preparaba, registrarlos antes los dejaría en la capa de ese modal y se perderían al cerrarse.
   let atajos = false;
@@ -454,9 +503,10 @@ export default async function coleccion(ctx) {
     el,
     onShow: () => {
       visible = true;
+      alVerse.splice(0).forEach((fn) => fn());
       centrarPestana();
       alEstarLista();
-      if (!atajos) { atajos = true; ctx.keys({ Escape: () => { if (cambios().length) deshacer(); else ctx.back('/perfil'); } }); }
+      if (!atajos) { atajos = true; ctx.keys({ Escape: () => { if (juego === BIRDS && pajaros?.quitar()) return; if (juego === TODO && cambios().length) deshacer(); else ctx.back('/perfil'); } }); }
     },
   };
 }

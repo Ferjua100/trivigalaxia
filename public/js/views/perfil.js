@@ -19,6 +19,8 @@ import { badgeEl, icon, createGuide, guideEl, planetEl, PLANET_STYLES } from '/j
 import { control } from '/js/core/control.js';
 import { crosswordTiles } from './perfil/crucigramas.js';
 import { classicTiles } from './perfil/clasicos.js';
+import { birdsTiles } from './perfil/birds.js';
+import { BIRDS_NAME, PAQUETE } from '/shared/birds/contrato.js';
 import { findItem } from '/shared/catalog.js';
 import {
   titleName, leagueName, monthLabel, playerAvatar, achievementIcon, achievementTier, achievementIconsReady, failState, friendActions, onlineChip,
@@ -253,12 +255,13 @@ export default async function view(ctx) {
       StatTile({ icon: 'online', value: s.onlineWins ?? 0, label: 'Victorias online', tone: 'info' }),
       StatTile({ icon: 'trofeo', value: p.bestTrophies ?? 0, label: 'Récord de trofeos', tone: 'accent' }),
     ];
-    const cross = crosswordTiles(p.crosswords), classic = classicTiles(p.classics);
+    const cross = crosswordTiles(p.crosswords), classic = classicTiles(p.classics), birds = birdsTiles(p.birds);
     const panel = Panel({ title: 'Mejores marcas', icon: 'ranking', pad: 'sm', class: 'perfil-marks', actions: own ? LinkButton({ label: 'Ver todo', href: '#/estadisticas' }) : null },
       h('div.perfil-marks__grid', tiles),
       cross ? h('h3.perfil-marks__game', icon('crucigrama', { size: 22 }), h('span', 'Crucigramas')) : null, cross ? h('div.perfil-marks__grid', cross) : null,
       classic ? h('h3.perfil-marks__game', icon('juegos', { size: 22 }), h('span', 'Clásicos')) : null, classic ? h('div.perfil-marks__grid', classic) : null,
-      played || cross || classic ? null : h('p.perfil-note', own ? '¡Juega tu primera partida para estrenar tus marcas!' : 'Todavía no ha jugado ninguna partida.'));
+      birds ? h('h3.perfil-marks__game', h('img', { src: `${PAQUETE.arte}bird_red.webp`, alt: '', width: 24, height: 24 }), h('span', BIRDS_NAME)) : null, birds ? h('div.perfil-marks__grid', birds) : null,
+      played || cross || classic || birds ? null : h('p.perfil-note', own ? '¡Juega tu primera partida para estrenar tus marcas!' : 'Todavía no ha jugado ninguna partida.'));
     panel._tiles = tiles;
     return panel;
   }

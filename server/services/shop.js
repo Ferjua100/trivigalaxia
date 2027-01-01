@@ -3,6 +3,7 @@
 // `purchases` y su evento 'purchase'.
 import { CHESTS, LEAGUES, POWERUPS, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, findItem } from '../../shared/catalog.js';
+import { BIRDS_NAME } from '../../shared/birds/contrato.js';
 import { CROSSWORD_MAPS } from '../../shared/crosswords.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay } from '../lib/dates.js';
@@ -34,6 +35,7 @@ export function howToGet(obtain) {
     case 'league': return `Se consigue al llegar a la liga ${LEAGUES.find((l) => l.id === obtain.value)?.name ?? obtain.value}.`;
     case 'chest': return 'Solo sale en los cofres. ¡Suerte!';
     case 'giant': return `Completa el gigante de ${CROSSWORD_MAPS.find((map) => map.id === obtain.value)?.name ?? obtain.value}.`.replace(' de El ', ' del ').replace(' de La ', ' de la ');
+    case 'birds': return obtain.como ? `En ${BIRDS_NAME}: ${obtain.como[0].toLowerCase()}${obtain.como.slice(1)}.` : `Se consigue jugando a ${BIRDS_NAME}.`;
     default: return 'Todavía no se puede conseguir.';
   }
 }
@@ -96,6 +98,14 @@ export default function createShopService(ctx) {
     const owned = ctx.services.inventory.itemsByKind(user.id);
     const level = levelFromXp(user.xp).level;
     const { access } = ctx.services, all = access.opensAll(user);
+    let birds = null;
+    /** «3 de 5» de lo que se gana en Multiplica Birds; lo de una sola vez no lleva barra. */
+    const birdsSteps = (obtain) => {
+      if (obtain.type !== 'birds') return null;
+      birds ??= ctx.services.achievements.birdsAwards?.(user.id) ?? (() => null);
+      const progress = birds(obtain);
+      return progress?.target > 1 ? { progress } : null;
+    };
     const result = {};
     for (const kind of ITEM_KINDS) {
       const mine = new Set(owned[kind]);
@@ -117,6 +127,7 @@ export default function createShopService(ctx) {
           canAfford: !has && canAfford(user, price),
           howTo: howToGet(item.obtain),
           ...(item.obtain.type === 'level' ? { progress: { current: Math.min(level, item.obtain.value), target: item.obtain.value } } : {}),
+          ...(!has && birdsSteps(item.obtain)),
         };
       });
     }

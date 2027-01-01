@@ -7,6 +7,8 @@
 import { el, g, P, C, E, R, f, stroke, root, defs, use, tint, shade, ink, mix, lum, hsl, fromHsl, rng, hash, starD, spark, polar, eye } from './core.js';
 import { MAGIC_BODY, magicBoss, magicPlanet, magicTexture, withHat } from './planeta-magia.js';
 import { withHero, heroPlanet, heroBoss } from './planeta-super.js';
+import { tileBossEl, tilePlanet, withTiles } from './planeta-pixel.js';
+import { seatBossEl, seatPlanet, withSeat } from './planeta-cine.js';
 
 const TILE = 264;                     // ancho del mosaico de textura (coincide con @keyframes tga-scroll)
 const TAU = Math.PI * 2;
@@ -365,8 +367,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
   const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack), flask = withFlask(pack), marvel = withLandmarks(pack);
-  const rad = hasRings || withHero(pack) ? 54 : flags || compass || box ? 57 : clock || flask ? 60 : withHat(pack) ? 54 : marvel ? 50 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : flask ? 120 : withHat(pack) ? 126 : 100;     // más abajo si arriba va algo: el mástil, las campanas, la moneda o el cuello del matraz
-  const hero = withHero(pack) ? heroPlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : null;
+  const rad = hasRings || withTiles(pack) || withSeat(pack) || withHero(pack) ? 54 : flags || compass || box ? 57 : clock || flask ? 60 : withHat(pack) ? 54 : marvel ? 50 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : flask ? 120 : withHat(pack) ? 126 : 100;     // más abajo si arriba va algo: el mástil, las campanas, la moneda o el cuello del matraz
+  const hero = withSeat(pack) ? seatPlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : withHero(pack) ? heroPlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : withTiles(pack) ? tilePlanet({ cx, cy, rad, c0, c1, c2, locked, anim: animated && !locked }) : null;
   const magic = withHat(pack);
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
   const anim = animated && !locked;
@@ -570,7 +572,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 }
 
 // ───────────────────────── jefes (guardianes) ─────────────────────────
-// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac, Hucha, Probeta, Maravilla, Súper y Hechizo, además, con los suyos).
+// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac, Hucha, Probeta, Maravilla, Súper, Hechizo, Palomitas y Píxel, además, con los suyos).
 const BODY = {
   rings: 'M100 52C140 52 160 82 160 114C160 148 136 170 100 170C64 170 40 148 40 114C40 82 60 52 100 52Z',
   stripes: 'M100 44C132 44 150 76 152 112C154 150 132 172 100 172C68 172 46 150 48 112C50 76 68 44 100 44Z',
@@ -595,6 +597,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const [c0, c1, c2] = clock ? [tint(own[1], 0.26), own[1], own[2]] : own;      // el de Tictac es la caja del reloj: el color claro de su planeta se queda para la esfera
   mood = { defiant: 'desafiante', hurt: 'danado', 'dañado': 'danado', defeated: 'vencido' }[mood] ?? mood;
   if (!BOSS_MOODS.includes(mood)) mood = 'desafiante';
+  if (withTiles(pack)) return tileBossEl(pack, { size, mood, animated, title });      // el Mosaico no tiene el cuerpo de los demás
+  if (withSeat(pack)) return seatBossEl(pack, { size, mood, animated, title });      // la Butaca no tiene el cuerpo de los demás
   const rnd = rng(`boss:${pack.id ?? 'x'}`);
   const d = defs();
   const s = root('0 0 200 200', { size, title, cls: 'tga-boss' });

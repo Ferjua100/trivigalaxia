@@ -121,7 +121,7 @@ test('migración 450: solo añade, no toca los datos que había, y repetirla no 
   db.close();
 });
 
-test('contenido oficial con imagen: los 28 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
+test('contenido oficial con imagen: los 30 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(content, 'packs.manifest.json'), 'utf8'));
@@ -157,7 +157,7 @@ test('Planeta Banderas: 100 preguntas o más por dificultad, seguidas desde la 0
   // Las banderas que no son de un país sí pueden estar en otros planetas.
   const others = ['packs', 'image-questions'].flatMap((dir) => readdirSync(join(content, dir)).filter((f) => f !== 'banderas.json').flatMap((f) => read(dir, f).questions));
   const flags = others.filter((q) => /\bbanderas?\b/i.test(q.q));
-  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes|castillo|a media altura|atletismo|humo|barco parado|sin costa|no tiene costa/i;
+  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes|castillo|a media altura|atletismo|humo|barco parado|sin costa|no tiene costa|Antonio Banderas/i;
   assert.deepEqual(flags.filter((q) => !allowed.test(`${q.q} ${(q.o ?? []).join(' ')} ${q.x}`)).map((q) => `${q.id}: ${q.q}`), []);
 });
 

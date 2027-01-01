@@ -17,13 +17,13 @@ escribir: un dictado es `write` + `snd`). Puede llevar además `img`. No cambian
   del profe y deberes. Nunca viaja antes de contestar.
 - Contenido oficial: `content/sound-questions/<planeta>.json` (`{ "id", "questions" }`, ids desde **301**). Que falte no es un error. `tools/validate-packs.mjs` lo valida.
 - **Cuántas**: ingles 100, arte-musica 80, lengua 60; animales, mates, geo-mundo (qué idioma es), logica (series de sonidos), cuerpo, naturaleza, cultura,
-  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta; relojes y dinero, 24 cada uno (6 por dificultad); laboratorio, monumentos, superheroes y magia, 16 cada uno (4 por dificultad). Los demás planetas, ninguna obligada. Más en Fácil y Media. Cuántas hay: docs/SPEC.md §3.
+  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta; relojes y dinero, 24 cada uno (6 por dificultad); laboratorio, monumentos, superheroes, magia, cine y videojuegos, 16 cada uno (4 por dificultad). Los demás planetas, ninguna obligada. Más en Fácil y Media. Cuántas hay: docs/SPEC.md §3.
 - Sin oír el sonido, la pregunta no se puede contestar; oyéndolo, hay una sola respuesta. Nada que dependa del volumen, del estéreo o de unos altavoces buenos.
 
 ## 2. Los sonidos (`tools/sounds/`)
 
 - Todo se genera en desarrollo; en producción solo hay MP3 mono (≤ 64 kbps, ≤ 60 KB, 0,4-9 s, mismo volumen percibido, sin silencio sobrante) en `public/snd/q/<hash>.mp3` (hash opaco)
-  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 18 MB (15,6 con Súper y Hechizo).
+  y `content/sounds.json` (`{ "<ref>": { "f", "ms" } }`, no se publica). Ni el nombre ni los metadatos del archivo delatan la respuesta. Total ≤ 18 MB (16,8 con Palomitas y Píxel).
 - Recetas declarativas por planeta en `tools/sounds/recetas/<planeta>.json` (`ref → receta`): `voz` (idioma, voz, texto o fonemas, velocidad), `musica` (instrumento y notas), `ritmo`
   (golpes), `grabacion` (origen, corte). `tools/sounds/build.py` construye solo lo que falta, `--sin-usar` borra lo que sobra. Determinista. Los modelos y grabaciones de origen NO van al repositorio:
   un script los descarga (`tools/sounds/README.md`).

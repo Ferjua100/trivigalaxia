@@ -11,7 +11,7 @@ Sus monedas, gemas y logros son suyos: no pasan a la web ni al revés. Sus respu
 | `shared/birds/contrato.js` | Nombre visible, `CONTRATO`, direcciones del paquete, topes de la partida, `problema()` y `TOPES` de peso |
 | `birds/src/**`, `birds/style.css`, `birds/manifest.json` | El juego, copiado. **No se toca a mano** (§2). No se sirve |
 | `birds/huellas.json`, `birds/arte.json` | Huella de cada archivo de origen · `{ clave: [archivo, ancho, alto] }` |
-| `birds/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `arte.js` y `partes.js` (§5), `birds.css` (letras) |
+| `birds/casa/` | `entrada.js`, `arranque.js` (se engancha al juego), `puente.js` (§3), `arte.js`, `partes.js`, `pantalla.js` y `trazos.js` (§5), `punteria.js` (§6), `birds.css` (letras) |
 | `tools/birds/{traer,parches,juntar}.mjs` | Copiar, qué cambia y hacer el paquete |
 | `public/birds/{phaser.js,birds.js,birds.css}` y sus `.br`, `hecho.json` | El paquete. Lo genera `juntar.mjs` |
 | `public/birds/v1/arte/`, `v1/letras/` | 506 imágenes, idénticas a las de origen, y la letra Baloo 2 |
@@ -95,6 +95,41 @@ El juego de origen baja todos los dibujos al abrir. Aquí, solo los del menú y 
 
 `.js` y `.css` van comprimidos de antemano (`mountPacked`, `server/index.js`) y se preguntan cada vez. Lo de `/birds/v1/` se queda un mes en el navegador: si cambia un dibujo, sube el número en `FIJO`. El service worker no guarda nada de `/birds/`.
 
-## 6. Pruebas
+### En un portátil flojo
 
-`tests/unit/birds-{copia,junto}.test.js`, `tests/integration/birds-partida.test.js` y `tests/integration/birds-navegador.test.js` (con navegador: `PLAYWRIGHT_DIR`). Contra el origen, con `BIRDS_ORIGEN`.
+Dos cosas que no cambian lo que se ve, solo lo que cuesta:
+
+- **`pantalla.js`**: el juego de origen pinta 1600×900 y el navegador lo encoge. Aquí el lienzo mide lo que ocupa en la pantalla (1168×657 en un portátil de 1366×657, la mitad de puntos). El juego sigue midiendo 1600×900 en todas sus cuentas; solo se traduce lo que llega a la tarjeta gráfica, o al dibujo sin ella.
+- **`trazos.js`**: Phaser parte cada arco en 101 trozos y retrocea la figura en cada fotograma. Aquí cada arco lleva los que hacen falta (menos de 1/20 de punto de diferencia) y se guarda mientras no cambie.
+
+El mapa de mundos espera solo los fondos que se ven al abrir; los demás llegan detrás. El fondo de estrellas de la web se para mientras se juega.
+
+Medido en Chromium a 1366×657, con el procesador ×4 más lento, en una máquina compartida y cargada. Valen para comparar, no como lo que dará un portátil del colegio:
+
+| | Antes | Ahora |
+|---|---|---|
+| Sin WebGL (lo que hace Chrome sin aceleración): menú, mapa | 9 y 17 fotogramas/s | 12 y 22 |
+| … apuntando en 1-1 y 8-10 | 10 y 12 | 18 y 20 |
+| WebGL por programa: menú, mapa | 5 y 3 | 7 y 8 |
+| … procesador por fotograma: menú, mapa | 58 y 155 ms | 11 y 35 ms |
+| De tocar el juego en el mapa a su menú, sin WebGL y con él por programa | | 5 y 8-11 s |
+| Imágenes en memoria: menú, tras el mapa, tras cuatro niveles | | 67, 156 y 228 MB |
+
+Repetido otro día sin WebGL, antes y ahora seguidos: menú 8 y 11, mapa 16 y 19, apuntando en 1-1 7 y 14, en 8-10 13 y 16. WebGL por programa es el peor caso y sigue por debajo de 10: los puntos los pinta el procesador.
+
+## 6. Apuntar
+
+Arrastrar funciona como siempre. `punteria.js` añade, sin tocar el juego:
+
+| | |
+|---|---|
+| **Dos clics** (ratón y panel táctil; con el dedo, no) | Un clic en el pájaro lo coge, se mueve sin apretar y otro clic lo lanza. Soltarlo en la goma lo deja. Un doble clic cuenta como uno |
+| **Flechas** | Arriba y abajo, el ángulo; derecha e izquierda, más y menos fuerza. Un toque, un paso; apretada, sigue. Se empieza por el último tiro |
+| **Espacio** | Lanza; en el aire, usa el poder; se salta el paseo del principio y pasa la explicación de un fallo |
+| **1 a 4, Escape** | Del juego: responder y la pausa. Con la pausa, el pájaro cogido con dos clics vuelve a la goma |
+
+Los tres modos llaman al mismo `updatePull` y al mismo `fire` del tirachinas: misma física, fuerza y línea de puntos. Hay dos pistas, una vez por cuenta (`web.pistas` en el guardado): en la primera pregunta y en el primer tiro.
+
+## 7. Pruebas
+
+`tests/unit/birds-{copia,junto,trazos}.test.js`, `tests/integration/birds-partida.test.js` y `tests/integration/birds-{navegador,controles-navegador}.test.js` (con navegador: `PLAYWRIGHT_DIR`). Contra el origen, con `BIRDS_ORIGEN`.

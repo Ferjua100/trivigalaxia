@@ -3,13 +3,17 @@ import EventBus from '../src/core/EventBus.js';
 import AudioManager from '../src/core/AudioManager.js';
 import { puente, volumen } from './puente.js';
 import { prepara, rutas } from './arte.js';
+import './punteria.js';
+import { ajusta } from './pantalla.js';
+import { trazos } from './trazos.js';
 
 window.__MB_INLINE_ASSETS = rutas;      // el juego ya sabe no pedir su manifest si se lo dan (core/AssetLoader.js, fetchManifest)
 
 const escenaDe = (game) => game.scene.getScenes(true).map((s) => s.scene.key).filter((k) => k !== 'Overlay').at(-1) ?? null;
 
 EventBus.on('qa:ready', ({ game }) => {
-  prepara(game);
+  trazos(); prepara(game);
+  if (game.isBooted) ajusta(game); else game.events.once('ready', () => ajusta(game));
   let parado = false, antes = null;
   /** Con una ventana de la web delante, o la pestaña escondida, no se mueve ni suena nada. */
   function pausar(si) {

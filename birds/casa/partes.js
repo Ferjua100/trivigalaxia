@@ -10,7 +10,7 @@ import { getWorld } from '../src/data/worlds.js';
 
 /** Lo del menú y lo que sale en todas partes: lo baja el propio juego al arrancar, con su barra. */
 export const TODO_AL_ENTRAR = /^(icon|bird|menu)_|^title_art$/;
-const ROPA = /^(hat|hat4|acc|acc4|skin4|ex4|fx4)_/, COMBATE = /^(fx|fx4|trap)_/, SUELTO = /^(obj|prop|secret|elite|ex4|chest)_/;
+const ROPA = /^(hat|hat4|acc|acc4|skin4|ex4|fx4)_/, COMBATE = /^(fx|fx4|trap)_|^obj_(ropehook|key)$/, SUELTO = /^(obj|prop|secret|elite|ex4|chest)_/;
 
 /** Todos los textos que hay dentro de un nivel, un escenario o un enemigo. */
 function textos(x, dentro = new Set(), hondo = 0) {
@@ -30,8 +30,16 @@ function nombrados(cosa, claves) {
   }
   const palabras = new Set([...vistos].flatMap((t) => t.toLowerCase().split(/[^a-z0-9]+/)).filter((p) => p.length > 3));
   const juntos = new Set([...vistos].map((t) => t.toLowerCase().replaceAll('_', '')));      // bossType 'iceQueen' → boss_icequeen
-  return claves.filter((c) => vistos.has(c) || juntos.has(c.replace(/^(enemy|boss)_/, '').replaceAll('_', '')) || (SUELTO.test(c) && c.split('_').slice(1).some((p) => palabras.has(p))));
+  if (textosDe(cosa, 'bossType').has('king')) juntos.add('armoredking');                     // el único que no se llama como su dibujo (KingBoss.js)
+  return claves.filter((c) => vistos.has(c) || juntos.has(c.replace(/^(enemy|boss)_/, '').replaceAll('_', '')) || (SUELTO.test(c) && c.split('_').slice(1).some((p) => palabras.has(p) || (p.length > 5 && [...palabras].some((q) => q.includes(p))))));
 }
+
+function textosDe(x, campo, dentro = new Set()) {
+  if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) { if (k === campo) dentro.add(y); textosDe(y, campo, dentro); }
+  return dentro;
+}
+/** El mismo jefe tocado y en su segunda forma: salen con la pelea ya empezada. */
+const deJefe = (lista, claves) => claves.filter((c) => lista.some((j) => j.startsWith('boss_') && c !== j && c.replace(/2?(_hurt)?$/, '') === j));
 
 function nivelDe(escena) {
   const d = escena.sys.settings.data ?? {};
@@ -48,15 +56,26 @@ export function delNivel(nivel, mundo, claves) {
 }
 export const delMundo = (mundo, claves) => nombrados([LEVELS_BY_WORLD[mundo], WORLD_SCENARIOS[mundo]], claves);
 
+/** El mundo más lejano en el que ya ha ganado un nivel; con el jefe final vencido, el siguiente. */
+function ultimoMundo(niveles) {
+  const hechos = Object.entries(niveles).filter(([, l]) => l?.done).map(([id]) => id.split('-').map(Number)).filter(([w]) => w <= 8);
+  return Math.min(8, hechos.reduce((m, [w, n]) => Math.max(m, n >= (LEVELS_BY_WORLD[w]?.length ?? 99) ? w + 1 : w), 1));
+}
 const por = (claves, re) => claves.filter((c) => re.test(c));
-export function necesita(pantalla, escena, claves) {
+export function necesita(pantalla, escena, claves, niveles = {}) {
   switch (pantalla) {
     case 'Menu': return { antes: [], luego: por(claves, /^map_/) };
-    case 'WorldMap': return { antes: por(claves, /^(map_|bg_world\d)/), luego: [] };
+    case 'WorldMap': {
+      // se espera lo que se ve al abrir, el mundo al que va la cámara y los de al lado: cada fondo de mundo son 8 MB y decodificarlos todos se nota
+      const va = escena.focusWorld ?? ultimoMundo(niveles), cerca = (c) => !c.startsWith('bg_world') || Math.abs(c.slice(8) - va) <= 1, todos = por(claves, /^(map_|bg_world\d)/);
+      return { antes: todos.filter(cerca), luego: todos.filter((c) => !cerca(c)) };
+    }
     case 'LevelSelect': { const suyo = delMundo(escena.worldId, claves); return { antes: [getWorld(escena.worldId)?.bg, 'boss_king', ...por(suyo, /^boss_/)], luego: suyo }; }
     case 'Game': {
       const encuentros = nombrados(ENCOUNTERS, claves);
-      return { antes: delNivel(nivelDe(escena), escena.worldId, claves), luego: [...delMundo(escena.worldId, claves), ...encuentros, ...por(claves, escena.modeLevel ? /^(obj|elite|ex4|enemy)_/ : /^(obj|elite|ex4)_/)] };
+      // los jefes de los mundos 11 y 12 cambian de paisaje a media pelea
+      const antes = delNivel(nivelDe(escena), escena.worldId, claves);
+      return { antes, luego: [...deJefe(antes, claves), ...delMundo(escena.worldId, claves), ...encuentros, ...por(claves, escena.modeLevel ? /^(obj|elite|ex4|enemy)_/ : /^(obj|elite|ex4)_/), ...(escena.worldId > 10 ? por(claves, /^prop_/) : [])] };
     }
     case 'Shop': case 'Wardrobe': return { antes: por(claves, pantalla === 'Shop' ? /^(skin4|chest|fx)_/ : /^skin4_/), luego: por(claves, new RegExp(`${ROPA.source}|^(chest|up)_`)) };
     case 'ChestOpen': return { antes: por(claves, /^(chest|fx|fx4)_/), luego: por(claves, ROPA) };

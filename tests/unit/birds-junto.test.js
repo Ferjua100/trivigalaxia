@@ -15,7 +15,7 @@ const hecho = JSON.parse(readFileSync(join(DIR, 'hecho.json'), 'utf8'));
 test('corresponde a sus fuentes: si falla, «npm run birds:juntar»', () => {
   assert.equal(hecho.contrato, CONTRATO);
   for (const [f, h] of Object.entries(hecho.fuentes)) assert.equal(huella(readFileSync(join(ROOT, f))), h, f);
-  for (const f of ['birds/casa/entrada.js', 'birds/casa/puente.js', 'birds/casa/arte.js', 'birds/casa/partes.js', 'birds/arte.json', 'birds/src/main.js', 'birds/style.css', 'shared/birds/contrato.js']) assert.ok(hecho.fuentes[f], `${f} no ha entrado`);
+  for (const f of ['birds/casa/entrada.js', 'birds/casa/puente.js', 'birds/casa/arte.js', 'birds/casa/partes.js', 'birds/casa/pantalla.js', 'birds/casa/trazos.js', 'birds/casa/punteria.js', 'birds/arte.json', 'birds/src/main.js', 'birds/style.css', 'shared/birds/contrato.js']) assert.ok(hecho.fuentes[f], `${f} no ha entrado`);
   for (const [f, h] of Object.entries(hecho.salidas)) assert.equal(huella(readFileSync(join(DIR, f))), h, f);
   const hay = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(DIR.length + 1)).filter((f) => f !== 'hecho.json');
   assert.deepEqual(hay.sort(), Object.keys(hecho.salidas).sort(), 'ni falta ni sobra ninguno');
@@ -42,4 +42,15 @@ test('las letras son de aquí, y lo que no cambia se queda en el navegador un me
   assert.equal(cache(`${FIJO}arte/bird_red.webp`), 'public, max-age=2592000');
   assert.equal(cache('birds/birds.js'), cache('js/app.js'), 'el programa se vuelve a preguntar siempre');
   assert.match(readFileSync(join(ROOT, 'public/sw.js'), 'utf8'), /\|birds\)\\\//, 'el service worker no guarda nada de /birds');
+});
+
+test('cada pantalla pide lo suyo: el jefe que no se llama como su dibujo, el jefe tocado detrás, y del mapa solo los fondos que se ven', async () => {
+  const { necesita } = await import('../../birds/casa/partes.js'), claves = Object.keys(JSON.parse(readFileSync(new URL('../../birds/arte.json', import.meta.url))));
+  const nivel = (worldId, levelIndex) => necesita('Game', { sys: { settings: {} }, worldId, levelIndex }, claves), fondos = (l) => l.filter((c) => c.startsWith('bg_world')).map((c) => +c.slice(8)).sort();
+  const rey = nivel(4, 9); assert.ok(rey.antes.includes('boss_armoredking')); assert.ok(rey.luego.includes('boss_armoredking_hurt'));
+  const astrion = nivel(12, 14); assert.ok(astrion.antes.includes('boss_astrion')); for (const c of ['boss_astrion_hurt', 'boss_astrion2', 'boss_astrion2_hurt']) assert.ok(astrion.luego.includes(c), c);
+  assert.ok(nivel(10, 1).antes.includes('obj_firevent'), 'lo que nombra una mecánica dentro de otra palabra');
+  const mapa = (focusWorld, niveles) => { const r = necesita('WorldMap', { focusWorld }, claves, niveles); assert.deepEqual(fondos([...r.antes, ...r.luego]), [1, 2, 3, 4, 5, 6, 7, 8]); return fondos(r.antes); };
+  assert.deepEqual(mapa(null, {}), [1, 2]); assert.deepEqual(mapa(5, {}), [4, 5, 6]);
+  assert.deepEqual(mapa(null, { '1-10': { done: true }, '2-10': { done: true } }), [2, 3, 4], 'con el jefe final vencido, el mundo siguiente');
 });

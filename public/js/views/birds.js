@@ -10,6 +10,7 @@ import { resultadoPuesto } from '/js/online/global.js';
 import { onControl } from '/js/core/control.js';
 import { PREF_DEFAULTS } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
+import { starfield } from '/js/fx/starfield.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { BIRDS, BIRDS_NAME, CONTRATO, PAQUETE } from '/shared/birds/contrato.js';
 
@@ -106,6 +107,7 @@ export default async function birds(ctx) {
   onControl(ctx, () => { if (!ACABANDO.has(escena)) apagado(); });
   ctx.onCleanup(() => { turno++; soltar(); });
   ctx.music.stop();
+  starfield.hold(true); ctx.onCleanup(() => starfield.hold(false));      // el juego lo tapa entero
   cargando();
   return { el, onShow: empezar };
 }

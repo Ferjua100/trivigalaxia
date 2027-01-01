@@ -7,3 +7,8 @@
 
 /* Mientras llegan los dibujos de la pantalla siguiente */
 .casa-cargando { position: fixed; left: 50%; bottom: 8vh; z-index: 11; transform: translateX(-50%); padding: 10px 28px; border: 5px solid #5d3a1a; border-radius: 999px; background: #fff6e5; color: #2b2d42; font: 700 26px 'Baloo 2', 'Fredoka', sans-serif; pointer-events: none; }
+
+/* De pie, en un móvil, el juego queda como un sello: se puede jugar, pero se dice cómo verlo grande */
+@media (orientation: portrait) and (max-width: 700px) {
+  body::after { content: 'Gira el móvil para verlo más grande'; position: fixed; inset: auto 0 14vh; padding: 0 24px; text-align: center; color: #fff6e5; font: 700 22px/1.25 'Baloo 2', 'Fredoka', sans-serif; pointer-events: none; }
+}

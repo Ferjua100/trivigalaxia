@@ -22,8 +22,11 @@ const A_LA_VEZ = 6, REINTENTOS = 2, AVISO_MS = 350;
 const pendientes = new Map();       // clave → { tex, promesa, resuelve, pedida, prisa }
 let game = null, bajando = 0;
 
-/** Un lienzo vacío del tamaño de verdad, por si alguien pregunta por la imagen antes de que llegue. */
-function vacio(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.sinBajar = true; return c; }
+/** Un lienzo vacío por si alguien pregunta por la imagen antes de que llegue: dice el tamaño de verdad, pero es de un punto y no ocupa memoria. */
+function vacio(w, h) {
+  const c = document.createElement('canvas'); c.width = c.height = 1; c.sinBajar = true;
+  return Object.defineProperties(c, { width: { value: w }, height: { value: h } });
+}
 
 function sustituto(clave, w, h) {
   const { textures, renderer } = game, gl = !!renderer.gl;
@@ -137,7 +140,7 @@ export function prepara(elJuego) {
       const suyo = escena.preload;
       escena.preload = function preload() {
         suyo?.call(this);
-        const { antes, luego } = necesita(clave, this, Object.keys(ARTE));
+        const { antes, luego } = necesita(clave, this, Object.keys(ARTE), SaveManager.get().progress.levels);
         const lista = [...puesto(), ...antes].filter((c) => pendientes.has(c));
         if (lista.length) espera(this, cartel(pedir(lista)));
         this.events.once('create', () => { pedir(luego, 0); });

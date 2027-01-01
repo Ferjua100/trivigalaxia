@@ -14,6 +14,7 @@ import { router } from './core/router.js';
 import { registerRoutes } from './core/routes.js';
 import { session } from './core/session.js';
 import { MAP, backPath, blockedPath, blockedText, entryPath, forgetGame, noticesReady, setGame } from './core/games.js';
+import { noteVisit, playedAt } from './core/visits.js';
 import { placeholderView, notFoundView, errorView } from './core/fallback.js';
 import { audio } from './audio/engine.js';
 import { sfx } from './audio/sfx.js';
@@ -25,6 +26,7 @@ import { chrome } from './ui/chrome.js';
 import { toast } from './ui/toast.js';
 import { closeAllModals } from './ui/modal.js';
 import { GAME_NAME } from '/shared/constants.js';
+import { partOfPath } from '/shared/games-menu.js';
 
 const $ = (id) => document.getElementById(id);
 let lastSessionTry = 0;
@@ -102,18 +104,18 @@ audio.onUnlock(() => { if (wantedMusic && music.current !== wantedMusic) music.p
 const announcer = h('div.sr-only', { id: 'route-announcer', role: 'status', aria: { live: 'polite', atomic: 'true' } });
 document.body.appendChild(announcer);
 
-/** Ha entrado en un juego: el servidor lo recuerda como el último y le quita lo de «Nuevo» (docs/MAPA-JUEGOS.md §5). Si falla, da igual. */
-const CLASSROOM = /^\/(mis-clases|pizarra|clase)\b/;      // cosas del profe que van en el menú del Trivial: no es jugar
-function noteVisit({ path, route: { game } }) {
-  const { notices } = store.get('meta') ?? {}, menu = notices?.gamesMenu;
-  if (!game || !menu || CLASSROOM.test(path) || (menu.last === game && !menu.fresh.includes(game))) return;
-  store.patch('meta', { notices: { ...notices, gamesMenu: { ...menu, last: game, fresh: menu.fresh.filter((id) => id !== game) } } });
-  api.post('/games-menu/visit', { gameId: game }).catch(() => {});
+/** El juego en el que se está y, si es jugar y no solo pasar por ahí, el último de su cuenta (docs/MAPA-JUEGOS.md §5). */
+let from = null;                       // la pantalla de antes
+function enterGame({ name, path, direction, route: { game } }) {
+  const played = playedAt(path, { from: from?.name, direction });
+  setGame(name === 'juegos' ? MAP.id : game, { played });
+  if (game && played) noteVisit(game, partOfPath(game, path), { entering: from?.route.game !== game });
 }
 
 router.onChange((info) => {
   closeAllModals();
-  if (session.authed) { setGame(info.name === 'juegos' ? MAP.id : info.route.game, { played: !CLASSROOM.test(info.path) }); noteVisit(info); }   // antes que el menú, que es el de ese juego
+  if (session.authed) enterGame(info);   // antes que el menú, que es el de ese juego
+  from = info;
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);

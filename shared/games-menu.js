@@ -5,16 +5,26 @@
  * Los dados de alta, en el orden del mapa.
  * `mode`: su interruptor del profe (null = siempre encendido). `base`: ya estaba al estrenar el mapa, así que nunca es «Nuevo».
  * `tags`: sus filtros. `inside`: lo que también encuentra la lupa, además del nombre.
+ * `parts`: los juegos enteros que lleva dentro, para que «Seguir jugando» diga y abra el suyo. `slug`: su trozo de la dirección.
  */
 export const MENU_GAMES = Object.freeze([
   { id: 'trivia', mode: null, base: true, tags: ['solo', 'amigos', 'preguntas'], inside: ['trivial', 'preguntas', 'planetas', 'campaña', 'reto diario', 'contrarreloj', 'supervivencia', 'escalera estelar', 'el gran viaje', 'torneo', 'repaso'] },
   { id: 'crosswords', mode: 'crosswords', base: true, tags: ['solo', 'amigos', 'palabras'], inside: ['palabras', 'mapas', 'crucigrama diario', 'mensajes secretos'] },
-  { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'] },
+  { id: 'classics', mode: 'classics', base: true, tags: ['amigos', 'calculo', 'estrategia'], inside: ['ajedrez', 'la última carta', 'cartas', 'dibuja y adivina', 'pictionary', 'dibujar'],
+    parts: [
+      { id: 'draw', slug: 'dibuja', name: 'Dibuja y adivina', mode: 'draw', path: '/clasicos/dibuja/crear' },
+      { id: 'cards', slug: 'cartas', name: 'La Última Carta', mode: 'cards', path: '/clasicos/cartas/crear' },
+      { id: 'chess', slug: 'ajedrez', name: 'Ajedrez', mode: 'chess', path: '/ajedrez' },
+    ] },
   { id: 'torres', mode: 'torres', base: false, tags: ['solo', 'calculo', 'estrategia'], inside: ['cartas', 'torres', 'cálculo mental', 'sumas', 'multiplicar'] },
   { id: 'birds', mode: 'birds', base: false, tags: ['solo', 'calculo'], inside: ['pájaros', 'tirachinas', 'tablas', 'multiplicar', 'cálculo mental'] },
 ].map(Object.freeze));
 
 export const menuGame = (id) => MENU_GAMES.find((game) => game.id === id) ?? null;
+/** El juego de dentro, por su `id`. null si no lo hay. */
+export const menuPart = (gameId, id) => menuGame(gameId)?.parts?.find((part) => part.id === id) ?? null;
+/** El juego de dentro del que es esa pantalla: '/clasicos/cartas/crear' → 'cards'. null si es de todos, como una mesa (lo dice ella). */
+export const partOfPath = (gameId, path) => menuGame(gameId)?.parts?.find(({ slug }) => path.split('/').includes(slug))?.id ?? null;
 
 export const MENU = Object.freeze({
   searchFrom: 10,              // juegos a la vista para que salga la lupa
@@ -47,7 +57,7 @@ export function menuMatches(id, name, query) {
 }
 
 /**
- * «Seguir jugando»: lo que está a medias, de lo que más prisa tiene a lo que menos. Sale de los avisos de GET /api/me, que ya lo saben todo.
+ * Lo que está a medias, de lo que más prisa tiene a lo que menos. Sale de los avisos de GET /api/me, que ya lo saben todo.
  * `available(id)`: si se puede jugar ahora. Una partida empezada se termina aunque el profe apague el juego; un crucigrama a medias espera guardado.
  * @returns {Array<{ gameId: string, kind: 'tournament'|'table'|'solo'|'crossword' }>} y lo propio de cada uno: `code`, `game`, `mode`, `play`, `puzzle`, `rowsDone`…
  */
@@ -60,10 +70,15 @@ export function halfDoneOf(notices, available = () => true) {
     word && available('crosswords') && { ...word, gameId: 'crosswords', kind: 'crossword', puzzle: word.kind },
   ].filter(Boolean);
 }
-/** El botón grande: lo primero a medias o, si no hay nada, el último juego al que entró. null: aún no ha jugado a ninguno (o está apagado). */
+const LIVE = ['tournament', 'table'];
+/**
+ * El botón grande, «Seguir jugando»: lo que está en marcha con otra gente; si no, el último juego, por donde lo dejó (`kind: 'last'` si no hay nada a medias en él).
+ * Lo que está a medias en otro juego no tapa al último: solo sale cuando no hay último (o está apagado). null: aún no ha jugado a nada.
+ */
 export function keepPlaying(notices, available = () => true, lastHere = null) {
-  const [half] = halfDoneOf(notices, available), last = notices?.gamesMenu?.last ?? lastHere;
-  return half ?? (last && menuGame(last) && available(last) ? { gameId: last, kind: 'last' } : null);
+  const half = halfDoneOf(notices, available), menu = notices?.gamesMenu, last = menu?.last ?? lastHere, live = half.find(({ kind }) => LIVE.includes(kind));
+  if (live || !menuGame(last) || !available(last)) return live ?? half[0] ?? null;
+  return half.find(({ gameId }) => gameId === last) ?? { gameId: last, kind: 'last', inside: menuPart(last, menu?.inside)?.id ?? null };
 }
 /** Lo que ha puesto su profe y se puede jugar ahora: lo último que puso. null si nada. */
 export const featuredNow = (notices, available = () => true) => (notices?.gamesMenu?.featured ?? []).find(({ gameId }) => menuGame(gameId) && available(gameId)) ?? null;

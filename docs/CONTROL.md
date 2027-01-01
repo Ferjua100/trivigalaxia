@@ -150,7 +150,27 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   cambio en Ajustes que ya estuviera en marcha con la de antes tampoco la pisa.
 - Verlas deja una línea en el registro del servidor con cuántas, sin decir de quién. No hay un historial de quién las ha visto.
 - Límites de frecuencia propios cada 10 minutos: 60 para poner una, 120 para verlas y 20 para crearlas en bloque. La contraseña no se escribe en
-  logs, errores, direcciones ni eventos, y solo la devuelve la ruta de verla (`no-store`).
+  logs, errores, direcciones ni eventos, y solo la devuelven la ruta de verla y la de repasar cuentas nuevas (§1.5 bis), con `no-store`.
+- **Última partida**: cuenta cualquier juego (`server/lib/lastPlayed.js`): Trivial, también a medias o en clase, crucigramas, Clásicos, lecciones de
+  ajedrez, Multiplica Birds y cuentas de cálculo. «Última vez» en Mis clases sale de lo mismo, desde que entró en la clase. Torres se juega entero en el
+  navegador y no deja rastro; de los crucigramas online solo consta el que dio monedas.
+
+### 1.5 bis Crear las cuentas de una clase
+- **«Crear cuentas»** en Zona de adultos → Cuentas, y desde Mis clases («Crear sus cuentas» con la clase vacía; «Crear cuentas» en la pestaña
+  Alumnos): `#/adultos?seccion=cuentas&clase=<id>&crear=1`. Solo cuentas de profe, en una clase suya y con la contraseña de adultos puesta.
+- **Dos pasos**: pegar la lista (un nombre por línea, o columnas de una hoja de cálculo: se coge la de los nombres, con cabecera o
+  sin ella) y repasarla. Al volver atrás no se pierde lo retocado. En el repaso se cambia el nombre, el usuario
+  o la contraseña, y se quitan filas. Después se abren las tarjetas de acceso, y las cuentas quedan marcadas en la lista de su clase.
+- **Nombre en clase**: lo pegado (como mucho 24 letras). **Usuario**: el nombre de pila, corto, en minúsculas y sin tildes, único en todo el juego (`lucia`,
+  `lucia2`…). **Contraseña**: dos palabras cortas y dos cifras, hasta 15 letras, al azar en el servidor y distinta en cada una.
+- **Avisos**: en rojo, lo que no deja seguir (nombre vacío, largo o no permitido, usuario cogido o repetido, contraseña que no vale o repetida); en
+  ámbar, lo que conviene mirar (parece que lleva apellidos, nombre repetido, ya hay alguien con ese nombre en la clase). «Quitar los apellidos» lo hace
+  de una vez; a dos iguales les deja la inicial. A quien ya está en la clase con ese mismo nombre no se le crea otra, y se dice.
+- **Todas o ninguna**, en una sola transacción. Pulsar dos veces o repetir la petición devuelve las mismas cuentas; también si se cortó la
+  conexión justo al crearlas. Cerrar la ventana a mitad no lo para: al acabar salen las tarjetas. Máximo 60 de una vez.
+- Nacen con el curso de la clase (si no tiene, se pregunta), dentro de ella y con su contraseña visible como en §1.5. El alumno entra directo. Sin código de
+  recuperación apuntado: se saca en Zona de adultos → Cuenta. El visto bueno para escribir mensajes lo sigue dando el profe.
+- En el registro del servidor solo queda cuántas se han creado.
 
 - **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
@@ -288,7 +308,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
   antiguos, todos los accesos a «Mis paquetes» desaparecen.
 - **Mis clases**: «Dar un premio» («Dar monedas» si no hay crucigramas) en la clase y en la ficha; «Últimos premios» en la pestaña Alumnos. Si se corta la conexión al dar monedas, la
   elección se queda quieta y «Reintentar» manda el mismo `requestId`. El alumno ve juntos los premios que tenga pendientes, y nunca encima de una
-  partida, una sala o los resultados. **Cuentas**: ver y poner contraseñas, filtro por clase y tarjetas de acceso (§1.5; `adultos/cuentas.js`, `clave.js` y `tarjetas.js`).
+  partida, una sala o los resultados. **Cuentas**: ver y poner contraseñas, filtro por clase, tarjetas de acceso y crear las de una clase (§1.5 y §1.5 bis; `adultos/cuentas.js`, `clave.js`, `tarjetas.js` y `nuevas.js`).
   La hoja se imprime desde una copia colgada de `<body>` que se quita al cerrarla; en la página no queda ninguna contraseña.
 - Ayuda, Privacidad y textos de adultos al día (qué controla el profe, premios, paquetes del profe).
 - Regla de entrada de docs/CLIENT.md §3.2: nada visible se vuelve a ocultar para animarlo.

@@ -15,7 +15,8 @@ const BULK_DELETE_LIMIT = { windowMs: 600_000, max: 20 };     // borrados de la 
 // Contraseñas nuevas de la pestaña Cuentas, por usuario cada 10 minutos: da para una clase entera a principio de curso.
 const ACCOUNT_PASSWORD_LIMIT = { windowMs: 600_000, max: 60 };
 const VIEW_PASSWORDS_LIMIT = { windowMs: 600_000, max: 120 }; // ver contraseñas (cada petición, sea de una o de una clase entera)
-const BULK_PASSWORDS_LIMIT = { windowMs: 600_000, max: 20 };  // crear en bloque
+const CHECK_ACCOUNTS_LIMIT = { windowMs: 600_000, max: 300 }; // repasar la lista de cuentas nuevas: una vez por cada casilla que se retoca
+const BULK_PASSWORDS_LIMIT = { windowMs: 600_000, max: 20 };  // crear en bloque: contraseñas o cuentas
 
 // Rutas del sistema anterior (PIN de 4 cifras, puerta aritmética, restablecimiento con el código de recuperación y
 // PIN maestro), retiradas por decisión del dueño: responden 410 Gone con un mensaje claro, con o sin sesión.
@@ -127,6 +128,30 @@ export default function register(ctx) {
     const userIds = passwordIds(req);
     ctx.limiter.consume('adults-passwords-create', req.user.id, BULK_PASSWORDS_LIMIT);
     res.set('Cache-Control', 'no-store').json(await adults().createPasswords(req.user, userIds, { ip: req.ip, alive: req.adult.alive }));
+  }));
+
+  // Cuentas nuevas para toda una clase: primero se repasa la lista (no guarda nada) y luego se crean todas o ninguna.
+  const newAccount = (row, name) => {
+    const { LIMITS } = adults().newAccounts, body = v.object(row, name, { field: 'accounts' });
+    const text = (key, max) => v.string(body[key], name, { trim: key !== 'password', max, default: '', field: 'accounts' });
+    return { alias: text('alias', 200).replace(/\s+/g, ' '), username: text('username', LIMITS.username), password: text('password', LIMITS.password) };
+  };
+  const newAccountsOf = (body, opts) => v.array(body.accounts, 'cuentas', { min: 1, max: adults().newAccounts.LIMITS.accounts, field: 'accounts', of: newAccount, ...opts });
+
+  router.post('/accounts/new/check', requireAdult, (req, res) => {
+    const body = v.object(req.body), groupId = v.id(body.groupId, 'clase', { field: 'groupId' });
+    const accounts = newAccountsOf(body, { optional: true });
+    const text = accounts ? undefined : v.string(body.text, 'lista', { max: adults().newAccounts.LIMITS.text, field: 'text' });
+    ctx.limiter.consume('adults-accounts-check', req.user.id, CHECK_ACCOUNTS_LIMIT);
+    res.set('Cache-Control', 'no-store').json(adults().newAccounts.check(req.user, { groupId, text, accounts }));
+  });
+
+  router.post('/accounts/new', requireAdult, asyncHandler(async (req, res) => {
+    const body = v.object(req.body), groupId = v.id(body.groupId, 'clase', { field: 'groupId' });
+    const grade = v.int(body.grade, 'curso', { min: 1, max: 6, optional: true, field: 'grade' });
+    const accounts = newAccountsOf(body);
+    ctx.limiter.consume('adults-accounts-new', req.user.id, BULK_PASSWORDS_LIMIT);
+    res.json(await adults().newAccounts.create(req.user, { groupId, grade, accounts }, { alive: req.adult.alive }));
   }));
 
   router.post('/recovery-code', requireAdult, asyncHandler(async (req, res) => {

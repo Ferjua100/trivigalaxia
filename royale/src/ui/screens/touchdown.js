@@ -102,7 +102,7 @@ export function openIntro(ctx, { onClose } = {}) {
       h('li', {}, '⏱️ 3 minutos. Si hay empate: ¡muerte súbita! El próximo touchdown gana.'),
       h('li', {}, '🃏 Cada carta hace lo mismo de siempre. No hay torres: ¡defiende tu zona!'),
       h('li.td-intro-math', {}, '📋 Antes de cada partido, Calentamiento del entrenador: 3 multiplicaciones. ¡Cada acierto te da +1 de energía al empezar! (Puedes saltarlo.)'),
-      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 multiplicaciones. ¡Si las aciertas todas, ganas el doble de oro!'),
+      h('li.td-intro-math', {}, '💰 Al terminar, Ronda de premio: 3 multiplicaciones. ¡Si las aciertas todas, ganas el doble de monedas!'),
       h('li', {}, '🧮 Durante el partido no hay preguntas: ¡solo a jugar!')));
   sfx(ctx, 'whoosh');
   return ctx.ui.modal.open({ title: '¿Cómo se juega?', content: body, className: 'modal-wide.td-intro-modal',
@@ -200,9 +200,9 @@ function pendingPrizeBlock(ctx) {
   const done = (r) => {
     prizeBusy = false;
     if (r) {
-      const msg = r.correct == null ? `Oro cobrado: 💰 ${fmtN(r.total)}`
-        : r.mult > 1 ? `¡${r.correct} de ${cfg.questions}! ${prizeLabel(r.mult)} · Oro del partido: 💰 ${fmtN(r.total)}`
-          : `¡Buen intento! Oro del partido: 💰 ${fmtN(r.total)}`;
+      const msg = r.correct == null ? `Monedas cobradas: 💰 ${fmtN(r.total)}`
+        : r.mult > 1 ? `¡${r.correct} de ${cfg.questions}! ${prizeLabel(r.mult)} · Monedas del partido: 💰 ${fmtN(r.total)}`
+          : `¡Buen intento! Monedas del partido: 💰 ${fmtN(r.total)}`;
       if (r.bonus > 0) sfx(ctx, 'coin');
       try { ctx.ui.toast.show(msg, { icon: '💰', type: r.bonus > 0 ? 'reward' : 'info', duration: 2600 }); } catch { /* nada */ }
     }
@@ -212,9 +212,9 @@ function pendingPrizeBlock(ctx) {
   for (let n = cfg.questions; n >= 1; n--) rows.push(h('li', {}, h('b', {}, `${n} acierto${n === 1 ? '' : 's'}:`), ` ${prizeLabel(prizeMultiplier(n, content))}`));
   return h('section.td-prize.td-prize-pending', { dataset: { prizeKey: pr.key } },
     h('div.td-prize-title', {}, '💰 ¡Tienes una ronda de premio!'),
-    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más oro.`),
+    h('p.td-prize-text', {}, `Del último partido. Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
     h('ul.td-prize-table', {}, rows),
-    h('div.td-prize-total', {}, 'Oro del partido: ', h('b', {}, `💰 ${fmtN(pr.baseGold)}`)),
+    h('div.td-prize-total', {}, 'Monedas del partido: ', h('b', {}, `💰 ${fmtN(pr.baseGold)}`)),
     h('div.td-prize-btns', {},
       h('button.btn.btn-primary.td-prize-play', { onclick: async () => {
         if (prizeBusy) return;
@@ -328,8 +328,8 @@ async function runCoachBoard(ctx) {
   if (last?.finished) {
     if (last.success) {
       const b = last.bonus;
-      const txt = b?.type === 'chestCut' ? `¡Jugada maestra! Tu ${ctx.content.rewards?.chestsById?.[b.chestId]?.name || 'cofre Touchdown'} se abre antes.` : b?.type === 'gems' ? `¡Jugada maestra! Ganas ${b.gems} gemas.` : '¡Jugada maestra!';
-      showRewardModal(ctx, { title: '¡Pizarra completada!', icon: '📋', text: txt, summary: { ...(last.reward || {}), gems: (last.reward?.gems || 0) + (b?.type === 'gems' ? b.gems : 0) } });
+      const txt = b?.type === 'chestCut' ? `¡Jugada maestra! Tu ${ctx.content.rewards?.chestsById?.[b.chestId]?.name || 'cofre Touchdown'} se abre antes.` : b?.type === 'gold' ? `¡Jugada maestra! Ganas ${b.gold} monedas.` : '¡Jugada maestra!';
+      showRewardModal(ctx, { title: '¡Pizarra completada!', icon: '📋', text: txt, summary: { ...(last.reward || {}), gold: (last.reward?.gold || 0) + (b?.type === 'gold' ? b.gold : 0) } });
     } else ctx.ui.toast.show(`Necesitas ${st.minCorrect} aciertos. ¡Inténtalo otra vez!`, { icon: '💪', type: 'info', duration: 3000 });
   }
   render(ctx);
@@ -368,7 +368,7 @@ function missionsTab(ctx) {
     h('div.td-coach-board', { 'aria-hidden': 'true' }, h('span', {}, '× ÷'), h('span', {}, 'X O')),
     h('div.td-coach-body', {},
       h('b', {}, `📋 ${cb.title || 'Pizarra del entrenador'}`),
-      h('p', {}, cb.description || `Responde ${cb.questions} preguntas fuera del partido. Con ${cb.minCorrect} aciertos, tu próximo cofre Touchdown se abre antes (o ganas gemas).`),
+      h('p', {}, cb.description || `Responde ${cb.questions} preguntas fuera del partido. Con ${cb.minCorrect} aciertos, tu próximo cofre Touchdown se abre antes (o ganas monedas).`),
       cb.done ? h('span.td-coach-done', {}, '✅ ¡Hecha por hoy! Vuelve mañana.')
         : h('button.btn.btn-primary.td-coach-btn', { onclick: () => { sfx(ctx, 'tap'); runCoachBoard(ctx); } }, cb.answered ? `Seguir (${cb.answered}/${cb.questions})` : '🧮 ¡Empezar la Pizarra!'))) : null;
   return h('div.td-tab-missions', {},

@@ -6,10 +6,10 @@ import { clear } from '../dom.js';
 import { h, rewardPills, sparkles, burst, sfx, imgWithFallback } from '../components/shell.js';
 import { createCoach } from '../components/coach.js';
 import { formatChestTime, formatCountdown } from '../../economy/chests.js';
-import { UPGRADE_CARD, GIFT_CARD, TUTORIAL_FINAL_GEMS } from '../../progression/tutorial.js';
+import { UPGRADE_CARD, GIFT_CARD, TUTORIAL_FINAL_GOLD } from '../../progression/tutorial.js';
 
 // La gema del texto del Profe Búho es el mismo icono que el contador de arriba (y no el emoji 💎, que es azul).
-const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false"></span>';
+const GEM = '<span class="gem-ico"><img src="assets/icons/moneda.webp" alt="monedas" draggable="false"></span>';
 
 const LESSON_MODALS = ['.chest-modal', '.card-detail-modal'];
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -152,7 +152,7 @@ export function installTutorialDirector(ctx) {
     if (g) {
       if (fresh) sfx(ctx, 'coin');
       const giftNew = g.reward.cards?.some((c) => c.id === GIFT_CARD);
-      const parts = [g.shards > 0 ? `<b>fragmentos 🧩</b> de <b>${up?.name || 'tu carta'}</b>` : null, g.gold > 0 ? 'el <b>oro 💰</b> justo para mejorarla' : null].filter(Boolean);
+      const parts = [g.shards > 0 ? `<b>fragmentos 🧩</b> de <b>${up?.name || 'tu carta'}</b>` : null, g.gold > 0 ? 'las <b>monedas 💰</b> justas para mejorarla' : null].filter(Boolean);
       const text = parts.length
         ? `Para la próxima lección te regalo ${parts.join(' y ')}${giftNew && gift ? `… ¡y una carta nueva: <b>${gift.name}</b>!` : '.'}`
         : `¡Tu cofre ya te ha dado fragmentos 🧩 de <b>${up?.name || 'tu carta'}</b> para mejorarla!${giftNew && gift ? ` Y yo te regalo una carta nueva: <b>${gift.name}</b>.` : ''}`;
@@ -223,7 +223,7 @@ export function installTutorialDirector(ctx) {
       // que tocar ese).
       r = await say(my, scr, { mode: 'tap', targets: [`.chest-slot[data-chest-uid="${uid}"]`], pointerFrom: 'below',
         text: status === 'ready' ? (ctx.chests.timersOff?.()
-          ? `Normalmente los cofres <b>tardan un rato en abrirse</b> (y se puede adelantar el tiempo con <b>gemas ${GEM}</b>), pero tu profe ha activado el <b>modo clase</b>: ¡este ya está listo! Tócalo para abrirlo.`
+          ? `Normalmente los cofres <b>tardan un rato en abrirse</b> (y se puede adelantar el tiempo con <b>monedas ${GEM}</b>), pero tu profe ha activado el <b>modo clase</b>: ¡este ya está listo! Tócalo para abrirlo.`
           : '¡Este cofre ya está listo! Tócalo para abrirlo.')
           : 'Este es el cofre que has ganado. Los cofres <b>tardan un rato en abrirse</b>, pero su reloj <b>ya está contando</b>: empieza solo en cuanto lo ganas. ¡Tócalo!' });
       if (r !== 'tap') { retry(my, r); return; }
@@ -243,7 +243,7 @@ export function installTutorialDirector(ctx) {
     if (ctx.chests.status(uid) === 'unlocking') {
       const cost = ctx.chests.speedUpCost(uid);
       r = await say(my, scr, { mode: 'next', targets: ['.chest-modal .js-chest-gems'], avoid: ['.chest-modal .chest-modal-timer'],
-        text: `Si no quieres esperar, puedes terminarlo ya con <b>gemas ${GEM}</b>: ahora costaría <b>${cost} ${cost === 1 ? 'gema' : 'gemas'}</b>. Cuanto menos tiempo falte, ¡menos gemas cuesta!`, nextLabel: '¡Entendido!' });
+        text: `Si no quieres esperar, puedes terminarlo ya con <b>monedas ${GEM}</b>: ahora costaría <b>${cost} ${cost === 1 ? 'moneda' : 'monedas'}</b>. Cuanto menos tiempo falte, ¡menos monedas cuesta!`, nextLabel: '¡Entendido!' });
       if (r !== 'next') { retry(my, r); return; }
       r = await say(my, scr, { mode: 'next', targets: ['.chest-modal .chest-modal-timer'],
         text: 'Pero hoy no gastarás nada, porque… ¡<b>en el tutorial el tiempo vuela</b>! ⏩', nextLabel: '⏩ ¡Adelantar el tiempo!' });
@@ -304,7 +304,7 @@ export function installTutorialDirector(ctx) {
     const cost = ctx.cards.upgradeCost(UPGRADE_CARD) || { shards: 0, gold: 0 };
     r = await say(my, scr, { mode: 'next', targets: ['.card-detail-modal .cd-shards'], text: `Para mejorar una carta necesitas <b>fragmentos 🧩</b> de esa carta (salen en los cofres). Para el nivel ${ctx.cards.level(UPGRADE_CARD) + 1} hacen falta <b>${cost.shards}</b>.` });
     if (r !== 'next') { retry(my, r); return; }
-    r = await say(my, scr, { mode: 'next', targets: ['.card-detail-modal .cd-stats'], text: `…y <b>${cost.gold} de oro 💰</b>. <b>Fragmentos + oro = ¡un nivel más!</b> Los números <b>verdes</b> son lo que mejorará: más vida ❤️ y más daño ⚔️.` });
+    r = await say(my, scr, { mode: 'next', targets: ['.card-detail-modal .cd-stats'], text: `…y <b>${cost.gold} monedas 💰</b>. <b>Fragmentos + monedas = ¡un nivel más!</b> Los números <b>verdes</b> son lo que mejorará: más vida ❤️ y más daño ⚔️.` });
     if (r !== 'next') { retry(my, r); return; }
     const before = ctx.cards.level(UPGRADE_CARD);
     r = await say(my, scr, { mode: 'tap', targets: ['.card-detail-modal .cd-upgrade'], text: 'Pulsa <b>⬆ Mejorar</b>.' });
@@ -399,8 +399,8 @@ export function installTutorialDirector(ctx) {
   async function tour(my, scr) {
     if (!hasNav()) return;
     const steps = [
-      { targets: ['.bottom-nav [data-nav="missions"]'], text: 'En <b>Misiones</b> 📜 tienes retos nuevos cada día y cada semana. ¡Dan oro, gemas y cofres!' },
-      { targets: ['.bottom-nav [data-nav="shop"]'], text: `En la <b>Tienda</b> 🏪 cambias oro 💰 y gemas ${GEM} por cartas y cofres. Aquí <b>nunca</b> se usa dinero de verdad.` },
+      { targets: ['.bottom-nav [data-nav="missions"]'], text: 'En <b>Misiones</b> 📜 tienes retos nuevos cada día y cada semana. ¡Dan monedas y cofres!' },
+      { targets: ['.bottom-nav [data-nav="shop"]'], text: `En la <b>Tienda</b> 🏪 cambias monedas 💰 por cartas y cofres. Aquí <b>nunca</b> se usa dinero de verdad.` },
       { targets: ['.home-trophies', '.tb-trophies'], text: 'Estos son tus <b>trofeos 🏆</b>. Solo la <b>Subida de trofeos</b> (el botón ¡BATALLA!) los cambia: si ganas, subes copas y llegas a <b>nuevas arenas</b>; si pierdes, bajan un poquito… pero nunca por debajo de tu arena.' },
       { targets: ['.lb-square.is-more', '.tb-more'], text: 'En este menú están los <b>Ajustes</b> ⚙️ y la <b>Zona del profesor</b> 🍎. ¡Esa zona es solo para tu profe!' },
     ];
@@ -483,13 +483,13 @@ export function openWelcome(ctx, { onStart, onSkip, onAccount } = {}) {
 function showFinal(ctx, granted) {
   const hero = h('div.celebrate-hero.celebrate-level', {}, h('div.celebrate-rays'), h('div.celebrate-star', {}, h('span', {}, '🎓')));
   sparkles(hero, 8);
-  const gems = granted?.gems || TUTORIAL_FINAL_GEMS;
+  const gold = granted?.gold || TUTORIAL_FINAL_GOLD;
   const body = h('div.celebrate.tut-final', {}, hero,
     h('div.ribbon.ribbon-gold.celebrate-ribbon', {}, '¡Tutorial completado!'),
     h('h2.celebrate-title', {}, '¡Ya eres un héroe del reino!'),
     h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${ctx.chests?.timersOff?.()
-      ? '¡Toma un regalo de gemas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
-    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gems }))),
+      ? '¡Toma un regalo de monedas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
+    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))),
     h('p.celebrate-text', {}, '¡Ahora pulsa ¡BATALLA! y a por las copas! 🏆'));
   sfx(ctx, 'levelUp');
   ctx.ui.modal.open({ content: body, className: 'celebrate-modal.tut-final-modal', actions: [{ label: '⚔️ ¡A por las copas!', primary: true, className: 'tut-final-ok', onClick: () => { if (ctx.router.current !== 'home') setTimeout(() => ctx.router.go('home'), 50); } }] });

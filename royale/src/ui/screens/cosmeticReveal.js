@@ -6,7 +6,6 @@ import { h, clear } from '../dom.js';
 import { RARITY_COLOR, RARITY_LABEL, fmt, isExclusiveCard, isEventExclusiveCard } from '../../core/util.js';
 import { TYPE_LABEL } from '../../progression/cosmetics.js';
 import { cosmeticVisual, sfx, isReduced, fxSprite, cosRarityLabel } from './cosmeticArt.js';
-import { gemIco } from '../gemIcon.js';
 import { renderCard, renderCardMini, equippedCardFrame, openCardDetail } from '../components/cardView.js';
 
 export const REVEAL_MS = { common: 800, special: 800, epic: 1200, legendary: 1800, mythic: 2800 };
@@ -28,8 +27,7 @@ export function revealItemsFromSummary(summary = {}, content = {}) {
 export function compensationText(comp) {
   if (!comp) return '';
   const bits = [];
-  if (comp.gold) bits.push(`+${fmt(comp.gold)} de oro`);
-  if (comp.gems) bits.push(`+${fmt(comp.gems)} ${comp.gems === 1 ? 'gema' : 'gemas'}`);
+  if (comp.gold) bits.push(`+${fmt(comp.gold)} ${comp.gold === 1 ? 'moneda' : 'monedas'}`);
   if (comp.shards?.amount) bits.push(`+${comp.shards.amount} fragmento${comp.shards.amount === 1 ? '' : 's'} de carta ${(RARITY_LABEL[comp.shards.rarity] || '').toLowerCase()}`);
   return bits.join(' · ');
 }
@@ -38,7 +36,6 @@ function compPills(comp) {
   if (!comp) return null;
   return h('div.cr-comp', {},
     comp.gold ? h('span.reward-pill.rp-gold', {}, h('span.rp-icon', {}, '💰'), h('span', {}, `+${fmt(comp.gold)}`)) : null,
-    comp.gems ? h('span.reward-pill.rp-gems', {}, h('span.rp-icon', {}, gemIco()), h('span', {}, `+${fmt(comp.gems)}`)) : null,
     comp.shards?.amount ? h('span.reward-pill.rp-shards', { style: { '--rc': RARITY_COLOR[comp.shards.rarity] } }, h('span.rp-icon', {}, '🧩'), h('span', {}, `+${comp.shards.amount} ${(RARITY_LABEL[comp.shards.rarity] || '').toLowerCase()}`)) : null);
 }
 

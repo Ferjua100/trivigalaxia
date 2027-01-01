@@ -17,7 +17,8 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
   question_reports: ['closed_at'],      // qué ha hecho el profe con su aviso (docs/AVISOS.md §1)
   // de un torneo de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): el cuadro y lo que hay abierto llevan los números de cuenta de otras personas; `extra` es la partida a medio jugar
   chess_tournaments: ['live', 'cup'], chess_tournament_games: ['extra'],
-  birds_saves: ['writer', 'seq'], royale_saves: ['writer', 'seq'] };      // para no pisar una partida con otra (docs/BIRDS.md §4): no dice nada de nadie
+  birds_saves: ['writer', 'seq'], royale_saves: ['writer', 'seq'],      // para no pisar una partida con otra (docs/BIRDS.md §4): no dice nada de nadie
+  royale_cuentas: ['semilla'] };      // de dónde salen los dados de sus cofres (docs/ROYALE.md §6)
 // Columnas con el número de cuenta de alguien: en la descarga solo sale el propio; el de la otra persona, null (como promete docs/AJEDREZ.md §8.3 de sus partidas).
 const OTHER_PEOPLE = { chess_tournament_games: ['white_id', 'black_id'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.

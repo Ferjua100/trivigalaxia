@@ -56,19 +56,19 @@ const unit = (x) => x % 10;
 
 // ═════════════════════════ Una operación ═════════════════════════
 const sorted = (a, b, s) => (a <= b ? `${a}${s}${b}` : `${b}${s}${a}`);
-const add = (a, b) => ({ kind: 'suma', skill: 'suma', a, b, text: `${a} + ${b}`, result: a + b, key: sorted(a, b, '+') });
-const sub = (a, b) => ({ kind: 'resta', skill: 'resta', a, b, text: `${a} − ${b}`, result: a - b, key: `${a}-${b}` });
+export const add = (a, b) => ({ kind: 'suma', skill: 'suma', a, b, text: `${a} + ${b}`, result: a + b, key: sorted(a, b, '+') });
+export const sub = (a, b) => ({ kind: 'resta', skill: 'resta', a, b, text: `${a} − ${b}`, result: a - b, key: `${a}-${b}` });
 /** Una multiplicación, con su tipo, su clave y su casilla. La usa también Birds (server/services/birds/partidas.js): así la misma cuenta como la misma en los dos juegos. */
 export const mul = (a, b) => {
   const easy = a <= 10 && b <= 10, tens = a % 10 === 0 || b % 10 === 0;
   return { kind: 'tablas', skill: easy ? 'tablas' : tens ? 'decenas' : a === 11 || b === 11 ? 'tablas' : 'largas', a, b, text: `${a} × ${b}`, result: a * b, key: sorted(a, b, 'x'), ...(easy && { fact: sorted(a, b, 'x') }) };
 };
-const div = (a, b) => {
+export const div = (a, b) => {
   const q = a / b, easy = b <= 10 && q <= 10;
   return { kind: 'division', skill: easy ? 'division' : a % 10 === 0 && (q % 10 === 0 || b % 10 === 0) ? 'decenas' : 'largas', a, b, text: `${a} : ${b}`, result: q, key: `${a}:${b}`, ...(easy && { fact: sorted(b, q, 'x') }) };
 };
-const twice = (a) => ({ kind: 'dobles', skill: 'dobles', a, b: 2, text: `El doble de ${a}`, short: `doble de ${a}`, result: a * 2, key: `d${a}` });
-const half = (a) => ({ kind: 'dobles', skill: 'mitades', a, b: 2, text: `La mitad de ${a}`, short: `mitad de ${a}`, result: a / 2, key: `m${a}` });
+export const twice = (a) => ({ kind: 'dobles', skill: 'dobles', a, b: 2, text: `El doble de ${a}`, short: `doble de ${a}`, result: a * 2, key: `d${a}` });
+export const half = (a) => ({ kind: 'dobles', skill: 'mitades', a, b: 2, text: `La mitad de ${a}`, short: `mitad de ${a}`, result: a / 2, key: `m${a}` });
 const reto = (skill, form, args, text, result, short) => ({ kind: 'retos', skill, form, args, text, ...(short && { short }), result, key: text.replace(/\s/g, '') });
 const mulAdd = (a, b, c) => reto('combinadas', 'mulAdd', [a, b, c], `${a} × ${b} + ${c}`, a * b + c);
 const addMul = (a, b, c) => reto('combinadas', 'addMul', [a, b, c], `${a} + ${b} × ${c}`, a + b * c);

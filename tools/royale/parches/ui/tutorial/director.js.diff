@@ -2,13 +2,56 @@
  // Cada lección se deduce del estado (paso + pantalla + partida), así que el tutorial se puede retomar tras recargar.
 +import { puente } from '../../../casa/puente.js';
  import { clear } from '../dom.js';
-@@ -10,3 +11,3 @@
+@@ -7,6 +8,6 @@
+ import { formatChestTime, formatCountdown } from '../../economy/chests.js';
+-import { UPGRADE_CARD, GIFT_CARD, TUTORIAL_FINAL_GEMS } from '../../progression/tutorial.js';
++import { UPGRADE_CARD, GIFT_CARD, TUTORIAL_FINAL_GOLD } from '../../progression/tutorial.js';
+ 
  // La gema del texto del Profe Búho es el mismo icono que el contador de arriba (y no el emoji 💎, que es azul).
 -const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false" onerror="this.parentNode.textContent=\'💎\'"></span>';
-+const GEM = '<span class="gem-ico"><img src="assets/icons/gems.webp" alt="gemas" draggable="false"></span>';
++const GEM = '<span class="gem-ico"><img src="assets/icons/moneda.webp" alt="monedas" draggable="false"></span>';
  
+@@ -153,3 +154,3 @@
+       const giftNew = g.reward.cards?.some((c) => c.id === GIFT_CARD);
+-      const parts = [g.shards > 0 ? `<b>fragmentos 🧩</b> de <b>${up?.name || 'tu carta'}</b>` : null, g.gold > 0 ? 'el <b>oro 💰</b> justo para mejorarla' : null].filter(Boolean);
++      const parts = [g.shards > 0 ? `<b>fragmentos 🧩</b> de <b>${up?.name || 'tu carta'}</b>` : null, g.gold > 0 ? 'las <b>monedas 💰</b> justas para mejorarla' : null].filter(Boolean);
+       const text = parts.length
+@@ -224,3 +225,3 @@
+         text: status === 'ready' ? (ctx.chests.timersOff?.()
+-          ? `Normalmente los cofres <b>tardan un rato en abrirse</b> (y se puede adelantar el tiempo con <b>gemas ${GEM}</b>), pero tu profe ha activado el <b>modo clase</b>: ¡este ya está listo! Tócalo para abrirlo.`
++          ? `Normalmente los cofres <b>tardan un rato en abrirse</b> (y se puede adelantar el tiempo con <b>monedas ${GEM}</b>), pero tu profe ha activado el <b>modo clase</b>: ¡este ya está listo! Tócalo para abrirlo.`
+           : '¡Este cofre ya está listo! Tócalo para abrirlo.')
+@@ -244,3 +245,3 @@
+       r = await say(my, scr, { mode: 'next', targets: ['.chest-modal .js-chest-gems'], avoid: ['.chest-modal .chest-modal-timer'],
+-        text: `Si no quieres esperar, puedes terminarlo ya con <b>gemas ${GEM}</b>: ahora costaría <b>${cost} ${cost === 1 ? 'gema' : 'gemas'}</b>. Cuanto menos tiempo falte, ¡menos gemas cuesta!`, nextLabel: '¡Entendido!' });
++        text: `Si no quieres esperar, puedes terminarlo ya con <b>monedas ${GEM}</b>: ahora costaría <b>${cost} ${cost === 1 ? 'moneda' : 'monedas'}</b>. Cuanto menos tiempo falte, ¡menos monedas cuesta!`, nextLabel: '¡Entendido!' });
+       if (r !== 'next') { retry(my, r); return; }
+@@ -305,3 +306,3 @@
+     if (r !== 'next') { retry(my, r); return; }
+-    r = await say(my, scr, { mode: 'next', targets: ['.card-detail-modal .cd-stats'], text: `…y <b>${cost.gold} de oro 💰</b>. <b>Fragmentos + oro = ¡un nivel más!</b> Los números <b>verdes</b> son lo que mejorará: más vida ❤️ y más daño ⚔️.` });
++    r = await say(my, scr, { mode: 'next', targets: ['.card-detail-modal .cd-stats'], text: `…y <b>${cost.gold} monedas 💰</b>. <b>Fragmentos + monedas = ¡un nivel más!</b> Los números <b>verdes</b> son lo que mejorará: más vida ❤️ y más daño ⚔️.` });
+     if (r !== 'next') { retry(my, r); return; }
+@@ -400,4 +401,4 @@
+     const steps = [
+-      { targets: ['.bottom-nav [data-nav="missions"]'], text: 'En <b>Misiones</b> 📜 tienes retos nuevos cada día y cada semana. ¡Dan oro, gemas y cofres!' },
+-      { targets: ['.bottom-nav [data-nav="shop"]'], text: `En la <b>Tienda</b> 🏪 cambias oro 💰 y gemas ${GEM} por cartas y cofres. Aquí <b>nunca</b> se usa dinero de verdad.` },
++      { targets: ['.bottom-nav [data-nav="missions"]'], text: 'En <b>Misiones</b> 📜 tienes retos nuevos cada día y cada semana. ¡Dan monedas y cofres!' },
++      { targets: ['.bottom-nav [data-nav="shop"]'], text: `En la <b>Tienda</b> 🏪 cambias monedas 💰 por cartas y cofres. Aquí <b>nunca</b> se usa dinero de verdad.` },
+       { targets: ['.home-trophies', '.tb-trophies'], text: 'Estos son tus <b>trofeos 🏆</b>. Solo la <b>Subida de trofeos</b> (el botón ¡BATALLA!) los cambia: si ganas, subes copas y llegas a <b>nuevas arenas</b>; si pierdes, bajan un poquito… pero nunca por debajo de tu arena.' },
 @@ -473,3 +474,3 @@
        } }, 'Saltar tutorial'),
 -      onAccount && ctx.account?.state === 'guest' ? h('button.tuto-skip.tuto-account', { onclick: () => { sfx(ctx, 'click'); m?.close('account'); } }, '☁️ Ya tengo cuenta') : null));
 +      h('button.tuto-skip.tuto-account', { onclick: () => { sfx(ctx, 'click'); puente.mapa(); } }, '🗺️ Volver al mapa')));
    };
+@@ -484,3 +485,3 @@
+   sparkles(hero, 8);
+-  const gems = granted?.gems || TUTORIAL_FINAL_GEMS;
++  const gold = granted?.gold || TUTORIAL_FINAL_GOLD;
+   const body = h('div.celebrate.tut-final', {}, hero,
+@@ -489,4 +490,4 @@
+     h('p.celebrate-text', {}, `Has aprendido a jugar, a usar las tablas, a abrir cofres, a mejorar cartas y a preparar tu mazo. ${ctx.chests?.timersOff?.()
+-      ? '¡Toma un regalo de gemas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
+-    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gems }))),
++      ? '¡Toma un regalo de monedas para la tienda!' : '¡Toma un regalo para adelantar tus cofres!'}`),
++    h('div.celebrate-rewards', {}, h('div.row.center-row', {}, rewardPills(ctx, { gold }))),
+     h('p.celebrate-text', {}, '¡Ahora pulsa ¡BATALLA! y a por las copas! 🏆'));

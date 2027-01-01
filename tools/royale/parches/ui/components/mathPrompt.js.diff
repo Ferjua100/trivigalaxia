@@ -1,0 +1,12 @@
+@@ -373,3 +373,2 @@
+   if (gold) chips.push(`💰 +${gold}`);
+-  if (summary.gems) chips.push(`💎 +${summary.gems}`);
+   if (summary.xp) chips.push(`⭐ +${summary.xp} XP`);
+@@ -391,5 +390,5 @@
+     // Respaldo mínimo si el sistema de recompensas no existe.
+-    if (rw.gold || rw.gems) ctx.wallet?.add?.({ gold: rw.gold || 0, gems: rw.gems || 0 }, source);
++    if (rw.gold) ctx.wallet?.add?.({ gold: rw.gold || 0 }, source);
+     if (rw.xp) ctx.player?.addXp?.(rw.xp);
+-    return { gold: rw.gold || 0, gems: rw.gems || 0, xp: rw.xp || 0, cards: [], chests: [] };
++    return { gold: rw.gold || 0, xp: rw.xp || 0, cards: [], chests: [] };
+   } catch (e) { console.warn('[math] recompensa no concedida', e); return null; }

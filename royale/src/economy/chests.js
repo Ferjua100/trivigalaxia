@@ -18,11 +18,11 @@ export const DEFAULT_UNLOCK_SECONDS = 3600;
 export const EXPRESS_QUESTIONS = 5;
 export const EXPRESS_CUT_PER_CORRECT = 0.1;
 
-/** Oro que se da si el inventario está lleno: la mitad del oro medio del cofre (mín. 10). */
+/** Oro que se da si el inventario está lleno: la mitad del oro medio del cofre (mín. 1). */
 export function conversionGoldFor(def) {
-  if (!def) return 20;
-  const g = Array.isArray(def.gold) ? (Number(def.gold[0]) + Number(def.gold[1] ?? def.gold[0])) / 2 : Number(def.gold) || 40;
-  return Math.max(10, Math.round(g / 2));
+  if (!def) return 2;
+  const g = Array.isArray(def.gold) ? (Number(def.gold[0]) + Number(def.gold[1] ?? def.gold[0])) / 2 : Number(def.gold) || 4;
+  return Math.max(1, Math.round(g / 2));
 }
 
 /** Información legible del contenido posible de un cofre (para el modal de información). */
@@ -39,11 +39,11 @@ export function chestOdds(def) {
   };
 }
 
-/** Gemas para terminar ya: como en Clash Royale, 1 gema por cada 10 minutos (o parte) que falten. 0 s → 0. */
+/** Monedas para terminar ya: 2 por cada 10 minutos (o parte) que falten. 0 s → 0. */
 export function gemCostForSeconds(sec) {
   const s = Number(sec);
   if (!Number.isFinite(s) || s <= 0) return 0;
-  return Math.max(1, Math.ceil(Math.ceil(s / 60) / 10));
+  return 2 * Math.max(1, Math.ceil(Math.ceil(s / 60) / 10));
 }
 
 /** Duración de apertura de un cofre (s) según su definición. */
@@ -116,7 +116,6 @@ export function createChests(ctx) {
   const inv = () => ctx.store.get().chests || [];
   const nowMs = () => clockNow().getTime();
   const timersOff = () => ctx.store.get().settings?.chestTimers === 'off';
-  let seq = 0;
 
   function def(chestId) { return content().rewards?.chestsById?.[chestId] || null; }
   function raw(uid) { return inv().find((x) => x.uid === uid) || null; }
@@ -171,14 +170,14 @@ export function createChests(ctx) {
     }
     if (isFull()) {
       const gold = conversionGold(chestId);
-      ctx.wallet?.add?.({ gold }, 'chest_overflow');
-      emit('chest:overflow', { chestId, gold });
+      api.lleno = ctx.wallet.add({ gold }, 'chest_overflow').dado;
+      emit('chest:overflow', { chestId, gold: api.lleno });
       return false;
     }
     const keepTimer = !opts.instant && (opts.keepTimer ?? String(source).startsWith('tutorial:'));
     const instant = opts.instant || String(source).startsWith('shop:') || (timersOff() && !keepTimer);
     const secs = instant ? 0 : (Number.isFinite(Number(opts.unlockSeconds)) ? Math.max(0, Math.round(Number(opts.unlockSeconds))) : unlockSecondsFor(def(chestId)));
-    const uid = `ch_${Date.now().toString(36)}_${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const uid = `ch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const t = nowMs();
     ctx.store.update((s) => {
       s.chests = s.chests || [];
@@ -197,17 +196,17 @@ export function createChests(ctx) {
     return n;
   }
 
-  /** Paga gemas para terminarlo ya (cerrado o abriéndose). → { ok, cost, reason?: 'gems'|'missing', missing? } */
+  /** Paga monedas para terminarlo ya (cerrado o abriéndose). → { ok, cost, reason?: 'gold'|'missing', missing? } */
   function speedUp(uid) {
     const c = raw(uid);
     if (!c) return { ok: false, reason: 'missing', cost: 0 };
     if (isReady(uid)) { if (c.state !== 'ready') markReady(uid); return { ok: true, cost: 0 }; }
     const cost = speedUpCost(uid);
-    if (!ctx.wallet?.spend?.({ gems: cost }, 'chest_speedup')) {
-      const have = ctx.wallet?.get?.().gems || 0;
-      return { ok: false, reason: 'gems', cost, missing: Math.max(0, cost - have) };
+    if (!ctx.wallet?.spend?.({ gold: cost }, 'chest_speedup')) {
+      const have = ctx.wallet?.get?.().gold || 0;
+      return { ok: false, reason: 'gold', cost, missing: Math.max(0, cost - have) };
     }
-    emit('chest:speedUp', { uid, chestId: c.chestId, gems: cost, free: false });
+    emit('chest:speedUp', { uid, chestId: c.chestId, gold: cost, free: false });
     markReady(uid, { speedUp: true });
     return { ok: true, cost };
   }
@@ -216,8 +215,8 @@ export function createChests(ctx) {
   function finishNow(uid, { free = false } = {}) {
     if (!free) return speedUp(uid);
     const c = raw(uid);
-    if (!c) return { ok: false, reason: 'missing', cost: 0 };
-    if (c.state !== 'ready') emit('chest:speedUp', { uid, chestId: c.chestId, gems: 0, free: true });
+    if (!c || (!c.keepTimer && !isReady(uid))) return { ok: false, reason: 'missing', cost: 0 };   // [web] gratis, solo el de la lección
+    if (c.state !== 'ready') emit('chest:speedUp', { uid, chestId: c.chestId, gold: 0, free: true });
     markReady(uid, { free: true });
     return { ok: true, cost: 0 };
   }
@@ -287,7 +286,7 @@ export function createChests(ctx) {
   /** Pasa a «listo» lo que ha terminado (también lo que acabó con el juego cerrado). Emite chest:ready. */
   function tick() {
     startLegacyLocked();
-    if (!isFull() && (ctx.store.get().pendingChests || []).length) deliverPending();
+    if (!isFull() && (ctx.store.get().pendingChests || []).length) api.deliverPending();
     const t = nowMs();
     // Modo clase: todo cofre sin keepTimer debe estar GUARDADO como listo (no solo parecerlo), para que siga
     // listo si el profe vuelve a poner las esperas. Cubre los cofres que entran por otros caminos que no pasan
@@ -357,10 +356,11 @@ export function createChests(ctx) {
     if (ctx.bus?.on) ctx.bus.on('app:ready', start); else start();
   }
 
-  return {
+  const api = {
     list, get, def, add, open, count, isFull, conversionGold, max: MAX_CHESTS, odds: (chestId) => chestOdds(def(chestId)),
     status, remainingSec, isReady, unlockingEntries, readyCount, freeSlots, speedUpCost, speedUp, finishNow, releaseKeptTimers,
     applyTimeCut, canExpress, markExpressDone, expressProgress, recordExpressAnswer, tick, timersOff, setTimersMode,
     pending, deliverPending,
   };
+  return api;
 }

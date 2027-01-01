@@ -1,0 +1,5 @@
+@@ -286,3 +286,3 @@
+     if (record) {
+-      ctx.bus?.emit('math:answered', { question, correct, ms, context: question.context, quality });
++      ctx.bus?.emit('math:answered', { question, answer, correct, ms, context: question.context, quality });
+       if (correct && isStreakMilestone(streak)) ctx.bus?.emit('math:streak', { streak });

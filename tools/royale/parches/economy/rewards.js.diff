@@ -1,0 +1,15 @@
+@@ -260,3 +260,3 @@
+ export function createRewards(ctx) {
+-  const rng = createRng();
++  const rng = Object.fromEntries(['next', 'int', 'range', 'pick', 'chance', 'shuffle', 'weighted'].map((k) => [k, (...a) => createRng()[k](...a)]));   // [web] los dados de cada orden
+   const content = () => ctx.content || {};
+@@ -321,3 +321,3 @@
+       else if (r) sum.chests.push(chestId);
+-      else sum.convertedChests.push({ chestId, gold: ctx.chests.conversionGold?.(chestId) || 0 });
++      else sum.convertedChests.push({ chestId, gold: ctx.chests.lleno ?? 0 });
+     }
+@@ -356,3 +356,3 @@
+     // Monedas
+-    if (currency.gold || currency.gems) ctx.wallet?.add?.(currency, source);
++    if (currency.gold) currency.gold = ctx.wallet.add(currency, source).dado;   // [web] lo que se ha pagado de verdad
+     sum.gold = currency.gold + sum.convertedChests.reduce((s, c) => s + c.gold, 0);

@@ -1,0 +1,38 @@
+@@ -27,9 +27,8 @@
+   function add(amount = {}, source = 'unknown') {
+-    const gold = Math.max(0, Math.round(Number(amount.gold) || 0));
+-    const gems = Math.max(0, Math.round(Number(amount.gems) || 0));
+-    if (!gold && !gems) return read();
++    const gems = 0;   // [web] no hay gemas; las monedas son las de la cuenta y cuánto se paga lo dice la caja (royale/casa/caja.js)
++    const gold = ctx.caja.paga(Math.max(0, Math.round(Number(amount.gold) || 0)), source);
++    if (!gold) return { ...read(), dado: 0 };
+     ctx.store.update((s) => {
+       s.wallet = s.wallet || { gold: 0, gems: 0 };
+-      s.wallet.gold = (s.wallet.gold || 0) + gold;
+-      s.wallet.gems = (s.wallet.gems || 0) + gems;
++      s.wallet.gold = ctx.caja.estado.saldo;
+       s.stats = s.stats || {};
+@@ -40,6 +39,6 @@
+     emit('wallet:changed', { gold: w.gold, gems: w.gems, delta: { gold, gems }, source });
+-    return w;
++    return { ...w, dado: gold };
+   }
+ 
+-  function canAfford(price) { return affordable(read(), price); }
++  function canAfford(price) { return ctx.caja.llega(normalizePrice(price).gold); }
+ 
+@@ -48,7 +47,6 @@
+     const p = normalizePrice(price);
+-    if (!affordable(read(), p)) return false;
+     if (!p.gold && !p.gems) return true;
++    if (p.gems || !ctx.caja.cobra(p.gold, reason)) return false;
+     ctx.store.update((s) => {
+-      s.wallet.gold = (s.wallet.gold || 0) - p.gold;
+-      s.wallet.gems = (s.wallet.gems || 0) - p.gems;
++      s.wallet.gold = ctx.caja.estado.saldo;
+     });
+@@ -60,3 +58,3 @@
+ 
+-  return { get: read, add, canAfford, spend, missing: (price) => missingFor(read(), price) };
++  return { get: read, add, canAfford, spend, missing: (price) => (canAfford(price) ? { gold: 0, gems: 0 } : missingFor(read(), price)) };
+ }

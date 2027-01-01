@@ -1,0 +1,35 @@
+@@ -2,6 +2,5 @@
+ import { h, clear } from '../dom.js';
+-import { mathHeader, starsEl, toggleEl, segEl, rewardChips, grantSafe } from '../components/mathPrompt.js';
+-import { trainingRewardDecision, trainingCap, starsFor } from '../../math/challenges.js';
++import { mathHeader, starsEl, toggleEl, segEl, rewardChips } from '../components/mathPrompt.js';
++import { trainingCap, starsFor } from '../../math/challenges.js';
+ import { TABLE_STATUS_LABEL } from '../../math/mathStats.js';
+-import { dayKey } from '../../core/time.js';
+ 
+@@ -119,4 +118,4 @@
+       if (!String(source || '').startsWith('daily:') || !summary) return;
+-      const g = this.dailyGranted ||= { gold: 0, gems: 0, xp: 0, cards: [], chests: [], cosmetics: [], convertedChests: [], all: false };
+-      for (const k of ['gold', 'gems', 'xp']) g[k] += summary[k] || 0;
++      const g = this.dailyGranted ||= { gold: 0, xp: 0, cards: [], chests: [], cosmetics: [], convertedChests: [], all: false };
++      for (const k of ['gold', 'xp']) g[k] += summary[k] || 0;
+       for (const k of ['cards', 'chests', 'cosmetics', 'convertedChests']) g[k].push(...(summary[k] || []));
+@@ -198,12 +197,4 @@
+     // Recompensa con límite diario.
+-    const today = dayKey();
+-    const tr = ctx.store.get().math?.training;
+-    const todayCount = tr?.day === today ? tr.rewarded || 0 : 0;
+     const tablesCfg = ctx.content?.rewards?.tables || {};
+-    const decision = trainingRewardDecision({ correct, todayCount, tables: tablesCfg, mode: ctx.content?.modesById?.training });
+-    let granted = null;
+-    if (decision.eligible) {
+-      granted = grantSafe(ctx, decision, 'training');
+-      ctx.store.update((s) => { s.math.training = { day: today, rewarded: todayCount + 1 }; });
+-    }
++    const { decision, granted } = ctx.ordenes.entreno({ correct });
+ 
+@@ -234,3 +225,3 @@
+       !decision.eligible ? h('p.mx-dim', {}, decision.reason === 'cap'
+-        ? `Hoy ya has ganado las ${trainingCap(tablesCfg)} recompensas de entrenamiento. ¡Pero lo que aprendes vale más que el oro!`
++        ? `Hoy ya has ganado las ${trainingCap(tablesCfg)} recompensas de entrenamiento. ¡Pero lo que aprendes vale más que las monedas!`
+         : 'Acierta al menos 5 para ganar una recompensa.') : null,

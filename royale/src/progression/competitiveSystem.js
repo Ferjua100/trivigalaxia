@@ -28,14 +28,14 @@ export function createCompetitive(ctx) {
   /** { best, need, left, pct } para la tarjeta con candado. */
   function unlockProgress() { const best = bestTrophies(); const n = need(); return { best, need: n, left: Math.max(0, n - best), pct: Math.max(0, Math.min(1, best / n)) }; }
 
-  /** Concede los premios de llegar por primera vez a unas ligas (gemas, cofre y cosméticos de liga). → resumen */
+  /** Concede los premios de llegar por primera vez a unas ligas (monedas, cofre y cosméticos de liga). → resumen */
   function grantFirstReach(ids = []) {
-    const out = { gems: 0, chests: [], chestsPending: 0, cosmetics: [], ranks: [] };
+    const out = { gold: 0, chests: [], chestsPending: 0, cosmetics: [], ranks: [] };
     for (const id of ids) {
       const r = comp()?.ranksById?.[id]; if (!r) continue;
       out.ranks.push(id);
       const fr = r.firstReachReward || {};
-      if (fr.gems > 0) { try { ctx.rewards?.grant?.({ gems: fr.gems }, `competitive:rank:${id}`, { modifiers: false }); out.gems += fr.gems; } catch (e) { console.warn('[competitive] gemas', e); } }
+      if (fr.gold > 0) { try { out.gold += ctx.rewards.grant({ gold: fr.gold }, `competitive:rank:${id}`, { modifiers: false }).gold; } catch (e) { console.warn('[competitive] monedas', e); } }
       if (fr.chest) { const a = addChest(fr.chest, `competitive:rank:${id}`); if (a) out.chests.push(fr.chest); if (a === 'pending') out.chestsPending++; }
       for (const cid of r.cosmetics || []) {
         if (!ctx.content?.cosmeticsById?.[cid] || ctx.cosmetics?.isOwned?.(cid)) continue;
@@ -142,7 +142,7 @@ export function createCompetitive(ctx) {
   /** Lanza la batalla contra el rival guardado (o uno nuevo). */
   function startBattle(match = null) {
     if (!isUnlocked()) return false;
-    ensure();
+    ctx.competitive.ensure();
     const params = battleParams(match || currentMatch() || findOpponent());
     ctx.router?.go?.('battle', params);
     return true;
@@ -223,7 +223,7 @@ export function createCompetitive(ctx) {
     ctx.store.update((s) => { s.competitive = normalizeCompetitiveState(s.competitive); s.competitive.active = { matchId: s.competitive.match?.id || null, t: Date.now() }; });
   });
   ctx.bus?.on?.('battle:ended', (p = {}) => { if (p.modeId === modeId()) { try { recordResult(p); } catch (e) { console.warn('[competitive] resultado', e); } } });
-  ctx.bus?.on?.('ui:navigate', (p = {}) => { if (p.screen !== 'battle' && !p.inPlace && raw()?.active) { try { settleAbandoned(); } catch (e) { console.warn(e); } } });
+  ctx.bus?.on?.('ui:navigate', (p = {}) => { if (p.screen !== 'battle' && !p.inPlace && raw()?.active) { try { ctx.competitive.settleAbandoned(); } catch (e) { console.warn(e); } } });
 
   return {
     provider, enabled, config: comp, state, ensure, isUnlocked, unlockProgress, bestTrophies, need,

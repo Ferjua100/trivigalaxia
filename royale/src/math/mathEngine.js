@@ -284,7 +284,7 @@ export function createMathEngine(ctx, { rng = createRng(Date.now() ^ 0x5eed), no
     }
     const result = { correct, correctAnswer: question.answer, fast, streak, quality, levelChange, level: newLevel };
     if (record) {
-      ctx.bus?.emit('math:answered', { question, correct, ms, context: question.context, quality });
+      ctx.bus?.emit('math:answered', { question, answer, correct, ms, context: question.context, quality });
       if (correct && isStreakMilestone(streak)) ctx.bus?.emit('math:streak', { streak });
       for (const t of mastered) ctx.bus?.emit('math:tableMastered', { table: t });
       if (levelChange) ctx.bus?.emit('math:levelChanged', { level: newLevel, delta: levelChange });

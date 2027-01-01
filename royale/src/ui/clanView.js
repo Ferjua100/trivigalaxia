@@ -174,7 +174,7 @@ export function receivedToastText(items, content) {
 /** Texto del aviso del donante: «¡Gracias por donar! +5 oro · +1 XP». */
 export function donationToastText(reward) {
   const bits = [];
-  if (reward?.gold) bits.push(`+${reward.gold} oro`);
+  if (reward?.gold) bits.push(`+${reward.gold} ${reward.gold === 1 ? 'moneda' : 'monedas'}`);
   if (reward?.xp) bits.push(`+${reward.xp} XP`);
   return `¡Gracias por donar!${bits.length ? ` ${bits.join(' · ')}` : ''}`;
 }

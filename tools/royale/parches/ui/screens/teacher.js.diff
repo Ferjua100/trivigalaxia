@@ -93,6 +93,13 @@
 -    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), online: () => this.tabOnline(body), students: () => tabStudents(this, body), clans: () => tabClans(this, body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
 +    ({ ops: () => tabMath(this, body), diff: () => this.tabDiff(body), chests: () => this.tabChests(body), stats: () => this.tabStats(body), events: () => tabEvents(this, body), data: () => this.tabData(body) })[this.tab]();
      screen.appendChild(body);
+@@ -122,4 +74,4 @@
+       status,
+-      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las gemas no se gastan.'),
+-      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las gemas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
++      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las monedas no se gastan.'),
++      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las monedas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
+   },
 @@ -134,3 +86,3 @@
      // Lo que fija 🧮 Operaciones se ENSEÑA con candado (no como botón que no hace nada) y se cambia allí.
 -    const who = info.source === 'class' ? `clase ${info.code}` : 'este ordenador';
@@ -175,7 +182,7 @@
 -    const pinA = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Nuevo PIN' });
 -    const pinB = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Repite el PIN' });
      body.append(
-@@ -294,9 +179,2 @@
+@@ -294,12 +179,5 @@
        h('button.btn.btn-green', { onclick: () => { ctx.audio?.play?.('click'); downloadCsv(ctx.math.exportCsv()); ctx.ui.toast?.show('Archivo CSV descargado', { icon: '📄', type: 'success' }); } }, '⬇️ Descargar CSV'),
 -      h('h2', { style: { marginTop: '20px' } }, '🔑 Cambiar PIN'),
 -      h('div.mx-row', {}, pinA, pinB, h('button.btn.btn-blue', { onclick: () => {
@@ -185,3 +192,7 @@
 -        ctx.audio?.play?.('correct'); ctx.ui.toast?.show('PIN cambiado', { icon: '🔑', type: 'success' }); pinA.value = ''; pinB.value = '';
 -      } }, 'Guardar PIN')),
        h('div.mx-panel.te-danger', { style: { marginTop: '20px', boxShadow: 'none' } },
+         h('h2', {}, '🗑️ Borrar estadísticas de mates'),
+-        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, oro ni progreso del juego.'),
++        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, monedas ni progreso del juego.'),
+         h('button.btn.btn-red', { onclick: async () => {

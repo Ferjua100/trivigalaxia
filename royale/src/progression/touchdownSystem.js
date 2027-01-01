@@ -200,6 +200,7 @@ export function createTouchdown(ctx) {
    */
   function finishMatch(summary = {}) {
     if (!td()) return null;
+    ctx.caja.batalla(summary);   // [web]
     if (summary?.key && lastGranted?.key === summary.key) return lastGranted;   // llamada repetida: mismo resumen
     const before = state();
     const key = summary?.key || before.pendingMatch?.key || null;
@@ -352,7 +353,7 @@ export function createTouchdown(ctx) {
   });
   ctx.bus?.on?.('ui:navigate', (p = {}) => {
     if (TD_BATTLE_SCREENS.includes(p.screen) || p.inPlace || !raw()?.pendingMatch) return;
-    try { settleAbandoned(); } catch (e) { console.warn(e); }
+    try { ctx.touchdown.settleAbandoned(); } catch (e) { console.warn(e); }
   });
 
   return {

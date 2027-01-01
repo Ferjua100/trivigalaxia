@@ -1,5 +1,5 @@
 // ctx.eventChallenge — Desafío online de los eventos (design/events_2/ARCHITECTURE.md §4.3 y §5). La lógica pura está en
-// eventChallenge.js; aquí se guarda el progreso, se cobran las gemas del reintento, se entregan los premios (una sola vez por
+// eventChallenge.js; aquí se guarda el progreso, se cobran las monedas del reintento, se entregan los premios (una sola vez por
 // edición) y se habla con la sesión Online (cola propia del desafío; NUNCA la IA).
 //
 //   view(id)                       lo que enseña la pestaña (estado, victorias, derrotas, premios, botones)
@@ -104,7 +104,7 @@ export function createEventChallenge(ctx, opts = {}) {
     });
     return ok;
   }
-  const gems = () => { try { return Number(ctx.wallet?.get?.().gems) || 0; } catch { return 0; } };
+  const monedas = () => { try { return Number(ctx.wallet?.get?.().gold) || 0; } catch { return 0; } };
 
   // ------------------------------------------------------------ disponibilidad
   const classCode = () => { const c = save().online?.classCode; return typeof c === 'string' && c ? c : null; };
@@ -152,7 +152,7 @@ export function createEventChallenge(ctx, opts = {}) {
   function view(id) {
     const sub = subject(id);
     if (!sub) return null;
-    const v = challengeView(stateOf(sub), sub.def, { done: isDone(sub), gems: gems() });
+    const v = challengeView(stateOf(sub), sub.def, { done: isDone(sub), gold: monedas() });
     const av = availability(id);
     return { ...v, eventId: sub.id, key: sub.key, name: sub.def.name, emoji: sub.def.emoji, explain: challengeExplain(sub.def), availability: av,
       canEnter: v.canEnter && av === 'ok', canSearch: v.canSearch && av === 'ok',
@@ -177,14 +177,14 @@ export function createEventChallenge(ctx, opts = {}) {
     const sub = subject(id);
     if (!sub) return { ok: false, reason: 'ended' };
     const av = availability(id);
-    if (av !== 'ok') return { ok: false, reason: av };   // sin poder jugar no se cobran gemas
+    if (av !== 'ok') return { ok: false, reason: av };   // sin poder jugar no se cobran monedas
     if (!ready(sub)) return { ok: false, reason: 'ended' };
     let st;
     try { st = retryChallenge(stateOf(sub), { done: isDone(sub) }); } catch (e) { return { ok: false, reason: e.code || 'ended' }; }
-    const cost = sub.def.retryGems;
+    const cost = sub.def.retryGold;
     if (cost > 0) {
-      const missing = Math.max(0, cost - gems());
-      if (missing > 0 || !ctx.wallet?.spend?.({ gems: cost }, 'eventChallenge:retry')) return { ok: false, reason: 'gems', missing: missing || cost, text: `Te faltan ${missing || cost} gemas. Se ganan en misiones, cofres y el Camino.` };
+      const missing = Math.max(0, cost - monedas());
+      if (missing > 0 || !ctx.wallet?.spend?.({ gold: cost }, 'eventChallenge:retry')) return { ok: false, reason: 'gold', missing: missing || cost, text: `Te faltan ${missing || cost} monedas. Se ganan en misiones, cofres y el Camino.` };
     }
     if (!write(sub, st)) return { ok: false, reason: 'ended' };
     persist(); changed(sub, st);
@@ -251,7 +251,7 @@ export function createEventChallenge(ctx, opts = {}) {
     return true;
   }
 
-  /** Entrega un premio (una vez): oro/gemas/cofres/cosméticos exactos (sin multiplicadores de evento) + fichas del evento. */
+  /** Entrega un premio (una vez): monedas/cofres/cosméticos exactos (sin multiplicadores de evento) + fichas del evento. */
   function pay(sub, m) {
     const reward = milestoneReward(sub.def, m);
     let sum = null;

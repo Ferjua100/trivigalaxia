@@ -14,6 +14,8 @@ export function createStore({ saveManager, bus, initial }) {
     },
     async saveNow() { if (timer) clearTimeout(timer); await persist(); },
     async reset(content) { const { createDefaultSave } = await import('../persistence/saveManager.js'); data = createDefaultSave(content); await persist(); bus.emit('state:changed', {}); },
+    /** [web] La cambia entera, dentro de una orden. */
+    cambia(newData) { data = newData; bus.emit('state:changed', {}); },
     async replace(newData) { data = newData; await persist(); bus.emit('state:changed', {}); },
     saveManager,
   };

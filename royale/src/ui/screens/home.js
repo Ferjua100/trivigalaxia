@@ -221,10 +221,10 @@ function pump(ctx, delay = 500) {
 
 /** Suma recompensas genéricas (oro/gemas/xp y listas de cofres y cosméticos). */
 export function sumRewards(list = []) {
-  const out = { gold: 0, gems: 0, xp: 0, chests: [], cosmetics: [] };
+  const out = { gold: 0, xp: 0, chests: [], cosmetics: [] };
   for (const r of list) {
     if (!r) continue;
-    for (const k of ['gold', 'gems', 'xp']) if (typeof r[k] === 'number') out[k] += r[k];
+    for (const k of ['gold', 'xp']) if (typeof r[k] === 'number') out[k] += r[k];
     if (r.chest) out.chests.push(r.chest);
     if (r.cosmetic) out.cosmetics.push(r.cosmetic);
   }
@@ -265,7 +265,7 @@ function showLevelUp(ctx, { level, count = 1, rewards = [], reward, converted = 
   // Cofres que no cabían (cofrera llena): se muestran como «Cofre → oro», no como cofre recibido.
   for (const cv of converted) { const i = sum.chests.indexOf(cv.chestId); if (i >= 0) sum.chests.splice(i, 1); }
   const pills = [
-    ...rewardPills(ctx, { gold: sum.gold, gems: sum.gems, xp: sum.xp }, { event: true }),
+    ...rewardPills(ctx, { gold: sum.gold, xp: sum.xp }, { event: true }),
     ...sum.chests.flatMap((c) => rewardPills(ctx, { chest: c })),
     ...convertedPills(ctx, converted),
     ...sum.cosmetics.flatMap((c) => rewardPills(ctx, { cosmetic: c })),
@@ -351,11 +351,11 @@ function showNews2(ctx, done) {
     opened ? ['🔓', opened > 1 ? `Con tus trofeos ya has abierto ${opened} arenas nuevas. ¡Ahora te las enseñamos!` : 'Con tus trofeos ya has abierto una arena nueva. ¡Ahora te la enseñamos!'] : null,
     newCards.length ? ['🃏', `¡${newCards.length} cartas nuevas${newLegend ? `, con ${newLegend} legendarias con poderes especiales` : ''}!`] : null,
     ['🏆', compOpen ? '¡Ya tienes abierto el Competitivo! Sube de liga contra rivales IA.' : `Con ${fmt(unlockAt)} copas se abre el Competitivo: ligas contra rivales IA.`],
-    giftHere ? ['🎁', `Regalo de bienvenida: 50 💎 y un ${chestName} listo para abrir en Cofres.`]
-      : giftWaiting ? ['🎁', `Regalo de bienvenida: 50 💎 y un ${chestName}, que llegará en cuanto haya sitio en tus cofres.`]
-        : ['🎁', 'Regalo de bienvenida: 50 💎 para ti.'],
+    giftHere ? ['🎁', `Regalo de bienvenida: un ${chestName} listo para abrir en Cofres.`]
+      : giftWaiting ? ['🎁', `Regalo de bienvenida: un ${chestName}, que llegará en cuanto haya sitio en tus cofres.`]
+        : ['🎁', '¡Gracias por volver a jugar!'],
     alsoFestival && festHere ? ['🎪', '¡Y tu Cofre del Festival también te espera en Cofres!'] : null,
-    ['💾', 'Tus cartas, cofres, oro, gemas y trofeos siguen igual: ¡no has perdido nada!'],
+    ['💾', 'Tus cartas, cofres, monedas y trofeos siguen igual: ¡no has perdido nada!'],
   ].filter(Boolean);
   const hero = h('div.celebrate-hero.celebrate-level', {}, h('div.celebrate-rays'), h('div.celebrate-star', {}, h('span', {}, '🏆')));
   sparkles(hero, 8);
@@ -386,7 +386,7 @@ function showNews(ctx, done) {
     ['🎨', `Más de ${Math.floor(cosN / 10) * 10} cosméticos: avatares, marcos, torres, emotes y celebraciones. ¡Salen en los cofres!`],
     ['🛤️', 'El Camino de trofeos trae premios EXCLUSIVOS. Si ya tenías los trofeos, ¡recógelos ya!'],
     inChests ? ['🎁', '¡Tu Cofre del Festival te espera en Cofres, listo para abrir!'] : waiting ? ['🎁', 'Tu Cofre del Festival llegará en cuanto abras un cofre y haya sitio.'] : null,
-    ['💾', 'Tus cartas, cofres, oro, gemas y trofeos siguen igual: ¡no has perdido nada!'],
+    ['💾', 'Tus cartas, cofres, monedas y trofeos siguen igual: ¡no has perdido nada!'],
   ].filter(Boolean);
   const hero = h('div.celebrate-hero.celebrate-level', {}, h('div.celebrate-rays'), h('div.celebrate-star', {}, h('span', {}, '🎉')));
   sparkles(hero, 8);

@@ -17,6 +17,7 @@ test('corresponde a sus fuentes: si falla, «npm run royale:juntar»', () => {
   for (const [f, h] of Object.entries(hecho.fuentes)) assert.equal(huella(readFileSync(join(ROOT, f))), h, f);
   for (const f of readdirSync(join(ROOT, 'royale/casa'), { recursive: true }).filter((x) => /\.(js|css)$/.test(x))) assert.ok(hecho.fuentes[`royale/casa/${f}`], f);
   for (const [f, h] of Object.entries(hecho.salidas)) assert.equal(huella(readFileSync(join(DIR, f))), h, f);
+  assert.ok(Object.hasOwn(hecho.otros, 'server/royale/motor.js')); for (const [f, h] of Object.entries(hecho.otros)) assert.equal(huella(readFileSync(join(ROOT, f))), h, `${f}: el servidor hace las cosas con el mismo código`);
   assert.deepEqual(readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(DIR.length + 1)).filter((f) => f !== 'hecho.json').sort(), Object.keys(hecho.salidas).sort(), 'ni falta ni sobra ninguno');
 });
 
@@ -44,7 +45,7 @@ test('las letras son de aquí, y lo que no cambia se queda en el navegador un me
   for (const [, url] of css.matchAll(/url\(["']?([^"')]+)/g)) if (!url.startsWith('data:')) assert.ok(existsSync(url.startsWith('/') ? join(ROOT, 'public', url) : join(DIR, url)), url);
   assert.match(css, /Lilita One/); assert.match(css, /Nunito/);
   const cache = (f) => cacheControlFor(join(ROOT, 'public', f), true);
-  assert.equal(cache(`${FIJO}assets/icons/gold.webp`), 'public, max-age=2592000');
+  assert.equal(cache(`${FIJO}assets/icons/moneda.webp`), 'public, max-age=2592000');
   assert.equal(cache('royale/royale.js'), cache('js/app.js'), 'el programa se vuelve a preguntar siempre');
   assert.match(readFileSync(join(ROOT, 'public/sw.js'), 'utf8'), /royale/, 'el service worker no guarda nada de /royale');
 });

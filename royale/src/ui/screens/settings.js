@@ -99,14 +99,14 @@ async function resetGame(ctx) {
   if (!ok1) return;
   const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
   if (!ok2) return;
-  const fresh = createDefaultSave(ctx.content);
+  const fresh = { settings: {}, math: { settings: createDefaultSave(ctx.content).math.settings } };   // [web] la partida nueva la hace la orden
   // Conserva los ajustes del profesor.
   const old = ctx.store.get().settings || {};
   fresh.settings = { ...fresh.settings, teacherPin: old.teacherPin ?? fresh.settings.teacherPin, mathDifficultyLocked: !!old.mathDifficultyLocked, chestTimers: old.chestTimers === 'off' ? 'off' : 'normal' };
   // …y la configuración de clase de matemáticas: operaciones activadas/desactivadas, la dificultad si está
   // bloqueada por el profe y el modo adaptativo.
   fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
-  await ctx.store.replace(fresh);
+  ctx.ordenes.deCero(fresh);
   ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
   setTimeout(() => puente.recargar(), 600);
 }

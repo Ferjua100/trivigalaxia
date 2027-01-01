@@ -265,7 +265,7 @@ export function processBattleResult(ctx, summary) {
         if (!r.chest && bossDef.rewards.chest) r.chest = bossDef.rewards.chest;
       }
     }
-    const g = grant(ctx, r, `battle:${summary.modeId}`);
+    const g = grant(ctx, r, isBoss && result === 'win' ? `jefe:${summary.bossId}` : `battle:${summary.modeId}`);
     mergeGranted(granted, g, result === 'win' ? (isBoss ? '¡Jefe derrotado!' : '¡Victoria!') : result === 'draw' ? 'Empate' : 'Premio por intentarlo');
   }
 

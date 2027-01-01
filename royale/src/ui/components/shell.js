@@ -20,7 +20,7 @@ export function countClaimableAchievements(list) {
 /** Ofertas gratuitas aún disponibles en la tienda. */
 export function countFreeOffers(offers) {
   if (!Array.isArray(offers)) return 0;
-  return offers.filter((o) => o && !o.soldOut && (o.stock == null || (o.purchased || 0) < o.stock) && !(o.price?.gold > 0) && !(o.price?.gems > 0)).length;
+  return offers.filter((o) => o && !o.soldOut && (o.stock == null || (o.purchased || 0) < o.stock) && !(o.price?.gold > 0)).length;
 }
 const safe = (fn, d) => { try { const v = fn(); return v ?? d; } catch { return d; } };
 
@@ -46,8 +46,8 @@ export function playerSnapshot(ctx) {
   const isMax = !!safe(() => ctx.player?.isMax?.(), false);
   const need = isMax ? null : (safe(() => ctx.player?.xpToNext?.(), null) || null);
   const trophies = safe(() => ctx.arenas?.trophies?.(), null) ?? s.trophies ?? 0;
-  const wallet = safe(() => ctx.wallet?.get?.(), null) || s.wallet || { gold: 0, gems: 0 };
-  return { name: s.profile?.name || 'Aprendiz', level, xp, need, isMax: isMax || need == null, xpPct: xpFraction(xp, need), trophies, gold: wallet.gold || 0, gems: wallet.gems || 0 };
+  const wallet = safe(() => ctx.wallet?.get?.(), null) || s.wallet || { gold: 0 };
+  return { name: s.profile?.name || 'Aprendiz', level, xp, need, isMax: isMax || need == null, xpPct: xpFraction(xp, need), trophies, gold: wallet.gold || 0 };
 }
 /** Fracción 0..1 del nivel: xp conseguida en el nivel / xp que pide el nivel (null = nivel máximo). */
 export function xpFraction(xp, need) {
@@ -118,8 +118,9 @@ export function imgWithFallback(src, opts = {}) {
 }
 /** Iconos que existen de verdad en assets/icons/ y alias de nombres lógicos → archivo.
  *  Un nombre sin archivo usa directamente el emoji (sin peticiones 404). */
-export const ICON_FILES = new Set(['book', 'brain', 'chest', 'crown', 'deck', 'energy', 'gems', 'gold', 'logo', 'mission', 'play', 'profile', 'shards', 'shop', 'star', 'sword', 'timer', 'trophy', 'xp']);
+export const ICON_FILES = new Set(['book', 'brain', 'chest', 'crown', 'deck', 'energy', 'logo', 'mission', 'moneda', 'play', 'profile', 'shards', 'shop', 'star', 'sword', 'timer', 'trophy', 'xp']);
 export const ICON_ALIASES = {
+  gold: 'moneda',   // [web] la moneda de MultiGalaxia
   cards: 'deck', decks: 'deck', collection: 'book', chests: 'chest', missions: 'mission', stats: 'brain',
 };
 /** Archivo de un icono lógico o null si no hay ilustración. */
@@ -270,7 +271,7 @@ export function createShell(ctx, appEl) {
     ctx.ui.toast = { ...base, show: q.show, dismiss: (tag) => q.dismiss(tag), __queued: true, get pending() { return q.pending; } };
   }
   appEl.classList.add('has-shell');
-  const shown = { gold: null, gems: null, trophies: null, level: null };
+  const shown = { gold: null, trophies: null, level: null };
   const tweens = {};
 
   // --- Barra superior: insignia de nivel (estrella) + barra de XP, trofeos, oro +, gemas + y menú ☰.
@@ -279,7 +280,6 @@ export function createShell(ctx, appEl) {
   const xpText = h('span.progress-label.tb-xp-text', {}, '');
   const xpBar = h('div.progress.progress-sm.tb-xp-bar', {}, h('div.progress-fill'), xpText);
   const goldVal = h('span.tb-val', {}, '0');
-  const gemsVal = h('span.tb-val', {}, '0');
   const trophyVal = h('span.tb-val', {}, '0');
   const goShop = (focus) => { sfx(ctx, 'tap'); ctx.router.go('shop', focus ? { focus } : {}); };
 
@@ -291,9 +291,7 @@ export function createShell(ctx, appEl) {
       h('button.counter.tb-counter.tb-trophies', { 'aria-label': 'Trofeos y arenas', dataset: { currency: 'trophies', nav: 'arenas' }, onclick: () => { sfx(ctx, 'tap'); ctx.router.go('arenas'); } },
         h('span.counter-icon', {}, icon('trophy', '🏆')), trophyVal),
       h('div.counter.tb-counter.tb-gold', { dataset: { currency: 'gold' } }, h('span.counter-icon', {}, icon('gold', '💰')), goldVal,
-        h('button.tb-plus', { 'aria-label': 'Conseguir oro', onclick: () => goShop('gold') }, '+')),
-      h('div.counter.tb-counter.tb-gems', { dataset: { currency: 'gems' } }, h('span.counter-icon', {}, icon('gems', '💎')), gemsVal,
-        h('button.tb-plus', { 'aria-label': 'Conseguir gemas', onclick: () => goShop('gems') }, '+')),
+        h('button.tb-plus', { 'aria-label': 'Conseguir monedas', onclick: () => goShop('gold') }, '+')),
       h('button.btn.btn-icon.btn-small.btn-ghost.tb-more', { 'aria-label': 'Menú', dataset: { nav: 'more' }, onclick: () => openMoreMenu(ctx) }, '☰')));
 
   // --- Navegación inferior
@@ -337,7 +335,6 @@ export function createShell(ctx, appEl) {
     xpBar.querySelector('.progress-fill').style.setProperty('--p', String(p.xpPct));
     xpText.textContent = p.isMax ? '¡Nivel máximo!' : `${compactNumber(p.xp)} / ${compactNumber(p.need)}`;
     setNumber('gold', goldVal, p.gold);
-    setNumber('gems', gemsVal, p.gems);
     setNumber('trophies', trophyVal, p.trophies);
   }
   let currentScreen = null;
@@ -431,7 +428,6 @@ export function rewardParts(reward = {}, content = {}) {
   const parts = [];
   if (!reward || typeof reward !== 'object') return parts;
   if (hasValue(reward.gold)) parts.push({ kind: 'gold', icon: 'gold', emoji: '💰', text: rangeText(reward.gold) });
-  if (hasValue(reward.gems)) parts.push({ kind: 'gems', icon: 'gems', emoji: '💎', text: rangeText(reward.gems) });
   if (hasValue(reward.xp)) parts.push({ kind: 'xp', icon: 'xp', emoji: '⭐', text: `${rangeText(reward.xp)} XP` });
   if (hasValue(reward.trophies)) parts.push({ kind: 'trophy', icon: 'trophy', emoji: '🏆', text: `+${rangeText(reward.trophies)}` });
   if (reward.chest) { const c = content.rewards?.chestsById?.[reward.chest]; parts.push({ kind: 'chest', image: c?.image, emoji: '🎁', text: c?.name || 'Cofre', color: c?.color }); }
@@ -447,7 +443,7 @@ export function rewardPills(ctx, reward, opts = {}) {
   if (opts.event && reward && typeof reward === 'object') {
     const p = safe(() => ctx.rewards?.preview?.(reward), null);
     if (p?.boosted) {
-      boostedKeys = ['gold', 'gems', 'xp'].filter((k) => reward[k] != null && JSON.stringify(reward[k]) !== JSON.stringify(p.reward[k]));
+      boostedKeys = ['gold', 'xp'].filter((k) => reward[k] != null && JSON.stringify(reward[k]) !== JSON.stringify(p.reward[k]));
       eventName = p.eventName; reward = p.reward;
     }
   }

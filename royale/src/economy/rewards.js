@@ -258,7 +258,7 @@ export function emptySummary() {
 }
 
 export function createRewards(ctx) {
-  const rng = createRng();
+  const rng = Object.fromEntries(['next', 'int', 'range', 'pick', 'chance', 'shuffle', 'weighted'].map((k) => [k, (...a) => createRng()[k](...a)]));   // [web] los dados de cada orden
   const content = () => ctx.content || {};
   const mods = () => combineModifiers(content().activeEvents || [], new Date());
 
@@ -319,7 +319,7 @@ export function createRewards(ctx) {
       const r = pending ? ctx.chests.add(chestId, source, { pendingIfFull: true }) : ctx.chests.add(chestId, source);
       if (r === 'pending') (sum.pendingChests ||= []).push(chestId);
       else if (r) sum.chests.push(chestId);
-      else sum.convertedChests.push({ chestId, gold: ctx.chests.conversionGold?.(chestId) || 0 });
+      else sum.convertedChests.push({ chestId, gold: ctx.chests.lleno ?? 0 });
     }
     // Cosméticos (cosmetic: id | cosmetics: [ids]). Repetido → compensación (oro + gemas + fragmentos, rewards.duplicateCompensation).
     const cosList = [...new Set([rw.cosmetic, ...(rw.cosmetics || [])].filter(Boolean))];
@@ -354,7 +354,7 @@ export function createRewards(ctx) {
       sum.cards.push({ id: cid, shards: n, newCard: !!r.newCard, fromDuplicate: true });
     }
     // Monedas
-    if (currency.gold || currency.gems) ctx.wallet?.add?.(currency, source);
+    if (currency.gold) currency.gold = ctx.wallet.add(currency, source).dado;   // [web] lo que se ha pagado de verdad
     sum.gold = currency.gold + sum.convertedChests.reduce((s, c) => s + c.gold, 0);
     sum.gems = currency.gems;
     // Trofeos

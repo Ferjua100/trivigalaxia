@@ -82,7 +82,7 @@ function seasonCard(ctx) {
   return h('button.cp-card.cp-season', { onclick: () => { sfx(ctx, 'tap'); openSeason(ctx); }, 'aria-label': `Temporada: ${s.name}` },
     h('div.cp-season-top', {}, h('span.cp-season-icon', {}, '📅'), h('div', {}, h('div.cp-season-name', {}, s.name), h('div.cp-season-left', {}, s.aheadOfClock ? `Termina el ${dateText(s.end)} (la fecha del aparato cambió)` : `${daysLeftText(s.daysLeft)} · termina el ${dateText(s.end)}`)), h('span.cp-go', {}, '▶')),
     rw ? h('div.cp-season-reward', {}, h('span.cp-mini-title', {}, `Premio de temporada (mejor liga: ${best?.name || ''})`),
-      rewardPills(ctx, { gold: rw.gold, gems: rw.gems, chest: rw.chest }, { max: 3 })) : null);
+      rewardPills(ctx, { gold: rw.gold, chest: rw.chest }, { max: 3 })) : null);
 }
 
 /** Explica el reinicio suave de la temporada: de cuántos puntos a cuántos y por qué (los trofeos no cambian). */
@@ -100,10 +100,10 @@ function pendingRewardBanner(ctx) {
   const p = ctx.competitive.pendingSeasonReward();
   if (!p) return null;
   const all = [p, ...(p.extra || [])];
-  const gold = all.reduce((a, r) => a + (r.gold || 0), 0); const gems = all.reduce((a, r) => a + (r.gems || 0), 0);
+  const gold = all.reduce((a, r) => a + (r.gold || 0), 0);
   const el = h('section.cp-card.cp-pending', {},
     h('div.cp-pending-icon', {}, imgWithFallback(ctx.content.rewards?.chestsById?.[p.chest]?.image, { emoji: '🎁', color: '#7e57c2', className: 'cp-pending-img' })),
-    h('div.cp-pending-text', {}, h('b', {}, `¡Fin de la ${p.seasonName}!`), h('span', {}, `Llegaste a ${ctx.content.competitive?.ranksById?.[p.rankId]?.name || ''}. Recoge tu premio: ${fmtN(gold)} 💰 · ${fmtN(gems)} 💎${p.chest ? ` · ${chestName(ctx, p.chest)}` : ''}`),
+    h('div.cp-pending-text', {}, h('b', {}, `¡Fin de la ${p.seasonName}!`), h('span', {}, `Llegaste a ${ctx.content.competitive?.ranksById?.[p.rankId]?.name || ''}. Recoge tu premio: ${fmtN(gold)} 💰${p.chest ? ` · ${chestName(ctx, p.chest)}` : ''}`),
       resetLine(ctx, p)),
     h('button.btn.btn-primary.cp-claim', { onclick: () => {
       const r = ctx.competitive.claimSeasonReward();
@@ -112,7 +112,7 @@ function pendingRewardBanner(ctx) {
       const chestBit = !r.chests.length ? '' : r.chestsPending >= r.chests.length
         ? ` y ${r.chests.length === 1 ? 'un cofre que' : `${r.chests.length} cofres que`} te ${r.chests.length === 1 ? 'espera' : 'esperan'} en Cofres (abre uno para hacer sitio)`
         : ` y ${r.chests.length === 1 ? 'un cofre listo' : `${r.chests.length} cofres listos`} para abrir`;
-      ctx.ui.toast.show(`¡Premio de temporada! +${fmtN(r.gold)} 💰 +${fmtN(r.gems)} 💎${chestBit}`, { icon: '🎁', type: 'success', duration: 4500 });
+      ctx.ui.toast.show(`¡Premio de temporada! +${fmtN(r.gold)} 💰${chestBit}`, { icon: '🎁', type: 'success', duration: 4500 });
       render(ctx);
     } }, '🎁 Recoger'));
   sparkles(el, 5);
@@ -156,7 +156,6 @@ function openMatch(ctx) {
 function rewardLine(ctx, r = {}) {
   const parts = [];
   if (r.gold) parts.push(`${fmtN(r.gold)} 💰`);
-  if (r.gems) parts.push(`${fmtN(r.gems)} 💎`);
   if (r.chest) parts.push(chestName(ctx, r.chest));
   return parts.join(' · ') || '—';
 }
@@ -200,7 +199,7 @@ export function openSeason(ctx) {
     h('div.cp-season-hero', {}, h('div.cp-season-big', {}, s.name), h('div.cp-season-dates', {}, `Temporada ${s.number} · del ${dateText(s.start)} al ${dateText(s.end)}`),
       h('div.cp-season-days', {}, s.aheadOfClock ? `La fecha del aparato cambió: esta temporada sigue hasta el ${dateText(s.end)}.` : daysLeftText(s.daysLeft))),
     progressBar(Math.max(0, (s.lengthDays - s.daysLeft) / s.lengthDays), `Día ${s.dayInSeason + 1} de ${s.lengthDays}`, 'cp-season-bar'),
-    h('div.cp-season-block', {}, h('b', {}, `Tu mejor liga esta temporada: ${best?.name || ''}`), h('div', {}, 'Premio al terminar: '), rw ? rewardPills(ctx, { gold: rw.gold, gems: rw.gems, chest: rw.chest }, { max: 3 }) : null,
+    h('div.cp-season-block', {}, h('b', {}, `Tu mejor liga esta temporada: ${best?.name || ''}`), h('div', {}, 'Premio al terminar: '), rw ? rewardPills(ctx, { gold: rw.gold, chest: rw.chest }, { max: 3 }) : null,
       h('p.dim', {}, 'El premio es el de la MEJOR liga que alcances en la temporada, aunque luego bajes.')),
     h('div.cp-season-block', {}, h('b', {}, '🔄 Al empezar la siguiente temporada'),
       h('p', {}, resetTo == null ? 'En tu liga tus puntos se quedan igual.' : `Tus puntos bajan un poco: como mucho empezarás con ${fmtN(resetTo)} puntos.`),

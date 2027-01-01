@@ -35,7 +35,7 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
   const soloDe = (uid) => { const p = leer(); if (p && p.uid !== uid) olvidar(); };
   /** Con el número de la cuenta: si en otra pestaña ha entrado otra persona, la sesión es la suya y esto no tiene que llegarle. */
   const direccion = ({ uid, rev, writer, seq }) => `/api${ruta}?user=${uid}&rev=${rev}&writer=${writer}&seq=${seq}`;
-  const mandar = async (p, zip) => (await api.request('PUT', direccion(p), { body: new Blob([zip ?? await comprimir(p.texto)], { type: TIPO['Content-Type'] }), headers: TIPO, timeout: 20_000, silent429: true })).rev;
+  const mandar = async (p, zip) => (await api.request('PUT', direccion(p), { body: new Blob([zip ?? await comprimir(p.texto)], { type: TIPO['Content-Type'] }), headers: TIPO, timeout: 20_000, silent429: true }));
 
   /** Lo que se quedó sin mandar de esta cuenta. true: ya no queda nada pendiente. */
   async function ponerAlDia(uid) {
@@ -49,8 +49,8 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
 
   let abierta = null;
 
-  /** `avisos`: { alPisar() → en otro ordenador se ha guardado después, alFallar(si) → no se está pudiendo guardar } */
-  async function abrir(uid, { alPisar = () => {}, alFallar = () => {} } = {}) {
+  /** `avisos`: { alPisar() → en otro ordenador se ha guardado después, alFallar(si) → no se está pudiendo guardar, alGuardar(respuesta) → lo que ha contestado el servidor } */
+  async function abrir(uid, { alPisar = () => {}, alFallar = () => {}, alGuardar = () => {} } = {}) {
     await abierta?.cerrar();
     await ponerAlDia(uid);
     const { rev, save, ...ademas } = await api.get(ruta, { query: { user: uid }, timeout: 20_000 });
@@ -67,9 +67,10 @@ export function partidaGuardada({ clave, ruta, maxBytes }) {
       const este = { ...p, texto };
       enVuelo = (async () => {
         try {
-          p.rev = await mandar(este, zip?.texto === texto ? zip.blob : null);
-          mandado = texto; if (fallos) alFallar(false); fallos = 0;
+          const respuesta = await mandar(este, zip?.texto === texto ? zip.blob : null);
+          p.rev = respuesta.rev; mandado = texto; if (fallos) alFallar(false); fallos = 0;
           if (!pendiente()) olvidar(); else if (cerrada) dejarDicho();
+          alGuardar(respuesta);
         } catch (e) {
           if (e?.status === 409) { cerrada = true; p.texto = mandado = null; olvidar(); alPisar(); return; }
           if (definitivo(e)) { console.error(`[${clave}] el servidor no quiere esta partida:`, e.message, e.details); mandado = texto; alFallar(true); return; }

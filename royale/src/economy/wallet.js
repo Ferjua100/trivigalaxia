@@ -25,32 +25,30 @@ export function createWallet(ctx) {
   const read = () => { const w = ctx.store.get().wallet || {}; return { gold: w.gold || 0, gems: w.gems || 0 }; };
 
   function add(amount = {}, source = 'unknown') {
-    const gold = Math.max(0, Math.round(Number(amount.gold) || 0));
-    const gems = Math.max(0, Math.round(Number(amount.gems) || 0));
-    if (!gold && !gems) return read();
+    const gems = 0;   // [web] no hay gemas; las monedas son las de la cuenta y cuánto se paga lo dice la caja (royale/casa/caja.js)
+    const gold = ctx.caja.paga(Math.max(0, Math.round(Number(amount.gold) || 0)), source);
+    if (!gold) return { ...read(), dado: 0 };
     ctx.store.update((s) => {
       s.wallet = s.wallet || { gold: 0, gems: 0 };
-      s.wallet.gold = (s.wallet.gold || 0) + gold;
-      s.wallet.gems = (s.wallet.gems || 0) + gems;
+      s.wallet.gold = ctx.caja.estado.saldo;
       s.stats = s.stats || {};
       s.stats.goldEarned = (s.stats.goldEarned || 0) + gold;
       s.stats.gemsEarned = (s.stats.gemsEarned || 0) + gems;
     });
     const w = read();
     emit('wallet:changed', { gold: w.gold, gems: w.gems, delta: { gold, gems }, source });
-    return w;
+    return { ...w, dado: gold };
   }
 
-  function canAfford(price) { return affordable(read(), price); }
+  function canAfford(price) { return ctx.caja.llega(normalizePrice(price).gold); }
 
   /** Cobra el precio. Devuelve false (sin cambiar nada) si no llega el saldo. */
   function spend(price, reason = 'unknown') {
     const p = normalizePrice(price);
-    if (!affordable(read(), p)) return false;
     if (!p.gold && !p.gems) return true;
+    if (p.gems || !ctx.caja.cobra(p.gold, reason)) return false;
     ctx.store.update((s) => {
-      s.wallet.gold = (s.wallet.gold || 0) - p.gold;
-      s.wallet.gems = (s.wallet.gems || 0) - p.gems;
+      s.wallet.gold = ctx.caja.estado.saldo;
     });
     const w = read();
     emit('wallet:changed', { gold: w.gold, gems: w.gems, delta: { gold: -p.gold, gems: -p.gems }, source: reason });
@@ -58,5 +56,5 @@ export function createWallet(ctx) {
     return true;
   }
 
-  return { get: read, add, canAfford, spend, missing: (price) => missingFor(read(), price) };
+  return { get: read, add, canAfford, spend, missing: (price) => (canAfford(price) ? { gold: 0, gems: 0 } : missingFor(read(), price)) };
 }

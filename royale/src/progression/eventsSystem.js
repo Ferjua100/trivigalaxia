@@ -65,7 +65,7 @@ export function createEvents(ctx) {
   /** Comprobación barata antes de dar fichas: si ha terminado o empezado algo desde la última vez, se recalcula. */
   function touch() {
     const sig = resolveActiveEvents(content().events, clockNow(), teacherState()).map((e) => `${e.id}:${e.edition}:${e.end}`).join('|');
-    if (sig !== lastSig) refresh();
+    if (sig !== lastSig) ctx.events.refresh();
   }
 
   // ------------------------------------------------------------ fichas
@@ -278,7 +278,7 @@ export function createEvents(ctx) {
       return { ev, enabled: !t.off[ev.id], active: !!get(ev.id), edition: get(ev.id)?.edition ?? null, forced, forcedUntil: forced ? f.end : null, current: ed.current, next: ed.next, hasTokens: isTokenEvent(ev), hasChallenge: !!ev.challenge };
     });
   }
-  const setTeacher = (fn) => { mutate((evs) => { fn(evs.teacher); }); refresh(); persist(); };
+  const setTeacher = (fn) => { mutate((evs) => { fn(evs.teacher); }); ctx.events.refresh(); persist(); };
   const teacher = {
     list: teacherList,
     state: teacherState,
@@ -310,7 +310,7 @@ export function createEvents(ctx) {
       if (m?.eventId && n > 0 && closing !== m.eventId) addTokens(m.eventId, n, 'mission');
     });
   } catch { /* sin bus */ }
-  if (typeof setInterval === 'function' && typeof window !== 'undefined') setInterval(() => { try { refresh(); } catch (e) { console.warn('[events] refresh', e); } }, 60000);
+  if (typeof setInterval === 'function' && typeof window !== 'undefined') setInterval(() => { try { ctx.events.refresh(); } catch (e) { console.warn('[events] refresh', e); } }, 60000);
 
   // Al crearse solo calcula los eventos activos (con los ajustes del profe). Adoptar/cerrar ediciones (que da premios) se
   // hace en app:ready, cuando ya están instaladas las celebraciones («¡Carta nueva!», cosméticos…).

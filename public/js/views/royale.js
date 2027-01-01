@@ -80,6 +80,7 @@ export default async function royale(ctx) {
     soltar(); mount(el, h('div.royale__aviso', { role: 'status' }, Spinner({ size: 64 }), h('p', 'Preparando tu partida…')), volver);
     try {
       const nueva = await abrir(yo.id, {
+        alGuardar: (r) => { if (r.cuenta) ctx.session.patch({ coins: r.cuenta.estado.saldo }); if (sigue()) mando?.contestado(r); },
         alPisar: () => { if (sigue()) pisada(); },
         alFallar: (si) => { if (sigue()) toast(si ? 'No se está guardando: no hay conexión. Sigue jugando, que lo volvemos a intentar.' : 'Ya hay conexión: tu partida está guardada.', { type: si ? 'warn' : 'success', id: 'royale-guardar', duration: 6000 }); },
       });
@@ -87,10 +88,10 @@ export default async function royale(ctx) {
       partida = nueva;
       marco = h('iframe.royale__marco', { title: ROYALE_NAME, tabindex: '0', allow: 'autoplay; fullscreen; clipboard-write' });
       marco.puente = {
-        contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe: yo.isTeacher === true, partida: nueva.texto, clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
-        cuenta: null,      // las monedas de MultiGalaxia irán aquí (docs/ROYALE.md §6)
+        contrato: CONTRATO, version: VIEWS_VERSION, nombre: yo.username, profe: yo.isTeacher === true, partida: nueva.texto ?? (nueva.ademas.nueva ? JSON.stringify(nueva.ademas.nueva) : null), clase: nueva.ademas.clase ?? null, volumen: volumenes(ctx.settings.all()),
+        cuenta: nueva.ademas.cuenta ?? null,      // las monedas: docs/ROYALE.md §6
         pruebas: !!window.__royalePruebas && ['localhost', '127.0.0.1'].includes(location.hostname),
-        guardar: (texto) => nueva.guardar(texto),
+        guardar: (texto) => nueva.guardar(texto), enviar: () => nueva.enviar(),
         ponClase: (ajustes) => { ponClase(yo.id, ajustes).catch(() => { if (sigue()) toast.error('No se ha podido guardar lo que has puesto para tus clases. Vuelve a probar.', { id: 'royale-clase' }); }); },
         listo: (m) => { if (!sigue()) return; clearTimeout(reloj); mando = m; volver.remove(); tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },

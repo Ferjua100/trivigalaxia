@@ -1,0 +1,10 @@
+@@ -111,3 +111,3 @@
+     const list = ctx.achievements.list().filter((x) => x.unlocked && !x.claimed);
+-    const total = { gold: 0, gems: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [] };
++    const total = { gold: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [] };
+     let n = 0; let skipped = 0;
+@@ -118,3 +118,3 @@
+       n++;
+-      total.gold += s.gold || 0; total.gems += s.gems || 0; total.xp += s.xp || 0;
++      total.gold += s.gold || 0; total.xp += s.xp || 0;
+       total.chests.push(...(s.chests || [])); total.cards.push(...(s.cards || [])); total.cosmetics.push(...(s.cosmetics || []));

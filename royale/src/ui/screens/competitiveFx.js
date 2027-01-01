@@ -115,9 +115,9 @@ export function playResultReveal(host, ctx, res) {
   if (res.chestEarned) notes.push(res.chestPending
     ? '🎁 ¡Cofre de Victoria Competitiva! Tu cofrera está llena: te espera en Cofres y llegará solo cuando abras uno.'
     : '🎁 ¡Cofre de Victoria Competitiva! Ya está en tus cofres, listo para abrir.');
-  if (res.firstReach?.gems || res.firstReach?.cosmetics?.length || res.firstReach?.chests?.length) {
+  if (res.firstReach?.gold || res.firstReach?.cosmetics?.length || res.firstReach?.chests?.length) {
     const fr = res.firstReach;
-    notes.push(`⭐ Premio por llegar a ${rank1?.name}: ${[fr.gems ? `${fr.gems} 💎` : null, fr.chests?.length ? 'un cofre' : null, fr.cosmetics?.length ? `${fr.cosmetics.length} objeto${fr.cosmetics.length === 1 ? '' : 's'} de liga` : null].filter(Boolean).join(' + ')}.`);
+    notes.push(`⭐ Premio por llegar a ${rank1?.name}: ${[fr.gold ? `${fr.gold} 💰` : null, fr.chests?.length ? 'un cofre' : null, fr.cosmetics?.length ? `${fr.cosmetics.length} objeto${fr.cosmetics.length === 1 ? '' : 's'} de liga` : null].filter(Boolean).join(' + ')}.`);
   }
   const deltaEl = h(`div.cp-res-delta${res.delta > 0 ? '.is-up' : res.delta < 0 ? '.is-down' : ''}`, {}, `${sign}${res.delta} pts`);
   const pr0 = ctx.competitive.progress();

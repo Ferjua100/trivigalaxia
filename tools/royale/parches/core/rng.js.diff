@@ -1,0 +1,5 @@
+@@ -6,3 +6,3 @@
+ }
+-export function createRng(seed = Date.now()) {
++export function createRng(seed = Math.floor(Math.random() * 4294967296)) {
+   let a = (typeof seed === 'string' ? hashString(seed) : seed) >>> 0;

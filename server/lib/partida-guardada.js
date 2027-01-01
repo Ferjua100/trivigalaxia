@@ -10,9 +10,11 @@ const NO_VALE = 'Esa partida no se puede guardar.', GRANDE = 'La partida ocupa d
 
 /**
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number }} ctx
- * @param {object} juego { tabla, PARTIDA: { maxBytes }, problema(save), version(save), limpia(save)? }     `limpia`: lo que no se guarda, fuera (sus monedas)
+ * @param {object} juego { tabla, PARTIDA: { maxBytes }, problema(save), version(save), limpia(save)?, deSobre(dato)?, une(userId, dato)?, sigue(userId)? }
+ *   `limpia`: lo que no se guarda, fuera · si la partida viaja con algo más: `deSobre`, cuál es la partida · `une`, dentro de la transacción → { save, mas }: qué se guarda y qué más se contesta ·
+ *   `sigue`: qué más se contesta a una que ya estaba
  */
-export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, limpia = (save) => save }) {
+export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, limpia = (save) => save, deSobre = (x) => x, une = (_userId, save) => ({ save: limpia(save) }), sigue = () => ({}) }) {
   const { db } = ctx;
   const sql = {
     read: db.prepare(`SELECT rev, save FROM ${tabla} WHERE user_id = ?`),
@@ -21,18 +23,18 @@ export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, l
       ON CONFLICT (user_id) DO UPDATE SET rev = excluded.rev, writer = excluded.writer, seq = excluded.seq, version = excluded.version, save = excluded.save, updated_at = excluded.updated_at`),
   };
 
-  /** De lo que ha llegado (comprimido o no) al texto que se guarda: vuelto a escribir por el servidor, sin adornos. */
+  /** De lo que ha llegado (comprimido o no) a lo que dice. Se guarda vuelto a escribir por el servidor, sin adornos. */
   async function open(body) {
     let text = body;
     if (body[0] === 0x1f && body[1] === 0x8b) {
       try { text = await descomprime(body, { maxOutputLength: PARTIDA.maxBytes }); } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? errors.payloadTooLarge(GRANDE) : errors.validation(NO_VALE); }
     }
     if (text.length > PARTIDA.maxBytes) throw errors.payloadTooLarge(GRANDE);
-    let save;
-    try { save = JSON.parse(text.toString('utf8')); } catch { throw errors.validation(NO_VALE); }
-    const why = problema(save);
+    let dato;
+    try { dato = JSON.parse(text.toString('utf8')); } catch { throw errors.validation(NO_VALE); }
+    const save = deSobre(dato), why = problema(save);
     if (why) throw errors.validation(NO_VALE, { reason: why });
-    return { suya: version(save), text: JSON.stringify(limpia(save)) };
+    return { suya: version(save), dato };
   }
 
   return {
@@ -44,20 +46,20 @@ export function crearPartidaGuardada(ctx, { tabla, PARTIDA, problema, version, l
      * después: 409, y quien llega tarde carga la buena.
      */
     async write(userId, { rev, writer, seq }, body) {
-      const { suya, text } = await open(body);
+      const { suya, dato } = await open(body);
       return ctx.tx(() => {
         const last = sql.head.get(userId);
-        if (last?.writer === writer && seq <= last.seq) return { rev: last.rev };                 // ya estaba, o es uno viejo que ha tardado más
+        if (last?.writer === writer && seq <= last.seq) return { rev: last.rev, ...sigue(userId) };                 // ya estaba, o es uno viejo que ha tardado más
         if (last && ((last.writer !== writer && last.rev !== rev) || suya < last.version)) throw errors.conflict('Has jugado en otro ordenador. Cargamos tu partida más nueva.', { reason: 'newer', rev: last.rev });
-        const next = (last?.rev ?? 0) + 1;
-        sql.write.run(userId, next, writer, seq, suya, text, ctx.now());
-        return { rev: next };
+        const next = (last?.rev ?? 0) + 1, { save, mas } = une(userId, dato);
+        sql.write.run(userId, next, writer, seq, suya, JSON.stringify(save), ctx.now());
+        return { rev: next, ...mas };
       });
     },
   };
 }
 
-const WRITE_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 }), READ_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 });
+const WRITE_LIMIT = Object.freeze({ windowMs: 60_000, max: 60 }), READ_LIMIT = Object.freeze({ windowMs: 60_000, max: 40 });
 /**
  * Sus dos rutas: GET /save → { rev, save, … } y PUT /save?rev=&writer=&seq= → { rev }, con el JSON del guardado en el cuerpo, comprimido con gzip o sin comprimir.
  * Todo lo del juego lleva además `user`, el número de la cuenta para la que se abrió: en otra pestaña puede haber entrado otra persona, y la sesión ya es suya.

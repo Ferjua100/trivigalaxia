@@ -15,3 +15,23 @@
 -        h('button.btn.btn-primary', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Volver'))));
 +    this.frame('Clanes', 'Equipos de compañeros de tu clase', comingSoon(ctx, 'Aquí harás equipo con tus compañeros de clase. Lo estamos preparando.'));
    },
+@@ -476,3 +469,3 @@
+         msg,
+-        edit ? null : h('p.cl-free', {}, costGold ? `Crear un clan cuesta ${costGold} de oro.` : 'Crear un clan es gratis.'),
++        edit ? null : h('p.cl-free', {}, costGold ? `Crear un clan cuesta ${costGold} monedas.` : 'Crear un clan es gratis.'),
+         h('div.ol-actions', {}, submit, h('button.btn.cl-form-cancel', { onclick: () => { sfx(ctx, 'click'); cancel(); } }, 'Cancelar')),
+@@ -1114,3 +1107,3 @@
+       const lost = (r.granted?.convertedChests || []).length;
+-      ctx.ui.modal.alert('🎁 Cofre de guerra', `¡Premio para ti! ${rewardText(r.reward, ctx.content)}.${r.reward?.chest ? (lost ? ' Tus huecos de cofres estaban llenos: el cofre se ha cambiado por oro.' : ' El cofre te espera en Cofres.') : ''}`);
++      ctx.ui.modal.alert('🎁 Cofre de guerra', `¡Premio para ti! ${rewardText(r.reward, ctx.content)}.${r.reward?.chest ? (lost ? ' Tus huecos de cofres estaban llenos: el cofre se ha cambiado por monedas.' : ' El cofre te espera en Cofres.') : ''}`);
+     } else this.toast('Ese cofre ya lo habías recogido.', '🎁');
+@@ -1277,3 +1270,3 @@
+         h('ul.cl-help', {}, ROLE_HELP.map((x) => h('li', {}, h(`span.cl-role.r${x.r}`, {}, ROLE_LABEL[x.r]), ' ', x.text.replace(/^[^:]+: /, ''))),
+-          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas. Donar te da oro y experiencia.'),
++          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas. Donar te da monedas y experiencia.'),
+           h('li', {}, '💬 En el chat, sé amable. No escribas datos personales. Si algo te molesta, usa «Denunciar».'))),
+@@ -1294,3 +1287,3 @@
+     const who = others === 0 ? 'Eres el único miembro.' : others === 1 ? 'El otro miembro se quedará sin clan.' : `Los otros ${others} miembros se quedarán sin clan.`;
+-    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán el chat, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, el oro y el progreso de cada uno no se pierden.`;
++    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán el chat, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, las monedas y el progreso de cada uno no se pierden.`;
+     const ok = await ctx.ui.modal.confirm('🗑️ Eliminar el clan', text, { okLabel: 'Sí, eliminar', cancelLabel: 'Cancelar' });

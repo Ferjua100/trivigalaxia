@@ -1,0 +1,15 @@
+@@ -22,3 +22,3 @@
+ export const TD_MISSION_KIND_LABEL = { daily: 'Diarias', weekly: 'Semanales', milestone: 'Hitos' };
+-export const TD_COACH_DEFAULTS = { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, gemsIfNoChest: 15, rewardTable: 'td_coach_board' };
++export const TD_COACH_DEFAULTS = { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, goldIfNoChest: 15, rewardTable: 'td_coach_board' };
+ /** Evento interno con el que las misiones completadas mueven los hitos. */
+@@ -311,6 +311,5 @@
+     }
+-    const gems = Math.max(0, Math.round(num(cfg.gemsIfNoChest, 15)));
+-    if (ctx.rewards?.grant) ctx.rewards.grant({ gems }, 'touchdown:coachBoard', { modifiers: false });
+-    else ctx.wallet?.add?.({ gems }, 'touchdown:coachBoard');
+-    return { type: 'gems', gems };
++    const gold = Math.max(0, Math.round(num(cfg.goldIfNoChest, 15)));
++    if (ctx.rewards?.grant) ctx.rewards.grant({ gold }, 'touchdown:coachBonus', { modifiers: false });
++    return { type: 'gold', gold };
+   }

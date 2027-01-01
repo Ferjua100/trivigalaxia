@@ -20,8 +20,12 @@
 -    sw.addEventListener('change', () => { sfx(ctx, 'click'); T.setEnabled(ev.id, sw.checked); toast(sw.checked ? `${ev.name}: encendido.` : `${ev.name}: apagado en este dispositivo (no se pierde nada).`, ev.emoji || '🎉'); repaint(); });
 +    sw.addEventListener('change', () => { sfx(ctx, 'click'); T.setEnabled(ev.id, sw.checked); toast(sw.checked ? `${ev.name}: encendido.` : `${ev.name}: apagado en tus clases (no se pierde nada).`, ev.emoji || '🎉'); repaint(); });
      let now = null;
-@@ -62,3 +62,3 @@
+@@ -62,6 +62,6 @@
        h(`span.te-ev-state${info.kind ? `.is-${info.kind}` : ''}`, {}, info.state),
 -      h('div.te-ev-ctl', {}, h('label.te-ev-switch', {}, sw, h('span', {}, 'Activado en este dispositivo')), now)));
 +      h('div.te-ev-ctl', {}, h('label.te-ev-switch', {}, sw, h('span', {}, 'Activado en tus clases')), now)));
    }
+   body.append(list,
+-    h('p.mx-dim', {}, 'Apagar un evento lo deja en pausa: no se ganan fichas ni se pierden. Si sus fechas pasan mientras está apagado, las fichas que sobren se cambian por oro como siempre. Un evento de prueba es una edición aparte (una por año): al terminar, sus fichas también se cambian por oro, y si lo vuelves a empezar ese año sigue donde se quedó, sin repetir premios.'));
++    h('p.mx-dim', {}, 'Apagar un evento lo deja en pausa: no se ganan fichas ni se pierden. Si sus fechas pasan mientras está apagado, las fichas que sobren se cambian por monedas como siempre. Un evento de prueba es una edición aparte (una por año): al terminar, sus fichas también se cambian por monedas, y si lo vuelves a empezar ese año sigue donde se quedó, sin repetir premios.'));
+ }

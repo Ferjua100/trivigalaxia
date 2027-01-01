@@ -19,7 +19,7 @@ const OWNED_FROM = { level: 'Lo conseguiste al subir de nivel.', chest: 'Salió 
   tdTrophyRoad: 'Lo ganaste en el Camino de Touchdown.', tdChest: 'Salió en un cofre de Touchdown.', tdMission: 'Lo ganaste con una misión de Touchdown.', tdAchievement: 'Lo ganaste con un logro de Touchdown.',
   onlineRoad: 'Lo ganaste en el Camino Online Clásico.', onlineTdRoad: 'Lo ganaste en el Camino Online Touchdown.', onlineLeague: 'Lo ganaste en la Liga Online, contra tus compañeros.', duoRoad: 'Lo ganaste en el Camino 2 vs 2, jugando en equipo.' };
 
-export const SOURCE_ICON = { default: '🌟', chest: '🎁', shop: '💎', trophyRoad: '🏆', achievement: '🏅', event: '🎉', arena: '🏟️', level: '⭐',
+export const SOURCE_ICON = { default: '🌟', chest: '🎁', shop: '💰', trophyRoad: '🏆', achievement: '🏅', event: '🎉', arena: '🏟️', level: '⭐',
   tdTrophyRoad: '🏈', tdChest: '🎁', tdMission: '📋', tdAchievement: '🏅', onlineRoad: '🌐', onlineTdRoad: '🌐', eventChallenge: '🏆', onlineLeague: '🏆', duoRoad: '👫' };
 
 /** Texto corto del candado en la miniatura. */
@@ -28,7 +28,7 @@ export function lockShort(def) {
   switch (u.type) {
     case 'trophyRoad': return `🏆 ${fmt(Number(u.value) || 0)}`;
     case 'chest': return '🎁 Cofres';
-    case 'shop': return '💎 Tienda';
+    case 'shop': return '💰 Tienda';
     case 'achievement': return '🏅 Logro';
     case 'event': return '🎉 Evento';
     case 'eventChallenge': return '🏆 Desafío';
@@ -84,16 +84,16 @@ function howToGet(ctx, def, owned) {
   switch (u.type) {
     case 'chest': {
       const ch = chestChancesFor(c, def.rarity).slice(0, 3);
-      rows.push(h('p', {}, `🎁 Sale en cofres como premio extra (nunca quita cartas ni oro). Un objeto ${cosRarityLabel(def.rarity).toLowerCase()} es más fácil en:`));
+      rows.push(h('p', {}, `🎁 Sale en cofres como premio extra (nunca quita cartas ni monedas). Un objeto ${cosRarityLabel(def.rarity).toLowerCase()} es más fácil en:`));
       if (ch.length) rows.push(h('div.col-how-chests', {}, ch.map((x) => h('span.col-how-chest', {}, h('b', {}, x.chest.name), ` ${String(x.pct).replace('.', ',')} %`))));
-      if (def.shopEligible) rows.push(h('p.dim', {}, gemText(`💎 A veces aparece también en la tienda por ${fmt(cosmeticPrice(def, c.shop?.pools?.cosmetics?.gemPriceModel).gems || 0)} gemas.`)));
+      if (def.shopEligible) rows.push(h('p.dim', {}, gemText(`💰 A veces aparece también en la tienda por ${fmt(cosmeticPrice(def, c.shop?.pools?.cosmetics?.gemPriceModel).gold || 0)} monedas.`)));
       rows.push(go('chests', {}, '🎁 Mis cofres'));
       break;
     }
     case 'shop': {
       const price = cosmeticPrice(def, c.shop?.pools?.cosmetics?.gemPriceModel);
       const today = (ctx.shop?.getOffers?.() || []).some((o) => o.kind === 'cosmetic' && o.item?.cosmeticId === def.id && !o.soldOut);
-      rows.push(h('p', {}, gemText(`💎 Tienda de gemas: ${fmt(price.gems || 0)} gemas cuando aparezca en la rotación diaria. Las gemas se ganan jugando: ¡nunca con dinero de verdad!`)));
+      rows.push(h('p', {}, gemText(`💰 Tienda: ${fmt(price.gold || 0)} monedas cuando aparezca en la rotación diaria. Las monedas se ganan jugando: ¡nunca con dinero de verdad!`)));
       rows.push(h('p', { class: today ? 'col-how-today' : 'dim' }, today ? '✨ ¡Está hoy en la tienda!' : 'Hoy no está en la tienda: ¡vuelve otro día!'));
       rows.push(go('shop', { focus: 'cosmetics' }, '🏪 Ir a la tienda'));
       break;
@@ -245,7 +245,7 @@ function tdHowTo(ctx, def) {
     const ch = chestChancesFor(c, def.rarity, 'tdChest').slice(0, 3);
     rows.push(h('p', {}, `🎁 Sale en los cofres de Touchdown como premio extra. Un objeto ${cosRarityLabel(def.rarity).toLowerCase()} es más fácil en:`));
     if (ch.length) rows.push(h('div.col-how-chests', {}, ch.map((x) => h('span.col-how-chest', {}, h('b', {}, x.chest.name), ` ${String(x.pct).replace('.', ',')} %`))));
-    if (def.shopEligible) rows.push(h('p.dim', {}, gemText(`💎 A veces aparece también en la tienda por ${fmt(cosmeticPrice(def, c.shop?.pools?.cosmetics?.gemPriceModel).gems || 0)} gemas.`)));
+    if (def.shopEligible) rows.push(h('p.dim', {}, gemText(`💰 A veces aparece también en la tienda por ${fmt(cosmeticPrice(def, c.shop?.pools?.cosmetics?.gemPriceModel).gold || 0)} monedas.`)));
     return { rows, tab: 'chests' };
   }
   if (u.type === 'tdMission') {

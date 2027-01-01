@@ -1,9 +1,8 @@
 // Pantalla de entrenamiento: práctica sin presión de tablas concretas o mezcla.
 import { h, clear } from '../dom.js';
-import { mathHeader, starsEl, toggleEl, segEl, rewardChips, grantSafe } from '../components/mathPrompt.js';
-import { trainingRewardDecision, trainingCap, starsFor } from '../../math/challenges.js';
+import { mathHeader, starsEl, toggleEl, segEl, rewardChips } from '../components/mathPrompt.js';
+import { trainingCap, starsFor } from '../../math/challenges.js';
 import { TABLE_STATUS_LABEL } from '../../math/mathStats.js';
-import { dayKey } from '../../core/time.js';
 
 const TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const MASCOTS = ['🦉', '🐲', '🧙', '🦊'];
@@ -117,8 +116,8 @@ export default {
     this.dailyGranted = null;
     this.offDaily = ctx.bus?.on?.('rewards:granted', ({ source, summary } = {}) => {
       if (!String(source || '').startsWith('daily:') || !summary) return;
-      const g = this.dailyGranted ||= { gold: 0, gems: 0, xp: 0, cards: [], chests: [], cosmetics: [], convertedChests: [], all: false };
-      for (const k of ['gold', 'gems', 'xp']) g[k] += summary[k] || 0;
+      const g = this.dailyGranted ||= { gold: 0, xp: 0, cards: [], chests: [], cosmetics: [], convertedChests: [], all: false };
+      for (const k of ['gold', 'xp']) g[k] += summary[k] || 0;
       for (const k of ['cards', 'chests', 'cosmetics', 'convertedChests']) g[k].push(...(summary[k] || []));
       if (source === 'daily:allComplete') g.all = true;
     }) || null;
@@ -196,16 +195,8 @@ export default {
     ctx.bus.emit('training:finished', { table: tableParam, tables: cfg.mix || cfg.weak ? null : cfg.tables, correct, wrong });
 
     // Recompensa con límite diario.
-    const today = dayKey();
-    const tr = ctx.store.get().math?.training;
-    const todayCount = tr?.day === today ? tr.rewarded || 0 : 0;
     const tablesCfg = ctx.content?.rewards?.tables || {};
-    const decision = trainingRewardDecision({ correct, todayCount, tables: tablesCfg, mode: ctx.content?.modesById?.training });
-    let granted = null;
-    if (decision.eligible) {
-      granted = grantSafe(ctx, decision, 'training');
-      ctx.store.update((s) => { s.math.training = { day: today, rewarded: todayCount + 1 }; });
-    }
+    const { decision, granted } = ctx.ordenes.entreno({ correct });
 
     clear(root);
     const missedMap = new Map();
@@ -232,7 +223,7 @@ export default {
         rewardChips(ctx, this.dailyGranted),
         this.dailyGranted.chests.length ? h('p.mx-dim', {}, '🎁 Los cofres te esperan en la sección de Cofres.') : null) : null,
       !decision.eligible ? h('p.mx-dim', {}, decision.reason === 'cap'
-        ? `Hoy ya has ganado las ${trainingCap(tablesCfg)} recompensas de entrenamiento. ¡Pero lo que aprendes vale más que el oro!`
+        ? `Hoy ya has ganado las ${trainingCap(tablesCfg)} recompensas de entrenamiento. ¡Pero lo que aprendes vale más que las monedas!`
         : 'Acierta al menos 5 para ganar una recompensa.') : null,
       this.summaryButtons());
     screen.appendChild(panel);

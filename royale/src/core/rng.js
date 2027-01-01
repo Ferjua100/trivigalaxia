@@ -4,7 +4,7 @@ export function hashString(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-export function createRng(seed = Date.now()) {
+export function createRng(seed = Math.floor(Math.random() * 4294967296)) {
   let a = (typeof seed === 'string' ? hashString(seed) : seed) >>> 0;
   const next = () => {
     a |= 0; a = (a + 0x6D2B79F5) | 0;

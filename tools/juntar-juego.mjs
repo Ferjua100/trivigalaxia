@@ -27,8 +27,8 @@ export function taller(juego) {
     for (const f of Object.keys(JSON.parse(readFileSync(join(APARTE, 'lista.json'), 'utf8')).inputs)) fuentes.add(relative(RAIZ, resolve(RAIZ, f)));
     return readFileSync(join(APARTE, 'salida'));
   }
-  /** @param {object} o { archivos: {nombre: Buffer}, contrato, fijo: la carpeta que no cambia, topes: {nombre: KB de su .br} } */
-  function escribe({ archivos, contrato, fijo, topes }) {
+  /** @param {object} o { archivos: {nombre: Buffer}, contrato, fijo: la carpeta que no cambia, topes: {nombre: KB de su .br}, otros: { ruta desde la raíz: Buffer }, lo que no va en public/ } */
+  function escribe({ archivos, contrato, fijo, topes, otros = {} }) {
     for (const n of Object.keys(archivos)) {
       if (n.endsWith('.js') && /\beval\(/.test(archivos[n].toString())) fin(`${n} lleva eval: la CSP no lo deja.`);
       archivos[`${n}.br`] = brotliCompressSync(archivos[n], { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 22, [constants.BROTLI_PARAM_SIZE_HINT]: archivos[n].length } });
@@ -39,14 +39,16 @@ export function taller(juego) {
       contrato,
       fuentes: huellas([...fuentes].map((f) => [f, huella(readFileSync(join(RAIZ, f)))])),
       salidas: huellas([...Object.entries(archivos).map(([n, b]) => [n, huella(b)]), ...fijas.map((f) => [relative(SALIDA, f), huella(readFileSync(f))])]),
+      ...(Object.keys(otros).length && { otros: huellas(Object.entries(otros).map(([f, b]) => [f, huella(b)])) }),
     }, null, 1)}\n`);
 
     const kb = (n) => `${(archivos[n].length / 1024).toFixed(1)} KB`, tope = Object.entries(topes);
     const mal = tope.filter(([n, t]) => archivos[`${n}.br`].length > t * 1024);
     if (mal.length) fin(`Pasa del tope: ${mal.map(([n, t]) => `${n}.br ${kb(`${n}.br`)} (tope ${t} KB)`).join(', ')}`);
     const distintos = Object.keys(archivos).filter((n) => !existsSync(join(SALIDA, n)) || !readFileSync(join(SALIDA, n)).equals(archivos[n]));
+    for (const f of Object.keys(otros)) if (!existsSync(join(RAIZ, f)) || !readFileSync(join(RAIZ, f)).equals(otros[f])) distintos.push(f);
     if (COMPROBAR) { if (distintos.length) fin(`No corresponde: ${distintos.join(', ')}. Falta «npm run ${juego}:juntar».`); }
-    else { mkdirSync(SALIDA, { recursive: true }); for (const n of distintos) writeFileSync(join(SALIDA, n), archivos[n]); }
+    else { mkdirSync(SALIDA, { recursive: true }); for (const n of distintos) { const [donde, que] = n in otros ? [join(RAIZ, n), otros[n]] : [join(SALIDA, n), archivos[n]]; mkdirSync(dirname(donde), { recursive: true }); writeFileSync(donde, que); } }
     console.log(`${juego}: ${COMPROBAR ? 'corresponde' : `${distintos.length} archivos escritos`} · ${fuentes.size} fuentes · ${tope.map(([n]) => `${n} ${kb(`${n}.br`)} (${kb(n)} sin comprimir)`).join(', ')}`);
   }
   return { RAIZ, junta, lee, escribe, fin };

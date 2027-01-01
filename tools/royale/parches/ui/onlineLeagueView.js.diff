@@ -1,0 +1,10 @@
+@@ -89,3 +89,3 @@
+   if (Number(reward?.gold) > 0) parts.push(`💰 ${f(reward.gold)}`);
+-  if (Number(reward?.gems) > 0) parts.push(`💎 ${f(reward.gems)}`);
++  if (Number(reward?.gems) > 0) parts.push(`💰 ${f(reward.gems)}`);
+   for (const id of [reward?.chest, ...(reward?.chests || [])].filter(Boolean)) parts.push(content?.rewards?.chestsById?.[id]?.name || 'Cofre');
+@@ -323,3 +323,3 @@
+         LEAGUE_TEXT.rewards, count ? h('span.badge.badge-red.olg-rewards-badge', {}, String(count)) : null),
+-      maxWins > 0 ? h('span.olg-today', { title: 'Las primeras victorias de cada día dan oro y experiencia' }, LEAGUE_TEXT.todayRewards(winsToday, maxWins)) : null),
++      maxWins > 0 ? h('span.olg-today', { title: 'Las primeras victorias de cada día dan monedas y experiencia' }, LEAGUE_TEXT.todayRewards(winsToday, maxWins)) : null),
+     // En la sala ordenada (compact) «🔎 Buscar rival de liga» va ENCIMA de la tarjeta (leagueSearchButton): la acción principal primero.

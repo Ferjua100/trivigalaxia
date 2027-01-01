@@ -129,7 +129,7 @@ const screen = {
       h('div.pg-final-chest', {}, imgWithFallback(chest?.image, { emoji: '🎁', color: chest?.color || '#ffcc33', className: 'pg-final-img', alt: chest?.name || 'Cofre' })),
       h('div.pg-stage-card', {},
         h('div.pg-stage-title', {}, complete ? '¡Carrera completada!' : 'Gran premio'),
-        rewardPills(ctx, { chest: arena.race.reward, gold: completeTable.gold, gems: completeTable.gems, xp: completeTable.xp }, { small: true, event: true }),
+        rewardPills(ctx, { chest: arena.race.reward, gold: completeTable.gold, xp: completeTable.xp }, { small: true, event: true }),
         complete ? h('button.btn.btn-blue.pg-restart', { onclick: () => {
           sfx(ctx, 'click');
           ctx.ui.modal.confirm('¿Repetir la carrera?', 'Empezarás de nuevo desde la etapa 1 y podrás volver a ganar todos los premios.', { okLabel: '¡Sí, otra vez!', cancelLabel: 'Ahora no' })

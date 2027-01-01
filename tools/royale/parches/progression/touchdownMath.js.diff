@@ -1,0 +1,9 @@
+@@ -88,5 +88,5 @@
+   const m = num(mult, 1);
+-  if (m >= 2 && Number.isInteger(m)) return `¡Oro x${m}!`;
+-  if (m > 1) return `+${Math.round((m - 1) * 100)} % de oro`;
+-  return 'el oro normal';
++  if (m >= 2 && Number.isInteger(m)) return `¡Monedas x${m}!`;
++  if (m > 1) return `+${Math.round((m - 1) * 100)} % de monedas`;
++  return 'las monedas normales';
+ }

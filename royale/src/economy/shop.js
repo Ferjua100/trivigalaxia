@@ -6,15 +6,15 @@ import { isEventActive } from '../core/contentLoader.js';
 import { isFree, normalizePrice } from './wallet.js';
 import { isShopEligible, isExclusive, sourceOf } from '../progression/cosmetics.js';
 
-export const DEFAULT_GIFT = { id: 'gift_daily', section: 'daily', kind: 'reward', item: { gold: 50, gems: 1 }, title: 'Regalo diario', price: {}, stock: 1, icon: '🎁' };
-const DEFAULT_COSMETIC_PRICE = { common: { gold: 500 }, special: { gold: 1500 }, epic: { gems: 80 }, legendary: { gems: 150 }, mythic: { gems: 250 } };
-/** Modelo de precios en gemas (shop.json → pools.cosmetics.gemPriceModel; README §4). */
-export const DEFAULT_GEM_PRICE_MODEL = { baseByRarity: { common: 25, special: 50, epic: 90, legendary: 160, mythic: 280 },
+export const DEFAULT_GIFT = { id: 'gift_daily', section: 'daily', kind: 'reward', item: { gold: 6 }, title: 'Regalo diario', price: {}, stock: 1, icon: '🎁' };
+const DEFAULT_COSMETIC_PRICE = { common: { gold: 50 }, special: { gold: 150 }, epic: { gold: 160 }, legendary: { gold: 300 }, mythic: { gold: 500 } };
+/** Modelo de precios en monedas (shop.json → pools.cosmetics.gemPriceModel; README §4). */
+export const DEFAULT_GEM_PRICE_MODEL = { baseByRarity: { common: 50, special: 100, epic: 180, legendary: 320, mythic: 560 },
   categoryMult: { towerSkin: 1.3, celebration: 1.2, cardFrame: 1.1, victoryEffect: 1.1, emote: 0.8, tdScoreEffect: 1.1, tdStadiumSkin: 1.3 }, rounding: 5, chestItemMarkup: 1.25 };
-/** Límites para niños: máx. compras de cosméticos al día y confirmación doble por encima de N gemas. */
-export const DEFAULT_COSMETIC_LIMITS = { maxPurchasesPerDay: 3, confirmDialog: true, doubleConfirmAbove: 150 };
+/** Límites para niños: máx. compras de cosméticos al día y confirmación doble por encima de N monedas. */
+export const DEFAULT_COSMETIC_LIMITS = { maxPurchasesPerDay: 3, confirmDialog: true, doubleConfirmAbove: 300 };
 
-/** Precio en gemas de un cosmético: round5(base[rareza] × mult[categoría]) (× markup si es de cofre). */
+/** Precio en monedas de un cosmético: round5(base[rareza] × mult[categoría]) (× markup si es de cofre). */
 export function gemPriceFor(def, model = DEFAULT_GEM_PRICE_MODEL) {
   if (!def) return 0;
   const m = { ...DEFAULT_GEM_PRICE_MODEL, ...(model || {}) };
@@ -24,11 +24,11 @@ export function gemPriceFor(def, model = DEFAULT_GEM_PRICE_MODEL) {
   const r = m.rounding || 5;
   return Math.max(r, Math.round((base * mult * markup) / r) * r);
 }
-/** Precio de venta de un cosmético: su `price` (los antiguos pueden ser de oro), o el modelo de gemas. */
+/** Precio de venta de un cosmético: su `price` o el modelo de precios. */
 export function cosmeticPrice(def, model) {
   if (def?.price && !isFree(def.price)) return normalizePrice(def.price);
-  if (sourceOf(def) === 'shop' && Number(def?.gemPrice) > 0) return { gold: 0, gems: Math.round(def.gemPrice) };
-  return { gold: 0, gems: gemPriceFor(def, model) };
+  if (sourceOf(def) === 'shop' && Number(def?.gemPrice) > 0) return { gold: Math.round(def.gemPrice), gems: 0 };
+  return { gold: gemPriceFor(def, model), gems: 0 };
 }
 
 /**
@@ -73,10 +73,10 @@ export function pickWeeklyBundle({ content = {}, cfg = {}, week = 'w', seed = 0,
   // Orden fijo de la semana (no depende de lo conseguido): el lote no cambia porque el jugador gane otro cosmético.
   const okSet = new Set(ok);
   const t = createRng(`shopbundle:${week}:${seed}`).shuffle(themes).find((x) => okSet.has(x));
-  const full = t.items.reduce((s, d) => s + cosmeticPrice(d, cfg.gemPriceModel).gems + Math.ceil(cosmeticPrice(d, cfg.gemPriceModel).gold / 25), 0);
+  const full = t.items.reduce((s, d) => s + cosmeticPrice(d, cfg.gemPriceModel).gold, 0);
   const r = cfg.gemPriceModel?.rounding || 5;
-  const gems = Math.max(r, Math.round((full * (1 - (wb.discountPct ?? 25) / 100)) / r) * r);
-  return { id: idOf(t), items: t.items, price: { gems }, fullPrice: { gems: full }, title: wb.title || 'Lote del Festival', discountPct: wb.discountPct ?? 25 };
+  const gold = Math.max(r, Math.round((full * (1 - (wb.discountPct ?? 25) / 100)) / r) * r);
+  return { id: idOf(t), items: t.items, price: { gold }, fullPrice: { gold: full }, title: wb.title || 'Lote del Festival', discountPct: wb.discountPct ?? 25 };
 }
 
 /** Clave de rotación: el día (rotationHours=24) o día + franja. */
@@ -140,7 +140,7 @@ export function buildOffers({ shop = {}, content = {}, key = 'x', availableCards
     const card = rng.pick(candidates); used.add(card.id);
     const r = card.rarity || 'common';
     push({ id: `card_${card.id}`, section: 'cards', kind: 'cardShards', item: { cardId: card.id, amount: pc.shardsByRarity?.[r] ?? 5 },
-      title: card.name, price: pc.priceByRarity?.[r] || { gold: 300 }, stock: pc.stock ?? 1, rarity: r });
+      title: card.name, price: pc.priceByRarity?.[r] || { gold: 30 }, stock: pc.stock ?? 1, rarity: r });
   }
 
   // Cofres rotativos.
@@ -155,33 +155,30 @@ export function buildOffers({ shop = {}, content = {}, key = 'x', availableCards
   // Cosméticos de tienda: orden estable por rotación; se mantiene el comprado (agotado) en su hueco.
   const cosCfg = pools.cosmetics || {};
   if (cosCfg.rotation?.slots?.length) {
-    // 1.1.0: huecos «Destacado», «Personalización» y «Emote del día» (por GEMAS), sin repetir en 3 días, nunca exclusivos ni ya conseguidos.
+    // 1.1.0: huecos «Destacado», «Personalización» y «Emote del día» (por MONEDAS), sin repetir en 3 días, nunca exclusivos ni ya conseguidos.
     const limits = { ...DEFAULT_COSMETIC_LIMITS, ...(cosCfg.limits || {}) };
     const picks = pickCosmeticRotation({ content, cfg: cosCfg, key, seed: cosmeticSeed, isOwned: isCosmeticOwned, purchased, recent: recentCosmetics });
     picks.forEach(({ def: c, slot, slotTitle, badge, price }) => push({ id: `cos_${c.id}`, section: 'cosmetics', kind: 'cosmetic', item: { cosmeticId: c.id }, title: c.name,
       price, stock: cosCfg.stock ?? 1, rarity: c.rarity, slot, slotTitle, badge, cosmeticType: c.type,
-      confirm: { required: !!limits.confirmDialog, double: normalizePrice(price).gems > (limits.doubleConfirmAbove ?? 150) } }));
-    // Si no queda nada que ofrecer en un hueco (lo tiene todo), una bolsa de oro por gemas: la sección nunca queda vacía.
-    const missing = (cosCfg.rotation.slots || []).reduce((n, sl) => n + (sl.count || 1), 0) - picks.length;
-    for (let i = 0; i < missing; i++) push({ id: `cosfb_${i}`, section: 'cosmetics', kind: 'gold', item: { gold: 500 + 250 * i }, title: '¡Lo tienes todo! Bolsa de oro', price: { gems: 20 + 10 * i }, stock: 1, icon: '💰' });
+      confirm: { required: !!limits.confirmDialog, double: normalizePrice(price).gold > (limits.doubleConfirmAbove ?? 300) } }));
     const bundle = pickWeeklyBundle({ content, cfg: cosCfg, week: weekId, seed: cosmeticSeed, isOwned: isCosmeticOwned, purchased });
     if (bundle) push({ id: bundle.id, section: 'cosmetics', kind: 'reward', item: { cosmetics: bundle.items.map((d) => d.id) }, title: bundle.title, price: bundle.price,
       fullPrice: bundle.fullPrice, discountPct: bundle.discountPct, stock: 1, bundle: true, slot: 'bundle', slotTitle: bundle.title, badge: '🎁',
       rarity: bundle.items.reduce((r, d) => (['common', 'special', 'epic', 'legendary', 'mythic'].indexOf(d.rarity) > ['common', 'special', 'epic', 'legendary', 'mythic'].indexOf(r) ? d.rarity : r), 'common'),
-      confirm: { required: !!limits.confirmDialog, double: bundle.price.gems > (limits.doubleConfirmAbove ?? 150) } });
+      confirm: { required: !!limits.confirmDialog, double: bundle.price.gold > (limits.doubleConfirmAbove ?? 300) } });
   } else {
     const cosPrice = cosCfg.priceByRarity || DEFAULT_COSMETIC_PRICE;
     const shopCos = (content.cosmetics || []).filter((c) => c.unlock?.type === 'shop').sort((a, b) => a.id.localeCompare(b.id));
     const picked = rngFor('cosmetics').shuffle(shopCos).filter((c) => !isCosmeticOwned(c.id) || (purchased[`cos_${c.id}`] || 0) > 0).slice(0, slots.cosmetics);
     picked.forEach((c) => push({ id: `cos_${c.id}`, section: 'cosmetics', kind: 'cosmetic', item: { cosmeticId: c.id }, title: c.name,
-      price: c.price || cosPrice[c.rarity] || { gold: 1000 }, stock: cosCfg.stock ?? 1, rarity: c.rarity }));
+      price: c.price || cosPrice[c.rarity] || { gold: 100 }, stock: cosCfg.stock ?? 1, rarity: c.rarity }));
   }
 
   // 3.0 Rincón Touchdown: el Cofre del Estadio (su shopPrice, máx. 1 al día) y los cosméticos de Touchdown que se venden
   // en la tienda, siempre a la vista (sin depender de la rotación diaria). Lo que ya está en la rotación de hoy no se repite.
   for (const o of touchdownShopOffers({ content, cfg: cosCfg, isCosmeticOwned, purchased })) push(o);
 
-  // Resto de fijas (gemas → oro, etc.).
+  // Resto de fijas (si las hay).
   rest.filter((o) => o.section !== 'chests').forEach((o) => push(o));
 
   // Eventos activos.
@@ -235,7 +232,7 @@ export function touchdownShopOffers({ content = {}, cfg = {}, isCosmeticOwned = 
   for (const c of list) {
     const price = cosmeticPrice(c, cfg.gemPriceModel);
     out.push({ id: `cos_${c.id}`, section: 'touchdown', kind: 'cosmetic', item: { cosmeticId: c.id }, title: c.name, price, stock: cfg.stock ?? 1,
-      rarity: c.rarity, cosmeticType: c.type, confirm: { required: !!limits.confirmDialog, double: normalizePrice(price).gems > (limits.doubleConfirmAbove ?? 150) } });
+      rarity: c.rarity, cosmeticType: c.type, confirm: { required: !!limits.confirmDialog, double: normalizePrice(price).gold > (limits.doubleConfirmAbove ?? 300) } });
   }
   return out;
 }
@@ -244,7 +241,7 @@ function rarityOf(o, content) {
   if (o.kind === 'chest') return content.rewards?.chestsById?.[o.item?.chestId]?.rarity || 'common';
   if (o.kind === 'cosmetic') return content.cosmeticsById?.[o.item?.cosmeticId]?.rarity || 'common';
   if (o.kind === 'cardShards') return o.item?.rarity || content.cardsById?.[o.item?.cardId]?.rarity || 'common';
-  if (o.kind === 'gold') return (o.item?.gold || 0) >= 2000 ? 'epic' : (o.item?.gold || 0) >= 1000 ? 'special' : 'common';
+  if (o.kind === 'gold') return (o.item?.gold || 0) >= 200 ? 'epic' : (o.item?.gold || 0) >= 100 ? 'special' : 'common';
   return 'common';
 }
 
@@ -331,7 +328,7 @@ export function createShop(ctx) {
     const cos = isCosmeticOffer(offer);
     const left = cos ? Math.max(0, (lim.maxPurchasesPerDay ?? 3) - cosmeticPurchasesToday()) : null;
     const base = { offer, price: offer.price, missing: ctx.wallet?.missing?.(offer.price) || { gold: 0, gems: 0 },
-      needsConfirm: cos ? !!lim.confirmDialog : false, doubleConfirm: cos ? normalizePrice(offer.price).gems > (lim.doubleConfirmAbove ?? 150) : false, purchasesLeftToday: left };
+      needsConfirm: cos ? !!lim.confirmDialog : false, doubleConfirm: cos ? normalizePrice(offer.price).gold > (lim.doubleConfirmAbove ?? 300) : false, purchasesLeftToday: left };
     if (offer.owned) return { ...base, ok: false, reason: 'owned' };
     if (offer.soldOut) return { ...base, ok: false, reason: 'soldOut' };
     if (cos && left <= 0) return { ...base, ok: false, reason: 'dailyLimit' };

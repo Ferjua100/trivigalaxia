@@ -82,7 +82,7 @@
 -}
 +// [web] La partida vive en la cuenta de MultiGalaxia: no se saca ni se mete con un código (sería la de otro).
  
-@@ -165,27 +94,9 @@
+@@ -165,28 +94,10 @@
  
 -// Cuentas (design/accounts/SPEC.md §2.6): con cuenta, cargar una partida o empezar de cero cambia también el progreso de la
 -// nube; antes se guarda el de ahora en «Copias guardadas» (si no cabe, no se sigue).
@@ -112,8 +112,13 @@
 +  const ok2 = await ctx.ui.modal.confirm('¿Seguro, seguro?', `⚠️ Esto <b>no se puede deshacer</b>. ¿Borrar la partida y empezar una nueva?`, { okLabel: 'Sí, borrar todo', cancelLabel: 'No' });
    if (!ok2) return;
 -  if (!(await accountBackup(ctx))) return;
-   const fresh = createDefaultSave(ctx.content);
-@@ -199,3 +110,3 @@
+-  const fresh = createDefaultSave(ctx.content);
++  const fresh = { settings: {}, math: { settings: createDefaultSave(ctx.content).math.settings } };   // [web] la partida nueva la hace la orden
+   // Conserva los ajustes del profesor.
+@@ -197,5 +108,5 @@
+   fresh.math.settings = keepTeacherMath(ctx.store.get().math?.settings, fresh.math.settings, !!old.mathDifficultyLocked);
+-  await ctx.store.replace(fresh);
++  ctx.ordenes.deCero(fresh);
    ctx.ui.toast.show('Partida nueva creada', { icon: '🌱', type: 'success' });
 -  setTimeout(() => window.location.reload(), 600);
 +  setTimeout(() => puente.recargar(), 600);

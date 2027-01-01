@@ -31,7 +31,7 @@ const REGLAS = [
   [/./, 1280, 82],
 ];
 /** No los pide nadie: ni el programa, ni los estilos, ni el contenido. */
-const SOBRAN = new Set(['icons/logo_big.webp', 'ui/home/icon_collection.webp', 'ui/home/icon_tower.webp']);
+const SOBRAN = new Set(['icons/gold.webp', 'icons/gems.webp', 'icons/logo_big.webp', 'ui/home/icon_collection.webp', 'ui/home/icon_tower.webp']);
 
 const lista = readdirSync(DE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(DE, join(e.parentPath, e.name))).filter((f) => /\.(webp|ogg)$/.test(f) && !SOBRAN.has(f)).sort();
 rmSync(A, { recursive: true, force: true });
@@ -48,6 +48,12 @@ async function uno(f) {
   ahora += statSync(a).size;
 }
 const cola = [...lista]; await Promise.all(cpus().slice(0, 3).map(async () => { while (cola.length) await uno(cola.shift()); }));
+// Lo dibujado en casa: la moneda de MultiGalaxia, en vez del oro y las gemas (docs/ROYALE.md §6)
+const CASA = join(RAIZ, 'royale/casa/dibujos');
+for (const e of readdirSync(CASA, { recursive: true, withFileTypes: true })) if (e.isFile()) {
+  const de = join(e.parentPath, e.name), f = relative(CASA, de); huellas[f] = createHash('sha256').update(readFileSync(de)).digest('hex');
+  mkdirSync(dirname(join(A, f)), { recursive: true }); copyFileSync(de, join(A, f));
+}
 writeFileSync(join(RAIZ, 'royale/dibujos.json'), `${JSON.stringify(Object.fromEntries(Object.entries(huellas).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
 console.log(`Multiplication Royale: ${lista.length} archivos, de ${mb(antes)} a ${mb(ahora)} (${tal} tal cual)`);

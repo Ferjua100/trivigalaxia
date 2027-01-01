@@ -29,7 +29,7 @@ export function createDefaultSave(content) {
     contentVersion: content?.version || '1.0.0',
     createdAt: now, updatedAt: now,
     profile: { name: np.name || 'Aprendiz', avatar: firstOf('avatar'), frame: firstOf('profileFrame'), background: firstOf('profileBackground'), title: firstOf('title'), level: 1, xp: 0 },
-    wallet: { gold: np.gold ?? 200, gems: np.gems ?? 20 },
+    wallet: { gold: 0, gems: 0 },
     cards,
     decks: { active: 0, list: [deck, [...deck], [...deck]] },
     trophies: 0,

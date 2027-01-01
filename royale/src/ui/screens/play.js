@@ -61,7 +61,7 @@ export function previewReward(mode, content = {}) {
   if (!table) return null;
   const mult = ref.mult || 1;
   const scale = (v) => (Array.isArray(v) ? v.map((x) => Math.round(x * mult)) : (typeof v === 'number' ? Math.round(v * mult) : v));
-  return { gold: scale(table.gold), gems: scale(table.gems), xp: scale(table.xp), trophies: table.trophies, chestChance: table.chestChance };
+  return { gold: scale(table.gold), xp: scale(table.xp), trophies: table.trophies, chestChance: table.chestChance };
 }
 
 /** «+1 💰 por acierto»: el bonus por cada respuesta correcta que se suma al premio de la tarjeta. */
@@ -70,7 +70,7 @@ function perCorrectPill(ctx, mode) {
   const t = id ? ctx.content.rewards?.tables?.[id] : null;
   if (!t?.gold) return null;
   const g = Array.isArray(t.gold) ? t.gold[0] : t.gold;
-  return h('span.reward-pill.rp-gold.rp-extra', { title: 'Además, ganas oro y experiencia por cada respuesta correcta' }, h('span.rp-icon', {}, '➕'), h('span.rp-text', {}, `${g} 💰 por acierto`));
+  return h('span.reward-pill.rp-gold.rp-extra', { title: 'Además, ganas monedas y experiencia por cada respuesta correcta' }, h('span.rp-icon', {}, '➕'), h('span.rp-text', {}, `${g} 💰 por acierto`));
 }
 
 const lockInfo = (ctx) => ({
@@ -207,7 +207,7 @@ export function bossRewardPreview(ctx, boss, defeated) {
   const add = (a, b) => { const x = asR(a); const y = asR(b); const r = [x[0] + y[0], x[1] + y[1]]; return r[0] === r[1] ? r[0] : r; };
   if (defeated) { const t = tables.battle_win || {}; return { gold: t.gold, xp: t.xp, chestChance: t.chestChance }; }
   const t = tables[ctx.content.modesById?.boss?.rewards?.win?.table || 'boss_win'] || {};
-  return { gold: add(t.gold || 0, boss.rewards?.gold || 0), gems: add(t.gems || 0, boss.rewards?.gems || 0), xp: add(t.xp || 0, boss.rewards?.xp || 0), chest: boss.rewards?.chest, trophies: t.trophies };
+  return { gold: add(t.gold || 0, boss.rewards?.gold || 0), xp: add(t.xp || 0, boss.rewards?.xp || 0), chest: boss.rewards?.chest, trophies: t.trophies };
 }
 
 /** Lista de jefes por arena para el modo jefe. */

@@ -3,7 +3,6 @@
 import { h as baseH, clear, imgWithFallback as rawImg } from '../dom.js';
 import { fmt, RARITY_LABEL, RARITY_COLOR, cosmeticImage } from '../../core/util.js';
 import { formatDuration } from '../../core/time.js';
-import { gemIco } from '../gemIcon.js';
 import { tokenPill } from '../eventsView.js';
 
 // ---------------------------------------------------------------- Utilidades compartidas
@@ -56,7 +55,7 @@ export function eventBoost(ctx, reward) {
   try { p = ctx.rewards?.preview?.(reward); } catch { return null; }
   if (!p?.boosted) return null;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const keys = ['gold', 'gems', 'xp'].filter((k) => reward[k] != null && !same(reward[k], p.reward[k]));
+  const keys = ['gold', 'xp'].filter((k) => reward[k] != null && !same(reward[k], p.reward[k]));
   return { reward: p.reward, keys, eventName: p.eventName };
 }
 
@@ -68,9 +67,8 @@ export function rewardPills(ctx, reward = {}, { small = false, event = false } =
   if (ev) reward = ev.reward;
   const wrap = h(`div.pg-pills${small ? '.is-small' : ''}`);
   const pill = (cls, icon, text, title) => wrap.appendChild(h(`span.reward-pill.${cls}`, { title: title || '' }, icon instanceof Node ? icon : h('span.rp-icon', {}, icon), h('span', {}, text)));
-  const val = (k, label) => [`rp-${k === 'gold' ? 'gold' : k === 'gems' ? 'gems' : 'xp'}${ev?.keys.includes(k) ? '.rp-boost' : ''}`, range(reward[k]) + (ev?.keys.includes(k) ? ' 🎉' : ''), ev?.keys.includes(k) ? `${label} (¡con el bonus de ${ev.eventName || 'evento'}!)` : label];
-  if (reward.gold) { const [cls, t, ti] = val('gold', 'Oro'); pill(cls, '💰', t, ti); }
-  if (reward.gems) { const [cls, t, ti] = val('gems', 'Gemas'); pill(cls, gemIco(), t, ti); }
+  const val = (k, label) => [`rp-${k === 'gold' ? 'gold' : 'xp'}${ev?.keys.includes(k) ? '.rp-boost' : ''}`, range(reward[k]) + (ev?.keys.includes(k) ? ' 🎉' : ''), ev?.keys.includes(k) ? `${label} (¡con el bonus de ${ev.eventName || 'evento'}!)` : label];
+  if (reward.gold) { const [cls, t, ti] = val('gold', 'Monedas'); pill(cls, '💰', t, ti); }
   if (reward.xp) { const [cls, t, ti] = val('xp', 'Experiencia'); pill(cls, '⭐', t, ti); }
   if (reward.trophies) pill('rp-trophy', '🏆', range(reward.trophies), 'Trofeos');
   for (const chestId of [reward.chest, ...(reward.chests || [])].filter(Boolean)) {
@@ -116,7 +114,7 @@ export function burst(host, { count = 20, symbols = ['★', '✦', '💰', '✨'
 export function summaryToReward(sum = {}) {
   const converted = sum.convertedChests || [];
   const convGold = converted.reduce((s, c) => s + (c.gold || 0), 0);
-  return { gold: Math.max(0, (sum.gold || 0) - convGold), gems: sum.gems || 0, xp: sum.xp || 0, trophies: sum.trophies || 0, chests: [...(sum.chests || []), ...(sum.pendingChests || [])], cards: (sum.cards || []).map((c) => ({ id: c.id, shards: c.shards, ...(c.newCard ? { newCard: true } : {}) })), cosmetics: sum.cosmetics || [], converted };
+  return { gold: Math.max(0, (sum.gold || 0) - convGold), xp: sum.xp || 0, trophies: sum.trophies || 0, chests: [...(sum.chests || []), ...(sum.pendingChests || [])], cards: (sum.cards || []).map((c) => ({ id: c.id, shards: c.shards, ...(c.newCard ? { newCard: true } : {}) })), cosmetics: sum.cosmetics || [], converted };
 }
 
 /** Nº de cofres que trae una recompensa (sin conceder). */
@@ -141,12 +139,12 @@ export function blockIfChestsFull(ctx, reward) {
 export function convertedPills(ctx, list = []) {
   return list.map((cv) => {
     const d = ctx.content?.rewards?.chestsById?.[cv.chestId];
-    return h('span.reward-pill.rp-converted', { title: 'Tu cofrera estaba llena: el cofre se ha cambiado por oro' },
+    return h('span.reward-pill.rp-converted', { title: 'Tu cofrera estaba llena: el cofre se ha cambiado por monedas' },
       imgWithFallback(d?.image, { emoji: '🎁', color: d?.color || '#a1887f', className: 'pg-pill-img' }),
       h('span', {}, `${d?.name || 'Cofre'} → 💰${cv.gold || 0}`));
   });
 }
-export const CONVERTED_NOTE = '🎁 Tu cofrera estaba llena (8/8): el cofre se ha cambiado por oro. ¡Abre alguno para que quepan los nuevos!';
+export const CONVERTED_NOTE = '🎁 Tu cofrera estaba llena (8/8): el cofre se ha cambiado por monedas. ¡Abre alguno para que quepan los nuevos!';
 
 /** Ventana de celebración con lo que se ha ganado. */
 export function showRewardModal(ctx, { title = '¡Recompensa!', icon = '🎁', text = '', summary = null, reward = null } = {}) {
@@ -336,9 +334,9 @@ const screen = {
       const s = ctx.missions.claim(r.def.id);
       if (!s) continue;
       n++;
-      total = total ? { gold: total.gold + (s.gold || 0), gems: total.gems + (s.gems || 0), xp: total.xp + (s.xp || 0), trophies: (total.trophies || 0) + (s.trophies || 0),
+      total = total ? { gold: total.gold + (s.gold || 0), xp: total.xp + (s.xp || 0), trophies: (total.trophies || 0) + (s.trophies || 0),
         chests: [...total.chests, ...(s.chests || [])], cards: [...total.cards, ...(s.cards || [])], cosmetics: [...total.cosmetics, ...(s.cosmetics || [])],
-        convertedChests: [...(total.convertedChests || []), ...(s.convertedChests || [])] } : { gold: 0, gems: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [], ...s };
+        convertedChests: [...(total.convertedChests || []), ...(s.convertedChests || [])] } : { gold: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [], ...s };
     }
     if (skipped) ctx.ui?.toast?.show?.(`¡Tu cofrera está llena! ${skipped === 1 ? 'Queda 1 misión' : `Quedan ${skipped} misiones`} con cofre por reclamar: abre algún cofre primero.`, { icon: '🎁', type: 'warn', duration: 3600 });
     if (!total) { if (skipped) { sfx(ctx, 'error'); this.render(); } return; }

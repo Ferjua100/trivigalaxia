@@ -1,3 +1,8 @@
+@@ -31,3 +31,3 @@
+     profile: { name: np.name || 'Aprendiz', avatar: firstOf('avatar'), frame: firstOf('profileFrame'), background: firstOf('profileBackground'), title: firstOf('title'), level: 1, xp: 0 },
+-    wallet: { gold: np.gold ?? 200, gems: np.gems ?? 20 },
++    wallet: { gold: 0, gems: 0 },
+     cards,
 @@ -65,3 +65,3 @@
      events: defaultEventsState(),
 -    settings: { sfx: 0.8, music: 0.5, reducedMotion: false, teacherPin: '1234', mathDifficultyLocked: false, chestTimers: 'normal' },

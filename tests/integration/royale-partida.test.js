@@ -3,20 +3,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
-import { PARTIDA } from '../../shared/royale/contrato.js';
+import { ORDENES, PARTIDA } from '../../shared/royale/contrato.js';
 import { loadMigrations, runMigrations } from '../../server/db/migrate.js';
 import { addStudent, newClass } from '../deberes-kit.js';
 import { startTestServer } from '../helpers.js';
 import { W1, W2, completa, manda, partida } from '../royale-kit.js';
 
 const abre = async (t) => { const srv = await startTestServer(); t.after(() => srv.close()); return srv; };
-const trae = async (client) => (await client.get('/api/royale/save')).body, NADA = { rev: 0, save: null, clase: null };
+const trae = async (client) => { const { rev, save, clase } = (await client.get('/api/royale/save')).body; return { rev, save, clase }; }, NADA = { rev: 0, save: null, clase: null };
+/** De lo guardado, lo que manda el ordenador: lo demás lo pone el servidor (royale-monedas.test.js). */
+const suyas = ({ wallet, cards, chests, pendingChests, shop, trophies, towerTroops, cosmetics, profile, ...resto }) => ({ ...resto, nombre: profile.name });
+const marca = (save) => save.stats.marca;
 
 test('cada cuenta, la suya: se guarda, vuelve igual y sin sesión no hay nada', async (t) => {
   const srv = await abre(t), ana = await srv.registerUser(), leo = await srv.registerUser(), mia = partida('Ana', 120, { loQueSea: { 'á': 'ñ' } });
   assert.deepEqual(await trae(ana.client), NADA);
-  assert.deepEqual((await manda(ana.client, mia)).body, { rev: 1 });
-  assert.deepEqual(await trae(ana.client), { rev: 1, save: mia, clase: null });
+  assert.equal((await manda(ana.client, mia)).body.rev, 1);
+  const vuelve = await trae(ana.client); assert.equal(vuelve.rev, 1); assert.deepEqual(suyas(vuelve.save), suyas(mia));
   assert.deepEqual(await trae(leo.client), NADA);
   assert.equal((await srv.client().get('/api/royale/save')).status, 401); assert.equal((await manda(srv.client(), mia)).status, 401);
   // en otra pestaña del mismo ordenador ha entrado Leo: lo que mande el juego de Ana lleva la sesión de él
@@ -28,7 +31,7 @@ test('dos ordenadores: no se pisa una partida más nueva, ni la degrada un juego
   const srv = await abre(t), { client } = await srv.registerUser();
   await manda(client, partida('Ana', 1)); assert.equal((await manda(client, partida('Ana', 50), { rev: 1, writer: W2 })).body.rev, 2);
   const tarde = await manda(client, partida('Ana', 4), { rev: 1, writer: W1, seq: 2 });
-  assert.equal(tarde.status, 409); assert.deepEqual(tarde.body.error.details, { reason: 'newer', rev: 2 }); assert.equal((await trae(client)).save.trophies, 50);
+  assert.equal(tarde.status, 409); assert.deepEqual(tarde.body.error.details, { reason: 'newer', rev: 2 }); assert.equal(marca((await trae(client)).save), 50);
   srv.db.prepare('UPDATE royale_saves SET version = version + 1').run();
   assert.equal((await manda(client, partida('Ana', 51), { rev: 2, writer: W2, seq: 2 })).status, 409);
 });
@@ -36,16 +39,17 @@ test('dos ordenadores: no se pisa una partida más nueva, ni la degrada un juego
 test('tope de tamaño y forma: la más llena entra, y lo que no es una partida, no', async (t) => {
   const srv = await abre(t), { client } = await srv.registerUser(), mala = async (save, o) => (await manda(client, save, o)).status;
   assert.equal(await mala({ hola: 1 }), 400); assert.equal(await mala(null, { crudo: Buffer.from('esto no es') }), 400); assert.equal(await mala({ ...partida(), schemaVersion: PARTIDA.version + 1 }), 400);
-  assert.equal(await mala(null, { crudo: Buffer.alloc(PARTIDA.maxZip + 1, 120) }), 413, 'demasiado grande como viaja');
+  assert.equal(await mala(null, { crudo: Buffer.alloc(ORDENES.maxZip + 1, 120) }), 413, 'demasiado grande como viaja');
   assert.equal(await mala(null, { crudo: gzipSync(Buffer.alloc(40_000_000, 32)) }), 413, 'una bomba: pequeña por fuera y enorme por dentro');
   assert.deepEqual(await trae(client), NADA, 'nada de eso se ha guardado');
   const llena = completa(); assert.ok(gzipSync(JSON.stringify(llena)).length < PARTIDA.maxZip / 2);
-  assert.equal(await mala(llena), 200); assert.deepEqual((await trae(client)).save, JSON.parse(JSON.stringify(llena)));
+  assert.equal(await mala(llena), 200); assert.deepEqual(suyas((await trae(client)).save), suyas(JSON.parse(JSON.stringify(llena))));
 });
 
-test('no da nada de la web: ni monedas, ni gemas, ni experiencia', async (t) => {
+test('guardar, por sí solo, no da nada: ni monedas, ni gemas, ni experiencia, ni cartas', async (t) => {
   const srv = await abre(t), { client } = await srv.registerUser(), foto = async () => { const { user } = (await client.get('/api/me')).body; return [user.coins, user.gems, user.xp]; };
-  const antes = await foto(); await manda(client, partida('Ana', 9, { wallet: { gold: 99_999, gems: 999 } })); assert.deepEqual(await foto(), antes);
+  const antes = await foto(); await manda(client, partida('Ana', 9, { wallet: { gold: 99_999, gems: 999 }, cards: { soldado: { level: 12, shards: 9 } }, trophies: 9000 })); assert.deepEqual(await foto(), antes);
+  const { save } = await trae(client); assert.deepEqual([save.wallet, save.trophies], [{ gold: 0, gems: 0 }, 0]); assert.ok(Object.values(save.cards).every((c) => c.level === 1));
 });
 
 test('la Zona del profesor: solo un profe, y llega a sus alumnos y a nadie más', async (t) => {
@@ -60,19 +64,19 @@ test('la Zona del profesor: solo un profe, y llega a sus alumnos y a nadie más'
 test('va en la descarga de la cuenta, sin lo de dentro, y se borra con ella', async (t) => {
   const srv = await abre(t), { client, user } = await srv.registerUser(); await manda(client, partida('Ana', 77));
   const { tables } = srv.services.accountData.exportUser(user.id);
-  assert.equal(tables.royale_saves[0].save.trophies, 77); assert.equal('writer' in tables.royale_saves[0] || 'seq' in tables.royale_saves[0], false);
-  srv.services.accountData.deleteUser(user.id); assert.equal(srv.db.prepare('SELECT COUNT(*) FROM royale_saves').pluck().get(), 0);
+  assert.equal(marca(tables.royale_saves[0].save), 77); assert.equal(tables.royale_cuentas.length, 1); assert.equal('semilla' in tables.royale_cuentas[0], false); assert.equal('writer' in tables.royale_saves[0] || 'seq' in tables.royale_saves[0], false);
+  srv.services.accountData.deleteUser(user.id); assert.equal(srv.db.prepare('SELECT (SELECT COUNT(*) FROM royale_saves) + (SELECT COUNT(*) FROM royale_cuentas)').pluck().get(), 0);
 });
 
-test('migración 695: solo dos tablas nuevas, repetirla no las vacía, y a la versión anterior no le estorban', async () => {
+test('migraciones 695 y 696: solo tablas nuevas, repetirla no las vacía, y a la versión anterior no le estorban', async () => {
   const silent = { info() {}, warn() {}, error() {} }, db = new Database(':memory:'); db.pragma('foreign_keys = ON');
-  const all = await loadMigrations(), before = all.filter(({ name }) => name !== '695_royale'), tablas = () => db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
+  const all = await loadMigrations(), before = all.filter(({ name }) => !['695_royale', '696_royale_monedas'].includes(name)), tablas = () => db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
   await runMigrations(db, { migrations: before, log: silent }); const old = tablas();
-  assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), ['695_royale']);
+  assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), ['695_royale', '696_royale_monedas']);
   assert.deepEqual(tablas().filter(({ name }) => !name.startsWith('royale_')), old);
   const id = Number(db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade, equipped_avatar, equipped_frame, equipped_theme, equipped_title, created_at, updated_at, last_seen_at)
     VALUES ('Ana', 'ana', 'x', 'x', 3, 'lumi', 'basico', 'galaxia', 'novato', 1, 1, 1)`).run().lastInsertRowid);
   db.prepare("INSERT INTO royale_saves VALUES (?, 1, 'x', 1, 19, '{}', 1)").run(id);
-  db.exec(all.find(({ name }) => name === '695_royale').sql); assert.deepEqual(await runMigrations(db, { migrations: before, log: silent }), []);
+  for (const x of ['695_royale', '696_royale_monedas']) db.exec(all.find(({ name }) => name === x).sql); assert.deepEqual(await runMigrations(db, { migrations: before, log: silent }), []);
   assert.equal(db.prepare('SELECT COUNT(*) FROM royale_saves').pluck().get(), 1);
 });

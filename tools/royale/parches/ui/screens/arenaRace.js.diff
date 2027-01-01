@@ -1,0 +1,5 @@
+@@ -131,3 +131,3 @@
+         h('div.pg-stage-title', {}, complete ? '¡Carrera completada!' : 'Gran premio'),
+-        rewardPills(ctx, { chest: arena.race.reward, gold: completeTable.gold, gems: completeTable.gems, xp: completeTable.xp }, { small: true, event: true }),
++        rewardPills(ctx, { chest: arena.race.reward, gold: completeTable.gold, xp: completeTable.xp }, { small: true, event: true }),
+         complete ? h('button.btn.btn-blue.pg-restart', { onclick: () => {

@@ -7,13 +7,13 @@
 // Máquina de estados:
 //   idle --enter (gratis)--> active --victoria--> active | completed (wins >= objetivo: para siempre en esta edición)
 //                                   --derrota o abandono--> active | out (3 derrotas)      --empate--> active (no cuenta)
-//   out --retry (gemas)--> active (victorias y derrotas a 0; los premios ya cobrados NO se vuelven a cobrar)
+//   out --retry (monedas)--> active (victorias y derrotas a 0; los premios ya cobrados NO se vuelven a cobrar)
 // Clave del desafío (cola del servidor y «superado para siempre»): <idDesafío>__<edición>, p. ej. festival_invierno__2026.
 import { isTokenEvent } from './events.js';
 
 export const CHALLENGE_KEY_RE = /^[a-z0-9_]{3,60}$/;
 export const CHALLENGE_STATUSES = ['idle', 'active', 'out', 'completed'];
-export const CHALLENGE_DEFAULTS = { wins: 6, losses: 3, retryGems: 10, mode: 'classic', lonelyAfterSec: 45 };
+export const CHALLENGE_DEFAULTS = { wins: 6, losses: 3, retryGold: 20, mode: 'classic', lonelyAfterSec: 45 };
 /** Prefijo de save.events.byId para los desafíos que no viven dentro del estado de un evento con fichas. */
 export const STANDALONE_PREFIX = 'ch:';
 
@@ -33,7 +33,7 @@ export const CHALLENGE_MESSAGES = {
   completed: 'Ya has superado este desafío. ¡Vuelve el año que viene!',
   out: 'Estás fuera. Lo ganado hasta aquí es tuyo.',
   idle: 'Entra primero en el desafío.',
-  gems: 'Te faltan gemas. Se ganan en misiones, cofres y el Camino.',
+  gold: 'Te faltan monedas. Se ganan en misiones, cofres y el Camino.',
   deck: 'Tu mazo no está completo.',
   searching: 'Buscando rival del desafío…',
   lonely: 'Todavía no hay nadie más en el desafío. Sigue esperando o avisa a tus compañeros.',
@@ -73,7 +73,7 @@ function milestonesOf(list, target) {
 
 /**
  * Definición completa del desafío de un evento (o de un desafío suelto): config.challenge + lo que sobrescriba `src.challenge`
- * (evento) o el propio objeto (suelto). → { id, eventId, name, emoji, wins, losses, retryGems, mode,
+ * (evento) o el propio objeto (suelto). → { id, eventId, name, emoji, wins, losses, retryGold, mode,
  * lonelyAfterSec, rewards: [{ wins, reward, exclusive }], exclusive: { title, frame, emote }, tokens, standalone } | null
  */
 export function challengeDef(eventsContent, ev) {
@@ -92,7 +92,7 @@ export function challengeDef(eventsContent, ev) {
     emoji: (standalone ? own.emoji : ev.emoji) || '🏆',
     wins,
     losses: int(pick('losses'), 1),
-    retryGems: int(pick('retryGems')),
+    retryGold: int(pick('retryGold')),
     mode: 'classic',   // las reglas del servidor solo aceptan salas clásicas de desafío
     lonelyAfterSec: int(pick('lonelyAfterSec')) || CHALLENGE_DEFAULTS.lonelyAfterSec,
     rewards: milestonesOf(Array.isArray(own.rewards) ? own.rewards : base.rewards, wins),
@@ -163,7 +163,7 @@ export function enterChallenge(state, { done = false } = {}) {
   return { ...st, status: 'active', wins: 0, losses: 0, attempts: st.attempts + 1, pending: null };
 }
 
-/** Reintentar tras quedar fuera (las gemas las cobra el sistema). Lanza .code 'completed' | 'notOut'. */
+/** Reintentar tras quedar fuera (las monedas las cobra el sistema). Lanza .code 'completed' | 'notOut'. */
 export function retryChallenge(state, { done = false } = {}) {
   const st = normalizeChallengeState(state);
   if (done || st.status === 'completed') throw fail('completed');
@@ -215,28 +215,28 @@ export function previousOpponent(state) {
 }
 
 /**
- * Lo que enseña la pestaña «Desafío online». info = { done (superado en esta edición), gems (saldo) }.
- * → { status, wins, losses, target, maxLosses, attempts, retryGems, milestones: [{ wins, reward, paid, exclusive, reached }],
- *     exclusive: { title, frame, emote }, canEnter, canSearch, canRetry, missingGems, reason }
+ * Lo que enseña la pestaña «Desafío online». info = { done (superado en esta edición), gold (saldo) }.
+ * → { status, wins, losses, target, maxLosses, attempts, retryGold, milestones: [{ wins, reward, paid, exclusive, reached }],
+ *     exclusive: { title, frame, emote }, canEnter, canSearch, canRetry, missingGold, reason }
  */
-export function challengeView(state, def, { done = false, gems = 0 } = {}) {
+export function challengeView(state, def, { done = false, gold = 0 } = {}) {
   const st = normalizeChallengeState(state);
   const status = done || st.status === 'completed' ? 'completed' : st.status;
   const paid = new Set(st.paid);
   const wins = status === 'completed' ? Math.max(st.wins, def?.wins || 0) : st.wins;
-  const retryGems = def?.retryGems ?? CHALLENGE_DEFAULTS.retryGems;
-  const missingGems = status === 'out' ? Math.max(0, retryGems - int(gems)) : 0;
+  const retryGold = def?.retryGold ?? CHALLENGE_DEFAULTS.retryGold;
+  const missingGold = status === 'out' ? Math.max(0, retryGold - int(gold)) : 0;
   return {
     status, wins, losses: st.losses, target: def?.wins ?? CHALLENGE_DEFAULTS.wins, maxLosses: def?.losses ?? CHALLENGE_DEFAULTS.losses,
-    attempts: st.attempts, retryGems,
+    attempts: st.attempts, retryGold,
     milestones: (def?.rewards || []).map((m) => ({ wins: m.wins, reward: { ...m.reward }, exclusive: m.exclusive, paid: paid.has(m.wins) || (status === 'completed' && done), reached: wins >= m.wins })),
     exclusive: { ...(def?.exclusive || { title: null, frame: null, emote: null }) },
     completedAt: st.completedAt,
     canEnter: status === 'idle',
     canSearch: status === 'active',
-    canRetry: status === 'out' && missingGems === 0,
-    missingGems,
-    reason: status === 'completed' ? 'completed' : status === 'out' ? (missingGems ? 'gems' : 'out') : status === 'idle' ? 'idle' : null,
+    canRetry: status === 'out' && missingGold === 0,
+    missingGold,
+    reason: status === 'completed' ? 'completed' : status === 'out' ? (missingGold ? 'gold' : 'out') : status === 'idle' ? 'idle' : null,
   };
 }
 
@@ -246,7 +246,7 @@ export function challengeResultData(r) {
   if (!v) return null;
   return {
     wins: v.wins, target: v.target, losses: v.losses, maxLosses: v.maxLosses, hearts: Math.max(0, v.maxLosses - v.losses),
-    completed: !!r.completed, out: !!r.out, counted: r.counted !== false, retryGems: v.retryGems,
+    completed: !!r.completed, out: !!r.out, counted: r.counted !== false, retryGold: v.retryGold,
     paid: (r.paid || []).map((p) => ({ wins: p.wins, exclusive: !!p.exclusive, reward: p.reward, eventTokens: p.eventTokens || 0 })),
     title: r.completed ? '¡Desafío superado!' : r.out ? 'Estás fuera' : `${v.wins} de ${v.target} victorias`,
   };

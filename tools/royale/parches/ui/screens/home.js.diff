@@ -3,6 +3,37 @@
 -import { homeChip } from './accountView.js';
 +import { puente } from '../../../casa/puente.js';
  
+@@ -223,6 +223,6 @@
+ export function sumRewards(list = []) {
+-  const out = { gold: 0, gems: 0, xp: 0, chests: [], cosmetics: [] };
++  const out = { gold: 0, xp: 0, chests: [], cosmetics: [] };
+   for (const r of list) {
+     if (!r) continue;
+-    for (const k of ['gold', 'gems', 'xp']) if (typeof r[k] === 'number') out[k] += r[k];
++    for (const k of ['gold', 'xp']) if (typeof r[k] === 'number') out[k] += r[k];
+     if (r.chest) out.chests.push(r.chest);
+@@ -267,3 +267,3 @@
+   const pills = [
+-    ...rewardPills(ctx, { gold: sum.gold, gems: sum.gems, xp: sum.xp }, { event: true }),
++    ...rewardPills(ctx, { gold: sum.gold, xp: sum.xp }, { event: true }),
+     ...sum.chests.flatMap((c) => rewardPills(ctx, { chest: c })),
+@@ -353,7 +353,7 @@
+     ['🏆', compOpen ? '¡Ya tienes abierto el Competitivo! Sube de liga contra rivales IA.' : `Con ${fmt(unlockAt)} copas se abre el Competitivo: ligas contra rivales IA.`],
+-    giftHere ? ['🎁', `Regalo de bienvenida: 50 💎 y un ${chestName} listo para abrir en Cofres.`]
+-      : giftWaiting ? ['🎁', `Regalo de bienvenida: 50 💎 y un ${chestName}, que llegará en cuanto haya sitio en tus cofres.`]
+-        : ['🎁', 'Regalo de bienvenida: 50 💎 para ti.'],
++    giftHere ? ['🎁', `Regalo de bienvenida: un ${chestName} listo para abrir en Cofres.`]
++      : giftWaiting ? ['🎁', `Regalo de bienvenida: un ${chestName}, que llegará en cuanto haya sitio en tus cofres.`]
++        : ['🎁', '¡Gracias por volver a jugar!'],
+     alsoFestival && festHere ? ['🎪', '¡Y tu Cofre del Festival también te espera en Cofres!'] : null,
+-    ['💾', 'Tus cartas, cofres, oro, gemas y trofeos siguen igual: ¡no has perdido nada!'],
++    ['💾', 'Tus cartas, cofres, monedas y trofeos siguen igual: ¡no has perdido nada!'],
+   ].filter(Boolean);
+@@ -388,3 +388,3 @@
+     inChests ? ['🎁', '¡Tu Cofre del Festival te espera en Cofres, listo para abrir!'] : waiting ? ['🎁', 'Tu Cofre del Festival llegará en cuanto abras un cofre y haya sitio.'] : null,
+-    ['💾', 'Tus cartas, cofres, oro, gemas y trofeos siguen igual: ¡no has perdido nada!'],
++    ['💾', 'Tus cartas, cofres, monedas y trofeos siguen igual: ¡no has perdido nada!'],
+   ].filter(Boolean);
 @@ -539,4 +539,3 @@
    h('span.lb-square-icon', { 'aria-hidden': 'true' }, l.emoji), h('span.lb-square-label', {}, l.label), l.badge ? dot(badges[l.badge] || 0) : null)));
 -  const acct = accountSquare(ctx);

@@ -74,7 +74,7 @@ export function buildTouchdownContent(raw = null) {
     missions, missionsById: index(missions), dailyCount: ms.dailyCount ?? 3, weeklyCount: ms.weeklyCount ?? 2,
     missionsConfig: { dailyCount: ms.dailyCount ?? 3, weeklyCount: ms.weeklyCount ?? 2 },
     achievements, achievementsById: index(achievements),
-    coachBoard: { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, gemsIfNoChest: 15, ...(raw.coachBoard || {}) },
+    coachBoard: { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, goldIfNoChest: 15, ...(raw.coachBoard || {}) },
     rivals: { suffix: ' (IA)', names: [], ...(raw.rivals || {}) },
     ui: { intro: [], ...(raw.ui || {}) },
   };

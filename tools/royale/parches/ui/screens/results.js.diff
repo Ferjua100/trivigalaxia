@@ -1,0 +1,25 @@
+@@ -3,3 +3,2 @@
+ import { h, imgWithFallback } from '../dom.js';
+-import { gemIco } from '../gemIcon.js';
+ import { playVictoryEffect } from '../fx/victoryEffects.js';
+@@ -171,3 +170,3 @@
+   const sub = d.completed ? '¡Has ganado el desafío! Los premios de campeón ya son tuyos.'
+-    : d.out ? `Te has quedado sin vidas. Lo ganado hasta aquí es tuyo. Puedes reintentar por ${d.retryGems} gemas.`
++    : d.out ? `Te has quedado sin vidas. Lo ganado hasta aquí es tuyo. Puedes reintentar por ${d.retryGold} monedas.`
+       : !d.counted ? 'Esta partida no ha contado para el desafío.'
+@@ -379,4 +378,3 @@
+     const plainGold = Math.max(0, (g.gold || 0) - convertedGold);
+-    if (plainGold) items.push({ icon: '💰', cls: 'gold', label: 'Oro', value: plainGold, sound: 'coin' });
+-    if (g.gems) items.push({ icon: gemIco(), cls: 'gems', label: 'Gemas', value: g.gems, sound: 'coin' });
++    if (plainGold) items.push({ icon: '💰', cls: 'gold', label: 'Monedas', value: plainGold, sound: 'coin' });
+     if (g.xp) items.push({ icon: '⭐', cls: 'xp', label: 'Experiencia', value: g.xp, sound: 'reveal' });
+@@ -403,3 +401,3 @@
+         h('div.rs-reward-value', {}, `💰${it.gold}`),
+-        h('div.rs-reward-label', {}, `${it.converted.name || 'Cofre'}: ¡no cabía! Cambiado por oro`));
++        h('div.rs-reward-label', {}, `${it.converted.name || 'Cofre'}: ¡no cabía! Cambiado por monedas`));
+       if (it.chest) return h('div.rs-reward.chest', {}, imgWithFallback(it.chest.image, { emoji: '🎁', color: it.chest.color || '#a1887f', className: 'rs-reward-img' }), h('div.rs-reward-label', {}, it.chest.name || 'Cofre'));
+@@ -472,3 +470,3 @@
+     const notes = [reasonText, params.online?.statsLine ? (duo ? params.online.statsLine : `${leagueKindRs === 1 ? '🏆' : friendly ? '🤝' : '🌐'} ${params.online.statsLine}`) : null, duo ? DUO_NOTE(duo.level) : null, leagueKindRs === 2 ? LEAGUE_TEXT.friendlyNote : null, draftOnline ? 'Elección: cartas a nivel 9 para los dos; no da trofeos.' : null, onlineRoad || leagueBox ? null : g.trophyNote, g.bossRepeat ? 'Ya habías vencido a este jefe: el gran premio es solo la primera vez. ¡Esta vez, premio de victoria!' : null,
+-      (g.convertedChests || []).length ? '🎁 Tus 4 huecos de cofres estaban llenos: el cofre nuevo se ha cambiado por oro. ¡Abre uno y en su hueco cabrá otro!' : null].filter(Boolean);
++      (g.convertedChests || []).length ? '🎁 Tus 4 huecos de cofres estaban llenos: el cofre nuevo se ha cambiado por monedas. ¡Abre uno y en su hueco cabrá otro!' : null].filter(Boolean);
+     const notesEl = notes.length ? h('div.rs-notes', {}, notes.map((t) => h('div.rs-note', {}, t))) : null;

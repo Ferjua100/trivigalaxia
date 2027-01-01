@@ -1,0 +1,5 @@
+@@ -56,3 +56,3 @@
+ /** «+30 % de oro en el cofre de guerra» · «Sin extra de oro (sube de liga para ganarlo)». */
+-export const leagueBonusText = (pct) => (n0(pct) ? `+${n0(pct)} % de oro en el cofre de guerra` : 'Cofre de guerra normal (sube de liga para ganar más oro)');
++export const leagueBonusText = (pct) => (n0(pct) ? `+${n0(pct)} % de monedas en el cofre de guerra` : 'Cofre de guerra normal (sube de liga para ganar más monedas)');
+ 

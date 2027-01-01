@@ -11,7 +11,7 @@ export function h(tag, props = {}, ...children) {
     if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k === 'class' || k === 'className') el.className += ' ' + v;
-    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'html') el.innerHTML = String(v).replaceAll('💰', MONEDA_HTML);
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, v);
@@ -19,10 +19,17 @@ export function h(tag, props = {}, ...children) {
   append(el, children);
   return el;
 }
+// [web] La moneda de MultiGalaxia, del tamaño de la letra, en el sitio de cada bolsa de monedas del original. Si no llega el dibujo, queda la bolsa (royale/casa/arranque.js).
+export const MONEDA_HTML = '<span class="gem-ico"><img src="assets/icons/moneda.webp" alt="monedas" draggable="false" decoding="async"></span>';
+export function conMoneda(texto) {
+  if (!texto.includes('💰')) return [texto];
+  const caja = document.createElement('template');
+  return texto.split('💰').flatMap((t, i) => { if (!i) return t ? [t] : []; caja.innerHTML = MONEDA_HTML; return [caja.content.firstChild, ...(t ? [t] : [])]; });
+}
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
-    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+    if (c instanceof Node) el.appendChild(c); else el.append(...conMoneda(String(c)));
   }
 }
 export const $ = (sel, root = document) => root.querySelector(sel);

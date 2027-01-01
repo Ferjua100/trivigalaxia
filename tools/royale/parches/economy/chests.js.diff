@@ -1,0 +1,76 @@
+@@ -20,7 +20,7 @@
+ 
+-/** Oro que se da si el inventario está lleno: la mitad del oro medio del cofre (mín. 10). */
++/** Oro que se da si el inventario está lleno: la mitad del oro medio del cofre (mín. 1). */
+ export function conversionGoldFor(def) {
+-  if (!def) return 20;
+-  const g = Array.isArray(def.gold) ? (Number(def.gold[0]) + Number(def.gold[1] ?? def.gold[0])) / 2 : Number(def.gold) || 40;
+-  return Math.max(10, Math.round(g / 2));
++  if (!def) return 2;
++  const g = Array.isArray(def.gold) ? (Number(def.gold[0]) + Number(def.gold[1] ?? def.gold[0])) / 2 : Number(def.gold) || 4;
++  return Math.max(1, Math.round(g / 2));
+ }
+@@ -41,3 +41,3 @@
+ 
+-/** Gemas para terminar ya: como en Clash Royale, 1 gema por cada 10 minutos (o parte) que falten. 0 s → 0. */
++/** Monedas para terminar ya: 2 por cada 10 minutos (o parte) que falten. 0 s → 0. */
+ export function gemCostForSeconds(sec) {
+@@ -45,3 +45,3 @@
+   if (!Number.isFinite(s) || s <= 0) return 0;
+-  return Math.max(1, Math.ceil(Math.ceil(s / 60) / 10));
++  return 2 * Math.max(1, Math.ceil(Math.ceil(s / 60) / 10));
+ }
+@@ -118,3 +118,2 @@
+   const timersOff = () => ctx.store.get().settings?.chestTimers === 'off';
+-  let seq = 0;
+ 
+@@ -173,4 +172,4 @@
+       const gold = conversionGold(chestId);
+-      ctx.wallet?.add?.({ gold }, 'chest_overflow');
+-      emit('chest:overflow', { chestId, gold });
++      api.lleno = ctx.wallet.add({ gold }, 'chest_overflow').dado;
++      emit('chest:overflow', { chestId, gold: api.lleno });
+       return false;
+@@ -180,3 +179,3 @@
+     const secs = instant ? 0 : (Number.isFinite(Number(opts.unlockSeconds)) ? Math.max(0, Math.round(Number(opts.unlockSeconds))) : unlockSecondsFor(def(chestId)));
+-    const uid = `ch_${Date.now().toString(36)}_${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
++    const uid = `ch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+     const t = nowMs();
+@@ -199,3 +198,3 @@
+ 
+-  /** Paga gemas para terminarlo ya (cerrado o abriéndose). → { ok, cost, reason?: 'gems'|'missing', missing? } */
++  /** Paga monedas para terminarlo ya (cerrado o abriéndose). → { ok, cost, reason?: 'gold'|'missing', missing? } */
+   function speedUp(uid) {
+@@ -205,7 +204,7 @@
+     const cost = speedUpCost(uid);
+-    if (!ctx.wallet?.spend?.({ gems: cost }, 'chest_speedup')) {
+-      const have = ctx.wallet?.get?.().gems || 0;
+-      return { ok: false, reason: 'gems', cost, missing: Math.max(0, cost - have) };
++    if (!ctx.wallet?.spend?.({ gold: cost }, 'chest_speedup')) {
++      const have = ctx.wallet?.get?.().gold || 0;
++      return { ok: false, reason: 'gold', cost, missing: Math.max(0, cost - have) };
+     }
+-    emit('chest:speedUp', { uid, chestId: c.chestId, gems: cost, free: false });
++    emit('chest:speedUp', { uid, chestId: c.chestId, gold: cost, free: false });
+     markReady(uid, { speedUp: true });
+@@ -218,4 +217,4 @@
+     const c = raw(uid);
+-    if (!c) return { ok: false, reason: 'missing', cost: 0 };
+-    if (c.state !== 'ready') emit('chest:speedUp', { uid, chestId: c.chestId, gems: 0, free: true });
++    if (!c || (!c.keepTimer && !isReady(uid))) return { ok: false, reason: 'missing', cost: 0 };   // [web] gratis, solo el de la lección
++    if (c.state !== 'ready') emit('chest:speedUp', { uid, chestId: c.chestId, gold: 0, free: true });
+     markReady(uid, { free: true });
+@@ -289,3 +288,3 @@
+     startLegacyLocked();
+-    if (!isFull() && (ctx.store.get().pendingChests || []).length) deliverPending();
++    if (!isFull() && (ctx.store.get().pendingChests || []).length) api.deliverPending();
+     const t = nowMs();
+@@ -359,3 +358,3 @@
+ 
+-  return {
++  const api = {
+     list, get, def, add, open, count, isFull, conversionGold, max: MAX_CHESTS, odds: (chestId) => chestOdds(def(chestId)),
+@@ -365,2 +364,3 @@
+   };
++  return api;
+ }

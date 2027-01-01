@@ -1,0 +1,99 @@
+@@ -56,3 +56,3 @@
+ function infoBody(ctx, def) {
+-  const odds = chestOdds(def) || { gold: [0, 0], gems: [0, 0], cards: [0, 0], rarities: [], cosmeticPct: 0 };
++  const odds = chestOdds(def) || { gold: [0, 0], cards: [0, 0], rarities: [], cosmeticPct: 0 };
+   const rng = (a) => (a[0] === a[1] ? fmt(a[0]) : `${fmt(a[0])}–${fmt(a[1])}`);
+@@ -60,4 +60,4 @@
+   let boost = null;
+-  try { const p = ctx.rewards?.preview?.({ gold: odds.gold, gems: odds.gems }); if (p?.boosted) boost = p; } catch { /* nada */ }
+-  if (boost) { odds.gold = boost.reward.gold; odds.gems = boost.reward.gems; }
++  try { const p = ctx.rewards?.preview?.({ gold: odds.gold }); if (p?.boosted) boost = p; } catch { /* nada */ }
++  if (boost) { odds.gold = boost.reward.gold; }
+   const evTag = boost ? h('span.ci-event', { title: `¡Bonus de ${boost.eventName || 'evento'}!` }, ' 🎉') : null;
+@@ -67,4 +67,3 @@
+     h('div.chest-info-rows', {},
+-      h('div.chest-info-row', {}, currencyIcon('gold'), h('span', {}, 'Oro'), h('b', {}, rng(odds.gold), evTag)),
+-      odds.gems[1] > 0 ? h('div.chest-info-row', {}, currencyIcon('gems'), h('span', {}, 'Gemas'), h('b', {}, rng(odds.gems))) : null,
++      h('div.chest-info-row', {}, currencyIcon('gold'), h('span', {}, 'Monedas'), h('b', {}, rng(odds.gold), evTag)),
+       h('div.chest-info-row', {}, h('span.ci-emoji', {}, '🃏'), h('span', {}, 'Cartas'), h('b', {}, rng(odds.cards))),
+@@ -79,3 +78,3 @@
+       h('div.chest-info-cos-rows', {}, odds.cosmetics.rarities.map((r) => h('span.chest-info-cos-r', { style: { '--rc': RARITY_COLOR[r.rarity] || RARITY_COLOR.common } }, h('span.chest-rarity-dot'), `${cosRarityLabel(r.rarity) || r.rarity} ${String(r.pct).replace('.', ',')} %`))),
+-      h('small.chest-info-cos-note', {}, 'Es un premio de más: nunca quita cartas ni oro. Si ya lo tienes, se convierte en oro y fragmentos.')) : null,
++      h('small.chest-info-cos-note', {}, 'Es un premio de más: nunca quita cartas ni monedas. Si ya lo tienes, se convierte en monedas y fragmentos.')) : null,
+     boost ? h('p.chest-info-note', {}, `🎉 ¡Incluye el bonus de ${boost.eventName || 'evento'}!`) : null,
+@@ -83,3 +82,3 @@
+     odds.guaranteed ? h('div.chest-info-guarantee', {}, '⭐ ', `¡Al menos ${odds.guaranteed.count || 1} carta ${(RARITY_LABEL[odds.guaranteed.rarity] || '').toLowerCase()} seguro!`) : null,
+-    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} multiplicaciones para abrirlo. ¡Si las aciertas todas, +10 % de oro!`)) : null,
++    odds.mathLock ? h('div.chest-info-lock', {}, h('span', {}, '🔒'), h('span', {}, `Cerrado con un hechizo: acierta ${odds.mathLock.minCorrect} de ${odds.mathLock.questions} multiplicaciones para abrirlo. ¡Si las aciertas todas, +10 % de monedas!`)) : null,
+   ];
+@@ -93,9 +92,9 @@
+ function notEnoughGems(ctx, cost) {
+-  const have = ctx.wallet?.get?.().gems || 0;
++  const have = ctx.wallet?.get?.().gold || 0;
+   sfx(ctx, 'error');
+-  ctx.ui.modal.open({ title: '¡Te faltan gemas!', className: 'chest-gems-modal',
+-    content: h('div.chest-gems-msg', {}, h('div.chest-gems-big', {}, currencyIcon('gems', 'big')),
+-      h('p', {}, `Para terminarlo ya necesitas ${cost} gemas y tienes ${have}. ¡Te faltan ${cost - have}!`),
+-      h('p.chest-info-note', {}, 'No pasa nada: el cofre se abre solo con el tiempo. Las gemas se ganan en misiones, logros, cofres y el regalo diario.')),
+-    actions: [{ label: 'Vale' }, { label: '🏪 Ir a la tienda', primary: true, onClick: () => ctx.router.go('shop', { focus: 'gems' }) }] });
++  ctx.ui.modal.open({ title: '¡Te faltan monedas!', className: 'chest-gems-modal',
++    content: h('div.chest-gems-msg', {}, h('div.chest-gems-big', {}, currencyIcon('gold', 'big')),
++      h('p', {}, `Para terminarlo ya necesitas ${cost} monedas y tienes ${have}. ¡Te faltan ${cost - have}!`),
++      h('p.chest-info-note', {}, 'No pasa nada: el cofre se abre solo con el tiempo. Las monedas se ganan en misiones, logros, cofres y el regalo diario.')),
++    actions: [{ label: 'Vale' }, { label: '🏪 Ir a la tienda', primary: true, onClick: () => ctx.router.go('shop', { focus: 'gold' }) }] });
+ }
+@@ -105,7 +104,7 @@
+   const cost = ctx.chests.speedUpCost(uid);
+-  if (cost > 0 && !ctx.wallet?.canAfford?.({ gems: cost })) { modalApi?.close(); notEnoughGems(ctx, cost); return; }
++  if (cost > 0 && !ctx.wallet?.canAfford?.({ gold: cost })) { modalApi?.close(); notEnoughGems(ctx, cost); return; }
+   if (cost > 0) {
+     // El mismo icono de gema que el contador de arriba (para que se vea qué se gasta).
+-    const ok = await ctx.ui.modal.confirm('¿Usar gemas?', h('p.chest-gems-ask', {}, '¿Gastar ', h('b', {}, String(cost), ' ', currencyIcon('gems')), ' para abrir el cofre ya?'),
+-      { okLabel: h('span.chest-gems-ok', {}, currencyIcon('gems'), ` Sí, ${cost}`), cancelLabel: 'No, espero' });
++    const ok = await ctx.ui.modal.confirm('¿Usar monedas?', h('p.chest-gems-ask', {}, '¿Gastar ', h('b', {}, String(cost), ' ', currencyIcon('gold')), ' para abrir el cofre ya?'),
++      { okLabel: h('span.chest-gems-ok', {}, currencyIcon('gold'), ` Sí, ${cost}`), cancelLabel: 'No, espero' });
+     if (!ok) return;
+@@ -113,3 +112,3 @@
+   const r = ctx.chests.speedUp(uid);
+-  if (!r.ok) { modalApi?.close(); if (r.reason === 'gems') notEnoughGems(ctx, r.cost); return; }
++  if (!r.ok) { modalApi?.close(); if (r.reason === 'gold') notEnoughGems(ctx, r.cost); return; }
+   sfx(ctx, 'coin');
+@@ -175,5 +174,5 @@
+ /** Botón «… por N 💎» (el número se actualiza solo en el modal). */
+-function gemBtn(ctx, label, cost, gems, onclick) {
+-  return h(`button.btn.btn-gems.btn-big.js-chest-gems${gems < cost ? '.is-short' : ''}`, { onclick, 'aria-label': `${label} por ${cost} gemas` },
+-    h('span.cb-label', {}, label), h('span.cb-sub', {}, 'por ', h('b.js-chest-cost', {}, String(cost)), currencyIcon('gems')));
++function gemBtn(ctx, label, cost, gold, onclick) {
++  return h(`button.btn.btn-gems.btn-big.js-chest-gems${gold < cost ? '.is-short' : ''}`, { onclick, 'aria-label': `${label} por ${cost} monedas` },
++    h('span.cb-label', {}, label), h('span.cb-sub', {}, 'por ', h('b.js-chest-cost', {}, String(cost)), currencyIcon('gold')));
+ }
+@@ -197,3 +196,3 @@
+     clear(stateBox);
+-    const gems = ctx.wallet?.get?.().gems || 0;
++    const gold = ctx.wallet?.get?.().gold || 0;
+     if (e.status === 'ready') {
+@@ -211,3 +210,3 @@
+         h('div.chest-modal-btns', {},
+-          gemBtn(ctx, 'Terminar ya', cost, gems, () => payAndOpen(ctx, uid, api, returnTo)),
++          gemBtn(ctx, 'Terminar ya', cost, gold, () => payAndOpen(ctx, uid, api, returnTo)),
+           ctx.chests.canExpress(uid) ? h('button.btn.btn-purple.btn-big.js-chest-quiz', { onclick: () => { sfx(ctx, 'click'); expressChallenge(ctx, uid, api); } },
+@@ -309,6 +308,6 @@
+     full ? h('div.chests-warn', {}, ctx.chests.pending?.()?.length
+-      ? `⚠️ ¡Tus ${MAX_CHESTS} huecos están llenos! Los regalos esperan arriba, pero los cofres de batalla que ganes ahora se convertirán en oro. ¡Abre alguno!`
++      ? `⚠️ ¡Tus ${MAX_CHESTS} huecos están llenos! Los regalos esperan arriba, pero los cofres de batalla que ganes ahora se convertirán en monedas. ¡Abre alguno!`
+       : list.length > MAX_CHESTS
+-        ? `⚠️ Tienes ${list.length} cofres guardados y ahora caben ${MAX_CHESTS}: no se pierde ninguno, pero hasta que te queden menos de ${MAX_CHESTS} los cofres nuevos se convertirán en oro. ¡Abre alguno!`
+-        : `⚠️ ¡Tus ${MAX_CHESTS} huecos están llenos! Los cofres nuevos que ganes se convertirán en oro. ¡Abre uno y en su hueco cabrá otro!`) : null,
++        ? `⚠️ Tienes ${list.length} cofres guardados y ahora caben ${MAX_CHESTS}: no se pierde ninguno, pero hasta que te queden menos de ${MAX_CHESTS} los cofres nuevos se convertirán en monedas. ¡Abre alguno!`
++        : `⚠️ ¡Tus ${MAX_CHESTS} huecos están llenos! Los cofres nuevos que ganes se convertirán en monedas. ¡Abre uno y en su hueco cabrá otro!`) : null,
+     timersOff ? h('div.chests-banner.is-class', {}, list.some((c) => c.keepTimer && c.status !== 'ready')
+@@ -319,3 +318,3 @@
+       h('h2', {}, '¡No tienes cofres!'),
+-      h('p', {}, 'Gana batallas, supera retos y completa misiones para conseguir cofres llenos de cartas y oro.'),
++      h('p', {}, 'Gana batallas, supera retos y completa misiones para conseguir cofres llenos de cartas y monedas.'),
+       h('div.chests-empty-btns', {},
+@@ -330,3 +329,3 @@
+         h('li', {}, `🎁 Caben ${MAX_CHESTS} cofres. Al abrir uno, su hueco queda libre para el siguiente que ganes.`),
+-        timersOff ? null : h('li', {}, currencyIcon('gems'), ' Si no quieres esperar, termina ya con gemas'),
++        timersOff ? null : h('li', {}, currencyIcon('gold'), ' Si no quieres esperar, termina ya con monedas'),
+         timersOff ? null : h('li', {}, '🧠 Reto exprés: cada multiplicación acertada quita un 10 % del tiempo'),

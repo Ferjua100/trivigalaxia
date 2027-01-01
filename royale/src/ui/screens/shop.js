@@ -24,8 +24,7 @@ export function cosmeticPhrase(def) {
 // ---------------------------------------------------------------- Ayudas compartidas (también las usan chests/chestOpen)
 
 export const CURRENCY = {
-  gold: { icon: 'assets/icons/gold.webp', emoji: '💰', label: 'oro', color: '#ffcc33' },
-  gems: { icon: 'assets/icons/gems.webp', emoji: '💎', label: 'gemas', color: '#3ee07a' },
+  gold: { icon: 'assets/icons/moneda.webp', emoji: '💰', label: 'monedas', color: '#ffcc33' },
 };
 
 /** Icono de moneda con respaldo emoji. */
@@ -38,7 +37,6 @@ export function currencyIcon(kind, className = '') {
 export function priceEl(price = {}) {
   const parts = [];
   if (price.gold) parts.push(h('span.eco-price-part', {}, currencyIcon('gold'), h('b', {}, fmt(price.gold))));
-  if (price.gems) parts.push(h('span.eco-price-part', {}, currencyIcon('gems'), h('b', {}, fmt(price.gems))));
   if (!parts.length) return h('span.eco-price-free', {}, '¡GRATIS!');
   return h('span.eco-price', {}, parts);
 }
@@ -47,7 +45,7 @@ export function priceEl(price = {}) {
 export function flyFrom(fromEl, { target = 'gold', content = null, count = 1 } = {}) {
   if (!fromEl || typeof document === 'undefined') return;
   const r = fromEl.getBoundingClientRect();
-  const sel = { gold: '.tb-gold', gems: '.tb-gems', chest: '[data-tab="chests"]', cards: '[data-tab="cards"]', xp: '.tb-player' }[target];
+  const sel = { gold: '.tb-gold', chest: '[data-tab="chests"]', cards: '[data-tab="cards"]', xp: '.tb-player' }[target];
   const t = (sel && document.querySelector(sel)) || null;
   const tr = t ? t.getBoundingClientRect() : { left: window.innerWidth - 80, top: 10, width: 40, height: 40 };
   for (let i = 0; i < count; i++) {
@@ -103,9 +101,7 @@ export function offerVisual(ctx, o) {
     }
     case 'gold':
       return { art: h('div.shop-art-coins', {}, currencyIcon('gold', 'big'), (it.gold || 0) >= 1000 ? currencyIcon('gold', 'big b2') : null, (it.gold || 0) >= 2000 ? currencyIcon('gold', 'big b3') : null),
-        amount: `+${fmt(it.gold || 0)}`, title: o.title || 'Oro', sub: 'Oro', desc: `Cambia gemas por ${fmt(it.gold || 0)} monedas de oro.`, flyTo: 'gold' };
-    case 'gems':
-      return { art: h('div.shop-art-coins', {}, currencyIcon('gems', 'big')), amount: `+${fmt(it.gems || 0)}`, title: o.title || 'Gemas', sub: 'Gemas', desc: '', flyTo: 'gems' };
+        amount: `+${fmt(it.gold || 0)}`, title: o.title || 'Monedas', sub: 'Monedas', desc: `${fmt(it.gold || 0)} monedas.`, flyTo: 'gold' };
     case 'reward': default: {
       if (o.bundle && it.cosmetics?.length) {
         const defs = it.cosmetics.map((id) => c.cosmeticsById?.[id]).filter(Boolean);
@@ -114,10 +110,9 @@ export function offerVisual(ctx, o) {
           desc: `Contiene: ${defs.map((d) => d.name).join(', ')}.`, flyTo: null, defs };
       }
       const bits = [];
-      if (it.gold) bits.push(`${fmt(it.gold)} de oro`);
-      if (it.gems) bits.push(`${it.gems} ${it.gems === 1 ? 'gema' : 'gemas'}`);
+      if (it.gold) bits.push(`${fmt(it.gold)} monedas`);
       if (it.chest) bits.push(c.rewards?.chestsById?.[it.chest]?.name || 'un cofre');
-      return { art: h('div.shop-art-gift', {}, h('span', {}, o.icon || '🎁')), amount: null, title: o.title || 'Regalo', sub: o.free ? '¡Gratis cada día!' : 'Lote', desc: bits.length ? `Contiene: ${bits.join(', ')}.` : 'Un regalo sorpresa.', flyTo: it.gems && !it.gold ? 'gems' : 'gold' };
+      return { art: h('div.shop-art-gift', {}, h('span', {}, o.icon || '🎁')), amount: null, title: o.title || 'Regalo', sub: o.free ? '¡Gratis cada día!' : 'Lote', desc: bits.length ? `Contiene: ${bits.join(', ')}.` : 'Un regalo sorpresa.', flyTo: 'gold' };
     }
   }
 }
@@ -130,10 +125,9 @@ const SECTION_META = {
   chests: { title: 'Cofres', icon: '🎁' },
   cards: { title: 'Cartas', icon: '🃏' },
   cosmetics: { title: 'Cosméticos', icon: '🎨' },
-  gems: { title: 'Gemas → Oro', icon: '💎' },
   touchdown: { title: 'Rincón Touchdown', icon: '🏈' },
 };
-const SECTION_ORDER = ['daily', 'event', 'chests', 'cards', 'cosmetics', 'touchdown', 'gems'];
+const SECTION_ORDER = ['daily', 'event', 'chests', 'cards', 'cosmetics', 'touchdown'];
 
 let rootEl = null;
 let timer = null;
@@ -155,7 +149,7 @@ function tile(ctx, o) {
   h('div.shop-tile-glow'),
   o.free && !o.soldOut ? h('div.shop-tile-rays') : null,
   o.section === 'cosmetics' && o.slotTitle ? h(`div.shop-slot-badge.s-${o.slot || 'x'}`, {}, `${o.badge || (o.slot === 'emote' ? '💬' : '✨')} ${o.slotTitle}`) : null,
-  o.bundle && o.fullPrice?.gems ? h('div.shop-tile-was', {}, gemText(`Antes ${fmt(o.fullPrice.gems)} 💎`)) : null,
+  o.bundle && o.fullPrice?.gold ? h('div.shop-tile-was', {}, gemText(`Antes ${fmt(o.fullPrice.gold)} 💰`)) : null,
   h('div.shop-tile-art', {}, v.art, v.amount ? h('div.shop-tile-amount', {}, v.amount) : null),
   h('div.shop-tile-title', {}, v.title),
   h('div.shop-tile-sub', {}, o.free && o.soldOut && !o.owned ? '¡Ya lo has recogido hoy!' : v.sub),
@@ -171,9 +165,9 @@ function cosmeticCapReached(ctx) {
   return (ctx.shop.cosmeticPurchasesToday?.() || 0) >= (lim.maxPurchasesPerDay ?? 3);
 }
 
-const SHOP_REASON = { funds: '¡Te faltan gemas! Gánalas en misiones, logros, cofres y el regalo diario.', soldOut: '¡Agotado!', owned: '¡Ya lo tienes!',
+const SHOP_REASON = { funds: '¡Te faltan monedas! Gánalas en misiones, logros, cofres y el regalo diario.', soldOut: '¡Agotado!', owned: '¡Ya lo tienes!',
   chestsFull: '¡Tu cofrera está llena! Abre algún cofre primero.', unknown: 'Esta oferta ya no está disponible.',
-  dailyLimit: '¡Ya has comprado 3 cosméticos hoy! Vuelve mañana: así las gemas te duran más.' };
+  dailyLimit: '¡Ya has comprado 3 cosméticos hoy! Vuelve mañana: así las monedas te duran más.' };
 
 /** Compra de cosméticos por gemas: comprobación, confirmación (doble si es caro) y revelación con «Equipar». */
 async function onCosmeticTile(ctx, o, tileEl) {
@@ -181,8 +175,8 @@ async function onCosmeticTile(ctx, o, tileEl) {
   const pre = ctx.shop.check ? ctx.shop.check(o.id) : { ok: true };
   if (!pre.ok && pre.reason !== 'funds') { sfx(ctx, 'error'); ctx.ui.toast.show(SHOP_REASON[pre.reason] || 'No se pudo comprar.', { icon: '⚠️', type: 'warn' }); render(ctx); return; }
   const v = offerVisual(ctx, o);
-  const gems = o.price?.gems || 0;
-  const have = ctx.store.get().wallet?.gems || 0;
+  const precio = o.price?.gold || 0;
+  const have = ctx.store.get().wallet?.gold || 0;
   const afford = ctx.wallet.canAfford(o.price);
   const left = pre.purchasesLeftToday;
   const preview = v.def ? cosmeticPreview(ctx, v.def, { label: false }) : null;
@@ -193,22 +187,22 @@ async function onCosmeticTile(ctx, o, tileEl) {
       ? h('button.btn.btn-small.btn-blue.shop-replay', { type: 'button', onclick: () => { sfx(ctx, 'click'); preview.play(); } }, '▶ Ver') : null,
     h('div.shop-confirm-rarity', {}, `${v.def ? TYPE_LABEL[v.def.type] + ' · ' : ''}${v.def ? cosRarityLabel(o.rarity, v.def.type) : RARITY_LABEL[o.rarity] || ''}`),
     // Precio y gemas restantes arriba: en pantallas bajas se ven sin tener que desplazar la ventana.
-    h('div.shop-confirm-price', {}, h('span', {}, 'Precio:'), priceEl(o.price), o.bundle && o.fullPrice?.gems ? h('s.dim', {}, `${fmt(o.fullPrice.gems)}`) : null),
-    afford ? h('p.dim.shop-confirm-left', {}, gemText(`Tienes ${fmt(have)} 💎 → te quedarán ${fmt(have - gems)} 💎.${left != null ? ` Puedes comprar ${left} cosmético${left === 1 ? '' : 's'} más hoy.` : ''}`))
-      : h('p.shop-confirm-missing', {}, gemText(`¡Te faltan ${fmt(gems - have)} 💎! Las gemas se ganan jugando: misiones, logros, cofres y el regalo diario.`)),
+    h('div.shop-confirm-price', {}, h('span', {}, 'Precio:'), priceEl(o.price), o.bundle && o.fullPrice?.gold ? h('s.dim', {}, `${fmt(o.fullPrice.gold)}`) : null),
+    afford ? h('p.dim.shop-confirm-left', {}, gemText(`Tienes ${fmt(have)} 💰 → te quedarán ${fmt(have - precio)} 💰.${left != null ? ` Puedes comprar ${left} cosmético${left === 1 ? '' : 's'} más hoy.` : ''}`))
+      : h('p.shop-confirm-missing', {}, gemText(`¡Te faltan ${fmt(precio - have)} 💰! Las monedas se ganan jugando: misiones, logros, cofres y el regalo diario.`)),
     h('p.shop-confirm-desc', {}, v.desc),
     o.bundle && v.defs ? h('div.shop-bundle-list', {}, v.defs.map((d) => h('div.shop-bundle-row', {}, cosmeticVisual(d, { size: 's', ctx }), h('span', {}, d.name), ctx.cosmetics.isOwned(d.id) ? h('small', {}, '✔ ya lo tienes') : null))) : null,
-    h('p.shop-cos-note', {}, gemText('💎 Las gemas son del juego: ¡nunca se paga con dinero de verdad!')));
+    h('p.shop-cos-note', {}, gemText('💰 Las monedas se ganan jugando: ¡nunca se paga con dinero de verdad!')));
   if (!afford) {
     sfx(ctx, 'error');
     ctx.ui.modal.open({ title: v.title, content: body, className: 'shop-modal', actions: [{ label: 'Cerrar' }, { label: '📜 Ver misiones', primary: true, onClick: () => ctx.router.go('missions') }] });
     return;
   }
   const ok1 = await new Promise((resolve) => ctx.ui.modal.open({ title: v.title, content: body, className: 'shop-modal', onClose: (val) => resolve(val === true),
-    actions: [{ label: 'Cancelar', value: false }, { label: gemText(`¡Comprar por ${fmt(gems)} 💎!`), primary: true, className: 'btn-green', value: true }] }));
+    actions: [{ label: 'Cancelar', value: false }, { label: gemText(`¡Comprar por ${fmt(precio)} 💰!`), primary: true, className: 'btn-green', value: true }] }));
   if (!ok1) return;
   if (o.confirm?.double || pre.doubleConfirm) {
-    const ok2 = await ctx.ui.modal.confirm('¿Seguro que lo quieres?', `Cuesta <b>${fmt(gems)} gemas</b>, ¡es mucho! Te quedarán ${fmt(have - gems)} ${GEM_HTML}.`, { okLabel: 'Sí, ¡lo quiero!', cancelLabel: 'Mejor no' });
+    const ok2 = await ctx.ui.modal.confirm('¿Seguro que lo quieres?', `Cuesta <b>${fmt(precio)} monedas</b>, ¡es mucho! Te quedarán ${fmt(have - precio)} ${GEM_HTML}.`, { okLabel: 'Sí, ¡lo quiero!', cancelLabel: 'Mejor no' });
     if (!ok2) return;
   }
   const r = ctx.shop.buy(o.id);
@@ -229,30 +223,22 @@ function onTile(ctx, o, tileEl) {
   if (o.free) { doBuy(ctx, o, tileEl); return; }
   const v = offerVisual(ctx, o);
   const afford = ctx.wallet.canAfford(o.price);
-  const missing = ctx.wallet.missing ? ctx.wallet.missing(o.price) : { gold: 0, gems: 0 };
+  const missing = ctx.wallet.missing ? ctx.wallet.missing(o.price) : { gold: 0 };
   const body = h('div.shop-confirm', { style: { '--rc': RARITY_COLOR[o.rarity] || RARITY_COLOR.common } },
     h('div.shop-confirm-art', {}, h('div.shop-confirm-rays'), offerVisual(ctx, o).art, v.amount ? h('div.shop-tile-amount', {}, v.amount) : null),
     h('div.shop-confirm-rarity', {}, RARITY_LABEL[o.rarity] || ''),
     h('p.shop-confirm-desc', {}, v.desc),
     h('div.shop-confirm-price', {}, h('span', {}, 'Precio:'), priceEl(o.price)),
-    afford ? null : h('p.shop-confirm-missing', {}, '¡Te falta ', missing.gold ? h('span', {}, currencyIcon('gold'), fmt(missing.gold)) : null,
-      missing.gold && missing.gems ? ' y ' : '', missing.gems ? h('span', {}, currencyIcon('gems'), fmt(missing.gems)) : null, '!'));
+    afford ? null : h('p.shop-confirm-missing', {}, '¡Te faltan ', h('span', {}, currencyIcon('gold'), fmt(missing.gold)), '!'));
   const actions = afford
     ? [{ label: 'Cancelar' }, { label: '¡Comprar!', primary: true, className: 'btn-green', onClick: () => { doBuy(ctx, o, tileEl); } }]
-    : [{ label: 'Cerrar' }, missing.gold && !missing.gems && canExchange(ctx)
-      ? { label: gemText('💎 → 💰 Cambiar gemas'), primary: true, onClick: () => { scrollToSection('gems'); } }
-      : { label: '⚔️ ¡A ganar más!', primary: true, onClick: () => { ctx.router.go('play'); } }];
+    : [{ label: 'Cerrar' }, { label: '⚔️ ¡A ganar más!', primary: true, onClick: () => { ctx.router.go('play'); } }];
   if (!afford) sfx(ctx, 'error');
   ctx.ui.modal.open({ title: v.title, content: body, actions, className: 'shop-modal' });
 }
 
-/** ¿Hay algún cambio de gemas por oro disponible que el jugador pueda pagar? */
-function canExchange(ctx) {
-  return ctx.shop.getOffers().some((x) => x.section === 'gems' && x.kind === 'gold' && !x.soldOut && ctx.wallet.canAfford(x.price));
-}
-
-// Alias de foco: el «+» del oro de la barra superior lleva al cambio de gemas; el de gemas, al regalo diario.
-const FOCUS_ALIAS = { gold: 'gems', gems: 'daily', gift: 'daily' };
+// Alias de foco: el «+» de las monedas de la barra superior lleva al regalo diario.
+const FOCUS_ALIAS = { gold: 'daily', gift: 'daily' };
 
 function scrollToSection(id) {
   const el = rootEl?.querySelector(`[data-section="${FOCUS_ALIAS[id] || id}"]`) || rootEl?.querySelector(`[data-section="${id}"]`);
@@ -277,7 +263,6 @@ function doBuy(ctx, o, tileEl) {
   const s = r.summary || {};
   sfx(ctx, o.kind === 'chest' ? 'whoosh' : 'coin');
   if (o.kind === 'gold' || (o.kind === 'reward' && s.gold)) flyFrom(artEl, { target: 'gold', content: () => currencyIcon('gold', 'fly'), count: 6 });
-  if (s.gems && !s.gold) flyFrom(artEl, { target: 'gems', content: () => currencyIcon('gems', 'fly'), count: 4 });
   if (o.kind === 'chest' || o.kind === 'cardShards') flyFrom(artEl, { target: v.flyTo === 'chest' ? 'chest' : 'cards' });
   if (artEl) sparkle(artEl.closest('.shop-tile') || artEl, { colors: [RARITY_COLOR[o.rarity] || '#ffcc33', '#fff', '#ffcc33'] });
   const newCard = (s.cards || []).find((c) => c.newCard);
@@ -311,24 +296,23 @@ function sectionEl(ctx, id, offersIn) {
       if (end > 0) extra = h('div.shop-countdown.is-event', {}, h('span', {}, '⏳'), h('span', {}, timeLeftText(ev.end)));
     }
   }
-  if (id === 'gems') extra = h('div.shop-sec-note', {}, 'Cambia gemas por oro');
   let note = null;
   if (id === 'touchdown') {
     // Siempre a la vista (no rota): lo que ya tienes desaparece; el cofre se repone cada día.
     note = h('div.shop-cos-head.shop-td-head', {},
-      h('span', {}, gemText('🏈 Cosméticos y cofres de Touchdown Royale · Siempre a la venta · Solo con gemas del juego')),
+      h('span', {}, gemText('🏈 Cosméticos y cofres de Touchdown Royale · Siempre a la venta · Con tus monedas')),
       h('button.btn.btn-small.btn-ghost', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('touchdown'); } }, '🏈 Ir a Touchdown'));
     offers = offers.filter((o) => o.kind !== 'cosmetic' || !o.owned || o.purchased > 0);
   }
   if (id === 'cosmetics' && offers.some((o) => o.slot)) {
-    title = 'Cosméticos por gemas'; icon = '🎨';
+    title = 'Cosméticos'; icon = '🎨';
     const lim = ctx.shop.limits?.() || {};
     const bought = ctx.shop.cosmeticPurchasesToday?.() || 0;
     extra = h('div.shop-countdown', { title: 'Nuevos cosméticos en' }, h('span', {}, '⏳'), h('span.js-rotation', {}, formatDuration(ctx.shop.nextRotationMs())));
     note = h('div.shop-cos-head', {},
       h(`span.shop-cos-limit${bought >= (lim.maxPurchasesPerDay ?? 3) ? '.is-full' : ''}`, {}, bought >= (lim.maxPurchasesPerDay ?? 3)
         ? `🛍️ Compras de hoy: ${bought}/${lim.maxPurchasesPerDay ?? 3} · ¡Vuelve mañana!` : `🛍️ Compras de hoy: ${bought}/${lim.maxPurchasesPerDay ?? 3}`),
-      h('span', {}, gemText('💎 Solo con gemas del juego · Cambian cada día · Lo que compras hoy se queda marcado')),
+      h('span', {}, gemText('💰 Con tus monedas · Cambian cada día · Lo que compras hoy se queda marcado')),
       h('button.btn.btn-small.btn-ghost', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('customize'); } }, '🎨 Mi colección'));
     // Lo comprado hoy se queda en su hueco marcado «¡Comprado!»; lo conseguido por otra vía no se ofrece (no sale en la rotación).
     offers = offers.filter((o) => !o.owned || o.purchased > 0);
@@ -339,7 +323,7 @@ function sectionEl(ctx, id, offersIn) {
   }
   const ev = id === 'event' ? (ctx.content.activeEvents || []).find((e) => e.id === offers[0]?.eventId) : null;
   return h(`section.shop-section.sec-${id}`, { dataset: { section: id }, style: ev?.theme ? { '--ev1': ev.theme.primary || '#0288d1', '--ev2': ev.theme.secondary || ev.theme.primary || '#e1f5fe' } : {} },
-    h('div.shop-sec-head', {}, h('span.shop-sec-icon', {}, icon === '💎' ? gemIco() : icon), h('h2.shop-sec-title', {}, title), extra),
+    h('div.shop-sec-head', {}, h('span.shop-sec-icon', {}, icon), h('h2.shop-sec-title', {}, title), extra),
     ev?.description ? h('p.shop-sec-desc', {}, ev.description) : null,
     note,
     offers.length ? h('div.shop-grid', {}, offers.map((o) => tile(ctx, o))) : null);
@@ -359,7 +343,7 @@ function render(ctx) {
       h('h1.eco-title', {}, h('span.eco-title-icon', {}, '🏪'), 'Tienda'),
       h('button.btn.btn-small.btn-blue.shop-head-btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('chests'); } }, '🎁 Mis cofres')),
     h('div.shop-banner', {}, h('span.shop-banner-merchant', {}, '🧙‍♂️'),
-      h('div.shop-banner-text', {}, h('b', {}, '¡Bienvenido a la tienda del reino!'), h('span', {}, 'Aquí todo se paga con oro y gemas que ganas jugando. ¡Nada de dinero de verdad!'))),
+      h('div.shop-banner-text', {}, h('b', {}, '¡Bienvenido a la tienda del reino!'), h('span', {}, 'Aquí todo se paga con las monedas que ganas jugando. ¡Nada de dinero de verdad!'))),
     order.filter((id) => bySec[id]?.length).map((id) => sectionEl(ctx, id, bySec[id]))));
   root.scrollTop = scroll;
 }
@@ -374,7 +358,7 @@ export default {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!rootEl) return;
         const found = scrollToSection(params.focus);
-        if (params.focus === 'gems') ctx.ui.toast.show('Las gemas se ganan en misiones, logros, cofres y el regalo diario. ¡Sigue jugando!', { icon: gemIco(), type: 'info' });
+        if (params.focus === 'gold') ctx.ui.toast.show('Las monedas se ganan en misiones, logros, cofres y el regalo diario. ¡Sigue jugando!', { icon: gemIco(), type: 'info' });
         else if (!found && params.focus === 'event') ctx.ui.toast.show('Ahora mismo no hay ningún evento en la tienda.', { icon: '🎉', type: 'info' });
       }));
     }

@@ -1,0 +1,5 @@
+@@ -526,3 +526,3 @@
+   const foundSec = showFound ? h('section.ch-found', {}, head,
+-    foundCells.length ? h('div.ch-cards', {}, foundCells) : h('div.ch-empty', {}, h('span', { 'aria-hidden': 'true' }, view.status === 'upgradable' ? '🧩' : '🃏'), h('p', {}, view.status === 'upgradable' && !found.length ? '¡Ninguna carta lista para mejorar! Consigue fragmentos en cofres y oro en batallas.' : emptyText))) : h('section.ch-found', {}, head);
++    foundCells.length ? h('div.ch-cards', {}, foundCells) : h('div.ch-empty', {}, h('span', { 'aria-hidden': 'true' }, view.status === 'upgradable' ? '🧩' : '🃏'), h('p', {}, view.status === 'upgradable' && !found.length ? '¡Ninguna carta lista para mejorar! Consigue fragmentos en cofres y monedas en batallas.' : emptyText))) : h('section.ch-found', {}, head);
+   const lockedSec = showLocked && (lockedAll.length || !activeFilters()) ? lockedSection(ctx, lockedAll) : null;

@@ -1,10 +1,9 @@
 // Retos matemáticos cronometrados: Contrarreloj 60 s, Racha perfecta y Tabla maestra.
 // params: { modeId?, variant?, table?, onFinish?(result), dailyId? }
 import { h, clear } from '../dom.js';
-import { mathHeader, starsEl, rewardChips, grantSafe, burst } from '../components/mathPrompt.js';
-import { availableChallenges, resolveChallenge, starsFor, tableQueue, challengeReward } from '../../math/challenges.js';
+import { mathHeader, starsEl, rewardChips, burst } from '../components/mathPrompt.js';
+import { availableChallenges, resolveChallenge, starsFor, tableQueue } from '../../math/challenges.js';
 import { createRng } from '../../core/rng.js';
-import { dayKey } from '../../core/time.js';
 
 const DAILY_REWARD_CAP = 10;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,7 +167,6 @@ export default {
     const stars = abandoned ? 0 : starsFor(score, ch.stars);
     const prev = this.recordFor(ch.id, table);
     const isRecord = !abandoned && score > prev.best;
-    const today = dayKey();
     let granted = null; let capped = false; let dailySum = null; let dailyMissed = false;
     const dailyDef = params.dailyId ? ctx.daily?.def?.(params.dailyId) : null;
     ctx.store.update((s) => {
@@ -184,13 +182,7 @@ export default {
       if (!abandoned) { s.stats = s.stats || {}; s.stats.challengesCompleted = (s.stats.challengesCompleted || 0) + 1; }
     });
     if (!abandoned) {
-      const day = ctx.store.get().math.challengeRewards;
-      const count = day?.day === today ? day.count : 0;
-      const decision = challengeReward(ch, stars, ctx.content?.rewards?.tables || {}, results.filter((r) => r.correct).length);
-      if (decision && count < DAILY_REWARD_CAP) {
-        granted = grantSafe(ctx, decision, 'challenge');
-        ctx.store.update((s) => { s.math.challengeRewards = { day: today, count: count + 1 }; });
-      } else if (decision) capped = true;
+      ({ granted, capped } = ctx.ordenes.reto({ modeId: ch.modeId, id: ch.id, stars, correct: results.filter((r) => r.correct).length, tope: DAILY_REWARD_CAP }));
       // Desafío diario lanzado desde aquí: se completa antes de avisar al resto para poder enseñar su premio.
       if (params.dailyId && typeof params.onFinish !== 'function' && ctx.daily?.complete) {
         try { dailySum = ctx.daily.complete(params.dailyId, score) || null; } catch (e) { console.error(e); }

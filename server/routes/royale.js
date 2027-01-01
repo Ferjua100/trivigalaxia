@@ -1,10 +1,10 @@
 // Multiplication Royale (docs/ROYALE.md §4). Lógica en services/royale.js.
 //
-//   GET /api/royale/save                          { rev, save, clase }    clase: lo que ha puesto su profe en la Zona del profesor, o null
-//   PUT /api/royale/save?user=&rev=&writer=&seq=  { rev }
+//   GET /api/royale/save                          { rev, save, clase, cuenta, nueva? }    clase: lo que ha puesto su profe en la Zona del profesor, o null · cuenta: las monedas (§6) · nueva: sin partida, la primera
+//   PUT /api/royale/save?user=&rev=&writer=&seq=  { rev, cuenta, corrige? }       { save, ordenes, mates }, o la partida sola
 //   PUT /api/royale/clase?user=                   { ok }                  solo profes: lo que vale para sus clases
 import { Router } from 'express';
-import { PARTIDA, ROYALE } from '../../shared/royale/contrato.js';
+import { ORDENES, ROYALE } from '../../shared/royale/contrato.js';
 import { rutasDePartida } from '../lib/partida-guardada.js';
 
 export default function register(ctx) {
@@ -13,7 +13,7 @@ export default function register(ctx) {
   const { royale } = ctx.services;
   if (!royale) return undefined;
   const router = Router();
-  rutasDePartida(ctx, router, { nombre: 'royale', partida: royale, maxZip: PARTIDA.maxZip, mas: (userId) => ({ clase: royale.clase(userId) ?? 'null' }) });
+  rutasDePartida(ctx, router, { nombre: 'royale', partida: royale, maxZip: ORDENES.maxZip, mas: (userId) => ({ clase: royale.clase(userId) ?? 'null', ...Object.fromEntries(Object.entries(royale.abre(userId)).map(([k, x]) => [k, JSON.stringify(x)])) }) });
   router.put('/clase', (req, res) => {
     ctx.limiter.consume('royale-clase', req.user.id, { windowMs: 60_000, max: 40 });
     royale.ponClase(req.user.id, req.body);

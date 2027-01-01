@@ -1,0 +1,5 @@
+@@ -176,3 +176,3 @@
+   const bits = [];
+-  if (reward?.gold) bits.push(`+${reward.gold} oro`);
++  if (reward?.gold) bits.push(`+${reward.gold} ${reward.gold === 1 ? 'moneda' : 'monedas'}`);
+   if (reward?.xp) bits.push(`+${reward.xp} XP`);

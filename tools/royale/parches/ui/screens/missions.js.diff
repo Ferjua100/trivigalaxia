@@ -1,0 +1,40 @@
+@@ -5,3 +5,2 @@
+ import { formatDuration } from '../../core/time.js';
+-import { gemIco } from '../gemIcon.js';
+ import { tokenPill } from '../eventsView.js';
+@@ -58,3 +57,3 @@
+   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+-  const keys = ['gold', 'gems', 'xp'].filter((k) => reward[k] != null && !same(reward[k], p.reward[k]));
++  const keys = ['gold', 'xp'].filter((k) => reward[k] != null && !same(reward[k], p.reward[k]));
+   return { reward: p.reward, keys, eventName: p.eventName };
+@@ -70,5 +69,4 @@
+   const pill = (cls, icon, text, title) => wrap.appendChild(h(`span.reward-pill.${cls}`, { title: title || '' }, icon instanceof Node ? icon : h('span.rp-icon', {}, icon), h('span', {}, text)));
+-  const val = (k, label) => [`rp-${k === 'gold' ? 'gold' : k === 'gems' ? 'gems' : 'xp'}${ev?.keys.includes(k) ? '.rp-boost' : ''}`, range(reward[k]) + (ev?.keys.includes(k) ? ' 🎉' : ''), ev?.keys.includes(k) ? `${label} (¡con el bonus de ${ev.eventName || 'evento'}!)` : label];
+-  if (reward.gold) { const [cls, t, ti] = val('gold', 'Oro'); pill(cls, '💰', t, ti); }
+-  if (reward.gems) { const [cls, t, ti] = val('gems', 'Gemas'); pill(cls, gemIco(), t, ti); }
++  const val = (k, label) => [`rp-${k === 'gold' ? 'gold' : 'xp'}${ev?.keys.includes(k) ? '.rp-boost' : ''}`, range(reward[k]) + (ev?.keys.includes(k) ? ' 🎉' : ''), ev?.keys.includes(k) ? `${label} (¡con el bonus de ${ev.eventName || 'evento'}!)` : label];
++  if (reward.gold) { const [cls, t, ti] = val('gold', 'Monedas'); pill(cls, '💰', t, ti); }
+   if (reward.xp) { const [cls, t, ti] = val('xp', 'Experiencia'); pill(cls, '⭐', t, ti); }
+@@ -118,3 +116,3 @@
+   const convGold = converted.reduce((s, c) => s + (c.gold || 0), 0);
+-  return { gold: Math.max(0, (sum.gold || 0) - convGold), gems: sum.gems || 0, xp: sum.xp || 0, trophies: sum.trophies || 0, chests: [...(sum.chests || []), ...(sum.pendingChests || [])], cards: (sum.cards || []).map((c) => ({ id: c.id, shards: c.shards, ...(c.newCard ? { newCard: true } : {}) })), cosmetics: sum.cosmetics || [], converted };
++  return { gold: Math.max(0, (sum.gold || 0) - convGold), xp: sum.xp || 0, trophies: sum.trophies || 0, chests: [...(sum.chests || []), ...(sum.pendingChests || [])], cards: (sum.cards || []).map((c) => ({ id: c.id, shards: c.shards, ...(c.newCard ? { newCard: true } : {}) })), cosmetics: sum.cosmetics || [], converted };
+ }
+@@ -143,3 +141,3 @@
+     const d = ctx.content?.rewards?.chestsById?.[cv.chestId];
+-    return h('span.reward-pill.rp-converted', { title: 'Tu cofrera estaba llena: el cofre se ha cambiado por oro' },
++    return h('span.reward-pill.rp-converted', { title: 'Tu cofrera estaba llena: el cofre se ha cambiado por monedas' },
+       imgWithFallback(d?.image, { emoji: '🎁', color: d?.color || '#a1887f', className: 'pg-pill-img' }),
+@@ -148,3 +146,3 @@
+ }
+-export const CONVERTED_NOTE = '🎁 Tu cofrera estaba llena (8/8): el cofre se ha cambiado por oro. ¡Abre alguno para que quepan los nuevos!';
++export const CONVERTED_NOTE = '🎁 Tu cofrera estaba llena (8/8): el cofre se ha cambiado por monedas. ¡Abre alguno para que quepan los nuevos!';
+ 
+@@ -338,5 +336,5 @@
+       n++;
+-      total = total ? { gold: total.gold + (s.gold || 0), gems: total.gems + (s.gems || 0), xp: total.xp + (s.xp || 0), trophies: (total.trophies || 0) + (s.trophies || 0),
++      total = total ? { gold: total.gold + (s.gold || 0), xp: total.xp + (s.xp || 0), trophies: (total.trophies || 0) + (s.trophies || 0),
+         chests: [...total.chests, ...(s.chests || [])], cards: [...total.cards, ...(s.cards || [])], cosmetics: [...total.cosmetics, ...(s.cosmetics || [])],
+-        convertedChests: [...(total.convertedChests || []), ...(s.convertedChests || [])] } : { gold: 0, gems: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [], ...s };
++        convertedChests: [...(total.convertedChests || []), ...(s.convertedChests || [])] } : { gold: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [], ...s };
+     }

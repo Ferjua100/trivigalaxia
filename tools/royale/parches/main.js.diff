@@ -1,8 +1,30 @@
-@@ -45,2 +45,3 @@
+@@ -42,5 +42,6 @@
+ import { installCelebrations } from './ui/screens/home.js';
+-import { settleAbandonedBattle } from './battle/battleResults.js';
+ import { freshOnlinePending, settleOnlinePending } from './progression/onlineStats.js';
  import { ONLINE_REJOIN_MS } from './progression/touchdownSystem.js';
 +import { puente } from '../casa/puente.js';
++import { ponCaja, ponPedidos } from '../casa/pedidos.js';
  
-@@ -178,3 +179,3 @@
+@@ -71,2 +72,3 @@
+     ctx.ui.mathPrompt = createMathPrompt(ctx);
++    ponCaja(ctx);   // [web] las monedas son las de la cuenta
+     ctx.wallet = createWallet(ctx);
+@@ -94,2 +96,3 @@
+ 
++    ctx.pedidos = ponPedidos();   // [web] lo que mueve monedas, cartas o cofres lo repite el servidor
+     const app = document.getElementById('app');
+@@ -104,3 +107,3 @@
+     window.__MR = ctx; // depuración y pruebas e2e
+-    bus.emit('app:ready', {});
++    const sinAcabar = ctx.ordenes.arranque();
+     loading?.classList.add('hide');
+@@ -114,3 +117,3 @@
+     if (!onlinePending) {
+-      try { abandoned = settleAbandonedBattle(ctx); } catch (e) { console.warn(e); }
++      abandoned = sinAcabar;
+       try { if (ctx.store.get().online?.pending) { ctx.touchdown?.settleAbandoned?.({ force: true }); onlineAbandoned = settleOnlinePending(ctx); } } catch (e) { console.warn(e); }
+@@ -178,3 +181,3 @@
      console.error(e);
 -    setLoading('No se pudo iniciar el juego. ¿Lo has abierto con un servidor (npm start)? ' + e.message);
 +    puente.fallo(e);   // [web] lo dice la página

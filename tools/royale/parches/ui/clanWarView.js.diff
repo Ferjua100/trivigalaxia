@@ -1,0 +1,22 @@
+@@ -34,4 +34,4 @@
+   const parts = [];
+-  if (reward.gold) parts.push(`${fmt(reward.gold)} de oro${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
+-  if (reward.gems) parts.push(`${fmt(reward.gems)} gemas`);
++  if (reward.gold) parts.push(`${fmt(reward.gold)} ${reward.gold === 1 ? 'moneda' : 'monedas'}${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
++  if (reward.gems) parts.push(`${fmt(reward.gems)} monedas`);
+   if (reward.chest) parts.push(content?.rewards?.chestsById?.[reward.chest]?.name || 'un cofre');
+@@ -127,3 +127,3 @@
+   return { name: L.name, id: L.id, emblem: L.emblem, index: L.index, points: Number(lg.points) || 0, pointsText: `${pointsWord(lg.points)} de liga`,
+-    text: leagueProgressText(L), progress: Math.round((Number(L.progress) || 0) * 100), max: !!L.max, bonus: L.chestBonusPct > 0 ? `🎁 +${L.chestBonusPct} % de oro en el cofre` : '', button: '🏅 Ligas' };
++    text: leagueProgressText(L), progress: Math.round((Number(L.progress) || 0) * 100), max: !!L.max, bonus: L.chestBonusPct > 0 ? `🎁 +${L.chestBonusPct} % de monedas en el cofre` : '', button: '🏅 Ligas' };
+ }
+@@ -178,3 +178,3 @@
+   return h('div.cw-leagues', {},
+-    h('p.cw-leagues-intro', {}, 'Cada punto de guerra que gana alguien de tu clan suma para la liga. Los puntos de liga nunca se pierden. Cuanto más alta es la liga, más oro hay en el cofre de guerra.'),
++    h('p.cw-leagues-intro', {}, 'Cada punto de guerra que gana alguien de tu clan suma para la liga. Los puntos de liga nunca se pierden. Cuanto más alta es la liga, más monedas hay en el cofre de guerra.'),
+     current ? h('p.cw-leagues-now', {}, `Tu clan: Liga ${current.name}${points != null ? ` · ${pointsWord(points)}` : ''}. ${leagueProgressText(current)}.`) : null,
+@@ -185,3 +185,3 @@
+         h('small', {}, l.points ? `Desde ${fmt(l.points)} puntos` : 'Desde 0 puntos (todos los clanes empiezan aquí)')),
+-      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de oro` : '🎁 Cofre normal')))));
++      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de monedas` : '🎁 Cofre normal')))));
+ }

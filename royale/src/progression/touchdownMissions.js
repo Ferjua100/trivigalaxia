@@ -20,7 +20,7 @@ import { dayKey, weekKey, now as clockNow, msUntilNextDay } from '../core/time.j
 import { defaultTouchdownState } from './touchdown.js';
 
 export const TD_MISSION_KIND_LABEL = { daily: 'Diarias', weekly: 'Semanales', milestone: 'Hitos' };
-export const TD_COACH_DEFAULTS = { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, gemsIfNoChest: 15, rewardTable: 'td_coach_board' };
+export const TD_COACH_DEFAULTS = { questions: 5, minCorrect: 4, context: 'mission', chestTimeCut: 0.5, goldIfNoChest: 15, rewardTable: 'td_coach_board' };
 /** Evento interno con el que las misiones completadas mueven los hitos. */
 export const TD_INTERNAL_COMPLETED = 'mission:completed';
 
@@ -309,10 +309,9 @@ export function createTouchdownMissions(ctx) {
       const seconds = ctx.chests.applyTimeCut(chest.uid, cfg.chestTimeCut);
       if (seconds > 0) return { type: 'chestCut', uid: chest.uid, chestId: chest.chestId, seconds, fraction: cfg.chestTimeCut };
     }
-    const gems = Math.max(0, Math.round(num(cfg.gemsIfNoChest, 15)));
-    if (ctx.rewards?.grant) ctx.rewards.grant({ gems }, 'touchdown:coachBoard', { modifiers: false });
-    else ctx.wallet?.add?.({ gems }, 'touchdown:coachBoard');
-    return { type: 'gems', gems };
+    const gold = Math.max(0, Math.round(num(cfg.goldIfNoChest, 15)));
+    if (ctx.rewards?.grant) ctx.rewards.grant({ gold }, 'touchdown:coachBonus', { modifiers: false });
+    return { type: 'gold', gold };
   }
 
   /**

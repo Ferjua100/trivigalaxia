@@ -72,8 +72,8 @@ export default {
         paint();
       })),
       status,
-      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las gemas no se gastan.'),
-      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las gemas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
+      h('p.mx-dim', {}, 'Normalmente cada cofre tarda un rato en abrirse (de 15 minutos a 24 horas): su reloj empieza al ganarlo, los de los 4 huecos cuentan a la vez y al abrir uno su hueco queda libre. En modo clase todos los cofres están listos al momento: útil para sesiones cortas en el aula. Las monedas no se gastan.'),
+      h('p.mx-dim', {}, 'El tutorial enseña igualmente el reloj de los cofres y las monedas con su cofre de práctica, y adelanta el tiempo solo: el alumno no tiene que esperar. Este ajuste se conserva al usar «Empezar de cero».'));
   },
 
   tabDiff(body) {
@@ -179,7 +179,7 @@ export default {
       h('button.btn.btn-green', { onclick: () => { ctx.audio?.play?.('click'); downloadCsv(ctx.math.exportCsv()); ctx.ui.toast?.show('Archivo CSV descargado', { icon: '📄', type: 'success' }); } }, '⬇️ Descargar CSV'),
       h('div.mx-panel.te-danger', { style: { marginTop: '20px', boxShadow: 'none' } },
         h('h2', {}, '🗑️ Borrar estadísticas de mates'),
-        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, oro ni progreso del juego.'),
+        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, monedas ni progreso del juego.'),
         h('button.btn.btn-red', { onclick: async () => {
           ctx.audio?.play?.('click');
           const ok = await ctx.ui.modal.confirm('¿Borrar estadísticas?', 'Se borrarán todas las estadísticas de matemáticas. Esta acción no se puede deshacer.', { okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });

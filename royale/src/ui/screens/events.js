@@ -106,7 +106,7 @@ export function showEventNotices(ctx, notices = []) {
   return list.reduce((p, n) => p.then(() => new Promise((resolve) => {
     const tokens = Math.max(0, Number(n.tokens) || 0); const gold = Math.max(0, Number(n.gold) || 0);
     const prizes = n.prizes || {};
-    const pr = { gold: Math.max(0, (Number(prizes.gold) || 0)), gems: Number(prizes.gems) || 0, chests: prizes.chests || [], cosmetics: prizes.cosmetics || [],
+    const pr = { gold: Math.max(0, (Number(prizes.gold) || 0)), chests: prizes.chests || [], cosmetics: prizes.cosmetics || [],
       cards: (prizes.cards || []).map((id) => ({ id, newCard: true })) };
     const hasPrizes = hasAnyReward(pr);
     const next = safe(() => E(ctx).next(), null);
@@ -114,7 +114,7 @@ export function showEventNotices(ctx, notices = []) {
       h('div.pg-reward-hero', {}, h('div.pg-reward-rays'), h('div.pg-reward-icon', {}, n.emoji || '🎉')),
       h('p.pg-reward-text', {}, `¡${n.name || 'El evento'} ha terminado!`),
       tokens > 0 ? h('p.evh-ended-conv', { dataset: { tokens: String(tokens), gold: String(gold) } },
-        `Te sobraban ${fmt(tokens)} ${tokens === 1 ? 'ficha' : (n.tokenPlural || 'fichas')} ${n.tokenEmoji || ''}: se han cambiado por `, h('b', {}, `💰 ${fmt(gold)} de oro`), '.') : null,
+        `Te sobraban ${fmt(tokens)} ${tokens === 1 ? 'ficha' : (n.tokenPlural || 'fichas')} ${n.tokenEmoji || ''}: se han cambiado por `, h('b', {}, `💰 ${fmt(gold)} monedas`), '.') : null,
       hasPrizes ? h('p.evh-ended-auto', {}, 'Y hemos recogido por ti los premios del Camino que te faltaban por reclamar:') : null,
       hasPrizes ? rewardPills(ctx, pr) : null,
       h('p.dim', {}, next?.ev && next.ev.id === n.eventId ? `¡Volverá el ${dayMonthText(next.start)} con los mismos premios!` : next?.ev ? `Próximo evento: ${next.ev.emoji || '🎉'} ${next.ev.name}, el ${dayMonthText(next.start)}. ¡Y este volverá el año que viene!` : '¡Volverá el año que viene con los mismos premios!'));
@@ -166,7 +166,7 @@ async function onClaimAll(ctx, ev, steps) {
   if (!ready.length) return;
   sfx(ctx, 'click');
   let free = freeChestSlots(ctx);
-  const total = { gold: 0, gems: 0, xp: 0, cards: [], chests: [], cosmetics: [], cosmeticItems: [], cosmeticDuplicates: [], convertedChests: [], pendingChests: [] };
+  const total = { gold: 0, xp: 0, cards: [], chests: [], cosmetics: [], cosmeticItems: [], cosmeticDuplicates: [], convertedChests: [], pendingChests: [] };
   let n = 0; let left = 0;
   for (const s of ready) {
     const c = chestCountOf(s.reward);
@@ -174,7 +174,7 @@ async function onClaimAll(ctx, ev, steps) {
     const sum = safe(() => E(ctx).claimStep(ev.id, s.id), null);
     if (!sum) continue;
     free -= c; n++;
-    total.gold += Number(sum.gold) || 0; total.gems += Number(sum.gems) || 0; total.xp += Number(sum.xp) || 0;
+    total.gold += Number(sum.gold) || 0; total.xp += Number(sum.xp) || 0;
     for (const k of ['cards', 'chests', 'cosmetics', 'cosmeticItems', 'cosmeticDuplicates', 'convertedChests', 'pendingChests']) if (Array.isArray(sum[k])) total[k].push(...sum[k]);
   }
   if (left) ctx.ui?.toast?.show?.(`${left === 1 ? 'Un premio con cofre te espera' : `${left} premios con cofre te esperan`}: abre algún cofre y vuelve a reclamar${left === 1 ? 'lo' : 'los'}.`, { icon: '🎁', type: 'warn', duration: 4200 });
@@ -304,7 +304,7 @@ function onOffer(ctx, ev, o, tileEl) {
   const v = offerVisual(ctx, o);
   const body = h('div.shop-confirm.evh-confirm', { style: { '--rc': RARITY_COLOR[offerRarity(ctx, o)] || RARITY_COLOR.common } },
     h('div.shop-confirm-art', {}, h('div.shop-confirm-rays'), v.art, v.amount ? h('div.shop-tile-amount', {}, v.amount) : null),
-    h('p.shop-confirm-desc', {}, o.kind === 'gold' ? `${fmt(o.item?.gold || 0)} monedas de oro.` : v.desc),
+    h('p.shop-confirm-desc', {}, o.kind === 'gold' ? `${fmt(o.item?.gold || 0)} monedas.` : v.desc),
     h('div.shop-confirm-price', {}, h('span', {}, 'Precio:'), tokenPrice(tok, o.price?.tokens || 0)),
     h('p.dim', {}, `Tienes ${fmt(safe(() => E(ctx).tokens(ev.id).balance, 0))} ${tok.plural}.`));
   ctx.ui.modal.open({ title: v.title, content: body, className: 'shop-modal',
@@ -333,8 +333,8 @@ function offerTile(ctx, ev, o) {
 function shopTab(ctx, ev) {
   const legacy = (ev.shopOffers || []).length > 0;
   const legacyBtn = legacy ? h('div.panel.evh-legacy', {},
-    h('h2.evh-h2', {}, '💎 Ofertas por gemas y oro'),
-    h('p.dim', {}, 'Las ofertas especiales del evento que se pagan con gemas u oro están en la Tienda.'),
+    h('h2.evh-h2', {}, '💰 Ofertas por monedas'),
+    h('p.dim', {}, 'Las ofertas especiales del evento que se pagan con monedas están en la Tienda.'),
     h('button.btn.btn-blue.evh-to-shop', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('shop', { focus: 'event' }); } }, '🏪 Ver en la Tienda')) : null;
   if (!isTokenEvent(ev)) return [legacyBtn || emptyPanel(ctx, '🛍️', 'Este evento no tiene tienda.', 'missions')];
   const tok = tokOf(ctx, ev.id);
@@ -346,7 +346,7 @@ function shopTab(ctx, ev) {
   const daily = offers.filter((o) => o.daily); const fixed = offers.filter((o) => !o.daily);
   const grid = offers.length ? h('div.shop-grid.evh-shop-grid', {}, [...daily, ...fixed].map((o) => offerTile(ctx, ev, o)))
     : h('div.empty-state', {}, h('p', {}, 'La tienda del evento abrirá pronto.'));
-  const foot = h('p.evh-foot', {}, `💰 ${/a$/.test(tok.name || '') ? 'Las' : 'Los'} ${tok.plural} que te sobren se cambian por oro al terminar el evento (1 ${tok.name} = ${tok.goldPerToken ?? 5} de oro). ¡No se pierde nada!`);
+  const foot = h('p.evh-foot', {}, `💰 ${/a$/.test(tok.name || '') ? 'Las' : 'Los'} ${tok.plural} que te sobren se cambian por monedas al terminar el evento (${Math.round(1 / (tok.goldPerToken || 1))} ${tok.plural} = 1 moneda). ¡No se pierde nada!`);
   return [head, grid, foot, legacyBtn];
 }
 
@@ -444,27 +444,27 @@ function challengeTab(ctx, ev) {
       h('p.dim.evc-noai', {}, 'Solo juegas contra compañeros que también están en el desafío. Si no hay nadie, toca esperar: aquí no juega la IA.'),
       ladder];
   } else if (v.status === 'out') {
-    const gems = safe(() => ctx.wallet.get().gems, 0);
+    const gold = safe(() => ctx.wallet.get().gold, 0);
     body = [pipsRow(v),
       h('div.evc-out', {}, h('b', {}, 'Estás fuera.'), ' Lo ganado hasta aquí es tuyo.'),
-      h('button.btn.btn-primary.btn-big.evc-retry', { dataset: { gems: String(v.retryGems) }, onclick: () => {
+      h('button.btn.btn-primary.btn-big.evc-retry', { dataset: { gold: String(v.retryGold) }, onclick: () => {
         const doRetry = () => {
           const r = safe(() => C.retry(ev.id), { ok: false, reason: 'ended' });
           if (r.ok) { sfx(ctx, 'unlock'); ctx.ui.toast.show(`¡A por ello otra vez! Empiezas con 0 victorias y ${v.maxLosses} vidas.`, { icon: '🏆', type: 'reward' }); rerender(ctx); return; }
           sfx(ctx, 'error');
-          ctx.ui.toast.show(r.reason === 'gems' ? (r.text || `Te faltan ${r.missing} gemas. Se ganan en misiones, cofres y el Camino.`) : (C.messages?.[r.reason] || 'Ahora no se puede reintentar.'), { icon: r.reason === 'gems' ? '💎' : '⚠️', type: 'warn', duration: 4200 });
+          ctx.ui.toast.show(r.reason === 'gold' ? (r.text || `Te faltan ${r.missing} monedas. Se ganan en misiones, cofres y el Camino.`) : (C.messages?.[r.reason] || 'Ahora no se puede reintentar.'), { icon: r.reason === 'gold' ? '💰' : '⚠️', type: 'warn', duration: 4200 });
           rerender(ctx);
         };
         sfx(ctx, 'click');
         // Sin gemas suficientes no se pregunta: se explica. Con gemas, primero se confirma (como las compras de la tienda).
-        if (gems < v.retryGems) { doRetry(); return; }
+        if (gold < v.retryGold) { doRetry(); return; }
         ctx.ui.modal.open({ title: '¿Reintentar el desafío?', className: 'evc-retry-modal',
           content: h('div.evc-retry-confirm', {},
-            h('p', {}, '¿Gastar ', h('b', {}, `${v.retryGems} gemas`), ' para volver a intentarlo?'),
+            h('p', {}, '¿Gastar ', h('b', {}, `${v.retryGold} monedas`), ' para volver a intentarlo?'),
             h('p.dim', {}, `Empiezas con 0 victorias y ${v.maxLosses} vidas. Los premios que ya cobraste no se repiten.`)),
           actions: [{ label: 'Cancelar' }, { label: '¡Reintentar!', primary: true, className: 'btn-green', onClick: doRetry }] });
-      } }, 'Reintentar · ', h('span.evc-gems', {}, String(v.retryGems), gemIco())),
-      h('p.dim.evc-retry-note', {}, `Tienes ${fmt(gems)} gemas. Al reintentar empiezas de 0 victorias; los premios que ya cobraste no se repiten.`),
+      } }, 'Reintentar · ', h('span.evc-gems', {}, String(v.retryGold), gemIco())),
+      h('p.dim.evc-retry-note', {}, `Tienes ${fmt(gold)} monedas. Al reintentar empiezas de 0 victorias; los premios que ya cobraste no se repiten.`),
       ladder];
   } else {
     body = [chip, explain,
@@ -473,7 +473,7 @@ function challengeTab(ctx, ev) {
         if (r.ok) { sfx(ctx, 'unlock'); rerender(ctx); return; }
         sfx(ctx, 'error'); ctx.ui.toast.show(C.messages?.[r.reason] || 'Ahora no se puede entrar.', { icon: '⚠️', type: 'warn' }); rerender(ctx);
       } }, '¡Entrar gratis!'),
-      h('p.dim', {}, 'La primera vez es gratis. Si te quedas fuera, puedes reintentar con gemas.'),
+      h('p.dim', {}, 'La primera vez es gratis. Si te quedas fuera, puedes reintentar con monedas.'),
       ladder];
   }
   // Pregunta al servidor una vez por visita (reglas antiguas, clase borrada, marca «superado»).

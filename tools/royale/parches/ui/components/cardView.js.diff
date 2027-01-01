@@ -1,0 +1,5 @@
+@@ -470,3 +470,3 @@
+   shards: (s) => (s.missingShards === 1 ? 'Te falta 1 fragmento.' : `Te faltan ${s.missingShards} fragmentos.`),
+-  gold: (s) => `${s.missingGold === 1 ? 'Te falta' : 'Te faltan'} ${fmt(s.missingGold)} de oro.`,
++  gold: (s) => `${s.missingGold === 1 ? 'Te falta' : 'Te faltan'} ${fmt(s.missingGold)} ${s.missingGold === 1 ? 'moneda' : 'monedas'}.`,
+ };

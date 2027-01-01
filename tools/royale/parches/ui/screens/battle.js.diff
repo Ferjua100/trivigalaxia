@@ -1,0 +1,17 @@
+@@ -7,3 +7,3 @@
+ import { createBattleHUD } from '../../battle/battleHUD.js';
+-import { processBattleResult, markBattleStarted, settleAbandonedBattle } from '../../battle/battleResults.js';
++import { markBattleStarted } from '../../battle/battleResults.js';
+ import { startBattleCoach } from '../tutorial/battleCoach.js';
+@@ -390,4 +390,4 @@
+         // Las batallas de práctica no cuentan como batallas normales (ni trofeos, ni estadísticas, ni misiones de victoria).
+-        granted = isTutorial && ctx.tutorial ? ctx.tutorial.onPracticeEnd(summary, params.tutorial || {}) : processBattleResult(ctx, summary);
+-      } catch (e) { console.error('[battle] resultados', e); granted = { gold: 0, gems: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [] }; }
++        granted = isTutorial && ctx.tutorial ? ctx.tutorial.onPracticeEnd(summary, params.tutorial || {}) : ctx.ordenes.batalla(summary);
++      } catch (e) { console.error('[battle] resultados', e); granted = { gold: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [] }; }
+       // A resultados cuando acaba el efecto de victoria (o a los 3,2 s si no hay); saltarlo adelanta la salida.
+@@ -461,3 +461,3 @@
+         // Salir de un combate empezado sin terminarlo cuenta como derrota.
+-        if (running) { try { settleAbandonedBattle(ctx); } catch (e) { console.warn(e); } }
++        if (running) { try { ctx.ordenes.abandono(); } catch (e) { console.warn(e); } }
+       }

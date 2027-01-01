@@ -196,19 +196,19 @@ export function createDaily(ctx) {
   ctx.bus?.on?.('battle:won', (p = {}) => {
     for (const cd of pending()) {
       const t = challengeType(cd); const q = cd.params || {};
-      if (t === 'battle' && (q.modeId || 'classic') === p.modeId && !q.modifiers && (DIFF_RANK[p.difficulty] ?? 1) >= (DIFF_RANK[q.difficulty] ?? 0)) complete(cd.id);
+      if (t === 'battle' && (q.modeId || 'classic') === p.modeId && !q.modifiers && (DIFF_RANK[p.difficulty] ?? 1) >= (DIFF_RANK[q.difficulty] ?? 0)) ctx.daily.complete(cd.id);
     }
   });
   ctx.bus?.on?.('battle:ended', (p = {}) => {
-    for (const cd of pending()) if (challengeType(cd) === 'survival' && p.modeId === 'survival' && (p.wave || 0) >= (cd.params?.targetWave || 1)) complete(cd.id, p.wave);
+    for (const cd of pending()) if (challengeType(cd) === 'survival' && p.modeId === 'survival' && (p.wave || 0) >= (cd.params?.targetWave || 1)) ctx.daily.complete(cd.id, p.wave);
   });
   // Diferido: si el combate se lanzó desde aquí, battleResults lo completa (con dailyId) y muestra el premio.
   ctx.bus?.on?.('boss:defeated', (p = {}) => {
-    const run = () => { for (const cd of pending()) if (challengeType(cd) === 'boss' && (cd.params?.bossId === p.bossId || cd.params?.arenaId === p.arenaId)) complete(cd.id); };
+    const run = () => { for (const cd of pending()) if (challengeType(cd) === 'boss' && (cd.params?.bossId === p.bossId || cd.params?.arenaId === p.arenaId)) ctx.daily.complete(cd.id); };
     if (typeof setTimeout === 'function') setTimeout(run, 0); else run();
   });
   ctx.bus?.on?.('challenge:completed', (p = {}) => {
-    for (const cd of pending()) if (challengeType(cd) === 'challenge' && cd.params?.modeId === p.challengeId) complete(cd.id, p.score);
+    for (const cd of pending()) if (challengeType(cd) === 'challenge' && cd.params?.modeId === p.challengeId) ctx.daily.complete(cd.id, p.score);
   });
   ctx.bus?.on?.('math:answered', (p = {}) => {
     if (!p.correct || p.context !== 'training') return;
@@ -222,7 +222,7 @@ export function createDaily(ctx) {
         sv.daily.progress[cd.id] = v;
         reached = v >= cd.params.target;
       }, { silent: true });
-      if (reached) complete(cd.id);
+      if (reached) ctx.daily.complete(cd.id);
     }
   });
   ctx.bus?.on?.('app:ready', () => { ensure(); });

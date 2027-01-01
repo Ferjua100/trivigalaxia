@@ -1,0 +1,15 @@
+@@ -67,3 +67,3 @@
+     const sig = resolveActiveEvents(content().events, clockNow(), teacherState()).map((e) => `${e.id}:${e.edition}:${e.end}`).join('|');
+-    if (sig !== lastSig) refresh();
++    if (sig !== lastSig) ctx.events.refresh();
+   }
+@@ -280,3 +280,3 @@
+   }
+-  const setTeacher = (fn) => { mutate((evs) => { fn(evs.teacher); }); refresh(); persist(); };
++  const setTeacher = (fn) => { mutate((evs) => { fn(evs.teacher); }); ctx.events.refresh(); persist(); };
+   const teacher = {
+@@ -312,3 +312,3 @@
+   } catch { /* sin bus */ }
+-  if (typeof setInterval === 'function' && typeof window !== 'undefined') setInterval(() => { try { refresh(); } catch (e) { console.warn('[events] refresh', e); } }, 60000);
++  if (typeof setInterval === 'function' && typeof window !== 'undefined') setInterval(() => { try { ctx.events.refresh(); } catch (e) { console.warn('[events] refresh', e); } }, 60000);
+ 

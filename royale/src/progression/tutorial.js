@@ -6,7 +6,7 @@
 export const TUTORIAL_FLOW = ['welcome', 'battle1', 'battle2', 'battle3', 'unlocked', 'chest', 'upgrade', 'deck', 'tour', 'done'];
 export const PRACTICE_STEPS = ['battle1', 'battle2', 'battle3'];
 /** Gemas de regalo al terminar el tutorial (para adelantar cofres). */
-export const TUTORIAL_FINAL_GEMS = 30;
+export const TUTORIAL_FINAL_GOLD = 30;
 /** Carta que se mejora en la lección de mejoras (común del mazo inicial) y carta nueva para la lección de mazo. */
 export const UPGRADE_CARD = 'aprendiz_escudo';
 export const GIFT_CARD = 'duendes_lanceros';
@@ -181,12 +181,12 @@ export function createTutorial(ctx) {
       try { ctx.store.saveNow?.(); } catch { /* nada */ }
       return true;
     },
-    /** Termina el tutorial con su regalo de gemas. → GrantedSummary */
+    /** Termina el tutorial con su regalo de monedas. → GrantedSummary */
     finish() {
       if (get().done) return null;
       let g = null;
-      try { g = ctx.rewards?.grant?.({ gems: TUTORIAL_FINAL_GEMS }, 'tutorial:done') || null; } catch (e) { console.warn('[tutorial] regalo final', e); }
-      if (!g) { try { ctx.wallet?.add?.({ gems: TUTORIAL_FINAL_GEMS }, 'tutorial:done'); } catch { /* nada */ } }
+      try { g = ctx.rewards?.grant?.({ gold: TUTORIAL_FINAL_GOLD }, 'tutorial:done') || null; } catch (e) { console.warn('[tutorial] regalo final', e); }
+      if (!g) { try { ctx.wallet?.add?.({ gold: TUTORIAL_FINAL_GOLD }, 'tutorial:done'); } catch { /* nada */ } }
       patch((t) => { t.step = 'done'; t.done = true; });
       emit('tutorial:step', { step: 'done', prev: 'tour' });
       emit('tutorial:done', { skipped: false });

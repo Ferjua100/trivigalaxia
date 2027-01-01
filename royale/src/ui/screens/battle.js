@@ -5,7 +5,7 @@ import { buildBattleConfig, createBattle } from '../../battle/battleSetup.js';
 import { createLocalPlayerController } from '../../battle/ai.js';
 import { createBattleRenderer } from '../../battle/battleRenderer.js';
 import { createBattleHUD } from '../../battle/battleHUD.js';
-import { processBattleResult, markBattleStarted, settleAbandonedBattle } from '../../battle/battleResults.js';
+import { markBattleStarted } from '../../battle/battleResults.js';
 import { startBattleCoach } from '../tutorial/battleCoach.js';
 import { TOWER_POS } from '../../battle/arenaLayout.js';
 import { playVictoryEffect, victorySprites } from '../fx/victoryEffects.js';
@@ -388,8 +388,8 @@ export default {
       let granted = null;
       try {
         // Las batallas de práctica no cuentan como batallas normales (ni trofeos, ni estadísticas, ni misiones de victoria).
-        granted = isTutorial && ctx.tutorial ? ctx.tutorial.onPracticeEnd(summary, params.tutorial || {}) : processBattleResult(ctx, summary);
-      } catch (e) { console.error('[battle] resultados', e); granted = { gold: 0, gems: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [] }; }
+        granted = isTutorial && ctx.tutorial ? ctx.tutorial.onPracticeEnd(summary, params.tutorial || {}) : ctx.ordenes.batalla(summary);
+      } catch (e) { console.error('[battle] resultados', e); granted = { gold: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [] }; }
       // A resultados cuando acaba el efecto de victoria (o a los 3,2 s si no hay); saltarlo adelanta la salida.
       const minWait = 3200;
       let left = false;
@@ -459,7 +459,7 @@ export default {
       if (!finished) {
         try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
         // Salir de un combate empezado sin terminarlo cuenta como derrota.
-        if (running) { try { settleAbandonedBattle(ctx); } catch (e) { console.warn(e); } }
+        if (running) { try { ctx.ordenes.abandono(); } catch (e) { console.warn(e); } }
       }
       void endShownAt;
     };

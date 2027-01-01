@@ -17,17 +17,14 @@ export function buildRevealQueue(summary, content = {}) {
   const q = [];
   const dups = summary.cosmeticDuplicates || [];
   const dupGold = dups.reduce((s, d) => s + (d.gold || 0), 0);
-  const dupGems = dups.reduce((s, d) => s + (d.gems || 0), 0);
   const gold = (summary.gold || 0) - dupGold;
   if (gold > 0) q.push({ type: 'gold', amount: gold, bonus: summary.bonusGold || 0 });
-  const gems = (summary.gems || 0) - dupGems;
-  if (gems > 0) q.push({ type: 'gems', amount: gems });
   const rank = (id) => RARITIES.indexOf(content.cardsById?.[id]?.rarity || 'common');
   [...(summary.cards || [])].sort((a, b) => rank(a.id) - rank(b.id) || (a.newCard - b.newCard)).forEach((c) => q.push({ type: 'card', ...c, rarity: content.cardsById?.[c.id]?.rarity || 'common' }));
   const cos = revealItemsFromSummary(summary, content);
   const crank = (it) => RARITIES.indexOf(content.cosmeticsById?.[it.id]?.rarity || it.rarity || 'common');
   cos.sort((a, b) => crank(a) - crank(b)).forEach((it) => q.push(it.duplicate
-    ? { type: 'dup', id: it.id, rarity: it.rarity, gems: it.compensation?.gems || 0, gold: it.compensation?.gold || 0, shards: it.compensation?.shards || null, compensation: it.compensation }
+    ? { type: 'dup', id: it.id, rarity: it.rarity, gold: it.compensation?.gold || 0, shards: it.compensation?.shards || null, compensation: it.compensation }
     : { type: 'cosmetic', id: it.id, rarity: it.rarity }));
   return q;
 }
@@ -61,7 +58,7 @@ function phaseLock(ctx, { failed = false, cancelled = false } = {}) {
       ? 'No pasa nada: el cofre te espera aquí. Puedes intentarlo otra vez ahora o cuando quieras.'
       : cancelled ? 'El cofre sigue cerrado. ¡Cuando estés listo, rompe el hechizo!'
         : `Acierta ${lock.minCorrect ?? lock.questions} de ${lock.questions} operaciones para romper el hechizo.`),
-    h('p.co-lock-bonus', {}, '✨ Si las aciertas todas: ¡+10 % de oro extra!'),
+    h('p.co-lock-bonus', {}, '✨ Si las aciertas todas: ¡+10 % de monedas extra!'),
     h('div.co-lock-btns', {},
       h('button.btn.btn-primary.btn-big', { onclick: () => startChallenge(ctx) }, failed ? '🔁 ¡Otra vez!' : '✨ ¡Romper el hechizo!'),
       h('button.btn.btn-blue', { onclick: () => { sfx(ctx, 'click'); leave(ctx); } }, 'Más tarde')));
@@ -98,7 +95,7 @@ async function startChallenge(ctx) {
   const chest = st.center.querySelector('.co-lock-chest');
   chest?.classList.add('is-breaking');
   if (chest) burstParticles(chest, { count: 22, colors: ['#ffd54f', '#b388ff', '#fff'], symbols: ['✦', '×', '★'] });
-  if (perfect) ctx.ui.toast.show('¡Hechizo perfecto! +10 % de oro', { icon: '✨', type: 'reward' });
+  if (perfect) ctx.ui.toast.show('¡Hechizo perfecto! +10 % de monedas', { icon: '✨', type: 'reward' });
   later(() => phaseDrop(ctx), 900);
 }
 
@@ -162,11 +159,11 @@ function counterAnim(el, to, ms = 800) {
 function renderRevealItem(ctx, item) {
   const c = ctx.content;
   switch (item.type) {
-    case 'gold': case 'gems': {
+    case 'gold': {
       const amt = h('div.co-amount', {}, '+0');
       const el = h(`div.co-item.co-cur.is-${item.type}`, {},
         h('div.co-cur-pile', {}, [0, 1, 2, 3, 4].map((i) => h(`div.co-coin.c${i}`, {}, currencyIcon(item.type)))),
-        amt, h('div.co-item-label', {}, item.type === 'gold' ? 'Oro' : 'Gemas'),
+        amt, h('div.co-item-label', {}, 'Monedas'),
         item.bonus ? h('div.co-bonus', {}, `✨ +${fmt(item.bonus)} por el hechizo perfecto`) : null);
       requestAnimationFrame(() => counterAnim(amt, item.amount));
       sfx(ctx, 'coin'); later(() => sfx(ctx, 'coin'), 180); later(() => sfx(ctx, 'coin'), 360);
@@ -209,7 +206,7 @@ function renderRevealItem(ctx, item) {
     }
     case 'cosmetic': case 'dup': {
       // Revelación de cosméticos (README §7): giro + brillo de rareza; mítico con grieta de luz y nombre letra a letra.
-      const r = cosmeticRevealCard(ctx, { id: item.id, rarity: item.rarity, duplicate: item.type === 'dup', compensation: item.compensation || { gold: item.gold, gems: item.gems, shards: item.shards } }, { source: 'chest' });
+      const r = cosmeticRevealCard(ctx, { id: item.id, rarity: item.rarity, duplicate: item.type === 'dup', compensation: item.compensation || { gold: item.gold, shards: item.shards } }, { source: 'chest' });
       st.lastReveal = r.el;
       st.revealMs = r.ms;
       const mythic = (r.def?.rarity || item.rarity) === 'mythic' && !st.reduced;
@@ -252,11 +249,8 @@ function phaseSummary(ctx) {
   // (como en la revelación), no mezclado con el oro del cofre ni como una segunda ficha de la misma carta.
   const dups = s.cosmeticDuplicates || [];
   const dupGold = dups.reduce((n, d) => n + (d.gold || 0), 0);
-  const dupGems = dups.reduce((n, d) => n + (d.gems || 0), 0);
   const gold = Math.max(0, (s.gold || 0) - dupGold);
-  const gems = Math.max(0, (s.gems || 0) - dupGems);
-  if (gold) tiles.push(h('div.co-sum-tile.is-gold', {}, currencyIcon('gold'), h('b', {}, `+${fmt(gold)}`), h('small', {}, 'Oro')));
-  if (gems) tiles.push(h('div.co-sum-tile.is-gems', {}, currencyIcon('gems'), h('b', {}, `+${fmt(gems)}`), h('small', {}, 'Gemas')));
+  if (gold) tiles.push(h('div.co-sum-tile.is-gold', {}, currencyIcon('gold'), h('b', {}, `+${fmt(gold)}`), h('small', {}, 'Monedas')));
   const dupCards = (s.cards || []).filter((x) => x.fromDuplicate);
   // Una sola ficha por carta (si sale dos veces en el mismo cofre, se suman sus fragmentos).
   const merged = new Map();
@@ -283,7 +277,6 @@ function phaseSummary(ctx) {
       const cardName = shardCard ? c.cardsById?.[shardCard.id]?.name : null;
       comp = h('div.co-sum-comp', {},
         cp.gold ? h('span', {}, currencyIcon('gold'), `+${fmt(cp.gold)}`) : null,
-        cp.gems ? h('span', {}, currencyIcon('gems'), `+${fmt(cp.gems)}`) : null,
         shardCard ? h('span', { title: cardName || '' }, `+${shardCard.shards} 🧩 ${cardName || ''}`) : null);
     }
     tiles.push(h(`div.co-sum-tile.is-cos.r-${d.rarity}${it.duplicate ? '.is-dup' : ''}`, { style: { '--rc': RARITY_COLOR[d.rarity] } },
@@ -342,7 +335,7 @@ export default {
     if (entry.status && entry.status !== 'ready') {
       const d = entry.def || {};
       root.appendChild(h('div.co-missing.panel', {}, h('div', { style: { fontSize: '64px' } }, '⏳'), h('h2', {}, '¡Este cofre todavía no está listo!'),
-        h('p', {}, `${d.name || 'El cofre'} necesita un poco más de tiempo. Puedes esperar o terminarlo ya con gemas.`),
+        h('p', {}, `${d.name || 'El cofre'} necesita un poco más de tiempo. Puedes esperar o terminarlo ya con monedas.`),
         h('button.btn.btn-primary.btn-big', { onclick: () => ctx.router.go('chests', { uid: entry.uid }, { replace: true }) }, 'Ver mis cofres')));
       return;
     }

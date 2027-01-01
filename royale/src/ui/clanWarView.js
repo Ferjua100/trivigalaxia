@@ -32,8 +32,8 @@ export function deckLabel(d) {
 export function rewardText(reward, content = null) {
   if (!reward) return '';
   const parts = [];
-  if (reward.gold) parts.push(`${fmt(reward.gold)} de oro${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
-  if (reward.gems) parts.push(`${fmt(reward.gems)} gemas`);
+  if (reward.gold) parts.push(`${fmt(reward.gold)} ${reward.gold === 1 ? 'moneda' : 'monedas'}${reward.leagueBonus ? ` (+${reward.leagueBonus.pct} %${reward.leagueBonus.league ? ` por la liga ${reward.leagueBonus.league}` : ' por la liga'})` : ''}`);
+  if (reward.gems) parts.push(`${fmt(reward.gems)} monedas`);
   if (reward.chest) parts.push(content?.rewards?.chestsById?.[reward.chest]?.name || 'un cofre');
   return parts.join(' + ');
 }
@@ -125,7 +125,7 @@ export function leaguePlan(lg) {
   const L = lg?.league;
   if (!L) return null;
   return { name: L.name, id: L.id, emblem: L.emblem, index: L.index, points: Number(lg.points) || 0, pointsText: `${pointsWord(lg.points)} de liga`,
-    text: leagueProgressText(L), progress: Math.round((Number(L.progress) || 0) * 100), max: !!L.max, bonus: L.chestBonusPct > 0 ? `🎁 +${L.chestBonusPct} % de oro en el cofre` : '', button: '🏅 Ligas' };
+    text: leagueProgressText(L), progress: Math.round((Number(L.progress) || 0) * 100), max: !!L.max, bonus: L.chestBonusPct > 0 ? `🎁 +${L.chestBonusPct} % de monedas en el cofre` : '', button: '🏅 Ligas' };
 }
 
 /** Texto de «Resultado de la guerra» (la semana pasada). r = ctx.clanWar.lastWeekResult. */
@@ -176,14 +176,14 @@ export function leagueBox(plan, { onLeagues = null } = {}) {
 export function leaguesBody(list, { current = null, points = null } = {}) {
   const cur = current?.index ?? -1;
   return h('div.cw-leagues', {},
-    h('p.cw-leagues-intro', {}, 'Cada punto de guerra que gana alguien de tu clan suma para la liga. Los puntos de liga nunca se pierden. Cuanto más alta es la liga, más oro hay en el cofre de guerra.'),
+    h('p.cw-leagues-intro', {}, 'Cada punto de guerra que gana alguien de tu clan suma para la liga. Los puntos de liga nunca se pierden. Cuanto más alta es la liga, más monedas hay en el cofre de guerra.'),
     current ? h('p.cw-leagues-now', {}, `Tu clan: Liga ${current.name}${points != null ? ` · ${pointsWord(points)}` : ''}. ${leagueProgressText(current)}.`) : null,
     h('div.cw-leagues-list', { role: 'list' }, [...(list || [])].reverse().map((l) => h(`div.cw-leagues-row${l.index === cur ? '.is-current' : ''}${cur >= 0 && l.index < cur ? '.is-done' : ''}`,
       { role: 'listitem', dataset: { league: l.id, index: String(l.index) }, 'aria-current': l.index === cur ? 'true' : null },
       leagueEmblem(l, 52),
       h('div.cw-leagues-main', {}, h('b', {}, l.name, l.index === cur ? h('small.cw-leagues-here', {}, 'Tu clan está aquí') : null),
         h('small', {}, l.points ? `Desde ${fmt(l.points)} puntos` : 'Desde 0 puntos (todos los clanes empiezan aquí)')),
-      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de oro` : '🎁 Cofre normal')))));
+      h('span.cw-leagues-bonus', {}, l.chestBonusPct ? `🎁 +${l.chestBonusPct} % de monedas` : '🎁 Cofre normal')))));
 }
 
 /** Celebración «¡Vuestro clan sube a Plata 1!» (se enseña una vez). */

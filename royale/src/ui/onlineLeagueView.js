@@ -87,7 +87,7 @@ export function leagueTexts(cfg) {
 export function leagueRewardText(content, reward = {}) {
   const parts = [];
   if (Number(reward?.gold) > 0) parts.push(`💰 ${f(reward.gold)}`);
-  if (Number(reward?.gems) > 0) parts.push(`💎 ${f(reward.gems)}`);
+  if (Number(reward?.gems) > 0) parts.push(`💰 ${f(reward.gems)}`);
   for (const id of [reward?.chest, ...(reward?.chests || [])].filter(Boolean)) parts.push(content?.rewards?.chestsById?.[id]?.name || 'Cofre');
   for (const id of reward?.cosmetics || []) { const d = content?.cosmeticsById?.[id]; if (d) parts.push(`${d.type === 'title' ? 'título ' : ''}«${d.name}»`); }
   return parts.join(' + ');
@@ -321,7 +321,7 @@ export function leaguePanel(ctx, { season = null, now = 0, onSearch = null, onRe
     h('div.olg-actions', {},
       compact || !onRewards ? null : h('button.btn.btn-purple.olg-rewards-btn', { 'aria-label': `Premios de la Liga${count ? `: ${count} por reclamar` : ''}`, onclick: () => { sfx(ctx, 'click'); onRewards?.(); } },
         LEAGUE_TEXT.rewards, count ? h('span.badge.badge-red.olg-rewards-badge', {}, String(count)) : null),
-      maxWins > 0 ? h('span.olg-today', { title: 'Las primeras victorias de cada día dan oro y experiencia' }, LEAGUE_TEXT.todayRewards(winsToday, maxWins)) : null),
+      maxWins > 0 ? h('span.olg-today', { title: 'Las primeras victorias de cada día dan monedas y experiencia' }, LEAGUE_TEXT.todayRewards(winsToday, maxWins)) : null),
     // En la sala ordenada (compact) «🔎 Buscar rival de liga» va ENCIMA de la tarjeta (leagueSearchButton): la acción principal primero.
     compact ? null : leagueSearchButton(ctx, onSearch),
     compact ? null : h('p.ol-fair.olg-rules', {}, t.battleRules),

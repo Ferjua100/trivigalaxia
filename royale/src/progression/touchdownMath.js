@@ -86,9 +86,9 @@ export function prizeGold(baseGold = 0, correct = null, content = null) {
 /** Texto del premio para la tabla de la Ronda de premio: «¡Oro x2!», «+50 % de oro», «+25 % de oro», «el oro normal». */
 export function prizeLabel(mult = 1) {
   const m = num(mult, 1);
-  if (m >= 2 && Number.isInteger(m)) return `¡Oro x${m}!`;
-  if (m > 1) return `+${Math.round((m - 1) * 100)} % de oro`;
-  return 'el oro normal';
+  if (m >= 2 && Number.isInteger(m)) return `¡Monedas x${m}!`;
+  if (m > 1) return `+${Math.round((m - 1) * 100)} % de monedas`;
+  return 'las monedas normales';
 }
 
 /** «2, 5 y 10» o «2 al 10» (lista de tablas en español, tras «tablas del»). */

@@ -1,0 +1,15 @@
+@@ -63,3 +63,3 @@
+   const scale = (v) => (Array.isArray(v) ? v.map((x) => Math.round(x * mult)) : (typeof v === 'number' ? Math.round(v * mult) : v));
+-  return { gold: scale(table.gold), gems: scale(table.gems), xp: scale(table.xp), trophies: table.trophies, chestChance: table.chestChance };
++  return { gold: scale(table.gold), xp: scale(table.xp), trophies: table.trophies, chestChance: table.chestChance };
+ }
+@@ -72,3 +72,3 @@
+   const g = Array.isArray(t.gold) ? t.gold[0] : t.gold;
+-  return h('span.reward-pill.rp-gold.rp-extra', { title: 'Además, ganas oro y experiencia por cada respuesta correcta' }, h('span.rp-icon', {}, '➕'), h('span.rp-text', {}, `${g} 💰 por acierto`));
++  return h('span.reward-pill.rp-gold.rp-extra', { title: 'Además, ganas monedas y experiencia por cada respuesta correcta' }, h('span.rp-icon', {}, '➕'), h('span.rp-text', {}, `${g} 💰 por acierto`));
+ }
+@@ -209,3 +209,3 @@
+   const t = tables[ctx.content.modesById?.boss?.rewards?.win?.table || 'boss_win'] || {};
+-  return { gold: add(t.gold || 0, boss.rewards?.gold || 0), gems: add(t.gems || 0, boss.rewards?.gems || 0), xp: add(t.xp || 0, boss.rewards?.xp || 0), chest: boss.rewards?.chest, trophies: t.trophies };
++  return { gold: add(t.gold || 0, boss.rewards?.gold || 0), xp: add(t.xp || 0, boss.rewards?.xp || 0), chest: boss.rewards?.chest, trophies: t.trophies };
+ }

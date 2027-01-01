@@ -109,14 +109,14 @@ const screen = {
   claimAll() {
     const { ctx } = this;
     const list = ctx.achievements.list().filter((x) => x.unlocked && !x.claimed);
-    const total = { gold: 0, gems: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [] };
+    const total = { gold: 0, xp: 0, chests: [], cards: [], cosmetics: [], convertedChests: [] };
     let n = 0; let skipped = 0;
     for (const e of list) {
       if (chestCountOf(e.def.reward) > freeChestSlots(ctx)) { skipped++; continue; }
       const s = ctx.achievements.claim(e.def.id);
       if (!s) continue;
       n++;
-      total.gold += s.gold || 0; total.gems += s.gems || 0; total.xp += s.xp || 0;
+      total.gold += s.gold || 0; total.xp += s.xp || 0;
       total.chests.push(...(s.chests || [])); total.cards.push(...(s.cards || [])); total.cosmetics.push(...(s.cosmetics || []));
       total.convertedChests.push(...(s.convertedChests || []));
     }

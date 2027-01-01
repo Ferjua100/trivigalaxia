@@ -1,7 +1,6 @@
 // Pantalla de resultados del combate: banner, coronas, trofeos, recompensas reveladas una a una, estadísticas de mates.
 // params: { summary, granted, modeId, arenaId, next?: {screen, params}, battleParams? }
 import { h, imgWithFallback } from '../dom.js';
-import { gemIco } from '../gemIcon.js';
 import { playVictoryEffect } from '../fx/victoryEffects.js';
 import { playCelebration } from '../fx/celebrations.js';
 import { renderTitleRibbon } from '../fx/titles.js';
@@ -169,7 +168,7 @@ export function challengeResultBox(ctx, ev) {
   const d = ev?.data;
   if (!d) return h('div.rs-evc-box', { dataset: { counted: 'false' } }, h('div.rs-evc-title', {}, '🏆 Desafío online'), h('div.rs-evc-sub', {}, 'Esta partida no ha podido contar para el desafío.'));
   const sub = d.completed ? '¡Has ganado el desafío! Los premios de campeón ya son tuyos.'
-    : d.out ? `Te has quedado sin vidas. Lo ganado hasta aquí es tuyo. Puedes reintentar por ${d.retryGems} gemas.`
+    : d.out ? `Te has quedado sin vidas. Lo ganado hasta aquí es tuyo. Puedes reintentar por ${d.retryGold} monedas.`
       : !d.counted ? 'Esta partida no ha contado para el desafío.'
         : ev.result === 'draw' ? 'Empate: no cuenta ni como victoria ni como derrota.'
           : ev.result === 'win' ? '¡Una victoria más!' : `Derrota: te queda${d.hearts === 1 ? '' : 'n'} ${d.hearts} vida${d.hearts === 1 ? '' : 's'}.`;
@@ -377,8 +376,7 @@ export default {
     // g.gold ya incluye el oro de los cofres convertidos: aquí se muestra aparte (en su propia ficha) para que la suma cuadre.
     const convertedGold = (g.convertedChests || []).reduce((s, c) => s + (c.gold || 0), 0);
     const plainGold = Math.max(0, (g.gold || 0) - convertedGold);
-    if (plainGold) items.push({ icon: '💰', cls: 'gold', label: 'Oro', value: plainGold, sound: 'coin' });
-    if (g.gems) items.push({ icon: gemIco(), cls: 'gems', label: 'Gemas', value: g.gems, sound: 'coin' });
+    if (plainGold) items.push({ icon: '💰', cls: 'gold', label: 'Monedas', value: plainGold, sound: 'coin' });
     if (g.xp) items.push({ icon: '⭐', cls: 'xp', label: 'Experiencia', value: g.xp, sound: 'reveal' });
     // 3.5 Eventos: fichas del evento ganadas en esta batalla (victoria, coronas y multiplicaciones acertadas).
     for (const t of takeTokenGains(ctx)) items.push({ icon: tokenIcon(t.tok), cls: 'evtoken', label: tokenWord(t.tok, t.gained), value: t.gained, sound: 'coin', eventId: t.eventId });
@@ -401,7 +399,7 @@ export default {
       if (it.converted) return h('div.rs-reward.converted', { title: 'Tu inventario de cofres estaba lleno' },
         imgWithFallback(it.converted.image, { emoji: '🎁', color: it.converted.color || '#a1887f', className: 'rs-reward-img' }),
         h('div.rs-reward-value', {}, `💰${it.gold}`),
-        h('div.rs-reward-label', {}, `${it.converted.name || 'Cofre'}: ¡no cabía! Cambiado por oro`));
+        h('div.rs-reward-label', {}, `${it.converted.name || 'Cofre'}: ¡no cabía! Cambiado por monedas`));
       if (it.chest) return h('div.rs-reward.chest', {}, imgWithFallback(it.chest.image, { emoji: '🎁', color: it.chest.color || '#a1887f', className: 'rs-reward-img' }), h('div.rs-reward-label', {}, it.chest.name || 'Cofre'));
       if (it.card) return h('div.rs-reward.card', { style: { '--rc': `var(--r-${it.card.rarity || 'common'})` } },
         imgWithFallback(it.card.art, { emoji: it.card.emoji || '🃏', color: it.card.color || '#5b6ee1', className: 'rs-reward-img' }),
@@ -470,7 +468,7 @@ export default {
     const tip = result === 'lose' && !isSurvival ? h('div.rs-tip', {}, h('span.rs-tip-icon', {}, '💡'), h('span', {}, TIPS[Math.floor(Math.random() * TIPS.length)])) : null;
     const reasonText = isSurvival ? null : duo ? duoReasonText(s, duo) : endReasonText(s, { isBoss: (mode.handler || s.handlerId) === 'boss' });
     const notes = [reasonText, params.online?.statsLine ? (duo ? params.online.statsLine : `${leagueKindRs === 1 ? '🏆' : friendly ? '🤝' : '🌐'} ${params.online.statsLine}`) : null, duo ? DUO_NOTE(duo.level) : null, leagueKindRs === 2 ? LEAGUE_TEXT.friendlyNote : null, draftOnline ? 'Elección: cartas a nivel 9 para los dos; no da trofeos.' : null, onlineRoad || leagueBox ? null : g.trophyNote, g.bossRepeat ? 'Ya habías vencido a este jefe: el gran premio es solo la primera vez. ¡Esta vez, premio de victoria!' : null,
-      (g.convertedChests || []).length ? '🎁 Tus 4 huecos de cofres estaban llenos: el cofre nuevo se ha cambiado por oro. ¡Abre uno y en su hueco cabrá otro!' : null].filter(Boolean);
+      (g.convertedChests || []).length ? '🎁 Tus 4 huecos de cofres estaban llenos: el cofre nuevo se ha cambiado por monedas. ¡Abre uno y en su hueco cabrá otro!' : null].filter(Boolean);
     const notesEl = notes.length ? h('div.rs-notes', {}, notes.map((t) => h('div.rs-note', {}, t))) : null;
     const warBox = war ? warResultBox(war) : evc ? challengeResultBox(ctx, evc) : null;
     // Hito del Camino de trofeos alcanzado y sin recoger: aviso con botón (si no, el premio exclusivo pasa desapercibido).

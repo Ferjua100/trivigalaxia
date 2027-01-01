@@ -171,7 +171,7 @@ export default {
 
     // ---------- Premios ----------
     const reward = summaryToReward(g);
-    const hasReward = !practice && (reward.gold || reward.gems || reward.xp || reward.chests.length || reward.cards.length || reward.cosmetics.length);
+    const hasReward = !practice && (reward.gold || reward.xp || reward.chests.length || reward.cards.length || reward.cosmetics.length);
     const pillsHost = h('div.td-res-pills', {}, rewardPills(ctx, { ...reward, trophies: 0 }));
     // 3.5 Eventos: fichas del evento ganadas en este partido (su propia fila, para que la Ronda de premio no las repinte).
     const tokenGains = practice ? [] : takeTokenGains(ctx);
@@ -190,9 +190,9 @@ export default {
       prizeBox.className = 'td-prize is-done';
       // replaceChildren convierte null en el texto «null»: solo se pasan nodos.
       prizeBox.replaceChildren(...[
-        h('div.td-prize-title', {}, r.correct == null ? '💰 Oro cobrado' : `💰 ${r.correct} de ${q} aciertos`),
-        r.correct == null ? null : h('div.td-prize-mult', {}, r.mult > 1 ? `${prizeLabel(r.mult)}` : '¡Buen intento! Te llevas el oro normal.'),
-        h('div.td-prize-total', { dataset: { prizeTotal: String(r.total) } }, 'Oro del partido: ',
+        h('div.td-prize-title', {}, r.correct == null ? '💰 Monedas cobradas' : `💰 ${r.correct} de ${q} aciertos`),
+        r.correct == null ? null : h('div.td-prize-mult', {}, r.mult > 1 ? `${prizeLabel(r.mult)}` : '¡Buen intento! Te llevas las monedas normales.'),
+        h('div.td-prize-total', { dataset: { prizeTotal: String(r.total) } }, 'Monedas del partido: ',
           r.mult > 1 ? h('s', {}, String(r.base)) : null, r.mult > 1 ? ' → ' : null, h('b', {}, `💰 ${r.total}`)),
       ].filter(Boolean));
       if (r.bonus > 0) play('coin');
@@ -223,9 +223,9 @@ export default {
       } }, 'Cobrar sin jugar');
       prizeBox = h('div.td-prize', { dataset: { prizeKey } },
         h('div.td-prize-title', {}, '💰 ¡Ronda de premio!'),
-        h('p.td-prize-text', {}, `Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más oro.`),
+        h('p.td-prize-text', {}, `Responde ${cfg.questions} multiplicaciones (tablas del ${tablesText(tables)}) y gana más monedas.`),
         h('ul.td-prize-table', {}, rows),
-        h('div.td-prize-total', {}, 'Oro del partido: ', h('b', {}, `💰 ${offer.baseGold}`)),
+        h('div.td-prize-total', {}, 'Monedas del partido: ', h('b', {}, `💰 ${offer.baseGold}`)),
         h('div.td-prize-btns', {}, playBtn, skipBtn));
     }
     /** Si se sale sin jugar la ronda, se cobra el oro normal (ya estaba dado) y la ronda se cierra. */

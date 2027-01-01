@@ -63,5 +63,5 @@ export function tabEvents(view, body) {
       h('div.te-ev-ctl', {}, h('label.te-ev-switch', {}, sw, h('span', {}, 'Activado en tus clases')), now)));
   }
   body.append(list,
-    h('p.mx-dim', {}, 'Apagar un evento lo deja en pausa: no se ganan fichas ni se pierden. Si sus fechas pasan mientras está apagado, las fichas que sobren se cambian por oro como siempre. Un evento de prueba es una edición aparte (una por año): al terminar, sus fichas también se cambian por oro, y si lo vuelves a empezar ese año sigue donde se quedó, sin repetir premios.'));
+    h('p.mx-dim', {}, 'Apagar un evento lo deja en pausa: no se ganan fichas ni se pierden. Si sus fechas pasan mientras está apagado, las fichas que sobren se cambian por monedas como siempre. Un evento de prueba es una edición aparte (una por año): al terminar, sus fichas también se cambian por monedas, y si lo vuelves a empezar ese año sigue donde se quedó, sin repetir premios.'));
 }

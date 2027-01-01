@@ -6,8 +6,8 @@ import { puente, volumen } from './puente.js';
 // El juego deja sus piezas a mano en la ventana para sus pruebas, el monedero también. Aquí, solo en las nuestras: lo que escriba se pierde.
 if (!puente.pruebas) for (const n of ['__MR', '__MR_BATTLE', '__MR_DRAFT', '__MR_DRAFT_SEC', '__MR_TD_RESULTS', '__MR_ONLINE', '__MR_LEAGUE']) Object.defineProperty(window, n, { get: () => undefined, set() {} });
 
-// Si falta el dibujo de la gema, su emoji: el original lo ponía en el propio texto («onerror»), y la web no deja código ahí.
-addEventListener('error', ({ target: t }) => { if (t instanceof HTMLImageElement && t.parentNode?.matches('.gem-ico')) t.parentNode.textContent = '💎'; }, true);
+// Si falta el dibujo de la moneda, su emoji: el original lo ponía en el propio texto («onerror»), y la web no deja código ahí.
+addEventListener('error', ({ target: t }) => { if (t instanceof HTMLImageElement && t.parentNode?.matches('.gem-ico')) t.parentNode.textContent = '💰'; }, true);
 
 /** Lo que un profe pone en la Zona del profesor, para sus clases. Las dos cosas que también elige cada niño solo viajan si el profe las ha cambiado. */
 function paraLaClase(save) {
@@ -17,6 +17,14 @@ function paraLaClase(save) {
   return { settings: { mathDifficultyLocked, chestTimers }, math, ...(eventsTeacher && { eventsTeacher }) };
 }
 
+/** Cuando una moneda no llega, el porqué. Cada aviso, una vez al día. */
+function avisaDeMonedas({ bus, ui }) {
+  const dicho = {}, di = (que, texto, type) => { const hoy = new Date().toDateString(); if (dicho[que] !== hoy) { dicho[que] = hoy; ui.toast.show(texto, { icon: '💰', type, duration: 5000 }); } }, monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
+  bus.on('caja:tope', () => di('tope', 'Hoy ya has ganado todas las monedas de este juego. ¡Mañana, más!', 'info'));
+  bus.on('caja:manana', ({ n }) => di('manana', `Hoy no caben más monedas: ${monedas(n)} de este premio te ${n === 1 ? 'llegará' : 'llegarán'} otro día.`, 'info'));
+  bus.on('caja:debido', ({ n }) => di('debido', `¡Te ${n === 1 ? 'llega' : 'llegan'} ${monedas(n)} que te ${n === 1 ? 'quedaba' : 'quedaban'} por cobrar!`, 'reward'));
+}
+
 export function engancha(ctx) {
   // Con una ventana de la web delante, la pestaña escondida o los dibujos por llegar, el combate se para igual que con una ventana del juego: mira cuántas hay abiertas.
   let parado = false;
@@ -24,6 +32,7 @@ export function engancha(ctx) {
   Object.defineProperty(modal, 'count', { configurable: true, get: () => cuantas.call(modal) + (parado || esperando() ? 1 : 0) });
   ctx.bus.on('ui:navigate', ({ screen, inPlace }) => { if (!inPlace) puente.escena(screen); });
   adelanta(ctx);
+  avisaDeMonedas(ctx);
   if (puente.profe) {
     let puesto = JSON.stringify(paraLaClase(ctx.store.get()));
     ctx.bus.on('state:changed', () => { const ahora = JSON.stringify(paraLaClase(ctx.store.get())); if (ahora !== puesto) { puesto = ahora; puente.ponClase(JSON.parse(ahora)); } });
@@ -34,5 +43,6 @@ export function engancha(ctx) {
     /** El «Atrás» del navegador: true si lo ha gastado el juego (cerrar una ventana, la pantalla de antes). */
     atras: () => ctx.router.atras(),
     dejar() { ctx.store.saveNow(); },
+    contestado: (r) => ctx.pedidos.contestado(r),
   }));
 }

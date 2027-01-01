@@ -467,7 +467,7 @@ export default {
         h('div.ol-field', {}, h('span', {}, 'Tipo'), typeBox),
         h('div.ol-field', {}, h('span', {}, 'Trofeos mínimos para entrar'), minBox),
         msg,
-        edit ? null : h('p.cl-free', {}, costGold ? `Crear un clan cuesta ${costGold} de oro.` : 'Crear un clan es gratis.'),
+        edit ? null : h('p.cl-free', {}, costGold ? `Crear un clan cuesta ${costGold} monedas.` : 'Crear un clan es gratis.'),
         h('div.ol-actions', {}, submit, h('button.btn.cl-form-cancel', { onclick: () => { sfx(ctx, 'click'); cancel(); } }, 'Cancelar')),
         h('p.ol-privacy', {}, '🔒 No pongas nombres de verdad ni datos personales en el nombre ni en la descripción.')),
     ], { back: cancel, cls: 'cl-page-form' });
@@ -1105,7 +1105,7 @@ export default {
     if (r?.ok) {
       sfx(ctx, 'reward');
       const lost = (r.granted?.convertedChests || []).length;
-      ctx.ui.modal.alert('🎁 Cofre de guerra', `¡Premio para ti! ${rewardText(r.reward, ctx.content)}.${r.reward?.chest ? (lost ? ' Tus huecos de cofres estaban llenos: el cofre se ha cambiado por oro.' : ' El cofre te espera en Cofres.') : ''}`);
+      ctx.ui.modal.alert('🎁 Cofre de guerra', `¡Premio para ti! ${rewardText(r.reward, ctx.content)}.${r.reward?.chest ? (lost ? ' Tus huecos de cofres estaban llenos: el cofre se ha cambiado por monedas.' : ' El cofre te espera en Cofres.') : ''}`);
     } else this.toast('Ese cofre ya lo habías recogido.', '🎁');
     try { ctx.bus.emit('clan:badges', {}); } catch { /* nada */ }
     if (this.state === 'noclan') this.loadNoClanWar(); else this.loadWar({ force: true });
@@ -1268,7 +1268,7 @@ export default {
       h('div.cl-section', {},
         h('h3', {}, 'Cómo funciona'),
         h('ul.cl-help', {}, ROLE_HELP.map((x) => h('li', {}, h(`span.cl-role.r${x.r}`, {}, ROLE_LABEL[x.r]), ' ', x.text.replace(/^[^:]+: /, ''))),
-          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas. Donar te da oro y experiencia.'),
+          h('li', {}, '🃏 Puedes pedir una carta cada 8 horas. Donar te da monedas y experiencia.'),
           h('li', {}, '💬 En el chat, sé amable. No escribas datos personales. Si algo te molesta, usa «Denunciar».'))),
       h('div.cl-section.cl-leave-box', {},
         h('button.btn.btn-red.cl-leave', { onclick: () => this.leaveFlow() }, '🚪 Salir del clan'),
@@ -1285,7 +1285,7 @@ export default {
     const name = c.meta?.name || '';
     const others = Object.keys(c.members || {}).filter((u) => u !== this.svc.uid).length;
     const who = others === 0 ? 'Eres el único miembro.' : others === 1 ? 'El otro miembro se quedará sin clan.' : `Los otros ${others} miembros se quedarán sin clan.`;
-    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán el chat, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, el oro y el progreso de cada uno no se pierden.`;
+    const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán el chat, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, las monedas y el progreso de cada uno no se pierden.`;
     const ok = await ctx.ui.modal.confirm('🗑️ Eliminar el clan', text, { okLabel: 'Sí, eliminar', cancelLabel: 'Cancelar' });
     if (!ok || !this.alive) return;
     const ok2 = await ctx.ui.modal.confirm('🗑️ ¿De verdad?', `«${name}» desaparecerá y no se puede deshacer.`, { okLabel: 'Eliminar para siempre', cancelLabel: 'No, mejor no' });

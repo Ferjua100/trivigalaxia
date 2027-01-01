@@ -79,12 +79,12 @@ test('una batalla sin arrastrar: la tecla elige carta y un clic la pone; «Atrá
 test('dos alumnos en el mismo portátil: al salir se manda lo que quedaba, y quien entra empieza con lo suyo', LARGA, async (t) => {
   const srv = await startTestServer(); t.after(() => srv.close());
   const ana = await srv.registerUser(), leo = await srv.registerUser(), page = await entra(t, srv, ana, { saltado: true }); if (!page) return;
-  await dentro(page).evaluate(() => window.__MR.store.update((s) => { s.wallet.gold = 4321; })); await page.waitForTimeout(700);
-  await page.evaluate(async () => { const { session } = await import('/js/core/session.js'); await session.logout(); }); await hasta(() => guardada(srv, ana)?.wallet.gold === 4321, 'lo último de Ana');
+  await dentro(page).evaluate(() => window.__MR.store.update((s) => { s.stats.marca = 4321; })); await page.waitForTimeout(700);
+  await page.evaluate(async () => { const { session } = await import('/js/core/session.js'); await session.logout(); }); await hasta(() => guardada(srv, ana)?.stats.marca === 4321, 'lo último de Ana');
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => /royale/.test(k))), [], 'en el ordenador no queda nada suyo');
   await page.evaluate(([u, p]) => fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-trivigalaxia': '1' }, body: JSON.stringify({ username: u, password: p }) }).then((r) => r.status), [leo.username, leo.password ?? TEST_PASSWORD]);
   srv.db.prepare("UPDATE users SET flags = json_set(COALESCE(flags, '{}'), '$.tutorialDone', json('true')) WHERE id = ?").run(leo.id);
-  await page.goto(`${srv.url}/?otra#/torres`); const f = await juego(page), suyo = await f.evaluate(() => ({ n: window.__MR.store.get().profile.name, g: window.__MR.store.get().wallet.gold, t: window.__MR.tutorial.isDone() }));
+  await page.goto(`${srv.url}/?otra#/torres`); const f = await juego(page), suyo = await f.evaluate(() => ({ n: window.__MR.store.get().profile.name, g: window.__MR.store.get().stats.marca, t: window.__MR.tutorial.isDone() }));
   assert.equal(suyo.n, leo.username); assert.notEqual(suyo.g, 4321); assert.equal(suyo.t, false);
 });
 

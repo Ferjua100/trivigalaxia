@@ -63,7 +63,7 @@ function render() {
       h('div.tt-hero-kicker', {}, 'Defiende tus torres'),
       h('h2.tt-hero-name', {}, selDef?.name || '—'),
       h('div.tt-hero-towers', {}, h('span', {}, '🏰'), h('b', {}, `Tus torres: nivel ${towerLevel}`)),
-      h('p.tt-hero-help', {}, 'Su nivel es el de tus 3 torres. ¡Mejórala con oro para que tus torres sean más fuertes!')),
+      h('p.tt-hero-help', {}, 'Su nivel es el de tus 3 torres. ¡Mejórala con monedas para que tus torres sean más fuertes!')),
     heroAction(sel));
   if (!isReduced(ctx)) sparkles(hero, 4);
 
@@ -103,7 +103,7 @@ function heroAction(id) {
   if (chk.reason === 'cap') return h('div.tt-hero-action', {}, h('button.btn.tt-upgrade.tt-hero-upgrade.is-capped', { 'aria-disabled': 'true', onclick: () => upgradeTroop(id) },
     `🔒 Nivel de jugador ${chk.nextCapAt || '?'}`), h('small.tt-hero-action-note', {}, `Nivel ${chk.cap}: tope por ahora`));
   return h('div.tt-hero-action', {}, h('button.btn.btn-primary.tt-upgrade.tt-hero-upgrade', { onclick: () => upgradeTroop(id) },
-    h('span', {}, `Mejorar (${fmtNum(chk.cost)} oro)`), h('span.tt-upgrade-coin', {}, '💰')),
+    h('span', {}, `Mejorar (${fmtNum(chk.cost)} monedas)`), h('span.tt-upgrade-coin', {}, '💰')),
   h('small.tt-hero-action-note', {}, `Torres → nivel ${ctx.towerTroops.towerLevel() + 1}`));
 }
 
@@ -158,9 +158,9 @@ function detail(t) {
       // En el tope: botón claramente bloqueado (no parece que se pueda pulsar) y la explicación al lado.
       actions.push(h('button.btn.tt-upgrade.is-capped', { 'aria-disabled': 'true', onclick: () => upgradeTroop(t.id) },
         `🔒 Nivel de jugador ${chk.nextCapAt || '?'}`));
-      actions.push(h('div.tt-cap-note', {}, `🔝 Nivel ${chk.cap} es el tope por ahora. Llega a nivel de jugador ${chk.nextCapAt || '?'} para seguir mejorándola (${fmtNum(chk.cost)} oro).`));
+      actions.push(h('div.tt-cap-note', {}, `🔝 Nivel ${chk.cap} es el tope por ahora. Llega a nivel de jugador ${chk.nextCapAt || '?'} para seguir mejorándola (${fmtNum(chk.cost)} monedas).`));
     } else actions.push(h('button.btn.btn-primary.tt-upgrade', { onclick: () => upgradeTroop(t.id) },
-      h('span', {}, `Mejorar (${fmtNum(chk.cost)} oro)`), h('span.tt-upgrade-coin', {}, '💰')));
+      h('span', {}, `Mejorar (${fmtNum(chk.cost)} monedas)`), h('span.tt-upgrade-coin', {}, '💰')));
   }
 
   return h(`section.panel.tt-detail${owned ? '' : '.is-locked'}`, { dataset: { troop: t.id }, style: { '--tc': t.color || '#43a047' } },
@@ -208,7 +208,7 @@ async function upgradeTroop(id) {
   sfx(ctx, 'click');
   const lvl = tt.level(id);
   const isSel = id === tt.selected();
-  const ok = await ctx.ui.modal.confirm(`¿Mejorar ${t.name}?`, `Subirá del nivel ${lvl} al <b>nivel ${lvl + 1}</b> por <b>${fmtNum(chk.cost)} de oro 💰</b>.${isSel ? ' ¡Tus 3 torres subirán de nivel!' : ''}`, { okLabel: `Mejorar (${fmtNum(chk.cost)} 💰)`, cancelLabel: 'Ahora no' });
+  const ok = await ctx.ui.modal.confirm(`¿Mejorar ${t.name}?`, `Subirá del nivel ${lvl} al <b>nivel ${lvl + 1}</b> por <b>${fmtNum(chk.cost)} monedas 💰</b>.${isSel ? ' ¡Tus 3 torres subirán de nivel!' : ''}`, { okLabel: `Mejorar (${fmtNum(chk.cost)} 💰)`, cancelLabel: 'Ahora no' });
   if (!ok || !st) return;
   const r = tt.upgrade(id);
   if (!r.ok) { if (r.reason === 'gold') noGold(tt.canUpgrade(id)); else sfx(ctx, 'error'); return; }
@@ -234,9 +234,9 @@ export function celebrateTowers(ctx, t, level) {
 function noGold(chk) {
   const { ctx } = st;
   sfx(ctx, 'error');
-  ctx.ui.modal.open({ title: '¡Te falta oro!', className: 'tt-nogold-modal',
+  ctx.ui.modal.open({ title: '¡Te faltan monedas!', className: 'tt-nogold-modal',
     content: h('div.tt-nogold', {}, h('div.tt-nogold-icon', {}, '💰'),
-      h('p', {}, `Te faltan `, h('b', {}, `${fmtNum(chk.missing)} de oro`), ` para esta mejora.`),
+      h('p', {}, `Te faltan `, h('b', {}, `${fmtNum(chk.missing)} monedas`), ` para esta mejora.`),
       h('p.dim', {}, 'Gana batallas, completa misiones, abre cofres… ¡o mira las ofertas de la tienda!')),
     actions: [{ label: 'Vale' }, { label: '🏪 Ir a la tienda', primary: true, onClick: () => { setTimeout(() => ctx.router.go('shop'), 60); } }] });
 }
@@ -251,7 +251,7 @@ function coachTip(ctx) {
     const coach = ctx.tutorialUi.coach;
     const r = await coach.step({ mode: 'next', skippable: false, targets: ['.tt-hero'], text: 'Esta es tu <b>tropa de torre</b> 🏰: defiende tus dos torres laterales. ¡Cada tropa defiende de una forma distinta!' });
     if (r !== 'next' || !st || ctx.router.current !== 'towerTroops') return;
-    await coach.step({ mode: 'next', skippable: false, targets: ['.tt-grid'], text: 'El <b>nivel</b> de la tropa que uses es el nivel de tus 3 torres. Mejórala con <b>oro</b> 💰 y consigue tropas nuevas al llegar a otras arenas.', nextLabel: '¡Entendido!' });
+    await coach.step({ mode: 'next', skippable: false, targets: ['.tt-grid'], text: 'El <b>nivel</b> de la tropa que uses es el nivel de tus 3 torres. Mejórala con <b>monedas</b> 💰 y consigue tropas nuevas al llegar a otras arenas.', nextLabel: '¡Entendido!' });
   }, 650);
 }
 

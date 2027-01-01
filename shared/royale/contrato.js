@@ -6,7 +6,7 @@ export const ROYALE_NAME = 'Multiplication Royale';
 /** Identificador interno: su interruptor (CONTROL.switchableModes), su aviso en GET /api/me, `game` en las rutas y su dirección. Es el del juego que había antes en este sitio del mapa, para que nadie pierda lo que tuviera puesto. */
 export const ROYALE = 'torres';
 /** Sube cuando cambia lo que la página de la web le da al juego (public/js/views/royale.js ↔ royale/casa/puente.js). */
-export const CONTRATO = 1;
+export const CONTRATO = 2;
 /** Los dibujos, la música y las letras no cambian dentro de su carpeta: si cambia alguno, carpeta nueva (v2) y aquí su nombre. */
 export const FIJO = '/royale/v1/';
 export const PAQUETE = Object.freeze({ programa: '/royale/royale.js', estilos: '/royale/royale.css', contenido: '/royale/contenido.json', fijo: FIJO });
@@ -18,6 +18,8 @@ export const PARTIDA = Object.freeze({
   maxZip: 200_000,             // comprimida, que es como viaja
   profundidad: 12, nodos: 60_000, clave: 120, texto: 4_000,
 });
+/** Las órdenes que viajan con ella (§6): cuántas como mucho, cuántas se hacen de una vez, cuántas cuentas contestadas y cuánto puede adelantar el reloj. El sobre entero, en claro y comprimido. */
+export const ORDENES = Object.freeze({ max: 400, deUnaVez: 40, mates: 300, adelanto: 60_000, maxBytes: 1_200_000, maxZip: 350_000 });
 /** Las secciones que tiene que llevar. Lo que haya de más se guarda igual: el juego conserva lo que no conoce. */
 export const SECCIONES = Object.freeze(['profile', 'wallet', 'cards', 'decks', 'towerTroops', 'arenas', 'missions', 'achievements', 'cosmetics', 'math', 'stats', 'shop', 'daily', 'events', 'settings', 'flags', 'touchdown']);
 /** Qué le pasa a esa partida, o null si vale. */

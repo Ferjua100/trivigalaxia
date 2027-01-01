@@ -1,0 +1,48 @@
+@@ -22,3 +22,3 @@
+   if (!Array.isArray(offers)) return 0;
+-  return offers.filter((o) => o && !o.soldOut && (o.stock == null || (o.purchased || 0) < o.stock) && !(o.price?.gold > 0) && !(o.price?.gems > 0)).length;
++  return offers.filter((o) => o && !o.soldOut && (o.stock == null || (o.purchased || 0) < o.stock) && !(o.price?.gold > 0)).length;
+ }
+@@ -48,4 +48,4 @@
+   const trophies = safe(() => ctx.arenas?.trophies?.(), null) ?? s.trophies ?? 0;
+-  const wallet = safe(() => ctx.wallet?.get?.(), null) || s.wallet || { gold: 0, gems: 0 };
+-  return { name: s.profile?.name || 'Aprendiz', level, xp, need, isMax: isMax || need == null, xpPct: xpFraction(xp, need), trophies, gold: wallet.gold || 0, gems: wallet.gems || 0 };
++  const wallet = safe(() => ctx.wallet?.get?.(), null) || s.wallet || { gold: 0 };
++  return { name: s.profile?.name || 'Aprendiz', level, xp, need, isMax: isMax || need == null, xpPct: xpFraction(xp, need), trophies, gold: wallet.gold || 0 };
+ }
+@@ -120,4 +120,5 @@
+  *  Un nombre sin archivo usa directamente el emoji (sin peticiones 404). */
+-export const ICON_FILES = new Set(['book', 'brain', 'chest', 'crown', 'deck', 'energy', 'gems', 'gold', 'logo', 'mission', 'play', 'profile', 'shards', 'shop', 'star', 'sword', 'timer', 'trophy', 'xp']);
++export const ICON_FILES = new Set(['book', 'brain', 'chest', 'crown', 'deck', 'energy', 'logo', 'mission', 'moneda', 'play', 'profile', 'shards', 'shop', 'star', 'sword', 'timer', 'trophy', 'xp']);
+ export const ICON_ALIASES = {
++  gold: 'moneda',   // [web] la moneda de MultiGalaxia
+   cards: 'deck', decks: 'deck', collection: 'book', chests: 'chest', missions: 'mission', stats: 'brain',
+@@ -272,3 +273,3 @@
+   appEl.classList.add('has-shell');
+-  const shown = { gold: null, gems: null, trophies: null, level: null };
++  const shown = { gold: null, trophies: null, level: null };
+   const tweens = {};
+@@ -281,3 +282,2 @@
+   const goldVal = h('span.tb-val', {}, '0');
+-  const gemsVal = h('span.tb-val', {}, '0');
+   const trophyVal = h('span.tb-val', {}, '0');
+@@ -293,5 +293,3 @@
+       h('div.counter.tb-counter.tb-gold', { dataset: { currency: 'gold' } }, h('span.counter-icon', {}, icon('gold', '💰')), goldVal,
+-        h('button.tb-plus', { 'aria-label': 'Conseguir oro', onclick: () => goShop('gold') }, '+')),
+-      h('div.counter.tb-counter.tb-gems', { dataset: { currency: 'gems' } }, h('span.counter-icon', {}, icon('gems', '💎')), gemsVal,
+-        h('button.tb-plus', { 'aria-label': 'Conseguir gemas', onclick: () => goShop('gems') }, '+')),
++        h('button.tb-plus', { 'aria-label': 'Conseguir monedas', onclick: () => goShop('gold') }, '+')),
+       h('button.btn.btn-icon.btn-small.btn-ghost.tb-more', { 'aria-label': 'Menú', dataset: { nav: 'more' }, onclick: () => openMoreMenu(ctx) }, '☰')));
+@@ -339,3 +337,2 @@
+     setNumber('gold', goldVal, p.gold);
+-    setNumber('gems', gemsVal, p.gems);
+     setNumber('trophies', trophyVal, p.trophies);
+@@ -433,3 +430,2 @@
+   if (hasValue(reward.gold)) parts.push({ kind: 'gold', icon: 'gold', emoji: '💰', text: rangeText(reward.gold) });
+-  if (hasValue(reward.gems)) parts.push({ kind: 'gems', icon: 'gems', emoji: '💎', text: rangeText(reward.gems) });
+   if (hasValue(reward.xp)) parts.push({ kind: 'xp', icon: 'xp', emoji: '⭐', text: `${rangeText(reward.xp)} XP` });
+@@ -449,3 +445,3 @@
+     if (p?.boosted) {
+-      boostedKeys = ['gold', 'gems', 'xp'].filter((k) => reward[k] != null && JSON.stringify(reward[k]) !== JSON.stringify(p.reward[k]));
++      boostedKeys = ['gold', 'xp'].filter((k) => reward[k] != null && JSON.stringify(reward[k]) !== JSON.stringify(p.reward[k]));
+       eventName = p.eventName; reward = p.reward;

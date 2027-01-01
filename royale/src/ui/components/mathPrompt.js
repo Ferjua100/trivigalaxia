@@ -371,7 +371,6 @@ export function rewardChips(ctx, summary) {
   const converted = summary.convertedChests || [];
   const gold = Math.max(0, (summary.gold || 0) - converted.reduce((s, c) => s + (c.gold || 0), 0));
   if (gold) chips.push(`💰 +${gold}`);
-  if (summary.gems) chips.push(`💎 +${summary.gems}`);
   if (summary.xp) chips.push(`⭐ +${summary.xp} XP`);
   for (const c of summary.cards || []) chips.push(`🃏 ${ctx.content?.cardsById?.[c.id]?.name || c.id} ×${c.shards}`);
   for (const ch of summary.chests || []) chips.push(`🎁 ${ctx.content?.rewards?.chestsById?.[ch]?.name || 'Cofre'}`);
@@ -389,8 +388,8 @@ export function grantSafe(ctx, { tableId, reward, mult = 1, bonus = null }, sour
     if (bonus) rw = { ...rw, gold: (rw.gold || 0) + (bonus.gold || 0), xp: (rw.xp || 0) + (bonus.xp || 0) };
     if (ctx.rewards?.grant) return ctx.rewards.grant(rw, source);
     // Respaldo mínimo si el sistema de recompensas no existe.
-    if (rw.gold || rw.gems) ctx.wallet?.add?.({ gold: rw.gold || 0, gems: rw.gems || 0 }, source);
+    if (rw.gold) ctx.wallet?.add?.({ gold: rw.gold || 0 }, source);
     if (rw.xp) ctx.player?.addXp?.(rw.xp);
-    return { gold: rw.gold || 0, gems: rw.gems || 0, xp: rw.xp || 0, cards: [], chests: [] };
+    return { gold: rw.gold || 0, xp: rw.xp || 0, cards: [], chests: [] };
   } catch (e) { console.warn('[math] recompensa no concedida', e); return null; }
 }

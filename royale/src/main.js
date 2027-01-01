@@ -40,10 +40,10 @@ import { createEventChallenge } from './progression/eventChallengeSystem.js';
 import { installCompetitiveCelebration } from './ui/screens/competitiveFx.js';
 import { installTutorialDirector } from './ui/tutorial/director.js';
 import { installCelebrations } from './ui/screens/home.js';
-import { settleAbandonedBattle } from './battle/battleResults.js';
 import { freshOnlinePending, settleOnlinePending } from './progression/onlineStats.js';
 import { ONLINE_REJOIN_MS } from './progression/touchdownSystem.js';
 import { puente } from '../casa/puente.js';
+import { ponCaja, ponPedidos } from '../casa/pedidos.js';
 
 export const ENGINE_VERSION = '1.0.0';
 
@@ -70,6 +70,7 @@ async function boot() {
     ctx.audio = createAudio(ctx);
     ctx.math = createMathEngine(ctx);
     ctx.ui.mathPrompt = createMathPrompt(ctx);
+    ponCaja(ctx);   // [web] las monedas son las de la cuenta
     ctx.wallet = createWallet(ctx);
     ctx.cards = createCardSystem(ctx);
     ctx.decks = createDeckSystem(ctx);
@@ -93,6 +94,7 @@ async function boot() {
     ctx.eventChallenge = createEventChallenge(ctx);   // 3.5: desafío online de los eventos (6 victorias, fuera con 3 derrotas; solo online, sin IA)
     ctx.clanWar = createClanWar(ctx);   // Guerras de clanes: mazos de guerra, batallas contra otros clanes, clasificación y cofres
 
+    ctx.pedidos = ponPedidos();   // [web] lo que mueve monedas, cartas o cofres lo repite el servidor
     const app = document.getElementById('app');
     const shell = createShell(ctx, app);
     ctx.shell = shell;
@@ -103,7 +105,7 @@ async function boot() {
     installAccount(ctx, acctBoot);   // ctx.account: cuenta del alumno, guardado en la nube y sus avisos (antes de app:ready)
     installClassMath(ctx);   // ajustes de matemáticas de la clase (design/math_class): se descargan en segundo plano tras app:ready
     window.__MR = ctx; // depuración y pruebas e2e
-    bus.emit('app:ready', {});
+    const sinAcabar = ctx.ordenes.arranque();
     loading?.classList.add('hide');
     setTimeout(() => loading?.remove(), 600);
     // Un combate que se quedó a medias (recarga o cierre) cuenta como derrota: así recargar no es un «rendirse gratis».
@@ -113,7 +115,7 @@ async function boot() {
     let abandoned = null;
     let onlineAbandoned = null;
     if (!onlinePending) {
-      try { abandoned = settleAbandonedBattle(ctx); } catch (e) { console.warn(e); }
+      abandoned = sinAcabar;
       try { if (ctx.store.get().online?.pending) { ctx.touchdown?.settleAbandoned?.({ force: true }); onlineAbandoned = settleOnlinePending(ctx); } } catch (e) { console.warn(e); }
     }
     // 3.2: los abandonos online no quitan trofeos clásicos ni Touchdown (solo copas Online: su propio aviso, abajo).

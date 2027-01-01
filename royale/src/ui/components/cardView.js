@@ -468,7 +468,7 @@ const REASON_TEXT = {
   locked: 'Aún no tienes esta carta.',
   max: '¡Esta carta ya está al nivel máximo!',
   shards: (s) => (s.missingShards === 1 ? 'Te falta 1 fragmento.' : `Te faltan ${s.missingShards} fragmentos.`),
-  gold: (s) => `${s.missingGold === 1 ? 'Te falta' : 'Te faltan'} ${fmt(s.missingGold)} de oro.`,
+  gold: (s) => `${s.missingGold === 1 ? 'Te falta' : 'Te faltan'} ${fmt(s.missingGold)} ${s.missingGold === 1 ? 'moneda' : 'monedas'}.`,
 };
 
 /** ¿El jugador ya ha llegado a la arena donde sale la carta? (entonces solo falta abrir cofres). */

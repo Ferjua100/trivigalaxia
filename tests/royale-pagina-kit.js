@@ -15,7 +15,7 @@ export async function entra(t, srv, quien, medidas = PORTATIL) {
   }
   await page.waitForFunction(() => document.querySelector('.royale__marco')?.contentWindow?.__MR?.router?.current, null, { timeout: 60_000 });
   const marco = page.frames().find((f) => f !== page.mainFrame() && !f.isDetached());
-  await marco.locator('.tuto-skip').first().click(); await marco.locator('.modal').last().locator('button', { hasText: 'Saltar' }).last().click(); await marco.waitForFunction(() => window.__MR.tutorial.isDone());
+  if (!await marco.evaluate(() => window.__MR.tutorial.isDone())) { await marco.locator('.tuto-skip').first().click(); await marco.locator('.modal').last().locator('button', { hasText: 'Saltar' }).last().click(); await marco.waitForFunction(() => window.__MR.tutorial.isDone()); }
   await marco.evaluate(() => window.__MR.router.go('online'));
   return [page, marco];
 }

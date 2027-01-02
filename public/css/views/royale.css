@@ -16,7 +16,7 @@
 .royale__mapa.es-fija { top: 38%; display: none; justify-items: center; gap: .15rem; width: 5rem; padding: .55rem .2rem .45rem; border-color: #0b1736; background: #ffd23f; color: #0b1736; font-size: .95rem; line-height: 1.1; text-align: center; }
 .royale__mapa.es-fija .icon { width: 2.1rem; height: 2.1rem; }
 .royale__mapa.es-fija:hover { background: #ffe27a; }
-.royale__mapa.es-fija.en-columna { top: 56%; left: 4px; }
+.royale__mapa.es-fija.en-columna { top: 56%; left: 4px; width: 4.7rem; }
 @media (min-width: 1340px) { .royale__mapa.es-fija:not([hidden]) { display: grid; } }
 @media (min-width: 1276px) { .royale__mapa.es-fija.en-inicio:not([hidden]) { display: grid; } }
 .royale__aviso { display: grid; place-content: center; justify-items: center; gap: 1rem; height: 100%; padding: 1rem; text-align: center; color: #fff; }

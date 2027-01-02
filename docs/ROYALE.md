@@ -31,7 +31,7 @@ npm run royale:juntar                                        # con --comprobar, 
 
 | | Cuántos | Qué son |
 |---|---|---|
-| Parches | 88 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
+| Parches | 93 archivos | Unas líneas cambiadas, casi todas por las monedas (§6), en `tools/royale/parches/<archivo>.diff` |
 | Sustituidos | 3 | Su cuenta y su nube, el programa de Firebase y las reglas de su base: los hace `royale/casa/juego/` |
 | Quitados | 3 | La pantalla de cuenta, y las de clases y alumnos del profe: eso lo lleva MultiGalaxia |
 

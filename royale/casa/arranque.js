@@ -11,6 +11,8 @@ if (!puente.pruebas) for (const n of ['__MR', '__MR_BATTLE', '__MR_DRAFT', '__MR
 
 // Si falta el dibujo de la moneda, su emoji: el original lo ponía en el propio texto («onerror»), y la web no deja código ahí.
 addEventListener('error', ({ target: t }) => { if (t instanceof HTMLImageElement && t.parentNode?.matches('.gem-ico')) t.parentNode.textContent = '💰'; }, true);
+// Esc mientras se busca rival: lo mismo que «Cancelar» (con una ventana delante, Esc es de la ventana).
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.modal')) document.querySelector('.ol-cancel:not(:disabled)')?.click(); });
 
 /** Lo que un profe pone en la Zona del profesor, para sus clases. Las dos cosas que también elige cada niño solo viajan si el profe las ha cambiado. */
 function paraLaClase(save) {

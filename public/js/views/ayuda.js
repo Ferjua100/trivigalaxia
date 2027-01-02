@@ -18,6 +18,7 @@ import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 import { gameAvailable } from '/js/core/games.js';
 import { ROYALE, ROYALE_NAME } from '/shared/royale/contrato.js';
+import { ABIERTO } from '/shared/royale/linea.js';
 import { BIRDS, BIRDS_NAME } from '/shared/birds/contrato.js';
 import { HelpArt } from '/js/ui/help-prize.js';
 import { TOURNAMENT_MODE } from '/shared/torneo/online.js';
@@ -294,6 +295,8 @@ export default async function ayuda(ctx) {
       !birds && !royale ? null : pregunta(`¿Cómo agrando ${[birds && BIRDS_NAME, royale && ROYALE_NAME].filter(Boolean).join(' u ')} en el móvil?`, p('Pulsa ', b('«Pantalla completa»'), '. Para volver, pulsa ', b('«Hacer pequeño»'), '.'),
         !birds ? null : p(`En ${BIRDS_NAME} el botón está al lado del juego: pon el móvil tumbado.`), !royale ? null : p(`En ${ROYALE_NAME} está arriba, en su inicio: es el dibujo de las cuatro esquinas. Se juega mejor con el móvil de pie.`),
         p('En un iPhone las barras del navegador no se quitan. Para jugar sin ellas, pulsa ', b('Compartir'), ', elige ', b('«Añadir a pantalla de inicio»'), ` y abre ${GAME_NAME} desde ahí. La primera vez quizá tengas que volver a entrar con tu usuario y tu contraseña.`)),
+      !royale || !ABIERTO ? null : pregunta(`¿Cómo juego a ${ROYALE_NAME} con mi clase?`, p('En su inicio, pulsa ', b('«Online»'), ' y luego ', b('«Buscar rival»'), ', o ', b('«Retar»'), ' al lado de un compañero. Solo juegas con gente de tu clase, y tenéis que estar los dos a la vez. En ', b('«Clan»'), ' podéis hacer equipos, donaros cartas y jugar guerras.'),
+        p('¿Se corta el wifi? Vuelve enseguida y sigues donde estabas. Si pone que la sala está cerrada, la ha cerrado tu profe.')),
       pregunta('No se oye nada', p('Mira en ', b('Ajustes › Sonido'), ' que los efectos y la música no estén en silencio, y sube el volumen de tu ordenador o tableta. El sonido empieza cuando tocas la pantalla por primera vez.'),
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
       pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),

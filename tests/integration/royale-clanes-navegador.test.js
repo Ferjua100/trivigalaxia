@@ -5,6 +5,7 @@ import test from 'node:test';
 import { newClass } from '../deberes-kit.js';
 import { OPTS, abrir } from '../navegador-kit.js';
 import { arbol, conecta, contenido, hasta, servidorEnLinea } from '../royale-linea-kit.js';
+import { MAZOS, conPartida } from '../royale-premios-kit.js';
 
 const PORTATIL = { width: 1366, height: 657, serviceWorkers: 'block' };
 async function entra(t, srv, quien) {
@@ -52,9 +53,31 @@ test('su profe: ve los clanes sin estar en ninguno, cambia un nombre y mueve a a
   await profe.va('clan'); await profe.dice('Los Cometas'.slice(0, 4)).catch(() => {}); await profe.marco.locator('.te-clan-item').first().waitFor(); await profe.foto('6-profe');
   await profe.marco.locator(`[data-clan="${A}"] .te-clan-nombre`).fill('Los Ases'); await profe.marco.locator(`[data-clan="${A}"] .te-clan-renombra`).click();
   await hasta(() => arbol(srv, group.id).clanMeta[A].name === 'Los Ases', 'el nombre nuevo');
-  await profe.marco.locator(`[data-alumno="${students[3].id}"] select`).selectOption(B); await hasta(() => arbol(srv, group.id).playerClan[juegan[3].uid] === B, 'que entre');
+  await profe.marco.locator(`[data-alumno="${students[3].id}"] select`).selectOption(B); await profe.page.waitForTimeout(400); assert.ok(!arbol(srv, group.id).playerClan[juegan[3].uid], 'con elegirlo no basta');
+  await profe.marco.locator(`[data-alumno="${students[3].id}"] .te-clan-va`).click(); await hasta(() => arbol(srv, group.id).playerClan[juegan[3].uid] === B, 'que entre');
   await profe.marco.locator(`[data-alumno="${students[3].id}"]`).waitFor(); await profe.foto('7-profe-despues');
   assert.deepEqual(profe.page.fallos, []);
+});
+
+test('la invitan, la sala se cierra al buscar guerra y su profe la pasa a otro clan: todo se le dice', { ...OPTS, timeout: 110_000 }, async (t) => {
+  const srv = await servidorEnLinea(t); while ([5, 6, 0].includes(new Date(srv.ctx.now()).getUTCDay())) srv.advanceTime(86_400_000);      // entre semana, que hay guerra
+  const { group, teacher, students } = await newClass(srv, { people: 3 }); conPartida(srv, students[0], (save) => { save.clanWar = { decks: [MAZOS[0], [], [], []] }; });
+  const ana = await entra(t, srv, students[0]); if (!ana) return; const otros = await Promise.all(students.slice(1).map((x) => conecta(srv, x))), uid = `u${students[0].id}`;
+  for (const { sesion, saludo } of otros) { sesion.clans.setMe({ nick: saludo.apodo, code: saludo.codigo, tr: 0 }); await sesion.clans.publishPlayer(); }
+  const [A, B] = await Promise.all(otros.map(({ sesion }, i) => sesion.clans.createClan({ name: ['Los Rayos del Sol', 'Los Ases'][i].slice(0, 16), badge: 'b05', type: 'open', minTr: 0 })));
+  // En la sala, sin haber abierto «Clan» nunca: ya se la puede invitar, y se le nota
+  await ana.va('online'); await ana.dice('3.º B'); await hasta(() => arbol(srv, group.id).players?.[uid], 'que se la pueda invitar');
+  assert.deepEqual((await otros[0].sesion.clans.listInvitablePlayers()).map((p) => p.uid), [uid]);
+  await otros[0].sesion.clans.invite(A, uid); await ana.marco.locator('[data-hub=clan] .ol-hub-badge, [data-hub=clan] .ol-hub-dot').waitFor(); await ana.foto('8-aviso-en-online');
+  await ana.va('clan'); const nombre = ana.marco.locator('.cl-invite-text b'); await nombre.waitFor(); await ana.foto('9-invitacion');
+  assert.ok(await nombre.evaluate((b) => b.scrollWidth <= b.clientWidth + 1), 'el nombre del clan, entero'); await ana.marco.locator('.cl-inv-accept').click(); await ana.dice('Bienvenido');
+  await teacher.client.put(`/api/royale/linea/${group.id}`, { cerrada: true });
+  await ana.marco.evaluate(([deck, cid, code]) => window.__MR.router.go('online', { direct: { kind: 'war', origin: 'clan', deck, cid, code } }), [0, A, otros[0].saludo.codigo]);
+  await ana.dice('Tu profe ha cerrado la sala'); await ana.foto('10-guerra-cerrada'); assert.doesNotMatch(await ana.marco.locator('body').innerText(), /PERMISSION|denied/i);
+  await teacher.client.put(`/api/royale/linea/${group.id}`, { cerrada: false });
+  await ana.va('clan'); await ana.dice('Miembros'); assert.equal((await teacher.client.put(`/api/royale/clanes/${group.id}/alumnos/${students[0].id}`, { clan: B })).status, 200);
+  await ana.dice('Tu profe te ha pasado al clan «Los Ases»'); await ana.page.waitForTimeout(2000); await ana.foto('11-pasada'); await ana.dice('Los Ases'); assert.equal(await ana.marco.evaluate(() => document.querySelector('.cl-root').dataset.clState), 'clan');
+  assert.deepEqual(ana.page.fallos, []);
 });
 
 test('donar desde la pantalla: la copia pasa a la partida del otro y las monedas las da el servidor', { ...OPTS, timeout: 110_000 }, async (t) => {

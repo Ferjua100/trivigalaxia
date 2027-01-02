@@ -59,5 +59,12 @@
 }
 /* Resultados en un portátil bajo: los botones, en una fila, y debajo del contenido: no tapan nada */
 @media (min-width: 900px) and (orientation: landscape) and (max-height: 720px) { .rs-buttons { position: static; flex-wrap: nowrap; background: none; } .rs-buttons .btn { flex: 1 1 0; min-width: 0; font-size: 17px; padding-inline: 8px; } }
+/* Las ocho pestañas del profe, en una fila */
+@media (min-width: 900px) { .te-tabs { flex-wrap: nowrap; gap: 4px; } .te-tabs button { padding: 0 9px; white-space: nowrap; font-size: 15px; } }
 /* volver al mapa de juegos: en amarillo, para que no se confunda con «Logros» y «Menú» */
 .lb-square.is-mapa { background: linear-gradient(180deg, #ffe27a, #ffc928 60%, #e89c0c); }
+/* Móvil tumbado: el botón de buscar con su frase entera, y el clan con el nombre y sus datos en dos filas */
+@media (orientation: landscape) and (max-height: 480px) {
+  .ol-page .btn small, .ol-page .btn .ol-sub { white-space: normal; }
+  .cl-page-clan { grid-template-columns: auto minmax(0, 1fr) minmax(0, 360px); } .cl-clanhead-info > :not(.cl-clanname) { max-height: 24px; overflow: hidden; }
+}

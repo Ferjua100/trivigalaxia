@@ -283,7 +283,6 @@ export function creaLinea(ctx, ajustes = {}) {
       red.para();
     },
     recover() {
-      this.barre();
       for (const { groupId, estado, savedAt } of guardados.recogeVivos()) {
         if (!abierto() || ctx.now() - savedAt > opciones.vivoMs) continue;
         try {
@@ -292,6 +291,7 @@ export function creaLinea(ctx, ajustes = {}) {
           aula.arbitro.repon(fotos);
         } catch (error) { log.error(`royale: no se ha podido recuperar lo que estaba en marcha en la clase ${groupId}:`, error); }
       }
+      this.barre();      // después: una clase con batallas a medias tiene que abrirse con ellas
     },
     /** Quien se borró o salió de la clase mientras la web estaba en una versión sin esto (§11): su rastro, fuera. */
     barre() {

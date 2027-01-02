@@ -1,5 +1,5 @@
 {
-  "version": "24",
+  "version": "25",
   "boot": ["/js/app.js","/js/online/global.js"],
   "modules": {
     "/js/app.js": {"e":[],"d":["/js/audio/engine.js","/js/audio/music.js","/js/audio/sfx.js","/js/core/api.js","/js/core/dom.js","/js/core/fallback.js","/js/core/games.js","/js/core/keys.js","/js/core/router.js","/js/core/routes.js","/js/core/session.js","/js/core/settings.js","/js/core/store.js","/js/core/theme.js","/js/core/tts.js","/js/core/visits.js","/js/core/ws.js","/js/fx/particles.js","/js/fx/screen.js","/js/fx/starfield.js","/js/ui/chrome.js","/js/ui/glyphs.js","/js/ui/modal.js","/js/ui/toast.js","/shared/constants.js","/shared/games-menu.js"],"l":["/js/online/global.js","/js/views/inicio/descanso.js"]},

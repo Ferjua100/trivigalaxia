@@ -48,6 +48,9 @@ Los ganchos reciben `(auth, sets, antes, ahora)`, con `sets = [[camino, valor]�
 - Los «sigo aquí» de una batalla (30 por segundo) se juntan y salen cada 120 ms.
 - Un mensaje no pasa de 16 KB. Lo que no cabe va a trozos, hasta 96 KB. Más, se rechaza.
 - Además de los mensajes se cuentan las **órdenes**: 1.500 cada 5 s. Quien se pasa, fuera (1008); el juego vuelve a entrar solo.
+- Poner varios sitios de una vez cuenta como una orden por sitio, y no pueden ser más de 100.
+- **Una conexión muda** (un router que deja de pasar datos sin cerrar) se nota sola: si algo lleva unos 5 s sin respuesta en plena batalla, o unos 20 s sin jugar, se cierra y se abre otra (`CALLADO` en `firebase.js`).
+- **El juego abierto en dos sitios**: manda el último. «Jugar aquí» vuelve a la batalla que estuviera en marcha.
 - No se reintenta si el servidor dice que no (`ry_no`) o si se ha abierto en otro sitio.
 
 ## 5. Guardar
@@ -57,8 +60,9 @@ Migración **697**: `royale_nodos` (una fila por cada cosa de cada colección de
 - Cada 2 s se escribe solo lo que ha cambiado.
 - **Lo del momento no se guarda** (`MOMENTO` en `guarda.js`): salas, colas, retos, parejas y presencia. Una colección nueva que no valga para nada sin gente dentro, ahí.
 - **Apagado limpio** (una actualización): se guarda también lo del momento, lo que cada uno dejó dicho para cuando se fuera y una copia de cada batalla, en `royale_vivo`. Al arrancar se lee y se borra (`recover()`, antes de escuchar; en `server/index.js`, junto a lo de `restart.js`). Quien no vuelve en 30 s, se da por ido. Lo apagado hace más de 15 minutos no se recupera.
-- **Si el servidor muere de golpe**, se pierden las batallas abiertas y hasta 2 s de lo demás.
-- La copia de seguridad lo lleva todo: son tablas de la misma base.
+- **Si el servidor muere de golpe**, se pierden las batallas abiertas y hasta 2 s de lo demás. Cada pantalla mira al volver si su sala sigue ahí; si no, dice «La partida se ha perdido por un fallo nuestro. No cuenta.» y vuelve a la sala, también si había recargado. Nadie gana ni pierde, y una batalla de guerra no gasta la del día si la clase vuelve a entrar antes de 9 minutos.
+- La copia de seguridad lleva `royale_nodos` y `royale_encargos`. `royale_vivo` **no**: tiene nombres de niños y batallas a medias, y una copia no debe revivirlas (`server/lib/dbCopy.js`).
+- Una copia hecha con esta versión no se puede restaurar en la 23: la rechaza y lo dice. Antes de subir de versión, guarda una copia.
 
 ## 6. Quién es cada uno
 
@@ -95,13 +99,18 @@ final = { sala, duo, meta, uids, w, r, t, h, raras }
 
 - Trabaja 12 ms de cada 100 (30 si va atrasado) y reparte entre aulas. Tras un reinicio sigue desde la copia. Si el motor ha cambiado, rehace la batalla desde las órdenes, **a trozos**; mientras, los niños siguen jugando y quien escribe su final espera a que llegue.
 - Dos parches y un ajuste: nadie es anfitrión (`isHost: false`, y en 2 contra 2 `authority() → -1`), y 12 ticks fijos entre soltar la carta y que salga, 0,4 s (`juntar.mjs`).
-- Caben **24 batallas** a la vez entre todas las clases. De la 25.ª en adelante se juega sin árbitro: **no llega `acaba`, así que no puede dar premio**. Lo mismo si la sala trae un mazo que el motor no admite.
+- **Nadie gana por mandar mensajes a mano.** Una sala nueva viene vacía y con la hora de ahora; su estado solo va hacia delante; empieza en unos segundos, no en otra fecha; las órdenes van de una en una y sin huecos, y nadie dice que ha mandado más de las que hay. «Se ha ido» solo vale pasados 15 s desde que el servidor abrió la batalla.
+- **Quien la para, la pierde**: si en 45 s la batalla no avanza por culpa de uno solo y los demás siguen ahí, pierde él. Si no hay nadie a quien culpar, a los 3 minutos queda sin acabar.
+- **Una batalla por persona.** Quien empieza otra dejando una a medias, pierde la primera.
+- Caben **24 batallas** a la vez entre todas las clases, contando solo las que se están jugando. De la 25.ª en adelante se juega sin árbitro: **no llega `acaba`, así que no puede dar premio**. Lo mismo si la sala trae un mazo que el motor no admite.
 
 ## 9. Limpiar y borrar
 
-- Cada minuto: fuera de colas, retos y presencia quien lleva un minuto sin conexión; fuera las salas acabadas hace 10 minutos y las que llevan una hora sin batalla.
+- Quien cierra o pierde la red sale **en el momento** de colas y retos (si era un corte, su juego vuelve a ponerlo). Una sala que no ha empezado y a la que le falta alguien se cierra a los 8 s, y el otro vuelve a la sala.
+- Cada minuto: fuera de la presencia y los equipos quien lleva un minuto sin conexión; fuera las salas acabadas hace 10 minutos y las que llevan una hora sin batalla.
 - **Borrar una cuenta, salir de la clase o que te saquen**: se borra todo lo suyo de esa clase, abierta o cerrada. Si estaba en una batalla de dos, la pierde. Su número solo queda en las salas recién acabadas, que no se guardan y se van en unos 10 minutos. Antes se llama a `borra` de cada parte.
 - **Borrar la clase**: se va todo con ella.
+- Al arrancar y al abrir cada clase se quita a quien ya no es de ella: pudo irse con la web en una versión sin esto.
 - La descarga de datos de una cuenta lleva `royale_linea`: solo lo suyo, por clases.
 
 ## 10. Las piezas
@@ -125,6 +134,7 @@ Para entrar desde fuera del juego (una ruta del profe): `ctx.services.royaleLine
 ### Cuenta, clase y profe (`piezas/cuenta.js`, `identidad.js`, `royale/casa/juego/{enlinea,profe}.js`)
 
 - Quien no puede entrar ve por qué y qué hacer. Con dos clases se elige, y la próxima vez se vuelve a la última. Quien entra en otra a mitad de una batalla la acaba en la suya.
+- **Retar e invitar**: solo a alguien de la clase y 6 veces cada 20 s, como mucho.
 - **Un profe entra mirando**: no sale en la sala, ni en las colas, ni en los retos, hasta que pulsa «Jugar con la clase» (`profeJuega/<código>/<uid>`). Nunca sale en la tabla de la liga.
 - En su Zona del profesor: «En línea» (quién está y contra quién juega, cerrar y abrir la sala, curso nuevo) y «Clanes». Cerrar la sala (`classes/<código>/meta/closed`) saca de las colas y deja acabar las batallas. Sigue cerrada aunque la clase se vacíe.
 - Un cambio de nombre en la web se nota cuando se cierra el aula, unos 2 minutos después de irse el último.
@@ -140,9 +150,15 @@ Para entrar desde fuera del juego (una ruta del profe): `ctx.services.royaleLine
 Son equipos **dentro de la clase**, hechos por los alumnos. No son el clan de la clase (docs/CLAN.md), y la pantalla lo explica.
 
 - 8 por clan. Solo frases preparadas: nada que escribir, ni descripción. El nombre pasa por el filtro del juego y por el de la web.
+- El profe elige a dónde va un alumno y pulsa «Mover»; si el alumno lo tiene delante, se le dice. Se puede invitar a quien haya entrado alguna vez en la sala.
+- Los trofeos de la ficha y del clan, como mucho los de su partida: con otros no se entra en un clan que los pide.
 - **Donar**: la carta sale de una partida y entra en la otra en una sola operación. El servidor mira si al que dona le sobra.
 - Para una clase que juega uno o dos días por semana: un pedido de cartas dura 8 días (en origen, 1), y al líder que no viene se le releva a las 3 semanas (en origen, 1).
-- **Guerra**, de lunes a viernes (UTC): 4 batallas al día con cualquier mazo completo (en origen, una por mazo). Los puntos del clan son los de todos **repartidos entre los que han entrado esa semana**, como poco entre 3: un clan grande no gana por serlo. Hacen falta dos clanes.
+- **Guerra**, de lunes a viernes (UTC): 4 batallas al día con cualquier mazo completo (en origen, una por mazo). Los puntos del clan son los de todos **repartidos entre los que han entrado esa semana**, como poco entre 3: un clan grande no gana por serlo. Hacen falta dos clanes. Los empatados en todo comparten puesto, y una guerra sin batallas no saca ventana de resultado. Con un solo mazo completo no se pregunta cuál, y «Usar mi mazo» copia el de siempre.
+
+### El calentamiento de Touchdown
+
+Hay 20 s para decidir si se calienta y 40 s en total; con la cuenta a la vista, y al acabar el partido empieza sin él. Si el otro se va, la ventana se cierra.
 
 ### Buscar rival y no encontrarlo
 
@@ -150,7 +166,7 @@ Con 19 en clase sobra uno. Se sigue buscando, y a los 30 s (al minuto en origen;
 
 ## 11. Pruebas
 
-- `tests/unit/royale-linea.test.js`, `tests/integration/royale-linea.test.js` y `royale-linea-navegador.test.js` (dos navegadores; sin Playwright se salta). `tests/royale-linea-kit.js`: `servidorEnLinea`, `conecta`, `juegan` (pone las cartas del mazo en la partida de cada uno). Cada pieza tiene las suyas: `royale-cuenta*`, `royale-premios*`, `royale-clanes*`.
+- `tests/unit/royale-linea.test.js`, `tests/integration/royale-linea.test.js` y `royale-linea-navegador.test.js` (dos navegadores; sin Playwright se salta). `tests/royale-linea-kit.js`: `servidorEnLinea`, `conecta`, `juegan` (pone las cartas del mazo en la partida de cada uno). Cada pieza tiene las suyas: `royale-cuenta*`, `royale-premios*`, `royale-clanes*`. Mandar mensajes a mano, `royale-trampas`; la red o el servidor que fallan, `royale-cortes` y `royale-cortes-navegador` (`muere()` del kit: el servidor parado de golpe).
 - Las de red **del juego de origen**, sin cambiarlas, contra nuestro almacén: `ROYALE_ORIGEN=/ruta node tools/royale/pruebas-de-red.mjs [nombres]`. Con `ARBITRO=1`, también con árbitro. Van **sin aduana ni piezas**: dicen que el almacén y las reglas son fieles, no que la web esté bien. Son unos 10 minutos.
 - No valen las que empiezan creando cuentas con PIN: `accounts_*`, `mathclass_rules`, `mathclass_old_rules` y «ranking con CUENTA» de `league`. Con árbitro tampoco «reincorporación» de `match`: obliga a un alumno a escribir la copia, y aquí no puede.
 

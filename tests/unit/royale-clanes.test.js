@@ -20,6 +20,7 @@ test('el servidor y el juego cuentan igual: semana, día, quién manda después 
 test('un clan pequeño puede ganar a uno grande, y uno de una sola persona no gana por serlo', () => {
   const clan = (n, p, b = 2) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`u${n}${i}`, { n: `N${i}`, p, b, d: 0, db: 0 }]));
   const tabla = clanStandings({ grande: clan(8, 300), chico: clan(3, 400), solo: clan(1, 800) }, { grande: { name: 'G' }, chico: { name: 'C' }, solo: { name: 'S' } }, AHORA);
+  assert.deepEqual(clanStandings({ a: clan(3, 400), b: clan(3, 400), c: clan(3, 100) }, {}, AHORA).map((c) => c.rank), [1, 1, 3], 'empatados en todo, el mismo puesto');
   assert.deepEqual(tabla.map(({ cid, points }) => [cid, points]), [['chico', 400], ['grande', 300], ['solo', 267]]);
   assert.equal(clanScore(0, 0), 0); assert.ok(clanScore(700 + 100, 4) > clanScore(700, 4), 'perder una batalla también suma');
 });

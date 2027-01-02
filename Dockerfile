@@ -21,7 +21,9 @@ RUN npm ci --omit=dev --no-audit --no-fund --ignore-scripts \
 
 # ---------- Etapa 2: imagen final ----------
 FROM node:22-bookworm-slim AS runtime
+# MALLOC_ARENA_MAX: sin él, varias clases entrando a la vez dejaban apartada más memoria de los 512 MB (docs/ROYALE-EN-LINEA.md).
 ENV NODE_ENV=production \
+    MALLOC_ARENA_MAX=2 \
     PORT=3000 \
     HOST=0.0.0.0 \
     DATA_DIR=/data

@@ -140,7 +140,7 @@ export function onlineRoadBoxData(o = {}, rs = null) {
   const next = stepsOr.find((t) => t > best) ?? null;
   const from = next == null ? stepsOr[stepsOr.length - 1] : Math.max(0, ...stepsOr.filter((t) => t < next));
   const pct = (t) => (next == null ? 1 : Math.max(0, Math.min(1, (t - from) / Math.max(1, next - from))));
-  return { mode, label: mode === 'touchdown' ? 'copas Online Touchdown' : 'copas Online Clásico', before, after, delta,
+  return { mode, label: mode === 'touchdown' ? 'Copas Online Touchdown' : 'Copas Online Clásico', before, after, delta,
     deltaText: delta > 0 ? `+${delta}` : String(delta), best, next, from, pctBefore: pct(Math.min(best, Math.max(before, from))), pctAfter: pct(best),
     protectedNote: o?.protected ? '🛡️ Por debajo de 300 no pierdes copas' : null };
 }

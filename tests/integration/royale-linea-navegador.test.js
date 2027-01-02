@@ -11,8 +11,12 @@ test('dos de la misma clase entran, se ven, se encuentran y juegan; el servidor 
   const dos = [await entra(t, srv, students[0]), await entra(t, srv, students[1])]; if (dos.includes(null)) return;
   const marcos = dos.map(([, marco]) => marco), apodos = () => linea.aulas.get(group.id).apodos();
   await hasta(async () => (await marcos[0].locator('body').innerText()).includes(apodos().get(`u${students[1].id}`)), 'que la primera vea a la segunda');
+  const mapa = dos[0][0].locator('.royale [data-act=mapa]'); assert.ok(await mapa.isVisible(), '«Volver al mapa», en la sala');
+  await marcos[0].locator('button', { hasText: 'Buscar rival' }).first().click(); await marcos[0].locator('.ol-cancel').waitFor(); assert.ok(await mapa.isHidden(), 'y buscando no estorba');
+  await dos[0][0].keyboard.press('Escape'); await marcos[0].locator('button', { hasText: 'Buscar rival' }).first().waitFor(); await hasta(() => mapa.isVisible(), 'que vuelva el botón');
   await Promise.all(marcos.map((marco) => marco.locator('button', { hasText: 'Buscar rival' }).first().click()));
   await Promise.all(marcos.map((marco) => marco.waitForFunction(() => window.__MR_BATTLE?.engine.state.tick > 190, null, { timeout: 60_000 })));
+  assert.ok(await mapa.isHidden(), 'ni en la batalla');
   const { arbitro } = linea.aulas.get(group.id), [{ ruta }] = arbitro.fotos(), B = arbitro.batalla(ruta);
   assert.ok(B.motor.state.tick > 100, `el servidor va por ${B.motor.state.tick}`); assert.ok(B.huellas.size >= 1); assert.deepEqual(B.raras, {}, 'las dos pantallas van como el servidor');
   assert.deepEqual(dos.map(([page]) => page.fallos), [[], []]);

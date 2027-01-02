@@ -1,9 +1,9 @@
-# MultiGalaxia: cómo está y qué falta (1 de enero de 2027)
+# MultiGalaxia: cómo está y qué falta (2 de enero de 2027)
 
 Para seguir en una conversación nueva de Claude Code: conectar este repositorio y decir **«lee PENDIENTE.md de la rama material-pendiente y sigue desde ahí»**.
 
 ## Lo publicado
-Rama `main`, versión 26: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
+Rama `main`, versión 27: https://trivigalaxia.onrender.com. Cada subida a `main` se publica sola en Render (uno o dos minutos de corte). Las cuentas y el progreso están en el disco de Render, no aquí. Empezar por `README.md` y `docs/`; cada juego tiene su documento.
 
 ## Hecho y sin publicar
 | Rama | Qué lleva |
@@ -13,9 +13,9 @@ Rama `main`, versión 26: https://trivigalaxia.onrender.com. Cada subida a `main
 | `temporadas` y `planeta-fiesta` | Temporadas y el planeta Fiesta para Carnaval, para el 25 de enero. Hay que ponerlas al día con `main` |
 
 ## Por hacer, en orden
-1. La 26 ya está publicada (2 de enero de 2027): Operation Royale en línea con sus clanes, «operaciones» y «Volver al mapa». Por decidir: bajar las 5.000 copas de la Liga y arreglar la batalla en portátil (la operación tapa las cartas, hueco vacío a la derecha).
+1. La 27 ya está publicada (2 de enero de 2027): la Liga de Operation Royale se abre con 200 copas y, en portátil, la operación va a la derecha.
 2. Operation Royale en línea: HECHO, `docs/ROYALE-EN-LINEA.md` en `main`. Lo siguiente es el clan de la clase.
-3. **Clan de la clase** (chat, misiones, escudo): `clan/plan`. El horario del chat lo pone el docente, también de noche.
+3. **Clan de la clase** (chat, misiones, escudo): EN MARCHA desde el 2 de enero; `clan/plan`. El horario del chat lo pone el docente, también de noche.
 4. **El planeta de la clase y la casa de cada alumno**: `planeta/plan`, con los dibujos ya hechos en `planeta/piezas` y la muestra en `planeta/capturas/muestra-planeta-2.html`. Manda `SEGUNDO-NIVEL.md`.
 5. **Temporadas y Carnaval**, antes del 25 de enero (si no llega lo anterior, esto pasa delante).
 6. **Crucigramas, tercera versión y álbum de palabras**: `crucigramas/SEGUNDA-VERSION.md`.

@@ -17,6 +17,7 @@ import { createDuoRoom, waitDuoRoomMeta, openDuoRoom, duoRoomMetaProblem, duoSet
 import { createDuoTransport, rejoinStateFromDuoRoom } from './duoTransport.js';
 import { createLockstepDriver } from './lockstep.js';
 import { createCommandGuard } from './protocol.js';
+import { esNegado, yaNoEsta } from '../../casa/entrar.js';   // [web]
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (p, ms, fallback = null) => Promise.race([Promise.resolve(p).catch(() => fallback), sleep(ms).then(() => fallback)]);
@@ -271,6 +272,8 @@ export function createDuoApi(d) {
       });
       const offConn = fb.onConnected((on) => {
         if (!on) { wasOff = true; return; }
+        // [web] si el servidor se paró de golpe, al volver la sala ya no existe: nadie va a contestar nunca
+        if (wasOff) yaNoEsta(() => readOnce(fb, room.path('meta'))).then((gone) => { if (gone && !stopped && !engine.state.ended) rto.onRoomLost?.(); });
         if (wasOff) { wasOff = false; pingFailed = false; markBack('conexión'); }
       });
       // Baja de alguien que NUNCA llegó a jugar (se fue en la cuenta atrás: su último ack no pasa del primer tick y no envió
@@ -351,7 +354,8 @@ export function createDuoApi(d) {
     /** Estado de un 2 vs 2 a medias (pantalla «Partida a medias»): 'playing' | 'ended' | 'gone'. No toca nada. */
     async duoPendingStatus(code, roomId) {
       const base = `duoRooms/${code}/${roomId}`;
-      const meta = await readOnce(fb, `${base}/meta`).catch(() => null);
+      const meta = await readOnce(fb, `${base}/meta`).catch((e) => (esNegado(e) ? null : undefined));
+      if (meta === undefined) return 'playing';   // [web] sin red no se sabe: se vuelve a mirar
       if (!meta) return 'gone';
       if (meta.status !== 'playing') return 'ended';
       const [out, result] = await Promise.all([readOnce(fb, `${base}/out/${fb.uid}`).catch(() => null), readOnce(fb, `${base}/result`).catch(() => null)]);

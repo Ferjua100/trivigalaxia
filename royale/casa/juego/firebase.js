@@ -20,9 +20,12 @@ export const conexion = {
 const MAS_GRANDE = TROZO * MAX_TROZOS;
 /** Estos se escriben muchas veces por segundo y solo vale el último: se juntan. */
 const SEGUIDAS = /\/(ack|sum)\/[^/]+$/;
+/** Un cable que deja de pasar datos no avisa: si algo lleva estos segundos sin ninguna respuesta, se cierra y se vuelve a conectar. `pregunta`: cada cuánto se comprueba cuando no se espera nada. */
+const CALLADO = { dentro: 6, entrando: 12, pregunta: 10 };
 const CERRADA = { otroSitio: 4001, fuera: 4002 };
 
-const fallo = (codigo) => Object.assign(new Error(codigo === 'permission_denied' ? 'PERMISSION_DENIED: Permission denied' : codigo), { code: codigo === 'permission_denied' ? 'PERMISSION_DENIED' : codigo });
+/** Muchas pantallas enseñan el mensaje tal cual: lo lee un niño. Para saber qué ha sido está `code`. */
+const fallo = (codigo) => Object.assign(new Error(codigo === 'permission_denied' ? 'Ahora mismo no se puede.' : codigo.startsWith('royale/') ? 'Se ha cortado la conexión con tu clase.' : 'Algo no ha ido bien.'), { code: codigo === 'permission_denied' ? 'PERMISSION_DENIED' : codigo });
 function llama(fn, ...args) {
   try { fn(...args); } catch (error) { console.error('[en línea]', error); }
 }
@@ -69,6 +72,10 @@ class Base {
     this.alConectar = new Set();
     this.alPonerEnHora = new Set();
     this.ultimoEnvio = -Infinity;
+    this.negada = null;             // el motivo, si el servidor ha dicho que no y no se vuelve a intentar
+    this.callado = 0;               // segundos esperando algo sin que llegue nada
+    this.quieta = 0;                // segundos sin que llegue nada
+    this.pregunta = false;          // se ha mandado un «¿estás ahí?»
   }
   ahora() { return Date.now() + this.desfase; }
 
@@ -76,9 +83,30 @@ class Base {
   abre() {
     if (this.ws || this.reloj || !this.quiere) return;
     const ws = this.ws = new WebSocket(this.url ?? conexion.url);
-    ws.onmessage = ({ data }) => { if (this.ws === ws) this.recibe(JSON.parse(data)); };
+    this.vigila();
+    ws.onmessage = ({ data }) => { if (this.ws === ws) { this.callado = this.quieta = 0; this.pregunta = false; this.recibe(JSON.parse(data)); } };
     ws.onclose = ({ code }) => { if (this.ws === ws) this.cae(code); };
     ws.onerror = () => {};      // siempre viene detrás un cierre
+  }
+  /** Se cuentan segundos del reloj de la página, no horas: un portátil que se despierta no los ha pasado esperando. */
+  vigila() {
+    clearInterval(this.guardia);
+    this.callado = this.quieta = 0;
+    this.pregunta = false;
+    this.guardia = setInterval(() => {
+      this.quieta++;
+      const espera = !this.listo || this.pregunta || [...this.pedidas.values()].some(({ mandada }) => mandada);
+      this.callado = espera ? this.callado + 1 : 0;
+      if (this.callado > (this.listo ? CALLADO.dentro : CALLADO.entrando)) {
+        const { ws } = this;
+        this.cae();
+        ws.close();
+      } else if (this.listo && !espera && this.quieta >= CALLADO.pregunta) {
+        this.pregunta = true;
+        this.ws.send('{"t":"ping","c":1}');
+      }
+    }, 1000);
+    this.guardia.unref?.();
   }
   recibe(mensaje) {
     if (mensaje.t === 'hello') { this.saludado = Date.now(); this.ws.send(JSON.stringify({ t: 'ry_hola', clase: this.clase ?? conexion.clase ?? undefined })); }
@@ -105,6 +133,7 @@ class Base {
   corta() {
     const estaba = this.listo;
     this.listo = false;
+    clearInterval(this.guardia);
     clearTimeout(this.espera);
     this.espera = null;
     if (estaba) for (const fn of this.alConectar) fn(false);
@@ -128,6 +157,7 @@ class Base {
   niega(motivo, clases) {
     const { ws } = this;
     this.quiere = false;
+    this.negada = motivo;
     this.ws = null;
     ws?.close();
     this.corta();
@@ -149,6 +179,7 @@ class Base {
   }
   dentro() {
     this.quiere = true;
+    this.negada = null;
     if (this.listo) return Promise.resolve();
     return new Promise((bien, mal) => { this.entrando.push({ bien, mal }); this.ya(); });
   }
@@ -160,6 +191,7 @@ class Base {
    * @param {[string[], any][]} [sets] si es una escritura, lo que cambia: aquí se ve al momento
    */
   pide(orden, { sets = null, seguida = false } = {}) {
+    if (this.negada) return Promise.reject(fallo(`royale/${this.negada}`));
     if (JSON.stringify(orden).length > MAS_GRANDE) return Promise.reject(fallo('permission_denied'));
     return new Promise((bien, mal) => {
       const pedida = { orden, sets, seguida, bien, mal, mandada: false };
@@ -336,7 +368,7 @@ export const signOut = async (auth) => { ponUsuario(auth, null); };
 
 export const getDatabase = (app) => (app.base ??= new Base(app));
 export const goOffline = (base) => base.cierra();
-export const goOnline = (base) => { base.quiere = true; base.ya(); };
+export const goOnline = (base) => { base.quiere = true; base.negada = null; base.ya(); };
 export const ref = (base, ruta = '') => new Sitio(base, partes(ruta));
 export const child = (sitio, ruta) => new Sitio(sitio.base, [...sitio.camino, ...partes(ruta)]);
 export const serverTimestamp = () => ({ '.sv': 'timestamp' });
@@ -370,7 +402,7 @@ export async function update(sitio, valores) {
 }
 export async function get(sitio) {
   const { base, ruta, pide } = sitio;
-  if (!base.listo && base.intentos > 3) throw new Error('Client is offline');
+  if (!base.listo && base.intentos > 3) throw Object.assign(new Error('No hay conexión. Prueba otra vez en un momento.'), { code: 'unavailable' });
   return new Foto(sitio, normal(await base.pide(['g', base.siguiente++, ruta, pide && Object.keys(pide).length ? pide : null]), 0));
 }
 

@@ -9,7 +9,7 @@ import { SERVIDOR, creaAlmacen } from './almacen.js';
 import { creaArbitro } from './arbitro.js';
 import { creaGuardados } from './guarda.js';
 import { creaIdentidad } from './identidad.js';
-import { datosDePersona, deAusentes, dePersona, deSalas } from './limpieza.js';
+import { datosDePersona, deAusentes, dePersona, deSalas, deFuera, salasSinGente } from './limpieza.js';
 import { creaReglas } from './reglas.js';
 import { creaTaller } from './taller.js';
 import piezaClanes from './piezas/clanes.js';
@@ -20,7 +20,8 @@ export const AJUSTES = {
   batallas: 24,               // a la vez, entre todas las clases
   guardaMs: 2000,             // cada cuánto se guarda lo que ha cambiado
   limpiaMs: 60_000,
-  ausenteMs: 60_000,          // sin conexión este tiempo, sale de las colas y de los retos
+  ausenteMs: 60_000,          // sin conexión este tiempo, sale también de la presencia y de los equipos. De las colas y los retos, en el momento
+  sinLlegarMs: 8000,          // una sala que aún no ha empezado y a la que le falta alguien sin conexión: se cierra, y el otro vuelve a buscar
   vaciaMs: 2 * 60_000,        // un aula sin nadie o el motor sin batallas: a los 2 minutos se sueltan (las reglas, con la última aula)
   turnoMs: 100,               // cada cuánto trabaja el árbitro, y cuánto puede tardar cada vez: lo demás es para el resto de la web
   ratoMs: 12,
@@ -82,6 +83,7 @@ export function creaLinea(ctx, ajustes = {}) {
     aula.guarda = guardados.vigila(groupId, codigo, almacen);
     aulas.set(groupId, aula);
     cadaPieza('abre', aula);
+    for (const uid of deFuera(almacen.datos, linea.identidad.clase(groupId))) borraDe(aula, uid);
     ponRelojes();
     return aula;
   }
@@ -92,7 +94,8 @@ export function creaLinea(ctx, ajustes = {}) {
     aulas.delete(aula.groupId);
   }
 
-  const batallas = () => [...aulas.values()].reduce((n, aula) => n + aula.arbitro.size(), 0);
+  /** Las que se están jugando: una acabada ya no pesa. */
+  const batallas = () => [...aulas.values()].reduce((n, aula) => n + aula.arbitro.enJuego(), 0);
 
   // ───────── entrar y salir ─────────
 
@@ -123,6 +126,8 @@ export function creaLinea(ctx, ajustes = {}) {
     despide(aula, uid, adios);
     if (aula.gente.get(uid) === conn) aula.gente.delete(uid);
     if (!aula.gente.size) aula.vacia = ctx.now();
+    // Nadie puede encontrarse con quien ya no está. Si era un corte, su juego vuelve a ponerse en la cola él solo
+    for (const par of deAusentes(aula.almacen.datos, { codigo: aula.codigo, seHaIdo: (x) => x === uid, soloBuscando: true })) aula.almacen.escribe(SERVIDOR, [par]);
     cadaPieza('sale', aula, uid);
   }
   /** Lo que dejó dicho, hecho como si lo hiciera él: con las reglas de ahora. */
@@ -136,7 +141,7 @@ export function creaLinea(ctx, ajustes = {}) {
   let relojes = [];
   function ponRelojes() {
     if (relojes.length || apagando) return;
-    relojes = [[turno, opciones.turnoMs], [() => { for (const aula of aulas.values()) guardaSuelto(aula); }, opciones.guardaMs], [limpia, opciones.limpiaMs]].map(([hace, ms]) => {
+    relojes = [[turno, opciones.turnoMs], [() => { for (const aula of aulas.values()) { guardaSuelto(aula); cierraSinGente(aula); } }, opciones.guardaMs], [limpia, opciones.limpiaMs]].map(([hace, ms]) => {
       const reloj = setInterval(hace, ms);
       reloj.unref();
       return reloj;
@@ -146,6 +151,12 @@ export function creaLinea(ctx, ajustes = {}) {
 
   function guardaSuelto(aula) {
     try { aula.guarda.vacia(); } catch (error) { log.error(`royale: no se ha podido guardar la clase ${aula.groupId}:`, error); }
+  }
+
+  /** El rival se ha ido antes de empezar: no se espera más. */
+  function cierraSinGente({ almacen, codigo, gente, idos, pendientes }) {
+    const now = ctx.now(), falta = (uid) => !gente.has(uid) && !pendientes.has(uid) && now - (idos.get(uid) ?? 0) > opciones.sinLlegarMs;
+    for (const ruta of salasSinGente(almacen.datos, { codigo, falta: (uid, desde) => falta(uid) && now - desde > opciones.sinLlegarMs })) almacen.escribe(SERVIDOR, [[`${ruta}/meta/status`, 'ended']]);
   }
 
   /** El árbitro de cada aula, un rato. Empieza cada vez por una distinta: ninguna se queda siempre para el final. */
@@ -272,6 +283,7 @@ export function creaLinea(ctx, ajustes = {}) {
       red.para();
     },
     recover() {
+      this.barre();
       for (const { groupId, estado, savedAt } of guardados.recogeVivos()) {
         if (!abierto() || ctx.now() - savedAt > opciones.vivoMs) continue;
         try {
@@ -279,6 +291,12 @@ export function creaLinea(ctx, ajustes = {}) {
           for (const [uid, dicho] of Object.entries(adios)) aula.pendientes.set(uid, dicho);
           aula.arbitro.repon(fotos);
         } catch (error) { log.error(`royale: no se ha podido recuperar lo que estaba en marcha en la clase ${groupId}:`, error); }
+      }
+    },
+    /** Quien se borró o salió de la clase mientras la web estaba en una versión sin esto (§11): su rastro, fuera. */
+    barre() {
+      for (const groupId of ctx.db.prepare('SELECT DISTINCT group_id FROM royale_nodos').pluck().all()) {
+        try { if (!aulas.has(groupId) && deFuera(guardados.carga(groupId), linea.identidad.clase(groupId)).length) conAula(groupId, () => {}); } catch (error) { log.error(`royale: no se ha podido repasar la clase ${groupId}:`, error); }
       }
     },
     serving() {

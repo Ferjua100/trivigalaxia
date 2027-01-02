@@ -13,8 +13,19 @@ const AJUSTES = {
   entreCopiasMs: 2000,
   trasAcabarMs: 60_000,       // una sala acabada se queda un rato: el segundo en llegar todavía escribe su final
   paradaMs: 3 * 60_000,       // sin que llegue nada en este tiempo, la batalla se da por abandonada
+  atascoMs: 45_000,           // si en este tiempo solo la para uno y los demás siguen ahí, la pierde él
+  lateMs: 15_000,             // quien ha dicho «sigo aquí» hace menos de esto, está
+  abandonoMs: 15_000,         // antes de esto, desde que se abre la batalla, nadie puede decir que el otro se ha ido
+  recienMs: 60_000,           // una sala nueva lleva la hora de ahora
+  arranque: [-15_000, 20_000],      // y empieza en unos segundos
   largaMs: 20 * 60_000,
 };
+
+/** Por dónde pasa una sala, siempre hacia delante. */
+const PASOS = ['setup', 'warmup', 'playing', 'ended'];
+/** Lo que es de la batalla: solo mientras se juega, y no se borra. */
+const DE_BATALLA = new Set(['cmds', 'ack', 'out', 'forfeit', 'snap', 'result']);
+const claveDe = (n) => String(n).padStart(6, '0');
 
 /** La sala a la que pertenece un camino: 'rooms/<clase>/<sala>', o null. */
 const salaDe = (camino) => (SALAS.includes(camino[0]) && camino.length >= 3 ? camino.slice(0, 3).join('/') : null);
@@ -32,7 +43,7 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
   // ───────── abrir y cerrar ─────────
 
   function abre(ruta, foto = null) {
-    if (batallas.has(ruta) || !tope()) return;
+    if (batallas.has(ruta) || (!foto?.fin && !tope())) return;
     const sala = datosDe(ruta), duo = ruta.startsWith('duoRooms/');
     try {
       const { motor, uids, guardia } = taller.motor().abre(fuera(sala), duo);
@@ -43,6 +54,7 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
       };
       if (foto) reponFoto(B, foto);
       batallas.set(ruta, B);
+      if (!foto) dejaLaOtra(B);
     } catch (error) { log.warn(`royale: la batalla ${ruta} va sin árbitro: ${error.message}`); }      // un mazo que no vale, o falta alguien: la juegan, pero no da nada
   }
 
@@ -54,8 +66,36 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
     B.motor = null;      // lo que pesa
     try { alAcabar({ sala: B.ruta, duo: B.duo, meta: B.meta, uids: B.uids, ...B.fin, raras: B.raras, suyos }); } catch (error) { log.error(`royale: el final de ${B.ruta}:`, error); }
   }
+  /**
+   * La batalla no avanza, solo la para uno y los demás siguen ahí: la pierde, como quien se va. Si no, quien va perdiendo podría dejarla parada y que no contara.
+   * Con el servidor se escribe lo mismo que escribiría el rival: las pantallas ya saben qué hacer.
+   */
+  function atasco(B, sala) {
+    if (now() - B.movida < AJUSTES.atascoMs || sala.forfeit) return;
+    const tick = B.motor.state.tick + 1, paran = B.asientos.flatMap((asiento, i) => (listo(asiento, tick) ? [] : [i]));
+    const vivos = B.uids.filter((uid, i) => !paran.includes(i) && now() - (en(sala, ['ack', uid, 'at']) ?? 0) < AJUSTES.lateMs);
+    if (paran.length === 1 && vivos.length) echa(B, paran[0], vivos[0]);
+  }
+  /** El servidor da por ido a uno de los que juegan. */
+  function echa(B, i, por) {
+    const uid = B.uids[i], at = now(), { t = 0, n = 0 } = en(datosDe(B.ruta), ['ack', uid]) ?? {};
+    if (!B.duo) almacen.escribe(SERVIDOR, [[`${B.ruta}/forfeit`, { by: por ?? B.uids[1 - i], loser: uid, at }]]);
+    else if (!B.asientos[i].baja) almacen.escribe(SERVIDOR, [[`${B.ruta}/out/${uid}`, { by: por ?? B.uids[(i + 1) % 4], t, n, at }]]);
+  }
+  /** Cada uno, en una batalla a la vez: la que dejó a medias al empezar otra, la pierde. Si los dos están en la nueva, no cuenta. */
+  function dejaLaOtra(nueva) {
+    for (const B of batallas.values()) {
+      if (B === nueva || B.fin) continue;
+      const estan = B.uids.flatMap((uid, i) => (nueva.uids.includes(uid) ? [i] : []));
+      if (!estan.length) continue;
+      const quedan = B.uids.filter((_, i) => !estan.includes(i) && !B.asientos[i].ido);
+      if (!quedan.length) acaba(B, null, 'sinAcabar'); else for (const i of estan) echa(B, i, quedan[0]);
+    }
+  }
+
   /** Por qué se acaba sin que lo diga el motor. */
   function sinMotor(B, sala) {
+    atasco(B, sala);
     if (!B.duo && sala.forfeit) acaba(B, sala.forfeit.loser === B.meta.host ? 1 : 0, 'rivalLeft');
     else if (now() - B.movida > AJUSTES.paradaMs || now() - B.abierta > AJUSTES.largaMs) acaba(B, null, 'sinAcabar');
   }
@@ -71,7 +111,7 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
       asiento.hasta = ack?.t ?? 0;
       asiento.mandadas = ack?.n ?? 0;
       while (lista) {
-        const n = asiento.ordenes.length, cruda = lista[String(n).padStart(6, '0')];
+        const n = asiento.ordenes.length, cruda = lista[claveDe(n)];
         const orden = cruda && taller.motor().orden({ n, t: cruda.t, k: cruda.k, p: fuera(cruda.p ?? null) ?? {} });
         if (!orden) break;
         asiento.ordenes.push(orden);
@@ -142,10 +182,50 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
 
   // ───────── lo que nadie puede escribir ─────────
 
-  function porQueNo(auth, [camino, valor]) {
-    const B = batallas.get(salaDe(camino));
+  /** Una sala empieza vacía, va siempre hacia delante y dice la verdad de cuándo empieza. Da igual lo que mande una pantalla que no sea la del juego. */
+  function malaSala(camino, antes, ahora) {
+    const ruta = camino.slice(0, 3), habia = en(antes, ruta), hay = en(ahora, ruta), que = camino[3];
+    if (!hay) return batallas.get(ruta.join('/'))?.fin === null ? 'una sala con la batalla en marcha no se borra' : null;
+    if (!habia) {
+      if (Object.keys(hay).some((clave) => clave !== 'createdAt' && clave !== 'meta')) return 'una sala empieza vacía';
+      if (!['setup', 'warmup'].includes(hay.meta?.status) || !(now() - hay.createdAt < AJUSTES.recienMs)) return 'una sala empieza por el principio';
+      return null;
+    }
+    const era = habia.meta?.status, es = hay.meta?.status;
+    if (que === 'meta') {
+      if (PASOS.indexOf(es) < PASOS.indexOf(era)) return `no se vuelve atrás (${era} → ${es})`;
+      if (es === 'playing' && hay.meta.startAt !== habia.meta.startAt) {
+        const falta = hay.meta.startAt - now();
+        if (era === 'playing' || !(falta >= AJUSTES.arranque[0] && falta <= AJUSTES.arranque[1])) return 'no empieza a esa hora';
+      }
+    }
+    if (!DE_BATALLA.has(que)) return null;
+    if (es !== 'playing' && es !== 'ended') return 'la batalla no ha empezado';
+    return en(ahora, camino) === null ? 'lo jugado no se borra' : null;
+  }
+  /** Lo que dice que ha mandado, o que mandó otro, tiene que estar. */
+  const mandadas = (ahora, ruta, uid, n) => Number.isInteger(n) && n >= 0 && (n === 0 || en(ahora, [...ruta, 'cmds', uid, claveDe(n - 1)]) !== null);
+  /** Una orden de una en una, seguidas, y que se entienda. Si no, el árbitro se quedaría esperando la que falta. */
+  function malaOrden(camino, antes, ahora) {
+    const ruta = camino.slice(0, 3), [, , , que, uid, clave] = camino;
+    if (que === 'cmds') {
+      const orden = en(ahora, camino), n = Number(clave);
+      if (camino.length !== 6 || !taller.motor().orden({ n, t: orden?.t, k: orden?.k })) return 'esa orden no se entiende';
+      return mandadas(ahora, ruta, uid, n) ? null : 'falta una orden de antes';
+    }
+    if (que !== 'ack' && que !== 'out') return null;
+    const dice = en(ahora, [...ruta, que, uid]);
+    return Number.isInteger(dice?.t) && mandadas(ahora, ruta, uid, dice.n) ? null : 'dice que hay más órdenes de las que hay';
+  }
+
+  function porQueNo(auth, [camino, valor], antes, ahora) {
+    const ruta = salaDe(camino);
+    if (!ruta) return null;
+    const B = batallas.get(ruta), mal = malaSala(camino, antes, ahora) ?? (valor === null ? null : B ? malaOrden(camino, antes, ahora) : null);
+    if (mal) return mal;
     if (!B || valor === null) return null;
     const que = camino[3];
+    if ((que === 'forfeit' || que === 'out') && !B.fin && now() - B.abierta < AJUSTES.abandonoMs) return 'es pronto para decir que se ha ido';
     if (que === 'snap' && copias) return 'las copias las hace el servidor';
     if (que === 'cmds' && valor.t <= (en(almacen.datos, [...camino.slice(0, 3), 'ack', auth.uid, 't']) ?? 0)) return 'una orden para el pasado';
     if (que === 'result' && (!B.fin || valor.w !== B.fin.w)) return `un final que no es (${valor.w}; es ${B.fin?.w ?? 'nadie aún'})`;
@@ -154,8 +234,8 @@ export function creaArbitro({ almacen, taller, log, tope, alAcabar, copias = tru
   }
 
   almacen.ganchos.push({
-    antes(auth, sets) {
-      for (const set of sets) { const no = porQueNo(auth, set); if (no) return `árbitro: ${no}`; }
+    antes(auth, sets, antes, ahora) {
+      for (const set of sets) { const no = porQueNo(auth, set, antes, ahora); if (no) return `árbitro: ${no}`; }
       return null;
     },
     despues(auth, sets) {

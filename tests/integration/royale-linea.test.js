@@ -139,21 +139,21 @@ test('cuando se van todos no queda nada en memoria, y lo suyo está guardado', L
   const srv = await servidorEnLinea(t), { group, students } = await newClass(srv, { people: 2 }), linea = srv.services.royaleLinea, jugadores = await Promise.all(students.map((x) => conecta(srv, x)));
   const batalla = await juegan(srv, ...jugadores); await batalla.hasta(60);
   assert.deepEqual({ ...linea.estado(), relojes: 0 }, { aulas: 1, batallas: 1, reglas: true, motor: true, relojes: 0 });
-  await pone(jugadores[0], `players/${jugadores[0].uid}`, { nick: jugadores[0].saludo.apodo, code: jugadores[0].saludo.codigo, tr: 7, at: { '.sv': 'timestamp' } });
+  await pone(jugadores[0], `players/${jugadores[0].uid}`, { nick: jugadores[0].saludo.apodo, code: jugadores[0].saludo.codigo, tr: 0, at: { '.sv': 'timestamp' } });
   batalla.para(); for (const { sesion } of jugadores) await sesion.close();
   await nadie(srv, group.id);
   srv.advanceTime(4 * 60_000); linea.turno(); linea.turno(); srv.advanceTime(2 * 60_000); linea.turno(); srv.advanceTime(3 * 60_000); linea.limpia(); srv.advanceTime(3 * 60_000); linea.limpia();
   assert.deepEqual(linea.estado(), { aulas: 0, batallas: 0, reglas: false, motor: false, relojes: 0 });
   assert.ok(filas(srv, group.id).includes(`players/${jugadores[0].uid}`)); assert.ok(!filas(srv, group.id).some((ruta) => /^(rooms|presence|queue)/.test(ruta)), 'lo del momento no se guarda');
-  const vuelve = await conecta(srv, students[0]); assert.equal((await vuelve.fb.sdk.get(vuelve.fb.ref(`players/${vuelve.uid}/tr`))).val(), 7);
+  const vuelve = await conecta(srv, students[0]); assert.equal((await vuelve.fb.sdk.get(vuelve.fb.ref(`players/${vuelve.uid}/tr`))).val(), 0);
 });
 
 test('borrar la cuenta, salir de la clase y borrar la clase se llevan lo suyo; la descarga solo trae lo de uno', LARGA, async (t) => {
   const srv = await servidorEnLinea(t), { group, students: [ana, leo, nora], teacher } = await newClass(srv, { people: 3 }), linea = srv.services.royaleLinea;
   const jugadores = await Promise.all([ana, leo, nora].map((x) => conecta(srv, x)));
-  for (const j of jugadores) await pone(j, `players/${j.uid}`, { nick: j.saludo.apodo, code: j.saludo.codigo, tr: 7, at: { '.sv': 'timestamp' } });
+  for (const j of jugadores) await pone(j, `players/${j.uid}`, { nick: j.saludo.apodo, code: j.saludo.codigo, tr: 0, at: { '.sv': 'timestamp' } });
   const descarga = srv.services.accountData.exportUser(ana.id).tables;
-  assert.equal(descarga.royale_linea[group.name][`players/${uidDe(ana.id)}`].tr, 7); assert.ok(!JSON.stringify(descarga).includes(`"${uidDe(leo.id)}"`)); assert.equal(descarga.royale_nodos, undefined);
+  assert.equal(descarga.royale_linea[group.name][`players/${uidDe(ana.id)}`].tr, 0); assert.ok(!JSON.stringify(descarga).includes(`"${uidDe(leo.id)}"`)); assert.equal(descarga.royale_nodos, undefined);
   assert.equal(srv.services.accountData.exportUser(teacher.id).tables.royale_nodos, undefined, 'ni su profe se lleva lo de toda la clase');
 
   const quedaDe = ({ id }) => JSON.stringify([arbol(srv, group.id), srv.db.prepare('SELECT ruta, json FROM royale_nodos').all()]).match(new RegExp(`${uidDe(id)}(?!\\d)`));
@@ -194,9 +194,9 @@ test('su límite de mensajes es suyo: quien se pasa vuelve a entrar sin perder n
 
 test('la copia de seguridad lo lleva', LARGA, async (t) => {
   const srv = await servidorEnLinea(t), { group, students: [ana] } = await newClass(srv, { people: 1 }), j = await conecta(srv, ana);
-  await pone(j, `players/${j.uid}`, { nick: j.saludo.apodo, code: j.saludo.codigo, tr: 7, at: { '.sv': 'timestamp' } }); srv.services.royaleLinea.aulas.get(group.id).guarda.vacia();
+  await pone(j, `players/${j.uid}`, { nick: j.saludo.apodo, code: j.saludo.codigo, tr: 0, at: { '.sv': 'timestamp' } }); srv.services.royaleLinea.aulas.get(group.id).guarda.vacia();
   const { makeCleanCopy } = await import('../../server/lib/dbCopy.js'), target = join(srv.root, 'copia.db');
   makeCleanCopy({ source: srv.db.name, target, dir: srv.root });
   const copia = new Database(target, { readonly: true }); t.after(() => copia.close());
-  assert.equal(JSON.parse(copia.prepare('SELECT json FROM royale_nodos WHERE ruta = ?').pluck().get(`players/${j.uid}`)).tr, 7);
+  assert.equal(JSON.parse(copia.prepare('SELECT json FROM royale_nodos WHERE ruta = ?').pluck().get(`players/${j.uid}`)).tr, 0);
 });

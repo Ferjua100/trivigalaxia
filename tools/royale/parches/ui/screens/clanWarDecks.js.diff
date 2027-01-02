@@ -9,3 +9,14 @@
 -  return `Tienes ${complete} ${complete === 1 ? 'mazo completo' : 'mazos completos'}: ${complete} ${complete === 1 ? 'batalla' : 'batallas'} de guerra al día.`;
 +  return `Ya puedes jugar ${complete} batallas de guerra al día, con el mazo que quieras.`;   // [web]
  }
+@@ -92,2 +91,5 @@
+     } }, '✨ Autocompletar');
++    // [web] El mazo con el que juega siempre, si no comparte cartas con otro mazo de guerra
++    const mio = (() => { const ids = (save.decks?.list?.[save.decks.active] ?? []).filter(Boolean); return !deck.length && !locked && ids.length === SIZE && ids.every((id) => war.cardDeck(id) < 0) ? ids : null; })();
++    const usa = mio && h('button.btn.btn-green.cw-ed-mine', { onclick: () => { sfx(ctx, 'unlock'); mio.forEach((id, i) => war.setCard(cur, i, id)); again(); } }, '🃏 Usar mi mazo');
+     const wipe = h('button.btn.cw-ed-clear', { disabled: !deck.length || locked, title: locked ? MSG.deckLocked : deck.length ? '' : 'Este mazo ya está vacío',
+@@ -98,3 +100,3 @@
+       slots,
+-      h('div.cw-ed-actions', {}, auto, wipe),
++      h('div.cw-ed-actions', {}, usa, auto, mio ? null : wipe),
+       h('p.cw-ed-foot', { role: 'status' }, warDecksFootText(war.dailyBattles())));

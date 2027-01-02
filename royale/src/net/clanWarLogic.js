@@ -340,7 +340,7 @@ export function clanStandings(weekNode, metaById = {}, now = Date.now()) {
       total: members.reduce((s, m) => s + m.points, 0), points: clanScore(members.reduce((s, m) => s + m.points, 0), members.length), battles: members.reduce((s, m) => s + m.battles, 0), players: members.length, rank: 0, members });
   }
   out.sort((a, b) => (b.points - a.points) || (a.battles - b.battles) || (a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : 0));
-  out.forEach((c, i) => { c.rank = i + 1; });
+  out.forEach((c, i) => { const ant = out[i - 1]; c.rank = ant && ant.points === c.points && ant.battles === c.battles ? ant.rank : i + 1; });   // [web] empatados en todo, el mismo puesto
   return out;
 }
 

@@ -160,8 +160,7 @@ export function openRoom(fb, { code, room, meta }) {
           if (requireBoth && !bothReady) { cancel(); return; }
           done = true; stop();
           const startAt = fb.serverNow() + countdownMs;
-          await S.update(fb.ref(`${base}/meta`), { status: 'playing', startAt });
-          resolve(startAt);
+          try { await S.update(fb.ref(`${base}/meta`), { status: 'playing', startAt }); resolve(startAt); } catch { resolve(null); }   // [web] ya no se podía empezar
         };
         const t = setTimeout(go, maxWaitMs);
         const off = S.onValue(fb.ref(`${base}/players`), (s) => {
@@ -184,6 +183,7 @@ export function openRoom(fb, { code, room, meta }) {
         const t = setTimeout(() => fail('timeout', 'timeout'), timeoutMs);
         const off = S.onValue(fb.ref(`${base}/meta`), async (s) => {
           const m = s.val();
+          if (!done && m?.status === 'ended') { fail('la sala se ha cerrado', 'not-ready'); return; }   // [web] el servidor la cierra si el otro se ha ido
           if (done || !m || m.status !== 'playing' || !m.startAt) return;
           done = true; clearTimeout(t); off(); pending.delete(cancel);
           R.meta = m;

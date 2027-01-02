@@ -8,6 +8,7 @@ import { SERVIDOR } from '../almacen.js';
 const SALAS = new Set(['rooms', 'duoRooms']);
 const MIRADAS = 400;            // partidas de las que se recuerda lo que hace falta
 const SIN_PREMIO_MS = 10 * 60_000;
+const PERDIDA_MS = 9 * 60_000;
 /** Lo que no da nada, y por qué: la pantalla lo cuenta con sus palabras. */
 export const SIN_PREMIO = Object.freeze({ llenas: 'llenas', noVale: 'noVale', sinAcabar: 'sinAcabar' });
 
@@ -29,8 +30,8 @@ export default function piezaPremios(ctx, linea) {
     if (esProfe(uid)) return null;
     const userId = userIdDe(uid), rev = sql.rev.get(userId) ?? 0, hay = fichas.get(uid);
     if (hay?.rev === rev) return hay;
-    const save = rev ? JSON.parse(sql.save.get(userId)) : motor().nueva(ctx.now()), { cards, towerTroops, profile, online, duo, onlineLeague, clanWar, events, cosmetics } = save;
-    const suya = { rev, cards: Object.fromEntries(Object.entries(cards ?? {}).map(([id, c]) => [id, { level: c?.level }])), towerTroops, profile: { level: profile?.level }, adornos: new Set(cosmetics?.owned), onlineLeague,
+    const save = rev ? JSON.parse(sql.save.get(userId)) : motor().nueva(ctx.now()), { cards, towerTroops, profile, online, duo, onlineLeague, clanWar, events, cosmetics, trophies } = save;
+    const suya = { rev, cards: Object.fromEntries(Object.entries(cards ?? {}).map(([id, c]) => [id, { level: c?.level }])), towerTroops, profile: { level: profile?.level }, adornos: new Set(cosmetics?.owned), onlineLeague, trofeos: Math.max(0, Math.floor(Number(trophies) || 0)),
       copas: { classic: online?.roads?.classic?.trophies ?? 0, touchdown: online?.roads?.touchdown?.trophies ?? 0, duo: duo?.trophies ?? 0 }, mazosDeGuerra: clanWar?.decks ?? [], superados: events?.challengesDone ?? {} };
     if (fichas.size >= MIRADAS) fichas.delete(fichas.keys().next().value);
     fichas.delete(uid); fichas.set(uid, suya);
@@ -53,7 +54,7 @@ export default function piezaPremios(ctx, linea) {
   function noEntra(uid, sala, mazo) { suelto(uid, sala, { mazo }); return `premios: no puede entrar con ese mazo (${mazo.carta ?? 'no es de guerra'})`; }
   function porQueNoEntra(uid, camino, ahora) {
     const sala = en(ahora, camino.slice(0, 3));
-    if (camino.length === 3) return sala.players ? 'premios: una sala empieza vacía' : null;
+    if (camino.length === 3) return null;      // que empiece vacía lo mira el árbitro
     if (sala.meta?.status === 'playing') return 'premios: la batalla ya ha empezado';
     const mazo = sala.players?.[uid]?.deck, mala = cartaDeMas(uid, sala, mazo);
     if (mala !== null) return noEntra(uid, camino[2], { carta: mala });
@@ -89,6 +90,13 @@ export default function piezaPremios(ctx, linea) {
     if (cambios.length) almacen.escribe(SERVIDOR, cambios);
   }
 
+  /** Los trofeos que enseña en su ficha y en su clan: como mucho, los que tiene. */
+  const trofeosDe = (uid) => ficha(uid)?.trofeos ?? Infinity;
+  function arreglaCopas({ almacen }, uid, camino) {
+    const base = [...camino.slice(0, camino[0] === 'players' ? 2 : 3), 'tr'], pone = en(almacen.datos, base), tiene = pone && trofeosDe(uid);
+    if (pone > tiene) almacen.escribe(SERVIDOR, [[base.join('/'), tiene]]);
+  }
+
   // ───────── la guerra de clanes, en el árbol ─────────
 
   /** Su registro de esta semana: { camino, cid, valor }, o null si no está apuntado. */
@@ -110,6 +118,16 @@ export default function piezaPremios(ctx, linea) {
     const nuevo = GUERRA.scoreRecord(registro.valor, puntos, ctx.now());
     aula.almacen.escribe(SERVIDOR, [[registro.camino.join('/'), nuevo], [GUERRA.leagueMirrorPath(registro.cid, uid, aula.codigo, nuevo.w), nuevo.p]]);
     return puntos;
+  }
+  /** Una batalla de guerra que se perdió con el servidor parado de golpe: su mazo de hoy, como estaba. Las salas acabadas duran más que `PERDIDA_MS`: si la suya no está, es que nunca acabó. */
+  function devuelveGuerra(aula) {
+    const { almacen, codigo } = aula, now = ctx.now(), semana = GUERRA.weekKey(GUERRA.weekOf(now)), cambios = [];
+    for (const [cid, gente] of Object.entries(en(almacen.datos, ['clanWar', codigo, semana]) ?? {})) for (const [uid, apuntado] of Object.entries(gente)) {
+      if (apuntado.pend !== true || now - apuntado.at > PERDIDA_MS || en(almacen.datos, ['rooms', codigo, apuntado.lr])) continue;
+      const { pend: _, ld, lr: __, dk, ...queda } = fuera(apuntado), mazos = Object.fromEntries(Object.entries(GUERRA.deckMarksOf(dk)).filter(([n]) => Number(n) !== ld));
+      cambios.push([['clanWar', codigo, semana, cid, uid].join('/'), { ...queda, b: queda.b - 1, db: queda.db - 1, ...(Object.keys(mazos).length && { dk: mazos }) }]);
+    }
+    if (cambios.length) almacen.escribe(SERVIDOR, cambios);
   }
   /** Los cofres de las guerras que ya han acabado: uno por cada uno que jugó. Con jugar una batalla en la semana basta: así lo dice el juego. */
   function cofres(aula) {
@@ -182,7 +200,7 @@ export default function piezaPremios(ctx, linea) {
   };
 
   return {
-    abre: cofres,
+    abre(aula) { cofres(aula); devuelveGuerra(aula); },
     limpia: cofres,
 
     antes(aula, auth, sets, _antes, ahora) {
@@ -198,6 +216,10 @@ export default function piezaPremios(ctx, linea) {
           const pone = en(ahora, camino.slice(0, 4)), liga = ficha(auth.uid)?.onlineLeague;
           if (pone.p !== liga?.points || pone.g !== liga?.season?.battles || pone.s !== liga?.season?.index) return 'premios: esos puntos no son los suyos';
         }
+        if (coleccion === 'playerClan' && camino[1] === auth.uid && !en(aula.almacen.datos, ['clanInv', auth.uid, valor])) {
+          const clan = en(aula.almacen.datos, ['clanMeta', valor]);      // sin clan de antes, lo está haciendo él
+          if (clan?.type === 'open' && clan.minTr > trofeosDe(auth.uid)) return 'premios: ese clan pide más trofeos';
+        }
         if (coleccion === 'eventDone' && !ficha(auth.uid)?.superados?.[camino[2]]) return 'premios: ese desafío no está superado';
       }
       return null;
@@ -209,6 +231,7 @@ export default function piezaPremios(ctx, linea) {
         const [coleccion, , id, cuarto] = camino;
         if (auth !== SERVIDOR) {
           if (coleccion === 'presence' && camino.length >= 3) arreglaPresencia(aula, auth.uid, camino);
+          if ((coleccion === 'players' && camino[1] === auth.uid) || (coleccion === 'clanMembers' && camino[2] === auth.uid)) arreglaCopas(aula, auth.uid, camino);
           if (SALAS.has(coleccion) && cuarto === 'players') arreglaFicha(aula, auth.uid, camino);
         }
         if (!SALAS.has(coleccion) || cuarto !== 'meta' || (valor !== 'playing' && !(esNodo(valor) && valor.status === 'playing'))) continue;

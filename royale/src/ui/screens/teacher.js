@@ -185,7 +185,7 @@ export default {
         h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, monedas ni progreso del juego.'),
         h('button.btn.btn-red', { onclick: async () => {
           ctx.audio?.play?.('click');
-          const ok = await ctx.ui.modal.confirm('¿Borrar estadísticas?', 'Se borrarán todas las estadísticas de matemáticas. Esta acción no se puede deshacer.', { okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });
+          const ok = await ctx.ui.modal.confirm('¿Borrar estadísticas?', 'Se borrarán todas las estadísticas de matemáticas. Esta acción no se puede deshacer.', { peligro: true, okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });
           if (!ok || !this.alive) return;
           ctx.math.resetStats(); ctx.ui.toast?.show('Estadísticas borradas', { icon: '🗑️' }); this.renderPanel();
         } }, 'Borrar estadísticas')));

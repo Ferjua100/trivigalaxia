@@ -107,13 +107,19 @@
 +    if (p && now(session) - (Number(p.at) || 0) > START_WINDOW_MS) bridge.clearPending(p.room);
 +    return null;
    }
-@@ -378,3 +309,4 @@
+@@ -333,3 +264,4 @@
+       const sum = await svc(session).weekSummary(code, wk);
+-      if (!sum.lockCid || !sum.record) { bridge.markSeenResult(wk); return null; }
++      if (!sum.lockCid || !sum.record || !sum.standings.some((c) => c.battles > 0)) {   // [web] sin batallas no hay resultado que contar
++         bridge.markSeenResult(wk); return null; }
+       const myClan = metaOf(sum.standings, sum.lockCid);
+@@ -378,3 +310,4 @@
          if (wk === cur && sum.node !== undefined) curNode = sum.node;
 -        const st = await withLeague(claimState(war, { wk, standings: sum.standings, lockCid: sum.lockCid, myRecord: sum.record, now: t, cfg: c }), sum.lockCid);
 +        let st = await withLeague(claimState(war, { wk, standings: sum.standings, lockCid: sum.lockCid, myRecord: sum.record, now: t, cfg: c }), sum.lockCid);
 +        if (st.state === 'ready' && !await ctx.enLinea.hayCofre(wk)) st = { ...st, state: 'wait', leagueLoading: true };   // [web] aún no lo ha preparado el servidor
          // «No jugaste ninguna batalla»: solo para la guerra recién terminada (el fin de semana), no toda la semana siguiente.
-@@ -388,6 +320,9 @@
+@@ -388,6 +321,9 @@
    /**
 -   * Recoge el cofre de la semana wk (puesto rank). Idempotente. o = { bonusPct, league } (extra de oro de la liga, del cofre de
 -   * chests()). → { ok, reward (con leagueBonus si lo hay), granted }
@@ -126,7 +132,7 @@
 +    return r;
 +  }
  
-@@ -440,3 +375,3 @@
+@@ -440,3 +376,3 @@
      load, enrolBackground, search, cancelSearch, get searching() { return !!searching; },
 -    battleStarted, recordResult, settle,
 +    battleStarted, settle,

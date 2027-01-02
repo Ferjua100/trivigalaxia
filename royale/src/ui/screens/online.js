@@ -31,10 +31,11 @@ import { cambiaDeClase, ponProfeJuega, soloMira } from '../../../casa/juego/enli
 import { conexion } from '../../../casa/juego/firebase.js';
 import { fmt } from '../../core/util.js';
 import { onlineConfigInfo, connectOnline, currentOnlineSession, publishLeagueRow } from '../onlineClient.js';
-import { getOnline, setOnlineIdentity, onlineStatsLine, friendlyStatsLine, hasFriendlyGames, settleOnlinePending, clearOnlinePending, markOnlinePending } from '../../progression/onlineStats.js';
+import { getOnline, setOnlineIdentity, onlineStatsLine, friendlyStatsLine, hasFriendlyGames, settleOnlinePending, clearOnlinePending, markOnlinePending, freshOnlinePending } from '../../progression/onlineStats.js';
 import { settleAbandonedBattle } from '../../battle/battleResults.js';
 import { livesText } from '../../progression/eventChallenge.js';
 import { runWarmup } from './touchdownMath.js';
+import { ONLINE_REJOIN_MS } from '../../progression/touchdownSystem.js';
 import { classNoticeText } from './accountView.js';
 import { DRAFT_TEXT, DRAFT_MODE_LABEL } from '../../draft/draftText.js';
 import { generateDraft, draftConfig, draftProblems } from '../../draft/draft.js';
@@ -45,10 +46,10 @@ import { leagueRankingRows, leagueResultLine } from '../../progression/onlineLea
 import { isLeagueDenied } from '../../net/leagueService.js';
 import { LEAGUE_TEXT, leagueTexts, leagueModeInfo, openLeagueLock, openLeagueCelebration, openLeagueSeasonEnd, leaguePanel, leagueRankingCard, leagueHelpParts, leagueSearchButton } from '../onlineLeagueView.js';
 import { HUB_TEXT, hubBar, mountHub, unmountHub, onlinePrizeCount, openHowItWorks } from '../onlineHub.js';
-import { clanBadgeInfo } from '../clanClient.js';
+import { clanBadgeInfo, maybeStartClanBackground } from '../clanClient.js';
 import { showRewardModal } from './missions.js';
 import { duoHistoryTitle, duoMateStatus } from '../duoView.js';
-import { duoModeButtonInfo, duoSupport, openDuoLock, recheckDuo, publishDuoTrophies, duoMateRowEl, duoPlayParts, duoHelpParts, duoTrophyCount, onDuoInvites, findMate as findDuoMate, inviteMate as inviteDuoMate, renderDuoRejoin, settleDuoRejoin, stopDuoLobby } from '../duoLobby.js';
+import { duoModeButtonInfo, duoSupport, openDuoLock, recheckDuo, publishDuoTrophies, duoMateRowEl, duoPlayParts, duoHelpParts, duoTrophyCount, onDuoInvites, findMate as findDuoMate, inviteMate as inviteDuoMate, renderDuoRejoin, settleDuoRejoin, stopDuoLobby, tryDuoRejoin } from '../duoLobby.js';
 
 /** ¿Hay una cuenta (apodo + PIN) abierta en este dispositivo? Entonces Online usa su apodo y su clase sin preguntar. */
 const hasAccount = (ctx) => ctx.account?.state === 'signed';
@@ -197,8 +198,13 @@ const kindOpt = (chip, line) => [h('b.ol-kind-opt', {}, chip), h('small.ol-kind-
 /** Texto del título de campeón de un compañero (su `ti` de la presencia), o null. */
 function mateTitle(ctx, p) { try { return ctx.eventChallenge?.titleText?.(p?.ti) || null; } catch { return null; } }
 
+/** [web] En estos momentos el botón de volver al mapa no está: se saldría sin querer. */
+const OCUPADA = new Set(['searching', 'found', 'draft', 'challenging', 'rejoining', 'rejoin']);
+
 export default {
   id: 'online', title: 'Online', showTopBar: false, showNav: false,
+  get state() { return this.estado; },
+  set state(s) { this.estado = s; puente.ocupada?.(OCUPADA.has(s)); },
 
   mount(root, params = {}, ctx) {
     this.ctx = ctx; this.root = root; this.alive = true; this.params = params || {};
@@ -248,6 +254,7 @@ export default {
 
   unmount() {
     this.alive = false;
+    this.offClan?.(); this.offClan = null;
     this.root?.classList.remove('ol-root', 'ol-hub-on');
     for (const f of this.offs.splice(0)) { try { f?.(); } catch { /* nada */ } }
     for (const t of this.timers.splice(0)) clearTimeout(t);
@@ -383,7 +390,7 @@ export default {
     const profe = puente.profe ? PROFE_NOTICES[motivo] : null;
     const botones = motivo === 'elige' ? [...(ctx.account.clases || []).map(({ id, nombre }) => boton(nombre, () => entra(id), true, '.ol-elige')), boton('Volver', casa)]
       : motivo === 'sin-clase' ? [boton('🗺️ Ir al mapa', () => puente.mapa(), true), boton('Volver', casa)]
-        : motivo === 'otro-sitio' ? [boton('Jugar aquí', () => this.start(), true), boton('Volver', casa)]
+        : motivo === 'otro-sitio' ? [boton('Jugar aquí', () => this.playHere(), true), boton('Volver', casa)]
           : motivo === 'closed' && puente.profe ? [boton('👩‍🏫 Zona del profesor', () => ctx.router.go('teacher', { tab: 'online' }), true), boton('Volver', casa)]
             : [boton('Volver', casa, true), boton('🔄 Probar otra vez', () => this.start())];
     if (motivo === 'closed' && conexion.saludo?.varias) botones.push(boton('Ir a otra clase', () => entra(null)));
@@ -394,6 +401,32 @@ export default {
         h('p.ol-error-text', {}, profe || classNoticeText(motivo) || 'No se pudo entrar. Prueba de nuevo.'),
         motivo === 'elige' || profe ? null : h('p.ol-dim', {}, 'Mientras tanto puedes jugar contra la máquina: tu partida se guarda como siempre.'),
         h('div.ol-actions', {}, ...botones)));
+  },
+
+  /** [web] «Jugar aquí»: si había una batalla en marcha, se sigue; si no, a la sala. */
+  playHere() {
+    const { ctx } = this, p = freshOnlinePending(ctx.store.get(), ONLINE_REJOIN_MS);
+    if (p?.duo === true) { memory.mode = 'duo'; tryDuoRejoin(this, p); return; }
+    if (p) { this.war = p.war === true ? {} : null; if (p.ev) { this.origin = 'events'; this.evc = { eventId: p.evId || null }; } this.tryRejoin(p); return; }
+    if (getOnline(ctx).pending) { try { settleOnlinePending(ctx); } catch { clearOnlinePending(ctx); } }
+    this.start();
+  },
+
+  /** [web] La sala de su batalla a medias ya no existe: el servidor se paró de golpe. No cuenta para nadie. */
+  renderRoomLost() {
+    const { ctx } = this, { pending } = getOnline(ctx);
+    this.state = 'rejoinOver'; this.searchToken++;
+    clearOnlinePending(ctx);
+    if (pending?.ev) { try { ctx.eventChallenge?.battleCancelled?.(pending.evId, { room: pending.room }); } catch { /* nada */ } }
+    this.frame('La partida terminó', null,
+      h('div.ol-card.ol-rejoin-card.ol-rejoin-over.is-lost', {},
+        h('div.ol-big-icon', { 'aria-hidden': 'true' }, '🔧'),
+        h('h2', {}, 'La partida se ha perdido'),
+        h('p', {}, 'Ha sido un fallo nuestro. No cuenta: ni ganas ni pierdes nada.'),
+        h('div.ol-actions', {},
+          h('button.btn.btn-primary.btn-big.ol-rejoin-lobby', { onclick: () => { sfx(ctx, 'click');
+            if (pending?.war === true) this.backToWar(); else if (pending?.ev) this.backToEvent(); else { this.params = { ...this.params, rejoin: null, again: true }; this.start(); } } }, pending?.war === true ? '⚔️ Volver a la guerra' : pending?.ev ? '🏆 Volver al desafío' : '🌐 Ir a la sala de la clase'),
+          h('button.btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Inicio'))));
   },
 
   renderError(text) {
@@ -436,6 +469,7 @@ export default {
     // 2 vs 2: invitaciones a un equipo (con reglas antiguas la lista está siempre vacía y nada falla).
     try { if (this.session.duoEnabled) this.offs.push(this.session.watchDuoInvites((list) => onDuoInvites(this, list))); } catch { /* nada */ }
     this.watchClosed(r.code);
+    maybeStartClanBackground(ctx, 800, true);   // [web] sus compañeros ya le pueden invitar, y le llega
     this.renderLobby();
     if (seasonReset) {
       ctx.ui.toast?.show('¡Curso nuevo! Tus copas Online empiezan de 0.', { icon: '🎓', type: 'info', duration: 4500 });
@@ -638,6 +672,13 @@ export default {
     };
     const bar = hubBar(ctx, { active: tab, prizes: onlinePrizeCount(ctx), clan: clanInfo,
       onPlay: () => toTab('play'), onPrizes: () => toTab('prizes'), onClan: () => ctx.router.go('clan') });
+    // [web] una invitación que llega estando aquí se nota en el momento
+    this.offClan?.();
+    this.offClan = ctx.bus.on('clan:badges', () => {
+      if (!bar.isConnected) return;
+      let info = null; try { info = clanBadgeInfo(ctx); } catch { /* nada */ }
+      if (info) bar.querySelector('[data-hub="clan"]')?.replaceWith(hubBar(ctx, { clan: info, onClan: () => ctx.router.go('clan') }).querySelector('[data-hub="clan"]'));
+    });
     return mountHub(root, page, bar);
   },
 
@@ -723,11 +764,11 @@ export default {
       const list = this.classmates || [];
       countEl.textContent = String(list.length);
       if (duo) {   // 2 vs 2: «👫 Invitar» en vez de «⚔️ Retar» (SPEC §2.2)
-        if (!list.length) { listEl.replaceChildren(h('p.ol-empty', {}, 'Ahora mismo no hay nadie más de tu clase en línea. Para 2 vs 2 hacen falta cuatro. Pulsa «🔎 Buscar compañero» y espera a que entren.')); return; }
+        if (!list.length) { listEl.replaceChildren(h('p.ol-empty', {}, 'Ahora mismo no hay nadie más en la sala (quien está en «Clan» no sale aquí). Para 2 vs 2 hacen falta cuatro. Pulsa «🔎 Buscar compañero» y espera a que entren.')); return; }
         listEl.replaceChildren(...list.map((p) => duoMateRowEl(this, p)));
         return;
       }
-      if (!list.length) { listEl.replaceChildren(h('p.ol-empty', {}, league ? `Ahora mismo no hay nadie más de tu clase en línea. Pulsa «${LEAGUE_TEXT.search}» y espera a que entre alguien.` : 'Ahora mismo no hay nadie más de tu clase en línea. Pulsa «Buscar rival» y espera a que entre alguien.')); return; }
+      if (!list.length) { listEl.replaceChildren(h('p.ol-empty', {}, league ? `Ahora mismo no hay nadie más en la sala (quien está en «Clan» no sale aquí). Pulsa «${LEAGUE_TEXT.search}» y espera a que entre alguien.` : 'Ahora mismo no hay nadie más en la sala (quien está en «Clan» no sale aquí). Pulsa «Buscar rival» y espera a que entre alguien.')); return; }
       listEl.replaceChildren(...list.map((p) => {
         // Competitivo: un compañero con una versión antigua (su presencia no dice nada del Competitivo Online) no puede
         // jugarlo: sin botón Retar; al tocarle se explica.
@@ -1296,7 +1337,18 @@ export default {
     if (mode === 'touchdown') {
       status.textContent = 'Calentamiento antes del partido…';
       let w = null;
-      try { w = await runWarmup(ctx, { stadiumId: room.meta.stadiumId || null }); } catch { w = null; }
+      // [web] el rival se va mientras tanto: la ventana se cierra y se dice
+      const offSala = this.session.fb.sdk.onValue(this.session.fb.ref(room.path('meta/status')), (s) => {
+        if (s.val() !== 'ended' || !this.alive || token !== this.searchToken) return;
+        this.searchToken++;
+        try { ctx.ui.modal.closeAll?.(); control.cancel?.(); } catch { /* nada */ }
+        watch?.stop();
+        room.leave?.().catch?.(() => {});
+        this.session.setStatus('lobby', nm()).catch(() => {});
+        sfx(ctx, 'error'); this.exitTo(`${rivalNick} no ha llegado al partido. ¡Busca otro rival!`);
+      }, () => {});
+      const control = {};
+      try { w = await runWarmup(ctx, { stadiumId: room.meta.stadiumId || null, espera: { elegir: 20, total: 40 }, controller: control }); } catch { w = null; } finally { offSala(); }
       if (!this.alive || token !== this.searchToken) return;
       startElixir = w && Number.isFinite(w.startElixir) ? w.startElixir : null;
     }
@@ -1356,7 +1408,7 @@ export default {
     if (!stillMine()) { await room.leave?.().catch?.(() => {}); return null; }
     const serverSec = () => fb.serverNow() / 1000;
     const testSec = Number(typeof window !== 'undefined' ? window.__MR_DRAFT_SEC : NaN);
-    const pickSec = Number.isFinite(testSec) && testSec > 0 ? testSec : cfg.pickSec;
+    const pickSec = Number.isFinite(testSec) && testSec > 0 ? testSec : Math.max(20, cfg.pickSec);   // [web] hay que leer dos cartas
     const goneMs = cfg.goneSec * 1000;
     return new Promise((resolve) => {
       // done = la fase de elección ha terminado (cancelada o con los mazos resueltos). Con los mazos resueltos la vigilancia
@@ -1432,7 +1484,7 @@ export default {
         else if (rivalBadSince == null) rivalBadSince = now;
         else if (now - rivalBadSince > (rivalConn ? goneMs : Math.max(goneMs, 15000))) { cancel(DRAFT_TEXT.rivalOffline(rivalNick)); return; }
         // Rival que no termina de elegir.
-        if (!post && view.state().rivalCount < 4 && serverSec() - t0 > cfg.maxWaitSec) cancel(DRAFT_TEXT.rivalSlow(rivalNick));
+        if (!post && view.state().rivalCount < 4 && serverSec() - t0 > Math.max(4 * pickSec + 20, cfg.maxWaitSec)) cancel(DRAFT_TEXT.rivalSlow(rivalNick));
       }, 500);
     });
   },
@@ -1457,6 +1509,7 @@ export default {
     if (!war || !this.war.cid || !Number.isInteger(d.deck)) { this.exitTo('No se pudo preparar la batalla de guerra.'); return; }
     const token = ++this.searchToken;
     this.state = 'searching';
+    this.watchClosed(this.war.code);   // [web]
     const t0 = Date.now();
     const secs = h('b.ol-secs', {}, '0');
     const lonely = h('div.ol-lonely');
@@ -1577,6 +1630,7 @@ export default {
     const secs = h('b.ol-secs', {}, '0');
     const lonely = h('div.ol-lonely');
     const blocked = h('div.ol-lonely.ol-ev-blocked');
+    this.watchClosed(this.cls.code);   // [web]
     const stop = async (notice = null) => {
       const r = await C.cancelSearch(this.session).catch(() => ({ matched: null }));
       if (!this.alive || token !== this.searchToken) return;
@@ -1703,6 +1757,7 @@ export default {
       let st = 'playing';
       try { const s = await connectOnline(ctx); st = await s.pendingStatus(pending.classCode, pending.room); } catch { st = 'playing'; }
       if (!this.alive || token !== this.searchToken || this.state !== 'rejoin') return;
+      if (st === 'gone') { this.renderRoomLost(); return; }   // [web]
       if (st !== 'playing') { this.renderRejoinOver(pending); return; }
       this.later(watch, 3000);
     };
@@ -1763,6 +1818,7 @@ export default {
       this.session = await connectOnline(ctx);
       const r = await this.session.rejoin(pending.classCode, pending.room);
       if (!this.alive) return;
+      if (!r && (await this.session.pendingStatus(pending.classCode, pending.room)) === 'gone') { this.renderRoomLost(); return; }   // [web]
       if (!r || r.ended) { this.renderRejoinOver(pending); return; }
       const o = getOnline(ctx);
       const rivalUid = r.room.rivalUid;

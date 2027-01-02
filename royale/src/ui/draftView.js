@@ -281,7 +281,7 @@ export function createDraftView(ctx, opts = {}) {
     if (destroyed || readySent) return;
     play('click');
     let ok = false;
-    try { ok = await ctx.ui.modal.confirm(DRAFT_TEXT.quitTitle, online ? DRAFT_TEXT.quitOnline : DRAFT_TEXT.quitLocal, { okLabel: 'Salir', cancelLabel: 'Seguir eligiendo' }); } catch { ok = false; }
+    try { ok = await ctx.ui.modal.confirm(DRAFT_TEXT.quitTitle, online ? DRAFT_TEXT.quitOnline : DRAFT_TEXT.quitLocal, { peligro: true, okLabel: 'Salir', cancelLabel: 'Seguir eligiendo' }); } catch { ok = false; }
     if (!ok || destroyed || readySent) return;
     try { opts.onQuit?.(); } catch (e) { console.warn('[draft] onQuit', e); }
   }

@@ -6,6 +6,8 @@ import { MOMENTO } from './guarda.js';
 const SALAS = { rooms: 'roomIndex', duoRooms: 'duoRoomIndex' }, INDICES = new Set(Object.values(SALAS));
 const VIDA = { acabadaMs: 10 * 60_000, salaMs: 60 * 60_000 };
 const DE_ALGUIEN = ['uid', 'u', 'from'];
+/** Los campos que dicen quién: un apodo puede parecer el número de una cuenta. */
+const DE_QUIEN = new Set([...DE_ALGUIEN, 'w', 'by', 'f', 'to', 'chg', 'leader', 'host', 'guest', 'owner', 'loser']);
 
 /** Los caminos que cuelgan de una persona: los que tienen su clave, y las entradas que dicen ser suyas ({ uid: … }). No entra en lo que ya ha encontrado. */
 function* deUna(nodo, esSuya, camino = []) {
@@ -17,14 +19,24 @@ function* deUna(nodo, esSuya, camino = []) {
   }
 }
 
+/** Donde alguien espera a que le encuentren o le contesten. Los equipos ya hechos de 2 contra 2 aguantan un corte corto. */
+const BUSCANDO = new Set(['queue', 'draftQueue', 'leagueQueue', 'eventQueue', 'warQueue', 'challenges', 'leagueChallenges', 'duoSolo', 'duoInvites']);
+
 /** Lo que queda en colas, retos y presencia de quien ya no está. → lo que hay que escribir */
-export function deAusentes(datos, { codigo, seHaIdo }) {
+export function deAusentes(datos, { codigo, seHaIdo, soloBuscando = false }) {
   const quita = [];
   for (const clave of MOMENTO) {
-    if (clave in SALAS || INDICES.has(clave)) continue;
+    if (clave in SALAS || INDICES.has(clave) || (soloBuscando && !BUSCANDO.has(clave))) continue;
     for (const camino of deUna(en(datos, [clave, codigo]), (x) => userIdDe(x) !== null && seHaIdo(x))) quita.push([[clave, codigo, ...camino].join('/'), null]);
   }
   return quita;
+}
+
+/** Las salas que no han empezado y a las que les falta alguien. `falta(uid, desde)`: no está, y la sala lleva hecha desde entonces. */
+export function salasSinGente(datos, { codigo, falta }) {
+  return Object.keys(SALAS).flatMap((salas) => Object.entries(en(datos, [salas, codigo]) ?? {})
+    .filter(([, { meta, createdAt }]) => (meta?.status === 'setup' || meta?.status === 'warmup') && [meta.host, meta.guest, meta.p0, meta.p1, meta.p2, meta.p3].some((uid) => uid && falta(uid, createdAt ?? 0)))
+    .map(([id]) => `${salas}/${codigo}/${id}`));
 }
 
 /** Las salas acabadas hace un rato, y las que nadie ha tocado en una hora. */
@@ -38,6 +50,18 @@ export function deSalas(datos, { codigo, now, enJuego }) {
     }
   }
   return quita;
+}
+
+/** Quien sale en lo guardado de una clase y no es de ella: ni por su clave ni por lo que pone dentro. @param {Set<string>} clase los uid de la clase */
+export function deFuera(datos, clase) {
+  const fuera = new Set(), mira = (x) => { if (userIdDe(x) !== null && !clase.has(x)) fuera.add(x); };
+  (function anda(nodo) {
+    for (const clave in nodo) {
+      mira(clave);
+      if (typeof nodo[clave] === 'string') { if (DE_QUIEN.has(clave)) mira(nodo[clave]); } else if (esNodo(nodo[clave])) anda(nodo[clave]);
+    }
+  })(datos);
+  return [...fuera];
 }
 
 /** Todo lo de una persona en su clase, menos las salas: esas se borran solas en unos minutos, y no se guardan. */

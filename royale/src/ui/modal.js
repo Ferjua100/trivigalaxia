@@ -37,8 +37,8 @@ export function createModal(ctx) {
     stack.push(api);
     return api;
   }
-  function confirm(title, text, { okLabel = 'Aceptar', cancelLabel = 'Cancelar' } = {}) {
-    return new Promise((resolve) => open({ title, content: text, onClose: (v) => resolve(v === true), actions: [{ label: cancelLabel, value: false }, { label: okLabel, primary: true, value: true }] }));
+  function confirm(title, text, { okLabel = 'Aceptar', cancelLabel = 'Cancelar', peligro = false } = {}) {   // [web] peligro: lo que no se deshace, en rojo; lo amarillo, quedarse
+    return new Promise((resolve) => open({ title, content: text, onClose: (v) => resolve(v === true), actions: [{ label: cancelLabel, primary: peligro, value: false }, { label: okLabel, primary: !peligro, className: peligro ? 'btn-red' : '', value: true }] }));
   }
   function alert(title, text, okLabel = '¡Vale!') {
     return new Promise((resolve) => open({ title, content: text, onClose: () => resolve(), actions: [{ label: okLabel, primary: true }] }));

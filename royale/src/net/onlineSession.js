@@ -25,7 +25,7 @@ import { draftConfigHash } from '../draft/draft.js';
 import { createClanWarService } from './clanWarService.js';
 import { warConfig } from './clanWarLogic.js';
 import { createDuoApi } from './duoSession.js';
-import { entrar, esNegado } from '../../casa/entrar.js';   // [web]
+import { entrar, esNegado, yaNoEsta } from '../../casa/entrar.js';   // [web]
 
 const HOUSEKEEP_EVERY_MS = 10 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -363,7 +363,7 @@ export function createOnlineSession(o = {}) {
      * como el mazo publicado no cuenta, nada más impediría entrar en una batalla contra nadie.
      */
     async startMatch(room, { countdownMs = 3000, maxWaitMs = 45000 } = {}) {
-      const requireBoth = isDraftMeta(room.meta);
+      const requireBoth = true;   // [web] nunca una batalla contra nadie
       const waiting = room.waitPlaying(maxWaitMs + 15000);
       if (!room.isHost) { const { meta, players, draft } = await waiting; return { setup: setupFromRoom(meta, players, draft), meta, players, startAt: meta.startAt }; }
       const notReady = room.startWhenReady({ countdownMs, maxWaitMs, requireBoth }).then((startAt) => {
@@ -446,6 +446,8 @@ export function createOnlineSession(o = {}) {
       room.watchForfeit(applyForfeit);
       const offConn = fb.onConnected((on) => {
         if (!on) { wasOff = true; return; }
+        // [web] si el servidor se paró de golpe, al volver la sala ya no existe: nadie va a contestar nunca
+        if (wasOff) yaNoEsta(() => readOnce(fb, room.path('meta'))).then((gone) => { if (gone && !stopped && !engine.state.ended) rto.onRoomLost?.(); });
         if (wasOff) { wasOff = false; pingFailed = false; markBack(); }
       });
       // Sin red mucho rato ya no se da la partida por perdida aquí (si los dos estaban sin red, perderían los dos): al volver,
@@ -497,7 +499,8 @@ export function createOnlineSession(o = {}) {
      */
     async pendingStatus(code, roomId) {
       const base = `rooms/${code}/${roomId}`;
-      const meta = await readOnce(fb, `${base}/meta`).catch(() => null);
+      const meta = await readOnce(fb, `${base}/meta`).catch((e) => (esNegado(e) ? null : undefined));
+      if (meta === undefined) return 'playing';   // [web] sin red no se sabe: se vuelve a mirar
       if (!meta) return 'gone';
       if (meta.status !== 'playing') return 'ended';
       const [forfeit, result] = await Promise.all([readOnce(fb, `${base}/forfeit`).catch(() => null), readOnce(fb, `${base}/result`).catch(() => null)]);

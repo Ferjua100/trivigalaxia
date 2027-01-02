@@ -181,7 +181,7 @@ export default {
 
     async function onSurrender() {
       if (st.ended) return;
-      const ok = await ctx.ui.modal.confirm('¿Rendirse?', practice ? 'Es un partido amistoso: no pierdes nada. ¿Quieres terminarlo?' : 'Si te rindes, perderás este partido de Touchdown. ¿Seguro?', { okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
+      const ok = await ctx.ui.modal.confirm('¿Rendirse?', practice ? 'Es un partido amistoso: no pierdes nada. ¿Quieres terminarlo?' : 'Si te rindes, perderás este partido de Touchdown. ¿Seguro?', { peligro: true, okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
       if (ok && !st.ended) local.send('surrender', {});
     }
 

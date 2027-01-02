@@ -1,0 +1,5 @@
+@@ -283,3 +283,3 @@
+     let ok = false;
+-    try { ok = await ctx.ui.modal.confirm(DRAFT_TEXT.quitTitle, online ? DRAFT_TEXT.quitOnline : DRAFT_TEXT.quitLocal, { okLabel: 'Salir', cancelLabel: 'Seguir eligiendo' }); } catch { ok = false; }
++    try { ok = await ctx.ui.modal.confirm(DRAFT_TEXT.quitTitle, online ? DRAFT_TEXT.quitOnline : DRAFT_TEXT.quitLocal, { peligro: true, okLabel: 'Salir', cancelLabel: 'Seguir eligiendo' }); } catch { ok = false; }
+     if (!ok || destroyed || readySent) return;

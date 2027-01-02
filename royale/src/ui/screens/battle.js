@@ -228,7 +228,7 @@ export default {
 
     async function onSurrender() {
       if (st.ended) return;
-      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'Si te rindes, perderás este combate. ¿Seguro?', { okLabel: 'Rendirme', cancelLabel: 'Seguir luchando' });
+      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'Si te rindes, perderás este combate. ¿Seguro?', { peligro: true, okLabel: 'Rendirme', cancelLabel: 'Seguir luchando' });
       if (ok && !st.ended) local.send('surrender', {});
     }
 

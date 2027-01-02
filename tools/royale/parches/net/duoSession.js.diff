@@ -1,0 +1,15 @@
+@@ -19,2 +19,3 @@
+ import { createCommandGuard } from './protocol.js';
++import { esNegado, yaNoEsta } from '../../casa/entrar.js';   // [web]
+ 
+@@ -273,2 +274,4 @@
+         if (!on) { wasOff = true; return; }
++        // [web] si el servidor se paró de golpe, al volver la sala ya no existe: nadie va a contestar nunca
++        if (wasOff) yaNoEsta(() => readOnce(fb, room.path('meta'))).then((gone) => { if (gone && !stopped && !engine.state.ended) rto.onRoomLost?.(); });
+         if (wasOff) { wasOff = false; pingFailed = false; markBack('conexión'); }
+@@ -353,3 +356,4 @@
+       const base = `duoRooms/${code}/${roomId}`;
+-      const meta = await readOnce(fb, `${base}/meta`).catch(() => null);
++      const meta = await readOnce(fb, `${base}/meta`).catch((e) => (esNegado(e) ? null : undefined));
++      if (meta === undefined) return 'playing';   // [web] sin red no se sabe: se vuelve a mirar
+       if (!meta) return 'gone';

@@ -8,4 +8,9 @@ export const entrar = {
   /** Y se le enseña, diga lo que diga después la pantalla. */
   avisa(texto) { void texto; },
 };
+export const FALLO_NUESTRO = 'La partida se ha perdido por un fallo nuestro. No cuenta.';
+/** ¿Ha desaparecido la sala? Pasa si el servidor se para de golpe: lo que no existe no se puede leer. Sin red no se sabe, y se dice que no. `lee()`: la lectura de algo suyo que tiene siempre. */
+export async function yaNoEsta(lee) {
+  try { return (await lee()) === null; } catch (error) { return esNegado(error); }
+}
 export const esNegado = (error) => /permission|denied/i.test(`${error?.code ?? ''} ${error?.message ?? ''}`);

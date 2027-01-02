@@ -27,7 +27,7 @@ function countCorrect(ctx) {
  * Calentamiento del entrenador. → Promise<{ correct, bonus, startElixir, skipped } | null>
  * null = el niño cerró la ventana sin elegir o cerró una pregunta con la ✕ (no se juega). «Saltar» = 0 aciertos (energía inicial normal).
  */
-export function runWarmup(ctx, { stadiumId = null } = {}) {
+export function runWarmup(ctx, { stadiumId = null, espera = null, controller = {} } = {}) {   // [web] espera: { elegir, total } segundos; hay un compañero esperando
   const cfg = tdMathConfig(ctx.content);
   const w = cfg.warmup;
   const result = (correct, skipped = false) => ({ correct, bonus: bonusOf(correct, ctx.content), startElixir: warmupStartElixir(correct, ctx.content), skipped });
@@ -35,29 +35,38 @@ export function runWarmup(ctx, { stadiumId = null } = {}) {
   const tables = tablesFor(ctx, stadiumId);
   const sd = stadiumOf(ctx, stadiumId);
   return new Promise((resolve) => {
+    const reloj = espera && h('p.td-warmup-wait', { 'aria-live': 'off' }), control = controller, t0 = Date.now(); let fuera = null; let corre = 0;   // [web]
+    const queda = (s) => Math.max(0, Math.ceil(s - (Date.now() - t0) / 1000));
     const body = h('div.td-warmup', {},
       h('p.td-warmup-lead', {}, `¡Calienta antes del partido con ${w.questions} operaciones!`),
       h('div.td-warmup-rule', {},
         h('span.td-warmup-bolt', { 'aria-hidden': 'true' }, '⚡'),
         h('div', {}, h('b', {}, `+${w.perCorrect} de energía por cada acierto`),
           h('small', {}, `Empiezas el partido con ${w.baseElixir} de energía; con el calentamiento, hasta ${w.maxElixir}. Si fallas, no pierdes nada.`))),
-      h('div.td-warmup-tables', {}, `${sd?.emoji || '🏟️'} ${sd?.name || 'Estadio'}: tablas del ${tablesText(tables)}`));
+      h('div.td-warmup-tables', {}, `${sd?.emoji || '🏟️'} ${sd?.name || 'Estadio'}: tablas del ${tablesText(tables)}`), reloj);
     sfx(ctx, 'whoosh');
-    ctx.ui.modal.open({ title: '📋 Calentamiento del entrenador', content: body, className: 'td-warmup-modal',
+    if (espera) {
+      const pinta = () => { const s = queda(espera.elegir); reloj.textContent = `Tu compañero te espera: el partido empieza sin calentar en ${s} s.`; if (!s) ventana?.close?.('skip'); };
+      corre = setInterval(pinta, 500); setTimeout(pinta, 0);
+    }
+    const ventana = ctx.ui.modal.open({ title: '📋 Calentamiento del entrenador', content: body, className: 'td-warmup-modal',
       onClose: async (v) => {
+        clearInterval(corre);
         if (v === 'skip') { resolve(result(0, true)); return; }
         if (v !== 'go') { resolve(null); return; }
         let correct = 0; let cancelled = false;
         const onCorrect = countCorrect(ctx);
+        if (espera) fuera = setTimeout(() => { fuera = true; control.cancel?.(); }, Math.max(0, espera.total * 1000 - (Date.now() - t0)));
         try {
-          const res = await ctx.ui.mathPrompt.ask({ context: w.context || 'mission', tables, questions: w.questions, minCorrect: 0, playAll: true, showSummary: false,
+          const res = await ctx.ui.mathPrompt.ask({ controller: control, context: w.context || 'mission', tables, questions: w.questions, minCorrect: 0, playAll: true, showSummary: false,
             timeLimit: 0, allowCancel: true, title: 'Calentamiento del entrenador', icon: '⚡',
             subtitle: `Cada acierto: +${w.perCorrect} de energía · tablas del ${tablesText(tables)}`,
             onAnswer: (r) => { if (r?.correct) correct++; onCorrect(r || {}); } });
           cancelled = !!res?.cancelled;
         } catch (e) { console.warn('[touchdown] calentamiento', e); }
         // La ✕ de una pregunta es «volver», no «a jugar»: no empieza el partido (los aciertos ya contaron en las estadísticas).
-        if (cancelled) { resolve(null); return; }
+        if (fuera !== true) clearTimeout(fuera);
+        if (cancelled && fuera !== true) { resolve(null); return; }
         const out = result(correct);
         try {
           ctx.ui.toast?.show?.(out.bonus > 0 ? `¡${correct} de ${w.questions}! Empiezas con +${out.bonus} de energía.` : '¡Buen intento! Empiezas con la energía de siempre.',

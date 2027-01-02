@@ -23,6 +23,7 @@ import { currentOnlineSession } from '../onlineClient.js';
 import { BONUS_GAP_TICKS } from '../../net/protocol.js';
 import { markOnlinePending, clearOnlinePending } from '../../progression/onlineStats.js';
 import { battleMusicLevel } from '../../audio/audio.js';
+import { FALLO_NUESTRO } from '../../../casa/entrar.js';   // [web]
 import { DUO_TEXT, duoTeams, duoResultOf, duoAbandonNotice, joinNames } from '../duoView.js';
 
 let cleanup = null;
@@ -172,7 +173,7 @@ export default {
     async function onLeave() {
       if (st.ended || finished) return;
       const mateHere = st.seats?.[mateSeat]?.active !== false;
-      const ok = await ctx.ui.modal.confirm(DUO_TEXT.leaveTitle, DUO_TEXT.leaveBody(mate.nick, mateHere), { okLabel: DUO_TEXT.leaveYes, cancelLabel: DUO_TEXT.leaveNo });
+      const ok = await ctx.ui.modal.confirm(DUO_TEXT.leaveTitle, DUO_TEXT.leaveBody(mate.nick, mateHere), { peligro: true, okLabel: DUO_TEXT.leaveYes, cancelLabel: DUO_TEXT.leaveNo });
       if (!ok || st.ended || finished || disposed) return;
       abandon({ send: true });
     }
@@ -268,6 +269,7 @@ export default {
       onKicked: (x) => { if (!finished && !disposed) abandon({ send: false, kicked: true, local: !!x?.local }); },
       onNotStarted: (x) => { if (!finished && !disposed) notStarted(x); },
       onEnd: () => onEnd(),
+      onRoomLost: () => { if (!finished && !disposed) notStarted(FALLO_NUESTRO); },   // [web]
     });
     driver = rt.driver;
     // Sin red soy YO quien falta: solo se enseña «Conexión perdida» (no «Esperando a…», que señalaría a los demás).
@@ -365,7 +367,7 @@ export default {
     }
 
     // ---------- Alguien se fue en la cuenta atrás (nunca llegó a jugar): la partida no cuenta para nadie (SPEC §6.5) ----------
-    function notStarted() {
+    function notStarted(text = DUO_TEXT.notArrivedLobby) {
       if (finished || disposed) return;
       finished = true;
       setWaiting(false); connEl.classList.remove('show');
@@ -381,7 +383,7 @@ export default {
       try { ctx.duo.cancelBattle?.(room.room); } catch { /* nada */ }
       if (window.__MR_BATTLE) window.__MR_BATTLE.final = { result: null, notStarted: true };
       if (disposed) return;
-      toLobby(DUO_TEXT.notArrivedLobby, { icon: '👫', duration: 6000 });
+      toLobby(typeof text === 'string' ? text : DUO_TEXT.notArrivedLobby, { icon: '👫', duration: 6000 });
     }
 
     // ---------- Fin normal ----------
@@ -458,7 +460,9 @@ export default {
       clearTimeout(bonusTimer);
       try { promptCtl.cancel?.(); } catch { /* nada */ }
       // Salir a mitad (otra pantalla): se envía la salida para que nadie espere 20 s, y abandono aquí.
-      const midway = !finished && !st.ended;
+      const moved = !finished && ctx.account?.motivo === 'otro-sitio';   // [web] sigue en otra pestaña, o aquí con «Jugar aquí»
+      const midway = !finished && !st.ended && !moved;
+      if (moved) { try { ctx.audio?.stopMusic?.(); } catch { /* nada */ } }
       if (midway) { finished = true; session.leaveDuoMatch(room, rt).catch(() => {}); }
       else { try { rt.stop(); } catch { /* nada */ } }
       for (const o of offs) { try { o?.(); } catch { /* nada */ } }

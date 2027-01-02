@@ -13,19 +13,42 @@
  import { isFriendlyMeta, isWarMeta, isEventMeta, eventKeyOf, isDraftMeta, leagueKind } from '../../net/room.js';
 -import { leagueResultLine } from '../../progression/onlineLeague.js';
  import { LEAGUE_TEXT } from '../onlineLeagueView.js';
-@@ -52,3 +50,2 @@
+@@ -52,4 +50,4 @@
  import { challengeResultData } from '../../progression/eventChallenge.js';
 -import { warOutcome, warPoints, warConfig, WAR_MESSAGES } from '../../net/clanWarLogic.js';
  import { battleMusicLevel } from '../../audio/audio.js';
-@@ -113,3 +110,2 @@
++import { FALLO_NUESTRO } from '../../../casa/entrar.js';   // [web]
+ 
+@@ -113,3 +111,2 @@
      const evc = evRoom && !isTd;
 -    const stakes = onlineMatchStakes(friendly, { war, ev: evc, league });
  
-@@ -321,3 +317,2 @@
+@@ -244,3 +241,3 @@
+       if (st.ended || finished) return;
+-      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'La partida sigue mientras decides. Si te rindes, gana tu compañero. ¿Seguro?', { okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
++      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'La partida sigue mientras decides. Si te rindes, gana tu compañero. ¿Seguro?', { peligro: true, okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
+       if (ok && !st.ended) issue('surrender', {});
+@@ -310,3 +307,3 @@
+     let running = false; let disposed = false; let finished = false; let raf = 0; let last = performance.now();
+-    let rivalLeft = false;
++    let rivalLeft = false; let lost = false;
+     const rt = session.createMatchRuntime(room, { engine, initial: params.initial || null,
+@@ -316,2 +313,10 @@
+       onEnd: () => onEnd(),
++      onRoomLost: () => {   // [web]
++        if (finished || disposed) return;
++        finished = true; lost = true;
++        clearOnlinePending(ctx);
++        if (evInfo?.eventId) { try { ctx.eventChallenge?.battleCancelled?.(evInfo.eventId, { room: room.room }); } catch { /* nada */ } }
++        if (war) ctx.clanWar?.settle?.(session)?.catch?.(() => {});
++        back(FALLO_NUESTRO);
++      },
+     });
+@@ -321,3 +326,2 @@
      // Marca de partida empezada (recargar o cerrar = derrota, salvo volver a tiempo) y señal de vida cada pocos segundos.
 -    let tdKey = null;
      const markStart = () => {
-@@ -328,13 +323,4 @@
+@@ -328,13 +332,4 @@
        if (params.initial) return;   // reincorporación: ya estaba marcada
 -      // Liga Online: la partida por liga ha empezado (si se queda así, es un abandono = derrota en la liga, una sola vez).
 -      if (league === 1) { try { ctx.onlineLeague?.battleStarted?.({ room: room.room, opp: rival.uid || room.rivalUid || null, now: serverNowSafe() }); } catch (e) { console.warn('[liga] empezar', e); } }
@@ -41,17 +64,17 @@
 +      // [web] Lo de empezar la liga y el desafío, y la derrota de quien se va, lo apunta el servidor (casa/enlinea-premios.js). De la guerra, aquí solo se recuerda cuál es.
 +      if (war && params.war) ctx.clanWar.battleStarted(session, room, params.war);
      };
-@@ -375,4 +361,2 @@
+@@ -375,4 +370,2 @@
      // ---------- Inicio: presentación y cuenta atrás hasta la hora de inicio del servidor ----------
 -    /** Hora del servidor (copas Online: updatedAt se compara con meta.season, que es hora del servidor). null si no hay. */
 -    function serverNowSafe() { try { const n = Number(session?.fb?.serverNow?.()); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; } }
      function msToStartRaw() { return (params.start.startAt || 0) - session.fb.serverNow(); }
-@@ -407,3 +391,3 @@
+@@ -407,3 +400,3 @@
        let summary;
 -      if (isTd) summary = touchdownSummary(engine.summary(mySide), view.state, { key: tdKey, opponent: rival.nick || null, stadiumId: config.stadiumId || null, practice: false });
 +      if (isTd) summary = touchdownSummary(engine.summary(mySide), view.state, { key: null, opponent: rival.nick || null, stadiumId: config.stadiumId || null, practice: false });
        else summary = { ...engine.summary(mySide), towerTroopIds: swap(config.towerTroopIds, mySide), towerLevels: [myTower, rivalTower] };
-@@ -416,19 +400,7 @@
+@@ -416,19 +409,7 @@
        if (!final.agreed) summary.result = resultForSide(final.winner, mySide);
 -      // Guerra de clanes: puntos de guerra para el clan (una vez). Sin red, se guardan en la partida y se apuntan al volver.
 -      let warResult = null;
@@ -75,7 +98,7 @@
 +      let result = summary.result;
 +      const t0 = performance.now();
        try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
-@@ -450,32 +422,13 @@
+@@ -450,32 +431,13 @@
          ...(war ? { war: true } : {}), ...(evc ? { ev: true } : {}) };
 -      let granted = null;
 -      try {
@@ -118,14 +141,27 @@
        }
 +      if (sale.aviso) ctx.ui.toast?.show(sale.aviso, { icon: '🌐', type: 'info', duration: 6000 });
        granted ||= { gold: 0, gems: 0, xp: 0, cards: [], chests: [], items: [], trophyDelta: 0, newArenas: [], newStadiums: [], cosmetics: [] };
-@@ -500,4 +453,4 @@
+@@ -500,4 +462,4 @@
        };
 -      const minWait = 3000; const t0 = performance.now();
 -      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, minWait);
 +      const minWait = 3000;
 +      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, Math.max(0, minWait - (performance.now() - t0)));
        if (victoryFx) {
-@@ -534,19 +487,4 @@
+@@ -517,3 +479,5 @@
+       try { promptCtl.cancel?.(); } catch { /* nada */ }
+-      if (!finished) {
++      // [web] Se ha abierto en otra pestaña o en otro ordenador: la batalla sigue allí, o aquí si pulsa «Jugar aquí»
++      const moved = !finished && ctx.account?.motivo === 'otro-sitio';
++      if (!finished && !moved) {
+         // Salir a mitad (atrás del navegador…): rendición para que el compañero no espere, y derrota aquí.
+@@ -530,23 +494,8 @@
+       setDeterministicMath(false);
+-      if (!finished) {
+-        try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
++      if (!finished || lost) { try { ctx.audio?.stopMusic?.(); } catch { /* nada */ } }
++      if (!finished && !moved) {
+         room.leave?.().catch?.(() => {});
          session.leaveClass?.()?.catch?.(() => {});
 -        try {
 -          if (stakes.abandonPenalty) {

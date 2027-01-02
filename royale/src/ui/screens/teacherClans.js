@@ -72,13 +72,17 @@ export async function tabClans(screen, body) {
   }
 
   /** «Mover a…»: los clanes con sitio, y quedarse sin clan. */
-  const mover = ({ id, apodo }, suyo, { clanes, max }) => h('select.ol-input.te-clan-mover', { style: { width: '220px', flex: '0 0 220px', fontSize: '16px' }, 'aria-label': `Mover a ${apodo}`, onchange: (e) => {
-    const clan = e.target.value === '-' ? null : e.target.value, nombre = clanes.find((c) => c.id === clan)?.nombre;
-    hace(() => pide(`${clase}/alumnos/${id}`, 'PUT', { clan }), clan ? `${apodo} ya está en «${nombre}»` : `${apodo} ya no está en ningún clan`);
-  } }, h('option', { value: '', selected: true, disabled: true }, suyo ? 'Mover a…' : 'Meter en…'),
+  const mover = ({ id, apodo }, suyo, { clanes, max }) => {
+  const elige = h('select.ol-input.te-clan-mover', { style: { width: '220px', flex: '0 0 220px', fontSize: '16px' }, 'aria-label': `Mover a ${apodo}`, onchange: () => { va.disabled = !elige.value; } }, h('option', { value: '', selected: true, disabled: true }, suyo ? 'Mover a…' : 'Meter en…'),
   clanes.filter((c) => c !== suyo).map((c) => h('option', { value: c.id, disabled: c.miembros.length >= max }, c.miembros.length >= max ? `${c.nombre} (completo)` : c.nombre)),
   suyo ? h('option', { value: '-' }, 'Sin clan') : null);
-  const fila = (alumno, suyo, dato) => h('div.te-clan-row', { dataset: { alumno: alumno.id } }, h('span', {}, h('b', {}, alumno.apodo), alumno.rango > 1 ? ` · ${ROLE_LABEL[alumno.rango]}` : ''), mover(alumno, suyo, dato));
+  const va = h('button.btn.btn-small.te-clan-va', { disabled: true, 'aria-label': `Mover a ${apodo} ahora`, onclick: () => {
+    const clan = elige.value === '-' ? null : elige.value, nombre = clanes.find((c) => c.id === clan)?.nombre;
+    hace(() => pide(`${clase}/alumnos/${id}`, 'PUT', { clan }), clan ? `${apodo} ya está en «${nombre}»` : `${apodo} ya no está en ningún clan`);
+  } }, suyo ? 'Mover' : 'Meter');
+  return [elige, va];
+  };
+  const fila = (alumno, suyo, dato) => h('div.te-clan-row', { dataset: { alumno: alumno.id } }, h('span', {}, h('b', {}, alumno.apodo), alumno.rango > 1 ? ` · ${ROLE_LABEL[alumno.rango]}` : ''), ...mover(alumno, suyo, dato));
 
   function tarjeta(clan, dato) {
     const nombre = h('input.ol-input.te-clan-nombre', { style: { width: '240px', flex: '0 1 240px' }, maxlength: '16', value: clan.nombre, 'aria-label': `Nombre del clan ${clan.nombre}`, autocomplete: 'off' });
@@ -87,7 +91,7 @@ export async function tabClans(screen, body) {
     nombre.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !guarda.disabled) guarda.click(); });
     const borra = h('button.btn.btn-small.btn-red.te-clan-borra', { onclick: async () => {
       sfx(ctx, 'click');
-      if (await ctx.ui.modal.confirm('🗑️ ¿Borrar este clan?', `«${clan.nombre}» desaparece, y ${clan.miembros.length === 1 ? 'su único miembro se queda' : `sus ${clan.miembros.length} miembros se quedan`} sin clan. Sus cartas y sus monedas no se tocan. No se puede deshacer.`, { okLabel: 'Sí, borrar', cancelLabel: 'No' }) && sigue()) hace(() => pide(`${clase}/${clan.id}`, 'DELETE'), `El clan «${clan.nombre}» se ha borrado`);
+      if (await ctx.ui.modal.confirm('🗑️ ¿Borrar este clan?', `«${clan.nombre}» desaparece, y ${clan.miembros.length === 1 ? 'su único miembro se queda' : `sus ${clan.miembros.length} miembros se quedan`} sin clan. Sus cartas y sus monedas no se tocan. No se puede deshacer.`, { peligro: true, okLabel: 'Sí, borrar', cancelLabel: 'No' }) && sigue()) hace(() => pide(`${clase}/${clan.id}`, 'DELETE'), `El clan «${clan.nombre}» se ha borrado`);
     } }, '🗑️ Borrar clan');
     const { guerra } = clan;
     return h('div.te-clan-item', { dataset: { clan: clan.id } },

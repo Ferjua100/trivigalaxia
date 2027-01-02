@@ -11,6 +11,9 @@ const DE_ENCUENTRO = new Set(COLAS);
 /** `true` en profeJuega/<código>/<uid>: su profe quiere jugar con la clase. Solo mientras está dentro. */
 const AUSENTE_MS = 2 * 60_000;      // lo que aguanta un corte de la red
 const JUEGA = 'profeJuega';
+/** Retar o invitar: a alguien de la clase, y sin machacar. [colección]: qué trozo del camino dice a quién. */
+const A_QUIEN = { challenges: 2, leagueChallenges: 2, duoInvites: 2, clanInv: 1 };
+const RETOS = { cuantos: 6, ms: 20_000 };
 
 export default function piezaCuenta(ctx, linea) {
   const meta = ctx.db.prepare('SELECT json FROM royale_nodos WHERE group_id = ? AND ruta = ?').pluck();
@@ -18,6 +21,15 @@ export default function piezaCuenta(ctx, linea) {
   const profes = new WeakMap();
   const esProfe = (aula, uid) => profes.get(aula) === uid;
   const juega = ({ almacen, codigo }, uid) => en(almacen.datos, [JUEGA, codigo, uid]) === true;
+  /** aula → uid → cuándo ha retado a alguien en el último rato */
+  const retos = new WeakMap();
+  function demasiadosRetos(aula, uid) {
+    if (!retos.has(aula)) retos.set(aula, new Map());
+    const suyos = retos.get(aula), hace = (suyos.get(uid) ?? []).filter((t) => ctx.now() - t < RETOS.ms);
+    if (hace.length >= RETOS.cuantos) return true;
+    suyos.set(uid, [...hace, ctx.now()]);
+    return false;
+  }
   const cerrada = ({ almacen, codigo }) => en(almacen.datos, ['classes', codigo, 'meta', 'closed']) === true;
 
   /** La clase, su profe y que en el chat solo haya frases hechas. Se repasa cada vez que se abre: el nombre o el profe pueden haber cambiado. */
@@ -87,10 +99,15 @@ export default function piezaCuenta(ctx, linea) {
       const { almacen, codigo, gente: conectados, idos } = aula;
       for (const uid in en(almacen.datos, [JUEGA, codigo]) ?? {}) if (!conectados.has(uid) && now - (idos.get(uid) ?? 0) > AUSENTE_MS) almacen.escribe(SERVIDOR, [[`${JUEGA}/${codigo}/${uid}`, null]]);
     },
-    antes(aula, auth, sets) {
+    antes(aula, auth, sets, antes) {
       const profe = esProfe(aula, auth.uid);
-      for (const [[coleccion], valor] of sets) {
+      for (const [camino, valor] of sets) {
+        const [coleccion] = camino;
         if (valor === null) continue;
+        if (Object.hasOwn(A_QUIEN, coleccion) && en(antes, camino.slice(0, A_QUIEN[coleccion] + 2)) === null) {
+          if (!aula.apodos().has(camino[A_QUIEN[coleccion]])) return 'cuenta: ese no es de su clase';
+          if (demasiadosRetos(aula, auth.uid)) return 'cuenta: demasiados retos seguidos';
+        }
         if (DE_ENCUENTRO.has(coleccion) && cerrada(aula)) return 'cuenta: la sala de la clase está cerrada';
         if (!profe) continue;
         if (coleccion === 'leagueRank') return 'cuenta: un profe no sale en la tabla';

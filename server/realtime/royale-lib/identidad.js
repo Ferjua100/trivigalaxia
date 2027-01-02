@@ -58,6 +58,8 @@ export function creaIdentidad(ctx, { abierto }) {
       repartidos.set(groupId, apodos);
       return apodos;
     },
+    /** Los uid de toda la clase, con su profe. */
+    clase: (groupId) => new Set([sql.profe.get(groupId), ...sql.gente.all(groupId)].filter(Boolean).map(({ id }) => uidDe(id))),
     /** El aula se ha cerrado: la próxima vez se reparten de nuevo. */
     olvida(groupId) { repartidos.delete(groupId); },
     profeDe: (groupId) => sql.profe.get(groupId)?.id ?? null,

@@ -49,6 +49,7 @@ import { LEAGUE_TEXT } from '../onlineLeagueView.js';
 import { DRAFT_TEXT } from '../../draft/draftText.js';
 import { challengeResultData } from '../../progression/eventChallenge.js';
 import { battleMusicLevel } from '../../audio/audio.js';
+import { FALLO_NUESTRO } from '../../../casa/entrar.js';   // [web]
 
 let cleanup = null;
 const swap = (a, mySide) => (Array.isArray(a) && a.length === 2 && mySide === 1 ? [a[1], a[0]] : a);
@@ -238,7 +239,7 @@ export default {
     }
     async function onSurrender() {
       if (st.ended || finished) return;
-      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'La partida sigue mientras decides. Si te rindes, gana tu compañero. ¿Seguro?', { okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
+      const ok = await ctx.ui.modal.confirm('¿Rendirse?', 'La partida sigue mientras decides. Si te rindes, gana tu compañero. ¿Seguro?', { peligro: true, okLabel: 'Rendirme', cancelLabel: 'Seguir jugando' });
       if (ok && !st.ended) issue('surrender', {});
     }
 
@@ -304,12 +305,20 @@ export default {
 
     // ---------- Red (lockstep) ----------
     let running = false; let disposed = false; let finished = false; let raf = 0; let last = performance.now();
-    let rivalLeft = false;
+    let rivalLeft = false; let lost = false;
     const rt = session.createMatchRuntime(room, { engine, initial: params.initial || null,
       onWaiting: (w) => { waitEl.classList.toggle('show', !!w && !finished); },
       onRivalGone: () => { rivalLeft = true; hud.banner('Tu rival se ha ido. ¡Ganas tú!', 'bt-banner-good', 3000); },
       onLostByDisconnect: () => { rivalLeft = true; hud.banner('Estuviste sin conexión demasiado tiempo: gana tu rival.', 'bt-banner-info', 3000); },
       onEnd: () => onEnd(),
+      onRoomLost: () => {   // [web]
+        if (finished || disposed) return;
+        finished = true; lost = true;
+        clearOnlinePending(ctx);
+        if (evInfo?.eventId) { try { ctx.eventChallenge?.battleCancelled?.(evInfo.eventId, { room: room.room }); } catch { /* nada */ } }
+        if (war) ctx.clanWar?.settle?.(session)?.catch?.(() => {});
+        back(FALLO_NUESTRO);
+      },
     });
     driver = rt.driver;
     const offConn = session.fb.onConnected((c) => { connEl.classList.toggle('show', !c && !finished); });
@@ -468,7 +477,9 @@ export default {
       clearInterval(alive);
       clearTimeout(bonusTimer);
       try { promptCtl.cancel?.(); } catch { /* nada */ }
-      if (!finished) {
+      // [web] Se ha abierto en otra pestaña o en otro ordenador: la batalla sigue allí, o aquí si pulsa «Jugar aquí»
+      const moved = !finished && ctx.account?.motivo === 'otro-sitio';
+      if (!finished && !moved) {
         // Salir a mitad (atrás del navegador…): rendición para que el compañero no espere, y derrota aquí.
         try { driver?.issue('surrender', {}); } catch { /* nada */ }
       }
@@ -481,8 +492,8 @@ export default {
       hud.destroy(); renderer.destroy();
       try { painter?.destroy?.(); } catch { /* nada */ }
       setDeterministicMath(false);
-      if (!finished) {
-        try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
+      if (!finished || lost) { try { ctx.audio?.stopMusic?.(); } catch { /* nada */ } }
+      if (!finished && !moved) {
         room.leave?.().catch?.(() => {});
         session.leaveClass?.()?.catch?.(() => {});
         clearOnlinePending(ctx);

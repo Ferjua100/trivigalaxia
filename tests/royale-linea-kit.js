@@ -85,7 +85,7 @@ export async function juegan(srv, ...jugadores) {
     await sesion.publishMe(sala, { nick: saludo.apodo, deck: mazos[i], ready: true });
     const empieza = await sesion.startMatch(sala, { countdownMs: 300 }), motor = createOnlineBattle(contenido, empieza.setup);
     const lado = { sala, motor, cosas: [], pulgar: pulgar(sala.mySide, motor) };
-    lado.red = sesion.createMatchRuntime(sala, { engine: motor, onRivalGone: () => lado.cosas.push('rival'), onLostByDisconnect: () => lado.cosas.push('fuera') });
+    lado.red = sesion.createMatchRuntime(sala, { engine: motor, onRivalGone: () => lado.cosas.push('rival'), onLostByDisconnect: () => lado.cosas.push('fuera'), onRoomLost: () => lado.cosas.push('perdida') });
     ruta.push(sala.path());
     return lado;
   }));
@@ -112,3 +112,9 @@ export async function juegan(srv, ...jugadores) {
 }
 /** Lo que hay en el árbol de la clase, en el servidor. */
 export const arbol = (srv, groupId) => srv.services.royaleLinea.aulas.get(groupId)?.almacen.datos ?? null;
+
+/** El servidor muere de golpe, como con un `kill -9`: lo que tenía en la memoria de esa clase ya no está, y se cortan las conexiones. */
+export function muere(srv, groupId) {
+  const { aulas } = srv.services.royaleLinea, conns = [...aulas.get(groupId).gente.values()];
+  aulas.delete(groupId); for (const { ws } of conns) ws.terminate();
+}

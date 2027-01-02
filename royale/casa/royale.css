@@ -40,5 +40,24 @@
 .cl-create-card[hidden] { display: none; }
 /* En un portátil bajo (1366×657) «Buscar batalla de guerra» quedaba cortado: si se puede pulsar, se queda a la vista */
 @media (min-width: 900px) and (max-height: 720px) { .cw-search:not(:disabled) { position: sticky; bottom: 8px; z-index: 3; } }
+/* Invitación a un clan: su nombre entero, y los botones debajo */
+.cl-invite { flex-wrap: wrap; }
+.cl-invite-text b, .cl-invite-text small { white-space: normal; overflow-wrap: anywhere; }
+.cl-invite-btns { flex: 1 1 100%; }
+.cl-name-count { color: var(--text-dim); font-weight: 800; }
+/* En un portátil bajo, el botón que acaba el formulario se queda a la vista */
+@media (min-width: 900px) and (max-height: 720px) { .cl-form .ol-actions { position: sticky; bottom: 0; z-index: 3; padding: 8px 0; background: var(--panel); } }
+.cw-ed-actions .btn { white-space: normal; line-height: 1.1; }
+.td-warmup-wait { margin: 8px 0 0; text-align: center; font-weight: 800; color: #ffe27a; }
+/* Elección en un portátil bajo: las cartas, más pequeñas, y el mazo a un lado, entero */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) and (max-height: 740px) {
+  .dv { max-width: 1180px; --dv-card: clamp(11px, 2.2dvh, 16px); }
+  .dv-body.dv-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 14px; }
+  .dv-pick .dv-status, .dv-pick .dv-prompt, .dv-pick .dv-pair { grid-column: 1; }
+  .dv-pick .dv-foot { grid-column: 2; grid-row: 1 / -1; align-self: center; }
+  .dv-pick .dv-strip-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Resultados en un portátil bajo: los botones, en una fila, y debajo del contenido: no tapan nada */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 720px) { .rs-buttons { position: static; flex-wrap: nowrap; background: none; } .rs-buttons .btn { flex: 1 1 0; min-width: 0; font-size: 17px; padding-inline: 8px; } }
 /* volver al mapa de juegos: en amarillo, para que no se confunda con «Logros» y «Menú» */
 .lb-square.is-mapa { background: linear-gradient(180deg, #ffe27a, #ffc928 60%, #e89c0c); }

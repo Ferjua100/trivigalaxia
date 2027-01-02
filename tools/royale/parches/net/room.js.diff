@@ -1,0 +1,10 @@
+@@ -162,4 +162,3 @@
+           const startAt = fb.serverNow() + countdownMs;
+-          await S.update(fb.ref(`${base}/meta`), { status: 'playing', startAt });
+-          resolve(startAt);
++          try { await S.update(fb.ref(`${base}/meta`), { status: 'playing', startAt }); resolve(startAt); } catch { resolve(null); }   // [web] ya no se podía empezar
+         };
+@@ -186,2 +185,3 @@
+           const m = s.val();
++          if (!done && m?.status === 'ended') { fail('la sala se ha cerrado', 'not-ready'); return; }   // [web] el servidor la cierra si el otro se ha ido
+           if (done || !m || m.status !== 'playing' || !m.startAt) return;

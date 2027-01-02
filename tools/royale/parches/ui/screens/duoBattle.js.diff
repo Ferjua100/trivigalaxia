@@ -1,17 +1,28 @@
-@@ -23,3 +23,3 @@
+@@ -23,4 +23,5 @@
  import { BONUS_GAP_TICKS } from '../../net/protocol.js';
 -import { markOnlinePending, recordOnlineResult, clearOnlinePending, settleOnlinePending } from '../../progression/onlineStats.js';
 +import { markOnlinePending, clearOnlinePending } from '../../progression/onlineStats.js';
  import { battleMusicLevel } from '../../audio/audio.js';
-@@ -276,3 +276,2 @@
++import { FALLO_NUESTRO } from '../../../casa/entrar.js';   // [web]
+ import { DUO_TEXT, duoTeams, duoResultOf, duoAbandonNotice, joinNames } from '../duoView.js';
+@@ -174,3 +175,3 @@
+       const mateHere = st.seats?.[mateSeat]?.active !== false;
+-      const ok = await ctx.ui.modal.confirm(DUO_TEXT.leaveTitle, DUO_TEXT.leaveBody(mate.nick, mateHere), { okLabel: DUO_TEXT.leaveYes, cancelLabel: DUO_TEXT.leaveNo });
++      const ok = await ctx.ui.modal.confirm(DUO_TEXT.leaveTitle, DUO_TEXT.leaveBody(mate.nick, mateHere), { peligro: true, okLabel: DUO_TEXT.leaveYes, cancelLabel: DUO_TEXT.leaveNo });
+       if (!ok || st.ended || finished || disposed) return;
+@@ -270,2 +271,3 @@
+       onEnd: () => onEnd(),
++      onRoomLost: () => { if (!finished && !disposed) notStarted(FALLO_NUESTRO); },   // [web]
+     });
+@@ -276,3 +278,2 @@
      // Partida empezada (recargar o cerrar = abandono, salvo volver a tiempo) y señal de vida cada pocos segundos.
 -    function serverNowSafe() { try { const n = Number(session?.fb?.serverNow?.()); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; } }
      const rivalNicks = rivals.map((p) => p.nick);
-@@ -280,3 +279,2 @@
+@@ -280,3 +281,2 @@
      markOnlinePending(ctx, { duo: true, mode: 'classic', room: room.room, classCode, mate: mate.nick, rivals: rivalNicks, rivalNick: joinNames(rivalNicks), mySeat, started: !!params.initial });
 -    if (!params.initial) { try { ctx.duo.battleStarted({ room: room.room, code: classCode, mate: mate.nick, rivals: rivalNicks, now: serverNowSafe() }); } catch (e) { console.warn('[2v2] empezar', e); } }
      const alive = setInterval(() => { if (!finished) markOnlinePending(ctx, { ...(ctx.store.get().online?.pending || {}), at: Date.now() }); }, 4000);
-@@ -359,7 +357,9 @@
+@@ -359,7 +359,9 @@
        session.leaveClass?.()?.catch?.(() => {});
 -      let out = null;
 -      try { out = settleOnlinePending(ctx, { now: serverNowSafe() })?.duoResult || null; } catch (e) { console.warn(e); clearOnlinePending(ctx); }
@@ -25,7 +36,17 @@
 -      toLobby(`${kicked && !out?.notStarted ? `${DUO_TEXT.kicked} ` : ''}${duoAbandonNotice(out)}`, { icon: out?.notStarted ? '👫' : '🏳️', duration: 6000 });
 +      toLobby(`${kicked && !notStarted ? `${DUO_TEXT.kicked} ` : ''}${duoAbandonNotice({ notStarted })}`, { icon: notStarted ? '👫' : '🏳️', duration: 6000 });
      }
-@@ -391,12 +391,2 @@
+@@ -367,3 +369,3 @@
+     // ---------- Alguien se fue en la cuenta atrás (nunca llegó a jugar): la partida no cuenta para nadie (SPEC §6.5) ----------
+-    function notStarted() {
++    function notStarted(text = DUO_TEXT.notArrivedLobby) {
+       if (finished || disposed) return;
+@@ -383,3 +385,3 @@
+       if (disposed) return;
+-      toLobby(DUO_TEXT.notArrivedLobby, { icon: '👫', duration: 6000 });
++      toLobby(typeof text === 'string' ? text : DUO_TEXT.notArrivedLobby, { icon: '👫', duration: 6000 });
+     }
+@@ -391,12 +393,2 @@
        finished = true;
 -      // Lo primero, ANTES de cualquier espera de red: el resultado de MI asiento (el motor es determinista y los cuatro lo
 -      // saben ya). Si la página se recarga mientras se apunta, la partida a medias se liquida con ESTE resultado y no como
@@ -38,7 +59,7 @@
 -        }
 -      } catch (e) { console.warn('[2v2] apuntar el final', e); }
        setWaiting(false); connEl.classList.remove('show');
-@@ -417,9 +407,4 @@
+@@ -417,9 +409,4 @@
        if (mine) { summary.cardsPlayed = mine.cardsPlayed || 0; summary.unitsDeployed = mine.unitsDeployed || 0; }
 -      let outcome = null;
 -      try {
@@ -50,20 +71,27 @@
 +      // [web] Lo que da lo dice el servidor, una sola vez por batalla: se cobra mientras se ve el final (casa/cobros.js).
 +      const t0 = performance.now(); const cobro = ctx.enLinea.final(room.room, { mathCorrect, mathWrong, playedCardIds: playedCardIds.slice() });
        try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
-@@ -436,2 +421,5 @@
+@@ -436,2 +423,5 @@
        }
 +      const { duo: outcome = null, aviso } = await cobro;
 +      if (aviso) ctx.ui.toast?.show(aviso, { icon: '🌐', type: 'info', duration: 6000 });
 +      try { session.setPresenceDuo?.(0, ctx.duo.trophies())?.catch?.(() => {}); } catch { /* nada */ }
        const teams = duoTeams(info, seats, mySeat);
-@@ -452,4 +440,4 @@
+@@ -452,4 +442,4 @@
        };
 -      const minWait = 3000; const t0 = performance.now();
 -      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, minWait);
 +      const minWait = 3000;
 +      setTimeout(() => { if (!victoryFx || victoryFx.ended) goResults(); }, Math.max(0, minWait - (performance.now() - t0)));
        if (victoryFx) {
-@@ -484,6 +472,4 @@
+@@ -472,3 +462,5 @@
+       // Salir a mitad (otra pantalla): se envía la salida para que nadie espere 20 s, y abandono aquí.
+-      const midway = !finished && !st.ended;
++      const moved = !finished && ctx.account?.motivo === 'otro-sitio';   // [web] sigue en otra pestaña, o aquí con «Jugar aquí»
++      const midway = !finished && !st.ended && !moved;
++      if (moved) { try { ctx.audio?.stopMusic?.(); } catch { /* nada */ } }
+       if (midway) { finished = true; session.leaveDuoMatch(room, rt).catch(() => {}); }
+@@ -484,6 +476,4 @@
          try { ctx.audio?.stopMusic?.(); } catch { /* nada */ }
 -        try {
 -          const out = settleOnlinePending(ctx, { now: serverNowSafe() })?.duoResult || null;

@@ -89,13 +89,16 @@ export default {
       toast(c ? `¡Listo! ${warDecksFootText(c)}` : 'Todavía no tienes 8 cartas para un mazo.', '✨', c ? 'success' : 'warn');
       again();
     } }, '✨ Autocompletar');
+    // [web] El mazo con el que juega siempre, si no comparte cartas con otro mazo de guerra
+    const mio = (() => { const ids = (save.decks?.list?.[save.decks.active] ?? []).filter(Boolean); return !deck.length && !locked && ids.length === SIZE && ids.every((id) => war.cardDeck(id) < 0) ? ids : null; })();
+    const usa = mio && h('button.btn.btn-green.cw-ed-mine', { onclick: () => { sfx(ctx, 'unlock'); mio.forEach((id, i) => war.setCard(cur, i, id)); again(); } }, '🃏 Usar mi mazo');
     const wipe = h('button.btn.cw-ed-clear', { disabled: !deck.length || locked, title: locked ? MSG.deckLocked : deck.length ? '' : 'Este mazo ya está vacío',
       onclick: () => { sfx(ctx, 'click'); war.clearDeck(cur); again(); } }, '🧹 Vaciar mazo');
     const deckBox = h('div.cw-ed-deck', {},
       h('div.cw-ed-deck-head', {}, h('h2', {}, `Mazo ${cur + 1}`), h('span.cw-chip', {}, `${deck.length}/${SIZE} cartas`), h('span.cw-chip', {}, `⚡ Coste medio: ${avg}`),
         locked ? h('span.cw-chip.cw-ed-locked', {}, '🔒 Usado hoy') : null),
       slots,
-      h('div.cw-ed-actions', {}, auto, wipe),
+      h('div.cw-ed-actions', {}, usa, auto, mio ? null : wipe),
       h('p.cw-ed-foot', { role: 'status' }, warDecksFootText(war.dailyBattles())));
 
     // Mis cartas: las libres primero; las de este mazo y las de otros mazos, marcadas.

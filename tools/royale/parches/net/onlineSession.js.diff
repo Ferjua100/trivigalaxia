@@ -1,6 +1,6 @@
 @@ -27,2 +27,3 @@
  import { createDuoApi } from './duoSession.js';
-+import { entrar, esNegado } from '../../casa/entrar.js';   // [web]
++import { entrar, esNegado, yaNoEsta } from '../../casa/entrar.js';   // [web]
  
 @@ -347,3 +348,12 @@
      },
@@ -16,9 +16,25 @@
 +      }
 +    },
  
+@@ -355,3 +365,3 @@
+     async startMatch(room, { countdownMs = 3000, maxWaitMs = 45000 } = {}) {
+-      const requireBoth = isDraftMeta(room.meta);
++      const requireBoth = true;   // [web] nunca una batalla contra nadie
+       const waiting = room.waitPlaying(maxWaitMs + 15000);
 @@ -425,3 +435,4 @@
        const driver = createLockstepDriver({
 -        engine, transport, mySide, isHost: room.isHost, cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
 +        engine, transport, mySide, isHost: false,   // [web] si las pantallas se separan, la partida buena la manda el servidor
 +        cfg: { ...lockstepConfig(content, dev), ...(rto.cfg || {}) },
          now, startAt, initial: rto.initial || null, log, guard,
+@@ -437,2 +448,4 @@
+         if (!on) { wasOff = true; return; }
++        // [web] si el servidor se paró de golpe, al volver la sala ya no existe: nadie va a contestar nunca
++        if (wasOff) yaNoEsta(() => readOnce(fb, room.path('meta'))).then((gone) => { if (gone && !stopped && !engine.state.ended) rto.onRoomLost?.(); });
+         if (wasOff) { wasOff = false; pingFailed = false; markBack(); }
+@@ -488,3 +501,4 @@
+       const base = `rooms/${code}/${roomId}`;
+-      const meta = await readOnce(fb, `${base}/meta`).catch(() => null);
++      const meta = await readOnce(fb, `${base}/meta`).catch((e) => (esNegado(e) ? null : undefined));
++      if (meta === undefined) return 'playing';   // [web] sin red no se sabe: se vuelve a mirar
+       if (!meta) return 'gone';

@@ -10,8 +10,8 @@
 //   guardar(texto)       cada vez que el juego guarda: { save, ordenes, mates }; la página lo agrupa y lo manda · enviar()   ya, sin esperar
 //   avanza()             ha llegado algo de lo que se está bajando: la primera vez, el propio programa
 //   listo(mando)         ya se puede mandar: { pausar(si), volumen(v), atras(), dejar() }
-//   escena(id)           ha cambiado de pantalla · mapa()   volver al mapa de juegos · recargar()   abrir otra vez la partida · fallo(error)   no ha podido arrancar
+//   ocupada(si)          en línea, buscando rival o eligiendo cartas: el botón del mapa no está · escena(id)   ha cambiado de pantalla · mapa()   volver al mapa de juegos · recargar()   abrir otra vez la partida · fallo(error)   no ha podido arrancar
 //   pruebas              true solo en las pruebas automáticas: deja los ganchos del juego en window.__MR*. Publicado, nunca
-const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, abrir: null, ensena: false, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, linea: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, tutorial() {}, avanza() {}, listo() {}, escena() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
+const suelto = { contrato: 0, nombre: 'Aprendiz', profe: false, partida: null, clase: null, abrir: null, ensena: false, volumen: { efectos: 1, musica: 1 }, version: '', cuenta: null, linea: null, pruebas: false, guardar() {}, enviar() {}, ponClase() {}, tutorial() {}, avanza() {}, listo() {}, escena() {}, ocupada() {}, mapa() {}, recargar() { location.reload(); }, fallo() {} };
 export const puente = globalThis.frameElement?.puente ?? suelto;
 export const volumen = { ...puente.volumen };

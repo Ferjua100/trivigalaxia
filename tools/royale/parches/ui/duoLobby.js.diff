@@ -21,3 +21,16 @@
 -    await failed();
 +    await failed(e);
    }
+@@ -452,2 +454,3 @@
+     if (!scr.alive || token !== scr.searchToken || scr.state !== 'rejoin') return;
++    if (st === 'gone') { scr.renderRoomLost(); return; }   // [web]
+     if (st !== 'playing') { renderDuoRejoinOver(scr, pending); return; }
+@@ -493,3 +496,3 @@
+ 
+-async function tryDuoRejoin(scr, pending) {
++export async function tryDuoRejoin(scr, pending) {
+   const { ctx } = scr;
+@@ -501,2 +504,3 @@
+     if (!scr.alive) return;
++    if (!r && (await scr.session.duoPendingStatus(pending.classCode, pending.room)) === 'gone') { scr.renderRoomLost(); return; }   // [web]
+     if (!r || r.ended || r.kicked) { renderDuoRejoinOver(scr, pending); return; }

@@ -46,8 +46,12 @@
 +export const clanScore = (total, players) => Math.round(total / Math.max(WAR_SHARE_MIN, players));
 +
  /**
-@@ -336,3 +339,3 @@
+@@ -336,6 +339,6 @@
      out.push({ cid, name: typeof meta.name === 'string' && meta.name ? meta.name : 'Clan', badge: typeof meta.badge === 'string' ? meta.badge : null,
 -      points: members.reduce((s, m) => s + m.points, 0), battles: members.reduce((s, m) => s + m.battles, 0), players: members.length, rank: 0, members });
 +      total: members.reduce((s, m) => s + m.points, 0), points: clanScore(members.reduce((s, m) => s + m.points, 0), members.length), battles: members.reduce((s, m) => s + m.battles, 0), players: members.length, rank: 0, members });
    }
+   out.sort((a, b) => (b.points - a.points) || (a.battles - b.battles) || (a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : 0));
+-  out.forEach((c, i) => { c.rank = i + 1; });
++  out.forEach((c, i) => { const ant = out[i - 1]; c.rank = ant && ant.points === c.points && ant.battles === c.battles ? ant.rank : i + 1; });   // [web] empatados en todo, el mismo puesto
+   return out;

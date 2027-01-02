@@ -30,6 +30,8 @@ const pagina = () => `<!doctype html><html lang="es"><head><meta charset="utf-8"
 
 /** Un combate en marcha: salir pregunta, y con el juego apagado por el profe se deja acabar, hasta su pantalla de premios. */
 const COMBATE = new Set(['battle', 'touchdownBattle', 'onlineBattle', 'duoBattle']), FINAL = new Set(['results', 'touchdownResults']);
+/** Llevan sus secciones en una columna a la izquierda: el botón del mapa, debajo. */
+const EN_COLUMNA = new Set(['online', 'clan']);
 
 export default async function royale(ctx) {
   await Promise.race([Promise.all(['/css/pantalla-completa.css', '/css/views/royale.css'].map(useCss)), new Promise((r) => { setTimeout(r, 8000); })]);      // si los estilos no contestan, mejor feo que nada
@@ -79,7 +81,7 @@ export default async function royale(ctx) {
   function enEscena(nueva) {
     const deDonde = escena; escena = nueva;
     pantalla.muestra(nueva === 'home');
-    volver.hidden = COMBATE.has(nueva); volver.classList.toggle('en-inicio', nueva === 'home');
+    volver.hidden = COMBATE.has(nueva); volver.classList.toggle('en-inicio', nueva === 'home'); volver.classList.toggle('en-columna', EN_COLUMNA.has(nueva));
     if (nueva === 'home' && aprendido) pantalla.consejo(zona); else pantalla.quitaConsejo();
     tienda.hidden = !(deLaTienda && nueva === 'shop');
     resultadoPuesto('royale', !COMBATE.has(nueva));      // las invitaciones, en cualquier pantalla menos en un combate
@@ -113,6 +115,7 @@ export default async function royale(ctx) {
         avanza: () => { programa = true; carga.avanza(); },
         listo: (m) => { if (!sigue()) return; carga.espera(false); mando = m; volver.classList.add('es-fija'); tapada(); marco.contentWindow.focus(); },
         escena: (cual) => { if (sigue()) enEscena(cual); },
+        ocupada: (si) => { if (sigue()) volver.hidden = si || COMBATE.has(escena); },
         mapa: alMapa,
         recargar: () => { if (sigue()) empezar(); },
         fallo: (error) => { if (sigue()) fallo(error); },

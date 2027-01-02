@@ -452,6 +452,7 @@ export function renderDuoRejoin(scr, pending) {
     let st = 'playing';
     try { const s = await connectOnline(ctx); st = await s.duoPendingStatus(pending.classCode, pending.room); } catch { st = 'playing'; }
     if (!scr.alive || token !== scr.searchToken || scr.state !== 'rejoin') return;
+    if (st === 'gone') { scr.renderRoomLost(); return; }   // [web]
     if (st !== 'playing') { renderDuoRejoinOver(scr, pending); return; }
     scr.later(watch, 3000);
   };
@@ -493,7 +494,7 @@ function renderDuoRejoinOver(scr, pending, text = null) {
         h('button.btn', { onclick: () => { sfx(ctx, 'click'); ctx.router.go('home', {}, { replace: true }); } }, 'Inicio'))));
 }
 
-async function tryDuoRejoin(scr, pending) {
+export async function tryDuoRejoin(scr, pending) {
   const { ctx } = scr;
   scr.state = 'rejoining'; scr.searchToken++;
   scr.frame('Volviendo a la partida…', null, h('div.ol-card.ol-connecting', {}, h('div.ol-spinner'), h('p', {}, 'Conectando…')));
@@ -501,6 +502,7 @@ async function tryDuoRejoin(scr, pending) {
     scr.session = await connectOnline(ctx);
     const r = await scr.session.rejoinDuo(pending.classCode, pending.room);
     if (!scr.alive) return;
+    if (!r && (await scr.session.duoPendingStatus(pending.classCode, pending.room)) === 'gone') { scr.renderRoomLost(); return; }   // [web]
     if (!r || r.ended || r.kicked) { renderDuoRejoinOver(scr, pending); return; }
     const o = getOnline(ctx);
     const mine = r.info?.[r.room.mySeat] || {};

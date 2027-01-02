@@ -11,7 +11,7 @@ import { consulta, en, partes } from '../../../shared/royale/arbol.js';
 import { MAX_TROZOS, POR_MENSAJE } from '../../../shared/royale/linea.js';
 
 /** Lo que puede pedir una sola conexión. Una batalla son unas 10 órdenes por segundo; al entrar en una pantalla, unas decenas de golpe. */
-const TOPES = { oyentes: 200, despedidas: 50, ruta: 800, porMensaje: POR_MENSAJE, ordenes: 1500, ventanaMs: 5000 };
+const TOPES = { oyentes: 200, despedidas: 50, ruta: 800, porMensaje: POR_MENSAJE, deUnaVez: 100, ordenes: 1500, ventanaMs: 5000 };
 
 /**
  * @param {object} canal el de gateway.channel()
@@ -86,9 +86,11 @@ export function ponRed(canal, { entra, sale }, { trozos = MAX_TROZOS } = {}) {
     if (clase === 'l') return escucha(persona, id, ruta);
     if (clase === 'g') return lee(persona, id, ruta, resto[0]);
     if (clase === 'o') return despedida(persona, id, ruta, ...resto);
-    return Object.hasOwn(ESCRIBEN, clase) ? escribe(persona, orden) : contesta(persona, id, 'invalid');
+    return Object.hasOwn(ESCRIBEN, clase) && cuesta(orden) <= TOPES.deUnaVez ? escribe(persona, orden) : contesta(persona, id, 'invalid');
   }
 
+  /** Lo que cuesta una orden: poner varios sitios de una vez cuenta por cada uno. */
+  const cuesta = (orden) => (Array.isArray(orden) && orden[0] === 'u' && orden[3] && typeof orden[3] === 'object' ? Math.max(1, Object.keys(orden[3]).length) : 1);
   /** Además del límite de mensajes del canal, uno de órdenes: en un mensaje caben muchas. */
   function demasiadas(persona, cuantas) {
     const ahora = performance.now();
@@ -99,7 +101,7 @@ export function ponRed(canal, { entra, sale }, { trozos = MAX_TROZOS } = {}) {
   function recibe(conn, ordenes) {
     const persona = conn.data[PERSONA];
     if (parada || !persona || !Array.isArray(ordenes) || ordenes.length > TOPES.porMensaje) return;
-    if (demasiadas(persona, ordenes.length)) { conn.close(1008, 'rate_limited'); return; }
+    if (demasiadas(persona, ordenes.reduce((n, orden) => n + cuesta(orden), 0))) { conn.close(1008, 'rate_limited'); return; }
     for (const orden of ordenes) atiende(persona, orden);
   }
 

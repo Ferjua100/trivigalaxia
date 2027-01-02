@@ -187,7 +187,7 @@
 -    const pinA = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Nuevo PIN' });
 -    const pinB = h('input.te-input', { type: 'password', inputmode: 'numeric', maxlength: '6', placeholder: '••••', 'aria-label': 'Repite el PIN' });
      body.append(
-@@ -294,12 +182,5 @@
+@@ -294,15 +182,8 @@
        h('button.btn.btn-green', { onclick: () => { ctx.audio?.play?.('click'); downloadCsv(ctx.math.exportCsv()); ctx.ui.toast?.show('Archivo CSV descargado', { icon: '📄', type: 'success' }); } }, '⬇️ Descargar CSV'),
 -      h('h2', { style: { marginTop: '20px' } }, '🔑 Cambiar PIN'),
 -      h('div.mx-row', {}, pinA, pinB, h('button.btn.btn-blue', { onclick: () => {
@@ -201,3 +201,7 @@
 -        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, oro ni progreso del juego.'),
 +        h('p.mx-dim', {}, 'Borra aciertos, fallos, historial, rachas y nivel adaptativo. No afecta a cartas, monedas ni progreso del juego.'),
          h('button.btn.btn-red', { onclick: async () => {
+           ctx.audio?.play?.('click');
+-          const ok = await ctx.ui.modal.confirm('¿Borrar estadísticas?', 'Se borrarán todas las estadísticas de matemáticas. Esta acción no se puede deshacer.', { okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });
++          const ok = await ctx.ui.modal.confirm('¿Borrar estadísticas?', 'Se borrarán todas las estadísticas de matemáticas. Esta acción no se puede deshacer.', { peligro: true, okLabel: 'Sí, borrar', cancelLabel: 'Cancelar' });
+           if (!ok || !this.alive) return;

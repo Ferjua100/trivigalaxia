@@ -262,7 +262,8 @@ export function createClanWar(ctx, o = {}) {
     if (bridge.get().seenResult >= wk) return null;
     try {
       const sum = await svc(session).weekSummary(code, wk);
-      if (!sum.lockCid || !sum.record) { bridge.markSeenResult(wk); return null; }
+      if (!sum.lockCid || !sum.record || !sum.standings.some((c) => c.battles > 0)) {   // [web] sin batallas no hay resultado que contar
+         bridge.markSeenResult(wk); return null; }
       const myClan = metaOf(sum.standings, sum.lockCid);
       return { wk, standings: sum.standings, lockCid: sum.lockCid, myClan, rank: myClan?.rank || 0, record: sum.record };
     } catch { return null; }

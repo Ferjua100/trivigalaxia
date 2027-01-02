@@ -159,9 +159,10 @@ export default {
     if (this.state === 'clan' && !cl.clanId) { this.stopClan(); this.renderNoClan(); this.showNotices(); }
   },
   onJoined(e) {
-    if (!this.alive || !this.svc || this.state === 'clan') return;
+    if (!this.alive || !this.svc || (this.state === 'clan' && this.clan?.cid === e?.cid)) return;
     sfx(this.ctx, 'unlock');
-    this.toast(`¡Ya estás en el clan «${e?.name || ''}»!`, '🛡️', 'success', 3500);
+    if (this.state === 'clan') this.toast(`Tu profe te ha pasado al clan «${e?.name || ''}».`, '🛡️', 'info', 4500);   // [web]
+    else this.toast(`¡Ya estás en el clan «${e?.name || ''}»!`, '🛡️', 'success', 3500);
     this.openClan(e.cid);
   },
 
@@ -242,7 +243,7 @@ export default {
       invBox.hidden = !invs.length;
       invBox.replaceChildren(h('h2', {}, `📩 Invitaciones (${invs.length})`), ...invs.map((i) => h('div.cl-invite', { dataset: { cid: i.cid } },
         clanBadge(i.badge, ctx.content, 36),
-        h('div.cl-invite-text', {}, h('b', {}, `«${i.name || 'Clan'}» te invita`), h('small', {}, `de ${i.byNick || 'un compañero'}`)),
+        h('div.cl-invite-text', {}, h('b', {}, `«${i.name || 'Clan'}»`), h('small', {}, `Te invita ${i.byNick || 'un compañero'}`)),
         h('div.cl-invite-btns', {},
           h('button.btn.btn-small.btn-green.cl-inv-accept', { onclick: (e) => this.answerInvitation(i, true, e.currentTarget) }, 'Aceptar'),
           h('button.btn.btn-small.cl-inv-decline', { onclick: (e) => this.answerInvitation(i, false, e.currentTarget) }, 'Rechazar')))));
@@ -396,6 +397,7 @@ export default {
     const fcfg = this.svc.filterConfig;
     const badges = ctx.content.clans?.badges || [];
     const v = { name: edit?.name || '', badge: edit?.badge || badges[0]?.id || 'b01', type: edit?.type || 'open', minTr: Number(edit?.minTr) || 0 };
+    const cuenta = h('small.cl-name-count', { 'aria-hidden': 'true' });   // [web]
     const name = h('input.ol-input.cl-name-input', { maxlength: String(fcfg.nameMax), value: v.name, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Nombre del clan', id: 'cl-name' });
     const nameMsg = h('p.ol-field-msg');
     const badgeGrid = h('div.cl-badge-grid', { role: 'radiogroup', 'aria-label': 'Escudo' }, badges.map((b) => h(`button.cl-badge-pick${b.id === v.badge ? '.on' : ''}`, {
@@ -416,13 +418,16 @@ export default {
     const submit = h('button.btn.btn-primary.btn-big.cl-submit', {}, edit ? '💾 Guardar cambios' : '🛡️ Crear clan');
     const check = () => {
       const np = clanNameProblem(cleanChat(name.value), fcfg);
-      nameMsg.textContent = np || '¡Buen nombre!';
-      nameMsg.classList.toggle('ko', !!np);
+      const vacio = !name.value.trim();   // [web] sin regañar antes de escribir, y cuántas letras lleva
+      cuenta.textContent = `${name.value.length} de ${fcfg.nameMax} letras`;
+      nameMsg.textContent = vacio ? 'Escribe el nombre de tu clan.' : np || '¡Buen nombre!';
+      nameMsg.classList.toggle('ko', !!np && !vacio);
       submit.disabled = !!np;
       submit.title = np || '';
       return !np;
     };
-    name.addEventListener('input', check);
+    name.addEventListener('input', () => { msg.textContent = ''; check(); });
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!submit.disabled) submit.click(); } });
     const cancel = () => { if (edit) this.openClan(edit.cid, 'info'); else this.renderNoClan(); };
     submit.addEventListener('click', async () => {
       sfx(ctx, 'click');
@@ -444,13 +449,16 @@ export default {
           this.toast(`¡Has creado «${settings.name}»!`, '🛡️', 'success', 3200);
           this.openClan(cid, 'chat');
         }
-      } catch (e) { sfx(ctx, 'error'); msg.textContent = e?.message || 'No se pudo guardar.'; submit.disabled = false; }
+      } catch (e) {
+        sfx(ctx, 'error'); submit.disabled = false; msg.textContent = '';
+        if (e?.code === 'name-taken' || /nombre/i.test(e?.message || '')) { nameMsg.textContent = e.message; nameMsg.classList.add('ko'); name.focus(); } else msg.textContent = e?.message || 'No se pudo guardar.';   // [web] un solo mensaje, junto al nombre
+      }
       finally { this.busy = false; }
     });
     const costGold = Number(cfg.createCost?.gold) || 0;
     this.frame(edit ? 'Editar clan' : 'Crear clan', edit ? `«${edit.name}»` : 'Tu propio equipo de compañeros', [
       h('div.ol-card.cl-form', {},
-        h('div.ol-field', {}, h('label', { for: 'cl-name' }, 'Nombre del clan'), name, nameMsg),
+        h('div.ol-field', {}, h('label', { for: 'cl-name' }, 'Nombre del clan'), name, cuenta, nameMsg),
         h('div.ol-field', {}, h('span', {}, 'Escudo'), badgeGrid),
         h('div.ol-field', {}, h('span', {}, 'Tipo'), typeBox),
         h('div.ol-field', {}, h('span', {}, 'Trofeos mínimos para entrar'), minBox),
@@ -492,6 +500,9 @@ export default {
         // Ya no estoy (me han sacado o se borró el clan): el segundo plano guarda el aviso; aquí se vuelve a «Sin clan».
         this.later(async () => {
           if (this.clan !== c || c.me) return;
+          const otro = await this.svc.myClanId().catch(() => null);   // [web] su profe le ha pasado a otro
+          if (!this.alive || this.clan !== c || c.me) return;
+          if (otro && otro !== cid) return;   // lo abre onJoined
           if (getClanState(ctx).clanId === cid) {
             const gone = await clanGone(this.svc, cid);
             if (!this.alive || this.clan !== c || c.me) return;
@@ -870,6 +881,7 @@ export default {
           const btn = h('button.cl-pick', { dataset: { card: x.id }, disabled: left() > 0, 'aria-label': `Pedir ${x.name}`, onclick: async () => {
             if (left() > 0) return;
             sfx(ctx, 'click');
+            if (!(await ctx.ui.modal.confirm(`¿Pedir «${x.name}»?`, 'Hasta dentro de 8 horas no podrás pedir otra carta.', { okLabel: 'Sí, pedirla', cancelLabel: 'Ver otras' }))) return;   // [web]
             grid.querySelectorAll('.cl-pick').forEach((b) => { b.disabled = true; });
             try {
               await this.svc.requestCard(c.cid, x.id, this.bridge);
@@ -1073,13 +1085,15 @@ export default {
     sfx(ctx, 'click');
     const env = this.warEnv();
     let handle = null;
+    const listos = m.decks.filter((d) => d.state === 'available');   // [web] con uno solo no hay nada que elegir
     const pick = (deck) => {
       handle?.close?.();
       if (c.preview) return;
       ctx.router.go('online', { direct: { kind: 'war', origin: 'clan', deck, cid: c.cid, code: this.warCode() } });
     };
+    if (listos.length === 1) { pick(listos[0].index); return; }
     const body = h('div.cw-pick', {},
-      h('p', {}, 'Puedes jugar 4 batallas al día, con el mazo que quieras. Juegas con los niveles de TUS cartas, contra alguien de otro clan.'),
+      h('p', {}, 'Puedes jugar 4 batallas al día, con el mazo que quieras. Juegas con los niveles de TUS cartas, contra alguien de otro clan. Toca el mazo con el que quieres jugar.'),
       h('div.cw-pick-list', {}, m.decks.map((d) => deckChip(d, env, { onClick: () => pick(d.index) }))));
     handle = ctx.ui.modal.open({ title: '⚔️ ¿Con qué mazo?', content: body, className: 'cw-pick-modal' });
   },
@@ -1274,9 +1288,9 @@ export default {
     const others = Object.keys(c.members || {}).filter((u) => u !== this.svc.uid).length;
     const who = others === 0 ? 'Eres el único miembro.' : others === 1 ? 'El otro miembro se quedará sin clan.' : `Los otros ${others} miembros se quedarán sin clan.`;
     const text = `¿Seguro que quieres eliminar «${name}» para siempre? ${who} Se borrarán los mensajes, las peticiones de cartas y los puntos de liga de guerra del clan. Las cartas, las monedas y el progreso de cada uno no se pierden.`;
-    const ok = await ctx.ui.modal.confirm('🗑️ Eliminar el clan', text, { okLabel: 'Sí, eliminar', cancelLabel: 'Cancelar' });
+    const ok = await ctx.ui.modal.confirm('🗑️ Eliminar el clan', text, { peligro: true, okLabel: 'Sí, eliminar', cancelLabel: 'Cancelar' });
     if (!ok || !this.alive) return;
-    const ok2 = await ctx.ui.modal.confirm('🗑️ ¿De verdad?', `«${name}» desaparecerá y no se puede deshacer.`, { okLabel: 'Eliminar para siempre', cancelLabel: 'No, mejor no' });
+    const ok2 = await ctx.ui.modal.confirm('🗑️ ¿De verdad?', `«${name}» desaparecerá y no se puede deshacer.`, { peligro: true, okLabel: 'Eliminar para siempre', cancelLabel: 'No, mejor no' });
     if (!ok2 || !this.alive) return;
     const cid = c.cid;
     markSelfLeave(cid);
@@ -1298,7 +1312,7 @@ export default {
     const isLeader = c.meta?.leader === myUid;
     const succ = isLeader ? pickSuccessor(c.members, myUid) : null;
     const text = leaveConfirmText({ name: c.meta?.name || '', isLeader, others, successorNick: succ ? c.members[succ]?.nick : null });
-    const ok = await ctx.ui.modal.confirm('🚪 Salir del clan', text, { okLabel: 'Sí, salir', cancelLabel: 'Cancelar' });
+    const ok = await ctx.ui.modal.confirm('🚪 Salir del clan', text, { peligro: true, okLabel: 'Sí, salir', cancelLabel: 'Cancelar' });
     if (!ok || !this.alive) return;
     const cid = c.cid;
     markSelfLeave(cid);

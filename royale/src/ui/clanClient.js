@@ -87,11 +87,11 @@ export function clanBadgeInfo(ctx) {
 export const clanBadgeCounters = () => ({ ...badgeState });
 
 /** Llamar al llegar al Inicio: conecta en segundo plano si hace falta (y nunca para quien no tiene clan). */
-export function maybeStartClanBackground(ctx, delay = 2000) {
+export function maybeStartClanBackground(ctx, delay = 2000, siempre = false) {   // [web] siempre: aunque no tenga clan
   if (bg) return;
   if (clanAccessOf(ctx) !== 'ok') return;
   const cl = getClanState(ctx);
-  if (!cl.clanId && !cl.pendingDonation && !cl.sentRequests.length) return;
+  if (!siempre && !cl.clanId && !cl.pendingDonation && !cl.sentRequests.length) return;
   setTimeout(() => { if (!bg) connectClans(ctx).catch(() => { /* sin red: la pantalla Clan lo explica */ }); }, delay);
 }
 

@@ -5,11 +5,12 @@ import { plural } from '/js/core/dom.js';
 
 /**
  * `a`: { n, help, waiting } (GET /api/groups). Una posible petición de ayuda va siempre por delante: con prisa, un número a secas se deja para otro
- * día. Quienes esperan el visto bueno, al final (`waiting` es 0 con los mensajes escritos apagados).
+ * día. Quienes esperan el visto bueno, al final (`waiting` es 0 con los mensajes escritos y el clan apagados). `clan`, solo si hay: lo que hay que mirar en el chat del clan.
  */
-export function porRevisar({ n = 0, help = 0, waiting = 0 } = {}) {
-  return [mensajes(n, help), waiting ? `${plural(waiting, 'alumno espera', 'alumnos esperan').replace(' ', '\u00a0')} tu visto bueno` : ''].filter(Boolean).join(' · ');
+export function porRevisar({ n = 0, help = 0, waiting = 0, clan = 0 } = {}) {
+  return [mensajes(n, help), clan ? enElClan(clan) : '', waiting ? `${plural(waiting, 'alumno espera', 'alumnos esperan').replace(' ', '\u00a0')} tu visto bueno` : ''].filter(Boolean).join(' · ');
 }
+const enElClan = (n) => `${plural(n, 'cosa', 'cosas').replace(' ', '\u00a0')} que mirar en el clan`;
 function mensajes(n, help) {
   const otros = n - help;
   if (!help) return n ? `${plural(n, 'mensaje', 'mensajes')} por revisar` : '';

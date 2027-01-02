@@ -46,7 +46,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Deberes**: el docente los manda en tres toques (preguntas, cálculo, crucigramas, también con sus propias palabras, o los fallos de cada cual), iguales para toda la clase o a medida sin que se note, y
   ve qué se les resiste, con refuerzo, repaso en la pizarra e informe para tutoría. El alumno sigue un camino de islas con un cofre al final. «Deberes que salen solos» y «El globo de la clase» vienen apagados y
   se encienden en el Panel del profe (docs/DEBERES.md).
-- **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre (los
+- **Seguro para menores**: sin correo electrónico ni datos personales, sin chat con desconocidos (el
+  clan de la clase viene apagado: docs/CLAN.md; los
   mensajes escritos por los alumnos dentro de un crucigrama vienen apagados: docs/CRUCIGRAMAS.md §12), sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para

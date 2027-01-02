@@ -74,6 +74,8 @@ export default function createGroupsService(ctx) {
   const clanOn = (groupId) => ctx.services.clanAccess?.isOn(groupId) === true;
   /** A quien ya no está (`ids`), o a quien la ha perdido de vista, se le cierra el clan de esa clase. Después de guardar. */
   const clanGone = (groupId, ids) => ctx.services.clanAccess?.gone(groupId, ids);
+  /** El premio de una misión que tuviera sin recoger se le da al irse: sin clan no hay pantalla donde recogerlo, y lo ganado es suyo. */
+  const keepPrizes = (ids) => { for (const id of ids) ctx.services.clanMissions?.claim(id); };
 
   // ───────────────────────── grupos (profe) ─────────────────────────
 
@@ -148,6 +150,7 @@ export default function createGroupsService(ctx) {
     requireOwned(teacherId, groupId);
     ctx.services.chessTournamentRecords?.groupRemoved?.(groupId);      // sus torneos de ajedrez sin acabar se terminan: sin clase, cualquiera con el código podría entrar
     const ids = memberIds(groupId), hadClan = clanOn(groupId);
+    keepPrizes(ids);
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
     classmatesGone(groupId);
     if (hadClan) clanGone(groupId, [...ids, teacherId]);
@@ -208,6 +211,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    keepPrizes([userId]);
     if (clanOn(groupId)) clanGone(groupId, [userId]);
     ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);
@@ -323,6 +327,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    keepPrizes([userId]);
     if (clanOn(groupId)) clanGone(groupId, [userId]);
     ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);

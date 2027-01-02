@@ -747,6 +747,8 @@ Por qué 3 de cada 4 [calculado]: si cada persona cumple el 90 % de las veces, u
 
 ---
 
+En el clan de la clase (`docs/CLAN.md` §6) el globo será la tercera tarjeta de «Misiones», con estas mismas reglas y sin números. **Aún no está hecho**: hoy sale donde siempre.
+
 ### 11.1 Los dos interruptores (`docs/CONTROL.md` §1.2)
 
 Aprobado por el dueño para publicar en dos veces. En el Panel del profe, apartado «Deberes»: **«Deberes que salen solos»** (`plansOn`) y **«El globo de la clase»** (`globeOn`). Los dos nacen **apagados**, también al actualizar.

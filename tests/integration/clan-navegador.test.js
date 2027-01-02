@@ -25,7 +25,7 @@ test('alumno: nada sin clan; con él, la puerta, la bienvenida, las cinco pantal
   await page.waitForSelector('.clan-falta', { state: 'detached' });
   assert.equal(await page.locator('.clan h1', { hasText: 'Clan de 3.º B' }).count(), 1);
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/portada.png` });
-  for (const path of ['chat', 'misiones', 'gente', 'voto']) { await page.goto(`${srv.url}/#/clan/${path}`); await page.waitForSelector('.clan .empty'); }
+  for (const path of ['chat', 'misiones', 'gente', 'voto']) { await page.goto(`${srv.url}/#/clan/${path}`); await page.waitForSelector('.clan-pie, .clan-mision, .clan-gente, .clan-votar, .clan .empty'); }
   await page.goto(`${srv.url}/#/clan`); await page.waitForSelector('.clan-cabecera');
   srv.services.clan.update(profe.id, clase.id, { enabled: false });
   await page.waitForSelector('.clan', { state: 'detached' });
@@ -54,13 +54,16 @@ test('profe: crea el clan en la pestaña de su clase, lo apaga y lo enciende', O
   const { srv, profe, clase } = await setup(t, { n: 2, clan: false });
   const page = await abrir(t, srv, profe, `#/mis-clases/${clase.id}?ver=clan`, PORTATIL);
   if (!page) return;
+  const settings = () => page.locator('[data-act="clan-ajustes"]:visible').click({ delay: 10 });
   await page.locator('[data-act="clan-crear"]').click({ delay: 10 });
+  await page.locator('[data-act="conocidos"]').click({ delay: 10 });
+  await settings();
   await page.locator('[data-act="clan-apagar"]').waitFor();
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/profe.png` });
   assert.equal(srv.services.clanAccess.isOn(clase.id), true);
   await page.locator('[data-act="clan-apagar"]').click(); await page.getByRole('button', { name: 'Apagar', exact: true }).click();
   await page.locator('[data-act="clan-encender"]').click();
-  await page.locator('[data-act="clan-apagar"]').waitFor();
+  await page.locator('[data-act="clan-ajustes"]:visible').waitFor();
   // el general, en el Panel del profe: los cierra todos de una vez
   await page.goto(`${srv.url}/#/panel`);
   const all = page.locator('.pnl-clanes [role="switch"]');

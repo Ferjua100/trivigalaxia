@@ -39,7 +39,11 @@ export async function removeStudent(ctx, groupId, member) {
 async function approve(ctx, groupId, ids) {
   return (await ctx.api.post(`/groups/${groupId}/approvals`, { userIds: ids })).approved.length;
 }
-const dicho = (names) => toast.success(control.messagesOn()
+/** Para qué les sirve, según lo que esté encendido: «escribirse con sus palabras y entrar en el clan de la clase». */
+const paraQue = (clan) => [control.messagesOn() && 'escribirse con sus palabras', clan && 'entrar en el clan de la clase'].filter(Boolean).join(' y ') || 'escribirse con sus palabras';
+const dicho = (names, clan) => toast.success(clan
+  ? (names.length === 1 ? `${names[0]} ya puede ${paraQue(true)}.` : `${names.length} alumnos ya pueden ${paraQue(true)}.`)
+  : control.messagesOn()
   ? (names.length === 1 ? `${names[0]} ya puede escribir con sus palabras.` : `${names.length} alumnos ya pueden escribir con sus palabras.`)
   : (names.length === 1 ? `${names[0]} tiene tu visto bueno.` : `${names.length} alumnos tienen tu visto bueno.`), { id: 'visto-bueno', icon: 'amigos' });
 
@@ -52,7 +56,7 @@ export async function approveDialog(ctx, groups, { later = 'Cancelar', lead = nu
   await hoja();
   const chosen = new Map(groups.map((g) => [g.id, new Set(marked ? g.students.map((s) => s.userId) : [])]));
   const total = () => [...chosen.values()].reduce((n, set) => n + set.size, 0);
-  const done = [], inputs = [];
+  const done = [], inputs = [], clan = groups.some((g) => g.clan), para = paraQue(clan);
   let left = groups.reduce((n, g) => n + g.students.length, 0);
   async function out(g, s, li, input) {
     try { if (!await removeStudent(ctx, g.id, s)) return; } catch (e) { toast.error(ctx.api.messageOf(e), { id: 'visto-bueno' }); return; }
@@ -77,7 +81,7 @@ export async function approveDialog(ctx, groups, { later = 'Cancelar', lead = nu
   const m = openModal({
     title: marked ? '¿Son todos tus alumnos?' : 'Esperan tu visto bueno', size: 'lg', align: 'left', class: 'visto-modal',
     content: h('div.visto', lead ? h('p', lead) : null,
-      h('p', marked ? 'Con tu visto bueno podrán escribirse con sus palabras. Quita la marca a quien no conozcas.' : 'Con tu visto bueno podrán escribirse con sus palabras. Marca a quien conozcas; a quien no, quítalo de la clase.'), every,
+      h('p', marked ? `Con tu visto bueno podrán ${para}. Quita la marca a quien no conozcas.` : `Con tu visto bueno podrán ${para}. Marca a quien conozcas; a quien no, quítalo de la clase.`), every,
       groups.map((g) => h('section', groups.length > 1 ? h('h3.visto__clase', g.name) : null, h('ul.visto__lista', { class: { 'es-de-uno': !marked }, aria: { label: `Alumnos de ${g.name} que esperan` } }, g.students.map((s) => fila(g, s))))),
       abiertas.length ? h('p.visto__nota', icon('info', { size: 20 }), h('span', `Cualquiera que tenga el código puede entrar${groups.length > 1 ? ` en ${new Intl.ListFormat('es').format(abiertas.map((g) => g.name))}` : ''}. Cuando estén todos, cierra la entrada en «Ajustes» de la clase.`)) : null),
     actions: [Button({ label: later, variant: 'ghost', dataset: { act: 'visto-luego' }, onClick: () => m.close() }), go],
@@ -91,7 +95,7 @@ export async function approveDialog(ctx, groups, { later = 'Cancelar', lead = nu
         done.push(...ids); chosen.get(g.id).clear();                  // si falla la siguiente clase, estos ya están
       }
       const names = new Map(groups.flatMap((g) => g.students.map((s) => [s.userId, nombre(s)])));
-      dicho([...new Set(done)].map((id) => names.get(id)));
+      dicho([...new Set(done)].map((id) => names.get(id)), clan);
       m.close();
     } catch (e) { if (e?.name !== 'AbortError') toast.error(e?.isNetwork ? 'No hay conexión: no se ha guardado.' : ctx.api.messageOf(e), { id: 'visto-bueno' }); }
   }
@@ -113,7 +117,7 @@ export function WaitingBox(ctx, { group, members, approved, removed, failed }) {
   async function one(s) {
     if (busy) return;
     busy = true;
-    try { await approve(ctx, group().id, [s.userId]); dicho([nombre(s)]); approved([s.userId]); focusNext(); } catch (e) { failed(e); } finally { busy = false; }
+    try { await approve(ctx, group().id, [s.userId]); dicho([nombre(s)], group().clan); approved([s.userId]); focusNext(); } catch (e) { failed(e); } finally { busy = false; }
   }
   async function all() {
     const g = group(), done = await approveDialog(ctx, [{ ...g, students: waitingOf(members()) }]);

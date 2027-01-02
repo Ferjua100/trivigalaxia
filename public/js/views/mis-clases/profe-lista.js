@@ -1,8 +1,9 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases: sus clases y «Nueva clase» (GET y POST /api/groups).
 
-import { h, mount, fx, plural } from '/js/core/dom.js';
+import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, Card, ScreenHeader, Skeleton, Stage, openModal, toast } from '/js/ui/index.js';
+import { ws } from '/js/core/ws.js';
 import { icon, lumiEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { porRevisar } from './avisos.js';
@@ -53,7 +54,7 @@ export function GroupsView(ctx) {
     if (!groups.length) { mount(body, welcome()); return; }
     const cards = groups.map(groupCard);
     if (groups.length < GROUPS.maxPerTeacher) cards.push(newCard());
-    mount(body, h('div.mcp-groups', { role: 'list', aria: { label: 'Tus clases' } }, cards.map((card, i) => h('div.mcp-groups__cell', { role: 'listitem' }, card, groups[i] ? today.button(groups[i]) : null))));
+    mount(body, h('div.mcp-groups', { role: 'list', aria: { label: 'Tus clases' } }, cards.map((card, i) => h('div.mcp-groups__cell', { role: 'listitem' }, card, groups[i] ? today.button(groups[i]) : null, groups[i]?.clan ? clanLine(groups[i]) : null))));
     fx.stagger(cards, { step: 50 });
   }
 
@@ -67,6 +68,23 @@ export function GroupsView(ctx) {
       h('span.mcp-group__code', icon(g.joinOpen ? 'sala' : 'candado', { size: 18 }), g.joinOpen ? h('span', 'Código ', h('b', g.code)) : 'Entrada cerrada'));
     card.setAttribute('data-focus-key', `clase-${g.id}`);
     return card;
+  }
+  /* ---------- el chat del clan, en una línea (docs/CLAN.md §14): cómo está, y abrirlo o cerrarlo sin entrar ---------- */
+  const chats = new Map();                                       // Ajustes del chat de cada clase con clan
+  function clanLine(g) {
+    const host = h('div.mcp-group-clan', { hidden: true });
+    async function paintLine() {
+      const c = chats.get(g.id);
+      host.hidden = !c?.on;
+      if (!c?.on) return;
+      const act = async (path, body) => { try { const r = await ctx.api.post(`/groups/${g.id}/clan/${path}`, body); chats.set(g.id, r.chat); paintLine(); return r.chat; } catch (e) { actionFailed(ctx, e); return null; } };
+      const { closeChat, openChat } = await import('./clan/estado.js');
+      mount(host, h('span', h('b', 'Chat del clan'), c.says), c.state.open ? Button({ label: 'Cerrar', size: 'sm', variant: 'secondary', ariaLabel: `Cerrar el chat de ${g.name}`, dataset: { act: 'chat-cerrar' }, onClick: () => closeChat(act) })
+        : Button({ label: 'Abrir ahora', size: 'sm', variant: 'secondary', ariaLabel: `Abrir ahora el chat de ${g.name}`, dataset: { act: 'chat-abrir' }, onClick: () => { openChat(act); } }));
+    }
+    if (chats.has(g.id)) paintLine();
+    Promise.all([ctx.api.get(`/groups/${g.id}/clan`, { signal: ctx.signal, retries: 0 }), useCss('/css/views/mis-clases-clan.css')]).then(([r]) => { chats.set(g.id, r.chat); paintLine(); }, () => {});     // sin esto, la línea no sale
+    return host;
   }
   const fact = (iconName, n, label) => h('span.mcp-group__fact', icon(iconName, { size: 26 }), h('b.t-num', String(n)), h('span', label));
 
@@ -110,6 +128,7 @@ export function GroupsView(ctx) {
     if (fresh) { ({ groups, messageAlerts: alerts = {} } = fresh); paint(); }
   }));
   ctx.onCleanup(rc.on('cw_message_alert', ({ groupId, kind }) => { const a = alerts[groupId] ?? { n: 0, help: 0 }; alerts = { ...alerts, [groupId]: { ...a, n: a.n + 1, help: a.help + (kind === 'help' ? 1 : 0) } }; if (groups.length) paint(); }));
+  ctx.onCleanup(ws.on('clan_alert', async () => { const fresh = groups.length && await ctx.api.get('/groups', { signal: ctx.signal, retries: 0 }).catch(() => null); if (fresh) { ({ groups, messageAlerts: alerts = {} } = fresh); paint(); } }));
   ctx.keys({ Escape: () => ctx.back('/inicio') });
   fx.stagger([header], { step: 60 });
   return { el };

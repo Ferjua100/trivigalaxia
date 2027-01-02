@@ -2,13 +2,12 @@
 // Cada ruta comprueba que la cuenta es de profe y que la clase es suya: la de otro «no existe», 404.
 import { Router } from 'express';
 import { v } from '../lib/validate.js';
-import { pending } from '../services/clan/pending.js';
 import { assertTeacher } from '../services/groups/common.js';
 
 const WRITE_LIMIT = { windowMs: 60_000, max: 120 };
 
 export default function register(ctx) {
-  const { clan, groups } = ctx.services;
+  const { clan, clanVotes, groups } = ctx.services;
   if (!clan) return undefined;
   const router = Router(), ruta = '/:id/clan';
   const mine = [ctx.auth.requireAuth, (req, res, next) => {
@@ -22,7 +21,7 @@ export default function register(ctx) {
   router.get(ruta, mine, (req, res) => { res.json(clan.teacherView(req.user.id, groupId(req))); });
   router.post(ruta, mine, (req, res) => { res.json(clan.prepare(req.user.id, groupId(req), req.body)); });
   router.patch(ruta, mine, (req, res) => { res.json(clan.update(req.user.id, groupId(req), req.body)); });
-  router.get(`${ruta}/vote`, mine, () => { throw pending(); });
-  router.post(`${ruta}/vote`, mine, () => { throw pending(); });
+  router.get(`${ruta}/vote`, mine, (req, res) => { res.json(clanVotes.teacher(groupId(req))); });
+  router.post(`${ruta}/vote`, mine, (req, res) => { res.json(clanVotes.act(req.user.id, groupId(req), req.body)); });
   return { path: '/groups', router };
 }

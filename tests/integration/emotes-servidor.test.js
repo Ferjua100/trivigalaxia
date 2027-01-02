@@ -207,7 +207,7 @@ test('los de la clase: en su apartado, que quien no está en ninguna no ve; no c
   const srv = await startSolo(t);
   drawAll(srv);
   const klass = await newClass(srv, { people: 1 }), [ana] = klass.students, leo = await srv.registerUser();
-  const CLASS = ['globo', 'libro', 'todos', 'mano'], classOf = async (who) => (await emotesOf(who)).emotes.filter(({ id }) => findEmote(id).clase).map(({ id }) => id);
+  const CLASS = ['globo', 'libro', 'todos', 'mano', 'pina'], classOf = async (who) => (await emotesOf(who)).emotes.filter(({ id }) => findEmote(id).clase).map(({ id }) => id);
   assert.deepEqual([await classOf(ana), await classOf(leo), await classOf(klass.teacher)], [CLASS, [], CLASS]);
   assert.deepEqual([(await emotesOf(ana)).count, (await emotesOf(leo)).count], [{ owned: 9, total: 44 }, { owned: 9, total: 44 }]);
   srv.services.emotes.grant(ana.id, 'globo', 'deberes');

@@ -1,8 +1,8 @@
 // TriviGalaxia — PRIVACIDAD · #/privacidad (con o sin sesión)
 //
 // Política de privacidad en lenguaje claro para familias, fiel a lo que el juego hace de verdad (docs/SPEC.md §4 y §10):
-// sin correo ni nombre real al registrarse, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin
-// chat libre (los mensajes secretos, docs/CRUCIGRAMAS.md §12.7), y cómo descargar o borrar la cuenta desde la Zona de adultos. «Clases y deberes» sigue docs/CLASES.md §1 y §3: si
+// sin correo ni nombre real al registrarse, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, chat
+// solo con la propia clase (docs/CLAN.md §21; los mensajes secretos, docs/CRUCIGRAMAS.md §12.7), y cómo descargar o borrar la cuenta desde la Zona de adultos. «Clases y deberes» sigue docs/CLASES.md §1 y §3: si
 // cambia lo que se guarda o lo que ve el profe, hay que cambiarlo también aquí.
 // Responsable y contacto salen de la configuración del servidor (GET /healthz → privacy); si faltan, solo la cuenta
 // administradora ve una nota que le pide revisarla y configurarlos.
@@ -25,7 +25,7 @@ export default async function privacidad(ctx) {
   const resumen = h('ul.privacidad-summary', { aria: { label: 'Resumen' } },
     [['perfil', 'Solo un apodo', 'Para jugar no se pide correo, nombre real ni teléfono. Basta un apodo inventado.'],
       ['escudo', 'Sin anuncios ni rastreadores', 'No hay publicidad, ni analítica de terceros, ni compras con dinero real.'],
-      ['online', 'Sin chat libre', 'Entre jugadores, dibujos («emotes»), frases y mensajes preparados. Escribir con sus palabras, solo en la misma clase, con el visto bueno del profe y si lo enciende.'],
+      ['online', 'Chat solo con tu clase', 'Entre jugadores, emotes y frases preparadas. En el clan de la clase se puede chatear si el profe lo enciende: con frases, o con sus palabras si también lo permite.'],
       ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
       .map(([ico, t, d]) => h('li.privacidad-summary__item', h('span.privacidad-summary__icon', icon(ico, { size: null })), h('b', t), h('span', d))));
 
@@ -70,6 +70,7 @@ export default async function privacidad(ctx) {
         [b('Las partidas de ajedrez'), ': las jugadas, con quién y cuándo, para volver a verlas o seguirlas otro día. Se guardan las 50 últimas de cada persona. También qué lecciones y retos ha hecho. Se borran con la cuenta, y nada sale fuera.'],
         [b('Los torneos de ajedrez'), ': en cuáles ha jugado, contra quién le ha tocado en cada ronda y cómo ha quedado cada partida, y la Copa o la medalla si la gana. Los puntos no se guardan: se cuentan de las partidas. Las jugadas se borran a los 60 días de acabar el torneo. Al borrar la cuenta, sus partidas quedan sin nombre.'],
         [b('Los mensajes secretos'), ' (un crucigrama que esconde un mensaje corto): quién lo manda, a quién, qué dice y cuándo. También los que el juego no ha dejado enviar, si a alguien no le ha gustado alguno y a qué alumnos les ha parado los mensajes su profe. ', b('Se borran solos a los 60 días'), ', o antes si se borra la cuenta de cualquiera de los dos. De quién no quiere recibir nada, tras «Esto no me ha gustado», se guarda hasta que lo revisa su profe, lo cambia quien se quejó o dejan de ser amigos; entonces, durante un mes, tampoco le llegan sus solicitudes.'],
+        [b('El clan de la clase'), ', si su profe lo enciende: los mensajes del chat, ', b('30 días'), ' (60 si el juego los ha parado o alguien los ha marcado; si el profe aún no los ha mirado, hasta que lo haga, 180 como mucho). Los alumnos ven los últimos 7. También qué días ha jugado en las últimas cinco semanas, para el nivel del clan, su parte en las misiones, lo que vota y, si su profe le ha parado el chat, hasta cuándo.'],
         [b('La lista de amigos'), ' (sus apodos), que vale para todos los juegos.'],
         [b('Los paquetes de los profes'), ': las preguntas que escribe cada profe y, de cada alumno, cuáles ha comprado, cuándo y por cuántas monedas. Quien compra un paquete ve el apodo del profe que lo hizo; el profe solo ve cuántos alumnos lo tienen.'],
         [b('Las fotos que un profe sube a sus preguntas'), ': solo la imagen, en pequeño. Antes de guardarla se le quitan los datos que añade el móvil, como el lugar y la fecha. La ven quienes juegan el paquete y cualquiera que tenga el enlace de la imagen; por eso se pide a los profes ', b('no subir fotos en las que se reconozca a alumnos'), '. Se borra sola cuando ya no se usa en ninguna pregunta, deber ni informe.'],
@@ -93,16 +94,19 @@ export default async function privacidad(ctx) {
         [b('De los torneos de ajedrez que monta para su clase'), ', y solo de esos: con quién juega cada cual, los resultados y los puntos, mientras dura y después. Es la única excepción a lo anterior, porque lo ha montado y está delante. En el torneo, cada alumno ve sus puntos y los de quienes van delante; nunca una clasificación ni quién va último.'],
         [b('En «Dibuja y adivina»'), ' solo juegas con gente de tu clase. Los dibujos no se guardan: se borran al cerrar la mesa. Tu profe puede ver los dibujos mientras jugáis. Si alguien avisa de uno, se guarda para tu profe 15 días como mucho y no sale al descargar tus datos. De las palabras de clase apuntamos cuántas se aciertan, sin nombres.'],
         [b('Los premios'), ' que ha dado en esa clase.'],
-        [b('Los mensajes secretos'), ' entre alumnos de su clase: los enviados, los que el juego ha parado y los que alguien ha marcado con «Esto no me ha gustado». Puede borrarlos y parar los mensajes de un alumno; eso sigue valiendo aunque el alumno se salga de la clase. Si un mensaje parece pedir ayuda, no se envía y le sale un aviso, aunque fuera para alguien de otra clase (en ese caso no se le dice para quién).']),
-      p(b('Qué no ve'), ': la contraseña que haya elegido el alumno (la que le ponga el propio profe desde la Zona de adultos sí), el código de recuperación, la lista de amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
+        [b('Los mensajes secretos'), ' entre alumnos de su clase: los enviados, los que el juego ha parado y los que alguien ha marcado con «Esto no me ha gustado». Puede borrarlos y parar los mensajes de un alumno; eso sigue valiendo aunque el alumno se salga de la clase. Si un mensaje parece pedir ayuda, no se envía y le sale un aviso, aunque fuera para alguien de otra clase (en ese caso no se le dice para quién).'],
+        [b('El chat del clan'), ': todo lo que se escribe, también lo que el juego ha parado, lo que alguien ha marcado y lo que un alumno ha borrado. Puede quitar mensajes y decidir quién escribe, y a qué horas está abierto.']),
+      p(b('Qué no ve'), ': la contraseña que haya elegido el alumno (la que le ponga el propio profe desde la Zona de adultos sí), el código de recuperación, la lista de amigos ni los ajustes. Con el clan encendido, los compañeros con el visto bueno ven el ', b('apodo y el avatar'), ' de quien está en él, y lo que escribe; sin clan, no ven quién más está en la clase. ', b('Nunca ven los resultados'), ' ni el «nombre en clase» de nadie, ni cuánto ayuda cada uno.'),
       p(b('Qué se guarda'), ' por estar en una clase:'),
       lista(
-        ['La clase, la fecha de entrada y cuándo le dio su profe el visto bueno para escribir mensajes.'],
+        ['La clase, la fecha de entrada y cuándo le dio su profe el visto bueno para escribir mensajes y entrar en el clan.'],
         ['De cada intento de los deberes: el orden de las preguntas, la respuesta a cada una, si acertó y cuánto tardó, la nota, y cuándo empezó y terminó. También lo que arregla al repasar y si ha visto los avisos.'],
         ['Lo que apunta el profe para preparar los deberes: los grupos que hace dentro de la clase, si alguien necesita preguntas más fáciles o más difíciles, los días de más y los mensajes que le escribe.'],
         [b('El «nombre en clase»'), `, si el profe lo escribe: un texto de hasta ${GROUPS.aliasMax} letras para reconocer a su alumno. `, b('Puede ser un dato personal'), ', por ejemplo el nombre de pila. No se le pide al niño o la niña, dentro del juego solo lo ve ese profe, y al escribirlo se le recomienda no poner apellidos.'],
         ['De los profes: sus clases (nombre, curso, color y código) y los deberes que mandan, con sus preguntas. Del Panel del profe, qué está apagado en el juego y qué profe hizo el último cambio (solo lo ven los profes). Y qué preguntas del juego ha editado o apagado: si borra su cuenta, el cambio se queda, sin decir de quién era.']),
       p(b('Al salir de la clase'), ', o si el profe quita al alumno, el profe deja de ver sus datos en el juego en ese momento, y se borran la fecha de entrada, el visto bueno, el «nombre en clase» y los grupos y ajustes que tuviera para los deberes. Las respuestas de los deberes se conservan, sin que el profe las vea, por si el alumno vuelve a entrar. Se borran cuando el profe borra esos deberes o la clase, o cuando se borra la cuenta del alumno o la del profe. Los mensajes que ya se habían escrito con compañeros de esa clase los sigue viendo mientras quede en ella uno de los dos o haya algún aviso sin revisar, hasta que se borran a los 60 días. Si borra la clase, deja de verlos.'),
+      p(b('En el clan'), ', al salir de la clase deja de ver el chat al momento. Lo que escribió se queda hasta que caduque. Al borrar la cuenta, se borra ya; al borrar la clase, también su clan y su chat.'),
+      p(b('Si juegas tú: '), 'tu profe lee todo lo que se escribe en el clan. No pongas tu apellido, tu dirección, tu teléfono ni fotos de nadie.'),
       p('El profe puede ', b('descargar los resultados'), ' en un archivo (CSV). Esa copia queda en su ordenador, fuera del juego, y es responsabilidad suya cuidarla y borrarla. También puede imprimir una hoja para la familia: el nombre y el comentario que escriba en ella no se guardan ni se envían.')),
 
     bloque('escudo', 'Qué no se guarda ni se pide',
@@ -125,7 +129,8 @@ export default async function privacidad(ctx) {
     bloque('online', 'Al jugar con otras personas',
       lista(
         ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, guía, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además los días que ha venido, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos, récords, crucigramas hechos y clásicos jugados) y si está conectado. Nadie ve ahí un nombre real, salvo que se haya usado como apodo.'],
-        [b('No hay chat libre'), ': en las salas solo hay dibujos animados («emotes») y frases ya preparadas, con límite de frecuencia. Los que manda cada cual no se guardan. En Ajustes se pueden ver quietos o no verlos.'],
+        [b('En las partidas no se chatea'), ': solo emotes (dibujos animados) y frases ya preparadas, con límite de frecuencia. Los que manda cada cual no se guardan. En Ajustes se pueden ver quietos o no verlos.'],
+        [b('El clan de la clase'), ' tiene un chat solo para esa clase. Viene apagado: lo enciende su profe, que decide a qué horas se abre y si se escribe con frases preparadas o también con sus palabras, y lo lee todo. El filtro para muchos mensajes que hacen daño o dan datos personales, ', b('pero no todos'), '. Con «Esto no me ha gustado» deja de verse todo lo de esa persona, también sus mensajes secretos, y lo mira el profe.'],
         ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '.'],
         [b('Mensajes secretos'), ': a un amigo se le puede mandar un mensaje preparado. Escribir con sus propias palabras (24 letras como mucho) solo se puede ', b('entre amigos que están en la misma clase, con el visto bueno de su profe a los dos y si lo ha encendido'), '; viene apagado. Los mensajes de cariño, solo entre compañeros de clase. Un filtro frena muchos mensajes que hacen daño o dan datos personales, ', b('pero no todos'), ': por eso el profe puede leerlos, y quien recibe uno puede pulsar «Esto no me ha gustado»: deja de llegarle todo lo de esa persona.'],
         ['Entre amigos se pueden mandar ', b('crucigramas ya hechos'), ', sin ningún texto: el otro ve quién se lo envía y, cuando los dos lo han terminado, cómo le ha salido a cada uno (estrellas y ayudas) y un gesto ya preparado, si lo hay.'],
@@ -149,7 +154,7 @@ export default async function privacidad(ctx) {
         Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
 
     bloque('corazon', 'Niños y niñas',
-      p(`${GAME_NAME} está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y los mensajes escritos por los alumnos vienen apagados. Aun así, recomendamos que `, b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
+      p(`${GAME_NAME} está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y los mensajes escritos por los alumnos y el chat de la clase vienen apagados. Aun así, recomendamos que `, b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
   ];
 
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });

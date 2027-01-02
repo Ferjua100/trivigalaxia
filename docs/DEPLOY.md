@@ -761,10 +761,11 @@ añade la variable `ADULT_PASSWORD` (en Render: servicio → **Environment** →
 actualización: el juego arranca igual, pero hasta que esté `ADULT_PASSWORD` nadie puede entrar en la
 Zona de adultos ni crear cuentas de profe. Las cuentas y sus datos no se tocan.
 
-**El clan de la clase** (docs/CLAN.md). Al actualizar no hay que hacer nada: crea trece tablas vacías (migraciones 590 y 610) y nace apagado en todas las clases; lo enciende cada profe en Mis clases, pestaña «Clan». Si vuelves a una versión anterior a la que lo trae, allí no hay clan y lo demás sigue igual. No se pierde nada: las tablas esperan, y borrar una cuenta o una clase borra también lo suyo de ellas. Dos cosas:
+**El clan de la clase** (docs/CLAN.md). Al actualizar no hay que hacer nada: crea trece tablas vacías (migraciones 590 y 610) y nace apagado en todas las clases; lo enciende cada profe en Mis clases, pestaña «Clan». Si vuelves a una versión anterior a la que lo trae, allí no hay clan y lo demás sigue igual. No se pierde nada: las tablas esperan, y borrar una cuenta o una clase borra también lo suyo de ellas. Tres cosas:
 
 - si un profe cambia algo del Panel mientras tanto, el interruptor «Clanes de clase» vuelve encendido; cada clase sigue como la dejó su profe;
-- lo caducado del chat no se borra hasta que vuelve la versión nueva, que limpia al arrancar.
+- lo caducado del chat no se borra hasta que vuelve la versión nueva, que limpia al arrancar;
+- «Descargar mis datos» (pide la contraseña de adultos) enseñaría al alumno si un mensaje suyo del clan está escondido, por qué y si su profe lo ha mirado. La versión nueva no lo enseña.
 
 ### 9.3 Restablecer una contraseña o la contraseña de adultos
 

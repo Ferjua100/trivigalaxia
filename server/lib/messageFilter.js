@@ -2889,3 +2889,6 @@ const INNOCENT_HELP = ruleSet(`
 
 /** ¿Es un motivo de contenido, de los que conviene que el profe pueda contar? (los de forma no) */
 export const isContentReason = (reason) => MESSAGE_REASONS.content.includes(reason) || reason === 'help';
+
+// El chat del clan de la clase mira lo mismo y algo más: cifras, enlaces, emojis, dejar fuera a alguien y los nombres de la clase.
+export { checkChat } from './chatFilter.js';

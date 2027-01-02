@@ -2216,3 +2216,9 @@ return { el, onShow: () => ring.start(20000) };
 - **Versión**: `?ajedrez=1` en el WebSocket y en `/api/online` (`shared/clasicos/ajedrez/version.js`). `VIEWS_VERSION` es 18.
 - **Piezas comunes**: `/js/ui/torneo-ajedrez/piezas.js` (mini tablero, cuadro, medallas, calendario) y `/js/art/torneo/copa-ajedrez.js`. Lo que comparten la pizarra y los mandos (la sala, la barra, el calendario) está en `views/torneo-ajedrez/barra.js`: una pantalla de primer nivel no importa otra.
 - **Hoy** no se adivina: `tour.days[].today` lo dice el servidor, y las tarjetas usan el reloj del servidor (`ws.serverNow()`).
+
+## 17. El clan de la clase (`docs/CLAN.md`)
+
+- **Rutas**: `/clan`, `/clan/chat`, `/clan/misiones`, `/clan/gente` y `/clan/voto`, todas en `views/clan.js`, que carga su pieza de `views/clan/`. En el ordenador la portada lleva el chat al lado. La puerta es `ClanLink()` (`ui/clan-entrada.js`) y solo está si hay clan.
+- **El docente**: pestaña «Clan» de cada clase, `views/mis-clases/profe-clan.js` y `views/mis-clases/clan/`.
+- **Una ventana al entrar en una vista** se abre en su `onShow()`, no al pintar: al cambiar de pantalla el router cierra las que haya abiertas.

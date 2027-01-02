@@ -23,7 +23,7 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
 .cruc-espera-codigo__botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; } .cruc-espera-codigo__nota { margin: .6rem 0 0; font: 700 var(--fs-sm)/1.3 var(--font-body); color: #6A4626; }
 .cruc-espera-codigo__lumi { flex: none; width: 9rem; } .cruc-espera-codigo__lumi > svg { display: block; width: 100%; height: auto; }
 @media (max-width: 40rem) { .cruc-espera-codigo__lumi { display: none; } .cruc-espera-codigo { justify-content: center; text-align: center; } .cruc-letras, .cruc-espera-codigo__botones { justify-content: center; } }
-.cruc-gente__titulo { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; } .cruc-gente__titulo .btn { margin-left: auto; } .cruc-gente h2, .cruc-ajustes h2 { margin: 0; font: 600 var(--fs-lg)/1.1 var(--font-display); } .cruc-gente__titulo [hidden] { display: none; }
+.cruc-gente__titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; margin-bottom: .6rem; } .cruc-gente__titulo .btn { margin-left: auto; } .cruc-gente h2, .cruc-ajustes h2 { margin: 0; font: 600 var(--fs-lg)/1.1 var(--font-display); } .cruc-gente__titulo [hidden] { display: none; }
 .cruc-gente .cru-chapa { font-size: var(--fs-sm); background: rgba(0, 0, 0, .34); }
 .cruc-sitios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: .7rem; }
 .cruc-sitio { position: relative; min-width: 0; display: grid; justify-items: center; align-content: start; gap: .15rem; padding: .8rem .5rem .75rem; border-radius: 1.2rem; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); text-align: center; }

@@ -4,7 +4,7 @@
 // entrar, para lo que ya estaba hecho. settle mira lo que hay GUARDADO, no lo que acaba de pasar: repetirlo no hace nada. Los de logros miran la
 // medida del logro, no si está dado: uno escondido porque su modo está apagado no deja a nadie sin su emote.
 // Los que aún no están dibujados no existen para nadie: ni se enseñan, ni se venden, ni salen en los cofres, ni se dan. Al dibujarlos (su marca
-// en shared/emotes.js), quien ya cumpla los recibe al entrar. Los del clan esperan además a que haya con qué ganarlos (MEASURE).
+// en shared/emotes.js), quien ya cumpla los recibe al entrar. El del planeta del clan (`bandera`) espera además a que haya con qué ganarlo (MEASURE).
 // Mandarlos en una sala es de realtime/lib/emotes.js.
 import { levelFromXp } from '../../shared/constants.js';
 import { CHEST_EMOTE_CHANCE, DEFAULT_WHEEL, DRAWN_EMOTES, EMOTES, WHEEL_SIZE, comoSeConsigue } from '../../shared/emotes.js';
@@ -49,11 +49,12 @@ export default function createEmotesService(ctx) {
     homework: db.prepare(`SELECT (SELECT COUNT(*) FROM assignment_people WHERE user_id = @userId AND finished_at IS NOT NULL)
       + (SELECT COUNT(DISTINCT homework_id) FROM homework_attempts WHERE user_id = @userId AND finished_at IS NOT NULL)`).pluck(),
     reviewed: db.prepare("SELECT COUNT(*) FROM assignment_people WHERE user_id = @userId AND fixes IS NOT NULL AND fixes <> '[]'").pluck(),
+    missions: db.prepare('SELECT COUNT(*) FROM clan_rewards WHERE user_id = @userId AND claimed_at IS NOT NULL').pluck(),      // con el premio de la misión, al recogerlo
     flown: db.prepare('SELECT COUNT(*) FROM assignment_people WHERE user_id = @userId AND goal_at IS NOT NULL').pluck(),      // 0 también vale: ese día ya no le cabían más monedas
     helped: db.prepare(`SELECT (SELECT COUNT(*) FROM teacher_gifts WHERE user_id = @userId AND reason = '${HELPED}') + (SELECT COUNT(*) FROM teacher_help_gifts WHERE user_id = @userId AND reason = '${HELPED}')`).pluck(),
   };
 
-  /** Lo que lleva y lo que hace falta (`from`: desde dónde se cuenta, si no es desde 0), por la forma de conseguirlo. Lo que no está aquí no se gana solo (tienda, cofre) o todavía no se puede ganar (el clan). */
+  /** Lo que lleva y lo que hace falta (`from`: desde dónde se cuenta, si no es desde 0), por la forma de conseguirlo. Lo que no está aquí no se gana solo (tienda, cofre) o todavía no se puede ganar (el planeta del clan). */
   const MEASURE = {
     logro: (user, [, id, tier], logros) => ({ current: logros.get(id).value, target: logros.get(id).targets[tier - 1] }),
     cuenta: (user, [, counter, n]) => ({ current: ctx.services.activity.getCounter(user.id, counter), target: n }),
@@ -61,6 +62,7 @@ export default function createEmotesService(ctx) {
     deberes: (user, [, n]) => ({ current: sql.homework.get({ userId: user.id }), target: n }),
     repaso: (user, [, n]) => ({ current: sql.reviewed.get({ userId: user.id }), target: n }),
     globo: (user) => ({ current: sql.flown.get({ userId: user.id }), target: 1 }),
+    clan: (user) => ({ current: sql.missions.get({ userId: user.id }), target: 1 }),
     ayudar: (user) => ({ current: sql.helped.get({ userId: user.id }), target: 1 }),
   };
   const isEarned = (emote) => Object.hasOwn(MEASURE, typeOf(emote));
@@ -194,6 +196,7 @@ export default function createEmotesService(ctx) {
     const { control, crosswordContent } = ctx.services;
     const off = (reason, what) => ({ reason: `${reason}_off`, message: `Ahora no se puede: tu profe ha apagado ${what}.` });
     if (type === 'globo') return control.isGlobeOn() ? null : { reason: 'globe_off', message: 'Ahora no se puede: el globo de la clase está apagado.' };
+    if (type === 'clan') return control.isClansOn() ? null : { reason: 'clans_off', message: 'Ahora no se puede: los clanes de clase están apagados.' };
     const logro = type === 'logro' ? ACHIEVEMENTS_BY_ID.get(id) : null;
     if (logro?.orModes?.every((one) => control.isModeOn(one))) return null;              // también se gana en otro juego que está encendido
     const modes = type === 'cuenta' ? ['classics', 'cards'] : type === 'logro' ? [...(logro.modes ?? []), ...(LOGRO_MODES[id] ?? [])] : [];

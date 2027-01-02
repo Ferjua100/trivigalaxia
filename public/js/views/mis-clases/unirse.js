@@ -25,6 +25,7 @@ const SEES = [
   'Qué temas se te dan mejor o peor.',
   'Qué día jugaste por última vez.',
   'Los mensajes secretos que os mandéis en la clase.',
+  'Lo que escribas en el clan de la clase. Allí tus compañeros verán tu apodo.',
 ];
 
 export async function JoinView(ctx) {

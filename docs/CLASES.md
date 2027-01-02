@@ -23,7 +23,7 @@ grupos permanentes del profe, con deberes y seguimiento. En código: `groups` (s
   sus datos. Si vuelve, recupera los intentos de deberes que tuviera; el seguimiento cuenta desde la nueva entrada.
 - **«Nombre en clase»** (opcional, máx. 24): lo pone el profe en cada alumno para reconocerlo y solo lo ve el profe.
   La pantalla recomienda nombre de pila o número de lista, sin apellidos. Con el filtro de palabras de nombres.
-- Un alumno no ve a sus compañeros ni sus resultados en ninguna parte.
+- Un alumno no ve los resultados de sus compañeros en ninguna parte. En el clan (CLAN.md) ve su apodo y su avatar.
 - **Deberes**: título, planetas (los 36, tenga o no el profe; y paquetes de profe: los suyos y los encendidos de otros), dificultad 1-4, nº de
   preguntas, fecha de entrega (día de juego, Europe/Madrid, incluido entero) y «Se pueden repetir» (sí por defecto).
   Las preguntas se FIJAN al crear: son las mismas para toda la clase (orden de preguntas y de opciones distinto para cada

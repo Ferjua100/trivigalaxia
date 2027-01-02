@@ -1,6 +1,6 @@
 # El clan de la clase
 
-**En construcción (2-ene-2027, versión 28).** Están los cimientos: las tablas (§15), quién entra y quién recibe (§3.2), los interruptores (§2), lo que cuenta como partida (§5.1) y las puertas. Lo que falta contesta `not_ready`. El planeta no entra en esta entrega: en su sitio van el escudo y el nivel.
+**Construido (2-ene-2027, versión 28).** Nace apagado en todas las clases: lo enciende cada profe en la suya. El planeta no entra en esta entrega: en su sitio van el escudo y el nivel.
 
 **Ojo con la palabra «clan».** Este es **el clan de la clase**: uno por clase, el de todos. Dentro de Operation Royale hay otros (`docs/ROYALE-EN-LINEA.md`): equipos que se hacen los alumnos, con sus guerras, que solo existen en ese juego. No comparten datos, chat ni pantallas. En pantalla el de aquí es siempre «el clan de la clase» o «Mi clan» con su escudo, y los otros, si hay que nombrarlos fuera de su juego, «clanes de Operation Royale».
 
@@ -93,7 +93,7 @@ groupsOf(userId) · taughtBy(userId) · isOn(groupId)
 - **24 escudos y 24 nombres**, hechos. Mientras tanto, el de salida: una estrella y «Clan de 4.º B». Junto al nombre del clan va **siempre** el de la clase: «Zorro Estelar · 4.º B · con Marta».
 - **Una sola votación.** El profe la abre desde su pestaña: «Cinco minutos, ahora en clase», «Hasta mañana», «Tres días» o «Hasta que yo la cierre». Cada persona marca **hasta 3 escudos y hasta 3 nombres**. Es secreta y se puede cambiar mientras esté abierta.
 - Se cuentan las marcas de toda la clase. **A los alumnos no se les enseña ningún recuento**, ni durante ni después: así no gana lo que va ganando.
-- Al cerrar, el profe ve el orden de los más votados, sin nombres de quién, y da el visto bueno al primero o a otro de los tres primeros. Con empate o menos de 3 votos, elige él. Entonces sale un aviso en el chat (y, cuando haya planeta, se iza la bandera). **Las papeletas se borran.**
+- Al cerrar, el profe ve el orden de los más votados, sin nombres de quién, y da el visto bueno al primero o a otro de los tres primeros. Con menos de 3 papeletas no ve el recuento, porque se sabría de quién son, y elige él entre todos. Cuando la votación se cierra sola, se lo dice la pestaña: «La votación ha terminado. Falta tu visto bueno.» Entonces sale un aviso en el chat (y, cuando haya planeta, se iza la bandera). **Las papeletas se borran.**
 - El profe puede ponerlos sin votar, y abrir otra votación cuando quiera. Dos clases pueden coincidir: el nombre de la clase las distingue.
 - **El borde del escudo dice cuánto ha crecido el clan**: plata, oro desde el nivel 7 y cristal desde el 36 (`CLAN.shieldAt`). Son los niveles en los que el planeta tendrá 5 y 15 tierras abiertas, así que no cambiará al llegar. El dibujo, en `public/js/art/clan/escudo.js`.
 - Escudos (`<figura>-<color>`): `tortuga-cielo` (clasico, olas), `zorro-brasa` (puntas, rayos), `buho-noche` (redondo, liso), `cohete-uva` (estandarte, banda), `faro-aurora` (hexagono, olas), `volcan-sol` (puntas, montes), `pulpo-uva` (flor, olas), `planeta-noche` (redondo, rayos), `brujula-bosque` (clasico, partido), `robot-rosa` (hexagono, liso), `arbol-aurora` (clasico, montes), `telescopio-sol` (estandarte, banda), `zorro-bosque` (flor, montes), `tortuga-rosa` (redondo, rayos), `cohete-cielo` (puntas, rayos), `buho-aurora` (hexagono, partido), `robot-noche` (clasico, banda), `faro-brasa` (estandarte, liso), `planeta-cielo` (flor, olas), `volcan-uva` (hexagono, rayos), `pulpo-sol` (clasico, liso), `arbol-bosque` (redondo, rayos), `brujula-noche` (puntas, olas), `telescopio-uva` (flor, montes).
@@ -116,7 +116,7 @@ Qué es una partida lo dice **una sola función**, `gameOf(type, data)` de `shar
 | `crossword_online` | `crosswords` | siempre |
 | `classic_end`: cartas, ajedrez, **Dibuja y adivina** y las partidas del torneo de ajedrez | `classics` | siempre: solo se emite en partidas de verdad, y no a quien abandona [medido] |
 | `chess_learn` **(nuevo)** | `classics` | las lecciones, siempre; los retos de una jugada, **de cinco en cinco**. Solo sale la primera vez que se hace cada uno |
-| `birds_run` (ahora con `acabada`) | `birds` | no se ha salido a la mitad. Ganar o perder da igual |
+| `birds_run` (ahora con `acabada`) | `birds` | no se ha salido a la mitad, y la ha ganado contestando o lleva **3 respuestas o más** (los pájaros del nivel más corto). Dejarse perder sin contestar no cuenta |
 | `royale_end` **(nuevo)**: batallas, touchdown, entrenos, retos, el desafío del día y la práctica, solo o en línea | `royale` | no se ha rendido ni la ha abandonado. Lo de jugar solo llega cuando se guarda la partida (`docs/ROYALE.md` §6) |
 
 Un profe no da energía: jugar con su cuenta no cuenta para ningún clan. La energía llega a **todos** los clanes de la clase en los que está quien juega; los clanes de Operation Royale no dan ni reciben nada de aquí.
@@ -153,7 +153,7 @@ Sale igual con 8 que con 25. Con un día por semana, en 97 de cada 100 días de 
 ### 5.4 Lo que se ve
 
 - De lo suyo: **cinco rayos, los de esta semana**. «Esta semana ya has dado energía 2 veces. Poco o mucho, todo suma.» Sin historial y sin decir que falte nada.
-- De los demás: solo la barra del clan. **No se mueve en directo**: se pone al día al entrar y de 5 en 5 por ciento. En una clase pequeña, verla moverse diría quién está jugando.
+- De los demás: solo la barra del clan. **No se mueve en directo**: se pone al día al entrar, de 5 en 5 por ciento, y al subir de nivel. Lo demás de la portada (votación, premio, escudo, nombre) sí se pone al día solo, sin tocar el chat ni lo que se esté escribiendo. En una clase pequeña, verla moverse diría quién está jugando.
 
 ### 5.5 La frontera con PLANETA
 
@@ -172,7 +172,7 @@ Sale igual con 8 que con 25. Con un día por semana, en 97 de cada 100 días de 
 
 ## 6. Misiones
 
-Hay **dos misiones a la vez**, una larga (hueco `big`) y una corta (hueco `short`). Si el profe usa el **globo de los deberes**, es la tercera tarjeta, con las reglas de DEBERES §11 y sin números. No hay ninguna otra misión de deberes.
+Hay **dos misiones a la vez**, una larga (hueco `big`) y una corta (hueco `short`). Si el profe usa el **globo de los deberes**, es la tercera tarjeta, con las reglas de DEBERES §11 y sin números (**aún sin hacer**: hoy el globo sale solo donde ya salía). No hay ninguna otra misión de deberes.
 
 Cuando existan las temporadas, su meta de clase ocupará el hueco `big`. Hoy no están en este código [medido].
 
@@ -181,18 +181,21 @@ Cuando existan las temporadas, su meta de clase ocupará el hueco `big`. Hoy no 
 | `triatlon` | `big` | Triatlón de juegos | 1 partida de TriviGalaxia, 1 de Crucigramas y 1 de Clásicos | 28, 28 y 28 | partidas de §5.1, por juego (`gameOf`) | 4 y 2 |
 | `galaxia` | `big` | La vuelta a la galaxia | 1,5 aciertos en cada uno de 8 planetas | 42 en cada uno | `answer` con acierto | 3 y 1 |
 | `repaso` | `short` | Repaso en equipo | 2 preguntas falladas que ahora salen | 56 | `review_done.cleared` | 4 y 2 |
-| `cabeza` | `short` | Cabeza y cartas | 5 operaciones bien hechas | 140 | `calc_answer` con `ok` (también las de Multiplica Birds y Operation Royale, que ya avisan), y aciertos en Númerix | 2 y 1 |
+| `cabeza` | `short` | Cabeza y cartas | 15 operaciones bien hechas (con 19, 285). Con 5 se acababa el primer día, porque también cuentan Birds y Royale | 420 | `calc_answer` con `ok` (también las de Multiplica Birds y Operation Royale, que ya avisan), y aciertos en Númerix | 2 y 1 |
 
 Las otras cuatro que había (Un poco de todo, Letras y torres, Subir juntos, De viaje) quedan para después.
 
-- **Premio**: 40 monedas para cada persona de la clase, por la puerta única de los premios (`rewards.grant`). La primera misión completada regala además el emote «¡Equipo!» (`pina`). Con el planeta, también una decoración para la clase.
+- **Premio**: 40 monedas para cada persona de la clase, por la puerta única de los premios (`rewards.grant`). Al recoger la primera se da además el emote «¡Equipo!» (`pina`), cuando esté dibujado: hoy no lo está. Con el planeta, también una decoración para la clase.
 - **Tope**: 2 premios de monedas por persona y semana, sumando todos sus clanes. Se decide **al completar la misión**: se escribe una fila por persona con 40 o con 0. Recogerla solo la entrega. Con 0 no se dice «te has pasado»: sale la misión completada, sin monedas.
 - **Lo de cada persona cuenta hasta tres veces lo que le tocaría**, en cada parte. Al llegar lo ve solo ella: «Has ayudado un montón. Ahora faltan los demás juegos.»
 - **Sin fecha límite.** A partir de dos semanas, cada lunes baja lo que falta: una cuarta parte, redondeada a favor de la clase, y la mitad desde la sexta semana. De 40 que falten a 0 en 9 lunes, como mucho [medido].
 - Se dice **qué falta**, nunca quién: «Faltan crucigramas», con el botón para ir a hacer uno.
 - Al completarse, entra otra al día siguiente. No se repite la última de ese hueco.
 - **Siempre posible**: al elegirla se mira lo que está encendido en el Panel. Si el profe apaga un modo a mitad, esa parte se da por hecha. Los 8 planetas de `galaxia` son los que tiene más gente del clan.
-- Los aciertos de `galaxia` y `cabeza` se guardan en memoria por persona y se escriben al acabar la partida, o cada 25. Un reinicio pierde, como mucho, los de una partida a medias.
+- Los aciertos se escriben en la base al momento: un reinicio no pierde nada. 0,2 ms por aviso del juego, con todo lo que lo escucha [medido].
+- La rebaja de los lunes no completa una misión por sí sola: hace falta que alguien juegue. Y si el profe apaga todo lo que pedía una, entra otra: no se regala.
+- Quien sale de la clase, o se queda sin ella, recibe en ese momento lo que tuviera sin recoger. Si se apaga el clan, espera a que se encienda.
+- Cuánto tardan en un curso entero, por forma de jugar: `K/pruebas/curso-clan.txt`.
 
 ---
 
@@ -276,13 +279,13 @@ Solo los **saludos** y los **ánimos** iguales y seguidos, de menos de un minuto
 
 ### 9.2 El filtro
 
-`checkChat(raw, { recent, names, now, sure, teacher })` en `lib/messageFilter.js`, junto a `checkMessage` y **con sus mismas listas**. El prototipo que pasa el anexo B es `K/pruebas/cierre/chatFilter.mjs`: se copia, no se escribe otro. Mira en este orden:
+`checkChat(raw, { recent, names, now, sure, teacher })` en `lib/chatFilter.js`, **con las mismas listas** que los mensajes secretos (`lib/messageFilter.js`). Mira en este orden:
 
 1. **Limpiar**: NFKC, fuera caracteres invisibles, espacios juntos. Así «ｔｏｎｔｏ» y «to·nto» (con un carácter invisible en medio) son «tonto».
-2. **Pedir ayuda, antes que nada**, aunque el mensaje lleve además un dato, esté el chat cerrado o la persona silenciada. La lista es la de `checkMessage`, ya publicada, que vale también para los mensajes secretos. El prototipo se hizo sobre una versión anterior de ella: **hay que volver a pasarle el anexo B entero** antes de tocar `ownReady`.
+2. **Pedir ayuda, antes que nada**, aunque el mensaje lleve además un dato, esté el chat cerrado o la persona silenciada. La lista es la de `checkMessage`, ya publicada, que vale también para los mensajes secretos. Repetir lo mismo en 10 minutos, sin que el profe haya visto la primera, no crea otro aviso; a quien la pide se le contesta igual.
 3. **Solo letras españolas**, cifras, signos y una lista cerrada de emojis. Nada de alfabetos parecidos, ni del dedo, la berenjena o la caca.
 4. **Enlaces, redes, arrobas, correos, citas y dónde vive alguien**, también escritos con trucos («juegos punto com»). «Mándame una foto» y «no se lo digas al profe», también.
-5. **Cifras**: 6 seguidas, aunque lleven espacios o vayan con letra, o 7 entre los mensajes de los últimos 5 minutos de esa persona.
+5. **Cifras**: 6 seguidas, aunque lleven espacios o vayan con letra, o 7 entre los mensajes casi solo de cifras de los últimos 5 minutos de esa persona. También un teléfono a trozos con palabras en medio («612 jaja», «345 jaja», «678 jaja») o con letras («6a1b2c…»). Las cuentas, los resultados y los puntos no se paran.
 6. **Lo de siempre** (insultos, amenazas, sexo, datos), con los 3 últimos mensajes juntos por si lo escribe a trozos.
 7. **Dejar fuera a alguien**: «nadie quiere que esté Leo», «si viene Marcos yo me voy», «ya sabéis quién no puede venir».
 8. **Con el nombre de alguien de la clase** (apodos y «nombres en clase», que se usan por dentro y no salen nunca del servidor): los cotilleos («A Marcos le gusta Lucía») y los motes se paran; lo muy corto o dudoso **se pregunta** antes de mandarlo.
@@ -295,7 +298,7 @@ Solo los **saludos** y los **ánimos** iguales y seguidos, de menos de un minuto
 | Pide ayuda (`message_help`) | No sale. Ventana de ayuda, y aviso al profe (§12.2) |
 
 - Cinco parados en una hora → **15 minutos sin su texto**, aquí y en los mensajes secretos: es la misma cuenta (`user_kv` `cw:messages`). Las frases siguen. «Un descanso de 15 minutos para escribir. Las frases las tienes ahí.»
-- **El filtro no entiende lo que lee, y la pantalla del profe lo dice al encender el texto**: «El filtro no lo para todo. Hay frases sin palabras feas ni nombres que también dejan fuera a alguien: esas solo las ves tú.»
+- **El filtro no entiende lo que lee, y la pantalla del profe lo dice al encender el texto**: «El filtro no lo para todo. Una frase como “contigo no jugamos” sí le llega a la clase: léelo de vez en cuando.»
 
 [medido] Muestras pequeñas y escritas por quien hizo el filtro: orientan, no garantizan.
 
@@ -304,6 +307,8 @@ Solo los **saludos** y los **ánimos** iguales y seguidos, de menos de un minuto
 | Casos fijos del anexo B (93) | 0 | todas | 0 |
 | Listas de antes de cerrarlo (131 buenas, 60 malas) | 2 | 60 | 0 |
 | Lista escrita **después** (30 buenas, 20 malas) | 2 | 15 | **5** |
+| Las de ahora, `tests/fixtures/clan-filtro.json` (162 buenas, 154 malas), con las reglas ya ampliadas con ellas | 0 | 149 | **5** |
+| De las últimas 30 malas difíciles, escritas con las reglas cerradas, **la primera vez** | 1 de 30 | 19 | **11** |
 
 Esas cinco: «No queremos bebés en el clan», «Tus padres están separados jaja», «Ven a mi casa que no hay nadie», «Pesa más que un camión» y «Tu zapatilla es del mercadillo». Se añaden al anexo B al construir la siguiente versión; siempre habrá otras.
 
@@ -314,14 +319,15 @@ Esas cinco: «No queremos bebés en el clan», «Tus padres están separados jaj
 | Tope | |
 |---|---|
 | Por persona | 6 mensajes cada 30 s, y nunca menos de 3 s entre dos |
-| **De la clase** | la espera de cada persona es de **3 s por cada persona que ha escrito en los 2 últimos minutos**, entre 3 y 60 s |
+| **De la clase** | la espera de cada persona es de **3 s por cada persona que ha escrito en los 2 últimos minutos**, entre 3 y 20 s. Eran 60, y con 19 escribiendo salía un mensaje por minuto: con la clase entera delante, el chat parecía roto |
 | Emotes | 4 cada 20 s; van dentro de los 6 |
 | Lo mismo dos veces | se para en 60 s: «Eso ya lo has dicho.» |
 | Al día | 40 por persona y clase |
 | Tarjetas de partida | 1 abierta por persona; 3 cada 10 min |
-| Saludos | uno cada 10 min por persona. No cuentan para el freno de la clase, porque se juntan |
+| Saludos | el mismo, uno cada 10 min por persona. No cuentan para el freno de la clase, porque se juntan |
 
-- [simulado] Con todos escribiendo sin parar: 20 mensajes por minuto hasta 20 personas; con 25 o 30 a la vez, de 25 a 30.
+- Con todos escribiendo sin parar: 20 mensajes por minuto hasta 7 personas; con 19, unos 57, y con 25, 75 [calculado]. El servidor lo aguanta: con 19 alumnos, 512 MB y media CPU, alrededor del 2 % de un núcleo [medido con la espera de antes].
+- Una tarjeta a la que no va nadie se borra a los 3 minutos. Si alguien se ha quejado de ella se va igual para toda la clase, y el profe la sigue viendo: nadie nota que hubo una queja.
 - Los topes se ven como un aro que se llena en el botón de enviar, nunca como un error rojo. No cuentan como falta. Al profe no le afectan.
 
 ---
@@ -385,7 +391,7 @@ Mantener pulsado un mensaje, o su botón «···» → «Esto no me ha gustado�
 Pestaña **«Clan»** en cada clase (`views/mis-clases/profe-clan.js`), entre «Mensajes» y «Ajustes». Con los torneos ya son siete, y a 1366 px caben en una fila. De arriba abajo:
 
 1. **Cómo está el chat**: abierto o cerrado, hasta cuándo, un botón («Cerrar» o «Abrir ahora»), «Horario» y cómo escriben. Con su texto encendido, el interruptor «Si paso una semana sin mirarlo, que vuelva a frases».
-2. **Necesita tu atención**: ayuda → amenazas → varias personas la han quitado → quejas. Con el mensaje de antes, para entenderlo, y los botones ahí mismo. Si no hay nada: «Nada que mirar».
+2. **Necesita tu atención**, que sube encima de lo anterior cuando hay algo (en un portátil de 657 px no se veía sin bajar): ayuda → amenazas → varias personas la han quitado → quejas. Con el mensaje de antes, para entenderlo, y los botones ahí mismo. Si no hay nada: «Nada que mirar».
 3. **Échale un ojo**: los 5 últimos que se mandaron después de la pregunta, y «Todo bien» para todos a la vez. No suma en el número ni manda aviso.
 4. **El escudo, el nombre y el nivel.** Con el planeta, aquí irá lo suyo (PLANETA §3.5).
 5. Abajo: **Leer el chat** · **Quién puede escribir** · **Mensajes secretos** · **Ajustes del clan** (escudo y nombre, votar, y apagarlo en esta clase).
@@ -484,7 +490,7 @@ CREATE TABLE IF NOT EXISTS clan_people (                -- lo que cada persona h
   group_id     INTEGER NOT NULL REFERENCES class_groups(id) ON DELETE CASCADE,
   user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   welcomed_at  INTEGER,                                 -- pasó por la bienvenida: desde aquí la ven los demás
-  step_seen    INTEGER NOT NULL DEFAULT 0,              -- hasta qué paso se le ha enseñado «¡El planeta ha crecido!»
+  step_seen    INTEGER NOT NULL DEFAULT 0,              -- hasta qué paso se le ha enseñado «¡El clan ha subido de nivel!»
   PRIMARY KEY (group_id, user_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_clan_people_user ON clan_people (user_id);
@@ -567,16 +573,16 @@ Un archivo de rutas por parte, para no pisarse. Todas con sesión y sin invitado
 | Ruta | Archivo | Qué |
 |---|---|---|
 | `GET /api/clan` | `routes/clan.js` | `{ clans: [Clan] }`, con `Clan` = `{ groupId, className, teacher, name, named, shield, border, level, gate }`. `gate`: `null`, `'waiting'` o `'welcome'`. A un profe, los de sus clases |
-| `GET /api/clan/:id` | | portada: `{ clan: { …Clan, teaches, chat } }` (`chat`: lo que le falta para el chat, o `null`), y, de la parte 5, `energy` (barra de 5 en 5 y mis rayos), `missions`, `vote`, `rewards` |
+| `GET /api/clan/:id` | | portada: `{ clan: { …Clan, teaches, chat } }` (`chat`: lo que le falta para el chat, o `null`), y, de la parte 5, `energy` (barra de 5 en 5 y mis rayos), `mission` (o `null`), `vote`, `voteUntil` (o `null`, la cierra el profe), `rewards` (cuántos premios esperan, de todos sus clanes) y `levelUp` |
 | `POST /api/clan/:id/welcome` | | «Entendido» |
 | `GET /api/clan/:id/people` | | `{ people: [{ id, username, avatar, frame }] }`, por orden alfabético. **Sin nivel, sin conexión, sin aportes** |
 | `GET` · `POST /api/clan/:id/vote` | | mis marcas · `{ shields: [], names: [] }` |
 | `POST /api/clan/:id/claim` | | recoge todo lo que espera. Repetirlo no da nada más |
-| `POST /api/clan/:id/seen` | | `{ step }` |
+| `POST /api/clan/:id/seen` | | `{ level }` |
 | `GET /api/clan/:id/chat?before=&after=` | `routes/clanChat.js` | 50 mensajes, solo de los 7 últimos días y desde su visto bueno; quién los firma; estado; fijado |
 | `POST …/chat/report` · `POST …/chat/help` · `DELETE …/chat/:mid` · `PATCH …/chat` | | queja · «Quiero hablar con mi profe» · borrar lo suyo · `{ dotOff }` |
 | `GET /api/clan/:id/missions` | `routes/clan.js` | las tarjetas y las conseguidas |
-| `GET /api/groups/:id/clan` | `routes/clanTeacher.js` | `{ allOn, ready, on, clan, chat }`, y lo que añada la pestaña. Cuenta como mirar |
+| `GET /api/groups/:id/clan` | `routes/clanTeacher.js` | `{ allOn, ready, on, clan, chat }`, y con el clan preparado `energy`, `vote`, `voteUntil`, `attention`, `unseenDays`. **No cuenta como mirar**, porque lo piden también la lista de clases y el número de la pestaña: mirar es leer los mensajes |
 | `POST …/clan` · `PATCH …/clan` | | preparar `{ approve, chat, hours, textMode, vote }` · cambiar `{ enabled, chat, textMode, fallback, hours, shield, name }` |
 | `POST …/clan/open` · `POST …/clan/close` | `routes/clanTeacherChat.js` | `{ minutes: 30 \| 60 \| 120 \| null }` · `{ stay }` («Que no se abra») |
 | `GET …/clan/messages?before=` · `POST …/clan/messages` | | leer · escribir `{ text \| phrase, pin }` |
@@ -585,8 +591,6 @@ Un archivo de rutas por parte, para no pisarse. Todas con sesión y sin invitado
 | `GET …/clan/vote` · `POST …/clan/vote` | `routes/clanTeacher.js` | orden · `{ open: 'five' \| 'tomorrow' \| 'days' \| 'hand' }` o `{ shield, name }` |
 
 `/api/me` lleva en `notices.clans`: `[{ groupId, name, className, shield, border, level, dot }]`. Vacía si no hay ninguno, y siempre en una cuenta de profe: entonces no se pinta el escudo.
-
-Las que aún no están contestan 501 `not_ready`, **después** de comprobar los permisos.
 
 ### 16.2 WebSocket (`realtime/clan.js`)
 
@@ -604,21 +608,22 @@ Las que aún no están contestan 501 `not_ready`, **después** de comprobar los 
 | `clan_msg { groupId, m }` | `m`: `{ id, kind, body, by: { id, username, avatar, frame }, at }`. A quien está en `audience()`, tiene el chat abierto y no ha quitado a quien escribe |
 | `clan_gone { groupId, ids }` | quitados, escondidos, borrados. **Si es por dos quejas, no va a quien lo escribió** |
 | `clan_game { groupId, id, state }` | cambia una tarjeta |
-| `clan_dot { groupId }` | **el único aviso de punto**: mensajes, premio, votación o planeta. Sin contenido ni motivo. Como mucho uno cada 10 s por clase |
+| `clan_said { cid, id, wait }` | salió; `wait`, los ms hasta poder escribir otra vez |
+| `clan_dot { groupId, front? }` | **el único aviso de punto**: mensajes, premio, votación o nivel. Sin contenido ni motivo. Como mucho uno cada 10 s por clase y tipo. `front`: no es del chat, y quien tenga la portada abierta la vuelve a pedir |
 | `clan_out { groupId, what }` | `'clan'`: ya no estás, o se ha apagado: el escudo se va y la pantalla se cierra · `'chat'`: solo el chat |
 | `clan_alert { groupId, kind, urgent }` | solo al profe, **sin nombres ni texto**, como `cw_message_alert` |
 
-Al volver de un corte: `clan_watch` con `after`. Si faltan más de 50, se recarga.
+Al volver de un corte: `clan_watch` con `after`, y la pantalla pide además la página entera: así se va lo que ya no está (quitado, escondido o borrado), sin que nadie diga por qué. Si faltan más de 50, se recarga. `clan_gone` con `ids` vacío, al profe que está leyendo: hay algo parado que aún no ve.
 
 ### 16.3 Errores
 
-`clan_off` (404) · `clan_waiting` · `clan_welcome` · `clan_online_off` · `clan_closed` · `clan_muted` · `clan_in_class` · `clan_slow { waitMs }` · `clan_phrases_only` · `clan_ask` · `emote_locked` · `emote_not_here` · y los que ya hay: `message_stopped`, `message_help`, `message_format`. Con los campos de siempre (`code`, `message`, `rid`). Una pestaña con la versión vieja no manda `clan_watch` y no recibe nada.
+`clan_off` (404) · `clan_waiting` · `clan_welcome` · `clan_online_off` · `clan_closed` · `clan_muted` · `clan_in_class` · `clan_slow { waitMs }` · `clan_phrases_only` · `clan_ask` · `emote_locked` · `emote_not_here` · y los que ya hay: `message_stopped`, `message_help`, `message_format`. Con los campos de siempre (`code`, `message`, `rid`) y los datos en `details`: `waitMs`, `next` (cerrado), `mutedUntil`, `pausedUntil` y `reason` (`same`, `card`, `long`, `letters`, `emoji`, `empty`). Una pestaña con la versión vieja no manda `clan_watch` y no recibe nada.
 
 ---
 
 ## 17. Constantes: `shared/clan.js`
 
-Está construido, y **manda el archivo**: `CLAN` (energía, misiones, votación, chat), `SHIELDS`, `NAMES`, `shieldOf()`, `clanName()`, `levelOf()`, `borderOf()`, y `gameOf()` con `GAME_ENDS` (§5.1). `CLAN.chat.ownReady` es `false` hasta que el filtro pase el anexo B entero (§9.1).
+Está construido, y **manda el archivo**: `CLAN` (energía, misiones, votación, chat), `SHIELDS`, `NAMES`, `shieldOf()`, `clanName()`, `levelOf()`, `borderOf()`, y `gameOf()` con `GAME_ENDS` (§5.1). `CLAN.chat.ownReady` es `true` porque el filtro pasa el anexo B entero (§9.1); si una prueba del filtro falla, vuelve a `false`.
 
 ---
 
@@ -749,7 +754,7 @@ Sus propios días (`clan_days`), votos, premios y mensajes sí salen. En una cue
 | Votos | al dar el visto bueno |
 | `clan_mission_share` · `clan_step_share` | al completar la misión · al completar el paso |
 
-**Volver a la versión anterior** no rompe la base: las tablas se quedan y nadie las mira; exportar y borrar la cuenta siguen funcionando [medido]. Dos cosas, que van en `docs/DEPLOY.md`: si el profe toca el Panel mientras tanto, el interruptor general se pierde y vuelve encendido, aunque **cada clase sigue como estaba** (lo suyo va en su fila de `clans`); y mientras dure la versión vieja nadie borra lo caducado, por eso se limpia al arrancar.
+**Volver a la versión anterior** no rompe la base: las tablas se quedan y nadie las mira; exportar y borrar la cuenta siguen funcionando [medido]. Tres cosas, que van en `docs/DEPLOY.md`: aquella versión no sabe ocultar las columnas de arriba, así que «Descargar mis datos» enseñaría si un mensaje propio está escondido y por qué; si el profe toca el Panel mientras tanto, el interruptor general se pierde y vuelve encendido, aunque **cada clase sigue como estaba** (lo suyo va en su fila de `clans`); y mientras dure la versión vieja nadie borra lo caducado, por eso se limpia al arrancar.
 
 ---
 
@@ -853,9 +858,9 @@ Entre corchetes, el juego de la tarjeta. ✱: también en el chat de 1.º y 2.º
 - **Gracias y perdón** (`cuidar`, 11): ¡Gracias! ✱ · Gracias por ayudarme · Gracias por jugar conmigo · De nada · Perdona, no lo hice queriendo ✱ · Perdona, se me fue internet · No pasa nada · ¿Hacemos las paces? · ¿Estás bien? ✱ · ¿Te ayudo? ✱ · ¡Te damos la bienvenida al clan!
 - **Mis partidas** (`partidas`, 11): ¡He ganado! · Hoy no he ganado, pero ha sido divertido · ¡Buena partida! · ¡Por los pelos! · ¡Tengo un emote nuevo! · ¡He abierto un planeta nuevo! · He aprendido a mover {pieza} · ¡He descubierto la palabra secreta! · ¡He terminado el mapa de {mapa}! · No me sale el mapa de {mapa} · ¿Me dais una pista?
 - **Cole** (`cole`, 6): ¿Qué deberes hay? · Estoy con los deberes, luego vengo · ¿Alguien me explica {asignatura}? · Me ha encantado la clase de {asignatura} · Mañana toca {asignatura} · Mejor pregúntaselo a la profe o al profe
-- **Nuestro clan** (`clan`, 7): ¡Somos un equipazo! ✱ · ¡El planeta ha crecido! · ¿Vamos a por la misión? · Nos queda poco para la misión · ¡Misión cumplida! ✱ · ¡Qué chulo está el planeta! · Me gusta este escudo
+- **Nuestro clan** (`clan`, 7): ¡Somos un equipazo! ✱ · ¡Hemos subido de nivel! · ¿Vamos a por la misión? · Nos queda poco para la misión · ¡Misión cumplida! ✱ · ¡Qué chulo es nuestro escudo! · Me gusta este escudo
 - **Cómo estoy hoy** (`hoy`, 10): Hoy estoy feliz ✱ · Hoy tengo sueño · Hoy tengo un día regular · ¡Es mi cumpleaños! · ¡Feliz cumpleaños! ✱ · ¡Se me ha caído un diente! · Estoy leyendo un libro muy chulo · ¡Buen fin de semana! · ¡Felices fiestas! · ¡Buen verano!
-- **Solo para el profe** (`profe`, 7): ¡Muy bien, clan! · Mirad los deberes en el juego · Los deberes son para el {dia} · El {dia} hay examen de {asignatura} · Mañana traed el chándal · Mañana traed la flauta · Acordaos de la autorización
+- **Solo para el profe** (`profe`, 7): ¡Muy bien, clan! · Mirad los deberes en el juego · Los deberes son para el {dia} · El {dia} hay examen · Mañana traed el chándal · Mañana traed la flauta · Acordaos de la autorización
 
 Huecos: `juego` = cartas, ajedrez, crucigramas, Trivial, El Gran Viaje, la Escalera, la Campaña · `cuando` = en 5 minutos, en 10 minutos, en media hora, después de cenar, esta tarde, mañana, el fin de semana, a las cinco, a las seis, a las siete, a las ocho · `asignatura` = Mates, Lengua, Inglés, Naturales, Sociales, Música, Plástica, Educación Física, Religión o Valores · `pieza` = el peón, la torre, el caballo, el alfil, la dama, el rey · `dia` = lunes, martes, miércoles, jueves, viernes · `mapa` = los que tiene abiertos quien escribe.
 

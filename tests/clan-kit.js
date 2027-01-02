@@ -1,4 +1,5 @@
 // Utilidades de los tests del clan de la clase (tests/**/clan-*.test.js). Nombres inventados.
+import { gameDay } from '../server/lib/dates.js';
 import { startTestServer } from './helpers.js';
 import { fails, newGroup, newStudent, newTeacher, ok } from './clases-kit.js';
 export { fails, ok };
@@ -37,13 +38,14 @@ export async function reaches(srv, clase, sockets, { author = null } = {}) {
 }
 /** Una fila de cada cosa para esa persona en esa clase. `otherId`: de quién es el mensaje del que se queja. */
 export function fill(db, groupId, userId, otherId) {
-  const mid = db.prepare("INSERT INTO clan_messages (group_id, user_id, kind, body, reason, level, look, created_at) VALUES (?, ?, 'own', 'hola clase', 'rude', 'alta', 1, 5)").run(groupId, userId).lastInsertRowid;
-  const his = db.prepare("INSERT INTO clan_messages (group_id, user_id, kind, body, created_at) VALUES (?, ?, 'own', 'lo de otra persona', 6)").run(groupId, otherId).lastInsertRowid;
+  const now = Date.now();      // con fechas viejas, la limpieza del arranque se los llevaría
+  const mid = db.prepare("INSERT INTO clan_messages (group_id, user_id, kind, body, reason, level, look, created_at) VALUES (?, ?, 'own', 'hola clase', 'rude', 'alta', 1, ?)").run(groupId, userId, now).lastInsertRowid;
+  const his = db.prepare("INSERT INTO clan_messages (group_id, user_id, kind, body, created_at) VALUES (?, ?, 'own', 'lo de otra persona', ?)").run(groupId, otherId, now).lastInsertRowid;
   db.prepare('INSERT INTO clan_reports (message_id, user_id, created_at, reviewed_at) VALUES (?, ?, 7, 8)').run(his, userId);
   db.prepare('INSERT INTO clan_reports (message_id, user_id, created_at) VALUES (?, ?, 7)').run(mid, otherId);
   db.prepare('INSERT INTO clan_limits (group_id, user_id, muted, quits_seen) VALUES (?, ?, 1, 3)').run(groupId, userId);
   db.prepare('INSERT INTO clan_reads (group_id, user_id, last_id) VALUES (?, ?, 1)').run(groupId, userId);
-  db.prepare("INSERT INTO clan_days (user_id, day, games) VALUES (?, '2027-01-02', 2)").run(userId);
+  db.prepare("INSERT INTO clan_days (user_id, day, games) VALUES (?, ?, 2)").run(userId, gameDay(now));
   db.prepare('INSERT INTO clan_step_share (group_id, user_id, energy) VALUES (?, ?, 4.5)').run(groupId, userId);
   const mission = db.prepare("INSERT INTO clan_missions (group_id, slot, mission, goal, progress, share, started_day) VALUES (?, 'big', 'triatlon', '{}', '{}', '{}', '2027-01-02')").run(groupId).lastInsertRowid;
   db.prepare("INSERT INTO clan_mission_share (mission_id, user_id, part, amount) VALUES (?, ?, 'trivial', 2)").run(mission, userId);

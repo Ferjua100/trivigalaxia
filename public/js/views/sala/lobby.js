@@ -19,6 +19,7 @@ import { control, offReason, onControl, onPacksChanged } from '/js/core/control.
 import { GuideBeside } from '/js/ui/guides.js';
 import { CopyButton, roomTray, seatAvatar, seatSub } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
+import { avisarAMiClan } from '/js/online/clan-global.js';
 
 const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
 const shortPack = (name) => String(name ?? '').replace(/^Planeta\s+/i, '');
@@ -56,7 +57,8 @@ function PrivateLobby(env) {
       h('div.sala-code', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c, i) => h('span.sala-code__tile', { style: { '--i': i } }, c))),
       h('div.sala-hero__actions',
         CopyButton({ label: 'Copiar código', text: code, dataset: { act: 'copiar-codigo' }, onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a tus amigos.') }),
-        CopyButton({ label: 'Copiar enlace', icon: 'compartir', text: link, dataset: { act: 'copiar-enlace' }, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })),
+        CopyButton({ label: 'Copiar enlace', icon: 'compartir', text: link, dataset: { act: 'copiar-enlace' }, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') }),
+        env.guest ? null : avisarAMiClan({ ctx, code })),
       h('p.sala-hero__hint', 'Tus amigos entran en «Online» → «Tengo un código».')),
     h('div.sala-hero__lumi', tipBubble, lumi.el));
   function copied(ok, text) {

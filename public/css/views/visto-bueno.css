@@ -13,6 +13,8 @@
 .visto__n { padding: .05rem .55rem; border-radius: var(--r-pill); background: #FFD23F; color: #3A2500; font-size: var(--fs-sm); }
 .visto-caja .visto__nota, .visto .visto__nota { display: flex; align-items: flex-start; gap: .5rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); } .visto__nota > svg { flex: none; }
 .visto__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+/* en una ventana, la lista rueda por su cuenta y se queda a media fila: se ve que hay más */
+.clp-conocidos .visto__lista { max-height: clamp(10rem, 46vh, 24rem); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
 .visto-caja .visto__lista { grid-template-columns: minmax(0, 1fr); }
 .visto__uno { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem .7rem; border-radius: var(--r-md); background: var(--surface-sunk); }
 .visto__cara { flex: none; display: grid; width: 2.6rem; height: 2.6rem; } .visto__cara > svg { width: 100%; height: 100%; }

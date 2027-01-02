@@ -39,10 +39,6 @@ const sameText = (text) => messageWords(text).join(' ').replaceAll('Ñ', 'N');
 export default function createCrosswordMessagesService(ctx) {
   const { db } = ctx;
   const { crosswordContent: content, control } = ctx.services;
-  // ¿Hay un profe que todavía tenga que ver alguna queja de `q.user_id` sobre `q.other_id`?
-  const TEACHER_LOOKS = `EXISTS (SELECT 1 FROM crossword_messages m JOIN crossword_message_groups l ON l.message_id = m.id AND l.reviewed_at IS NULL
-    JOIN class_groups g ON g.id = l.group_id JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1
-    WHERE m.from_user = q.other_id AND m.to_user = q.user_id AND m.reported_at IS NOT NULL)`;
   const sql = {
     insert: db.prepare(`INSERT INTO crossword_messages (from_user, to_user, status, own, classmates, text, reason, level, map, board, phrase, held, created_at)
       VALUES (@from, @to, @status, @own, @classmates, @text, @reason, @level, @map, @board, @phrase, @held, @now)`),
@@ -52,7 +48,7 @@ export default function createCrosswordMessagesService(ctx) {
     boardsOf: db.prepare("SELECT board FROM crossword_messages WHERE to_user = ? AND status = 'sent' ORDER BY id DESC LIMIT 3").pluck(),
     solved: db.prepare('UPDATE crossword_messages SET solved_at = ? WHERE id = ? AND solved_at IS NULL'),
     report: db.prepare('UPDATE crossword_messages SET reported_at = ?, reviewed_at = NULL WHERE id = ? AND reported_at IS NULL'),
-    quiet: db.prepare(`SELECT q.created_at AS createdAt, ${TEACHER_LOOKS} AS byTeacher, COALESCE(f.accepted_at, f.created_at) AS friendsSince FROM crossword_message_quiet q
+    quiet: db.prepare(`SELECT q.created_at AS createdAt, COALESCE(f.accepted_at, f.created_at) AS friendsSince FROM crossword_message_quiet q
       LEFT JOIN friends f ON f.user_a = MIN(q.user_id, q.other_id) AND f.user_b = MAX(q.user_id, q.other_id) AND f.status = 'accepted'
       WHERE q.user_id = @to AND q.other_id = @from`),
     quietOf: db.prepare('SELECT other_id FROM crossword_message_quiet WHERE user_id = ? ORDER BY created_at DESC').pluck(),
@@ -60,8 +56,6 @@ export default function createCrosswordMessagesService(ctx) {
     setQuiet: db.prepare(`INSERT INTO crossword_message_quiet (user_id, other_id, created_at) VALUES (@to, @from, @now)
       ON CONFLICT (user_id, other_id) DO UPDATE SET created_at = excluded.created_at`),
     endQuiet: db.prepare('DELETE FROM crossword_message_quiet WHERE user_id = @to AND other_id = @from'),
-    // Quejas de esa pareja que nadie ha dado por vistas todavía.
-    openReport: db.prepare('SELECT 1 FROM crossword_messages WHERE from_user = @from AND to_user = @to AND reported_at IS NOT NULL AND reviewed_at IS NULL LIMIT 1'),
     orphanReports: db.prepare('SELECT id FROM crossword_messages WHERE from_user = @from AND to_user = @to AND reported_at IS NOT NULL AND reviewed_at IS NULL').pluck(),
     settleReports: db.prepare('UPDATE crossword_messages SET reviewed_at = @now WHERE from_user = @from AND to_user = @to AND reported_at IS NOT NULL AND reviewed_at IS NULL'),
     waiting: db.prepare(`SELECT id AS messageId, send_id AS id, to_user AS toUser FROM crossword_messages
@@ -113,6 +107,8 @@ export default function createCrosswordMessagesService(ctx) {
   }
 
   const users = () => ctx.services.users;
+  /** ¿Lo tiene que mirar su profe todavía? Cuenta también lo del chat del clan (services/complaints.js). */
+  const teacherLooks = (from, to) => ctx.services.complaints.pending(from, to);
   const sends = () => ctx.services.crosswordSends;
 
   function assertReady() {
@@ -139,17 +135,17 @@ export default function createCrosswordMessagesService(ctx) {
    */
   function isQuiet(from, to) {
     const row = sql.quiet.get({ from, to });
-    return Boolean(row && (row.byTeacher || (row.friendsSince !== null && row.friendsSince <= row.createdAt)));
+    return Boolean(row && (teacherLooks(from, to) || (row.friendsSince !== null && row.friendsSince <= row.createdAt)));
   }
   /** De qué amigos no le llega nada a `userId`, para quien se quejó y para nadie más. `byTeacher`: lo está mirando su profe, y no se puede quitar. */
   function quietList(userId) {
     return sql.quietOf.all(userId).filter((from) => isQuiet(from, userId) && ctx.services.presence.areFriends(from, userId))
-      .map((from) => ({ id: from, username: users().getById(from).username, byTeacher: Boolean(sql.quiet.get({ from, to: userId }).byTeacher) }));
+      .map((from) => ({ id: from, username: users().getById(from).username, byTeacher: teacherLooks(from, userId) }));
   }
   /** Quien se quejó vuelve a querer recibir lo de esa persona. Lo que no le llegó no vuelve. */
   function endQuiet(user, from) {
     return ctx.tx(() => {
-      if (sql.quiet.get({ from, to: user.id })?.byTeacher) throw conflict('teacher_looks', 'Tu profe todavía lo tiene que mirar. Si quieres cambiarlo, díselo.');
+      if (sql.quiet.get({ from, to: user.id }) && teacherLooks(from, user.id)) throw conflict('teacher_looks', 'Tu profe todavía lo tiene que mirar. Si quieres cambiarlo, díselo.');
       sql.settleReports.run({ from, to: user.id, now: ctx.now() });
       sql.endQuiet.run({ from, to: user.id });
       return { quiet: quietList(user.id) };
@@ -158,14 +154,14 @@ export default function createCrosswordMessagesService(ctx) {
   /** Una queja de `to` que no tenía profe que la mirara (no compartían clase, o se borró) pasa a los de las clases que comparten ahora. */
   function passToTeachers(from, to) {
     const groups = sharedGroups(from, to);
-    if (!groups.length || users().getById(to).isTeacher || sql.quiet.get({ from, to })?.byTeacher) return;
+    if (!groups.length || users().getById(to).isTeacher || (sql.quiet.get({ from, to }) && ctx.services.complaints.inMessages(from, to))) return;
     for (const id of sql.orphanReports.all({ from, to })) {
       for (const { groupId } of groups) sql.link.run(groupId, id, 1);
       alertTeachers(id, 'report', false);
     }
   }
   /** Un profe ha visto (o borrado) una queja de `to` sobre `from`. Si no queda otra por ver, vuelve a llegarle lo nuevo. */
-  function reportSeen(from, to) { if (!sql.openReport.get({ from, to })) sql.endQuiet.run({ from, to }); }
+  const reportSeen = (from, to) => ctx.services.complaints.seen(from, to);
 
   /**
    * Por qué `user` no puede escribir a `friend` con sus palabras; null si puede. 'friend': no comparten clase, o uno es profe. 'waiting': en
@@ -234,15 +230,19 @@ export default function createCrosswordMessagesService(ctx) {
     return new AppError('message_help', helpMessage(toTeacher, level), 400, { toTeacher });
   }
 
+  /** Uno parado más. Al quinto en una hora, 15 minutos sin escribir con sus palabras, aquí y en el chat del clan: la cuenta es la misma. Devuelve hasta cuándo, o null. */
+  function strike(userId) {
+    const now = ctx.now(), recent = (users().getData(userId, STRIKES_KEY)?.strikes ?? []).filter((at) => at > now - MESSAGE_RULES.strikesMs);
+    const strikes = [...recent, now], paused = strikes.length >= MESSAGE_RULES.strikes ? now + MESSAGE_RULES.pauseMs : null;
+    users().setData(userId, STRIKES_KEY, { strikes: paused ? [] : strikes, pausedUntil: paused });
+    return paused;
+  }
+
   /** Lo para el filtro: queda para el profe y cuenta para la pausa. Devuelve el error que ve el niño, que no dice qué ha saltado. */
   function stopMessage(user, friend, text, { reason, message }) {
-    const now = ctx.now();
     const until = ctx.tx(() => {
       insert({ from: user.id, to: friend.id, status: 'stopped', own: 1, text: typedText(text), reason }, sharedGroups(user.id, friend.id));
-      const recent = (users().getData(user.id, STRIKES_KEY)?.strikes ?? []).filter((at) => at > now - MESSAGE_RULES.strikesMs);
-      const strikes = [...recent, now], paused = strikes.length >= MESSAGE_RULES.strikes ? now + MESSAGE_RULES.pauseMs : null;
-      users().setData(user.id, STRIKES_KEY, { strikes: paused ? [] : strikes, pausedUntil: paused });
-      return paused;
+      return strike(user.id);
     });
     return new AppError('message_stopped', message, 400, { pausedUntil: toIso(until) });
   }
@@ -433,7 +433,7 @@ export default function createCrosswordMessagesService(ctx) {
   }
 
   return {
-    available: Boolean(prepared), options, preview, send, report, puzzle, playInfo, purge, init, isStopped, withhold, takeBackApart, isQuiet, quietList, endQuiet, reportSeen,
+    available: Boolean(prepared), options, preview, send, report, puzzle, playInfo, purge, init, isStopped, withhold, takeBackApart, isQuiet, quietList, endQuiet, reportSeen, strike, pausedUntil,
     markSolved: (id) => { sql.solved.run(ctx.now(), id); },
   };
 }

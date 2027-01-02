@@ -1,9 +1,139 @@
-/* TriviGalaxia — Mi clan, el de la clase (docs/CLAN.md §18). Lo común a sus pantallas. La puerta (el escudo de la barra y del mapa) está en layout.css. */
-.clan { max-width: 70rem; }
-.clan-cabecera { display: flex; align-items: center; gap: 1rem; }
-.clan-cabecera h1 { margin: 0; overflow-wrap: anywhere; }
-.clan-cabecera p { margin: .2rem 0 0; color: var(--text-dim); }
-.clan-cabecera__escudo { flex: none; width: clamp(4.5rem, 16vh, 8rem); }
-.clan-cabecera__escudo > svg { display: block; width: 100%; height: auto; }
-.clan-falta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0 0; padding: .9rem 1.1rem; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
-.clan-falta p { margin: 0; flex: 1 1 18rem; }
+/* TriviGalaxia — Mi clan, el de la clase (docs/CLAN.md §18). Lo común a sus pantallas, la portada, las misiones, la gente y votar. El chat, en clan-chat.css.
+   La puerta (el escudo de la barra y del mapa) está en layout.css. */
+.clan { gap: var(--sp-3); padding-top: var(--sp-3); }
+.clan :where(h1, h2, h3, p, ul, ol) { margin: 0; }
+.clan :where(ul, ol) { padding: 0; list-style: none; }
+.clan small { font-size: var(--fs-sm); }
+.clan :is(.clan-izq, .clan-hoja) { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; min-height: 0; }
+.clan-escudo { display: block; width: 100%; height: 100%; overflow: visible; }
+.clan-caja { padding: .8rem 1rem; border-radius: var(--r-xl); background: linear-gradient(180deg, rgba(255, 255, 255, .08), transparent 45%), var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1); }
+.clan-caja h2 { font: 600 var(--fs-xl)/1.15 var(--font-display); }
+.clan-cara { flex: none; display: block; width: 2.5rem; height: 2.5rem; } .clan-cara > svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- cabecera y pestañas ---------- */
+.clan-cabecera { display: flex; align-items: center; gap: .7rem; min-height: 3.5rem; }
+.clan-cabecera__escudo { flex: none; width: 3.1rem; height: 3.5rem; filter: drop-shadow(0 4px 6px rgba(3, 5, 25, .45)); }
+.clan-cabecera__texto { flex: 1; min-width: 0; }
+.clan-cabecera h1 { font: 600 clamp(1.3rem, 1rem + 1.4vw, 1.9rem)/1.08 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.clan-cabecera p { color: var(--text-dim); font-weight: 700; line-height: 1.25; } .clan-cabecera p b { color: var(--text); }
+.clan-cabecera__botones { display: flex; gap: .5rem; flex: none; }
+.clan-clases { display: flex; flex: none; gap: .25rem; padding: .2rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.clan-clases button { min-width: 44px; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-dim); font: 600 var(--fs-md)/1 var(--font-display); cursor: pointer; }
+.clan-clases .es-esta { background: var(--brand); color: #fff; }
+.clan-pestanas { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; padding: .3rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.clan-pestanas a { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.8rem; border-radius: var(--r-pill); color: var(--text-dim); font: 600 var(--fs-md)/1 var(--font-display); text-decoration: none; }
+.clan-pestanas a.es-esta { color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 3px 0 var(--accent-lo); }
+
+/* ---------- la primera vez ---------- */
+.clan-falta { flex: 1; display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 33rem); justify-content: center; align-items: center; gap: 1rem 2.4rem; }
+.clan-falta__lumi { display: grid; justify-items: center; gap: .6rem; } .clan-falta__lumi > svg { width: min(100%, 13rem); height: auto; }
+.clan-falta__papel { position: relative; display: grid; justify-items: center; gap: .8rem; margin-top: 3rem; padding: 3.8rem 1.6rem 1.4rem; border-radius: 2rem; background: linear-gradient(180deg, #4347b4, #1E2466); box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-2); }
+.clan-falta__escudo { position: absolute; top: -3.4rem; width: 6rem; height: 6.7rem; filter: drop-shadow(0 6px 9px rgba(3, 5, 25, .6)); }
+.clan-falta h1 { font: 600 var(--fs-2xl)/1.1 var(--font-display); text-align: center; }
+.clan-falta ul { display: grid; gap: .5rem; width: 100%; } .clan-falta li { display: flex; align-items: center; gap: .8rem; padding: .5rem .8rem; border-radius: 1.1rem; background: rgba(6, 9, 34, .38); font-weight: 700; line-height: 1.3; }
+.clan-falta li > span { flex: none; display: grid; } .clan-falta li b { color: var(--accent); }
+
+/* ---------- el escudo ---------- */
+.clan-sede { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-radius: var(--r-xl); background: #2A2478; box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-2); }
+.clan-sede__cielo { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; height: 24rem; min-height: 0; padding: 1rem; overflow: hidden; background: radial-gradient(70% 62% at 50% 42%, #7c5cf0 0, #4a35b0 38%, transparent 76%), linear-gradient(180deg, #141a55, #3a2590 70%, #6a3aa8); }
+.clan-sede__rayos { position: absolute; z-index: -1; left: 50%; top: 42%; width: 70rem; height: 70rem; margin: -35rem; background: repeating-conic-gradient(rgba(255, 255, 255, .09) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 62%); mask: radial-gradient(closest-side, #000 15%, transparent 62%); animation: clan-gira 90s linear infinite; }
+@keyframes clan-gira { to { transform: rotate(1turn); } }
+.clan-sede__estrellas { position: absolute; z-index: -1; inset: 0; background: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent), radial-gradient(2.5px 2.5px at 70% 20%, #FFE39C, transparent), radial-gradient(1.5px 1.5px at 85% 60%, #fff, transparent), radial-gradient(2px 2px at 10% 80%, #BFE9FF, transparent), radial-gradient(1.5px 1.5px at 55% 12%, #fff, transparent); background-size: 17rem 13rem; opacity: .85; }
+.clan-sede__escudo { flex: 0 1 15rem; min-height: 5rem; width: 100%; filter: drop-shadow(0 10px 14px rgba(3, 5, 25, .55)) drop-shadow(0 0 26px rgba(255, 224, 138, .4)); animation: tg-float 5s ease-in-out infinite; }
+.clan-sede__gente { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem .3rem; max-width: 40rem; padding: .35rem .8rem; border-radius: 1.6rem; background: rgba(8, 10, 45, .45); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); }
+.clan-sede__gente:hover { background: rgba(8, 10, 45, .65); }
+.clan-sede__gente .clan-cara { width: 2.7rem; height: 2.7rem; } .clan-sede__gente.son-muchas { gap: .25rem .2rem; } .clan-sede__gente.son-muchas .clan-cara { width: 2.1rem; height: 2.1rem; }
+.clan-sede__pie { flex: none; display: flex; align-items: center; gap: .9rem; padding: .6rem .9rem .75rem; border-top: 2px solid var(--line-strong); background: linear-gradient(180deg, #2B2F86, #1E2466); }
+.clan-sede__pie > div { flex: 1; min-width: 0; display: grid; gap: .35rem; } .clan-sede__pie strong { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.clan-sede__nivel { flex: none; display: grid; place-items: center; align-content: center; width: 3.7rem; height: 3.5rem; border-radius: 1.1rem; color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 4px 0 var(--accent-lo); }
+.clan .clan-sede__nivel small { font-size: .74rem; font-weight: 800; line-height: 1; } .clan-sede__nivel b { font: 700 1.7rem/1 var(--font-display); }
+.clan-barra { display: block; height: .95rem; padding: 2px; overflow: hidden; border-radius: 99px; background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.clan-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(180deg, #FFF0B0, #FFC93C 55%, #F0A000); box-shadow: 0 0 12px rgba(255, 201, 60, .6); }
+.clan-barra.es-mision { height: .8rem; } .clan-barra.es-mision i { background: linear-gradient(180deg, #A9F7D2, #2FCB7A 60%, #17A85C); box-shadow: none; }
+.clan-tira { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; border-radius: 1.2rem; color: var(--accent-ink); background: linear-gradient(180deg, #FFF3CC, #FFDF85); box-shadow: 0 4px 0 var(--accent-lo); }
+.clan-tira > span { flex: none; display: grid; } .clan-tira p { flex: 1; min-width: 0; display: grid; font-weight: 700; line-height: 1.25; } .clan-tira b { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.clan-rayos { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: .6rem .9rem; } .clan-rayos > span { display: flex; align-items: flex-end; gap: .1rem; }
+.clan-rayos i { display: block; width: 1.7rem; height: 1.7rem; opacity: .3; filter: grayscale(1); } .clan-rayos i.es-on { opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 209, 102, .7)); } .clan-rayos i svg { display: block; width: 100%; height: 100%; }
+.clan-rayos p { flex: 1 1 11rem; display: grid; gap: .1rem; line-height: 1.3; font-weight: 700; } .clan-rayos small { color: var(--text-dim); }
+.clan-sin-mision { display: flex; align-items: center; gap: .9rem; } .clan-sin-mision p { display: grid; font-weight: 700; } .clan-sin-mision b { font: 600 var(--fs-xl)/1.2 var(--font-display); }
+.clan-abajo { display: grid; gap: var(--sp-3); }
+
+/* ---------- misiones ---------- */
+.clan-mision { display: grid; align-content: space-between; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .85rem .95rem; border-radius: var(--r-xl); background: linear-gradient(160deg, #5a4be0, #3a2aa8); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 5px 0 rgba(3, 5, 25, .35), var(--sh-1); }
+.clan-mision.es-short { background: linear-gradient(160deg, #1c8fc4, #17509c); }
+.clan-mision h3 { font: 600 var(--fs-xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); } .clan-mision header p { margin-top: .15rem; font-weight: 700; line-height: 1.3; } .clan-mision header p:empty { display: none; }
+.clan-partes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .4rem; }
+.clan-parte { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .25rem .6rem; border-radius: .9rem; background: rgba(8, 10, 45, .35); color: inherit; text-decoration: none; } .clan-parte > svg { flex: none; } .clan-parte > span { flex: 1; min-width: 0; display: grid; gap: .2rem; } .clan-parte small { font-weight: 800; line-height: 1.1; }
+a.clan-parte:hover { background: rgba(8, 10, 45, .55); }
+.clan-partes.son-muchas { display: flex; justify-content: space-between; padding: .35rem .5rem; border-radius: .9rem; background: rgba(8, 10, 45, .35); } .son-muchas .clan-parte { min-height: 0; padding: 0; background: none; } .son-muchas .clan-parte:not(.es-hecha) { opacity: .55; }
+.clan-mision__van { display: flex; align-items: center; gap: .7rem; } .clan-mision__van .clan-barra { flex: 1; } .clan-mision__van b { font-size: var(--fs-sm); }
+.clan-mision header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .6rem; } .clan-mision header p { flex: 1 0 100%; }
+.clan-mision footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.clan-premio { flex: none; display: inline-flex; align-items: center; gap: .4rem; padding: .1rem .8rem .1rem .4rem; border-radius: 99px; background: rgba(255, 255, 255, .95); color: var(--ink); } .clan-premio > span { display: flex; align-items: baseline; gap: .35rem; } .clan-premio b { font: 700 var(--fs-lg)/1 var(--font-display); } .clan-premio small { color: var(--ink-dim); font-weight: 800; }
+.clan-misiones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--sp-4); }
+.clan-hechas ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .5rem; margin-top: .6rem; } .clan-hechas li { display: flex; align-items: center; gap: .7rem; padding: .5rem .8rem; border-radius: 1rem; background: var(--surface-sunk); } .clan-hechas li > span { flex: 1; display: grid; line-height: 1.25; } .clan-hechas small { color: var(--text-dim); font-weight: 700; }
+
+/* ---------- la gente ---------- */
+.clan-gente ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .6rem .4rem; margin-top: .7rem; }
+.clan-gente li { display: grid; justify-items: center; align-content: start; gap: .25rem; padding: .5rem .2rem; border-radius: 1.1rem; text-align: center; line-height: 1.15; } .clan-gente li b { max-width: 100%; overflow-wrap: anywhere; font-size: var(--fs-sm); } .clan-gente .clan-cara { width: 4.2rem; height: 4.2rem; }
+.clan-gente .es-tu { background: rgba(255, 209, 102, .16); } .clan-gente small { color: var(--accent); font-weight: 800; }
+
+/* ---------- votar ---------- */
+.clan-votar { width: 100%; max-width: 70rem; margin-inline: auto; }
+.clan-votar__cuerpo { display: flex; flex-direction: column; gap: .8rem; min-height: 0; }
+.clan-pasos { display: flex; justify-content: center; gap: .4rem; } .clan-pasos li { display: flex; align-items: center; gap: .4rem; padding: .25rem .8rem .25rem .3rem; border-radius: 99px; background: var(--surface-sunk); color: var(--text-dim); font: 600 var(--fs-sm)/1.2 var(--font-display); }
+.clan-pasos i { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(255, 255, 255, .14); font-style: normal; } .clan-pasos .es-ahora { background: var(--brand); color: #fff; } .clan-pasos .es-ahora i { background: var(--accent); color: var(--accent-ink); }
+.clan-votar__lado { display: flex; align-items: center; gap: .9rem; } .clan-votar h2 { font: 600 var(--fs-xl)/1.15 var(--font-display); outline: none; } .clan-votar__lado p { color: var(--text-dim); font-weight: 700; line-height: 1.3; }
+.clan-votar__cuenta { flex: none; display: grid; justify-items: center; align-content: center; width: 3.7rem; height: 3.6rem; border-radius: 1.1rem; color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 4px 0 var(--accent-lo); } .clan-votar__cuenta b { font: 700 1.7rem/1 var(--font-display); } .clan .clan-votar__cuenta small { font-size: .78rem; font-weight: 800; line-height: 1; }
+.clan-lote { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; } .clan-nombres { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+.clan :is(.clan-lote, .clan-nombres) button { position: relative; width: 100%; height: 100%; border: 0; border-radius: 1.1rem; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: inherit; cursor: pointer; transition: transform var(--t-fast); }
+.clan :is(.clan-lote, .clan-nombres) button:hover { background: var(--surface-2); transform: translateY(-2px); }
+.clan :is(.clan-lote, .clan-nombres) .es-este { background: var(--surface-2); box-shadow: inset 0 0 0 4px var(--accent), 0 0 18px var(--accent-glow); }
+.clan-lote button { padding: .5rem; } .clan-lote .clan-escudo { height: clamp(4.5rem, 19vw, 6rem); }
+.clan-nombres button { min-height: 3.2rem; padding: .3rem 2.2rem .3rem .9rem; text-align: left; font: 600 var(--fs-lg)/1.1 var(--font-display); }
+.clan-marca { position: absolute; top: .35rem; right: .35rem; display: grid; } .clan-marca[hidden] { display: none; } .clan-nombres .clan-marca { top: 50%; right: .7rem; transform: translateY(-50%); }
+.clan-votar__pie { position: sticky; z-index: 2; bottom: 0; display: flex; justify-content: center; gap: .8rem; padding: .6rem 0 .8rem; background: linear-gradient(180deg, transparent, var(--bg-deep) 45%); }
+.clan-votar__fin { display: grid; justify-items: center; gap: .8rem; max-width: 34rem; margin: 1rem auto; text-align: center; outline: none; } .clan-votar__fin h2 { font-size: var(--fs-2xl); } .clan-votar__fin p { font-weight: 700; line-height: 1.4; } .clan-votar__fin > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+
+/* ---------- ha subido de nivel ---------- */
+.clan-subida__escudo { display: block; width: 8.5rem; height: 9.5rem; filter: drop-shadow(0 8px 12px rgba(3, 5, 25, .6)) drop-shadow(0 0 26px rgba(255, 224, 138, .55)); }
+.modal--clan { text-align: center; } .modal--clan .clan-subida__nivel { font: 600 var(--fs-xl)/1.2 var(--font-display); } .modal--clan .clan-subida__nivel b { color: var(--accent); font-size: 1.5em; }
+
+/* ---------- móvil ---------- */
+@media (max-width: 63.99rem) {
+  .clan--votar, .clan--voto { padding-bottom: 0; }
+  .clan-falta { grid-template-columns: minmax(0, 1fr); gap: .4rem; align-content: start; } .clan-falta__lumi { grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; } .clan-falta__lumi > svg { order: -1; } .clan-falta__lumi .bubble { margin: 0; } .clan-falta__lumi .bubble::after { display: none; }
+  .clan-falta__papel { padding-inline: 1rem; }
+}
+@media (max-width: 40rem) { .clan-mision footer .btn { flex: 1; } .clan-votar__pie .btn { flex: 1; --btn-px: .8rem; --btn-fs: var(--fs-lg); } .clan-partes:not(.son-muchas) { grid-template-columns: 1fr; } .clan-sede__cielo { height: 21rem; } }
+
+/* ---------- ordenador: todo a la vista, sin bajar ---------- */
+@media (min-width: 64rem) {
+  .clan--portada { height: calc(100dvh - var(--topbar-h)); min-height: 30rem; padding-bottom: var(--sp-3); }
+  .clan-ancho { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(27rem, 38%); gap: var(--sp-4); }
+  .clan--portada > .clan-izq { flex: 1; width: 100%; max-width: 66rem; margin-inline: auto; }
+  .clan--portada .clan-sede { flex: 1; } .clan--portada .clan-sede__cielo { flex: 1; height: auto; }
+  .clan-sede__gente { max-width: 100%; padding: .3rem .7rem; } .clan-sede__gente.son-muchas { flex-wrap: nowrap; gap: 0; } .clan-sede__gente.son-muchas .clan-cara { flex: 0 1 2.3rem; width: 2.3rem; height: 2.3rem; margin-inline: -.1rem; }
+  .clan-abajo { flex: none; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .clan-abajo .clan-mision { padding: .6rem .8rem .7rem; gap: .45rem; } .clan-abajo .clan-mision h3 { font-size: var(--fs-lg); }
+  .clan-abajo .clan-mision header { flex-wrap: nowrap; } .clan-abajo .clan-mision header p { display: none; }
+  .clan-abajo .clan-partes:not(.son-muchas) { display: flex; } .clan-abajo .clan-parte { flex: 1 1 auto; gap: .3rem; padding: .25rem .4rem; } .clan-abajo .clan-parte > svg { width: 1.3rem; height: 1.3rem; } .clan-abajo .clan-parte small { font-size: .8rem; white-space: nowrap; }
+  .clan-abajo .clan-rayos { flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: .35rem; padding: .5rem .7rem .7rem; text-align: center; } .clan-abajo .clan-rayos p { flex: none; } .clan-abajo .clan-rayos i { width: 1.45rem; height: 1.45rem; }
+  .clan-lote { grid-template-columns: repeat(8, 1fr); } .clan-lote .clan-escudo { height: clamp(4.1rem, 13.5vh, 7.5rem); } .clan-nombres { grid-template-columns: repeat(4, 1fr); } .clan-nombres button { min-height: clamp(3rem, 8.5vh, 4.2rem); }
+  .clan--voto { padding-bottom: 0; } .clan-votar__pie { background: none; }
+}
+/* portátil de poca altura con la tira de votar o de recoger: las caras ceden su sitio al escudo (están en «La gente del clan») */
+@media (min-width: 64rem) and (max-height: 38rem) { .clan-tira ~ .clan-sede .clan-sede__gente { display: none; } }
+@media (min-width: 64rem) and (max-height: 42rem) {
+  .clan-tira { padding-block: .25rem; }
+  .clan--portada, .clan--voto { padding-top: .5rem; } .clan--portada .clan-izq { gap: .6rem; }
+  .clan-sede__cielo { padding: .5rem; gap: .5rem; } .clan-sede__pie { padding: .4rem .8rem .55rem; } .clan-abajo .clan-rayos small { display: none; }
+  .clan--voto .clan-cabecera { min-height: 2.9rem; } .clan--voto .clan-cabecera__escudo { width: 2.5rem; height: 2.8rem; } .clan-votar__cuerpo { gap: .5rem; } .clan-votar__pie { padding: .3rem 0 .6rem; } .clan--voto .clan-hoja { gap: .3rem; }
+  .clan--voto .clan-pasos { position: absolute; top: 1rem; right: var(--gutter); } .clan--voto .clan-votar { position: relative; }
+  .clan-falta__papel { margin-top: 2.4rem; padding-top: 3.1rem; gap: .5rem; } .clan-falta li { padding-block: .35rem; }
+}
+/* en una tableta tumbada no caben el dibujo y el nombre de los tres juegos */
+@media (min-width: 64rem) and (max-width: 76rem) { .clan-abajo .clan-parte > svg:first-child { display: none; } }
+.high-contrast .clan :is(.clan-mision, .clan-sede__cielo, .clan-sede__pie, .clan-falta__papel) { background: #000; box-shadow: inset 0 0 0 3px #fff; } .high-contrast .clan-sede :is(.clan-sede__rayos, .clan-sede__estrellas) { display: none; }
+@media (prefers-reduced-motion: reduce) { .clan-sede__rayos, .clan-sede__escudo { animation: none; } }
+.reduced-motion :is(.clan-sede__rayos, .clan-sede__escudo) { animation: none; }

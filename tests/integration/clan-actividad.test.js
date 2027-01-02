@@ -14,9 +14,9 @@ const listen = (srv, type) => { const heard = []; srv.services.events.on(type, (
 test('gameOf: cada juego de hoy, y lo que no cuenta', () => {
   const yes = [['game_end', { total: 5 }, 'trivial'], ['crossword_done', { first: true, own: 0, rows: 8 }, 'crosswords'], ['crossword_done', { first: false, own: 4, rows: 8 }, 'crosswords'], ['crossword_task', { first: true, own: 1, rows: 8 }, 'crosswords'],
     ['crossword_online', {}, 'crosswords'], ['classic_end', { game: 'cartas' }, 'classics'], ['classic_end', { game: 'dibuja' }, 'classics'], ['chess_learn', { kind: 'lesson', n: 1 }, 'classics'], ['chess_learn', { kind: 'mate', n: 5 }, 'classics'],
-    ['birds_run', { acabada: true }, 'birds'], ['royale_end', { rendida: false, gana: false }, 'royale']];
+    ['birds_run', { acabada: true, gana: true, bien: 1, mal: 0 }, 'birds'], ['birds_run', { acabada: true, gana: false, bien: 1, mal: 2 }, 'birds'], ['royale_end', { rendida: false, gana: false }, 'royale']];
   for (const [type, data, game] of yes) { assert.equal(gameOf(type, data), game, type); assert.ok(GAME_ENDS.includes(type)); }
-  const no = [['game_end', { total: 4 }], ['game_end', { total: 9, expired: true }], ['crossword_done', { first: false, own: 3, rows: 8 }], ['chess_learn', { kind: 'mate', n: 4 }], ['birds_run', { acabada: false }], ['royale_end', { rendida: true }], ['answer', {}], ['calc_answer', {}]];
+  const no = [['game_end', { total: 4 }], ['game_end', { total: 9, expired: true }], ['crossword_done', { first: false, own: 3, rows: 8 }], ['chess_learn', { kind: 'mate', n: 4 }], ['birds_run', { acabada: false, gana: false, bien: 5, mal: 0 }], ['birds_run', { acabada: true, gana: false, bien: 0, mal: 0 }], ['birds_run', { acabada: true, gana: false, bien: 2, mal: 0 }], ['birds_run', { acabada: true, gana: true, bien: 0, mal: 0 }], ['royale_end', { rendida: true }], ['answer', {}], ['calc_answer', {}]];
   for (const [type, data] of no) assert.equal(gameOf(type, data), null, `${type} ${JSON.stringify(data)}`);
   assert.deepEqual(GAME_ENDS.filter((type) => !GAME_EVENTS.includes(type)), []);
 });

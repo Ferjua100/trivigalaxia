@@ -20,6 +20,7 @@ import { advice, describe, levelsFor, rulesOf } from '/shared/clasicos/opciones.
 import { Back, avatarOf, emoteBar, enterError, openInvite, saveConfig, seeTutorial, tutorialFor } from '../clasicos/comun.js';
 import { Options } from '../clasicos/opciones.js';
 import { tocaInvitar } from '../clasicos/volver.js';
+import { avisarAMiClan } from '/js/online/clan-global.js';
 
 const LINE_ICON = { calc: 'cerebro', kinds: 'editar', tables: 'editar', match: 'reloj', hand: 'mochila', pace: 'cronometro', house: 'check', watch: 'ojo-off' };
 const FANS = { normal: [{ color: 'red', sign: '7' }, { color: 'green', sign: '8' }], calc: [{ color: 'red', sign: '7', op: { text: '7 × 8', mark: 0 } }, { color: 'green', sign: '8', op: { text: '16 − 8', mark: 5 } }] };
@@ -36,7 +37,7 @@ export function LobbyScreen(env) {
   const copied = (ok, text) => toast(ok ? text : `No se ha podido copiar. El código es ${code}.`, { type: ok ? 'success' : 'info', id: 'sala-copia', icon: ok ? 'copiar' : undefined });
   const codeBox = h('section.cla-panel.cla-codigo', invite, h('h2', 'Código de la sala'), h('div.cla-letras', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c) => h('span', c))),
     h('div.cla-codigo__b', CopyButton({ label: 'Copiar código', text: code, variant: 'info', size: 'sm', dataset: { act: 'copiar' }, onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a tus amigos.') }),
-      CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', size: 'sm', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })),
+      CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', size: 'sm', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') }), avisarAMiClan({ ctx, code })),
     h('p.cla-fino', 'En otro aparato: «Tengo un código» y estas letras.'));
 
   /* ---------- quién juega ---------- */

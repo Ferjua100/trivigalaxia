@@ -6034,6 +6034,6 @@ Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagad
 
 ## 34. El clan de la clase (`/api/clan`, `/api/groups/:id/clan` y WebSocket)
 
-Rutas, mensajes y errores, en `docs/CLAN.md` §16; los permisos, en §3. Nada que ver con `/api/royale/clanes`. A quien no es de la clase, o con el clan apagado, 404 `clan_off`. Las que aún no están hechas, 501 `not_ready` después de mirar los permisos.
+Rutas, mensajes y errores, en `docs/CLAN.md` §16; los permisos, en §3. Nada que ver con `/api/royale/clanes`. A quien no es de la clase, o con el clan apagado, 404 `clan_off`.
 
 `GET /api/me` → `notices.clans: [{ groupId, name, className, shield, border, level, dot }]`, vacía sin clan y en las cuentas de profe. Las clases de `GET /api/groups…` llevan `clan: true` solo si tienen el clan encendido. `class_approved` lleva entonces `clan: true`, y `messages: false` si los mensajes escritos están apagados.

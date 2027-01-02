@@ -9,17 +9,19 @@ export const CLAN_GATES = Object.freeze(['off', 'member', 'waiting', 'welcome', 
 export const CLAN = Object.freeze({
   /** §5. `perStep[paso]` × personas activas, es lo que cuesta cada paso; acabada la lista, `after`. Son los números que usará el planeta cuando llegue. */
   energy: Object.freeze({
-    minAnswers: 5, lessonsOfOne: 5, perWeek: Object.freeze([5, 4, 3, 2, 1]), activeDays: 35, minPeople: 4, maxShare: 0.5, nudgeDays: 14, keepDays: 35, showEvery: 5, after: 14,
+    minAnswers: 5, minBirds: 3, lessonsOfOne: 5, perWeek: Object.freeze([5, 4, 3, 2, 1]), activeDays: 35, minPeople: 4, maxShare: 0.5, nudgeDays: 14, keepDays: 35, showEvery: 5, after: 14,
     perStep: Object.freeze([1.5, 3, 4, 4.5, 5, 5, 5.5, 6, 6, 6.5, 7, 7, 7.5, 7.5, 8, 8, 8.5, 8.5, 9, 9, 9, 9.5, 9.5, 10, 10, 10, 10, 10.5, 10.5, 10.5, 11, 11, 11, 11, 11.5, 11.5, 11.5, 11.5, 12, 12, 12, 12, 12, 12.5, 12.5, 12.5, 12.5, 13, 13, 13, 13, 13]),
   }),
   /** El borde del escudo, por el nivel del clan (§4). Son los niveles en los que el planeta tendrá 5 y 15 tierras. */
   shieldAt: Object.freeze({ gold: 7, crystal: 36 }),
-  missions: Object.freeze({ coins: 40, paidPerWeek: 2, shareTimes: 3, easeAfterDays: 14, ease: 0.25, easeHalfAfterDays: 35 }),
+  /** §6. Las cuatro misiones, en server/data/clanMissions.js. */
+  missions: Object.freeze({ coins: 40, paidPerWeek: 2, shareTimes: 3, easeAfterDays: 14, ease: 0.25, easeHalfAfterDays: 35, easeHalf: 0.5 }),
+  /** §4. `minVotes`: con menos papeletas no se enseña el recuento, y elige el profe. `offer`: entre cuántos de los más votados se le propone elegir. */
   vote: Object.freeze({ picks: 3, minVotes: 3, offer: 3 }),
   chat: Object.freeze({
-    ownReady: false,      // §9.1: true solo cuando el filtro pase ENTERO el anexo B. Mientras, «También su texto» ni sale ni se puede encender
+    ownReady: true,       // §9.1: el filtro pasa ENTERO el anexo B (tests/unit/clan-filtro-casos.test.js). En false, «También su texto» ni sale ni se puede encender
     chars: 100, page: 50, seeDays: 7, keepDays: 30, keepMarkedDays: 60, keepOpenDays: 180, maxPerClass: 5000, perDay: 40,
-    burst: Object.freeze({ n: 6, ms: 30_000 }), gap: Object.freeze({ min: 3_000, max: 60_000, perWriter: 3_000, windowMs: 120_000 }), sameMs: 60_000,
+    burst: Object.freeze({ n: 6, ms: 30_000 }), gap: Object.freeze({ min: 3_000, max: 20_000, perWriter: 3_000, windowMs: 120_000 }), sameMs: 60_000,
     emotes: Object.freeze({ n: 4, ms: 20_000 }), greetingMs: 600_000, mergeMs: 60_000, card: Object.freeze({ open: 1, n: 3, ms: 600_000, aloneMs: 180_000 }),
     hideAt: 2, hidesPerDay: 3, quits: 3, unseenDays: 7, unseenInHolidays: false, remindDays: 5, tickMs: 15_000, dotMs: 10_000, readMs: 5_000,
     hours: Object.freeze({ kind: 'slots', holidays: false, slots: Object.freeze([Object.freeze({ days: Object.freeze([1, 2, 3, 4, 5]), from: '17:00', to: '20:00' })]) }), maxSlots: 6, minuteStep: 15,
@@ -73,7 +75,8 @@ export function gameOf(type, d) {
     case 'crossword_online': return 'crosswords';
     case 'classic_end': return 'classics';      // cartas, ajedrez, dibuja y el torneo de ajedrez: solo se emite en partidas de verdad
     case 'chess_learn': return d.kind === 'lesson' || d.n % CLAN.energy.lessonsOfOne === 0 ? 'classics' : null;      // los retos de una jugada, de cinco en cinco
-    case 'birds_run': return d.acabada ? 'birds' : null;
+    // ganada contestando, o con tantas respuestas como pájaros tiene el nivel más corto: dejarse perder sin contestar no es jugar
+    case 'birds_run': return d.acabada && d.bien + d.mal >= (d.gana ? 1 : CLAN.energy.minBirds) ? 'birds' : null;
     case 'royale_end': return d.rendida ? null : 'royale';
     default: return null;
   }

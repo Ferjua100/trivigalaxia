@@ -116,7 +116,7 @@ export function JuegoOnline(ctx, z) {
 
     const safety = Panel({ pad: 'md', title: 'Así es el juego online', icon: 'escudo', class: 'adultos-safety' },
       Facts([
-        { icon: 'cruz', title: 'Sin chat libre', text: 'En las partidas nadie puede escribir. Solo se pueden enviar estos dibujos («emotes») y estas frases, ya preparados. El profe puede apagarlos y, en Ajustes, se pueden dejar de ver:',
+        { icon: 'cruz', title: 'Chat solo con su clase', text: 'En el clan de la clase se puede chatear si el profe lo enciende: con frases, o con sus palabras si también lo permite. El profe lo lee todo. En las partidas nadie puede escribir: solo se pueden enviar estos dibujos («emotes») y estas frases, ya preparados. El profe puede apagarlos y, en Ajustes, se pueden dejar de ver:',
           extra: h('div.adultos-chips',
             h('span.adultos-emotes', { aria: { label: 'Emotes' } }, DRAWN_EMOTES.map(({ id, name }) => h('span.adultos-emote', emoteQuieto(id, { size: 40, title: name })))),
             QUICK_PHRASES.map((p) => h('span.adultos-phrase', p))) },

@@ -11,6 +11,7 @@ import { GuideBeside } from '/js/ui/guides.js';
 import { CopyButton, roomTray } from '/js/views/sala/comun.js';
 import { CROSSWORD_ONLINE } from '/shared/crosswords.js';
 import { MODE, colorOf, face, openInvite } from './comun.js';
+import { avisarAMiClan } from '/js/online/clan-global.js';
 
 const list = new Intl.ListFormat('es', { type: 'conjunction' });
 
@@ -112,7 +113,7 @@ export function LobbyScreen({ ctx, code, exit }) {
   const el = h('div.cruc.cruc-sala-espera',
     h('header.cruc-sala-espera__arriba', h('button.cru-mes__flecha.cruc-cab__volver', { type: 'button', aria: { label: 'Salir de la sala' }, dataset: { act: 'salir' }, 'on:click': () => { ctx.sfx.play('back'); exit(); } }, icon('atras', { size: null })), h('h1', 'Sala de crucigramas')),
     h('div.cruc-sala-espera__rejilla', codeBox,
-      h('section.cruc-gente', h('div.cruc-gente__titulo', h('h2', 'Jugadores'), count, inviteBtn), seatList),
+      h('section.cruc-gente', h('div.cruc-gente__titulo', h('h2', 'Jugadores'), count, avisarAMiClan({ ctx, code }), inviteBtn), seatList),
       h('section.cruc-ajustes', h('h2', 'La partida'), config)),
     h('footer.cruc-pie', tray, hint, action));
 

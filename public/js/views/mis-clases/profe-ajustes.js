@@ -37,10 +37,10 @@ export function SettingsTab({ ctx, id, S, patchGroup, groupChanged, homeworkChan
 
   async function remove() {
     const lost = [S.members.length ? plural(S.members.length, 'alumno', 'alumnos') : null, S.homework.length ? `${S.homework.length} deberes con sus resultados` : null].filter(Boolean).join(' y ');
-    const avisos = porRevisar({ ...S.alerts, waiting: 0 });
+    const avisos = porRevisar({ ...S.alerts, waiting: 0, clan: S.clanNotes ?? 0 });
     const ok = await confirmDialog({
       title: `¿Borrar «${S.group.name}»?`, danger: true, confirmLabel: 'Borrar la clase', cancelLabel: 'Cancelar',
-      message: `${avisos ? `${avisos}. Míralo antes en «Mensajes»: si borras la clase, ya no podrás verlo. ` : ''}${lost ? `Tiene ${lost}. ` : ''}Se borrará para siempre. Las cuentas de los alumnos y lo que han ganado no cambian. Si quieres guardar los datos, descarga antes los CSV.`,
+      message: `${avisos ? `${avisos}. Míralo antes: si borras la clase, ya no podrás verlo. ` : ''}${lost ? `Tiene ${lost}. ` : ''}Se borrará para siempre. ${S.group.clan ? 'También se borran su clan y su chat. ' : ''}Las cuentas de los alumnos y lo que han ganado no cambian. Si quieres guardar los datos, descarga antes los CSV.`,
     });
     if (!ok) return;
     try {
@@ -63,10 +63,10 @@ export function SettingsTab({ ctx, id, S, patchGroup, groupChanged, homeworkChan
       Panel({ pad: 'sm', title: 'Qué ve cada uno', icon: 'escudo', class: 'mcp-panel' },
         h('ul.mcp-privacy',
           h('li', icon('ojo', { size: 22 }), h('span', h('b', 'Tú: '), 'su apodo, cuándo juega, sus aciertos por tema y sus deberes, desde que entra en la clase.')),
-          h('li', icon('ojo-off', { size: 22 }), h('span', h('b', 'Los alumnos: '), 'solo lo suyo. No ven a sus compañeros ni el «nombre en clase».')))),
+          h('li', icon('ojo-off', { size: 22 }), h('span', h('b', 'Los alumnos: '), 'solo lo suyo. En el clan ven el apodo y el avatar de sus compañeros. Nunca sus resultados ni el «nombre en clase».')))),
       homework.nodes,
       Panel({ pad: 'sm', title: 'Borrar la clase', icon: 'borrar', class: 'mcp-panel' },
-        h('p.mcp-settings__text', 'Se borran la clase, sus deberes y sus resultados.'),
+        h('p.mcp-settings__text', 'Se borran la clase, sus deberes, sus resultados, su clan y su chat.'),
         h('div.mcp-settings__row', Button({ label: 'Borrar la clase', icon: 'borrar', variant: 'danger', size: 'sm', dataset: { act: 'borrar' }, onClick: remove })))));
 
   /** Pone los datos de la clase (si hay cambios sin guardar, el formulario no se toca). */

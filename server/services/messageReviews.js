@@ -157,15 +157,25 @@ export default function createMessageReviewsService(ctx) {
   const waitingByGroup = (teacherId) => sql.waiting.all(teacherId).filter(({ id }) => ctx.services.control.isMessagesOn() || ctx.services.clanAccess?.isOn(id));
   /**
    * Avisos de cada clase del profe: { [groupId]: { n, help, waiting } }, solo las que tienen alguno. `n`: mensajes sin ver; `help`, cuántos son
-   * peticiones de ayuda; `waiting`, alumnos que esperan su visto bueno.
+   * peticiones de ayuda; `waiting`, alumnos que esperan su visto bueno; `clan`, solo si hay algo: lo que espera en el chat del clan.
    */
   function alertsByGroup(teacherId) {
     const out = Object.fromEntries(sql.alertsByGroup.all(teacherId).map(({ id, n, help }) => [id, { n, help, waiting: 0 }]));
     for (const { id, n } of waitingByGroup(teacherId)) out[id] = { n: 0, help: 0, ...out[id], waiting: n };
+    for (const { groupId, n } of clanAlerts(teacherId)) out[groupId] = { n: 0, help: 0, waiting: 0, ...out[groupId], clan: n };
     return out;
   }
 
-  ctx.registry.addMeNotice('messageAlerts', (user) => (user.isTeacher ? { ...sql.alertsOf.get(user.id), waiting: waitingByGroup(user.id).reduce((sum, { n }) => sum + n, 0) } : { n: 0, help: 0, waiting: 0 }));
+  const clanAlerts = (teacherId) => ctx.services.clanChat?.alertsFor(teacherId) ?? [];
+  /** En Inicio, todo junto: `n` suma lo del chat del clan (docs/CLAN.md §14). `unseen`, solo si hay: clases cuyo chat lleva días sin mirar. */
+  function notice(user) {
+    if (!user.isTeacher) return { n: 0, help: 0, waiting: 0 };
+    const own = sql.alertsOf.get(user.id), unseen = ctx.services.clanChat?.unseenFor(user.id) ?? [];
+    return {
+      ...own, n: own.n + clanAlerts(user.id).reduce((sum, { n }) => sum + n, 0), waiting: waitingByGroup(user.id).reduce((sum, { n }) => sum + n, 0), ...(unseen.length && { unseen }),
+    };
+  }
+  ctx.registry.addMeNotice('messageAlerts', notice);
 
   return { overview, conversation, review, remove, setStopped, alertsByGroup };
 }

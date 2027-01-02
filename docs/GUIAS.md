@@ -66,6 +66,7 @@ En Planeta Brújula, a 360×640, 390×844, 844×390 y 820×1180, no pisa el mapa
 |---|---|
 | `views/portada.js`, `views/registro/escena.js` (entrar, registrarse, recuperar, unirse con código), logotipo e iconos de la app | aún no se sabe quién juega; es la cara del juego |
 | `views/tutorial.js`, `views/cruci-partida/tutorial.js` | enseñan; sus textos y su gracia son de Lumi |
+| `views/clan/comun.js` (la bienvenida al clan de la clase) | enseña qué es y quién lo lee |
 | `views/ayuda.js`, `online/cruci-message.js` (mensaje de calma), avisos de quejas y bloqueos, permisos, privacidad, borrar la cuenta | ayuda de verdad: ni bromas ni «bips» |
 | `core/fallback.js`, `EmptyState` de error, sin conexión, versión nueva, cuenta cerrada | errores serios; además es lo único que está cargado seguro |
 | Avisos a pantalla completa de las salas (`views/sala.js`, `views/cruci-sala.js`, `views/viaje-sala.js`): cerrada, llena, te han sacado, sin conexión | algo ha ido mal y hay que saber qué hacer |

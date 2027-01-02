@@ -12,6 +12,7 @@ import { DIFFICULTIES } from '/shared/constants.js';
 import { BOARD_MODE } from '/shared/tablero/online.js';
 import { EmoteBar, enterError, faceOf, openInvite, styled } from './comun.js';
 import { Settings, Summary } from './ajustes.js';
+import { avisarAMiClan } from '/js/online/clan-global.js';
 
 const levelName = (id) => DIFFICULTIES[id]?.name ?? String(id);
 
@@ -106,7 +107,7 @@ export function LobbyScreen(env) {
   const el = h('div.via-espera',
     h('header.via-cab', h('button.via-volver', { type: 'button', aria: { label: 'Salir de la sala' }, dataset: { act: 'salir' }, 'on:click': () => { ctx.sfx.play('back'); exit(); } }, icon('atras', { size: 26 })), h('h1', BOARD_MODE.name)),
     h('div.via-espera__rejilla', codeBox,
-      h('section.via-panel.via-gente', h('div.via-ajuste__cabeza', h('h2', 'Quién juega'), count, inviteBtn), list),
+      h('section.via-panel.via-gente', h('div.via-ajuste__cabeza', h('h2', 'Quién juega'), count, avisarAMiClan({ ctx, code }), inviteBtn), list),
       h('section.via-panel.via-partida', h('div.via-ajuste__cabeza', h('h2', 'La partida'), edit), summary.el), levelBox),
     h('footer.via-pie', emotes.el, hint, action));
 

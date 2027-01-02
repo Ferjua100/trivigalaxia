@@ -27,8 +27,8 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
    transiciones, partículas, mascota expresiva. Nada debe parecer un formulario web.
 2. **Para niños**: textos cortos, botones grandes, mucho refuerzo positivo, nunca humillar por fallar
    (un fallo enseña: siempre se muestra la explicación). Español de España. Tuteo.
-3. **Seguro para menores**: sin email, sin datos personales, sin chat libre (solo emotes nuestros y frases
-   predefinidas; los mensajes secretos de los crucigramas, con sus límites, en docs/CRUCIGRAMAS.md §12), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
+3. **Seguro para menores**: sin email, sin datos personales, sin chat con desconocidos (en las partidas, solo emotes nuestros y frases
+   predefinidas; el clan de la clase, docs/CLAN.md; los mensajes secretos de los crucigramas, con sus límites, en docs/CRUCIGRAMAS.md §12), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
 4. **El servidor manda**: el cliente nunca recibe la respuesta correcta antes de contestar; puntos,
    monedas y tiempo se calculan en el servidor.
 5. **Accesible**: lectura en voz alta (SpeechSynthesis), teclado (1-4, Enter), colores + formas en las
@@ -371,7 +371,7 @@ limitaciones de formato que los oficiales, filtro de palabras). Editor en el cli
 
 Contrato completo en `docs/CLASES.md`; API en `docs/API.md` §21. Es distinto del «modo clase» (la partida en directo de §5).
 - Una **cuenta de profe** crea clases permanentes (hasta 12, de 60 alumnos) con un **código de 6 caracteres**. El alumno entra con el
-  código, viendo antes qué clase es y qué verá el profe, y se puede salir cuando quiera. No ve a sus compañeros ni sus resultados.
+  código, viendo antes qué clase es y qué verá el profe, y se puede salir cuando quiera. No ve los resultados de sus compañeros; en el clan (CLAN.md), su apodo y su avatar.
 - **Deberes**: preguntas fijadas al mandarlos (las mismas para todos, en distinto orden), de cualquiera de los planetas o de los
   paquetes de profe, con fecha de entrega. Se hacen sin tiempo, se pueden dejar a medias sin perder nada y, si el profe lo permite,
   repetir: cuenta la mejor nota. Premio normal por acierto y un extra al terminar, solo en el primer intento y dentro del tope diario.

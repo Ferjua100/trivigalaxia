@@ -150,7 +150,7 @@ export function crearPartidas(ctx, cuenta) {
     let racha = 0, seguidas = 0; const tablas = {}, propias = lista.filter((x) => !x.candado);
     for (const x of propias) { seguidas = x.ok ? seguidas + 1 : 0; racha = Math.max(racha, seguidas); if (x.ok) for (const t of new Set([x.a, x.b])) tablas[t] = (tablas[t] ?? 0) + 1; }
     const delJuego = mergeRewards(
-      events.emit('birds_run', userId, { tipo, id, mundo: f.nivel?.mundo ?? null, gana, estrellas, nuevo: p.nuevo, algoNuevo: p.algoNuevo, perfecto, bien, mal, racha, tablas, jefe: gana ? f.nivel?.jefe ?? (f.guarida ? id : null) : null, enemigos: r.enemigos, pajaros: r.pajaros, objetos: r.objetos }),
+      events.emit('birds_run', userId, { tipo, id, mundo: f.nivel?.mundo ?? null, gana, estrellas, nuevo: p.nuevo, algoNuevo: p.algoNuevo, perfecto, bien, mal, racha, tablas, jefe: gana ? f.nivel?.jefe ?? (f.guarida ? id : null) : null, enemigos: r.enemigos, pajaros: r.pajaros, objetos: r.objetos, acabada: r.fin !== 'sale' }),
       gana || adornos.length ? events.emit('birds_progress', userId, { adornos }) : null,
     );
     return {

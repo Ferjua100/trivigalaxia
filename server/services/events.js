@@ -23,20 +23,25 @@
 //   'crossword_done'  { kind: 'map'|'daily'|'sent'|'giant'|'expert', map, zone, n, stars, newStars, helps, told, guessed, rows, own, first, onTime, streak, zoneDone, mapDone }
 //   'crossword_online' { mode: 'race'|'duo', quick, won, place, players, rows, own }
 //   'crossword_sent'  { to }
+//   'crossword_task'  { rows, own, first }      el de unos deberes (docs/DEBERES.md §7): no cuenta para la barra, las misiones ni los logros de los demás; sí para el clan
 // De los clásicos (docs/CLASICOS.md §9): tampoco emiten 'answer' ni 'game_end'.
 //   'classic_end'     { game, variant, won, players, reason }      solo partidas de verdad (PRIZES.real) · `won`: con alguien más que haya jugado
 //   'calc_answer'     { ok, skill, level } | { ok: true, side: true }      una operación contestada, o un «¿Y tú?» bien
+//   'chess_learn'     { kind: 'lesson'|'mate'|'cometela', item, n }      la primera vez que hace una lección o un reto de ajedrez; `n`, cuántos de esos lleva con este
 // De Multiplica Birds (docs/BIRDS.md §6): tampoco emite 'answer' ni 'game_end'; sus cuentas salen en 'calc_answer'.
-//   'birds_run'       { tipo, id, mundo, gana, estrellas, nuevo, algoNuevo, perfecto, bien, mal, racha, tablas: { [tabla]: bien }, jefe, enemigos, pajaros: [id], objetos }   una partida que vale
+//   'birds_run'       { tipo, id, mundo, gana, estrellas, nuevo, algoNuevo, perfecto, bien, mal, racha, tablas: { [tabla]: bien }, jefe, enemigos, pajaros: [id], objetos, acabada }   una partida que vale · `acabada`: no se ha salido a la mitad
 //   'birds_progress'  { adornos: [id] }      tiene algo más: niveles, adornos o lo encontrado. Los números, en services.birds.hechos(userId)
+// De Operation Royale (docs/ROYALE.md §6): tampoco emite 'answer' ni 'game_end'; sus cuentas salen en 'calc_answer'.
+//   'royale_end'      { tipo: 'batalla'|'touchdown'|'entreno'|'reto'|'diario'|'practica', linea, gana, rendida }   ha terminado algo, solo (al guardarse la partida) o en línea (al acabar)
+// Qué cuenta como haber terminado una partida para el clan de la clase lo dice UNA función: gameOf() de shared/clan.js (docs/CLAN.md §5.1).
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const GAME_EVENTS = Object.freeze([
   'answer', 'game_end', 'adventure_level', 'daily_done', 'survival_end', 'timeattack_end', 'ladder_end', 'review_done',
   'login_day', 'purchase', 'pack_owned', 'level_up', 'chest_opened', 'trophies', 'friend_added',
-  'crossword_done', 'crossword_online', 'crossword_sent',
-  'classic_end', 'calc_answer',
-  'birds_run', 'birds_progress',
+  'crossword_done', 'crossword_online', 'crossword_sent', 'crossword_task',
+  'classic_end', 'calc_answer', 'chess_learn',
+  'birds_run', 'birds_progress', 'royale_end',
 ]);
 
 const MAX_DEPTH = 8; // un oyente puede provocar más eventos (logro → planeta → logro...), pero con tope

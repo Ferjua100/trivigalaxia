@@ -176,7 +176,8 @@ export default function createChessService(ctx) {
       const paid = rewards.grant(userId, { ...(what.kind === 'lesson' ? PRIZES.chess.lesson : PRIZES.chess.puzzle) }, { reason: REASON, gameCoins: true });
       activity.maxCounter(userId, 'cl:chess:lessons', lesson);
       activity.maxCounter(userId, 'cl:chess:puzzles', mate + cometela);
-      return { first: true, rewards: mergeRewards(paid, achievements?.evaluateAll(userId), emotes?.earned(userId)) };
+      const learnt = ctx.services.events.emit('chess_learn', userId, { kind: what.kind, item, n: { lesson, mate, cometela }[what.kind] });
+      return { first: true, rewards: mergeRewards(paid, learnt, achievements?.evaluateAll(userId), emotes?.earned(userId)) };
     });
   }
 

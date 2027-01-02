@@ -17,7 +17,7 @@
 //    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
 // 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
-//    Los guías nuevos (notices.guides), en online/guide-news.js; los emotes nuevos (notices.emotes), en online/emote-news.js.
+//    Los guías nuevos (notices.guides), en online/guide-news.js; los emotes nuevos (notices.emotes), en online/emote-news.js. Lo del clan de la clase, en online/clan-global.js.
 // 8. CRUCIGRAMAS, «EL GRAN VIAJE», CLÁSICOS, el TORNEO y el TORNEO DE AJEDREZ: sus avisos los llevan online/cruci-global.js, board-global.js, clasicos-global.js, tournament-global.js
 //    y chess-tournament-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
@@ -38,6 +38,7 @@ import { roomClient as rc } from './room-client.js';
 import { giftArrived, initGifts } from './gifts.js';
 import { initGuideNews } from './guide-news.js';
 import { initEmoteNews } from './emote-news.js';
+import { initClan } from './clan-global.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 /** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
@@ -238,6 +239,7 @@ export function initOnlineGlobal() {
   initGifts();
   initGuideNews();
   initEmoteNews();
+  initClan();
   // socket abierto toda la visita mientras haya sesión real
   store.subscribe('me', (me, prev) => {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});

@@ -71,10 +71,14 @@ export default function createGroupsService(ctx) {
   };
 
   const today = () => gameDay(ctx.now());
+  const clanOn = (groupId) => ctx.services.clanAccess?.isOn(groupId) === true;
+  /** A quien ya no está (`ids`), o a quien la ha perdido de vista, se le cierra el clan de esa clase. Después de guardar. */
+  const clanGone = (groupId, ids) => ctx.services.clanAccess?.gone(groupId, ids);
 
   // ───────────────────────── grupos (profe) ─────────────────────────
 
-  const toGroup = (row) => ({ ...row, joinOpen: Boolean(row.joinOpen), createdAt: toIso(row.createdAt) });
+  /** `clan: true`, solo si su clan está encendido (docs/CLAN.md §2): sin él, la clase de siempre. */
+  const toGroup = (row) => ({ ...row, joinOpen: Boolean(row.joinOpen), createdAt: toIso(row.createdAt), ...(clanOn(row.id) && { clan: true }) });
 
   /** Grupo del profe, o 404 (también si es de otro). */
   function requireOwned(teacherId, groupId) {
@@ -143,9 +147,10 @@ export default function createGroupsService(ctx) {
   function remove(teacherId, groupId) {
     requireOwned(teacherId, groupId);
     ctx.services.chessTournamentRecords?.groupRemoved?.(groupId);      // sus torneos de ajedrez sin acabar se terminan: sin clase, cualquiera con el código podría entrar
-    const ids = memberIds(groupId);
+    const ids = memberIds(groupId), hadClan = clanOn(groupId);
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
     classmatesGone(groupId);
+    if (hadClan) clanGone(groupId, [...ids, teacherId]);
     ctx.services.royaleLinea?.classRemoved(groupId);
     ctx.services.gamesMenu?.classesChanged(ids);
   }
@@ -203,6 +208,7 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    if (clanOn(groupId)) clanGone(groupId, [userId]);
     ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);
   }
@@ -214,6 +220,8 @@ export default function createGroupsService(ctx) {
   /** Alguien ha dejado de compartir clase: los mensajes sin abrir que solo valen entre compañeros se retiran. */
   const classmatesGone = (groupId) => { ctx.services.crosswordMessages?.takeBackApart(); ctx.services.tableRooms?.groupChanged(groupId); };
   const messagesOn = () => ctx.services.control.isMessagesOn();
+  /** ¿Sirve de algo el visto bueno en esa clase? Para los mensajes secretos, para el chat del clan, o para los dos. */
+  const okNeeded = (groupId) => messagesOn() || clanOn(groupId);
 
   /**
    * Da el visto bueno a esos alumnos. Se mandan los que el profe ha visto en su lista, nunca «todos»: si alguien entra mientras lo piensa, no se
@@ -223,8 +231,8 @@ export default function createGroupsService(ctx) {
     const ids = [...new Set(v.array(input, 'alumnos', { field: 'userIds', min: 1, max: GROUPS.maxMembers, of: (id) => v.id(id, 'alumno', { field: 'userIds' }) }))];
     const { name } = requireOwned(teacherId, groupId);
     const approved = ctx.tx(() => ids.filter((id) => sql.approve.run(ctx.now(), groupId, id).changes));
+    if (okNeeded(groupId)) for (const id of approved) ctx.gateway.sendToUser(id, { t: 'class_approved', groupId, groupName: name, ...(clanOn(groupId) && { clan: true }), ...(!messagesOn() && { messages: false }) });
     if (messagesOn() && approved.length) {
-      for (const id of approved) ctx.gateway.sendToUser(id, { t: 'class_approved', groupId, groupName: name });
       // Sus amigos de la clase pueden tener abierta la pantalla de escribirles: que se ponga al día, sin ningún aviso.
       const friends = new Set(approved.flatMap((id) => ctx.services.presence.friendIds(id)));
       for (const { id } of sql.memberIds.all(groupId)) if (friends.has(id) && !approved.includes(id)) ctx.gateway.sendToUser(id, { t: 'class_friend_approved', groupId });
@@ -301,9 +309,9 @@ export default function createGroupsService(ctx) {
       if (row.isMember) throw conflict('already_member', '¡Ya estás en esta clase!');
       const now = ctx.now();
       enter(row.id, user.id, now);
-      return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: messagesOn() };
+      return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: okNeeded(row.id) };
     });
-    if (messagesOn()) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
+    if (group.waiting) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
     ctx.services.gamesMenu?.classesChanged([user.id]);
     return group;
   }
@@ -315,12 +323,13 @@ export default function createGroupsService(ctx) {
       ctx.services.assignments?.leave(groupId, userId);
     });
     classmatesGone(groupId);
+    if (clanOn(groupId)) clanGone(groupId, [userId]);
     ctx.services.royaleLinea?.leftClass(groupId, userId);
     ctx.services.gamesMenu?.classesChanged([userId]);
   }
 
-  /** `waiting`: aún no tiene el visto bueno para escribir con sus palabras. Con los mensajes apagados no se le dice nada: no hay qué esperar. */
-  const ofStudent = (userId) => sql.ofStudent.all(userId).map(({ messageOkAt, ...row }) => ({ ...row, joinedAt: toIso(row.joinedAt), waiting: messageOkAt === null && messagesOn() }));
+  /** `waiting`: aún no tiene el visto bueno para escribir con sus palabras. Con los mensajes y el clan apagados no se le dice nada: no hay qué esperar. */
+  const ofStudent = (userId) => sql.ofStudent.all(userId).map(({ messageOkAt, ...row }) => ({ ...row, joinedAt: toIso(row.joinedAt), waiting: messageOkAt === null && okNeeded(row.id), ...(clanOn(row.id) && { clan: true }) }));
 
   return {
     list, create, update, renewCode, remove, requireOwned,

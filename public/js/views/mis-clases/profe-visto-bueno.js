@@ -5,7 +5,8 @@
 //   espera.el · espera.refresh()
 //   const { groups } = await loadWaiting(ctx);  await approveDialog(ctx, groups)      los de varias clases (Panel del profe). Nº de aprobados
 //
-// Con los mensajes escritos apagados no corre prisa: el recuadro queda plegado y sin número de aviso.
+// El visto bueno vale para dos cosas: los mensajes escritos del crucigrama y el clan de la clase (docs/CLAN.md §3.1).
+// Con las dos apagadas no corre prisa: el recuadro queda plegado y sin número de aviso.
 
 import { h, mount, plural, useCss } from '/js/core/dom.js';
 import { control } from '/js/core/control.js';
@@ -130,18 +131,18 @@ export function WaitingBox(ctx, { group, members, approved, removed, failed }) {
     Button({ label: 'Quitar de la clase', size: 'sm', variant: 'ghost', ariaLabel: `Quitar a ${nombre(s)} de la clase`, dataset: { act: 'visto-quitar' }, onClick: () => out(s) })));
 
   function refresh() {
-    const list = waitingOf(members()), on = control.messagesOn();
+    const list = waitingOf(members()), write = control.messagesOn(), clan = group()?.clan === true, on = write || clan;
     el.hidden = !list.length;
     el.classList.toggle('es-tranquilo', !on);
     if (!list.length) { mount(el); return; }
     const cuerpo = [
-      h('p', on ? 'Hasta que se lo des no pueden escribir con sus palabras. Todo lo demás de la clase ya lo tienen. Si no conoces a alguien, quítalo.'
-        : 'Solo hace falta para que se escriban con sus palabras, y eso está apagado: no corre prisa. Al encenderlo en el Panel del profe podrás dárselo a todos a la vez.'),
+      h('p', on ? `Hasta que se lo des no pueden ${[write && 'escribir con sus palabras', clan && 'estar en el clan de la clase'].filter(Boolean).join(' ni ')}. Todo lo demás de la clase ya lo tienen. Si no conoces a alguien, quítalo.`
+        : 'Solo hace falta para que se escriban con sus palabras y para el clan de la clase, y las dos cosas están apagadas: no corre prisa. Al encender una de ellas podrás dárselo a todos a la vez.'),
       on && group()?.joinOpen ? h('p.visto__nota', icon('info', { size: 20 }), h('span', 'Cualquiera que tenga el código puede entrar. Cuando estén todos, cierra la entrada en «Ajustes».')) : null,
       h('ul.visto__lista', list.map(fila))];
     const todos = list.length > 1 ? Button({ label: `A todos (${list.length})`, icon: 'check', size: 'sm', variant: on ? 'primary' : 'secondary', ariaLabel: `Dar el visto bueno a todos: ${list.length}`, dataset: { act: 'visto-todos' }, onClick: all }) : null;
     if (on) { mount(el, h('div.visto__cabeza', h('h2', 'Esperan tu visto bueno', h('span.visto__n', String(list.length))), todos), cuerpo); return; }
-    const plegado = h('details', { open, 'on:toggle': () => { open = plegado.open; } }, h('summary', `${plural(list.length, 'alumno', 'alumnos')} sin tu visto bueno para escribir mensajes`), h('div.visto', todos, cuerpo));
+    const plegado = h('details', { open, 'on:toggle': () => { open = plegado.open; } }, h('summary', `${plural(list.length, 'alumno', 'alumnos')} sin tu visto bueno`), h('div.visto', todos, cuerpo));
     mount(el, plegado);
   }
   return { el, refresh };

@@ -22,6 +22,8 @@ const SUYAS = {
 
 /** Las órdenes que son haber jugado, para «Última partida». Las demás son abrir el juego, comprar, abrir cofres, mejorar o cobrar. */
 const JUGAR = new Set(['batalla', 'abandono', 'entreno', 'reto', 'daily.complete', 'tutorial.onPracticeEnd', 'touchdown.finishMatch', 'touchdown.settleAbandoned', 'touchdown.coachBoard.answer']);
+/** Y las que son haberla terminado, para el clan de la clase (shared/clan.js, gameOf). Las que se abandonan, no; lo de en línea lo avisa encargos.js al acabar la batalla. */
+const ACABAR = { batalla: 'batalla', 'touchdown.finishMatch': 'touchdown', entreno: 'entreno', reto: 'reto', 'daily.complete': 'diario', 'tutorial.onPracticeEnd': 'practica' };
 
 const entero = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max;
 const mal = (reason) => errors.validation('Esa partida no se puede guardar.', { reason });
@@ -84,6 +86,7 @@ export function crearOrdenes(ctx, { esperas, encargos, alCobrar = () => {} }) {
 
   /** Las órdenes que faltan, en orden, cada una sobre lo suyo de la anterior. Cambia `f` y `estado`; devuelve lo suyo. */
   function repite(userId, f, estado, save, ordenes, mio) {
+    let anterior = null;
     const texto = JSON.stringify(save), cofres = esperas(userId);      // los cofres sin espera los pone el profe, no la partida
     for (const o of ordenes) {
       if (!esObjeto(o) || !entero(o.n) || o.n <= f.hechas) continue;
@@ -100,6 +103,10 @@ export function crearOrdenes(ctx, { esperas, encargos, alCobrar = () => {} }) {
       mio = ordena(userId, estado, antes, mio, { nombre: o.nombre, args: o.nombre === 'encargo' ? [que, o.args[1] ?? null] : o.nombre === 'chests.setTimersMode' ? [cofres] : o.args, t, dado: `${f.semilla}:${o.n}` });
       if (que) cobrado(userId, f, que, antes);
       f.hechas = o.n; f.t = t; if (JUGAR.has(o.nombre)) f.jugado = Math.max(f.jugado ?? 0, t);
+      const tipo = Object.hasOwn(ACABAR, o.nombre) ? ACABAR[o.nombre] : null, resumen = esObjeto(o.args[0]) ? o.args[0] : {};
+      // un reto que era el desafío del día son dos órdenes seguidas de la misma partida
+      if (tipo && !(tipo === 'diario' && anterior === 'reto')) ctx.services.events.emit('royale_end', userId, { tipo, linea: false, gana: resumen.result === 'win', rendida: resumen.reason === 'surrender' });
+      anterior = tipo;
     }
     return mio;
   }

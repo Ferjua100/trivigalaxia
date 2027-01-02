@@ -957,6 +957,21 @@ quienes llevan esos equipos). En las demás salas nadie los pone, y todo va como
 | `calc_track` | `user_id` | por dónde iba su cálculo, y con qué curso | `classics` |
 | `classic_saved_tables` | `id` | mesas y colas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido; no va en las copias | tiempo real |
 
+### El clan de la clase (migraciones `590_clan_chat` y `610_clan`, `docs/CLAN.md` §15)
+
+Nada que ver con los clanes de Operation Royale. Quién entra y quién recibe, solo en `services/clanAccess.js`.
+
+| Tabla | Clave | Contenido |
+|---|---|---|
+| `clans` | `group_id` | una fila por clase con el clan creado (sin fila, no hay clan): encendido, escudo, nombre, pasos, energía y votación |
+| `clan_people` | `(group_id, user_id)` | cuándo pasó por la bienvenida y qué subida ha visto |
+| `clan_days` | `(user_id, day)` | partidas de cada día, hasta 5. 35 días |
+| `clan_step_share`, `clan_mission_share` | | solo para los topes de cada persona. No salen por ninguna ruta ni en la descarga de datos |
+| `clan_missions`, `clan_rewards`, `clan_votes` | `id` · `(mission_id, user_id)` · `(group_id, user_id)` | las misiones, los premios por recoger y las papeletas |
+| `clan_chat` | `group_id` | el chat de esa clase: encendido, horario, lo hecho a mano, frases o su texto |
+| `clan_messages`, `clan_reports` | `id` · `(message_id, user_id)` | lo escrito, que caduca, y las quejas |
+| `clan_limits`, `clan_reads` | `(group_id, user_id)` | a quién le ha quitado algo su profe, y por dónde va leyendo cada cual |
+
 ### Varios
 
 | Tabla | Clave | Contenido |

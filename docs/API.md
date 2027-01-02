@@ -705,7 +705,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[],"levelNews":null},
- "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false,"emotesOff":false,"messagesOn":false},
+ "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false,"emotesOff":false,"messagesOn":false,"clansOff":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -6031,3 +6031,9 @@ Errores: `400 not_enough_coins` · `403 locked` con `reason`: `mode_off` (apagad
 | `PATCH /clanes/:id/:clan` | profe | `{ nombre }` |
 | `DELETE /clanes/:id/:clan` | profe | borra el clan |
 | `PUT /clanes/:id/alumnos/:alumno` | profe | `{ clan }`, o `null` para sacarlo |
+
+## 34. El clan de la clase (`/api/clan`, `/api/groups/:id/clan` y WebSocket)
+
+Rutas, mensajes y errores, en `docs/CLAN.md` §16; los permisos, en §3. Nada que ver con `/api/royale/clanes`. A quien no es de la clase, o con el clan apagado, 404 `clan_off`. Las que aún no están hechas, 501 `not_ready` después de mirar los permisos.
+
+`GET /api/me` → `notices.clans: [{ groupId, name, className, shield, border, level, dot }]`, vacía sin clan y en las cuentas de profe. Las clases de `GET /api/groups…` llevan `clan: true` solo si tienen el clan encendido. `class_approved` lleva entonces `clan: true`, y `messages: false` si los mensajes escritos están apagados.

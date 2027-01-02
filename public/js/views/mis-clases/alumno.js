@@ -59,7 +59,7 @@ export function StudentView(ctx) {
 
   /* ---------- clases ---------- */
   /** Lo que falta para escribir con sus palabras. Si ya puede por otra clase, se dice con quién le falta: si no, parecería que no puede con nadie. */
-  const espera = (g, otra) => (otra ? `Con la gente de esta clase podrás escribir con tus palabras cuando ${g.teacher} te dé el visto bueno.` : 'Cuando tu profe te dé el visto bueno podrás escribir con tus palabras.');
+  const espera = (g, otra) => (g.clan ? `Estarás del todo en el clan de la clase cuando ${g.teacher} diga que eres de aquí.` : otra ? `Con la gente de esta clase podrás escribir con tus palabras cuando ${g.teacher} te dé el visto bueno.` : 'Cuando tu profe te dé el visto bueno podrás escribir con tus palabras.');
   function GroupRow(g, _, all) {
     return h('li.mis-clases-group', { style: { '--clase': g.color } },
       h('span.mis-clases-group__mark', { aria: { hidden: 'true' } }, icon('clase', { size: null })),
@@ -68,9 +68,10 @@ export function StudentView(ctx) {
   }
 
   async function leave(g) {
+    const need = [control.messagesOn() && 'escribir con tus palabras', g.clan && 'estar en su clan'].filter(Boolean);
     const ok = await confirmDialog({
       title: `¿Salir de ${g.name}?`, icon: 'salir',
-      message: `Dejarás de ver sus deberes y ${g.teacher} ya no verá cómo vas. Si cambias de idea, necesitarás otra vez el código${control.messagesOn() ? ' y, para escribir con tus palabras, el visto bueno de tu profe' : ''}.`,
+      message: `Dejarás de ver sus deberes y ${g.teacher} ya no verá cómo vas. Si cambias de idea, necesitarás otra vez el código${need.length ? ` y, para ${need.join(' y ')}, el visto bueno de tu profe` : ''}.${g.clan ? ' También dejarás de estar en el clan de la clase.' : ''}`,
       confirmLabel: 'Salir de la clase', cancelLabel: 'Quedarme', danger: true,
     });
     if (!ok) return;

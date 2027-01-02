@@ -478,7 +478,10 @@ export default function createAdultsService(ctx) {
       return settingsOf(users().requireById(userId));
     });
     // El permiso nuevo se aplica también a lo que el jugador tenga abierto ahora mismo (cola, sala).
-    if (patch.onlinePermission !== undefined) ctx.services.online?.permissionChanged?.(userId);
+    if (patch.onlinePermission !== undefined) {
+      ctx.services.online?.permissionChanged?.(userId);
+      ctx.services.clanAccess?.userChanged(userId);      // sin el juego en línea no hay chat del clan
+    }
     return settings;
   }
 

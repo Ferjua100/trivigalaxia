@@ -97,7 +97,7 @@ export default async function panelProfe(ctx) {
     const off = [
       [data.packs, 'planeta', 'planetas'], [data.modes, 'modo', 'modos'], [data.difficulties, 'dificultad', 'dificultades'],
     ].map(([list, one, many]) => [list.filter((x) => !x.on).length, one, many]).filter(([n]) => n);
-    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido', data.reports === false ? 'avisos de preguntas' : [], data.emotes === false ? 'emotes y frases' : []);
+    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido', data.reports === false ? 'avisos de preguntas' : [], data.emotes === false ? 'emotes y frases' : [], data.clans === false ? 'clanes de clase' : []);
     summary.textContent = names.length ? `Apagado: ${new Intl.ListFormat('es').format(names)}` : 'Todo está encendido';
     last.textContent = data.updatedAt ? `Cambiado ${data.updatedBy ? `por ${data.updatedBy} ` : ''}${whenText(data.updatedAt)}` : 'Nadie ha cambiado nada todavía';
   }
@@ -105,7 +105,7 @@ export default async function panelProfe(ctx) {
   /* ================================================================ */
   /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
   /* ================================================================ */
-  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on }, reports: { on }, emotes: { on } } aún sin mandar
+  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on }, reports: { on }, emotes: { on }, clans: { on } } aún sin mandar
   let sending = null;
   let sentAt = 0;
   const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
@@ -117,8 +117,8 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    const { sounds, messages, plans, globe, reports, emotes, ...changes } = sending, before = data.messages === true;
-    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }), ...(reports && { reports: reports.on }), ...(emotes && { emotes: emotes.on }) }); } catch (e) { failed = e; }
+    const { sounds, messages, plans, globe, reports, emotes, clans, ...changes } = sending, before = data.messages === true;
+    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }), ...(reports && { reports: reports.on }), ...(emotes && { emotes: emotes.on }), ...(clans && { clans: clans.on }) }); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
     if (failed) {
@@ -231,6 +231,17 @@ export default async function panelProfe(ctx) {
     return h('div.pnl-rows', emoteRow.el);
   }
 
+  /** El clan de la clase (docs/CLAN.md §2): cada uno nace apagado y se crea en su clase. Esto es para cerrarlos todos de una vez. */
+  let clanRow = null;
+  function clansPanel() {
+    clanRow = row({
+      key: 'clanes', art: icon('clase', { size: null }), name: 'Clanes de clase', on: data.clans !== false,
+      text: (on) => (on ? 'Cada clase tiene el suyo solo si su profe lo crea, en Mis clases, pestaña «Clan».' : 'Todos cerrados. Lo que tienen se guarda.'),
+      onChange: (on) => save('clans', { on }),
+    });
+    return h('div.pnl-rows', clanRow.el);
+  }
+
   /** El botón con el que los alumnos avisan. Nace encendido; apagado, el profe sigue editando y apagando preguntas. */
   let reportRow = null;
   const reported = Badge({ count: 0 }), reportedText = h('span');
@@ -300,7 +311,7 @@ export default async function panelProfe(ctx) {
     soundRow?.set(sounds); soundNote(sounds);
     messageRow?.set(isOn('messages', 'on', data.messages === true));
     plansRow?.set(isOn('plans', 'on', data.plans === true)); globeRow?.set(isOn('globe', 'on', data.globe === true));
-    reportRow?.set(isOn('reports', 'on', data.reports !== false)); emoteRow?.set(isOn('emotes', 'on', data.emotes !== false));
+    reportRow?.set(isOn('reports', 'on', data.reports !== false)); emoteRow?.set(isOn('emotes', 'on', data.emotes !== false)); clanRow?.set(isOn('clans', 'on', data.clans !== false));
     paintAll(); paintBar();
   }
 
@@ -392,6 +403,7 @@ export default async function panelProfe(ctx) {
     const sounds = Panel({ pad: 'sm', title: 'Sonido', icon: 'sonido-on', class: 'pnl-sounds' }, soundsPanel(), note(soundHint));
     soundNote(data.sounds);
     const emotes = Panel({ pad: 'sm', title: 'Emotes', icon: 'amigos', class: 'pnl-emotes' }, emotesPanel(), note('Los que tenga cada cual no se pierden: siguen en su colección. En las salas del Modo clase no salen nunca.'));
+    const clans = Panel({ pad: 'sm', title: 'Clan de la clase', icon: 'clase', class: 'pnl-clanes' }, clansPanel(), note(`No son los clanes de ${ROYALE_NAME}: esos van dentro de ese juego.`));
     // Sin crucigramas en este servidor (aún no están montados) no se enseñan interruptores de algo que no existe.
     const cross = ctx.store.get('meta')?.notices?.crosswords ? Panel({ pad: 'sm', title: 'Crucigramas', icon: 'crucigrama', class: 'pnl-crosswords' },
       h('ul.pnl-rows', data.modes.filter((m) => CROSSWORDS.includes(m.id)).map(modeRow), messagesRow()),
@@ -400,9 +412,9 @@ export default async function panelProfe(ctx) {
     paintAllInside();
     const homework = homeworkPanel(), reports = reportsPanel();
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', reports, homework, emotes, sounds, play, levels), store));
+    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', reports, homework, clans, emotes, sounds, play, levels), store));
     paintShop(); paintAll(); paintBar(); lookWaiting();
-    fx.stagger([planets, reports, homework, emotes, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
+    fx.stagger([planets, reports, homework, clans, emotes, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
     try {
@@ -428,7 +440,7 @@ export default async function panelProfe(ctx) {
   ctx.onCleanup(rc.on('control_changed', (m) => {
     if (!data || sending) return;
     const offIds = (list, key = 'id') => list.filter((x) => !x.on).map((x) => x[key]);
-    const mine = control.signature({ packsOff: offIds(data.packs), modesOff: offIds(data.modes), difficultiesOff: offIds(data.difficulties, 'd'), soundsOff: !data.sounds, messagesOn: data.messages, plansOn: data.plans, globeOn: data.globe, reportsOff: data.reports === false, emotesOff: data.emotes === false });
+    const mine = control.signature({ packsOff: offIds(data.packs), modesOff: offIds(data.modes), difficultiesOff: offIds(data.difficulties, 'd'), soundsOff: !data.sounds, messagesOn: data.messages, plansOn: data.plans, globeOn: data.globe, reportsOff: data.reports === false, emotesOff: data.emotes === false, clansOff: data.clans === false });
     if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));

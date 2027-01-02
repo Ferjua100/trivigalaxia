@@ -2,7 +2,7 @@
 //
 // El servidor manda (403 `locked` con su motivo); esto solo sirve para no enseñar lo que no se puede usar.
 // El estado llega en GET /api/me → control y al momento por WebSocket (`control_changed`, online/global.js), y vive en
-// `store.meta.control` = { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, plansOn: bool, globeOn: bool, reportsOff: bool, emotesOff: bool }.
+// `store.meta.control` = { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, plansOn: bool, globeOn: bool, reportsOff: bool, emotesOff: bool, clansOff: bool }.
 //
 //   import { control, onControl, offReason } from '/js/core/control.js';
 //   control.modeOn('survival')      ¿se puede jugar? (classic, homework y class siempre)
@@ -13,6 +13,7 @@
 //   control.plansOn() · control.globeOn()   los deberes que salen solos y el globo de la clase. También nacen apagados (docs/DEBERES.md §11.1)
 //   control.reportsOn()             ¿pueden avisar los alumnos de que una pregunta está mal? Sin `reportsOff`, encendido (docs/AVISOS.md)
 //   control.emotesOn()              ¿hay emotes y frases en las partidas? Sin `emotesOff`, encendido (docs/EMOTES.md §7)
+//   control.clansOn()               ¿puede haber clanes de clase? Sin `clansOff`, sí; cada clase tiene además el suyo apagado hasta que su profe lo prepara (docs/CLAN.md §2)
 //   control.effective(4)            la encendida más alta que no la supere (como hace el servidor); 'auto' se queda igual
 //   control.maxDifficulty()         la más alta encendida
 //   onControl(ctx, () => repintar())   avisa cuando cambia DE VERDAD, agrupando varios clics seguidos; se quita sola con la vista
@@ -22,10 +23,10 @@
 import { store } from './store.js';
 import { DIFFICULTY_IDS } from '/shared/constants.js';
 
-const NONE = Object.freeze({ packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false, messagesOn: false, plansOn: false, globeOn: false, reportsOff: false, emotesOff: false });
+const NONE = Object.freeze({ packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false, messagesOn: false, plansOn: false, globeOn: false, reportsOff: false, emotesOff: false, clansOff: false });
 const read = () => store.get('meta')?.control ?? NONE;
 const has = (key, id) => (read()[key] ?? []).includes(id);
-const signature = (c = read()) => JSON.stringify([c.packsOff, c.modesOff, c.difficultiesOff, !!c.soundsOff, c.messagesOn === true, c.plansOn === true, c.globeOn === true, c.reportsOff === true, c.emotesOff === true]);
+const signature = (c = read()) => JSON.stringify([c.packsOff, c.modesOff, c.difficultiesOff, !!c.soundsOff, c.messagesOn === true, c.plansOn === true, c.globeOn === true, c.reportsOff === true, c.emotesOff === true, c.clansOff === true]);
 
 export const control = {
   modeOn: (mode) => !has('modesOff', mode),
@@ -37,6 +38,7 @@ export const control = {
   globeOn: () => read().globeOn === true,
   reportsOn: () => read().reportsOff !== true,
   emotesOn: () => read().emotesOff !== true,
+  clansOn: () => read().clansOff !== true,
   /** Dificultades que se pueden elegir (sin «Automática»). Fácil siempre está. */
   difficulties: () => DIFFICULTY_IDS.filter(control.difficultyOn),
   maxDifficulty: () => control.difficulties().at(-1),

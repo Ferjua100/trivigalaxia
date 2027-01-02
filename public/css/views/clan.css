@@ -1,0 +1,9 @@
+/* TriviGalaxia — Mi clan, el de la clase (docs/CLAN.md §18). Lo común a sus pantallas. La puerta (el escudo de la barra y del mapa) está en layout.css. */
+.clan { max-width: 70rem; }
+.clan-cabecera { display: flex; align-items: center; gap: 1rem; }
+.clan-cabecera h1 { margin: 0; overflow-wrap: anywhere; }
+.clan-cabecera p { margin: .2rem 0 0; color: var(--text-dim); }
+.clan-cabecera__escudo { flex: none; width: clamp(4.5rem, 16vh, 8rem); }
+.clan-cabecera__escudo > svg { display: block; width: 100%; height: auto; }
+.clan-falta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0 0; padding: .9rem 1.1rem; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+.clan-falta p { margin: 0; flex: 1 1 18rem; }

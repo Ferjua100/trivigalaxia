@@ -306,6 +306,7 @@ export default function createUsersService(ctx) {
     if (!sql.setTeacher.run(enabled ? 1 : 0, ctx.now(), userId).changes) throw errors.notFound('No encontramos a ese jugador.');
     if (!enabled) ctx.services.access.takeOff(userId);
     ctx.services.crosswordMessages?.takeBackApart();      // sus clases dejan de contar: lo que solo vale entre compañeros
+    ctx.services.clanAccess?.userChanged(userId);      // y sus clanes: los de sus clases, o los de las clases en las que estaba
     return enabled;
   }
 

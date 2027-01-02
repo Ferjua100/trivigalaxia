@@ -69,6 +69,12 @@ export const ROUTES = [
   // los deberes nuevos (docs/DEBERES.md §14 y §15): resultados y ficha para el profe; la agenda y el camino, de quien los hace (sirven a los tres juegos)
   ['/mis-clases/:id/deberes/n/:aid', 'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/alumno/:uid',    'mis-clases', { title: 'Ficha', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
+  // mi clan, el de la clase (docs/CLAN.md §18): no es un juego, así que se queda el menú de donde se viene. Los clanes de Operation Royale van dentro de ese juego
+  ['/clan',             'clan',             { title: 'Mi clan', chrome: 'hub' }],
+  ['/clan/chat',        'clan',             { title: 'Chat del clan' }],
+  ['/clan/misiones',    'clan',             { title: 'Misiones del clan', chrome: 'hub' }],
+  ['/clan/gente',       'clan',             { title: 'La gente del clan', chrome: 'hub' }],
+  ['/clan/voto',        'clan',             { title: 'Elegir escudo y nombre' }],
   ['/deberes',          'deberes',          { title: 'Tus deberes', chrome: 'hub', nav: 'inicio' }],
   ['/deberes/:id',      'deberes',          { title: 'Tus deberes' }],
   ['/pizarra/deberes/:aid', 'pizarra-deberes', { title: 'Repasamos juntos', game: 'trivia' }],

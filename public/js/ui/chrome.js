@@ -14,6 +14,7 @@
 // En las vistas también llega como ctx.chrome.
 // El menú es el del juego en el que se está (core/games.js): se monta uno por juego y se cambia al pasar de uno a otro. Con más
 // de un juego, «Cambiar de juego» está siempre a la vista: al pie del menú en el ordenador y arriba en el móvil y la tableta.
+// Quien tiene clan de la clase (docs/CLAN.md §18) ve su escudo justo antes, en los dos sitios: ui/clan-entrada.js.
 // A quien viene del mapa sin haber elegido le sale el del mapa (MAP): lo de todos y volver; el botón sobra.
 
 import { h } from '../core/dom.js';
@@ -24,6 +25,7 @@ import { control } from '../core/control.js';
 import { TopBar, MainNav } from './layout.js';
 import { IconButton } from './button.js';
 import { tooltip } from './tabs.js';
+import { ClanLink } from './clan-entrada.js';
 import { RankMedal, useLevelsCss } from './progress.js';
 import { sfx } from '../audio/sfx.js';
 import { rankFor } from '/shared/levels.js';
@@ -85,7 +87,7 @@ function build() {
   useLevelsCss();
   rankLink = h('a.topbar__rank', { href: '#/niveles', 'on:click': () => sfx.play('click') });
   tooltip(rankLink, 'Tu rango: mira el Camino de niveles');
-  topbar.playerEl.after(rankLink, switcher);
+  topbar.playerEl.after(rankLink, ClanLink('barra'), switcher);
   topbar.classList.add('topbar--rank');
   top?.replaceChildren(topbar);
   showNav();
@@ -107,7 +109,7 @@ function navFor(id) {
   const el = MainNav({
     items: game.nav.map((it) => ({ id: it.id, label: it.label, href: it.href, icon: navIcon(it) })),
     brand: logo ? h('a', { href: `#${game.home}`, aria: { label: `${game.name}: inicio` } }, logo) : null,
-    foot: [change, settingsBtn], label: `Menú de ${game.name}`,
+    foot: [ClanLink('lateral'), change, settingsBtn], label: `Menú de ${game.name}`,
   });
   el.changeGame = change;
   navs.set(id, el);

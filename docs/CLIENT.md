@@ -556,6 +556,7 @@ control.modeOn('survival')     control.packOn('mates')     control.difficultyOn(
 control.difficulties()         // las que se pueden elegir, p. ej. [1, 2]
 control.effective(4)           // la encendida más alta que no la supere ('auto' se queda igual)
 control.reportsOn()            // ¿sale «Avisar» a los alumnos? Sin `reportsOff`, sí
+control.clansOn()              // ¿los clanes de clase? Sin `clansOff`, sí. Si uno tiene clan lo dice `notices.clans` (core/clan.js, docs/CLAN.md §18)
 control.emotesOn()             // ¿hay emotes y frases en las partidas? Sin `emotesOff`, sí
 onControl(ctx, repintar);      // al cambiar DE VERDAD, una vez por tanda de clics; se quita sola con la vista
 onPacksChanged(ctx, recargar); // ha cambiado algo de los paquetes de la tienda (o se ha recuperado la conexión): volver a pedirlos

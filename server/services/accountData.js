@@ -18,14 +18,17 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
   // de un torneo de ajedrez (docs/TORNEO-AJEDREZ.md §9.2): el cuadro y lo que hay abierto llevan los números de cuenta de otras personas; `extra` es la partida a medio jugar
   chess_tournaments: ['live', 'cup'], chess_tournament_games: ['extra'],
   birds_saves: ['writer', 'seq'], royale_saves: ['writer', 'seq'],      // para no pisar una partida con otra (docs/BIRDS.md §4): no dice nada de nadie
-  royale_cuentas: ['semilla'], royale_encargos: ['que'] };      // de dónde salen los dados de sus cofres (docs/ROYALE.md §6); y de una batalla sin cobrar, con quién fue
+  royale_cuentas: ['semilla'], royale_encargos: ['que'],      // de dónde salen los dados de sus cofres (docs/ROYALE.md §6); y de una batalla sin cobrar, con quién fue
+  // del chat del clan, lo que escribió; no si su profe o un compañero han hecho algo con ello: quien lo escribió no tiene que enterarse por aquí (docs/CLAN.md §22)
+  clan_messages: ['status', 'reason', 'level', 'look', 'reviewed_at', 'removed_at'], clan_reports: ['reviewed_at'], clan_limits: ['quits_seen'] };
 // Columnas con el número de cuenta de alguien: en la descarga solo sale el propio; el de la otra persona, null (como promete docs/AJEDREZ.md §8.3 de sus partidas).
 const OTHER_PEOPLE = { chess_tournament_games: ['white_id', 'black_id'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
 // Y los dibujos avisados (docs/DIBUJA.md §9.4): ni quien lo hizo ni quien avisó tienen que enterarse por aquí.
 // No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.
 // Y el árbol de Operation Royale en línea, que es de toda la clase: de él sale solo lo suyo (royaleLinea.exportUser).
-const NOT_EXPORTED = new Set(['royale_nodos', 'royale_vivo', 'draw_reports', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered']);
+// Y lo que solo lleva la cuenta de los topes del clan (docs/CLAN.md §22), que no sale por ninguna ruta.
+const NOT_EXPORTED = new Set(['clan_mission_share', 'clan_step_share', 'royale_nodos', 'royale_vivo', 'draw_reports', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered']);
 // Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
@@ -225,6 +228,7 @@ export default function createAccountDataService(ctx) {
     // Lo que el jugador tenga en marcha se suelta mientras la cuenta aún existe: si no, la sala
     // online en la que estaba se quedaba sin poder terminar y la partida individual daba error al caducar.
     if (ctx.services.users.getById(userId)) releaseLiveState(userId);
+    const clans = ctx.services.clan?.beforeDelete(userId) ?? null;      // a quién se le quitan de la pantalla sus mensajes, o el clan entero si era su profe
     let soldPacks = false;
     const deleted = ctx.tx(() => {
       const matchIds = orphanMatchIds(userId);
@@ -241,6 +245,7 @@ export default function createAccountDataService(ctx) {
       ctx.services.emotes?.forget(userId);
       ctx.services.crosswordMessages?.takeBackApart();      // con una cuenta de profe se van sus clases
       ctx.services.tableRooms?.groupChanged();
+      ctx.services.clan?.afterDelete(clans);
       for (const conn of [...ctx.gateway.connectionsOfUser(userId)]) conn.close(ctx.gateway.CLOSE_CODES.KICKED, 'account_deleted');
       if (soldPacks) ctx.services.control.announce();
     }

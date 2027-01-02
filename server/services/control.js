@@ -14,7 +14,7 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, emotesOff, messagesOn, plansOn, globeOn, reportsOff, plansSince, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, emotesOff, messagesOn, plansOn, globeOn, reportsOff, clansOff, plansSince, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
@@ -64,6 +64,8 @@ export default function createControlService(ctx) {
       globeOn: saved.globeOn === true,
       // El botón «Esta pregunta está mal» (docs/AVISOS.md): encendido si no se dice otra cosa.
       reportsOff: saved.reportsOff === true,
+      // «Clanes de clase» (docs/CLAN.md §2): aquí solo se apagan todos de golpe. Encendido, ninguna clase tiene clan hasta que su profe lo prepara.
+      clansOff: saved.clansOff === true,
       // Cuándo se encendieron por última vez: lo que tocaba antes no sale con retraso
       plansSince: Number.isInteger(saved.plansSince) ? saved.plansSince : 0,
       updatedAt: Number.isInteger(saved.updatedAt) ? saved.updatedAt : null,
@@ -87,7 +89,7 @@ export default function createControlService(ctx) {
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, emotesOff: state.emotesOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn, reportsOff: state.reportsOff });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, emotesOff: state.emotesOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn, reportsOff: state.reportsOff, clansOff: state.clansOff });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
   const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
@@ -107,6 +109,8 @@ export default function createControlService(ctx) {
   /** «Deberes que salen solos» y «El globo de la clase» (docs/DEBERES.md §11.1): apagados, ni corren ni se ven. */
   const isPlansOn = () => state.plansOn;
   const isGlobeOn = () => state.globeOn;
+  /** ¿Puede haber clanes de clase? Si los hay en una clase y quién entra, solo services/clanAccess.js. */
+  const isClansOn = () => !state.clansOff;
   /** ¿Pueden avisar los alumnos de una pregunta mal hecha (docs/AVISOS.md)? El profe, siempre. */
   const isReportsOn = () => !state.reportsOff;
   function assertReports(user) {
@@ -172,6 +176,7 @@ export default function createControlService(ctx) {
       plans: isPlansOn(),
       globe: isGlobeOn(),
       reports: isReportsOn(),
+      clans: isClansOn(),
       storePacks: ctx.services.customPacks?.storePacks(viewerId) ?? [],
       updatedAt: toIso(state.updatedAt),
       updatedBy: state.updatedBy === null ? null : users.getById(state.updatedBy)?.username ?? null,
@@ -205,6 +210,7 @@ export default function createControlService(ctx) {
       plans: v.boolean(body.plans, 'Deberes que salen solos', { field: 'plans', default: isPlansOn() }),
       globe: v.boolean(body.globe, 'El globo de la clase', { field: 'globe', default: isGlobeOn() }),
       reports: v.boolean(body.reports, 'Botón «Esta pregunta está mal»', { field: 'reports', default: isReportsOn() }),
+      clans: v.boolean(body.clans, 'Clanes de clase', { field: 'clans', default: isClansOn() }),
     };
   }
 
@@ -218,7 +224,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, emotes?: boolean, messages?: boolean, plans?: boolean, globe?: boolean, reports?: boolean }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, emotes?: boolean, messages?: boolean, plans?: boolean, globe?: boolean, reports?: boolean, clans?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -228,7 +234,7 @@ export default function createControlService(ctx) {
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
     const soundsOff = !patch.sounds, emotesOff = !patch.emotes;
     if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff && emotesOff === state.emotesOff
-      && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn && patch.reports === isReportsOn()) return false;
+      && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn && patch.reports === isReportsOn() && patch.clans === isClansOn()) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
     }
@@ -248,6 +254,7 @@ export default function createControlService(ctx) {
       plansOn: patch.plans,
       globeOn: patch.globe,
       reportsOff: !patch.reports,
+      clansOff: !patch.clans,
       plansSince: patch.plans && !state.plansOn ? now : state.plansSince,
       updatedAt: now,
       updatedBy: teacherId,
@@ -287,7 +294,7 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isEmotesOn, isMessagesOn, isPlansOn, isGlobeOn, isReportsOn, assertPlans, assertReports, soundsOffError, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isEmotesOn, isMessagesOn, isPlansOn, isGlobeOn, isReportsOn, isClansOn, assertPlans, assertReports, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
     /** Desde cuándo están encendidos los que salen solos (ms). */

@@ -23,7 +23,10 @@ export function crearEncargos(ctx) {
     /** @returns {boolean} false si ya estaba: la misma clave es el mismo encargo */
     pon(userId, clave, que, t = ctx.now()) {
       const nuevo = sql.pon.run(userId, clave, JSON.stringify(que), t).changes === 1;
-      if (nuevo && que.tipo === 'batalla') sql.jugado.run(t, userId);      // «Última partida», aunque no vuelva a abrir el juego
+      if (nuevo && que.tipo === 'batalla') {      // aunque no vuelva a abrir el juego
+        sql.jugado.run(t, userId);      // «Última partida»
+        if (!que.meFui) ctx.services.events.emit('royale_end', userId, { tipo: que.modo === 'touchdown' ? 'touchdown' : 'batalla', linea: true, gana: que.resultado === 'win', rendida: false });
+      }
       return nuevo;
     },
     /** ¿Se ha apuntado ya, cobrado o no? */

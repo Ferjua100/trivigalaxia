@@ -247,6 +247,19 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
   .topbar--games .currency__plus { display: none; } .topbar--games .currency { padding-right: .6rem; }
 }
 
+/* ---------- la puerta del clan de la clase (docs/CLAN.md §18, ui/clan-entrada.js) ----------
+   ordenador: al pie del menú lateral · móvil y tableta: escudo en la barra de arriba · mapa de juegos: en la barra de abajo */
+.clan-puerta[hidden] { display: none; }
+.clan-puerta__dibujo { position: relative; display: block; }
+.clan-puerta__escudo > svg { display: block; width: 100%; height: 100%; }
+.clan-puerta__punto { position: absolute; top: -.1rem; right: -.15rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-solid); }
+.clan-puerta__punto[hidden] { display: none; }
+.clan-puerta--barra { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.clan-puerta--barra .clan-puerta__dibujo { width: 2rem; } .clan-puerta--barra .clan-puerta__escudo { display: block; width: 2rem; height: 2.3rem; }
+.clan-puerta--lateral .clan-puerta__escudo { display: block; width: min(1.9rem, 3.8vh); height: min(2.2rem, 4.4vh); }
+.clan-puerta--mapa .clan-puerta__escudo { display: block; width: 100%; height: 100%; }
+@media (min-width: 1024px) { .topbar .clan-puerta--barra { display: none; } }
+
 /* ---------- pantalla de arranque (index.html, sin JS) ---------- */
 #boot {
   position: fixed; inset: 0; z-index: var(--z-boot); display: grid; place-items: center; align-content: center; gap: 1.4rem;

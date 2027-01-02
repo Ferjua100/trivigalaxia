@@ -153,8 +153,8 @@ export default function createMessageReviewsService(ctx) {
     });
   }
 
-  /** Alumnos sin el visto bueno, por clase: { id, n }. Con los mensajes apagados no hay prisa, y no se avisa de ninguno. */
-  const waitingByGroup = (teacherId) => (ctx.services.control.isMessagesOn() ? sql.waiting.all(teacherId) : []);
+  /** Alumnos sin el visto bueno, por clase: { id, n }. Solo donde sirve de algo: con los mensajes encendidos, o en las clases con clan (docs/CLAN.md §3.1). En las demás no hay prisa. */
+  const waitingByGroup = (teacherId) => sql.waiting.all(teacherId).filter(({ id }) => ctx.services.control.isMessagesOn() || ctx.services.clanAccess?.isOn(id));
   /**
    * Avisos de cada clase del profe: { [groupId]: { n, help, waiting } }, solo las que tienen alguno. `n`: mensajes sin ver; `help`, cuántos son
    * peticiones de ayuda; `waiting`, alumnos que esperan su visto bueno.

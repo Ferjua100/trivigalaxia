@@ -477,7 +477,7 @@ export default function createCrosswordsService(ctx) {
     const { finish, rewards: chest, first } = ctx.services.assignments.parts.finish.settle(userId, taskId, { correct: own, total: rows, result: resultOf(puzzle, board), secret: task.secret ? puzzle.secret?.w : undefined });
     const prize = crosswordPrize({ kind: 'task', tier: task.tier, rows, own });
     const got = ctx.services.assignments.play.pay(userId, first ? { coins: prize.gameCoins, xp: prize.xp + ASSIGNMENTS.stopXp } : {}, 'crossword');
-    const rewards = mergeRewards(got.rewards, chest), finished = {
+    const rewards = mergeRewards(got.rewards, chest, ctx.services.events.emit('crossword_task', userId, { rows, own, first })), finished = {
       rows, own, helps: board.helps, told: board.told, guessed: board.secret.by !== null, first, coinsCapped: Boolean(rewards.coinsCapped), rewards,
       assignment: { ...finish, coins: got.coins, xp: got.xp, secret: finish.secret ?? null },
     };

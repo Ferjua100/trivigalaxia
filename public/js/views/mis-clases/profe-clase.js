@@ -26,7 +26,7 @@ import { gameAvailable } from '/js/core/games.js';
 import { control, onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 
-const TABS = ['deberes', 'torneos', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
+const TABS = ['deberes', 'torneos', 'alumnos', 'seguimiento', 'mensajes', 'clan', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
 
 export function GroupView(ctx) {
@@ -135,7 +135,13 @@ export function GroupView(ctx) {
   const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged, WaitingList, reload: load, homeworkChanged: () => homework.load() };
   const students = StudentsTab(env), homework = HomeworkTab({ ...env, onSubgroups: (list) => students.setGroups(list) }), progress = ProgressTab(env), settings = SettingsTab(env), messages = MessagesTab(env, { onPending: paintAlerts });
   /** «Torneos»: su archivo, y las piezas del torneo de ajedrez, solo se piden al abrir la pestaña. */
-  const tourHost = h('div.mcp-tab', SkeletonRows({ rows: 3 }));
+  const tourHost = h('div.mcp-tab', SkeletonRows({ rows: 3 })), clanHost = h('div.mcp-tab', SkeletonRows({ rows: 3 }));
+  let clan = null;
+  function openClan() {
+    clan ??= import('./profe-clan.js').then(({ ClanTab }) => { const tab = ClanTab(env); mount(clanHost, tab.el); tab.load(); return tab; })
+      .catch((e) => { clan = null; if (!ctx.signal.aborted) mount(clanHost, failBox(ctx, e, () => { mount(clanHost, SkeletonRows({ rows: 3 })); openClan(); })); return null; });
+    return clanHost;
+  }
   let tours = null;
   function openTours() {
     tours ??= import('./profe-torneos.js').then(({ TournamentsTab }) => { const tab = TournamentsTab(env); mount(tourHost, tab.el); tab.load(); return tab; })
@@ -143,7 +149,7 @@ export function GroupView(ctx) {
     return tourHost;
   }
   function paintAlerts(a = S.alerts) {                                 // { n, help }: lo que hay sin ver en «Mensajes»; lo mira también la pestaña de ajustes
-    const waiting = control.messagesOn() ? waitingOf(S.members).length : 0, n = a.n + waiting;       // apagados, sin meter prisa
+    const waiting = control.messagesOn() || S.group.clan ? waitingOf(S.members).length : 0, n = a.n + waiting;       // apagados, sin meter prisa
     S.alerts = { ...a, waiting };
     tabs?.setBadge('mensajes', n ? h('span.chip.mcp-tabcount.is-warn', String(n)) : null);
     alertHost.hidden = !n || tabs?.value === 'mensajes' || (!a.n && tabs?.value === 'alumnos');       // ya lo tiene delante
@@ -166,6 +172,7 @@ export function GroupView(ctx) {
           { id: 'alumnos', label: 'Alumnos', icon: 'amigos', content: students.el },
           { id: 'seguimiento', label: 'Seguimiento', icon: 'ranking', content: () => { progress.load(); return progress.el; } },
           { id: 'mensajes', label: 'Mensajes', icon: 'editar', content: messages.el },
+          { id: 'clan', label: 'Clan', icon: 'amigos', content: openClan },
           { id: 'ajustes', label: 'Ajustes', icon: 'ajustes', content: settings.el },
         ],
         onChange: tabChanged,

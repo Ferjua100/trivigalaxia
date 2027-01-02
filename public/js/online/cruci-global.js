@@ -161,7 +161,7 @@ export function initCrosswordGlobal() {
   rc.on('cw_race_over', onRaceOver);
   rc.on('cw_message_alert', onAlert);
   rc.on('class_waiting', onWaiting);
-  rc.on('class_approved', () => { approved = true; tellApproved(); });
+  rc.on('class_approved', (m) => { if (m.messages === false) return; approved = true; tellApproved(); });
   // un adulto (o su profe) lo ha apagado: las invitaciones que quedaran ya no valen
   cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; approved = false; closeCard('logout'); } });

@@ -1,5 +1,5 @@
 {
-  "version": "26",
+  "version": "27",
   "boot": ["/js/app.js","/js/online/global.js"],
   "modules": {
     "/js/app.js": {"e":[],"d":["/js/audio/engine.js","/js/audio/music.js","/js/audio/sfx.js","/js/core/api.js","/js/core/dom.js","/js/core/fallback.js","/js/core/games.js","/js/core/keys.js","/js/core/router.js","/js/core/routes.js","/js/core/session.js","/js/core/settings.js","/js/core/store.js","/js/core/theme.js","/js/core/tts.js","/js/core/visits.js","/js/core/ws.js","/js/fx/particles.js","/js/fx/screen.js","/js/fx/starfield.js","/js/ui/chrome.js","/js/ui/glyphs.js","/js/ui/modal.js","/js/ui/toast.js","/shared/constants.js","/shared/games-menu.js"],"l":["/js/online/global.js","/js/views/inicio/descanso.js"]},
@@ -705,7 +705,7 @@
     "/shared/royale/clanes.js": {"e":["BATALLAS_AL_DIA","DE_CLASE","diaDe","semanaDe","sucesor"],"d":[],"l":[]},
     "/shared/royale/contrato.js": {"e":["CONTRATO","FIJO","ORDENES","PAQUETE","PARTIDA","ROYALE","ROYALE_NAME","SECCIONES","TOPES","esOtra","problema","problemaDeClase"],"d":["/shared/partida-guardada.js"],"l":[]},
     "/shared/royale/filtro.js": {"e":["CHAT_DEFAULTS","CHAT_EMOJI","CHAT_MESSAGES","allowedChars","chatFilterConfig","chatProblem","clanDescProblem","clanNameProblem","cleanChat","foldChat","foldName","hasBadWords","normalizeChat","skeleton"],"d":[],"l":[]},
-    "/shared/royale/linea.js": {"e":["ABIERTO","CANAL","MAX_TROZOS","MOTIVOS","POR_MENSAJE","RITMO_MS","TROZO","codigoDeClase","uidDe","userIdDe"],"d":[],"l":[]},
+    "/shared/royale/linea.js": {"e":["ABIERTO","CANAL","COPAS_PARA_LA_LIGA","MAX_TROZOS","MOTIVOS","POR_MENSAJE","RITMO_MS","TROZO","codigoDeClase","uidDe","userIdDe"],"d":[],"l":[]},
     "/shared/sounds.js": {"e":["LEAD_EXTRA_MS","SOUNDS_VERSION","SOUND_LIMITS","knowsSounds","leadFor","soundCap","soundCardCap","soundShare","supportsSounds","textWithSound"],"d":[],"l":[]},
     "/shared/tablero/eleccion-reglas.js": {"e":["MAP_MODES","VOTE_GRACE_MS","VOTE_SECONDS","VOTE_SECONDS_CLASS","drawHops","drawTimes","pickMap","resolveChoice","resolveVote","tallyCounts","tallyVotes"],"d":[],"l":[]},
     "/shared/tablero/mapas/datos.js": {"e":["DEFAULT_MAP","MAPS","boardLayout","boardSpec","dataOf","isMap","mapWords","reachable"],"d":["/shared/tablero/mapas/estelar-datos.js","/shared/tablero/mapas/juguete-datos.js","/shared/tablero/mapas/solar-datos.js","/shared/tablero/reglas.js"],"l":[]},

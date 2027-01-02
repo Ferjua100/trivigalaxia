@@ -241,7 +241,7 @@ test('los logros de cálculo salen en la respuesta de la partida que los consigu
   srv.services.events.on('birds_progress', () => ({ achievements: [{ id: 'de-prueba', name: 'x', icon: 'x', tier: 1 }] }), { name: 'prueba' });
   const r = await juega(srv, client, '1-1', { respuestas: cuentas('1-1', 5), enemigos: 3, pajaros: ['red', 'red'], objetos: 1 });
   assert.ok(r.pago.rewards.achievements.some((a) => a.id === 'de-prueba'));
-  assert.deepEqual(vistos[0], { tipo: 'nivel', id: '1-1', mundo: 1, gana: true, estrellas: 3, nuevo: true, algoNuevo: true, perfecto: true, bien: 5, mal: 0, racha: 5, tablas: vistos[0].tablas, jefe: null, enemigos: 3, pajaros: ['red'], objetos: 1 });
+  assert.deepEqual(vistos[0], { tipo: 'nivel', id: '1-1', mundo: 1, gana: true, estrellas: 3, nuevo: true, algoNuevo: true, perfecto: true, bien: 5, mal: 0, racha: 5, tablas: vistos[0].tablas, jefe: null, enemigos: 3, pajaros: ['red'], objetos: 1, acabada: true });
   assert.equal(vistos[0].tablas[2] ?? 0, 5);
   const h = srv.services.birds.hechos(id); assert.deepEqual([h.niveles, h.estrellas, h.perfectos, h.mundos, h.jefes], [1, 3, 1, [], []]);
   assert.equal(srv.services.classics.collect(id), null, 'no queda nada esperando');

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDay, gameWeek } from '../../server/lib/dates.js';
 import { chessMatch, player } from '../ajedrez-datos-kit.js';
+import { fill as fillClan } from '../clan-kit.js';
 import { startTestServer, TEST_ADULT_PASSWORD, TEST_PASSWORD } from '../helpers.js';
 
 const MINUTE = 60_000;
@@ -292,6 +293,9 @@ function fillEveryTable(srv, user, friend) {
   run("INSERT INTO question_reports (user_id, question_id, pack_id, reason, content_hash, day, created_at) VALUES (?, 'mates-1-001', 'mates', 'otra', 'x', ?, ?)", user.id, day, now);
   run("INSERT INTO question_fixes (question_id, pack_id, base_hash, off, updated_by, created_at, updated_at) VALUES (?, 'mates', 'x', 1, ?, ?, ?)", `mates-1-${user.id}`, user.id, now, now);
   run('INSERT INTO assignment_levels (user_id, difficulty, answers, correct) VALUES (?, 1, 5, 4)', user.id);
+  // El clan de la clase: una fila en cada tabla.
+  run('INSERT INTO clan_people (group_id, user_id) VALUES (?, ?)', friendGroup, user.id);
+  fillClan(db, friendGroup, user.id, user.id);
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
   run("INSERT INTO teacher_gifts (user_id, coins, reason, request_id, day, created_at) VALUES (?, 50, 'trabajo', 'r1', ?, ?)", user.id, day, now);
@@ -361,7 +365,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
 
   // Todas las tablas con datos suyos están en el archivo...
   // (salvo las que dirían si va a medida o en qué grupo está, docs/DEBERES.md §17, y que alguien ha avisado de un dibujo suyo, docs/DIBUJA.md §9.4)
-  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered', 'draw_reports'];
+  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered', 'draw_reports', 'clan_step_share', 'clan_mission_share'];
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
   assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'class_featured_games', 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);

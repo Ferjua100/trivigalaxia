@@ -15,6 +15,7 @@ import { starfield } from '/js/fx/starfield.js';
 import { Badge, Button, toast } from '/js/ui/index.js';
 import { avatarEl, icon, logoEl } from '/js/art/index.js';
 import { draw, warm, worldOf } from '/js/art/mapa/mundos.js';
+import { ClanLink } from '/js/ui/clan-entrada.js';
 import { yaDicho } from '/js/online/vuelta.js';
 import { menuFilters, menuGame, menuSearchOn, featuredNow } from '../../../shared/games-menu.js';
 import { homeworkCss } from './inicio/deberes.js';
@@ -152,7 +153,7 @@ export default async function juegos(ctx) {
   const face = h('span.mj-cara'), coins = h('span');
   const who = common('perfil', me.username, '#/perfil', face, 'Perfil'), stuff = common('coleccion', 'Mi colección', '#/coleccion', icon('mochila', { size: null }), 'Colección'), shop = common('tienda', 'Tienda', '#/tienda', icon('tienda', { size: null })), mates = common('amigos', 'Amigos', '#/amigos', icon('amigos', { size: null }));
   shop.sub.append(h('i', { aria: { hidden: 'true' } }, icon('moneda', { size: null })), coins);
-  const bar = h('nav.mj-comun', { aria: { label: 'De todos los juegos' } }, todayBtn, who.el, stuff.el, shop.el, mates.el);
+  const bar = h('nav.mj-comun', { aria: { label: 'De todos los juegos' } }, todayBtn, who.el, stuff.el, shop.el, mates.el, ClanLink('mapa', { onCleanup: ctx.onCleanup }));
   let worn = null;
   function paintCommon() {
     const u = session.me ?? me, n = notices(), chests = Number(n.chests) || 0, asks = Number(n.friendRequests) || 0;

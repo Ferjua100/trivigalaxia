@@ -182,3 +182,9 @@ Medido el 1-ene-2027 con la web entera en un proceso aparte y jugadores sin pant
 | Ya se han ido todos | 42 MB | 178 MB (el sistema no lo recoge enseguida) | — |
 
 Cada jugador baja unos 50 KB por minuto de batalla. Con 10 batallas a medias, reiniciar **rehaciéndolas desde las órdenes**: todas seguían a los 3 s, sin que nadie viera irse a su rival, y el parón más largo del servidor fue de 59 ms.
+
+Repetido el 2-ene-2027 con todo junto y un límite de verdad: 512 MB y medio núcleo para la web entera, en modo producción.
+
+- **19 a la vez, 30 s**: 9 batallas y uno sin pareja. 9 % de un núcleo, el parón más largo de una batalla 42 ms, y otra petición cualquiera contesta en 14 ms como mucho.
+- **19 entrando de cero a la vez** (520 archivos, 5,9 MB cada uno, 30 conexiones por alumno): unos 15 s. Siete entradas seguidas: se queda en unos 365 MB, con un pico de 436. Antes moría en la segunda.
+- Hacen falta las **dos** cosas: `MALLOC_ARENA_MAX=2` (en el `Dockerfile`; no es algo que el servidor pueda ponerse solo) y la ventana pequeña al comprimir (`server/index.js`). Solo con la primera, pico de 512; solo con la segunda, moría en la tercera.

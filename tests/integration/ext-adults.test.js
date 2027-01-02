@@ -319,6 +319,7 @@ function fillEveryTable(srv, user, friend) {
   run("INSERT INTO royale_saves (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, 1, 'w', 1, 19, '{}', ?)", user.id, now);
   run("INSERT INTO royale_clases (user_id, ajustes, updated_at) VALUES (?, '{}', ?)", user.id, now);
   run("INSERT INTO royale_cuentas (user_id, semilla, nace, estado, updated_at) VALUES (?, 'a', ?, '{}', ?)", user.id, now, now);
+  run("INSERT INTO royale_encargos (user_id, clave, que, t) VALUES (?, 'rooms/KIT/a', '{}', ?)", user.id, now);
   // Multiplica Birds
   run("INSERT INTO birds_saves (user_id, rev, writer, seq, version, save, updated_at) VALUES (?, 1, 'w', 1, 4, '{}', ?)", user.id, now);
   run('INSERT INTO birds_players (user_id) VALUES (?)', user.id);

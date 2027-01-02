@@ -8,6 +8,7 @@ import http from 'node:http';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { constants as zlib } from 'node:zlib';
 import express from 'express';
 import compression from 'compression';
 import { createContext, closeContext } from './lib/context.js';
@@ -230,7 +231,8 @@ async function createApp(ctx) {
   app.set('trust proxy', config.TRUST_PROXY);
   app.use(securityHeaders(config));
   app.get('/healthz', healthHandler(ctx, Date.now()));
-  app.use(compression());
+  // Ventana de 128 KB en vez de 4 MB: pesa lo mismo por la red y, con una clase entera entrando de cero, el servidor necesita unos 75 MB menos (docs/ROYALE-EN-LINEA.md §11)
+  app.use(compression({ brotli: { params: { [zlib.BROTLI_PARAM_QUALITY]: 4, [zlib.BROTLI_PARAM_LGWIN]: 17 } } }));
   app.use('/api', express.json({ limit: JSON_LIMIT }), await createApiRouter(ctx));
   app.get('/img/foto/:id', photoHandler(ctx));
   app.get('/snd/audio/:id', soundHandler(ctx));
